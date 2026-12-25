@@ -28,6 +28,7 @@ import { pickRow } from '../rows.js';
 import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
+import { wide, wideOf, setWide } from '../wide-mode.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -79,8 +80,18 @@ export function mountCreate(root, opts) {
   const head = el('header', 'mk-head');
   const body = el('div', 'mk-body');
   const foot = el('footer', 'mk-foot');
-  app.append(head, body, foot);
+  // планшет и компьютер (wide-mode.js): рядом лежит вторая страница — что даёт нажатый вариант и каким выходит герой
+  const page2 = el('aside', 'mk-side');
+  page2.setAttribute('aria-label', 'О выбранном и ваш герой');
+  app.append(head, body, foot, page2);
   root.append(app);
+  const fit = () => {
+    const was = wide(), m = wideOf(innerWidth, innerHeight);
+    setWide(m);
+    if (m) { app.dataset.wide = m; app.dataset.hand = 'r'; } else { delete app.dataset.wide; delete app.dataset.hand; }
+    return was !== m;
+  };
+  fit();
   const drawer = createDrawer(app);
 
   /** Вопросы, которые показываются по одному (портрет необязателен, но спрашивается). */
@@ -135,6 +146,8 @@ export function mountCreate(root, opts) {
     const q = cur === 'done' ? null : /** @type {any} */ (qs.find((x) => x.id === cur));
     const st = c.status(d);
     drawHead(qs, q, st);
+    page2.replaceChildren();
+    if (wide() && q) page2.append(partHead('Ваш герой'), d.cls || d.race ? heroCard(st, qs) : el('p', 'mk-hint', 'Здесь соберётся всё, что вы выберете: класс, род, числа.'));
     if (q && fresh && fresh.id === q.id) { fresh.mark(q); drawFoot(qs, q, st); return; }
     fresh = null;
     body.replaceChildren();
@@ -253,18 +266,20 @@ export function mountCreate(root, opts) {
 
   /** Полное описание в шторке. @param {any} o @param {ReturnType<typeof aboutOf>} a */
   function showAbout(o, a) {
-    const where = [bookName(a.book), a.page ? `стр. ${a.page}` : ''].filter(Boolean).join(', ');
-    drawer.show({
-      title: o.n, sub: where || undefined,
-      body: (box) => {
-        if (a.f) sayMarked(box, a.f);
-        else if (a.s) sayMarked(box, a.s);
-        for (const p of a.parts || []) {
-          box.append(partHead(p.n));
-          if (p.f || p.s) sayMarked(box, /** @type {string} */ (p.f || p.s));
-        }
-      },
-    });
+    drawer.show({ title: o.n, sub: whereOf(a) || undefined, body: (box) => aboutText(box, a) });
+  }
+
+  /** Книга и страница. @param {ReturnType<typeof aboutOf>} a */
+  const whereOf = (a) => [bookName(a.book), a.page ? `стр. ${a.page}` : ''].filter(Boolean).join(', ');
+
+  /** Описание варианта целиком. @param {HTMLElement} box @param {ReturnType<typeof aboutOf>} a */
+  function aboutText(box, a) {
+    if (a.f) sayMarked(box, a.f);
+    else if (a.s) sayMarked(box, a.s);
+    for (const p of a.parts || []) {
+      box.append(partHead(p.n));
+      if (p.f || p.s) sayMarked(box, /** @type {string} */ (p.f || p.s));
+    }
   }
 
   /**
@@ -339,6 +354,21 @@ export function mountCreate(root, opts) {
       for (const { b, x } of tiles) setPicked(b, have.includes(x.o.id));
       const x = items.find((/** @type {any} */ y) => y.o.id === (look || have[have.length - 1]));
       const long = x && (x.a.f || (x.a.parts || []).length);
+      if (wide()) {
+        // места хватает: всё о нажатом сразу целиком на соседней странице, под списком ничего нет
+        say.hidden = true;
+        const about = el('section', 'mk-about2');
+        if (x) {
+          about.append(stepHead(nameOf(x.o), whereOf(x.a)));
+          if (!x.o.ok) about.append(el('p', 'mk-stop', `Сейчас нельзя: ${x.o.why}.`));
+          aboutText(about, x.a);
+          if (!long && !x.a.s && q.kind === 'gen' && x.o.why) about.append(el('p', 'mk-hint', x.o.why));
+        } else about.append(el('p', 'mk-hint', 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
+        page2.querySelector('.mk-about2')?.remove();
+        page2.prepend(about);
+        page2.scrollTop = 0;
+        return;
+      }
       say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
         : sayCard({ n: nameOf(x.o), s: [x.o.ok ? '' : `Сейчас нельзя: ${x.o.why}.`, x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
     };
@@ -529,11 +559,10 @@ export function mountCreate(root, opts) {
   }
 
   // ——— итог ———
-  /** @param {any} st */
-  function drawDone(st) {
+  /** Герой, каким он выходит. @param {any} st @param {any[] | null} [qs] вопросы, если герой ещё не готов */
+  function heroCard(st, qs = null) {
     // готовый герой с вещами: класс доспеха и хиты те же, что откроются в листе
     const sheet = c.preview(d, { full: st.ready });
-    const box = el('div', 'mk-done');
     const card = el('div', 'mk-card');
     const race = rules.races.get(d.race);
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === d.rsub);
@@ -542,7 +571,8 @@ export function mountCreate(root, opts) {
     const bg = rules.backgrounds.get(d.bg);
     card.append(el('h2', 'mk-card-n', d.name || 'Без имени'));
     card.append(el('p', 'mk-card-s', [cls && `${cls.n}, 1 уровень`, sub?.n, rsub ? `${race.n}, ${rsub.n}` : race?.n, bg?.n].filter(Boolean).join(' · ')));
-    if (sheet) {
+    // пока числа не расставлены, в карточке только слова
+    if (sheet && d.cls && (!qs || qs.some((/** @type {any} */ x) => x.kind === 'scores' && x.done))) {
       const abs = el('div', 'mk-card-abs');
       for (const a of D.ABILITIES) {
         abs.append(numTile({ n: D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)], v: String(sheet.scores[a]), mod: signed(sheet.mod[a]), ab: true }, null));
@@ -550,6 +580,13 @@ export function mountCreate(root, opts) {
       card.append(abs);
       card.append(el('p', 'mk-card-s', `Хиты ${sheet.hp.max} · Класс доспеха ${sheet.ac} · Скорость ${sheet.speed?.walk ?? 30} футов`));
     }
+    return card;
+  }
+
+  /** Итог: герой и что осталось ответить. @param {any} st */
+  function drawDone(st) {
+    const box = el('div', 'mk-done');
+    const card = heroCard(st);
     box.append(card);
     if (!st.ready) {
       const left = list().filter((q) => q.need && !q.done);
@@ -564,6 +601,7 @@ export function mountCreate(root, opts) {
   }
 
   draw();
+  addEventListener('resize', () => { if (app.isConnected && fit()) { drawer.hide(); fresh = null; draw(); } });
   return {
     get draft() { return d; },
     get cur() { return cur; },

@@ -1,6 +1,6 @@
 // Лист героя на стенде (этапы C1, C2; вариант Д 2026-12-12): тестовый чародей.
 //  — четыре телефона и широкий экран: ничего не прокручивается и не вылезает за край, ошибок нет;
-//  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сверху с подписями;
+//  — шесть вкладок в порядке Алексея; на телефоне внизу, на широком экране сбоку с подписями (wide.test.js);
 //  — «Персонаж»: без бросков (они в левой шторке) — «Без броска», ресурсы и кости хитов, языки и владения, полоса «Партии»;
 //  — нажатие на число сначала показывает, что это и откуда; партия открывается полосой;
 //  — состояние включается одним нажатием и меняет лист (Парализованный → скорость 0);
@@ -91,7 +91,7 @@ for (const phone of PHONES) {
   });
 }
 
-test('лист: широкий экран — вкладки сверху с подписями, без прокрутки', async () => {
+test('лист: широкий экран — вкладки сбоку с подписями, без прокрутки', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -99,8 +99,8 @@ test('лист: широкий экран — вкладки сверху с п�
   await waitReady(page);
   await page.waitForSelector('.p2-pas');
   assert.deepEqual(await overflow(page), []);
-  const tab = await page.$eval('.tab', (e) => ({ top: e.getBoundingClientRect().top, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
-  assert.ok(tab.top < 200, 'вкладки сверху');
+  const tab = await page.$eval('.tab', (e) => ({ right: e.getBoundingClientRect().right, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
+  assert.ok(tab.right < 100, 'вкладки сбоку, у левого края');
   assert.notEqual(tab.label, 'none', 'подписи видны');
   await page.screenshot({ path: join(OUT_DIR, 'sheet-wide.png') });
   assert.deepEqual(errors, []);

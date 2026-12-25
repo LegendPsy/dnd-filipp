@@ -76,6 +76,8 @@ export const PARTS = {
   // «rest» на main шёл 12,5–14 минут и упёрся в 15 с этой проверкой (2026-12-19)
   // каждое место окна занимается: 13 классов на 2 телефонах, поля сами и с пустого (~1,5 минуты, 2026-12-23)
   'ui-pick': ['tests/ui/pick-places.test.js', 'tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],
+  // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
+  wide: ['tests/ui/wide.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';

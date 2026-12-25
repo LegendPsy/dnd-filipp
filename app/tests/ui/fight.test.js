@@ -34,14 +34,17 @@ const overflow = (page) => page.evaluate(() => {
   const bad = [];
   const doc = document.documentElement;
   if (doc.scrollHeight > innerHeight + 1 || doc.scrollWidth > innerWidth + 1) bad.push('страница');
-  for (const e of document.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
+  // на широком экране рядом лежит страница бросков со своими плитками: здесь меряется только сам «Бой»
+  const pane = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane'));
+  const all = document.querySelector('.sheet[data-wide]') ? pane : document;
+  for (const e of all.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
     if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .vit-ac, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
   }
   // карточки внутри своего блока, блоки внутри своей колонки
   const side = /** @type {HTMLElement} */ (document.querySelector('.ft-side')).getBoundingClientRect();
-  for (const c of document.querySelectorAll('.ft-card')) {
+  for (const c of all.querySelectorAll('.ft-card')) {
     const r = c.getBoundingClientRect();
     if (r.bottom > side.bottom + 0.5) bad.push('карточка ниже колонки: ' + c.textContent);
   }

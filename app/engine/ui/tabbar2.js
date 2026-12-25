@@ -27,6 +27,7 @@
 //
 // Раскладка и облик: tabbar2.css. Проверка: tests/ui/tabbar2.test.js.
 import { icon } from './icons.js';
+import { wide } from './wide-mode.js';
 
 /** Поля слова внутри вкладки, точек на обе стороны вместе. */
 const PAD = 6;
@@ -81,6 +82,7 @@ export function mountBar2(app, bar, o) {
   /** Померить слова и выбрать раскладку. Мерка — те же слова тем же шрифтом: у каждого телефона он свой. */
   function names() {
     if (!bar.isConnected) return;
+    if (wide()) { bar.dataset.names = 'even'; measured = ''; return; } // места там хватает каждому слову (wide.css)
     const vis = shown();
     const words = vis.map((b) => {
       const l = label(b);
@@ -105,10 +107,10 @@ export function mountBar2(app, bar, o) {
       rule.append(s);
     }
     bar.append(rule);
-    const wide = [...rule.children].map((s) => s.getBoundingClientRect().width);
+    const at = [...rule.children].map((s) => s.getBoundingClientRect().width);
     rule.remove();
     let k = 0;
-    bar.dataset.names = namesFor(words.map((w) => Math.max(...w.map(() => wide[k++]))), room);
+    bar.dataset.names = namesFor(words.map((w) => Math.max(...w.map(() => at[k++]))), room);
   }
 
   /** После каждой перерисовки листа. */

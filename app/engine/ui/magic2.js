@@ -510,12 +510,16 @@ export function mountMagic2(app, ctx) {
     if (body.scrollTop + body.clientHeight >= body.scrollHeight - 2 && body.scrollTop > 0) at = secs.length - 1;
     if (at !== cur) { cur = at; mark(); }
   }
-  body.addEventListener('scroll', spy, { passive: true });
+  /** Где лист листали последним: вынутый со страницы лист своей прокрутки уже не помнит. */
+  let seen = 0;
+  body.addEventListener('scroll', () => { if (body.isConnected) seen = body.scrollTop; spy(); }, { passive: true });
   // лист повёл палец (или колесо): лента больше не держит свой раздел, открытым считается тот, что под глазами
   for (const ev of ['touchstart', 'wheel', 'pointerdown']) body.addEventListener(ev, () => { held = -1; }, { passive: true });
 
+  /** Широкий экран: лист лежит вкладкой «Умения», а не выезжает. */
+  let docked = false;
   const close = () => {
-    if (!open) return;
+    if (!open || docked) return;
     open = false;
     LEFT_AT.set(hid(), hl ? before : body.scrollTop);
     layer.classList.remove('is-open');
@@ -546,7 +550,26 @@ export function mountMagic2(app, ctx) {
     peeked = false;
     layer.hidden = true;
   };
+  /** Положить лист на вкладку (или убрать оттуда). @param {HTMLElement | null} host */
+  const dock = (host) => {
+    if (host) {
+      if (docked) LEFT_AT.set(hid(), hl ? before : seen);
+      docked = true; open = true; peeked = false;
+      layer.hidden = false;
+      layer.classList.add('is-open', 'is-docked');
+      host.append(layer);
+      lay();
+      return;
+    }
+    if (!docked) return;
+    LEFT_AT.set(hid(), hl ? before : seen);
+    docked = false; open = false;
+    layer.classList.remove('is-open', 'is-docked');
+    layer.hidden = true;
+    app.append(layer);
+  };
   const show = () => {
+    if (docked) return;
     if (peeked) {
       // уже выглядывает за пальцем: только сменить состояние в этом же кадре
       peeked = false;
@@ -570,7 +593,7 @@ export function mountMagic2(app, ctx) {
   addEventListener('resize', () => { if (open) keep(); });
 
   return {
-    open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,
+    open: show, close, dock, get isOpen() { return open; }, panel, dim, prep, unprep,
     /** Перерисовать открытую (после шага игры). */
     refresh() { if (open) keep(); },
   };
