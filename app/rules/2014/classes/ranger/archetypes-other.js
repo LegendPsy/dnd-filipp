@@ -242,7 +242,7 @@ export const drakewarden = {
             { creature: 'drake-companion-7', n: 1, on: 'step(lvl.ranger, 1:0, 7:1, 15:0)' },
             { creature: 'drake-companion-15', n: 1, on: 'step(lvl.ranger, 1:0, 15:1)' },
           ],
-          turn: 'after-me', order: 'bonus', pb: true,
+          turn: 'after-me', order: 'bonus', pb: true, mortal: true,
         },
         note: 'при призыве выберите вид урона драконьей сущности (кислота, холод, огонь, электричество, яд); ходит сразу после вас, сам только уклоняется; бонусным действием приказ — другое действие; новый призыв прогоняет прежнего',
       }, {

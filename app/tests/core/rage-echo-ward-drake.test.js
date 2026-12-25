@@ -103,7 +103,11 @@ test('Эхо: без него его умения отказывают и вед
   }
   const e = run(h, [{ t: 'use', act: 'manifest-echo' }]).hero;
   assert.equal(e.state.sum.length, 2);
-  run(e, [{ t: 'use', act: 'unleash-incarnation' }, { t: 'use', act: 'echo-avatar' }]);
+  run(e, [{ t: 'use', act: 'echo-avatar' }]);
+  // лишний удар эха — часть действия «Атака»: сначала атака
+  assert.equal(refuse(e, { t: 'use', act: 'unleash-incarnation' }).code, 'act-first');
+  const sword = derive(e, rules).attacks.find((/** @type {any} */ a) => a.range === 'melee').with;
+  run(e, [{ t: 'attack', with: sword }, { t: 'use', act: 'unleash-incarnation' }]);
 });
 
 test('Эхо: отозвать стоит бонусного действия; ушло последнее, и аватар кончился', () => {

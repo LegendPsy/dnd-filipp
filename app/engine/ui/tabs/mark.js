@@ -56,15 +56,21 @@ export function markSheet(ctx, m) {
       who.append(flagSign(), name);
       box.append(who);
       sayMarked(box, text?.s || rec?.note || '');
+      const reward = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.when === 'kill' && ctx.rules.acts.get(a.id)?.a?.ends === m.id);
       const gain = spell ? spellGist(ctx, rec) : '', move = moveCost(ctx.sheet, rec?.eff), kind = rec?.eff?.foe || {};
       sayMarked(box, [gain && /\d/.test(gain) ? `По отмеченному врагу: ${gain.replace(/^\+/, 'ещё ')}.` : '',
-        move ? `Враг упал: метка переходит на другого${move === 'bonus' ? ' бонусным действием' : ''}${spell ? ', ячейка не тратится' : ''}.` : ''].filter(Boolean).join(' '));
+        move ? `Враг упал: метка переходит на другого${move === 'bonus' ? ' бонусным действием, но не раньше следующего вашего хода' : ''}${spell ? ', ячейка не тратится' : ''}${reward ? ', но тогда хиты за его смерть не возвращаются' : ''}.` : ''].filter(Boolean).join(' '));
       box.append(moreBtn(() => descSheet(ctx, ref), { away: true }));
       const bar = actsOf(box);
       // перенос: враг упал, и метка той же кнопкой переходит на нового (цена хода у неё своя)
       if (move) bar.append(useBtn(() => run({ t: 'mark.move', id: m.id, foe: 'new', down: true }), { label: 'Враг упал: на другого', say: COST_WORDS[move] || '' }));
+      // за смерть отмеченного положена награда (Проклятие Ведьмовского клинка: хиты): берут её вместо переноса, метка кончается
+      if (reward) {
+        const label = 'Враг упал: вернуть хиты', take = () => run({ t: 'use', act: reward.id });
+        bar.append(move ? softBtn(label, take) : useBtn(take, { label }));
+      }
       // метка на одного врага: упал он, кончилась и она
-      else if (kind.end === 'down' || kind.move) bar.append(useBtn(() => run(kind.end === 'down' ? { t: 'foe.down', foe: f.id } : { t: 'act.end', id: m.id }), { label: 'Враг упал' }));
+      else if (kind.end === 'down' || (kind.move && !reward)) bar.append(useBtn(() => run(kind.end === 'down' ? { t: 'foe.down', foe: f.id } : { t: 'act.end', id: m.id }), { label: 'Враг упал' }));
       // метка, которую ставят заново (Добыча убийцы): прежняя снимается сама
       else if (!spell && (ctx.sheet.acts || []).some((/** @type {any} */ a) => a.id === m.id)) bar.append(useBtn(() => run({ t: 'use', act: m.id, opts: { foe: 'new' } }), { label: 'Отметить другого' }));
       bar.append(softBtn('Снять метку', () => run(m.conc ? { t: 'conc.drop' } : { t: 'act.end', id: m.id })), out);

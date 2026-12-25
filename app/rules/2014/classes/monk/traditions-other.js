@@ -246,7 +246,7 @@ export const astralSelf = {
       acts: [{
         id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
         eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', over: ['arms-of-the-astral-self', 'visage-of-the-astral-self'], mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }],
-          acts: [{ id: 'astral-barrage', n: 'Астральный натиск', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'unarmed' }, note: 'третья атака в действии «Атака», если все три — астральными руками' }] },
+          acts: [{ id: 'astral-barrage', n: 'Астральный натиск', cost: 'free', if: 'turn:own', afterAct: 'attack-unarmed', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'unarmed' }, note: 'третья атака в действии «Атака», если все три — астральными руками' }] },
         note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
       }],
     },

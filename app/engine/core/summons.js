@@ -497,6 +497,46 @@ export function summonsAsleep(c) {
   for (const s of [...(c.st.sum || [])]) if (ruleOf(c, s)?.awake) dropOne(c, s.uid, 'gone');
 }
 
+/** Герой умер: уходит и эхо, и те, кто с ним «пока вы не умрёте» (summon.mortal: дрейк). @param {Ctx} c */
+export function summonsDead(c) {
+  for (const s of [...(c.st.sum || [])]) { const r = ruleOf(c, s); if (r?.awake || r?.mortal) dropOne(c, s.uid, 'gone'); }
+}
+
+/**
+ * Уровень сменился: призванный, который растёт вместе с героем (строки summon.by с on: дрейк с 7 и 15 уровня), сразу
+ * становится таким, каким был бы при новом призыве; выбранное при призыве (вид урона) остаётся. @param {Ctx} c
+ */
+export function summonsGrown(c) {
+  const R = c.rules.creatures;
+  c.st.sum = (c.st.sum || []).map((/** @type {any} */ s) => {
+    const by = /** @type {any[]} */ (ruleOf(c, s)?.by || []).filter((r) => r.on !== undefined && typeof r.creature === 'string');
+    const now = by.find((r) => c.num(r.on, ownerOf(s), {}) > 0);
+    if (!now || now.creature === s.id || !by.some((r) => r.creature === s.id)) return s;
+    const was = R.get(s.id).choose || [];
+    /** @type {Record<string, string>} */
+    const pick = {};
+    for (const [i, ch] of (R.get(now.creature).choose || []).entries()) {
+      const k = was[i]?.from.opts.findIndex((/** @type {any} */ o) => o.id === s.pick?.[was[i].id]) ?? -1;
+      pick[ch.id] = ch.from.opts[Math.max(0, k)].id;
+    }
+    const next = { ...s, id: now.creature, ...(s.pick ? { pick } : {}) };
+    c.dirty();
+    return { ...next, hp: { ...s.hp, cur: Math.min(s.hp.cur, hpMaxOf(c, next)) } };
+  });
+}
+
+/** Герой проспал ночь: эхо без него не живёт, остальные отдохнули и сами (продолжительный отдых возвращает все хиты). @param {Ctx} c */
+export function summonsRested(c) {
+  summonsAsleep(c);
+  for (const s of c.st.sum || []) {
+    if (s.wild || s.loose || !s.hp) continue;
+    const max = hpMaxOf(c, s);
+    if (s.hp.cur >= max && !s.hp.temp) continue;
+    s.hp = { ...s.hp, cur: Math.max(max, s.hp.cur), temp: 0 };
+    c.dirty();
+  }
+}
+
 /**
  * Заклинание или умение кончилось (концентрация, длительность): его призванные уходят вместе с ним.
  * early — концентрация прервалась раньше срока: по правилу «вне контроля» (loose) призванный выходит из-под контроля
