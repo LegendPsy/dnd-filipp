@@ -6,8 +6,8 @@ import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
 import { pickList, setPicked, tray, settle } from './picks.js';
-import { num } from './words.js';
-import { stepRow } from './fields.js';
+import { num, roman } from './words.js';
+import { stepRow, stepLine } from './fields.js';
 export function compAsk(ctx, out, need, go) {
     var _a;
     const rec = ctx.rules.spells.get(need.spell);
@@ -113,6 +113,43 @@ export function numAsk(ctx, out, no, go) {
     draw();
     out.replaceChildren();
     let card = null;
+    if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice'))
+        card = notice(out, { title: no.n, body });
+    else
+        out.append(el('b', '', no.n), body);
+}
+export function slotsAsk(ctx, out, no, go) {
+    var _a, _b;
+    const used = ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.slots) === null || _b === void 0 ? void 0 : _b.used) || {}, cap = no.need.sum;
+    const from = no.need.from;
+    const pick = {};
+    const body = el('div', 'cq');
+    const sum = () => from.reduce((x, l) => x + l * (pick[l] || 0), 0);
+    const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card)
+        card.run(() => go(list));
+    else
+        go(list); }, 'cq-main');
+    const rows = from.map((l) => {
+        const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
+        const row = stepLine(`${roman(l)} круг`, [less, more], '0');
+        body.append(row);
+        return { l, less, more, v: (row.querySelector('.step-v')) };
+    });
+    const draw = () => {
+        const s = sum();
+        for (const x of rows) {
+            const n = pick[x.l] || 0;
+            x.v.textContent = String(n);
+            x.less.disabled = !n;
+            x.more.disabled = n >= used[x.l] || s + x.l > cap;
+        }
+        main.disabled = !s;
+        main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
+    };
+    let card = null;
+    body.append(main);
+    draw();
+    out.replaceChildren();
     if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice'))
         card = notice(out, { title: no.n, body });
     else

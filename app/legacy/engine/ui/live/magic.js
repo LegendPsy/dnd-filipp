@@ -110,7 +110,7 @@ function mote(g, x, y, r, a) {
     g.fill();
     g.restore();
 }
-function gem(g, x, y, w, a, hot = 0) {
+export function gem(g, x, y, w, a, hot = 0) {
     g.save();
     g.translate(x, y);
     g.rotate(a);
@@ -135,13 +135,16 @@ function gem(g, x, y, w, a, hot = 0) {
 const used = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b['sorcery-points']) || 0; };
 const SLOTS = '.tk-slot, .ft-card[data-act="points-to-slot"], .ft-card[data-act="slot-to-points"]';
 const swap = ({ a, b, cmds }, act) => { var _a; const c = cmds.find((x) => x.t === 'use' && x.act === act); return c ? { lvl: ((_a = c.opts) === null || _a === void 0 ? void 0 : _a.slot) || 1, n: Math.max(1, Math.min(9, Math.abs(used(b) - used(a)))) } : null; };
-function pipSpot(S, from, full, lvl) {
+const pipsOf = (list) => list.flatMap((n) => (n instanceof Element ? [...(n.matches('.pip') ? [n] : []), ...n.querySelectorAll('.pip')] : []));
+export function pipsChanged(row) {
+    const old = pipsOf(row.keep), now = pipsOf(row.mine), [few, many] = old.length < now.length ? [old, now] : [now, old];
+    return many.map((_, i) => i).filter((i) => !few[i] || few[i].className !== many[i].className);
+}
+function pipSpot(S, from, lvl) {
     const row = seen(S.app, `.tk-slot[data-lvl="${lvl}"]`);
     if (!row)
         return { x: S.w / 2, y: 180, w: 8 };
-    const p = [...full.querySelectorAll('.pip')], o = [...from.querySelectorAll('.pip')];
-    const i = Math.max(0, p.findIndex((x, k) => !o[k] || o[k].className !== x.className)), live = row.querySelectorAll('.pip')[Math.min(i, row.querySelectorAll('.pip').length - 1)];
-    const r = S.at(live || row);
+    const all = row.querySelectorAll('.pip'), r = S.at(all[Math.min(pipsChanged(from)[0] || 0, all.length - 1)] || row);
     return { x: r.x, y: r.y, w: Math.min(12, r.w) };
 }
 export const toSlot = {
@@ -154,7 +157,7 @@ export const toSlot = {
                 const S = stage(app, { end: h.drop }), g = S.g;
                 const row = h.list.find((x) => (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, 'points-to-slot');
                 const c = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
-                const to = row ? pipSpot(S, row.old, row.n, lvl) : { x: S.w / 2, y: 170, w: 8 };
+                const to = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
                 const hub = { x: clamp(to.x, 70, S.w - 70), y: to.y + 96 };
                 const FLY = 460, GAP = 55, MEET = FLY + (n - 1) * GAP, FUSE = MEET + 300, FORM = FUSE + 110, HIT = FORM + 190;
                 let melt = false, hit = false;
@@ -217,7 +220,7 @@ export const toPoints = {
                 const S = stage(app, { end: h.drop }), g = S.g;
                 const row = h.list.find((x) => (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, 'points-to-slot');
                 const to = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
-                const at = row ? pipSpot(S, row.n, row.old, lvl) : { x: S.w / 2, y: 170, w: 8 };
+                const at = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
                 const hub = { x: clamp(at.x, 70, S.w - 70), y: at.y + 86 };
                 const POP = 240, CRACK = 400, GAP = 95, FLY = 420, last = CRACK + (n - 1) * GAP + FLY;
                 S.when(10, () => { row === null || row === void 0 ? void 0 : row.turn(); press(S, seen(app, `.tk-slot[data-lvl="${lvl}"]`), .7); });
