@@ -1116,7 +1116,9 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'allies', 'ills', 'souls'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met'])) return;
+  // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
+  if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
   for (const [k, v] of Object.entries(s.dice || {})) if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20)) r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
   /** @param {string} p @param {any} hp */
@@ -1239,6 +1241,10 @@ function state(r, hero, rules, w) {
     const y = s.shot;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.slot) || !y.own || typeof y.own !== 'object') r.add('state.shot', 'ждал {spell, slot, own}: атака заклинания, наложенного вещью');
   }
+  // сколько ещё продолжительных отдыхов до возвращения умения (use.rests)
+  if (s.wait !== undefined && (!isObj(s.wait) || Object.values(s.wait).some((x) => !isInt(x) || x < 1))) r.add('state.wait', 'ждал {умение: отдыхов}');
+  // вид урона, который сменили при накладывании заклинания с атакой: ждёт броска урона (Пробуждённая книга)
+  if (s.hue !== undefined && (!isObj(s.hue) || [s.hue.spell, s.hue.from, s.hue.to].some((x) => typeof x !== 'string' || !x))) r.add('state.hue', 'ждал {spell, from, to}');
   if (s.rays !== undefined) {
     const y = s.rays;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n) r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');

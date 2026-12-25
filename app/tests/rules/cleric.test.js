@@ -260,7 +260,10 @@ test('Смерть: Касание смерти 5 + 2 × уровень; Жне�
   assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg' && e.total === 5 + 12));
   const cantrip = hero.build.lv[0].picks['reaper-cantrip'][0];
   assert.equal(rules.spells.get(cantrip).school, 'necromancy');
-  assert.deepEqual(sh.defense.ignoreRes, ['necro'], 'Неотвратимое разрушение');
+  // Неотвратимое разрушение: только урон заклинаний жреца и Касания смерти, а не весь некротический урон героя
+  assert.deepEqual(rules.subclasses.get('death-domain').feats.find((/** @type {any} */ f) => f.id === 'inescapable-destruction').mods.map((/** @type {any} */ m) => [m.k, m.if]),
+    [['ignore.res.necro', 'spell & cls:cleric'], ['ignore.res.necro', 'with:touch-of-death']]);
+  assert.deepEqual(sh.defense.ignoreRes, []);
 });
 
 test('Магия: владение Магией, два заговора волшебника сверх счёта; Магическое мастерство — по заклинанию 6–9 круга', () => {

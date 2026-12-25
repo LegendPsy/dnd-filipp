@@ -27,9 +27,15 @@ const DRAGONS = [
 const presence = (kind) => ({
   id: `draconic-presence-${kind}`, n: kind === 'awe' ? 'Аура трепета' : 'Аура страха', cost: 'action',
   pay: [{ res: 'sorcery-points', n: 5 }], range: 'self', area: { shape: 'emanation', size: 60 },
-  save: { ab: 'wis' }, cond: [{ id: kind === 'awe' ? 'charmed' : 'frightened', dur: '1 min' }],
-  eff: { id: 'draconic-presence', dur: '1 min', conc: true },
-  note: 'спасбросок делают враждебные существа в начале своего хода в ауре; успех — иммунитет к ауре на 24 часа',
+  eff: {
+    id: 'draconic-presence', dur: '1 min', conc: true,
+    acts: [{
+      id: `draconic-presence-${kind}-save`, n: `${kind === 'awe' ? 'Аура трепета' : 'Аура страха'}: враг начал ход`, cost: 'free',
+      save: { ab: 'wis' }, cond: [{ id: kind === 'awe' ? 'charmed' : 'frightened', dur: '1 min' }],
+      note: 'враждебное существо начинает ход в 60 футах от вас; провал — до конца ауры; успех — ваша аура на него не действует 24 часа',
+    }],
+  },
+  note: 'спасбросок делают враждебные существа, когда начинают свой ход в ауре',
 });
 
 /** @type {any} */
@@ -62,8 +68,8 @@ export const draconicBloodline = {
       id: 'dragon-wings', n: 'Крылья дракона', en: 'Dragon Wings',
       acts: [{
         id: 'dragon-wings', cost: 'bonus', if: 'armor:none',
-        eff: { id: 'dragon-wings', dur: 'disp', mods: [{ k: 'speed.fly', v: 'speed.walk' }] },
-        note: 'доспех мешает, если он не сделан под крылья',
+        eff: { id: 'dragon-wings', dur: 'disp', quit: 'bonus', mods: [{ k: 'speed.fly', v: 'speed.walk' }] },
+        note: 'доспех мешает, если он не сделан под крылья; убрать крылья — бонусным действием',
       }],
     },
     { id: 'draconic-presence', n: 'Образ дракона', en: 'Draconic Presence', acts: [presence('awe'), presence('fear')] },

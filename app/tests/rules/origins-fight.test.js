@@ -185,7 +185,7 @@ test('Божественная душа 14 и 18: крылья 30 футов; Н
   const max = derive(h, rules).hp.max;
   const no = refused(h, { t: 'use', act: 'unearthly-recovery' });
   assert.equal(no.code, 'if');
-  assert.match(no.n, /не больше половины/);
+  assert.match(no.n, /меньше половины/);
   const hurt = run(h, [{ t: 'hp.damage', n: max - 10, type: 'slash' }]).hero;
   const r = run(hurt, [{ t: 'use', act: 'unearthly-recovery' }]);
   assert.equal(r.hero.state.hp.cur, 10 + Math.floor(max / 2));

@@ -38,7 +38,7 @@ test('Превращение на себя: сначала спрашивает 
   const ask = go(h, poly({}));
   assert.equal(ask.no?.code, 'need');
   assert.equal(ask.no.need.field, 'creature');
-  assert.match(ask.no.need.n, /до 10/);
+  assert.match(ask.no.need.n, /до 1$/, 'Перевёртыш: зверь с опасностью не выше 1, какой бы ни был уровень');
   assert.ok(ask.no.need.from.includes('brown-bear'));
   assert.ok(!ask.no.need.from.includes('fire-elemental'), 'только звери');
   const r = go(h, poly({ creature: 'brown-bear' }));

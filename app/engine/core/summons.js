@@ -349,7 +349,8 @@ function summonBoost(c, x, via, as) {
 
 /** @param {Ctx} c @param {any} x @param {string} via @param {string} [as] @returns {{hp:number, dmgAdd?:any, thp?:number}} */
 function summonHp(c, x, via, as) {
-  const sp = c.rules.spells.get(c.rules.acts.get(via)?.a?.spell ?? via);
+  const by = c.rules.acts.get(via)?.a;
+  const sp = c.rules.spells.get(by?.spell ?? by?.summon?.like ?? via);
   const type = as ?? x.type;
   if (sp && (type === 'beast' || type === 'fey') && hasFeat(c, 'mighty-summoner')) {
     const dice = [...String(x.hp).matchAll(/(\d+)d\d+/g)].reduce((s, m) => s + Number(m[1]), 0);

@@ -1,7 +1,8 @@
 // Окошки-вопросы с длинным выбором (engine/ui/asks.js; Алексей 2026-12-23: «неудобное громоздкое окно»):
 //  — «Нужен компонент»: вся сумка не вываливается; подходящего нет — купить, положить или мастер разрешил;
 //    чужая вещь — только через свёрнутую строку и кнопку с её именем (что тратится, проверяет tests/core/apply.test.js);
-//  — «Сколько потратить?» из сотни: число набирают шагами.
+//  — «Сколько потратить?» из сотни: число набирают шагами;
+//  — больше двенадцати слов (Знание веков: навыки): список с поиском, а не стена кнопок.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -9,6 +10,7 @@ import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { openRight } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { standInBundle, walk } from '../rules/helpers.js';
+import { hero } from '../rules/final-kit.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -85,6 +87,24 @@ test('«Сколько потратить?» из ста: шаги вместо 
   assert.equal(Number.parseInt(await n(), 10), was + 11);
   await page.locator('.hands .go-soft', { hasText: 'Отдать весь запас' }).click();
   assert.match(await page.locator('.drawer .use-btn:visible').innerText(), /Вылечить на 100/);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('«Каким навыком овладеть?» (Знание веков): длинный выбор — список с поиском, выбранное действует', async () => {
+  const { page, errors, done } = await open('tab=fight', hero('cleric', 2, 'knowledge-domain'));
+  await openRight(page);
+  await page.locator('.mg2 [data-act="channel-divinity"]').click();
+  await page.locator('.drawer [data-act="knowledge-of-the-ages"]').click();
+  await page.locator('.drawer .use-btn:visible').first().click();
+  const find = page.locator('input[placeholder="Найти по названию"]:visible');
+  await find.fill('скрытн');
+  const tile = page.locator('.pk .gr-opt:visible, .pk .tile:visible', { hasText: 'Скрытность' });
+  assert.equal(await page.locator('.pk-sec button:visible').count(), 1, 'после поиска остался один');
+  await tile.first().click();
+  await find.waitFor({ state: 'detached' });
+  const act = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.act);
+  assert.equal(act[0].opts.way, 'stealth');
   assert.deepEqual(errors, []);
   await done();
 });

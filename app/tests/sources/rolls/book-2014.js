@@ -56,7 +56,7 @@ const ACTS = {
   'masters-mobile-flourish': { cls: 'bard', sub: 'swords', from: 14, kind: 'dmg', hit: true, f: () => '1d6', pay: { 'bardic-inspiration': 0 } },
   'psychic-blades': { cls: 'bard', sub: 'whispers', from: 3, kind: 'dmg', hit: true, f: (h) => `${at(h.L, [3, 2], [5, 3], [10, 5], [15, 8])}d6`, pay: { 'bardic-inspiration': 1 } },
   'unsettling-words': { cls: 'bard', sub: 'eloquence', from: 3, kind: 'die', f: (h) => `1d${insp(h.L)}`, pay: { 'bardic-inspiration': 1 } },
-  'tales-from-beyond': { cls: 'bard', sub: 'spirits', from: 3, kind: 'die', f: (h) => `1d${insp(h.L)}`, pay: { 'bardic-inspiration': 1 } },
+  'tales-from-beyond': { cls: 'bard', sub: 'spirits', from: 3, kind: 'die', times: (h) => (h.L >= 14 ? 2 : 1), f: (h) => `1d${insp(h.L)}`, pay: { 'bardic-inspiration': 1 } },
   // воин
   'second-wind': { cls: 'fighter', from: 1, kind: 'heal', f: (h) => `1d10+${h.L}`, pay: { 'second-wind': 1 } },
   'rallying-cry': { cls: 'fighter', sub: 'purple-dragon-knight', from: 3, kind: 'heal', f: (h) => `${h.L}` },
@@ -86,7 +86,7 @@ const ACTS = {
   'power-surge': { cls: 'wizard', sub: 'war-magic', from: 6, kind: 'dmg', f: (h) => `${half(h.L)}`, gain: ['power-surge'], pay: { 'power-surge': 1 } },
   'deflecting-shroud': { cls: 'wizard', sub: 'war-magic', from: 14, kind: 'dmg', f: (h) => `${half(h.L)}` },
   'arcane-deflection-save': { cls: 'wizard', sub: 'war-magic', from: 2, kind: 'die', f: () => '4' },
-  'one-with-the-word': { less: true, cls: 'wizard', sub: 'order-of-scribes', from: 14, kind: 'die', f: () => '3d6', pay: { 'one-with-the-word': 1 } },
+  'one-with-the-word': { less: true, before: ['manifest-mind'], cls: 'wizard', sub: 'order-of-scribes', from: 14, kind: 'die', f: () => '3d6', pay: { 'one-with-the-word': 1 } },
   'violent-attraction': { cls: 'wizard', sub: 'graviturgy-magic', from: 10, kind: 'dmg', f: () => '1d10', pay: { 'violent-attraction': 1 } },
   // друид
   'moon-heal': { cls: 'druid', sub: 'circle-of-the-moon', from: 2, kind: 'heal', beast: true, slot: 1, f: (h) => `${h.slot}d8`, pay: { slot: 1 } },

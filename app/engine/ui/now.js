@@ -101,7 +101,9 @@ function actItem(ctx, a) {
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
       run: (tell) => {
-        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: 'act.end', id: a.id });
+        // закончить самому раньше срока в свой ход стоит хода (Крылья дракона, Мрачная форма): так говорит эффект (quit)
+        const paid = rec?.eff?.quit && !other && st.turn?.me;
+        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id });
         tell(r.no ? r.no.n : `«${n}» закончилось.`);
       },
     }],
