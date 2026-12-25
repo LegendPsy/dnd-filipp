@@ -14,6 +14,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { inHand } from '../helpers/roll.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -227,7 +228,16 @@ test('«Бросаю сам»: кубик ждёт в руке, числа до 
   assert.equal(await page.locator('.r2-layer .tot-v').count(), 0, 'и в шаге под кубиком числа нет');
   assert.equal(await page.locator('.r2-x').isVisible(), true, 'передумали: крестик в шапке карточки');
   assert.match(await page.locator('.r2-hint').innerText(), /Смахните/);
-  await throwDice(page);
+  assert.match(await page.locator('.r2-hint').evaluate((h) => getComputedStyle(h).textDecorationLine), /underline/, 'подпись подчёркнута');
+  // грани чистые, пока палец не коснулся кубика; коснулся и держит: цифры проступили (Алексей 2026-12-25)
+  await inHand(page);
+  const ink = () => page.evaluate(() => /** @type {any} */ (window).APP_TRAY.dice.map((/** @type {any} */ d) => d.ink));
+  assert.deepEqual(await ink(), [0], 'до касания цифр нет');
+  const st = /** @type {{x: number, y: number, width: number, height: number}} */ (await page.locator('.r2-stage').boundingBox());
+  await page.mouse.move(st.x + st.width / 2, st.y + st.height * 0.6);
+  await page.mouse.down();
+  await page.waitForFunction(() => /** @type {any} */ (window).APP_TRAY.dice.every((/** @type {any} */ d) => d.ink === 1), null, { timeout: 8000 });
+  await page.mouse.up();
   await landed(page, n);
   // атака из карточки идёт в окне применения: вместо названия броска сверху плитка и строка шагов
   assert.match(await page.locator('.r2-tile .ft-card-nm').innerText(), /Секира/);
