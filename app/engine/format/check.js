@@ -807,7 +807,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -829,6 +829,7 @@ function act(r, path, a, ctx) {
   if (a.back !== undefined && !(a.hook === 'void-dmg' && ['half', 'all'].includes(a.back))) r.add(path + '.back', "только при hook 'void-dmg': 'half' или 'all'");
   // less — реакция уменьшает урон: 'roll' — на итог roll, 'all' — весь, иначе формула числа
   if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined)) r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");
+  if (a.spot !== undefined && !Object.hasOwn(D.SPOTS, a.spot)) r.add(path + '.spot', "'bar' (на «Бое» его открывает полоса) или 'window' (только в своём окне)");
   if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce)) r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
   // exh — столько ступеней истощения умение стоит сразу (Вероятное будущее)
   if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6)) r.add(path + '.exh', 'целое 1–5');

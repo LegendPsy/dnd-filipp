@@ -1,30 +1,32 @@
-// Книга заклинаний волшебника (волна 1): переписать заклинание за золото и время или со свитка с проверкой.
-// Живёт там, где лежит сама вещь: в шторке книги заклинаний и свитка во вкладке «Инвентарь».
+// Книга заклинаний волшебника (волна 1): что можно переписать, сколько это стоит, и запись со свитка с проверкой: она живёт
+// в окне самого свитка. Саму книгу листают и пополняют в своём окне: tabs/spell-book.js.
 // Экран ничего не считает: цена и проверка — ядро (book.copy), список — правила класса и то, что уже в книге.
 
 import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
-import { el, say } from './tabs/parts.js';
-import { optionPicker, setPicked } from './picks.js';
-import { deedBtn, softBtn } from './kit.js';
-import { pickRow, rowList } from './rows.js';
+import { say } from './tabs/parts.js';
+import { softBtn } from './kit.js';
+import { plural } from './words.js';
 
 /** Классы героя с книгой заклинаний (волшебник). @param {any} ctx */
-function bookClasses(ctx) {
+export function bookClasses(ctx) {
   const sh = ctx.sheet;
   return (sh.spellcasting || []).filter((/** @type {any} */ sc) => sc.kind === 'book' && sh.book?.[sc.cls]);
 }
 
-/** Цена переписывания: 50 зм и 2 часа за круг, Знаток своей школы — вдвое меньше. @param {any} ctx @param {any} sp */
-function costOf(ctx, sp) {
-  const half = (ctx.sheet.flags?.copyHalf || []).includes(sp.school);
-  return { gp: (50 * sp.lvl) / (half ? 2 : 1), h: (2 * sp.lvl) / (half ? 2 : 1), half };
+/** Волшебное перо (Орден писцов): переписывает за минуты, а не за часы. @param {any} ctx */
+export const hasQuill = (ctx) => (ctx.sheet.acts || []).some((/** @type {any} */ a) => a.id === 'wizardly-quill');
+
+/** Цена переписывания: 50 зм и 2 часа за круг, Знаток своей школы — вдвое меньше; пером — 2 минуты за круг. @param {any} ctx @param {any} sp */
+export function costOf(ctx, sp) {
+  const half = (ctx.sheet.flags?.copyHalf || []).includes(sp.school) ? 2 : 1, n = 2 * sp.lvl;
+  return { gp: (50 * sp.lvl) / half, time: hasQuill(ctx) ? `${n} ${plural(n, 'минута', 'минуты', 'минут')}` : hours(n / half) };
 }
 
 /** «2 часа», «1 час», «30 минут». @param {number} h */
-const hours = (h) => (h < 1 ? `${h * 60} минут` : h === 1 ? '1 час' : h < 5 ? `${h} часа` : `${h} часов`);
+const hours = (h) => (h < 1 ? `${h * 60} минут` : `${h} ${plural(h, 'час', 'часа', 'часов')}`);
 
 /** Что можно переписать в книгу класса: список класса, 1 круг и выше, до доступного круга, чего в книге ещё нет. @param {any} ctx @param {any} sc */
-function copyable(ctx, sc) {
+export function copyable(ctx, sc) {
   const cast = castOf(ctx.rules, sc.cls, ctx.sheet.subs?.[sc.cls]);
   const max = maxSpellLvl(cast, ctx.rules.classes.get(sc.cls), ctx.sheet.levels[sc.cls]);
   const have = new Set(ctx.sheet.book[sc.cls]);
@@ -36,23 +38,12 @@ function copyable(ctx, sc) {
 }
 
 /**
- * Кнопки книги в шторке вещи: у книги заклинаний — «Переписать заклинание»; у свитка с записанным заклинанием — «Переписать в книгу».
- * @param {import('./sheet.js').SheetCtx} ctx @param {HTMLElement} box @param {any} it вещь из сумки @param {any} rec её запись в правилах
- * @param {() => void} show перерисовать шторку вещи @param {HTMLElement} out строка ответа
+ * Свиток с записанным заклинанием: «Переписать в книгу».
+ * @param {import('./sheet.js').SheetCtx} ctx @param {HTMLElement} box @param {any} it вещь из сумки @param {HTMLElement} out строка ответа
  */
-export function bookBlock(ctx, box, it, rec, show, out) {
-  const scs = bookClasses(ctx);
-  if (!scs.length) return;
-  const sc = scs[0];
-  if (rec?.id === 'spellbook') {
-    const n = ctx.sheet.book[sc.cls].length;
-    say(box, `В книге ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'заклинание' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'заклинания' : 'заклинаний'}. Новое можно переписать из чужой книги или свитка: 50 золотых и 2 часа за круг.`);
-    const go = deedBtn('Переписать заклинание', () => copySheet(ctx, sc, show));
-    box.append(go);
-    return;
-  }
-  if (!it.sp) return;
-  const sp = ctx.rules.spells.get(it.sp);
+export function scrollToBook(ctx, box, it, out) {
+  const [sc] = bookClasses(ctx);
+  const sp = sc && it.sp ? ctx.rules.spells.get(it.sp) : null;
   if (!sp || sp.lvl < 1) return;
   if (ctx.sheet.book[sc.cls].includes(sp.id)) {
     say(box, `«${sp.n}» уже есть в вашей книге.`);
@@ -65,72 +56,19 @@ export function bookBlock(ctx, box, it, rec, show, out) {
     if (r.no) { out.textContent = r.no.n; return; }
     const ev = r.events.find((/** @type {any} */ e) => e.t === 'book.copy');
     ctx.redraw();
-    resultSheet(ctx, sp, ev, true);
+    resultSheet(ctx, sp, ev);
   });
   box.append(go);
-  say(box, `Со свитка: нужно ${c.gp} золотых и ${hours(c.h)}. Свиток уходит при любом исходе.`);
+  say(box, `Со свитка: нужно ${c.gp} золотых и ${c.time}. Свиток уходит при любом исходе.`);
 }
 
-/**
- * Выбор заклинания для переписывания: список с поиском, цена у каждого; «Переписать» — отдельной кнопкой после выбора.
- * @param {import('./sheet.js').SheetCtx} ctx @param {any} sc @param {() => void} back
- */
-function copySheet(ctx, sc, back) {
-  const list = copyable(ctx, sc);
-  /** @type {string|null} */
-  let pick = null;
-  let free = false;
-  ctx.drawer.show({
-    title: 'Переписать в книгу', sub: 'из чужой книги или по слову мастера',
-    body: (box) => {
-      say(box, 'Выберите заклинание. Золото уходит на чернила и редкие составы, время — на разбор чужих записей.');
-      const go = deedBtn('', () => {
-        if (!pick) return;
-        const r = ctx.play({ t: 'book.copy', spell: pick, cls: sc.cls, ...(free ? { free: true } : {}) });
-        if (r.no) { note.textContent = r.no.n; return; }
-        const ev = r.events.find((/** @type {any} */ e) => e.t === 'book.copy');
-        ctx.redraw();
-        resultSheet(ctx, ctx.rules.spells.get(pick), ev, false, back);
-      });
-      const note = el('p', 'gr-todo');
-      const label = () => {
-        const sp = pick ? ctx.rules.spells.get(pick) : null;
-        const c = sp ? costOf(ctx, sp) : null;
-        go.disabled = !sp;
-        go.textContent = sp && c ? `Переписать «${sp.n}»: ${free ? 'без золота' : `${c.gp} зм`}, ${hours(c.h)}` : 'Сначала выберите заклинание';
-      };
-      const freeB = pickRow('Мастер дал без золота', 'награда, подарок наставника', () => {
-        free = !free;
-        setPicked(freeB, free);
-        label();
-      }, { cls: 'gr-rule' });
-      setPicked(freeB, false);
-      const freeBox = rowList();
-      freeBox.append(freeB);
-      box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
-        const c = costOf(ctx, s);
-        return { id: s.id, n: s.n, ok: true, lvl: s.lvl, say: `${c.gp} зм · ${hours(c.h)}` };
-      }), [], (id) => {
-        pick = id;
-        label();
-        return [id];
-      }), freeBox, note, go);
-      label();
-    },
-  });
-}
-
-/** Итог переписывания. @param {any} ctx @param {any} sp @param {any} ev @param {boolean} scroll @param {() => void} [back] */
-function resultSheet(ctx, sp, ev, scroll, back) {
+/** Итог записи со свитка. @param {any} ctx @param {any} sp @param {any} ev */
+function resultSheet(ctx, sp, ev) {
   ctx.drawer.show({
     title: ev?.ok ? 'Переписано' : 'Не вышло', sub: sp?.n || '',
     body: (/** @type {HTMLElement} */ box) => {
       if (ev?.ok) say(box, `«${sp.n}» теперь в книге. Его можно подготовить после долгого отдыха${sp.ritual ? ' или наложить ритуалом' : ''}.`);
-      else say(box, `Проверка Магии не прошла: записи свитка не поддались. ${scroll ? 'Свиток истрачен' : ''}${ev?.gp ? `, ${ev.gp} зм ушли на попытку.` : '.'}`);
-      if (back) {
-        const b = softBtn('К книге', back);
-        box.append(b);
-      }
+      else say(box, `Проверка Магии не прошла: записи свитка не поддались. Свиток истрачен${ev?.gp ? `, ${ev.gp} зм ушли на попытку` : ''}.`);
     },
   });
 }

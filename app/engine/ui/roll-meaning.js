@@ -38,7 +38,7 @@ export function rollMeaning(e, events) {
     case 'attack':
       if (e.crit) return 'Критическое попадание';
       if (e.fumble) return '1 на кубике: промах';
-      return 'Назовите число мастеру: попали или нет';
+      return e.fate === true ? `${e.dice[0].v} из знамения. Скажите мастеру итог: попали или нет` : 'Назовите число мастеру: попали или нет';
     case 'init':
       return 'Назовите мастеру: это ваша инициатива';
     case 'dmg':
@@ -63,7 +63,7 @@ export function rollMeaning(e, events) {
   if (e.fail) return 'Провал сам, без броска';
   if (e.dc !== undefined && e.ok !== undefined) return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
   // проверка и спасбросок без известной Сл: удалось ли, решает мастер
-  if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return 'Назовите число мастеру';
+  if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save') return e.fate === true ? `${e.dice[0].v} из знамения. Назовите итог мастеру` : 'Назовите число мастеру';
   return '';
 }
 

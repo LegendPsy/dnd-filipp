@@ -33,6 +33,7 @@ export const CATALOG = [
   { code: 'КН-27', n: 'Кубик на поле броска', parts: { 'r2-die': 'roll2.js' } }, // невидимая кнопка над кубиком: выбрать его для переброса
   { code: 'КН-28', n: 'Звезда вдохновения', parts: { 'insp-star': 'insp.js' } }, // первая в нижнем ряду героя
   { code: 'КН-29', n: 'Луна отдыха', parts: { 'rest-moon': 'foot.js' } }, // последняя в нижнем ряду героя
+  { code: 'КН-30', n: 'Листать книгу', parts: { 'bk-turn': 'tabs/spell-book.js' } }, // стрелки под толстой книгой
 
   // ── плитки ──
   { code: 'ПЛ-1', n: 'Главная плитка', parts: { 'ft-card': ['tile.js', 'place.js'], 'ft-bact-h': 'tile.js' } }, // заклинание, умение, вещь, общее действие, действующее, свободное место; «ещё N» — место плиток
@@ -50,9 +51,9 @@ export const CATALOG = [
   { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
   { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },
   { code: 'ПЛ-29', n: 'Кто в сосуде', parts: { 'vessel-seat': 'tabs/vessel.js' } },
-  { code: 'ПЛ-30', n: 'Полоса своего умения', parts: { 'ps-bar': 'kit.js' } }, // псионика, безделушки души, астральное тело
-  { code: 'ПЛ-31', n: 'Место с безделушкой', parts: { 'so-it': 'souls.js' } }, // и дело с душой в её окне
-  { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/astral.js' } },
+  { code: 'ПЛ-30', n: 'Полоса своего умения', parts: { 'ps-bar': 'kit.js' } }, // псионика, безделушки души, астральное тело, знамение, луна
+  { code: 'ПЛ-31', n: 'Место с безделушкой', parts: { 'so-it': 'souls.js' } }, // и дело с душой, число знамения, фаза луны, круг в чародействе
+  { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/own-kit.js' } }, // и строка с пояснением в окнах своих механик,
   { code: 'ПЛ-33', n: 'Враг или местность', parts: { 'fo-it': 'tabs/foes.js' } },
   { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
 
@@ -64,6 +65,7 @@ export const CATALOG = [
   { code: 'ВК-10', n: 'Дорожка шагов', parts: { 'st-node': 'steps.js', 'st-seg': 'steps.js', 'lv-to': 'level.js', 'mk-step': 'create/make.js' } }, // повышение уровня, окно броска, создание героя
   { code: 'ВК-11', n: 'Свёрнутый раздел', parts: { 'pk-fold': 'picks.js' } },
   { code: 'ВК-12', n: 'Боковые закладки', parts: { 'side-t': 'side-tabs.js' } }, // сбоку листа: полки «Предметов»; «разделители папки»
+  { code: 'ВК-13', n: 'Закладки кругов в книге', parts: { 'bk-tab': 'tabs/spell-book.js' } },
 
   // ── строки ──
   { code: 'СТ-1', n: 'Строка', parts: { 'pk-row': 'rows.js' } },
@@ -72,6 +74,7 @@ export const CATALOG = [
   { code: 'СТ-9', n: 'Что менялось в партии', parts: { 'party-log-r': 'party.js' } },
   { code: 'СТ-11', n: 'Откуда умение у героя', parts: { 'desc-origin': 'origin.js' } },
   { code: 'СТ-12', n: 'Правила внизу окна', parts: { 'tip-row': 'tips.js' } },
+  { code: 'СТ-13', n: 'Строка книги заклинаний', parts: { 'bk-ln': 'tabs/spell-book.js' } },
 
   // ── поля ──
   { code: 'ПО-1', n: 'Поле поиска', parts: { 'fld-q': 'fields.js' } },

@@ -205,18 +205,10 @@ async function sweep(page, scope, where, miss) {
   const sel = `${scope} .ft-card[data-tile]:visible:not([inert] *)`;
   const n = await page.locator(sel).count();
   let seen = 0;
-  /** @type {Map<string, number>} */
-  const book = new Map();
   for (let i = 0; i < n; i++) {
     const t = page.locator(sel).nth(i);
     const info = await t.evaluate(tileSigns);
     if (!info.m.length) continue;
-    // записи книги заклинаний (у волшебника 20 уровня их 285) одного вида: по две на каждый набор знаков
-    if (await t.evaluate((b) => b.classList.contains('m2-bk'))) {
-      const k = info.m.join();
-      book.set(k, (book.get(k) || 0) + 1);
-      if ((book.get(k) || 0) > 2) continue;
-    }
     const drawn = await t.evaluate(signsIn, /** @type {[Record<string, string>, string]} */ ([AT.tile, lookOf.toString()]));
     const frame = await t.evaluate(costColor, false);
     await t.scrollIntoViewIfNeeded();

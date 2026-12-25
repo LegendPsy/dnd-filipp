@@ -406,8 +406,6 @@ test('броски призванных: лоток предлагает тол�
         if (!anyRollOk(def)) wrong.push(`${tag} ${cmd.t}: ядро принимает «${def.n || a.id}» к броску призванного, а по книге оно только к своему`);
         else if (!keys.has(a.id)) miss.push(`${tag} ${cmd.t}: ядро принимает «${def.n || a.id}», лоток после броска призванного не предлагает`);
       }
-      // Знамение: каждое число к броску видимого существа
-      for (const v of new Set(h1.state?.dice?.portent || [])) if (!shown.some((/** @type {any} */ x) => x.key === 'portent:' + v)) miss.push(`${tag} ${cmd.t}: нет Знамения ${v}`);
     }
   }
   assert.ok(rolled > 300, `проверка не пустая: бросков призванных ${rolled}`);

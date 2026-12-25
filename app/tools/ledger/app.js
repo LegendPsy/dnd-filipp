@@ -30,7 +30,8 @@ const sorted = (v) => {
 
 /** Отпечаток записи: порядок полей не важен. @param {AppRow} row */
 export const print = (row) => createHash('sha1')
-  .update(JSON.stringify([sorted(row.rec), sorted(row.text ?? null)])).digest('hex').slice(0, 10);
+  // spot — где плитка стоит на экране (dict.SPOTS), в книге этого нет: сверку он не портит
+  .update(JSON.stringify([sorted(row.rec), sorted(row.text ?? null)], (k, v) => (k === 'spot' ? undefined : v))).digest('hex').slice(0, 10);
 
 /** @param {any} it */
 const itemSection = (it) => {

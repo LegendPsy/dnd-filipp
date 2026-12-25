@@ -4,7 +4,8 @@
 // Вещи берутся из правил (rules/2014/items); своя вещь — по названию.
 
 import { resPipsEl, leftOf } from '../res.js';
-import { bookBlock } from '../book.js';
+import { scrollToBook } from '../book.js';
+import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
 import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
@@ -1000,7 +1001,8 @@ function bodyV2(box, P, care) {
     const charged = chargePart(box, P);
     useBlock(ctx, box, it, rec, show, out, charged);
   }
-  if (!it.hid) bookBlock(ctx, box, it, rec, show, out);
+  if (!it.hid && rec?.id === 'spellbook') bookOnItem(ctx, box);
+  else if (!it.hid) scrollToBook(ctx, box, it, out);
   if (it.hid) studyBlock(ctx, box, it, rec, show, out);
   acPart(box, P, actsOf(box));
   unpackPart(box, P);

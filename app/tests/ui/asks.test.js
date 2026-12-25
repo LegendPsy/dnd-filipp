@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
-import { openRight } from '../helpers/magic.js';
+import { openRight, bookLine } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { standInBundle, walk } from '../rules/helpers.js';
 import { hero } from '../rules/final-kit.js';
@@ -37,8 +37,7 @@ async function open(url, hero) {
 
 /** «Поиск фамильяра» из книги до вопроса о компоненте. @param {import('playwright').Page} page */
 async function toComp(page) {
-  await openRight(page);
-  await page.locator('.mg2 .ft-card', { hasText: 'Поиск фамильяра' }).first().click();
+  await (await bookLine(page, 'find-familiar', 1)).click();
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
   for (let i = 0; i < 8 && !await page.locator('.cq').count(); i++) {
     await page.waitForTimeout(400);

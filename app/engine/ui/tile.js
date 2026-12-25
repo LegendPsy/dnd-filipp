@@ -33,6 +33,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
+import { ownTile } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -205,7 +206,7 @@ export function whoComes(ctx, sum) {
 
 /** Одноимённые кнопки одного умения: когда какая. @type {Record<string, string>} */
 export const ACT_WHEN = {
-  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют', 'portent': 'любой бросок', 'portent-self': 'свой бросок',
+  'lucky-pre': 'заранее', 'lucky-roll': 'после броска', 'lucky-foe': 'по вам атакуют',
 };
 
 /** Умение срабатывает само (cost 'auto'): нажимать нечего, ядро откажет «нажимать не нужно». @param {any} ctx @param {any} a */
@@ -376,6 +377,9 @@ export function tileOf(ctx, x) {
   // силы псионики и приёмы стихий (power.js), безделушки души (souls.js), астральное тело (astral.js): своя подпись и цена
   const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
   if (own) Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
+  // вход в своё окно (own.js): окно читают и в чужой ход, поэтому плитка горит всегда
+  const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
+  if (door) return Object.assign(t, door);
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
   // метка уже стоит: плитка говорит, на ком она, а не сколько стоит наложить заново

@@ -350,7 +350,7 @@ export function boostModel(rules, spec) {
   /** @type {Map<string, any>} */
   const activeSrc = new Map();
   for (const x of [...info.why.adv, ...info.why.dis, ...info.dice]) if (x.src && (x.src.n || x.src.id) && !activeSrc.has(x.src.n || x.src.id)) activeSrc.set(x.src.n || x.src.id, x.src);
-  // предложат себя после броска (переброс провала, Везунчик, Знамение) — здесь только названием. Список — тот же ответ ядра
+  // предложат себя после броска (переброс провала, Везунчик) — здесь только названием. Список — тот же ответ ядра
   // (offers), по которому лоток предложит их, когда кубики лягут: раньше здесь была своя таблица слов «когда», и
   // инициатива, спасбросок от смерти и атака в неё не входили
   /** @type {string[]} */
@@ -444,7 +444,7 @@ function costSay(c) {
 
 /**
  * Одно дело — одна плитка (Алексей 2026-12-23: «не должно быть так, что две кнопки на экране делают одно и то же»).
- * Везунчик, Знамение и кость «потрачу сам» ядро знает дважды: до броска и после. Когда кубики легли, это одно и то же.
+ * Везунчика и кость «потрачу сам» ядро знает дважды: до броска и после. Когда кубики легли, это одно и то же.
  * Остаётся пункт «до броска»: его можно отменить, и к броску после него можно применить остальное; слова у него —
  * от пункта «после», знаки плитки свои (у Везунчика весь запас очков, как на «Бое»). Уже применённое второй раз не предлагается.
  * @template {{key: string, n: string, what: string, text: string, tile?: any, way?: string, same?: string}} T
@@ -473,7 +473,7 @@ export const AFTER_EVENT = /** @type {Record<string, 'fail-check'|'fail-save'>} 
 
 /**
  * Что ядро предложит к этому броску, когда кубики лягут (до броска — только назвать): перебросы, ещё к20, кость или
- * число к итогу, «считать успехом», «считать 20», Знамение; у атаки — и то, что можно до ответа мастера и после промаха.
+ * число к итогу, «считать успехом», «считать 20»; у атаки — и то, что можно до ответа мастера и после промаха.
  * @param {any} rules @param {any} hero @param {any} sh @param {any} q @returns {Array<{id: string, n: string}>}
  */
 export function afterWill(rules, hero, sh, q) {
@@ -493,8 +493,6 @@ export function afterWill(rules, hero, sh, q) {
       if (ok) out.push({ id: o.id, n: o.n });
     }
   }
-  // Знамение: число вместо уже брошенного к20, пока числа остались
-  if ((hero.state?.dice?.portent || []).length && (sh.acts || []).some((/** @type {any} */ a) => a.id === 'portent') && !out.some((x) => x.id === 'portent')) out.push({ id: 'portent', n: 'Знамение' });
   return out;
 }
 
@@ -1125,20 +1123,6 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
       throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String(o.roll ?? ''))),
     });
-  }
-  // Знамение: каждое число, что осталось после долгого отдыха, — свой пункт; число встаёт вместо к20
-  const e = (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === roll);
-  const view = (sh.acts || []).find((/** @type {any} */ a) => a.id === 'portent');
-  if (e && e.nat !== undefined && view) {
-    const tx = actText(view);
-    for (const v of [...new Set(/** @type {number[]} */ (ctx.hero.state?.dice?.portent || []))]) {
-      out.push({
-        key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
-        text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
-        cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
-        tile: tileOf(ctx, { kind: 'act', act: view }), way: String(v),
-      });
-    }
   }
   return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
 }

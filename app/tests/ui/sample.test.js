@@ -164,7 +164,7 @@ test('тестовый волшебник на стенде: все вкладк
   await swipe(page, 350, 130);
   await page.locator('.mg-layer.is-open').waitFor();
   const titles = await page.$$eval('.mg2 .m2-sec .part-h', (hs) => hs.map((h) => h.textContent));
-  assert.ok(titles.includes('Книга заклинаний'));
+  assert.ok(!titles.includes('Книга заклинаний'), 'книга живёт в «Запасах»');
   assert.ok(titles.includes('Предметы'));
   assert.deepEqual(errors, []);
 });
