@@ -35,7 +35,8 @@ test('«Вылечите себя сами»: Сохранение жизни п
   h.state.hp.cur = 10;
   const s = await open(h);
   await s.tap('.ft-card:has-text("Божественный канал")');
-  assert.match(await s.vis('.pk-tray[data-place="act.ways"]').innerText(), /30 хитов раненым/);
+  // на узкой плитке вторая строка уступает место названию, поэтому читаем текст плитки, а не видимое
+  assert.match((await s.vis('.pk-tray[data-place="act.ways"]').textContent() || '').replace(/\u00ad/g, ''), /30 хитов раненым/);
   await s.tap('[aria-label="Закрыть"]');
   await s.heal('preserve-life');
   await s.tap('.use-btn');
