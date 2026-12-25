@@ -20,7 +20,7 @@ import { surgeNext, surgeWaits } from './wild-surge.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
-import { helpWindow, BAR } from './help.js';
+import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
@@ -76,6 +76,7 @@ import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
 import { drakeOpen } from './drake.js';
 import { sumPick } from './summon2.js';
+import { wide, wideCols, byScreen } from '../wide-mode.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
 const plusD = (d) => (String(d).startsWith('-') ? `− ${dd(String(d).slice(1))}` : `+ ${dd(d)}`);
@@ -173,7 +174,8 @@ function fieldsOf(ctx) {
             return { key: r.key, cost: r.cost, rank: r.rank, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) };
         return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
     };
-    const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
+    const more = (l) => (wide() && !l.picked ? [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))] : l.items);
+    const list = (l) => ({ id: l.id, all: l.all.map(item), items: more(l).map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
     const acts = P.cls.all.map((r) => r.act);
     const ts = turnState(ctx);
     const prev = ctx.ui.coins || (ctx.ui.coins = {});
@@ -183,7 +185,7 @@ function fieldsOf(ctx) {
     const cap = body && multiCap(body.multis, (id) => { var _a, _b; return (_b = (((_a = ctx.rules.creatures.get(body.id)) === null || _a === void 0 ? void 0 : _a.actions) || []).find((a) => a.id === id)) === null || _b === void 0 ? void 0 : _b.n; });
     if (cap)
         action.field.insertBefore(cap, action.grid);
-    const shared = bonus.items.length <= 1 && reaction.items.length <= 1;
+    const shared = !wide() && bonus.items.length <= 1 && reaction.items.length <= 1;
     const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
     pair.append(bonus.field, reaction.field);
     if (shared) {
@@ -198,6 +200,10 @@ function fieldsOf(ctx) {
         x.empty = there.length ? `${x.kind === 'bonus' ? 'Бонусные' : 'Реакции'} — в умениях ниже` : x.kind === 'bonus' ? 'Бонусных действий нет' : 'Реакций нет';
     }
     return { action, bonus, reaction, pair, shared, cls };
+}
+export function fightItems(ctx) {
+    const f = fieldsOf(ctx);
+    return [f.action, f.bonus, f.reaction, f.cls].flatMap((x) => (x === null || x === void 0 ? void 0 : x.all) || []);
 }
 function fieldCoin(ctx, k, back, prev) {
     const g = coin(prev, k, back, () => pickSheet(ctx, k), costSign(k), costSign(k));
@@ -288,7 +294,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
             else if (note)
                 box.append(warnNote(note));
             else
-                box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом телефоне сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
+                box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом экране сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
             const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
             const src = document.querySelector(k === 'cls' ? '.fight .ft-cls .ft-cls-mark' : `.fight .ft-field[data-field="${k}"] .ft-fcoin`);
             if (src) {
@@ -828,7 +834,7 @@ function turnSheet(ctx, note, after) {
             if (!ts) {
                 box.append(startBtn(() => toggleFight(ctx)));
                 say(box, 'Когда мастер объявит бой, нажмите «Начать бой» здесь или ещё раз «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие на «Бой» внизу закончит бой.');
-                say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
+                say(box, 'Кубик инициативы сам не бросается: если бросаете сами, ' + byScreen('он в левой шторке', 'он на странице бросков') + '. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
                 return;
             }
             if (ts.me) {
@@ -883,7 +889,7 @@ function helpSheet(ctx) {
             ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],
             ['Отменить шаг', 'стрелка «↶» наверху', 'Возвращает последний шаг. Выпавшее на кубиках не отменяется.'],
             ['Нижний ряд', 'звезда, три кнопки, луна', 'Тот же, что на «Персонаже». Звезда: вдохновение от мастера. «Де/бафф»: что на вас наложили другие, помощь или вред. «Состояния»: отравлен, сбит с ног и другие. «Запасы»: кости хитов и всё, что возвращает отдых. Луна: отдых.'],
-            ['Вкладки внизу', 'как переходить и переставлять', BAR],
+            ...barHelp(ctx),
         ]),
     });
 }
@@ -4771,6 +4777,12 @@ export function fitFields(side, f, ui) {
         }
         delete side.dataset.fit;
         side.style.removeProperty('--ft-grow');
+        if (wide()) {
+            const n = wideCols(f.action.grid);
+            side.style.setProperty('--ft-cols', String(n));
+            for (const b of blocks)
+                b.cols = n;
+        }
         fill(f.action, f.action.picked ? need(f.action) : Math.min(3, need(f.action)));
         for (const b of [f.bonus, f.reaction])
             fill(b, b.picked ? need(b) : 1);
@@ -4823,7 +4835,7 @@ export function fitFields(side, f, ui) {
         (_a = cls === null || cls === void 0 ? void 0 : cls.top) === null || _a === void 0 ? void 0 : _a.call(cls, cls.all);
         const clsPad = cls ? h(cls.field) - rowsH(cls.shown || 0, cls.cols) : 0;
         (_b = cls === null || cls === void 0 ? void 0 : cls.top) === null || _b === void 0 ? void 0 : _b.call(cls, cls.items.slice(0, cls.shown || 0));
-        const fieldH = (n, cols = 2) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
+        const fieldH = (n, cols = f.shared ? 2 : f.action.cols) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
         const pair = f.pair || f.bonus.field, line = gap(side);
         const box = getComputedStyle(side), kids = [...side.children];
         const all = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top : 0;
@@ -4834,7 +4846,7 @@ export function fitFields(side, f, ui) {
                 const min = (x) => Math.max(x.items.length, x.all.length ? 1 : 0);
                 const of = (x) => (x === b ? n : Math.min(min(x), floor(x) * x.cols));
                 const nb = b === f.bonus ? n : min(f.bonus), nr = b === f.reaction ? n : min(f.reaction);
-                const two = nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
+                const two = !wide() && nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
                 return fieldH(of(f.action)) + two + (cls ? clsPad + rowsH(of(cls), cls.cols) : 0) <= free;
             };
             let n = Math.max(1, b.shown || 0);

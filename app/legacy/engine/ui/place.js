@@ -3,6 +3,7 @@
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
 import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
+import { wide, wideCols } from './wide-mode.js';
 export function markPlace(grid, id) {
     grid.dataset.place = id;
     return grid;
@@ -15,13 +16,20 @@ export function moreTile(n, onTap) {
 export function fitPlaces(side, places) {
     var _a, _b;
     const fit = () => {
+        var _a;
         if (!side.isConnected) {
             removeEventListener('resize', fit);
             return;
         }
-        const cols = 2;
         delete side.dataset.fit;
         side.style.removeProperty('--ft-grow');
+        const cols = wideCols(((_a = places[0]) === null || _a === void 0 ? void 0 : _a.grid) || side);
+        if (wide()) {
+            side.style.setProperty('--ft-cols', String(cols));
+            for (const b of places)
+                if (!b.field.closest('.ft-pair'))
+                    b.cols = cols;
+        }
         for (const b of places)
             fillPlace(b, 1);
         const card = (side.querySelector('.ft-card'));
