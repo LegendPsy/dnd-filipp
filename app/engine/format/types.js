@@ -92,7 +92,8 @@ export {};
  * @property {{heal?:Num, hook?:string}} [turn]  что случается в начале каждого вашего хода, пока идёт
  * @property {'one'|'stock'} [rows]  кнопки acts — строки таблицы умения (table): есть только выпавшие (state.act[].opts.rows); one — новая заменяет
  *                              прежнюю (Всплеск дикости), stock — копятся, нажатая уходит (эликсиры алхимика)
- * @property {true} [temp]      временные хиты умения пропадают вместе с эффектом (Полное безрассудство)
+ * @property {true} [temp]      временные хиты пропадают вместе с эффектом (Полное безрассудство); без end 'temp-out' эффект живёт и без них (Героизм)
+ * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
  * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
  * @property {number} [d20]      что «выпало» на к20 ближайшего броска вместо самого броска (вместе с mods fate.<бросок>)
  * @property {{tag:string, n:Num}} [cap]  одновременно не больше n эффектов со словом tag в tags (вливания изобретателя):
@@ -222,7 +223,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'spell', renews?: true, ends?: Id,
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'spell', renews?: true, ends?: Id, reway?: true, bearer?: true, hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,

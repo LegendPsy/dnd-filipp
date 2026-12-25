@@ -47,8 +47,12 @@ const NOT_FIT = new Set(['meta-if']);
 function fits(id, meta, slot) {
   const s = spell(id);
   const sl = slot ?? (s.lvl || undefined);
-  const r = tryCast(rules, hero, { t: 'cast', spell: id, ...(sl ? { slot: sl } : {}), meta: [meta] });
-  return !NOT_FIT.has(r.no || '');
+  // вариант самого заклинания («держать пламя» или «бросить сразу»): годится, если метамагия подходит хотя бы к одному
+  const ways = (s.eff?.pick || []).filter((/** @type {any} */ w) => w.off).length ? s.eff.pick.map((/** @type {any} */ w) => w.id) : [undefined];
+  return ways.some((/** @type {any} */ way) => {
+    const r = tryCast(rules, hero, { t: 'cast', spell: id, ...(sl ? { slot: sl } : {}), ...(way ? { opts: { way } } : {}), meta: [meta] });
+    return !NOT_FIT.has(r.no || '');
+  });
 }
 
 test('у героя проверки все варианты метамагии и все заклинания', () => {

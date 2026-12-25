@@ -305,9 +305,12 @@ test('Ускорение на себя: КД 17, скорость 60; через
   assert.equal(r.hero.state.act[0].left, '1 round');
   const end = run(r.hero, [{ t: 'turn.end' }, { t: 'turn.start' }]);
   assert.equal(end.hero.state.conc, null);
-  assert.deepEqual(end.hero.state.act, []);
+  // PHB: когда заклинание кончилось, цель до конца своего следующего хода не перемещается и не действует
+  assert.deepEqual(end.hero.state.act.map((x) => x.gift), ['haste-tail']);
+  assert.equal(end.sheet.speed.walk, 0);
   assert.equal(end.sheet.ac, 15);
   assert.equal(end.hero.state.turn.round, 11);
+  assert.deepEqual(run(end.hero, [{ t: 'turn.end' }]).hero.state.act, []);
 });
 
 test('компонент с ценой: нужен в сумке, золото не списывается; расходуемый — пропадает', () => {

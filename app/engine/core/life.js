@@ -41,9 +41,10 @@ export function breakConc(c, why) {
   for (const a of gone) left[a.id] = a.left;
   summonsGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)], { early: why !== 'time', left });
   foesEffGone(c, gone);
+  const over = gone.map((/** @type {any} */ a) => effOver(c, a)).reduce((/** @type {any} */ s, /** @type {any} */ x) => ({ ...s, ...x }), {});
   if (why) c.out.concWhy = why;
   c.dirty();
-  return { conc, acts: gone };
+  return { conc, acts: gone, ...(Object.keys(over).length ? { over } : {}) };
 }
 
 /**
@@ -152,6 +153,10 @@ export function concAfterRoll(c, e) {
     if (st.conc) breakConc(c, 'new');
     st.conc = conc;
     st.act = [...(st.act || []), ...acts];
+    // и то, что пришло с концом заклинания, отменяется: вялости нет, временные хиты на месте
+    const over = e.then.lost.over;
+    if (over?.tail) st.act = st.act.filter((/** @type {any} */ a) => a.id !== over.tail);
+    if (over?.temp && over.temp > st.hp.temp) Object.assign(st.hp, { temp: over.temp, from: acts.find((/** @type {any} */ a) => actRec(c.rules, a)?.eff?.temp)?.id });
     c.emit('conc.start', { id: conc.id });
     for (const a of acts) c.emit('act.on', { id: a.id });
     e.then.lost = null;
@@ -442,7 +447,10 @@ function hurt(c, n, crit, hit = {}) {
   const t = Math.min(hp.temp, n);
   hp.temp -= t;
   n -= t;
-  if (t && !hp.temp) endOn(c, 'temp-out');
+  if (t && !hp.temp) {
+    delete hp.from;
+    endOn(c, 'temp-out');
+  }
   const max = c.sheet().hp.max;
   const before = hp.cur ?? max;
   // при 0 хитов любой урон — провал спасброска от смерти, и тот, что приняли временные хиты
@@ -711,15 +719,22 @@ export function temp(c, cmd) {
   tempBy(c, cmd.n);
 }
 
-/** @param {Ctx} c @param {number} n */
-export function tempBy(c, n) {
+/**
+ * @param {Ctx} c @param {number} n
+ * @param {string} [from] от какого эффекта: у «Героизма» они пропадают с концом заклинания, но не те, что пришли потом от другого
+ * @param {string} [keep] только что наложенное заклинание, которое держится на этих самых хитах (Доспех Агатиса)
+ * @param {boolean} [force] взять новые, даже если их меньше: по книге решает герой, а накладывая «Доспех Агатиса», он хочет именно их
+ */
+export function tempBy(c, n, from, keep, force) {
   const st = c.st;
   if (n < 0) c.no('bad', 'Временные хиты — число не меньше 0');
   const hp = st.form ? st.form.hp : st.hp;
-  if (n > hp.temp) {
+  if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
-    if (hp.temp > 0 && !st.form) endOn(c, 'temp-out');
+    if (hp.temp > 0 && !st.form) endOn(c, 'temp-out', keep);
     hp.temp = n;
+    if (from && !st.form) hp.from = from;
+    else delete hp.from;
     c.emit('hp.temp', { n });
   } else c.out.kept = hp.temp;
   c.dirty();
@@ -963,6 +978,33 @@ export function copyOut(c, id) {
   c.dirty();
 }
 
+/**
+ * Что уходит и что остаётся, когда эффект кончился — сам, вместе с концентрацией или его сняли.
+ * @param {Ctx} c @param {any} a запись state.act @returns {{temp?: number, tail?: string}} на случай, если конец отменят
+ */
+function effOver(c, a) {
+  const st = c.st;
+  /** @type {{temp?: number, tail?: string}} */
+  const out = {};
+  // временные хиты, которые живут только вместе с эффектом (Полное безрассудство: до конца Ярости). Эффект, который без них
+  // продолжается (Героизм), снимает только свои: hp.from
+  const ef = actRec(c.rules, a)?.eff;
+  if (ef?.temp && !st.form && st.hp?.temp && (st.hp.from === a.id || (!st.hp.from && [].concat(ef.end ?? []).includes(/** @type {never} */ ('temp-out'))))) {
+    out.temp = st.hp.temp;
+    st.hp.temp = 0;
+    delete st.hp.from;
+    c.emit('hp.temp', { n: 0 });
+  }
+  // что остаётся после эффекта (Ускорение: вялость до конца следующего хода): дар из format/gifts.js
+  const tail = ef?.tail && !st.death?.dead && (a.src === 'other' || a.opts?.self) ? /** @type {any} */ (GIFTS)[ef.tail] : undefined;
+  if (tail) {
+    out.tail = `o-${ef.tail}`;
+    addAct(c, { id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur });
+    if (c.dawn) { const x = st.act.find((/** @type {any} */ y) => y.id === out.tail); x.opts = { ...x.opts, r: (st.turn?.round ?? 1) - 1 }; }
+  }
+  return out;
+}
+
 /** Эффект закончился сам (время, событие) или его сняли. @param {Ctx} c @param {any} a запись state.act */
 export function endAct(c, a) {
   const st = c.st;
@@ -976,11 +1018,7 @@ export function endAct(c, a) {
   c.dirty();
   // что держалось на этом эффекте, кончается вместе с ним (Форма зверя, Бешенство — вместе с Яростью)
   for (const x of [...(st.act || [])]) if (st.act.includes(x) && actRec(c.rules, x)?.eff?.with === a.id) endAct(c, x);
-  // временные хиты, которые живут только вместе с эффектом (Полное безрассудство: до конца Ярости)
-  if (actRec(c.rules, a)?.eff?.temp && !st.form && st.hp?.temp) {
-    st.hp.temp = 0;
-    c.emit('hp.temp', { n: 0 });
-  }
+  effOver(c, a);
   // цена, которая приходит, когда эффект кончился (Бешенство: степень истощения)
   const exh = actRec(c.rules, a)?.eff?.exh;
   if (exh && !st.death?.dead) exhTo(c, (st.exh || 0) + exh);
@@ -1056,6 +1094,8 @@ export function endOn(c, trigger, keep, idle) {
     const end = rec?.eff?.end;
     const list = Array.isArray(end) ? end : end ? [end] : [];
     if (!list.includes(trigger)) continue;
+    // временные хиты кончились у героя, а эффект лежит на союзнике: его хиты — его дело
+    if (trigger === 'temp-out' && a.opts?.self === false) continue;
     if (a.conc) breakConc(c, trigger);
     else endAct(c, a);
   }

@@ -6,6 +6,7 @@ import * as D from '../format/dict.js';
 import { walkHero, castOf, maxSpellLvl, onClassList } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
+import { endOn } from './life.js';
 import { attunedCount } from './derive.js';
 import { fitLevel, giveBack, levelState, putAside } from './level-fit.js';
 import { fightPrefs } from './places.js';
@@ -271,6 +272,8 @@ export function itemWear(c, cmd) {
   delete it.away;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
+  // «кончается, если наденет доспех» (Доспехи мага)
+  if (cmd.slot === 'armor') endOn(c, 'don-armor');
   // проклятие «как наденешь» (демонический доспех, шлем твердолобости): срабатывает сразу
   if (curseOf(rec)?.on === 'wear' && !it.hid) curseOn(c, it);
   c.dirty();

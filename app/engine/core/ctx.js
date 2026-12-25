@@ -92,6 +92,8 @@ export class Ctx {
     this.viaAct = null;
     /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
     this.harm = false;
+    // идёт самое начало хода героя: «следующий ход» того, что сейчас кончается, — этот
+    this.dawn = false;
     /** реакцией взято сопротивление этому урону (hook res-dmg) */
     this.resHit = false;
     /** реакцией урона нет совсем (hook void-dmg): сколько хитов вернётся @type {'none'|'half'|'all'|null} */

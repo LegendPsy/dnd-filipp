@@ -78,6 +78,8 @@ export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, 
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
 const dd = (d) => dice(d);
+/** Лишняя кость урона со знаком: «+ 1к8», а у Уменьшения «− 1к4». @param {string} d */
+const plusD = (d) => (String(d).startsWith('-') ? `− ${dd(String(d).slice(1))}` : `+ ${dd(d)}`);
 
 /** Характеристики в именительном падеже для спасброска. @type {Record<string,string>} */
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
@@ -2037,8 +2039,9 @@ export function rollsLine(ctx, r) {
   const sum = (f) => rolls.filter(f).reduce((/** @type {number} */ a, /** @type {any} */ x) => a + x.total, 0);
   const heal = sum((x) => x.kind === 'heal');
   const thp = sum((x) => x.kind === 'thp');
-  const total = sum((x) => x.kind !== 'attack' && x.kind !== 'heal' && x.kind !== 'thp');
-  return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${own}`;
+  const die = sum((x) => x.kind === 'die');
+  const total = sum((x) => !['attack', 'heal', 'thp', 'die'].includes(x.kind));
+  return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${die ? ` Выпало ${die}.` : ''}${own}`;
 }
 
 /**
@@ -2293,7 +2296,7 @@ function atkLine(a) {
   if (a.hit !== undefined) p.push(signed(a.hit));
   if (a.dc) p.push(`Сл ${a.dc} ${AB_SAVE[a.save] || ''}`.trim());
   if (a.dmg) p.push(`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
-  for (const x of a.extra || []) p.push(`+ ${dd(x.d)} ${dmgWord(x.t)}`.trim());
+  for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' · ');
 }
 
@@ -2301,7 +2304,7 @@ function atkLine(a) {
 function atkDmg(a) {
   if (!a.dmg) return '';
   const p = [`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
-  for (const x of a.extra || []) p.push(`+ ${dd(x.d)} ${dmgWord(x.t)}`.trim());
+  for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' ');
 }
 
@@ -2461,7 +2464,7 @@ export function atkSheet(ctx, a, mode = {}) {
         const fact = (k, v) => addFact(facts, k, v);
         if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
         if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
-        if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+        if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
         if (a.kind === 'act') {
           if (thr || a.range === 'ranged') fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
           else fact('Дальность', `${a.reach || 5} футов`);
@@ -4089,7 +4092,7 @@ export function actSheet(ctx, a, note, done) {
         top.append(p);
         return;
       }
-      if (def.check) { actChecks(ctx, host, a, def.check, send, out); return; }
+      if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
       if (def.alter && (a.id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(def.when || []).includes('cast'))) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));

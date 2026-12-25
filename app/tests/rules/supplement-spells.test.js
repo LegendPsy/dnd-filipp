@@ -24,6 +24,7 @@ const KNOWN = {
   'mold-earth': { dur: 'ok: «мгновенная или 1 час» — у нас special' },
   'shape-water': { dur: 'ok: «мгновенная или 1 час» — у нас special' },
   'chaos-bolt': { dmg: 'ok: вид урона выбирает кубик в hook chaos-bolt' },
+  'absorb-elements': { dmg: 'ok: добавка к удару — вида, который поглотили, в оригинале он не назван' },
   'conjure-barrage': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
   'conjure-volley': { dmg: 'ok: урон вида оружия или боеприпаса, в оригинале вид не назван' },
   'life-transference': { dmg: 'ok: некротический урон себе (hurts), в метках оригинала не отмечен' },

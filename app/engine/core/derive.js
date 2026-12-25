@@ -383,6 +383,8 @@ export function derive(hero, rulesIn, opt = {}) {
   // сопротивление, выбранное при наложении (Поглощение стихий: к тому виду урона, что пришёл) — opts.res в state.act
   for (const a of st.act || []) {
     if (!Array.isArray(a.opts?.res)) continue;
+    // Поглощение стихий: сопротивление — до начала следующего хода, а добавка к удару — до его конца
+    if (a.left === 'next-turn-end' && st.turn?.me && st.turn.round > (a.opts.r ?? 0)) continue;
     addMods(a.opts.res.map((/** @type {string} */ t) => ({ k: `res.${t}` })), { kind: a.src === 'spell' ? 'spell' : 'act', id: a.id, n: rules.spells.get(a.id)?.n, slot: a.slot });
   }
   // призванный делится защитой с хозяином (дрейк Наездника на дрейке: сопротивление виду урона его сущности, пока он рядом)
@@ -535,8 +537,11 @@ export function derive(hero, rulesIn, opt = {}) {
     const out = [];
     for (const k of keys) {
       for (const e of bag.get(`dmg.dice.${k}`, c, hpOk)) {
-        const d = dice(e.v, e.src, e.src.slot !== undefined ? { slot: e.src.slot } : undefined);
-        if (!d) continue;
+        // «−1к4» (Уменьшение): кость вычитается из урона оружия
+        const neg = String(e.v).startsWith('-');
+        const d0 = dice(neg ? String(e.v).slice(1) : e.v, e.src, e.src.slot !== undefined ? { slot: e.src.slot } : undefined);
+        if (!d0) continue;
+        const d = neg ? `-${d0}` : d0;
         const t = Array.isArray(e.t) ? (e.src.type && e.t.includes(e.src.type) ? e.src.type : undefined) : e.t ?? c.type?.[0];
         out.push({ d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}), ...(e.once ? { once: e.once } : {}) });
       }
@@ -1416,6 +1421,8 @@ export function derive(hero, rulesIn, opt = {}) {
     const flow = inFlow(a, st.turn?.used, ownerLvl(ow), (f) => calc(f, ow) ?? 0);
     if (flow) Object.assign(out, { cost: 'free', flow: a.within.by });
     if (a.use) out.res = a.id;
+    // проверка характеристикой, которой накладывают это заклинание (Контрзаклинание): какой — знает лист
+    if (a.check?.skill === 'cast') out.check = { ...a.check, skill: (ow.cls && casting[ow.cls]?.ab) || Object.values(casting).sort((x, y) => y.dc - x.dc)[0]?.ab || 'int' };
     if (a.pay && !flow) out.pay = a.pay.map((/** @type {any} */ p) => ({ ...p, ...(p.also && !res[p.res] && res[p.also] ? { res: p.also } : {}), n: p.n === undefined ? 1 : p.n, ...(typeof p.max === 'string' ? { max: calc(p.max, ow) } : {}) }));
     if (a.if) {
       const ok = splitIf(a.if, sctx, subst);
@@ -1510,7 +1517,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // эффект вещи платит её же зарядами (Шлем богов) или штуками (Снаряды Альтемоны): пока вещь при герое
       const box = a.pay?.some((/** @type {any} */ p) => p.charges !== undefined || p.item !== undefined) && items.some((x) => x.it.uid === e.owner.uid) ? { item: e.owner.uid } : {};
       // первый раз — вместе с тем, что его дало, без действия; дальше по своей цене (Телепорт Всплеска дикости: бонусным действием)
-      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...(a.first === 'free' && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) });
+      if (!acts.some((x) => x.id === a.id)) acts.push({ ...actView(a, e.owner), from: e.a.id, ...box, ...((a.first === 'free' || (a.first === 'cast' && st.turn?.me && e.a.opts?.r === st.turn.round)) && !did ? { cost: 'free' } : {}), ...(a.first === 'only' && did ? { told: true } : {}) });
     }
   }
   // эффект лежит на враге, на земле или на другом существе, а делает герой: удары, спасброски и урон каждый ход.
@@ -1519,6 +1526,8 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const a of e.eff.acts || []) {
       if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
+      if (a.bearer) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
+      if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
       acts.push({ ...actView(a, e.owner), from: e.a.id, ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }
   }

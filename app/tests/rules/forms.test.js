@@ -59,7 +59,7 @@ test('умению нужны голос, руки или вещь — это з
     'knowledge-of-the-ages', 'guardian-coil', 'armor-of-hexes', 'rebuke-the-violent', 'versatile-trickster', 'whispers-of-the-dead', 'spirit-shield', 'vengeful-ancestors',
     'sun-shield', 'hand-of-harm', 'hand-of-healing', 'hand-of-ultimate-mercy', 'arms-of-the-astral-self', 'visage-of-the-astral-self', 'empowered-arms', 'awakened-astral-self', 'astral-barrage', 'physicians-touch',
     'healing-hands', 'demoralizing-strike', 'lightning-arrow-hit', 'lightning-arrow-miss', 'steel-defender-command', 'voice-of-authority',
-    'maximilians-earthen-grasp-crush', 'maximilians-earthen-grasp-reach', 'fire-shield-burn', 'armor-of-agathys-burn', 'gift-of-the-protectors', 'thought-shield']);
+    'maximilians-earthen-grasp-crush', 'maximilians-earthen-grasp-reach', 'fire-shield-burn', 'armor-of-agathys-burn', 'melfs-acid-arrow-burn', 'melfs-acid-arrow-miss', 'cordon-of-arrows-shot', 'flame-arrows-shot', 'gift-of-the-protectors', 'thought-shield']);
   const re = /символ|инструмент|говор[ия]|произнес|слов[ао]|голос|поёт|песн|(^|[^а-я])рук(а|и|у|е|ой|ах|ами)([^а-я]|$)|книг|свит(ок|к)|посох|кинжал|меч([^а-я]|$)|щит([^а-я]|$)|доспех|арбалет|стрел[аы]([^а-я]|$)/i;
   const miss = [];
   for (const [id, x] of rules.acts) {
