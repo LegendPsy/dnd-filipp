@@ -16,7 +16,7 @@ import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { summonEnd, summonPlan, summonCast, takeAttack, touchBy } from './summons.js';
-import { cannonFor, overSeat, pickSeat, wornArmor } from './artificer.js';
+import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -1497,8 +1497,9 @@ export function cast(c, cmd) {
   if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выберите вариант метамагии');
 
   // голос: без вербального компонента (Неуловимое заклинание, псионика) говорить не нужно
+  // хранящий предмет изобретателя даёт сам эффект заклинания: слова, жесты и материалы ему не нужны
   // Архидруид (друид 20): у заклинаний друида V, S и M без цены не нужны
-  const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('') + (sh.hooks?.archdruid && owner.cls === 'druid' ? 'VS' : '');
+  const noComp = alters.filter((a) => a.k === 'comp').map((a) => String(a.v)).join('') + (sh.hooks?.archdruid && owner.cls === 'druid' ? 'VS' : '') + (entry?.by === STORED && via === 'res' ? 'VSME' : '');
   // «без материального компонента до 100 зм» (Кристаллическая хроника): число после букв — предел цены
   const noMat = noComp.includes('M') && !((rec.mat?.gp || 0) > Number(noComp.match(/\d+/)?.[0] ?? Infinity));
   if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech) c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');

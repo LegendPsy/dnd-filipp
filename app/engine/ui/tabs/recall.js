@@ -14,6 +14,7 @@ import { actsOf } from '../drawer.js';
 import { costSign, costOpen } from './fight.js';
 import { sumList, sumPlay } from './summon.js';
 import { sumPick } from './summon2.js';
+import { isCannon } from '../own.js';
 import { askActs } from '../ask-box.js';
 
 /**
@@ -91,6 +92,11 @@ export function recallPlan(ctx, x) {
   if (s.kind === 'steed') {
     const same = s.via === 'phantom-steed' ? `Новый придёт, когда вы снова наложите ${by}.` : `Снова наложите ${by}, и он вернётся с полными хитами.`;
     return { say: 'Скакун исчезнет.', ways: [{ n: 'Отозвать', cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: same, done: `${x.name}: отозван.` }] };
+  }
+
+  // пушка: убрать можно каждую отдельно, действием
+  if (isCannon(s)) {
+    return { say: kin.length > 1 ? 'Вторая пушка останется.' : 'Пушка исчезнет.', ways: [{ n: `Убрать: ${x.name}`, cost: 'action', cmd: { t: 'summon.end', uid, act: true }, hint: 'Новая стоит ячейку, а бесплатная вернётся после долгого отдыха.', done: `${x.name}: пушки больше нет.` }] };
   }
 
   // цену отзыва называет само правило призыва (эхо — бонусное действие)

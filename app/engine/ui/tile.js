@@ -33,7 +33,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { ownTile } from './own.js';
+import { isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -380,6 +380,8 @@ export function tileOf(ctx, x) {
   // вход в своё окно (own.js): окно читают и в чужой ход, поэтому плитка горит всегда
   const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
   if (door) return Object.assign(t, door);
+  // заклинание есть только в хранящем предмете: подпись говорит, в какой вещи
+  if (t.kind === 'spell' && x.kind === 'spell' && storeOnly(ctx, t.id)) Object.assign(t, { gist: storeFrom(ctx), more: [] });
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
   if (t.gist && plain(t.gist) === plain(t.n)) t.gist = '';
   // метка уже стоит: плитка говорит, на ком она, а не сколько стоит наложить заново
@@ -573,10 +575,10 @@ export function tileMarks(ctx, t) {
     if (t.kind === 'spell') {
       // бесплатный раз заклинания (раса, черта, умение): ячейка не тратится; от расы — знаком расы
       free = true;
-      const times = timesWords(r);
+      const own = isStoreRes(r), times = own ? 'раз из вещи' : timesWords(r);
       out.push({
         k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
-        say: r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+        say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
         title: r.src?.n || (t.race ? 'Знак расы' : 'Раз без ячейки'),
         text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
           back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),

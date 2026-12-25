@@ -119,6 +119,25 @@ export function overSeat(c, raw, list, seat, max, extra) {
 }
 
 /**
+ * Вливания, что лежат сейчас, от старых к новым; max — сколько помещается всего, extra — из них только частям
+ * мистического доспеха (Бронник 9 уровня), free — сколько мест свободно для обычных вещей.
+ * @param {any} hero @param {any} rules @param {any} sheet
+ */
+export function infusions(hero, rules, sheet) {
+  const cls = [...rules.classes.values()].find((/** @type {any} */ k) => k.cols?.infused), extra = Math.max(0, sheet.x?.armor_infusions || 0);
+  const base = cls?.cols.infused[(sheet.levels?.[cls.id] || 0) - 1] || 0, max = base + extra;
+  const suit = suitParts(hero, rules, sheet) ? wornArmor(hero)?.uid : undefined;
+  const list = (hero.state?.act || []).filter((/** @type {any} */ a) => a.src === 'act' && rules.acts.get(a.id)?.a?.eff?.tags?.includes('infusion'))
+    .map((/** @type {any} */ a) => ({ id: a.id, inf: rules.acts.get(a.id).owner?.id, opts: a.opts || {}, suit: !!a.opts?.part || (suit !== undefined && a.opts?.uid === suit) }));
+  return { list, max, extra, free: Math.max(0, Math.min(base - list.filter((/** @type {any} */ x) => !x.suit).length, max - list.length)) };
+}
+/** Какое вливание уйдёт, если вложить id на это место (key из seats): самое старое из лишних. @param {any} hero @param {any} rules @param {any} sheet @param {string} id умение @param {{uid?: string, part?: string} | undefined} seat */
+export function goesOut(hero, rules, sheet, id, seat) {
+  const { list, max, extra } = infusions(hero, rules, sheet);
+  return overSeat(/** @type {any} */ ({ h: hero, rules, sheet: () => sheet }), null, list.filter((/** @type {any} */ x) => x.id !== id), seat, max, extra);
+}
+
+/**
  * Вещь ушла из сумки: вливание в ней осталось, но носит её уже не герой, и место настройки свободно; что хранило
  * заклинание, тоже у другого. Надели другой доспех: мистический стал обычным. Зовётся из apply после каждой команды.
  * @param {Ctx} c @param {(c: any, a: any) => void} endAct

@@ -17,6 +17,9 @@ import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
 import { ownBars, ownOpen } from './own.js';
+import { storeSheet } from './store-item.js';
+import { gunSay } from './cannon.js';
+import { isStoreRes, storeFrom, storeOnly } from '../own.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
@@ -2335,7 +2338,7 @@ function atkTile(ctx, a) {
     flag: flagFor(ctx, a) || undefined,
     n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : atkDmg(a) || atkLine(a),
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
     spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
   });
@@ -2421,6 +2424,8 @@ export function useHead(t, ref) {
  * @param {any} ctx @param {any} a
  */
 export function atkSheet(ctx, a, mode = {}) {
+  // заклинание есть только в хранящем предмете: у вещи своё окно
+  if (a.kind === 'spell' && !mode.held && storeOnly(ctx, a.with)) { storeSheet(ctx); return; }
   const rec = a.kind === 'spell' ? ctx.rules.spells.get(a.with) : null;
   const sp = rec ? ctx.sheet.spells.find((/** @type {any} */ x) => x.id === rec.id) : null;
   // провоцированная, подготовленная атака и выпуск подготовленного заклинания — реакцией; вторая рука — бонусным
@@ -2488,7 +2493,7 @@ export function atkSheet(ctx, a, mode = {}) {
         if (a.kind === 'act') {
           const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
           const t = view ? actText(view) : null;
-          if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(info, view?.note || ctx.rules.acts.get(a.act).a.note);
+          if (gunSay(a.act)) say(info, gunSay(a.act)); else if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s); else if (view?.note || ctx.rules.acts?.get?.(a.act)?.a?.note) say(info, view?.note || ctx.rules.acts.get(a.act).a.note);
         }
         if (rec) {
           const t = spellTexts[rec.id];
@@ -2515,7 +2520,7 @@ export function atkSheet(ctx, a, mode = {}) {
         // что сделать — сразу под шапкой, не под длинным описанием
         if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); top.prepend(out); return; }
         if (a.kind !== 'spell') {
-          return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}) });
+          return hitStep(ctx, flow, x, { with: a.uid || a.with, ...(thr ? { throw: true } : {}), ...(mode.off ? { off: true } : {}), ...(mode.opp ? { opp: true } : {}), ...(mode.ready ? { ready: true } : {}), ...(mode.opts ? { opts: mode.opts } : {}) });
         }
         spellStep(ctx, flow, a, rec, sp, mode);
       };
@@ -3731,8 +3736,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       const r = sh.res?.[/** @type {string} */ (w.res)];
       if (!r) continue;
       const n = r.src?.n || w.from || '';
-      const times = timesWords(r);
-      way(resPipsEl(/** @type {string} */ (w.res), r), titleOf('Своим запасом', n, r.src),
+      const times = isStoreRes(r) ? 'раз из вещи' : timesWords(r);
+      way(resPipsEl(/** @type {string} */ (w.res), r), isStoreRes(r) ? `Из вещи: ${storeFrom(ctx)}` : titleOf('Своим запасом', n, r.src),
         r.left ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}. ${backWords(r)}`.trim()
           : `Ячейка заклинаний не тратится, но ${times} уже потрачен. ${backWords(r)}`.trim(), w.cmd);
     }
@@ -3897,6 +3902,7 @@ function spendOf(ctx, a) {
 
 /** Шторка заклинания без атаки: основа, текст, наложить. */
 export function spellSheet(ctx, x, mode = {}) {
+  if (!mode.held && !mode.prep && !mode.book && storeOnly(ctx, x.rec.id)) { storeSheet(ctx); return; }
   // метка этого заклинания уже стоит: карточка про неё (наложить заново: снять и открыть ещё раз)
   const on = mode.held || mode.prep ? null : markOf(ctx, x.rec.id);
   if (on) { markSheet(ctx, on); return; }

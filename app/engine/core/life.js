@@ -1087,6 +1087,8 @@ export function actEnd(c, cmd) {
     breakConc(c, 'drop');
     return;
   }
+  // мистический доспех снимают действием, как и надевают (TCE, «Мистический доспех»)
+  if (actRec(c.rules, a)?.eff?.suit) c.spend('action');
   endAct(c, a);
 }
 

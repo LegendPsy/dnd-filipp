@@ -9,7 +9,9 @@ import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
 import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
-import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { storeOnItem } from './store-item.js';
+import { infuseOnItem } from './infuse.js';
+import { coins, costWords, itemName, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
@@ -184,11 +186,7 @@ export function handSheet(ctx) {
 export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
 
 /** Название вещи. @param {any} ctx @param {any} it */
-export const nameOf = (ctx, it) => {
-  const n = recOf(ctx, it)?.n ?? it.name ?? 'Вещь';
-  const b = it.base !== undefined && recOf(ctx, it)?.base && (recOf(ctx, it).base.of?.length ?? 2) > 1 ? ctx.rules.items.get(it.base)?.n : undefined;
-  return b ? `${n}: ${b.toLowerCase()}` : n;
-};
+export const nameOf = (ctx, it) => itemName(ctx.rules, it);
 
 /** Вес одной записи правил (у набора — по вещам внутри), в фунтах. @param {any} ctx @param {any} rec */
 function recWeight(ctx, rec) {
@@ -1001,6 +999,7 @@ function bodyV2(box, P, care) {
     const charged = chargePart(box, P);
     useBlock(ctx, box, it, rec, show, out, charged);
   }
+  if (!it.hid) { storeOnItem(ctx, box, it); infuseOnItem(ctx, box, it); }
   if (!it.hid && rec?.id === 'spellbook') bookOnItem(ctx, box);
   else if (!it.hid) scrollToBook(ctx, box, it, out);
   if (it.hid) studyBlock(ctx, box, it, rec, show, out);

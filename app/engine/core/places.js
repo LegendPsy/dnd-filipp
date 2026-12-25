@@ -48,9 +48,9 @@ export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
 const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 /** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
-/** Умение молчит, потому что закрыто окно, которое его включает (Защитное поле без мистического доспеха или у Лазутчика): полоса об этом уже говорит. @param {any} sheet @param {any} rules @param {string} id */
+/** Умение молчит, потому что закрыто окно, которое его включает (Защитное поле без мистического доспеха или у Лазутчика, вспышка оружия, в которое ничего не влито): об этом говорит само окно. @param {any} sheet @param {any} rules @param {string} id */
 const shut = (sheet, rules, id) => (sheet.acts || []).some((/** @type {any} */ v) => v.id === id && v.ok === false)
-  && [...String(rules.acts.get(id)?.a?.if || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => rules.acts.get(m[1])?.a?.spot === 'bar');
+  && [...String(rules.acts.get(id)?.a?.if || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => rules.acts.get(m[1])?.a?.spot);
 /** Лежит ли заклинание в хранящем предмете: тогда оно на «Бое» всегда, для боя оно или нет, и стоит сразу после оружия. @param {any} sheet @param {string} id */
 const stored = (sheet, id) => (sheet.spells || []).some((/** @type {any} */ x) => x.id === id && x.by === STORED);
 /** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */

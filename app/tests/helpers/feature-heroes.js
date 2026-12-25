@@ -85,3 +85,28 @@ export const sorcHero = (n = 10, sub = 'draconic-bloodline', used = 5, phase = '
 export const lockHero = (n = 5) => hero('f-lock', 'Колдунья', [8, 14, 13, 10, 12, 15],
   lv('warlock', n, 'fiend', 0).map((x, i) => (!i ? { ...x, picks: { 'warlock-cantrips': ['eldritch-blast', 'light'] } } : i === 1 ? { ...x, picks: { invocations: ['agonizing-blast', 'mask-of-many-faces'] } } : i === 2 ? { ...x, picks: { 'pact-boon': ['pact-of-the-blade'] } } : x)),
   { hp: { cur: 30, temp: 0 } }, [{ uid: 'l1', id: 'dagger', eq: 'main', rdy: true }]);
+/**
+ * Изобретатель: вливания берутся с начала списка (четыре на 2 уровне, по два на 6, 10, 14, 18), в предмете лежит «Лечение ран».
+ * @param {number} n @param {string} sub @param {any[]} items @param {any} [state] @param {string[]} [inf] @returns {any}
+ */
+export const makerHero = (n, sub, items, state = {}, inf = ['enhanced-weapon', 'enhanced-defense', 'replicate-bag-of-holding', 'mind-sharpener', 'repulsion-shield', 'spell-refueling-ring', 'replicate-cloak-of-elvenkind', 'homunculus-servant', 'helm-of-awareness', 'boots-of-the-winding-path', 'returning-weapon', 'arcane-propulsion-armor']) => {
+  let at = 0;
+  const levels = lv('artificer', n, sub, 2).map((x, i) => {
+    const more = i === 1 ? 4 : [5, 9, 13, 17].includes(i) ? 2 : 0, got = inf.slice(at, at + more);
+    at += more;
+    return { ...x, picks: { ...(got.length ? { 'artificer-infusions': got } : {}), ...(i === 10 ? { 'spell-storing-spell': ['cure-wounds'] } : {}), ...(i === 3 ? { asi: { ab: { int: 2 } } } : i === 7 ? { asi: { ab: { int: 1, con: 1 } } } : {}) } };
+  });
+  return hero(`f-maker-${sub}`, 'Изобретатель', [10, 14, 13, 15, 12, 8], levels, { hp: { cur: 30, temp: 0 }, ...state }, items);
+};
+const KIT = [{ uid: 'i0', id: 'longsword', eq: 'main', rdy: true }, { uid: 'i1', id: 'shield', eq: 'shield' }, { uid: 'i2', id: 'half-plate', eq: 'armor' }, { uid: 'i3', id: 'dagger', rdy: true }, { uid: 'i4', id: 'smiths-tools' }];
+/** Мастер с вещами: 6 уровень или 20. @returns {any} */
+export const forgeHero = (n = 6, state = {}) => makerHero(n, 'battle-smith', KIT, state);
+/** Бронник: доспех на нём; мистический ли он, говорит state.act. @returns {any} */
+export const armorHero = (n = 6, on = true, model = 'guardian') => makerHero(n, 'armorer', [{ uid: 'i2', id: 'plate-armor', eq: 'armor' }, { uid: 'i4', id: 'smiths-tools' }, { uid: 'i3', id: 'dagger', rdy: true }],
+  { modes: { 'armor-model': model }, modesOpen: ['armor-model'], ...(on ? { act: [{ id: 'arcane-armor', src: 'act', left: 'disp', opts: { uid: 'i2' } }] } : {}) },
+  ['enhanced-defense', 'enhanced-weapon', 'mind-sharpener', 'replicate-bag-of-holding', 'boots-of-the-winding-path', 'repulsion-shield', 'helm-of-awareness', 'replicate-winged-boots', 'homunculus-servant', 'returning-weapon', 'spell-refueling-ring', 'arcane-propulsion-armor']);
+/** Артиллерист. @returns {any} */
+export const gunHero = (n = 6) => makerHero(n, 'artillerist', [{ uid: 'i0', id: 'quarterstaff', eq: 'main', rdy: true }, { uid: 'i4', id: 'woodcarvers-tools' }]);
+/** Алхимик с полкой. @returns {any} */
+export const shelfHero = (n = 6, rows = ['elixir-healing', 'elixir-healing', 'elixir-flight']) => makerHero(n, 'alchemist', [{ uid: 'i0', id: 'dagger', eq: 'main', rdy: true }, { uid: 'i4', id: 'alchemists-supplies' }],
+  rows.length ? { act: [{ id: 'experimental-elixir', src: 'act', left: 'special', opts: { rows } }], res: { 'experimental-elixir': 2 } } : {});
