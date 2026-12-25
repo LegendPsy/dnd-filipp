@@ -377,6 +377,7 @@ export function restLong(c, cmd) {
     endOn(c, 'rest-end');
     endOn(c, 'rest-long-end');
     endOn(c, 'rest-long');
+    delete st.flasks;
     if (st.hp)
         st.hp.cur = c.sheet().hp.max;
     for (const a of [...(st.act || [])].filter((x) => { var _a; return x.gift && ((_a = (GIFTS)[x.gift]) === null || _a === void 0 ? void 0 : _a.fade); })) {

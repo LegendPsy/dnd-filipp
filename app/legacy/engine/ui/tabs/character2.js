@@ -319,8 +319,8 @@ export function stocksSheet(ctx) {
         title: 'Запасы', sub: 'кости хитов и умения героя',
         body: (box) => {
             const grid = el('div', 'p2-grid p2-stocks');
-            const own = stockList(ctx);
-            for (const r of [...ownStocks(ctx), ...own.slice(0, 1), ...surgeStock(ctx), ...own.slice(1), ...(foes ? [foes] : [])])
+            const list = stockList(ctx), hd = list.filter((r) => /^hd/.test(r.id));
+            for (const r of [...hd, ...surgeStock(ctx), ...ownStocks(ctx), ...list.filter((r) => !hd.includes(r)), ...(foes ? [foes] : [])])
                 grid.append(stockCell(r, () => r.open(deep)));
             box.append(grid);
             fitStockNames(grid);

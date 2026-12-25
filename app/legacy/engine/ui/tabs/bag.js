@@ -6,7 +6,9 @@ import { bookOnItem } from './spell-book.js';
 import { DAMAGE, COINS, CONDITIONS } from '../../format/dict.js';
 import { castOf, onClassList } from '../../format/hero.js';
 import { sellPrice, priceHint } from '../../core/things.js';
-import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
+import { storeOnItem } from './store-item.js';
+import { infuseOnItem } from './infuse.js';
+import { coins, costWords, itemName, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
@@ -149,12 +151,7 @@ export function handSheet(ctx) {
     });
 }
 export const recOf = (ctx, it) => (it.id !== undefined ? ctx.rules.items.get(it.id) : undefined);
-export const nameOf = (ctx, it) => {
-    var _a, _b, _c, _d, _e, _f, _g;
-    const n = (_c = (_b = (_a = recOf(ctx, it)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : it.name) !== null && _c !== void 0 ? _c : 'Вещь';
-    const b = it.base !== undefined && ((_d = recOf(ctx, it)) === null || _d === void 0 ? void 0 : _d.base) && ((_f = (_e = recOf(ctx, it).base.of) === null || _e === void 0 ? void 0 : _e.length) !== null && _f !== void 0 ? _f : 2) > 1 ? (_g = ctx.rules.items.get(it.base)) === null || _g === void 0 ? void 0 : _g.n : undefined;
-    return b ? `${n}: ${b.toLowerCase()}` : n;
-};
+export const nameOf = (ctx, it) => itemName(ctx.rules, it);
 function recWeight(ctx, rec) {
     var _a;
     if (!rec)
@@ -964,6 +961,10 @@ function bodyV2(box, P, care) {
     if (!it.hid) {
         const charged = chargePart(box, P);
         useBlock(ctx, box, it, rec, show, out, charged);
+    }
+    if (!it.hid) {
+        storeOnItem(ctx, box, it);
+        infuseOnItem(ctx, box, it);
     }
     if (!it.hid && (rec === null || rec === void 0 ? void 0 : rec.id) === 'spellbook')
         bookOnItem(ctx, box);

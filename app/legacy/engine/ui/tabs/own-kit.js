@@ -11,7 +11,7 @@ import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { soulCell } from '../souls.js';
 import { optionTexts } from '../../../texts/ru/features/index.js';
-import { noLine, askNeed, openPinned } from './fight.js';
+import { noLine, askNeed, openPinned, atkSheet } from './fight.js';
 export { el, btn, useBtn };
 export const p = (t, cls = 'so-p') => el('p', cls, t);
 export const note = (t) => p(t, 'ps-note');
@@ -149,6 +149,10 @@ export function slotMark(lvl, n, st, cls = '') {
         ps.append(el('i', `pip pip-gem rs rs-slot ${st(i)}`));
     g.append(el('b', '', roman(lvl)), ps);
     return g;
+}
+export function strikeBtn(ctx, fit = () => true, word = 'Ударить') {
+    const a = (ctx.sheet.attacks || []).find((x) => x.kind === 'weapon' && x.ready && fit(x));
+    return a ? useBtn(() => { atkSheet(ctx, a); }, { label: `${word}: ${a.n}` }) : null;
 }
 export function acts(ctx, place, ids) {
     const list = ids.map((x) => actOf(ctx, x)).filter(Boolean);

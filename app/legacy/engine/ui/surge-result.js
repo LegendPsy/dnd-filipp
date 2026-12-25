@@ -24,6 +24,7 @@ function part(k, title, lines) {
     d.append(partHead(title, { sign: lineIcon('by-' + k, 'sgn-i is-' + k), s: true }), ...lines);
     return d;
 }
+export const signPart = (k, title, words) => part(k, title, words.map((w) => el('p', 'sgn-l', w)));
 export function surgeResult(ctx, box, s) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const log = ctx.hero.log || [];

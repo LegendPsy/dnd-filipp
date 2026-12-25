@@ -33,7 +33,7 @@ export const arcaneArcher = {
         { id: 'magic-arrow', n: 'Зачарованная стрела', en: 'Magic Arrow', mods: [{ k: 'atk.magic', if: 'with:shortbow|longbow' }], note: 'только стрелы из короткого или длинного лука' },
         {
             id: 'curving-shot', n: 'Странствующая стрела', en: 'Curving Shot',
-            acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
+            acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', spot: 'bar', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
         },
         { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
     ],

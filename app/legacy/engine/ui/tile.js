@@ -27,7 +27,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { ownTile } from './own.js';
+import { isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -318,6 +318,8 @@ export function tileOf(ctx, x) {
     const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
     if (door)
         return Object.assign(t, door);
+    if (t.kind === 'spell' && x.kind === 'spell' && storeOnly(ctx, t.id))
+        Object.assign(t, { gist: storeFrom(ctx), more: [] });
     if (t.gist && plain(t.gist) === plain(t.n))
         t.gist = '';
     const m = t.kind === 'spell' || t.kind === 'act' ? markOf(ctx, t.id) : null;
@@ -469,10 +471,10 @@ export function tileMarks(ctx, t) {
         const lead = name && plain(name) !== plain(t.n) ? `${name}: ` : '';
         if (t.kind === 'spell') {
             free = true;
-            const times = timesWords(r);
+            const own = isStoreRes(r), times = own ? 'раз из вещи' : timesWords(r);
             out.push({
                 k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
-                say: r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+                say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
                 title: ((_c = r.src) === null || _c === void 0 ? void 0 : _c.n) || (t.race ? 'Знак расы' : 'Раз без ячейки'),
                 text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
                     back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),

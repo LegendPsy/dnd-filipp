@@ -1,5 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/summon.js
+import { CANNON } from '../../core/artificer.js';
+import { gunName, isCannon } from '../own.js';
+import { gunSheet } from './cannon.js';
 import { explainTap } from '../roll-explain.js';
 import { CONDITIONS, SIZES, CREATURE_TYPES, LANGS, DAMAGE, ABILITY_NAMES, SKILLS } from '../../format/dict.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -38,6 +41,8 @@ export function sumList(ctx) {
     const seen = {};
     const many = (id) => all.filter((x) => x.id === id).length > 1;
     return all.map((s) => {
+        if (isCannon(s))
+            return { s, name: gunName(ctx, s) };
         seen[s.id] = (seen[s.id] || 0) + 1;
         return { s, name: many(s.id) ? `${s.n} ${seen[s.id]}` : (isDrake(s) && drakeN(ctx)) || s.n || s.id };
     });
@@ -570,7 +575,10 @@ function loosePart(ctx, box, x) {
     box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);
 }
 export function callSheet(ctx, x) {
-    if (x.kind === 'spell')
+    var _a;
+    if (((_a = x.act) === null || _a === void 0 ? void 0 : _a.id) === CANNON)
+        gunSheet(ctx);
+    else if (x.kind === 'spell')
         callSpellSheet(ctx, x);
     else
         callActSheet(ctx, x.act);

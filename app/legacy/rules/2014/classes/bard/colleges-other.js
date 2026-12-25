@@ -72,9 +72,9 @@ export const whispers = {
         {
             id: 'mantle-of-whispers', n: 'Мантия шёпотов', en: 'Mantle of Whispers',
             acts: [
-                { id: 'mantle-of-whispers-capture', n: 'Поймать тень', cost: 'reaction', when: 'near-death', use: { n: 1, on: 'short' }, range: 30, eff: {
+                { id: 'mantle-of-whispers-capture', n: 'Поймать тень', cost: 'reaction', spot: 'door', hook: 'shade', when: 'near-death', use: { n: 1, on: 'short' }, range: 30, eff: {
                         dur: 'special', end: 'rest-long',
-                        acts: [{ id: 'mantle-of-whispers', n: 'Надеть тень', cost: 'action', ends: 'mantle-of-whispers-capture', eff: { id: 'mantle-of-whispers', dur: '1 h', quit: 'bonus', mods: [{ k: 'skill.deception', v: 5, if: 'vs:as-other' }] }, note: 'облик умершего и его не тайные воспоминания на час; раскрыть — Мудрость (Проницательность) против вашей Харизмы (Обман), и к ней +5; снять — бонусным действием' }],
+                        acts: [{ id: 'mantle-of-whispers', n: 'Надеть тень', cost: 'action', spot: 'window', ends: 'mantle-of-whispers-capture', eff: { id: 'mantle-of-whispers', dur: '1 h', quit: 'bonus', mods: [{ k: 'skill.deception', v: 5, if: 'vs:as-other' }] }, note: 'облик умершего и его не тайные воспоминания на час; раскрыть — Мудрость (Проницательность) против вашей Харизмы (Обман), и к ней +5; снять — бонусным действием' }],
                     }, note: 'гуманоид умер в 30 футах от вас; тень держится до использования или продолжительного отдыха' },
             ],
         },

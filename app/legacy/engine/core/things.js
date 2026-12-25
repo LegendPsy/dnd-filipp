@@ -1081,6 +1081,21 @@ export function onMePin(c, cmd) {
         delete c.h.prefs;
     c.emit('onme.pin', { id, on: !!cmd.on });
 }
+export function lovedSet(c, cmd) {
+    if (!c.rules.creatures.has(cmd.id))
+        c.no('none', 'Такого существа в правилах нет');
+    const { loved = [], ...prefs } = c.h.prefs || {};
+    const l = loved.filter((x) => x !== cmd.id);
+    if (cmd.on)
+        l.push(cmd.id);
+    if (l.length)
+        prefs.loved = l;
+    if (Object.keys(prefs).length)
+        c.h.prefs = prefs;
+    else
+        delete c.h.prefs;
+    c.emit('loved.set', { id: cmd.id, on: !!cmd.on });
+}
 export const FIGHT_FIELDS = ['action', 'bonus', 'reaction', 'cls'];
 export const FIGHT_PICK_MAX = 24;
 export function fightPick(c, cmd) {

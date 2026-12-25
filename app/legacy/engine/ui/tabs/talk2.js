@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/talk2.js
+import { shadeTalk } from './shade.js';
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
@@ -44,6 +45,9 @@ export function mountTalk2(pane, ctx) {
     const help = helpTiles(ctx);
     if (help)
         top.append(help);
+    const shade = shadeTalk(ctx);
+    if (shade)
+        top.append(shade);
     const melt = edgeMelt(top);
     const notes = notesPart(ctx, () => { melt(); });
     top.append(notes);
