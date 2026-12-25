@@ -92,7 +92,7 @@ export function stateToken(t, s) {
             });
             break;
         case 'turn':
-            ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || (t.vals.includes('first') && s.turn === 'own' && ((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1);
+            ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || (((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own')));
             break;
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });

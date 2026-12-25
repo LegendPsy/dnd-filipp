@@ -231,7 +231,7 @@ const genasi22 = {
                 same(genasi, 'fire-resistance'),
                 { id: 'reach-to-the-blaze-2022', n: 'Выброс пламени', en: 'Reach to the Blaze',
                     ...castBy('fire-genasi-22-ab', (a) => [sp('produce-flame', a), alsoSlots('burning-hands', a, 3), noMat(alsoSlots('flame-blade', a, 5))]),
-                    note: 'заговор «Сотворение пламени»; «Огненные ладони» с 3 уровня, «Пламенный клинок» с 5 (без материальных компонентов)' },
+                    note: 'заговор «Сотворение пламени»; «Огненные ладони» с 3 уровня, «Горящий клинок» с 5 (без материальных компонентов)' },
             ],
         },
         {

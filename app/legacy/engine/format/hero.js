@@ -88,6 +88,20 @@ export function onClassList(s, list, tce, adds) {
     var _a, _b;
     return !!(((_a = s.lists) === null || _a === void 0 ? void 0 : _a.includes(list)) || (tce && ((_b = s.listsOpt) === null || _b === void 0 ? void 0 : _b.includes(list))) || adds.has(s.id));
 }
+const TAKEN = new WeakMap();
+function takenSpells(rules) {
+    var _a;
+    let out = TAKEN.get(rules);
+    if (!out) {
+        out = new Set();
+        for (const i of rules.items.values())
+            if (i.holds && ((_a = i.acts) === null || _a === void 0 ? void 0 : _a.some((a) => a.hook === 'book-take')))
+                for (const id of i.holds)
+                    out.add(id);
+        TAKEN.set(rules, out);
+    }
+    return out;
+}
 export const offered = (map) => [...map.values()].filter((x) => !((x)).archive);
 export const raceLangs = (race, sub) => [...new Set([...((race === null || race === void 0 ? void 0 : race.langs) || []), ...((sub === null || sub === void 0 ? void 0 : sub.langs) || [])])].filter((l) => { var _a; return !((_a = sub === null || sub === void 0 ? void 0 : sub.langsNot) === null || _a === void 0 ? void 0 : _a.includes(l)); });
 const PREP_TOP = { score: 30, more: 3 };
@@ -1618,7 +1632,7 @@ function state(r, hero, rules, w) {
         const tce = ((_7 = (_6 = hero.house) === null || _6 === void 0 ? void 0 : _6.opt) === null || _7 === void 0 ? void 0 : _7.tce) === true;
         const fromLevels = new Set(tome ? tome.base : bookOf(w, cid));
         const adds = tome ? new Set() : classAdds(w.owned, cast.list);
-        const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds);
+        const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds) || (cid === 'wizard' && takenSpells(rules).has(sp.id));
         const once = new Set();
         const twice = new Set();
         for (const id of list)

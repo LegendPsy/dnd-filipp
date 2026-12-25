@@ -89,13 +89,13 @@ export const armorer = {
                 { id: 'lightning-launcher', n: 'Метатель молний', part: 'weapon', cost: 'action', if: INFILTRATOR, atk: 'ranged-weapon', range: 90, hit: 'pb + mod.int', dmg: [{ d: '1d6 + mod.int', t: 'elec' }], note: 'дальность 90/300; можно и как атака действия Атака' },
                 { id: 'lightning-launcher-extra', n: 'Метатель молний: ещё разряд', cost: 'free', when: 'my-hit', if: `${INFILTRATOR} & turn:own & with:lightning-launcher`, turnOnce: 'lightning-launcher-extra', dmg: [{ d: '1d6', t: 'elec' }], note: 'раз в свой ход, когда попали молниемётом' },
             ],
-            note: 'модель меняют после короткого или продолжительного отдыха, с инструментами кузнеца в руке; всё — пока на вас магический доспех',
+            note: 'модель меняют после короткого или продолжительного отдыха, с инструментами кузнеца в руке; всё — пока на вас мистический доспех',
         },
         { id: 'armorer-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
             id: 'armor-modifications', n: 'Модификации доспеха', en: 'Armor Modifications',
             mods: [{ k: 'x.armor_infusions', v: 2 }],
-            note: 'две лишние вещи с вливанием — только части магического доспеха; вливания переходят при смене модели',
+            note: 'две лишние вещи с вливанием — только части мистического доспеха; вливания переходят при смене модели',
         },
         {
             id: 'perfected-armor', n: 'Идеальная броня', en: 'Perfected Armor',
@@ -161,14 +161,14 @@ export const battleSmith = {
             id: 'arcane-jolt', n: 'Магическая встряска', en: 'Arcane Jolt',
             res: [{ id: 'arcane-jolt', n: 'Магическая встряска', max: INT1, on: 'long' }],
             acts: [
-                { id: 'arcane-jolt-harm', n: 'Разряд: урон', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], dmg: [{ d: JOLT, t: 'force' }], note: 'попадание волшебным оружием или атакой стального защитника; не чаще раза в ход' },
-                { id: 'arcane-jolt-heal', n: 'Разряд: лечение', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], range: 30, tgt: { n: 1, self: true }, heal: JOLT, note: 'существо или предмет в 30 футах от цели; попадание волшебным оружием или защитником; не чаще раза в ход' },
+                { id: 'arcane-jolt-harm', n: 'Магическая встряска: урон', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], dmg: [{ d: JOLT, t: 'force' }], note: 'попадание волшебным оружием или атакой стального защитника; не чаще раза в ход' },
+                { id: 'arcane-jolt-heal', n: 'Магическая встряска: лечение', cost: 'free', when: 'my-hit', if: 'magic', turnOnce: 'arcane-jolt', pay: [{ res: 'arcane-jolt' }], range: 30, tgt: { n: 1, self: true }, heal: JOLT, note: 'существо или предмет в 30 футах от цели; попадание волшебным оружием или защитником; не чаще раза в ход' },
             ],
         },
         {
             id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender',
-            acts: [{ id: 'improved-defender-deflect', n: 'Отвести атаку: ответный урон', cost: 'free', when: 'ally-attacked', if: 'sum:steel-defender', dmg: [{ d: '1d4 + mod.int', t: 'force' }], note: 'защитник отвёл атаку: атакующий получает урон силовым полем' }],
-            note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; разряд 4к6 уже посчитан',
+            acts: [{ id: 'improved-defender-deflect', n: 'Отражение атаки: ответный урон', cost: 'free', when: 'ally-attacked', if: 'sum:steel-defender', dmg: [{ d: '1d4 + mod.int', t: 'force' }], note: 'защитник сделал «Отражение атаки»: атакующий получает урон силовым полем' }],
+            note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; 4к6 Магической встряски уже посчитаны',
         },
     ],
 };

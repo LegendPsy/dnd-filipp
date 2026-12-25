@@ -70,7 +70,7 @@ export const greatOldOne = {
         },
         {
             id: 'create-thrall', n: 'Создание раба', en: 'Create Thrall',
-            acts: [{ id: 'create-thrall', n: 'Создание раба', cost: 'action', range: 'touch', tgt: { n: 1 }, cond: [{ id: 'charmed' }], eff: { dur: 'special', foe: {} }, note: 'недееспособный гуманоид очарован вами до Снятия проклятия, снятия очарования или нового раба; телепатия с ним на том же плане' }],
+            acts: [{ id: 'create-thrall', n: 'Создание раба', cost: 'action', range: 'touch', tgt: { n: 1 }, cond: [{ id: 'charmed' }], eff: { dur: 'special', foe: {} }, note: 'недееспособный гуманоид очарован вами до Снятия проклятья, снятия очарования или нового раба; телепатия с ним на том же плане' }],
         },
     ],
 };

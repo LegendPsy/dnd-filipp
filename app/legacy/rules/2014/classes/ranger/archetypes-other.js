@@ -112,7 +112,7 @@ export const feyWanderer = {
         {
             id: 'beguiling-twist', n: 'Заманивающий трюк', en: 'Beguiling Twist',
             mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }],
-            acts: [{ id: 'beguiling-twist', n: 'Заманивающий трюк', cost: 'reaction', when: 'ally-save', range: 120, tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'charmed', dur: '1 min' }], note: 'после успешного спасброска от очарования или испуга (вашего или видимого существа в 120 футах); очарование или испуг — на ваш выбор; цель повторяет спасбросок в конце каждого своего хода' }],
+            acts: [{ id: 'beguiling-twist', n: 'Заманивающий трюк', cost: 'reaction', when: 'ally-save', range: 120, tgt: { n: 1 }, save: { ab: 'wis' }, eff: { dur: '1 min', them: true, ask: 'Что с целью?', pick: [{ id: 'charmed', n: 'Очарована' }, { id: 'frightened', n: 'Испугана' }] }, note: 'после успешного спасброска от очарования или испуга (вашего или видимого существа в 120 футах); очарование или испуг — на ваш выбор; цель повторяет спасбросок в конце каждого своего хода' }],
         },
         {
             id: 'fey-reinforcements', n: 'Подкрепление фей', en: 'Fey Reinforcements',
@@ -154,7 +154,7 @@ export const swarmkeeper = {
             id: 'writhing-tide', n: 'Извивающаяся волна', en: 'Writhing Tide',
             acts: [{ id: 'writhing-tide', n: 'Извивающаяся волна', cost: 'bonus', use: PB_LONG, range: 'self', eff: { id: 'writhing-tide', dur: '1 min', end: 'incapacitated', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }] }, note: 'кончается раньше, если вы недееспособны' }],
         },
-        { id: 'mighty-swarm', n: 'Могущественный рой', en: 'Mighty Swarm', note: 'укусы 1к8 (формулой у Собранного роя); проваливший спасбросок ещё и сбит с ног; перенесённые роем вы — в укрытии до начала вашего следующего хода' },
+        { id: 'mighty-swarm', n: 'Могущественный рой', en: 'Mighty Swarm', note: 'укусы 1к8 (формулой у Собранного роя); проваливший спасбросок ещё и сбит с ног; перенесённые роем вы — укрыты наполовину (+2 к КД и спасброскам Ловкости) до начала вашего следующего хода' },
         {
             id: 'swarming-dispersal', n: 'Растворение в рое', en: 'Swarming Dispersal',
             acts: [{ id: 'swarming-dispersal', n: 'Растворение в рое', cost: 'reaction', when: 'damage', hook: 'res-dmg', use: PB_LONG, note: 'сопротивление этому урону; вы растворяетесь в рое и появляетесь в видимом свободном месте в 30 футах' }],
