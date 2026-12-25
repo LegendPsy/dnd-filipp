@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/kit.js
 import { el } from '../tabs/parts.js';
+import { settle } from '../picks.js';
 export const can = () => typeof document.body.animate === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 export const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const part = (t, a, b) => clamp((t - a) / (b - a));
@@ -166,7 +167,7 @@ export function stage(app, o = {}) {
     return S;
 }
 export const playing = () => cur;
-export const TILES = '.sheet-pane :is(.ft-card, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
+export const TILES = '.sheet-pane :is(.ft-card, .ps-bar, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
 export const tiles = (app) => ([...app.querySelectorAll(TILES)]).filter((n) => { var _a; return n.getClientRects().length && !((_a = n.parentElement) === null || _a === void 0 ? void 0 : _a.closest(TILES)); });
 export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip } = {}) {
     for (const n of tiles(S.app)) {
@@ -215,7 +216,8 @@ export function holdParts(app, was, q) {
         if (!old || old === n || faceOf(old) === faceOf(n))
             return;
         const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on)
-                return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; } };
+                return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = (x.n.closest('.pk-tray, .is-roomy')); if (box)
+                settle(box); } };
         dress(x, n);
         list.push(x);
     });

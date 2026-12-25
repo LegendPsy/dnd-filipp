@@ -13,7 +13,7 @@ const RUNES = {
     'storm-rune': { n: 'Буря', d: 'M30 11L17 25h13L18 39', always: 'Преимущество на Магию, и вас не застать врасплох.', wake: 'На минуту вы видите наперёд: реакцией даёте любому броску рядом преимущество или помеху.', when: 'бонусное действие', more: 'storm-rune-fate' },
     'frost-rune': { n: 'Мороз', d: 'M24 11v28M13 18l22 14M35 18L13 32', always: 'Преимущество на Запугивание и Уход за животными.', wake: 'На 10 минут +2 ко всем проверкам и спасброскам Силы и Телосложения.', when: 'бонусное действие' },
 };
-const runePic = (id, st = '') => svg('ow-rune' + (st ? ' ' + st : ''), '0 0 48 50', `<path class="b" d="M13 4l20-1 10 12 1 20-11 12-19 1L4 35 3 16z"/><path class="g" d="${RUNES[id].d}"/>`);
+export const runePic = (id, st = '') => svg('ow-rune' + (st ? ' ' + st : ''), '0 0 48 50', `<path class="b" d="M13 4l20-1 10 12 1 20-11 12-19 1L4 35 3 16z"/><path class="g" d="${RUNES[id].d}"/>`);
 const mine = (ctx) => { const l = runesOf(ctx.sheet); return Object.keys(RUNES).filter((id) => l.includes(id)); };
 const stOf = (ctx, id) => { var _a, _b; return (onAct(ctx, id) ? 'on' : ((_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id]) === null || _b === void 0 ? void 0 : _b.left) ? 'full' : 'off'); };
 const mapOf = (ctx) => runeMap(ctx.hero, ctx.rules, mine(ctx));
