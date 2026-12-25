@@ -14,7 +14,7 @@
 {"k":"class:druid/wild-shape","b":"phb","p":64,"w":["состояние unconscious только словами","нет кнопки с ценой bonus"],"ok":"03f09dce26","m":"ЕЧУТР"}
 {"k":"class:druid/wild-shape-improvement","b":"phb","p":64,"ok":"4a4bafb56e","m":"ЕЧУТР"}
 {"k":"class:druid/druid-circle","b":"phb","p":64,"ok":"d3a217b123","m":"ЕЧУТР"}
-{"k":"class:druid/wild-companion","b":"tce","p":35,"ok":"195b875708","m":"ЕЧУТР"}
+{"k":"class:druid/wild-companion","b":"tce","p":35,"ok":"daa7f7e32d","m":"ЕЧУТР"}
 {"k":"class:druid/cantrip-versatility","b":"tce","p":35,"ok":"e84e0a9357","m":"ЕЧУТР"}
 {"k":"class:druid/timeless-body","b":"phb","p":64,"ok":"cf41e06fbf","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"class:druid/beast-spells","b":"phb","p":64,"ok":"4b6181e401","m":"ЕЧУТР"}
@@ -124,7 +124,7 @@
 {"k":"class:monk","b":"phb","p":76,"ok":"5f87303794","m":"ЕЧУТР"}
 {"k":"class:monk/monk-unarmored-defense","b":"phb","p":76,"ok":"f0fe3972ee","m":"ЕЧУТР"}
 {"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"],"ok":"d3a90b2879","m":"ЕЧУТР"}
-{"k":"class:monk/monk-tool","b":"phb","p":76,"ok":"29ec5747ee","m":"ЕЧУТР"}
+{"k":"class:monk/monk-tool","b":"phb","p":76,"ok":"03bce07ad6","m":"ЕЧУТР"}
 {"k":"class:monk/ki","b":"phb","p":76,"ok":"157b6dec28","m":"ЕЧУТР"}
 {"k":"class:monk/unarmored-movement","b":"phb","p":76,"w":["10 фт только словами"],"ok":"9d8213a708","m":"ЕЧУТР"}
 {"k":"class:monk/dedicated-weapon","b":"tce","p":48,"ok":"a0e0e3b49a","m":"ЕЧУТР"}
@@ -165,11 +165,11 @@
 {"k":"class:artificer/magical-tinkering","b":"tce","p":9,"ok":"8d52982959","m":"ЕЧУТР"}
 {"k":"class:artificer/spellcasting-artificer","b":"tce","p":9,"ok":"291ffeef20","m":"ЕЧУТР"}
 {"k":"class:artificer/artificer-tools","b":"tce","p":9,"ok":"59d8de53aa","m":"ЕЧУТР"}
-{"k":"class:artificer/artificer-firearms","b":"tce","p":9,"ok":"c8c40cc7ab","m":"ЕЧУТР"}
+{"k":"class:artificer/artificer-firearms","b":"tce","p":9,"ok":"26bbfc1030","m":"ЕЧУТР"}
 {"k":"class:artificer/infuse-item","b":"tce","p":9,"ok":"7b9da3d9e1","m":"ЕЧУТР"}
 {"k":"class:artificer/artificer-specialist","b":"tce","p":9,"ok":"612bd1d22f","m":"ЕЧУТР"}
 {"k":"class:artificer/the-right-tool-for-the-job","b":"tce","p":9,"ok":"0f09cec294","m":"ЕЧУТР"}
-{"k":"class:artificer/tool-expertise","b":"tce","p":9,"ok":"2915c3c8f9","m":"ЕЧУТР"}
+{"k":"class:artificer/tool-expertise","b":"tce","p":9,"ok":"9349d40077","m":"ЕЧУТР"}
 {"k":"class:artificer/flash-of-genius","b":"tce","p":9,"ok":"d11dd0a4de","m":"ЕЧУТР"}
 {"k":"class:artificer/magic-item-adept","b":"tce","p":9,"ok":"8971912e63","m":"ЕЧУТР"}
 {"k":"class:artificer/spell-storing-item","b":"tce","p":9,"ok":"416f06a340","m":"ЕЧУТР"}

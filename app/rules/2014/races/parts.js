@@ -1,6 +1,11 @@
 // Кирпичики для записи рас (тред E2): одинаковые особенности пишутся одной строкой.
 // Всё это только сокращения: на выходе обычные записи формата (engine/format/README.md).
 
+import { SKILLS } from '../../../engine/format/dict.js';
+import { abPick } from '../feats/parts.js';
+import { weapons as ALL_WEAPONS } from '../../2014/items/weapons.js';
+import { tools as ALL_TOOLS } from '../../2014/items/tools.js';
+
 /** Все шесть характеристик. */
 export const AB6 = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 
@@ -108,4 +113,64 @@ export const flexPlus = (id) => ({ id, n: 'Увеличение характер
 export const sizeChoice = (id) => ({
   id, n: 'Размер',
   from: { opts: [{ id: 'small', n: 'Маленький', en: 'Small' }, { id: 'medium', n: 'Средний', en: 'Medium', mods: [{ k: 'size', v: 1 }] }] },
+});
+
+/**
+ * Заклинания новых книг: характеристику (Интеллект, Мудрость или Харизма) игрок выбирает вместе с расой.
+ * @param {string} id id выбора @param {(ab: string) => any[]} spells заклинания с этой характеристикой
+ */
+export const castBy = (id, spells) => ({ choose: [abPick(id)], spells: spells(`$${id}.ab`) });
+
+/** Раз в продолжительный отдых даром и сколько угодно раз ячейками («You can also cast it using any spell slots»). @param {string} id @param {string} ab @param {number} at */
+export const alsoSlots = (id, ab, at) => ({ ...once(id, ab, at), slots: true });
+
+/** Наследие фей в новых книгах: только очарование, без защиты от магического сна. @param {string} p */
+export const feyKin = (p) => ({ id: `${p}-fey-ancestry`, n: 'Наследие фей', en: 'Fey Ancestry', where: ['talk'], mods: [{ k: 'adv.save', if: 'vs:charmed' }] });
+
+/** «Считается на размер крупнее»: груз вдвое больше. @param {string} p @param {string} [n] */
+export const strongBuild = (p, n = 'Мощное телосложение') => ({ id: `${p}-powerful-build`, n, en: 'Powerful Build', mods: [{ k: 'carry.mul', v: 2 }] });
+
+/** Когти, рога, укус: безоружный удар другой костью. @param {string} id @param {string} n @param {string} en @param {string} t вид урона @param {string} how чем бьёт @param {string} kind «рубящий» … */
+export const claws6 = (id, n, en, t, how, kind) => ({ id, n, en, mods: [{ k: 'unarmed.die', v: 6 }, { k: `unarmed.type.${t}` }], note: `безоружный удар ${how}: ${kind} урон 1к6 + мод. Силы` });
+
+/** Оружие и инструменты «Книги игрока»: чем можно овладеть во сне. */
+const MASTER = [
+  ...ALL_WEAPONS.filter((w) => w.book === 'phb' && w.weapon && ['simple', 'martial'].includes(w.weapon.cat)).map((w) => ({ id: w.id, n: w.n, mods: [{ k: `prof.weapon.${w.id}` }] })),
+  ...ALL_TOOLS.filter((t) => t.book === 'phb').map((t) => ({ id: t.id, n: t.n, mods: [{ k: `prof.tool.${t.id}` }] })),
+];
+
+/**
+ * Владение оружием или инструментом из общей памяти: берётся после продолжительного отдыха и держится до конца следующего.
+ * @param {string} id @param {string} n @param {number} [times] сколько владений за отдых
+ */
+export const dreamTool = (id, n, times = 1) => ({
+  id, n, cost: 'free', use: { n: times, on: 'long' }, tgt: { self: 'only' },
+  eff: { id, dur: 'special', end: 'rest-long', ...(times > 1 ? { many: true } : {}), ask: 'каким оружием или инструментом?', pick: MASTER },
+  note: `после продолжительного отдыха, до конца следующего: владение ${times > 1 ? 'двумя видами оружия или инструментов, которых у вас нет, по одному за нажатие' : 'одним видом оружия или инструментом'}`,
+});
+
+/** То же навыком. @param {string} id @param {string} n */
+export const dreamSkill = (id, n) => ({
+  id, n, cost: 'free', use: { n: 1, on: 'long' }, tgt: { self: 'only' },
+  eff: { id, dur: 'special', end: 'rest-long', ask: 'каким навыком?', pick: Object.entries(SKILLS).map(([s, k]) => ({ id: s, n: k.n, mods: [{ k: `skill.prof.${s}` }] })) },
+  note: 'после продолжительного отдыха, до конца следующего: владение одним навыком на выбор',
+});
+
+/** Сколько раз — бонус мастерства, после продолжительного отдыха снова. */
+export const PB_DAY = { n: 'pb', on: 'long' };
+
+/** Навыки на выбор. @param {string} id @param {string} n @param {string[]} from @param {number} [count] */
+export const pickSkills = (id, n, from, count = 1) => ({ id, n, from: { skills: from }, ...(count > 1 ? { count } : {}) });
+
+/**
+ * Раса по порядку новых книг (с «Книги Таши» и дальше): прибавки к характеристикам на выбор, Общий и ещё один язык.
+ * @param {string} book @param {string} id @param {string} p начало id выборов (они одни на всё приложение)
+ * @param {string} n @param {string} en @param {number} page
+ * @param {any} x остальное: feats, choose, speed, type, kin; small — Маленькая, sizes — размер на выбор
+ */
+export const modernRace = (book, id, p, n, en, page, { feats = [], choose = [], small = false, sizes = false, ...x }) => ({
+  id, n, en, book, page, size: small || sizes ? 'small' : 'medium', type: 'humanoid', speed: { walk: 30 }, langs: ['common'],
+  ...x,
+  feats: [flexPlus(`${p}-asi`), ...feats],
+  choose: [...(sizes ? [sizeChoice(`${p}-size`)] : []), ...choose, anyLang(`${p}-language`)],
 });

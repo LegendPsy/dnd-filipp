@@ -109,7 +109,9 @@ test('расы: кенку и перевёртыш выбирают по два 
 });
 
 test('расы: «Маленький или Средний» — выбор от маленького, «Средний» на ступень больше', () => {
-  const both = ['harengon', 'dhampir', 'hexblood', 'reborn', 'owlin', 'custom-lineage'];
+  const both = ['harengon', 'dhampir', 'hexblood', 'reborn', 'owlin', 'custom-lineage',
+    // «Приключения в космосе» и издание 2022 года
+    'hadozee', 'plasmoid', 'thri-kreen', 'aasimar-2022', 'changeling-2022', 'genasi-2022', 'kenku-2022', 'tabaxi-2022', 'tortle-2022', 'yuan-ti-2022'];
   for (const r of races) {
     const c = [...(r.choose || []), ...(r.feats || [])].find((/** @type {any} */ x) => x.from?.opts?.some((/** @type {any} */ o) => o.id === 'medium'));
     assert.equal(!!c, both.includes(r.id), r.id);

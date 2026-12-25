@@ -20,8 +20,8 @@ export const retribution = (act, id) => [
   act(id, 'Взрыв посоха: вы сами', 'free', 'к100', { roll: '1d100', table: [[1, 50, 'вас уносит на случайный план, взрыв вас не задел'], [51, 100, 'вы не ушли: урон силовым полем 16 × заряды посоха, без спасброска']] }),
 ];
 
-/** Новый слой: сам список поправок и помощники, которые его наполняют. */
-export function layer() {
+/** Новый слой: сам список поправок и помощники, которые его наполняют. mark — буква id новых кнопок: у каждого слоя своя. @param {string} [mark] */
+export function layer(mark = 'v') {
   /** @type {Record<string, Check>} */
   const BOOK = {};
   /** Счётчик id новых кнопок. @type {Record<string, number>} */
@@ -45,7 +45,7 @@ export function layer() {
   /** Новая кнопка вещи. @param {string} id @param {string} n @param {string} cost @param {string} note @param {any} [more] */
   const act = (id, n, cost, note, more = {}) => {
     N[id] = (N[id] || 0) + 1;
-    return { id: `${id}-v${N[id]}`, n, cost, ...more, note };
+    return { id: `${id}-${mark}${N[id]}`, n, cost, ...more, note };
   };
 
   /** Новая кнопка сразу у вещи. @param {string|string[]} ids @param {string} n @param {string} cost @param {string} note @param {any} [more] */

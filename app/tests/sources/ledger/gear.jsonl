@@ -39,7 +39,7 @@
 {"k":"item:iklwa","b":"toa","p":32,"ok":"cabe9a7eab","m":"ЕЧУТР"}
 {"k":"item:hooked-shortspear","b":"oota","p":224,"ok":"7bfb71e69b","m":"ЕЧУТР"}
 {"k":"item:light-repeating-crossbow","b":"oota","p":224,"ok":"fb02bac911","m":"ЕЧУТР"}
-{"k":"item:great-longbow","b":"wdh","pair":0,"ok":"d91c3d1823","m":"ЕЧУТР"}
+{"k":"item:great-longbow","b":"wdh","pair":0,"ok":"819869462c","m":"ЕЧУТР"}
 {"k":"item:hoopak","b":"dsotdq","p":188,"ok":"ccf77da59b","m":"ЕЧУТР"}
 {"k":"item:padded-armor","b":"phb","p":144,"ok":"dc0919b309","m":"ЕЧУТР"}
 {"k":"item:leather-armor","b":"phb","p":144,"ok":"8c23c670d8","m":"ЕЧУТР"}
@@ -49,6 +49,7 @@
 {"k":"item:scale-mail","b":"phb","p":144,"ok":"60897618f7","m":"ЕЧУТР"}
 {"k":"item:breastplate","b":"phb","p":145,"ok":"e9b2bfca4a","m":"ЕЧУТР"}
 {"k":"item:half-plate","b":"phb","p":145,"ok":"154b85a4a3","m":"ЕЧУТР"}
+{"k":"item:spiked-armor","b":"scag","p":121,"ok":"8187854990","m":"ЕЧУТР"}
 {"k":"item:ring-mail","b":"phb","p":145,"ok":"ef124489f7","m":"ЕЧУТР"}
 {"k":"item:chain-mail","b":"phb","p":145,"ok":"c3bbfe1a44","m":"ЕЧУТР"}
 {"k":"item:splint-armor","b":"phb","p":145,"ok":"91023d1137","m":"ЕЧУТР"}
@@ -197,6 +198,17 @@
 {"k":"item:disguise-kit","b":"phb","p":154,"ok":"3027048b6f","m":"ЕЧУТР"}
 {"k":"item:forgery-kit","b":"phb","p":154,"ok":"212c08c5fb","m":"ЕЧУТР"}
 {"k":"item:herbalism-kit","b":"phb","p":154,"ok":"4517cdefd4","m":"ЕЧУТР"}
+{"k":"item:birdpipes","b":"scag","p":124,"ok":"854f9ba256","m":"ЕЧУТР"}
+{"k":"item:glaur","b":"scag","p":124,"ok":"acf0b925bb","m":"ЕЧУТР"}
+{"k":"item:hand-drum","b":"scag","p":124,"ok":"44faebec3f","m":"ЕЧУТР"}
+{"k":"item:longhorn","b":"scag","p":124,"ok":"b46a37ed2d","m":"ЕЧУТР"}
+{"k":"item:songhorn","b":"scag","p":124,"ok":"018963f03e","m":"ЕЧУТР"}
+{"k":"item:tantan","b":"scag","p":124,"ok":"17d1474b5e","m":"ЕЧУТР"}
+{"k":"item:thelarr","b":"scag","p":124,"ok":"2a72f27d89","m":"ЕЧУТР"}
+{"k":"item:tocken","b":"scag","p":124,"ok":"96ebe9861c","m":"ЕЧУТР"}
+{"k":"item:wargong","b":"scag","p":124,"ok":"8b67eb971e","m":"ЕЧУТР"}
+{"k":"item:yarting","b":"scag","p":124,"ok":"fdf780978e","m":"ЕЧУТР"}
+{"k":"item:zulkoon","b":"scag","p":124,"ok":"1abab91a83","m":"ЕЧУТР"}
 {"k":"item:entertainers-pack","b":"phb","p":151,"ok":"2e5f9851dd","m":"ЕЧУТР"}
 {"k":"item:burglars-pack","b":"phb","p":151,"w":["50 фт только словами"],"ok":"4fc2e7a83e","m":"ЕЧУТР"}
 {"k":"item:diplomats-pack","b":"phb","p":151,"ok":"484c8717ca","m":"ЕЧУТР"}
@@ -571,6 +583,7 @@
 {"k":"item:advg-sun-holy-symbol","b":"adv-g","pair":0,"ok":"02104a36e7","m":"ЕЧУТР"}
 {"k":"item:advg-gold-leaf","b":"adv-g","pair":0,"ok":"0c20a49cb3","m":"ЕЧУТР"}
 {"k":"item:advg-jeweled-spork","b":"adv-g","pair":0,"ok":"3f3ce62789","m":"ЕЧУТР"}
+{"k":"item:advg-gold-holy-symbol","b":"adv-g","pair":0,"ok":"9b56ee6558","m":"ЕЧУТР"}
 {"k":"item:advg-jeweled-holy-symbol","b":"adv-g","pair":0,"ok":"f87c3d012e","m":"ЕЧУТР"}
 {"k":"item:advg-signet-ring-j","b":"adv-g","pair":0,"ok":"b1eb31d0a9","m":"ЕЧУТР"}
 {"k":"item:advg-gold-tiara","b":"adv-g","pair":0,"ok":"e46dc0f98b","m":"ЕЧУТР"}
@@ -734,6 +747,63 @@
 {"k":"item:advg-trinket-48","b":"adv-g","pair":0,"ok":"a15f16f331","m":"ЕЧУТР"}
 {"k":"item:advg-trinket-49","b":"adv-g","pair":0,"ok":"d7b667c647","m":"ЕЧУТР"}
 {"k":"item:advg-trinket-50","b":"adv-g","pair":0,"ok":"b52e901918","m":"ЕЧУТР"}
+{"k":"item:pistol","b":"dmg","p":268,"ok":"b7ff8094d0","m":"ЕЧУТР"}
+{"k":"item:musket","b":"dmg","p":268,"ok":"634137cb63","m":"ЕЧУТР"}
+{"k":"item:firearm-bullet","b":"dmg","p":268,"ok":"909bf4b30e","m":"ЕЧУТР"}
+{"k":"item:automatic-pistol","b":"dmg","p":268,"ok":"bb79155b24","m":"ЕЧУТР"}
+{"k":"item:revolver","b":"dmg","p":268,"ok":"31b4d0958c","m":"ЕЧУТР"}
+{"k":"item:hunting-rifle","b":"dmg","p":268,"ok":"c1762e21c0","m":"ЕЧУТР"}
+{"k":"item:automatic-rifle","b":"dmg","p":268,"ok":"6bb84f7f7e","m":"ЕЧУТР"}
+{"k":"item:shotgun","b":"dmg","p":268,"ok":"c2ac8279f8","m":"ЕЧУТР"}
+{"k":"item:modern-bullet","b":"dmg","p":268,"ok":"6356ce1ecf","m":"ЕЧУТР"}
+{"k":"item:laser-pistol","b":"dmg","p":268,"ok":"43092b767b","m":"ЕЧУТР"}
+{"k":"item:antimatter-rifle","b":"dmg","p":268,"ok":"68853a1b04","m":"ЕЧУТР"}
+{"k":"item:laser-rifle","b":"dmg","p":268,"ok":"970f3dbc15","m":"ЕЧУТР"}
+{"k":"item:energy-cell","b":"dmg","p":268,"ok":"15ba9759f4","m":"ЕЧУТР"}
+{"k":"item:camel-mount","b":"phb","p":157,"ok":"af8dc38cbe","m":"ЕЧУТР"}
+{"k":"item:donkey-mount","b":"phb","p":157,"ok":"7097c82a29","m":"ЕЧУТР"}
+{"k":"item:mule-mount","b":"phb","p":157,"ok":"08f80994ff","m":"ЕЧУТР"}
+{"k":"item:elephant-mount","b":"phb","p":157,"ok":"78c51b924c","m":"ЕЧУТР"}
+{"k":"item:draft-horse-mount","b":"phb","p":157,"ok":"21cb7722ff","m":"ЕЧУТР"}
+{"k":"item:riding-horse-mount","b":"phb","p":157,"ok":"f116a5e458","m":"ЕЧУТР"}
+{"k":"item:mastiff-mount","b":"phb","p":157,"ok":"1156fb5127","m":"ЕЧУТР"}
+{"k":"item:pony-mount","b":"phb","p":157,"ok":"6dbfb31e60","m":"ЕЧУТР"}
+{"k":"item:warhorse-mount","b":"phb","p":157,"ok":"ec7145573d","m":"ЕЧУТР"}
+{"k":"item:axe-beak-mount","b":"idrotf","p":20,"ok":"05be421527","m":"ЕЧУТР"}
+{"k":"item:sled-dog-mount","b":"idrotf","p":20,"w":["состояние exhaustion только словами"],"ok":"0c7689bd2d","m":"ЕЧУТР"}
+{"k":"item:moorbounder-mount","b":"egw","p":132,"ok":"13859f8be6","m":"ЕЧУТР"}
+{"k":"item:carriage","b":"phb","p":157,"ok":"eb5e578e9a","m":"ЕЧУТР"}
+{"k":"item:cart","b":"phb","p":157,"ok":"4b0c8879cb","m":"ЕЧУТР"}
+{"k":"item:chariot","b":"phb","p":157,"ok":"b128381085","m":"ЕЧУТР"}
+{"k":"item:sled","b":"phb","p":157,"ok":"4b2e9e18d1","m":"ЕЧУТР"}
+{"k":"item:wagon","b":"phb","p":157,"ok":"78b09264b9","m":"ЕЧУТР"}
+{"k":"item:dogsled","b":"idrotf","p":20,"ok":"bdf2285411","m":"ЕЧУТР"}
+{"k":"item:trinket","b":"phb","p":159,"alt":["ai","eet"],"s":["состояние petrified из книги нет"],"ok":"3986c5fb52","m":"ЕЧУТР"}
+{"k":"item:trinket-ai","b":"ai","p":222,"ok":"bea59e5e24","m":"ЕЧУТР"}
+{"k":"item:trinket-giant","b":"bgg","p":16,"ok":"e0e1ff0433","m":"ЕЧУТР"}
+{"k":"item:trinket-goose-egg","b":"bgg","p":150,"ok":"49c65fe01c","m":"ЕЧУТР"}
+{"k":"item:trinket-secondhand","b":"bmt","p":108,"ok":"22998cfdaa","m":"ЕЧУТР"}
+{"k":"item:trinket-elements","b":"eet","p":1,"ok":"e706fbffa1","m":"ЕЧУТР"}
+{"k":"item:trinket-aerenal","b":"erlw","p":134,"ok":"e22d7554cd","m":"ЕЧУТР"}
+{"k":"item:trinket-argonnessen","b":"erlw","p":134,"ok":"5c9df9f7a4","m":"ЕЧУТР"}
+{"k":"item:trinket-frostfell","b":"erlw","p":136,"ok":"9cbf50b0fa","m":"ЕЧУТР"}
+{"k":"item:trinket-khyber","b":"erlw","p":135,"ok":"79cc10e69b","m":"ЕЧУТР"}
+{"k":"item:trinket-mournland","b":"erlw","p":222,"ok":"fecaa6f4fb","m":"ЕЧУТР"}
+{"k":"item:trinket-sarlona","b":"erlw","p":138,"ok":"08f957254a","m":"ЕЧУТР"}
+{"k":"item:trinket-xendrik","b":"erlw","p":140,"ok":"cb154eeeaa","m":"ЕЧУТР"}
+{"k":"item:trinket-icewind","b":"idrotf","p":263,"ok":"03dd5d7d55","m":"ЕЧУТР"}
+{"k":"item:trinket-barrier-peaks","b":"llk","p":7,"s":["состояние petrified из книги нет","состояние deafened из книги нет"],"ok":"051745aabf","m":"ЕЧУТР"}
+{"k":"item:trinket-elven","b":"mtf","p":64,"ok":"e2199f8657","m":"ЕЧУТР"}
+{"k":"item:trinket-spaceship","b":"qftis","p":161,"s":["костей 1d4 из книги нет"],"ok":"9102f31aad","m":"ЕЧУТР"}
+{"k":"item:trinket-gate-warden","b":"sato","p":7,"ok":"088d1e89d2","m":"ЕЧУТР"}
+{"k":"item:trinket-philosopher","b":"sato","p":8,"ok":"0032538ebc","m":"ЕЧУТР"}
+{"k":"item:trinket-lorehold","b":"scc","p":31,"ok":"a96df3e6d1","m":"ЕЧУТР"}
+{"k":"item:trinket-prismari","b":"scc","p":32,"ok":"1b50553896","m":"ЕЧУТР"}
+{"k":"item:trinket-quandrix","b":"scc","p":33,"ok":"c74502afb6","m":"ЕЧУТР"}
+{"k":"item:trinket-silverquill","b":"scc","p":35,"ok":"5841f3f961","m":"ЕЧУТР"}
+{"k":"item:trinket-witherbloom","b":"scc","p":36,"ok":"d952aad199","m":"ЕЧУТР"}
+{"k":"item:trinket-horror","b":"vrgr","p":36,"ok":"57c187a645","m":"ЕЧУТР"}
+{"k":"item:trinket-feywild","b":"wbtw","p":7,"ok":"ede303d9ac","m":"ЕЧУТР"}
 {"k":"item:vehicles-land","b":"phb","pair":0,"ok":"a40639b411","m":"ЕЧУТР"}
 {"k":"item:vehicles-water","b":"phb","pair":0,"ok":"4e02ead711","m":"ЕЧУТР"}
 {"k":"item:vehicles-space","b":"sais","pair":0,"ok":"c4aac5aed0","m":"ЕЧУТР"}

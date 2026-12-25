@@ -164,6 +164,20 @@ export const BOOKS = {
   veor: { n: 'Векна: Канун гибели', en: 'Vecna: Eve of Ruin' },
   qftis: { n: 'Задания Бесконечной лестницы', en: 'Quests from the Infinite Staircase' },
   tftyp: { n: 'Байки Зияющего портала', en: 'Tales from the Yawning Portal' },
+  // последняя сверка, шаг 6б: книги и малые выпуски, где есть звери и феи, которых нет больше нигде
+  awm: { n: 'Приключение с Маком', en: 'Adventure with Muk' },
+  dosi: { n: 'Драконы Острова Бурь', en: 'Dragons of Stormwreck Isle' },
+  mabjov: { n: 'Злодейский журнал Минска и Бу', en: "Minsc and Boo's Journal of Villainy" },
+  mcv4ec: { n: 'Свод чудовищ 4: существа Элдрейна', en: 'Monstrous Compendium Volume 4: Eldraine Creatures' },
+  mff: { n: 'Том нечисти Морденкайнена', en: "Mordenkainen's Fiendish Folio" },
+  mgelft: { n: 'Всё, чему Мак выучился в Нижнетьме', en: "Muk's Guide to Everything He Learned From Tasha" },
+  mismv1: { n: 'Затерянные чудовища, выпуск 1', en: 'Misplaced Monsters: Volume One' },
+  mismv2: { n: 'Затерянные чудовища, выпуск 2', en: 'Misplaced Monsters: Volume Two' },
+  tofw: { n: 'Поворот колеса удачи', en: "Turn of Fortune's Wheel" },
+  rotos: { n: 'Возвышение Тиамат: сетевое дополнение', en: 'The Rise of Tiamat Online Supplement' },
+  eet: { n: 'Элементальное зло: безделушки', en: 'Elemental Evil: Trinkets' },
+  'hat-lmi': { n: 'Честь среди воров: легендарные волшебные вещи', en: 'Honor Among Thieves: Legendary Magic Items' },
+  mcv2dc: { n: 'Собрание чудовищ, том 2: существа «Драконьего копья»', en: 'Monstrous Compendium Volume 2: Dragonlance Creatures' },
 };
 // Русские имена книг для экрана сверяет тред текстов (D3); числа правил от них не зависят.
 
@@ -177,6 +191,7 @@ export const OPTIONAL = {
   feats: 'Черты вместо увеличения характеристик',
   multi: 'Мультикласс',
   origin: 'Своё происхождение из «Котла Таши»: перенос прибавок расы к другим характеристикам',
+  firearms: 'Огнестрельное оружие привычно этому миру: владеешь воинским оружием — владеешь и огнестрельным',
 };
 
 /** Цена по времени: чем платят за действие. Долгие цены пишутся строкой '1 min', '10 min', '1 h', '8 h'. */
@@ -224,13 +239,13 @@ export const EQ_SLOTS = ['armor', 'shield', 'main', 'off', 'both', 'head', 'neck
 export const CURSE_ON = ['attune', 'wear', 'carry', 'dm'];
 export const CURSE_LOCK = ['attune', 'wear', 'part'];
 export const CURSE_END = ['spell', 'wish', 'dm'];
-export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade'];
+export const ITEM_CATS = ['weapon', 'armor', 'shield', 'ammo', 'gear', 'tool', 'pack', 'focus', 'potion', 'scroll', 'ring', 'wand', 'rod', 'staff', 'wondrous', 'trinket', 'gem', 'art', 'trade', 'mount'];
 /** Что продаётся за полную цену (PHB, «Продажа сокровищ»): драгоценные камни, предметы искусства и украшения, торговые товары. Остальное снаряжение — за половину. */
 export const SELL_FULL = ['gem', 'art', 'trade'];
 /** Ориентир цены волшебной вещи по редкости, зм от и до (DMG «Покупка и продажа волшебных вещей», XGE «Цены волшебных вещей»); расходуемые (зелья, свитки) вдвое дешевле. Это совет, цену называет мастер. */
 export const MAGIC_VALUE = { common: [50, 100], uncommon: [101, 500], rare: [501, 5000], 'very-rare': [5001, 50000], legendary: [50001, null] };
 /** Свойства оружия. */
-export const WEAPON_PROPS = ['ammunition', 'finesse', 'heavy', 'light', 'loading', 'reach', 'special', 'thrown', 'two-handed', 'versatile'];
+export const WEAPON_PROPS = ['ammunition', 'burst', 'finesse', 'firearm', 'heavy', 'light', 'loading', 'reach', 'reload', 'special', 'thrown', 'two-handed', 'versatile'];
 /** Редкость волшебных вещей. */
 export const RARITY = ['common', 'uncommon', 'rare', 'very-rare', 'legendary', 'artifact', 'varies', 'unknown'];
 
@@ -320,6 +335,8 @@ export const HOOKS = {
   kin: 'назвать, какая именно вещь (поле kins: {n, ask, from: {вид: имя}}): дальше у неё только кнопки своего вида (kin у кнопки)',
   give: 'вещь делает другую вещь, она ложится в сумку (поле give: {from: [id вещей], n, ask}): драконий сосуд наливает зелье',
   regain: 'вернуть несколько потраченных единиц своего запаса (поле regain: {res, n}): барабан — Вдохновение, пояс — ци, флакон — единицы чародейства',
+  'table-item': 'выпавшая строка таблицы (table) становится вещью в сумке: вещь правил с таким же именем, а нет её — своя вещь (безделушки)',
+  reload: 'перезарядить огнестрельное оружие (поле reload: {from: id боеприпаса, full?: true}): заряды — это патроны в магазине',
   'swap-prep': 'сменить одно подготовленное заклинание другим из этой книги (поле swapPrep: {cls, school}): книги заклинаний «Котла Таши»',
   'zero-awake': 'хиты упали до 0, но сознание не потеряно: концентрация, эффекты и вещи в руках остаются (Стойкость перед смертью)',
   'end-infusion': 'вместо 0 хитов остаётся 1, одно своё вливание кончается: какое, спрашивает ядро (Душа изобретения)',
@@ -464,6 +481,7 @@ export const MODS = [
   ['spell.atk', 'add', 'прибавка к атаке заклинаниями'],
   ['res.<dmg>', 'flag', 'сопротивление урону'],
   ['res.all', 'flag', 'сопротивление всем видам урона'],
+  ['res.<dmg>.or', 'flag', 'сопротивление, а если оно уже есть от другого источника — иммунитет (маски драконов)'],
   ['imm.<dmg>', 'flag', 'иммунитет к урону'],
   ['vuln.<dmg>', 'flag', 'уязвимость к урону'],
   ['vuln.all', 'flag', 'уязвимость ко всем видам урона'],
@@ -479,7 +497,7 @@ export const MODS = [
   ['breathe.water', 'flag', 'дышит под водой'],
   ['prof.armor.<armor>', 'flag', 'владение доспехами'],
   ['prof.worn', 'flag', 'владение именно этим доспехом, каким бы он ни был (Эльфийская кольчуга)'],
-  ['prof.weapon.<weapon>', 'flag', 'владение оружием (simple, martial или id оружия)'],
+  ['prof.weapon.<weapon>', 'flag', 'владение оружием (simple, martial, firearm или id оружия)'],
   ['prof.tool.<tool>', 'flag', 'владение инструментом (id вещи)'],
   ['tool.exp.<tool>', 'flag', 'компетентность с инструментом: двойной бонус мастерства, если владеете (Компетентность плута)'],
   ['carry.mul', 'mul', 'множитель грузоподъёмности'],
@@ -490,6 +508,7 @@ export const MODS = [
   ['ritual.book', 'flag', 'ритуалы из книги класса без подготовки, и известные заклинания класса с пометкой ритуала — ритуалом (Книга древних секретов колдуна)'],
   ['no.<act>', 'flag', 'не может (действия, реакции, перемещаться, говорить …)'],
   ['hand.free', 'flag', 'есть чем хватать, когда обе руки заняты (хобот локсодона)'],
+  ['hand.light', 'flag', 'лёгкое оружие держит вторая пара рук: основная рука свободна (три-крин)'],
   ['crit.taken.near', 'flag', 'любое попадание с 5 футов по вам критическое'],
   ['pool.<choice>', 'list', 'выбор берёт и из этого списка заклинаний класса'],
   ['back.<res>.<rest>', 'add', 'ресурс ещё возвращается: сколько и когда'],
@@ -618,7 +637,7 @@ export const TAGS = {
   'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
   beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', aging: 'магическое старение',
   starry: 'звёздный облик', teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
-  sound: 'звуковое', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
+  sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
   illusion: 'иллюзии', paralyzed: 'состояние «парализованный»', stonework: 'каменная работа', spirits: 'духи и загробная жизнь', forgery: 'подделки',
   'weapon-attack': 'атаки оружием',
@@ -635,6 +654,8 @@ export const TAGS = {
   'magic-plants': 'растения, созданные или изменённые магией, чтобы мешать движению (Опутывание)',
   'favored-enemy': 'ваш избранный враг (следопыт: Избранный враг или Предпочтительный противник)',
   opportunity: 'провоцированная атака',
+  cry: 'враг, который был в 10 футах от вас и слышал ваш Драконий клич (кобольд)',
+  track: 'идти по следу или находить путь (Память лабиринта минотавра)',
   prey: 'цель «Добычи убийцы» (Убийца чудовищ)',
   large: 'существо Большого размера и крупнее',
   bigger: 'существо крупнее вас (Разъярённая мелкота гоблина)',
@@ -663,7 +684,7 @@ export const TAGS = {
   'dragon-fear': 'Жуткое присутствие дракона', 'dragon-spell': 'заклинания драконов', dwarf: 'общение с дварфами',
   'object-info': 'узнать сведения о существе или предмете, который вы видите', 'hidden-door': 'найти потайные двери и тропы',
   'air-elemental': 'элементаль Плана Воздуха', 'earth-elemental': 'элементаль Плана Земли', 'fire-elemental': 'элементаль Плана Огня',
-  'water-elemental': 'элементаль Плана Воды', underwater: 'вы под водой', 'black-dragon': 'чёрный дракон',
+  'water-elemental': 'элементаль Плана Воды', underwater: 'вы под водой', 'black-dragon': 'чёрный дракон', 'blue-dragon': 'синий дракон', 'green-dragon': 'зелёный дракон', 'red-dragon': 'красный дракон', 'white-dragon': 'белый дракон',
   'soul-thp': 'держатся временные хиты от поглощённой мечом души', bloodseeker: 'стреляете боеприпасом кровавого искателя по существу, у которого не все хиты',
   camouflage: 'ваши цвета подобраны под окружение', plants: 'повлиять на поведение и настрой растений', 'forced-move': 'эффект заставляет вас сдвинуться',
   'candle-align': 'вы в свете свечи, и ваше мировоззрение совпадает с её', 'item-spell': 'концентрация на заклинании, наложенном этой вещью',
@@ -928,7 +949,7 @@ export const COMMANDS = {
   // mode: 'hit' (по умолчанию) — бросок атаки; 'dmg' — урон после попадания; 'crit' — урон крита; react — атака реакцией
   // foe — цель боя (состояния цели дают преимущество, урон отнимается сам); near — союзник рядом с целью (Тактика стаи);
   // charge — пробежал к цели для натиска (урон после попадания)
-  'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?', foe: 'str?', near: 'bool?', charge: 'bool?' } },
+  'summon.attack': { n: 'атака призванного', f: { uid: 'str', with: 'id', mode: 'str?', adv: 'int?', react: 'bool?', type: 'dmg?', foe: 'str?', near: 'bool?', charge: 'bool?', how: 'id?' } },
   'summon.use': { n: 'действие призванного', f: { uid: 'str', act: 'id', type: 'dmg?' } },
   // how — особый приказ (SUMMON_HOW): вместо своей атаки или бонусным действием
   'summon.order': { n: 'приказ призванному', f: { uid: 'str', how: 'str?' } },
@@ -1140,6 +1161,7 @@ export const SUMMON_KINDS = {
   familiar: 'фамильяр: сам не атакует, передаёт заклинания касанием, прячется на время',
   steed: 'скакун: на нём можно ехать верхом',
   companion: 'спутник класса',
+  mount: 'свой верховой или тягловый зверь (вещь вида mount): верхом ездят, а «отозвать» его нельзя, только увести',
 };
 /** Как отдан приказ (summon.order how): forgo — вместо одной своей атаки; bonus — бонусным действием (Исключительная дрессировка, Наделение повелителя цепи). */
 /**
@@ -1155,6 +1177,7 @@ export const CREATURE_PROPS = {
   burst: 'взрыв при смерти: умирая, бьёт тех, кто рядом',
   frenzy: 'кровавое бешенство: преимущество на рукопашные атаки по раненой цели',
   heat: 'раскалённое тело: кто коснулся или ударил вблизи, получает урон',
+  hardy: 'неутомимый: урон не больше этого числа, который опустил бы до 0, оставляет 1 хит; раз до короткого отдыха',
 };
 
 export const SUMMON_HOW = { forgo: 'вместо одной своей атаки', bonus: 'бонусным действием' };

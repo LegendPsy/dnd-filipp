@@ -125,6 +125,13 @@ export function onClassList(s, list, tce, adds) {
 }
 
 /**
+ * Что предлагать на выбор: все записи раздела, кроме архивных (Base.archive — неофициальное, убранное из выбора).
+ * Списки «выберите из всех» брать только так; уже выбранное ищут по id прямо в разделе, архив оно не теряет.
+ * @template T @param {Map<string, T>} map @returns {T[]}
+ */
+export const offered = (map) => [...map.values()].filter((x) => !(/** @type {any} */ (x)).archive);
+
+/**
  * Языки расы и разновидности; langsNot — язык, которого разновидность не знает (гругач не говорит на Общем).
  * @param {any} race @param {any} sub @returns {string[]}
  */
@@ -467,7 +474,7 @@ function walkRaw(hero, rules, r) {
     if (!p) return true;
     if (p.score && !Object.entries(p.score).every(([a, v]) => scores[a] >= /** @type {number} */ (v))) return false;
     if (p.any && !p.any.some((/** @type {any} */ s) => Object.entries(s).every(([a, v]) => scores[a] >= /** @type {number} */ (v)))) return false;
-    if (p.race && !p.race.includes(b.race)) return false;
+    if (p.race && ![b.race, ...(rules.races.get(b.race)?.kin || [])].some((r) => p.race.includes(r))) return false;
     if (p.sub && !p.sub.includes(b.sub)) return false;
     if (p.size && !p.size.includes(rules.races.get(b.race)?.size)) return false;
     if (p.bg && !p.bg.includes(b.bg)) return false;
@@ -900,6 +907,11 @@ function walkRaw(hero, rules, r) {
         if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k });
       }
     }
+    // выбор расы, который открывается с уровнем персонажа (Животное усиление гибрида Симик на 5, Небесное откровение аасимара на 3)
+    if (i > 0) for (const c of [...(race?.choose || []), ...(sub?.choose || []), ...raceOwned.flatMap((o) => o.f.choose || [])]) {
+      const n = isObj(c.count) ? c.count[charLvl] ?? 0 : 0;
+      if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k, ...(c.late ? { late: true } : {}) });
+    }
     const picks = isObj(e.picks) ? e.picks : {};
     const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
     for (const d of acted) {
@@ -1188,7 +1200,7 @@ const effActs = new WeakMap();
 function effActSpells(rules) {
   let list = effActs.get(rules);
   if (!list) {
-    list = [...rules.spells.values()].filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
+    list = offered(rules.spells).filter((sp) => sp.eff?.acts?.some((/** @type {any} */ x) => x.eff || x.use));
     effActs.set(rules, list);
   }
   return list;
@@ -1432,12 +1444,14 @@ function state(r, hero, rules, w) {
       r.add('state.surge.rolls', 'одно или два выпавших на кости таблицы');
     }
   }
-  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc', 'kind'])) {
+  if (s.form != null && shape(r, 'state.form', s.form, ['id', 'via', 'hp'], ['left', 'by', 'gear', 'rc', 'kind', 'hardy'])) {
+    if (s.form.hardy !== undefined && s.form.hardy !== true) r.add('state.form.hardy', 'только true');
     if (s.form.kind !== undefined && !rules.forms.kinds[s.form.kind]) r.add('state.form.kind', `вида облика «${s.form.kind}» нет`);
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
     if (s.form.gear !== undefined && s.form.gear !== 'on' && s.form.gear !== 'melt') r.add('state.form.gear', 'on (надето) или melt (слилось)');
     if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((/** @type {any} */ x) => rules.acts.has(x)))) r.add('state.form.rc', 'список действий существа, что перезаряжаются');
-    if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
+    // вещь уже отдали или продали, а облик от неё ещё держится (Плащ адского пса)
+    if (!acts.has(s.form.via) && !rules.spells.has(s.form.via) && rules.acts?.get(s.form.via)?.owner?.kind !== 'item') r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
     hpOk('state.form.hp', s.form.hp);
   }
   /** @type {Set<string>} */
@@ -1445,7 +1459,7 @@ function state(r, hero, rules, w) {
   for (const [j, x] of (s.sum || []).entries()) {
     const p = `state.sum[${j}]`;
     if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus'])) continue;
+      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus', 'pool'])) continue;
     if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS)) r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
     if (x.as !== undefined && !(x.as in D.CREATURE_TYPES)) r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
     if (x.lim !== undefined && !['move', 'attack'].includes(x.lim)) r.add(p + '.lim', 'приказ: move или attack');
@@ -1456,6 +1470,8 @@ function state(r, hero, rules, w) {
     if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add)) r.add(p + '.add', 'прибавка к атакам и урону: формула');
     if (x.hitAdd !== undefined && typeof x.hitAdd !== 'string' && !isInt(x.hitAdd)) r.add(p + '.hitAdd', 'прибавка только к атакам: формула');
     if (x.plus !== undefined && !(isInt(x.plus) && x.plus >= 0)) r.add(p + '.plus', 'хиты, которыми поделился герой: целое число');
+    // сколько потрачено из общего запаса существа: легендарные действия, урон Стража веры (core/being.js)
+    if (x.pool !== undefined && !(isInt(x.pool) && x.pool >= 0)) r.add(p + '.pool', 'потрачено из запаса существа: целое число');
     if (x.slot !== undefined && !(isInt(x.slot) && x.slot >= 0 && x.slot <= 9)) r.add(p + '.slot', 'круг 0–9');
     if (x.turn !== undefined && !(x.turn in D.SUMMON_TURNS)) r.add(p + '.turn', `«${x.turn}» — нет такого правила хода`);
     if (x.order !== undefined && !(x.order in D.SUMMON_ORDERS)) r.add(p + '.order', `«${x.order}» — нет такого приказа`);

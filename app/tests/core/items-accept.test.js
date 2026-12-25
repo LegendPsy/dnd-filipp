@@ -155,6 +155,8 @@ test('поиск по всей базе: каждая вещь находитс�
   /** @type {string[]} */
   const lost = [];
   for (const r of /** @type {any[]} */ ([...rules.items.values()]).filter((x) => !SKIP.has(x.id))) {
+    // архивная вещь, наоборот, находиться не должна
+    if (r.archive) { assert.notEqual(findExact(rules.items, r.n)?.id, r.id, `${r.id}: в архиве, а находится`); continue; }
     for (const n of [r.n, r.en]) if (n && findExact(rules.items, n)?.id !== r.id) lost.push(`${r.id}: не находится по «${n}»`);
   }
   assert.deepEqual(lost, [], lost.slice(0, 20).join('\n'));

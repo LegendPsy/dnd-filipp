@@ -16,8 +16,15 @@ const SHARED = [
   /-blessed-strikes$/, // Благословенные удары разных доменов
   /-divine-strike$/, // Божественный удар разных доменов
 ];
+/**
+ * Одно и то же умение расы в разных изданиях книги и у родственных рас (Оружие дыхания всех драконорождённых, эльфийский транс).
+ * Раса у героя одна, поэтому двух таких запасов рядом не бывает, а узнавать умение должно быть легко.
+ * @param {string} id
+ */
+const sameTrait = (id) => id.replace(/-2022$/, '').replace(/-use$/, '').replace(/^breath-weapon-(chromatic|gem|metallic)$/, 'breath-weapon')
+  .replace(/^(eladrin|sea-elf|shadar-kai)-22-trance$/, 'trance').replace(/^astral-knowledge-/, 'astral-trance-');
 /** @param {string} a @param {string} b */
-const mayShare = (a, b) => SHARED.some((g) => (Array.isArray(g) ? g.includes(a) && g.includes(b) : g.test(a) && g.test(b)));
+const mayShare = (a, b) => sameTrait(a) === sameTrait(b) || SHARED.some((g) => (Array.isArray(g) ? g.includes(a) && g.includes(b) : g.test(a) && g.test(b)));
 
 /** Все запасы из правил: [id запаса, id умения-источника, где взято]. */
 function allRes() {

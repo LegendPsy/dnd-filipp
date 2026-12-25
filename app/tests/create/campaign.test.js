@@ -70,7 +70,7 @@ test('Эберрон: кованые, перевёртыши, метки дра�
   d = C.answer(d, 'race', 'elf');
   const subs = ids(d, 'race-sub');
   assert.ok(subs.includes('mark-of-shadow') && subs.includes('high'));
-  assert.ok(!subs.includes('avariel') && !subs.includes('pallid'), 'разновидности других миров скрыты');
+  assert.ok(!subs.includes('pallid'), 'разновидности других миров скрыты');
 });
 
 test('Забытые королевства: варианты Побережья Мечей открыты, Эберрон и Равника скрыты', () => {
@@ -82,12 +82,13 @@ test('Забытые королевства: варианты Побережья
   assert.ok(bgs.includes('city-watch') && bgs.includes('baldurs-gate-urchin'));
   assert.ok(!bgs.includes('house-agent') && !bgs.includes('lorehold-student'));
   d = C.answer(d, 'race', 'elf');
-  assert.ok(ids(d, 'race-sub').includes('avariel'));
   assert.ok(!ids(d, 'race-sub').includes('mark-of-shadow'));
 });
 
 test('Равника, Терос, Кринн: народы только своего мира', () => {
-  assert.deepEqual(new Set(ids(inCamp('ravnica'), 'race')), new Set(['human', 'human-variant', 'elf', 'centaur', 'goblin', 'loxodon', 'minotaur', 'simic-hybrid', 'vedalken', 'custom-lineage']));
+  assert.deepEqual(new Set(ids(inCamp('ravnica'), 'race')), new Set(['human', 'human-variant', 'elf', 'centaur', 'goblin', 'loxodon', 'minotaur', 'simic-hybrid', 'vedalken', 'custom-lineage',
+    // издания 2022 года тех же народов; астрального эльфа нет: его книга о другом мире
+    'centaur-2022', 'goblin-2022', 'minotaur-2022', 'eladrin-2022', 'sea-elf-2022', 'shadar-kai-2022']));
   assert.ok(!ids(inCamp('theros'), 'race').includes('dwarf'));
   assert.ok(ids(inCamp('theros'), 'race').includes('satyr'));
   const krynn = ids(inCamp('krynn'), 'race');
@@ -122,11 +123,12 @@ test('смена мира снимает то, чего в новом мире �
   assert.equal(d.race, null);
   assert.equal(d.bg, null);
   assert.equal(d.cls, 'artificer', 'изобретатель из «Котла» есть в любом мире');
-  d = C.answer(d, 'race', 'elf');
-  d = C.answer(d, 'race-sub', 'avariel');
+  d = C.answer(d, 'race', 'tiefling');
+  d = C.answer(d, 'race-sub', 'winged');
+  assert.equal(d.rsub, 'winged');
   d = C.answer(d, 'camp', 'exandria');
-  assert.equal(d.race, 'elf');
-  assert.equal(d.rsub, null, 'крылатого эльфа в Эксандрии нет');
+  assert.equal(d.race, 'tiefling');
+  assert.equal(d.rsub, null, 'крылатого тифлинга в Эксандрии нет');
 });
 
 test('мир запоминается у героя: запись проходит проверку, новый уровень и подготовка прячут чужое', () => {

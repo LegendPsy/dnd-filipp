@@ -204,11 +204,11 @@ export const elf = {
       ],
     },
     {
-      id: 'avariel', n: 'Авариэль', en: 'Avariel', book: 'scag', asi: {}, langs: ['auran'],
+      id: 'avariel', n: 'Авариэль', en: 'Avariel', archive: 'черновик Unearthed Arcana (2017), в официальные книги не вошёл', asi: {}, langs: ['auran'],
       feats: [wings('flight', 30)],
     },
     {
-      id: 'grugach', n: 'Гругач', en: 'Grugach', book: 'scag', asi: { str: 1 }, langs: ['sylvan'], langsNot: ['common'],
+      id: 'grugach', n: 'Гругач', en: 'Grugach', archive: 'черновик Unearthed Arcana (2017), в официальные книги не вошёл', asi: { str: 1 }, langs: ['sylvan'], langsNot: ['common'],
       feats: [
         weapons('grugach-weapon-training', 'Боевая подготовка гругачей', 'Grugach Weapon Training', ['spear', 'shortbow', 'longbow', 'net']),
         { id: 'grugach-cantrip', n: 'Заговор', en: 'Cantrip', note: 'заговор друида, базовая характеристика Мудрость', choose: [{ id: 'grugach-cantrip', n: 'Заговор друида (Мудрость)', ab: 'wis', from: { spells: { lists: ['druid'], lvl: [0] } } }] },
@@ -424,7 +424,7 @@ export const gnome = {
       ],
     },
     {
-      id: 'lorgalan', n: 'Лоргалан', en: 'Lorgalan', book: 'scag', asi: {}, langs: ['primordial'],
+      id: 'lorgalan', n: 'Лоргалан', en: 'Lorgalan', archive: 'Chronicles of Eberron: издание DMs Guild, не книга Wizards', asi: {}, langs: ['primordial'],
       feats: [{ id: 'song-of-the-elements', n: 'Песня стихий', en: 'Song of the Elements', spells: [sp('druidcraft', 'cha')] }],
       note: 'гном-лоргалан Эберрона, неофициальная книга; заменяет «Прирождённого иллюзиониста» или «Ремесленные знания»',
     },

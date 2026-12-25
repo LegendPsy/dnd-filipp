@@ -1,6 +1,5 @@
 // Заклинания барда: весь список барда книг 2014 есть в правилах, и «Пробуждение разума», внесённое тредом барда.
-// Список сверен с английским оригиналом (зеркало 5etools, spells/sources.json: PHB, XGE, TCE, FTD, SCC, AI, BMT; без 2024).
-// «Связанные знаки» (Linked Glyphs) из бесплатного приключения AitFR не внесены: книги нет в dict.BOOKS.
+// Список сверен с английским оригиналом (зеркало 5etools, spells/sources.json: PHB, XGE, TCE, FTD, SCC, AI, BMT, AitFR; без 2024).
 // Цифры «Пробуждения» переписаны руками из PHB 2014 (стр. 216). Русское название по памяти dnd.su, ждёт сверки.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,7 +19,7 @@ test('весь список барда книг 2014 есть в правила�
     'feather-fall', 'feeblemind', 'feign-death', 'find-the-path', 'forcecage', 'foresight', 'freedom-of-movement', 'friends', 'geas', 'gift-of-gab',
     'glibness', 'glyph-of-warding', 'greater-invisibility', 'greater-restoration', 'guards-and-wards', 'hallucinatory-terrain', 'healing-word',
     'heat-metal', 'heroism', 'hold-monster', 'hold-person', 'hypnotic-pattern', 'identify', 'illusory-script', 'intellect-fortress', 'invisibility',
-    'kinetic-jaunt', 'knock', 'legend-lore', 'leomunds-tiny-hut', 'lesser-restoration', 'light', 'locate-animals-or-plants', 'locate-creature',
+    'kinetic-jaunt', 'knock', 'legend-lore', 'leomunds-tiny-hut', 'lesser-restoration', 'light', 'linked-glyphs', 'locate-animals-or-plants', 'locate-creature',
     'locate-object', 'longstrider', 'mage-hand', 'magic-mouth', 'major-image', 'mass-cure-wounds', 'mass-polymorph', 'mass-suggestion', 'mending',
     'message', 'mind-blank', 'minor-illusion', 'mirage-arcane', 'mislead', 'modify-memory', 'mordenkainens-magnificent-mansion',
     'mordenkainens-sword', 'motivational-speech', 'nathairs-mischief', 'nondetection', 'ottos-irresistible-dance', 'phantasmal-force',
@@ -36,7 +35,7 @@ test('весь список барда книг 2014 есть в правила�
     'aid', 'antipathy-sympathy', 'color-spray', 'command', 'enlarge-reduce', 'heroes-feast', 'mass-healing-word', 'mirror-image',
     'phantasmal-killer', 'prismatic-spray', 'prismatic-wall', 'rarys-telepathic-bond', 'slow',
   ];
-  assert.equal(base.length, 145);
+  assert.equal(base.length, 146);
   assert.equal(tce.length, 13);
   for (const id of base) assert.ok(byId(id)?.lists.includes('bard'), `${id}: нет в основном списке барда`);
   for (const id of tce) {

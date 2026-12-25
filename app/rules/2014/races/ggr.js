@@ -92,7 +92,7 @@ export const simicHybrid = {
       },
     },
     {
-      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 },
+      id: 'animal-enhancement-5', n: 'Животное усиление, 5 уровень', count: { 5: 1 }, late: true, // раньше приложение о нём не спрашивало: у собранных героев ответа нет
       from: {
         opts: [
           { id: 'manta-glide-5', pre: { not: { has: ['manta-glide'] } }, n: 'Мантия ската', en: 'Manta Glide', note: 'при падении можно вычесть до 100 футов падения и сместиться на 2 фута вбок за каждый фут падения' },
@@ -151,7 +151,7 @@ export const centaur = {
   feats: [
     {
       id: 'charge', n: 'Разбег', en: 'Charge',
-      acts: [{ id: 'charge', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon & !atk:unarmed', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
+      acts: [{ id: 'charge', cost: 'bonus', when: 'my-hit', if: 'turn:own & atk:melee & atk:weapon', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d4 + mod.str', t: 'blunt' }], note: 'после того как вы переместились хотя бы на 30 футов к цели и попали по ней рукопашной атакой оружием: ещё одна атака копытами' }],
     },
     { id: 'hooves', n: 'Копыта', en: 'Hooves', mods: [{ k: 'unarmed.die', v: 4 }, { k: 'unarmed.type.blunt' }], note: 'безоружный удар копытами: дробящий урон 1к4 + мод. Силы' },
     { id: 'equine-build', n: 'Лошадиное телосложение', en: 'Equine Build', mods: [{ k: 'carry.mul', v: 2 }], note: 'лазание руками и ногами: каждый фут стоит ещё 4 фута движения вместо 1' },

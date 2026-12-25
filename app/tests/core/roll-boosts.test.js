@@ -292,7 +292,8 @@ test('после броска: каждое умение «к своему бр�
   }
   // ни одного «после проваленной проверки/спасброска» без понятного вида: иначе кнопка тратит цену без результата
   const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash']);
-  for (const [id, { a }] of rules.acts) {
+  for (const [id, { a, owner }] of rules.acts) {
+    if (owner?.kind === 'creature') continue;   // удача самого существа: его броски ведёт игрок
     const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
     if (!when.some((w) => w === 'fail-check' || w === 'fail-save') || SKIP.has(id)) continue;
     assert.ok(['reroll-fail', 'add-to-roll', 'roll-pass', 'roll-twenty', 'lucky'].includes(a.hook), `${id}: нет вида «после броска»`);

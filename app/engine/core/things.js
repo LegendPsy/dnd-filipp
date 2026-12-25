@@ -3,6 +3,7 @@
 // Подробные экраны этого (инвентарь C5, повышение уровня C6, призыв C7) строятся поверх этих команд.
 
 import * as D from '../format/dict.js';
+import { chargesOf } from './mods.js';
 import { walkHero } from '../format/hero.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
@@ -14,7 +15,7 @@ import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
-import { boxOf, boxContents, isInside, ownWeight, RIFT } from './load.js';
+import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -69,7 +70,8 @@ export function baseFits(rules, rec, id) {
   if (!rec?.base) return false;
   if (rec.base.of) return rec.base.of.includes(id);
   const b = rules.items.get(id);
-  return !!b && !b.magic && b.cat === rec.base.cat;
+  // у ружья с магазином заряды — патроны: вещи со своими зарядами оно основой не станет
+  return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 
 /** item.add {id?, n?, name?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно). @param {Ctx} c @param {any} cmd */
@@ -387,7 +389,7 @@ export function attuneFits(c, by) {
   const h = c.h;
   const b = h.build || {};
   const race = c.rules.races.get(b.race);
-  const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '']);
+  const races = new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...(race?.kin || [])]);
   const who = [
     by.cls && by.cls.some((/** @type {string} */ k) => (sh.levels?.[k] ?? 0) > 0),
     by.caster && (sh.spellcasting || []).length > 0,
@@ -1195,6 +1197,7 @@ export function itemPut(c, cmd) {
   const box = itemOf(c, cmd.into);
   const cap = boxOf(c.rules, box);
   if (!cap) c.no('bad', `В «${name(box)}» вещи не кладут. Выберите рюкзак, мешок или сумку`);
+  if (isMount(c.rules, it)) c.no('bad', `«${name(it)}» никуда не кладут: это скакун или повозка. Поклажу кладут на них`);
   if (box === it) c.no('bad', 'Вещь в саму себя не положить');
   if (it.in === box.uid) c.no('same', `Уже лежит в «${name(box)}»`);
   if (isInside(items, box, it.uid)) c.no('bad', `«${name(box)}» сейчас лежит внутри «${name(it)}». Сначала достаньте её`);

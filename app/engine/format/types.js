@@ -28,6 +28,8 @@ export {};
  * @property {string[]} [tags]   слова из dict.TAGS
  * @property {string} [fx]       id авторского эффекта (этап G); пока нет — общий ответ панели
  * @property {string} [note]     заметка для разработчика
+ * @property {string} [archive]  запись в архиве, здесь причина («черновик Unearthed Arcana»): новым героям и в поиске
+ *   не предлагается, у готового героя работает как прежде; вернуть — убрать поле (Алексей 2026-12-25: «неофициальное в архив»)
  */
 
 /**
@@ -221,6 +223,7 @@ export {};
  * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
+ * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
@@ -413,17 +416,18 @@ export {};
 /**
  * @typedef {Base & {
  *   size: string, type?: string, speed: Record<string, number>,
- *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[],
+ *   asi?: Record<string, number>, langs?: string[], feats?: Feature[], choose?: Choice[], kin?: Id[],
  *   subs?: Array<Base & {asi?:Record<string,number>, speed?:Record<string,number>, langs?:string[], langsNot?:string[], feats?:Feature[], choose?:Choice[]}>
  * }} Race
  */
 
 /**
  * Предыстория. alt — необязательные умения вместо основного (Слуги вместо Привилегированности).
+ * kit — вещи и деньги берут у любой другой предыстории («Своя предыстория»): создание спрашивает, у какой.
  * @typedef {Base & {
  *   skills: string[], tools?: Id[], langs?: string[], choose?: Choice[],
  *   equip?: Array<Equip|Equip[]>, gold?: string, feats: Feature[],
- *   alt?: Feature[]
+ *   alt?: Feature[], kit?: 'any'
  * }} Background
  */
 
@@ -492,8 +496,11 @@ export {};
  *   senses: Record<string, Num>, langs?: string[],
  *   cr: number|null, xp?: number, pb?: Num,
  *   traits?: Feature[], actions?: Act[], bonus?: Act[], reactions?: Act[],
- *   legendary?: {n:number, acts:Act[]}, choose?: Choice[]
+ *   legendary?: {n:number, acts:Act[], pay?: Record<Id, number>}, pool?: {n:number, pay: Record<Id, number>}, choose?: Choice[]
  * }} Creature
+ * legendary — легендарные действия: n очков на круг, pay — цена действия (без записи 1); pool — запас, с которым создание
+ * кончается: каждое действие из pay отнимает своё (Страж веры: 60 урона). cost 'free' у действия существа — последствие
+ * (цель горит, рана кровоточит): хода не тратит. langs — языки, на которых говорит; кто только понимает, у того слова в note.
  */
 
 /**

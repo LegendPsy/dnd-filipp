@@ -24,6 +24,11 @@ import { DMG } from './check-dmg.js';
 import { BOOKS } from './check-books.js';
 import { GEAR } from './check-gear.js';
 import { ADVENTURES } from './check-adv.js';
+import { KIN } from './check-kin.js';
+import { firearms } from './firearms.js';
+import { mounts } from './mounts.js';
+import { magicMore } from './magic-more.js';
+import { trinketTables } from './trinket-tables.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -260,5 +265,12 @@ const withFoeDice = (list) => list.map((it) => {
 /** Обычное снаряжение книги игрока (E4) без вещей этапа И. @type {any[]} */
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
+/**
+ * Вещи шага 6 последней сверки: огнестрельное оружие, скакуны и повозки, волшебные вещи сетевых выпусков, таблицы безделушек.
+ * Записаны сразу целиком, слои поправок им не нужны.
+ * @type {any[]}
+ */
+const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
+
 /** @type {any[]} */
-export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));
+export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];

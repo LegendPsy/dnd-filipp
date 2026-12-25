@@ -35,7 +35,7 @@ test('записи волны 3 проходят проверку формата
   const ids = real.creatures.map((/** @type {any} */ x) => x.id);
   assert.equal(new Set(ids).size, ids.length);
   const demons = real.creatures.filter((/** @type {any} */ x) => x.sub === 'demon').map((/** @type {any} */ x) => x.id).sort();
-  assert.deepEqual(demons, ['armanite', 'babau', 'barlgura', 'bulezau', 'chasme', 'dretch', 'glabrezu', 'hezrou', 'manes', 'maurezhi', 'quasit', 'rutterkin', 'shadow-demon', 'vrock', 'yochlol']);
+  assert.deepEqual(demons, ['abyssal-chicken', 'armanite', 'babau', 'balor', 'barlgura', 'bulezau', 'cackler', 'chasme', 'dretch', 'glabrezu', 'goristro', 'hezrou', 'manes', 'marilith', 'maurezhi', 'nalfeshnee', 'quasit', 'rutterkin', 'shadow-demon', 'vrock', 'yochlol']);
 });
 
 test('демоны по книге: дретч, врок, хезру, глабрезу, йохлол', () => {
@@ -48,7 +48,7 @@ test('демоны по книге: дретч, врок, хезру, глабр
   const g = cr('glabrezu');
   assert.deepEqual([g.ac, g.hpAvg, g.cr, g.senses.truesight, g.actions[1].reach, g.actions[1].dmg[0].d], [17, 157, 9, 120, 10, '2d10 + 5']);
   const y = cr('yochlol');
-  assert.deepEqual([y.hpAvg, y.cr, y.xp, y.actions[1].dmg], [136, 10, 5900, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi', apart: true }]]);
+  assert.deepEqual([y.hpAvg, y.cr, y.xp, y.actions[1].dmg], [136, 10, 5900, [{ d: '1d6 + 2', t: 'blunt' }, { d: '6d6', t: 'poi' }]]);
   assert.equal(cr('shadow-demon').ab.str, 1);
   assert.equal(cr('rutterkin').cr, 2);
   assert.equal(cr('barlgura').actions[0].multi.length, 2);
