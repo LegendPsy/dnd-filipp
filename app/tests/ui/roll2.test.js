@@ -520,6 +520,8 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
   // окно раскрывается с увеличением: меряем, когда оно встало (на медленной машине кнопка ловилась ещё маленькой)
+  // раскрытие начинается через кадр после нажатия: до is-in ждать ещё нечего
+  await page.locator('.drawer.is-in .set-roll').waitFor();
   await page.locator('.set-roll').evaluate(async (e) => {
     for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
   });
