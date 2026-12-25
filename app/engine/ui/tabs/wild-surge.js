@@ -88,7 +88,8 @@ export function surgeSheet(ctx) {
     if (w.auto && done) v.append(signPart('done', 'Уже учтено', w.auto));
     if (w.self) v.append(signPart('self', 'Сделайте сами', w.self));
     box.append(v);
-    top.append(deed ? useBtn(() => go(ctx, out, { t: 'use', act: id }), { label: w.b }) : useBtn(() => ctx.drawer.hide(), { label: 'Понятно' }));
+    const cmd = { t: 'use', act: id };
+    top.append(...(deed ? throwOrUse(ctx, () => cmd, () => go(ctx, out, cmd), { label: w.b }) : [useBtn(() => ctx.drawer.hide(), { label: 'Понятно' })]));
     if (actOf(ctx, BACK)) top.append(foot('Вас ранили или спасбросок провален? Реакцией можно бросить заново: «Нестабильная отдача».'));
   });
 }
