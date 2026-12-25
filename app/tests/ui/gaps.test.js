@@ -38,7 +38,7 @@ for (const ph of PHONES) {
         assert.ok(foot.length, `${at}: нижний ряд есть`);
         for (const b of foot) assert.ok(pane.b - b.b >= 7.5, `${at}: от нижних кнопок до края листа ${pane.b - b.b}`);
       }
-      const marks = await boxes(page, '.sheet-pane > .hero-top :is(.ft-gear, .ft-help, .ft-undo, .vit-ac)');
+      const marks = await boxes(page, '.sheet-pane > .hero-top :is(.ft-gear, .ft-skill, .ft-undo, .vit-ac)');
       assert.ok(marks.length >= 3, `${at}: круги на портрете есть`);
       const next = await page.$eval('.sheet-pane > .hero-top', (e) => {
         const n = /** @type {Element} */ (e.nextElementSibling);

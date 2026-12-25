@@ -198,6 +198,9 @@ html:root .it-care-row[data-n='2'] > button:nth-last-child(-n + 2), html:root .i
 }
 
 /* 4. край прокрутки (cards.js edgeFade) */
+/* «Про»: числа и дело видны, текст ждёт за «Читать целиком» */
+html:root :is(.drawer-body, .dghost-body).is-brief dl.tk-facts ~ * { display: none; }
+html:root body :is(.drawer-body, .dghost-body).is-brief:not(.is-clip) ~ :is(.drawer-more, .dghost-more) { margin-top: -10px; padding-top: 0; }
 html:root .drawer-body:not(.is-clip) { --ft: 0px; --fb: 0px; }
 html:root .drawer-body:not(.is-clip).is-cut-top { --ft: 18px; }
 html:root .drawer-body:not(.is-clip).is-cut-end { --fb: 18px; }
@@ -276,3 +279,9 @@ html:root .card-plop { --t0: calc(var(--leave) - .012s); position: absolute; z-i
   html:root .card-plop { display: none; }
   html:root .drawer.drawer.is-out::after, html:root .app-notice[data-at].is-off .app-notice-card::after { animation: none; }
 }
+/* «Про»: в карточке только выбор и дело; описание открывает удержание плитки (pro-tap.js) */
+html:root .drawer.is-pro .drawer-body, html:root .drawer.is-pro .drawer-marks { display: none; }
+html:root .drawer.is-pro .drawer-acts { border-top: 0; padding-top: 0; margin-top: 0; }
+.sheet .fight .ft-card { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+/* дело сделано прямо с плитки: карточка не успевает мелькнуть */
+html[data-card="gone"] .drawer.is-pro { visibility: hidden; }

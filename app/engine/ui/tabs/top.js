@@ -19,8 +19,10 @@ import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
-import { facePic, pickRow } from '../rows.js';
+import { facePic, pickRow, rowList } from '../rows.js';
 import { wardHeart } from './ward.js';
+import { skill, setSkill, skillSign, SKILL_NAMES } from '../skill-mode.js';
+import { learnSheet } from './learn.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
 export function acWhy(s) {
@@ -58,15 +60,12 @@ export function acWhy(s) {
 export function sheetTop(ctx, v) {
   const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp') + (v.mark ? ' has-mark' : ''));
   const pic = v.pic;
-  const help = btn('ft-ic ft-help', v.help);
-  help.setAttribute('aria-label', 'Справка');
-  help.append(el('b', '', '?'));
   // шестерёнка «Настройки» слева сверху (Алексей 2026-12-14): шторка настроек
-  const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
+  const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx, v.help));
   gear.setAttribute('aria-label', 'Настройки');
   gear.append(gearIcon());
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
-  pic.append(undoBtn(ctx), help, gear);
+  pic.append(undoBtn(ctx), skillBtn(ctx), gear);
 
   const right = el('div', 'ch-right');
   // имя нажимается, только когда ему есть что открыть
@@ -145,6 +144,30 @@ export function heroTop(ctx, o = {}) {
   }));
 }
 
+/** Переключили только что: новая кнопка после перерисовки листа доворачивается с прошлой стороны. */
+let turned = false;
+
+/**
+ * Режим «Про» и «Новичок» на правом верхнем углу портрета, на месте прежнего «?» (Алексей 2026-12-25). Монетка: на одной
+ * стороне росток, на другой корона; нажали — перевернулась, и лист сразу стал другим. Справка живёт в «Настройках».
+ * @param {any} ctx
+ */
+function skillBtn(ctx) {
+  const now = skill();
+  const other = now === 'pro' ? 'novice' : 'pro';
+  const b = btn('ft-ic ft-skill', () => { setSkill(other); turned = true; ctx.redraw(); });
+  b.setAttribute('aria-label', `Режим «${SKILL_NAMES[now]}». Нажмите, чтобы включить «${SKILL_NAMES[other]}»`);
+  b.dataset.skill = now;
+  const coin = el('span', 'skill-coin' + (turned ? ' is-turn' : ''));
+  const face = el('i', 'skill-f'), back = el('i', 'skill-f is-back');
+  face.innerHTML = skillSign(now);
+  back.innerHTML = skillSign(other);
+  coin.append(face, back);
+  b.append(coin);
+  turned = false;
+  return b;
+}
+
 /** Щит класса доспеха на правом нижнем углу портрета. @param {number} v @param {() => void} onTap */
 function acTile(v, onTap) {
   const ac = btn('tile vit-ac', onTap);
@@ -220,15 +243,17 @@ export function saveWords(st) {
 /**
  * Шторка «Настройки» (шестерёнка на портрете, Алексей 2026-12-14): где сохранён герой и перенос на другой телефон
  * (ссылка и код), «Имя и портрет» (поменять после создания), «Выйти в начальное меню» — на главную, где «Создать героя» и список героев.
- * @param {any} ctx
+ * «Обучение» — прежний «?» с портрета (Алексей 2026-12-25): справка открытого раздела первой, ниже остальные.
+ * @param {any} ctx @param {() => void} [help] справка открытой вкладки
  */
-export function settingsSheet(ctx) {
+export function settingsSheet(ctx, help) {
   ctx.drawer.show({
     title: 'Настройки',
     body: (/** @type {HTMLElement} */ box) => {
       const who = ctx.hero.who || {};
       const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-      box.append(hero, rollBlock(), sideBlock());
+      const learn = pickRow('Обучение', 'как устроен каждый раздел листа', () => learnSheet(ctx, help), { go: true, cls: 'set-learn' });
+      box.append(rowList([hero, learn]), rollBlock(), sideBlock());
       if (ctx.setCoins) box.append(tabsBlock(ctx));
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
@@ -355,6 +380,7 @@ function topHelp(ctx) {
       say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
       say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
+      say(box, 'Росток или корона на правом верхнем углу переключает режимы: «Новичок» объясняет словами, «Про» показывает только нужное.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
       say(box, `Имя и уровень открывают «Путь героя»: раса, класс и что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс рядом с уровнем на «Персонаже» берёт следующий.`);
     },

@@ -30,7 +30,6 @@
 /* шапка героя одинаковая на всех вкладках (tabs/top.js): своя сетка, чтобы не зависеть от раскладки вкладки */
 .hero-top { flex: none; display: grid; grid-template-columns: minmax(92px, 31%) minmax(0, 1fr); gap: 8px; min-height: 0; --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 .hero-top .ch-pic { min-height: 96px; }
-.hero-top .ft-help { position: absolute; left: -8px; top: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; z-index: 2; }
 .hero-top .ft-beast { min-height: 96px; }
 .hero-top .ft-me { position: absolute; right: -6px; top: -6px; width: 38px; height: 38px; min-height: 0; margin: 0; border-radius: 50%; overflow: visible; }
 .hero-top .ft-me .ch-face { border-radius: 50%; }
@@ -414,7 +413,6 @@ html:root body .home-open-ok { margin-top: 8px; }
 /* ── Углы портрета (Алексей 2026-12-14): шестерёнка «Настройки» слева сверху, «?» справа сверху; щит КД на треть меньше,
    подпись «Класс доспеха» на маленьком щите не читается — щит узнаётся формой, нажатие объясняет (окно «Класс доспеха»).
    Свой портрет в облике зверя — маленьким медальоном у своих хитов под полосой. ── */
-.hero-top .ft-help { left: auto; right: -8px; }
 .hero-top .ft-gear { position: absolute; left: -8px; top: -6px; width: 34px; height: 34px; min-width: 0; min-height: 0; padding: 0; z-index: 2; border-radius: 50%; display: grid; place-items: center; }
 .hero-top .ft-gear svg { width: 20px; height: 20px; display: block; }
 .hero-top .ch-pic .vit-ac { width: clamp(30px, 8.2vw, 33px); right: -4px; bottom: -4px; padding: 10% 0 18% !important; }
@@ -430,9 +428,20 @@ html:root body .home-open-ok { margin-top: 8px; }
    шестерёнка и «?» не висят за краем портрета; много знаков запаса — в два ряда внутри плитки */
 .hero-top .ch-pic .vit-ac { height: auto; min-height: 0 !important; aspect-ratio: 297 / 360; padding: 0 !important; justify-content: center; }
 .hero-top .ch-pic .vit-ac .tile-v { flex: none; }
-.hero-top .ft-gear, .hero-top .ft-help { width: 30px; height: 30px; top: -4px; }
+.hero-top .ft-skill { position: absolute; right: -4px; min-width: 0; min-height: 0; padding: 0; z-index: 2; border-radius: 50%; }
+.hero-top .ft-gear, .hero-top .ft-skill { width: 30px; height: 30px; top: -4px; }
 .hero-top .ft-gear { left: -4px; }
-.hero-top .ft-help { right: -4px; }
+/* режим «Про» и «Новичок»: монетка с двумя знаками, от нажатия переворачивается (tabs/top.js skillBtn) */
+.skill-coin { position: relative; display: block; width: 19px; height: 19px; transform-style: preserve-3d; }
+.skill-f { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.skill-f.is-back { transform: rotateY(180deg); }
+.skill-f svg { display: block; width: 100%; height: 100%; }
+.skill-coin.is-turn { animation: skill-turn .34s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes skill-turn { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
+@media (prefers-reduced-motion: reduce) { .skill-coin.is-turn { animation: none; } }
+/* «Новичок»: слова у монеты лежат на рамке поля, как подпись на бирке; высоту поля и плитки не меняют */
+.ft-field > .ft-fsay { position: absolute; left: 18px; top: -8px; max-width: calc(100% - 19px); padding: 0 4px 0 5px; font: 500 11px/15px var(--f-text); color: var(--c-ink-soft); background: var(--c-sheet, #211c28); border-radius: 7px; white-space: nowrap; overflow: hidden; pointer-events: none; }
+.ft-field > .ft-fsay b { font-weight: 600; color: color-mix(in srgb, var(--fc) 75%, #fff); }
 .char .pips.is-many { display: grid; grid-template-columns: repeat(var(--cols), 7px); gap: 2px; }
 .hero-top .ft-undo { left: -4px; bottom: -4px; width: 30px; height: 30px; }
 

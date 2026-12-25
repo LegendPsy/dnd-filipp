@@ -25,6 +25,7 @@ import { surgeNext, surgeWaits } from './wild-surge.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
+import { skill } from '../skill-mode.js';
 import { helpWindow, BAR } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
@@ -947,7 +948,7 @@ function gemsText(ts) {
 }
 
 /** Справка: как читать экран. */
-function helpSheet(ctx) {
+export function helpSheet(ctx) {
   helpWindow((spec) => ctx.drawer.show(spec), {
     title: 'Как устроен бой',
     parts: /** @type {import('./help.js').HelpPart[]} */ ([
@@ -2346,6 +2347,9 @@ function atkDmg(a) {
   return p.join(' ');
 }
 
+/** «Про» карточку не читает: чем бить и что бросает цель, стоит на самой плитке. @param {any} a */
+const proNum = (a) => (a.hit !== undefined ? signed(a.hit) : a.dc ? `Сл ${a.dc}` : '');
+
 /** Брошенное оружие того же вида, что эта строка: лежит. @param {any} ctx @param {any} a */
 function awayLike(ctx, a) {
   return (ctx.sheet.attacks || []).filter((/** @type {any} */ x) => x.kind === 'weapon' && x.away && x.with === a.with);
@@ -2374,7 +2378,7 @@ function atkTile(ctx, a) {
     flag: flagFor(ctx, a) || undefined,
     n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [(skill() === 'pro' && atkDmg(a) && proNum(a)) || '', atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
     spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
   });
@@ -3689,13 +3693,15 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     pre.append(manySwitch(alive.map((/** @type {any} */ f) => ({ v: f.id, n: f.n, data: { foe: f.id } })), (id, yes) => { if (yes) foes.push(id); else foes.splice(foes.indexOf(id), 1); }, { label: 'По кому', hide: true, key: 'foes' }));
   }
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
+  const must = pre.childElementCount;
   const picks = mode.held ? null : withChips(ctx, pre, rec);
   // всё, что выбирают до наложения, живёт только в окошке: в шторке одна кнопка «Использовать»
   box.append(wrap, out);
   /** Кнопка использования без выбора круга (заговор, «выпустить» подготовленное): ячейка не тратится — значка нет.
    *  Есть что выбрать до наложения (цели, фамильяр, метамагия) — сначала шаг окошка. @param {any} cmd */
   const add = (cmd) => wrap.append(useBtn(() => {
-    if (!pre.childElementCount) { send(cmd); return; }
+    // «Про» с плитки: необязательное (метамагия) окном не спрашиваем, оно ждёт на карточке по удержанию
+    if (!pre.childElementCount || (!must && document.documentElement.dataset.card === 'gone')) { send(cmd); return; }
     card = notice(wrap, { title: `${mode.prep ? 'Подготовить' : 'Наложить'} «${rec.n}»`, body: pre, yes: mode.prep ? 'Подготовить' : 'Наложить', onYes: () => send(cmd), onNo: () => { card = null; } });
   }, { label: mode.prep ? 'Подготовить' : spellPick(rec) }));
   let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
@@ -3910,6 +3916,22 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       // остался один способ, и это ритуал (книга, черта, ячейки кончились): выбирать не из чего — окошко говорит, что будет
       const live = ways.filter((w) => w.ok);
       const rite = live.length === 1 && live[0].via === 'ritual' && !live[0].quick ? live[0] : null;
+      // «Про»: круг выбирают прямо на короткой карточке, отдельного окна «Чем наложить» нет
+      if (!rite && !mode.prep && document.documentElement.dataset.card === 'brief' && skill() === 'pro') {
+        for (const t of pick.querySelectorAll('.slot-pick-t')) t.remove();
+        const tiles = /** @type {HTMLButtonElement[]} */ ([...pick.querySelectorAll('button')].filter((/** @type {any} */ b) => !b.disabled && !b.parentElement.closest('button')));
+        const mark = (/** @type {HTMLElement} */ t) => { for (const x of tiles) { x.classList.toggle('is-picked', x === t); x.setAttribute('aria-pressed', String(x === t)); } };
+        let pass = false;
+        pick.addEventListener('click', (e) => {
+          const t = pass ? null : tiles.find((x) => x.contains(/** @type {Node} */ (e.target)));
+          if (t) { e.stopPropagation(); mark(t); }
+        }, true);
+        mark(tiles[0]);
+        if (tiles.length > 1) wrap.append(pick);
+        wrap.append(...(pre.childElementCount ? [pre] : []), useBtn(() => { pass = true; (tiles.find((x) => x.classList.contains('is-picked')) || tiles[0]).click(); pass = false; }, { label: 'Использовать', mark: spendMark() }));
+        if (tiles.length < 2) { pick.hidden = true; wrap.append(pick); }
+        return;
+      }
       wrap.append(useBtn(() => {
         if (rite) {
           const body = el('div', 'app-notice-pick');

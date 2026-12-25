@@ -29,6 +29,7 @@ import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
 import { surgeWay } from './surge-way.js';
 import { heroTop, settingsSheet } from './tabs/top.js';
 import { helpTop } from './tabs/help.js';
+import { mountProTap, proFrom } from './pro-tap.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
 import { mountLevel, levelBegun } from './level.js';
@@ -566,7 +567,9 @@ export function mountSheet(root, opts) {
     throwFrom(from, on, k, fire) {
       const w = rollWin();
       const sec = from.closest('.drawer, .r3-card');
-      w.arm(sec ? { node: /** @type {HTMLElement} */ (sec.cloneNode(true)), rect: sec.getBoundingClientRect() } : null);
+      // «Про» с плитки: карточки в руке не было, опускать нечего, кубик летит от плитки
+      const tile = proFrom();
+      w.arm(tile ? { node: document.createElement('div'), rect: tile } : sec ? { node: /** @type {HTMLElement} */ (sec.cloneNode(true)), rect: sec.getBoundingClientRect() } : null);
       fire();
       w.fire(on, k);
     },
@@ -615,6 +618,7 @@ export function mountSheet(root, opts) {
     },
     home: () => (opts.onHome ? opts.onHome() : location.assign(new URL('../../', import.meta.url).href)),
   };
+  mountProTap(app, (e) => /** @type {any} */ (globalThis).PRO_TELL?.(e));
   // справка по нажатию (desc.js): названия в тексте узнаются, шторка знает лист
   drawer.bind(ctx);
   bindDesc(ctx);

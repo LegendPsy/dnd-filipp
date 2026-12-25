@@ -49,7 +49,7 @@ async function open(b, o = {}) {
   /** @type {string[]} */
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${server.appUrl}stand/sheet/?tab=fight`);
+  await page.goto(`${server.appUrl}stand/sheet/?skill=pro&tab=fight`);
   await waitReady(page);
   return { ctx, page, errors };
 }

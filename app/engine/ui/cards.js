@@ -39,6 +39,8 @@
 // Здесь: откуда открыли (последнее нажатие), где встать карточке, «Читать целиком», факты плашками.
 // Сама стопка страниц, «Назад» и закрытие — в engine/ui/drawer.js.
 
+import { skill } from './skill-mode.js';
+
 /** Поля карточки от краёв экрана и зазор до нажатой плитки. */
 const EDGE = 8;
 const GAP = 8;
@@ -206,6 +208,9 @@ export function dressFacts(sec) {
   }
 }
 
+/** Карточка, где есть и числа плашками, и дело: в «Про» её текст можно свернуть, суть уже видна. @param {HTMLElement} sec */
+const hasDeed = (sec) => !!sec.querySelector('.drawer-acts .use-btn') && !!sec.querySelector('.drawer-body dl.tk-facts ~ p');
+
 /**
  * Поставить карточку. Меряет её настоящую высоту и решает: вплотную над нажатым, вплотную под ним или свободно
  * (поверх него), и сколько текста показать до «Читать целиком».
@@ -240,13 +245,17 @@ export function placeCard(layer, sec, body, more, st) {
   sec.style.maxHeight = 'none';
   body.style.maxHeight = '';
   body.classList.remove('is-clip');
+  const brief = !st.full && skill() === 'pro' && document.documentElement.dataset.card === 'brief' && !!sec.querySelector('.drawer-acts .use-btn');
+  body.classList.toggle('is-brief', brief);
+  sec.classList.toggle('is-pro', brief);
   more.hidden = true;
   const hN = sec.offsetHeight;
   const hBody = body.offsetHeight;
 
   const up = a ? a.t - GAP - topLim : 0;
   const down = a ? botLim - (a.b + GAP) : 0;
-  const canClip = !st.full && readOnly(body);
+  // «Новичок» читает сразу целиком; «Про» видит числа и дело, а текст — за «Читать целиком» (skill-mode.js)
+  const canClip = !st.full && !brief && readOnly(body);
   /** Встаёт ли карточка с этой стороны: целиком или с «Читать целиком». @param {number} space */
   const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
 
