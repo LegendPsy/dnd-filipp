@@ -63,6 +63,8 @@ export function summonHead(ctx, o) {
     const s = x.s;
     const pic = el('div', 'ch-pic sm2-pic');
     pic.append(sign(s, 'sm2-face'));
+    if (s.away)
+        pic.classList.add('is-away');
     if (isDrake(s))
         pic.dataset.ess = essence(ctx, s) || '';
     const beast = ((_a = ctx.rules.creatures.get(s.id)) === null || _a === void 0 ? void 0 : _a.type) === 'beast';
