@@ -66,7 +66,7 @@ test('у каждого заклинания, чей эффект может л�
   for (const sp of rules.spells.values()) {
     const e = sp.eff;
     if (!e || !sp.tgt || sp.range === 'self' || sp.tgt.self === 'only' || sp.tgt.self === false) continue;
-    if (e.foe || e.them || e.hit || sp.form || sp.area || sp.save || sp.atk) continue;
+    if (e.caster || e.foe || e.them || e.hit || sp.form || sp.area || sp.save || sp.atk) continue;
     if (!mayBeSelf(sp, true) && !e.pick) lost.push(sp.id);
   }
   assert.deepEqual(lost, []);

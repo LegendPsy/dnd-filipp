@@ -22,7 +22,7 @@ const rules = makeRules(bundle);
  * row — своя строка атаки листа: вид атаки и цена хода («действие» — одна из атак действия «Атака»); props — свойства оружия;
  * grant — атака тем, что в руках: какими атаками (only) и сколько (n; 'n' — по цели на атаку);
  * item — вещь или заклинание: бросок одним нажатием (своя прибавка hit), остаётся как было; text — играется словами, почему.
- * @type {Record<string, {row?: string, cost?: string, props?: string[], follows?: string, grant?: string, n?: number|string, adv?: boolean, dmg?: boolean, item?: true, text?: string}>}
+ * @type {Record<string, {row?: string, cost?: string, props?: string[], follows?: string, grant?: string, n?: number|string, adv?: boolean, dmg?: boolean, item?: true, bare?: true, text?: string}>}
  */
 const BOOK = {
   // ——— свои строки атаки ———
@@ -129,6 +129,8 @@ const BOOK = {
   'canian-fork-v1': { grant: 'with:canian-fork', n: 1 }, 'claws-of-the-umber-hulk-v1': { row: 'melee-weapon', cost: 'action' },
   ...Object.fromEntries(['azuredge-p1', 'dodecahedron-of-doom-grasp', 'dodecahedron-of-doom-ray', 'wand-of-winter-v1', 'wyrmskull-throne-bite', 'wyrmskull-throne-claw'].map((id) => [id, { item: true }])),
   'tentacle-rod-b1': { item: true }, 'wand-of-viscid-globs-p1': { item: true }, 'magic-stone-throw': { item: true },
+  // шаг 4б: изгнание касанием вместо самого заклинания и два выстрела Быстрого колчана бонусным действием
+  'dispel-evil-and-good-banish': { row: 'melee-spell', cost: 'action', bare: true }, 'swift-quiver-shots': { grant: 'ranged-weapon', n: 2 },
 };
 
 test('каждое умение героя с атакой разобрано по книге (таблица полная)', () => {
@@ -142,7 +144,7 @@ test('данные совпали с таблицей: вид атаки, цен
     if (want.row) {
       assert.equal(a.atk, want.row, `${id}: вид атаки`);
       assert.equal(a.cost, want.cost, `${id}: цена хода`);
-      assert.ok(a.dmg?.length, `${id}: урон после попадания`);
+      if (want.bare) assert.ok(!a.dmg && a.save, `${id}: урона нет, после попадания спасбросок`); else assert.ok(a.dmg?.length, `${id}: урон после попадания`);
       assert.equal(a.grant, undefined, id);
       assert.deepEqual(a.props || [], want.props || [], `${id}: свойства`);
       assert.equal(a.follows, want.follows, `${id}: после чего`);

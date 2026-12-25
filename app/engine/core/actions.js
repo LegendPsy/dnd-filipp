@@ -76,6 +76,7 @@ export function addAct(c, a) {
   if (a.opts?.self === false && !a.opts.allies && !a.conc && (st.act || []).some((/** @type {any} */ x) => x.id === a.id && x.src === a.src && x.opts?.self === true)) return;
   const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
   const before = conds ? new Set(c.sheet().cond) : null;
+  const grew = eff?.grow && (a.src === 'other' || a.opts?.self) ? c.sheet().hp.max : null;
   st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(eff?.many && x.opts?.way !== a.opts?.way)));
   /** @type {any} */
   const x = {};
@@ -86,6 +87,15 @@ export function addAct(c, a) {
   // «раз за Ярость» (Концентрация фанатика): новая Ярость — новое использование
   if (a.id === 'rage') recharge(c, ['rage']);
   if (before) condAfter(c, before);
+  if (grew !== null) growHp(c, grew);
+  // максимум стал меньше (Создание магена, Создание гомункула): текущие хиты не выше него
+  else if (st.hp && [...(eff?.mods || []), ...(eff?.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k === 'hp.max')) st.hp.cur = Math.min(st.hp.cur, c.sheet().hp.max);
+}
+
+/** Вместе с максимумом растут и текущие хиты (eff.grow: Подмога, Пир героев). @param {Ctx} c @param {number} was прежний максимум */
+function growHp(c, was) {
+  const up = c.sheet().hp.max - was;
+  if (up > 0 && !c.st.form && !c.st.death?.dead) healBy(c, up);
 }
 
 /**
@@ -1201,6 +1211,20 @@ function sideRec(rec, w) {
   return out;
 }
 
+/**
+ * Вариант выбирают у самого заклинания, а не у того, на ком эффект (Власть над водами: потоп или водоворот; Символ: какой знак):
+ * варианты меняют поля заклинания или сроки, дают свои кнопки либо цифр героя не трогают вовсе. Тогда вопрос задаётся всегда.
+ * @param {any} rec
+ */
+function sidePick(rec) {
+  const list = rec.eff?.pick;
+  if (!list) return false;
+  if (rec.eff.caster) return true; // эффект на самом заклинателе (Создание магена: какой маген)
+  if (list.some((/** @type {any} */ w) => w.off || w.to || w.dur === 'inst')) return true;
+  if (rec.eff.them) return !!rec.eff.acts?.some((/** @type {any} */ a) => a.way);
+  return rec.range !== 'self' && list.every((/** @type {any} */ w) => !w.mods && !w.cond && !w.thp && !w.turn);
+}
+
 /** Особые механики заклинаний, которые ядро умеет: вид урона по броску (Снаряд хаоса), Поглощение стихий. */
 const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
 
@@ -1273,7 +1297,7 @@ export function cast(c, cmd) {
   if (rec.hook && !SPELL_HOOKS.has(rec.hook)) c.no('later', `«${rec.n}» лист пока не считает сам: сыграйте по описанию, а ячейку поправьте вручную`);
   // вариант, который меняет само заклинание (Пиротехника: вспышка или дым; Глухота/слепота): спрашивается всегда, до оплаты
   // или даёт свои кнопки (Проклятие: лишняя 1к8)
-  const side = (rec.eff?.pick?.some((/** @type {any} */ w) => w.off || w.to || w.dur === 'inst') || (rec.eff?.them && rec.eff.acts?.some((/** @type {any} */ a) => a.way))) && !ready
+  const side = sidePick(rec) && !ready
     ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way))) : undefined;
   if (side) rec = sideRec(rec, side);
   // лишняя кость урона с видом на выбор (Стихийное оружие): вид выбирают при накладывании и помнят в эффекте
@@ -1493,7 +1517,7 @@ export function cast(c, cmd) {
   if (rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
   // вариант на выбор у эффекта на цели (Улучшение характеристики, Защита от энергии): на себя — спросим вариант,
   // и цифры героя поменяются; без ответа «на кого» вариант не узнать, и эффект на себе молча пропал бы
-  if (!rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && !rec.eff?.them) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  if (!rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && !rec.eff?.them && !rec.eff?.caster) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
   // эффект на выбранную цель, которой может быть и сам заклинатель (Доспехи мага, Ускорение, Благословение): на себя или
   // нет — спросить до оплаты; без ответа эффект считался бы наложенным на другого, и цифры героя не менялись бы
   // из вещи или умения (Посох защиты) ответ ложится в opts.spell той команды; подготовленное — в саму команду
@@ -1719,8 +1743,27 @@ export function cast(c, cmd) {
     if (emp && !maxDmg) c.out.empowered = empower(c, rolls, Number(emp.v) || 1, rec.id, cmd.redice);
   }
   // кость самого заклинания: на сколько хитов хватает Усыпления, куда сдвинулась цель Нашествия
-  if (rec.roll && !rec.hook) rolls.push(c.dice(rec.roll, { kind: 'die', of: rec.id, owner, more: { slot } }).id);
+  if (rec.roll && !rec.hook) {
+    const e = c.dice(rec.roll, { kind: 'die', of: rec.id, owner, more: { slot } });
+    rolls.push(e.id);
+    // выпавшее остаётся числом эффекта (Пир героев: 2к10 к максимуму хитов)
+    const kept = rec.eff?.keep ? (st.act || []).find((/** @type {any} */ a) => a.id === rec.id && a.src === 'spell') : undefined;
+    if (kept) {
+      const was = c.sheet().hp.max;
+      kept.opts = { ...kept.opts, n: e.total };
+      c.dirty();
+      if (rec.eff.grow && opts.self) growHp(c, was);
+    }
+  }
   // урон самому заклинателю (Передача жизни, Создание гомункула): его ничем не уменьшить
+  // расплата за «Исполнение желаний»: каждое заклинание ранит на 1к10 за круг, ничем не уменьшить
+  const toll = rec.lvl > 0 && !surge && !c.viaAct?.item ? sh.changes.get('cast.hurts', {}, sh.hpOk) : [];
+  for (const x of toll) {
+    const e = c.dice(String(x.v).replace(/^1d/, `${slot}d`), { kind: 'dmg', of: x.src?.id ?? rec.id, tags: ['necro'], owner, more: { slot } });
+    rolls.push(e.id);
+    damage(c, { n: e.total });
+    c.out.selfHurt = { n: e.total, roll: e.id, by: x.src?.id ?? rec.id, t: 'necro' };
+  }
   if (rec.hurts) {
     const e = c.dice(rec.hurts.d, { kind: 'dmg', of: rec.id, tags: [rec.hurts.t], owner, more: { slot } });
     rolls.push(e.id);
@@ -1973,7 +2016,7 @@ export function twinOk(c, rec, slot, owner) {
 export function mayBeSelf(rec, spell) {
   // своего эффекта нет, но есть эффект цели (Защита от зла и добра, Свобода перемещения): тоже спросить, на кого
   const e = rec?.eff || (spell ? rec?.on?.eff : undefined);
-  if (!e || e.foe || e.them || e.hit || e.pick || rec.form) return false;
+  if (!e || e.foe || e.them || e.hit || e.pick || e.caster || rec.form) return false;
   if (rec.range === 'self' || !rec.tgt || rec.area || rec.save || rec.atk) return false;
   return spell ? rec.tgt.self !== false && rec.tgt.self !== 'only' : rec.tgt.self === true;
 }
@@ -3256,7 +3299,7 @@ export function use(c, cmd, redo = false) {
   const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
   // кость щита эффекта («Бастион закона»): тратится из запаса эффекта
   const pool = view?.from ? (st.act || []).find((/** @type {any} */ a) => a.id === view.from) : null;
-  if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
+  if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
     const left = pool.opts?.n ?? 0;
     if (!Number.isInteger(opts.n)) c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', from: range(1, left) } });
     if (opts.n < 1 || opts.n > left) c.no('bad', `В щите осталось костей: ${left}`);
@@ -3279,6 +3322,9 @@ export function use(c, cmd, redo = false) {
   const way = raw.eff?.pick ? wayOf(c, { n: name, eff: raw.eff }, opts.way) : undefined;
   // сменить вариант эффекта, который идёт (Смена обличья: действием другой облик): какой — до оплаты
   const reway = raw.reway && pool ? wayOf(c, { n: name, eff: actRec(c.rules, pool).eff }, opts.way) : undefined;
+  // сменить облик, не накладывая заново (Изменение формы, Животные облики): в кого — до оплаты; облик на других ведут они сами
+  const reform = raw.reform && st.form?.via === pool?.id ? c.rules.spells.get(pool.id) : undefined;
+  if (reform) spellFormPick(c, reform, opts.creature, undefined, true);
   // эффект на выбранную цель, которой по описанию может быть и сам герой (Воля смотрителя, вливания): на себя или нет
   if (opts.self === undefined && !uAllies.length && mayBeSelf(raw, false)) c.no('need', 'На кого?', selfNeed(c, raw, owner, opts.slot ?? 0, 'self'));
 
@@ -3380,6 +3426,8 @@ export function use(c, cmd, redo = false) {
   if (raw.ends) {
     const on = (st.act || []).find((/** @type {any} */ a) => a.id === raw.ends);
     if (on) endAct(c, on);
+    // хвост заклинания с этой же кнопкой (шар взорвался, когда концентрация уже пропала) больше не нужен
+    for (const a of (st.act || []).filter((/** @type {any} */ x) => x.gift && /** @type {any} */ (D.GIFTS)[x.gift]?.acts?.includes(raw.id))) endAct(c, a);
   }
   // продлить эффект, который дал эту кнопку (Гипнотический взгляд: действием каждый ход): срок отсчитывается заново
   if (raw.renews && pool) addAct(c, { ...pool, left: actRec(c.rules, pool)?.eff?.dur ?? pool.left });
@@ -3466,15 +3514,16 @@ export function use(c, cmd, redo = false) {
     rolls.push(e.id);
     damage(c, { n: e.total, type: raw.hurts.t });
     c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
-    for (const x of raw.cond || []) condMe(c, { id: x.id });
   }
+  // состояние самому герою: вместе с уроном или без него (Облачение камня: вытолкнуло из камня — ошеломлён)
+  if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;
   if (raw.roll && !byStep && !drawn) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
   if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
   // «на себя или на другого» (Наложение рук): снял с другого — своё остаётся
   else if (raw.cure && !(raw.tgt?.self === true && !opts.self)) c.out.cured = cureConds(c, raw.cure, cureKeys);
-  if (pool && /\(n\)/.test(String(raw.roll ?? ''))) {
+  if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
     pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
     c.out.left = pool.opts.n;
     if (pool.opts.n <= 0) endAct(c, pool);
@@ -3518,6 +3567,14 @@ export function use(c, cmd, redo = false) {
     else if (onUid && r === raw) Object.assign(o2, { uid: onUid, ...(r.eff.att ? { self: true } : {}) });
     // выпавшее остаётся числом эффекта (кость превосходства к КД); на крите — сама кость, без удвоения
     if (r.eff.keep && r === raw) o2.n = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0])?.dice?.[0]?.v ?? 0;
+    // хиты, которыми герой поделился с призванным (Создание гомункула): себе меньше максимум, ему больше хитов и максимум
+    if (raw.share && r === raw) {
+      o2.n = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[0])?.total ?? 0;
+      for (const s of (c.st.sum || []).filter((/** @type {any} */ x) => x.via === raw.share)) {
+        s.plus = o2.n;
+        s.hp.cur += o2.n;
+      }
+    }
     if (r.eff.gives) copyIn(c, r);
     if (way !== undefined && r === raw) o2.way = way;
     if (drawn && r === raw) {
@@ -3566,6 +3623,7 @@ export function use(c, cmd, redo = false) {
   if (scroll) scrollRun(c, raw, scroll, view, opts, said);
   if (stored) storeRun(c, raw, stored, view, opts, said);
   hook?.run?.(c, raw, opts, paid, rolls);
+  if (reform) spellFormEnter(c, reform, opts.creature, true);
   if (reway !== undefined) {
     pool.opts = { ...pool.opts, way: reway };
     c.dirty();
@@ -4104,8 +4162,8 @@ function enterForm(c, raw, view, id) {
  * cr — свой предел опасности (Перевёртыш: без ячейки только в зверя до 1).
  * @param {Ctx} c @param {any} rec @param {string} [id] @param {number} [cr]
  */
-export function spellFormPick(c, rec, id, cr) {
-  if (c.st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
+export function spellFormPick(c, rec, id, cr, again = false) {
+  if (c.st.form && !again) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
   const f = rec.form;
   const max = Math.min(cr ?? Infinity, Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0);
   const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
@@ -4121,10 +4179,14 @@ export function spellFormPick(c, rec, id, cr) {
   if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max}${f.cr === 'lvl' && cr === undefined ? ' (ваш уровень)' : ''}`);
 }
 
-/** @param {Ctx} c @param {any} rec @param {string} id */
-export function spellFormEnter(c, rec, id) {
+/**
+ * again — облик меняют на ходу. У «Изменения формы» хиты нового облика больше нынешних не становятся (PHB, стр. 253).
+ * @param {Ctx} c @param {any} rec @param {string} id @param {boolean} [again]
+ */
+export function spellFormEnter(c, rec, id, again = false) {
   const x = c.rules.creatures.get(id);
-  const hp = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
+  const full = x.hpAvg ?? Math.floor(average(x.hp, () => 0));
+  const hp = again && rec.form.kind === 'shape' ? Math.min(full, c.st.form.hp.cur) : full;
   c.st.form = { id, via: rec.id, hp: { cur: hp, temp: 0 }, ...(c.viaAct?.formKind ? { kind: c.viaAct.formKind } : {}) };
   bodyResOff(c, id);
   c.emit('form.in', { creature: id });

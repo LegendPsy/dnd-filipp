@@ -25,6 +25,8 @@ function formulas(raw) {
   const out = [];
   for (const d of s.dmg || []) out.push(d.d);
   for (const k of ['heal', 'thp', 'roll']) if (s[k]) out.push(s[k]);
+  // урон себе от кнопки заклинания (Телепортация не удалась, безумие Связи с иным планом)
+  for (const a of raw.eff?.acts || []) if (a.hurts?.d) out.push(a.hurts.d);
   return out;
 }
 

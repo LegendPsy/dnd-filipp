@@ -129,7 +129,7 @@ test('спасброски: характеристика и половина у�
     'mass-suggestion': ['wis', false], scatter: ['wis', false], 'investiture-of-wind': ['con', true], 'investiture-of-stone': ['dex', false],
     'investiture-of-ice': ['con', true], 'investiture-of-flame': ['dex', true], 'finger-of-death': ['con', true], 'prismatic-spray': ['dex', true],
     whirlwind: ['dex', true], 'fire-storm': ['dex', true], 'reverse-gravity': ['dex', false],
-    'draconic-transformation': ['dex', true], 'incendiary-cloud': ['dex', true], earthquake: ['dex', false], 'dominate-monster': ['wis', false],
+    'draconic-transformation': ['dex', true], 'incendiary-cloud': ['dex', true], earthquake: ['dex', true], 'dominate-monster': ['wis', false],
     sunburst: ['con', true], 'abi-dalzims-horrid-wilting': ['con', true], 'meteor-swarm': ['dex', true], 'mass-polymorph': ['wis', false],
     'psychic-scream': ['int', true], 'melfs-minute-meteors': ['dex', true],
   };
@@ -199,7 +199,8 @@ test('платные материальные компоненты и что и�
     'summon-aberration': { gp: 400 }, 'summon-construct': { gp: 400 }, 'greater-restoration': { gp: 100, eat: true },
     'summon-draconic-spirit': { gp: 500 }, 'teleportation-circle': { gp: 50, eat: true }, 'circle-of-death': { gp: 500 },
     'fizbans-platinum-shield': { gp: 500 }, 'tashas-otherworldly-guise': { gp: 500 }, 'true-seeing': { gp: 25, eat: true },
-    'draconic-transformation': { gp: 500 }, 'plane-shift': { gp: 250 }, gate: { gp: 5000 },
+    'draconic-transformation': { gp: 500 }, 'plane-shift': { gp: 250 }, gate: { gp: 5000 }, 'gate-seal': {}, // без цены: сломанный ключ портала
+   
     nondetection: { gp: 25, eat: true }, // черты (E8)
     revivify: { gp: 300, eat: true }, 'legend-lore': { gp: 250, eat: true }, // факультеты Стриксхейвена
   };
