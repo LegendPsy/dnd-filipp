@@ -90,10 +90,19 @@ async function attack(page) {
   await page.locator('.r2-layer.is-open').waitFor();
 }
 
-/** Рука подняла карточку, она на месте. @param {import('playwright').Page} page */
+/**
+ * Рука подняла карточку, и лист больше не вздрагивает. На двадцатке число бьёт по листу: весь лист уходит вниз на 5 точек
+ * и возвращается, а начинается это под конец подъёма. Поэтому ждём покоя три кадра подряд, и у карточки, и у листа под ней.
+ * @param {import('playwright').Page} page
+ */
 const lifted = (page) => page.waitForFunction(() => {
+  const w = /** @type {any} */ (window);
   const p = document.querySelector('.r2-panel');
-  return !!p && !document.querySelector('.r2-layer.is-fold') && !p.getAnimations().length;
+  const still = !!p && !document.querySelector('.r2-layer.is-fold') && !p.getAnimations().length && !document.querySelector('.r2-ui')?.getAnimations().length;
+  w.STILL = still ? (w.STILL || 0) + 1 : 0;
+  if (w.STILL < 3) return false;
+  w.STILL = 0;
+  return true;
 }, null, { timeout: 15000 });
 
 /** Ничего не наезжает: итог выше карточки, кнопки не меньше 44 точек, кубики лежат над карточкой. @param {import('playwright').Page} page @param {string} at */
@@ -473,6 +482,8 @@ test('всё помещается на всех телефонах: провер
   for (const phone of PHONES) {
     for (const way of ['auto', 'self']) {
       const ctx = await browser.newContext({ ...phone.options, hasTouch: true });
+      // не наугад: обычное число и двадцатка, от которой вздрагивает лист
+      await fixDice(ctx, way === 'self' ? 'crit' : 'mid');
       const page = await ctx.newPage();
       const errors = watchErrors(page);
       await page.goto(server.appUrl + `stand/sheet/?tab=talk&roll=${way}`);
