@@ -8,7 +8,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { badTouch } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -131,6 +131,7 @@ test('стая: место каждого, атака, «Дальше», уро�
     await page.locator('.drawer input').first().fill('3');
     await page.locator('.drawer .go', { hasText: 'Записать урон' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
     await page.waitForFunction(() => /Урон 3/.test(document.querySelector('.sm2-now')?.textContent || ''));
+    await still(page); // число на клетке меняется, когда удар долетел
     const now = await hits();
     assert.equal(was.filter((n, i) => now[i] === n - 3).length, 3, `трое ранены на 3: ${was} → ${now}`);
     assert.equal(was.filter((n, i) => now[i] === n).length, pack.length - 3, 'остальные целы');
