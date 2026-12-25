@@ -288,7 +288,7 @@ export function placeAsk(layer, box) {
 }
 export function spotAnchor(layer, st) {
     let spot = (layer.querySelector(':scope > .card-spot'));
-    if (!st.anchor || st.side === 'free') {
+    if (!st.anchor || st.side === 'free' || !stands(layer, st)) {
         clearSpot(layer);
         return;
     }
@@ -307,6 +307,22 @@ export function spotAnchor(layer, st) {
     if (st.radius)
         spot.style.borderRadius = st.radius;
     layer.classList.add('has-spot');
+}
+function stands(layer, st) {
+    const el = st.el, a = st.anchor;
+    if (!el || !a)
+        return true;
+    const same = (n) => {
+        const b = restBox(n);
+        return Math.abs(b.l - a.l) < 4 && Math.abs(b.t - a.t) < 4 && Math.abs(b.r - a.r) < 4 && Math.abs(b.b - a.b) < 4;
+    };
+    if (el.isConnected)
+        return same(el);
+    const kind = el.tagName + (el.classList[0] ? `.${el.classList[0]}` : '');
+    const twin = [...layer.ownerDocument.querySelectorAll(kind)].find((n) => !layer.contains(n) && same(n));
+    if (twin)
+        st.el = twin;
+    return !!twin;
 }
 export function clearSpot(layer) {
     var _a;
