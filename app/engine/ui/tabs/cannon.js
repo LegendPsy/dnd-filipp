@@ -57,7 +57,7 @@ export function cannonFields(ctx, s) {
 export function gunSheet(ctx) {
   const max = lvlOf(ctx, 'artificer') >= 15 ? 2 : 1, here = guns(ctx), room = Math.max(0, max - here.length);
   // первая бесплатно раз в долгий отдых, остальные за ячейку: берётся самая малая
-  const free = (ctx.sheet.res?.[CANNON]?.left || 0) > 0, slots = (ctx.sheet.slots || []).flatMap((/** @type {any} */ y) => Array(y.left || 0).fill(y.lvl)).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
+  const free = (ctx.sheet.res?.[CANNON]?.left || 0) > 0, slots = (ctx.sheet.slotsPay || []).flatMap((/** @type {any} */ y) => Array(y.left || 0).fill(y.lvl)).sort((/** @type {number} */ a, /** @type {number} */ b) => a - b);
   const pays = [...(free ? [0] : []), ...slots].slice(0, room);
   /** @type {Array<string | null>} */
   const want = pays.map(() => null);

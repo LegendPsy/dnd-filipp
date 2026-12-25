@@ -232,7 +232,7 @@ export function spendsOf(sh, rules, a) {
       out.push({ k: 'res', id, r: res[id] ?? null, n: num(p.n, 1) });
     } else if (p.slot !== undefined) {
       const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
-      out.push({ k: 'slot', min, ok: (sh?.slots || []).some((/** @type {any} */ s) => s.lvl >= min && s.left > 0) });
+      out.push({ k: 'slot', min, ok: ((p.own ? sh?.slots : sh?.slotsPay ?? sh?.slots) || []).some((/** @type {any} */ s) => s.lvl >= min && s.left > 0) });
     } else if (p.hd !== undefined) out.push({ k: 'hd', n: Number(p.hd) || 1 });
     else if (p.charges !== undefined) out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? sh?.charges?.[a.item]?.left ?? null : null });
     else if (p.hp !== undefined) out.push({ k: 'hp' });

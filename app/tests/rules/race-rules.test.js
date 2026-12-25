@@ -169,7 +169,7 @@ test('кобольд без уменьшения Силы (исправлени�
 const WHEN = {
   'fury-of-the-small': ['my-hit', 'target:bigger', 'free'],
   'fury-of-the-small-spell': ['cast-dmg', 'target:bigger', 'free'],
-  'surprise-attack': ['my-hit', 'turn:own & target:surprised', 'free'],
+  'surprise-attack': ['my-hit', 'turn:first & target:surprised', 'free'],
   'saving-face': [['miss', 'fail-check', 'fail-save'], undefined, 'free'],
   'hammering-horns': ['my-hit', 'turn:own & atk:melee', 'bonus'],
   'lucky-footwork': ['fail-save', 'ab:dex & !cond:prone', 'reaction'],

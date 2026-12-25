@@ -12,6 +12,7 @@ import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
 import { fitIf } from './when.js';
+import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
@@ -204,8 +205,14 @@ export function damage(c, cmd) {
   // урона не будет вовсе (Татуировка поглощения): защите брать нечего
   const ward = c.voidHit ? 0 : wardTakes(c, n);
   n -= ward;
-  const plus = sh.changes.get('dmg.taken', ctx, sh.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sh.valueOf(e), 0);
-  if (n > 0 && plus) n = Math.max(0, n + plus);
+  const taken = [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
+  const plus = taken.reduce((s, e) => s + sh.valueOf(e), 0);
+  if (n > 0 && plus) {
+    const from = n;
+    n = Math.max(0, n + plus);
+    // постоянный вычет (Мастер тяжёлых доспехов) пишется рядом с Парированием: окно говорит, кто и сколько снял
+    if (n < from) c.out.less = [...(c.out.less || []), { n: taken.map((e) => e.src?.n).filter(Boolean).join(', '), v: -plus, cut: from - n, from }];
+  }
   /** @type {string|undefined} */
   let res;
   const resHit = c.resHit;
@@ -443,17 +450,35 @@ function askDefense(c, sh, cmd) {
   for (const h of sh.hints) {
     const m = /^(res|imm|vuln)\.(.+)$/.exec(h.k);
     if (!m || (m[2] !== cmd.type && !(m[2] === 'all' && m[1] !== 'imm'))) continue;
-    if (!h.ask.every((/** @type {string} */ a) => a in HIT_ASK)) continue;
-    let ok = true;
-    for (const a of h.ask) {
-      const q = /** @type {any} */ (HIT_ASK)[a];
-      if (cmd[q.field] === undefined && q.calm && c.fight) { ok = false; continue; }
-      if (cmd[q.field] === undefined) c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
-      if (!q.ok(cmd)) ok = false;
-    }
-    if (ok) on.add(m[1]);
+    if (hitFits(c, h, cmd)) on.add(m[1]);
   }
   return on;
+}
+
+/**
+ * Подходит ли сам удар под условия подсказки. Нет ответа в команде — отказ need: экран спросит.
+ * Условие, которое и ответом не решить (другие vs:), — «не подходит»: остаётся подсказкой листа.
+ * @param {Ctx} c @param {any} h подсказка листа @param {any} cmd hp.damage
+ */
+function hitFits(c, h, cmd) {
+  if (!h.ask.every((/** @type {string} */ a) => a in HIT_ASK)) return false;
+  let ok = true;
+  for (const a of h.ask) {
+    const q = /** @type {any} */ (HIT_ASK)[a];
+    if (cmd[q.field] === undefined && q.calm && c.fight) { ok = false; continue; }
+    if (cmd[q.field] === undefined) c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
+    if (!q.ok(cmd)) ok = false;
+  }
+  return ok;
+}
+
+/**
+ * Прибавки и вычеты к урону с условием про сам удар: «Мастер тяжёлых доспехов» снимает 3 только с немагического удара.
+ * @param {Ctx} c @param {any} sh лист @param {any} cmd hp.damage @param {Record<string, any>} ctx вид урона
+ * @returns {any[]} записи подсказок, которые подошли
+ */
+function askTaken(c, sh, cmd, ctx) {
+  return sh.hints.filter((/** @type {any} */ h) => h.k === 'dmg.taken' && h.ask.length && fitsRoll(h, ctx) && hitFits(c, h, cmd));
 }
 
 /**

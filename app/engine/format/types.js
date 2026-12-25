@@ -57,6 +57,7 @@ export {};
  * @property {Num} [n]           сколько (по умолчанию 1); 'n' — сколько решит игрок
  * @property {number} [min]
  * @property {number} [max]
+ * @property {true} [own]        у ячейки: только обычная, ячейкой договора платить нельзя («ячейка следопыта»)
  * @property {true} [soft]       засчитать, если ещё есть; уже потрачено — не отказ (кость Предпочтительного противника)
  * @property {Id} [also]        сначала платить из этого запаса, если он есть, остальное из res («Адепт метамагии»: свои 2 единицы)
  * @property {true} [keep]       запас должен быть, но не тратится
@@ -239,7 +240,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'meta', renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'meta', afterAny?: number, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -258,7 +259,7 @@ export {};
  *           (у заклинания умения spells[].ends — то же: «Внушение» кончает Чтение мыслей)
  *   use.rests — кость: сколько продолжительных отдыхов ждать возврата (Малое желание: 1d4)
  *   eff.weapon.not: 'two-handed' — на такое оружие эффект не кладётся; summon.like — сила призыва растёт как у заклинания
- *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход; meta — сразу после заклинания с метамагией (цена любая);
+ *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход; cantrip — после заговора любого класса, а с уровня afterAny этого класса — после любого заклинания; meta — сразу после заклинания с метамагией (цена любая);
  *           у бесплатного с grant («ещё один удар в действии „Атака“»): attack — действие «Атака» уже идёт, attack-unarmed — все его удары сделаны, и все руками
  *   thpBy — временные хиты есть, только если у героя есть это умение (эликсир с Восстанавливающими реагентами)
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)

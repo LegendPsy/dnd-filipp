@@ -201,7 +201,7 @@ export const bugbear = {
     skills('sneaky', 'Скрытность', 'Sneaky', ['stealth']),
     {
       id: 'surprise-attack', n: 'Внезапное нападение', en: 'Surprise Attack',
-      acts: [{ id: 'surprise-attack', cost: 'free', when: 'my-hit', if: 'turn:own & target:surprised', use: { n: 1, on: 'init' }, dmg: [{ d: '2d6', t: 'weapon' }], note: 'раз за бой, в ваш первый ход: ещё 2к6 урона' }],
+      acts: [{ id: 'surprise-attack', cost: 'free', when: 'my-hit', if: 'turn:first & target:surprised', use: { n: 1, on: 'init' }, dmg: [{ d: '2d6', t: 'weapon' }], note: 'раз за бой, в ваш первый ход: ещё 2к6 урона' }],
     },
   ],
 };

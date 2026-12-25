@@ -107,7 +107,7 @@
 {"k":"sub:eldritch-knight","b":"phb","p":74,"ok":"a5e230bc57","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/spellcasting-ek","b":"phb","p":74,"ok":"48ac1ce8e1","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/weapon-bond","b":"phb","p":74,"w":["состояние incapacitated только словами"],"ok":"147f6e4f8f","m":"ЕЧУТР"}
-{"k":"sub:eldritch-knight/war-magic","b":"phb","p":74,"w":["нет кнопки с ценой action"],"ok":"e92b3ba41f","m":"ЕЧУТР"}
+{"k":"sub:eldritch-knight/war-magic","b":"phb","p":74,"w":["нет кнопки с ценой action"],"ok":"64b9e1d714","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/eldritch-strike","b":"phb","p":74,"ok":"12948f41fb","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/arcane-charge","b":"phb","p":74,"w":["нет кнопки с ценой action"],"ok":"5a4862668d","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/improved-war-magic","b":"phb","p":74,"s":["в книге action и bonus, у нас без кнопки"],"ok":"ba2a90992f","m":"ЕЧУТР"}
@@ -214,7 +214,7 @@
 {"k":"sub:war-magic/deflecting-shroud","b":"xge","p":59,"ok":"3131421672","m":"ЕЧУТР"}
 {"k":"sub:bladesinging","b":"tce","p":76,"ok":"3c013a7dd6","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/training-in-war-and-song","b":"tce","p":76,"ok":"a416e0f673","m":"ЕЧУТР"}
-{"k":"sub:bladesinging/bladesong","b":"tce","p":76,"ok":"830a3be99f","m":"ЕЧУТР"}
+{"k":"sub:bladesinging/bladesong","b":"tce","p":76,"ok":"d9deaabbd5","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/bladesinger-extra-attack","b":"tce","p":76,"ok":"56de616eeb","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/song-of-defense","b":"tce","p":76,"ok":"ad2e2a4e7e","m":"ЕЧУТР"}
 {"k":"sub:bladesinging/song-of-victory","b":"tce","p":76,"ok":"d7bee8050c","m":"ЕЧУТР"}
@@ -479,7 +479,7 @@
 {"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"a7c87da4dd","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker","b":"xge","p":41,"ok":"2edaffb120","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/gloom-stalker-magic","b":"xge","p":41,"ok":"a53d79ad78","m":"ЕЧУТР"}
-{"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"5a6bd2d95d","m":"ЕЧУТР"}
+{"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"9d68e5df02","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/umbral-sight","b":"xge","p":41,"w":["состояние invisible только словами"],"ok":"e76b9372d1","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/iron-mind","b":"xge","p":41,"ok":"367105634f","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/stalkers-flurry","b":"xge","p":41,"ok":"9711fd83b8","m":"ЕЧУТР"}

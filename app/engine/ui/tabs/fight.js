@@ -1805,10 +1805,11 @@ function hurtPart(ctx, box, done) {
       const wd = r.out.ward;
       const parts = [!wd?.took ? `Получено ${r.out.taken ?? n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
       for (const x of r.out.less || []) {
-        const name = rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
+        const name = x.n || rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
         parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
       }
-      if (r.out.less) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
+      // постоянный вычет черты (без act) не прячет слова об уклонении
+      if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
       else if (dodge && rawOf(dodge)?.hook === 'void-dmg') parts.push(`${rawOf(dodge)?.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
       else if (dodge) parts.push(`${rawOf(dodge)?.n}: урон вдвое.`);
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
