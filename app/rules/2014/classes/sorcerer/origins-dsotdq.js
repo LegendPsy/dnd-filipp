@@ -78,7 +78,7 @@ export const lunarSorcery = {
       id: 'lunar-phenomenon', n: 'Лунный феномен', en: 'Lunar Phenomenon',
       acts: [
         phenomenon('full', {
-          n: 'Полнолуние', range: 'self', area: { shape: 'emanation', size: 30 }, save: { ab: 'con' }, cond: [{ id: 'blinded', dur: '1 round' }], heal: '3d8',
+          n: 'Полнолуние', range: 'self', area: { shape: 'emanation', size: 30 }, save: { ab: 'con' }, cond: [{ id: 'blinded', dur: 'next-turn-end' }], heal: '3d8',
           note: 'существа по выбору; ослеплены до конца своего следующего хода; 3к8 хитов — одно существо по выбору в этой области',
         }),
         phenomenon('new', {

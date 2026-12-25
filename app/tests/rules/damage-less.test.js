@@ -143,7 +143,8 @@ test('Бастион закона: сколько костей, спрашива
 
 test('Единство со словом: урона нет, 3к6 брошены для книги', () => {
   const h = at('wizard', 'order-of-scribes', 14);
-  const r = run(h, [hit(40, 'one-with-the-word')], [2, 3, 4]);
+  // книга: только пока разум книги вызван
+  const r = run(h, [{ t: 'use', act: 'manifest-mind' }, hit(40, 'one-with-the-word')], [2, 3, 4]);
   assert.equal(r.out.taken, 0);
   assert.equal(derive(r.hero, rules).res['one-with-the-word'].left, 0);
 });

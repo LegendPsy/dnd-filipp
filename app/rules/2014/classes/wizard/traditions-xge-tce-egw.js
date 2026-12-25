@@ -7,6 +7,11 @@
 import { weapons } from '../../../2014/items/weapons.js';
 const WIZARD = 'wizard';
 
+/** После Магического отражения до конца своего следующего хода — только заговоры. */
+const CANTRIPS = { dur: 'next-turn-end', mods: [{ k: 'only.cantrip' }] };
+/** Песнь клинка звучит без среднего и тяжёлого доспеха и без щита. */
+const SONG = 'armor:none|light & !shield';
+
 /** @type {any} */
 export const warMagic = {
   id: 'war-magic', n: 'Военная магия', en: 'War Magic', book: 'xge', page: 59, cls: WIZARD,
@@ -17,8 +22,8 @@ export const warMagic = {
       // До конца следующего хода — только заговоры.
       id: 'arcane-deflection', n: 'Магическое отражение', en: 'Arcane Deflection',
       acts: [
-        { id: 'arcane-deflection', n: 'Магическое отражение: КД', cost: 'reaction', when: 'hit', note: '+2 к КД против этой атаки; до конца следующего хода — только заговоры' },
-        { id: 'arcane-deflection-save', n: 'Магическое отражение: спасбросок', cost: 'reaction', when: 'fail-save', roll: '4', hook: 'add-to-roll', note: '+4 к этому спасброску; до конца следующего хода — только заговоры' },
+        { id: 'arcane-deflection', n: 'Магическое отражение: КД', cost: 'reaction', when: 'hit', eff: CANTRIPS, note: '+2 к КД против этой атаки; до конца вашего следующего хода — только заговоры' },
+        { id: 'arcane-deflection-save', n: 'Магическое отражение: спасбросок', cost: 'reaction', when: 'fail-save', roll: '4', hook: 'add-to-roll', eff: CANTRIPS, note: '+4 к этому спасброску; до конца вашего следующего хода — только заговоры' },
       ],
     },
     // + модификатор Интеллекта к инициативе
@@ -68,21 +73,21 @@ export const bladesinging = {
       // Раз — бонус мастерства до продолжительного отдыха.
       id: 'bladesong', n: 'Песнь клинка', en: 'Bladesong',
       acts: [{
-        id: 'bladesong', n: 'Песнь клинка', cost: 'bonus', use: { n: 'pb', on: 'long' }, if: 'armor:none|light & !shield',
+        id: 'bladesong', n: 'Песнь клинка', cost: 'bonus', use: { n: 'pb', on: 'long' }, if: SONG,
         eff: {
           id: 'bladesong', dur: '1 min', end: 'incapacitated',
           mods: [
-            { k: 'ac', v: 'max(1, mod.int)', if: 'armor:none|light & !shield' },
-            { k: 'speed.walk.add', v: 10 },
-            { k: 'adv.skill-acrobatics' },
-            { k: 'save.con', v: 'max(1, mod.int)', if: 'vs:concentration' },
+            { k: 'ac', v: 'max(1, mod.int)', if: SONG },
+            { k: 'speed.walk.add', v: 10, if: SONG },
+            { k: 'adv.skill-acrobatics', if: SONG },
+            { k: 'save.conc', v: 'max(1, mod.int)', if: SONG },
           ],
         },
         note: 'кончается от недееспособности, среднего или тяжёлого доспеха, щита, атаки оружием двумя руками',
       }],
     },
     // Две атаки действием Атака; одну можно заменить заговором
-    { id: 'bladesinger-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }], note: 'одну из атак можно заменить заговором' },
+    { id: 'bladesinger-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }, { k: 'cantrip.attack' }], note: 'одну из атак можно заменить заговором' },
     {
       // Реакцией при уроне, пока идёт Песнь клинка: потратить ячейку — урон меньше на 5 × круг ячейки
       id: 'song-of-defense', n: 'Песнь защиты', en: 'Song of Defense',
@@ -108,7 +113,7 @@ export const orderOfScribes = {
       // Пока держишь книгу: она — фокусировка; заклинание волшебника ячейкой может сменить вид урона на вид из другого заклинания
       // книги того же круга, что и ячейка; раз до продолжительного отдыха ритуал — за обычное время накладывания
       id: 'awakened-spellbook', n: 'Пробуждённая книга заклинаний', en: 'Awakened Spellbook',
-      acts: [{ id: 'awakened-ritual', n: 'Быстрый ритуал', cost: 'free', use: { n: 1, on: 'long' }, note: 'ритуал за обычное время накладывания, без 10 минут' }],
+      acts: [{ id: 'awakened-type', n: 'Другой вид урона', cost: 'free', when: 'cast', if: 'cls:wizard & lvl:1 & has:dmg', alter: [{ k: 'dmg.type', v: 'book' }], note: 'заклинание волшебника ячейкой: вид урона — из другого заклинания книги того же круга, что и ячейка' }, { id: 'awakened-ritual', n: 'Быстрый ритуал', cost: 'free', use: { n: 1, on: 'long' }, note: 'ритуал за обычное время накладывания, без 10 минут' }],
       note: 'книга — фокусировка; вид урона можно сменить на вид из другого заклинания книги того же круга, что и ячейка',
     },
     {
@@ -117,8 +122,8 @@ export const orderOfScribes = {
       // отдыха. Бонусным действием — сдвинуть на 30 футов. Снова — после продолжительного отдыха или за любую ячейку.
       id: 'manifest-mind', n: 'Пробуждение разума', en: 'Manifest Mind',
       acts: [
-        { id: 'manifest-mind', n: 'Проявить разум', cost: 'bonus', range: 60, use: { n: 1, on: 'long' }, payAlt: [{ slot: 'any' }], note: 'пропадает дальше 300 футов, от «Рассеивания магии», если книга уничтожена' },
-        { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', if: 'cls:wizard', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
+        { id: 'manifest-mind', n: 'Проявить разум', cost: 'bonus', range: 60, use: { n: 1, on: 'long' }, payAlt: [{ slot: 'any' }], eff: { dur: 'special', quit: 'bonus', acts: [{ id: 'manifest-mind-move', n: 'Сдвинуть дух книги', cost: 'bonus', range: 300, note: 'до 30 футов в свободное место, которое видите вы или он; сквозь существ, но не сквозь предметы' }] }, note: 'пропадает дальше 300 футов, от «Рассеивания магии», если книга уничтожена; отпустить — бонусным действием' },
+        { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', if: 'cls:wizard & act:manifest-mind', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
       ],
     },
     {
@@ -126,7 +131,7 @@ export const orderOfScribes = {
       // на круг выше; читается действием, пропадает после накладывания или следующего продолжительного отдыха.
       // Свитки заклинаний по «Руководству мастера» — вдвое дешевле и быстрее с пером.
       id: 'master-scrivener', n: 'Мастер скриптория', en: 'Master Scrivener',
-      acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', when: 'rest-long', note: 'заклинание 1–2 круга из книги, на круг выше; понятен только тебе' }],
+      acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', use: { n: 1, on: 'long' }, note: 'в конце продолжительного отдыха: заклинание 1–2 круга из книги со временем 1 действие, на круг выше; читаете только вы, действием; пропадает после накладывания или следующего продолжительного отдыха' }],
     },
     {
       // Пока книга при тебе: преимущество на Интеллект (Магия). Реакцией при уроне, пока дух книги проявлен: урон не приходит,
@@ -134,7 +139,7 @@ export const orderOfScribes = {
       // вернутся после 1к6 продолжительных отдыхов. Раз до продолжительного отдыха.
       id: 'one-with-the-word', n: 'Единство со словом', en: 'One with the Word',
       mods: [{ k: 'adv.skill-arcana' }],
-      acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', use: { n: 1, on: 'long' }, roll: '3d6', less: 'all', note: 'только когда дух книги проявлен; весь урон этого удара пропадает; книга теряет заклинания суммой кругов не меньше выпавшего' }],
+      acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', if: 'act:manifest-mind', ends: 'manifest-mind', use: { n: 1, on: 'long' }, roll: '3d6', less: 'all', note: 'только когда дух книги проявлен; весь урон этого удара пропадает; книга теряет заклинания суммой кругов не меньше выпавшего' }],
     },
   ],
 };
@@ -161,7 +166,7 @@ export const chronurgyMagic = {
       // Действием: Большое или меньшее видимое существо в 60 футах — спасбросок Телосложения, провал: недееспособно, скорость 0
       // до конца твоего следующего хода или пока не получит урон. Интеллект (не меньше 1) раз до продолжительного отдыха.
       id: 'momentary-stasis', n: 'Кратковременный стазис', en: 'Momentary Stasis',
-      acts: [{ id: 'momentary-stasis', n: 'Кратковременный стазис', cost: 'action', range: 60, tgt: { n: 1 }, use: { n: 'max(1, mod.int)', on: 'long' }, save: { ab: 'con' }, cond: [{ id: 'incapacitated' }], note: 'Большое или меньше; скорость 0; кончается от урона' }],
+      acts: [{ id: 'momentary-stasis', n: 'Кратковременный стазис', cost: 'action', range: 60, tgt: { n: 1 }, use: { n: 'max(1, mod.int)', on: 'long' }, save: { ab: 'con' }, cond: [{ id: 'incapacitated', dur: 'next-turn-end' }], note: 'Большое или меньше; скорость 0; кончается от урона' }],
     },
     {
       // Заклинание ячейкой до 4 круга — сжать в серую бусину на час (КД 15, 1 хит); держащий её действием выпускает заклинание
@@ -200,12 +205,13 @@ export const graviturgyMagic = {
       note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
     },
     // Заклинание на существо: сдвинуть его на 5 футов, если оно согласно, по нему попала атака заклинания или оно провалило спасбросок
-    { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо — сдвинуть его на 5 футов в свободное место' },
+    { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо (согласное, попали атакой или провалило спасбросок) — сдвинуть его на 5 футов в свободное место' },
     {
       // Реакцией: видимое существо в 60 футах попало атакой оружием — цель получает ещё 1к10 урона вида оружия;
       // или существо в 60 футах получает урон от падения — ещё 2к10. Интеллект (не меньше 1) раз до продолжительного отдыха.
       id: 'violent-attraction', n: 'Агрессивное притяжение', en: 'Violent Attraction',
-      acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: ['ally-hit', 'fall'], range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'видимое существо попало атакой оружием: её урон больше; при падении вместо этого +2к10 урона от падения' }],
+      acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: 'ally-hit', range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'видимое существо в 60 футах попало атакой оружием: её урон больше' },
+        { id: 'violent-attraction-fall', n: 'Агрессивное притяжение: падение', cost: 'reaction', when: 'fall', pay: [{ res: 'violent-attraction' }], range: 60, dmg: [{ d: '2d10', t: 'blunt' }], note: 'видимое существо в 60 футах получает урон от падения: он больше' }],
     },
     {
       // Действием на минуту, концентрация: враг начинает ход в 30 футах — спасбросок Силы, провал: 2к10 урона силовым полем

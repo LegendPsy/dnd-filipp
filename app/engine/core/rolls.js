@@ -119,7 +119,7 @@ export function rollInfo(sheet, q) {
   let fail = false;
   switch (q.kind) {
     case 'save': mod = sheet.saves[q.ab || '']?.v ?? 0; fail = !!sheet.saves[q.ab || '']?.fail; break;
-    case 'conc': mod = sheet.saves.con.v; fail = !!sheet.saves.con.fail; break;
+    case 'conc': mod = sheet.saves.con.v + concPlus(sheet, ctx); fail = !!sheet.saves.con.fail; break;
     case 'death': mod = sumKey(sheet, 'save.all', ctx) + sumKey(sheet, 'save.death', ctx); break;
     case 'check': mod = sheet.checks[q.ab || ''] ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
     case 'skill': mod = sheet.skills[q.skill || '']?.v ?? 0; fail = bag.get('check.fail', ctx, sheet.hpOk).length > 0; break;
@@ -288,6 +288,14 @@ function profOf(sheet, q) {
   if (q.kind === 'save') return !!sheet.saves[q.ab || '']?.prof;
   if (q.kind === 'attack') return !!q.attack?.prof;
   return false;
+}
+
+/**
+ * Число сверх спасброска Телосложения, когда он за концентрацию (Песнь клинка: Интеллект). Кости (Синаптический
+ * разряд) сюда не входят: их бросают. @param {any} sheet @param {any} [ctx]
+ */
+export function concPlus(sheet, ctx = { ab: 'con' }) {
+  return sheet.changes.get('save.conc', ctx, sheet.hpOk).reduce((/** @type {number} */ s, /** @type {any} */ e) => (isDiceF(e.v) ? s : s + sheet.valueOf(e)), 0);
 }
 
 /** @param {any} sheet @param {string} k @param {any} ctx */

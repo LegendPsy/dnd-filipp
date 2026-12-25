@@ -125,7 +125,8 @@ for (const { book, bundle } of EDITIONS) {
           const mine = all.filter((/** @type {any} */ e) => e.kind === kind);
           const want = norm(b.f(more), crit && !b.apart);
           if (want === '0') assert.ok(mine.every((/** @type {any} */ e) => thrown(e) === '0'), `${where}: в книге урона ещё нет`);
-          else assert.deepEqual(mine.map(thrown), [want], `${where}${crit ? ', крит' : ''}`);
+          // times — сколько раз книга велит бросить и выбрать («Мистическая связь»: два броска рассказа)
+          else assert.deepEqual(mine.map(thrown), Array(b.times?.(more) ?? 1).fill(want), `${where}${crit ? ', крит' : ''}`);
           for (const k of ['heal', 'thp']) if (b[k] && k !== kind) assert.deepEqual(all.filter((/** @type {any} */ e) => e.kind === k).map(thrown), [norm(b[k](more))], `${where}: ${k}`);
           // отдельный урон в сумму удара не входит (с уровня both — входит и он)
           if (b.hit && want !== '0') {

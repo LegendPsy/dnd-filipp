@@ -413,7 +413,7 @@ export class Ctx {
   /**
    * Потратить время хода. Вне боя ничего не считается.
    * @param {string} time action | bonus | reaction | free | auto | '1 min' …
-   * @param {{spell?: {lvl:number, time:string}, what?: string, zero?: boolean}} [o] zero — реакция на «хиты опустились до 0»
+   * @param {{spell?: {lvl:number, time:string, cls?:string}, what?: string, zero?: boolean}} [o] zero — реакция на «хиты опустились до 0»
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
@@ -465,7 +465,7 @@ export class Ctx {
       if (u.reaction) this.no('no-reaction', 'Реакция уже потрачена. Она вернётся в начале вашего хода', { go: 'turn.start' });
       u.reaction = 1;
     }
-    if (o.spell && t.me) u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl }];
+    if (o.spell && t.me) u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
     this.emit('cost', { what: time });
   }
 }

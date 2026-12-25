@@ -64,10 +64,10 @@ export const circleOfSpores = {
       acts: [{
         id: 'spreading-spores', n: 'Распространение спор', cost: 'bonus', if: 'act:symbiotic-entity', range: 30, area: { shape: 'cube', size: 10 },
         eff: {
-          id: 'spreading-spores', dur: '1 min', with: 'symbiotic-entity',
+          id: 'spreading-spores', dur: '1 min', with: 'symbiotic-entity', quit: 'bonus',
           acts: [{ id: 'spreading-spores-burn', n: 'Споры жгут', cost: 'free', tgt: { n: 1 }, save: { ab: 'con' }, dmg: [{ d: `2d(${HALO})`, t: 'necro' }], note: 'существо вошло в споры или начинает там ход; раз в ход на существо; урон только при провале' }],
         },
-        note: 'урон — тот же, что у Ореола (при сущности вдвое); раз за ход на существо; кончается вместе с сущностью или новым облаком',
+        note: 'урон — тот же, что у Ореола (при сущности вдвое); раз за ход на существо; кончается вместе с сущностью, новым облаком или по вашему желанию бонусным действием',
       }],
     },
     {

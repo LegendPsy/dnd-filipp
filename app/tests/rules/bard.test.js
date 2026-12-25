@@ -206,9 +206,8 @@ test('Духи: «Указание» сверх заговоров, таблиц
   const { hero, sh } = at('spirits', 6);
   assert.ok(sh.spells.some((/** @type {any} */ s) => s.id === 'guidance'));
   assert.equal(picked(hero, 'bard-cantrips').length, BARD_BOOK[5][2]);
-  const tales = rules.subclasses.get('spirits').feats.find((/** @type {any} */ f) => f.id === 'tales-from-beyond').table;
-  assert.equal(tales.die, 12);
-  assert.deepEqual(tales.rows.map((/** @type {any} */ r) => r.lo), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  const tales = rules.subclasses.get('spirits').feats.find((/** @type {any} */ f) => f.id === 'tales-from-beyond').acts[0].table;
+  assert.deepEqual(tales.map((/** @type {any} */ r) => r[0]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   const ses = picked(hero, 'spirit-session-spell');
   assert.equal(ses.length, 1);
   assert.ok(['divination', 'necromancy'].includes(rules.spells.get(ses[0]).school));

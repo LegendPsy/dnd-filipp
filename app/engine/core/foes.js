@@ -226,7 +226,7 @@ export function foeSet(c, cmd) {
  * Урон по цели с учётом её иммунитетов, сопротивлений и уязвимостей (сначала иммунитет, потом половина вниз, потом вдвое).
  * by — урон по видам {fire: 7, pierce: 5}; half — спасся от заклинания «половина урона» (половина каждого вида, вниз, до сопротивления).
  * У цели без хитов ничего не отнимается: out.hurt говорит, сколько было бы. На 0 хитов цель падает (метки ждут переноса).
- * @param {Ctx} c @param {string} id @param {Record<string, number>} by @param {{half?: boolean}} [o]
+ * @param {Ctx} c @param {string} id @param {Record<string, number>} by @param {{half?: boolean, through?: Record<string, number>, vul?: boolean}} [o]
  * @returns {{foe:string, n:number, left?:number, down?:boolean, res?:string[]}}
  */
 export function hurtFoe(c, id, by, o = {}) {
@@ -253,7 +253,8 @@ export function hurtFoe(c, id, by, o = {}) {
 
 /**
  * Сколько урона по видам дойдёт до цели: половина от спасброска, потом иммунитет, сопротивление, уязвимость.
- * @param {any} f цель @param {Record<string, number>} by @param {{half?: boolean}} [o] @returns {{n: number, why: string[]}}
+ * through — сколько урона каждого вида сопротивление не смягчает (Неотвратимое разрушение, Адепт стихий); vul — уязвимость ко всему этому удару (Путь в могилу).
+ * @param {any} f цель @param {Record<string, number>} by @param {{half?: boolean, through?: Record<string, number>, thru?: string[], vul?: boolean}} [o] @returns {{n: number, why: string[]}}
  */
 export function hurtSum(f, by, o = {}) {
   let n = 0;
@@ -265,8 +266,9 @@ export function hurtSum(f, by, o = {}) {
     if (o.half) v = Math.floor(v / 2);
     if (f.imm?.includes(t)) { if (v) why.push(`иммунитет: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); v = 0; }
     else {
-      if (f.res?.includes(t)) { v = Math.floor(v / 2); why.push(`сопротивление: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
-      if (f.vul?.includes(t)) { v *= 2; why.push(`уязвимость: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+      const thru = o.thru?.includes(t) ? v : Math.min(v, Math.floor((o.through?.[t] || 0) / (o.half ? 2 : 1)));
+      if (f.res?.includes(t) && thru < v) { v = thru + Math.floor((v - thru) / 2); why.push(`сопротивление: ${D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)].toLowerCase()}`); }
+      if (f.vul?.includes(t) || o.vul) { if (v) why.push(`уязвимость: ${(D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)] ?? 'весь урон').toLowerCase()}`); v *= 2; }
     }
     n += v;
   }
@@ -511,6 +513,7 @@ export function markOn(c, id, foe, o2) {
 /** Конец боя: цели без отметок уходят; цель под действующей меткой остаётся (Сглаз на час живёт и после боя). @param {Ctx} c */
 export function foesAfterFight(c) {
   const st = c.st;
+  foesForget(c, 'fight');
   if (!st.foes) return;
   const held = new Set(Object.values(marksOf(st)));
   st.foes = st.foes.filter((/** @type {any} */ x) => held.has(x.id));
@@ -533,7 +536,80 @@ export function foesTidy(c, before) {
   if (!st.foes.length) delete st.foes;
 }
 
+// ——— умение, которое помнит цель ———
+
+/** Имя цели, которое дало приложение («Враг 3»): в другом бою так зовут другого. @param {string} n */
+const plainName = (n) => new RegExp(`^${BASE} \\d+$`).test(n);
+
+/**
+ * Умение со спасброском на одну цель, которое помнит, на ком уже было (Act.sameFoe), — до оплаты.
+ *   'use'  — на то же существо снова нельзя до продолжительного отдыха, чем бы ни кончилось (Гипнотический взгляд);
+ *   'save' — нельзя, если оно устояло (Чтение мыслей, Инстинктивное очарование);
+ *   'ever' — устояло — больше никогда (Подчинение нежити).
+ * Спасбросок бросает мастер: спаслась ли цель — вопрос saves.<цель>. Устояла — true: цена уплачена, эффекта нет.
+ * @param {Ctx} c @param {any} raw @param {string} foe @param {any} opts @param {number} [dc] @returns {boolean}
+ */
+export function foeSaves(c, raw, foe, opts, dc) {
+  const st = c.st;
+  const f = foeGet(c, foe);
+  if (st.met?.[raw.id]?.includes(f.n)) {
+    c.no('met', `«${f.n}»: на это существо «${raw.n}» больше не действует${raw.sameFoe === 'ever' ? '' : ' до вашего продолжительного отдыха'}. Выберите другую цель`, { go: 'foe' });
+  }
+  const said = opts.saves?.[foe];
+  if (said !== 'ok' && said !== 'fail') {
+    c.no('need', `«${f.n}»: спасбросок ${GEN[raw.save.ab] ?? raw.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${foe}`, n: f.n, from: ['fail', 'ok'] } });
+  }
+  if (raw.sameFoe === 'use' || said === 'ok') st.met = { ...(st.met || {}), [raw.id]: [...(st.met?.[raw.id] || []), f.n] };
+  if (said === 'ok') c.out.stood = foe;
+  return said === 'ok';
+}
+
+/** Состояния умения (Act.cond) — на цель, которая не устояла; кончится эффект — уйдут и они. @param {Ctx} c @param {any} raw @param {string} foe @param {any} o2 opts эффекта */
+export function condOn(c, raw, foe, o2) {
+  const conds = (raw.cond || []).map((/** @type {any} */ x) => x.id).filter((/** @type {string} */ k) => k in D.CONDITIONS);
+  if (!conds.length) return;
+  c.st.foes = foesOf(c.st).map((f) => (f.id === foe ? { ...f, cond: [...new Set([...(f.cond || []), ...conds])] } : f));
+  for (const k of conds) c.emit('foe.cond', { foe, id: k, on: true });
+  Object.assign(o2, { foes: [foe], fcond: conds });
+}
+
+/**
+ * Забыть, на ком умения уже были: after 'long' — продолжительный отдых (кроме «никогда»), 'fight' — конец боя: безымянные «Враг 3»
+ * в другом бою уже другие. @param {Ctx} c @param {'long'|'fight'} after
+ */
+export function foesForget(c, after) {
+  if (!c.st.met) return;
+  /** @type {Record<string, string[]>} */
+  const left = {};
+  for (const [id, list] of Object.entries(c.st.met)) {
+    if (after === 'long' && c.rules.acts.get(id)?.a?.sameFoe !== 'ever') continue;
+    const keep = /** @type {string[]} */ (list).filter((n) => !plainName(n));
+    if (keep.length) left[id] = keep;
+  }
+  if (Object.keys(left).length) c.st.met = left;
+  else delete c.st.met;
+}
+
+/**
+ * Урон, который не смягчается сопротивлением (ignore.res.<вид>: Адепт стихий, Неотвратимое разрушение): сколько его в этих бросках.
+ * @param {any} sh лист @param {any[]} rolls записи урона @param {import('./mods.js').RollCtx} ctx @param {string} [own] вид урона самого удара
+ * @returns {Record<string, number>}
+ */
+export function throughOf(sh, rolls, ctx, own) {
+  /** @type {Record<string, number>} */
+  const out = {};
+  for (const e of rolls) {
+    const t = e?.tags?.[0] ?? own;
+    if (!t || !sh.changes.get(`ignore.res.${t}`, { ...ctx, type: [t], with: e.of ?? ctx.with }, sh.hpOk).length) continue;
+    out[t] = (out[t] || 0) + e.total;
+  }
+  return out;
+}
+
 // ——— заклинание со спасброском по группе целей ———
+
+/** Спасбросок чего. @type {Record<string, string>} */
+const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 
 /**
  * Заклинание со спасброском по целям боя (cast opts.foes): до оплаты — цели есть, их не больше, чем позволяет заклинание,
@@ -550,12 +626,11 @@ export function foesPlan(c, rec, opts, cap, dc) {
   if (!ids.length) c.no('bad', 'Назовите хотя бы одну цель');
   for (const id of ids) foeGet(c, id);
   if (ids.length > cap) c.no('too-many', `Целей у «${rec.n}» не больше ${cap}. Уберите лишние`);
-  const GEN = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
   for (const id of ids) {
     const v = opts.saves?.[id];
     if (v !== 'ok' && v !== 'fail') {
       const f = /** @type {Foe} */ (foesOf(c.st).find((x) => x.id === id));
-      c.no('need', `«${f.n}»: спасбросок ${GEN[/** @type {keyof typeof GEN} */ (rec.save.ab)] ?? rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
+      c.no('need', `«${f.n}»: спасбросок ${GEN[rec.save.ab] ?? rec.save.ab}${dc ? ` Сл ${dc}` : ''}. Спаслась?`, { need: { field: `saves.${id}`, n: f.n, from: ['fail', 'ok'] } });
     }
   }
   return { ids, fail: ids.filter((id) => opts.saves[id] === 'fail'), ok: ids.filter((id) => opts.saves[id] === 'ok') };
@@ -567,8 +642,9 @@ export function foesPlan(c, rec, opts, cap, dc) {
  * (opts.foes, opts.fcond): кончится эффект — его состояния с них уйдут (Удержание личности, Опутывание); Порча и
  * Вызов на дуэль без состояния — просто отметка «на нём» (что она значит, решает мастер по тексту).
  * @param {Ctx} c @param {any} rec @param {{ids: string[], fail: string[], ok: string[]}} plan @param {string[]} rolls броски урона заклинания
+ * @param {import('./mods.js').RollCtx} [ctx] какое это заклинание (чей класс, круг, школа): для урона, который не смягчает сопротивление
  */
-export function foesApply(c, rec, plan, rolls) {
+export function foesApply(c, rec, plan, rolls, ctx = {}) {
   /** @type {Record<string, number>} */
   const by = {};
   for (const id of rolls) {
@@ -577,17 +653,19 @@ export function foesApply(c, rec, plan, rolls) {
     const t = e.tags?.[0] ?? 'none';
     by[t] = (by[t] || 0) + e.total;
   }
+  const through = throughOf(c.sheet(), (c.h.log || []).filter((/** @type {any} */ x) => x.kind === 'dmg' && rolls.includes(x.id)), ctx);
+  const thru = Object.keys(through);
   /** @type {any[]} */
   const hits = [];
   if (Object.keys(by).length) {
-    /** @type {Array<{id:string, half?:boolean}>} */
+    /** @type {Array<{id:string, half?:boolean, thru?:string[]}>} */
     const to = [];
     for (const id of plan.ids) {
       const ok = plan.ok.includes(id) && !rec.save.full; // full — урон и при успехе целиком
       if (ok && !rec.save.half) continue;
       delete c.out.hurt;
-      hits.push(hurtFoe(c, id, by, { half: ok }));
-      to.push({ id, ...(ok ? { half: true } : {}) });
+      hits.push(hurtFoe(c, id, by, { half: ok, through }));
+      to.push({ id, ...(ok ? { half: true } : {}), ...(thru.length ? { thru } : {}) });
     }
     delete c.out.hurt;
     // броски помнят, по кому ушёл урон: умение после броска (Разрушительный гнев) поправит хиты целей само
@@ -609,7 +687,7 @@ export function foesApply(c, rec, plan, rolls) {
 
 /**
  * Записать на брошенный урон, по каким целям он ушёл (to.foes) и какие броски шли вместе (to.ev).
- * @param {Ctx} c @param {string[]} rolls @param {Array<{id:string, half?:boolean}>} foes
+ * @param {Ctx} c @param {string[]} rolls @param {Array<{id:string, half?:boolean, thru?:string[], vul?:boolean}>} foes
  */
 export function markTo(c, rolls, foes) {
   if (!foes.length) return;

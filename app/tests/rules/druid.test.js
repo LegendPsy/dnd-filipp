@@ -225,7 +225,8 @@ test('Круг Пастыря: Сильван без заклинания «Ра
   const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear' }]);
   assert.equal(refused(r.hero, { t: 'use', act: 'spirit-totem-hawk' }), 'no-res');
   assert.equal(Number(act(sh, 'spirit-totem-bear').thp), 7, 'временные хиты 5 + уровень друида');
-  assert.equal(act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons').spell, 'conjure-animals');
+  const four = act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons');
+  assert.deepEqual([four.cost, four.summon.like, four.summon.n], ['free', 'conjure-animals', 4], 'четыре зверя, как «Призыв животных», без действия');
 });
 
 test('Круг Спор: Ореол 1к4 → 1к6 → 1к8 → 1к10, кость дважды при сущности; сущность 4 врем. хита за уровень; Грибное тело', () => {
