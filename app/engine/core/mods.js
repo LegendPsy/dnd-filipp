@@ -21,7 +21,7 @@ import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => rec?.magic?.charges ?? rec?.charges;
 
 /** Слова условий, которые зависят от конкретного броска. */
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
 /** Слова условий, которые ядро знает о герое прямо сейчас. */
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 
@@ -177,6 +177,7 @@ export function stateToken(t, s) {
  * @property {Set<string>} [atk]      melee, ranged, weapon, spell, unarmed
  * @property {Set<string>} [weapon]   свойства оружия
  * @property {string} [ab]
+ * @property {string} [skill]         навык этой проверки
  * @property {boolean} [spell]        бросок от заклинания
  * @property {string} [spellId]
  * @property {string} [cls]
@@ -187,6 +188,8 @@ export function stateToken(t, s) {
  * @property {Set<string>} [has]      что есть у заклинания: save, atk, dmg …
  * @property {string} [time]
  * @property {boolean} [magic]        атака волшебным оружием
+ * @property {boolean} [bonus]        у самого оружия есть своя прибавка к атаке или урону
+ * @property {Record<string, boolean>} [item]  слова item:, о которых ядро знает само (pact — это оружие договора)
  * @property {boolean} [alt]          оплачено другим способом
  * @property {string} [uid]           какое оружие из сумки: эффект на одном оружии (eff.weapon)
  * @property {string} [with]          чем атака: id вещи из сумки (with:<id> — «этой вещью»: удар посохом с зарядом)
@@ -207,6 +210,7 @@ export function rollToken(t, c) {
     case 'atk': ok = !!c.atk && t.vals.some((v) => c.atk?.has(v)); break;
     case 'weapon': ok = !!c.weapon && t.vals.some((v) => c.weapon?.has(v)); break;
     case 'ab': ok = !!c.ab && t.vals.includes(c.ab); break;
+    case 'skill': ok = !!c.skill && t.vals.includes(c.skill); break;
     case 'spell': ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId); break;
     case 'cls': ok = !!c.cls && t.vals.includes(c.cls); break;
     case 'lvl': ok = c.lvl !== undefined && c.lvl >= Number(t.val); break;
@@ -218,6 +222,7 @@ export function rollToken(t, c) {
     case 'time': ok = !!c.time && t.vals.includes(c.time); break;
     case 'pay': ok = !!c.alt; break;
     case 'magic': ok = !!c.magic; break;
+    case 'bonus': ok = !!c.bonus; break;
     case 'with': ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base)); break;
   }
   return t.neg ? !ok : ok;

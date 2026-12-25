@@ -945,6 +945,23 @@ export function exhSet(c, cmd) {
   exhTo(c, cmd.n);
 }
 
+/**
+ * Копия волшебной вещи исчезает вместе с вливанием (eff.gives), где бы она ни была; что лежало внутри, остаётся в сумке.
+ * @param {Ctx} c @param {string} id эффект
+ */
+export function copyOut(c, id) {
+  const items = c.h.bag?.items || [];
+  const gone = items.filter((/** @type {any} */ x) => x.via === id);
+  if (!gone.length) return;
+  c.h.bag.items = items.filter((/** @type {any} */ x) => x.via !== id);
+  for (const it of gone) {
+    if (it.eq) c.emit('item.off', { uid: it.uid });
+    for (const x of c.h.bag.items) if (x.in === it.uid) delete x.in;
+    c.emit('item.drop', { uid: it.uid, n: 1 });
+  }
+  c.dirty();
+}
+
 /** Эффект закончился сам (время, событие) или его сняли. @param {Ctx} c @param {any} a запись state.act */
 export function endAct(c, a) {
   const st = c.st;
@@ -954,6 +971,7 @@ export function endAct(c, a) {
   summonsGone(c, [a.id]);
   formGone(c, [a.id]);
   foesEffGone(c, [a]);
+  copyOut(c, a.id);
   c.dirty();
   // что держалось на этом эффекте, кончается вместе с ним (Форма зверя, Бешенство — вместе с Яростью)
   for (const x of [...(st.act || [])]) if (st.act.includes(x) && actRec(c.rules, x)?.eff?.with === a.id) endAct(c, x);

@@ -69,7 +69,7 @@ export const wizard = {
     {
       // Раз в день после короткого отдыха: вернуть ячейки суммой кругов до половины уровня волшебника (вверх), не выше 5 круга.
       id: 'arcane-recovery', n: 'Магическое восстановление', en: 'Arcane Recovery',
-      acts: [{ id: 'arcane-recovery', n: 'Магическое восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваешь короткий отдых' }],
+      acts: [{ id: 'arcane-recovery', n: 'Магическое восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваете короткий отдых' }],
     },
     { id: 'arcane-tradition', n: 'Магические традиции', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
     {

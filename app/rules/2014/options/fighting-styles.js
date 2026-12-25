@@ -19,7 +19,7 @@ export const fightingStyles = [
   // +1 к КД, пока надет доспех
   style('defense', 'Оборона', 'Defense', { mods: [{ k: 'ac', v: 1, if: 'armor:any' }] }),
   // рукопашное оружие в одной руке и никакого другого оружия: +2 к урону этим оружием
-  style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one & !atk:unarmed' }] }),
+  style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one & !atk:unarmed' }, { k: 'dmg.ranged-weapon', v: 2, if: 'wield:one & atk:throw' }] }),
   // 1 или 2 на кости урона рукопашного оружия, двуручного или универсального в двух руках, — переброс (новое значение берётся всегда)
   style('great-weapon-fighting', 'Сражение большим оружием', 'Great Weapon Fighting', {
     mods: [{ k: 'dmg.reroll', v: 2, if: 'atk:melee & weapon:two-handed|versatile & wield:two' }],

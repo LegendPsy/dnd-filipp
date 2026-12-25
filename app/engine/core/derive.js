@@ -637,7 +637,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const weaponProf = (x) => {
     const id = x.it.base ?? x.it.id;
     // посох бьёт как боевой посох (И9): владение боевым посохом годится
-    return profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
+    return !!flag('weapon.prof', { uid: x.it.uid }) || profWeapon.has(x.weapon.cat) || profWeapon.has(id) || profWeapon.has(x.it.id) || (x.rec?.cat === 'staff' && profWeapon.has('quarterstaff'))
       // солнечным клинком владеют и те, кто владеет коротким мечом
       || (x.rec?.base?.prof || []).some((/** @type {string} */ w) => profWeapon.has(w));
   };
@@ -767,11 +767,13 @@ export function derive(hero, rulesIn, opt = {}) {
     if (m && m[1] !== 'walk' && (speedNow[m[1]] ?? 0) > 0) speedNow[m[1]] = speedNow[m[1]] + sum(k);
   }
   const speedMul = mul('speed.mul');
+  // Рывок даёт ещё одну скорость со всеми её изменениями (PHB гл. 9), второй Рывок в тот же ход — ещё одну, а не вдвое от удвоенной
+  const dash = sum('speed.dash');
   /** @type {Record<string, number>} */
   const speed = {};
   // «не может перемещаться» (Парализованный, Ошеломлённый, Без сознания) — все скорости 0
   const stuck = flag('no.move');
-  for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul * mul(`speed.mul.${m}`));
+  for (const [m, v] of Object.entries(speedNow)) speed[m] = stuck ? 0 : Math.floor(v * speedMul * mul(`speed.mul.${m}`)) * (1 + dash);
   /** @type {Record<string, number>} */
   const senses = {};
   for (const [s, v] of Object.entries(bc?.senses || {})) if (s !== 'pp' && typeof v === 'number') senses[s] = v;
@@ -1139,6 +1141,8 @@ export function derive(hero, rulesIn, opt = {}) {
     return '';
   };
   // герой из времени до списка подготовленного (ни у одного оружия нет rdy): наготове всё оружие, как «Бой» и показывал
+  /** Какое оружие отмечено эффектом (eff.weapon.as): слово условия item: → uid («оружие договора» — это). @type {Map<string, string>} */
+  const marked = new Map(selfEff.filter((e) => e.eff.weapon?.as).map((e) => [e.eff.weapon.as, e.a.opts?.uid ?? heldUid ?? '']));
   const oldReady = !items.some((/** @type {any} */ x) => x.weapon && x.it.rdy !== undefined);
   for (const x of items) {
     if (!x.weapon || !allowed(x.rec ?? x.base)) continue;
@@ -1163,8 +1167,10 @@ export function derive(hero, rulesIn, opt = {}) {
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
+    // своя прибавка оружия к атаке или урону (меч +1), без эффектов, которые на него легли
+    const own = (local.get(x.it.uid) || []).some((e) => /^(atk|dmg)(\.(all|weapon|melee|ranged|melee-weapon|ranged-weapon))?$/.test(e.k) && val(e) > 0);
     /** @type {RollCtx} */
-    const mine = { uid: x.it.uid, magic, weapon: props, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const mine = { uid: x.it.uid, magic, bonus: own, weapon: props, with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     // Штормовой аватар: дробящий урон оружия становится звуком, колющий и рубящий — электричеством
     const wt = flag('weapon.storm', mine) ? STORM[wp.t] ?? wp.t : wp.t;
     if (range === 'melee') {
@@ -1186,7 +1192,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const atkSet = new Set(['weapon', range]);
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
-    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+    const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, bonus: own, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
     const loc = local.get(x.it.uid) || [];
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
@@ -1222,7 +1228,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const tProf = impro ? flag('improvised.prof') : prof;
       const tKeys = ['all', 'weapon', 'ranged', 'ranged-weapon'];
       /** @type {RollCtx} */
-      const tctx = { uid: x.it.uid, atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb === 'spell' ? undefined : tAb, prof: tProf, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
+      const tctx = { uid: x.it.uid, atk: new Set(['weapon', 'ranged', 'throw']), weapon: impro ? new Set() : props, ab: tAb === 'spell' ? undefined : tAb, prof: tProf, bonus: own, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
       const tPlus = (/** @type {string} */ k) => [k, ...tKeys.map((t) => `${k}.${t}`)];
       // своё у вещи (+1 волшебного оружия) — когда метают оружием как оружием
       const tLoc = (/** @type {string} */ k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
@@ -1273,7 +1279,10 @@ export function derive(hero, rulesIn, opt = {}) {
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
       // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
-      ...(loc.some((e) => e.k === 'weapon.returns') ? { returns: true } : {}),
+      ...(loc.some((e) => e.k === 'weapon.returns') || flag('weapon.returns', ctx) ? { returns: true } : {}),
+      ...(own ? { bonus: true } : {}),
+      ...(monkArts ? { monk: true } : {}),
+      ...(marked.size ? { item: Object.fromEntries([...marked].map(([w, uid]) => [w, uid === x.it.uid])) } : {}),
     });
   }
   // в чужом теле бьют его зубами и когтями; удар без оружия остаётся монаху (Боевые искусства) и тому, кому бить нечем
@@ -1283,13 +1292,14 @@ export function derive(hero, rulesIn, opt = {}) {
     const abOpts = ['str', ...(martialDie ? ['dex'] : []), ...D.ABILITIES.filter((a) => flag(`unarmed.ab.${a}`))];
     const uab = abOpts.reduce((best, a) => (mod[a] > mod[best] ? a : best), 'str');
     // природное оружие рас (когти, рога, укус): свой вид урона вместо дробящего
-    const ut = Object.keys(D.DAMAGE).find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
+    // волшебный вид урона («Зубы огненной змеи») главнее когтей и рогов: он в списке позже
+    const ut = Object.keys(D.DAMAGE).reverse().find((t) => flag(`unarmed.type.${t}`)) || (flag('weapon.storm') ? 'snd' : 'blunt');
     /** @type {RollCtx} */
     const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
     attacks.push({
-      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5, ab: uab, prof: true,
+      with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('unarmed.reach'), ab: uab, prof: true,
       hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
       // кость безоружного удара («Рукопашный бой»: к6, без оружия и щита к8; Боевые искусства монаха); без неё урон 1 + Сила
       dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
@@ -1297,6 +1307,7 @@ export function derive(hero, rulesIn, opt = {}) {
       t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
       ...withExtra(extraDice(keys, ctx)),
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
+      ...(marked.size ? { item: Object.fromEntries([...marked.keys()].map((w) => [w, false])) } : {}),
     });
   }
   // заклинания с атакой или уроном
@@ -1686,7 +1697,8 @@ export function derive(hero, rulesIn, opt = {}) {
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
     hdHealMin: most('hd.heal.min'),
-    hdMax: !!flag('hd.max'),
+    healMax: !!flag('heal.mine.max'),
+    hdMax: !!flag('hd.max') || !!flag('heal.mine.max'),
     hdHealAdd: sum('hd.heal.add'),
     exhShort: sum('exh.short'),
     warn,

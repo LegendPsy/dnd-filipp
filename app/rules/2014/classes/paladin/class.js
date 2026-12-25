@@ -123,7 +123,7 @@ export const paladin = {
     {
       // Каждое попадание рукопашным оружием по существу — ещё 1к8 излучением.
       id: 'improved-divine-smite', n: 'Улучшенная божественная кара', en: 'Improved Divine Smite',
-      acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
+      acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee|throw & atk:weapon & !atk:unarmed', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, и брошенным; вместе с Божественной карой тоже' }],
     },
     {
       // Действием закончить одно заклинание на себе или на согласном существе, которого касаетесь.

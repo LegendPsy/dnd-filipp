@@ -17,6 +17,12 @@ export function retotal(e) {
 }
 
 /**
+ * Сколько из этого лечения получает сам герой: с «Даром вечноживущих» (heal.mine.max) каждая кость, которая лечит его, — наибольшая,
+ * даже когда тем же броском лечатся и другие. @param {any} sh лист @param {any} e запись броска
+ */
+export const mineOf = (sh, e) => e.total + (sh.healMax ? e.dice.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + (x.d - x.v), 0) : 0);
+
+/**
  * Лечение ушло герою и союзникам: запомнить на броске, сколько прибавилось каждому (для поправки после переброса).
  * @param {any} e бросок лечения @param {number|undefined} self сколько хитов прибавилось герою (undefined — лечили не героя)
  * @param {Array<{ally:string, n:number}>|undefined} allies

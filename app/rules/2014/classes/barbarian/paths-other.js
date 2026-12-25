@@ -29,7 +29,7 @@ export const battlerager = {
     {
       // Рывок бонусным действием в Ярости.
       id: 'battlerager-charge', n: 'Налёт бушующего в бою', en: 'Battlerager Charge',
-      acts: [{ id: 'battlerager-charge', n: 'Рывок', cost: 'bonus', if: RAGING, eff: { id: 'battlerager-charge', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 'speed.walk' }] } }],
+      acts: [{ id: 'battlerager-charge', n: 'Рывок', cost: 'bonus', if: RAGING, eff: { id: 'battlerager-charge', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] } }],
     },
     {
       // Существо в 5 футах попало по вам рукопашной атакой — получает 3 колющего, если вы в Ярости, дееспособны и в шипастом доспехе.
