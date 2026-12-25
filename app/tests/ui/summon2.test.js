@@ -82,13 +82,11 @@ test('лист каждого существа правил на узком те
       for (let i = 0; i < part.length; i++) {
         await tap(page, '.sm2-tabs .sm2-more');
         await tap(page, '.drawer .sm2-wide', i);
-        await page.waitForFunction((uid) => document.querySelector('.sm2')?.getAttribute('data-uid') === uid && !document.querySelector('.drawer-layer.is-open'), `t${i + 1}`);
+        await page.waitForFunction((uid) => document.querySelector('.sm2')?.getAttribute('data-uid') === uid && !document.querySelector('.drawer-layer:not([hidden])'), `t${i + 1}`); // список ушёл совсем: пока он виден, кнопки под ним не проверяются
         await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         const id = part[i];
         const look = await page.evaluate(scanLook);
-        let touch = await badTouch(page);
-        // окно списка ещё уезжает и закрывает край кнопки: меряем, когда экран встал
-        if (touch.length) { await page.waitForFunction(() => !document.querySelector('.drawer-layer:not([hidden])')); touch = await badTouch(page); }
+        const touch = await badTouch(page);
         for (const x of [...look, ...touch]) bad.push(`${id}: ${x.kind} ${x.sel} «${x.text}» ${x.v}`);
         const fit = await page.evaluate(() => {
           const foot = /** @type {Element} */ (document.querySelector('.sm2-foot')).getBoundingClientRect();
