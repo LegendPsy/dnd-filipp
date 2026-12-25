@@ -17,9 +17,9 @@ test('Дикая магия варвара (TCE 25): выпавшая строк
   assert.equal(act(h, 'barb-surge-2').cost, 'bonus', 'потом бонусным действием');
   assert.equal(refuse(h, use('barbarian-wild-surge')).code, 'used', 'раз за Ярость');
   const ac = D(h).ac;
-  h = run(h, [{ t: 'turn.end', rage: true }, use('unstable-backlash'), use('barb-surge-6')], [6]);
+  h = run(h, [{ t: 'turn.end', rage: true }, use('unstable-backlash')], [6]);
   assert.ok(!act(h, 'barb-surge-2'), 'прежняя строка ушла');
-  assert.equal((D(h).ac.v ?? D(h).ac) - (ac.v ?? ac), 1, 'Защитные огни: +1 к КД');
+  assert.equal((D(h).ac.v ?? D(h).ac) - (ac.v ?? ac), 1, 'Защитные огни горят сами: +1 к КД');
   h = run(h, [{ t: 'act.end', id: 'rage' }]);
   assert.ok(!eff(h, 'barb-surge-6') && !eff(h, 'barbarian-wild-surge'), 'кончилась Ярость — кончилось и это');
 });

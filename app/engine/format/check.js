@@ -829,7 +829,7 @@ function act(r, path, a, ctx) {
   if (a.back !== undefined && !(a.hook === 'void-dmg' && ['half', 'all'].includes(a.back))) r.add(path + '.back', "только при hook 'void-dmg': 'half' или 'all'");
   // less — реакция уменьшает урон: 'roll' — на итог roll, 'all' — весь, иначе формула числа
   if (a.less !== undefined && !(typeof a.less === 'string' && a.less && (a.less !== 'roll' || a.roll !== undefined) && a.when !== undefined)) r.add(path + '.less', "'roll' (тогда нужен roll), 'all' или формула, и вместе с when");
-  if (a.spot !== undefined && !Object.hasOwn(D.SPOTS, a.spot)) r.add(path + '.spot', "'bar' (на «Бое» его открывает полоса) или 'window' (только в своём окне)");
+  if (a.spot !== undefined && !Object.hasOwn(D.SPOTS, a.spot)) r.add(path + '.spot', "'bar' (на «Бое» его открывает полоса), 'door' (плитка-дверь своего окна) или 'window' (только в своём окне)");
   if (a.turnOnce !== undefined && !(typeof a.turnOnce === 'string' && a.turnOnce)) r.add(path + '.turnOnce', 'имя счёта «раз в ход»');
   // exh — столько ступеней истощения умение стоит сразу (Вероятное будущее)
   if (a.exh !== undefined && !(isInt(a.exh) && a.exh > 0 && a.exh < 6)) r.add(path + '.exh', 'целое 1–5');

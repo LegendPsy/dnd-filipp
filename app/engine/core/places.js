@@ -48,8 +48,10 @@ const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 /** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
 /** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */
-const elsewhere = (sheet, rules, id) => !!rules.acts.get(id)?.a?.spot || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+const elsewhere = (sheet, rules, id) => ['bar', 'window'].includes(rules.acts.get(id)?.a?.spot) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
   || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
+/** Плитка-дверь: стоит на «Бое», хотя само дело «когда случится» (Чужая тень). @param {any} rules @param {string} id */
+const door = (rules, id) => rules.acts.get(id)?.a?.spot === 'door';
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
 /** Мелкие чудеса есть у каждого монаха стихий: занимают место, пока приёмов меньше четырёх. */
@@ -147,7 +149,7 @@ export function fightMore(sheet, rules, hero = {}) {
   for (const a of actsOnce(hero, sheet, rules)) {
     // метамагия (mm-) выбирается при накладывании, а приёмы, руны, дисциплины стихий и воззвания нажимают в бою; «когда случится» — ядро предложит само после события; «само» — не нажимается
     // (действия тела, чей облик принят, на виду всегда: Чернильное облако осьминога)
-    if (a.id.startsWith('mm-') || (a.when && a.src?.kind !== 'creature') || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
+    if (a.id.startsWith('mm-') || (a.when && a.src?.kind !== 'creature' && !door(rules, a.id)) || a.cost === 'auto' || !a.cost || seen.has(a.id)) continue;
     // умение-атака — карточкой среди атак
     if (a.row) continue;
     if (wornAct(sheet, a.id)) continue;
@@ -392,7 +394,7 @@ export function fightPlaces(hero, sheet, rules) {
   const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
   // готовый эликсир и выпавшая строка таблицы лежат на столе сейчас: они раньше умений, что есть всегда
   const drawn = (/** @type {PlaceRef} */ x) => !!rules.acts.get(x.act?.from)?.a?.eff?.rows;
-  const rank = (/** @type {PlaceRef} */ x) => (drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
+  const rank = (/** @type {PlaceRef} */ x) => (door(rules, x.act.id) ? -1 : drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
   // в группе запаса сначала то, что меняет само тело: у Круга Луны «Дикий облик» и «быстрый» бонусным действием
   // стоят раньше «Дикого спутника»
   const body = (/** @type {PlaceRef} */ x) => (x.act?.form ? 0 : 1);

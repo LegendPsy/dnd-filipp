@@ -25,6 +25,7 @@
 // лист докатывается до неё, и слева у неё стоит ровная черта, пока экран не нарисуют снова.
 // Стили: engine/ui/talk2.css. Проверка: tests/ui/talk2.test.js.
 
+import { shadeTalk } from './shade.js';
 import { LANGS, ABOUT, ALIGNMENTS } from '../../format/dict.js';
 import { backgroundTexts } from '../../../texts/ru/backgrounds/index.js';
 import { raceTexts } from '../../../texts/ru/races/index.js';
@@ -80,6 +81,9 @@ export function mountTalk2(pane, ctx) {
   top.append(ways, langStrip(ctx));
   const help = helpTiles(ctx);
   if (help) top.append(help);
+  // чей облик на барде и что он о нём знает (tabs/shade.js)
+  const shade = shadeTalk(ctx);
+  if (shade) top.append(shade);
 
   // ——— записи и низ ———
   const melt = edgeMelt(top);

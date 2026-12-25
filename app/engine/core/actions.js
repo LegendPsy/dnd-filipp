@@ -28,6 +28,7 @@ import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
+import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -427,6 +428,8 @@ export const HOOK_RUN = {
     check: (c, _a, opts) => wardCheck(c, opts),
     run: (c, _a, opts) => { wardTakes(c, opts.n); },
   },
+  // чужая тень поймана: о ней появляется запись
+  shade: { run: (c, _a, opts) => { shadeTake(c, opts); } },
   // Наполненные удары дрейка: вид урона даёт его сущность, реакция тоже его
   'drake-strike': {
     check: (c, _a, opts) => { opts.type = drakeStrike(c).type; },
@@ -860,8 +863,20 @@ export const HOOK_RUN = {
       c.out.roll = e.id;
     },
   },
-  // ещё одна атака после промаха (Странствующая стрела, Охотничья ярость): всё, что нужно ядру, — цена; новый бросок атаки откроет экран
-  'new-attack': {},
+  // ещё одна атака после промаха (Странствующая стрела, Охотничья ярость): только сразу после него — последний бросок
+  // этого хода был атакой, и урона за ней нет. Сама атака уже оплачена умением: своей цены хода не берёт
+  'new-attack': {
+    check(c) {
+      if (!c.fight) return;
+      const last = (c.h.log || []).findLast((/** @type {any} */ x) => x.kind === 'attack' || x.kind === 'dmg');
+      if (last?.kind !== 'attack' || !c.st.turn.used?.hitWith?.length) c.no('after-miss', 'Сначала атакуйте. Если промахнётесь, это умение даст ещё одну атаку', { go: 'attack' });
+    },
+    run(c, a) {
+      if (!c.fight) return;
+      c.st.turn.used = { ...(c.st.turn.used || {}), grant: { n: 1, only: String(a.if || '').match(/with:[^ &]+/)?.[0] || 'weapon', by: a.id } };
+      c.out.grant = { ...c.st.turn.used.grant };
+    },
+  },
   // перебросить проваленный к20 (Упорный, Алмазная душа, Волшебное указание): сам переброс — команда reroll {via};
   // эта метка только говорит экрану, что умение — переброс
   'reroll-fail': {
@@ -3629,6 +3644,35 @@ export function use(c, cmd, redo = false) {
   if (raw.save && raw.tgt?.self !== 'only') c.harm = true;
   // последним: умение само кладёт сюда итог, до которого дошло
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined, ...(drawn ? { rows: drawn } : {}) };
+  if (drawn?.length === 1 && raw.eff.rows === 'one') rowLand(c, drawn[0]);
+}
+
+/**
+ * Выпала строка, которая просто начинает действовать (Защитные огни: +1 к КД до конца Ярости): нажимать нечего, эффект
+ * ложится сам, тем же шагом. Строку с броском, спасброском или временем хода и строку, где надо выбрать оружие, делает игрок.
+ * @param {Ctx} c @param {string} id
+ */
+function rowLand(c, id) {
+  const a = c.rules.acts.get(id)?.a;
+  if (!a?.eff || a.first !== 'only' || a.cost !== 'free' || a.save || a.roll || a.dmg) return;
+  if (a.eff.weapon) {
+    const held = (c.h.bag?.items || []).filter((/** @type {any} */ x) => ['main', 'off', 'both'].includes(x.eq) && (c.rules.items.get(x.id)?.weapon || c.rules.items.get(x.base)?.weapon));
+    if (held.length !== 1) return;
+  }
+  const said = c.out.use;
+  use(c, { t: 'use', act: id });
+  c.out.use = said;
+}
+
+/** row.pick {act, row}: из выпавших на выбор строк берут эту (Контролируемый всплеск). @param {Ctx} c @param {any} cmd */
+export function rowPick(c, cmd) {
+  const on = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.act), rows = on?.opts?.rows;
+  if (!rows || actRec(c.rules, on)?.eff?.rows !== 'one') c.no('none', 'Выбирать не из чего: сначала бросьте кубик');
+  if (!rows.includes(cmd.row)) c.no('bad', 'Этот исход не выпал');
+  on.opts = { ...on.opts, rows: [cmd.row] };
+  c.dirty();
+  c.emit('row.pick', { act: cmd.act, row: cmd.row });
+  rowLand(c, cmd.row);
 }
 
 /**
@@ -4100,15 +4144,22 @@ function ifGo(c, cond) {
 // ——— облик зверя ———
 
 /**
+ * В кого можно превратиться этим умением: вид, показатель опасности, плавание и полёт по уровню.
+ * @param {any} rules @param {any} raw умение из правил @param {any} f границы на этом уровне (sheet.acts[].form) @returns {any[]}
+ */
+export function formBeasts(rules, raw, f = {}) {
+  return [...rules.creatures.values()].filter((/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+    (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id)));
+}
+
+/**
  * Проверить выбранного зверя для облика (Дикий облик): вид, показатель опасности, плавание и полёт по уровню.
  * @param {Ctx} c @param {any} raw @param {any} view @param {string|undefined} id
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
-  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
-    (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
-    const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
+    const from = formBeasts(c.rules, raw, f).map((x) => x.id);
     c.no('need', 'В кого превратиться?', { need: { field: 'creature', n: 'Зверь', from } });
   }
   const x = c.rules.creatures.get(id);

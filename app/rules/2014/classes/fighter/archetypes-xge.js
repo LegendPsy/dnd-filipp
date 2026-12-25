@@ -46,7 +46,7 @@ export const arcaneArcher = {
     {
       // промах волшебной стрелой — бонусным действием перебросить атаку по другой цели в 60 футах от первой
       id: 'curving-shot', n: 'Странствующая стрела', en: 'Curving Shot',
-      acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
+      acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', spot: 'bar', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
     },
     // инициатива без выстрелов — один возвращается
     { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },

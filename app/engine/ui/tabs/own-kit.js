@@ -16,7 +16,7 @@ import { tray, settle } from '../picks.js';
 import { tile } from '../tile.js';
 import { soulCell } from '../souls.js';
 import { optionTexts } from '../../../texts/ru/features/index.js';
-import { noLine, askNeed, openPinned } from './fight.js';
+import { noLine, askNeed, openPinned, atkSheet } from './fight.js';
 
 export { el, btn, useBtn };
 
@@ -181,6 +181,15 @@ export function slotMark(lvl, n, st, cls = '') {
   for (let i = 0; i < n; i++) ps.append(el('i', `pip pip-gem rs rs-slot ${st(i)}`));
   g.append(el('b', '', roman(lvl)), ps);
   return g;
+}
+
+/**
+ * «Ударить: Длинный меч»: из окна приёмов, выстрелов и рун к удару, на котором они срабатывают.
+ * @param {any} ctx @param {(a: any) => boolean} [fit] каким оружием (нет — любым, что наготове) @param {string} [word]
+ */
+export function strikeBtn(ctx, fit = () => true, word = 'Ударить') {
+  const a = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'weapon' && x.ready && fit(x));
+  return a ? useBtn(() => { atkSheet(ctx, a); }, { label: `${word}: ${a.n}` }) : null;
 }
 
 /** Плитки умений внутри окна: та же деталь, что на «Бое». @param {any} ctx @param {string} place имя места @param {string[]} ids */

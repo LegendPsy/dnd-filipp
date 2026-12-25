@@ -17,6 +17,8 @@ import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
 import { ownBars, ownOpen } from './own.js';
+import { surgeNext, surgeWaits } from './wild-surge.js';
+import { shadeName } from '../own.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
@@ -1123,7 +1125,7 @@ export function actName(ctx, a) {
   if (a.src === 'spell') return ctx.rules.spells.get(a.id)?.n || a.id;
   if (a.src === 'basic' && a.id === 'ready' && a.opts?.spell) return `Подготовка: ${ctx.rules.spells.get(a.opts.spell)?.n || a.opts.spell}`;
   if (a.src === 'basic') return BASIC_ACTS.find((x) => x.id === a.id)?.n || a.id;
-  return ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
+  return shadeName(ctx, a.id) || ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
 }
 
 /**
@@ -4069,6 +4071,8 @@ export function actSheet(ctx, a, note, done) {
           return;
         }
         ctx.redraw();
+        // Ярость дикой магии: всплеск случается вместе с ней, он и есть следующий шаг
+        if (a.id === 'rage' && surgeWaits(ctx)) { surgeNext(ctx); return; }
         // эхо пришло: дальше им действуют на его листе
         if (a.id === 'manifest-echo' && r.out.uids?.[0]) { sumPick(ctx, r.out.uids[0], ''); ctx.go('summon'); return; }
         if (then) { then(r); return; }
