@@ -7,7 +7,7 @@ import { DRAKE, isDrake } from './drake.js';
 export { fightSpell };
 export const SIDE_PLACES = ['side.acts', 'side.spells', 'side.items', 'side.later'];
 export const TRAY_PLACES = ['tray.before', 'tray.more'];
-export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.book', 'right.items', 'right.feats'];
+export const RIGHT_PLACES = ['right.acts', 'right.spells', 'right.items', 'right.feats'];
 export const SUM_PLACES = ['sum.action', 'sum.basic', 'sum.bonus', 'sum.reaction', 'sum.auto', 'sum.trait', 'sum.call'];
 export const FIGHT_PLACES = ['fight.action', 'fight.bonus', 'fight.reaction', 'fight.elements', 'fight.class'];
 export const PSI_POOLS = ['psionic-energy', 'soulknife-energy'];
@@ -18,8 +18,11 @@ const IN_BAR = [...PSI_BACK, ...ASTRAL, 'soul-trinket-question'];
 export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
 const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
-const elsewhere = (sheet, id) => IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
-    || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
+const elsewhere = (sheet, rules, id) => {
+    var _a, _b;
+    return !!((_b = (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.spot) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+        || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
+};
 const ELEMENT_SEATS = 4;
 export const ELEMENT_ANY = 'elemental-attunement';
 export const isElement = (rules, a) => { var _a, _b, _c, _d; return (a === null || a === void 0 ? void 0 : a.id) === ELEMENT_ANY || (((_a = a === null || a === void 0 ? void 0 : a.src) === null || _a === void 0 ? void 0 : _a.kind) === 'option' && !a.when && ((_d = (_c = (_b = rules.options) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, a.src.id)) === null || _d === void 0 ? void 0 : _d.grp) === 'elemental-discipline'); };
@@ -254,7 +257,7 @@ export function fightPlaces(hero, sheet, rules) {
     const seats = [...learned, ...(learned.length < ELEMENT_SEATS ? known.filter((a) => a.id === ELEMENT_ANY) : [])];
     const elements = seats.map((a, i) => ({ key: `act:${a.id}`, place: 'fight.elements', kind: 'act', cost: a.cost, rank: i, act: a, g: poolOf(sheet, rules, a) }));
     for (const x of more) {
-        if (x.kind === 'act' && (elsewhere(sheet, x.act.id) || seats.includes(x.act)))
+        if (x.kind === 'act' && (elsewhere(sheet, rules, x.act.id) || seats.includes(x.act)))
             continue;
         if (x.kind === 'act' && isCls(x.act)) {
             const g = x.act.one;

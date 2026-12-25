@@ -11,6 +11,7 @@ import { markSheet, markSwitch } from './mark.js';
 import { psiBars, elementField, powerCard } from './power.js';
 import { soulBars, soulOpen } from './souls.js';
 import { astralBars, astralOpen } from './astral.js';
+import { ownBars, ownOpen } from './own.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
@@ -559,7 +560,7 @@ function slotBar(ctx) {
 }
 function clsBlock(ctx, l, pools, elements) {
     const s = ctx.sheet;
-    const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx)];
+    const bars = [...psiBars(ctx), ...soulBars(ctx), ...astralBars(ctx), ...ownBars(ctx)];
     if (!l.all.length && !elements.items.length && !bars.length)
         return null;
     const field = el('section', 'ft-cls');
@@ -3799,6 +3800,8 @@ export function actSheet(ctx, a, note, done) {
         atkSheet(ctx, asRow);
         return;
     }
+    if (!done && ownOpen(ctx, a))
+        return;
     if (!done && (rageOpen(ctx, a) || echoOpen(ctx, a) || wardOpen(ctx, a) || drakeOpen(ctx, a)))
         return;
     if (!done) {

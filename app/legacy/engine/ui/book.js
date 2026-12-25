@@ -1,21 +1,21 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/book.js
 import { castOf, maxSpellLvl, onClassList } from '../format/hero.js';
-import { el, say } from './tabs/parts.js';
-import { optionPicker, setPicked } from './picks.js';
-import { deedBtn, softBtn } from './kit.js';
-import { pickRow, rowList } from './rows.js';
-function bookClasses(ctx) {
+import { say } from './tabs/parts.js';
+import { softBtn } from './kit.js';
+import { plural } from './words.js';
+export function bookClasses(ctx) {
     const sh = ctx.sheet;
     return (sh.spellcasting || []).filter((sc) => { var _a; return sc.kind === 'book' && ((_a = sh.book) === null || _a === void 0 ? void 0 : _a[sc.cls]); });
 }
-function costOf(ctx, sp) {
+export const hasQuill = (ctx) => (ctx.sheet.acts || []).some((a) => a.id === 'wizardly-quill');
+export function costOf(ctx, sp) {
     var _a;
-    const half = (((_a = ctx.sheet.flags) === null || _a === void 0 ? void 0 : _a.copyHalf) || []).includes(sp.school);
-    return { gp: (50 * sp.lvl) / (half ? 2 : 1), h: (2 * sp.lvl) / (half ? 2 : 1), half };
+    const half = (((_a = ctx.sheet.flags) === null || _a === void 0 ? void 0 : _a.copyHalf) || []).includes(sp.school) ? 2 : 1, n = 2 * sp.lvl;
+    return { gp: (50 * sp.lvl) / half, time: hasQuill(ctx) ? `${n} ${plural(n, 'минута', 'минуты', 'минут')}` : hours(n / half) };
 }
-const hours = (h) => (h < 1 ? `${h * 60} минут` : h === 1 ? '1 час' : h < 5 ? `${h} часа` : `${h} часов`);
-function copyable(ctx, sc) {
+const hours = (h) => (h < 1 ? `${h * 60} минут` : `${h} ${plural(h, 'час', 'часа', 'часов')}`);
+export function copyable(ctx, sc) {
     var _a, _b, _c;
     const cast = castOf(ctx.rules, sc.cls, (_a = ctx.sheet.subs) === null || _a === void 0 ? void 0 : _a[sc.cls]);
     const max = maxSpellLvl(cast, ctx.rules.classes.get(sc.cls), ctx.sheet.levels[sc.cls]);
@@ -26,21 +26,9 @@ function copyable(ctx, sc) {
         .filter((s) => s.lvl >= 1 && s.lvl <= max && !have.has(s.id) && onClassList(s, cast.list, tce, sc.adds) && (!books || !s.book || books.includes(s.book)))
         .sort((a, b) => a.lvl - b.lvl || String(a.n).localeCompare(String(b.n), 'ru'));
 }
-export function bookBlock(ctx, box, it, rec, show, out) {
-    const scs = bookClasses(ctx);
-    if (!scs.length)
-        return;
-    const sc = scs[0];
-    if ((rec === null || rec === void 0 ? void 0 : rec.id) === 'spellbook') {
-        const n = ctx.sheet.book[sc.cls].length;
-        say(box, `В книге ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'заклинание' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'заклинания' : 'заклинаний'}. Новое можно переписать из чужой книги или свитка: 50 золотых и 2 часа за круг.`);
-        const go = deedBtn('Переписать заклинание', () => copySheet(ctx, sc, show));
-        box.append(go);
-        return;
-    }
-    if (!it.sp)
-        return;
-    const sp = ctx.rules.spells.get(it.sp);
+export function scrollToBook(ctx, box, it, out) {
+    const [sc] = bookClasses(ctx);
+    const sp = sc && it.sp ? ctx.rules.spells.get(it.sp) : null;
     if (!sp || sp.lvl < 1)
         return;
     if (ctx.sheet.book[sc.cls].includes(sp.id)) {
@@ -58,70 +46,19 @@ export function bookBlock(ctx, box, it, rec, show, out) {
         }
         const ev = r.events.find((e) => e.t === 'book.copy');
         ctx.redraw();
-        resultSheet(ctx, sp, ev, true);
+        resultSheet(ctx, sp, ev);
     });
     box.append(go);
-    say(box, `Со свитка: нужно ${c.gp} золотых и ${hours(c.h)}. Свиток уходит при любом исходе.`);
+    say(box, `Со свитка: нужно ${c.gp} золотых и ${c.time}. Свиток уходит при любом исходе.`);
 }
-function copySheet(ctx, sc, back) {
-    const list = copyable(ctx, sc);
-    let pick = null;
-    let free = false;
-    ctx.drawer.show({
-        title: 'Переписать в книгу', sub: 'из чужой книги или по слову мастера',
-        body: (box) => {
-            say(box, 'Выберите заклинание. Золото уходит на чернила и редкие составы, время — на разбор чужих записей.');
-            const go = deedBtn('', () => {
-                if (!pick)
-                    return;
-                const r = ctx.play({ t: 'book.copy', spell: pick, cls: sc.cls, ...(free ? { free: true } : {}) });
-                if (r.no) {
-                    note.textContent = r.no.n;
-                    return;
-                }
-                const ev = r.events.find((e) => e.t === 'book.copy');
-                ctx.redraw();
-                resultSheet(ctx, ctx.rules.spells.get(pick), ev, false, back);
-            });
-            const note = el('p', 'gr-todo');
-            const label = () => {
-                const sp = pick ? ctx.rules.spells.get(pick) : null;
-                const c = sp ? costOf(ctx, sp) : null;
-                go.disabled = !sp;
-                go.textContent = sp && c ? `Переписать «${sp.n}»: ${free ? 'без золота' : `${c.gp} зм`}, ${hours(c.h)}` : 'Сначала выберите заклинание';
-            };
-            const freeB = pickRow('Мастер дал без золота', 'награда, подарок наставника', () => {
-                free = !free;
-                setPicked(freeB, free);
-                label();
-            }, { cls: 'gr-rule' });
-            setPicked(freeB, false);
-            const freeBox = rowList();
-            freeBox.append(freeB);
-            box.append(optionPicker(ctx, 'pick.opt', list.map((s) => {
-                const c = costOf(ctx, s);
-                return { id: s.id, n: s.n, ok: true, lvl: s.lvl, say: `${c.gp} зм · ${hours(c.h)}` };
-            }), [], (id) => {
-                pick = id;
-                label();
-                return [id];
-            }), freeBox, note, go);
-            label();
-        },
-    });
-}
-function resultSheet(ctx, sp, ev, scroll, back) {
+function resultSheet(ctx, sp, ev) {
     ctx.drawer.show({
         title: (ev === null || ev === void 0 ? void 0 : ev.ok) ? 'Переписано' : 'Не вышло', sub: (sp === null || sp === void 0 ? void 0 : sp.n) || '',
         body: (box) => {
             if (ev === null || ev === void 0 ? void 0 : ev.ok)
                 say(box, `«${sp.n}» теперь в книге. Его можно подготовить после долгого отдыха${sp.ritual ? ' или наложить ритуалом' : ''}.`);
             else
-                say(box, `Проверка Магии не прошла: записи свитка не поддались. ${scroll ? 'Свиток истрачен' : ''}${(ev === null || ev === void 0 ? void 0 : ev.gp) ? `, ${ev.gp} зм ушли на попытку.` : '.'}`);
-            if (back) {
-                const b = softBtn('К книге', back);
-                box.append(b);
-            }
+                say(box, `Проверка Магии не прошла: записи свитка не поддались. Свиток истрачен${(ev === null || ev === void 0 ? void 0 : ev.gp) ? `, ${ev.gp} зм ушли на попытку` : ''}.`);
         },
     });
 }

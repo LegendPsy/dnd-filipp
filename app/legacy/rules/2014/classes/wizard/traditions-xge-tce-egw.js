@@ -73,28 +73,28 @@ export const orderOfScribes = {
     feats: [
         {
             id: 'wizardly-quill', n: 'Волшебное перо', en: 'Wizardly Quill',
-            acts: [{ id: 'wizardly-quill', n: 'Волшебное перо', cost: 'bonus', note: 'переписать заклинание в книгу — 2 минуты за круг вместо 2 часов (золото то же)' }],
+            acts: [{ id: 'wizardly-quill', n: 'Волшебное перо', cost: 'bonus', spot: 'window', note: 'переписать заклинание в книгу — 2 минуты за круг вместо 2 часов (золото то же)' }],
         },
         {
             id: 'awakened-spellbook', n: 'Пробуждённая книга заклинаний', en: 'Awakened Spellbook',
-            acts: [{ id: 'awakened-type', n: 'Другой вид урона', cost: 'free', when: 'cast', if: 'cls:wizard & lvl:1 & has:dmg', alter: [{ k: 'dmg.type', v: 'book' }], note: 'заклинание волшебника ячейкой: вид урона — из другого заклинания книги того же круга, что и ячейка' }, { id: 'awakened-ritual', n: 'Быстрый ритуал', cost: 'free', use: { n: 1, on: 'long' }, note: 'ритуал за обычное время накладывания, без 10 минут' }],
+            acts: [{ id: 'awakened-type', n: 'Другой вид урона', cost: 'free', when: 'cast', if: 'cls:wizard & lvl:1 & has:dmg', alter: [{ k: 'dmg.type', v: 'book' }], note: 'заклинание волшебника ячейкой: вид урона — из другого заклинания книги того же круга, что и ячейка' }, { id: 'awakened-ritual', n: 'Быстрый ритуал', cost: 'free', spot: 'window', use: { n: 1, on: 'long' }, note: 'ритуал за обычное время накладывания, без 10 минут' }],
             note: 'книга — фокусировка; вид урона можно сменить на вид из другого заклинания книги того же круга, что и ячейка',
         },
         {
             id: 'manifest-mind', n: 'Пробуждение разума', en: 'Manifest Mind',
             acts: [
                 { id: 'manifest-mind', n: 'Проявить разум', cost: 'bonus', range: 60, use: { n: 1, on: 'long' }, payAlt: [{ slot: 'any' }], eff: { dur: 'special', quit: 'bonus', acts: [{ id: 'manifest-mind-move', n: 'Сдвинуть дух книги', cost: 'bonus', range: 300, note: 'до 30 футов в свободное место, которое видите вы или он; сквозь существ, но не сквозь предметы' }] }, note: 'пропадает дальше 300 футов, от «Рассеивания магии», если книга уничтожена; отпустить — бонусным действием' },
-                { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', when: 'cast', if: 'cls:wizard & act:manifest-mind', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
+                { id: 'manifest-mind-cast', n: 'Заклинание из места разума', cost: 'free', spot: 'window', when: 'cast', if: 'cls:wizard & act:manifest-mind', use: { n: 'pb', on: 'long' }, note: 'заклинание волшебника в свой ход — как из места духа книги' },
             ],
         },
         {
             id: 'master-scrivener', n: 'Мастер скриптория', en: 'Master Scrivener',
-            acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', use: { n: 1, on: 'long' }, note: 'в конце продолжительного отдыха: заклинание 1–2 круга из книги со временем 1 действие, на круг выше; читаете только вы, действием; пропадает после накладывания или следующего продолжительного отдыха' }],
+            acts: [{ id: 'master-scrivener', n: 'Написать свиток', cost: 'free', spot: 'window', use: { n: 1, on: 'long' }, note: 'в конце продолжительного отдыха: заклинание 1–2 круга из книги со временем 1 действие, на круг выше; читаете только вы, действием; пропадает после накладывания или следующего продолжительного отдыха' }],
         },
         {
             id: 'one-with-the-word', n: 'Единство со словом', en: 'One with the Word',
             mods: [{ k: 'adv.skill-arcana' }],
-            acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', when: 'damage', if: 'act:manifest-mind', ends: 'manifest-mind', use: { n: 1, on: 'long' }, roll: '3d6', less: 'all', note: 'только когда дух книги проявлен; весь урон этого удара пропадает; книга теряет заклинания суммой кругов не меньше выпавшего' }],
+            acts: [{ id: 'one-with-the-word', n: 'Единство со словом', cost: 'reaction', spot: 'window', when: 'damage', if: 'act:manifest-mind', ends: 'manifest-mind', use: { n: 1, on: 'long' }, roll: '3d6', less: 'all', note: 'только когда дух книги проявлен; весь урон этого удара пропадает; книга теряет заклинания суммой кругов не меньше выпавшего' }],
         },
     ],
 };

@@ -9,7 +9,7 @@ const LUNAR = {
 const PHASE = (ph) => `mode:lunar-phase=${ph}`;
 const PHASE_SCHOOLS = { full: 'abjuration|divination', new: 'enchantment|necromancy', crescent: 'illusion|transmutation' };
 const phenomenon = (ph, more) => ({
-    id: `lunar-phenomenon-${ph}`, cost: 'bonus', if: PHASE(ph), use: { n: 1, on: 'long' }, payAlt: [{ res: 'sorcery-points', n: 5 }], ...more,
+    id: `lunar-phenomenon-${ph}`, cost: 'bonus', spot: 'bar', if: PHASE(ph), use: { n: 1, on: 'long' }, payAlt: [{ res: 'sorcery-points', n: 5 }], ...more,
 });
 export const lunarSorcery = {
     id: 'lunar-sorcery', n: 'Лунное чародейство', en: 'Lunar Sorcery', book: 'dsotdq', cls: SORC,
@@ -48,7 +48,7 @@ export const lunarSorcery = {
                 { k: 'res.necro', if: PHASE('crescent') }, { k: 'res.rad', if: PHASE('crescent') },
             ],
             acts: [{
-                    id: 'lunar-empowerment-light', n: 'Лунный свет', cost: 'bonus', if: PHASE('full'),
+                    id: 'lunar-empowerment-light', n: 'Лунный свет', cost: 'bonus', spot: 'bar', if: PHASE('full'),
                     eff: { id: 'lunar-light', dur: 'disp', tags: ['light'], mods: [{ k: 'adv.skill-investigation', if: PHASE('full') }, { k: 'adv.skill-perception', if: PHASE('full') }] }, note: 'яркий свет 10 футов и тусклый ещё 10; преимущество Анализа и Восприятия — пока в этом свете (союзники по выбору тоже)',
                 }],
         },

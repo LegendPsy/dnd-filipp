@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/astral.js
-import { el, btn, useBtn } from './parts.js';
+import { el, useBtn } from './parts.js';
 import { rollTile, softBtn, stripBar } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { fromTo } from '../nums.js';
@@ -14,6 +14,7 @@ import { SKILLS } from '../../format/dict.js';
 import { ASTRAL } from '../../core/places.js';
 import { ARMS, FACE, WAKE, astralNow, figure, hasAstral, monkLvl, partsN } from '../astral.js';
 import { atkCard, hpSheet, noLine } from './fight.js';
+import { row as line } from './own-kit.js';
 const actOf = (ctx, id) => (ctx.sheet.acts || []).find((a) => a.id === id);
 export function astralBars(ctx) {
     if (!hasAstral(ctx))
@@ -84,12 +85,9 @@ export function astralSheet(ctx) {
                 fig.innerHTML = figure(x);
                 rows.replaceChildren();
                 const row = (name, text, price, st, o = {}) => {
-                    const b = o.tap ? btn('as-row', o.tap) : el('div', 'as-row');
-                    b.classList.toggle('is-on', st === true);
-                    b.classList.toggle('is-go', st === 'go');
+                    const b = line(name, st === true ? 'сейчас с вами' : price, text, o.tap, st === true ? 'is-on' : st === 'go' ? 'is-go' : '');
                     if (o.tap)
                         b.setAttribute('aria-pressed', String(st === 'go'));
-                    b.append(el('b', '', name), el('small', '', st === true ? 'сейчас с вами' : price), el('span', '', text));
                     if (o.more)
                         b.append(o.more);
                     rows.append(b);

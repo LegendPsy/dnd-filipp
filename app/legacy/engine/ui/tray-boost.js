@@ -368,7 +368,7 @@ export function pairAfter(m, list) {
 export { REST_WHEN };
 export const AFTER_EVENT = ({ check: 'fail-check', skill: 'fail-check', init: 'fail-check', save: 'fail-save', death: 'fail-save', conc: 'fail-save' });
 export function afterWill(rules, hero, sh, q) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o;
     const evs = q.kind === 'attack'
         ? [{ t: 'attack', with: (_b = (_a = q.attack) === null || _a === void 0 ? void 0 : _a.uid) !== null && _b !== void 0 ? _b : (_c = q.attack) === null || _c === void 0 ? void 0 : _c.with }, { t: 'miss', with: (_e = (_d = q.attack) === null || _d === void 0 ? void 0 : _d.uid) !== null && _e !== void 0 ? _e : (_f = q.attack) === null || _f === void 0 ? void 0 : _f.with }]
         : AFTER_EVENT[q.kind] ? [{ t: AFTER_EVENT[q.kind] }] : [];
@@ -386,8 +386,6 @@ export function afterWill(rules, hero, sh, q) {
                 out.push({ id: o.id, n: o.n });
         }
     }
-    if ((((_q = (_p = hero.state) === null || _p === void 0 ? void 0 : _p.dice) === null || _q === void 0 ? void 0 : _q.portent) || []).length && (sh.acts || []).some((a) => a.id === 'portent') && !out.some((x) => x.id === 'portent'))
-        out.push({ id: 'portent', n: 'Знамение' });
     return out;
 }
 export function actWays(jj, cmd, rules) {
@@ -929,7 +927,7 @@ function rollW(f) {
     return /^\d+$/.test(s) ? `+${s}` : s || 'кость';
 }
 export function afterItems(ctx, roll, t, extra = {}, then) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
     const out = [];
     const sh = ctx.sheet;
     for (const o of offers(ctx.hero, { t, roll, ...extra }, ctx.rules).list) {
@@ -970,19 +968,6 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
                 tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
                 throw: re || hook === 'lucky' || (hook === 'add-to-roll' && /d/.test(String((_j = o.roll) !== null && _j !== void 0 ? _j : ''))),
             });
-    }
-    const e = (ctx.hero.log || []).find((x) => x.id === roll);
-    const view = (sh.acts || []).find((a) => a.id === 'portent');
-    if (e && e.nat !== undefined && view) {
-        const tx = actText(view);
-        for (const v of [...new Set((((_l = (_k = ctx.hero.state) === null || _k === void 0 ? void 0 : _k.dice) === null || _l === void 0 ? void 0 : _l.portent) || []))]) {
-            out.push({
-                key: 'portent:' + v, n: `Знамение ${v}`, what: `к20 станет ${v}`, cost: ['число знамения'],
-                text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : '', src: view.src,
-                cmd: { t: 'use', act: 'portent', opts: { v, roll } }, throw: false,
-                tile: tileOf(ctx, { kind: 'act', act: view }), way: String(v),
-            });
-        }
     }
     return out.concat(t === 'miss' ? [] : inspItems(ctx, roll), takeItems(ctx, roll));
 }

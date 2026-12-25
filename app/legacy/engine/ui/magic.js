@@ -50,11 +50,11 @@ export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     return box;
 }
 export function magicOf(ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const s = ctx.sheet;
     const rules = ctx.rules;
     const acts = actsOnce(ctx.hero, { ...s, acts: (s.acts || []).filter((a) => !wornAct(s, a.id)) }, rules);
-    const whole = !!s.bookNo;
+    const whole = !!s.whole;
     const own = new Set(acts.map((a) => { var _a; return ((_a = a.one) === null || _a === void 0 ? void 0 : _a.id) || a.res || a.id; }));
     const spellRes = new Set((s.spells || []).map((x) => x.res).filter(Boolean));
     const pools = new Map();
@@ -70,19 +70,21 @@ export function magicOf(ctx) {
     const items = new Map();
     const astral = hasAstral(ctx);
     for (const a of acts) {
+        if (((_f = (_e = rules.acts.get(a.id)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.spot) === 'window')
+            continue;
         if (astral && (a.id === FACE || a.id === WAKE))
             continue;
-        if (((_e = a.src) === null || _e === void 0 ? void 0 : _e.kind) === 'item') {
+        if (((_g = a.src) === null || _g === void 0 ? void 0 : _g.kind) === 'item') {
             if (a.ok === false)
                 continue;
             const uid = a.item || a.src.uid;
-            const it = (((_f = ctx.hero.bag) === null || _f === void 0 ? void 0 : _f.items) || []).find((x) => x.uid === uid);
+            const it = (((_h = ctx.hero.bag) === null || _h === void 0 ? void 0 : _h.items) || []).find((x) => x.uid === uid);
             if (!items.has(uid))
-                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_g = s.charges) === null || _g === void 0 ? void 0 : _g[uid] });
+                items.set(uid, { uid, n: it ? nameOf(ctx, it) : a.src.n, acts: [], ch: (_j = s.charges) === null || _j === void 0 ? void 0 : _j[uid] });
             const x = items.get(uid);
             x === null || x === void 0 ? void 0 : x.acts.push(a);
             if (x && it && spendsSelf(a))
-                x.q = (_h = it.n) !== null && _h !== void 0 ? _h : 1;
+                x.q = (_k = it.n) !== null && _k !== void 0 ? _k : 1;
             continue;
         }
         const payRes = (p) => ([]).concat(p.res || []).find((id) => pools.has(id)) || '';
@@ -90,11 +92,11 @@ export function magicOf(ctx) {
         const kin = [...pools.values()].find((p) => { var _a; return p.src && p.src === ((_a = a.src) === null || _a === void 0 ? void 0 : _a.id); });
         const psi = psiOf(ctx, a);
         if (psi && pools.has(psi.pool))
-            (_j = pools.get(psi.pool)) === null || _j === void 0 ? void 0 : _j.acts.push({ a, price: psi.price || null });
+            (_l = pools.get(psi.pool)) === null || _l === void 0 ? void 0 : _l.acts.push({ a, price: psi.price || null });
         else if (elementOf(ctx, a))
             elements.push(a);
         else if (pay)
-            (_k = pools.get(payRes(pay))) === null || _k === void 0 ? void 0 : _k.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
+            (_m = pools.get(payRes(pay))) === null || _m === void 0 ? void 0 : _m.acts.push({ a, price: typeof pay.n === 'number' ? pay.n : null, per: typeof pay.n === 'string' && /^max\(1,\s*slot\)$/.test(pay.n) ? 'за круг' : '' });
         else if (kin)
             kin.acts.push({ a, price: null });
         else
@@ -107,35 +109,23 @@ export function magicOf(ctx) {
             continue;
         if (!spells.has(sp.id))
             spells.set(sp.id, { rec, sp, srcs: [] });
-        (_l = spells.get(sp.id)) === null || _l === void 0 ? void 0 : _l.srcs.push(sp);
+        (_o = spells.get(sp.id)) === null || _o === void 0 ? void 0 : _o.srcs.push(sp);
     }
-    const book = [];
-    for (const [cls, list] of Object.entries(s.book || {})) {
-        for (const id of (list)) {
-            const rec = rules.spells.get(id);
-            if (rec && !spells.has(id) && !book.some((b) => b.rec.id === id))
-                book.push({ rec, cls, ...(rec.ritual && whole ? { no: s.bookNo(rec, cls) } : {}) });
-        }
-    }
-    book.sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
     const feats = foeFeats(s, (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
     const out = {
-        pools: [...pools.values()], solo, elements, items: [...items.values()], book, feats,
+        pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
         slots: (s.slots || []).filter((x) => x.max > 0), pact: s.pact,
         form: null,
     };
-    if (s.body) {
+    if (s.body)
         out.pools = out.pools.filter((p) => p.acts.length);
-        if (!s.shows.spells)
-            out.book = [];
-    }
     const f = formNow(ctx);
     if (!f)
         return out;
     out.form = { n: f.n };
-    const beast = (((_m = rules.creatures.get(f.id)) === null || _m === void 0 ? void 0 : _m.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
+    const beast = (((_p = rules.creatures.get(f.id)) === null || _p === void 0 ? void 0 : _p.traits) || []).map((t) => ({ id: t.id, n: t.n, note: t.note, beast: true }));
     out.feats = [...beast, ...out.feats];
     return out;
 }
