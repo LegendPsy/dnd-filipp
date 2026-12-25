@@ -110,7 +110,7 @@ export const summoned = [
     },
     {
         id: 'steel-defender', n: 'Стальной защитник', en: 'Steel Defender', book: 'tce', size: 'medium', type: 'construct', align: 'none',
-        ac: 15, acNote: 'природный доспех', hp: '2 + mod.int + 5 * lvl.artificer', hd: '(lvl.artificer)d8', speed: { walk: 40 },
+        ac: 'step(lvl.artificer, 3:15, 15:17)', acNote: 'природный доспех', hp: '2 + mod.int + 5 * lvl.artificer', hd: '(lvl.artificer)d8', speed: { walk: 40 },
         ab: { str: 14, dex: 12, con: 14, int: 4, wis: 10, cha: 6 },
         saves: { dex: '1 + pb', con: '2 + pb' }, skills: { athletics: '2 + pb', perception: '2 * pb' },
         imm: ['poi'], cimm: ['charmed', 'exhaustion', 'poisoned'],
@@ -121,7 +121,7 @@ export const summoned = [
             { id: 'defender-repair', n: 'Починка', cost: 'action', heal: '2d8 + pb', use: { n: 3, on: 'long' }, note: 'восстанавливает хиты себе или конструкту либо предмету в 5 футах' },
             mended('defender'),
         ],
-        reactions: [{ id: 'defender-deflect', n: 'Отвести атаку', cost: 'reaction', when: 'ally-attacked', note: 'помеха на бросок атаки существа в 5 футах, если атакуют не защитника' }],
+        reactions: [{ id: 'defender-deflect', n: 'Отвести атаку', cost: 'reaction', when: 'ally-attacked', note: 'помеха на бросок атаки существа в 5 футах, если атакуют не защитника; с 15 уровня изобретателя атакующий получает 1к4 + ваш Интеллект силовым полем' }],
         note: 'ходит сразу после вас; без вашего приказа бонусным действием только Уклоняется; понимает ваши языки. Погиб — оживить «Починкой» за 1 минуту или новый после продолжительного отдыха',
     },
     {

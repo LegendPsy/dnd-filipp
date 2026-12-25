@@ -4,6 +4,12 @@ import { ICON, GLYPH, COLORS } from './res-icons.js';
 import { PSI_POOLS } from '../core/places.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
+export function spentWords(r) {
+    const on = ([]).concat((r === null || r === void 0 ? void 0 : r.on) || []);
+    if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x)))
+        return 'уже было в этот ход';
+    return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
+}
 export function backWords(r) {
     const on = [].concat((r === null || r === void 0 ? void 0 : r.on) || []);
     if (on.includes('short'))

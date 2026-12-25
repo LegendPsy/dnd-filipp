@@ -5,7 +5,7 @@ import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => { var _a, _b; return (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.charges) !== null && _b !== void 0 ? _b : rec === null || rec === void 0 ? void 0 : rec.charges; };
 export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
-export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
+export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see', 'paid']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
     const ref = (choice, field) => {
@@ -75,8 +75,14 @@ export function stateToken(t, s) {
         case 'sum':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.sum) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
+        case 'paid':
+            ok = s.paid ? t.vals.some((v) => { var _a; return !!((_a = s.paid) === null || _a === void 0 ? void 0 : _a.has(v)); }) : undefined;
+            break;
         case 'have':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.have) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
+        case 'bag':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.bag) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
         case 'mode':
             ok = t.vals.some((v) => {

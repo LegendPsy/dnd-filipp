@@ -87,7 +87,7 @@ export const artificer = {
             choose: [{ id: 'spell-storing-spell', n: 'Заклинание в хранилище', from: { spells: { lists: [ARTIFICER], lvl: [1, 2], time: 'action' } }, count: 1, swap: 'long', use: { n: 'max(2, 2 * mod.int)', on: 'long' } }],
             note: 'накладывается из предмета без ячейки; вызывает любой держащий вещь, действием, вашими Сл и атакой; концентрация — на нём; новое сохранение стирает прежнее',
         },
-        { id: 'magic-item-savant', n: 'Учёный по магическим предметам', en: 'Magic Item Savant', mods: [{ k: 'x.attune', v: 5 }], note: 'требования класса, расы, заклинания и уровня у волшебных вещей вас не касаются' },
+        { id: 'magic-item-savant', n: 'Учёный по магическим предметам', en: 'Magic Item Savant', mods: [{ k: 'x.attune', v: 5 }, { k: 'x.anyitem', v: 1 }], note: 'требования класса, расы, заклинания и уровня у волшебных вещей вас не касаются' },
         { id: 'magic-item-master', n: 'Мастер в обращении с магическими предметами', en: 'Magic Item Master', mods: [{ k: 'x.attune', v: 6 }] },
         {
             id: 'soul-of-artifice', n: 'Душа изобретения', en: 'Soul of Artifice',

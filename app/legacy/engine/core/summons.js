@@ -186,12 +186,16 @@ export function summonRoll(c, sum, via, owner, more, meta) {
     c.dirty();
 }
 export function putSummons(c, o) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const x = c.rules.creatures.get(o.creature);
     if (!x)
         c.no('unknown', 'Такого существа нет в правилах');
     const st = c.st;
-    if (o.fresh)
+    const same = (c.st.sum || []).filter((s) => s.via === o.via);
+    if (o.fresh && ((_a = o.max) !== null && _a !== void 0 ? _a : 1) > 1)
+        for (const s of same.slice(0, Math.max(0, same.length + ((_b = o.n) !== null && _b !== void 0 ? _b : 1) - (o.max))))
+            dropOne(c, s.uid, 'gone');
+    else if (o.fresh)
         summonsGone(c, [o.via]);
     if (o.group)
         for (const s of [...(st.sum || [])])
@@ -205,8 +209,8 @@ export function putSummons(c, o) {
         proto.cls = o.cls;
     if (o.pick)
         proto.pick = o.pick;
-    const turn = (_a = o.turn) !== null && _a !== void 0 ? _a : TURN_DEFAULT;
-    const order = (_b = o.order) !== null && _b !== void 0 ? _b : ORDER_DEFAULT;
+    const turn = (_c = o.turn) !== null && _c !== void 0 ? _c : TURN_DEFAULT;
+    const order = (_d = o.order) !== null && _d !== void 0 ? _d : ORDER_DEFAULT;
     if (turn !== TURN_DEFAULT)
         proto.turn = turn;
     if (order !== ORDER_DEFAULT)
@@ -216,7 +220,7 @@ export function putSummons(c, o) {
     for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl']))
         if (o[k] !== undefined)
             proto[k] = o[k];
-    if ((_c = looseRule(c, o.via)) === null || _c === void 0 ? void 0 : _c.start)
+    if ((_e = looseRule(c, o.via)) === null || _e === void 0 ? void 0 : _e.start)
         proto.loose = true;
     if (o.kind === 'familiar') {
         if (hasFeat(c, 'pact-of-the-chain'))
@@ -224,21 +228,21 @@ export function putSummons(c, o) {
         if (hasFeat(c, 'investment-of-the-chain-master'))
             proto.invest = true;
     }
-    let hp = (_d = o.hp) !== null && _d !== void 0 ? _d : x.hpAvg;
+    let hp = (_f = o.hp) !== null && _f !== void 0 ? _f : x.hpAvg;
     if (o.hp !== undefined)
         proto.hpMax = o.hp;
     if (hp === undefined) {
         try {
-            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_e = proto.slot) !== null && _e !== void 0 ? _e : 0 })));
+            hp = Math.floor(average(substOf(c, proto)(x.hp), c.vars(ownerOf(proto), { slot: (_g = proto.slot) !== null && _g !== void 0 ? _g : 0 })));
         }
-        catch (_j) {
+        catch (_l) {
             hp = 1;
         }
     }
     if (proto.hpMin !== undefined)
         hp = Math.max(hp, numOf(c, proto, proto.hpMin));
     const more = summonBoost(c, x, o.via, o.as);
-    const thp = Math.max((_f = o.thp) !== null && _f !== void 0 ? _f : 0, (_g = more.thp) !== null && _g !== void 0 ? _g : 0);
+    const thp = Math.max((_h = o.thp) !== null && _h !== void 0 ? _h : 0, (_j = more.thp) !== null && _j !== void 0 ? _j : 0);
     if (more.hp) {
         hp += more.hp;
         proto.hpMax = hp;
@@ -246,7 +250,7 @@ export function putSummons(c, o) {
     if (more.dmgAdd)
         proto.dmgAdd = more.dmgAdd;
     const uids = [];
-    for (let i = 0; i < ((_h = o.n) !== null && _h !== void 0 ? _h : 1); i++) {
+    for (let i = 0; i < ((_k = o.n) !== null && _k !== void 0 ? _k : 1); i++) {
         const uid = newUid(st.sum.map((s) => s.uid));
         const one = { uid, ...structuredClone(proto), hp: { cur: hp, temp: thp } };
         st.sum.push(one);
@@ -287,7 +291,7 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
         return;
     }
     putSummons(c, {
-        ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep,
+        ...plan, ...summonMeta(sum), via, slot: meta.slot, cls: meta.cls, turn: sum.turn, order: sum.order, fresh: !sum.keep, max: sum.max !== undefined ? c.num(sum.max, owner, more) : undefined,
         thp: sum.thp !== undefined ? c.num(sum.thp, owner, more) : undefined,
         hp: sum.hp !== undefined ? c.num(sum.hp, owner, more) : undefined,
         ctrl: sum.ctrl !== undefined ? ctrlFor(sum.ctrl, slot) : undefined,
@@ -771,7 +775,7 @@ export function summonTurn(c, cmd) {
     c.emit('summon.turn', { uid: s.uid });
     c.dirty();
 }
-function takeAttack(c) {
+export function takeAttack(c) {
     var _a;
     const t = c.st.turn;
     if ((((_a = t.used) === null || _a === void 0 ? void 0 : _a.atk) || 0) > 0)

@@ -46,10 +46,10 @@ export const cavalier = {
         {
             id: 'unwavering-mark', n: 'Непоколебимая метка', en: 'Unwavering Mark',
             acts: [
-                { id: 'unwavering-mark', n: 'Метка', cost: 'auto', if: 'atk:melee & atk:weapon', when: 'my-hit', note: 'рукопашная атака оружием; помеченный в 5 футах от тебя атакует не тебя с помехой' },
+                { id: 'unwavering-mark', n: 'Метка', cost: 'auto', if: 'atk:melee & atk:weapon', when: 'my-hit', note: 'рукопашная атака оружием; помеченный в 5 футах от вас атакует всех, кроме вас, с помехой' },
                 {
                     id: 'unwavering-strike', n: 'Удар по метке', cost: 'bonus', if: 'turn:own', use: { n: 'max(1, mod.str)', on: 'long' }, grant: { n: 1, only: 'melee-weapon', adv: true, dmg: [{ d: 'clvl / 2', t: 'weapon' }] },
-                    note: 'помеченный ранил не тебя; атака с преимуществом; к урону прибавляется половина уровня воина',
+                    note: 'помеченный ранил не вас; атака с преимуществом; к урону прибавляется половина уровня воина',
                 },
             ],
         },
@@ -60,9 +60,11 @@ export const cavalier = {
         { id: 'hold-the-line', n: 'Держать строй', en: 'Hold the Line', note: 'провоцированная атака уже при перемещении на 5 футов в досягаемости; попадание — скорость цели 0 до конца хода' },
         {
             id: 'ferocious-charger', n: 'Свирепый натиск', en: 'Ferocious Charger',
-            acts: [{ id: 'ferocious-charger', n: 'Свирепый натиск', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'str', dc: '8 + pb + mod.str' }, cond: [{ id: 'prone' }], note: 'перед атакой прошёл 10 футов по прямой; раз в ход' }],
+            acts: [{ id: 'ferocious-charger', n: 'Свирепый натиск', cost: 'free', when: 'my-hit', if: 'turn:own', use: { n: 1, on: 'turn' }, save: { ab: 'str', dc: '8 + pb + mod.str' }, cond: [{ id: 'prone' }], note: 'перед атакой вы прошли 10 футов по прямой; раз в ход' }],
         },
-        { id: 'vigilant-defender', n: 'Бдительный защитник', en: 'Vigilant Defender', note: 'особая реакция в ход каждого другого существа, только для провоцированной атаки' },
+        { id: 'vigilant-defender', n: 'Бдительный защитник', en: 'Vigilant Defender',
+            acts: [{ id: 'vigilant-defender', n: 'Провоцированная атака защитника', cost: 'free', if: 'turn:other', grant: { n: 1, only: 'melee' }, note: 'особая реакция: провоцированная атака раз в ход каждого другого существа; обычную реакцию не тратит, но в тот же ход с ней не сочетается' }],
+            note: 'особая реакция в ход каждого другого существа, только для провоцированной атаки' },
     ],
 };
 export const samurai = {
@@ -80,10 +82,12 @@ export const samurai = {
         {
             id: 'elegant-courtier', n: 'Элегантный придворный', en: 'Elegant Courtier',
             mods: [{ k: 'skill.persuasion', v: 'mod.wis' }, { k: 'save.prof.wis' }],
-            note: 'если спасбросками Мудрости уже владел — Интеллекта или Харизмы',
+            note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
         },
         { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
-        { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike', note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },
+        { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike',
+            acts: [{ id: 'rapid-strike', n: 'Быстрый удар', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'одну атаку действия «Атака», которая была бы с преимуществом, бросьте без него: ещё одна атака оружием по той же цели' }],
+            note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },
         {
             id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',
             acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, cure: ['unconscious', 'prone'],

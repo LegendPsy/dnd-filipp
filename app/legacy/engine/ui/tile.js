@@ -15,7 +15,7 @@ import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
 import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
 import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
-import { resKind, costPips, resPipsEl, leftOf, SPENT_WORDS, backWords, timesWords } from './res.js';
+import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
@@ -174,7 +174,7 @@ export function actHint(ctx, a) {
     }
     const r = a.res ? (_c = ctx.sheet.res) === null || _c === void 0 ? void 0 : _c[a.res] : null;
     if (r)
-        return r.left ? '' : SPENT_WORDS;
+        return r.left ? '' : spentWords(r);
     const pay = (a.pay || [])[0];
     if ((pay === null || pay === void 0 ? void 0 : pay.res) === 'sorcery-points' || (pay === null || pay === void 0 ? void 0 : pay.also))
         return 'за единицы чародейства';
@@ -294,7 +294,7 @@ export function actGist(ctx, a) {
         return actHint(ctx, a);
     const own = tileRes(ctx, a);
     if (own && own.price === undefined && !own.r.left)
-        return SPENT_WORDS;
+        return spentWords(own.r);
     const w = effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0];
     if (w)
         return w;
@@ -389,7 +389,7 @@ function tileWhat(ctx, x) {
     if (a.one) {
         const g = a.one, r = ctx.sheet.res[g.id];
         const what = g.id === 'lay-on-hands' ? 'лечение или яд' : `на выбор из ${g.ways.length}`;
-        return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : SPENT_WORDS, res: { id: g.id, r }, pay: [],
+        return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : spentWords(r), res: { id: g.id, r }, pay: [],
             spent: !r.left || !g.ways.some((y) => costOpen(ctx, y.cost)) };
     }
     const cost = (_p = (_o = x.cost) !== null && _o !== void 0 ? _o : a.cost) !== null && _p !== void 0 ? _p : '';
@@ -474,7 +474,7 @@ export function tileMarks(ctx, t) {
             const charge = kind === 'charge';
             out.push({
                 k: 'left', mark: left,
-                say: r.left > 0 ? `${charge ? 'заряды: ' : lead}${leftOf(r.left, r.max)}` : (charge ? 'заряды кончились' : `${lead}${SPENT_WORDS}`),
+                say: r.left > 0 ? `${charge ? 'заряды: ' : lead}${leftOf(r.left, r.max)}` : (charge ? 'заряды кончились' : `${lead}${spentWords(r)}`),
                 title: charge ? 'Заряды вещи' : name || t.n,
                 text: [charge ? `Заряды этой вещи: ${leftOf(r.left, r.max)}.` : `Запас этого умения: ${leftOf(r.left, r.max)}.`,
                     r.max > 3 ? 'На плитке один знак и число рядом: столько осталось.' : 'Знак горит: запас есть. Погас: потрачен.', back].filter(Boolean).join(' '),

@@ -3,6 +3,7 @@
 import { MONK, KI_DC, ki, kiN, LIGHT_ENOUGH } from './parts.js';
 const MA = 'x.martial';
 const DRAGON_TYPES = ['acid', 'cold', 'fire', 'elec', 'poi'];
+const DRAGON_WORDS = { acid: 'Кислота', cold: 'Холод', fire: 'Огонь', elec: 'Электричество', poi: 'Яд' };
 export const longDeath = {
     id: 'way-of-the-long-death', n: 'Путь долгой смерти', en: 'Way of the Long Death', book: 'scag', page: 130, cls: MONK,
     levels: { 3: ['long-death-touch'], 6: ['hour-of-reaping'], 11: ['mastery-of-death'], 17: ['touch-of-the-long-death'] },
@@ -32,7 +33,7 @@ export const drunkenMaster = {
         { id: 'drunken-bonus-proficiencies', n: 'Дополнительные владения', en: 'Bonus Proficiencies', mods: [{ k: 'skill.prof.performance' }, { k: 'prof.tool.brewers-supplies' }] },
         {
             id: 'drunken-technique', n: 'Техника пьяницы', en: 'Drunken Technique',
-            acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
+            acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own & paid:flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
         },
         {
             id: 'tipsy-sway', n: 'Пьяная походка', en: 'Tipsy Sway',
@@ -41,9 +42,11 @@ export const drunkenMaster = {
         },
         {
             id: 'drunkards-luck', n: 'Удача пьяницы', en: "Drunkard's Luck",
-            acts: [{ id: 'drunkards-luck', n: 'Удача пьяницы', cost: 'free', pay: ki(2), note: 'до броска с помехой (проверка, атака, спасбросок): помеха снимается' }],
+            acts: [{ id: 'drunkards-luck', n: 'Удача пьяницы', cost: 'free', pay: ki(2), tgt: { self: 'only' }, eff: { id: 'drunkards-luck', dur: 'inst', mods: [{ k: 'nodis.d20' }] }, note: 'перед проверкой, атакой или спасброском с помехой: у этого броска помехи нет' }],
         },
-        { id: 'intoxicated-frenzy', n: 'Опьяняющая ярость', en: 'Intoxicated Frenzy', note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
+        { id: 'intoxicated-frenzy', n: 'Опьяняющая ярость', en: 'Intoxicated Frenzy',
+            acts: [{ id: 'intoxicated-frenzy', n: 'Опьяняющая ярость', cost: 'free', if: 'turn:own & paid:flurry-of-blows', use: { n: 1, on: 'turn' }, grant: { n: 3, only: 'unarmed', plus: true }, note: 'до трёх безоружных ударов сверх двух в Шквале, если каждый удар Шквала по другому существу' }],
+            note: 'Шквал ударов — до трёх атак сверху (всего пять), если каждая по другому существу в этот ход' },
     ],
 };
 const KENSEI_MELEE = LIGHT_ENOUGH.filter((w) => w.range === 'melee');
@@ -70,21 +73,21 @@ export const kensei = {
             id: 'kenseis-shot', n: 'Выстрел кэнсэя', en: "Kensei's Shot",
             acts: [{
                     id: 'kenseis-shot', n: 'Выстрел кэнсэя', cost: 'bonus', if: 'turn:own',
-                    eff: { id: 'kenseis-shot', dur: '1 round', end: 'turn-end', acts: [{ id: 'kenseis-shot-hit', n: 'Выстрел кэнсэя: попадание', cost: 'free', if: 'atk:ranged & atk:weapon', when: 'my-hit', dmg: [{ d: '1d4', t: 'weapon' }], note: 'дальнобойная атака оружием кэнсэя' }] },
+                    eff: { id: 'kenseis-shot', dur: '1 round', end: 'turn-end', acts: [{ id: 'kenseis-shot-hit', n: 'Выстрел кэнсэя: попадание', cost: 'free', if: 'atk:ranged & atk:weapon & item:kensei', when: 'my-hit', dmg: [{ d: '1d4', t: 'weapon' }], note: 'дальнобойная атака оружием кэнсэя' }] },
                 }],
         },
         {
             id: 'one-with-the-blade', n: 'Единство с клинком', en: 'One with the Blade',
-            acts: [{ id: 'deft-strike', n: 'Ловкий удар', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'weapon' }], note: 'попадание оружием кэнсэя' }],
+            acts: [{ id: 'deft-strike', n: 'Ловкий удар', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon & item:kensei', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'weapon' }], note: 'попадание оружием кэнсэя' }],
             note: 'атаки оружием кэнсэя считаются магическими (против сопротивления и иммунитета к немагическим)',
         },
         {
             id: 'sharpen-the-blade', n: 'Заострённый клинок', en: 'Sharpen the Blade',
-            acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min', weapon: { not: 'bonus' }, mods: [{ k: 'atk.weapon', v: 'n' }, { k: 'dmg.weapon', v: 'n' }] }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
+            acts: [{ id: 'sharpen-the-blade', n: 'Заострённый клинок', cost: 'bonus', pay: kiN(1, 3), eff: { id: 'sharpen-the-blade', dur: '1 min', weapon: { not: 'bonus', mine: 'monk.weapon' }, mods: [{ k: 'atk.weapon', v: 'n' }, { k: 'dmg.weapon', v: 'n' }] }, note: 'одно оружие кэнсэя: столько к атаке и урону, сколько потрачено ци; не на волшебное оружие с бонусом' }],
         },
         {
             id: 'unerring-accuracy', n: 'Безошибочная точность', en: 'Unerring Accuracy',
-            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own & atk:weapon & !atk:unarmed', use: { n: 1, on: 'turn' }, hook: 'reroll-fail', note: 'перебросить промах атакой оружием монаха' }],
+            acts: [{ id: 'unerring-accuracy', n: 'Безошибочная точность', cost: 'free', when: 'miss', if: 'turn:own & atk:weapon & !atk:unarmed & item:monk', use: { n: 1, on: 'turn' }, hook: 'reroll-fail', note: 'перебросить промах атакой оружием монаха' }],
         },
     ],
 };
@@ -106,7 +109,7 @@ export const sunSoul = {
         },
         {
             id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', en: 'Searing Sunburst',
-            acts: [{ id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным укрытием спасбросок не нужен' }],
+            acts: [{ id: 'searing-sunburst', n: 'Пылающий солнечный взрыв', cost: 'action', range: 150, area: { shape: 'sphere', size: 20 }, pay: [{ res: 'ki', n: 'n', min: 0, max: 3 }], save: { ab: 'con', dc: KI_DC }, dmg: [{ d: '(2 * n + 2)d6', t: 'rad' }], note: 'успех — урона нет; за непрозрачным полным укрытием спасбросок не нужен' }],
         },
         {
             id: 'sun-shield', n: 'Солнечный щит', en: 'Sun Shield',
@@ -121,15 +124,16 @@ export const mercy = {
         { id: 'implements-of-mercy', n: 'Орудия милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
         {
             id: 'hand-of-harm', n: 'Повреждающая рука', en: 'Hand of Harm',
-            acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(1), use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом' }],
+            acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(1), within: { by: 'flurry-of-blows', at: 11 }, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом; с 6 уровня цель ещё и отравлена до конца вашего следующего хода; с 11 уровня к удару Шквала — без ци' }],
         },
         {
             id: 'hand-of-healing', n: 'Исцеляющая рука', en: 'Hand of Healing',
-            acts: [{ id: 'hand-of-healing', n: 'Исцеляющая рука', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), heal: `1d(${MA}) + mod.wis` }],
+            acts: [{ id: 'hand-of-healing', n: 'Исцеляющая рука', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), within: { by: 'flurry-of-blows', take: 'step(clvl, 3:1, 11:5)' }, heal: `1d(${MA}) + mod.wis`, note: 'в Шквале ударов — вместо одного удара и без ци (с 11 уровня вместо любого из них)' }],
             note: 'в Шквале ударов один из ударов можно заменить Рукой исцеления без траты ци (с 11 уровня — оба)',
         },
         {
             id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
+            acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
             note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
         },
         { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
@@ -140,7 +144,7 @@ export const mercy = {
     ],
 };
 const ARMS_MODS = [
-    { k: 'unarmed.ab.wis' }, { k: 'unarmed.type.force' },
+    { k: 'unarmed.ab.wis' }, { k: 'unarmed.type.force' }, { k: 'unarmed.reach', v: 5, if: 'turn:own' },
     { k: 'check.str', v: 'max(0, mod.wis - mod.str)' }, { k: 'save.str', v: 'max(0, mod.wis - mod.str)' },
 ];
 const VISAGE_MODS = [{ k: 'sense.darkvision', v: 120 }, { k: 'adv.skill-insight' }, { k: 'adv.skill-intimidation' }];
@@ -167,14 +171,15 @@ export const astralSelf = {
             id: 'body-of-the-astral-self', n: 'Торс астрального тела', en: 'Body of the Astral Self',
             acts: [
                 { id: 'deflect-energy', n: 'Отражение энергии', cost: 'reaction', when: 'damage', if: `${BODY_ON} & type:acid|cold|fire|force|elec|snd`, roll: 'max(1, 1d10 + mod.wis)', less: 'roll', note: 'урон кислотой, холодом, огнём, силовым полем, электричеством или звуком меньше на выпавшее' },
-                { id: 'empowered-arms', n: 'Усиленные руки', cost: 'free', when: 'my-hit', if: `turn:own & ${BODY_ON}`, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'force' }], note: 'попадание руками астрального «я»' },
+                { id: 'empowered-arms', n: 'Усиленные руки', cost: 'free', when: 'my-hit', if: `turn:own & atk:unarmed & ${BODY_ON}`, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA})`, t: 'force' }], note: 'попадание руками астрального «я»' },
             ],
         },
         {
             id: 'awakened-astral-self', n: 'Пробуждение астрального тела', en: 'Awakened Astral Self',
             acts: [{
                     id: 'awakened-astral-self', n: 'Пробуждение астрального тела', cost: 'bonus', pay: ki(5),
-                    eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', over: ['arms-of-the-astral-self', 'visage-of-the-astral-self'], mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }] },
+                    eff: { id: 'awakened-astral-self', dur: '10 min', end: 'incapacitated', over: ['arms-of-the-astral-self', 'visage-of-the-astral-self'], mods: [...ARMS_MODS, ...VISAGE_MODS, { k: 'ac', v: 2 }],
+                        acts: [{ id: 'astral-barrage', n: 'Астральный натиск', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'unarmed' }, note: 'третья атака в действии «Атака», если все три — астральными руками' }] },
                     note: 'руки, лик и тело вместе; действием Атака — три атаки руками вместо двух; кончается, если вы недееспособны',
                 }],
         },
@@ -188,11 +193,14 @@ export const ascendantDragon = {
     feats: [
         {
             id: 'breath-of-the-dragon', n: 'Дыхание дракона', en: 'Breath of the Dragon',
-            acts: [{ id: 'breath-of-the-dragon', n: 'Дыхание дракона', cost: 'free', if: 'turn:own', use: { n: 'pb', on: 'long' }, payAlt: ki(2), ...BREATH, note: 'вместо одной атаки действия Атака; конус 20 футов или линия 30 футов шириной 5 (на выбор); вид урона на выбор' }],
+            acts: [{ id: 'breath-of-the-dragon', n: 'Дыхание дракона', cost: 'action', instead: 'attack', if: 'turn:own', use: { n: 'pb', on: 'long' }, payAlt: ki(2), ...BREATH, note: 'вместо одной атаки действия Атака; конус 20 футов или линия 30 футов шириной 5 (на выбор); вид урона на выбор' }],
         },
         {
             id: 'draconic-disciple', n: 'Ученик дракона', en: 'Draconic Disciple',
-            acts: [{ id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' }],
+            acts: [
+                { id: 'draconic-strike', n: 'Драконий удар', cost: 'free', tgt: { self: 'only' }, eff: { id: 'draconic-strike', dur: 'disp', pick: DRAGON_TYPES.map((t) => ({ id: t, n: DRAGON_WORDS[t], mods: [{ k: `unarmed.type.${t}` }] })) }, note: 'урон ваших безоружных ударов становится этого вида, пока не смените или не снимете' },
+                { id: 'draconic-presence', n: 'Драконье присутствие', hook: 'reroll-fail', cost: 'reaction', when: 'fail-check', ifOk: true, use: { n: 1, on: 'long' }, note: 'только Запугивание или Убеждение; использование тратится, только если провал стал успехом' },
+            ],
             choose: [{ id: 'tongue-of-dragons', n: 'Язык драконов', from: { langs: 'any' }, count: 1 }],
             note: 'Драконий удар: урон безоружным ударом можно сменить на кислоту, холод, огонь, электричество или яд',
         },
@@ -226,7 +234,7 @@ export const ascendantDragon = {
             mods: [{ k: 'sense.blindsight', v: 10 }],
             acts: [
                 {
-                    id: 'augment-breath', n: 'Усиленное дыхание', cost: 'free', if: 'turn:own', pay: [{ res: 'breath-of-the-dragon', n: 1 }, { res: 'ki', n: 1 }], payAlt: ki(3),
+                    id: 'augment-breath', n: 'Усиленное дыхание', cost: 'action', instead: 'attack', if: 'turn:own', pay: [{ res: 'breath-of-the-dragon', n: 1 }, { res: 'ki', n: 1 }], payAlt: ki(3),
                     area: { shape: 'cone', size: 60 }, save: { ab: 'dex', dc: KI_DC, half: true }, dmg: [{ d: `4d(${MA})`, t: DRAGON_TYPES }],
                     note: 'Дыхание дракона с доплатой 1 ци: конус 60 футов или линия 90 футов шириной 5',
                 },

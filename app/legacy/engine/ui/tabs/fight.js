@@ -3919,11 +3919,12 @@ export function actSheet(ctx, a, note, done) {
                     return;
                 actSheet(ctx, a, said, r);
             };
-            const next = done ? tableNext(ctx, done) : null;
-            if (next) {
-                const go = useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` });
-                go.dataset.more = '';
-                top.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), go);
+            const rolled = done ? tableNext(ctx, done) : [];
+            if (rolled.length) {
+                const line = tableLine(ctx, a, rolled);
+                for (const b of line.slice(1))
+                    b.dataset.more = '';
+                top.append(...line);
                 return;
             }
             if (def.cost === 'auto' || a.cost === 'auto') {
@@ -3978,8 +3979,8 @@ function actDone(ctx, flow, a, say, r) {
     if (what)
         flow.append(el('p', 'drawer-foot act-what', what));
     const next = tableNext(ctx, r);
-    if (next) {
-        flow.append(el('p', 'drawer-foot', `Выпало: «${actN(next)}». Заряд уже потрачен.`), useBtn(() => actSheet(ctx, next), { label: `Открыть «${actN(next)}»` }));
+    if (next.length) {
+        flow.append(...tableLine(ctx, a, next));
         return;
     }
     actAfter(ctx, flow, a, r);
@@ -4017,14 +4018,29 @@ export function tableWords(ctx, r) {
     return row ? ` По таблице: ${row[2]}.` : '';
 }
 function tableNext(ctx, r) {
-    var _a;
-    const id = (_a = tableRow(ctx, r)) === null || _a === void 0 ? void 0 : _a[3];
-    return id ? (ctx.sheet.acts || []).find((a) => a.id === id) || null : null;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    if (((_g = (_f = (_e = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, (_d = (_c = r === null || r === void 0 ? void 0 : r.out) === null || _c === void 0 ? void 0 : _c.use) === null || _d === void 0 ? void 0 : _d.act)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.rows) === 'stock')
+        return [];
+    const one = (_h = tableRow(ctx, r)) === null || _h === void 0 ? void 0 : _h[3];
+    const ids = ((_k = (_j = r === null || r === void 0 ? void 0 : r.out) === null || _j === void 0 ? void 0 : _j.use) === null || _k === void 0 ? void 0 : _k.rows) || (one ? [one] : []);
+    return ids.map((id) => (ctx.sheet.acts || []).find((a) => a.id === id)).filter(Boolean);
+}
+function tableLine(ctx, a, next) {
+    if (next.length === 1) {
+        const paid = (a.pay || []).some((p) => p.charges !== undefined) ? ' Заряд уже потрачен.' : '';
+        return [el('p', 'drawer-foot', `Выпало: «${actN(next[0])}».${paid}`), useBtn(() => actSheet(ctx, next[0]), { label: `Открыть «${actN(next[0])}»` })];
+    }
+    const said = next.length === 2 ? `Выпало: «${actN(next[0])}» и «${actN(next[1])}». Выберите одно.` : 'На обеих костях одно и то же: выберите любую строку таблицы.';
+    const wrap = el('div', 'ft-types');
+    wrap.append(...next.map((x) => softBtn(actN(x), () => actSheet(ctx, x))));
+    return [el('p', 'drawer-foot', said), wrap];
 }
 function tableRow(ctx, r) {
-    var _a, _b, _c, _d, _e;
-    const id = (_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.act;
-    const def = id ? (_e = (_d = (_c = ctx.rules.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, id)) === null || _e === void 0 ? void 0 : _e.a : null;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    if (((_c = (_b = (_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rows) === null || _c === void 0 ? void 0 : _c.length) > 1)
+        return null;
+    const id = (_e = (_d = r === null || r === void 0 ? void 0 : r.out) === null || _d === void 0 ? void 0 : _d.use) === null || _e === void 0 ? void 0 : _e.act;
+    const def = id ? (_h = (_g = (_f = ctx.rules.acts) === null || _f === void 0 ? void 0 : _f.get) === null || _g === void 0 ? void 0 : _g.call(_f, id)) === null || _h === void 0 ? void 0 : _h.a : null;
     if (!(def === null || def === void 0 ? void 0 : def.table))
         return null;
     const die = (r.out.use.rolls || []).map((x) => logOf(ctx, x)).find((e) => (e === null || e === void 0 ? void 0 : e.kind) === 'die');

@@ -280,7 +280,8 @@ export function fightPlaces(hero, sheet, rules) {
     const pools = [...users.keys()].filter((id) => { var _a; return (((_a = users.get(id)) === null || _a === void 0 ? void 0 : _a.length) || 0) > 1; });
     const ki = elements.length ? pools.filter((id) => String(id) === 'ki') : [];
     const order = [...ki, 'own', 'none', ...pools.filter((id) => !ki.includes(id))];
-    const rank = (x) => order.indexOf(x.g || 'none');
+    const drawn = (x) => { var _a, _b, _c, _d; return !!((_d = (_c = (_b = rules.acts.get((_a = x.act) === null || _a === void 0 ? void 0 : _a.from)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.eff) === null || _d === void 0 ? void 0 : _d.rows); };
+    const rank = (x) => (drawn(x) ? 0.5 : order.indexOf(x.g || 'none'));
     const body = (x) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.form) ? 0 : 1); };
     const auto = cls.map((x, i) => ({ x, i })).sort((a, b) => a.x.rank - b.x.rank || rank(a.x) - rank(b.x) || body(a.x) - body(b.x) || a.i - b.i).map((y) => y.x);
     const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));

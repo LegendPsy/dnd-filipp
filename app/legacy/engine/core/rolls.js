@@ -50,6 +50,7 @@ export function rollInfo(sheet, q) {
     const adv = found('adv');
     const dis = found('dis');
     const noadv = found('noadv');
+    const nodis = found('nodis').length > 0;
     const hints = sheet.hints.filter((h) => {
         var _a;
         if (((_a = h.roll) === null || _a === void 0 ? void 0 : _a.length) && !fitsRoll(h, ctx))
@@ -80,6 +81,8 @@ export function rollInfo(sheet, q) {
         else if (k === 'noadv')
             noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
     }
+    if (nodis)
+        dis.length = 0;
     const advOn = adv.length > 0 && noadv.length === 0;
     const mode = (advOn ? 1 : 0) - (dis.length ? 1 : 0);
     let mod = 0;
@@ -156,6 +159,7 @@ export function rollInfo(sheet, q) {
         mod,
         adv: mode,
         why: { adv, dis, noadv },
+        nodis,
         hints,
         yes: on,
         fail,
