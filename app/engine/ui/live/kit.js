@@ -7,6 +7,7 @@
 //  • Все времена идут от одного кадра (run), без setTimeout: так сцену можно остановить, пропустить и снять по кадрам.
 
 import { el } from '../tabs/parts.js';
+import { settle } from '../picks.js';
 
 export const can = () => typeof document.body.animate === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** @param {number} x @param {number} [a] @param {number} [b] */
@@ -199,7 +200,7 @@ export const playing = () => cur;
 /** @typedef {ReturnType<typeof stage>} Stage */
 
 /** Плитки и кнопки листа, которые отзываются на удар. */
-export const TILES = '.sheet-pane :is(.ft-card, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
+export const TILES = '.sheet-pane :is(.ft-card, .ps-bar, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
 /** Видимые плитки. @param {HTMLElement} app */
 export const tiles = (app) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(TILES)]).filter((n) => n.getClientRects().length && !n.parentElement?.closest(TILES));
 
@@ -264,8 +265,9 @@ export function holdParts(app, was, q) {
   each((n, key) => {
     const old = was.get(key);
     if (!old || old === n || faceOf(old) === faceOf(n)) return;
+    // подписи в лотке подбирают по месту, а подбирали их, пока на плитке стояло прежнее: turn() подбирает ещё раз
     /** @type {Held} */
-    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; } };
+    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy')); if (box) settle(box); } };
     dress(x, n);
     list.push(x);
   });

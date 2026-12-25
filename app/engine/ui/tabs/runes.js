@@ -17,7 +17,7 @@ const RUNES = {
   'frost-rune': { n: 'Мороз', d: 'M24 11v28M13 18l22 14M35 18L13 32', always: 'Преимущество на Запугивание и Уход за животными.', wake: 'На 10 минут +2 ко всем проверкам и спасброскам Силы и Телосложения.', when: 'бонусное действие' },
 };
 /** Камень с руной; st: is-on пробуждена, is-off спит, is-mine о ней речь. @param {string} id @param {string} [st] */
-const runePic = (id, st = '') => svg('ow-rune' + (st ? ' ' + st : ''), '0 0 48 50', `<path class="b" d="M13 4l20-1 10 12 1 20-11 12-19 1L4 35 3 16z"/><path class="g" d="${RUNES[id].d}"/>`);
+export const runePic = (id, st = '') => svg('ow-rune' + (st ? ' ' + st : ''), '0 0 48 50', `<path class="b" d="M13 4l20-1 10 12 1 20-11 12-19 1L4 35 3 16z"/><path class="g" d="${RUNES[id].d}"/>`);
 /** Руны героя по порядку. @param {any} ctx */
 const mine = (ctx) => { const l = runesOf(ctx.sheet); return Object.keys(RUNES).filter((id) => l.includes(id)); };
 /** @param {any} ctx @param {string} id @returns {'on' | 'full' | 'off'} пробуждена, готова, спит */

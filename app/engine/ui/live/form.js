@@ -204,7 +204,7 @@ export const beastOff = {
 };
 
 /** Созвездия: точки в долях поля 100×100 и линии между ними. */
-const SKY = /** @type {Record<string, {p: [number, number][], l: [number, number][]}>} */ ({
+export const SKY = /** @type {Record<string, {p: [number, number][], l: [number, number][]}>} */ ({
   // лучник натянул лук
   archer: { p: [[34, 14], [36, 30], [22, 40], [48, 36], [66, 33], [34, 54], [24, 76], [17, 94], [44, 74], [50, 94], [62, 10], [76, 22], [80, 36], [74, 52], [58, 62], [92, 35]], l: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 3], [1, 5], [5, 6], [6, 7], [5, 8], [8, 9], [10, 11], [11, 12], [12, 13], [13, 14], [10, 2], [14, 2], [4, 12], [12, 15]] },
   // чаша
@@ -212,10 +212,10 @@ const SKY = /** @type {Record<string, {p: [number, number][], l: [number, number
   // дракон расправил крылья
   dragon: { p: [[14, 30], [26, 22], [36, 30], [46, 42], [38, 8], [60, 12], [78, 4], [70, 26], [90, 24], [60, 50], [56, 66], [68, 78], [84, 74], [92, 60], [40, 58], [34, 72], [20, 26]], l: [[0, 16], [16, 1], [1, 2], [0, 2], [2, 3], [3, 4], [4, 5], [5, 6], [5, 7], [6, 8], [7, 8], [7, 3], [3, 9], [9, 10], [10, 11], [11, 12], [12, 13], [3, 14], [14, 15]] },
 });
-const starOf = (/** @type {import('./live.js').Shot} */ s) => (s.hero.state?.act || []).map((/** @type {any} */ x) => String(x.id).match(/^starry-form-(\w+)$/)?.[1]).find(Boolean) || '';
+export const starOf = (/** @type {import('./live.js').Shot} */ s) => (s.hero.state?.act || []).map((/** @type {any} */ x) => String(x.id).match(/^starry-form-(\w+)$/)?.[1]).find(Boolean) || '';
 
 /** Звезда о четырёх лучах. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} r */
-function spark(g, x, y, r) {
+export function spark(g, x, y, r) {
   g.beginPath();
   for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, R = i % 2 ? r * .26 : r; g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); }
   g.closePath();
