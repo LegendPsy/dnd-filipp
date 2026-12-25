@@ -19,7 +19,7 @@ export const battlerager = {
         },
         {
             id: 'battlerager-charge', n: 'Налёт бушующего в бою', en: 'Battlerager Charge',
-            acts: [{ id: 'battlerager-charge', n: 'Рывок', cost: 'bonus', if: RAGING, eff: { id: 'battlerager-charge', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 'speed.walk' }] } }],
+            acts: [{ id: 'battlerager-charge', n: 'Рывок', cost: 'bonus', if: RAGING, eff: { id: 'battlerager-charge', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] } }],
         },
         {
             id: 'spiked-retribution', n: 'Шипованная расплата', en: 'Spiked Retribution',

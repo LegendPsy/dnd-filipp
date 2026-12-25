@@ -15,7 +15,7 @@ export const elementalDisciplines = [
         acts: [
             {
                 id: 'fangs-of-the-fire-snake', n: 'Зубы огненной змеи', cost: 'free', if: 'turn:own', pay: ki(1),
-                eff: { id: 'fangs-of-the-fire-snake', dur: '1 round', end: 'turn-end' },
+                eff: { id: 'fangs-of-the-fire-snake', dur: '1 round', end: 'turn-end', mods: [{ k: 'unarmed.reach', v: 10 }, { k: 'unarmed.type.fire' }] },
                 note: 'в действии Атака: досягаемость безоружных ударов +10 футов на это действие и до конца хода; попадание — огонь вместо дробящего',
             },
             { id: 'fangs-of-the-fire-snake-burn', n: 'Зубы огненной змеи: ожог', cost: 'free', when: 'my-hit', if: 'act:fangs-of-the-fire-snake & atk:unarmed', pay: ki(1), dmg: [{ d: '1d10', t: 'fire' }], note: 'попали безоружным ударом с огненными щупальцами' },

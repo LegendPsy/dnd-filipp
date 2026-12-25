@@ -34,7 +34,7 @@ function ctxOf(q, sheet) {
         return { atk, ab: a.ab, weapon: new Set(a.props || []), prof: a.prof, spell: a.kind === 'spell', spellId: a.kind === 'spell' ? a.with : undefined, cls: a.cls, lvl: a.lvl, ...(a.with !== undefined && a.kind !== 'spell' ? { with: a.with } : {}), ...(a.uid !== undefined ? { uid: a.uid } : {}), ...(q.ctx || {}) };
     }
     if (q.kind === 'skill')
-        return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
+        return { ab: (_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab, skill: q.skill, ...(sheet ? { prof: profOf(sheet, q) } : {}), ...(q.ctx || {}) };
     if (q.kind === 'init')
         return { ab: 'dex', ...(q.ctx || {}) };
     if (q.kind === 'conc')
@@ -245,7 +245,7 @@ export function plusKeys(q) {
     switch (q.kind) {
         case 'save': return ['save.all', `save.${q.ab}`];
         case 'conc': return ['save.all', 'save.con', 'save.conc'];
-        case 'death': return ['save.all'];
+        case 'death': return ['save.all', 'save.death'];
         case 'check': return ['check.all', `check.${q.ab}`];
         case 'skill': return ['check.all', `check.${(_a = D.SKILLS[q.skill || '']) === null || _a === void 0 ? void 0 : _a.ab}`, `skill.${q.skill}`];
         case 'init': return ['check.all', 'check.dex', 'init'];

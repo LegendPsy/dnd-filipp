@@ -10,10 +10,10 @@ const shot = (id, n, en, act) => ({
 });
 export const arcaneShots = [
     shot('banishing-arrow', 'Изгоняющая стрела', 'Banishing Arrow', {
-        save: { ab: 'cha', dc: DC, full: true }, dmg: [{ d: '(step(lvl.fighter, 3:0, 18:2))d6', t: 'force' }], note: 'провал — исчезает до конца своего следующего хода: скорость 0, недееспособна',
+        save: { ab: 'cha', dc: DC, full: true }, dmg: [{ d: '(step(lvl.fighter, 3:0, 18:2))d6', t: 'force' }], cond: [{ id: 'incapacitated', dur: 'special' }], note: 'провал — исчезает до конца своего следующего хода: скорость 0, недееспособна',
     }),
     shot('beguiling-arrow', 'Чарующая стрела', 'Beguiling Arrow', {
-        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, note: 'провал — очарована выбранным союзником в 30 футах от неё; кончается, если он её атакует или ранит',
+        dmg: [{ d: BIG, t: 'psy' }], save: { ab: 'wis', dc: DC, full: true }, cond: [{ id: 'charmed', dur: 'special' }], note: 'провал — очарована выбранным союзником в 30 футах от неё; кончается, если он её атакует или ранит',
     }),
     shot('bursting-arrow', 'Разрывная стрела', 'Bursting Arrow', {
         dmg: [{ d: BIG, t: 'force', apart: true }], area: { shape: 'sphere', size: 10 }, note: 'цель и все существа в 10 футах от неё',
@@ -22,7 +22,9 @@ export const arcaneShots = [
         dmg: [{ d: BIG, t: 'necro' }], save: { ab: 'con', dc: DC, full: true }, note: 'провал — урон её атак оружием уменьшается вдвое до начала вашего следующего хода',
     }),
     shot('grasping-arrow', 'Опутывающая стрела', 'Grasping Arrow', {
-        dmg: [{ d: BIG, t: 'poi' }], note: 'скорость цели −10 футов; 2к6 (4к6 с 18 ур.) рубящего, когда за ход впервые сдвинется; 1 минута или до снятия проверкой Силы (Атлетика) против Сл выстрела',
+        dmg: [{ d: BIG, t: 'poi' }],
+        eff: { id: 'grasping-arrow', dur: '1 min', acts: [{ id: 'grasping-arrow-thorns', n: 'Колючки ранят', cost: 'free', dmg: [{ d: BIG, t: 'slash' }], note: 'цель впервые за ход сдвинулась на 1 фут и больше, не телепортом' }] },
+        note: 'скорость цели −10 футов; двигаясь, она ранится о колючки; 1 минута или до снятия проверкой Силы (Атлетика) против Сл выстрела',
     }),
     shot('piercing-arrow', 'Пронзающая стрела', 'Piercing Arrow', {
         when: 'attack', area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'без броска атаки; плюс урон самой стрелы; проходит сквозь предметы и укрытия',

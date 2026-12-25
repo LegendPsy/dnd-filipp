@@ -61,8 +61,8 @@ export const monk = {
             mods: [{ k: 'x.ki_dc', v: 0 }],
             acts: [
                 { id: 'flurry-of-blows', n: 'Шквал ударов', cost: 'bonus', if: 'turn:own', pay: ki(1), rep: 2, grant: { n: 2, only: 'unarmed' }, note: 'сразу после действия Атака: два безоружных удара' },
-                { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: 'turn-start', mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },
-                { id: 'step-of-the-wind-dash', n: 'Поступь ветра: рывок', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-dash', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.mul', v: 2 }] }, note: 'прыжок в этот ход вдвое дальше' },
+                { id: 'patient-defense', n: 'Терпеливая оборона', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'patient-defense', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'dis.attacked' }, { k: 'adv.save-dex' }] }, note: 'действие Уклонение: атаки по вам с помехой, если видите атакующего' },
+                { id: 'step-of-the-wind-dash', n: 'Поступь ветра: рывок', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-dash', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] }, note: 'прыжок в этот ход вдвое дальше' },
                 { id: 'step-of-the-wind-disengage', n: 'Поступь ветра: отход', cost: 'bonus', if: 'turn:own', pay: ki(1), eff: { id: 'step-of-the-wind-disengage', dur: '1 round', end: 'turn-end' }, note: 'перемещение не провоцирует атак до конца хода; прыжок в этот ход вдвое дальше' },
             ],
             note: `Сл спасброска от умений ци: ${KI_DC}`,
@@ -84,7 +84,7 @@ export const monk = {
         },
         {
             id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'melee' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'monk' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
         },
         { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', less: 'roll', note: 'урон от падения меньше на это число' }] },
         {
@@ -114,7 +114,7 @@ export const monk = {
         { id: 'tongue-of-the-sun-and-moon', n: 'Язык солнца и луны', en: 'Tongue of the Sun and Moon', note: 'понимаете все устные языки; любое существо, знающее хоть один язык, понимает вас' },
         {
             id: 'diamond-soul', n: 'Алмазная душа', en: 'Diamond Soul',
-            mods: ['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => ({ k: `save.prof.${a}` })),
+            mods: [...['str', 'dex', 'con', 'int', 'wis', 'cha'].map((a) => ({ k: `save.prof.${a}` })), { k: 'save.death', v: 'pb' }],
             acts: [{ id: 'diamond-soul', n: 'Переброс спасброска', hook: 'reroll-fail', cost: 'free', when: 'fail-save', pay: ki(1), note: 'перебросить проваленный спасбросок; второй результат обязателен' }],
         },
         { id: 'timeless-body', n: 'Безвременное тело', en: 'Timeless Body', mods: [{ k: 'immune.aging' }], note: 'не дряхлеете от старости (умереть от неё можно); не нужны еда и вода' },

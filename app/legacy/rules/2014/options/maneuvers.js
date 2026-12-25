@@ -24,7 +24,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'следующая атака по цели не от вас до начала вашего хода — с преимуществом',
     }),
     man('evasive-footwork', 'Уклоняющаяся работа ног', 'Evasive Footwork', {
-        cost: 'free', when: 'move', roll: DIE, note: 'выпавшее прибавляется к КД, пока вы не остановитесь',
+        cost: 'free', when: 'move', roll: DIE, eff: { id: 'evasive-footwork', dur: 'special', end: 'turn-end', keep: true, mods: [{ k: 'ac', v: 'n' }] }, note: 'выпавшее прибавляется к КД, пока вы не остановитесь',
     }),
     man('feinting-attack', 'Финт', 'Feinting Attack', {
         cost: 'bonus', ride: true, dmg: DMG, eff: { id: 'feinting-attack', dur: '1 round', end: ['attack', 'turn-end'], mods: [{ k: 'adv.attack' }] }, note: 'цель в 5 футах; следующая атака по ней в этот ход с преимуществом; кость к урону, если попали',
@@ -33,7 +33,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до конца вашего следующего хода цель атакует других с помехой',
     }),
     man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
-        cost: 'free', if: 'atk:melee & atk:weapon', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
+        cost: 'free', if: 'atk:melee & atk:weapon & turn:own', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
     }),
     man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',
@@ -52,7 +52,7 @@ export const maneuvers = [
         cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, note: 'цель Большая или меньше; провал — отталкиваете её на 15 футов',
     }),
     man('rally', 'Воодушевление', 'Rally', {
-        cost: 'bonus', thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
+        cost: 'bonus', tgt: { n: 1 }, thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
     }),
     man('riposte', 'Ответный удар', 'Riposte', {
         cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попали',
@@ -68,7 +68,7 @@ export const maneuvers = [
         cost: 'free', roll: DIE, check: { skill: 'stealth' }, note: 'прибавьте к проверке Ловкости (Скрытность) или к инициативе; не когда недееспособен',
     }, { book: 'tce', page: 42 }),
     man('bait-and-switch', 'Подмена', 'Bait and Switch', {
-        cost: 'free', roll: DIE,
+        cost: 'free', if: 'turn:own', roll: DIE, tgt: { n: 1, self: true }, eff: { id: 'bait-and-switch', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] },
         note: 'в свой ход, за 5 футов перемещения: меняетесь местами с согласным существом в 5 футах, без провоцированных атак; выпавшее — к КД вам или ему до начала вашего хода',
     }, { book: 'tce', page: 42 }),
     man('brace', 'Встречный удар', 'Brace', {

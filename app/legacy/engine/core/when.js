@@ -61,11 +61,11 @@ export function rowCtx(row) {
         atk.add('unarmed');
     if (row.thrown)
         atk.add('throw');
-    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
+    return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 const FIELD = ({
     atk: 'atk', weapon: 'weapon', ab: 'ab', spell: 'spell', cls: 'cls', lvl: 'lvl', cantrip: 'lvl', school: 'school',
-    type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic',
+    type: 'type', prof: 'prof', has: 'has', time: 'time', pay: 'alt', with: 'with', magic: 'magic', bonus: 'bonus', skill: 'skill',
 });
 export function fitIf(cond, ctx) {
     const out = { ok: true, ask: [], bad: [], roll: [] };
@@ -79,6 +79,13 @@ export function fitIf(cond, ctx) {
         const fk = foeKnown(t, ctx);
         if (fk !== undefined) {
             if (!fk) {
+                out.ok = false;
+                out.bad.push(raw.trim());
+            }
+            continue;
+        }
+        if (t.key === 'item' && ctx.item && t.vals.every((v) => { var _a; return ((_a = ctx.item) === null || _a === void 0 ? void 0 : _a[v]) !== undefined; })) {
+            if (t.vals.some((v) => { var _a; return (_a = ctx.item) === null || _a === void 0 ? void 0 : _a[v]; }) === t.neg) {
                 out.ok = false;
                 out.bad.push(raw.trim());
             }

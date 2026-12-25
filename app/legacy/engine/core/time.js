@@ -177,7 +177,7 @@ export function turnStart(c, cmd = {}) {
             tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_l = a.opts) === null || _l === void 0 ? void 0 : _l.cls }, { slot: a.slot }));
         }
         if (t.heal !== undefined) {
-            const e = c.dice(String(t.heal), { kind: 'heal', of: a.id });
+            const e = c.dice(String(t.heal), { kind: 'heal', of: a.id, ...(c.sheet().healMax ? { max: true } : {}) });
             healBy(c, e.total);
         }
         if (t.hook === 'wild-surge')

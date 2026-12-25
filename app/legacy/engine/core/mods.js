@@ -4,7 +4,7 @@ import * as D from '../format/dict.js';
 import { evaluate } from '../format/formula.js';
 import { modRule } from '../format/check.js';
 export const chargesOf = (rec) => { var _a, _b; return (_b = (_a = rec === null || rec === void 0 ? void 0 : rec.magic) === null || _a === void 0 ? void 0 : _a.charges) !== null && _b !== void 0 ? _b : rec === null || rec === void 0 ? void 0 : rec.charges; };
-export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic']);
+export const ROLL_WORDS = new Set(['weapon', 'atk', 'ab', 'spell', 'cls', 'lvl', 'cantrip', 'school', 'type', 'prof', 'has', 'time', 'pay', 'with', 'magic', 'bonus', 'skill']);
 export const STATE_WORDS = new Set(['armor', 'shield', 'wield', 'form', 'conc', 'hp', 'cond', 'act', 'mode', 'turn', 'see']);
 const PLACE = /\$([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.([a-z_]+))?/g;
 export function makeSubst(rules, picked) {
@@ -115,6 +115,9 @@ export function rollToken(t, c) {
         case 'ab':
             ok = !!c.ab && t.vals.includes(c.ab);
             break;
+        case 'skill':
+            ok = !!c.skill && t.vals.includes(c.skill);
+            break;
         case 'spell':
             ok = t.val === undefined ? !!c.spell : !!c.spellId && t.vals.includes(c.spellId);
             break;
@@ -147,6 +150,9 @@ export function rollToken(t, c) {
             break;
         case 'magic':
             ok = !!c.magic;
+            break;
+        case 'bonus':
+            ok = !!c.bonus;
             break;
         case 'with':
             ok = (!!c.with && t.vals.includes(c.with)) || (!!c.base && t.vals.includes(c.base));

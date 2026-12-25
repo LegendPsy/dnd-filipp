@@ -2,14 +2,18 @@
 // Исходник: rules/2014/options/infusions.js
 import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
-const THIS = 'item:infused';
 const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
-const infuse = (id, n, mods, what) => ({
+const infuse = (id, n, mods, what, eff = {}) => ({
     id: `infuse-${id}`, n: `Вливание: ${n}`, cost: 'free', when: 'rest-long', range: 'touch', tgt: { n: 1, self: true },
-    eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}), ...(/с настройкой/.test(what || '') ? { att: true } : {}) },
+    eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}), ...(/с настройкой/.test(what || '') ? { att: true } : {}), ...eff },
     note: `${what ? `вещь: ${what}; ` : ''}на себя — если вещь носите вы; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)`,
 });
 const noSelf = (a) => { const { tgt, ...rest } = a; void tgt; return rest; };
+const infuseWeapon = (id, n, mods, what, prop) => {
+    const { tgt, ...rest } = infuse(id, n, [...mods, { k: 'atk.magic' }], what, { weapon: { not: 'magic', other: true, ...(prop ? { prop } : {}) } });
+    void tgt;
+    return { ...rest, note: `${what ? `вещь: ${what}; ` : ''}оружие держите в руке; прибавка идёт сама к атакам этим оружием; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)` };
+};
 const ON = (id) => `act:infuse-${id}`;
 const RESIST = ['acid', 'cold', 'fire', 'force', 'elec', 'necro', 'poi', 'psy', 'rad', 'snd'];
 const base = [
@@ -25,7 +29,7 @@ const base = [
         res: [{ id: 'magical-strength-charges', n: 'Заряды доспеха магической силы', max: 6, on: 'dawn', roll: '1d6' }],
         acts: [
             infuse('armor-of-magical-strength', 'Доспех магической силы', undefined, 'доспех, с настройкой'),
-            { id: 'magical-strength-boost', n: 'Магическая сила', cost: 'free', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'к проверке или спасброску Силы прибавляется модификатор Интеллекта изобретателя' },
+            { id: 'magical-strength-boost', n: 'Магическая сила', hook: 'add-to-roll', cost: 'free', when: ['check', 'fail-check', 'save', 'fail-save'], if: `${ON('armor-of-magical-strength')} & ab:str`, pay: [{ res: 'magical-strength-charges' }], roll: 'mod.int', note: 'к проверке или спасброску Силы прибавляется модификатор Интеллекта' },
             { id: 'magical-strength-stand', n: 'Устоять на ногах', cost: 'reaction', when: 'pushed', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'вас не сбивают с ног' },
         ],
     }),
@@ -37,14 +41,14 @@ const base = [
         ],
     }),
     inf('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', 'Enhanced Arcane Focus', {
-        acts: [infuse('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', [{ k: 'spell.atk', v: PLUS, if: THIS }], 'жезл, посох или волшебная палочка, с настройкой')],
+        acts: [infuse('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', [{ k: 'spell.atk', v: PLUS }], 'жезл, посох или волшебная палочка, с настройкой')],
         note: 'держащий её не замечает укрытия на половину при атаке заклинанием',
     }),
     inf('enhanced-defense', 'Улучшенная защита', 'Enhanced Defense', {
         acts: [infuse('enhanced-defense', 'Улучшенная защита', [{ k: 'ac', v: PLUS }], 'доспех или щит')],
     }),
     inf('enhanced-weapon', 'Улучшенное оружие', 'Enhanced Weapon', {
-        acts: [infuse('enhanced-weapon', 'Улучшенное оружие', [{ k: 'atk.weapon', v: PLUS, if: THIS }, { k: 'dmg.weapon', v: PLUS, if: THIS }], 'простое или воинское оружие')],
+        acts: [infuseWeapon('enhanced-weapon', 'Улучшенное оружие', [{ k: 'atk.weapon', v: PLUS }, { k: 'dmg.weapon', v: PLUS }], 'простое или воинское оружие')],
     }),
     inf('helm-of-awareness', 'Шлем бдительности', 'Helm of Awareness', {
         lvl: 10,
@@ -66,13 +70,13 @@ const base = [
         lvl: 6,
         res: [{ id: 'radiant-weapon-charges', n: 'Заряды сияющего оружия', max: 4, on: 'dawn', roll: '1d4' }],
         acts: [
-            infuse('radiant-weapon', 'Сияющее оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие, с настройкой'),
+            infuseWeapon('radiant-weapon', 'Сияющее оружие', [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }], 'простое или воинское оружие, с настройкой'),
             { id: 'radiant-weapon-light', n: 'Свет оружия', cost: 'bonus', if: ON('radiant-weapon'), note: 'яркий свет 30 футов и тусклый ещё 30; снова бонусным действием — гаснет' },
             { id: 'radiant-weapon-flash', n: 'Ослепляющая вспышка', cost: 'reaction', when: 'hit', if: ON('radiant-weapon'), pay: [{ res: 'radiant-weapon-charges' }], save: { ab: 'con' }, cond: [{ id: 'blinded', dur: 'special' }], note: 'атаковавший вас ослеплён до конца своего следующего хода' },
         ],
     }),
     inf('repeating-shot', 'Многозарядное оружие', 'Repeating Shot', {
-        acts: [infuse('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'dmg.weapon', v: 1, if: `${THIS} & atk:ranged` }, { k: 'loading.none', if: THIS }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им')],
+        acts: [infuseWeapon('repeating-shot', 'Многозарядное оружие', [{ k: 'atk.weapon', v: 1, if: 'atk:ranged' }, { k: 'dmg.weapon', v: 1, if: 'atk:ranged' }, { k: 'loading.none' }], 'простое или воинское оружие со свойством «боеприпас», с настройкой; +1 только к дальнобойным атакам им', 'ammunition')],
         note: 'не нужно перезаряжать; без боеприпасов само создаёт их, и они исчезают после попадания или промаха',
     }),
     inf('repulsion-shield', 'Отталкивающий щит', 'Repulsion Shield', {
@@ -89,7 +93,7 @@ const base = [
         acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type', if: 'armor:any' }], 'доспех, с настройкой')],
     }),
     inf('returning-weapon', 'Возвращающееся оружие', 'Returning Weapon', {
-        acts: [infuse('returning-weapon', 'Возвращающееся оружие', [{ k: 'atk.weapon', v: 1, if: THIS }, { k: 'dmg.weapon', v: 1, if: THIS }], 'простое или воинское оружие со свойством «метательное»')],
+        acts: [infuseWeapon('returning-weapon', 'Возвращающееся оружие', [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'weapon.returns' }], 'простое или воинское оружие со свойством «метательное»', 'thrown')],
         note: 'брошенное, сразу после атаки возвращается в руку',
     }),
     inf('spell-refueling-ring', 'Кольцо восполнения заклинаний', 'Spell-Refueling Ring', {
@@ -136,9 +140,13 @@ const REPLICA = [
             ['ring-of-the-ram', 'Кольцо тарана', 'Ring of the Ram', true],
         ]],
 ];
+const replica = (id, n, att) => ({
+    ...noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи', { gives: id })),
+    note: `вещь появится в «Предметах»: ${att ? 'вы сразу на неё настроены, если есть свободное место; ' : ''}наденьте или возьмите её на «Экипировке»; исчезает вместе с вливанием`,
+});
 const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) => inf(`replicate-${id}`, `Копия: ${n}`, `Replicate Magic Item: ${en}`, {
     ...(lvl > 2 ? { lvl } : {}),
-    acts: [noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи'))],
-    note: `вещь «${n}» (${en}) — её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
+    acts: [replica(id, n, att)],
+    note: `вещь «${n}» (${en}) — появляется в «Предметах», её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
 })));
 export const infusions = [...base, ...replicas];

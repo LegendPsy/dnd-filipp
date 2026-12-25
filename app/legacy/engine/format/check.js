@@ -376,7 +376,7 @@ function cond(r, path, v, ctx) {
                     r.add(path, `класса «${val}» нет`);
                 if (key === 'sum')
                     for (const id of val.split('|'))
-                        ctx.later(() => { var _a, _b; if (!ctx.rules.creatures.get(id) && !((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon))
+                        ctx.later(() => { var _a, _b, _c; if (!ctx.rules.creatures.get(id) && !((_b = (_a = ctx.rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon) && !((_c = ctx.rules.spells.get(id)) === null || _c === void 0 ? void 0 : _c.summon))
                             r.add(path, `призванного «${id}» нет`); });
                 if (key === 'with')
                     for (const id of val.split('|'))
@@ -536,9 +536,13 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives']))
         return;
-    if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other'])) {
+    if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as'])) {
+        if (e.weapon.prop !== undefined)
+            oneOf(r, path + '.weapon.prop', e.weapon.prop, D.WEAPON_PROPS, 'свойство оружия');
+        if (e.weapon.as !== undefined)
+            oneOf(r, path + '.weapon.as', e.weapon.as, (D.IF.item.values), 'слово item:');
         if (e.weapon.not !== undefined && !['magic', 'bonus'].includes(e.weapon.not))
             r.add(path + '.weapon.not', "только 'magic' или 'bonus'");
         if (e.weapon.other !== undefined && e.weapon.other !== true)
@@ -550,6 +554,10 @@ function effect(r, path, e, ctx) {
     if (e.types !== undefined)
         for (const t of e.types)
             oneOf(r, path + '.types', t, D.DAMAGE, 'вид урона');
+    if (e.keep !== undefined && e.keep !== true)
+        r.add(path + '.keep', 'только true');
+    if (e.gives !== undefined)
+        ctx.needItem(r, path + '.gives', e.gives);
     if (e.from !== undefined && e.from !== 'next-turn')
         r.add(path + '.from', "только 'next-turn'");
     if (e.many !== undefined && !(e.many === true && e.pick))
@@ -926,7 +934,7 @@ function doPart(r, path, o, ctx) {
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 const ACT_FIELDS = ['id', 'held', 'n', 'bare', 'as', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'ride', 'use', 'if', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', ...DO_FIELDS, ...ATK_ROW_FIELDS];
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown'];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
     var _a, _b;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))

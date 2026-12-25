@@ -91,7 +91,7 @@ export const paladin = {
         },
         {
             id: 'improved-divine-smite', n: 'Улучшенная божественная кара', en: 'Improved Divine Smite',
-            acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, вместе с Божественной карой тоже' }],
+            acts: [{ id: 'improved-divine-smite', n: 'Улучшенная божественная кара', cost: 'auto', when: 'my-hit', if: 'atk:melee|throw & atk:weapon & !atk:unarmed', dmg: [{ d: '1d8', t: 'rad' }], note: 'каждое попадание рукопашным оружием по существу, и брошенным; вместе с Божественной карой тоже' }],
         },
         {
             id: 'cleansing-touch', n: 'Очищающее касание', en: 'Cleansing Touch',

@@ -64,6 +64,7 @@ function elemental(v) {
         note: 'понимает языки, которые знаете вы',
     };
 }
+const mended = (id) => ({ id: `${id}-mended`, n: 'На него наложили «Починку»', cost: 'auto', heal: '2d6', note: 'заговор «Починка», 1 минута: возвращает хиты' });
 export const summoned = [
     bestial('air'), bestial('land'), bestial('water'),
     fey('fuming'), fey('mirthful'), fey('tricksy'),
@@ -118,6 +119,7 @@ export const summoned = [
         actions: [
             { id: 'defender-rend', n: 'Раздирание силой', cost: 'action', atk: 'melee-weapon', hit: 'spell.atk', reach: 5, dmg: [{ d: '1d8 + pb', t: 'force' }] },
             { id: 'defender-repair', n: 'Починка', cost: 'action', heal: '2d8 + pb', use: { n: 3, on: 'long' }, note: 'восстанавливает хиты себе или конструкту либо предмету в 5 футах' },
+            mended('defender'),
         ],
         reactions: [{ id: 'defender-deflect', n: 'Отвести атаку', cost: 'reaction', when: 'ally-attacked', note: 'помеха на бросок атаки существа в 5 футах, если атакуют не защитника' }],
         note: 'ходит сразу после вас; без вашего приказа бонусным действием только Уклоняется; понимает ваши языки. Погиб — оживить «Починкой» за 1 минуту или новый после продолжительного отдыха',
@@ -130,7 +132,7 @@ export const summoned = [
         imm: ['poi'], cimm: ['exhaustion', 'poisoned'],
         senses: { darkvision: 60, pp: '10 + 2 * pb' }, cr: null, pb: 'pb',
         traits: [{ id: 'homunculus-evasion', n: 'Увёртливость', note: 'спасбросок Ловкости на половину урона: успех — без урона, провал — половина' }],
-        actions: [{ id: 'homunculus-strike', n: 'Удар силой', cost: 'action', atk: 'ranged-weapon', hit: 'spell.atk', range: 30, dmg: [{ d: '1d4 + pb', t: 'force' }] }],
+        actions: [{ id: 'homunculus-strike', n: 'Удар силой', cost: 'action', atk: 'ranged-weapon', hit: 'spell.atk', range: 30, dmg: [{ d: '1d4 + pb', t: 'force' }] }, mended('homunculus')],
         reactions: [{ id: 'homunculus-channel', n: 'Проводник магии', cost: 'reaction', when: 'cast', note: 'передаёт ваше заклинание с дальностью «касание», если он в 120 футах от вас' }],
         note: 'ходит сразу после вас; без вашего приказа бонусным действием только Уклоняется; понимает ваши языки',
     },
@@ -140,6 +142,7 @@ export const summoned = [
         ab: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
         imm: ['poi', 'psy'], cimm: ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'exhaustion'],
         senses: { pp: 10 }, cr: null,
+        actions: [mended('cannon')],
         note: 'предмет без характеристик (в записи по 10 условно), Маленький или Крошечный; стреляет вашими умениями «Пушка: …» бонусным действием; держится час или до 0 хитов',
     },
 ];

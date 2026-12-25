@@ -1571,12 +1571,14 @@ function bag(r, hero, rules, attMax = 3) {
     const slots = new Map();
     let att = 0;
     g.items.forEach((it, j) => {
-        var _a, _b, _c, _d, _e, _f, _g;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
         const p = `bag.items[${j}]`;
-        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away']))
+        if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away', 'via']))
             return;
         if (it.hid !== undefined && it.hid !== true)
             r.add(p + '.hid', 'true: находка не изучена');
+        if (it.via !== undefined && !((_c = (_b = (_a = rules.acts.get(it.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.gives))
+            r.add(p + '.via', 'какое вливание создало эту копию вещи');
         if (it.cu !== undefined && it.cu !== true)
             r.add(p + '.cu', 'true: проклятие вещи сработало');
         if (it.mg !== undefined && typeof it.mg !== 'boolean')
@@ -1587,7 +1589,7 @@ function bag(r, hero, rules, attMax = 3) {
             r.add(p + '.found', 'как называлась находка, строкой');
         if (it.sp !== undefined && !rules.spells.has(it.sp))
             r.add(p + '.sp', `заклинания «${it.sp}» нет в правилах`);
-        if (it.comp !== undefined && !((_b = (_a = rules.spells.get(it.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
+        if (it.comp !== undefined && !((_e = (_d = rules.spells.get(it.comp)) === null || _d === void 0 ? void 0 : _d.mat) === null || _e === void 0 ? void 0 : _e.gp))
             r.add(p + '.comp', `у заклинания «${it.comp}» нет компонента с ценой`);
         if (g.items.filter((x) => (x === null || x === void 0 ? void 0 : x.uid) === it.uid).length > 1)
             r.add(p, `uid «${it.uid}» повторяется`);
@@ -1602,7 +1604,7 @@ function bag(r, hero, rules, attMax = 3) {
             r.add(p + '.ch', 'потрачено зарядов: целое');
         if (it.base !== undefined && !rules.items.has(it.base))
             r.add(p + '.base', `основы «${it.base}» нет`);
-        const cat = (_e = (_c = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _c !== void 0 ? _c : (it.base ? (_d = rules.items.get(it.base)) === null || _d === void 0 ? void 0 : _d.cat : undefined)) !== null && _e !== void 0 ? _e : (_f = rec === null || rec === void 0 ? void 0 : rec.base) === null || _f === void 0 ? void 0 : _f.cat;
+        const cat = (_h = (_f = rec === null || rec === void 0 ? void 0 : rec.cat) !== null && _f !== void 0 ? _f : (it.base ? (_g = rules.items.get(it.base)) === null || _g === void 0 ? void 0 : _g.cat : undefined)) !== null && _h !== void 0 ? _h : (_j = rec === null || rec === void 0 ? void 0 : rec.base) === null || _j === void 0 ? void 0 : _j.cat;
         if (it.eq !== undefined) {
             if (!D.EQ_SLOTS.includes(it.eq))
                 r.add(p + '.eq', `места «${it.eq}» нет (dict.EQ_SLOTS)`);
@@ -1629,7 +1631,7 @@ function bag(r, hero, rules, attMax = 3) {
                 r.add(p + '.att', 'да/нет');
             if (it.att) {
                 att++;
-                if (rec && !((_g = rec.magic) === null || _g === void 0 ? void 0 : _g.attune))
+                if (rec && !((_k = rec.magic) === null || _k === void 0 ? void 0 : _k.attune))
                     r.add(p + '.att', 'на эту вещь настраиваться не нужно');
             }
         }

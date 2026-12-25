@@ -798,6 +798,23 @@ export function exhTo(c, to) {
 export function exhSet(c, cmd) {
     exhTo(c, cmd.n);
 }
+export function copyOut(c, id) {
+    var _a;
+    const items = ((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const gone = items.filter((x) => x.via === id);
+    if (!gone.length)
+        return;
+    c.h.bag.items = items.filter((x) => x.via !== id);
+    for (const it of gone) {
+        if (it.eq)
+            c.emit('item.off', { uid: it.uid });
+        for (const x of c.h.bag.items)
+            if (x.in === it.uid)
+                delete x.in;
+        c.emit('item.drop', { uid: it.uid, n: 1 });
+    }
+    c.dirty();
+}
 export function endAct(c, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const st = c.st;
@@ -808,6 +825,7 @@ export function endAct(c, a) {
     summonsGone(c, [a.id]);
     formGone(c, [a.id]);
     foesEffGone(c, [a]);
+    copyOut(c, a.id);
     c.dirty();
     for (const x of [...(st.act || [])])
         if (st.act.includes(x) && ((_c = (_b = actRec(c.rules, x)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.with) === a.id)

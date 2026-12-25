@@ -7,6 +7,7 @@ export function retotal(e) {
     e.total = Math.max(0, e.dice.reduce((s, x) => s + (e.min && x.v < e.min ? e.min : x.v), 0) + (e.mod || 0));
     return e.total;
 }
+export const mineOf = (sh, e) => e.total + (sh.healMax ? e.dice.reduce((s, x) => s + (x.d - x.v), 0) : 0);
 export function healTo(e, self, allies) {
     if (self !== undefined)
         e.to = { ...(e.to || {}), self };

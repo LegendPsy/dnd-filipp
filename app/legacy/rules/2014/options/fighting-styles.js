@@ -7,7 +7,7 @@ const style = (id, n, en, body, more = {}) => {
 export const fightingStyles = [
     style('archery', 'Стрельба', 'Archery', { mods: [{ k: 'atk.ranged-weapon', v: 2, if: '!atk:throw' }] }),
     style('defense', 'Оборона', 'Defense', { mods: [{ k: 'ac', v: 1, if: 'armor:any' }] }),
-    style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one & !atk:unarmed' }] }),
+    style('dueling', 'Дуэлянт', 'Dueling', { mods: [{ k: 'dmg.melee-weapon', v: 2, if: 'wield:one & !atk:unarmed' }, { k: 'dmg.ranged-weapon', v: 2, if: 'wield:one & atk:throw' }] }),
     style('great-weapon-fighting', 'Сражение большим оружием', 'Great Weapon Fighting', {
         mods: [{ k: 'dmg.reroll', v: 2, if: 'atk:melee & weapon:two-handed|versatile & wield:two' }],
     }),

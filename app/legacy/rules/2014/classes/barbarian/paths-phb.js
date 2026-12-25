@@ -34,7 +34,7 @@ const TOTEM_SPIRIT = [
     { id: 'totem-spirit-bear', n: 'Медведь', mods: BEAR_RES },
     {
         id: 'totem-spirit-eagle', n: 'Орёл',
-        acts: [{ id: 'eagle-dash', n: 'Рывок орла', cost: 'bonus', if: `${RAGING} & ${NO_HEAVY}`, eff: { id: 'eagle-dash', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 'speed.walk' }] } }],
+        acts: [{ id: 'eagle-dash', n: 'Рывок орла', cost: 'bonus', if: `${RAGING} & ${NO_HEAVY}`, eff: { id: 'eagle-dash', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.dash', v: 1 }] } }],
         note: 'в Ярости без тяжёлого доспеха: провоцированные атаки по вам с помехой, Рывок — бонусным действием',
     },
     { id: 'totem-spirit-elk', n: 'Лось', book: 'scag', mods: [{ k: 'speed.walk.add', v: 15, if: `${RAGING} & ${NO_HEAVY}` }] },
