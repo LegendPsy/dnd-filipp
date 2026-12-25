@@ -4,7 +4,7 @@
 
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { walkHero } from '../format/hero.js';
+import { castOf, onClassList, walkHero } from '../format/hero.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -158,6 +158,22 @@ export function itemDrop(c, cmd) {
 }
 
 /**
+ * Подходит ли заклинание вещи, которая его хранит (Act.store): круг и, если названы, списки классов (учебник Стриксхейвена:
+ * только из своих двух). null — подходит, иначе слова отказа.
+ * @param {Ctx} c @param {any} s store @param {any} sp запись заклинания @returns {string|null}
+ */
+export function storeWhy(c, s, sp) {
+  const lo = s.lvl ?? s.min ?? 1;
+  const hi = s.lvl ?? s.max ?? 9;
+  if (sp.lvl < lo || sp.lvl > hi) return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
+  const tce = c.h.house?.opt?.tce === true;
+  if (s.cls && !s.cls.some((/** @type {string} */ x) => onClassList(sp, castOf(c.rules, x)?.list ?? x, tce, new Set()))) {
+    return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((/** @type {string} */ x) => (c.rules.classes.get(x)?.n ?? x).toLowerCase()).join(' или ')}`;
+  }
+  return null;
+}
+
+/**
  * item.write {uid, spell}: какое заклинание записано на свитке заклинания. Круг заклинания — круг свитка;
  * чтобы поменять запись, пишут заново.
  * @param {Ctx} c @param {any} cmd
@@ -170,9 +186,8 @@ export function itemWrite(c, cmd) {
   const sp = c.rules.spells.get(cmd.spell);
   if (!sp) c.no('unknown', 'Такого заклинания нет в правилах');
   if (act.store) {
-    const lo = act.store.lvl ?? act.store.min ?? 1;
-    const hi = act.store.lvl ?? act.store.max ?? 9;
-    if (sp.lvl < lo || sp.lvl > hi) c.no('bad', lo === hi ? `В эту вещь помещается заклинание ${lo} круга` : `В эту вещь помещается заклинание ${lo}–${hi} круга`);
+    const why = storeWhy(c, act.store, sp);
+    if (why) c.no('bad', why);
   } else if (sp.lvl !== act.scroll) c.no('bad', act.scroll ? `На этот свиток записывают заклинание ${act.scroll} круга` : 'На этот свиток записывают заговор');
   it.sp = cmd.spell;
   c.emit('item.write', { uid: it.uid, spell: cmd.spell });

@@ -90,7 +90,11 @@ test('метнули предательское копьё: лишняя кос�
 });
 
 test('руидий: порча кнопкой, у оружия нет +2, пока руидий цел', () => {
-  assert.deepEqual([actOf('ruidium-armor', 'v1').save.dc, actOf('ruidium-weapon', 'v1').save.dc], [15, 20]);
+  // провалили спасбросок — одна кнопка сама ставит ступень истощения
+  for (const [id, dc] of /** @type {[string, number][]} */ ([['ruidium-armor', 15], ['ruidium-weapon', 20], ['ruidium-shield', 20], ['ring-of-red-fury', 20]])) {
+    assert.equal(actOf(id, 'v1').exh, 1, id);
+    assert.match(actOf(id, 'v1').note, new RegExp(`Сл ${dc}`), id);
+  }
   assert.equal(mod('ruidium-weapon', 'atk.weapon'), undefined);
   assert.equal(mod('ruidium-weapon', 'dmg.dice.weapon').v, '2d6');
 });
@@ -102,12 +106,18 @@ test('урон и спасброски новых кнопок — из книг
   const T = [
     ['staff-of-ruling', 'boom6', 'dex', 15, '6d6'], ['staff-of-ruling', 'boom10', 'dex', 15, '10d6'], ['staff-of-the-forgotten-one', 'v2', 'dex', 18, '24d10'],
     ['ruby-rod-of-asmodeus', 'v2', 'dex', 18, '12d8'], ['ruby-rod-of-asmodeus', 'v3', 'con', 19, '12d8'], ['ruby-rod-of-asmodeus', 'v4', 'dex', 19, '12d10'],
-    ['smokepowder', 'v1', 'dex', 12, '1d6'], ['smokepowder', 'v2', 'dex', 12, '9d6'], ['ythryn-mythallar', 'v3', 'con', 22, '20d10 + 70'], ['scorpion-armor', 'v1', 'con', 15, '10d10 + 45'],
-    ['shard-solitaire-ruby', 'burn', 'con', 16, '3d10'], ['jewel-of-three-prayers-exalted', 'v4', 'con', 18, '4d10'], ['infernal-puzzle-box', 'v2', 'wis', 18, '12d6'], ['flying-citadel-helm', 'v2', 'dex', 20, '6d12'],
+    ['smokepowder', 'v1', 'dex', 12, '1d6'], ['smokepowder', 'v2', 'dex', 12, '9d6'], ['ythryn-mythallar', 'v3', 'con', 22, '20d10 + 70'],
+    ['jewel-of-three-prayers-exalted', 'v4', 'con', 18, '4d10'], ['flying-citadel-helm', 'v2', 'dex', 20, '6d12'],
   ];
   for (const [id, a, ab, dc, d] of T) {
     const x = actOf(id, a) || rec(id).acts.flatMap((/** @type {any} */ y) => y.eff?.acts || []).find((/** @type {any} */ y) => y.id === `${id}-${a}`);
     assert.deepEqual([x?.save.ab, x?.save.dc, x?.dmg[0].d], [ab, dc, d], `${id} ${a}`);
+  }
+  // урон самому герою: хиты снимает приложение, спасбросок назван словами
+  for (const [id, a, dc, d] of /** @type {[string, string, number, string][]} */ ([['scorpion-armor', 'v1', 15, '10d10 + 45'], ['shard-solitaire-ruby', 'burn', 16, '3d10'], ['infernal-puzzle-box', 'v2', 18, '12d6']])) {
+    const x = actOf(id, a) || rec(id).acts.flatMap((/** @type {any} */ y) => y.eff?.acts || []).find((/** @type {any} */ y) => y.id === `${id}-${a}`);
+    assert.equal(x?.hurts?.d, d, `${id} ${a}`);
+    assert.match(x.note, new RegExp(`Сл ${dc}`), `${id} ${a}`);
   }
 });
 

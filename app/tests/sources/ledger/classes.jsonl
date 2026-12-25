@@ -138,7 +138,7 @@
 {"k":"class:monk/focused-aim","b":"tce","p":48,"ok":"d941654641","m":"ЕЧУТР"}
 {"k":"class:monk/ki-empowered-strikes","b":"phb","p":76,"ok":"a54b9111e2","m":"ЕЧУТР"}
 {"k":"class:monk/monk-evasion","b":"phb","p":76,"w":["спасбросок dex не в данных"],"ok":"93fa7950ba","m":"ЕЧУТР"}
-{"k":"class:monk/stillness-of-mind","b":"phb","p":76,"ok":"e79c3054af","m":"ЕЧУТР"}
+{"k":"class:monk/stillness-of-mind","b":"phb","p":76,"ok":"f9eed808a6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"class:monk/unarmored-movement-improvement","b":"phb","p":76,"ok":"025d3a9c6f","m":"ЕЧУТР"}
 {"k":"class:monk/purity-of-body","b":"phb","p":76,"ok":"494943d2ac","m":"ЕЧУТР"}
 {"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76,"ok":"e4e15231f9","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
@@ -166,7 +166,7 @@
 {"k":"class:artificer/spellcasting-artificer","b":"tce","p":9,"ok":"291ffeef20","m":"ЕЧУТР"}
 {"k":"class:artificer/artificer-tools","b":"tce","p":9,"ok":"59d8de53aa","m":"ЕЧУТР"}
 {"k":"class:artificer/artificer-firearms","b":"tce","p":9,"ok":"26bbfc1030","m":"ЕЧУТР"}
-{"k":"class:artificer/infuse-item","b":"tce","p":9,"ok":"528233cc25","m":"ЕЧУТР"}
+{"k":"class:artificer/infuse-item","b":"tce","p":9,"ok":"c015ffddac","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"class:artificer/artificer-specialist","b":"tce","p":9,"ok":"612bd1d22f","m":"ЕЧУТР"}
 {"k":"class:artificer/the-right-tool-for-the-job","b":"tce","p":9,"ok":"0f09cec294","m":"ЕЧУТР"}
 {"k":"class:artificer/tool-expertise","b":"tce","p":9,"ok":"9349d40077","m":"ЕЧУТР"}

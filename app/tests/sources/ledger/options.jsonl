@@ -5,7 +5,7 @@
 {"k":"option:metamagic/heightened","b":"phb","p":102,"ok":"ce761d40c4","m":"ЕЧУТР"}
 {"k":"option:metamagic/quickened","b":"phb","p":102,"w":["нет кнопки с ценой bonus"],"ok":"4fbe35585b","m":"ЕЧУТР"}
 {"k":"option:metamagic/subtle","b":"phb","p":102,"ok":"baabffe524","m":"ЕЧУТР"}
-{"k":"option:metamagic/twinned","b":"phb","p":102,"ok":"557af2b1dd","m":"ЕЧУТР"}
+{"k":"option:metamagic/twinned","b":"phb","p":102,"ok":"b166a7cbda","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"option:metamagic/seeking","b":"tce","p":66,"ok":"0b8e14725a","m":"ЕЧУТР"}
 {"k":"option:metamagic/transmuted","b":"tce","p":66,"ok":"1b7a64fc73","m":"ЕЧУТР"}
 {"k":"option:land-terrain/land-arctic","b":"phb","p":68,"ok":"98c9cc5936","m":"ЕЧУТР"}
@@ -113,7 +113,7 @@
 {"k":"option:invocation/witch-sight","b":"phb","p":110,"ok":"1f2deb1d01","m":"ЕЧУТР","n":"ведёт мастер: что видно и слышно на расстоянии"}
 {"k":"option:invocation/aspect-of-the-moon","b":"xge","p":56,"ok":"e45168d59d","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"option:invocation/cloak-of-flies","b":"xge","p":56,"ok":"e09ee66147","m":"ЕЧУТР"}
-{"k":"option:invocation/eldritch-smite","b":"xge","p":56,"w":["состояние prone только словами"],"ok":"1be5bda4f0","m":"ЕЧУТР"}
+{"k":"option:invocation/eldritch-smite","b":"xge","p":56,"w":["состояние prone только словами"],"ok":"8c82ec3359","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"option:invocation/ghostly-gaze","b":"xge","p":56,"ok":"6941e95673","m":"ЕЧУТР"}
 {"k":"option:invocation/gift-of-the-depths","b":"xge","p":56,"ok":"c970940de9","m":"ЕЧУТР"}
 {"k":"option:invocation/gift-of-the-ever-living-ones","b":"xge","p":56,"ok":"8737ee3878","m":"ЕЧУТР"}
@@ -164,8 +164,8 @@
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/spell-refueling-ring","b":"tce","p":20,"ok":"d61b31bd83","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"968170dbfe","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"6a1f1d5a50","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/replicate-common","b":"tce","p":20,"pair":0,"ok":"a1eea80410","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"option:artificer-infusion/replicate-common-2","b":"tce","p":20,"pair":0,"ok":"d72a4397c1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"option:artificer-infusion/replicate-alchemy-jug","b":"tce","p":20,"alt":["cm"],"s":["в книге есть предел применений, у нас его нет"],"w":["нет кнопки с ценой action"],"ok":"3289bc69ef","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-bag-of-holding","b":"tce","p":20,"ok":"62a1be9c32","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/replicate-cap-of-water-breathing","b":"tce","p":20,"w":["нет кнопки с ценой action"],"ok":"41466b0175","m":"ЕЧУТР"}

@@ -102,7 +102,7 @@ put('potion-of-aqueous-form', drink('potion-of-aqueous-form', {
   dur: '10 min',
   mods: [{ k: 'no.attack' }, { k: 'no.cast' }, { k: 'no.speech' }, { k: 'no.item' }, { k: 'speed.only.swim', v: 30 }, { k: 'adv.save-str' }, { k: 'adv.save-dex' }, { k: 'adv.save-con' }, { k: 'res.blunt', if: 'vs:nonmagical' }, { k: 'res.pierce', if: 'vs:nonmagical' }, { k: 'res.slash', if: 'vs:nonmagical' }],
 }, { note: 'вы лужа воды: нельзя говорить, атаковать и накладывать заклинания; кончается при недееспособности или смерти' }));
-put('potion-of-clairvoyance', drink('potion-of-clairvoyance', { dur: '10 min' }, { note: 'действует «Ясновидение»: невидимый орган чувств в месте, которое вы знаете' }));
+put('potion-of-clairvoyance', drink('potion-of-clairvoyance', { dur: '10 min' }, { note: 'действует «Подсматривание»: невидимый орган чувств в месте, которое вы знаете' }));
 put('potion-of-climbing', drink('potion-of-climbing', { dur: '1 h', mods: [{ k: 'speed.climb', v: 'speed.walk' }, { k: 'adv.skill-athletics', if: 'terrain:climb' }] }, { note: 'преимущество на проверки Атлетики, чтобы лазать' }));
 put('potion-of-comprehension', drink('potion-of-comprehension', { dur: '1 h' }, { note: 'действует «Понимание языков»' }));
 put('potion-of-diminution', drink('potion-of-diminution', {
@@ -145,7 +145,7 @@ put('potion-of-poison', act('potion-of-poison', 'Выпить', {
   note: 'выглядит как целебное зелье. Провал спасброска: отравлены; в начале каждого своего хода — 3к6 урона ядом, в конце хода повторяйте спасбросок: успех уменьшает урон следующих ходов на 1к6, на нуле яд кончается',
 }));
 put('potion-of-polychromy', drink('potion-of-polychromy', { dur: '1 h' }, { note: 'бонусным действием меняйте цвет себя и всего при вас; под цвет окружения — преимущество на Скрытность' }));
-put('potion-of-possibility', drink('potion-of-possibility', { dur: '8 h' }, { note: 'два осколка возможности: потратив осколок, бросьте лишний к20 к своей атаке, проверке или спасброску (или к атаке по вам) и выберите любой из двух; другого осколка с этого не получить' }));
+put('potion-of-possibility', drink('potion-of-possibility', { dur: '8 h' }, { note: 'две частицы возможности: потратив частицу, бросьте лишний к20 к своей атаке, проверке или спасброску (или к атаке по вам) и выберите любой из двух; другого осколка с этого не получить' }));
 put('potion-of-psionic-fortitude', drink('potion-of-psionic-fortitude', { dur: '1 h', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:stunned' }] }, { note: 'преимущество на спасброски, чтобы избежать или прекратить очарование и ошеломление' }));
 put('potion-of-speed', drink('potion-of-speed', { dur: '1 min', mods: [{ k: 'ac', v: 2 }, { k: 'speed.mul', v: 2 }, { k: 'adv.save-dex' }] }, { note: 'действует «Ускорение» без концентрации: лишнее действие в ход, когда кончится — потеря следующего хода' }));
 put('potion-of-watchful-rest', drink('potion-of-watchful-rest', { dur: '8 h', mods: [{ k: 'immune.sleep-magic' }] }, { note: 'магия не усыпит; можно не спать на продолжительном отдыхе и получить его пользу' }));
@@ -154,7 +154,7 @@ put('bottled-breath', act('bottled-breath', 'Вдохнуть', { note: 'выд�
 put('philter-of-love', drink('philter-of-love', { dur: '1 h' }, { note: 'первое существо, которое вы увидите в течение 10 минут, очарует вас на час; подходящее по вкусам вы считаете настоящей любовью' }));
 put('oil-of-etherealness', act('oil-of-etherealness', 'Натереть', { cost: '10 min', eff: { dur: '1 h' }, note: 'натёртый (вы или другое существо Среднего размера и меньше; за размер больше — ещё один флакон) час в «Эфирности»' }));
 put('oil-of-sharpness', act('oil-of-sharpness', 'Нанести на оружие', { cost: '1 min', eff: { dur: '1 h' }, note: 'одно рубящее или колющее оружие, либо до 5 боеприпасов: час волшебное, +3 к броскам атаки и урону — отметьте это на оружии как +3 вручную' }));
-put('oil-of-slipperiness', act('oil-of-slipperiness', 'Натереть', { cost: '10 min', eff: { dur: '8 h', mods: [{ k: 'cimm.restrained' }, { k: 'cimm.grappled' }] }, note: 'натёртое существо Среднего размера и меньше 8 часов под «Свободой движения»; или вылить на землю действием: 10 футов «Жира» на 8 часов' }));
+put('oil-of-slipperiness', act('oil-of-slipperiness', 'Натереть', { cost: '10 min', eff: { dur: '8 h', mods: [{ k: 'cimm.restrained' }, { k: 'cimm.grappled' }] }, note: 'натёртое существо Среднего размера и меньше 8 часов под «Свободой перемещения»; или вылить на землю действием: 10 футов «Скольжения» на 8 часов' }));
 
 // ——— свитки ———
 for (const [id, lvl] of Object.entries(SCROLLS)) {
@@ -226,7 +226,7 @@ put('bead-of-nourishment', act('bead-of-nourishment', 'Проглотить', { 
 put('bead-of-refreshment', act('bead-of-refreshment', 'Растворить', { note: 'пинта жидкости становится свежей холодной питьевой водой (магические и ядовитые жидкости не меняются)' }));
 put('perfume-of-bewitching', act('perfume-of-bewitching', 'Нанести', { eff: { dur: '1 h' }, note: 'час преимущество на проверки Харизмы против гуманоидов с показателем опасности 1 или ниже; они не знают, что их заворожили' }));
 put('feather-token', act('feather-token', 'Упасть с жетоном', { cost: 'free', note: 'при падении с высоты 20 футов и больше вы опускаетесь на 60 футов за раунд и не получаете урона; жетон потом становится обычным' }));
-put('universal-solvent', act('universal-solvent', 'Вылить', { note: 'растворяет до квадратного фута клея, в том числе «Вечного клея»' }));
+put('universal-solvent', act('universal-solvent', 'Вылить', { note: 'растворяет до квадратного фута клея, в том числе «Превосходного клея»' }));
 for (const [gem, creature] of [['blue-sapphire', 'воздуха'], ['emerald', 'воды'], ['red-corundum', 'огня'], ['yellow-diamond', 'земли']]) {
   const id = `elemental-gem-${gem}`;
   put(id, act(id, 'Разбить', { note: `появляется элементаль ${creature}, как после «Призыва элементаля»: подчиняется вам; камень теряет силу` }));
@@ -237,9 +237,9 @@ put('quaals-feather-token-fan', act('quaals-feather-token-fan', 'Подброс�
 put('quaals-feather-token-swan-boat', act('quaals-feather-token-swan-boat', 'Приложить к воде', { note: 'лодка-лебедь 50 на 20 футов, 6 миль в час, вмещает 32 Средних существа; рассыпается через сутки' }));
 put('quaals-feather-token-tree', act('quaals-feather-token-tree', 'Приложить к земле', { note: 'вырастает обычный дуб высотой 60 футов; только под открытым небом' }));
 put('quaals-feather-token-whip', act('quaals-feather-token-whip', 'Бросить', { note: 'парящий кнут: бонусным действием атака заклинанием +9 в 10 футах, 1к6 + 5 урона силовым полем; можно двигать на 20 футов' }));
-put('reincarnation-dust', act('reincarnation-dust', 'Посыпать', { note: 'на останки умершего гуманоида: если он согласен, возвращается к жизни в новом теле, как после «Перерождения»' }));
+put('reincarnation-dust', act('reincarnation-dust', 'Посыпать', { note: 'на останки умершего гуманоида: если он согласен, возвращается к жизни в новом теле, как после «Реинкарнации»' }));
 put('willowshade-oil', act('willowshade-oil', 'Нанести', { note: 'на существо, окаменевшее меньше минуты: окаменение кончается в начале его следующего хода' }));
-put('vial-of-stardust', act('vial-of-stardust', 'Посыпать на себя', { note: 'один раз действием наложите «Сон» (Сл 15) без компонентов' }));
+put('vial-of-stardust', act('vial-of-stardust', 'Посыпать на себя', { note: 'один раз действием наложите «Усыпление» (Сл 15) без компонентов' }));
 
 // ——— боеприпасы ———
 put('plus-1-ammunition', ammoPlus('plus-1-ammunition', 1));

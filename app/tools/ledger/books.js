@@ -34,6 +34,9 @@ export const words = (s, vars) => {
         case 'damage': case 'dice': case 'autodice': case 'd20': return p[0].split(';')[0];
         case 'note': case 'i': case 'b': case 'bold': case 'italic': case 'u': return p[0];
         case 'classFeature': case 'subclassFeature': case 'optfeature': return p[0];
+        // у ссылки на главу третье поле — её номер, а слова стоят пятым: «{@quickref Cover||3||total cover}»
+        case 'quickref': return p[4] || p[0];
+        case 'filter': return p[0];
         default: return (p.length > 2 && p[2]) || p[0];
       }
     });
