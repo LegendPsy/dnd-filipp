@@ -17,8 +17,9 @@ const EL = {
 const SLOT = 'experimental-elixir-slot';
 
 /** Склянка. @param {string} id @param {string} [cls] */
-function flask(id, cls = '') {
+export function flask(id, cls = '') {
   const s = svg('ow-flask' + (cls ? ' ' + cls : ''), '0 0 32 40', '<path class="g" d="M12 3h8v9l8 17c2 4-.5 8-5 8H9c-4.500 0-7-4-5-8l8-17z"/><path class="w" d="M8.500 22h15l4 8c1.200 3-.5 5-4 5H8.500c-3.500 0-5.200-2-4-5z"/><path class="h" d="M9.500 26l-2 4"/><path class="k" d="M10.500 2h11v4h-11z"/>');
+  s.dataset.k = id; // живой эффект находит ту же склянку на полосе
   s.style.setProperty('--w', EL[id].c);
   return s;
 }
