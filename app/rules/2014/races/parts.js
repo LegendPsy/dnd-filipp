@@ -3,8 +3,8 @@
 
 import { SKILLS } from '../../../engine/format/dict.js';
 import { abPick } from '../feats/parts.js';
-import { weapons as ALL_WEAPONS } from '../items/weapons.js';
-import { tools as ALL_TOOLS } from '../items/tools.js';
+import { weapons as ALL_WEAPONS } from '../../2014/items/weapons.js';
+import { tools as ALL_TOOLS } from '../../2014/items/tools.js';
 
 /** Все шесть характеристик. */
 export const AB6 = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
