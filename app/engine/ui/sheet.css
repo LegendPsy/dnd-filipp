@@ -505,7 +505,7 @@ button.mk-cnd {
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(255, 236, 200, .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet :is(.set-roll, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
+.sheet :is(.set-roll, .set-dice, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
 .sheet .set-say { margin: 5px 0 0; min-height: 35px; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
@@ -911,7 +911,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .side-act.is-on .ft-card-h { color: var(--c-accent); }
 @media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }
 
-.tray-fly { position: absolute; z-index: 31; margin: 0; pointer-events: none; white-space: nowrap; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
 
 /* Зона под лотком: что можно применить к этому броску (engine/ui/tray-boost.js). Без бликов и мигания:
    применённое горит ровно; преимущество зелёное, помеха красная (как в шторке бросков) */
@@ -1053,13 +1052,17 @@ html:root body .r2-foot > .go.go.go:is(.r2-ans, .r2-step) { flex: 1 1 0; padding
 html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* кубики поверх всего: в полёте над панелью их видно; касаний холст не ловит (под ним кнопки) */
 .r2-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-/* окно закрыли: рука уносит кубики за край, пока тает стекло, а холст гаснет следом за ними сам, без участия видеокарты:
-   застывший кадр (рисовать нечем, телефон занят) не остаётся поверх листа */
-.r2-layer.is-gone .r2-cv { opacity: 0; transition: opacity .07s linear .15s; }
+/* окно закрыли, «Растворяются»: стекло, карточка, число и кубики тают вместе; холст тает сам, без участия видеокарты,
+   поэтому застывший кадр (рисовать нечем, телефон занят) поверх листа не остаётся */
+.r2-layer.is-fade { opacity: 0; transition: opacity .18s ease-out; }
+/* «Разбегаются»: число тает сразу, кубики укатываются за край; что бы ни случилось с видеокартой, холст в конце гаснет */
+.r2-layer.is-run .r2-stage { opacity: 0; transition: opacity .12s linear; }
+.r2-layer.is-run .r2-cv { opacity: 0; transition: opacity .07s linear 1s; }
+.r2-layer.is-bare .r2-ui { visibility: hidden; }
 @media (max-height: 700px) {
   .r2-panel { --r2-zone: clamp(150px, 30vh, 220px); }
 }
-@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-layer.is-gone .r2-cv { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-layer.is-fade { transition: none; } }
 
 /* ── Окно применения (roll2.js): то же окно броска, но оно живёт от нажатия до конца применения.
    Сверху та же плитка, что нажали, строка шагов и крестик; в панели под зоной усилений стоит нынешний шаг
