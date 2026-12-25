@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/rogue/archetypes-other.js
 import { ROGUE, DEX_DC } from './parts.js';
+import { PROF_WAYS } from '../parts.js';
 export const inquisitive = {
     id: 'inquisitive', n: 'Сыщик', en: 'Inquisitive', book: 'xge', page: 45, cls: ROGUE,
     levels: { 3: ['ear-for-deceit', 'eye-for-detail', 'insightful-fighting'], 9: ['steady-eye'], 13: ['unerring-eye'], 17: ['eye-for-weakness'] },
@@ -77,7 +78,7 @@ export const scout = {
         },
         {
             id: 'sudden-strike', n: 'Внезапный удар', en: 'Sudden Strike',
-            acts: [{ id: 'sudden-strike', n: 'Внезапный удар', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'weapon' }, eff: { id: 'sudden-strike', dur: '1 round', end: 'turn-end', acts: [{ id: 'sudden-strike-sneak', n: 'Внезапный удар: Скрытая атака', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', dmg: [{ d: '(col.sneak)d6', t: 'weapon' }], next: true, note: 'если Скрытая атака в этот ход уже была: по другой цели, условия Скрытой атаки те же' }] }, note: 'после действия Атака: ещё одна атака оружием; Скрытая атака ещё раз в этот ход — по другой цели' }],
+            acts: [{ id: 'sudden-strike', n: 'Внезапный удар', cost: 'bonus', afterAct: 'attack', if: 'turn:own', grant: { n: 1, only: 'weapon' }, eff: { id: 'sudden-strike', dur: '1 round', end: 'turn-end', acts: [{ id: 'sudden-strike-sneak', n: 'Внезапный удар: Скрытая атака', cost: 'free', when: 'my-hit', if: 'turn:own & weapon:finesse|ammunition', dmg: [{ d: '(col.sneak)d6', t: 'weapon' }], next: true, note: 'если Скрытая атака в этот ход уже была: по другой цели, условия Скрытой атаки те же' }] }, note: 'после действия Атака: ещё одна атака оружием; Скрытая атака ещё раз в этот ход — по другой цели' }],
         },
     ],
 };
@@ -115,7 +116,7 @@ export const phantom = {
     feats: [
         {
             id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', en: 'Whispers of the Dead',
-            acts: [{ id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', cost: 'free', when: ['rest-short', 'rest-long'], note: 'владение одним навыком или инструментом, которого у вас нет, до следующего выбора' }],
+            acts: [{ id: 'whispers-of-the-dead', n: 'Шёпот мёртвых', cost: 'free', use: { n: 1, on: 'short' }, eff: { dur: 'special', ask: 'какое владение взять у мёртвых?', pick: PROF_WAYS }, note: 'после короткого или продолжительного отдыха: владение одним навыком или инструментом, которого у вас нет, до следующего выбора' }],
         },
         {
             id: 'wails-from-the-grave', n: 'Могильные вопли', en: 'Wails from the Grave',

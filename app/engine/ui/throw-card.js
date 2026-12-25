@@ -36,6 +36,8 @@ export function formula(rolls) {
     if (!lines.includes(l)) lines.push(l);
     if (n > 1 && !e.fate) sub = e.luck ? 'выберете любой' : e.adv < 0 ? 'в счёт меньший' : 'в счёт больший';
   }
+  // три щупальца сразу: «3 × 1к20 + 9», как на плитках
+  if (twenty.length > 1 && lines.length === 1) lines[0] = `${twenty.length} × ${lines[0]}`;
   /** @type {Map<number, number>} */
   const by = new Map();
   let m = 0;

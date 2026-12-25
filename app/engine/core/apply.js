@@ -219,9 +219,11 @@ function rollAdv(c, cmd) {
   const no = e.why?.no;
   const up = w > 0 || (adv.length > 0 && !no);
   e.adv = up && dis.length ? 0 : up ? 1 : dis.length ? -1 : 0;
-  if (e.adv && e.dice.length < 2) e.dice.push(e.spare || { d: 20, v: rollDie(20, c.src) });
-  if (e.adv) delete e.spare;
-  else if (e.dice.length > 1) { const [x] = e.dice.splice(1); delete x.off; e.spare = x; }
+  // с «Эльфийской точностью» у преимущества три к20; убранные ждут в spare
+  const want = !e.adv ? 1 : e.adv > 0 && e.third ? 3 : 2;
+  const spare = [...e.dice.splice(want).map((/** @type {any} */ x) => ({ d: x.d, v: x.v })), ...(e.spare || [])];
+  while (e.dice.length < want) e.dice.push(spare.shift() || { d: 20, v: rollDie(20, c.src) });
+  if (spare.length) e.spare = spare; else delete e.spare;
   e.why = { ...(adv.length ? { adv } : {}), ...(dis.length ? { dis } : {}), ...(no ? { no } : {}) };
   if (!Object.keys(e.why).length) delete e.why;
   e.word = w;
