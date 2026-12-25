@@ -360,13 +360,13 @@
 {"k":"sub:great-old-one","b":"phb","p":109,"ok":"28786b6f46","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/great-old-one-spells","b":"phb","p":109,"ok":"0b885680d7","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/awakened-mind","b":"phb","p":109,"ok":"714dae5a07","m":"ЕЧУТР"}
-{"k":"sub:great-old-one/entropic-ward","b":"phb","p":109,"ok":"d9ceace0ed","m":"ЕЧУТР"}
+{"k":"sub:great-old-one/entropic-ward","b":"phb","p":109,"ok":"1467eae071","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/thought-shield","b":"phb","p":109,"ok":"764ea7f843","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/create-thrall","b":"phb","p":109,"w":["состояние incapacitated только словами"],"ok":"38eb0bd1a7","m":"ЕЧУТР"}
 {"k":"sub:undying","b":"scag","p":139,"ok":"7a35c24ed6","m":"ЕЧУТР"}
 {"k":"sub:undying/undying-spells","b":"scag","p":139,"ok":"a58b3230cb","m":"ЕЧУТР"}
 {"k":"sub:undying/among-the-dead","b":"scag","p":139,"ok":"032d0405eb","m":"ЕЧУТР"}
-{"k":"sub:undying/defy-death","b":"scag","p":139,"ok":"7578f3367b","m":"ЕЧУТР"}
+{"k":"sub:undying/defy-death","b":"scag","p":139,"ok":"bdc0d3c80d","m":"ЕЧУТР"}
 {"k":"sub:undying/undying-nature","b":"scag","p":139,"w":["состояние exhaustion только словами"],"ok":"3ac48229b1","m":"ЕЧУТР"}
 {"k":"sub:undying/indestructible-life","b":"scag","p":139,"ok":"2cc1411512","m":"ЕЧУТР"}
 {"k":"sub:celestial","b":"xge","p":54,"ok":"5f987a2973","m":"ЕЧУТР"}
@@ -401,9 +401,9 @@
 {"k":"sub:undead","b":"vrgr","p":30,"ok":"56ba0edfb9","m":"ЕЧУТР"}
 {"k":"sub:undead/undead-spells","b":"vrgr","p":30,"ok":"a8790a4cf7","m":"ЕЧУТР"}
 {"k":"sub:undead/form-of-dread","b":"vrgr","p":30,"ok":"42b9144f5c","m":"ЕЧУТР"}
-{"k":"sub:undead/grave-touched","b":"vrgr","p":30,"ok":"4715a37cf3","m":"ЕЧУТР"}
+{"k":"sub:undead/grave-touched","b":"vrgr","p":30,"ok":"5cc9819b91","m":"ЕЧУТР"}
 {"k":"sub:undead/necrotic-husk","b":"vrgr","p":30,"w":["состояние exhaustion только словами"],"ok":"eacf472960","m":"ЕЧУТР"}
-{"k":"sub:undead/spirit-projection","b":"vrgr","p":30,"w":["кости 1d10 только словами","состояние unconscious только словами"],"ok":"2b15d2e55c","m":"ЕЧУТР"}
+{"k":"sub:undead/spirit-projection","b":"vrgr","p":30,"w":["кости 1d10 только словами","состояние unconscious только словами"],"ok":"81afc45e5f","m":"ЕЧУТР"}
 {"k":"sub:oath-of-devotion","b":"phb","p":85,"ok":"d7465805dd","m":"ЕЧУТР"}
 {"k":"sub:oath-of-devotion/devotion-spells","b":"phb","p":85,"ok":"2d84f5b2e7","m":"ЕЧУТР"}
 {"k":"sub:oath-of-devotion/sacred-weapon","b":"phb","p":85,"ok":"46f3084695","m":"ЕЧУТР"}

@@ -38,7 +38,7 @@ export const undying = {
       id: 'defy-death', n: 'Вызов смерти', en: 'Defy Death',
       acts: [
         { id: 'defy-death', n: 'Вызов смерти', cost: 'free', when: 'zero', use: LONG, tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'после успешного спасброска от смерти' },
-        { id: 'defy-death-spare', n: 'Вызов смерти', cost: 'free', when: 'cast', if: 'spell:spare-the-dying', pay: [{ res: 'defy-death' }], tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'стабилизировали существо «Уходом за умирающим»' },
+        { id: 'defy-death-spare', n: 'Вызов смерти: спасли другого', cost: 'free', when: 'cast', if: 'spell:spare-the-dying', pay: [{ res: 'defy-death' }], tgt: SELF, heal: '1d8 + mod.con', healMin: 1, note: 'стабилизировали существо «Уходом за умирающим»' },
       ],
     },
     {
@@ -246,7 +246,7 @@ export const undead = {
       id: 'grave-touched', n: 'Тронутый могилой', en: 'Grave Touched',
       acts: [
         { id: 'grave-touched', n: 'Тронутый могилой', cost: 'free', when: 'my-hit', if: 'turn:own & !act:form-of-dread', turnOnce: 'grave-touched', recolor: 'necro', note: 'раз в свой ход: весь урон этого попадания — некротической энергией' },
-        { id: 'grave-touched-dread', n: 'Тронутый могилой', cost: 'free', when: 'my-hit', if: 'turn:own & act:form-of-dread', turnOnce: 'grave-touched', recolor: 'necro', dmg: [{ d: '1d(die)', t: 'weapon' }], note: 'раз в свой ход: весь урон этого попадания — некротической энергией, и в Облике ужаса ещё одна такая же кость урона' },
+        { id: 'grave-touched-dread', n: 'Тронутый могилой: ужас', cost: 'free', when: 'my-hit', if: 'turn:own & act:form-of-dread', turnOnce: 'grave-touched', recolor: 'necro', dmg: [{ d: '1d(die)', t: 'weapon' }], note: 'раз в свой ход: весь урон этого попадания — некротической энергией, и в Облике ужаса ещё одна такая же кость урона' },
       ],
       note: 'не нужны еда, питьё и дыхание; раз в свой ход при попадании атакой можно сменить вид урона на некротическую энергию, а в Облике ужаса — ещё одна кость урона',
     },
@@ -261,7 +261,7 @@ export const undead = {
       id: 'spirit-projection', n: 'Проекция духа', en: 'Spirit Projection',
       acts: [{
         id: 'spirit-projection', n: 'Проекция духа', cost: 'action', use: LONG,
-        eff: { id: 'spirit-projection', dur: '1 h', conc: true, mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }, { k: 'speed.fly', v: 'speed.walk' }, { k: 'hover' }], acts: [{ id: 'spirit-projection-feed', n: 'Проекция духа: напиться силой', cost: 'free', when: 'my-dmg', if: 'type:necro & act:form-of-dread & turn:own', use: { n: 1, on: 'turn' }, drain: 'last-half', note: 'раз в свой ход, нанеся урон некротической энергией: половина этого урона вам хитами' }] },
+        eff: { id: 'spirit-projection', dur: '1 h', conc: true, mods: [{ k: 'res.blunt' }, { k: 'res.pierce' }, { k: 'res.slash' }, { k: 'speed.fly', v: 'speed.walk' }, { k: 'hover' }], acts: [{ id: 'spirit-projection-feed', n: 'Проекция духа: напиться силой', cost: 'free', when: 'my-dmg', if: 'type:necro & act:form-of-dread & turn:own', turnOnce: 'spirit-projection-feed', drain: 'last-half', note: 'раз в свой ход, нанеся урон некротической энергией: половина этого урона вам хитами' }] },
         note: 'тело без сознания; заклинания вызова и некромантии без вербального, соматического и бесплатного материального компонента; сквозь существа и предметы как по труднопроходимой местности (закончили ход внутри — 1к10 силовым полем); в Облике ужаса раз в ход — половину нанесённого некротического урона себе хитами',
       }],
     },

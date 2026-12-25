@@ -79,7 +79,7 @@ export const greatOldOne = {
     {
       // реакцией: помеха на атаку по вам; промахнулась — ваша следующая атака по ней до конца следующего хода с преимуществом
       id: 'entropic-ward', n: 'Энтропийная защита', en: 'Entropic Ward',
-      acts: [{ id: 'entropic-ward', n: 'Энтропийная защита', cost: 'reaction', when: 'attacked', use: SHORT, eff: { dur: 'next-turn-end', acts: [{ id: 'entropic-ward-strike', n: 'Он промахнулся: преимущество', cost: 'free', use: { n: 1, on: 'short' }, eff: { id: 'entropic-ward-strike', dur: 'next-turn-end', foe: {}, foeAdv: true, once: true }, note: 'ваша следующая атака по этому существу до конца вашего следующего хода — с преимуществом' }] }, note: 'помеха на эту атаку; промах — ваша следующая атака по атакующему до конца вашего следующего хода с преимуществом' }],
+      acts: [{ id: 'entropic-ward', n: 'Энтропийная защита', cost: 'reaction', when: 'attacked', use: SHORT, eff: { dur: 'next-turn-end', acts: [{ id: 'entropic-ward-strike', n: 'Он промахнулся: преимущество', cost: 'free', first: 'only', eff: { id: 'entropic-ward-strike', dur: 'next-turn-end', foe: {}, foeAdv: true, once: true }, note: 'ваша следующая атака по этому существу до конца вашего следующего хода — с преимуществом' }] }, note: 'помеха на эту атаку; промах — ваша следующая атака по атакующему до конца вашего следующего хода с преимуществом' }],
     },
     {
       // мысли не прочесть без разрешения; сопротивление психической энергии; наносящий вам психический урон получает столько же
