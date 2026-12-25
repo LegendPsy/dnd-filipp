@@ -43,7 +43,7 @@ export const SPELL_GIST = {
   'create-or-destroy-water': 'вода',
   'detect-poison-and-disease': 'чуять яд',
   'faerie-fire': 'подсветить',
-  'hex': '+1к6 некротический',
+  'hex': '+1к6 урона',
   'hunters-mark': '+1к6 урона',
   'purify-food-and-drink': 'очистить еду',
   'searing-smite': 'кара огнём',
