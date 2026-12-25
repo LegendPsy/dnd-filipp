@@ -19,7 +19,7 @@ import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from 
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -932,6 +932,7 @@ export const HOOK_RUN = {
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // только к такому броску (Благословение бога войны — к броску атаки)
       if (a.kinds && !kindFits(a.kinds, e)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : a.kinds.includes('check') ? 'к проверке характеристики без навыка' : `к проверкам: ${a.kinds.map((/** @type {string} */ k) => /** @type {any} */ (D.SKILLS)[k]?.n || 'Инициатива').join(', ')}`}`);
+      if (dieGiven(a, e, c.h.log || [])) c.no('once', `Кость «${a.n || a.id}» к этому броску уже дана`);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
       const isCheck = e.kind === 'check' || e.kind === 'skill' || e.kind === 'init';
       // спасбросок концентрации — тоже спасбросок
@@ -954,7 +955,7 @@ export const HOOK_RUN = {
       e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
-      if (a.hitOne) e.one = [...(e.one || []), a.id];
+      if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];
       d20Total(e);
       // инициатива — тоже проверка (Засада): место в очереди считается по новому итогу
       if (e.kind === 'init' && c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };

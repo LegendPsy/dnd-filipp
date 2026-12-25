@@ -76,7 +76,13 @@ test('Приёмы к проверкам: предлагаются к своей
     const g = run(h, [cmd], [9]), e = g.log.at(-1);
     const l = offers(g, { t: cmd.t === 'roll.save' ? 'fail-save' : 'fail-check', roll: e.id }, R).list.filter((/** @type {any} */ o) => o.id.startsWith('man-') && o.can).map((/** @type {any} */ o) => o.id);
     assert.deepEqual(l, want ? [want] : [], JSON.stringify(cmd));
-    if (want) assert.equal(run(g, [use(want, { roll: e.id })], [6]).log.find((/** @type {any} */ x) => x.id === e.id).total, e.total + 6);
+    if (!want) continue;
+    const w = run(g, [use(want, { roll: e.id })], [6]);
+    assert.equal(w.log.find((/** @type {any} */ x) => x.id === e.id).total, e.total + 6);
+    assert.equal(no(w, use(want, { roll: e.id })).code, 'once', 'на один бросок одна кость приёма');
+    // окно приёма бросает кость перед проверкой: к ней вторую не предлагают
+    const q = run(h, [use(want), cmd], [6, 9]);
+    assert.ok(!offers(q, { t: 'fail-check', roll: q.log.at(-1).id }, R).list.some((/** @type {any} */ o) => o.id === want));
   }
   const g = run(h, [{ t: 'fight.start' }, { t: 'roll.init' }], [9]), e = g.log.at(-1);
   const w = run(g, [use('man-ambush', { roll: e.id })], [6]);

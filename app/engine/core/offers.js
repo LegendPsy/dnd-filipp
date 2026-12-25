@@ -15,7 +15,7 @@ import { Ctx, Refuse } from './ctx.js';
 import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
-import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven } from './when.js';
 import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -152,6 +152,8 @@ export function offers(hero, ev, rulesIn) {
     if (sumRoll && !anyRollOk(raw)) continue;
     // умение только к такому броску (Благословение бога войны — к атаке): к другому не показываем
     if (raw.kinds && evRoll && !kindFits(raw.kinds, evRoll)) continue;
+    // кость приёма этому броску уже дана: второй раз не предлагаем
+    if (evRoll && dieGiven(raw, evRoll, hero.log || [])) continue;
     // после заклинания: то, что меняет само заклинание (alter: Построение заклинаний, Перегрузка), выбирают до него;
     // «само» уже сработало при накладывании
     if ((castRec || after) && raw.cost === 'auto') continue;

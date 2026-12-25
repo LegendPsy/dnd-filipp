@@ -116,6 +116,12 @@ export function rowCtx(row) {
 export const kindFits = (kinds, e) => kinds.includes(e.kind) || (typeof e.of === 'string' && kinds.includes(e.of));
 
 /**
+ * Кость приёма к проверке (Засада) этому броску уже дана: прибавили к нему или бросили прямо перед ним в окне приёма.
+ * @param {any} a умение @param {any} e бросок @param {any[]} log журнал
+ */
+export const dieGiven = (a, e, log) => !!a.check && a.hook === 'add-to-roll' && (!!e.one?.includes(a.id) || log[log.indexOf(e) - 1]?.of === a.id);
+
+/**
  * «Урон, как от попадания» оружием из условия with: (Пронзающая и Ищущая стрелы: броска атаки нет, урон стрелы есть):
  * атака, чьей стрелой бьют, и её урон частями. Сначала то, что в руке; свободное оружие тоже годится: достать его ничего не стоит.
  * @param {any} a умение @param {any[]} attacks атаки листа @returns {{row: any, dmg: Array<{d: string, t: any}>} | null}
