@@ -218,11 +218,11 @@
 {"k":"creature:dust-devil","b":"xge","p":154,"w":["числа зависят от хозяина: сверить глазами"],"ok":"58cd073783","m":"ЕЧУТР"}
 {"k":"creature:arcane-hand","b":"phb","p":218,"w":["числа зависят от хозяина: сверить глазами"],"ok":"a14de11fed","m":"ЕЧУТР"}
 {"k":"creature:arcane-sword","b":"phb","p":262,"w":["числа зависят от хозяина: сверить глазами"],"ok":"f452e4ac9c","m":"ЕЧУТР"}
-{"k":"creature:animated-object-tiny","b":"phb","p":213,"ok":"0578619909","m":"ЕЧУТР"}
-{"k":"creature:animated-object-small","b":"phb","p":213,"ok":"2dd0d27817","m":"ЕЧУТР"}
-{"k":"creature:animated-object-medium","b":"phb","p":213,"ok":"bd2e8a81a3","m":"ЕЧУТР"}
-{"k":"creature:animated-object-large","b":"phb","p":213,"ok":"5a77adb55f","m":"ЕЧУТР"}
-{"k":"creature:animated-object-huge","b":"phb","p":213,"ok":"4379b867d3","m":"ЕЧУТР"}
+{"k":"creature:animated-object-tiny","b":"phb","p":213,"ok":"d1a3573610","m":"ЕЧУТР"}
+{"k":"creature:animated-object-small","b":"phb","p":213,"ok":"59670f7655","m":"ЕЧУТР"}
+{"k":"creature:animated-object-medium","b":"phb","p":213,"ok":"850ff23d50","m":"ЕЧУТР"}
+{"k":"creature:animated-object-large","b":"phb","p":213,"ok":"600552f7ee","m":"ЕЧУТР"}
+{"k":"creature:animated-object-huge","b":"phb","p":213,"ok":"c87091d8f1","m":"ЕЧУТР"}
 {"k":"creature:boontu-monkey","b":"awm","p":30,"s":["пассивное Восприятие: у нас 11, в книге —"],"w":["состояние incapacitated только словами"],"ok":"9353940b85","m":"ЕЧУТР"}
 {"k":"creature:space-hamster","b":"bam","p":56,"alt":["wdmm"],"ok":"56f1d3343a","m":"ЕЧУТР"}
 {"k":"creature:giant-space-hamster","b":"bam","p":56,"ok":"5a757296e4","m":"ЕЧУТР"}

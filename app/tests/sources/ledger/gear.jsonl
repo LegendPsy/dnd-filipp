@@ -18,7 +18,7 @@
 {"k":"item:battleaxe","b":"phb","p":149,"ok":"b71d5358d7","m":"ЕЧУТР"}
 {"k":"item:glaive","b":"phb","p":149,"ok":"b18c04ea2d","m":"ЕЧУТР"}
 {"k":"item:greatsword","b":"phb","p":149,"ok":"63c710c513","m":"ЕЧУТР"}
-{"k":"item:lance","b":"phb","p":149,"ok":"12fa736c3b","m":"ЕЧУТР"}
+{"k":"item:lance","b":"phb","p":149,"ok":"3148ca0c41","m":"ЕЧУТР"}
 {"k":"item:longsword","b":"phb","p":149,"ok":"6fa1ef369f","m":"ЕЧУТР"}
 {"k":"item:whip","b":"phb","p":149,"ok":"1c881075c5","m":"ЕЧУТР"}
 {"k":"item:shortsword","b":"phb","p":149,"ok":"2bc536efb6","m":"ЕЧУТР"}
@@ -195,9 +195,9 @@
 {"k":"item:dulcimer","b":"phb","p":154,"ok":"1341411c18","m":"ЕЧУТР"}
 {"k":"item:jewelers-tools","b":"phb","p":154,"ok":"e8f5f76c15","m":"ЕЧУТР"}
 {"k":"item:shawm","b":"phb","p":154,"alt":["scag"],"ok":"f83de43a84","m":"ЕЧУТР"}
-{"k":"item:disguise-kit","b":"phb","p":154,"ok":"3027048b6f","m":"ЕЧУТР"}
-{"k":"item:forgery-kit","b":"phb","p":154,"ok":"212c08c5fb","m":"ЕЧУТР"}
-{"k":"item:herbalism-kit","b":"phb","p":154,"ok":"4517cdefd4","m":"ЕЧУТР"}
+{"k":"item:disguise-kit","b":"phb","p":154,"ok":"31e484a8fd","m":"ЕЧУТР"}
+{"k":"item:forgery-kit","b":"phb","p":154,"ok":"0997a4f5e9","m":"ЕЧУТР"}
+{"k":"item:herbalism-kit","b":"phb","p":154,"ok":"1ad59b2221","m":"ЕЧУТР"}
 {"k":"item:birdpipes","b":"scag","p":124,"ok":"854f9ba256","m":"ЕЧУТР"}
 {"k":"item:glaur","b":"scag","p":124,"ok":"acf0b925bb","m":"ЕЧУТР"}
 {"k":"item:hand-drum","b":"scag","p":124,"ok":"44faebec3f","m":"ЕЧУТР"}
@@ -217,14 +217,14 @@
 {"k":"item:priests-pack","b":"phb","p":151,"ok":"8017184e0d","m":"ЕЧУТР"}
 {"k":"item:scholars-pack","b":"phb","p":151,"ok":"3dd00202a4","m":"ЕЧУТР"}
 {"k":"item:adjustable-stilts","b":"wdh","p":47,"w":["5 фт только словами","1 фт только словами"],"ok":"a04998d1d7","m":"ЕЧУТР"}
-{"k":"item:alchemists-doom","b":"scc","p":179,"ok":"e140d43612","m":"ЕЧУТР"}
+{"k":"item:alchemists-doom","b":"scc","p":179,"ok":"464ac9071e","m":"ЕЧУТР"}
 {"k":"item:ale-gallon","b":"phb","p":158,"ok":"f5ed8b4cc0","m":"ЕЧУТР"}
 {"k":"item:ale-mug","b":"phb","p":158,"ok":"5c1c728cf6","m":"ЕЧУТР"}
 {"k":"item:antigravity-belt","b":"qftis","p":192,"w":["нет кнопки с ценой action"],"ok":"06661c4787","m":"ЕЧУТР"}
 {"k":"item:assassins-blood","b":"dmg","p":258,"ok":"d74c32dee7","m":"ЕЧУТР"}
 {"k":"item:backpack-parachute","b":"wdh","p":47,"w":["нет кнопки с ценой action"],"ok":"98f2306c98","m":"ЕЧУТР"}
 {"k":"item:barking-box","b":"wdh","p":47,"s":["в книге action, у нас без кнопки"],"w":["15 фт только словами"],"ok":"a97f462a0e","m":"ЕЧУТР"}
-{"k":"item:basic-fishing-equipment","b":"aag","p":21,"ok":"5fc07f0f40","m":"ЕЧУТР"}
+{"k":"item:basic-fishing-equipment","b":"aag","p":21,"ok":"3cd0889dab","m":"ЕЧУТР"}
 {"k":"item:bit-and-bridle","b":"phb","p":157,"ok":"f8fc2aa58d","m":"ЕЧУТР"}
 {"k":"item:bizas-breath","b":"jttrc","p":70,"ok":"ad6aef8b05","m":"ЕЧУТР"}
 {"k":"item:black-ghost-orchid-seed","b":"jttrc","p":212,"ok":"5eff328393","m":"ЕЧУТР"}
@@ -232,7 +232,7 @@
 {"k":"item:blasting-powder","b":"egw","p":225,"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"374964f1f2","m":"ЕЧУТР"}
 {"k":"item:blight-ichor","b":"egw","p":152,"s":["нечувствительность к frightened из книги нет"],"w":["кости 1d6 только словами","состояние poisoned только словами","состояние frightened только словами","спасбросок con не в данных"],"ok":"43dcb6f4f0","m":"ЕЧУТР"}
 {"k":"item:blood-of-the-lycanthrope","b":"imr","p":93,"s":["состояние incapacitated из книги нет"],"ok":"59b955358d","m":"ЕЧУТР"}
-{"k":"item:bomb","b":"dmg","p":268,"ok":"e59bbfb115","m":"ЕЧУТР"}
+{"k":"item:bomb","b":"dmg","p":268,"ok":"7482235815","m":"ЕЧУТР"}
 {"k":"item:burnt-othur-fumes","b":"dmg","p":258,"ok":"dff428d6c1","m":"ЕЧУТР"}
 {"k":"item:carrion-crawler-mucus","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"],"ok":"94c2a369f7","m":"ЕЧУТР"}
 {"k":"item:catapult-munition","b":"scc","p":174,"ok":"cf3c420e1e","m":"ЕЧУТР"}
@@ -245,7 +245,7 @@
 {"k":"item:dreamlily","b":"erlw","p":244,"ok":"7ee9a4b553","m":"ЕЧУТР"}
 {"k":"item:drow-poison","b":"dmg","p":258,"w":["состояние unconscious только словами"],"ok":"26be978c4c","m":"ЕЧУТР"}
 {"k":"item:dust-of-the-mummy","b":"imr","p":93,"w":["кости 3d6 только словами"],"ok":"afbdb4c349","m":"ЕЧУТР"}
-{"k":"item:dynamite-stick","b":"dmg","p":268,"s":["кости 4d6 есть в описании, в книге нет","кости 5d6 есть в описании, в книге нет","кости 6d6 есть в описании, в книге нет","кости 7d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"d323c64453","m":"ЕЧУТР"}
+{"k":"item:dynamite-stick","b":"dmg","p":268,"s":["кости 4d6 есть в описании, в книге нет","кости 5d6 есть в описании, в книге нет","кости 6d6 есть в описании, в книге нет","кости 7d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"6f91f11513","m":"ЕЧУТР"}
 {"k":"item:enchanted-three-dragon-ante-set","b":"llk","p":15,"ok":"9c66c0fa91","m":"ЕЧУТР"}
 {"k":"item:essence-of-ether","b":"dmg","p":258,"ok":"2511e8bf95","m":"ЕЧУТР"}
 {"k":"item:exotic-saddle","b":"phb","p":157,"ok":"96d01d1e03","m":"ЕЧУТР"}
@@ -277,7 +277,7 @@
 {"k":"item:monster-hunters-pack","b":"vrgr","p":34,"ok":"e96e388493","m":"ЕЧУТР"}
 {"k":"item:murgaxors-elixir-of-life","b":"scc","p":179,"ok":"b88926519a","m":"ЕЧУТР"}
 {"k":"item:muroosa-balm","b":"egw","p":70,"ok":"5db732cdd4","m":"ЕЧУТР"}
-{"k":"item:narycrash","b":"dsotdq","p":188,"ok":"bdf68c8d15","m":"ЕЧУТР"}
+{"k":"item:narycrash","b":"dsotdq","p":188,"ok":"270d9eb508","m":"ЕЧУТР"}
 {"k":"item:needler-pistol","b":"qftis","p":192,"ok":"7edb71b006","m":"ЕЧУТР"}
 {"k":"item:nimblewright-detector","b":"wdh","p":47,"w":["500 фт только словами","30 фт только словами"],"ok":"33ce085cb9","m":"ЕЧУТР"}
 {"k":"item:oil-of-taggit","b":"dmg","p":258,"ok":"d6552812df","m":"ЕЧУТР"}
@@ -460,24 +460,24 @@
 {"k":"item:trinket-1","b":"phb","p":160,"pair":0,"ok":"78d9509408","m":"ЕЧУТР"}
 {"k":"item:trinket-2","b":"phb","p":160,"pair":0,"ok":"fc7fb67239","m":"ЕЧУТР"}
 {"k":"item:trinket-3","b":"phb","p":160,"pair":0,"ok":"8b9a3a4711","m":"ЕЧУТР"}
-{"k":"item:trinket-4","b":"phb","p":160,"pair":0,"ok":"1af5310679","m":"ЕЧУТР"}
+{"k":"item:trinket-4","b":"phb","p":160,"pair":0,"ok":"413a2deae5","m":"ЕЧУТР"}
 {"k":"item:trinket-5","b":"phb","p":160,"pair":0,"ok":"4718df582a","m":"ЕЧУТР"}
 {"k":"item:trinket-6","b":"phb","p":160,"pair":0,"ok":"01bb883855","m":"ЕЧУТР"}
 {"k":"item:trinket-7","b":"phb","p":160,"pair":0,"ok":"a12b7b5288","m":"ЕЧУТР"}
 {"k":"item:trinket-8","b":"phb","p":160,"pair":0,"ok":"2a8d6acbe1","m":"ЕЧУТР"}
 {"k":"item:trinket-9","b":"phb","p":160,"pair":0,"ok":"c60091e86c","m":"ЕЧУТР"}
-{"k":"item:trinket-10","b":"phb","p":160,"pair":0,"ok":"4a2328d0f5","m":"ЕЧУТР"}
+{"k":"item:trinket-10","b":"phb","p":160,"pair":0,"ok":"f5b8426dd7","m":"ЕЧУТР"}
 {"k":"item:trinket-11","b":"phb","p":160,"pair":0,"ok":"25ac7dcc97","m":"ЕЧУТР"}
 {"k":"item:trinket-12","b":"phb","p":160,"pair":0,"ok":"264eb83f25","m":"ЕЧУТР"}
 {"k":"item:trinket-13","b":"phb","p":160,"pair":0,"ok":"20d7fc4bbd","m":"ЕЧУТР"}
 {"k":"item:trinket-14","b":"phb","p":160,"pair":0,"ok":"6e1d4a4a31","m":"ЕЧУТР"}
 {"k":"item:trinket-15","b":"phb","p":160,"pair":0,"ok":"1b66834b42","m":"ЕЧУТР"}
-{"k":"item:trinket-16","b":"phb","p":160,"pair":0,"ok":"1c3de83e35","m":"ЕЧУТР"}
+{"k":"item:trinket-16","b":"phb","p":160,"pair":0,"ok":"e1669e0f1c","m":"ЕЧУТР"}
 {"k":"item:trinket-17","b":"phb","p":160,"pair":0,"ok":"5c01b3c835","m":"ЕЧУТР"}
 {"k":"item:trinket-18","b":"phb","p":160,"pair":0,"ok":"93b369fccb","m":"ЕЧУТР"}
 {"k":"item:trinket-19","b":"phb","p":160,"pair":0,"ok":"5c35e0f9ba","m":"ЕЧУТР"}
 {"k":"item:trinket-20","b":"phb","p":160,"pair":0,"ok":"afc6d1d0ff","m":"ЕЧУТР"}
-{"k":"item:trinket-21","b":"phb","p":160,"pair":0,"ok":"3296875c18","m":"ЕЧУТР"}
+{"k":"item:trinket-21","b":"phb","p":160,"pair":0,"ok":"fae9791448","m":"ЕЧУТР"}
 {"k":"item:trinket-22","b":"phb","p":160,"pair":0,"ok":"5ee4e6c3a2","m":"ЕЧУТР"}
 {"k":"item:trinket-23","b":"phb","p":160,"pair":0,"ok":"c20f5fbe6d","m":"ЕЧУТР"}
 {"k":"item:trinket-24","b":"phb","p":160,"pair":0,"ok":"87e942abf7","m":"ЕЧУТР"}
@@ -496,7 +496,7 @@
 {"k":"item:trinket-37","b":"phb","p":160,"pair":0,"ok":"2976be29cd","m":"ЕЧУТР"}
 {"k":"item:trinket-38","b":"phb","p":160,"pair":0,"ok":"026f1239b1","m":"ЕЧУТР"}
 {"k":"item:trinket-39","b":"phb","p":160,"pair":0,"ok":"bc732421af","m":"ЕЧУТР"}
-{"k":"item:trinket-40","b":"phb","p":160,"pair":0,"ok":"b733add925","m":"ЕЧУТР"}
+{"k":"item:trinket-40","b":"phb","p":160,"pair":0,"ok":"7b17f633f5","m":"ЕЧУТР"}
 {"k":"item:trinket-41","b":"phb","p":160,"pair":0,"ok":"38225462f5","m":"ЕЧУТР"}
 {"k":"item:trinket-42","b":"phb","p":160,"pair":0,"ok":"ca1587e0b3","m":"ЕЧУТР"}
 {"k":"item:trinket-43","b":"phb","p":160,"pair":0,"ok":"2ad1c5d1c7","m":"ЕЧУТР"}
@@ -557,6 +557,11 @@
 {"k":"item:trinket-98","b":"phb","p":160,"pair":0,"ok":"d4335eacf8","m":"ЕЧУТР"}
 {"k":"item:trinket-99","b":"phb","p":160,"pair":0,"ok":"e4b2e38e78","m":"ЕЧУТР"}
 {"k":"item:trinket-100","b":"phb","p":160,"pair":0,"ok":"1d6dbeb561","m":"ЕЧУТР"}
+{"k":"item:adamantine-ammunition","b":"xge","p":78,"ok":"f2c3abb932","m":"ЕЧУТР"}
+{"k":"item:adamantine-weapon","b":"xge","p":78,"ok":"fcf8c2e73a","m":"ЕЧУТР"}
+{"k":"item:barding","b":"phb","p":157,"ok":"d53f4c2088","m":"ЕЧУТР"}
+{"k":"item:silvered-ammunition","b":"phb","p":148,"ok":"2c42271665","m":"ЕЧУТР"}
+{"k":"item:silvered-weapon","b":"phb","p":148,"ok":"a7beef5495","m":"ЕЧУТР"}
 {"k":"item:advg-gem-50","b":"adv-g","pair":0,"ok":"bd7797b8a6","m":"ЕЧУТР"}
 {"k":"item:advg-gem-100","b":"adv-g","pair":0,"ok":"f4df8b4cd0","m":"ЕЧУТР"}
 {"k":"item:advg-gem-500","b":"adv-g","pair":0,"ok":"b9679b2b90","m":"ЕЧУТР"}
@@ -778,7 +783,7 @@
 {"k":"item:sled","b":"phb","p":157,"ok":"4b2e9e18d1","m":"ЕЧУТР"}
 {"k":"item:wagon","b":"phb","p":157,"ok":"78b09264b9","m":"ЕЧУТР"}
 {"k":"item:dogsled","b":"idrotf","p":20,"ok":"bdf2285411","m":"ЕЧУТР"}
-{"k":"item:trinket","b":"phb","p":159,"alt":["ai","eet"],"s":["состояние petrified из книги нет"],"ok":"3986c5fb52","m":"ЕЧУТР"}
+{"k":"item:trinket","b":"phb","p":159,"alt":["ai","eet"],"s":["состояние petrified из книги нет"],"ok":"16ec0bb9ad","m":"ЕЧУТР"}
 {"k":"item:trinket-ai","b":"ai","p":222,"ok":"bea59e5e24","m":"ЕЧУТР"}
 {"k":"item:trinket-giant","b":"bgg","p":16,"ok":"e0e1ff0433","m":"ЕЧУТР"}
 {"k":"item:trinket-goose-egg","b":"bgg","p":150,"ok":"49c65fe01c","m":"ЕЧУТР"}

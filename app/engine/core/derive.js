@@ -187,7 +187,8 @@ export function derive(hero, rulesIn, opt = {}) {
     switch (r.when) {
       case 'carried': return true;
       case 'held': return held;
-      case 'attuned': return !!x.it.att && eq;
+      // настроились — и действует, надевать нечего (каменная таблица, машина, огромный шар)
+      case 'attuned': return !!x.it.att;
       default: return eq;
     }
   };

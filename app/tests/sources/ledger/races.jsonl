@@ -78,7 +78,7 @@
 {"k":"race:genasi/fire","b":"eepc","p":9,"alt":["mpmm"],"ok":"e6874e1ead","m":"ЕЧУТР"}
 {"k":"race:genasi/water","b":"eepc","p":10,"alt":["mpmm"],"ok":"93172ccaa4","m":"ЕЧУТР"}
 {"k":"race:vedalken","b":"ggr","p":21,"alt":["psk"],"ok":"e4e922aac0","m":"ЕЧУТР"}
-{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"d14992eb08","m":"ЕЧУТР"}
+{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"ca112fa3f3","m":"ЕЧУТР"}
 {"k":"race:loxodon","b":"ggr","p":17,"ok":"55e41ab042","m":"ЕЧУТР"}
 {"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"],"ok":"48c0dac709","m":"ЕЧУТР"}
 {"k":"race:centaur","b":"ggr","p":15,"alt":["mot","mpmm"],"ok":"5d2b2301ba","m":"ЕЧУТР"}
@@ -86,7 +86,7 @@
 {"k":"race:satyr","b":"mot","p":24,"alt":["mpmm"],"w":["кости 1d4 только словами"],"ok":"3144b17bfb","m":"ЕЧУТР"}
 {"k":"race:verdan","b":"ai","p":72,"s":["размер: у нас small, в книге "],"ok":"a29aef167d","m":"ЕЧУТР"}
 {"k":"race:gith","b":"mtf","p":96,"ok":"ea8acee5ee","m":"ЕЧУТР"}
-{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"],"ok":"d03cedc99d","m":"ЕЧУТР"}
+{"k":"race:gith/githyanki","b":"mtf","p":96,"s":["кости 1d3 есть в описании, в книге нет"],"w":["состояние invisible только словами"],"ok":"b8977bd60a","m":"ЕЧУТР"}
 {"k":"race:gith/githzerai","b":"mtf","p":96,"w":["состояние invisible только словами"],"ok":"17154f10d5","m":"ЕЧУТР"}
 {"k":"race:grung","b":"toa","p":4,"w":["состояние exhaustion только словами"],"ok":"7919917716","m":"ЕЧУТР"}
 {"k":"race:locathah","b":"lr","p":24,"w":["состояние poisoned только словами"],"ok":"b0ed456f1f","m":"ЕЧУТР"}

@@ -37,7 +37,7 @@ export const circleOfTheLand = {
     {
       // Раз в день после короткого отдыха: вернуть ячейки суммой кругов до половины уровня друида (вверх), не выше 5 круга.
       id: 'natural-recovery', n: 'Естественное восстановление', en: 'Natural Recovery',
-      acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваешь короткий отдых' }],
+      acts: [{ id: 'natural-recovery', n: 'Естественное восстановление', cost: 'free', use: { n: 1, on: 'long' }, hook: 'recover-slots', note: 'когда заканчиваете короткий отдых' }],
     },
     {
       // Выбор местности на 3 уровне (связь с землёй, где друид стал друидом); заклинания — у варианта группы land-terrain.

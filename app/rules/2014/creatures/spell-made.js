@@ -24,7 +24,7 @@ function animated(size, n, hp, ac, str, dex, hit, d) {
     senses: { blindsight: 30, pp: 6 }, cr: null, made: true,
     traits: [
       { id: `animated-${size}-blind`, n: 'Чутьё вещи', note: 'дальше 30 футов слепа' },
-      { id: `animated-${size}-fly`, n: 'Без ног', note: 'вещь без ног или колёс вместо ходьбы летает на 30 футов и может зависать' },
+      { id: `animated-${size}-fly`, n: 'Без ног', note: 'вещь без ног или колёс вместо ходьбы летает на 30 футов и может зависать; надёжно закреплённая (цепь в стене) не двигается: скорость 0' },
       { id: `animated-${size}-back`, n: 'Снова вещь', note: 'на 0 хитов становится прежней вещью; лишний урон переходит на неё' },
     ],
     actions: [{ id: `animated-${size}-slam`, n: 'Удар', cost: 'action', atk: 'melee-weapon', hit, reach: 5, dmg: [{ d, t: 'blunt' }], note: 'мастер может решить, что острая вещь бьёт колющим или рубящим' }],

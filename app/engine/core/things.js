@@ -846,7 +846,13 @@ export function sellPrice(rules, it) {
   const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
   if (!rec || it.hid || rec.magic) return { cp: undefined, why: 'ask' };
   const base = it.base !== undefined ? rules.items.get(it.base) : undefined;
-  const cp = costCp(rec.cost) ?? costCp(base?.cost);
+  const own = costCp(rec.cost), was = costCp(base?.cost);
+  // обычная вещь поверх основы (посеребрённый меч, адамантиновые стрелы): цена отделки и сама основа; без цены отделки — мастер
+  if (rec.base && base) {
+    if (own === undefined || was === undefined) return { cp: undefined, why: 'ask' };
+    return { cp: Math.floor((own / (rec.qty ?? 1) + was / (base.qty ?? 1)) / 2), why: 'half' };
+  }
+  const cp = own ?? was;
   if (cp === undefined) return { cp: undefined, why: 'ask' };
   const qty = rec.qty ?? 1;
   if (D.SELL_FULL.includes(rec.cat)) return { cp: Math.floor(cp / qty), why: 'full' };

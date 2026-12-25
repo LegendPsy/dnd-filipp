@@ -65,7 +65,7 @@ export const horizonWalker = {
     {
       // Бонусным действием «Эфирность» без ячейки, но только до конца хода. Раз до короткого отдыха.
       id: 'ethereal-step', n: 'Эфирный шаг', en: 'Ethereal Step',
-      acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: '1 round', note: 'без ячейки; заклинание кончается в конце этого хода' }],
+      acts: [{ id: 'ethereal-step', n: 'Эфирный шаг', cost: 'bonus', use: SHORT, spell: 'etherealness', spellDur: 'turn-end', note: 'без ячейки; заклинание кончается в конце этого хода' }],
     },
     // Действием Атака: перед каждой атакой телепорт до 10 футов в видимое свободное место; атаковали двух разных существ — ещё атака по третьему.
     {

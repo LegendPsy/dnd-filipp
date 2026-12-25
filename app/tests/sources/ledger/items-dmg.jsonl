@@ -75,7 +75,7 @@
 {"k":"item:daerns-instant-fortress","b":"dmg","p":160,"w":["нет кнопки с ценой bonus"],"ok":"76f262c915","m":"ЕЧУТР"}
 {"k":"item:dagger-of-venom","b":"dmg","p":161,"w":["состояние poisoned только словами"],"ok":"3e1323e6be","m":"ЕЧУТР"}
 {"k":"item:decanter-of-endless-water","b":"dmg","p":161,"w":["состояние prone только словами"],"ok":"6244133b3e","m":"ЕЧУТР"}
-{"k":"item:deck-of-illusions","b":"dmg","p":161,"s":["костей 1d34 из книги нет"],"ok":"83d506a9a6","m":"ЕЧУТР"}
+{"k":"item:deck-of-illusions","b":"dmg","p":161,"ok":"08aff5f8ea","m":"ЕЧУТР"}
 {"k":"item:demon-armor","b":"dmg","p":165,"w":["кости 1d8 только словами"],"ok":"4398764dc3","m":"ЕЧУТР"}
 {"k":"item:dimensional-shackles","b":"dmg","p":165,"w":["состояние incapacitated только словами"],"ok":"7a11baa6d5","m":"ЕЧУТР"}
 {"k":"item:driftglobe","b":"dmg","p":166,"ok":"9eca2a744e","m":"ЕЧУТР"}
@@ -238,7 +238,7 @@
 {"k":"item:red-dragon-scale-mail","b":"dmg","p":165,"ok":"beae883d78","m":"ЕЧУТР"}
 {"k":"item:ring-of-acid-resistance","b":"dmg","p":192,"ok":"f0539f0e05","m":"ЕЧУТР"}
 {"k":"item:ring-of-air-elemental-command","b":"dmg","p":190,"w":["60 фт только словами"],"ok":"69dfcd390b","m":"ЕЧУТР"}
-{"k":"item:ring-of-animal-influence","b":"dmg","p":189,"ok":"1f893f39a4","m":"ЕЧУТР"}
+{"k":"item:ring-of-animal-influence","b":"dmg","p":189,"ok":"eb4a0a5a46","m":"ЕЧУТР"}
 {"k":"item:ring-of-cold-resistance","b":"dmg","p":192,"ok":"8126bfbd9d","m":"ЕЧУТР"}
 {"k":"item:ring-of-djinni-summoning","b":"dmg","p":190,"ok":"d6981df8fc","m":"ЕЧУТР","n":"ведёт мастер: кто выйдет из вещи: этого существа в приложении ещё нет"}
 {"k":"item:ring-of-earth-elemental-command","b":"dmg","p":190,"ok":"d7a3a3e76a","m":"ЕЧУТР"}
@@ -271,7 +271,7 @@
 {"k":"item:ring-of-water-walking","b":"dmg","p":193,"ok":"3954a56bda","m":"ЕЧУТР","n":"ведёт мастер: хождение по воде и лаве"}
 {"k":"item:ring-of-x-ray-vision","b":"dmg","p":193,"w":["состояние exhaustion только словами","спасбросок con не в данных"],"ok":"555497907b","m":"ЕЧУТР","n":"ведёт мастер: повтор за день: спасбросок или истощение"}
 {"k":"item:robe-of-eyes","b":"dmg","p":193,"w":["5 фт только словами","Сл 11 только словами","Сл 15 только словами","состояние blinded только словами","спасбросок con не в данных"],"ok":"af47d3bebb","m":"ЕЧУТР","n":"ведёт мастер: ослепление ярким светом"}
-{"k":"item:robe-of-scintillating-colors","b":"dmg","p":194,"w":["состояние stunned только словами"],"ok":"8786cc2145","m":"ЕЧУТР"}
+{"k":"item:robe-of-scintillating-colors","b":"dmg","p":194,"ok":"a5b74bab4f","m":"ЕЧУТР"}
 {"k":"item:robe-of-stars","b":"dmg","p":194,"ok":"5b0b531507","m":"ЕЧУТР"}
 {"k":"item:robe-of-the-archmagi","b":"dmg","p":194,"ok":"f21dddac22","m":"ЕЧУТР"}
 {"k":"item:robe-of-useful-items","b":"dmg","p":195,"w":["кости 4d4 только словами","1 фт только словами","24 фт только словами","12 фт только словами","2 фт только словами"],"ok":"f946f218a5","m":"ЕЧУТР"}
