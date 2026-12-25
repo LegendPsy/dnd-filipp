@@ -23,6 +23,7 @@ import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
+import { asHitOf } from './when.js';
 import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -1488,6 +1489,7 @@ export function derive(hero, rulesIn, opt = {}) {
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
+    if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     if (a.heal) out.heal = byN(a.heal) ? a.heal : dice(a.heal, ow);
     // временные хиты добавляет другое умение (эликсир и Восстанавливающие реагенты)
     if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);

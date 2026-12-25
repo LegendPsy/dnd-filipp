@@ -177,6 +177,14 @@ export function summonPlan(c, sum, opts, owner, more, via) {
   // сколько и какой силы — решает бросок после оплаты (summonRoll), кого — следующая команда summon.add
   if (sum.roll) return { creature: '', n: 0, roll: true };
   if (sum.die) return { creature: '', n: 1, die: true };
+  // стоит столько, сколько можно (мистическая пушка: одна, с 15 уровня две): новой не поставить, пока прежнюю не убрали (TCE)
+  if (sum.max !== undefined && via) {
+    const here = (c.st.sum || []).filter((/** @type {any} */ s) => s.via === via), max = c.num(sum.max, owner, more);
+    if (here.length >= max) {
+      const n = c.rules.creatures.get(here[0].id)?.n;
+      c.no('full', max > 1 ? `«${n}»: стоит уже ${here.length}, больше нельзя. Уберите одну из них действием` : `«${n}» уже стоит. Чтобы поставить другую, сначала уберите её действием`, { go: 'summon' });
+    }
+  }
   if (sum.renew !== undefined && via) {
     const mine = ruled(c, via);
     if (mine.length && opts.renew === undefined) {

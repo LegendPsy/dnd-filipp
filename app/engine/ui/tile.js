@@ -67,6 +67,9 @@ export function costOpen(ctx, cost) {
   return true;
 }
 
+/** Действие ушло на «Атаку», но её удары ещё есть: умение «вместо одной атаки» открыто. @param {any} ctx @param {any} a @param {string} cost */
+const swapOpen = (ctx, a, cost) => cost === 'action' && !!ctx.hero.state?.turn?.me && ctx.hero.state.turn.used?.atk > 0 && !!ctx.rules.acts.get(a.id)?.a?.instead;
+
 /** Знак цены: ромб — действие, треугольник — бонусное, молния — реакция. @param {string} cost */
 export function costSign(cost) {
   const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
@@ -498,7 +501,7 @@ function tileWhat(ctx, x) {
   let pay = tilePay(ctx, a);
   /** @type {Tile} */
   const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
-    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost)), auto };
+    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
   // сосуд гения: внутри он говорит об этом, и нажатие ведёт к выходу, а не к потраченному входу
   if (a.id === VESSEL) {
     const inside = (ctx.hero.state?.act || []).some((/** @type {any} */ y) => y.id === VESSEL);

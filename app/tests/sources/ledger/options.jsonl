@@ -38,7 +38,7 @@
 {"k":"option:fighting-style/unarmed-fighting","b":"tce","p":42,"w":["кости 1d6 только словами","кости 1d8 только словами","состояние grappled только словами"],"ok":"a6a69a3ef5","m":"ЕЧУТР"}
 {"k":"option:fighting-style/blessed-warrior","b":"tce","p":53,"ok":"4d52f875b4","m":"ЕЧУТР"}
 {"k":"option:fighting-style/druidic-warrior","b":"tce","p":57,"ok":"d41cf741cd","m":"ЕЧУТР"}
-{"k":"option:maneuver/commanders-strike","b":"phb","p":74,"ok":"a77a8a31da","m":"ЕЧУТР"}
+{"k":"option:maneuver/commanders-strike","b":"phb","p":74,"ok":"69970f85b2","m":"ЕЧУТР"}
 {"k":"option:maneuver/disarming-attack","b":"phb","p":74,"ok":"d89c99f53b","m":"ЕЧУТР"}
 {"k":"option:maneuver/distracting-strike","b":"phb","p":74,"ok":"8550f6e444","m":"ЕЧУТР"}
 {"k":"option:maneuver/evasive-footwork","b":"phb","p":74,"ok":"be6cd10897","m":"ЕЧУТР"}
@@ -54,20 +54,20 @@
 {"k":"option:maneuver/riposte","b":"phb","p":74,"ok":"51c301de76","m":"ЕЧУТР"}
 {"k":"option:maneuver/sweeping-attack","b":"phb","p":74,"ok":"7d81d2dac2","m":"ЕЧУТР"}
 {"k":"option:maneuver/trip-attack","b":"phb","p":74,"ok":"620d266be0","m":"ЕЧУТР"}
-{"k":"option:maneuver/ambush","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"69173ed42a","m":"ЕЧУТР"}
+{"k":"option:maneuver/ambush","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"289cd8fc15","m":"ЕЧУТР"}
 {"k":"option:maneuver/bait-and-switch","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"603a874141","m":"ЕЧУТР"}
 {"k":"option:maneuver/brace","b":"tce","p":42,"ok":"8f44374b69","m":"ЕЧУТР"}
-{"k":"option:maneuver/commanding-presence","b":"tce","p":42,"ok":"8fc76fcee0","m":"ЕЧУТР"}
+{"k":"option:maneuver/commanding-presence","b":"tce","p":42,"ok":"5271e69ace","m":"ЕЧУТР"}
 {"k":"option:maneuver/grappling-strike","b":"tce","p":42,"ok":"24b9750ae0","m":"ЕЧУТР"}
 {"k":"option:maneuver/quick-toss","b":"tce","p":42,"ok":"dadda56b69","m":"ЕЧУТР"}
-{"k":"option:maneuver/tactical-assessment","b":"tce","p":42,"ok":"8cccb26276","m":"ЕЧУТР"}
+{"k":"option:maneuver/tactical-assessment","b":"tce","p":42,"ok":"70f7d209ab","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/banishing-arrow","b":"xge","p":29,"ok":"dbbb880f05","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/beguiling-arrow","b":"xge","p":29,"ok":"661fde9b98","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/bursting-arrow","b":"xge","p":29,"ok":"874f783c1b","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/enfeebling-arrow","b":"xge","p":29,"ok":"8e750ecbcd","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/grasping-arrow","b":"xge","p":29,"ok":"c699e4a67d","m":"ЕЧУТР"}
-{"k":"option:arcane-shot/piercing-arrow","b":"xge","p":29,"ok":"208c919630","m":"ЕЧУТР"}
-{"k":"option:arcane-shot/seeking-arrow","b":"xge","p":29,"ok":"0554a51687","m":"ЕЧУТР"}
+{"k":"option:arcane-shot/piercing-arrow","b":"xge","p":29,"ok":"6b43afee0d","m":"ЕЧУТР"}
+{"k":"option:arcane-shot/seeking-arrow","b":"xge","p":29,"ok":"925d48e9af","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/shadow-arrow","b":"xge","p":29,"ok":"b96d6d7ddc","m":"ЕЧУТР"}
 {"k":"option:rune/cloud-rune","b":"tce","p":44,"ok":"7e90649e82","m":"ЕЧУТР"}
 {"k":"option:rune/fire-rune","b":"tce","p":44,"ok":"61110c1f38","m":"ЕЧУТР"}

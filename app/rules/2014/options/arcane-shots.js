@@ -11,6 +11,9 @@ const BIG = '(step(lvl.fighter, 3:2, 18:4))d6';
 /** 1к6, с 18 уровня 2к6 (выстрелы без броска атаки). */
 const SMALL = '(step(lvl.fighter, 3:1, 18:2))d6';
 
+/** Выстрел без броска атаки: занимает одну атаку действия «Атака», урон — самой стрелы (asHit) и сверху добавка. */
+const NO_ROLL = { when: 'attack', cost: 'action', instead: 'attack', asHit: true };
+
 /** @param {string} id @param {string} n @param {string} en @param {any} act */
 const shot = (id, n, en, act) => ({
   id, n, en, book: 'xge', page: 29, grp: 'arcane-shot',
@@ -43,11 +46,11 @@ export const arcaneShots = [
   }),
   // преобразование: без броска атаки — линия 1 × 30 футов сквозь укрытия; спасбросок Ловкости: урон стрелы + 1к6 колющего, успех — половина
   shot('piercing-arrow', 'Пронзающая стрела', 'Piercing Arrow', {
-    when: 'attack', area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'без броска атаки; плюс урон самой стрелы; проходит сквозь предметы и укрытия',
+    ...NO_ROLL, area: { shape: 'line', size: 30 }, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'pierce' }], note: 'вместо одной атаки, без броска к20: урон самой стрелы и ещё к6; проходит сквозь предметы и укрытия',
   }),
   // прорицание: без броска атаки — к существу, которое видел за минуту, огибая углы; спасбросок Ловкости: урон стрелы + 1к6 силовым полем и где цель
   shot('seeking-arrow', 'Ищущая стрела', 'Seeking Arrow', {
-    when: 'attack', save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'без броска атаки; плюс урон самой стрелы; при провале узнаёте, где цель',
+    ...NO_ROLL, save: { ab: 'dex', dc: DC, half: true }, dmg: [{ d: SMALL, t: 'force' }], note: 'вместо одной атаки, без броска к20: урон самой стрелы и ещё к6; при провале узнаёте, где цель',
   }),
   // иллюзия: 2к6 психической энергии; спасбросок Мудрости, провал — не видит дальше 5 футов до начала твоего хода
   shot('shadow-arrow', 'Теневая стрела', 'Shadow Arrow', {

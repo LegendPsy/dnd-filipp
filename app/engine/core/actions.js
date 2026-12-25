@@ -19,7 +19,7 @@ import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from 
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
@@ -931,9 +931,10 @@ export const HOOK_RUN = {
       if (!e || e.nat === undefined) c.no('none', 'Такого броска к20 в журнале нет');
       const when = /** @type {string[]} */ ([]).concat(a.when ?? []);
       // только к такому броску (Благословение бога войны — к броску атаки)
-      if (a.kinds && !a.kinds.includes(e.kind)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : 'к проверке характеристики без навыка'}`);
+      if (a.kinds && !kindFits(a.kinds, e)) c.no('not-this', `«${a.n || a.id}» — только ${a.kinds.includes('attack') ? 'к броску атаки' : a.kinds.includes('skill') ? 'к проверке навыка' : a.kinds.includes('check') ? 'к проверке характеристики без навыка' : `к проверкам: ${a.kinds.map((/** @type {string} */ k) => /** @type {any} */ (D.SKILLS)[k]?.n || 'Инициатива').join(', ')}`}`);
+      if (dieGiven(a, e, c.h.log || [])) c.no('once', `Кость «${a.n || a.id}» к этому броску уже дана`);
       // Сл не названа (ok не записан) — провал решает игрок: ядро не мешает прибавить
-      const isCheck = e.kind === 'check' || e.kind === 'skill';
+      const isCheck = e.kind === 'check' || e.kind === 'skill' || e.kind === 'init';
       // спасбросок концентрации — тоже спасбросок
       const isSave = e.kind === 'save' || e.kind === 'conc';
       const fits = (when.includes('fail-save') && isSave && e.ok !== true) || (when.includes('fail-check') && isCheck && e.ok !== true)
@@ -954,8 +955,10 @@ export const HOOK_RUN = {
       e.mod += (opts.sign === -1 ? -1 : 1) * die.total;
       e.re = (e.re || 0) + 1;
       // на эту атаку приём уже взят (hitOne): к попаданию второй не добавить
-      if (a.hitOne) e.one = [...(e.one || []), a.id];
+      if (a.hitOne || a.check) e.one = [...(e.one || []), a.id];
       d20Total(e);
+      // инициатива — тоже проверка (Засада): место в очереди считается по новому итогу
+      if (e.kind === 'init' && c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };
       // кость тратится, только если помогла (Самонаводящиеся удары): бросок помнит, что вернуть, если не вышло
       if (a.ifOk) {
         e.back = (a.pay || []).filter((/** @type {any} */ p) => p.res).map((/** @type {any} */ p) => ({ res: p.res, n: p.n ?? 1, by: a.id }));
@@ -3455,6 +3458,14 @@ export function use(c, cmd, redo = false) {
   // на то же существо второй раз нельзя (Гипнотический взгляд); устояло — эффект не ложится (foes.foeSaves)
   const stood = !!foe && !!raw.sameFoe && foeSaves(c, raw, foe, opts, view?.save?.dc);
   const thpMine = !!raw.thp && (!raw.thpBy || !!view?.thp) && (raw.tgt?.self === 'only' || !!opts.self || !!raw.thpOwn);
+  // урон самой стрелы без броска атаки: нужен лук; если он не в руке, его достают той же атакой
+  const asHit = raw.asHit ? asHitOf(raw, sh.attacks) : undefined;
+  if (raw.asHit && !asHit) c.no('need-weapon', `«${name}» пускают из лука. Возьмите лук в «Экипировке»`, { go: 'item.wear' });
+  const dmgs = /** @type {any[]} */ ([...(asHit?.dmg || []), ...(raw.dmg || [])]);
+  // поле доспеха заменяет прежние временные хиты, даже если их было больше: меньше брать себе в убыток, спросить
+  if (thpMine && raw.thpSwap && opts.fresh === undefined && st.hp.temp > c.num(raw.thp, owner)) {
+    c.no('need', `«${name}» заменит временные хиты: сейчас ${st.hp.temp}, станет ${c.num(raw.thp, owner)}. Всё равно включить?`, { need: { field: 'fresh', n: 'Временные хиты', from: [true], words: { true: 'Заменить' } } });
+  }
   if (thpMine) askSwap(c, opts.fresh);
   // только после действия «Атака» или заклинания действием в этот же ход (Боевой священник, Боевая магия барда)
   if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct, view?.src?.cls)) c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : raw.afterAct === 'attack-unarmed' ? 'когда все удары действия «Атака» сделаны руками. Сначала сделайте их' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct.startsWith('attack') ? 'attack' : 'cast' });
@@ -3514,8 +3525,10 @@ export function use(c, cmd, redo = false) {
   if (sameBonus) delete st.turn.used.mode;
   else if (joined) delete st.turn.used[byKey];
   // умение-атака ценой «действие» — одна из атак действия «Атака»: её ведёт сама команда attack
-  // вместо одной атаки действия «Атака» (Дыхание дракона монаха): одно такое за действие
+  // вместо одной атаки действия «Атака» (Дыхание дракона монаха): одно такое за действие;
+  // Командирский удар берёт и атаку, и бонусное действие
   else if (raw.instead && c.fight && st.turn.me) {
+    if (raw.cost === 'bonus') c.spend('bonus');
     if ((st.turn.used?.atk || 0) > 0 && st.turn.used.swap?.[raw.id]) c.no('once', `«${name}» — вместо одной атаки за действие «Атака». В этом действии уже было`);
     takeAttack(c);
     swapped(st, raw.id);
@@ -3640,19 +3653,21 @@ export function use(c, cmd, redo = false) {
     const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
     rolls.push(e.id);
     // thpOwn — временные хиты берёт сам герой, хотя умение бьёт других или зовёт союзников (Теневые щупальца, Зов охоты)
-    if (thpMine && opts.fresh !== false) tempBy(c, e.total);
+    if (thpMine && opts.fresh !== false) tempBy(c, e.total, undefined, undefined, raw.thpSwap);
     if (!raw.thpOwn) for (const id of uAllies) tempAlly(c, id, e.total);
+    // волна пушки-защитника даёт их и самой пушке (TCE): меньшие прежних не меняют
+    if (gun) gun.hp.temp = Math.max(gun.hp.temp || 0, e.total);
   }
   // умение-атака (Психический клинок): урон — после «попал», командой attack
   // ride — кость к урону той атаки, ради которой умение заявлено: к брошенной (opts.roll) или к следующей
   if (raw.ride) {
     const last = opts.roll !== undefined ? (c.h.log || []).find((/** @type {any} */ x) => x.id === opts.roll && x.kind === 'attack') : undefined;
-    const x = { d: raw.dmg.map((/** @type {any} */ d) => ({ d: d.d, t: d.t })), owner, more, by: raw.id, ...(raw.if ? { if: raw.if } : {}) };
+    const x = { d: dmgs.map((/** @type {any} */ d) => ({ d: d.d, t: d.t })), owner, more, by: raw.id, ...(raw.if ? { if: raw.if } : {}) };
     if (last) {
       const at = c.sheet().attacks.find((/** @type {any} */ y) => y.uid === last.of || y.with === last.of);
       st.ride = { with: at?.uid || last.of, ...x };
     } else rideOpts = x;
-  } else if (!asAtk && !byStep) for (let i = 0; i < atkN; i++) for (const [k, d] of (raw.dmg || []).entries()) {
+  } else if (!asAtk && !byStep) for (let i = 0; i < atkN; i++) for (const [k, d] of dmgs.entries()) {
     let t = typeOf(d, k);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;

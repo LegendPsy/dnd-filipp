@@ -826,7 +826,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -919,7 +919,13 @@ function act(r, path, a, ctx) {
     ctx.later(() => { if (!ctx.rules.features.get(a.twice)) r.add(path + '.twice', `умения «${a.twice}» нет`); });
   }
   // instead — вместо одной атаки действия «Атака»; within — внутри ударов, оплаченных другим умением
-  if (a.instead !== undefined && !(a.instead === 'attack' && a.cost === 'action')) r.add(path + '.instead', "только 'attack' при cost 'action'");
+  if (a.instead !== undefined && !(a.instead === 'attack' && ['action', 'bonus'].includes(a.cost))) r.add(path + '.instead', "только 'attack' при cost 'action' или 'bonus'");
+  // asHit — урон, как от попадания: перед dmg встаёт урон оружия из условия with: (стрелы без броска атаки)
+  if (a.asHit !== undefined && !(a.asHit === true && a.dmg && /\bwith:/.test(String(a.if)))) r.add(path + '.asHit', 'только true, вместе с dmg и условием with:');
+  // thpSwap — временные хиты заменяют прежние, даже если тех больше
+  if (a.thpSwap !== undefined && !(a.thpSwap === true && a.thp !== undefined)) r.add(path + '.thpSwap', 'только true и вместе с thp');
+  // kinds — к какому броску: вид (attack, check, skill, init) или сам навык
+  if (a.kinds !== undefined && !(Array.isArray(a.kinds) && a.kinds.length && a.kinds.every((/** @type {string} */ k) => ['attack', 'check', 'skill', 'save', 'init'].includes(k) || k in D.SKILLS))) r.add(path + '.kinds', 'attack, check, skill, save, init или навыки');
   if (a.within !== undefined && shape(r, path + '.within', a.within, ['by'], ['at', 'take'])) {
     if (a.within.at !== undefined && !(isInt(a.within.at) && a.within.at >= 1 && a.within.at <= 20)) r.add(path + '.within.at', 'уровень 1–20');
     if (a.within.take !== undefined) num(r, path + '.within.take', a.within.take, ctx);
