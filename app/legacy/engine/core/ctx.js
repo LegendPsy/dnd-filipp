@@ -58,6 +58,7 @@ export class Ctx {
         this._subst = null;
         this.viaAct = null;
         this.harm = false;
+        this.dawn = false;
         this.resHit = false;
         this.voidHit = null;
         this.inDmg = false;

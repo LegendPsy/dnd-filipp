@@ -1111,7 +1111,7 @@ const effActs = new WeakMap();
 function effActSpells(rules) {
     let list = effActs.get(rules);
     if (!list) {
-        list = [...rules.spells.values()].filter((sp) => { var _a, _b; return (_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.acts) === null || _b === void 0 ? void 0 : _b.some((x) => x.eff); });
+        list = [...rules.spells.values()].filter((sp) => { var _a, _b; return (_b = (_a = sp.eff) === null || _a === void 0 ? void 0 : _a.acts) === null || _b === void 0 ? void 0 : _b.some((x) => x.eff || x.use); });
         effActs.set(rules, list);
     }
     return list;
@@ -1127,7 +1127,7 @@ function state(r, hero, rules, w) {
         if (!Array.isArray(v) || !v.every((x) => isInt(x) && x >= 1 && x <= 20))
             r.add(`state.dice.${k}`, 'ждал список чисел 1–20');
     const hpOk = (p, hp) => {
-        if (shape(r, p, hp, ['cur', 'temp'], []) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0))
+        if (shape(r, p, hp, ['cur', 'temp'], ['from']) && !(isInt(hp.cur) && hp.cur >= 0 && isInt(hp.temp) && hp.temp >= 0))
             r.add(p, 'хиты: целые не меньше 0');
     };
     hpOk('state.hp', s.hp);

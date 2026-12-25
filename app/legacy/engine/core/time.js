@@ -168,8 +168,10 @@ export function turnStart(c, cmd = {}) {
     if (st.turn.surp)
         c.out.surp = true;
     c.emit('turn', { phase: 'start', round: st.turn.round });
+    c.dawn = true;
     if (st.turn.round > 1)
         tick(c, 6);
+    c.dawn = false;
     endOn(c, 'turn-start');
     recharge(c, ['turn', 'each-turn', 'round']);
     for (const id of [...(((_a = st.form) === null || _a === void 0 ? void 0 : _a.rc) || [])]) {
@@ -186,7 +188,7 @@ export function turnStart(c, cmd = {}) {
         if (!t || !(st.act || []).includes(a))
             continue;
         if (t.thp !== undefined && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self)) && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead)) {
-            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_l = a.opts) === null || _l === void 0 ? void 0 : _l.cls }, { slot: a.slot }));
+            tempBy(c, c.num(t.thp, { kind: 'spell', id: a.id, cls: (_l = a.opts) === null || _l === void 0 ? void 0 : _l.cls }, { slot: a.slot }), eff.temp ? a.id : undefined);
         }
         if (t.heal !== undefined) {
             const e = c.dice(String(t.heal), { kind: 'heal', of: a.id, ...(c.sheet().healMax ? { max: true } : {}) });

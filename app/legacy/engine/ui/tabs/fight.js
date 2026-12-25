@@ -70,6 +70,7 @@ import { drakeOpen } from './drake.js';
 import { sumPick } from './summon2.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 const dd = (d) => dice(d);
+const plusD = (d) => (String(d).startsWith('-') ? `− ${dd(String(d).slice(1))}` : `+ ${dd(d)}`);
 export const AB_SAVE = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
 export const BASIC_TEXT = {
     dodge: 'До начала вашего следующего хода атаки по вам совершаются с помехой, если вы видите атакующего, а спасброски Ловкости вы делаете с преимуществом. Пропадает, если вы стали недееспособны или ваша скорость стала 0.',
@@ -1946,8 +1947,9 @@ export function rollsLine(ctx, r) {
     const sum = (f) => rolls.filter(f).reduce((a, x) => a + x.total, 0);
     const heal = sum((x) => x.kind === 'heal');
     const thp = sum((x) => x.kind === 'thp');
-    const total = sum((x) => x.kind !== 'attack' && x.kind !== 'heal' && x.kind !== 'thp');
-    return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${own}`;
+    const die = sum((x) => x.kind === 'die');
+    const total = sum((x) => !['attack', 'heal', 'thp', 'die'].includes(x.kind));
+    return `${total ? ` Урон ${total}.` : ''}${heal ? ` Лечение ${heal}.` : ''}${thp ? ` Временные хиты ${thp}.` : ''}${die ? ` Выпало ${die}.` : ''}${own}`;
 }
 export function askNeed(ctx, out, no, cmd, retry) {
     var _a, _b, _c, _d, _e, _f;
@@ -2197,7 +2199,7 @@ function atkLine(a) {
     if (a.dmg)
         p.push(`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
     for (const x of a.extra || [])
-        p.push(`+ ${dd(x.d)} ${dmgWord(x.t)}`.trim());
+        p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
     return p.join(' · ');
 }
 function atkDmg(a) {
@@ -2205,7 +2207,7 @@ function atkDmg(a) {
         return '';
     const p = [`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
     for (const x of a.extra || [])
-        p.push(`+ ${dd(x.d)} ${dmgWord(x.t)}`.trim());
+        p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
     return p.join(' ');
 }
 function awayLike(ctx, a) {
@@ -2323,7 +2325,7 @@ export function atkSheet(ctx, a, mode = {}) {
                 if (x.dc)
                     fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
                 if (x.dmg)
-                    fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((e) => ` + ${dd(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+                    fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
                 if (a.kind === 'act') {
                     if (thr || a.range === 'ranged')
                         fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
@@ -3942,7 +3944,7 @@ export function actSheet(ctx, a, note, done) {
                 return;
             }
             if (def.check) {
-                actChecks(ctx, host, a, def.check, send, out);
+                actChecks(ctx, host, a, a.check || def.check, send, out);
                 return;
             }
             if (def.alter && (a.id.startsWith('mm-') || ([]).concat(def.when || []).includes('cast'))) {

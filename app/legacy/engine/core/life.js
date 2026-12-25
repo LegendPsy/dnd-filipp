@@ -28,10 +28,11 @@ export function breakConc(c, why) {
         left[a.id] = a.left;
     summonsGone(c, [conc.id, ...gone.map((a) => a.id)], { early: why !== 'time', left });
     foesEffGone(c, gone);
+    const over = gone.map((a) => effOver(c, a)).reduce((s, x) => ({ ...s, ...x }), {});
     if (why)
         c.out.concWhy = why;
     c.dirty();
-    return { conc, acts: gone };
+    return { conc, acts: gone, ...(Object.keys(over).length ? { over } : {}) };
 }
 function formGone(c, ids) {
     const st = c.st;
@@ -84,7 +85,7 @@ function concRoll(c, dc, cmd = {}) {
     c.out.conc = { dc, ok: !!e.ok, roll: e.id };
 }
 export function concAfterRoll(c, e) {
-    var _a, _b;
+    var _a, _b, _c;
     if ((e === null || e === void 0 ? void 0 : e.kind) === 'init' && c.st.turn && [...(c.h.log || [])].reverse().find((x) => x.kind === 'init') === e) {
         c.st.turn = { ...c.st.turn, init: e.total };
         c.dirty();
@@ -113,6 +114,11 @@ export function concAfterRoll(c, e) {
             breakConc(c, 'new');
         st.conc = conc;
         st.act = [...(st.act || []), ...acts];
+        const over = e.then.lost.over;
+        if (over === null || over === void 0 ? void 0 : over.tail)
+            st.act = st.act.filter((a) => a.id !== over.tail);
+        if ((over === null || over === void 0 ? void 0 : over.temp) && over.temp > st.hp.temp)
+            Object.assign(st.hp, { temp: over.temp, from: (_c = acts.find((a) => { var _a, _b; return (_b = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.temp; })) === null || _c === void 0 ? void 0 : _c.id });
         c.emit('conc.start', { id: conc.id });
         for (const a of acts)
             c.emit('act.on', { id: a.id });
@@ -358,8 +364,10 @@ function hurt(c, n, crit, hit = {}) {
     const t = Math.min(hp.temp, n);
     hp.temp -= t;
     n -= t;
-    if (t && !hp.temp)
+    if (t && !hp.temp) {
+        delete hp.from;
         endOn(c, 'temp-out');
+    }
     const max = c.sheet().hp.max;
     const before = (_a = hp.cur) !== null && _a !== void 0 ? _a : max;
     if (n <= 0 && before > 0)
@@ -590,15 +598,19 @@ export function healBy(c, n) {
 export function temp(c, cmd) {
     tempBy(c, cmd.n);
 }
-export function tempBy(c, n) {
+export function tempBy(c, n, from, keep, force) {
     const st = c.st;
     if (n < 0)
         c.no('bad', 'Временные хиты — число не меньше 0');
     const hp = st.form ? st.form.hp : st.hp;
-    if (n > hp.temp) {
+    if (n > hp.temp || (force && n > 0)) {
         if (hp.temp > 0 && !st.form)
-            endOn(c, 'temp-out');
+            endOn(c, 'temp-out', keep);
         hp.temp = n;
+        if (from && !st.form)
+            hp.from = from;
+        else
+            delete hp.from;
         c.emit('hp.temp', { n });
     }
     else
@@ -816,8 +828,30 @@ export function copyOut(c, id) {
     }
     c.dirty();
 }
+function effOver(c, a) {
+    var _a, _b, _c, _d, _e, _f, _g;
+    const st = c.st;
+    const out = {};
+    const ef = (_a = actRec(c.rules, a)) === null || _a === void 0 ? void 0 : _a.eff;
+    if ((ef === null || ef === void 0 ? void 0 : ef.temp) && !st.form && ((_b = st.hp) === null || _b === void 0 ? void 0 : _b.temp) && (st.hp.from === a.id || (!st.hp.from && [].concat((_c = ef.end) !== null && _c !== void 0 ? _c : []).includes(('temp-out'))))) {
+        out.temp = st.hp.temp;
+        st.hp.temp = 0;
+        delete st.hp.from;
+        c.emit('hp.temp', { n: 0 });
+    }
+    const tail = (ef === null || ef === void 0 ? void 0 : ef.tail) && !((_d = st.death) === null || _d === void 0 ? void 0 : _d.dead) && (a.src === 'other' || ((_e = a.opts) === null || _e === void 0 ? void 0 : _e.self)) ? (GIFTS)[ef.tail] : undefined;
+    if (tail) {
+        out.tail = `o-${ef.tail}`;
+        addAct(c, { id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur });
+        if (c.dawn) {
+            const x = st.act.find((y) => y.id === out.tail);
+            x.opts = { ...x.opts, r: ((_g = (_f = st.turn) === null || _f === void 0 ? void 0 : _f.round) !== null && _g !== void 0 ? _g : 1) - 1 };
+        }
+    }
+    return out;
+}
 export function endAct(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const st = c.st;
     st.act = (st.act || []).filter((x) => x !== a);
     c.emit('act.off', { id: a.id });
@@ -831,15 +865,12 @@ export function endAct(c, a) {
     for (const x of [...(st.act || [])])
         if (st.act.includes(x) && ((_c = (_b = actRec(c.rules, x)) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.with) === a.id)
             endAct(c, x);
-    if (((_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.temp) && !st.form && ((_f = st.hp) === null || _f === void 0 ? void 0 : _f.temp)) {
-        st.hp.temp = 0;
-        c.emit('hp.temp', { n: 0 });
-    }
-    const exh = (_h = (_g = actRec(c.rules, a)) === null || _g === void 0 ? void 0 : _g.eff) === null || _h === void 0 ? void 0 : _h.exh;
-    if (exh && !((_j = st.death) === null || _j === void 0 ? void 0 : _j.dead))
+    effOver(c, a);
+    const exh = (_e = (_d = actRec(c.rules, a)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.exh;
+    if (exh && !((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead))
         exhTo(c, (st.exh || 0) + exh);
-    if (((_k = st.hp) === null || _k === void 0 ? void 0 : _k.cur) === 0 && !st.form && !((_l = st.death) === null || _l === void 0 ? void 0 : _l.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
-        if (((_o = (_m = st.death) === null || _m === void 0 ? void 0 : _m.fail) !== null && _o !== void 0 ? _o : 0) >= 3)
+    if (((_g = st.hp) === null || _g === void 0 ? void 0 : _g.cur) === 0 && !st.form && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_k = (_j = st.death) === null || _j === void 0 ? void 0 : _j.fail) !== null && _k !== void 0 ? _k : 0) >= 3)
             die(c, 'fails');
         else
             faint(c);
@@ -881,7 +912,7 @@ export function concDrop(c) {
     breakConc(c, 'drop');
 }
 export function endOn(c, trigger, keep, idle) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f, _g;
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
             continue;
@@ -899,6 +930,8 @@ export function endOn(c, trigger, keep, idle) {
         const end = (_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
         if (!list.includes(trigger))
+            continue;
+        if (trigger === 'temp-out' && ((_g = a.opts) === null || _g === void 0 ? void 0 : _g.self) === false)
             continue;
         if (a.conc)
             breakConc(c, trigger);
