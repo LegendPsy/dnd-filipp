@@ -1597,8 +1597,9 @@ function bag(r, hero, rules, attMax = 3) {
   let att = 0;
   g.items.forEach((/** @type {any} */ it, /** @type {number} */ j) => {
     const p = `bag.items[${j}]`;
-    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away', 'via'])) return;
+    if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away', 'via', 'kin'])) return;
     if (it.hid !== undefined && it.hid !== true) r.add(p + '.hid', 'true: находка не изучена');
+    if (it.kin !== undefined && !(rules.items.get(it.id)?.acts || []).some((/** @type {any} */ a) => a.kins && it.kin in a.kins.from)) r.add(p + '.kin', 'такого вида у этой вещи нет');
     if (it.via !== undefined && !rules.acts.get(it.via)?.a?.eff?.gives) r.add(p + '.via', 'какое вливание создало эту копию вещи');
     if (it.cu !== undefined && it.cu !== true) r.add(p + '.cu', 'true: проклятие вещи сработало');
     if (it.mg !== undefined && typeof it.mg !== 'boolean') r.add(p + '.mg', 'волшебная: да/нет');

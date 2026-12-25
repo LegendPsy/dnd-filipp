@@ -78,8 +78,8 @@
 {"k":"race:genasi/fire","b":"eepc","p":9,"alt":["mpmm"],"ok":"e6874e1ead","m":"ЕЧУТР"}
 {"k":"race:genasi/water","b":"eepc","p":10,"alt":["mpmm"],"ok":"93172ccaa4","m":"ЕЧУТР"}
 {"k":"race:vedalken","b":"ggr","p":21,"alt":["psk"],"ok":"e4e922aac0","m":"ЕЧУТР"}
-{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"0f3b4fe82c","m":"ЕЧУТР"}
-{"k":"race:loxodon","b":"ggr","p":17,"ok":"3eaf9e0a48","m":"ЕЧУТР"}
+{"k":"race:simic-hybrid","b":"ggr","p":20,"w":["кости 1d6 только словами","состояние incapacitated только словами"],"ok":"d14992eb08","m":"ЕЧУТР"}
+{"k":"race:loxodon","b":"ggr","p":17,"ok":"55e41ab042","m":"ЕЧУТР"}
 {"k":"race:minotaur","b":"ggr","p":18,"alt":["mot","psa","mpmm"],"ok":"48c0dac709","m":"ЕЧУТР"}
 {"k":"race:centaur","b":"ggr","p":15,"alt":["mot","mpmm"],"ok":"5d2b2301ba","m":"ЕЧУТР"}
 {"k":"race:leonin","b":"mot","p":20,"w":["кости 1d4 только словами"],"ok":"b00c7fb161","m":"ЕЧУТР"}

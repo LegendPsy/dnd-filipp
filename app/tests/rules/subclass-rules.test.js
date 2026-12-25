@@ -100,7 +100,7 @@ test('Ярость превыше смерти (XGE): в Ярости 0 хито
   const fell = run(h, [{ t: 'act.end', id: 'rage' }]).hero;
   assert.ok(derive(fell, rules).cond.includes('unconscious'), 'без Ярости падает');
   // три провала в Ярости не убивают, пока она идёт
-  const three = run(h, [{ t: 'hp.damage', n: 1, type: 'force' }, { t: 'hp.damage', n: 1, type: 'force' }, { t: 'hp.damage', n: 1, type: 'force' }]).hero;
+  const three = run(h, [{ t: 'hp.damage', n: 1, type: 'force', crit: false }, { t: 'hp.damage', n: 1, type: 'force', crit: false }, { t: 'hp.damage', n: 1, type: 'force', crit: false }]).hero;
   assert.equal(three.state.death.fail, 3);
   assert.ok(!three.state.death.dead);
   assert.ok(run(three, [{ t: 'act.end', id: 'rage' }]).hero.state.death.dead);
@@ -287,7 +287,7 @@ test('Стойкость перед смертью (XGE): при 0 хитов е
   assert.ok(derive(down, rules).cond.includes('unconscious'));
   const up = run(down, [{ t: 'use', act: 'strength-before-death' }]).hero;
   assert.ok(!derive(up, rules).cond.includes('unconscious'));
-  assert.ok(run(up, [{ t: 'hp.damage', n: 1 }, { t: 'hp.damage', n: 1 }, { t: 'hp.damage', n: 1 }]).hero.state.death.dead);
+  assert.ok(run(up, [1, 1, 1].map((n) => ({ t: 'hp.damage', n, crit: false }))).hero.state.death.dead);
   const end = run(up, [{ t: 'turn.start' }, { t: 'turn.end' }]).hero;
   assert.ok(derive(end, rules).cond.includes('unconscious'));
 });

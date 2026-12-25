@@ -812,7 +812,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -823,6 +823,10 @@ function act(r, path, a, ctx) {
   for (const id of Array.isArray(a.held) ? a.held : []) ctx.needItem(r, path + '.held', id, 'weapon');
   if ((a.hook === 'regain') !== !!a.regain) r.add(path + '.regain', "только вместе с hook 'regain': какой запас возвращается");
   if (a.regain && (typeof a.regain.res !== 'string' || Object.keys(a.regain).some((k) => !['res', 'n'].includes(k)))) r.add(path + '.regain', '{res, n}');
+  if (a.noCrit !== undefined && !(a.noCrit === true && a.hook === 'relentless')) r.add(path + '.noCrit', "true, только у hook 'relentless'");
+  if ((a.hook === 'kin') !== !!a.kins) r.add(path + '.kins', "только вместе с hook 'kin': какой бывает вещь");
+  if (a.kins && (typeof a.kins.ask !== 'string' || typeof a.kins.n !== 'string' || !isObj(a.kins.from) || Object.keys(a.kins.from).length < 2)) r.add(path + '.kins', '{n, ask, from: {вид: имя}}, видов не меньше двух');
+  if (a.kin !== undefined && typeof a.kin !== 'string') r.add(path + '.kin', 'вид вещи, строкой');
   if ((a.hook === 'give') !== !!a.give) r.add(path + '.give', "только вместе с hook 'give': что вещь делает");
   if (a.give) {
     if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask'].includes(k))) r.add(path + '.give', '{from: [id вещей], n, ask}');
@@ -909,7 +913,7 @@ function act(r, path, a, ctx) {
   if (a.sameFoe !== undefined && !(['use', 'save', 'ever'].includes(a.sameFoe) && a.save)) r.add(path + '.sameFoe', "'use', 'save' или 'ever' вместе с save");
   if (a.renews !== undefined && a.renews !== true) r.add(path + '.renews', 'только true, у действия эффекта');
   if (a.ends !== undefined) ctx.later(() => { if (!ctx.rules.acts.get(a.ends)?.a?.eff && !ctx.rules.spells.get(a.ends)?.eff) r.add(path + '.ends', `умения с эффектом «${a.ends}» нет`); });
-  if (a.afterAct !== undefined && !(['attack', 'spell'].includes(a.afterAct) && a.cost === 'bonus')) r.add(path + '.afterAct', "'attack' или 'spell' у бонусного действия");
+  if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell'].includes(a.afterAct) && a.cost === 'bonus')) r.add(path + '.afterAct', "'attack' или 'spell' у бонусного действия, 'meta' у любого");
   if (a.thpBy !== undefined) { if (typeof a.thpBy !== 'string') r.add(path + '.thpBy', 'умение, которое добавляет временные хиты'); if (a.thp === undefined) r.add(path + '.thpBy', 'только вместе с thp'); }
   if (a.thpOwn !== undefined && !(a.thpOwn === true && a.thp !== undefined)) r.add(path + '.thpOwn', 'только true и вместе с thp');
   if (a.recolor !== undefined) {
@@ -1388,10 +1392,10 @@ class Ctx {
       else if (cat && it.cat !== cat) r.add(path, `«${id}» — не ${cat}, а ${it.cat}`);
     });
   }
-  /** Чем бьют (with:): вещь или умение-атака (укус Пути зверя). @param {Report} r @param {string} path @param {string} id */
+  /** Чем бьют (with:): вещь, умение-атака (укус Пути зверя) или заклинание с броском атаки. @param {Report} r @param {string} path @param {string} id */
   needWith(r, path, id) {
     this.later(() => {
-      if (this.rules.items.get(id)) return;
+      if (this.rules.items.get(id) || this.rules.spells.get(id)?.atk) return;
       const a = this.rules.acts.get(id)?.a;
       if (!a) r.add(path, `вещи «${id}» нет`);
       else if (!a.atk && !a.dmg) r.add(path, `«${id}» — умение без атаки и без урона, им не бьют`);

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hero, run, use, refuse, onHit, row, act, D, rules, FIGHT } from './final-kit.js';
+import { apply } from '../../engine/core/apply.js';
 import { restPicks } from '../../engine/core/repick.js';
 
 const LONG = { t: 'rest.long' };
@@ -279,4 +280,125 @@ test('Мантия шёпотов: +5 к Обману, только пока в�
   const h = run(hero('bard', 6, 'whispers'), [use('mantle-of-whispers-capture'), use('mantle-of-whispers')]);
   const m = D(h).hints.filter((/** @type {any} */ x) => x.k === 'skill.deception' && x.ask.includes('vs:as-other'));
   assert.equal(m.length, 1);
+});
+
+// ───────────────────────── Заклинания: что наступает потом ─────────────────────────
+
+const WIZ = ['melfs-acid-arrow', 'jims-magic-missile', 'bestow-curse', 'sleep', 'alarm', 'identify', 'flaming-sphere'];
+const wizard = (/** @type {number} */ n) => run(hero('wizard', n, 'evocation', { picks: { 'wizard-spellbook': WIZ } }), [LONG, { t: 'prep.set', prep: { wizard: WIZ.filter((x) => x !== 'identify') } }]);
+
+test('Кислотная стрела: промах наносит половину брошенного, вниз', () => {
+  const cast = run(wizard(5), [{ t: 'cast', spell: 'melfs-acid-arrow', slot: 3 }], [2]);
+  let i = 0;
+  const r = /** @type {any} */ (apply(cast, { t: 'attack', with: 'melfs-acid-arrow', mode: 'miss' }, rules, { src: () => [4, 4, 4, 4, 3][i++] - 1 }));
+  assert.equal(r.out.sum.total, 9, '5к4 ячейкой 3 круга: 19, половина 9');
+  const h = r.hero;
+  assert.ok(!h.state.act.some((/** @type {any} */ a) => a.id === 'melfs-acid-arrow'), 'потом ничего не разъедает');
+});
+
+test('Выверенная стрела: на единице взрывается у героя, по 1 урону за дротик', () => {
+  const h = run(wizard(5), [{ t: 'cast', spell: 'jims-magic-missile', slot: 2 }]);
+  assert.equal(run(h, [use('jims-magic-missile-boom')]).state.hp.cur, h.state.hp.cur - 4);
+});
+
+test('Проклятие ячейкой 5 круга: без концентрации, но у заклинателя видно, что оно держится', () => {
+  const h = run(wizard(9), [{ t: 'cast', spell: 'bestow-curse', slot: 5, opts: { way: 'necro' } }]);
+  assert.ok(!h.state.conc);
+  assert.ok(h.state.act.some((/** @type {any} */ a) => a.id === 'bestow-curse'));
+});
+
+test('Усиленное заклинание: и к урону, который заклинание наносит потом своей кнопкой', () => {
+  let h = hero('sorcerer', 7, 'wild-magic', { score: { cha: 18 }, picks: { metamagic: ['empowered', 'subtle'], 'sorcerer-spells': ['vitriolic-sphere'] } });
+  h = run(h, [{ t: 'cast', spell: 'vitriolic-sphere' }], Array(10).fill(4));
+  const sp = D(h).res['sorcery-points'].left;
+  h = run(h, [{ t: 'use', act: 'vitriolic-sphere-after', meta: ['empowered'] }], [1, 1, 2, 2, 4, 4, 4, 4, 4]);
+  assert.equal(h.log.at(-1).total, 20, '1, 1, 2 и 2 переброшены: столько даёт Харизма');
+  assert.equal(D(h).res['sorcery-points'].left, sp - 1);
+  assert.equal(refuse(h, { t: 'use', act: 'dodge', meta: ['empowered'] }).code, 'meta-if');
+});
+
+// ───────────────────────── Вещи: какая именно ─────────────────────────
+
+const naming = (/** @type {any} */ h, /** @type {string} */ id) => D(h).acts.filter((/** @type {any} */ a) => a.src.id === id).map((/** @type {any} */ a) => a.id.slice(id.length + 1));
+
+test('Драконья фокусировка: пока семейство не названо, один вопрос; потом только свои свойства и заклинания', () => {
+  const id = 'wakened-dragon-touched-focus';
+  const h = hero('wizard', 9, 'evocation', { items: [[id, 'main']] });
+  h.bag.items[0].att = true;
+  assert.deepEqual(naming(h, id), ['r1']);
+  assert.deepEqual(Object.values(refuse(h, use(`${id}-r1`)).need.words), ['Цветного дракона', 'Самоцветного дракона', 'Металлического дракона']);
+  const of = (/** @type {string} */ kin) => naming(run(h, [use(`${id}-r1`, { kin })]), id).sort();
+  assert.deepEqual(of('gem'), ['cast-rarys-telepathic-bond', 'cast-raulothims-psychic-lance', 'r4']);
+  assert.deepEqual(of('metal'), ['cast-fizbans-platinum-shield', 'cast-legend-lore', 'r2']);
+  assert.deepEqual(of('chroma'), ['cast-hold-monster', 'cast-rimes-binding-ice', 'r3']);
+});
+
+test('Чешуйчатое украшение поглощает только дыхание своего дракона', () => {
+  const id = 'wakened-scaled-ornament';
+  let h = hero('fighter', 9, 'champion', { items: [[id, 'worn']] });
+  h.bag.items[0].att = true;
+  h = run(h, [use(`${id}-r1`, { kin: 'fire' })]);
+  const [r] = naming(h, id);
+  h.state.hp.cur -= 20;
+  assert.equal(run(h, [{ t: 'hp.damage', n: 9, type: 'fire', dodge: true, by: `${id}-${r}` }]).state.hp.cur, h.state.hp.cur + 9);
+  assert.ok(refuse(h, { t: 'hp.damage', n: 9, type: 'cold', dodge: true, by: `${id}-${r}` }));
+});
+
+test('Звёздный шаг Астрального осколка: только сразу после заклинания с метамагией', () => {
+  let h = hero('sorcerer', 7, 'wild-magic', { picks: { metamagic: ['subtle', 'extended'], 'sorcerer-spells': ['shield', 'magic-missile'] }, items: [['astral-shard', 'main']] });
+  h.bag.items[0].att = true;
+  h = run(h, FIGHT);
+  const step = D(h).acts.find((/** @type {any} */ a) => a.n === 'Звёздный шаг').id;
+  assert.equal(refuse(h, use(step)).code, 'act-first');
+  assert.equal(refuse(run(h, [{ t: 'cast', spell: 'magic-missile' }]), use(step)).code, 'act-first');
+  run(h, [{ t: 'cast', spell: 'magic-missile', meta: ['subtle'] }, use(step)]);
+});
+
+// ───────────────────────── Бой ─────────────────────────
+
+test('Лежит на 0 хитов и ранен: лист спрашивает про крит, крит = два провала', () => {
+  const h = run(hero('fighter', 5), [{ t: 'hp.damage', n: 200, type: 'fire' }].map((c) => ({ ...c, n: D(hero('fighter', 5)).hp.max })));
+  assert.equal(h.state.hp.cur, 0);
+  const no = refuse(h, { t: 'hp.damage', n: 3 });
+  assert.equal(no.need.field, 'crit');
+  assert.match(no.n, /5 футов/);
+  assert.equal(run(h, [{ t: 'hp.damage', n: 3, crit: true }]).state.death.fail, 2);
+  assert.equal(run(h, [{ t: 'hp.damage', n: 3, crit: false }]).state.death.fail, 1);
+});
+
+test('Непреклонная ярость: спасает и от крита, Сл растёт с каждой попыткой, удачной или нет', () => {
+  const h = run(hero('barbarian', 11, 'berserker'), [...FIGHT, use('rage')]);
+  const n = D(h).hp.max;
+  const kill = { t: 'hp.damage', n, type: 'force', crit: true };
+  const ok = run(h, [kill], [20]);
+  assert.equal(ok.state.hp.cur, 1);
+  assert.equal(ok.log.at(-1).dc, 10);
+  const fell = run(h, [kill], [1]);
+  assert.equal(fell.state.hp.cur, 0);
+  assert.equal(fell.state.res['relentless-rage'], 1, 'неудачная попытка тоже считается');
+});
+
+test('Временные хиты: держится ли на прежних заклинание, решает игрок', () => {
+  const h = run(hero('warlock', 3, 'fiend', { picks: { 'warlock-spells': ['armor-of-agathys'] } }), [{ t: 'cast', spell: 'armor-of-agathys' }]);
+  const was = h.state.hp.temp;
+  const on = (/** @type {any} */ x) => (x.state.act || []).some((/** @type {any} */ a) => a.id === 'armor-of-agathys');
+  assert.equal(refuse(h, { t: 'hp.temp', n: was + 1 }).need.field, 'fresh');
+  const keep = run(h, [{ t: 'hp.temp', n: was + 1, fresh: false }]);
+  assert.ok(on(keep) && keep.state.hp.temp === was);
+  const fresh = run(h, [{ t: 'hp.temp', n: was + 1, fresh: true }]);
+  assert.ok(!on(fresh) && fresh.state.hp.temp === was + 1);
+  assert.equal(run(h, [{ t: 'hp.temp', n: 1 }]).state.hp.temp, was, 'меньшее не спрашивает');
+});
+
+test('Захват: нужна свободная рука; двуручное не мешает, хобот выручает', () => {
+  const grab = [...FIGHT, use('grapple', { vs: 1 })];
+  const code = (/** @type {any[]} */ items) => refuse(run(hero('fighter', 5, null, { items }), FIGHT), use('grapple', { vs: 1 })).code;
+  assert.equal(code([['longsword', 'main'], ['shield', 'shield']]), 'hands');
+  assert.equal(code([['shortsword', 'main'], ['dagger', 'off']]), 'hands');
+  run(hero('fighter', 5, null, { items: [['longsword', 'main']] }), grab, [10]);
+  run(hero('fighter', 5, null, { items: [['greatsword', 'both']] }), grab, [10]);
+  const lox = hero('fighter', 5, null, { items: [['longsword', 'main'], ['shield', 'shield']] });
+  lox.build.race = 'loxodon';
+  delete lox.build.sub;
+  run(lox, grab, [10]);
 });

@@ -336,6 +336,7 @@ test('каждая кнопка вещей остальных книг нажи�
         if (!r.no) { h = r.hero; break; }
       }
       if (it.magic?.attune) h.bag.items[0].att = true;
+      if (a.kin) h.bag.items[0].kin = a.kin;
       const s = sheet(h);
       assert.deepEqual(s.problems || [], [], a.id);
       assert.ok(has(s, a.id), `${a.id}: кнопки нет на листе`);

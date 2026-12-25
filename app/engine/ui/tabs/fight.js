@@ -1829,10 +1829,15 @@ function numPart(ctx, box, mode) {
   const go = deedBtn(mode === 'heal' ? 'Вылечить' : 'Получить временные хиты', () => {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите число.'; inp.focus(); return; }
-    const r = ctx.play({ t: mode === 'heal' ? 'hp.heal' : 'hp.temp', n });
-    if (r.no) { out.textContent = r.no.n; return; }
-    ctx.redraw();
-    hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${r.out.healed ?? n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
+    /** @param {any} cmd */
+    const send = (cmd) => {
+      const r = ctx.play(cmd);
+      if (r.no?.need) { askNeed(ctx, out, r.no, cmd, send); return; }
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      hpSheet(ctx, mode, { note: mode === 'heal' ? `Вылечено ${r.out.healed ?? n}. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` : `Временные хиты: ${ctx.sheet.hp.temp}.` });
+    };
+    send({ t: mode === 'heal' ? 'hp.heal' : 'hp.temp', n });
   });
   const stick = el('div', 'ft-sticky hp-foot');
   stick.append(go, out);

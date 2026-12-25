@@ -290,7 +290,7 @@ export function damage(c, cmd) {
       return;
     }
   }
-  hurt(c, rest, !!cmd.crit, { type, taken: n });
+  hurt(c, rest, !!cmd.crit, { type, taken: n, ask: cmd.t === 'hp.damage' && cmd.crit === undefined });
   if (st.wake) st.wake.dmg = n;
   if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious'))) concCheck(c, n, cmd);
 }
@@ -458,7 +458,8 @@ function askDefense(c, sh, cmd) {
 
 /**
  * Урон по хитам героя (после облика): временные хиты, 0 хитов, смерть.
- * @param {Ctx} c @param {number} n @param {boolean} crit @param {{type?: string, taken?: number}} [hit] вид урона и сколько пришло всего
+ * @param {Ctx} c @param {number} n @param {boolean} crit
+ * @param {{type?: string, taken?: number, ask?: boolean}} [hit] вид урона, сколько пришло всего, спросить ли про крит, когда он важен
  */
 function hurt(c, n, crit, hit = {}) {
   const st = c.st;
@@ -480,6 +481,7 @@ function hurt(c, n, crit, hit = {}) {
     // урон по лежащему без сознания: провал спасброска от смерти, крит — два; урон не меньше максимума — смерть
     st.death = { ok: st.death?.ok ?? 0, fail: st.death?.fail ?? 0 };
     if (came >= max) return die(c, 'massive');
+    if (hit.ask && st.death.fail < 2) askCrit(c);
     st.death.fail = Math.min(3, st.death.fail + (crit ? 2 : 1));
     c.emit('death.save', { ok: false, v: 0 });
     if (st.death.fail >= 3 && !c.sheet().flags.zeroHold) die(c, 'fails');
@@ -510,8 +512,11 @@ function hurt(c, n, crit, hit = {}) {
   // запас — использования умения или цена из общего запаса («Власть над смертью» монаха: 1 ци)
   const resOf = (/** @type {any} */ a) => a.res ?? (a.pay || []).find((/** @type {any} */ p) => typeof p.res === 'string')?.res;
   const found = c.sheet().acts.find((/** @type {any} */ a) => a.hook === 'relentless' && a.ok !== false && resOf(a) && (c.sheet().res[resOf(a)]?.left ?? 0) > 0 && keepOk(c, a, crit, hit.type));
+  if (found && hit.ask && c.rules.acts.get(found.id)?.a?.noCrit) askCrit(c);
   const keep = found ? { ...found, res: resOf(found) } : undefined;
   if (keep && keep.save && !graveSave(c, keep, hit.taken ?? n)) {
+    // Сл растёт с каждой попыткой, удачной или нет (Непреклонная ярость)
+    if (/\bused\b/.test(String(c.rules.acts.get(keep.id)?.a?.save?.dc))) st.res = { ...(st.res || {}), [keep.res]: (st.res?.[keep.res] || 0) + 1 };
     hp.cur = 0;
     zero(c);
     return;
@@ -530,14 +535,20 @@ function hurt(c, n, crit, hit = {}) {
   zero(c);
 }
 
+/** Крит решает: два проваленных спасброска от смерти вместо одного или «Сила могилы» не спасёт. @param {Ctx} c */
+function askCrit(c) {
+  const near = c.sheet().flags.critTakenNear;
+  c.no('need', `Это было критическое попадание?${near ? ' Атака с 5 футов и ближе по вам сейчас всегда критическая.' : ''}`, { need: { field: 'crit', n: 'Критическое попадание', from: [true, false] } });
+}
+
 /**
  * Подходит ли «вместо 0 остаётся 1» к этому удару: условие вида урона у умения (`!type:rad` — не от излучения)
- * и «не от критического попадания» у умений со спасброском («Сила могилы»).
+ * и «не от критического попадания» (noCrit: «Сила могилы»).
  * @param {Ctx} c @param {any} view @param {boolean} crit @param {string} [type]
  */
 function keepOk(c, view, crit, type) {
   const raw = c.rules.acts.get(view.id)?.a;
-  if (raw?.save && crit) return false;
+  if (raw?.noCrit && crit) return false;
   for (const part of String(raw?.if || '').split(' & ')) {
     const m = /^(!?)type:(.+)$/.exec(part.trim());
     if (!m) continue;
@@ -770,9 +781,27 @@ export function healBy(c, n) {
   c.dirty();
 }
 
-/** Временные хиты: не складываются, остаётся большее (PHB). @param {Ctx} c @param {any} cmd */
+/**
+ * Временные хиты: не складываются, остаётся большее (PHB). Держится ли на прежних заклинание (Доспех Агатиса), решает герой:
+ * fresh — взять новые. @param {Ctx} c @param {any} cmd {n, fresh?}
+ */
 export function temp(c, cmd) {
-  tempBy(c, cmd.n);
+  if (cmd.n > (c.st.hp.temp || 0)) askSwap(c, cmd.fresh);
+  if (cmd.fresh === false) c.out.kept = c.st.hp.temp;
+  else tempBy(c, cmd.n);
+}
+
+/**
+ * Новые временные хиты заменят прежние, и то, что на прежних держалось, кончится: по книге берёт их герой или нет, решает
+ * игрок (PHB, «Временные хиты»). Терять нечего — вопроса нет.
+ * @param {Ctx} c @param {boolean|undefined} fresh ответ
+ */
+export function askSwap(c, fresh) {
+  if (fresh !== undefined || c.st.form || !(c.st.hp.temp > 0)) return;
+  const on = (c.st.act || []).find((/** @type {any} */ a) => a.opts?.self !== false && [].concat(actRec(c.rules, a)?.eff?.end ?? []).includes(/** @type {never} */ ('temp-out')));
+  if (!on) return;
+  const n = c.rules.spells.get(on.id)?.n || c.rules.acts.get(on.id)?.a?.n || on.id;
+  c.no('need', `Взять новые временные хиты вместо прежних (${c.st.hp.temp})? «${n}» держится на прежних и кончится`, { need: { field: 'fresh', n: 'Новые временные хиты', from: [true, false], words: { true: 'Взять новые', false: 'Оставить прежние' } } });
 }
 
 /**
