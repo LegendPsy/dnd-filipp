@@ -4116,7 +4116,7 @@ export function actSheet(ctx, a, note, done) {
       // приём уже применён, итог выше: второй раз тратить кость или ци отсюда незачем
       if (done && powerCard(ctx, a)) { host.append(out); return; }
       if (pw) { host.append(...pw.pay(host, cmd, face, go), out); return; }
-      host.append(useBtn(go, { label: a.form ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
+      host.append(useBtn(go, { label: a.form && def.form?.from?.only?.length !== 1 ? 'Выбрать облик' : pickLabel(need, actN(a)) || grantLabel(ctx, def.grant), mark: spendMarkOf(ctx, a), spent: !!c && !c.r.left, say: spendSay }), out);
     },
   });
 }

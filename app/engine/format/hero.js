@@ -1349,7 +1349,8 @@ function state(r, hero, rules, w) {
     if (!rules.creatures.has(s.form.id)) r.add('state.form', `существа «${s.form.id}» нет`);
     if (s.form.gear !== undefined && s.form.gear !== 'on' && s.form.gear !== 'melt') r.add('state.form.gear', 'on (надето) или melt (слилось)');
     if (s.form.rc !== undefined && !(Array.isArray(s.form.rc) && s.form.rc.every((/** @type {any} */ x) => rules.acts.has(x)))) r.add('state.form.rc', 'список действий существа, что перезаряжаются');
-    if (!acts.has(s.form.via) && !rules.spells.has(s.form.via)) r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
+    // вещь уже отдали или продали, а облик от неё ещё держится (Плащ адского пса)
+    if (!acts.has(s.form.via) && !rules.spells.has(s.form.via) && rules.acts?.get(s.form.via)?.owner?.kind !== 'item') r.add('state.form.via', `«${s.form.via}» — у героя нет такого умения или заклинания`);
     hpOk('state.form.hp', s.form.hp);
   }
   /** @type {Set<string>} */

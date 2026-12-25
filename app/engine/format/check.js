@@ -778,7 +778,8 @@ function doPart(r, path, o, ctx) {
       if (l.save !== undefined) oneOf(r, path + '.summon.loose.save', l.save, D.ABILITIES, 'характеристика');
       if (l.stay !== undefined && !(l.stay === 'left' || /^\S+ (round|min|h)$/.test(l.stay))) r.add(path + '.summon.loose.stay', "срок: 'left' или «1d6 round», «3d6 min»");
     }
-    if (s.n !== undefined) num(r, path + '.summon.n', s.n, ctx);
+    // 'roll' — сколько придёт, решает бросок самого умения
+    if (s.n === 'roll') { if (o.roll === undefined) r.add(path + '.summon.n', "'roll' — вместе с roll умения"); } else if (s.n !== undefined) num(r, path + '.summon.n', s.n, ctx);
     if (s.mul !== undefined) num(r, path + '.summon.mul', s.mul, ctx);
     if (s.thp !== undefined) num(r, path + '.summon.thp', s.thp, ctx);
     if (s.hp !== undefined) num(r, path + '.summon.hp', s.hp, ctx, { dice: false });

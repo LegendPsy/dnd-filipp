@@ -1,9 +1,9 @@
 // 1 круг: заклинания списка чародея и те, что нужны его происхождениям. Механика: время, дальность, длительность, урон, спасбросок.
 // Основа сверена с dnd.su скриптом verify.py в проектной папке «заклинания-чародея». Тексты описаний не здесь (их пишет тред текстов).
-import { FAMILIAR_FORMS, CHAIN_FORMS } from '../creatures/companions.js';
+import { FAMILIAR_FORMS, CHAIN_FORMS, MASCOT_FORMS } from '../creatures/companions.js';
 
-/** Фамильяр (Поиск фамильяра; Дикий спутник друида — только фея): облики, Договор цепи добавляет четыре. */
-export const FAMILIAR = { creature: FAMILIAR_FORMS, more: [{ has: 'pact-of-the-chain', creature: CHAIN_FORMS }], as: ['celestial', 'fey', 'fiend'], kind: 'familiar', group: 'familiar', turn: 'own-init' };
+/** Фамильяр (Поиск фамильяра; Дикий спутник друида — только фея): облики, Договор цепи добавляет четыре, черта «Талисман Стриксхейвена» — талисманы факультетов. */
+export const FAMILIAR = { creature: FAMILIAR_FORMS, more: [{ has: 'pact-of-the-chain', creature: CHAIN_FORMS }, { has: 'strixhaven-mascot', creature: MASCOT_FORMS }], as: ['celestial', 'fey', 'fiend'], kind: 'familiar', group: 'familiar', turn: 'own-init' };
 
 /** @type {any[]} */
 export const level1 = [

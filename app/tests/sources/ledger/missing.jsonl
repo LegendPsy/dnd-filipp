@@ -5,121 +5,6 @@
 {"kind":"background","en":"Revelry Pirate (Sailor)","b":"egw","p":203,"st":"add"}
 {"kind":"background","en":"Custom Background","b":"phb","p":126,"st":"add"}
 {"kind":"background","en":"Variant City Watch (Investigator)","b":"scag","p":145,"st":"add"}
-{"kind":"creature","en":"Boontu Monkey","b":"awm","p":30,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Space Hamster","b":"bam","p":56,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Space Eel","b":"bam","p":55,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Space Guppy","b":"bam","p":55,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Space Mollymawk","b":"bam","p":57,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Space Swine","b":"bam","p":57,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Hellwasp Grub","b":"bgdia","p":95,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Peacock","b":"bgdia","p":195,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Spotted Lion","b":"bgg","p":177,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Titanothere","b":"bgg","p":185,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Rothé","b":"coa","p":48,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Moonshark","b":"crcotn","p":33,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Young Horizonback Tortoise","b":"crcotn","p":26,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Fly","b":"dmg","p":169,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Bristled Moorbounder","b":"egw","p":295,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Moorbounder","b":"egw","p":295,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Clawfoot","b":"erlw","p":289,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Fastieth","b":"erlw","p":289,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Canary","b":"ftd","p":23,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Fish","b":"gos","p":224,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Coral Snake","b":"gos","p":236,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Sea Eel","b":"gos","p":237,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant White Moray Eel","b":"gos","p":216,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Golden Stag","b":"hotdq","p":35,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Awakened White Moose","b":"idrotf","p":82,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Baboon","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Cat","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Fox","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Hare","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Rat","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Weasel","b":"idrotf","p":246,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Fox","b":"idrotf","p":288,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Walrus","b":"idrotf","p":312,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Hare","b":"idrotf","p":294,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Knucklehead Trout","b":"idrotf","p":295,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Mountain Goat","b":"idrotf","p":304,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Reindeer","b":"idrotf","p":107,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Seal","b":"idrotf","p":308,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Sperm Whale","b":"idrotf","p":309,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Walrus","b":"idrotf","p":312,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Two-Headed Crocodile","b":"imr","p":89,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Koi Prawn","b":"jttrc","p":26,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Rooster","b":"jttrc","p":206,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Deep Spider","b":"mabjov","p":151,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Sword Spider","b":"mabjov","p":151,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Wolf of the Overworld","b":"mcv3mc","p":7,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Spiderfrog","b":"mgelft","p":33,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Dire Elephant Seal","b":"mismv2","p":4,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Ape","b":"mm","p":323,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Tyrannosaurus Rex","b":"mm","p":80,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Deep Rothé","b":"mpmm","p":71,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Deinonychus","b":"mpmm","p":95,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Dimetrodon","b":"mpmm","p":95,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Dolphin","b":"mpmm","p":97,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Hadrosaurus","b":"mpmm","p":96,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Ox","b":"mpmm","p":72,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Velociraptor","b":"mpmm","p":96,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Chimeric Fox","b":"nrh-avitw","p":8,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Cave Badger","b":"oota","p":96,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Female Steeder","b":"oota","p":238,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Fiendish Giant Spider","b":"oota","p":97,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Riding Lizard","b":"oota","p":131,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Rocktopus","b":"oota","p":28,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Male Steeder","b":"oota","p":231,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Enormous Tentacle","b":"oow","p":94,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Young Bulette","b":"pota","p":139,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Sled Dog","b":"rot","p":27,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Relic Sloth","b":"scc","p":210,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Raven","b":"skt","p":66,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Hulking Crab","b":"skt","p":240,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Ice Spider","b":"skt","p":127,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Ice Spider Queen","b":"skt","p":128,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Pig","b":"skt","p":143,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Sheep","b":"skt","p":142,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Yak","b":"skt","p":172,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Amphisbaena","b":"tftyp","p":84,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Elder Giant Lizard","b":"tftyp","p":176,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Crayfish","b":"tftyp","p":235,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Lightning Eel","b":"tftyp","p":236,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Subterranean Lizard","b":"tftyp","p":236,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Huge Giant Crab","b":"tftyp","p":103,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Huge Polar Bear","b":"tftyp","p":187,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Snow Leopard","b":"tftyp","p":183,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Young Winter Wolf","b":"tftyp","p":181,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Almiraj","b":"toa","p":211,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Flying Monkey","b":"toa","p":220,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Snapping Turtle","b":"toa","p":222,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Jaculi","b":"toa","p":225,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Wild Dog","b":"toa","p":96,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Zebra","b":"toa","p":106,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Whirlwyrm","b":"tofw","p":52,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Two-Headed Plesiosaurus","b":"ttp","p":18,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Cow","b":"vgm","p":207,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Cranium Rat","b":"vgm","p":133,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Deep Rothé","b":"vgm","p":208,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Deinonychus","b":"vgm","p":139,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Dimetrodon","b":"vgm","p":139,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Dolphin","b":"vgm","p":208,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Hadrosaurus","b":"vgm","p":140,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Ox","b":"vgm","p":208,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Rothé","b":"vgm","p":208,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Stench Kow","b":"vgm","p":208,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Velociraptor","b":"vgm","p":140,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Dragonfly","b":"wbtw","p":234,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Snail","b":"wbtw","p":234,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Swan","b":"wbtw","p":38,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Awakened Rat","b":"wdh","p":102,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Diatryma","b":"wdh","p":191,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Falcon","b":"wdh","p":53,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Awakened Brown Bear","b":"wdmm","p":72,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Awakened Elk","b":"wdmm","p":72,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Awakened Giant Wasp","b":"wdmm","p":72,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Crow","b":"wdmm","p":302,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Giant Flying Spider","b":"wdmm","p":150,"st":"add","why":"зверь для обликов и призыва"}
-{"kind":"creature","en":"Space Hamster","b":"wdmm","p":251,"st":"add","why":"зверь для обликов и призыва"}
 {"kind":"item","en":"Antimatter Rifle","b":"dmg","p":268,"st":"add"}
 {"kind":"item","en":"Automatic Pistol","b":"dmg","p":268,"st":"add"}
 {"kind":"item","en":"Automatic Rifle","b":"dmg","p":268,"st":"add"}
@@ -256,94 +141,6 @@
 {"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (10)","b":"tce","p":56,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"classFeature","en":"Ranger: Deft Explorer Improvement (6)","b":"tce","p":56,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
 {"kind":"classFeature","en":"Sorcerer: Metamagic Options (3)","b":"tce","p":65,"st":"ask","why":"проверить, учтено ли внутри другого умения"}
-{"kind":"creature","en":"Dankwood Hag","b":"awm","p":31,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Chwinga Astronaut","b":"bam","p":17,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Dohwar","b":"bam","p":19,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Murder Comet","b":"bam","p":38,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Cinder Hulk","b":"bgg","p":123,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Dust Hulk","b":"bgg","p":131,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Giant Goose","b":"bgg","p":150,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Giant Lynx","b":"bgg","p":151,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Giant Ox","b":"bgg","p":152,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Giant Ram","b":"bgg","p":153,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Grinning Cat","b":"bgg","p":156,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Lightning Hulk","b":"bgg","p":158,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Mist Hulk","b":"bgg","p":160,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Mud Hulk","b":"bgg","p":161,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Rime Hulk","b":"bgg","p":162,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Fate Hag","b":"bmt","p":176,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Riffler","b":"bmt","p":181,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Chwinga","b":"cm","p":212,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Naiad","b":"cm","p":84,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Pech","b":"ditlcot","p":16,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Fume Drake","b":"dosi","p":41,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Dusk Hag","b":"erlw","p":292,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Valenar Hawk","b":"erlw","p":312,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Valenar Hound","b":"erlw","p":312,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Valenar Steed","b":"erlw","p":313,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Animated Breath","b":"ftd","p":163,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Blistercoil Weird","b":"ggr","p":207,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Conclave Dryad","b":"ggr","p":194,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Fluxcharger","b":"ggr","p":208,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Galvanice Weird","b":"ggr","p":209,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Acidic Mist Apparition","b":"gotsf","p":6,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Chwinga","b":"idrotf","p":282,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Wynling","b":"jttrc","p":33,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Animated Armor","b":"kftgv","p":157,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Flying Sword","b":"kftgv","p":157,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Knight","b":"kftgv","p":158,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Shambling Mound","b":"kftgv","p":158,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Veteran","b":"kftgv","p":154,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Ashen Warhorse","b":"kftgv","p":158,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Hamadryad","b":"mabjov","p":143,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Sirene","b":"mabjov","p":147,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Blaze","b":"mcv3mc","p":3,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Faerie Borrower","b":"mcv4ec","st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Faerie Pathlighter","b":"mcv4ec","st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Faerie Pest","b":"mcv4ec","st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Goose Mother","b":"mcv4ec","st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Forlarren","b":"mff","p":9,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Khargra","b":"mff","p":12,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Killmoulis","b":"mff","p":13,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Mite","b":"mff","p":14,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Screaming Devilkin","b":"mff","p":19,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Sludge Hag","b":"mgelft","p":33,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Dandylion","b":"mismv1","p":6,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Alseid","b":"mot","p":235,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Lampad","b":"mot","p":235,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Naiad","b":"mot","p":236,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Oread","b":"mot","p":237,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Satyr Reveler","b":"mot","p":242,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Satyr Thornbearer","b":"mot","p":243,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Bheur Hag","b":"mpmm","p":62,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Dolphin Delighter","b":"mpmm","p":97,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Firenewt Warlock of Imix","b":"mpmm","p":125,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Firenewt Warrior","b":"mpmm","p":125,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Flail Snail","b":"mpmm","p":126,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Frost Salamander","b":"mpmm","p":132,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Giant Strider","b":"mpmm","p":137,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Hobgoblin Devastator","b":"mpmm","p":153,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Hobgoblin Iron Shadow","b":"mpmm","p":154,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Korred","b":"mpmm","p":166,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Nilbog","b":"mpmm","p":195,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Frost Salamander","b":"mtf","p":223,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Animated Drow Statue","b":"oota","p":96,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Leprechaun","b":"qftis","p":205,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Pech","b":"qftis","p":213,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Art Elemental Mascot","b":"scc","p":185,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Reflection","b":"tce","p":158,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Four-Armed Gargoyle","b":"tftyp","p":129,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Nereid","b":"tftyp","p":240,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Chwinga","b":"toa","p":216,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Wine Weird","b":"toa","p":141,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Geonid","b":"ttp","p":22,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Bheur Hag","b":"vgm","p":160,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Flail Snail","b":"vgm","p":144,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Korred","b":"vgm","p":168,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Brigganock","b":"wbtw","p":230,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Detached Shadow","b":"wbtw","p":213,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Big Xorn","b":"wdmm","p":51,"st":"ask","why":"подходит под призыв фей и элементалей"}
-{"kind":"creature","en":"Poison Weird","b":"wdmm","p":127,"st":"ask","why":"подходит под призыв фей и элементалей"}
 {"kind":"item","en":"Trinket","b":"ai","p":222,"st":"ask","why":"таблица безделушек"}
 {"kind":"item","en":"Giant Trinket","b":"bgg","p":16,"st":"ask","why":"таблица безделушек"}
 {"kind":"item","en":"Goose Egg Trinket","b":"bgg","p":150,"st":"ask","why":"таблица безделушек"}
@@ -416,22 +213,50 @@
 {"kind":"background","en":"Vizier","b":"psa","p":10,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Vizier (Dissenter)","b":"psa","p":11,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"background","en":"Inquisitor","b":"psi","p":12,"st":"no","why":"мир карточной игры, не миры D&D"}
+{"kind":"creature","en":"Dankwood Hag","b":"awm","p":31,"st":"no","why":"враг мастера: одна карга из приключения"}
+{"kind":"creature","en":"Chwinga Astronaut","b":"bam","p":17,"st":"no","why":"одна особь по сюжету; обычная чвинга уже есть"}
+{"kind":"creature","en":"Moonshark","b":"crcotn","p":33,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
 {"kind":"creature","en":"Sahuagin Hatchling Swarm","b":"gos","p":250,"st":"no","why":"рой: обликом и призывом не взять"}
-{"kind":"creature","en":"Swarm of Bats","b":"mm","p":337,"st":"no","why":"рой: обликом и призывом не взять"}
+{"kind":"creature","en":"Acidic Mist Apparition","b":"gotsf","p":6,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Golden Stag","b":"hotdq","p":35,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Awakened White Moose","b":"idrotf","p":82,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Ashen Animated Armor","b":"kftgv","p":157,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Ashen Flying Sword","b":"kftgv","p":157,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Ashen Knight","b":"kftgv","p":158,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Ashen Shambling Mound","b":"kftgv","p":158,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Ashen Veteran","b":"kftgv","p":154,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Ashen Warhorse","b":"kftgv","p":158,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Blaze","b":"mcv3mc","p":3,"st":"no","why":"существо мира другой игры"}
+{"kind":"creature","en":"Wolf of the Overworld","b":"mcv3mc","p":7,"st":"no","why":"зверь мира другой игры"}
+{"kind":"creature","en":"Goose Mother","b":"mcv4ec","st":"no","why":"одна особь, враг мастера"}
 {"kind":"creature","en":"Swarm of Beetles","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Centipedes","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Insects","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Poisonous Snakes","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Quippers","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
-{"kind":"creature","en":"Swarm of Rats","b":"mm","p":339,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Ravens","b":"mm","p":339,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Spiders","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Wasps","b":"mm","p":338,"st":"no","why":"рой: обликом и призывом не взять"}
+{"kind":"creature","en":"Firenewt Warlock of Imix","b":"mpmm","p":125,"st":"no","why":"то же существо уже внесено по первому изданию"}
 {"kind":"creature","en":"Swarm of Rot Grubs","b":"mpmm","p":237,"st":"no","why":"рой: обликом и призывом не взять"}
+{"kind":"creature","en":"Animated Drow Statue","b":"oota","p":96,"st":"no","why":"враг мастера из приключения"}
+{"kind":"creature","en":"Enormous Tentacle","b":"oow","p":94,"st":"no","why":"часть чудовища, а не отдельный зверь"}
+{"kind":"creature","en":"Young Bulette","b":"pota","p":139,"st":"no","why":"детёныш чудовища, ведёт мастер"}
+{"kind":"creature","en":"Ice Spider Queen","b":"skt","p":128,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Reflection","b":"tce","p":158,"st":"no","why":"часть места (зеркальный мир), ведёт мастер"}
+{"kind":"creature","en":"Huge Giant Crab","b":"tftyp","p":103,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Wine Weird","b":"toa","p":141,"st":"no","why":"враг мастера из приключения"}
 {"kind":"creature","en":"Swarm of Cranium Rats","b":"vgm","p":133,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Rot Grubs","b":"vgm","p":208,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Maggots","b":"vrgr","p":247,"st":"no","why":"рой: обликом и призывом не взять"}
 {"kind":"creature","en":"Swarm of Scarabs","b":"vrgr","p":247,"st":"no","why":"рой: обликом и призывом не взять"}
+{"kind":"creature","en":"Detached Shadow","b":"wbtw","p":213,"st":"no","why":"тень ведёт мастер, у вещи «Ножницы» всё сказано словами"}
+{"kind":"creature","en":"Awakened Rat","b":"wdh","p":102,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Awakened Brown Bear","b":"wdmm","p":72,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Awakened Elk","b":"wdmm","p":72,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Awakened Giant Wasp","b":"wdmm","p":72,"st":"no","why":"одна особь по сюжету приключения, призвать её нельзя"}
+{"kind":"creature","en":"Big Xorn","b":"wdmm","p":51,"st":"no","why":"одна особь по сюжету; обычный ксорн уже есть"}
+{"kind":"creature","en":"Poison Weird","b":"wdmm","p":127,"st":"no","why":"враг мастера из приключения"}
 {"kind":"feat","en":"Quicksmithing","b":"psk","p":13,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"feat","en":"Servo Crafting","b":"psk","p":13,"st":"no","why":"мир карточной игры, не миры D&D"}
 {"kind":"feat","en":"Vampiric Exultation","b":"psx","p":14,"st":"no","why":"мир карточной игры, не миры D&D"}

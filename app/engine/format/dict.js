@@ -164,6 +164,16 @@ export const BOOKS = {
   veor: { n: 'Векна: Канун гибели', en: 'Vecna: Eve of Ruin' },
   qftis: { n: 'Задания Бесконечной лестницы', en: 'Quests from the Infinite Staircase' },
   tftyp: { n: 'Байки Зияющего портала', en: 'Tales from the Yawning Portal' },
+  // последняя сверка, шаг 6б: книги и малые выпуски, где есть звери и феи, которых нет больше нигде
+  awm: { n: 'Приключение с Маком', en: 'Adventure with Muk' },
+  dosi: { n: 'Драконы Острова Бурь', en: 'Dragons of Stormwreck Isle' },
+  mabjov: { n: 'Злодейский журнал Минска и Бу', en: "Minsc and Boo's Journal of Villainy" },
+  mcv4ec: { n: 'Свод чудовищ 4: существа Элдрейна', en: 'Monstrous Compendium Volume 4: Eldraine Creatures' },
+  mff: { n: 'Том нечисти Морденкайнена', en: "Mordenkainen's Fiendish Folio" },
+  mgelft: { n: 'Всё, чему Мак выучился в Нижнетьме', en: "Muk's Guide to Everything He Learned From Tasha" },
+  mismv1: { n: 'Затерянные чудовища, выпуск 1', en: 'Misplaced Monsters: Volume One' },
+  mismv2: { n: 'Затерянные чудовища, выпуск 2', en: 'Misplaced Monsters: Volume Two' },
+  tofw: { n: 'Поворот колеса удачи', en: "Turn of Fortune's Wheel" },
 };
 // Русские имена книг для экрана сверяет тред текстов (D3); числа правил от них не зависят.
 

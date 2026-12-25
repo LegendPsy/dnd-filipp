@@ -15,7 +15,7 @@ import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
-import { summonPlan, summonCast, takeAttack, touchBy } from './summons.js';
+import { summonPlan, summonCast, takeAttack, touchBy, isSwarm } from './summons.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow } from './when.js';
@@ -3297,7 +3297,9 @@ export function use(c, cmd, redo = false) {
   hook?.check?.(c, raw, opts);
   for (const x of [raw, ...also.map((y) => y.raw)]) overCheck(c, x);
   if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
-  if (raw.form) formPick(c, raw, view, opts.creature);
+  // облик один (плащ адского пса) — выбирать нечего
+  const body = raw.form ? opts.creature ?? (raw.form.from?.only?.length === 1 ? raw.form.from.only[0] : undefined) : undefined;
+  if (raw.form) formPick(c, raw, view, body);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
   const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
   // кость щита эффекта («Бастион закона»): тратится из запаса эффекта
@@ -3600,11 +3602,15 @@ export function use(c, cmd, redo = false) {
   }
   // призыв умением («Гончая дурного знамения», стальной защитник): существо, иногда с временными хитами
   // кого — решил бросок самого умения (сумка фокусов: к8 по списку)
-  if (sumPlan?.die) sumPlan.creature = raw.summon.creature[(c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[rolls.length - 1])?.total - 1];
+  const thrown = (c.h.log || []).find((/** @type {any} */ x) => x.id === rolls[rolls.length - 1])?.total;
+  if (sumPlan?.die) sumPlan.creature = raw.summon.creature[thrown - 1];
+  // сколько — тоже он (рог Валгаллы)
+  if (sumPlan && raw.summon.n === 'roll') sumPlan.n = Math.max(1, thrown ?? 1);
+  if (sumPlan && raw.summon.n === 'n') sumPlan.n = Math.max(1, more.n);
   if (sumPlan) summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: view?.src?.cls });
   // переброс костей лечения из журнала («Усиленное лечение»)
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) rerollHeal(c, opts);
-  if (raw.form) enterForm(c, raw, view, opts.creature);
+  if (raw.form) enterForm(c, raw, view, /** @type {string} */ (body));
   // преимущество словом мастера, вдохновение и ответы из окна броска — к броскам атаки самого заклинания
   const said = { ...(cmd.adv ? { adv: cmd.adv } : {}), ...(cmd.insp ? { insp: true } : {}), ...(cmd.yes ? { yes: cmd.yes } : {}) };
   if (again) {
@@ -3615,7 +3621,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(opts.spell || {}), ...(raw.set || {}) } : opts.spell, ...said });
@@ -4122,7 +4128,7 @@ function ifGo(c, cond) {
  */
 function formPick(c, raw, view, id) {
   const f = view?.form || {};
-  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
+  const ok = (/** @type {any} */ x) => x.type === (raw.form.from?.type ?? x.type) && !isSwarm(x) && x.cr !== null && (x.cr ?? 0) <= (f.cr ?? 0) &&
     (f.swim || !x.speed?.swim) && (f.fly || !x.speed?.fly) && (!raw.form.from?.only || raw.form.from.only.includes(x.id));
   if (!id) {
     const from = [...c.rules.creatures.values()].filter(ok).map((/** @type {any} */ x) => x.id);
@@ -4131,6 +4137,7 @@ function formPick(c, raw, view, id) {
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
   if (x.type !== (raw.form.from?.type ?? x.type)) c.no('form-type', 'Этот облик — только зверь');
+  if (isSwarm(x)) c.no('form-type', `«${x.n}» — это много существ, а облик бывает только одним`);
   // существо, которое бывает только призванным (духи заклинаний): показателя опасности у него нет, облик в него не принимают
   if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
   if ((x.cr ?? 0) > (f.cr ?? 0)) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${f.cr}`);
@@ -4167,9 +4174,11 @@ function enterForm(c, raw, view, id) {
  */
 export function spellFormPick(c, rec, id, cr, again = false) {
   if (c.st.form && !again) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
+  // облик назвала сама вещь (доспех стража: волк-страж, не зверь): вид и показатель опасности заклинания ей не помеха
+  if (id && id === c.viaAct?.creature) return;
   const f = rec.form;
   const max = Math.min(cr ?? Infinity, Number(c.num(f.cr, { kind: 'spell', id: rec.id })) || 0);
-  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
+  const fits = (/** @type {any} */ x) => (!f.from?.type || x.type === f.from.type) && !isSwarm(x) && !(f.from?.not || []).includes(x.type) && !(f.from?.notSize || []).includes(x.size) && (!f.from?.only || f.from.only.includes(x.id));
   const what = `${f.from?.type ? (D.CREATURE_TYPES[f.from.type] || 'существо').toLowerCase() : 'существо'}${f.from?.notSize ? ' Большого размера или меньше' : ''}`;
   if (!id) {
     const from = [...c.rules.creatures.values()].filter((x) => fits(x) && x.cr !== null && (x.cr ?? 0) <= max).map((x) => x.id);
@@ -4177,6 +4186,7 @@ export function spellFormPick(c, rec, id, cr, again = false) {
   }
   const x = c.rules.creatures.get(id);
   if (!x) c.no('none', 'Такого существа нет в правилах');
+  if (isSwarm(x)) c.no('form-type', `«${x.n}» — это много существ, а облик бывает только одним`);
   if (!fits(x)) c.no('form-type', f.from?.type ? `«${rec.n}» превращает только в такой вид: ${what}` : `«${rec.n}» не превращает в ${(D.CREATURE_TYPES[x.type] || x.type).toLowerCase()}`);
   if (x.cr === null) c.no('form-type', `«${x.n}» бывает только призванным, в него не превращаются. Выберите другого`);
   if ((x.cr ?? 0) > max) c.no('form-cr', `«${x.n}» слишком сильный: можно с показателем опасности до ${max}${f.cr === 'lvl' && cr === undefined ? ' (ваш уровень)' : ''}`);

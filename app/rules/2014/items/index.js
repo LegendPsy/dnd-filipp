@@ -24,6 +24,7 @@ import { DMG } from './check-dmg.js';
 import { BOOKS } from './check-books.js';
 import { GEAR } from './check-gear.js';
 import { ADVENTURES } from './check-adv.js';
+import { KIN } from './check-kin.js';
 
 /**
  * Расходники (этап И8): действия «выпить», «прочесть», «применить» из use.js ложатся на записи вещей. Зелье, свиток или боеприпас,
@@ -261,4 +262,4 @@ const withFoeDice = (list) => list.map((it) => {
 export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...tools, ...packs]));
 
 /** @type {any[]} */
-export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));
+export const items = withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))));

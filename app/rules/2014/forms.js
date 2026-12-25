@@ -88,6 +88,16 @@ export const forms = {
     'dryad', 'pixie', 'satyr', 'sea-hag', 'boggle', 'darkling', 'darkling-elder', 'meenlock', 'quickling', 'green-hag', 'redcap', 'annis-hag', 'sprite',
     'imp', 'quasit', 'manes', 'dretch', 'rutterkin', 'bulezau', 'babau', 'shadow-demon', 'barlgura', 'vrock', 'armanite', 'maurezhi', 'hezrou', 'glabrezu',
     'bearded-devil', 'barbed-devil', 'chain-devil', 'bone-devil',
+    // шаг 6 последней сверки: новые элементали, феи, исчадия, гиганты, гуманоиды
+    'cinder-hulk', 'dust-hulk', 'lightning-hulk', 'mist-hulk', 'mud-hulk', 'rime-hulk', 'pech', 'four-armed-gargoyle', 'geonid', 'art-elemental-mascot', 'djinni', 'efreeti', 'dao', 'marid',
+    'vampire', 'fate-hag', 'riffler', 'naiad', 'dusk-hag', 'conclave-dryad', 'wynling', 'hamadryad', 'sirene', 'faerie-borrower', 'faerie-pathlighter', 'faerie-pest', 'forlarren', 'killmoulis', 'mite',
+    'screaming-devilkin', 'sludge-hag', 'alseid', 'lampad', 'oread', 'satyr-reveler', 'satyr-thornbearer', 'bheur-hag', 'nilbog', 'korred', 'leprechaun', 'nereid', 'brigganock',
+    'winged-thrull', 'clay-golem', 'flesh-golem', 'iron-golem', 'stone-golem', 'shield-guardian', 'demos-magen', 'galvan-magen', 'hypnos-magen',
+    'mind-flayer', 'red-slaad', 'blue-slaad', 'green-slaad', 'gray-slaad', 'death-slaad', 'deva', 'planetar', 'solar',
+    'cackler', 'arcanaloth', 'cambion', 'nalfeshnee', 'marilith', 'balor', 'goristro', 'horned-devil', 'erinyes', 'ice-devil', 'pit-fiend', 'mezzoloth', 'nycaloth', 'ultroloth', 'night-hag', 'succubus', 'incubus',
+    'firenewt-warlock', 'firenewt-warrior', 'hobgoblin-devastator', 'hobgoblin-iron-shadow', 'berserker', 'veteran', 'orc-war-chief', 'knight', 'githyanki-knight', 'githzerai-zerth',
+    'commoner', 'goblin', 'goblin-boss', 'lizardfolk', 'lizard-queen', 'mage', 'priest', 'oni',
+    'giant-ape',
   ],
 
   /** Умения, которые накладывают заклинание, хотя поля spell у них нет: где нельзя колдовать, нельзя и они. */

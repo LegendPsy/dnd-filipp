@@ -5,7 +5,7 @@
 {"k":"sub:draconic-bloodline/dragon-wings","b":"phb","p":102,"ok":"63ea12d6bb","m":"ЕЧУТР"}
 {"k":"sub:draconic-bloodline/draconic-presence","b":"phb","p":102,"ok":"25bafb6e68","m":"ЕЧУТР"}
 {"k":"sub:wild-magic","b":"phb","p":103,"ok":"38e97a0226","m":"ЕЧУТР"}
-{"k":"sub:wild-magic/wild-magic-surge","b":"phb","p":103,"s":["в книге есть предел применений, у нас его нет"],"w":["состояние poisoned только словами","состояние blinded только словами"],"ok":"1b892e8b5e","m":"ЕЧУТР"}
+{"k":"sub:wild-magic/wild-magic-surge","b":"phb","p":103,"s":["в книге есть предел применений, у нас его нет"],"w":["состояние poisoned только словами","состояние blinded только словами"],"ok":"1b7953d99f","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/tides-of-chaos","b":"phb","p":103,"ok":"5717691a95","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/bend-luck","b":"phb","p":103,"ok":"f96b4bbd00","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/controlled-chaos","b":"phb","p":103,"ok":"c672d074e6","m":"ЕЧУТР"}

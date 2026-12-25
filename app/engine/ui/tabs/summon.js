@@ -628,7 +628,7 @@ function callSpellSheet(ctx, x) {
         const out = el('div', 'ft-note');
         flow.append(out);
         const sum = rec.summon;
-        const from = [...ctx.rules.creatures.values()].filter((/** @type {any} */ c) => c.type === sum.from.type && (!sum.from.sub || c.sub === sum.from.sub) && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
+        const from = [...ctx.rules.creatures.values()].filter((/** @type {any} */ c) => c.type === sum.from.type && (sum.from.sub ? c.sub === sum.from.sub : c.sub !== 'swarm') && c.cr !== null && c.cr <= got.cr).map((/** @type {any} */ c) => c.id);
         askThen(ctx, out, { n: `Выпало ${got.d}: придут ${got.n}. Кого призвать?`, need: { field: 'creature', n: 'Существо', from }, cmd: { t: 'summon.add', via: rec.id } }, (r) => afterCall(ctx, r, rec.n));
         return;
       }

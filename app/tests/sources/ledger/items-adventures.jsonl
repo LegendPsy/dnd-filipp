@@ -106,7 +106,7 @@
 {"k":"item:gurts-greataxe","b":"skt","p":234,"ok":"d39d522569","m":"ЕЧУТР"}
 {"k":"item:hammock-of-worlds","b":"jttrc","p":214,"ok":"5afcab587f","m":"ЕЧУТР"}
 {"k":"item:hazirawn","b":"hotdq","p":94,"w":["кости 2d6 только словами","когда возвращаются заряды: у нас dawn, в книге midnight"],"ok":"7963d89132","m":"ЕЧУТР"}
-{"k":"item:hell-hound-cloak","b":"tftyp","p":228,"s":["заклинания «polymorph» нет"],"w":["нет кнопки с ценой bonus","спасбросок cha не в данных"],"ok":"fa05188601","m":"ЕЧУТР"}
+{"k":"item:hell-hound-cloak","b":"tftyp","p":228,"s":["заклинания «polymorph» нет"],"w":["нет кнопки с ценой bonus","спасбросок cha не в данных"],"ok":"97db782bea","m":"ЕЧУТР"}
 {"k":"item:helm-of-devil-command","b":"bgdia","p":223,"w":["кости 1d4 только словами","1000 фт только словами"],"ok":"64d0f07c26","m":"ЕЧУТР"}
 {"k":"item:helm-of-the-scavenger","b":"wdmm","p":297,"ok":"28bd0a0b11","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:helm-of-underwater-action","b":"gos","p":229,"ok":"771370b52d","m":"ЕЧУТР"}
@@ -114,10 +114,10 @@
 {"k":"item:hew","b":"lmop","p":33,"alt":["pabtso"],"ok":"fc6a99c932","m":"ЕЧУТР"}
 {"k":"item:sunstone-holy-symbol","b":"adv-g","pair":0,"ok":"dd2c6e16f9","m":"ЕЧУТР"}
 {"k":"item:hook-of-fishers-delight","b":"idrotf","p":314,"w":["кости 1d6 только словами","кости 2d4 только словами","кости 2d10 только словами","30 фт только словами","состояние prone только словами","спасбросок str не в данных","временные хиты"],"ok":"55fda6c14e","m":"ЕЧУТР"}
-{"k":"item:horn-of-the-endless-maze","b":"wdmm","p":163,"w":["60 фт только словами"],"ok":"d27ee1a33a","m":"ЕЧУТР"}
+{"k":"item:horn-of-the-endless-maze","b":"wdmm","p":163,"ok":"bd587d4013","m":"ЕЧУТР"}
 {"k":"item:horned-ring","b":"wdmm","p":108,"ok":"c8d4fdd8ce","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:silver-holy-icon","b":"adv-g","pair":0,"ok":"92d11bcd69","m":"ЕЧУТР"}
-{"k":"item:iggwilvs-cauldron","b":"wbtw","p":209,"s":["2 фт из книги нет"],"w":["кости 3d8 только словами","состояние charmed только словами","состояние incapacitated только словами"],"ok":"db34a28db6","m":"ЕЧУТР"}
+{"k":"item:iggwilvs-cauldron","b":"wbtw","p":209,"s":["2 фт из книги нет"],"w":["кости 3d8 только словами","состояние charmed только словами","состояние incapacitated только словами"],"ok":"905af314f8","m":"ЕЧУТР"}
 {"k":"item:iggwilvs-horn","b":"ditlcot","p":14,"ok":"725378090f","m":"ЕЧУТР"}
 {"k":"item:infernal-amulet","b":"coa","p":268,"ok":"4521c8bf57","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:infernal-plate-armor","b":"coa","p":268,"ok":"6181044330","m":"ЕЧУТР"}
@@ -181,14 +181,14 @@
 {"k":"item:mudslick-tower","b":"pabtso","p":219,"w":["20 фт только словами","30 фт только словами","нет кнопки с ценой bonus"],"ok":"86e6a7b744","m":"ЕЧУТР"}
 {"k":"item:mummy-rot-antidote","b":"imr","p":94,"ok":"e9d3c51c2b","m":"ЕЧУТР"}
 {"k":"item:navigation-orb","b":"skt","p":235,"w":["7 фт только словами","10 фт только словами"],"ok":"7016663cde","m":"ЕЧУТР"}
-{"k":"item:nether-scroll-of-azumar","b":"cm","p":210,"s":["в книге концентрация"],"w":["60 фт только словами"],"ok":"321ac2d3a3","m":"ЕЧУТР"}
+{"k":"item:nether-scroll-of-azumar","b":"cm","p":210,"s":["в книге концентрация"],"ok":"77a98b482c","m":"ЕЧУТР"}
 {"k":"item:netherese-ring-of-protection","b":"pabtso","p":50,"ok":"ba97a10c88","m":"ЕЧУТР"}
 {"k":"item:night-caller","b":"tftyp","p":228,"w":["Сл 20 только словами"],"ok":"de8ba59595","m":"ЕЧУТР"}
 {"k":"item:obsidian-flint-dragon-plate","b":"bgdia","p":224,"w":["состояние grappled только словами"],"ok":"67b5638a06","m":"ЕЧУТР"}
 {"k":"item:opal-of-the-ild-rune","b":"skt","p":235,"w":["кости 1d6 только словами"],"ok":"65230940cc","m":"ЕЧУТР"}
 {"k":"item:orb-of-gonging","b":"wdmm","p":174,"w":["600 фт только словами"],"ok":"b3ddc1d626","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:orb-of-the-stein-rune","b":"skt","p":235,"w":["состояние prone только словами"],"ok":"416defae65","m":"ЕЧУТР"}
-{"k":"item:orc-stone","b":"idrotf","p":264,"w":["заряды у нас есть, в книге поле пусто"],"ok":"6ceb1003a1","m":"ЕЧУТР"}
+{"k":"item:orc-stone","b":"idrotf","p":264,"w":["заряды у нас есть, в книге поле пусто"],"ok":"42618228f6","m":"ЕЧУТР"}
 {"k":"item:orcsplitter","b":"pota","p":224,"w":["120 фт только словами","30 фт только словами","состояние incapacitated только словами"],"ok":"ed6e43c6c9","m":"ЕЧУТР"}
 {"k":"item:orcus-figurine","b":"cm","p":44,"w":["состояние petrified только словами"],"ok":"04a27fe7b2","m":"ЕЧУТР"}
 {"k":"item:ornithopter-of-flying","b":"wbtw","p":212,"w":["кости 1d6 только словами","8 фт только словами","14 фт только словами"],"ok":"1b4f5cf8bf","m":"ЕЧУТР"}
@@ -230,7 +230,7 @@
 {"k":"item:ring-of-the-orator","b":"pabtso","p":219,"w":["3 фт только словами"],"ok":"3f082d5c76","m":"ЕЧУТР"}
 {"k":"item:ring-of-treachery","b":"coa","p":269,"ok":"5615ec0329","m":"ЕЧУТР"}
 {"k":"item:ring-of-truth-telling","b":"wdh","p":192,"ok":"44bb82ef83","m":"ЕЧУТР"}
-{"k":"item:ring-of-winter","b":"toa","p":207,"w":["кости 1d10 только словами","60 фт только словами","300 фт только словами","состояние charmed только словами","состояние exhaustion только словами","состояние frightened только словами","состояние paralyzed только словами","состояние petrified только словами","состояние poisoned только словами"],"ok":"6773da31e6","m":"ЕЧУТР"}
+{"k":"item:ring-of-winter","b":"toa","p":207,"w":["кости 1d10 только словами","60 фт только словами","300 фт только словами","состояние charmed только словами","состояние exhaustion только словами","состояние frightened только словами","состояние paralyzed только словами","состояние petrified только словами","состояние poisoned только словами"],"ok":"ed16f2d921","m":"ЕЧУТР"}
 {"k":"item:robe-of-serpents","b":"skt","p":236,"w":["кости 1d4 только словами","заряды у нас есть, в книге поле пусто"],"ok":"7f5f773c60","m":"ЕЧУТР"}
 {"k":"item:robe-of-summer","b":"tftyp","p":229,"ok":"e3e5eb57b4","m":"ЕЧУТР"}
 {"k":"item:rod-of-seven-parts","b":"veor","p":8,"ok":"a9baf8f143","m":"ЕЧУТР"}
@@ -258,7 +258,7 @@
 {"k":"item:shard-solitaire-rainbow-pearl","b":"kftgv","p":193,"ok":"49b17bfd93","m":"ЕЧУТР"}
 {"k":"item:shard-solitaire-ruby","b":"kftgv","p":193,"ok":"8d6773e091","m":"ЕЧУТР"}
 {"k":"item:shatterspike","b":"tftyp","p":229,"ok":"b48f7fb586","m":"ЕЧУТР"}
-{"k":"item:shield-guardian-amulet","b":"idrotf","p":149,"w":["10 фт только словами","состояние incapacitated только словами"],"ok":"d7a92df447","m":"ЕЧУТР"}
+{"k":"item:shield-guardian-amulet","b":"idrotf","p":149,"w":["10 фт только словами","состояние incapacitated только словами"],"ok":"7eee3c511f","m":"ЕЧУТР"}
 {"k":"item:shield-of-shouting","b":"toa","p":116,"ok":"a8adcc6d05","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:shield-of-the-hidden-lord","b":"bgdia","p":225,"w":["120 фт только словами","20 фт только словами"],"ok":"911b7b5d5e","m":"ЕЧУТР"}
 {"k":"item:silver-dragon-shield","b":"adv-g","pair":0,"ok":"72809aef84","m":"ЕЧУТР"}
@@ -291,7 +291,7 @@
 {"k":"item:stone-of-golorr","b":"wdh","p":192,"w":["120 фт только словами","30 фт только словами"],"ok":"e655e66f20","m":"ЕЧУТР"}
 {"k":"item:stone-of-ill-luck","b":"tftyp","p":229,"ok":"545f12feff","m":"ЕЧУТР"}
 {"k":"item:stonespeaker-crystal","b":"oota","p":223,"ok":"c7a7283c92","m":"ЕЧУТР"}
-{"k":"item:stonkys-ring","b":"cm","p":132,"w":["30 фт только словами"],"ok":"0eb22d4d2d","m":"ЕЧУТР"}
+{"k":"item:stonkys-ring","b":"cm","p":132,"ok":"eb3d88b442","m":"ЕЧУТР"}
 {"k":"item:storm-boomerang","b":"pota","p":223,"s":["свойства: у нас thrown, в книге —"],"ok":"def9121e4e","m":"ЕЧУТР"}
 {"k":"item:sunsword","b":"adv-g","p":223,"w":["60 фт только словами"],"ok":"1c1cc64d58","m":"ЕЧУТР"}
 {"k":"item:sword-of-zariel","b":"bgdia","p":226,"s":["состояние invisible из книги нет"],"w":["кости 1d8 только словами","кости 1d6 только словами","30 фт только словами"],"ok":"70d723e8b3","m":"ЕЧУТР"}
