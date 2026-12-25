@@ -24,6 +24,7 @@ import { descSheet } from './desc.js';
 import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 import { closeBtn, moreBtn } from './buttons.js';
+import { wide, litTile } from './wide-mode.js';
 
 /**
  * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
@@ -333,6 +334,7 @@ export function createDrawer(host) {
     placeCard(layer, t.sec, t.body, t.more, card);
     edgeFade(t.body);
     spotAnchor(layer, card);
+    litTile(card.el);
   };
 
   /** Выдвинуться: сначала место (от него зависит, откуда), потом кадр, чтобы карточка выехала, а не появилась сразу. @param {Page} p */
@@ -365,6 +367,7 @@ export function createDrawer(host) {
     closeHint();
     if (!open) { pages.length = 0; return; }
     watcher?.('hide');
+    litTile(null);
     open = false;
     layer.classList.remove('is-open');
     for (const p of pages) drop(p);
@@ -407,9 +410,17 @@ export function createDrawer(host) {
   const api = {
     /** Открыть шторку; открыта — следующая страница, если её открыло нажатие, иначе замена. @param {DrawerSpec} spec */
     show(spec) {
-      if (open && isStep() && top().spec?.title !== spec.title && !pages.some((p) => p.spec?.title === spec.title)) { api.push(spec); return; }
+      // широкий экран: лист рядом живой, и вторая плитка сменяет карточку первой, а не ложится на неё
+      const next = wide() && open ? tapAnchor(layer) : null;
+      if (!next && open && isStep() && top().spec?.title !== spec.title && !pages.some((p) => p.spec?.title === spec.title)) { api.push(spec); return; }
       closeHint();
       watcher?.('show');
+      if (next) {
+        while (pages.length > 1) drop(/** @type {Page} */ (pages.pop()));
+        const t = top();
+        if (t) lift(t);
+        card = cardState(next);
+      }
       if (!open) {
         plopOff();
         for (const p of pages) p.sec.remove();
@@ -434,6 +445,7 @@ export function createDrawer(host) {
      * @param {DrawerSpec} spec
      */
     push(spec) {
+      if (wide() && open && tapAnchor(layer)) { api.show(spec); return; }
       const t = top();
       if (!open || !t || t.spec?.title === spec.title || (!spec.read && pages.some((p) => p.spec?.title === spec.title))) { api.show(spec); return; }
       closeHint();

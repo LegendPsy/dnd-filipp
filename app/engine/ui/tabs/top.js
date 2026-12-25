@@ -20,6 +20,7 @@ import { softBtn } from '../kit.js';
 import { modeSwitch } from '../modes.js';
 import { partHead } from '../heads.js';
 import { facePic, pickRow } from '../rows.js';
+import { wide, byScreen } from '../wide-mode.js';
 import { wardHeart } from './ward.js';
 
 /** Из чего сложен класс доспеха. @param {any} s */
@@ -212,9 +213,9 @@ export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
 
 /** Что сказать о сохранении. @param {'same' | 'waiting' | 'none'} st */
 export function saveWords(st) {
-  if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном что-то случится.';
-  if (st === 'waiting') return 'Сохранено на этом телефоне. На сервер уйдёт само, как только появится интернет.';
-  return 'Этот герой хранится только на этом телефоне, на сервер он не уходит.';
+  if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
+  if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
+  return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
 /**
@@ -229,7 +230,7 @@ export function settingsSheet(ctx) {
       const who = ctx.hero.who || {};
       const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
       box.append(hero, rollBlock(), sideBlock());
-      if (ctx.setCoins) box.append(tabsBlock(ctx));
+      if (ctx.setCoins && !wide()) box.append(tabsBlock(ctx));
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
       if (save) box.append(saveBlock(save));
@@ -267,7 +268,7 @@ const rollBlock = () => setBlock('set-roll', 'Бросок кубика', /** @t
  * Порядок бросков в левой шторке (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,
  * должен быть в настройках»).  Выбор помнит устройство (engine/ui/side-way.js).
  */
-const sideBlock = () => setBlock('set-side', 'Порядок бросков в левой шторке', /** @type {[import('../side-way.js').SideWay, string, string][]} */ ([
+const sideBlock = () => setBlock('set-side', byScreen('Порядок бросков в левой шторке', 'Порядок бросков'), /** @type {[import('../side-way.js').SideWay, string, string][]} */ ([
   ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
   ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
 ]), sideWay, setSideWay);

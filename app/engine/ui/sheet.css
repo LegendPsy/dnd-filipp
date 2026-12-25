@@ -388,7 +388,7 @@ button.mk-cnd {
 .bg-text-tab { margin-top: 4px; font-weight: 600; }
 
 /* ── невысокие экраны: все навыки остаются, место берём у ресурсов (одна строка) и значков ── */
-@media (max-height: 700px) and (max-width: 819px) {
+@media (max-height: 700px) {
   .res { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
 
   .pips { gap: 3px; }
@@ -408,33 +408,6 @@ button.mk-cnd {
   .tk-row-h { font-size: 11.5px; }
   .tk-row-v { font-size: 19px; }
   .tk-f { min-height: 42px; }
-}
-
-/* ── широкий экран: вкладки сверху с подписями, две колонки ── */
-@media (min-width: 820px) {
-  .sheet { grid-template-rows: auto auto minmax(0, 1fr); }
-  .tabbar { order: -1; grid-row: 2; grid-template-columns: repeat(6, auto); justify-content: center; gap: 6px; border-top: 0; border-bottom: var(--frame); padding: 4px 12px; background: none; }
-  .sheet-head { grid-row: 1; }
-  .sheet-pane { grid-row: 3; padding: 14px 24px; }
-  .tab { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }
-  .tab-ic { width: 24px; height: 24px; }
-  .tab-n { display: inline; }
-  .tab.is-on::after { left: 14px; right: 14px; }
-  .char { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-  .vit { grid-column: 1; }
-  .abs { grid-column: 1; grid-row: 4; }
-  .res { grid-column: 2; grid-row: 1 / span 2; align-content: start; }
-  .rest { grid-column: 2; grid-row: 3; }
-  .ab-ic { max-height: 120px; }
-  .abs { --fs-skl: 14px; }
-  .talk { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-  .tk-skills { grid-column: 1; grid-row: 2; align-self: start; }
-  .tk-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-  .bag { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-
-  .drawer, .dghost { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
-  .drawer.is-in, .dghost.is-in { transform: translate(-50%, var(--gy, 0px)) scale(var(--gs, 1)); }
-  .dghost.is-out { transform: translate(-50%, 105%); }
 }
 
 /* ── «Экипировка» (C5): класс доспеха, руки, тело, украшения — всё на одном экране ── */
@@ -476,12 +449,6 @@ button.mk-cnd {
 .ch-spell-f { margin: 2px 0 0; }
 .ch-flow .ft-types { margin: 4px 0 0; }
 .ch-box .go.is-spent { opacity: .45; }
-@media (min-width: 820px) {
-  .gear { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-
-  .gr-cell { min-height: 50px; }
-}
-
 /* ── «Играю на сессии / Просто посмотреть» перед листом (engine/ui/open.js) ── */
 .ask { display: grid; place-items: center; grid-template-rows: 1fr; padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px); }
 .ask-card { width: min(100%, 420px); display: flex; flex-direction: column; gap: 12px; }
@@ -699,13 +666,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 @media (max-height: 700px) {
   .ft-turn, .ft-ic { min-height: 42px; }
   .ft-card { min-height: calc(46px + var(--ft-grow, 0px)); padding: 5px 10px; }
-}
-@media (min-width: 820px) {
-  .fight { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; align-content: start; }
-  .ft-main { display: flex; flex-direction: column; gap: var(--gap); grid-column: 1; grid-row: 1 / span 3; }
-  .ft-side { grid-column: 2; grid-row: 1 / span 4; }
-  .fight > .foot-row { grid-column: 1; grid-row: 4; align-self: start; }
-  .ft-card { min-height: calc(58px + var(--ft-grow, 0px)); }
 }
 .ft-turn-go { font: 500 22px/1 var(--f-text); color: var(--c-accent); }
 /* кнопка «Записать урон» видна всегда, даже когда видов урона много и шторка прокручена */
