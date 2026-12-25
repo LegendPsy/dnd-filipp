@@ -34,7 +34,7 @@ import { PROPS, dice } from './bag.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
 import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
-import { compAsk, numAsk, isLongNum } from '../asks.js';
+import { compAsk, numAsk, slotsAsk, isLongNum } from '../asks.js';
 import { modeSwitch, manySwitch, modeShow } from '../modes.js';
 import { dressFacts } from '../cards.js';
 import { tipRow } from '../tips.js';
@@ -1979,6 +1979,10 @@ export function askNeed(ctx, out, no, cmd, retry) {
     }
     if (isLongNum(no.need)) {
         numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
+        return;
+    }
+    if (f === 'slots' && no.need.sum) {
+        slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }
     const wrap = el('div', 'ft-types');

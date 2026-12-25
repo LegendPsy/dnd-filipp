@@ -716,7 +716,7 @@ export const HOOK_RUN = {
                 c.no('none', 'Все ячейки целы. Умение вернёт ячейку, когда вы потратите её на заклинание', { go: 'cast' });
             const list = opts.slots;
             if (!Array.isArray(list) || !list.length)
-                c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from } });
+                c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from, sum: cap } });
             const want = {};
             for (const l of list) {
                 if (!Number.isInteger(l) || l < 1)
