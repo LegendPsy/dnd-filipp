@@ -1119,7 +1119,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met', 'store', 'flasks'])) return;
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
   if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
@@ -1224,6 +1224,13 @@ function state(r, hero, rules, w) {
   if (s.ills !== undefined && !(Array.isArray(s.ills) && s.ills.length && new Set(s.ills).size === s.ills.length && s.ills.every((/** @type {any} */ x) => typeof x === 'string' && x.trim() && x.length <= 40))) r.add('state.ills', 'болезни: названия до 40 знаков, без повторов');
   // чьи души в безделушках (Фантом), по одной строке на безделушку, '' — безымянная
   if (s.souls !== undefined && !(Array.isArray(s.souls) && s.souls.some(Boolean) && s.souls.every((/** @type {any} */ x) => typeof x === 'string' && x === x.trim() && x.length <= 40))) r.add('state.souls', 'души: имена до 40 знаков, хоть одно не пустое');
+  // хранящий заклинания предмет: uid — в какой вещи ('other' — у друга), off — вещь пустая
+  if (s.store !== undefined && shape(r, 'state.store', s.store, [], ['uid', 'off'])) {
+    if (s.store.uid !== undefined && !(typeof s.store.uid === 'string' && s.store.uid)) r.add('state.store.uid', 'uid вещи или other');
+    if (s.store.off !== undefined && s.store.off !== true) r.add('state.store.off', 'только true');
+  }
+  // эликсиры, которые герой отдал друзьям: строки таблицы, как на полке
+  if (s.flasks !== undefined && !(Array.isArray(s.flasks) && s.flasks.length && s.flasks.every((/** @type {any} */ x) => acts.has(x)))) r.add('state.flasks', 'ждал список отданных эликсиров');
   if (s.exh !== undefined && !(isInt(s.exh) && s.exh >= 0 && s.exh <= 6)) r.add('state.exh', 'истощение 0–6');
   // действующее
   /** @param {string} id */
@@ -1295,6 +1302,7 @@ function state(r, hero, rules, w) {
     }
   }
   for (const [j, a] of (s.act || []).entries()) {
+    if (a?.opts?.part !== undefined && !(a.opts.part in D.ARMOR_PARTS && typeof a.opts.uid === 'string')) r.add(`state.act[${j}].opts.part`, 'часть доспеха, вместе с uid');
     if (a?.opts?.foe !== undefined && !foeIds.has(a.opts.foe)) r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
     // цели, провалившие спасбросок от эффекта (группа), и состояния, которые эффект на них положил
     if (a?.opts?.foes !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((/** @type {any} */ x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x)))) r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');

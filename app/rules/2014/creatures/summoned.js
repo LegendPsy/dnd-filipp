@@ -174,7 +174,9 @@ export const summoned = [
     ab: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
     imm: ['poi', 'psy'], cimm: ['blinded', 'charmed', 'deafened', 'frightened', 'grappled', 'incapacitated', 'invisible', 'paralyzed', 'petrified', 'poisoned', 'prone', 'restrained', 'stunned', 'unconscious', 'exhaustion'],
     senses: { pp: 10 }, cr: null,
+    // вид выбирают, когда ставят, и он не меняется; id вида = умение, которым такая пушка срабатывает (core/cannon.js)
+    choose: [{ id: 'cannon-kind', n: 'Какую пушку поставить?', from: { opts: [{ id: 'cannon-flamethrower', n: 'Огнемёт' }, { id: 'cannon-force-ballista', n: 'Баллиста' }, { id: 'cannon-protector', n: 'Защитник' }] }, count: 1 }],
     actions: [mended('cannon')],
-    note: 'предмет без характеристик (в записи по 10 условно), Маленький или Крошечный; стреляет вашими умениями «Пушка: …» бонусным действием; держится час или до 0 хитов',
+    note: 'предмет без характеристик (в записи по 10 условно), Маленький или Крошечный; вид выбирают, когда ставят; стреляет вашими умениями «Пушка: …» бонусным действием; держится час или до 0 хитов',
   },
 ];

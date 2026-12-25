@@ -7,6 +7,7 @@ import { grantFits } from './actions.js';
 import { bodyBasic, wornAct } from './forms.js';
 import { fightSpell } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
+import { STORED } from './artificer.js';
 
 export { fightSpell };
 
@@ -47,8 +48,13 @@ export const ECHO_ACTS = ['echo-swap', 'unleash-incarnation', 'echo-avatar'];
 const WARD_ACTS = ['arcane-ward', 'projected-ward'];
 /** Дрейк рядом: призыв, дыхание и общее сопротивление стоят на его листе и в его шторке (ui/tabs/drake.js). */
 export const DRAKE_ACTS = ['drakes-breath', 'reflexive-resistance'];
+/** Умение молчит, потому что закрыто окно, которое его включает (Защитное поле без мистического доспеха или у Лазутчика): полоса об этом уже говорит. @param {any} sheet @param {any} rules @param {string} id */
+const shut = (sheet, rules, id) => (sheet.acts || []).some((/** @type {any} */ v) => v.id === id && v.ok === false)
+  && [...String(rules.acts.get(id)?.a?.if || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => rules.acts.get(m[1])?.a?.spot === 'bar');
+/** Лежит ли заклинание в хранящем предмете: тогда оно на «Бое» всегда, для боя оно или нет, и стоит сразу после оружия. @param {any} sheet @param {string} id */
+const stored = (sheet, id) => (sheet.spells || []).some((/** @type {any} */ x) => x.id === id && x.by === STORED);
 /** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */
-const elsewhere = (sheet, rules, id) => !!rules.acts.get(id)?.a?.spot || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
+const elsewhere = (sheet, rules, id) => !!rules.acts.get(id)?.a?.spot || shut(sheet, rules, id) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
   || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
 /** Сколько мест в поле «Стихии»: приёмов стихий у монаха к 17 уровню четыре. */
 const ELEMENT_SEATS = 4;
@@ -139,7 +145,7 @@ export function fightMore(sheet, rules, hero = {}) {
   for (const sp of sheet.spells || []) {
     if (seen.has(sp.id) || inAtk.has(sp.id)) continue;
     const rec = rules.spells.get(sp.id);
-    if (!rec || !fightSpell(rec)) continue;
+    if (!rec || !(fightSpell(rec) || stored(sheet, rec.id))) continue;
     seen.add(sp.id);
     out.push({ kind: 'spell', rec, sp, cost: (sheet.spells || []).find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time });
   }
@@ -349,7 +355,8 @@ export function fightPlaces(hero, sheet, rules) {
   const fist = (/** @type {any} */ a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
   const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
-    const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
+    if (a.kind === 'act' && elsewhere(sheet, rules, a.act)) continue;
+    const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' && stored(sheet, a.with) ? 0.5 : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
     put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
   }
   /** @type {PlaceRef[]} */
@@ -374,7 +381,7 @@ export function fightPlaces(hero, sheet, rules) {
       cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;
     }
-    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: 2, rec: x.rec, sp: x.sp });
+    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp });
     else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);

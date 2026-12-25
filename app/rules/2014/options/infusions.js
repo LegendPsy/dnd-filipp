@@ -6,7 +6,7 @@
 // оружии (eff.weapon): прибавка идёт сама и только к его атакам. Отдал вещь союзнику — его лист считает её как волшебную вещь (ждёт тредов волшебных вещей).
 // «Копия волшебной вещи» записана вариантом на каждую вещь таблиц: в книге её можно выучить много раз, каждый раз другую вещь.
 
-import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
+import { INFUSED_MAX, INFUSED_SUIT, ALVL } from '../classes/artificer/parts.js';
 
 /** +1, с 10 уровня изобретателя +2 (Улучшенная защита, Улучшенное оружие, Улучшенная фокусировка). */
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
@@ -14,15 +14,25 @@ const PLUS = `step(${ALVL}, 1:1, 10:2)`;
 /** @param {string} id @param {string} n @param {string} en @param {any} body */
 const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
 
+/** Что оружие с нужным свойством не заменит: оружие модели мистического доспеха ни метательное, ни стреляет боеприпасами. */
+const WEAPON = (/** @type {string} */ prop = '') => (prop ? { n: 'оружие', cat: ['weapon'], prop } : { n: 'оружие', cat: ['weapon'], part: 'weapon' });
+/** В какую вещь ложится вливание (Effect.on): вид вещи, какие вещи книги под него подходят, какая это часть мистического доспеха. */
+const ARMOR = { n: 'доспех', cat: ['armor'], part: 'chest' };
+const SHIELD = { n: 'щит', cat: ['shield'] };
+const BOOTS = { n: 'сапоги', ids: ['travelers-clothes'], loose: 'Ваши сапоги', part: 'boots' };
+const HELM = { n: 'шлем', loose: 'Ваш шлем', part: 'helm' };
+const RING = { n: 'кольцо', ids: ['signet-ring'], loose: 'Ваше кольцо' };
+const WAND = { n: 'жезл, посох или палочка', ids: ['arcane-wand', 'arcane-rod', 'arcane-staff', 'wooden-staff', 'yew-wand'] };
+
 /**
  * Действие «влить»: после продолжительного отдыха касанием немагической вещи; пока вливание держится — изменения mods.
  * @param {string} id @param {string} n @param {any[]} [mods] @param {string} [what] какая вещь
- * @param {any} [eff] ещё поля эффекта: weapon — на какое оружие, gives — какую вещь даёт
+ * @param {any} [eff] ещё поля эффекта: on — в какую вещь, weapon — действует только на атаки этим оружием, gives — какую вещь даёт
  */
 const infuse = (id, n, mods, what, eff = {}) => ({
-  id: `infuse-${id}`, n: `Вливание: ${n}`, cost: 'free', when: 'rest-long', range: 'touch', tgt: { n: 1, self: true },
+  id: `infuse-${id}`, n: `Вливание: ${n}`, spot: 'window', cost: 'free', when: 'rest-long', range: 'touch', tgt: { n: 1, self: true },
   // att — вещи нужна настройка: носите сами — она занимает место настройки (настраиваетесь в момент вливания)
-  eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX }, ...(mods ? { mods } : {}), ...(/с настройкой/.test(what || '') ? { att: true } : {}), ...eff },
+  eff: { id: `infusion-${id}`, dur: 'disp', tags: ['infusion'], cap: { tag: 'infusion', n: INFUSED_MAX, part: INFUSED_SUIT }, ...(mods ? { mods } : {}), ...(/с настройкой/.test(what || '') ? { att: true } : {}), ...eff },
   note: `${what ? `вещь: ${what}; ` : ''}на себя — если вещь носите вы; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)`,
 });
 
@@ -30,13 +40,13 @@ const infuse = (id, n, mods, what, eff = {}) => ({
 const noSelf = (a) => { const { tgt, ...rest } = a; void tgt; return rest; };
 
 /**
- * То же действие на оружие: игрок называет, какое (своё в руке или чужое), дальше лист прибавляет сам и только к нему.
+ * То же действие на оружие: игрок называет, какое (своё или чужое), дальше лист прибавляет сам и только к нему.
  * Оружие становится волшебным. @param {string} id @param {string} n @param {any[]} mods @param {string} what @param {string} [prop] нужное свойство
  */
 const infuseWeapon = (id, n, mods, what, prop) => {
-  const { tgt, ...rest } = infuse(id, n, [...mods, { k: 'atk.magic' }], what, { weapon: { not: 'magic', other: true, ...(prop ? { prop } : {}) } });
+  const { tgt, ...rest } = infuse(id, n, [...mods, { k: 'atk.magic' }], what, { weapon: { not: 'magic', other: true, ...(prop ? { prop } : {}) }, on: WEAPON(prop) });
   void tgt;
-  return { ...rest, note: `${what ? `вещь: ${what}; ` : ''}оружие держите в руке; прибавка идёт сама к атакам этим оружием; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)` };
+  return { ...rest, note: `${what ? `вещь: ${what}; ` : ''}прибавка идёт сама к атакам этим оружием; снять — кнопкой эффекта (или вливание кончится само, когда вещей станет больше предела)` };
 };
 
 /** Пока вливание держится (действия заряженных вещей). @param {string} id */
@@ -52,7 +62,7 @@ const base = [
     // доспех (настройка): +5 футов ходьбы; латные рукавицы — простое рукопашное оружие с владением, 1к8 силовым полем, метательное 20/60,
     // возвращается в руку; доспех не снять против воли, заменяет недостающие конечности
     acts: [
-      infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5, if: 'armor:any' }], 'доспех, с настройкой'),
+      infuse('arcane-propulsion-armor', 'Доспех магического движения', [{ k: 'speed.walk.add', v: 5, if: 'armor:any' }], 'доспех, с настройкой', { on: ARMOR }),
       { id: 'propulsion-gauntlet', n: 'Удар рукавицей доспеха', cost: 'action', if: ON('arcane-propulsion-armor'), atk: 'melee-weapon', props: ['thrown'], reach: 5, rng: [20, 60], magic: true, dmg: [{ d: '1d8', t: 'force' }], note: 'простое рукопашное оружие, вы им владеете, пока ничего в руке не держите; метательное 20/60 и возвращается в руку после броска' },
     ],
     note: 'доспех не снять против вашей воли; он заменяет недостающие руки и ноги',
@@ -62,7 +72,7 @@ const base = [
     // на рассвете 1к6 зарядов
     res: [{ id: 'magical-strength-charges', n: 'Заряды доспеха магической силы', max: 6, on: 'dawn', roll: '1d6' }],
     acts: [
-      infuse('armor-of-magical-strength', 'Доспех магической силы', undefined, 'доспех, с настройкой'),
+      infuse('armor-of-magical-strength', 'Доспех магической силы', undefined, 'доспех, с настройкой', { on: ARMOR }),
       { id: 'magical-strength-boost', n: 'Магическая сила', hook: 'add-to-roll', cost: 'free', when: ['check', 'fail-check', 'save', 'fail-save'], if: `${ON('armor-of-magical-strength')} & ab:str`, pay: [{ res: 'magical-strength-charges' }], roll: 'mod.int', note: 'к проверке или спасброску Силы прибавляется модификатор Интеллекта' },
       { id: 'magical-strength-stand', n: 'Устоять на ногах', cost: 'reaction', when: 'pushed', if: ON('armor-of-magical-strength'), pay: [{ res: 'magical-strength-charges' }], note: 'вас не сбивают с ног' },
     ],
@@ -70,24 +80,24 @@ const base = [
   inf('boots-of-the-winding-path', 'Сапоги извилистого пути', 'Boots of the Winding Path', {
     lvl: 6,
     acts: [
-      infuse('boots-of-the-winding-path', 'Сапоги извилистого пути', undefined, 'сапоги, с настройкой'),
+      infuse('boots-of-the-winding-path', 'Сапоги извилистого пути', undefined, 'сапоги, с настройкой', { on: BOOTS }),
       { id: 'winding-path-step', n: 'Извилистый путь', cost: 'bonus', if: ON('boots-of-the-winding-path'), range: 15, note: 'телепорт до 15 футов в свободное место, где вы были в этот ход' },
     ],
   }),
   inf('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', 'Enhanced Arcane Focus', {
     // жезл, посох или волшебная палочка (настройка): +1 к атакам заклинаниями (+2 с 10 уровня), атака не замечает укрытия на половину
-    acts: [infuse('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', [{ k: 'spell.atk', v: PLUS }], 'жезл, посох или волшебная палочка, с настройкой')],
+    acts: [infuse('enhanced-arcane-focus', 'Улучшенная магическая фокусировка', [{ k: 'spell.atk', v: PLUS }], 'жезл, посох или волшебная палочка, с настройкой', { on: WAND })],
     note: 'держащий её не замечает укрытия на половину при атаке заклинанием',
   }),
   inf('enhanced-defense', 'Улучшенная защита', 'Enhanced Defense', {
-    acts: [infuse('enhanced-defense', 'Улучшенная защита', [{ k: 'ac', v: PLUS }], 'доспех или щит')],
+    acts: [infuse('enhanced-defense', 'Улучшенная защита', [{ k: 'ac', v: PLUS }], 'доспех или щит', { on: { ...ARMOR, n: 'доспех или щит', cat: ['armor', 'shield'] } })],
   }),
   inf('enhanced-weapon', 'Улучшенное оружие', 'Enhanced Weapon', {
     acts: [infuseWeapon('enhanced-weapon', 'Улучшенное оружие', [{ k: 'atk.weapon', v: PLUS }, { k: 'dmg.weapon', v: PLUS }], 'простое или воинское оружие')],
   }),
   inf('helm-of-awareness', 'Шлем бдительности', 'Helm of Awareness', {
     lvl: 10,
-    acts: [infuse('helm-of-awareness', 'Шлем бдительности', [{ k: 'adv.init' }], 'шлем, с настройкой')],
+    acts: [infuse('helm-of-awareness', 'Шлем бдительности', [{ k: 'adv.init' }], 'шлем, с настройкой', { on: HELM })],
     note: 'пока не недееспособны, вас нельзя застать врасплох',
   }),
   inf('homunculus-servant', 'Слуга-гомункул', 'Homunculus Servant', {
@@ -99,7 +109,7 @@ const base = [
     // доспех или мантия: 4 заряда; провалили спасбросок Телосложения на концентрацию — реакцией заряд, и успех; на рассвете 1к4
     res: [{ id: 'mind-sharpener-charges', n: 'Заряды обострителя разума', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
-      infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия'),
+      infuse('mind-sharpener', 'Обостритель разума', undefined, 'доспех или мантия', { on: { ...ARMOR, n: 'доспех или мантия', ids: ['robes'], loose: 'Ваша мантия' } }),
       { id: 'mind-sharpener', n: 'Обострить разум', hook: 'roll-pass', cost: 'reaction', when: 'fail-conc', if: ON('mind-sharpener'), pay: [{ res: 'mind-sharpener-charges' }], note: 'проваленный спасбросок Телосложения на концентрацию становится успехом' },
     ],
   }),
@@ -123,7 +133,7 @@ const base = [
     // щит (настройка): +1 к КД; 4 заряда; по вам попали рукопашной — реакцией заряд: оттолкнуть нападавшего до 15 футов; на рассвете 1к4
     res: [{ id: 'repulsion-shield-charges', n: 'Заряды отталкивающего щита', max: 4, on: 'dawn', roll: '1d4' }],
     acts: [
-      infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1, if: 'shield' }], 'щит, с настройкой'),
+      infuse('repulsion-shield', 'Отталкивающий щит', [{ k: 'ac', v: 1, if: 'shield' }], 'щит, с настройкой', { on: SHIELD }),
       { id: 'repulsion-shield-push', n: 'Отталкивание', cost: 'reaction', when: 'hit-melee', if: ON('repulsion-shield'), pay: [{ res: 'repulsion-shield-charges' }], note: 'нападавший отлетает от вас до 15 футов' },
     ],
   }),
@@ -131,7 +141,7 @@ const base = [
     lvl: 6,
     // доспех (настройка): сопротивление одному виду урона, выбранному при вливании
     choose: [{ id: 'resistant-armor-type', n: 'Вид урона доспеха', from: { dmg: RESIST }, count: 1, swap: 'long' }],
-    acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type', if: 'armor:any' }], 'доспех, с настройкой')],
+    acts: [infuse('resistant-armor', 'Устойчивый доспех', [{ k: 'res.$resistant-armor-type', if: 'armor:any' }], 'доспех, с настройкой', { on: ARMOR })],
   }),
   inf('returning-weapon', 'Возвращающееся оружие', 'Returning Weapon', {
     acts: [infuseWeapon('returning-weapon', 'Возвращающееся оружие', [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'weapon.returns' }], 'простое или воинское оружие со свойством «метательное»', 'thrown')],
@@ -140,7 +150,7 @@ const base = [
   inf('spell-refueling-ring', 'Кольцо восполнения заклинаний', 'Spell-Refueling Ring', {
     lvl: 6,
     acts: [
-      infuse('spell-refueling-ring', 'Кольцо восполнения заклинаний', undefined, 'кольцо, с настройкой'),
+      infuse('spell-refueling-ring', 'Кольцо восполнения заклинаний', undefined, 'кольцо, с настройкой', { on: RING }),
       { id: 'spell-refueling', n: 'Восполнить ячейку', cost: 'action', if: ON('spell-refueling-ring'), use: { n: 1, on: 'dawn' }, hook: 'refuel-slot', note: 'вернуть одну потраченную ячейку не выше 3 круга' },
     ],
   }),
@@ -188,11 +198,17 @@ const REPLICA = [
   ]],
 ];
 
+/** Копия сапог или шлема может стать частью мистического доспеха (Бронник, «Модификации доспеха»); без этого она сама по себе. */
+const PART = /** @type {Record<string, any>} */ (Object.fromEntries([
+  ...['boots-of-elvenkind', 'boots-of-striding-and-springing', 'boots-of-the-winterlands', 'winged-boots', 'boots-of-levitation', 'boots-of-speed'].map((id) => [id, { n: 'сапоги', part: 'boots', free: true }]),
+  ['helm-of-telepathy', { n: 'шлем', part: 'helm', free: true }],
+]));
+
 /**
  * Действие «создать копию»: вещь сама ложится в «Предметы» (eff.gives) и исчезает вместе с вливанием. @param {string} id @param {string} n @param {boolean} att
  */
 const replica = (id, n, att) => ({
-  ...noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи', { gives: id })),
+  ...noSelf(infuse(`replicate-${id}`, n, undefined, att ? 'по описанию вещи, с настройкой' : 'по описанию вещи', { gives: id, ...(PART[id] ? { on: PART[id] } : {}) })),
   note: `вещь появится в «Предметах»: ${att ? 'вы сразу на неё настроены, если есть свободное место; ' : ''}наденьте или возьмите её на «Экипировке»; исчезает вместе с вливанием`,
 });
 

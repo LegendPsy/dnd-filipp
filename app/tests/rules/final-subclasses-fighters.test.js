@@ -185,20 +185,20 @@ test('Учёный алхимик (TCE 14): инструменты алхими�
 });
 
 test('Артиллерист (TCE 17): с 15 уровня две пушки одним действием и одним бонусным; до 15 — одна', () => {
-  const two = [use('eldritch-cannon'), use('eldritch-cannon', { alt: true, slot: 1 })];
+  const two = [use('eldritch-cannon', { pick: { 'cannon-kind': 'cannon-flamethrower' } }), use('eldritch-cannon', { alt: true, slot: 1, pick: { 'cannon-kind': 'cannon-protector' } })];
   const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector')]);
   assert.equal(h.state.sum.length, 2);
-  assert.equal(refuse(h, use('cannon-protector')).code, 'no-bonus');
+  assert.equal(refuse(h, use('cannon-protector')).code, 'gun-shot', 'каждая пушка срабатывает раз за ход');
   assert.equal(run(hero('artificer', 14, 'artillerist'), two).state.sum.length, 1);
 });
 
 test('Бронник и Боевой кузнец (TCE 15–18): мистический доспех без требования Силы, мерцание даёт следующий удар, защитник 15 уровня', () => {
-  const slow = hero('artificer', 3, 'armorer', { items: [['plate-armor', 'worn']], score: { str: 8 } });
+  const slow = hero('artificer', 3, 'armorer', { items: [['plate-armor', 'armor']], score: { str: 8 } });
   const w = D(slow).speed.walk;
   assert.ok(!D(run(slow, [use('arcane-armor')])).warn?.some((/** @type {string} */ x) => x.startsWith('heavy-armor-str')), `ходьба ${w}`);
-  let h = hero('artificer', 15, 'armorer');
+  let h = hero('artificer', 15, 'armorer', { items: [['chain-mail', 'armor']] });
   h.state.modes = { 'armor-model': 'infiltrator' };
-  h = run(h, [...FIGHT, { t: 'foe.add', n: 'Орк' }, { t: 'attack', with: 'lightning-launcher', foe: 'f1' }], [15]);
+  h = run(h, [use('arcane-armor'), ...FIGHT, { t: 'foe.add', n: 'Орк' }, { t: 'attack', with: 'lightning-launcher', foe: 'f1' }], [15]);
   h = run(h, [{ t: 'attack', with: 'lightning-launcher', mode: 'dmg', foe: 'f1', add: [{ act: 'perfected-infiltrator-glimmer' }] }], [3]);
   assert.ok(onHit(h, 'lightning-launcher', { foe: 'f1' }).includes('perfected-infiltrator-glimmer-hit'));
   for (const [n, ac] of [[14, 15], [15, 17]]) assert.equal(D(run(hero('artificer', n, 'battle-smith'), [use('steel-defender')])).sum[0].ac, ac);

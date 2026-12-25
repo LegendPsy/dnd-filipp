@@ -24,6 +24,7 @@ import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
 import * as souls from './souls.js';
 import { drakeName } from './drake.js';
+import * as artificer from './artificer.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import * as foes from './foes.js';
@@ -292,6 +293,8 @@ const RUN = {
   'level.down': (c) => things.levelDown(c),
   'insp.set': things.inspSet,
   'house.set': things.houseSet,
+  'store.set': artificer.storeSet,
+  'elixir.give': artificer.elixirGive,
   'mode.set': things.modeSet,
   'prep.set': time.prepSet,
   'who.about': things.whoAbout,
@@ -356,6 +359,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     life.concTidy(c);
     foes.foesTidy(c, hero.state);
     things.itemResTidy(c, hero);
+    artificer.seatTidy(c, life.endAct);
   } catch (err) {
     if (err instanceof Refuse) return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
     throw err;
