@@ -284,7 +284,8 @@ export function damage(c, cmd) {
     }
   }
   hurt(c, rest, !!cmd.crit, { type, taken: n });
-  if (st.hp.cur > 0) concCheck(c, n, cmd);
+  if (st.wake) st.wake.dmg = n;
+  if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious'))) concCheck(c, n, cmd);
 }
 
 /** Умения, которые отмечают вместе с уроном: урон вдвое, сопротивление ему или урона нет совсем. */
@@ -411,10 +412,14 @@ function lessen(c, raw, n, o) {
   return cut;
 }
 
-/** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием или нет. */
+/** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием, от заклинания, от ловушки, от выдоха. calm: спрашивать только вне боя. */
 const HIT_ASK = {
   'vs:nonmagical': { field: 'magic', ok: (/** @type {any} */ cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
   'vs:weapon-attack': { field: 'weapon', ok: (/** @type {any} */ cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
+  'vs:spell': { field: 'spell', ok: (/** @type {any} */ cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
+  'vs:ranged': { field: 'ranged', ok: (/** @type {any} */ cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
+  'vs:breath': { field: 'breath', ok: (/** @type {any} */ cmd) => cmd.breath === true, n: 'Это урон от драконьего дыхания?', name: 'Дыхание дракона' },
+  'vs:trap': { field: 'trap', ok: (/** @type {any} */ cmd) => cmd.trap === true, n: 'Это урон от ловушки?', name: 'Ловушка', calm: true },
 };
 
 /**
@@ -435,6 +440,7 @@ function askDefense(c, sh, cmd) {
     let ok = true;
     for (const a of h.ask) {
       const q = /** @type {any} */ (HIT_ASK)[a];
+      if (cmd[q.field] === undefined && q.calm && c.fight) { ok = false; continue; }
       if (cmd[q.field] === undefined) c.no('need', q.n, { need: { field: q.field, n: q.name, from: [true, false] } });
       if (!q.ok(cmd)) ok = false;
     }
@@ -563,7 +569,42 @@ function zero(c) {
     return;
   }
   c.emit('hp.zero');
+  // Стойкость перед смертью: реакцией героя сознание не теряют. До ответа игрока помним, что было до потери сознания
+  const wake = c.sheet().acts.some((/** @type {any} */ a) => a.ok !== false && AWAKE.has(c.rules.acts.get(a.id)?.a?.hook) && (!a.res || (c.sheet().res[a.res]?.left ?? 0) > 0));
+  const was = wake ? { st: structuredClone(Object.fromEntries(WAKE.filter((k) => st[k] !== undefined).map((k) => [k, st[k]]))), eq: Object.fromEntries((c.h.bag?.items || []).filter((/** @type {any} */ x) => x.eq).map((/** @type {any} */ x) => [x.uid, x.eq])), dmg: 0 } : null;
   faint(c);
+  if (was) st.wake = was;
+}
+
+/** Умения, которые не дают потерять сознание от 0 хитов: «остаться в сознании» и «1 хит вместо 0». */
+const AWAKE = new Set(['zero-awake', 'end-infusion']);
+/** Что теряют вместе с сознанием: концентрация, эффекты, призванные, метки на целях, облик, состояния. */
+const WAKE = ['conc', 'act', 'sum', 'foes', 'form', 'cond'];
+
+/**
+ * Потеря сознания отложена (Стойкость перед смертью): герой не падал, ничего не ронял, концентрация цела, и урон
+ * проверяет её как обычно.
+ * @param {Ctx} c
+ */
+export function stayAwake(c) {
+  const st = c.st, was = st.wake;
+  if (!was) return;
+  const lost = !!was.st.conc && !st.conc;
+  // само умение уже легло эффектом: оно остаётся
+  const mine = (st.act || []).filter((/** @type {any} */ a) => !(was.st.act || []).some((/** @type {any} */ x) => x.id === a.id));
+  for (const k of WAKE) if (was.st[k] === undefined) delete st[k]; else st[k] = was.st[k];
+  if (mine.length) st.act = [...(st.act || []), ...mine];
+  for (const it of c.h.bag?.items || []) if (was.eq[it.uid] && !it.eq) it.eq = was.eq[it.uid];
+  delete st.wake;
+  c.dirty();
+  c.emit('cond.off', { id: 'unconscious' });
+  if (lost) c.emit('conc.start', { id: st.conc.id });
+  concCheck(c, was.dmg);
+}
+
+/** Ответ на 0 хитов не дан, а игра пошла дальше: откладывать потерю сознания уже поздно. @param {Ctx} c @param {any} cmd */
+export function wakeTidy(c, cmd) {
+  if (c.st.wake && (c.st.hp.cur > 0 || ['turn.start', 'turn.end', 'roll.death', 'fight.end', 'rest.short', 'rest.long'].includes(cmd.t))) delete c.st.wake;
 }
 
 /** Без сознания от 0 хитов: падает, роняет вещи, концентрация и эффекты «пока в сознании» кончаются. @param {Ctx} c */

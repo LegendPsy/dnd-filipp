@@ -133,7 +133,7 @@ test('Адепт таинств: одно воззвание без требов
   h.build.lv = [{ cls: 'sorcerer', hp: 'max', picks: { 'sorcerer-cantrips': ['light', 'prestidigitation', 'ray-of-frost', 'shocking-grasp'], 'sorcerer-spells': ['magic-missile', 'shield'] } }];
   const errs = (/** @type {any} */ x) => checkHero(x, rules).filter((/** @type {string} */ e) => /^build\.(race|picks)/.test(e));
   assert.deepEqual(errs(h), []);
-  assert.equal(derive(h, rules).senses.darkvision, 120);
+  assert.equal(derive(h, rules).senses.devil, 120);
   // воззвание с требованием (Мучительный взрыв ждёт Мистический заряд) — не из этого выбора
   const bad = structuredClone(h);
   bad.build.picks['eldritch-adept-invocation'] = 'agonizing-blast';
