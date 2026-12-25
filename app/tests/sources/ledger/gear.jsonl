@@ -54,7 +54,7 @@
 {"k":"item:chain-mail","b":"phb","p":145,"ok":"c3bbfe1a44","m":"ЕЧУТР"}
 {"k":"item:splint-armor","b":"phb","p":145,"ok":"91023d1137","m":"ЕЧУТР"}
 {"k":"item:plate-armor","b":"phb","p":145,"ok":"73c7aa9dd1","m":"ЕЧУТР"}
-{"k":"item:shield","b":"phb","p":144,"ok":"f2ae42f964","m":"ЕЧУТР"}
+{"k":"item:shield","b":"phb","p":144,"ok":"51604c3c33","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:abacus","b":"phb","p":150,"ok":"7e66d03058","m":"ЕЧУТР"}
 {"k":"item:alchemists-fire","b":"phb","p":148,"ok":"ac434e1bbf","m":"ЕЧУТР"}
 {"k":"item:block-and-tackle","b":"phb","p":151,"ok":"24b514cee0","m":"ЕЧУТР"}
@@ -239,7 +239,7 @@
 {"k":"item:chunk-of-meat","b":"phb","p":158,"ok":"be8655b66d","m":"ЕЧУТР"}
 {"k":"item:clothing-cold-weather","b":"idrotf","p":20,"ok":"b1037f90b2","m":"ЕЧУТР"}
 {"k":"item:common-wine-pitcher","b":"phb","p":158,"ok":"fdda2a69c8","m":"ЕЧУТР"}
-{"k":"item:concussion-grenade","b":"qftis","p":192,"ok":"c408755113","m":"ЕЧУТР"}
+{"k":"item:concussion-grenade","b":"qftis","p":192,"ok":"cf60396255","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:crampons","b":"idrotf","p":20,"w":["состояние prone только словами"],"ok":"3386981926","m":"ЕЧУТР"}
 {"k":"item:dragons-blood","b":"erlw","p":244,"ok":"4633fbcb8e","m":"ЕЧУТР"}
 {"k":"item:dreamlily","b":"erlw","p":244,"ok":"7ee9a4b553","m":"ЕЧУТР"}
@@ -281,7 +281,7 @@
 {"k":"item:needler-pistol","b":"qftis","p":192,"ok":"7edb71b006","m":"ЕЧУТР"}
 {"k":"item:nimblewright-detector","b":"wdh","p":47,"w":["500 фт только словами","30 фт только словами"],"ok":"33ce085cb9","m":"ЕЧУТР"}
 {"k":"item:oil-of-taggit","b":"dmg","p":258,"ok":"d6552812df","m":"ЕЧУТР"}
-{"k":"item:olisuba-leaf","b":"egw","p":70,"ok":"b726708432","m":"ЕЧУТР"}
+{"k":"item:olisuba-leaf","b":"egw","p":70,"ok":"e92c42dc0e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:oversized-longbow","b":"wdh","p":201,"ok":"fa32b37b07","m":"ЕЧУТР"}
 {"k":"item:pack-saddle","b":"phb","p":157,"ok":"bd4464359d","m":"ЕЧУТР"}
 {"k":"item:pale-tincture","b":"dmg","p":258,"ok":"0d136c9f5b","m":"ЕЧУТР"}
@@ -300,13 +300,13 @@
 {"k":"item:sleep-grenade","b":"qftis","p":192,"w":["состояние unconscious только словами"],"ok":"b1809e4867","m":"ЕЧУТР"}
 {"k":"item:smoke-grenade","b":"dmg","p":268,"ok":"a642782f27","m":"ЕЧУТР"}
 {"k":"item:snowshoes","b":"idrotf","p":20,"ok":"325955b124","m":"ЕЧУТР"}
-{"k":"item:soothsalts","b":"egw","p":152,"w":["состояние exhaustion только словами","спасбросок con не в данных"],"ok":"58a112dc01","m":"ЕЧУТР"}
+{"k":"item:soothsalts","b":"egw","p":152,"w":["состояние exhaustion только словами","спасбросок con не в данных"],"ok":"63949b1c6b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:survival-mantle","b":"vgm","p":81,"ok":"4ababc3e30","m":"ЕЧУТР"}
 {"k":"item:tangler-grenade","b":"wdmm","p":244,"w":["состояние restrained только словами"],"ok":"4ba74752b3","m":"ЕЧУТР"}
 {"k":"item:tej","b":"toa","p":32,"ok":"f1ca6262a0","m":"ЕЧУТР"}
 {"k":"item:the-incantations-of-iriolarthas","b":"idrotf","p":317,"ok":"652c7cbc6b","m":"ЕЧУТР"}
 {"k":"item:theki-root","b":"egw","p":70,"ok":"7fa7f9aae3","m":"ЕЧУТР"}
-{"k":"item:thessaltoxin","b":"imr","p":93,"s":["заклинания «polymorph» нет"],"ok":"9fc492d4b8","m":"ЕЧУТР"}
+{"k":"item:thessaltoxin","b":"imr","p":93,"s":["заклинания «polymorph» нет"],"ok":"aa185baa24","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:old-diary","b":"adv-g","pair":0,"ok":"7d7dad6224","m":"ЕЧУТР"}
 {"k":"item:torpor","b":"dmg","p":258,"w":["кости 4d6 только словами"],"ok":"30f0407703","m":"ЕЧУТР"}
 {"k":"item:truth-serum","b":"dmg","p":258,"s":["заклинания «zone of truth» нет"],"ok":"d96865566a","m":"ЕЧУТР"}

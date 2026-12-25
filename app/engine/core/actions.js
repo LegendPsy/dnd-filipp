@@ -21,7 +21,7 @@ import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
-import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
+import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
 import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
@@ -1927,7 +1927,7 @@ export function cast(c, cmd) {
   // снимает состояния (Малое восстановление): с себя или с союзников
   if (rec.cure) {
     if (opts.self) c.out.cured = cureConds(c, rec.cure, rec.cureOne ? cureOne(c, rec, opts) : undefined);
-    if (allies.length) c.out.allyCured = allies.map((id) => ({ ally: id, ids: cureAlly(c, id, rec.cure) }));
+    if (allies.length) c.out.allyCured = allies.map((id) => ({ ally: id, ids: cureAlly(c, id, (rec.cureOne && cureOne(c, rec, opts, id)) || rec.cure) }));
   }
 
   // умения, которые срабатывают сами при накладывании («Сердце шторма»)
@@ -3710,7 +3710,7 @@ export function use(c, cmd, redo = false) {
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;
   if (raw.roll && !byStep && !drawn) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
-  if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
+  if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, (raw.cureOne && cureOne(c, raw, opts, id)) || raw.cure) }));
   // «на себя или на другого» (Наложение рук): снял с другого — своё остаётся
   else if (raw.cure && !(raw.tgt?.self === true && !opts.self)) c.out.cured = cureConds(c, raw.cure, cureKeys);
   if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
@@ -4168,8 +4168,9 @@ function cureConds(c, list, keys) {
     else if (cureList(c.st, [x.id]).some((y) => y.key === x.key)) condOff(c, { id: x.id, by: x.by ?? null });
     done.push(x.id);
   }
-  if (list.includes('exhaustion') && c.st.exh && !keys) {
-    condOff(c, { t: 'cond.off', id: 'exhaustion', n: c.st.exh });
+  // «что-то одно» снимает с истощения одну ступень (Высшее восстановление), зелье живучести — всё
+  if (list.includes('exhaustion') && c.st.exh && (!keys || keys.includes('exhaustion'))) {
+    condOff(c, { t: 'cond.off', id: 'exhaustion', n: keys ? 1 : c.st.exh });
     done.push('exhaustion');
   }
   return [...new Set(done)];
@@ -4191,12 +4192,15 @@ function cureWhat(c, raw, opts) {
 }
 
 /**
- * Заклинание избавляет от одного на выбор (Малое восстановление: болезнь или состояние). Подходит несколько — вопрос.
- * @param {Ctx} c @param {any} rec @param {any} opts @returns {string[]|undefined}
+ * Заклинание избавляет от одного на выбор (Малое восстановление: болезнь или состояние; Высшее — ещё и ступень истощения).
+ * Подходит несколько — вопрос. ally — снимают с союзника: выбор из того, что записано у него.
+ * @param {Ctx} c @param {any} rec @param {any} opts @param {string} [ally] @returns {string[]|undefined}
  */
-function cureOne(c, rec, opts) {
-  const all = cureList(c.st, rec.cure);
-  if (all.length < 2) return undefined;
+function cureOne(c, rec, opts, ally) {
+  const all = ally
+    ? (allyGet(c, ally).cond || []).filter((/** @type {string} */ x) => rec.cure.includes(x)).map((/** @type {string} */ x) => ({ key: x, n: D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (x)] ?? x }))
+    : [...cureList(c.st, rec.cure), ...(rec.cure.includes('exhaustion') && c.st.exh ? [{ key: 'exhaustion', n: 'Истощение: одна ступень' }] : [])];
+  if (all.length < 2) return all.length ? [all[0].key] : undefined;
   if (opts.what !== undefined && all.some((x) => x.key === opts.what)) return [opts.what];
   return c.no('need', 'От чего избавить? Снимается что-то одно', { need: { field: 'what', n: 'Что снять', from: all.map((x) => x.key), words: Object.fromEntries(all.map((x) => [x.key, x.n])) } });
 }

@@ -77,9 +77,9 @@
 {"k":"feat:revenant-blade","b":"erlw","p":22,"ok":"097d90579f","m":"ЕЧУТР"}
 {"k":"feat:svirfneblin-magic","b":"mtf","p":114,"ok":"d0e09d2a9b","m":"ЕЧУТР"}
 {"k":"feat:cartomancer","b":"bmt","p":49,"s":["кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет","кости 1d6 есть в описании, в книге нет"],"ok":"6fda2dfd78","m":"ЕЧУТР"}
-{"k":"feat:strixhaven-initiate","b":"scc","p":36,"ok":"b0edfa59e4","m":"ЕЧУТР"}
+{"k":"feat:strixhaven-initiate","b":"scc","p":36,"ok":"b508ce548a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:strixhaven-mascot","b":"scc","p":37,"ok":"d2f2520f85","m":"ЕЧУТР"}
-{"k":"feat:strike-of-the-giants","b":"bgg","p":19,"w":["раз за ход"],"ok":"09dfb29ac3","m":"ЕЧУТР"}
+{"k":"feat:strike-of-the-giants","b":"bgg","p":19,"w":["раз за ход"],"ok":"86f4c537c6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:ember-of-the-fire-giant","b":"bgg","p":17,"s":["раз за ход"],"ok":"b4b5b9a2b6","m":"ЕЧУТР"}
 {"k":"feat:fury-of-the-frost-giant","b":"bgg","p":17,"ok":"e47fd995f2","m":"ЕЧУТР"}
 {"k":"feat:guile-of-the-cloud-giant","b":"bgg","p":18,"ok":"f8f6ab07b4","m":"ЕЧУТР"}
@@ -87,11 +87,11 @@
 {"k":"feat:soul-of-the-storm-giant","b":"bgg","p":19,"ok":"427686aec7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:vigor-of-the-hill-giant","b":"bgg","p":19,"ok":"3640a9e84e","m":"ЕЧУТР"}
 {"k":"feat:rune-shaper","b":"bgg","p":18,"ok":"ef65af7457","m":"ЕЧУТР"}
-{"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32,"ok":"8b00510811","m":"ЕЧУТР"}
+{"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32,"ok":"c789dd0e1b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:adept-of-the-black-robes","b":"dsotdq","p":31,"ok":"2bfa869a7d","m":"ЕЧУТР"}
 {"k":"feat:adept-of-the-red-robes","b":"dsotdq","p":32,"ok":"586c06c137","m":"ЕЧУТР"}
 {"k":"feat:adept-of-the-white-robes","b":"dsotdq","p":32,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"47f58224b3","m":"ЕЧУТР"}
-{"k":"feat:divinely-favored","b":"dsotdq","p":32,"ok":"2fe36e131d","m":"ЕЧУТР"}
+{"k":"feat:divinely-favored","b":"dsotdq","p":32,"ok":"bce705bdc1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:squire-of-solamnia","b":"dsotdq","p":34,"w":["раз за ход"],"ok":"51419cce39","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-crown","b":"dsotdq","p":32,"w":["нет кнопки с ценой reaction"],"ok":"1562a11fe1","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-rose","b":"dsotdq","p":33,"ok":"0c09abec91","m":"ЕЧУТР"}

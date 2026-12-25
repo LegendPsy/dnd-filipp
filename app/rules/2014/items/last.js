@@ -114,8 +114,8 @@ put('book-of-exalted-deeds', [], {
 
 // ——— бесконечный гримуар: лишняя подготовка, сопротивление магии, восстановление ———
 put('grimoire-infinitus-dormant', [{ k: 'prep.wizard', v: 1 }], { when: 'carried' });
-put('grimoire-infinitus-awakened', [{ k: 'prep.wizard', v: 2 }, { k: 'adv.save', if: 'vs:magic' }], { when: 'carried' });
-put('grimoire-infinitus-exalted', [{ k: 'prep.wizard', v: 3 }, { k: 'adv.save', if: 'vs:magic' }, { k: 'uses.arcane-recovery', v: 1 }], { when: 'carried' });
+put('grimoire-infinitus-awakened', [{ k: 'prep.wizard', v: 2 }, { k: 'adv.save', if: 'vs:spell|magic' }], { when: 'carried' });
+put('grimoire-infinitus-exalted', [{ k: 'prep.wizard', v: 3 }, { k: 'adv.save', if: 'vs:spell|magic' }, { k: 'uses.arcane-recovery', v: 1 }], { when: 'carried' });
 
 // ——— кристаллы разума: изменить одно заклинание (время накладывания — действие), кристалл становится камнем за 50 зм ———
 // Условие у каждого изменения то же, что у одноимённой метамагии, плюс «время накладывания 1 действие» (книга):

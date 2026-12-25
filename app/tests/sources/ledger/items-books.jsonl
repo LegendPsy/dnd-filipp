@@ -10,7 +10,7 @@
 {"k":"item:plus-1-wraps-of-unarmed-prowess","b":"bmt","p":69,"ok":"97d1c091c2","m":"ЕЧУТР"}
 {"k":"item:plus-2-all-purpose-tool","b":"tce","p":119,"ok":"3143ed2846","m":"ЕЧУТР"}
 {"k":"item:plus-2-amulet-of-the-devout","b":"tce","p":119,"ok":"a5184249d4","m":"ЕЧУТР"}
-{"k":"item:plus-2-arcane-grimoire","b":"tce","p":120,"ok":"dd5ab1555b","m":"ЕЧУТР"}
+{"k":"item:plus-2-arcane-grimoire","b":"tce","p":120,"ok":"cb9b358214","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:plus-2-bloodwell-vial","b":"tce","p":122,"ok":"479070fbbe","m":"ЕЧУТР"}
 {"k":"item:plus-2-dragonhide-belt","b":"ftd","p":23,"ok":"0f96a054a0","m":"ЕЧУТР"}
 {"k":"item:plus-2-fate-dealers-deck","b":"bmt","p":61,"ok":"cd8a3b2049","m":"ЕЧУТР"}
@@ -19,7 +19,7 @@
 {"k":"item:plus-2-wraps-of-unarmed-prowess","b":"bmt","p":69,"ok":"c71fa3d8cc","m":"ЕЧУТР"}
 {"k":"item:plus-3-all-purpose-tool","b":"tce","p":119,"ok":"120f0c1d76","m":"ЕЧУТР"}
 {"k":"item:plus-3-amulet-of-the-devout","b":"tce","p":119,"ok":"bfba084f36","m":"ЕЧУТР"}
-{"k":"item:plus-3-arcane-grimoire","b":"tce","p":120,"ok":"5e955181f1","m":"ЕЧУТР"}
+{"k":"item:plus-3-arcane-grimoire","b":"tce","p":120,"ok":"7b5bac1f7f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:plus-3-bloodwell-vial","b":"tce","p":122,"ok":"9a9009c422","m":"ЕЧУТР"}
 {"k":"item:plus-3-dragonhide-belt","b":"ftd","p":23,"ok":"7ce7818858","m":"ЕЧУТР"}
 {"k":"item:plus-3-fate-dealers-deck","b":"bmt","p":61,"ok":"5f8fb3bc61","m":"ЕЧУТР"}
@@ -27,13 +27,13 @@
 {"k":"item:plus-3-rhythm-makers-drum","b":"tce","p":134,"ok":"21f16381c3","m":"ЕЧУТР"}
 {"k":"item:plus-3-wraps-of-unarmed-prowess","b":"bmt","p":69,"ok":"7dbf726909","m":"ЕЧУТР"}
 {"k":"item:acid-absorbing-tattoo","b":"tce","p":119,"ok":"21f101ee30","m":"ЕЧУТР"}
-{"k":"item:adze-of-annam","b":"bgg","p":110,"ok":"bd31512e97","m":"ЕЧУТР"}
-{"k":"item:akmon-hammer-of-purphoros","b":"mot","p":198,"ok":"450bd70ddb","m":"ЕЧУТР"}
-{"k":"item:alchemical-compendium","b":"tce","p":119,"ok":"c545aa59f5","m":"ЕЧУТР"}
+{"k":"item:adze-of-annam","b":"bgg","p":110,"ok":"17b3ecd524","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:akmon-hammer-of-purphoros","b":"mot","p":198,"ok":"9239b56cf2","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:alchemical-compendium","b":"tce","p":119,"ok":"bda4a32bf1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:amethyst-lodestone","b":"ftd","p":22,"ok":"5f497970a0","m":"ЕЧУТР"}
 {"k":"item:amulet-of-the-drunkard","b":"egw","p":265,"ok":"9ee0e0e7e4","m":"ЕЧУТР"}
 {"k":"item:arcane-cannon","b":"egw","p":265,"w":["состояние poisoned только словами"],"ok":"d7d8e7f4de","m":"ЕЧУТР"}
-{"k":"item:arcane-propulsion-arm","b":"erlw","p":276,"ok":"d30812abab","m":"ЕЧУТР"}
+{"k":"item:arcane-propulsion-arm","b":"erlw","p":276,"ok":"e039aafd76","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ascendant-dragon-vessel","b":"ftd","p":27,"ok":"37fe2ee36f","m":"ЕЧУТР"}
 {"k":"item:ascendant-dragon-touched-focus","b":"ftd","p":26,"ok":"71869ebefc","m":"ЕЧУТР"}
 {"k":"item:ascendant-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"3cbe1ee3a7","m":"ЕЧУТР"}
@@ -42,9 +42,9 @@
 {"k":"item:atlas-of-endless-horizons","b":"tce","p":120,"ok":"8d4b1f861c","m":"ЕЧУТР"}
 {"k":"item:azorius-guild-signet","b":"ggr","p":178,"ok":"98deede48d","m":"ЕЧУТР"}
 {"k":"item:azorius-keyrune","b":"ggr","p":177,"ok":"efb30d16b8","m":"ЕЧУТР"}
-{"k":"item:baba-yagas-mortar-and-pestle","b":"tce","p":121,"ok":"2b52b63704","m":"ЕЧУТР"}
-{"k":"item:baba-yagas-pestle","b":"tce","p":121,"s":["кости 3d8 есть в описании, в книге нет"],"ok":"10767bfdfb","m":"ЕЧУТР"}
-{"k":"item:balance-card","b":"bmt","p":13,"ok":"06d1087102","m":"ЕЧУТР"}
+{"k":"item:baba-yagas-mortar-and-pestle","b":"tce","p":121,"ok":"aaabc6623a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:baba-yagas-pestle","b":"tce","p":121,"s":["кости 3d8 есть в описании, в книге нет"],"ok":"7681539442","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:balance-card","b":"bmt","p":13,"ok":"778889303c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:baleful-talon","b":"bmt","p":34,"ok":"9007677cac","m":"ЕЧУТР"}
 {"k":"item:barrier-tattoo-large","b":"tce","p":122,"ok":"ce01e532aa","m":"ЕЧУТР"}
 {"k":"item:barrier-tattoo-medium","b":"tce","p":122,"ok":"fbcc2f4e6b","m":"ЕЧУТР"}
@@ -52,12 +52,12 @@
 {"k":"item:battering-shield","b":"egw","p":266,"w":["5 фт только словами","состояние prone только словами"],"ok":"eed3d0809b","m":"ЕЧУТР"}
 {"k":"item:bead-of-nourishment","b":"xge","p":136,"ok":"2fa83fb73e","m":"ЕЧУТР"}
 {"k":"item:bead-of-refreshment","b":"xge","p":136,"ok":"75da178055","m":"ЕЧУТР"}
-{"k":"item:belashyrras-beholder-crown","b":"erlw","p":276,"ok":"1f39978e65","m":"ЕЧУТР"}
+{"k":"item:belashyrras-beholder-crown","b":"erlw","p":276,"ok":"6dad4df1b7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bell-branch","b":"tce","p":122,"ok":"f5e55c6620","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:bigbys-beneficent-bracelet","b":"bgg","p":111,"ok":"1e0c9783e4","m":"ЕЧУТР"}
-{"k":"item:blade-of-broken-mirrors-awakened","b":"egw","p":275,"s":["120 фт из книги нет"],"ok":"67b46253e5","m":"ЕЧУТР"}
-{"k":"item:blade-of-broken-mirrors-dormant","b":"egw","p":275,"w":["120 фт только словами"],"ok":"abd54989ad","m":"ЕЧУТР"}
-{"k":"item:blade-of-broken-mirrors-exalted","b":"egw","p":275,"s":["120 фт из книги нет","Сл 15 из книги нет"],"w":["нет кнопки с ценой bonus"],"ok":"324ae98842","m":"ЕЧУТР"}
+{"k":"item:bigbys-beneficent-bracelet","b":"bgg","p":111,"ok":"07537ca9fc","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:blade-of-broken-mirrors-awakened","b":"egw","p":275,"s":["120 фт из книги нет"],"ok":"a4a67bcf2c","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:blade-of-broken-mirrors-dormant","b":"egw","p":275,"w":["120 фт только словами"],"ok":"ffdf4dc7ba","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:blade-of-broken-mirrors-exalted","b":"egw","p":275,"s":["120 фт из книги нет","Сл 15 из книги нет"],"w":["нет кнопки с ценой bonus"],"ok":"b4330b2145","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:blasted-goggles","b":"bmt","p":174,"ok":"f0dca2df33","m":"ЕЧУТР"}
 {"k":"item:blood-fury-tattoo","b":"tce","p":122,"ok":"2b00708b4b","m":"ЕЧУТР"}
 {"k":"item:bloodaxe","b":"egw","p":266,"ok":"0f96838d3f","m":"ЕЧУТР"}
@@ -65,74 +65,74 @@
 {"k":"item:boomerang-shield","b":"bmt","p":66,"ok":"b74f698707","m":"ЕЧУТР"}
 {"k":"item:boots-of-false-tracks","b":"xge","p":136,"ok":"8d72637c85","m":"ЕЧУТР"}
 {"k":"item:boros-guild-signet","b":"ggr","p":178,"ok":"f818aebb6d","m":"ЕЧУТР"}
-{"k":"item:boros-keyrune","b":"ggr","p":177,"ok":"6e4488da3d","m":"ЕЧУТР"}
+{"k":"item:boros-keyrune","b":"ggr","p":177,"ok":"6ce18e8ef7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bottle-of-boundless-coffee","b":"scc","p":38,"ok":"fef8f40ca8","m":"ЕЧУТР"}
 {"k":"item:breastplate-of-balance","b":"bmt","p":34,"ok":"c716fbac1b","m":"ЕЧУТР"}
 {"k":"item:breathing-bubble","b":"egw","p":266,"ok":"7220adc6ba","m":"ЕЧУТР"}
 {"k":"item:brooch-of-living-essence","b":"egw","p":266,"ok":"4a4d9f4218","m":"ЕЧУТР"}
 {"k":"item:butchers-bib","b":"egw","p":266,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"8f8750e502","m":"ЕЧУТР"}
 {"k":"item:candle-of-the-deep","b":"xge","p":136,"ok":"3737d24c22","m":"ЕЧУТР"}
-{"k":"item:card-sharps-deck","b":"bmt","p":40,"ok":"1b805acee1","m":"ЕЧУТР"}
-{"k":"item:cartographers-map-case","b":"ai","p":20,"w":["кости 1d8 только словами"],"ok":"723cbce4e7","m":"ЕЧУТР"}
-{"k":"item:cauldron-of-rebirth","b":"tce","p":122,"s":["заклинания «raise dead» нет"],"ok":"7adbe59d65","m":"ЕЧУТР"}
+{"k":"item:card-sharps-deck","b":"bmt","p":40,"ok":"0e79779137","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:cartographers-map-case","b":"ai","p":20,"w":["кости 1d8 только словами"],"ok":"3661905751","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:cauldron-of-rebirth","b":"tce","p":122,"s":["заклинания «raise dead» нет"],"ok":"eac9fe19ae","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:charlatans-die","b":"xge","p":136,"ok":"52c24c1113","m":"ЕЧУТР"}
-{"k":"item:chronolometer","b":"ai","p":220,"w":["нет кнопки с ценой action"],"ok":"93c1b9777c","m":"ЕЧУТР"}
+{"k":"item:chronolometer","b":"ai","p":220,"w":["нет кнопки с ценой action"],"ok":"11e8f527c7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:cleansing-stone","b":"erlw","p":276,"w":["1 фт только словами"],"ok":"900bea7d60","m":"ЕЧУТР"}
 {"k":"item:cloak-of-billowing","b":"xge","p":136,"ok":"24e545c3e6","m":"ЕЧУТР"}
 {"k":"item:cloak-of-many-fashions","b":"xge","p":136,"ok":"8bad49a6d4","m":"ЕЧУТР"}
 {"k":"item:clockwork-amulet","b":"xge","p":137,"ok":"099229dd9f","m":"ЕЧУТР"}
 {"k":"item:clothes-of-mending","b":"xge","p":137,"ok":"835b176425","m":"ЕЧУТР"}
-{"k":"item:coiling-grasp-tattoo","b":"tce","p":123,"w":["состояние grappled только словами"],"ok":"afe9163c45","m":"ЕЧУТР"}
-{"k":"item:coin-of-decisionry","b":"ai","p":22,"ok":"c9658cc6e6","m":"ЕЧУТР"}
+{"k":"item:coiling-grasp-tattoo","b":"tce","p":123,"w":["состояние grappled только словами"],"ok":"ac8d51621e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:coin-of-decisionry","b":"ai","p":22,"ok":"941e049b29","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:coin-of-delving","b":"egw","p":266,"w":["5 фт только словами"],"ok":"cf33df61e5","m":"ЕЧУТР"}
 {"k":"item:cold-absorbing-tattoo","b":"tce","p":119,"ok":"582274f0ef","m":"ЕЧУТР"}
 {"k":"item:comet-card","b":"bmt","p":13,"ok":"f2f27f098b","m":"ЕЧУТР"}
 {"k":"item:common-glamerweave","b":"erlw","p":277,"ok":"2977940afd","m":"ЕЧУТР"}
-{"k":"item:crook-of-rao","b":"tce","p":123,"s":["заклинания «gate» нет"],"w":["кости 2d4 только словами","кости 1d8 только словами","кости 1d10 только словами","50 фт только словами"],"ok":"f8808e1cb8","m":"ЕЧУТР"}
+{"k":"item:crook-of-rao","b":"tce","p":123,"s":["заклинания «gate» нет"],"w":["кости 2d4 только словами","кости 1d8 только словами","кости 1d10 только словами","50 фт только словами"],"ok":"1e7cdf446e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:crown-of-the-wrath-bringer","b":"bgg","p":111,"ok":"e69752dc73","m":"ЕЧУТР"}
 {"k":"item:crown-of-whirling-comets","b":"bmt","p":35,"ok":"155a5ec682","m":"ЕЧУТР"}
 {"k":"item:crystalline-chronicle","b":"tce","p":124,"ok":"edb1882957","m":"ЕЧУТР"}
-{"k":"item:cuddly-strixhaven-mascot","b":"scc","p":38,"w":["состояние frightened только словами","нет кнопки с ценой action"],"ok":"918a3dc9ef","m":"ЕЧУТР"}
+{"k":"item:cuddly-strixhaven-mascot","b":"scc","p":38,"w":["состояние frightened только словами","нет кнопки с ценой action"],"ok":"f8e6f87784","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:danoths-visor-awakened","b":"egw","p":270,"ok":"915a7b6042","m":"ЕЧУТР"}
 {"k":"item:danoths-visor-dormant","b":"egw","p":270,"s":["состояние invisible из книги нет"],"ok":"f066fdd429","m":"ЕЧУТР"}
 {"k":"item:danoths-visor-exalted","b":"egw","p":270,"ok":"47fcc7b8e9","m":"ЕЧУТР"}
-{"k":"item:dark-shard-amulet","b":"xge","p":137,"ok":"28a70185d2","m":"ЕЧУТР"}
+{"k":"item:dark-shard-amulet","b":"xge","p":137,"ok":"7410ff713f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:deck-of-dimensions","b":"bmt","p":40,"ok":"da460332a8","m":"ЕЧУТР"}
-{"k":"item:deck-of-many-more-things","b":"bmt","p":51,"w":["кости 2d12 только словами","кости 1d6 только словами","кости 1d3 только словами","кости 1d10 только словами","кости 1d4 только словами","кости 2d10 только словами","кости 2d6 только словами","кости 3d6 только словами","90 фт только словами","состояние unconscious только словами","состояние exhaustion только словами","состояние prone только словами","состояние restrained только словами","состояние petrified только словами"],"ok":"c2ce9f7083","m":"ЕЧУТР"}
+{"k":"item:deck-of-many-more-things","b":"bmt","p":51,"w":["кости 2d12 только словами","кости 1d6 только словами","кости 1d3 только словами","кости 1d10 только словами","кости 1d4 только словами","кости 2d10 только словами","кости 2d6 только словами","кости 3d6 только словами","90 фт только словами","состояние unconscious только словами","состояние exhaustion только словами","состояние prone только словами","состояние restrained только словами","состояние petrified только словами"],"ok":"971bfb04c3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:deck-of-many-things","b":"bmt","p":13,"alt":["dmg"],"s":["кости 1d3 есть в описании, в книге нет","кости 1d4 есть в описании, в книге нет"],"ok":"1e63cfe0ef","m":"ЕЧУТР"}
 {"k":"item:deck-of-miscellany","b":"bmt","p":41,"s":["костей 1d32 из книги нет"],"w":["50 фт только словами","10 фт только словами","15 фт только словами"],"ok":"48ee02e29d","m":"ЕЧУТР"}
-{"k":"item:deck-of-oracles","b":"bmt","p":61,"ok":"840f8924b8","m":"ЕЧУТР"}
-{"k":"item:deck-of-several-things","b":"llk","p":53,"w":["кости 1d4 только словами","кости 1d3 только словами","30 фт только словами","состояние incapacitated только словами"],"ok":"ceb8a2228f","m":"ЕЧУТР"}
+{"k":"item:deck-of-oracles","b":"bmt","p":61,"ok":"81ec798744","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:deck-of-several-things","b":"llk","p":53,"w":["кости 1d4 только словами","кости 1d3 только словами","30 фт только словами","состояние incapacitated только словами"],"ok":"147ffe7047","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:deck-of-wild-cards","b":"bmt","p":41,"ok":"bbb3ebb217","m":"ЕЧУТР"}
-{"k":"item:deck-of-wonder","b":"bmt","p":55,"w":["кости 2d10 только словами","кости 1d12 только словами","кости 1d3 только словами","спасбросок con не в данных","спасбросок int не в данных","спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"dddb903c31","m":"ЕЧУТР"}
+{"k":"item:deck-of-wonder","b":"bmt","p":55,"w":["кости 2d10 только словами","кости 1d12 только словами","кости 1d3 только словами","спасбросок con не в данных","спасбросок int не в данных","спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"a3a7046000","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dekella-bident-of-thassa","b":"mot","p":199,"ok":"d5fec717f6","m":"ЕЧУТР"}
 {"k":"item:delvers-claws","b":"bgg","p":112,"ok":"f0b79da07d","m":"ЕЧУТР"}
-{"k":"item:demonomicon-of-iggwilv","b":"tce","p":125,"w":["кости 1d4 только словами"],"ok":"ec4d4aea0c","m":"ЕЧУТР"}
+{"k":"item:demonomicon-of-iggwilv","b":"tce","p":125,"w":["кости 1d4 только словами"],"ok":"5876f936cd","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:devotees-censer","b":"tce","p":126,"ok":"12b7a4a961","m":"ЕЧУТР"}
-{"k":"item:dimensional-loop","b":"ai","p":220,"ok":"dd62d5be58","m":"ЕЧУТР"}
+{"k":"item:dimensional-loop","b":"ai","p":220,"ok":"2a0bbc867a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dimir-guild-signet","b":"ggr","p":178,"ok":"f67880da08","m":"ЕЧУТР"}
 {"k":"item:dimir-keyrune","b":"ggr","p":177,"ok":"6162e189ef","m":"ЕЧУТР"}
 {"k":"item:dispelling-stone","b":"egw","p":266,"ok":"9c7dc86d23","m":"ЕЧУТР"}
 {"k":"item:docent","b":"erlw","p":276,"w":["кости 1d4 только словами","кости 1d6 только словами"],"ok":"10bd307db2","m":"ЕЧУТР"}
-{"k":"item:documancy-satchel","b":"ai","p":24,"w":["нет кнопки с ценой bonus"],"ok":"0c4554a6b5","m":"ЕЧУТР"}
+{"k":"item:documancy-satchel","b":"ai","p":24,"w":["нет кнопки с ценой bonus"],"ok":"3a1ffad2ad","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:donjon-card","b":"bmt","p":13,"ok":"4dc5de9f93","m":"ЕЧУТР"}
 {"k":"item:donjons-sundering-sphere","b":"bmt","p":35,"ok":"5b030aa369","m":"ЕЧУТР"}
 {"k":"item:dread-helm","b":"xge","p":137,"ok":"161b09e7ee","m":"ЕЧУТР"}
 {"k":"item:duplicitous-manuscript","b":"tce","p":126,"w":["нет кнопки с ценой action"],"ok":"3f8ec7fa75","m":"ЕЧУТР"}
 {"k":"item:duskcrusher","b":"egw","p":266,"ok":"739d5c4918","m":"ЕЧУТР"}
 {"k":"item:dust-of-deliciousness","b":"egw","p":267,"w":["спасбросок wis не в данных","заряды у нас есть, в книге поле пусто"],"ok":"c1b43be20a","m":"ЕЧУТР"}
-{"k":"item:dyrrns-tentacle-whip","b":"erlw","p":276,"w":["состояние stunned только словами"],"ok":"3d4ec042f4","m":"ЕЧУТР"}
+{"k":"item:dyrrns-tentacle-whip","b":"erlw","p":276,"w":["состояние stunned только словами"],"ok":"0447e73318","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ear-horn-of-hearing","b":"xge","p":137,"ok":"afd790a56a","m":"ЕЧУТР"}
-{"k":"item:earworm","b":"erlw","p":277,"ok":"2ff0cfaf9a","m":"ЕЧУТР"}
+{"k":"item:earworm","b":"erlw","p":277,"ok":"0b21580c11","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:elder-cartographers-glossography","b":"ai","p":20,"ok":"598e567dfb","m":"ЕЧУТР"}
-{"k":"item:eldritch-claw-tattoo","b":"tce","p":126,"ok":"fcdd8b0cd2","m":"ЕЧУТР"}
+{"k":"item:eldritch-claw-tattoo","b":"tce","p":126,"ok":"775ba0919e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:elemental-essence-shard","b":"tce","p":127,"s":["кости 2d10 есть в описании, в книге нет","кости 2d6 есть в описании, в книге нет"],"w":["нет кнопки с ценой action"],"ok":"832e284600","m":"ЕЧУТР"}
 {"k":"item:elemental-essence-shard-air","b":"tce","p":127,"ok":"5fa81ba7ba","m":"ЕЧУТР"}
 {"k":"item:elemental-essence-shard-earth","b":"tce","p":127,"ok":"b6897990e7","m":"ЕЧУТР"}
 {"k":"item:elemental-essence-shard-fire","b":"tce","p":127,"ok":"2d4685fdc0","m":"ЕЧУТР"}
 {"k":"item:elemental-essence-shard-water","b":"tce","p":127,"w":["состояние prone только словами"],"ok":"e11a2f6e04","m":"ЕЧУТР"}
 {"k":"item:elven-thrower","b":"bgg","p":64,"w":["кости 2d8 только словами","20 фт только словами","60 фт только словами"],"ok":"9586889cfb","m":"ЕЧУТР"}
-{"k":"item:emerald-pen","b":"ftd","p":23,"ok":"6029d851b3","m":"ЕЧУТР"}
+{"k":"item:emerald-pen","b":"ftd","p":23,"ok":"493e046e3b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:enduring-spellbook","b":"xge","p":137,"ok":"7e83a08083","m":"ЕЧУТР"}
 {"k":"item:ephixis-bow-of-nylea","b":"mot","p":200,"ok":"cd8aec05fd","m":"ЕЧУТР"}
 {"k":"item:ersatz-eye","b":"xge","p":137,"ok":"b0ddf3ed4c","m":"ЕЧУТР"}
@@ -141,9 +141,9 @@
 {"k":"item:everbright-lantern","b":"erlw","p":277,"w":["120 фт только словами","60 фт только словами"],"ok":"d95fe22b2f","m":"ЕЧУТР"}
 {"k":"item:fabulist-gem","b":"bmt","p":36,"ok":"4a89b48dff","m":"ЕЧУТР"}
 {"k":"item:failed-experiment-wand","b":"ai","p":162,"s":["кости 1d2 есть в описании, в книге нет"],"ok":"7b26c6b8de","m":"ЕЧУТР"}
-{"k":"item:far-gear","b":"ai","p":221,"s":["заклинания «conjure celestial» нет"],"ok":"07b9d0b17f","m":"ЕЧУТР"}
+{"k":"item:far-gear","b":"ai","p":221,"s":["заклинания «conjure celestial» нет"],"ok":"78868cb5c4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:far-realm-shard","b":"tce","p":127,"w":["состояние frightened только словами"],"ok":"6857337960","m":"ЕЧУТР"}
-{"k":"item:fate-cutter-shears","b":"bmt","p":61,"ok":"4e6d4d4c1b","m":"ЕЧУТР"}
+{"k":"item:fate-cutter-shears","b":"bmt","p":61,"ok":"20e60f3272","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:fates-card","b":"bmt","p":13,"ok":"58cece7b52","m":"ЕЧУТР"}
 {"k":"item:feather-token","b":"erlw","p":277,"ok":"c25b511ca4","m":"ЕЧУТР"}
 {"k":"item:feywild-shard","b":"tce","p":127,"ok":"ef9e3b243e","m":"ЕЧУТР"}
@@ -154,11 +154,11 @@
 {"k":"item:flames-card","b":"bmt","p":13,"ok":"03006e99b2","m":"ЕЧУТР"}
 {"k":"item:flying-chariot","b":"mot","p":196,"ok":"084178448c","m":"ЕЧУТР"}
 {"k":"item:fool-card","b":"bmt","p":13,"ok":"aefd1564ac","m":"ЕЧУТР"}
-{"k":"item:force-absorbing-tattoo","b":"tce","p":119,"ok":"6fac41d575","m":"ЕЧУТР"}
-{"k":"item:fulminating-treatise","b":"tce","p":128,"w":["состояние prone только словами"],"ok":"0db12eacf8","m":"ЕЧУТР"}
+{"k":"item:force-absorbing-tattoo","b":"tce","p":119,"ok":"091fc01f2e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:fulminating-treatise","b":"tce","p":128,"w":["состояние prone только словами"],"ok":"d958386ef8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:galders-bubble-pipe","b":"llk","p":55,"ok":"ac08671eb7","m":"ЕЧУТР"}
-{"k":"item:gem-card","b":"bmt","p":14,"ok":"7fade6330c","m":"ЕЧУТР"}
-{"k":"item:ghost-step-tattoo","b":"tce","p":128,"w":["кости 1d10 только словами"],"ok":"366fe3a6e0","m":"ЕЧУТР"}
+{"k":"item:gem-card","b":"bmt","p":14,"ok":"54fc4d871d","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ghost-step-tattoo","b":"tce","p":128,"w":["кости 1d10 только словами"],"ok":"84d5f95abc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:glowrune-pigment","b":"bgg","p":112,"w":["кости 1d4 только словами","нет кнопки с ценой action"],"ok":"579b669d58","m":"ЕЧУТР"}
 {"k":"item:goggles-of-object-reading","b":"egw","p":267,"ok":"7f9ce8d1b8","m":"ЕЧУТР"}
 {"k":"item:gold-canary-figurine-of-wondrous-power","b":"ftd","p":23,"ok":"ea79f495d1","m":"ЕЧУТР"}
@@ -166,115 +166,115 @@
 {"k":"item:golgari-keyrune","b":"ggr","p":177,"ok":"7c3dadfa6c","m":"ЕЧУТР"}
 {"k":"item:grasping-whip","b":"bmt","p":67,"ok":"985c2e888f","m":"ЕЧУТР"}
 {"k":"item:greater-silver-sword","b":"mtf","p":89,"ok":"1010f3d025","m":"ЕЧУТР"}
-{"k":"item:grimoire-infinitus-awakened","b":"egw","p":271,"ok":"cb09feba3a","m":"ЕЧУТР"}
+{"k":"item:grimoire-infinitus-awakened","b":"egw","p":271,"ok":"36dfc07465","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:grimoire-infinitus-dormant","b":"egw","p":271,"ok":"09ab35478c","m":"ЕЧУТР"}
-{"k":"item:grimoire-infinitus-exalted","b":"egw","p":271,"ok":"28c2658c2b","m":"ЕЧУТР"}
-{"k":"item:grovelthrash-awakened","b":"egw","p":275,"w":["120 фт только словами"],"ok":"0042fb0f48","m":"ЕЧУТР"}
-{"k":"item:grovelthrash-dormant","b":"egw","p":275,"w":["120 фт только словами"],"ok":"240944f3dc","m":"ЕЧУТР"}
-{"k":"item:grovelthrash-exalted","b":"egw","p":275,"w":["120 фт только словами"],"ok":"a11fb25c2c","m":"ЕЧУТР"}
+{"k":"item:grimoire-infinitus-exalted","b":"egw","p":271,"ok":"13ab042bab","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:grovelthrash-awakened","b":"egw","p":275,"w":["120 фт только словами"],"ok":"64c5031aa6","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:grovelthrash-dormant","b":"egw","p":275,"w":["120 фт только словами"],"ok":"ad7242b57a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:grovelthrash-exalted","b":"egw","p":275,"w":["120 фт только словами"],"ok":"95fa485f52","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gruul-guild-signet","b":"ggr","p":178,"ok":"7ae88cac70","m":"ЕЧУТР"}
 {"k":"item:gruul-keyrune","b":"ggr","p":177,"ok":"3cbc52931a","m":"ЕЧУТР"}
 {"k":"item:guardian-emblem","b":"tce","p":128,"w":["нет кнопки с ценой action"],"ok":"ba03872937","m":"ЕЧУТР"}
 {"k":"item:hag-eye","b":"mm","p":177,"s":["в книге action, у нас без кнопки"],"w":["кости 3d10 только словами","60 фт только словами","состояние blinded только словами"],"ok":"69ddb1221c","m":"ЕЧУТР","n":"ведёт мастер: вещь карги, у героя свойство не работает"}
 {"k":"item:hammer-of-runic-focus","b":"bmt","p":67,"ok":"5e3d388ce6","m":"ЕЧУТР"}
-{"k":"item:harkons-bite","b":"vrgr","p":137,"ok":"c78cbe0ede","m":"ЕЧУТР"}
-{"k":"item:harp-of-gilded-plenty","b":"bgg","p":112,"w":["кости 1d10 только словами","120 фт только словами","6 фт только словами","Сл 15 только словами","Сл 20 только словами"],"ok":"fe17f94dc3","m":"ЕЧУТР"}
+{"k":"item:harkons-bite","b":"vrgr","p":137,"ok":"fcbcc8952e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:harp-of-gilded-plenty","b":"bgg","p":112,"w":["кости 1d10 только словами","120 фт только словами","6 фт только словами","Сл 15 только словами","Сл 20 только словами"],"ok":"922ee301da","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:hat-of-vermin","b":"xge","p":137,"ok":"0008dee7f1","m":"ЕЧУТР"}
-{"k":"item:hat-of-wizardry","b":"xge","p":137,"ok":"fa0bf5b32a","m":"ЕЧУТР"}
+{"k":"item:hat-of-wizardry","b":"xge","p":137,"ok":"a40ef6d5c7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:heart-weavers-primer","b":"tce","p":128,"ok":"5397477007","m":"ЕЧУТР"}
-{"k":"item:heartstone","b":"mm","p":179,"ok":"27ec462996","m":"ЕЧУТР"}
-{"k":"item:helm-of-perfect-potential","b":"bgg","p":112,"ok":"6c5e41a4b0","m":"ЕЧУТР"}
-{"k":"item:helm-of-the-gods","b":"mot","p":196,"w":["30 фт только словами"],"ok":"95ce30434a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:heartstone","b":"mm","p":179,"ok":"b559b10afb","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:helm-of-perfect-potential","b":"bgg","p":112,"ok":"4ad3b0e036","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:helm-of-the-gods","b":"mot","p":196,"w":["30 фт только словами"],"ok":"2129e01fad","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:hewards-handy-spice-pouch","b":"xge","p":137,"ok":"5d74acb096","m":"ЕЧУТР"}
 {"k":"item:hewards-hireling-armor","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"ok":"583d8b01e3","m":"ЕЧУТР","n":"ведёт мастер: достать вещь из кармана доспеха"}
-{"k":"item:hide-of-the-feral-guardian-awakened","b":"egw","p":271,"ok":"e3802e08a8","m":"ЕЧУТР"}
-{"k":"item:hide-of-the-feral-guardian-dormant","b":"egw","p":271,"ok":"12efda28c9","m":"ЕЧУТР"}
-{"k":"item:hide-of-the-feral-guardian-exalted","b":"egw","p":271,"ok":"1aad311fee","m":"ЕЧУТР"}
+{"k":"item:hide-of-the-feral-guardian-awakened","b":"egw","p":271,"ok":"ee52350994","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:hide-of-the-feral-guardian-dormant","b":"egw","p":271,"ok":"48a45d167b","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:hide-of-the-feral-guardian-exalted","b":"egw","p":271,"ok":"04cd5cbd39","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:horizon-puzzle-cube","b":"bgg","p":86,"ok":"3c1eb4015b","m":"ЕЧУТР"}
 {"k":"item:horn-of-silent-alarm","b":"xge","p":137,"s":["состояние deafened из книги нет"],"ok":"07a1b862b6","m":"ЕЧУТР"}
 {"k":"item:house-of-cards","b":"bmt","p":61,"ok":"78b3ec433c","m":"ЕЧУТР"}
 {"k":"item:hunters-coat","b":"egw","p":267,"ok":"bc43c54134","m":"ЕЧУТР"}
 {"k":"item:illuminators-tattoo","b":"tce","p":129,"w":["состояние invisible только словами"],"ok":"97ebd1211e","m":"ЕЧУТР"}
-{"k":"item:illusionists-bracers","b":"ggr","p":178,"ok":"1d1638e205","m":"ЕЧУТР"}
+{"k":"item:illusionists-bracers","b":"ggr","p":178,"ok":"5c2aa4a81b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:infernal-tack","b":"mtf","p":167,"ok":"5496b804d2","m":"ЕЧУТР"}
 {"k":"item:infiltrators-key-awakened","b":"egw","p":272,"ok":"a524186cb0","m":"ЕЧУТР"}
 {"k":"item:infiltrators-key-dormant","b":"egw","p":272,"s":["бонус атаки и урона +1: в данных нет"],"ok":"64421f3b20","m":"ЕЧУТР"}
 {"k":"item:infiltrators-key-exalted","b":"egw","p":272,"ok":"9512215e3f","m":"ЕЧУТР"}
 {"k":"item:instrument-of-illusions","b":"xge","p":137,"w":["5 фт только словами","15 фт только словами"],"ok":"728c47e19d","m":"ЕЧУТР"}
 {"k":"item:instrument-of-scribing","b":"xge","p":138,"ok":"3582ffc457","m":"ЕЧУТР"}
-{"k":"item:ioun-stone-historical-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"a5df770c96","m":"ЕЧУТР","n":"ведёт мастер: поймать или отбить камень может другое существо"}
-{"k":"item:ioun-stone-language-knowledge","b":"llk","p":55,"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"65f604b4cc","m":"ЕЧУТР"}
-{"k":"item:ioun-stone-natural-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"59c409ae29","m":"ЕЧУТР","n":"ведёт мастер: поймать или отбить камень может другое существо"}
-{"k":"item:ioun-stone-religious-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"185991255e","m":"ЕЧУТР","n":"ведёт мастер: поймать или отбить камень может другое существо"}
-{"k":"item:ioun-stone-self-preservation","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"05aa34f9c5","m":"ЕЧУТР","n":"ведёт мастер: поймать или отбить камень может другое существо"}
-{"k":"item:ioun-stone-supreme-intellect","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"49d8845f04","m":"ЕЧУТР","n":"ведёт мастер: поймать или отбить камень может другое существо"}
+{"k":"item:ioun-stone-historical-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"6aaf83ed68","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ioun-stone-language-knowledge","b":"llk","p":55,"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"50cacf648b","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ioun-stone-natural-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"201949cf0e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ioun-stone-religious-knowledge","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"37597569cb","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ioun-stone-self-preservation","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"65012d4855","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ioun-stone-supreme-intellect","b":"llk","p":55,"s":["в книге action, у нас без кнопки"],"w":["кости 1d3 только словами","3 фт только словами","Сл 24 только словами"],"ok":"6599889646","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:izzet-guild-signet","b":"ggr","p":178,"ok":"71ba0fd6d1","m":"ЕЧУТР"}
 {"k":"item:izzet-keyrune","b":"ggr","p":177,"ok":"6d47a3fa5f","m":"ЕЧУТР"}
 {"k":"item:jester-card","b":"bmt","p":14,"w":["спасбросок con не в данных"],"ok":"7f18054dbc","m":"ЕЧУТР"}
-{"k":"item:jesters-mask","b":"bmt","p":36,"ok":"b8b92d9fb5","m":"ЕЧУТР"}
-{"k":"item:key-card","b":"bmt","p":14,"ok":"255872b0e4","m":"ЕЧУТР"}
+{"k":"item:jesters-mask","b":"bmt","p":36,"ok":"9dee07102d","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:key-card","b":"bmt","p":14,"ok":"30bcb57940","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:keycharm","b":"erlw","p":277,"s":["в книге action, у нас без кнопки"],"ok":"98318eb32c","m":"ЕЧУТР","n":"ведёт мастер: прекратить привязанное заклинание, без числа и предела"}
 {"k":"item:khrusor-spear-of-heliod","b":"mot","p":200,"w":["30 фт только словами","состояние blinded только словами"],"ok":"8afe042702","m":"ЕЧУТР"}
-{"k":"item:knight-card","b":"bmt","p":14,"ok":"c8e471bb99","m":"ЕЧУТР"}
-{"k":"item:kyrzins-ooze","b":"erlw","p":278,"ok":"97da755f81","m":"ЕЧУТР"}
+{"k":"item:knight-card","b":"bmt","p":14,"ok":"eb3d06c09d","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:kyrzins-ooze","b":"erlw","p":278,"ok":"ae894b4044","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:lash-of-immolation","b":"bgg","p":113,"w":["кости 2d6 только словами"],"ok":"45f156e16d","m":"ЕЧУТР"}
-{"k":"item:lash-of-shadows-awakened","b":"egw","p":276,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами","состояние paralyzed только словами"],"ok":"7ff0e742c7","m":"ЕЧУТР"}
-{"k":"item:lash-of-shadows-dormant","b":"egw","p":276,"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами"],"ok":"2117ed5052","m":"ЕЧУТР"}
-{"k":"item:lash-of-shadows-exalted","b":"egw","p":276,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами","состояние paralyzed только словами","состояние restrained только словами","состояние petrified только словами"],"ok":"5b383c3f9b","m":"ЕЧУТР"}
+{"k":"item:lash-of-shadows-awakened","b":"egw","p":276,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами","состояние paralyzed только словами"],"ok":"cd8ca255d0","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:lash-of-shadows-dormant","b":"egw","p":276,"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами"],"ok":"9d5fa34484","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:lash-of-shadows-exalted","b":"egw","p":276,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние poisoned только словами","состояние blinded только словами","состояние paralyzed только словами","состояние restrained только словами","состояние petrified только словами"],"ok":"b111f62675","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:leather-golem-armor","b":"llk","p":55,"w":["состояние incapacitated только словами"],"ok":"2fba7c4dfc","m":"ЕЧУТР"}
 {"k":"item:libram-of-souls-and-flesh","b":"tce","p":129,"ok":"92eb79d7cf","m":"ЕЧУТР"}
 {"k":"item:lifewell-tattoo","b":"tce","p":129,"ok":"da075dbf93","m":"ЕЧУТР"}
 {"k":"item:lightning-absorbing-tattoo","b":"tce","p":119,"ok":"5741528a11","m":"ЕЧУТР"}
-{"k":"item:living-gloves","b":"erlw","p":278,"ok":"5a25e1e5f9","m":"ЕЧУТР"}
-{"k":"item:living-loot-satchel","b":"ai","p":25,"w":["6 фт только словами","10 фт только словами"],"ok":"69b15d721f","m":"ЕЧУТР"}
+{"k":"item:living-gloves","b":"erlw","p":278,"ok":"ec18f95672","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:living-loot-satchel","b":"ai","p":25,"w":["6 фт только словами","10 фт только словами"],"ok":"9b751afc89","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:lock-of-trickery","b":"xge","p":138,"ok":"f8d232cff8","m":"ЕЧУТР"}
 {"k":"item:longbow-of-the-healing-hearth","b":"bgg","p":113,"ok":"f7966416b3","m":"ЕЧУТР"}
-{"k":"item:lorehold-primer","b":"scc","p":39,"ok":"7b00495f84","m":"ЕЧУТР"}
+{"k":"item:lorehold-primer","b":"scc","p":39,"ok":"707202f285","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:lubas-tarokka-of-souls","b":"tce","p":129,"w":["кости 10d10 только словами","спасбросок con не в данных"],"ok":"f64be4dc2c","m":"ЕЧУТР"}
-{"k":"item:lucent-destroyer","b":"bgg","p":113,"s":["вид урона: у нас rad, в книге pierce","свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"69f78af14d","m":"ЕЧУТР"}
-{"k":"item:luxon-beacon","b":"egw","p":268,"s":["в книге концентрация"],"ok":"83983cf0ed","m":"ЕЧУТР"}
+{"k":"item:lucent-destroyer","b":"bgg","p":113,"s":["вид урона: у нас rad, в книге pierce","свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"955c27b3c7","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:luxon-beacon","b":"egw","p":268,"s":["в книге концентрация"],"ok":"1cd0aa93c0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:lyre-of-building","b":"tce","p":131,"ok":"6864d2cfcf","m":"ЕЧУТР"}
-{"k":"item:mace-of-the-black-crown-awakened","b":"egw","p":276,"s":["костей 1d6 из книги нет"],"w":["120 фт только словами"],"ok":"f13fd35f4a","m":"ЕЧУТР"}
-{"k":"item:mace-of-the-black-crown-dormant","b":"egw","p":276,"w":["120 фт только словами","40 фт только словами"],"ok":"7ab4d51976","m":"ЕЧУТР"}
-{"k":"item:mace-of-the-black-crown-exalted","b":"egw","p":276,"s":["костей 1d6 из книги нет","костей 2d6 из книги нет"],"w":["120 фт только словами"],"ok":"6060d2fd43","m":"ЕЧУТР"}
+{"k":"item:mace-of-the-black-crown-awakened","b":"egw","p":276,"s":["костей 1d6 из книги нет"],"w":["120 фт только словами"],"ok":"9a78679434","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:mace-of-the-black-crown-dormant","b":"egw","p":276,"w":["120 фт только словами","40 фт только словами"],"ok":"facdf3b4f0","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:mace-of-the-black-crown-exalted","b":"egw","p":276,"s":["костей 1d6 из книги нет","костей 2d6 из книги нет"],"w":["120 фт только словами"],"ok":"366801a9a6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:masque-charm","b":"scc","p":127,"ok":"e1d3948df2","m":"ЕЧУТР"}
 {"k":"item:masquerade-tattoo","b":"tce","p":131,"w":["нет кнопки с ценой bonus"],"ok":"8f88c620a0","m":"ЕЧУТР"}
-{"k":"item:masters-amulet","b":"mm","p":271,"w":["состояние incapacitated только словами"],"ok":"e6ee171f59","m":"ЕЧУТР"}
-{"k":"item:mastix-whip-of-erebos","b":"mot","p":201,"ok":"0a839c3f3e","m":"ЕЧУТР"}
-{"k":"item:mighty-servant-of-leuk-o","b":"tce","p":131,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 2d6 только словами","50 фт только словами","5 фт только словами","Сл 20 только словами","состояние charmed только словами","спасбросок wis не в данных"],"ok":"5bd36bfd64","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:masters-amulet","b":"mm","p":271,"w":["состояние incapacitated только словами"],"ok":"e5e010928e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:mastix-whip-of-erebos","b":"mot","p":201,"ok":"9613ab6232","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:mighty-servant-of-leuk-o","b":"tce","p":131,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 2d6 только словами","50 фт только словами","5 фт только словами","Сл 20 только словами","состояние charmed только словами","спасбросок wis не в данных"],"ok":"569c1c4f5c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mimir","b":"sato","p":13,"w":["кости 1d3 только словами","3 фт только словами","Сл 22 только словами","нет кнопки с ценой bonus"],"ok":"07d9528110","m":"ЕЧУТР"}
 {"k":"item:mind-lash","b":"vgm","p":81,"w":["спасбросок cha не в данных"],"ok":"be1892237d","m":"ЕЧУТР"}
 {"k":"item:mistral-mantle","b":"bgg","p":114,"ok":"28502256e3","m":"ЕЧУТР"}
-{"k":"item:mizzium-apparatus","b":"ggr","p":179,"ok":"3a0b6d00fa","m":"ЕЧУТР"}
+{"k":"item:mizzium-apparatus","b":"ggr","p":179,"ok":"98134e8a58","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mizzium-mortar","b":"ggr","p":179,"w":["2 фт только словами"],"ok":"712d5a4b29","m":"ЕЧУТР"}
 {"k":"item:moodmark-paint","b":"ggr","p":180,"ok":"34a447acaa","m":"ЕЧУТР"}
-{"k":"item:moon-card","b":"bmt","p":14,"ok":"73c72c6644","m":"ЕЧУТР"}
+{"k":"item:moon-card","b":"bmt","p":14,"ok":"2e940367eb","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:murgaxors-orb","b":"scc","p":126,"s":["заклинания «suggestion» нет"],"w":["30 фт только словами","Сл 17 только словами","состояние unconscious только словами","состояние incapacitated только словами"],"ok":"791ec259e3","m":"ЕЧУТР"}
 {"k":"item:mystery-key","b":"xge","p":138,"ok":"b9afa92cd7","m":"ЕЧУТР"}
 {"k":"item:natures-mantle","b":"tce","p":133,"ok":"1404cd9f1b","m":"ЕЧУТР"}
 {"k":"item:necrotic-absorbing-tattoo","b":"tce","p":119,"ok":"cac057e73d","m":"ЕЧУТР"}
 {"k":"item:needle-of-mending","b":"egw","p":268,"w":["нет кнопки с ценой bonus"],"ok":"439208c4bb","m":"ЕЧУТР"}
 {"k":"item:nepenthe","b":"vrgr","p":86,"w":["10 фт только словами","30 фт только словами","60 фт только словами"],"ok":"63f1a7ad10","m":"ЕЧУТР"}
-{"k":"item:nightfall-pearl","b":"egw","p":268,"w":["нет кнопки с ценой action"],"ok":"00a4db0266","m":"ЕЧУТР"}
+{"k":"item:nightfall-pearl","b":"egw","p":268,"w":["нет кнопки с ценой action"],"ok":"8b9e417675","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:nimbus-coronet","b":"bgg","p":114,"ok":"4920d2d096","m":"ЕЧУТР"}
-{"k":"item:obviators-lenses","b":"ai","p":30,"ok":"28ed2c684d","m":"ЕЧУТР"}
-{"k":"item:occultant-abacus","b":"ai","p":31,"w":["кости 1d6 только словами"],"ok":"06904f03c7","m":"ЕЧУТР"}
+{"k":"item:obviators-lenses","b":"ai","p":30,"ok":"0b7d558b6e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:occultant-abacus","b":"ai","p":31,"w":["кости 1d6 только словами"],"ok":"cb28027a25","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:orb-of-direction","b":"xge","p":138,"ok":"11003fbf88","m":"ЕЧУТР"}
-{"k":"item:orb-of-skoraeus","b":"bgg","p":114,"ok":"708c04862a","m":"ЕЧУТР"}
-{"k":"item:orb-of-the-veil","b":"egw","p":268,"ok":"3ab8b92c59","m":"ЕЧУТР"}
+{"k":"item:orb-of-skoraeus","b":"bgg","p":114,"ok":"35d442cfa1","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:orb-of-the-veil","b":"egw","p":268,"ok":"2a191fd10d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:orb-of-time","b":"xge","p":138,"ok":"3e98598839","m":"ЕЧУТР"}
-{"k":"item:orrery-of-the-wanderer","b":"ai","p":220,"w":["30 фт только словами"],"ok":"74237e5a28","m":"ЕЧУТР"}
+{"k":"item:orrery-of-the-wanderer","b":"ai","p":220,"w":["30 фт только словами"],"ok":"f2a71721d9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:orzhov-guild-signet","b":"ggr","p":178,"ok":"7a60ee9e8e","m":"ЕЧУТР"}
-{"k":"item:orzhov-keyrune","b":"ggr","p":178,"ok":"3b20339711","m":"ЕЧУТР"}
+{"k":"item:orzhov-keyrune","b":"ggr","p":178,"ok":"687bed6dfa","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:outer-essence-shard","b":"tce","p":133,"w":["нет кнопки с ценой action"],"ok":"04fe17625c","m":"ЕЧУТР"}
 {"k":"item:outer-essence-shard-chaotic","b":"tce","p":133,"ok":"8e57dfad2d","m":"ЕЧУТР"}
 {"k":"item:outer-essence-shard-evil","b":"tce","p":133,"ok":"5034e5b498","m":"ЕЧУТР"}
-{"k":"item:outer-essence-shard-good","b":"tce","p":133,"ok":"8261df1259","m":"ЕЧУТР"}
-{"k":"item:outer-essence-shard-lawful","b":"tce","p":133,"w":["состояние charmed только словами","состояние blinded только словами","состояние deafened только словами","состояние frightened только словами","состояние poisoned только словами","состояние stunned только словами"],"ok":"586fa9037d","m":"ЕЧУТР"}
+{"k":"item:outer-essence-shard-good","b":"tce","p":133,"ok":"bc8f851e68","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:outer-essence-shard-lawful","b":"tce","p":133,"w":["состояние charmed только словами","состояние blinded только словами","состояние deafened только словами","состояние frightened только словами","состояние poisoned только словами","состояние stunned только словами"],"ok":"33d041cb30","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pariahs-shield","b":"ggr","p":180,"ok":"75cc5246af","m":"ЕЧУТР"}
 {"k":"item:peregrine-mask","b":"ggr","p":180,"ok":"fe8c1f285c","m":"ЕЧУТР"}
 {"k":"item:perfume-of-bewitching","b":"xge","p":138,"ok":"9e9f2dada7","m":"ЕЧУТР"}
-{"k":"item:piercer","b":"ai","p":121,"s":["состояние exhaustion из книги нет"],"ok":"e18cec9e94","m":"ЕЧУТР"}
+{"k":"item:piercer","b":"ai","p":121,"s":["состояние exhaustion из книги нет"],"ok":"166e2c1630","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pipe-of-smoke-monsters","b":"xge","p":138,"ok":"452f1ee4b9","m":"ЕЧУТР"}
 {"k":"item:planecallers-codex","b":"tce","p":134,"ok":"a13de39db6","m":"ЕЧУТР"}
 {"k":"item:plate-of-knights-fellowship","b":"bmt","p":37,"ok":"5d2b29ff46","m":"ЕЧУТР"}
@@ -287,46 +287,46 @@
 {"k":"item:pot-of-awakening","b":"xge","p":138,"ok":"2229615928","m":"ЕЧУТР"}
 {"k":"item:potion-of-aqueous-form","b":"mot","p":197,"ok":"598713cc81","m":"ЕЧУТР"}
 {"k":"item:potion-of-dragons-majesty","b":"ftd","p":24,"ok":"dbb1b5646f","m":"ЕЧУТР"}
-{"k":"item:potion-of-maximum-power","b":"egw","p":268,"ok":"7def4a3fa5","m":"ЕЧУТР"}
-{"k":"item:potion-of-possibility","b":"egw","p":268,"ok":"4d04346e68","m":"ЕЧУТР"}
-{"k":"item:powered-armor","b":"llk","p":56,"alt":["qftis"],"w":["кости 2d10 только словами","Сл 13 только словами","состояние incapacitated только словами","спасбросок cha не в данных"],"ok":"abb262dcc6","m":"ЕЧУТР"}
+{"k":"item:potion-of-maximum-power","b":"egw","p":268,"ok":"e2a5095161","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:potion-of-possibility","b":"egw","p":268,"ok":"9a12b98702","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:powered-armor","b":"llk","p":56,"alt":["qftis"],"w":["кости 2d10 только словами","Сл 13 только словами","состояние incapacitated только словами","спасбросок cha не в данных"],"ok":"98dc24e623","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:prehistoric-figurine-of-wondrous-power-carnelian-triceratops","b":"bgg","p":114,"ok":"13ff608188","m":"ЕЧУТР"}
 {"k":"item:prehistoric-figurine-of-wondrous-power-jasper-tyrannosaurus-rex","b":"bgg","p":114,"ok":"267a070538","m":"ЕЧУТР"}
 {"k":"item:prehistoric-figurine-of-wondrous-power-kyanite-pteranodon","b":"bgg","p":114,"ok":"d201091328","m":"ЕЧУТР"}
 {"k":"item:prehistoric-figurine-of-wondrous-power-pyrite-plesiosaurus","b":"bgg","p":114,"ok":"d31bc87501","m":"ЕЧУТР"}
-{"k":"item:prismari-primer","b":"scc","p":39,"ok":"6239d6f2bd","m":"ЕЧУТР"}
+{"k":"item:prismari-primer","b":"scc","p":39,"ok":"cc677711df","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:prosthetic-limb","b":"tce","p":134,"s":["в книге action, у нас без кнопки"],"ok":"73b11e1fd0","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
 {"k":"item:protective-verses","b":"tce","p":134,"w":["Сл 20 только словами"],"ok":"a9453cfa43","m":"ЕЧУТР"}
 {"k":"item:psychic-absorbing-tattoo","b":"tce","p":119,"ok":"1988efc04e","m":"ЕЧУТР"}
-{"k":"item:puzzle-card","b":"bmt","p":14,"ok":"be76464a46","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:pyroconverger","b":"ggr","p":180,"ok":"e8b8934bfe","m":"ЕЧУТР"}
-{"k":"item:pyxis-of-pandemonium","b":"mot","p":197,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"a08f178207","m":"ЕЧУТР"}
-{"k":"item:quandrix-primer","b":"scc","p":39,"ok":"0b06e7c0a9","m":"ЕЧУТР"}
+{"k":"item:puzzle-card","b":"bmt","p":14,"ok":"26f83aaa5c","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:pyroconverger","b":"ggr","p":180,"ok":"b32a23ef87","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:pyxis-of-pandemonium","b":"mot","p":197,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"d2a9d9bbe8","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:quandrix-primer","b":"scc","p":39,"ok":"40b6cc7295","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:radiant-absorbing-tattoo","b":"tce","p":119,"ok":"248e7f6943","m":"ЕЧУТР"}
 {"k":"item:rakdos-guild-signet","b":"ggr","p":178,"ok":"9398336823","m":"ЕЧУТР"}
-{"k":"item:rakdos-keyrune","b":"ggr","p":178,"ok":"0e1d7766fb","m":"ЕЧУТР"}
+{"k":"item:rakdos-keyrune","b":"ggr","p":178,"ok":"c5dd951c90","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:rakdos-riteknife","b":"ggr","p":180,"w":["заряды у нас есть, в книге поле пусто"],"ok":"d006dd275c","m":"ЕЧУТР"}
-{"k":"item:reapers-scream","b":"bgg","p":115,"s":["вид урона: у нас necro, в книге pierce"],"ok":"7103d70d58","m":"ЕЧУТР"}
-{"k":"item:reincarnation-dust","b":"egw","p":268,"s":["заклинания «reincarnate» нет"],"ok":"19133092ca","m":"ЕЧУТР"}
-{"k":"item:revelers-concertina","b":"tce","p":134,"ok":"2d3443277d","m":"ЕЧУТР"}
+{"k":"item:reapers-scream","b":"bgg","p":115,"s":["вид урона: у нас necro, в книге pierce"],"ok":"27d41c7286","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:reincarnation-dust","b":"egw","p":268,"s":["заклинания «reincarnate» нет"],"ok":"38e9cb6e20","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:revelers-concertina","b":"tce","p":134,"ok":"7476b8ff1e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ring-of-amity","b":"bgg","p":115,"w":["нет кнопки с ценой bonus"],"ok":"75dcce4d62","m":"ЕЧУТР"}
 {"k":"item:ring-of-obscuring","b":"egw","p":269,"ok":"b3871164b3","m":"ЕЧУТР"}
 {"k":"item:ring-of-puzzlers-wit","b":"bmt","p":37,"ok":"8ad7d14645","m":"ЕЧУТР"}
 {"k":"item:ring-of-temporal-salvation","b":"egw","p":269,"w":["состояние exhaustion только словами"],"ok":"9d4b9a2645","m":"ЕЧУТР"}
 {"k":"item:rod-of-hellish-flames","b":"bmt","p":37,"ok":"d1d4be6f39","m":"ЕЧУТР"}
 {"k":"item:rod-of-retribution","b":"egw","p":269,"ok":"50f512d47b","m":"ЕЧУТР"}
-{"k":"item:rogue-card","b":"bmt","p":14,"ok":"638ab2b783","m":"ЕЧУТР"}
+{"k":"item:rogue-card","b":"bmt","p":14,"ok":"40c7e83a74","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:rogues-mantle","b":"bmt","p":37,"ok":"1afff838f9","m":"ЕЧУТР"}
 {"k":"item:rope-of-mending","b":"xge","p":138,"w":["50 фт только словами"],"ok":"0657fa1e10","m":"ЕЧУТР"}
-{"k":"item:rotor-of-return","b":"ai","p":221,"ok":"5a7ebb5feb","m":"ЕЧУТР"}
+{"k":"item:rotor-of-return","b":"ai","p":221,"ok":"62daf9f5ae","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ruby-of-the-war-mage","b":"xge","p":138,"s":["в книге action, у нас без кнопки"],"ok":"19ba7c110f","m":"ЕЧУТР","n":"ведёт мастер: приложить или снять рубин, оружие становится фокусировкой"}
-{"k":"item:ruby-weave-gem","b":"ftd","p":24,"ok":"dab3e515b3","m":"ЕЧУТР"}
-{"k":"item:ruin-card","b":"bmt","p":15,"ok":"8eb3795715","m":"ЕЧУТР"}
-{"k":"item:ruins-wake-awakened","b":"egw","p":277,"s":["костей 1d8 из книги нет"],"ok":"b7c487f12e","m":"ЕЧУТР"}
-{"k":"item:ruins-wake-dormant","b":"egw","p":277,"w":["120 фт только словами"],"ok":"72ddd5c758","m":"ЕЧУТР"}
-{"k":"item:ruins-wake-exalted","b":"egw","p":277,"s":["костей 1d8 из книги нет"],"ok":"06270e1ac8","m":"ЕЧУТР"}
+{"k":"item:ruby-weave-gem","b":"ftd","p":24,"ok":"9c450ae8e8","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ruin-card","b":"bmt","p":15,"ok":"ed1ccf514a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ruins-wake-awakened","b":"egw","p":277,"s":["костей 1d8 из книги нет"],"ok":"088b033ba6","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ruins-wake-dormant","b":"egw","p":277,"w":["120 фт только словами"],"ok":"3e8ce59f56","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ruins-wake-exalted","b":"egw","p":277,"s":["костей 1d8 из книги нет"],"ok":"f9a8315933","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ruinous-flail","b":"bmt","p":37,"ok":"c0c4af26d5","m":"ЕЧУТР"}
-{"k":"item:sage-card","b":"bmt","p":15,"ok":"dd6b04c6da","m":"ЕЧУТР"}
+{"k":"item:sage-card","b":"bmt","p":15,"ok":"b3f5a96053","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sages-signet-bear","b":"bmt","p":37,"ok":"a3e9a7bd6c","m":"ЕЧУТР"}
 {"k":"item:sages-signet-hart","b":"bmt","p":37,"ok":"ca3d904c70","m":"ЕЧУТР"}
 {"k":"item:sages-signet-lion","b":"bmt","p":37,"ok":"e5ddedf537","m":"ЕЧУТР"}
@@ -337,45 +337,45 @@
 {"k":"item:sapphire-buckler","b":"ftd","p":24,"ok":"9ea85a2b8c","m":"ЕЧУТР"}
 {"k":"item:scribes-pen","b":"erlw","p":278,"w":["состояние invisible только словами"],"ok":"67660fe669","m":"ЕЧУТР"}
 {"k":"item:selesnya-guild-signet","b":"ggr","p":178,"ok":"2b657c523a","m":"ЕЧУТР"}
-{"k":"item:selesnya-keyrune","b":"ggr","p":178,"ok":"53b5da3126","m":"ЕЧУТР"}
+{"k":"item:selesnya-keyrune","b":"ggr","p":178,"ok":"6742eb1a7f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sending-stone","b":"ai","p":33,"w":["кости 1d8 только словами"],"ok":"ad2c60ba59","m":"ЕЧУТР"}
-{"k":"item:sensory-stone","b":"sato","p":13,"ok":"87a6081362","m":"ЕЧУТР"}
+{"k":"item:sensory-stone","b":"sato","p":13,"ok":"08576d5ff4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:shadowfell-brand-tattoo","b":"tce","p":134,"ok":"28e8517ab6","m":"ЕЧУТР"}
 {"k":"item:shadowfell-shard","b":"tce","p":135,"ok":"4739150ffc","m":"ЕЧУТР"}
 {"k":"item:shield-of-expression","b":"xge","p":139,"ok":"8f594ea527","m":"ЕЧУТР"}
 {"k":"item:shield-of-far-sight","b":"vgm","p":81,"w":["кости 2d12 только словами","60 фт только словами","состояние blinded только словами"],"ok":"176593a97a","m":"ЕЧУТР"}
-{"k":"item:shield-of-the-blazing-dreadnought","b":"bgg","p":116,"w":["раз за ход"],"ok":"263d6a66c2","m":"ЕЧУТР"}
+{"k":"item:shield-of-the-blazing-dreadnought","b":"bgg","p":116,"w":["раз за ход"],"ok":"d84aebd0cb","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:shield-of-the-tortoise","b":"bmt","p":67,"ok":"0a58611c7f","m":"ЕЧУТР"}
 {"k":"item:shiftweave","b":"erlw","p":279,"ok":"42848e6362","m":"ЕЧУТР"}
 {"k":"item:shrieking-greaves","b":"bmt","p":174,"ok":"d3f67683ff","m":"ЕЧУТР"}
-{"k":"item:silken-spite-awakened","b":"egw","p":277,"w":["120 фт только словами","Сл 13 только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"620ed00846","m":"ЕЧУТР"}
-{"k":"item:silken-spite-dormant","b":"egw","p":277,"w":["120 фт только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"ee235ca0b2","m":"ЕЧУТР"}
-{"k":"item:silken-spite-exalted","b":"egw","p":277,"w":["120 фт только словами","Сл 13 только словами","Сл 15 только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"77555ddc8b","m":"ЕЧУТР"}
+{"k":"item:silken-spite-awakened","b":"egw","p":277,"w":["120 фт только словами","Сл 13 только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"3996980a91","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:silken-spite-dormant","b":"egw","p":277,"w":["120 фт только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"fd8c37f043","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:silken-spite-exalted","b":"egw","p":277,"w":["120 фт только словами","Сл 13 только словами","Сл 15 только словами","состояние poisoned только словами","состояние unconscious только словами"],"ok":"3197ace615","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:silver-sword","b":"mtf","p":89,"ok":"b412be7ec9","m":"ЕЧУТР"}
-{"k":"item:silverquill-primer","b":"scc","p":39,"ok":"dd13116df5","m":"ЕЧУТР"}
+{"k":"item:silverquill-primer","b":"scc","p":39,"ok":"8ffffff0b7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:simic-guild-signet","b":"ggr","p":178,"ok":"b4d1b19058","m":"ЕЧУТР"}
-{"k":"item:simic-keyrune","b":"ggr","p":178,"ok":"95eeeda31d","m":"ЕЧУТР"}
-{"k":"item:siren-song-lyre","b":"mot","p":198,"ok":"29fa386b0f","m":"ЕЧУТР"}
-{"k":"item:skull-card","b":"bmt","p":15,"ok":"8d78134a78","m":"ЕЧУТР"}
+{"k":"item:simic-keyrune","b":"ggr","p":178,"ok":"fbdbd42683","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:siren-song-lyre","b":"mot","p":198,"ok":"da2de2f70f","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:skull-card","b":"bmt","p":15,"ok":"e0a23f5cda","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:skull-helm","b":"bmt","p":38,"ok":"ef2c8104e3","m":"ЕЧУТР"}
-{"k":"item:skyblinder-staff","b":"ggr","p":181,"w":["состояние blinded только словами"],"ok":"10c52f8a55","m":"ЕЧУТР"}
-{"k":"item:sling-bullets-of-althemone","b":"mot","p":198,"w":["состояние stunned только словами"],"ok":"1e3c6411a3","m":"ЕЧУТР"}
+{"k":"item:skyblinder-staff","b":"ggr","p":181,"w":["состояние blinded только словами"],"ok":"745aed50e5","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:sling-bullets-of-althemone","b":"mot","p":198,"w":["состояние stunned только словами"],"ok":"17fe18c863","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sling-of-giant-felling","b":"bmt","p":68,"ok":"23e2204c1d","m":"ЕЧУТР"}
 {"k":"item:slumbering-dragon-vessel","b":"ftd","p":27,"ok":"60a411e9f2","m":"ЕЧУТР"}
 {"k":"item:slumbering-dragon-touched-focus","b":"ftd","p":26,"ok":"4762a1ee92","m":"ЕЧУТР"}
 {"k":"item:slumbering-scaled-ornament","b":"ftd","p":27,"ok":"3615046592","m":"ЕЧУТР"}
 {"k":"item:soul-bag","b":"mm","p":179,"ok":"72d9a3c18a","m":"ЕЧУТР"}
 {"k":"item:speaking-stone","b":"erlw","p":279,"ok":"c1d01bf10f","m":"ЕЧУТР"}
-{"k":"item:spell-bottle","b":"egw","p":269,"w":["кости 1d6 только словами"],"ok":"52ee7179c3","m":"ЕЧУТР"}
-{"k":"item:spelljamming-helm","b":"aag","p":23,"ok":"6d32321995","m":"ЕЧУТР"}
+{"k":"item:spell-bottle","b":"egw","p":269,"w":["кости 1d6 только словами"],"ok":"e79bff5f42","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spelljamming-helm","b":"aag","p":23,"ok":"4aee462abc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:spellshard","b":"erlw","p":279,"ok":"99bbfa66f2","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-1st-level","b":"tce","p":135,"ok":"b51bbfdb92","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-2nd-level","b":"tce","p":135,"ok":"cc32b068b8","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-3rd-level","b":"tce","p":135,"ok":"7847f0c0f2","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-4th-level","b":"tce","p":135,"ok":"900e243e4c","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-5th-level","b":"tce","p":135,"ok":"bf9137ceaa","m":"ЕЧУТР"}
-{"k":"item:spellwrought-tattoo-cantrip","b":"tce","p":135,"ok":"196fa0a0ad","m":"ЕЧУТР"}
-{"k":"item:spies-murmur","b":"ggr","p":181,"ok":"3eed6dc21a","m":"ЕЧУТР"}
+{"k":"item:spellwrought-tattoo-1st-level","b":"tce","p":135,"ok":"ef2943cc86","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spellwrought-tattoo-2nd-level","b":"tce","p":135,"ok":"c0d1581f85","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spellwrought-tattoo-3rd-level","b":"tce","p":135,"ok":"b2f39bd8b7","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spellwrought-tattoo-4th-level","b":"tce","p":135,"ok":"f0d0b766f5","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spellwrought-tattoo-5th-level","b":"tce","p":135,"ok":"6e393dec91","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spellwrought-tattoo-cantrip","b":"tce","p":135,"ok":"1752792052","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:spies-murmur","b":"ggr","p":181,"ok":"6d96eec105","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:spindle-of-fate","b":"bmt","p":38,"w":["раз за ход"],"ok":"3ca3b0cc85","m":"ЕЧУТР"}
 {"k":"item:spyglass-of-clairvoyance","b":"ai","p":19,"ok":"0ba8104c76","m":"ЕЧУТР"}
 {"k":"item:staff-of-adornment","b":"xge","p":139,"ok":"b0c3883eec","m":"ЕЧУТР"}
@@ -385,8 +385,8 @@
 {"k":"item:staff-of-the-ivory-claw","b":"egw","p":270,"ok":"51b3f1544e","m":"ЕЧУТР"}
 {"k":"item:staff-of-the-rooted-hills","b":"bgg","p":116,"ok":"9551eee1b9","m":"ЕЧУТР"}
 {"k":"item:star-card","b":"bmt","p":15,"ok":"381ad63473","m":"ЕЧУТР"}
-{"k":"item:stirring-dragon-vessel","b":"ftd","p":27,"ok":"bf3b2dbb88","m":"ЕЧУТР"}
-{"k":"item:stirring-dragon-touched-focus","b":"ftd","p":26,"ok":"e745c1352d","m":"ЕЧУТР"}
+{"k":"item:stirring-dragon-vessel","b":"ftd","p":27,"ok":"f703c6175c","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:stirring-dragon-touched-focus","b":"ftd","p":26,"ok":"b45f05e3f1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:stirring-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"69399d0a53","m":"ЕЧУТР"}
 {"k":"item:stonebreakers-breastplate","b":"bgg","p":116,"ok":"3b5f47a362","m":"ЕЧУТР"}
 {"k":"item:stonemaker-war-pick","b":"bmt","p":68,"w":["кости 1d6 только словами"],"ok":"5edb45d434","m":"ЕЧУТР"}
@@ -395,24 +395,24 @@
 {"k":"item:stormgirdle-dormant","b":"egw","p":273,"ok":"9e54b07e22","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-exalted","b":"egw","p":273,"s":["костей 4d6 из книги нет","костей 3d6 из книги нет"],"ok":"726e0e2222","m":"ЕЧУТР"}
 {"k":"item:strixhaven-pennant","b":"scc","p":39,"w":["10 фт только словами"],"ok":"63a39fc186","m":"ЕЧУТР"}
-{"k":"item:sun-card","b":"bmt","p":15,"ok":"5f1ed6c116","m":"ЕЧУТР"}
+{"k":"item:sun-card","b":"bmt","p":15,"ok":"d2c44dc57d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sun-staff","b":"bmt","p":39,"ok":"0e2ea94828","m":"ЕЧУТР"}
-{"k":"item:sunforger","b":"ggr","p":181,"ok":"8e6ceb4409","m":"ЕЧУТР"}
+{"k":"item:sunforger","b":"ggr","p":181,"ok":"cb94afc987","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sword-of-the-paruns","b":"ggr","p":181,"w":["нет кнопки с ценой action","раз за ход"],"ok":"e7a33346a2","m":"ЕЧУТР"}
-{"k":"item:talarith","b":"bam","p":47,"ok":"2892eaac8c","m":"ЕЧУТР"}
+{"k":"item:talarith","b":"bam","p":47,"ok":"37b34bbff3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:talking-doll","b":"xge","p":139,"w":["5 фт только словами"],"ok":"bcd986d63f","m":"ЕЧУТР"}
 {"k":"item:talons-card","b":"bmt","p":15,"ok":"4570eff221","m":"ЕЧУТР"}
 {"k":"item:tankard-of-sobriety","b":"xge","p":139,"ok":"1dbe0d7baf","m":"ЕЧУТР"}
-{"k":"item:teeth-of-dahlver-nar","b":"tce","p":135,"w":["кости 2d10 только словами","кости 1d4 только словами","50 фт только словами","состояние exhaustion только словами","спасбросок con не в данных","спасбросок wis не в данных"],"ok":"4ff6e62764","m":"ЕЧУТР"}
-{"k":"item:telescopic-transporter","b":"bmt","p":105,"w":["кости 8d6 только словами"],"ok":"4cb1a593c8","m":"ЕЧУТР"}
-{"k":"item:the-bloody-end-awakened","b":"egw","p":278,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"6f5f25ed64","m":"ЕЧУТР"}
-{"k":"item:the-bloody-end-dormant","b":"egw","p":278,"w":["120 фт только словами"],"ok":"6701f7c26d","m":"ЕЧУТР"}
-{"k":"item:the-bloody-end-exalted","b":"egw","p":278,"s":["костей 1d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"db0706dc4e","m":"ЕЧУТР"}
+{"k":"item:teeth-of-dahlver-nar","b":"tce","p":135,"w":["кости 2d10 только словами","кости 1d4 только словами","50 фт только словами","состояние exhaustion только словами","спасбросок con не в данных","спасбросок wis не в данных"],"ok":"b433e2461a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:telescopic-transporter","b":"bmt","p":105,"w":["кости 8d6 только словами"],"ok":"0d1c8fb3ea","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:the-bloody-end-awakened","b":"egw","p":278,"s":["Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"a0f826879c","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:the-bloody-end-dormant","b":"egw","p":278,"w":["120 фт только словами"],"ok":"d9be1ce379","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:the-bloody-end-exalted","b":"egw","p":278,"s":["костей 1d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"52c9ad045f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:throne-card","b":"bmt","p":15,"ok":"5041e618b8","m":"ЕЧУТР"}
 {"k":"item:thunder-absorbing-tattoo","b":"tce","p":119,"ok":"da6a3bb370","m":"ЕЧУТР"}
 {"k":"item:thunderbuss","b":"bgg","p":116,"s":["вид урона: у нас snd, в книге pierce","свойства: у нас ammunition+firearm, в книге —"],"ok":"d133621090","m":"ЕЧУТР"}
 {"k":"item:tidecaller-trident","b":"bmt","p":69,"ok":"f7870e3c65","m":"ЕЧУТР"}
-{"k":"item:timepiece-of-travel","b":"ai","p":221,"ok":"de58e2e283","m":"ЕЧУТР"}
+{"k":"item:timepiece-of-travel","b":"ai","p":221,"ok":"374d87a2dc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:topaz-annihilator","b":"ftd","p":24,"s":["свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"5d07778311","m":"ЕЧУТР"}
 {"k":"item:travel-alchemical-kit","b":"ai","p":30,"w":["Сл 20 только словами"],"ok":"582d40693c","m":"ЕЧУТР"}
 {"k":"item:two-birds-sling","b":"mot","p":198,"ok":"df71ebaea9","m":"ЕЧУТР"}
@@ -425,10 +425,10 @@
 {"k":"item:veterans-cane","b":"xge","p":139,"ok":"8de6a10593","m":"ЕЧУТР"}
 {"k":"item:void-card","b":"bmt","p":15,"ok":"e70549bf27","m":"ЕЧУТР"}
 {"k":"item:voidwalker-armor","b":"bmt","p":39,"w":["спасбросок cha не в данных"],"ok":"36f2b41ceb","m":"ЕЧУТР"}
-{"k":"item:voting-kit","b":"ai","p":22,"ok":"a9d058365c","m":"ЕЧУТР"}
-{"k":"item:vox-seeker","b":"egw","p":270,"ok":"770dff089d","m":"ЕЧУТР"}
-{"k":"item:voyager-staff","b":"ggr","p":181,"ok":"98e1070c45","m":"ЕЧУТР"}
-{"k":"item:wakened-dragon-vessel","b":"ftd","p":27,"ok":"0b2eec34b9","m":"ЕЧУТР"}
+{"k":"item:voting-kit","b":"ai","p":22,"ok":"83e3275a64","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:vox-seeker","b":"egw","p":270,"ok":"b8663b412e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:voyager-staff","b":"ggr","p":181,"ok":"cfddd60d3f","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:wakened-dragon-vessel","b":"ftd","p":27,"ok":"8254d0172a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wakened-dragon-touched-focus","b":"ftd","p":26,"ok":"3630773142","m":"ЕЧУТР"}
 {"k":"item:wakened-scaled-ornament","b":"ftd","p":27,"w":["30 фт только словами"],"ok":"c5b1b39481","m":"ЕЧУТР"}
 {"k":"item:wand-of-conducting","b":"xge","p":140,"ok":"5b292b9e29","m":"ЕЧУТР"}
@@ -436,41 +436,41 @@
 {"k":"item:wand-of-scowls","b":"xge","p":140,"ok":"2a4fd146e4","m":"ЕЧУТР"}
 {"k":"item:wand-of-smiles","b":"xge","p":140,"ok":"472944cb36","m":"ЕЧУТР"}
 {"k":"item:wand-sheath","b":"erlw","p":279,"s":["в книге action и bonus, у нас без кнопки"],"ok":"d019be4545","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
-{"k":"item:war-horn-of-valor","b":"bgg","p":117,"ok":"a7780b79ad","m":"ЕЧУТР"}
-{"k":"item:warriors-passkey","b":"bmt","p":39,"ok":"c09b0af5fd","m":"ЕЧУТР"}
+{"k":"item:war-horn-of-valor","b":"bgg","p":117,"ok":"f3b5b7c1cb","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:warriors-passkey","b":"bmt","p":39,"ok":"4cf91aa3be","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wayfarers-boots","b":"bgg","p":117,"ok":"199e24951c","m":"ЕЧУТР"}
-{"k":"item:wheel-of-stars","b":"ai","p":222,"ok":"3e4a515326","m":"ЕЧУТР"}
+{"k":"item:wheel-of-stars","b":"ai","p":222,"ok":"05a5b4087b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wheel-of-wind-and-water","b":"erlw","p":280,"ok":"33bfcd9a2d","m":"ЕЧУТР"}
-{"k":"item:whisper-jar","b":"ai","p":27,"w":["кости 1d8 только словами"],"ok":"d12e5cd710","m":"ЕЧУТР"}
+{"k":"item:whisper-jar","b":"ai","p":27,"w":["кости 1d8 только словами"],"ok":"16d2e03995","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wildspace-orrery","b":"aag","p":23,"ok":"f463c25362","m":"ЕЧУТР"}
-{"k":"item:will-of-the-talon-awakened","b":"egw","p":279,"s":["костей 3d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"7149e6b48c","m":"ЕЧУТР"}
-{"k":"item:will-of-the-talon-dormant","b":"egw","p":279,"w":["120 фт только словами","состояние frightened только словами"],"ok":"92a09421d9","m":"ЕЧУТР"}
-{"k":"item:will-of-the-talon-exalted","b":"egw","p":279,"s":["костей 3d6 из книги нет","костей 4d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"ca791fff9b","m":"ЕЧУТР"}
-{"k":"item:witherbloom-primer","b":"scc","p":39,"ok":"e6baed5380","m":"ЕЧУТР"}
+{"k":"item:will-of-the-talon-awakened","b":"egw","p":279,"s":["костей 3d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"11a3db2a86","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:will-of-the-talon-dormant","b":"egw","p":279,"w":["120 фт только словами","состояние frightened только словами"],"ok":"a52eca05ca","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:will-of-the-talon-exalted","b":"egw","p":279,"s":["костей 3d6 из книги нет","костей 4d6 из книги нет","Сл 13 из книги нет"],"w":["120 фт только словами","состояние frightened только словами"],"ok":"b5d5f0b8db","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:witherbloom-primer","b":"scc","p":39,"ok":"edf6290491","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wreath-of-the-prism-awakened","b":"egw","p":274,"s":["Сл 13 из книги нет"],"w":["состояние charmed только словами"],"ok":"b4cb9d2d52","m":"ЕЧУТР"}
-{"k":"item:wreath-of-the-prism-dormant","b":"egw","p":274,"w":["состояние charmed только словами"],"ok":"a3bd1aa950","m":"ЕЧУТР"}
+{"k":"item:wreath-of-the-prism-dormant","b":"egw","p":274,"w":["состояние charmed только словами"],"ok":"00a55e6744","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:wreath-of-the-prism-exalted","b":"egw","p":274,"s":["Сл 13 из книги нет"],"w":["состояние charmed только словами"],"ok":"ddc8c2b021","m":"ЕЧУТР"}
-{"k":"item:wyrmreaver-gauntlets","b":"bgg","p":117,"ok":"7acffecaf4","m":"ЕЧУТР"}
-{"k":"item:acheron-blade","b":"egw","p":265,"w":["состояние frightened только словами"],"ok":"6832c62cdf","m":"ЕЧУТР"}
+{"k":"item:wyrmreaver-gauntlets","b":"bgg","p":117,"ok":"b4ab1ac668","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:acheron-blade","b":"egw","p":265,"w":["состояние frightened только словами"],"ok":"7e51c4739e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:antimagic-armor","b":"bmt","p":65,"ok":"d6dc93219a","m":"ЕЧУТР"}
 {"k":"item:armblade","b":"erlw","p":276,"s":["в книге bonus, у нас без кнопки"],"ok":"767d509d1b","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
 {"k":"item:armor-of-fungal-spores","b":"bmt","p":65,"ok":"ce63a76a8f","m":"ЕЧУТР"}
 {"k":"item:armor-of-gleaming","b":"xge","p":136,"ok":"59bf24b5f9","m":"ЕЧУТР"}
-{"k":"item:armor-of-safeguarding","b":"bgg","p":111,"ok":"b29502e50a","m":"ЕЧУТР"}
-{"k":"item:armor-of-the-fallen","b":"bmt","p":65,"ok":"b20284fe0c","m":"ЕЧУТР"}
+{"k":"item:armor-of-safeguarding","b":"bgg","p":111,"ok":"509ccdc31e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:armor-of-the-fallen","b":"bmt","p":65,"ok":"606a27fdd6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:armor-of-weightlessness","b":"bmt","p":65,"ok":"b2e0adc9c2","m":"ЕЧУТР"}
 {"k":"item:ascendant-dragons-wrath-weapon","b":"ftd","p":25,"ok":"77685ff8b2","m":"ЕЧУТР"}
-{"k":"item:blade-of-the-medusa","b":"llk","p":53,"w":["состояние petrified только словами"],"ok":"8b6db3bc19","m":"ЕЧУТР"}
+{"k":"item:blade-of-the-medusa","b":"llk","p":53,"w":["состояние petrified только словами"],"ok":"584b79f034","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bloodseeker-ammunition","b":"bmt","p":66,"ok":"83c3dbc2db","m":"ЕЧУТР"}
 {"k":"item:bloodshed-blade","b":"bgg","p":111,"ok":"67ac40eece","m":"ЕЧУТР"}
 {"k":"item:bow-of-conflagration","b":"bmt","p":66,"s":["в книге action, у нас без кнопки"],"ok":"3ddaca2816","m":"ЕЧУТР","n":"ведёт мастер: горящий предмет, цель не существо"}
-{"k":"item:bow-of-melodies","b":"bmt","p":66,"ok":"d4c1e47ade","m":"ЕЧУТР"}
+{"k":"item:bow-of-melodies","b":"bmt","p":66,"ok":"9eed09ab6b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:cast-off-armor","b":"xge","p":136,"s":["в книге action, у нас без кнопки"],"ok":"088a86fa40","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
-{"k":"item:clockwork-armor","b":"bmt","p":67,"ok":"b7d88a4366","m":"ЕЧУТР"}
+{"k":"item:clockwork-armor","b":"bmt","p":67,"ok":"b41273bb2d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:corpse-slayer","b":"egw","p":266,"ok":"a9c5f55300","m":"ЕЧУТР"}
 {"k":"item:crystal-blade","b":"ftd","p":22,"w":["30 фт только словами","10 фт только словами","нет кнопки с ценой bonus"],"ok":"5932a80662","m":"ЕЧУТР"}
 {"k":"item:dragon-wing-bow","b":"ftd","p":23,"ok":"f776517696","m":"ЕЧУТР"}
-{"k":"item:dragonlance","b":"ftd","p":23,"w":["30 фт только словами"],"ok":"df451f25e1","m":"ЕЧУТР"}
+{"k":"item:dragonlance","b":"ftd","p":23,"w":["30 фт только словами"],"ok":"0e6ce467ea","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dried-leech","b":"bmt","p":67,"ok":"ea6742a094","m":"ЕЧУТР"}
 {"k":"item:drow-plus-1-armor","b":"mm","p":126,"ok":"14e3c0028a","m":"ЕЧУТР"}
 {"k":"item:drow-plus-1-weapon","b":"mm","p":126,"ok":"93197964e9","m":"ЕЧУТР"}
@@ -480,8 +480,8 @@
 {"k":"item:drow-plus-3-weapon","b":"mm","p":126,"ok":"44b90608d2","m":"ЕЧУТР"}
 {"k":"item:feywrought-armor","b":"bmt","p":67,"ok":"b9c8beaeb6","m":"ЕЧУТР"}
 {"k":"item:fools-blade","b":"bmt","p":36,"ok":"76b319734a","m":"ЕЧУТР"}
-{"k":"item:forcebreaker-weapon","b":"bmt","p":67,"w":["20 фт только словами"],"ok":"9c540a849f","m":"ЕЧУТР"}
-{"k":"item:gamblers-blade","b":"llk","p":55,"ok":"bc6c0fc9d4","m":"ЕЧУТР"}
+{"k":"item:forcebreaker-weapon","b":"bmt","p":67,"w":["20 фт только словами"],"ok":"634c8f68d9","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:gamblers-blade","b":"llk","p":55,"ok":"e22b6b4ff9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:glimmering-moonbow","b":"bmt","p":36,"ok":"e0dc427e2a","m":"ЕЧУТР"}
 {"k":"item:gloomwrought-armor","b":"bmt","p":67,"ok":"2f3a41b841","m":"ЕЧУТР"}
 {"k":"item:imbued-wood-fernian-ash","b":"erlw","p":277,"ok":"afb1a9a066","m":"ЕЧУТР"}
@@ -490,10 +490,10 @@
 {"k":"item:imbued-wood-lamannian-oak","b":"erlw","p":277,"ok":"ea1cc3903d","m":"ЕЧУТР"}
 {"k":"item:imbued-wood-mabaran-ebony","b":"erlw","p":277,"ok":"6c0e2761dd","m":"ЕЧУТР"}
 {"k":"item:imbued-wood-risian-pine","b":"erlw","p":277,"ok":"99cf8d95c5","m":"ЕЧУТР"}
-{"k":"item:imbued-wood-shavarran-birch","b":"erlw","p":277,"ok":"8e9d1812d6","m":"ЕЧУТР"}
+{"k":"item:imbued-wood-shavarran-birch","b":"erlw","p":277,"ok":"ecfb558e69","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:imbued-wood-xorian-wenge","b":"erlw","p":277,"ok":"2fbd367525","m":"ЕЧУТР"}
 {"k":"item:last-stand-armor","b":"egw","p":267,"w":["30 фт только словами","Сл 15 только словами","спасбросок cha не в данных"],"ok":"f00c76eced","m":"ЕЧУТР","n":"ведёт мастер: изгнание после смерти героя"}
-{"k":"item:living-armor","b":"erlw","p":278,"w":["состояние exhaustion только словами"],"ok":"32fa225a43","m":"ЕЧУТР"}
+{"k":"item:living-armor","b":"erlw","p":278,"w":["состояние exhaustion только словами"],"ok":"4d5bfa738c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mind-blade","b":"vgm","p":81,"ok":"146f65c391","m":"ЕЧУТР"}
 {"k":"item:mind-carapace-armor","b":"vgm","p":81,"ok":"d844ae74cf","m":"ЕЧУТР"}
 {"k":"item:mithral-plus-1-armor","b":"ai","p":156,"ok":"479be016ed","m":"ЕЧУТР"}
@@ -508,7 +508,7 @@
 {"k":"item:orb-of-shielding-risian-shale","b":"erlw","p":278,"ok":"7b86191566","m":"ЕЧУТР"}
 {"k":"item:orb-of-shielding-shavarran-chert","b":"erlw","p":278,"ok":"4d867235ef","m":"ЕЧУТР"}
 {"k":"item:orb-of-shielding-xorian-marble","b":"erlw","p":278,"ok":"d940734f07","m":"ЕЧУТР"}
-{"k":"item:polymorph-blade","b":"llk","p":56,"ok":"e655fd177c","m":"ЕЧУТР"}
+{"k":"item:polymorph-blade","b":"llk","p":56,"ok":"cc8b256e3b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:slumbering-dragons-wrath-weapon","b":"ftd","p":25,"ok":"2f32ce3c25","m":"ЕЧУТР"}
 {"k":"item:smoldering-armor","b":"xge","p":139,"ok":"9bb8c70c52","m":"ЕЧУТР"}
 {"k":"item:stirring-dragons-wrath-weapon","b":"ftd","p":25,"ok":"03d9b70e16","m":"ЕЧУТР"}
@@ -519,4 +519,4 @@
 {"k":"item:weapon-of-certain-death","b":"egw","p":270,"ok":"d21d1f3c8d","m":"ЕЧУТР"}
 {"k":"item:weapon-of-thrones-command","b":"bmt","p":39,"ok":"0bc6d80218","m":"ЕЧУТР"}
 {"k":"item:winged-ammunition","b":"bmt","p":69,"ok":"e042725916","m":"ЕЧУТР"}
-{"k":"item:zephyr-armor","b":"bgg","p":117,"ok":"f50bce09b8","m":"ЕЧУТР"}
+{"k":"item:zephyr-armor","b":"bgg","p":117,"ok":"6c5a29f7f4","m":"ЕЧУТР","n":"шаг 9, заново"}

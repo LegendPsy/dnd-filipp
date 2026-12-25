@@ -11,13 +11,13 @@
 {"k":"sub:wild-magic/controlled-chaos","b":"phb","p":103,"ok":"c672d074e6","m":"ЕЧУТР"}
 {"k":"sub:wild-magic/spell-bombardment","b":"phb","p":103,"ok":"566ed2ef44","m":"ЕЧУТР"}
 {"k":"sub:divine-soul","b":"xge","p":50,"ok":"07692f3781","m":"ЕЧУТР"}
-{"k":"sub:divine-soul/divine-magic","b":"xge","p":50,"ok":"7875cdf857","m":"ЕЧУТР"}
+{"k":"sub:divine-soul/divine-magic","b":"xge","p":50,"ok":"c861fba2d3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:divine-soul/favored-by-the-gods","b":"xge","p":50,"ok":"7902c3a08a","m":"ЕЧУТР"}
 {"k":"sub:divine-soul/empowered-healing","b":"xge","p":50,"w":["состояние incapacitated только словами"],"ok":"7eb20cbb4a","m":"ЕЧУТР"}
 {"k":"sub:divine-soul/otherworldly-wings","b":"xge","p":50,"ok":"1b3d2e22b4","m":"ЕЧУТР"}
 {"k":"sub:divine-soul/unearthly-recovery","b":"xge","p":50,"ok":"fb8b4706ba","m":"ЕЧУТР"}
 {"k":"sub:shadow-magic","b":"xge","p":50,"ok":"a6d6bdba16","m":"ЕЧУТР"}
-{"k":"sub:shadow-magic/eyes-of-the-dark","b":"xge","p":50,"ok":"04a327638d","m":"ЕЧУТР"}
+{"k":"sub:shadow-magic/eyes-of-the-dark","b":"xge","p":50,"ok":"34e550a29e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:shadow-magic/strength-of-the-grave","b":"xge","p":50,"ok":"8e0642c1dd","m":"ЕЧУТР"}
 {"k":"sub:shadow-magic/hound-of-ill-omen","b":"xge","p":50,"ok":"17c7df63b7","m":"ЕЧУТР"}
 {"k":"sub:shadow-magic/shadow-walk","b":"xge","p":50,"ok":"98ee7a7d3d","m":"ЕЧУТР"}
@@ -30,21 +30,21 @@
 {"k":"sub:storm-sorcery/storms-fury","b":"xge","p":51,"ok":"8161c3b275","m":"ЕЧУТР"}
 {"k":"sub:storm-sorcery/wind-soul","b":"xge","p":51,"ok":"bc63c233fe","m":"ЕЧУТР"}
 {"k":"sub:aberrant-mind","b":"tce","p":66,"ok":"68ad74a3a6","m":"ЕЧУТР"}
-{"k":"sub:aberrant-mind/psionic-spells","b":"tce","p":66,"ok":"191af2ebf2","m":"ЕЧУТР"}
+{"k":"sub:aberrant-mind/psionic-spells","b":"tce","p":66,"ok":"f991dceba0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:aberrant-mind/telepathic-speech","b":"tce","p":66,"ok":"628335b4de","m":"ЕЧУТР"}
 {"k":"sub:aberrant-mind/psionic-sorcery","b":"tce","p":66,"ok":"2ab102326a","m":"ЕЧУТР"}
 {"k":"sub:aberrant-mind/psychic-defenses","b":"tce","p":66,"ok":"34e70dbe17","m":"ЕЧУТР"}
 {"k":"sub:aberrant-mind/revelation-in-flesh","b":"tce","p":66,"w":["состояние grappled только словами"],"ok":"9a7fdf2a38","m":"ЕЧУТР"}
 {"k":"sub:aberrant-mind/warping-implosion","b":"tce","p":66,"ok":"a8514c4947","m":"ЕЧУТР"}
 {"k":"sub:clockwork-soul","b":"tce","p":68,"ok":"95b19b74bc","m":"ЕЧУТР"}
-{"k":"sub:clockwork-soul/clockwork-magic","b":"tce","p":68,"w":["кости 1d6 только словами"],"ok":"b830ac2c6e","m":"ЕЧУТР"}
+{"k":"sub:clockwork-soul/clockwork-magic","b":"tce","p":68,"w":["кости 1d6 только словами"],"ok":"4f3e3c6132","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:clockwork-soul/restore-balance","b":"tce","p":68,"ok":"c64754d5b3","m":"ЕЧУТР"}
 {"k":"sub:clockwork-soul/bastion-of-law","b":"tce","p":68,"ok":"a2d7f7db26","m":"ЕЧУТР"}
 {"k":"sub:clockwork-soul/trance-of-order","b":"tce","p":68,"ok":"146cbed54e","m":"ЕЧУТР"}
 {"k":"sub:clockwork-soul/clockwork-cavalcade","b":"tce","p":68,"ok":"de8175dff5","m":"ЕЧУТР"}
 {"k":"sub:lunar-sorcery","b":"dsotdq","p":34,"ok":"7b368d9443","m":"ЕЧУТР"}
-{"k":"sub:lunar-sorcery/lunar-embodiment","b":"dsotdq","p":34,"ok":"be54ecf60c","m":"ЕЧУТР"}
-{"k":"sub:lunar-sorcery/moon-fire","b":"dsotdq","p":34,"w":["5 фт только словами"],"ok":"80f229a530","m":"ЕЧУТР"}
+{"k":"sub:lunar-sorcery/lunar-embodiment","b":"dsotdq","p":34,"ok":"9487767ed4","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"sub:lunar-sorcery/moon-fire","b":"dsotdq","p":34,"w":["5 фт только словами"],"ok":"c316522609","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:lunar-sorcery/lunar-boons","b":"dsotdq","p":34,"ok":"42e9985279","m":"ЕЧУТР"}
 {"k":"sub:lunar-sorcery/waxing-and-waning","b":"dsotdq","p":35,"s":["в книге bonus, у нас без кнопки","в книге есть предел применений, у нас его нет"],"ok":"1f90e8b8f0","m":"ЕЧУТР"}
 {"k":"sub:lunar-sorcery/lunar-empowerment","b":"dsotdq","p":35,"ok":"7fdcf3addc","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -362,7 +362,7 @@
 {"k":"sub:great-old-one/awakened-mind","b":"phb","p":109,"ok":"714dae5a07","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/entropic-ward","b":"phb","p":109,"ok":"1467eae071","m":"ЕЧУТР"}
 {"k":"sub:great-old-one/thought-shield","b":"phb","p":109,"ok":"764ea7f843","m":"ЕЧУТР"}
-{"k":"sub:great-old-one/create-thrall","b":"phb","p":109,"w":["состояние incapacitated только словами"],"ok":"38eb0bd1a7","m":"ЕЧУТР"}
+{"k":"sub:great-old-one/create-thrall","b":"phb","p":109,"w":["состояние incapacitated только словами"],"ok":"4413648cb3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:undying","b":"scag","p":139,"ok":"7a35c24ed6","m":"ЕЧУТР"}
 {"k":"sub:undying/undying-spells","b":"scag","p":139,"ok":"a58b3230cb","m":"ЕЧУТР"}
 {"k":"sub:undying/among-the-dead","b":"scag","p":139,"ok":"032d0405eb","m":"ЕЧУТР"}

@@ -152,7 +152,7 @@ test('заклинание в описании вещи, расы и умени�
 });
 
 test('вид урона один: «урон силовым полем»', () => {
-  assert.deepEqual(found(lines(['texts/ru', 'rules/2014']), /урон[а-я]* силой/), []);
+  assert.deepEqual(found(lines(['texts/ru', 'rules/2014']), /урон[а-я]* силой|\dк\d+\}? силой/), []);
 });
 
 test('карты, меняющие хиты: «Начало» и «Великан» поднимают и текущие, «Конец» ранит и снижает максимум до продолжительного отдыха', () => {
@@ -325,4 +325,64 @@ test('Зубы Дальвер-Нара: рог лечит яд и болезни
   assert.equal(D(h).hp.max, max - 9);
   h = run(h, [use('teeth-of-dahlver-nar-k2', { way: 't19' }), use('teeth-of-dahlver-nar-t19')]);
   assert.equal(h.state.exh, 2);
+});
+
+// ——— «Заклинания», второе чтение ———
+
+test('«что-то одно» у Высшего и Малого восстановления: спрашивает, снимает одно, истощение — на ступень; у союзника так же', () => {
+  const up = { t: 'cast', spell: 'greater-restoration', opts: { self: true } };
+  const h = run(hero('cleric', 9, 'life-domain', { score: { wis: 18 } }), [{ t: 'rest.long' }, { t: 'cond.on', id: 'charmed' }, { t: 'item.add', name: 'Алмазная пыль', comp: 'greater-restoration' }]);
+  h.state.exh = 3;
+  h.state.prep = { ...h.state.prep, cleric: ['greater-restoration', 'lesser-restoration'] };
+  const no = refuse(h, up);
+  assert.deepEqual([no.need?.field, no.need?.from?.length], ['what', 2]);
+  const less = run(h, [{ ...up, opts: { ...up.opts, what: 'exhaustion' } }]);
+  assert.equal(less.state.exh, 2);
+  assert.equal(less.state.cond.length, 1, 'очарование осталось');
+  const calm = run(h, [{ ...up, opts: { ...up.opts, what: no.need.from.find((/** @type {string} */ x) => x !== 'exhaustion') } }]);
+  assert.deepEqual([calm.state.exh, calm.state.cond.length], [3, 0]);
+
+  const two = run(h, [{ t: 'ally.add', n: 'Арадия', hp: 18, max: 24 }, { t: 'ally.cond', ally: 'a1', id: 'poisoned' }, { t: 'ally.cond', ally: 'a1', id: 'blinded' }]);
+  const low = { t: 'cast', spell: 'lesser-restoration', opts: { allies: ['a1'] } };
+  assert.equal(refuse(two, low).need?.field, 'what');
+  assert.deepEqual(run(two, [{ ...low, opts: { ...low.opts, what: 'blinded' } }]).state.allies[0].cond, ['poisoned']);
+});
+
+test('чужое заклинание на вас: Узы земли отнимают полёт, у Божественного слова у каждого исхода свой срок', () => {
+  const h = run(hero('fighter', 5), [{ t: 'eff.add', spell: 'earthbind' }]);
+  assert.ok(!D(h).speed.fly, 'полёта нет');
+  assert.ok(rules.spells.get('earthbind').on.eff.mods.some((/** @type {Any} */ m) => m.k === 'speed.mul.fly' && m.v === 0));
+  const word = (/** @type {string} */ way) => on(run(hero('fighter', 5), [{ t: 'eff.add', spell: 'divine-word', way }]), 'o-divine-word').left;
+  assert.deepEqual([word('deaf'), word('blind')], ['1 min', '10 min']);
+});
+
+test('слова одни и те же: «заклинательная характеристика», «ошеломление», «урон холодом», «продолжительный отдых»', () => {
+  const all = lines(['texts/ru', 'rules/2014']);
+  assert.deepEqual(found(all, /[Бб]азов[а-я]+ характеристик/), []);
+  assert.deepEqual(found(all, /(?:паралич|изгнание|молния), оглушение|руна оглушает|цель оглушена/), []);
+  assert.deepEqual(found(all, /[Сс]илов(?:ой|ого|ому|ым) урон|[Хх]олодн(?:ый|ого|ым) урон/), []);
+  assert.deepEqual(found(all, /(?<![а-яё])длинн[а-яё]* отдых/), []);
+});
+
+test('кости урона в описании — с видом урона, а не просто кости: {d:вид|…}', () => {
+  assert.deepEqual(found(lines(['texts/ru/spells', 'texts/ru/items', 'texts/ru/features', 'texts/ru/races', 'texts/ru/feats']),
+    /\{r\|\d+к\d+(?: \+ \d+)?\} (?:[а-яё]+ )?урона/), []);
+});
+
+test('имя заклинания в кавычках — с большой буквы, как на его карточке', () => {
+  const names = new Set([...rules.spells.values()].map((s) => s.n.toLowerCase()));
+  // «окаменение» в тексте про камень — состояние, а не заклинание
+  const low = lines(['texts/ru', 'rules/2014']).flatMap(([f, i, l]) => [...l.matchAll(/«([а-яё][^»]{2,40})»/g)]
+    .filter((m) => names.has(m[1]) && m[1] !== 'окаменение').map((m) => `${f}:${i} ${m[0]}`));
+  assert.deepEqual(low, []);
+});
+
+test('Защита от яда снимает один яд: отравлены дважды — спрашивает, какой', () => {
+  assert.ok(rules.spells.get('protection-from-poison').cureOne);
+  const h = run(hero('druid', 5), [{ t: 'rest.long' }, { t: 'cond.on', id: 'poisoned', by: 'дротик' }, { t: 'cond.on', id: 'poisoned', by: 'змея' }]);
+  h.state.prep = { ...h.state.prep, druid: ['protection-from-poison'] };
+  const cast = { t: 'cast', spell: 'protection-from-poison', opts: { self: true } };
+  const no = refuse(h, cast);
+  assert.equal(no.need?.field, 'what');
+  assert.equal(run(h, [{ ...cast, opts: { ...cast.opts, what: no.need.from[0] } }]).state.cond.length, 1);
 });
