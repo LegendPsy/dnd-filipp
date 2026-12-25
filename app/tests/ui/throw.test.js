@@ -71,7 +71,7 @@ for (const file of ['iphone-se', 'iphone-15']) {
     assert.match(body, /20 футов, до 60 футов с помехой/);
     assert.match(body, /лежит там, куда упало/);
     await shot('2-metnut');
-    await page.tap('.drawer .ft-flow > .use-btn');
+    await page.tap('.drawer .ft-flow .r3-go');
     await page.tap('.drawer .go:has-text("Мимо")');
     // второй топор — второй рукой, бонусным действием
     const twf = page.locator('.drawer [data-twf]');

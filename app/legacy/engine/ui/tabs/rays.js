@@ -3,12 +3,12 @@
 import { offers } from '../../core/offers.js';
 import { el } from './parts.js';
 import { deedBtn, softBtn } from '../buttons.js';
+import { throwCard } from '../throw-card.js';
 import { attackItems } from '../tray-boost.js';
 import { RAYS } from '../roll2.js';
+import { markSwitch } from './mark.js';
 import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe } from './fight.js';
-export function raysNew(ctx, flow, base, n, surge, ww) {
-    if (surge)
-        flow.dataset.surge = '1';
+export function raysNew(ctx, flow, base, n, ww) {
     const rays = [];
     let at = 0;
     let first = 0;
@@ -29,8 +29,30 @@ export function raysNew(ctx, flow, base, n, surge, ww) {
         items: (k) => items(first + k),
         any: () => rays.slice(first).some((_, k) => items(first + k).length > 0),
         closed: (k) => { var _a; return ((_a = rays[first + k]) === null || _a === void 0 ? void 0 : _a.said) !== undefined; },
+        roll: (k) => rollOf(first + k),
+        at: () => (R.sel === null ? at : first + R.sel),
+        say(k) {
+            var _a;
+            const i = first + k;
+            if (!rays[i])
+                return '';
+            return ((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit) ? 'крит' : rays[i].said === undefined ? '' : isHit(i) ? 'попал' : 'мимо';
+        },
+        tap(k) {
+            var _a;
+            if (stage !== 'hit' || over || !rays[first + k])
+                return;
+            R.sel = k;
+            if (!((_a = rollOf(first + k)) === null || _a === void 0 ? void 0 : _a.crit))
+                rays[first + k].said = undefined;
+            askEach();
+        },
         mark(i) {
             const x = rays[i];
+            if (stage === 'hit' && !over && i >= first && i < rays.length && rays.length - first > 1) {
+                const w = R.say(i - first);
+                return { done: false, now: R.sel === null ? !w : R.sel === i - first, miss: w === 'мимо', t: w || 'атака' };
+            }
             if (x === null || x === void 0 ? void 0 : x.dmg)
                 return { done: true, now: false, t: String(x.dmg.total) };
             if ((x === null || x === void 0 ? void 0 : x.said) === false && (i < at || over))
@@ -92,7 +114,7 @@ export function raysNew(ctx, flow, base, n, surge, ww) {
     }
     function ask() {
         if (rays.length - first > 1) {
-            askMany();
+            askEach();
             return;
         }
         const i = at;
@@ -118,54 +140,72 @@ export function raysNew(ctx, flow, base, n, surge, ww) {
         row.append(deedBtn('Попал', () => { rays[i].said = true; dmg([i]); }), softBtn('Мимо', miss));
         flow.append(row);
     }
-    function askMany() {
-        flow.replaceChildren();
-        useMark(flow, true, 0);
+    let turned = 0;
+    function askEach() {
+        var _a;
         const list = rays.map((_, i) => i).slice(first);
-        const box = el('div', 'ft-rays');
-        const go = el('div', 'ft-ray-go');
+        const need = (i) => { var _a; return open(i) || (!!((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.fumble) && rays[i].said === undefined && items(i).length > 0); };
+        const nextOf = (i) => { var _a; return (_a = list.find((k) => k > i && need(k))) !== null && _a !== void 0 ? _a : list.find(need); };
+        const go = (i) => { R.sel = i === undefined ? null : i - first; turned = performance.now(); };
         const zone = () => { var _a; return (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, rays[first].id, () => []); };
-        if (list.some(open))
-            flow.append(el('p', 'ft-note ft-ray-q', 'Что сказал мастер про каждый луч?'));
-        for (const i of list) {
-            box.append(rayCard(ctx, i, rollOf(i), rays[i].said, (v) => { rays[i].said = v; foot(); zone(); }, true));
-        }
-        if (ww && first === 0)
-            flow.append(el('p', 'ft-note act-with', ww));
-        flow.append(box, go, out);
-        function foot() {
-            go.replaceChildren();
-            const wait = list.filter(open);
+        if (R.sel === null || ((_a = rays[first + R.sel]) === null || _a === void 0 ? void 0 : _a.said) !== undefined)
+            go(nextOf(first - 1));
+        draw();
+        function draw() {
+            flow.replaceChildren();
+            useMark(flow, true, 0);
+            if (ww && first === 0)
+                flow.append(el('p', 'ft-note act-with', ww));
             const row = el('div', 'ft-two');
-            go.append(row);
-            if (wait.length) {
-                const rest = wait.length < list.length;
-                const all = (v) => {
-                    for (const i of wait)
-                        rays[i].said = v;
-                    if (list.some(isHit)) {
-                        askMany();
-                        zone();
-                    }
-                    else {
-                        for (const i of list)
-                            rays[i].said = false;
-                        finish();
-                    }
-                };
-                row.append(deedBtn(rest ? 'Остальные попали' : 'Попали все', () => all(true)), softBtn(rest ? 'Остальные мимо' : 'Все мимо', () => all(false)));
-                return;
-            }
-            row.classList.remove('ft-two');
-            const hits = list.filter(isHit);
             const close = () => { for (const i of list)
                 rays[i].said = isHit(i); };
-            if (!hits.length)
-                row.append(deedBtn('Все мимо: закончить', () => { close(); finish(); }));
+            if (R.sel === null) {
+                const hits = list.filter(isHit);
+                row.classList.remove('ft-two');
+                row.append(hits.length ? deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => { close(); at = n; dmg(hits); }) : deedBtn('Все мимо: закончить', () => { close(); finish(); }));
+                flow.append(row, out);
+                return;
+            }
+            const i = first + R.sel;
+            const roll = rollOf(i);
+            const foe = markSwitch(ctx, { with: base.with }, rays[i].foe, (v) => { rays[i].foe = v; }, `В кого луч ${i + 1}`);
+            if (foe && !(roll === null || roll === void 0 ? void 0 : roll.crit))
+                flow.append(foe);
+            const fresh = () => performance.now() - turned < 260;
+            const step = () => {
+                go(nextOf(i));
+                if (R.sel === null && !list.some(isHit)) {
+                    close();
+                    finish();
+                    return;
+                }
+                draw();
+                zone();
+            };
+            const wait = list.filter(open);
+            if (wait.length > 1) {
+                const rest = wait.length < list.length;
+                const all = (v) => { var _a; if (fresh())
+                    return; for (const k of list)
+                    if (open(k))
+                        rays[k].said = v;
+                    else if ((_a = rollOf(k)) === null || _a === void 0 ? void 0 : _a.fumble)
+                        rays[k].said = false; step(); };
+                const both = el('div', 'r3-rest');
+                both.append(softBtn(rest ? 'Остальные попали' : 'Попали все', () => all(true)), softBtn(rest ? 'Остальные мимо' : 'Все мимо', () => all(false)));
+                flow.append(both);
+            }
+            const say = (v) => { if (fresh())
+                return; rays[i].said = v; step(); };
+            if (roll === null || roll === void 0 ? void 0 : roll.crit)
+                row.append(deedBtn('Дальше', () => { if (!fresh())
+                    step(); }));
+            else if (roll === null || roll === void 0 ? void 0 : roll.fumble)
+                row.append(deedBtn('Мимо', () => say(false)));
             else
-                row.append(deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => { close(); at = n; dmg(hits); }));
+                row.append(deedBtn('Попал', () => say(true)), softBtn('Мимо', () => say(false)));
+            flow.append(row, out);
         }
-        foot();
     }
     function dmg(hits) {
         stage = 'dmg';
@@ -190,6 +230,21 @@ export function raysNew(ctx, flow, base, n, surge, ww) {
             flow.replaceChildren(out);
             useMark(flow, true, 1);
             foeRow(ctx, flow, { with: base.with });
+            const i = at + 1;
+            {
+                const T = throwCard(ctx, {
+                    adv: { get: () => R.word, set: (v) => { R.word = v; } },
+                    cmds: () => { const foe = pickedFoe(ctx); return [{ t: 'attack', ...base, ray: true, ...(R.word ? { adv: R.word } : {}), ...(foe ? { foe } : {}) }]; },
+                    word: () => `луч ${i + 1}`, fire: () => hold(i),
+                    ...(n - i > 1 ? { all: { n: n - i === 2 ? 'Оба вместе' : 'Все вместе', fire: () => { hold(i); ctx.throwAll(); } } } : {}),
+                });
+                if (T.draw()) {
+                    const box = el('div', 'r3-next');
+                    box.append(el('b', '', `Следующий: луч ${i + 1}`), T.zone, T.row);
+                    flow.append(box);
+                    return;
+                }
+            }
             flow.append(deedBtn(`Дальше: луч ${at + 2}`, () => hold(at + 1)));
         };
         const again = () => {
@@ -230,8 +285,6 @@ export function raysNew(ctx, flow, base, n, surge, ww) {
     function finish() {
         var _a, _b;
         over = true;
-        if (surge)
-            flow.dataset.surge = '1';
         flow.replaceChildren();
         useMark(flow, false, 1);
         const hit = rays.filter((x) => x.dmg);

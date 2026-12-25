@@ -105,6 +105,9 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .slot-pick { margin-top: 12px; }
 .slot-pick-t { margin: 0 0 6px; font: 500 13px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .slot-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+html:root body .num-t.slot-tile { min-height: 48px; }
+.num-t.slot-tile > .num-l { font-weight: 600; font-size: 14px; color: var(--c-ink); }
+html:root body .num-t.slot-tile.is-picked { border-color: var(--c-accent); background: rgba(243, 217, 164, .12); box-shadow: 0 0 0 1px var(--c-accent); }
 .slot-tile .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .slot-tile .pip.rs-slot { width: 10px; height: 10px; display: inline-block; }
 /* способ наложить не ячейкой: строка, слева значок того, что тратится, справа чьё это и когда вернётся */

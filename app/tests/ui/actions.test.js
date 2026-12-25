@@ -102,7 +102,7 @@ test('Действия: подготовить заклинание, выпус�
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="opportunity"] .ft-note')), /Реакция уже потрачена/);
   await page.tap('.drawer .ft-bact[data-basic="opportunity"] .go[data-atk="unarmed"]');
   assert.match(String(await page.textContent('.drawer')), /провоцированная атака/);
-  await page.tap('.drawer .ft-flow > .use-btn');
+  await page.tap('.drawer .ft-flow .r3-go');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Реакция уже потрачена/);
   assert.deepEqual(errors, []);
   await ctx.close();

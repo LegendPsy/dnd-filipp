@@ -756,6 +756,10 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 /* Волна дикой магии (engine/ui/surge.js) */
 .sg-ask { margin-top: 10px; }
 .sheet .sg-go { width: 100%; text-align: center; }
+/* карточка волны: кто начинает к20 */
+.sg-way { margin: 2px 0 12px; }
+.sg-way-t { margin: 0 0 6px; font-size: 13px; opacity: .82; }
+.sg-way-say { margin: 8px 0 0; min-height: 2.7em; font-size: 13px; line-height: 1.35; opacity: .82; }
 /* итог волны дикой магии (surge-result.js): название исхода крупно, срок, что произошло, ниже части «Уже учтено»,
    «Сделайте сами», «Решает мастер». Один вид в окне броска, в шторке волны и в шторке хода */
 .sgn-t { margin: 0; font: var(--w-title) 27px/1.12 var(--f-title); letter-spacing: normal; text-transform: none; color: #fbf1dc; text-align: center; text-wrap: balance; }
@@ -986,7 +990,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 }
 .r2-head { position: relative; flex: none; width: 100%; max-width: 560px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
 .r2-title { padding: 0 78px; font: 600 17px/1.2 var(--f-win-text, var(--f-text)); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
-.r2-hist { position: absolute; right: 0; top: 0; min-height: 44px; padding: 0 4px; opacity: .72; }
+.r2-hist { flex: none; min-height: 44px; min-width: 44px; padding: 0 4px; opacity: .72; }
 .r2-field { position: relative; flex: none; width: 100%; height: clamp(104px, 13vh, 124px); display: flex; align-items: center; justify-content: center; }
 .r2-field.is-rows { padding: 6px 0; box-sizing: border-box; }
 .r2-res { flex: none; width: 100%; max-width: 560px; display: flex; flex-direction: column; align-items: center; min-height: 92px; visibility: hidden; }
@@ -1083,10 +1087,8 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
   flex: none; box-sizing: border-box; width: 100%; max-width: 560px; max-height: 64%; margin: 0 auto; padding: 0 12px;
   overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; color: #f1e4c8;
 }
-/* кубик ещё не лёг: шаг и его кнопки уже знают итог, поэтому их не видно (roll2.js quietSet). «Бросаю сам» — кубик в руке
-   сколько угодно, и пустого места под шаг нет: его даёт зона усилений */
+/* кубик ещё не лёг: шаг и его кнопки уже знают итог, поэтому их не видно (roll2.js quietSet) */
 .r2-layer.is-wait :is(.r2-dock, .r2-ans) { visibility: hidden; }
-.r2-layer.is-wait.is-self .r2-dock { display: none; }
 .r2-layer.is-use.is-wait .r2-foot[data-st='wait'] .r2-btn { visibility: hidden; }
 /* бросок ждёт кнопки «Бросить»: кубика на экране нет (Алексей 2026-12-24), на его месте словами, что бросят */
 .r2-layer.is-wait.is-idle .r2-dock { display: none; }

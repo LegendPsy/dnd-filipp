@@ -8,8 +8,10 @@ import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './buttons.js';
+import { advSwitch } from './kit.js';
 import { plural } from './words.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
+import { formula, dressThrow, flick } from './throw-card.js';
 const stepIcon = (n) => {
     if (n === 'Попадание')
         return stepIc('', '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4"/>');
@@ -20,6 +22,9 @@ const stepIcon = (n) => {
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 export const RAYS = new WeakMap();
+const WIDE = 0.56;
+const RES_H = 108;
+const ROWS_H = 58;
 const FLY_MS = 420;
 const LEAVE_MS = 260;
 let lastPt = (null);
@@ -35,7 +40,7 @@ const el = (tag, cls, text) => {
 };
 let lastScene = null;
 export function mountRoll2(app, opts = {}) {
-    const layer = el('div', 'r2-layer');
+    const layer = el('div', 'r2-layer r3');
     layer.hidden = true;
     layer.setAttribute('role', 'dialog');
     layer.setAttribute('aria-label', 'Бросок');
@@ -50,7 +55,7 @@ export function mountRoll2(app, opts = {}) {
     histB.hidden = true;
     const tileBox = el('div', 'r2-tile ft-new');
     tileBox.hidden = true;
-    const xB = closeBtn((ev) => { ev.stopPropagation(); quitAsk(); }, 'r2-x', 'Закрыть: применение не закончено, сначала спросим');
+    const xB = closeBtn((ev) => { ev.stopPropagation(); xTap(); }, 'r2-x', 'Закрыть');
     xB.hidden = true;
     const track = el('div', 'r2-track');
     track.setAttribute('role', 'img');
@@ -60,15 +65,16 @@ export function mountRoll2(app, opts = {}) {
     const res = el('div', 'r2-res');
     res.setAttribute('aria-live', 'polite');
     const hint = el('p', 'r2-hint');
-    stage.append(head, field, res, hint);
-    const panel = el('div', 'r2-panel');
+    stage.append(field, res, hint);
+    const panel = el('div', 'r2-panel r3-card');
+    const plate = el('i', 'r3-plate');
     const zone = el('section', 'tray-zone r2-zone ft-new');
     zone.setAttribute('aria-label', 'Что можно применить к броску');
     const dock = el('section', 'r2-dock');
     dock.setAttribute('aria-label', 'Шаг применения');
     dock.hidden = true;
     const foot = el('div', 'r2-foot');
-    panel.append(zone, dock, foot);
+    panel.append(plate, head, zone, dock, foot);
     ui.append(stage, panel);
     let cv = (el('canvas', 'r2-cv'));
     const quit = el('div', 'r2-quit');
@@ -100,10 +106,10 @@ export function mountRoll2(app, opts = {}) {
     let sumOf = null;
     let extra = (new Map());
     let moved = false;
-    let part = false;
     let moreFn = (null);
     let moreThrow = false;
     let moreUsed = (new Set());
+    let said = '';
     let answers = (null);
     let keep = false;
     let use = (null);
@@ -122,62 +128,191 @@ export function mountRoll2(app, opts = {}) {
         if (list.some((m) => m.attributeName !== 'class' || bare(m.oldValue) !== bare((m.target).getAttribute('class'))))
             footSoon();
     };
+    let capNow = Infinity;
     const mo = typeof MutationObserver === 'function' ? new MutationObserver(changed) : null;
+    const descFit = () => {
+        const l = zone.classList.contains('is-desc') && !layer.classList.contains('is-idle') ? res.querySelector('.r2-line') : null;
+        const free = l ? layer.getBoundingClientRect().bottom - l.getBoundingClientRect().bottom - 6 : 0;
+        panel.style.maxHeight = l ? `${Math.max(280, free)}px` : '';
+        layer.classList.toggle('is-tight', !!l && panel.getBoundingClientRect().top < res.getBoundingClientRect().bottom - 4);
+    };
+    panel.addEventListener('click', (e) => {
+        var _a, _b, _c, _d;
+        const t = (_d = (_c = (_b = (_a = (e.target)) === null || _a === void 0 ? void 0 : _a.closest) === null || _b === void 0 ? void 0 : _b.call(_a, 'button')) === null || _c === void 0 ? void 0 : _c.textContent) === null || _d === void 0 ? void 0 : _d.trim();
+        if ((t !== 'Попал' && t !== 'Мимо') || curRolls.length !== 1)
+            return;
+        said = t === 'Попал' ? 'попали' : 'мимо';
+        const t0 = turn;
+        const fn0 = moreFn;
+        setTimeout(() => {
+            var _a;
+            if (!open || turn !== t0 || !said || ((_a = curRolls[0]) === null || _a === void 0 ? void 0 : _a.kind) !== 'attack')
+                return;
+            const m0 = res.querySelector('.r2-mean');
+            if (m0)
+                m0.textContent = `Мастер сказал: ${said}`;
+            if (moreFn && moreFn !== fn0 && !rayHit()) {
+                drawLanded();
+                return;
+            }
+            zone.replaceChildren();
+            tools = [];
+            drawTaps();
+        }, 0);
+    }, true);
+    if (typeof MutationObserver === 'function')
+        new MutationObserver(descFit).observe(zone, { attributes: true, attributeFilter: ['class'] });
     const rays = () => (use && RAYS.get(use.flow)) || null;
     const rayHit = () => { var _a; return !!rays() && !!((_a = cur === null || cur === void 0 ? void 0 : cur.cmd) === null || _a === void 0 ? void 0 : _a.ray); };
     let idle = (null);
     const inHand = () => !!idle || !!(t3 === null || t3 === void 0 ? void 0 : t3.holding);
-    const idleSay = () => {
-        var _a, _b;
-        (_a = field.querySelector('.r2-idle')) === null || _a === void 0 ? void 0 : _a.remove();
-        const mod = (m) => (m ? ` ${m < 0 ? '−' : '+'} ${Math.abs(m)}` : '');
-        const plus = (e) => (e.plus || []).filter((p) => p.d).map((p) => ` ${p.v < 0 ? '−' : '+'} 1к${p.d}`).join('');
-        const lines = [];
-        let sub = '';
-        const twenty = curRolls.filter((e) => D20.has(e.kind));
-        for (const e of twenty) {
-            const n = e.dice.length;
-            const fate = e.fate === true, l = `${fate ? e.dice[0].v : `${n}к20`}${mod(e.mod)}${plus(e)}`;
-            if (!lines.includes(l))
-                lines.push(l);
-            if (fate)
-                sub = 'число знамения вместо к20';
-            if (n > 1)
-                sub = e.adv < 0 ? 'берём меньший' : 'берём больший';
-        }
-        if (twenty.length > 1)
-            sub = [`${twenty.length} ${plural(twenty.length, 'бросок', 'броска', 'бросков')}`, sub].filter(Boolean).join(', ');
-        const by = new Map();
-        let m = 0;
-        for (const e of curRolls.filter((x) => !D20.has(x.kind))) {
-            for (const d of [...e.dice, ...(e.plus || []).filter((p) => p.d)])
-                by.set(d.d, (by.get(d.d) || 0) + 1);
-            m += e.mod || 0;
-        }
-        if (by.size)
-            lines.push([...by].map(([d, n]) => `${n}к${d}`).join(' + ') + mod(m));
-        const box = el('div', 'r2-idle');
-        if (rayHit())
-            box.append(el('span', 'r2-idle-n', (_b = rays()) === null || _b === void 0 ? void 0 : _b.name(0)));
-        for (const l of lines)
-            box.append(el('b', '', l.replace(/ ([+−]) /g, '\u00a0$1\u00a0')));
-        if (sub)
-            box.append(el('span', '', sub));
-        field.append(box);
-    };
+    const idleSay = () => footSet('cancel');
     const clearIdle = () => {
         var _a;
         (_a = field.querySelector('.r2-idle')) === null || _a === void 0 ? void 0 : _a.remove();
         layer.classList.remove('is-idle');
     };
-    const throwNow = () => {
+    const throwNow = (k = 0) => {
         const go = idle;
         if (!go || !open || landed)
             return;
         idle = null;
+        power = k;
         clearIdle();
         go();
     };
+    let power = 0;
+    let solo = null;
+    let armed = (null);
+    let forgot = false;
+    let thrown = false;
+    let stepVals = [];
+    const calm = () => !!(matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const peek = () => head.offsetHeight + 20 + (parseFloat(getComputedStyle(foot).paddingBottom) || 0) * 0;
+    const snap = () => {
+        var _a;
+        if (armed) {
+            const a = armed;
+            armed = null;
+            return a;
+        }
+        if (!open || layer.classList.contains('is-fold') || !layer.classList.contains('is-open'))
+            return null;
+        const node = (panel.cloneNode(true));
+        (_a = node.getAnimations) === null || _a === void 0 ? void 0 : _a.call(node).forEach((a) => a.cancel());
+        return { node, rect: panel.getBoundingClientRect() };
+    };
+    let laying = false;
+    let ghost = null;
+    function fold(was) {
+        const L = layer.getBoundingClientRect();
+        const h = panel.offsetHeight;
+        const y1 = Math.max(0, h - peek());
+        layer.classList.add('is-fold');
+        panel.style.transform = `translateY(${y1}px)`;
+        ghost === null || ghost === void 0 ? void 0 : ghost.remove();
+        ghost = null;
+        if (!was || calm())
+            return;
+        const top = was.rect.top - L.top;
+        const go = { duration: 230, easing: 'cubic-bezier(.45, .05, .25, 1)' };
+        panel.animate([{ transform: `translateY(${top - (L.height - h)}px)` }, { transform: `translateY(${y1}px)` }], go);
+        panel.animate([{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 170 });
+        const g = was.node;
+        g.classList.add('r3-ghost');
+        g.setAttribute('aria-hidden', 'true');
+        g.inert = true;
+        Object.assign(g.style, { left: `${was.rect.left - L.left}px`, top: `${top}px`, width: `${was.rect.width}px`, height: `${was.rect.height}px`, transform: 'none' });
+        ui.insertBefore(g, panel);
+        ghost = g;
+        g.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${L.height - peek() - top}px)` }], { ...go, fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+    }
+    function lift() {
+        if (!layer.classList.contains('is-fold'))
+            return;
+        const y = Math.max(0, panel.offsetHeight - peek());
+        layer.classList.remove('is-fold');
+        panel.style.transform = '';
+        ghost === null || ghost === void 0 ? void 0 : ghost.remove();
+        ghost = null;
+        if (!calm())
+            panel.animate([{ transform: `translateY(${y}px)` }, { transform: 'translateY(0)' }], { duration: 240, easing: 'cubic-bezier(.2, .75, .25, 1)' });
+    }
+    function hold3(was) {
+        panel.style.transform = '';
+        const down = layer.classList.contains('is-fold');
+        layer.classList.remove('is-fold');
+        if (calm())
+            return;
+        const L = layer.getBoundingClientRect();
+        const h = panel.offsetHeight;
+        const y = was && !down ? was.top - L.top - (L.height - h) : down ? h - peek() : h;
+        if (Math.abs(y) > 1)
+            panel.animate([{ transform: `translateY(${y}px)` }, { transform: 'translateY(0)' }], { duration: 230, easing: 'cubic-bezier(.2, .75, .25, 1)' });
+        if (was)
+            for (const n of [zone, dock, foot])
+                n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+    }
+    const setTable = () => {
+        const H = ui.clientHeight;
+        const own = topPad() + tableNeed(curRolls) + 10;
+        panel.style.setProperty('--r3-max', `${Math.floor(H - Math.min(H * 0.5, own))}px`);
+        fitEach();
+        stage.style.height = `${H - panel.offsetHeight}px`;
+        const low = topPad() + (H - panel.offsetHeight - topPad() + tableNeed(curRolls)) / 2 + 8;
+        panel.style.setProperty('--r3-max', `${Math.floor(Math.max(panel.offsetHeight, H - low))}px`);
+    };
+    const topPad = () => parseFloat(getComputedStyle(stage).paddingTop) || 10;
+    const tableNeed = (rolls) => { const f = fitOf(rolls); return f.need(f.R) + (f.rows ? rowsH(rolls) : RES_H); };
+    const rowsH = (rolls) => (rayHit() && rolls.every((e) => e.kind === 'attack') ? 14 : ROWS_H);
+    const fitEach = () => {
+        panel.classList.remove('no-rest');
+        if (panel.classList.contains('is-each') && zone.scrollHeight > zone.clientHeight + 2)
+            panel.classList.add('no-rest');
+    };
+    function layLanded() {
+        laying = true;
+        landed = true;
+        try {
+            footSet('close');
+            drawLanded();
+        }
+        finally {
+            landed = false;
+            laying = false;
+        }
+        foot.dataset.st = 'wait';
+        for (const b of ([...foot.children]))
+            b.disabled = true;
+        useTrack();
+        setTable();
+    }
+    function hop(x, y, k) {
+        if (calm() || k < 0.05)
+            return;
+        const c = cv.getBoundingClientRect();
+        if (!hopSet)
+            hopSet = [...app.querySelectorAll('.ft-card, .side2 button, .hd-btn, .res-tile, .tk-card, .ch-tile, .slots i, .ft-now, .foot-b')].filter((n) => !layer.contains(n)).map((n) => ({ n, r: n.getBoundingClientRect() }))
+                .filter((o) => o.r.width > 24 && o.r.height > 14 && o.r.width < c.width * 0.98 && o.r.bottom > c.top && o.r.top < c.bottom);
+        for (const { n, r } of hopSet) {
+            const dx = Math.max(r.left - c.left - x, 0, x - (r.right - c.left));
+            const dy = Math.max(r.top - c.top - y, 0, y - (r.bottom - c.top));
+            const d = Math.hypot(dx, dy);
+            const a = 7 * k * Math.exp(-d / 95);
+            if (a < 0.6)
+                continue;
+            const side = Math.sign((r.left + r.right) / 2 - c.left - x) || 1;
+            const turn = side * a * 0.16;
+            n.animate([
+                { transform: 'translateY(0) rotate(0deg)' },
+                { transform: `translateY(${-a}px) rotate(${turn}deg)`, offset: 0.3, easing: 'cubic-bezier(.5, 0, .9, .5)' },
+                { transform: 'translateY(0) rotate(0deg)', offset: 0.62 },
+                { transform: `translateY(${-a * 0.22}px) rotate(${-turn * 0.2}deg)`, offset: 0.78 },
+                { transform: 'translateY(0) rotate(0deg)' },
+            ], { duration: 250, delay: d / 1.5, easing: 'cubic-bezier(.15, .6, .4, 1)', composite: 'add' });
+        }
+    }
+    let hopSet = null;
     const hurry = (rolls) => {
         if (!use || rolls.some((e) => D20.has(e.kind)))
             return false;
@@ -197,11 +332,19 @@ export function mountRoll2(app, opts = {}) {
         layer.classList.toggle('is-wait', on);
         if (!on)
             layer.classList.remove('is-idle');
-        layer.classList.toggle('is-self', on && rollWay() === 'self');
         (_a = opts.quiet) === null || _a === void 0 ? void 0 : _a.call(opts, on, !!use);
     };
     const button = (main, cls, text, go) => (main ? deedBtn : softBtn)(text, (ev) => { ev.stopPropagation(); go(); }, cls);
-    const throwBtn = (text = 'Бросить') => button(true, 'r2-btn r2-throw', text, throwNow);
+    const throwBtn = (pre = '') => {
+        const f = formula(curRolls);
+        const b = button(true, 'r2-btn r2-throw', '', () => throwNow());
+        if (pre)
+            dressThrow(b, `Бросить ${pre}`, f.t);
+        else
+            dressThrow(b, `${f.do} ${f.dmg ? 'урон ' : ''}${f.t}`, f.sub);
+        flick(b, throwNow);
+        return b;
+    };
     const footSet = (st) => {
         foot.dataset.st = st;
         if (use) {
@@ -211,24 +354,13 @@ export function mountRoll2(app, opts = {}) {
         }
         foot.replaceChildren();
         histB.hidden = st !== 'close' || !opts.history;
+        xB.hidden = st !== 'cancel';
         if (st === 'cancel') {
-            const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-                if (!inHand() || landed)
-                    return;
-                const u = undo;
-                undo = null;
-                close();
-                u === null || u === void 0 ? void 0 : u();
-            });
-            b.disabled = !undo;
-            if (undo || !idle)
-                foot.append(b);
-            if (idle)
-                foot.append(throwBtn());
+            foot.append(throwBtn());
             return;
         }
         if (opts.back) {
-            const b = button(false, 'r2-btn r2-back', 'Назад', () => {
+            const b = button(false, 'r2-btn r2-back', 'Отменить', () => {
                 var _a;
                 if (!open || !landed)
                     return;
@@ -275,14 +407,21 @@ export function mountRoll2(app, opts = {}) {
         mo === null || mo === void 0 ? void 0 : mo.disconnect();
         quit.hidden = true;
         layer.classList.remove('is-open');
+        if (!calm())
+            panel.animate([{ transform: panel.style.transform || 'translateY(0)' }, { transform: `translateY(${panel.offsetHeight + 20}px)` }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
         layer.classList.add('is-leaving');
         t3 === null || t3 === void 0 ? void 0 : t3.gather(0.22);
         layer.classList.add('is-gone');
+        setTimeout(() => { if (!open)
+            app.classList.remove('has-roll3'); }, LEAVE_MS + 120);
         setTimeout(() => {
             if (open)
                 return;
             layer.hidden = true;
-            layer.classList.remove('is-leaving', 'is-gone');
+            layer.classList.remove('is-leaving', 'is-gone', 'is-fold', 'is-hold');
+            panel.getAnimations().forEach((a) => a.cancel());
+            panel.style.transform = '';
+            ghost === null || ghost === void 0 ? void 0 : ghost.remove();
             useClear();
             t3 === null || t3 === void 0 ? void 0 : t3.clear();
         }, LEAVE_MS);
@@ -316,7 +455,10 @@ export function mountRoll2(app, opts = {}) {
         if (t)
             tileBox.replaceChildren(t);
         answers = null;
-        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step', 'data-step-more'] });
+        stepVals = [];
+        trackKey = '';
+        track.replaceChildren();
+        mo === null || mo === void 0 ? void 0 : mo.observe(dock, { subtree: true, childList: true, attributes: true, attributeOldValue: true, attributeFilter: ['class', 'disabled', 'hidden', 'data-pend', 'data-step'] });
         useTrack();
     }
     const usePend = () => !!dock.querySelector('[data-pend="1"]');
@@ -327,15 +469,15 @@ export function mountRoll2(app, opts = {}) {
         foot.replaceChildren();
         histB.hidden = true;
         const pend = usePend();
-        xB.hidden = st === 'cancel' || (!pend && st === 'close');
+        xB.hidden = !pend && st === 'close';
         foot.classList.remove('is-many');
         const R = rays();
         if (st === 'cancel' && idle && R && rayHit()) {
             const left = R.n - R.cur;
             xB.hidden = false;
-            foot.append(throwBtn(`Бросить луч ${R.cur + 1}`));
+            foot.append(throwBtn(`луч ${R.cur + 1}`));
             if (left > 1)
-                foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Бросить оба вместе' : `Бросить все ${left} вместе`) : left === 2 ? 'Оба оставшихся вместе' : `Остальные ${left} вместе`, () => {
+                foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Оба вместе' : 'Все вместе') : left === 2 ? 'Оба вместе' : 'Все вместе', () => {
                     var _a;
                     if (!idle || landed)
                         return;
@@ -346,37 +488,11 @@ export function mountRoll2(app, opts = {}) {
             return;
         }
         if (st === 'cancel') {
-            const b = button(false, 'r2-btn r2-cancel', 'Отменить бросок', () => {
-                if (!inHand() || landed || !undo)
-                    return;
-                const u = undo;
-                undo = null;
-                idle = null;
-                clearIdle();
-                turn++;
-                t3 === null || t3 === void 0 ? void 0 : t3.gather();
-                lying = [];
-                curRolls = [];
-                cur = null;
-                clearRes();
-                hint.textContent = 'Бросок отменён';
-                zone.replaceChildren();
-                zone.classList.remove('is-desc', 'has-why', 'is-landed');
-                foot.dataset.st = 'close';
-                quietSet(false);
-                u();
-                if (use && open)
-                    useFoot();
-            });
-            b.disabled = !undo;
-            if (undo || !idle)
-                foot.append(b);
-            if (idle)
-                foot.append(throwBtn());
+            foot.append(throwBtn());
             return;
         }
         const wait = st === 'wait';
-        const gos = ([...dock.querySelectorAll('button.go')]).filter((g) => !g.closest('[hidden], .fix, .ft-offer'));
+        const gos = ([...dock.querySelectorAll('button.go')]).filter((g) => !g.closest('[hidden], .fix, .ft-offer, .r3-rest'));
         for (const g of gos) {
             const main = pend && !g.classList.contains('go-soft') && g === gos.find((x) => !x.classList.contains('go-soft'));
             const b = button(main, 'r2-btn r2-step', (g.querySelector('.use-btn-t') || g).textContent || '', () => {
@@ -385,6 +501,12 @@ export function mountRoll2(app, opts = {}) {
                 g.click();
             });
             b.disabled = wait || g.disabled;
+            if (g.classList.contains('r3-go')) {
+                b.classList.add('r3-go');
+                const w = g.querySelector('.use-btn-t');
+                if (w)
+                    b.replaceChildren(w.cloneNode(true));
+            }
             foot.append(b);
         }
         if (!pend) {
@@ -404,6 +526,16 @@ export function mountRoll2(app, opts = {}) {
     }
     let trackKey = '';
     function rayTrack(R) {
+        track.classList.toggle('is-four', R.n === 4);
+        track.classList.toggle('is-lots', R.n > 4);
+        if (R.n > 4) {
+            trackKey = 'lots';
+            track.hidden = false;
+            const say = `${Math.min(R.n, R.at() + 1)} из ${R.n}`;
+            track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', 'луч'));
+            track.setAttribute('aria-label', `Луч ${say}`);
+            return;
+        }
         const key = 'rays' + R.n;
         if (key !== trackKey) {
             trackKey = key;
@@ -436,12 +568,19 @@ export function mountRoll2(app, opts = {}) {
         var _a, _b;
         const R = rays();
         track.classList.toggle('is-rays', !!R);
+        if (!R)
+            track.classList.remove('is-four', 'is-lots');
         if (R) {
             rayTrack(R);
             return;
         }
-        const more = (_a = (dock.querySelector('[data-step-more]'))) === null || _a === void 0 ? void 0 : _a.dataset.stepMore;
-        const steps = [...((use === null || use === void 0 ? void 0 : use.steps) || []), ...(more ? [more] : [])];
+        const steps = (use === null || use === void 0 ? void 0 : use.steps) || [];
+        if (landed && !laying && curRolls.length) {
+            const k = curRolls[0].kind;
+            const at0 = k === 'attack' ? steps.indexOf('Попадание') : k === 'dmg' ? steps.indexOf('Урон') : -1;
+            if (at0 >= 0)
+                stepVals[at0] = String(k === 'dmg' ? ((_a = sumOf === null || sumOf === void 0 ? void 0 : sumOf.total) !== null && _a !== void 0 ? _a : curRolls.reduce((a, e) => a + e.total, 0)) : curRolls[0].total);
+        }
         track.hidden = steps.length < 2;
         if (track.hidden)
             return;
@@ -468,6 +607,23 @@ export function mountRoll2(app, opts = {}) {
             const ok = i < at || (done && i === at);
             stepMark(b, { now: i === at && !done, done: ok });
             (_a = segs[i]) === null || _a === void 0 ? void 0 : _a.classList.toggle('is-on', i < at);
+            const v = stepVals[i];
+            const n = b.querySelector('.ray-num');
+            if (v !== undefined) {
+                if (n)
+                    n.textContent = v;
+                else {
+                    const ic = b.querySelector('.st-ic');
+                    const num = el('b', 'ray-num', v);
+                    if (ic)
+                        ic.replaceWith(num);
+                    else
+                        b.prepend(num);
+                }
+            }
+            else if (n)
+                n.replaceWith(stepIcon(steps[i]));
+            b.classList.toggle('is-num', v !== undefined);
         });
         track.setAttribute('aria-label', `Шаг ${Math.min(at + 1, steps.length)} из ${steps.length}: ${steps[Math.min(at, steps.length - 1)]}`);
     }
@@ -476,7 +632,7 @@ export function mountRoll2(app, opts = {}) {
         const u = use;
         if (!u || !open)
             return;
-        const held = idle && undo;
+        const held = inHand() && undo;
         const R = rays();
         if (R)
             R.dead = true;
@@ -489,6 +645,26 @@ export function mountRoll2(app, opts = {}) {
         }
         (_b = opts.done) === null || _b === void 0 ? void 0 : _b.call(opts);
         (_c = u.done) === null || _c === void 0 ? void 0 : _c.call(u);
+    }
+    function xTap() {
+        if (!open || (layer.classList.contains('is-fold') && !layer.classList.contains('is-hold')))
+            return;
+        if (inHand() && !thrown) {
+            if (use) {
+                useEnd('undo');
+                return;
+            }
+            const u = undo;
+            undo = null;
+            idle = null;
+            close();
+            u === null || u === void 0 ? void 0 : u();
+            return;
+        }
+        if (use)
+            quitAsk();
+        else
+            leave();
     }
     function quitAsk() {
         if (!use || !open)
@@ -580,7 +756,7 @@ export function mountRoll2(app, opts = {}) {
             return;
         e.preventDefault();
         (_a = stage.setPointerCapture) === null || _a === void 0 ? void 0 : _a.call(stage, e.pointerId);
-        footSet('wait');
+        layer.classList.remove('is-hold');
         hint.textContent = '';
     });
     stage.addEventListener('pointermove', (e) => {
@@ -601,7 +777,7 @@ export function mountRoll2(app, opts = {}) {
     const aim = (one = false) => {
         const c = cv.getBoundingClientRect();
         const f = field.getBoundingClientRect();
-        return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(Math.min(f.width, 440) / 2 - 62, one ? 56 : Infinity)), ry: Math.max(14, f.height / 2 - 54) };
+        return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(Math.min(f.width, 440) / 2 - 62, one ? 22 : Infinity)), ry: Math.max(10, f.height / 2 - 32) };
     };
     const applyNow = (change) => {
         var _a, _b;
@@ -615,8 +791,6 @@ export function mountRoll2(app, opts = {}) {
         }
         if (!inHand())
             return 'Кубик уже летит';
-        if (part)
-            return 'Сначала бросьте кубик, который в руке';
         const r = (_b = opts.boost) === null || _b === void 0 ? void 0 : _b.apply(cur, change);
         return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
     };
@@ -657,15 +831,42 @@ export function mountRoll2(app, opts = {}) {
         return rest;
     };
     const ownDice = (of) => curRolls.flatMap((e, ri) => (e.kind === 'dmg' && (of === undefined || e.of === of) ? e.dice.map((d, di) => { var _a; return ({ ri, di, v: d.v, sides: d.d, die: (_a = curGroups[ri]) === null || _a === void 0 ? void 0 : _a[di] }); }) : []));
+    const tableDice = () => curRolls.flatMap((e, ri) => e.dice.map((d, di) => { var _a; return ({ ref: `${ri}:${di}`, ri, di, v: d.v, sides: d.d, die: (_a = curGroups[ri]) === null || _a === void 0 ? void 0 : _a[di] }); }));
+    const canOf = (it) => new Set(it.pick.refs ? [...it.pick.refs.keys()] : ownDice(it.pick.of).map((o) => `${o.ri}:${o.di}`));
+    let tools = ([]);
+    let touched = '';
+    function gather20(list, ri) {
+        const insp = list.filter((x) => /^insp:\d+(@\d+)?$/.test(x.key));
+        tools = [];
+        let out = list;
+        if (insp.length) {
+            const one = { ...insp[0], key: 'insp-d20', what: 'перебросить один кубик', text: insp[0].text.replace(/^На к20 выпало \d+\. /, ''), pick: { max: 1, refs: new Map(insp.map((x) => [`${ri}:${parseInt(x.key.slice(5), 10)}`, x])) } };
+            out = list.filter((x) => !insp.includes(x) || x === insp[0]).map((x) => (x === insp[0] ? one : x));
+            tools.push({ it: one, can: canOf(one) });
+        }
+        for (const x of list) {
+            const m = /^take:(\d+):/.exec(x.key);
+            if (m)
+                tools.push({ it: x, can: new Set([`${ri}:${m[1]}`]) });
+        }
+        return out;
+    }
+    const pickApi = {
+        on: (it, go) => pickOn(it, go),
+        apply: () => applyPick(),
+        again: () => { picking = null; touched = ''; drawLanded(); paint(curRolls, curGroups); drawTaps(); },
+    };
     function drawTaps() {
-        var _a, _b;
+        var _a;
         (_a = field.querySelector('.r2-taps')) === null || _a === void 0 ? void 0 : _a.remove();
-        const it = landed && !moved ? (picking === null || picking === void 0 ? void 0 : picking.it) || ((_b = model === null || model === void 0 ? void 0 : model.items) === null || _b === void 0 ? void 0 : _b.find((x) => x.pick)) : null;
-        if (!it || !t3)
+        if (!landed || laying || !t3)
+            return;
+        const can = picking ? canOf(picking.it) : new Set(tools.flatMap((t) => [...t.can]));
+        if (!can.size)
             return;
         const c = cv.getBoundingClientRect();
         const f = field.getBoundingClientRect();
-        const at = ownDice(it.pick.of).map((o) => ({ ...o, p: o.die ? t3 === null || t3 === void 0 ? void 0 : t3.look(o.die) : null }));
+        const at = tableDice().filter((o) => can.has(o.ref)).map((o) => ({ ...o, p: o.die ? t3 === null || t3 === void 0 ? void 0 : t3.look(o.die) : null }));
         const box = el('div', 'r2-taps');
         at.forEach((o, n) => {
             if (!o.p)
@@ -677,117 +878,225 @@ export function mountRoll2(app, opts = {}) {
             b.type = 'button';
             if (w < 44)
                 b.dataset.small = 'кубики лежат тесно';
-            b.dataset.n = String(n);
-            b.setAttribute('aria-pressed', String(!!(picking === null || picking === void 0 ? void 0 : picking.chosen.has(n))));
+            b.dataset.ref = o.ref;
+            b.setAttribute('aria-pressed', String(!!(picking === null || picking === void 0 ? void 0 : picking.chosen.has(o.ref))));
             b.setAttribute('aria-label', `Кубик к${o.sides}, выпало ${o.v}: перебросить`);
             Object.assign(b.style, { left: `${p.x + c.left - f.left - w / 2}px`, top: `${p.y + c.top - f.top - w / 2}px`, width: `${w}px`, height: `${w}px` });
-            b.addEventListener('click', (ev) => { ev.stopPropagation(); pickDie(n); });
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); pickDie(o.ref); });
             box.append(b);
         });
         field.append(box);
     }
     function pickOn(it, go) {
-        picking = { it, chosen: new Set(), go };
+        const can = canOf(it);
+        picking = { it, chosen: new Set(can.has(touched) ? [touched] : can.size === 1 ? can : []), go };
+        touched = '';
         drawTaps();
         pickSay();
     }
-    function pickDie(n) {
+    function pickDie(ref) {
+        var _a;
         if (!landed || foot.dataset.st === 'wait')
             return;
-        const step = () => {
-            var _a, _b;
-            const it = (_a = model === null || model === void 0 ? void 0 : model.items) === null || _a === void 0 ? void 0 : _a.find((x) => x.pick);
-            (_b = (it && zone.querySelector(`.tb-item[data-key="${CSS.escape(it.key)}"]`))) === null || _b === void 0 ? void 0 : _b.click();
-        };
-        if (!picking)
-            step();
-        if (!picking) {
-            drawLanded();
-            step();
-        }
-        if (!picking)
+        if (picking) {
+            const { chosen, it } = picking;
+            if (chosen.has(ref))
+                chosen.delete(ref);
+            else {
+                if (chosen.size >= it.pick.max)
+                    chosen.delete([...chosen][0]);
+                chosen.add(ref);
+            }
+            pickSay();
             return;
-        const { chosen, it } = picking;
-        if (chosen.has(n))
-            chosen.delete(n);
-        else {
-            if (chosen.size >= it.pick.max)
-                chosen.delete([...chosen][0]);
-            chosen.add(n);
         }
-        pickSay();
+        if (zone.classList.contains('is-desc'))
+            drawLanded();
+        const fit = tools.filter((t) => t.can.has(ref));
+        if (!fit.length)
+            return;
+        const was = panel.getBoundingClientRect();
+        touched = ref;
+        if (fit.length === 1) {
+            (_a = (zone.querySelector(`.tb-item[data-key="${CSS.escape(fit[0].it.key)}"]`))) === null || _a === void 0 ? void 0 : _a.click();
+            touched = '';
+        }
+        else {
+            const o = tableDice().find((x) => x.ref === ref);
+            zone.replaceChildren();
+            zone.classList.remove('has-why');
+            zone.classList.add('is-desc');
+            zone.append(zoneUp(pickApi.again), el('p', 'tb-pick', `Что сделать с кубиком «${o === null || o === void 0 ? void 0 : o.v}»?`));
+            drawAfter(zone, fit.map((t) => ({ ...t.it, cost: t.it.cost || [] })), (x) => playMore(x), pickApi);
+            paint(curRolls, curGroups);
+            if (o === null || o === void 0 ? void 0 : o.die)
+                t3 === null || t3 === void 0 ? void 0 : t3.tone(o.die, 'gold');
+        }
+        if (Math.abs(panel.getBoundingClientRect().top - was.top) > 1)
+            hold3(was);
     }
     function pickSay() {
         if (!picking)
             return;
         const { it, chosen, go } = picking;
         paint(curRolls, curGroups);
-        ownDice(it.pick.of).forEach((o, n) => { if (o.die && chosen.has(n))
-            t3 === null || t3 === void 0 ? void 0 : t3.tone(o.die, 'gold'); });
+        for (const o of tableDice())
+            if (o.die && chosen.has(o.ref))
+                t3 === null || t3 === void 0 ? void 0 : t3.tone(o.die, 'gold');
         for (const b of ([...field.querySelectorAll('.r2-die')]))
-            b.setAttribute('aria-pressed', String(chosen.has(Number(b.dataset.n))));
+            b.setAttribute('aria-pressed', String(chosen.has(b.dataset.ref || '')));
         const k = chosen.size;
-        go.textContent = k ? `Перебросить ${k} ${plural(k, 'кубик', 'кубика', 'кубиков')}` : 'Выберите кубики';
+        go.textContent = k ? `Перебросить ${k} ${plural(k, 'кубик', 'кубика', 'кубиков')}` : it.pick.max === 1 ? 'Выберите кубик' : 'Выберите кубики';
         go.disabled = !k;
     }
     function applyPick() {
         if (!picking || !picking.chosen.size)
-            return 'Нажмите на кубики, которые перебросить';
+            return 'Нажмите на кубик, который перебросить';
         const { it, chosen } = picking;
-        const redice = [...chosen].sort((a, b) => a - b);
+        if (it.pick.refs) {
+            const one = it.pick.refs.get([...chosen][0]);
+            picking = null;
+            return playMore(one);
+        }
         const own = ownDice(it.pick.of);
-        again3 = new Set(redice.map((n) => `${own[n].ri}:${own[n].di}`));
+        const redice = own.map((o, n) => (chosen.has(`${o.ri}:${o.di}`) ? n : -1)).filter((n) => n >= 0);
+        again3 = new Set(chosen);
         const no = applyNow(it.key === 'insp-die' ? { die: own[redice[0]] } : { add: { ...it, patch: { ...it.patch, redice } } });
         again3 = null;
         return no;
     }
+    let advTurn = false;
     function rayZone() {
-        var _a;
+        var _a, _b, _c, _d, _e;
         const R = rays();
         if (!R)
             return;
         const many = curRolls.length > 1;
+        picking = null;
+        tools = [];
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why');
         zone.classList.add('is-landed');
-        [...field.querySelectorAll('.r2-row')].forEach((x, i) => x.classList.toggle('is-sel', many && R.sel === i));
+        panel.classList.toggle('is-each', many);
+        if (many)
+            rayMarks(R);
         if (many && R.sel === null) {
-            zone.append(el('p', 'tb-calm', R.any() ? 'Коснитесь кубика: увидите, что ещё можно сделать с этим лучом' : 'Изменить эти броски уже нечем'));
+            zone.append(el('p', 'ray-back', 'Ошиблись с ответом? Коснитесь кубика этого луча'));
+            paint(curRolls, curGroups);
+            drawTaps();
             return;
         }
         const i = many ? (R.sel) : 0;
-        if (many) {
-            zone.append(zoneUp(() => { R.sel = null; rayZone(); }, 'Ко всем лучам'));
-            zone.append(el('p', 'ray-say', `${R.name(i)}: выпало ${(_a = curRolls[i]) === null || _a === void 0 ? void 0 : _a.total}`));
-        }
-        const list = R.items(i).filter((it) => !moreUsed.has(it.key));
-        if (!list.length)
-            zone.append(el('p', 'tb-calm', R.closed(i) ? 'Мастер уже ответил про этот луч: менять бросок поздно' : 'Изменить этот бросок больше нечем'));
-        else
-            zone.append(el('p', 'tb-mode-l', 'Можно, пока мастер не ответил'));
-        drawAfter(zone, list, playMore);
+        const e = R.roll(i);
+        if (many)
+            zone.append(el('p', 'ray-say', (e === null || e === void 0 ? void 0 : e.crit) ? `${R.name(i)}: крит, кости урона вдвое` : (e === null || e === void 0 ? void 0 : e.fumble) ? `${R.name(i)}: единица, это промах` : `${R.name(i)}: назовите мастеру ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''}`));
+        const list = gather20(R.items(i).filter((it) => !moreUsed.has(it.key)), i);
+        if (e && !e.crit && !e.luck && !e.fate && !R.closed(i) && !said)
+            zone.append(advRow((_e = (_c = (_b = e.word) !== null && _b !== void 0 ? _b : cur === null || cur === void 0 ? void 0 : cur.adv) !== null && _c !== void 0 ? _c : (_d = cur === null || cur === void 0 ? void 0 : cur.cmd) === null || _d === void 0 ? void 0 : _d.adv) !== null && _e !== void 0 ? _e : 0, (v) => rayAdv(e.id, v)));
+        drawAfter(zone, list, playMore, pickApi);
+        paint(curRolls, curGroups);
+        if (!laying)
+            fitEach();
+        drawTaps();
+    }
+    function rayMarks(R) {
+        field.querySelectorAll('.r2-row.is-ray').forEach((x, k) => {
+            const w = R.say(k);
+            x.classList.toggle('is-sel', R.sel === k);
+            x.classList.toggle('is-lost', w === 'мимо');
+            const n = x.querySelector('.r2-row-n');
+            if (n)
+                n.replaceChildren(R.name(k), ...(w ? [el('b', 'ray-word', w)] : []));
+        });
+        useTrack();
+    }
+    function rayAdv(roll, adv) {
+        var _a, _b;
+        if (!open || !landed)
+            return;
+        moreThrow = true;
+        advTurn = true;
+        const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, { t: 'roll.adv', roll, adv });
+        moreThrow = false;
+        advTurn = false;
+        if (r === null || r === void 0 ? void 0 : r.no)
+            hint.textContent = r.no.n;
     }
     function drawLanded() {
-        var _a;
+        var _a, _b, _c, _d, _e, _f, _g;
         if (!opts.boost)
             return;
+        panel.classList.remove('is-each');
         if (rayHit() && ((_a = curRolls[0]) === null || _a === void 0 ? void 0 : _a.kind) === 'attack') {
             rayZone();
             return;
         }
+        picking = null;
+        tools = [];
         let list = ([]);
         try {
             list = ((moreFn === null || moreFn === void 0 ? void 0 : moreFn()) || []).filter((it) => !moreUsed.has(it.key));
         }
-        catch (_b) {
+        catch (_h) {
             list = [];
         }
+        const d20 = curRolls.length > 0 && curRolls.every((e) => D20.has(e.kind));
         if (moved)
             drawBoostDone(zone, model);
-        else
+        else {
+            const raw = list.slice();
             list = drawZone(list);
+            if (d20)
+                list = raw;
+        }
         zone.classList.add('is-landed');
+        if (d20) {
+            const m = (model);
+            const late = !moved && m && !said ? m.items.filter((x) => x.spend) : [];
+            const done = ((_b = m === null || m === void 0 ? void 0 : m.on) === null || _b === void 0 ? void 0 : _b.filter((x) => !x.hide)) || [];
+            if (!moved && m) {
+                m.items = late;
+                m.asks = [];
+                m.on = [];
+            }
+            const lit = m && !moved ? advOf(m).by : [];
+            const used = done.map((x) => x.n).filter((n) => !lit.includes(n));
+            const say = used.length ? `В этом броске: ${used.join(', ')}` : '';
+            zone.replaceChildren();
+            zone.classList.remove('is-desc', 'has-why');
+            const crit = curRolls.some((e) => e.crit && (e.kind === 'attack' || e.kind === 'death'));
+            if (say)
+                zone.append(el('p', 'r3-used', say));
+            if (crit)
+                list = [];
+            if (curRolls.length === 1)
+                list = gather20(list, 0);
+            drawAfter(zone, [...late.map((x) => ({ ...x, cost: x.cost || [], late: true })), ...list], (it) => ((it).late ? applyNow({ add: it }) : playMore(it)), pickApi);
+            const e0 = curRolls.length === 1 ? curRolls[0] : null;
+            if (!moved && m && !crit && !said)
+                zone.prepend(forgotRow(m, done));
+            else if (moved && (e0 === null || e0 === void 0 ? void 0 : e0.id) && ((_c = e0.dice) === null || _c === void 0 ? void 0 : _c.length) && !crit && !said && !e0.luck && !e0.fate)
+                zone.prepend(advRow((_g = (_e = (_d = e0.word) !== null && _d !== void 0 ? _d : cur === null || cur === void 0 ? void 0 : cur.adv) !== null && _e !== void 0 ? _e : (_f = cur === null || cur === void 0 ? void 0 : cur.cmd) === null || _f === void 0 ? void 0 : _f.adv) !== null && _g !== void 0 ? _g : 0, (v) => rayAdv(e0.id, v)));
+            drawTaps();
+            return;
+        }
         drawAfter(zone, list, playMore);
+        if (!moved)
+            tools = ((model === null || model === void 0 ? void 0 : model.items) || []).filter((x) => x.pick).map((it) => ({ it, can: canOf(it) }));
+        drawTaps();
+    }
+    const forgotRow = (m, used) => {
+        const { eff, by } = advOf(m);
+        return advRow(eff, (v) => {
+            const clash = (d) => !!d && d !== v;
+            applyNow({ adv: v, drop: used.filter((x) => clash(x.dir)).map((x) => x.key), end: (m.armed || []).filter((a) => clash(a.dir)).map((a) => a.id) });
+        }, by);
+    };
+    const advOf = (m) => { var _a; const eff = (_a = m.eff) !== null && _a !== void 0 ? _a : m.adv; return { eff, by: eff && m.adv !== eff ? m.by || [] : [] }; };
+    function advRow(on, set, by = []) {
+        const box = el('div', 'r3-forgot');
+        box.append(advSwitch({ on, by }, set));
+        return box;
     }
     function playMore(it) {
         var _a, _b;
@@ -804,7 +1113,10 @@ export function mountRoll2(app, opts = {}) {
         if (r.no)
             return r.no.n;
         if (it.then) {
-            close();
+            if (use)
+                stepVals = [];
+            else
+                close();
             it.then();
             return undefined;
         }
@@ -831,13 +1143,14 @@ export function mountRoll2(app, opts = {}) {
             return t3;
         if (lastScene && !lastScene.cv.isConnected)
             lastScene.t3.dispose();
-        const calm = !!(matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const still = calm();
         try {
             t3 = createTray3d(cv, {
-                lock: true, tilt: 0,
-                bottom: () => panel.offsetHeight,
+                lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.5, speed: 1.28,
+                hit: hop,
+                bottom: () => ui.clientHeight - stage.offsetHeight,
                 home: 0.7,
-                jolt: (x, y, z) => { if (!calm)
+                jolt: (x, y, z) => { if (!still)
                     ui.style.transform = x || y || z ? `translate3d(${(x * 0.5).toFixed(2)}px, ${(y * 0.5 - z * 0.28).toFixed(2)}px, 0)` : ''; },
             });
         }
@@ -955,13 +1268,17 @@ export function mountRoll2(app, opts = {}) {
             return;
         }
         const my = ++turn;
+        const was = snap();
         landed = false;
         quietSet(true);
         clearRes();
+        curRolls = rolls;
+        layLanded();
         roomFor(rolls);
         s.fit();
+        fold(was);
+        hopSet = null;
         pool.style.top = `${aim().sy}px`;
-        const self = rollWay() === 'self';
         const go = { dice: fresh, from: fromPoint(), to: aim() };
         const done = (got) => {
             if (my !== turn || !got.length)
@@ -969,53 +1286,77 @@ export function mountRoll2(app, opts = {}) {
             afterLand(my, rolls, groupsOf(got));
         };
         const bare = () => afterLand(my, rolls, groupsOf([]));
-        if (self) {
-            part = true;
-            footSet('wait');
-            hint.textContent = fresh.length > 1 ? 'Смахните новые кубики пальцем или просто нажмите' : 'Смахните новый кубик пальцем или просто нажмите';
-            zone.replaceChildren(el('p', 'tb-calm', fresh.length > 1 ? 'Бросьте новые кубики' : `Бросьте новый к${fresh[0].sides}`));
-            zone.classList.remove('is-desc', 'has-why', 'is-landed');
+        if (rollWay() === 'self') {
+            take(fresh.length, fresh.length > 1 ? 'новые кубики' : 'новый кубик');
             await3(my, () => s.hold({ ...go, stay: true }), done, bare);
         }
         else {
-            footSet('wait');
             hint.textContent = '';
-            await3(my, () => s.toss({ ...go, keep: true }), done, bare);
+            await3(my, () => s.toss({ ...go, keep: true, power: 0 }), done, bare);
         }
     }
+    const take = (n, what) => {
+        layer.classList.add('is-hold');
+        xB.hidden = false;
+        hint.textContent = `Смахните ${what || (n > 1 ? 'кубики' : 'кубик')} пальцем или просто нажмите`;
+    };
     const roomFor = (rolls) => {
         const s = (t3);
+        stage.classList.toggle('is-rows', rolls.length > 1);
+        const { rows, need, R: R0 } = fitOf(rolls);
+        let R = R0;
+        const free = stage.clientHeight - topPad() - 6 - (rows ? rowsH(curRolls) : RES_H);
+        while (R > 20 && need(R) > free)
+            R *= 0.94;
+        s.cap((capNow = R));
+        field.style.height = '';
+        field.style.minHeight = `${Math.ceil(need(R))}px`;
+    };
+    const fitOf = (rolls) => {
+        const s = (t3);
         const sets = unitsOf(rolls).map((us) => us.flatMap((u) => (u.sides === 100 ? ['d10t', 'd10u'] : [shapeFor(u.sides).id])));
-        const R = s.sizeFor(sets.flat().length);
+        const n = sets.flat().length;
         const fw = Math.min(field.clientWidth, 440);
         const rows = rolls.length > 1;
         const two = pairs(rolls);
-        let h = 0;
-        let half = 0;
-        let lines = 0;
-        for (const set of sets) {
-            const step = Math.max(8, ...set.map((id) => { const f = SHAPES[id]; return R * f.size * (f.rCol || 1); })) * 2.05 + 6;
-            const k = Math.ceil(set.length / Math.max(1, Math.floor((rows ? fw * 0.5 : fw) / step))) || 1;
-            const row = Math.max(rows ? 50 : 0, k * step);
-            if (two && set.length === 1) {
-                half = 1 - half;
-                if (!half)
-                    continue;
+        const need = (R) => {
+            let h = 0;
+            let half = 0;
+            let lines = 0;
+            for (const set of sets) {
+                const step = Math.max(8, ...set.map((id) => { const f = SHAPES[id]; return R * f.size * (f.rCol || 1); })) * 2.05 + 6;
+                const k = Math.ceil(set.length / Math.max(1, Math.floor((rows ? fw * WIDE : fw) / step))) || 1;
+                const row = Math.max(rows ? 44 : 0, k * step);
+                if (two && set.length <= halfOf(rolls)) {
+                    half = 1 - half;
+                    if (!half)
+                        continue;
+                }
+                else
+                    half = 0;
+                h += row;
+                lines++;
             }
-            else
-                half = 0;
-            h += row;
-            lines++;
-        }
-        stage.classList.toggle('is-rows', rows);
-        field.style.minHeight = rows ? `${Math.ceil(h + 12 + 6 * (lines - 1))}px` : h + 8 > field.clientHeight ? `${Math.ceil(h + 8)}px` : '';
+            return rows ? h + 12 + 6 * (lines - 1) : h + 8;
+        };
+        s.cap(Infinity);
+        let R = s.sizeFor(n);
+        s.cap(capNow);
+        if (rows)
+            for (const set of sets) {
+                const per = set.length > 4 ? 3 : Math.min(2, set.length);
+                const f = Math.max(...set.map((id) => SHAPES[id].size * (SHAPES[id].rCol || 1)));
+                R = Math.min(R, ((fw * WIDE) / per - 6.5) / 2.05 / f);
+            }
+        return { rows, need, R };
     };
     const pairs = (rolls) => {
-        if (rolls.length > 2 && rolls.every((e) => e.kind === 'attack'))
+        if (rolls.length > (rayHit() ? 1 : 2) && rolls.every((e) => e.kind === 'attack'))
             return true;
         const dmg = rolls.filter((e) => e.kind !== 'surge-table');
         return dmg.length > 5 && dmg.every((e) => e.kind === 'dmg' && e.of === dmg[0].of);
     };
+    const halfOf = (rolls) => { var _a; return (((_a = rolls[0]) === null || _a === void 0 ? void 0 : _a.kind) === 'dmg' ? 2 : 1); };
     const clearRes = () => {
         res.replaceChildren();
         res.classList.remove('is-shown');
@@ -1025,7 +1366,7 @@ export function mountRoll2(app, opts = {}) {
         pool.classList.remove('is-gold', 'is-red');
     };
     function show(events, spec, cancel, same = false, useSpec) {
-        var _a, _b;
+        var _a, _b, _c, _d;
         const last = new Map();
         for (const e of events)
             if (e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length))
@@ -1037,29 +1378,33 @@ export function mountRoll2(app, opts = {}) {
         const s = scene();
         if (!s)
             return;
+        if (!open && !solo) {
+            layer.classList.remove('is-solo');
+        }
+        const inHandNow = open ? panel.getBoundingClientRect() : null;
+        if (!open) {
+            thrown = false;
+            stepVals = [];
+            landed = false;
+            curRolls = [];
+            forgot = false;
+        }
         if (useSpec)
             useStart(useSpec);
         else if (!use && !open)
             useClear();
         evs = events;
         hideNums(rolls);
-        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && (s.holding || idle) && !landed) {
+        if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && idle && !landed) {
             const my = ++turn;
             cur = spec;
             curRolls = rolls;
-            if (idle) {
-                idle = thrower(my, rolls, same);
-                roomFor(rolls);
-                drawZone();
-                idleSay();
-                return;
-            }
+            idle = thrower(my, rolls, same);
+            const old = panel.getBoundingClientRect();
             drawZone();
-            const dice = unitsOf(rolls).flat();
-            await3(my, () => s.hold({ dice, keep: true }), (got) => {
-                let k = 0;
-                afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
-            }, () => afterLand(my, rolls, rolls.map(() => [])));
+            idleSay();
+            if (!armed && Math.abs(panel.getBoundingClientRect().top - old.top) > 1)
+                hold3(old);
             return;
         }
         if ((spec === null || spec === void 0 ? void 0 : spec.redo) && open && landed && lying.length) {
@@ -1067,12 +1412,13 @@ export function mountRoll2(app, opts = {}) {
             settle(rolls, again3);
             return;
         }
+        const curRolls0 = curRolls;
+        const was0 = armed ? null : snap();
         const my = ++turn;
         idle = null;
         landed = false;
         quietSet(true);
         moved = false;
-        part = false;
         answers = null;
         moreFn = null;
         moreUsed = new Set();
@@ -1083,24 +1429,42 @@ export function mountRoll2(app, opts = {}) {
         curGroups = [];
         undo = cancel || null;
         cur = spec || null;
-        clearRes();
-        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_b = opts.name) === null || _b === void 0 ? void 0 : _b.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
+        const stay = open && !!use && !armed && lying.length > 0 && !hurry(rolls);
+        layer.classList.toggle('has-lying', stay);
+        if (!stay)
+            clearRes();
+        else {
+            (_b = field.querySelector('.r2-taps')) === null || _b === void 0 ? void 0 : _b.remove();
+            const m0 = res.querySelector('.r2-mean');
+            if (m0 && said && ((_c = curRolls0 === null || curRolls0 === void 0 ? void 0 : curRolls0[0]) === null || _c === void 0 ? void 0 : _c.kind) === 'attack')
+                m0.textContent = `Мастер сказал: ${said}`;
+        }
+        said = '';
+        title.textContent = (use && !tileBox.firstChild ? use.name : '') || ((_d = opts.name) === null || _d === void 0 ? void 0 : _d.call(opts, rolls[0])) || KIND[rolls[0].kind] || 'Бросок';
         zone.replaceChildren();
         zone.classList.remove('is-desc', 'has-why', 'is-landed');
+        if (!open) {
+            panel.getAnimations().forEach((a) => a.cancel());
+            layer.classList.remove('is-fold');
+            panel.style.transform = '';
+        }
         layer.classList.remove('is-leaving', 'is-gone');
         if (!open) {
             open = true;
+            app.classList.add('has-roll3');
             requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
                 layer.classList.add('is-open'); }));
         }
-        roomFor(rolls);
         s.fit();
-        pool.style.top = `${aim(true).sy}px`;
-        s.gather();
-        lying = [];
+        if (!stay) {
+            s.gather();
+            lying = [];
+        }
         const go = thrower(my, rolls, same);
-        if (hurry(rolls)) {
-            go();
+        if (!armed && hurry(rolls)) {
+            armed = was0;
+            queueMicrotask(() => { if (my === turn && open && !landed)
+                go(); });
             return;
         }
         idle = go;
@@ -1108,7 +1472,8 @@ export function mountRoll2(app, opts = {}) {
         footSet('cancel');
         drawZone();
         hint.textContent = '';
-        idleSay();
+        if (!armed)
+            hold3(inHandNow);
     }
     const thrower = (my, rolls, same) => () => {
         const s = t3;
@@ -1122,30 +1487,42 @@ export function mountRoll2(app, opts = {}) {
             afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
         };
         const bare = () => afterLand(my, rolls, rolls.map(() => []));
-        const self = rollWay() === 'self';
-        footSet(self ? 'cancel' : 'wait');
-        drawZone();
-        if (!self)
-            zone.classList.add('is-landed');
+        const was = snap();
+        layer.classList.remove('is-idle', 'has-lying');
+        if (lying.length) {
+            s.gather();
+            lying = [];
+        }
+        clearRes();
+        curRolls = rolls;
+        layLanded();
+        roomFor(rolls);
         s.fit();
+        fold(was);
+        hopSet = null;
         const to = aim(dice.length === 1);
         pool.style.top = `${to.sy}px`;
-        if (self) {
-            hint.textContent = same ? 'Кубики те же, что до «Назад»: лягут так же. Смахните или нажмите' : dice.length > 1 ? 'Смахните кубики пальцем или просто нажмите' : 'Смахните кубик пальцем или просто нажмите';
+        const k = power;
+        power = 0;
+        if (rollWay() === 'self' && !solo) {
+            take(dice.length);
+            if (same)
+                hint.textContent = `Кубики те же, что до «Отменить»: лягут так же. Смахните или нажмите`;
             await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
+            return;
         }
-        else {
-            hint.textContent = same ? 'Кубики те же, что до «Назад»' : '';
-            await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true }), done, bare);
-        }
+        thrown = true;
+        hint.textContent = same ? 'Кубики те же, что до «Отменить»' : '';
+        await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true, power: k }), done, bare);
     };
     function afterLand(my, rolls, groups) {
         var _a, _b;
         if (my !== turn || !t3)
             return;
         landed = true;
+        thrown = true;
+        layer.classList.remove('is-hold');
         quietSet(false);
-        part = false;
         const R = rays();
         if (R && rayHit())
             R.word = (_b = (_a = cur.adv) !== null && _a !== void 0 ? _a : cur.cmd.adv) !== null && _b !== void 0 ? _b : 0;
@@ -1155,21 +1532,51 @@ export function mountRoll2(app, opts = {}) {
         curGroups = groups;
         lying = groups.flat();
         hint.textContent = '';
+        const spots = drawSum(rolls, groups);
         footSet('close');
         drawLanded();
-        const spots = drawSum(rolls, groups);
+        if (!solo)
+            lift();
         if (spots.length)
             t3.place(spots).then(() => { if (my === turn && open && landed)
                 drawTaps(); });
         else
             drawTaps();
         paint(rolls, groups);
+        fate(rolls);
+        if (solo)
+            soloOut(my, rolls[0]);
+    }
+    function fate(rolls) {
+        if (calm())
+            return;
+        const n = (res.querySelector('.r2-total'));
+        if (!n || rolls.length > 1)
+            return;
+        if (rolls[0].crit || (rolls[0].kind === 'surge' && rolls[0].total === 1)) {
+            n.animate([{ transform: 'translateY(-10px) scale(2.1)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'translateY(0) scale(1)', opacity: 1 }], { duration: 190, easing: 'cubic-bezier(.6, 0, .95, .5)' });
+            const my = turn;
+            setTimeout(() => {
+                if (my !== turn || !open)
+                    return;
+                const c = cv.getBoundingClientRect();
+                const r = n.getBoundingClientRect();
+                hop(r.left + r.width / 2 - c.left, r.top + r.height / 2 - c.top, 1.5);
+                ui.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(5px)', offset: .2 }, { transform: 'translateY(-1.5px)', offset: .5 }, { transform: 'translateY(0)' }], { duration: 220, easing: 'ease-out' });
+            }, 190);
+        }
+        else if (rolls[0].fumble) {
+            n.animate([{ transform: 'translateY(-24px) rotate(0)', opacity: 0 }, { transform: 'translateY(-9px) rotate(0)', opacity: 1, offset: .4, easing: 'cubic-bezier(.5, 0, .9, .6)' }, { transform: 'translateY(3px) rotate(-9deg)', offset: .8 }, { transform: 'translateY(2px) rotate(-7deg)', opacity: 1 }], { duration: 420, fill: 'forwards' });
+        }
     }
     function paint(rolls, groups) {
+        var _a;
         if (!t3)
             return;
         let gold = false;
         let red = false;
+        const R = rolls.length > 1 && rayHit() && ((_a = rolls[0]) === null || _a === void 0 ? void 0 : _a.kind) === 'attack' ? rays() : null;
+        const lost = (i) => (R === null || R === void 0 ? void 0 : R.say(i)) === 'мимо';
         rolls.forEach((e, i) => {
             const twenty = D20.has(e.kind) && e.dice.every((d) => d.d === 20);
             e.dice.forEach((d, n) => {
@@ -1178,7 +1585,7 @@ export function mountRoll2(app, opts = {}) {
                 if (!die || d.d === 100)
                     return;
                 const v = Math.abs(d.v);
-                t3 === null || t3 === void 0 ? void 0 : t3.tone(die, d.off ? 'dim' : twenty && v === 20 ? 'gold' : twenty && v === 1 ? 'red' : '');
+                t3 === null || t3 === void 0 ? void 0 : t3.tone(die, d.off || lost(i) ? 'dim' : twenty && v === 20 ? 'gold' : twenty && v === 1 ? 'red' : '');
             });
             if (e.crit)
                 gold = true;
@@ -1206,7 +1613,8 @@ export function mountRoll2(app, opts = {}) {
         const s = (t3);
         res.replaceChildren();
         field.replaceChildren();
-        field.style.height = '';
+        if (rolls.length > 1)
+            field.style.height = '';
         const c = cv.getBoundingClientRect();
         const spots = [];
         const stepOf = (g) => Math.max(8, ...g.map((d) => s.restR(d) * (d.shape.rCol || 1))) * 2.05 + 6;
@@ -1255,11 +1663,11 @@ export function mountRoll2(app, opts = {}) {
             const list = el('div', 'r2-rows' + (two ? ' is-two' : ''));
             const rows = rolls.map((e, i) => {
                 const g = groups[i] || [];
-                const row = el('div', 'r2-row' + (two && g.length > 1 ? ' is-wide' : ''));
+                const row = el('div', 'r2-row' + (two && g.length > halfOf(rolls) ? ' is-wide' : '') + (two && e.kind === 'dmg' ? ' is-mini' : ''));
                 if (e.id)
                     row.dataset.ids = e.id;
                 const step = stepOf(g);
-                const most = Math.max(1, Math.floor((Math.min(field.clientWidth, 440) * 0.5) / step));
+                const most = Math.max(1, Math.floor((Math.min(field.clientWidth, 440) * WIDE) / step));
                 const lines = Math.ceil(g.length / most) || 1;
                 const per = Math.max(1, Math.ceil(g.length / lines));
                 const slot = el('div', 'r2-slot');
@@ -1272,21 +1680,26 @@ export function mountRoll2(app, opts = {}) {
                 const pickRay = () => {
                     if (!R || !landed)
                         return;
-                    R.sel = R.sel === i ? null : i;
+                    if (R.sel === i)
+                        return;
+                    const was = panel.getBoundingClientRect();
+                    R.tap(i);
                     rayZone();
+                    if (Math.abs(panel.getBoundingClientRect().top - was.top) > 1)
+                        hold3(was);
                 };
                 if (R) {
                     row.classList.add('is-ray');
                     slot.addEventListener('click', (ev) => { ev.stopPropagation(); pickRay(); });
                     t.setAttribute('aria-label', `${R.name(i)}: ${e.total}. Что с ним можно сделать`);
                 }
-                t.addEventListener('click', (ev) => { ev.stopPropagation(); if (R)
+                t.addEventListener('click', (ev) => { ev.stopPropagation(); if (R && R.sel !== i)
                     pickRay();
                 else
                     why(e); });
                 const h = el('span', 'r2-row-h');
-                const name = R ? R.name(i) : rowName(e, many);
-                if (name && (!two || R))
+                const name = R ? R.name(i) : two && nameOf[String(e.id)] ? nameOf[String(e.id)] : rowName(e, many);
+                if (name && (!two || R || nameOf[String(e.id)]))
                     h.append(el('span', 'r2-row-n', name));
                 h.append(el('b', 'r2-v', String(e.total)));
                 t.append(h);
@@ -1298,7 +1711,7 @@ export function mountRoll2(app, opts = {}) {
                 list.append(row);
                 return { g, slot, step, per };
             });
-            const even = two ? rows.filter((r) => r.g.length < 2) : rows;
+            const even = two ? rows.filter((r) => r.g.length <= halfOf(rolls)) : rows;
             const wide = Math.max(...even.map((r) => r.per * r.step));
             for (const r of even)
                 r.slot.style.width = `${wide}px`;
@@ -1312,6 +1725,8 @@ export function mountRoll2(app, opts = {}) {
                 const m = rollMeaning(rolls[rolls.length - 1], evs);
                 if (m)
                     line.append(el('span', 'r2-mean', m));
+            }
+            else if (two && rolls.every((e) => e.kind === 'attack') && rayHit()) {
             }
             else if (two) {
                 const m = rollMeaning(rolls[rolls.length - 1], evs);
@@ -1334,7 +1749,7 @@ export function mountRoll2(app, opts = {}) {
         const away = many && ((sumOf === null || sumOf === void 0 ? void 0 : sumOf.apart) || []).includes(String(e.id)) ? ', отдельно' : '';
         let own = nameOf[String(e.id)];
         if (!KIND[e.kind])
-            return own || (curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
+            return own || (curRolls.some((x) => x.kind === 'surge-table') ? 'Для исхода' : curRolls.length > 1 ? `Кубик ${curRolls.findIndex((x) => x.id === e.id) + 1}` : what);
         if (!own && many && curRolls.some((x) => { var _a, _b; return x !== e && ((_a = x.tags) === null || _a === void 0 ? void 0 : _a[0]) === ((_b = e.tags) === null || _b === void 0 ? void 0 : _b[0]); }))
             own = ((_f = (_e = (_d = (_c = (_b = opts.rules) === null || _b === void 0 ? void 0 : _b.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, e.of)) === null || _e === void 0 ? void 0 : _e.a) === null || _f === void 0 ? void 0 : _f.n) || '';
         return (own ? `${own}, ${what.charAt(0).toLowerCase()}${what.slice(1)}` : what) + away;
@@ -1357,6 +1772,8 @@ export function mountRoll2(app, opts = {}) {
             if (e && n)
                 n.textContent = rowName(e, true);
         }
+        if (landed)
+            useTrack();
         const all = res.querySelector('.r2-total');
         if (!all)
             return;
@@ -1373,7 +1790,6 @@ export function mountRoll2(app, opts = {}) {
         turn++;
         idle = null;
         landed = true;
-        part = false;
         undo = null;
         moreFn = null;
         cur = null;
@@ -1488,7 +1904,7 @@ export function mountRoll2(app, opts = {}) {
                 const o = (_a = old === null || old === void 0 ? void 0 : old.dice) === null || _a === void 0 ? void 0 : _a[i];
                 return !!o && x.was !== undefined && o.d === x.d && o.v === x.v && o.was !== x.was;
             });
-            if (same >= 0 || sig(e) === sig(old)) {
+            if (!advTurn && (same >= 0 || sig(e) === sig(old))) {
                 const n = same >= 0 ? same : e.dice.findIndex((x) => x.was !== undefined);
                 force = new Set([`${rolls.indexOf(e)}:${Math.max(0, n)}`]);
                 break;
@@ -1508,7 +1924,59 @@ export function mountRoll2(app, opts = {}) {
         else if (foot.dataset.st === 'wait')
             footSet('wait');
     }
+    function arm(was) { armed = was || { node: document.createElement('div'), rect: new DOMRect(8, layer.clientHeight, 10, 10) }; }
+    function fire(list, k) {
+        var _a;
+        if (!open || !idle) {
+            armed = null;
+            return;
+        }
+        for (const it of list) {
+            if (!open || !idle)
+                break;
+            (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, { add: it });
+        }
+        throwNow(k);
+    }
+    function together() {
+        var _a;
+        const R = rays();
+        if (open && idle && R && rayHit())
+            (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, { cmd: { count: R.n - R.cur } });
+    }
+    function alone(play, then) {
+        if (open)
+            return;
+        solo = then;
+        layer.classList.add('is-solo');
+        arm(null);
+        play();
+        if (!open || !idle) {
+            solo = null;
+            armed = null;
+            layer.classList.remove('is-solo');
+            return;
+        }
+        fire([], 0);
+    }
+    function soloOut(my, e) {
+        const go = () => {
+            var _a;
+            clearTimeout(t);
+            layer.removeEventListener('click', go, true);
+            if (my !== turn || !open || !solo)
+                return;
+            const f = solo;
+            solo = null;
+            close();
+            (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
+            setTimeout(() => { layer.classList.remove('is-solo'); f(e); }, 240);
+        };
+        const t = setTimeout(go, e.total === 1 ? 1700 : 1400);
+        layer.addEventListener('click', go, true);
+    }
     const api = {
+        arm, fire, together, alone,
         show, close, ask, names, total, flat, mean, more, again, warm,
         get isOpen() { return open; },
         get useFlow() { return open && use ? use.flow : null; },

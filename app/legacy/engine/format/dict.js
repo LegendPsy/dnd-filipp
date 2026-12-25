@@ -657,6 +657,7 @@ export const COMMANDS = {
     attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?' } },
     reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
     'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
+    'roll.adv': { n: 'слово мастера к лежащему броску к20: преимущество или помеха', f: { roll: 'str', adv: 'int' } },
     cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', foe: 'str?', ready: 'str?', held: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
     ready: { n: 'подготовить действие', f: { when: 'str', what: 'str' } },
     'ready.go': { n: 'подготовленное сработало', f: {} },

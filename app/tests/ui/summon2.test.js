@@ -194,7 +194,7 @@ test('разбег: боевой конь попал с разбега — яд�
       const miss = page.locator('.drawer .go', { hasText: 'Мимо' });
       // единица на кубике — промах без вопросов, бросаем заново
       for (let i = 0; i < 5; i++) {
-        await page.locator('.drawer .go', { hasText: 'Бросить атаку' }).evaluate((/** @type {HTMLElement} */ e) => e.click());
+        await page.locator('.drawer .r3-go').evaluate((/** @type {HTMLElement} */ e) => e.click());
         await miss.or(run).first().waitFor({ state: 'attached' });
         if (await run.count()) break;
         await tap(page, '.drawer-close');

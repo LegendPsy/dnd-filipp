@@ -2,6 +2,7 @@
 // Исходник: engine/ui/tile.js
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
+import { surgeWay } from './surge-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
@@ -273,13 +274,17 @@ export function payMarks(pay) {
     return out;
 }
 export function actGist(ctx, a) {
-    var _a, _b, _c, _d, _e;
+    var _a, _b, _c, _d, _e, _f;
     const def = (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
     if (ACT_WHEN[a.id])
         return ACT_WHEN[a.id];
+    if (a.id === 'wild-magic-surge') {
+        const w = (_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.surge;
+        return w ? (w.due ? 'ждёт броска к100' : 'ждёт выбора') : { self: 'когда просит мастер', ask: 'спросит сама', auto: 'к20 летит сам' }[surgeWay()];
+    }
     const verb = itemVerb(a);
     if (verb) {
-        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_d = def === null || def === void 0 ? void 0 : def.eff) !== null && _d !== void 0 ? _d : a.eff)[0] || '';
+        const what = a.heal ? `лечение ${dice(a.heal)}` : effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0] || '';
         return [/^(Использовать|Применить)$/.test(verb) && !what ? '' : verb.toLowerCase(), what].filter(Boolean).join(' · ');
     }
     if (def === null || def === void 0 ? void 0 : def.summon) {
@@ -296,7 +301,7 @@ export function actGist(ctx, a) {
     const own = tileRes(ctx, a);
     if (own && own.price === undefined && !own.r.left)
         return spentWords(own.r);
-    const w = effWords((_e = def === null || def === void 0 ? void 0 : def.eff) !== null && _e !== void 0 ? _e : a.eff)[0];
+    const w = effWords((_f = def === null || def === void 0 ? void 0 : def.eff) !== null && _f !== void 0 ? _f : a.eff)[0];
     if (w)
         return w;
     if (own && own.price === undefined)

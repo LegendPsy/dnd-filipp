@@ -4,14 +4,13 @@ import { CONDITIONS } from '../../format/dict.js';
 import { signed, ABILITY_OF } from '../words.js';
 import { heroRow } from '../foot.js';
 import { foeStock } from './foes.js';
-import { ownStocks, stockOpen } from './own.js';
+import { ownStocks, surgeStock, stockOpen } from './own.js';
 import { el, btn, say } from './parts.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { resPipsEl, leftOf } from '../res.js';
 import { nameNode, fromLine } from '../desc.js';
 import { formNow } from '../form.js';
 import { stockWindow, resFixes } from '../fix.js';
-import { surgeSheet, hasSurge } from '../surge.js';
 import { derive, PACT_RES } from '../../core/derive.js';
 import { actName, backWords } from './fight.js';
 import { numSheet, vitList, abilityList, quietList, defGroups, defTag, defName, profList, magSheet, defSheet, profsSheet, resSheet, resList, } from './character.js';
@@ -226,8 +225,6 @@ export function stockList(ctx) {
         out.push({ id, n: r.n || ((_d = r.src) === null || _d === void 0 ? void 0 : _d.n) || 'Запас', left: r.left, max: r.max, src: r.src,
             open: (c = ctx) => { const own = stockOpen(id); if (own)
                 own(c);
-            else if (id === 'tides-of-chaos' && hasSurge(c))
-                surgeSheet(c);
             else if (known)
                 resSheet(c, id);
             else
@@ -322,7 +319,8 @@ export function stocksSheet(ctx) {
         title: 'Запасы', sub: 'кости хитов и умения героя',
         body: (box) => {
             const grid = el('div', 'p2-grid p2-stocks');
-            for (const r of [...ownStocks(ctx), ...stockList(ctx), ...(foes ? [foes] : [])])
+            const own = stockList(ctx);
+            for (const r of [...ownStocks(ctx), ...own.slice(0, 1), ...surgeStock(ctx), ...own.slice(1), ...(foes ? [foes] : [])])
                 grid.append(stockCell(r, () => r.open(deep)));
             box.append(grid);
             fitStockNames(grid);

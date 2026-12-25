@@ -1,40 +1,74 @@
 // @ts-check
-// Волна дикой магии (волна 1): чародей с происхождением «Дикая магия». Мастер просит к20 после заклинания —
-// одна кнопка; «1» — таблица к100, строка своим текстом. Мастер вернул «Поток хаоса» — сразу таблица.
+// Волна дикой магии: чародей с происхождением «Дикая магия». В чужие броски она не заходит (Алексей 2026-12-25: «мне не
+// нравится, что она находится в этих бросках… надо её из бросков вынести»): своя плитка в «Запасах», своя карточка.
+// На ней «Бросить 1к20» (попросил мастер), «Сразу 1к100» (мастер сразу назвал таблицу) и выбор, кто начинает к20 после
+// заклинания: игрок, вопрос или сам кубик (surge-way.js; ждёт конца заклинания sheet.js surgeWatch).
 // При «Контролируемом хаосе» (два броска) или когда строке не хватает числа (сколько существ) выпавшее ждёт выбора.
 // Экран ничего не считает: броски, лечение, урон, заклинание строки — ядро (surge, surge.pick).
 
-import { el, say } from './tabs/parts.js';
-import { fixPart, resFixes } from './fix.js';
+import { el } from './tabs/parts.js';
 import { deedBtn, softBtn, stepBtn } from './kit.js';
-import { tileEl } from './tile.js';
-import { tray, settle } from './picks.js';
+import { throwCard } from './throw-card.js';
+import { modeSwitch } from './modes.js';
+import { surgeWay, setSurgeWay } from './surge-way.js';
 import { stepRow } from './fields.js';
 import { surgeResult, surgePeek, surgeRow } from './surge-result.js';
 
-/** У героя есть волна. @param {any} ctx */
-export const hasSurge = (ctx) => !!ctx.sheet?.hooks?.['wild-surge'];
+/** Умение волны: плитка в «Запасах» и в правой шторке, бросок просит мастер. */
+export const SURGE_ACT = 'wild-magic-surge';
+
+/** К100 по таблице словами кнопки: при «Контролируемом хаосе» их два. @param {any} ctx */
+const tableDie = (ctx) => (ctx.sheet.hooks?.['controlled-chaos'] ? '2к100' : '1к100');
 
 /**
- * Вопрос под заклинанием, после которого мастер может попросить к20.
- * flow — узел шагов заклинания: волна доигрывается здесь же, шагом того же применения (Алексей 2026-12-23: кнопка
- * «Мастер попросил кинуть 20-ку» «не работает»: она закрывала окно применения и открывала шторку, где та же кнопка
- * стояла ещё раз, а бросок назывался просто «Бросок»). Без flow (лечение из окна хитов) — шторка волны.
- * @param {any} ctx @param {HTMLElement} [flow]
+ * Низ карточки «Волна дикой магии»: бросок начинается здесь и только здесь, в чужие броски волна не заходит. Прошлая
+ * волна не доиграна (закрыли окно после единицы) — карточка продолжает с того же места.
+ * @param {any} ctx @param {HTMLElement} flow узел шагов карточки @param {boolean} [short] вопрос после заклинания: только кнопки
  */
-export function surgeAsk(ctx, flow) {
-  const box = el('div', 'sg-ask');
-  box.dataset.more = ''; // карточка ждёт ответа (sheet.js cardWaits)
-  const b = tileEl({ kind: 'opt', id: 'surge', n: 'Дикая магия', lvl: 0, cost: '', gist: 'мастер попросил к20', res: null, spent: false }, () => (flow ? surgeRoll(ctx, { flow, box, ask: b }, { t: 'surge', how: 'd20', step: true }) : surgeSheet(ctx)), { cls: 'sg-go' });
-  box.append(settle(tray('surge.ask', [b])));
-  return box;
+export function surgeCard(ctx, flow, short) {
+  const box = el('div', 'sg-own'), ask = el('div', 'sg-own-ask');
+  const at = { flow, box, ask };
+  const wait = ctx.hero.state?.surge;
+  flow.append(box);
+  if (wait && !wait.due) { box.dataset.more = ''; surgeShow(ctx, at, { wait: true }); return; }
+  const roll = (/** @type {string} */ how) => () => surgeRoll(ctx, at, { t: 'surge', how, step: true });
+  const how = wait?.due ? 'due' : 'd20';
+  if (wait?.due) ask.append(el('p', 'ft-note', 'На к20 выпала единица. Что случится, решит бросок по таблице.'));
+  else if (!short) ask.append(wayPart(ctx));
+  const T = throwCard(ctx, { cmds: () => [{ t: 'surge', how, step: true }], fire: roll(how), ...(wait ? {} : { all: { n: `Сразу ${tableDie(ctx)}`, fire: roll('table') } }) });
+  if (T.draw()) ask.append(T.zone, T.row);
+  else {
+    // к20 просят не чаще раза за ход; к100 мастер может назвать когда угодно
+    const no = ctx.peek([{ t: 'surge', how, step: true }]).no;
+    ask.append(el('p', 'ft-note', no?.code === 'once' ? 'В этот ход к20 на волну уже бросали. В следующий ход можно снова.' : no?.n || 'Сейчас бросить нельзя'));
+    if (!wait) {
+      const D = throwCard(ctx, { cmds: () => [{ t: 'surge', how: 'table', step: true }], fire: roll('table') });
+      if (D.draw()) ask.append(D.zone, D.row);
+    }
+  }
+  box.append(ask);
 }
 
-/** @typedef {{flow: HTMLElement, box: HTMLElement, ask: HTMLElement}} SurgeAt узел шагов заклинания, место волны в нём, кнопка-вопрос */
+/** Кто начинает к20 после заклинания. @type {Record<string, string>} */
+const WAY_SAY = {
+  self: 'Мастер попросил, и вы нажимаете сами.',
+  ask: 'После заклинания 1 круга и выше появится вопрос, бросать ли.',
+  auto: 'После заклинания 1 круга и выше к20 полетит сам. Выпала единица, и останется бросить по таблице.',
+};
+/** @param {any} ctx */
+function wayPart(ctx) {
+  const w = el('div', 'sg-way');
+  w.append(el('p', 'sg-way-t', 'К20 после заклинания'));
+  const say1 = el('p', 'sg-way-say', WAY_SAY[surgeWay()]);
+  say1.setAttribute('aria-live', 'polite');
+  w.append(modeSwitch([{ v: 'self', n: 'Нажму сам' }, { v: 'ask', n: 'Спросить' }, { v: 'auto', n: 'Летит сам' }], surgeWay(), (v) => { setSurgeWay(v); say1.textContent = WAY_SAY[v]; ctx.redraw(); }, { label: 'К20 после заклинания', hide: true, key: 'surge-way' }), say1);
+  return w;
+}
+
+/** @typedef {{flow: HTMLElement, box: HTMLElement, ask: HTMLElement}} SurgeAt узел шагов карточки, место волны в нём, кнопки броска */
 
 /**
- * Бросок волны из шагов заклинания: к20, на единице — к100 по таблице, итог здесь же. В окне применения
- * кубик летит в том же окне.
+ * Бросок волны: к20, на единице к100 по таблице, итог на той же карточке.
  * @param {any} ctx @param {SurgeAt} at @param {any} cmd
  */
 function surgeRoll(ctx, at, cmd) {
@@ -54,7 +88,6 @@ function surgeRoll(ctx, at, cmd) {
 
 /**
  * Что показать после броска волны: ничего не случилось, ждёт к100, ждёт выбора, строка таблицы; null — снова вопрос.
- * В окне применения заклинание уже закончено и на стекле лежит кубик волны: прежний итог уступает ей место.
  * @param {any} ctx @param {SurgeAt} at @param {any} s out.surge
  */
 function surgeShow(ctx, at, s) {
@@ -62,72 +95,21 @@ function surgeShow(ctx, at, s) {
   const win = !!flow.closest('.r2-dock');
   if (win && (flow.children.length !== 1 || flow.firstChild !== box)) flow.replaceChildren(box);
   const pend = !!s && !!(s.due || s.wait);
-  if (win) {
-    if (pend) flow.dataset.pend = '1'; else delete flow.dataset.pend;
-    // строка шагов окна: «Попадание — Урон — Волна»
-    if (s) { flow.dataset.stepMore = 'Волна'; flow.dataset.step = '9'; }
-  }
+  if (win) { if (pend) flow.dataset.pend = '1'; else delete flow.dataset.pend; }
   if (!s) { box.replaceChildren(ask); return; }
   box.replaceChildren();
   if (s.due) {
     box.append(el('p', 'ft-note', 'Единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.'));
-    const b = deedBtn('Бросить к100', () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
+    const b = deedBtn(`Бросить ${tableDie(ctx)}`, () => surgeRoll(ctx, at, { t: 'surge', how: 'due' }));
     box.append(b);
-    ctx.trayAsk?.([{ n: 'Бросить к100', main: true, go: () => b.click() }]);
+    ctx.trayAsk?.([{ n: b.textContent || '', main: true, go: () => b.click() }]);
   } else if (s.wait) {
     pickBlock(ctx, box, ctx.hero.state.surge, s.diff, (/** @type {any} */ x) => surgeShow(ctx, at, x));
-  } else if (s.row === undefined) box.append(el('p', 'ft-note', `к20: ${s.d20}. Волны нет.`));
+  } else if (s.row === undefined) {
+    // в окне броска это уже стоит под кубиком; без окна карточка остаётся на месте и ждёт следующей просьбы мастера
+    if (!win) box.append(el('p', 'ft-note', `к20: ${s.d20}. Волны нет.`), ask);
+  }
   else surgeResult(ctx, box, s);
-}
-
-/**
- * Шторка волны дикой магии («Поток хаоса» на «Персонаже»).
- * @param {any} ctx @param {any} [last] итог только что сделанного броска (out.surge)
- */
-export function surgeSheet(ctx, last) {
-  const wait = ctx.hero.state?.surge;
-  const tides = ctx.sheet.res?.['tides-of-chaos'];
-  ctx.drawer.show({
-    title: 'Волна дикой магии', sub: wait ? (wait.due ? 'ждёт броска' : 'ждёт выбора') : tides ? `Поток хаоса ${tides.left ? 'готов' : 'потрачен'}` : '',
-    body: (box) => {
-      const out = el('p', 'gr-todo');
-      /** @param {any} cmd */
-      const play = (cmd) => {
-        const r = ctx.play(cmd, (/** @type {any} */ r2) => { ctx.redraw(); if (r2.cancelled) surgeSheet(ctx); });
-        if (r.no) { out.textContent = r.no.n; return; }
-        ctx.redraw();
-        surgeSheet(ctx, r.out.surge);
-        // единица: к100 бросают в том же окне, следующей кнопкой
-        if (r.out.surge?.due) ctx.trayAsk?.([{ n: 'Бросить к100', main: true, go: () => play({ t: 'surge', how: 'due' }) }]);
-      };
-      if (last && !wait) {
-        if (last.row === undefined) box.append(el('p', 'gr-note', `к20: ${last.d20}. Волны нет.`));
-        else surgeResult(ctx, box, last);
-      }
-      if (wait?.due) {
-        say(box, 'На к20 выпала единица: случается волна дикой магии. Что именно, решит бросок к100 по таблице.');
-        const b = deedBtn('Бросить к100', () => play({ t: 'surge', how: 'due' }));
-        box.append(b, out);
-        return;
-      }
-      if (wait) {
-        pickBlock(ctx, box, wait, last?.diff, (/** @type {any} */ s) => surgeSheet(ctx, s));
-        return;
-      }
-      if (!last) {
-        say(box, 'После вашего заклинания 1 круга и выше мастер может попросить бросить к20. На «1» случается волна: бросок по таблице к100, и строка срабатывает сразу. «Поток хаоса» после волны возвращается.');
-        if (tides) say(box, '«Поток хаоса»: один раз дать себе преимущество на атаку, проверку или спасбросок. Вернётся после долгого отдыха или после волны.');
-      }
-      const d20 = deedBtn(last ? 'Мастер снова попросил к20: бросить' : 'Мастер попросил к20: бросить', () => play({ t: 'surge', how: 'd20', step: true }));
-      box.append(d20);
-      if (tides && !tides.left) {
-        const tb = softBtn('Мастер вернул «Поток хаоса»: бросок по таблице', () => play({ t: 'surge', how: 'table' }));
-        box.append(tb);
-      }
-      box.append(out);
-      if (tides) fixPart(ctx, box, resFixes(ctx, 'tides-of-chaos'), () => surgeSheet(ctx));
-    },
-  });
 }
 
 /**

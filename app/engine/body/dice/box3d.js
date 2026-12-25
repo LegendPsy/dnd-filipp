@@ -130,6 +130,10 @@ const HEFT = {
  * @property {number} [home]       где рука держит горсть, доля высоты поля (по умолчанию 0,76)
  * @property {number} [size]       радиус одного кубика, доля ширины холста (по умолчанию 0,125)
  * @property {number} [sizeMax]    радиус одного кубика не больше, px (по умолчанию 52)
+ * @property {number[]} [many]     во сколько раз меньше кубик, когда их 2–3, до 6, до 10 и больше
+ * @property {number} [speed]      ход времени броска (1 — как посчитан полёт)
+ * @property {(x: number, y: number, k: number) => void} [hit]  кубик ударил о лист: точка (css px холста) и сила 0–1; с ним бросок
+ *                                 подбирается точнее и короче
  * @property {number} [shade]      густота тени на листе, 0–1 (по умолчанию 0,5)
  * @property {(x: number, y: number, z: number) => void} [jolt]  лист вздрогнул от удара (смещение, px мира); нули — успокоился
  */
@@ -500,9 +504,13 @@ export function createTray3d(canvas, opts = {}) {
     return clamp(W * (opts.size ?? 0.125), 28, opts.sizeMax ?? 52);
   }
 
+  /** потолок размера, пока на листе много строк (cap) */
+  let capR = Infinity;
+  /** во сколько раз меньше кубик, когда их 2–3, до 6, до 10 и больше */
+  const many = opts.many || [0.84, 0.72, 0.62, 0.52];
   /** @param {number} count */
   function baseR(count) {
-    return r0() * (count <= 1 ? 1 : count <= 3 ? 0.84 : count <= 6 ? 0.72 : count <= 10 ? 0.62 : 0.52);
+    return Math.min(capR, r0() * (count <= 1 ? 1 : count <= 3 ? many[0] : count <= 6 ? many[1] : count <= 10 ? many[2] : many[3]));
   }
 
   /** За каким краем рука прячет кубики: за нижним краем экрана. */
@@ -854,7 +862,54 @@ export function createTray3d(canvas, opts = {}) {
    *   только на пике вращения
    * @returns {{done: Promise<Die3[]>}}
    */
-  function aimed(group, to, seen) {
+  function aimed(group, to, seen, power = 0) {
+    const t0 = performance.now();
+    let b = aimOnce(group, to, seen, power);
+    // рядом уже лежат кубики: сдвигать путь нельзя (прошёл бы сквозь них), тогда берётся самый точный бросок
+    const free = !obstaclesFor(group).length;
+    const far = free ? 60 : 1;
+    const cost = (/** @type {any} */ c) => c.err * (free ? 0.8 : 4) + c.time * 160;
+    const good = () => b.err < far && b.time < (group.length > 1 ? 1.7 : 1.4) * (1 + power * 0.6);
+    for (let n = 0; opts.hit && n < 9 && !good() && performance.now() - t0 < 24; n++) {
+      const c = aimOnce(group, to, seen, power);
+      if (cost(c) < cost(b)) b = c;
+    }
+    if (opts.hit && free) nudge(b, to);
+    group.forEach((d, i) => {
+      d.init = b.inits[i];
+      d.hand = null;
+      d.out = null;
+    });
+    const fl = start(group, /** @type {any} */ ({ work: () => true, plan: b.P }), true, true);
+    flights[flights.length - 1].t = -b.pre;
+    return fl;
+  }
+
+  /**
+   * Довести бросок до места: весь путь сдвигается, пока кубик ещё в воздухе (рука бросила чуть точнее), а с первого
+   * касания листа он катится и ложится ровно так, как посчитано. @param {any} b @param {Aim} to
+   */
+  function nudge(b, to) {
+    const [tx, ty] = screenToWorld(to.sx, to.sy, 0);
+    const keep = (/** @type {number} */ v, /** @type {number} */ m) => v - clamp(v, -m, m);
+    const dx = -keep(b.mx - tx, Math.min(to.rx * 0.5, 10));
+    const dy = -keep(b.my - ty, Math.min(to.ry * 0.5, 6));
+    if (!dx && !dy) return;
+    const sim = b.P.sim;
+    const touch = sim.impacts.find((/** @type {any} */ i) => i.kind === 'table');
+    const t1 = Math.max(0.1, touch ? touch.t : 0.3);
+    for (const r of sim.rec) {
+      for (let k = 0; k < r.length; k += 7) {
+        const u = Math.min(1, k / 7 / FPS / t1);
+        r[k] += dx * u;
+        r[k + 1] += dy * u;
+      }
+    }
+    for (const i of sim.impacts) if (i.t >= t1) { i.x += dx; i.y += dy; }
+  }
+
+  /** Одна попытка прицельного броска. @param {Die3[]} group @param {Aim} to @param {boolean} seen @param {number} power */
+  function aimOnce(group, to, seen, power) {
     const [tx0, ty0] = screenToWorld(to.sx, to.sy, 0);
     const rMax = group.reduce((m, d) => Math.max(m, d.r), 0);
     const tx = clamp(tx0, A.x0 + rMax, A.x1 - rMax);
@@ -872,8 +927,8 @@ export function createTray3d(canvas, opts = {}) {
     const ay = clamp(ty + (rand() - 0.5) * to.ry * 0.5, A.y0 + rMax, A.y1 - rMax);
     const a0 = Math.atan2(ay - gy, ax - gx);
     const dist = Math.hypot(ax - gx, ay - gy);
-    const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand());
-    const tumble = 13 + 8 * rand();
+    const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand()) * (1 + power * 1.1);
+    const tumble = (13 + 8 * rand()) * (1 + power * 0.7) * clamp(50 / rMax, 0.55, 1);
     const ks = group.map(() => 0.93 + 0.14 * rand());
     const axes = group.map(() => {
       const e = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
@@ -930,7 +985,7 @@ export function createTray3d(canvas, opts = {}) {
     let path = dist;
     /** @type {ReturnType<typeof tryOne> & {score: number} | null} */
     let best = null;
-    for (let k = 0; k < 6; k++) {
+    for (let k = 0; k < (opts.hit ? 5 : 6); k++) {
       const c = tryOne(rot, path);
       const score = c.err * 4 + c.time * 160;
       if (!best || score < best.score) best = { ...c, score };
@@ -945,20 +1000,12 @@ export function createTray3d(canvas, opts = {}) {
       rot += da;
       path = clamp(path * clamp(dist / el, 0.55, 1.8), rMax, 2400);
     }
-    const b = /** @type {NonNullable<typeof best>} */ (best);
-    group.forEach((d, i) => {
-      d.init = b.inits[i];
-      d.hand = null;
-      d.out = null;
-    });
-    const fl = start(group, /** @type {any} */ ({ work: () => true, plan: b.P }), true, true);
-    flights[flights.length - 1].t = -b.pre;
-    return fl;
+    return /** @type {NonNullable<typeof best>} */ (best);
   }
 
   /**
    * Бросок с листа: кубики вылетают из-под пальца (точка нажатия) и падают в поле итога. Сценарий — в шапке файла.
-   * @param {{dice: {sides: number, value: number}[], from: {sx: number, sy: number}, to: Aim, keep?: boolean}} o
+   * @param {{dice: {sides: number, value: number}[], from: {sx: number, sy: number}, to: Aim, power?: number, keep?: boolean}} o
    *   keep — лежащие кубики остаются на листе (к броску добавился кубик: преимущество, кость умения)
    * @returns {{done: Promise<Die3[]>}}
    */
@@ -989,7 +1036,7 @@ export function createTray3d(canvas, opts = {}) {
       return d;
     });
     dice.push(...made);
-    return aimed(made, o.to, false);
+    return aimed(made, o.to, false, o.power || 0);
   }
 
   /** Рука убирает с листа названные лежащие кубики (к нижнему краю, как сгребает горсть). @param {Die3[]} list */
@@ -1576,7 +1623,7 @@ export function createTray3d(canvas, opts = {}) {
         fl.plan = fl.planner.plan;
       }
       const p = /** @type {Plan} */ (fl.plan);
-      fl.t += dt;
+      fl.t += dt * (opts.speed ?? 1);
       // удары о дно, до которых дошло время: доска вздрагивает, из-под кубика выдувает пыль
       const imps = p.sim.impacts;
       while (fl.imp < imps.length && imps[fl.imp].t <= fl.t) {
@@ -1700,6 +1747,8 @@ export function createTray3d(canvas, opts = {}) {
     const d = fl.dice[im.die];
     if (!d || d.fl !== fl) return;
     const j = im.j;
+    // где и как сильно кубик ударил о лист: плитки на нём подскакивают сами (roll2.js, hop)
+    if (opts.hit && j > 260) { const [hx, hy] = worldToScreen([d.x, d.y, 0]); opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * (HEFT[d.shape.id]?.shake ?? 0)) * Math.min(1.15, d.r / 44)); }
     // доска: тяжёлый удар сверху вдавливает её вниз и чуть толкает по ходу кубика (трение);
     // сила по удару, одна и та же для всех ударов (перекаты слабые — доска почти не шелохнётся)
     const hf = HEFT[d.shape.id] ?? { shake: 0, dust: 0 };
@@ -2111,6 +2160,8 @@ export function createTray3d(canvas, opts = {}) {
     gather,
     place,
     toss,
+    /** потолок размера кубика (много строк урона на листе); Infinity — снять @param {number} v */
+    cap(v) { capR = v; },
     drop,
     tone,
     scale,

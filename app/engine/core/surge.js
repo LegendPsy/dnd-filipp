@@ -49,8 +49,7 @@ export function surge(c, cmd) {
   if (c.st.surge?.due) c.no('wait', 'Волна уже случилась: бросьте к100 по таблице', { go: 'surge' });
   if (c.st.surge) c.no('wait', 'Прошлая волна ждёт: выберите, какой бросок взять', { go: 'surge.pick' });
   if (how === 'table') {
-    const tides = c.sheet().res['tides-of-chaos'];
-    if (tides && tides.used === 0) c.no('tides', '«Поток хаоса» не потрачен: так волну не вызывают. Мастер просит к20', { go: 'surge' });
+    // мастер может сказать «кидай к100» когда угодно (Алексей 2026-12-25), «Поток хаоса» для этого тратить не нужно
     rollTable(c, t, false);
     return;
   }

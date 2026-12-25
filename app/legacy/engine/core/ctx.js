@@ -157,6 +157,7 @@ export class Ctx {
             parts: (_b = e.parts) === null || _b === void 0 ? void 0 : _b.map((x) => ({ ...x })), why: e.why ? structuredClone(e.why) : undefined,
             min: e.min || undefined, low: e.low || undefined, luck: e.luck || undefined, fate: e.fate || undefined, max: e.max || undefined,
             sum: e.sum || undefined,
+            ...(e.word !== undefined ? { word: e.word } : {}),
             whom: e.whom ? { ...e.whom } : undefined,
         });
     }
@@ -198,6 +199,8 @@ export class Ctx {
                 e.fate = own ? true : 'set';
             if (plus.length)
                 e.plus = plus;
+            if (info.third && fate === undefined)
+                e.third = true;
             if (info.luck && fate === undefined) {
                 e.dice.push({ d: 20, v: rollDie(20, this.src) });
                 e.adv = 1;
