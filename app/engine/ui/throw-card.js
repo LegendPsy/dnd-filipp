@@ -99,7 +99,7 @@ export function throwCard(ctx, o) {
   let on = [];
   const mode = (/** @type {number} */ v, /** @type {any} */ x) => {
     if (x?.drop?.length) on = on.filter((it) => !x.drop.includes(it.key));
-    for (const id of x?.end || []) ctx.play({ t: 'act.end', id });
+    for (const id of x?.end || []) ctx.stay('сменили режим, бросок впереди', () => ctx.play({ t: 'act.end', id }));
     if (o.adv) o.adv.set(v); else setMode(ctx, v);
     draw();
   };

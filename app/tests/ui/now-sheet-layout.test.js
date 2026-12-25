@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanLook } from '../helpers/sweep.js';
 import { standRules } from '../../stand/sheet/rules.js';
@@ -76,13 +76,15 @@ for (const phone of PHONES) {
     }
     const bad = (await page.evaluate(scanLook)).filter((x) => x.kind === 'overlap');
     assert.deepEqual(bad, [], 'блоки наехали друг на друга');
-    // действия — к выбранной: снять ступень, встать, закончить; остальное остаётся на месте
+    // действия — к выбранной: снять ступень, закончить; сняли — окно ушло, остальное осталось на месте
+    const again = async () => { await closedItself(page); await still(page); await page.locator('.ft-now').first().click(); await page.locator('.drawer .nw').waitFor(); };
     await page.locator('[data-now="exh"]').click();
     await page.locator('.nw-pane:not(.is-off) .nw-b', { hasText: 'Снять ступень' }).click();
+    await again();
     await page.locator('.nw-tile', { hasText: 'Истощение 1' }).waitFor();
     await page.locator('[data-now="act:o-heroism"]').click();
     await page.locator('.nw-pane:not(.is-off) .nw-b', { hasText: 'Закончить' }).click();
-    await page.locator('.nw .ft-note', { hasText: '«Героизм» закончилось.' }).waitFor();
+    await again();
     assert.equal(await page.locator('.nw-tile').count(), 7);
     assert.deepEqual(errors, []);
     await ctx.close();
@@ -113,7 +115,8 @@ test('«Действует сейчас»: одно действующее — �
   assert.match(text, /Щит[\s\S]*1 раунд/);
   assert.doesNotMatch(text, /онцентраци|Де\/бафф|Все состояния/);
   await page.locator('.nw-b', { hasText: 'Закончить' }).click();
-  await page.locator('.nw', { hasText: 'ничего не действует' }).waitFor();
+  await closedItself(page);
+  assert.equal(await page.evaluate(() => (/** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.act || []).length), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

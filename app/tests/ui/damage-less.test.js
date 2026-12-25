@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { throwDice } from '../helpers/roll.js';
 import { PHONES } from '../helpers/phones.js';
 
@@ -71,16 +71,14 @@ test('Парирование: отметил, записал урон, кост�
   await ctx.close();
 });
 
-test('Медленное падение: без кубика, число вычтено, итог словами в окне', async () => {
+test('Медленное падение: без кубика, число вычтено, окно ушло само', async () => {
   const { ctx, page, errors } = await open(hero('monk', 'way-of-the-open-hand', 5));
   assert.equal(await page.locator('.drawer [data-modes="dodge"] .mode-sw-b').count(), 2, 'Отражение снарядов и Медленное падение');
   await page.locator('.drawer .hp-pane input').first().fill('28');
   await page.locator('.drawer [data-modes="dodge"] .mode-sw-b[data-act="slow-fall"]').click();
   await page.locator('.drawer .hp-pane .go').click();
-  await page.waitForTimeout(700);
-  await page.screenshot({ path: join(OUT_DIR, 'less-3.png') });
+  await closedItself(page);
   assert.equal((await st(page)).hp, 21);
-  assert.match(await page.locator('.drawer').innerText(), /Получено 3\. «Медленное падение»: урон меньше на 25/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -173,6 +173,15 @@ export async function still(page) {
   await page.waitForFunction(() => !document.querySelector('.sheet[data-live], .live-fx'));
 }
 
+/**
+ * Дело сделано, и окно ушло само, вместе со всеми, через которые к нему пришли (правило engine/ui/leave.js). Крестик
+ * проверка здесь не ищет: нужен крестик, значит правило сломалось.
+ * @param {import('playwright').Page} page
+ */
+export async function closedItself(page) {
+  await page.waitForFunction(() => !document.querySelector('.drawer-layer .drawer.is-in') && !document.querySelector('.drawer-layer.is-open'));
+}
+
 /** Лист перевернулся и лежит: старой стороны нет, окна закрыты. @param {import('playwright').Page} page */
 export async function turned(page) {
   await still(page);

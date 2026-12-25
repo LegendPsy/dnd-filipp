@@ -92,6 +92,8 @@ test('Звёздная карта: полоса вместо плиток; на�
   await s.fits();
   await s.tap(cell('Нечётное'));
   assert.equal((await s.hero()).state.modes['cosmic-omen'], 'woe');
+  assert.equal(await s.shown('.drawer'), 0, 'знамение выбрано, окно закрылось');
+  await s.tap(BAR);
   assert.match(await s.text('.drawer'), /Горе: вычесть к6/);
   await s.tap(cell('Дракон'));
   assert.equal(await s.text(GO), 'Зажечь созвездие «Дракон»');

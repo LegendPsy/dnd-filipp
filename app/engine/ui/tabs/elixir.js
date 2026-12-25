@@ -47,7 +47,7 @@ export function elixSheet(ctx, o = {}) {
   const r = ctx.sheet.res[SHELF], l = shelf(ctx), again = () => elixSheet(ctx, o);
   win(ctx, 'Эликсиры', l.length ? `на полке ${l.length}` : 'полка пуста', (box, top, out) => {
     const ps = piles(l), lent = /** @type {string[]} */ (ctx.hero.state?.flasks || []), mod = ctx.sheet.mod?.int ?? 0;
-    const brewAll = () => go(ctx, out, { t: 'use', act: SHELF }, { stay: again, again });
+    const brewAll = () => go(ctx, out, { t: 'use', act: SHELF }, { why: 'что сварилось, видно на полке в этом же окне', stay: again, again });
     const w = r.left > 1 ? `Сварить на сегодня, ещё ${r.left}` : 'Сварить на сегодня, ещё один';
     if (l.length) {
       let id = ps[0][0], who = 'me';
@@ -68,7 +68,7 @@ export function elixSheet(ctx, o = {}) {
     } else box.append(p('Каждое утро вы наполняете пустые склянки. Что получится, решает кубик к6.'));
     if (lent.length) {
       box.append(head('Флаконы у друзей'), rows(piles(lent).map(([x, n]) => {
-        const f = row(EL[x].n + (n > 1 ? ` ×${n}` : ''), 'забрать назад', '', () => go(ctx, out, { t: 'elixir.give', row: x, back: true }, { stay: again }), 'is-flask');
+        const f = row(EL[x].n + (n > 1 ? ` ×${n}` : ''), 'забрать назад', '', () => go(ctx, out, { t: 'elixir.give', row: x, back: true }, { why: 'флаконы забирают подряд', stay: again }), 'is-flask');
         f.prepend(flask(x));
         return f;
       })));
@@ -87,7 +87,7 @@ function brew(ctx, o) {
     let id = '', slot = slots.filter((/** @type {any} */ s) => s.left)[0]?.lvl;
     const cells = el('div'), b = useBtn(() => {
       if (!id) { out.textContent = 'Сначала отметьте, какой нужен.'; return; }
-      go(ctx, out, { t: 'use', act: SLOT, opts: { slot, row: id } }, { stay: () => elixSheet(ctx, o), again: () => brew(ctx, o) });
+      go(ctx, out, { t: 'use', act: SLOT, opts: { slot, row: id } }, { why: 'сваренное стоит на полке в этом же окне, его тут же пьют', stay: () => elixSheet(ctx, o), again: () => brew(ctx, o) });
     });
     const draw = () => {
       cells.replaceChildren(pickGrid(slots.map((/** @type {any} */ s) => ({

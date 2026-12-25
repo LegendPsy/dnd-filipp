@@ -7,7 +7,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -57,9 +57,8 @@ test('щит КД: список того, что поднимает КД, укр
   assert.match(await page.locator('.drawer .ac-on').textContent() || '', /Укрытие наполовину/);
   await page.screenshot({ path: join(OUT_DIR, 'ac-cover-on.png') });
   await page.click('.drawer .ac-on .go');
-  await drawer(page, 'Класс доспеха');
-  // стена уходит, когда окно закроют: тогда и щит покажет 12
-  await page.click('.drawer-close');
+  // укрытие убрано, окно ушло: щит показывает 12
+  await closedItself(page);
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });
   await still(page);
   assert.match(await page.locator('.vit-ac').textContent() || '', /12/);

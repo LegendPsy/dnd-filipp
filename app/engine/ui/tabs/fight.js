@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
@@ -886,10 +887,10 @@ function turnSheet(ctx, note, after) {
     title: ts ? (ts.round ? `Раунд ${ts.round}` : 'Бой начался') : 'Бой',
     sub: ts ? [ts.me ? 'ваш ход' : 'ходят другие', ts.init !== undefined ? `инициатива ${ts.init}` : ''].filter(Boolean).join(' · ') : 'бой не идёт',
     body: (box) => {
-      if (typeof note === 'function') note(box);
+      if (typeof note === 'function') { note(box); const m = el('i'); m.hidden = true; box.append(moreMark(m, 'волну хода доигрывают здесь')); }
       else if (note) box.append(el('p', 'ft-note', note));
       // начало хода: что делается сейчас (Защищённый разум, Аура завоевания, Ужасающий засадчик)
-      if (ts?.me && after) { box.append(el('h3', 'ft-h3', 'В начале хода можно')); offerTiles(ctx, box, after); }
+      if (ts?.me && after) { box.append(moreMark(el('h3', 'ft-h3', 'В начале хода можно'), 'в начале хода есть что сделать')); offerTiles(ctx, box, after); }
       /** @param {string} label @param {any[]} cmds @param {(r: any, start: any[]) => string | ((box: HTMLElement) => void) | undefined} [after] @param {typeof deedBtn} [make] */
       const go = (label, cmds, after, make = deedBtn) => {
         box.append(make(label, () => {
@@ -1055,7 +1056,7 @@ function foeChip(ctx, f, on) {
   const marks = marksOn(ctx, f.id);
   const sub = f.down ? (marks.some((m) => m.move) ? 'упал · перенести метку' : 'упал') : marks.map((m) => m.n).join(', ');
   const b = wayTile(f.n, sub, () => {
-    if (!on && !f.down) { ctx.ui.foe = f.id; ctx.redraw(); return; }
+    if (!on && !f.down) { ctx.ui.foe = f.id; ctx.redraw(); ctx.leave(); return; }
     foeSheet(ctx, f.id);
   }, 'ft-foe' + (f.down ? ' is-down' : ''));
   b.dataset.foe = f.id;
@@ -1574,7 +1575,7 @@ export function hpSheet(ctx, mode, st = {}) {
       // «что можно сейчас» — только то, что можно сделать (Алексей 2026-12-13: «если что-то можешь сделать»)
       if (st.after) {
         const list = st.after.list.filter((/** @type {any} */ o) => o.can);
-        if (list.length) { box.append(el('h3', 'ft-h3', st.after.title || 'Можно сейчас')); offerTiles(ctx, box, list); }
+        if (list.length) { box.append(moreMark(el('h3', 'ft-h3', st.after.title || 'Можно сейчас'), 'на урон можно ответить')); offerTiles(ctx, box, list); }
       }
       // Все вкладки одной высоты (Алексей 2026-12-13: «при переключении мерцает из-за того, что меняется высота»):
       // все части на миг кладутся в одну ячейку сетки, ячейка встаёт по самой высокой; эту высоту запоминаем,
@@ -2244,7 +2245,7 @@ function pickWord(ctx, id, v) {
 export function noLine(ctx, out, no, again) {
   out.replaceChildren(el('span', '', no.n));
   /** шаг, который сам убирает помеху; не вышел и он — его слова встают на место прежних @param {any} cmd */
-  const step = (cmd) => { const r = ctx.play(cmd); ctx.redraw(); if (r.no) noLine(ctx, out, r.no, again); else again(); };
+  const step = (cmd) => { const r = ctx.stay('помеху убрали, а само дело ещё впереди', () => ctx.play(cmd)); ctx.redraw(); if (r.no) noLine(ctx, out, r.no, again); else again(); };
   /** @type {Record<string, [string, () => void]>} */
   const GO = {
     'turn.end': ['Закончить ход', () => step({ t: 'turn.end' })],
@@ -4111,7 +4112,7 @@ export function actSheet(ctx, a, note, done) {
     return v;
   };
   ctx.drawer.push({
-    title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
+    end: !!done, title: g ? g.n : actN(a), sub: [...new Set([COST_WORDS[a.cost] || '', pw ? '' : actHint(ctx, a)])].filter(Boolean).join(' · '),
     marks: marks.filter((m) => m !== left),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));

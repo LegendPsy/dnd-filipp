@@ -15,6 +15,9 @@ import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow, stepLine } from './fields.js';
 
+/** Компонент лёг в сумку по дороге к заклинанию. */
+const FOUND = 'компонент нашёлся, заклинание ещё впереди';
+
 /**
  * @param {any} ctx @param {HTMLElement} out строка ответа в карточке
  * @param {{spell: string, from: string[], rest: string[]}} need вопрос ядра
@@ -57,8 +60,8 @@ export function compAsk(ctx, out, need, go) {
   };
   if (!fit.length) {
     const plan = compPlan(ctx, rec);
-    way(`Купить за ${num(rec.mat.gp)} зм`, plan ? 'золото спишется, вещь ляжет в сумку' : 'денег не хватает', () => run(() => { if (buyComp(ctx, rec)) { ctx.redraw(); go(); } }), 'buy').disabled = !plan;
-    way('Уже есть', 'положить в сумку', () => run(() => { if (putComp(ctx, rec)) { ctx.redraw(); go(); } }), 'put');
+    way(`Купить за ${num(rec.mat.gp)} зм`, plan ? 'золото спишется, вещь ляжет в сумку' : 'денег не хватает', () => run(() => { if (ctx.stay(FOUND, () => buyComp(ctx, rec))) { ctx.redraw(); go(); } }), 'buy').disabled = !plan;
+    way('Уже есть', 'положить в сумку', () => run(() => { if (ctx.stay(FOUND, () => putComp(ctx, rec))) { ctx.redraw(); go(); } }), 'put');
     way('Мастер разрешил без него', 'только на этот раз', () => run(() => go('gm')), 'gm');
   }
   body.append(main);

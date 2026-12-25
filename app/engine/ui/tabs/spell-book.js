@@ -205,7 +205,7 @@ function copyPage(ctx, cls, lvl) {
     const list = el('div', 'bk-copy'), pay = el('div');
     const b = useBtn(() => {
       if (!pick) { out.textContent = 'Сначала отметьте заклинание.'; return; }
-      go(ctx, out, { t: 'book.copy', spell: pick.id, cls, ...(free ? { free: true } : {}) }, { stay: () => {
+      go(ctx, out, { t: 'book.copy', spell: pick.id, cls, ...(free ? { free: true } : {}) }, { why: 'запись видна на развороте книги, переписывают подряд', stay: () => {
         ctx.ui.book[cls] = { lvl: pick.lvl, turn: 0, to: pick.id };
         ctx.drawer.back();
         spellBook(ctx, cls);

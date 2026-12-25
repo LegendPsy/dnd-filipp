@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, closedItself, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -46,14 +46,17 @@ test('два кинжала: стопка делится на две руки, �
   await page.click('[data-hand="main"]');
   await page.click('.gr-pick-r[data-uid="t3"]');
   await page.click('.pk-go');
-  await page.waitForSelector('.gr-held[data-uid="t3"]');
-  await close();
+  await closedItself(page);
   await page.click('[data-hand="off"]');
   await page.waitForSelector('.drawer-layer.is-open');
   const rest = await page.$$eval('.gr-pick-r', (els) => els.map((e) => /** @type {HTMLElement} */ (e)).find((e) => e.dataset.uid !== 't3' && /Кинжал/.test(e.textContent || ''))?.dataset.uid);
   assert.ok(rest && rest !== 't3', 'второй кинжал — отдельной строкой');
   await page.click(`.gr-pick-r[data-uid="${rest}"]`);
   await page.click('.pk-go');
+  // взял, окно ушло; как бить второй рукой, сказано в окне этой руки
+  await closedItself(page);
+  await page.click('[data-hand="off"]');
+  await page.click('.it-swap');
   await page.waitForSelector(`.gr-held[data-uid="${rest}"]`);
   assert.match(await page.textContent('.gr-twf') || '', /бонусным действием/);
   await close();

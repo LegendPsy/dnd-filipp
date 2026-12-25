@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, OUT_DIR, closedItself, still } from '../helpers/browser.js';
 import { NOTICE } from '../helpers/notice.js';
 import { PHONES } from '../helpers/phones.js';
 
@@ -25,6 +25,13 @@ after(async () => {
 /** @param {import('playwright').Page} page @param {string} id */
 const tile = (page, id) => page.locator(`.drawer .ft-bact[data-onme="${id}"] .ft-bact-h`);
 
+/** Отметили — окно ушло само; что лежит на герое, видно в «Действует сейчас». @param {import('playwright').Page} page */
+const nowOpen = async (page) => {
+  await closedItself(page);
+  await still(page);
+  await page.locator('.ft-now').first().click();
+  await page.locator('.drawer .nw').waitFor();
+};
 /** «Де/бафф» ещё раз: в самом окне «Действует сейчас» этой кнопки нет, она на «Бое» (Алексей 2026-12-23). @param {import('playwright').Page} page */
 const again = async (page) => {
   assert.equal(await page.locator('.drawer .nw').getByText(/Де\/бафф|Все состояния/).count(), 0);
@@ -91,13 +98,15 @@ for (const ph of PHONES) {
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
     // вопрос «какая характеристика» — во всплывающем окошке (Алексей 2026-12-20)
     await page.locator(NOTICE).locator('.go', { hasText: 'Сила' }).click();
+    await nowOpen(page);
     const card = page.locator('.drawer .ft-act', { hasText: 'Сглаз' }).first();
     await card.waitFor();
     assert.match(await card.innerText(), /выбрано: Сила/);
     await again(page);
     await tile(page, 'hold-person').click();
     await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
-    await page.locator('.drawer .ft-act', { hasText: 'Парализованный' }).waitFor();
+    await nowOpen(page);
+    await page.locator('.drawer [data-now="cond:paralyzed"]').waitFor();
     assert.deepEqual(errors, []);
     await ctx.close();
   });
@@ -112,6 +121,7 @@ test('«Де/бафф»: Лечение ран ведёт в «Меня выле
   await page.locator('.foot-onme').click();
   await tile(page, 'bless').click();
   await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
+  await nowOpen(page);
   await again(page);
   assert.equal(await page.locator('.drawer .ft-bact[data-onme="bless"].is-on .ft-onme-on').count(), 1);
   await page.locator('.drawer .ft-find').fill('лечение ран');

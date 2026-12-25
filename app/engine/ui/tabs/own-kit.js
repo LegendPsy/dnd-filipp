@@ -61,9 +61,10 @@ export function softBtn(n, fn, cls) {
 /**
  * Окно: тело, полоса дел под названием (top) и строка ответа ядра (out).
  * @param {any} ctx @param {string} title @param {string} sub @param {(box: HTMLElement, top: HTMLElement, out: HTMLElement) => void} body
+ * @param {Partial<import('../drawer.js').DrawerSpec>} [spec] остальное об окне (stay: leave.js)
  */
-export function win(ctx, title, sub, body) {
-  ctx.drawer.push({ title, sub, body: (/** @type {HTMLElement} */ box) => {
+export function win(ctx, title, sub, body, spec) {
+  ctx.drawer.push({ ...spec, title, sub, body: (/** @type {HTMLElement} */ box) => {
     const out = el('p', 'drawer-foot'), top = actsOf(box);
     out.setAttribute('aria-live', 'polite');
     body(box, top, out);
@@ -71,24 +72,13 @@ export function win(ctx, title, sub, body) {
   } });
 }
 
-/** Дело ещё не кончено: лист закрывает карточку после применения (sheet.js cardWaits), а здесь открылся следующий шаг. */
-function holdOpen() {
-  for (const c of document.querySelectorAll('.drawer-layer .drawer')) {
-    const m = el('i');
-    m.dataset.more = '';
-    m.hidden = true;
-    c.append(m);
-    setTimeout(() => m.remove(), 60);
-  }
-}
-
 /**
- * Шаг игры из окна. Полетели кубики: окно закроет сам бросок; иначе оно закрывается здесь, а со stay рисует следующий шаг.
+ * Шаг игры из окна. Закрыть ли окно, решает лист (leave.js); со stay шаг не последний, и окно рисует следующий.
  * @param {any} ctx @param {HTMLElement} out @param {any} cmd
- * @param {{stay?: (r: any) => void, done?: (r: any) => void, again?: () => void}} [o] again — открыть окно заново после отказа
+ * @param {{stay?: (r: any) => void, why?: string, done?: (r: any) => void, again?: () => void}} [o] why — почему окно остаётся, словами (обязательно к stay); again — открыть окно заново после отказа
  */
 export function go(ctx, out, cmd, o = {}) {
-  const r = ctx.play(cmd);
+  const r = o.stay ? ctx.stay(o.why || 'шаг не последний', () => ctx.play(cmd)) : ctx.play(cmd);
   if (r.no) {
     if (r.no.need) askNeed(ctx, out, r.no, cmd, (c) => go(ctx, out, c, o));
     else noLine(ctx, out, r.no, o.again || (() => out.replaceChildren()));
@@ -96,8 +86,7 @@ export function go(ctx, out, cmd, o = {}) {
   }
   o.done?.(r);
   ctx.redraw();
-  if (o.stay) { o.stay(r); holdOpen(); }
-  else if (!(r.events || []).some((/** @type {any} */ e) => e.t === 'roll')) ctx.drawer.hide();
+  o.stay?.(r);
   return r;
 }
 

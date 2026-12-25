@@ -6,7 +6,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, still, OUT_DIR } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still, OUT_DIR, closedItself } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { payPlan } from '../../engine/ui/tabs/bag.js';
 
@@ -128,7 +128,7 @@ test('инвентарь: шторка вещи, число, набор, пок�
   await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent?.startsWith('Верёвка'));
   await page.click('.drawer .go:not(.go-soft)');
   await page.waitForFunction(() => document.querySelector('.b2-money .bg-cn-gp b')?.textContent?.trim() === '5');
-  await page.click('.drawer-close');
+  await closedItself(page);
   assert.ok(await page.$('.b2-it >> text=Верёвка, шёлковая (50 футов)'));
 
   await page.screenshot({ path: join(OUT_DIR, 'bag-after.png') });
@@ -148,7 +148,7 @@ test('инвентарь: находка «не изучено», опознан
   await page.click('.b2-add');
   await page.fill('.bg-find', 'Серебряное кольцо из шкатулки');
   await page.click('.bg-own .ft-card:has-text("Неизученная")');
-  await page.click('.drawer-close');
+  await closedItself(page);
   const row = page.locator('.b2-it', { hasText: 'Серебряное кольцо из шкатулки' });
   assert.match(await row.textContent() || '', /не изучено/);
 
@@ -186,7 +186,7 @@ test('инвентарь: находка «не изучено», опознан
   await page.waitForFunction(() => /Основа.*Рапира/.test(document.querySelector('.drawer-body')?.textContent || ''));
   assert.match(await page.textContent('.drawer-body') || '', /Урон.*1к8/);
   await page.click('.drawer .go.go-soft');
-  await page.click('.drawer-close');
+  await closedItself(page);
   assert.ok(await page.$('.b2-it >> text=Оружие +1: рапира'));
   await page.screenshot({ path: join(OUT_DIR, 'bag-find-sold.png') });
   assert.deepEqual(errors, []);
