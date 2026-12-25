@@ -123,7 +123,7 @@ export const samurai = {
     {
       // хиты упали до 0, но не убит: реакцией отложить потерю сознания и сразу сделать лишний ход; раз до продолжительного отдыха
       id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',
-      acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, cure: ['unconscious', 'prone'],
+      acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, hook: 'zero-awake', cure: ['unconscious', 'prone'],
         eff: { id: 'strength-before-death', dur: '1 round', end: 'turn-end', mods: [{ k: 'zero.awake' }] }, note: 'лишний ход прерывает текущий; урон в нём даёт провалы спасбросков от смерти; после хода с 0 хитов — без сознания' }],
     },
   ],

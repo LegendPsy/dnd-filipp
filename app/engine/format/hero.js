@@ -83,6 +83,28 @@ export function bookOf(w, cls, state) {
 }
 
 /**
+ * Книги ритуалов: умения с copies (Книга древних секретов, Ритуальный заклинатель). max — самый высокий круг для
+ * переписывания: половина уровня класса или героя, вверх. base — что в книге с самого начала.
+ * @param {{owned:Owned[], picked:Map<string,string[]>, levels:Record<string,number>}} w
+ * @returns {Record<string, {max:number, lists:string[]|'any', base:string[], f:any, ab?:string}>}
+ */
+export function tomesOf(w) {
+  /** @type {Record<string, any>} */
+  const out = {};
+  const all = Object.values(w.levels).reduce((a, x) => a + x, 0);
+  for (const o of w.owned) {
+    const t = o.f.copies;
+    if (!t) continue;
+    const lvl = t.by === 'lvl' ? all : w.levels[t.key] ?? 0;
+    out[t.key] = {
+      max: Math.min(9, Math.floor((lvl + 1) / 2)), lists: t.lists, f: o.f, ...(t.ab ? { ab: t.ab } : {}),
+      base: (o.f.choose || []).flatMap((/** @type {any} */ ch) => (ch.from?.spells ? w.picked.get(ch.id) || [] : [])),
+    };
+  }
+  return out;
+}
+
+/**
  * Заклинания, которые умения добавляют в список класса (Grant.how 'list': предыстория из академии, покровитель колдуна).
  * @param {Owned[]} owned @param {string} list список заклинаний класса @returns {Set<string>}
  */
@@ -1178,7 +1200,9 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met', 'wake'])) return;
+  // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
+  if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
   if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
@@ -1457,22 +1481,26 @@ function state(r, hero, rules, w) {
   const fury = s.turn?.fury;
   if (fury !== undefined && !(isObj(fury) && Object.keys(fury).length && Object.keys(fury).every((k) => k === 'atk' || k === 'hurt') && (fury.atk === undefined || typeof fury.atk === 'string') && (fury.hurt === undefined || fury.hurt === true))) r.add('state.turn.fury', 'ждал {atk?, hurt?}');
   // книга заклинаний: что переписано в игре (свитки, чужие книги) — заклинание списка класса, круг, который класс может готовить
+  const tomes = s.book ? tomesOf(w) : {};
   for (const [cid, list] of Object.entries(s.book || {})) {
     const p = `state.book.${cid}`;
     const k = w.levels[cid];
     const cast = castOf(rules, cid, w.subs[cid]);
-    if (!k || cast?.kind !== 'book') {
-      r.add(p, `«${cid}» — у героя нет класса с книгой заклинаний`);
+    const tome = tomes[cid];
+    if (!tome && (!k || cast?.kind !== 'book')) {
+      r.add(p, `«${cid}» — у героя нет книги заклинаний`);
       continue;
     }
     if (!Array.isArray(list)) {
       r.add(p, 'ждал список заклинаний');
       continue;
     }
-    const max = maxSpellLvl(cast, rules.classes.get(cid), k);
+    const max = tome ? tome.max : maxSpellLvl(cast, rules.classes.get(cid), k);
     const tce = hero.house?.opt?.tce === true;
-    const fromLevels = new Set(bookOf(w, cid));
-    const adds = classAdds(w.owned, cast.list);
+    const fromLevels = new Set(tome ? tome.base : bookOf(w, cid));
+    const adds = tome ? new Set() : classAdds(w.owned, cast.list);
+    /** @type {(sp: any) => boolean} */
+    const fits = tome ? (sp) => !!sp.ritual && (tome.lists === 'any' || tome.lists.some((/** @type {string} */ l) => onClassList(sp, l, tce, adds))) : (sp) => onClassList(sp, cast.list, tce, adds);
     // что записано дважды: считаем один раз на список, а не поиском по списку у каждого заклинания (книга бывает в сотни строк)
     /** @type {Set<any>} */
     const once = new Set();
@@ -1482,7 +1510,7 @@ function state(r, hero, rules, w) {
     for (const id of list) {
       const sp = rules.spells.get(id);
       if (!sp) r.add(p, `заклинания «${id}» нет`);
-      else if (!onClassList(sp, cast.list, tce, adds)) r.add(p, `«${id}» нет в списке «${cast.list}»`);
+      else if (!fits(sp)) r.add(p, tome ? `«${id}» — не ритуал из списков этой книги` : `«${id}» нет в списке «${cast.list}»`);
       else if (sp.lvl < 1 || sp.lvl > max) r.add(p, `«${id}» ${sp.lvl} круга, а переписать можно 1–${max}`);
       if (twice.has(id) || fromLevels.has(id)) r.add(p, `«${id}» уже есть в книге`);
     }

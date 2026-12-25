@@ -320,6 +320,8 @@ export const HOOKS = {
   give: 'вещь делает другую вещь, она ложится в сумку (поле give: {from: [id вещей], n, ask}): драконий сосуд наливает зелье',
   regain: 'вернуть несколько потраченных единиц своего запаса (поле regain: {res, n}): барабан — Вдохновение, пояс — ци, флакон — единицы чародейства',
   'swap-prep': 'сменить одно подготовленное заклинание другим из этой книги (поле swapPrep: {cls, school}): книги заклинаний «Котла Таши»',
+  'zero-awake': 'хиты упали до 0, но сознание не потеряно: концентрация, эффекты и вещи в руках остаются (Стойкость перед смертью)',
+  'end-infusion': 'вместо 0 хитов остаётся 1, одно своё вливание кончается: какое, спрашивает ядро (Душа изобретения)',
   'pick-spell': 'выбор с swap «act» делает само умение (поле pick: id выбора); ответ лежит в state.pick до продолжительного отдыха (Спиритический сеанс)',
   'book-take': 'заклинания, записанные в найденной книге (holds), становятся вашими: книга служит вашей книгой заклинаний',
   'pact-restore': 'Таинственный мастер (колдун 20 уровня): за минуту вернуть все потраченные ячейки магии договора; раз до продолжительного отдыха',
@@ -468,6 +470,7 @@ export const MODS = [
   ['cimm.<cond>', 'flag', 'иммунитет к состоянию'],
   ['immune.<tag>', 'flag', 'на вас не действует (магический сон, болезни …)'],
   ['sense.<sense>', 'max', 'особое чувство, футов'],
+  ['foe.unseen', 'flag', 'по цели, которой не видите, атаки без помехи (Дикие чувства)'],
   ['sense.<sense>.add', 'add', 'прибавка к дальности чувства'],
   ['sense.<sense>.or', 'add', 'чувство на столько футов, а если оно уже есть — прибавка к его дальности (очки ночи)'],
   ['sense.<sense>.else', 'add', 'ещё столько футов, только если чувства не было (вместе с .or: «60 футов, а если есть — +30»)'],
@@ -504,7 +507,7 @@ export const MOD_SLOTS = {
   skill: Object.keys(SKILLS),
   dmg: Object.keys(DAMAGE),
   cond: Object.keys(CONDITIONS),
-  sense: ['darkvision', 'blindsight', 'tremorsense', 'truesight', 'invisible'],
+  sense: ['darkvision', 'blindsight', 'tremorsense', 'truesight', 'invisible', 'devil'],
   lang: Object.keys(LANGS),
   armor: ['light', 'medium', 'heavy', 'shield'],
   atk: ['all', 'weapon', 'melee', 'ranged', 'spell', 'melee-weapon', 'ranged-weapon', 'melee-spell', 'ranged-spell', 'unarmed'],
@@ -726,6 +729,7 @@ export const TRIGGERS = {
   surge: 'случилась волна дикой магии',
   'armor-on': 'вы надели доспех',
   attack: 'вы совершили атаку',
+  acted: 'вы потратили в бою действие или реакцию (Единство с тенями)',
   'rest-short': 'вы закончили короткий отдых',
   'rest-long': 'вы закончили продолжительный отдых',
   'half-save': 'вы делаете спасбросок Ловкости от эффекта «при успехе половина урона»',
@@ -834,7 +838,7 @@ export const COMMANDS = {
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
   // dodge, by — реакция, отмеченная вместе с уроном (вдвое, сопротивление, вычесть бросок); also — ещё умения без реакции
   // (кости «Бастиона закона»); opts — их ответы: slot, pool, dice (сколько костей)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', spell: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты', f: { n: 'int' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },

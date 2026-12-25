@@ -461,7 +461,7 @@ test('Скрытая атака и «раз в ход»: в чужой ход с
 });
 
 test('Внезапный удар (XGE): ещё одна атака бонусным действием и вторая Скрытая атака', () => {
-  const h = run(hero('rogue', 17, 'scout', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'use', act: 'sneak-attack' }, { t: 'use', act: 'sudden-strike' }]).hero;
+  const h = run(hero('rogue', 17, 'scout', { items: [['shortsword', 'main']] }), [...FIGHT, { t: 'attack', with: 'shortsword' }, { t: 'use', act: 'sneak-attack' }, { t: 'use', act: 'sudden-strike' }]).hero;
   assert.ok(h.state.turn.used.bonus && h.state.turn.used.grant.n === 1);
   const r = run(h, [{ t: 'use', act: 'sudden-strike-sneak' }]);
   assert.equal(r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]).dice.length, 9);

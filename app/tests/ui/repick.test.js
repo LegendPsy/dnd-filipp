@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { hero, run } from '../rules/final-kit.js';
+import { openSpellBook } from '../helpers/magic.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -65,6 +66,29 @@ test('время года эладрина: без отдыха строка г�
   await page.locator('.app-notice button', { hasText: /^Лето$/ }).click();
   await page.waitForTimeout(500);
   assert.match(await page.locator('.rest-pick[data-pick="eladrin-season"]').innerText(), /Лето/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('книга ритуалов «Ритуального заклинателя»: плитка в «Запасах», «Переписать новое» с ценой, запись появилась', async () => {
+  const h = hero('fighter', 5);
+  Object.assign(h.build.lv[3].picks, { asi: { feat: 'ritual-caster' }, 'ritual-caster-class': 'ritual-caster-wizard', 'ritual-caster-wizard-rituals': ['identify', 'find-familiar'] });
+  h.bag.money = { gp: 120 };
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = watchErrors(page);
+  await page.addInitScript((x) => { /** @type {any} */ (globalThis).APP_STAND_HERO = x; }, h);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  await waitReady(page);
+  await openSpellBook(page, 1);
+  assert.match(await page.locator('.drawer-title').last().innerText(), /Книга ритуалов/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT_DIR, 'ritual-1.png') });
+  await page.locator('.drawer .use-btn:visible', { hasText: 'Переписать новое' }).click();
+  await page.locator('.drawer .bk-copy [data-spell="alarm"]').click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT_DIR, 'ritual-2.png') });
+  await page.locator('.drawer .use-btn:visible', { hasText: 'Переписать: 50 зм, 2 часа' }).click();
+  await page.locator('.drawer .bk-ln[data-spell="alarm"]').waitFor();
   assert.deepEqual(errors, []);
   await page.close();
 });

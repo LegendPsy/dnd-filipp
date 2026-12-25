@@ -354,8 +354,14 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     run(c, cmd);
     // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
     if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
+    // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
+    if (c.acted) {
+      const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
+      life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act)));
+    }
     time.prepTidy(c, cmd);
     life.concTidy(c);
+    life.wakeTidy(c, cmd);
     foes.foesTidy(c, hero.state);
     things.itemResTidy(c, hero);
   } catch (err) {

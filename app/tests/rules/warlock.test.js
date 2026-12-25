@@ -223,7 +223,8 @@ test('воззвания: требования уровня, договора и
   assert.ok(checkHero(pick(five2, 5, 'invocations', ['thirsting-blade']), rules).some((e) => e.includes('thirsting-blade')));
   const blade = pick(pick(five2, 3, 'pact-boon', ['pact-of-the-blade']), 5, 'invocations', ['thirsting-blade']);
   assert.deepEqual(checkHero(blade, rules), []);
-  assert.equal(derive(blade, rules).attacksPerAction, 2);
+  // вторая атака только у оружия договора: tests/rules/final-tails.test.js
+  assert.equal(derive(blade, rules).attacksPerAction, 1);
 });
 
 test('воззвания «раз ячейкой колдуна» и «по желанию»', () => {

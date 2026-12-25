@@ -15,7 +15,7 @@ const LONG1 = { n: 1, on: 'long' };
 const otherTool = (id, have) => ({ id, n: 'Другой набор инструментов', have, from: { tools: 'artisan' } });
 
 /** Таблица «Экспериментальный эликсир» (к6): что можно выпить. Пока эликсир в запасе, у него своя кнопка; выпили — ушла. */
-const elixir = (/** @type {string} */ id, /** @type {string} */ n, /** @type {any} */ x, /** @type {string} */ note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, note });
+const elixir = (/** @type {string} */ id, /** @type {string} */ n, /** @type {any} */ x, /** @type {string} */ note) => ({ id: `elixir-${id}`, n: `Эликсир: ${n}`, cost: 'action', range: 'touch', tgt: { n: 1, self: true }, ...x, thp: 'max(1, 2d6 + mod.int)', thpBy: 'restorative-reagents', note });
 const elixirEff = (/** @type {string} */ id, /** @type {string} */ dur, /** @type {any[]} */ mods) => ({ eff: { id: `elixir-${id}`, dur, mods } });
 const ELIXIRS = [
   elixir('healing', 'лечение', { heal: '2d4 + mod.int' }, 'выпивший восстанавливает 2к4 + ваш Интеллект хитов'),
@@ -65,8 +65,7 @@ export const alchemist = {
       // через инструменты алхимика, Интеллект раз (не меньше 1) до продолжительного отдыха.
       id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
       spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
-      acts: [{ id: 'restorative-reagents', n: 'Восстанавливающие реагенты', cost: 'free', tgt: { n: 1, self: true }, thp: 'max(1, 2d6 + mod.int)', note: 'вместе с каждым вашим эликсиром: выпивший получает временные хиты' }],
-      note: '«Малое восстановление» этим умением — только через инструменты алхимика',
+      note: 'каждый ваш эликсир ещё даёт выпившему временные хиты: они бросаются сами вместе с ним; «Малое восстановление» этим умением — только через инструменты алхимика',
     },
     {
       // Сопротивление кислоте и яду, иммунитет к отравлению. «Высшее восстановление» и «Исцеление» без ячейки, подготовки и материальных

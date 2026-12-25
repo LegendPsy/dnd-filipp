@@ -228,7 +228,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, recolor?: string, thpOwn?: true, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'spell', renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'spell', renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -239,6 +239,7 @@ export {};
  *   first — кнопка из eff.acts: free — первый раз без действия, дальше по своей цене; only — один раз за эффект
  *   redo  — то же умение другой ценой: снова его таблица (pick — строку называет игрок); twice — с этим умением таблицу бросают дважды
  *   instead — вместо одной атаки действия «Атака»; within — внутри ударов, оплаченных умением by: без цены (take — вместо стольких из них)
+ *   hitOne — семья, из которой на одну атаку берут что-то одно (приёмы Мастера боевых искусств, техники Открытой ладони)
  *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя)
  *   sameFoe — умение помнит цель (вместе с save и eff.foe): use — на неё снова только после продолжительного отдыха, save — если
  *           устояла, ever — устояла, и больше никогда. Спаслась ли — спрашивается до оплаты; устояла — эффект не ложится (foes.foeSaves)
@@ -247,6 +248,7 @@ export {};
  *   use.rests — кость: сколько продолжительных отдыхов ждать возврата (Малое желание: 1d4)
  *   eff.weapon.not: 'two-handed' — на такое оружие эффект не кладётся; summon.like — сила призыва растёт как у заклинания
  *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход
+ *   thpBy — временные хиты есть, только если у героя есть это умение (эликсир с Восстанавливающими реагентами)
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
  *   recolor — весь урон этого попадания становится такого вида (Планарный воин)
  *   ride  — кость заявлена до броска атаки (Финт, Атака с выпадом): к урону той атаки, если она попала, на крите вдвое
@@ -317,6 +319,7 @@ export {};
  * @property {'book'|'prepared'|'innate'} [how]  book — в книгу заклинаний класса; prepared — всегда подготовлено, не в лимите;
  *   innate — накладывается без ячейки на своём круге сколько угодно
  * @property {true} [late]       вложенный выбор появился позже умения: у героя, собранного раньше, ответа нет, и это не ошибка
+ * @property {number} [up]       (вместе с use) заклинание считается кругом выше на столько (свиток Мастера скриптория: 1)
  * @property {'only'} [ritual]   выбранные заклинания накладываются только ритуалом («Ритуальный заклинатель»)
  */
 

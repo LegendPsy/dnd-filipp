@@ -234,11 +234,12 @@ export const SPEED_TEXT = /** @type {Record<string, string>} */ ({
 });
 
 /** Чувства героя, о которых стоит помнить без броска. */
-export const SENSES = /** @type {Record<string, string>} */ ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение' });
+export const SENSES = /** @type {Record<string, string>} */ ({ darkvision: 'Тёмное зрение', blindsight: 'Слепое зрение', tremorsense: 'Чувство вибрации', truesight: 'Истинное зрение', devil: 'Дьявольское зрение' });
 export const SENSE_TEXT = /** @type {Record<string, string>} */ ({
   darkvision: 'Тусклый свет для вас как яркий, а тьма как тусклый свет. Цвета в темноте не различаете, только оттенки серого.',
   blindsight: 'Чувствуете всё вокруг, не глядя: невидимость и темнота не мешают.',
   tremorsense: 'Чувствуете дрожь земли: замечаете всех, кто касается той же поверхности.',
+  devil: 'Темнота вам не мешает, даже магическая: видите в ней как при обычном свете.',
   truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
 
