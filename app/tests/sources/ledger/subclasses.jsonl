@@ -113,7 +113,7 @@
 {"k":"sub:eldritch-knight/improved-war-magic","b":"phb","p":74,"s":["в книге action и bonus, у нас без кнопки"],"ok":"ba2a90992f","m":"ЕЧУТР"}
 {"k":"sub:purple-dragon-knight","b":"scag","p":128,"ok":"41159aa5fd","m":"ЕЧУТР"}
 {"k":"sub:purple-dragon-knight/rallying-cry","b":"scag","p":128,"ok":"dd8b99a287","m":"ЕЧУТР"}
-{"k":"sub:purple-dragon-knight/royal-envoy","b":"scag","p":128,"ok":"be3b904205","m":"ЕЧУТР"}
+{"k":"sub:purple-dragon-knight/royal-envoy","b":"scag","p":128,"ok":"0481c9e3a2","m":"ЕЧУТР"}
 {"k":"sub:purple-dragon-knight/inspiring-surge","b":"scag","p":128,"w":["нет кнопки с ценой action"],"ok":"c5f53aaebf","m":"ЕЧУТР"}
 {"k":"sub:purple-dragon-knight/bulwark","b":"scag","p":128,"w":["60 фт только словами","состояние incapacitated только словами","спасбросок cha не в данных"],"ok":"e6e894a0bf","m":"ЕЧУТР","n":"ведёт союзник: переброс его спасброска"}
 {"k":"sub:arcane-archer","b":"xge","p":28,"s":["умений уровня 10, 18 нет"],"ok":"9b112dbf3c","m":"ЕЧУТР"}
@@ -133,10 +133,10 @@
 {"k":"sub:samurai","b":"xge","p":31,"ok":"f11900de13","m":"ЕЧУТР"}
 {"k":"sub:samurai/samurai-bonus-proficiency","b":"xge","p":31,"ok":"fc8a629d7b","m":"ЕЧУТР"}
 {"k":"sub:samurai/fighting-spirit","b":"xge","p":31,"ok":"12d9e9757b","m":"ЕЧУТР"}
-{"k":"sub:samurai/elegant-courtier","b":"xge","p":31,"w":["спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"ead70137af","m":"ЕЧУТР"}
+{"k":"sub:samurai/elegant-courtier","b":"xge","p":31,"w":["спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"23d11317ae","m":"ЕЧУТР"}
 {"k":"sub:samurai/tireless-spirit","b":"xge","p":31,"ok":"74bad54cfa","m":"ЕЧУТР"}
 {"k":"sub:samurai/rapid-strike","b":"xge","p":31,"ok":"b1900575cf","m":"ЕЧУТР"}
-{"k":"sub:samurai/strength-before-death","b":"xge","p":31,"ok":"1c9ded31bd","m":"ЕЧУТР"}
+{"k":"sub:samurai/strength-before-death","b":"xge","p":31,"ok":"bb8e3eb429","m":"ЕЧУТР"}
 {"k":"sub:echo-knight","b":"egw","p":183,"ok":"258213dd9a","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/manifest-echo","b":"egw","p":183,"w":["30 фт только словами","состояние incapacitated только словами"],"ok":"470d400618","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/unleash-incarnation","b":"egw","p":183,"ok":"b9c51e99a4","m":"ЕЧУТР"}
@@ -190,7 +190,7 @@
 {"k":"sub:school-of-evocation/overchannel","b":"phb","p":117,"s":["костей 2d12 из книги нет"],"w":["кости 1d12 только словами"],"ok":"f6031b4533","m":"ЕЧУТР"}
 {"k":"sub:school-of-illusion","b":"phb","p":118,"ok":"68123cc01b","m":"ЕЧУТР"}
 {"k":"sub:school-of-illusion/illusion-savant","b":"phb","p":118,"ok":"7dfc9e79fd","m":"ЕЧУТР"}
-{"k":"sub:school-of-illusion/improved-minor-illusion","b":"phb","p":118,"ok":"b6436d9bea","m":"ЕЧУТР"}
+{"k":"sub:school-of-illusion/improved-minor-illusion","b":"phb","p":118,"ok":"336cd6206f","m":"ЕЧУТР"}
 {"k":"sub:school-of-illusion/malleable-illusions","b":"phb","p":118,"ok":"b36257539d","m":"ЕЧУТР"}
 {"k":"sub:school-of-illusion/illusory-self","b":"phb","p":118,"ok":"d942e4a974","m":"ЕЧУТР"}
 {"k":"sub:school-of-illusion/illusory-reality","b":"phb","p":118,"ok":"64c2b7cff6","m":"ЕЧУТР"}
@@ -207,7 +207,7 @@
 {"k":"sub:school-of-transmutation/shapechanger","b":"phb","p":119,"ok":"8649f95542","m":"ЕЧУТР"}
 {"k":"sub:school-of-transmutation/master-transmuter","b":"phb","p":119,"ok":"42720487e7","m":"ЕЧУТР"}
 {"k":"sub:war-magic","b":"xge","p":59,"ok":"ddcfb042d8","m":"ЕЧУТР"}
-{"k":"sub:war-magic/arcane-deflection","b":"xge","p":59,"ok":"50305db518","m":"ЕЧУТР"}
+{"k":"sub:war-magic/arcane-deflection","b":"xge","p":59,"ok":"6b7e3cfdd8","m":"ЕЧУТР"}
 {"k":"sub:war-magic/tactical-wit","b":"xge","p":59,"ok":"71dd31cad8","m":"ЕЧУТР"}
 {"k":"sub:war-magic/power-surge","b":"xge","p":59,"w":["раз за ход"],"ok":"16a58c5ceb","m":"ЕЧУТР"}
 {"k":"sub:war-magic/durable-magic","b":"xge","p":59,"ok":"719032da7a","m":"ЕЧУТР"}
@@ -222,7 +222,7 @@
 {"k":"sub:order-of-scribes/wizardly-quill","b":"tce","p":77,"w":["5 фт только словами"],"ok":"8aa3974feb","m":"ЕЧУТР"}
 {"k":"sub:order-of-scribes/awakened-spellbook","b":"tce","p":77,"ok":"58b63d0863","m":"ЕЧУТР"}
 {"k":"sub:order-of-scribes/manifest-mind","b":"tce","p":78,"w":["10 фт только словами"],"ok":"f0ea62c8fc","m":"ЕЧУТР"}
-{"k":"sub:order-of-scribes/master-scrivener","b":"tce","p":78,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"78c79cf086","m":"ЕЧУТР"}
+{"k":"sub:order-of-scribes/master-scrivener","b":"tce","p":78,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"33c34429a7","m":"ЕЧУТР"}
 {"k":"sub:order-of-scribes/one-with-the-word","b":"tce","p":78,"w":["кости 1d6 только словами"],"ok":"46927dda4f","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic","b":"egw","p":184,"ok":"e0b67c83df","m":"ЕЧУТР"}
 {"k":"sub:chronurgy-magic/chronal-shift","b":"egw","p":184,"ok":"cb29733ec4","m":"ЕЧУТР"}
@@ -238,7 +238,7 @@
 {"k":"sub:knowledge-domain","b":"phb","p":59,"ok":"f8e23ecb8a","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/knowledge-spells","b":"phb","p":59,"ok":"95a309aedd","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/blessings-of-knowledge","b":"phb","p":59,"ok":"f2ce72cc5d","m":"ЕЧУТР"}
-{"k":"sub:knowledge-domain/knowledge-of-the-ages","b":"phb","p":59,"ok":"35597db7cb","m":"ЕЧУТР"}
+{"k":"sub:knowledge-domain/knowledge-of-the-ages","b":"phb","p":59,"ok":"7b412dbbea","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/read-thoughts","b":"phb","p":59,"ok":"fb3e967ad0","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/knowledge-potent","b":"phb","p":59,"ok":"934ceb77d0","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain/visions-of-the-past","b":"phb","p":59,"ok":"395ebb3f63","m":"ЕЧУТР"}
@@ -402,7 +402,7 @@
 {"k":"sub:undead/undead-spells","b":"vrgr","p":30,"ok":"a8790a4cf7","m":"ЕЧУТР"}
 {"k":"sub:undead/form-of-dread","b":"vrgr","p":30,"ok":"42b9144f5c","m":"ЕЧУТР"}
 {"k":"sub:undead/grave-touched","b":"vrgr","p":30,"ok":"5cc9819b91","m":"ЕЧУТР"}
-{"k":"sub:undead/necrotic-husk","b":"vrgr","p":30,"w":["состояние exhaustion только словами"],"ok":"eacf472960","m":"ЕЧУТР"}
+{"k":"sub:undead/necrotic-husk","b":"vrgr","p":30,"w":["состояние exhaustion только словами"],"ok":"7664661c5a","m":"ЕЧУТР"}
 {"k":"sub:undead/spirit-projection","b":"vrgr","p":30,"w":["кости 1d10 только словами","состояние unconscious только словами"],"ok":"81afc45e5f","m":"ЕЧУТР"}
 {"k":"sub:oath-of-devotion","b":"phb","p":85,"ok":"d7465805dd","m":"ЕЧУТР"}
 {"k":"sub:oath-of-devotion/devotion-spells","b":"phb","p":85,"ok":"2d84f5b2e7","m":"ЕЧУТР"}
@@ -481,7 +481,7 @@
 {"k":"sub:gloom-stalker/gloom-stalker-magic","b":"xge","p":41,"ok":"a53d79ad78","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"5a6bd2d95d","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/umbral-sight","b":"xge","p":41,"w":["состояние invisible только словами"],"ok":"e76b9372d1","m":"ЕЧУТР"}
-{"k":"sub:gloom-stalker/iron-mind","b":"xge","p":41,"w":["спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"fe2fb37750","m":"ЕЧУТР"}
+{"k":"sub:gloom-stalker/iron-mind","b":"xge","p":41,"w":["спасбросок wis не в данных","спасбросок cha не в данных"],"ok":"367105634f","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/stalkers-flurry","b":"xge","p":41,"ok":"9711fd83b8","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/shadowy-dodge","b":"xge","p":41,"ok":"66c492e7a4","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker","b":"xge","p":42,"ok":"f2d2684915","m":"ЕЧУТР"}
@@ -553,7 +553,7 @@
 {"k":"sub:scout/survivalist","b":"xge","p":47,"ok":"2142b146b7","m":"ЕЧУТР"}
 {"k":"sub:scout/superior-mobility","b":"xge","p":47,"ok":"d40cbb96f5","m":"ЕЧУТР"}
 {"k":"sub:scout/ambush-master","b":"xge","p":47,"ok":"72d05c6506","m":"ЕЧУТР"}
-{"k":"sub:scout/sudden-strike","b":"xge","p":47,"ok":"34f9fc3502","m":"ЕЧУТР"}
+{"k":"sub:scout/sudden-strike","b":"xge","p":47,"ok":"b5dc0f6cdd","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler","b":"xge","p":47,"ok":"0be9f4c963","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/fancy-footwork","b":"xge","p":48,"ok":"ac4d8bb0bd","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/rakish-audacity","b":"xge","p":48,"ok":"38bd244dec","m":"ЕЧУТР"}
@@ -561,7 +561,7 @@
 {"k":"sub:swashbuckler/elegant-maneuver","b":"xge","p":48,"ok":"cc1509f98a","m":"ЕЧУТР"}
 {"k":"sub:swashbuckler/master-duelist","b":"xge","p":48,"ok":"d0dc04b2bb","m":"ЕЧУТР"}
 {"k":"sub:phantom","b":"tce","p":62,"ok":"42ff0d527d","m":"ЕЧУТР"}
-{"k":"sub:phantom/whispers-of-the-dead","b":"tce","p":62,"ok":"ad418eb6cb","m":"ЕЧУТР"}
+{"k":"sub:phantom/whispers-of-the-dead","b":"tce","p":62,"ok":"9962c8f809","m":"ЕЧУТР"}
 {"k":"sub:phantom/wails-from-the-grave","b":"tce","p":62,"s":["кости 1d6 есть в описании, в книге нет"],"ok":"bc2209e9e8","m":"ЕЧУТР"}
 {"k":"sub:phantom/tokens-of-the-departed","b":"tce","p":62,"ok":"ec81735086","m":"ЕЧУТР"}
 {"k":"sub:phantom/ghost-walk","b":"tce","p":62,"ok":"532afd8be7","m":"ЕЧУТР"}
@@ -616,13 +616,13 @@
 {"k":"sub:wild-magic-barbarian/unstable-backlash","b":"tce","p":25,"ok":"2ecb812295","m":"ЕЧУТР"}
 {"k":"sub:wild-magic-barbarian/controlled-surge","b":"tce","p":25,"ok":"a8c1231945","m":"ЕЧУТР"}
 {"k":"sub:giant","b":"bgg","p":10,"ok":"db35abe52b","m":"ЕЧУТР"}
-{"k":"sub:giant/giant-power","b":"bgg","p":11,"ok":"7ec9cb452b","m":"ЕЧУТР"}
+{"k":"sub:giant/giant-power","b":"bgg","p":11,"ok":"381aee8da5","m":"ЕЧУТР"}
 {"k":"sub:giant/giants-havoc","b":"bgg","p":11,"ok":"5d5061acd9","m":"ЕЧУТР"}
 {"k":"sub:giant/elemental-cleaver","b":"bgg","p":11,"s":["кости 2d6 есть в описании, в книге нет"],"ok":"9e95cde494","m":"ЕЧУТР"}
 {"k":"sub:giant/mighty-impel","b":"bgg","p":12,"w":["состояние prone только словами"],"ok":"837557ec8a","m":"ЕЧУТР"}
 {"k":"sub:giant/demiurgic-colossus","b":"bgg","p":12,"w":["кости 2d6 только словами"],"ok":"074ec5d66e","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-open-hand","b":"phb","p":79,"ok":"0b917963c5","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-open-hand/open-hand-technique","b":"phb","p":79,"ok":"f81629e9e9","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-open-hand/open-hand-technique","b":"phb","p":79,"ok":"715359fec6","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-open-hand/wholeness-of-body","b":"phb","p":79,"ok":"b55630fcca","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-open-hand/tranquility","b":"phb","p":79,"ok":"429bd58d39","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-open-hand/quivering-palm","b":"phb","p":79,"ok":"c5ac6a79d1","m":"ЕЧУТР"}
@@ -655,8 +655,8 @@
 {"k":"sub:way-of-the-kensei/sharpen-the-blade","b":"xge","p":34,"ok":"1a788a4f1b","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei/unerring-accuracy","b":"xge","p":34,"ok":"23582e33a1","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-sun-soul","b":"xge","p":35,"ok":"bceec3aa8f","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-sun-soul/radiant-sun-bolt","b":"xge","p":35,"w":["кости 1d4 только словами"],"ok":"36594381d5","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-sun-soul/searing-arc-strike","b":"xge","p":35,"ok":"7f828697d8","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-sun-soul/radiant-sun-bolt","b":"xge","p":35,"w":["кости 1d4 только словами"],"ok":"263d92a63f","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-sun-soul/searing-arc-strike","b":"xge","p":35,"ok":"5c1b91b4d7","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-sun-soul/searing-sunburst","b":"xge","p":35,"ok":"7794ba44a9","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-sun-soul/sun-shield","b":"xge","p":35,"w":["нет кнопки с ценой bonus"],"ok":"47e7b11d2d","m":"ЕЧУТР"}
 {"k":"sub:way-of-mercy","b":"tce","p":49,"ok":"5511244cfa","m":"ЕЧУТР"}
@@ -701,7 +701,7 @@
 {"k":"sub:whispers","b":"xge","p":16,"ok":"1dc347cc05","m":"ЕЧУТР"}
 {"k":"sub:whispers/psychic-blades","b":"xge","p":16,"ok":"8b166f688f","m":"ЕЧУТР"}
 {"k":"sub:whispers/words-of-terror","b":"xge","p":16,"ok":"9702e6c072","m":"ЕЧУТР"}
-{"k":"sub:whispers/mantle-of-whispers","b":"xge","p":16,"w":["нет кнопки с ценой bonus"],"ok":"336dd48795","m":"ЕЧУТР"}
+{"k":"sub:whispers/mantle-of-whispers","b":"xge","p":16,"w":["нет кнопки с ценой bonus"],"ok":"b283026959","m":"ЕЧУТР"}
 {"k":"sub:whispers/shadow-lore","b":"xge","p":16,"ok":"845707e0c9","m":"ЕЧУТР"}
 {"k":"sub:creation","b":"tce","p":28,"ok":"1c6ec484ad","m":"ЕЧУТР"}
 {"k":"sub:creation/mote-of-potential","b":"tce","p":27,"w":["спасбросок con не в данных","временные хиты"],"ok":"8c7ff4e55c","m":"ЕЧУТР"}
@@ -718,17 +718,17 @@
 {"k":"sub:spirits/guiding-whispers","b":"vrgr","p":28,"ok":"d8dce5fe4c","m":"ЕЧУТР"}
 {"k":"sub:spirits/spiritual-focus","b":"vrgr","p":28,"ok":"f36e53e28b","m":"ЕЧУТР"}
 {"k":"sub:spirits/tales-from-beyond","b":"vrgr","p":28,"ok":"e0b9c14871","m":"ЕЧУТР"}
-{"k":"sub:spirits/spirit-session","b":"vrgr","p":28,"ok":"3e6d8697c0","m":"ЕЧУТР"}
+{"k":"sub:spirits/spirit-session","b":"vrgr","p":28,"ok":"72ef866d65","m":"ЕЧУТР"}
 {"k":"sub:spirits/mystical-connection","b":"vrgr","p":28,"ok":"caa1ecb536","m":"ЕЧУТР"}
 {"k":"sub:alchemist","b":"tce","p":14,"ok":"2dc45e0299","m":"ЕЧУТР"}
-{"k":"sub:alchemist/alchemist-tools","b":"tce","p":14,"ok":"1d5a8da16e","m":"ЕЧУТР"}
+{"k":"sub:alchemist/alchemist-tools","b":"tce","p":14,"ok":"30fa21dce2","m":"ЕЧУТР"}
 {"k":"sub:alchemist/alchemist-spells","b":"tce","p":14,"ok":"2353524107","m":"ЕЧУТР"}
-{"k":"sub:alchemist/experimental-elixir","b":"tce","p":14,"w":["состояние incapacitated только словами"],"ok":"b966ac8cd1","m":"ЕЧУТР"}
+{"k":"sub:alchemist/experimental-elixir","b":"tce","p":14,"w":["состояние incapacitated только словами"],"ok":"de09c5027a","m":"ЕЧУТР"}
 {"k":"sub:alchemist/alchemical-savant","b":"tce","p":14,"ok":"63eb2793fa","m":"ЕЧУТР"}
-{"k":"sub:alchemist/restorative-reagents","b":"tce","p":14,"ok":"92d96eb9c1","m":"ЕЧУТР"}
+{"k":"sub:alchemist/restorative-reagents","b":"tce","p":14,"ok":"41a10f6d94","m":"ЕЧУТР"}
 {"k":"sub:alchemist/chemical-mastery","b":"tce","p":14,"ok":"58a0ac877e","m":"ЕЧУТР"}
 {"k":"sub:armorer","b":"tce","p":15,"ok":"f7cce10a22","m":"ЕЧУТР"}
-{"k":"sub:armorer/armorer-tools","b":"tce","p":15,"ok":"b1958fbcc3","m":"ЕЧУТР"}
+{"k":"sub:armorer/armorer-tools","b":"tce","p":15,"ok":"58deafd2ae","m":"ЕЧУТР"}
 {"k":"sub:armorer/armorer-spells","b":"tce","p":15,"ok":"2c427e313d","m":"ЕЧУТР"}
 {"k":"sub:armorer/arcane-armor","b":"tce","p":15,"w":["нет кнопки с ценой bonus"],"ok":"33b4f7c05f","m":"ЕЧУТР"}
 {"k":"sub:armorer/armor-model","b":"tce","p":15,"w":["раз за ход"],"ok":"4cc9e36a5b","m":"ЕЧУТР"}
@@ -736,14 +736,14 @@
 {"k":"sub:armorer/armor-modifications","b":"tce","p":15,"ok":"ac8b73c0f8","m":"ЕЧУТР"}
 {"k":"sub:armorer/perfected-armor","b":"tce","p":15,"ok":"8501220d99","m":"ЕЧУТР"}
 {"k":"sub:artillerist","b":"tce","p":17,"ok":"197176bf3c","m":"ЕЧУТР"}
-{"k":"sub:artillerist/artillerist-tools","b":"tce","p":17,"ok":"407ab4de8b","m":"ЕЧУТР"}
+{"k":"sub:artillerist/artillerist-tools","b":"tce","p":17,"ok":"32a672bcf2","m":"ЕЧУТР"}
 {"k":"sub:artillerist/artillerist-spells","b":"tce","p":17,"ok":"b34d7e4676","m":"ЕЧУТР"}
 {"k":"sub:artillerist/eldritch-cannon","b":"tce","p":17,"w":["кости 2d6 только словами"],"ok":"74236669ee","m":"ЕЧУТР"}
 {"k":"sub:artillerist/arcane-firearm","b":"tce","p":17,"ok":"fcd9fb0a16","m":"ЕЧУТР"}
 {"k":"sub:artillerist/explosive-cannon","b":"tce","p":17,"w":["кости 1d8 только словами"],"ok":"35fcb7f599","m":"ЕЧУТР"}
 {"k":"sub:artillerist/fortified-position","b":"tce","p":17,"s":["в книге bonus, у нас без кнопки"],"ok":"b925171079","m":"ЕЧУТР"}
 {"k":"sub:battle-smith","b":"tce","p":18,"ok":"fcd0740209","m":"ЕЧУТР"}
-{"k":"sub:battle-smith/battle-smith-tools","b":"tce","p":18,"ok":"f3b4d57c3d","m":"ЕЧУТР"}
+{"k":"sub:battle-smith/battle-smith-tools","b":"tce","p":18,"ok":"58f41e8ce6","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/battle-ready","b":"tce","p":18,"ok":"30fb403189","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/battle-smith-spells","b":"tce","p":18,"ok":"4afa8d861c","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/steel-defender","b":"tce","p":18,"w":["кости 2d6 только словами","состояние incapacitated только словами"],"ok":"339928be66","m":"ЕЧУТР"}

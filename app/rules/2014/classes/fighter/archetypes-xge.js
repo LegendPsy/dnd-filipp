@@ -2,6 +2,7 @@
 // Внесено заново из правил (этап F, воин). Сверка: английский оригинал (зеркало 5etools, class-fighter.json, источник XGE).
 
 import { SKILLS } from '../../../../engine/format/dict.js';
+import { otherSave } from '../parts.js';
 
 const FIGHTER = 'fighter';
 
@@ -110,6 +111,7 @@ export const samurai = {
       // + модификатор Мудрости к Харизме (Убеждение); владение спасбросками Мудрости (уже есть — Интеллекта или Харизмы)
       id: 'elegant-courtier', n: 'Элегантный придворный', en: 'Elegant Courtier',
       mods: [{ k: 'skill.persuasion', v: 'mod.wis' }, { k: 'save.prof.wis' }],
+      choose: [otherSave('elegant-courtier-save')],
       note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
     },
     // инициатива без «Боевого духа» — одно использование возвращается
@@ -121,7 +123,7 @@ export const samurai = {
     {
       // хиты упали до 0, но не убит: реакцией отложить потерю сознания и сразу сделать лишний ход; раз до продолжительного отдыха
       id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',
-      acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, cure: ['unconscious', 'prone'],
+      acts: [{ id: 'strength-before-death', n: 'Стойкость перед смертью', cost: 'reaction', when: 'zero', use: { n: 1, on: 'long' }, hook: 'zero-awake', cure: ['unconscious', 'prone'],
         eff: { id: 'strength-before-death', dur: '1 round', end: 'turn-end', mods: [{ k: 'zero.awake' }] }, note: 'лишний ход прерывает текущий; урон в нём даёт провалы спасбросков от смерти; после хода с 0 хитов — без сознания' }],
     },
   ],

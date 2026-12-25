@@ -84,7 +84,7 @@ export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.
 export const isLongWords = (need) => ((need === null || need === void 0 ? void 0 : need.from) || []).length > NUMS && !!need.words && !isLongNum(need);
 export function wordsAsk(ctx, out, no, go) {
     let card = null;
-    const body = optionPicker(ctx, 'ask.words', no.need.from.map((v) => { var _a; return ({ id: v, n: (_a = no.need.words[v]) !== null && _a !== void 0 ? _a : v }); }), [], (v) => { if (card)
+    const body = optionPicker(ctx, 'ask.words', no.need.from.map((v) => { var _a, _b, _c; return ({ id: v, n: (_a = no.need.words[v]) !== null && _a !== void 0 ? _a : v, ...(no.need.spells ? { lvl: (_c = (_b = ctx.rules.spells.get(v)) === null || _b === void 0 ? void 0 : _b.lvl) !== null && _c !== void 0 ? _c : 0 } : {}) }); }), [], (v) => { if (card)
         card.run(() => go(v));
     else
         go(v); });

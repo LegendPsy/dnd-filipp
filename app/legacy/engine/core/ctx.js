@@ -57,6 +57,7 @@ export class Ctx {
         this._sheet = null;
         this._subst = null;
         this.viaAct = null;
+        this.acted = false;
         this.harm = false;
         this.dawn = false;
         this.resHit = false;
@@ -389,6 +390,8 @@ export class Ctx {
         }
         if (o.spell && t.me)
             u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+        if (time === 'action' || time === 'reaction')
+            this.acted = true;
         this.emit('cost', { what: time });
     }
 }

@@ -226,7 +226,7 @@ export const giant = {
         {
             id: 'giant-power', n: 'Сила великана', en: 'Giant Power',
             mods: [{ k: 'lang.giant' }],
-            choose: [{ id: 'giant-power-cantrip', n: 'Заговор', from: { spells: { ids: ['druidcraft', 'thaumaturgy'], lvl: [0] } }, ab: 'wis' }],
+            choose: [{ id: 'giant-power-lang', n: 'Другой язык вместо Великаньего', have: 'lang.giant', from: { langs: 'any' } }, { id: 'giant-power-cantrip', n: 'Заговор', from: { spells: { ids: ['druidcraft', 'thaumaturgy'], lvl: [0] } }, ab: 'wis' }],
             note: 'если Великаний уже знаете — другой язык на выбор',
         },
         {

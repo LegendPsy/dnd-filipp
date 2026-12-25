@@ -24,6 +24,7 @@ export const invocations = [
     phb('book-of-ancient-secrets', 'Книга древних секретов', 'Book of Ancient Secrets', {
         pre: TOME,
         choose: [{ id: 'ancient-secrets-rituals', n: 'Ритуалы в Книгу теней', from: { spells: { lists: ALL_LISTS, lvl: [1], ritual: true } }, count: 2, how: 'book' }],
+        copies: { key: 'warlock', lists: 'any', by: 'cls' },
         mods: [{ k: 'ritual.book' }],
         note: 'известные заклинания колдуна с пометкой ритуала тоже можно ритуалом; найденный ритуал круга не выше половины уровня колдуна (вверх) можно переписать в книгу: 50 зм и 2 часа за круг',
     }),
@@ -31,7 +32,7 @@ export const invocations = [
         lvl: 15, pre: CHAIN, spells: [atWill('hold-monster')],
         note: 'Удержание чудовища по желанию, без ячейки и материальных компонентов, только на небожителя, исчадие или элементаля; на то же существо снова — после продолжительного отдыха',
     }),
-    phb('devils-sight', 'Дьявольское зрение', "Devil's Sight", { mods: [{ k: 'sense.darkvision', v: 120 }], note: 'видите в магической и обычной тьме как при свете на 120 футов' }),
+    phb('devils-sight', 'Дьявольское зрение', "Devil's Sight", { mods: [{ k: 'sense.devil', v: 120 }], note: 'видите в магической и обычной тьме как при свете на 120 футов' }),
     phb('dreadful-word', 'Ужасное слово', 'Dreadful Word', { lvl: 7, spells: [onceBySlot('confusion')] }),
     phb('eldritch-sight', 'Таинственное зрение', 'Eldritch Sight', { spells: [atWill('detect-magic')] }),
     phb('eldritch-spear', 'Таинственное копьё', 'Eldritch Spear', { pre: BLAST, mods: [{ k: 'spell.range', v: 300, if: 'spell:eldritch-blast' }], note: 'дальность Мистического заряда 300 футов' }),
@@ -51,14 +52,14 @@ export const invocations = [
     phb('misty-visions', 'Туманные видения', 'Misty Visions', { spells: [atWill('silent-image')], note: 'без ячейки и материальных компонентов' }),
     phb('one-with-shadows', 'Единство с тенями', 'One with Shadows', {
         lvl: 5,
-        acts: [{ id: 'one-with-shadows', n: 'Единство с тенями', cost: 'action', eff: { id: 'one-with-shadows', dur: 'special', cond: ['invisible'] }, note: 'только в тусклом свете или темноте; невидимы, пока не переместитесь и не совершите действие или реакцию' }],
+        acts: [{ id: 'one-with-shadows', n: 'Единство с тенями', cost: 'action', eff: { id: 'one-with-shadows', dur: 'special', end: ['acted', 'attack', 'cast'], cond: ['invisible'] }, note: 'только в тусклом свете или темноте; невидимы до действия или реакции; если сдвинулись с места, снимите сами' }],
     }),
     phb('otherworldly-leap', 'Потусторонний прыжок', 'Otherworldly Leap', { lvl: 9, spells: [{ ...atWill('jump'), self: true }], note: 'Прыжок на себя по желанию, без ячейки и материальных компонентов' }),
     phb('repelling-blast', 'Отталкивающий взрыв', 'Repelling Blast', { pre: BLAST, note: 'попавший луч Мистического заряда может оттолкнуть существо на 10 футов по прямой от вас' }),
     phb('sculptor-of-flesh', 'Скульптор плоти', 'Sculptor of Flesh', { lvl: 7, spells: [onceBySlot('polymorph')] }),
     phb('sign-of-ill-omen', 'Знак дурного предзнаменования', 'Sign of Ill Omen', { lvl: 5, spells: [onceBySlot('bestow-curse')] }),
     phb('thief-of-five-fates', 'Вор пяти судеб', 'Thief of Five Fates', { spells: [onceBySlot('bane')] }),
-    phb('thirsting-blade', 'Жаждущий клинок', 'Thirsting Blade', { lvl: 5, pre: BLADE, mods: [{ k: 'attacks', v: 2 }], note: 'две атаки действием Атака — оружием договора' }),
+    phb('thirsting-blade', 'Жаждущий клинок', 'Thirsting Blade', { lvl: 5, pre: BLADE, mods: [{ k: 'attacks', v: 2, if: 'item:pact' }], note: 'две атаки действием Атака вместо одной, обе оружием договора: сначала призовите его' }),
     phb('visions-of-distant-realms', 'Видения далёких миров', 'Visions of Distant Realms', { lvl: 15, spells: [atWill('arcane-eye')] }),
     phb('voice-of-the-chain-master', 'Голос повелителя цепи', 'Voice of the Chain Master', {
         pre: CHAIN, note: 'телепатия с фамильяром и его чувства на том же плане; глядя его чувствами, можно говорить его голосом вашими словами',

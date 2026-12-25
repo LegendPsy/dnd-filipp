@@ -75,15 +75,16 @@ export const wizard = {
     {
       // После продолжительного отдыха, сверившись с формулами в книге, можно заменить один заговор волшебника другим заговором волшебника.
       id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'tce',
-      note: 'замена одного заговора после продолжительного отдыха; ядро пока не меняет выборы по отдыху — экран меняет ответ выбора wizard-cantrips',
+      rest: { swap: 'wizard-cantrips' },
+      note: 'замена одного заговора после продолжительного отдыха: окно «Отдых»',
     },
     {
       // Одно заклинание 1 круга и одно 2 круга из книги: пока подготовлены, накладываются на своём круге без ячейки.
       // Выше круга — ячейкой как обычно. 8 часов учёбы — заменить одно или оба на другие того же круга.
       id: 'spell-mastery', n: 'Мастерство заклинателя', en: 'Spell Mastery',
       choose: [
-        { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate' },
-        { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate' },
+        { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
+        { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
       ],
       note: 'без ячейки — только пока заклинание подготовлено; замена за 8 часов учёбы',
     },

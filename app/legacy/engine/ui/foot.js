@@ -9,6 +9,7 @@ import { inspStar } from './insp.js';
 import { moonSign } from './moon-sign.js';
 import { nowSheet } from './now.js';
 import { restSheet } from './rest.js';
+import { pickState } from './repick.js';
 import { stocksSheet } from './tabs/character2.js';
 import { othersSheet } from './tabs/fight.js';
 const soft = (s) => s.replace(/^(Бессозна|Парализо|Ошелом|Недееспо|Окаме|Ослеп|Очаро|Отрав|Схва|Неви|Опу|Испу)(?=[а-яё]{4})/, '$1\u00AD');
@@ -31,7 +32,7 @@ export function stocksBtn(ctx) {
 }
 export function restMoon(ctx) {
     var _a;
-    const st = ctx.hero.state || {}, open = st.prepOpen ? 'можно сменить заклинания на день' : ((_a = st.modesOpen) === null || _a === void 0 ? void 0 : _a.length) ? 'можно сменить выбор' : '';
+    const st = ctx.hero.state || {}, picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : st.prepOpen ? 'можно сменить заклинания на день' : ((_a = st.modesOpen) === null || _a === void 0 ? void 0 : _a.length) || picks === 'open' ? 'можно сменить выбор' : '';
     const b = btn('rest-moon', () => restSheet(ctx));
     b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
     b.append(moonSign());

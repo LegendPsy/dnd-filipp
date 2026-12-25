@@ -92,7 +92,7 @@ export const artificer = {
         {
             id: 'soul-of-artifice', n: 'Душа изобретения', en: 'Soul of Artifice',
             mods: [{ k: 'save.all', v: 'attuned' }],
-            acts: [{ id: 'soul-of-artifice', n: 'Душа изобретения: остаться на 1 хите', cost: 'reaction', when: 'zero', tgt: { self: 'only' }, heal: '1', cure: ['prone'], note: 'хиты опустились до 0, но вы не умерли сразу: хиты 1 вместо 0; одно своё вливание при этом кончается, снимите его сами' }],
+            acts: [{ id: 'soul-of-artifice', n: 'Душа изобретения: остаться на 1 хите', cost: 'reaction', when: 'zero', tgt: { self: 'only' }, heal: '1', hook: 'end-infusion', cure: ['prone'], note: 'хиты опустились до 0, но вы не умерли сразу: хиты 1 вместо 0, а одно своё вливание кончается' }],
         },
     ],
     sub: { n: 'Специальность изобретателя', at: 3 },
