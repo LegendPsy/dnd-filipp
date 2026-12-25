@@ -153,7 +153,7 @@ export function alwaysPrepared(w, cls) {
 
 /**
  * Что выбрать на одном уровне героя.
- * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean}} Due
+ * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean}} Due
  */
 
 /**
@@ -215,7 +215,7 @@ const walks = new WeakMap();
  */
 function walkKey(hero) {
   try {
-    return keyPart(hero.build) + keyPart(hero.house) + keyPart(hero.books) + keyPart(hero.state?.book);
+    return keyPart(hero.build) + keyPart(hero.house) + keyPart(hero.books) + keyPart(hero.state?.book) + keyPart(hero.state?.pick);
   } catch {
     return null;
   }
@@ -379,9 +379,54 @@ function walkRaw(hero, rules, r) {
     }
   };
 
+  /** Выбранное после отдыха (state.pick): только у выбора, который меняют отдыхом или действием. @param {string} id */
+  const dayPick = (id) => {
+    const v = hero.state?.pick?.[id];
+    if (v === undefined) return undefined;
+    const ways = [].concat(rules.choices.get(id)?.c.swap ?? []);
+    return ways.includes(/** @type {never} */ ('long')) || ways.includes(/** @type {never} */ ('act')) ? v : undefined;
+  };
+  /** Старший круг ячеек героя на нынешнем уровне (выбор после отдыха делают сейчас, а не на уровне, где он появился). @param {string|undefined} cls */
+  const dayMax = (cls) => {
+    const list = Array.isArray(b.lv) ? b.lv : [];
+    const k = list.filter((/** @type {any} */ e) => e?.cls === cls).length;
+    const own = list.find((/** @type {any} */ e) => e?.cls === cls && e.sub)?.sub;
+    return maxSpellLvl(castOf(rules, cls || '', own), cls ? rules.classes.get(cls) : null, k);
+  };
+  /** Записанное в книгу на всех уровнях, и на тех, что позже этого выбора. @returns {string[]} */
+  const laterBook = () => (Array.isArray(b.lv) ? b.lv : []).flatMap((/** @type {any} */ e) =>
+    Object.entries(isObj(e?.picks) ? e.picks : {}).flatMap(([id, v]) => (rules.choices.get(id)?.c.how === 'book' ? [].concat(/** @type {any} */ (v)) : [])));
+
+  /**
+   * Есть ли это у героя и без умения f: «если уже владеете, выберите другое» (Choice.have: 'skill.persuasion', 'save.wis',
+   * 'tool.smiths-tools', 'lang.giant', 'spell.minor-illusion').
+   * @param {string} have @param {any} f
+   */
+  const already = (have, f) => {
+    const [kind, what] = have.split('.');
+    const others = owned.filter((o) => o.f !== f);
+    const mod = (/** @type {string} */ k) => others.some((o) => (o.f.mods || []).some((/** @type {any} */ m) => m.k === k && !m.if));
+    const chose = (/** @type {string} */ from) => [...picked].some(([id, l]) => l.includes(what) && (rules.choices.get(id)?.c.from?.[from] || (from === 'skills' && id.endsWith('-skills'))));
+    if (kind === 'skill') return skillSrc.includes(what) || mod(`skill.prof.${what}`) || !!(isObj(b.picks) && [].concat(b.picks['dup-skill'] ?? []).includes(/** @type {never} */ (what)));
+    if (kind === 'tool') return mod(`prof.tool.${what}`) || chose('tools') || !!rules.backgrounds.get(b.bg)?.tools?.includes(what) || classTools().includes(what);
+    if (kind === 'lang') return mod(`lang.${what}`) || chose('langs') || raceLangs(race, sub).includes(what) || !!rules.backgrounds.get(b.bg)?.langs?.includes?.(what);
+    if (kind === 'save') {
+      const first = rules.classes.get(b.lv?.[0]?.cls);
+      return !!first?.saves?.includes(what) || mod(`save.prof.${what}`)
+        || others.some((o) => (o.f.mods || []).some((/** @type {any} */ m) => { const x = /^save\.prof\.\$(.+)$/.exec(m.k)?.[1]; return x && !!picked.get(x)?.includes(what); }));
+    }
+    return [...picked.values()].some((l) => l.includes(what)) || others.some((o) => (o.f.spells || []).some((/** @type {any} */ g) => g.id === what && g.how !== 'list' && g.how !== 'book'));
+  };
+  /** Инструменты, которые дали сами классы. @returns {string[]} */
+  const classTools = () => Object.keys(levels).flatMap((id) => {
+    const c = rules.classes.get(id);
+    return (id === b.lv?.[0]?.cls ? c?.prof?.tools : c?.multi?.prof?.tools) || [];
+  });
+
   /** Сколько новых ответов у выбора c на уровне k владельца. */
-  const dueCount = (/** @type {any} */ c, /** @type {number} */ k, /** @type {number} */ k0, /** @type {boolean} */ appears, /** @type {string|undefined} */ cls) => {
+  const dueCount = (/** @type {any} */ c, /** @type {number} */ k, /** @type {number} */ k0, /** @type {boolean} */ appears, /** @type {string|undefined} */ cls, /** @type {any} */ f = null) => {
     if (c.opt && !opt(c.opt)) return 0;
+    if (c.have && k === k0 && !already(c.have, f)) return 0;
     if (k < k0) return 0;
     if (c.each) return appears ? 1 : 0;
     if (isObj(c.count)) return c.count[k] ?? 0;
@@ -553,12 +598,12 @@ function walkRaw(hero, rules, r) {
       if (Array.isArray(lv) && !lv.includes(s.lvl)) return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
       // 'slot' — круги 1 … доступный; 'slot+0' — то же или заговор (Магические тайны барда)
       if (lv === 'slot' || lv === 'slot+0') {
-        const max = maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+        const max = d.day ? dayMax(d.cls) : maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
         const low = lv === 'slot+0' ? 0 : 1;
         if (s.lvl < low || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны ${low ? '' : 'заговоры и '}круги 1–${max}`);
       }
       if (f.spells.school && !f.spells.school.includes(s.school)) return bad('— не той школы');
-      if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x)) return bad('— нет в книге заклинаний');
+      if (f.spells.book && !bookOf({ owned, picked, levels }, d.cls || '', hero.state).includes(x) && !(d.day && laterBook().includes(x))) return bad('— нет в книге заклинаний');
       return s;
     }
     return bad('— не знаю, откуда этот выбор');
@@ -667,7 +712,14 @@ function walkRaw(hero, rules, r) {
     for (let qi = 0; qi < queue.length; qi++) {
       const d = queue[qi];
       used.add(d.id);
-      const recs = answer(`${path}.${d.id}`, d, picks?.[d.id]);
+      let a = picks?.[d.id];
+      // выбрано после отдыха (state.pick): ответ уровня лежит нетронутым, действует новый
+      const today = dayPick(d.id);
+      if (today !== undefined && a !== undefined) {
+        for (const o of d.from.opts || []) if ([].concat(a).includes(/** @type {never} */ (o.id))) for (const c of o.choose || []) used.add(c.id);
+      }
+      if (today !== undefined) a = today;
+      const recs = answer(today !== undefined ? `state.pick.${d.id}` : `${path}.${d.id}`, today !== undefined ? { ...d, day: true } : d, a);
       for (const rec of recs) {
         if (!rec?.id || rec.school !== undefined || rec.cr !== undefined) continue; // заклинание или существо — не умение
         const isFeat = rules.feats.get(rec.id) === rec;
@@ -788,7 +840,7 @@ function walkRaw(hero, rules, r) {
 
     // что выбрать на этом уровне
     /** @type {Due[]} */
-    const q = [];
+    const q = [], acted = [];
     if (k === 1) {
       const n = i === 0 ? cls.skills.n : cls.multi?.skills ?? 0;
       if (n) q.push({ id: `${e.cls}-skills`, n, from: { skills: cls.skills.from }, cls: e.cls, k });
@@ -802,8 +854,11 @@ function walkRaw(hero, rules, r) {
         const appears = (src.levels[k] || []).includes(f.id);
         if (k0 === k) owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });
         for (const c of f.choose || []) {
-          const n = dueCount(c, k, k0, appears, e.cls);
-          if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k, asi: !!c.from.asi });
+          const n = dueCount(c, k, k0, appears, e.cls, f);
+          // выбор делает само умение (Спиритический сеанс): уровень о нём не спрашивает, старый ответ в записи не мешает
+          if (c.swap === 'act') {
+            if (n > 0) acted.push({ id: c.id, n, from: c.from, cls: e.cls, k });
+          } else if (n > 0) q.push({ id: c.id, n, from: c.from, cls: e.cls, k, asi: !!c.from.asi });
         }
       }
     }
@@ -825,6 +880,10 @@ function walkRaw(hero, rules, r) {
     }
     const picks = isObj(e.picks) ? e.picks : {};
     const used = resolve(path + '.picks', q, picks, { cls: e.cls, k, kind: 'level' });
+    for (const d of acted) {
+      used.add(d.id);
+      if (dayPick(d.id) !== undefined) answer(`state.pick.${d.id}`, { ...d, day: true }, dayPick(d.id));
+    }
     plan.push(q);
 
     // замены
@@ -1119,7 +1178,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'met'])) return;
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
   if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
@@ -1202,6 +1261,11 @@ function state(r, hero, rules, w) {
     count(`state.res.${id}`, gains.has(id) && typeof v === 'number' ? Math.abs(v) : v);
   }
   if (s.prepOpen !== undefined && s.prepOpen !== true) r.add('state.prepOpen', 'ждал true: подготовку ещё можно сменить');
+  if (s.pick !== undefined) {
+    if (!isObj(s.pick)) r.add('state.pick', 'ждал {выбор: ответ}');
+    else for (const id of Object.keys(s.pick)) if (![].concat(rules.choices.get(id)?.c.swap ?? []).some((x) => x === 'long' || x === 'act') || !w.picked.has(id)) r.add(`state.pick.${id}`, 'такого выбора после отдыха у героя нет');
+  }
+  if (s.pickOpen !== undefined && !(Array.isArray(s.pickOpen) && s.pickOpen.every((/** @type {any} */ id) => rules.choices.has(id)))) r.add('state.pickOpen', 'ждал список выборов');
   if (s.modesOpen !== undefined && !(Array.isArray(s.modesOpen) && s.modesOpen.every((/** @type {any} */ id) => modes.has(id)))) r.add('state.modesOpen', 'ждал список режимов героя');
   for (const [id, v] of Object.entries(s.modes || {})) {
     const m = modes.get(id);

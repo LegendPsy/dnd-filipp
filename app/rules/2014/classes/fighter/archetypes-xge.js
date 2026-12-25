@@ -2,6 +2,7 @@
 // Внесено заново из правил (этап F, воин). Сверка: английский оригинал (зеркало 5etools, class-fighter.json, источник XGE).
 
 import { SKILLS } from '../../../../engine/format/dict.js';
+import { otherSave } from '../parts.js';
 
 const FIGHTER = 'fighter';
 
@@ -110,6 +111,7 @@ export const samurai = {
       // + модификатор Мудрости к Харизме (Убеждение); владение спасбросками Мудрости (уже есть — Интеллекта или Харизмы)
       id: 'elegant-courtier', n: 'Элегантный придворный', en: 'Elegant Courtier',
       mods: [{ k: 'skill.persuasion', v: 'mod.wis' }, { k: 'save.prof.wis' }],
+      choose: [otherSave('elegant-courtier-save')],
       note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
     },
     // инициатива без «Боевого духа» — одно использование возвращается

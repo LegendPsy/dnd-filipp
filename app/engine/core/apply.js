@@ -26,6 +26,7 @@ import * as souls from './souls.js';
 import { drakeName } from './drake.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
+import { pickSet } from './repick.js';
 import * as foes from './foes.js';
 import * as allies from './allies.js';
 import * as sum from './summons.js';
@@ -294,6 +295,7 @@ const RUN = {
   'house.set': things.houseSet,
   'mode.set': things.modeSet,
   'prep.set': time.prepSet,
+  'pick.set': pickSet,
   'who.about': things.whoAbout,
   'who.set': things.whoSet,
   'note.set': things.noteSet,

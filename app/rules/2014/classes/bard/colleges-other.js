@@ -236,8 +236,8 @@ export const spirits = {
       // Часовой ритуал с согласными существами (не больше бонуса мастерства, с вами): до начала продолжительного отдыха знаете одно заклинание
       // любого класса школы прорицания или некромантии, круга не выше числа участников и доступного вам; не в счёт известных. Раз до отдыха.
       id: 'spirit-session', n: 'Спиритический сеанс', en: 'Spirit Session',
-      choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'long' }],
-      acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
+      choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'act' }],
+      acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'spirit-session-spell', pickMax: 'pb', note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
     },
     // Бросок по таблице дважды, выбрать; одинаковые — любой рассказ.
     { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },

@@ -216,6 +216,8 @@ export {};
  * @property {'wild'|'poly'|'shapes'|'shape'} [formKind]  заклинание облика из вещи идёт с другим видом тела (rules.forms.kinds): Превращение, но ум свой
  * @property {'all'|'half'|'last'|'last-half'} [drain]  урон лечит вас: этой кнопки — на столько же (all) или на половину (half); last — сколько нанёс сам удар
  * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
+ * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
+ * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
  */
@@ -307,7 +309,8 @@ export {};
  * @property {Formula} [total]   сколько всего должно быть выбрано на уровне владельца
  * @property {number} [multi]    сколько выбирают, если класс взят вторым (PHB гл. 6, владения мультикласса): 0 — ничего
  * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
- * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, never
+ * @property {string} [have]     выбор есть, только если это у героя уже было: 'skill.persuasion', 'save.wis', 'tool.smiths-tools', 'lang.giant', 'spell.minor-illusion'
+ * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, act, never
  * @property {string} [opt]
  * @property {string} [ab]       базовая характеристика выбранных заклинаний (или '$выбор.поле', '$черта')
  * @property {{n:Num, on:Recharge|Recharge[]}} [use]  выбранное заклинание (не заговор) накладывается без ячейки столько раз

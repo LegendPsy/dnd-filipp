@@ -26,6 +26,7 @@ import { lastCharge, itemAdd, itemWear, itemAway, payGold } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
+import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
@@ -679,6 +680,15 @@ export const HOOK_RUN = {
     run(c, a, opts) {
       const { cls } = a.swapPrep;
       c.st.prep = { ...c.st.prep, [cls]: c.st.prep[cls].map((/** @type {string} */ id) => (id === opts.out ? opts.into : id)) };
+      c.dirty();
+    },
+  },
+  // выбор делает само умение (Спиритический сеанс): заклинание ваше до следующего продолжительного отдыха
+  'pick-spell': {
+    check(c, a, opts) { actPick(c, a, opts); },
+    run(c, a, opts) {
+      c.st.pick = { ...(c.st.pick || {}), [a.pick]: opts.v };
+      c.emit('pick', { c: a.pick, v: opts.v });
       c.dirty();
     },
   },
