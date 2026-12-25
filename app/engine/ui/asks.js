@@ -12,8 +12,8 @@ import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile } from './tile.js';
 import { pickList, setPicked, tray, settle } from './picks.js';
-import { num } from './words.js';
-import { stepRow } from './fields.js';
+import { num, roman } from './words.js';
+import { stepRow, stepLine } from './fields.js';
 
 /**
  * @param {any} ctx @param {HTMLElement} out строка ответа в карточке
@@ -123,6 +123,41 @@ export function numAsk(ctx, out, no, go) {
   out.replaceChildren();
   /** @type {any} */
   let card = null;
+  if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
+  else out.append(el('b', '', no.n), body);
+}
+
+/**
+ * Какие ячейки вернуть (магическое и естественное восстановление): по строке на круг, у каждой «− 1 +»; сумма кругов ограничена,
+ * лишнего набрать нельзя. Одна кнопка внизу возвращает всё выбранное сразу.
+ * @param {any} ctx @param {HTMLElement} out @param {any} no @param {(list: number[]) => void} go
+ */
+export function slotsAsk(ctx, out, no, go) {
+  const used = ctx.hero.state?.slots?.used || {}, cap = no.need.sum;
+  /** @type {number[]} */
+  const from = no.need.from;
+  /** @type {Record<number, number>} */
+  const pick = {};
+  const body = el('div', 'cq');
+  const sum = () => from.reduce((x, l) => x + l * (pick[l] || 0), 0);
+  const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card) card.run(() => go(list)); else go(list); }, 'cq-main');
+  const rows = from.map((l) => {
+    const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
+    const row = stepLine(`${roman(l)} круг`, [less, more], '0');
+    body.append(row);
+    return { l, less, more, v: /** @type {HTMLElement} */ (row.querySelector('.step-v')) };
+  });
+  const draw = () => {
+    const s = sum();
+    for (const x of rows) { const n = pick[x.l] || 0; x.v.textContent = String(n); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + x.l > cap; }
+    main.disabled = !s;
+    main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
+  };
+  /** @type {any} */
+  let card = null;
+  body.append(main);
+  draw();
+  out.replaceChildren();
   if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
   else out.append(el('b', '', no.n), body);
 }
