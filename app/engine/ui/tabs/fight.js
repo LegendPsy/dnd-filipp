@@ -4067,7 +4067,7 @@ const CHANNEL_WAY = {
 function wayPool(ctx, a, pool) {
   const own = a.res && a.res !== pool ? ctx.sheet.res?.[a.res] : null;
   // сколько хитов делить, известно без броска (Сохранение жизни): число на плитке, его называют вслух
-  const gist = /^\d+$/.test(a.heal || '') ? `${a.heal} хитов раненым` : CHANNEL_WAY[a.id];
+  const gist = /^\d+$/.test(a.heal || '') ? `лечение ${a.heal}` : CHANNEL_WAY[a.id];
   return { ...(gist && !markOf(ctx, a.id) ? { gist } : {}), res: own ? { id: a.res, r: own } : null, spent: !ctx.sheet.res[pool].left || (!!own && !own.left) || !costOpen(ctx, a.cost) };
 }
 

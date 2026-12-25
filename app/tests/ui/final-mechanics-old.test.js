@@ -35,8 +35,8 @@ test('«Вылечите себя сами»: Сохранение жизни п
   h.state.hp.cur = 10;
   const s = await open(h);
   await s.tap('.ft-card:has-text("Божественный канал")');
-  // на узкой плитке вторая строка уступает место названию, поэтому читаем текст плитки, а не видимое
-  assert.match((await s.vis('.pk-tray[data-place="act.ways"]').textContent() || '').replace(/\u00ad/g, ''), /30 хитов раненым/);
+  // подпись короткая: длинную («30 хитов раненым») узкая плитка убирала целиком, и числа не было видно
+  assert.match(await s.vis('.pk-tray[data-place="act.ways"]').innerText(), /лечение 30/);
   await s.tap('[aria-label="Закрыть"]');
   await s.heal('preserve-life');
   await s.tap('.use-btn');
