@@ -4,7 +4,7 @@
 
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { walkHero, castOf, maxSpellLvl, onClassList } from '../format/hero.js';
+import { walkHero } from '../format/hero.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
