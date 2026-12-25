@@ -96,7 +96,7 @@
 {"k":"item:eye-of-vecna","b":"dmg","p":224,"s":["состояние incapacitated из книги нет","нечувствительность к disease из книги нет"],"w":["состояние exhaustion только словами","нет кнопки с ценой bonus"],"ok":"a0083e4979","m":"ЕЧУТР"}
 {"k":"item:eyes-of-charming","b":"dmg","p":168,"w":["30 фт только словами"],"ok":"8a9f5c8e27","m":"ЕЧУТР"}
 {"k":"item:eyes-of-minute-seeing","b":"dmg","p":168,"ok":"90769b3e0a","m":"ЕЧУТР"}
-{"k":"item:eyes-of-the-eagle","b":"dmg","p":168,"w":["2 фт только словами"],"ok":"e5ca9a787f","m":"ЕЧУТР"}
+{"k":"item:eyes-of-the-eagle","b":"dmg","p":168,"w":["2 фт только словами"],"ok":"e33040c285","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-bronze-griffon","b":"dmg","p":169,"ok":"4bd8daa17a","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-ebony-fly","b":"dmg","p":169,"ok":"6b9908e081","m":"ЕЧУТР"}
 {"k":"item:figurine-of-wondrous-power-golden-lions","b":"dmg","p":169,"ok":"5d0744debe","m":"ЕЧУТР"}
@@ -295,7 +295,7 @@
 {"k":"item:scroll-of-protection-from-plants","b":"dmg","p":199,"w":["состояние invisible только словами"],"ok":"a756c2a4d0","m":"ЕЧУТР"}
 {"k":"item:scroll-of-protection-from-undead","b":"dmg","p":199,"w":["состояние invisible только словами"],"ok":"32c7207a94","m":"ЕЧУТР"}
 {"k":"item:sending-stones","b":"dmg","p":199,"ok":"8a01b3f4ad","m":"ЕЧУТР"}
-{"k":"item:sentinel-shield","b":"dmg","p":199,"ok":"26431f7de1","m":"ЕЧУТР"}
+{"k":"item:sentinel-shield","b":"dmg","p":199,"ok":"b6421f7b45","m":"ЕЧУТР"}
 {"k":"item:shield-of-missile-attraction","b":"dmg","p":200,"ok":"612b7ef806","m":"ЕЧУТР"}
 {"k":"item:silver-dragon-scale-mail","b":"dmg","p":165,"ok":"aeea4d1ad5","m":"ЕЧУТР"}
 {"k":"item:slippers-of-spider-climbing","b":"dmg","p":200,"ok":"213901708f","m":"ЕЧУТР"}

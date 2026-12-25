@@ -11,7 +11,7 @@ import { spendsOf } from '../../engine/core/gather.js';
 
 const rules = makeRules(rules2014());
 /** Виды цены, которые знает ядро (actions.js pay). */
-const KNOWN = ['res', 'slot', 'hd', 'charges', 'hp', 'item'];
+const KNOWN = ['res', 'slot', 'hd', 'charges', 'hp', 'item', 'gp'];
 
 test('каждая запись цены каждого умения правил понятна spendsOf', () => {
   let n = 0;

@@ -179,6 +179,8 @@ export function spendsOf(sh, rules, a) {
             out.push({ k: 'hp' });
         else if (p.item !== undefined)
             out.push({ k: 'item', n: (_k = num(p.item, 1)) !== null && _k !== void 0 ? _k : 1 });
+        else if (p.gp !== undefined)
+            out.push({ k: 'gold', n: p.gp });
     }
     return out;
 }

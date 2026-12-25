@@ -992,7 +992,7 @@ export function derive(hero, rulesIn, opt = {}) {
         const innate = !lvl0 && (ch.use || ch.how === 'innate');
         // «Мастерство заклинателя» (PHB, волшебник 18): без ячейки, только пока заклинание подготовлено
         if (innate && !ch.use && !(o.cls && ((st.prep?.[o.cls] || []).includes(id) || alwaysPrepared(w, o.cls).includes(id)))) continue;
-        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}) });
+        addSpell(id, { cls: o.cls, how: lvl0 ? 'cantrip' : innate ? 'innate' : 'known', by: ch.id, ab, res: !lvl0 && ch.use ? useKey(id, o.f.id) : undefined, from: o.kind, ...(ch.slots && !lvl0 && (ch.slots !== 'cls' || (ch.from.spells.lists || []).some((/** @type {string} */ l) => w.levels[l])) ? { slots: true } : {}), ...(ch.ritual ? { ritual: ch.ritual } : {}), ...(ch.time ? { time: ch.time } : {}) });
       }
     }
     const ow = ownerOf(o);
@@ -1752,13 +1752,14 @@ export function derive(hero, rulesIn, opt = {}) {
       zeroAwake: flag('zero.awake'),
       zeroHold: flag('zero.hold'),
       atkMagic: flag('atk.magic'),
-      reroll1: flag('d20.reroll1'),
+      reroll1: flag('d20.reroll1') && !flag('d20.reroll1.off'),
       // школы, заклинания которых переписываются в книгу вдвое дешевле (Знаток школы)
       copyHalf: Object.keys(D.SCHOOLS).filter((k) => flag(`copy.half.${k}`)),
     },
     carry: Math.floor(scores.str * 15 * mul('carry.mul')),
     hdHealMul: mul('hd.heal.mul'),
     hdHealMin: most('hd.heal.min'),
+    hdReroll: most('hd.reroll'),
     healMax: !!flag('heal.mine.max'),
     hdMax: !!flag('hd.max') || !!flag('heal.mine.max'),
     hdHealAdd: sum('hd.heal.add'),

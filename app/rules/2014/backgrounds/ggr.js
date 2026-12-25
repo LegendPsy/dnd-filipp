@@ -51,7 +51,7 @@ export const ggr = [
   {
     ...b, id: 'gruul-anarch', n: 'Анарх Груулов', en: 'Gruul Anarch', skills: ['athletics', 'animals'], tools: ['herbalism-kit'],
     choose: [langOf('gruul-lang', ['giant', 'goblin', 'draconic', 'sylvan'])],
-    equip: [insignia('Груулов'), { id: 'hunting-trap' }, { id: 'herbalism-kit' }, named('Череп кабана'), named('Шкура животного'), { id: 'travelers-clothes' }, { id: 'pouch' }],
+    equip: [insignia('Груулов'), { id: 'hunting-trap' }, { id: 'herbalism-kit' }, named('Череп кабана'), named('Плащ из шкуры зверя'), { id: 'travelers-clothes' }, { id: 'pouch' }],
     gold: '10 gp', feats: [feat('ruins-refuge', 'Убежище среди руин', { ...guild('gruul') })],
   },
   {
@@ -80,8 +80,8 @@ export const ggr = [
   {
     ...b, id: 'simic-scientist', n: 'Учёный Симиков', en: 'Simic Scientist', skills: ['arcana', 'medicine'], choose: [langAny('simic-langs', 2)],
     equip: [
-      insignia('Симиков'), { id: 'common-clothes' }, named('Книга с исследовательскими заметками'), { id: 'ink-pen' }, named('Бутылочка чернил осьминога'),
-      { id: 'oil-flask' }, { id: 'acid-vial' }, named('Склянка с рыбьей чешуёй'), named('Склянка с морскими водорослями'), named('Склянка с жалом медузы'),
+      insignia('Симиков'), { id: 'common-clothes' }, named('Книга с исследовательскими заметками'), { id: 'ink-pen' }, named('Бутылочка чернил кальмара'),
+      { id: 'oil-flask' }, { id: 'acid-vial' }, named('Склянка с рыбьей чешуёй'), named('Склянка с морскими водорослями'), named('Склянка с жалами медузы'),
       named('Стеклянная бутылка с неопознанной слизью'), { id: 'pouch' },
     ],
     gold: '10 gp', feats: [feat('simic-researcher', 'Исследователь', { ...TALK, ...guild('simic') })],

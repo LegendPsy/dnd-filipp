@@ -242,7 +242,7 @@ export function creator(bundle, opt = {}) {
         return first;
     };
     const advise = (dr, d, opts) => {
-        var _a, _b;
+        var _a, _b, _c;
         const f = d.from;
         const ok = opts.filter((o) => o.ok);
         if (f.spells) {
@@ -264,7 +264,7 @@ export function creator(bundle, opt = {}) {
         }
         if (f.langs || f.tools)
             return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
-        if (f.feats && ok.length === 1)
+        if ((f.feats || ((_c = f.opts) === null || _c === void 0 ? void 0 : _c.length) === 1) && ok.length === 1)
             return ok[0].id;
         return null;
     };

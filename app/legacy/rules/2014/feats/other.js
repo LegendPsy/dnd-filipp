@@ -32,6 +32,16 @@ const COLLEGES = [
     ['witherbloom', 'Визерблум', ['chill-touch', 'druidcraft', 'spare-the-dying'], ['druid', 'wizard']],
 ];
 const RUNE_SPELLS = ['fog-cloud', 'inflict-wounds', 'chromatic-orb', 'disguise-self', 'burning-hands', 'speak-with-animals', 'armor-of-agathys', 'goodberry', 'longstrider', 'command', 'entangle', 'sanctuary', 'thunderwave'];
+const ACES = [
+    ['artificer', 'Изобретатель', 'int'], ['bard', 'Бард', 'cha'], ['cleric', 'Жрец', 'wis'], ['druid', 'Друид', 'wis'], ['paladin', 'Паладин', 'cha'],
+    ['ranger', 'Следопыт', 'wis'], ['sorcerer', 'Чародей', 'cha'], ['warlock', 'Колдун', 'cha'], ['wizard', 'Волшебник', 'int', ['wizard', 'fighter', 'rogue']],
+];
+const FLARES = [
+    { id: 'chaotic-flare-1', n: 'Ярость боя', cost: 'free', note: 'существо на ваш выбор, которое вы видите: преимущество на броски атаки и помеха на проверки характеристик' },
+    { id: 'chaotic-flare-2', n: 'Поле помех', cost: 'free', when: 'near-enter', dmg: [{ d: '1d8', t: 'force' }], note: 'каждое существо, которое начинает ход в 5 футах от вас или впервые за ход туда входит' },
+    { id: 'chaotic-flare-3', n: 'Без оков', cost: 'free', if: 'turn:own', note: 'перемещаясь, один раз потратьте часть ходьбы или всю на телепорт на столько же футов в свободное место, которое вы видите' },
+    { id: 'chaotic-flare-4', n: 'Воющие ветра', cost: 'free', note: 'вы и все существа в 15 футах — с помехой на спасброски Мудрости', eff: { id: 'chaotic-flare-4', dur: 'next-turn-end', with: 'chaotic-flare', mods: [{ k: 'dis.save-wis' }] } },
+];
 const ORDERS = 'рыцарь состоит только в одном ордене, но сохраняет черты прежних орденов';
 const NO_MARK = {
     or: [
@@ -50,21 +60,29 @@ export const other = [
     { id: 'gift-of-the-metallic-dragon', n: 'Дар металлического дракона', en: 'Gift of the Metallic Dragon', book: 'ftd', page: 17,
         choose: [abPick('gift-of-the-metallic-dragon-ab')],
         spells: [sp('cure-wounds', '$gift-of-the-metallic-dragon-ab.ab', 'long', true)],
-        acts: [pbUses('protective-wings', 'reaction', { when: ['hit', 'ally-hit'], range: 5, note: 'по вам или существу в 5 футах попала атака: +бонус мастерства к КД цели против этой атаки' })] },
+        acts: [pbUses('protective-wings', 'reaction', { when: ['hit', 'ally-hit'], range: 5, roll: 'pb', note: 'по вам или существу в 5 футах попала атака: +бонус мастерства к КД цели против этой атаки' })] },
     { id: 'aberrant-dragonmark', n: 'Искажённая метка дракона', en: 'Aberrant Dragonmark', book: 'erlw', page: 52, pre: { not: NO_MARK }, asi: half('con'),
         choose: [
             spellPick('aberrant-dragonmark-cantrip', 'Заговор чародея', { lists: ['sorcerer'], lvl: [0] }, { ab: 'con' }),
             spellPick('aberrant-dragonmark-spell', 'Заклинание чародея 1 круга', { lists: ['sorcerer'], lvl: [1] }, { ab: 'con', use: 'short' }),
+        ],
+        acts: [
+            { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете меткой заклинание 1 круга: чётное — столько временных хитов вам, нечётное — столько урона силовым полем случайному существу в 30 футах' },
+            { id: 'aberrant-surge-back', n: 'Искажённая метка: никого рядом', cost: 'free', tgt: { self: 'only' }, upTo: { n: 12, ask: 'Сколько выпало на кости хитов?' }, hurts: { d: 'n', t: 'force' }, note: 'на всплеске выпало нечётное, а в 30 футах никого: урон силовым полем получаете вы' },
         ],
         note: 'нельзя, если у вас уже есть метка дракона; накладывая заклинание 1 круга меткой, можно потратить кость хитов: чётное — столько временных хитов, нечётное — столько урона силовым полем случайному существу в 30 футах (никого — вам); у метки есть изъян (таблица к8)' },
     { id: 'revenant-blade', n: 'Призрачный клинок', en: 'Revenant Blade', book: 'erlw', page: 22, pre: { race: ['elf'] }, asi: half('str', 'dex'),
         mods: [{ k: 'ac', v: 1, if: 'wield:double-bladed-scimitar & wield:two' }, { k: 'weapon.finesse.double-bladed-scimitar' }],
         note: 'двухклинковый скимитар в двух руках: +1 к КД, и у него свойство «фехтовальное»' },
     { id: 'svirfneblin-magic', n: 'Магия свирфнеблинов', en: 'Svirfneblin Magic', book: 'mtf', page: 114, pre: { race: ['deep-gnome'] },
-        spells: [sp('nondetection', 'int'), sp('blindness-deafness', 'int', 'long'), sp('blur', 'int', 'long'), sp('disguise-self', 'int', 'long')],
+        spells: [{ ...sp('nondetection', 'int'), self: true, alter: [{ k: 'comp', v: 'ME' }] }, sp('blindness-deafness', 'int', 'long'), sp('blur', 'int', 'long'), sp('disguise-self', 'int', 'long')],
         note: '«Необнаружимость» — только на себя и без материального компонента' },
     { id: 'cartomancer', n: 'Картомант', en: 'Cartomancer', book: 'bmt', page: 49, pre: { lvl: 4, cast: true },
         spells: [cantrip('prestidigitation')],
+        choose: [{
+                id: 'cartomancer-ace', n: 'Туз в рукаве: из какого списка', swap: 'long',
+                from: { opts: ACES.map(([cls, n, ab, own]) => ({ id: `cartomancer-${cls}`, n, pre: { cls: own || [cls] }, data: { ab }, choose: [{ ...spellPick(`cartomancer-${cls}-spell`, 'Заклинание в карте', { lists: [cls], lvl: 'slot', time: 'action' }, { ab, use: 'long', swap: 'long' }), time: 'bonus' }] })) },
+            }],
         note: 'колода карт — фокусировка; «Фокусы» прячут вербальный и соматический компоненты в разговоре и обращении с картами; после продолжительного отдыха заклинание своего списка (время 1 действие, круг, на который есть ячейки) вкладывается в карту на 8 часов: бонусным действием карта накладывает его' },
     { id: 'strixhaven-initiate', n: 'Поступивший в Стриксхейвен', en: 'Strixhaven Initiate', book: 'scc', page: 36,
         choose: [
@@ -128,6 +146,7 @@ export const other = [
             })] },
     { id: 'vigor-of-the-hill-giant', n: 'Стойкость холмового великана', en: 'Vigor of the Hill Giant', book: 'bgg', page: 19, pre: { lvl: 4, has: ['giant-strike-hill'] }, asi: half('str', 'con', 'wis'),
         acts: [{ id: 'bulwark', cost: 'reaction', when: 'pushed', note: 'эффект сдвигает вас на 5 футов и больше или сбивает с ног: вы остаётесь на месте и на ногах' }],
+        mods: [{ k: 'hd.heal.add', v: 'mod.con + pb' }],
         note: 'съев еду на коротком отдыхе и потратив кости хитов, восстанавливаете ещё модификатор Телосложения + бонус мастерства' },
     { id: 'rune-shaper', n: 'Ваятель рун', en: 'Rune Shaper', book: 'bgg', page: 18, pre: { or: [{ cast: true }, { bg: ['rune-carver'] }] },
         choose: [
@@ -155,9 +174,9 @@ export const other = [
     },
     ...[
         ['black', 'Адепт Чёрных одежд', 'Adept of the Black Robes', 31, 'nuitari', ['enchantment', 'necromancy'],
-            { id: 'life-channel', cost: 'free', when: 'cast-save', range: 60, note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: потратьте кости хитов числом, равным кругу заклинания, — выпавшая сумма прибавляется к урону' }],
+            { id: 'life-channel', cost: 'free', when: 'cast-dmg', if: 'has:save', range: 60, pay: [{ hd: 'n', min: 1, max: 9 }], hook: 'extra-dmg', dmg: [{ d: '(n)d(die)', t: 'weapon' }], note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: потратьте кости хитов числом, равным кругу заклинания, — выпавшая сумма прибавляется к урону' }],
         ['red', 'Адепт Красных одежд', 'Adept of the Red Robes', 32, 'lunitari', ['illusion', 'transmutation'],
-            pbUses('magical-balance', 'free', { note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
+            pbUses('magical-balance', 'free', { when: ['miss', 'fail-check'], hook: 'roll-twenty', to: 10, note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
         ['white', 'Адепт Белых одежд', 'Adept of the White Robes', 32, 'solinari', ['abjuration', 'divination'],
             { id: 'protective-ward', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: [{ slot: 1 }], roll: `(slot)d6 + mod.${HIGH_SORCERY_AB}`, less: 'roll', note: 'вы или существо в 30 футах получает урон: потратить ячейку — урон уменьшается на к6 за каждый круг ячейки + модификатор характеристики заклинаний' }],
     ].map(([color, n, en, page, moon, school, act]) => ({
@@ -198,7 +217,7 @@ export const other = [
         acts: [pbUses('bolstering-rally', 'bonus', { range: 30, thp: '1d8 + pb + mod.$knight-of-the-rose', note: 'существо, которое видите (можно себя), если оно видит или слышит вас' })],
         note: ORDERS },
     { id: 'knight-of-the-sword', n: 'Рыцарь Меча', en: 'Knight of the Sword', book: 'dsotdq', page: 33, pre: { lvl: 4, has: ['squire-of-solamnia'] }, asi: half('int', 'wis', 'cha'),
-        acts: [pbUses('demoralizing-strike', 'free', { when: 'my-hit', if: 'atk:weapon', turnOnce: 'demoralizing-strike', save: { ab: 'wis', dc: '8 + pb + mod.$knight-of-the-sword' }, cond: [{ id: 'frightened', dur: '1 round' }], note: 'раз в ход после попадания атакой оружием; при успехе спасброска у цели помеха на следующую атаку до конца её следующего хода' })],
+        acts: [pbUses('demoralizing-strike', 'free', { when: 'my-hit', if: 'atk:weapon', turnOnce: 'demoralizing-strike', save: { ab: 'wis', dc: '8 + pb + mod.$knight-of-the-sword' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'раз в ход после попадания атакой оружием; при успехе спасброска у цели помеха на следующую атаку до конца её следующего хода' })],
         note: ORDERS },
     {
         id: 'scion-of-the-outer-planes', n: 'Наследник внешних планов', en: 'Scion of the Outer Planes', book: 'sato', page: 12,
@@ -218,8 +237,14 @@ export const other = [
     { id: 'agent-of-order', n: 'Агент Порядка', en: 'Agent of Order', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-lawful'] }, asi: half(...AB6),
         acts: [pbUses('stasis-strike', 'free', { when: 'my-dmg', turnOnce: 'stasis-strike', range: 60, dmg: [{ d: '1d8', t: 'force' }], save: { ab: 'wis', dc: `8 + pb + mod.${SCION_AB}`, full: true }, cond: [{ id: 'restrained', dur: '1 round' }], note: 'раз в ход, раня существо, которое вы видите; опутано при провале до начала вашего следующего хода' })] },
     { id: 'baleful-scion', n: 'Зловещий наследник', en: 'Baleful Scion', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-evil'] }, asi: half(...AB6),
-        acts: [pbUses('grasp-of-avarice', 'free', { when: 'my-dmg', turnOnce: 'grasp-of-avarice', range: 60, dmg: [{ d: '1d6 + pb', t: 'necro' }], note: 'раз в ход, раня существо, которое вы видите; вы восстанавливаете столько хитов, сколько некротического урона нанесли' })] },
+        acts: [pbUses('grasp-of-avarice', 'free', { when: 'my-dmg', turnOnce: 'grasp-of-avarice', range: 60, dmg: [{ d: '1d6 + pb', t: 'necro' }], drain: 'all', note: 'раз в ход, раня существо, которое вы видите; вы восстанавливаете столько хитов, сколько некротического урона нанесли' })] },
     { id: 'cohort-of-chaos', n: 'Когорта Хаоса', en: 'Cohort of Chaos', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-chaotic'] }, asi: half(...AB6),
+        acts: [{
+                id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
+                table: FLARES.map((a, i) => [i + 1, i + 1, a.n, a.id]),
+                eff: { id: 'chaotic-flare', dur: 'next-turn-end', rows: 'one', acts: FLARES },
+                note: 'на к20 своей атаки или своего спасброска выпало 1 или 20; пока вспышка действует, новой не будет',
+            }],
         note: 'выпало 1 или 20 на к20 атаки или спасброска: к4 по таблице хаотических вспышек (ярость боя, поле помех 1к8 силовым полем, телепорт вместо ходьбы, воющие ветра — помеха спасброскам Мудрости в 15 футах); вспышка до конца следующего хода, новая — только после неё' },
     { id: 'outlands-envoy', n: 'Посол Внешних земель', en: 'Outlands Envoy', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-outlands'] }, asi: half(...AB6),
         spells: [sp('misty-step', SCION_AB, 'long', true), sp('tongues', SCION_AB, 'long', true)],
@@ -229,5 +254,10 @@ export const other = [
     { id: 'planar-wanderer', n: 'Планарный странник', en: 'Planar Wanderer', book: 'sato', page: 11, pre: { lvl: 4, has: ['scion-of-the-outer-planes'] },
         choose: [{ id: 'planar-adaptation', n: 'Сопротивление до следующего продолжительного отдыха', from: { dmg: ['acid', 'cold', 'fire'] }, swap: 'long' }],
         mods: [{ k: 'res.$planar-adaptation' }],
+        acts: [
+            { id: 'portal-cracker', n: 'Взлом портала', cost: 'action', check: { skill: 'arcana', dc: 20 }, note: 'портал в 5 футах, о котором вы знаете: успех — открыт или закрыт на 1 час и без ключа; ключ снова подействует, только если его владелец действием пройдёт Магию Сл 20' },
+            { id: 'portal-cracker-fail', n: 'Взлом портала: провал', cost: 'free', tgt: { self: 'only' }, hurts: { d: '3d8', t: 'psy' }, note: 'проверка провалена: 3к8 психической энергией вам, и с этим порталом до продолжительного отдыха больше не выйдет' },
+            { id: 'portal-sense', n: 'Чувство порталов', cost: 'action', range: 'self', area: { shape: 'sphere', size: 30 }, use: { n: 1, on: 'long' }, note: 'где порталы в 30 футах, не за полным укрытием; снова — после продолжительного отдыха; не нашли ни одного — использование не тратится, верните его' },
+        ],
         note: 'сопротивление выбирается заново после каждого продолжительного отдыха; портал в 5 футах: действием и проверкой Магии Сл 20 открыть или закрыть на час (провал — 3к8 психической энергией); знаете направление к последнему порталу; действием найти порталы в 30 футах (раз за отдых)' },
 ];

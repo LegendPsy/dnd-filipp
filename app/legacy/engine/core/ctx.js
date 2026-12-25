@@ -327,7 +327,10 @@ export class Ctx {
         if (!this.fight) {
             if ((time === 'action' || time === 'bonus' || time === 'reaction') && !lies) {
                 const sh = this.sheet();
-                if ((time === 'reaction' ? sh.no.reaction : sh.no.action))
+                const shut = actWhy(sh, time === 'reaction' ? 'reaction' : 'action');
+                if (shut && !o.quit)
+                    this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+                if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action))
                     this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             }
             return;
@@ -341,12 +344,18 @@ export class Ctx {
             this.no('surprised', t.me ? 'Героя застигли врасплох: в этот ход ни действий, ни передвижения. Закончите ход' : 'Героя застигли врасплох: реакции нет до конца его первого хода', { go: 'turn.end' });
         }
         if (time === 'action' || time === 'bonus') {
-            if (sh.no.action)
+            const shut = sh.no.action && !o.quit ? actWhy(sh, 'action') : null;
+            if (shut)
+                this.no('incapacitated', `Сейчас нельзя действовать: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
+            if (sh.no.action && !(o.quit && actWhy(sh, 'action')))
                 this.no('incapacitated', `Сейчас нельзя действовать: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             if (!t.me)
                 this.no('not-my-turn', 'Сейчас ход другого. Нажмите «Мой ход», когда очередь дойдёт до вас', { go: 'turn.start' });
         }
         else if (time === 'reaction') {
+            const shut = sh.no.reaction ? actWhy(sh, 'reaction') : null;
+            if (shut)
+                this.no('incapacitated', `Сейчас нельзя реагировать: «${shut}»`, { go: 'act.end' });
             if (sh.no.reaction && !lies)
                 this.no('incapacitated', `Сейчас нельзя реагировать: ${condWhy(sh)}`, { go: 'cond' });
         }
@@ -433,6 +442,12 @@ export function d20Total(e) {
     e.fumble = pick === 1 ? true : undefined;
     if (e.dc !== undefined)
         e.ok = e.total >= e.dc;
+}
+function actWhy(sh, what) {
+    var _a, _b, _c;
+    if (sh.cond.includes('incapacitated'))
+        return null;
+    return (_c = (_b = (_a = sh.changes.get(`no.${what}`, {}, sh.hpOk).find((e) => { var _a; return ((_a = e.src) === null || _a === void 0 ? void 0 : _a.kind) === 'act'; })) === null || _a === void 0 ? void 0 : _a.src) === null || _b === void 0 ? void 0 : _b.n) !== null && _c !== void 0 ? _c : null;
 }
 export function condWhy(sh) {
     const names = sh.cond.filter((c) => c !== 'incapacitated').map((c) => { var _a; return (_a = D.CONDITIONS[c]) === null || _a === void 0 ? void 0 : _a.toLowerCase(); });

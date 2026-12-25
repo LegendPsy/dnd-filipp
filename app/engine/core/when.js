@@ -105,6 +105,7 @@ export function rowCtx(row) {
   const atk = new Set(['weapon', row.range].filter(Boolean));
   if (row.kind === 'unarmed') atk.add('unarmed');
   if (row.thrown) atk.add('throw');
+  if (row.impro) atk.add('improvised');
   return { full: true, atk, weapon: new Set(row.props || []), ab: row.ab, prof: !!row.prof, type: [row.t].flat(), spell: false, magic: !!row.magic, bonus: !!row.bonus, ...(row.item ? { item: row.item } : {}), with: row.with, ...(row.base !== undefined ? { base: row.base } : {}), ...(row.uid !== undefined ? { uid: row.uid } : {}) };
 }
 
@@ -204,11 +205,16 @@ export function foeMods(sh, keys, ctx) {
 }
 
 const ATK_WORDS = /** @type {Record<string, string>} */ ({
-  melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар', throw: 'брошенным рукопашным оружием',
+  melee: 'рукопашная', ranged: 'дальнобойная', weapon: 'оружием', spell: 'заклинанием', unarmed: 'безоружный удар', throw: 'брошенным рукопашным оружием', improvised: 'оружием не по назначению',
 });
 const PROP_WORDS = /** @type {Record<string, string>} */ ({
   finesse: 'фехтовальное оружие', ammunition: 'стрелковое оружие (лук, арбалет, праща)', thrown: 'метательное оружие',
   heavy: 'тяжёлое оружие', light: 'лёгкое оружие', reach: 'оружие с досягаемостью', 'two-handed': 'двуручное оружие', versatile: 'универсальное оружие',
+});
+/** Слова has: что есть у заклинания. */
+const HAS_WORDS = /** @type {Record<string, string>} */ ({
+  save: 'заклинание со спасброском', atk: 'заклинание с броском атаки', dmg: 'заклинание с уроном', heal: 'заклинание с лечением', conc: 'заклинание с концентрацией',
+  touch: 'заклинание касанием', range: 'заклинание с дальностью', dur: 'заклинание с длительностью', vs: 'заклинание со словами или жестами', 'one-target': 'заклинание с одной целью',
 });
 const ITEM_WORDS = /** @type {Record<string, string>} */ ({
   magic: 'волшебной вещью', infused: 'вещью с вашим вливанием', alchemist: 'через инструменты алхимика', pact: 'оружием договора', kensei: 'выбранным оружием кэнсэя', monk: 'оружием монаха',
@@ -263,6 +269,7 @@ export function condText(raw, nameOf = (/** @type {string} */ id) => id) {
     case 'lvl': return t.neg ? 'заговор или не заклинание' : `заклинание ${t.val} круга и выше`;
     case 'cantrip': return `${not}заговор`;
     case 'spell': return t.neg ? 'не заклинание' : 'заклинание';
+    case 'has': return `${not}${or((v) => HAS_WORDS[v] || v)}`;
     case 'moved': return t.val === 'none' ? 'в этот ход не перемещались' : 'в этот ход прошли не больше половины скорости';
     case 'ally': return 'рядом с целью ваш союзник';
     case 'foe': return `цель — ${t.neg ? 'не ' : ''}та, на ком ${or((v) => `«${nameOf(v)}»`)}`;

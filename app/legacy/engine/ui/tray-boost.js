@@ -657,6 +657,8 @@ export function payWords(def, sh, own) {
             out.push(n !== undefined ? `${n} ${plural(n, 'заряд', 'заряда', 'зарядов')}` : 'заряды');
         else if (p.item !== undefined)
             out.push('вещь расходуется');
+        else if (p.gp !== undefined)
+            out.push(`${p.gp} зм`);
         else if (p.hd !== undefined)
             out.push('кость хитов');
         else if (p.hp !== undefined)

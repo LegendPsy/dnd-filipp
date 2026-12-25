@@ -597,6 +597,7 @@ function walkRaw(hero, rules, r) {
         }
     };
     const resolve = (path, queue, picks, at) => {
+        var _a;
         const used = new Set();
         for (let qi = 0; qi < queue.length; qi++) {
             const d = queue[qi];
@@ -609,8 +610,10 @@ function walkRaw(hero, rules, r) {
                 owned.push({ f: rec, kind: isFeat ? 'feat' : 'option', id: rec.id, cls: isFeat ? undefined : at.cls, k0: at.k, ch: d.id, ...(at.cls ? { by: at.cls } : {}) });
                 for (const c of rec.choose || []) {
                     const n = dueCount(c, at.k, at.k, true, at.cls);
+                    const set = (_a = d.from.set) === null || _a === void 0 ? void 0 : _a[c.id];
+                    const from = set ? { ...c.from, opts: c.from.opts.filter((o) => o.id === set) } : c.from;
                     if (n > 0)
-                        queue.push({ id: c.id, n, from: c.from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
+                        queue.push({ id: c.id, n, from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
                 }
             }
         }

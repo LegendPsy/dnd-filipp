@@ -445,9 +445,10 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain'])) return;
-  const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item'].filter((k) => c[k] !== undefined);
-  if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item');
+  if (!shape(r, path, c, [], ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain'])) return;
+  const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp'].filter((k) => c[k] !== undefined);
+  if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item, gp');
+  if (c.gp !== undefined && !(isInt(c.gp) && c.gp > 0)) r.add(path + '.gp', 'сколько золотых уходит из кошелька: целое от 1');
   // res списком — «одна кость из любого из этих запасов» (кости превосходства разных источников)
   if (c.res !== undefined) {
     const ids = Array.isArray(c.res) ? c.res : [c.res];
@@ -821,6 +822,7 @@ function act(r, path, a, ctx) {
   if ((a.hook === 'give') !== !!a.give) r.add(path + '.give', "только вместе с hook 'give': что вещь делает");
   if (a.give) {
     if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask'].includes(k))) r.add(path + '.give', '{from: [id вещей], n, ask}');
+    else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n))) r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
     else for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
   }
   if ((a.hook === 'swap-prep') !== !!a.swapPrep) r.add(path + '.swapPrep', "только вместе с hook 'swap-prep'");
@@ -1003,7 +1005,7 @@ function act(r, path, a, ctx) {
   // upTo — прибавку к броску называет игрок, от 1 до n (roll: 'n'); ask — вопрос словами
   if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
     num(r, path + '.upTo.n', a.upTo.n, ctx);
-    if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String(a.thp ?? a.heal ?? a.dmg?.[0]?.d ?? '')))) r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg от n");
+    if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String(a.thp ?? a.heal ?? a.dmg?.[0]?.d ?? a.hurts?.d ?? '')))) r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg, hurts от n");
   }
   tags(r, path, a.tags);
   doPart(r, path, a, ctx);
@@ -1056,7 +1058,9 @@ function grant(r, path, g, ctx) {
 function choice(r, path, c, ctx) {
   // multi — сколько выбирают, если класс взят вторым (PHB гл. 6, таблица владений мультикласса): число, можно 0
   if (c?.multi !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count)) r.add(path + '.multi', 'целое от 0, меньше count');
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time'])) return;
+  // time — выбранное заклинание накладывается за другое время («Туз в рукаве»: бонусным действием)
+  if (c.time !== undefined) { oneOf(r, path + '.time', c.time, D.TIMES, 'время'); if (c.from?.spells === undefined) r.add(path, 'time — только у выбора заклинаний'); }
   if (c.late !== undefined && c.late !== true) r.add(path + '.late', 'только true');
   if (c.n !== undefined && typeof c.n !== 'string') r.add(path + '.n', 'имя строкой');
   if (!ID.test(c.id)) r.add(path + '.id', `id «${c.id}» не по форме`);
@@ -1088,10 +1092,20 @@ function choice(r, path, c, ctx) {
     if (c.how === 'book' && c.use !== undefined) r.add(path, 'в книгу записывают без use');
   }
   const f = c.from;
-  if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'onlyNot', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'])) return;
+  if (!shape(r, path + '.from', f, [], ['opts', 'grp', 'only', 'onlyNot', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures', 'set'])) return;
   const kinds = ['opts', 'grp', 'skills', 'langs', 'tools', 'spells', 'asi', 'feats', 'dmg', 'creatures'].filter((k) => f[k] !== undefined);
   if (kinds.length !== 1) r.add(path + '.from', 'откуда выбирать: ровно одно поле');
   const p = path + '.from';
+  // set — у единственной названной черты её выбор уже сделан: {id выбора: id варианта}
+  if (f.set !== undefined) {
+    if (f.feats?.length !== 1 || !isObj(f.set)) r.add(p + '.set', 'только у выбора из одной черты: {id выбора: id варианта}');
+    else ctx.later(() => {
+      for (const [id, o] of Object.entries(f.set)) {
+        const c1 = (ctx.rules.feats.get(f.feats[0])?.choose || []).find((/** @type {any} */ x) => x.id === id);
+        if (!c1?.from.opts?.some((/** @type {any} */ x) => x.id === o)) r.add(p + '.set', `у черты «${f.feats[0]}» нет выбора «${id}» с вариантом «${o}»`);
+      }
+    });
+  }
   if (f.opts !== undefined) {
     if (!Array.isArray(f.opts) || f.opts.length < 2) r.add(p + '.opts', 'вариантов должно быть хотя бы два');
     else {
