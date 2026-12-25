@@ -222,7 +222,8 @@ const SPELLS = {
   enervation: [5, '4d8', '1d8'], immolation: [5, '8d6'], 'synaptic-static': [5, '8d6'], 'wall-of-light': [5, '4d8', '1d8'], dawn: [5, '4d10'],
   'negative-energy-flood': [5, '5d12'], 'steel-wind-strike': [5, '6d10'], 'destructive-wave': [5, '10d6'], 'conjure-volley': [5, '8d8'], maelstrom: [5, '6d6'],
   'mental-prison': [6, '5d10'], 'draconic-transformation': [7, '6d8'], whirlwind: [7, '10d6'], 'abi-dalzims-horrid-wilting': [8, '12d8'],
-  'maddening-darkness': [8, '8d8'], 'psychic-scream': [9, '14d6'], 'blade-of-disaster': [9, '4d12'],
+  'maddening-darkness': [8, '8d8'], 'sapping-sting': [0, '1d4', '1d4'], 'magnify-gravity': [1, '2d8', '1d8'], 'gravity-fissure': [6, '8d8', '1d8'],
+  'dark-star': [8, '8d10'], 'time-ravage': [9, '10d12'], 'psychic-scream': [9, '14d6'], 'blade-of-disaster': [9, '4d12'],
 };
 
 export const BOOK_2014 = {

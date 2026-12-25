@@ -144,6 +144,16 @@ export const orderOfScribes = {
   ],
 };
 
+/**
+ * Заклинания дунамантии (EGW, стр. 186): обеим традициям доступны по книге, поэтому входят в их список без правила стола;
+ * остальным волшебникам и чародею они открыты как необязательные (listsOpt). Перечислены по кругам.
+ */
+const DUNAMANCY = [
+  'sapping-sting', 'gift-of-alacrity', 'magnify-gravity', 'fortunes-favor', 'immovable-object', 'wristpocket', 'pulse-wave', 'gravity-sinkhole',
+  'temporal-shunt', 'gravity-fissure', 'tether-essence', 'dark-star', 'reality-break', 'ravenous-void', 'time-ravage',
+];
+const dunamancy = DUNAMANCY.map((id) => ({ id, how: 'list', cls: WIZARD }));
+
 /** @type {any} */
 export const chronurgyMagic = {
   id: 'chronurgy-magic', n: 'Магия хронургии', en: 'Chronurgy Magic', book: 'egw', page: 184, cls: WIZARD,
@@ -158,7 +168,8 @@ export const chronurgyMagic = {
         { id: 'chronal-shift', n: 'Хроно-сдвиг: чужой бросок', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], range: 30, pay: [{ res: 'chronal-shift' }], note: 'видимое существо бросает заново; после броска, зная исход; берётся второй бросок' },
         { id: 'chronal-shift-self', n: 'Хроно-сдвиг: свой бросок', cost: 'reaction', when: ['miss', 'fail-check', 'fail-save'], pay: [{ res: 'chronal-shift' }], hook: 'reroll-fail', note: 'к20 заново, берётся второй бросок' },
       ],
-      note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
+      spells: dunamancy,
+      note: 'заклинания дунамантии («Руководство исследователя Уайлдмаунта») входят в ваш список: пятнадцать, от заговора до 9 круга',
     },
     // + модификатор Интеллекта к инициативе
     { id: 'temporal-awareness', n: 'Вневременная осведомлённость', en: 'Temporal Awareness', mods: [{ k: 'init', v: 'mod.int' }] },
@@ -202,7 +213,8 @@ export const graviturgyMagic = {
           ],
         },
         note: 'легче: прыжок вдвое дальше. Большое или меньше (Огромное с 10 уровня)' }],
-      note: 'традиции доступны заклинания дунамантии («Руководство исследователя Уайлдмаунта»)',
+      spells: dunamancy,
+      note: 'заклинания дунамантии («Руководство исследователя Уайлдмаунта») входят в ваш список: пятнадцать, от заговора до 9 круга',
     },
     // Заклинание на существо: сдвинуть его на 5 футов, если оно согласно, по нему попала атака заклинания или оно провалило спасбросок
     { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо (согласное, попали атакой или провалило спасбросок) — сдвинуть его на 5 футов в свободное место' },

@@ -1,7 +1,6 @@
 // Заклинания изобретателя: весь список изобретателя «Котла Таши» (и добавки других книг 2014) есть в правилах, и «Терновый кнут»,
 // внесённый тредом изобретателя. Список сверен с английским оригиналом (зеркало 5etools, spells/sources.json: class и classVariant
-// с источником TCE — PHB, XGE, TCE, FTD, SCC, AAG; без 2024). «Связанные знаки» (Linked Glyphs, бесплатное приключение AitFR) не внесены:
-// книги нет в dict.BOOKS. Цифры «Тернового кнута» переписаны руками из PHB 2014 (стр. 282). Русское название по памяти dnd.su, ждёт сверки.
+// с источником TCE — PHB, XGE, TCE, FTD, SCC, AAG, AitFR; без 2024). Цифры «Тернового кнута» переписаны руками из PHB 2014 (стр. 282). Русское название по памяти dnd.su, ждёт сверки.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRules } from '../../engine/format/check.js';
@@ -20,7 +19,7 @@ const LIST = {
     'kinetic-jaunt', 'lesser-restoration', 'levitate', 'magic-mouth', 'magic-weapon', 'protection-from-poison', 'pyrotechnics', 'rope-trick', 'see-invisibility',
     'skywrite', 'spider-climb', 'vortex-warp', 'web'],
   3: ['ashardalons-stride', 'blink', 'catnap', 'create-food-and-water', 'dispel-magic', 'elemental-weapon', 'flame-arrows', 'fly', 'glyph-of-warding', 'haste',
-    'intellect-fortress', 'protection-from-energy', 'revivify', 'tiny-servant', 'water-breathing', 'water-walk'],
+    'intellect-fortress', 'linked-glyphs', 'protection-from-energy', 'revivify', 'tiny-servant', 'water-breathing', 'water-walk'],
   4: ['arcane-eye', 'elemental-bane', 'fabricate', 'freedom-of-movement', 'leomunds-secret-chest', 'mordenkainens-faithful-hound', 'mordenkainens-private-sanctum',
     'otilukes-resilient-sphere', 'stone-shape', 'stoneskin', 'summon-construct'],
   5: ['animate-objects', 'bigbys-hand', 'create-spelljamming-helm', 'creation', 'greater-restoration', 'skill-empowerment', 'transmute-rock', 'wall-of-stone'],
@@ -28,7 +27,7 @@ const LIST = {
 
 test('весь список изобретателя книг 2014 есть в правилах, круги на месте, ни одного лишнего', () => {
   const all = Object.values(LIST).flat();
-  assert.equal(all.length, 100);
+  assert.equal(all.length, 101);
   for (const [lvl, ids] of Object.entries(LIST)) {
     for (const id of ids) {
       assert.ok(byId(id)?.lists.includes('artificer'), `${id}: нет в списке изобретателя`);

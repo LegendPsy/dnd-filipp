@@ -166,8 +166,8 @@ test('«Врата Балдура»: своё умение вдобавок к �
 });
 
 test('гильдии Равники: заклинания гильдии входят в список класса заклинателя', () => {
-  // сколько в таблице книги: заговоры и круги 1–5 (у Димиров без «Кодирования мыслей»: его в приложении нет)
-  const N = { azorius: 12, boros: 11, dimir: 11, golgari: 13, gruul: 12, izzet: 15, orzhov: 14, rakdos: 13, selesnya: 14, simic: 14 };
+  // сколько в таблице книги: заговоры и круги 1–5
+  const N = { azorius: 12, boros: 11, dimir: 12, golgari: 13, gruul: 12, izzet: 15, orzhov: 14, rakdos: 13, selesnya: 14, simic: 14 };
   const guilds = backgrounds.filter((x) => x.book === 'ggr');
   assert.equal(guilds.length, 10);
   for (const g of guilds) assert.equal(g.feats[0].spells.length, /** @type {any} */ (N)[g.id.split('-')[0]], g.id);

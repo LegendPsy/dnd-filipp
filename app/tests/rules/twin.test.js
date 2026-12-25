@@ -55,6 +55,7 @@ const TWIN_BASE = [
   'finger-of-death', 'power-word-pain', 'sequester', 'regenerate', 'resurrection', 'dominate-monster', 'power-word-stun',
   'feeblemind', 'maze', 'mind-blank', 'telepathy', 'power-word-kill', 'foresight', 'imprisonment', 'true-polymorph',
   'power-word-heal', 'true-resurrection', 'reincarnate',
+  'sapping-sting', 'gift-of-alacrity', 'temporal-shunt', 'reality-break', 'time-ravage',
 ];
 
 test('удвоить на базовом круге можно ровно заклинания из списка, остальные нельзя', () => {

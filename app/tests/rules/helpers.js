@@ -136,8 +136,13 @@ export const ARTIFICER_IDS = Object.values(ARTIFICER_SPELLS).flat();
 export const ITEM_SPELLS = { 0: ['shillelagh'], 2: ['fortunes-favor'], 3: ['pulse-wave'], 4: ['giant-insect', 'gravity-sinkhole'], 6: ['wall-of-thorns', 'transport-via-plants'], 8: ['tsunami'] };
 /** Заклинания друида, которых не хватало (сверка заклинаний, 2026-12-24): проверка в spell-targets.test.js. */
 export const DRUID_SPELLS = { 0: ['primal-savagery'], 5: ['reincarnate', 'maelstrom'], 6: ['wind-walk', 'bones-of-the-earth', 'druid-grove', 'primordial-ward'], 8: ['animal-shapes'], 9: ['storm-of-vengeance'] };
-/** Все id из ITEM_SPELLS и DRUID_SPELLS. */
-export const ITEM_SPELL_IDS = [...Object.values(ITEM_SPELLS), ...Object.values(DRUID_SPELLS)].flat();
+/** Чего не хватало по последней сверке (шаг 6а): дунамантия EGW, «Кодирование мыслей» и «Связанные знаки»; проверка в final-missing-origins.test.js. */
+export const LAST_SPELLS = {
+  0: ['sapping-sting', 'encode-thoughts'], 1: ['gift-of-alacrity', 'magnify-gravity'], 2: ['immovable-object', 'wristpocket'], 3: ['linked-glyphs'], 5: ['temporal-shunt'],
+  6: ['gravity-fissure'], 7: ['tether-essence'], 8: ['dark-star', 'reality-break'], 9: ['ravenous-void', 'time-ravage'],
+};
+/** Все id из ITEM_SPELLS, DRUID_SPELLS и LAST_SPELLS. */
+export const ITEM_SPELL_IDS = [...Object.values(ITEM_SPELLS), ...Object.values(DRUID_SPELLS), ...Object.values(LAST_SPELLS)].flat();
 
 /** Заглушки заклинаний друида из DRUID_SPELLS_LATER. */
 export function druidLaterSpells() {
