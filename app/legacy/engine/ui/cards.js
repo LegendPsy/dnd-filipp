@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/cards.js
+import { wide } from './wide-mode.js';
 const EDGE = 8;
 const GAP = 8;
 const MAX_W = 480;
@@ -154,7 +155,7 @@ export function placeCard(layer, sec, body, more, st) {
     const canClip = !st.full && readOnly(body);
     const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
     let side = st.side;
-    if (st.full || !a)
+    if (st.full || !a || wide())
         side = 'free';
     else if (!side) {
         if (hN <= up)

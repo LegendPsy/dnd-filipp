@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabbar2.js
 import { icon } from './icons.js';
+import { wide } from './wide-mode.js';
 const PAD = 6;
 const MIN = 44;
 export function namesFor(words, room) {
@@ -40,6 +41,11 @@ export function mountBar2(app, bar, o) {
     function names() {
         if (!bar.isConnected)
             return;
+        if (wide()) {
+            bar.dataset.names = 'even';
+            measured = '';
+            return;
+        }
         const vis = shown();
         const words = vis.map((b) => {
             const l = label(b);
@@ -67,10 +73,10 @@ export function mountBar2(app, bar, o) {
             rule.append(s);
         }
         bar.append(rule);
-        const wide = [...rule.children].map((s) => s.getBoundingClientRect().width);
+        const at = [...rule.children].map((s) => s.getBoundingClientRect().width);
         rule.remove();
         let k = 0;
-        bar.dataset.names = namesFor(words.map((w) => Math.max(...w.map(() => wide[k++]))), room);
+        bar.dataset.names = namesFor(words.map((w) => Math.max(...w.map(() => at[k++]))), room);
     }
     function paint() {
         const fight = (bar.querySelector('.tab[data-tab="fight"] .tab-n'));

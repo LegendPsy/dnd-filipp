@@ -57,7 +57,8 @@ export function mountBag2(pane, ctx) {
   if (VIEW.hero !== ctx.hero.id) Object.assign(VIEW, { hero: ctx.hero.id, q: '', top: 0 });
   const box = el('div', 'bag b2 ft-new');
   /** @type {any[]} */
-  const items = ctx.hero.bag?.items || [];
+  // на широком экране сумка лежит рядом с «Экипировкой»: что на герое, в сумке не повторяется
+  const items = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !ctx.ui.onHero?.has(it.uid));
   const pins = new Set((ctx.hero.prefs?.pins || []).filter((/** @type {any} */ p) => p.k === 'item').map((/** @type {any} */ p) => p.id));
 
   const list = el('div', 'b2-list');
