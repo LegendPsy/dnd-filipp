@@ -54,13 +54,14 @@ export const wizard = {
         { id: 'arcane-tradition', n: 'Магические традиции', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
         {
             id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'tce',
-            note: 'замена одного заговора после продолжительного отдыха; ядро пока не меняет выборы по отдыху — экран меняет ответ выбора wizard-cantrips',
+            rest: { swap: 'wizard-cantrips' },
+            note: 'замена одного заговора после продолжительного отдыха: окно «Отдых»',
         },
         {
             id: 'spell-mastery', n: 'Мастерство заклинателя', en: 'Spell Mastery',
             choose: [
-                { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate' },
-                { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate' },
+                { id: 'spell-mastery-1', n: 'Заклинание 1 круга', from: { spells: { lists: ['wizard'], lvl: [1], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
+                { id: 'spell-mastery-2', n: 'Заклинание 2 круга', from: { spells: { lists: ['wizard'], lvl: [2], book: true } }, count: { 18: 1 }, how: 'innate', swap: 'long' },
             ],
             note: 'без ячейки — только пока заклинание подготовлено; замена за 8 часов учёбы',
         },

@@ -200,7 +200,7 @@ export const undead = {
         {
             id: 'necrotic-husk', n: 'Некротическая оболочка', en: 'Necrotic Husk',
             mods: [{ k: 'res.necro' }, { k: 'imm.necro', if: 'act:form-of-dread' }],
-            acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: D4_RESTS, tgt: SELF, heal: '1', cure: ['prone'], exh: 1, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха, приложение бросит к4 и посчитает их' }],
+            acts: [{ id: 'necrotic-husk', n: 'Некротическая оболочка', cost: 'reaction', when: 'zero', use: D4_RESTS, tgt: SELF, heal: '1', hook: 'zero-awake', cure: ['prone'], exh: 1, dmg: [{ d: '2d10 + clvl', t: 'necro' }], note: 'вместо 0 хитов остаётся 1; урон — существам на ваш выбор в 30 футах; вы получаете 1 степень истощения; снова — через 1к4 продолжительных отдыха, приложение бросит к4 и посчитает их' }],
         },
         {
             id: 'spirit-projection', n: 'Проекция духа', en: 'Spirit Projection',

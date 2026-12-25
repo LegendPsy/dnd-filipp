@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/classes/ranger/archetypes-other.js
 import { RANGER, archetypeSpells } from './parts.js';
+import { otherSave } from '../parts.js';
 const SHORT = { n: 1, on: 'short' };
 const PB_LONG = { n: 'pb', on: 'long' };
 export const gloomStalker = {
@@ -18,7 +19,7 @@ export const gloomStalker = {
             mods: [{ k: 'sense.darkvision.or', v: 30 }, { k: 'sense.darkvision.else', v: 30 }],
             note: 'тёмное зрение 60 футов, а если оно уже есть, на 30 футов дальше; в темноте вы невидимы для существ, которые видят вас тёмным зрением',
         },
-        { id: 'iron-mind', n: 'Железный разум', en: 'Iron Mind', mods: [{ k: 'save.prof.wis' }], note: 'если владение спасбросками Мудрости уже было (первый класс), вместо него — Интеллекта или Харизмы' },
+        { id: 'iron-mind', n: 'Железный разум', en: 'Iron Mind', mods: [{ k: 'save.prof.wis' }], choose: [otherSave('iron-mind-save')], note: 'если владение спасбросками Мудрости уже было (первый класс), вместо него — Интеллекта или Харизмы' },
         {
             id: 'stalkers-flurry', n: 'Охотничья ярость', en: "Stalker's Flurry",
             acts: [{ id: 'stalkers-flurry', n: 'Охотничья ярость', cost: 'free', when: 'miss', hook: 'new-attack', if: 'turn:own & atk:weapon', use: { n: 1, on: 'turn' }, note: 'ещё одна атака оружием в том же действии' }],

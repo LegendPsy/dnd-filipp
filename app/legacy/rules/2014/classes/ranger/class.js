@@ -179,7 +179,7 @@ export const ranger = {
         },
         {
             id: 'feral-senses', n: 'Дикие чувства', en: 'Feral Senses',
-            mods: [{ k: 'sense.invisible', v: 30, if: '!cond:blinded & !cond:deafened' }],
+            mods: [{ k: 'sense.invisible', v: 30, if: '!cond:blinded & !cond:deafened' }, { k: 'foe.unseen' }],
             note: 'атаки по существу, которого не видите, без помехи; невидимое существо в 30 футах не спрятано от вас — знаете, где оно',
         },
         {

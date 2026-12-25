@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: rules/2014/options/infusions.js
 import { INFUSED_MAX, ALVL } from '../classes/artificer/parts.js';
+import { items } from '../items/index.js';
 const PLUS = `step(${ALVL}, 1:1, 10:2)`;
 const inf = (id, n, en, body) => ({ id, n, en, book: 'tce', page: 20, grp: 'artificer-infusion', ...body });
 const infuse = (id, n, mods, what, eff = {}) => ({
@@ -149,4 +150,16 @@ const replicas = REPLICA.flatMap(([lvl, list]) => list.map(([id, n, en, att]) =>
     acts: [replica(id, n, att)],
     note: `вещь «${n}» (${en}) — появляется в «Предметах», её свойства в карточке вещи${att ? '; нужна настройка' : ''}${['ventilating-lungs', 'arcane-propulsion-arm'].includes(id) ? '; описание — «Эберрон: Восстание после Последней войны», глава 5' : ''}`,
 })));
-export const infusions = [...base, ...replicas];
+const anyCommon = (id, n, more = {}) => inf(id, n, 'Replicate Magic Item: common', {
+    ...more,
+    choose: [{
+            id: `${id}-item`, n: 'Обычная волшебная вещь',
+            from: {
+                opts: items.filter((x) => { var _a; return ((_a = x.magic) === null || _a === void 0 ? void 0 : _a.rarity) === 'common' && !['potion', 'scroll'].includes(x.cat); }).sort((a, b) => a.n.localeCompare(b.n, 'ru'))
+                    .map((x) => ({ id: `${id}-${x.id}`, n: x.n, ...(x.book ? { book: x.book } : {}), acts: [{ ...replica(`${x.id}`, x.n, !!x.magic.attune), id: `infuse-${id}-${x.id}` }] })),
+            },
+        }],
+    note: 'обычная волшебная вещь на выбор, кроме зелий и свитков: появляется в «Предметах», её свойства в карточке вещи',
+});
+const common = [anyCommon('replicate-common', 'Копия: обычная волшебная вещь'), anyCommon('replicate-common-2', 'Копия: ещё одна обычная вещь')];
+export const infusions = [...base, ...common, ...replicas];
