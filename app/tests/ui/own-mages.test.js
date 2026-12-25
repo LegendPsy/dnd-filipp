@@ -117,6 +117,7 @@ test('Чародейство: одна плитка, обмен в обе сто
   assert.match(await s.text('.drawer .ow-sorc'), /Запас полон: 1 единица пропадёт/);
   // обратно: единицы в ячейку
   await s.tap('.drawer .mode-sw-b[data-mode="slot"]');
+  assert.equal(await s.page.locator('.drawer .so-it[aria-label*=" круг, ячеек"]').count(), 5, 'создать можно ячейку I–V круга');
   await s.tap('.drawer .so-it[aria-label^="II круг"]');
   assert.equal(await s.text(GO), 'Создать ячейку II круга');
   await s.tap(GO);

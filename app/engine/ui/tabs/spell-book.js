@@ -237,7 +237,7 @@ function copyPage(ctx, cls, lvl) {
     };
     const find = findBox('Найти по названию', (t) => { q = t.trim().toLowerCase(); draw(); });
     const tabs = circles(max, (n) => { c = n; q = ''; find.inp.value = ''; draw(); });
-    box.append(p('Нужна чужая книга или свиток, где это заклинание записано. Отметьте, что нашли.'), find.el, tabs.el, list);
+    box.append(p('Нужна чужая книга, где это заклинание записано. Отметьте, что нашли. Со свитка переписывают в его окне, в «Предметах»: там нужна проверка Магии, и свиток пропадёт.'), find.el, tabs.el, list);
     top.append(pay, b);
     draw();
   });
