@@ -97,7 +97,7 @@ function hdPick(ctx) {
 }
 
 /**
- * Окно «Отдых». Выбран короткий, пока не нажали долгий.
+ * Окно «Отдых». Сразу выбран долгий (Алексей 2026-12-25: «хочу чтобы по умолчанию был длинный»), короткий — нажатием на плитку.
  * @param {any} ctx @param {{kind: string, no: any}} [note] отказ ядра на этот вид отдыха
  */
 export function restSheet(ctx, note) {
@@ -129,7 +129,7 @@ export function restSheet(ctx, note) {
       }
       root.append(tiles, panes);
       box.append(root);
-      pick(note?.kind || 'short');
+      pick(note?.kind || 'long');
       if (ctx.hero.state?.prepOpen) root.append(prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }));
       picksBlock(ctx, box, modesBlock(ctx, box), () => restSheet(ctx, note));
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно

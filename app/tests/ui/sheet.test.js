@@ -187,10 +187,10 @@ test('лист: число сначала объясняет, «Партия» �
     go: [...document.querySelectorAll('.drawer .go')].filter((b) => getComputedStyle(b).visibility !== 'hidden').map((b) => b.textContent),
     h: document.querySelector('.drawer')?.getBoundingClientRect().height,
   }));
-  const short = await rest();
-  assert.deepEqual(short.go, ['Отдохнуть час'], 'видна одна кнопка дела');
-  await page.tap('.rs-tile[data-rest="long"]');
-  assert.deepEqual(await rest(), { go: ['Отдохнуть ночь'], h: short.h });
+  const long = await rest();
+  assert.deepEqual(long.go, ['Отдохнуть ночь'], 'сразу выбран долгий, видна одна кнопка дела');
+  await page.tap('.rs-tile[data-rest="short"]');
+  assert.deepEqual(await rest(), { go: ['Отдохнуть час'], h: long.h });
   assert.deepEqual(errors, []);
   await ctx.close();
 });

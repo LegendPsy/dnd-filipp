@@ -204,6 +204,7 @@ test('короткий отдых: кости хитов бросаются в �
   const hp = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.hp.cur);
   const rest = async () => {
     await page.click('.rest-moon');
+    await page.click('.rs-tile[data-rest="short"]');
     await page.locator('.rest-hd .k-step').last().click();
     await page.locator('.rest-hd .k-step').last().click();
   };
