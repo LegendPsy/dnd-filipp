@@ -117,7 +117,7 @@
 {"k":"race:giff","b":"aag","p":12,"s":["раз за ход"],"ok":"e7dbdce05f","m":"ЕЧУТР"}
 {"k":"race:hadozee","b":"aag","p":13,"ok":"cc9c927bfb","m":"ЕЧУТР"}
 {"k":"race:plasmoid","b":"aag","p":14,"w":["состояние poisoned только словами"],"ok":"2ace97d34b","m":"ЕЧУТР"}
-{"k":"race:thri-kreen","b":"aag","p":15,"w":["состояние incapacitated только словами"],"ok":"d0294e98c8","m":"ЕЧУТР"}
+{"k":"race:thri-kreen","b":"aag","p":15,"w":["состояние incapacitated только словами"],"ok":"be296045fc","m":"ЕЧУТР"}
 {"k":"race:aarakocra-2022","b":"mpmm","p":5,"alt":["dmg","eepc"],"w":["кости 1d6 только словами"],"ok":"a8562a5a01","m":"ЕЧУТР"}
 {"k":"race:aasimar-2022","b":"mpmm","p":7,"alt":["dmg","vgm"],"s":["кости 1d4 есть в описании, в книге нет"],"w":["раз за ход"],"ok":"bfad626d50","m":"ЕЧУТР"}
 {"k":"race:bugbear-2022","b":"mpmm","p":8,"alt":["erlw","vgm"],"ok":"1ba9d6a619","m":"ЕЧУТР"}

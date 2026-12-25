@@ -69,6 +69,12 @@ export function rollQuery(cmd, sheet, rolled, rules) {
     const id = rules?.acts?.get?.(cmd.act)?.a?.spell ?? cmd.opts?.scroll ?? sheet?.shot?.with ?? '';
     return { kind: 'attack', attack: { kind: 'spell', with: id, range: String(rules?.spells?.get?.(id)?.atk).startsWith('melee') ? 'melee' : 'ranged', hit: 0 }, cast: true };
   }
+  // урон, который своё заклинание наносит потом своей кнопкой (Взрывная сфера, Лунный луч): к нему идёт Усиленное заклинание
+  if (cmd?.t === 'use' && !cmd.mode && rolled?.includes('dmg')) {
+    const by = (sheet?.acts || []).find((/** @type {any} */ a) => a.id === cmd.act);
+    const mine = by?.src?.kind === 'spell' && by.from && sheet.acts.some((/** @type {any} */ a) => a.id === 'mm-empowered');
+    return mine ? { kind: 'sdmg', spell: by.src.id, act: cmd.act } : null;
+  }
   const k = KIND_OF[cmd?.t];
   if (!k) return null;
   if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
@@ -660,7 +666,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     osrc: view.src,
     patch,
     // кости выбирает игрок, нажимая на них (Усиленное заклинание): сколько можно и чей это урон
-    ...(alter?.k === 'dmg.reroll' && r1.out?.empowered ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.with } } : {}),
+    ...(alter?.k === 'dmg.reroll' && r1.out?.empowered ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.act || cur.with } } : {}),
   }];
 }
 
@@ -695,6 +701,7 @@ function spellDmgModel(rules, spec, q, sh0) {
   const seen = new Set();
   for (const v of sh0.acts || []) {
     const def = rules.acts?.get?.(v.id)?.a;
+    if (q.act && v.id !== 'mm-empowered') continue;
     if (seen.has(v.id) || !(def?.alter || []).some((/** @type {any} */ a) => DMG_ALTER.has(a.k))) continue;
     seen.add(v.id);
     const meta = v.id.startsWith('mm-');
@@ -707,7 +714,7 @@ function spellDmgModel(rules, spec, q, sh0) {
   // после броска: умения, которые меняют уже брошенный урон заклинания — только назвать, кнопка будет под итогом
   /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */
   const afterInfo = [];
-  if (!r0.no && rolls.length) {
+  if (!r0.no && rolls.length && !q.act) {
     const sh1 = derive(r0.journal.hero, rules);
     for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
       if (o.auto || (!o.can && !o.need && o.no?.code !== 'need') || afterInfo.some((x) => x.n === o.n)) continue;

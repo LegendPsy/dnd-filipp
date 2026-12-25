@@ -485,7 +485,8 @@ export const HOOK_RUN = {
       // хватают свободной рукой (PHB гл. 9); двуручное оружие на миг держат одной
       if (a.id === 'grapple' && !c.st.form && !c.sheet().flags.handFree) {
         const eq = (c.h.bag?.items || []).map((/** @type {any} */ x) => x.eq);
-        if (eq.includes('main') && (eq.includes('off') || eq.includes('shield'))) c.no('hands', 'Для захвата нужна свободная рука. Уберите щит или одно оружие в «Экипировке»', { go: 'item.wear' });
+        const light = c.sheet().flags.handLight && c.sheet().attacks.some((/** @type {any} */ x) => x.kind === 'weapon' && ['main', 'off'].includes(x.eq) && (x.props || []).includes('light'));
+        if (!light && eq.includes('main') && (eq.includes('off') || eq.includes('shield'))) c.no('hands', 'Для захвата нужна свободная рука. Уберите щит или одно оружие в «Экипировке»', { go: 'item.wear' });
       }
       if ((a.id === 'grapple' || a.id === 'shove') && c.fight) {
         const t = c.st.turn;

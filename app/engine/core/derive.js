@@ -1794,6 +1794,7 @@ export function derive(hero, rulesIn, opt = {}) {
       breatheWater: flag('breathe.water'),
       critTakenNear: flag('crit.taken.near'),
       handFree: flag('hand.free'),
+      handLight: flag('hand.light'),
       autoStable: flag('death.stable.auto'),
       zeroAwake: flag('zero.awake'),
       zeroHold: flag('zero.hold'),

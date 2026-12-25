@@ -401,4 +401,12 @@ test('Захват: нужна свободная рука; двуручное �
   lox.build.race = 'loxodon';
   delete lox.build.sub;
   run(lox, grab, [10]);
+  const kreen = (/** @type {string} */ w) => {
+    const h = hero('fighter', 5, null, { items: [[w, 'main'], ['shield', 'shield']] });
+    h.build.race = 'thri-kreen';
+    delete h.build.sub;
+    return run(h, FIGHT);
+  };
+  run(kreen('shortsword'), [use('grapple', { vs: 1 })], [10]);
+  assert.equal(refuse(kreen('longsword'), use('grapple', { vs: 1 })).code, 'hands', 'вторая пара держит только лёгкое');
 });
