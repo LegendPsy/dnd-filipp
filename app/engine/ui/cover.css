@@ -54,21 +54,22 @@
 /* щит «Класс доспеха»: форма щита кодом, латунная рамка */
 .skin-on .ch-pic .vit-ac, .skin-on .fd-ac {
   border: 0;
-  border-radius: 10px 10px 50% 50% / 10px 10px 42% 42%;
+  border-radius: var(--shield-form);
   background: var(--m-shield);
-  box-shadow: inset 0 0 0 1.5px rgba(var(--l-gold), .55), 0 4px 10px -4px rgba(var(--g-black), .7);
+  box-shadow: var(--shield-ring);
   color: var(--c-ink);
 }
 .skin-on .ch-pic .vit-ac { bottom: -4px; }
-.skin-on .ch-pic .vit-ac .tile-l { color: var(--c-ink-soft); }
-.skin-on .ch-pic .vit-ac .tile-v b, .skin-on .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
+.skin-on .ch-pic .vit-ac .tile-l { color: var(--c-shield-soft); }
+.skin-on .ch-pic .vit-ac .tile-v b, .skin-on .fd-ac { color: var(--c-shield); font-family: var(--f-num); }
 /* сердце хитов: маска-сердце (ниже), цвет стенда */
 .skin-on .hp-seal { background: rgb(var(--s-red-78)); -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 /* полоса хитов: тонкое стекло, заливка тёплая */
-.skin-on .hp-bar, .skin-on .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .14); border-radius: 99px; overflow: hidden; }
+.skin-on .hp-bar, .skin-on .fd-hp { background: var(--hp-track); box-shadow: var(--bar-ring); border-radius: 99px; overflow: hidden; }
 .skin-on .hp-fill, .skin-on .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
-.skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-black), .7); }
+.skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-word), .7); }
 .skin-on .vit-hp .tile-v b { color: rgb(var(--t-sand-97c)); font-family: var(--f-num); }
+.skin-on .vit-hp .tile-v :is(.tile-l, small) { color: var(--c-hp-word); }
 /* линейные значки-маски: цвет текста, размер по месту */
 .skin-on .bg-ic, .skin-on .ab-pic {
   border: 0; background: var(--c-icon); opacity: .85;
@@ -89,30 +90,30 @@
 .skin-on .tab-ic { width: clamp(20px, 6.2vw, 26px); height: clamp(20px, 6.2vw, 26px); }
 
 /* ── Страница: окно вкладки на стеклянной панели ── */
-.skin-on > .sheet-pane { margin: 0 8px; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
+.skin-on > .sheet-pane { margin: 0 8px; border-radius: 18px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
 
 /* ── «Персонаж» ── */
 .skin-on .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }
-.skin-on .ch-pic { border-radius: 12px; background: var(--card-bg); box-shadow: var(--card-shadow); }
+.skin-on .ch-pic { border-radius: 12px; background: var(--card-bg); box-shadow: var(--pic-ring); }
 .skin-on .ch-mono { color: rgba(var(--t-gold), .55); font-family: var(--f-title); }
 .skin-on .char > .vit .tile { background: var(--card-bg); }
 .skin-on .char .ab { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-on .char .ab-sk { border-left: 1px solid var(--c-line); }
 .skin-on .ab-save, .skin-on .char .ab-skl.is-prof b { color: var(--c-accent); }
 .skin-on .char .ab-skl .prof, .skin-on .ab-save .prof { background: transparent; box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .3); }
-.skin-on .char .ab-skl.is-prof .prof, .skin-on .ab-save .prof { background: var(--c-accent); box-shadow: none; }
+.skin-on .char .ab-skl.is-prof .prof, .skin-on .ab-save .prof { background: var(--m-prof); box-shadow: none; }
 
 /* ── «Общение» ── */
 .skin-on .talk .tk-row, .skin-on .talk .tk-pas, .skin-on .talk .tk-magic, .skin-on .talk .tk-feats, .skin-on .talk .tk-about, .skin-on .talk .tk-f { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-on .talk .tk-row .prof { background: transparent; }
-.skin-on .talk .tk-row .prof-1, .skin-on .talk .tk-row .prof-2 { background: var(--c-accent); }
+.skin-on .talk .tk-row .prof-1, .skin-on .talk .tk-row .prof-2 { background: var(--m-prof); }
 .skin-on .talk .tk-sp { border-top: 1px solid var(--c-line); }
 .skin-on .talk .tk-lvl { color: var(--c-accent); }
 .skin-on .talk .tk-mhead { background: none; }
 
 /* ── «Бой» ── */
 /* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
-.skin-on .ft-head .ft-undo, .skin-on .hero-top .ft-undo, .skin-on .ft-head .ft-help, .skin-on .hero-top .ft-help, .skin-on .hero-top .ft-gear { border-radius: 50%; background: rgba(var(--s-gold-82), .12); border: 1.5px solid rgb(var(--l-gold-82)); box-shadow: 0 0 10px rgba(var(--g-gold-82), .3); color: rgb(var(--t-gold-87)) !important; }
+.skin-on .ft-head .ft-undo, .skin-on .hero-top .ft-undo, .skin-on .ft-head .ft-help, .skin-on .hero-top .ft-help, .skin-on .hero-top .ft-gear { border-radius: 50%; background: var(--m-ring); border: 1.5px solid rgb(var(--l-gold-82)); box-shadow: var(--ring-glow); color: rgb(var(--t-gold-87)) !important; }
 .skin-on .ft-head .ft-help b, .skin-on .hero-top .ft-help b { color: rgb(var(--t-gold-87)); font: 700 17px/1 var(--f-num); }
 .skin-on .ft-head .ft-undo.is-quiet, .skin-on .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
 .skin-on .fight .ft-turn, .skin-on .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
@@ -202,4 +203,4 @@
 /* шапка героя: сердце хитов во всю свою клетку (вариант А, Алексей 2026-12-13) */
 .skin-on .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }
 /* сердце хитов наполняется по хитам (2026-12-18): ниже уровня — полный цвет, выше — бледное */
-.skin-on .hero-top .hp-seal { background: linear-gradient(to top, rgb(var(--s-red-78)) var(--hp-fill, 100%), rgba(var(--s-red-78), .2) var(--hp-fill, 100%)); }
+.skin-on .hero-top .hp-seal { background: var(--m-heart-rim), linear-gradient(to top, var(--m-heart-full) var(--hp-fill, 100%), var(--m-heart-low) var(--hp-fill, 100%)), var(--m-heart); }

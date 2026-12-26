@@ -11,10 +11,12 @@
   --t-gold: 243, 217, 164; --t-gold-61: 168, 122, 37; --t-gold-62: 166, 124, 78; --t-gold-75: 201, 168, 120; --t-gold-78: 201, 180, 138; --t-gold-79: 203, 185, 145;
   --t-gold-79b: 205, 184, 140; --t-gold-82: 224, 189, 132; --t-gold-82b: 215, 191, 151; --t-gold-82c: 255, 180, 94; --t-gold-83: 230, 194, 122; --t-gold-84: 240, 194, 122;
   --t-gold-84b: 240, 198, 92; --t-gold-87: 246, 206, 128; --t-gold-87b: 246, 207, 115; --t-gold-90: 255, 215, 154; --t-gold-93: 255, 231, 176; --t-gold-94: 255, 233, 184;
+  --t-on-accent: 42, 28, 8; /* знак на кружке главного цвета */
+  --t-level: 243, 217, 164; /* число на знаке уровня: сам знак тёмный у любого облика */
   --t-white: 255, 255, 255;
   --t-sand-68: 168, 151, 122; --t-sand-82: 207, 195, 173; --t-sand-88: 227, 214, 184; --t-sand-90: 233, 220, 196; --t-sand-91: 255, 217, 200; --t-sand-92: 241, 228, 200;
   --t-sand-93: 255, 225, 210; --t-sand-93b: 239, 230, 212; --t-sand-96: 251, 241, 220; --t-sand-97: 255, 243, 216; --t-sand-97b: 255, 244, 207; --t-sand-97c: 255, 244, 228;
-  --t-bark-19: 26, 18, 6; --t-bark-24: 42, 28, 12; --t-bark-24b: 42, 28, 8; --t-bark-24c: 42, 29, 16; --t-bark-24d: 43, 26, 8; --t-bark-28: 58, 36, 16;
+  --t-bark-24: 42, 28, 12; --t-bark-24b: 42, 28, 8; --t-bark-24c: 42, 29, 16; --t-bark-24d: 43, 26, 8; --t-bark-28: 58, 36, 16;
   --t-bark-29: 59, 40, 20; --t-bark-33: 74, 47, 23; --t-bark-35: 76, 54, 32; --t-bark-39: 85, 66, 47; --t-bark-42: 92, 74, 56; --t-bark-46: 91, 86, 80;
   --t-bark-47: 109, 85, 54; --t-bark-48: 138, 74, 34; --t-bark-48b: 122, 83, 48; --t-bark-52: 123, 99, 67;
   --t-amber-72: 231, 138, 95; --t-amber-76: 240, 152, 107; --t-amber-77: 233, 161, 92; --t-amber-78: 255, 154, 78; --t-amber-78b: 255, 154, 98; --t-amber-80: 232, 176, 138;
@@ -30,7 +32,7 @@
   --t-sky-93: 220, 235, 245;
   --t-green-77: 127, 199, 143; --t-green-81: 165, 207, 168; --t-green-81b: 122, 214, 166; --t-green-82: 143, 214, 196; --t-green-82b: 143, 216, 180; --t-green-82c: 143, 216, 182;
   --t-green-84: 143, 224, 160; --t-green-84b: 188, 216, 115; --t-green-85: 169, 220, 196; --t-green-89: 184, 240, 74; --t-green-99: 244, 255, 249;
-  --t-night-17: 16, 13, 21; --t-night-18: 18, 16, 22; --t-night-21: 26, 23, 30; --t-night-34: 58, 52, 80; --t-night-39: 74, 64, 88; --t-night-41: 75, 74, 87;
+  --t-night-18: 18, 16, 22; --t-night-21: 26, 23, 30; --t-night-34: 58, 52, 80; --t-night-39: 74, 64, 88; --t-night-41: 75, 74, 87;
   --t-deep-21: 15, 26, 38; --t-deep-25: 27, 32, 54;
 
   /* ЛИНИИ И РАМКИ */
@@ -90,16 +92,38 @@
   --g-sand-97: 255, 244, 220;
   --g-bark-30: 60, 41, 24;
   --g-amber-72: 231, 138, 95;
+  --g-word: 0, 0, 0; --g-tab: 16, 13, 21; --g-fold: 0, 0, 0; /* тень под словом на полосе хитов, тень закладок */
   --g-night-13: 8, 6, 12; --g-night-22: 28, 25, 34;
 
   /* ══ ЗАЛИВКИ ДЕТАЛЕЙ: сюда новый облик кладёт свои материалы ══ */
   --m-shield: linear-gradient(180deg, rgb(var(--s-night-34b)), rgb(var(--s-night-26b))); /* щит «Класс доспеха» */
+  --m-shield-mini: rgb(var(--t-gold)); --c-shield-mini: rgb(var(--t-bark-24c)); /* малый щит в «Партии» */
   --m-tab: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23))); /* вкладка */
   --m-tab-on: linear-gradient(180deg, rgba(var(--s-gold), .16), rgba(var(--s-gold), .06)); /* вкладка открытая */
   --m-tab-war: linear-gradient(180deg, rgba(var(--s-red-57), .62), rgba(var(--s-red-40), .5)); /* вкладка «Бой», пока идёт бой */
   --m-coin-off: radial-gradient(circle at 60% 32%, rgb(var(--s-night-33b)), rgb(var(--s-night-22b)) 72%); /* монета потраченная */
   --m-coin-turn: radial-gradient(circle at 40% 32%, rgb(var(--s-bark-55)), rgb(var(--s-bark-35b)) 74%); /* монета хода: ваш ход */
   --m-coin-wait: radial-gradient(circle at 60% 32%, rgb(var(--s-night-35)), rgb(var(--s-night-24c)) 72%); /* монета хода: ждём */
+  --m-heart-rim: none; /* оправа сердца поверх всего: не темнеет, когда хитов мало */
+  --m-heart: none; /* сердце хитов: рисунок (у «Стекла» его нет, форму вырезает знак) */
+  --m-heart-full: rgb(var(--s-red-78)); --m-heart-low: rgba(var(--s-red-78), .2); /* сколько хитов осталось и сколько потеряно */
+  --p-main: none; --p-gold: none; --p-soft: none; /* растяжимая картинка поверх кнопки: главная, золотая, тихая (border-image, размер кнопки не меняет) */
+  --shield-form: 10px 10px 50% 50% / 10px 10px 42% 42%; --shield-ring: inset 0 0 0 1.5px rgba(var(--l-gold), .55), 0 4px 10px -4px rgba(var(--g-black), .7); /* форма и кромка щита */
+  --m-heart-ic: none; /* малое сердце хитов в рядах: рисунок поверх знака */
+  --m-ward: none; --c-ward: rgb(var(--t-deep-21)); --ward-word: none; /* сердце магической защиты: грани, число, тень числа */
+  --c-hp-word: var(--c-ink-soft); --row-light: none; /* слова на полосе хитов; свет на полосах «было и станет» */
+  --m-prof: rgb(var(--t-gold)); /* владение: точка и щиток */
+  --m-dp-ok: rgb(var(--t-gold)); --m-dp-fail: rgb(var(--t-amber-72)); /* спасбросок от смерти: успех, провал */
+  --m-slot: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rs-slot) 35%, rgb(var(--s-white))) 0%, var(--rs-slot) 45%, color-mix(in srgb, var(--rs-slot) 62%, rgb(var(--s-sky-33))) 100%); /* ячейка заклинаний */
+  --m-rs-sorc: var(--rs-sorc); --m-rs-chaos: var(--rs-chaos); --m-rs-pool: var(--rs-pool); --m-rs-charge: var(--rs-charge); --m-rs-hd: var(--rs-hd); /* запасы */
+  --m-cost-act: var(--cost-act); --m-cost-bon: var(--cost-bon); --m-cost-rea: var(--cost-rea); /* знаки цены хода */
+  --coin-light: 0 0 transparent; --num-light: none; --half-light: none; --start-light: none; /* свет по кромке: монета хода, плитка числа, половинка, «Начать бой» */
+  --m-start: color-mix(in srgb, var(--cost-act) 22%, transparent); /* «Начать бой» */
+  --m-close: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--c-ink) 12%, transparent) 0 16px, transparent 16.5px); /* крестик */
+  --m-ring: rgba(var(--s-gold-82), .12); --ring-glow: 0 0 10px rgba(var(--g-gold-82), .3); /* круглые кнопки шапки */
+  --bar-ring: inset 0 0 0 1px rgba(var(--l-ink), .14); --panel-ring: inset 0 0 0 1px rgba(var(--l-ink), .12); /* кромка полосы хитов и листа */
+  --pic-ring: inset 0 0 0 1px rgba(var(--l-ink), .14), inset 0 1px 0 rgba(var(--l-sand-97), .07); /* рамка портрета */
+  --groove-bg: rgba(var(--s-black), .26); --groove-in: rgba(var(--g-black), .5); /* углубление: дно и тень кромки */
   --m-line: linear-gradient(90deg, rgba(var(--s-ink), .25), transparent); /* черта раздела */
   --m-money-gold: radial-gradient(circle at 35% 30%, rgb(var(--s-gold-90b)), rgb(var(--s-gold-66)) 75%); /* золотая монета */
   --m-money-silver: radial-gradient(circle at 35% 30%, rgb(var(--s-blue-95)), rgb(var(--s-blue-67)) 75%); /* серебряная */
@@ -171,6 +195,7 @@
   --tb-coin-rim: rgba(var(--l-ink), .3);
 
   /* ══ ЗНАКИ: рисунок одним цветом, цвет даёт деталь ══ */
+  --i-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M4.6 8.8 7.4 11.6 12.6 5.8' fill='none' stroke='%23241b12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); /* галочка на кружке главного цвета */
   --i-it-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E");
   --i-it-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E");
   --i-it-armor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E");
@@ -226,6 +251,7 @@
   --hp-track: rgba(var(--s-ink), .08);
   --c-line: rgba(var(--l-ink), .14);
   --c-line-strong: rgba(var(--l-gold), .45);
+  --c-shield: rgb(var(--t-gold)); --c-shield-soft: rgb(var(--t-violet-72)); /* слова на щите */
   --c-star: rgb(var(--t-gold));
   --c-gem: rgb(var(--t-gold));
   --c-pip: rgb(var(--t-gold));

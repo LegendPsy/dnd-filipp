@@ -1,0 +1,68 @@
+/* ОБЛИК «ОГРАНКА» (Алексей 2026-12-26: «тот же самый наш режим стекло, только в усовершенствованном варианте»; образец — щит,
+   сердце и знак нового уровня). Стоит НА «Стекле»: здесь только те имена, что отличаются, остальное берётся из glass/skin.css.
+   Приём один: камень в золотой оправе, свет слева сверху, у камня четыре грани (светлая, средняя, тёмная, средняя).
+   Адреса картинок считаются от файла engine/ui/*.css, где имя надето. */
+:root[data-skin="cut"], .skin-cut {
+  /* ══ ЩИТ, СЕРДЦА ══ */
+  --m-shield: url('../../skins/cut/img/shield.svg') center / 100% 100% no-repeat; --shield-form: 0; --shield-ring: none;
+  --m-heart: url('../../skins/cut/img/heart.svg') center / 100% 100% no-repeat; --m-heart-rim: url('../../skins/cut/img/heart-rim.svg') center / 100% 100% no-repeat; --m-heart-full: transparent; --m-heart-low: rgba(20, 9, 17, .78);
+  --m-heart-ic: url('../../skins/cut/img/heart.svg');
+  --m-ward: url('../../skins/cut/img/ward.svg'); --c-ward: rgb(250, 253, 255); --ward-word: 0 1px 2px rgba(4, 20, 50, .95), 0 0 4px rgba(4, 20, 50, .8);
+  --c-hp-word: rgb(255, 240, 234);
+  --t-red-39: 255, 222, 200; /* лапа зверя на рубине */
+  --m-shield-mini: linear-gradient(90deg, rgb(255, 236, 188) 50%, rgb(214, 170, 98) 50%);
+
+  /* ══ ПОЛОСЫ ══ */
+  --c-hp: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 30%, rgba(60, 0, 10, .12) 52%, rgba(60, 0, 10, .42)), linear-gradient(90deg, rgb(150, 28, 40), rgb(196, 58, 54));
+  --hp-track: linear-gradient(180deg, rgb(10, 7, 14), rgb(34, 28, 42)); --bar-ring: inset 0 0 0 1px rgba(214, 172, 104, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --m-bar: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%, rgba(90, 50, 0, .35)), linear-gradient(90deg, rgb(214, 164, 88), rgb(246, 220, 168));
+  --row-light: inset 0 2px 1px rgba(255, 255, 255, .3), inset 0 -3px 2px rgba(20, 0, 20, .28);
+  --m-bar-hp: linear-gradient(180deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, 0) 48%, rgba(60, 0, 10, .4)), linear-gradient(90deg, rgb(178, 44, 50), rgb(226, 92, 72));
+
+  /* ══ КНОПКИ ══ */
+  --p-main: url('../../skins/cut/img/btn-emerald.svg') 16 fill / 16px / 0 stretch;
+  --p-gold: url('../../skins/cut/img/btn-gold.svg') 16 fill / 16px / 0 stretch;
+  --p-soft: url('../../skins/cut/img/btn-stone.svg') 16 fill / 16px / 0 stretch;
+  --m-start: linear-gradient(180deg, rgba(255, 240, 200, .3), rgba(214, 164, 88, .22) 46%, rgba(120, 78, 30, .34)); --start-light: inset 0 1px 0 rgba(255, 250, 226, .6), inset 0 -1px 0 rgba(40, 20, 0, .5), 0 2px 5px rgba(0, 0, 0, .4);
+  --m-close: radial-gradient(circle at 50% 50%, transparent 0 14.6px, rgba(233, 200, 142, .6) 15.2px 15.8px, transparent 16.4px), radial-gradient(circle at calc(50% - 4px) calc(50% - 7px), rgba(255, 240, 214, .2), transparent 12px), radial-gradient(circle at 50% 50%, rgb(50, 43, 62) 0 10px, rgb(32, 27, 41) 15.4px, transparent 16px);
+  --m-ring: radial-gradient(circle at 36% 28%, rgb(86, 72, 74), rgb(34, 28, 40) 74%); --ring-glow: inset 0 1.5px 1px rgba(255, 246, 216, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55);
+
+  /* ══ МОНЕТЫ ХОДА И ЗНАКИ ЦЕНЫ ══ */
+  --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(8, 4, 14, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(108, 92, 132), rgb(48, 39, 62) 52%, rgb(28, 22, 38) 82%);
+  --coin-light: inset 0 1px .5px rgba(255, 255, 255, .6), inset 0 -1.2px 1px rgba(0, 0, 0, .42), 0 1px 3px rgba(0, 0, 0, .6);
+  --m-cost-act: conic-gradient(rgb(240, 208, 146) 25%, rgb(158, 110, 50) 0 50%, rgb(206, 158, 88) 0 75%, rgb(255, 246, 216) 0);
+  --m-cost-bon: linear-gradient(90deg, rgb(255, 206, 150) 50%, rgb(196, 108, 40) 0);
+  --m-cost-rea: linear-gradient(135deg, rgb(226, 194, 255), rgb(158, 84, 240) 60%, rgb(112, 46, 188));
+
+  /* ══ ЯЧЕЙКИ И ЗАПАСЫ: камень с площадкой ══ */
+  --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0);
+  --m-rs-sorc: conic-gradient(rgb(255, 150, 206) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 100, 168) 0 75%, rgb(255, 206, 232) 0);
+  --m-rs-chaos: conic-gradient(rgb(255, 160, 210) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 104, 168) 0 75%, rgb(255, 208, 232) 0);
+  --m-rs-pool: radial-gradient(circle at 34% 28%, rgb(255, 252, 240), rgb(222, 204, 172) 46%, rgb(142, 118, 84));
+  --m-rs-charge: conic-gradient(from -30deg, rgb(196, 248, 216) 60deg, rgb(122, 214, 166) 0 120deg, rgb(56, 146, 102) 0 180deg, rgb(38, 116, 80) 0 240deg, rgb(88, 184, 136) 0 300deg, rgb(158, 236, 192) 0);
+  --m-rs-hd: linear-gradient(135deg, rgb(255, 158, 142), rgb(226, 74, 66) 45%, rgb(138, 24, 36));
+  --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58));
+  --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0);
+  --m-level-gem: conic-gradient(from -45deg, rgb(248, 222, 164) 25%, rgb(164, 114, 52) 0 50%, rgb(206, 158, 88) 0 75%, rgb(255, 248, 222) 0);
+
+  /* ══ ДЕНЬГИ: чеканка ══ */
+  --m-money-gold: radial-gradient(closest-side, transparent 50%, rgba(104, 60, 8, .62) 56%, rgba(255, 244, 200, .5) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 240, 190), rgb(228, 178, 84) 45%, rgb(144, 92, 28));
+  --m-money-silver: radial-gradient(closest-side, transparent 50%, rgba(52, 58, 72, .6) 56%, rgba(255, 255, 255, .55) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 255, 255), rgb(188, 194, 206) 45%, rgb(98, 106, 122));
+  --m-money-copper: radial-gradient(closest-side, transparent 50%, rgba(84, 34, 12, .6) 56%, rgba(255, 220, 196, .5) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 214, 184), rgb(206, 126, 84) 45%, rgb(118, 58, 30));
+  --m-money-platinum: radial-gradient(closest-side, transparent 50%, rgba(48, 66, 98, .6) 56%, rgba(255, 255, 255, .6) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 255, 255), rgb(186, 208, 238) 45%, rgb(96, 122, 164));
+  --m-money-electrum: radial-gradient(closest-side, transparent 50%, rgba(82, 74, 30, .6) 56%, rgba(255, 252, 214, .55) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 252, 220), rgb(206, 198, 142) 45%, rgb(116, 108, 62));
+
+  /* ══ ПЛИТКИ, ЛИСТЫ, РАМКИ ══ */
+  --card-bg: linear-gradient(116deg, rgba(255, 255, 255, .055) 34%, transparent 34.4%), linear-gradient(180deg, rgb(56, 49, 70), rgb(36, 31, 46));
+  --card-shadow: inset 0 1px 0 rgba(255, 246, 222, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
+  --num-bg: linear-gradient(180deg, rgb(52, 45, 65), rgb(33, 28, 42)); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
+  --num-ab-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44)); --num-ab-line: rgba(224, 184, 118, .62);
+  --half-bg: linear-gradient(180deg, rgb(104, 86, 76), rgb(66, 54, 53)); --half-light: inset 0 1px 0 rgba(255, 246, 222, .28), 0 1px 3px rgba(0, 0, 0, .45);
+  --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75);
+  --m-face: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38));
+  --mono-bg: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38));
+  --pic-ring: 0 0 0 1px rgb(20, 14, 22), 0 0 0 2.5px rgb(196, 154, 92), 0 0 0 3.2px rgb(20, 14, 22), inset 0 1px 0 rgba(255, 246, 222, .14);
+  --panel-ring: inset 0 1px 0 rgba(255, 240, 206, .16), inset 0 0 0 1px rgba(var(--l-gold), .17);
+  --drawer-shadow: 0 -1px 0 rgba(222, 182, 116, .75), 0 -10px 30px rgba(0, 0, 0, .55);
+  --tb-line: rgba(var(--l-gold), .24);
+}

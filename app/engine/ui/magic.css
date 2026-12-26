@@ -43,7 +43,7 @@
 }
 
 .mg-fcoin[data-c="action"] { --cost-e: var(--cost-act); } .mg-fcoin[data-c="bonus"] { --cost-e: var(--cost-bon); } .mg-fcoin[data-c="reaction"] { --cost-e: var(--cost-rea); }
-.mg-fcoin .mg-face { box-shadow: inset 0 0 0 2px var(--cost-e); transition: transform .12s ease-out; }
+.mg-fcoin .mg-face { box-shadow: var(--coin-light), inset 0 0 0 2px var(--cost-e); transition: transform .12s ease-out; }
 
 /* нажата: монета вдавлена (чуть меньше) и обведена своим цветом */
 .mg-fcoin[aria-pressed="true"] .mg-face { transform: scale(.92); outline: 2.5px solid var(--cost-e); outline-offset: 2px; }

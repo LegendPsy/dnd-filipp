@@ -6,9 +6,10 @@
 // имени: rgba(var(--l-gold), .4). Свежая краска не нужна, если подходит та, что уже есть.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SKINS } from '../../engine/ui/skin.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 /** @param {string} dir @param {RegExp} re */
@@ -56,6 +57,25 @@ test('облик «Стекло»: только имена, без правил 
   const size = [...cover.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
   assert.ok(size.includes('--tab-h') && size.length > 10);
   assert.deepEqual(names.filter((n) => size.includes(n)), [], 'размеры живут в engine/ui/cover.css');
+});
+
+test('сменные облики стоят на «Стекле»: только его имена, без правил и размеров', () => {
+  const nameOf = (/** @type {string} */ s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+  const known = new Set([...nameOf(bare(read(GLASS))), ...nameOf(bare(read('skins/base/skin.css')))]);
+  for (const id of SKINS.filter((s) => s !== 'glass')) {
+    const f = `skins/${id}/skin.css`, rules = [...bare(read(f)).matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    assert.deepEqual(rules.map((m) => m[1].trim()), [`:root[data-skin="${id}"], .skin-${id}`], f);
+    const names = rules[0][2].split(';').map((d) => d.trim()).filter(Boolean).map((d) => d.split(':')[0].trim());
+    assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: имя, которого приложение не знает`);
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
+    // адрес картинки считается от файла engine/ui/*.css, где имя надето
+    for (const [, u] of read(f).matchAll(/url\('([^'#]+)'\)/g)) assert.ok(u.startsWith(`../../skins/${id}/`) && existsSync(join(APP, 'engine/ui', u)), `${f}: ${u}`);
+    // облик подключён сразу везде: в приложении и на стенде, после «Стекла»
+    for (const page of ['index.html', 'tools/stand-pages.js']) { const t = read(page); assert.ok(t.includes(f) && t.indexOf(f) > t.indexOf(GLASS), `${page}: нет ${f}`); }
+  }
+  // поэтому стили из подпапок engine/ui/*/ имён с картинками не надевают: адрес оттуда не сойдётся
+  const pics = [...new Set(SKINS.flatMap((s) => [...read(`skins/${s}/skin.css`).matchAll(/(--[\w-]+)\s*:[^;]*url\('\.\./g)].map((m) => m[1])))];
+  for (const f of files('engine', /\.css$/)) if (!/^engine\/ui\/[^/]+$/.test(f)) assert.deepEqual(pics.filter((n) => read(f).includes(`var(${n}`)), [], `${f}: картинка облика`);
 });
 
 test('у каждого имени есть значение, и каждое имя нужно', () => {
