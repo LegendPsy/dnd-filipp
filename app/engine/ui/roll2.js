@@ -1228,7 +1228,7 @@ export function mountRoll2(app, opts = {}) {
     const still = calm();
     try {
       t3 = createTray3d(cv, {
-        lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.5, speed: 1.28,
+        lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.55, speed: 1.28,
         hit: (x, y, k, die) => { hop(x, y, k); fx.hit(x, y, k, die); },
         drawn: (now) => fx.beat(now),
         // нижняя стенка — верхняя кромка панели

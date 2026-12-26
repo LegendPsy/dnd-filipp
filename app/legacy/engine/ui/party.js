@@ -9,12 +9,13 @@ import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
-import { inviteLink } from '../store/party-code.js';
+import { inviteText } from '../store/party-code.js';
 import { makePost } from '../store/post.js';
 import { makePartySync } from '../store/party-sync.js';
 import { makePartyPics } from '../store/party-pics.js';
 import { numTile } from './nums.js';
-import { partHead } from './heads.js';
+import { partHead, stepHead } from './heads.js';
+import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
@@ -358,10 +359,8 @@ export function mountParty(app, ctx, link, lay) {
         if (party)
             t.append(el('div', 'party-sub', party.name || 'Без названия'));
         head.append(t);
-        if (party) {
-            const code = numTile({ n: 'Код', v: showCode(party.code), sm: true }, () => invite(), 'party-code');
-            code.setAttribute('aria-label', `Код партии ${showCode(party.code)}: пригласить друзей`);
-            head.append(code);
+        if (party && !alone()) {
+            head.append(codeTile(true));
         }
         body.append(head);
         if (!link) {
@@ -371,43 +370,114 @@ export function mountParty(app, ctx, link, lay) {
         if (line())
             body.append(el('p', 'party-net', line()));
         mail(body);
-        if (link.readonly && party)
-            body.append(el('p', 'party-net', 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».'));
+        if (link.readonly)
+            body.append(el('p', 'party-net', party ? 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».' : 'Вы просто смотрите лист. Чтобы собрать партию или войти к друзьям, нажмите «Играю на сессии».'));
+        if (link.readonly && link.play)
+            body.append(deedBtn('Играю на сессии', link.play, 'party-play'));
         if (party === undefined)
             return;
-        if (!party) {
-            drawNone();
+        if (alone() && !link.readonly)
+            drawWay();
+        if (!party)
             return;
-        }
         mates.draw(body);
         drawMoney();
         drawStock();
         drawLog();
     }
-    function drawNone() {
-        say(body, 'Соберите партию с друзьями: здесь будут их хиты и состояния, общая казна и общие зелья. Каждый играет на своём телефоне.');
-        if (link === null || link === void 0 ? void 0 : link.readonly)
-            return;
-        const make = el('section', 'party-box');
-        make.append(partHead('Собрать партию'));
-        const name = textField({ hint: 'Название (можно не писать)', max: 40, label: 'Название партии' });
-        const go = deedBtn('Собрать и получить код', () => step(() => (link).api.make((link).hero, card(), name.value.trim())), 'party-go');
-        make.append(name, go);
-        const join = el('section', 'party-box');
-        join.append(partHead('Войти по коду'));
-        const code = textField({ hint: 'Шесть знаков, например K7M-4PX', max: 9, label: 'Код партии', cls: 'party-in-code' });
+    const alone = () => !((party === null || party === void 0 ? void 0 : party.members) || []).some((m) => !m.me);
+    function codeTile(sm) {
+        const code = showCode((party).code);
+        const t = numTile({ n: sm ? 'Код' : 'Код партии', v: code, sm }, () => invite(), 'party-code');
+        t.setAttribute('aria-label', `Код партии ${code}: пригласить друзей`);
+        return t;
+    }
+    const way = { guest: false, name: '', code: '' };
+    function drawWay() {
+        if (!party)
+            say(body, 'Здесь вы и друзья видите друг друга. Выберите, кто вы, и пройдите по шагам.');
+        const list = el('div', 'party-way');
+        const paint = () => list.replaceChildren(...(way.guest ? guestWay() : hostWay()));
+        body.append(modeSwitch([{ v: false, n: 'Собираю партию' }, { v: true, n: 'Меня позвали' }], way.guest, (v) => { way.guest = v; paint(); }, { label: 'Кто вы', hide: true, key: 'party-way' }), list);
+        paint();
+    }
+    function wayStep(n, at, title, text, ...acts) {
+        const sec = el('section', 'party-box'), top = el('div', 'party-step');
+        const node = stepNode({ icon: at === 'done' ? el('b', 'ray-num', '✓') : el('b', 'ray-num', String(n)) });
+        stepMark(node, { now: at === 'now', done: at === 'done' });
+        top.append(node, stepHead(title, text));
+        sec.append(top);
+        for (const a of acts)
+            if (a)
+                sec.append(a);
+        return sec;
+    }
+    function hostWay() {
+        const steps = [];
+        if (!party) {
+            const name = textField({ hint: 'Название (можно не писать)', value: way.name, max: 40, label: 'Название партии' });
+            name.addEventListener('input', () => { way.name = name.value; });
+            const go = deedBtn('Собрать партию', () => step(async () => {
+                await saved();
+                return (link).api.make((link).hero, card(), name.value.trim());
+            }), 'party-go');
+            steps.push(wayStep(1, 'now', 'Соберите партию', 'Это делает кто-то один, остальные войдут к нему.', name, go));
+            steps.push(wayStep(2, '', 'Позовите друзей', 'Здесь появится код и кнопка, которая отправит приглашение.'));
+        }
+        else {
+            steps.push(wayStep(1, 'done', 'Партия собрана', 'Можно звать друзей.'));
+            steps.push(wayStep(2, 'now', 'Позовите друзей', 'Отправьте приглашение или назовите код вслух.', codeTile(), shareBtn()));
+        }
+        steps.push(wayStep(3, '', 'Друг появится здесь сам', 'Он откроет ссылку, выберет героя и нажмёт «Войти». Или впишет код у себя: «Партия», «Меня позвали». Ждать на этом экране не обязательно.'));
+        return steps;
+    }
+    function guestWay() {
+        const code = textField({ hint: 'Например, K7M-4PX', value: way.code, max: 9, label: 'Код партии', cls: 'party-in-code' });
         code.autocapitalize = 'characters';
         code.spellcheck = false;
-        const enter = deedBtn('Войти', () => {
-            if (!normCode(code.value)) {
-                note = 'В коде шесть знаков: латинские буквы и цифры. Спросите код у того, кто собрал партию.';
+        code.addEventListener('input', () => { way.code = code.value; });
+        const enter = async () => {
+            const c = normCode(code.value);
+            note = !c ? 'В коде шесть знаков: латинские буквы и цифры. Спросите код у того, кто собрал партию.'
+                : c === (party === null || party === void 0 ? void 0 : party.code) ? 'Это код вашей партии. Впишите код друга или отправьте свой ему.' : '';
+            if (note) {
                 draw();
                 return;
             }
-            step(() => (link).api.join((link).hero, code.value, card()));
+            const ok = await step(async () => {
+                await saved();
+                return (link).api.join((link).hero, c, card());
+            });
+            if (ok)
+                Object.assign(way, { guest: false, code: '' });
+        };
+        code.addEventListener('keydown', (e) => { if (e.key === 'Enter')
+            enter(); });
+        return [
+            wayStep(1, 'now', 'Впишите код друга', `Шесть знаков, их скажет тот, кто собрал партию. Прислали ссылку? Просто откройте её.${party ? ' Свою партию вы при этом оставите: быть можно только в одной.' : ''}`, code, deedBtn('Войти', enter, 'party-go')),
+            wayStep(2, '', 'Вы увидите друг друга', 'Друзья появятся здесь, а вы у них. Дальше всё обновляется само.'),
+        ];
+    }
+    const saved = () => { var _a; return Promise.resolve((_a = link === null || link === void 0 ? void 0 : link.flush) === null || _a === void 0 ? void 0 : _a.call(link)).catch(() => { }); };
+    function shareBtn() {
+        const code = (party).code;
+        const b = deedBtn('Отправить приглашение', async () => {
+            var _a;
+            const text = inviteText(code, location.origin + location.pathname);
+            try {
+                if (navigator.share)
+                    await navigator.share({ text });
+                else {
+                    await navigator.clipboard.writeText(text);
+                    b.textContent = 'Скопировано, вставьте в чат';
+                }
+            }
+            catch (e) {
+                if (((_a = (e)) === null || _a === void 0 ? void 0 : _a.name) !== 'AbortError')
+                    b.textContent = 'Не вышло. Назовите код вслух';
+            }
         }, 'party-go');
-        join.append(code, enter);
-        body.append(make, join);
+        return b;
     }
     function drawMoney() {
         const p = (party);
@@ -599,21 +669,8 @@ export function mountParty(app, ctx, link, lay) {
             body: (box) => {
                 const big = el('div', 'party-big', showCode(p.code));
                 box.append(big);
-                say(box, 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: его вписывают на вкладке «Партия».');
-                const share = deedBtn('Отправить приглашение', async () => {
-                    const url = inviteLink(p.code, location.origin + location.pathname);
-                    const text = `Зову вас в нашу партию. Откройте ссылку и выберите героя. Код партии, если ссылка не сработает: ${showCode(p.code)}`;
-                    try {
-                        if (navigator.share)
-                            await navigator.share({ text, url });
-                        else {
-                            await navigator.clipboard.writeText(`${text}\n${url}`);
-                            share.textContent = 'Приглашение скопировано';
-                        }
-                    }
-                    catch (_a) { }
-                }, 'party-go');
-                box.append(share);
+                say(box, 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: друг вписывает его на вкладке «Партия», «Меня позвали».');
+                box.append(shareBtn());
                 if (link === null || link === void 0 ? void 0 : link.readonly)
                     return;
                 box.append(partHead('Название партии'));
@@ -654,8 +711,7 @@ export function mountParty(app, ctx, link, lay) {
             title: `Войти в партию ${showCode(code)}?`, sub: (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name, yes: 'Войти', no: 'Не сейчас',
             text: party ? 'Герой выйдет из нынешней партии: быть можно только в одной.' : 'Друзья увидят имя героя, расу, класс, уровень и хиты. Остальное решаете вы.',
             run: () => step(async () => {
-                var _a;
-                await ((_a = link.flush) === null || _a === void 0 ? void 0 : _a.call(link).catch(() => { }));
+                await saved();
                 return link.api.join(link.hero, code, card());
             }),
         });

@@ -118,7 +118,7 @@ export function rope1(g, x0, y0, mx, my, x1, y1, a = 1) {
 }
 
 /** @type {Record<string, (b: Bag) => (t: number, dt: number) => boolean>} */
-const PLAY = {
+export const PLAY = {
   blinded(b) {
     const { S, at } = b, g = S.g;
     return (t) => {

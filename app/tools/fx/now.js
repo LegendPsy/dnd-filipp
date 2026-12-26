@@ -37,7 +37,7 @@ const BY_ACT = [
   [/^portent$/, 'fate.yours'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
-  [/^(dodge|dash|disengage|help|cover-half|cover-three)$/, 'basic'],
+  [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
 ];
 /** @param {string} id */
 export const liveOf = (id) => BY_ACT.find(([re]) => re.test(id))?.[1] || '';

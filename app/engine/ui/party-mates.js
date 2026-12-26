@@ -143,9 +143,9 @@ export function mountMates(o) {
     // событие ещё не сыграно — на карточке пока прежнее
     const wait = playing || next(keep);
     for (const m of list) shown.set(keyOf(m), (wait && keep.get(keyOf(m))) || m.card || {});
-    sec.append(partHead('Соратники'));
+    if (list.length || o.readonly) sec.append(partHead('Соратники'));
     for (const m of list) sec.append(mateEl(m));
-    if (!list.length) sec.append(el('p', 'party-empty', 'Пока здесь только вы. Нажмите на код вверху и позовите друзей.'));
+    if (!list.length && o.readonly) sec.append(el('p', 'party-empty', 'Пока здесь только вы.'));
     if (!o.readonly) {
       const see = seeOf(ctx.hero), on = PARTS.filter((p) => see[/** @type {'fight'} */ (p.id)]).map((p) => (p.id === 'fight' ? 'бой' : p.n.toLowerCase()));
       sec.append(pickRow('Что обо мне видит партия', on.length ? `видно: ${on.join(', ')}` : 'только имя, раса, класс и уровень', () => seeSheet(), { go: true, cls: 'party-see' }));

@@ -46,6 +46,7 @@ import { mountPanelLive } from './live/panel.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
+import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
 
@@ -145,7 +146,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
- *           learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
+ *           born?: boolean, learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
@@ -1316,8 +1317,9 @@ export function mountSheet(root, opts) {
   }
 
   draw();
+  if (opts.born) live.play(born);
   party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
-  return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
+  return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 
 /**

@@ -225,19 +225,22 @@ const PLAY = {
     };
   },
   readyGo(b) {
-    const { S, app, pane, at, now } = b, g = S.g, btn = seen(app, '.ft-basic'), p = btn ? S.at(btn) : { x: 60, y: 100 }, OUT = 260, SNAP = 380, END = 1050, c = { x: at.l + at.w * .56, y: at.t + at.h * .5 }, R = 150;
+    const { S, app, pane, at, now } = b, g = S.g, btn = seen(app, '.ft-basic'), p = btn ? S.at(btn) : { x: 60, y: 100, w: 110, h: 44 }, OUT = 260, SNAP = 380, END = 1050, c = { x: at.l + at.w * .56, y: at.t + at.h * .5 }, R = 150;
     let shot = false;
+    const glow = Array.from({ length: 30 }, () => ({ x: rnd(-.45, .45) * p.w, y: rnd(-.35, .35) * p.h, at: rnd(40, 140), b: rnd(-24, 46), l: rnd(7, 18), w: rnd(1, 2.6) }));
     S.when(60, now);
     S.when(40, () => press(S, seen(app, '.ft-basic'), -.6));
     return (t) => {
       const o = out(part(t, 0, OUT), 2), off = inn(part(t, 640, 900), 2), s = t - SNAP, k = mix(.1, 1, o);
+      // всё, чем горела кнопка, уходит в тетиву, а с неё в стрелу
+      if (t < SNAP) for (const z of glow) { const q = inn(part(t, z.at, z.at + 230), 1.6); if (q <= 0 || q >= 1) continue; const x = mix(p.x + z.x, c.x - R * .3, q), y = mix(p.y + z.y, c.y, q) - Math.sin(q * Math.PI) * z.b, n = Math.atan2(c.y - p.y, c.x - p.x); g.strokeStyle = `rgba(255, ${170 + 50 * q}, ${84 + 90 * q}, ${.9 * Math.sin(q * Math.PI) ** .5})`; g.lineWidth = z.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - Math.cos(n) * z.l, y - Math.sin(n) * z.l); g.lineTo(x, y); g.stroke(); }
       if (off < 1) bow(g, mix(p.x, c.x, o) + (shot ? Math.exp(-s / 90) * Math.sin(s / 16) * 9 : Math.sin(t / 8) * 1.6), mix(p.y, c.y, both(part(t, 0, OUT))) + off * (at.h * .5 + R), R * k, shot ? 0 : 1, !shot, shot ? Math.exp(-s / 120) * Math.sin(s / 7) * 26 : 0);
       if (t >= SNAP && !shot) {
         shot = true;
         S.move(pane, [{ transform: 'none' }, { transform: 'translateX(-13px) rotate(-.8deg)', offset: .14 }, { transform: 'translateX(4px) rotate(.2deg)', offset: .45 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
         shove(S, c, { push: 8, far: 280, ms: 280 });
       }
-      if (shot && s < 260) { const x = c.x + R * .4 + s * 3.4; for (const [w, a] of [[9, .12], [2.4, .5]]) { const l = g.createLinearGradient(x - 260, 0, x, 0); l.addColorStop(0, 'rgba(255, 248, 230, 0)'); l.addColorStop(1, `rgba(255, 248, 230, ${a * (1 - s / 260)})`); g.fillStyle = l; g.fillRect(x - 260, c.y - w / 2, 260, w); } arrow(g, x, c.y, 0, 176); }
+      if (shot && s < 260) { const x = c.x + R * .4 + s * 3.4; for (const [w, a] of [[9, .12], [2.4, .5]]) { const l = g.createLinearGradient(x - 260, 0, x, 0); l.addColorStop(0, 'rgba(255, 248, 230, 0)'); l.addColorStop(1, `rgba(255, 248, 230, ${a * (1 - s / 260)})`); g.fillStyle = l; g.fillRect(x - 260, c.y - w / 2, 260, w); } S.light(x - 20, c.y, 70, .6 * (1 - s / 260), '255, 196, 110'); arrow(g, x, c.y, 0, 176); }
       return t < END;
     };
   },

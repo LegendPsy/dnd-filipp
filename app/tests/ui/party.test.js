@@ -144,18 +144,23 @@ test('партия: героя нет в партии — кривой код п
   const errors = watchErrors(page);
   await open(page, 'tab=char&party=none');
   await swipe(page, 340, 90);
-  await page.locator('.party-in-code').waitFor();
+  await page.locator('.party-way').waitFor();
   await page.screenshot({ path: join(OUT_DIR, 'party-none.png') });
   // кривой код — подсказка, что сделать
+  await page.locator('.mode-sw-b', { hasText: 'Меня позвали' }).click();
   await page.locator('.party-in-code').fill('12');
   await page.locator('.party-go', { hasText: 'Войти' }).click();
   assert.match(await page.locator('.party-net').innerText(), /шесть знаков/);
+  assert.equal(await page.locator('.party-in-code').inputValue(), '12', 'набранное осталось: видно, что исправить');
+  await page.locator('.mode-sw-b', { hasText: 'Собираю партию' }).click();
   await page.locator('.party-go', { hasText: 'Собрать' }).click();
   await page.locator('.party-code').waitFor();
   const code = (await page.locator('.party-code b').innerText()).replace('-', '');
   assert.match(code, /^[2-9A-HJKMNP-Z]{6}$/);
   assert.equal(await page.locator('.party-m').count(), 0);
-  assert.match(await page.locator('.party-team .party-empty').innerText(), /Пока здесь только вы/);
+  // первый шаг пройден, второй ждёт: код и приглашение на виду
+  assert.equal(await page.locator('.party-way .st-node.is-done').count(), 1);
+  assert.match(await page.locator('.party-way .party-box:has(.is-now)').innerText(), /Позовите друзей[\s\S]*Отправить приглашение/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

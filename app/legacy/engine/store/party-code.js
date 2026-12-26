@@ -10,3 +10,11 @@ export function normCode(text) {
 }
 export const showCode = (code) => (code && code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code || '');
 export const inviteLink = (code, base) => `${base}?party=${code}`;
+export const inviteText = (code, base) => [
+    'Зову в нашу партию!',
+    `1. Откройте ссылку: ${inviteLink(code, base)}`,
+    '2. Выберите своего героя или создайте нового.',
+    '3. Нажмите «Играю на сессии», потом «Войти».',
+    '',
+    `Приложение уже стоит на экране «Домой»? Откройте героя там: «Партия», «Меня позвали», код ${showCode(code)}.`,
+].join('\n');

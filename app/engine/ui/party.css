@@ -28,12 +28,16 @@
 .party-title { margin: 0; font: var(--w-title) 22px/1.1 var(--f-title); color: var(--c-ink); }
 .party-sub { font: 400 13px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .party-code { flex: none; }
+.party-box > .party-code { align-self: stretch; }
 .party-code b { letter-spacing: .06em; }
 .party-net { margin: 0; padding: 8px 10px; border-radius: var(--r-card); border: var(--frame); font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink); }
 .drawer .party-net { margin-bottom: 10px; }
 
 .party-sec { display: flex; flex-direction: column; }
 .party-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
+.party-way { display: flex; flex-direction: column; gap: 8px; }
+.party-step { display: flex; gap: 12px; align-items: flex-start; }
+.party-step > .step-h { flex: 1; }
 .party-own { margin-top: 6px; }
 html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/1.2 var(--f-num); letter-spacing: .08em; text-transform: uppercase; }
 .party-own .party-go { flex: none; }
