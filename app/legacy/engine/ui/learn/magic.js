@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/magic.js
-import { now, q, has, tile, btnOf, heart, text, foot, shown, wordsOf } from './find.js';
-import { tap, read, shut, openLeft, openRight, open, press, toss, result, ready, answer, slot, USE } from './steps.js';
+import { KEEP, now, q, has, tile, btnOf, heart, text, foot, shown, wordsOf } from './find.js';
+import { tap, read, shut, openLeft, openRight, open, press, toss, result, ready, answer, slot, any, USE } from './steps.js';
 const slots = '.tk-slots';
 const spell = (n) => () => ([...document.querySelectorAll('.mg-layer .ft-card')]).find((e) => shown(e) && wordsOf(e.querySelector('.ft-card-nm') || e).startsWith(n)) || null;
 export const MAGIC = [
@@ -41,7 +41,7 @@ export const MAGIC = [
         can: 'Кружок на плитке: заклинание нужно держать. Такое действует только одно, и лист предупредит, если вы забыли.',
         steps: [
             read('Вы уже держите «Лунный луч»', 'Он действует, пока вы сосредоточены.', now),
-            read('Кружок на плитке: нужна концентрация', 'Два таких заклинания сразу держать нельзя.', tile('Призыв молнии')),
+            read('Кружок на плитке: нужна концентрация', 'Два таких заклинания сразу держать нельзя.', tile('Призыв молнии'), { sign: KEEP }),
             open('Призыв молнии', 'Попробуйте наложить второе'),
             tap('Попробуйте применить', USE),
             read('Лист предупредил', 'Согласитесь, и «Лунный луч» погаснет. Случайно потерять его нельзя.', text('держите сейчас', '.app-notice')),
@@ -54,7 +54,7 @@ export const MAGIC = [
             tap('Наступил вечер. Нажмите на луну', '.rest-moon', 'Менять подготовленное можно только после долгого отдыха.'),
             press('Отдохнуть и сменить', 'Нажмите «Отдохнуть и сменить»'),
             read('Отмечены те, что готовы сейчас', 'Наверху счёт: 7 из 8. Одно место свободно.', tile('Волшебная стрела')),
-            tap('Добавьте «Усыпление»', tile('Усыпление'), 'Ещё одно нажатие убрало бы его. Долгое чтение не нужно: под именем видно главное.'),
+            tap('Добавьте «Усыпление»', tile('Усыпление'), 'Ещё одно нажатие убрало бы его. Долгое чтение не нужно: под именем видно главное.', { or: () => any('.drawer.is-in .ft-card, .app-notice .ft-card')().filter((e) => !e.classList.contains('is-on') && e.getAttribute('aria-pressed') !== 'true') }),
             press('Отдохнуть с этими', 'Утро. Нажмите зелёную кнопку'),
             read('Герой отдохнул и готов', 'Хиты и ячейки вернулись, новое заклинание уже на листе.', slots),
         ] },
@@ -103,7 +103,7 @@ export const STATE = [
             press('Применить', 'Нажмите «Применить»'),
             read('Лист запомнил', 'Строка наверху будет напоминать, пока вы не вылечитесь.', now),
             openLeft('Проверим бросок. Проведите вправо'),
-            tap('Нажмите «Атлетика»', has('.num-t.side-r.is-skill', 'Атлетика')),
+            tap('Нажмите «Атлетика»', has('.num-t.side-r.is-skill', 'Атлетика'), 'Или любой другой навык.', { or: any('.num-t.side-r.is-skill') }),
             read('Помеха включилась сама', 'И сказано, из-за чего. Полетят два кубика, в счёт пойдёт меньший.', has('.r2-layer .mode-sw-b', 'Помеха')),
             tap('Бросать не будем. Закройте', '.r2-x'),
         ] },
