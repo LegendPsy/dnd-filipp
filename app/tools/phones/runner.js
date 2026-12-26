@@ -46,10 +46,10 @@ async function lighten() {
     rmSync(join(dir, f)); writeFileSync(join(dir, f.replace(/\.(png|jpg)$/, '.jpg')), buf);
   }
 }
-/** Ответ: одна ветка, один коммит, прежние ответы не копятся. @param {number} n @param {any} body */
-async function reply(n, body) {
+/** Ответ: одна ветка, один коммит, прежние ответы не копятся. @param {number} n @param {any} body @param {boolean} [more] снимки добавить к прежним */
+async function reply(n, body, more = false) {
   await lighten().catch((e) => log('снимки не уменьшились: ' + e.message));
-  for (const f of readdirSync(bus)) if (f !== '.git') rmSync(join(bus, f), { recursive: true });
+  if (!more) for (const f of readdirSync(bus)) if (f !== '.git') rmSync(join(bus, f), { recursive: true });
   for (const f of readdirSync(dir)) if (/\.(jpg|mp4)$/.test(f)) { writeFileSync(join(bus, f), readFileSync(join(dir, f))); rmSync(join(dir, f)); }
   writeFileSync(join(bus, 'reply.json'), JSON.stringify({ n, device: name, notes, ...body }, null, 1));
   notes = [];
@@ -103,11 +103,14 @@ try {
     if (job.to && !job.to.includes(name)) continue;
     if (job.stop) { log('велено выключиться'); await sweep(); break; }
     /** @type {{cmd: string, out: string, ms: number}[]} */ const res = [];
+    let told = Date.now(), parts = 0;
     for (const cmd of job.steps) {
-      const t = Date.now(), out = await steps.one(cmd);
+      // длинный сценарий рассказывает о себе по частям, а зависший шаг не держит остальные
+      if (res.length && Date.now() - told > 45000) { await reply(n, { ok: true, part: true, res }, parts++ > 0); told = Date.now(); }
+      const t = Date.now(), out = await Promise.race([steps.one(cmd), wait(300000).then(() => 'НЕ ВЫШЛО: шаг идёт дольше пяти минут, пошёл дальше')]);
       res.push({ cmd, out, ms: Date.now() - t }); console.log(`> ${cmd}\n${out}`);
     }
-    await reply(n, { ok: true, res });
+    await reply(n, { ok: true, res }, parts > 0);
     last = Date.now();
   }
 } catch (e) {

@@ -82,14 +82,17 @@ export async function makeIos(dev, o) {
     return http(m, `${WDA}/session/${wsid}${p}`, b, ms);
   };
   let web = '';
+  let own = false; // открыто со значка, в своём окне
   /** Перейти к странице приложения (вкладка Safari или запуск со значка). @param {string} path путь в адресе, целиком: соседняя вкладка спит и не отвечает */
-  const attach = async (path, ms = 60000, icon = false) => {
+  const attach = async (path, ms = 60000) => {
     web = '';
     await until('страница ' + path, ms, async () => {
       const list = await ap('GET', '/contexts');
-      const c = [...list].reverse().find((/** @type {any} */ x) => pathOf(x.url) === path && (!icon || !/mobilesafari/.test(x.bundleId ?? '')));
+      // закрытое приложение ещё висит в списке: брать страницу того, что открыто, и только если она отвечает
+      const c = [...list].reverse().find((/** @type {any} */ x) => pathOf(x.url) === path && own !== /mobilesafari/.test(x.bundleId ?? 'mobilesafari'));
       if (!c) return false;
       await ap('POST', '/context', { name: c.id });
+      await execute('return 1', [], 10000);
       web = c.id;
       return true;
     }, 700);
@@ -114,6 +117,7 @@ export async function makeIos(dev, o) {
       // в той же вкладке, если она есть; иначе как по ссылке из чата
       const same = web && await ap('POST', '/url', { url }).then(() => true, () => false);
       if (same) return;
+      own = false;
       // после «закрыть совсем» Safari на этой машине иногда не успевает открыться за отведённое симулятором время
       for (let i = 0; ; i++) {
         try { await run('xcrun', ['simctl', 'openurl', udid, url], { ms: 90000 }); return void await attach(pathOf(url)); } catch (e) { if (i >= 2) throw e; await wait(3000); }
@@ -174,7 +178,7 @@ export async function makeIos(dev, o) {
     },
     /** Закрыть приложение совсем. Через управление, а не мимо него: иначе оно решит, что Safari сломался, и откажется нажимать дальше. */
     async kill() {
-      web = '';
+      web = ''; own = false;
       for (const bundleId of ['com.apple.mobilesafari', 'com.apple.webapp']) {
         await wda('POST', '/wda/apps/terminate', { bundleId }).catch(() => run('xcrun', ['simctl', 'terminate', udid, bundleId], { soft: true }));
       }
@@ -192,7 +196,8 @@ export async function makeIos(dev, o) {
       await phone.key('home'); await wait(1500);
       await phone.uiTap(CLIP, 150000); // первый взгляд на экран «Домой» у машины занимает до минуты
       await wait(1500);
-      await attach(pathOf(o.base), 180000, true); // первый запуск со значка: белый экран до двух минут
+      own = true;
+      await attach(pathOf(o.base), 180000);
     },
     /** @param {string} file */
     async video(file) {
