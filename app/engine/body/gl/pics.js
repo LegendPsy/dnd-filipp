@@ -19,13 +19,15 @@ export function picOf(url) {
   return i.complete && i.naturalWidth ? i : null;
 }
 
-/** Загрузить заранее все картинки облика. Вызывать, когда открыт лист. */
-export function warmPics() {
+/** Загрузить заранее все картинки обликов, которые сейчас подключены. Вызывать, когда открыт лист и когда сменили скин. Ждать не обязательно. */
+export async function warmPics() {
   // адрес в имени считается от файла, где имя надето: все они лежат рядом с cover.css
   const base = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[href*="engine/ui/cover.css"]'))?.href;
   if (!base) return;
+  /** @type {Set<string>} */ const all = new Set();
   for (const s of document.styleSheets) {
     if (!/\/skins\/[^/]+\/skin\.css/.test(s.href || '')) continue;
-    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/\.\.\/skins\/[^"')]+)\1\)/g)) picOf(new URL(m[2], base).href);
+    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/\.\.\/skins\/[^"')]+)\1\)/g)) all.add(new URL(m[2], base).href);
   }
+  await Promise.all([...all].map((u) => { picOf(u); return pics.get(u)?.decode().catch(() => {}); }));
 }
