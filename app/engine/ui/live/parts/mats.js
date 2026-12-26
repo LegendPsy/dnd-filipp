@@ -7,6 +7,7 @@ import * as warlock from './warlock-mats.js';
 import * as ranger from './ranger-mats.js';
 import * as druid from './druid-mats.js';
 import * as bard from './bard-mats.js';
+import * as spells2b from './spells2b-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
 /** @type {MatPart[]} */
@@ -18,6 +19,7 @@ export const PARTS = [
   ranger,
   druid,
   bard,
+  spells2b,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
 export const PART_MATS = Object.assign({}, ...PARTS.map((p) => p.MATS));

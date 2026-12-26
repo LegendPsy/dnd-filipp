@@ -40,8 +40,9 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
+  // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
   // малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || /d\d/.test(s.use?.rests || ''));
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || /d\d/.test(s.use?.rests || ''));
 };
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
@@ -61,7 +62,10 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
 /** Что выбрали, когда начали держать (очаровать или испугать). @param {Face} f @param {string} id */
-export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
+export const held = (f, id) => {
+  const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id).map((x) => x.id);
+  return who.length ? { ...o, creature: who } : o; // кого призвали, помнит само существо, а не заклинание
+};
 
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
 export function deedOf(a, b, cmd) {
