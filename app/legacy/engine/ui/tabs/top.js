@@ -10,7 +10,6 @@ import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { diceWay, setDiceWay } from '../dice-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
-import { currentSkin, setSkin } from '../skin.js';
 import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
@@ -177,7 +176,7 @@ export function settingsSheet(ctx) {
             const who = ctx.hero.who || {};
             const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
             box.append(hero);
-            box.append(skinBlock(), rollBlock(), diceBlock(), sideBlock());
+            box.append(rollBlock(), diceBlock(), sideBlock());
             if (ctx.setCoins && !wide())
                 box.append(tabsBlock(ctx));
             const save = ctx.save;
@@ -204,10 +203,6 @@ const diceBlock = () => setBlock('set-dice', 'Кубики после броск
     ['fade', 'Растворяются', 'Закрыли окно броска: оно быстро тает вместе с кубиками.'],
     ['run', 'Разбегаются', 'Закрыли окно броска: кубики раскатываются в разные стороны.'],
 ]), diceWay, setDiceWay);
-const skinBlock = () => setBlock('set-skin', 'Вид приложения', ([
-    ['cut', 'Огранка', 'Тёмное стекло, а щит, сердце, монеты и кнопки как камни в золотой оправе.'],
-    ['glass', 'Стекло', 'Прежний вид: тёмное стекло и тонкие линии.'],
-]), currentSkin, (v) => { setSkin(v); warmPics(); });
 const sideBlock = () => setBlock('set-side', byScreen('Порядок бросков в левой шторке', 'Порядок бросков'), ([
     ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
     ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
