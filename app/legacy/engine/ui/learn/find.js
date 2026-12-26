@@ -34,7 +34,7 @@ export const tab = (words) => has('.tab', words);
 export const foot = (words) => has('.foot-b', words);
 export const x = '.drawer.is-in .drawer-close';
 export const heart = '.vit-hp';
-export const now = () => q('.ft-now') || q('.w-hand .w-part');
+export const now = '.ft-now';
 export const text = (words, inSel = '.drawer.is-in, .sheet') => () => {
     for (const box of document.querySelectorAll(inSel)) {
         const all = ([...box.querySelectorAll('*')]).filter((e) => wordsOf(e).includes(words) && shown(e) && !e.closest('.learn'));

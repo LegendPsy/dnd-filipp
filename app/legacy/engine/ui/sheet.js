@@ -528,7 +528,9 @@ export function mountSheet(root, opts) {
         level: (from = null) => levelNow().open(from),
         levelKeep: (entry) => levelNow().keep(entry),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
-        openMagic: () => { if (wide())
+        openMagic: () => { if (wide() === 'desk')
+            magicNow().find('spells');
+        else if (wide())
             ctx.go('magic');
         else if (opts.right === 'party')
             ctx.go('fight');
@@ -620,9 +622,12 @@ export function mountSheet(root, opts) {
         refresh: () => magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(),
     };
     (ctx).magicTab = (pane) => {
-        const host = document.createElement('div');
-        host.className = 'w-magic';
-        pane.append(host);
+        let host = pane;
+        if (!pane.matches('.w-magic')) {
+            host = document.createElement('div');
+            host.className = 'w-magic';
+            pane.append(host);
+        }
         magicNow().dock(host);
     };
     let level = null;
@@ -630,7 +635,7 @@ export function mountSheet(root, opts) {
     mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
         var _a, _b, _c, _d;
-        return (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || !!wide())
+        return (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || (!!wide() && wide() !== 'desk'))
             && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0 || (((_d = ctx.sheet) === null || _d === void 0 ? void 0 : _d.acts) || []).some((a) => a.id === 'drake-companion'));
     };
     function tabNow() {
@@ -649,8 +654,8 @@ export function mountSheet(root, opts) {
         rules, wide: () => !!wide(),
         panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
-        big: (a, b, cmd) => {
-            const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+        big: (a, b, cmd, host) => {
+            const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
             return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
         },
     });
@@ -687,7 +692,8 @@ export function mountSheet(root, opts) {
             tab = slotOf(tab);
         else
             pages.off();
-        magic2 === null || magic2 === void 0 ? void 0 : magic2.dock(null);
+        if (wide() !== 'desk')
+            magic2 === null || magic2 === void 0 ? void 0 : magic2.dock(null);
         const seen = TABS.filter(shown).map((t) => t.id).join();
         tabBtns.fight.classList.toggle('is-war', inFight);
         (tabBtns.fight.querySelector('.tab-n')).textContent = inFight ? 'В бою' : 'Бой';

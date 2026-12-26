@@ -472,6 +472,10 @@ export function mountMagic2(app, ctx) {
     };
     const dock = (host) => {
         if (host) {
+            if (docked && layer.parentNode === host) {
+                keep();
+                return;
+            }
             if (docked)
                 LEFT_AT.set(hid(), hl ? before : seen);
             docked = true;
@@ -518,6 +522,7 @@ export function mountMagic2(app, ctx) {
         keep(); });
     return {
         open: show, close, dock, get isOpen() { return open; }, panel, dim, prep, unprep,
+        find(key) { go(secs.findIndex((x) => x.key === key)); },
         refresh() { if (open)
             keep(); },
     };
