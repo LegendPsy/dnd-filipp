@@ -4,6 +4,7 @@
 import * as common from './common-rolls.js';
 import * as cantrips from './cantrips-rolls.js';
 import * as circle1 from './circle1-rolls.js';
+import * as warlock from './warlock-rolls.js';
 import * as surgeA from './surge-a-rolls.js';
 
 /** @typedef {{BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[]}) => (() => void) | void}} RollPart
@@ -13,6 +14,7 @@ export const PARTS = [
   common,
   cantrips,
   circle1,
+  warlock,
   surgeA,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
