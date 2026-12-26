@@ -1,0 +1,67 @@
+name: Телефоны для проверок
+
+# Виртуальные айфон и андроид. Включаются командой node app/tools/phones/phone.js start …
+# (она кладёт проверяемый код во временную ветку phones/<имя>), команды и ответы идут через
+# ветки phones-cmd/… и phones-out/…; за собой телефон всё убирает сам. Как пользоваться: app/tools/phones/README.md
+
+on:
+  push:
+    branches: ['phones/**']
+
+permissions:
+  contents: write
+
+jobs:
+  phone:
+    name: ${{ matrix.device }}
+    strategy:
+      fail-fast: false
+      # какие телефоны включить, написано в сообщении коммита (его пишет phone.js)
+      matrix: ${{ fromJSON(github.event.head_commit.message) }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 90
+    env:
+      DEVICE: ${{ matrix.device }}
+      PHONE_SITE: ${{ matrix.site }}
+      PHONE_SERVER: ${{ matrix.server }}
+      PHONE_IDLE: ${{ matrix.idle }}
+      PHONE_MODULES: /tmp/phone-modules
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Собрать приложение
+        working-directory: app
+        run: npm ci --no-audit --no-fund && npm run stamp
+      - name: Инструмент для снимков
+        run: npm i --prefix "$PHONE_MODULES" --no-audit --no-fund sharp@0.34
+      - name: Сервер героев не трогать
+        if: matrix.server != 'real' && runner.os == 'macOS'
+        run: |
+          host=$(node -e "import('./app/engine/store/cloud.js').then((m) => console.log(new URL(m.SERVER.url).hostname))")
+          echo "127.0.0.1 $host" | sudo tee -a /etc/hosts
+      - name: Управление айфоном
+        if: runner.os == 'macOS'
+        run: |
+          xcodebuild -version
+          npm i -g --no-audit --no-fund appium@4
+          appium driver install --source=npm appium-xcuitest-driver@13
+          appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir=/tmp/wda || true
+          echo "WDA_APP=$(find /tmp/wda -maxdepth 3 -name '*.app' | head -1)" >> "$GITHUB_ENV"
+      - name: Андроид
+        if: runner.os == 'Linux'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          image=$(node -e "import('./app/tools/phones/devices.js').then((m) => console.log(m.DEVICES[process.env.DEVICE].image))")
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator platform-tools > /tmp/sdk.log 2>&1 || { tail -30 /tmp/sdk.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Телефон
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SESSION: ${{ github.ref_name }}
+        run: node app/tools/phones/runner.js "$DEVICE" "${SESSION#phones/}"

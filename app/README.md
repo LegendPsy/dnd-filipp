@@ -47,6 +47,7 @@ npm run frames -- --ref=origin/main   сверка кадров с main точк
 node tools/robots/evening.js   шесть телефонов-роботов играют вечер на пробном сервере (tools/robots/README.md)
 npm run show        витрина: каждый элемент интерфейса отдельно, с кодом, состояниями и паспортом для скина (tools/show/)
 node tools/fx-list.js status   список эффектов: где эффект нужен, где уже есть, сколько рисунков осталось
+node tools/phones/phone.js start iphone,android   виртуальные айфон и андроид: настоящие Safari и Chrome, касания, снимки, видео (tools/phones/README.md)
 ```
 
 Скорость эффектов: закон «без потери качества», способ замера и правила автора эффекта — в `engine/body/PERF.md`.
