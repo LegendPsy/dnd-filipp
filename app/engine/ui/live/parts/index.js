@@ -5,6 +5,7 @@
 //   имя.js        сцены плитки → строка здесь
 //                   HOLDS  заклинание с концентрацией → сцена (сама втягивается в знак «Держу»)
 //                   WAYS   умение или заклинание без броска → [сцена, сколько мс]
+//                   ROWS   строка волны дикой магии → сцена с самим героем (../surge.js; помощники: surge-draw.js)
 //                 помощники: ../kit.js, ../holds/world.js, ../holds/first.js (foe, some, coat, round), ../ways.js (carry, other, card)
 //   имя-mats.js   материалы включённой плитки (MATS) → строка в mats.js
 //   имя-rolls.js  рисунки бросков: BOOK (что бросили → форма) и свои формы FORMS → строка в rolls.js; помощники: ../../roll-fx/forms.js (carry, eta, mid)
@@ -13,16 +14,20 @@
 import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
 import * as circle1 from './circle1.js';
+import * as surgeA from './surge-a.js';
 
-/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>}} ScenePart */
+/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>}} ScenePart */
 /** @type {ScenePart[]} */
 export const PARTS = [
   first,
   cantrips,
   circle1,
+  surgeA,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
 export const HOLDS = Object.assign({}, ...PARTS.map((p) => p.HOLDS));
 /** @type {Record<string, [import('../ways.js').Way, number]>} */
 export const PART_WAYS = Object.assign({}, ...PARTS.map((p) => p.WAYS));
+/** Исходы волны дикой магии. @type {Record<string, import('../surge.js').Row>} */
+export const PART_ROWS = Object.assign({}, ...PARTS.map((p) => p.ROWS));

@@ -6,6 +6,8 @@ import { BOOK, lineOf } from '../../engine/ui/roll-fx/book.js';
 import { strikeOf, giftOf } from '../../engine/ui/roll-fx/change.js';
 import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
+import { PART_ROWS } from '../../engine/ui/live/parts/index.js';
+import { PART_GROW } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
 const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
@@ -55,8 +57,11 @@ export const rollNow = (ids) => {
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   if (how === 're') return strikeOf(id) === 'flick' ? 'common' : 'own';
+  if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
+/** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
+export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */
 export const formOf = (id, name, t, rules) => lineOf({ of: id, tags: [t], kind: 'dmg' }, rules, name).form;

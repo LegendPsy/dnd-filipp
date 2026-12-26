@@ -125,7 +125,7 @@ let lastScene = null;
  *   к броску, чьи кубики уже лежат (они остаются теми же числами)
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
  *   total: (o: {total: number, apart?: string[], plus?: string}) => void, flat: (v: number, text: string, e?: any) => boolean, mean: (text: string) => void,
- *   names: (map: Record<string, string>) => void, more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
+ *   names: (map: Record<string, string>) => void, more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[], cmd?: any) => boolean, warm: () => boolean, readonly isOpen: boolean,
  *   alone: (play: () => void, then: (e: any) => void) => void, arm: (was: {node: HTMLElement, rect: DOMRect} | null) => void, fire: (list: any[], k: number) => void, together: () => void, cause: (w: string) => void,
  *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
  *   warm — приготовить сцену кубиков заранее, по шагу за вызов (true: осталось что готовить)
@@ -1416,7 +1416,10 @@ export function mountRoll2(app, opts = {}) {
         kick(undefined);
         return;
       }
-      await3(my, () => s.toss({ ...go, keep: true, power: 0, made }), done, bare);
+      // новый кубик рождается из лежащего (Разрушительные заклинания): вылетает с его места, а не из руки
+      const birth = (/** @type {{x: number, y: number} | undefined} */ d) => { if (my === turn && open) await3(my, () => s.toss({ ...go, ...(d ? { from: { sx: d.x, sy: d.y } } : {}), keep: true, power: d ? .15 : 0, made }), done, bare); };
+      if (why && lying.length && !calm() && fx.grow(why, lying, birth)) return;
+      birth(undefined);
     }
   }
 
@@ -2029,10 +2032,11 @@ export function mountRoll2(app, opts = {}) {
    * Ядро поменяло бросок, что лежит на стекле (Везунчик, переброс, кость к итогу, Знамение): итог пересчитывается
    * здесь же. Новый кубик падает к лежащим (или ждёт в руке), переброшенный рука забирает. Число просто встало
    * (Знамение, «считать 20», +5) — кубики лежат, меняется только итог. Не этот бросок — false.
-   * @param {any[]} events
+   * @param {any[]} events @param {any} [cmd] чем: у умения, чей кубик вылетает из лежащего (parts/rolls.js, GROW), он падает и по кнопке «Сделать»
    */
-  function again(events) {
+  function again(events, cmd) {
     if (!open || !landed || !t3) return false;
+    const born = cmd?.t === 'use' && fx.grows(cmd.act) && !calm();
     const ids = new Set(curRolls.map((e) => e.id));
     const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
     if (!re.length) return false;
@@ -2041,7 +2045,8 @@ export function mountRoll2(app, opts = {}) {
     moved = true;
     evs = events;
     hideNums(rolls);
-    if (!moreThrow) {
+    if (born) because = cmd.act;
+    if (!moreThrow && !born) {
       curRolls = rolls;
       drawLanded();
       const spots = drawSum(rolls, curGroups);

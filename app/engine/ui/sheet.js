@@ -544,7 +544,7 @@ export function mountSheet(root, opts) {
         party?.touch();
         magic?.refresh();
         const win = rollWin();
-        if (cmd.t !== 'undo' && win.again(r.events || [])) {
+        if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {
           // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
