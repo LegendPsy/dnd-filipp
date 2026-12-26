@@ -6,7 +6,7 @@ html.classList.add('sh-html');
 html.dataset.ready = '1';
 
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-let skin = 'glass', press = false, uid = 0;
+let skin = 'cut', press = false, uid = 0;
 
 /** Рисунки из общей таблицы; имена заливок внутри рисунка у каждого свои, иначе вторая плитка возьмёт заливку первой. */
 const own = (s) => { const n = ++uid; return s.replace(/ id="(?!app")([^"]+)"/g, ` id="$1-${n}"`).replace(/url\(((?:&quot;)?)#([^)"&]+)/g, `url($1#$2-${n}`).replace(/href="#([^"]+)"/g, `href="#$1-${n}"`); };
@@ -45,9 +45,9 @@ top.append(el('h1', '', 'Витрина элементов приложения'
 
 const bar = el('div', 'sh-bar'), row = el('div', 'sh-row'), seg = el('div', 'sh-seg');
 seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Какой скин надет');
-const HINT = { glass: '', loud: 'Все краски скина стали зелёными. Другого цвета остались только рисунки: звезда вдохновения, луна, знак нового уровня, значки запасов.', cut: 'То же «Стекло», у которого щит, сердце, монеты, кнопки и плитки огранены. Размеры и места прежние. В приложении: «Настройки», «Вид приложения».' };
+const HINT = { glass: 'Прежний вид: тёмное стекло и тонкие линии. Остаётся вторым выбором в «Настройках».', loud: 'Все краски скина стали зелёными. Другого цвета остались только рисунки: звезда вдохновения, луна, знак нового уровня, значки запасов.', cut: '' };
 const hint = el('p', 'sh-hint');
-for (const [k, n] of [['glass', 'Стекло'], ['loud', 'Зелёная проверка'], ['cut', 'Огранка']]) { const b = el('button', '', n); b.type = 'button'; b.dataset.k = k; b.onclick = () => wear(k); seg.append(b); }
+for (const [k, n] of [['cut', 'Огранка'], ['glass', 'Стекло'], ['loud', 'Зелёная проверка']]) { const b = el('button', '', n); b.type = 'button'; b.dataset.k = k; b.onclick = () => wear(k); seg.append(b); }
 const pb = el('button', 'sh-press-b', 'Нажатые'); pb.type = 'button';
 pb.onclick = () => { press = !press; dress(); };
 row.append(seg, pb);
@@ -158,5 +158,5 @@ function go() {
 }
 addEventListener('hashchange', go);
 root.addEventListener('click', (e) => { if (e.target.closest('a[href="' + location.hash + '"]')) go(); }); // то же место второй раз
-wear('glass');
+wear('cut');
 go();

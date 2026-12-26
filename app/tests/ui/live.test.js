@@ -122,7 +122,6 @@ test('в открытой шторке эффект играет в её пли�
 // иначе посреди эффекта щит и оправы пропадают (нашли 2026-12-26 на «упал до 0 хитов»)
 test('снимок листа для эффектов несёт рисунки сменного облика', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('app-skin', 'cut'));
   const page = await ctx.newPage();
   for (const tab of ['fight', 'bag']) {
     await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}`);
