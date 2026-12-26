@@ -112,6 +112,11 @@ test('«Каким навыком овладеть?» (Знание веков):
 test('вид урона выбирают плитками со знаком и цветом вида: вопрос «Цветного шарика» и все виды в «Хитах»', async () => {
   const state = { ...WIZ20.state, prep: { ...WIZ20.state.prep, wizard: ['chromatic-orb', ...WIZ20.state.prep.wizard.slice(0, -1)] } };
   const { page, errors, done } = await open('tab=fight', { ...WIZ20, state });
+  // к20 без 1 и 20: при «сама мимо» кнопки «Попал» нет
+  await page.evaluate(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ x) => { if (!(x instanceof Uint32Array) || x.length !== 1) return real(x); x[0] = 10; return x; };
+  });
   await openRight(page);
   await page.locator('.mg2 .ft-card', { hasText: 'Цветной шарик' }).first().click();
   await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
