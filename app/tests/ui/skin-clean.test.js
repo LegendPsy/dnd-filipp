@@ -27,6 +27,8 @@ const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/(insp
 test('в общих стилях нет вписанных цветов', () => {
   /** @type {string[]} */ const bad = [];
   for (const f of files('engine', /\.css$/)) {
+    // цветной рисунок прямо в стилях (кости псионики до 12-26) облик тоже не поменяет; чёрный — это маска
+    read(f).split('\n').forEach((l, i) => { if (/%23(?!0{3,6}\b)[0-9a-f]{3,8}\b/i.test(l)) bad.push(`${f}:${i + 1} краска в рисунке`); });
     bare(read(f)).split('\n').forEach((l, i) => {
       for (const d of l.split(/[;{}]/)) if (COLOR.test(d) && !/mask/.test(d)) bad.push(`${f}:${i + 1} ${d.trim().slice(0, 90)}`); // маска: чёрный там значит «видно»
     });
