@@ -1,0 +1,192 @@
+-- Сохранения героев приложения. Проект Supabase «dnd-heroes».
+-- Только свои таблицы app_*: таблицы старых листов (heroes, hero_history) и их функции не трогаем.
+--
+-- Файл целиком описывает то, что должно быть на сервере, и переживает повторный запуск: лишнего не создаёт,
+-- уже переведённых героев второй раз не трогает. Применяется целиком или никак (begin … commit).
+-- Владельцу отдаётся один файл из двух (app-heroes + app-party): node tools/sql/all.js.
+--
+-- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26).
+begin;
+
+create table if not exists public.app_heroes (
+  id         text primary key check (id ~ '^[0-9a-f]{32}$'),
+  data       jsonb not null,             -- герой БЕЗ портрета (портрет в app_hero_pics)
+  fmt        int not null default 1,
+  rev        bigint not null default 1,
+  owner      uuid,                       -- место под владельца (вход во второй волне), пока пусто
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.app_heroes add column if not exists deleted_at timestamptz;
+alter table public.app_heroes add column if not exists pic text;          -- отпечаток портрета, null — портрета нет
+
+create table if not exists public.app_hero_history (
+  n        bigserial primary key,
+  hero_id  text not null references public.app_heroes(id) on delete cascade,
+  rev      bigint not null,
+  data     jsonb not null,
+  why      text not null,                -- new | time | conflict | deleted
+  saved_at timestamptz not null default now()
+);
+alter table public.app_hero_history add column if not exists pic text;
+create index if not exists app_hero_history_hero on public.app_hero_history(hero_id, n desc);
+
+-- Портреты: картинка лежит один раз, сколько бы раз героя ни сохраняли. mark — отпечаток картинки (sha256 от её текста).
+-- Ключ вместе с кодом героя: чужой портрет по одному отпечатку не получить.
+create table if not exists public.app_hero_pics (
+  hero_id  text not null references public.app_heroes(id) on delete cascade,
+  mark     text not null check (mark ~ '^[0-9a-f]{64}$'),
+  pic      text not null check (length(pic) <= 500000),
+  saved_at timestamptz not null default now(),
+  primary key (hero_id, mark)
+);
+
+alter table public.app_heroes enable row level security;
+alter table public.app_hero_history enable row level security;
+alter table public.app_hero_pics enable row level security;
+revoke all on public.app_heroes, public.app_hero_history, public.app_hero_pics from public, anon, authenticated;
+
+-- ── внутренние помощники (снаружи не вызываются) ──
+
+create or replace function public.app_pic_mark(p_pic text)
+returns text language sql immutable set search_path = '' as $$
+  select encode(sha256(convert_to(p_pic, 'UTF8')), 'hex')
+$$;
+
+-- Портрет внутри записи героя (так шлют старые телефоны и так портрет приходит впервые), иначе null.
+create or replace function public.app_pic_in(p_data jsonb)
+returns text language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(p_data#>'{who,portrait}') = 'string' and p_data#>>'{who,portrait}' <> '' then p_data#>>'{who,portrait}' end
+$$;
+
+-- Герой с портретом на месте. Портрет уже внутри или его нет — запись как есть.
+create or replace function public.app_hero_full(p_id text, p_data jsonb, p_pic text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(
+    (select jsonb_set(p_data, '{who,portrait}', to_jsonb(p.pic)) from public.app_hero_pics p
+      where p.hero_id = p_id and p.mark = p_pic and public.app_pic_in(p_data) is null and jsonb_typeof(p_data->'who') = 'object'),
+    p_data)
+$$;
+
+-- ── перевод того, что уже лежит: портреты героев и истории уходят в app_hero_pics ──
+-- На время перевода запись закрыта (доли секунды): сохранение, пришедшее в этот миг, подождёт и ляжет следом.
+lock table public.app_heroes, public.app_hero_history in share row exclusive mode;
+
+insert into public.app_hero_pics(hero_id, mark, pic)
+select distinct on (x.id, public.app_pic_mark(x.pic)) x.id, public.app_pic_mark(x.pic), x.pic
+from (select id, public.app_pic_in(data) as pic from public.app_heroes
+      union all
+      select hero_id, public.app_pic_in(data) from public.app_hero_history) x
+where x.pic is not null
+on conflict do nothing;
+
+update public.app_heroes set pic = public.app_pic_mark(public.app_pic_in(data)), data = data #- '{who,portrait}'
+ where public.app_pic_in(data) is not null;
+update public.app_hero_history set pic = public.app_pic_mark(public.app_pic_in(data)), data = data #- '{who,portrait}'
+ where public.app_pic_in(data) is not null;
+
+-- Перевод сверяет сам себя: у каждой записи с отпечатком картинка на месте и отпечаток её. Нет — весь файл откатывается.
+do $$
+begin
+  if exists (select 1 from (select id, pic from public.app_heroes union all select hero_id, pic from public.app_hero_history) x
+             where x.pic is not null and not exists (
+               select 1 from public.app_hero_pics p where p.hero_id = x.id and p.mark = x.pic and public.app_pic_mark(p.pic) = p.mark))
+  then raise exception 'портреты переведены не полностью, ничего не изменено'; end if;
+end $$;
+
+-- ── функции для приложения ──
+
+-- Записать героя. p_base — ревизия, от которой телефон считал свою запись.
+-- Если на сервере уже другая ревизия (писало другое устройство), прежняя запись сервера уходит в историю
+-- (why = conflict), новая встаёт сверху: ничего не теряется. Ответ {rev, conflict}.
+-- Портрет: лежит в p_data (старые телефоны, новая картинка) — сервер сам вынимает его в app_hero_pics;
+-- p_pic — отпечаток вместо картинки: «портрет прежний». Такого у сервера нет → {no: 'pic'}, НИЧЕГО не записано,
+-- телефон шлёт героя ещё раз, с картинкой.
+-- Прежнюю функцию без p_pic убираем: две функции с одним именем сервер не смог бы различить. Старые телефоны
+-- вызывают новую так же, как прежнюю.
+drop function if exists public.app_hero_save(text, jsonb, bigint);
+create or replace function public.app_hero_save(p_id text, p_data jsonb, p_base bigint default 0, p_pic text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_cur bigint; v_old jsonb; v_oldpic text; v_last timestamptz; v_rev bigint; v_fmt int; v_conf boolean := false;
+  v_face text; v_mark text; v_data jsonb;
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or pg_column_size(p_data) > 500000 then raise exception 'bad data'; end if;
+  if coalesce(p_data->>'fmt', '') !~ '^[0-9]{1,4}$' then raise exception 'bad fmt'; end if;
+  v_fmt := (p_data->>'fmt')::int;
+  v_face := public.app_pic_in(p_data);
+  v_data := case when v_face is null then p_data else p_data #- '{who,portrait}' end;
+  v_mark := case when v_face is null then p_pic else public.app_pic_mark(v_face) end;
+
+  select rev, data, pic into v_cur, v_old, v_oldpic from public.app_heroes where id = p_id for update;
+  if v_face is null and v_mark is not null
+     and not exists (select 1 from public.app_hero_pics where hero_id = p_id and mark = v_mark) then
+    return jsonb_build_object('no', 'pic');
+  end if;
+
+  if v_cur is null then
+    insert into public.app_heroes(id, data, fmt, pic) values (p_id, v_data, v_fmt, v_mark);
+    v_rev := 1;
+  else
+    if coalesce(p_base, 0) <> v_cur then
+      v_conf := true;
+      insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_cur, v_old, 'conflict', v_oldpic);
+    end if;
+    v_rev := v_cur + 1;
+    update public.app_heroes set data = v_data, fmt = v_fmt, pic = v_mark, rev = v_rev, updated_at = now(), deleted_at = null where id = p_id;
+  end if;
+  if v_face is not null then
+    insert into public.app_hero_pics(hero_id, mark, pic) values (p_id, v_mark, v_face) on conflict do nothing;
+  end if;
+
+  if v_cur is null then
+    insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, 1, v_data, 'new', v_mark);
+  else
+    select max(saved_at) into v_last from public.app_hero_history where hero_id = p_id and why not in ('conflict', 'deleted');
+    if v_last is null or v_last < now() - interval '5 minutes' then
+      insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'time', v_mark);
+    end if;
+    delete from public.app_hero_history where hero_id = p_id and n not in
+      (select n from public.app_hero_history where hero_id = p_id order by n desc limit 300);
+    -- картинка, которой нет ни у героя, ни в его истории, больше не нужна
+    delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
+      and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
+  end if;
+  return jsonb_build_object('rev', v_rev, 'conflict', v_conf);
+end $$;
+
+-- Прочитать героя: {rev, data, updated_at} или null, если такого нет. Портрет на месте, как у прежней функции.
+create or replace function public.app_hero_load(p_id text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('rev', rev, 'data', public.app_hero_full(id, data, pic), 'updated_at', updated_at)
+  from public.app_heroes where id = p_id and deleted_at is null
+$$;
+
+-- Удалить героя (мягко): запись помечается deleted_at и больше не отдаётся, копия уходит в историю (why = deleted).
+-- Если другое устройство ещё играет этим героем и сохраняет его, герой возвращается (deleted_at снимается).
+-- true — был и помечен удалённым, false — такого нет (или уже удалён).
+create or replace function public.app_hero_delete(p_id text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_rev bigint; v_data jsonb; v_pic text;
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
+  update public.app_heroes set deleted_at = now() where id = p_id and deleted_at is null returning rev, data, pic into v_rev, v_data, v_pic;
+  if v_rev is null then return false; end if;
+  insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'deleted', v_pic);
+  return true;
+end $$;
+
+-- снаружи видны только три функции для приложения
+revoke all on function public.app_pic_mark(text) from public, anon, authenticated;
+revoke all on function public.app_pic_in(jsonb) from public, anon, authenticated;
+revoke all on function public.app_hero_full(text, jsonb, text) from public, anon, authenticated;
+revoke all on function public.app_hero_save(text, jsonb, bigint, text) from public;
+revoke all on function public.app_hero_load(text) from public;
+revoke all on function public.app_hero_delete(text) from public;
+grant execute on function public.app_hero_save(text, jsonb, bigint, text) to anon, authenticated;
+grant execute on function public.app_hero_load(text) to anon, authenticated;
+grant execute on function public.app_hero_delete(text) to anon, authenticated;
+
+-- сервер сразу узнаёт новый вид функций
+notify pgrst, 'reload schema';
+commit;

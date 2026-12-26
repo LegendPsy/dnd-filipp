@@ -15,7 +15,10 @@
 //
 // 7. Сервер не ответил → пробуем сами: 5 с, 10, 20, 40, дальше раз в 5 минут (retry.js); свёрнутое приложение не пробует,
 //    при возвращении пробует сразу. Сервер отказал насовсем (4xx) → не долбим, status говорит 'refused'.
-// 8. Очередь действий с общим партии (box, post.js) пишется одной записью с героем и переживает всё, что переживает он.
+// 8. Второе устройство того же героя (телефон и планшет): сохранили на одном — сервер звонит другому (live.js), и оно берёт
+//    новое, если у него самого нет несохранённых шагов. Подменять героя под пальцем, во время броска или открытого вопроса
+//    нельзя: ждём, пока лист спокоен (env.calm). Несохранённые шаги есть у обоих — правило 6.
+// 9. Очередь действий с общим партии (box, post.js) пишется одной записью с героем и переживает всё, что переживает он.
 //
 // Экран (этап C) сам спрашивает режим, когда session.mode === null, и зовёт session.choose(…).
 
@@ -29,6 +32,12 @@ import { journal as startJournal } from '../core/journal.js';
 export const PUSH_MS = 2500;
 /** Сколько помнится «Играю на сессии» после последнего шага игры. */
 export const PLAY_MS = 3 * 60 * 60 * 1000;
+/** Через сколько снова посмотреть, спокоен ли лист. */
+export const CALM_MS = 400;
+/** Канала нет: как часто спрашивать, не играли ли на другом устройстве. */
+export const ASK_MS = 60_000;
+/** Версия карточки для партии: сохранение героя и шаги после него (party-sync.js). */
+const STEPS = 1_000_000;
 
 export const MODE_KEY = {
   play: (/** @type {string} */ id) => 'app-play:' + id,
@@ -49,6 +58,8 @@ export const MODE_KEY = {
  * @property {(fn: () => void, ms: number) => any} [setTimer]
  * @property {(t: any) => void} [clearTimer]
  * @property {(s: Session) => void} [onChange]  герой на экране сменился сам (пришёл новее с сервера)
+ * @property {import('./live.js').Live} [live]  звонки сервера; без них героя сверяем только при открытии
+ * @property {() => boolean} [calm]     можно ли сейчас сменить героя на экране: нет броска, вопроса, пальца на листе
  *
  * @typedef {Object} Session
  * @property {string} id
@@ -67,6 +78,7 @@ export const MODE_KEY = {
  * @property {() => Promise<void>} wake          вернулись или появилась сеть: пробуем сразу
  * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status  где герой сохранён;
  *   phone: false — на устройстве кончилось место, последний шаг только в памяти; refused — сервер запись не принял
+ * @property {() => number} ver                  версия героя вместе с несохранёнными шагами: чем больше, тем новее
  * @property {(base: string) => string} link     ссылка для переноса на другое устройство
  * @property {() => void} close
  */
@@ -117,7 +129,7 @@ export async function openHero(id, env) {
     if (up.bad) return null;
     const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
     const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
-      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, readonly: !!up.newer, mode: readMode(env, id),
+      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id),
     }, env);
     return s;
   }
@@ -127,7 +139,7 @@ export async function openHero(id, env) {
   const up = upgrade(r.hero);
   if (up.bad) return null;
   return makeSession(id, startJournal(up.hero), {
-    from: 'server', rev: r.rev, dirty: false, readonly: !!up.newer, mode: readMode(env, id), fresh: true,
+    from: 'server', rev: r.rev, dirty: false, readonly: !!up.newer, mode: readMode(env, id), fresh: true, ch: r.ch,
   }, env);
 }
 
@@ -164,7 +176,7 @@ const now = (env) => (env.now ? env.now() : Date.now());
 /**
  * @param {string} id @param {Journal} j0
  * @param {{from: Session['from'], rev: number, dirty: boolean, readonly?: boolean, mode: Mode | null, fresh?: boolean,
- *   box?: import('./post.js').Box}} o
+ *   box?: import('./post.js').Box, steps?: number, ch?: string}} o
  * @param {Env} env
  * @returns {Session}
  */
@@ -174,7 +186,7 @@ function makeSession(id, j0, o, env) {
   const cloud = env.cloud && cloudId(id) ? env.cloud : null;
 
   /** Что лежит на телефоне (игра). В просмотре экран может показывать другое. */
-  let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box };
+  let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: o.steps ?? (o.dirty ? 1 : 0) };
   let onPhone = true; // последняя запись на телефон удалась
   let refused = false; // сервер отказал именно этой записи: ждём следующей
   let seq = 0; // номер записи на телефоне: ответ сервера на старую запись не снимает «ждёт сервера» с новой
@@ -183,8 +195,14 @@ function makeSession(id, j0, o, env) {
   /** @type {Promise<void> | null} */
   let pushing = null;
   let again = false;
-  let closed = false;
-  const retry = makeRetry({ run: () => void flush(), setTimer: setT, clearTimer: clrT });
+  let closed = false, awake = true;
+  /** Версия из звонка (0 — не слышали) и «звонок мог пройти мимо, спросить». */
+  let heard = 0, unsure = false;
+  /** @type {Promise<void> | null} */
+  let meeting = null;
+  /** Сервер звонит об этом герое: имя канала. */
+  let ch = o.ch || '';
+  const retry = makeRetry({ run: () => { void flush(); void meet(); }, setTimer: setT, clearTimer: clrT });
 
   const s = /** @type {Session} */ ({
     id,
@@ -198,12 +216,19 @@ function makeSession(id, j0, o, env) {
     choose,
     box: () => saved.box,
     flush,
-    rest: () => retry.rest(),
+    rest() {
+      awake = false;
+      retry.rest();
+    },
     wake() {
+      awake = true;
       retry.wake();
-      return flush();
+      const sent = flush();
+      void meet();
+      return sent;
     },
     status,
+    ver: () => saved.rev * STEPS + Math.min(saved.steps, STEPS - 1),
     link: (base) => `${base}?h=${id}`,
     close() {
       closed = true;
@@ -215,6 +240,18 @@ function makeSession(id, j0, o, env) {
 
   if (o.from !== 'phone' && !o.readonly) writeSaved(); // новый или пришёл с сервера: сразу на телефон
   if (o.mode === 'play' && !o.readonly) rememberPlay();
+  if (cloud && !o.readonly) {
+    env.live?.on('hero', {
+      news(v) {
+        if (!ch) return; // сервер прежнего вида: звонков нет, а «нет ли нового» — это весь герой с портретом
+        if (v === null) unsure = true;
+        else heard = Math.max(heard, v);
+        void meet();
+      },
+      poll: () => (ch ? ASK_MS : 0),
+    });
+    env.live?.tune('hero', ch);
+  }
   s.ready = cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
 
   /** @param {Journal} j @param {import('./post.js').Box} [box] */
@@ -227,7 +264,8 @@ function makeSession(id, j0, o, env) {
     }
     const was = saved, had = onPhone;
     const moved = j.hero !== saved.journal.hero;
-    saved = { ...saved, journal: j, dirty: saved.dirty || moved || !box, ...(box ? { box } : {}) };
+    const step = moved || !box;
+    saved = { ...saved, journal: j, dirty: saved.dirty || step, steps: saved.steps + (step ? 1 : 0), ...(box ? { box } : {}) };
     if (!writeSaved() && box) {
       onPhone = had;
       saved = was; // очередь без записи на телефоне потерялась бы вместе с вещью: не меняем ничего
@@ -268,7 +306,7 @@ function makeSession(id, j0, o, env) {
     seq++;
     const { hero, past, num, nums } = saved.journal;
     onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
-      ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
+      ...(saved.steps ? { steps: saved.steps } : {}), ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
     return onPhone;
   }
 
@@ -303,7 +341,7 @@ function makeSession(id, j0, o, env) {
     pushing = (async () => {
       do {
         again = false;
-        const mine = seq;
+        const mine = seq, sent = saved.steps;
         const r = await cloud.save(id, saved.journal.hero, saved.rev);
         if (!r.ok) { // остаётся «ждёт сервера»: уйдёт само, со следующим шагом или когда сеть появится
           if (!closed) missed(r);
@@ -311,8 +349,9 @@ function makeSession(id, j0, o, env) {
         }
         retry.ok();
         refused = false;
-        saved = { ...saved, rev: r.rev, dirty: seq !== mine };
+        saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
         writeSaved();
+        tuned(r.ch);
         if (seq - 1 !== mine) again = true; // пока ждали ответ, был новый шаг
       } while (again && saved.dirty && !closed);
     })().finally(() => {
@@ -321,15 +360,24 @@ function makeSession(id, j0, o, env) {
     return pushing;
   }
 
+  /** @param {string | undefined} to имя канала из ответа сервера */
+  function tuned(to) {
+    if (!to || closed) return;
+    ch = to;
+    env.live?.tune('hero', ch);
+  }
+
   /** При открытии с телефона: сервер мог получить героя новее (играли на другом устройстве). */
   async function meetServer() {
     if (!cloud) return;
-    const r = await cloud.load(id);
-    if (!r.ok) { // нет сети — играем с телефона
-      if (saved.dirty && !closed) missed({ ...r, firm: false });
+    const r = await cloud.load(id, { rev: saved.rev, hero: saved.journal.hero });
+    if (!r.ok) { // нет сети — играем с телефона, спросим ещё раз
+      unsure = !r.firm;
+      if ((saved.dirty || unsure) && !closed) missed({ ...r, firm: false });
       return;
     }
-    if (!r.found || r.rev <= saved.rev) {
+    if (r.found) tuned(r.ch);
+    if (!r.found || r.same || r.rev <= saved.rev) {
       if (!r.found) saved = { ...saved, rev: 0, dirty: true };
       if (saved.dirty) await flush();
       return;
@@ -339,6 +387,54 @@ function makeSession(id, j0, o, env) {
       await flush(); // телефон главный: сервер сохранит своё в истории как conflict
       return;
     }
+    if (env.calm && !env.calm()) { // пока сервер отвечал, начали бросок
+      unsure = true;
+      void meet();
+    } else arrive(r);
+  }
+
+  /** Лист открыт, а на сервере, похоже, новее: взять, когда здесь спокойно. Один разговор за раз. */
+  function meet() {
+    meeting ??= (async () => {
+      while (cloud && !closed && awake && !s.readonly) {
+        if (pushing) await pushing; // звонок мог быть о своём же сохранении: ответ на него уже в пути
+        if (!unsure && heard <= saved.rev) return;
+        if (saved.dirty) {
+          heard = 0;
+          unsure = false;
+          await flush(); // играют здесь: правило 6
+          continue;
+        }
+        if (env.calm && !env.calm()) {
+          await new Promise((ok) => setT(() => ok(0), CALM_MS));
+          continue;
+        }
+        // звонок приходит после записи, поэтому ответ на вопрос, заданный сейчас, не старее всего, что уже слышали
+        const mine = seq;
+        heard = 0;
+        unsure = false;
+        const r = await cloud.load(id, { rev: saved.rev, hero: saved.journal.hero });
+        if (closed) return;
+        if (!r.ok) {
+          unsure = !r.firm;
+          if (unsure) retry.fail();
+          return;
+        }
+        if (!saved.dirty) retry.ok();
+        // героя на сервере больше нет (удалили на другом устройстве): отсюда он не воскресает, пока не сыграют
+        if (!r.found || r.same || r.rev <= saved.rev) continue;
+        tuned(r.ch);
+        if (seq !== mine || (env.calm && !env.calm())) unsure = true; // пока ждали ответ, здесь начали играть
+        else arrive(r);
+      }
+    })().finally(() => {
+      meeting = null;
+    });
+    return meeting;
+  }
+
+  /** Герой с сервера новее, своих несохранённых шагов нет: он встаёт на место прежнего. @param {{hero: any, rev: number}} r */
+  function arrive(r) {
     const up = upgrade(r.hero);
     if (up.bad) return;
     if (up.newer) {
@@ -349,7 +445,7 @@ function makeSession(id, j0, o, env) {
     const box = saved.box ? { ...saved.box, led: [] } : undefined;
     const fresh = { ...startJournal(up.hero), ...(box?.num ? { num: box.num, nums: [] } : {}) };
     const shown = s.journal === saved.journal;
-    saved = { journal: fresh, rev: r.rev, dirty: false, box };
+    saved = { journal: fresh, rev: r.rev, dirty: false, box, steps: 0 };
     if (!up.newer) writeSaved();
     if (shown) s.journal = fresh;
     env.onChange?.(s);
@@ -366,8 +462,8 @@ function makeSession(id, j0, o, env) {
 }
 
 /**
- * Подключить к странице сессию или почту партии (post.js): свернули или уходят — отправить и больше не пробовать;
- * вернулись или появилась сеть — попробовать сразу.
+ * Подключить к странице сессию, почту партии (post.js) или живую связь (live.js): свернули или уходят — отправить и больше
+ * не пробовать; вернулись или появилась сеть — попробовать сразу.
  * @param {{flush: () => Promise<any>, rest: () => void, wake: () => Promise<any>}} s @param {Window} win @returns {() => void} отключить
  */
 export function bindPage(s, win) {
@@ -386,12 +482,18 @@ export function bindPage(s, win) {
   const net = () => {
     if (doc.visibilityState !== 'hidden') s.wake();
   };
+  /** Страницу вернули из памяти браузера («назад» на айфоне). @param {PageTransitionEvent} e */
+  const back = (e) => {
+    if (e.persisted) net();
+  };
   doc.addEventListener('visibilitychange', seen);
   win.addEventListener('pagehide', go);
+  win.addEventListener('pageshow', back);
   win.addEventListener('online', net);
   return () => {
     doc.removeEventListener('visibilitychange', seen);
     win.removeEventListener('pagehide', go);
+    win.removeEventListener('pageshow', back);
     win.removeEventListener('online', net);
   };
 }

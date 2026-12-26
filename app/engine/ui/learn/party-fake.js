@@ -11,28 +11,43 @@ export function fakePartyServer(o = {}) {
   const heroes = new Set(o.heroes || []);
   /** @type {Map<string, any>} */
   const parties = new Map();
-  /** @type {Map<string, {code: string, card: any, joined: number, seen: string}>} */
+  /** @type {Map<string, {code: string, card: any, ver: number, joined: number, seen: string}>} */
   const members = new Map();
   /** Номера сделанных действий: герой и номер → чем отказано ('' — сделано). @type {Map<string, string>} */
   const ops = new Map();
   let t = 0;
+  /** Имя канала партии: случайное, как на сервере. */
+  const newCh = () => 'app-' + Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
   if (o.seed) {
     const s = o.seed;
-    parties.set(s.code, { code: s.code, name: s.name || '', money: { ...s.money }, stock: structuredClone(s.stock || []), log: structuredClone(s.log || []), rev: 1 });
+    parties.set(s.code, { code: s.code, name: s.name || '', money: { ...s.money }, stock: structuredClone(s.stock || []), log: structuredClone(s.log || []), rev: 1, ch: newCh() });
     for (const m of s.members) {
       heroes.add(m.hero);
-      members.set(m.hero, { code: s.code, card: m.card, joined: t++, seen: m.at || new Date().toISOString() });
+      members.set(m.hero, { code: s.code, card: m.card, ver: 0, joined: t++, seen: m.at || new Date().toISOString() });
     }
   }
-  /** lose — сколько следующих изменений выполнить, но ответ потерять (для проверок). */
-  const server = { off: !!o.off, lose: 0, calls: /** @type {Array<{fn: string, body: any}>} */ ([]) };
+  /** lose — сколько следующих изменений выполнить, но ответ потерять (для проверок); rings — кто слышит звонки «есть новое». */
+  const server = { off: !!o.off, lose: 0, calls: /** @type {Array<{fn: string, body: any}>} */ ([]), rings: /** @type {Set<(ch: string, v: number) => void>} */ (new Set()) };
+  /** Видимое в партии изменилось: новая версия и звонок. out — кто-то вышел: у остальных новый канал. @param {string} code @param {boolean} [out] */
+  const bump = (code, out = false) => {
+    const p = parties.get(code);
+    if (!p) return;
+    const { ch } = p;
+    p.rev++;
+    if (out) p.ch = newCh();
+    for (const f of server.rings) f(ch, p.rev);
+  };
+  const same = (/** @type {any} */ a, /** @type {any} */ b) => {
+    const flat = (/** @type {any} */ x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([k], [l]) => (k < l ? -1 : 1))) : v));
+    return flat(a) === flat(b);
+  };
 
   const ok = (/** @type {string} */ h) => /^[0-9a-f]{32}$/.test(h) && heroes.has(h);
+  const team = (/** @type {string} */ code) => [...members.entries()].filter(([, m]) => m.code === code).sort((a, b) => a[1].joined - b[1].joined);
   const state = (/** @type {string} */ code, /** @type {string} */ h) => {
     const p = parties.get(code);
     if (!p) return null;
-    const ms = [...members.entries()].filter(([, m]) => m.code === code).sort((a, b) => a[1].joined - b[1].joined)
-      .map(([id, m]) => ({ me: id === h, card: m.card, at: m.seen }));
+    const ms = team(code).map(([id, m]) => ({ me: id === h, card: m.card, at: m.seen, ...(id === h ? { ver: m.ver } : {}) }));
     return structuredClone({ ...p, members: ms });
   };
   const note = (/** @type {string} */ code, /** @type {string} */ h, /** @type {string} */ what) => {
@@ -43,23 +58,30 @@ export function fakePartyServer(o = {}) {
   const enter = (/** @type {string} */ h, /** @type {string} */ code, /** @type {any} */ card) => {
     const old = members.get(h);
     if (old) note(old.code, h, 'больше не в партии');
-    members.set(h, { code, card: card || {}, joined: t++, seen: new Date().toISOString() });
+    members.set(h, { code, card: card || {}, ver: 0, joined: t++, seen: new Date().toISOString() });
+    if (old) bump(old.code, true);
   };
 
   /** @type {Record<string, (b: any) => any>} */
   const fns = {
-    app_party_mine: ({ p_hero, p_card }) => {
+    app_party_mine: ({ p_hero, p_card, p_code, p_rev, p_ver }) => {
       if (!ok(p_hero) || !members.has(p_hero)) return null;
       const m = /** @type {any} */ (members.get(p_hero));
       m.seen = new Date().toISOString();
-      if (p_card) m.card = p_card;
+      if (p_card && !same(p_card, m.card) && (p_ver == null || p_ver >= m.ver)) {
+        m.card = p_card;
+        m.ver = p_ver ?? 0;
+        bump(m.code);
+      }
+      const { rev } = parties.get(m.code);
+      if (p_code === m.code && p_rev === rev) return { same: true, code: m.code, rev, seen: team(m.code).map(([, x]) => x.seen) };
       return state(m.code, p_hero);
     },
     app_party_make: ({ p_hero, p_card, p_name }) => {
       if (!ok(p_hero)) return { no: 'hero' };
       let code = '';
       do { code = Array.from({ length: 6 }, () => ABC[Math.floor(Math.random() * 31)]).join(''); } while (parties.has(code));
-      parties.set(code, { code, name: String(p_name || '').trim().slice(0, 40), money: {}, stock: [], log: [], rev: 1 });
+      parties.set(code, { code, name: String(p_name || '').trim().slice(0, 40), money: {}, stock: [], log: [], rev: 1, ch: newCh() });
       enter(p_hero, code, p_card);
       note(code, p_hero, 'партия собрана');
       return state(code, p_hero);
@@ -72,6 +94,7 @@ export function fakePartyServer(o = {}) {
       if ([...members.values()].filter((m) => m.code === code).length >= 8) return { no: 'full' };
       enter(p_hero, code, p_card);
       note(code, p_hero, 'теперь в партии');
+      bump(code);
       return state(code, p_hero);
     },
     app_party_leave: ({ p_hero }) => {
@@ -79,6 +102,7 @@ export function fakePartyServer(o = {}) {
       if (!m) return false;
       note(m.code, p_hero, 'больше не в партии');
       members.delete(p_hero);
+      bump(m.code, true);
       return true;
     },
     app_party_change: ({ p_hero, p_ch, p_op }) => {
@@ -114,8 +138,8 @@ export function fakePartyServer(o = {}) {
     p.money = money;
     p.stock = stock;
     if (p_ch.name !== undefined) p.name = String(p_ch.name).trim().slice(0, 40);
-    p.rev++;
     note(m.code, p_hero, p_ch.note);
+    bump(m.code);
     return { state: state(m.code, p_hero) };
   };
 

@@ -192,7 +192,8 @@ test('партия: ответ потерялся — «Ждёт связи», �
   const row = page.locator('.party-coin-row[data-coin="gp"]');
   await row.waitFor();
   const was = await sums(page);
-  await page.evaluate(() => { /** @type {any} */ (window).partyServer.lose = 1; });
+  // звонки сервера тоже не доходят: с ними телефон повторил бы сразу, не дожидаясь пяти секунд
+  await page.evaluate(() => { const s = /** @type {any} */ (window).partyServer; s.lose = 1; s.rings.clear(); });
   await row.locator('.k-step', { hasText: '−10' }).click();
   await page.locator('.drawer .party-wait').waitFor();
   assert.match(await page.locator('.drawer .party-wait').innerText(), /Ждёт связи: 10 золотых — из казны в свой кошелёк\. Дойдёт само/);

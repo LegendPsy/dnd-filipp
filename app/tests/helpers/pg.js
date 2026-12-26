@@ -24,6 +24,16 @@ const SUPABASE = `
   alter default privileges in schema public grant select on tables to dnd_backup;
   alter default privileges in schema public grant select on sequences to dnd_backup;`;
 
+/** Звонки Supabase (Realtime) понарошку: те же имена, что у настоящих, но никуда не звонят — ложатся в таблицу. */
+const REALTIME = `
+  create schema realtime; grant usage on schema realtime to anon, authenticated, service_role;
+  create table realtime.messages (n bigserial, topic text not null, extension text not null, payload jsonb, event text, private boolean, inserted_at timestamp default now());
+  alter table realtime.messages enable row level security; grant select, insert, update on realtime.messages to anon, authenticated, service_role;
+  grant usage on sequence realtime.messages_n_seq to anon;
+  create function realtime.topic() returns text language sql stable as 'select nullif(current_setting(''realtime.topic'', true), '''')::text';
+  create function realtime.send(payload jsonb, event text, topic text, private boolean default true) returns void language sql
+    as 'insert into realtime.messages(topic, extension, payload, event, private) values (topic, ''broadcast'', payload, event, private)';`;
+
 /** Поднять пробный сервер. */
 export async function startPg() {
   if (!bin) throw new Error('Postgres не найден в ' + ROOT);
@@ -61,8 +71,8 @@ export async function startPg() {
 
   let n = 0;
   return {
-    /** Новая пустая база, как у свежего проекта Supabase. */
-    async base() {
+    /** Новая пустая база, как у свежего проекта Supabase. @param {{realtime?: boolean}} [o] realtime: false — без звонков */
+    async base(o = {}) {
       const db = 't' + ++n;
       const made = await run('postgres', `create database ${db}`);
       if (!made.ok) throw new Error(made.err);
@@ -72,6 +82,7 @@ export async function startPg() {
         return r.out;
       };
       await go(SUPABASE.split(';').slice(4).join(';'));
+      if (o.realtime !== false) await go(REALTIME);
       return {
         /** Выполнить; ошибка сервера бросается. */
         run: go,

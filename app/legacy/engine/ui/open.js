@@ -7,6 +7,7 @@ import { createHero, openHero, bindPage } from '../store/session.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
+import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { makeLearn } from './learn/host.js';
@@ -45,13 +46,24 @@ export function openMake(root) {
 export async function openSheet(root, id) {
     var _a;
     const rules = makeRules(rules2014());
-    const env = envOf(() => { if (s && !learn.busy)
-        show(); });
+    const live = makeLive();
+    let sheet = null;
+    const env = Object.assign(envOf(() => {
+        if (!s || !sheet || learn.busy)
+            return;
+        if (s.readonly)
+            show();
+        else
+            sheet.swap(s.journal);
+    }), { live, calm: () => learn.busy || !sheet || sheet.calm() });
     const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
     const s = await openHero(id, env);
     if (!s)
         return false;
     bindPage(s, window);
+    bindPage(live, window);
+    if (document.visibilityState === 'hidden')
+        live.rest();
     const api = makeParty();
     let post = null;
     function postNow() {
@@ -69,9 +81,9 @@ export async function openSheet(root, id) {
         if (!s)
             return null;
         const { hero, num } = s.journal;
-        return mountSheet(root, {
+        sheet = mountSheet(root, {
             hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
-            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready },
             save: {
                 id: s.id,
                 link: () => s.link(location.origin + location.pathname),
@@ -82,6 +94,7 @@ export async function openSheet(root, id) {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },
         });
+        return sheet;
     }
     if (s.mode === null && !s.readonly) {
         root.replaceChildren();

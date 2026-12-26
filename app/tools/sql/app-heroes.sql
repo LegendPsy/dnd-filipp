@@ -5,8 +5,34 @@
 -- уже переведённых героев второй раз не трогает. Применяется целиком или никак (begin … commit).
 -- Владельцу отдаётся один файл из двух (app-heroes + app-party): node tools/sql/all.js.
 --
--- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26).
+-- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26).
 begin;
+
+-- ── звонок «есть новое» ──
+-- Телефоны слушают канал (Supabase Realtime, Broadcast из базы). В звонке только номер версии: ни хитов, ни имён,
+-- ни кода героя. Новое телефон забирает сам, своим ключом. Канал закрытый: слушать может тот, кто знает имя,
+-- звонить — только сервер (правила на запись нет). Имя длинное и случайное, отдаётся только хозяину героя и участнику партии.
+create or replace function public.app_new_ch()
+returns text language sql volatile set search_path = '' as $$
+  select 'app-' || replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')
+$$;
+
+-- Позвонить. Звонок не обязателен: сломается он — сохранение всё равно проходит (телефоны спросят сами).
+create or replace function public.app_ring(p_ch text, p_v bigint)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform realtime.send(jsonb_build_object('v', p_v), 'new', p_ch, true);
+exception when others then null;
+end $$;
+
+do $$
+begin
+  if to_regclass('realtime.messages') is not null then
+    execute 'drop policy if exists "app: listen" on realtime.messages';
+    execute $p$create policy "app: listen" on realtime.messages for select to anon
+      using (extension = 'broadcast' and (select realtime.topic()) ~ '^app-[0-9a-f]{64}$')$p$;
+  end if;
+end $$;
 
 create table if not exists public.app_heroes (
   id         text primary key check (id ~ '^[0-9a-f]{32}$'),
@@ -19,6 +45,7 @@ create table if not exists public.app_heroes (
 );
 alter table public.app_heroes add column if not exists deleted_at timestamptz;
 alter table public.app_heroes add column if not exists pic text;          -- отпечаток портрета, null — портрета нет
+alter table public.app_heroes add column if not exists ch text not null default public.app_new_ch();  -- канал героя: его слушают устройства хозяина
 
 create table if not exists public.app_hero_history (
   n        bigserial primary key,
@@ -94,11 +121,22 @@ begin
   then raise exception 'портреты переведены не полностью, ничего не изменено'; end if;
 end $$;
 
+-- Героя сохранили — звонок его устройствам (второй телефон, планшет). Удаление версии не меняет и не звонит.
+create or replace function public.app_hero_rang()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.app_ring(new.ch, new.rev);
+  return null;
+end $$;
+drop trigger if exists app_hero_ring on public.app_heroes;
+create trigger app_hero_ring after update of rev on public.app_heroes
+  for each row when (old.rev is distinct from new.rev) execute function public.app_hero_rang();
+
 -- ── функции для приложения ──
 
 -- Записать героя. p_base — ревизия, от которой телефон считал свою запись.
 -- Если на сервере уже другая ревизия (писало другое устройство), прежняя запись сервера уходит в историю
--- (why = conflict), новая встаёт сверху: ничего не теряется. Ответ {rev, conflict}.
+-- (why = conflict), новая встаёт сверху: ничего не теряется. Ответ {rev, conflict, ch}; ch — канал героя.
 -- Портрет: лежит в p_data (старые телефоны, новая картинка) — сервер сам вынимает его в app_hero_pics;
 -- p_pic — отпечаток вместо картинки: «портрет прежний». Такого у сервера нет → {no: 'pic'}, НИЧЕГО не записано,
 -- телефон шлёт героя ещё раз, с картинкой.
@@ -108,7 +146,7 @@ drop function if exists public.app_hero_save(text, jsonb, bigint);
 create or replace function public.app_hero_save(p_id text, p_data jsonb, p_base bigint default 0, p_pic text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_cur bigint; v_old jsonb; v_oldpic text; v_last timestamptz; v_rev bigint; v_fmt int; v_conf boolean := false;
-  v_face text; v_mark text; v_data jsonb;
+  v_face text; v_mark text; v_data jsonb; v_ch text;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
   if p_data is null or jsonb_typeof(p_data) <> 'object' or pg_column_size(p_data) > 500000 then raise exception 'bad data'; end if;
@@ -125,7 +163,7 @@ begin
   end if;
 
   if v_cur is null then
-    insert into public.app_heroes(id, data, fmt, pic) values (p_id, v_data, v_fmt, v_mark);
+    insert into public.app_heroes(id, data, fmt, pic) values (p_id, v_data, v_fmt, v_mark) returning ch into v_ch;
     v_rev := 1;
   else
     if coalesce(p_base, 0) <> v_cur then
@@ -133,7 +171,7 @@ begin
       insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_cur, v_old, 'conflict', v_oldpic);
     end if;
     v_rev := v_cur + 1;
-    update public.app_heroes set data = v_data, fmt = v_fmt, pic = v_mark, rev = v_rev, updated_at = now(), deleted_at = null where id = p_id;
+    update public.app_heroes set data = v_data, fmt = v_fmt, pic = v_mark, rev = v_rev, updated_at = now(), deleted_at = null where id = p_id returning ch into v_ch;
   end if;
   if v_face is not null then
     insert into public.app_hero_pics(hero_id, mark, pic) values (p_id, v_mark, v_face) on conflict do nothing;
@@ -152,13 +190,20 @@ begin
     delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
       and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
   end if;
-  return jsonb_build_object('rev', v_rev, 'conflict', v_conf);
+  return jsonb_build_object('rev', v_rev, 'conflict', v_conf, 'ch', v_ch);
 end $$;
 
--- Прочитать героя: {rev, data, updated_at} или null, если такого нет. Портрет на месте, как у прежней функции.
-create or replace function public.app_hero_load(p_id text)
+-- Прочитать героя: {rev, data, updated_at, ch} или null, если такого нет. Портрет на месте.
+-- p_rev — версия, которая уже есть у телефона: новее нет → {same: true, rev, ch} без героя.
+-- p_pic — отпечаток портрета, который у телефона уже есть: портрет тот же → герой без картинки и pic вместо неё.
+-- Прежнюю функцию с одним параметром убираем (две с одним именем сервер не различит); старые телефоны зовут новую так же.
+drop function if exists public.app_hero_load(text);
+create or replace function public.app_hero_load(p_id text, p_rev bigint default null, p_pic text default null)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('rev', rev, 'data', public.app_hero_full(id, data, pic), 'updated_at', updated_at)
+  select jsonb_build_object('rev', rev, 'ch', ch) || case
+    when rev = p_rev then jsonb_build_object('same', true)
+    when pic = p_pic then jsonb_build_object('data', data, 'pic', pic, 'updated_at', updated_at)
+    else jsonb_build_object('data', public.app_hero_full(id, data, pic), 'updated_at', updated_at) end
   from public.app_heroes where id = p_id and deleted_at is null
 $$;
 
@@ -177,14 +222,17 @@ begin
 end $$;
 
 -- снаружи видны только три функции для приложения
+revoke all on function public.app_new_ch() from public, anon, authenticated;
+revoke all on function public.app_ring(text, bigint) from public, anon, authenticated;
+revoke all on function public.app_hero_rang() from public, anon, authenticated;
 revoke all on function public.app_pic_mark(text) from public, anon, authenticated;
 revoke all on function public.app_pic_in(jsonb) from public, anon, authenticated;
 revoke all on function public.app_hero_full(text, jsonb, text) from public, anon, authenticated;
 revoke all on function public.app_hero_save(text, jsonb, bigint, text) from public;
-revoke all on function public.app_hero_load(text) from public;
+revoke all on function public.app_hero_load(text, bigint, text) from public;
 revoke all on function public.app_hero_delete(text) from public;
 grant execute on function public.app_hero_save(text, jsonb, bigint, text) to anon, authenticated;
-grant execute on function public.app_hero_load(text) to anon, authenticated;
+grant execute on function public.app_hero_load(text, bigint, text) to anon, authenticated;
 grant execute on function public.app_hero_delete(text) to anon, authenticated;
 
 -- сервер сразу узнаёт новый вид функций

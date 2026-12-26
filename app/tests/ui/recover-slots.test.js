@@ -23,14 +23,18 @@ test('волшебник выбирает, какие ячейки вернут�
   await page.evaluate(() => { const A = /** @type {any} */ (window).APP_SHEET; A.ctx.play({ t: 'rest.short' }); A.redraw(); });
   await page.locator('.ft-card[data-act="arcane-recovery"]').click();
   await page.locator('.drawer .use-btn').click();
-  const ask = page.locator('.app-notice-card'), more = (/** @type {string} */ n) => ask.locator('.is-step', { hasText: n }).locator('.k-step').last(), go = ask.locator('.cq-main');
+  const ask = page.locator('.app-notice-card'), more = (/** @type {string} */ n) => ask.locator('.fx-row').filter({ has: page.getByText(n, { exact: true }) }).locator('.k-step').last(), go = ask.locator('.cq-main');
   await ask.waitFor();
   assert.ok(await go.isDisabled(), 'ничего не выбрано');
-  await more('V круг').click();
-  await more('V круг').click();
+  // в строке сами ячейки с кругом, а не слова: пустые возвращаются на глазах (Алексей 2026-12-26)
+  const cells = (/** @type {string} */ n) => ask.locator('.fx-row').filter({ has: page.getByText(n, { exact: true }) }).locator('.pip.is-new');
+  assert.equal(await cells('V').count(), 0);
+  await more('V').click();
+  await more('V').click();
+  assert.equal(await cells('V').count(), 2, 'вернутся две ячейки V круга');
   // 20 уровень: сумма до 10, добавить больше нечего
-  assert.ok(await more('I круг').first().isDisabled());
-  assert.ok(await more('V круг').isDisabled());
+  assert.ok(await more('I').isDisabled());
+  assert.ok(await more('V').isDisabled());
   assert.match(await go.innerText(), /10 из 10/);
   await go.click();
   await page.locator('.drawer-layer').waitFor({ state: 'hidden' });

@@ -22,7 +22,7 @@ export function memKV(o = {}) {
   };
 }
 
-/** Сервер в памяти, ведёт себя как app_hero_save / app_hero_load. */
+/** Сервер в памяти, ведёт себя как app_hero_save / app_hero_load. ch(id) — канал героя, rings — кто слышит звонки. */
 export function memCloud() {
   /** @type {Map<string, {rev: number, data: any}>} */
   const rows = new Map();
@@ -33,10 +33,19 @@ export function memCloud() {
   const held = [];
   let hold = false;
   const gate = () => (hold ? new Promise((r) => held.push(() => r(undefined))) : Promise.resolve());
+  const ch = (/** @type {string} */ id) => 'app-' + id + id;
+  /** @type {Set<(ch: string, v: number) => void>} */
+  const rings = new Set();
+  const put = (/** @type {string} */ id, /** @type {{rev: number, data: any}} */ row) => {
+    rows.set(id, row);
+    for (const f of rings) f(ch(id), row.rev);
+  };
   return {
     rows,
     history,
     st,
+    ch,
+    rings,
     /** задержать ответы сервера, пока не вызовут release() */
     hold() {
       hold = true;
@@ -57,19 +66,20 @@ export function memCloud() {
         if (!row) {
           rows.set(id, { rev: 1, data });
           history.push({ id, rev: 1, data, why: 'new' });
-          return { ok: true, rev: 1, conflict: false };
+          return { ok: true, rev: 1, conflict: false, ch: ch(id) };
         }
         const conflict = (base || 0) !== row.rev;
         if (conflict) history.push({ id, rev: row.rev, data: row.data, why: 'conflict' });
-        rows.set(id, { rev: row.rev + 1, data });
-        return { ok: true, rev: row.rev + 1, conflict };
+        put(id, { rev: row.rev + 1, data });
+        return { ok: true, rev: row.rev + 1, conflict, ch: ch(id) };
       },
-      async load(id) {
+      async load(id, have) {
         st.calls++;
         await gate();
         if (!st.online) return { ok: false, why: 'нет сети' };
         const row = rows.get(id);
-        return row ? { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)) } : { ok: true, found: false };
+        if (row && row.rev === have?.rev) return { ok: true, found: true, rev: row.rev, hero: null, same: true, ch: ch(id) };
+        return row ? { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)), ch: ch(id) } : { ok: true, found: false };
       },
       async remove(id) {
         st.calls++;
@@ -101,7 +111,7 @@ export function manualTime(t0 = 1_000_000) {
     /** @param {number} ms */
     tick(ms) {
       t += ms;
-      for (const [id, x] of [...timers]) if (x.at <= t) {
+      for (const [id, x] of [...timers]) if (x.at <= t && timers.has(id)) { // снятый соседом уже не сработает, как в браузере
         timers.delete(id);
         x.fn();
       }
