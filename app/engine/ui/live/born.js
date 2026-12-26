@@ -21,7 +21,9 @@ function pieces(app) {
   const all = new Set();
   const into = (/** @type {Element} */ n) => {
     const r = n.getClientRects()[0];
-    if (!r || r.bottom < 0 || r.top > innerHeight || n.matches('.live-fx, .vit-hp')) return;
+    if (n.matches('.live-fx, .vit-hp')) return;
+    if (!r) { if (getComputedStyle(n).display === 'contents') for (const x of n.children) into(x); return; }
+    if (r.bottom < 0 || r.top > innerHeight) return;
     if (whole(n)) { if (r.width > 3 && r.height > 3) all.add(/** @type {HTMLElement} */ (n)); } else for (const x of n.children) into(x);
   };
   for (const n of app.querySelectorAll(ROOTS)) if (!n.parentElement?.closest(ROOTS)) into(n);
@@ -49,8 +51,10 @@ export const born = {
         // жила идёт с изгибом и по дороге чуть дрожит, как корень
         const pts = Array.from({ length: 25 }, (_, i) => { const q = i / 24, b = Math.sin(q * Math.PI) * side + Math.sin(q * 11 + side) * 3.4 * Math.sin(q * Math.PI); return [c.x + dx * q - dy / d * b, c.y + dy * q + dx / d * b]; });
         const at = B1 + 30 + rnd(0, 60), hit = at + 150 + 560 * Math.min(1, d / far) ** .8;
-        return { n, p, dx: dx / d, dy: dy / d, pts, at, hit, up: false, show: S.hide(n), w: rnd(2.2, 3.8) };
+        return { n, p, dx: dx / d, dy: dy / d, pts, at, hit, up: false, show: S.hide(n), w: rnd(2.2, 3.8), bare: false };
       });
+      // на компьютере деталей под сотню: жила к каждой второй, иначе вместо корней выходит шерсть
+      if (list.length > 56) list.forEach((x, i) => { x.bare = i % 2 > 0; });
       const beat = (/** @type {number} */ t, /** @type {number} */ at) => { const s = t - at; return s < 0 || s > 420 ? 0 : s < 70 ? -s / 70 * .13 : s < 170 ? mix(-.13, .17, (s - 70) / 100) : .17 * Math.exp(-(s - 170) / 80) * Math.cos((s - 170) / 46); };
       const heart = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ w, /** @type {number} */ sx, /** @type {number} */ sy) => { const h = w * home.h / home.w; if (pic) g.drawImage(pic, x - w * sx / 2, y - h * sy / 2, w * sx, h * sy); };
       let hit = false, one = false, sat = false;
@@ -66,7 +70,7 @@ export const born = {
         g.lineCap = 'round'; g.lineJoin = 'round';
         for (const x of list) {
           const head = out(part(t, x.at, x.hit), 1.5), tail = inn(part(t, x.hit + 40, x.hit + 330), 1.5);
-          if (head > 0 && tail < 1) for (const [col, k] of /** @type {[string, number][]} */ ([['rgba(74, 12, 22, .85)', 1.9], ['#c23a3f', 1], ['#ffc794', .34]])) {
+          if (!x.bare && head > 0 && tail < 1) for (const [col, k] of /** @type {[string, number][]} */ ([['rgba(74, 12, 22, .85)', 1.9], ['#c23a3f', 1], ['#ffc794', .34]])) {
             const a = Math.floor(tail * 24), b = head * 24;
             g.strokeStyle = col;
             for (let i = a; i < b; i++) { const p = x.pts[i], q = x.pts[i + 1], f = Math.min(1, b - i); g.lineWidth = x.w * k * (1 - i / 34); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(mix(p[0], q[0], f), mix(p[1], q[1], f)); g.stroke(); }
