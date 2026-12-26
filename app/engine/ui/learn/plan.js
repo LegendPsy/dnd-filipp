@@ -73,7 +73,7 @@ export function classDoor(cls) {
   const own = CLASS[cls], add = SHARE[cls], id = 'cls-' + cls;
   const part = (/** @type {string} */ k, /** @type {string} */ w, /** @type {string} */ n, /** @type {Lesson[]} */ lessons) => short({ id: `${id}-${k}`, n, s: '', cls, lessons }, w, id);
   const list = [
-    part('own', 'Умения', `Умения ${WHOSE[cls]}`, [...own.lessons, ...shared(add.base)]),
+    part('own', 'Умения', `Умения ${WHOSE[cls]}`, [...shared(add.lead), ...own.lessons, ...shared(add.base)]),
     part('subs', 'Подкласс', `Подклассы ${WHOSE[cls]}`, [...(own.subs || []), ...shared(add.subs)]),
     part('magic', 'Магия', `Магия ${WHOSE[cls]}`, shared(add.magic)),
     part('beings', add.beings?.some(([x]) => x === 'form') ? 'Облики' : 'Призыв', 'Облики и призванные', shared(add.beings)),

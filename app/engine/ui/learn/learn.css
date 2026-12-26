@@ -99,6 +99,7 @@ html:root body .lr-help > .go { flex: 1; width: auto; margin: 0; }
 html:root body .lr-name { appearance: none; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--c-ink); text-align: left; }
 .lr-name > b { font: 600 15px/1.2 var(--f-text); }
 .lr-name > small, .lr-more small { display: block; margin-top: 3px; font: 500 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.lr-name > b:not(:last-child) { display: block; padding-top: 7px; }
 .lr-name > small { margin-bottom: 7px; color: var(--c-accent); }
 .lr-step.is-done:not(.is-open) .lr-name > b { color: var(--c-ink-soft); }
 .lr-more { grid-column: 2; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s cubic-bezier(.2, .8, .3, 1), visibility 0s .22s; }
