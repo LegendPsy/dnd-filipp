@@ -375,7 +375,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * head — плитка стоит под шапкой своего хозяина (карточка запаса, карточка вещи): то, что шапка уже показывает
  * (имя вещи, остаток запаса), на плитке не повторяется.
  * @param {any} ctx
- * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean, gist?: string} | {kind: 'ware', rec: any} | {kind: 'being', c: any} | {kind: 'opt', id: string, n: string, gist?: string}} x
+ * @param {{kind: 'spell', rec: any, sp?: any, srcs?: any[], cost?: string} | {kind: 'act', act: any, cost?: string, head?: string} | {kind: 'feat', f: any} | {kind: 'book', rec: any} | {kind: 'item', it: any} | {kind: 'sum', s: any, a: any, basic?: boolean, gist?: string} | {kind: 'ware', rec: any} | {kind: 'being', c: any, own?: {ac?: number, hp?: number}} | {kind: 'opt', id: string, n: string, gist?: string}} x
  *   sum — атака, действие или общее действие призванного (раздел «Призванные»);
  *   в списках выбора (picks.js): ware — вещь из правил, being — существо, opt — вариант, у которого есть только имя и пара слов
  * @returns {Tile}
@@ -461,8 +461,10 @@ function tileWhat(ctx, x) {
     const c = x.c;
     // хиты, КД и чем двигается: по этому облик и спутника выбирают (полёт и плавание впереди: они решают)
     const move = Object.keys(MOVE_WORDS).filter((k) => c.speed?.[k] > 0).map((k) => `${MOVE_WORDS[k]} ${c.speed[k]}`);
+    // числа для этого героя, если их посчитали; формулу из книги («13 + pb») на плитку не пишем
+    const hp = x.own?.hp || c.hpAvg, ac = x.own?.ac || (typeof c.ac === 'number' ? c.ac : 0);
     return { kind: 'being', id: c.id, n: c.n, lvl: 0, cost: '',
-      gist: [c.hpAvg ? num(c.hpAvg) + ' ' + plural(c.hpAvg, 'хит', 'хита', 'хитов') : '', c.ac ? `КД ${c.ac}` : '', ...move].filter(Boolean).join(' · '),
+      gist: [hp ? num(hp) + ' ' + plural(hp, 'хит', 'хита', 'хитов') : '', ac ? `КД ${ac}` : '', ...move].filter(Boolean).join(' · '),
       res: null, pay: [], spent: false, glyph: beingGlyph(c.id, c.type) };
   }
   if (x.kind === 'opt') return { kind: 'opt', id: x.id, n: x.n, lvl: 0, cost: '', gist: x.gist || '', res: null, spent: false };

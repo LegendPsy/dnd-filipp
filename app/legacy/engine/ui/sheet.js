@@ -385,7 +385,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b, _c, _d, _e;
+            var _a, _b, _c, _d;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -421,15 +421,14 @@ export function mountSheet(root, opts) {
                 sheet = derive(j.hero, rules);
                 live.did(cmd, hasDice(r.events));
                 glass.take(j.hero, cmd.t === 'undo');
-                (_a = opts.learn) === null || _a === void 0 ? void 0 : _a.did(cmd);
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
                 pipsLive(app, cmd);
-                if (((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.surgeAsk) && surgeWay() !== 'self') {
+                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
                     setTimeout(surgeWatch, 420);
                 }
-                (_d = opts.onStep) === null || _d === void 0 ? void 0 : _d.call(opts, j);
+                (_c = opts.onStep) === null || _c === void 0 ? void 0 : _c.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
                 const win = rollWin();
@@ -438,7 +437,7 @@ export function mountSheet(root, opts) {
                         pending.after = j;
                     if (sess)
                         sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
-                    (_e = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _e === void 0 ? void 0 : _e.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_d = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _d === void 0 ? void 0 : _d.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
@@ -574,7 +573,6 @@ export function mountSheet(root, opts) {
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || typing(),
         touched,
         adopt(j2, cmds) {
-            var _a;
             const before = { hero: j.hero, sheet };
             j = j2;
             sheet = derive(j.hero, rules);
@@ -582,7 +580,6 @@ export function mountSheet(root, opts) {
                 return;
             for (const cmd of cmds) {
                 live.did(cmd);
-                (_a = opts.learn) === null || _a === void 0 ? void 0 : _a.did(cmd);
                 panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
             }
             party.touch();

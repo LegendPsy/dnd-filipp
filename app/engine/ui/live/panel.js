@@ -61,6 +61,9 @@ export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.
 /** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
 export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
 
+/** Плитка видна, но край шторки её срезал. @param {HTMLElement} host @param {HTMLElement} n */
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
+
 /**
  * Копия детали на слое сцены: летит сама вещь, а не рисунок похожей. Плитка одета стилями своего места, поэтому с неё
  * снимок; знаки малы и просты, им хватает копии разметки. @param {Stage} S @param {Element} n
@@ -265,7 +268,7 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
+ * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any, host: HTMLElement) => boolean, rules?: any, wide?: () => boolean}} o
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
@@ -275,7 +278,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   let inside = false;
   // плитки окон (выбор стихии, облика, цели) не в счёт: это тот же шаг дела, а нажали его раньше
   const PAGE = '.sheet-pane, .side-layer, .mg-layer';
-  /** Шторка нажатой плитки: на странице «Умения» широкого экрана рядом открыты обе. @type {HTMLElement | null} */
+  /** Шторка нажатой плитки: на компьютере по бокам стоят обе. @type {HTMLElement | null} */
   let mine = null;
   const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
   app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
@@ -293,9 +296,12 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       const d = deedOf(a, b, cmd);
       if (!d) return;
       const own = named(host, d, a, b, cmd);
-      if (!own || big(a, b, cmd)) return;
+      if (!own || big(a, b, cmd, host)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
-      if (wide?.() && (!inside || !inView(host, own))) return;
+      if (wide?.() && !inside) return;
+      // нажали плитку, срезанную краем: выехала целиком, на ней и играть
+      if (inside && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
+      if (wide?.() && !inView(host, own)) return;
       const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
