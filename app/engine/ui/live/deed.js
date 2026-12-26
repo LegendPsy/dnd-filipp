@@ -5,16 +5,20 @@
 // Эффект последний в списке: у чего есть своё большое событие листа (призыв, облик, отдых, лечение), то и играет.
 
 import { stage, oldParts, holdParts, press, warm, seen } from './kit.js';
-import { SCENE, deedOf, named, tileFor } from './panel.js';
+import { hpOf } from './body.js';
+import { SCENE, counts, deedOf, named, tileFor } from './panel.js';
 import { pressed } from './ties.js';
+import { PART_WAYS } from './parts/index.js';
 
+/** Свой рисунок у дела есть. @param {any} cmd */
+const mine = (cmd) => !!PART_WAYS[cmd.spell || cmd.act];
 const PARTS = '.ft-card, .ft-now, .tk-slot, .ps-bar', KINDS = ['act', 'wait', 'pay'];
 
 /** @type {import('./live.js').Effect} */
 export const deed = {
   id: 'tile.deed',
-  when: ({ a, b, cmds, dice, tap, app }) => {
-    const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && !dice && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
+  when: ({ a, b, cmds, dice, tap, app, rules }) => {
+    const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
     if (named(pane, d, a, b, cmd)) return { d };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap } } : null;
@@ -30,5 +34,15 @@ export const deed = {
       if (now && turn) now.turn = () => { if (!now.on) { turn(); press(S, now.n, .5); warm(S, now.n); } };
       SCENE[/** @type {'act' | 'wait' | 'pay'} */ (d.kind)]({ S, g: S.g, host, tile, h, d, rules });
     } };
+  },
+};
+
+/** Дело само дало хиты или временные хиты, и у него есть свой рисунок (доспех Агатиса, чудо-ягода): играет он, а не общее «прибавилось».
+ * Стоит раньше общих событий сердца. @type {import('./live.js').Effect} */
+export const gift = {
+  ...deed,
+  when: (n) => {
+    const cmd = [...n.cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), x = hpOf(n.a), y = hpOf(n.b);
+    return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur) ? deed.when(n) : null;
   },
 };

@@ -136,6 +136,8 @@ const panes = typeof document === 'undefined' ? null : /** @type {HTMLCollection
 const ALIVE = 6;
 /** Как часто смотреть, не закрыло ли плитку окном: под окном вещество стоит. */
 const LOOK = 300;
+/** До какого мига ждать новое вещество: сцена держит прежний вид плитки, холста на листе ещё нет, и уснуть сейчас значит не показать его. */
+let lit = 0;
 let raf = 0, nap = 0, quickAt = 0, slowAt = 0, looked = 0;
 /** Наливается прямо сейчас: дорисовать до конца, где бы плитка ни была. @param {Pane} n @param {number} now */
 const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 100); };
@@ -154,10 +156,12 @@ function frame(now) {
     if (!n.done || (alive && (fast ? quick : slow))) n.done = face(n, now);
     if (alive) next = Math.min(next, fast ? QUICK : SLOW);
   }
+  // эффект ждёт, пока закроют окно броска (live.js), сколько бы его ни держали открытым
+  if (now < lit && document.querySelector('.sheet[data-live]')) lit = Math.max(lit, now + 3000);
   // стоп-кадр: рисовать дальше нечего, новая плитка разбудит сама
   if (list.length && can()) rest(next);
   // ни одной на виду (закрыта вкладка, открыта другая): проверять изредка
-  else if (panes.length || calls.size) rest(150);
+  else if (panes.length || calls.size || now < lit) rest(150);
 }
 /** Проснуться к нужному кадру экрана, а до него не работать вовсе. @param {number} ms */
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
@@ -202,7 +206,7 @@ export function mountGlass(app) {
       const now = litOf(hero), old = was;
       was = now;
       if (!old || !can()) return;
-      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else fresh.set(id, 0); }
+      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else { fresh.set(id, 0); lit = performance.now() + 9000; kick(); } }
       for (const id of old) if (!now.has(id)) { fresh.delete(id); if (!quiet) blow(app, id); }
     },
   };

@@ -20,9 +20,9 @@ import { fxStage } from '../../roll-fx/stage.js';
 /** @typedef {Spot & {el: HTMLElement}} Tile */
 /**
  * @typedef {{S: Stage, F: import('../../roll-fx/stage.js').Fx, lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, view: Spot, list: Tile[], from: Spot, me: Tile, c: {x: number, y: number}, k: number,
- *   pull: (x: number, y: number, out: number) => [number, number, number], gaps: (g: CanvasRenderingContext2D, f: () => void) => void, near: (x: number, y: number, skip?: Tile[]) => Tile | undefined}} World
+ *   pull: (x: number, y: number, out: number) => [number, number, number], gaps: (g: CanvasRenderingContext2D, f: () => void) => void, near: (x: number, y: number, skip?: Tile[]) => Tile | undefined, opts?: any}} World
  *   lo, hi — холсты под кольцами: нижний и верхний; from — откуда вылетело; me — с кем случается заклинание на себя; c — куда сойдутся
- *   кольца; k — во сколько раз поле больше телефона; pull — где точка, когда её втягивает (out — мс с начала втягивания; третье число — доля пути)
+ *   кольца; k — во сколько раз поле больше телефона; pull — где точка, когда её втягивает (out — мс с начала втягивания; третье число — доля пути); opts — что выбрали, накладывая (вид стихии)
  */
 /** @typedef {{ms: number, begin?: () => void, step: (t: number, out: number) => void}} Play begin — первый миг: до него лист не тронут (в шторке сперва летит ячейка); ms — когда кольца пойдут ловить; out меньше нуля — ещё не ловят */
 /** @typedef {(w: World) => Play} Scene */

@@ -18,6 +18,7 @@ const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 /** @type {import('./live.js').Effect} */
 export const focusOn = {
   id: 'ties.focus',
+  keep: true,
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
   pre: ({ app }) => oldParts(app, SPENT),
   post: ({ app, rules, cmds, tap }, { id }, was) => {
@@ -36,8 +37,9 @@ export const focusOn = {
  * @param {HTMLElement} app @param {string[]} ids имя заклинания и вещи, из которой оно вышло @returns {HTMLElement | null}
  */
 export function pressed(app, ids) {
+  // пока карточка броска уходит, лист под ней нажатий не слышит, и точка достаётся самому приложению: плитку это не закрывает
   const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
-  const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
+  const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && (n.contains(top) || top === app); };
   return q ? /** @type {HTMLElement | null} */ ([...app.querySelectorAll(q)].find(open) || null) : null;
 }
 

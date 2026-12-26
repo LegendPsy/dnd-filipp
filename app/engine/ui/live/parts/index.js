@@ -13,6 +13,7 @@
 // Одно имя в двух местах, рисунок взаймы или сцена без проверки: падает tests/ui/live-parts.test.js или проверка самой части.
 import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
+import * as circle1 from './circle1.js';
 import * as surgeA from './surge-a.js';
 import * as surgeB from './surge-b.js';
 
@@ -21,6 +22,7 @@ import * as surgeB from './surge-b.js';
 export const PARTS = [
   first,
   cantrips,
+  circle1,
   surgeA,
   surgeB,
 ];

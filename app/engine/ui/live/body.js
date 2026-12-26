@@ -20,7 +20,7 @@ import { fallChips, wound, woundType } from './wounds.js';
 /** @typedef {import('./live.js').Shot} Shot */
 /** @typedef {import('./kit.js').Stage} Stage */
 /** Хиты того тела, что сейчас на листе. @param {Shot} s */
-const hpOf = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp) || { cur: 0, temp: 0 };
+export const hpOf = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp) || { cur: 0, temp: 0 };
 const same = (/** @type {Shot} */ a, /** @type {Shot} */ b) => (a.hero.state?.form?.id || '') === (b.hero.state?.form?.id || '');
 const paneOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement} */ (app.querySelector('.sheet-pane'));
 
