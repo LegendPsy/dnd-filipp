@@ -10,6 +10,7 @@ import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
+import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
@@ -51,15 +52,18 @@ export function openMake(root) {
  */
 export async function openSheet(root, id) {
   const rules = makeRules(rules2014());
-  const env = envOf(() => { if (s) show(); });
+  // пока идёт урок, лист игрока не показываем: он вернётся на место сам
+  const env = envOf(() => { if (s && !learn.busy) show(); });
+  const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   const s = await openHero(id, env);
   if (!s) return false;
   bindPage(s, window);
 
-  function show() {
-    if (!s) return;
-    mountSheet(root, {
-      hero: s.journal.hero, rules, onStep: (j) => s.commit(j),
+  /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */
+  function show(tab) {
+    if (!s) return null;
+    return mountSheet(root, {
+      hero: s.journal.hero, rules, learn, ...(tab ? { tab, journal: s.journal } : {}), onStep: (j) => s.commit(j),
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере

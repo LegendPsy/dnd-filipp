@@ -42,7 +42,7 @@ export function mountWide(app, ctx, o) {
         if (wide() !== 'port' && wide() !== 'land')
             return;
         const t = (e.target);
-        if (t.closest('.drawer-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling())
+        if (t.closest('.drawer-layer, .lv-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling())
             return;
         setHand(e.clientX > pane.getBoundingClientRect().right + 4 ? 'l' : 'r');
     }, true);

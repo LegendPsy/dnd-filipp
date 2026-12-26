@@ -493,11 +493,13 @@ export function mountMagic2(app, ctx) {
         app.append(layer);
     };
     const show = () => {
+        var _a;
         if (docked)
             return;
         if (peeked) {
             peeked = false;
             open = true;
+            (_a = ctx.learn) === null || _a === void 0 ? void 0 : _a.did({ t: 'shade' });
             layer.classList.add('is-open');
             return;
         }

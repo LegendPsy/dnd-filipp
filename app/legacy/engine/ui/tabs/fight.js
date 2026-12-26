@@ -52,7 +52,7 @@ import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
-import { concSign, dmgPart, linkDesc } from '../marks.js';
+import { concSign, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
@@ -60,7 +60,7 @@ import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
 import { actsOf } from '../drawer.js';
 import { startBtn, deedBtn, softBtn } from '../kit.js';
-import { settle, setPicked, tray } from '../picks.js';
+import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
@@ -1618,7 +1618,14 @@ function hurtPart(ctx, box, done) {
     const defNote = el('p', 'drawer-text ft-def');
     const showDef = () => defenseInto(ctx, defNote, type ? defenseWords(ctx.sheet, type, 'before') : 'Вид урона важен для сопротивлений: не помните — не выбирайте.');
     const defOf = (k) => ['imm', 'res', 'vuln'].find((x) => { var _a, _b; return (_b = (_a = ctx.sheet.defense) === null || _a === void 0 ? void 0 : _a[x]) === null || _b === void 0 ? void 0 : _b.includes(k); });
-    box.append(modeSwitch(Object.entries(DAMAGE).map(([k, n]) => { const p = dmgPart(k, n), def = defOf(k); return def ? { ...p, data: { ...p.data, def } } : p; }), type, (k) => { type = k; showDef(); ward === null || ward === void 0 ? void 0 : ward(); }, { label: 'Вид урона', hide: true, off: true, key: 'dmg', cols: 3 }));
+    const defWord = (k) => ({ imm: 'иммунитет: урона нет', res: 'сопротивление: вдвое', vuln: 'уязвимость: вдвое больше' }[defOf(k) || ''] || '');
+    const kinds = dmgPicks(Object.keys(DAMAGE), { label: 'Вид урона', gist: defWord, set: (k, on) => { type = on ? k : undefined; showDef(); ward === null || ward === void 0 ? void 0 : ward(); } });
+    for (const b of ([...kinds.children])) {
+        const d = defOf(String(b.dataset.dmg));
+        if (d)
+            b.dataset.def = d;
+    }
+    box.append(kinds);
     showDef();
     box.append(defNote);
     let dex;

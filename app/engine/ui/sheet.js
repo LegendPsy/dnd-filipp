@@ -84,6 +84,7 @@ import { wide } from './wide-mode.js';
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
+ * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<boolean>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
@@ -139,6 +140,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
+ *           learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
@@ -147,7 +149,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
 export function mountSheet(root, opts) {
   enablePress(document);
   const rules = opts.rules;
-  let j = journal(opts.hero);
+  let j = opts.journal || journal(opts.hero);
   let adv = 0;
   let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
 
@@ -503,7 +505,7 @@ export function mountSheet(root, opts) {
       const adv0 = adv;
       const ord0 = cont ? cont.ord : new Map();
       const now = Date.now();
-      const r = noMemo ? play(j, cmd, rules, { now }) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
+      const r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
       if (!r.no) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
         if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
@@ -518,6 +520,7 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd);
+        opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
@@ -619,6 +622,7 @@ export function mountSheet(root, opts) {
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
+    learn: opts.learn,
     // вид нижних вкладок («Настройки»): монетки или все сразу
     get coins() { return coins; },
     setCoins(/** @type {boolean} */ on) {
@@ -829,20 +833,34 @@ export function mountSheet(root, opts) {
   const hasDice = (events) => (events || []).some((e) => e.t === 'roll' && e.dice?.length);
   /** @typedef {{d: number, v: number}} Draw число, которое взяло ядро: грани и что выпало */
   /**
+   * Кубик этого просчёта: честный. Только в уроке «Обучения» (opts.dice) у каждого кубика по порядку заданное число,
+   * чтобы слова урока совпали с тем, что выпало. from — с какого числа ряда начать (переброс берёт следующее).
+   */
+  const tosser = (from = 0) => {
+    /** @type {Record<number, number>} */
+    const n = {};
+    return (/** @type {number} */ sides) => {
+      n[sides] = (n[sides] ?? from - 1) + 1;
+      const row = opts.dice?.[sides];
+      return row ? row[Math.min(n[sides], row.length - 1)] : 1 + uniform(sides);
+    };
+  };
+  /**
    * Сыграть команду на известных числах, дальше честный crypto. feed — числа по порядку, как их брало ядро, или память
    * по виду кости (грани → числа по порядку). @param {any} jj @param {any} cmd @param {Draw[] | Record<number, number[]>} feed
    * @param {number} now @param {Draw[]} [took] сюда — какие числа ядро взяло
    */
-  const playFeed = (jj, cmd, feed, now, took) => {
+  const playFeed = (jj, cmd, feed, now, took, from = 0) => {
     const line = Array.isArray(feed) ? [...feed] : null;
     const q = new Map(Array.isArray(feed) ? [] : Object.entries(feed).map(([d, v]) => [Number(d), [...v]]));
     if (took) took.length = 0;
+    const toss = tosser(from);
     return play(jj, cmd, rules, {
       now,
       src: (/** @type {number|undefined} */ n) => {
         if (!n) return cryptoSource();
         const f = line ? (line[0]?.d === n ? line.shift()?.v : undefined) : q.get(n)?.shift();
-        const v = f ?? 1 + uniform(n);
+        const own = toss(n), v = f ?? own;
         took?.push({ d: n, v });
         return v - 1;
       },
@@ -956,14 +974,16 @@ export function mountSheet(root, opts) {
     let r = null;
     for (let n = 0; n < 400; n++) {
       let i = 0;
+      const toss = tosser();
       r = play(jj, cmd, rules, {
         now,
         src: (/** @type {number|undefined} */ sides) => {
           if (!sides) return cryptoSource();
           let f = feed[i];
+          const own = toss(sides);
           if (!f || f.d !== sides) {
             feed.length = i;
-            f = feed[i] = { d: sides, v: 1 + uniform(sides) };
+            f = feed[i] = { d: sides, v: own };
           }
           i++;
           return f.v - 1;

@@ -574,6 +574,7 @@ export function mountMagic2(app, ctx) {
       // уже выглядывает за пальцем: только сменить состояние в этом же кадре
       peeked = false;
       open = true;
+      ctx.learn?.did({ t: 'shade' });
       layer.classList.add('is-open');
       return;
     }

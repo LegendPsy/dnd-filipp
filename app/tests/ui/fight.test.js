@@ -192,7 +192,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // Меня ранили: 9 огнём, у тифлинга сопротивление огню — 4; хиты 32 → 28
   await page.tap('.vit-hp');
   await page.fill('.drawer .fld-num', '9');
-  await page.tap('.drawer .mode-sw-b[data-dmg="fire"]');
+  await page.tap('.drawer .ft-card[data-dmg="fire"]');
   await page.tap('.drawer .go:has-text("Записать урон")');
   assert.match(String(await page.textContent('.drawer .ft-note')), /Получено 4/);
   // после урона ядро предлагает ответ: Адское возмездие (раз до отдыха, реакция)

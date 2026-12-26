@@ -1,9 +1,9 @@
 // Партия на сервере (engine/store/party.js): код из 6 знаков (русские двойники понимаются), карточка героя без секретов,
-// ответы сервера → {ok, party, no}. Сервер понарошку повторяет tools/sql/app-party.sql (stand/sheet/party-fake.js).
+// ответы сервера → {ok, party, no}. Сервер понарошку повторяет tools/sql/app-party.sql (engine/ui/learn/party-fake.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { makeParty, normCode, showCode, cardOf } from '../../engine/store/party.js';
-import { fakePartyServer } from '../../stand/sheet/party-fake.js';
+import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
 

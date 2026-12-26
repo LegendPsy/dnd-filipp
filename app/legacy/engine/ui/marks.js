@@ -511,8 +511,6 @@ export function dmgMark(el, type) {
     el.prepend(glyph(type));
     return el;
 }
-const DMG_SHORT = { necrotic: 'Некротика', psychic: 'Психика' };
-export const dmgPart = (type, n) => ({ v: type, n: DMG_SHORT[type] || n, ic: SVG[type] ? glyph(type) : null, data: { dmg: type } });
 export function condMark(el) {
     el.classList.add('mk-tag', 'mk-tag-cond');
     return el;

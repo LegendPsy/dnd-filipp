@@ -73,7 +73,7 @@ export function mountWide(app, ctx, o) {
   app.addEventListener('pointerdown', (e) => {
     if (wide() !== 'port' && wide() !== 'land') return;
     const t = /** @type {Element} */ (e.target);
-    if (t.closest('.drawer-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling()) return;
+    if (t.closest('.drawer-layer, .lv-layer, .r2-layer, .app-notice, .side-float, .tabbar, .card-hint') || rolling()) return;
     setHand(e.clientX > pane.getBoundingClientRect().right + 4 ? 'l' : 'r');
   }, true);
 

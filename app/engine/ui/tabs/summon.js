@@ -17,7 +17,7 @@ import { el, useBtn, say, sayMarked, vals, modeRow } from './parts.js';
 import { throwCard } from '../throw-card.js';
 import { spendMarkOf, spellReady } from './charges.js';
 import { dice } from './bag.js';
-import { dmgPart } from '../marks.js';
+import { dmgPicks } from '../picks.js';
 import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
   logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine,
@@ -372,7 +372,7 @@ function hpPart(ctx, box, x, st) {
   if (kinds.length) {
     const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
     box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
-    box.append(modeSwitch(kinds.map((/** @type {string} */ t) => dmgPart(t, DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)])), type, (t) => { type = t; }, { label: 'Вид урона', hide: true, off: true, key: 'dmg' }));
+    box.append(dmgPicks(kinds, { label: 'Вид урона', set: (t, on) => { type = on ? t : undefined; } }));
   }
   const go = deedBtn('Записать урон', () => {
     const n = Math.floor(Number(hurt.inp.value));

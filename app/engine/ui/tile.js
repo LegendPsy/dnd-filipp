@@ -804,7 +804,7 @@ export function actTile(a, onTap, o = {}) {
 export const allDmg = (ids) => ids.length > 0 && ids.every((id) => typeof id === 'string' && Object.hasOwn(DAMAGE, id));
 
 /** Вид урона, который выбирают или уже выбрали: главная плитка с его знаком и цветом. @param {string} type @param {() => void} onTap */
-export const dmgTile = (type, onTap) => tileEl({ kind: 'opt', id: type, n: DAMAGE[/** @type {keyof typeof DAMAGE} */ (type)] || type, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: type }, onTap);
+export const dmgTile = (type, onTap, gist = '') => tileEl({ kind: 'opt', id: type, n: DAMAGE[/** @type {keyof typeof DAMAGE} */ (type)] || type, lvl: 0, cost: '', gist, res: null, spent: false, dmg: type }, onTap);
 
 /**
  * Свободное место: та же плитка пунктиром. Сверху — чего нет, под ним — что сделать. Нажимать нечего — onTap пуст.
