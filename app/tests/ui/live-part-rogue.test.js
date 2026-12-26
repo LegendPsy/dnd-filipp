@@ -51,18 +51,22 @@ async function tap(page, re) {
   await any.first().waitFor();
   await ((await top.count()) ? top : any).last().click();
 }
+/** Лист, где кубик не ложится на 20 или 1: тогда исход известен сам, и окно не спрашивает «Попал / Мимо». @param {any} hero @param {string} tab @param {any} [o] */
+async function open(hero, tab, o) {
+  const x = await openAt(browser, server, hero, tab, o);
+  await x.page.evaluate(() => { let k = 0; const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (/** @type {any} */ a) => { if (!(a instanceof Uint32Array) || a.length !== 1) return real(a); a[0] = 10 + (k++ % 7); return a; }; });
+  return x;
+}
 /** Сцена нажатого дела началась и кончилась сама. Общий рисунок («действие кончилось») вместо неё не годится. @param {Page} page @param {string} say */
 async function plays(page, say) {
-  await page.waitForSelector('[data-live-panel], [data-live="tile.deed"]', { state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: своей сцены нет`));
+  await page.waitForSelector('[data-live-panel], [data-live]:not([data-live^="over."])', { state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: своей сцены нет`));
   await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: нажали, а эффект молчит`));
   await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 9000 });
 }
 /** Нажать плитку в правой шторке и пройти окно. @param {[string, string, string[], any?]} x @param {any} o @param {string} [wide] */
 async function press([id, sub, keys, state], o, wide) {
-  const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, sub, state), 'fight', o);
+  const { ctx, page, errors } = await open(rogueHero(17, sub, state), 'fight', o);
   if (wide) await page.waitForSelector(`.sheet[data-wide="${wide}"]`);
-  // кубик не должен лечь на 20 или 1: тогда исход известен сам, и окно не спрашивает «Попал / Мимо»
-  await page.evaluate(() => { let k = 0; const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (/** @type {any} */ a) => { if (!(a instanceof Uint32Array) || a.length !== 1) return real(a); a[0] = 10 + (k++ % 7); return a; }; });
   await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
   const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
   await tile.waitFor();
@@ -83,7 +87,7 @@ for (let i = 0; i < 3; i++) test(`умения плута: нажатые в п�
 
 // преимущество одно на одну проверку, и бросок его тут же тратит: дело сделано, а не отменено (12-26 играло «действие кончилось»)
 test('умения плута: элегантный манёвр с плитки «Боя» играет после своего же броска', async () => {
-  const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, 'swashbuckler'), 'fight', PHONE);
+  const { ctx, page, errors } = await open(rogueHero(17, 'swashbuckler'), 'fight', PHONE);
   await page.locator('.sheet-pane .ft-card[data-act="elegant-maneuver"]').click();
   for (const k of ['^Акробатика', '^Бросить', '^Готово']) await tap(page, k);
   await plays(page, 'elegant-maneuver');
@@ -103,7 +107,7 @@ test('умения плута: проверку проиграли, и маск�
 
 test('умения плута: «Метку засады» применили внутри удара, силок играет на рапире, а отменённую — нет', async () => {
   for (const [keys, want] of /** @type {[string[], boolean][]} */ ([[['^Метка засады', '^Применить', '^Бросить', '^Готово'], true], [['^Метка засады', '^Применить', '^Бросить', '^Отменить всё'], false]])) {
-    const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, 'scout'), 'fight');
+    const { ctx, page, errors } = await open(rogueHero(17, 'scout'), 'fight');
     await play(page, [{ t: 'fight.start' }]);
     await page.waitForTimeout(1800);
     await page.locator('.sheet-pane .ft-card[data-atk="r1"]:visible').first().click();
@@ -124,7 +128,7 @@ test('умения плута: вопрос духу платят душой, и
 
 test('умения плута: уклонился — удар проходит мимо сердца, не уклонился — обычная рана', async () => {
   for (const [dodge, fx] of /** @type {[boolean, string][]} */ ([[true, 'body.dodge'], [false, 'body.hurt']])) {
-    const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, 'thief'), 'fight');
+    const { ctx, page, errors } = await open(rogueHero(17, 'thief'), 'fight');
     assert.equal(await play(page, [{ t: 'hp.damage', n: 24, type: 'slash', ...(dodge ? { dodge: true, by: 'uncanny-dodge' } : {}) }]), fx);
     await plays(page, fx);
     assert.deepEqual(errors, []);

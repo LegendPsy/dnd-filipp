@@ -54,8 +54,8 @@ export const waits = (cmd, rules, b, next) => {
   const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
   return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || acts(b).some((x) => x.id === cmd.act));
 };
-/** Одноразовое умение потратил бросок этого шага. @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
-export const spent = (a, b, cmds, id) => !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
+/** Одноразовое умение потратил бросок этого шага («Отменить всё» возвращает лист без единой команды, это не трата). @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
+export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
 /** Умение, которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
