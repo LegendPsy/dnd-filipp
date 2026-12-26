@@ -8,7 +8,7 @@ const spell = (n) => () => /** @type {HTMLElement[]} */ ([...document.querySelec
 
 /** @type {Lesson[]} */
 export const MAGIC = [
-  { id: 'cast', n: 'Первое заклинание', s: 'Ячейки, круг на плитке, «Использовать»', first: ['atk:fire-bolt', 'spell:mage-armor'], hero: 'wizard', use: ['cast'],
+  { id: 'cast', n: 'Первое заклинание', s: 'Ячейки, круг на плитке, «Использовать»', first: ['atk:fire-bolt', 'spell:mage-armor'], hero: 'wizard',
     can: 'Римская цифра: какой нужен круг. Голубые клетки: сколько осталось. Нет цифры, значит, это заговор, он бесплатный.',
     steps: [
       read('Это ваши ячейки', 'Одна клетка, одно заклинание. Римская цифра сверху: круг, то есть сила.', slots),
@@ -52,7 +52,7 @@ export const MAGIC = [
       press('Оставить «Лунный луч»', 'Оставим луч'),
       shut(),
     ] },
-  { id: 'prep', n: 'Подготовка на день', s: 'Сменить заклинания после долгого отдыха', hero: 'wizard', use: ['prep.set'],
+  { id: 'prep', n: 'Подготовка на день', s: 'Сменить заклинания после долгого отдыха', hero: 'wizard',
     // чего вечером нет, стоит в «Действии» первым: выбранное утром видно и на маленьком телефоне
     set: (h) => { h.state.hp.cur = 14; h.state.slots = { used: { 1: 3, 2: 2, 3: 1 } }; h.prefs = { fight: { action: ['spell:sleep', 'atk:burning-hands', 'atk:scorching-ray', 'spell:invisibility', 'atk:l-quarterstaff', 'atk:fire-bolt', 'atk:magic-missile', 'atk:fireball', 'spell:mage-armor', 'spell:web'] } }; },
     can: 'Отдых, «Отдохнуть и сменить», отметили нужное. Так утром собирают день.',
@@ -98,7 +98,7 @@ const slotsAnywhere = () => (q('.mg-layer.is-open:not(.is-docked)') ? null : q(s
 
 /** @type {Lesson[]} */
 export const STATE = [
-  { id: 'onme', n: 'На меня наложили', s: '«Де/бафф»: помощь товарища и проклятие врага', hero: 'fighter', use: ['ill.on', 'eff.add'], dice: { 20: [11], 4: [3] },
+  { id: 'onme', n: 'На меня наложили', s: '«Де/бафф»: помощь товарища и проклятие врага', hero: 'fighter', dice: { 20: [11], 4: [3] },
     can: 'Услышали «я тебя благословил»: сразу в «Де/бафф». Дальше лист прибавляет сам.',
     steps: [
       QUIET,
@@ -114,7 +114,7 @@ export const STATE = [
       tap('Нажмите «Мимо»', has('.r2-step', 'Мимо')),
       ready(),
     ] },
-  { id: 'conds', n: 'Состояния', s: 'Отравлен, сбит с ног, напуган: отметить и снять', hero: 'fighter', use: ['cond.on'],
+  { id: 'conds', n: 'Состояния', s: 'Отравлен, сбит с ног, напуган: отметить и снять', hero: 'fighter',
     can: 'Отметили состояние один раз, и помеха, скорость и запреты учитываются в каждом броске.',
     steps: [
       QUIET,
@@ -151,7 +151,7 @@ export const REST = [
       read('Сказано, когда он вернётся', 'После короткого отдыха, после долгого или по слову мастера.', '.drawer.is-in .drawer-body .drawer-text'),
       shut('Закройте всё сразу'),
     ] },
-  { id: 'short', n: 'Короткий отдых', s: 'Кости хитов и умения, которые возвращаются за час', hero: 'fighter', use: ['rest.short'], dice: { 10: [6, 8] }, set: (h) => { h.state.hp.cur = 14; }, before: [{ t: 'use', act: 'second-wind' }],
+  { id: 'short', n: 'Короткий отдых', s: 'Кости хитов и умения, которые возвращаются за час', hero: 'fighter', dice: { 10: [6, 8] }, set: (h) => { h.state.hp.cur = 14; }, before: [{ t: 'use', act: 'second-wind' }],
     can: 'Час отдыха: бросили кости хитов, вернули часть умений. Отдыхайте чаще, чем кажется нужным.',
     steps: [
       read('Сейчас хитов 14 из 49', 'Запомните число.', heart),
@@ -167,7 +167,7 @@ export const REST = [
       read('Было 14, стало 34', 'Лист сам записал их вам.', heart),
       read('И «Второе дыхание» снова готово', 'Значок опять горит.', tile('Второе дыхание'), { sign: PAY }),
     ] },
-  { id: 'long', n: 'Долгий отдых', s: 'Что вернётся за ночь', hero: 'wizard', use: ['rest.long'], set: (h) => { h.state.hp.cur = 12; h.state.slots = { used: { 1: 3, 2: 2, 3: 1 } }; },
+  { id: 'long', n: 'Долгий отдых', s: 'Что вернётся за ночь', hero: 'wizard', set: (h) => { h.state.hp.cur = 12; h.state.slots = { used: { 1: 3, 2: 2, 3: 1 } }; },
     can: 'Одна кнопка вместо страницы правил: хиты, ячейки, умения, половина костей хитов.',
     steps: [
       read('Тяжёлый день: ячеек почти нет', 'Погасшие клетки потрачены.', slots),

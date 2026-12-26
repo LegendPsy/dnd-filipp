@@ -16,6 +16,8 @@ import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
+import { derive } from '../core/derive.js';
+import { summonMeta } from '../core/summons.js';
 import { deedBtn } from './kit.js';
 import { askActs } from './ask-box.js';
 export function formNow(ctx) {
@@ -246,7 +248,7 @@ export function creatureSheet(ctx, o) {
             const out = el('div', 'ft-note');
             const list = el('div', 'fm-out');
             box.append(out, list);
-            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go, loved: o.loved });
+            creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go, loved: o.loved, cmd: o.cmd });
         },
     });
 }
@@ -272,19 +274,32 @@ export function enterSheet(ctx, act, from) {
         },
     });
 }
+function beingNums(ctx, ids, cmd) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    const via = (cmd === null || cmd === void 0 ? void 0 : cmd.spell) || (cmd === null || cmd === void 0 ? void 0 : cmd.act) || (cmd === null || cmd === void 0 ? void 0 : cmd.via);
+    const spell = via ? ctx.rules.spells.get(via) : null;
+    const raw = (_a = spell === null || spell === void 0 ? void 0 : spell.summon) !== null && _a !== void 0 ? _a : (via ? (_c = (_b = ctx.rules.acts.get(via)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.summon : null);
+    if (!raw)
+        return new Map();
+    const slot = (_j = (_h = (_d = cmd.slot) !== null && _d !== void 0 ? _d : (_g = (_f = (_e = ctx.hero.state) === null || _e === void 0 ? void 0 : _e.sumRoll) === null || _f === void 0 ? void 0 : _f[via]) === null || _g === void 0 ? void 0 : _g.slot) !== null && _h !== void 0 ? _h : spell === null || spell === void 0 ? void 0 : spell.lvl) !== null && _j !== void 0 ? _j : 0;
+    const sum = ids.map((id) => ({ ...summonMeta(raw), uid: `see:${id}`, id, via, slot, hp: { cur: 0 } }));
+    const seen = derive({ ...ctx.hero, state: { ...ctx.hero.state, sum } }, ctx.rules).sum;
+    return new Map(seen.map((s) => { var _a; return [s.id, { ac: s.ac, hp: (_a = s.hp) === null || _a === void 0 ? void 0 : _a.max }]; }));
+}
 export function creatureChooser(ctx, out, ids, pick, o = {}) {
     const loved = o.loved ? lovedOf(ctx) : null;
+    const nums = beingNums(ctx, ids, o.cmd);
     const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
         .sort((a, b) => { var _a, _b; return ((_a = b.cr) !== null && _a !== void 0 ? _a : 0) - ((_b = a.cr) !== null && _b !== void 0 ? _b : 0) || String(a.n).localeCompare(String(b.n), 'ru'); });
     const acts = o.acts || pickActs();
     const mark = chooseOne(acts, { wait: 'Выберите существо', word: (c) => [o.go || 'Выбрать', c.n], run: (c) => pick(c.id) });
     const picks = recs.map((c) => {
-        const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => mark(t, c), { cls: 'gr-opt fm-c' });
+        const t = tileEl(tileOf(ctx, { kind: 'being', c, own: nums.get(c.id) }), () => mark(t, c), { cls: 'gr-opt fm-c' });
         t.dataset.creature = c.id;
-        return { el: loved ? withStar(ctx, t, c) : t, n: c.n, g: (loved === null || loved === void 0 ? void 0 : loved.has(c.id)) ? LOVED : crText(c.cr) };
+        return { el: loved ? withStar(ctx, t, c) : t, n: c.n, g: (loved === null || loved === void 0 ? void 0 : loved.has(c.id)) ? LOVED : c.cr === null ? '' : crText(c.cr) };
     });
     const groups = [...new Set(picks.map((p) => p.g))].sort((a, b) => Number(b === LOVED) - Number(a === LOVED));
-    out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: groups.map((g) => ({ key: g, title: g === LOVED ? g : `Опасность ${g}` })) }));
+    out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: groups.map((g) => ({ key: g, title: g === LOVED || !g ? g : `Опасность ${g}` })) }));
     if (!o.acts)
         out.append(acts);
 }

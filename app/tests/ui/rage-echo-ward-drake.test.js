@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
-import { rageHero, echoHero, wardHero, drakeHero } from '../helpers/feature-heroes.js';
+import { rageHero, echoHero, wardHero, drakeHero, beastHero } from '../helpers/feature-heroes.js';
 import { openRight } from '../helpers/magic.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -19,8 +19,8 @@ before(async () => { server = await startServer(); browser = await launch({ tray
 after(async () => { await browser?.close(); await server?.close(); });
 
 /** @param {any} hero @param {string} [tab] */
-async function open(hero, tab = 'fight') {
-  const ctx = await browser.newContext({ ...PHONES[0].options, viewport: { width: 320, height: 640 }, reducedMotion: 'reduce' });
+async function open(hero, tab = 'fight', width = 320) {
+  const ctx = await browser.newContext({ ...PHONES[0].options, viewport: { width, height: 640 }, reducedMotion: 'reduce' });
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
@@ -196,3 +196,17 @@ test('Дрейк: призыв на вкладке, имя, шторки «Вы 
   await s.narrow();
   await s.done();
 });
+
+// Окно выбора спутника (2026-12-26: «Опасность null», «КД 13 + pb»): на плитках числа этого героя
+for (const [primal, id, being, gist] of /** @type {const} */ ([[true, 'primal-companion-call', 'beast-of-the-land', /30 хитов · КД 16/], [false, 'rangers-companion-call', 'wolf', /20 хитов · КД 16/]])) {
+  test(`Спутник следопыта (${id}): хиты и КД посчитаны для героя, пустой опасности нет`, async () => {
+    // на 390, как телефон Алексея: на самом узком плитка оставляет только то, что влезает в строку
+    const s = await open(beastHero(primal), 'fight', 390);
+    await s.tap(act(id));
+    if (!(await s.shown(`[data-creature="${being}"]`))) await s.tap('.use-btn');
+    assert.match((await s.vis(`[data-creature="${being}"]`).innerText()).replace(/\u00ad/g, ''), gist);
+    const all = await s.vis('.drawer').innerText();
+    assert.ok(!/null|undefined|\+ ?pb|lvl\./.test(all), all);
+    await s.done();
+  });
+}
