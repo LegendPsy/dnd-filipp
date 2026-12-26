@@ -12,7 +12,7 @@ import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
 import { PART_FORMS, PART_GIFTS, PART_GROW, partDeed } from '../live/parts/rolls.js';
-import { leadD20, leadDmg } from './lead.js';
+import { leadD20, leadDmg, leadGift } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
 import { warmTex } from './tex.js';
@@ -82,7 +82,7 @@ export function mountRollFx(o) {
         d20s = [];
         const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
         const plays = leadDmg(rolls, spec);
-        roll = { leads: new Map() };
+        roll = { leads: new Map(), gift: leadGift(spec, (id) => !!PART_GIFTS[id]) };
         /** @type {Record<string, number>} */
         const seen = {}, all = {};
         for (const e of rolls) all[e.of] = (all[e.of] || 0) + 1;
@@ -134,7 +134,8 @@ export function mountRollFx(o) {
       const now = fresh;
       fresh = new Set();
       safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll?.leads, fresh: now, why, gifts: PART_GIFTS }), undefined);
-      roll = null;
+      const own = roll?.gift, d = groups[0]?.[Math.max(0, (rolls[0]?.dice || []).findIndex((/** @type {any} */ x) => !x.off))]; roll = null;
+      if (own && d) S.when(260, () => PART_GIFTS[own](S, S.die(d)));
     },
     /** Число прибавили без кости, кубики лежат как лежали: свой рисунок умения бьёт в первый кубик изменённого броска. @param {string} why @param {any[]} group */
     gift(why, group) { const f = PART_GIFTS[why], d = group.find((x) => x.shape?.id === 'd20') || group[0]; if (f && d && !off()) safe(() => f(S, S.die(d)), undefined); },

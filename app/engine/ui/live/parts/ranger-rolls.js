@@ -86,9 +86,12 @@ function ambush(S, d) {
     for (let i = Math.ceil(50 * dt); i--;) S.puff('necro', x + rnd(-14, 14), y + rnd(-8, 8), rnd(-20, 20), rnd(-20, 20), d.r * .7, d.r * 1.3, rnd(.2, .4), { lo: true, a: .7 });
     eyes(S.hi, out(part(t, 60, 200)), 1); return undefined;
   });
+  let done = false;
   return () => {
+    // бьют один раз, в первый удар о лист; дальше следы когтей едут вместе с кубиком
+    if (done) return; done = true;
     S.hop(d.x, d.y, 1.2); S.tray?.thud?.(.7); const X = d.x, Y = d.y, C = Math.cos(a), D = Math.sin(a), L = d.r * 2.6;
-    S.run((t) => { if (t > 460) return false; if (t < 170) eyes(S.hi, 1 - part(t, 90, 170), 1 + .3 * part(t, 0, 90)); for (const s of [-1, 0, 1]) { const t0 = (s + 1) * 28, c = out(part(t, t0, t0 + 100), 1.8), o = part(t, t0 + 150, t0 + 340); if (c <= 0 || o >= 1) continue; const at = (/** @type {number} */ u) => /** @type {P} */ ([X + C * mix(-L, L, u) - D * (s * d.r * .62 + Math.sin(u * Math.PI) * 12), Y + D * mix(-L, L, u) + C * (s * d.r * .62 + Math.sin(u * Math.PI) * 12)]); for (const [w, col] of /** @type {[number, string][]} */ ([[15, '#b48cff'], [10, '#0d0818']])) blade(S.hi, at, o * .98, Math.max(o, c * .99), w, col); } return undefined; });
+    S.run((t) => { if (t > 460) return false; if (t < 170) eyes(S.hi, 1 - part(t, 90, 170), 1 + .3 * part(t, 0, 90)); for (const s of [-1, 0, 1]) { const t0 = (s + 1) * 28, c = out(part(t, t0, t0 + 100), 1.8), o = part(t, t0 + 150, t0 + 340); if (c <= 0 || o >= 1) continue; const at = (/** @type {number} */ u) => /** @type {P} */ ([d.x + C * mix(-L, L, u) - D * (s * d.r * .62 + Math.sin(u * Math.PI) * 12), d.y + D * mix(-L, L, u) + C * (s * d.r * .62 + Math.sin(u * Math.PI) * 12)]); for (const [w, col] of /** @type {[number, string][]} */ ([[15, '#b48cff'], [10, '#0d0818']])) blade(S.hi, at, o * .98, Math.max(o, c * .99), w, col); } return undefined; });
     for (let i = 26; i--;) { const b = a + rnd(-.8, .8), v = rnd(80, 460); S.spark(X, Y, Math.cos(b) * v, Math.sin(b) * v, i % 2 ? 'psy' : 'steel', { life: rnd(.2, .5) }); }
   };
 }
@@ -102,7 +105,9 @@ export function deed(S, { e, dice }) {
     if (d.hits || t > 3000) return false; way.push([d.x, d.y]); if (way.length > 16) way.shift(); if (way.length < 6) return undefined;
     const g = S.lo; for (let i = way.length - 5; i > 0; i -= 3) { const [x, y] = way[i], r = d.r * mix(.55, 1.02, i / way.length); g.globalAlpha = .34 + .4 * i / way.length; g.beginPath(); for (let j = 0; j < 6; j++) g.lineTo(x + Math.cos(j / 6 * 6.283 + t / 60) * r, y + Math.sin(j / 6 * 6.283 + t / 60) * r); g.closePath(); g.fillStyle = '#1a1030'; g.fill(); g.strokeStyle = '#8f6fd6'; g.lineWidth = 1.6; g.stroke(); } g.globalAlpha = 1; return undefined;
   });
+  let done = false;
   return () => {
+    if (done) return; done = true;
     S.hop(d.x, d.y, 1.1); S.tray?.thud?.(.6); const x = d.x, y = d.y, L = d.r * 2.5;
     S.run((t) => { if (t > 420) return false; for (const s of [-1, 1]) { const t0 = s > 0 ? 110 : 0, c = out(part(t, t0, t0 + 90), 1.8), o = part(t, t0 + 130, t0 + 300); if (c <= 0 || o >= 1) continue; const at = (/** @type {number} */ u) => /** @type {P} */ ([x + s * mix(-L, L, u), y + mix(-L, L, u) * .8 + Math.sin(u * Math.PI) * -14]); for (const [w, col] of /** @type {[number, string][]} */ ([[17, '#b48cff'], [11.5, '#120b22']])) blade(S.hi, at, o * .98, Math.max(o, c * .99), w, col); } return undefined; });
     for (let i = 26; i--;) { const a = rnd(0, 6.283), v = rnd(80, 420); S.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? 'psy' : 'steel', { life: rnd(.2, .5) }); }
