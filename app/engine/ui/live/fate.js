@@ -181,7 +181,8 @@ export const moonTurn = {
   when: ({ a, b }) => { const x = phaseOf(a.hero), y = phaseOf(b.hero); return y && x !== y && y in PHASE ? { x, y, paid: (b.hero.state?.res?.['sorcery-points'] || 0) > (a.hero.state?.res?.['sorcery-points'] || 0) } : null; },
   pre: ({ app }) => oldParts(app, OWN),
   post: ({ app }, { x, y, paid }, was) => {
-    const bar = seen(app, '.ps-bar.is-moon'), at = inside(bar, bar?.querySelector('.ow-moon'));
+    // на планшете «Умения» стоят своей страницей, строки «Луна» там нет: луна восходит над нажатой плиткой и садится в неё
+    const line = seen(app, '.ps-bar.is-moon'), bar = line || /** @type {HTMLElement[]} */ ([...app.querySelectorAll('.mg-layer .ft-card[data-act="lunar-empowerment-light"]')]).find((n) => n.getClientRects().length), at = line ? inside(line, line.querySelector('.ow-moon')) : bar && { dx: bar.offsetWidth / 2, dy: -6, w: 44, h: 44 };
     if (!bar || !at) return null;
     const h = holdParts(app, was, OWN), pic = () => /** @type {HTMLElement | null} */ (bar.querySelector('.ow-moon'));
     return { drop: h.drop, go: () => {
@@ -227,11 +228,12 @@ export const moonLight = {
   when: (n) => began(n, /^lunar-empowerment-light$/),
   pre: ({ app }) => oldParts(app, OWN),
   post: ({ app }, _d, was) => {
-    const bar = seen(app, '.ps-bar.is-moon'), at = inside(bar, bar?.querySelector('.ow-moon'));
+    // на планшете «Умения» стоят своей страницей, строки «Луна» там нет: луна восходит над нажатой плиткой и садится в неё
+    const line = seen(app, '.ps-bar.is-moon'), bar = line || /** @type {HTMLElement[]} */ ([...app.querySelectorAll('.mg-layer .ft-card[data-act="lunar-empowerment-light"]')]).find((n) => n.getClientRects().length), at = line ? inside(line, line.querySelector('.ow-moon')) : bar && { dx: bar.offsetWidth / 2, dy: -6, w: 44, h: 44 };
     if (!bar || !at) return null;
     const h = holdParts(app, was, OWN);
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, c = spotIn(S, bar, at), now = seen(app, NOW), z = spot(S, now, S.w * .7, 130), far = Math.hypot(S.w, S.h);
+      const S = stage(app, { end: h.drop }), g = S.g, c = spotIn(S, bar, at), now = seen(app, NOW) || bar, z = spot(S, now, S.w * .7, 130), far = Math.hypot(S.w, S.h);
       const boxes = tiles(app).filter((n) => n !== bar && n.matches('.ft-card, .ft-now, .ft-basic, .ft-start, .ft-slotbar')).map((n) => S.at(n)), DARK = 200, WIDE = 820, HOLD = 1080, SINK = 1420;
       let got = false;
       S.run((t) => {
