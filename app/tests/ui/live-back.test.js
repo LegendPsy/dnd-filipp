@@ -53,7 +53,7 @@ test('отмена: число идёт от прежнего к вернувш�
   await page.locator('.hero-top .ft-undo').click();
   await page.locator('.live-fx[data-back]').waitFor({ state: 'attached' });
   assert.equal(await hp(), String(max - 9), 'до срыва стоит прежнее');
-  await page.locator('.vit-hp').tap();
+  await page.locator('.sheet-pane:not(.is-old-side) .vit-hp').tap();
   await page.locator('.drawer').first().waitFor({ state: 'visible' });
   assert.equal(await hp(), String(max), 'прервали — число уже верное');
   assert.equal(await page.locator('.live-fx').count(), 0);

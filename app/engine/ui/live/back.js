@@ -126,16 +126,22 @@ export const back = {
     // прежние детали уйдут с листа, но не пропадут: запомнить, где стояли
     const o = app.getBoundingClientRect(), spots = new Map(), old = document.createElement('div');
     for (const n of pane.querySelectorAll('*:not(svg *)')) { const r = n.getBoundingClientRect(); if (r.width && r.height) spots.set(n, { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height, x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }); }
-    return { s, spots, old, top: [...pane.children] };
+    // пока сцена не началась, поверх нового лежит слепок прежнего листа: на снимке значки проступают кадром позже, и лист мигал бы
+    const skin = /** @type {HTMLElement} */ (pane.cloneNode(true)), rolled = [...pane.querySelectorAll('*')].map((e, i) => [i, e.scrollTop, e.scrollLeft]).filter((x) => x[1] || x[2]);
+    skin.classList.add('is-old-side', 'live-old');
+    skin.inert = true;
+    skin.setAttribute('aria-hidden', 'true');
+    return { s, spots, old, skin, rolled, top: [...pane.children] };
   },
   post: ({ app, a: A, b: B }, _d, was) => {
     if (!was) return null;
-    const { s, spots, old, top } = was, o = app.getBoundingClientRect(), c = /** @type {HTMLCanvasElement} */ (s.canvas);
+    const { s, spots, old, top, skin, rolled } = was, o = app.getBoundingClientRect(), c = /** @type {HTMLCanvasElement} */ (s.canvas);
     if (!old.childNodes.length) old.append(...top.filter((/** @type {Element} */ n) => !n.isConnected));
-    c.className = 'live-old';
-    c.style.cssText = `left:${s.l - o.left}px;top:${s.t - o.top}px;width:${s.w}px;height:${s.h}px`;
-    app.append(c);
-    const off = () => c.remove();
+    app.querySelector('.sheet-pane')?.after(skin);
+    const inside = skin.querySelectorAll('*'), off = () => skin.remove();
+    for (const [i, y, x] of rolled) { inside[i].scrollTop = y; inside[i].scrollLeft = x; }
+    // в слепке движения начались бы заново (монета хода крутнулась бы ещё раз): сразу к концу
+    for (const m of skin.getAnimations({ subtree: true })) if (Number.isFinite(m.effect?.getComputedTiming().endTime)) m.finish();
     return { drop: off, go: () => {
       const pane = /** @type {HTMLElement} */ (app.querySelector('.sheet-pane'));
       const S = stage(app, { end: off }), g = S.g, p = place(app, s), btn = seen(app, '.ft-undo'), u = btn ? S.at(btn) : { x: 28, y: 88 };
@@ -233,7 +239,7 @@ export const back = {
       const last = Math.max(SPIN, ...list.map((x) => x.at + (x.n ? COOL : 340)), gate ? gate.at + COOL : 0);
       let first = true;
       S.run((t) => {
-        // снимок листа уходит вместе с первым кадром сцены, иначе на миг видны пустые места
+        // слепок листа уходит вместе с первым кадром сцены, иначе на миг видны пустые места
         if (first) { first = false; off(); }
         for (const x of list) if (!x.hit && t >= x.at) snap(x);
         if (gate && !gate.hit && t >= gate.at) { gate.hit = true; press(S, gate.n, .8); warm(S, gate.n); }

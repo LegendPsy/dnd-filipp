@@ -11,7 +11,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, openTab, OUT_DIR } from '../helpers/browser.js';
+import { still, launch, watchErrors, waitReady, openTab, OUT_DIR } from '../helpers/browser.js';
 import { openLevel, walkLevel, levelAt } from '../helpers/level.js';
 import { rollGone } from '../helpers/roll.js';
 import { walk } from '../rules/helpers.js';
@@ -220,6 +220,7 @@ test('закрыл посередине и перезагрузил: выбор�
   assert.match(await page.locator('.ch-sub').innerText(), /^6 уровень/);
   // отменили шагом «Назад» в шапке — знак предлагает продолжить с теми же ответами
   await page.locator('.hero-top .ft-undo').click();
+  await still(page);
   await page.waitForFunction(() => /^5 уровень/.test(/** @type {HTMLElement} */ (document.querySelector('.ch-sub')).innerText));
   assert.match(await page.locator('.lv-plus').getAttribute('aria-label') || '', /Продолжить/);
   await openLevel(page);
