@@ -15,8 +15,8 @@
   background: var(--m-slot);
   box-shadow: 0 0 2px color-mix(in srgb, var(--rs-slot) 55%, transparent), 0 0 7px 1px color-mix(in srgb, var(--rs-slot) 32%, transparent); }
 .pip.rs-slot.is-spent { box-shadow: none; background: color-mix(in srgb, var(--rs-slot) 60%, rgb(var(--s-sky-33))); }
-/* единицы чародейства — салатовая четырёхлучевая звезда (сиреневый ушёл: аметист теперь у реакции) */
-.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-rs-sorc); }
+/* единицы чародейства — розовая четырёхлучевая звезда */
+.pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--m-res-sorcery-points); }
 /* Поток хаоса — розовая восьмилучевая звезда */
 .pip.rs-chaos { clip-path: polygon(50% 0%, 59% 28%, 85% 15%, 72% 41%, 100% 50%, 72% 59%, 85% 85%, 59% 72%, 50% 100%, 41% 72%, 15% 85%, 28% 59%, 0% 50%, 28% 41%, 15% 15%, 41% 28%); background: var(--m-rs-chaos); }
 /* прочие запасы умений — светлый кружок */
@@ -64,9 +64,10 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .rs-cost[data-per]::after { content: attr(data-per); font: 600 11px/1 var(--f-text); color: var(--c-ink-soft); margin-left: 3px; white-space: nowrap; }
 /* СВОЙ ЗНАЧОК У КАЖДОГО ЗАПАСА (Алексей 2026-12-15): ЗНАЧОК = КАКОЙ ЗАПАС, ЦВЕТ = ОТКУДА. Рисунок — маской (--rs-m),
    цвет — круглый переход: середина --rs-a (подкласс или класс) к краю --rs-b. Рисунок и цвета ставит res.js (rs-k<номер>).
+   Облик меняет любой знак по имени запаса (res.js, ruleFor): --m-res-<запас> заливка, --i-res-<запас> рисунок.
    Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 13 точек. */
 .pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
-  background: radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%);
+  background: var(--rs-fill, radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%));
   -webkit-mask: var(--rs-m) center / contain no-repeat; mask: var(--rs-m) center / contain no-repeat;
   width: 13px; height: 13px; }
 .rs-cost .pip.rs.rs-ic { width: 12px; height: 12px; }

@@ -3,9 +3,12 @@
 // Проверки без браузера: у каждого запаса из правил есть свой значок, два разных запаса не делят рисунок.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../../rules/2014/index.js';
 import { ICON, GLYPH, COLORS } from '../../engine/ui/res-icons.js';
-import { iconKey } from '../../engine/ui/res.js';
+import { iconKey, skinName } from '../../engine/ui/res.js';
 
 // Один рисунок на несколько id можно только там, где по правилам это одна кучка или одно и то же умение
 // в разных доменах (герою не взять два домена жреца).
@@ -104,4 +107,51 @@ test('рисунок в своём поле: «@» — 512, «#» — 256, бе�
     const big = Math.max(0, ...nums.map(Math.abs));
     assert.ok(big > v / 8, `${g}: рисунок слишком мелкий для поля ${v} — не тот знак в начале?`);
   }
+});
+
+// ——— ЗНАК ОДИН, И КРАСИТ ЕГО ОБЛИК (Алексей 2026-12-26: «всё наружу подтягивается из одного места») ———
+const APP = fileURLToPath(new URL('../../', import.meta.url));
+
+/** Рисунок без места и способа записи: сдвиги от точки к точке. @param {string} d */
+function moves(d) {
+  /** @type {Record<string, number>} */ const N = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  let x = 0, y = 0, sx = 0, sy = 0;
+  /** @type {string[]} */ const out = [];
+  for (const [, c, rest] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const k = c.toLowerCase(), n = N[k], abs = c !== k, v = (rest.match(/-?(?:\d*\.\d+|\d+)/g) || []).map(Number);
+    if (n === undefined) return '';
+    if (!n) { x = sx; y = sy; continue; }
+    for (let i = 0; i + n <= v.length; i += n) {
+      let a = v.slice(i, i + n);
+      if (k === 'h') a = [abs ? a[0] - x : a[0], 0];
+      else if (k === 'v') a = [0, abs ? a[0] - y : a[0]];
+      else if (abs) a = a.map((q, j) => (k === 'a' && j < 5 ? q : q - ((n - j) % 2 ? y : x)));
+      x += a[a.length - 2];
+      y += a[a.length - 1];
+      if (k === 'm' && !i) { sx = x; sy = y; } else out.push(a.map((q) => Math.round(q * 10) / 10 + 0).join());
+    }
+  }
+  return out.length > 3 ? out.join(' ') : '';
+}
+
+test('знак запаса нигде не перерисован руками: экран ставит сам знак (resLook, costPips)', () => {
+  /** @type {Map<string, string>} */ const own = new Map();
+  for (const [g, body] of Object.entries(GLYPH)) for (const [, d] of body.matchAll(/\bd=["']([^"']+)/g)) { const s = moves(d); if (s) own.set(s, g); }
+  assert.equal(own.get(moves('M20 37l2.900 8.100L31 48l-8.100 2.900L20 59l-2.900-8.100L9 48l8.100-2.900z')), 'star4', 'копию звезды в другом месте картинки узнаём');
+  /** @type {string[]} */ const bad = [];
+  for (const f of readdirSync(join(APP, 'engine'), { recursive: true }).map(String)) {
+    // гербы рас, классов и существ и общие значки: это не запасы, рисунок у них просто из той же библиотеки
+    if (!/\.(js|css)$/.test(f) || /(res-icons|(race|class|being)-signs|ui.icons)\.js$/.test(f)) continue;
+    for (const [d] of readFileSync(join(APP, 'engine', f), 'utf8').matchAll(/[Mm]-?\d[-\d\s.,a-zA-Z]{14,}/g)) { const g = own.get(moves(d)); if (g) bad.push(`${f}: копия ${g}`); }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('облик красит знак запаса по имени: имя настоящее и у каждого запаса своё', () => {
+  const names = new Set(Object.keys(ICON).map(skinName));
+  assert.equal(names.size, Object.keys(ICON).length, 'имена в облике не совпадают');
+  for (const n of names) assert.match(n, /^[\w-]+$/);
+  const skin = readFileSync(join(APP, 'skins/cut/skin.css'), 'utf8'), named = [...skin.matchAll(/--[mi]-res-([\w-]+)\s*:/g)].map((m) => m[1]);
+  assert.ok(named.includes('sorcery-points'));
+  assert.deepEqual(named.filter((n) => !names.has(n)), [], 'такого запаса нет');
 });

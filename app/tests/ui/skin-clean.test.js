@@ -76,5 +76,5 @@ test('у каждого имени есть значение, и каждое и
   const used = new Set([...(code + skin).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   const base = read('skins/base/skin.css');
   assert.deepEqual([...used].filter((n) => /^--[tlsgmi]-[a-z]/.test(n) && !has.has(n) && !base.includes(n + ':')), [], 'имя без значения');
-  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n)), [], 'имя, которое никто не берёт');
+  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n) && !/^--[mi]-res-/.test(n)), [], 'имя, которое никто не берёт'); // знаки запасов берут имя по запасу: res-icons.test.js
 });
