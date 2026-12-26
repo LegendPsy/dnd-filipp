@@ -62,5 +62,67 @@ const HEROES = {
         { 'artificer-infusions': ['armor-of-magical-strength', 'enhanced-arcane-focus', 'enhanced-defense', 'enhanced-weapon'] }, { 'battle-smith-tools-other': 'tinkers-tools' }, RISE, {},
     ], 'battle-smith'), { hp: { cur: 38, temp: 0 }, prep: { artificer: ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'] } }, [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' }), it('smiths-tools')]),
 };
-export const trialHero = (cls = 'sorcerer') => (HEROES[cls] || HEROES.sorcerer)();
+const maker = (sub, n, tool, prep, items, state = {}) => () => hero(INT, lv('artificer', [
+    { 'artificer-skills': ['arcana', 'history'], 'artificer-cantrips': ['fire-bolt', 'mending'], 'artificer-artisan-tool': 'smiths-tools' },
+    { 'artificer-infusions': ['armor-of-magical-strength', 'enhanced-arcane-focus', 'enhanced-defense', 'enhanced-weapon'] },
+    tool === 'smiths-tools' ? { [`${sub}-tools-other`]: 'tinkers-tools' } : {}, { asi: { ab: { int: 1, con: 1 } } }, {},
+    { 'artificer-infusions': ['mind-sharpener', 'repulsion-shield'] }, {}, { asi: { ab: { int: 2 } } }, {},
+    { 'artificer-infusions': ['homunculus-servant', 'spell-refueling-ring'], 'artificer-cantrips': ['light'] }, { 'spell-storing-spell': ['cure-wounds'] },
+].slice(0, n), sub), { hp: { cur: 8 + 6 * n, temp: 0 }, prep: { artificer: prep }, ...state }, [...items, it(tool)]);
+Object.assign(HEROES, {
+    alchemist: maker('alchemist', 5, 'alchemists-supplies', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('dagger', { eq: 'main', rdy: true }), it('studded-leather-armor', { eq: 'armor' })]),
+    artillerist: maker('artillerist', 5, 'woodcarvers-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('quarterstaff', { eq: 'both', rdy: true }), it('studded-leather-armor', { eq: 'armor' })]),
+    armorer: maker('armorer', 5, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('chain-mail', { eq: 'armor' }), it('dagger', { rdy: true })], { modes: { 'armor-model': 'guardian' }, modesOpen: ['armor-model'] }),
+    smith7: maker('battle-smith', 7, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' })]),
+    smith11: maker('battle-smith', 11, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('longsword', { eq: 'main', rdy: true }), it('dagger', { rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' })]),
+});
+const PICKS = {
+    zealot: [[3, { 'divine-fury-type': 'divine-fury-rad' }]],
+    'storm-herald': [[3, { 'storm-env': 'storm-tundra' }]],
+    'rune-knight': [[3, { runes: ['fire-rune', 'stone-rune'] }]],
+    'arcane-archer': [[3, { 'arcane-archer-skill': ['nature'], 'arcane-archer-cantrip': ['prestidigitation'], 'arcane-shots': ['grasping-arrow', 'bursting-arrow'] }]],
+    samurai: [[3, { 'samurai-prof': 'samurai-prof-persuasion' }]],
+    'way-of-the-four-elements': [[3, { 'elemental-disciplines': ['water-whip'] }]],
+    'beast-master': [[3, { 'beast-master-companion-pick': 'primal-companion' }]],
+    drakewarden: [[3, { 'draconic-gift-lang': ['draconic'] }]],
+    'arcane-trickster': [[3, { 'at-cantrips': ['minor-illusion', 'fire-bolt'], 'at-spells': ['charm-person', 'sleep'], 'at-spells-any': ['shield'] }], [4, { 'at-spells': ['silent-image'] }]],
+    swords: [[3, { 'swords-style': ['dueling'] }]],
+    genie: [[1, { 'genie-kind': 'genie-efreeti' }]],
+    'draconic-bloodline': [[1, { 'draconic-ancestor': 'red' }]],
+    'divine-soul': [[1, { 'divine-affinity': 'good' }]],
+    'circle-of-the-land': [[2, { 'land-cantrip': ['guidance'] }], [3, { 'land-terrain': 'land-forest' }]],
+    'peace-domain': [[1, { 'peace-skill': 'peace-skill-insight' }]],
+    bladesinging: [[2, { 'bladesong-weapon': 'bladesong-rapier' }]],
+};
+const SUBS = ['lore-skills', 'maneuvers', 'student-of-war', 'hunters-prey-pick', 'battle-smith-tools-other'];
+const LATER = {
+    sorcerer: { 6: { 'sorcerer-spells': ['haste'] }, 7: { 'sorcerer-spells': ['counterspell'] }, 8: { 'sorcerer-spells': ['fly'] } },
+    fighter: { 6: RISE, 7: { maneuvers: ['disarming-attack', 'menacing-attack'] }, 8: { asi: { ab: { str: 1, dex: 1 } } } },
+};
+export const trialHero = (who = 'sorcerer') => {
+    var _a, _b, _c, _d;
+    const [cls, sub, n] = who.split(/[:@]/).length > 1 ? [((_a = who.match(/^\w+/)) === null || _a === void 0 ? void 0 : _a[0]) || '', (_b = who.match(/:([\w-]+)/)) === null || _b === void 0 ? void 0 : _b[1], Number(((_c = who.match(/@(\d+)/)) === null || _c === void 0 ? void 0 : _c[1]) || 0)] : [who, '', 0];
+    const h = (HEROES[cls] || HEROES.sorcerer)(), levels = h.build.lv;
+    if (sub)
+        for (const l of levels) {
+            if (l.sub)
+                l.sub = sub;
+            for (const k of SUBS)
+                delete l.picks[k];
+        }
+    for (const [at, more] of PICKS[sub || ''] || [])
+        levels[at - 1].picks = { ...levels[at - 1].picks, ...more };
+    if (n) {
+        h.state.hp.cur += 6 * Math.max(0, n - levels.length);
+        while (levels.length < n) {
+            const picks = { ...(_d = LATER[cls]) === null || _d === void 0 ? void 0 : _d[levels.length + 1] };
+            if (sub)
+                for (const k of SUBS)
+                    delete picks[k];
+            levels.push({ cls, hp: 'avg', picks });
+        }
+        levels.length = n;
+    }
+    return h;
+};
 export const TRIAL = Object.keys(HEROES);

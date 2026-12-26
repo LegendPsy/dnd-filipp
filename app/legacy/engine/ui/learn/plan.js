@@ -6,6 +6,7 @@ import { FIRST, ROLLS } from './first.js';
 import { SIGNS } from './signs.js';
 import { THINGS, GROW, ROLE, FRIENDS, BEINGS, APP } from './things.js';
 import { CLASS, WHOSE } from './classes.js';
+import { SHARE } from './share.js';
 import { wide } from '../wide-mode.js';
 export const PLAN = [
     { id: 'first', n: 'Первые шаги', s: 'жесты, шторки, вкладки, отмена', lessons: FIRST },
@@ -23,18 +24,40 @@ export const PLAN = [
     { id: 'beings', n: 'Облики и призванные', s: 'когда вы не один или не вы', lessons: BEINGS },
     { id: 'app', n: 'Приложение под себя', s: 'настройки, другой телефон, экран', lessons: APP },
 ];
-export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLASS).flatMap((c) => c.lessons)];
+export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLASS).flatMap((c) => [...c.lessons, ...(c.subs || [])])];
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id) || null;
-export const classTopic = (cls) => ({
-    id: 'cls-' + cls, cls, n: `Умения ${WHOSE[cls]}`, s: CLASS[cls].lessons.slice(0, 2).map((l) => l.n).join(', ').toLowerCase(),
-    lessons: [...CLASS[cls].lessons, ...(CLASS[cls].also || []).map((id) => (lessonOf(id)))],
-});
 export const CLASSES = Object.keys(CLASS);
 export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand' ? wide() !== 'desk' : !!wide());
-export function topicsFor(classes) {
-    const own = classes.filter((c) => CLASS[c]).map(classTopic);
-    const all = PLAN.map((t) => ({ ...t, lessons: t.lessons.filter(fits) })).filter((t) => t.lessons.length);
-    const at = all.findIndex((t) => t.id === 'state');
-    return [...all.slice(0, at), ...own.map((t) => ({ ...t, lessons: t.lessons.filter(fits) })), ...all.slice(at)];
+const DOORS = [
+    { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Раны', state: 'На мне' } },
+    { id: 'sheet', n: 'Понимать лист', s: 'жесты, цвета, значки', ic: 'act-search', topics: { first: 'Начало', signs: 'Подсказки', app: 'Под себя' } },
+    { id: 'spells', n: 'Магия и облики', s: 'заклинания, звери, призыв', ic: 'tab-magic', topics: { magic: 'Колдовать', beings: 'Облики' } },
+    { id: 'camp', n: 'Между боями', s: 'отдых, вещи, друзья', ic: 'rest-long', topics: { rest: 'Отдых', things: 'Вещи', grow: 'Уровень', role: 'Записи', friends: 'Друзья' } },
+];
+const BE = {
+    sorcerer: 'чародеем', wizard: 'волшебником', cleric: 'жрецом', druid: 'друидом', barbarian: 'варваром', fighter: 'воином', monk: 'монахом',
+    paladin: 'паладином', ranger: 'следопытом', rogue: 'плутом', bard: 'бардом', warlock: 'колдуном', artificer: 'изобретателем',
+};
+const FEEL = {
+    sorcerer: 'единицы чародейства и метамагия', wizard: 'книга, подготовка и ритуалы', cleric: 'божественный канал и лечение', druid: 'звериные облики и спутник',
+    barbarian: 'ярость и безрассудство', fighter: 'второе дыхание и лишние удары', monk: 'очки ци и шквал ударов', paladin: 'кара и наложение рук',
+    ranger: 'метка, враги и земли', rogue: 'скрытая атака и увёртки', bard: 'вдохновение и навыки', warlock: 'ячейки договора и воззвания', artificer: 'вливания и изобретения',
+};
+const short = (t, w, door) => ({ ...t, w, door, lessons: t.lessons.filter(fits) });
+const shared = (list = []) => list.map(([id, s]) => ({ ...(lessonOf(id)), s }));
+export function classDoor(cls) {
+    const own = CLASS[cls], add = SHARE[cls], id = 'cls-' + cls;
+    const part = (k, w, n, lessons) => short({ id: `${id}-${k}`, n, s: '', cls, lessons }, w, id);
+    return { id, cls, n: `Играть ${BE[cls]}`, s: FEEL[cls], topics: [
+            part('own', 'Класс', `Умения ${WHOSE[cls]}`, [...shared(add.lead), ...own.lessons, ...shared(add.more)]),
+            part('subs', 'Подкласс', `Подклассы ${WHOSE[cls]}`, own.subs || []),
+        ] };
 }
-export const EASY_TO_MISS = ['shades', 'frames', 'hurt', 'attack', 'undo', 'dim', 'onme', 'places', 'ready', 'react', 'marks', 'after', 'boosts', 'short', 'ac', 'pin', 'notes', 'conds'];
+const commonDoors = () => DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => short((PLAN.find((t) => t.id === id)), w, d.id)).filter((t) => t.lessons.length) }));
+export const doorsFor = (classes) => [...classes.filter((c) => CLASS[c]).map(classDoor), ...commonDoors()];
+export const doorOf = (id) => (id.startsWith('cls-') ? classDoor(id.slice(4)) : commonDoors().find((d) => d.id === id));
+export const whereDone = (door) => { var _a; return (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в разделе «${(_a = DOORS.find((d) => d.id === door)) === null || _a === void 0 ? void 0 : _a.n}»`); };
+export function alsoAt(id, but) {
+    const at = CLASSES.filter((c) => c !== but && Object.values(SHARE[c]).flat().concat(CLASS[c].lessons.map((l) => [l.id, ''])).some(([x]) => x === id)).map((c) => WHOSE[c]);
+    return !at.length ? '' : at.length > 3 ? 'Засчитается и у других классов' : `Засчитается и у ${at.length > 1 ? at.slice(0, -1).join(', ') + ' и ' + at.at(-1) : at[0]}`;
+}
