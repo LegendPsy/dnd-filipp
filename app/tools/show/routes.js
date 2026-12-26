@@ -236,6 +236,12 @@ export async function gather(o = {}) {
       await tap(p, '.lr-door[data-door="hero"]', 350); await tap(p, '.set-who', 350); await snap(p, 'Имя и портрет', ord);
       await p.context().close();
     },
+    async 'обучение'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=char'); await tap(p, '.hero-top .ft-help', 350); await snap(p, 'Обучение', ord);
+      await tap(p, '.lr-door', 350); await p.locator('.lr-name').first().waitFor(); await snap(p, 'Уроки за дверью', ord);
+      await p.context().close();
+    },
     async 'облик'(ord) {
       const p = await newPage(at('druid', 'circle-of-the-moon', 6));
       await stand(p, 'tab=fight'); await tap(p, p.locator('.ft-card', { hasText: 'Дикий облик' }).first()); await tap(p, USE, 400); await snap(p, 'Выбрать облик', ord);
