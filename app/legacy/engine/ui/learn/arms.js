@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/arms.js
-import { has, tile, half, text, heart, now, field, btnOf, COIN, PAY } from './find.js';
-import { tap, read, open, press, toss, result, answer, ready, QUIET, USE } from './steps.js';
+import { has, tile, half, tab, text, heart, now, field, btnOf, COIN, PAY } from './find.js';
+import { tap, read, open, press, toss, result, answer, ready, any, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 const extra = (n) => has('.r2-layer .ft-card', n);
 const strip = (n) => has('.ps-bar', n);
@@ -212,6 +212,19 @@ export const ARMS = {
                 ...add('Рой: укусы', 'Рядом ещё два дела: оттолкнуть врага или перенести вас.'),
                 result('Рой помог', ''),
                 ready(),
+            ] },
+        { id: 'mate', n: 'Повелитель зверей: спутник', s: 'Позвать зверя и приказать ему', hero: 'ranger:beast-master', before: WAR,
+            can: 'Зверь погиб? «Вернуть спутника» за ячейку, пока не прошёл час. Или позовите нового после долгого отдыха.',
+            steps: [
+                open('Призвать спутника'),
+                press('Выбрать спутника', 'Нажмите «Выбрать спутника»'),
+                tap('Нажмите «Земной зверь»', has('.gr-opt', 'Земной зверь'), 'Морской плавает, небесный летает. Кого позвать, решаете вы.', { or: any('.gr-opt') }),
+                tap('Нажмите «Выбрать»', '.pk-go'),
+                tap('Нажмите новую вкладку «Призванные»', tab('Призванные')),
+                read('Это его лист', 'Свои хиты и свои удары.', heart),
+                read('Ударить может и он', 'Тогда одна ваша атака станет его ударом, а бонусное действие останется при вас.', btnOf('Атака вместо вашей')),
+                tap('Нажмите «Приказать»', btnOf('Приказать'), 'Стоит бонусного действия. Без приказа зверь только уклоняется.'),
+                read('Теперь он действует', 'Нажмите его удар, и бросок будет с его числами.', field('action'), { sign: COIN }),
             ] },
         { id: 'drake', n: 'Наездник: дрейк', s: 'Позвать и приказать', hero: 'ranger:drakewarden', before: WAR,
             can: 'Первый раз в день даром, потом за ячейку. Приказ стоит бонусного действия.',

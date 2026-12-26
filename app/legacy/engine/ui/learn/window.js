@@ -4,6 +4,7 @@ import { el, btn } from '../tabs/parts.js';
 import { pickRow, rowList } from '../rows.js';
 import { deedBtn, softBtn } from '../buttons.js';
 import { modeSwitch } from '../modes.js';
+import { doorBtn, doorGrid } from '../door.js';
 import { stepNode, stepIc } from '../steps.js';
 import { lineIcon } from '../icons.js';
 import { classGlyph } from '../class-signs.js';
@@ -24,21 +25,18 @@ export function nextOf(l, t) {
     return t.lessons.slice(i + 1).find((x) => !done.has(x.id)) || null;
 }
 function doorEl(d, done, open) {
-    const all = [...new Map(d.topics.flatMap((t) => t.lessons).map((l) => [l.id, l])).values()], n = passed(all, done), b = btn('lr-door', open);
-    const ic = el('span', 'lr-door-ic');
+    const all = [...new Map(d.topics.flatMap((t) => t.lessons).map((l) => [l.id, l])).values()], n = passed(all, done), ic = el('span');
     if (d.cls)
         ic.innerHTML = classGlyph(d.cls);
     else
         ic.append(lineIcon(d.ic || ''));
-    b.append(ic, el('b', '', d.n), el('span', 'lr-door-s', d.s));
-    b.dataset.door = d.id;
+    const b = doorBtn({ id: d.id, ic, n: d.n, s: d.s }, open);
     const run = el('span', 'lr-door-run'), bar = el('i', 'lr-door-bar');
     bar.style.setProperty('--p', String(n / all.length));
     run.append(bar, el('small', '', `${n} из ${all.length}`));
     b.append(run);
     return b;
 }
-const doorGrid = (list, cls = '') => { const g = el('div', 'lr-doors' + cls); g.dataset.stay = ''; g.append(...list); return g; };
 export function learnSheet(ctx, own) {
     ctx.drawer.show({
         title: 'Обучение',

@@ -339,6 +339,13 @@ export async function gather(o = {}) {
       await p.locator('.r2-die').nth(1).click(); await p.locator('.r2-die').nth(4).click(); await p.waitForTimeout(400); await snap(p, 'Лучи: выбраны кубики', ord);
       await p.context().close();
     },
+    // дверь и дорожка лежат в двух нажатиях от листа: общий обход доходит до них не всегда, смотря кто первым исчерпал счёт похожих кнопок
+    async 'обучение'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=fight'); await tap(p, '.ft-help', 350); await snap(p, 'Обучение', ord);
+      await tap(p, '.drawer.is-in .lr-door', 350); await snap(p, 'Обучение: дорожка', ord);
+      await p.context().close();
+    },
     async 'волна'(ord) {
       const p = await newPage(null);
       await stand(p, 'tab=fight'); await tap(p, '.foot-stocks'); await tap(p, '.drawer-layer .p2-st[data-res="own-surge"]', 350); await snap(p, 'Волна дикой магии', ord);
