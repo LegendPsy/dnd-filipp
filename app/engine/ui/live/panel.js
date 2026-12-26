@@ -276,8 +276,10 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   const PAGE = '.sheet-pane, .side-layer, .mg-layer';
   /** Шторка нажатой плитки: на компьютере по бокам стоят обе. @type {HTMLElement | null} */
   let mine = null;
+  /** Последняя нажатая плитка. Нажали что-то другое (снять усиление полоской режима): подвозить нечего. @type {HTMLElement | null} */
+  let last = null;
   const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
-  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
+  app.addEventListener('click', (e) => { const to = /** @type {Element} */ (e.target), n = /** @type {HTMLElement | null} */ (to.closest?.('.ft-card')); if (to.closest?.(PAGE)) last = n; if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
   return {
     /** Событие досталось шторке: на листе его не повторять. */
@@ -300,8 +302,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (!own || big(a, b, cmd, host)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
       if (wide?.() && !inside) return;
-      // нажали плитку, срезанную краем: выехала целиком, на ней и играть
-      if (inside && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
+      // на широком экране нажали плитку, срезанную краем: выехала целиком, на ней и играть
+      if (wide?.() && last && ['spell', 'act', 'atk'].every((k) => last?.dataset[k] === own.dataset[k]) && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
       if (wide?.() && !inView(host, own)) return;
       const me = cur = { d, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
