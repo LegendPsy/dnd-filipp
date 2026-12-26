@@ -798,6 +798,9 @@ export function signTile(ic, n, onTap, o = {}) {
   return card;
 }
 
+/** Общее действие держится (уклонение, укрытие, подготовка): чем горит его плитка; '' — не горит. @param {any} ctx @param {string} id */
+export const basicLive = (ctx, id) => (ctx.hero.state?.act?.some((/** @type {any} */ x) => x.src !== 'other' && x.id === id) ? id : '');
+
 /**
  * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
  * @param {{id: string, n: string}} a @param {() => void} onTap

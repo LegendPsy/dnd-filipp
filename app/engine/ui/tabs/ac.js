@@ -14,7 +14,7 @@ import { itemSheet } from './bag.js';
 import { formNow } from '../form.js';
 import { tipRow } from '../tips.js';
 import { descLink, srcRef } from '../desc.js';
-import { tile, actTile } from '../tile.js';
+import { tile, actTile, basicLive } from '../tile.js';
 import { wholeWords, markPlace } from '../place.js';
 import { softBtn } from '../kit.js';
 import { footRow, onMeBtn } from '../foot.js';
@@ -148,7 +148,7 @@ function upTiles(ctx, list) {
   }
   if (basic.length) {
     const grid = el('div', 'k-acts ac-ups');
-    for (const u of basic) grid.append(cell(u, actTile({ id: u.id, n: u.n }, () => open(ctx, u), { cost: u.id === 'dodge' ? 'action' : 'free', spent: u.id === 'dodge' && !costOpen(ctx, 'action') })));
+    for (const u of basic) grid.append(cell(u, actTile({ id: u.id, n: u.n }, () => open(ctx, u), { cost: u.id === 'dodge' ? 'action' : 'free', spent: u.id === 'dodge' && !costOpen(ctx, 'action'), live: basicLive(ctx, u.id) })));
     out.push(grid);
   }
   return out;

@@ -72,7 +72,7 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -4670,7 +4670,7 @@ function costLegend() {
 function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
   const c = cost === 'attack' ? 'action' : cost;
-  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), ...(a.id === 'ready' && readyNow(ctx) ? { live: 'ready' } : {}) });
+  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), live: basicLive(ctx, a.id) });
 }
 
 /** Раскрытое действие: описание и кнопка. @param {any} ctx @param {any} a @param {boolean} on */

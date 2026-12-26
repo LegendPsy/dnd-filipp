@@ -9,7 +9,8 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
+import { LIVE, changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
+import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
@@ -220,12 +221,12 @@ export function fxRows(bundle, rules) {
   for (const e of EVENT_ROWS) out.push(row({ sec: 'event', beats: [], ...e }));
   for (const e of ROLL_ROWS) out.push(row({ sec: 'roll', beats: [], ...e }));
   for (const a of BASIC_ACTS) {
-    const own = liveOf(a.id) === 'basic' && !/^(hide|ready|search)$/.test(a.id);
+    const own = liveOf(a.id) === 'basic' || !!DEEDS[a.id];
     const other = /** @type {Record<string, string>} */ ({ search: 'это обычная проверка, хватает кубиков', 'use-object': 'играет сама вещь', opportunity: 'играет сам удар' })[a.id];
     if (other) { out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, beats: [], need: 'event', why: other })); continue; }
     out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}`, glass: glassOf(a) }));
   }
-  for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', 'common']], need: 'kin', draw: 'род:наложили на вас' }));
+  for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', LIVE.has('ties.laid') ? 'own' : 'none']], need: 'kin', draw: 'род:наложили на вас' }));
   /** @type {Map<string, Row & {who: string[]}>} */ const beasts = new Map();
   const spells = new Set([...rules.spells.values()].map((/** @type {any} */ s) => s.n.toLowerCase()));
   for (const r of appRows(bundle)) {

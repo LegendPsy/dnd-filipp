@@ -14,7 +14,8 @@
 //  яд         тяжёлый пар наползает на полосу. Кусок мутнеет, пузырится, пузыри лопаются, и он вытекает.
 //  некротика  в кусок впиваются нити и вытягивают из него цвет: жизнь уходит по нитям за край листа, хиты убывают, пока
 //             тянут. Остаётся серая шелуха, она осыпается прахом.
-//  излучение  сверху на кусок падает столб света. Кусок раскаляется добела и уходит вверх светлыми пылинками.
+//  излучение  сверху на кусок падает столб света. Он прожигает кусок сверху вниз тонкой золотой кромкой; прожжённое
+//             уходит вверх по столбу светлыми пылинками.
 //  психика    снаружи не прилетает ничего: полоса сама двоится, половины расходятся и схлопываются. От этого кусок лопается.
 //  силовое    сухой толчок: сверху бьёт плотный фронт сжатой силы и вышибает кусок целиком. Он летит прямо, без веса, и на лету расходится в щепу.
 // Слабая и сильная рана отличаются силой: величиной куска, толчком, числом осколков. Второго рисунка для сильной нет.
@@ -66,14 +67,21 @@ export function fallChips(g, list, dt, o, fall = 1500) {
 /** Вещество бьёт в точку так же, как в поле броска. @param {Bit} P @param {string} m @param {{x: number, y: number}} dir @param {number} [k] */
 const strike = (P, m, dir, k = 1) => MATTER[m].hit(P.F, P.cx, P.cy, k * (.55 + P.k * .9), dir, null, true);
 
+/**
+ * Откуда прилетело: место всегда за краем экрана, чтобы начала не было видно (Алексей 2026-12-26). На телефоне шапка у правого
+ * края, и бьют снизу справа; на планшете и компьютере она слева вверху, и бьют сверху слева.
+ * @param {Bit} P @param {number} [drop] насколько ниже, доля пути
+ */
+const from = (P, drop = 1.25) => { const d = P.view.w + 24 - P.cx; return d < 360 ? { x: P.cx + d, y: P.cy + d * drop, wide: false } : { x: P.cx - 130 * P.big, y: -44 * P.big, wide: true }; };
+
 /** Дробящий. @param {Bit} P @returns {Wound} */
 function blunt(P) {
-  const HIT = 170, L = 150 * P.big, ang = Math.atan2(150, 92), R = 17 * P.big;
+  const HIT = 170, top = from(P).wide, L = (top ? 190 : 150) * P.big, ang = top ? Math.atan2(-150, -112) : Math.atan2(150, 92), R = 17 * P.big;
   /** @type {Chip[]} */
   let list = [];
   // булава поднята над листом: чем выше голова, тем она крупнее и ближе к руке
-  const mace = (/** @type {number} */ up, /** @type {number} */ off, /** @type {number} */ o) => {
-    const g = P.g, c = Math.cos(up), s = 1 + 1.1 * Math.sin(up), ex = P.cx + Math.cos(ang) * L + off, ey = P.cy + Math.sin(ang) * L + off * 1.4, d = L * c;
+  const mace = (/** @type {number} */ up, /** @type {number} */ far, /** @type {number} */ o) => {
+    const g = P.g, off = top ? -far : far, c = Math.cos(up), s = 1 + 1.1 * Math.sin(up), ex = P.cx + Math.cos(ang) * L + off, ey = P.cy + Math.sin(ang) * L + off * 1.4, d = L * c;
     g.save(); g.globalAlpha = o; g.translate(ex, ey); g.rotate(ang + Math.PI);
     const p = g.createLinearGradient(0, -4, 0, 4); p.addColorStop(0, '#8d6a48'); p.addColorStop(.45, '#5c4230'); p.addColorStop(1, '#2f2119');
     g.fillStyle = p; g.beginPath(); g.moveTo(-26, -3.2 * P.big); g.lineTo(d, -3.6 * s * P.big); g.lineTo(d, 3.6 * s * P.big); g.lineTo(-26, 3.2 * P.big); g.closePath(); g.fill();
@@ -176,9 +184,9 @@ function slash(P) {
     } };
 }
 
-/** Сгусток вещества летит от нижнего правого края к куску. @param {Bit} P @param {number} HIT @param {(x: number, y: number, vx: number, vy: number, q: number, dt: number) => void} each @param {number} [bow] */
-function flight(P, HIT, each, bow = 46) {
-  const sx = Math.min(P.view.w + 20, P.cx + 190 * P.big), sy = P.cy + 230 * P.big;
+/** Сгусток вещества летит к куску от src, по умолчанию от нижнего правого края. @param {Bit} P @param {number} HIT @param {(x: number, y: number, vx: number, vy: number, q: number, dt: number) => void} each @param {number} [bow] @param {{x: number, y: number}} [src] */
+function flight(P, HIT, each, bow = 46, src = { x: P.view.w - P.cx < 340 ? P.view.w + 20 : P.cx + 190 * P.big, y: P.cy + 230 * P.big }) {
+  const sx = src.x, sy = src.y;
   const at = (/** @type {number} */ q) => [mix(sx, P.cx, q) - Math.sin(q * Math.PI) * bow, mix(sy, P.cy, q) - Math.sin(q * Math.PI) * bow * .4];
   return (/** @type {number} */ t, /** @type {number} */ dt) => {
     if (t >= HIT) return;
@@ -266,7 +274,7 @@ function elec(P) {
   const HIT = 60;
   /** @type {Chip[]} */
   let list = [];
-  const s0 = P.S.at(P.seal), far = { x: Math.min(P.view.w, P.cx + 150 * P.big), y: P.cy + 250 * P.big };
+  const s0 = P.S.at(P.seal), far = from(P, 1.5);
   return { hit: HIT, ms: 820,
     strike() {
       // разряд приходит мгновенно и живёт, пока не стечёт в стекло
@@ -334,7 +342,7 @@ function acid(P) {
     const c = g.createRadialGradient(-r * .2, -r * .4, 1, 0, 0, r); c.addColorStop(0, '#f6ffc2'); c.addColorStop(.5, ACID[0]); c.addColorStop(1, ACID[1]);
     g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore();
     if (Math.random() < .5) P.F.dot('d', x, y, vx * .3 + rnd(-30, 30), vy * .3 + rnd(-30, 30), { c: ACID, r: rnd(1, 2.6), life: rnd(.3, .5), z: 10, vz: rnd(0, 60), lo: true });
-  });
+  }, from(P).wide ? 12 : 46, from(P));
   return { hit: HIT, ms: HIT + MELT + 460,
     strike() { on = true; strike(P, 'acid', { x: -.5, y: -.8 }, .8); P.jolt(-3, -4, 5); },
     step(t, dt) {
@@ -395,7 +403,7 @@ function poi(P) {
 
 /** Некротика. @param {Bit} P @returns {Wound} */
 function necro(P) {
-  const HIT = 180, PULL = 430, sx = Math.min(P.view.w + 24, P.cx + 170 * P.big), sy = P.cy + 200 * P.big;
+  const HIT = 180, PULL = 430, { x: sx, y: sy } = from(P);
   const N = grains(P, 2.4, (x, y) => PULL + 60 + 190 * (1 - x) + y * 40 + rnd(0, 110));
   const line = Array.from({ length: 6 }, (_, i) => ({ x: mix(P.x0 + 3, P.x1 - 3, (i + .5) / 6), ox: rnd(-34, 34), oy: rnd(-20, 20), s: rnd(0, 6), go: rnd(0, 50), len: rnd(16, 34) }));
   let on = false;
@@ -429,26 +437,37 @@ function necro(P) {
 
 /** Излучение. @param {Bit} P @returns {Wound} */
 function rad(P) {
-  const HIT = 130, N = grains(P, 2.4, (x, y) => 150 + 250 * y + 90 * Math.abs(x - .5) + rnd(0, 150)), W = P.w / 2 + 8;
+  // свет прожигает кусок сверху вниз: горит только тонкая кромка, выше неё уже пылинки, ниже ещё целая полоса
+  const HIT = 130, BURN = 400, wave = [rnd(0, 6), rnd(0, 6)], edge = (/** @type {number} */ x) => Math.sin(x * 9 + wave[0]) * 38 + Math.sin(x * 23 + wave[1]) * 20;
+  const N = grains(P, 1.8, (x, y) => 60 + BURN * y + edge(x) + rnd(-12, 12)), W = P.w / 2 + 8;
   let on = false;
-  return { hit: HIT, ms: 1120,
+  return { hit: HIT, ms: 1240,
     strike() { on = true; P.jolt(0, 6, 6); for (let i = Math.round(12 + 14 * P.k); i--;) P.F.spark(rnd(P.x0, P.x1), P.t + P.h, rnd(-190, 190), rnd(-30, 120), 'rad', { life: rnd(.25, .5), fall: 0, drag: 4 }); },
     step(t) {
-      const g = P.g, s = t - HIT, o = part(t, 0, 60) * (1 - part(t, HIT + 330, HIT + 620)), y1 = mix(-20, P.t + P.h, inn(clamp(t / HIT), 1.4));
-      if (on) for (const c of N.list) {
-        const age = s - c.go, hot = part(s, 0, 170), u = Math.max(0, age) / 1000; if (age > 640) continue;
-        const x = c.x + Math.sin(u * 7 + c.a * 5) * 9 * u, y = c.y - (24 + 80 * c.b) * u - 60 * u * u, z = 1 - .55 * part(age, 0, 560);
-        g.globalAlpha = 1 - part(age, 300, 640);
-        if (hot < 1) N.put(g, c, x, y, z); g.globalAlpha *= hot; g.fillStyle = age > 0 ? '#ffe7a6' : '#fff8e2'; g.fillRect(x + c.w * (1 - z) / 2, y + c.h * (1 - z) / 2, c.w * z + .35, c.h * z + .35);
-      }
-      g.globalAlpha = 1;
+      const g = P.g, s = t - HIT, o = part(t, 0, 60) * (1 - part(t, HIT + BURN + 40, HIT + BURN + 330)), y1 = mix(-20, P.t + P.h, inn(clamp(t / HIT), 1.4));
       if (o > 0) {
         g.globalCompositeOperation = 'lighter';
-        // столб: плотная середина и пыль, что светится в нём
-        for (const [w, a] of [[1.35, .16], [1, .3], [.45, .38]]) { const l = g.createLinearGradient(P.cx - W * w, 0, P.cx + W * w, 0); l.addColorStop(0, 'rgba(255, 214, 130, 0)'); l.addColorStop(.25, `rgba(255, 226, 154, ${a * o})`); l.addColorStop(.5, `rgba(255, 246, 214, ${a * o * 1.25})`); l.addColorStop(.75, `rgba(255, 226, 154, ${a * o})`); l.addColorStop(1, 'rgba(255, 214, 130, 0)'); g.fillStyle = l; g.fillRect(P.cx - W * w, 0, W * 2 * w, y1); }
+        // столб стоит за куском: кусок остаётся полосой, а не белым пятном; плотная середина и пыль, что светится в нём
+        for (const [w, a] of [[1.35, .12], [1, .2], [.45, .2]]) { const l = g.createLinearGradient(P.cx - W * w, 0, P.cx + W * w, 0); l.addColorStop(0, 'rgba(255, 206, 120, 0)'); l.addColorStop(.25, `rgba(255, 214, 134, ${a * o})`); l.addColorStop(.5, `rgba(255, 234, 178, ${a * o * 1.2})`); l.addColorStop(.75, `rgba(255, 214, 134, ${a * o})`); l.addColorStop(1, 'rgba(255, 206, 120, 0)'); g.fillStyle = l; g.fillRect(P.cx - W * w, 0, W * 2 * w, y1); }
         g.globalCompositeOperation = 'source-over';
-        if (on) P.S.light(P.cx, P.t + P.h, 56 * P.big, .42 * o, '255, 226, 154');
+        if (on) P.S.light(P.cx, P.t + P.h, 50 * P.big, .28 * o, '255, 206, 120');
       }
+      if (on) for (const c of N.list) {
+        const age = s - c.go;
+        if (age < 0) {
+          // целое: чем ближе кромка, тем сильнее просвечено золотом, но это всё та же полоса
+          N.put(g, c, c.x, c.y);
+          const near = part(age, -120, 0); if (near > 0) { g.fillStyle = `rgba(255, ${mix(120, 226, near)}, ${mix(50, 140, near)}, ${.8 * near * near})`; g.fillRect(c.x, c.y, c.w + .35, c.h + .35); }
+          continue;
+        }
+        const life = 420 + 260 * c.b; if (age > life) continue;
+        // пылинка: сжалась в точку и всплывает в столбе света
+        const q = age / life, u = age / 1000, r = mix(c.w * .62, .35, Math.min(1, q * 1.5)) * (.6 + .6 * c.b), x = c.x + c.w / 2 + Math.sin(u * 8 + c.a * 6) * 10 * u + c.a * 9 * u, y = c.y + c.h / 2 - (40 + 110 * c.b) * u - 70 * u * u;
+        if (c.b < .45 && q > .2) continue; // не каждой крупинке хватило света долететь
+        g.globalAlpha = 1 - part(q, .55, 1);
+        g.fillStyle = q < .12 ? '#fff4cf' : q < .5 ? '#ffd98a' : '#e8a64e'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
     } };
 }
 
