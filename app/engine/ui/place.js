@@ -16,7 +16,7 @@ import { wide, wideCols } from './wide-mode.js';
 
 /**
  * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
- * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, on?: boolean, make: () => HTMLElement}} PlaceItem on — действует прямо сейчас
+ * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
  *   picked: boolean, mine: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,
@@ -253,7 +253,6 @@ export function fillPlace(b, rows) {
   b.grid.replaceChildren();
   const cap = rows * b.cols;
   const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
-  b.items = keepLit(b.items, shown);
   for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
   b.top?.(b.items.slice(0, shown));
   if (b.more && shown < b.items.length) b.grid.append(moreTile(b.items.length - shown, b.more));
@@ -261,18 +260,6 @@ export function fillPlace(b, rows) {
   b.rows = rows;
   b.shown = shown;
   wholeWords(b.grid);
-}
-
-/**
- * Действующее не прячется: места на n плиток, и та, что сейчас горит, но не вошла, встаёт на последнее из них (вместо той,
- * что не горит). Остальной порядок прежний. @param {PlaceItem[]} items @param {number} n @returns {PlaceItem[]}
- */
-export function keepLit(items, n) {
-  const late = items.slice(n).filter((x) => x.on);
-  if (!late.length || n < 1) return items;
-  const show = items.slice(0, n);
-  for (const x of late) { let i = n - 1; while (i >= 0 && show[i].on) i--; if (i < 0) break; show.splice(i, 1); show.push(x); }
-  return [...show, ...items.filter((x) => !show.includes(x))];
 }
 
 /** Сколько рядов нужно месту, чтобы показать всё (не меньше одного). @param {Place} b */

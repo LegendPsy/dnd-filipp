@@ -9,7 +9,7 @@ import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
 import { MATS, MIST, matOf } from '../../engine/ui/live/glass-mats.js';
 import { leftSay } from '../../engine/ui/words.js';
-import { hintAlts, keepLit } from '../../engine/ui/place.js';
+import { hintAlts } from '../../engine/ui/place.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -34,14 +34,6 @@ test('слова остатка: коротко и правдой', () => {
   for (const [left, fight, w] of say) assert.equal(leftSay(left, fight), w, String(left));
   // на узком телефоне короче, но не молча
   assert.deepEqual(['ещё 10 раундов', 'ещё 1 раунд', 'ещё 8 часов', 'ещё 10 дней', 'до вашего хода', 'действует'].map((w) => hintAlts(w).pop()), ['10 ходов', '1 ход', '8 ч', '10 дн.', 'до хода', 'идёт']);
-});
-
-test('действующая плитка на тесном «Бое» не прячется, порядок остальных прежний', () => {
-  const T = (/** @type {string} */ s) => [...s].map((k) => ({ key: k, on: k === k.toUpperCase() })), S = (/** @type {any[]} */ l) => l.map((x) => x.key).join('');
-  assert.equal(S(keepLit(/** @type {any} */ (T('abcD')), 2)), 'aDbc');
-  assert.equal(S(keepLit(/** @type {any} */ (T('aBcd')), 2)), 'aBcd');
-  assert.equal(S(keepLit(/** @type {any} */ (T('ABcD')), 2)), 'ABcD');
-  assert.equal(S(keepLit(/** @type {any} */ (T('abcd')), 0)), 'abcd');
 });
 
 test('у каждого материала свой рисунок', () => {
