@@ -167,6 +167,12 @@ export function probe() {
       const run = d.getAnimations ? d.getAnimations().filter((/** @type {any} */ a) => a.playState === 'running' && a.effect && isFinite(a.effect.getComputedTiming().endTime)).length : 0;
       return { changes: changes, run: run };
     },
+    /** Сколько кадров осталось дорисовать; с числом: начать отсчёт. @param {number} [n] */
+    frames: (n) => {
+      const d = /** @type {any} */ (document);
+      if (n) { d.__left = n; const f = () => { if (--d.__left > 0) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+      return d.__left;
+    },
     errors: () => errors.slice(),
     /** Экран телефона глазами страницы: размеры, чёткость, вырезы, запущено ли со значка. */
     env: () => {

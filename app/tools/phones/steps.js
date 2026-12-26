@@ -20,7 +20,7 @@ export function point(s) {
 
 /**
  * @param {any} phone
- * @param {{base: string, finger: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>}} o
+ * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>}} o
  */
 export function makeSteps(phone, o) {
   let off = { x: 0, y: 0 };
@@ -40,20 +40,21 @@ export function makeSteps(phone, o) {
       await wait(400);
     }
   };
-  /** Где на экране телефона начинается страница: ставим палец на пустую страницу и смотрим, куда он попал. */
+  /** Где на экране телефона начинается страница: ставим палец в середину и смотрим, куда он попал. Само приложение этого касания не видит. */
   const calibrate = async () => {
-    await phone.open(o.finger);
-    await wait(1200);
     const s = await phone.size();
+    await phone.js(`function() {
+      window.__landed = null;
+      window.addEventListener('touchstart', function(e) { var t = e.touches[0]; e.preventDefault(); e.stopImmediatePropagation(); window.__landed = { x: t.clientX, y: t.clientY }; }, { capture: true, once: true, passive: false });
+    }`);
     // новая страница на медленной машине не принимает палец, пока не нарисуется
     for (let i = 0; i < 12; i++) {
-      await phone.js('function() { window.landed = null; }');
       await phone.tap(s.w / 2, s.h / 2);
       await wait(500);
-      const l = await phone.js('function() { return window.landed; }');
-      if (l) { off = { x: s.w / 2 - l.x, y: s.h / 2 - l.y }; return `страница начинается на ${Math.round(off.x)},${Math.round(off.y)}`; }
+      const l = await phone.js('function() { return window.__landed; }');
+      if (l) { off = { x: s.w / 2 - l.x, y: s.h / 2 - l.y }; return `прицел: страница начинается на ${Math.round(off.x)},${Math.round(off.y)}`; }
     }
-    return 'палец не дошёл до страницы';
+    return 'прицел: палец не дошёл до страницы';
   };
   /** Нажать точку страницы и рассказать, что из этого вышло. @param {number} x @param {number} y @param {number} ms @param {string} [aim] */
   const press = async (x, y, ms, aim) => {
@@ -87,14 +88,16 @@ export function makeSteps(phone, o) {
     // со значка на экране «Домой»: своё окно, без панелей браузера
     home: async () => {
       await phone.home();
-      const r = await ready(), e = await inPage('env'), s = await phone.size();
+      const r = await ready(), e = await inPage('env');
       url = e.url;
-      off = { x: 0, y: phone.kind === 'ios' ? s.h - e.h : (await phone.top?.()) ?? 0 };
-      return `открыл со значка: ${r}, ${e.home ? 'своё окно' : 'НЕ своё окно, а вкладка браузера'}, экран ${e.w}×${e.h}, вырезы ${e.inset.join('/')}`;
+      return `открыл со значка: ${r}, ${e.home ? 'своё окно' : 'НЕ своё окно, а вкладка браузера'}, экран ${e.w}×${e.h}, вырезы ${e.inset.join('/')}; ${await calibrate()}`;
     },
     hero: (a) => go('?sample=' + (a[0] ?? 'sorc5')),
     calibrate: () => calibrate(),
     shot: async (a) => {
+      // без видеокарты экран отстаёт от страницы на секунды: дать ему дорисовать, что уже произошло
+      const end = Date.now() + 8000;
+      for (let left = await inPage('frames', 6).catch(() => 0); left > 0 && Date.now() < end;) { await wait(120); left = await inPage('frames').catch(() => 0); }
       const f = `${String(++n).padStart(3, '0')}${a[0] ? '-' + a[0].replace(/[^\wа-яё-]+/gi, '_') : ''}`;
       await phone.shot(`${o.dir}/${f}.${phone.kind === 'ios' ? 'jpg' : 'png'}`);
       files.push(f);

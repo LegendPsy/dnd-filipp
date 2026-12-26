@@ -100,8 +100,6 @@ export async function makeAndroid(dev, o) {
     kind: 'android', version: `${version}, Chrome ${chrome}`,
     scale: dpi / 160,
     async size() { const m = /(\d+)x(\d+)/.exec(await sh('wm size')); return { w: Number(m?.[1]) / phone.scale, h: Number(m?.[2]) / phone.scale }; },
-    /** Высота строки состояния: ниже неё начинается своё окно приложения. */
-    async top() { return Number(/(?:statusBars|ITYPE_STATUS_BAR) frame=\[0,0\]\[\d+,(\d+)\]/.exec(await sh('dumpsys window displays', true))?.[1] ?? 0) / phone.scale; },
     /** @param {string} url */
     async open(url) {
       await adb('reverse', `tcp:${new URL(url).port || 80}`, `tcp:${new URL(url).port || 80}`).catch(() => '');
@@ -155,7 +153,12 @@ export async function makeAndroid(dev, o) {
     /** @param {string} label */
     async uiTap(label) {
       const l = label.toLowerCase().split('|');
-      const n = /** @type {any} */ (await until('системная кнопка «' + label + '»', 20000, async () => { const all = await nodes(); return all.find((x) => l.includes(x.label.toLowerCase())) ?? all.find((x) => l.some((t) => x.label.toLowerCase().includes(t))); }));
+      const n = /** @type {any} */ (await until('системная кнопка «' + label + '»', 20000, async () => {
+        const all = await nodes();
+        const no = all.find((x) => /^(нет, спасибо|no,? thanks)$/i.test(x.label)); // Chrome некстати предлагает уведомления
+        if (no && !l.includes(no.label.toLowerCase())) { await sh(`input tap ${Math.round(no.x)} ${Math.round(no.y)}`); return false; }
+        return all.find((x) => l.includes(x.label.toLowerCase())) ?? all.find((x) => l.some((t) => x.label.toLowerCase().includes(t)));
+      }));
       await sh(`input tap ${Math.round(n.x)} ${Math.round(n.y)}`);
       return { x: n.x / phone.scale, y: n.y / phone.scale };
     },

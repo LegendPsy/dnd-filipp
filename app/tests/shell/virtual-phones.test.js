@@ -23,9 +23,10 @@ async function fake() {
     open: async (/** @type {string} */ u) => { await page.goto(u); },
     js: (/** @type {string} */ fn, /** @type {any[]} */ ...args) => page.evaluate(`(${fn}).apply(null, ${JSON.stringify(args)})`),
     tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y - 50),
+    shot: async () => {},
     logs: async () => [],
   };
-  const steps = makeSteps(phone, { base: server.appUrl, finger: server.appUrl + 'tools/phones/finger.html', dir: '/tmp', log: () => {}, net: async () => {} });
+  const steps = makeSteps(phone, { base: server.appUrl, dir: '/tmp', log: () => {}, net: async () => {} });
   return { page, steps, close: () => ctx.close() };
 }
 
@@ -41,12 +42,12 @@ test('команды: слова, кавычки, точки, телефоны',
 
 test('палец: попал, промолчала, закрыта, прицел', async () => {
   const f = await fake();
-  assert.match(await f.steps.calibrate(), /0,50/);
   await f.page.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>button{position:absolute;left:20px;width:200px;height:48px}</style>
     <button id="ok" style="top:20px" onclick="this.textContent='Готово'">Бросить</button>
     <button id="mute" style="top:100px" ontouchend="event.preventDefault()">Молчу</button>
     <button id="under" style="top:180px">Спрятана</button><div style="position:absolute;left:0;top:170px;width:390px;height:80px;background:#ccc"></div>
     <button style="top:300px;left:300px">За краем</button>`);
+  assert.match(await f.steps.calibrate(), /0,50/);
   assert.match(await f.steps.one('tap Бросить'), /палец на button#ok.*нажалось.*экран ответил/);
   assert.match(await f.steps.one('tap Молчу'), /КНОПКА ПРОМОЛЧАЛА.*НИЧЕГО НЕ ИЗМЕНИЛОСЬ/);
   assert.match(await f.steps.one('tap Спрятана'), /закрыт сверху: div/);
@@ -60,10 +61,11 @@ test('палец: попал, промолчала, закрыта, прицел
 
 test('палец в настоящем приложении: герой открылся, вкладка нажалась', async () => {
   const f = await fake();
-  await f.steps.calibrate();
   assert.match(await f.steps.one('hero sorc5'), /: 1\|/);
+  assert.match(await f.steps.calibrate(), /начинается на 0,50/);
   const out = await f.steps.one('tap Предметы');
   assert.match(out, /нажалось.*экран ответил/);
+  assert.match(await f.steps.one('shot бой'), /снимок 001-бой/);
   assert.equal(await f.steps.one('errors'), 'ошибок нет');
   await f.close();
 });

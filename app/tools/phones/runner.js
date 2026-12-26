@@ -80,9 +80,9 @@ try {
   const make = dev.kind === 'ios' ? makeIos : makeAndroid;
   const base = site === 'live' ? 'https://legendpsy.github.io/dnd-filipp/app/' : `http://127.0.0.1:${PORT}/dnd-filipp/app/`;
   phone = await make(dev, { dir, base, log, block: realServer ? [] : [host] });
-  const steps = makeSteps(phone, { base, finger: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/finger.html`, dir, log, net });
-  log('прицел: ' + await steps.one('calibrate')); // не вышло — телефон всё равно остаётся включённым, видно на снимке
+  const steps = makeSteps(phone, { base, dir, log, net });
   log(await steps.one('open'));
+  log(await steps.one('calibrate')); // не вышло — телефон всё равно остаётся включённым, видно на снимке
   isReady = true; await line;
   await steps.one('shot start');
   await reply(0, { ok: true, phone: dev.what, version: phone.version, base });

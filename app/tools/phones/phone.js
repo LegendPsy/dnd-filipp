@@ -121,8 +121,8 @@ const verbs = {
     git(['push', '-q', 'origin', `${c}:refs/heads/phones/${id}`]);
     const s = { id, devices, n: 0, last: '' };
     save(s);
-    console.log(`Включаю: ${devices.join(', ')} (${id}). Андроид готов минуты через 3, айфон минут через 5–8.`);
-    return opts.nowait ? 0 : answers(s, 0, devices, Number(opts.wait ?? 900) * 1000);
+    console.log(`Включаю: ${devices.join(', ')} (${id}). Андроид готов минуты через 3, айфон минут через 8–12.`);
+    return opts.nowait ? 0 : answers(s, 0, devices, Number(opts.wait ?? 1500) * 1000);
   },
   async wait() { const s = load(); return answers(s, s.n, args[0] ? pickDevices(args[0]) : s.devices, Number(opts.wait ?? 570) * 1000); },
   async do() {

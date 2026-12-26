@@ -34,7 +34,8 @@ export async function makeIos(dev, o) {
   const global = `${prefs}/.GlobalPreferences.plist`;
   if (!existsSync(global)) await run('plutil', ['-create', 'xml1', global], { soft: true });
   await run('plutil', ['-replace', 'AppleLanguages', '-json', '["ru-RU","en-US"]', global], { soft: true });
-  await run('plutil', ['-replace', 'AppleLocale', '-string', 'ru_RU', global], { soft: true });
+  await run('plutil', ['-replace', 'AppleLocale', '-string', 'ru_KZ', global], { soft: true });
+  // страна не Россия нарочно: в России Safari первым делом спрашивает про поисковую систему и закрывает этим страницу
   // значок приложения кладём сразу, до первого включения: меню «Поделиться» на этой машине открывается по полминуты
   const clip = `${process.env.HOME}/Library/Developer/CoreSimulator/Devices/${udid}/data/Library/WebClips/${randomUUID().replace(/-/g, '').toUpperCase()}.webclip`;
   mkdirSync(clip, { recursive: true });
@@ -54,7 +55,8 @@ export async function makeIos(dev, o) {
     capabilities: {
       alwaysMatch: {
         platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': udid, 'appium:platformVersion': version,
-        'appium:deviceName': dev.model, 'appium:noReset': true, 'appium:newCommandTimeout': 0, 'appium:wdaLocalPort': 8100,
+        'appium:deviceName': dev.model, 'appium:noReset': true, 'appium:isHeadless': true, // без окна: иначе включает телефон второй раз
+        'appium:newCommandTimeout': 0, 'appium:wdaLocalPort': 8100,
         'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:simulatorStartupTimeout': 600000,
         'appium:includeSafariInWebviews': true, 'appium:additionalWebviewBundleIds': ['*'], 'appium:fullContextList': true,
         'appium:webviewConnectTimeout': 60000, 'appium:safariInitialUrl': 'about:blank', 'appium:connectHardwareKeyboard': false, 'appium:showSafariConsoleLog': true,
@@ -100,7 +102,7 @@ export async function makeIos(dev, o) {
     kind: 'ios', version, udid,
     /** точек экрана в одной точке касания */
     scale: 1,
-    async size() { const r = await wda('GET', '/window/size', undefined); return { w: r.width, h: r.height }; },
+    size: () => until('размер экрана', 30000, async () => { const r = await wda('GET', '/window/size', undefined); return r.width > 0 && { w: r.width, h: r.height }; }),
     /** Открыть адрес в Safari. @param {string} url */
     async open(url) {
       // в той же вкладке, если она есть; иначе как по ссылке из чата

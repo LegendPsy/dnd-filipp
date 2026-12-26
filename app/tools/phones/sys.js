@@ -1,4 +1,5 @@
 // Мелочи для машины с телефоном: запуск программ, ожидание, запросы.
+import { request } from 'node:http';
 import { execFile, spawn } from 'node:child_process';
 import { openSync } from 'node:fs';
 
@@ -37,9 +38,17 @@ export async function until(what, ms, f, step = 500) {
 
 /** Запрос к программе на этой же машине. @param {string} method @param {string} url @param {any} [body] @param {number} [ms] @returns {Promise<any>} */
 export async function http(method, url, body, ms = 60000) {
-  const r = await fetch(url, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(ms) });
-  const j = /** @type {any} */ (await r.json().catch(() => ({})));
-  if (!r.ok || j?.value?.error) throw new Error(`${method} ${new URL(url).pathname}: ${r.status} ${j?.value?.message ?? j?.value?.error ?? ''}`.slice(0, 600));
+  // не fetch: он сам обрывает ответ, которого ждут дольше пяти минут, а управление айфоном заводится и по шесть
+  const { status, text } = await new Promise((/** @type {(v: {status: number, text: string}) => void} */ ok, no) => {
+    const q = request(url, { method, headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(ms) }, (r) => {
+      let t = '';
+      r.setEncoding('utf8').on('data', (d) => { t += d; }).on('end', () => ok({ status: r.statusCode ?? 0, text: t })).on('error', no);
+    });
+    q.on('error', no).end(body === undefined ? undefined : JSON.stringify(body));
+  });
+  /** @type {any} */ let j = {};
+  try { j = JSON.parse(text); } catch { /* пустой ответ */ }
+  if (status >= 400 || j?.value?.error) throw new Error(`${method} ${new URL(url).pathname}: ${status} ${j?.value?.message ?? j?.value?.error ?? ''}`.slice(0, 600));
   return j.value ?? j;
 }
 
