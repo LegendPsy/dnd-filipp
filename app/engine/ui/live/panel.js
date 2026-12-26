@@ -23,7 +23,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
-import { HOLDS, PART_WAYS } from './parts/index.js';
+import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
@@ -43,11 +43,15 @@ export const holdsLife = (cmd, rules) => cmd?.t === 'cast' && !!HOLDS[cmd.spell]
 /** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо, облик ужаса), а не бьют: в окне броска у него рисунка нет, своя сцена
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
-  if (holdsLife(cmd, rules)) return true;
+  if (holdsLife(cmd, rules) || (cmd?.t === 'cast' && PART_AFTER.has(cmd.spell))) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
   return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
+/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). @param {any} cmd @param {any} rules */
+export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
+/** Удар попал: бросили урон, а не нажали «Мимо». @param {any} cmd */
+export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
 const goesOn = (s) => !!(s.check || s.grant);
@@ -313,7 +317,7 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** late — ждёт окна броска, on — уже играет. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** late — ждёт окна броска, on — уже играет, hit — удар попал: бросили урон. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, hit?: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
@@ -334,6 +338,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
       if (cur && !cur.on && busy() && cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd])) { cur.h?.drop(); cur.h = null; return; }
+      if (cur && !cur.on && strikes(cur.cmd, rules) && cmd.t === 'attack') { cur.hit = landed(cmd); cur.h?.drop(); cur.h = null; return; }
       // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
       if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
       end();
@@ -355,7 +360,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       const pressed = !!last && ['spell', 'act', 'atk'].every((k) => last?.dataset[k] === own.dataset[k]);
       if (wide?.() && pressed && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
       if (wide?.() && !inView(host, own)) return;
-      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), hit: false, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {
@@ -365,6 +370,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (!me.h) me.h = holdParts(host, me.was, PARTS);
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
+        if (strikes(cmd, rules) && !me.hit) { end(); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }
