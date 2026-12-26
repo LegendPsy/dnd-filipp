@@ -6,6 +6,7 @@
 //    урона игрок не назвал — дышит тем, какой у него дрейк. Захлопнул пасть, соскочил.
 //  убийца врагов: к атаке — кубик уже лежит, числа не хватает; из-за края сверху слева прилетает тяжёлая стрела, бьёт ему под ребро и
 //    доворачивает; прибавка вошла от удара.
+//  угроза из засады: атака из темноты — за кубиком несутся два жёлтых глаза, он упал, и по нему прошли три чёрных когтя.
 //  охотничья ярость: новая атака сразу после промаха — за летящим к20 гонится его чёрная тень, и там, куда он упал, крест-накрест два когтя.
 
 import { clamp, inn, mix, out, both, part, rnd } from '../kit.js';
@@ -57,10 +58,27 @@ export const GIFTS = {
     });
   },
 };
+/** Глаза из темноты: гонятся за к20, ударили, закрылись. @param {Fx} S @param {Seen} d */
+function ambush(S, d) {
+  let x = d.x, y = d.y + 90, a = -1.57;
+  const eyes = (/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ open, /** @type {number} */ k) => { for (const e of [-1, 1]) { g.save(); g.translate(x, y); g.rotate(a + 1.57); g.translate(e * d.r * .62 * k, 0); g.rotate(e * -.28); g.beginPath(); g.moveTo(-d.r * .42 * k, 0); g.quadraticCurveTo(0, -d.r * .34 * open * k, d.r * .42 * k, 0); g.quadraticCurveTo(0, d.r * .3 * open * k, -d.r * .42 * k, 0); g.closePath(); g.fillStyle = '#ffd257'; g.strokeStyle = '#120b22'; g.lineWidth = 3; g.stroke(); g.fill(); g.beginPath(); g.ellipse(0, 0, d.r * .07 * k, d.r * .24 * open * k, 0, 0, 6.283); g.fillStyle = '#120b22'; g.fill(); g.restore(); } };
+  S.run((t, dt) => {
+    if (d.hits || t > 3000) return false;
+    const dx = d.x - x, dy = d.y - y, D = Math.hypot(dx, dy) || 1, gap = d.r * 2.1, q = 1 - Math.exp(-dt * 9); if (D > gap) { x += dx / D * (D - gap) * q; y += dy / D * (D - gap) * q; } a = Math.atan2(dy, dx);
+    for (let i = Math.ceil(50 * dt); i--;) S.puff('necro', x + rnd(-14, 14), y + rnd(-8, 8), rnd(-20, 20), rnd(-20, 20), d.r * .7, d.r * 1.3, rnd(.2, .4), { lo: true, a: .7 });
+    eyes(S.hi, out(part(t, 60, 200)), 1); return undefined;
+  });
+  return () => {
+    S.hop(d.x, d.y, 1.2); S.tray?.thud?.(.7); const X = d.x, Y = d.y, C = Math.cos(a), D = Math.sin(a), L = d.r * 2.6;
+    S.run((t) => { if (t > 460) return false; if (t < 170) eyes(S.hi, 1 - part(t, 90, 170), 1 + .3 * part(t, 0, 90)); for (const s of [-1, 0, 1]) { const t0 = (s + 1) * 28, c = out(part(t, t0, t0 + 100), 1.8), o = part(t, t0 + 150, t0 + 340); if (c <= 0 || o >= 1) continue; const at = (/** @type {number} */ u) => /** @type {P} */ ([X + C * mix(-L, L, u) - D * (s * d.r * .62 + Math.sin(u * Math.PI) * 12), Y + D * mix(-L, L, u) + C * (s * d.r * .62 + Math.sin(u * Math.PI) * 12)]); for (const [w, col] of /** @type {[number, string][]} */ ([[15, '#b48cff'], [10, '#0d0818']])) blade(S.hi, at, o * .98, Math.max(o, c * .99), w, col); } return undefined; });
+    for (let i = 26; i--;) { const b = a + rnd(-.8, .8), v = rnd(80, 460); S.spark(X, Y, Math.cos(b) * v, Math.sin(b) * v, i % 2 ? 'psy' : 'steel', { life: rnd(.2, .5) }); }
+  };
+}
 /** Новая атака сразу после «Охотничьей ярости»: у к20 своя тень и два когтя. @param {Fx} S @param {{e: any, dice: Seen[]}} o */
 export function deed(S, { e, dice }) {
-  if (e.kind !== 'attack' || lately(1)?.act !== 'stalkers-flurry') return undefined;
+  const was = lately(1)?.act, by = e.kind !== 'attack' ? '' : was === 'dread-ambusher' ? 'ambush' : was === 'stalkers-flurry' ? 'flurry' : ''; if (!by) return undefined;
   const d = dice[Math.max(0, (e.dice || []).findIndex((/** @type {any} */ x) => !x.off))] || dice[0]; if (!d) return undefined;
+  if (by === 'ambush') return ambush(S, d);
   /** @type {P[]} */ const way = [];
   S.run((t) => {
     if (d.hits || t > 3000) return false; way.push([d.x, d.y]); if (way.length > 16) way.shift(); if (way.length < 6) return undefined;

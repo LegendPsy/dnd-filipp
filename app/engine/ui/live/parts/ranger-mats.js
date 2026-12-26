@@ -52,7 +52,7 @@ export const MATS = {
       float e=min(min(f.x,1.-f.x),min(min(f.y,1.-f.y),abs(f.x+f.y-1.)*.72));float s=step(1.,f.x+f.y),k=.5+.5*sin(dot(floor(g)+s*.5,vec2(2.3,4.1))+t*.4);
       vec3 z=i==0?vec3(.95,.24,.36):i==1?vec3(.22,.9,.5):vec3(.28,.5,1.);c+=z*(smoothstep(.1,.0,e)*.5+k*.2);}
       return c;`,
-    veil: .46, grain: { c: 9, f: 'pane', vx: 170, vy: -90, g: 20 },
+    veil: .56, grain: { c: 9, f: 'pane', vx: 170, vy: -90, g: 20 },
   },
   // ДОБЫЧА УБИЙЦЫ: челюсти капкана ходят над тёмной сталью, цепь лежит между ними
   'slayers-prey': {
@@ -67,9 +67,9 @@ export const MATS = {
   // ЗАМАНИВАЮЩИЙ ТРЮК: атласная лента чужих чар вьётся витками, с изнанки она тёмная
   'beguiling-twist': {
     gl: `vec3 c=mix(vec3(.08,.04,.12),vec3(.2,.1,.24),fb(u*1.5+vec2(0.,t*.03)));
-      for(int i=0;i<2;i++){float q=float(i),p=u.x*2.7-t*.38+q*3.14,y=.5+.31*sin(p),k=cos(p),b=.09+.13*abs(k),d=u.y-y;
-      float m=smoothstep(b+.02,b-.02,abs(d));vec3 z=k>0.?mix(vec3(.78,.28,.5),vec3(1.,.66,.8),smoothstep(-b,b,d)):mix(vec3(.26,.14,.4),vec3(.42,.26,.62),smoothstep(-b,b,d));
-      if(q<.5||k>0.)c=mix(c,z*(.72+.28*sin(d*40.+p*2.)*.4),m);c=mix(c,vec3(.05,.02,.08),smoothstep(.035,.0,abs(abs(d)-b))*.6);}
+      for(int i=0;i<2;i++){float q=float(i),p=u.x*2.7-t*.12+q*3.14,y=.5+.31*sin(p),k=cos(p),b=.08+.14*k*k,d=u.y-y;
+      float m=smoothstep(b+.02,b-.02,abs(d));vec3 z=mix(mix(vec3(.26,.14,.4),vec3(.42,.26,.62),smoothstep(-b,b,d)),mix(vec3(.78,.28,.5),vec3(1.,.66,.8),smoothstep(-b,b,d)),smoothstep(-.3,.3,k));
+      float v=q<.5?1.:smoothstep(-.1,.35,k);c=mix(c,z*(.74+.1*sin(d*34.)),m*v);c=mix(c,vec3(.05,.02,.08),smoothstep(.04,.0,abs(abs(d)-b))*.5*v);}
       return c;`,
     veil: .46, grain: { c: 8, f: 'dash', vx: 150, vy: -80, g: 40 },
   },
@@ -87,8 +87,8 @@ export const MATS = {
   // ИЗВИВАЮЩАЯСЯ ВОЛНА: жуки идут валом, вал за валом; на гребне блестят спинки
   'writhing-tide': {
     gl: `vec3 c=mix(vec3(.05,.09,.08),vec3(.2,.3,.24),u.y);
-      for(int i=0;i<3;i++){float q=float(i),y=.8-.27*q+.1*sin(u.x*(2.1+.3*q)-t*(.42+.09*q)+q*2.),d=y-u.y;
-      vec2 g=vec2(u.x*2.7-t*(.24+.06*q),d*3.5);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float e=length(f*vec2(.86,1.2)),z=h(floor(g)+q*7.);
+      for(int i=0;i<3;i++){float q=float(i),y=.8-.27*q+.1*sin(u.x*(2.1+.3*q)-t*(.26+.06*q)+q*2.),d=y-u.y;
+      vec2 g=vec2(u.x*2.7-t*(.14+.04*q),d*3.5);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float e=length(f*vec2(.86,1.2)),z=h(floor(g)+q*7.);
       vec3 k=mix(vec3(.1,.26,.08),vec3(.3,.54,.17),z)*(1.-.18*q);if(z>.82)k=vec3(.52,.34,.1);vec3 b=mix(vec3(.02,.04,.015),k*(1.1-d*.8),smoothstep(.5,.38,e));b+=smoothstep(.2,.0,length(f+vec2(.12,.16)))*.16;
       c=mix(c,b,smoothstep(.0,.035,d));c+=smoothstep(.05,.0,abs(d))*vec3(.12,.18,.08);}
       return c;`,
