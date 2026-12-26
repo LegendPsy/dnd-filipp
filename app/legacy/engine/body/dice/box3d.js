@@ -43,8 +43,9 @@ export function createTray3d(canvas, opts = {}) {
   layout(location=2) in vec2 aUv;
   layout(location=3) in float aEdge;
   uniform mat4 uVP; uniform mat4 uModel; uniform mat4 uLVP; uniform mat3 uNM;
-  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE;
+  out vec3 vW; out vec3 vN; out vec2 vUv; out vec4 vL; out float vE; out vec3 vO;
   void main(){
+    vO = aPos;
     vec4 w = uModel * vec4(aPos,1.0);
     vW = w.xyz; vN = normalize(uNM * aNor); vUv = aUv; vE = aEdge;
     vL = uLVP * w;
@@ -53,11 +54,31 @@ export function createTray3d(canvas, opts = {}) {
     const FS = `#version 300 es
   precision highp float;
   precision highp sampler2DShadow;
-  in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE;
+  in vec3 vW; in vec3 vN; in vec2 vUv; in vec4 vL; in float vE; in vec3 vO;
+  uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
   uniform float uTexel; uniform float uShade; uniform float uInkA;
   out vec4 o;
+  float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
+  float ns(vec3 x){
+    vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  // вещество заклинания на гранях: 1 — корка с раскалёнными швами, 2 — налёт пятнами, 3 — иней от рёбер, 4 — бегущие прожилки, 5 — свет изнутри
+  vec3 skin(vec3 col, float edge, float lit){
+    float k = uSk.x; float g = uSk.y; float t = uSk.w;
+    vec3 p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * vO * 2.6 + 0.37; // повёрнуто: плоская грань не совпадает с клетками шума
+    float n = ns(p + 3.1) * 0.62 + ns(p * 2.3 + 9.7) * 0.38;
+    float w = 0.0; vec3 base = col;
+    if (uSk.z < 1.5) { w = 1.0; base = uSkA * (0.45 + 0.6 * lit) * (0.75 + 0.5 * n); float r = 1.0 - abs(2.0 * n - 1.0); g *= smoothstep(0.80, 0.98, r) * 1.25 + smoothstep(0.62, 0.92, r) * 0.35 + edge * 0.35; }
+    else if (uSk.z < 2.5) { w = smoothstep(0.62 - k * 0.42, 0.72 - k * 0.36, n); base = uSkA * (0.5 + 0.7 * lit); g *= w * (0.25 + 0.75 * smoothstep(0.55, 0.8, n)); }
+    else if (uSk.z < 3.5) { float e = 1.0 - smoothstep(0.0, 0.55, vE); w = clamp(e * 1.1 + smoothstep(0.42, 0.75, ns(p * 4.0)) * 0.55, 0.0, 1.0); base = uSkA * (0.55 + 0.6 * lit); g *= w * smoothstep(0.6, 0.85, ns(p * 7.0)); }
+    else if (uSk.z < 4.5) { w = 0.45; base = uSkA * (0.4 + 0.7 * lit); float a = ns(p * 1.5 + vec3(t * 2.7, -t * 1.9, t)); float r = 1.0 - abs(2.0 * a - 1.0); g *= smoothstep(0.90, 0.995, r) * 1.3 + smoothstep(0.75, 0.97, r) * 0.22 + edge * 0.3; }
+    else { w = 0.7; base = mix(col, uSkA * (0.55 + 0.6 * lit), 0.85); g *= 0.35 + edge * 0.9 + 0.25 * n; }
+    return mix(col, base, w * k) + uSkB * g;
+  }
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
@@ -83,6 +104,7 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
+      if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
       // цифры: золотая краска на грани
@@ -133,7 +155,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
         gl.bindVertexArray(null);
         const sprog = link(gl, SVS, SFS);
-        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA']);
+        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
         const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
         const shTex = (gl.createTexture());
         gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -589,7 +611,7 @@ export function createTray3d(canvas, opts = {}) {
         dice.push(...made);
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        held = { dice: made, resolve, to: aim };
+        held = { dice: made, resolve, to: aim, made: o.made };
         wake();
         return { done };
     }
@@ -644,19 +666,19 @@ export function createTray3d(canvas, opts = {}) {
         h.resolve([]);
         let resolve = () => { };
         const done = (new Promise((r) => (resolve = r)));
-        held = { dice: next, resolve, to: h.to };
+        held = { dice: next, resolve, to: h.to, made: h.made };
         wake();
         return { done };
     }
-    function aimed(group, to, seen, power = 0) {
+    function aimed(group, to, seen, power = 0, fan) {
         const t0 = performance.now();
-        let b = aimOnce(group, to, seen, power);
+        let b = aimOnce(group, to, seen, power, fan);
         const free = !obstaclesFor(group).length;
         const far = free ? 60 : 1;
         const cost = (c) => c.err * (free ? 0.8 : 4) + c.time * 160;
         const good = () => b.err < far && b.time < (group.length > 1 ? 1.7 : 1.4) * (1 + power * 0.6);
         for (let n = 0; opts.hit && n < 9 && !good() && performance.now() - t0 < 24; n++) {
-            const c = aimOnce(group, to, seen, power);
+            const c = aimOnce(group, to, seen, power, fan);
             if (cost(c) < cost(b))
                 b = c;
         }
@@ -694,7 +716,7 @@ export function createTray3d(canvas, opts = {}) {
                 i.y += dy;
             }
     }
-    function aimOnce(group, to, seen, power) {
+    function aimOnce(group, to, seen, power, fan) {
         const [tx0, ty0] = screenToWorld(to.sx, to.sy, 0);
         const rMax = group.reduce((m, d) => Math.max(m, d.r), 0);
         const tx = clamp(tx0, A.x0 + rMax, A.x1 - rMax);
@@ -713,7 +735,9 @@ export function createTray3d(canvas, opts = {}) {
         const dist = Math.hypot(ax - gx, ay - gy);
         const lift = clamp(dist * 0.2, rMax * 0.9, 150) * (0.85 + 0.3 * rand()) * (1 + power * 1.1);
         const tumble = (13 + 8 * rand()) * (1 + power * 0.7) * clamp(50 / rMax, 0.55, 1);
-        const ks = group.map(() => 0.93 + 0.14 * rand());
+        const ks = group.map((_, i) => (fan && i && fan[i] === fan[i - 1] ? 0 : 0.93 + 0.14 * rand()));
+        ks.forEach((v, i) => { if (!v)
+            ks[i] = ks[i - 1]; });
         const axes = group.map(() => {
             const e = [rand() - 0.5, rand() - 0.5, rand() - 0.5];
             const l = Math.hypot(e[0], e[1], e[2]) || 1;
@@ -738,8 +762,8 @@ export function createTray3d(canvas, opts = {}) {
                 for (const d of group)
                     vz = Math.max(vz, (8 - (d.z - d.zRest) + 0.5 * GRAV * pre * pre) / pre);
             const inits = group.map((d, i) => {
-                const ux = Math.cos(a) * L.sp * ks[i];
-                const uy = Math.sin(a) * L.sp * ks[i];
+                const ux = Math.cos(a + ((fan === null || fan === void 0 ? void 0 : fan[i]) || 0)) * L.sp * ks[i];
+                const uy = Math.sin(a + ((fan === null || fan === void 0 ? void 0 : fan[i]) || 0)) * L.sp * ks[i];
                 const x = clamp(d.x + ux * pre, A.x0 + d.r, A.x1 - d.r);
                 const y = clamp(d.y + uy * pre, A.y0 + d.r, A.y1 - d.r);
                 const z = Math.max(d.zRest + 6, d.z + vz * pre - 0.5 * GRAV * pre * pre);
@@ -787,6 +811,9 @@ export function createTray3d(canvas, opts = {}) {
         return (best);
     }
     function toss(o) {
+        var _a;
+        const at = (o.at || []).filter((d) => dice.includes(d));
+        dice = dice.filter((d) => !at.includes(d));
         if (!o.keep)
             gather();
         const list = [];
@@ -801,19 +828,31 @@ export function createTray3d(canvas, opts = {}) {
         const lying = dice.find((d) => d.state === 'rest');
         const R0 = lying ? lying.r / lying.shape.size : baseR(list.length);
         const made = list.map((it, i) => {
+            var _a;
             const r = R0 * it.shape.size;
             const d = makeDie(it.shape, it.value, r);
             d.z = d.zRest + HAND_Z;
             const [fx, fy] = screenToWorld(o.from.sx, o.from.sy, d.z);
             const a = i * 2.4 + 1;
             const rr = R0 * 0.95 * Math.sqrt(i);
-            d.x = clamp(fx + Math.cos(a) * rr, r, W - r);
-            d.y = clamp(fy + Math.sin(a) * rr, r, Hh - r);
+            const sp = (_a = o.spots) === null || _a === void 0 ? void 0 : _a[i];
+            d.x = clamp(fx + (sp ? sp[0] * R0 : Math.cos(a) * rr), r, W - r);
+            d.y = clamp(fy + (sp ? sp[1] * R0 : Math.sin(a) * rr), r, Hh - r);
             d.M = quatToMat(randomQuat());
+            const was = at[i];
+            if (was && was.shape.id === it.shape.id) {
+                d.x = was.x;
+                d.y = was.y;
+                d.z = was.zRest + 2;
+                d.M = Float64Array.from(was.M);
+                if (was.skin)
+                    d.skin = was.skin;
+            }
             return d;
         });
         dice.push(...made);
-        return aimed(made, o.to, false, o.power || 0);
+        (_a = o.made) === null || _a === void 0 ? void 0 : _a.call(o, made);
+        return aimed(made, o.to, at.length > 0, o.power || 0, o.fan);
     }
     function drop(list) {
         for (const d of list) {
@@ -890,18 +929,19 @@ export function createTray3d(canvas, opts = {}) {
         }
     }
     function throwHeld(moved) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         if (!held)
             return;
         const h = held;
         held = null;
         const group = h.dice;
         inkUp(group);
+        (_a = h.made) === null || _a === void 0 ? void 0 : _a.call(h, group);
         let vx = 0;
         let vy = 0;
         for (const d of group) {
-            vx += (_b = (_a = d.hand) === null || _a === void 0 ? void 0 : _a.vx) !== null && _b !== void 0 ? _b : 0;
-            vy += (_d = (_c = d.hand) === null || _c === void 0 ? void 0 : _c.vy) !== null && _d !== void 0 ? _d : 0;
+            vx += (_c = (_b = d.hand) === null || _b === void 0 ? void 0 : _b.vx) !== null && _c !== void 0 ? _c : 0;
+            vy += (_e = (_d = d.hand) === null || _d === void 0 ? void 0 : _d.vy) !== null && _e !== void 0 ? _e : 0;
         }
         vx /= group.length;
         vy /= group.length;
@@ -1241,6 +1281,7 @@ export function createTray3d(canvas, opts = {}) {
         raf = requestAnimationFrame(loop);
     }
     function loop(now) {
+        var _a;
         raf = 0;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
@@ -1257,6 +1298,7 @@ export function createTray3d(canvas, opts = {}) {
         need = false;
         if (moving)
             raf = requestAnimationFrame(loop);
+        (_a = opts.drawn) === null || _a === void 0 ? void 0 : _a.call(opts, now);
     }
     function settleAll() {
         var _a;
@@ -1433,6 +1475,14 @@ export function createTray3d(canvas, opts = {}) {
                     d.vs = undefined;
                 moving = true;
             }
+            if (d.skin)
+                moving = true;
+            if (d.bump) {
+                d.bump.t += dt;
+                if (d.bump.t >= d.bump.dur)
+                    d.bump = null;
+                moving = true;
+            }
             const c = d.col;
             if (!c || !c.on)
                 continue;
@@ -1468,7 +1518,7 @@ export function createTray3d(canvas, opts = {}) {
         const j = im.j;
         if (opts.hit && j > 260) {
             const [hx, hy] = worldToScreen([d.x, d.y, 0]);
-            opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * ((_b = (_a = HEFT[d.shape.id]) === null || _a === void 0 ? void 0 : _a.shake) !== null && _b !== void 0 ? _b : 0)) * Math.min(1.15, d.r / 44));
+            opts.hit(hx, hy, clamp((j - 200) / 1300, 0, 1) * (0.35 + 0.65 * ((_b = (_a = HEFT[d.shape.id]) === null || _a === void 0 ? void 0 : _a.shake) !== null && _b !== void 0 ? _b : 0)) * Math.min(1.15, d.r / 44), d, clamp((j - 200) / 1300, 0, 1));
         }
         const hf = (_c = HEFT[d.shape.id]) !== null && _c !== void 0 ? _c : { shake: 0, dust: 0 };
         const heft = hf.dust;
@@ -1582,8 +1632,17 @@ export function createTray3d(canvas, opts = {}) {
     const ID3 = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
     function dieModel(d) {
         var _a;
-        const M = d.M;
+        let M = d.M;
         const vs = (_a = d.vs) !== null && _a !== void 0 ? _a : 1;
+        let bz = 0, bx = 0, by = 0;
+        if (d.bump && d.bump.t > 0) {
+            const b = d.bump, u = Math.min(1, b.t / b.dur), arc = 4 * u * (1 - u);
+            bz = b.h * arc;
+            bx = b.dx * arc;
+            by = b.dy * arc;
+            const l = Math.hypot(b.dx, b.dy);
+            M = matMul(axisAngle(l ? -b.dy / l : .8, l ? b.dx / l : .6, 0, b.turn * arc + b.spin * u * Math.PI * 2), d.M);
+        }
         const r = d.r * vs;
         MODEL[0] = M[0] * r;
         MODEL[1] = M[3] * r;
@@ -1598,9 +1657,9 @@ export function createTray3d(canvas, opts = {}) {
         MODEL[10] = M[8] * r;
         MODEL[11] = 0;
         const on = d.state === 'rest' ? 1 : 0;
-        MODEL[12] = d.x + jolt.x * on;
-        MODEL[13] = d.y + jolt.y * on;
-        MODEL[14] = d.z * vs + jolt.z * on;
+        MODEL[12] = d.x + bx + jolt.x * on;
+        MODEL[13] = d.y + by + jolt.y * on;
+        MODEL[14] = d.z * vs + bz + jolt.z * on;
         MODEL[15] = 1;
         NM[0] = M[0];
         NM[1] = M[3];
@@ -1690,7 +1749,8 @@ export function createTray3d(canvas, opts = {}) {
         const sb = shadowBox();
         if (sb) {
             gl.uniform1i(U.uMode, 4);
-            gl.uniform1f(U.uShade, (_a = opts.shade) !== null && _a !== void 0 ? _a : 0.5);
+            const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
+            gl.uniform1f(U.uShade, ((_a = opts.shade) !== null && _a !== void 0 ? _a : 0.5) * (1 - 0.85 * glow));
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(sb.x, sb.y, sb.w, sb.h);
             drawMesh(floorMesh);
@@ -1707,6 +1767,13 @@ export function createTray3d(canvas, opts = {}) {
             gl.uniformMatrix3fv(U.uNM, false, NM);
             if (d.col)
                 gl.uniform3f(U.uBase, d.col.b[0], d.col.b[1], d.col.b[2]);
+            if (d.skin) {
+                gl.uniform3f(U.uSkA, d.skin.a[0], d.skin.a[1], d.skin.a[2]);
+                gl.uniform3f(U.uSkB, d.skin.b[0], d.skin.b[1], d.skin.b[2]);
+                gl.uniform4f(U.uSk, d.skin.k, d.skin.g, d.skin.p, (clockMs / 1000) % 100);
+            }
+            else
+                gl.uniform4f(U.uSk, 0, 0, 0, 0);
             drawMesh(meshFor(d.shape).body);
             if (d.col)
                 gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
@@ -1863,6 +1930,10 @@ export function createTray3d(canvas, opts = {}) {
         toss,
         cap(v) { capR = v; },
         drop,
+        skin(d, v) { if (!d.skin && !v)
+            return; d.skin = v; wake(); },
+        bump(d, o) { if (d.state !== 'rest')
+            return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
         tone,
         scale,
         sizeFor: baseR,
@@ -1872,6 +1943,18 @@ export function createTray3d(canvas, opts = {}) {
             const e = worldToScreen([d.x + d.r, d.y, d.z]);
             return { x: c[0], y: c[1], r: Math.abs(e[0] - c[0]) };
         },
+        eta(d) {
+            var _a, _b, _c;
+            const fl = d.fl;
+            if (!fl || fl.imp === undefined || !(d.state === 'wait' || d.state === 'fly'))
+                return null;
+            const im = (_b = (fl.plan || ((_a = fl.planner) === null || _a === void 0 ? void 0 : _a.plan))) === null || _b === void 0 ? void 0 : _b.sim.impacts.slice(fl.plan ? fl.imp : 0).find((i) => i.kind === 'table' && i.die === d.fi && i.j > 260);
+            if (!im)
+                return null;
+            const [x, y] = worldToScreen([im.x, im.y, 0]);
+            return { ms: ((im.t - fl.t) / ((_c = opts.speed) !== null && _c !== void 0 ? _c : 1)) * 1000, x, y };
+        },
+        thud(k, x = 0, y = 0) { jolt.vz -= 1500 * k; jolt.vx += x * 260 * k; jolt.vy += y * 260 * k; jolt.on = true; wake(); },
         inner() {
             const a = worldToScreen([A.x0, A.y0, 0]);
             const b = worldToScreen([A.x1, A.y1, 0]);

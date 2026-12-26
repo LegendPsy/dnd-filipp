@@ -97,6 +97,7 @@ export function mountSheet(root, opts) {
     };
     const rollOpts = {
         history: () => historySheet(ctx),
+        active: () => { var _a, _b; return (((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => String(a.id || a.of || '')); },
         back: () => backRoll(),
         done: () => {
             memo = null;

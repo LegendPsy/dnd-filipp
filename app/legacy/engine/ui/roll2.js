@@ -13,6 +13,7 @@ import { advSwitch } from './kit.js';
 import { plural } from './words.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
 import { formula, dressThrow, flick } from './throw-card.js';
+import { mountRollFx } from './roll-fx/index.js';
 const stepIcon = (n) => {
     if (n === 'Попадание')
         return stepIc('', '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.6v4M12 17.4v4M2.6 12h4M17.4 12h4"/>');
@@ -405,6 +406,7 @@ export function mountRoll2(app, opts = {}) {
         quietSet(false);
         hideSt.textContent = '';
         answers = null;
+        fx.clear();
         use = null;
         mo === null || mo === void 0 ? void 0 : mo.disconnect();
         quit.hidden = true;
@@ -750,18 +752,20 @@ export function mountRoll2(app, opts = {}) {
         return { sx: f.left + f.width / 2 - c.left, sy: f.top + f.height / 2 - c.top, rx: Math.max(24, Math.min(Math.min(f.width, 440) / 2 - 62, one ? 22 : Infinity)), ry: Math.max(10, f.height / 2 - 32) };
     };
     const applyNow = (change) => {
-        var _a, _b;
+        var _a, _b, _c;
         if (!open)
             return 'Бросок уже закрыт';
         if (landed) {
             if (moved)
                 return 'Бросок уже изменён после броска: это к нему больше не применить';
-            const r = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.apply(cur, change, curRolls);
+            because = change.die ? 'insp-die' : String(((_a = change.add) === null || _a === void 0 ? void 0 : _a.key) || '').replace(/^(act|add|meta|with|spend):/, '');
+            const r = (_b = opts.boost) === null || _b === void 0 ? void 0 : _b.apply(cur, change, curRolls);
+            because = '';
             return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
         }
         if (!inHand())
             return 'Кубик уже летит';
-        const r = (_b = opts.boost) === null || _b === void 0 ? void 0 : _b.apply(cur, change);
+        const r = (_c = opts.boost) === null || _c === void 0 ? void 0 : _c.apply(cur, change);
         return (r === null || r === void 0 ? void 0 : r.no) ? r.no.n : undefined;
     };
     const drawZone = (after = []) => {
@@ -1069,12 +1073,14 @@ export function mountRoll2(app, opts = {}) {
         return box;
     }
     function playMore(it) {
-        var _a, _b;
+        var _a, _b, _c, _d;
         if (!open || !landed)
             return 'Бросок уже закрыт';
         moreThrow = !!it.throw;
         moreUsed.add(it.key);
-        const r = (_b = (_a = opts.boost) === null || _a === void 0 ? void 0 : _a.play) === null || _b === void 0 ? void 0 : _b.call(_a, it.cmd);
+        because = String(((_a = it.cmd) === null || _a === void 0 ? void 0 : _a.act) || ((_b = it.cmd) === null || _b === void 0 ? void 0 : _b.via) || it.key || 'more').replace(/^(act|add|meta|with|spend):/, '');
+        const r = (_d = (_c = opts.boost) === null || _c === void 0 ? void 0 : _c.play) === null || _d === void 0 ? void 0 : _d.call(_c, it.cmd);
+        because = '';
         moreThrow = false;
         if (!r || r.no)
             moreUsed.delete(it.key);
@@ -1117,7 +1123,8 @@ export function mountRoll2(app, opts = {}) {
         try {
             t3 = createTray3d(cv, {
                 lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.5, speed: 1.28,
-                hit: hop,
+                hit: (x, y, k, die) => { hop(x, y, k); fx.hit(x, y, k, die); },
+                drawn: (now) => fx.beat(now),
                 bottom: () => ui.clientHeight - stage.offsetHeight,
                 home: 0.7,
                 jolt: (x, y, z) => { if (!still)
@@ -1133,6 +1140,8 @@ export function mountRoll2(app, opts = {}) {
         (globalThis).APP_TRAY = t3;
         return t3;
     };
+    let because = '', shown = '';
+    const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => { var _a; return ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, e)) || ''; }, active: opts.active });
     let warmed = false;
     let parked = false;
     const unpark = () => {
@@ -1188,6 +1197,7 @@ export function mountRoll2(app, opts = {}) {
         }
     }
     function settle(rolls, force = null) {
+        var _a;
         const s = (t3);
         const left = lying.slice();
         const units = unitsOf(rolls);
@@ -1224,7 +1234,12 @@ export function mountRoll2(app, opts = {}) {
             return { u, dice: null };
         }));
         const fresh = plan.flat().filter((x) => !x.dice).map((x) => x.u);
-        s.drop(left);
+        const why = shown || because;
+        because = shown = '';
+        const same = fresh.flatMap(pieces);
+        const struck = why && !calm() && rollWay() !== 'self' && left.length && left.length === same.length && left.every((d, i) => d.shape.id === same[i].id) ? left.slice() : null;
+        if (!struck)
+            s.drop(left);
         lying = lying.filter((d) => !left.includes(d));
         for (const d of lying)
             s.tone(d, '');
@@ -1234,7 +1249,7 @@ export function mountRoll2(app, opts = {}) {
         };
         s.scale(lying.length + fresh.reduce((a, u) => a + (u.sides === 100 ? 2 : 1), 0));
         if (!fresh.length) {
-            afterLand(turn, rolls, groupsOf([]));
+            afterLand(turn, rolls, groupsOf([]), why);
             return;
         }
         const my = ++turn;
@@ -1253,16 +1268,32 @@ export function mountRoll2(app, opts = {}) {
         const done = (got) => {
             if (my !== turn || !got.length)
                 return;
-            afterLand(my, rolls, groupsOf(got));
+            afterLand(my, rolls, groupsOf(got), why);
         };
-        const bare = () => afterLand(my, rolls, groupsOf([]));
+        const bare = () => afterLand(my, rolls, groupsOf([]), why);
+        const made = (got) => fx.more(got);
         if (rollWay() === 'self') {
             take(fresh.length, fresh.length > 1 ? 'новые кубики' : 'новый кубик');
-            await3(my, () => s.hold({ ...go, stay: true }), done, bare);
+            await3(my, () => s.hold({ ...go, stay: true, made }), done, bare);
         }
         else {
             hint.textContent = '';
-            await3(my, () => s.toss({ ...go, keep: true, power: 0 }), done, bare);
+            if (struck) {
+                const star = why.startsWith('insp') ? (_a = [...app.querySelectorAll('.insp-star')].find((n) => n.getClientRects().length)) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect() : null;
+                const kick = (w) => {
+                    var _a, _b;
+                    if (my !== turn || !open)
+                        return;
+                    const f = go.to, c = cv.getBoundingClientRect(), d = w ? 96 * w.k : 0;
+                    const to = { ...f, sx: Math.max(50, Math.min(c.width - 50, s.look(struck[0]).x + Math.cos((_a = w === null || w === void 0 ? void 0 : w.a) !== null && _a !== void 0 ? _a : 0) * d)), sy: Math.max(50, Math.min(c.height * 0.6, s.look(struck[0]).y + Math.sin((_b = w === null || w === void 0 ? void 0 : w.a) !== null && _b !== void 0 ? _b : 0) * d)) };
+                    await3(my, () => s.toss({ ...go, to, at: struck, keep: true, power: 0.12, made }), done, bare);
+                };
+                if (fx.redo({ why, old: struck, from: go.from, star, m: (rolls[0].tags || [])[0] }, kick))
+                    return;
+                kick(undefined);
+                return;
+            }
+            await3(my, () => s.toss({ ...go, keep: true, power: 0, made }), done, bare);
         }
     }
     const take = (n, what) => {
@@ -1459,6 +1490,7 @@ export function mountRoll2(app, opts = {}) {
             afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
         };
         const bare = () => afterLand(my, rolls, rolls.map(() => []));
+        fx.clear();
         const was = snap();
         layer.classList.remove('is-idle', 'has-lying');
         if (lying.length) {
@@ -1476,18 +1508,21 @@ export function mountRoll2(app, opts = {}) {
         pool.style.top = `${to.sy}px`;
         const k = power;
         power = 0;
+        const from = fromPoint();
+        const parts = unitsOf(rolls).map((us) => us.reduce((n, u) => n + (u.sides === 100 ? 2 : 1), 0));
+        const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur); };
         if (rollWay() === 'self' && !solo) {
             take(dice.length);
             if (same)
                 hint.textContent = `Кубики те же, что до «Отменить»: лягут так же. Смахните или нажмите`;
-            await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
+            await3(my, () => s.hold({ dice, from, to, stay: true, made }), done, bare);
             return;
         }
         thrown = true;
         hint.textContent = same ? 'Кубики те же, что до «Отменить»' : '';
-        await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true, power: k }), done, bare);
+        await3(my, () => s.toss({ dice, from, to, keep: true, power: k, ...fx.fan(rolls, parts, cur), made }), done, bare);
     };
-    function afterLand(my, rolls, groups) {
+    function afterLand(my, rolls, groups, why = '') {
         var _a, _b;
         if (my !== turn || !t3)
             return;
@@ -1516,6 +1551,7 @@ export function mountRoll2(app, opts = {}) {
             drawTaps();
         paint(rolls, groups);
         fate(rolls);
+        fx.land(rolls, groups, why);
         if (solo)
             soloOut(my, rolls[0]);
     }
@@ -1948,6 +1984,7 @@ export function mountRoll2(app, opts = {}) {
         layer.addEventListener('click', go, true);
     }
     const api = {
+        cause(w) { shown = w; },
         arm, fire, together, alone,
         show, close, ask, names, total, flat, mean, more, again, warm,
         get isOpen() { return open; },
