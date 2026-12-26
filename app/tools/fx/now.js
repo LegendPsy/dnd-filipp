@@ -1,0 +1,62 @@
+// ЧТО УЖЕ НАРИСОВАНО. Ответ берётся из самого кода эффектов, а не из записей о нём: влили новый рисунок — строка списка
+// сама становится «свой», убрали — сама вернётся в работу.
+import './stub.js';
+import { existsSync } from 'node:fs';
+import { BOOK, lineOf } from '../../engine/ui/roll-fx/book.js';
+import { strikeOf, giftOf } from '../../engine/ui/roll-fx/change.js';
+import { EFFECTS } from '../../engine/ui/live/index.js';
+import { OWN } from '../../engine/ui/live/panel-own.js';
+
+/** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
+const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
+/** @type {string[]} */
+const scenes = existsSync(HOLDS) ? (await import(HOLDS.href)).SCENES || [] : [];
+
+/** @typedef {'own'|'common'|'none'} Now свой рисунок, общий на всех, ничего */
+
+/** Имена всех эффектов листа. */
+export const LIVE = new Set(EFFECTS.map((e) => e.id));
+const base = (/** @type {string} */ id) => id.replace(/-(2022|2024)$/, '');
+/** Умения и заклинания, у которых есть свой отклик плитки. Рисунок, взятый взаймы у другого дела (крылья с рисунком
+ * «Полёта»), своим не считается: «это именно мой способ получить тот же самый эффект» (Алексей 2026-12-26). */
+export const TILE = new Set();
+{
+  /** @type {Map<any, string>} */ const first = new Map();
+  for (const [id, f] of Object.entries(OWN)) {
+    if (id === 'any') continue;
+    const who = first.get(f);
+    if (!who) first.set(f, base(id));
+    if (!who || who === base(id)) TILE.add(id);
+  }
+}
+export const HOLD = new Set(scenes);
+
+/** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
+const BY_ACT = [
+  [/^rage$/, 'magic.rage'], [/^tides-of-chaos$/, 'magic.chaos'], [/^points-to-slot$/, 'magic.toSlot'], [/^slot-to-points$/, 'magic.toPoints'],
+  [/^portent$/, 'fate.yours'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
+  [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
+  [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
+  [/^(dodge|dash|disengage|help|cover-half|cover-three)$/, 'basic'],
+];
+/** @param {string} id */
+export const liveOf = (id) => BY_ACT.find(([re]) => re.test(id))?.[1] || '';
+
+/** Нажали плитку: применил, действует. @param {string[]} ids @returns {Now} */
+export const tileNow = (ids) => (ids.some((i) => TILE.has(i) || TILE.has(base(i)) || liveOf(i)) ? 'own' : 'common');
+/** Держу. @param {string[]} ids @returns {Now} */
+export const holdNow = (ids) => (ids.some((i) => HOLD.has(i) || TILE.has(i) || TILE.has(base(i))) ? 'own' : 'common');
+/** Бросок урона или лечения. @param {string[]} ids @returns {Now} */
+export const rollNow = (ids) => {
+  if (ids.some((i) => BOOK[i] || BOOK[base(i)])) return 'own';
+  // остальным рисунок собирается по виду урона и области: у огня огонь, но форма общая
+  return 'common';
+};
+/** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
+export const changeNow = (id, how) => {
+  if (how === 're') return strikeOf(id) === 'flick' ? 'common' : 'own';
+  const g = giftOf(id);
+  return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
+};
+/** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */
+export const formOf = (id, name, t, rules) => lineOf({ of: id, tags: [t], kind: 'dmg' }, rules, name).form;
