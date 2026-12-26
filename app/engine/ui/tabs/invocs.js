@@ -18,7 +18,7 @@ export function invocSheet(ctx) {
     if (!list.length) return;
     box.append(head('Ваши воззвания', { count: list.length }), rows(list.map((o) => {
       const mine = !!(o.acts?.length || o.spells?.length);
-      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и ' + byScreen('в правой шторке', 'на «Умениях»') : 'работает само, лист уже считает'));
+      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и ' + byScreen('в правой шторке', 'на «Умениях»', 'в правой шторке') : 'работает само, лист уже считает'));
     })));
   });
 }

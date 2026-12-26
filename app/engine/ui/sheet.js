@@ -124,7 +124,7 @@ export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
-  // «Умения» — правая шторка телефона, лежащая вкладкой: только на планшете и компьютере (Алексей 2026-12-25)
+  // «Умения» — правая шторка телефона, лежащая вкладкой: только на планшете (Алексей 2026-12-25); на компьютере шторка всегда справа
   { id: 'magic', n: 'Умения', icon: 'tab-magic', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.magicTab(pane), top: helpTop('magic'), wide: true },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
