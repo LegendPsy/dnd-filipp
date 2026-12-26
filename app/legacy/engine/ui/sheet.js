@@ -68,7 +68,7 @@ export function mountSheet(root, opts) {
     var _a, _b, _c;
     enablePress(document);
     const rules = opts.rules;
-    let j = journal(opts.hero);
+    let j = opts.journal || journal(opts.hero);
     let adv = 0;
     let tab = TABS.some((t) => t.id === opts.tab) ? (opts.tab) : 'char';
     root.replaceChildren();
@@ -379,7 +379,7 @@ export function mountSheet(root, opts) {
         drawer,
         setAdv(v) { adv = v; draw(); },
         play(cmd, onRedo) {
-            var _a, _b, _c, _d;
+            var _a, _b, _c, _d, _e;
             const before = j;
             const stepsBefore = steps;
             const same = !!memo && !noMemo;
@@ -389,7 +389,7 @@ export function mountSheet(root, opts) {
             const adv0 = adv;
             const ord0 = cont ? cont.ord : new Map();
             const now = Date.now();
-            const r = noMemo ? play(j, cmd, rules, { now }) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
+            const r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
             if (!r.no) {
                 if (flowEl && USE_CMDS.has(cmd.t) && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) !== flowEl)
                     useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
@@ -410,14 +410,15 @@ export function mountSheet(root, opts) {
                 const sheetWas = sheet;
                 sheet = derive(j.hero, rules);
                 live.did(cmd);
+                (_a = opts.learn) === null || _a === void 0 ? void 0 : _a.did(cmd);
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
                 pipsLive(app, cmd);
-                if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
+                if (((_c = (_b = r.out) === null || _b === void 0 ? void 0 : _b.cast) === null || _c === void 0 ? void 0 : _c.surgeAsk) && surgeWay() !== 'self') {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
                     setTimeout(surgeWatch, 420);
                 }
-                (_c = opts.onStep) === null || _c === void 0 ? void 0 : _c.call(opts, j);
+                (_d = opts.onStep) === null || _d === void 0 ? void 0 : _d.call(opts, j);
                 party === null || party === void 0 ? void 0 : party.touch();
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
                 const win = rollWin();
@@ -426,7 +427,7 @@ export function mountSheet(root, opts) {
                         pending.after = j;
                     if (sess)
                         sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
-                    (_d = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _d === void 0 ? void 0 : _d.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
+                    (_e = pending === null || pending === void 0 ? void 0 : pending.onRedo) === null || _e === void 0 ? void 0 : _e.call(pending, { ...r, events: (r.events || []).filter((e) => e.t !== 'roll' || e.re) });
                 }
                 else if (cmd.t !== 'undo') {
                     const kinds = (r.events || []).filter((e) => e.t === 'roll').map((e) => e.kind);
@@ -523,6 +524,7 @@ export function mountSheet(root, opts) {
         else
             magic.open(); },
         save: opts.save,
+        learn: opts.learn,
         get coins() { return coins; },
         setCoins(on) {
             if (coins === on)
@@ -702,11 +704,21 @@ export function mountSheet(root, opts) {
     let noMemo = false;
     let sess = null;
     const hasDice = (events) => (events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
-    const playFeed = (jj, cmd, feed, now, took) => {
+    const tosser = (from = 0) => {
+        const n = {};
+        return (sides) => {
+            var _a, _b;
+            n[sides] = ((_a = n[sides]) !== null && _a !== void 0 ? _a : from - 1) + 1;
+            const row = (_b = opts.dice) === null || _b === void 0 ? void 0 : _b[sides];
+            return row ? row[Math.min(n[sides], row.length - 1)] : 1 + uniform(sides);
+        };
+    };
+    const playFeed = (jj, cmd, feed, now, took, from = 0) => {
         const line = Array.isArray(feed) ? [...feed] : null;
         const q = new Map(Array.isArray(feed) ? [] : Object.entries(feed).map(([d, v]) => [Number(d), [...v]]));
         if (took)
             took.length = 0;
+        const toss = tosser(from);
         return play(jj, cmd, rules, {
             now,
             src: (n) => {
@@ -714,7 +726,7 @@ export function mountSheet(root, opts) {
                 if (!n)
                     return cryptoSource();
                 const f = line ? (((_a = line[0]) === null || _a === void 0 ? void 0 : _a.d) === n ? (_b = line.shift()) === null || _b === void 0 ? void 0 : _b.v : undefined) : (_c = q.get(n)) === null || _c === void 0 ? void 0 : _c.shift();
-                const v = f !== null && f !== void 0 ? f : 1 + uniform(n);
+                const own = toss(n), v = f !== null && f !== void 0 ? f : own;
                 took === null || took === void 0 ? void 0 : took.push({ d: n, v });
                 return v - 1;
             },
@@ -815,15 +827,17 @@ export function mountSheet(root, opts) {
         let r = null;
         for (let n = 0; n < 400; n++) {
             let i = 0;
+            const toss = tosser();
             r = play(jj, cmd, rules, {
                 now,
                 src: (sides) => {
                     if (!sides)
                         return cryptoSource();
                     let f = feed[i];
+                    const own = toss(sides);
                     if (!f || f.d !== sides) {
                         feed.length = i;
-                        f = feed[i] = { d: sides, v: 1 + uniform(sides) };
+                        f = feed[i] = { d: sides, v: own };
                     }
                     i++;
                     return f.v - 1;

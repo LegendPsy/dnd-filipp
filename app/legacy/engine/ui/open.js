@@ -8,6 +8,7 @@ import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
+import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
@@ -43,17 +44,18 @@ export function openMake(root) {
 export async function openSheet(root, id) {
     var _a;
     const rules = makeRules(rules2014());
-    const env = envOf(() => { if (s)
+    const env = envOf(() => { if (s && !learn.busy)
         show(); });
+    const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
     const s = await openHero(id, env);
     if (!s)
         return false;
     bindPage(s, window);
-    function show() {
+    function show(tab) {
         if (!s)
-            return;
-        mountSheet(root, {
-            hero: s.journal.hero, rules, onStep: (j) => s.commit(j),
+            return null;
+        return mountSheet(root, {
+            hero: s.journal.hero, rules, learn, ...(tab ? { tab, journal: s.journal } : {}), onStep: (j) => s.commit(j),
             party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
             save: {
                 id: s.id,

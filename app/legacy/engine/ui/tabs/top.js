@@ -25,8 +25,8 @@ export function acWhy(s) {
 export function sheetTop(ctx, v) {
     const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp') + (v.mark ? ' has-mark' : ''));
     const pic = v.pic;
-    const help = btn('ft-ic ft-help', v.help);
-    help.setAttribute('aria-label', 'Справка');
+    const help = btn('ft-ic ft-help', () => (ctx.learn ? ctx.learn.open(ctx, v.help) : v.help()));
+    help.setAttribute('aria-label', ctx.learn ? 'Обучение и справка' : 'Справка');
     help.append(el('b', '', '?'));
     const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
     gear.setAttribute('aria-label', 'Настройки');
@@ -170,7 +170,8 @@ export function settingsSheet(ctx) {
         body: (box) => {
             const who = ctx.hero.who || {};
             const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-            box.append(hero, rollBlock(), diceBlock(), sideBlock());
+            box.append(hero);
+            box.append(rollBlock(), diceBlock(), sideBlock());
             if (ctx.setCoins && !wide())
                 box.append(tabsBlock(ctx));
             const save = ctx.save;

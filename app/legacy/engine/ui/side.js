@@ -172,12 +172,13 @@ export function mountSide(app, ctx) {
         clearOut();
     };
     const show = () => {
-        var _a;
+        var _a, _b, _c;
         if (docked)
             return;
         if (peeked) {
             peeked = false;
             open = true;
+            (_a = ctx.learn) === null || _a === void 0 ? void 0 : _a.did({ t: 'shade' });
             app.classList.add('is-side-open');
             layer.classList.add('is-open');
             return;
@@ -186,9 +187,10 @@ export function mountSide(app, ctx) {
         draw();
         layer.hidden = false;
         open = true;
+        (_b = ctx.learn) === null || _b === void 0 ? void 0 : _b.did({ t: 'shade' });
         app.classList.add('is-side-open');
         layout();
-        (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready.then(() => { if (open)
+        (_c = document.fonts) === null || _c === void 0 ? void 0 : _c.ready.then(() => { if (open)
             layout(); });
         requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
             layer.classList.add('is-open'); }));
