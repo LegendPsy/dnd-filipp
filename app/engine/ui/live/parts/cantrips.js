@@ -63,13 +63,21 @@ const above = (w, need) => (w.me.t - w.view.t > need || w.me.t - w.view.t > w.vi
 const ride = (w, el, T0, T1, f, n = 18) => w.S.move(el, [...Array.from({ length: n }, (_, i) => ({ transform: f(mix(T0, T1, i / n)) })), { transform: 'none' }], { delay: T0, duration: T1 - T0, easing: 'linear' });
 
 const FIRE = ['rgba(226, 74, 24, .92)', '#ff9a34', '#fff1b8'], GREEN = [[.25, '#f4ffe4'], [.6, '#8df58a'], [1, '#2fa85c']], EMBER = [[.2, '#fff3c4'], [.55, '#ffb04a'], [1, '#c8431c']];
+/** Во сколько раз этот кадр длиннее шестидесятой доли секунды: частиц столько же и на медленном, и на быстром экране. */
+let pace = 1;
+/** Чаще или реже, чем раз в кадр. @param {number} n */
+const often = (n) => Math.random() < n * pace;
+/** Сколько родить за этот кадр. @param {number} n */
+const times = (n) => Math.floor(n * pace) + (Math.random() < (n * pace) % 1 ? 1 : 0);
+/** Сцена, которая знает длину своего кадра. @template {Scene | Way} T @param {T} make @returns {T} */
+const timed = (make) => /** @type {T} */ ((/** @type {World} */ w) => { const p = make(w), step = p.step; let last = 0; p.step = (t, o) => { pace = clamp((t - last) / 16.7, 0, 3); last = t; return step.call(p, t, o); }; return p; });
 /** @typedef {import('../kit.js').Ramp} Ramp */
 const green = /** @type {Ramp} */ (GREEN), ember = /** @type {Ramp} */ (EMBER);
 
 // ── ОРУЖИЕ ──
 
 /** @type {Way} */
-export const bladeWard = (w) => {
+export const bladeWard = timed((w) => {
   const { S, F, hi: g, me, k } = w, sx = me.x < w.view.x ? 1 : -1, HIT = 170, END = 440, L = 92 * k, GAP = 6 * k, X0 = -me.w * .36, X1 = me.w * .47;
   let hit = false, snap = false;
   /** Где лезвие касается преграды. @param {number} t */
@@ -94,7 +102,7 @@ export const bladeWard = (w) => {
       for (const [d, lw] of [[0, 2.6], [5, 1.2], [9.5, .7]]) { g.lineWidth = lw * k; g.beginPath(); g.roundRect(me.l - GAP - d, me.t - GAP - d, me.w + (GAP + d) * 2, me.h + (GAP + d) * 2, 14 + d); g.stroke(); }
       g.restore(); F.light(g, x, y, 34 * k, .5 * on, '196, 220, 255');
     }
-    if (t > HIT && t < END) for (let i = 0; i < 3; i++) F.spark(me.x + sx * at(t), y, sx * rnd(60, 330), rnd(-230, 10), 'steel', { life: rnd(.2, .5) });
+    if (t > HIT && t < END) for (let i = times(3); i--;) F.spark(me.x + sx * at(t), y, sx * rnd(60, 330), rnd(-230, 10), 'steel', { life: rnd(.2, .5) });
     if (!snap && t >= END) { // на углу лезвие не выдержало
       snap = true; tug(S, me.el, sx * 2.5, 0, 220);
       const x = me.x + sx * X1;
@@ -102,13 +110,13 @@ export const bladeWard = (w) => {
       for (let i = 0; i < 12; i++) F.spark(x, y, sx * rnd(-60, 330), rnd(-280, 40), 'steel');
     }
   } };
-};
+});
 
 /** Меч выходит из кромки плитки и стоит на ней: где стоит и куда смотрит. @param {World} w @param {number} L */
 function stand(w, L) { const { me, k } = w, up = above(w, L + 24 * k); return { up, x: me.x, y: up > 0 ? me.t : me.t + me.h, mid: (up > 0 ? me.t : me.t + me.h) - up * L * .55 }; }
 
 /** @type {Way} */
-export const boomingBlade = (w) => {
+export const boomingBlade = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, L = 88 * k, o = stand(w, L), SLAM = 560, N = 4, near = w.list.filter((p) => p.el !== me.el && Math.hypot(p.x - me.x, p.y - me.y) < 210 * k);
   let n = 0, hit = false;
   return { ms: 900, step(t) {
@@ -141,10 +149,10 @@ export const boomingBlade = (w) => {
       for (const d of [2, 6]) { g.strokeStyle = `rgba(226, 238, 255, ${a * (d > 2 ? .5 : .95)})`; g.lineWidth = 1.7 * k; g.beginPath(); for (let i = 0; i <= 72; i++) { const [x, y] = round(me, i / 72, d + Math.sin(i * 1.9 + t / 9) * 2.6 * a); g.lineTo(x, y); } g.stroke(); }
     }
   } };
-};
+});
 
 /** @type {Way} */
-export const greenFlameBlade = (w) => {
+export const greenFlameBlade = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 120), L = 84 * k, o = stand(w, L), side = p.x >= me.x ? 1 : -1, CUT = 440, LAND = 610, END = 1010, base = -o.up * Math.PI / 2;
   const [px, py] = [p.l + p.w * (side > 0 ? .16 : .84), p.t + 2];
   let hit = false, x0 = 0, y0 = 0;
@@ -158,25 +166,25 @@ export const greenFlameBlade = (w) => {
       // калёная зелень на самом лезвии: огонь идёт от рукояти к острию
       if (fire > 0 && t < CUT + 40) { const l = g.createLinearGradient(0, 0, L * fire + 1, 0); l.addColorStop(0, 'rgba(90, 232, 120, .5)'); l.addColorStop(1, 'rgba(226, 255, 196, .95)'); g.fillStyle = l; g.beginPath(); g.moveTo(3, -4.6 * k); g.lineTo(L * fire, -3 * k); g.lineTo(L * fire, 3 * k); g.lineTo(3, 4.6 * k); g.closePath(); g.fill(); }
       g.restore();
-      if (t < CUT) for (let i = 0; i < 5; i++) { const q = rnd(.06, 1) * fire; burn(X + c * L * q * up, Y + s * L * q * up, 0, 0, .8 + .4 * q); }
+      if (t < CUT) for (let i = times(5); i--;) { const q = rnd(.06, 1) * fire; burn(X + c * L * q * up, Y + s * L * q * up, 0, 0, .8 + .4 * q); }
       x0 = X + c * L; y0 = Y + s * L;
     }
     // сорвался с острия и перескочил
     const fly = part(t, CUT - 20, LAND);
-    if (fly > 0 && fly < 1) { const at = (/** @type {number} */ q) => [mix(x0, px, q), mix(y0, py, q) - Math.sin(q * Math.PI) * 34 * k]; for (let i = 0; i < 6; i++) { const [x, y] = at(clamp(fly - i * .035)); burn(x, y, 0, 40, 1.25 - i * .12); } const [x, y] = at(fly); F.light(g, x, y, 60 * k, .55, '130, 255, 150'); }
+    if (fly > 0 && fly < 1) { const at = (/** @type {number} */ q) => [mix(x0, px, q), mix(y0, py, q) - Math.sin(q * Math.PI) * 34 * k]; for (let i = 0; i < 6; i++) { if (!often(1)) continue; const [x, y] = at(clamp(fly - i * .035)); burn(x, y, 0, 40, 1.25 - i * .12); } const [x, y] = at(fly); F.light(g, x, y, 60 * k, .55, '130, 255, 150'); }
     if (!hit && t >= LAND) { hit = true; if (p.el !== me.el) tug(S, p.el, side * 5, 3, 300, side * 1.6); for (let i = 0; i < 14; i++) F.dot('s', px, py, side * rnd(-60, 260), rnd(-240, -30), { ramp: green, r: rnd(.7, 1.6), life: rnd(.3, .6), fall: 420, drag: 1.8 }); }
     if (t > LAND && t < END - 60) { // бежит по верхней кромке и догорает
       const q = out(part(t, LAND, LAND + 230), 1.5), z = 1 - part(t, LAND + 170, END - 60);
-      for (let i = 0; i < 5; i++) if (Math.random() < z + .1) burn(mix(px, p.x + side * p.w * .46, rnd(part(t, LAND + 140, END - 40), 1) * q), py, 0, -10, .55 + .6 * z);
+      for (let i = 0; i < 5; i++) if (often(z + .1)) burn(mix(px, p.x + side * p.w * .46, rnd(part(t, LAND + 140, END - 40), 1) * q), py, 0, -10, .55 + .6 * z);
       F.light(g, mix(px, p.x + side * p.w * .3, q), py, 74 * k, .34 * z, '130, 255, 150');
     }
   } };
-};
+});
 
 // ── СТИХИИ ──
 
 /** @type {Way} */
-export const controlFlames = (w) => {
+export const controlFlames = timed((w) => {
   const { S, F, hi: g, me, k } = w, up = above(w, 120 * k), y0 = up > 0 ? me.t : me.t + me.h, cx = me.x, cy = y0 - up * 60 * k, N = 30, PINCH = 850;
   /** Пять форм одного огня: точка i из N. @type {((q: number, t: number) => [number, number])[]} */
   const form = [
@@ -192,11 +200,11 @@ export const controlFlames = (w) => {
       let j = at.length - 1; while (t < at[j]) j--;
       const m = both(part(t, at[j], at[j] + (j === 4 ? 90 : 140))), z = part(t, 0, 90) * (1 - .55 * part(t, at[4], PINCH)), r = (j === 2 ? .95 : 1.05) * z;
       for (let i = 0; i < N; i++) {
-        if (Math.random() > .62) continue;
+        if (!often(.62)) continue;
         const q = (i + Math.random()) / N, [x1, y1] = form[j](q, t), [a, b] = j ? form[j - 1](q, t) : [x1, y1], x = mix(a, x1, m), y = mix(b, y1, m);
         F.puff('fire', x, y, rnd(-12, 12), rnd(-85, -35), 6.5 * k * r, rnd(10, 16) * k * r, rnd(.16, .27), { add: true });
       }
-      if (Math.random() < .5) F.dot('s', cx + rnd(-30, 30) * k, cy + rnd(-20, 20) * k, rnd(-60, 60), rnd(-190, -60), { ramp: ember, r: rnd(.6, 1.2), life: rnd(.25, .5), fall: -40 });
+      if (often(.5)) F.dot('s', cx + rnd(-30, 30) * k, cy + rnd(-20, 20) * k, rnd(-60, 60), rnd(-190, -60), { ramp: ember, r: rnd(.6, 1.2), life: rnd(.25, .5), fall: -40 });
       F.light(g, cx, mix(y0, cy, part(t, 120, 260)), 120 * k, .3 * z, '255, 170, 80');
     } else if (!done) { // прищипнули
       done = true; press(S, me.el, .3);
@@ -204,10 +212,10 @@ export const controlFlames = (w) => {
       for (let i = 0; i < 6; i++) F.puff('dust', cx + rnd(-2, 2), cy - i * 3 * k, rnd(-6, 6), -40 - i * 16, 3 * k, rnd(8, 15) * k, rnd(.35, .55), { a: .75, drag: 1 });
     }
   } };
-};
+});
 
 /** @type {Way} */
-export const shapeWater = (w) => {
+export const shapeWater = timed((w) => {
   const { S, F, hi: g, me, k } = w, up = above(w, 104 * k), y0 = up > 0 ? me.t + 4 : me.t + me.h - 4, H = 58 * k, R = 24 * k, OUT = 260, BOX = 420, GO = 760, HIT = 890, N = 48;
   let hit = false;
   return { ms: HIT + 120, step(t) {
@@ -226,7 +234,7 @@ export const shapeWater = (w) => {
       g.save(); body(g); g.clip(); g.lineCap = 'round'; for (let i = 0; i < 3; i++) { const yy = y - R * .5 + i * R * .55; g.strokeStyle = `rgba(226, 250, 255, ${.5 - i * .12})`; g.lineWidth = (3 - i * .7) * k; g.beginPath(); for (let j = 0; j <= 10; j++) g.lineTo(me.x - R * 1.2 + j * R * .24, yy + Math.sin(j * .9 + t / 90 + i * 2) * 3.4 * k); g.stroke(); } g.restore();
       body(g); g.strokeStyle = 'rgba(232, 251, 255, .95)'; g.lineWidth = 1.6 * k; g.stroke();
       g.fillStyle = 'rgba(255, 255, 255, .9)'; g.beginPath(); g.ellipse(me.x - R * .5 * z, y - R * .52 * z, 5.4 * k * z, 3 * k * z, -.6, 0, TAU); g.fill();
-      if (t < BOX && Math.random() < .5) F.dot('d', me.x + rnd(-R, R), y + rnd(0, R), rnd(-30, 30), rnd(0, 60), { c: ['#d6f3ff', '#6fb4d4'], r: rnd(1, 2.2) * k, fall: 520, life: .4 });
+      if (t < BOX && often(.5)) F.dot('d', me.x + rnd(-R, R), y + rnd(0, R), rnd(-30, 30), rnd(0, 60), { c: ['#d6f3ff', '#6fb4d4'], r: rnd(1, 2.2) * k, fall: 520, life: .4 });
     }
     if (!hit && t >= HIT) {
       hit = true; press(S, me.el, .9); shove(S, me, { push: 5, far: 100, list: rest(w) });
@@ -234,11 +242,11 @@ export const shapeWater = (w) => {
       for (let i = 0; i < 10; i++) F.puff('water', me.x + rnd(-R, R), y0, rnd(-190, 190), rnd(-70, 20), 7 * k, rnd(14, 24) * k, rnd(.25, .42), { a: .75 });
     }
   } };
-};
+});
 
 const SOIL = ['#7a5638', '#5a3d28', '#93704a'], CLOD = ['#a57b51', '#5c3f29', '#2c1d14'];
 /** @type {Way} */
-export const moldEarth = (w) => {
+export const moldEarth = timed((w) => {
   const { S, F, me, k } = w, KNEAD = [40, 190, 340], DOWN = 640, HIT = 830, top = Math.min(40 * k, Math.max(16, me.t - w.view.t - 4));
   const lift = (/** @type {number} */ t) => { let h = 0; KNEAD.forEach((b, i) => { h = mix(h, [.38, .72, 1][i], out(part(t, b, b + 130), 2.4)); }); return h * (1 - inn(part(t, DOWN, HIT), 2)); };
   const lumps = Array.from({ length: 26 }, (_, i) => ({ x: rnd(-.5, .5), y: rnd(0, 1), r: rnd(2.4, 6), c: SOIL[i % 3], a: rnd(0, 3) })), jag = Array.from({ length: 15 }, () => rnd(-3, 4));
@@ -253,16 +261,16 @@ export const moldEarth = (w) => {
         const l = g.createLinearGradient(0, b - top - 8, 0, b); l.addColorStop(0, '#8b9a4e'); l.addColorStop(.14, '#6d5133'); l.addColorStop(.55, '#7d5a3a'); l.addColorStop(1, '#4a3222'); g.fillStyle = l; g.fill(); g.strokeStyle = '#24170f'; g.lineWidth = 1.5; g.stroke(); g.clip();
         for (const o of lumps) { g.save(); g.translate(me.x + o.x * W, b - top * .95 + o.y * top + (top - h) * .4); g.rotate(o.a); g.fillStyle = o.c; g.beginPath(); g.ellipse(0, 0, o.r * 1.5 * k, o.r * k, 0, 0, TAU); g.fill(); g.strokeStyle = 'rgba(30, 18, 10, .5)'; g.lineWidth = .9; g.stroke(); g.restore(); }
         g.restore();
-        if (Math.random() < .55 && t < DOWN + 60) { const s = Math.random() < .5 ? -1 : 1; F.shard(me.x + s * me.w * .49, b - rnd(0, h), s * rnd(10, 60), 20, rnd(1.6, 3.6) * k, CLOD, { vz: 0, fall: 520, life: rnd(.3, .5) }); }
+        if (often(.55) && t < DOWN + 60) { const s = Math.random() < .5 ? -1 : 1; F.shard(me.x + s * me.w * .49, b - rnd(0, h), s * rnd(10, 60), 20, rnd(1.6, 3.6) * k, CLOD, { vz: 0, fall: 520, life: rnd(.3, .5) }); }
       }
       while (n < 3 && t >= KNEAD[n]) { n++; shove(S, me, { push: 4 + n * 1.6, far: 110, list: rest(w) }); for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1; F.shard(me.x + s * me.w * rnd(.3, .52), b - 3, s * rnd(30, 170), rnd(-60, 40), rnd(2, 5) * k, CLOD, { vz: rnd(130, 330), life: rnd(.4, .7) }); } }
     },
     land() { press(S, me.el, .7); shove(S, me, { push: 8, far: 120, list: rest(w) }); for (let i = 0; i < 22; i++) { const [x, y, nx, ny] = round(me, Math.random(), 0), s = rnd(40, 170); F.puff('dust', x, y, nx * s, ny * s, 6, rnd(12, 22) * k, rnd(.25, .42), { a: .85 }); } },
   });
-};
+});
 
 /** @type {Way} */
-export const gust = (w) => {
+export const gust = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 130), self = p.el === me.el, dx = self ? 1 : p.x - me.x, dy = self ? 0 : p.y - me.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D, A = Math.atan2(uy, ux), LEN = (self ? 120 : D) + 90 * k, HIT = 190;
   const lines = Array.from({ length: 11 }, (_, i) => ({ o: (i / 10 - .5) * 2, at: rnd(0, 250), ms: rnd(230, 330), c: i % 4 === 1 ? (i % 8 === 1 ? 1 : -1) : 0 }));
   let hit = false;
@@ -277,7 +285,7 @@ export const gust = (w) => {
       const a = Math.sin(q * Math.PI); g.strokeStyle = `rgba(150, 178, 214, ${.4 * a})`; g.lineWidth = 4.4 * k; g.stroke(); g.strokeStyle = `rgba(242, 248, 255, ${.95 * a})`; g.lineWidth = 1.7 * k; g.stroke();
     }
     g.restore();
-    if (t < 380) for (let i = 0; i < 2; i++) { const o = rnd(-14, 14) * k, s = rnd(420, 760); F.puff('dust', me.x + ux * me.w * .3 - uy * o, me.y + uy * me.h * .3 + ux * o, ux * s, uy * s, 4, rnd(9, 16) * k, rnd(.2, .34), { a: .6, drag: 1.4 }); }
+    if (t < 380) for (let i = times(2); i--;) { const o = rnd(-14, 14) * k, s = rnd(420, 760); F.puff('dust', me.x + ux * me.w * .3 - uy * o, me.y + uy * me.h * .3 + ux * o, ux * s, uy * s, 4, rnd(9, 16) * k, rnd(.2, .34), { a: .6, drag: 1.4 }); }
     if (!hit && t >= HIT) {
       hit = true; const r = (uy < 0 ? -1 : 1) * (ux < 0 ? -1 : 1) * 5, X = ux * 24 * k, Y = uy * 24 * k, m = (/** @type {number} */ q, /** @type {number} */ z) => `translate(${(X * q).toFixed(1)}px, ${(Y * q).toFixed(1)}px) rotate(${(r * z).toFixed(1)}deg)`;
       // сдвинуло на пять футов: едет, упирается, встаёт обратно
@@ -286,14 +294,14 @@ export const gust = (w) => {
     }
     if (hit && !self && t < 430) { const s = rnd(-.45, .45); F.puff('dust', p.x + ux * 18 - uy * s * p.w, p.y + p.h * .45 + ux * s * p.h * .3, ux * rnd(20, 90), uy * rnd(20, 90) - 10, 4, rnd(9, 15) * k, rnd(.25, .4), { a: .8 }); }
   } };
-};
+});
 
 /** @type {Way} */
-export const produceFlame = (w) => {
+export const produceFlame = timed((w) => {
   const { S, F, hi: g, me, k } = w, LIT = 110, SIT = 700, END = 900, y0 = me.t + 5, H = Math.min(52 * k, Math.max(30, me.t - w.view.t)), near = w.list.filter((p) => p.el !== me.el);
   let lit = false, sat = false;
   return { ms: END, step(t) {
-    if (t < LIT) { if (Math.random() < .8) F.spark(me.x + rnd(-2, 2), y0 - 3, rnd(-120, 120), rnd(-190, -40), 'fire', { life: rnd(.1, .24) }); return; }
+    if (t < LIT) { if (often(.8)) F.spark(me.x + rnd(-2, 2), y0 - 3, rnd(-120, 120), rnd(-190, -40), 'fire', { life: rnd(.1, .24) }); return; }
     if (!lit) {
       lit = true; press(S, me.el, .35);
       for (const p of near) { const d = Math.hypot(p.x - me.x, p.y - y0), f = .55 * Math.exp(-d / (120 * k)); if (f > .05) S.move(p.el, [{ filter: 'none' }, { filter: `brightness(${1 + f}) sepia(${(f * .5).toFixed(2)})`, offset: .18 }, { filter: `brightness(${1 + f * .75}) sepia(${(f * .4).toFixed(2)})`, offset: .4 }, { filter: `brightness(${1 + f}) sepia(${(f * .5).toFixed(2)})`, offset: .72 }, { filter: 'none' }], { duration: SIT - LIT + 160, easing: 'ease-in-out' }); }
@@ -304,10 +312,10 @@ export const produceFlame = (w) => {
     F.light(g, me.x, y - H * .4 * z, 92 * k, .42 * z, '255, 178, 92');
     tongue(g, me.x, y, 14 * k * z, (H + Math.sin(t / 51) * 3 * k) * z, sway, FIRE);
     g.fillStyle = `rgba(90, 150, 255, ${.55 * z})`; g.beginPath(); g.ellipse(me.x, y - 1.5 * k, 7 * k * z, 3 * k * z, 0, 0, TAU); g.fill();
-    if (Math.random() < .22) F.dot('s', me.x + rnd(-6, 6), y - H * .6, rnd(-20, 20), rnd(-90, -40), { ramp: ember, r: rnd(.5, 1.1), life: rnd(.3, .55), fall: -30 });
+    if (often(.22)) F.dot('s', me.x + rnd(-6, 6), y - H * .6, rnd(-20, 20), rnd(-90, -40), { ramp: ember, r: rnd(.5, 1.1), life: rnd(.3, .55), fall: -30 });
     if (!sat && t >= SIT + 90) { sat = true; S.move(me.el, [{ filter: 'none' }, { filter: 'brightness(1.5) sepia(.3)', offset: .4 }, { filter: 'none' }], { duration: 420, easing: 'ease-out' }); }
   } };
-};
+});
 
 // ── РУКА, ГОЛОС, МЫСЛЬ ──
 
@@ -330,7 +338,7 @@ function palm(g, s, grip, t) {
 /** Рука и огоньки теперь живут на вкладке «Призванные»: она вздрагивает, когда сцена кончается. @param {World} w */
 const called = (w) => press(w.S, w.me.el.ownerDocument.querySelector('.tab[data-tab="summon"] .tab-ic'), 1.6);
 /** @type {Way} */
-export const mageHand = (w) => {
+export const mageHand = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = other(w, 110), TAKE = 390, UP = 470, DOWN = 800, FREE = 850, END = 1120, z = 1.15 * k;
   const over = /** @type {[number, number]} */ ([p.x, p.t - 6 * k]), home = /** @type {[number, number]} */ ([me.x, me.t + me.h * .2]);
   const lift = (/** @type {number} */ t) => both(part(t, UP, UP + 130)) * (1 - inn(part(t, DOWN - 130, DOWN), 1.5)), sway = (/** @type {number} */ t) => Math.sin((t - UP) / 62) * lift(t);
@@ -342,15 +350,15 @@ export const mageHand = (w) => {
     const grip = both(part(t, TAKE - 40, UP)) * (1 - both(part(t, DOWN, FREE)));
     F.light(g, x, y, 46 * k * born, .34 * born, '126, 226, 250');
     g.save(); g.translate(x, y); g.rotate(sway(t) * .08 + (go < 1 ? (over[0] - home[0]) / 900 * Math.sin(go * Math.PI) : (home[0] - over[0]) / 900 * Math.sin(back * Math.PI))); palm(g, z * born, grip, t); g.restore();
-    if (Math.random() < .5) F.dot('s', x + rnd(-12, 12) * k, y - 20 * k * born, rnd(-20, 20), rnd(-50, -10), { ramp: [[.4, '#e8fdff'], [1, '#5fc4e2']], r: rnd(.5, 1.2), life: rnd(.25, .45), fall: 0 });
+    if (often(.5)) F.dot('s', x + rnd(-12, 12) * k, y - 20 * k * born, rnd(-20, 20), rnd(-50, -10), { ramp: [[.4, '#e8fdff'], [1, '#5fc4e2']], r: rnd(.5, 1.2), life: rnd(.25, .45), fall: 0 });
     if (!got && t >= UP - 20) { got = true; if (p.el !== me.el) press(S, p.el, .25); }
     if (!put && t >= DOWN) { put = true; press(S, p.el, .5); shove(S, p, { push: 4, far: 80, list: rest(w, p) }); for (let i = 0; i < 8; i++) F.puff('dust', p.l + rnd(0, p.w), p.t + p.h, rnd(-60, 60), rnd(-10, 20), 4, rnd(8, 13) * k, rnd(.2, .34), { a: .75 }); }
     if (!dive && t >= END - 60) { dive = true; press(S, me.el, .5); called(w); }
   } };
-};
+});
 
 /** @type {Way} */
-export const minorIllusion = (w) => {
+export const minorIllusion = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 125), a = 25 * k, SIZE = Math.ceil(a * 3.4), D = 2, HITS = 520, END = 960, by = p.y + p.h * .24, pic = document.createElement('canvas');
   pic.width = pic.height = SIZE * D;
   const q = /** @type {G} */ (pic.getContext('2d')), hx = a * .92, hy = a * .48, bx = SIZE / 2, bot = SIZE - 6, tall = a * 1.15, N = 3;
@@ -368,17 +376,17 @@ export const minorIllusion = (w) => {
       const row = 4, H = SIZE * D;
       for (let y = 0; y < H; y += row * D) { const u = y / D / SIZE, dx = s ? Math.sin(u * 15 - s / 34) * wave * Math.exp(-Math.abs(u - .6) * .9) : 0, h = row * D * (1 - gone * .8); g.globalAlpha = (s ? .92 : 1) * (1 - gone) ** .7; g.drawImage(pic, 0, y, H, h, left + dx, top + y / D, SIZE, h / D); }
       g.globalAlpha = 1;
-      if (n < steps.length || t < 380) for (let i = 0; i < 2; i++) F.dot('s', p.x + rnd(-hx, hx), by - rnd(0, tall + hy), rnd(-20, 20), rnd(-30, 10), { ramp: [[.4, '#ffffff'], [1, '#c49bff']], r: rnd(.6, 1.4), life: rnd(.15, .3), fall: 0 });
+      if (n < steps.length || t < 380) for (let i = times(2); i--;) F.dot('s', p.x + rnd(-hx, hx), by - rnd(0, tall + hy), rnd(-20, 20), rnd(-30, 10), { ramp: [[.4, '#ffffff'], [1, '#c49bff']], r: rnd(.6, 1.4), life: rnd(.15, .3), fall: 0 });
     }
     // настоящий камешек: летит дугой, ящика не замечает
     const f = part(t, HITS - 210, HITS + 60);
     if (f > 0 && f < 1) { const x = mix(X0, X1, f), y = mix(Y0, Y1, f) - Math.sin(f * Math.PI) * 40 * k; g.save(); g.translate(x, y); g.rotate(f * 9); g.beginPath(); for (let i = 0; i < 7; i++) { const b = i / 7 * TAU, R = (i % 2 ? 4.8 : 6) * k; g.lineTo(Math.cos(b) * R, Math.sin(b) * R); } g.closePath(); g.fillStyle = '#b9b0a4'; g.fill(); g.strokeStyle = '#2a2530'; g.lineWidth = 1.3; g.stroke(); g.restore(); }
     if (!hit && f >= 1) { hit = true; if (p.el !== me.el) tug(S, p.el, sx * 2, 4, 240, sx * .8); for (let i = 0; i < 6; i++) F.shard(X1, Y1, sx * rnd(10, 120), rnd(-60, 30), rnd(1.4, 3.2) * k, ['#cdc4b6', '#7d7468', '#2a2530'], { vz: rnd(100, 260), life: rnd(.3, .42) }); }
   } };
-};
+});
 
 /** @type {Way} */
-export const prestidigitation = (w) => {
+export const prestidigitation = timed((w) => {
   const { S, F, hi: g, me, k } = w, near = w.list.filter((p) => p.el !== me.el && card(p)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, 2), trio = [me, ...near], T0 = 250, STEP = 135;
   // четыре перестановки возвращают всех на свои места
   const swaps = trio.length === 3 ? [[0, 1], [1, 2], [0, 1], [0, 2]] : trio.length === 2 ? [[0, 1], [0, 1]] : [], SHOW = T0 + swaps.length * STEP, HOP = SHOW + 130, HOME = HOP + 210, last = trio[trio.length - 1];
@@ -407,10 +415,10 @@ export const prestidigitation = (w) => {
     if (!down && t >= T0) { down = true; for (let i = 0; i < 8; i++) F.puff('dust', me.x + rnd(-.5, .5) * me.w, me.t + me.h, rnd(-50, 50), 10, 4, rnd(8, 13), rnd(.2, .3), { a: .7 }); }
     if (!got && t >= HOME) { got = true; for (const n of fly) n?.remove(); for (const f of show) f(); press(S, me.el, .6); for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), s = rnd(60, 240); F.dot('s', me.x, me.y, Math.cos(a) * s, Math.sin(a) * s, { ramp: [[.3, '#fffbe6'], [1, ['#ff9f7a', '#8fe3ff', '#ffd76a', '#c9a0ff'][i % 4]]], r: rnd(.7, 1.6), life: rnd(.25, .5), fall: 260, drag: 2 }); } }
   } };
-};
+});
 
 /** @type {Way} */
-export const message = (w) => {
+export const message = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = other(w, 190), self = p.el === me.el, dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D;
   /** Край плитки по дороге к соседке. @param {Tile} a @param {number} s */
   const rim = (a, s) => { const m = Math.min(a.w / 2 / (Math.abs(ux) || 1e-3), a.h / 2 / (Math.abs(uy) || 1e-3)) * .3; return [a.x + ux * m * s, a.y + uy * m * s]; };
@@ -436,10 +444,10 @@ export const message = (w) => {
     if (!told && t >= ASK[0] + 60) { told = true; lean(me, -1); }
     if (!off && t >= END - 70) { off = true; press(S, me.el, .4); for (let i = 0; i < 8; i++) F.spark(ax, ay, rnd(-90, 90), rnd(-120, 30), 'steel', { life: rnd(.15, .35) }); }
   } };
-};
+});
 
 /** @type {Way} */
-export const encodeThoughts = (w) => {
+export const encodeThoughts = timed((w) => {
   const { S, F, hi: g, me, k } = w, up = above(w, 110 * k), sx = me.x < w.view.x ? 1 : -1, x0 = me.l + me.w * .3, y0 = me.y - 4, PULL = 480, COIL = 860, END = 1080, cx = me.x + sx * me.w * .2, cy = (up > 0 ? me.t : me.t + me.h) - up * 46 * k, R = 17 * k;
   /** Куда ведут нить невидимые пальцы. @param {number} t @returns {[number, number]} */
   const head = (t) => {
@@ -460,14 +468,14 @@ export const encodeThoughts = (w) => {
       }
       g.strokeStyle = col; g.lineWidth = lw * (1 - sit * .5); g.lineCap = g.lineJoin = 'round'; g.stroke();
     }
-    const [hx, hy] = head(Math.min(t, COIL)); if (!sit) { F.light(g, hx, hy, 26 * k, .8, '206, 214, 255'); if (Math.random() < .4) F.dot('s', hx, hy, rnd(-30, 30), rnd(-30, 30), { ramp: [[.5, '#ffffff'], [1, '#a9b8ff']], r: rnd(.5, 1.1), life: rnd(.2, .4), fall: 40 }); }
+    const [hx, hy] = head(Math.min(t, COIL)); if (!sit) { F.light(g, hx, hy, 26 * k, .8, '206, 214, 255'); if (often(.4)) F.dot('s', hx, hy, rnd(-30, 30), rnd(-30, 30), { ramp: [[.5, '#ffffff'], [1, '#a9b8ff']], r: rnd(.5, 1.1), life: rnd(.2, .4), fall: 40 }); }
     if (!free && t >= PULL + 90) { free = true; for (let i = 0; i < 6; i++) F.dot('s', x0, y0, rnd(-60, 60), rnd(-70, 20), { ramp: [[.5, '#ffffff'], [1, '#a9b8ff']], r: rnd(.5, 1.2), life: .3, fall: 160 }); }
     if (!in1 && t >= END - 90) { in1 = true; press(S, me.el, .35); }
   } };
-};
+});
 
 /** @type {Way} */
-export const thaumaturgy = (w) => {
+export const thaumaturgy = timed((w) => {
   const { S, F, hi: g, me, k } = w, all = w.list.filter((p) => p.el !== me.el && p.w > 40).map((p) => ({ p, d: Math.hypot(p.x - me.x, p.y - me.y) })).sort((a, b) => a.d - b.d).slice(0, 18), far = Math.max(120, ...all.map((x) => x.d)), OPEN = 200, WAVE = 380, T = 330;
   const slams = all.map(({ p, d }, i) => ({ p, s: (p.x < me.x || (p.x === me.x && i % 2)) ? -1 : 1, at: OPEN + d / far * WAVE, hit: false }));
   return { ms: OPEN + WAVE + T + 40, begin() {
@@ -476,17 +484,17 @@ export const thaumaturgy = (w) => {
     for (const x of slams) { const o = x.s > 0 ? '100% 50%' : '0% 50%', m = (/** @type {number} */ a) => `perspective(360px) rotateY(${(a * x.s).toFixed(0)}deg)`; S.move(x.p.el, [{ transform: m(0), transformOrigin: o }, { transform: m(58), transformOrigin: o, offset: .38, easing: 'ease-in-out' }, { transform: m(50), transformOrigin: o, offset: .55, easing: 'cubic-bezier(.6, 0, 1, .7)' }, { transform: m(0), transformOrigin: o, offset: .8 }, { transform: m(7), transformOrigin: o, offset: .89 }, { transform: m(0), transformOrigin: o }], { delay: x.at, duration: T, easing: 'ease-out' }); }
   }, step(t) {
     const say = part(t, 150, 230) * (1 - part(t, 260, 620)); F.light(g, me.x, me.y, me.w * .95, .5 * say, '255, 226, 160');
-    if (t > 150 && t < 330) for (let i = 0; i < 3; i++) { const [x, y, nx, ny] = round(me, Math.random(), 0), s = rnd(150, 380); F.dot('s', x, y, nx * s, ny * s, { ramp: [[.4, '#fffbe8'], [1, '#e8b45c']], r: rnd(.6, 1.4), life: rnd(.25, .5), fall: 0, len: .04 }); }
+    if (t > 150 && t < 330) for (let i = times(3); i--;) { const [x, y, nx, ny] = round(me, Math.random(), 0), s = rnd(150, 380); F.dot('s', x, y, nx * s, ny * s, { ramp: [[.4, '#fffbe8'], [1, '#e8b45c']], r: rnd(.6, 1.4), life: rnd(.25, .5), fall: 0, len: .04 }); }
     for (const x of slams) {
       // пока створка открыта, из проёма бьёт свет
       const { p, s } = x, q = Math.sin(part(t, x.at, x.at + T * .8) * Math.PI), e = s > 0 ? p.l : p.l + p.w; if (q > .05 && q < 1) { const W = p.w * .42 * q, l = g.createLinearGradient(e, 0, e + s * W, 0); l.addColorStop(0, `rgba(255, 240, 196, ${.62 * q})`); l.addColorStop(1, 'rgba(255, 214, 140, 0)'); g.fillStyle = l; g.fillRect(Math.min(e, e + s * W), p.t + 2, W, p.h - 4); }
       if (!x.hit && t >= x.at + T * .8) { x.hit = true; for (let i = 0; i < 5; i++) F.puff('dust', e, rnd(p.t, p.t + p.h), -s * rnd(20, 90), rnd(-30, 30), 4, rnd(8, 14) * k, rnd(.2, .34), { a: .75 }); }
     }
   } };
-};
+});
 
 /** @type {Way} */
-export const spareDying = (w) => {
+export const spareDying = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 125), GO = 330, HIT = 640, END = 1240, X = p.x, Y = p.y;
   let hit = false;
   return { ms: END, begin() {
@@ -498,17 +506,17 @@ export const spareDying = (w) => {
     const q = both(part(t, GO - 130, HIT)), born = out(part(t, GO - 200, GO - 60)), x = mix(me.x, X, q), y = mix(me.y - me.h * .3, Y, q) - Math.sin(q * Math.PI) * 30 * k;
     if (t < HIT && born > 0) { // искра жизни: несут бережно, она дышит
       const r = (7 + Math.sin(t / 60) * 1.2) * k * born; F.light(g, x, y, 52 * k * born, .7, '255, 190, 130'); F.light(g, x, y, r * 2, 1, '255, 246, 224'); g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(x, y, r * .62, 0, TAU); g.fill();
-      if (Math.random() < .45) F.dot('s', x, y, rnd(-22, 22), rnd(-6, 40), { ramp: [[.4, '#fff4dc'], [1, '#ff9c6a']], r: rnd(.6, 1.3), life: rnd(.3, .5), fall: 60 });
+      if (often(.45)) F.dot('s', x, y, rnd(-22, 22), rnd(-6, 40), { ramp: [[.4, '#fff4dc'], [1, '#ff9c6a']], r: rnd(.6, 1.3), life: rnd(.3, .5), fall: 60 });
     }
     if (!hit && t >= HIT) { hit = true; for (let i = 0; i < 12; i++) { const a = rnd(0, TAU); F.puff('heal', X, Y, Math.cos(a) * rnd(30, 150), Math.sin(a) * rnd(10, 46), 7 * k, rnd(16, 28) * k, rnd(.35, .6), { a: .5, add: true }); } }
     if (t >= HIT) { const a = (1 - part(t, HIT, END)) * (.75 + .25 * Math.cos((t - HIT) / 48)), l = g.createRadialGradient(X, Y, 0, X, Y, p.w * .55); l.addColorStop(0, `rgba(255, 214, 160, ${.62 * a})`); l.addColorStop(1, 'rgba(255, 160, 110, 0)'); g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); g.fillStyle = l; g.fillRect(p.l, p.t, p.w, p.h + 6); g.restore(); }
   } };
-};
+});
 
 // ── ПРИРОДА ──
 
 /** @type {Way} */
-export const magicStone = (w) => {
+export const magicStone = timed((w) => {
   const { S, F, hi: g, me, k } = w, high = Math.min(110 * k, me.t - w.view.t + me.h), LIT = 480, SINK = 830, END = 1000;
   const stones = [-.29, 0, .29].map((x, i) => ({ x: me.x + x * me.w * (me.w > 260 ? .6 : 1), y: me.y + [2, -3, 3][i] * k, at: 20 + i * 105, r: [10.5, 12.5, 11][i] * k, a: rnd(0, 6), hit: false, lit: false, p: Array.from({ length: 9 }, () => rnd(.86, 1.12)), z: Array.from({ length: 5 }, () => rnd(-.24, .24)) }));
   return { ms: END, step(t) {
@@ -526,10 +534,10 @@ export const magicStone = (w) => {
       g.restore();
     });
   } };
-};
+});
 
 /** @type {Way} */
-export const druidcraft = (w) => {
+export const druidcraft = timed((w) => {
   const { S, F, hi: g, me, k } = w, sx = me.x < w.view.x ? 1 : -1, GROW = 480, BLOW = 800, END = 1180, Q0 = sx > 0 ? .68 : .32, Q1 = sx > 0 ? 1.1 : -.1, N = 70;
   const at = (/** @type {number} */ f) => { const q = mix(Q0, Q1, f), [x, y, nx, ny] = round(me, q, 2 * k), z = Math.sin(f * 21) * 2.4 * k; return [x + nx * z, y + ny * z, nx, ny]; };
   const leaves = Array.from({ length: 9 }, (_, i) => ({ f: .1 + i * .092, s: i % 2 ? 1 : -.75, r: rnd(8, 11.5) * k })), hues = ['#ffd3ea', '#ff9ccb', '#f06fae'];
@@ -545,13 +553,13 @@ export const druidcraft = (w) => {
     // цветок: сперва бутон, потом лепестки отваливаются наружу
     const bud = part(tip, .9, 1), open = out(part(t, GROW, GROW + 210), 2), z = blown ? 0 : 1;
     if (bud > 0) { g.save(); g.translate(bx, by); g.scale(bud, bud); if (z) for (let i = 0; i < 12; i++) { const lay = i < 6 ? 0 : 1, a = (i % 6) / 6 * TAU + lay * .5 + Math.sin(t / 200) * .05, r = (lay ? 11 : 16) * k * mix(.62, 1, open); g.save(); g.rotate(mix(Math.atan2(fny, fnx) + (i % 6 - 2.5) * .14, a, open)); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(r * .35, -r * .62, r * 1.05, -r * .42, r, 0); g.bezierCurveTo(r * 1.05, r * .42, r * .35, r * .62, 0, 0); g.fillStyle = hues[lay ? 0 : 1 + i % 2]; g.fill(); g.strokeStyle = 'rgba(110, 28, 76, .75)'; g.lineWidth = .9; g.stroke(); g.restore(); } g.beginPath(); g.arc(0, 0, 4.4 * k * mix(.4, 1, open), 0, TAU); g.fillStyle = '#ffd95e'; g.fill(); g.strokeStyle = '#7a4d12'; g.stroke(); g.restore(); }
-    if (open > .3 && t < BLOW && Math.random() < .25) F.dot('s', bx + rnd(-8, 8), by, rnd(-20, 20), rnd(-40, -10), { ramp: [[.5, '#fff6c8'], [1, '#f0c040']], r: rnd(.5, 1.1), life: rnd(.3, .5), fall: 20 });
+    if (open > .3 && t < BLOW && often(.25)) F.dot('s', bx + rnd(-8, 8), by, rnd(-20, 20), rnd(-40, -10), { ramp: [[.5, '#fff6c8'], [1, '#f0c040']], r: rnd(.5, 1.1), life: rnd(.3, .5), fall: 20 });
     if (!blown && t >= BLOW) { blown = true; tug(S, me.el, -sx * 2, 0, 300); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = rnd(4, 6.4) * k; F.dot('h', bx + Math.cos(a) * 9 * k, by + Math.sin(a) * 9 * k, -sx * rnd(70, 230), rnd(-110, 10), { pts: [-r, 0, -r * .2, -r * .55, r, -r * .1, r * .6, r * .45, -r * .4, r * .5], c: [hues[i % 3], hues[(i + 1) % 3], 'rgba(110, 28, 76, .6)'], r, life: rnd(.5, .85), fall: 90, drag: .9, spin: rnd(-6, 6) }); } }
   } };
-};
+});
 
 /** @type {Way} */
-export const shillelagh = (w) => {
+export const shillelagh = timed((w) => {
   const { S, F, me, k } = w, COVER = 300, HIT = 600, OFF = 640, END = 960, D = Math.min(2, devicePixelRatio || 1), grow = Math.min(.3, 34 / me.h), front = Array.from({ length: 12 }, () => rnd(-14, 14));
   // дерево рисуется один раз: волокна вдоль плитки, два сучка и зелёные жилки
   const wood = document.createElement('canvas'); wood.width = Math.round(me.w * D); wood.height = Math.round(me.h * D);
@@ -581,27 +589,27 @@ export const shillelagh = (w) => {
       g.save(); g.beginPath(); for (let i = 0; i < 12; i++) g.lineTo(B + front[i] * (c < 1 ? 1 : 0), me.h * i / 11 + (i ? 0 : -2)); for (let i = 11; i >= 0; i--) g.lineTo(A + front[11 - i] * (away > 0 ? 1 : 0), me.h * i / 11 + (i ? 0 : -2)); g.closePath(); g.clip(); g.drawImage(wood, 0, 0, me.w, me.h); g.restore();
       for (const s of sprigs) { const u = out(part(B, s.x, s.x + 26), 2) * (1 - part(A, s.x - 26, s.x)); if (u > 0) for (const f of [-.6, .6]) { g.save(); g.translate(s.x, s.y); g.rotate(s.a + f); g.scale(u, u); g.beginPath(); g.moveTo(-2, 0); g.quadraticCurveTo(s.r * .5, -s.r * .55, s.r * 1.2, 0); g.quadraticCurveTo(s.r * .5, s.r * .55, -2, 0); g.fillStyle = f > 0 ? '#86cf62' : '#55a64c'; g.fill(); g.strokeStyle = '#1c3a20'; g.lineWidth = 1; g.stroke(); g.restore(); } }
     }
-    if (c < 1 && Math.random() < .7) F.dot('s', me.l + B, me.t + rnd(0, me.h), rnd(-20, 60), rnd(-60, 20), { ramp: green, r: rnd(.6, 1.3), life: rnd(.2, .4), fall: 60 });
+    if (c < 1 && often(.7)) F.dot('s', me.l + B, me.t + rnd(0, me.h), rnd(-20, 60), rnd(-60, 20), { ramp: green, r: rnd(.6, 1.3), life: rnd(.2, .4), fall: 60 });
     if (!hit && t >= HIT) {
       hit = true; S.move(n, [{ scale: '1.05 .84' }, { scale: '.99 1.03', offset: .5 }, { scale: '1' }], { duration: 230, easing: 'ease-out' }); shove(S, me, { push: 19, far: 170, ms: 360, list: rest(w) });
       for (let i = 0; i < 28; i++) { const [x, y, nx, ny] = round(me, Math.random(), 0), s = rnd(70, 230); F.puff('dust', x, y, nx * s, ny * s, 6, rnd(14, 24) * k, rnd(.28, .5), { a: .9 }); }
     }
-    if (away > 0 && away < 1) for (let i = 0; i < 2; i++) F.shard(me.l + A + rnd(-6, 6), me.t + rnd(0, me.h), rnd(-60, 40), rnd(-40, 60), rnd(1.6, 4) * k, ['#c8935a', '#6b4226', '#2c180c'], { vz: rnd(60, 220), life: rnd(.25, .4) });
+    if (away > 0 && away < 1) for (let i = times(2); i--;) F.shard(me.l + A + rnd(-6, 6), me.t + rnd(0, me.h), rnd(-60, 40), rnd(-40, 60), rnd(1.6, 4) * k, ['#c8935a', '#6b4226', '#2c180c'], { vz: rnd(60, 220), life: rnd(.25, .4) });
     if (away >= 1) { bare = true; n.remove(); show(); }
   } };
-};
+});
 
 // ── ДЕРЖИМ ──
 
 /** @type {Scene} */
-export const createBonfire = (w) => {
+export const createBonfire = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 125), HIT = 230, ms = 900, N = Math.max(5, Math.round(p.w / (26 * k)));
   const all = Array.from({ length: N }, (_, i) => ({ x: p.l + p.w * (i + .5) / N, b: rnd(13, 18) * k, h: (54 - Math.abs(i - (N - 1) / 2) / N * 58) * rnd(.85, 1.15) * k, s: rnd(0, 6), at: HIT + Math.abs(i - (N - 1) / 2) * 34 }));
   /** @type {any[]} */ const dots = [];
   let hit = false, got = false;
   return { ms, begin() { press(S, me.el, .4); }, step(t, o) {
     const f = part(t, 0, HIT);
-    if (f < 1) { const x = mix(me.x, p.x, f), y = mix(me.y, p.t + p.h, f) - Math.sin(f * Math.PI) * 60 * k; F.light(g, x, y, 30 * k, .8, '255, 160, 70'); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, 4.6 * k, 0, TAU); g.fill(); for (let i = 0; i < 2; i++) F.puff('fire', x, y, rnd(-10, 10), rnd(-20, 10), 5 * k, 10 * k, .2, { add: true }); return; }
+    if (f < 1) { const x = mix(me.x, p.x, f), y = mix(me.y, p.t + p.h, f) - Math.sin(f * Math.PI) * 60 * k; F.light(g, x, y, 30 * k, .8, '255, 160, 70'); g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(x, y, 4.6 * k, 0, TAU); g.fill(); for (let i = times(2); i--;) F.puff('fire', x, y, rnd(-10, 10), rnd(-20, 10), 5 * k, 10 * k, .2, { add: true }); return; }
     if (!hit) {
       hit = true;
       // снизу жарко: плитка подпрыгнула и дрожит, пока горит
@@ -617,13 +625,13 @@ export const createBonfire = (w) => {
       for (const s of [-1, 1]) for (let i = 0; i < 2; i++) tongue(g, s < 0 ? p.l + 4 : p.l + p.w - 4, p.t + p.h - 2 - i * 20 * k, 9 * k * z, 26 * k * z * (1 + .2 * Math.sin(t / 40 + i + s)) * part(t, HIT, HIT + 160), s * (5 + Math.sin(t / 60) * 3) * k, FIRE);
       g.restore();
     }
-    if (o < 0) { for (let i = 0; i < 2; i++) dots.push(F.dot('s', p.l + rnd(0, p.w), p.t + rnd(-10, 4), rnd(-30, 30), rnd(-180, -70), { ramp: ember, r: rnd(.7, 1.6), life: rnd(.5, .95), fall: -20, drag: 1 })); if (Math.random() < .5) dots.push(F.puff('fire', p.l + rnd(0, p.w), p.t, rnd(-10, 10), rnd(-110, -50), 6 * k, 13 * k, .3, { add: true })); }
+    if (o < 0) { for (let i = times(2); i--;) dots.push(F.dot('s', p.l + rnd(0, p.w), p.t + rnd(-10, 4), rnd(-30, 30), rnd(-180, -70), { ramp: ember, r: rnd(.7, 1.6), life: rnd(.5, .95), fall: -20, drag: 1 })); if (often(.5)) dots.push(F.puff('fire', p.l + rnd(0, p.w), p.t, rnd(-10, 10), rnd(-110, -50), 6 * k, 13 * k, .3, { add: true })); }
     if (o >= 0 && !got) { got = true; gather(w, dots); }
   } };
-};
+});
 
 /** @type {Scene} */
-export const dancingLights = (w) => {
+export const dancingLights = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, hosts = some(w, 4), ms = 980, HUE = ['255, 214, 130', '150, 222, 255', '186, 255, 176', '255, 170, 214'], c0 = { x: mix(me.x, v.x, .55), y: clamp(me.y, v.t + 90 * k, v.t + v.h - 90 * k) };
   const all = HUE.map((rgb, i) => ({ rgb, p: hosts[i % hosts.length], lit: false, a: i / 4 * TAU }));
   let home = false;
@@ -637,10 +645,10 @@ export const dancingLights = (w) => {
       if (o > 0) { const [X, Y, q] = w.pull(x, y, o); x = X; y = Y; z *= 1 - .7 * q; if (q >= 1) return; }
       if (!l.lit && go > .82) { l.lit = true; if (l.p.el !== me.el) S.move(l.p.el, [{ filter: 'none' }, { filter: 'brightness(1.7)', offset: .3 }, { filter: 'brightness(1.25)', offset: .55 }, { filter: 'none' }], { duration: 520, easing: 'ease-in-out' }); }
       F.light(g, x, y, 58 * k * z, .5 * z, l.rgb); F.light(g, x, y, 17 * k * z, 1, l.rgb); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 3.8 * k * z, 0, TAU); g.fill();
-      if (Math.random() < .75) F.dot('s', x, y, rnd(-16, 16), rnd(-4, 36), { ramp: [[.3, '#ffffff'], [1, `rgb(${l.rgb})`]], r: rnd(.8, 1.9) * k, life: rnd(.25, .5), fall: 24 });
+      if (often(.75)) F.dot('s', x, y, rnd(-16, 16), rnd(-4, 36), { ramp: [[.3, '#ffffff'], [1, `rgb(${l.rgb})`]], r: rnd(.8, 1.9) * k, life: rnd(.25, .5), fall: 24 });
     });
   } };
-};
+});
 
 /** @type {Record<string, Scene>} */
 export const HOLDS = { 'create-bonfire': createBonfire, 'dancing-lights': dancingLights };
