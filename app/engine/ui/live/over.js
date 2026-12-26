@@ -5,7 +5,7 @@
 //    выпускает его паром;
 //  доброе чужое ушло — венец поднимается с головы, редеет и уходит вверх светлыми зёрнами;
 //  дурное чужое снято — кольцо шипов сжимает портрет, портрет распрямляется, кольцо лопается, шипы летят прочь;
-//  своё действие вышло — имя его в «Действует» выветривается: ветер снимает его по песчинке;
+//  своё действие вышло — материал сдувает с его плитки (glass.js); плитки на листе нет — выветривается имя в «Действует»;
 //  магическая защита приняла удар — удар приходит в синее стеклянное сердце, оно звенит и убывает, живое за ним и не
 //    дрогнуло; пробита — стекло разлетается, остаток достаётся живому сердцу;
 //  временные хиты сбиты — ледяная корка на полосе хитов трескается и осыпается, свои хиты под ней целы.
@@ -109,15 +109,17 @@ export const actOff = {
   id: 'over.act',
   when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
   pre: ({ app }) => { const n = seen(app, NOW), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
-  post: ({ app, a, b }, _d, was) => {
+  post: ({ app, a, b }, d, was) => {
     const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g;
       if (!was.pic || !was.p) { h.drop(); return; }
-      const blow = sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
+      // у кончившегося есть своя плитка: материал сдувает с неё (glass.js), строка наверху меняется молча
+      const mine = !!seen(app, `.ft-card[data-mat="${CSS.escape(d.id)}"]`);
+      const blow = mine ? (/** @type {number} */ t) => t < 460 : sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
       for (const x of h.list) if (x.n.classList.contains('ft-now')) x.turn();
       const n = seen(app, NOW);
-      S.move(n, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 780, easing: 'ease-in' });
+      if (!mine) S.move(n, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 780, easing: 'ease-in' });
       let fell = false;
       S.run((t) => {
         const more = blow(t);
