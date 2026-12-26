@@ -519,7 +519,7 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
-        live.did(cmd);
+        live.did(cmd, hasDice(r.events));
         opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
@@ -707,12 +707,13 @@ export function mountSheet(root, opts) {
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
+    rules, wide: () => !!wide(),
     panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
-    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация есть и там, и тут
+    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd) => {
       const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && e.id !== 'ties.focus';
+      return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */

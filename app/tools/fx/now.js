@@ -33,7 +33,7 @@ export const HOLD = new Set(scenes);
 
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
-  [/^rage$/, 'magic.rage'], [/^tides-of-chaos$/, 'magic.chaos'], [/^points-to-slot$/, 'magic.toSlot'], [/^slot-to-points$/, 'magic.toPoints'],
+  [/^points-to-slot$/, 'magic.toSlot'], [/^slot-to-points$/, 'magic.toPoints'],
   [/^portent$/, 'fate.yours'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
