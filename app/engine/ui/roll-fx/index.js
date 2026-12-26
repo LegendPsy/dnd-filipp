@@ -11,7 +11,7 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
-import { PART_FORMS, PART_GROW, partDeed } from '../live/parts/rolls.js';
+import { PART_FORMS, PART_GIFTS, PART_GROW, partDeed } from '../live/parts/rolls.js';
 import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
@@ -133,7 +133,7 @@ export function mountRollFx(o) {
       if (off()) return;
       const now = fresh;
       fresh = new Set();
-      safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll?.leads, fresh: now, why }), undefined);
+      safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll?.leads, fresh: now, why, gifts: PART_GIFTS }), undefined);
       roll = null;
     },
     /** К лежащему броску добавились кубики. @param {any[]} got */

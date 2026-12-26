@@ -13,6 +13,7 @@
 //  5. ПРИШЁЛ В СЕБЯ. Сердце ударило, и от него по листу снова расходится свет.
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, hpLook, hpHold } from './kit.js';
+import { PART_GUARDS } from './parts/index.js';
 import { shot, cover, place } from './shot.js';
 import { fallChips, wound, woundType } from './wounds.js';
 
@@ -57,17 +58,28 @@ const barAt = (S, h) => {
 /** Плеск: сколько ещё качается уровень. @param {number} s мс после удара @param {number} k */
 const slosh = (s, k) => Math.exp(-s / 190) * Math.sin(s / 42) * k;
 
+/** Реакция, что погасила часть урона и у которой есть своя сцена (parts/, GUARDS). @param {any[]} cmds */
+const guardOf = (cmds) => cmds.findLast((c) => c.t === 'hp.damage' && c.dodge && PART_GUARDS[c.by])?.by || '';
+/**
+ * Реакция встаёт у полосы хитов раньше раны: рана начинается позже на ms и бьёт уже в неё. Часы у раны свои, она о защите не знает.
+ * @param {Stage} S @param {import('./parts/index.js').Guard | undefined} make @param {NonNullable<ReturnType<typeof hpHold>>} h
+ */
+function shield(S, make, h) {
+  const G = make?.(S, { body: S.at(h.b), bar: S.at(h.bar), el: h.b }), late = G?.ms || 0; let hit = 70;
+  return { ...S, get now() { return S.now - late; }, get live() { return S.live; }, at0: (/** @type {number} */ ms) => { hit = ms; }, when: (/** @type {number} */ ms, /** @type {() => void} */ f) => S.when(ms + late, f),
+    run: (/** @type {(t: number, dt: number) => boolean | void} */ step) => S.run((t, dt) => { const more = t >= late ? step(t - late, dt) !== false : true; if (G && t < late + hit + G.end) { G.step(S.g, t, late + hit); return true; } return more; }) };
+}
 /** @type {Effect} */
 export const hurt = {
   id: 'body.hurt',
-  when: ({ a, b, cmds }) => { const x = hpOf(a).cur, y = hpOf(b).cur; return same(a, b) && y < x && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x), type: woundType(cmds) } : null; },
+  when: ({ a, b, cmds }) => { const x = hpOf(a).cur, y = hpOf(b).cur; return same(a, b) && y < x && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x), type: woundType(cmds), by: guardOf(cmds) } : null; },
   pre: ({ app }) => hpLook(app),
-  post: ({ app }, { k, type }, was) => {
+  post: ({ app }, { k, type, by }, was) => {
     const h = hpHold(app, was);
     if (!h) return null;
     h.put(0);
     return { drop: () => h.put(1), go: () => {
-      const S = stage(app, { end: () => h.put(1) }), g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
+      const S = shield(stage(app, { end: () => h.put(1) }), PART_GUARDS[by], h), g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
       const whole = S.at(h.fill).w / Math.max(.01, h.a.fill / 100), end = b.l + b.w - 6;
       const x0 = Math.min(end - 8, b.l + whole * h.z.fill / 100), x1 = Math.max(x0 + 9, Math.min(end, b.l + whole * h.a.fill / 100));
       if (type) {
@@ -77,6 +89,7 @@ export const hurt = {
           : chips(b, x0, x1, force).flatMap((c) => (size < .8 ? [-1, 1] : [0]).map((s) => ({ ...c, pts: c.pts.map(([x, y]) => [x * size, y * size]), x: c.x + s * 4, vx: c.vx + s * rnd(20, 90), vy: c.vy * up * (s ? rnd(.6, 1.2) : 1) }))));
         const W = wound(S, type, { b, fill: S.at(h.fill), x0, x1, force, k, body: h.b, seal: h.seal, tone: hpTone(), chips: bits });
         let on = false;
+        S.at0(W.hit);
         S.run((t, dt) => {
           if (t >= W.hit && !on) { on = true; if (!W.slow) h.put(1); W.strike(); }
           if (on) {

@@ -60,7 +60,7 @@ export function deedOf(a, b, cmd) {
   if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
-  if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act };
+  if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act, opts: cmd.opts };
   return null;
 }
 
@@ -265,7 +265,7 @@ function pay({ S, g, host, tile, h, d }) {
     if (!gone && t >= OUT) {
       gone = true;
       const p = S.at(tile);
-      more = own?.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp });
+      more = own?.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp, opts: d.opts });
       if (!own) { jolt(S, host, box, tile); warm(S, tile); for (let i = 0; i < 26; i++) S.crumb(rnd(box.l + 8, box.l + box.w - 8), box.t + 3, rnd(-50, 50), rnd(-330, -90), { ramp, r: rnd(.5, 1.4), fall: 260, life: rnd(.3, .6) }); }
     }
     const on = gone && more ? more(t - OUT) : false;

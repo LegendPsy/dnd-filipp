@@ -9,7 +9,7 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { LIVE, changeNow, formOf, holdNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
+import { LIVE, changeNow, formOf, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
@@ -139,7 +139,7 @@ export function beatsOf(a, n, rules, spell = false) {
   if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);
   if (HOOK_RE.test(h) || a.redo || a.advReroll) b.push(['change', changeNow(a.id, 're')]);
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
-  if (HOOK_LESS.test(h) || a.less) b.push(['less', 'none']);
+  if (HOOK_LESS.test(h) || a.less) b.push(['less', lessNow(a.id)]);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) ? 'own' : 'none']);
   if (HOOK_THING.test(h)) b.push(['thing', 'common']);
   if (a.table) b.push(['table', liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
