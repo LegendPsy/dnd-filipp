@@ -79,7 +79,7 @@ export function start(w, play, from) {
 
 /**
  * Снимок плитки на слое сцены: летит он, а сама деталь ждёт на месте. Плитка одета стилями своего места, и копия
- * разметки вне её разваливается, поэтому снимок. @param {World} w @param {Tile} p @param {number} [n] сколько копий @returns {HTMLElement[]}
+ * разметки вне её разваливается, поэтому снимок. @param {{S: Stage}} w @param {Tile} p @param {number} [n] сколько копий @returns {HTMLElement[]}
  */
 export function ghosts(w, p, n = 1) {
   const s = shot(p.el);

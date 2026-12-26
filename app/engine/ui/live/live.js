@@ -13,7 +13,7 @@ import { can, playing } from './kit.js';
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
- * @typedef {{a: Shot, b: Shot, cmds: any[], app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними
+ * @typedef {{a: Shot, b: Shot, cmds: any[], dice?: boolean, tap?: string, app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними, dice — среди них был бросок, tap — имя плитки листа, с которой всё началось
  * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
  *   post: (n: News, d: any, was: any) => {go: () => void, drop?: () => void} | null}} Effect
  *   undo — играет только на «Отменить», остальные на нём молчат
@@ -29,7 +29,12 @@ export function mountLive(app, { free, rules, effects }) {
   /** @type {Shot | null} */
   let shown = null;
   /** @type {any[]} */
-  let cmds = [];
+  let cmds = [], dice = false, tap = '';
+  // с какой плитки листа начали: у одной плитки бывает несколько умений (выбор в её окне), и играть должна она
+  app.addEventListener('click', (e) => {
+    const n = /** @type {Element} */ (e.target), d = /** @type {HTMLElement | null | undefined} */ (n.closest?.('.sheet-pane .ft-card'))?.dataset;
+    if (d) tap = d.act || d.spell || d.atk || ''; else if (!n.closest?.('.drawer-layer, .app-notice')) tap = '';
+  }, true);
   /** Ждёт, пока закроются окна. @type {Wait | null} */
   let wait = /** @type {Wait | null} */ (null);
 
@@ -56,14 +61,15 @@ export function mountLive(app, { free, rules, effects }) {
   };
 
   return {
-    /** Команда сыграна. @param {any} cmd */
-    did(cmd) { cmds.push(cmd); },
+    /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
+    did(cmd, rolled) { cmds.push(cmd); dice ||= !!rolled; },
     /**
      * Перед перерисовкой: что случилось с прошлой.
      * @param {Shot} next @param {boolean} [own] событие играет в открытой шторке (panel.js), на листе его не повторять @returns {{look: boolean, id: string, after: () => void} | null}
      */
     take(next, own = false) {
-      const a = shown, list = cmds;
+      const a = shown, list = cmds, rolled = dice;
+      dice = false;
       shown = next;
       if (own && a?.hero !== next.hero) { cmds = []; drop(); return null; }
       if (!a || !can()) { cmds = []; return null; }
@@ -76,7 +82,7 @@ export function mountLive(app, { free, rules, effects }) {
       cmds = [];
       const prev = /** @type {Wait | null} */ (wait);
       drop();
-      const n = { a, b: next, cmds: list, app, rules }, back = list.some((c) => c.t === 'undo');
+      const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
       for (const e of effects) {
         if (back !== !!e.undo) continue;
         const d0 = e.when(n);

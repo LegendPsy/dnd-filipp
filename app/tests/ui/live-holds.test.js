@@ -70,7 +70,7 @@ test('всё случается с нажатой плиткой, где бы о
   hero.prefs = { ...hero.prefs, fight: { ...hero.prefs?.fight, action: ['spell:fly'] } };
   const { ctx, page, errors } = await openAt(browser, server, hero, 'fight');
   assert.equal(await play(page, [{ t: 'cast', spell: 'fly', slot: 3, ...me }]), 'ties.focus');
-  await page.locator('.live-twin').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => { const n = document.querySelector('.sheet-pane .ft-card[data-spell="fly"]'); return document.querySelector('.live-twin') && n && getComputedStyle(n).visibility === 'hidden'; });
   assert.deepEqual(await page.evaluate(() => { const v = (/** @type {string} */ q) => { const n = document.querySelector(q); return n && getComputedStyle(n).visibility; }; return [v('.sheet-pane .ft-card[data-spell="fly"]'), v('.ch-pic')]; }), ['hidden', 'visible']);
   await page.waitForFunction(() => !document.querySelector('.live-fx, .live-twin, .live-old'));
   assert.deepEqual(errors, []);
