@@ -37,9 +37,9 @@ import { ghosts, tug } from './holds/world.js';
 const TAU = Math.PI * 2;
 const rest = (/** @type {World} */ w, /** @type {Tile[]} */ ...skip) => w.list.filter((p) => p.el !== w.me.el && !skip.some((s) => s.el === p.el)).map((p) => p.el);
 /** Плитка, а не ряд ячеек и не заголовок. @param {Tile} p */
-const card = (p) => p.w > 60 && p.h > 30 && p.el.matches('.ft-card');
+export const card = (p) => p.w > 60 && p.h > 30 && p.el.matches('.ft-card');
 /** Соседняя плитка примерно такой же величины, на расстоянии far. @param {World} w @param {number} far @returns {Tile} */
-function other(w, far) {
+export function other(w, far) {
   const { me } = w, score = (/** @type {Tile} */ p) => Math.abs(Math.hypot(p.x - me.x, p.y - me.y) - far) + Math.abs(p.w - me.w) + Math.abs(p.h - me.h);
   return w.list.filter((p) => p.el !== me.el && card(p)).sort((a, b) => score(a) - score(b))[0] || me;
 }
@@ -50,7 +50,7 @@ function other(w, far) {
  * @param {World} w @param {number} hit когда вернулась @param {{pose: (t: number) => Pose, under?: (g: CanvasRenderingContext2D, t: number) => void, step?: (t: number, p: Required<Pose>) => void, land?: () => void, shade?: number}} o
  * @returns {import('./holds/world.js').Play}
  */
-function carry(w, hit, { pose, under, step, land, shade = 1 }) {
+export function carry(w, hit, { pose, under, step, land, shade = 1 }) {
   const { S, lo, hi, me } = w, grow = Math.min(.42, 46 / me.h);
   let down = false, show = () => {};
   /** @type {HTMLElement | undefined} */
@@ -437,7 +437,7 @@ export const lightCrown = (w) => {
   } };
 };
 
-/** Умение или заклинание → его способ и сколько он длится. @type {Record<string, [Way, number]>} */
+/** Умение или заклинание → его способ и сколько он длится. Новые приходят частями: parts/index.js. @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'dragon-wings': [dragonWings, 1960], 'otherworldly-wings': [otherWings, 1720], 'elemental-gift-flight': [genieSmoke, 1840], 'steps-of-night': [nightSteps, 1740],
   'dimension-door': [farDoor, 1640], 'shadow-step': [shadowStep, 1420], 'hidden-paths-self': [hiddenPath, 1660], 'arcane-charge': [arcaneCharge, 1220], 'benign-transposition': [swapPlaces, 1560],

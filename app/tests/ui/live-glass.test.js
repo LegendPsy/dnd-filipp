@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch } from '../helpers/browser.js';
 import { openAt, past, play } from '../helpers/live.js';
+import { readable } from '../helpers/live-part.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
 import { MATS, MIST, matOf } from '../../engine/ui/live/glass-mats.js';
+import { PART_MATS } from '../../engine/ui/live/parts/mats.js';
 import { leftSay } from '../../engine/ui/words.js';
 import { keepLit } from '../../engine/ui/place.js';
 
@@ -118,30 +120,5 @@ test('ярость и безрассудная атака: живут на св�
   await ctx.close();
 });
 
-test('слова читаются на каждом материале', async () => {
-  const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight');
-  const got = await page.evaluate(async (ids) => {
-    const { pane } = await import(new URL('../../engine/ui/live/glass.js', location.href).href);
-    const lin = (/** @type {number} */ v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0 0 auto 0;z-index:99;display:grid;grid-template-columns:1fr 1fr';
-    for (const id of ids) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:180px'; box.append(c); pane(c, id); }
-    /** @type {HTMLElement} */ (document.querySelector('.sheet')).append(box);
-    /** @type {Record<string, number>} */ const worst = {};
-    for (let k = 0; k < 8; k++) {
-      await new Promise((r) => setTimeout(r, 350));
-      for (const n of /** @type {NodeListOf<HTMLCanvasElement & {mat: string}>} */ (box.querySelectorAll('canvas'))) {
-        const d = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, Math.round(n.height * .2), n.width, Math.round(n.height * .6)).data, l = [];
-        // стекло поверх вещества прибавляет не больше восьми сотых белого
-        for (let i = 0; i < d.length; i += 28) { const g = (/** @type {number} */ v) => lin(v + (255 - v) * .08); l.push(1.05 / (.05 + .2126 * g(d[i]) + .7152 * g(d[i + 1]) + .0722 * g(d[i + 2]))); }
-        l.sort((a, b) => a - b);
-        worst[n.mat] = Math.min(worst[n.mat] ?? 99, d[3] ? l[Math.floor(l.length * .02)] : 0);
-      }
-    }
-    return worst;
-  }, [...Object.keys(MATS), 'mist']);
-  for (const [id, k] of Object.entries(got)) assert.ok(k >= 4.5, `${id}: контраст слов ${k.toFixed(1)}, нужно 4,5`);
-  assert.equal(Object.keys(got).length, Object.keys(MATS).length + 1);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
+// материалы частей проверяет каждая часть сама: live-part-*.test.js
+test('слова читаются на каждом материале', () => readable(browser, server, [...Object.keys(MATS).filter((id) => !PART_MATS[id]), 'mist']));

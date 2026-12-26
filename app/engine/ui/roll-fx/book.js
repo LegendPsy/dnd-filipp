@@ -3,9 +3,12 @@
 //
 // Запись: [форма, свойства]. Свойства: m — вещество вместо вида урона, pow — сила, остальное читает сама форма (forms.js).
 
+import { PART_BOOK } from '../live/parts/rolls.js';
+
 /** @typedef {[string, any?]} Line */
 /** @type {Record<string, Line>} */
 export const BOOK = {
+  ...PART_BOOK, // рисунки частей: live/parts/rolls.js
   // огонь
   'fire-bolt': ['bolt', { pow: 1.05 }], 'produce-flame': ['bolt', { pow: .8 }], 'create-bonfire': ['pillar', { w: 30, held: 760 }], 'scorching-ray': ['ray'], 'hellish-rebuke': ['pillar', { w: 30 }],
   'burning-hands': ['cone', { wide: .62 }], 'aganazzars-scorcher': ['line', { w: 20 }], fireball: ['burst', { r: 150 }], 'heat-metal': ['heat'], 'wall-of-fire': ['wall'], immolation: ['pillar', { w: 44, held: 700 }],

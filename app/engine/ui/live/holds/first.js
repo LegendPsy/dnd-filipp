@@ -494,3 +494,9 @@ export const snare = (w) => {
     if (t >= BITE && !bit) { bit = true; S.move(me.el, [{ transform: 'none' }, { transform: 'scale(.9, .86)', offset: .14 }, { transform: 'scale(.955, .93)', offset: .4 }, { transform: 'scale(.95, .92)', offset: .7 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' }); shove(S, me, { push: 9, far: 120, list: others(w, me) }); for (let i = 0; i < 18; i++) { const [x, y, nx, ny] = round(me, Math.random(), 6); F.shard(x, y, nx * rnd(80, 240), ny * rnd(80, 240), rnd(1.6, 3.4), ['#86ab4a', '#55752f', '#1f2c14'], { life: rnd(.4, .7) }); } warm(S, me.el); }
   } };
 };
+
+/** Заклинание → сцена. @type {Record<string, import('./world.js').Scene>} */
+export const HOLDS = {
+  friends, 'true-strike': trueStrike, resistance, bane, 'expeditious-retreat': retreat, 'protection-from-evil-and-good': ward, 'silent-image': image, hex, 'shield-of-faith': faith, 'divine-favor': favor,
+  heroism, 'tashas-hideous-laughter': laughter, 'cause-fear': fright, 'compelled-duel': duel, 'searing-smite': searing, 'ensnaring-strike': snare,
+};

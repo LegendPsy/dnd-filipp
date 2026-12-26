@@ -33,6 +33,7 @@ import { part, mix, inn, out, both, rnd, RAMP, press, warm, shove, tiles } from 
 import { twin, jolt } from './panel.js';
 import { world, start } from './holds/world.js';
 import { WAYS } from './ways.js';
+import { PART_WAYS } from './parts/index.js';
 
 /** @typedef {import('./panel.js').Spot} Spot */
 /** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp}} At */
@@ -329,4 +330,4 @@ export const OWN = {
 };
 OWN['potion-of-heroism-use'] = OWN['potion-of-flying-use'] = OWN['potion-of-invisibility-use'] = OWN['potion-of-fire-resistance-use'] = OWN.potion;
 // тот же итог, но свой способ: крылья дракона и крылья ангела это разные крылья (ways.js)
-for (const [id, [make, ms]] of Object.entries(WAYS)) OWN[id] = { still: true, go: (a) => scene(a, make, ms) };
+for (const [id, [make, ms]] of Object.entries({ ...WAYS, ...PART_WAYS })) OWN[id] = { still: true, go: (a) => scene(a, make, ms) };

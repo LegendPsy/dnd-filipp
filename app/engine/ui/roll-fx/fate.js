@@ -14,17 +14,18 @@ const D20 = new Set(['attack', 'check', 'skill', 'save', 'init', 'death', 'conc'
 
 export const FATE = {
   /**
-   * @param {Fx} S @param {{rolls: any[], dice: Seen[][], spec: any, keys: string[], fresh: Set<any>, why: string}} o fresh — кубики, что упали только что
+   * @param {Fx} S @param {{rolls: any[], dice: Seen[][], leads?: Map<any, string | undefined>, fresh: Set<any>, why: string}} o fresh — кубики, что упали только что; leads — чья кость прибавки
+   *   играет у этого броска (lead.js); пусто — кость добавили уже к лежащему броску, и она играет сама
    */
-  land(S, { rolls, dice, fresh, why }) {
+  land(S, { rolls, dice, leads, fresh, why }) {
     rolls.forEach((e, i) => {
       if (!D20.has(e.kind)) return;
       const all = dice[i] || [], n = (e.dice || []).length, own = all.slice(0, n), plus = all.slice(n), on = own.find((_, k) => !e.dice[k].off) || own[0];
       if (!on) return;
       const now = fresh.has(on.die);
-      // прибавки: каждая отдаёт себя к20 по очереди
+      // прибавки отдают себя к20 по очереди; из брошенных вместе с ним — только кости первого усиления
       let wait = 90;
-      (e.plus || []).filter((/** @type {any} */ p) => p.d).forEach((/** @type {any} */ p, /** @type {number} */ k) => { const d = plus[k]; if (!d || !fresh.has(d.die)) return; S.when(wait, () => join(S, d, on, giftOf(String(p.of || ''), !!p.neg))); wait += 260; });
+      (e.plus || []).filter((/** @type {any} */ p) => p.d).forEach((/** @type {any} */ p, /** @type {number} */ k) => { const d = plus[k]; if (!d || !fresh.has(d.die) || (leads?.has(e) && leads.get(e) !== String(p.of || ''))) return; S.when(wait, () => join(S, d, on, giftOf(String(p.of || ''), !!p.neg))); wait += 260; });
       // число пришло без кости («+10 Направленный удар»): само падает в к20
       if (why && !now && !plus.some((d) => fresh.has(d.die))) { const f = giftOf(why), src = /** @type {Seen} */ ({ ...on, x: S.w / 2, y: S.h - 60 }); S.when(60, () => join(S, src, on, f)); }
       const off = own.find((d, k) => e.dice[k].off && fresh.has(d.die));

@@ -1,0 +1,4 @@
+# Списки частей эффектов: каждая часть добавляет свою строку, соседние строки не спорят
+app/engine/ui/live/parts/index.js merge=union
+app/engine/ui/live/parts/mats.js merge=union
+app/engine/ui/live/parts/rolls.js merge=union
