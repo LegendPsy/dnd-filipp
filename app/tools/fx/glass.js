@@ -24,6 +24,8 @@ export function glassOf(a, spell = false) {
   const conc = a.conc || a.eff?.conc, dur = String(a.eff?.dur ?? a.dur ?? '');
   // легло на врага, а не на героя: на листе героя ничего не горит (Слепота, Направляющий снаряд)
   if (spell && !conc && (a.eff?.hit || (a.eff?.them && a.save))) return undefined;
+  // «особый» срок без действия на героя: лист не знает, когда это кончится, плитка не включается (Лепка земли)
+  if (!conc && !a.eff && dur === 'special') return undefined;
   if (!conc && !a.eff && !(spell && dur && dur !== 'inst')) return undefined;
   const end = conc ? 'conc' : dur === 'roll' ? 'roll' : /turn-end|(^|\s)1 round$/.test(dur) ? 'turn' : /\d (round|min|h|d)$/.test(dur) ? 'time' : dur === 'disp' ? 'stay' : 'when';
   const id = a.id.replace(/-(2022|2024)$/, '');

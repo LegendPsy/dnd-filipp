@@ -19,7 +19,8 @@
 //     комета, плитки отворачиваются от неё, пепел с хвоста оседает на карту.
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
-import { SKY, spark, starOf } from './form.js';
+import { starOf } from './form.js';
+import { SKY, spark } from './sky.js';
 import { mote } from './magic.js';
 import { OWN, arc, barOf, began, dusk, inside, spot, spotIn, trace, used } from './pen.js';
 

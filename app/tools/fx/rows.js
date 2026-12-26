@@ -113,11 +113,14 @@ const EXTRA = 'бесплатная добавка, ничего не трати
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
-  const ids = uniq([a.id, a.eff?.id]), h = a.hook || '', rolls = !!(list(a.dmg).length || a.hit !== undefined || a.atk);
+  const ids = uniq([a.id, a.eff?.id]), h = a.hook || '', rolls = !!(list(a.dmg).length || a.hit !== undefined || a.atk), star = /^starry-form-/.test(a.id || '');
   // призвали, лечит, сняло состояние: событие играет само, но оно одно на все способы, свой способ рисуется у плитки
-  if (a.summon) b.push(['summon', tileNow(ids)]);
-  if (a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', liveOf(a.id) || h ? 'own' : 'common']);
+  if (a.summon) b.push(['summon', tileNow(ids) === 'own' || (a.conc && holdNow(ids) === 'own') ? 'own' : tileNow(ids)]);
+  if (star || a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', star || liveOf(a.id) || h ? 'own' : 'common']);
   if (a.conc || a.eff?.conc) b.push(['hold', holdNow(ids)]);
+  // заговор, который всегда бросает кубики, целиком играет в окне броска: на плитке второй раз не повторяется
+  else if (spell && !a.lvl && rolls && !a.eff?.pick) { /* своего мига на плитке нет */ }
+  else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
   else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
   if (rolls) b.push(['roll', rollNow(ids)]);
