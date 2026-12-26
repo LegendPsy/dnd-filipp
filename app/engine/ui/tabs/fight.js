@@ -3490,6 +3490,8 @@ function castEvents(ctx, r) {
   return out;
 }
 
+/** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
+const pressedAt = new WeakMap();
 /**
  * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
  * и само поправляет хиты целей и героя; строка «было → стало». Нельзя — что сделать (и кнопка туда, где это решается).
@@ -3500,14 +3502,15 @@ export function afterRolls(ctx, box, ev) {
   const sec = el('div', 'ft-offers ft-after');
   sec.dataset.after = ev.t;
   box.append(sec);
-  /** @type {Set<string>} уже нажатые здесь: второй раз к тому же броску их не показываем */
-  const used = new Set();
+  // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
+  const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
+  pressedAt.set(ctx, { key, used });
   /** @param {string} [note] */
   const draw = (note) => {
     sec.replaceChildren();
     if (note) sec.append(el('p', 'ft-note ft-after-done', note));
     // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
-    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !used.has(x.id) && x.no?.code !== 'max');
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max');
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
@@ -3535,14 +3538,15 @@ export function afterRolls(ctx, box, ev) {
   };
   /** @param {any} cmd @param {any} x @param {HTMLElement} out */
   const send = (cmd, x, out) => {
+    used.add(x.id);
     const r = ctx.play(cmd);
     if (r.no) {
+      used.delete(x.id);
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out)); return; }
       noLine(ctx, out, r.no, () => draw());
       return;
     }
     ctx.redraw();
-    used.add(x.id);
     // крупное число итога над подсказками — новое
     const a = r.out?.after;
     const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));

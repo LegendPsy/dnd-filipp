@@ -2032,11 +2032,11 @@ export function mountRoll2(app, opts = {}) {
    * Ядро поменяло бросок, что лежит на стекле (Везунчик, переброс, кость к итогу, Знамение): итог пересчитывается
    * здесь же. Новый кубик падает к лежащим (или ждёт в руке), переброшенный рука забирает. Число просто встало
    * (Знамение, «считать 20», +5) — кубики лежат, меняется только итог. Не этот бросок — false.
-   * @param {any[]} events @param {any} [cmd] чем: у умения, чей кубик вылетает из лежащего (parts/rolls.js, GROW), он падает и по кнопке «Сделать»
+   * @param {any[]} events @param {any} [cmd] чем: у умения, чей кубик вылетает из лежащего или срывается с места (parts/rolls.js, GROW и REDO), он падает и по кнопке «Сделать»
    */
   function again(events, cmd) {
     if (!open || !landed || !t3) return false;
-    const born = cmd?.t === 'use' && fx.grows(cmd.act) && !calm();
+    const born = cmd?.t === 'use' && (fx.grows(cmd.act) || fx.redoes(cmd.act)) && !calm();
     const ids = new Set(curRolls.map((e) => e.id));
     const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
     if (!re.length) return false;

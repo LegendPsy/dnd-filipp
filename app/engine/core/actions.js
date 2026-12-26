@@ -1103,7 +1103,7 @@ export const HOOK_RUN = {
         opts.roll = top.id;
       }
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      if (!e) c.no('need', 'К какому броску урона?', { need: { field: 'roll', n: 'Бросок урона заклинания', from: log.filter((/** @type {any} */ x) => x.kind === 'dmg' && c.rules.spells.has(x.of)).map((/** @type {any} */ x) => x.id) } });
+      if (!e) c.no('need', 'К какому броску урона?', { need: { field: 'roll', n: 'Бросок урона заклинания', ...rollList(c, log.filter((/** @type {any} */ x) => x.kind === 'dmg' && c.rules.spells.has(x.of))) } });
       if (e.kind !== 'dmg' || !c.rules.spells.has(e.of)) c.no('not-this', 'Только к урону заклинания');
       if (!hasMax(e)) c.no('no-max', 'На костях урона нет максимума: умение не срабатывает. Оно сработает, когда на кости выпадет наибольшее число');
     },
@@ -4281,6 +4281,8 @@ function payText(c, list) {
   return list.map((/** @type {any} */ p) => (p.res === 'sorcery-points' ? `${p.n} ед. чародейства` : p.res ? `${p.n ?? 1} — «${sh.res?.[p.res]?.n || c.rules.acts.get(p.res)?.a?.n || 'запас'}»` : p.slot !== undefined ? (typeof p.slot === 'number' && p.slot > 1 ? `ячейка ${p.slot} круга или выше` : 'ячейка') : 'цена')).join(', ');
 }
 
+/** Броски на выбор: что это было и сколько выпало, а не внутреннее имя броска. @param {any} c @param {any[]} list */
+const rollList = (c, list) => ({ from: list.map((x) => x.id), words: Object.fromEntries(list.map((x) => [x.id, `${c.rules.spells.get(x.of)?.n || c.rules.acts.get(x.of)?.a.n || 'Бросок'}: ${x.total}`])) });
 /**
  * Перебросить кости лечения броска из журнала (opts.roll; opts.dice — какие, по умолчанию все). Один раз.
  * @param {Ctx} c @param {any} opts
@@ -4289,7 +4291,7 @@ function rerollHeal(c, opts) {
   const log = c.h.log || [];
   // под итогом броска экран присылает броски события (rolls): берётся бросок лечения из них
   const e = opts.roll !== undefined ? log.find((/** @type {any} */ x) => x.id === opts.roll) : rollsOf(c, opts).find((x) => x.kind === 'heal');
-  if (!e || e.kind !== 'heal') c.no('need', 'Какой бросок лечения перебросить?', { need: { field: 'roll', n: 'Бросок лечения', from: log.filter((/** @type {any} */ x) => x.kind === 'heal').map((/** @type {any} */ x) => x.id) } });
+  if (!e || e.kind !== 'heal') c.no('need', 'Какой бросок лечения перебросить?', { need: { field: 'roll', n: 'Бросок лечения', ...rollList(c, log.filter((/** @type {any} */ x) => x.kind === 'heal')) } });
   if (e.re && e.rerolledBy?.includes('heal')) c.no('once', 'Этот бросок лечения уже перебрасывали: второй раз нельзя');
   const idx = Array.isArray(opts.dice) ? opts.dice : e.dice.map((/** @type {any} */ _x, /** @type {number} */ i) => i);
   if (!idx.length) c.no('nothing', 'Все кости лечения выпали не ниже среднего: перебрасывать нечего');

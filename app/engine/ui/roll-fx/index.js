@@ -11,7 +11,7 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
-import { PART_FORMS, PART_GROW, partDeed } from '../live/parts/rolls.js';
+import { PART_FORMS, PART_GROW, PART_REDO, partDeed } from '../live/parts/rolls.js';
 import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
@@ -140,6 +140,8 @@ export function mountRollFx(o) {
     more(got) { for (const d of got) { fresh.add(d); if (!off()) S.die(d); } const f = born; born = null; if (f && !off()) safe(() => f(got.map((d) => S.die(d))), undefined); },
     /** Есть ли у умения такой рисунок. @param {string} act */
     grows: (act) => !off() && !!PART_GROW[act],
+    /** У этого умения свой переброс лежащего кубика. @param {string} act */
+    redoes: (act) => !off() && !!PART_REDO[act],
     /**
      * Новый кубик вылетит из лежащего. Вернёт true, если эффект сам позовёт go в миг, когда тот разорвался.
      * @param {string} why @param {any[]} lying @param {(from?: {x: number, y: number}) => void} go
