@@ -47,6 +47,7 @@
 //  раздирание разума — пси-клинок вошёл в соседнюю без раны, и она раздвоилась по шву: половины шатаются вразнобой, потом сошлись.
 
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
+import { pourNow } from '../glass.js';
 import { shot } from '../shot.js';
 import { ghosts, tug } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
@@ -276,7 +277,7 @@ export const knightMove = timed((w) => {
   const track = (/** @type {number} */ q) => (q < .64 ? { x: mid.x * both(q / .64), y: mid.y * both(q / .64) } : { x: mix(mid.x, dx, both((q - .64) / .36)), y: mix(mid.y, dy, both((q - .64) / .36)) }), cells = [0, .32, .64, 1].map((q) => ({ ...track(q), q }));
   const nod = () => S.move(me.el, [{ transform: 'none' }, { transform: 'perspective(320px) translateY(4px) rotateX(-34deg)', offset: .4 }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' }); let hit = false;
   const fly = carry({ ...w, me: p }, HOME, { shade: 0, pose: (t) => { const q = t < HIT ? part(t, UP, HIT) : 1 - both(part(t, STAY, HOME)), z = t < HIT ? track(q) : { x: dx * q, y: dy * q }, up = t < HIT ? hill(t, NOD + 60, UP, HIT - 90, HIT) : .5 * hump(t, STAY, HOME); return { ...z, y: z.y - 14 * k * up, up: up * .4, r: Math.sin(q * Math.PI) * 3 * (t < HIT ? 1 : -1) }; }, step(t, q) {
-    const C = 24 * k; for (const [i, c] of cells.entries()) { const on = part(t, UP - 60 + c.q * (HIT - UP) * .8, UP + 30 + c.q * (HIT - UP) * .8) * (1 - part(t, STAY - 60 + i * 40, STAY + 120 + i * 40)); if (on <= 0) continue; g.save(); g.globalAlpha = on; g.beginPath(); g.roundRect(p.x + c.x - C * out(on), p.y + c.y - C * out(on), C * 2 * out(on), C * 2 * out(on), 3); g.fillStyle = i % 2 ? 'rgba(92, 62, 48, .85)' : 'rgba(255, 240, 206, .82)'; g.fill(); g.strokeStyle = 'rgba(231, 178, 95, .95)'; g.lineWidth = 1.6; g.stroke(); g.restore(); }
+    const C = 24 * k; for (const [i, c] of cells.entries()) { const on = part(t, UP - 60 + c.q * (HIT - UP) * .8, UP + 30 + c.q * (HIT - UP) * .8) * (1 - part(t, STAY - 60 + i * 40, STAY + 120 + i * 40)); if (on <= 0) continue; g.save(); g.globalAlpha = on; g.beginPath(); g.roundRect(p.x + c.x - C * out(on), p.y + c.y - C * out(on), C * 2 * out(on), C * 2 * out(on), 3); g.fillStyle = i % 2 ? 'rgba(74, 49, 40, .8)' : 'rgba(196, 162, 112, .62)'; g.fill(); g.strokeStyle = 'rgba(231, 178, 95, .95)'; g.lineWidth = 1.6; g.stroke(); g.restore(); }
     const h = clamp(q.up / .4); if (h > .02) { g.save(); g.globalAlpha = .92 * h; g.translate(p.x + q.x + p.w * .2, p.y + q.y - p.h * (.5 + .08 * h) + 3); g.rotate(q.r / 57.3); g.scale(Math.sign(dx || 1), out(h, 2)); knight(g, 50 * k); g.fillStyle = '#f3e4c4'; g.fill(); g.strokeStyle = '#3a2618'; g.lineWidth = 2; g.stroke(); g.restore(); }
     if (!hit && t >= HIT) { hit = true; dust(w, p.x + dx, p.y + dy + p.h * .5, p.w * .8, 10); S.move(foeT.el, [{ transform: 'none' }, { transform: css(-Math.sign(p.x + dx - foeT.x || 1) * (wide ? 9 : 2), wide ? 0 : -Math.sign(dy || 1) * -8, 3), offset: .25 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); shove(S, { x: p.x + dx, y: p.y + dy }, { push: 6, far: 100, list: rest(w, p, foeT) }); }
   }, land() { press(S, p.el, .35); } });
@@ -482,7 +483,7 @@ export const throughBlade = timed((w) => {
 export const facetVeil = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = other(w, 110), HIDE = [60, 520], BACK = [900, 1330], NX = Math.max(8, Math.round(me.w / (17 * k))), NY = 3; /** @type {ReturnType<typeof shot>} */ let s = null; let show = () => {}, home = false;
   const cell = Array.from({ length: NX * NY }, (_, i) => { const x = i % NX, y = Math.floor(i / NX); return { x, y, q: (x / NX * .74 + ((x * 7 + y * 5) % 4) / 4 * .26), c: ['#ffd9f7', '#e79bf0', '#b76be6', '#8a45cc'][(x * 3 + y * 5) % 4] }; });
-  return { ms: BACK[1] + 40, begin() { s = shot(me.el); show = S.hide(me.el);
+  return { ms: BACK[1] + 40, begin() { pourNow(me.el); s = shot(me.el); show = S.hide(me.el);
     // была тут, и нет: соседняя водит головой
     if (p.el !== me.el) ride(w, p.el, HIDE[1] - 60, BACK[0] + 120, (t) => { const q = part(t, HIDE[1] - 60, BACK[0] + 120), a = Math.sin(q * Math.PI * 3) * 32 * (1 - q * .3); return { transform: `perspective(330px) translate(${((me.x - p.x) * .05 * Math.sin(q * Math.PI)).toFixed(1)}px, ${((me.y - p.y) * .08 * Math.sin(q * Math.PI)).toFixed(1)}px) rotateY(${a.toFixed(1)}deg)` }; }, 40); }, step(t) {
     if (!s || home) return; const W = me.w / NX, H = me.h / NY, c = s.canvas, cw = c.width / NX, ch = c.height / NY; for (const z of cell) {

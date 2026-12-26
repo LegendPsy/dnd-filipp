@@ -8,7 +8,7 @@
 export const MATS = {
   // ночная мостовая уходит назад под быстрыми ногами, в ней тёплые отсветы окон
   'cunning-dash': {
-    gl: `vec2 p=vec2(u.x*1.7+t*.42,u.y*2.3);p.x+=.5*mod(floor(p.y),2.);vec2 i=floor(p),f=fract(p)-.5;
+    gl: `vec2 p=vec2(u.x*1.7+t*.24,u.y*2.3);p.x+=.5*mod(floor(p.y),2.);vec2 i=floor(p),f=fract(p)-.5;
       float d=max(abs(f.x)*.95,abs(f.y)),s=smoothstep(.49,.36,d),l=h(i);
       vec3 c=mix(vec3(.08,.07,.12),mix(vec3(.23,.21,.32),vec3(.36,.33,.46),l),s);
       c+=s*smoothstep(.55,.95,n(vec2(p.x*.5,p.y*.45)))*vec3(.5,.3,.1);
@@ -63,7 +63,7 @@ export const MATS = {
     gl: `vec3 c=mix(vec3(.045,.05,.085),vec3(.11,.1,.16),fb(u*2.));
       for(int i=0;i<2;i++){float s=float(i)*2.-1.,x=u.x-w*(.5+s*.17),y=u.y-.5,d=abs(x*.5+s*y*.62+.16*y*y),q=clamp(.5+y*.95,0.,1.);
       float g=.5+.5*sin(q*3.+t*.95-float(i)*1.2);float th=.13*sin(q*3.14);
-      c+=smoothstep(th,th*.25,d)*mix(vec3(.24,.29,.4),vec3(.62,.68,.8),g*g);c+=smoothstep(.3,.0,d)*vec3(.09,.06,.03);}
+      c+=smoothstep(th,th*.25,d)*mix(vec3(.24,.29,.4),vec3(.5,.55,.66),g*g);c+=smoothstep(.3,.0,d)*vec3(.09,.06,.03);}
       return c;`,
     veil: .42, grain: { c: 6, f: 'dash', vx: 320, vy: -40, g: 30 },
   },
