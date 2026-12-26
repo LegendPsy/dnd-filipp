@@ -46,21 +46,21 @@ test('переброс: у каждой причины свой удар, вдо
   }
 });
 
-/** Чародей бросает Палящий луч, оба луча попали. @param {{calm?: boolean}} [o] */
-async function rays(o = {}) {
+/** Чародей на «Бое», холсты эффекта под присмотром. @param {{calm?: boolean, face?: number}} [o] face — все к20 одной гранью */
+async function table(o = {}) {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
   const hero = /** @type {any} */ (structuredClone(SORC5));
   hero.house.rules.insp_any = true;
   hero.state = { ...hero.state, insp: 1 };
   const ctx = await browser.newContext({ ...phone.options, hasTouch: true, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
-  await ctx.addInitScript((h) => {
+  await ctx.addInitScript(([h, face]) => {
     const w = /** @type {any} */ (globalThis);
     w.APP_STAND_HERO = h;
     let k = 0;
     const real = crypto.getRandomValues.bind(crypto);
     crypto.getRandomValues = (/** @type {any} */ a) => {
       if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
-      a[0] = 10 + (k++ % 7);
+      a[0] = face ? face - 1 : 10 + (k++ % 7);
       return a;
     };
     // сколько краски на холстах эффекта прямо сейчас и сколько было за всё время
@@ -77,7 +77,7 @@ async function rays(o = {}) {
     };
     w.INK_MAX = 0;
     setInterval(() => { w.INK_MAX = Math.max(w.INK_MAX, w.INK()); }, 40);
-  }, hero);
+  }, /** @type {const} */ ([hero, o.face || 0]));
   const page = await ctx.newPage();
   page.setDefaultTimeout(15000);
   const errors = watchErrors(page);
@@ -97,6 +97,12 @@ async function rays(o = {}) {
     await page.waitForFunction(() => /** @type {any} */ (window).INK() === 0, null, { timeout: 15000 });
     return max;
   };
+  return { ctx, page, errors, rolls, ink };
+}
+
+/** Чародей бросает Палящий луч, оба луча попали. @param {{calm?: boolean}} [o] */
+async function rays(o = {}) {
+  const { ctx, page, errors, rolls, ink } = await table(o);
   await page.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click();
   await rolls(() => page.locator('.drawer .r3-all').click());
   await page.locator('.r2-dock button', { hasText: 'Попали все' }).click();
@@ -117,4 +123,20 @@ test('лучи и звезда вдохновения: эффект виден, 
   assert.ok(live.thrown > 0, 'лучи видны');
   assert.ok(live.redone > 0, 'удар звезды виден');
   assert.equal(calm.thrown + calm.redone, 0, 'эффекта нет');
+});
+
+// Алексей 2026-12-26: «Больше пассивного айдл эффекта сияния, восторга», у спасброска от смерти «больше ощущения что ты
+// возвращаешься к жизни»: оба живут, пока кубик лежит, и уходят вместе с ним.
+test('двадцатка сияет, пока лежит, и ничего не оставляет после закрытия', async () => {
+  const { ctx, page, errors, rolls } = await table({ face: 20 });
+  await page.locator('.ft-fields .ft-card[data-atk="fire-bolt"]').click();
+  await rolls(() => page.locator('.drawer .r3-go').click());
+  for (let i = 0; i < 3; i++) { await page.waitForTimeout(900); assert.ok(await page.evaluate(() => /** @type {any} */ (window).INK()) > 0, 'сияет'); }
+  // дальше урон: двадцатка уходит, а с ней и сияние
+  await page.locator('.r2-foot .r2-btn', { hasText: /урон|Попал/i }).first().click();
+  await page.locator('.r2-foot .r2-btn', { hasText: 'Готово' }).click();
+  await page.locator('.r2-layer').waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => /** @type {any} */ (window).INK() === 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
