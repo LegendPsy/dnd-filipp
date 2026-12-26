@@ -17,6 +17,7 @@
 
 import { stage, clamp, part, mix, inn, out, rnd, shove, press, warm, seen, TILES } from './kit.js';
 import { shot, place } from './shot.js';
+import { still } from './glass.js';
 
 /** @typedef {import('./kit.js').Spot} Spot */
 /** @typedef {{n: HTMLElement | null, was: Spot | null, now: Spot | null, r: number, ring: Spot | null, nums: {t: Text, o: string, z: string}[], bits: Element[], at: number, hit: boolean, show: () => void}} Place изменённое место: n — деталь листа (нет — её до шага не было), was и now — где стояла и где стоит, ring — где лечь ободку, at — миг, когда она сорвётся */
@@ -128,6 +129,7 @@ export const back = {
     for (const n of pane.querySelectorAll('*:not(svg *)')) { const r = n.getBoundingClientRect(); if (r.width && r.height) spots.set(n, { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height, x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }); }
     // пока сцена не началась, поверх нового лежит слепок прежнего листа: на снимке значки проступают кадром позже, и лист мигал бы
     const skin = /** @type {HTMLElement} */ (pane.cloneNode(true)), rolled = [...pane.querySelectorAll('*')].map((e, i) => [i, e.scrollTop, e.scrollLeft]).filter((x) => x[1] || x[2]);
+    still(pane, skin);
     skin.classList.add('is-old-side', 'live-old');
     skin.inert = true;
     skin.setAttribute('aria-hidden', 'true');

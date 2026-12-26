@@ -163,6 +163,26 @@ test('ярость и безрассудная атака: живут на св�
   await ctx.close();
 });
 
+test('снимок и слепок горящей плитки не чернеют: материал в них тот же', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, mage(), 'fight');
+  await page.waitForFunction(() => [...document.querySelectorAll('.sheet-pane .lv-gl')].length === 3);
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(async () => {
+    const at = (/** @type {string} */ f) => import(new URL(`../../engine/ui/live/${f}`, location.href).href);
+    const { shot } = await at('shot.js'), { still } = await at('glass.js');
+    const tile = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane .ft-card[data-mat="mage-armor"]')), copy = /** @type {HTMLElement} */ (tile.cloneNode(true));
+    still(tile, copy);
+    /** Сколько краски, а не ночной черноты. @param {HTMLCanvasElement} c */
+    const hue = (c) => { const d = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')).getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); return s / d.length * 4; };
+    const own = /** @type {HTMLCanvasElement} */ (tile.querySelector('.lv-gl')), twin = /** @type {HTMLCanvasElement} */ (copy.querySelector('.lv-gl'));
+    return { own: hue(own), twin: hue(twin), pic: hue(shot(tile).canvas) };
+  });
+  assert.ok(got.own > 10, JSON.stringify(got));
+  assert.ok(Math.abs(got.twin - got.own) < 1 && got.pic > got.own * .6, JSON.stringify(got));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('жирные слова не влезли: остаются обычной толщиной, а не пропадают', async () => {
   const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight');
   const got = await page.evaluate(async () => {

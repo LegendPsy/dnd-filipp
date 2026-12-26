@@ -173,6 +173,16 @@ export function pane(card, id) {
   kick();
 }
 
+/** Слепок листа (cloneNode) холсты копирует пустыми: перенести в него вещество стоп-кадром. @param {Element} from @param {Element} to */
+export function still(from, to) {
+  const a = from.querySelectorAll('.lv-gl'), b = /** @type {NodeListOf<Pane>} */ (to.querySelectorAll('.lv-gl'));
+  b.forEach((n, i) => {
+    const o = /** @type {Pane | undefined} */ (a[i]);
+    n.gone = true; // кадры ему не рисовать
+    if (o?.width && o.height) { n.width = o.width; n.height = o.height; n.getContext('2d')?.drawImage(o, 0, 0); }
+  });
+}
+
 /** Что сейчас действует на герое его собственного. @param {any} hero @returns {Set<string>} */
 const litOf = (hero) => { const s = hero.state || {}; return new Set([...(s.act || []), ...(s.conc ? [s.conc] : [])].filter((x) => x.src !== 'other').map((x) => x.id)); };
 
