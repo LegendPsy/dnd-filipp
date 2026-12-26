@@ -40,8 +40,8 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
-  // малое желание бросает, сколько отдыхов ждать
-  return !!s && !!(s.roll || s.thp || /d\d/.test(s.use?.rests || ''));
+  // малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || /d\d/.test(s.use?.rests || ''));
 };
 /** Чья плитка играет: своя; пропала вместе с делом (рассказанную историю второй раз не рассказать) — умения, которое его дало; вытеснена тем,
  * что дело открыло (дубль на «Историях с того света» открывает все двенадцать) — первая из открытых.
@@ -69,7 +69,7 @@ export function deedOf(a, b, cmd) {
   if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
-  if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act };
+  if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act, opts: cmd.opts };
   return null;
 }
 
@@ -274,7 +274,7 @@ function pay({ S, g, host, tile, h, d }) {
     if (!gone && t >= OUT) {
       gone = true;
       const p = S.at(tile);
-      more = own?.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp });
+      more = own?.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp, opts: d.opts });
       if (!own) { jolt(S, host, box, tile); warm(S, tile); for (let i = 0; i < 26; i++) S.crumb(rnd(box.l + 8, box.l + box.w - 8), box.t + 3, rnd(-50, 50), rnd(-330, -90), { ramp, r: rnd(.5, 1.4), fall: 260, life: rnd(.3, .6) }); }
     }
     const on = gone && more ? more(t - OUT) : false;
