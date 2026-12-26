@@ -1,22 +1,23 @@
-// ОТВЕТ ПЛИТКИ НА СВОЮ СИЛУ, когда её включили в шторке (panel.js). Знак уже вбился слева; здесь — что от этого стало с
+// ОТВЕТ ПЛИТКИ НА СВОЮ СИЛУ, где бы её ни нажали: в шторке (panel.js) или на «Бое» (deed.js). Знак уже вбился слева; здесь — что от этого стало с
 // самой плиткой. У каждой силы свой ответ, короткий, и последний кадр равен плитке, какой её рисует приложение.
 //
 // СЦЕНАРИИ
-//  ярость — три когтя рвут плитку наискось, она бьётся, как сердце, три раза; прорехи стягиваются от концов к середине;
+//  ярость — три когтя рвут плитку наискось, она бьётся, как сердце, три раза, каждый сильнее; от каждого удара вздрагивает
+//    всё вокруг и края листа наливаются красным; прорехи стягиваются от концов к середине;
 //  терпеливая оборона — ци обходит плитку по краю и замыкается: закрыто со всех сторон;
 //  лик астрального тела — плитка открывается, как глаз: щель света, распахнулась, моргнула;
 //  контрочарование — плитка звучит, как струна; дрожь уходит к соседям и глохнет;
 //  поддерживающая магия — от знака к соседним плиткам уходят тёплые зёрна, и каждая, кого коснулись, теплеет;
 //  шёпот мёртвых — снизу к знаку тянутся бледные струйки и втягиваются в него;
 //  зелье — плитка наливается до краёв, жидкость качнулась и впиталась сверху вниз;
-//  поток хаоса — от плитки расходится рваная пёстрая рябь, качает соседей и стекается обратно в знак;
+//  поток хаоса — плитка закручивается, как пружина, и срывается: от неё катится рваная пёстрая волна, качает всё на пути и
+//    стекается обратно в знак: поток держится там и ждёт броска;
 //  щит — перед плиткой со звоном встаёт стеклянная пластина, в неё ударяет и отскакивает искра, пластина уходит внутрь;
 //  доспехи мага — по плитке снизу вверх смыкаются чешуйки силы;
 //  отражения — из плитки выходят три её копии, меняются местами и сходятся;
 //  свет — огонёк загорается у знака, соседи отбрасывают от него тени;
 //  убежище — над плиткой смыкается свод из двух половин;
 //  призрачная походка — плитка теряет плотность, проходит сквозь соседа и возвращается;
-//  полёт — плитка отрывается от листа, под ней видна её тень, покачалась и села;
 //  щёлкнуть каблуками — нижние углы сходятся со щелчком, два раза, и плитка срывается с места и возвращается;
 //  туманный шаг — плитка рассыпается туманом и собирается из него на том же месте;
 //  свобода перемещения — путы на плитке лопаются, она расправляется;
@@ -28,8 +29,11 @@
 //  слова ужаса — соседи отшатываются, бледнеют и дрожат;
 //  остальное (any) — от знака по плитке проходит волна тепла до дальнего края.
 
-import { part, mix, inn, out, both, rnd, RAMP, press, warm } from './kit.js';
+import { part, mix, inn, out, both, rnd, RAMP, press, warm, shove, tiles } from './kit.js';
 import { twin, jolt } from './panel.js';
+import { world, start } from './holds/world.js';
+import { WAYS } from './ways.js';
+import { PART_WAYS } from './parts/index.js';
 
 /** @typedef {import('./panel.js').Spot} Spot */
 /** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp}} At */
@@ -39,6 +43,14 @@ const near = (/** @type {At} */ { S, host, tile, p }, far = 120) => /** @type {H
 const tilePath = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Spot} */ p, r = 9) => { g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, r); };
 /** Точка на краю плитки: доля обхода по часовой от левого верхнего угла. @param {Spot} p @param {number} q */
 const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < p.w) return [p.l + d, p.t]; d -= p.w; if (d < p.h) return [p.l + p.w, p.t + d]; d -= p.h; if (d < p.w) return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
+
+/** Сцена заклинания (holds/) без колец внимания: держать нечего. @param {At} a @param {import('./holds/world.js').Scene} make @param {number} ms */
+const scene = ({ S, host, tile, c }, make, ms) => {
+  const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
+  const w = world(S, { view: own ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
+  start(w, make(w), S.now);
+  return (/** @type {number} */ t) => t < ms;
+};
 
 /** @type {Record<string, Own>} */
 export const OWN = {
@@ -53,11 +65,12 @@ export const OWN = {
     };
   } },
   rage: { still: true, go(a) {
-    const { S, g, host, tile, p } = a, BEAT = [0, 210, 400], POW = [.6, .85, 1.2];
+    const { S, g, host, tile, p } = a, BEAT = [0, 230, 450], POW = [.6, .85, 1.25], v = S.at(host), all = host.matches('.sheet-pane') ? tiles(S.app) : near(a, 900).map((x) => x.n);
     let n = 0;
     return (t) => {
-      while (n < 3 && t >= BEAT[n]) { const k = POW[n++]; S.move(tile, [{ transform: 'none' }, { transform: `scale(${1 + .07 * k}, ${1 + .13 * k})`, offset: .25 }, { transform: `scale(${1 - .025 * k})`, offset: .6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); jolt(S, host, p, tile, 5 * k + 2); }
-      const o = out(part(t, 0, 90)), z = both(part(t, 330, 640));
+      // три удара сердца, каждый сильнее: бьётся сама плитка, и от неё вздрагивает всё вокруг
+      while (n < 3 && t >= BEAT[n]) { const k = POW[n++]; S.move(tile, [{ transform: 'none', filter: 'none' }, { transform: `scale(${1 + .07 * k}, ${1 + .13 * k})`, filter: 'saturate(1.8)', offset: .25 }, { transform: `scale(${1 - .025 * k})`, offset: .6 }, { transform: 'none', filter: 'none' }], { duration: 230, easing: 'ease-out' }); shove(S, p, { push: 11 * k, far: 130 + 190 * k, ms: 250, speed: 4.2, skip: (x) => x === tile, list: all }); for (let i = 0; i < 8 + n * 7; i++) { const f = rnd(0, 6.28), s = rnd(90, 330) * k; S.crumb(p.x + Math.cos(f) * p.w * .45, p.y + Math.sin(f) * p.h * .45, Math.cos(f) * s, Math.sin(f) * s, { ramp: RAMP.blood, r: rnd(.6, 1.7) }); } }
+      const o = out(part(t, 0, 90)), z = both(part(t, 430, 760));
       g.save(); tilePath(g, p); g.clip();
       for (let i = 0; i < 3; i++) {
         const x = p.l + p.w * (.38 + i * .17), A = z * .5, B = mix(0, 1, o) - z * .5;
@@ -68,7 +81,15 @@ export const OWN = {
         g.fillStyle = '#2a0c10'; g.fill(); g.strokeStyle = '#ff5348'; g.lineWidth = 1.6; g.stroke();
       }
       g.restore();
-      return t < 640;
+      // края листа (или шторки) наливаются красным с каждым ударом и остывают последними
+      const heat = Math.max(...BEAT.map((b, i) => (t >= b ? POW[i] * Math.exp(-(t - b) / (i === 2 ? 380 : 190)) : 0)));
+      if (heat > .02) {
+        const e = 16 + 16 * heat, r0 = v.l + v.w, b0 = v.t + v.h;
+        g.save(); g.beginPath(); g.roundRect(v.l, v.t, v.w, v.h, 18); g.clip();
+        for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[v.l, 0, v.l + e, 0, v.l, v.t, e, v.h], [r0, 0, r0 - e, 0, r0 - e, v.t, e, v.h], [0, v.t, 0, v.t + e, v.l, v.t, v.w, e], [0, b0, 0, b0 - e, v.l, b0 - e, v.w, e]]) { const l = g.createLinearGradient(x0, y0, x1, y1); l.addColorStop(0, `rgba(226, 48, 38, ${Math.min(.5, .4 * heat)})`); l.addColorStop(1, 'rgba(226, 48, 38, 0)'); g.fillStyle = l; g.fillRect(rx, ry, rw, rh); }
+        g.restore();
+      }
+      return t < 960 || heat > .02;
     };
   } },
   'patient-defense': { go({ S, g, tile, p, c, ramp }) {
@@ -136,14 +157,23 @@ export const OWN = {
       return t < 860;
     };
   } },
-  'tides-of-chaos': { go(a) {
-    const { S, g, p, c } = a, COL = ['#3ddc97', '#ff7ac8', '#7ad0ff', '#ffc95e'], s = COL.map(() => rnd(0, 6.28)), FAR = 150, PEAK = 300, END = 660;
-    for (const { n, d } of near(a, 190)) { const r = rnd(2, 5) * (Math.random() < .5 ? -1 : 1) * Math.exp(-(d - 60) / 160); S.move(n, [{ transform: 'none' }, { transform: `translateY(-5px) rotate(${r}deg)`, offset: .3 }, { transform: `translateY(3px) rotate(${-r * .6}deg)`, offset: .65 }, { transform: 'none' }], { duration: 430, delay: d * 1.1, easing: 'ease-in-out' }); }
+  'tides-of-chaos': { still: true, go(a) {
+    const { S, g, host, tile, p, c } = a, COL = ['#3ddc97', '#ff7ac8', '#7ad0ff', '#ffc95e'], s = COL.map(() => rnd(0, 6.28)), v = S.at(host), WIND = 200, SPEED = .78, FAR = Math.min(430, Math.max(v.w * .62, v.h * .42)), PEAK = WIND + FAR / SPEED, END = PEAK + 330, all = host.matches('.sheet-pane') ? tiles(S.app).filter((n) => n !== tile).map((n) => { const q = S.at(n); return { n, q, d: Math.hypot(q.x - p.x, q.y - p.y) }; }) : near(a, 900);
+    // плитка закручивается, как пружина, и срывается: от неё катится волна сырой магии
+    S.move(tile, [{ transform: 'none' }, { transform: 'rotate(-7deg) scale(.9)', offset: .56, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { transform: 'rotate(5deg) scale(1.06)', offset: .74 }, { transform: 'none' }], { duration: WIND + 160, easing: 'ease-in' });
+    for (const { n, q, d } of all) { if (d > FAR + 40) continue; const k = Math.max(.4, 1 - d / 900), r = rnd(2.5, 6) * (Math.random() < .5 ? -1 : 1) * Math.min(1, 150 / q.w) * k; S.move(n, [{ transform: 'none' }, { transform: `translate(${(rnd(-6, 6) * k).toFixed(1)}px, ${-13 * k}px) rotate(${r}deg)`, offset: .28 }, { transform: `translateY(${7 * k}px) rotate(${-r * .6}deg)`, offset: .6 }, { transform: 'none' }], { duration: 520, delay: WIND + d / SPEED - 40, easing: 'ease-in-out' }); }
+    let got = false;
     return (t) => {
-      const o = out(part(t, 0, PEAK), 1.7), z = inn(part(t, PEAK, END), 1.8), R = FAR * o * (1 - z);
-      if (t < END) COL.forEach((col, j) => { g.beginPath(); for (let i = 0; i <= 70; i++) { const f = i / 70 * 6.283, r = Math.max(1, R - j * 7 * (1 - z) + (Math.sin(f * 5 + s[j] + t / 80) * 9 + Math.sin(f * 11 - s[j] - t / 55) * 5) * Math.min(1, R / 60)); const x = mix(p.x, c.x, z) + Math.cos(f + z * 3) * r, y = mix(p.y, c.y, z) + Math.sin(f + z * 3) * r * .72; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); g.strokeStyle = col; for (const [w, al] of [[6, .15], [2.1, .9]]) { g.lineWidth = w; g.globalAlpha = al * (1 - z ** 5); g.stroke(); } });
-      g.globalAlpha = 1;
-      return t < END + 60;
+      const z = both(part(t, PEAK - 60, END)), R = Math.max(0, Math.min(FAR, (t - WIND) * SPEED)) * (1 - z), x0 = mix(p.x, c.x, z), y0 = mix(p.y, c.y, z);
+      if (t > WIND && t < END) {
+        // тело волны: мутная пёстрая вода за гребнем
+        if (R > 20) { const b = g.createConicGradient(t / 300, x0, y0); [...COL, COL[0]].forEach((x, i) => b.addColorStop(i / COL.length, x)); g.strokeStyle = b; g.globalAlpha = .13 * (1 - z); for (const w of [64, 34]) { g.lineWidth = w; g.beginPath(); g.arc(x0, y0, Math.max(1, R - w / 2 - 6), 0, 6.29); g.stroke(); } }
+        COL.forEach((col, j) => { g.beginPath(); for (let i = 0; i <= 90; i++) { const f = i / 90 * 6.283, r = Math.max(1, R - j * 9 * (1 - z) + (Math.sin(f * 5 + s[j] + t / 90) * 12 + Math.sin(f * 11 - s[(j + 2) % 4] - t / 60) * 7) * Math.min(1, R / 90)), x = x0 + Math.cos(f + z * 3) * r, y = y0 + Math.sin(f + z * 3) * r; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); g.strokeStyle = col; for (const [w, al] of [[9, .16], [2.6 - j * .3, .9]]) { g.lineWidth = w; g.globalAlpha = al * (1 - z ** 4) * (1 - j * .12); g.stroke(); } });
+        g.globalAlpha = 1;
+        if (Math.random() < .6 && z < .5) { const f = rnd(0, 6.28); S.crumb(x0 + Math.cos(f) * R, y0 + Math.sin(f) * R, Math.cos(f) * 90, Math.sin(f) * 90, { ramp: [[1, COL[(Math.random() * 4) | 0]]], fall: 120, r: rnd(.7, 1.7), life: rnd(.25, .5) }); }
+      }
+      if (!got && t >= END - 40) { got = true; press(S, tile, .6); warm(S, tile); for (let i = 0; i < 20; i++) { const f = rnd(0, 6.28), u = rnd(50, 200); S.crumb(c.x, c.y, Math.cos(f) * u, Math.sin(f) * u, { ramp: [[1, COL[i % 4]]], r: rnd(.6, 1.4), life: rnd(.25, .5) }); } }
+      return t < END + 260;
     };
   } },
   shield: { still: true, go({ S, g, host, tile, p }) {
@@ -211,17 +241,6 @@ export const OWN = {
     const { S, tile, p } = a, o = near(a, 130)[0]?.q || { x: p.x, y: p.y - p.h }, x = o.x - p.x, y = o.y - p.y;
     S.move(tile, [{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'none', opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .2 }, { transform: `translate(${x * .85}px, ${y * .85}px)`, opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .55 }, { transform: 'none', opacity: .5, filter: 'blur(.6px) brightness(1.4)', offset: .88 }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 940, easing: 'ease-in-out' });
     return (t) => { if (t < 800 && Math.random() < .5) { const q = S.at(tile); S.crumb(rnd(q.l, q.l + q.w), q.t + q.h, rnd(-10, 10), rnd(10, 50), { ramp: RAMP.ice, fall: 10, r: rnd(.4, 1), life: .45 }); } return t < 940; };
-  } },
-  fly: { still: true, go({ S, g, tile, p, host }) {
-    const D = 900, K = [[0, 0, 0], [.3, -26, 1.5], [.52, -21, -1.4], [.72, -25, .8], [1, 0, 0]];
-    S.move(tile, K.map(([o, y, r]) => ({ offset: o, transform: `translateY(${y}px) rotate(${r}deg)`, zIndex: 3 })), { duration: D, easing: 'ease-in-out' });
-    let hit = false;
-    return (t) => {
-      const h = Math.max(0, p.t - S.at(tile).t) / 26;
-      if (h > .02) { g.fillStyle = `rgba(8, 5, 12, ${.34 * Math.min(1, h * 2)})`; const i = 7 * h; g.beginPath(); g.roundRect(p.l + i, p.t + p.h * .55 + i, p.w - 2 * i, p.h * .45, 9); g.fill(); }
-      if (!hit && t >= D - 30) { hit = true; press(S, tile, .5); jolt(S, host, p, tile, 4); }
-      return t < D + 200;
-    };
   } },
   'boots-of-speed-b1': { still: true, go({ S, tile, p }) {
     const w = Math.max(24, p.w * .14), at = [130, 300];
@@ -310,4 +329,5 @@ export const OWN = {
   } },
 };
 OWN['potion-of-heroism-use'] = OWN['potion-of-flying-use'] = OWN['potion-of-invisibility-use'] = OWN['potion-of-fire-resistance-use'] = OWN.potion;
-OWN['elemental-gift-flight'] = OWN.fly;
+// тот же итог, но свой способ: крылья дракона и крылья ангела это разные крылья (ways.js)
+for (const [id, [make, ms]] of Object.entries({ ...WAYS, ...PART_WAYS })) OWN[id] = { still: true, go: (a) => scene(a, make, ms) };

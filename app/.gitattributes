@@ -1,2 +1,6 @@
 # Запасная копия кода для старых телефонов собирается сама (npm run stamp): в PR её разницу не показывать.
 legacy/** linguist-generated=true
+# Списки частей эффектов: каждая часть добавляет свою строку, соседние строки не спорят.
+engine/ui/live/parts/index.js merge=union
+engine/ui/live/parts/mats.js merge=union
+engine/ui/live/parts/rolls.js merge=union

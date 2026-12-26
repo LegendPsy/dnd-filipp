@@ -11,15 +11,20 @@ import { PHONES } from '../helpers/phones.js';
 import { SORC5 } from '../../samples/sorc5.js';
 import { standRules } from '../../stand/sheet/rules.js';
 import { lineOf } from '../../engine/ui/roll-fx/book.js';
-import { FORMS } from '../../engine/ui/roll-fx/forms.js';
+import { FORMS as BASE } from '../../engine/ui/roll-fx/forms.js';
+import { PART_FORMS } from '../../engine/ui/live/parts/rolls.js';
 import { MATTER } from '../../engine/ui/roll-fx/matter.js';
 import { STRIKE, strikeOf } from '../../engine/ui/roll-fx/change.js';
+import { leadD20, leadDmg } from '../../engine/ui/roll-fx/lead.js';
+import { handsHero } from '../helpers/feature-heroes.js';
+import { past } from '../helpers/live.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
 before(async () => { server = await startServer(); browser = await launch({ tray: true, leave: true }); });
 after(async () => { await browser?.close(); await server?.close(); });
 
+const FORMS = { ...BASE, ...PART_FORMS };
 const KINDS = ['fire', 'cold', 'elec', 'acid', 'poi', 'snd', 'force', 'necro', 'rad', 'psy', 'slash', 'pierce', 'blunt'];
 
 test('у каждого заклинания с уроном есть рисунок и вещество', () => {
@@ -46,13 +51,62 @@ test('переброс: у каждой причины свой удар, вдо
   }
 });
 
-/** Чародей на «Бое», холсты эффекта под присмотром. @param {{calm?: boolean, face?: number}} [o] face — все к20 одной гранью */
+// Алексей 2026-12-26: у броска с несколькими усилениями играет он сам и первое выбранное, остальные считаются без эффекта.
+test('несколько усилений: играет первое выбранное, сняли его — следующее, ничего не выбрали — первое сработавшее само', () => {
+  const act = (/** @type {string} */ id) => ({ key: `act:${id}`, pre: [{ t: 'use', act: id }] }), spell = (/** @type {string} */ id) => ({ key: `act:spell:${id}`, pre: [{ t: 'cast', spell: id }] });
+  const plus = (/** @type {string[]} */ ...l) => ({ kind: 'attack', plus: l.map((of) => ({ of, d: 4, v: 2 })) });
+  const both = plus('guidance', 'bless');
+  assert.deepEqual(leadD20(both, { on: [spell('bless'), spell('guidance')] }, []), { of: 'bless' });
+  assert.deepEqual(leadD20(both, { on: [spell('guidance'), spell('bless')] }, []), { of: 'guidance' });
+  assert.deepEqual(leadD20(plus('bless'), { on: [act('steady-aim')] }, ['bless']), { way: 'aim' }, 'выбранное раньше того, что действует само');
+  assert.deepEqual(leadD20(plus('bless'), { on: [spell('bless'), act('tides-of-chaos')] }, []), { of: 'bless' }, 'поток хаоса вторым: кубик не рвётся');
+  assert.deepEqual(leadD20(plus('potion-of-heroism'), { on: [act('potion-of-heroism-use')] }, []), { of: 'potion-of-heroism' });
+  assert.deepEqual(leadD20({ kind: 'save', fate: true }, { on: [{ key: 'act:portent-self:17', pre: [{ t: 'use', act: 'portent-self' }] }] }, []), { way: 'fate' });
+  assert.deepEqual(leadD20(plus('bless'), { on: [{ key: 'insp', patch: { insp: true } }] }, ['bless', 'rage']), { of: 'bless' }, 'преимущество рисунка не имеет и очередь не занимает');
+  assert.deepEqual(leadD20({ kind: 'attack' }, { on: [{ key: 'end:tides-of-chaos', hide: true, pre: [{ t: 'act.end', id: 'tides-of-chaos' }] }] }, []), {}, 'поток хаоса сняли');
+  assert.deepEqual(leadD20({ kind: 'attack' }, null, []), {});
+
+  const hit = ['longsword', 'divine-favor', 'divine-smite', 'divine-smite-undead'].map((of) => ({ kind: 'dmg', of })), add = (/** @type {string} */ id) => ({ key: `add:${id}`, patch: { add: [{ act: id }] } });
+  const plays = (/** @type {any[]} */ on) => hit.filter(leadDmg(hit, { cmd: { t: 'attack' }, on })).map((e) => e.of);
+  assert.deepEqual(plays([add('divine-smite'), add('divine-smite-undead')]), ['longsword', 'divine-smite']);
+  assert.deepEqual(plays([add('divine-smite-undead'), add('divine-smite')]), ['longsword', 'divine-smite-undead']);
+  assert.deepEqual(plays([]), ['longsword', 'divine-favor']);
+});
+
+test('кара поверх благоволения в окне: рисунок у меча и у кары, кости благоволения падают просто так, а урон считается весь', async () => {
+  const h = handsHero();
+  h.state.prep = { ...h.state.prep, paladin: ['divine-favor'] };
+  h.state.slots = { used: {} };
+  h.bag = { items: [{ uid: 'fx', id: 'longsword', eq: 'main', rdy: true }] };
+  // «Бросить» здесь жмёт проверка: пока урон не полетел, к нему выбирают кару
+  const own = await launch({ tray: true, hold: true });
+  const { page, errors, rolls } = await table({ from: own, hero: past(h, [{ t: 'cast', spell: 'divine-favor', slot: 1, opts: { self: true } }], 'паладин') });
+  // чьи рисунки попросили: формы подменены на счётчик в той же странице
+  await page.evaluate(async () => {
+    const w = /** @type {any} */ (globalThis), at = (/** @type {string} */ f) => import(new URL(`../../engine/ui/roll-fx/${f}.js`, location.href).href);
+    const { FORMS } = await at('forms');
+    w.DRAWN = [];
+    for (const k of Object.keys(FORMS)) { const f = FORMS[k]; FORMS[k] = (/** @type {any} */ c) => { w.DRAWN.push(k); f(c); }; }
+  });
+  await page.locator('.ft-fields .ft-card[data-atk="fx"]').click();
+  await rolls(() => page.locator('.drawer .r3-go').click());
+  await page.locator('.r2-layer button:visible', { hasText: /^Попал/ }).first().click();
+  await page.locator('.r2-zone .tb-item[data-key="add:divine-smite"]').click();
+  await page.locator('.r2-zone .tb-apply').click();
+  await rolls(() => page.locator('.r2-foot .r2-throw').click());
+  const got = await page.evaluate(() => ({ drawn: /** @type {any} */ (window).DRAWN, of: /** @type {any} */ (window).APP_SHEET.journal.hero.log.filter((/** @type {any} */ e) => e.kind === 'dmg').map((/** @type {any} */ e) => e.of) }));
+  assert.deepEqual(got.of.slice().sort(), ['divine-favor', 'divine-smite', 'longsword']);
+  assert.deepEqual(got.drawn, ['cut', 'smite']);
+  assert.deepEqual(errors, []);
+  await own.close();
+});
+
+/** Чародей на «Бое», холсты эффекта под присмотром. @param {{calm?: boolean, face?: number, hero?: any, from?: import('playwright').Browser}} [o] face — все к20 одной гранью; hero — другой герой; from — другой браузер */
 async function table(o = {}) {
   const phone = PHONES.find((p) => p.file === 'iphone-se') ?? PHONES[0];
-  const hero = /** @type {any} */ (structuredClone(SORC5));
-  hero.house.rules.insp_any = true;
-  hero.state = { ...hero.state, insp: 1 };
-  const ctx = await browser.newContext({ ...phone.options, hasTouch: true, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
+  const hero = /** @type {any} */ (structuredClone(o.hero || SORC5));
+  if (!o.hero) { hero.house.rules.insp_any = true; hero.state = { ...hero.state, insp: 1 }; }
+  const ctx = await (o.from || browser).newContext({ ...phone.options, hasTouch: true, reducedMotion: o.calm ? 'reduce' : 'no-preference' });
   await ctx.addInitScript(([h, face]) => {
     const w = /** @type {any} */ (globalThis);
     w.APP_STAND_HERO = h;

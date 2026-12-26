@@ -7,8 +7,8 @@ import { existsSync } from 'node:fs';
 const MATS = new URL('../../engine/ui/live/glass-mats.js', import.meta.url);
 /** @type {Set<string>} */
 const inCode = new Set(existsSync(MATS) ? Object.keys((await import(MATS.href)).MATS || {}) : []);
-/** Одобрены в показе 2026-12-26, в код переносит тред «Показать на плитках, что сейчас действует». Вольются — список увидит их сам. */
-export const GLASS_WAIT = new Set(['mage-armor', 'shield', 'haste', 'mirror-image', 'fly', 'rage', 'reckless-attack']);
+/** Материалы одобрены, но ещё не в приложении (как wait.js). Влили — список видит их сам, отсюда убрать. */
+export const GLASS_WAIT = new Set(/** @type {string[]} */ ([]));
 
 /** Чем кончается: от этого зависит, как материал ведёт себя перед концом. */
 export const ENDS = {

@@ -189,6 +189,7 @@ body::before {
 
 /* Главная: эмблема, «Создать героя», герои этого телефона (engine/ui/home.js). */
 .home { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(100%, 420px); padding: 0 16px 28px; }
+.home-invite { display: grid; gap: 8px; }
 .home-note { margin: 0; text-align: center; color: var(--c-ink-soft); font-size: var(--fs-text); }
 .home-go {
   display: grid; place-items: center; width: 100%; min-height: 52px; border-radius: 999px;

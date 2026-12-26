@@ -148,7 +148,7 @@ test('лист: число сначала объясняет, «Партия» �
   // вкладка «Партия» внизу: соратники с хитами, казна, запасы; прокрутка только вверх-вниз
   await page.tap('.tab[data-tab="party"]');
   await page.locator('.party-tab .party-m').first().waitFor();
-  assert.equal(await page.locator('.party-tab .party-m').count(), 4);
+  assert.equal(await page.locator('.party-tab .party-m').count(), 3);
   assert.match(String(await page.textContent('.party-tab')), /Общая казна/);
   assert.equal(await page.locator('.party-tab').evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true);
   await page.tap('.tab[data-tab="char"]');

@@ -14,6 +14,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { seeSet } from '../core/see.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
@@ -42,6 +43,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
+import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
@@ -87,6 +89,8 @@ import { wide } from './wide-mode.js';
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
+ * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
+ * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -529,7 +533,8 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
-        live.did(cmd);
+        live.did(cmd, hasDice(r.events));
+        glass.take(j.hero, cmd.t === 'undo');
         opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
@@ -693,6 +698,14 @@ export function mountSheet(root, opts) {
     return up.no ? j : up.journal;
   };
   // вкладка «Партия» внизу рисует то же, что шторка
+  // что из героя видит партия (core/see.js): не ход игры, «↶» это не возвращает, поэтому и начатый бросок помнит новый выбор
+  ctx.partyHides = () => party.shows;
+  ctx.partySee = (/** @type {any} */ ch) => {
+    j = seeSet(j, ch);
+    for (const x of /** @type {any[]} */ ([useRun, pending, sess])) if (x) for (const k of ['base', 'after']) if (x[k]) x[k] = seeSet(x[k], ch);
+    opts.onStep?.(j);
+    party.touch();
+  };
   ctx.partyGive = () => party.give();
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
@@ -743,14 +756,17 @@ export function mountSheet(root, opts) {
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
   const live = mountLive(app, { free, rules, effects: EFFECTS });
+  // действует и кончилось: материал внутри плитки (live/glass.js)
+  const glass = mountGlass(app);
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
+    rules, wide: () => !!wide(),
     panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
-    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация есть и там, и тут
+    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd) => {
       const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && e.id !== 'ties.focus';
+      return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -760,6 +776,7 @@ export function mountSheet(root, opts) {
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
+    glass.take(j.hero);
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';

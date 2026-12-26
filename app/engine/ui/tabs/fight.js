@@ -2389,7 +2389,7 @@ function atkTile(ctx, a) {
     kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
     // выстрелы в магазине: те же заряды, что на плитке самой вещи
     res: st?.res || (a.mag ? { id: 'item-charges', r: ctx.sheet.charges?.[a.uid] } : null), race: st?.race,
-    pay: st?.pay || [],
+    pay: st?.pay || [], live: st?.live, mat: st?.mat,
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     // на враге стоит метка, и этому удару она помогает: флажок, как на самой метке
     flag: flagFor(ctx, a) || undefined,

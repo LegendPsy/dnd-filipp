@@ -10,6 +10,7 @@
 
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
+import { plural } from './words.js';
 import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 import { wide, wideCols } from './wide-mode.js';
 
@@ -106,6 +107,10 @@ const HINT_TYPES = /(?<![а-яё])(?:огонь|огн[её]м|холод(?:ом
 export function hintAlts(t) {
   const out = [];
   const add = (/** @type {string} */ x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x)) out.push(x); };
+  // сколько ещё действует (words.js leftSay): короче, но не молча
+  const left = /^ещё (\d+) (раунд|минут|час|д)[а-яё]*$/.exec(t);
+  if (left) { add(t.slice(4)); add(`${left[1]} ${{ раунд: plural(+left[1], 'ход', 'хода', 'ходов'), минут: 'мин', час: 'ч', д: 'дн.' }[/** @type {'д'} */ (left[2])]}`); return out; }
+  if (LEFT_ALTS[t]) return LEFT_ALTS[t];
   let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
     .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
   add(s);
@@ -123,6 +128,8 @@ export function hintAlts(t) {
   return out;
 }
 
+/** @type {Record<string, string[]>} */
+const LEFT_ALTS = { 'до вашего хода': ['до хода'], 'до конца хода': ['этот ход'], 'ждёт броска': ['ждёт'], действует: ['идёт'] };
 const ABBR = /** @type {Record<string, string>} */ ({ Сила: 'Сил', Ловкость: 'Лов', Телосложение: 'Тел', Интеллект: 'Инт', Мудрость: 'Мдр', Харизма: 'Хар' });
 
 /** Ещё короче, когда и это не вошло: шрифт у телефона бывает шире обычного. @type {Record<string, string>} */
@@ -162,8 +169,11 @@ export function shortHint(h) {
 export function fitHints(grid) {
   for (const h of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-h'))) {
     shortHint(h);
+    h.classList.remove('is-thin');
     const cut = () => h.scrollWidth > h.clientWidth + 0.5;
     if (!h.textContent?.trim() || !cut()) continue;
+    // на действующей плитке слова жирнее (glass.css) и потому шире: сначала обычной толщиной, смысл из-за жирности не пропадает
+    if (h.closest('.is-lv')) { h.classList.add('is-thin'); if (!cut()) continue; }
     const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
     let ok = false;
     for (const a of alts) {

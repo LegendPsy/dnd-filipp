@@ -65,6 +65,13 @@ function alive(c) {
   if ((st.hp.cur ?? 1) <= 0 && !st.form && !c.sheet().flags.zeroAwake) c.no('zero', 'Герой без сознания: сейчас только спасброски от смерти', { go: 'roll.death' });
 }
 
+/** Какая вещь накладывает заклинание (вид умения с листа), или undefined. @param {Ctx} c @param {any} view */
+function thingFrom(c, view) {
+  if (!view?.item) return undefined;
+  const own = c.rules.acts.get(view.id)?.owner;
+  return own?.kind === 'item' ? own.id : 'item';
+}
+
 /**
  * Положить действующий эффект (тот же эффект заново — заменяет прежний).
  * «До конца вашего следующего хода» (left 'next-turn-end') помнит раунд, в котором начался: opts.r.
@@ -1791,6 +1798,8 @@ export function cast(c, cmd) {
       /** @type {any} */ (o2).allies = allies;
       if (opts.self === undefined) /** @type {any} */ (o2).self = false;
     }
+    // наложила вещь: партия увидит эффект, только если ей видны вещи (core/see.js)
+    if (c.viaAct?.thing) /** @type {any} */ (o2).item = c.viaAct.thing;
     if (Object.keys(o2).length) a.opts = o2;
     addAct(c, a);
   }
@@ -3814,7 +3823,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, thing: thingFrom(c, view), dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
@@ -4068,7 +4077,7 @@ function scrollRun(c, raw, plan, view, opts, said) {
       return;
     }
   }
-  c.viaAct = { slot: rec.lvl, item: view?.item, dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
+  c.viaAct = { slot: rec.lvl, item: view?.item, thing: thingFrom(c, view), dc: SCROLL_DC[rec.lvl], atk: SCROLL_ATK[rec.lvl], scroll: true };
   try {
     cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {
@@ -4146,7 +4155,7 @@ function storeRun(c, raw, plan, view, opts, said) {
     }
   }
   // bySlot: заклинание накладывает сам герой ячейкой, которую назвал, и круг у него — круг ячейки
-  c.viaAct = { slot: raw.store.bySlot ? opts.slot : rec.lvl, item: view?.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
+  c.viaAct = { slot: raw.store.bySlot ? opts.slot : rec.lvl, item: view?.item, thing: thingFrom(c, view), ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
   try {
     cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
   } finally {

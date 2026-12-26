@@ -180,7 +180,7 @@ async function crawlAll() {
       const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
       ctx.setDefaultTimeout(10000);
       await ctx.addInitScript(still);
-      await ctx.addInitScript(() => localStorage.removeItem('app-skin')); // обход сам нажимает «Огранка» в «Настройках»: сравниваем кнопки одного вида
+      await ctx.addInitScript(() => localStorage.removeItem('app-look')); // обход сам нажимает «Стекло» в «Настройках»: сравниваем кнопки одного вида
       const page = await ctx.newPage();
       const open = async () => {
         await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}${hero ? '&hero=' + hero : ''}`);

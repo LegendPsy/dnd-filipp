@@ -41,6 +41,9 @@ test('друг ранен — число на «Партии» меняется 
   const y = await page.evaluate(() => { const p = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane')); p.scrollTop = 200; return p.scrollTop; });
   await friend(page, { hp: 9 });
   await sees(page, 9);
+  // число меняется в начале удара, а целиком «Партия» рисуется, когда удар доиграл
+  await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 4000 });
+  await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.querySelector('.sheet-pane')?.scrollTop), y);
   await pin(page);
   // друг спросил, но у него ничего не изменилось
@@ -64,7 +67,7 @@ test('палец на экране — «Партия» под ним не ме�
   await done();
 });
 
-test('открыта «Казна»: друг нашёл золото — число в ней новое; ранили друга — карточка не перерисована', async () => {
+test('открыта «Казна»: друг нашёл золото — число в ней новое; ранили друга — видно, когда закрыли', async () => {
   const { page, done } = await open('tab=party');
   await page.locator('.party-money').click();
   const gp = page.locator('.party-coin-row[data-coin="gp"] b').first();
@@ -73,8 +76,11 @@ test('открыта «Казна»: друг нашёл золото — чис
   await page.waitForFunction(() => document.querySelector('.party-coin-row[data-coin="gp"] b')?.textContent === '142', null, { timeout: 2000 });
   await page.evaluate(() => { /** @type {any} */ (document.querySelector('.party-coin-row')).pinned = true; });
   await friend(page, { hp: 9 });
-  await sees(page, 9);
+  await page.waitForTimeout(900);
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.querySelector('.party-coin-row')).pinned), true);
+  assert.equal(await hp(page), '21', 'удар ждёт, пока его закрывает окно');
+  await page.locator('.drawer-close').click();
+  await sees(page, 9);
   await done();
 });
 

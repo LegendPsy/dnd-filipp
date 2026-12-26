@@ -8,10 +8,11 @@ const FULL = () => ({
   code: 'K7M4PX', name: 'Учебная партия',
   money: { gp: 40, sp: 12 },
   stock: [{ k: 'potion-of-healing', id: 'potion-of-healing', name: 'Зелье лечения', n: 2 }, { k: 'torch', id: 'torch', name: 'Факел', n: 5 }],
+  // Ивеля открыла только «Бой», Брун ещё и вещи: каждый решает сам
   members: [
-    { hero: 'a'.repeat(32), card: { n: 'Ивеля', cls: 'Друид 5', race: 'Эльф', lvl: 5, hp: [21, 38, 0], ac: 15, cond: ['Отравленный'], conc: 1 }, at: ago(1) },
+    { hero: 'a'.repeat(32), card: { n: 'Ивеля', cls: 'Друид 5', race: 'Эльф', lvl: 5, hp: [21, 38, 0], cond: ['Отравленный'], conc: 'Лунный луч' }, at: ago(1) },
     { hero: ME, card: { n: 'Пробный герой' } },
-    { hero: 'b'.repeat(32), card: { n: 'Брун', cls: 'Жрец 5', race: 'Дварф', lvl: 5, hp: [44, 44, 0], ac: 18 }, at: ago(3) },
+    { hero: 'b'.repeat(32), card: { n: 'Брун', cls: 'Жрец 5', race: 'Дварф', lvl: 5, hp: [44, 44, 0], ac: 18, hands: ['Булава', 'Щит'], money: { gp: 31 } }, at: ago(3) },
   ],
   log: [{ who: 'Брун', what: 'партия нашла: Зелье лечения', at: ago(12) }],
 });

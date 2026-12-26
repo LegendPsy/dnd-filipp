@@ -31,10 +31,12 @@ import { span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
 import { partHead } from './heads.js';
 import { markPlace } from './place.js';
+import { hideRow } from './party-mates.js';
+import { actKey } from '../core/see.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
- *   what: string, facts: string[], conc?: boolean, zone?: any, acts: Array<{n: string, run: (say: (t: string) => void) => void}>}} NowItem
+ *   what: string, facts: string[], conc?: boolean, zone?: any, hide?: string, acts: Array<{n: string, run: (say: (t: string) => void) => void}>}} NowItem
  */
 
 /** Группы по смыслу: слева то, что за вас, справа то, что против. */
@@ -93,7 +95,7 @@ function actItem(ctx, a) {
       : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
   /** @type {NowItem} */
   const it = {
-    key: `act:${a.id}`, grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+    key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
     facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
@@ -202,6 +204,8 @@ function pane(ctx, it, tell) {
   else if (it.facts.length) p.append(el('p', 'nw-facts', cap(it.facts.join(' · '))));
   if (it.zone) p.append(zoneRow(ctx, it.zone, tell));
   p.append(...it.acts.filter((a) => a.n.length >= 16).map(act));
+  const secret = it.hide && hideRow(ctx, it.hide);
+  if (secret) p.append(secret);
   return p;
 }
 
