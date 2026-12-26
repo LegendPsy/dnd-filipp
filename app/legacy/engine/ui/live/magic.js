@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/magic.js
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
+import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, oldParts, holdParts } from './kit.js';
 import { shot, cover, place } from './shot.js';
 import { vesselPic } from '../vessel-pics.js';
 import { vesselOf, VESSEL } from '../../core/vessel.js';
@@ -8,88 +8,6 @@ const acts = (s) => { var _a; return (((_a = s.hero.state) === null || _a === vo
 const turnedOn = ({ a, b }, id) => { const was = acts(a), t = (x) => (typeof id === 'string' ? x === id : id.test(x)); return acts(b).some(t) && !was.some(t); };
 const cardOf = (app, id) => seen(app, `.ft-card[data-act="${id}"]`);
 const spot = (S, n, x, y) => (n ? S.at(n) : { x, y, l: x - 20, t: y - 20, w: 40, h: 40 });
-const HOLD = '.ft-now, .ft-card[data-act="tides-of-chaos"]';
-export const chaos = {
-    id: 'magic.chaos',
-    when: (n) => turnedOn(n, 'tides-of-chaos'),
-    pre: ({ app }) => oldParts(app, HOLD),
-    post: ({ app }, _d, was) => {
-        const h = holdParts(app, was, HOLD);
-        return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g;
-                const tile = cardOf(app, 'tides-of-chaos'), now = seen(app, '.ft-now');
-                const c = spot(S, tile, S.w / 2, S.h * .8), to = spot(S, now, S.w / 2, 60);
-                const WIND = 240, SPEED = .78, far = Math.hypot(to.x - c.x, to.y - c.y), MEET = WIND + far / SPEED, SINK = MEET + 260;
-                S.move(tile, [{ transform: 'none' }, { transform: 'rotate(-7deg) scale(.9)', offset: .72, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { transform: 'rotate(5deg) scale(1.06)', offset: .86 }, { transform: 'none' }], { duration: WIND + 160, easing: 'ease-in' });
-                S.when(WIND, () => { var _a; return (_a = h.list.find((x) => x.n !== now && !x.n.classList.contains('ft-now'))) === null || _a === void 0 ? void 0 : _a.turn(); });
-                for (const n of tiles(app)) {
-                    if (n === tile)
-                        continue;
-                    const p = S.at(n), d = Math.hypot(p.x - c.x, p.y - c.y), a = rnd(2.5, 6) * (Math.random() < .5 ? -1 : 1) * Math.min(1, 150 / p.w), k = Math.max(.35, 1 - d / 1100);
-                    S.move(n, [{ transform: 'none' }, { transform: `translate(${rnd(-6, 6) * k}px, ${-13 * k}px) rotate(${a * k}deg)`, offset: .28 }, { transform: `translateY(${7 * k}px) rotate(${-a * .6 * k}deg)`, offset: .6 }, { transform: 'none' }], { duration: 520, delay: WIND + d / SPEED - 40, easing: 'ease-in-out' });
-                }
-                const N = 90, seed = Array.from({ length: 5 }, () => rnd(0, 6.28));
-                const COL = ['#3ddc97', '#ff7ac8', '#7ad0ff', '#ffc95e'];
-                let got = false;
-                S.run((t) => {
-                    const r = Math.max(0, (t - WIND) * SPEED), pull = both(part(t, MEET - 40, SINK));
-                    if (t > WIND && t < SINK) {
-                        if (r > 20 && pull < 1) {
-                            const b = g.createConicGradient(t / 300, c.x, c.y);
-                            [...COL, COL[0]].forEach((x, i) => b.addColorStop(i / COL.length, x));
-                            g.strokeStyle = b;
-                            g.globalAlpha = .13 * (1 - pull);
-                            for (const w of [64, 34]) {
-                                g.lineWidth = w;
-                                g.beginPath();
-                                g.arc(c.x, c.y, Math.max(1, r - w / 2 - 6), 0, 6.29);
-                                g.stroke();
-                            }
-                            g.globalAlpha = 1;
-                        }
-                        COL.forEach((col, j) => {
-                            g.beginPath();
-                            for (let i = 0; i <= N; i++) {
-                                const a = i / N * Math.PI * 2, w = Math.min(1, r / 90);
-                                const wob = (Math.sin(a * 5 + seed[j] + t / 90) * 12 + Math.sin(a * 11 - seed[(j + 2) % 5] - t / 60) * 7 + Math.sin(a * 23 + t / 40 + j) * 3) * w;
-                                const R = Math.max(2, r - j * 9 + wob);
-                                const x = mix(c.x + Math.cos(a) * R, to.x + Math.cos(a + pull * 2) * to.w * .5 * (1 - pull), pull), y = mix(c.y + Math.sin(a) * R, to.y + Math.sin(a + pull * 2) * to.h * .5 * (1 - pull), pull);
-                                if (i)
-                                    g.lineTo(x, y);
-                                else
-                                    g.moveTo(x, y);
-                            }
-                            g.closePath();
-                            g.strokeStyle = col;
-                            for (const [w, o] of [[9, .16], [2.6 - j * .3, .9]]) {
-                                g.lineWidth = w;
-                                g.globalAlpha = o * (1 - pull ** 3) * (1 - j * .12);
-                                g.stroke();
-                            }
-                            g.globalAlpha = 1;
-                        });
-                        if (Math.random() < .6) {
-                            const a = rnd(0, 6.28);
-                            S.crumb(c.x + Math.cos(a) * r, c.y + Math.sin(a) * r, Math.cos(a) * 90, Math.sin(a) * 90, { ramp: [[1, COL[Math.floor(rnd(0, 4))]]], fall: 120, r: rnd(.7, 1.7), life: rnd(.25, .5) });
-                        }
-                    }
-                    if (t >= SINK - 60 && !got) {
-                        got = true;
-                        for (const x of h.list)
-                            x.turn();
-                        const n = seen(app, '.ft-now');
-                        S.move(n, [{ transform: 'scale(1)' }, { transform: 'scale(1.06, 1.12)', offset: .25 }, { transform: 'scale(.98)', offset: .6 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
-                        warm(S, n);
-                        for (let i = 0; i < 26; i++) {
-                            const a = rnd(0, 6.28), v = rnd(60, 230);
-                            S.crumb(to.x + Math.cos(a) * to.w * .4, to.y + Math.sin(a) * to.h * .4, Math.cos(a) * v, Math.sin(a) * v - 60, { ramp: [[1, COL[i % 4]]], r: rnd(.6, 1.5), life: rnd(.25, .5) });
-                        }
-                    }
-                    return t < Math.max(SINK + 320, WIND + 700 / SPEED);
-                });
-            } };
-    },
-};
 export function mote(g, x, y, r, a) {
     g.save();
     g.translate(x, y);
@@ -431,75 +349,6 @@ export const vesselOut = {
                         shove(S, m, { push: 9, far: 260, ms: 340 });
                     }
                     return t < POUR + 360;
-                });
-            } };
-    },
-};
-const SCAR = new Path2D('M-9 -24C-3 -10 0 4 -3 24C-10 6 -13 -8 -9 -24ZM3 -26C9 -10 11 6 8 26C1 8 -1 -10 3 -26ZM15 -22C20 -9 21 4 18 20C12 6 11 -8 15 -22Z');
-const RAGE = '.ft-card, .ft-now';
-export const rageOn = {
-    id: 'magic.rage',
-    when: (n) => turnedOn(n, 'rage'),
-    pre: ({ app }) => oldParts(app, RAGE),
-    post: ({ app }, _d, was) => {
-        const h = holdParts(app, was, RAGE);
-        return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g;
-                const tile = cardOf(app, 'rage'), seal = seen(app, '.hp-seal'), pane = seen(app, '.sheet-pane');
-                const c = spot(S, tile, S.w / 2, S.h * .7), from = { x: c.l + c.w - 14, y: c.y }, to = spot(S, seal, S.w - 60, 40);
-                const HIT = 300, BEAT = [HIT, HIT + 250, HIT + 470], POW = [.55, .78, 1.15];
-                press(S, tile, .6);
-                let n = 0;
-                S.run((t) => {
-                    if (t < HIT + 110) {
-                        const q = inn(part(t, 40, HIT), 1.7), r = part(t, HIT, HIT + 110);
-                        g.save();
-                        g.translate(mix(from.x, to.x, q) - Math.sin(q * Math.PI) * 46, mix(from.y, to.y, q));
-                        g.rotate(mix(0, .55, q) + Math.sin(q * Math.PI) * -.8);
-                        const k = mix(.32, 1.5, q);
-                        g.scale(k, k * (1 + r * .25));
-                        g.globalAlpha = 1 - r;
-                        g.lineJoin = 'round';
-                        g.strokeStyle = 'rgba(18, 13, 21, .7)';
-                        g.lineWidth = 3;
-                        g.stroke(SCAR);
-                        g.fillStyle = q >= 1 ? '#ffe1d4' : '#ff5348';
-                        g.fill(SCAR);
-                        g.restore();
-                    }
-                    if (n < 3 && t >= BEAT[n]) {
-                        const k = POW[n];
-                        if (n === 0)
-                            h.list.forEach((x) => { if (x.n !== null)
-                                x.turn(); });
-                        S.move(seal, [{ transform: 'scale(1)', filter: 'none' }, { transform: `scale(${1 + .42 * k})`, filter: 'saturate(2.6) brightness(.95)', offset: .22 }, { transform: `scale(${1 - .1 * k})`, filter: 'saturate(2)', offset: .6 }, { transform: 'scale(1)', filter: 'none' }], { duration: 300 + n * 90, easing: 'ease-out' });
-                        shove(S, to, { push: 13 * k, far: 420, ms: 260 + n * 60, speed: 4.2, skip: (x) => x.classList.contains('vit-hp') });
-                        S.move(pane, [{ transform: 'none' }, { transform: `scale(${1 + .012 * k})`, offset: .2 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
-                        for (let i = 0; i < 16 + n * 12; i++) {
-                            const a = rnd(0, 6.28), v = rnd(80, 360) * k;
-                            S.crumb(to.x, to.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.blood, r: rnd(.6, 1.9) });
-                        }
-                        n++;
-                    }
-                    let heat = 0;
-                    BEAT.forEach((b, i) => { if (t >= b)
-                        heat = Math.max(heat, POW[i] * Math.exp(-(t - b) / (i === 2 ? 420 : 190))); });
-                    if (heat > .01) {
-                        const e = 16 + 16 * heat, p = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h }, r0 = p.l + p.w, b0 = p.t + p.h;
-                        g.save();
-                        g.beginPath();
-                        g.roundRect(p.l, p.t, p.w, p.h, 18);
-                        g.clip();
-                        for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[p.l, 0, p.l + e, 0, p.l, p.t, e, p.h], [r0, 0, r0 - e, 0, r0 - e, p.t, e, p.h], [0, p.t, 0, p.t + e, p.l, p.t, p.w, e], [0, b0, 0, b0 - e, p.l, b0 - e, p.w, e]]) {
-                            const l = g.createLinearGradient(x0, y0, x1, y1);
-                            l.addColorStop(0, `rgba(226, 48, 38, ${Math.min(.5, .4 * heat)})`);
-                            l.addColorStop(1, 'rgba(226, 48, 38, 0)');
-                            g.fillStyle = l;
-                            g.fillRect(rx, ry, rw, rh);
-                        }
-                        g.restore();
-                    }
-                    return t < BEAT[2] + 1300 && (t < BEAT[2] + 500 || heat > .02);
                 });
             } };
     },

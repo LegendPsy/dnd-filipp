@@ -186,7 +186,7 @@ export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' },
 const onSheet = (app, q) => ([...app.querySelectorAll(q)]).filter((n) => { const l = n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'); return !l || l.contains(app); });
 export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
 const keyOf = (n, i) => { const d = (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
-const faceOf = (n) => n.outerHTML.replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
+const faceOf = (n) => n.outerHTML.replace(/<canvas class="lv-gl"[^>]*><\/canvas>/g, '').replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
 export function oldParts(app, q) {
     var _a;
     const nth = {};

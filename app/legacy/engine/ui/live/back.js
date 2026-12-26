@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/back.js
 import { stage, clamp, part, mix, inn, out, rnd, shove, press, warm, seen, TILES } from './kit.js';
 import { shot, place } from './shot.js';
+import { still } from './glass.js';
 const SKIP = '.ft-undo, .ft-round, .ft-now.is-empty, .live-old, .live-fx';
 const faceOf = (n) => n.outerHTML.replace(/ (style|aria-[a-z]+|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
 const lookOf = (n) => (n.getAttribute('class') || '').split(/\s+/).filter((c) => c && !/^is-(tight|roomy|fit|long|two|sm|xs|press)/.test(c)).sort().join(' ');
@@ -114,6 +115,7 @@ export const back = {
                 spots.set(n, { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height, x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 });
         }
         const skin = (pane.cloneNode(true)), rolled = [...pane.querySelectorAll('*')].map((e, i) => [i, e.scrollTop, e.scrollLeft]).filter((x) => x[1] || x[2]);
+        still(pane, skin);
         skin.classList.add('is-old-side', 'live-old');
         skin.inert = true;
         skin.setAttribute('aria-hidden', 'true');

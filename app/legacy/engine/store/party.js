@@ -1,41 +1,93 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/store/party.js
 import { makeRpc, cloudId } from './cloud.js';
-import { CONDITIONS } from '../format/dict.js';
-export const CODE_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+import { normCode, showCode } from './party-code.js';
+import { CONDITIONS, LANGS } from '../format/dict.js';
+import { derive } from '../core/derive.js';
+import { seeOf, thingOf, actKey, itemKey, isHidden } from '../core/see.js';
+export { normCode, showCode };
 export const PARTY_MAX = 8;
-const LOOK = ({
-    А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', Х: 'X', У: 'Y', З: '3', Б: '6', Ч: '4',
-});
-export function normCode(text) {
-    const s = String(text || '').toUpperCase().replace(/[А-ЯЁ]/g, (c) => LOOK[c] || c).replace(/[^0-9A-Z]/g, '');
-    return s.length === 6 && [...s].every((c) => CODE_ABC.includes(c)) ? s : '';
-}
-export const showCode = (code) => (code && code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code || '');
+export const CARD_MAX = 3000;
+const HANDS = ['main', 'off', 'both', 'shield'];
+const short = (s, n = 40) => String(s).slice(0, n);
+const bytes = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
 export function cardOf(hero, sheet, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
-    const cls = Object.entries(sheet.levels || {}).map(([id, lv]) => { var _a, _b, _c; return `${((_c = (_b = (_a = rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id} ${lv}`; }).join(', ');
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const see = seeOf(hero);
+    const card = {
+        n: short(((_a = hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'),
+        cls: short(Object.entries(sheet.levels || {}).map(([id, lv]) => { var _a, _b, _c; return `${((_c = (_b = (_a = rules.classes) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id} ${lv}`; }).join(', '), 60),
+        lvl: sheet.lvl || 1,
+    };
+    const race = (_e = (_c = (_b = rules.races) === null || _b === void 0 ? void 0 : _b.get) === null || _c === void 0 ? void 0 : _c.call(_b, (_d = hero.build) === null || _d === void 0 ? void 0 : _d.race)) === null || _e === void 0 ? void 0 : _e.n;
+    if (race)
+        card.race = short(race);
+    if (see.fight)
+        fightOn(card, hero, sheet, rules, see.things);
+    if (see.things)
+        thingsOn(card, hero, sheet, rules);
+    if (see.me) {
+        if ((_f = sheet.langs) === null || _f === void 0 ? void 0 : _f.length)
+            card.langs = sheet.langs.slice(0, 12).map((x) => (LANGS)[x] || x);
+        if ((_g = hero.who) === null || _g === void 0 ? void 0 : _g.look)
+            card.look = short(hero.who.look, 400);
+    }
+    for (const k of ['look', 'worn', 'hands', 'eff', 'langs', 'cond']) {
+        while (bytes(card) > CARD_MAX && ((_h = card[k]) === null || _h === void 0 ? void 0 : _h.length))
+            card[k] = typeof card[k] === 'string' ? '' : card[k].slice(0, -1);
+        if (card[k] && !card[k].length)
+            delete card[k];
+    }
+    return card;
+}
+function fightOn(card, hero, sheet, rules, things) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
     const st = hero.state || {};
+    const open = (a) => (things || !thingOf(a, rules)) && !isHidden(hero, actKey(a, rules));
+    const name = (a) => {
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        const id = a.spell || (a.src === 'spell' ? a.id : '');
+        const thing = a.src === 'item' ? (_c = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, thingOf(a, rules))) === null || _c === void 0 ? void 0 : _c.n : '';
+        return thing || a.n || (id ? (_f = (_e = (_d = rules.spells) === null || _d === void 0 ? void 0 : _d.get) === null || _e === void 0 ? void 0 : _e.call(_d, id)) === null || _f === void 0 ? void 0 : _f.n : a.src === 'basic' ? '' : (_k = (_j = (_h = (_g = rules.acts) === null || _g === void 0 ? void 0 : _g.get) === null || _h === void 0 ? void 0 : _h.call(_g, a.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.n) || '';
+    };
+    card.hp = [(_b = (_a = sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 0, (_d = (_c = sheet.hp) === null || _c === void 0 ? void 0 : _c.max) !== null && _d !== void 0 ? _d : 0, ((_e = sheet.hp) === null || _e === void 0 ? void 0 : _e.temp) || 0];
+    if ((_f = st.death) === null || _f === void 0 ? void 0 : _f.dead)
+        card.down = 'dead';
+    else if (((_g = st.death) === null || _g === void 0 ? void 0 : _g.stable) && card.hp[0] <= 0)
+        card.down = 'stable';
     const cond = (st.cond || []).map((c) => (CONDITIONS)[c.id] || c.id);
     if (st.exh)
         cond.push(`Истощение ${st.exh}`);
-    const card = {
-        n: String(((_a = hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой').slice(0, 40),
-        cls: cls.slice(0, 60),
-        lvl: sheet.lvl || 1,
-        hp: [(_c = (_b = sheet.hp) === null || _b === void 0 ? void 0 : _b.cur) !== null && _c !== void 0 ? _c : 0, (_e = (_d = sheet.hp) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0, ((_f = sheet.hp) === null || _f === void 0 ? void 0 : _f.temp) || 0],
-        ac: (_g = sheet.ac) !== null && _g !== void 0 ? _g : 10,
-    };
-    const race = (_l = (_j = (_h = rules.races) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, (_k = hero.build) === null || _k === void 0 ? void 0 : _k.race)) === null || _l === void 0 ? void 0 : _l.n;
-    if (race)
-        card.race = String(race).slice(0, 40);
     if (cond.length)
-        card.cond = cond.slice(0, 16);
-    if (st.form)
-        card.form = String(((_p = (_o = (_m = rules.creatures) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, st.form.id)) === null || _p === void 0 ? void 0 : _p.n) || st.form.id).slice(0, 40);
-    if (st.conc)
-        card.conc = 1;
-    return card;
+        card.cond = [...new Set(cond)].slice(0, 16);
+    const acts = st.act || [];
+    if (st.form) {
+        const by = acts.find((a) => a.id === st.form.via) || { id: st.form.via, src: ((_l = (_k = (_j = (_h = rules.acts) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, st.form.via)) === null || _k === void 0 ? void 0 : _k.owner) === null || _l === void 0 ? void 0 : _l.kind) === 'item' ? 'item' : 'act' };
+        if (open(by))
+            card.form = short(((_p = (_o = (_m = rules.creatures) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, st.form.id)) === null || _p === void 0 ? void 0 : _p.n) || st.form.id);
+    }
+    const held = st.conc && acts.find((a) => a.conc && a.id === st.conc.id);
+    if (st.conc && open(held || { id: st.conc.id, src: 'spell' }))
+        card.conc = short(held ? name(held) : ((_s = (_r = (_q = rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, st.conc.id)) === null || _s === void 0 ? void 0 : _s.n) || '') || 1;
+    const eff = acts.filter((a) => { var _a, _b; return a !== held && open(a) && name(a) && (a.src === 'other' || (((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) !== false && !((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foe))); })
+        .map((a) => ({ id: a.spell || a.id, n: short(name(a)), ...(a.by ? { by: short(a.by) } : {}) }));
+    if (eff.length)
+        card.eff = eff.slice(0, 12);
+}
+function thingsOn(card, hero, sheet, rules) {
+    var _a, _b, _c, _d;
+    const all = ((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [], secret = all.filter((it) => isHidden(hero, itemKey(it)));
+    const acts = ((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || [], own = acts.filter((a) => !isHidden(hero, actKey(a, rules)));
+    card.ac = (_c = (secret.some((it) => it.eq !== undefined) || own.length < acts.length
+        ? derive({ ...hero, bag: { ...hero.bag, items: all.filter((it) => !secret.includes(it)) }, state: { ...hero.state, act: own } }, rules) : sheet).ac) !== null && _c !== void 0 ? _c : 10;
+    const name = (it) => { var _a, _b, _c; return short(it.hid ? 'Неизученная вещь' : (it.id !== undefined && ((_c = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n)) || it.name || 'Вещь', 60); };
+    const list = (f) => all.filter((it) => !secret.includes(it) && f(it)).map(name).slice(0, 12);
+    const hands = list((it) => HANDS.includes(it.eq) || (it.rdy && it.eq === undefined)), worn = list((it) => it.eq !== undefined && !HANDS.includes(it.eq));
+    if (hands.length)
+        card.hands = hands;
+    if (worn.length)
+        card.worn = worn;
+    card.money = Object.fromEntries(Object.entries(((_d = hero.bag) === null || _d === void 0 ? void 0 : _d.money) || {}).filter(([, v]) => v));
 }
 const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
 export function makeParty(o = {}) {
@@ -52,7 +104,7 @@ export function makeParty(o = {}) {
         if (isParty(d))
             return { ok: true, party: d };
         if (d.same)
-            return { ok: true, party: null, same: true, seen: Array.isArray(d.seen) ? d.seen : [] };
+            return { ok: true, party: null, same: true, off: Array.isArray(d.off) ? d.off : [] };
         const dup = d.dup ? { dup: true } : {};
         if (d.no)
             return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no), ...dup };
@@ -91,6 +143,9 @@ export function makeParty(o = {}) {
             const r = await rpc('app_party_leave', { p_hero: hero });
             return r.ok ? { ok: true, left: r.data === true } : r;
         },
+        drop: async (hero, seat) => only(hero) || call('app_party_drop', { p_hero: hero, p_seat: seat }),
+        pic: (hero, pic, mark) => rpc('app_party_pic', { p_hero: hero, p_pic: pic, p_mark: mark }),
+        pics: (hero, want) => rpc('app_party_pics', { p_hero: hero, p_want: want }),
         change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),
     };
 }

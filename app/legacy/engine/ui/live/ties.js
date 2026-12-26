@@ -2,59 +2,30 @@
 // Исходник: engine/ui/live/ties.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
-const NOW = '.ft-now';
+import { hold } from './panel.js';
+const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || ''; };
 export const focusOn = {
     id: 'ties.focus',
     when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
-    pre: ({ app }) => oldParts(app, NOW),
-    post: ({ app }, _d, was) => {
-        const h = holdParts(app, was, NOW), now = seen(app, NOW);
+    pre: ({ app }) => oldParts(app, SPENT),
+    post: ({ app, rules, cmds, tap }, { id }, was) => {
+        const h = holdParts(app, was, SPENT), now = seen(app, NOW);
         if (!now) {
             h.drop();
             return null;
         }
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, p = S.at((seen(app, NOW))), c = { x: p.l + 18, y: p.y }, LOCK = [330, 430, 540], R = [15, 10, 4.5];
-                let n = 0;
-                S.run((t) => {
-                    LOCK.forEach((T, i) => {
-                        const q = inn(part(t, 30 + i * 60, T), 1.7), a = part(t, 30 + i * 60, 160 + i * 60) * (1 - part(t, 640, 800));
-                        if (a <= 0)
-                            return;
-                        const r = mix(S.h * .62, R[i], q), gap = (1 - q) * 1.5, spin = (1 - q) * (i % 2 ? -4 : 4);
-                        for (const [w, col] of ([[mix(9, 4.4, q), 'rgba(18, 13, 21, .45)'], [mix(3.4, 2.2, q), '#9fe3cf']])) {
-                            g.globalAlpha = a * mix(.5, 1, q);
-                            g.strokeStyle = col;
-                            g.lineWidth = w;
-                            for (let k = 0; k < 3; k++) {
-                                g.beginPath();
-                                g.arc(c.x, c.y, r, spin + k * 2.094 + gap / 3, spin + (k + 1) * 2.094 - gap / 3);
-                                g.stroke();
-                            }
-                        }
-                        g.globalAlpha = 1;
-                    });
-                    if (n < 3 && t >= LOCK[n]) {
-                        if (n === 0)
-                            h.drop();
-                        const tile = seen(app, NOW);
-                        press(S, tile, .35 + n * .2);
-                        if (n === 2) {
-                            warm(S, tile);
-                            shove(S, p, { push: 6, far: 120, skip: (x) => x === tile });
-                            for (let i = 0; i < 14; i++) {
-                                const a = rnd(0, 6.28), v = rnd(50, 180);
-                                S.crumb(c.x, c.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.5, 1.2) });
-                            }
-                        }
-                        n++;
-                    }
-                    return t < 820;
-                });
+                const S = stage(app, { end: h.drop }), row = () => seen(app, NOW), p = S.at((row())), host = (seen(app, '.sheet-pane'));
+                hold({ S, g: S.g, host, tile: pressed(app, [id, ...cmds.map((x) => x.act)]) || pressed(app, [tap || '']) || (row()), h, d: { kind: 'hold', id }, rules, seat: { n: row, x: p.l + 18, y: p.y, sign: '.ft-conc-g' } });
             } };
     },
 };
+export function pressed(app, ids) {
+    const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+    const open = (n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
+    return q ? ([...app.querySelectorAll(q)].find(open) || null) : null;
+}
 export const focusOff = {
     id: 'ties.lost',
     when: ({ a, b }) => (conc(a) && !conc(b) ? { id: conc(a) } : null),

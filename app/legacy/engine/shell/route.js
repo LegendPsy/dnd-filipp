@@ -6,5 +6,7 @@ export function readRoute(loc) {
     const make = new URLSearchParams(loc.search).get('make') === '1';
     const sm = new URLSearchParams(loc.search).get('sample');
     const sample = sm && /^[a-z0-9]{1,20}$/.test(sm) ? sm : null;
-    return { heroId, make, sample };
+    const pt = new URLSearchParams(loc.search).get('party');
+    const party = pt && /^[2-9A-HJKMNP-Z]{6}$/i.test(pt) ? pt.toUpperCase() : null;
+    return { heroId, make, sample, party };
 }

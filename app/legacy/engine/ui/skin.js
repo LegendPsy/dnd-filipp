@@ -1,9 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/skin.js
-export const SKINS = (['glass', 'cut']);
-const KEY = 'app-skin';
+export const SKINS = (['cut', 'glass']);
+const KEY = 'app-look';
 let now = '';
-const clean = (v) => (v === 'cut' ? 'cut' : 'glass');
+const clean = (v) => (v === 'glass' ? 'glass' : 'cut');
 export function currentSkin() {
     var _a, _b;
     if (now)
