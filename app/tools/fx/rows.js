@@ -10,7 +10,6 @@
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { LIVE, alterNow, changeNow, formOf, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
-import { DODGE } from '../../engine/ui/live/parts/rogue-hurt.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
@@ -112,9 +111,6 @@ function twice(a, n, sec) {
 }
 const EXTRA = 'бесплатная добавка, ничего не тратит: играет сам удар, бросок или заклинание, остальное дорисует игрок';
 
-/** Своя рана, от которой успели отклониться. @param {string} id */
-const dodged = (id) => DODGE.test(id || '');
-
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
@@ -146,7 +142,7 @@ export function beatsOf(a, n, rules, spell = false) {
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
   // кубик только считает (острое словцо, таблица историй): своя сцена играет на плитке, когда окно броска закрылось
   const told = !!a.roll && tileNow(ids) === 'own';
-  if (HOOK_LESS.test(h) || a.less) b.push(['less', told || dodged(a.id) ? 'own' : lessNow(a.id)]);
+  if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) || tileNow(ids) === 'own' ? 'own' : 'none']);
   if (HOOK_THING.test(h)) b.push(['thing', 'common']);
   if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);

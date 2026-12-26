@@ -7,6 +7,7 @@ import { strikeOf, giftOf } from '../../engine/ui/roll-fx/change.js';
 import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
 import { PART_GUARDS, PART_ROWS, PART_WAYS } from '../../engine/ui/live/parts/index.js';
+import { DODGE } from '../../engine/ui/live/parts/rogue-hurt.js';
 import { PART_GIFTS, PART_GROW, PART_LESS, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
@@ -65,8 +66,8 @@ export const changeNow = (id, how) => {
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
-/** Урон меньше: сцена у полосы хитов или вокруг самих кубиков. @param {string} id @returns {Now} */
-export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) ? 'own' : 'none');
+/** Урон меньше: сцена у полосы хитов (у уклонения она одна на всех, parts/rogue-hurt.js) или вокруг самих кубиков. @param {string} id @returns {Now} */
+export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') ? 'own' : 'none');
 /** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
 export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */

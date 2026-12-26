@@ -53,7 +53,7 @@ const no = (k, grp, n, ev, why) => ({ k: `ev:${k}`, grp, n, ev, need: 'no', why 
 const as = (k, grp, n, ev, why, fx) => ({ k: `ev:${k}`, grp, n, ev, fx, need: 'event', why });
 
 /** Эффекты-проводники: своего события у них нет, они приносят на «Бой» рисунок нажатой плитки. */
-export const CARRY = new Set(['tile.deed', 'body.grave', 'body.dodge']);
+export const CARRY = new Set(['tile.deed', 'body.grave']);
 
 const HP = 'Хиты, жизнь и смерть', FIGHT = 'Ход боя', MAGIC = 'Магия и запасы', COND = 'Состояния', THING = 'Вещи и деньги', PAL = 'Призванные и облик', OWNM = 'Свои механики классов', REC = 'Записи и настройки', FIELD = 'Враги и союзники';
 
@@ -63,7 +63,7 @@ export const EVENT_ROWS = [
   ...Object.keys(DAMAGE).map((t) => /** @type {Hand} */ ({ k: `ev:hit:${t}`, grp: 'Ранили: вид урона', n: `Ранили: ${dmg(t).toLowerCase()}`, about: 'у каждого вида урона своя рана', ev: ['hp.hit'], fx: ['body.hurt'], beats: [['event', 'own']], need: 'own' })),
   no('hit-crit', HP, 'Ранили критически', ['hp.hit'], 'лист об этом не знает: вы записываете только число, играет обычная рана'),
   as('hit-res', HP, 'Сопротивление, иммунитет, уязвимость', ['hp.hit'], 'играет обычная рана, по итоговому урону; урона нет, и раны нет'),
-  as('hit-less', HP, 'Реакция уменьшила урон', ['hp.hit'], 'играет сама реакция: парировал, отклонил, увернулся'),
+  as('hit-less', HP, 'Реакция уменьшила урон', ['hp.hit'], 'играет сама реакция: парировал, отклонил, увернулся', ['body.dodge']),
   as('immune-cond', HP, 'Состояние не подействовало: иммунитет', ['cond.on'], 'лист просто отвечает окном «не действует»'),
   has('ward', HP, 'Магическая защита приняла удар', ['hp.hit'], ['over.ward']), has('temp-hit', HP, 'Временные хиты приняли удар', ['hp.hit'], ['over.temp']),
   has('heal', HP, 'Вылечили', ['hp.heal'], ['body.heal']), has('temp', HP, 'Получили временные хиты', ['hp.temp'], ['body.temp']),
