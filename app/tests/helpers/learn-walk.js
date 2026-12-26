@@ -10,12 +10,17 @@ const STEP_MS = 20000;
 /** Уроки, которые на этом экране предлагает «Обучение». @param {'phone'|'tab'|'desk'} kind */
 export const lessonsFor = (kind) => LESSONS.filter((l) => !l.on || (l.on === 'phone' ? kind === 'phone' : l.on === 'hand' ? kind !== 'desk' : kind !== 'phone'));
 
+/** Что впишет игрок, который делает по-своему, вместо предложенного уроком. @type {Record<string, string>} */
+const OWN = { 11: '16', 12: '30', 9: '4', 8: '15', 6: '3', 'Факел': 'Кинжал', 'Своих не бросаю': 'Правда дороже золота', 'Трактирщик Орм': 'Старуха Мирта', 'луч': 'мол' };
+/** Уроки, где у игрока есть свой путь: вписать своё или выбрать другое. */
+export const FREE = LESSONS.filter((l) => l.steps.some((s) => s.or || s.act === 'type')).map((l) => l.id);
+
 /**
  * @param {import('playwright').Browser} browser @param {string} appUrl @param {string} id
- * @param {{width: number, height: number}} size
+ * @param {{width: number, height: number}} size @param {boolean} [own] делать по-своему везде, где урок это принимает
  * @returns {Promise<string[]>} что не так; пусто — урок пройден до конца
  */
-export async function walkLesson(browser, appUrl, id, size) {
+export async function walkLesson(browser, appUrl, id, size, own = false) {
   const { width: W, height: H } = size;
   const ctx = await browser.newContext({ viewport: size, hasTouch: true, isMobile: W < 700 });
   const page = await ctx.newPage();
@@ -41,7 +46,7 @@ export async function walkLesson(browser, appUrl, id, size) {
     for (;;) {
       const s = await page.evaluate(stepNow);
       if (!s) { bad.push('урок закрылся сам'); break; }
-      if (s.act === 'over') break;
+      if (s.act === 'over') { if (s.ahead) bad.push(`шаг ${s.ahead}: пройден сам, без игрока`); break; }
       const same = s.step === last;
       if (!s.on || s.act === 'wait' || (same && Date.now() - at < 3000 * tries)) {
         if (Date.now() - at > STEP_MS) { bad.push(s.act === 'wait' ? `шаг ${s.step + (same ? 1 : 0)}: место не появилось` : `шаг ${last} «${s.say}»: сделан, но урок не пошёл дальше`); break; }
@@ -57,6 +62,11 @@ export async function walkLesson(browser, appUrl, id, size) {
         if (m.covered) bad.push(`шаг ${s.step} «${s.say}»: место закрыто другим окном`);
         const [bx, by, bw, bh] = m.bar;
         if (by < 0 || by + bh > H + 1 || bx < 0 || bx + bw > W + 1) bad.push(`шаг ${s.step} «${s.say}»: полоса урока за краем экрана`);
+        if (m.target && s.act !== 'swipe') {
+          // стрелка касается места, о котором речь
+          const [px, py] = m.point || [-99, -99], [tx, ty, tw, th] = m.target;
+          if (Math.max(tx - px, px - tx - tw, ty - py, py - ty - th) > 8) bad.push(`шаг ${s.step} «${s.say}»: стрелка (${m.point}) не у места (${m.target})`);
+        }
         const spot = s.act === 'read' ? m.look : m.ring;
         if (s.act !== 'swipe' && spot && Math.min(by + bh, spot[1] + spot[3]) - Math.max(by, spot[1]) > 4 && Math.min(bx + bw, spot[0] + spot[2]) - Math.max(bx, spot[0]) > 4) bad.push(`шаг ${s.step} «${s.say}»: полоса урока закрыла место (${m.bar} на ${spot})`);
         tries = 0;
@@ -65,8 +75,10 @@ export async function walkLesson(browser, appUrl, id, size) {
       last = s.step;
       tries++;
       const [x, y, w, h] = m.ring || [0, 0, 0, 0], mid = [x + w / 2, y + h / 2];
-      if (s.act === 'read' || s.act === 'tap') await page.touchscreen.tap(mid[0], mid[1]);
-      else if (s.act === 'type') { await page.touchscreen.tap(mid[0], mid[1]); await page.keyboard.type(s.text); } else if (s.act === 'swipe') await (s.dir === 'right' ? drag([W * 0.2, H * 0.45], [W * 0.85, H * 0.45]) : drag([W * 0.85, H * 0.45], [W * 0.15, H * 0.45]));
+      const other = own && s.act === 'tap' ? await page.evaluate(otherSpot) : null;
+      if (other) await page.touchscreen.tap(other[0], other[1]);
+      else if (s.act === 'read' || s.act === 'tap') await page.touchscreen.tap(mid[0], mid[1]);
+      else if (s.act === 'type') { await page.touchscreen.tap(mid[0], mid[1]); await page.keyboard.type((own && OWN[s.text]) || s.text); } else if (s.act === 'swipe') await (s.dir === 'right' ? drag([W * 0.2, H * 0.45], [W * 0.85, H * 0.45]) : drag([W * 0.85, H * 0.45], [W * 0.15, H * 0.45]));
       else if (s.act === 'hold') { await touch('touchStart', mid[0], mid[1]); await page.waitForTimeout(700); await touch('touchEnd'); } else if (s.act === 'drag' && m.look) { const [kx, ky, kw, kh] = m.look; await drag(mid, [kx + kw / 2, ky + kh / 2], s.long ? 650 : 80); }
     }
   } catch (e) { bad.push(String(/** @type {Error} */ (e).message).slice(0, 300)); }
@@ -79,7 +91,7 @@ function stepNow() {
   const l = /** @type {HTMLElement | null} */ (document.querySelector('.learn'));
   if (!l) return null;
   const d = l.dataset;
-  return { act: d.act, dir: d.dir, text: d.text || '', long: !!d.long, step: Number(d.step || 0), on: !!l.querySelector('.learn-bar.is-on'), say: l.querySelector('.learn-say')?.textContent || '' };
+  return { act: d.act, dir: d.dir, text: d.text || '', long: !!d.long, step: Number(d.step || 0) + (d.own ? 0.5 : 0), ahead: d.ahead || '', on: !!l.querySelector('.learn-bar.is-on'), say: l.querySelector('.learn-say')?.textContent || '' };
 }
 /** Где рамка, полоса и место шага (в странице). Два кадра ждём: на занятой машине рамка могла ещё не поехать. */
 async function measure() {
@@ -92,21 +104,31 @@ async function measure() {
     const r = t.getBoundingClientRect();
     covered = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5]].every(([a, b]) => { const e = document.elementFromPoint(r.x + r.width * a, r.y + r.height * b); return !e || !(t.contains(e) || e.contains(t)); });
   }
-  return { step: Number(/** @type {HTMLElement | null} */ (document.querySelector('.learn'))?.dataset.step || 0), covered, ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
+  const d = /** @type {HTMLElement | null} */ (document.querySelector('.learn'))?.dataset;
+  return { step: Number(d?.step || 0) + (d?.own ? 0.5 : 0), covered, target: t ? [t.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height].map(Math.round)) : null, point: on('.learn-point'), ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
+}
+
+/** Чем ещё можно ответить на этот шаг: место, которое видно и ничем не закрыто (в странице). */
+function otherSpot() {
+  for (const e of /** @type {any} */ (window).LEARN?.others || []) {
+    const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, t = document.elementFromPoint(x, y);
+    if (t && e.contains(t)) return [x, y];
+  }
+  return null;
 }
 
 /**
- * Пройти уроки этого экрана, по три сразу. LEARN_ONLY=ac,hold — только эти; LEARN_PART=2/4 — вторая четверть (дома удобно пускать четверти разом).
- * @param {'phone'|'tab'|'desk'} kind @param {{width: number, height: number}} size @returns {Promise<string[]>}
+ * Пройти уроки этого экрана, по три сразу; own — по-своему, только те, где это можно. LEARN_ONLY=ac,hold — только эти; LEARN_PART=2/4 — вторая четверть (дома удобно пускать четверти разом).
+ * @param {'phone'|'tab'|'desk'} kind @param {{width: number, height: number}} size @param {boolean} [own] @returns {Promise<string[]>}
  */
-export async function walkAll(kind, size) {
+export async function walkAll(kind, size, own = false) {
   const only = process.env.LEARN_ONLY?.split(',');
   const [part, of] = (process.env.LEARN_PART || '1/1').split('/').map(Number);
-  const ids = lessonsFor(kind).map((l) => l.id).filter((id, i) => (only ? only.includes(id) : i % of === part - 1));
+  const ids = lessonsFor(kind).map((l) => l.id).filter((id) => !own || FREE.includes(id)).filter((id, i) => (only ? only.includes(id) : i % of === part - 1));
   const server = await startServer(), browser = await launch({ tray: true, hold: true });
   /** @type {string[]} */ const bad = [];
   await Promise.all([0, 1, 2].map(async () => {
-    for (let id = ids.shift(); id; id = ids.shift()) for (const b of await walkLesson(browser, server.appUrl, id, size)) bad.push(`${id}: ${b}`);
+    for (let id = ids.shift(); id; id = ids.shift()) for (const b of await walkLesson(browser, server.appUrl, id, size, own)) bad.push(`${id}: ${b}`);
   }));
   await browser.close();
   await server.close();

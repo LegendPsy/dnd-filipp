@@ -4,11 +4,16 @@
 // и не даёшь нажать ничего, кроме того, что надо, это хорошо. Иногда там нужно просто прочитать и нажать „Дальше“…
 // пускай эта кнопка немножечко подсказывает, что именно её нужно будет нажать следующим».
 //
-// ЗАКОН РАМКИ: золотая рамка стоит ровно на том, что нажать следующим. Шаг на чтение — она на «Дальше», а место, о котором
-// речь, обведено тонкой линией. Рамка садится один раз и тихо дышит светом; ничего не мигает, экран не темнеет.
+// ЗАКОН РАМКИ: ярче всего на экране то, о чём речь (Алексей 2026-12-26: «кнопка „Дальше“ светится ярче, чем то, что ты
+// пытаешься подсветить… добавить указатель»). К этому месту от полосы вылетает золотая стрелка и касается его; само место
+// в золотой рамке. Надо нажать — рамка дышит, стрелка стоит. Надо прочитать — стрелка тихо подталкивает, а «Дальше» тихая,
+// тонкая рамка на ней проступает позже, когда уже прочитали. Живое на экране одно, экран не темнеет.
 // Нажатие мимо ничего не делает, только рамка вздрагивает: сбиться с пути нельзя.
 //
-// Для проверок (tests/ui/learn.test.js) на слое урока лежит текущий шаг: data-lesson, data-step, data-act, data-dir, data-text, data-long.
+// СВОЙ ПУТЬ (steps.js): вписал или выбрал своё — урок не спорит, а показывает, что нужное уже сделано, и идёт дальше с ним.
+//
+// Для проверок (tests/ui/learn.test.js) на слое урока лежит текущий шаг: data-lesson, data-step, data-act, data-dir, data-text, data-long,
+// data-own (вписано своё, и это подкрепили), data-ahead (номер шага, который оказался уже сделан).
 
 import { el } from '../tabs/parts.js';
 import { goldBtn, softBtn, closeBtn } from '../buttons.js';
@@ -18,7 +23,7 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown, under } from './find.js';
+import { shown, under, wordsOf } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
@@ -32,7 +37,7 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 /**
  * @param {HTMLElement} root корень приложения
  * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот
- * @returns {{stop: () => void, readonly target: Element | null}} target — место текущего шага (для проверок)
+ * @returns {{stop: () => void, readonly target: Element | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
  */
 export function runLesson(root, o) {
   const { lesson } = o;
@@ -53,11 +58,20 @@ export function runLesson(root, o) {
   /** @type {Element | null} */ let target = null;
   let live = false; // шаг виден и ждёт игрока
   let tapped = false;
+  /** Что игрок сделал по-своему: об этом говорят следующие шаги. @type {import('./steps.js').Did} */
+  const did = { typed: '', pick: '' };
+  let note = ''; // подкрепление первой строкой следующего шага
+  /** Последнее вписанное игроком: лист сам тоже кладёт в поля слова, их за ответ не считаем. */
+  const pen = { v: '', at: 0 };
+  let praised = false; // вписано своё и годится: шаг стал шагом на чтение
+  const word = (/** @type {import('./steps.js').Say | undefined} */ s) => (typeof s === 'function' ? s(did) : s || '');
 
   const layer = el('div', 'learn');
   layer.dataset.lesson = lesson.id;
   const look = el('i', 'learn-look');
   const ring = el('i', 'learn-ring');
+  const point = el('i', 'learn-point');
+  point.append(arrow());
   const bar = el('section', 'learn-bar');
   bar.setAttribute('role', 'dialog');
   bar.setAttribute('aria-label', 'Урок');
@@ -67,14 +81,14 @@ export function runLesson(root, o) {
   words.setAttribute('aria-live', 'polite');
   const acts = el('div', 'learn-acts');
   bar.append(line, closeBtn(() => finish(), 'learn-x', 'Выйти из урока'), num, words, acts);
-  layer.append(look, bar, ring);
+  layer.append(look, bar, ring, point);
   // внутри листа: там живут краски облика; касания полосы до жеста шторок не доходят
   for (const n of ['touchstart', 'touchmove', 'touchend']) layer.addEventListener(n, (e) => e.stopPropagation());
   (root.closest('.skin-on') || root.querySelector('.skin-on') || root).append(layer);
 
   const seek = (/** @type {import('./steps.js').Where | undefined} */ w) => {
     if (!w) return null;
-    const e = typeof w === 'string' ? [...document.querySelectorAll(w)].find(shown) : w();
+    const e = typeof w === 'string' ? [...document.querySelectorAll(w)].find(shown) : w(did);
     return e && shown(e) ? e : null;
   };
   const find = (/** @type {Step} */ s) => seek(s.at);
@@ -103,9 +117,38 @@ export function runLesson(root, o) {
     // полоса там, где свободнее: сверху или снизу от нужного места; у жеста без места — где удобнее шагу
     const need = r ? (r.top - top > top + h - r.bottom ? 'top' : 'bottom') : step.side || 'bottom';
     if (live && layer.dataset.side !== need) layer.dataset.side = need;
-    const go = acts.querySelector('.go-gold');
-    hug(look, step.act === 'drag' ? seek(step.to) : step.act ? null : target, 3);
-    hug(ring, step.act ? target : go, 4);
+    const go = acts.querySelector('.learn-next');
+    const does = !!step.act && !praised;
+    hug(look, step.act === 'drag' ? seek(step.to) : does ? null : target, 4);
+    hug(ring, does ? target : go, 4);
+    layer.classList.toggle('is-telling', !does && !!r);
+    const s = step.sign ? target?.querySelector(step.sign) : null;
+    aim(live && step.act !== 'swipe' ? (s && shown(s) ? s.getBoundingClientRect() : r) : null);
+  };
+  /** Стрелка стоит у места со стороны полосы, а тесно там — с другой свободной. @param {DOMRect | null} r */
+  const aim = (r) => {
+    const on = !!r && r.width > 0;
+    const b = bar.getBoundingClientRect();
+    if (!on || !r) { point.classList.remove('is-on'); return; }
+    const mx = Math.min(Math.max(r.left + r.width / 2, 18), innerWidth - 18), my = r.top + r.height / 2;
+    const up = layer.dataset.side === 'top';
+    const at = {
+      up: { x: mx, y: r.bottom + GAP, free: (up ? innerHeight : b.top) - r.bottom },
+      down: { x: mx, y: r.top - GAP, free: r.top - (up ? b.bottom : 0) },
+      left: { x: r.right + GAP, y: my, free: innerWidth - r.right },
+      right: { x: r.left - GAP, y: my, free: r.left },
+    };
+    const order = /** @type {(keyof typeof at)[]} */ ([...(r.width < 40 && !target?.closest('.ft-card, .num-t') ? ['left', 'right'] : []), ...(up ? ['down', 'up'] : ['up', 'down']), 'left', 'right']); // у монеты сбоку: снизу и сверху имена плиток
+    const way = order.find((k) => at[k].free >= ARROW + GAP + 2) || order[0];
+    point.dataset.way = way;
+    if (!point.classList.contains('is-on')) { // вылетает из полосы: оттуда, где о месте сказано
+      point.style.transition = 'none';
+      point.style.transform = `translate(${b.left + b.width / 2}px, ${up ? b.bottom - 20 : b.top + 20}px)`;
+      void point.offsetWidth;
+      point.style.transition = '';
+      point.classList.add('is-on');
+    }
+    point.style.transform = `translate(${at[way].x}px, ${at[way].y}px)`;
   };
   requestAnimationFrame(place);
 
@@ -123,10 +166,40 @@ export function runLesson(root, o) {
     layer.dataset.long = step.long ? '1' : '';
     num.textContent = `шаг ${i + 1} из ${steps.length}`;
     line.style.transform = `scaleX(${(i + 1) / steps.length})`;
-    words.replaceChildren(el('b', 'learn-say', step.say));
-    if (step.more) words.append(el('span', 'learn-more', step.more));
-    acts.replaceChildren();
-    if (!step.act) acts.append(goldBtn('Дальше', () => next()));
+    tell(word(step.say), word(step.more), note);
+    note = '';
+    acts.replaceChildren(...(step.act ? [] : [further(() => next())]));
+  };
+  /** Слова полосы. @param {string} say @param {string} more @param {string} [own] что игрок только что сделал по-своему */
+  const tell = (say, more, own) => {
+    words.replaceChildren(...(own ? [el('span', 'learn-own', own)] : []), el('b', 'learn-say', say), ...(more ? [el('span', 'learn-more', more)] : []));
+  };
+  const further = (/** @type {() => void} */ f) => softBtn('Дальше', f, 'learn-next');
+
+  /** Вписано своё: годится — подкрепить, не годится — подсказать. true — предложенное слово в слово, можно идти дальше. */
+  let saidOf = '';
+  const written = () => {
+    const f = /** @type {HTMLInputElement | null} */ (target), v = f?.value.trim() || '';
+    const mine = !!v && v === pen.v;
+    if (mine && Date.now() - pen.at < (same(v, step.text) ? 400 : 900)) return false; // ещё пишет
+    if (mine && same(v, step.text)) { did.typed = v; return true; }
+    const no = mine ? step.ok?.(v) ?? '' : '';
+    const key = mine ? `${v}|${no}` : '';
+    if (key === saidOf) return false;
+    saidOf = key;
+    praised = mine && !no;
+    layer.dataset.act = praised ? 'read' : 'type';
+    layer.dataset.own = praised ? '1' : '';
+    if (praised) {
+      did.typed = v;
+      tell(`Получилось: вы вписали «${v.length > 28 ? `${v.slice(0, 27).trim()}…` : v}»`, word(step.won) || 'Предлагали другое, но важно само действие, и вы его уже сделали. Дальше пойдём с вашим.');
+      acts.replaceChildren(further(() => { did.typed = f?.value.trim() || v; next(); }));
+      sit('is-in');
+    } else {
+      tell(word(step.say), no || word(step.more));
+      acts.replaceChildren();
+    }
+    return false;
   };
 
   /** Начать шаг: дождаться, пока его место появится и перестанет двигаться. */
@@ -134,7 +207,10 @@ export function runLesson(root, o) {
     const mine = ++run;
     tapped = false;
     live = false;
+    praised = false;
+    saidOf = '';
     layer.dataset.act = 'wait';
+    layer.dataset.own = '';
     bar.classList.remove('is-on');
     step = steps[i];
     /** @type {DOMRect | null} */ let was = null;
@@ -142,6 +218,8 @@ export function runLesson(root, o) {
     for (let k = 0; ; k++) {
       if (dead || mine !== run) return;
       if (k > 5 && steps[i].skip?.()) { next(); return; }
+      if (k > 5 && already()) return;
+      if (k === LOST) lost();
       if (!step.at) break;
       target = find(step);
       if (target) {
@@ -157,24 +235,36 @@ export function runLesson(root, o) {
       await wait(70);
     }
     if (!step.at) { target = null; await wait(260); }
-    if (dead || mine !== run) return;
+    if (dead || mine !== run || already()) return;
     live = true;
     paint();
     sit('is-in');
     bar.classList.add('is-on');
     while (!dead && mine === run) {
-      if (step.act && isDone()) { next(); return; }
+      if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) { next(); return; }
       await wait(80);
     }
   }
-  const isDone = () => {
-    if (step.done) return step.done();
-    if (step.act === 'type') return /** @type {HTMLInputElement | null} */ (target)?.value.trim().toLowerCase() === (step.text || '').toLowerCase();
-    return tapped;
+  /** Нужное уже сделано до того, как урок о нём попросил: сказать об этом и идти дальше. */
+  const already = () => {
+    if (!step.act || !step.done?.()) return false;
+    note = 'Это вы уже сделали сами.';
+    layer.dataset.ahead = `${i + 1}`;
+    next();
+    return true;
+  };
+  /** Места шага нет слишком долго: лист ушёл не туда. Не держать игрока перед пустым экраном. */
+  const lost = () => {
+    layer.dataset.side = 'bottom';
+    tell('Лист ушёл в сторону от урока', 'Такое бывает. Начните урок сначала: ваш собственный герой при этом не меняется.');
+    acts.replaceChildren(softBtn('К списку', () => finish()), goldBtn('Начать сначала', () => finish(lesson), 'learn-next'));
+    bar.classList.add('is-on');
   };
 
   function next() {
     if (dead) return;
+    // дописал: клавиатура уходит и больше не закрывает лист
+    if (step.act === 'type') /** @type {HTMLElement | null} */ (target)?.blur();
     i += 1;
     if (i >= steps.length) { over(); return; }
     begin();
@@ -187,9 +277,16 @@ export function runLesson(root, o) {
     if (t && layer.contains(t)) return;
     // кубик в руке («Бросаю сам») бросают и между шагами
     if (!live && t?.closest('.r2-layer')) return;
-    const on = live && !!step.act && !!t && !!target && (target === t || target.contains(t));
+    const main = !!t && !!target?.contains(t);
+    const own = live && !main && t ? step.or?.().find((x) => x.contains(t)) : undefined;
+    const on = live && !!step.act && (main || !!own);
     if (e.type === 'click') {
-      if (on) { tapped = true; return; }
+      if (on) {
+        tapped = true;
+        did.pick = own ? step.name?.(own) || nameOf(own) : step.or ? '' : did.pick;
+        if (own) note = `Вы выбрали своё: «${did.pick}». Так тоже верно.`;
+        return;
+      }
       if (live && step.act && MOVES.has(step.act)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -206,9 +303,17 @@ export function runLesson(root, o) {
   // урок закрывают и клавишей: без неё на компьютере полоса ловила бы внимание зря
   const key = (/** @type {KeyboardEvent} */ e) => {
     if (e.key === 'Escape') { e.stopImmediatePropagation(); finish(); return; }
+    // «Готово» на клавиатуре: дописал. Дело делает кнопка листа, о ней следующий шаг
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); e.stopImmediatePropagation(); pen.at = 0; return; }
     if (!(e.target instanceof Element && (e.target.matches('input, textarea') || layer.contains(e.target)))) { e.stopImmediatePropagation(); }
   };
   window.addEventListener('keydown', key, true);
+  const wrote = (/** @type {Event} */ e) => {
+    if (!e.isTrusted || !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) return;
+    pen.v = e.target.value.trim();
+    pen.at = Date.now();
+  };
+  window.addEventListener('input', wrote, true);
 
   // ── конец урока ──
   function over() {
@@ -223,7 +328,7 @@ export function runLesson(root, o) {
     words.replaceChildren(el('b', 'learn-say', 'Теперь вы это умеете'), el('span', 'learn-more', lesson.can));
     acts.replaceChildren(softBtn('К списку', () => finish()));
     const nx = o.next;
-    if (nx) acts.append(goldBtn('Следующий урок', () => finish(nx)));
+    if (nx) acts.append(goldBtn('Следующий урок', () => finish(nx), 'learn-next'));
     bar.classList.add('is-on', 'is-over');
     sit('is-in');
   }
@@ -233,6 +338,7 @@ export function runLesson(root, o) {
     run++;
     for (const n of EV) window.removeEventListener(n, guard, { capture: true });
     window.removeEventListener('keydown', key, true);
+    window.removeEventListener('input', wrote, true);
     layer.remove();
     giveBack();
   }
@@ -243,8 +349,20 @@ export function runLesson(root, o) {
   }
 
   begin();
-  return { stop, get target() { return target; } };
+  return { stop, get target() { return target; }, get others() { return live ? (step.or?.() || []).filter((e) => e !== target && !target?.contains(e)) : []; } };
 }
+
+/** Стрелка-указатель: величина, зазор до места; сколько раз по 70 мс ждать место, прежде чем сказать, что лист ушёл в сторону. */
+const ARROW = 38, GAP = 5, LOST = 100;
+/** Острие в точке (0, 0), смотрит вверх; поворачивает learn.css. */
+function arrow() {
+  const s = el('span', 'learn-arrow');
+  s.innerHTML = '<svg viewBox="-16 0 32 38" aria-hidden="true"><path d="M0 1.5 L13.5 17 H6 V36 H-6 V17 H-13.5 Z"/></svg>';
+  return s;
+}
+const same = (/** @type {string} */ a, /** @type {string | undefined} */ b) => a.toLowerCase() === (b || '').toLowerCase();
+/** Как назвать выбранное: имя плитки или её слова. @param {Element} e */
+const nameOf = (e) => wordsOf(e.querySelector('.ft-card-nm, .num-lt') || e).slice(0, 40);
 
 /** Поставить плитки первыми на своих местах «Боя». @param {any} hero @param {string[]} keys @param {any} rules */
 function putFirst(hero, keys, rules) {
