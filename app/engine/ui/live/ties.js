@@ -9,60 +9,38 @@
 //  «Отменить» — стрелка кнопки прокручивается назад, и от неё, как от оси часов, идёт стрелка назад: где прошла, там
 //    лист уже прежний. Короткая: нажимают её часто.
 
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
+import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
 import { onMeGroup } from '../onme-groups.js';
-import { sceneOf, world, start } from './holds/index.js';
+import { hold } from './panel.js';
 
-const NOW = '.ft-now';
+const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 
 /** @type {import('./live.js').Effect} */
 export const focusOn = {
   id: 'ties.focus',
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
-  pre: ({ app }) => oldParts(app, NOW),
-  post: ({ app, rules, cmds }, { id }, was) => {
-    const h = holdParts(app, was, NOW), now = seen(app, NOW);
+  pre: ({ app }) => oldParts(app, SPENT),
+  post: ({ app, rules, cmds, tap }, { id }, was) => {
+    const h = holdParts(app, was, SPENT), now = seen(app, NOW);
     if (!now) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, p = S.at(/** @type {Element} */ (seen(app, NOW))), c = { x: p.l + 18, y: p.y }, R = [15, 10, 4.5];
-      const scene = sceneOf(id, rules), w = scene && sheetWorld(S, app, [id, ...cmds.map((/** @type {any} */ x) => x.act)], c), play = scene && w ? scene(w) : null;
-      const T0 = play ? play.ms - 60 : 0;
-      const LOCK = [330, 430, 540].map((x) => x + T0), END = Math.max(T0 + 820, play && w ? start(w, play, 0) : 0);
-      let n = 0;
-      S.run((t) => {
-        LOCK.forEach((T, i) => {
-          const at = T0 + 30 + i * 60, q = inn(part(t, at, T), 1.7), a = part(t, at, at + 130) * (1 - part(t, T0 + 640, T0 + 800));
-          if (a <= 0) return;
-          const r = mix(S.h * .62, R[i], q), gap = (1 - q) * 1.5, spin = (1 - q) * (i % 2 ? -4 : 4);
-          for (const [lw, col] of /** @type {const} */ ([[mix(9, 4.4, q), 'rgba(18, 13, 21, .45)'], [mix(3.4, 2.2, q), '#9fe3cf']])) { g.globalAlpha = a * mix(.5, 1, q); g.strokeStyle = col; g.lineWidth = lw; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(c.x, c.y, r, spin + k * 2.094 + gap / 3, spin + (k + 1) * 2.094 - gap / 3); g.stroke(); } }
-          g.globalAlpha = 1;
-        });
-        if (n < 3 && t >= LOCK[n]) {
-          if (n === 0) h.drop();
-          const tile = seen(app, NOW);
-          press(S, tile, .35 + n * .2);
-          if (n === 2) { warm(S, tile); shove(S, p, { push: 6, far: 120, skip: (x) => x === tile }); for (let i = 0; i < 14; i++) { const a = rnd(0, 6.28), v = rnd(50, 180); S.crumb(c.x, c.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.5, 1.2) }); } }
-          n++;
-        }
-        return t < END;
-      });
+      const S = stage(app, { end: h.drop }), row = () => seen(app, NOW), p = S.at(/** @type {Element} */ (row())), host = /** @type {HTMLElement} */ (seen(app, '.sheet-pane'));
+      hold({ S, g: S.g, host, tile: pressed(app, [id, ...cmds.map((/** @type {any} */ x) => x.act)]) || pressed(app, [tap || '']) || /** @type {HTMLElement} */ (row()), h, d: { kind: 'hold', id }, rules, seat: { n: row, x: p.l + 18, y: p.y, sign: '.ft-conc-g' } });
     } };
   },
 };
 
 /**
- * Лист как место, где заклинание случится. Закон один везде (Алексей 2026-12-26): всё происходит с плиткой, которой его
- * наложили, и с её соседями. Плитки сейчас не видно (наложили из другого окна) — с плиткой «Держу». Разница только в
- * том, куда сходятся кольца: на листе знак живёт в «Держу», в шторке — в самой плитке.
- * @param {import('./kit.js').Stage} S @param {HTMLElement} app @param {string[]} ids имя заклинания и вещи, из которой оно вышло @param {{x: number, y: number}} c
+ * Плитка, которой это сделали, если она сейчас видна на листе: всё происходит с ней и с её соседями (закон Алексея
+ * 2026-12-26, один везде). Наложили из другого окна, плитки не видно — null, тогда всё происходит со строкой «Держу».
+ * @param {HTMLElement} app @param {string[]} ids имя заклинания и вещи, из которой оно вышло @returns {HTMLElement | null}
  */
-function sheetWorld(S, app, ids, c) {
-  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+export function pressed(app, ids) {
+  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
   const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
-  const me = /** @type {HTMLElement} */ ([...app.querySelectorAll(q)].find(open) || seen(app, NOW));
-  return world(S, { view: { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 }, els: tiles(app), from: me, me, c });
+  return q ? /** @type {HTMLElement | null} */ ([...app.querySelectorAll(q)].find(open) || null) : null;
 }
 
 /** @type {import('./live.js').Effect} */

@@ -4,7 +4,7 @@ import { web, fog, vines, faerie, moon, pattern, force, sleet } from './field.js
 import { unseen, haste, fly, bless, quarry, hold, guide, sense } from './body.js';
 import { friends, trueStrike, resistance, bane, retreat, ward, image, hex, faith, favor, heroism, laughter, fright, duel, searing, snare } from './first.js';
 
-export { world, start } from './world.js';
+export { world, start, ghosts } from './world.js';
 /** @typedef {import('./world.js').Scene} Scene */
 
 /** @type {Record<string, Scene>} */
