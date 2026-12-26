@@ -47,7 +47,9 @@ test('палец: попал, промолчала, закрыта, прицел
     <button id="mute" style="top:100px" ontouchend="event.preventDefault()">Молчу</button>
     <button id="under" style="top:180px">Спрятана</button><div style="position:absolute;left:0;top:170px;width:390px;height:80px;background:#ccc"></div>
     <button style="top:300px;left:300px">За краем</button>`);
+  await f.page.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button id="mid" style="top:300px;left:100px;height:100px" onclick="this.remove()">Середина</button>'); });
   assert.match(await f.steps.calibrate(), /0,50/);
+  assert.equal(await f.page.locator('#mid').count(), 1, 'прицел не должен ничего нажимать в самом приложении');
   assert.match(await f.steps.one('tap Бросить'), /палец на button#ok.*нажалось.*экран ответил/);
   assert.match(await f.steps.one('tap Молчу'), /КНОПКА ПРОМОЛЧАЛА.*НИЧЕГО НЕ ИЗМЕНИЛОСЬ/);
   assert.match(await f.steps.one('tap Спрятана'), /закрыт сверху: div/);

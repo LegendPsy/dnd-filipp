@@ -49,7 +49,7 @@ export async function http(method, url, body, ms = 60000) {
   /** @type {any} */ let j = {};
   try { j = JSON.parse(text); } catch { /* пустой ответ */ }
   if (status >= 400 || j?.value?.error) throw new Error(`${method} ${new URL(url).pathname}: ${status} ${j?.value?.message ?? j?.value?.error ?? ''}`.slice(0, 600));
-  return j.value ?? j;
+  return 'value' in j ? j.value : j;
 }
 
 /** Путь из адреса; у пустых страниц путь пустой. @param {string} [url] */

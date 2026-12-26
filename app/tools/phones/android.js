@@ -6,6 +6,7 @@ const SDK = process.env.ANDROID_HOME ?? '/usr/local/lib/android/sdk';
 // Видеокарты на машине нет, рисует процессор. С 'swiftshader_indirect' эмулятор падал, как только лист начинал рисовать кубики.
 const GPU = 'swangle_indirect';
 const CDP = 'http://127.0.0.1:9222';
+const NO = /^(нет, спасибо|no,? thanks)$/i;
 
 /** @param {import('./devices.js').Device} dev @param {{dir: string, base: string, log: (s: string) => void, block: string[]}} o */
 export async function makeAndroid(dev, o) {
@@ -155,7 +156,7 @@ export async function makeAndroid(dev, o) {
       const l = label.toLowerCase().split('|');
       const n = /** @type {any} */ (await until('системная кнопка «' + label + '»', 20000, async () => {
         const all = await nodes();
-        const no = all.find((x) => /^(нет, спасибо|no,? thanks)$/i.test(x.label)); // Chrome некстати предлагает уведомления
+        const no = all.find((x) => NO.test(x.label));
         if (no && !l.includes(no.label.toLowerCase())) { await sh(`input tap ${Math.round(no.x)} ${Math.round(no.y)}`); return false; }
         return all.find((x) => l.includes(x.label.toLowerCase())) ?? all.find((x) => l.some((t) => x.label.toLowerCase().includes(t)));
       }));
@@ -200,6 +201,11 @@ export async function makeAndroid(dev, o) {
       const f = rec.file; rec = null; return f;
     },
     async logs() { const l = console_; console_ = []; return l; },
+    /** Убрать с дороги окно Chrome «включите уведомления»: оно выскакивает при первом открытии и закрывает страницу. */
+    async clear() {
+      const no = (await nodes()).find((x) => NO.test(x.label));
+      if (no) { await sh(`input tap ${Math.round(no.x)} ${Math.round(no.y)}`); await wait(800); }
+    },
     /** Команда самой системе. @param {string} line */
     sys: (line) => sh(line, true),
     cdp, sh, adb,
