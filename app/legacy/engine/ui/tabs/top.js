@@ -157,11 +157,15 @@ function lvlLine(ctx) {
     return line;
 }
 export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
-export function saveWords(st) {
+export function saveWords(st, phone = true) {
+    if (!phone)
+        return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
     if (st === 'same')
         return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
     if (st === 'waiting')
         return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
+    if (st === 'refused')
+        return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
     return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 export function settingsSheet(ctx) {
@@ -210,14 +214,14 @@ function saveBlock(save) {
     const wrap = el('div', 'set-save');
     const line = el('p', 'set-status');
     const paint = () => {
-        const st = save.status().server;
-        line.dataset.st = st;
-        line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
+        const { server: st, phone } = save.status();
+        line.dataset.st = phone ? st : 'waiting';
+        line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st, phone)));
     };
     paint();
     wrap.append(partHead('Сохранение', { s: true }), line);
     const st = save.status().server;
-    if (st === 'waiting')
+    if (st === 'waiting' || st === 'refused')
         save.flush().catch(() => { }).finally(() => { if (line.isConnected)
             paint(); });
     if (st === 'none')

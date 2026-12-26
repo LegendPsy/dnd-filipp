@@ -6,6 +6,7 @@ import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
+import { makePost } from '../store/post.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { makeLearn } from './learn/host.js';
@@ -51,12 +52,26 @@ export async function openSheet(root, id) {
     if (!s)
         return false;
     bindPage(s, window);
+    const api = makeParty();
+    let post = null;
+    function postNow() {
+        if (!s || s.readonly || s.mode !== 'play') {
+            post === null || post === void 0 ? void 0 : post.stop();
+            post = null;
+        }
+        else if (!post) {
+            post = makePost({ api, hero: s.id, store: { journal: () => s.journal, box: () => s.box(), write: (j, box) => s.commit(j, box) } });
+            bindPage(post, window);
+        }
+        return post || undefined;
+    }
     function show(tab) {
         if (!s)
             return null;
+        const { hero, num } = s.journal;
         return mountSheet(root, {
-            hero: s.journal.hero, rules, learn, ...(tab ? { tab, journal: s.journal } : {}), onStep: (j) => s.commit(j),
-            party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
+            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
             save: {
                 id: s.id,
                 link: () => s.link(location.origin + location.pathname),
