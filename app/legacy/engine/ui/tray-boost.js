@@ -540,6 +540,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
             text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
             osrc: view.src,
             patch,
+            ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),
             ...((alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.reroll' && ((_k = r1.out) === null || _k === void 0 ? void 0 : _k.empowered) ? { pick: { max: r1.out.empowered.max, of: cur.id || cur.act || cur.with } } : {}),
         }];
 }

@@ -65,7 +65,7 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -2027,7 +2027,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
         compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v)));
         return;
     }
-    if (no.need.dmg || no.need.spells || isLongWords(no.need)) {
+    if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) {
         wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v)));
         return;
     }

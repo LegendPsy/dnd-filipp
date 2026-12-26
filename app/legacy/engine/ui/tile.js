@@ -687,6 +687,7 @@ export function actTile(a, onTap, o = {}) {
     card.dataset.cost = cost;
     return card;
 }
+export const allDmg = (ids) => ids.length > 0 && ids.every((id) => typeof id === 'string' && Object.hasOwn(DAMAGE, id));
 export const dmgTile = (type, onTap) => tileEl({ kind: 'opt', id: type, n: DAMAGE[(type)] || type, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: type }, onTap);
 export function freeTile(n, what, onTap, cls) {
     const b = tileEl({ kind: 'free', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap || (() => { }), { cls: 'is-free' + (cls ? ' ' + cls : '') });
