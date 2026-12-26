@@ -10,7 +10,7 @@ import { el, say } from './tabs/parts.js';
 import { stepBtn, deedBtn, softBtn } from './kit.js';
 import { notice } from './ask-box.js';
 import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
-import { tileEl, tileOf, wayTile, dmgTile } from './tile.js';
+import { tileEl, tileOf, wayTile, dmgTile, allDmg } from './tile.js';
 import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow, stepLine } from './fields.js';
@@ -106,7 +106,7 @@ export function wordsAsk(ctx, out, no, go) {
   let card = null;
   const take = (/** @type {string} */ v) => { if (card) card.run(() => go(v)); else go(v); };
   // вид урона — плитками со знаком и цветом вида, словами их не различить на глаз
-  const body = no.need.dmg ? settle(tray('ask.words', no.need.from.map((/** @type {string} */ v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v, ...(no.need.spells ? { lvl: ctx.rules.spells.get(v)?.lvl ?? 0 } : {}) })), [], take);
+  const body = no.need.dmg || allDmg(no.need.from) ? settle(tray('ask.words', no.need.from.map((/** @type {string} */ v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v, ...(no.need.spells ? { lvl: ctx.rules.spells.get(v)?.lvl ?? 0 } : {}) })), [], take);
   out.replaceChildren();
   if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
   else out.append(el('b', '', no.n), body);

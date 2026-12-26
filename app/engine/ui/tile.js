@@ -776,6 +776,9 @@ export function actTile(a, onTap, o = {}) {
   return card;
 }
 
+/** Все варианты выбора — виды урона: такой список показывают плитками вида, а не словами. @param {any[]} ids */
+export const allDmg = (ids) => ids.length > 0 && ids.every((id) => typeof id === 'string' && Object.hasOwn(DAMAGE, id));
+
 /** Вид урона, который выбирают или уже выбрали: главная плитка с его знаком и цветом. @param {string} type @param {() => void} onTap */
 export const dmgTile = (type, onTap) => tileEl({ kind: 'opt', id: type, n: DAMAGE[/** @type {keyof typeof DAMAGE} */ (type)] || type, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: type }, onTap);
 

@@ -32,7 +32,7 @@ import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
 import { optionPicker, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
-import { tileOf, tileEl, freeTile } from './tile.js';
+import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
 import { descSheet, hasDesc, nameTag } from './desc.js';
@@ -458,7 +458,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Плитка выбранного для гнезда. @param {Question} q @param {string} oid @param {() => void} tap */
   function chosenTile(q, oid, tap) {
     const rec = q.data?.from?.spells ? ctx.rules.spells.get(oid) : null;
-    const t = tileEl(tileOf(ctx, rec ? { kind: 'book', rec } : { kind: 'opt', id: oid, n: optN(q, oid), gist: '' }), tap, { lit: true, cls: 'lv-got' });
+    const tile = tileOf(ctx, rec ? { kind: 'book', rec } : { kind: 'opt', id: oid, n: optN(q, oid), gist: '' });
+    const t = tileEl(allDmg([oid]) && !rec ? { ...tile, dmg: oid } : tile, tap, { lit: true, cls: 'lv-got' });
     t.dataset.id = oid;
     return t;
   }
