@@ -225,11 +225,13 @@ export function swarm(n, k, from) {
     step(g, t, aim, { pull = 60, wag = 420, size, born } = {}) {
       const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t;
       for (let left = dt; left > 0; left -= .017) { const d = Math.min(.017, left), dr = Math.max(0, 1 - 7 * d); for (const b of all) { if (born && t < born(b.i)) continue; const [X, Y] = aim(b), w = t / 90 * b.v; b.vx = b.vx * dr + ((X - b.x) * pull + Math.sin(w + b.p) * wag * 3) * d * b.v; b.vy = b.vy * dr + ((Y - b.y) * pull + Math.cos(w * 1.3 + b.p) * wag * 3) * d * b.v; b.x += b.vx * d; b.y += b.vy * d; } }
-      const see = all.filter((b) => !born || t >= born(b.i)), R = (/** @type {any} */ b) => 3.5 * k * b.v * (size ? size(b) : 1);
+      const see = all.filter((b) => !born || t >= born(b.i)), R = (/** @type {any} */ b) => 4.7 * k * b.v * (size ? size(b) : 1);
       const pass = (/** @type {string} */ col, /** @type {(b: any, r: number, a: number) => void} */ f, /** @type {any[]} */ l = see) => { g.beginPath(); for (const b of l) { const r = R(b); if (r > .3) f(b, r, Math.atan2(b.vy, b.vx)); } g.fillStyle = col; g.fill(); };
       const oval = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {number} */ b, /** @type {number} */ r) => { g.moveTo(x + Math.cos(r) * a, y + Math.sin(r) * a); g.ellipse(x, y, a, b, r, 0, TAU); };
       pass('rgba(232, 250, 226, .5)', (b, r, a) => { const f = .35 + .65 * Math.abs(Math.sin(t / 16 + b.p)); for (const s of [-1, 1]) oval(b.x + Math.cos(a + s * 1.9) * r * .9, b.y + Math.sin(a + s * 1.9) * r * .9, r * 1.1, r * .45 * f, a + s * 2); });
-      pass('#141b12', (b, r, a) => oval(b.x, b.y, r * 1.28, r * .9, a)); pass('#5fae3a', (b, r, a) => oval(b.x - Math.cos(a) * r * .15, b.y - Math.sin(a) * r * .15, r * .95, r * .62, a), see.filter((b) => !b.hue)); pass('#d8a63a', (b, r, a) => oval(b.x - Math.cos(a) * r * .15, b.y - Math.sin(a) * r * .15, r * .95, r * .62, a), see.filter((b) => b.hue));
+      pass('#141b12', (b, r, a) => oval(b.x, b.y, r * 1.28, r * .9, a)); pass('#3f9a4e', (b, r, a) => oval(b.x - Math.cos(a) * r * .15, b.y - Math.sin(a) * r * .15, r * .95, r * .62, a), see.filter((b) => !b.hue)); pass('#d8a63a', (b, r, a) => oval(b.x - Math.cos(a) * r * .15, b.y - Math.sin(a) * r * .15, r * .95, r * .62, a), see.filter((b) => b.hue));
+      // голова и шов надкрылий: без них это листья
+      pass('#141b12', (b, r, a) => { oval(b.x + Math.cos(a) * r * 1.15, b.y + Math.sin(a) * r * 1.15, r * .46, r * .5, a); oval(b.x - Math.cos(a) * r * .2, b.y - Math.sin(a) * r * .2, r * .95, r * .09, a); });
       pass('#f0ffd0', (b, r) => oval(b.x - r * .25, b.y - r * .3, r * .3, r * .16, .4));
     } };
 }

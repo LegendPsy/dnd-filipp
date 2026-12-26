@@ -15,7 +15,9 @@
 //  засада — из-под плитки встаёт высокая трава, плитка опускается в неё; блеснули глаза, трава дрогнула и побежала дорожкой в сторону и
 //    назад; плитка выпрыгивает из неё броском.
 //  убийца врагов — плитка оттягивается, как тетива, и пускает одну тяжёлую стрелу: она проходит насквозь несколько плиток подряд и уходит
-//    за край. В окне броска та же стрела бьёт в к20.
+//за край. В окне броска та же стрела бьёт в к20.
+//  убийца врагов, к урону — стрела уже торчит в соседней плитке; нажатая взлетает над ней и бьёт по хвосту, как молот: стрела входит по
+//    самые перья, от неё расходятся трещины.
 //  стоять против течения — из-за края летит топор; плитка отклоняется ровно настолько, чтобы принять его боком, топор высекает искру и
 //    уходит в соседнюю, застревает в ней, вываливается.
 //  взять спутника — из-за края по верху ряда бежит волк, плитки под лапами проседают; тормозит на нажатой, тычется в неё носом, она качается;
@@ -69,7 +71,11 @@ const TAU = Math.PI * 2;
 /** Остальные плитки. @param {World} w @param {Tile[]} skip */
 const rest = (w, ...skip) => w.list.filter((p) => p.el !== w.me.el && !skip.some((s) => s.el === p.el)).map((p) => p.el);
 /** Элемент едет по формуле f от T0 до T1; в конце он дома. @param {World} w @param {Element} el @param {number} T0 @param {number} T1 @param {(t: number) => Keyframe} f @param {number} [n] */
-const ride = (w, el, T0, T1, f, n = 26) => w.S.move(el, [...Array.from({ length: n }, (_, i) => f(mix(T0, T1, i / n))), { transform: 'none', filter: 'none' }], { delay: T0, duration: T1 - T0, easing: 'linear' });
+const ride = (w, el, T0, T1, f, n = 26) => {
+  // потраченная плитка на листе тусклая и просвечивает: пока она летит, она плотная, к концу снова тусклая
+  const dim = +getComputedStyle(el).opacity, o = (/** @type {number} */ q) => (dim < 1 ? { opacity: `${mix(dim, 1, Math.min(1, q * 8, (1 - q) * 5)).toFixed(2)}` } : {});
+  w.S.move(el, [...Array.from({ length: n }, (_, i) => ({ ...f(mix(T0, T1, i / n)), ...o(i / n) })), { transform: 'none', filter: 'none', ...o(1) }], { delay: T0, duration: T1 - T0, easing: 'linear' });
+};
 /** Горб: 0 → 1 → 0 между a и b. @param {number} t @param {number} a @param {number} b */
 const hump = (t, a, b) => Math.sin(part(t, a, b) * Math.PI);
 /** За плиткой: рисунок виден везде, кроме неё самой. @param {World} w @param {G} g @param {Tile} p @param {() => void} f */
@@ -167,7 +173,7 @@ export const primevalAwareness = timed((w) => {
 /** @type {Way} */
 export const hideInPlainSight = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, N = 8, FULL = 110 + N * 78 + 190, WALK = 1240, END = 1560, KEY = [[-.36, -.2], [.34, .2], [-.1, .22], [.12, -.26], [-.38, .3], [.4, -.24], [.02, 0], [-.22, -.3]];
-  const clod = KEY.map(([x, y], i) => { const n = 11, a = rnd(0, TAU); return { at: 110 + i * 78, X: me.x + x * me.w, Y: me.y + y * me.h, x0: me.x + (x * 1.6 + rnd(-.3, .3)) * me.w, r: me.h * rnd(.4, .52), c: i % 3 === 1 ? ['#5f8a3a', '#9cc466'] : i % 3 ? ['#5b4128', '#8a6741'] : ['#6d4f31', '#9c7a50'], s: rnd(-6, 6), hit: false, p: Array.from({ length: n }, (_, j) => { const b = a + j / n * TAU, z = j % 2 ? rnd(.95, 1.5) : rnd(.6, .85); return [Math.cos(b) * z * 1.35, Math.sin(b) * z * .8]; }).flat() }; });
+  const clod = KEY.map(([x, y], i) => { const n = 14, a = rnd(0, TAU); return { at: 110 + i * 78, X: me.x + x * me.w, Y: me.y + y * me.h, x0: me.x + (x * 1.6 + rnd(-.3, .3)) * me.w, r: me.h * rnd(.4, .52), c: i % 3 === 1 ? ['#5f8a3a', '#9cc466'] : i % 3 ? ['#5b4128', '#8a6741'] : ['#6d4f31', '#9c7a50'], s: rnd(-6, 6), hit: false, p: Array.from({ length: n }, (_, j) => { const b = a + j / n * TAU, z = rnd(.84, 1.2); return [Math.cos(b) * z * 1.35, Math.sin(b) * z * .8]; }).flat() }; });
   const bits = Array.from({ length: 15 }, (_, i) => ({ x: me.l + me.w * (i + rnd(.2, .8)) / 15, y: me.t + me.h * rnd(.12, .88), a: rnd(-1.2, 1.2), s: rnd(5, 9) * k, leaf: i % 3 !== 0, at: 300 + i * 26 }));
   return { ms: END - 40, step(t) {
     const fade = 1 - part(t, WALK + 60, END - 40);
@@ -211,7 +217,7 @@ export const naturesVeil = timed((w) => {
 export const vanish = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, GROW = 280, SINK = 420, LOOK = 520, GO = 700, TURN = 900, HOME = 1080, LAND = 1330, END = 1520, base = me.t + me.h + 5, H = me.h * 1.28, side = v.l + v.w - (me.l + me.w) > me.l - v.l ? 1 : -1, far = Math.min(150 * k, (side > 0 ? v.l + v.w - me.x : me.x - v.l) - 26);
   const R = me.w * .62, l0 = Math.min(me.x - R, me.x + side * far - 40), l1 = Math.max(me.x + R, me.x + side * far + 40), N = Math.round((l1 - l0) / (4.4 * k));
-  const all = Array.from({ length: N }, (_, i) => ({ x: l0 + (l1 - l0) * (i + rnd(.1, .9)) / N, h: rnd(.72, 1.08), b: rnd(-9, 9), p: rnd(0, 6), c: i % 3 })), C = ['#54803a', '#76a748', '#3a5f2d'];
+  const all = Array.from({ length: N }, (_, i) => ({ x: l0 + (l1 - l0) * (i + rnd(.1, .9)) / N, h: rnd(.72, 1.08), b: rnd(-9, 9), p: rnd(0, 6), y: rnd(-5, 4), c: i % 3 })), C = ['#54803a', '#76a748', '#3a5f2d'];
   /** Где в траве идёт тот, кто спрятался. @param {number} t */
   const sly = (t) => me.x + side * far * (both(part(t, GO, TURN)) - both(part(t, TURN, HOME)));
   let up = false, land = false;
@@ -223,11 +229,11 @@ export const vanish = timed((w) => {
     /** @type {Path2D[]} */ const lay = [new Path2D(), new Path2D(), new Path2D()];
     for (const b of all) {
       const home = both(clamp((R - Math.abs(b.x - me.x)) / (R * .3))), d = b.x - X, trail = run * Math.exp(-((d / (34 * k)) ** 2)) * .72, h = H * b.h * Math.max(home * open, trail); if (h < 2) continue;
-      const lean = b.b * k + Math.sin(t / 170 + b.p) * 4 + Math.sign(d || 1) * run * 20 * k * Math.exp(-((d / (30 * k)) ** 2)) + Math.sign(b.x - me.x) * 26 * k * burst * home, q = h / (H * b.h), z = 2.7 * k, p = lay[b.c]; p.moveTo(b.x - z, base); p.quadraticCurveTo(b.x - z * .5 + lean * .25, base - h * .6, b.x + lean * q, base - h); p.quadraticCurveTo(b.x + z + lean * .25, base - h * .55, b.x + z, base); p.closePath();
+      const lean = b.b * k + Math.sin(t / 170 + b.p) * 4 + Math.sign(d || 1) * run * 20 * k * Math.exp(-((d / (30 * k)) ** 2)) + Math.sign(b.x - me.x) * 26 * k * burst * home, q = h / (H * b.h), z = 2.7 * k, p = lay[b.c], y = base + b.y * k; p.moveTo(b.x - z * .4, y); p.quadraticCurveTo(b.x - z + lean * .25, y - h * .55, b.x + lean * q, y - h); p.quadraticCurveTo(b.x + z + lean * .25, y - h * .5, b.x + z * .4, y); p.closePath();
     }
     lay.forEach((p, i) => { g.strokeStyle = '#16210f'; g.lineWidth = 1.8; g.stroke(p); g.fillStyle = C[i]; g.fill(p); });
     // из травы смотрят
-    const see = part(t, LOOK - 60, LOOK) * (1 - part(t, HOME - 30, HOME)), wink = 1 - hump(t, LOOK + 60, LOOK + 150); if (see > 0) for (const e of [-1, 1]) { const x = X + side * 3 * k + e * 8 * k, y = base - H * .42, r = 4.4 * k; g.beginPath(); g.moveTo(x - r, y - e * .8); g.quadraticCurveTo(x, y - r * 1.05 * wink * see, x + r, y + e * .8); g.quadraticCurveTo(x, y + r * .95 * wink * see, x - r, y - e * .8); g.closePath(); ink(g, '#ffd75e', 1.6, '#131a0d'); if (wink > .4) { g.fillStyle = '#17140c'; g.beginPath(); g.ellipse(x + side * .8, y, r * .2, r * .55 * wink, 0, 0, TAU); g.fill(); } }
+    const see = part(t, LOOK - 60, LOOK) * (1 - part(t, HOME - 30, HOME)), wink = 1 - hump(t, LOOK + 60, LOOK + 150); if (see > 0) for (const e of [-1, 1]) { const x = X + side * 3 * k + e * 10 * k, y = base - H * .46, r = 6.4 * k; g.beginPath(); g.moveTo(x - r, y - e * .8); g.quadraticCurveTo(x, y - r * 1.05 * wink * see, x + r, y + e * .8); g.quadraticCurveTo(x, y + r * .95 * wink * see, x - r, y - e * .8); g.closePath(); ink(g, '#ffd75e', 1.6, '#131a0d'); if (wink > .4) { g.fillStyle = '#17140c'; g.beginPath(); g.ellipse(x + side * .8, y, r * .2, r * .55 * wink, 0, 0, TAU); g.fill(); } }
     if (run > .4 && often(.35)) F.shard(X + rnd(-14, 14), base - H * rnd(.3, .7), rnd(-60, 60), rnd(-60, 0), rnd(2, 4) * k, LEAFY, { vz: rnd(40, 120), life: rnd(.3, .5) });
     if (!up && t >= HOME) { up = true; for (let i = 0; i < 26; i++) F.shard(me.x + rnd(-.5, .5) * me.w, base - rnd(6, 30), rnd(-190, 190), rnd(-210, -20), rnd(2.6, 5.4) * k, LEAFY, { vz: rnd(60, 280), life: rnd(.4, .8) }); }
     if (!land && t >= LAND) { land = true; shove(S, me, { push: 9, far: 120, list: rest(w) }); }
@@ -256,6 +262,34 @@ export const foeSlayer = timed((w) => {
 });
 
 // ── ОХОТНИК ──
+
+/** @type {Way} */
+export const foeSlayerDmg = timed((w) => {
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 165), STUCK = 210, UP = 430, HIT = 600, HOME = 960, END = 1300, L = 66 * k, low = p.y - L * .85 - me.h < v.t, a = low ? .2 : 1, C = Math.cos(a), D = Math.sin(a), X = p.x + 4, Y = p.y - p.h * .1, far = Math.hypot(X - v.l, Y - v.t) + L * 2;
+  // хвост стрелы: по нему плитка и бьёт
+  const nock = (/** @type {number} */ d) => /** @type {P} */ ([X - C * (L - d), Y - D * (L - d)]), deep = (/** @type {number} */ t) => (t < HIT ? L * .16 : L * (.16 + .62 * out(part(t, HIT, HIT + 70), 2)));
+  const veins = Array.from({ length: 9 }, (_, i) => { const b = i / 9 * TAU + rnd(-.2, .2); return jag(X, Y, X + Math.cos(b) * p.w * rnd(.28, .5), Y + Math.sin(b) * p.h * rnd(.4, .62), 13 * k, 4); });
+  let stuck = false, hit = false, land = false;
+  return { ms: END - 40, begin() {
+    ride(w, me.el, 60, HOME + 170, (t) => {
+      const [nx, ny] = nock(deep(t)), tx = nx - C * me.h * .5 - me.x, ty = ny - D * me.h * .5 - me.y, q = both(part(t, 120, UP)), z = inn(part(t, UP, HIT), 2.2), b = both(part(t, HIT + 70, HOME)), lift = q * (1 - z) * 46 * k + Math.sin(b * Math.PI) * 24 * k, go = q * (1 - b), sq = hump(t, HIT - 10, HIT + 120), l = hump(t, HOME, HOME + 170);
+      return { transform: `translate(${(tx * go - C * lift).toFixed(1)}px, ${(ty * go - lift * Math.max(D, .5) + 4 * l).toFixed(1)}px) rotate(${(-13 * q * (1 - z) + 5 * z * (1 - b)).toFixed(1)}deg) scale(${(1 + .1 * q * (1 - z) + .07 * sq).toFixed(3)}, ${(1 + .1 * q * (1 - z) - .2 * sq - .07 * l).toFixed(3)})`, filter: `brightness(${(1 + .3 * q * (1 - b)).toFixed(2)})` };
+    }, 90);
+  }, step(t) {
+    const heal = part(t, HOME, END - 60), d = deep(t), c = out(part(t, HIT, HIT + 80), 2);
+    if (c > 0 && heal < 1) inside(g, p, () => { for (const l of veins) { const m = Math.max(2, Math.ceil(l.length * c * (1 - heal))); coat(g, () => trace(g, l.slice(0, m)), [[4.6, 'rgba(20, 10, 14, .9)'], [1.7, '#ffb45e']]); } });
+    if (t < STUCK) { const s = (1 - part(t, 40, STUCK)) * far; if (t > 40) { blade(g, (u) => [X - C * (s + L * .4 + (1 - u) * 150 * k), Y - D * (s + L * .4 + (1 - u) * 150 * k)], 0, .98, 7 * k, 'rgba(255, 232, 170, .5)'); g.save(); g.translate(X - C * s, Y - D * s); g.rotate(a); shaft(g, L, 5 * k); g.restore(); } } else if (heal < 1) {
+      // сидит в плитке: видно только то, что ещё не вошло
+      const u = t - STUCK, jar = hit ? 0 : Math.exp(-u / 110) * Math.sin(u / 11) * .13; g.save(); g.globalAlpha = 1 - part(t, HOME + 60, END - 80); g.translate(X, Y); g.rotate(a + jar); g.beginPath(); g.rect(-L * 1.4, -20 * k, L * 1.4 + 1.5, 40 * k); g.clip(); g.translate(d, 0); shaft(g, L, 5 * k); g.restore();
+    }
+    if (!stuck && t >= STUCK) { stuck = true; tug(S, p.el, C * 7, D * 7, 240, 2); for (let i = 7; i--;) chip(w, X, Y, -C * rnd(30, 200) + rnd(-70, 70), -D * rnd(30, 200) + rnd(-70, 70), ['#efe2c0', '#a8864a', '']); }
+    if (!hit && t >= HIT) {
+      hit = true; tug(S, p.el, C * 13, D * 13, 420, -5); shove(S, p, { push: 12, far: 150, list: rest(w, p) }); F.puff('dust', X, Y, 0, -20, 10 * k, 34 * k, .4, { a: .6 });
+      for (let i = 34; i--;) { const b = rnd(0, TAU), z = rnd(90, 430); F.dot('s', X, Y, Math.cos(b) * z, Math.sin(b) * z, { ramp: RAMP.gold, r: rnd(.7, 1.9), life: rnd(.25, .55), fall: 280 }); } for (let i = 9; i--;) chip(w, X, Y, rnd(-240, 240), rnd(-260, 40), ['#efe2c0', '#a8864a', '']);
+    }
+    if (!land && t >= HOME) { land = true; shove(S, me, { push: 5, far: 90, list: rest(w) }); }
+  } };
+});
 
 /** @type {Way} */
 export const standAgainst = timed((w) => {
@@ -381,7 +415,7 @@ export const dreadAmbusher = timed((w) => {
 
 /** @type {Way} */
 export const stalkersFlurry = timed((w) => {
-  const { S, F, me, view: v, k } = w, p = foe(w, 150), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, nx = -dy / D, ny = dx / D, side = Math.sign(dx || 1), SET = 130, MISS = 330, SKID = 470, HIT = 640, HOME = 960, END = 1180;
+  const { S, F, me, k } = w, p = foe(w, 150), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, nx = -dy / D, ny = dx / D, side = Math.sign(dx || 1), SET = 130, MISS = 330, SKID = 470, HIT = 640, HOME = 960, END = 1180;
   const [bx, by] = keep(w, p.x + dx / D * 74 * k + nx * 26, p.y + dy / D * 60 * k + ny * 26, 36), past = { x: bx - me.x, y: by - me.y }, at = (/** @type {number} */ t) => {
     if (t < SET) { const q = both(part(t, 0, SET)); return [-dx / D * 10 * q, -dy / D * 10 * q, 0]; }
     if (t < MISS) { const q = inn(part(t, SET, MISS), 1.4); return [mix(-dx / D * 10, dx + nx * 14, q), mix(-dy / D * 10, dy + ny * 14, q) - Math.sin(q * Math.PI) * 20, side * 10 * q]; }
@@ -395,10 +429,10 @@ export const stalkersFlurry = timed((w) => {
     ride(w, me.el, 0, HOME + 160, (t) => { const [x, y, r] = at(t), b = hump(t, HOME, HOME + 160), c = hump(t, HIT - 20, HIT + 110); return { transform: `translate(${x.toFixed(1)}px, ${(y + 4 * b).toFixed(1)}px) rotate(${r.toFixed(1)}deg) scale(${(1 + .05 * b - .1 * c * Math.abs(dx / D)).toFixed(3)}, ${(1 - .08 * b - .1 * c * Math.abs(dy / D)).toFixed(3)})` }; }, 80);
     if (p.el !== me.el) ride(w, p.el, MISS - 110, END, (t) => { const a = both(part(t, MISS - 110, MISS)) * (1 - both(part(t, SKID, HIT - 60))), u = t - HIT, z = u > 0 ? Math.exp(-u / 170) * Math.cos(u / 38) : 0; return { transform: `translate(${(-nx * 26 * k * a - dx / D * 17 * z).toFixed(1)}px, ${(-ny * 26 * k * a - dy / D * 17 * z).toFixed(1)}px) rotate(${(-side * 7 * a - side * 8 * z).toFixed(2)}deg)`, filter: `brightness(${(1 + (u > 0 ? 1.2 * Math.exp(-u / 80) : 0)).toFixed(2)})` }; }, 60);
   }, step(t) {
-    trail.forEach((n, i) => { const [x, y, r] = at(Math.max(0, t - 34 * (i + 1))), [x1, y1] = at(t), far = Math.hypot(x - x1, y - y1); n.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg)`; n.style.opacity = `${(clamp(far / 26) * (.62 - i * .16)).toFixed(2)}`; n.style.filter = 'brightness(.32) saturate(1.6) hue-rotate(40deg)'; });
+    trail.forEach((n, i) => { const [x, y, r] = at(Math.max(0, t - 34 * (i + 1))), [x1, y1] = at(t), far = Math.hypot(x - x1, y - y1); n.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(1)}deg)`; n.style.opacity = `${(clamp(far / 26) * (.86 - i * .2)).toFixed(2)}`; n.style.filter = 'brightness(.6) saturate(2.6) hue-rotate(20deg)'; n.style.boxShadow = '0 0 0 1.5px #8f6fd6'; });
     if (t > MISS && t < SKID + 30) { const [x, y] = at(t); if (!skid) { skid = true; shove(S, p, { push: 4, far: 80, list: rest(w, p) }); } for (let i = times(1.2); i--;) F.puff('dust', me.x + x + dx / D * me.w * .3, me.y + y + me.h * .4, dx / D * rnd(60, 190) + rnd(-40, 40), dy / D * rnd(60, 190) - 20, 5 * k, rnd(12, 20) * k, rnd(.25, .45), { a: .7 }); }
     if (!hit && t >= HIT) { hit = true; shove(S, p, { push: 11, far: 130, list: rest(w, p) }); const X = p.x + dx / D * p.w * .3, Y = p.y + dy / D * p.h * .4; for (let i = 0; i < 34; i++) { const a = Math.atan2(-dy, -dx) + rnd(-1.3, 1.3), s = rnd(70, 460); F.dot('s', X, Y, Math.cos(a) * s, Math.sin(a) * s, { ramp: i % 3 ? RAMP.steel : [[.4, '#eadcff'], [1, '#6a48b8']], r: rnd(.7, 2), life: rnd(.25, .55), fall: 300 }); } for (let i = 0; i < 7; i++) chip(w, X, Y, -dx / D * rnd(40, 240) + rnd(-90, 90), -dy / D * rnd(40, 240) + rnd(-90, 90), ['#c9bfe0', '#5b4a86', '']); }
-    if (!land && t >= HOME) { land = true; shove(S, me, { push: 5, far: 90, list: rest(w) }); } void v;
+    if (!land && t >= HOME) { land = true; shove(S, me, { push: 5, far: 90, list: rest(w) }); }
   } };
 });
 
@@ -464,7 +498,7 @@ export const planarWarrior = timed((w) => {
     const R = out(part(t, HIT, HIT + 260), 2) * (1 - inn(part(t, SPIN, SNAP), 2.2)), on = part(t, HIT, HIT + 40) * (1 - part(t, SNAP, SNAP + 50));
     twins.forEach((n, i) => { const b = i / 3 * TAU + (t - HIT) / 330 + .5; n.style.transform = `translate(${(Math.cos(b) * 25 * k * R).toFixed(1)}px, ${(Math.sin(b) * 17 * k * R).toFixed(1)}px) rotate(${(Math.sin(b) * 5 * R).toFixed(1)}deg)`; n.style.opacity = `${(on * .95).toFixed(2)}`; });
     if (!hit && t >= HIT) { hit = true; shove(S, p, { push: 6, far: 100, list: rest(w, p) }); COL.forEach((c) => { for (let i = 0; i < 9; i++) { const b = a + rnd(-1.4, 1.4), z = rnd(60, 300); F.dot('s', p.x, p.y, Math.cos(b) * z, Math.sin(b) * z, { ramp: [[.35, '#ffffff'], [1, `rgb(${c})`]], r: rnd(.7, 1.7), life: rnd(.25, .5), fall: 0 }); } }); }
-    if (!snap && t >= SNAP) { snap = true; shove(S, p, { push: 9, far: 120, list: rest(w, p) }); for (let i = 0; i < 27; i++) { const [x, y, nx, ny] = round(p, i / 27, 0), z = rnd(90, 260); F.dot('s', x, y, nx * z * p.w * .5, ny * z * p.h * .5, { ramp: [[.35, '#ffffff'], [1, `rgb(${COL[i % 3]})`]], r: rnd(.7, 1.6), life: rnd(.2, .45), fall: 0 }); } }
+    if (!snap && t >= SNAP) { snap = true; shove(S, p, { push: 9, far: 120, list: rest(w, p) }); for (let i = 0; i < 27; i++) { const [x, y, nx, ny] = round(p, i / 27, 0), z = rnd(90, 260); F.dot('s', x, y, nx * z, ny * z, { ramp: [[.35, '#ffffff'], [1, `rgb(${COL[i % 3]})`]], r: rnd(.7, 1.6), life: rnd(.2, .45), fall: 0 }); } }
   } };
 });
 
@@ -550,7 +584,7 @@ export const beguilingTwist = timed((w) => {
     const seg = (/** @type {boolean} */ bk) => { for (const [lw, col] of /** @type {[number, string][]} */ ([[3, C[2]], [0, C[0]], [-1, C[1]]])) { g.beginPath(); for (let i = i0; i < i1; i++) { if (back[i] !== bk) continue; const [x, y] = way[i], [X, Y] = way[i + 1], a = Math.atan2(Y - y, X - x), nx = -Math.sin(a), ny = Math.cos(a), o = wave(i), O = wave(i + 1); if (lw < 0) { const h = half(i) * .35, H = half(i + 1) * .35; g.moveTo(x + nx * (o + h), y + ny * (o + h)); g.lineTo(X + nx * (O + H), Y + ny * (O + H)); } else { const h = half(i) + lw / 2, H = half(i + 1) + lw / 2; g.moveTo(x + nx * (o + h), y + ny * (o + h)); g.lineTo(X + nx * (O + H), Y + ny * (O + H)); g.lineTo(X + nx * (O - H), Y + ny * (O - H)); g.lineTo(x + nx * (o - h), y + ny * (o - h)); g.closePath(); } } if (lw < 0) { g.strokeStyle = col; g.lineWidth = 1.7 * k; g.lineCap = 'round'; g.stroke(); } else { g.fillStyle = bk && !lw ? C[2] : col; g.fill(); if (!lw) { g.strokeStyle = bk ? C[2] : col; g.lineWidth = .8; g.stroke(); } } } };
     behind(w, g, me, () => behind(w, g, p, () => seg(true))); seg(false);
     if (!on && t >= COME - 40) { on = true; shove(S, me, { push: 4, far: 80, list: rest(w, p) }); }
-    if (!hit && t >= LAND) { hit = true; shove(S, p, { push: 5, far: 90, list: rest(w, p) }); for (let i = 0; i < 24; i++) { const [x, y, nx, ny] = round(p, i / 24, 3); F.dot('s', x, y, nx * p.w * rnd(50, 130), ny * p.h * rnd(50, 130), { ramp: fear ? [[.4, '#d9c8ff'], [1, '#5a3f96']] : RAMP.pink, r: rnd(.7, 1.7), life: rnd(.3, .55), fall: fear ? 120 : -20 }); } }
+    if (!hit && t >= LAND) { hit = true; shove(S, p, { push: 5, far: 90, list: rest(w, p) }); for (let i = 0; i < 24; i++) { const [x, y, nx, ny] = round(p, i / 24, 3); F.dot('s', x, y, nx * (90 + 160 * (i * .618 % 1)), ny * (90 + 160 * (i * .618 % 1)), { ramp: fear ? [[.4, '#d9c8ff'], [1, '#5a3f96']] : RAMP.pink, r: rnd(.7, 1.7), life: rnd(.3, .55), fall: fear ? 120 : -20 }); } }
   } };
 });
 
@@ -680,7 +714,7 @@ export const HOLDS = { 'favored-foe': favoredFoe };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   tireless: [tireless, 1500], 'primeval-awareness': [primevalAwareness, 1600], 'hide-in-plain-sight': [hideInPlainSight, 1640], 'natures-veil': [naturesVeil, 1640], vanish: [vanish, 1600],
-  'foe-slayer': [foeSlayer, 1300], 'foe-slayer-dmg': [foeSlayer, 1300], 'stand-against-the-tide': [standAgainst, 1520],
+  'foe-slayer': [foeSlayer, 1300], 'foe-slayer-dmg': [foeSlayerDmg, 1340], 'stand-against-the-tide': [standAgainst, 1520],
   'rangers-companion-call': [callCompanion, 1600], 'primal-companion-call': [callPrimal, 1640], 'primal-companion-revive': [revivePrimal, 1640],
   'dread-ambusher': [dreadAmbusher, 1520], 'stalkers-flurry': [stalkersFlurry, 1260], 'shadowy-dodge': [shadowyDodge, 1320],
   'detect-portal': [detectPortal, 1700], 'planar-warrior': [planarWarrior, 1410],

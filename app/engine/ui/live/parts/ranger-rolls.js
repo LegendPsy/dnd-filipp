@@ -21,7 +21,7 @@ import { DRAKE, drake, shaft } from './ranger-draw.js';
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
   'ranger-breath'(c) {
-    const { S, m, dice, from } = c, C = DRAKE[m] || DRAKE.fire, s = clamp(S.w * .15, 46, 74), gas = m === 'fire' || m === 'elec', p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, X = clamp(from.x - f * s * 1.1, s * 1.5, S.w - s * 1.5), Y = Math.min(from.y + 4, S.h - 8);
+    const { S, m, dice, from } = c, C = DRAKE[m] || DRAKE.fire, s = clamp(S.w * .18, 56, 86), gas = m === 'fire' || m === 'elec', p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, X = clamp(from.x - f * s * 1.1, s * 1.5, S.w - s * 1.5), Y = Math.min(from.y + 4, S.h - 8);
     carry(c, { trail: .5, hit: .75 }); let end = -1, mouth = /** @type {P} */ ([X, Y]); c.on.push((h) => { end = S.now; S.hop(h.x, h.y, 1.2); S.tray?.thud?.(.7); });
     S.run((t, dt) => {
       if (end < 0 && t > 3000) return false;

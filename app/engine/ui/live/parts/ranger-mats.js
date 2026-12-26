@@ -29,8 +29,8 @@ export const MATS = {
   // ПРИРОДНАЯ ЗАВЕСА: плети ивы свисают в три ряда и качаются, за ними зелёный сумрак
   'natures-veil': {
     gl: `vec3 c=mix(vec3(.02,.07,.05),vec3(.13,.24,.13),u.y*fb(u*1.4+vec2(t*.03,0.))*1.6);
-      for(int i=0;i<3;i++){float q=float(i),k=.44-.08*q,h0=1.-u.y,x=u.x+q*.19+.11*h0*h0*sin(t*.42+q*1.9+floor(u.x)*.3),f=(fract(x/k)-.5)*k,id=floor(x/k)+q*9.;
-      float r=(.09+.03*q),y=u.y*5.2+id*1.7,v=abs(fract(y)-.5),e=smoothstep(r,.0,abs(abs(f)-.055)+v*.1),L=.2+.5*h(vec2(id,3.));
+      for(int i=0;i<3;i++){float q=float(i),k=.62-.1*q,h0=1.-u.y,x=u.x+q*.19+.11*h0*h0*sin(t*.42+q*1.9+floor(u.x)*.3),f=(fract(x/k)-.5)*k,id=floor(x/k)+q*9.;
+      float r=(.13+.04*q),y=u.y*3.4+id*1.7,v=abs(fract(y)-.5),e=smoothstep(r,.0,abs(abs(f)-.085)+v*.1),L=.2+.5*h(vec2(id,3.));
       c=mix(c,mix(vec3(.1,.22,.07),vec3(.36,.52,.2),.28*q+.4*v),e*step(L-.45,u.y));c=mix(c,vec3(.2,.17,.08),smoothstep(.024,.008,abs(f)));}
       return c;`,
     veil: .42, grain: { c: 9, f: 'dash', vx: 120, vy: -40, g: 120 },
@@ -47,10 +47,10 @@ export const MATS = {
   },
   // ПЛАНАРНЫЙ ВОИН: одно и то же место на трёх планах, слои чуть расходятся и сходятся
   'planar-warrior': {
-    gl: `vec3 c=vec3(.03,.03,.07);float d=.09+.075*sin(t*.5);
-      for(int i=0;i<3;i++){float q=float(i),a=q*2.094+t*.17;vec2 p=u+vec2(cos(a),sin(a))*d;vec2 g=vec2(p.x+p.y*.58,p.y*1.155)*1.35;vec2 f=fract(g);
+    gl: `vec3 c=vec3(.03,.03,.07);float d=.13+.05*sin(t*.5);
+      for(int i=0;i<3;i++){float q=float(i),a=q*2.094+t*.17;vec2 p=u+vec2(cos(a),sin(a))*d;vec2 g=vec2(p.x+p.y*.58,p.y*1.155)*.92;vec2 f=fract(g);
       float e=min(min(f.x,1.-f.x),min(min(f.y,1.-f.y),abs(f.x+f.y-1.)*.72));float s=step(1.,f.x+f.y),k=.5+.5*sin(dot(floor(g)+s*.5,vec2(2.3,4.1))+t*.4);
-      vec3 z=i==0?vec3(.95,.24,.36):i==1?vec3(.22,.9,.5):vec3(.28,.5,1.);c+=z*(smoothstep(.09,.0,e)*.42+k*.16);}
+      vec3 z=i==0?vec3(.95,.24,.36):i==1?vec3(.22,.9,.5):vec3(.28,.5,1.);c+=z*(smoothstep(.1,.0,e)*.5+k*.2);}
       return c;`,
     veil: .46, grain: { c: 9, f: 'pane', vx: 170, vy: -90, g: 20 },
   },
@@ -76,8 +76,8 @@ export const MATS = {
   // РОЙ: ПРИКРЫТЬ: жуки ползут по плитке, каждый своей дорогой, спинки зелёные и медные
   'gathered-swarm-cover': {
     gl: `vec3 c=mix(vec3(.04,.06,.03),vec3(.13,.17,.07),fb(u*2.2));
-      for(int i=0;i<11;i++){float q=float(i),v=.045+.03*h(vec2(q,1.)),d=mod(q,2.)*2.-1.,x=mod(q*.77+h(vec2(q,2.))+d*t*v+40.,w+.5)-.25,p=x*2.6+q*1.9,y=.14+.72*h(vec2(q,4.))+.09*sin(p);
-      vec2 o=u-vec2(x,y);float a=atan(.234*cos(p),1.)*d,s=.115+.03*h(vec2(q,6.));if(d<0.)o.x=-o.x;
+      for(int i=0;i<8;i++){float q=float(i),v=.045+.03*h(vec2(q,1.)),d=mod(q,2.)*2.-1.,x=mod(q*1.13+h(vec2(q,2.))+d*t*v+40.,w+.5)-.25,p=x*2.6+q*1.9,y=.14+.72*h(vec2(q,4.))+.09*sin(p);
+      vec2 o=u-vec2(x,y);float a=atan(.234*cos(p),1.)*d,s=.18+.04*h(vec2(q,6.));if(d<0.)o.x=-o.x;
       o=mat2(cos(a),-sin(a),sin(a),cos(a))*o/s;float e=length(o*vec2(.74,1.));vec3 k=mod(q,4.)<.5?vec3(.66,.42,.12):mix(vec3(.16,.42,.12),vec3(.32,.58,.2),h(vec2(q,8.)));
       c=mix(c,vec3(.02,.03,.015),smoothstep(1.15,.92,e));c=mix(c,k,smoothstep(.86,.68,length((o+vec2(.2,0.))*vec2(.84,1.14))));
       c*=1.-.6*smoothstep(.13,.02,abs(o.y))*step(e,.8);c+=smoothstep(.34,.0,length((o+vec2(.3,-.36))*vec2(1.,1.9)))*vec3(.3,.34,.22);}
@@ -88,7 +88,7 @@ export const MATS = {
   'writhing-tide': {
     gl: `vec3 c=mix(vec3(.05,.09,.08),vec3(.2,.3,.24),u.y);
       for(int i=0;i<3;i++){float q=float(i),y=.8-.27*q+.1*sin(u.x*(2.1+.3*q)-t*(.42+.09*q)+q*2.),d=y-u.y;
-      vec2 g=vec2(u.x*4.3-t*(.34+.08*q),d*5.6);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float e=length(f*vec2(.86,1.2)),z=h(floor(g)+q*7.);
+      vec2 g=vec2(u.x*2.7-t*(.24+.06*q),d*3.5);g.x+=.5*mod(floor(g.y),2.);vec2 f=fract(g)-.5;float e=length(f*vec2(.86,1.2)),z=h(floor(g)+q*7.);
       vec3 k=mix(vec3(.1,.26,.08),vec3(.3,.54,.17),z)*(1.-.18*q);if(z>.82)k=vec3(.52,.34,.1);vec3 b=mix(vec3(.02,.04,.015),k*(1.1-d*.8),smoothstep(.5,.38,e));b+=smoothstep(.2,.0,length(f+vec2(.12,.16)))*.16;
       c=mix(c,b,smoothstep(.0,.035,d));c+=smoothstep(.05,.0,abs(d))*vec3(.12,.18,.08);}
       return c;`,
