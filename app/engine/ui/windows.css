@@ -440,7 +440,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-new .ft-top3 .ft-turn-coin { width: var(--top-h); }
 /* номер раунда внизу самой монеты: надписи вместо кнопки справа нет */
 .ft-new .ft-top3 .ft-turn-coin { position: relative; }
-.ft-new .ft-top3 .ft-turn-n { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 1; padding: 0 1px; border-radius: 6px; background: var(--c-bg); font: 600 11px/1.15 var(--f-text); letter-spacing: -.3px; color: var(--c-ink); white-space: nowrap; pointer-events: none; }
+.ft-new .ft-top3 .ft-turn-n { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 1; border-radius: 6px; background: var(--c-bg); font: 500 11px/1.15 var(--f-text); letter-spacing: -.5px; word-spacing: -.5px; color: var(--c-ink); white-space: nowrap; pointer-events: none; }
 .ft-new .ft-top3 .ft-now { align-self: stretch; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; border-radius: 999px; min-width: 0; }
 .ft-new .ft-top3 .ft-now .tile-l { display: none; }
 .ft-new .ft-top3 .ft-now-v { font-size: clamp(12.5px, 3.5vw, 14px); line-height: 1.15; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

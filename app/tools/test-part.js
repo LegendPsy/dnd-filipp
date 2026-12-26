@@ -80,11 +80,17 @@ export const PARTS = {
   'ui-pick': ['tests/ui/pick-places.test.js', 'tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],
   // «Обучение»: каждый урок пройден касанием, четыре экрана (~4 минуты каждый, 2026-12-26)
   'learn-phone': ['tests/ui/learn-phone.test.js', 'tests/ui/learn.test.js'],
+  'learn-phone2': ['tests/ui/learn-phone2.test.js'],
   'learn-small': ['tests/ui/learn-small.test.js'],
+  'learn-small2': ['tests/ui/learn-small2.test.js'],
   'learn-tablet': ['tests/ui/learn-tablet.test.js'],
+  'learn-tablet2': ['tests/ui/learn-tablet2.test.js'],
   'learn-desk': ['tests/ui/learn-desk.test.js'],
+  'learn-desk2': ['tests/ui/learn-desk2.test.js'],
   // и по-своему: игрок вписывает и выбирает не то, что предложено (~3 минуты)
   'learn-own': ['tests/ui/learn-own.test.js'],
+  // самый долгий набор живых эффектов: 59 сцен на трёх экранах (~14 минут, 2026-12-26), остальные ниже, в LIVE
+  'live-more': ['tests/ui/live-more.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
   wide: ['tests/ui/wide.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
@@ -97,7 +103,8 @@ const REST_JOBS = 3;
 /**
  * Живые эффекты: каждая часть общей работы приносит свой файл `live-part-*`, поэтому они собираются сюда сами
  * (иначе за двадцать частей «rest» перестал бы укладываться в 25 минут, 2026-12-26). Станет долго: прибавить машину.
- * Три с 2026-12-26: каждый эффект играется ещё на планшете и компьютере, на двух машинах вышло больше 25 минут.
+ * Три (и свой набор 'live-more') с 2026-12-26: каждый эффект играется ещё на планшете и компьютере,
+ * на двух машинах вышло больше 25 минут.
  */
 export const LIVE = 'live';
 const LIVE_FILE = /^tests\/ui\/live[^/]*\.test\.js$/;
