@@ -22,8 +22,8 @@ import { still } from './glass.js';
 /** @typedef {import('./kit.js').Spot} Spot */
 /** @typedef {{n: HTMLElement | null, was: Spot | null, now: Spot | null, r: number, ring: Spot | null, nums: {t: Text, o: string, z: string}[], bits: Element[], at: number, hit: boolean, show: () => void}} Place изменённое место: n — деталь листа (нет — её до шага не было), was и now — где стояла и где стоит, ring — где лечь ободку, at — миг, когда она сорвётся */
 
-/** Не сравнивать: сама кнопка, строка «Отменено» (на её месте стояло «Ничего не действует»), служебное. */
-const SKIP = '.ft-undo, .ft-round, .ft-now.is-empty, .live-old, .live-fx';
+/** Не сравнивать: сама кнопка, «Ничего не действует», служебное. */
+const SKIP = '.ft-undo, .ft-now.is-empty, .live-old, .live-fx';
 /** Вид детали без размеров и служебных меток. @param {Element} n */
 const faceOf = (n) => n.outerHTML.replace(/ (style|aria-[a-z]+|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
 /** Классы без тех, что ставит подбор места. @param {Element} n */
