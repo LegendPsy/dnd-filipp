@@ -42,8 +42,15 @@ export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   return !!s && !!(s.roll || s.thp);
 };
-/** Плитка дела пропала вместе с ним (рассказанную историю второй раз не рассказать): играет плитка умения, которое его дало. @param {any} rules @param {string} id @returns {string} */
-export const giver = (rules, id) => { for (const [k, x] of rules?.acts || []) if (k !== id && (x.a.eff?.acts || []).some((/** @type {any} */ y) => y.id === id)) return k; return ''; };
+/** Чья плитка играет: своя; пропала вместе с делом (рассказанную историю второй раз не рассказать) — умения, которое его дало; вытеснена тем,
+ * что дело открыло (дубль на «Историях с того света» открывает все двенадцать) — первая из открытых.
+ * @param {HTMLElement} host @param {any} rules @param {string} id @param {string} [own] плитка запаса, если нажали её @returns {string} */
+export const standIn = (host, rules, id, own = id) => {
+  if (tileFor(host, own)) return own;
+  const gives = (/** @type {any} */ x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
+  for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k;
+  return gives(rules?.acts?.get(id)).find((k) => tileFor(host, k)) || own;
+};
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
 const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
 
@@ -311,7 +318,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (!me.h) me.h = holdParts(host, me.was, PARTS);
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
-        const tile = tileFor(host, d.pool || d.id) || tileFor(host, giver(rules, d.id));
+        const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (!tile || !inView(host, tile)) { end(); return; }
         const S = stage(app, { end });
         S.layer.classList.add('is-panel');

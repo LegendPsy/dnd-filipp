@@ -79,6 +79,18 @@ test('умения барда: рассказанная история живё�
   }
 });
 
+test('умения барда: дубль открыл все двенадцать историй и вытеснил свою плитку, а книга всё равно играет', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, bardHero(14, 'spirits'), 'fight');
+  await page.evaluate(() => { Math.random = () => .55; crypto.getRandomValues = (a) => { new Uint8Array(/** @type {any} */ (a).buffer).fill(77); return a; }; });
+  assert.equal(await play(page, [{ t: 'use', act: TALE }]), 'tile.deed');
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.hero.state.act[0].opts.rows.length), 12);
+  assert.equal(await page.locator(`.sheet-pane .ft-card[data-act="${TALE}"]`).count(), 0);
+  await page.locator('.live-fx').waitFor({ state: 'attached' });
+  await page.locator('.live-fx').waitFor({ state: 'detached' });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('умения барда: у каждого росчерка и удара истории своя форма броска', () => {
   for (const [id, [form]] of Object.entries(BOOK)) assert.ok(FORMS[form], id);
   const own = Object.keys(BOOK).filter((id) => !id.startsWith('masters-')).map((id) => BOOK[id][0]);
