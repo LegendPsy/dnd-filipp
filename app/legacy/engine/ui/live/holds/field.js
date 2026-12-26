@@ -109,14 +109,15 @@ export const web = (w) => {
         } };
 };
 export const fog = (w) => {
-    const { S, F, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .46;
+    const { S, F, view: v, list, k, f } = w, X = v.x, Y = v.t + v.h * .46;
+    const N = Math.round(84 * (f > 1 ? Math.max(1, v.w * v.h / (330000 * k * k)) : 1)), far = f > 1 ? Math.max(1, v.w / (420 * k)) : 1;
     const puffs = [];
     let n = 0, caught = false, soft = false;
     const add = (a, r, s) => { const p = F.puff('fog', X + Math.cos(a) * r * .2, Y + Math.sin(a) * r * .2, Math.cos(a) * s, Math.sin(a) * s * (v.h / v.w) * .72, 34 * k, rnd(82, 124) * k, 2.6, { drag: 1.9, spin: rnd(-.5, .5), a: rnd(.55, .85) }); puffs.push(p); };
     return { ms: 900, step(t, o) {
-            while (n < 84 && t >= n * 6.2) {
+            while (n < N && t >= n * 6.2 * 84 / N) {
                 const i = n++;
-                add(i * 2.4 + rnd(-.4, .4), rnd(0, 60), rnd(60, 660) * k);
+                add(i * 2.4 + rnd(-.4, .4), rnd(0, 60), rnd(60, 660) * k * far);
             }
             if (!soft && t > 40) {
                 soft = true;
@@ -137,9 +138,9 @@ export const fog = (w) => {
         } };
 };
 export const vines = (w) => {
-    const { S, F, lo, hi: g, view: v, list, k } = w, OPEN = 90;
+    const { S, F, lo, hi: g, view: v, list, k, f } = w, OPEN = 90, MANY = Math.min(26, Math.round(10 * f));
     const far = (p) => Math.hypot(p.x - v.x, (p.y - v.t - v.h * .5) * .8);
-    const prey = list.filter((p) => p.w > 44).sort((a, b) => far(a) - far(b)).slice(0, 10);
+    const prey = list.filter((p) => p.w > 44 && (f === 1 || p.w < v.w * .8)).sort((a, b) => far(a) - far(b)).slice(0, MANY);
     const grown = prey.flatMap((p, n) => [0, 1, 2].map((j) => {
         const pts = [], dir = (n + j) % 2 ? 1 : -1, N = 24, x0 = dir > 0 ? p.l : p.l + p.w, y0 = p.t + p.h * (j ? rnd(.6, .8) : rnd(.24, .42)), wave = rnd(5, 9) * k, ph = rnd(0, 6), bite = rnd(9, 14);
         if (j < 2)
@@ -161,7 +162,7 @@ export const vines = (w) => {
                 }
             }
         }
-        const at = OPEN + n * 26 + j * 60 + rnd(0, 40);
+        const at = OPEN + n * 260 / MANY + j * 60 + rnd(0, 40);
         return { p, pts, at, w: (j === 2 ? rnd(3.4, 4.6) : rnd(4.6, 6.4)) * k, leaf: Array.from({ length: j === 2 ? 3 : 5 }, (_, i) => ({ q: .14 + i * .17 + rnd(-.04, .04), a: rnd(.5, 1.3) * (i % 2 ? 1 : -1), r: rnd(5, 8.5) * k, c: Math.random() < .5, gone: false })) };
     }));
     let shook = false, off = false;
@@ -402,7 +403,7 @@ export const moon = (w) => {
         } };
 };
 export const pattern = (w) => {
-    const { S, hi: g, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .48, R = Math.min(v.w * .47, v.h * .36, 250), N = 260;
+    const { S, hi: g, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .48, R = Math.min(v.w * .47, v.h * .36, w.f > 1 ? 380 : 250), N = 260;
     const RIB = [{ a: 5, b: 2, p: 0, c: '#ff9bd8', d: '#a83f86' }, { a: 7, b: 3, p: 1.1, c: '#8fe9ff', d: '#2f86ab' }, { a: 4, b: 3, p: 2.3, c: '#ffe08a', d: '#b27e2c' }];
     let sway = false;
     return { ms: 1000, step(t, o) {
@@ -477,7 +478,7 @@ export const force = (w) => {
                 path(g);
                 g.clip();
                 for (const c of cells) {
-                    const d = Math.hypot(c.x - X, c.y - y0), z = t - HIT - d * 1.15;
+                    const d = Math.hypot(c.x - X, c.y - y0), z = t - HIT - d * 1.15 / w.f;
                     if (z < 0 || z > 330 || o > 0)
                         continue;
                     const al = (1 - z / 330) ** 1.5;
@@ -518,20 +519,24 @@ export const force = (w) => {
         } };
 };
 export const sleet = (w) => {
-    const { S, F, hi: g, view: v, list, k } = w, WIND = 560;
-    const caps = list.filter((p) => p.w > 26).map((p) => ({ p, h: rnd(4, 7.5) * k, at: 90 + (p.l - v.l) * .55 + rnd(0, 90), bump: Array.from({ length: Math.max(4, Math.round(p.w / 13)) }, () => rnd(.45, 1)) }));
+    const { S, F, hi: g, view: v, list, k, f } = w, FAST = f ** .75, WIND = 560 * FAST, LONG = f / FAST;
+    const caps = list.filter((p) => p.w > 26).map((p) => ({ p, h: rnd(4, 7.5) * k, at: 90 + (p.l - v.l) * .55 / f + rnd(0, 90), bump: Array.from({ length: Math.max(4, Math.round(p.w / 13)) }, () => rnd(.45, 1)) }));
     const flakes = [];
-    let slid = false, blown = false;
+    let slid = false, blown = false, born = 0;
     return { ms: 1000, step(t, o) {
             if (o < 0)
-                for (let i = 0; i < 7; i++) {
+                for (const all = Math.min(born + 60 * f, t / 16.7 * 7 * f); born < all; born++) {
                     const ice = Math.random() < .45, y = rnd(v.t - 120, v.t + v.h * .9), s = rnd(.75, 1.2);
-                    flakes.push(ice ? F.dot('s', v.l - 10, y, WIND * 1.7 * s, 320 * s, { ramp: [[1, '#dcecff']], r: rnd(.6, 1.1), life: .5, len: .035, drag: 0, fall: 0, a: .85 }) : F.dot('d', v.l - 10, y, WIND * s, 170 * s + rnd(-40, 40), { r: rnd(1.6, 3.8) * k, c: ['#ffffff', '#c9dcf2'], life: rnd(.7, 1), drag: 0 }));
+                    flakes.push(ice ? F.dot('s', v.l - 10, y, WIND * 1.7 * s, 320 * s, { ramp: [[1, '#dcecff']], r: rnd(.6, 1.1), life: .5 * LONG, len: .035, drag: 0, fall: 0, a: .85 }) : F.dot('d', v.l - 10, y, WIND * s, 170 * s + rnd(-40, 40), { r: rnd(1.6, 3.8) * k, c: ['#ffffff', '#c9dcf2'], life: rnd(.7, 1) * LONG, drag: 0 }));
                 }
+            if (f > 1 && o < 0)
+                for (const d of flakes)
+                    if (d.x > v.l + v.w)
+                        d.life = 0;
             if (!slid) {
                 slid = true;
                 for (const p of list)
-                    S.move(p.el, [{ transform: 'none' }, { transform: `translateX(${rnd(5, 11).toFixed(1)}px) rotate(${rnd(-1.6, 1.6).toFixed(1)}deg)`, offset: .45 }, { transform: `translateX(${rnd(3, 8).toFixed(1)}px)`, offset: .8 }, { transform: 'none' }], { duration: 1240, delay: (p.l - v.l) * .4 + rnd(0, 90), easing: 'cubic-bezier(.3, 0, .3, 1)' });
+                    S.move(p.el, [{ transform: 'none' }, { transform: `translateX(${rnd(5, 11).toFixed(1)}px) rotate(${rnd(-1.6, 1.6).toFixed(1)}deg)`, offset: .45 }, { transform: `translateX(${rnd(3, 8).toFixed(1)}px)`, offset: .8 }, { transform: 'none' }], { duration: 1240, delay: (p.l - v.l) / f * .4 + rnd(0, 90), easing: 'cubic-bezier(.3, 0, .3, 1)' });
             }
             for (const c of caps) {
                 const q = out(part(t, c.at, c.at + 620), 1.4) * (o < 0 ? 1 : 1 - part(o, 0, 90)), { p } = c;

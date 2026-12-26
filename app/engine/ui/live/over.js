@@ -10,7 +10,7 @@
 //    дрогнуло; пробита — стекло разлетается, остаток достаётся живому сердцу;
 //  временные хиты сбиты — ледяная корка на полосе хитов трескается и осыпается, свои хиты под ней целы.
 
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, hpLook, hpHold } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, hpLook, hpHold, NOW, nowRow } from './kit.js';
 import { shot } from './shot.js';
 import { shards, sand } from './bits.js';
 import { ring } from './ties.js';
@@ -19,7 +19,7 @@ import { onMeGroup } from '../onme-groups.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {import('./live.js').Shot} Shot */
-const NOW = '.ft-now', acts = (/** @type {Shot} */ s) => /** @type {any[]} */ (s.hero.state?.act || []);
+const acts = (/** @type {Shot} */ s) => /** @type {any[]} */ (s.hero.state?.act || []);
 /** Действие, которого больше нет. @param {import('./live.js').News} n @param {(x: any) => boolean} f */
 const ended = ({ a, b }, f) => { const now = new Set(acts(b).map((x) => x.id)); return (a.hero.state?.form?.id || '') === (b.hero.state?.form?.id || '') ? acts(a).find((x) => f(x) && !now.has(x.id)) || null : null; };
 const spot = (/** @type {import('./kit.js').Stage} */ S, /** @type {Element | null} */ n, /** @type {number} */ x, /** @type {number} */ y) => (n ? S.at(n) : { x, y, l: x - 30, t: y - 30, w: 60, h: 60 });
@@ -43,7 +43,7 @@ export const rageOff = {
           S.move(seal, [{ transform: 'none', filter: 'saturate(2)' }, { transform: `scale(${1 + .4 * k})`, filter: `saturate(${1 + 1.6 * k})`, offset: .25 }, { transform: `scale(${1 - .08 * k})`, filter: `saturate(${1 + k})`, offset: .62 }, { transform: 'none', filter: 'none' }], { duration: 300 + n * 110, easing: 'ease-out' });
           shove(S, c, { push: 9 * k, far: 320, ms: 260, speed: 4, skip: (x) => x.classList.contains('vit-hp') });
           n++;
-          if (n === 3) { h.drop(); warm(S, seen(app, NOW)); press(S, seen(app, '.ft-card[data-act="rage"]'), .3); }
+          if (n === 3) { h.drop(); warm(S, nowRow(app)); press(S, seen(app, '.ft-card[data-act="rage"]'), .3); }
         }
         // красный край уходит со всего листа к сердцу
         const heat = part(t, 0, 90) * (1 - part(t, 560, 880)) * (.62 + .38 * Math.max(...BEAT.map((b, i) => (t >= b ? POW[i] * Math.exp(-(t - b) / 160) : 0)))), pull = both(part(t, 300, 880));
@@ -75,9 +75,9 @@ export const laidOff = {
   post: ({ app }, { foe }, was) => {
     const h = holdParts(app, was, `${NOW}, .vit-ac`);
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = spot(S, pic, 70, 50), n0 = seen(app, NOW), from = spot(S, n0, p.x, p.y + 60), W = p.w * .56, UP = 220, GO = foe ? 560 : 360, END = foe ? 1200 : 1500;
+      const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = spot(S, pic, 70, 50), n0 = nowRow(app), from = spot(S, n0, p.x, p.y + 60), W = p.w * .56, UP = 220, GO = foe ? 560 : 360, END = foe ? 1200 : 1500;
       let off = false;
-      S.when(30, () => { h.drop(); const n = seen(app, NOW); press(S, n, -.4); warm(S, n); });
+      S.when(30, () => { h.drop(); const n = nowRow(app); press(S, n, -.4); warm(S, n); });
       if (foe) S.move(pic, [{ transform: 'none' }, { transform: 'none', offset: UP / 900 }, { transform: 'scale(.86, 1.03)', offset: 330 / 900, easing: 'ease-in' }, { transform: 'scale(.93)', offset: 480 / 900, easing: 'cubic-bezier(.2, .9, .4, 1)' }, { transform: 'scale(1.09)', offset: 600 / 900, easing: 'ease-in-out' }, { transform: 'scale(.985)', offset: 740 / 900 }, { transform: 'none' }], { duration: 900 });
       else S.move(pic, [{ transform: 'none' }, { transform: 'translateY(2px)', offset: .3 }, { transform: 'translateY(-3px)', offset: .6 }, { transform: 'none' }], { duration: 900, delay: 160, easing: 'ease-in-out' });
       S.run((t) => {
@@ -108,7 +108,8 @@ export const laidOff = {
 export const actOff = {
   id: 'over.act',
   when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
-  pre: ({ app }) => { const n = seen(app, NOW), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
+  // в правой колонке выветривается одна кончившаяся запись, а не вся колонка
+  pre: ({ app }, d) => { const n = seen(app, '.ft-now') || seen(app, `.w-hand .nw [data-now="act:${CSS.escape(d.id)}"]`) || nowRow(app), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
   post: ({ app, a, b }, d, was) => {
     const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
     return { drop: h.drop, go: () => {
@@ -117,7 +118,7 @@ export const actOff = {
       // у кончившегося есть своя плитка: материал сдувает с неё (glass.js), строка наверху меняется молча
       const mine = !!seen(app, `.ft-card[data-mat="${CSS.escape(d.id)}"]`);
       const blow = mine ? (/** @type {number} */ t) => t < 460 : sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
-      for (const x of h.list) if (x.n.classList.contains('ft-now')) x.turn();
+      for (const x of h.list) if (x.n.matches(NOW)) x.turn();
       const n = seen(app, NOW);
       if (!mine) S.move(n, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 780, easing: 'ease-in' });
       let fell = false;

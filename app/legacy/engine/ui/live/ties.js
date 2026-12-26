@@ -1,23 +1,40 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/ties.js
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 import { hold } from './panel.js';
-const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
+import { wide } from '../wide-mode.js';
+const SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || ''; };
 export const focusOn = {
     id: 'ties.focus',
     when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
     pre: ({ app }) => oldParts(app, SPENT),
     post: ({ app, rules, cmds, tap }, { id }, was) => {
-        const h = holdParts(app, was, SPENT), now = seen(app, NOW);
-        if (!now) {
+        var _a;
+        const now = nowRow(app), line = !!(now === null || now === void 0 ? void 0 : now.matches('.ft-now')), own = (_a = now === null || now === void 0 ? void 0 : now.querySelector('.ft-conc-g')) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect(), o = app.getBoundingClientRect();
+        const tileOf = () => pressed(app, [id, ...cmds.map((x) => x.act)]) || pressed(app, [tap || '']);
+        const h = holdParts(app, was, SPENT);
+        if (!now && !(wide() && tileOf())) {
             h.drop();
             return null;
         }
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), row = () => seen(app, NOW), p = S.at((row())), host = (seen(app, '.sheet-pane'));
-                hold({ S, g: S.g, host, tile: pressed(app, [id, ...cmds.map((x) => x.act)]) || pressed(app, [tap || '']) || (row()), h, d: { kind: 'hold', id }, rules, seat: { n: row, x: p.l + 18, y: p.y, sign: '.ft-conc-g' } });
+                let tile = tileOf();
+                if (!tile) {
+                    if (!line)
+                        for (const x of h.list)
+                            if (x.n.matches(NOW))
+                                x.turn();
+                    tile = nowRow(app);
+                }
+                if (!tile) {
+                    h.drop();
+                    return;
+                }
+                const S = stage(app, { end: h.drop }), row = () => nowRow(app), n = row(), p = n && S.at(n), host = (tile.closest('.sheet-pane') || seen(app, '.sheet-pane'));
+                const at = !p ? null : !line && (own === null || own === void 0 ? void 0 : own.width) ? { x: own.x - o.x + own.width / 2, y: own.y - o.y + own.height / 2 } : { x: p.l + 18, y: p.y };
+                hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
             } };
     },
 };
@@ -31,13 +48,13 @@ export const focusOff = {
     when: ({ a, b }) => (conc(a) && !conc(b) ? { id: conc(a) } : null),
     pre: ({ app }) => oldParts(app, NOW),
     post: ({ app }, _d, was) => {
-        const h = holdParts(app, was, NOW), now = seen(app, NOW);
-        if (!now) {
+        const h = holdParts(app, was, NOW);
+        if (!nowRow(app)) {
             h.drop();
             return null;
         }
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, tile = (seen(app, NOW)), p = S.at(tile), ic = seen(app, '.ft-now .ft-conc-g'), c = ic ? S.at(ic) : { x: p.l + 18, y: p.y }, SNAP = 210;
+                const S = stage(app, { end: h.drop }), g = S.g, tile = (nowRow(app)), p = S.at(tile), ic = tile.querySelector('.ft-conc-g'), c = ic ? S.at(ic) : { x: p.l + 18, y: p.y }, SNAP = 210;
                 const k = ([]);
                 for (let i = 0; i <= 10; i++)
                     k.push({ transform: `translateX(${((i % 2 ? 1 : -1) * i * .42).toFixed(1)}px)` });
@@ -66,7 +83,8 @@ export const focusOff = {
                         if (!hit) {
                             hit = true;
                             h.drop();
-                            S.move(seen(app, NOW), [{ transform: 'scale(1.05, 1.14)' }, { transform: 'scale(.97, .93)', offset: .35 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+                            const n = nowRow(app), big = (n === null || n === void 0 ? void 0 : n.matches('.nw')) ? .25 : 1;
+                            S.move(n, [{ transform: `scale(${1 + .05 * big}, ${1 + .14 * big})` }, { transform: `scale(${1 - .03 * big}, ${1 - .07 * big})`, offset: .35 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
                             shove(S, p, { push: 8, far: 110, skip: (x) => x === tile });
                             for (let i = 0; i < 16; i++) {
                                 const a = rnd(0, 6.28), v = rnd(60, 260);
@@ -140,7 +158,7 @@ export const laid = {
         const h = holdParts(app, was, `${NOW}, .vit-ac`);
         return { drop: h.drop, go: () => {
                 const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = pic ? S.at(pic) : { x: 70, y: 50, w: 100, h: 90, l: 20, t: 5 };
-                const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = seen(app, NOW), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
+                const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = nowRow(app), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
                 let hit = false, land = false;
                 S.run((t) => {
                     if (!hit && t >= HIT) {
@@ -173,7 +191,7 @@ export const laid = {
                     if (!land && t >= LAND) {
                         land = true;
                         h.drop();
-                        const n = seen(app, NOW);
+                        const n = nowRow(app);
                         press(S, n, 1);
                         warm(S, n);
                         shove(S, to, { push: 6, far: 110, skip: (x) => x === n });
