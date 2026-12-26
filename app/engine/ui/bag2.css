@@ -43,19 +43,19 @@
 html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 .b2-comp-ic { width: 18px; height: 18px; color: var(--c-warn); }
 /* вещь, которую переносят, едет поверх соседей и отбрасывает на них тень; легла — тени нет */
-.sheet .b2-it.is-carried { z-index: 2; box-shadow: 0 8px 14px rgba(0, 0, 0, .45); }
+.sheet .b2-it.is-carried { z-index: 2; box-shadow: 0 8px 14px rgba(var(--g-black), .45); }
 
 /* «ДОБАВИТЬ ВЕЩЬ» и «чем оказалась находка» (bag.js exactFinder): поле и место, где появится плитка вещи.
    Место одной высоты и со словами, и с плиткой: окно не прыгает, пока печатают */
 .fx { display: grid; gap: 8px; }
 .fx-spot {
   box-sizing: border-box; min-height: calc(var(--tile-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 7px 9px; border-radius: 10px;
-  background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5));
+  background: var(--groove-bg, rgba(var(--s-black), .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5));
 }
 .fx-words { margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .fx-steps { margin: 0; padding: 0; list-style: none; counter-reset: fx; display: grid; gap: 5px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink); }
 .fx-steps li { position: relative; padding-left: 24px; counter-increment: fx; }
-.fx-steps li::before { content: counter(fx); position: absolute; left: 0; top: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--groove-bg, rgba(0, 0, 0, .26)); font: 600 12px/17px var(--f-num); text-align: center; color: var(--c-accent); }
+.fx-steps li::before { content: counter(fx); position: absolute; left: 0; top: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--groove-bg, rgba(var(--s-black), .26)); font: 600 12px/17px var(--f-num); text-align: center; color: var(--c-accent); }
 .fx-dm { margin: 0; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .fx-dm b { font-weight: 600; color: var(--c-accent); }
 .fx-own { margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }

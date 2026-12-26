@@ -6,7 +6,7 @@
 .side2 > .side-body::-webkit-scrollbar { display: none; }
 .side2 > .side-spine { grid-area: 1 / 2 / 3 / 3; }
 .s2-foot { display: none; }
-.side2 > .s2-foot { grid-area: 2 / 1; display: flex; gap: 8px; padding: 0 13px var(--safe-b) calc(var(--safe-l) + 13px); border-top: 1px solid var(--side-ab-line, rgba(239, 231, 216, .14)); }
+.side2 > .s2-foot { grid-area: 2 / 1; display: flex; gap: 8px; padding: 0 13px var(--safe-b) calc(var(--safe-l) + 13px); border-top: 1px solid var(--side-ab-line, rgba(var(--l-ink), .14)); }
 
 /* верх: инициатива — плитка первой колонки, режим броска — тёмный желобок над двумя другими */
 .s2-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
@@ -26,7 +26,7 @@ html:root body :is(.side2, .k-rolls) .side-r { height: var(--tile-h); min-height
 /* порядок «Блоками» (side-way.js): блок — плитки одной характеристики на общей подложке; высоту плитки ставит
    fitRows (side2.js): рядов тринадцать, на низком экране плитка ниже, чтобы все броски остались на первом экране */
 .is-blocks .s2-grid { gap: 2px 5px; }
-.is-blocks .s2-block { margin-top: 5px; border-radius: 7px; background: var(--side-ab-bg, rgba(255, 255, 255, .045)); box-shadow: 0 0 0 2px var(--side-ab-bg, rgba(255, 255, 255, .045)); }
+.is-blocks .s2-block { margin-top: 5px; border-radius: 7px; background: var(--side-ab-bg, rgba(var(--s-white), .045)); box-shadow: 0 0 0 2px var(--side-ab-bg, rgba(var(--l-white), .045)); }
 /* классов с запасом: общее «от 44 точек» в windows.css весит много, здесь до 44 дотягивают щели (::after) */
 html:root body .side.side2.is-blocks .side-r.side-r, html:root body .is-blocks .s2-top .mode-sw .mode-sw-r { height: var(--roll-h, var(--tile-h)); min-height: 0; }
 html:root body .is-blocks .mode-sw .mode-sw-b { min-height: 0; }

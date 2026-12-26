@@ -7,7 +7,7 @@
 .party {
   position: absolute; top: 0; bottom: 0; right: 0; width: min(94vw, 400px);
   transform: translateX(104%); transition: transform .26s cubic-bezier(.2, .9, .3, 1);
-  display: flex; background: var(--drawer-bg); box-shadow: -10px 0 30px rgba(0, 0, 0, .55), inset 1px 0 0 rgba(243, 217, 164, .22);
+  display: flex; background: var(--drawer-bg); box-shadow: -10px 0 30px rgba(var(--g-black), .55), inset 1px 0 0 rgba(var(--l-gold), .22);
 }
 .party-layer.is-open .party-dim { opacity: 1; }
 .party::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
@@ -47,7 +47,7 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
   position: absolute; right: -6px; bottom: -6px; width: 24px; height: 26px; display: grid; place-items: center;
   clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); background: var(--c-accent);
 }
-.party-ac b { font: var(--w-num) 11.5px/1 var(--f-num); color: var(--go-ink, #1a1206); margin-top: -2px; }
+.party-ac b { font: var(--w-num) 11.5px/1 var(--f-num); color: var(--go-ink, rgb(var(--t-bark-19))); margin-top: -2px; }
 .party-m-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .party-m-n { display: flex; align-items: baseline; gap: 6px; font: 600 15.5px/1.15 var(--f-text); color: var(--c-ink); }
 .party-me { font: 400 12px/1 var(--f-text); color: var(--c-accent); }
@@ -76,8 +76,6 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-leave { margin-top: 18px !important; }
 
 /* дневник: бумага и корешок, как у левой шторки */
-.skin-diary .party { --f-text: var(--f-diary); --f-num: var(--f-diary); background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('../../skins/diary/img/paper.webp') center / 300px auto, #e8d6b4; }
-.skin-diary .party-spine { width: 30px; transform: scaleX(-1); background: url('../../skins/diary/img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('../../skins/diary/img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
 
 @media (prefers-reduced-motion: reduce) { .party, .party-dim { transition: none; } }
 /* вкладка «Партия» под общей шапкой героя: занимает остаток окна, а не всю высоту */

@@ -80,6 +80,38 @@ test('«Действует сейчас»: название наложенног
   await ctx.close();
 });
 
+test('подсказка у слова не гаснет от прокрутки, которая закончилась до нажатия; уехало слово — гаснет', async () => {
+  const ctx = await browser.newContext(SE.options);
+  const page = await ctx.newPage();
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+  assert.equal(await waitReady(page), '1');
+  await page.locator('.foot-onme').click();
+  await page.locator('.drawer .ft-bact[data-onme="bless"] .ft-bact-h').click();
+  await page.locator('.drawer .go', { hasText: 'Наложено на меня' }).click();
+  await nowAgain(page);
+  await page.locator('.drawer .ft-act', { hasText: 'Благословение' }).first().locator('.desc-link').click();
+  await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Благословение');
+  await page.locator('.drawer-body [data-desc="rule:conc"]').first().waitFor();
+  // событие прокрутки браузер присылает позже самой прокрутки: на медленном телефоне оно приходит уже после нажатия
+  const open = await page.evaluate(async () => {
+    const w = /** @type {HTMLElement} */ (document.querySelector('.drawer-body [data-desc="rule:conc"]'));
+    w.click();
+    document.querySelector('.drawer-body')?.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => setTimeout(r, 400));
+    return document.querySelectorAll('.card-hint.is-in').length;
+  });
+  assert.equal(open, 1, 'слово на месте — подсказка на месте');
+  const left = await page.evaluate(async () => {
+    const w = /** @type {HTMLElement} */ (document.querySelector('.drawer-body [data-desc="rule:conc"]'));
+    w.style.position = 'relative'; w.style.top = '30px'; // слово уехало от подсказки
+    document.querySelector('.drawer-body')?.dispatchEvent(new Event('scroll'));
+    await new Promise((r) => setTimeout(r, 400));
+    return document.querySelectorAll('.card-hint.is-in').length;
+  });
+  assert.equal(left, 0, 'слово уехало — подсказка ушла');
+  await ctx.close();
+});
+
 test('состояние на герое в «Действует сейчас» открывает своё правило', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();

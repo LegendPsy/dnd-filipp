@@ -303,13 +303,13 @@
 .home-title { margin: 0; padding: 8px 40px 10px; font: 700 clamp(22px, 6.6vw, 28px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; }
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
 .home-row { display: flex; gap: 10px; align-items: center; }
-.home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255, 236, 200, .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
+.home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(var(--l-sand-95), .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
 /* «Открыть героя по ссылке или коду» (перенос с другого телефона) */
 .home-open { width: 100%; }
 .home-open-form { display: flex; flex-direction: column; gap: 6px; }
 .home-open-form[hidden], .home-open-go[hidden] { display: none; }
 .home-open-l { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.3 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
-.home-open-hint { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-warn, #e8b08a); }
+.home-open-hint { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-warn, rgb(var(--t-amber-80))); }
 .home-open-hint:empty { display: none; }
 /* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые», поле кода */
 /* главная: те же кнопки, что в приложении (buttons.js), во всю ширину столбца */
@@ -318,23 +318,23 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf-x { justify-self: end; }
 .home-go.is-new::before { content: '+'; font: 600 20px/1 var(--f-text); }
 .home-ready.is-down { transform: scale(.96); transition: transform .06s ease-out; }
-.home-ready-n { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: rgba(243, 217, 164, .18); font: 700 14px/26px var(--f-text); text-align: center; }
+.home-ready-n { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; background: rgba(var(--s-gold), .18); font: 700 14px/26px var(--f-text); text-align: center; }
 /* Строка версии и «Обновить» на главной (Алексей 2026-12-19): тихо, без мигания; кнопка от 44 точек */
 .home-fresh { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; margin-top: 4px; }
 .home-fresh-t { margin: 0; text-align: center; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
-.home-fresh[data-state="failed"] .home-fresh-t, .home-fresh[data-state="offline"] .home-fresh-t { color: var(--c-warn, #e8b08a); }
+.home-fresh[data-state="failed"] .home-fresh-t, .home-fresh[data-state="offline"] .home-fresh-t { color: var(--c-warn, rgb(var(--t-amber-80))); }
 .home-fresh-b.is-down { transform: scale(.96); transition: transform .06s ease-out; }
 .home-fresh-b { transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 .home-fresh-b:disabled { opacity: .45; }
 .home-shelf { position: fixed; inset: 0; z-index: 30; }
 .home-shelf[hidden] { display: none; }
-.home-shelf-dim { position: absolute; inset: 0; background: rgba(8, 7, 10, .62); opacity: 0; transition: opacity .28s ease-out; }
-.home-shelf-box { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 56px - var(--safe-t, 0px)); margin: 0 auto; width: min(100%, 520px); display: flex; flex-direction: column; border-radius: 26px 26px 0 0; border-top: 1px solid rgba(243, 217, 164, .25); background: linear-gradient(180deg, #262230, #1e1b26); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); transform: translateY(105%); transition: transform .34s cubic-bezier(.2, .9, .25, 1); }
+.home-shelf-dim { position: absolute; inset: 0; background: rgba(var(--s-night-13b), .62); opacity: 0; transition: opacity .28s ease-out; }
+.home-shelf-box { position: absolute; left: 0; right: 0; bottom: 0; max-height: calc(100% - 56px - var(--safe-t, 0px)); margin: 0 auto; width: min(100%, 520px); display: flex; flex-direction: column; border-radius: 26px 26px 0 0; border-top: 1px solid rgba(var(--l-gold), .25); background: var(--m-shelf); box-shadow: 0 -10px 40px rgba(var(--g-black), .5); transform: translateY(105%); transition: transform .34s cubic-bezier(.2, .9, .25, 1); }
 .home-shelf.is-open .home-shelf-dim { opacity: 1; }
 .home-shelf.is-open .home-shelf-box { transform: none; }
 .home-shelf.no-slide .home-shelf-box, .home-shelf.no-slide .home-shelf-dim { transition: none; }
 .home-shelf-head { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 10px; padding: 10px 16px 4px 20px; touch-action: none; }
-.home-shelf-grab { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: rgba(239, 231, 216, .25); }
+.home-shelf-grab { grid-column: 1 / -1; justify-self: center; width: 44px; height: 5px; border-radius: 3px; background: rgba(var(--s-ink), .25); }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .home-shelf-empty { margin: 0 2px 4px; color: var(--c-ink-soft); font: 500 14px/1.35 var(--f-text); }
@@ -348,7 +348,7 @@ html:root body .home-open-ok { margin-top: 8px; }
   .panel:has(> .home-shelf) > .version { right: 50%; }
   .home-shelf, .home-shelf[hidden] { display: block; position: relative; inset: auto; z-index: 0; place-self: stretch; min-width: 0; min-height: 0; }
   .home-shelf-dim, .home-shelf-grab, .home-shelf-x, html:root body .home > .home-ready { display: none; }
-  .home-shelf .home-shelf-box { inset: 0 0 0 auto; width: 100%; max-height: none; transform: none; border-radius: 18px; box-shadow: inset 1px 0 rgba(239, 231, 216, .12); }
+  .home-shelf .home-shelf-box { inset: 0 0 0 auto; width: 100%; max-height: none; transform: none; border-radius: 18px; box-shadow: inset 1px 0 rgba(var(--l-ink), .12); }
   .home-shelf-head { padding: 22px 28px 6px; touch-action: auto; }
   .home-shelf-body { padding: 0 28px 28px; }
 }
@@ -497,8 +497,8 @@ html:root body .home-open-ok { margin-top: 8px; }
    знак приглушённый, как на монете; стоит на углу блока, как монеты (Алексей 2026-12-15: «чётче и ярче монет, а должны быть похожи») */
 .ft-fan { position: absolute; left: 4px; top: 7px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
   color: color-mix(in srgb, var(--c-ink) 72%, transparent);
-  background: var(--coin-bg, radial-gradient(circle at 36% 30%, #554868, #2e2639 72%));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 30%, transparent), inset 0 1px 0 rgba(255, 244, 220, .12), 0 2px 4px rgba(0, 0, 0, .4); }
+  background: var(--coin-bg, radial-gradient(circle at 36% 30%, rgb(var(--s-night-43)), rgb(var(--s-night-29)) 72%));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-ink) 30%, transparent), inset 0 1px 0 rgba(var(--l-sand-97), .12), 0 2px 4px rgba(var(--g-black), .4); }
 .ft-fan svg { width: 18px; height: 18px; }
 .ft-cls-mark::after { content: ''; position: absolute; inset: -8px; }
 /* окно монеты: места на «Бое» сверху, все варианты ниже */
@@ -528,7 +528,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-pick-cell.is-jiggle { animation: tab-wiggle var(--wg-t, .26s) ease-in-out var(--wg-d, 0s) infinite alternate; }
 .ft-pick-ghost { position: fixed; z-index: 9999; display: block; margin: 0; pointer-events: none; scale: 1.06; filter: brightness(1.15); }
 /* плитка в пальце непрозрачная: под ней не просвечивают соседи */
-.ft-pick-ghost .ft-pick-cell { height: 100%; border-radius: var(--r-card, 10px); background: var(--drawer-solid, #27212f); }
+.ft-pick-ghost .ft-pick-cell { height: 100%; border-radius: var(--r-card, 10px); background: var(--drawer-solid, rgb(var(--s-night-26d))); }
 .ft-pick-ghost .ft-card { height: 100%; }
 .ft-pick-ghost.is-drop { scale: 1; filter: none; transition: translate .18s cubic-bezier(.3, 1.2, .5, 1), scale .18s ease-out, filter .18s ease-out; }
 .ft-pick.is-dragging { touch-action: none; }
@@ -645,7 +645,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 /* ── Схема В (Алексей 2026-12-19, одно правило для всех классов): ячейки заклинаний одной полосой над всеми блоками «Боя»,
    девять мест одной ширины (цифра, под ней камешки 2×2, кругов, которых нет, — серые); в блоке умений каждый запас —
    заголовком над своими плитками, плитки прямоугольные по 2, нечётная последняя в группе — на всю ширину. ── */
-.sheet button.tk-slots.ft-slotbar { flex: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: start; gap: 0 2px; width: 100%; height: 44px; min-height: 44px; padding: 3px 4px 2px; margin-bottom: -5px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rs-slot, #5fd8f0) 32%, transparent) !important; background: color-mix(in srgb, var(--rs-slot, #5fd8f0) 5%, transparent) !important; }
+.sheet button.tk-slots.ft-slotbar { flex: none; display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); align-items: start; gap: 0 2px; width: 100%; height: 44px; min-height: 44px; padding: 3px 4px 2px; margin-bottom: -5px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--rs-slot, rgb(var(--l-sky-82))) 32%, transparent) !important; background: color-mix(in srgb, var(--rs-slot, rgb(var(--s-sky-82))) 5%, transparent) !important; }
 .ft-slotbar .tk-slot { flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .ft-slotbar .tk-slot b { min-width: 0; width: 100%; max-width: 30px; text-align: center; padding: 1px 0; font-size: 11.5px; }
 .ft-slotbar .tk-slot .pips { display: grid; grid-template-columns: repeat(2, 8px); gap: 2px; justify-content: center; min-height: 18px; align-content: start; }
@@ -727,14 +727,14 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-new .ft-card[data-tile].is-break .ft-card-nm { overflow-wrap: anywhere; }
 
 /* ЗАПАС не похож на действие (Алексей 2026-12-23): полоса ячеек и заголовок общего запаса утоплены тёмным желобком. */
-.sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(0, 0, 0, .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)) !important; }
+.sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(var(--s-black), .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5)) !important; }
 .ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }
 .ft-new .ft-cls-gs.is-two .ft-cls-g { padding-right: 6px; padding-left: 6px; }
 .ft-new .ft-cls.is-tight .ft-cls-g:first-child { padding-left: 26px; }
 
 /* шапка по описанию (tabs/top.js sheetTop): звериное сердце, место малого знака и строка «ранить нельзя» */
 .hp-seal.is-beast { display: grid; place-items: center; }
-.hp-seal.is-beast svg { width: 42%; height: 42%; margin-top: -6%; color: #6d2f34; }
+.hp-seal.is-beast svg { width: 42%; height: 42%; margin-top: -6%; color: rgb(var(--t-red-39)); }
 .hero-top.no-hp .ch-low, .hero-top.no-hp .ch-subb { margin-top: 0; min-height: 0; }
 .hero-top .hp-none { margin: 4px 0 6px; padding: 0; font: 400 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
 .hero-top .ch-right { position: relative; }
@@ -745,7 +745,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 /* шапка своего тела: строки «свои хиты» нет, и знак встал бы на сердце — место под ним оставляет строка уровня */
 .hero-top.has-mark:not(.is-form) .ch-low { min-height: 56px; }
 .fm-off { appearance: none; box-sizing: border-box; width: 48px; height: 46px; padding: 3px 0 4px; display: grid; justify-items: center; align-content: center; gap: 1px;
-  border: 1px solid var(--c-line, rgba(239, 231, 216, .28)); border-radius: 10px; background: rgba(255, 255, 255, .05); color: var(--c-accent); font: inherit; }
+  border: 1px solid var(--c-line, rgba(var(--l-ink), .28)); border-radius: 10px; background: rgba(var(--s-white), .05); color: var(--c-accent); font: inherit; }
 .fm-off-i { display: block; width: 24px; height: 24px; }
 .fm-off-i svg { display: block; width: 100%; height: 100%; }
 .fm-off-n { font: 500 11px/1.1 var(--f-text); color: var(--c-ink); }
@@ -757,7 +757,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .fm-trait b { font: 600 15px/1.35 var(--f-text); color: var(--c-ink); }
 .fm-trait .drawer-text { margin: 2px 0 0; }
 .fm-things { display: grid; align-content: start; gap: 12px; padding-top: 12px; overflow-y: auto; min-height: 0; }
-.fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg, rgba(0, 0, 0, .26)); }
+.fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg, rgba(var(--s-black), .26)); }
 .fm-where-i { flex: none; width: 34px; height: 34px; color: var(--c-accent); opacity: .85; }
 .fm-where-i svg { display: block; width: 100%; height: 100%; }
 .fm-where-t b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }

@@ -1,16 +1,13 @@
 /* ── Вид нижней панели вкладок «Вкладки одного листа» (engine/ui/tabbar2.js; замысел в шапке того файла) ──
    Высота полосы прежняя (--tab-h облика), экраны над ней не меняются. Цвета переменными: облик может дать свои. Проверка tests/ui/tabbar2.test.js. */
 html:root .sheet {
-  --tb-page: #1e1b26;                       /* низ листа: из этого же материала открытая вкладка */
-  --tb-line: rgba(239, 231, 216, .12);      /* край листа, он же край вкладки */
-  --tb-coin: #2f2a3b;                       /* монетка */
-  --tb-coin-rim: rgba(239, 231, 216, .3);
+                        /* низ листа: из этого же материала открытая вкладка */
+       /* край листа, он же край вкладки */
+                        /* монетка */
+  
 }
 
 /* облик «Дневник» (отложен, но не сломан): лист бумажный, слово на нём чернилами */
-html:root .sheet.skin-diary { --tb-page: #dcc59c; --tb-line: rgba(70, 40, 16, .4); --tb-coin: #4a2f1c; --tb-coin-rim: rgba(224, 191, 134, .5); }
-html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war) .tab-n { color: #4a2a12; text-shadow: none; }
-html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war, .is-coin) .tab-ic { color: #4a2a12; }
 
 /* ── слово и значок (телефон и широкий экран) ── */
 /* второе .tab — сильнее правила windows.css «слово только у открытой» */
@@ -78,17 +75,17 @@ html:root .sheet .tabbar .tab > * { transition: scale .32s cubic-bezier(.34, 1.5
 html:root .sheet .tabbar .tab.is-down > * { scale: .9; transition: scale .06s ease-out; }
 
 /* бой идёт: «В бою» ровно горит красным, открыта она или нет */
-html:root .sheet .tabbar .tab.is-war { color: #ffe1d2; }
-html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: linear-gradient(180deg, #7d2e28, #5a201d); box-shadow: inset 0 0 0 1px rgba(255, 146, 116, .6); }
+html:root .sheet .tabbar .tab.is-war { color: rgb(var(--t-sand-93)); }
+html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: var(--m-tab-war-leaf); box-shadow: inset 0 0 0 1px rgba(var(--l-red-77), .6); }
 html:root .sheet .tabbar .tab.is-war > * { position: relative; z-index: 1; }
-html:root .sheet .tabbar .tab.is-war.is-on::before { background: linear-gradient(180deg, var(--tb-page) 2px, #7d2e28 16px, #5a201d); border-color: rgba(255, 146, 116, .6); }
+html:root .sheet .tabbar .tab.is-war.is-on::before { background: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); border-color: rgba(var(--l-red-77), .6); }
 
 /* правка порядка: ярлычок снят с листа, все вкладки — отдельные плитки, их и двигают */
 html:root .sheet .tabbar.is-edit .tab::before {
   content: ''; position: absolute; inset: 3px 2px 0; border: 0; border-radius: 14px; background: var(--tb-coin); box-shadow: inset 0 0 0 1px var(--tb-coin-rim);
 }
 html:root .sheet .tabbar.is-edit .tab.is-on::before { box-shadow: inset 0 0 0 1px var(--c-tab-on); }
-html:root .sheet .tabbar.is-edit .tab.is-war::before { background: #7d2e28; }
+html:root .sheet .tabbar.is-edit .tab.is-war::before { background: rgb(var(--s-red-41)); }
 html:root .sheet .tabbar.is-edit .tab.is-on::after { display: none; }
 html:root .sheet .tabbar.is-edit .tab > * { position: relative; z-index: 1; }
 html:root .sheet .tabbar.is-edit .tab > .tab-rev { position: absolute; z-index: 0; }
