@@ -1,0 +1,70 @@
+{
+ "n": 1,
+ "device": "android",
+ "notes": [
+  "[114 с] готов и жду команд"
+ ],
+ "ok": true,
+ "res": [
+  {
+   "cmd": "calibrate",
+   "out": "палец не дошёл до страницы",
+   "ms": 3597
+  },
+  {
+   "cmd": "home",
+   "out": "открыл со значка: 1|, своё окно, экран 412×839, вырезы 0/0/0/0",
+   "ms": 52661
+  },
+  {
+   "cmd": "env",
+   "out": "{\"w\":412,\"h\":839,\"dpr\":2.625,\"inset\":[0,0,0,0],\"home\":true,\"gl\":\"Android Emulator OpenGL ES Translator (ANGLE (Google, Vulkan 1.2.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0))\",\"sw\":true,\"ready\":\"1\",\"url\":\"http://127.0.0.1:8080/dnd-filipp/app/\",\"ua\":\"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36\"}",
+   "ms": 110
+  },
+  {
+   "cmd": "hero sorc5",
+   "out": "открыл http://127.0.0.1:8080/dnd-filipp/app/?sample=sorc5: 1|, экран 412×839, чёткость 2.625, вырезы 0/0/0/0",
+   "ms": 7454
+  },
+  {
+   "cmd": "tap Бой",
+   "out": "целился в button.tab «Бой», палец на div.foot-row «Де/бафф Состояния Запасы»; ПРОМАХ на 0,-52, прицел поправлен, повторите, нажалось, экран ответил (8 перемен)",
+   "ms": 1485
+  },
+  {
+   "cmd": "shot fight",
+   "out": "снимок 002-fight",
+   "ms": 400
+  },
+  {
+   "cmd": "tap Огненный снаряд",
+   "out": "НЕ НАШЁЛ «Огненный снаряд»: на экране такого нет",
+   "ms": 12
+  },
+  {
+   "cmd": "shot use",
+   "out": "снимок 003-use",
+   "ms": 408
+  },
+  {
+   "cmd": "tap Бросить",
+   "out": "НЕ НАШЁЛ «Бросить»: на экране такого нет",
+   "ms": 6
+  },
+  {
+   "cmd": "still",
+   "out": "экран успокоился за 1.2 с",
+   "ms": 1221
+  },
+  {
+   "cmd": "shot rolled",
+   "out": "снимок 004-rolled",
+   "ms": 392
+  },
+  {
+   "cmd": "errors",
+   "out": "ошибок нет",
+   "ms": 9
+  }
+ ]
+}
