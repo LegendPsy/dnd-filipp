@@ -20,6 +20,7 @@ import { warmPuffs } from '../roll-fx/tex.js';
  *   undo — играет только на «Отменить», остальные на нём молчат
  *   more — повторы, пока окно открыто, складываются в один раз
  *   keep — ждёт дальше, даже если в открытом окне случилось ещё что-то без своего рисунка
+ *     (то же самое, если when ответил { keep: true }: проверка и удар того же дела)
  *   look — эффект сам показывает смену облика, переворот листа не нужен; то же у одного случая: flat в том, что вернул when
  * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
  */
@@ -111,7 +112,7 @@ export function mountLive(app, { free, rules, effects }) {
         return { look: !!(e.look || d.flat), id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
       }
       // окно ещё открыто, и в нём случилось то, у чего своего рисунка нет (урон «Ведьмина снаряда» после наложения): прежнее ждёт дальше
-      if (prev?.e.keep && !back) {
+      if ((prev?.e.keep || prev?.d?.keep) && prev && !back) {
         const m = { ...n, a: prev.n.a, cmds: [...prev.n.cmds, ...list], tap: prev.n.tap }, d = prev.e.when(m);
         if (d) return { look: !!(prev.e.look || d.flat), id: prev.e.id, after: () => { const act = prev.e.post(m, d, prev.was); if (!act) return; wait = { ...prev, n: m, d, act }; app.dataset.live = prev.e.id; start(wait); } };
       }

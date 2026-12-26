@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, gone, named, standIn, tileFor } from './panel.js';
+import { SCENE, counts, deedOf, gone, named, standIn, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -14,15 +14,33 @@ import { PART_WAYS } from './parts/index.js';
 const mine = (cmd) => !!PART_WAYS[cmd.spell || cmd.act];
 const PARTS = '.ft-card, .ft-now, .tk-slot, .ps-bar', KINDS = ['act', 'wait', 'pay'];
 
+/** Применённое к удару в окне броска, которое кубиков не прибавило: команда для своей сцены. Остальное играет сам бросок.
+ * @param {any} item пункт окна (tray-boost.js) @param {any} spec бросок */
+export const addedTo = (item, spec) => { const c = item?.mute && item.patch?.add?.[0]; return c && PART_WAYS[c.act] ? { t: 'use', act: c.act, with: spec.cmd?.with, added: true } : null; };
+
+/** Умение, отмеченное на самом заклинании («Сопротивление стихии предка», «Лунные дары»): своя сцена после окна с кубиками.
+ * У заклинания своя сцена на плитке или концентрация: играет она, одно нажатие — один эффект. @param {any} cmd @param {boolean} dice @param {any} rules */
+export const rider = (cmd, dice, rules) => {
+  const s = cmd.t === 'cast' && rules.spells.get(cmd.spell);
+  if (!s || s.conc || (PART_WAYS[cmd.spell] && (!dice || counts(cmd, rules)))) return null;
+  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x]);
+  return id ? { t: 'use', act: id, with: cmd.spell, opts: { type: s.dmg?.[0]?.t }, added: true } : null;
+};
+
 /** @type {import('./live.js').Effect} */
 export const deed = {
   id: 'tile.deed',
   when: ({ a, b, cmds, dice, tap, app, rules }) => {
-    const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
+    const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || cmd.added || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
+    // применили внутри удара: пока окно с кубиками открыто, ждёт; своей плитки на листе нет — играет оружие, которым ударили
+    if (cmd.added) return named(pane, d, a, b, cmd) ? { d, keep: true } : tileFor(pane, cmd.with) ? { d: { ...d, pool: cmd.with }, keep: true } : null;
+    const keep = waits(cmd, rules, b);
+    // проверку проиграли: умение уже снято
+    if (!keep && cmds.some((c) => c.t === 'act.end' && c.id === cmd.act)) return null;
     const flat = mine(cmd); // облик со своей сценой (облик ужаса): лист под ней не переворачивать
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
-    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat };
+    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
   pre: ({ app }) => oldParts(app, PARTS),

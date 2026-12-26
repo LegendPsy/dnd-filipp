@@ -15,6 +15,7 @@
 import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
 import * as circle1 from './circle1.js';
+import * as rogue from './rogue.js';
 import * as warlock from './warlock.js';
 import * as ranger from './ranger.js';
 import * as druid from './druid.js';
@@ -36,6 +37,7 @@ export const PARTS = [
   druid,
   surgeA,
   bard,
+  rogue,
   surgeB,
   sorcerer,
 ];

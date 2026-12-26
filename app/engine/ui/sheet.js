@@ -43,6 +43,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
+import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
@@ -308,9 +309,10 @@ export function mountSheet(root, opts) {
    */
   const leaveAll = () => {
     drawer.hide();
-    // в правой шторке ещё играет то, что в ней случилось: она уйдёт следом (live/panel.js)
-    panelLive.then(() => magic.close());
+    magicOff();
   };
+  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
+  const magicOff = () => panelLive.then(() => magic.close());
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -339,7 +341,7 @@ export function mountSheet(root, opts) {
     if (what !== 'hide') return;
     useRun = null;
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magic.close();
+    if (usedCard) magicOff();
     usedCard = false;
   });
 
@@ -536,8 +538,10 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
+        const rode = rider(cmd, hasDice(r.events), rules);
+        if (rode) live.did(rode);
         glass.take(j.hero, cmd.t === 'undo');
-        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);
@@ -772,7 +776,7 @@ export function mountSheet(root, opts) {
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
-      return !!e && ((e.id !== 'ties.focus' && e.id !== 'tile.deed' && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -1235,6 +1239,7 @@ export function mountSheet(root, opts) {
    */
   function redoRoll(spec, change, kept) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
+    const was = { hero: j.hero, sheet };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
     // вдохновение на кость урона: тратится, и обратно его не взять — новое число уже видели
@@ -1275,6 +1280,8 @@ export function mountSheet(root, opts) {
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
+    const own = addedTo(change.add, spec);
+    if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();

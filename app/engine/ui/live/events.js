@@ -329,6 +329,8 @@ export const soul = {
   when: (n) => {
     const A = soulsLeft(n.a), B = soulsLeft(n.b), c = n.cmds.find((x) => x.t === 'soul.name' || x.t === 'soul.lose' || x.t === 'use' && x.act === 'soul-trinket');
     if (!c || A === undefined || B === undefined || !seen(n.app, BAR)) return null;
+    // забрали плиткой умения: играет она (parts/rogue.js), гнездо отвечает, когда нажали в нём самом
+    if (c.t === 'use' && n.tap === c.act) return null;
     if (c.t === 'soul.name') return { k: 'name', i: c.i };
     return B > A ? { k: 'in', i: A } : B < A ? { k: 'lost', i: A - 1 } : null;
   },

@@ -41,8 +41,13 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || ''));
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
+/** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
+ * @param {any} s запись умения */
+const goesOn = (s) => !!(s.check || s.grant);
+/** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. @param {any} cmd @param {any} rules @param {Face} b */
+export const waits = (cmd, rules, b) => cmd?.t === 'use' && !!PART_WAYS[cmd.act] && goesOn(rules.acts.get(cmd.act)?.a || {}) && acts(b).some((x) => x.id === cmd.act);
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
 /** Умение, которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
@@ -67,8 +72,8 @@ export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
 export function deedOf(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
   if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
-  const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
-  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
+  const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id) && (!cmd.added || x.id === cmd.act));
+  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
   if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act, opts: cmd.opts };
@@ -295,7 +300,7 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** late — ждёт окна броска, on — уже играет. @type {{d: Deed, host: HTMLElement, late: boolean, on: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** late — ждёт окна броска, on — уже играет. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
@@ -313,6 +318,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
+      if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b))) { cur.h?.drop(); cur.h = null; return; }
       // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
       if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
       end();
@@ -323,7 +329,9 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       // бросок играет в своём окне. Начали держать с броском: знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
       const late = dice && !counts(cmd, rules);
       if (late && !(d.kind === 'hold' && wide?.() && !nowRow(app))) return;
-      const own = named(host, d, a, b, cmd);
+      let own = named(host, d, a, b, cmd);
+      // отметили на заклинании, а своя плитка умения прокручена с глаз: играет плитка заклинания, её и нажимали
+      if (cmd.added && !(own && inView(host, own)) && tileFor(host, cmd.with)) own = tileFor(host, d.pool = cmd.with);
       if (!own || big(a, b, cmd, host)) return;
       // дело с одним нажатием (преимущество после «Энтропийной защиты») уводит и свою плитку: играет плитка умения, которое его дало, а нет
       // её здесь — строка «Действует» на листе
@@ -333,7 +341,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       // нажали плитку, срезанную краем: выехала целиком, на ней и играть
       if (inside && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
       if (wide?.() && !inView(host, own)) return;
-      const me = cur = { d, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       const pressed = inside;
       let clear = 0;
