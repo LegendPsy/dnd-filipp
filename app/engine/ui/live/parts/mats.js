@@ -9,6 +9,7 @@ import * as druid from './druid-mats.js';
 import * as sorcerer from './sorcerer-mats.js';
 import * as bard from './bard-mats.js';
 import * as spells2a from './spells2a-mats.js';
+import * as spells1b from './spells1b-mats.js';
 import * as rogue from './rogue-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
@@ -23,6 +24,7 @@ export const PARTS = [
   sorcerer,
   bard,
   spells2a,
+  spells1b,
   rogue,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
