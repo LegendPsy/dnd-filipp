@@ -70,7 +70,7 @@ export const warpSense = timed((w) => {
 
 /** @type {Way} */
 export const enthrall = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, ps = some(w, 4).filter((p) => p.el !== me.el).sort((a, b) => Math.atan2(a.y - me.y, a.x - me.x) - Math.atan2(b.y - me.y, b.x - me.x)), GROW = 640, OUT = 1240, ms = 1620;
+  const { F, hi: g, me, view: v, k } = w, ps = some(w, 4).filter((p) => p.el !== me.el).sort((a, b) => Math.atan2(a.y - me.y, a.x - me.x) - Math.atan2(b.y - me.y, b.x - me.x)), GROW = 640, OUT = 1240, ms = 1620;
   const knots = /** @type {P[]} */ ([[me.x, me.y], ...(ps[0] ? [[mix(me.x, ps[0].x, .4) + 34 * k, mix(me.y, ps[0].y, .3)], [mix(me.x, ps[0].x, .7) - 34 * k, mix(me.y, ps[0].y, .66)]] : []), ...ps.flatMap((p, i) => { const s = i % 2 ? 1 : -1; return [[p.x - s * p.w * .5, p.y + p.h * .5 * s], [p.x + s * p.w * .42, p.y - p.h * .5 * s]]; })]), n = knots.length - 1;
   /** Плавная дорога через узлы. @param {number} q @returns {P} */
   const road = (q) => { const u = clamp(q, 0, .9999) * n, i = Math.floor(u), f = u - i, A = knots[Math.max(0, i - 1)], B = knots[i], C = knots[i + 1] || B, D = knots[Math.min(n, i + 2)]; return /** @type {P} */ ([0, 1].map((j) => .5 * (2 * B[j] + (C[j] - A[j]) * f + (2 * A[j] - 5 * B[j] + 4 * C[j] - D[j]) * f * f + (3 * B[j] - A[j] - 3 * C[j] + D[j]) * f ** 3))); };
@@ -92,7 +92,7 @@ export const enthrall = timed((w) => {
 
 /** @type {Scene} */
 export const traceless = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, side = me.x < v.x ? 1 : -1, WALK = 560, SWEEP = [470, 1080], ms = 1120, A = /** @type {P} */ ([side > 0 ? v.l + v.w + 20 : v.l - 20, clamp(me.y + (me.y > v.y ? -1 : 1) * v.h * .3, v.t + 40, v.t + v.h - 40)]), B = /** @type {P} */ ([me.x + side * me.w * .4, me.y]), M = /** @type {P} */ ([mix(A[0], B[0], .35), mix(A[1], B[1], .95) + (me.y > v.y ? 40 : -40) * k]), L = Math.hypot(A[0] - B[0], A[1] - B[1]), n = Math.max(6, Math.round(L / (31 * k))), f = (/** @type {number} */ q) => bow(A, M, B, q);
+  const { F, hi: g, me, view: v, k } = w, side = me.x < v.x ? 1 : -1, WALK = 560, SWEEP = [470, 1080], ms = 1120, A = /** @type {P} */ ([side > 0 ? v.l + v.w + 20 : v.l - 20, clamp(me.y + (me.y > v.y ? -1 : 1) * v.h * .3, v.t + 40, v.t + v.h - 40)]), B = /** @type {P} */ ([me.x + side * me.w * .4, me.y]), M = /** @type {P} */ ([mix(A[0], B[0], .35), mix(A[1], B[1], .95) + (me.y > v.y ? 40 : -40) * k]), L = Math.hypot(A[0] - B[0], A[1] - B[1]), n = Math.max(6, Math.round(L / (31 * k))), f = (/** @type {number} */ q) => bow(A, M, B, q);
   const feet = Array.from({ length: n }, (_, i) => { const q = (i + .5) / n, [x, y] = f(q), [x2, y2] = f(Math.min(1, q + .02)), a = Math.atan2(y2 - y, x2 - x), m = i % 2 ? 1 : -1; return { q, x: x - Math.sin(a) * m * 9 * k, y: y + Math.cos(a) * m * 9 * k, a: a + m * .14, at: q * WALK, s: 15 * k, gone: false }; });
   return { ms, begin() { ride(w, me.el, WALK - 60, WALK + 200, (t) => ({ transform: `translateY(${(Math.sin(part(t, WALK - 60, WALK + 200) * TAU) * 3).toFixed(1)}px)` }), 12); }, step(t, o) {
     const q = part(t, SWEEP[0], SWEEP[1]), head = both(q) * 1.08;
@@ -102,7 +102,6 @@ export const traceless = timed((w) => {
       const come = out(part(t, SWEEP[0] - 160, SWEEP[0]), 1.6), [x, y] = f(Math.min(1, head)), [x2, y2] = f(Math.min(1, head) - .03), a = Math.atan2(y2 - y, x2 - x), ph = t / 62, sw = Math.sin(ph) * .62 * (o < 0 ? 1 : 0), len = 74 * k, X = x - Math.cos(a) * len * .3, Y = y - Math.sin(a) * len * .3 - (1 - come) * 70 * k, [sx, sy, z, e] = sink(w, o, X, Y);
       if (e < 1 && come > 0) { g.save(); g.translate(sx, sy); g.rotate(a + sw + e * 2); g.scale(z * mix(.6, 1, come), z * mix(.6, 1, come)); g.globalAlpha = Math.min(1, come * 2); fir(g, len, -Math.cos(ph) * 15 * k); g.restore(); if (o < 0 && often(.25)) F.dot('d', x, y, rnd(-60, 60), rnd(-60, 0), { c: ['#6bb068', '#2f6b3a'], r: 1.3 * k, fall: 260, life: .4 }); }
     }
-    void S;
   } };
 });
 
@@ -261,7 +260,7 @@ export const calm = timed((w) => {
   return { ms, begin() {
     for (const n of knots) ride(w, n.p.el, 40, n.E, (t) => { const z = part(t, 40, 200) * (1 - part(t, n.T, n.E - 120)); return { transform: `translate(${(Math.sin(t / 12 + n.m) * 2.6 * z).toFixed(1)}px, ${(Math.cos(t / 9) * 1.8 * z).toFixed(1)}px) rotate(${(Math.sin(t / 17) * 2.2 * z).toFixed(2)}deg)` }; }, 60);
     ride(w, me.el, PULL0, ms, (t) => ({ transform: `scale(${(1 + .035 * Math.sin(part(t, PULL0, ms) * Math.PI)).toFixed(3)})` }), 14);
-  }, step(t, o) {
+  }, step(t) {
     for (const n of knots) {
       const grow = part(t, 30, 260), q = part(t, n.T, n.E), i1 = Math.max(0, Math.round(n.N * grow * (1 - both(q)))), jit = 1.6 * (1 - q), live = n.pts.slice(0, i1 + 1).map(([x, y]) => /** @type {P} */ ([x + Math.sin(t / 11 + x) * jit, y + Math.cos(t / 9 + y) * jit])), end = live[live.length - 1];
       const hue = [[226, 58, 52], [120, 190, 240]], c = [0, 1, 2].map((j) => Math.round(mix(hue[0][j], hue[1][j], both(q)))).join();
@@ -271,7 +270,6 @@ export const calm = timed((w) => {
         if (q >= 1 && !n.off) { n.off = true; press(S, me.el, .2); for (let j = 0; j < 6; j++) F.spark(n.p.x + rnd(-.4, .4) * n.p.w, n.p.y, rnd(-20, 20), rnd(-40, -10), 'ice', { life: .5, fall: -10 }); }
       }
     }
-    void o;
   } };
 });
 
@@ -298,7 +296,7 @@ export const earthenGrasp = timed((w) => {
   const { S, F, lo, hi: g, me, k } = w, p = foe(w, 125), CRACK = 60, RISE = [130, 380], CURL = [330, 480], SQ = [560, 780], FALL = 960, ms = 1200, W = p.w * 1.1, H = p.h, fw = Math.min(p.w * .17, 22 * k), fx = [-.36, -.13, .1, .32], pour = Array.from({ length: 22 }, (_, i) => ({ x: p.x + (hash(i) - .5) * W, y: p.y + (hash(i + 7) - .5) * H * 1.7, r: mix(4, 11, hash(i + 3)) * k, vx: (hash(i + 11) - .5) * 150, vy: -mix(20, 170, hash(i + 13)), i }));
   /** @type {ReturnType<typeof lift> | null} */
   let up = null, n = 0, down = false;
-  return { ms, begin() { press(S, me.el, .5); up = lift(w, p); }, step(t, o) {
+  return { ms, begin() { press(S, me.el, .5); up = lift(w, p); }, step(t) {
     const rise = out(part(t, RISE[0], RISE[1]), 2), curl = both(part(t, CURL[0], CURL[1])), sq = SQ.reduce((m, a) => Math.max(m, Math.sin(part(t, a, a + 170) * Math.PI)), 0), gone = part(t, FALL, FALL + 90), shake = t < RISE[1] ? Math.sin(t / 14) * 1.8 * part(t, CRACK, RISE[0]) : Math.sin(t / 11) * 1.4 * sq;
     if (t < FALL + 60) up?.put(pose(shake, -5 * k * rise + 1.5 * sq, shake * .5, 1 - .1 * sq, 1 - .13 * sq)); else if (!down) { down = true; up?.home(); tug(S, p.el, 0, 3, 190); }
     if (rise > 0 && gone < 1) { // ладонь снизу, под плиткой: запястье и бугор большого пальца
@@ -319,7 +317,6 @@ export const earthenGrasp = timed((w) => {
     if (t > CRACK && t < RISE[1] && often(1.2)) { const x = p.x + rnd(-.55, .55) * W; F.puff('dust', x, p.t + H + 4, rnd(-30, 30), rnd(-70, -10), 4 * k, rnd(10, 16) * k, .4, { a: .7 }); F.dot('d', x, p.t + H, rnd(-60, 60), rnd(-160, -60), { c: [CLAY[0], CLAY[2]], r: rnd(1.4, 3) * k, fall: 520, life: .45 }); }
     // рука рассыпалась: комья летят своим весом, а что держали, уходит в знак
     if (t >= FALL) { const z = (t - FALL) / 1000; for (const c of pour) { const y = c.y + c.vy * z + 760 * z * z, a = 1 - part(z, .24, .46); if (a <= 0) continue; g.globalAlpha = a; clod(g, c.x + c.vx * z, y, c.r * mix(1, .7, part(z, 0, .4)), c.i); } g.globalAlpha = 1; if (t < FALL + 120) for (let i = times(2.4); i--;) F.puff('dust', p.x + rnd(-.5, .5) * W, p.y + rnd(-.5, .7) * H, rnd(-60, 60), rnd(-50, 40), 5 * k, rnd(12, 22) * k, .45, { a: .75 }); }
-    void o;
   } };
 });
 

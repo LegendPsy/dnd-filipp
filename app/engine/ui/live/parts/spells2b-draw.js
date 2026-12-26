@@ -1,6 +1,6 @@
 // Рисунки части «Заклинания 2 круга, вторая треть»: вещи, звери и руки, которыми это делают. Сцены на листе — spells2b.js и
 // spells2b-self.js, броски — spells2b-rolls.js. Всё считается формулами, картинок нет: чёткость одна на любом экране.
-import { clamp, inn, mix, out, part } from '../kit.js';
+import { inn, mix, out, part } from '../kit.js';
 import { limb } from '../../roll-fx/draw.js';
 import { sheet } from './surge-draw.js';
 import { at, DARK, flame, hash, ink, poly, TAU, WILD } from './druid-draw.js';

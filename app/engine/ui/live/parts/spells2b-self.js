@@ -25,9 +25,9 @@ import { ghosts, tug } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
 import { card } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { bough, hash, leaf, meadow, pop } from './druid-draw.js';
+import { bough, hash, pop } from './druid-draw.js';
 import { axe, shaft } from './ranger-draw.js';
-import { barkPlates, bow, fireSword, hound, plate, run, shadeSword, spiderLeg, stay, viper } from './spells2b-draw.js';
+import { barkPlates, bow, fireSword, hound, plate, run, shadeSword, spiderLeg, viper } from './spells2b-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -60,7 +60,7 @@ export const shadowBlade = timed((w) => {
     // тени стекают к рукояти: у каждой хвост тянется следом
     for (const s of strands) { const h = inn(part(t, s.at, s.at + 250), 1.3), z = inn(part(t, s.at + 110, s.at + 390), 1.3); if (h <= 0 || z >= 1) continue; coat(g, () => { g.beginPath(); for (const q of run(12, (u) => bow(s.a, s.m, [hx, hy], u), z, h)) g.lineTo(...q); }, [[13 * k * (1 - z * .6), 'rgba(74, 42, 128, .5)'], [7 * k * (1 - z * .6), '#5b3a9c'], [1.5 * k, 'rgba(206, 180, 255, .9)']]); }
     const grown = both(part(t, 170, GROW)); if (grown <= 0) return;
-    const wind = both(part(t, GROW, SWING)), sw = inn(part(t, SWING, CUT + 50), 1.5), back = both(part(t, CUT + 90, ms)), a0 = -Math.PI / 2, aim = Math.atan2(p.y - hy, p.x - hx);
+    const wind = both(part(t, GROW, SWING)), sw = inn(part(t, SWING, CUT + 50), 1.5), back = both(part(t, CUT + 90, ms)), a0 = -Math.PI / 2;
     // рукоять идёт к цели, остриё описывает дугу через неё
     const gx = p.x - side * L * .62, gy = p.y + 26 * k, X0 = mix(hx, mix(hx, gx, .5) - side * 16 * k, wind), Y0 = mix(hy, hy - 14 * k, wind), X = mix(mix(X0, gx, sw), hx, back), Y = mix(mix(Y0, gy, sw), hy, back), a = mix(mix(a0, a0 - side * .95, wind) + side * 2.35 * sw, a0, back);
     if (sw > 0 && t < CUT + 230) { const f = 1 - part(t, CUT + 20, CUT + 230), n = 14, A0 = a0 - side * .95; for (const [z, c] of /** @type {[number, string][]} */ ([[.38, `rgba(106, 67, 176, ${.5 * f})`], [.12, `rgba(226, 208, 255, ${.9 * f})`]])) { g.beginPath(); for (const u of run(n, (q) => { const A = mix(A0, a, q); return [X + Math.cos(A) * L, Y + Math.sin(A) * L]; })) g.lineTo(...u); for (const u of run(n, (q) => { const A = mix(A0, a, q), r = L * (1 - z * Math.sin(q * Math.PI * .5)); return [X + Math.cos(A) * r, Y + Math.sin(A) * r]; }).reverse()) g.lineTo(...u); g.closePath(); g.fillStyle = c; g.fill(); } }
@@ -75,7 +75,6 @@ export const shadowBlade = timed((w) => {
     if (up && !done) {
       if (t >= SHUT) { done = true; up.home(); tug(S, p.el, 0, 2, 180); } else { const d = out(part(t, CUT, CUT + 110), 2.4) * (1 - inn(part(t, SHUT - 130, SHUT), 1.8)), n = Math.hypot(p.w, p.h * .56), ux = p.w / n, uy = -p.h * .56 / n; up.put(pose(ux * 9 * d - uy * -3 * d, uy * 9 * d - 5 * d, -1.6 * d, 1)); up.put(pose(-ux * 9 * d, -uy * 9 * d + 5 * d, 1.6 * d, 1), 1); if (d > .05) coat(g, () => { g.beginPath(); g.moveTo(p.l + 2, p.t + p.h * .78); g.lineTo(p.l + p.w - 2, p.t + p.h * .22); }, [[7 * d, 'rgba(120, 76, 200, .55)'], [2.2 * d, '#efe2ff']]); }
     }
-    void aim;
   } };
 });
 
@@ -93,12 +92,11 @@ export const spider = timed((w) => {
     if (t >= TUCK) { if (!down) { down = true; gh?.home(); press(S, me.el, .4); } return; }
     const b = body(t), grow = out(part(t, 20, OUT), 2) * (1 - inn(part(t, DOWN + 10, TUCK), 1.6)), swing = Math.sin(part(t, UP - 40, HANG + 40) * Math.PI) * Math.sin(t / 60) * 3;
     gh?.put(pose(b.x, b.y - 3 * grow, b.r + swing, 1 + .03 * grow));
-    for (const [i, h] of HIP.entries()) {
+    for (const h of HIP) {
       // стопа стоит на листе, пока тело едет мимо, потом быстро переступает
       const u = t / STEP + h.ph * .5, n = Math.floor(u), f = both(part(u - n, .5, 1)), t0 = Math.max(0, (n - h.ph * .5 + .5) * STEP), A = on(body(t0), h.rx, h.ry), B = on(body(t0 + STEP), h.rx, h.ry), move = Math.hypot(A[0] - B[0], A[1] - B[1]) > 1.5 ? 1 : 0, fx = mix(A[0], B[0], f), fy = mix(A[1], B[1], f) - Math.sin(f * Math.PI) * s * .3 * move, [hx, hy] = on(b, h.hx, h.hy), a = b.r * Math.PI / 180;
       if (grow > .03) spiderLeg(lo, hx, hy, mix(hx, fx, grow), mix(hy, fy, grow), s * mix(.4, 1, grow), h.m * Math.cos(a), h.m * Math.sin(a));
       if (move && f > .9 && often(.12)) F.spark(fx, fy, rnd(-30, 30), rnd(-30, 10), 'paper', { life: .2, r: .7 });
-      void i;
     }
   } };
 });
@@ -156,7 +154,7 @@ export const blur = (w) => {
   /** @type {ReturnType<typeof lift> | null} */
   let gh = null, down = false;
   const gust = (/** @type {number} */ t) => AT.reduce((m, a) => m + Math.sin(part(t, a - 40, a + 260) * Math.PI) ** 1.4, 0);
-  return { ms, begin() { gh = lift(w, me, N); }, step(t, o) {
+  return { ms, begin() { gh = lift(w, me, N); }, step(t) {
     const END = ms + 90;
     if (t >= END) { if (!down) { down = true; gh?.home(); press(S, me.el, .25); } return; }
     const z = out(part(t, 0, 230), 1.6) * (1 - both(part(t, ms - 130, END))), part2 = gust(t);
@@ -171,7 +169,6 @@ export const blur = (w) => {
       for (const d of [-9, 0, 9]) { g.strokeStyle = 'rgba(232, 226, 250, .35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(X + s * 58 * k, Y + d * k * .5); g.lineTo(X + s * (100 + Math.abs(d) * 3) * k, Y + d * k * .5); g.stroke(); }
       if (Math.abs(X - me.x) < me.w * .5) for (let j = 0; j < 2; j++) F.puff('fog', X + rnd(-10, 10), Y + rnd(-6, 6), -s * rnd(20, 80), rnd(-50, 50), 4 * k, 12 * k, .3, { a: .5 });
     }
-    void o;
   } };
 };
 
@@ -216,7 +213,6 @@ export const alterSelf = timed((w) => {
       if (zz > .8 && often(1.4)) F.puff('dust', me.x + rnd(-14, 14), me.y + rnd(-.6, .6) * me.h, rnd(-90, 90), rnd(-20, 20), 4 * k, 12 * k, .3, { a: .7 });
     }
     gh?.put(pose(dx, dy, r, sx, sy));
-    void v;
   } };
 });
 
@@ -348,7 +344,6 @@ export const witherBloom = timed((w) => {
     if (open > 0) for (const [n, R, col, off] of /** @type {[number, number, string, number][]} */ ([[7, 27, '#e88fb4', 0], [6, 20, '#ffc2d8', .4], [5, 12, '#fff0f4', .1]])) for (let i = 0; i < n; i++) { const z = R * k * open; g.save(); g.rotate(i / n * TAU + off + (1 - open) * 1.2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(z * .3, -z * .5, z * .95, -z * .42, z, 0); g.bezierCurveTo(z * .95, z * .42, z * .3, z * .5, 0, 0); g.closePath(); g.fillStyle = col; g.fill(); g.strokeStyle = '#7a2f52'; g.lineWidth = 1.1; g.stroke(); g.restore(); }
     g.beginPath(); g.arc(0, 0, (open > 0 ? 5.2 : 7 * bud) * k, 0, TAU); g.fillStyle = open > 0 ? '#ffd76a' : '#d6709a'; g.fill(); g.strokeStyle = '#5c2540'; g.lineWidth = 1.2; g.stroke(); g.restore();
     if (open > .5 && t < BACK && often(.35)) F.spark(x + rnd(-20, 20) * k, y + rnd(-20, 20) * k, rnd(-20, 20), rnd(-10, 40), 'pink', { life: rnd(.4, .7), fall: 30 });
-    void leaf; void meadow;
   } };
 });
 
