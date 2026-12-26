@@ -7,11 +7,12 @@
 //  наложили доброе — венец света опускается на портрет спереди и сзади головы, вспыхивает и уходит в «Действует»;
 //  наложили дурное — вокруг портрета смыкается кольцо шипов, сдавливает его и остаётся в «Действует».
 
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 import { hold } from './panel.js';
+import { wide } from '../wide-mode.js';
 
-const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
+const SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 
 /** @type {import('./live.js').Effect} */
@@ -20,11 +21,21 @@ export const focusOn = {
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
   pre: ({ app }) => oldParts(app, SPENT),
   post: ({ app, rules, cmds, tap }, { id }, was) => {
-    const h = holdParts(app, was, SPENT), now = seen(app, NOW);
-    if (!now) { h.drop(); return null; }
+    // в правой колонке место знака видно только с нового вида, пока его не придержали
+    const now = nowRow(app), line = !!now?.matches('.ft-now'), own = now?.querySelector('.ft-conc-g')?.getBoundingClientRect(), o = app.getBoundingClientRect();
+    const tileOf = () => pressed(app, [id, ...cmds.map((/** @type {any} */ x) => x.act)]) || pressed(app, [tap || '']);
+    const h = holdParts(app, was, SPENT);
+    // строки нет совсем («Умения» на планшете): знак живёт в самой плитке, как в шторке
+    if (!now && !(wide() && tileOf())) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), row = () => seen(app, NOW), p = S.at(/** @type {Element} */ (row())), host = /** @type {HTMLElement} */ (seen(app, '.sheet-pane'));
-      hold({ S, g: S.g, host, tile: pressed(app, [id, ...cmds.map((/** @type {any} */ x) => x.act)]) || pressed(app, [tap || '']) || /** @type {HTMLElement} */ (row()), h, d: { kind: 'hold', id }, rules, seat: { n: row, x: p.l + 18, y: p.y, sign: '.ft-conc-g' } });
+      let tile = tileOf();
+      // плитки на листе нет: дело происходит с самой строкой. В колонке прежняя строка может быть словами «ничего не действует»,
+      // играть с ними нечем, поэтому новая встаёт сразу
+      if (!tile) { if (!line) for (const x of h.list) if (x.n.matches(NOW)) x.turn(); tile = nowRow(app); }
+      if (!tile) { h.drop(); return; }
+      const S = stage(app, { end: h.drop }), row = () => nowRow(app), n = row(), p = n && S.at(n), host = /** @type {HTMLElement} */ (tile.closest('.sheet-pane') || seen(app, '.sheet-pane'));
+      const at = !p ? null : !line && own?.width ? { x: own.x - o.x + own.width / 2, y: own.y - o.y + own.height / 2 } : { x: p.l + 18, y: p.y };
+      hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
     } };
   },
 };
@@ -46,10 +57,10 @@ export const focusOff = {
   when: ({ a, b }) => (conc(a) && !conc(b) ? { id: conc(a) } : null),
   pre: ({ app }) => oldParts(app, NOW),
   post: ({ app }, _d, was) => {
-    const h = holdParts(app, was, NOW), now = seen(app, NOW);
-    if (!now) { h.drop(); return null; }
+    const h = holdParts(app, was, NOW);
+    if (!nowRow(app)) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, tile = /** @type {Element} */ (seen(app, NOW)), p = S.at(tile), ic = seen(app, '.ft-now .ft-conc-g'), c = ic ? S.at(ic) : { x: p.l + 18, y: p.y }, SNAP = 210;
+      const S = stage(app, { end: h.drop }), g = S.g, tile = /** @type {Element} */ (nowRow(app)), p = S.at(tile), ic = tile.querySelector('.ft-conc-g'), c = ic ? S.at(ic) : { x: p.l + 18, y: p.y }, SNAP = 210;
       // плитка дрожит всё сильнее: держит из последних сил
       const k = /** @type {Keyframe[]} */ ([]);
       for (let i = 0; i <= 10; i++) k.push({ transform: `translateX(${((i % 2 ? 1 : -1) * i * .42).toFixed(1)}px)` });
@@ -64,7 +75,9 @@ export const focusOff = {
           if (!hit) {
             hit = true;
             h.drop();
-            S.move(seen(app, NOW), [{ transform: 'scale(1.05, 1.14)' }, { transform: 'scale(.97, .93)', offset: .35 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+            // в колонке отвечает весь список: он больше строки, поэтому качается меньше
+            const n = nowRow(app), big = n?.matches('.nw') ? .25 : 1;
+            S.move(n, [{ transform: `scale(${1 + .05 * big}, ${1 + .14 * big})` }, { transform: `scale(${1 - .03 * big}, ${1 - .07 * big})`, offset: .35 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
             shove(S, p, { push: 8, far: 110, skip: (x) => x === tile });
             for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28), v = rnd(60, 260); S.crumb(c.x, c.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.4, 1.2) }); }
           }
@@ -112,7 +125,7 @@ export const laid = {
     const h = holdParts(app, was, `${NOW}, .vit-ac`);
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = pic ? S.at(pic) : { x: 70, y: 50, w: 100, h: 90, l: 20, t: 5 };
-      const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = seen(app, NOW), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
+      const HIT = foe ? 400 : 460, GO = HIT + 190, LAND = GO + 230, END = LAND + 320, W = p.w * .56, n0 = nowRow(app), to = n0 ? S.at(n0) : { x: p.x, y: p.y + 60 };
       let hit = false, land = false;
       S.run((t) => {
         if (!hit && t >= HIT) {
@@ -127,7 +140,7 @@ export const laid = {
           if (foe) { const q = inn(part(t, 0, HIT), 2.2); ring(g, foe, mix(p.x, to.x, go), mix(p.y + 4, to.y, go), mix(mix(p.w * 1.7, W, q), 16, go), part(t, 0, 120), t / 300 * (1 - q) + go * 3); }
           else { const q = 1 - (1 - part(t, 0, HIT)) ** 1.6; S.light(p.x, p.y, 100, .5 * part(t, HIT - 120, HIT) * (1 - part(t, HIT, HIT + 300))); ring(g, foe, mix(p.x, to.x, go), mix(mix(-60, p.y - p.h * .12, q), to.y, go) - Math.sin(go * Math.PI) * 26, mix(W, 14, go), part(t, 0, 120), t / 420); }
         }
-        if (!land && t >= LAND) { land = true; h.drop(); const n = seen(app, NOW); press(S, n, 1); warm(S, n); shove(S, to, { push: 6, far: 110, skip: (x) => x === n }); }
+        if (!land && t >= LAND) { land = true; h.drop(); const n = nowRow(app); press(S, n, 1); warm(S, n); shove(S, to, { push: 6, far: 110, skip: (x) => x === n }); }
         return t < END;
       });
     } };

@@ -243,7 +243,7 @@ test('у кого раньше был включён прежний вид, то
   await waitReady(page);
   await page.locator('[aria-label="Настройки"]').first().tap();
   await page.waitForSelector('.drawer.is-in');
-  assert.doesNotMatch(await page.locator('.drawer').innerText(), /Нынешний|Версия 2/);
+  assert.doesNotMatch(await page.locator('.drawer').innerText(), /Вид приложения|Нынешний|Версия 2/);
   await page.locator('.drawer-close').tap();
   await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);
   await tapTile(page, 'Огненный снаряд');

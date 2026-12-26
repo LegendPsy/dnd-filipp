@@ -13,16 +13,17 @@
 
 import { part, inn, mix, clamp } from '../kit.js';
 import { shot } from '../shot.js';
+import { wide } from '../../wide-mode.js';
 import { fxStage } from '../../roll-fx/stage.js';
 
 /** @typedef {import('../kit.js').Stage} Stage */
 /** @typedef {import('../kit.js').Spot} Spot */
 /** @typedef {Spot & {el: HTMLElement}} Tile */
 /**
- * @typedef {{S: Stage, F: import('../../roll-fx/stage.js').Fx, lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, view: Spot, list: Tile[], from: Spot, me: Tile, c: {x: number, y: number}, k: number,
+ * @typedef {{S: Stage, F: import('../../roll-fx/stage.js').Fx, lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, view: Spot, list: Tile[], from: Spot, me: Tile, c: {x: number, y: number}, k: number, f: number,
  *   pull: (x: number, y: number, out: number) => [number, number, number], gaps: (g: CanvasRenderingContext2D, f: () => void) => void, near: (x: number, y: number, skip?: Tile[]) => Tile | undefined}} World
  *   lo, hi — холсты под кольцами: нижний и верхний; from — откуда вылетело; me — с кем случается заклинание на себя; c — куда сойдутся
- *   кольца; k — во сколько раз поле больше телефона; pull — где точка, когда её втягивает (out — мс с начала втягивания; третье число — доля пути)
+ *   кольца; k — во сколько раз крупнее рисовать; f — во сколько раз поле шире телефона (на телефоне 1): на столько же больше частиц и быстрее ветер, чтобы сцена за то же время дошла до края; pull — где точка, когда её втягивает (out — мс с начала втягивания; третье число — доля пути)
  */
 /** @typedef {{ms: number, begin?: () => void, step: (t: number, out: number) => void}} Play begin — первый миг: до него лист не тронут (в шторке сперва летит ячейка); ms — когда кольца пойдут ловить; out меньше нуля — ещё не ловят */
 /** @typedef {(w: World) => Play} Scene */
@@ -44,7 +45,7 @@ export function world(S, { view, page, els, from, me, c }) {
   // плитка видна хотя бы наполовину: под прокруткой играть не с чем
   const v = page || view, list = els.map((el) => ({ el, ...S.at(el) })).filter((p) => p.w > 20 && p.h > 14 && p.y > v.t && p.y < v.t + v.h && p.x > v.l && p.x < v.l + v.w);
   return {
-    S, F, lo: F.lo, hi: F.hi, view, list, me: { el: me, ...S.at(me) }, from: from ? S.at(from) : S.at(me), c, k: clamp(view.w / 400, .8, 1.5),
+    S, F, lo: F.lo, hi: F.hi, view, list, me: { el: me, ...S.at(me) }, from: from ? S.at(from) : S.at(me), c, k: clamp(view.w / 400, .8, 1.5), f: Math.max(1, view.w / 430),
     pull(x, y, out) {
       const at = Math.min(200, Math.hypot(x - c.x, y - c.y) * .3), q = out <= 0 ? 0 : inn(part(out, at, at + 300), 2.2);
       return [mix(x, c.x, q), mix(y, c.y, q), q];
@@ -61,6 +62,15 @@ export function world(S, { view, page, els, from, me, c }) {
     },
     near: (x, y, skip = []) => list.filter((p) => !skip.includes(p)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0],
   };
+}
+
+/**
+ * Поле сцены на листе. На телефоне это весь лист; на планшете и компьютере страниц рядом несколько, и заклинание случается
+ * на той, где лежит плитка, а не между страницами. @param {Stage} S @param {HTMLElement} tile @returns {Spot}
+ */
+export function field(S, tile) {
+  const page = wide() && tile.closest('.sheet-pane, .side-layer');
+  return page ? S.at(page) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
 }
 
 /** Пустить сцену через from мс: она рисует на своих холстах, внутри их кадра. @param {World} w @param {Play} play @param {number} from */

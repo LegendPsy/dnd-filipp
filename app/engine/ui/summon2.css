@@ -7,8 +7,6 @@
 /* ── ряд под шапкой: отозвать (на месте «Общих действий» «Боя»), ход, хозяин ── */
 /* хозяин: общая плашка с полоской (nums.js) в рост ряда; под полоской раунд */
 .sm2-me { align-self: stretch; }
-.sm2-me-r { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); }
-.sm2-me-r.is-me { color: var(--c-accent); }
 
 /* ── закладки: кто рядом; в конце ряда «+ Призвать» ── */
 .sm2-tabs { flex: none; display: flex; align-items: stretch; gap: 6px; }
