@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, named, standIn, tileFor } from './panel.js';
+import { SCENE, counts, deedOf, named, standIn, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -20,7 +20,10 @@ export const deed = {
   when: ({ a, b, cmds, dice, tap, app, rules }) => {
     const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
-    if (named(pane, d, a, b, cmd)) return { d };
+    const keep = waits(cmd, rules, b);
+    // проверку проиграли: умение уже снято
+    if (!keep && cmds.some((c) => c.t === 'act.end' && c.id === cmd.act)) return null;
+    if (named(pane, d, a, b, cmd)) return { d, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap } } : null;
   },
   pre: ({ app }) => oldParts(app, PARTS),

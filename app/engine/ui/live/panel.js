@@ -40,8 +40,13 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
-  return !!s && !!(s.roll || s.thp);
+  return !!s && !!(s.roll || s.thp || goesOn(s));
 };
+/** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
+ * @param {any} s запись умения */
+const goesOn = (s) => !!(s.check || s.grant);
+/** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. @param {any} cmd @param {any} rules @param {Face} b */
+export const waits = (cmd, rules, b) => cmd?.t === 'use' && !!PART_WAYS[cmd.act] && goesOn(rules.acts.get(cmd.act)?.a || {}) && acts(b).some((x) => x.id === cmd.act);
 /** Чья плитка играет: своя; пропала вместе с делом (рассказанную историю второй раз не рассказать) — умения, которое его дало; вытеснена тем,
  * что дело открыло (дубль на «Историях с того света» открывает все двенадцать) — первая из открытых.
  * @param {HTMLElement} host @param {any} rules @param {string} id @param {string} [own] плитка запаса, если нажали её @returns {string} */
@@ -281,7 +286,7 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** @type {{d: Deed, cmd: any, on: boolean, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
@@ -299,6 +304,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
+      if (cur && !cur.on && busy() && cmd.t !== 'use' && waits(cur.cmd, rules, b)) { cur.h?.drop(); cur.h = null; return; }
       end();
       const host = panel();
       if (!host || !can() || (dice && !counts(cmd, rules)) || a.hero === b.hero) return;
@@ -308,7 +314,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (!own || big(a, b, cmd)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
       if (wide?.() && (!inside || !inView(host, own))) return;
-      const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      const me = cur = { d, cmd, on: /** @type {boolean} */ (false), host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {
@@ -320,6 +326,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (clear < 2) { requestAnimationFrame(tick); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (!tile || !inView(host, tile)) { end(); return; }
+        me.on = true;
         const S = stage(app, { end });
         S.layer.classList.add('is-panel');
         // шторку перерисовали посреди сцены: плитка уже другая, играть не с кем

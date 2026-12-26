@@ -53,7 +53,7 @@ import { coat, foe, round, some } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { sword } from './cantrips-draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { at, TAU } from './bard-draw.js';
+import { at, poly, TAU } from './bard-draw.js';
 import { crossbow, fabric, gemstone, HAND, hand, knight, lens, locket, mask, mindblade, PSI, rope, runes, SOULS, tape, wisp } from './rogue-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -152,10 +152,10 @@ export const heldBreath = timed((w) => {
 /** @type {Way} */
 export const lightFingers = timed((w) => {
   const { S, hi: g, me, k } = w, all = w.list.filter((q) => q.el !== me.el && card(q) && q.el.querySelector('.ft-kind')), far = (/** @type {Tile} */ q) => Math.abs(Math.hypot(q.x - me.x, q.y - me.y) - 120 * k), p = all.sort((x, y) => far(x) - far(y))[0] || other(w, 120), icon = p.el.querySelector('.ft-kind') || p.el, z = S.at(icon), TAKE = [130, 230], BACK = 390, SPIN = [430, 830], PUT = 960, END = 1130;
-  const s = Math.min(20 * k, me.h * .42), dir = Math.sign(z.x - me.x) || 1, H = { x: me.x + dir * me.w * .16, y: me.t - s * .3 }, size = Math.max(z.w, 18);
+  const s = Math.min(20 * k, me.h * .42), dir = Math.sign(z.x - me.x) || 1, H = { x: me.x + dir * me.w * .16, y: me.t - s * .3 }, coin = icon === p.el, size = clamp(z.w, 18, 26);
   /** @type {ReturnType<typeof shot>} */ let pic = null; let show = () => {}, took = false, gave = false;
   return { ms: END, begin() {
-    pic = shot(/** @type {HTMLElement} */ (icon), 2);
+    pic = coin ? null : shot(/** @type {HTMLElement} */ (icon), 2);
     ride(w, p.el, TAKE[1] + 40, PUT - 60, (t) => { const q = hill(t, TAKE[1] + 40, TAKE[1] + 170, PUT - 230, PUT - 70); return { transform: `perspective(340px) rotateY(${(dir * 30 * q).toFixed(1)}deg)` }; }, 24);
     S.move(me.el, [{ transform: 'none' }, { transform: `translateX(${dir * 5}px) rotate(${dir * 1.4}deg)`, offset: .2 }, { transform: 'none', offset: .5 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
   }, step(t) {
@@ -166,11 +166,11 @@ export const lightFingers = timed((w) => {
     coat(g, () => { g.beginPath(); g.moveTo(me.x + dir * me.w * .1, me.y); g.quadraticCurveTo(mix(me.x, x, .4), Math.min(me.y, y) - 8 * k * (1 - go), x - Math.cos(a) * s * 1.2 * on, y - Math.sin(a) * s * 1.2 * on); }, [[s * .98 * on, '#17141f'], [s * .8 * on, '#2c4a3f'], [s * .2 * on, '#5f9a86']]);
     if (leg && go > .1 && go < .95) { g.globalAlpha = .3; at(g, x - Math.cos(a) * 16 * k, y - Math.sin(a) * 16 * k, a, on, on * (dir > 0 ? 1 : -1), () => hand(g, s, { arm: 0, pinch: held ? 1 : .2 })); g.globalAlpha = 1; }
     at(g, x, y, a, on, on * (dir > 0 ? 1 : -1), () => hand(g, s, { arm: .5, pinch: air >= 0 ? .25 + .2 * Math.sin(t / 40) : held ? 1 : .15, curl: air >= 0 ? .18 + .16 * Math.sin(t / 45) : 0 }));
-    if (!took && t >= TAKE[1]) { took = true; show = S.hide(icon); }
-    if (pic && held) { // сам значок соседней: подбросила, поймала
-      const tx = x + Math.cos(a) * s * 1.25, ty = y + Math.sin(a) * s * 1.25, up = air >= 0 ? Math.abs(Math.sin(air * Math.PI * 2)) : 0, flip = air >= 0 ? Math.cos(air * TAU * 3) : 1, S1 = size * (1 + .5 * up); at(g, tx, ty - up * 40 * k, air >= 0 ? air * TAU : 0, Math.abs(flip) < .12 ? .12 : flip, 1, () => { g.beginPath(); g.arc(0, 0, S1 * .72, 0, TAU); g.fillStyle = 'rgba(36, 26, 40, .92)'; g.fill(); g.strokeStyle = '#e7b25f'; g.lineWidth = 1.8; g.stroke(); g.drawImage(/** @type {any} */ (pic).canvas, -S1 / 2, -S1 / 2, S1, S1); });
+    if (!took && t >= TAKE[1]) { took = true; if (!coin) show = S.hide(icon); }
+    if (held) { // сам значок соседней: подбросила, поймала
+      const tx = x + Math.cos(a) * s * 1.25, ty = y + Math.sin(a) * s * 1.25, up = air >= 0 ? Math.abs(Math.sin(air * Math.PI * 2)) : 0, flip = air >= 0 ? Math.cos(air * TAU * 3) : 1, S1 = size * (1 + .5 * up); at(g, tx, ty - up * 40 * k, air >= 0 ? air * TAU : 0, Math.abs(flip) < .12 ? .12 : flip, 1, () => { g.beginPath(); g.arc(0, 0, S1 * .72, 0, TAU); g.fillStyle = pic ? 'rgba(36, 26, 40, .92)' : '#e7b25f'; g.fill(); g.strokeStyle = pic ? '#e7b25f' : '#6d4a1c'; g.lineWidth = 1.8; g.stroke(); if (pic) g.drawImage(pic.canvas, -S1 / 2, -S1 / 2, S1, S1); else { g.beginPath(); g.arc(0, 0, S1 * .5, 0, TAU); g.strokeStyle = '#fff0c4'; g.lineWidth = 1.4; g.stroke(); } });
     }
-    if (!gave && t >= PUT) { gave = true; show(); S.move(icon, [{ transform: 'scale(1.6)', filter: 'brightness(1.8)' }, { transform: 'scale(.85)', offset: .5 }, { transform: 'none', filter: 'none' }], { duration: 260, easing: 'ease-out' }); tug(S, p.el, dir * 3, 0, 240, dir); }
+    if (!gave && t >= PUT) { gave = true; show(); if (!coin) S.move(icon, [{ transform: 'scale(1.6)', filter: 'brightness(1.8)' }, { transform: 'scale(.85)', offset: .5 }, { transform: 'none', filter: 'none' }], { duration: 260, easing: 'ease-out' }); tug(S, p.el, dir * 3, 0, 240, dir); }
   } };
 });
 
@@ -215,13 +215,16 @@ export const spellReel = timed((w) => {
 /** @type {Way} */
 export const magnifier = timed((w) => {
   const { S, F, hi: g, me, k } = w, r = 40 * k, stops = [foe(w, 100), ...some(w, 5)].filter((p, i, l) => p.el !== me.el && l.findIndex((q) => q.el === p.el) === i).slice(0, 3), END = 1480, AT = [220, 480, 800], FOUND = 1010, BACK = [1130, 1430];
-  /** @type {Map<HTMLElement, any>} */ const pics = new Map(); let hit = false; const pts = [me, ...stops].map((p, i) => [p.x + (i === stops.length ? p.w * .14 : (i % 2 ? .2 : -.2) * p.w * (i ? 1 : 0)), p.y]), last = stops[stops.length - 1] || me, L = pts.length - 1;
+  /** @type {Map<HTMLElement, any>} */ const pics = new Map(); let hit = false; const pts = [me, ...stops].map((p, i) => [p.x + (i === stops.length ? -p.w * .2 : (i % 2 ? .2 : -.2) * p.w * (i ? 1 : 0)), p.y]), last = stops[stops.length - 1] || me, L = pts.length - 1;
   const where = (/** @type {number} */ t) => { let [x, y] = pts[0], from = 0; for (let i = 0; i < L; i++) { const q = both(part(t, from, AT[i])); if (t >= from) { x = mix(pts[i][0], pts[i + 1][0], q); y = mix(pts[i][1], pts[i + 1][1], q); } from = AT[i] + 40; } const b = both(over(t, BACK)); return [mix(x, me.x, b), mix(y, me.y, b)]; };
+  // чужие следы: цепочка от первой остановки до последней, левая и правая нога
+  /** @type {number[][]} */ const prints = []; for (let i = 1; i < pts.length; i++) { const A = pts[i], B = pts[i + 1] || [A[0] + 60 * k, A[1]], a = Math.atan2(B[1] - A[1], B[0] - A[0]), d = Math.hypot(B[0] - A[0], B[1] - A[1]); for (let j = 0; j * 25 * k < d - 8 * k; j++) { const s = j % 2 ? 1 : -1, u = j * 25 * k; prints.push([A[0] + Math.cos(a) * u - Math.sin(a) * 5 * k * s, A[1] + Math.sin(a) * u + Math.cos(a) * 5 * k * s, a, s]); } }
   return { ms: END, begin() { press(S, me.el, .3); }, step(t) {
     const [x, y] = where(t), grow = out(part(t, 0, 160), 2) * (1 - inn(part(t, BACK[1] - 170, BACK[1]), 1.6)), lean = both(part(t, AT[L - 1] - 40, FOUND)) * (1 - over(t, BACK)), z = mix(1.55, 2.3, lean), R = r * grow * (1 + .14 * lean); if (grow <= .02) return;
     // под стеклом те же плитки, только крупнее: соседние на миг снимаются, когда лупа до них дошла
     g.save(); g.beginPath(); g.arc(x, y, R, 0, TAU); g.fillStyle = '#241c2b'; g.fill(); g.clip();
     for (const p of w.list) { if (!card(p) || Math.abs(p.x - x) > p.w / 2 + R || Math.abs(p.y - y) > p.h / 2 + R) continue; if (!pics.has(p.el)) pics.set(p.el, shot(p.el)); const s = pics.get(p.el); if (s) g.drawImage(s.canvas, x + (p.l - x) * z, y + (p.t - y) * z, p.w * z, p.h * z); }
+    for (const [fx, fy, fa, s] of prints) { if (Math.abs(fx - x) > R || Math.abs(fy - y) > R) continue; at(g, x + (fx - x) * z, y + (fy - y) * z, fa, z, z * s, () => { g.fillStyle = 'rgba(255, 214, 130, .85)'; for (const [ex, rx, ry] of [[3.4, 5.4, 3.3], [-5, 2.7, 2.5]]) { g.beginPath(); g.ellipse(ex * k, 0, rx * k, ry * k, 0, 0, TAU); g.fill(); } }); }
     const l = g.createRadialGradient(x, y, R * .55, x, y, R); l.addColorStop(0, 'rgba(255, 246, 220, 0)'); l.addColorStop(1, 'rgba(255, 236, 190, .34)'); g.fillStyle = l; g.fillRect(x - R, y - R, R * 2, R * 2); g.restore();
     at(g, x, y, Math.sin(t / 210) * .08, 1, 1, () => lens(g, R));
     if (!hit && t >= FOUND) { hit = true; S.move(last.el, [{ transform: 'none', filter: 'none' }, { transform: 'translateY(-6px) scale(1.07)', filter: 'brightness(1.5)', offset: .3 }, { transform: 'none', filter: 'none' }], { duration: 420, easing: 'ease-out' }); for (let i = 14; i--;) { const a = i / 14 * TAU; F.spark(x + Math.cos(a) * R * 1.15, y + Math.sin(a) * R * 1.15, Math.cos(a) * rnd(60, 170), Math.sin(a) * rnd(60, 170), 'gold', { life: rnd(.2, .45), fall: 80 }); } }
@@ -271,13 +274,13 @@ export const knightMove = timed((w) => {
   // ход буквой Г: сперва две клетки прямо, потом одна вбок, и бок о бок с чужой
   const wide = Math.abs(foeT.x - p.x) > p.w * .5, end = { x: clamp(foeT.x + (wide ? Math.sign(p.x - foeT.x) * p.w * .5 : 0), v.l + p.w * .46, v.l + v.w - p.w * .46), y: foeT.y + (wide ? 0 : Math.sign(p.y - foeT.y || 1) * p.h * .86) }, dx = end.x - p.x, dy = end.y - p.y, long = Math.abs(dy) >= Math.abs(dx), mid = long ? { x: 0, y: dy } : { x: dx, y: 0 };
   const track = (/** @type {number} */ q) => (q < .64 ? { x: mid.x * both(q / .64), y: mid.y * both(q / .64) } : { x: mix(mid.x, dx, both((q - .64) / .36)), y: mix(mid.y, dy, both((q - .64) / .36)) }), cells = [0, .32, .64, 1].map((q) => ({ ...track(q), q }));
-  const nod = (/** @type {World} */ _w) => S.move(me.el, [{ transform: 'none' }, { transform: 'perspective(320px) translateY(4px) rotateX(-34deg)', offset: .4 }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' }); let hit = false;
-  const fly = carry({ ...w, me: p }, HOME, { shade: 0, pose: (t) => { const q = t < HIT ? part(t, UP, HIT) : 1 - both(part(t, STAY, HOME)), z = t < HIT ? track(q) : { x: dx * q, y: dy * q }, up = t < HIT ? hill(t, NOD + 60, UP, HIT - 90, HIT) : .5 * hump(t, STAY, HOME); return { ...z, y: z.y - 14 * k * up, up: up * .8, r: Math.sin(q * Math.PI) * 3 * (t < HIT ? 1 : -1) }; }, step(t, q) {
+  const nod = () => S.move(me.el, [{ transform: 'none' }, { transform: 'perspective(320px) translateY(4px) rotateX(-34deg)', offset: .4 }, { transform: 'none' }], { duration: 260, easing: 'ease-in-out' }); let hit = false;
+  const fly = carry({ ...w, me: p }, HOME, { shade: 0, pose: (t) => { const q = t < HIT ? part(t, UP, HIT) : 1 - both(part(t, STAY, HOME)), z = t < HIT ? track(q) : { x: dx * q, y: dy * q }, up = t < HIT ? hill(t, NOD + 60, UP, HIT - 90, HIT) : .5 * hump(t, STAY, HOME); return { ...z, y: z.y - 14 * k * up, up: up * .4, r: Math.sin(q * Math.PI) * 3 * (t < HIT ? 1 : -1) }; }, step(t, q) {
     const C = 24 * k; for (const [i, c] of cells.entries()) { const on = part(t, UP - 60 + c.q * (HIT - UP) * .8, UP + 30 + c.q * (HIT - UP) * .8) * (1 - part(t, STAY - 60 + i * 40, STAY + 120 + i * 40)); if (on <= 0) continue; g.save(); g.globalAlpha = on; g.beginPath(); g.roundRect(p.x + c.x - C * out(on), p.y + c.y - C * out(on), C * 2 * out(on), C * 2 * out(on), 3); g.fillStyle = i % 2 ? 'rgba(92, 62, 48, .85)' : 'rgba(255, 240, 206, .82)'; g.fill(); g.strokeStyle = 'rgba(231, 178, 95, .95)'; g.lineWidth = 1.6; g.stroke(); g.restore(); }
-    const h = clamp(q.up / .8); if (h > .02) { g.save(); g.globalAlpha = .92 * h; g.translate(p.x + q.x + p.w * .26, p.y + q.y + p.h * .62 + 32 * k * h); g.scale(Math.sign(dx || 1), 1); knight(g, 58 * k); g.fillStyle = 'rgba(28, 18, 34, .78)'; g.fill(); g.strokeStyle = '#ffe2a6'; g.lineWidth = 1.8; g.stroke(); g.restore(); }
+    const h = clamp(q.up / .4); if (h > .02) { g.save(); g.globalAlpha = .92 * h; g.translate(p.x + q.x + p.w * .2, p.y + q.y - p.h * (.5 + .08 * h) + 3); g.rotate(q.r / 57.3); g.scale(Math.sign(dx || 1), out(h, 2)); knight(g, 50 * k); g.fillStyle = '#f3e4c4'; g.fill(); g.strokeStyle = '#3a2618'; g.lineWidth = 2; g.stroke(); g.restore(); }
     if (!hit && t >= HIT) { hit = true; dust(w, p.x + dx, p.y + dy + p.h * .5, p.w * .8, 10); S.move(foeT.el, [{ transform: 'none' }, { transform: css(-Math.sign(p.x + dx - foeT.x || 1) * (wide ? 9 : 2), wide ? 0 : -Math.sign(dy || 1) * -8, 3), offset: .25 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); shove(S, { x: p.x + dx, y: p.y + dy }, { push: 6, far: 100, list: rest(w, p, foeT) }); }
   }, land() { press(S, p.el, .35); } });
-  return { ms: fly.ms, begin() { nod(w); fly.begin?.(); }, step: fly.step };
+  return { ms: fly.ms, begin() { nod(); fly.begin?.(); }, step: fly.step };
 });
 
 /** @type {Way} */
@@ -299,7 +302,7 @@ export const takeMeasure = timed((w) => {
 
 /** @type {Way} */
 export const revolvingDoor = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = other(w, Math.max(me.h * 1.5, 70)), COME = 250, TURN = [270, 500], HIT = 590, BACK = [900, 1200], dir = free(w), cx = (me.x + p.x) / 2, cy = (me.y + p.y) / 2, sx = v.t + 0, ang = dir * .32 + Math.PI / 2, L = 66 * k;
+  const { S, F, hi: g, me, view: v, k } = w, p = other(w, Math.max(me.h * 1.5, 70)), COME = 250, TURN = [270, 500], HIT = 590, BACK = [900, 1200], dir = free(w), cx = (me.x + p.x) / 2, cy = (me.y + p.y) / 2, sx = v.t, ang = dir * .32 + Math.PI / 2, L = 66 * k;
   /** @type {{p: Tile, n?: HTMLElement, show: () => void}[]} */ const two = (p.el === me.el ? [me] : [me, p]).map((x) => ({ p: x, show: () => {} })); let hit = false, home = false;
   const turn = (/** @type {number} */ t) => both(over(t, TURN)) * Math.PI + both(over(t, BACK)) * Math.PI;
   return { ms: BACK[1] + 40, begin() { for (const x of two) { x.n = ghosts(w, x.p)[0]; if (x.n) x.show = S.hide(x.p.el); } }, step(t) {
@@ -319,7 +322,7 @@ export const revolvingDoor = timed((w) => {
 export const tumble = timed((w) => {
   const { S, F, me, view: v, k } = w, q = foe(w, 90), dir = Math.abs(q.x - me.x) > me.w * .4 ? Math.sign(me.x - q.x) || 1 : free(w), LUNGE = 130, HOP = [150, 400, 640], SKID = 860, HOME = 1330, X = clamp(me.x + dir * 190 * k, v.l + me.w * .3, v.l + v.w - me.w * .3) - me.x, Y = me.y > v.y ? -Math.min(118 * k, me.y - v.t - me.h) : Math.min(118 * k, v.t + v.h - me.y - me.h), GRASS = ['#9ccf6a', '#4f8f3f', ''];
   let n = 0, step = -1; const tear = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ c) => { for (let i = c; i--;) F.shard(x + rnd(-.3, .3) * me.w, y, -dir * rnd(20, 200) + rnd(-60, 60), rnd(-230, -40), rnd(2.6, 6) * k, GRASS, { life: rnd(.4, .8), vz: rnd(80, 200) }); };
-  const fly = carry(w, HOME, { pose: (t) => {
+  const fly = carry(w, HOME, { shade: 0, pose: (t) => {
     if (t < HOP[0]) { const c = part(t, 0, HOP[0]); return { x: dir * 6 * c, y: 4 * c, sy: 1 - .2 * c, sx: 1 - .03 * c }; }
     if (t < HOP[2]) { const i = t < HOP[1] ? 0 : 1, z = part(t, HOP[i], HOP[i + 1]), a = (i + z) / 2, h = Math.sin(z * Math.PI); return { x: dir * 6 + (X * .86 - dir * 6) * a, y: Y * .86 * a - h * (i ? 20 : 34) * k, up: h * (i ? .35 : .6), r: dir * 360 * (i + both(z)), sx: 1 - .32 * h, sy: 1 + .12 * h }; }
     if (t < SKID) { const z = out(part(t, HOP[2], SKID - 60), 2); return { x: X * mix(.86, 1, z), y: Y * mix(.86, 1, z), r: dir * 7 * (1 - z), sy: 1 - .18 * (1 - z) }; }
@@ -356,9 +359,9 @@ export const ricochet = timed((w) => {
   const edge = (from, to) => { const dx = from.x - to.x, dy = from.y - to.y, d = Math.hypot(dx, dy) || 1, m = Math.min((to.w * .5 + me.w * .32) / Math.max(.01, Math.abs(dx / d)), (to.h * .5 + me.h * .32) / Math.max(.01, Math.abs(dy / d))) * .72; return { x: to.x + dx / d * m, y: to.y + dy / d * m }; }, A = edge(me, a), B = edge(A, b), D = { x: me.x, y: me.y };
   const legs = [[D, A, 110, HIT[0], 2.2], [A, B, HIT[0] + 24, HIT[1], 1.7], [B, D, HIT[1] + 40, HOME, .8]]; let n = 0; const pos = (/** @type {number} */ t) => { let z = { x: D.x, y: D.y, r: 0 }; for (const [f, to, t0, t1, e] of /** @type {[any, any, number, number, number][]} */ (legs)) if (t >= t0) { const q = part(t, t0, t1) ** e; z = { x: mix(f.x, to.x, q), y: mix(f.y, to.y, q), r: clamp((to.x - f.x) / 22, -11, 11) * Math.sin(part(t, t0, t1) * Math.PI) }; } return z; };
   /** @type {{x: number, y: number, a: number, t: number}[]} */ const cuts = [];
-  return carry(w, HOME, { shade: .4, pose: (t) => { const p = pos(t), c = hump(t, 0, 110), j = HIT.reduce((s, T) => s + hump(t, T - 10, T + 60), 0); return { x: p.x - me.x, y: p.y - me.y + 4 * c, r: p.r, up: t > 110 && t < HOME ? .16 : 0, sx: 1 - .05 * c - .08 * j, sy: 1 - .16 * c - .08 * j }; }, step(t) {
+  return carry(w, HOME, { shade: 0, pose: (t) => { const p = pos(t), c = hump(t, 0, 110), j = HIT.reduce((s, T) => s + hump(t, T - 10, T + 60), 0); return { x: p.x - me.x, y: p.y - me.y + 4 * c, r: p.r, up: t > 110 && t < HOME ? .16 : 0, sx: 1 - .05 * c - .08 * j, sy: 1 - .16 * c - .08 * j }; }, step(t) {
     // след: стальные полосы вдоль пройденного, гаснут с хвоста
-    if (t > 110) coat(g, () => { g.beginPath(); for (let i = 0; i <= 14; i++) { const p = pos(Math.max(110, t - 150 + i * 10.7)); g.lineTo(p.x, p.y); } }, [[me.h * .5, 'rgba(190, 208, 238, .16)'], [me.h * .2, 'rgba(226, 236, 255, .3)'], [2.4 * k, 'rgba(255, 255, 255, .8)']]);
+    if (t > 110) for (const [w0, col] of /** @type {[number, string][]} */ ([[.34, 'rgba(190, 208, 238, .2)'], [.14, 'rgba(236, 243, 255, .5)']])) { /** @type {P[]} */ const L0 = [], R0 = []; for (let i = 0; i <= 12; i++) { const p = pos(Math.max(110, t - 130 + i * 10.8)), q = pos(Math.max(110, t - 130 + i * 10.8) + 6), z = Math.atan2(q.y - p.y, q.x - p.x), h = me.h * w0 * i / 12; L0.push([p.x - Math.sin(z) * h, p.y + Math.cos(z) * h]); R0.unshift([p.x + Math.sin(z) * h, p.y - Math.cos(z) * h]); } poly(g, [...L0, ...R0], true); g.fillStyle = col; g.fill(); }
     while (n < 2 && t >= HIT[n]) { const q = two[n], f = n ? A : D, to = n ? B : A, d = Math.atan2(to.y - f.y, to.x - f.x), X = mix(to.x, q.x, .6), Y = mix(to.y, q.y, .6); cuts.push({ x: X, y: Y, a: d + (n ? -1.1 : 1.1), t }); S.move(q.el, [{ transform: 'none' }, { transform: css(Math.cos(d) * 15, Math.sin(d) * 13, n ? -4 : 4, .96), filter: 'brightness(1.5)', offset: .2 }, { transform: css(-Math.cos(d) * 3, -Math.sin(d) * 3), filter: 'none', offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); shove(S, { x: X, y: Y }, { push: 6 + n * 2, far: 90, list: rest(w, a, b) }); for (let i = 20; i--;) { const z = d + rnd(-1, 1), s = rnd(90, 380); F.spark(X, Y, Math.cos(z) * s, Math.sin(z) * s, 'steel', { life: rnd(.18, .42) }); } n++; }
     for (const c of cuts) { const q = part(t, c.t - 10, c.t + 90), al = 1 - part(t, c.t + 110, c.t + 300); if (al <= 0) continue; const L = 62 * k; at(g, c.x, c.y, c.a, 1, 1, () => { g.globalAlpha = al; g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(0, -13 * k * al, mix(-L, L, q), 0); g.quadraticCurveTo(0, 3 * k * al, -L, 0); g.closePath(); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = 'rgba(40, 52, 84, .7)'; g.lineWidth = 1.2; g.stroke(); g.globalAlpha = 1; }); }
   }, land() { press(S, me.el, .45); shove(S, me, { push: 4, far: 80, list: rest(w) }); } });
@@ -388,7 +391,7 @@ export const chandelierSwing = timed((w) => {
   // маятник: крюк за верхним краем, плитка на конце шнура
   const ang = (/** @type {number} */ t) => (t < FAR ? mix(a0, -a0 * .92, both(part(t, GRAB, FAR))) : mix(-a0 * .92, a0, both(part(t, FAR + 60, HIT)))); const duck = new Set();
   const end = (/** @type {number} */ a) => ({ x: px + Math.sin(a) * L, y: py + Math.cos(a) * L });
-  return carry(w, HIT, { shade: .7, pose: (t) => { const a = ang(t), e = end(a), z = hill(t, GRAB - 60, GRAB + 90, HIT - 110, HIT), spin = both(part(t, FAR - 130, FAR + 190)); return { x: e.x - me.x, y: e.y - me.t, up: .5 * z, r: -a * 57.3 * .5 * z, sx: Math.max(.06, Math.abs(Math.cos(spin * TAU))) * (1 - .04 * z), sy: 1 + .05 * hump(t, GRAB, FAR) - .12 * hump(t, 0, GRAB) }; }, step(t, q) {
+  return carry(w, HIT, { shade: 0, pose: (t) => { const a = ang(t), e = end(a), z = hill(t, GRAB - 60, GRAB + 90, HIT - 110, HIT), spin = both(part(t, FAR - 130, FAR + 190)); return { x: e.x - me.x, y: e.y - me.t, up: .5 * z, r: -a * 57.3 * .5 * z, sx: Math.max(.06, Math.abs(Math.cos(spin * TAU))) * (1 - .04 * z), sy: 1 + .05 * hump(t, GRAB, FAR) - .12 * hump(t, 0, GRAB) }; }, step(t, q) {
     const come = out(part(t, 20, GRAB), 2), go = inn(part(t, HIT - 30, HIT + 10), 1), a = ang(t), e = end(a), X = t < GRAB ? me.x : e.x, Y = t < GRAB ? mix(v.t - 20, me.t, come) : e.y; if (go < 1) { rope(g, line(14, (z) => [mix(mix(px, X, .02), X, z), mix(py, Y, z)], clamp((v.t - 30 - py) / Math.max(1, Y - py), 0, .9), 1), 6 * k, C); at(g, X, Y, -a * .6, 1, 1, () => { g.beginPath(); g.arc(0, -5 * k, 6.5 * k, 0, TAU); g.fillStyle = C[1]; g.fill(); g.strokeStyle = '#17141f'; g.lineWidth = 1.6; g.stroke(); }); }
     // под ним пригибаются
     if (t > GRAB && t < HIT) for (const p of w.list) { if (p.el === me.el || !card(p) || duck.has(p.el) || Math.abs(p.x - me.x - q.x) > p.w * .4 || Math.abs(p.y - me.y - q.y) > me.h * 1.7) continue; duck.add(p.el); S.move(p.el, [{ transform: 'none' }, { transform: `translateY(6px) scale(1.02, .78) rotate(${dir * 2}deg)`, offset: .3 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }); }

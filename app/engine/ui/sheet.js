@@ -767,7 +767,7 @@ export function mountSheet(root, opts) {
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd) => {
       const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
+      return !!e && !['ties.focus', 'tile.deed', 'events.soul'].includes(e.id);
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
