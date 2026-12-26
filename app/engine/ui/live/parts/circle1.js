@@ -44,7 +44,7 @@ import { ghosts, tug, gather } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { jag, volt } from '../../roll-fx/draw.js';
-import { berry, bird, broom, d20, fox, hopper, icicle, letter, medal, often, plume, sole, timed, times } from './circle1-draw.js';
+import { berry, bird, broom, d20, fox, hopper, icicle, LEAP, leap, letter, medal, often, plume, sole, timed, times } from './circle1-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -172,18 +172,17 @@ export const absorbElements = timed((w) => {
 
 /** @type {Way} */
 export const jump = timed((w) => {
-  const { S, F, me, view: v, k } = w, dir = me.x < v.x ? 1 : -1, FAR = Math.min(170 * k, Math.max(70, (dir > 0 ? v.l + v.w - me.l - me.w : me.l - v.l) - 8)) * dir, UP = [190, 640], LAND = [500, 990], H = Math.min(120 * k, Math.max(48, me.t - v.t + 20)), L = Math.min(40 * k, me.h * .8);
+  const { S, F, me, view: v, k } = w, dir = me.x < v.x ? 1 : -1, FAR = Math.min(170 * k, Math.max(70, (dir > 0 ? v.l + v.w - me.l - me.w : me.l - v.l) - 8)) * dir, [UP, THERE, BACK, HOME] = LEAP, H = Math.min(120 * k, Math.max(48, me.t - v.t + 20)), L = Math.min(40 * k, me.h * .8);
   let n = 0;
-  const lift = (/** @type {number} */ t) => (t < LAND[0] ? part(t, UP[0], LAND[0]) : part(t, UP[1], LAND[1])), squat = (/** @type {number} */ t) => Math.sin(part(t, 20, UP[0]) * Math.PI) * (t < UP[0] ? 1 : 0) + (t > LAND[0] && t < UP[1] ? Math.sin(part(t, LAND[0], UP[1]) * Math.PI) : 0);
   /** @param {number} x */
   const dust = (x) => { for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1; F.puff('dust', x + s * me.w * rnd(.1, .4), me.t + me.h, s * rnd(40, 190), rnd(-46, 0), 5 * k, rnd(11, 19) * k, rnd(.25, .45), { a: .8 }); } };
-  return carry(w, LAND[1], {
-    pose(t) { const q = lift(t), z = squat(t), first = t < UP[1], x = first ? FAR * q : FAR * (1 - q), y = Math.sin(q * Math.PI), way = first ? dir : -dir; return { x, y: -H * y - 10 * part(t, 0, 90) * (q > 0 && q < 1 ? 1 : 1) * (1 - z) * (t < LAND[1] - 40 ? 1 : 0) + z * 3, up: y * .75, r: way * (q > 0 && q < 1 ? mix(-15, 15, q) : 0), sx: 1 + .1 * z - .05 * y, sy: 1 - .24 * z + .07 * y }; },
+  return carry(w, HOME, {
+    pose(t) { const p = leap(t), up = 10 * part(t, 0, 90) * (1 - p.z) * (1 - part(t, HOME - 70, HOME)); return { x: FAR * p.x, y: -H * p.y - up + p.z * 3, up: p.y * .75, r: p.way * dir * mix(-15, 15, p.q) * p.soft, sx: 1 + .1 * p.z - .05 * p.y, sy: 1 - .24 * p.z + .07 * p.y }; },
     under(g, t) {
-      const q = lift(t), air = q > 0 && q < 1, y = air ? Math.sin(q * Math.PI) : 0, way = t < UP[1] ? dir : -dir, grow = out(part(t, 0, 110));
-      for (const s of [-1, 1]) { const hx = s * me.w * .34, hy = me.h * .2, fy = air ? hy + L * mix(1.9, 1.1, q) : me.h * .5 + 8; hopper(g, hx, hy, hx + (air ? -way * L * mix(1.1, -.5, q) : s * 7), mix(hy, fy, grow), L * grow * (1 + .1 * y) + .1, s); }
+      const p = leap(t), way = p.way * dir, grow = out(part(t, 0, 110));
+      for (const s of [-1, 1]) { const hx = s * me.w * .34, hy = me.h * .2, fx = mix(s * 7, -way * L * mix(1.1, -.5, p.q), p.soft), fy = mix(me.h * .5 + 8, hy + L * mix(1.9, 1.1, p.q), p.soft); hopper(g, hx, hy, hx + fx, mix(hy, fy, grow), L * grow * (1 + .1 * p.y) + .1, s); }
     },
-    step(t) { if (n === 0 && t >= UP[0]) { n = 1; dust(me.x); shove(S, me, { push: 5, far: 90, list: rest(w) }); } if (n === 1 && t >= LAND[0]) { n = 2; dust(me.x + FAR); shove(S, { x: me.x + FAR, y: me.y + me.h * .4 }, { push: 9, far: 110, list: rest(w) }); } if (n === 2 && t >= UP[1]) { n = 3; dust(me.x + FAR); } },
+    step(t) { if (n === 0 && t >= UP) { n = 1; dust(me.x); shove(S, me, { push: 5, far: 90, list: rest(w) }); } if (n === 1 && t >= THERE) { n = 2; dust(me.x + FAR); shove(S, { x: me.x + FAR, y: me.y + me.h * .4 }, { push: 9, far: 110, list: rest(w) }); } if (n === 2 && t >= BACK) { n = 3; dust(me.x + FAR); } },
     land() { dust(me.x); shove(S, me, { push: 9, far: 110, list: rest(w) }); S.move(me.el, [{ transform: 'scale(1.05, .84)' }, { transform: 'scale(.99, 1.04)', offset: .55 }, { transform: 'none' }], { duration: 260, easing: 'ease-out' }); },
   });
 });
@@ -508,7 +507,7 @@ export const HOLDS = { 'witch-bolt': witchBolt, 'tashas-caustic-brew': causticBr
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'charm-person': [charmPerson, 2340], 'animal-friendship': [animalFriendship, 1400], 'speak-with-animals': [speakWithAnimals, 1400], 'comprehend-languages': [comprehendLanguages, 1420],
-  'absorb-elements': [absorbElements, 1160], jump: [jump, 1330], longstrider: [longstrider, 1400], 'disguise-self': [disguiseSelf, 1330], 'feather-fall': [featherFall, 1430],
+  'absorb-elements': [absorbElements, 1160], jump: [jump, 1420], longstrider: [longstrider, 1400], 'disguise-self': [disguiseSelf, 1330], 'feather-fall': [featherFall, 1430],
   'silvery-barbs': [silveryBarbs, 1360], sleep: [sleep, 1480], 'color-spray': [colorSpray, 1260], 'false-life': [falseLife, 1260], 'armor-of-agathys': [armorOfAgathys, 1300], 'armor-of-agathys-burn': [agathysBurn, 1000],
   'unseen-servant': [unseenServant, 1340], goodberry: [goodberry, 1400], 'goodberry-eat': [eatBerry, 1020], 'create-or-destroy-water': [water, 1480],
 };

@@ -8,6 +8,7 @@ import { startServer } from '../helpers/server.js';
 import { launch, still } from '../helpers/browser.js';
 import { SORC5 } from '../../samples/sorc5.js';
 import * as scenes from '../../engine/ui/live/parts/circle1.js';
+import { LEAP, leap } from '../../engine/ui/live/parts/circle1-draw.js';
 import * as mats from '../../engine/ui/live/parts/circle1-mats.js';
 
 const sorc = (/** @type {string} */ id) => knows(() => SORC5, 0, 'sorcerer-spells', [id, 'shield']);
@@ -67,4 +68,16 @@ for (const [where, size, tab] of PLACES) test(`заклинания 1 круга
       }
     }));
   } finally { await browser.close(); await server.close(); }
+});
+
+// Алексей: «когда прыгает обратно, будто это не та же плитка». Плитка, пока приседала вдали, на миг оказывалась дома.
+test('«Прыжок»: плитка нигде не перескакивает, приседает там, где приземлилась', () => {
+  const [, there, back, home] = LEAP;
+  for (let t = 0; t < home; t += 4) {
+    const a = leap(t), b = leap(t + 4);
+    assert.ok(Math.abs(b.x - a.x) < .03, `скачок на ${t} мс: ${a.x} и ${b.x}`);
+    for (const f of /** @type {const} */ (['y', 'z', 'soft'])) assert.ok(Math.abs(b[f] - a[f]) < .15, `${f} скачет на ${t} мс`);
+  }
+  for (let t = there; t <= back; t += 10) assert.equal(leap(t).x, 1);
+  assert.equal(leap(home).x, 0);
 });
