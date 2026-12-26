@@ -51,7 +51,7 @@ async function carve({ svgs, cols, rows, CELL, N }) {
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const i = y * N + x, edge = !x || !y || x === N - 1 || y === N - 1;
       const l = edge ? 0 : Math.max(-1, Math.min(1, ((b[i + 1] - b[i - 1]) * 0.5 + (b[i + N] - b[i - N]) * 0.86) / 2)), o = i * 4;
-      const [r, gg, bb, al] = l > 0 ? [255, 255, 255, l * 0.72] : [26, 6, 20, -l * 0.72];
+      const [r, gg, bb, al] = l > 0 ? [255, 255, 255, l * 0.55] : [26, 6, 20, -l * 0.68];
       p.data[o] = r; p.data[o + 1] = gg; p.data[o + 2] = bb; p.data[o + 3] = Math.round(al * 255);
     }
     g.putImageData(p, 0, 0);
