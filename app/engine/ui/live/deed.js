@@ -29,7 +29,8 @@ export const deed = {
     const keep = waits(cmd, rules, b);
     // проверку проиграли: умение уже снято
     if (!keep && cmds.some((c) => c.t === 'act.end' && c.id === cmd.act)) return null;
-    const flat = mine(cmd); // облик со своей сценой (облик ужаса): лист под ней не переворачивать
+    // облик со своей сценой (облик ужаса): лист под ней не переворачивать. Только он: вместе с этим закрываются все окна, а проверке ещё ждать ответа
+    const flat = mine(cmd) && a.sheet.look?.key !== b.sheet.look?.key;
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
     if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
