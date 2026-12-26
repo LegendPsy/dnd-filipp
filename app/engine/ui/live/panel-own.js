@@ -18,7 +18,6 @@
 //  свет — огонёк загорается у знака, соседи отбрасывают от него тени;
 //  убежище — над плиткой смыкается свод из двух половин;
 //  призрачная походка — плитка теряет плотность, проходит сквозь соседа и возвращается;
-//  полёт — сцена заклинания «Полёт» (holds/body.js);
 //  щёлкнуть каблуками — нижние углы сходятся со щелчком, два раза, и плитка срывается с места и возвращается;
 //  туманный шаг — плитка рассыпается туманом и собирается из него на том же месте;
 //  свобода перемещения — путы на плитке лопаются, она расправляется;
@@ -33,7 +32,7 @@
 import { part, mix, inn, out, both, rnd, RAMP, press, warm, shove, tiles } from './kit.js';
 import { twin, jolt } from './panel.js';
 import { world, start } from './holds/world.js';
-import { fly } from './holds/body.js';
+import { WAYS } from './ways.js';
 
 /** @typedef {import('./panel.js').Spot} Spot */
 /** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp}} At */
@@ -242,8 +241,6 @@ export const OWN = {
     S.move(tile, [{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'none', opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .2 }, { transform: `translate(${x * .85}px, ${y * .85}px)`, opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .55 }, { transform: 'none', opacity: .5, filter: 'blur(.6px) brightness(1.4)', offset: .88 }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 940, easing: 'ease-in-out' });
     return (t) => { if (t < 800 && Math.random() < .5) { const q = S.at(tile); S.crumb(rnd(q.l, q.l + q.w), q.t + q.h, rnd(-10, 10), rnd(10, 50), { ramp: RAMP.ice, fall: 10, r: rnd(.4, 1), life: .45 }); } return t < 940; };
   } },
-  // та же сцена, что у заклинания «Полёт»: рисунок полёта в приложении один
-  fly: { still: true, go: (a) => scene(a, fly, 1300) },
   'boots-of-speed-b1': { still: true, go({ S, tile, p }) {
     const w = Math.max(24, p.w * .14), at = [130, 300];
     S.move(tile, [{ transform: 'none' }, { transform: 'scale(.965, 1.05)', offset: .12 }, { transform: 'none', offset: .2 }, { transform: 'scale(.965, 1.05)', offset: .3 }, { transform: 'none', offset: .38 }, { transform: `translateX(${-w * .4}px) skewX(5deg)`, offset: .46, easing: 'cubic-bezier(.6, 0, 1, .5)' }, { transform: `translateX(${w * 1.6}px) skewX(-14deg)`, offset: .62 }, { transform: `translateX(${-w * .16}px)`, offset: .85 }, { transform: 'none' }], { duration: 1000, easing: 'ease-out' });
@@ -331,12 +328,5 @@ export const OWN = {
   } },
 };
 OWN['potion-of-heroism-use'] = OWN['potion-of-flying-use'] = OWN['potion-of-invisibility-use'] = OWN['potion-of-fire-resistance-use'] = OWN.potion;
-// ОДНО ДЕЛО — ОДИН РИСУНОК, как бы ни называлось умение: взлететь, перенестись, рвануть, вдохновить, отпугнуть, зажечь свет
-for (const [own, same] of /** @type {[string, string[]][]} */ ([
-  ['fly', ['elemental-gift-flight', 'dragon-wings', 'otherworldly-wings', 'revelation-fly', 'steps-of-night']],
-  ['misty-step', ['dimension-door', 'shadow-step', 'hidden-paths-self', 'arcane-charge', 'benign-transposition']],
-  ['step-of-the-wind-dash', ['cunning-dash']],
-  ['bardic-inspiration', ['infectious-inspiration']],
-  ['turn-undead', ['turn-the-unholy', 'turn-the-faithless']],
-  ['light', ['tinker-light', 'daylight', 'corona-of-light']],
-])) for (const id of same) OWN[id] = OWN[own];
+// тот же итог, но свой способ: крылья дракона и крылья ангела это разные крылья (ways.js)
+for (const [id, [make, ms]] of Object.entries(WAYS)) OWN[id] = { still: true, go: (a) => scene(a, make, ms) };
