@@ -140,12 +140,13 @@ test('компьютер, открыты «Вещи»: заклинание с �
   const tile = page.locator('.mg-layer .ft-card[data-spell="witch-bolt"]:visible').first();
   await tile.evaluate((x) => x.scrollIntoView({ block: 'center' }));
   await tile.click();
-  const press = async (/** @type {RegExp} */ re) => { const b = page.locator('button:visible').filter({ hasText: re }).last(); await b.waitFor(); await page.waitForTimeout(300); await b.click(); };
-  await press(/^Бросить/);
-  await press(/^Попал/);
-  await press(/^Готово/);
+  // «Бросаю сам» выключен, кубики бросает приложение: сколько будет шагов (попал, крит), решают они
+  const fx = page.locator('.live-fx.is-panel'), next = page.locator('button:visible').filter({ hasText: /^(Бросить|Попал|Готово)/ }).last();
+  const said = page.locator('.drawer.is-in').filter({ hasText: 'Назовите урон' });
+  for (let i = 0; i < 20 && !await said.count(); i++) { await page.waitForTimeout(400); if (await next.count()) await next.click({ timeout: 1500 }).catch(() => {}); }
+  await page.locator('.drawer.is-in .drawer-close').click();
   // бросок кончился, и только теперь дуга: строки «Действует» на «Вещах» нет
-  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached', timeout: 8000 });
+  await fx.waitFor({ state: 'attached', timeout: 8000 });
   await over(page);
   assert.deepEqual(errors, []);
   await ctx.close();
