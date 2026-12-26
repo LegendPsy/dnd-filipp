@@ -31,11 +31,11 @@
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { ghosts } from '../holds/world.js';
 import { foe } from '../holds/first.js';
-import { card, carry, other } from '../ways.js';
+import { card, carry } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
 import { creature } from './druid-draw.js';
 import { BRASS, DARK, feeler, FLESH, gear, hoop, ink, line, moon, poly, sickle, spring, stalk, toy } from './sorcerer-draw.js';
-import { above, at, behind, beyond, burst, dust, faraway, hash, near, once, over, pose, rest, ride, rim, swell, TAU } from './sorcerer-craft.js';
+import { above, at, behind, beyond, burst, dust, faraway, hash, near, once, over, pose, rest, ride, rim, rival, swell, TAU } from './sorcerer-craft.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -72,7 +72,7 @@ export const mindSpeech = timed((w) => {
 
 /** @type {Way} */
 export const eyeStalks = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, GROW = [40, 420], SEEN = 760, RUN = [1080, 1300], BACK = [1240, 1520], s = 58 * k, imp = creature('goblin', 'humanoid'), m = me.x < v.x ? 1 : -1, p = near(w, 190 * k).filter((x) => x.d > 90 * k)[0]?.p || other(w, 130), X = p.x, Y = p.y, do1 = once();
+  const { S, F, lo, hi: g, me, view: v, k } = w, GROW = [40, 420], SEEN = 760, RUN = [1080, 1300], BACK = [1240, 1520], s = 58 * k, imp = creature('goblin', 'humanoid'), m = me.x < v.x ? 1 : -1, p = near(w, 190 * k).filter((x) => x.d > 90 * k)[0]?.p || rival(w, 130), X = p.x, Y = p.y, do1 = once();
   const eyes = Array.from({ length: 6 }, (_, i) => { const q = [.9, .02, .14, .79, .25, .68][i], [x, y, nx, ny] = rim(me, q, 0), L = (34 + 20 * hash(i * 3)) * k, up = Math.max(ny, -.95) - .35; return { x, y, ex: x + nx * L * 1.05, ey: Math.max(v.t + 14 * k, y + up * L), r: (8.5 + 3 * hash(i + 4)) * k, T: i * 38, s: i * 1.9 }; });
   return { ms: 1540, begin() {
     ride(w, me.el, 0, 1500, (t) => { const q = swell(t, 0, 200, 1240, 1480); return { transform: pose(Math.sin(t / 105) * 1.4 * q, 0, Math.sin(t / 140) * 1.2 * q, 1 + .025 * q) }; }, 50);
@@ -95,12 +95,13 @@ export const eyeStalks = timed((w) => {
 
 /** @type {Way} */
 export const jellyFly = timed((w) => {
-  const { S, F, me, view: v, k } = w, HIT = 1500, m = me.x < v.x ? 1 : -1, H = above(w, 74 * k), X = m * Math.min(70 * k, v.w * .2), PUFF = [230, 540, 850];
+  const { S, F, me, view: v, k } = w, HIT = 1500, m = me.x < v.x ? 1 : -1, high = me.t - v.t < 60 * k, H = high ? Math.min(150 * k, (v.t + v.h - me.t) * .4) : above(w, 74 * k), X = m * Math.min(70 * k, v.w * .2), PUFF = [230, 540, 850];
   // каждый толчок даёт рывок вверх, между толчками плитка чуть проседает
+  // у самого верхнего края подняться некуда: плитка тонет и толчками выплывает к своему месту
   const kick1 = (/** @type {number} */ t) => PUFF.reduce((s, T) => s + (t > T ? (1 - Math.exp(-(t - T) / 75)) * .36 : 0), 0), up = (/** @type {number} */ t) => { const n = kick1(t) - .05 * Math.max(0, t - PUFF[0]) / 1000; return n * (1 - both(part(t, 1130, HIT))); }, bell = (/** @type {number} */ t) => PUFF.reduce((s, T) => s + Math.sin(part(t, T - 90, T + 40) * Math.PI) - .6 * Math.sin(part(t, T + 40, T + 230) * Math.PI), 0) * (t < 1150 ? 1 : 0);
   const legs = Array.from({ length: 9 }, (_, i) => ({ x: (i - 4) / 4.4, L: (34 + 30 * hash(i * 5)) * k, s: i * 1.3 }));
   return carry(w, HIT, { shade: .4,
-    pose: (t) => { const u = up(t), b = bell(t); return { x: X * both(part(t, 200, 900)) * (1 - both(part(t, 1100, HIT))), y: -H * u, up: Math.min(1, u) * .5, r: m * 5 * Math.sin(t / 240) * u, sx: 1 - .1 * b, sy: 1 + .12 * b }; },
+    pose: (t) => { const u = up(t), b = bell(t); return { x: X * both(part(t, 200, 900)) * (1 - both(part(t, 1100, HIT))), y: high ? H * both(part(t, 30, 260)) * (1 - Math.min(1, kick1(t) * .95)) * (1 - both(part(t, 1130, HIT))) : -H * u, up: Math.min(1, u) * .5, r: m * 5 * Math.sin(t / 240) * u, sx: 1 - .1 * b, sy: 1 + .12 * b }; },
     under(g, t) {
       const q = both(part(t, 40, 260)) * (1 - inn(part(t, 1280, HIT))), b = bell(t); if (q <= 0) return;
       const l = g.createRadialGradient(0, 0, 0, 0, 0, me.w * .9); l.addColorStop(0, `rgba(255, 150, 215, ${.42 * q})`); l.addColorStop(1, 'rgba(255, 150, 215, 0)'); g.fillStyle = l; g.fillRect(-me.w, -me.w, me.w * 2, me.w * 2);
@@ -115,7 +116,9 @@ export const jellyFly = timed((w) => {
 /** @type {Way} */
 export const gillSwim = timed((w) => {
   const { S, F, me, view: v, k } = w, HIT = 1520, m = me.x < v.x ? 1 : -1, X = m * Math.min(v.w * .56, Math.abs((m > 0 ? v.l + v.w : v.l) - me.x) - me.w * .35), GO = [240, 1430];
-  const go = (/** @type {number} */ t) => both(over(t, GO)), where = (/** @type {number} */ t) => { const q = go(t), a = q * TAU; return { x: X * (1 - Math.cos(a)) * .5, y: Math.sin(a) * -34 * k + Math.sin(a * 3) * 9 * k }; };
+  // у верхнего края круг опускается целиком: выше листа плыть негде
+  const deep = me.t - v.t < 50 * k ? 84 * k : 0;
+  const go = (/** @type {number} */ t) => both(over(t, GO)), where = (/** @type {number} */ t) => { const q = go(t), a = q * TAU; return { x: X * (1 - Math.cos(a)) * .5, y: deep * Math.sin(q * Math.PI) + Math.sin(a) * -34 * k + Math.sin(a * 3) * 9 * k }; };
   return carry(w, HIT, { shade: 0,
     pose: (t) => { const p = where(t), n = where(t + 16), dx = n.x - p.x, sp = Math.min(1, Math.abs(dx) / 5), q = go(t); return { ...p, up: .22 * Math.sin(q * Math.PI) ** .5, r: Math.sin(t / 62) * 4.2 * sp + clamp((n.y - p.y) * 2.2 * Math.sign(dx || 1), -10, 10), sx: 1 + .07 * sp, sy: 1 - .07 * sp + .02 * Math.sin(t / 31) * sp }; },
     under(g, t) {
@@ -133,7 +136,7 @@ export const gillSwim = timed((w) => {
 
 /** @type {Way} */
 export const slickBody = timed((w) => {
-  const { S, F, me, view: v, k } = w, HIT = 1500, p = near(w, 260 * k).filter((x) => Math.abs(x.p.x - me.x) > me.w * .5)[0]?.p || other(w, 120), m = Math.sign(p.x - me.x) || 1, low = me.t + me.h + 5 * k, MELT = [40, 270], OUT = [270, 560], SWELL = [560, 760], AGAIN = [860, 1010], BACK = [1010, 1290], UP = [1290, HIT], X = clamp(p.x + m * (p.w * .5 + me.w * .32), v.l + me.w * .4, v.l + v.w - me.w * .4) - me.x;
+  const { S, F, me, view: v, k } = w, HIT = 1500, p = near(w, 260 * k).filter((x) => Math.abs(x.p.x - me.x) > me.w * .5)[0]?.p || rival(w, 120), m = Math.sign(p.x - me.x) || 1, low = me.t + me.h + 5 * k, MELT = [40, 270], OUT = [270, 560], SWELL = [560, 760], AGAIN = [860, 1010], BACK = [1010, 1290], UP = [1290, HIT], X = clamp(p.x + m * (p.w * .5 + me.w * .32), v.l + me.w * .4, v.l + v.w - me.w * .4) - me.x;
   const flat = (/** @type {number} */ t) => both(over(t, MELT)) * (1 - spring(over(t, SWELL)) * (t < AGAIN[0] ? 1 : 1 - both(over(t, AGAIN)))) * (1 - spring(over(t, UP))), where = (/** @type {number} */ t) => X * both(over(t, OUT)) * (1 - both(over(t, BACK)));
   const beads = Array.from({ length: 12 }, (_, i) => ({ q: hash(i * 3), r: (3 + 5 * hash(i + 7)) * k, s: i * 2.1 }));
   return carry(w, HIT, { shade: 0,

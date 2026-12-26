@@ -32,12 +32,12 @@
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { ghosts, tug } from '../holds/world.js';
 import { foe, round } from '../holds/first.js';
-import { card, carry, other } from '../ways.js';
+import { card, carry } from '../ways.js';
 import { jag } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
 import { beast } from './druid-draw.js';
 import { claw, drop, gust, halo, KIN, line, murk, scales, spring, twister } from './sorcerer-draw.js';
-import { above, at, behind, beyond, burst, crawl, dust, entered, faraway, glide, hash, near, once, over, pose, rest, ride, rift, rim, swell, tabOf, TAU } from './sorcerer-craft.js';
+import { above, at, behind, beyond, burst, crawl, dust, entered, faraway, glide, hash, near, once, over, pose, rest, ride, rift, rim, rival, swell, tabOf, TAU } from './sorcerer-craft.js';
 import { FAR } from './sorcerer-far.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -158,7 +158,9 @@ export const omenHound = timed((w) => {
 
 /** @type {Way} */
 export const shadowWalk = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, p = faraway(w, 230 * k), FOLD = [0, 190], GO = [190, 600], GROW = [600, 770], LOOK = [770, 1030], DIVE = [1030, 1150], BACK = [1150, 1480], OPEN = [1480, 1650], road = crawl(me, p, 3), X = p.x - me.x, Yb = p.t + p.h + 3 - (me.t + me.h), do1 = once();
+  const { S, F, lo, hi: g, me, k } = w, p = faraway(w, 230 * k), FOLD = [0, 190], GO = [190, 600], GROW = [600, 770], LOOK = [770, 1030], DIVE = [1030, 1150], BACK = [1150, 1480], OPEN = [1480, 1650], flat = Math.abs(p.y - me.y) < me.h * .6, low = me.t + me.h + 5, sx = Math.sign(p.x - me.x),
+    // в одном ряду тень идёт щелью под ним, а не поверх соседей
+    road = flat ? glide([[me.x + sx * me.w * .2, low], [mix(me.x, p.x, .3), low + 4 * k], [mix(me.x, p.x, .55), low - 2 * k], [mix(me.x, p.x, .8), low + 4 * k], [p.x, low]]) : crawl(me, p, 3), X = p.x - me.x, Yb = p.t + p.h + 3 - (me.t + me.h), do1 = once();
   /** @type {HTMLElement | undefined} */ let n; let show = () => {};
   return { ms: 1710, begin() {
     n = ghosts(w, me)[0]; show = S.hide(me.el);
@@ -179,7 +181,7 @@ export const shadowWalk = timed((w) => {
 
 /** @type {Way} */
 export const umbral = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, p = other(w, 110), kin = w.list.filter((q) => q.el !== me.el && card(q)).map((q) => ({ q, d: Math.hypot(q.x - me.x, q.y - me.y) })).sort((a, b) => a.d - b.d).slice(0, Math.round(10 * w.f)), COME = [60, 560], FILL = [330, 720], GO = [760, 1020], BACK = [1080, 1330], FADE = [1340, 1560], roads = kin.map(({ q }, i) => crawl(q, me, i)), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, X = dx * (1 + 34 * k / D), Y = dy * (1 + 34 * k / D), do1 = once();
+  const { S, F, lo, hi: g, me, k } = w, p = rival(w, 110), kin = w.list.filter((q) => q.el !== me.el && card(q)).map((q) => ({ q, d: Math.hypot(q.x - me.x, q.y - me.y) })).sort((a, b) => a.d - b.d).slice(0, Math.round(10 * w.f)), COME = [60, 560], FILL = [330, 720], GO = [760, 1020], BACK = [1080, 1330], FADE = [1340, 1560], roads = kin.map(({ q }, i) => crawl(q, me, i)), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, X = dx * (1 + 34 * k / D), Y = dy * (1 + 34 * k / D), do1 = once();
   const go = (/** @type {number} */ t) => both(over(t, GO)) * (1 - both(over(t, BACK)));
   /** @type {HTMLElement | undefined} */ let n; let show = () => {};
   return { ms: 1580, begin() {
@@ -267,7 +269,7 @@ export const windTurn = timed((w) => {
 
 /** @type {Way} */
 export const stormFury = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, p = other(w, 100), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D, HIT = 250, SHOT = 400, FLY = [SHOT, SHOT + 260], BACK = [1010, 1290], room = Math.max(26, Math.min(ux > 0 ? v.l + v.w - p.x : p.x - v.l, 999) - p.w * .35), far = Math.min(86 * k, Math.abs(ux) > .3 ? room / Math.abs(ux) + 30 * k : 86 * k), do1 = once(), edge = (/** @type {Tile} */ q, /** @type {number} */ s) => { const z = Math.min(q.w * .5 / (Math.abs(ux) || .01), q.h * .5 / (Math.abs(uy) || .01)); return /** @type {P} */ ([q.x + ux * z * s, q.y + uy * z * s]); };
+  const { S, F, lo, hi: g, me, view: v, k } = w, p = rival(w, 100), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D, HIT = 250, SHOT = 400, FLY = [SHOT, SHOT + 260], BACK = [1010, 1290], room = Math.max(26, Math.min(ux > 0 ? v.l + v.w - p.x : p.x - v.l, 999) - p.w * .35), far = Math.min(86 * k, Math.abs(ux) > .3 ? room / Math.abs(ux) + 30 * k : 86 * k), do1 = once(), edge = (/** @type {Tile} */ q, /** @type {number} */ s) => { const z = Math.min(q.w * .5 / (Math.abs(ux) || .01), q.h * .5 / (Math.abs(uy) || .01)); return /** @type {P} */ ([q.x + ux * z * s, q.y + uy * z * s]); };
   const lunge = Math.max(8, D - Math.min(me.w * .5 / (Math.abs(ux) || .01), me.h * .5 / (Math.abs(uy) || .01)) * 2 + 4), spin = dx > 0 ? 1 : -1;
   const pos = (/** @type {number} */ t) => (t < HIT ? -lunge * inn(over(t, [90, HIT]), 2.2) + 9 * Math.sin(over(t, [0, 110]) * Math.PI) : t < SHOT ? -lunge * (1 - .15 * part(t, HIT, SHOT)) : mix(mix(-lunge * .85, far, out(over(t, FLY), 2.6)), 0, both(over(t, BACK))));
   let bolts = /** @type {{pts: P[], w: number}[]} */ ([]), drawn = -99;

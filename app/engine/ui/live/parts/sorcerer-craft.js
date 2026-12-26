@@ -1,7 +1,7 @@
 // ПРИЁМЫ СЦЕН ЧАРОДЕЯ: чем пользуются все сцены sorcerer.js и sorcerer-far.js. Рисунков здесь нет, они в sorcerer-draw.js.
 import { both, clamp, inn, mix, part, press, rnd } from '../kit.js';
 import { round } from '../holds/first.js';
-import { card } from '../ways.js';
+import { card, other } from '../ways.js';
 import { at, dirOf, hash, TAU } from './sorcerer-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -22,6 +22,8 @@ export const pose = (x, y, r = 0, sx = 1, sy = sx) => `translate(${x.toFixed(1)}
 export const above = (w, need) => clamp(w.me.t - w.view.t - 4, need * .55, need);
 /** Соседи по удалению от плитки. @param {World} w @param {number} far @param {Tile[]} skip */
 export const near = (w, far, ...skip) => w.list.filter((p) => p.el !== w.me.el && card(p) && !skip.some((s) => s.el === p.el)).map((p) => ({ p, d: Math.hypot(p.x - w.me.x, p.y - w.me.y) })).filter((x) => x.d < far).sort((a, b) => a.d - b.d);
+/** Кого ударить: плитка, которую можно нажать; строки «работает само» остаются на местах. @param {World} w @param {number} far */
+export const rival = (w, far) => { const list = w.list.filter((p) => p.el === w.me.el || p.el.dataset.tile !== 'feat'); return other(list.length > 1 ? { ...w, list } : w, far); };
 /** Рисовать так, будто это стоит за плитками ps: сами они вырезаны. @param {World} w @param {G} g @param {Tile[]} ps @param {() => void} f */
 export const behind = (w, g, ps, f) => { const v = w.view; g.save(); g.beginPath(); g.rect(v.l - 60, v.t - 60, v.w + 120, v.h + 120); for (const p of ps) g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); f(); g.restore(); };
 /** Пыль из-под того, что встало на лист. @param {World} w @param {number} x @param {number} y @param {number} W @param {number} n */
