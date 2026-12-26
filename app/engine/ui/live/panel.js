@@ -40,8 +40,8 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
-  // малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || /d\d/.test(s.use?.rests || ''));
+  // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || ''));
 };
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);

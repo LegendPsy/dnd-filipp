@@ -90,9 +90,9 @@ export const aweAura = (w) => {
 
 /** @type {Scene} */
 export const fearAura = (w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, n = 3 + Math.round((w.f - 1) * 1.6), GAP = 290 / Math.max(1, n / 3.4), R = 43 * k, s = me.x < v.x ? 1 : -1, T = (/** @type {number} */ i) => 150 + i * GAP, ROAR = T(n - 1) + 330, ms = ROAR + 370, do1 = once();
+  const { S, F, lo, hi: g, me, view: v, k } = w, n = 3 + Math.round((w.f - 1) * 1.6), GAP = 290 / Math.max(1, n / 3.4), R = 35 * k, s = me.x < v.x ? 1 : -1, T = (/** @type {number} */ i) => 150 + i * GAP, ROAR = T(n - 1) + 330, ms = ROAR + 370, do1 = once();
   // след за следом через весь лист: левая, правая
-  const steps = Array.from({ length: n }, (_, i) => { const q = (i + .55) / n, x = mix(me.x + s * me.w * .3, s > 0 ? v.l + v.w - R * 1.3 : v.l + R * 1.3, q), y = clamp(me.y + (me.y > v.y ? -1 : 1) * q * v.h * .46 + (i % 2 ? 1 : -1) * 38 * k, v.t + R * 1.4, v.t + v.h - R); return { x, y, T: T(i), a: s * (1.25 + (i % 2 ? .22 : -.22)) }; }), L = steps[n - 1];
+  const steps = Array.from({ length: n }, (_, i) => { const q = (i + .55) / n, x = mix(me.x + s * me.w * .3, s > 0 ? v.l + v.w - R * 1.3 : v.l + R * 1.3, q), y = clamp(me.y + (me.y > v.y ? -1 : 1) * q * v.h * .62 + (i % 2 ? 1 : -1) * 30 * k, v.t + R * 1.4, v.t + v.h - R); return { x, y, T: T(i), a: s * (1.25 + (i % 2 ? .22 : -.22)) }; }), L = steps[n - 1];
   return { ms, begin() {
     for (const p of w.list) { // от рёва прочь и дрожат
       const dx = p.x - L.x, dy = p.y - L.y, d = Math.hypot(dx, dy) || 1, f = 17 * k * Math.exp(-d / (420 * w.f)), D = ROAR + d * .28 / w.f;
@@ -104,7 +104,7 @@ export const fearAura = (w) => {
       F.light(lo, x, y, R * 2.3 * (1 - gone), .5 * (1 - gone * .5), '255, 120, 50'); at(g, x, y, p.a, (1 - .85 * gone) * mix(1.25, 1, q), (1 - .85 * gone) * mix(1.25, 1, q), () => claw(g, R, .92 * q, heat));
       do1('s' + i, () => { const m = .75 + .45 * i / (n - 1 || 1); shove(S, p, { push: 17 * m, far: 210 * w.f ** .5, ms: 280, skip: (e) => t > ROAR - 60 && !e }); for (const e of w.list) if (Math.abs(e.x - p.x) < e.w * .5 + R * .5 && Math.abs(e.y - p.y) < e.h * .5 + R * .5) S.move(e.el, [{ transform: 'translateY(9px) scale(.95)' }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }); for (let j = 16; j--;) { const a = rnd(0, TAU); F.puff('dust', p.x + Math.cos(a) * R * .8, p.y + Math.sin(a) * R * .7, Math.cos(a) * rnd(60, 190), Math.sin(a) * rnd(40, 130), 6 * k, rnd(13, 26) * k, rnd(.25, .5), { a: .6 }); } burst(w, p.x, p.y, 22, 'fire', 330); });
     });
-    if (t >= ROAR && t < ROAR + 230) for (let i = times2(4 * w.f); i--;) { const a = rnd(0, TAU), z = rnd(260, 620) * w.f; F.spark(L.x + Math.cos(a) * R * 1.7, L.y + Math.sin(a) * R * 1.5, Math.cos(a) * z, Math.sin(a) * z, 'fire', { life: rnd(.3, .6), len: .05, drag: 1.2, fall: 0, r: rnd(.7, 1.6) }); }
+    if (t >= ROAR && t < ROAR + 230) for (let i = times2(1.7 * w.f); i--;) { const a = rnd(0, TAU), z = rnd(260, 620) * w.f; F.spark(L.x + Math.cos(a) * R * 1.7, L.y + Math.sin(a) * R * 1.5, Math.cos(a) * z, Math.sin(a) * z, 'fire', { life: rnd(.3, .6), len: .05, drag: 1.2, fall: 0, r: rnd(.7, 1.6) }); }
   } };
 };
 /** Дробное число рождений за кадр там, где сцена не знает длины кадра. @param {number} n */
@@ -158,19 +158,19 @@ export const omenHound = timed((w) => {
 
 /** @type {Way} */
 export const shadowWalk = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = faraway(w, 230 * k), FOLD = [0, 200], GO = [200, 520], GROW = [520, 700], LOOK = [700, 960], DIVE = [960, 1090], BACK = [1090, 1330], OPEN = [1330, 1500], road = crawl(me, p, 3), X = p.x - me.x, Yb = p.t + p.h + 3 - (me.t + me.h), do1 = once();
+  const { S, F, lo, hi: g, me, k } = w, p = faraway(w, 230 * k), FOLD = [0, 190], GO = [190, 600], GROW = [600, 770], LOOK = [770, 1030], DIVE = [1030, 1150], BACK = [1150, 1480], OPEN = [1480, 1650], road = crawl(me, p, 3), X = p.x - me.x, Yb = p.t + p.h + 3 - (me.t + me.h), do1 = once();
   /** @type {HTMLElement | undefined} */ let n; let show = () => {};
-  return { ms: 1560, begin() {
+  return { ms: 1710, begin() {
     n = ghosts(w, me)[0]; show = S.hide(me.el);
     if (p.el !== me.el) S.move(p.el, [{ transform: 'none', transformOrigin: '50% 0%' }, { transform: 'scale(.98, .8)', transformOrigin: '50% 0%', offset: .2 }, { transform: 'scale(.98, .84)', transformOrigin: '50% 0%', offset: .75 }, { transform: 'none', transformOrigin: '50% 0%' }], { delay: GROW[0] - 40, duration: DIVE[1] - GROW[0] + 40, easing: 'ease-in-out' });
   }, step(t) {
     if (!n) return; const there = t >= GO[1] && t < BACK[0];
     // дома складывается к нижнему краю в щёлочку, у дальней из такой же щёлочки вырастает
-    const h = t < GO[1] ? 1 - inn(over(t, FOLD), 1.6) : there ? .62 * spring(over(t, GROW)) * (1 - inn(over(t, DIVE), 1.6)) : t < OPEN[0] ? 0 : spring(over(t, OPEN)), dark = 1 - part(h, .1, there ? 1.3 : .9);
+    const h = t < GO[1] ? 1 - inn(over(t, FOLD), 1.6) : there ? .62 * spring(over(t, GROW)) * (1 - inn(over(t, DIVE), 1.6)) : t < OPEN[0] ? 0 : spring(over(t, OPEN)), dark = 1 - part(h, .1, there ? .7 : .9);
     n.style.transformOrigin = '50% 100%'; n.style.opacity = h > .02 ? '1' : '0'; n.style.transform = `translate(${(there ? X : 0).toFixed(1)}px, ${(there ? Yb : 0).toFixed(1)}px) rotate(${(there ? Math.sin(over(t, LOOK) * TAU) * 5 : 0).toFixed(2)}deg) scale(${mix(.9, 1, h).toFixed(3)}, ${Math.max(.02, h).toFixed(3)})`; n.style.filter = `brightness(${(1 - .75 * dark).toFixed(2)}) saturate(${(1 - .6 * dark).toFixed(2)})`;
     if (h > .02 && h < .5) { const x = me.x + (there ? X : 0), y = me.t + me.h + (there ? Yb : 0); murk(g, line(12, (q) => [x + (q - .5) * me.w * 1.12, y + Math.sin(q * 9 + t / 70) * 2 * k]), 6 * k * (1 - h), .95, t); }
     for (const [span, way] of /** @type {[number[], number][]} */ ([[GO, 1], [BACK, -1]])) {
-      const q = over(t, span); if (q <= 0 || q >= 1) continue; const a = clamp(q * 1.8 - .8), b = Math.min(1, q * 1.8), pts = line(22, (u) => road(way > 0 ? u : 1 - u), a, b); murk(g, pts, 7 * k, 1, t);
+      const q = over(t, span); if (q <= 0 || q >= 1) continue; const a = clamp(q * 2 - 1), b = Math.min(1, q * 2), pts = line(22, (u) => road(way > 0 ? u : 1 - u), a, b); murk(g, pts, 11 * k, 1, t); for (const i of [4, 11, 18]) F.light(lo, pts[i][0], pts[i][1], 46 * k, .4, '150, 110, 240');
       for (let i = times(1.8); i--;) { const [x, y] = pts[(Math.random() * 22) | 0]; F.puff('necro', x, y, rnd(-24, 24), rnd(-30, 6), 3 * k, rnd(8, 15) * k, rnd(.25, .45), { a: .7 }); }
     }
     if (t >= OPEN[1]) do1('home', () => { n?.remove(); show(); press(S, me.el, .6); burst(w, me.x, me.t + me.h, 14, 'necro', 170); });
@@ -192,8 +192,9 @@ export const umbral = timed((w) => {
     roads.forEach((f, i) => { const T = COME[0] + i * 14, a = part(t, T + 150, T + 470), b = part(t, T, T + 330); if (b > 0 && a < 1) w.gaps(lo, () => murk(lo, line(18, f, a, b), 7 * k, 1, t + i * 90)); });
     if (fill > 0 && fade > 0) { // дым на плитке: поднялся снизу, волнуется, за ней тянется
       g.save(); g.translate(me.x + x, me.y + y); const W = me.w * .5 + 5 * k, H = me.h * .5 + 5 * k, top = mix(H, -H, fill); g.globalAlpha = fade;
-      g.beginPath(); g.roundRect(-W - 3, -H - 12 * k, W * 2 + 6, H * 2 + 12 * k + 3, 12); g.clip();
-      for (const [z, col] of /** @type {[number, string][]} */ ([[1, 'rgba(166, 139, 232, .8)'], [0, 'rgba(24, 16, 38, .62)']])) { g.beginPath(); g.moveTo(-W, H + z * 3); for (let i = 0; i <= 20; i++) g.lineTo(mix(-W, W, i / 20) + (i % 20 ? 0 : (i ? 3 : -3) * z), top + (Math.sin(i * .9 + t / 80) * 4 + Math.sin(i * 1.7 - t / 60) * 3) * k * (fill < 1 ? 1 : .7) - z * 3); g.lineTo(W + z * 3, H + z * 3); g.closePath(); g.fillStyle = col; g.fill(); }
+      // край живой со всех сторон: точка обхода качается сама по себе, верх ещё и поднимается волной
+      const L = 2 * (W + H), edge = (/** @type {number} */ z) => { g.beginPath(); for (let i = 0; i < 64; i++) { let u = i / 64 * L, X0, Y0; if (u < W * 2) { X0 = u - W; Y0 = -H; } else if ((u -= W * 2) < H * 2) { X0 = W; Y0 = u - H; } else if ((u -= H * 2) < W * 2) { X0 = W - u; Y0 = H; } else { X0 = -W; Y0 = H - (u - W * 2); } const e = 1 + z / H + (Math.sin(i * .92 + t / 80) * .05 + Math.sin(i * 1.71 - t / 62) * .04) * 1.6, yy = Math.max(Y0, top + Math.sin(X0 / 9 + t / 70) * 3 * k); g.lineTo(X0 + Math.sign(X0) * ((e - 1) * H) * Math.min(1, Math.abs(X0) / W * 1.4), yy * e); } g.closePath(); };
+      for (const [z, col] of /** @type {[number, string][]} */ ([[3.4 * k, 'rgba(120, 92, 200, .28)'], [1.4 * k, 'rgba(146, 116, 222, .5)'], [0, 'rgba(24, 16, 38, .55)']])) { edge(z); g.fillStyle = col; g.fill(); }
       g.restore(); F.light(lo, me.x + x, me.y + y, me.w * .8, .3 * fade * fill, '130, 96, 220');
       if (often(1.6 * fade)) F.puff('necro', me.x + x + rnd(-W, W), me.y + y + rnd(-H, H), rnd(-20, 20) - X * .3 * (t > GO[0] && t < GO[1] ? 1 : t > BACK[0] && t < BACK[1] ? -1 : 0), rnd(-60, -10), 5 * k, rnd(12, 22) * k, rnd(.3, .6), { a: .6 });
     }

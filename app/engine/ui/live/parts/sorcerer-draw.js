@@ -135,8 +135,11 @@ export const LUNA = ['#ffffff', '#dfe8fb', '#a3b4dc', '#4c5b8c'];
 /** Луна с морями. phase: 0 полная, растёт к 1 — тень съела её слева направо; глубина тени shadeA. @param {G} g @param {number} r @param {number} phase @param {number} [shadeA] */
 export function moon(g, r, phase, shadeA = .93) {
   if (r < .5) return;
-  g.beginPath(); g.arc(0, 0, r, 0, TAU); const l = g.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); l.addColorStop(0, '#ffffff'); l.addColorStop(.6, '#dfe8fb'); l.addColorStop(1, '#a9b9e0'); g.fillStyle = l; g.fill();
+  g.beginPath(); g.arc(0, 0, r, 0, TAU); const l = g.createRadialGradient(-r * .3, -r * .35, r * .1, 0, 0, r); l.addColorStop(0, '#f1f5ff'); l.addColorStop(.55, '#c6d3f0'); l.addColorStop(1, '#7f92c4'); g.fillStyle = l; g.fill();
   g.save(); g.clip(); g.fillStyle = 'rgba(112, 130, 184, .42)'; for (const [x, y, a, b, q] of [[-.32, -.3, .34, .26, .4], [.18, -.42, .24, .18, -.2], [.3, .02, .3, .22, .7], [-.2, .28, .2, .15, 0], [.12, .5, .28, .14, .2], [-.6, .1, .16, .24, .3]]) { g.beginPath(); g.ellipse(x * r, y * r, a * r, b * r, q, 0, TAU); g.fill(); }
+  if (r > 40) for (let i = 0; i < 26; i++) { // вблизи видны кратеры: светлый вал сверху слева, тень внутри
+    const a = hash(i + 3.1) * TAU, d = Math.sqrt(hash(i * 2.7 + 1)) * .92 * r, z = r * (.022 + .05 * hash(i * 5.3) ** 2), x = Math.cos(a) * d, y = Math.sin(a) * d; g.beginPath(); g.arc(x, y, z, 0, TAU); g.fillStyle = 'rgba(92, 110, 164, .4)'; g.fill(); g.beginPath(); g.arc(x, y, z, .1, 2.4); g.strokeStyle = 'rgba(246, 249, 255, .75)'; g.lineWidth = Math.max(.8, z * .28); g.stroke();
+  }
   if (phase > .001) { // граница света: половина эллипса, что переходит с одного края на другой
     const c = Math.cos(phase * Math.PI); g.beginPath(); g.arc(0, 0, r * 1.02, Math.PI / 2, Math.PI * 1.5); g.ellipse(0, 0, Math.max(.01, Math.abs(c) * r * 1.02), r * 1.02, 0, Math.PI * 1.5, Math.PI / 2, c > 0); g.closePath(); g.fillStyle = `rgba(16, 18, 38, ${shadeA})`; g.fill();
   }

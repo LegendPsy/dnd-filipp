@@ -15,6 +15,8 @@ import { at, hash, hoop, ink, moon, spring, TAU } from './sorcerer-draw.js';
 /** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
 /** @typedef {import('../../roll-fx/stage.js').Seen} Seen */
 /** @typedef {CanvasRenderingContext2D} G */
+/** @param {Seen} d */
+const lies = (d) => d.die.state === 'rest' || d.die.state === 'done';
 /** Размах горсти вокруг середины. @param {Cast} c @param {number} min */
 const span = (c, min) => { const p = mid(c.dice); let R = 0; for (const d of c.dice) R = Math.max(R, Math.hypot(d.x - p.x, d.y - p.y) + d.r); return Math.max(min, R); };
 
@@ -54,7 +56,7 @@ export const FORMS = {
       const p = mid(c.dice), R = clamp(span(c, 70) * 1.25, 84, 150), END = 1050, rays = Array.from({ length: 15 }, (_, i) => ({ a: i / 15 * TAU + rnd(-.1, .1), w: rnd(.05, .13), L: rnd(1.9, 3.1) })); S.hop(p.x, p.y, .8);
       S.run((t, dt) => {
         if (t >= END) return false; const g = S.lo, up = spring(part(t, 0, 330)), set = both(part(t, 740, END)), m = mid(c.dice), y = m.y + R * .9 * (1 - up), r = R * (.5 + .5 * up) * (1 - .92 * set), a = Math.min(1, t / 90) * (1 - inn(set, 3)), beam = both(part(t, 160, 380)) * (1 - both(part(t, 520, 860)));
-        for (const e of rays) { const b = e.a + t / 5200, L = R * e.L * (.5 + .5 * beam); g.beginPath(); g.moveTo(m.x + Math.cos(b - e.w * .5) * r, y + Math.sin(b - e.w * .5) * r); g.lineTo(m.x + Math.cos(b - e.w) * L, y + Math.sin(b - e.w) * L); g.lineTo(m.x + Math.cos(b + e.w) * L, y + Math.sin(b + e.w) * L); g.lineTo(m.x + Math.cos(b + e.w * .5) * r, y + Math.sin(b + e.w * .5) * r); g.closePath(); const l = g.createRadialGradient(m.x, y, r * .9, m.x, y, L); l.addColorStop(0, `rgba(232, 240, 255, ${.5 * beam})`); l.addColorStop(1, 'rgba(200, 216, 255, 0)'); g.fillStyle = l; g.fill(); }
+        for (const e of rays) { const b = e.a + t / 5200, L = R * e.L * (.5 + .5 * beam); g.beginPath(); g.moveTo(m.x + Math.cos(b - e.w * .5) * r, y + Math.sin(b - e.w * .5) * r); g.lineTo(m.x + Math.cos(b - e.w) * L, y + Math.sin(b - e.w) * L); g.lineTo(m.x + Math.cos(b + e.w) * L, y + Math.sin(b + e.w) * L); g.lineTo(m.x + Math.cos(b + e.w * .5) * r, y + Math.sin(b + e.w * .5) * r); g.closePath(); const l = g.createRadialGradient(m.x, y, r * .9, m.x, y, L); l.addColorStop(0, `rgba(214, 226, 255, ${.26 * beam})`); l.addColorStop(.5, `rgba(206, 220, 255, ${.1 * beam})`); l.addColorStop(1, 'rgba(200, 216, 255, 0)'); g.fillStyle = l; g.fill(); }
         S.light(g, m.x, y, R * 2.6, .3 * a * (.4 + .6 * beam), '210, 222, 255'); g.globalAlpha = a; at(g, m.x, y, -.2 + t / 6000, 1, 1, () => moon(g, r, 0)); g.globalAlpha = 1;
         if (beam > .2 && Math.random() < 80 * dt) { const b = rnd(0, TAU); S.spark(m.x + Math.cos(b) * r, y + Math.sin(b) * r, Math.cos(b) * rnd(30, 130), Math.sin(b) * rnd(30, 130), 'heal', { fall: -20, life: rnd(.3, .7) }); }
         return undefined;
@@ -76,24 +78,33 @@ export const FORMS = {
       S.when(760, () => { for (const d of c.dice) { S.tray?.bump?.(d.die, { h: 5, dur: .22, turn: .08 }); for (let i = 9; i--;) { const a = rnd(0, TAU); S.spark(d.x + Math.cos(a) * d.r, d.y + Math.sin(a) * d.r, Math.cos(a) * rnd(40, 170), Math.sin(a) * rnd(40, 170), 'necro', { fall: 0 }); } } });
     });
   },
+};
 
-  'sorc-hoops'(c) {
-    const { S } = c; carry(c, { trail: 0, hit: .25 }); /** @type {{d: Seen, T: number, a: number, on: boolean}[]} */ const rings = [];
-    c.each.push((_x, _y, _k, _dir, d, _first, mark) => { if (mark && !rings.some((r) => r.d === d)) rings.push({ d, T: S.now, a: rings.length % 2 ? -.5 : .5, on: false }); });
+/** @type {Record<string, (S: Fx, o: {e: any, dice: Seen[]}) => () => void>} */
+const DEEDS = {
+  'bastion-of-law-ward'(S, o) {
+    /** @type {{d: Seen, T: number, a: number, on: boolean}[]} */ const rings = o.dice.map((d, i) => ({ d, T: 0, a: i % 2 ? -.5 : .5, on: false })); const LOCK = 330; let all = 0;
     S.run((t) => {
-      if (!rings.length) return t < 3000; const all = rings.length >= c.dice.length ? Math.max(...rings.map((r) => r.T)) + 420 : 1e9, shut = both(part(S.now, all, all + 260)), m = mid(c.dice); if (shut >= 1) return false;
+      for (const r of rings) if (!r.T && lies(r.d)) r.T = t || 1;
+      if (!all) { if (rings.every((r) => r.T)) all = Math.max(...rings.map((r) => r.T)) + LOCK + 420; else if (t > 4000) return false; }
+      const shut = all ? both(part(t, all, all + 260)) : 0, m = mid(o.dice); if (shut >= 1) return false;
       for (const side of [-1, 1]) for (const r of rings) {
-        const q = S.now - r.T, z = spring(part(q, 0, 200)), lock = both(part(q, 120, 330)), R = r.d.r * 1.75, g = side < 0 ? S.lo : S.hi, ry = R * mix(Math.cos(q * .02), .36, lock); g.globalAlpha = Math.min(1, z * 2) * (1 - inn(shut, 2)); at(g, mix(r.d.x, mix(r.d.x, m.x, .25), shut), mix(r.d.y, mix(r.d.y, m.y, .25), shut), 0, z * (1 - .2 * shut), z * (1 - .2 * shut), () => hoop(g, R, ry, mix(r.a + q * .008, r.a, lock), side, 5, q > 330 ? Math.exp(-(q - 330) / 140) : 0)); g.globalAlpha = 1;
-        if (q >= 330 && !r.on) { r.on = true; S.hop(r.d.x, r.d.y, .5); for (let i = 12; i--;) { const a = r.a + (i % 2 ? Math.PI : 0) + rnd(-.5, .5); S.spark(r.d.x + Math.cos(a) * R, r.d.y + Math.sin(a) * R, Math.cos(a) * rnd(50, 260), Math.sin(a) * rnd(50, 260), 'steel', { life: rnd(.2, .45) }); } }
+        if (!r.T) continue; const q = t - r.T, z = spring(part(q, 0, 200)), lock = both(part(q, 120, LOCK)), R = r.d.r * 1.75, g = side < 0 ? S.lo : S.hi, ry = R * mix(Math.cos(q * .02), .36, lock); g.globalAlpha = Math.min(1, z * 2) * (1 - inn(shut, 2)); at(g, mix(r.d.x, m.x, .25 * shut), mix(r.d.y, m.y, .25 * shut), 0, z * (1 - .2 * shut), z * (1 - .2 * shut), () => hoop(g, R, ry, mix(r.a + q * .008, r.a, lock), side, 5, q > LOCK ? Math.exp(-(q - LOCK) / 140) : 0)); g.globalAlpha = 1;
+        if (q >= LOCK && !r.on) { r.on = true; S.hop(r.d.x, r.d.y, .5); for (let i = 12; i--;) { const a = r.a + (i % 2 ? Math.PI : 0) + rnd(-.5, .5); S.spark(r.d.x + Math.cos(a) * R, r.d.y + Math.sin(a) * R, Math.cos(a) * rnd(50, 260), Math.sin(a) * rnd(50, 260), 'steel', { life: rnd(.2, .45) }); } }
       }
       return undefined;
     });
+    return () => {};
   },
 };
+/** У кубиков «урон меньше на выпавшее» есть своё дело. @param {Fx} S @param {{e: any, dice: Seen[]}} o */
+export const deed = (S, o) => (o.dice.length ? DEEDS[o.e.of]?.(S, o) : undefined);
+/** Чьи кубики гасят урон со своим рисунком: для списка эффектов. */
+export const LESS = Object.keys(DEEDS);
 
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = {
-  'warping-implosion': ['sorc-implode'], 'lunar-phenomenon-full': ['sorc-fullmoon'], 'lunar-phenomenon-new': ['sorc-newmoon'], 'bastion-of-law-ward': ['sorc-hoops'],
+  'warping-implosion': ['sorc-implode'], 'lunar-phenomenon-full': ['sorc-fullmoon'], 'lunar-phenomenon-new': ['sorc-newmoon'],
 };
 
 /** Переброс: чем заставили лежащий кубик упасть заново. @type {Record<string, (S: Fx, r: {dice: Seen[], at: {x: number, y: number}}, go: (way?: {a: number, k: number}) => void) => void>} */
