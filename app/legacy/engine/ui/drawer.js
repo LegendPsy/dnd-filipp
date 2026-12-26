@@ -92,6 +92,7 @@ export function createDrawer(host) {
     layer.addEventListener('click', () => { tapped = { page: top(), hero: owner === null || owner === void 0 ? void 0 : owner.hero, at: Date.now() }; }, true);
     const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === (owner === null || owner === void 0 ? void 0 : owner.hero) && Date.now() - tapped.at < STEP_MS;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+    layer.addEventListener('place', () => layout());
     const mkPage = () => {
         const sec = document.createElement('section');
         sec.className = 'drawer';
@@ -218,6 +219,8 @@ export function createDrawer(host) {
         p.spec = spec;
         p.hero = owner === null || owner === void 0 ? void 0 : owner.hero;
         p.title.textContent = spec.title;
+        if (spec.sign)
+            p.title.append(spec.sign);
         p.sub.textContent = spec.sub || '';
         p.sub.hidden = !spec.sub && !spec.pips;
         p.marks.hidden = true;

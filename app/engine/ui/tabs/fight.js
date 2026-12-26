@@ -902,7 +902,7 @@ function turnSheet(ctx, note, after) {
         // «Начать бой» прямо здесь (Алексей 2026-12-14: «чтобы можно было и там, и тут»): то же, что второе нажатие на вкладку
         box.append(startBtn(() => toggleFight(ctx)));
         say(box, 'Когда мастер объявит бой, нажмите «Начать бой» здесь или ещё раз «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие на «Бой» внизу закончит бой.');
-        say(box, 'Кубик инициативы сам не бросается: если бросаете сами, ' + byScreen('он в левой шторке', 'он на странице бросков') + '. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
+        say(box, 'Кубик инициативы сам не бросается: если бросаете сами, ' + byScreen('он в левой шторке', 'он на странице бросков', 'он в левой шторке') + '. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
         return;
       }
       if (ts.me) {
@@ -2089,7 +2089,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   if (f === 'creature' && out.isConnected && out.closest('.drawer-layer')) {
     const flow = /** @type {HTMLElement|null} */ (out.closest('[data-use-flow]'));
     const of = ctx.rules.spells.get(cmd.spell)?.n || (cmd.act && (ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || ctx.rules.acts.get(cmd.act)?.a?.n));
-    creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, pick: (id, slot) => {
+    creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, cmd, pick: (id, slot) => {
       // отказ и следующий вопрос отвечают уже здесь
       out.replaceChildren();
       slot.replaceChildren(out);
@@ -2104,7 +2104,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     const box = el('div', '');
     box.dataset.more = ''; // выбор ещё впереди: карточка не закрывается (sheet.js cardWaits)
     out.append(box);
-    creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); });
+    creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); }, { cmd });
     return;
   }
   // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)

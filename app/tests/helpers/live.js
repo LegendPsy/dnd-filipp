@@ -44,11 +44,10 @@ export const play = (page, act) => page.evaluate((list) => {
 
 /** Что видно на листе: слова, числа, спрятанное. @param {import('playwright').Page} page */
 export const face = (page) => page.evaluate(() => ({
-  // в правой колонке читаем и закрытые рассказы: какой из них открыт, зависит от того, что наложили последним
-  text: [...document.querySelectorAll('.sheet-pane, .tabbar, .w-hand')].map((x) => (x.matches('.w-hand') ? x.textContent || '' : /** @type {HTMLElement} */ (x).innerText).replace(/\u00ad/g, '').replace(/\s+/g, ' ')).join('|'),
+  text: [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.sheet-pane, .tabbar, .w-right'))].map((x) => x.innerText.replace(/\u00ad/g, '').replace(/\s+/g, ' ')).join('|'),
   hp: /** @type {HTMLElement | null} */ (document.querySelector('.hp-fill'))?.style.width,
   left: document.querySelectorAll('.live-fx, .live-old, .live-nest').length,
-  hidden: [...document.querySelectorAll('.sheet-pane *, .tabbar *')].filter((x) => { const s = /** @type {HTMLElement} */ (x).style; return s?.visibility === 'hidden' || s?.opacity === '0'; }).map((x) => String(x.getAttribute('class'))),
+  hidden: [...document.querySelectorAll('.sheet-pane *, .tabbar *, .w-right *')].filter((x) => { const s = /** @type {HTMLElement} */ (x).style; return s?.visibility === 'hidden' || s?.opacity === '0'; }).map((x) => String(x.getAttribute('class'))),
 }));
 /** Тот же лист, перерисованный заново. @param {import('playwright').Page} page */
 export const fresh = async (page) => { await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.redraw()); await page.waitForTimeout(250); return face(page); };

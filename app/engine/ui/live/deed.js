@@ -51,3 +51,13 @@ export const gift = {
     return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur) ? deed.when(n) : null;
   },
 };
+
+/** Дело само подняло героя с нуля хитов (пылающее возрождение): играет его сцена, а не общие «встал», «очнулся» и «существо ушло».
+ * Плитки на «Бое» может и не быть: тогда играет та, что нажата в шторке, или строка «Действует». Стоит раньше их всех. @type {import('./live.js').Effect} */
+export const rescue = {
+  ...deed,
+  when: (n) => {
+    const cmd = [...n.cmds].reverse().find((c) => c.t === 'use' && !c.off), up = cmd && !n.dice && mine(cmd) && hpOf(n.a).cur <= 0 && hpOf(n.b).cur > 0, d = up ? deedOf(n.a, n.b, cmd) : null;
+    return d ? deed.when(n) || { d, flat: true } : null;
+  },
+};

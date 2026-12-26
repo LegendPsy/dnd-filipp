@@ -1994,7 +1994,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     if (f === 'creature' && out.isConnected && out.closest('.drawer-layer')) {
         const flow = (out.closest('[data-use-flow]'));
         const of = ((_a = ctx.rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.n) || (cmd.act && (((_b = ctx.sheet.acts.find((x) => x.id === cmd.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_d = (_c = ctx.rules.acts.get(cmd.act)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n)));
-        creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, pick: (id, slot) => {
+        creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, cmd, pick: (id, slot) => {
                 var _a;
                 out.replaceChildren();
                 slot.replaceChildren(out);
@@ -2008,7 +2008,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
         const box = el('div', '');
         box.dataset.more = '';
         out.append(box);
-        creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); });
+        creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); }, { cmd });
         return;
     }
     if (f === 'comp') {

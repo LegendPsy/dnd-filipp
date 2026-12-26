@@ -553,6 +553,8 @@ export function mountMagic2(app, ctx) {
   /** Положить лист на вкладку (или убрать оттуда). @param {HTMLElement | null} host */
   const dock = (host) => {
     if (host) {
+      // лист уже лежит здесь (правая сторона компьютера): перерисовать, не сдвинув
+      if (docked && layer.parentNode === host) { keep(); return; }
       if (docked) LEFT_AT.set(hid(), hl ? before : seen);
       docked = true; open = true; peeked = false;
       layer.hidden = false;
@@ -574,7 +576,6 @@ export function mountMagic2(app, ctx) {
       // уже выглядывает за пальцем: только сменить состояние в этом же кадре
       peeked = false;
       open = true;
-      ctx.learn?.did({ t: 'shade' });
       layer.classList.add('is-open');
       return;
     }
@@ -595,6 +596,8 @@ export function mountMagic2(app, ctx) {
 
   return {
     open: show, close, dock, get isOpen() { return open; }, panel, dim, prep, unprep,
+    /** Докатить лист до раздела. @param {string} key */
+    find(key) { go(secs.findIndex((x) => x.key === key)); },
     /** Перерисовать открытую (после шага игры). */
     refresh() { if (open) keep(); },
   };
