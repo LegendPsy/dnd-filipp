@@ -46,20 +46,33 @@ export const PUFF = 72;
 const FRAMES = 12, SEEDS = 3;
 /** Жар клуба: 12 кадров жизни (плотный → рваный → ничего), три разных клуба. @type {Float32Array | null} */
 let body = null;
-function puffBody() {
-  if (body) return body;
-  body = new Float32Array(PUFF * PUFF * FRAMES * SEEDS);
-  let i = 0;
-  for (let s = 0; s < SEEDS; s++) for (let y = 0; y < PUFF; y++) for (let f = 0; f < FRAMES; f++) for (let x = 0; x < PUFF; x++) {
-    const u = (x / PUFF - .5) * 2, v = (y / PUFF - .5) * 2, q = f / (FRAMES - 1);
-    const z = s * 7 + q * 2.2;
-    const wx = u + (noise(u * 2 + 5, v * 2 + s * 3, z) - .5) * .7, wy = v + (noise(u * 2 + 11, v * 2 + 9, z) - .5) * .7;
-    const r = Math.hypot(wx, wy);
-    const n = noise(wx * 3 + 3, wy * 3 + 7, z) * .6 + noise(wx * 7, wy * 7, z * 1.6) * .4;
-    const edge = Math.max(0, 1 - Math.hypot(u, v));
-    body[i++] = Math.max(0, Math.min(1, ((1 - r * 1.05) * .95 + (n - .5) * 1.15 - q * .85 + .12) * Math.min(1, edge * 5)));
+/** Сколько строк клубов уже посчитано, из скольких. */
+let rows = 0;
+const ROWS = SEEDS * PUFF;
+/** Посчитать ещё n строк. @param {number} n */
+function brew(n) {
+  if (!body) body = new Float32Array(PUFF * PUFF * FRAMES * SEEDS);
+  for (const to = Math.min(ROWS, rows + n); rows < to; rows++) {
+    const s = Math.floor(rows / PUFF), y = rows % PUFF;
+    let i = rows * FRAMES * PUFF;
+    for (let f = 0; f < FRAMES; f++) for (let x = 0; x < PUFF; x++) {
+      const u = (x / PUFF - .5) * 2, v = (y / PUFF - .5) * 2, q = f / (FRAMES - 1);
+      const z = s * 7 + q * 2.2;
+      const wx = u + (noise(u * 2 + 5, v * 2 + s * 3, z) - .5) * .7, wy = v + (noise(u * 2 + 11, v * 2 + 9, z) - .5) * .7;
+      const r = Math.hypot(wx, wy);
+      const w = noise(wx * 3 + 3, wy * 3 + 7, z) * .6 + noise(wx * 7, wy * 7, z * 1.6) * .4;
+      const edge = Math.max(0, 1 - Math.hypot(u, v));
+      body[i++] = Math.max(0, Math.min(1, ((1 - r * 1.05) * .95 + (w - .5) * 1.15 - q * .85 + .12) * Math.min(1, edge * 5)));
+    }
   }
   return body;
+}
+const puffBody = () => brew(ROWS);
+/** Приготовить клубы заранее, понемногу, пока лист просто открыт: иначе первое заклинание с дымом дёргается в самый миг нажатия. */
+export function warmPuffs() {
+  if (rows >= ROWS) return;
+  brew(4);
+  setTimeout(warmPuffs, 50);
 }
 /** @param {Heat} ramp @param {number} h @param {Uint8ClampedArray} o @param {number} at */
 function dye(ramp, h, o, at) {

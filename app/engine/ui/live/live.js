@@ -10,6 +10,7 @@
 // «Отменить» ничего из этого не играет, у него свой эффект.
 
 import { can, playing } from './kit.js';
+import { warmPuffs } from '../roll-fx/tex.js';
 
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
@@ -35,6 +36,7 @@ export function mountLive(app, { free, rules, effects }) {
     const n = /** @type {Element} */ (e.target), d = /** @type {HTMLElement | null | undefined} */ (n.closest?.('.sheet-pane .ft-card'))?.dataset;
     if (d) tap = d.act || d.spell || d.atk || ''; else if (!n.closest?.('.drawer-layer, .app-notice')) tap = '';
   }, true);
+  if (can()) setTimeout(warmPuffs, 1500);
   /** Ждёт, пока закроются окна. @type {Wait | null} */
   let wait = /** @type {Wait | null} */ (null);
 

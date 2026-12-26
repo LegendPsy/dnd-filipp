@@ -128,6 +128,28 @@ test('живут не больше шести плиток сразу, под о
   await ctx.close();
 });
 
+test('телефон не греется: пока действует, лист просыпается не чаще 30 раз в секунду, вечные движения идут ступеньками', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, mage(), 'fight');
+  await calm(page);
+  const { per, smooth } = await page.evaluate(async () => {
+    const real = window.requestAnimationFrame;
+    let n = 0;
+    window.requestAnimationFrame = (f) => { n++; return real(f); };
+    await new Promise((r) => setTimeout(r, 300));
+    n = 0;
+    const t = performance.now();
+    await new Promise((r) => setTimeout(r, 2000));
+    window.requestAnimationFrame = real;
+    // бесконечное движение без steps заставляет телефон рисовать весь лист 60 раз в секунду (как правильно: ft-conc-in в sheet.css)
+    const list = document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity);
+    return { per: n / (performance.now() - t) * 1000, smooth: [...new Set(list.filter((a) => /** @type {KeyframeEffect} */ (a.effect).getKeyframes().some((k) => !/^steps/.test(k.easing))).map((a) => /** @type {CSSAnimation} */ (a).animationName))] };
+  });
+  assert.ok(per > 5 && per <= 32, `кадров в секунду: ${per.toFixed(0)}`);
+  assert.deepEqual(smooth, []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('ярость и безрассудная атака: живут на своих плитках; меньше движения — стоят и гаснут без ветра', async () => {
   const hero = past(TEMBEL, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'use', act: 'rage' }, { t: 'use', act: 'reckless-attack' }], 'варвар');
   const { ctx, page, errors } = await openAt(browser, server, hero, 'fight', { reducedMotion: 'reduce' });
