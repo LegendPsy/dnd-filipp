@@ -24,6 +24,8 @@ import { noLine } from './tabs/fight.js';
 import { descSheet, hasDesc } from './desc.js';
 import { featSheet } from './magic.js';
 import { BODY_GO, heroSheet, heroWords } from '../core/forms.js';
+import { derive } from '../core/derive.js';
+import { summonMeta } from '../core/summons.js';
 import { deedBtn } from './kit.js';
 import { askActs } from './ask-box.js';
 
@@ -278,7 +280,7 @@ export function multiCap(lists, nameOf) {
 /**
  * Окно выбора существа: встаёт на место описания умения (оно закрылось), под словами — список.
  * @param {any} ctx
- * @param {{title: string, pips?: {id: string, r: any}|null, text?: string, from: string[], go?: string, loved?: boolean, pick: (id: string, out: HTMLElement) => void}} o
+ * @param {{title: string, pips?: {id: string, r: any}|null, text?: string, from: string[], go?: string, loved?: boolean, cmd?: any, pick: (id: string, out: HTMLElement) => void}} o
  *   go — слово на главной кнопке («Принять облик»); pick — выбрали и нажали её; out — куда ответить отказом или следующим вопросом
  */
 export function creatureSheet(ctx, o) {
@@ -289,7 +291,7 @@ export function creatureSheet(ctx, o) {
       const out = el('div', 'ft-note');
       const list = el('div', 'fm-out');
       box.append(out, list);
-      creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go, loved: o.loved });
+      creatureChooser(ctx, list, o.from, (id) => o.pick(id, out), { acts: actsOf(box), go: o.go, loved: o.loved, cmd: o.cmd });
     },
   });
 }
@@ -319,23 +321,42 @@ export function enterSheet(ctx, act, from) {
 }
 
 /**
+ * Хиты и класс доспеха тех, кого сейчас выбирают, посчитанные ядром для этого героя: у спутников и духов в книге стоит
+ * формула («13 + бонус мастерства»), а дрессированный зверь следопыта крепче обычного. Пробный призыв всех разом по копии
+ * героя, ничего не тратится.
+ * @param {any} ctx @param {string[]} ids @param {any} [cmd] @returns {Map<string, {ac: number, hp: number}>}
+ */
+function beingNums(ctx, ids, cmd) {
+  const via = cmd?.spell || cmd?.act || cmd?.via;
+  const spell = via ? ctx.rules.spells.get(via) : null;
+  const raw = spell?.summon ?? (via ? ctx.rules.acts.get(via)?.a?.summon : null);
+  if (!raw) return new Map();
+  const slot = cmd.slot ?? ctx.hero.state?.sumRoll?.[via]?.slot ?? spell?.lvl ?? 0;
+  const sum = ids.map((id) => ({ ...summonMeta(raw), uid: `see:${id}`, id, via, slot, hp: { cur: 0 } }));
+  const seen = derive({ ...ctx.hero, state: { ...ctx.hero.state, sum } }, ctx.rules).sum;
+  return new Map(seen.map((/** @type {any} */ s) => [s.id, { ac: s.ac, hp: s.hp?.max }]));
+}
+
+/**
  * Выбор существа из списка ядра (need: creature): плитки по две в ряд, группы по опасности, поиск.
  * Нажали — галочка, дело делает кнопка внизу: в полосе окна (acts) или прямо под списком.
  * @param {any} ctx @param {HTMLElement} out куда @param {string[]} ids @param {(id: string) => void} pick
- * @param {{acts?: HTMLElement, go?: string, loved?: boolean}} [o] loved — у плиток звезда, любимые облики стоят первыми
+ * @param {{acts?: HTMLElement, go?: string, loved?: boolean, cmd?: any}} [o] loved — у плиток звезда, любимые облики стоят
+ * первыми; cmd — команда призыва: по ней хиты и КД считаются для этого героя
  */
 export function creatureChooser(ctx, out, ids, pick, o = {}) {
   const loved = o.loved ? lovedOf(ctx) : null;
+  const nums = beingNums(ctx, ids, o.cmd);
   const recs = ids.map((id) => ctx.rules.creatures.get(id)).filter(Boolean)
     .sort((/** @type {any} */ a, /** @type {any} */ b) => (b.cr ?? 0) - (a.cr ?? 0) || String(a.n).localeCompare(String(b.n), 'ru'));
   const acts = o.acts || pickActs();
   const mark = chooseOne(acts, { wait: 'Выберите существо', word: (/** @type {any} */ c) => [o.go || 'Выбрать', c.n], run: (c) => pick(c.id) });
   const picks = recs.map((/** @type {any} */ c) => {
-    const t = tileEl(tileOf(ctx, { kind: 'being', c }), () => mark(t, c), { cls: 'gr-opt fm-c' });
+    const t = tileEl(tileOf(ctx, { kind: 'being', c, own: nums.get(c.id) }), () => mark(t, c), { cls: 'gr-opt fm-c' });
     t.dataset.creature = c.id;
-    return { el: loved ? withStar(ctx, t, c) : t, n: c.n, g: loved?.has(c.id) ? LOVED : crText(c.cr) };
+    return { el: loved ? withStar(ctx, t, c) : t, n: c.n, g: loved?.has(c.id) ? LOVED : c.cr === null ? '' : crText(c.cr) };
   });
   const groups = [...new Set(picks.map((p) => p.g))].sort((a, b) => Number(b === LOVED) - Number(a === LOVED));
-  out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: groups.map((g) => ({ key: g, title: g === LOVED ? g : `Опасность ${g}` })) }));
+  out.append(pickList('being.pick', picks, { findCls: 'gr-find', groups: groups.map((g) => ({ key: g, title: g === LOVED || !g ? g : `Опасность ${g}` })) }));
   if (!o.acts) out.append(acts);
 }
