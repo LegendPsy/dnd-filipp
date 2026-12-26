@@ -58,7 +58,7 @@ async function press(page, tile, id) {
     tick();
   });
   await tile.click();
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0, quiet = 0; i < 60 && quiet < 7; i++) {
     await page.waitForTimeout(300);
     const got = await page.evaluate((steps) => {
       const top = [...document.querySelectorAll('.app-notice:not(.is-off), .r2-layer:not([hidden]), .drawer-layer:not([hidden])')].filter((n) => n.getClientRects().length);
@@ -66,17 +66,20 @@ async function press(page, tile, id) {
       for (const s of steps) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s)); if (n) { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
       return { open: top.length };
     }, STEPS);
-    if (got.x !== undefined && got.y !== undefined) { await page.mouse.click(got.x, got.y); } else if (!got.open && i > 3) break;
+    if (got.x !== undefined && got.y !== undefined) { quiet = 0; await page.mouse.click(got.x, got.y); } else quiet = got.open ? 0 : quiet + 1;
   }
   return page.evaluate(() => /** @type {any} */ (window).SEEN);
 }
+
+/** Стоят и на «Бое», и в умениях, а нажатая плитка тут же уходит: из умений сцена играет на листе. @type {[string, string, any[]?][]} */
+const GONE = [['entropic-ward-strike', 'great-old-one', [use('entropic-ward')]], ['form-of-dread', 'undead'], ['spirit-projection', 'undead']];
 
 /** @type {[string, any, boolean][]} */
 const PLACES = [['телефон', { viewport: { width: 402, height: 778 } }, false], ['компьютер', { viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false }, true]];
 for (const [where, size, wide] of PLACES) test(`умения колдуна, ${where}: настоящие нажатия, у каждого дела своя сцена`, async () => {
   const server = await startServer(), browser = await launch({ tray: true });
   /** @type {[string, string, any[], boolean, boolean][]} */
-  const all = [...TILES.map((x) => /** @type {any} */ ([x[0], x[1], x[2] || [], true, false])), ...DRAWER.map((x) => /** @type {any} */ ([x[0], x[1], x[2] || [], false, false])), ...DICE.map((x) => /** @type {any} */ ([...x, true]))];
+  const all = [...TILES.map((x) => /** @type {any} */ ([x[0], x[1], x[2] || [], true, false])), ...[...DRAWER, ...GONE].map((x) => /** @type {any} */ ([x[0], x[1], x[2] || [], false, false])), ...DICE.map((x) => /** @type {any} */ ([...x, true]))];
   try {
     const bad = /** @type {string[]} */ ([]);
     await Promise.all([0, 1, 2].map(async (k) => {

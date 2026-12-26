@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, named, tileFor } from './panel.js';
+import { SCENE, counts, deedOf, gone, named, tileFor } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -21,7 +21,8 @@ export const deed = {
     const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
     const flat = mine(cmd); // облик со своей сценой (облик ужаса): лист под ней не переворачивать
-    if (named(pane, d, a, b, cmd)) return { d, flat };
+    // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
+    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
   pre: ({ app }) => oldParts(app, PARTS),

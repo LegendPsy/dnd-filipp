@@ -46,6 +46,9 @@ export const counts = (cmd, rules) => {
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
 const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
 
+/** Дело со своей сценой сделано, и делать его больше нечем: плитка ушла отовсюду. @param {Face} b @param {any} cmd */
+export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
+
 /** Что выбрали, когда начали держать (очаровать или испугать). @param {Face} f @param {string} id */
 export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
 
@@ -303,6 +306,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (!d) return;
       const own = named(host, d, a, b, cmd);
       if (!own || big(a, b, cmd)) return;
+      // дело с одним нажатием (преимущество после «Энтропийной защиты») уводит и свою плитку: в шторке играть не на чем, сцена идёт на листе
+      if (gone(b, cmd)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
       if (wide?.() && (!inside || !inView(host, own))) return;
       const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
