@@ -4,8 +4,8 @@
 // СЦЕНАРИИ
 //  1. ЗАСАДА. Кубик влетает в высокую траву: стебли поднимаются вокруг него, раздаются там, где он катится, и смыкаются над
 //     ним. Легли последние стебли, трава качнулась, замерла и опала: спрятался, теперь видно, насколько хорошо.
-//  2. ПЕРВАЯ ПОМОЩЬ. Вслед за кубиком из рук летит моток льняного бинта, обходит его тремя тугими витками и сам
-//     тает с каждым. Последний виток затягивают, кубик чуть приседает. Бинт ослабевает и спадает.
+//  2. ПЕРВАЯ ПОМОЩЬ. Пока кубик катится, бинта нет (Алексей 2026-12-26). Лёг: из-за него выходит моток льняного бинта, обходит
+//     его тремя тугими витками и сам тает с каждым. Последний виток затягивают, кубик чуть приседает. Бинт ослабевает и спадает.
 //  3. ЗАХВАТ. Вдогонку кубику слева тянется рука, раскрытая ладонь ложится под него, пальцы сжимаются один за другим; кубик в кулаке
 //     сдавило и тряхнуло. Рука отпускает и уходит назад.
 //  4. ВЫСВОБОДИТЬСЯ. Та же рука, но кубик уже в кулаке. Он бьётся раз, другой, пальцы соскакивают по одному, он вырывается вверх,
@@ -153,8 +153,7 @@ export const DEEDS = {
   },
   stabilize(S, o) {
     const d = main(o), TURNS = 3;
-    /** Где был моток: за ним стелется размотанный конец. @type {Dot[]} */ const path = [];
-    let rest = 0, tight = false, last = { x: d.x, y: d.y };
+    let rest = 0, tight = false;
     S.run((t) => {
       if (!rest && lies(d)) rest = t || 1;
       if (!rest && t > 4000) return false;
@@ -169,14 +168,10 @@ export const DEEDS = {
         line(); g.strokeStyle = 'rgba(150, 126, 100, .5)'; g.lineWidth = w * .72; g.setLineDash([1.4, 3.4]); g.stroke(); g.setLineDash([]);
         line(); g.strokeStyle = 'rgba(255, 252, 240, .75)'; g.lineWidth = 1.4; g.stroke();
       };
-      // моток летит за кубиком, а у лежащего ходит кругом и тает с каждым витком
-      if (s < ON) {
-        const a = (wind % 1) * Math.PI * 2, turn = part(s, 0, 60), v = Math.hypot(d.vx, d.vy) || 1, lag = rest ? 0 : Math.min(R * 2.2, 14 + v * .05);
-        const on = { x: d.x + Math.cos(a) * R * 1.3, y: d.y + (Math.floor(wind) - 1) * W * .74 + Math.sin(a) * R * .42 }, fly = { x: d.x - d.vx / v * lag + R * .9, y: d.y - d.vy / v * lag + R * .5 };
-        const p = rest ? { x: mix(last.x, on.x, turn), y: mix(last.y, on.y, turn) } : fly;
-        if (!rest) { last = p; path.push(p); if (path.length > 11) path.shift(); } else if (path.length) path.shift();
-        const g = rest && Math.sin(a) < 0 ? S.lo : S.hi, k = R * mix(.5, .26, wind / TURNS);
-        ribbon(S.lo, path.map((z, i) => ({ x: z.x, y: z.y + Math.sin(i * .8 - t / 60) * 4 })), W * .6);
+      // пока кубик катится, бинта нет. Лёг: моток выходит из-за него, ходит кругом и тает с каждым витком
+      if (rest && s < ON) {
+        const a = (wind % 1 - .25) * Math.PI * 2, p = { x: d.x + Math.cos(a) * R * 1.3, y: d.y + (Math.floor(wind) - 1) * W * .74 + Math.sin(a) * R * .42 };
+        const g = Math.sin(a) < 0 ? S.lo : S.hi, k = R * mix(.5, .26, wind / TURNS) * out(part(s, 0, 110));
         g.beginPath(); g.ellipse(p.x, p.y, k * .8, k, .2, 0, 6.29); g.fillStyle = '#efe6d3'; g.strokeStyle = 'rgba(24, 16, 20, .85)'; g.lineWidth = 2.4; g.stroke(); g.fill();
         g.strokeStyle = 'rgba(150, 126, 100, .8)'; g.lineWidth = 1.2; g.beginPath(); for (let i = 0; i < 26; i++) { const q = i / 26, u = q * 14 - t / 55; g.lineTo(p.x + Math.cos(u) * k * .72 * q, p.y + Math.sin(u) * k * .9 * q); } g.stroke();
       }
@@ -184,10 +179,10 @@ export const DEEDS = {
       for (let i = 0; i < TURNS; i++) {
         const got = clamp(wind - i); if (got <= 0) continue;
         const cy = d.y + (i - 1) * W * .74 + slip * R * (.5 + i * .25), tilt = [-.16, .14, -.05][i], sq = tight ? .97 : 1;
-        for (const [g, a0, a1] of /** @type {[CanvasRenderingContext2D, number, number][]} */ ([[S.hi, 0, .5], [S.lo, .5, 1]])) {
+        for (const [g, a0, a1] of /** @type {[CanvasRenderingContext2D, number, number][]} */ ([[S.lo, 0, .25], [S.hi, .25, .75], [S.lo, .75, 1]])) {
           const e = Math.min(a1, got); if (e <= a0) continue;
           /** @type {Dot[]} */ const P = [];
-          for (let k = 0; k <= 14; k++) { const u = mix(a0, e, k / 14) * Math.PI * 2, x = Math.cos(u) * R * 1.06 * sq * loose, y = Math.sin(u) * R * .3; P.push({ x: d.x + x * Math.cos(tilt) - y * Math.sin(tilt), y: cy + x * Math.sin(tilt) + y * Math.cos(tilt) }); }
+          for (let k = 0; k <= 14; k++) { const u = (mix(a0, e, k / 14) - .25) * Math.PI * 2, x = Math.cos(u) * R * 1.06 * sq * loose, y = Math.sin(u) * R * .3; P.push({ x: d.x + x * Math.cos(tilt) - y * Math.sin(tilt), y: cy + x * Math.sin(tilt) + y * Math.cos(tilt) }); }
           g.globalAlpha = 1 - part(slip, .6, 1); ribbon(g, P, W); g.globalAlpha = 1;
         }
       }
