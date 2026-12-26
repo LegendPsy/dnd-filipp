@@ -200,7 +200,7 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../engine/ui/learn/learn.css">
   <link rel="stylesheet" href="../../engine/ui/level.css">
   <link rel="stylesheet" href="../../engine/ui/res.css">
-  <link rel="stylesheet" href="../../skins/diary/skin.css">
+  <link rel="stylesheet" href="../../skins/cut/skin.css">
   <link rel="stylesheet" href="../../engine/ui/kit.css">
   <link rel="stylesheet" href="../../engine/ui/wide.css">
   <script src="../../engine/shell/loadmap.js"></script>
@@ -229,8 +229,8 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../engine/ui/cover.css">
   <link rel="stylesheet" href="../../engine/ui/bag2.css">
   <link rel="stylesheet" href="../../engine/ui/picks.css">
-  <link rel="stylesheet" href="../../skins/diary/skin.css">
-  <link rel="stylesheet" href="../../engine/ui/create/make.css">
+  <link rel="stylesheet" href="../../skins/cut/skin.css">
+  <link rel="stylesheet" href="../../engine/ui/make.css">
   <link rel="stylesheet" href="../../engine/ui/kit.css">
   <script src="../../engine/shell/loadmap.js"></script>
   <script src="../../engine/shell/loader.js"></script>

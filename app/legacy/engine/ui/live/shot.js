@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/shot.js
-import { snapBody } from '../../body/gl/snap.js';
+import { snapBody, paintBox } from '../../body/gl/snap.js';
+import { picOf, urlOf } from '../../body/gl/pics.js';
 const NS = 'http://www.w3.org/2000/svg';
 const COLOR = /rgba?\([^)]*\)/;
 const maskOf = (cs) => { const m = cs.maskImage || (cs).webkitMaskImage || 'none'; return m === 'none' ? '' : m; };
@@ -15,9 +16,33 @@ function outline(cs, w, h, d) {
     const r = w - d, b = h - d;
     return `M${d + c[0][0]} ${d}L${r - c[1][0]} ${d}A${c[1]} 0 0 1 ${r} ${d + c[1][1]}L${r} ${b - c[2][1]}A${c[2]} 0 0 1 ${r - c[2][0]} ${b}L${d + c[3][0]} ${b}A${c[3]} 0 0 1 ${d} ${b - c[3][1]}L${d} ${d + c[0][1]}A${c[0]} 0 0 1 ${d + c[0][0]} ${d}Z`;
 }
-const special = (n) => { const cs = getComputedStyle(n); return /^url/.test(maskOf(cs)) || /^(polygon|path)/.test(cs.clipPath) || cs.clipPath === 'inset(50%)'; };
+const maskSvg = (mask) => decodeURIComponent(mask.slice(mask.indexOf(',') + 1).replace(/["')]*$/, ''));
+const clipOf = (cs, b) => {
+    var _a, _b;
+    const pts = (_a = cs.clipPath.match(/^polygon\((.*)\)$/)) === null || _a === void 0 ? void 0 : _a[1].split(',').map((p) => p.trim().split(/\s+/).slice(-2).map((v, i) => (v.endsWith('%') ? parseFloat(v) / 100 * (i ? b.height : b.width) : parseFloat(v))).join(' '));
+    return ((_b = cs.clipPath.match(/^path\(["'](.*)["']\)$/)) === null || _b === void 0 ? void 0 : _b[1]) || (pts && `M${pts.join('L')}Z`) || '';
+};
+function formOf(cs, b) {
+    const out = new Path2D(), mask = maskOf(cs);
+    if (!/^url/.test(mask)) {
+        const d = clipOf(cs, b);
+        if (!d)
+            return null;
+        out.addPath(new Path2D(d), new DOMMatrix([1, 0, 0, 1, b.left, b.top]));
+        return { path: out, line: 0 };
+    }
+    const svg = new DOMParser().parseFromString(maskSvg(mask), 'image/svg+xml').documentElement, all = [...svg.querySelectorAll('*')];
+    if (!all.length || all.some((e) => e.tagName !== 'path' || e.hasAttribute('transform') || e.hasAttribute('stroke') || (e.getAttribute('fill') || svg.getAttribute('fill')) === 'none'))
+        return null;
+    const [x, y, w, h] = (svg.getAttribute('viewBox') || '0 0 24 24').split(' ').map(Number), k = Math.min(b.width / w, b.height / h);
+    for (const p of all)
+        out.addPath(new Path2D(p.getAttribute('d') || ''), new DOMMatrix([k, 0, 0, k, b.left + (b.width - w * k) / 2 - x * k, b.top + (b.height - h * k) / 2 - y * k]));
+    return { path: out, line: svg.hasAttribute('stroke') ? k * parseFloat(svg.getAttribute('stroke-width') || '1') : 0 };
+}
+const special = (n) => { if (n.matches('.sd-page'))
+    return false; const cs = getComputedStyle(n); return /^url/.test(maskOf(cs)) || /^(polygon|path)/.test(cs.clipPath) || cs.clipPath === 'inset(50%)' || cs.clip.startsWith('rect('); };
 export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
-    var _a, _b, _c;
+    var _a;
     const r = pane.getBoundingClientRect();
     const s = snapBody(({ el: pane, rect: { x: r.left, y: r.top, w: r.width, h: r.height } }), scale, special);
     if (!s)
@@ -33,6 +58,8 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
     svg.setAttribute('width', String(r.width));
     svg.setAttribute('height', String(r.height));
     let made = 0;
+    const late = [];
+    const pen = () => { const g = (s.canvas.getContext('2d')), k = s.canvas.width / r.width; g.setTransform(k, 0, 0, k, -r.left * k, -r.top * k); return g; };
     for (const n of [...(cut ? [pane] : []), ...pane.querySelectorAll('*')]) {
         if (n.closest('svg') !== (n.tagName === 'svg' ? n : null) || !n.getClientRects().length)
             continue;
@@ -41,6 +68,11 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             continue;
         const b = n.getBoundingClientRect();
         let one = null;
+        if (n.matches('.ward-pic, .ft-row-i')) {
+            const a = getComputedStyle(n, '::after'), pic = a.content !== 'none' && /^url/.test(a.backgroundImage) && picOf(urlOf(a.backgroundImage));
+            if (pic)
+                late.push(() => { const g = pen(); g.globalAlpha = fade(n, pane); g.drawImage(pic, b.left, b.top, b.width, b.height); g.globalAlpha = 1; });
+        }
         if (n.tagName === 'svg') {
             one = (n.cloneNode(true));
             const from = [n, ...n.querySelectorAll('*')], to = [one, ...one.querySelectorAll('*')];
@@ -54,10 +86,34 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             }
         }
         else if (special(n)) {
+            const form = /^url|conic-gradient|^linear-gradient\((?!to )/.test(cs.backgroundImage) && formOf(cs, b);
+            if (form) {
+                const g = pen();
+                g.save();
+                if (form.line) {
+                    const [c, m] = [0, 1].map(() => { const x = document.createElement('canvas'); x.width = s.canvas.width; x.height = s.canvas.height; const y = (x.getContext('2d')); y.setTransform(g.getTransform()); return y; });
+                    paintBox(c, cs, b, fade(n, pane));
+                    m.fill(form.path);
+                    m.lineWidth = form.line;
+                    m.lineJoin = 'round';
+                    m.stroke(form.path);
+                    c.setTransform(1, 0, 0, 1, 0, 0);
+                    c.globalCompositeOperation = 'destination-in';
+                    c.drawImage(m.canvas, 0, 0);
+                    g.setTransform(1, 0, 0, 1, 0, 0);
+                    g.drawImage(c.canvas, 0, 0);
+                }
+                else {
+                    g.clip(form.path);
+                    paintBox(g, cs, b, fade(n, pane));
+                }
+                g.restore();
+                continue;
+            }
             const col = (cs.backgroundImage.match(COLOR) || [cs.backgroundColor])[0], mask = maskOf(cs);
             if (/^url/.test(mask)) {
                 const lv = cs.backgroundImage.match(/^linear-gradient\(to top, (rgba?\([^)]*\)) ([\d.]+)%, (rgba?\([^)]*\)) [\d.]+%\)$/), id = `sg${made}`, paint = lv ? `url(#${id})` : col;
-                const src = decodeURIComponent(mask.slice(mask.indexOf(',') + 1).replace(/["')]*$/, ''));
+                const src = maskSvg(mask);
                 const d = new DOMParser().parseFromString(src.replace(/(['"])(black|#000|%23000)\1/g, `$1${paint}$1`), 'image/svg+xml').documentElement;
                 if (!d.hasAttribute('fill'))
                     d.setAttribute('fill', paint);
@@ -77,8 +133,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
                     one = (document.importNode(d, true));
             }
             else {
-                const pts = (_a = cs.clipPath.match(/^polygon\((.*)\)$/)) === null || _a === void 0 ? void 0 : _a[1].split(',').map((p) => p.trim().split(/\s+/).slice(-2).map((v, i) => (v.endsWith('%') ? parseFloat(v) / 100 * (i ? b.height : b.width) : parseFloat(v))).join(' '));
-                const path = ((_b = cs.clipPath.match(/^path\(["'](.*)["']\)$/)) === null || _b === void 0 ? void 0 : _b[1]) || (pts && `M${pts.join('L')}Z`);
+                const path = clipOf(cs, b);
                 if (path) {
                     one = document.createElementNS(NS, 'svg');
                     one.setAttribute('viewBox', `0 0 ${b.width} ${b.height}`);
@@ -89,7 +144,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
                 }
             }
         }
-        const flat = /color\(/.test(cs.backgroundImage) && ((_c = cs.backgroundImage.match(COLOR)) === null || _c === void 0 ? void 0 : _c[0]), ring = ringOf(cs);
+        const flat = /color\(/.test(cs.backgroundImage) && ((_a = cs.backgroundImage.match(COLOR)) === null || _a === void 0 ? void 0 : _a[0]), ring = ringOf(cs);
         if (!one && (flat || ring)) {
             one = document.createElementNS(NS, 'svg');
             const p = document.createElementNS(NS, 'path');
@@ -116,6 +171,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             const g = (s.canvas.getContext('2d'));
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.drawImage(img, 0, 0, s.canvas.width, s.canvas.height);
+            late.forEach((f) => f());
         };
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
     }

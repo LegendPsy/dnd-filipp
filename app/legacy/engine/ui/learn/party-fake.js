@@ -5,6 +5,7 @@ export function fakePartyServer(o = {}) {
     const heroes = new Set(o.heroes || []);
     const parties = new Map();
     const members = new Map();
+    const ops = new Map();
     let t = 0;
     if (o.seed) {
         const s = o.seed;
@@ -14,7 +15,7 @@ export function fakePartyServer(o = {}) {
             members.set(m.hero, { code: s.code, card: m.card, joined: t++, seen: m.at || new Date().toISOString() });
         }
     }
-    const server = { off: !!o.off, calls: ([]) };
+    const server = { off: !!o.off, lose: 0, calls: ([]) };
     const ok = (h) => /^[0-9a-f]{32}$/.test(h) && heroes.has(h);
     const state = (code, h) => {
         const p = parties.get(code);
@@ -82,50 +83,66 @@ export function fakePartyServer(o = {}) {
             members.delete(p_hero);
             return true;
         },
-        app_party_change: ({ p_hero, p_ch }) => {
-            const m = members.get(p_hero);
-            if (!ok(p_hero) || !m)
-                return { no: 'party' };
-            const p = parties.get(m.code);
-            const money = { ...p.money };
-            for (const [k, d] of Object.entries(p_ch.money || {})) {
-                const v = (money[k] || 0) + Number(d);
-                if (v < 0)
-                    return { no: 'money', state: state(m.code, p_hero) };
-                if (v)
-                    money[k] = v;
-                else
-                    delete money[k];
-            }
-            let stock = structuredClone(p.stock);
-            if (p_ch.stock) {
-                const s = p_ch.stock;
-                const x = stock.find((y) => y.k === s.k);
-                if (x)
-                    x.n += s.d;
-                else
-                    stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
-                if (stock.some((y) => y.n < 0))
-                    return { no: 'stock', state: state(m.code, p_hero) };
-                stock = stock.filter((y) => y.n > 0);
-            }
-            p.money = money;
-            p.stock = stock;
-            if (p_ch.name !== undefined)
-                p.name = String(p_ch.name).trim().slice(0, 40);
-            p.rev++;
-            note(m.code, p_hero, p_ch.note);
-            return { state: state(m.code, p_hero) };
+        app_party_change: ({ p_hero, p_ch, p_op }) => {
+            var _a;
+            if (!p_op)
+                return change(p_hero, p_ch);
+            const k = p_hero + p_op, was = ops.get(k);
+            if (was !== undefined)
+                return { dup: true, state: state(((_a = members.get(p_hero)) === null || _a === void 0 ? void 0 : _a.code) || '', p_hero), ...(was ? { no: was } : {}) };
+            const r = change(p_hero, p_ch);
+            ops.set(k, r.no || '');
+            return r;
         },
+    };
+    const change = (p_hero, p_ch) => {
+        const m = members.get(p_hero);
+        if (!ok(p_hero) || !m || (p_ch.party && p_ch.party !== m.code))
+            return { no: 'party' };
+        const p = parties.get(m.code);
+        const money = { ...p.money };
+        for (const [k, d] of Object.entries(p_ch.money || {})) {
+            const v = (money[k] || 0) + Number(d);
+            if (v < 0)
+                return { no: 'money', state: state(m.code, p_hero) };
+            if (v)
+                money[k] = v;
+            else
+                delete money[k];
+        }
+        let stock = structuredClone(p.stock);
+        if (p_ch.stock) {
+            const s = p_ch.stock;
+            const x = stock.find((y) => y.k === s.k);
+            if (x)
+                x.n += s.d;
+            else
+                stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
+            if (stock.some((y) => y.n < 0))
+                return { no: 'stock', state: state(m.code, p_hero) };
+            stock = stock.filter((y) => y.n > 0);
+        }
+        p.money = money;
+        p.stock = stock;
+        if (p_ch.name !== undefined)
+            p.name = String(p_ch.name).trim().slice(0, 40);
+        p.rev++;
+        note(m.code, p_hero, p_ch.note);
+        return { state: state(m.code, p_hero) };
     };
     const rpc = async (fn, body) => {
         server.calls.push({ fn, body });
-        await new Promise((r) => setTimeout(r, 30));
+        await new Promise((r) => { var _a; return setTimeout(r, (_a = o.ms) !== null && _a !== void 0 ? _a : 30); });
         if (server.off)
             return { ok: false, why: 'нет сети' };
         if (!fns[fn])
-            return { ok: false, why: 'сервер ответил 404' };
-        return { ok: true, data: fns[fn](structuredClone(body)) };
+            return { ok: false, why: 'сервер ответил 404', status: 404, firm: true };
+        const data = fns[fn](structuredClone(body));
+        if (fn === 'app_party_change' && server.lose > 0) {
+            server.lose--;
+            return { ok: false, why: 'нет сети' };
+        }
+        return { ok: true, data };
     };
     return Object.assign(server, { rpc, parties, members });
 }

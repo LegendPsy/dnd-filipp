@@ -28,6 +28,9 @@ export function readLocal(kv, id) {
         rev: Number.isInteger(rec.rev) ? rec.rev : 0,
         dirty: main ? !!rec.dirty : true,
         at: Number(rec.at) || 0,
+        ...(rec.box && Array.isArray(rec.box.wait) && Array.isArray(rec.box.led) ? { box: rec.box } : {}),
+        ...(Number.isInteger(rec.num) ? { num: rec.num } : {}),
+        ...(Array.isArray(rec.nums) ? { nums: rec.nums } : {}),
     };
 }
 function safeGet(kv, k) {
@@ -59,7 +62,7 @@ export function writeLocal(kv, id, rec) {
     catch (_c) {
         try {
             kv.removeItem(KEY.prev(id));
-            kv.setItem(KEY.hero(id), JSON.stringify({ ...rec, past: [] }));
+            kv.setItem(KEY.hero(id), JSON.stringify({ ...rec, past: [], ...(rec.nums ? { nums: [] } : {}) }));
             listTouch(kv, id, rec.hero, rec.at);
             return { ok: true, trimmed: true };
         }

@@ -117,3 +117,30 @@ test('в открытой шторке эффект играет в её пли�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// Сменный облик кладёт на лист картинки из файлов. Эффекты показывают снимок листа (live/shot.js): рисунки обязаны быть и на нём,
+// иначе посреди эффекта щит и оправы пропадают (нашли 2026-12-26 на «упал до 0 хитов»)
+test('снимок листа для эффектов несёт рисунки сменного облика', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ctx.addInitScript(() => localStorage.setItem('app-skin', 'cut'));
+  const page = await ctx.newPage();
+  for (const tab of ['fight', 'bag']) {
+    await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}`);
+    await page.locator('.hp-seal').waitFor();
+    await page.waitForTimeout(500);
+    const got = await page.evaluate(async () => {
+      const url = /** @type {HTMLLinkElement} */ (document.querySelector('link[href*="cover.css"]')).href.replace('cover.css', 'live/shot.js');
+      const pane = /** @type {HTMLElement} */ ([...document.querySelectorAll('.sheet-pane')].find((e) => e.getClientRects().length));
+      const s = (await import(url)).shot(pane, 1);
+      await new Promise((r) => setTimeout(r, 400));
+      const g = s.canvas.getContext('2d');
+      const at = (/** @type {string} */ q, /** @type {number} */ x, /** @type {number} */ y) => { const b = /** @type {Element} */ (pane.querySelector(q)).getBoundingClientRect(); return [...g.getImageData(Math.round(b.left + b.width * x - s.l), Math.round(b.top + b.height * y - s.t), 1, 1).data]; };
+      return { heart: at('.hp-seal', 0.5, 0.45), rim: at('.vit-ac', 0.1, 0.3), page: [...g.getImageData(120, 650, 1, 1).data] };
+    });
+    const [r, g, b] = got.heart, [r2, g2, b2] = got.rim;
+    assert.ok(r > 150 && g < 120 && b < 120, `${tab}: сердце рубиновое, а не ${got.heart}`);
+    assert.ok(r2 > 150 && g2 > 110 && r2 > b2 + 40, `${tab}: кромка щита золотая, а не ${got.rim}`);
+    if (tab === 'bag') assert.ok(Math.max(...got.page.slice(0, 3)) < 110, `${tab}: лист тёмный, а не ${got.page}`);
+  }
+  await ctx.close();
+});

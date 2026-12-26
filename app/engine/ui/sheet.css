@@ -328,7 +328,7 @@ button.mk-cnd {
 .drawer-acts .gr-ptitle, .drawer-acts h3 { margin: 4px 0 2px; }
 
 .prof { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c-line-strong); flex: none; display: block; }
-.prof-1, .prof-2 { background: var(--c-accent); border-color: var(--c-accent); }
+.prof-1, .prof-2 { background: var(--m-prof); border-color: var(--c-accent); }
 .prof-0_5 { background: linear-gradient(90deg, var(--c-accent) 50%, transparent 50%); border-color: var(--c-accent); }
 
 .go { width: 100%; margin-top: 8px; }
@@ -472,7 +472,7 @@ button.mk-cnd {
 .sheet .set-status[data-st='waiting'] .set-dot { background: rgb(var(--s-gold-84)); }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(var(--s-sand-95b), .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet :is(.set-roll, .set-dice, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
+.sheet :is(.set-skin, .set-roll, .set-dice, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
 .sheet .set-say { margin: 5px 0 0; min-height: 35px; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(var(--l-sand-95), .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
@@ -511,8 +511,8 @@ button.mk-cnd {
 .ft-death { display: flex; align-items: center; gap: 4px; }
 .ft-death-gap { width: 6px; }
 .ft-dp { width: 10px; height: 10px; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--c-line-strong); }
-.ft-dp-ok.is-on { background: var(--c-gem); }
-.ft-dp-fail.is-on { background: var(--c-warn); }
+.ft-dp-ok.is-on { background: var(--m-dp-ok); }
+.ft-dp-fail.is-on { background: var(--m-dp-fail); }
 .ft-now-v { font: 500 15px/1.15 var(--f-text); color: var(--c-ink); overflow-wrap: anywhere; }
 .ft-now-v.is-none { color: var(--c-ink-soft); font-weight: 400; }
 .ft-now-h { font: 400 11px/1.1 var(--f-text); color: var(--c-ink-soft); }

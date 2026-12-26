@@ -753,7 +753,7 @@ export function undoBtn(ctx) {
         ctx.ui.undone = r.no ? '' : name;
         ctx.redraw();
         if (r.no)
-            undoSheet(ctx);
+            undoSheet(ctx, r.no);
     });
     b.setAttribute('aria-label', 'Отменить последнее');
     b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
@@ -924,10 +924,14 @@ function stepName(ctx, cmd) {
     }
 }
 const sumName = (ctx, uid) => { var _a; return ((_a = (ctx.sheet.sum || []).find((x) => x.uid === uid)) === null || _a === void 0 ? void 0 : _a.n) || 'призванный'; };
-function undoSheet(ctx) {
+function undoSheet(ctx, no) {
     ctx.drawer.show({
         title: 'Отменить',
         body: (box) => {
+            if ((no === null || no === void 0 ? void 0 : no.code) === 'party') {
+                say(box, `${no.n}.`);
+                return;
+            }
             if (!ctx.canUndo) {
                 say(box, 'Отменять нечего: с открытия листа шагов не было.');
                 return;

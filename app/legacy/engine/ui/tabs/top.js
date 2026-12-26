@@ -10,6 +10,8 @@ import { whoEditSheet } from '../who-edit.js';
 import { rollWay, setRollWay } from '../roll-way.js';
 import { diceWay, setDiceWay } from '../dice-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
+import { currentSkin, setSkin } from '../skin.js';
+import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
@@ -157,11 +159,15 @@ function lvlLine(ctx) {
     return line;
 }
 export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
-export function saveWords(st) {
+export function saveWords(st, phone = true) {
+    if (!phone)
+        return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
     if (st === 'same')
         return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
     if (st === 'waiting')
         return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
+    if (st === 'refused')
+        return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
     return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 export function settingsSheet(ctx) {
@@ -171,7 +177,7 @@ export function settingsSheet(ctx) {
             const who = ctx.hero.who || {};
             const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
             box.append(hero);
-            box.append(rollBlock(), diceBlock(), sideBlock());
+            box.append(skinBlock(), rollBlock(), diceBlock(), sideBlock());
             if (ctx.setCoins && !wide())
                 box.append(tabsBlock(ctx));
             const save = ctx.save;
@@ -198,6 +204,10 @@ const diceBlock = () => setBlock('set-dice', 'Кубики после броск
     ['fade', 'Растворяются', 'Закрыли окно броска: оно быстро тает вместе с кубиками.'],
     ['run', 'Разбегаются', 'Закрыли окно броска: кубики раскатываются в разные стороны.'],
 ]), diceWay, setDiceWay);
+const skinBlock = () => setBlock('set-skin', 'Вид приложения', ([
+    ['glass', 'Стекло', 'Тёмное стекло и тонкие линии.'],
+    ['cut', 'Огранка', 'То же стекло, а щит, сердце, монеты и кнопки как камни в золотой оправе.'],
+]), currentSkin, (v) => { setSkin(v); warmPics(); });
 const sideBlock = () => setBlock('set-side', byScreen('Порядок бросков в левой шторке', 'Порядок бросков'), ([
     ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
     ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
@@ -210,14 +220,14 @@ function saveBlock(save) {
     const wrap = el('div', 'set-save');
     const line = el('p', 'set-status');
     const paint = () => {
-        const st = save.status().server;
-        line.dataset.st = st;
-        line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
+        const { server: st, phone } = save.status();
+        line.dataset.st = phone ? st : 'waiting';
+        line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st, phone)));
     };
     paint();
     wrap.append(partHead('Сохранение', { s: true }), line);
     const st = save.status().server;
-    if (st === 'waiting')
+    if (st === 'waiting' || st === 'refused')
         save.flush().catch(() => { }).finally(() => { if (line.isConnected)
             paint(); });
     if (st === 'none')

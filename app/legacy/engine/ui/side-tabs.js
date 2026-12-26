@@ -31,8 +31,8 @@ export function sideTabs(label, pane) {
     const pic = svg('svg', { class: 'sd-lines' });
     const defs = svg('defs', {}, pic), id = 'sd-shade';
     const shade = svg('linearGradient', { id, gradientUnits: 'userSpaceOnUse', y1: 0, y2: 0 }, defs);
-    svg('stop', { offset: 0, 'stop-color': '#000', 'stop-opacity': 0.62 }, shade);
-    svg('stop', { offset: 1, 'stop-color': '#000', 'stop-opacity': 0 }, shade);
+    svg('stop', { offset: 0, style: 'stop-color: rgb(var(--g-fold))', 'stop-opacity': 0.62 }, shade);
+    svg('stop', { offset: 1, style: 'stop-color: rgb(var(--g-fold))', 'stop-opacity': 0 }, shade);
     const ink = svg('g', {}, pic);
     box.append(page, cards, pic);
     function measure() {

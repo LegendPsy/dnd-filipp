@@ -58,7 +58,7 @@ export function runLesson(root, o) {
     layer.append(look, bar, ring, point);
     for (const n of ['touchstart', 'touchmove', 'touchend'])
         layer.addEventListener(n, (e) => e.stopPropagation());
-    (root.closest('.skin-glass, .skin-diary') || root.querySelector('.skin-glass, .skin-diary') || root).append(layer);
+    (root.closest('.skin-on') || root.querySelector('.skin-on') || root).append(layer);
     const seek = (w) => {
         if (!w)
             return null;

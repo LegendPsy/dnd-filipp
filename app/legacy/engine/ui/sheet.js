@@ -38,6 +38,7 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -389,7 +390,11 @@ export function mountSheet(root, opts) {
             const adv0 = adv;
             const ord0 = cont ? cont.ord : new Map();
             const now = Date.now();
-            const r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
+            let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
+            if (cmd.t === 'undo' && !r.no) {
+                const up = party.post.catchUp(r.journal);
+                r = up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
+            }
             if (!r.no) {
                 if (flowEl && USE_CMDS.has(cmd.t) && (useRun === null || useRun === void 0 ? void 0 : useRun.flow) !== flowEl)
                     useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
@@ -558,7 +563,30 @@ export function mountSheet(root, opts) {
     const side = mountSide(app, ctx);
     app.dataset.side = '1';
     (ctx).openSide = () => side.open();
-    const party = mountParty(app, ctx, opts.party);
+    const party = mountParty(app, ctx, opts.party, {
+        journal: () => j,
+        busy: () => { var _a; return !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || /^(INPUT|TEXTAREA)$/.test(app.isConnected ? ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.tagName) || '' : ''); },
+        adopt(j2, cmds) {
+            var _a;
+            const before = { hero: j.hero, sheet };
+            j = j2;
+            sheet = derive(j.hero, rules);
+            if (!app.isConnected)
+                return;
+            for (const cmd of cmds) {
+                live.did(cmd);
+                (_a = opts.learn) === null || _a === void 0 ? void 0 : _a.did(cmd);
+                panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
+            }
+            party.touch();
+            magic === null || magic === void 0 ? void 0 : magic.refresh();
+            draw();
+        },
+    });
+    const caught = (base) => {
+        const up = party.post.catchUp(base);
+        return up.no ? j : up.journal;
+    };
     ctx.partyGive = () => party.give();
     ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
@@ -597,6 +625,7 @@ export function mountSheet(root, opts) {
     const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
         && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
+    warmPics();
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     const panelLive = mountPanelLive(app, {
         panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
@@ -932,7 +961,7 @@ export function mountSheet(root, opts) {
         pending = null;
         if (u) {
             memo = s ? memoOf(s) : null;
-            j = u.base;
+            j = caught(u.base);
             steps = u.steps;
             sheet = derive(j.hero, rules);
             advAuto((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
@@ -962,7 +991,7 @@ export function mountSheet(root, opts) {
             return;
         usedCard = false;
         memo = memoOf(s);
-        j = s.base;
+        j = caught(s.base);
         steps = s.steps;
         sheet = derive(j.hero, rules);
         advAuto((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
@@ -989,7 +1018,7 @@ export function mountSheet(root, opts) {
             if (p.ord0)
                 sess.ord = p.ord0;
         }
-        j = p.base;
+        j = caught(p.base);
         steps = p.steps;
         sheet = derive(j.hero, rules);
         advAuto((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
@@ -1090,6 +1119,7 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
+    party.ready();
     return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {

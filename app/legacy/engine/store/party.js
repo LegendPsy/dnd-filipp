@@ -44,14 +44,17 @@ export function makeParty(o = {}) {
     async function call(fn, body) {
         const r = await rpc(fn, body);
         if (!r.ok)
-            return { ok: false, why: r.why };
+            return r;
         const d = r.data;
         if (d === null || d === undefined)
             return { ok: true, party: null };
         if (isParty(d))
             return { ok: true, party: d };
+        const dup = d.dup ? { dup: true } : {};
         if (d.no)
-            return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no) };
+            return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no), ...dup };
+        if (d.dup)
+            return { ok: true, party: isParty(d.state) ? d.state : null, ...dup };
         if (isParty(d.state))
             return { ok: true, party: d.state };
         return { ok: false, why: 'непонятный ответ сервера' };
@@ -70,9 +73,9 @@ export function makeParty(o = {}) {
             if (!cloudId(hero))
                 return { ok: true, left: false };
             const r = await rpc('app_party_leave', { p_hero: hero });
-            return r.ok ? { ok: true, left: r.data === true } : { ok: false, why: r.why };
+            return r.ok ? { ok: true, left: r.data === true } : r;
         },
-        change: async (hero, ch) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch }),
+        change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),
     };
 }
 export const PARTY_KEY = (hero) => `app-party:${hero}`;

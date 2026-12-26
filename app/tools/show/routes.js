@@ -155,6 +155,7 @@ export async function gather(o = {}) {
     while (queue.length) {
       const { path, where, els } = /** @type {any} */ (queue.shift());
       for (const [i, e] of els.entries()) {
+        if (e.t === 'Огранка') continue; // «Вид приложения» в «Настройках»: образцы снимаем в «Стекле», другой вид надевает сама витрина
         if (e.off || /x-b|up-line|^tab(\.|$)|tb2|ft-start|home/.test(e.cls)) continue;
         const wide = /ft-card|num-t|p2-st|side-r|pk-row|cond|tag/.test(e.cls); // у этих за одинаковой плиткой разное
         const kind = `${where}|${j.side || ''}|${e.cls}|${e.tile}|${wide && path.length ? '' : e.t.replace(/\d+/g, '#').slice(0, 16)}`;
