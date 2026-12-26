@@ -45,6 +45,9 @@ export async function makeIos(dev, o) {
 <plist version="1.0"><dict><key>ApplicationBundleVersion</key><integer>1</integer><key>ClassicMode</key><false/><key>ConfigurationIsManaged</key><false/><key>FullScreen</key><true/><key>IconIsPrecomposed</key><true/><key>IconIsScreenShotBased</key><false/><key>IgnoreManifestScope</key><false/><key>IsAppClip</key><false/><key>Orientations</key><integer>0</integer><key>ScenelessBackgroundLaunch</key><false/><key>Title</key><string>${CLIP}</string><key>URL</key><string>${o.base}</string><key>WebClipStatusBarStyle</key><string>UIWebClipStatusBarStyleDefault</string></dict></plist>
 `);
   const appium = daemon('appium', ['--port', '4723', '--log-level', 'info', '--allow-insecure', '*:chromedriver_autodownload'], `${o.dir}/appium.log`);
+  // окно симулятора открыть до включения: без окна iOS 27 со значка показывает белый экран, а если открыть позже, телефон включается второй раз
+  const xcode = (await run('xcode-select', ['-p'])).trim();
+  await run('open', ['-Fn', `${xcode}/Applications/Simulator.app`, '--args', '-CurrentDeviceUDID', udid], { soft: true });
   await run('xcrun', ['simctl', 'boot', udid], { soft: true, ms: 300000 });
   await run('xcrun', ['simctl', 'bootstatus', udid, '-b'], { ms: 600000 });
   log('телефон включился');
@@ -55,7 +58,7 @@ export async function makeIos(dev, o) {
     capabilities: {
       alwaysMatch: {
         platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': udid, 'appium:platformVersion': version,
-        'appium:deviceName': dev.model, 'appium:noReset': true, 'appium:isHeadless': true, // без окна: иначе включает телефон второй раз
+        'appium:deviceName': dev.model, 'appium:noReset': true,
         'appium:newCommandTimeout': 0, 'appium:wdaLocalPort': 8100,
         'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:simulatorStartupTimeout': 600000,
         'appium:includeSafariInWebviews': true, 'appium:additionalWebviewBundleIds': ['*'], 'appium:fullContextList': true,
