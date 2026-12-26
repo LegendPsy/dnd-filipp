@@ -1,0 +1,152 @@
+// Команды телефону: одна строка = одно действие тестировщика. Список команд: README.md рядом.
+import { probe } from './probe.js';
+import { wait } from './sys.js';
+
+/** Слова строки, «в кавычках» целиком. @param {string} line */
+export function words(line) {
+  return [...line.matchAll(/"([^"]*)"|«([^»]*)»|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
+}
+/** «120,300» → [120, 300]. @param {string} s @returns {[number, number]|null} */
+export function point(s) {
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(s ?? '');
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/**
+ * @param {any} phone
+ * @param {{base: string, finger: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>}} o
+ */
+export function makeSteps(phone, o) {
+  let off = { x: 0, y: 0 };
+  let n = 0, home = false, url = o.base;
+  /** @type {string[]} */ let files = [];
+
+  const inPage = async (/** @type {string} */ name, /** @type {any[]} */ ...args) => {
+    await phone.js(probe.toString());
+    return phone.js(`function(name, args) { return window.__phone[name].apply(null, args); }`, name, args);
+  };
+  const ready = async (ms = 60000) => {
+    const end = Date.now() + ms;
+    for (;;) {
+      const s = await phone.js('function() { var d = document.documentElement.dataset; return (d.ready || "") + "|" + (document.getElementById("boot") ? "грузится" : ""); }').catch(() => '');
+      if (s && s !== '|' && !s.endsWith('грузится')) { await inPage('mark'); return s; }
+      if (Date.now() > end) return 'не открылось за ' + ms / 1000 + ' с';
+      await wait(400);
+    }
+  };
+  /** Где на экране телефона начинается страница: ставим палец на пустую страницу и смотрим, куда он попал. */
+  const calibrate = async () => {
+    await phone.open(o.finger);
+    await wait(1200);
+    const s = await phone.size();
+    for (let i = 0; i < 3; i++) {
+      await phone.js('function() { window.landed = null; }');
+      await phone.tap(s.w / 2, s.h / 2);
+      await wait(500);
+      const l = await phone.js('function() { return window.landed; }');
+      if (l) { off = { x: s.w / 2 - l.x, y: s.h / 2 - l.y }; return `страница начинается на ${Math.round(off.x)},${Math.round(off.y)}`; }
+    }
+    return 'палец не дошёл до страницы';
+  };
+  /** Нажать точку страницы и рассказать, что из этого вышло. @param {number} x @param {number} y @param {number} ms @param {string} [aim] */
+  const press = async (x, y, ms, aim) => {
+    const m = await inPage('mark');
+    await phone.tap((x - m.zx) * m.zoom + off.x, (y - m.zy) * m.zoom + off.y, ms);
+    await wait(450);
+    /** @type {any} */ let r;
+    try { r = await inPage('since', m); } catch { return 'нажал; страница после этого сменилась'; }
+    if (!r.touch) return `КАСАНИЕ НЕ ДОШЛО до страницы (точка ${Math.round(x)},${Math.round(y)}): его забрала система или открылась другая страница`;
+    const dx = (r.touch.x - x) * m.zoom, dy = (r.touch.y - y) * m.zoom;
+    let s = `палец на ${r.touch.on}`;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) { off = { x: off.x - dx, y: off.y - dy }; s += `; ПРОМАХ на ${Math.round(dx)},${Math.round(dy)}, прицел поправлен, повторите`; }
+    if (r.click) s += `, нажалось${r.click.ms > 350 ? ` (через ${r.click.ms} мс)` : ''}`;
+    else if (r.menu) s += ', открылось меню долгого нажатия';
+    else if (ms <= 100 && r.touch.clicky) s += ', КНОПКА ПРОМОЛЧАЛА: касание было, нажатия нет';
+    s += r.changes ? `, экран ответил (${r.changes} перемен)` : ', НА ЭКРАНЕ НИЧЕГО НЕ ИЗМЕНИЛОСЬ';
+    if (r.errors.length) s += '; ОШИБКИ: ' + r.errors.join(' | ');
+    return (aim && r.touch.on !== aim ? `целился в ${aim}, ` : '') + s;
+  };
+  const go = async (/** @type {string} */ to) => {
+    url = /^https?:/.test(to) ? to : o.base + (to.startsWith('?') || !to ? to : to.replace(/^\//, ''));
+    home = false;
+    await phone.open(url);
+    const s = await ready();
+    const e = await inPage('env').catch(() => null);
+    return `открыл ${url}: ${s}${e ? `, экран ${e.w}×${e.h}, чёткость ${e.dpr}, вырезы ${e.inset.join('/')}` : ''}`;
+  };
+
+  /** @type {Record<string, (a: string[], line: string) => Promise<any>>} */
+  const cmds = {
+    open: (a) => go(a[0] ?? ''),
+    hero: (a) => go('?sample=' + (a[0] ?? 'sorc5')),
+    calibrate: () => calibrate(),
+    shot: async (a) => {
+      const f = `${String(++n).padStart(3, '0')}${a[0] ? '-' + a[0].replace(/[^\wа-яё-]+/gi, '_') : ''}`;
+      await phone.shot(`${o.dir}/${f}.${phone.kind === 'ios' ? 'jpg' : 'png'}`);
+      files.push(f);
+      return 'снимок ' + f;
+    },
+    tap: async (a) => {
+      const p = point(a[0]);
+      if (p) return press(p[0], p[1], 60);
+      const f = await inPage('find', a[0], Number(a[1] ?? 1) - 1);
+      if (!f.ok) return `НЕ НАШЁЛ «${a[0]}»: ${f.why}`;
+      if (f.scrolled) await wait(500);
+      return (await press(f.x, f.y, 60, f.on)) + (f.count > 1 ? ` (таких на экране ${f.count})` : '');
+    },
+    hold: async (a) => {
+      const p = point(a[0]), f = p ? { ok: true, x: p[0], y: p[1], on: '' } : await inPage('find', a[0], 0);
+      return f.ok ? press(f.x, f.y, Number(a[1] ?? 700), f.on || undefined) : `НЕ НАШЁЛ «${a[0]}»: ${f.why}`;
+    },
+    swipe: async (a) => {
+      const s = await phone.size(), c = point(a[1]) ?? [s.w / 2, s.h / 2], d = Number(a[2] ?? 0);
+      const L = d || (a[0] === 'left' || a[0] === 'right' ? s.w * 0.6 : s.h * 0.35);
+      const v = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[a[0]];
+      if (!v) return 'куда вести: left, right, up, down';
+      const from = [c[0] - (v[0] * L) / 2, c[1] - (v[1] * L) / 2];
+      const pts = [0, 0.15, 0.4, 0.7, 1].map((k) => [from[0] + v[0] * L * k, from[1] + v[1] * L * k]);
+      await phone.drag(pts, 280);
+      await wait(600);
+      return `провёл ${a[0]}`;
+    },
+    drag: async (a) => {
+      const pts = a.map(point).filter(Boolean).map((p) => /** @type {[number, number]} */ ([/** @type {any} */ (p)[0] + off.x, /** @type {any} */ (p)[1] + off.y]));
+      if (pts.length < 2) return 'нужны хотя бы две точки: drag 100,300 100,600';
+      await phone.drag(pts, Number(a.find((x) => /^\d+$/.test(x)) ?? 400));
+      await wait(500);
+      return 'провёл по точкам';
+    },
+    type: async (a) => { await phone.type(a.join(' ')); await wait(300); return 'набрал'; },
+    key: async (a) => { await phone.key(a[0]); return 'клавиша ' + a[0]; },
+    rotate: async (a) => { await phone.rotate(a[0] === 'land'); return a[0] === 'land' ? 'положил набок' : 'поставил прямо'; },
+    theme: async (a) => { await phone.theme(a[0] === 'dark'); await wait(800); return 'тема ' + a[0]; },
+    font: async (a) => { await phone.font(a[0] ?? 'normal'); await wait(800); return 'крупность букв ' + a[0]; },
+    wait: async (a) => { await wait(Math.min(60000, Number(a[0] ?? 500))); return 'подождал ' + a[0]; },
+    net: async (a) => { await o.net(a[0] !== 'off'); return a[0] === 'off' ? 'связи нет' : 'связь есть'; },
+    background: async (a) => { await phone.background(Number(a[0] ?? 3)); await phone.attach(new URL(url).pathname).catch(() => {}); return `свернул на ${a[0] ?? 3} с и вернулся`; },
+    kill: async () => { await phone.kill(); return 'закрыл совсем'; },
+    reopen: async () => { await phone.kill(); await wait(800); return go(url); },
+    video: async (a) => { if (a[0] !== 'off') { await phone.video(`${o.dir}/${String(++n).padStart(3, '0')}-video.mp4`); return 'видео пишется'; } const f = await phone.video(''); return f ? 'видео ' + f.split('/').pop() : 'видео не писалось'; },
+    look: async () => (await inPage('look')).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.w}×${b.h}  ${b.text}${b.off ? '  (выключена)' : ''}`).join('\n'),
+    read: async () => (await inPage('read')).join('\n'),
+    env: async () => JSON.stringify(await inPage('env')),
+    audit: async () => (await inPage('audit')).join('\n') || 'осмотр: замечаний нет',
+    errors: async () => [...(await inPage('errors').catch(() => [])), ...(await phone.logs())].join('\n') || 'ошибок нет',
+    js: async (_a, line) => JSON.stringify(await phone.js(`function() { return (${line.replace(/^\s*js\s+/, '')}); }`)),
+    ui: async () => (await phone.ui()).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.text}`).join('\n'),
+    uitap: async (a) => { const c = await phone.uiTap(a[0]); await wait(900); return `нажал системную «${a[0]}» (${Math.round(c.x)},${Math.round(c.y)})`; },
+    attach: async (a) => { await phone.attach(a[0] ?? new URL(url).pathname); return ready(); },
+    offset: async (a) => { const p = point(a[0]); if (p) off = { x: p[0], y: p[1] }; return `${off.x},${off.y}`; },
+  };
+
+  return {
+    cmds, calibrate, state: () => ({ home, url, off }),
+    /** @param {string} line */
+    async one(line) {
+      const w = words(line), f = cmds[w[0]];
+      if (!f) return `не знаю команды «${w[0]}». Есть: ${Object.keys(cmds).join(', ')}`;
+      try { return String(await f(w.slice(1), line)); } catch (e) { return 'НЕ ВЫШЛО: ' + String(/** @type {any} */ (e).message ?? e).slice(0, 700); }
+    },
+    take: () => { const f = files; files = []; return f; },
+  };
+}

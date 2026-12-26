@@ -1,69 +1,69 @@
-// Каркас на четырёх телефонах: открывается, без прокрутки, без ошибок,
-// три открытия подряд, со второго раза без интернета.
-import { test, before, after } from 'node:test';
+// Пульт виртуальных телефонов (tools/phones/): разбор команд и «глаза» внутри страницы.
+// Сами телефоны живут на машинах GitHub, здесь вместо пальца системы касание Chromium.
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
-import { join } from 'node:path';
-import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, waitWorker, OUT_DIR } from '../helpers/browser.js';
-import { PHONES } from '../helpers/phones.js';
-import { VERSION } from '../../engine/shell/version.js';
+import { chromium } from 'playwright';
+import { DEVICES, pickDevices } from '../../tools/phones/devices.js';
+import { makeSteps, point, words } from '../../tools/phones/steps.js';
+import { startServer } from '../../tools/static-server.js';
 
-/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+before(async () => { browser = await chromium.launch(); server = await startServer(); });
+after(async () => { await browser.close(); await server.close(); });
 
-before(async () => {
-  server = await startServer();
-  browser = await launch();
-});
-after(async () => {
-  await browser?.close();
-  await server?.close();
-});
-
-/** @param {import('playwright').Page} page */
-const layout = (page) =>
-  page.evaluate(() => {
-    const el = document.scrollingElement || document.documentElement;
-    const emblem = document.querySelector('.emblem')?.getBoundingClientRect();
-    return {
-      scrollH: el.scrollHeight,
-      scrollW: el.scrollWidth,
-      h: innerHeight,
-      w: innerWidth,
-      emblemInside: !!emblem && emblem.top >= 0 && emblem.left >= 0 && emblem.bottom <= innerHeight && emblem.right <= innerWidth,
-      version: document.querySelector('.version')?.textContent ?? '',
-    };
-  });
-
-for (const phone of PHONES) {
-  test(`${phone.name}: открывается, без прокрутки, три раза подряд, без интернета`, async () => {
-    const context = await browser.newContext(phone.options);
-    const page = await context.newPage();
-    const errors = watchErrors(page);
-
-    for (let i = 1; i <= 3; i++) {
-      if (i === 1) await page.goto(server.appUrl);
-      else await page.reload();
-      assert.equal(await waitReady(page), '1', `открытие ${i}: экран не показан`);
-      const l = await layout(page);
-      assert.ok(l.scrollH <= l.h, `открытие ${i}: есть прокрутка по высоте (${l.scrollH} > ${l.h})`);
-      assert.ok(l.scrollW <= l.w, `открытие ${i}: есть прокрутка вбок (${l.scrollW} > ${l.w})`);
-      assert.ok(l.emblemInside, `открытие ${i}: эмблема вылезла за экран`);
-      assert.equal(l.version, 'сборка ' + VERSION);
-    }
-    await page.screenshot({ path: join(OUT_DIR, `shell-${phone.file}.png`) });
-
-    // Без интернета: приложение уже на телефоне.
-    await waitWorker(page);
-    await context.setOffline(true);
-    await page.reload();
-    assert.equal(await waitReady(page), '1', 'без интернета экран не показан');
-    const page2 = await context.newPage();
-    watchErrors(page2);
-    await page2.goto(server.appUrl + '?h=test-hero');
-    assert.equal(await waitReady(page2), '1', 'без интернета не открылась новая вкладка');
-
-    assert.deepEqual(errors, [], 'ошибки на странице');
-    await context.close();
-  });
+/** Телефон понарошку: страница Chromium, начинается на 50 точек ниже края экрана (как под строкой Safari). */
+async function fake() {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+  await ctx.route((u) => u.hostname !== '127.0.0.1', (r) => r.abort()); // сервер героев не трогаем
+  const page = await ctx.newPage();
+  const phone = {
+    kind: 'android',
+    size: async () => ({ w: 390, h: 800 }),
+    open: async (/** @type {string} */ u) => { await page.goto(u); },
+    js: (/** @type {string} */ fn, /** @type {any[]} */ ...args) => page.evaluate(`(${fn}).apply(null, ${JSON.stringify(args)})`),
+    tap: (/** @type {number} */ x, /** @type {number} */ y) => page.touchscreen.tap(x, y - 50),
+    logs: async () => [],
+  };
+  const steps = makeSteps(phone, { base: server.appUrl, finger: server.appUrl + 'tools/phones/finger.html', dir: '/tmp', log: () => {}, net: async () => {} });
+  return { page, steps, close: () => ctx.close() };
 }
+
+test('команды: слова, кавычки, точки, телефоны', () => {
+  assert.deepEqual(words('tap "Меня ранили" 2'), ['tap', 'Меня ранили', '2']);
+  assert.deepEqual(words('tap «Бросить»'), ['tap', 'Бросить']);
+  assert.deepEqual(point('120,300.5'), [120, 300.5]);
+  assert.equal(point('Бой'), null);
+  assert.deepEqual(pickDevices('main'), ['iphone', 'android']);
+  assert.deepEqual(pickDevices('all'), Object.keys(DEVICES));
+  assert.throws(() => pickDevices('нокия'), /Нет такого телефона/);
+});
+
+test('палец: попал, промолчала, закрыта, прицел', async () => {
+  const f = await fake();
+  assert.match(await f.steps.calibrate(), /0,50/);
+  await f.page.setContent(`<meta name="viewport" content="width=device-width,initial-scale=1"><style>button{position:absolute;left:20px;width:200px;height:48px}</style>
+    <button id="ok" style="top:20px" onclick="this.textContent='Готово'">Бросить</button>
+    <button id="mute" style="top:100px" ontouchend="event.preventDefault()">Молчу</button>
+    <button id="under" style="top:180px">Спрятана</button><div style="position:absolute;left:0;top:170px;width:390px;height:80px;background:#ccc"></div>
+    <button style="top:300px;left:300px">За краем</button>`);
+  assert.match(await f.steps.one('tap Бросить'), /палец на button#ok.*нажалось.*экран ответил/);
+  assert.match(await f.steps.one('tap Молчу'), /КНОПКА ПРОМОЛЧАЛА.*НИЧЕГО НЕ ИЗМЕНИЛОСЬ/);
+  assert.match(await f.steps.one('tap Спрятана'), /закрыт сверху: div/);
+  assert.match(await f.steps.one('tap Нету'), /на экране такого нет/);
+  const look = await f.steps.one('look');
+  assert.match(look, /Готово/);
+  assert.doesNotMatch(look, /Спрятана/);
+  assert.match(await f.steps.one('audit'), /вылезает за край сбоку: button «За краем»/);
+  await f.close();
+});
+
+test('палец в настоящем приложении: герой открылся, вкладка нажалась', async () => {
+  const f = await fake();
+  await f.steps.calibrate();
+  assert.match(await f.steps.one('hero sorc5'), /: 1\|/);
+  const out = await f.steps.one('tap Предметы');
+  assert.match(out, /нажалось.*экран ответил/);
+  assert.equal(await f.steps.one('errors'), 'ошибок нет');
+  await f.close();
+});

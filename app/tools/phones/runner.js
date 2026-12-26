@@ -1,0 +1,116 @@
+// Работает на машине GitHub рядом с телефоном: включает телефон, раздаёт ему приложение,
+// ждёт команд из ветки phones-cmd/<имя> и кладёт ответы в ветку phones-out/<имя>/<телефон>.
+import { mkdirSync, rmSync, writeFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { DEVICES } from './devices.js';
+import { makeSteps } from './steps.js';
+import { makeIos } from './ios.js';
+import { makeAndroid } from './android.js';
+import { run, wait } from './sys.js';
+import { startServer } from '../static-server.js';
+import { SERVER } from '../../engine/store/cloud.js';
+
+const name = process.argv[2], id = process.argv[3];
+const dev = DEVICES[name];
+const site = process.env.PHONE_SITE || 'code', realServer = process.env.PHONE_SERVER === 'real';
+const IDLE = Number(process.env.PHONE_IDLE || 10) * 60000; // без команд телефон выключается сам
+const dir = '/tmp/phone', bus = '/tmp/phone-bus', PORT = 8080;
+const t0 = Date.now();
+/** @type {string[]} */ let notes = [];
+const log = (/** @type {string} */ s) => { const l = `[${Math.round((Date.now() - t0) / 1000)} с] ${s}`; console.log(l); notes.push(l); };
+
+const git = (/** @type {string[]} */ ...a) => run('git', ['-C', bus, ...a], { ms: 120000 });
+const OUT = `phones-out/${id}/${name}`, CMD = `phones-cmd/${id}`;
+
+async function busOpen() {
+  rmSync(bus, { recursive: true, force: true }); mkdirSync(bus, { recursive: true });
+  await git('init', '-q');
+  await git('remote', 'add', 'origin', `https://x-access-token:${process.env.GITHUB_TOKEN}@github.com/${process.env.GITHUB_REPOSITORY}.git`);
+  await git('config', 'user.name', 'github-actions[bot]'); await git('config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com');
+}
+/** Уменьшить снимки: в чат и в историю уходит лёгкая картинка. */
+async function lighten() {
+  const { default: sharp } = await import(join(process.env.PHONE_MODULES ?? '', 'node_modules/sharp/lib/index.js'));
+  for (const f of readdirSync(dir)) {
+    if (!/\.(png|jpg)$/.test(f)) continue;
+    const img = sharp(readFileSync(join(dir, f)));
+    const m = await img.metadata();
+    const buf = await img.resize({ width: Math.min(m.width, m.width > m.height ? 1400 : 780) }).jpeg({ quality: 82 }).toBuffer();
+    rmSync(join(dir, f)); writeFileSync(join(dir, f.replace(/\.(png|jpg)$/, '.jpg')), buf);
+  }
+}
+/** Ответ: одна ветка, один коммит, прежние ответы не копятся. @param {number} n @param {any} body */
+async function reply(n, body) {
+  await lighten().catch((e) => log('снимки не уменьшились: ' + e.message));
+  for (const f of readdirSync(bus)) if (f !== '.git') rmSync(join(bus, f), { recursive: true });
+  for (const f of readdirSync(dir)) if (/\.(jpg|mp4)$/.test(f)) { writeFileSync(join(bus, f), readFileSync(join(dir, f))); rmSync(join(dir, f)); }
+  writeFileSync(join(bus, 'reply.json'), JSON.stringify({ n, device: name, notes, ...body }, null, 1));
+  notes = [];
+  await git('add', '-A');
+  const tree = (await git('write-tree')).trim(), c = (await git('commit-tree', tree, '-m', `Телефон ${name}: ответ ${n}`)).trim();
+  for (let i = 0; ; i++) {
+    try { await git('push', '-q', '-f', 'origin', `${c}:refs/heads/${OUT}`); return; } catch (e) { if (i > 3) throw e; await wait(2000); }
+  }
+}
+/** Убрать ветки этого разговора и забытые ветки старше суток. */
+async function sweep(mine = true) {
+  const list = (await git('ls-remote', 'origin', 'refs/heads/phones/*', 'refs/heads/phones-cmd/*', 'refs/heads/phones-out/*')).split('\n').filter(Boolean).map((l) => l.split('\t')[1].replace('refs/heads/', ''));
+  const day = Math.floor(Date.now() / 1000) - 86400;
+  const old = list.filter((b) => { const t = parseInt(/^phones(?:-cmd|-out)?\/([a-z0-9]+)-/.exec(b)?.[1] ?? '', 36); return t && t < day; });
+  const own = mine ? list.filter((b) => b === OUT || (b === CMD || b === `phones/${id}`)) : [];
+  const gone = [...new Set([...old, ...own])];
+  if (gone.length) await git('push', '-q', 'origin', '--delete', ...gone).catch((e) => log('ветки не убрались: ' + e.message.slice(0, 200)));
+}
+
+/** @type {any} */ let phone, server;
+rmSync(dir, { recursive: true, force: true }); mkdirSync(dir, { recursive: true });
+await busOpen();
+try {
+  if (!dev) throw new Error('нет такого телефона: ' + name);
+  const host = new URL(SERVER.url).hostname;
+  const net = async (/** @type {boolean} */ on) => { if (on && !server) server = await startServer({ port: PORT }); if (!on && server) { const s = server; server = null; await Promise.race([s.close(), wait(500)]); } };
+  await net(true);
+  const make = dev.kind === 'ios' ? makeIos : makeAndroid;
+  phone = await make(dev, { dir, log, block: realServer ? [] : [host] });
+  const base = site === 'live' ? 'https://legendpsy.github.io/dnd-filipp/app/' : `http://127.0.0.1:${PORT}/dnd-filipp/app/`;
+  const steps = makeSteps(phone, { base, finger: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/finger.html`, dir, log, net });
+  log('прицел: ' + await steps.calibrate());
+  log(await steps.one('open'));
+  await steps.one('shot start');
+  await reply(0, { ok: true, phone: dev.what, version: phone.version, base });
+  log('готов и жду команд');
+
+  let seen = '', last = Date.now(), n = 0;
+  for (;;) {
+    await wait(1200);
+    const sha = (await git('ls-remote', 'origin', 'refs/heads/' + CMD).catch(() => '')).split('\t')[0];
+    if (!sha || sha === seen) { if (Date.now() - last > IDLE) { log('команд давно нет, выключаюсь'); break; } continue; }
+    await git('fetch', '-q', '--depth', '1', 'origin', CMD);
+    seen = sha;
+    const job = JSON.parse(await git('show', `${sha}:cmd.json`));
+    if (job.n <= n) continue;
+    n = job.n; last = Date.now();
+    if (job.to && !job.to.includes(name)) continue;
+    if (job.stop) { log('велено выключиться'); await sweep(); break; }
+    /** @type {{cmd: string, out: string, ms: number}[]} */ const res = [];
+    for (const cmd of job.steps) {
+      const t = Date.now(), out = await steps.one(cmd);
+      res.push({ cmd, out, ms: Date.now() - t }); console.log(`> ${cmd}\n${out}`);
+    }
+    await reply(n, { ok: true, res });
+    last = Date.now();
+  }
+} catch (e) {
+  const err = /** @type {any} */ (e);
+  log('СЛОМАЛОСЬ: ' + (err.stack ?? err));
+  /** @type {Record<string, string>} */ const tails = {};
+  for (const f of readdirSync(dir)) if (/\.log$/.test(f)) tails[f] = readFileSync(join(dir, f), 'utf8').slice(-6000);
+  if (existsSync(dir)) await phone?.shot?.(`${dir}/crash.jpg`).catch(() => {});
+  await reply(-1, { ok: false, why: String(err.message ?? err), tails }).catch((x) => console.log(x));
+  for (const [f, t] of Object.entries(tails)) console.log(`===== ${f}\n${t}`);
+  process.exitCode = 1;
+} finally {
+  await sweep(false).catch(() => {});
+  await phone?.close?.().catch(() => {});
+  setTimeout(() => process.exit(), 1000);
+}

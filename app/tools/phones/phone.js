@@ -1,0 +1,133 @@
+// Пульт: включить виртуальный телефон, дать ему команды, увидеть ответ и снимки. Как пользоваться: README.md рядом.
+//   node tools/phones/phone.js start iphone,android      включить (код берётся из этой папки, вместе с невлитыми правками)
+//   node tools/phones/phone.js do "hero sorc5" "tap Бой" shot
+//   node tools/phones/phone.js run сценарий.txt
+//   node tools/phones/phone.js stop
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, rmSync, copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DEVICES, pickDevices } from './devices.js';
+import { wait } from './sys.js';
+
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const HOME = process.env.PHONES_DIR ?? '/tmp/phones';
+
+const git = (/** @type {string[]} */ args, /** @type {any} */ o = {}) => execFileSync('git', ['-C', ROOT, ...args], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'], ...o });
+const cur = () => join(HOME, 'now.json');
+/** @returns {{id: string, devices: string[], n: number, last: string, got: Record<string, string>}} */
+const load = () => { if (!existsSync(cur())) throw new Error('Телефон не включён: node tools/phones/phone.js start iphone'); return JSON.parse(readFileSync(cur(), 'utf8')); };
+const save = (/** @type {any} */ s) => { mkdirSync(HOME, { recursive: true }); writeFileSync(cur(), JSON.stringify(s)); };
+
+/** Коммит из нынешней папки, не трогая ветку и индекс. @param {string} message */
+function snapshot(message) {
+  mkdirSync(HOME, { recursive: true });
+  const index = join(HOME, 'index');
+  rmSync(index, { force: true });
+  const env = { ...process.env, GIT_INDEX_FILE: index };
+  git(['read-tree', 'HEAD'], { env });
+  git(['add', '-A', '.github', 'app'], { env });
+  const tree = git(['write-tree'], { env }).trim();
+  return git(['commit-tree', tree, '-p', 'HEAD', '-m', message]).trim();
+}
+/** Прочитать новый ответ телефона, если он есть. @param {any} s @param {string} dev */
+function take(s, dev) {
+  const ref = `refs/heads/phones-out/${s.id}/${dev}`;
+  const sha = git(['ls-remote', 'origin', ref]).split('\t')[0];
+  if (!sha || sha === s.got[dev]) return null;
+  git(['fetch', '-q', '--depth', '1', 'origin', ref]);
+  const r = JSON.parse(git(['show', `${sha}:reply.json`]));
+  const dir = join(HOME, s.id, dev);
+  mkdirSync(dir, { recursive: true });
+  r.files = git(['ls-tree', '--name-only', sha]).split('\n').filter((f) => /\.(jpg|mp4)$/.test(f)).map((f) => {
+    writeFileSync(join(dir, f), execFileSync('git', ['-C', ROOT, 'show', `${sha}:${f}`], { maxBuffer: 1 << 28 }));
+    return join(dir, f);
+  });
+  s.got[dev] = sha;
+  return r;
+}
+/** @param {any} s @param {number} n @param {string[]} devs @param {number} ms */
+async function answers(s, n, devs, ms) {
+  const left = new Set(devs), end = Date.now() + ms;
+  let bad = 0;
+  while (left.size && Date.now() < end) {
+    for (const d of [...left]) {
+      const r = take(s, d);
+      if (!r) continue;
+      save(s);
+      if (r.n !== n && r.n !== -1) continue;
+      left.delete(d);
+      console.log(`\n== ${d} (${DEVICES[d].what})`);
+      if (!r.ok) { bad++; console.log('СЛОМАЛСЯ: ' + r.why); for (const [f, t] of Object.entries(r.tails ?? {})) console.log(`-- ${f}\n${String(t).slice(-2500)}`); }
+      if (r.version) console.log(`${r.version}; адрес ${r.base}`);
+      for (const x of r.notes ?? []) console.log(x);
+      for (const x of r.res ?? []) console.log(`> ${x.cmd}  (${(x.ms / 1000).toFixed(1)} с)\n${x.out}`);
+      for (const f of r.files) console.log('файл: ' + f);
+    }
+    if (left.size) await wait(1500);
+  }
+  if (left.size) { console.log(`\nНЕТ ОТВЕТА за ${Math.round(ms / 1000)} с: ${[...left].join(', ')}. Ждать ещё: phone.js wait; что с машиной: phone.js status`); bad++; }
+  return bad;
+}
+
+const [verb, ...rest] = process.argv.slice(2);
+const opts = Object.fromEntries(rest.filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? 'yes']; }));
+const args = rest.filter((a) => !a.startsWith('--'));
+
+/** @param {any} s @param {any} body */
+function send(s, body) {
+  s.n += 1;
+  const file = join(HOME, 'cmd.json');
+  writeFileSync(file, JSON.stringify({ n: s.n, ...body }));
+  const blob = git(['hash-object', '-w', file]).trim();
+  const tree = git(['mktree'], { input: `100644 blob ${blob}\tcmd.json\n` }).trim();
+  const c = git(['commit-tree', tree, ...(s.last ? ['-p', s.last] : []), '-m', `Команда телефону ${s.n}`]).trim();
+  git(['push', '-q', 'origin', `${c}:refs/heads/phones-cmd/${s.id}`]);
+  s.last = c; save(s);
+  return s.n;
+}
+
+const verbs = {
+  async start() {
+    const devices = pickDevices(args[0] ?? 'main');
+    if (existsSync(cur()) && !opts.force) {
+      const old = load();
+      console.log(`Уже включён телефон ${old.devices.join(', ')} (${old.id}). Выключить: stop. Забыть и включить новый: start --force`);
+      return 1;
+    }
+    const id = `${Math.floor(Date.now() / 1000).toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const include = devices.map((d) => ({ device: d, machine: DEVICES[d].machine, site: opts.site ?? 'code', server: opts.server ?? 'off', idle: opts.idle ?? '10' }));
+    const c = snapshot(JSON.stringify({ include }));
+    git(['push', '-q', 'origin', `${c}:refs/heads/phones/${id}`]);
+    const s = { id, devices, n: 0, last: '', got: {} };
+    save(s);
+    console.log(`Включаю: ${devices.join(', ')} (${id}). Андроид готов минуты через 3, айфон минут через 5–8.`);
+    return opts.nowait ? 0 : answers(s, 0, devices, Number(opts.wait ?? 900) * 1000);
+  },
+  async wait() { const s = load(); return answers(s, s.n, args[0] ? pickDevices(args[0]) : s.devices, Number(opts.wait ?? 570) * 1000); },
+  async do() {
+    const s = load(), to = opts.on ? pickDevices(opts.on) : s.devices;
+    return answers(s, send(s, { to, steps: args }), to, Number(opts.wait ?? 300) * 1000);
+  },
+  async run() {
+    const s = load(), to = opts.on ? pickDevices(opts.on) : s.devices;
+    const steps = args.flatMap((f) => readFileSync(f, 'utf8').split('\n')).map((l) => l.trim()).filter((l) => l && !l.startsWith('//'));
+    return answers(s, send(s, { to, steps }), to, Number(opts.wait ?? 570) * 1000);
+  },
+  async status() {
+    const s = load();
+    const runs = JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs?branch=phones/${s.id}`], { cwd: ROOT, encoding: 'utf8' }));
+    for (const r of runs.workflow_runs) {
+      const jobs = JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs/${r.id}/jobs`], { cwd: ROOT, encoding: 'utf8' }));
+      for (const j of jobs.jobs) console.log(`${j.name}: ${j.status} ${j.conclusion ?? ''} · ${j.steps?.find((/** @type {any} */ x) => x.status === 'in_progress')?.name ?? ''} · ${j.html_url} · работа ${j.id}`);
+    }
+    return 0;
+  },
+  async stop() { const s = load(); send(s, { stop: true }); rmSync(cur(), { force: true }); console.log('Телефон выключается и убирает за собой.'); return 0; },
+  /** Сложить снимки туда, где их увидит владелец. */
+  async keep() { const [to, ...files] = args; mkdirSync(to, { recursive: true }); for (const f of files) copyFileSync(f, join(to, f.split('/').slice(-2).join('-'))); return 0; },
+};
+
+const f = verbs[/** @type {keyof typeof verbs} */ (verb)];
+if (!f) { console.log(`Команды: ${Object.keys(verbs).join(', ')}\nТелефоны:\n${Object.entries(DEVICES).map(([k, d]) => `  ${k.padEnd(15)} ${d.what}`).join('\n')}`); process.exit(1); }
+process.exitCode = await f() ? 1 : 0;
