@@ -36,6 +36,24 @@ test('«?» открывает «Обучение», в «Настройках»
   await ctx.close();
 });
 
+test('«Обучение» опоздало: поверх окна, которое открыли следом, оно не встаёт', async () => {
+  const { ctx, page, errors } = await sheet();
+  /** @type {() => void} */ let go = () => {};
+  const held = new Promise((r) => { go = () => r(null); });
+  await page.route('**/learn/window.js*', async (r) => { await held; await r.continue(); });
+  await page.tap('.hero-top .ft-help');
+  await page.tap('.hero-top .ft-gear');
+  const title = page.locator(`${TOP} .drawer-title`);
+  await title.getByText('Настройки').waitFor();
+  const came = page.waitForResponse('**/learn/window.js*');
+  go();
+  await came;
+  await page.waitForTimeout(700);
+  assert.equal(await title.textContent(), 'Настройки');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('урок: чужое не нажимается, выход возвращает своего героя и список уроков', async () => {
   const { ctx, page, errors } = await sheet('bag');
   const name = await page.textContent('.hero-top .who');
