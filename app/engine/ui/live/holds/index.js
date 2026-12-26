@@ -4,7 +4,7 @@ import { web, fog, vines, faerie, moon, pattern, force, sleet } from './field.js
 import { unseen, haste, fly, bless, quarry, hold, guide, sense } from './body.js';
 import { HOLDS } from '../parts/index.js';
 
-export { world, start, ghosts } from './world.js';
+export { world, start, ghosts, field } from './world.js';
 /** @typedef {import('./world.js').Scene} Scene */
 
 /** @type {Record<string, Scene>} */
