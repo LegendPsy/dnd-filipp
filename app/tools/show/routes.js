@@ -230,6 +230,12 @@ export async function gather(o = {}) {
       await tap(p, '.pt-row', 300); await snap(p, 'Что дал этот уровень', ord);
       await p.context().close();
     },
+    async 'настройки'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=char'); await tap(p, '.hero-top .ft-gear', 350); await snap(p, 'Настройки', ord);
+      await tap(p, '.lr-door[data-door="hero"]', 350); await tap(p, '.set-who', 350); await snap(p, 'Имя и портрет', ord);
+      await p.context().close();
+    },
     async 'облик'(ord) {
       const p = await newPage(at('druid', 'circle-of-the-moon', 6));
       await stand(p, 'tab=fight'); await tap(p, p.locator('.ft-card', { hasText: 'Дикий облик' }).first()); await tap(p, USE, 400); await snap(p, 'Выбрать облик', ord);
@@ -325,6 +331,13 @@ export async function gather(o = {}) {
       await p.locator('.r2-dock button', { hasText: 'Попали все' }).click(); await p.waitForTimeout(300); await snap(p, 'Лучи: попали', ord);
       await land(() => p.locator('.r2-foot .r2-btn', { hasText: 'Бросить урон' }).click()); await snap(p, 'Лучи: урон', ord, 'roll');
       await p.locator('.r2-die').nth(1).click(); await p.locator('.r2-die').nth(4).click(); await p.waitForTimeout(400); await snap(p, 'Лучи: выбраны кубики', ord);
+      await p.context().close();
+    },
+    // дверь и дорожка лежат в двух нажатиях от листа: общий обход доходит до них не всегда, смотря кто первым исчерпал счёт похожих кнопок
+    async 'обучение'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=fight'); await tap(p, '.ft-help', 350); await snap(p, 'Обучение', ord);
+      await tap(p, '.drawer.is-in .lr-door', 350); await snap(p, 'Обучение: дорожка', ord);
       await p.context().close();
     },
     async 'волна'(ord) {

@@ -128,6 +128,7 @@ test('«Все сразу»: слова входят или остаются у 
     await page.goto(server.appUrl + `stand/sheet/?tab=char${hero}`);
     await waitReady(page);
     await page.click('.hero-top .ft-gear');
+    await page.click('.lr-door[data-door="look"]');
     await page.locator('.set-tabs .mode-sw-b', { hasText: 'Все сразу' }).click();
     await page.click('.drawer-close');
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
