@@ -62,8 +62,8 @@ export function cardOf(hero, sheet, rules) {
  * @typedef {{me: boolean, card: any, at: string}} Member
  * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number}>,
  *            log: Array<{who: string, what: string, at: string}>, rev: number, members: Member[]}} Party
- * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number}, name?: string, note?: string}} Change
- * @typedef {{ok: true, party: Party | null, no?: string} | {ok: false, why: string}} PartyAnswer
+ * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number}, name?: string, note?: string, party?: string}} Change
+ * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean} | import('./cloud.js').Fail} PartyAnswer  dup — действие с этим номером уже было
  */
 
 /** @param {any} p @returns {p is Party} */
@@ -79,11 +79,13 @@ export function makeParty(o = {}) {
   /** @param {string} fn @param {any} body @returns {Promise<PartyAnswer>} */
   async function call(fn, body) {
     const r = await rpc(fn, body);
-    if (!r.ok) return { ok: false, why: r.why };
+    if (!r.ok) return r;
     const d = r.data;
     if (d === null || d === undefined) return { ok: true, party: null };
     if (isParty(d)) return { ok: true, party: d };
-    if (d.no) return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no) };
+    const dup = d.dup ? { dup: true } : {};
+    if (d.no) return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no), ...dup };
+    if (d.dup) return { ok: true, party: isParty(d.state) ? d.state : null, ...dup };
     if (isParty(d.state)) return { ok: true, party: d.state };
     return { ok: false, why: 'непонятный ответ сервера' };
   }
@@ -102,14 +104,14 @@ export function makeParty(o = {}) {
       if (!c) return /** @type {PartyAnswer} */ ({ ok: true, party: null, no: 'code' });
       return only(hero) || call('app_party_join', { p_hero: hero, p_code: c, p_card: card });
     },
-    /** Выйти. @param {string} hero @returns {Promise<{ok: true, left: boolean} | {ok: false, why: string}>} */
+    /** Выйти. @param {string} hero @returns {Promise<{ok: true, left: boolean} | import('./cloud.js').Fail>} */
     leave: async (hero) => {
       if (!cloudId(hero)) return { ok: true, left: false };
       const r = await rpc('app_party_leave', { p_hero: hero });
-      return r.ok ? { ok: true, left: r.data === true } : { ok: false, why: r.why };
+      return r.ok ? { ok: true, left: r.data === true } : r;
     },
-    /** Изменить казну, запасы или имя. @param {string} hero @param {Change} ch */
-    change: async (hero, ch) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch }),
+    /** Изменить казну, запасы или имя. op — номер действия (post.js): с ним повтор ничего не изменит. @param {string} hero @param {Change} ch @param {string} [op] */
+    change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),
   };
 }
 

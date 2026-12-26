@@ -1,5 +1,6 @@
 // «Партия»: вкладка внизу листа (Алексей 2026-12-13); прежняя правая шторка осталась для стенда (?right=party).
 // Соратники (их хиты, КД, состояния), общая казна, общие запасы (зелья и прочее) и короткий журнал «что менялось».
+// Всё, что меняет общее, идёт через очередь (engine/store/post.js): связь оборвалась — действие ждёт и доходит само, один раз.
 // Партия живёт на сервере (engine/store/party.js), её находят по коду из 6 знаков. Обновление не мгновенное:
 // шторка подтягивает партию, когда открывается, и после каждого изменения; своя карточка уходит после шагов игры.
 // Края шторки — часть самой страницы (корешок слева), никаких торчащих язычков. Без звука, вибрации и всплывашек.
@@ -14,6 +15,7 @@ import { findExact } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
+import { makePost } from '../store/post.js';
 import { tagEl, numTile } from './nums.js';
 import { partHead } from './heads.js';
 import { stepRow, textField } from './fields.js';
@@ -35,7 +37,18 @@ const NO = /** @type {Record<string, string>} */ ({
   party: 'Вы уже не в этой партии. Войдите снова по коду.',
   money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
   stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
+  many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
+  bad: 'Сервер такое действие не принял. Обновите приложение и попробуйте ещё раз.',
+  old: 'Связи не было больше месяца. Сверьте общее с друзьями и сделайте заново.',
 });
+
+/** Сколько ждать ответа с кнопками наготове; дольше — действие уходит в «Ждёт связи», а игрок делает что хочет. */
+const SOON_MS = 1500;
+/** Лист перерисовывает вкладку сам: слова об отказе за это время не пропадают. */
+const TOLD_MS = 5000;
+
+/** Отказ словами: что не вышло, где теперь вещь, что сделать. @param {{n: string, no: string, kind: string}} x */
+const sayNo = (x) => `Не вышло: ${x.n}. ${x.kind === 'give' ? 'Всё снова у вас. ' : ''}${NO[x.no] || NO.bad}`;
 
 /** Сколько минут назад. @param {string} at */
 function ago(at) {
@@ -53,11 +66,13 @@ const hhmm = (at) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit',
  * Подключить шторку «Партия» к листу. Возвращает {open, close, isOpen, touch}.
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx контекст листа
- * @param {{api: ReturnType<typeof import('../store/party.js').makeParty>, hero: string, readonly?: boolean,
+ * @param {{api: ReturnType<typeof import('../store/party.js').makeParty>, hero: string, readonly?: boolean, post?: ReturnType<typeof makePost>,
  *          kv?: {getItem: (k: string) => string|null, setItem: (k: string, v: string) => void, removeItem: (k: string) => void}} | undefined} link
- *   связь с сервером; без неё шторка объясняет, что партия есть только у героя из приложения
+ *   связь с сервером; без неё шторка объясняет, что партия есть только у героя из приложения;
+ *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти
+ * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист
  */
-export function mountParty(app, ctx, link) {
+export function mountParty(app, ctx, link, lay) {
   const layer = el('div', 'party-layer');
   layer.hidden = true;
   const dim = el('div', 'party-dim');
@@ -87,6 +102,11 @@ export function mountParty(app, ctx, link) {
   let note = '';
   let busy = false;
   let open = false;
+  /** @type {import('../store/post.js').Box | undefined} */
+  let mem;
+  const post = link?.post ?? makePost({ api: /** @type {any} */ (link)?.api, hero: link?.hero || '', store: { journal: lay.journal, box: () => mem, write: (_, b) => { mem = b; return true; } } });
+  /** Когда отказ впервые показали: через TOLD_MS он уходит с новым открытием «Партии». */
+  let told = 0;
 
   try {
     const saved = link && kv ? JSON.parse(kv.getItem(PARTY_KEY(link.hero)) || 'null') : null;
@@ -117,6 +137,8 @@ export function mountParty(app, ctx, link) {
       return false;
     }
     net = 'ok';
+    // ответ, который обогнали: партия на экране уже новее
+    if (r.party && party && r.party.code === party.code && r.party.rev < party.rev) return !r.no;
     if (r.party || !keepOld || r.no === 'party') keep(r.party);
     note = r.no ? NO[r.no] || '' : '';
     return !r.no;
@@ -171,6 +193,8 @@ export function mountParty(app, ctx, link) {
     const r = await link.api.mine(link.hero, link.readonly ? undefined : card());
     take(r);
     if (seen()) draw();
+    // сервер жив: что ждало связи, уходит сейчас
+    if (r.ok && !link.readonly && post.waiting().length) post.flush();
   }
 
   /**
@@ -184,6 +208,7 @@ export function mountParty(app, ctx, link) {
     body = box;
     inTab = true;
     note = '';
+    if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
     if (party === undefined || net === 'off') net = link ? 'wait' : 'ok';
     draw();
     refresh();
@@ -208,27 +233,75 @@ export function mountParty(app, ctx, link) {
       body.classList.remove('is-busy');
     }
     if (seen()) draw();
-    if (ctx.drawer.open && ok) redrawDrawer?.();
     return ok;
   }
+
   /**
-   * Отдать вещь из своей сумки в общие запасы (карточка вещи, «Ещё»). @param {any} it @param {number} n @param {() => void} then
+   * Действие с общим через очередь: дойдёт один раз, даже если связь оборвётся.
+   * Быстрый ответ — как обычное нажатие. Ответа нет — действие ждёт связи (строка на экране), повторить его нельзя.
+   * @param {'take' | 'give' | 'only'} kind @param {any} x  @param {() => void} [then] сделано (положить — вещь уже ушла от героя)
+   * @returns {Promise<string>} '' или почему не вышло
+   */
+  async function act(kind, x, then) {
+    if (busy || !link || !party) return 'Подождите: прошлое действие ещё идёт';
+    busy = true;
+    panel.classList.add('is-busy');
+    body.classList.add('is-busy');
+    let why = '';
+    try {
+      note = '';
+      const r = post[kind]({ ...x, ch: { ...x.ch, party: party.code } });
+      if (r.no) why = note = `${r.no.n}.`;
+      else {
+        const end = await Promise.race([r.done, new Promise((ok) => setTimeout(() => ok('wait'), SOON_MS))]);
+        const no = post.said();
+        if (end === 'no') why = no ? sayNo(no) : NO.bad;
+        else if (end === 'yes' || kind === 'give') then?.();
+      }
+    } finally {
+      busy = false;
+      panel.classList.remove('is-busy');
+      body.classList.remove('is-busy');
+    }
+    paint();
+    return why;
+  }
+
+  /** Перерисовать «Партию» и её открытую карточку. */
+  function paint() {
+    if (seen()) draw();
+    if (ctx.drawer.open && ctx.drawer.spec?.party) redrawDrawer?.();
+  }
+
+  /**
+   * Отдать вещь из своей сумки в общие запасы (карточка вещи, «Ещё»).
+   * @param {any} it @param {number} n @param {() => void} then @returns {Promise<string>} '' или почему не вышло
    */
   const give = (it, n, then) => {
-    redrawDrawer = null; // открыта карточка вещи, а не окно запасов
     const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
-    return change({ stock: { k: it.id ?? 'n:' + String(name).toLowerCase(), ...(it.id !== undefined ? { id: it.id } : {}), name, d: n }, note: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы` }, () => {
-      ctx.play({ t: 'item.drop', uid: it.uid, n });
-      ctx.redraw();
-      then();
-    });
+    const what = it.id !== undefined ? { id: it.id } : { name: it.name };
+    const k = it.id ?? 'n:' + String(name).toLowerCase();
+    return act('give', {
+      key: `stock:${k}`, n: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы`,
+      ch: { stock: { k, ...(it.id !== undefined ? { id: it.id } : {}), name, d: n }, note: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы` },
+      lose: { out: { uid: it.uid, ...what, n } }, back: { back: { it: structuredClone(it), n } },
+    }, then);
   };
 
-  /** @type {(() => void) | null} перерисовать открытую шторку снизу (казна, запасы) */
+  /** @type {(() => void) | null} перерисовать открытую карточку «Партии» (казна, запасы): у неё в spec стоит party */
   let redrawDrawer = null;
 
-  /** Изменить общее. @param {import('../store/party.js').Change} ch @param {() => void} [then] */
-  const change = (ch, then) => step(() => /** @type {any} */ (link).api.change(/** @type {any} */ (link).hero, ch), then);
+  /** Изменить только общее: нашли, потратили, новое имя. @param {string} key @param {string} n словами @param {import('../store/party.js').Change} ch @param {() => void} [then] */
+  const change = (key, n, ch, then) => act('only', { key, n, ch: { ...ch, note: n } }, then);
+
+  /** Что ждёт связи и что не вышло. @param {HTMLElement} box */
+  function mail(box) {
+    if (!link || link.readonly) return;
+    const no = post.said();
+    if (no) { box.append(el('p', 'party-net', sayNo(no))); told ||= Date.now(); } else told = 0;
+    if (busy) return;
+    for (const x of post.waiting()) box.append(el('p', 'party-net party-wait', `Ждёт связи: ${x.n}. Дойдёт само, нажимать ещё раз не нужно.`));
+  }
 
   // ── рисование ──
 
@@ -255,6 +328,7 @@ export function mountParty(app, ctx, link) {
     else if (net === 'off') line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключитесь к интернету и откройте «Партию» ещё раз.');
     else if (note) line.textContent = note;
     if (line.textContent) body.append(line);
+    mail(body);
     if (link.readonly && party) body.append(el('p', 'party-net', 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».'));
 
     if (party === undefined) return;
@@ -387,17 +461,16 @@ export function mountParty(app, ctx, link) {
   /** Взять одну вещь из запасов себе в сумку. @param {{k: string, id?: string, name: string}} x */
   function takeItem(x) {
     const known = x.id && ctx.rules.items?.has?.(x.id);
-    change({ stock: { k: x.k, d: -1 }, note: `${x.name} — себе в сумку` }, () => {
-      ctx.play(known ? { t: 'item.add', id: x.id } : { t: 'item.add', name: x.name });
-      ctx.redraw();
-      ctx.drawer.hide(); // взял — карточка закрылась, как после любого дела
-    });
+    const n = `${x.name} — себе в сумку`;
+    // взял — карточка закрылась, как после любого дела
+    act('take', { key: `stock:${x.k}`, n, ch: { stock: { k: x.k, d: -1 }, note: n }, own: { in: known ? { id: x.id } : { name: x.name } } }, () => ctx.drawer.hide());
   }
 
   /** Казна: пять монет, «−» и «+» по 1 и 10; монеты перекладываются из своего кошелька или «нашли / потратили». */
   function moneySheet() {
     let fromBag = true;
     const paint = () => ctx.drawer.show({
+      party: true,
       title: 'Общая казна',
       sub: party ? `всего на ${num(Object.entries(party.money).reduce((s, [k, v]) => s + v * ({ pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 }[k] || 0), 0) / 100)} в золоте` : '',
       body: (box) => {
@@ -408,11 +481,12 @@ export function mountParty(app, ctx, link) {
           ? '«+» берёт монеты из вашего кошелька и кладёт в казну, «−» забирает из казны в ваш кошелёк.'
           : '«+» — партия нашла деньги, «−» — партия потратила. Ваш кошелёк не меняется.');
         if (note) box.append(el('p', 'party-net', note));
+        mail(box);
         const rows = el('div', 'party-coin-rows');
         for (const k of COIN_ORDER) {
           const have = party.money[k] || 0;
           const mine = ctx.hero.bag?.money?.[k] || 0;
-          const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!link?.readonly || (d < 0 ? have < -d : fromBag && mine < d) })),
+          const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!link?.readonly || post.has(`money:${k}`) || (d < 0 ? have < -d : fromBag && mine < d) })),
             num(have), { w: COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : ''), cls: 'party-coin-row' });
           row.dataset.coin = k;
           rows.append(row);
@@ -429,11 +503,10 @@ export function mountParty(app, ctx, link) {
   function moveCoins(k, d, fromBag) {
     const what = coins(Math.abs(d), k);
     const words = fromBag ? (d > 0 ? `${what} — из своего кошелька в казну` : `${what} — из казны в свой кошелёк`) : (d > 0 ? `партия нашла ${what}` : `партия потратила ${what}`);
-    change({ money: { [k]: d }, note: words }, () => {
-      if (!fromBag) return;
-      ctx.play({ t: 'money.add', [k]: -d });
-      ctx.redraw();
-    });
+    const key = `money:${k}`, ch = { money: { [k]: d }, note: words };
+    if (!fromBag) change(key, words, ch);
+    else if (d > 0) act('give', { key, n: words, ch, lose: { m: { [k]: -d } }, back: { m: { [k]: d } } });
+    else act('take', { key, n: words, ch, own: { m: { [k]: -d } } });
   }
 
   /** Одна вещь из запасов: «−», «+», взять себе. @param {string} key */
@@ -442,14 +515,19 @@ export function mountParty(app, ctx, link) {
       const x = party?.stock.find((s) => s.k === key);
       if (!x) { ctx.drawer.hide(); return; }
       ctx.drawer.show({
+        party: true,
         title: x.name,
         sub: `в общих запасах ${x.n}`,
         body: (box) => {
           if (note) box.append(el('p', 'party-net', note));
+          mail(box);
           if (link?.readonly) { say(box, 'Вы просто смотрите лист: запасы меняют в режиме «Играю на сессии».'); return; }
           say(box, '«+» и «−» — партия нашла или потратила. «Взять себе» кладёт одну в вашу сумку.');
-          const by = (/** @type {number} */ d, /** @type {string} */ say) => stepBtn(d, () => change({ stock: { k: x.k, id: x.id, name: x.name, d }, note: `партия ${d > 0 ? 'нашла' : 'потратила'}: ${x.name}` }), { say });
-          box.append(stepRow([by(-1, 'Партия потратила одну'), by(1, 'Партия нашла ещё одну')], num(x.n), { w: 'в общих запасах' }), deedBtn('Взять себе', () => takeItem(x), 'party-take'));
+          const off = post.has(`stock:${x.k}`); // прошлое действие с этой вещью ждёт связи
+          const by = (/** @type {number} */ d, /** @type {string} */ say) => stepBtn(d, () => change(`stock:${x.k}`, `партия ${d > 0 ? 'нашла' : 'потратила'}: ${x.name}`, { stock: { k: x.k, id: x.id, name: x.name, d } }), { say, off });
+          const mine = deedBtn('Взять себе', () => takeItem(x), 'party-take');
+          mine.disabled = off;
+          box.append(stepRow([by(-1, 'Партия потратила одну'), by(1, 'Партия нашла ещё одну')], num(x.n), { w: 'в общих запасах' }), mine);
         },
       });
     };
@@ -461,9 +539,11 @@ export function mountParty(app, ctx, link) {
   /** Положить в запасы: из своей сумки, частое из правил или своё название. */
   function addSheet() {
     const paint = () => ctx.drawer.show({
+      party: true,
       title: 'Положить в запасы',
       body: (box) => {
         if (note) box.append(el('p', 'party-net', note));
+        mail(box);
         // своя сумка: вещь уходит от тебя в общие запасы
         const mine = (ctx.hero.bag?.items || []).filter((/** @type {any} */ it) => !it.eq && !it.hid && !it.curse);
         const mark = chooseOne(actsOf(box), {
@@ -480,7 +560,7 @@ export function mountParty(app, ctx, link) {
         // нашли: частое из правил
         box.append(partHead('Партия нашла'));
         box.append(pickList('party.quick', QUICK.map((id) => ctx.rules.items?.get?.(id)).filter(Boolean).map((/** @type {any} */ rec) => {
-          const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => mark(t, { n: rec.n, run: () => change({ stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 }, note: `партия нашла: ${rec.n}` }) }), { cls: 'party-pick-b' });
+          const t = tileEl(tileOf(ctx, { kind: 'ware', rec }), () => mark(t, { n: rec.n, run: () => change(`stock:${rec.id}`, `партия нашла: ${rec.n}`, { stock: { k: rec.id, id: rec.id, name: rec.n, d: 1 } }) }), { cls: 'party-pick-b' });
           return { el: t, n: rec.n };
         })));
         const own = el('div', 'party-own ctl-row');
@@ -489,7 +569,8 @@ export function mountParty(app, ctx, link) {
           const name = inp.value.trim();
           if (!name) { inp.focus(); return; }
           const id = findExact(ctx.rules.items, name)?.id;
-          change({ stock: { k: id ?? 'n:' + name.toLowerCase(), ...(id ? { id } : {}), name, d: 1 }, note: `партия нашла: ${name}` });
+          const k = id ?? 'n:' + name.toLowerCase();
+          change(`stock:${k}`, `партия нашла: ${name}`, { stock: { k, ...(id ? { id } : {}), name, d: 1 } });
         }, 'party-go');
         own.append(inp, go);
         box.append(own);
@@ -523,7 +604,7 @@ export function mountParty(app, ctx, link) {
         box.append(partHead('Название партии'));
         const own = el('div', 'party-own ctl-row');
         const inp = textField({ value: p.name, max: 40, label: 'Название партии' });
-        const save = softBtn('Переименовать', () => change({ name: inp.value.trim(), note: `новое название партии: ${inp.value.trim() || 'без названия'}` }, () => ctx.drawer.hide()), 'party-save');
+        const save = softBtn('Переименовать', () => change('name', `новое название партии: ${inp.value.trim() || 'без названия'}`, { name: inp.value.trim() }, () => ctx.drawer.hide()), 'party-save');
         own.append(inp, save);
         box.append(own);
         const out = riskBtn('Выйти из партии', () => sureAsk(out, {
@@ -552,7 +633,14 @@ export function mountParty(app, ctx, link) {
     }, 4000);
   };
 
-  return { give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+  /** Лист нарисован: очередь начинает работать. */
+  const ready = () => {
+    if (!link || link.readonly) return;
+    post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); },
+      answer: (r) => { take(r, true); if (r.ok) note = ''; } });
+  };
+
+  return { ready, post, give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
     /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
     mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

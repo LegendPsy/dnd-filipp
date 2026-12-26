@@ -2,6 +2,7 @@
 // любая ошибка сети — {ok:false}, без исключений. Настоящая сеть не используется.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { makeCloud, SERVER } from '../../engine/store/cloud.js';
 
 const ID = 'a'.repeat(32);
@@ -61,4 +62,31 @@ test('герой с кодом не для сервера (тестовый) н�
   assert.equal((await c.save('paper-a', { fmt: 1 }, 0)).ok, false);
   assert.deepEqual(await c.load('paper-a'), { ok: true, found: false });
   assert.equal(calls.length, 0);
+});
+
+test('повторять или нет: нет сети, 5xx и 429 — позже (firm нет); 400 — сервер отказал насовсем', async () => {
+  for (const [st, firm] of /** @type {[number, boolean][]} */ ([[500, false], [503, false], [429, false], [408, false], [400, true], [401, true], [413, true]])) {
+    const r = /** @type {any} */ (await makeCloud({ fetch: fakeFetch(() => json({}, st)).f }).save(ID, { fmt: 1 }, 0));
+    assert.deepEqual([r.ok, r.status, r.firm], [false, st, firm], String(st));
+  }
+  const r = /** @type {any} */ (await makeCloud({ fetch: /** @type {any} */ (async () => { throw new TypeError('x'); }) }).save(ID, { fmt: 1 }, 0));
+  assert.ok(!r.firm);
+});
+
+test('портрет: шлём отпечаток sha256 вместо картинки; отпечаток считать нечем — целиком', async () => {
+  const h = { fmt: 1, who: { name: 'Ф', portrait: 'data:image/webp;base64,AAAA' } };
+  const { f, calls } = fakeFetch(() => json({ rev: 2, conflict: false }));
+  await makeCloud({ fetch: f }).save(ID, h, 1);
+  const body = JSON.parse(calls[0].init.body);
+  assert.deepEqual(body.p_data, { fmt: 1, who: { name: 'Ф' } });
+  assert.equal(body.p_pic, createHash('sha256').update(h.who.portrait).digest('hex'));
+  assert.equal(h.who.portrait.length, 27, 'герой на телефоне не тронут');
+  const digest = crypto.subtle.digest;
+  crypto.subtle.digest = () => { throw new Error('нет'); };
+  try {
+    await makeCloud({ fetch: f }).save(ID, h, 1);
+  } finally {
+    crypto.subtle.digest = digest;
+  }
+  assert.deepEqual(JSON.parse(calls[1].init.body), { p_id: ID, p_data: h, p_base: 1 });
 });

@@ -175,6 +175,91 @@ test('партия: нет связи — понятная строка; «Пр�
   await ctx.close();
 });
 
+/** Числа на сервере понарошку и у героя. @param {import('playwright').Page} page */
+const sums = (page) => page.evaluate(() => {
+  const w = /** @type {any} */ (window), p = w.partyServer.parties.get('K7M4PX'), h = w.APP_SHEET.journal.hero;
+  const is = (/** @type {any} */ x) => (x.id || x.k) === 'potion-of-healing';
+  const n = (/** @type {any[]} */ l) => l.filter(is).reduce((a, x) => a + (x.n ?? 1), 0);
+  return { party: p.money.gp || 0, mine: h.bag.money.gp || 0, stock: n(p.stock), bag: n(h.bag.items), log: p.log.length };
+});
+
+test('партия: ответ потерялся — «Ждёт связи», повторить нельзя, доходит само один раз; «↶» не множит монеты', async () => {
+  const ctx = await browser.newContext({ ...PHONES[3].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await open(page, 'tab=party');
+  await page.locator('.party-money').click();
+  const row = page.locator('.party-coin-row[data-coin="gp"]');
+  await row.waitFor();
+  const was = await sums(page);
+  await page.evaluate(() => { /** @type {any} */ (window).partyServer.lose = 1; });
+  await row.locator('.k-step', { hasText: '−10' }).click();
+  await page.locator('.drawer .party-wait').waitFor();
+  assert.match(await page.locator('.drawer .party-wait').innerText(), /Ждёт связи: 10 золотых — из казны в свой кошелёк\. Дойдёт само/);
+  assert.deepEqual(await row.locator('.k-step').evaluateAll((bs) => bs.map((b) => /** @type {any} */ (b).disabled)), [true, true, true, true], 'этой монетой пока не двигаем');
+  assert.equal(await page.locator('.party-coin-row[data-coin="sp"] .k-step', { hasText: '−1' }).first().isDisabled(), false, 'остальными можно');
+  await still(page);
+  await page.screenshot({ path: join(OUT_DIR, 'party-wait.png') });
+  assert.deepEqual(await sums(page), { ...was, party: was.party - 10, log: was.log + 1 }, 'сервер выполнил, телефон ещё не знает');
+  // повтор через 5 секунд: номер тот же, казна не тронута второй раз
+  await page.waitForFunction(() => !document.querySelector('.party-wait'), null, { timeout: 9000 });
+  assert.deepEqual(await sums(page), { ...was, party: was.party - 10, mine: was.mine + 10, log: was.log + 1 });
+
+  // связи нет совсем: зелье ждёт, лист живёт, связь вернулась — дошло
+  await page.locator('.drawer-close').click();
+  await page.evaluate(() => { /** @type {any} */ (window).partyServer.off = true; });
+  await page.locator('.party-stock [data-k="potion-of-healing"]').click();
+  await page.locator('.drawer .go', { hasText: 'Взять себе' }).click();
+  await page.locator('.drawer .party-wait').waitFor();
+  assert.equal(await page.locator('.drawer .go', { hasText: 'Взять себе' }).isDisabled(), true);
+  await page.locator('.drawer-close').click();
+  assert.match(await page.locator('.party-tab .party-wait').innerText(), /Зелье лечения — себе в сумку/);
+  await still(page);
+  await page.screenshot({ path: join(OUT_DIR, 'party-wait-tab.png') });
+  await page.evaluate(() => { /** @type {any} */ (window).partyServer.off = false; });
+  await page.waitForFunction(() => !document.querySelector('.party-wait'), null, { timeout: 9000 });
+  const now = await sums(page);
+  assert.deepEqual([now.stock, now.bag], [was.stock - 1, was.bag + 1]);
+
+  // «↶» возвращает шаг героя, а перешедшее из партии остаётся у него один раз
+  await page.evaluate(() => { const c = /** @type {any} */ (window).APP_SHEET.ctx; c.play({ t: 'hp.damage', n: 1 }); c.play({ t: 'undo' }); });
+  assert.deepEqual(await sums(page), now);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('партия: монеты шага уже в казне — «↶» говорит, что сделать, и ничего не множит', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await open(page, 'tab=party');
+  await page.locator('.party-money').waitFor();
+  // нашёл золото и отдал всё, что было
+  await page.evaluate(() => { const c = /** @type {any} */ (window).APP_SHEET.ctx; const g = c.hero.bag.money.gp || 0; c.play({ t: 'money.add', gp: 10 - (g % 10) }); });
+  await page.locator('.party-money').click();
+  const plus = page.locator('.party-coin-row[data-coin="gp"] .k-step', { hasText: '+10' });
+  // своё списывается сразу, казна растёт с ответом сервера: ждём обоих
+  const start = await sums(page);
+  for (let left = start.mine; left > 0; left -= 10) {
+    await plus.click();
+    await page.waitForFunction(([mine, party]) => {
+      const w = /** @type {any} */ (window);
+      return (w.APP_SHEET.journal.hero.bag.money.gp || 0) === mine && w.partyServer.parties.get('K7M4PX').money.gp === party;
+    }, [left - 10, start.party + start.mine - left + 10]);
+  }
+  const was = await sums(page);
+  assert.equal(was.mine, 0);
+  await page.locator('.drawer-close').click();
+  await page.locator('.tab[data-tab="fight"]').click();
+  await page.locator('.ft-undo').click();
+  await page.locator('.drawer', { hasText: 'лежит в общем у партии' }).waitFor();
+  await still(page);
+  await page.screenshot({ path: join(OUT_DIR, 'party-undo.png') });
+  assert.deepEqual(await sums(page), was);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('«Поле боя» в архиве: в бою кнопки нет, с ?archive=1 стенд показывает', async () => {
   const page = await browser.newPage(PHONES[3].options);
   await open(page, 'tab=fight');

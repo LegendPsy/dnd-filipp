@@ -7,7 +7,11 @@
 -- Только свои таблицы app_party*: таблицы героев (app_heroes) не меняем, только читаем.
 -- Вход только через функции app_party_* (security definer). Код героя (32 знака) соратникам не отдаётся никогда:
 -- им можно было бы переписать чужого героя. Соратник виден только своей карточкой.
--- Применить один раз в SQL-редакторе Supabase (весь файл целиком). Повторный запуск безопасен.
+-- Файл переживает повторный запуск и применяется целиком или никак (begin … commit). Сначала app-heroes.sql.
+-- Владельцу отдаётся один файл из двух: node tools/sql/all.js.
+--
+-- История: 2026-12-12 партия, казна, запасы; 2026-12-26 номер действия (одно действие выполняется один раз).
+begin;
 
 create table if not exists public.app_parties (
   code       text primary key check (code ~ '^[2-9A-HJKMNP-Z]{6}$'),
@@ -30,9 +34,23 @@ create table if not exists public.app_party_members (
 );
 create index if not exists app_party_members_code on public.app_party_members(code, joined_at);
 
+-- Номера действий с общим (2026-12-26). Телефон придумывает номер один раз и шлёт с ним действие, пока не услышит ответ.
+-- Номер уже здесь — действие сделано (или отказано), второй раз ничего не меняется. Номер привязан к герою:
+-- чужим номером чужое действие не закрыть. refused — чем сервер отказал: отказ такой же окончательный, как «да»,
+-- иначе заблудившийся в сети первый запрос мог бы сработать после того, как телефон уже вернул вещь игроку.
+create table if not exists public.app_party_ops (
+  hero_id text not null references public.app_heroes(id) on delete cascade,
+  op      text not null check (op ~ '^[0-9a-z]{16,40}$'),
+  refused text,
+  at      timestamptz not null default now(),
+  primary key (hero_id, op)
+);
+create index if not exists app_party_ops_at on public.app_party_ops(at);
+
 alter table public.app_parties enable row level security;
 alter table public.app_party_members enable row level security;
-revoke all on public.app_parties, public.app_party_members from anon, authenticated;
+alter table public.app_party_ops enable row level security;
+revoke all on public.app_parties, public.app_party_members, public.app_party_ops from public, anon, authenticated;
 
 -- ── внутренние помощники (снаружи не вызываются) ──
 
@@ -145,17 +163,18 @@ begin
   return true;
 end $$;
 
--- Изменить общее: p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d}, name?: 'Новое имя', note?: 'взял 1 зелье'}.
+-- Само изменение общего (снаружи не вызывается): p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d},
+-- name?: 'Новое имя', note?: 'взял 1 зелье', party?: 'K7M4PX' — в какой партии это сделано}.
 -- Всё изменение целиком или ничего. Монет и вещей не бывает меньше нуля: тогда ответ {no:'money'|'stock', state}.
--- Ответ: {state} — новое состояние; {no:'party'} — герой не в партии.
-create or replace function public.app_party_change(p_hero text, p_ch jsonb)
+-- {no:'many', state} — больше не помещается. {no:'party'} — герой не в партии (или уже в другой).
+create or replace function public.app_party_apply(p_hero text, p_ch jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_code text; v_money jsonb; v_stock jsonb; v_k text; v_d bigint; v_have bigint; v_s jsonb; v_name text; v_found boolean := false;
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'party'); end if;
   select code into v_code from public.app_party_members where hero_id = p_hero;
   if v_code is null then return jsonb_build_object('no', 'party'); end if;
-  if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 4000 then raise exception 'bad change'; end if;
+  if p_ch ? 'party' and p_ch->>'party' is distinct from v_code then return jsonb_build_object('no', 'party'); end if;
   select money, stock into v_money, v_stock from public.app_parties where code = v_code for update;
 
   -- монеты: каждое изменение прибавляется к тому, что есть
@@ -167,7 +186,7 @@ begin
       if v_have < 0 then
         return jsonb_build_object('no', 'money', 'state', public.app_party_state(v_code, p_hero));
       end if;
-      if v_have > 1000000000 then raise exception 'too much'; end if;
+      if v_have > 1000000000 then return jsonb_build_object('no', 'many', 'state', public.app_party_state(v_code, p_hero)); end if;
       v_money := case when v_have = 0 then v_money - v_k else jsonb_set(v_money, array[v_k], to_jsonb(v_have)) end;
     end loop;
   end if;
@@ -190,7 +209,7 @@ begin
       return jsonb_build_object('no', 'stock', 'state', public.app_party_state(v_code, p_hero));
     end if;
     select coalesce(jsonb_agg(x), '[]'::jsonb) into v_stock from jsonb_array_elements(v_stock) x where (x->>'n')::bigint > 0;
-    if jsonb_array_length(v_stock) > 80 then raise exception 'too many'; end if;
+    if jsonb_array_length(v_stock) > 80 then return jsonb_build_object('no', 'many', 'state', public.app_party_state(v_code, p_hero)); end if;
   end if;
 
   v_name := case when p_ch ? 'name' then left(btrim(coalesce(p_ch->>'name', '')), 40) end;
@@ -202,6 +221,35 @@ begin
   return jsonb_build_object('state', public.app_party_state(v_code, p_hero));
 end $$;
 
+-- Изменить общее один раз. p_op — номер действия (необязательно: старые телефоны его не шлют).
+-- Номер уже был → ничего не меняется, ответ {state, dup: true} (state = null, если герой уже не в партии)
+-- или прежний отказ {no, state, dup: true}. Номер и изменение пишутся вместе: или оба, или ни одного.
+-- Два одинаковых запроса сразу: второй ждёт первого на записи номера и получает dup.
+-- Прежнюю функцию без p_op убираем: две функции с одним именем сервер не смог бы различить.
+drop function if exists public.app_party_change(text, jsonb);
+create or replace function public.app_party_change(p_hero text, p_ch jsonb, p_op text default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_r jsonb; v_no text; v_code text;
+begin
+  if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 4000 then raise exception 'bad change'; end if;
+  if p_op is null then return public.app_party_apply(p_hero, p_ch); end if;
+  if p_op !~ '^[0-9a-z]{16,40}$' then raise exception 'bad op'; end if;
+  if not exists (select 1 from public.app_heroes where id = p_hero) then return jsonb_build_object('no', 'party'); end if;
+
+  insert into public.app_party_ops(hero_id, op) values (p_hero, p_op) on conflict do nothing;
+  if not found then
+    select refused into v_no from public.app_party_ops where hero_id = p_hero and op = p_op;
+    select code into v_code from public.app_party_members where hero_id = p_hero;
+    return jsonb_build_object('dup', true, 'state', public.app_party_state(v_code, p_hero))
+      || case when v_no is null then '{}'::jsonb else jsonb_build_object('no', v_no) end;
+  end if;
+
+  v_r := public.app_party_apply(p_hero, p_ch);
+  if v_r ? 'no' then update public.app_party_ops set refused = v_r->>'no' where hero_id = p_hero and op = p_op; end if;
+  delete from public.app_party_ops where at < now() - interval '30 days';
+  return v_r;
+end $$;
+
 -- снаружи видны только пять функций для приложения
 revoke all on function public.app_party_hero_ok(text) from public, anon, authenticated;
 revoke all on function public.app_party_card_ok(jsonb) from public, anon, authenticated;
@@ -211,9 +259,14 @@ revoke all on function public.app_party_mine(text, jsonb) from public;
 revoke all on function public.app_party_make(text, jsonb, text) from public;
 revoke all on function public.app_party_join(text, text, jsonb) from public;
 revoke all on function public.app_party_leave(text) from public;
-revoke all on function public.app_party_change(text, jsonb) from public;
+revoke all on function public.app_party_apply(text, jsonb) from public, anon, authenticated;
+revoke all on function public.app_party_change(text, jsonb, text) from public;
 grant execute on function public.app_party_mine(text, jsonb) to anon, authenticated;
 grant execute on function public.app_party_make(text, jsonb, text) to anon, authenticated;
 grant execute on function public.app_party_join(text, text, jsonb) to anon, authenticated;
 grant execute on function public.app_party_leave(text) to anon, authenticated;
-grant execute on function public.app_party_change(text, jsonb) to anon, authenticated;
+grant execute on function public.app_party_change(text, jsonb, text) to anon, authenticated;
+
+-- сервер сразу узнаёт новый вид функций
+notify pgrst, 'reload schema';
+commit;
