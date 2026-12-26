@@ -8,6 +8,7 @@ import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
+import { makePost } from '../store/post.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { makeLearn } from './learn/host.js';
@@ -58,14 +59,30 @@ export async function openSheet(root, id) {
   const s = await openHero(id, env);
   if (!s) return false;
   bindPage(s, window);
+  const api = makeParty();
+  /** Очередь действий с общим партии: одна на героя, лист может открываться заново (урок, новее с сервера). @type {ReturnType<typeof makePost> | null} */
+  let post = null;
+  /** В просмотре герой не меняется, и очередь стоит. */
+  function postNow() {
+    if (!s || s.readonly || s.mode !== 'play') {
+      post?.stop();
+      post = null;
+    } else if (!post) {
+      post = makePost({ api, hero: s.id, store: { journal: () => s.journal, box: () => s.box(), write: (j, box) => s.commit(j, box) } });
+      bindPage(post, window);
+    }
+    return post || undefined;
+  }
 
   /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */
   function show(tab) {
     if (!s) return null;
+    const { hero, num } = s.journal;
     return mountSheet(root, {
-      hero: s.journal.hero, rules, learn, ...(tab ? { tab, journal: s.journal } : {}), onStep: (j) => s.commit(j),
+      // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
+      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
-      party: { api: makeParty(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
       save: {
         id: s.id,

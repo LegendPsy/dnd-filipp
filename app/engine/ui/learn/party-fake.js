@@ -4,7 +4,7 @@
 const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /**
- * @param {{heroes?: string[], seed?: any, off?: boolean}} [o] heroes — коды героев, которые «есть на сервере»;
+ * @param {{heroes?: string[], seed?: any, off?: boolean, ms?: number}} [o] ms — сколько идёт ответ; heroes — коды героев, которые «есть на сервере»;
  *   seed — готовая партия {code, name, money, stock, members:[{hero, card, at?}], log?}; off — нет сети
  */
 export function fakePartyServer(o = {}) {
@@ -13,6 +13,8 @@ export function fakePartyServer(o = {}) {
   const parties = new Map();
   /** @type {Map<string, {code: string, card: any, joined: number, seen: string}>} */
   const members = new Map();
+  /** Номера сделанных действий: герой и номер → чем отказано ('' — сделано). @type {Map<string, string>} */
+  const ops = new Map();
   let t = 0;
   if (o.seed) {
     const s = o.seed;
@@ -22,7 +24,8 @@ export function fakePartyServer(o = {}) {
       members.set(m.hero, { code: s.code, card: m.card, joined: t++, seen: m.at || new Date().toISOString() });
     }
   }
-  const server = { off: !!o.off, calls: /** @type {Array<{fn: string, body: any}>} */ ([]) };
+  /** lose — сколько следующих изменений выполнить, но ответ потерять (для проверок). */
+  const server = { off: !!o.off, lose: 0, calls: /** @type {Array<{fn: string, body: any}>} */ ([]) };
 
   const ok = (/** @type {string} */ h) => /^[0-9a-f]{32}$/.test(h) && heroes.has(h);
   const state = (/** @type {string} */ code, /** @type {string} */ h) => {
@@ -78,41 +81,53 @@ export function fakePartyServer(o = {}) {
       members.delete(p_hero);
       return true;
     },
-    app_party_change: ({ p_hero, p_ch }) => {
-      const m = members.get(p_hero);
-      if (!ok(p_hero) || !m) return { no: 'party' };
-      const p = parties.get(m.code);
-      const money = { ...p.money };
-      for (const [k, d] of Object.entries(p_ch.money || {})) {
-        const v = (money[k] || 0) + Number(d);
-        if (v < 0) return { no: 'money', state: state(m.code, p_hero) };
-        if (v) money[k] = v; else delete money[k];
-      }
-      let stock = structuredClone(p.stock);
-      if (p_ch.stock) {
-        const s = p_ch.stock;
-        const x = stock.find((/** @type {any} */ y) => y.k === s.k);
-        if (x) x.n += s.d;
-        else stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
-        if (stock.some((/** @type {any} */ y) => y.n < 0)) return { no: 'stock', state: state(m.code, p_hero) };
-        stock = stock.filter((/** @type {any} */ y) => y.n > 0);
-      }
-      p.money = money;
-      p.stock = stock;
-      if (p_ch.name !== undefined) p.name = String(p_ch.name).trim().slice(0, 40);
-      p.rev++;
-      note(m.code, p_hero, p_ch.note);
-      return { state: state(m.code, p_hero) };
+    app_party_change: ({ p_hero, p_ch, p_op }) => {
+      if (!p_op) return change(p_hero, p_ch);
+      const k = p_hero + p_op, was = ops.get(k);
+      if (was !== undefined) return { dup: true, state: state(members.get(p_hero)?.code || '', p_hero), ...(was ? { no: was } : {}) };
+      const r = change(p_hero, p_ch);
+      ops.set(k, r.no || '');
+      return r;
     },
+  };
+
+  /** Само изменение общего. @param {string} p_hero @param {any} p_ch @returns {any} */
+  const change = (p_hero, p_ch) => {
+    const m = members.get(p_hero);
+    if (!ok(p_hero) || !m || (p_ch.party && p_ch.party !== m.code)) return { no: 'party' };
+    const p = parties.get(m.code);
+    const money = { ...p.money };
+    for (const [k, d] of Object.entries(p_ch.money || {})) {
+      const v = (money[k] || 0) + Number(d);
+      if (v < 0) return { no: 'money', state: state(m.code, p_hero) };
+      if (v) money[k] = v; else delete money[k];
+    }
+    let stock = structuredClone(p.stock);
+    if (p_ch.stock) {
+      const s = p_ch.stock;
+      const x = stock.find((/** @type {any} */ y) => y.k === s.k);
+      if (x) x.n += s.d;
+      else stock.push({ k: s.k, name: s.name || s.k, n: s.d, ...(s.id !== undefined ? { id: s.id } : {}) });
+      if (stock.some((/** @type {any} */ y) => y.n < 0)) return { no: 'stock', state: state(m.code, p_hero) };
+      stock = stock.filter((/** @type {any} */ y) => y.n > 0);
+    }
+    p.money = money;
+    p.stock = stock;
+    if (p_ch.name !== undefined) p.name = String(p_ch.name).trim().slice(0, 40);
+    p.rev++;
+    note(m.code, p_hero, p_ch.note);
+    return { state: state(m.code, p_hero) };
   };
 
   /** Вызов, как у makeRpc. @param {string} fn @param {any} body */
   const rpc = async (fn, body) => {
     server.calls.push({ fn, body });
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, o.ms ?? 30));
     if (server.off) return { ok: false, why: 'нет сети' };
-    if (!fns[fn]) return { ok: false, why: 'сервер ответил 404' };
-    return { ok: true, data: fns[fn](structuredClone(body)) };
+    if (!fns[fn]) return { ok: false, why: 'сервер ответил 404', status: 404, firm: true };
+    const data = fns[fn](structuredClone(body));
+    if (fn === 'app_party_change' && server.lose > 0) { server.lose--; return { ok: false, why: 'нет сети' }; }
+    return { ok: true, data };
   };
   return Object.assign(server, { rpc, parties, members });
 }

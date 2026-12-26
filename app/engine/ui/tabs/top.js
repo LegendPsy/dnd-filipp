@@ -206,17 +206,19 @@ function lvlLine(ctx) {
  * @typedef {Object} SaveInfo
  * @property {string} id                 код героя (он же ключ на сервере)
  * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'none'}} status
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
  */
 
 /** Код героя группами по четыре знака: так его легче прочитать и набрать. @param {string} id */
 export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
 
-/** Что сказать о сохранении. @param {'same' | 'waiting' | 'none'} st */
-export function saveWords(st) {
+/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место */
+export function saveWords(st, phone = true) {
+  if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
   if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
   if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
+  if (st === 'refused') return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
@@ -297,15 +299,15 @@ function saveBlock(save) {
   const wrap = el('div', 'set-save');
   const line = el('p', 'set-status');
   const paint = () => {
-    const st = save.status().server;
-    line.dataset.st = st;
-    line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st)));
+    const { server: st, phone } = save.status();
+    line.dataset.st = phone ? st : 'waiting';
+    line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st, phone)));
   };
   paint();
   wrap.append(partHead('Сохранение', { s: true }), line);
   const st = save.status().server;
   // ждёт сети: пробуем отправить сейчас и сразу пишем, что вышло
-  if (st === 'waiting') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });
+  if (st === 'waiting' || st === 'refused') save.flush().catch(() => {}).finally(() => { if (line.isConnected) paint(); });
   if (st === 'none') return wrap;
 
   // перенос свёрнут: нужен редко, а места в «Настройках» занимает много (решение Алексея 2026-12-19)

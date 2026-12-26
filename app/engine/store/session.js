@@ -13,11 +13,16 @@
 // 6. Два устройства писали одного героя: побеждает то, где играли (телефон главный), прежняя запись сервера
 //    уходит в историю app_hero_history (why = conflict), ничего не теряется.
 //
+// 7. Сервер не ответил → пробуем сами: 5 с, 10, 20, 40, дальше раз в 5 минут (retry.js); свёрнутое приложение не пробует,
+//    при возвращении пробует сразу. Сервер отказал насовсем (4xx) → не долбим, status говорит 'refused'.
+// 8. Очередь действий с общим партии (box, post.js) пишется одной записью с героем и переживает всё, что переживает он.
+//
 // Экран (этап C) сам спрашивает режим, когда session.mode === null, и зовёт session.choose(…).
 
 import { readLocal, writeLocal, removeLocal } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
+import { makeRetry } from './retry.js';
 import { journal as startJournal } from '../core/journal.js';
 
 /** Через сколько после шага копия уходит на сервер. */
@@ -53,10 +58,15 @@ export const MODE_KEY = {
  * @property {boolean} readonly         формат героя новее приложения: смотреть можно, сохранять нельзя
  * @property {boolean} viewChanged      в просмотре что-то меняли (экран предложит «Играю и оставляю это»)
  * @property {Promise<void>} ready      сверка с сервером при открытии закончилась
- * @property {(j: Journal) => void} commit       новый шаг (после play() ядра)
+ * @property {(j: Journal, box?: import('./post.js').Box) => boolean} commit  новый шаг (после play() ядра); box — новая очередь
+ *   партии той же записью: false — не записалось, не изменилось ничего
+ * @property {() => import('./post.js').Box | undefined} box  очередь действий с общим партии
  * @property {(m: Mode, o?: {keep?: boolean}) => void} choose  выбрать режим; keep — оставить то, что меняли в просмотре
  * @property {() => Promise<void>} flush         отправить на сервер сейчас (сворачивание, появилась сеть)
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'none'}} status  где герой сохранён
+ * @property {() => void} rest                   приложение свернули: сервер не дёргаем
+ * @property {() => Promise<void>} wake          вернулись или появилась сеть: пробуем сразу
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status  где герой сохранён;
+ *   phone: false — на устройстве кончилось место, последний шаг только в памяти; refused — сервер запись не принял
  * @property {(base: string) => string} link     ссылка для переноса на другое устройство
  * @property {() => void} close
  */
@@ -105,8 +115,9 @@ export async function openHero(id, env) {
   if (local) {
     const up = upgrade(local.hero);
     if (up.bad) return null;
-    const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past }, {
-      from: 'phone', rev: local.rev, dirty: local.dirty || up.changed, readonly: !!up.newer, mode: readMode(env, id),
+    const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
+    const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
+      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, readonly: !!up.newer, mode: readMode(env, id),
     }, env);
     return s;
   }
@@ -152,7 +163,8 @@ const now = (env) => (env.now ? env.now() : Date.now());
 
 /**
  * @param {string} id @param {Journal} j0
- * @param {{from: Session['from'], rev: number, dirty: boolean, readonly?: boolean, mode: Mode | null, fresh?: boolean}} o
+ * @param {{from: Session['from'], rev: number, dirty: boolean, readonly?: boolean, mode: Mode | null, fresh?: boolean,
+ *   box?: import('./post.js').Box}} o
  * @param {Env} env
  * @returns {Session}
  */
@@ -162,7 +174,9 @@ function makeSession(id, j0, o, env) {
   const cloud = env.cloud && cloudId(id) ? env.cloud : null;
 
   /** Что лежит на телефоне (игра). В просмотре экран может показывать другое. */
-  let saved = { journal: j0, rev: o.rev, dirty: o.dirty };
+  let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box };
+  let onPhone = true; // последняя запись на телефон удалась
+  let refused = false; // сервер отказал именно этой записи: ждём следующей
   let seq = 0; // номер записи на телефоне: ответ сервера на старую запись не снимает «ждёт сервера» с новой
   /** @type {any} */
   let timer = null;
@@ -170,6 +184,7 @@ function makeSession(id, j0, o, env) {
   let pushing = null;
   let again = false;
   let closed = false;
+  const retry = makeRetry({ run: () => void flush(), setTimer: setT, clearTimer: clrT });
 
   const s = /** @type {Session} */ ({
     id,
@@ -181,13 +196,20 @@ function makeSession(id, j0, o, env) {
     ready: Promise.resolve(),
     commit,
     choose,
+    box: () => saved.box,
     flush,
+    rest: () => retry.rest(),
+    wake() {
+      retry.wake();
+      return flush();
+    },
     status,
     link: (base) => `${base}?h=${id}`,
     close() {
       closed = true;
       if (timer != null) clrT(timer);
       timer = null;
+      retry.stop();
     },
   });
 
@@ -195,17 +217,26 @@ function makeSession(id, j0, o, env) {
   if (o.mode === 'play' && !o.readonly) rememberPlay();
   s.ready = cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
 
-  /** @param {Journal} j */
-  function commit(j) {
-    s.journal = j;
+  /** @param {Journal} j @param {import('./post.js').Box} [box] */
+  function commit(j, box) {
     if (s.mode !== 'play' || s.readonly) {
+      if (box) return false; // в просмотре с партией ничего не делают
+      s.journal = j;
       s.viewChanged = true;
-      return;
+      return true;
     }
-    saved = { journal: j, rev: saved.rev, dirty: true };
-    writeSaved();
+    const was = saved, had = onPhone;
+    const moved = j.hero !== saved.journal.hero;
+    saved = { ...saved, journal: j, dirty: saved.dirty || moved || !box, ...(box ? { box } : {}) };
+    if (!writeSaved() && box) {
+      onPhone = had;
+      saved = was; // очередь без записи на телефоне потерялась бы вместе с вещью: не меняем ничего
+      return false;
+    }
+    s.journal = j;
     rememberPlay();
-    later();
+    if (saved.dirty) later();
+    return true;
   }
 
   /** @param {Mode} m @param {{keep?: boolean}} [opt] */
@@ -235,7 +266,17 @@ function makeSession(id, j0, o, env) {
 
   function writeSaved() {
     seq++;
-    writeLocal(env.kv, id, { hero: saved.journal.hero, past: saved.journal.past, rev: saved.rev, dirty: saved.dirty, at: now(env) });
+    const { hero, past, num, nums } = saved.journal;
+    onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
+      ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
+    return onPhone;
+  }
+
+  /** Сервер не взял запись: попробуем позже или скажем игроку. @param {import('./cloud.js').Fail} r */
+  function missed(r) {
+    refused = !!r.firm;
+    if (refused) retry.ok();
+    else retry.fail();
   }
 
   function later() {
@@ -264,7 +305,12 @@ function makeSession(id, j0, o, env) {
         again = false;
         const mine = seq;
         const r = await cloud.save(id, saved.journal.hero, saved.rev);
-        if (!r.ok) break; // нет сети: остаётся «ждёт сервера», уйдёт со следующим шагом или когда сеть появится
+        if (!r.ok) { // остаётся «ждёт сервера»: уйдёт само, со следующим шагом или когда сеть появится
+          if (!closed) missed(r);
+          break;
+        }
+        retry.ok();
+        refused = false;
         saved = { ...saved, rev: r.rev, dirty: seq !== mine };
         writeSaved();
         if (seq - 1 !== mine) again = true; // пока ждали ответ, был новый шаг
@@ -279,7 +325,10 @@ function makeSession(id, j0, o, env) {
   async function meetServer() {
     if (!cloud) return;
     const r = await cloud.load(id);
-    if (!r.ok) return; // нет сети — играем с телефона
+    if (!r.ok) { // нет сети — играем с телефона
+      if (saved.dirty && !closed) missed({ ...r, firm: false });
+      return;
+    }
     if (!r.found || r.rev <= saved.rev) {
       if (!r.found) saved = { ...saved, rev: 0, dirty: true };
       if (saved.dirty) await flush();
@@ -296,9 +345,11 @@ function makeSession(id, j0, o, env) {
       s.readonly = true;
       s.mode = 'view';
     }
-    const fresh = startJournal(up.hero);
+    // прошлых шагов у пришедшего героя нет, догонять партию ему не надо: всё перекладывание в нём уже есть
+    const box = saved.box ? { ...saved.box, led: [] } : undefined;
+    const fresh = { ...startJournal(up.hero), ...(box?.num ? { num: box.num, nums: [] } : {}) };
     const shown = s.journal === saved.journal;
-    saved = { journal: fresh, rev: r.rev, dirty: false };
+    saved = { journal: fresh, rev: r.rev, dirty: false, box };
     if (!up.newer) writeSaved();
     if (shown) s.journal = fresh;
     env.onChange?.(s);
@@ -306,8 +357,8 @@ function makeSession(id, j0, o, env) {
 
   function status() {
     return {
-      phone: true,
-      server: /** @type {'same' | 'waiting' | 'none'} */ (!cloud ? 'none' : saved.dirty ? 'waiting' : 'same'),
+      phone: onPhone,
+      server: /** @type {'same' | 'waiting' | 'refused' | 'none'} */ (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
     };
   }
 
@@ -315,23 +366,32 @@ function makeSession(id, j0, o, env) {
 }
 
 /**
- * Подключить сессию к странице: копия на сервер при сворачивании и уходе со страницы, и когда появилась сеть.
- * @param {Session} s @param {Window} win @returns {() => void} отключить
+ * Подключить к странице сессию или почту партии (post.js): свернули или уходят — отправить и больше не пробовать;
+ * вернулись или появилась сеть — попробовать сразу.
+ * @param {{flush: () => Promise<any>, rest: () => void, wake: () => Promise<any>}} s @param {Window} win @returns {() => void} отключить
  */
 export function bindPage(s, win) {
   const doc = win.document;
-  const hidden = () => {
-    if (doc.visibilityState === 'hidden') s.flush();
+  const seen = () => {
+    if (doc.visibilityState !== 'hidden') {
+      s.wake();
+      return;
+    }
+    s.flush();
+    s.rest();
   };
   const go = () => {
     s.flush();
   };
-  doc.addEventListener('visibilitychange', hidden);
+  const net = () => {
+    if (doc.visibilityState !== 'hidden') s.wake();
+  };
+  doc.addEventListener('visibilitychange', seen);
   win.addEventListener('pagehide', go);
-  win.addEventListener('online', go);
+  win.addEventListener('online', net);
   return () => {
-    doc.removeEventListener('visibilitychange', hidden);
+    doc.removeEventListener('visibilitychange', seen);
     win.removeEventListener('pagehide', go);
-    win.removeEventListener('online', go);
+    win.removeEventListener('online', net);
   };
 }

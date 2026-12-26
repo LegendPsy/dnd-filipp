@@ -7,7 +7,7 @@ import { makeRules } from '../../engine/format/check.js';
 import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
-import { createHero, openHero, deleteHero, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
+import { createHero, openHero, deleteHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
 import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
 import { memKV, memCloud, manualTime, settle } from './fakes.js';
@@ -302,4 +302,118 @@ test('удаление: с телефона сразу и из списка, н�
   cloud.st.online = false;
   assert.deepEqual(await deleteHero(s2.id, d), { server: 'failed' });
   assert.equal(readLocal(d.kv, s2.id), null);
+});
+
+test('сервер молчит 40 минут при живой сети, потом оживает: сохранение уходит само, без шага игрока', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  cloud.st.online = false;
+  hit(s, 4);
+  const from = cloud.st.calls;
+  /** @type {number[]} минуты, когда пробовали */
+  const tries = [];
+  for (let sec = 1; sec <= 40 * 60; sec++) {
+    const n = cloud.st.calls;
+    d.time.tick(1000);
+    await settle();
+    if (cloud.st.calls > n) tries.push(sec);
+  }
+  // 2,5 с после шага, потом через 5, 10, 20, 40 с и дальше раз в 5 минут
+  assert.deepEqual(tries.slice(0, 7), [3, 8, 18, 38, 78, 378, 678]);
+  assert.equal(cloud.st.calls - from, tries.length);
+  assert.ok(tries.length < 14, `попыток ${tries.length}`);
+  assert.equal(s.status().server, 'waiting');
+  cloud.st.online = true;
+  d.time.tick(5 * 60_000);
+  await settle();
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 7);
+  assert.equal(s.status().server, 'same');
+  assert.equal(d.time.pending(), 0, 'удача: больше не пробуем');
+});
+
+test('приложение свёрнуто: сервер не дёргаем; вернулись — сразу одна попытка; закрыли героя — тишина', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  /** @type {Record<string, () => void>} */
+  const on = {};
+  const doc = { visibilityState: 'visible', addEventListener: (/** @type {string} */ k, /** @type {() => void} */ f) => { on[k] = f; }, removeEventListener: () => {} };
+  const off = bindPage(s, /** @type {any} */ ({ document: doc, addEventListener: (/** @type {string} */ k, /** @type {() => void} */ f) => { on[k] = f; }, removeEventListener: () => {} }));
+  cloud.st.online = false;
+  hit(s, 4);
+  d.time.tick(PUSH_MS);
+  await settle();
+  doc.visibilityState = 'hidden';
+  on.visibilitychange();
+  await settle();
+  const n = cloud.st.calls;
+  for (let i = 0; i < 60; i++) { d.time.tick(60_000); await settle(); }
+  on.online(); // сеть мигнула, пока свёрнуто
+  await settle();
+  assert.equal(cloud.st.calls, n, 'час в кармане — ни одной попытки');
+  cloud.st.online = true;
+  doc.visibilityState = 'visible';
+  on.visibilitychange();
+  await settle();
+  assert.equal(cloud.st.calls, n + 1);
+  assert.equal(s.status().server, 'same');
+  cloud.st.online = false;
+  hit(s, 1);
+  d.time.tick(PUSH_MS);
+  await settle();
+  s.close();
+  off();
+  assert.equal(d.time.pending(), 0);
+});
+
+test('сервер отказал насовсем (4xx): не долбим, статус «refused»; следующий шаг пробует снова', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  const save = cloud.api.save;
+  let asked = 0;
+  cloud.api.save = async () => { asked++; return { ok: false, why: 'сервер ответил 400', status: 400, firm: true }; };
+  hit(s, 1);
+  for (let i = 0; i < 30; i++) { d.time.tick(60_000); await settle(); }
+  assert.equal(asked, 1);
+  assert.equal(s.status().server, 'refused');
+  cloud.api.save = save;
+  hit(s, 1);
+  assert.equal(s.status().phone, true);
+  d.time.tick(PUSH_MS);
+  await settle();
+  assert.equal(s.status().server, 'same');
+});
+
+test('открыли без сервера, а на телефоне ждёт несохранённое: пробуем сами', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s0 = createHero(heroA(), d);
+  await s0.ready;
+  cloud.st.online = false;
+  hit(s0, 2);
+  s0.close();
+  const s = await openHero(s0.id, d);
+  assert.ok(s);
+  await s.ready;
+  cloud.st.online = true;
+  d.time.tick(5000);
+  await settle();
+  assert.equal(cloud.rows.get(s.id)?.data.state.hp.cur, 9);
+});
+
+test('место на телефоне кончилось: status говорит, что последний шаг только в памяти', async () => {
+  const d = device(null);
+  const s = createHero(heroA(), d);
+  const set = d.kv.setItem;
+  d.kv.setItem = () => { throw new Error('QuotaExceededError'); };
+  hit(s, 1);
+  assert.equal(s.status().phone, false);
+  d.kv.setItem = set;
+  hit(s, 1);
+  assert.equal(s.status().phone, true);
 });

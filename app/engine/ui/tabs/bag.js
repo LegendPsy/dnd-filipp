@@ -872,7 +872,7 @@ function givePart(box, { ctx, it, show, out }) {
   const n = it.n ?? 1;
   const row = pickRow('Отдать в запасы партии', '', () => {
     const send = (/** @type {number} */ k) => give(it, k, () => { if (k < n) show(); else ctx.drawer.hide(); })
-      .then((/** @type {boolean} */ ok) => { if (!ok) out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.'; });
+      .then((/** @type {string} */ why) => { if (why) out.textContent = why; });
     const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: 'Взять оттуда сможет любой из партии.', yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
     // вещей несколько: можно отдать одну
     if (n > 1) card.querySelector('.ask-yes')?.before(softBtn('Одну', () => card.run(() => send(1))));

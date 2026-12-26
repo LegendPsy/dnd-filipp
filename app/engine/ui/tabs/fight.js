@@ -848,7 +848,7 @@ export function undoBtn(ctx) {
     const r = ctx.play({ t: 'undo' });
     ctx.ui.undone = r.no ? '' : name;
     ctx.redraw();
-    if (r.no) undoSheet(ctx);
+    if (r.no) undoSheet(ctx, r.no);
   });
   b.setAttribute('aria-label', 'Отменить последнее');
   b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
@@ -1015,10 +1015,11 @@ function stepName(ctx, cmd) {
 const sumName = (ctx, uid) => (ctx.sheet.sum || []).find((/** @type {any} */ x) => x.uid === uid)?.n || 'призванный';
 
 /** Отменить: что именно вернётся, кнопкой. */
-function undoSheet(ctx) {
+function undoSheet(ctx, no) {
   ctx.drawer.show({
     title: 'Отменить',
     body: (box) => {
+      if (no?.code === 'party') { say(box, `${no.n}.`); return; } // монеты этого шага уже в общей казне (store/post.js)
       if (!ctx.canUndo) { say(box, 'Отменять нечего: с открытия листа шагов не было.'); return; }
       say(box, `Вернуть: ${stepName(ctx, ctx.lastCmd)}. Лист станет таким, каким был до этого шага. Что выпало на кубиках, не отменяется: кубик честный.`);
       const b = deedBtn('Отменить', () => {
