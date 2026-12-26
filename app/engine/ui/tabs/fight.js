@@ -70,8 +70,8 @@ import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
-import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
+import { fillPlace, keepLit, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg, liveNow } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -215,12 +215,12 @@ function fieldsOf(ctx) {
       const a = r.a;
       const n = atkName(ctx, a);
       const ref = a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined;
-      return { key: r.key, cost: r.cost, rank: r.rank, n, ref, make: () => atkCard(ctx, a) };
+      return { key: r.key, cost: r.cost, rank: r.rank, n, ref, on: a.kind === 'spell' && !!liveNow(ctx, a.with), make: () => atkCard(ctx, a) };
     }
-    if (r.kind === 'spell') return { key: r.key, cost: r.cost, rank: r.rank, n: r.rec.n, ref: `spell:${r.rec.id}`, make: () => moreCard(ctx, { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost }) };
+    if (r.kind === 'spell') return { key: r.key, cost: r.cost, rank: r.rank, n: r.rec.n, ref: `spell:${r.rec.id}`, on: !!liveNow(ctx, r.rec.id), make: () => moreCard(ctx, { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost }) };
     if (r.kind === 'basic') return { key: r.key, cost: r.cost, rank: r.rank, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) };
     // умение: в блоке класса — плитка блока (та же общая плитка), в полях по цене хода — кнопка вещи
-    return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
+    return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), on: !!(liveNow(ctx, r.act.id) || (r.act.spell && liveNow(ctx, r.act.spell))), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
   };
   /** @param {import('../../core/places.js').PlaceList} l */
   // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
@@ -312,6 +312,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
   const fld = k === 'cls' ? f.cls : /** @type {any} */ (f)[k];
   if (!fld) return;
   const shown = Math.min(fld.items.length, ctx.ui.shown?.[k] ?? fld.items.length);
+  // порядок тот же, что на «Бое»: действующее там не прячется
+  fld.items = keepLit(fld.items, shown);
   const on = fld.items.slice(0, shown).map((x) => x.key);
   // выбрано раньше, но на «Бое» не видно (экран стал теснее): говорим и предлагаем место
   const lost = fld.picked ? fld.items.slice(shown) : [];
@@ -2381,7 +2383,7 @@ function atkTile(ctx, a) {
     kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
     // выстрелы в магазине: те же заряды, что на плитке самой вещи
     res: st?.res || (a.mag ? { id: 'item-charges', r: ctx.sheet.charges?.[a.uid] } : null), race: st?.race,
-    pay: st?.pay || [],
+    pay: st?.pay || [], live: st?.live, mat: st?.mat,
     conc: a.kind === 'spell' && !!ctx.rules.spells.get(a.with)?.conc,
     // на враге стоит метка, и этому удару она помогает: флажок, как на самой метке
     flag: flagFor(ctx, a) || undefined,

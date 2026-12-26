@@ -187,6 +187,7 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <link rel="stylesheet" href="../../engine/ui/party.css">
   <link rel="stylesheet" href="../../engine/ui/magic.css">
   <link rel="stylesheet" href="../../engine/ui/magic2.css">
+  <link rel="stylesheet" href="../../engine/ui/glass.css">
   <link rel="stylesheet" href="../../engine/ui/now.css">
   <link rel="stylesheet" href="../../engine/ui/feature.css">
   <link rel="stylesheet" href="../../engine/ui/own.css">

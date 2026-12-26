@@ -41,6 +41,7 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { mountPanelLive } from './live/panel.js';
+import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
@@ -520,6 +521,7 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
+        glass.take(j.hero, cmd.t === 'undo');
         opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
@@ -705,6 +707,8 @@ export function mountSheet(root, opts) {
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   const live = mountLive(app, { free, rules, effects: EFFECTS });
+  // действует и кончилось: материал внутри плитки (live/glass.js)
+  const glass = mountGlass(app);
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
     rules, wide: () => !!wide(),
@@ -723,6 +727,7 @@ export function mountSheet(root, opts) {
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
+    glass.take(j.hero);
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';

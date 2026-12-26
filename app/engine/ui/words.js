@@ -43,6 +43,22 @@ export const SPAN_WORDS = /** @type {Record<string, string>} */ ({
   inst: 'мгновенно',
 });
 
+/**
+ * Сколько ещё действует, для плитки, коротко: в бою до минуты раундами, дальше минутами и часами.
+ * @param {string | undefined} left остаток из ядра (act.left) @param {boolean} fight идёт бой
+ */
+export function leftSay(left, fight) {
+  const m = /^(?:upto )?(\d+) (round|min|h|d)$/.exec(left || '');
+  if (!m) return { 'next-turn-end': 'ещё ход', 'turn-end': 'до конца хода', roll: 'ждёт броска' }[/** @type {'roll'} */ (left)] || 'действует';
+  if (m[0] === '1 round') return 'до вашего хода';
+  if (fight && m[0] === '1 min') return 'ещё 10 раундов';
+  // точность не нужна: после первого же раунда боя «8 часов» не превращаются в «479 минут»
+  let n = Number(m[1]), k = m[2];
+  if (k === 'round' && n > 10) { n = Math.ceil(n / 10); k = 'min'; }
+  if (k === 'min' && n > 90) { n = Math.round(n / 60); k = 'h'; }
+  return `ещё ${span(`${n} ${k}`)}`;
+}
+
 /** «1 min», «upto 1 h», «10 min» → «1 минута», «до 1 часа», «10 минут». @param {string} t */
 export function span(t) {
   t = String(t ?? '');
