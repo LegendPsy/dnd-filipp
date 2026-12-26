@@ -237,18 +237,25 @@ export const cavalcade = timed((w) => {
 
 // ── ЛУНА ──
 
-/** @type {Way} */
-export const moonGift = timed((w) => {
+/** @param {MoonGift} o @returns {Way} */
+const moonGift = (o) => timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, H = above(w, 78 * k), r = 25 * k, ARC = [0, 1280], TIDE = [260, 700], FALL = [820, 1040], ms = 1360, do1 = once(), up = (/** @type {number} */ t) => both(part(t, 0, 420)) * (1 - both(part(t, 980, ARC[1])));
   return { ms, begin() { ride(w, me.el, 100, ms - 40, (t) => { const q = swell(t, 120, 560, 840, 1160), h = Math.sin(part(t, FALL[1], FALL[1] + 200) * Math.PI); return { transform: pose(0, -4 * k * q + 4 * h, 0, 1 + .01 * q, 1 + .05 * q - .06 * h), filter: `brightness(${(1 + .15 * q + .35 * h).toFixed(2)})` }; }, 44); }, step(t) {
     const q = over(t, ARC), x = me.x + mix(-.5, .5, both(q)) * me.w * 1.05, z = up(t), y = me.t + r * 1.2 - (H + r * .4) * z, tide = both(over(t, TIDE)) * (1 - both(part(t, 760, 940)));
-    F.light(lo, x, y, 100 * k, .42 * z, '200, 216, 255'); behind(w, g, [me], () => { g.beginPath(); g.rect(v.l, v.t - 60, v.w, me.t + me.h * .5 - v.t + 60); g.clip(); at(g, x, y, mix(-.3, .3, q), 1, 1, () => moon(g, r, 0)); });
+    F.light(lo, x, y, 100 * k, .42 * z, o.glow); behind(w, g, [me], () => { g.beginPath(); g.rect(v.l, v.t - 60, v.w, me.t + me.h * .5 - v.t + 60); g.clip(); at(g, x, y, mix(-o.rock, o.rock, q), 1, 1, () => moon(g, r, o.phase)); });
     // прилив: верх плитки тянется к луне серебром, гребень идёт за ней
-    if (tide > .01) { const top = me.t - tide * Math.max(16 * k, (me.t - y - r) * .82), W = me.w * .5; g.beginPath(); g.moveTo(me.l, me.t + 3); for (let i = 0; i <= 30; i++) { const u = i / 30, X = mix(me.l, me.l + me.w, u), d = (X - x) / (W * .5); g.lineTo(X, mix(me.t, top, Math.exp(-d * d)) + Math.sin(u * 14 + t / 70) * 1.6 * k * tide); } g.lineTo(me.l + me.w, me.t + 3); g.closePath(); const l = g.createLinearGradient(0, top, 0, me.t); l.addColorStop(0, '#ffffff'); l.addColorStop(.5, '#c2d2f6'); l.addColorStop(1, 'rgba(120, 142, 200, .7)'); ink(g, l, 1.5, 'rgba(76, 91, 140, .9)'); if (often(.8)) F.spark(x + rnd(-8, 8), top, rnd(-20, 20), rnd(-60, -20), 'ice', { life: rnd(.2, .4), fall: 140 }); }
-    const f = over(t, FALL); if (t > 700 && f < 1) { const yy = mix(me.t - Math.max(24 * k, (H - r) * .55), me.t + 4, inn(f, 2)), b = spring(part(t, 700, 820)), dx = me.x + 6 * k; at(g, dx, yy, 0, b * (1 - .15 * f), b * (1 + .3 * f), () => { const R = 9.5 * k; g.beginPath(); g.moveTo(0, -R * 1.7); g.bezierCurveTo(R * .5, -R * .8, R, -R * .3, R, R * .15); g.arc(0, R * .15, R, 0, Math.PI); g.bezierCurveTo(-R, -R * .3, -R * .5, -R * .8, 0, -R * 1.7); g.closePath(); const l = g.createLinearGradient(-R, -R, R, R); l.addColorStop(0, '#ffffff'); l.addColorStop(.5, '#8fd4ff'); l.addColorStop(1, '#3f7fd0'); ink(g, l, 1.6, '#1f3c6e'); g.beginPath(); g.ellipse(-R * .35, -R * .1, R * .18, R * .34, .3, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); }); }
+    if (tide > .01) { const top = me.t - tide * Math.max(16 * k, (me.t - y - r) * .82), W = me.w * .5; g.beginPath(); g.moveTo(me.l, me.t + 3); for (let i = 0; i <= 30; i++) { const u = i / 30, X = mix(me.l, me.l + me.w, u), d = (X - x) / (W * .5); g.lineTo(X, mix(me.t, top, o.crest(d)) + Math.sin(u * 14 + t / 70) * 1.6 * k * tide); } g.lineTo(me.l + me.w, me.t + 3); g.closePath(); const l = g.createLinearGradient(0, top, 0, me.t); o.tide.forEach((c, i) => l.addColorStop(i / 2, c)); ink(g, l, 1.5, 'rgba(76, 91, 140, .9)'); if (often(.8)) F.spark(x + rnd(-8, 8), top, rnd(-20, 20), rnd(-60, -20), 'ice', { life: rnd(.2, .4), fall: 140 }); }
+    const f = over(t, FALL); if (t > 700 && f < 1) { const yy = mix(me.t - Math.max(24 * k, (H - r) * .55), me.t + 4, inn(f, 2)), b = spring(part(t, 700, 820)), dx = me.x + 6 * k; at(g, dx, yy, 0, b * (1 - .15 * f), b * (1 + .3 * f), () => { const R = 9.5 * k; g.beginPath(); g.moveTo(0, -R * 1.7); g.bezierCurveTo(R * .5, -R * .8, R, -R * .3, R, R * .15); g.arc(0, R * .15, R, 0, Math.PI); g.bezierCurveTo(-R, -R * .3, -R * .5, -R * .8, 0, -R * 1.7); g.closePath(); const l = g.createLinearGradient(-R, -R, R, R); o.drop.forEach((c, i) => l.addColorStop(i / 2, c)); ink(g, l, 1.6, o.edge); g.beginPath(); g.ellipse(-R * .35, -R * .1, R * .18, R * .34, .3, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); }); }
     if (f >= 1) do1('in', () => { burst(w, me.x + 6 * k, me.t + 4, 22, 'mana', 230); shove(S, me, { push: 5, far: 90, list: rest(w) }); });
   } };
 });
+/** Луна и её прилив: фаза, качание, сияние, цвета гребня и капли, форма гребня. @typedef {{phase: number, rock: number, glow: string, tide: string[], drop: string[], edge: string, crest: (d: number) => number}} MoonGift */
+// полная тянет один высокий серебряный гребень
+export const giftFull = moonGift({ phase: 0, rock: .3, glow: '200, 216, 255', tide: ['#ffffff', '#c2d2f6', 'rgba(120, 142, 200, .7)'], drop: ['#ffffff', '#8fd4ff', '#3f7fd0'], edge: '#1f3c6e', crest: (d) => Math.exp(-d * d) });
+// новой не видно, горит один ободок: под ней поднимается сама ночь, широкой волной
+export const giftNew = moonGift({ phase: 1, rock: .1, glow: '128, 112, 214', tide: ['#a99be8', '#4b3f8e', 'rgba(30, 25, 68, .8)'], drop: ['#d9d0ff', '#7a68d6', '#33286e'], edge: '#1a1440', crest: (d) => Math.exp(-d * d * .35) });
+// месяц качается лодкой, вода встаёт к обоим его рогам
+export const giftCrescent = moonGift({ phase: .68, rock: .85, glow: '178, 226, 238', tide: ['#f4ffff', '#a6dbe2', 'rgba(82, 136, 160, .7)'], drop: ['#ffffff', '#a5ecdf', '#3a94a0'], edge: '#17494f', crest: (d) => Math.max(Math.exp(-((d - .85) ** 2) * 5), Math.exp(-((d + .85) ** 2) * 5)) });
 
 /** @type {Way} */
 export const eclipse = timed((w) => {
@@ -286,5 +293,5 @@ export const crescentRide = timed((w) => {
 export const FAR = {
   'telepathic-speech': [mindSpeech, 1540], 'revelation-sight': [eyeStalks, 1540], 'revelation-fly': [jellyFly, 1660], 'revelation-swim': [gillSwim, 1680], 'revelation-slick': [slickBody, 1660],
   'restore-balance': [evenScales, 1450], 'bastion-of-law': [bastion, 1700], 'trance-of-order': [orderTrance, 1440], 'clockwork-cavalcade': [cavalcade, 1700],
-  'lunar-boons-full': [moonGift, 1360], 'lunar-boons-new': [moonGift, 1360], 'lunar-boons-crescent': [moonGift, 1360], 'lunar-phenomenon-new': [eclipse, 1400], 'lunar-phenomenon-crescent': [crescentRide, 1490],
+  'lunar-boons-full': [giftFull, 1360], 'lunar-boons-new': [giftNew, 1360], 'lunar-boons-crescent': [giftCrescent, 1360], 'lunar-phenomenon-new': [eclipse, 1400], 'lunar-phenomenon-crescent': [crescentRide, 1490],
 };

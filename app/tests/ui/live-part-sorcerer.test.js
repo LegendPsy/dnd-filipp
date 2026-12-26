@@ -38,16 +38,15 @@ const PRESS = [
 const RIDE = [
   ['elemental-affinity-res', DRAGON, 'fireball', ['[data-with="elemental-affinity-res"]', '^Бросить урон', '^Готово']],
   ['lunar-boons-full', MOON, 'dispel-magic', [USE, '[data-with="quickened"]', '[data-with="lunar-boons-full"]', '.slot-tile'], 'full'],
+  ['lunar-boons-new', MOON, 'blight', ['[data-with="quickened"]', '[data-with="lunar-boons-new"]', '^Бросить урон', '^Готово'], 'new'],
+  ['lunar-boons-crescent', MOON, 'erupting-earth', ['[data-with="quickened"]', '[data-with="lunar-boons-crescent"]', '^Бросить урон', '^Готово'], 'crescent'],
 ];
-/** Та же луна, что в полнолуние. */
-const SAME = ['lunar-boons-new', 'lunar-boons-crescent'];
 
 const all = { ...scenes.HOLDS, ...scenes.WAYS };
 testPart({ name: 'умения чародея', mats, jobs: 4, scenes: { WAYS: Object.fromEntries(TILES.map(([id]) => [id, all[id]])) }, uses: TILES });
 
 test('умения чародея: каждая сцена где-нибудь проверена', () => {
-  assert.deepEqual([...TILES.map((x) => x[0]), ...PRESS.map((x) => x[0]), ...RIDE.map((x) => x[0]), ...SAME].sort(), Object.keys(all).sort());
-  for (const id of SAME) assert.equal(scenes.WAYS[id][0], scenes.WAYS['lunar-boons-full'][0]);
+  assert.deepEqual([...TILES.map((x) => x[0]), ...PRESS.map((x) => x[0]), ...RIDE.map((x) => x[0])].sort(), Object.keys(all).sort());
 });
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -83,12 +82,13 @@ async function press(hero, tile, keys, o, wide) {
   for (const k of keys) await tap(page, k);
   return { ctx, page, errors };
 }
-/** Чародейка красного дракона, которая знает «Огненный шар». */
-const red = () => { const h = sorc(DRAGON)(); h.build.lv[0].picks = { ...h.build.lv[0].picks, 'draconic-ancestor': 'red' }; h.build.lv[4].picks = { ...h.build.lv[4].picks, 'sorcerer-spells': ['fireball'] }; return h; };
+/** Чародейка, которая знает и эти заклинания. @param {() => any} who @param {Record<number, any>} picks */
+const knows = (who, picks) => () => { const h = who(); for (const [n, p] of Object.entries(picks)) h.build.lv[n].picks = { ...h.build.lv[n].picks, ...p }; return h; };
+const red = knows(sorc(DRAGON), { 0: { 'draconic-ancestor': 'red' }, 4: { 'sorcerer-spells': ['fireball'] } });
 /** @type {[string, () => any, string, string[]][]} */
 const JOBS = [
   ...PRESS.map(([id, sub, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sorc(sub, phase), `[data-act="${id}"]`, keys])),
-  ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : sorc(sub, phase), `[data-spell="${spell}"]`, keys])),
+  ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : knows(sorc(sub, phase), { 4: { 'sorcerer-spells': ['erupting-earth'] }, 6: { 'sorcerer-spells': ['blight'] } }), `[data-spell="${spell}"]`, keys])),
   // сцена прежняя (live/fate.js), но на планшете рядом с «Умениями» нет строки «Луна», и она молчала
   ['lunar-empowerment-light', sorc(MOON, 'full'), '[data-act="lunar-empowerment-light"]', [USE]],
 ];
@@ -98,7 +98,8 @@ const SCREENS = /** @type {[string, any, string?][]} */ ([
 ]);
 for (const [say, o, wide] of SCREENS) for (const [id, who, tile, keys] of JOBS) test(`умения чародея: «${id}» нажали в правой шторке, играет на ${say}`, async () => {
   const { ctx, page, errors } = await press(who(), tile, keys, o, wide);
-  await plays(page, id);
+  // именно своя сцена, а не общее «действие кончилось»
+  assert.match(await plays(page, id), id === 'lunar-empowerment-light' ? /^fate\.light/ : /^tile\.deed|\|\w/, id);
   assert.deepEqual(errors, [], id);
   await ctx.close();
 });
