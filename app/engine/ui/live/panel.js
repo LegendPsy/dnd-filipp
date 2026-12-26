@@ -46,7 +46,8 @@ export const counts = (cmd, rules) => {
   if (holdsLife(cmd, rules)) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
+  // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
+  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
@@ -78,11 +79,12 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 /** Дело со своей сценой сделано, и делать его больше нечем: плитка ушла отовсюду. @param {Face} b @param {any} cmd */
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
-/** Что выбрали, когда начали держать (очаровать или испугать). Кого позвали, помнит не действие, а сама команда: её выбор тоже берём.
+/** Что выбрали, когда начали держать (очаровать или испугать): своё помнит действие, остальное сказала сама команда; кого призвали, помнит само существо.
  * @param {Face} f @param {string} id @param {any[]} cmds @returns {any} */
 export const held = (f, id, cmds) => {
   const kept = acts(f).find((x) => x.id === id)?.opts, said = [...cmds].reverse().find((c) => c.spell === id || c.act === id)?.opts;
-  return kept && said ? { ...said, ...kept } : kept || said;
+  const who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id).map((x) => x.id);
+  return kept || said || who.length ? { ...said, ...kept, ...(who.length ? { creature: who } : null) } : undefined;
 };
 /** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
 export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
@@ -335,6 +337,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   return {
     /** Событие досталось шторке: на листе его не повторять. */
     get owns() { return !!cur; },
+    /** Начали держать, и сцена идёт в шторке: она сама показывает смену обличья, лист рядом не переворачивать. */
+    get holds() { return cur?.d.kind === 'hold'; },
     /** Закрыть шторку, когда сыграет. @param {() => void} f */
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */

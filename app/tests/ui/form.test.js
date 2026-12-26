@@ -143,11 +143,11 @@ test('облик уходит на виду при любом выходе: хи
   await ctx.close();
 });
 
-test('облик без шкуры (огненный элементаль) переворачивает лист', async () => {
+test('облик без шкуры (огненный элементаль) уходит своей сценой, лист не переворачивается', async () => {
   const { ctx, page, errors } = await open(shaped(DRUID14, 'fire-elemental', 'wild-shape'));
   await watchTurn(page);
   await leaveShape(page);
-  assert.deepEqual((await turnsOf(page)).map((/** @type {any} */ x) => [x.t, x.n]), [['up', 'Огненный элементаль'], ['down', 'Тестовый друид']]);
+  assert.deepEqual(await turnsOf(page), [{ fx: 'form.elseOff', n: 'Тестовый друид', open: 0 }]);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
