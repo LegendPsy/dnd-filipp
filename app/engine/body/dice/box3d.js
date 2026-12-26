@@ -217,7 +217,7 @@ export function createTray3d(canvas, opts = {}) {
   uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform float uTexel; uniform float uShade; uniform float uInkA;
+  uniform float uTexel; uniform float uShade; uniform highp sampler2D uDepth; uniform float uSoft; uniform float uInkA;
   out vec4 o;
   float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
   float ns(vec3 x){
@@ -246,10 +246,29 @@ export function createTray3d(canvas, opts = {}) {
       s += texture(uShadow, vec3(p.xy + vec2(float(i),float(j))*uTexel*1.3, p.z - 0.0012));
     return s / 9.0;
   }
+  // тень на листе: лампа широкая, поэтому край тем мягче, чем выше кубик над листом (Алексей 2026-12-26: чёрное пятно
+  // с резким краем поверх плиток некрасиво). Сначала узнаём, высоко ли то, что заслоняет, потом размываем на столько.
+  float softShadow(){
+    vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
+    float n = 0.0, gap = 0.0;
+    for (int i = 0; i < 12; i++) {
+      float a = float(i) * 2.39996;
+      float h = p.z - textureLod(uDepth, p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 12.0) * uSoft, 0.0).r;
+      if (h > 0.0012) { n += 1.0; gap += h; }
+    }
+    if (n < 0.5) return 1.0;
+    float w = clamp(gap / n * 0.9, uTexel * 2.0, uSoft);
+    float s = 0.0;
+    for (int i = 0; i < 24; i++) {
+      float a = float(i) * 2.39996;
+      s += textureLod(uShadow, vec3(p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 24.0) * w, p.z - 0.0012), 0.0);
+    }
+    return s / 24.0;
+  }
   void main(){
     vec3 N = normalize(vN);
     float d = max(dot(N, uLight), 0.0);
-    float sh = shadow();
+    float sh = uMode == 4 ? softShadow() : shadow();
     vec3 V = normalize(uEye - vW);
     vec3 Hv = normalize(uLight + V);
     if (uMode == 1) {
@@ -321,7 +340,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -333,6 +352,14 @@ export function createTray3d(canvas, opts = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    // та же карта вторым входом, без сравнения: по ней видно, как высоко над листом кубик
+    const deep = gl.createSampler();
+    gl.samplerParameteri(deep, gl.TEXTURE_COMPARE_MODE, gl.NONE);
+    gl.samplerParameteri(deep, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.samplerParameteri(deep, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.samplerParameteri(deep, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.samplerParameteri(deep, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindSampler(2, deep);
     const shFb = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER, shFb);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shTex, 0);
@@ -2120,6 +2147,10 @@ export function createTray3d(canvas, opts = {}) {
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, shTex);
     gl.uniform1i(U.uShadow, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, shTex);
+    gl.uniform1i(U.uDepth, 2);
+    gl.uniform1f(U.uSoft, 0.05);
     gl.uniform1i(U.uTex, 0);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniformMatrix4fv(U.uModel, false, TRAY);
