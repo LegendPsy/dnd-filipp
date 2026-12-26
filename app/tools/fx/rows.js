@@ -88,6 +88,20 @@ const unseen = (a) => {
   return w.length && w.every((x) => x === 'hit' || AROUND.includes(x)) ? `лист об этом не знает: ${WORDS.when(w).replace(/ \([^)]*\)/g, '')}, а нажать это умение нельзя` : '';
 };
 
+/** Дело что-то тратит: действие, реакцию, время, ячейку, запас, число использований. @param {any} a */
+const spends = (a) => !/^(free|auto)?$/.test(a.cost || '') || !!a.pay || !!a.use || !!a.less || a.hook === 'portent' || !!a.payAlt;
+/** Бесплатная добавка: ничего не тратит и только прибавляет условие к броску или заклинанию («луч ещё и отталкивает»). Алексей
+ * 2026-12-26: такое остаётся фантазии игрока. Не добавка: то, что включается на герое и держится; призыв; строка волны магии;
+ * первый удар заклинания, за который уже отдана ячейка (кара, взрыв знака). @param {any} a @param {any} rec @param {string} sec */
+function addOn(a, rec, sec) {
+  if (spends(a) || a.summon || a.lo !== undefined) return false;
+  if (a.eff && !list(a.when).some((/** @type {string} */ w) => /hit|crit|miss/.test(w))) return false;
+  if (sec === 'spell' && a.cost === 'auto' && list(a.when).includes('my-hit')) return false;
+  if (sec === 'spell' && !list(rec.dmg).length && !rec.hit && !rec.atk) { const hits = actsOf(rec).filter((/** @type {any} */ x) => list(x.dmg).length || (x.cost === 'auto' && x.when === 'my-hit')); return hits[0]?.id !== a.id; }
+  return true;
+}
+const EXTRA = 'бесплатная добавка, ничего не тратит: играет сам удар, бросок или заклинание, остальное дорисует игрок';
+
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
@@ -143,6 +157,9 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     const beats = beatsOf(a, n, rules), blind = unseen(a);
     if (blind) return row({ ...common, beats: [], need: 'no', why: blind });
+    // нарисованное и одобренное не трогаем
+    const drawn = beats.every(([, s]) => s === 'own') || WAIT.has(a.id);
+    if (!drawn && !(sec === 'item' && ownItem(rec)) && addOn(a, rec, sec)) return row({ ...common, beats: [], need: 'event', why: EXTRA });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     // вещи: особенным свой рисунок, остальным один на род дела (items.js)
     const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
@@ -169,11 +186,13 @@ function quiet(rec, key, sec, grp, src) {
   const extra = WORDS.extra[rec.id];
   if (extra) return row({ ...base, about: extra[1], beats: [[extra[0], extra[2] || 'none']], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
   const dice = keys.find((x) => DICE_MOD.test(x));
-  if (dice) return row({ ...base, about: 'меняет сам бросок', beats: [['change', changeNow(dice === 'd20.reroll1' ? 'reroll1' : dice === 'dmg.reroll' ? 'dmg.reroll' : rec.id, 're')]], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
+  const redo = dice && changeNow(dice === 'd20.reroll1' ? 'reroll1' : dice === 'dmg.reroll' ? 'dmg.reroll' : rec.id, 're');
+  if (redo === 'own') return row({ ...base, about: 'меняет сам бросок', beats: [['change', 'own']], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
+  if (dice) return row({ ...base, beats: [], need: 'no', why: 'меняет кубики само, ничего не тратит: хватает самих кубиков' });
   if (keys.includes('unarmed.die')) return row({ ...base, about: 'бьёт своим телом, а не оружием', beats: [['roll', rollNow([rec.id])]], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
   if (keys.includes('speed.fly')) return row({ ...base, beats: [], need: 'no', why: 'лист не знает, когда вы взлетели: кнопки нет, крылья работают числом скорости' });
   if (keys.some((x) => BACK_MOD.test(x))) return row({ ...base, about: 'запас вернулся в начале боя', beats: [['back', 'none']], need: 'event', why: 'играет событие «Запас вернулся»' });
-  if (keys.some((x) => GUARD_MOD.test(x))) return row({ ...base, beats: [], need: 'event', why: 'играют события «Сопротивление», «Иммунитет» и отказ, когда состояние не действует' });
+  if (keys.some((x) => GUARD_MOD.test(x))) return row({ ...base, beats: [], need: 'event', why: 'работает само, ничего не тратит: играет рана по итоговому урону' });
   if (rec.modes) return row({ ...base, beats: [], need: 'event', why: 'играет событие «Выбран режим»' });
   if (rec.spells) return row({ ...base, beats: [], need: 'no', why: 'даёт заклинания, эффект у них самих' });
   if (rec.choose) return row({ ...base, beats: [], need: 'no', why: 'выбор при создании или на новом уровне, эффект у того, что выбрано' });
@@ -200,7 +219,7 @@ export function fxRows(bundle, rules) {
     if (r.kind === 'spell') {
       const beats = beatsOf(rec, rec.n, rules, true);
       out.push(row({ k: r.key, sec: 'spell', grp: rec.lvl ? `${rec.lvl} круг` : 'Заговоры', n: rec.n, about: aboutOf({ ...rec, cost: '' }), beats, need: 'own', draw: r.key, glass: glassOf(rec, true) }));
-      out.push(...actRows({ n: rec.n, eff: rec.eff, on: rec.on }, r.key, 'spell', rec.lvl ? `${rec.lvl} круг` : 'Заговоры', rec.n, rules));
+      out.push(...actRows({ n: rec.n, dmg: rec.dmg, atk: rec.atk, eff: rec.eff, on: rec.on }, r.key, 'spell', rec.lvl ? `${rec.lvl} круг` : 'Заговоры', rec.n, rules));
     } else if (r.kind === 'class' || r.kind === 'subclass') {
       out.push(row({ k: r.key, sec: r.kind === 'class' ? 'class' : 'sub', grp: rec.n, n: r.kind === 'class' ? `Класс: ${rec.n}` : `Подкласс: ${rec.n}`, beats: [], need: 'event', why: 'выбор играет в окне создания героя и нового уровня' }));
     } else if (/^(classFeature|subclassFeature|option|feat|background|race|subrace)$/.test(r.kind)) {

@@ -64,15 +64,20 @@ test('список эффектов: чего лист не знает, то и 
   const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`));
   for (const id of ['long-death-touch', 'natures-sanctuary', 'assassinate-crit']) assert.match(by(id)?.why || '', /не знает/, id);
   // а это лист знает: вы записали вид урона, нажали «Мимо», попали сами
-  for (const k of ['ev:hit-res', 'roll:miss']) assert.equal(rows.find((r) => r.k === k)?.need, 'own', k);
-  assert.equal(by('eldritch-strike')?.need, 'own');
+  for (const k of ['ev:hit-less', 'roll:miss']) assert.equal(rows.find((r) => r.k === k)?.need, 'own', k);
+});
+
+test('список эффектов: бесплатная добавка остаётся фантазии игрока, трата играет', () => {
+  // Алексей 2026-12-26: «если это не отдельное действие, а просто условие… тогда не надо», «которая тратит ресурс или действие… добавляем»
+  const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`) || r.k.endsWith(`/${id}`));
+  for (const id of ['repelling-blast', 'open-hand-push', 'eldritch-strike', 'melfs-acid-arrow-burn', 'slasher-slow']) assert.match(by(id)?.need || '', /no|event/, id);
+  for (const id of ['divine-smite', 'searing-smite-hit', 'stunning-strike', 'reckless-attack', 'glyph-of-warding-blast']) assert.equal(by(id)?.need, 'own', id);
 });
 
 test('список эффектов: тот же итог другим способом — другой рисунок', () => {
   const draws = (/** @type {string} */ n) => new Set(rows.filter((r) => r.n === n && r.draw?.startsWith('act:')).map((r) => r.draw));
   assert.ok(draws('Плащ теней').size > 1, '«Плащ теней» жреца и монаха рисуются по-разному');
   assert.ok(draws('Рывок').size > 1, 'рывок плута и рывок варвара — разные способы');
-  assert.equal(draws('Увёртливость').size, 1, 'увёртливость у всех одна');
 });
 
 test('список эффектов: вещи рисуются по роду дела, свой рисунок только у особенных', () => {
