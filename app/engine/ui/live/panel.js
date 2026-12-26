@@ -36,7 +36,7 @@ const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act || []).filter((x) => x.src !== 'other');
 
-/** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо), а не бьют: в окне броска у него рисунка нет, своя сцена
+/** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо, облик ужаса), а не бьют: в окне броска у него рисунка нет, своя сцена
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);

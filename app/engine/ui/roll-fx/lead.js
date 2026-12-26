@@ -45,6 +45,12 @@ export function leadD20(e, spec, active) {
 }
 
 /**
+ * Первым до броска выбрали прибавку-число (убийца врагов): кости у неё нет, свой рисунок бьёт в лёгший кубик.
+ * @param {any} spec @param {(id: string) => boolean} has есть ли у умения такой рисунок @returns {string} чей рисунок играть; пусто — ничей
+ */
+export const leadGift = (spec, has) => chosen(spec)[0]?.find(has) || '';
+
+/**
  * Чья прибавка к урону летит со своим рисунком; у броска удар сам по себе играет всегда. @param {any[]} rolls броски одного нажатия @param {any} spec
  * @returns {(e: any) => boolean} играет ли эффект у этого броска
  */

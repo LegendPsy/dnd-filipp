@@ -4,6 +4,7 @@ import * as common from './common-mats.js';
 import * as cantrips from './cantrips-mats.js';
 import * as circle1 from './circle1-mats.js';
 import * as warlock from './warlock-mats.js';
+import * as ranger from './ranger-mats.js';
 import * as druid from './druid-mats.js';
 import * as bard from './bard-mats.js';
 
@@ -14,6 +15,7 @@ export const PARTS = [
   cantrips,
   circle1,
   warlock,
+  ranger,
   druid,
   bard,
 ];

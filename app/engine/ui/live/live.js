@@ -24,6 +24,11 @@ import { warmPuffs } from '../roll-fx/tex.js';
  * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
  */
 
+/** Последние команды игрока, новая первая. @type {any[]} */
+let last = [];
+/** Что сделали n команд назад (0 — только что): броску видно, что было прямо перед ним. @param {number} n */
+export const lately = (n) => last[n];
+
 /**
  * @param {HTMLElement} app @param {{free: () => boolean, rules: any, effects: Effect[]}} o
  */
@@ -65,7 +70,7 @@ export function mountLive(app, { free, rules, effects }) {
 
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
-    did(cmd, rolled) { cmds.push(cmd); dice ||= !!rolled; },
+    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd); dice ||= !!rolled; },
     /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
     play(e) {
       if (!shown || !can()) return;
