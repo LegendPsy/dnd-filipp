@@ -169,8 +169,11 @@ export function shortHint(h) {
 export function fitHints(grid) {
   for (const h of /** @type {NodeListOf<HTMLElement>} */ (grid.querySelectorAll('.ft-card-h'))) {
     shortHint(h);
+    h.classList.remove('is-thin');
     const cut = () => h.scrollWidth > h.clientWidth + 0.5;
     if (!h.textContent?.trim() || !cut()) continue;
+    // на действующей плитке слова жирнее (glass.css) и потому шире: сначала обычной толщиной, смысл из-за жирности не пропадает
+    if (h.closest('.is-lv')) { h.classList.add('is-thin'); if (!cut()) continue; }
     const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
     let ok = false;
     for (const a of alts) {

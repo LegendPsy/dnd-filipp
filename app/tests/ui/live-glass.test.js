@@ -163,6 +163,27 @@ test('ярость и безрассудная атака: живут на св�
   await ctx.close();
 });
 
+test('жирные слова не влезли: остаются обычной толщиной, а не пропадают', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight');
+  const got = await page.evaluate(async () => {
+    const { fitHints } = await import(new URL('../../engine/ui/place.js', location.href).href), g = document.createElement('div');
+    /** @type {HTMLElement} */ (document.querySelector('.sheet')).append(g);
+    const put = (/** @type {number} */ w) => {
+      const c = document.createElement('div'), h = document.createElement('span');
+      c.className = 'ft-card ft-new is-lv'; h.className = 'ft-card-h'; h.textContent = 'Капитан стражи';
+      h.style.cssText = `display:block;width:${w}px;white-space:nowrap;overflow:hidden`;
+      c.append(h); g.append(c);
+      return h;
+    };
+    const wide = (/** @type {string} */ weight) => { const h = put(999), r = document.createRange(); h.style.fontWeight = weight; r.selectNodeContents(h); const w = r.getBoundingClientRect().width; h.parentElement?.remove(); return w; };
+    const thin = Math.ceil(wide('400')), bold = Math.ceil(wide('600'));
+    return [thin, bold + 1].map((w) => { const h = put(w); fitHints(g); fitHints(g); return [h.textContent, getComputedStyle(h).fontWeight]; });
+  });
+  assert.deepEqual(got, [['Капитан стражи', '400'], ['Капитан стражи', '600']]);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 // материалы частей проверяет каждая часть сама: live-part-*.test.js
 test('слова читаются на каждом материале', () => readable(browser, server, [...Object.keys(MATS).filter((id) => !PART_MATS[id]), 'mist']));
 test('спокойные материалы за один шаг меняются незаметно, быстрых немного', () => steady(browser, server, Object.fromEntries([...Object.entries(MATS).filter(([id]) => !PART_MATS[id]), ['mist', MIST]])));
