@@ -4,9 +4,9 @@
 //
 // Эффект последний в списке: у чего есть своё большое событие листа (призыв, облик, отдых, лечение), то и играет.
 
-import { stage, oldParts, holdParts, press, warm, seen } from './kit.js';
+import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, named, standIn, tileFor } from './panel.js';
+import { SCENE, counts, deedOf, gone, named, standIn, tileFor } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -20,15 +20,19 @@ export const deed = {
   when: ({ a, b, cmds, dice, tap, app, rules }) => {
     const cmd = [...cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), pane = cmd && (!dice || counts(cmd, rules)) && a.tab === b.tab ? seen(app, '.sheet-pane') : null, d = pane && deedOf(a, b, cmd);
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
-    if (named(pane, d, a, b, cmd)) return { d };
-    return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap } } : null;
+    const flat = mine(cmd); // облик со своей сценой (облик ужаса): лист под ней не переворачивать
+    // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
+    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat };
+    return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
   pre: ({ app }) => oldParts(app, PARTS),
   post: ({ app, rules }, { d }, was) => {
     const h = holdParts(app, was, PARTS);
     return { drop: h.drop, go: () => {
-      const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', tile = host && tileFor(host, id);
-      if (!host || !tile || !pressed(app, [id])) { h.drop(); return; }
+      const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = host && tileFor(host, id);
+      // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит
+      const tile = own || (host && PART_WAYS[d.id] ? nowRow(app) : null);
+      if (!host || !tile || (own && !pressed(app, [id]))) { h.drop(); return; }
       const S = stage(app, { end: h.drop }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
       // строка «Действует» меняется в тот же миг, что и плитка
       if (now && turn) now.turn = () => { if (!now.on) { turn(); press(S, now.n, .5); warm(S, now.n); } };

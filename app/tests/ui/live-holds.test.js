@@ -32,11 +32,11 @@ const CASTS = [
 ];
 const PLAYS = holdPlays(CASTS);
 
-test('своя сцена есть только у заклинаний с концентрацией, и каждая проверена здесь', () => {
+test('своя сцена есть только у заклинаний и умений с концентрацией, и каждая проверена здесь', () => {
   const rules = makeRules(rules2014());
   // сцены частей проверяет каждая часть сама: live-part-*.test.js
   assert.deepEqual(SCENES.filter((id) => !HOLDS[id]).sort(), CASTS.map((x) => x[0]).sort());
-  for (const id of SCENES) { assert.ok(rules.spells.get(id)?.conc, `${id}: без концентрации`); assert.equal(typeof sceneOf(id, rules), 'function', id); }
+  for (const id of SCENES) { assert.ok(rules.spells.get(id)?.conc || rules.acts.get(id)?.a.eff?.conc, `${id}: без концентрации`); assert.equal(typeof sceneOf(id, rules), 'function', id); }
 });
 
 for (let i = 0; i < 4; i++) test(`сцена играет, прерывается и не оставляет следов (${i + 1} из 4)`, async () => { await playAll(browser, server, PLAYS.filter((_, n) => n % 4 === i)); });

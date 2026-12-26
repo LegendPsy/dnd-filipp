@@ -14,6 +14,7 @@
 import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
 import * as circle1 from './circle1.js';
+import * as warlock from './warlock.js';
 import * as surgeA from './surge-a.js';
 import * as bard from './bard.js';
 import * as surgeB from './surge-b.js';
@@ -24,6 +25,7 @@ export const PARTS = [
   first,
   cantrips,
   circle1,
+  warlock,
   surgeA,
   bard,
   surgeB,

@@ -768,7 +768,8 @@ export function mountSheet(root, opts) {
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd, host) => {
       const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
+      // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём
+      return !!e && ((e.id !== 'ties.focus' && e.id !== 'tile.deed') || a.sheet.look?.key !== b.sheet.look?.key);
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */

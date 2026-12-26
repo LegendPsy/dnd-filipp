@@ -56,7 +56,7 @@ test('умения барда: выступление и сеанс играют
 // нажатие, а не команда ядра: на компьютере выбор заклинания в окне сеанса принимали за нажатую плитку, и сеанс молчал
 for (const [mode, viewport] of /** @type {[string, {width: number, height: number}][]} */ ([['land', { width: 1180, height: 820 }], ['desk', { width: 1366, height: 800 }], ['desk', { width: 1920, height: 1080 }]])) test(`умения барда, ${viewport.width}×${viewport.height}: нажатые плитки играют сами`, async () => {
   for (const [sub, id, keys] of /** @type {[string, string, string[]][]} */ ([['spirits', DEEP[1], ['^Выбрать заклинание', 'Опознание']], ['glamour', DEEP[0], ['^Использовать']], ['glamour', 'mantle-of-majesty', ['^Использовать']]])) {
-    const { ctx, page, errors } = await openAt(browser, server, bardHero(14, sub), 'magic', { viewport, isMobile: false, hasTouch: false });
+    const { ctx, page, errors } = await openAt(browser, server, bardHero(14, sub), mode === 'desk' ? 'gear' : 'magic', { viewport, isMobile: false, hasTouch: false });
     await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
     const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
     await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
