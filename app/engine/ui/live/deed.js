@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, named, tileFor } from './panel.js';
+import { SCENE, counts, deedOf, named, standIn, tileFor } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -25,9 +25,9 @@ export const deed = {
   },
   pre: ({ app }) => oldParts(app, PARTS),
   post: ({ app, rules }, { d }, was) => {
-    const h = holdParts(app, was, PARTS), id = d.pool || d.id;
+    const h = holdParts(app, was, PARTS);
     return { drop: h.drop, go: () => {
-      const host = seen(app, '.sheet-pane'), tile = host && tileFor(host, id);
+      const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', tile = host && tileFor(host, id);
       if (!host || !tile || !pressed(app, [id])) { h.drop(); return; }
       const S = stage(app, { end: h.drop }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
       // строка «Действует» меняется в тот же миг, что и плитка

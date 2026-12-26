@@ -398,8 +398,10 @@ export function liveNow(ctx, id) {
   return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
 }
 
-/** Чьё действие живёт на плитке: само умение или заклинание, которое оно накладывает. @param {any} ctx @param {any} x @param {Tile} t */
-const matId = (ctx, x, t) => (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell : t.id);
+/** Чьё действие живёт на плитке: само умение, то, что оно дало и чему своей плитки нет (рассказанная история), или заклинание, которое оно накладывает.
+ * @param {any} ctx @param {any} x @param {Tile} t */
+const matId = (ctx, x, t) => (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
+  : (ctx.rules?.acts?.get?.(t.id)?.a.eff?.acts || []).find((/** @type {any} */ y) => y.eff?.with === t.id && liveNow(ctx, y.id))?.id || t.id);
 /** Сколько ещё действует, словами плитки; у метки, сосуда гения и своих окон (own.js) своё слово важнее. @param {any} ctx @param {string} id */
 const leftNow = (ctx, id) => leftSay((ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.left, !!ctx.hero.state?.turn);
 
