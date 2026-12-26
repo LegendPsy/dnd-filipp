@@ -235,16 +235,30 @@ const onSheet = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorA
 /** Первый видимый элемент. @param {HTMLElement} app @param {string} q @returns {HTMLElement | null} */
 export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
 
+/**
+ * Где лист говорит «Действует». На «Бое» это строка .ft-now; на компьютере вне боя её нет, то же самое стоит в правой
+ * колонке (wide.js). Эффект, которому нужна эта строка, берёт её отсюда: не нашёл сам — на одном из экранов молчал бы.
+ */
+export const NOW = '.ft-now, .w-hand .nw';
+/** Сама строка, где держат или что действует: в колонке — строка с именем, а не вся колонка. @param {HTMLElement} app @returns {HTMLElement | null} */
+export const nowRow = (app) => seen(app, '.ft-now') || seen(app, '.w-hand .nw-pane[data-grp="hold"]:not(.is-off) .nw-h') || seen(app, '.w-hand .nw-pane:not(.is-off) .nw-h') || seen(app, NOW);
+
 /** @param {Element} n @param {number} i */
 const keyOf = (n, i) => { const d = /** @type {HTMLElement} */ (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
 /** Вид детали без размеров и служебных меток: по нему видно, сменилась ли она. @param {Element} n */
 const faceOf = (n) => n.outerHTML.replace(/<canvas class="lv-gl"[^>]*><\/canvas>/g, '').replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
+/**
+ * Детали листа по запросу. Список «Действует сейчас» в правой колонке держат целиком, поэтому его плитки по отдельности уже
+ * не берут: придержанные дважды, они остались бы пустыми.
+ * @param {HTMLElement} app @param {string} q
+ */
+const partsOf = (app, q) => onSheet(app, q).filter((n) => { const box = n.closest('.w-hand .nw'); return !box || box === n || !box.matches(q); });
 /** Запомнить детали листа до перерисовки. @param {HTMLElement} app @param {string} q @returns {Map<string, Element>} */
 export function oldParts(app, q) {
   /** @type {Record<string, number>} */
   const nth = {};
   const m = new Map();
-  for (const n of onSheet(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; if (n.getClientRects().length) m.set(keyOf(n, nth[c]), n); }
+  for (const n of partsOf(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; if (n.getClientRects().length) m.set(keyOf(n, nth[c]), n); }
   return m;
 }
 /**
@@ -259,7 +273,7 @@ export function holdParts(app, was, q) {
   const each = (f) => {
     /** @type {Record<string, number>} */
     const nth = {};
-    for (const n of onSheet(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; f(n, keyOf(n, nth[c])); }
+    for (const n of partsOf(app, q)) { const c = n.classList[0]; nth[c] = (nth[c] ?? -1) + 1; f(n, keyOf(n, nth[c])); }
   };
   // сама деталь остаётся на месте (её ряд мог бы разложить плитки заново), меняется её нутро и вид
   const dress = (/** @type {Held} */ x, /** @type {HTMLElement} */ n) => { x.n = n; x.mine = [...n.childNodes]; x.cls = n.className; n.replaceChildren(...x.keep); n.className = x.look; };
@@ -268,7 +282,7 @@ export function holdParts(app, was, q) {
     if (!old || old === n || faceOf(old) === faceOf(n)) return;
     // подписи в лотке подбирают по месту, а подбирали их, пока на плитке стояло прежнее: turn() подбирает ещё раз
     /** @type {Held} */
-    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy')); if (box) settle(box); } };
+    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy') || x.n.querySelector('.nw-groups')); if (box) settle(box); } };
     dress(x, n);
     list.push(x);
   });
