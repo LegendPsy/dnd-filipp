@@ -1,5 +1,5 @@
 // @ts-check
-// Рисунки облика для снимков (snap.js, ui/live/shot.js). Сменный облик кладёт на детали картинки из файлов
+// Рисунки облика для снимков (snap.js, ui/live/shot.js). Облик кладёт на детали картинки из файлов
 // (skins/<имя>/img): снимок рисуется сразу, ждать файл ему некогда, поэтому картинки загружены заранее.
 
 /** @type {Map<string, HTMLImageElement>} */
@@ -19,14 +19,13 @@ export function picOf(url) {
   return i.complete && i.naturalWidth ? i : null;
 }
 
-/** Загрузить заранее все картинки надетого облика. Вызывать, когда открыт лист и когда облик сменили. */
+/** Загрузить заранее все картинки облика. Вызывать, когда открыт лист. */
 export function warmPics() {
-  const skin = document.documentElement.dataset.skin;
   // адрес в имени считается от файла, где имя надето: все они лежат рядом с cover.css
   const base = /** @type {HTMLLinkElement | null} */ (document.querySelector('link[href*="engine/ui/cover.css"]'))?.href;
-  if (!skin || !base) return;
+  if (!base) return;
   for (const s of document.styleSheets) {
-    if (!s.href?.includes(`/skins/${skin}/skin.css`)) continue;
-    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/[^"')]+)\1\)/g)) picOf(new URL(m[2], base).href);
+    if (!/\/skins\/[^/]+\/skin\.css/.test(s.href || '')) continue;
+    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/\.\.\/skins\/[^"')]+)\1\)/g)) picOf(new URL(m[2], base).href);
   }
 }

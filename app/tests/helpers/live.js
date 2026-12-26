@@ -44,7 +44,8 @@ export const play = (page, act) => page.evaluate((list) => {
 
 /** Что видно на листе: слова, числа, спрятанное. @param {import('playwright').Page} page */
 export const face = (page) => page.evaluate(() => ({
-  text: [...document.querySelectorAll('.sheet-pane, .tabbar')].map((x) => /** @type {HTMLElement} */ (x).innerText.replace(/\u00ad/g, '').replace(/\s+/g, ' ')).join('|'),
+  // в правой колонке читаем и закрытые рассказы: какой из них открыт, зависит от того, что наложили последним
+  text: [...document.querySelectorAll('.sheet-pane, .tabbar, .w-hand')].map((x) => (x.matches('.w-hand') ? x.textContent || '' : /** @type {HTMLElement} */ (x).innerText).replace(/\u00ad/g, '').replace(/\s+/g, ' ')).join('|'),
   hp: /** @type {HTMLElement | null} */ (document.querySelector('.hp-fill'))?.style.width,
   left: document.querySelectorAll('.live-fx, .live-old, .live-nest').length,
   hidden: [...document.querySelectorAll('.sheet-pane *, .tabbar *')].filter((x) => { const s = /** @type {HTMLElement} */ (x).style; return s?.visibility === 'hidden' || s?.opacity === '0'; }).map((x) => String(x.getAttribute('class'))),
@@ -93,7 +94,32 @@ export async function playAll(browser, server, plays) {
     await page.evaluate(() => document.querySelector('.sheet-pane')?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
     await still(page);
     assert.deepEqual(await face(page), await fresh(page), `${n}: прервали посередине — лист не тот`);
+    await onWide(page, id, act, n);
     assert.deepEqual(errors, [], n);
     await ctx.close();
+  }
+}
+
+/** Планшет лёжа и компьютер: лист там лежит страницами, и нужной детали может не быть. @type {[string, number, number][]} */
+const WIDE = [['land', 1180, 820], ['desk', 1440, 900]];
+/**
+ * То же дело на широких экранах: эффект взялся, правда играет и убирает за собой. Сцена, которой не хватило детали листа,
+ * уходит молча (12-26 так на компьютере молчали все заклинания с концентрацией), и видно это только здесь.
+ * @param {import('playwright').Page} page @param {string} id @param {any[]} act @param {string} n
+ */
+async function onWide(page, id, act, n) {
+  for (const [mode, width, height] of WIDE) {
+    await play(page, [{ t: 'undo' }]);
+    await page.setViewportSize({ width, height });
+    await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
+    await still(page);
+    await page.waitForTimeout(200);
+    const at = `${n}, экран ${width}×${height}`;
+    assert.equal(await play(page, act), id, `${at}: взялся не тот эффект`);
+    await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => assert.fail(`${at}: эффект молчит, на листе нет того, что он ищет`));
+    await still(page);
+    const end = await face(page);
+    assert.equal(end.left, 0, `${at}: слой не убран`);
+    assert.deepEqual(end, await fresh(page), `${at}: доиграл — лист не тот`);
   }
 }

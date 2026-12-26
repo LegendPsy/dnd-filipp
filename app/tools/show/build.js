@@ -87,7 +87,7 @@ export function dress(dir, rules) {
   // порядок стилей берётся из самого приложения: переставили там — переставится и здесь
   const files = [...readFileSync(join(APP, 'index.html'), 'utf8').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
   let all = '', green = '';
-  for (const f of files) { const t = css(f, dir); all += `/* ${f} */\n${t}\n`; green += /skins\/(base|glass)\//.test(f) ? loud(t) : t; }
+  for (const f of files) { const t = css(f, dir); all += `/* ${f} */\n${t}\n`; green += /skins\/(base|cut)\//.test(f) ? loud(t) : t; }
   all += rules.join('\n'); green += rules.join('\n');
   writeFileSync(join(dir, 'app.css'), asPhone(all));
   writeFileSync(join(dir, 'loud.css'), asPhone(green));
