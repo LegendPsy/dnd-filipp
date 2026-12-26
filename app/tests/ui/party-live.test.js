@@ -64,7 +64,7 @@ test('палец на экране — «Партия» под ним не ме�
   await done();
 });
 
-test('открыта «Казна»: друг нашёл золото — число в ней новое; ранили друга — карточка не перерисована', async () => {
+test('открыта «Казна»: друг нашёл золото — число в ней новое; ранили друга — видно, когда закрыли', async () => {
   const { page, done } = await open('tab=party');
   await page.locator('.party-money').click();
   const gp = page.locator('.party-coin-row[data-coin="gp"] b').first();
@@ -73,8 +73,11 @@ test('открыта «Казна»: друг нашёл золото — чис
   await page.waitForFunction(() => document.querySelector('.party-coin-row[data-coin="gp"] b')?.textContent === '142', null, { timeout: 2000 });
   await page.evaluate(() => { /** @type {any} */ (document.querySelector('.party-coin-row')).pinned = true; });
   await friend(page, { hp: 9 });
-  await sees(page, 9);
+  await page.waitForTimeout(900);
   assert.equal(await page.evaluate(() => /** @type {any} */ (document.querySelector('.party-coin-row')).pinned), true);
+  assert.equal(await hp(page), '21', 'удар ждёт, пока его закрывает окно');
+  await page.locator('.drawer-close').click();
+  await sees(page, 9);
   await done();
 });
 

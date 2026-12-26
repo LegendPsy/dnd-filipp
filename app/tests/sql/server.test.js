@@ -1,6 +1,6 @@
 // Файлы сервера (tools/sql) на настоящем Postgres: пустая база, база с прежней схемой и героями, запуск дважды подряд,
 // права, портреты отдельно, номер действия с общим, звонки «есть новое». Прежние схемы лежат рядом: before/1 — до портретов
-// отдельно, before/2 — до звонков (с неё переходит живой сервер).
+// отдельно, before/2 — до звонков, before/3 — до мест в партии и маленьких портретов (с неё переходит живой сервер).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { makeCloud } from '../../engine/store/cloud.js';
 import { makeParty } from '../../engine/store/party.js';
 
 const schema = (/** @type {number} */ n) => ['app-heroes.sql', 'app-party.sql'].map((f) => readFileSync(new URL(`./before/${n}/${f}`, import.meta.url), 'utf8')).join('\n');
-const old = schema(1), now2 = schema(2);
+const old = schema(1), now2 = schema(2), now3 = schema(3);
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
 const pic = (/** @type {string} */ c, n = 200_000) => 'data:image/webp;base64,' + c.repeat(n);
 const mark = (/** @type {string} */ p) => createHash('sha256').update(p).digest('hex');
@@ -44,7 +44,7 @@ const all = async (/** @type {any} */ b, /** @type {boolean} */ moved) => ({
   heroes: await b.rows(FULL.replace('%H', moved ? 'app_hero_full(h.id, h.data, h.pic)' : 'h.data')),
   hist: await b.rows(HIST.replace('%H', moved ? 'app_hero_full(h.hero_id, h.data, h.pic)' : 'h.data')),
   parties: (await b.rows('select * from app_parties order by code')).map((/** @type {any} */ { ch, ...x }) => x),
-  members: (await b.rows('select * from app_party_members order by hero_id')).map((/** @type {any} */ { ver, ...x }) => x),
+  members: (await b.rows('select * from app_party_members order by hero_id')).map((/** @type {any} */ { ver, seat, pic, pic_mark, ...x }) => x),
 });
 /** Ответ сервера без имени канала: оно каждый раз новое. @param {any} r */
 const plain = ({ ch, ...r }) => { assert.match(ch, /^app-[0-9a-f]{64}$/); return r; };
@@ -88,20 +88,36 @@ test('живая база сейчас (портреты уже отдельно
   assert.deepEqual(await b.rows('select 1 from realtime.messages'), [], 'перевод никому не звонит');
 });
 
+test('живая база сейчас, со звонками: всё то же до знака, у каждого своё место, и второй запуск его не меняет', { skip: noPg }, async () => {
+  const { b, code } = await lived(now3);
+  await b.rpc('app_party_join', { p_hero: B, p_code: code, p_card: { n: 'Арадия' } });
+  const was = await all(b, true), chs = await b.rows('select ch from app_parties');
+  await b.run('delete from realtime.messages');
+  await b.run(serverSql());
+  const seats = () => b.rows('select seat from app_party_members order by hero_id');
+  const first = await seats();
+  assert.deepEqual(await all(b, true), was);
+  assert.equal(new Set(first.map((x) => x.seat)).size, 2);
+  for (const x of first) assert.match(x.seat, /^[0-9a-f]{12}$/);
+  await b.run(serverSql());
+  assert.deepEqual([await all(b, true), await seats(), await b.rows('select ch from app_parties')], [was, first, chs], 'второй запуск');
+  assert.deepEqual(await b.rows('select 1 from realtime.messages'), [], 'перевод никому не звонит');
+});
+
 test('сбой посреди файла: на сервере всё как было', { skip: noPg }, async () => {
-  const { b } = await lived(now2);
+  const { b } = await lived(now3);
   const was = await all(b, true);
   assert.match(await b.fails(serverSql().replace(/commit;\s*$/, 'select 1/0; commit;')), /division by zero/);
   assert.deepEqual(await all(b, true), was);
   assert.equal((await b.rpc('app_party_change', { p_hero: A, p_ch: { money: { gp: 1 } } })).data.state.money.gp, 101, 'прежние функции работают');
 });
 
-test('права: anon зовёт только восемь функций, таблиц не видит; ночная копия видит все', { skip: noPg }, async () => {
-  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b]) {
+test('права: anon зовёт только одиннадцать функций, таблиц не видит; ночная копия видит все', { skip: noPg }, async () => {
+  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b, (await lived(now3)).b]) {
     await b.run(serverSql());
     const f = await b.rows(`select p.oid::regprocedure::text as f from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') order by 1`);
     assert.deepEqual(f.map((x) => x.f), ['app_hero_delete(text)', 'app_hero_load(text,bigint,text)', 'app_hero_save(text,jsonb,bigint,text)', 'app_party_change(text,jsonb,text)',
-      'app_party_join(text,text,jsonb)', 'app_party_leave(text)', 'app_party_make(text,jsonb,text)', 'app_party_mine(text,jsonb,text,bigint,bigint)']);
+      'app_party_drop(text,text)', 'app_party_join(text,text,jsonb)', 'app_party_leave(text)', 'app_party_make(text,jsonb,text)', 'app_party_mine(text,jsonb,text,bigint,bigint)', 'app_party_pic(text,text,text)', 'app_party_pics(text,text[])']);
     const t = await b.rows(`select c.relname, c.relrowsecurity as rls from pg_class c where relnamespace = 'public'::regnamespace and relkind = 'r'
       and (not relrowsecurity or has_table_privilege('anon', c.oid, 'select, insert, update, delete') or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete'))`);
     assert.deepEqual(t, []);
@@ -325,19 +341,13 @@ test('вышел из партии: остальные узнают и слуш�
   assert.deepEqual((await rings()).map((r) => r.topic), [s.ch, other.ch]);
 });
 
-test('короткий ответ: версия та же — без карточек, но видно, кто когда был на связи', { skip: noPg }, async () => {
+test('короткий ответ: версия та же — без карточек, но видно, у кого и с каких пор нет связи', { skip: noPg }, async () => {
   const { b, code, mine, party } = await trio();
   const { rev } = await party();
   const r = await mine(B, { p_code: code, p_rev: rev });
-  assert.deepEqual(Object.keys(r).sort(), ['code', 'rev', 'same', 'seen']);
-  assert.deepEqual([r.same, r.code, r.rev, r.seen.length], [true, code, rev, 3]);
+  assert.deepEqual(r, { same: true, code, rev, off: [null, null, null] });
   assert.equal((await mine(B, { p_code: code, p_rev: rev - 1 })).members.length, 3);
   assert.equal((await mine(B, { p_code: 'AAAAAA', p_rev: rev })).members.length, 3);
-  // «на связи» пишется не чаще раза в минуту
-  await b.run(`update app_party_members set seen_at = now() - interval '5 minutes' where hero_id = '${B}'`);
-  const old5 = (await mine(A, { p_code: code, p_rev: rev })).seen[1];
-  await mine(B, { p_code: code, p_rev: rev });
-  assert.ok(Date.parse((await mine(A, { p_code: code, p_rev: rev })).seen[1]) - Date.parse(old5) > 200_000);
   // герой: новее нет — без героя; портрет у телефона есть — без картинки
   const h = hero('Ф', { portrait: pic('A', 99) });
   await b.rpc('app_hero_save', { p_id: A, p_data: h, p_base: 1 });
@@ -363,6 +373,69 @@ test('два устройства одного героя: прежняя кар
   await b.rpc('app_party_leave', { p_hero: A });
   await b.rpc('app_party_join', { p_hero: A, p_code: code, p_card: card(9) });
   assert.equal((await mine(A, { p_card: card(8), p_ver: 1 })).members.find((/** @type {any} */ m) => m.me).card.hp[0], 8);
+});
+
+test('чужое время: пока друг на связи, не видно, когда он что-то делал; пропал — видно с какой минуты', { skip: noPg }, async () => {
+  const { b, code, mine, party } = await trio();
+  const { rev } = await party();
+  const ago = (/** @type {string} */ id, /** @type {string} */ t) => b.run(`update app_party_members set seen_at = now() - interval '${t}' where hero_id = '${id}'`);
+  await ago(B, '9 minutes');
+  const s = await mine(A);
+  assert.deepEqual(s.members.map((/** @type {any} */ m) => Object.keys(m).sort()), [['card', 'me', 'seat', 'ver'], ['card', 'me', 'seat'], ['card', 'me', 'seat']]);
+  await ago(B, '40 minutes');
+  await ago(A, '40 minutes');
+  const two = await mine(A), off = two.members[1].off;
+  assert.deepEqual(two.members.map((/** @type {any} */ m) => !!m.off), [false, true, false]);
+  assert.equal(new Date(off).getSeconds(), 0);
+  assert.ok(Math.abs(Date.now() - Date.parse(off) - 40 * 60_000) < 90_000);
+  assert.deepEqual((await mine(A, { p_code: code, p_rev: rev })).off, [null, off, null]);
+  // дал о себе знать: снова на связи, и никому об этом не звонят
+  const v = (await party()).rev;
+  await mine(B);
+  assert.equal((await mine(A)).members[1].off, undefined);
+  assert.equal((await party()).rev, v);
+});
+
+test('убрать из партии: по месту, только из своей; герой цел, канал новый, вернуться можно кодом', { skip: noPg }, async () => {
+  const { b, code, rings, mine, party } = await trio();
+  const drop = async (/** @type {string} */ id, /** @type {any} */ seat) => (await b.rpc('app_party_drop', { p_hero: id, p_seat: seat })).data;
+  const was = await party(), seat = (await mine(A)).members[2].seat;
+  const s = await drop(A, seat);
+  assert.deepEqual(s.members.map((/** @type {any} */ m) => m.card.n), ['А', 'b']);
+  assert.deepEqual([s.log[0].who, s.log[0].what], ['А', 'c: больше не в партии']);
+  assert.notEqual(s.ch, was.ch);
+  assert.deepEqual(await rings(), [ring(was.ch, was.rev + 1)]);
+  assert.equal(await mine(C), null, 'у того, кого убрали, партии нет');
+  assert.equal((await b.rpc('app_hero_load', { p_id: C })).data.data.who.name, 'Гc', 'герой цел');
+  // повтор, чужое место, себя, без партии
+  for (const x of [seat, 'нет такого', null, s.members[0].seat]) assert.equal((await drop(A, x)).members.length, 2);
+  assert.deepEqual(await rings(), []);
+  assert.equal(await drop(C, s.members[0].seat), null);
+  await b.rpc('app_party_make', { p_hero: C, p_card: {} });
+  assert.equal((await drop(C, s.members[1].seat)).members.length, 1);
+  assert.equal((await mine(A)).members.length, 2, 'из чужой партии никого не убрать');
+  const back = (await b.rpc('app_party_join', { p_hero: C, p_code: code, p_card: { n: 'c' } })).data;
+  assert.equal(back.members.length, 3);
+  assert.notEqual(back.members[2].seat, seat, 'место каждый раз новое');
+});
+
+test('маленький портрет: отдельно от карточки, один звонок на новый, забрать может только своя партия', { skip: noPg }, async () => {
+  const { b, rings, mine } = await trio();
+  const put = (/** @type {string} */ id, /** @type {any} */ p, /** @type {any} */ m) => b.rpc('app_party_pic', { p_hero: id, p_pic: p, p_mark: m });
+  const get = async (/** @type {string} */ id, /** @type {string[]} */ want) => (await b.rpc('app_party_pics', { p_hero: id, p_want: want })).data;
+  assert.equal((await put(A, pic('A', 8000), 'aaaaaaaa')).data, true);
+  assert.equal((await rings()).length, 1);
+  await put(A, pic('Q', 8000), 'aaaaaaaa'); // второе устройство уменьшило тот же портрет чуть иначе
+  assert.deepEqual(await rings(), []);
+  assert.equal((await mine(B)).members[0].pic, 'aaaaaaaa');
+  assert.deepEqual(await get(B, ['aaaaaaaa', 'zzzzzzzz']), { aaaaaaaa: pic('A', 8000) });
+  await b.rpc('app_hero_save', { p_id: D, p_data: hero('Чужой'), p_base: 0 });
+  assert.equal((await put(D, pic('D', 80), 'dddddddd')).data, false, 'не в партии');
+  assert.deepEqual(await get(D, ['aaaaaaaa']), {});
+  for (const [p, m] of [[pic('A', 30_000), 'bbbbbbbb'], ['data:image/svg+xml;base64,AAAA', 'bbbbbbbb'], ['data:image/webp;base64,"><script>', 'bbbbbbbb'], [pic('A', 80), 'b'], [pic('A', 80), null]]) assert.equal((await put(A, p, m)).status, 400);
+  await put(A, null, null);
+  assert.equal((await mine(B)).members[0].pic, undefined);
+  assert.equal((await rings()).length, 1);
 });
 
 test('канал: слушать может тот, кто знает имя, и только звонки; позвонить с телефона нельзя', { skip: noPg }, async () => {
@@ -407,5 +480,5 @@ test('новое приложение со старым сервером (404) �
   assert.equal(was.data.members[0].card.hp[0], 2);
   assert.deepEqual((await b.rpc('app_hero_load', { p_id: A })).data.data, hero1);
   const next = await makeParty({ rpc: /** @type {any} */ (b.rpc) }).mine(A, null, { code, rev: was.data.rev });
-  assert.ok(next.ok && next.same && next.seen?.length === 1);
+  assert.ok(next.ok && next.same && next.off?.length === 1);
 });

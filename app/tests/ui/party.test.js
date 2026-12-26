@@ -47,8 +47,8 @@ for (const ph of PHONES) {
     await page.locator('.party-layer.is-open').waitFor();
     await page.locator('.party-m').first().waitFor();
     await page.waitForTimeout(350);
-    assert.equal(await page.locator('.party-m').count(), 4, 'четыре героя');
-    assert.equal(await page.locator('.party-m.is-me').count(), 1);
+    assert.equal(await page.locator('.party-m').count(), 3, 'трое соратников, себя в списке нет');
+    assert.doesNotMatch(await page.locator('.party-body').innerText(), /это вы/);
     assert.match(await page.locator('.party-code').innerText(), /K7M-4PX/);
     assert.match(await page.locator('.party-m.is-down').innerText(), /Бессознательный/);
     assert.equal(await page.locator('.party-stock .ft-card').count(), 4);
@@ -154,7 +154,8 @@ test('партия: героя нет в партии — кривой код п
   await page.locator('.party-code').waitFor();
   const code = (await page.locator('.party-code b').innerText()).replace('-', '');
   assert.match(code, /^[2-9A-HJKMNP-Z]{6}$/);
-  assert.equal(await page.locator('.party-m').count(), 1);
+  assert.equal(await page.locator('.party-m').count(), 0);
+  assert.match(await page.locator('.party-team .party-empty').innerText(), /Пока здесь только вы/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

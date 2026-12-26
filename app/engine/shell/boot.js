@@ -19,19 +19,21 @@ async function start() {
   keepFullHeight(root);
 
   const route = readRoute(location);
+  /** Приглашение в партию едет дальше вместе с героем. */
+  const party = route.party ? '&party=' + route.party : '';
   if (route.sample) {
     // тестовый герой: копия сохраняется как обычный герой, дальше открывается его лист
     const [{ makeSample }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
     const id = await makeSample(route.sample, { kv: localStorage, tab: sessionStorage, cloud: makeCloud() });
-    location.replace(id ? '?h=' + id : location.pathname);
+    location.replace(id ? '?h=' + id + party : location.pathname);
     return;
   }
   if (route.make) {
     const { openMake } = await import('../ui/open.js');
-    openMake(root);
+    openMake(root, route.party);
   } else if (route.heroId) {
     const { openSheet } = await import('../ui/open.js');
-    if (!(await openSheet(root, route.heroId))) {
+    if (!(await openSheet(root, route.heroId, route.party))) {
       const { mountHome } = await import('../ui/home.js');
       mountHome(root, {
         version: VERSION, route, code: route.heroId,
