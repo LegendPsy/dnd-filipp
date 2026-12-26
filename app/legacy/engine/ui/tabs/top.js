@@ -6,18 +6,10 @@ import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
 import { gearIcon } from '../magic.js';
-import { whoEditSheet } from '../who-edit.js';
-import { rollWay, setRollWay } from '../roll-way.js';
-import { diceWay, setDiceWay } from '../dice-way.js';
-import { sideWay, setSideWay } from '../side-way.js';
+import { settingsSheet } from '../settings.js';
 import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
-import { softBtn } from '../kit.js';
-import { modeSwitch } from '../modes.js';
-import { partHead } from '../heads.js';
-import { facePic, pickRow } from '../rows.js';
-import { wide, byScreen } from '../wide-mode.js';
 import { wardHeart } from './ward.js';
 export function acWhy(s) {
     const what = { unarmored: 'без доспеха: 10 + Ловкость', armor: 'доспех', shield: 'щит' };
@@ -157,121 +149,6 @@ function lvlLine(ctx) {
     line.append(t);
     return line;
 }
-export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
-export function saveWords(st, phone = true) {
-    if (!phone)
-        return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
-    if (st === 'same')
-        return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
-    if (st === 'waiting')
-        return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
-    if (st === 'refused')
-        return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
-    return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
-}
-export function settingsSheet(ctx) {
-    ctx.drawer.show({
-        title: 'Настройки',
-        body: (box) => {
-            const who = ctx.hero.who || {};
-            const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-            box.append(hero);
-            box.append(rollBlock(), diceBlock(), sideBlock());
-            if (ctx.setCoins && !wide())
-                box.append(tabsBlock(ctx));
-            const save = ctx.save;
-            if (save)
-                box.append(saveBlock(save));
-            box.append(softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));
-        },
-    });
-}
-function setBlock(cls, title, opts, now, set) {
-    const wrap = el('div', cls);
-    const hint = el('p', 'set-say');
-    const paint = () => { hint.textContent = (opts.find((o) => o[0] === now()) || opts[0])[2]; };
-    const sw = modeSwitch(opts.map(([v, n]) => ({ v, n })), now(), (v) => { set(v); paint(); }, { label: title, hide: true, key: cls });
-    paint();
-    wrap.append(partHead(title, { s: true }), sw, hint);
-    return wrap;
-}
-const rollBlock = () => setBlock('set-roll', 'Бросок кубика', ([
-    ['auto', 'Сразу результат', 'Нажали «Бросить»: кубик вылетает и падает сам.'],
-    ['self', 'Бросаю сам', 'Нажали «Бросить»: кубик ложится в руку, смахните его сами.'],
-]), rollWay, setRollWay);
-const diceBlock = () => setBlock('set-dice', 'Кубики после броска', ([
-    ['fade', 'Растворяются', 'Закрыли окно броска: оно быстро тает вместе с кубиками.'],
-    ['run', 'Разбегаются', 'Закрыли окно броска: кубики раскатываются в разные стороны.'],
-]), diceWay, setDiceWay);
-const sideBlock = () => setBlock('set-side', byScreen('Порядок бросков в левой шторке', 'Порядок бросков'), ([
-    ['kinds', 'По видам', 'Сначала характеристики, потом спасброски, потом навыки.'],
-    ['blocks', 'Блоками', 'У каждой характеристики свой блок с её навыками.'],
-]), sideWay, setSideWay);
-const tabsBlock = (ctx) => setBlock('set-tabs', 'Вкладки внизу', ([
-    [true, 'Монетками', 'Второе нажатие переворачивает «Персонаж» на «Отыгрыш», «Предметы» на «Экипировку».'],
-    [false, 'Все сразу', 'Каждый раздел своей вкладкой.'],
-]), () => !!ctx.coins, (v) => ctx.setCoins(v));
-function saveBlock(save) {
-    const wrap = el('div', 'set-save');
-    const line = el('p', 'set-status');
-    const paint = () => {
-        const { server: st, phone } = save.status();
-        line.dataset.st = phone ? st : 'waiting';
-        line.replaceChildren(el('i', 'set-dot'), el('span', '', saveWords(st, phone)));
-    };
-    paint();
-    wrap.append(partHead('Сохранение', { s: true }), line);
-    const st = save.status().server;
-    if (st === 'waiting' || st === 'refused')
-        save.flush().catch(() => { }).finally(() => { if (line.isConnected)
-            paint(); });
-    if (st === 'none')
-        return wrap;
-    const fold = document.createElement('details');
-    fold.className = 'set-fold';
-    fold.append(el('summary', 'set-fold-t', 'Перенос на другой телефон'));
-    const body = el('div', 'set-fold-body');
-    fold.append(body);
-    wrap.append(fold);
-    say(body, 'Откройте эту ссылку на другом телефоне, и герой появится там со всем, что с ним было. Нужен интернет.');
-    const link = save.link();
-    const share = softBtn('Отправить ссылку на героя', async () => {
-        var _a;
-        const nav = (globalThis.navigator);
-        if (nav === null || nav === void 0 ? void 0 : nav.share) {
-            try {
-                await nav.share({ title: 'Герой', url: link });
-                return;
-            }
-            catch (e) {
-                if (((_a = (e)) === null || _a === void 0 ? void 0 : _a.name) === 'AbortError')
-                    return;
-            }
-        }
-        done(share, await copy(link), 'Ссылка скопирована', 'Скопируйте ссылку ниже');
-    }, 'set-share');
-    const url = el('div', 'set-link', link);
-    body.append(share, url);
-    say(body, 'Или наберите код героя на главной другого телефона: «Открыть героя по ссылке или коду».');
-    const code = el('div', 'set-code', codeGroups(save.id));
-    code.setAttribute('aria-label', 'Код героя');
-    const cp = softBtn('Скопировать код', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'), 'set-copy');
-    body.append(code, cp);
-    say(body, 'Играйте за раз с одного телефона. Если меняли героя на двух сразу, останется тот, где играли, а другой вариант сохранится на сервере, и его можно вернуть.');
-    return wrap;
-}
-async function copy(t) {
-    try {
-        await globalThis.navigator.clipboard.writeText(t);
-        return true;
-    }
-    catch (_a) {
-        return false;
-    }
-}
-function done(b, ok, yes, no) {
-    b.textContent = ok ? yes : no;
-}
 function topHelp(ctx) {
     ctx.drawer.show({
         title: 'Шапка героя', sub: 'справка',
@@ -279,7 +156,7 @@ function topHelp(ctx) {
             say(box, 'Шапка одинаковая на каждой вкладке.');
             say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
             say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
-            say(box, 'Шестерёнка на левом верхнем углу открывает настройки: там видно, сохранён ли герой на сервере, ссылка и код, чтобы открыть его на другом телефоне, смена имени и портрета и выход в начальное меню.');
+            say(box, 'Шестерёнка на левом верхнем углу открывает настройки. Там три двери: ваш герой (имя, портрет, сохранение, другой телефон), кубики и вид листа. Внизу выход в начальное меню.');
             say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
             say(box, `Имя и уровень открывают «Путь героя»: раса, класс и что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс рядом с уровнем на «Персонаже» берёт следующий.`);
         },

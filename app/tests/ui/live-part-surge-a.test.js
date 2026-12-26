@@ -37,14 +37,13 @@ test('волна: рисунок есть у каждой строки перв�
 });
 for (const i of [0, 1, 2, 3]) test(`волна: строки играют, прерываются и не оставляют следов (${i + 1} из 4)`, () => playAll(browser, server, lines.filter((_, k) => k % 4 === i).map((n, k) => /** @type {Play} */ (['surge.row', wild(n, k % 2 === 0), 'fight', [], [pick(n)]]))));
 
-test('волна на компьютере: новая строка ждёт в своём столбце, пока до неё не дошла волна', async () => {
+test('волна на компьютере: новое встаёт в строку «Действует», следов нет', async () => {
   const { ctx, page, errors } = await openAt(browser, server, wild(23, true)(), 'fight', { viewport: { width: 1366, height: 800 }, hasTouch: false, isMobile: false });
   assert.equal(await play(page, [pick(23)]), 'surge.row');
-  const pane = page.locator('.nw-pane', { hasText: 'Синяя кожа' });
   await page.locator('.live-fx').waitFor({ state: 'attached' });
-  assert.equal(await pane.evaluate((n) => getComputedStyle(n).visibility), 'hidden');
   await still(page);
-  assert.equal(await pane.evaluate((n) => getComputedStyle(n).visibility), 'visible');
+  const now = page.locator('.sheet-pane .ft-now', { hasText: 'Синяя кожа' });
+  assert.equal(await now.evaluate((n) => getComputedStyle(n).visibility), 'visible');
   const end = await face(page);
   assert.equal(end.left, 0);
   assert.deepEqual(end, await fresh(page));

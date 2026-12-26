@@ -252,11 +252,16 @@ function pay({ S, g, host, tile, h, d }) {
     });
 }
 export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
-export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
+export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     let cur = null;
     let inside = false;
-    app.addEventListener('click', (e) => { var _a, _b, _c; const n = (_b = (_a = (e.target)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.ft-card'); if (n && !n.closest('.drawer-layer'))
-        inside = !!((_c = panel()) === null || _c === void 0 ? void 0 : _c.contains(n)); }, true);
+    const PAGE = '.sheet-pane, .side-layer, .mg-layer';
+    let mine = null;
+    const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
+    app.addEventListener('click', (e) => { var _a, _b; const n = (_b = (_a = (e.target)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.ft-card'); if (n === null || n === void 0 ? void 0 : n.closest(PAGE)) {
+        mine = panels().find((x) => x.contains(n)) || null;
+        inside = !!mine;
+    } }, true);
     const end = () => { var _a; const c = cur; if (!c)
         return; cur = null; (_a = c.h) === null || _a === void 0 ? void 0 : _a.drop(); delete app.dataset.livePanel; for (const f of c.after)
         f(); };

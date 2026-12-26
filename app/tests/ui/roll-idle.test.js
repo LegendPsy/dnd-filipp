@@ -222,7 +222,8 @@ test('кнопка броска целиком на экране на всех �
       const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 4);
       return { n: b.textContent, h: r.height, cut: b.scrollWidth > b.clientWidth + 1, ok: r.right <= innerWidth && r.left >= 0 && r.bottom <= innerHeight && !!top && b.contains(top) };
     }), q);
-    await page.waitForTimeout(400);
+    // мерить, когда карточка доехала: на медленной машине последний кадр её роста даёт 43,9998 вместо 44
+    await page.waitForFunction(() => { const d = document.querySelector('.drawer.is-in'); return !!d && d.getAnimations().every((x) => x.playState === 'finished') && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(d).transform); });
     const btns = await seen('.drawer .r3-row .go');
     assert.equal(btns.length, 2, phone.file);
     await page.locator('.drawer .tb-item', { hasText: 'Поток хаоса' }).click();

@@ -19,7 +19,7 @@ import { HUES, cardOf } from './parts/surge-draw.js';
  * @typedef {(b: Bag) => Run} Row
  */
 
-const NOW = '.ft-now', PANE = '.nw-pane.ft-act', PARTS = `${NOW}, .foot-cond, .vit-ac, .ps-bar, .tk-slot, .sheet-pane .ft-card`;
+const NOW = '.ft-now', PARTS = `${NOW}, .foot-cond, .vit-ac, .ps-bar, .tk-slot, .sheet-pane .ft-card`;
 
 /**
  * Какая строка таблицы только что сыграла: из двух выпавших её назвал игрок, одну называет журнал. Повтор «Хаос не утихает»
@@ -35,32 +35,27 @@ export function rowNow({ a, b, cmds, rules }) {
   return { id: row.id, die: fresh.find((/** @type {any} */ x) => x.kind === 'die' && x.of === row.id)?.total ?? 1, spent: a.hero.state?.res?.['sorcery-points'] || 0 };
 }
 
-/** На широком экране «Действует» стоит столбцом: строки по порядку. @param {HTMLElement} app */
-const panes = (app) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(PANE)]).filter((n) => n.getClientRects().length);
-const nameOf = (/** @type {Element} */ n) => n.querySelector('.nw-h')?.textContent || '';
 
 /** @type {Effect} */
 export const surgeRow = {
   id: 'surge.row',
   when: (n) => { const r = rowNow(n); return r && PART_ROWS[r.id] && seen(n.app, '.ch-pic') ? r : null; },
-  pre: ({ app }) => ({ parts: oldParts(app, PARTS), hp: hpLook(app), now: panes(app).map(nameOf) }),
+  pre: ({ app }) => ({ parts: oldParts(app, PARTS), hp: hpLook(app) }),
   post: ({ app, rules }, { id, die, spent }, was) => {
     const h = holdParts(app, was.parts, PARTS), hp = hpHold(app, was.hp);
     hp?.put(0);
-    const fresh = panes(app).find((n) => !was.now.includes(nameOf(n)));
     const drop = () => { h.drop(); hp?.put(1); };
     return { drop, go: () => {
       const pic = /** @type {HTMLElement} */ (seen(app, '.ch-pic')), pane = seen(app, '.sheet-pane');
       const S = stage(app, { end: drop }), a = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h, x: 0, y: 0 };
       // на широком экране волна идёт по всему листу, а не по одному столбцу: гости приходят из-за края экрана
-      const t = Math.max(0, a.t), h1 = Math.min(S.h, a.t + a.h) - t, v = { ...a, ...(S.w > 700 ? { l: 0, w: S.w, x: S.w / 2 } : {}), t, h: h1, y: t + h1 / 2 }, p = S.at(pic), now = seen(app, NOW) || fresh, row = now ? S.at(now) : p;
+      const t = Math.max(0, a.t), h1 = Math.min(S.h, a.t + a.h) - t, v = { ...a, ...(S.w > 700 ? { l: 0, w: S.w, x: S.w / 2 } : {}), t, h: h1, y: t + h1 / 2 }, p = S.at(pic), now = seen(app, NOW), row = now ? S.at(now) : p;
       const w = world(S, { view: v, els: tiles(app), from: pic, me: pic, c: row }), inner = pic.querySelector('.ch-face, .ch-mono');
       /** @type {() => void} */ let show = () => {};
       let on = false;
-      const pane1 = fresh && S.hide(fresh);
       /** @type {Bag} */
       const b = { S, F: w.F, w, lo: w.lo, hi: w.hi, v, p, pic, card: cardOf(pic, p), row, k: clamp(S.w / 400, .9, 1.35), die, spent, held: h.list, hp, spell: (x) => !!rules.spells?.has(x),
-        turn() { if (on) return; on = true; h.drop(); pane1?.(); const n = seen(app, NOW) || fresh; press(S, n, .7); warm(S, n); },
+        turn() { if (on) return; on = true; h.drop(); const n = seen(app, NOW); press(S, n, .7); warm(S, n); },
         face: { hide() { show = S.hide(inner); }, show() { show(); press(S, pic, .5); } } };
       // волна вырвалась из героя: с этого начинается любой исход
       S.move(pic, [{ transform: 'none' }, { transform: 'scale(.93)', offset: .3 }, { transform: 'scale(1.05)', offset: .6 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
