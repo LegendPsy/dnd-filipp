@@ -41,6 +41,7 @@ const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string
 export function makeParty(o = {}) {
     var _a;
     const rpc = (_a = o.rpc) !== null && _a !== void 0 ? _a : makeRpc(o);
+    let plain = false;
     async function call(fn, body) {
         const r = await rpc(fn, body);
         if (!r.ok)
@@ -50,6 +51,8 @@ export function makeParty(o = {}) {
             return { ok: true, party: null };
         if (isParty(d))
             return { ok: true, party: d };
+        if (d.same)
+            return { ok: true, party: null, same: true, seen: Array.isArray(d.seen) ? d.seen : [] };
         const dup = d.dup ? { dup: true } : {};
         if (d.no)
             return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no), ...dup };
@@ -61,7 +64,20 @@ export function makeParty(o = {}) {
     }
     const only = (hero) => (cloudId(hero) ? null : ({ ok: true, party: null, no: 'hero' }));
     return {
-        mine: async (hero, card) => only(hero) || call('app_party_mine', { p_hero: hero, p_card: card !== null && card !== void 0 ? card : null }),
+        mine: async (hero, card, have, ver) => {
+            const no = only(hero);
+            if (no)
+                return no;
+            const body = { p_hero: hero, p_card: card !== null && card !== void 0 ? card : null };
+            const more = { ...(have ? { p_code: have.code, p_rev: have.rev } : {}), ...(card && ver !== undefined ? { p_ver: ver } : {}) };
+            if (!plain && Object.keys(more).length) {
+                const r = await call('app_party_mine', { ...body, ...more });
+                if (r.ok || r.status !== 404)
+                    return r;
+                plain = true;
+            }
+            return call('app_party_mine', body);
+        },
         make: async (hero, card, name = '') => only(hero) || call('app_party_make', { p_hero: hero, p_card: card, p_name: name }),
         join: async (hero, code, card) => {
             const c = normCode(code);
