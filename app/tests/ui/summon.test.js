@@ -8,7 +8,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, still } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -76,6 +76,7 @@ test('призванные: атака, урон, состояние, прика
   await page.waitForTimeout(400); // карточка после дела уходит сама
   if (await page.isVisible('.drawer-close')) await closeDrawer();
   await page.tap('.ft-undo'); // одно нажатие возвращает шаг, как в листах Филиппа и Арадии
+  await still(page); // число отщёлкивает назад не сразу (live/back.js)
   assert.match(await page.locator('.sm2-head .vit-hp').innerText(), /30/);
 
   // Состояние: «Сбитый с ног» видно внизу листа
