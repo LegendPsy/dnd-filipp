@@ -1,0 +1,103 @@
+// ЖИВЫЕ ЭФФЕКТЫ В ШТОРКАХ (Алексей 2026-12-25): включили в шторке — эффект играет в её плитке, а не на листе под ней;
+// знак слева живёт, пока держится; счётчик в открытом окне отвечает знаком; повторы и перерисовка следов не оставляют.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer } from '../helpers/server.js';
+import { launch } from '../helpers/browser.js';
+import { openAt } from '../helpers/live.js';
+import { ART20 } from '../../samples/art20.js';
+import { elementHero } from '../helpers/feature-heroes.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+/** Открыть шторку и подвести к плитке. @param {import('playwright').Page} page @param {'side'|'magic'} panel @param {string} q */
+async function openPanel(page, panel, q) {
+  await page.evaluate((p) => /** @type {any} */ (window).APP_SHEET[p].open(), panel);
+  await page.waitForTimeout(500);
+  await page.locator(`${q}:visible`).first().evaluate((n) => n.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(100);
+}
+/** Включить пальцем: плитка, потом кнопки окна по порядку. @param {import('playwright').Page} page @param {string} q @param {string[]} keys @param {string} kind что должно взяться, '' — ничего */
+async function tap(page, q, keys, kind) {
+  await page.locator(q).first().click();
+  for (const k of keys) await page.locator('button:visible').filter({ hasText: new RegExp(`^${k}`) }).last().click();
+  if (!kind) { await page.waitForTimeout(500); assert.equal(await page.locator('.live-fx').count(), 0); return; }
+  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.sheet').first().evaluate((n) => /** @type {HTMLElement} */ (n).dataset.livePanel), kind);
+}
+const over = async (/** @type {import('playwright').Page} */ page) => { await page.waitForFunction(() => !document.querySelector('.live-fx, .live-twin, .live-old')); };
+const mark = (/** @type {import('playwright').Page} */ page, /** @type {string} */ q) => page.locator(`${q}:visible`).first().evaluate((n) => { const m = n.querySelector('.ft-conc.is-live, .ft-wait'); return m ? `${m.getAttribute('class')} ${getComputedStyle(m).visibility}` : ''; });
+
+test('шторка: концентрация садится в плитку, знак в ней живёт; взяли другую — переехал', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, 'fight');
+  const A = '.side-layer.is-open .ft-card[data-spell="aura-of-purity"]', G = '.side-layer.is-open .ft-card[data-spell="guidance"]';
+  await openPanel(page, 'side', A);
+  await tap(page, A, ['Включить'], 'hold');
+  await over(page);
+  assert.equal(await mark(page, A), 'ft-conc is-live visible');
+  await tap(page, G, ['Включить', 'Сменить на'], 'hold');
+  // нажали посреди сцены: остаток убран, лист такой, каким стал
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelector('.sheet-pane')?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
+  await over(page);
+  assert.equal(await mark(page, A), '');
+  assert.equal(await mark(page, G), 'ft-conc is-live visible');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('шторка: ждущее броска и действующее показывают свой знак слева, передумали — вернулся', async () => {
+  const one = await openAt(browser, server, ART20, 'fight'), L = '.side-layer.is-open .ft-card[data-act="lucky-pre"]';
+  await openPanel(one.page, 'side', L);
+  await tap(one.page, L, ['Включить'], 'wait');
+  await over(one.page);
+  assert.equal(await mark(one.page, L), 'ft-wait is-wait visible');
+  await tap(one.page, L, ['Отключить'], 'back');
+  await over(one.page);
+  assert.equal(await mark(one.page, L), '');
+  assert.deepEqual(one.errors, []);
+  await one.ctx.close();
+
+  // перерисовали посреди сцены: ни ошибок, ни следов
+  const two = await openAt(browser, server, elementHero(), 'fight'), P = '.side-layer.is-open .ft-card[data-act="patient-defense"]';
+  await openPanel(two.page, 'side', P);
+  await tap(two.page, P, ['Включить'], 'act');
+  await two.page.waitForTimeout(500);
+  await two.page.evaluate(() => /** @type {any} */ (window).APP_SHEET.redraw());
+  await over(two.page);
+  assert.equal(await mark(two.page, P), 'ft-wait is-act visible');
+  assert.deepEqual(two.errors, []);
+  await two.ctx.close();
+});
+
+test('«меньше движения»: в шторке ничего не играет, знак стоит', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, 'fight', { reducedMotion: 'reduce' }), G = '.side-layer.is-open .ft-card[data-spell="guidance"]';
+  await openPanel(page, 'side', G);
+  await tap(page, G, ['Включить'], '');
+  assert.equal(await mark(page, G), 'ft-conc is-live visible');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('счётчик под пальцем: минус и плюс подряд, числа верны, строка не уезжает', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, 'fight');
+  await page.locator('.tk-slot:visible').first().click();
+  await page.waitForTimeout(600);
+  const row = page.locator('.drawer.is-in .fx-row').first(), lit = () => row.locator('.pip:not(.is-spent)').count();
+  const full = await lit(), y = (await row.boundingBox())?.y;
+  await row.locator('button').first().click();
+  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached' });
+  await row.locator('button').first().click();
+  await over(page);
+  assert.equal(await lit(), full - 2);
+  await row.locator('button').last().click();
+  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached' });
+  await over(page);
+  assert.equal(await lit(), full - 1);
+  assert.equal((await row.boundingBox())?.y, y);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

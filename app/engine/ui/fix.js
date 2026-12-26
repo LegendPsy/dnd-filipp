@@ -35,8 +35,12 @@ export function fixPart(ctx, box, list, again) {
     const go = (/** @type {number} */ n) => {
       const r = x.send(n);
       if (r.no) { out.textContent = r.no.n; return; }
+      const top = box.closest('.drawer-body')?.scrollTop || 0;
       ctx.redraw();
       again();
+      // окно собрано заново: строка остаётся под пальцем, по кнопке нажимают подряд
+      const body = top ? document.querySelector('.drawer-layer:not([hidden]) .drawer.is-in .drawer-body') : null;
+      if (body) body.scrollTop = top;
     };
     const aria = (/** @type {string} */ t) => (x.label ? `${x.label}: ${t}` : t[0].toUpperCase() + t.slice(1));
     const mid = el('span', 'fx-mid');

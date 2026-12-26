@@ -1,0 +1,292 @@
+// ЖИВЫЕ ЭФФЕКТЫ В ШТОРКАХ. Алексей 2026-12-25: «если мы включаем эту ауру очищения из левой шторки или из правой, чтобы
+// этот же эффект тоже сработал, но просто влетел… в эту же кнопку, и там эта иконка тоже начала так же оживлённо пульсировать».
+//
+// ПРАВИЛО. Лист закрыт шторкой, значит, событие случается там, где игрок сейчас смотрит: в плитке, которую он нажал. Второй
+// раз на листе оно не играет. Большие события, у которых на листе свой эффект (ярость, поток хаоса, призыв…), из правой
+// шторки идут как раньше: шторка уходит сама, и они играют на листе. Левая шторка остаётся открытой, поэтому в ней всё своё.
+// Бросок кубиков здесь не играет никогда: у него своё окно.
+//
+// СЦЕНАРИИ (причина, носитель, контакт, материал, последствие, возврат)
+//  1. ДЕРЖУ. Сила ячейки выходит из своего гнезда (у плитки или в заголовке круга) и бьёт в знак круга. От удара внимание
+//     сходится в эту точку: три кольца стягиваются со всей шторки и защёлкиваются одно в другом. Плитка вздрагивает на
+//     каждый щелчок. Кольца остаются в ней и дышат, пока заклинание держится. У заговора ячейки нет: только кольца.
+//  2. ДЕРЖУ ДРУГОЕ. Внимание одно, поэтому второго набора колец нет: те же кольца расцепляются в прежней плитке, перелетают
+//     и защёлкиваются в новой. Прежняя гаснет в миг, когда они сорвались.
+//  3. ЖДЁТ БРОСКА. Знак запаса (клевер Везунчика, звезда Хаоса) выпрыгивает из гнезда, перелетает и с весом вбивается слева.
+//     Гнездо пусто, знак слева дышит: он уже потрачен и ждёт. Передумали — выпрыгивает обратно и защёлкивается в гнезде.
+//  4. ДЕЙСТВУЕТ. Тот же путь знака, а от удара плитка отвечает по-своему (panel-own.js).
+//  5. ПЛАТА. Действие без следа: знак входит в плитку, она сжимается и выпускает силу вверх, в дело.
+
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, can } from './kit.js';
+import { OWN } from './panel-own.js';
+
+/** @typedef {import('./kit.js').Stage} Stage */
+/** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
+/** @typedef {{hero: any, sheet: any}} Face */
+/** @typedef {{kind: 'hold'|'wait'|'act'|'pay'|'back', id: string, from?: string, pool?: string}} Deed что случилось и с какой плиткой (pool — под каким именем плитка стоит на самом деле: действие вещи или общий запас); from — откуда ушла концентрация */
+
+const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
+const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act || []).filter((x) => x.src !== 'other');
+
+/** Запас, из которого взяли. @param {Face} a @param {Face} b */
+const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
+
+/** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
+export function deedOf(a, b, cmd) {
+  const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
+  if (now && now !== was) return { kind: 'hold', id: now, from: was };
+  const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
+  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id };
+  const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
+  if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
+  if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act };
+  return null;
+}
+
+/** Плитка этого дела в шторке. @param {HTMLElement} host @param {string} id */
+const tileFor = (host, id) => (id ? seen(host, `.ft-card[data-spell="${CSS.escape(id)}"], .ft-card[data-act="${CSS.escape(id)}"]`) : null);
+/** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
+export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+
+/**
+ * Копия детали на слое сцены: летит сама вещь, а не рисунок похожей. @param {Stage} S @param {Element} n
+ */
+export function twin(S, n) {
+  const p = S.at(n), box = document.createElement('div'), c = /** @type {HTMLElement} */ (n.cloneNode(true));
+  box.className = 'live-twin ft-new';
+  box.style.cssText = `position:absolute;left:${p.l}px;top:${p.t}px;width:${p.w}px;height:${p.h}px;transform-origin:50% 50%`;
+  c.style.cssText += ';position:absolute;inset:0;width:100%;height:100%;margin:0;translate:none;visibility:visible';
+  box.append(c);
+  S.layer.append(box);
+  return box;
+}
+
+/** Знаки запаса, что погасли: из них и вышла сила. @param {ReturnType<typeof holdParts>} h @param {HTMLElement | null} tile @returns {HTMLElement | null} */
+function paidPip(h, tile) {
+  const lit = (/** @type {ChildNode[]} */ l) => /** @type {HTMLElement[]} */ (l.flatMap((n) => (n instanceof HTMLElement ? [...(n.matches('.pip') ? [n] : []), ...n.querySelectorAll('.pip')] : [])));
+  /** @type {HTMLElement | null} */
+  let own = null;
+  for (const x of h.list) {
+    const old = lit(x.keep), now = lit(x.mine), i = old.findIndex((p, k) => !p.classList.contains('is-spent') && (!now[k] || now[k].classList.contains('is-spent')));
+    if (i < 0 || !old[i].getClientRects().length) continue;
+    // запас с кнопками говорит в своём заголовке, он важнее знака цены на плитке
+    if (x.n.classList.contains('m2-gh')) return old[i];
+    if (x.n === tile) own = old[i];
+  }
+  return own || /** @type {HTMLElement | null} */ (tile?.querySelector('.ft-res .pip:not(.is-spent)') || null);
+}
+
+/** Удар по соседям в шторке. @param {Stage} S @param {HTMLElement} host @param {Spot} c @param {HTMLElement} tile @param {number} push */
+export const jolt = (S, host, c, tile, push = 5) => shove(S, c, { push, far: 90, ms: 260, skip: (x) => x === tile, list: /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card, .m2-gh, .side-lab')]) });
+
+/** Три кольца внимания. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} r @param {number} a @param {number} gap @param {number} spin @param {number} w */
+function hoop(g, x, y, r, a, gap, spin, w) {
+  for (const [k, col] of /** @type {[number, string][]} */ ([[2.4, 'rgba(18, 13, 21, .5)'], [1, AURA]])) {
+    g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w * k; g.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(x, y, Math.max(.4, r), spin + i * 2.094 + gap / 3, spin + (i + 1) * 2.094 - gap / 3 + (gap ? 0 : .01)); g.stroke(); }
+  }
+  g.globalAlpha = 1;
+}
+
+/** Знак слева на плитке: где дышит то, что держится или ждёт. @param {Element | null | undefined} tile */
+const markOf = (tile) => /** @type {HTMLElement | null} */ (tile?.querySelector('.ft-conc.is-live, .ft-wait') || null);
+
+/** @typedef {{S: Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, h: ReturnType<typeof holdParts>, d: Deed}} Play */
+
+/** Кольца сходятся в знак. @param {Play} p */
+function hold({ S, g, host, tile, h, d }) {
+  const row = h.list.find((x) => x.n === tile), prev = d.from ? tileFor(host, d.from) : null, old = prev && inView(host, prev) ? prev : null;
+  const oldMark = old && markOf(old), a = oldMark ? S.at(oldMark) : null, box = S.at(tile), v = S.at(host);
+  const lvl = tile.querySelector('.tk-lvl'), pip = lvl ? paidPip(h, tile) : null, from = pip ? S.at(pip) : null;
+  // место знака и его размер — с нового вида плитки, пока на ней стоит прежний
+  const has = row?.mine.length ? /** @type {HTMLElement | undefined} */ (row.mine.flatMap((n) => (n instanceof HTMLElement ? [...n.querySelectorAll('.ft-conc')] : []))[0]) : null;
+  const was = /** @type {HTMLElement | null} */ (tile.querySelector('.ft-conc')), size = lvl ? 16 : 20, c0 = was ? S.at(was) : { x: box.l + 14, y: box.y };
+  const c = { x: c0.x, y: c0.y }, k = size / 24, R = [8.5 * k, 4.5 * k, 1 * k];
+  const GEM = from ? 250 : 0, GO = a ? GEM : Math.max(0, GEM - 110), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = LOCK[2] + 330;
+  const fly = pip && twin(S, pip);
+  if (fly && from) {
+    const to = lvl ? S.at(lvl) : c, dx = to.x - from.x, dy = to.y - from.y, up = -Math.min(26, 10 + Math.abs(dx) * .1);
+    S.hide(pip);
+    S.move(fly, [{ transform: 'none' }, { transform: `translate(${dx * .06}px, ${up * .8}px) scale(1.7)`, offset: .3, easing: 'cubic-bezier(.5, 0, 1, .7)' }, { transform: `translate(${dx}px, ${dy}px) scale(1.15) rotate(90deg)` }], { duration: GEM, fill: 'forwards', easing: 'ease-out' });
+  }
+  let gem = !from, n = 0, left = !a;
+  /** @type {(() => void) | null} */
+  let show = null;
+  S.run((t) => {
+    if (!gem && t >= GEM) {
+      gem = true;
+      fly?.remove();
+      for (const x of h.list) if (x.n.classList.contains('m2-gh')) x.turn();
+      S.move(lvl, [{ filter: 'brightness(3)', transform: 'scale(1.25)' }, { filter: 'brightness(1)', transform: 'none' }], { duration: 420, easing: 'ease-out' });
+      const p = lvl ? S.at(lvl) : c;
+      for (let i = 0; i < 12; i++) { const f = rnd(-1.9, 1.9), s = rnd(40, 170); S.crumb(p.x, p.y, Math.cos(f) * s, Math.sin(f) * s, { ramp: RAMP.mana, r: rnd(.4, 1.1), life: rnd(.2, .42) }); }
+    }
+    if (a && !left && t >= GO) { left = true; h.list.find((x) => x.n === old)?.turn(); S.move(old, [{ transform: 'scale(1.03, .94)' }, { transform: 'scale(.99, 1.03)', offset: .5 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' }); }
+    if (t >= GO && n < 3) LOCK.forEach((T, i) => {
+      if (a) {
+        // те же кольца: расцепились, летят по дуге, каждое следующее чуть отстаёт
+        const q = part(t, GO + i * 30, T), e = both(q), open = Math.sin(Math.min(1, q * 1.15) * Math.PI);
+        const x = mix(a.x, c.x, e) + Math.sin(e * Math.PI) * (Math.abs(c.x - a.x) < 40 ? 34 : 0), y = mix(a.y, c.y, e) - Math.sin(e * Math.PI) * (Math.abs(c.x - a.x) < 40 ? 0 : 26);
+        hoop(g, x, y, R[i] + open * (15 - i * 4), 1, q < 1 ? open * 1.3 : 0, q * (i % 2 ? -7 : 7), mix(1.6 * k * 2, 1.3, q));
+      } else {
+        const q = inn(part(t, GO + i * 55, T), 1.7), al = part(t, GO + i * 55, GO + 130 + i * 55);
+        if (al > 0) hoop(g, c.x, c.y, mix(v.w * .62, R[i], q), al * mix(.45, 1, q), (1 - q) * 1.5, (1 - q) * (i % 2 ? -4 : 4), mix(3, 1.3, q));
+      }
+    });
+    if (n < 3 && t >= LOCK[n]) {
+      if (n === 0) { h.drop(); show = S.hide(markOf(tile) || has); }
+      n++;
+      S.move(tile, [{ transform: `scale(${1 - .02 * n}, ${1 - .05 * n})` }, { transform: 'scale(1.01, 1.03)', offset: .5 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' });
+      if (n === 3) {
+        show?.();
+        jolt(S, host, box, tile);
+        S.move(markOf(tile), [{ scale: '1.7', filter: 'brightness(1.8)' }, { scale: '.9', offset: .45 }, { scale: '1', filter: 'none' }], { duration: 330, easing: 'ease-out' });
+        for (let i = 0; i < 14; i++) { const f = rnd(0, 6.28), s = rnd(40, 170); S.crumb(c.x, c.y, Math.cos(f) * s, Math.sin(f) * s, { ramp: RAMP.mana, r: rnd(.4, 1.1), life: rnd(.25, .5) }); }
+      }
+    }
+    return t < END;
+  });
+}
+
+/** Цвет знака запаса: крошки от удара того же вещества. @param {Element | null} pip @returns {import('./kit.js').Ramp} */
+export function rampOf(pip) {
+  const cs = pip && getComputedStyle(pip);
+  // значок запаса залит переходом из двух цветов: берём первый; у простого камешка цвет в самом фоне
+  const m = (cs?.backgroundImage.match(/rgba?\([^)]+\)/) || cs?.backgroundColor.match(/^rgb\([^)]+\)/))?.[0].match(/[\d.]+/g)?.map(Number);
+  if (!m) return RAMP.gold;
+  const c = (/** @type {number} */ k, /** @type {number} */ w) => `rgb(${m.slice(0, 3).map((x) => Math.round((x * (1 - w) + 255 * w) * k)).join()})`;
+  return [[.2, c(1, .75)], [.6, c(1, .15)], [1, c(.6, 0)]];
+}
+
+/** Знак вбивается слева и остаётся: ждёт броска или действует. @param {Play} p */
+function settle({ S, g, host, tile, h, d }) {
+  const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
+  const own = OWN[d.id] || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+  const to = { x: box.l + 14, y: box.y };
+  const fly = pip && twin(S, pip);
+  if (fly && from) {
+    const dx = to.x - from.x, dy = to.y - from.y;
+    S.hide(pip);
+    // выскочил из гнезда, повис, перевернулся и вбился: тяжёлый
+    S.move(fly, [{ transform: 'none' }, { transform: `translate(${dx * .1}px, -20px) scale(2.1) rotate(-30deg)`, offset: .32, easing: 'ease-in-out' }, { transform: `translate(${dx * .86}px, ${dy - 25}px) scale(2.5) rotate(-190deg)`, offset: .76, easing: 'cubic-bezier(.7, 0, 1, .6)' }, { transform: `translate(${dx}px, ${dy}px) scale(1.3) rotate(-360deg)` }], { duration: HIT, fill: 'forwards', easing: 'ease-out' });
+  }
+  let hit = false;
+  /** @type {((t: number) => boolean | void) | void} */
+  let more;
+  S.run((t) => {
+    if (!hit && t >= HIT) {
+      hit = true;
+      fly?.remove();
+      for (const x of h.list) x.turn();
+      row?.turn();
+      const m = markOf(tile), c = m ? S.at(m) : { ...to, l: to.x, t: to.y, w: 0, h: 0 };
+      if (!own?.still) { S.move(tile, [{ transform: 'rotate(-2.2deg) scale(.95, .9)' }, { transform: 'rotate(1deg) scale(1.015, 1.03)', offset: .45 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); jolt(S, host, c, tile, 7); }
+      S.move(m, [{ scale: '1.5', filter: 'brightness(2)' }, { scale: '.86', offset: .4 }, { scale: '1', filter: 'none' }], { duration: 320, easing: 'ease-out' });
+      if (from) for (let i = 0; i < 16; i++) { const f = rnd(-Math.PI, .4), s = rnd(50, 210); S.crumb(c.x, c.y, Math.cos(f) * s, Math.sin(f) * s, { ramp, r: rnd(.5, 1.3), life: rnd(.25, .5) }); }
+      more = own?.go({ S, g, host, tile, p: S.at(tile), c, ramp });
+    }
+    const on = hit && more ? more(t - HIT) : false;
+    return t < HIT + 340 || on !== false;
+  });
+}
+
+/** Передумали: знак выпрыгивает обратно в гнездо. @param {Play} p */
+function undo({ S, host, tile, h }) {
+  const m = markOf(tile), a = m ? S.at(m) : null, HIT = 330;
+  const fly = m && twin(S, m.querySelector('.pip') || m);
+  if (m) S.hide(m);
+  const slot = /** @type {HTMLElement | undefined} */ (h.list.map((x) => {
+    const pips = (/** @type {ChildNode[]} */ l) => /** @type {HTMLElement[]} */ (l.flatMap((n) => (n instanceof HTMLElement ? [...n.querySelectorAll('.pip')] : [])).filter((p) => !p.closest('.ft-wait')));
+    const old = pips(x.keep), now = pips(x.mine), i = old.findIndex((p, k) => p.classList.contains('is-spent') && now[k] && !now[k].classList.contains('is-spent'));
+    return i >= 0 && old[i].getClientRects().length ? old[i] : undefined;
+  }).find(Boolean)), box = S.at(tile), b = slot ? S.at(slot) : { x: box.l + box.w - 14, y: box.y }, ramp = rampOf(m?.querySelector('.pip') || null);
+  if (fly && a) { const dx = b.x - a.x, dy = b.y - a.y; S.move(fly, [{ transform: 'none' }, { transform: `translate(${dx * .12}px, -18px) scale(1.5) rotate(60deg)`, offset: .3, easing: 'ease-in-out' }, { transform: `translate(${dx}px, ${dy}px) scale(.8) rotate(360deg)` }], { duration: HIT, fill: 'forwards', easing: 'ease-out' }); }
+  let hit = false;
+  S.run((t) => {
+    if (!hit && t >= HIT) {
+      hit = true;
+      fly?.remove();
+      h.drop();
+      S.move(tile, [{ transform: 'rotate(1.4deg) scale(.98)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+      jolt(S, host, { ...box, ...b }, tile, 3);
+      for (let i = 0; i < 8; i++) { const f = rnd(-Math.PI, 0), s = rnd(30, 120); S.crumb(b.x, b.y, Math.cos(f) * s, Math.sin(f) * s, { ramp, r: rnd(.4, .9), life: rnd(.18, .36) }); }
+    }
+    return t < HIT + 240;
+  });
+}
+
+/** Сила вошла в плитку и ушла в дело. @param {Play} p */
+function pay({ S, g, host, tile, h, d }) {
+  const pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile), HIT = from ? 260 : 40, OUT = HIT + (from ? 130 : 30), ramp = rampOf(pip), own = OWN[d.id];
+  const lvl = tile.querySelector('.tk-lvl'), to = lvl ? S.at(lvl) : { x: box.x, y: box.y }, dx = to.x - (from?.x || 0), dy = to.y - (from?.y || 0);
+  const fly = pip && twin(S, pip);
+  S.hide(pip);
+  if (fly) S.move(fly, [{ transform: 'none' }, { transform: `translate(${dx * .06}px, -18px) scale(1.8)`, offset: .35, easing: 'cubic-bezier(.5, 0, 1, .7)' }, { transform: `translate(${dx}px, ${dy}px) scale(1)` }], { duration: HIT, fill: 'forwards', easing: 'ease-out' });
+  let hit = false, gone = false;
+  /** @type {((t: number) => boolean | void) | void} */
+  let more;
+  S.run((t) => {
+    if (!hit && t >= HIT) { hit = true; fly?.remove(); h.drop(); if (!own?.still) S.move(tile, [{ transform: 'none' }, { transform: 'scale(.94, .84)', offset: .35 }, { transform: 'scale(1.03, 1.08)', offset: .6 }, { transform: 'none' }], { duration: 370, easing: 'ease-out' }); }
+    if (!gone && t >= OUT) {
+      gone = true;
+      const p = S.at(tile);
+      more = own?.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp });
+      if (!own) { jolt(S, host, box, tile); warm(S, tile); for (let i = 0; i < 26; i++) S.crumb(rnd(box.l + 8, box.l + box.w - 8), box.t + 3, rnd(-50, 50), rnd(-330, -90), { ramp, r: rnd(.5, 1.4), fall: 260, life: rnd(.3, .6) }); }
+    }
+    const on = gone && more ? more(t - OUT) : false;
+    return t < OUT + 260 || on !== false;
+  });
+}
+
+const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
+
+/**
+ * Режиссёр шторок. @param {HTMLElement} app
+ * @param {{panel: () => HTMLElement | null, busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean}} o
+ *   panel — открытая шторка, busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
+ */
+export function mountPanelLive(app, { panel, busy, big }) {
+  /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  let cur = null;
+  const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
+  return {
+    /** Событие досталось шторке: на листе его не повторять. */
+    get owns() { return !!cur; },
+    /** Закрыть шторку, когда сыграет. @param {() => void} f */
+    then(f) { if (cur) cur.after.push(f); else f(); },
+    /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
+    take(a, b, cmd, dice) {
+      end();
+      const host = panel();
+      if (!host || !can() || dice || a.hero === b.hero) return;
+      const d = deedOf(a, b, cmd);
+      if (!d) return;
+      // заклинание из вещи стоит под именем её действия, общий запас — под своим
+      if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b);
+      if (!tileFor(host, d.pool || d.id) || big(a, b, cmd)) return;
+      const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      app.dataset.livePanel = d.kind;
+      let clear = 0;
+      const tick = () => {
+        if (cur !== me) return;
+        if (panel() !== host || !app.isConnected) { end(); return; }
+        // прежний вид стоит, пока карточка уходит с плитки
+        if (!me.h) me.h = holdParts(host, me.was, PARTS);
+        clear = busy() ? 0 : clear + 1;
+        if (clear < 2) { requestAnimationFrame(tick); return; }
+        const tile = tileFor(host, d.pool || d.id);
+        if (!tile || !inView(host, tile)) { end(); return; }
+        const S = stage(app, { end });
+        S.layer.classList.add('is-panel');
+        // шторку перерисовали посреди сцены: плитка уже другая, играть не с кем
+        const run = S.run;
+        S.run = (step) => run((t, dt) => { if (tile.isConnected) return step(t, dt); S.end(); return false; });
+        const v = S.at(host);
+        S.layer.style.clipPath = `inset(${Math.max(0, v.t)}px ${Math.max(0, S.w - v.l - v.w)}px 0 ${Math.max(0, v.l)}px)`;
+        SCENE[d.kind]({ S, g: S.g, host, tile, h: me.h, d });
+      };
+      requestAnimationFrame(tick);
+    },
+    drop: end,
+  };
+}

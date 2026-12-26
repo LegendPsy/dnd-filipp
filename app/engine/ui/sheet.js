@@ -40,6 +40,8 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { mountPanelLive } from './live/panel.js';
+import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
@@ -292,7 +294,8 @@ export function mountSheet(root, opts) {
    */
   const leaveAll = () => {
     drawer.hide();
-    magic.close();
+    // в правой шторке ещё играет то, что в ней случилось: она уйдёт следом (live/panel.js)
+    panelLive.then(() => magic.close());
   };
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
@@ -511,8 +514,11 @@ export function mountSheet(root, opts) {
         j = r.journal;
         if (cmd.t === 'undo') steps = steps.slice(0, -1);
         else steps = [...steps, cmd].slice(-j.past.length);
+        const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd);
+        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+        pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);
         party?.touch();
@@ -694,6 +700,16 @@ export function mountSheet(root, opts) {
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   const live = mountLive(app, { free, rules, effects: EFFECTS });
+  // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
+  const panelLive = mountPanelLive(app, {
+    panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
+    busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
+    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация есть и там, и тут
+    big: (a, b, cmd) => {
+      const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+      return !!e && e.id !== 'ties.focus';
+    },
+  });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
   let lookShown;
 
@@ -704,7 +720,7 @@ export function mountSheet(root, opts) {
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';
-    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() });
+    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
     const turn = lookShown !== undefined && lookShown !== look && !fx?.look ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
     lookShown = look;
