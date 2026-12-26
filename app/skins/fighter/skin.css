@@ -59,12 +59,13 @@
   --t-violet-45: 77, 85, 97;
   --t-violet-51: 93, 103, 117;
   --t-violet-52: 97, 106, 120;
-  --t-violet-67: 65, 144, 234;
+  --t-violet-67: 171, 116, 233;
   --t-violet-72: 158, 163, 169;
   --t-violet-76: 160, 177, 202;
-  --t-violet-81: 162, 192, 227;
-  --t-violet-86: 181, 211, 247;
-  --t-violet-96: 236, 244, 253;
+  --t-violet-81: 203, 180, 229;
+  --t-violet-86: 221, 200, 246;
+  --t-violet-96: 246, 241, 253;
+  --t-violet-98: 251, 248, 254;
   --t-night-18: 15, 17, 19;
   --t-night-21: 22, 24, 28;
   --t-night-34: 51, 56, 65;
@@ -97,8 +98,8 @@
   --l-violet-57: 108, 119, 135;
   --l-violet-63: 131, 137, 146;
   --l-violet-65: 138, 143, 151;
-  --l-violet-74: 128, 172, 223;
-  --l-violet-82: 166, 196, 230;
+  --l-violet-74: 188, 155, 225;
+  --l-violet-82: 206, 184, 232;
   --l-night-23: 21, 23, 27;
   --l-night-28: 30, 34, 39;
   --s-ink: 236, 231, 223;
@@ -126,7 +127,7 @@
   --s-bark-35b: 66, 56, 43;
   --s-bark-35c: 67, 56, 44;
   --s-bark-55: 129, 108, 77;
-  --s-violet-67: 65, 144, 234;
+  --s-violet-67: 171, 116, 233;
   --s-night-11: 3, 4, 4;
   --s-night-13: 5, 5, 6;
   --s-night-13b: 5, 6, 6;
@@ -189,8 +190,7 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(252, 249, 243), rgb(228, 210, 179) 45%, rgb(161, 129, 84));
   --m-slot: linear-gradient(135deg, rgb(237, 242, 248), rgb(151, 181, 216)) center / 44% 44% no-repeat, conic-gradient(from -45deg, rgb(181, 202, 227) 25%, rgb(67, 119, 177) 0 50%, rgb(42, 74, 111) 0 75%, rgb(129, 166, 207) 0);
   --m-cost-act: conic-gradient(rgb(228, 210, 179) 25%, rgb(144, 115, 74) 0 50%, rgb(190, 162, 122) 0 75%, rgb(250, 246, 235) 0);
-  --m-cost-bon: linear-gradient(90deg, rgb(237, 211, 176) 50%, rgb(168, 122, 70) 0);
-  --m-cost-rea: linear-gradient(135deg, rgb(183, 208, 247), rgb(59, 122, 216) 60%, rgb(64, 74, 89));
+  --m-cost-rea: linear-gradient(135deg, rgb(220, 197, 246), rgb(152, 96, 216) 60%, rgb(107, 62, 159));
   --num-light: inset 0 1px 0 rgba(251, 246, 237, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
   --half-light: inset 0 1px 0 rgba(251, 246, 237, .28), 0 1px 3px rgba(0, 0, 0, .45);
   --start-light: inset 0 1px 0 rgba(255, 214, 196, .4), inset 0 -2px 3px rgba(31, 4, 6, .6), 0 2px 5px rgba(0, 0, 0, .45);
