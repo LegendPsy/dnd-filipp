@@ -10,7 +10,7 @@
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
 import { itemKind, ownItem } from './items.js';
-import { beastKind } from './beasts.js';
+import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
 import { appRows } from '../ledger/app.js';
@@ -215,10 +215,10 @@ export function fxRows(bundle, rules) {
     } else if (r.kind === 'creature') {
       const does = [...list(rec.actions), ...list(rec.bonus), ...list(rec.reactions), ...list(rec.legendary?.acts), ...list(rec.traits).filter((t) => t.cost || t.dmg || t.save || t.when || t.eff || t.spell)];
       for (const a of does) {
-        const nm = String(a.n || rec.n), t = list(a.dmg)[0]?.t || '', dk = `${drawKey(nm).replace(/ (вдогонку|на бегу)$/, '')}${t && !a.atk ? `|${t}` : ''}`, old = beasts.get(dk);
+        const nm = String(a.n || rec.n), t = list(a.dmg)[0]?.t || '', { kin, via } = beastKind(a, nm, rec.n, t, spells), dk = `${drawKey(nm).replace(/ (вдогонку|на бегу)$/, '')}${t && !a.atk ? `|${t}` : ''}${kin ? `|${kin}` : ''}`, old = beasts.get(dk);
         if (old) { if (!old.who.includes(rec.n)) old.who.push(rec.n); continue; }
-        const form = t ? formOf(a.id || '', nm, t, rules) : '', beats = beatsOf(a, nm, rules).map(([b, s]) => /** @type {Beat} */ ([b, b === 'roll' && s === 'common' && (a.area || (form && form !== 'bolt')) ? 'own' : s]));
-        const { kin, via } = beastKind(a, nm, t, spells), base = { k: `beast:${dk}`, sec: 'beast', n: nm.replace(/ \(.*$/, ''), about: aboutOf(a), beats };
+        const form = t ? formOf(a.id || '', nm, t, rules) : '', beats = beatsOf(a, nm, rules).map(([b, s]) => /** @type {Beat} */ ([b, b === 'roll' && kin && BORROWED.has(kin) ? 'common' : b === 'roll' && s === 'common' && (a.area || (form && form !== 'bolt')) ? 'own' : s]));
+        const base = { k: `beast:${dk}`, sec: 'beast', n: nm.replace(/ \(.*$/, ''), about: aboutOf(a), beats };
         beasts.set(dk, { ...row(kin ? { ...base, grp: `Род: ${kin}`, need: 'kin', draw: `зверь:${kin}` } : { ...base, grp: 'Играет другое', need: 'event', why: via }), who: [rec.n] });
       }
       out.push(row({ k: r.key, sec: 'beast', grp: 'Приход и уход', n: rec.n, beats: [], need: 'event', why: 'играют события «Призвали», «Приняли облик»' }));

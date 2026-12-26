@@ -74,8 +74,11 @@ test('список эффектов: вещи рисуются по роду д�
 test('список эффектов: у существ рисунок один на род дела, заклинание в их лапах играет само', () => {
   const beasts = rows.filter((r) => r.sec === 'beast');
   assert.deepEqual([...new Set(beasts.filter((r) => r.n === 'Туманный шаг' || r.n === 'Ускорение').map((r) => r.need))], ['event']);
+  // волк и медведь кусают похоже, змея, орёл и паук по-своему (Алексей 2026-12-26)
+  const hits = new Set(beasts.filter((r) => /^(Укус|Клюв|Когти)$/.test(r.n)).map((r) => r.draw));
+  for (const k of ['укус зверя', 'укус змеи', 'укус паука и насекомого', 'удар клювом', 'когти птицы']) assert.ok(hits.has(`зверь:${k}`), k);
   const kinds = new Set(beasts.filter((r) => r.need === 'kin').map((r) => r.draw));
-  assert.ok(kinds.size < 30, `родов стало ${kinds.size}: впиши название в подходящий род в tools/fx/beasts.js`);
+  assert.ok(kinds.size < 32, `родов стало ${kinds.size}: впиши название в подходящий род в tools/fx/beasts.js`);
   assert.ok(beasts.filter((r) => r.draw === 'зверь:существо сделало своё дело').length < 45, 'слишком много дел без рода');
 });
 
