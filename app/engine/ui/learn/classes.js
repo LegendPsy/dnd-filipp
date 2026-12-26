@@ -1,10 +1,12 @@
 // Уроки умений классов: у каждого из 13 то, что делает его собой и что легче всего пропустить.
-// Игрок видит уроки своего класса; also — уроки из общих тем, которые этому классу особенно к месту;
-// subs — уроки подклассов, у них своя половинка.
+// Здесь только своё; subs — уроки подклассов, у них своя половинка. Общие уроки, которые нужны и этому классу: share.js.
 import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY } from './find.js';
 import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, slot, spent, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
+import { CORE } from './core.js';
 import { MAKER, MAKER_SUBS } from './maker.js';
+import { ARMS } from './arms.js';
+import { CASTERS } from './casters.js';
 import { wide } from '../wide-mode.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -19,9 +21,9 @@ const plus = (i) => () => /** @type {HTMLElement[]} */ ([...document.querySelect
 const pluses = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || '') && !e.disabled);
 const plusName = (/** @type {Element} */ e) => { let p = e.parentElement; while (p && !/[IVX]/.test(wordsOf(p))) p = p.parentElement; return `${(p && wordsOf(p).match(/[IVX]+/)?.[0]) || ''} круг`; };
 
-/** @type {Record<string, { also?: string[], lessons: Lesson[], subs?: Lesson[] }>} */
+/** @type {Record<string, { lessons: Lesson[], subs?: Lesson[] }>} */
 export const CLASS = {
-  sorcerer: { also: ['upcast'], lessons: [
+  sorcerer: { lessons: [
     { id: 'sorcery', n: 'Чародейство', s: 'Обменять единицы на ячейку и обратно', set: (h) => { h.state.slots = { used: { 1: 4 } }; },
       can: 'Кончились ячейки, а единицы ещё есть? Или наоборот? Загляните в «Чародейство».',
       steps: [
@@ -44,7 +46,8 @@ export const CLASS = {
         result('Урон первому', 'Для второго отдельный бросок.'),
         ready(),
       ] },
-    { id: 'surge', n: 'Волна дикой магии', s: 'Когда она приходит и что делать', dice: { 20: [1], 100: [47] },
+  ], subs: [
+    { id: 'surge', n: 'Дикая магия: волна', s: 'Когда она приходит и что делать', dice: { 20: [1], 100: [47] },
       can: 'После заклинания мастер может попросить к20. Единица, и начинается волна.',
       steps: [
         tap('Вы наложили заклинание, и мастер просит волну. Нажмите «Запасы»', has('.foot-b', 'Запасы'), '', { skip: () => wide() === 'desk' }),
@@ -56,8 +59,9 @@ export const CLASS = {
         result('Вот что случилось', 'Лист сам нашёл исход и сделает всё, что может. Остальное за мастером.'),
         ready(),
       ] },
+    ...CASTERS.sorcerer,
   ] },
-  wizard: { also: ['prep', 'ritual'], lessons: [
+  wizard: { lessons: [
     { id: 'recover', n: 'Магическое восстановление', s: 'Вернуть ячейки за короткий отдых', hero: 'wizard', set: (h) => { h.state.slots = { used: { 1: 2, 2: 1 } }; },
       can: 'Раз в день после короткого отдыха верните ячейки. Про это умение забывают чаще всего.',
       steps: [
@@ -69,7 +73,8 @@ export const CLASS = {
         press('Вернуть', 'Верните их'),
         read('Погасшие клетки снова горят', 'Завтра так можно будет ещё раз.', slots),
       ] },
-    { id: 'sculpt', n: 'Огонь в гуще боя', s: 'Уберечь друзей от своего взрыва', hero: 'wizard', dice: { 6: [4, 5, 3, 6, 2, 4, 1, 5] },
+  ], subs: [
+    { id: 'sculpt', n: 'Воплощение: огонь в гуще боя', s: 'Уберечь друзей от своего взрыва', hero: 'wizard', dice: { 6: [4, 5, 3, 6, 2, 4, 1, 5] },
       can: 'Друзья рядом с врагами? Включите «Построение заклинаний» и бросайте смело.',
       steps: [
         open('Огненный шар', '', 'Он бьёт всех вокруг, и своих тоже.'),
@@ -78,8 +83,9 @@ export const CLASS = {
         result('Назовите урон мастеру', 'И скажите, кого из друзей вы укрыли.'),
         ready(),
       ] },
+    ...CASTERS.wizard,
   ] },
-  cleric: { also: ['comp', 'prep'], lessons: [
+  cleric: { lessons: [
     { id: 'channel', n: 'Божественный канал', s: 'Одно умение, а внутри выбор', hero: 'cleric',
       can: 'Канал возвращается даже после короткого отдыха. Тратьте его в каждом бою.',
       steps: [
@@ -105,9 +111,12 @@ export const CLASS = {
         result('И друг цел, и враг обожжён', 'За один ход.'),
         ready(),
       ] },
-  ] },
-  druid: { also: ['form', 'summon'], lessons: [
-    { id: 'mend', n: 'Лечиться в облике', s: 'Ячейки пригодятся и медведю', hero: 'druid', before: [{ t: 'form.enter', creature: 'brown-bear', via: 'wild-shape-bonus' }, { t: 'hp.damage', n: 20 }], dice: { 8: [6, 5] },
+    ...CORE.cleric,
+  ], subs: CASTERS.cleric },
+  druid: { lessons: [
+    ...CORE.druid,
+  ], subs: [
+    { id: 'mend', n: 'Луна: лечиться в облике', s: 'Ячейки пригодятся и медведю', hero: 'druid', before: [{ t: 'form.enter', creature: 'brown-bear', via: 'wild-shape-bonus' }, { t: 'hp.damage', n: 20 }], dice: { 8: [6, 5] },
       can: 'В облике не колдуют, но ячейки не пропадают: бонусным действием они лечат зверя.',
       steps: [
         read('Вы медведь', 'Сердце сверху: хиты медведя. Свои ждут под ними, они целы.', heart),
@@ -118,6 +127,7 @@ export const CLASS = {
         ready(),
         read((d) => (d.pick ? 'Медведю стало лучше' : 'Было 14, стало 25'), 'Свои хиты всё это время были целы.', heart),
       ] },
+    ...CASTERS.druid,
   ] },
   barbarian: { lessons: [
     { id: 'rage', n: 'Ярость', s: 'Включить, держать и не забыть про урон', hero: 'barbarian', before: WAR,
@@ -145,22 +155,11 @@ export const CLASS = {
         result('Больший из двух кубиков попал', 'Без безрассудства выпало бы 6, и секира просвистела бы мимо.'),
         ready(),
       ] },
+    ...CORE.barbarian,
+  ], subs: [
+    ...ARMS.barbarian,
   ] },
-  fighter: { also: ['miss'], lessons: [
-    { id: 'maneuver', n: 'Приёмы', s: 'Кости превосходства: куда их тратить', hero: 'fighter', before: WAR, dice: { 20: [14], 8: [6, 5] },
-      can: 'Искать приёмы не нужно: попали, промахнулись, ударили вас, и лист сам предложит нужный.',
-      steps: [
-        tap('Нажмите «Приёмы»', '.ps-bar'),
-        read('Каждый приём стоит одну кость', 'Их четыре. Вернутся после любого отдыха, даже короткого.', text('Осталось 4 из 4', '.drawer.is-in')),
-        press('Ударить', 'Нажмите «Ударить: Длинный меч»'),
-        toss(),
-        answer('Попал', 'Мастер сказал: «Попал»'),
-        tap('Лист предложил приём. Нажмите «Сбивающая атака»', extra('Сбивающая атака'), 'Больше урона, и враг может упасть.'),
-        apply2(),
-        toss('Бросайте урон'),
-        result('Кость приёма уже в сумме', 'Скажите мастеру: враг делает спасбросок Силы или падает.'),
-        ready(),
-      ] },
+  fighter: { lessons: [
     { id: 'wind', n: 'Два дыхания воина', s: '«Второе дыхание» и «Всплеск действий»', hero: 'fighter', before: [...WAR, { t: 'use', act: 'dash' }], dice: { 10: [8] },
       can: 'Оба возвращаются после короткого отдыха. Не берегите: тратьте в каждом бою.',
       steps: [
@@ -175,6 +174,23 @@ export const CLASS = {
         tap('Используйте', USE),
         read('Монета снова лицом вверх', 'Действие вернулось: можно ударить в этот же ход.', field('action'), { sign: COIN }),
       ] },
+    ...CORE.fighter,
+  ], subs: [
+    { id: 'maneuver', n: 'Мастер боя: приёмы', s: 'Кости превосходства: куда их тратить', hero: 'fighter', before: WAR, dice: { 20: [14], 8: [6, 5] },
+      can: 'Искать приёмы не нужно: попали, промахнулись, ударили вас, и лист сам предложит нужный.',
+      steps: [
+        tap('Нажмите «Приёмы»', '.ps-bar'),
+        read('Каждый приём стоит одну кость', 'Их четыре. Вернутся после любого отдыха, даже короткого.', text('Осталось 4 из 4', '.drawer.is-in')),
+        press('Ударить', 'Нажмите «Ударить: Длинный меч»'),
+        toss(),
+        answer('Попал', 'Мастер сказал: «Попал»'),
+        tap('Лист предложил приём. Нажмите «Сбивающая атака»', extra('Сбивающая атака'), 'Больше урона, и враг может упасть.'),
+        apply2(),
+        toss('Бросайте урон'),
+        result('Кость приёма уже в сумме', 'Скажите мастеру: враг делает спасбросок Силы или падает.'),
+        ready(),
+      ] },
+    ...ARMS.fighter,
   ] },
   monk: { lessons: [
     { id: 'flurry', n: 'Шквал ударов', s: 'Очки ци и удары бонусным действием', hero: 'monk', before: WAR, dice: { 20: [4, 13], 6: [4, 5] },
@@ -206,6 +222,9 @@ export const CLASS = {
         result('Назовите урон и сложность', 'Очко ци лист уже списал.'),
         ready(),
       ] },
+    ...CORE.monk,
+  ], subs: [
+    ...ARMS.monk,
   ] },
   paladin: { lessons: [
     { id: 'smite', n: 'Божественная кара', s: 'Когда решать: после попадания, а не до', hero: 'paladin', before: WAR, dice: { 20: [15], 8: [6, 5, 7] },
@@ -234,9 +253,14 @@ export const CLASS = {
         press('Вылечить себя', 'Вылечите себя'),
         read('Было 24, стало 44', 'Кубик не нужен: руки лечат ровно столько, сколько отдали.', heart),
       ] },
+    ...CORE.paladin,
+  ], subs: [
+    ...ARMS.paladin,
   ] },
-  ranger: { also: ['foes'], lessons: [
-    { id: 'colossus', n: 'Убийца колоссов', s: 'Лишний кубик по раненому врагу', hero: 'ranger', before: WAR, dice: { 20: [12], 8: [5, 6] },
+  ranger: { lessons: [
+    ...CORE.ranger,
+  ], subs: [
+    { id: 'colossus', n: 'Охотник: убийца колоссов', s: 'Лишний кубик по раненому врагу', hero: 'ranger', before: WAR, dice: { 20: [12], 8: [5, 6] },
       can: 'Враг уже ранен? Раз в ход добавляйте к8. Плитка сама появится после попадания.',
       steps: [
         open('Длинный лук'),
@@ -248,6 +272,7 @@ export const CLASS = {
         result('Два кубика вместо одного', ''),
         ready(),
       ] },
+    ...ARMS.ranger,
   ] },
   rogue: { lessons: [
     { id: 'sneak', n: 'Скрытая атака', s: 'Как её получить и где включить', hero: 'rogue', before: WAR, dice: { 20: [14, 6], 8: [5], 6: [4, 6, 3] },
@@ -273,6 +298,9 @@ export const CLASS = {
         tap('Используйте', USE),
         read('Теперь здесь «Отход»: можно уйти', 'Враги рядом не ударят вам вслед. Лист помнит это до конца хода.', now),
       ] },
+    ...CORE.rogue,
+  ], subs: [
+    ...ARMS.rogue,
   ] },
   bard: { lessons: [
     { id: 'inspire', n: 'Вдохновение барда', s: 'Отдать другу кубик', hero: 'bard',
@@ -283,7 +311,9 @@ export const CLASS = {
         tap('Подарите его другу', USE, 'Скажите вслух, кому и какой кубик. Друг добавит его к любому своему броску.'),
         read('Одна нота погасла', 'Стоит бонусного действия. Вернутся после долгого отдыха, а с 5 уровня и после короткого.', tile('Вдохновение барда'), { sign: PAY }),
       ] },
-    { id: 'cutting', n: 'Острое словцо', s: 'Сбить чужой бросок в чужой ход', hero: 'bard', dice: { 8: [6] },
+    ...CORE.bard,
+  ], subs: [
+    { id: 'cutting', n: 'Знания: острое словцо', s: 'Сбить чужой бросок в чужой ход', hero: 'bard', dice: { 8: [6] },
       can: 'Враг выбросил много? Пока мастер не сказал «попал», отнимите у него к8.',
       steps: [
         read('Враг бросает атаку по другу: 17', 'Мастер ещё не сказал «попал». Самое время вмешаться: ваша реакция цела.', field('reaction'), { sign: COIN }),
@@ -293,6 +323,7 @@ export const CLASS = {
         result('Скажите мастеру: «минус шесть»', 'Было 17, стало 11. Друг цел.'),
         ready(),
       ] },
+    ...CASTERS.bard,
   ] },
   warlock: { lessons: [
     { id: 'pact', n: 'Ячейки договора', s: 'Их две, но они всегда самые сильные', first: ['spell:armor-of-agathys'], hero: 'warlock',
@@ -317,7 +348,7 @@ export const CLASS = {
         read('Каждый луч сам за себя', 'Первый попал, второй нет. Здесь видно оба.', '.r2-layer .ray-sum'),
         ready(),
       ] },
-  ] },
+  ], subs: CASTERS.warlock },
   artificer: { lessons: MAKER, subs: MAKER_SUBS },
 };
 /** Имена классов, как их видит игрок: «Умения волшебника». @type {Record<string, string>} */

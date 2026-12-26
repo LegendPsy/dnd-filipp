@@ -17,7 +17,7 @@ export function makeLearn(root, o) {
     const run = (/** @type {any} */ x) => {
       busy = true;
       runLesson(root, {
-        rules: o.rules, lesson: x, next: win.nextOf(x, topic),
+        rules: o.rules, lesson: x, next: win.nextOf(x, topic), door: topic?.door,
         onEnd: (n) => {
           if (n) { run(n); return; }
           busy = false;

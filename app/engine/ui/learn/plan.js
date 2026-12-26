@@ -9,6 +9,7 @@ import { FIRST, ROLLS } from './first.js';
 import { SIGNS } from './signs.js';
 import { THINGS, GROW, ROLE, FRIENDS, BEINGS, APP } from './things.js';
 import { CLASS, WHOSE } from './classes.js';
+import { SHARE } from './share.js';
 import { wide } from '../wide-mode.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson @typedef {import('./steps.js').Topic} Topic */
@@ -36,13 +37,6 @@ export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLAS
 /** @param {string} id @returns {Lesson | null} */
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id) || null;
 
-/** Тема «Умения волшебника»: своё и то из общих тем, что этому классу особенно к месту. @param {string} cls @returns {Topic} */
-export const classTopic = (cls) => ({
-  id: 'cls-' + cls, cls, n: `Умения ${WHOSE[cls]}`, s: CLASS[cls].lessons.slice(0, 2).map((l) => l.n).join(', ').toLowerCase(),
-  lessons: [...CLASS[cls].lessons, ...(CLASS[cls].also || []).map((id) => /** @type {Lesson} */ (lessonOf(id)))],
-});
-/** Уроки подклассов: у изобретателя это четыре специальности, у каждой своя машина. @param {string} cls @returns {Topic | null} */
-const subTopic = (cls) => (CLASS[cls].subs ? { id: 'subs-' + cls, cls, n: `Подклассы ${WHOSE[cls]}`, s: '', lessons: CLASS[cls].subs || [] } : null);
 /** Для каких классов есть уроки. */
 export const CLASSES = Object.keys(CLASS);
 
@@ -64,26 +58,39 @@ const BE = {
   sorcerer: 'чародеем', wizard: 'волшебником', cleric: 'жрецом', druid: 'друидом', barbarian: 'варваром', fighter: 'воином', monk: 'монахом',
   paladin: 'паладином', ranger: 'следопытом', rogue: 'плутом', bard: 'бардом', warlock: 'колдуном', artificer: 'изобретателем',
 };
-/** Тема под своим коротким именем, только с уроками для этого экрана. @param {Topic} t @param {string} w */
-const short = (t, w) => ({ ...t, w, lessons: t.lessons.filter(fits) });
-const common = (/** @type {string} */ id, /** @type {string} */ w) => short(/** @type {Topic} */ (PLAN.find((t) => t.id === id)), w);
-/** Заклинания, облики и призванные: у того, кто колдует, они рядом с его умениями. */
-const magicTopics = () => [common('magic', 'Магия'), common('beings', 'Облики')];
+/** Тема под своим коротким именем, только с уроками для этого экрана. @param {Topic} t @param {string} w @param {string} door */
+const short = (t, w, door) => ({ ...t, w, door, lessons: t.lessons.filter(fits) });
+/** Общие уроки словами этого класса. @param {[string, string][]} [list] @returns {Lesson[]} */
+const shared = (list = []) => list.map(([id, s]) => ({ .../** @type {Lesson} */ (lessonOf(id)), s }));
 
 /**
- * Разделы класса, у всех одни и те же: «Умения», «Подклассы» и, если он колдует, «Магия» (Алексей 2026-12-26: «у чародея там даже
- * есть разделы разные… а у других классов ничего этого нету»).
- * @param {string} cls @param {string} [w] имя первой половинки
+ * ДВЕРЬ КЛАССА: всё, что этот класс может уметь, какой бы подкласс игрок ни выбрал (Алексей 2026-12-26: «полное обучение игры за
+ * класс, что он может в теории уметь»). Разделы у всех одни: «Умения», «Подкласс», «Магия» (если класс колдует) и «Облики» или
+ * «Призыв» (если есть кем стать или кого позвать).
+ * @param {string} cls @returns {Door}
  */
-const classTopics = (cls, w = 'Умения') => { const sub = subTopic(cls); return [short(classTopic(cls), w), ...(sub ? [short(sub, 'Подклассы')] : [])]; };
-/** Кто не колдует сам: заклинания бывают только у некоторых их подклассов. */
-const PLAIN = ['barbarian', 'fighter', 'monk', 'rogue'];
-/** Дверь одного класса. @param {string} cls @returns {Door} */
-export const classDoor = (cls) => ({ id: 'cls-' + cls, cls, n: `Играть ${BE[cls]}`, s: PLAIN.includes(cls) ? 'умения и приёмы' : 'умения и заклинания', topics: [...classTopics(cls), ...(PLAIN.includes(cls) ? [] : magicTopics().map((t) => ({ ...t, door: cls })))] });
-/** Четыре двери героя: его класс, бой, лист, привал. @param {string[]} classes @param {boolean} casts @returns {Door[]} */
-export function doorsFor(classes, casts) {
-  const own = classes.filter((c) => CLASS[c]), one = own.length === 1;
-  const mine = { id: 'mine', cls: own[0], n: one ? `Играть ${BE[own[0]]}` : 'Ваши классы', s: casts ? 'ваши умения и заклинания' : 'ваши умения и приёмы',
-    topics: [...own.flatMap((c) => (one ? classTopics(c) : classTopics(c, 'Умения ' + WHOSE[c]))), ...(casts ? magicTopics() : [])] };
-  return [...(own.length ? [mine] : []), ...DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => common(id, w)).filter((t) => t.lessons.length) }))];
+export function classDoor(cls) {
+  const own = CLASS[cls], add = SHARE[cls], id = 'cls-' + cls;
+  const part = (/** @type {string} */ k, /** @type {string} */ w, /** @type {string} */ n, /** @type {Lesson[]} */ lessons) => short({ id: `${id}-${k}`, n, s: '', cls, lessons }, w, id);
+  const list = [
+    part('own', 'Умения', `Умения ${WHOSE[cls]}`, [...own.lessons, ...shared(add.base)]),
+    part('subs', 'Подкласс', `Подклассы ${WHOSE[cls]}`, [...(own.subs || []), ...shared(add.subs)]),
+    part('magic', 'Магия', `Магия ${WHOSE[cls]}`, shared(add.magic)),
+    part('beings', add.beings?.some(([x]) => x === 'form') ? 'Облики' : 'Призыв', 'Облики и призванные', shared(add.beings)),
+  ];
+  return { id, cls, n: `Играть ${BE[cls]}`, s: add.magic ? 'умения и заклинания' : 'умения и приёмы', topics: list.filter((t) => t.lessons.length) };
+}
+/** Двери для всех: бой, лист, привал. @returns {Door[]} */
+const commonDoors = () => DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => short(/** @type {Topic} */ (PLAN.find((t) => t.id === id)), w, d.id)).filter((t) => t.lessons.length) }));
+/** Двери героя: его класс (у многоклассового каждый), бой, лист, привал. @param {string[]} classes @returns {Door[]} */
+export const doorsFor = (classes) => [...classes.filter((c) => CLASS[c]).map(classDoor), ...commonDoors()];
+/** Дверь по её имени. @param {string} id @returns {Door | undefined} */
+export const doorOf = (id) => (id.startsWith('cls-') ? classDoor(id.slice(4)) : commonDoors().find((d) => d.id === id));
+
+/** Где урок уже пройден, если не здесь: «у друида» или «в „Бой и броски“». @param {string} door */
+export const whereDone = (door) => (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в «${DOORS.find((d) => d.id === door)?.n}»`);
+/** У каких ещё классов есть этот урок: пройти его надо один раз. @param {string} id @param {string} [but] класс, у которого смотрим */
+export function alsoAt(id, but) {
+  const at = CLASSES.filter((c) => c !== but && Object.values(SHARE[c]).flat().concat(CLASS[c].lessons.map((l) => [l.id, ''])).some(([x]) => x === id)).map((c) => WHOSE[c]);
+  return !at.length ? '' : at.length > 3 ? 'Засчитается и у других классов' : `Засчитается и у ${at.length > 1 ? at.slice(0, -1).join(', ') + ' и ' + at.at(-1) : at[0]}`;
 }

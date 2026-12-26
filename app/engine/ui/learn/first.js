@@ -4,7 +4,7 @@ import { tap, read, shut, openLeft, shutLeft, openRight, shutRight, open, press,
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
 const skill = (/** @type {string} */ n) => has('.num-t.side-r.is-skill', n);
-const save = (/** @type {string} */ n) => has('.num-t.side-r.is-save', n);
+export const save = (/** @type {string} */ n) => has('.num-t.side-r.is-save', n);
 /** Плитка на листе усилений. @param {string} n */
 const boost = (n) => has('.side-layer .ft-card', n);
 /** Открытая вкладка с этой надписью. @param {string} n */

@@ -10,8 +10,8 @@ import { classGlyph } from '../class-signs.js';
 import { partHead } from '../heads.js';
 import { HELP, tabHelp } from '../tabs/help.js';
 import { fightTop } from '../tabs/fight.js';
-import { doorsFor, classDoor, CLASSES } from './plan.js';
-import { doneSet } from './seen.js';
+import { doorsFor, doorOf, classDoor, CLASSES, whereDone, alsoAt } from './plan.js';
+import { doneSet, doneAt } from './seen.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson @typedef {import('./steps.js').Topic} Topic */
 
@@ -23,10 +23,8 @@ let known = doneSet();
 const passed = (l, done) => l.filter((x) => done.has(x.id)).length;
 /** Классы героя. @param {any} ctx @returns {string[]} */
 const classesOf = (ctx) => Object.keys(ctx.sheet.levels || {});
-/** Герой колдует. @param {any} ctx */
-const casts = (ctx) => (ctx.sheet.spells || []).length > 0;
 /** Двери этого героя. @param {any} ctx */
-const doors = (ctx) => doorsFor(classesOf(ctx), casts(ctx));
+const doors = (ctx) => doorsFor(classesOf(ctx));
 
 /** Какой урок предложить после этого: следующий непройденный в его теме. @param {Lesson} l @param {Topic} [t] @returns {Lesson | null} */
 export function nextOf(l, t) {
@@ -37,7 +35,7 @@ export function nextOf(l, t) {
 
 /** Большая плитка-дверь: знак, имя, что за ней; внизу полоска и сколько уроков пройдено (Алексей 2026-12-26: «лучше отображать сразу, просто пустую… и писать, сколько из скольки»). @param {import('./plan.js').Door} d @param {Set<string>} done @param {() => void} open */
 function doorEl(d, done, open) {
-  const all = [...new Set(d.topics.flatMap((t) => t.lessons))], n = passed(all, done), b = btn('lr-door', open);
+  const all = [...new Map(d.topics.flatMap((t) => t.lessons).map((l) => [l.id, l])).values()], n = passed(all, done), b = btn('lr-door', open);
   const ic = el('span', 'lr-door-ic');
   if (d.cls) ic.innerHTML = classGlyph(d.cls); else ic.append(lineIcon(d.ic || ''));
   b.append(ic, el('b', '', d.n), el('span', 'lr-door-s', d.s));
@@ -79,14 +77,14 @@ function doorSheet(ctx, d, at) {
       way.dataset.stay = '';
       box.append(way);
       show(first.id);
-      if (d.id === 'mine') box.append(softBtn('Другие классы', () => classList(ctx)));
+      if (d.cls && classesOf(ctx).includes(d.cls)) box.append(softBtn('Другие классы', () => classList(ctx)));
     },
   });
 }
 
 /** Дорожка уроков: раскрыт один, остальные ждут одним словом. @param {any} ctx @param {HTMLElement} way @param {Topic} t */
 function trail(ctx, way, t) {
-  const done = doneSet(), was = known;
+  const done = doneSet(), at = doneAt(), was = known;
   known = done;
   /** @type {HTMLElement[]} */ const rows = [];
   const turn = (/** @type {number} */ at) => rows.forEach((r, i) => {
@@ -98,8 +96,11 @@ function trail(ctx, way, t) {
     const node = stepNode({ icon: ok ? stepIc('', CHECK) : el('i', 'st-gl', String(i + 1)) }), name = btn('lr-name', () => turn(row.classList.contains('is-open') ? -1 : i));
     node.classList.toggle('is-done', ok);
     name.append(el('b', '', l.n));
+    // пройден за другой дверью: засчитан и здесь
+    if (ok && t.door && at[l.id] && at[l.id] !== t.door) name.append(el('small', '', `уже прошли ${whereDone(at[l.id])}`));
     const more = el('div', 'lr-more'), inner = el('div', 'lr-more-in');
-    inner.append(el('p', '', l.s), ok ? softBtn('Пройти ещё раз', () => ctx.learn.start(l, t)) : deedBtn('Начать', () => ctx.learn.start(l, t)));
+    const wide = !ok && t.cls ? alsoAt(l.id, t.cls) : '';
+    inner.append(el('p', '', l.s), ...(wide ? [el('small', '', wide)] : []), ok ? softBtn('Пройти ещё раз', () => ctx.learn.start(l, t)) : deedBtn('Начать', () => ctx.learn.start(l, t)));
     more.append(inner);
     row.append(node, name, more);
     rows.push(row);
@@ -112,7 +113,7 @@ function trail(ctx, way, t) {
 
 /** Вернуться к дорожке темы после урока. @param {any} ctx @param {Topic} t */
 export function topicSheet(ctx, t) {
-  const d = (t.door ? classDoor(t.door) : doors(ctx).find((x) => x.topics.some((y) => y.id === t.id))) || (t.cls ? classDoor(t.cls) : { id: t.id, n: t.n, s: t.s, topics: [{ ...t, w: t.n }] });
+  const d = (t.door && doorOf(t.door)) || { id: t.id, n: t.n, s: t.s, topics: [{ ...t, w: t.n }] };
   doorSheet(ctx, d, t.id);
 }
 

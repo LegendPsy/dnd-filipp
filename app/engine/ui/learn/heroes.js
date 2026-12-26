@@ -101,7 +101,51 @@ Object.assign(HEROES, {
   smith11: maker('battle-smith', 11, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('longsword', { eq: 'main', rdy: true }), it('dagger', { rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' })]),
 });
 
-/** Герой урока, каждый раз новый. @param {string} [cls] класс; пусто — чародей @returns {any} */
-export const trialHero = (cls = 'sorcerer') => (HEROES[cls] || HEROES.sorcerer)();
+/** Что выбрал пробный герой в своём подклассе: [уровень, выборы]. @type {Record<string, [number, any][]>} */
+const PICKS = {
+  zealot: [[3, { 'divine-fury-type': 'divine-fury-rad' }]],
+  'storm-herald': [[3, { 'storm-env': 'storm-tundra' }]],
+  'rune-knight': [[3, { runes: ['fire-rune', 'stone-rune'] }]],
+  'arcane-archer': [[3, { 'arcane-archer-skill': ['nature'], 'arcane-archer-cantrip': ['prestidigitation'], 'arcane-shots': ['grasping-arrow', 'bursting-arrow'] }]],
+  samurai: [[3, { 'samurai-prof': 'samurai-prof-persuasion' }]],
+  'way-of-the-four-elements': [[3, { 'elemental-disciplines': ['water-whip'] }]],
+  'beast-master': [[3, { 'beast-master-companion-pick': 'primal-companion' }]],
+  drakewarden: [[3, { 'draconic-gift-lang': ['draconic'] }]],
+  'arcane-trickster': [[3, { 'at-cantrips': ['minor-illusion', 'fire-bolt'], 'at-spells': ['charm-person', 'sleep'], 'at-spells-any': ['shield'] }], [4, { 'at-spells': ['silent-image'] }]],
+  swords: [[3, { 'swords-style': ['dueling'] }]],
+  genie: [[1, { 'genie-kind': 'genie-efreeti' }]],
+  'draconic-bloodline': [[1, { 'draconic-ancestor': 'red' }]],
+  'divine-soul': [[1, { 'divine-affinity': 'good' }]],
+  'circle-of-the-land': [[2, { 'land-cantrip': ['guidance'] }], [3, { 'land-terrain': 'land-forest' }]],
+  'peace-domain': [[1, { 'peace-skill': 'peace-skill-insight' }]],
+  bladesinging: [[2, { 'bladesong-weapon': 'bladesong-rapier' }]],
+};
+/** Выборы, которые дал прежний подкласс: у нового их нет. */
+const SUBS = ['lore-skills', 'maneuvers', 'student-of-war', 'hunters-prey-pick', 'battle-smith-tools-other'];
+/** Что выбирают на уровнях после пятого. @type {Record<string, Record<number, any>>} */
+const LATER = {
+  sorcerer: { 6: { 'sorcerer-spells': ['haste'] }, 7: { 'sorcerer-spells': ['counterspell'] }, 8: { 'sorcerer-spells': ['fly'] } },
+  fighter: { 6: RISE, 7: { maneuvers: ['disarming-attack', 'menacing-attack'] }, 8: { asi: { ab: { str: 1, dex: 1 } } } },
+};
+/**
+ * Герой урока, каждый раз новый. Подкласс и уровень просят словами: 'fighter:psi-warrior@7' — тот же пробный воин, но Пси-воин 7 уровня.
+ * @param {string} [who] класс; пусто — чародей @returns {any}
+ */
+export const trialHero = (who = 'sorcerer') => {
+  const [cls, sub, n] = who.split(/[:@]/).length > 1 ? [who.match(/^\w+/)?.[0] || '', who.match(/:([\w-]+)/)?.[1], Number(who.match(/@(\d+)/)?.[1] || 0)] : [who, '', 0];
+  const h = (HEROES[cls] || HEROES.sorcerer)(), levels = h.build.lv;
+  if (sub) for (const l of levels) { if (l.sub) l.sub = sub; for (const k of SUBS) delete l.picks[k]; }
+  for (const [at, more] of PICKS[sub || ''] || []) levels[at - 1].picks = { ...levels[at - 1].picks, ...more };
+  if (n) {
+    h.state.hp.cur += 6 * Math.max(0, n - levels.length);
+    while (levels.length < n) {
+      const picks = { ...LATER[cls]?.[levels.length + 1] };
+      if (sub) for (const k of SUBS) delete picks[k];
+      levels.push({ cls, hp: 'avg', picks });
+    }
+    levels.length = n;
+  }
+  return h;
+};
 /** Для кого есть пробный герой. */
 export const TRIAL = Object.keys(HEROES);

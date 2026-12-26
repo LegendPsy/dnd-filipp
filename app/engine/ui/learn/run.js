@@ -36,7 +36,7 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 
 /**
  * @param {HTMLElement} root корень приложения
- * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот
+ * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, door?: string, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот; door — за какой дверью урок
  * @returns {{stop: () => void, readonly target: Element | null, readonly sign: DOMRect | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
  */
 export function runLesson(root, o) {
@@ -386,7 +386,7 @@ export function runLesson(root, o) {
     target = null;
     step = { say: '' };
     layer.dataset.act = 'over';
-    markDone(lesson.id);
+    markDone(lesson.id, o.door);
     line.style.transform = 'scaleX(1)';
     num.textContent = 'урок пройден';
     words.replaceChildren(el('b', 'learn-say', 'Теперь вы это умеете'), el('span', 'learn-more', lesson.can));

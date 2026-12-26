@@ -13,9 +13,9 @@ const coin = '.ft-turn-coin';
 const fcoin = (n) => has('.ft-fcoin', n);
 const HEALED = 'Подойдёт любое число: сколько скажет мастер или друг, столько и пишите.';
 /** Половина вписанного, как считает стойкость. @param {import('./steps.js').Did} d */
-const halfOf = (d) => Math.floor(Number(d.typed) / 2);
+export const halfOf = (d) => Math.floor(Number(d.typed) / 2);
 /** Вписать урон: предложенный или свой. @param {string} n @param {string} say @param {number} [from] */
-const hurtBy = (n, say, from = 1) => [
+export const hurtBy = (n, say, from = 1) => [
   tap(say, heart, '', { done: () => !!q('.drawer.is-in .fld-num') }),
   type(`Впишите ${n}`, '.drawer.is-in .fld-num', n, '', number(from, 40, 'Столько герой не переживёт. Возьмите до 40.'), 'Подойдёт любое число: записать урон вы уже умеете. Дальше лист посчитает с вашим.'),
 ];
