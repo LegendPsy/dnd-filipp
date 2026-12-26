@@ -71,14 +71,41 @@ test('шаги подряд уходят вместе; шаг, который н
   assert.deepEqual([a.calls(), b.calls()], [0, 0]);
 });
 
-test('играет, а карточка та же: раз в пять минут телефон даёт знать, что на связи', async () => {
+test('приложение открыто: раз в четыре минуты даёт знать, что на связи, играет человек или нет; друзей это не будит', async () => {
   const { a, b, server, live4 } = await two();
-  a.st.seen = false;
+  a.st.seen = b.st.seen = false;
   const was = server.members.get(A)?.seen;
-  for (let i = 0; i < 12; i++) { a.hit(0); await live4(60_000, 2000); }
-  assert.ok(a.calls() <= 3);
+  b.api.mine = async () => ({ ok: false, why: 'молчит' });
+  /** На какой минуте телефон спрашивал сервер. @param {(i: number) => void} play */
+  const beats = async (play) => {
+    const at = [];
+    for (let i = 0; i < 12; i++) { play(i); await live4(60_000, 10_000); if (a.calls()) at.push(i); }
+    return at;
+  };
+  const idle = await beats(() => {});
+  assert.equal(idle.length, 3);
+  assert.deepEqual(await beats(() => a.hit(0)), idle, 'скрытые шаги не сдвигают этих часов: по ним ничего не понять');
   assert.ok(String(server.members.get(A)?.seen) > String(was));
-  assert.equal(b.calls(), 0, 'друзей это не будит');
+  a.live.rest();
+  a.calls();
+  await live4(20 * 60_000, 20_000);
+  assert.equal(a.calls(), 0, 'свернули — молчит');
+  a.live.wake();
+  await live4(1000);
+  assert.equal(a.calls(), 1, 'вернулись — сразу на связи');
+});
+
+test('друг пропал со связи: это приходит с коротким ответом и так же уходит', async () => {
+  const { a, server, live4 } = await two();
+  const old = new Date(Date.now() - 40 * 60_000).toISOString();
+  /** @type {any} */ (server.members.get(B)).seen = old;
+  await a.sync.ask();
+  assert.equal(a.answers.at(-1).same, true);
+  assert.equal(String(a.sync.party?.members[1].off).slice(0, 16), old.slice(0, 16));
+  /** @type {any} */ (server.members.get(B)).seen = new Date().toISOString();
+  await a.sync.ask();
+  assert.equal('off' in /** @type {any} */ (a.sync.party?.members[1]), false);
+  await live4(100);
 });
 
 test('много изменений у всех сразу: забираем не чаще двух с половиной раз в секунду, в конце у всех одно и то же', async () => {

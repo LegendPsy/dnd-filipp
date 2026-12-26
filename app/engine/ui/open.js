@@ -20,8 +20,8 @@ import { goldBtn, softBtn } from './buttons.js';
 /** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
 
-/** @param {HTMLElement} root */
-export function openMake(root) {
+/** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
+export function openMake(root, party) {
   /** @type {{d: any, cur: string} | null} */
   let saved = null;
   try {
@@ -43,16 +43,16 @@ export function openMake(root) {
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
-      location.replace('?h=' + s.id);
+      location.replace('?h=' + s.id + (party ? '&party=' + party : ''));
     },
   });
 }
 
 /**
- * @param {HTMLElement} root @param {string} id
+ * @param {HTMLElement} root @param {string} id @param {string | null} [party] код из ссылки-приглашения: лист спросит, войти ли в партию
  * @returns {Promise<boolean>} false — героя нет ни на телефоне, ни на сервере
  */
-export async function openSheet(root, id) {
+export async function openSheet(root, id, party) {
   const rules = makeRules(rules2014());
   /** Сервер звонит «есть новое»: одна связь на открытого героя, в ней линии партии (ui/party.js) и героя (session.js). */
   const live = makeLive();
@@ -89,11 +89,15 @@ export async function openSheet(root, id) {
   function show(tab) {
     if (!s) return null;
     const { hero, num } = s.journal;
+    // приглашение спрашивает один раз: перезагрузка страницы его не повторит
+    const invite = party || undefined;
+    if (party) history.replaceState(null, '', '?h=' + s.id);
+    party = null;
     sheet = mountSheet(root, {
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
-      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
+      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
-      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready },
+      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush() },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
       save: {
         id: s.id,

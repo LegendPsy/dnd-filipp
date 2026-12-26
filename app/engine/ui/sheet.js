@@ -14,6 +14,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { seeSet } from '../core/see.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
@@ -88,6 +89,8 @@ import { wide } from './wide-mode.js';
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
+ * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
+ * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
@@ -695,6 +698,14 @@ export function mountSheet(root, opts) {
     return up.no ? j : up.journal;
   };
   // вкладка «Партия» внизу рисует то же, что шторка
+  // что из героя видит партия (core/see.js): не ход игры, «↶» это не возвращает, поэтому и начатый бросок помнит новый выбор
+  ctx.partyHides = () => party.shows;
+  ctx.partySee = (/** @type {any} */ ch) => {
+    j = seeSet(j, ch);
+    for (const x of /** @type {any[]} */ ([useRun, pending, sess])) if (x) for (const k of ['base', 'after']) if (x[k]) x[k] = seeSet(x[k], ch);
+    opts.onStep?.(j);
+    party.touch();
+  };
   ctx.partyGive = () => party.give();
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
