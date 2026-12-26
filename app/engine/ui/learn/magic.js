@@ -127,7 +127,7 @@ export const STATE = [
       read('Помеха включилась сама', 'И сказано, из-за чего. Полетят два кубика, в счёт пойдёт меньший.', around(has('.r2-layer .mode-sw-b', 'Помеха'), '.mode-sw'), { sign: has('.r2-layer .mode-sw-b', 'Помеха') }),
       tap('Бросать не будем. Закройте', '.r2-x'),
     ] },
-  { on: 'hand', id: 'now', n: '«Действует сейчас»', s: 'Одно окно обо всём, что идёт, и как это прекратить', hero: 'druid', before: [{ t: 'cast', spell: 'barkskin', slot: 2, opts: { self: true } }, { t: 'cond.on', id: 'prone' }],
+  { id: 'now', n: '«Действует сейчас»', s: 'Одно окно обо всём, что идёт, и как это прекратить', hero: 'druid', before: [{ t: 'cast', spell: 'barkskin', slot: 2, opts: { self: true } }, { t: 'cond.on', id: 'prone' }],
     can: 'Запутались, что на вас висит? Нажмите строку рядом с «Начать бой».',
     steps: [
       tap('Нажмите эту строку', now, 'Она показывает главное. Всё целиком внутри.'),
@@ -142,7 +142,7 @@ export const STATE = [
 
 /** @type {Lesson[]} */
 export const REST = [
-  { on: 'hand', id: 'stocks', n: 'Окно «Запасы»', s: 'Всё, что кончается, одним взглядом', set: (h) => { h.state.res = { ...h.state.res, 'sorcery-points': 2 }; },
+  { id: 'stocks', n: 'Окно «Запасы»', s: 'Всё, что кончается, одним взглядом', set: (h) => { h.state.res = { ...h.state.res, 'sorcery-points': 2 }; },
     can: 'Перед боем и перед отдыхом загляните сюда: видно, что осталось и когда вернётся.',
     steps: [
       tap('Нажмите «Запасы»', foot('Запасы')),

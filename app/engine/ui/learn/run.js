@@ -42,7 +42,8 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 export function runLesson(root, o) {
   const { lesson } = o;
   // на планшете и компьютере шторок нет: шаг со шторкой заменён своим
-  const steps = wide() ? lesson.steps.flatMap((s) => (s.wide === undefined ? [s] : s.wide ? [s.wide] : [])) : lesson.steps;
+  const big = (/** @type {import('./steps.js').Step} */ s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
+  const steps = wide() ? lesson.steps.flatMap((s) => { const w = big(s); return w === undefined ? [s] : w ? [w] : []; }) : lesson.steps;
   const hero = trialHero(lesson.hero);
   lesson.set?.(hero);
   let start = hero;

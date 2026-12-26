@@ -1,5 +1,5 @@
 // Уроки: бой, хиты и опасность.
-import { q, has, tile, btnOf, heart, text, half, now, under, field, around, COIN } from './find.js';
+import { q, has, tile, btnOf, heart, text, half, now, under, field, around, wordsOf, COIN } from './find.js';
 import { wide } from '../wide-mode.js';
 import { tap, read, type, shut, open, press, toss, result, answer, ready, slot, number, QUIET, USE } from './steps.js';
 
@@ -20,6 +20,8 @@ export const hurtBy = (n, say, from = 1) => [
   type(`Впишите ${n}`, '.drawer.is-in .fld-num', n, '', number(from, 40, 'Столько герой не переживёт. Возьмите до 40.'), 'Подойдёт любое число: записать урон вы уже умеете. Дальше лист посчитает с вашим.'),
 ];
 
+/** Каким по счёту лежит «Дубовая кора» на «Бое», пока открыт выбор; −1 — её там нет. На компьютере помещается всё, и она девятая. */
+const BARK = 8, barkAt = () => [...document.querySelectorAll('.ft-pick-slots .ft-pick-cell')].findIndex((e) => wordsOf(e).includes('Дубовая кора'));
 /** @type {Lesson[]} */
 export const FIGHT = [
   { id: 'attack', n: 'Атака: от кубика до урона', s: 'Плитка, бросок, ответ мастера, урон', dice: { 20: [12], 10: [7, 4] },
@@ -94,10 +96,10 @@ export const FIGHT = [
     can: 'Монета поля открывает выбор. Удержали плитку, перетащили, готово.',
     steps: [
       tap('Нажмите монету «Действие»', fcoin('Действием'), 'На «Бое» не всё, что герой умеет, а только то, что вы выбрали.'),
-      read('Сверху то, что уже на «Бое»', '«Дубовой коры» здесь нет, она лежит ниже. Сейчас вы её положите.', '.ft-pick-slots'),
-      { say: 'Удержите «Дубовую кору» и перетащите наверх', more: 'Положите на «Боевой посох», она займёт его место.', at: has('.ft-pick-cell', 'Дубовая кора'), to: has('.ft-pick-cell', 'Боевой посох'), act: 'drag', long: true, done: () => !q('.is-drag, .is-lift') && has('.ft-pick-cell', 'Дубовая кора')() !== null && (has('.ft-pick-cell', 'Дубовая кора')()?.getBoundingClientRect().top || 999) < 260 },
+      read('Сверху то, что уже на «Бое»', () => (barkAt() < 0 ? '«Дубовой коры» здесь нет, она лежит ниже. Сейчас вы её положите.' : 'Экран большой, поместилось всё. Но «Дубовая кора» далеко, сейчас вы её подвинете.'), '.ft-pick-slots'),
+      { say: 'Удержите «Дубовую кору» и перетащите наверх', more: 'Положите на «Боевой посох», она займёт его место.', at: has('.ft-pick-cell', 'Дубовая кора'), to: has('.ft-pick-cell', 'Боевой посох'), act: 'drag', long: true, done: () => !q('.is-dragging, .ft-pick-ghost') && barkAt() >= 0 && barkAt() < BARK },
       shut(),
-      read('«Дубовая кора» теперь на «Бое»', 'Остальное не пропало: оно в правой шторке.', field('action'), { sign: tile('Дубовая кора') }),
+      read('«Дубовая кора» теперь здесь', 'Остальное не пропало: оно в правой шторке.', field('action'), { sign: tile('Дубовая кора') }),
     ] },
   { id: 'miss', n: 'Мимо, но не зря', s: 'Что можно сделать, когда не попали', hero: 'fighter', before: WAR, dice: { 20: [5], 8: [7, 5] },
     can: 'Число маловато? Сначала посмотрите на плитки под ним и только потом нажимайте «Мимо».',
