@@ -44,4 +44,10 @@ export async function wearSkin(name = '') {
     if (was) e.classList.remove(`skin-${was}`);
     if (next) e.classList.add(`skin-${next}`);
   }
+  // полосу под часами Safari и Chrome красят по этой записи страницы, а не по стилям
+  const bar = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="theme-color"]'));
+  if (bar) {
+    bar.dataset.own ??= bar.content; // краска самой страницы: вернётся вместе с «Огранкой»
+    bar.content = (next && getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim()) || bar.dataset.own;
+  }
 }
