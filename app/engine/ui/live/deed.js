@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, gone, named, quit, spent, standIn, tileFor, waits } from './panel.js';
+import { SCENE, bleeds, counts, deedOf, gone, named, quit, spent, standIn, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -54,12 +54,12 @@ export const deed = {
 };
 
 /** Дело само дало хиты или временные хиты, и у него есть свой рисунок (доспех Агатиса, чудо-ягода): играет он, а не общее «прибавилось».
- * Стоит раньше общих событий сердца. @type {import('./live.js').Effect} */
+ * Отданные хиты (передача жизни) тоже его, пока герой на ногах. Стоит раньше общих событий сердца. @type {import('./live.js').Effect} */
 export const gift = {
   ...deed,
   when: (n) => {
     const cmd = [...n.cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), x = hpOf(n.a), y = hpOf(n.b);
-    return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur) ? deed.when(n) : null;
+    return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur || (y.cur > 0 && y.cur < x.cur && bleeds(cmd, n.rules))) ? deed.when(n) : null;
   },
 };
 
