@@ -123,7 +123,8 @@ export function makeSteps(phone, o) {
       // кнопка могла ещё не появиться: кубики здесь летят дольше, чем у игрока
       const t = Date.now();
       let f = await inPage('find', text, nth);
-      while (!f.ok && Date.now() - t < 12000) { await wait(400); f = await inPage('find', text, nth); }
+      // слово нашлось не на кнопке, а в тексте: дать кнопке четыре секунды
+      while ((!f.ok && Date.now() - t < 12000) || (f.ok && f.text && Date.now() - t < 4000)) { await wait(400); f = await inPage('find', text, nth); }
       if (!f.ok) return `НЕ НАШЁЛ «${text}» (ждал 12 с): ${f.why}`;
       const late = Date.now() - t > 700 ? `ждал кнопку ${((Date.now() - t) / 1000).toFixed(1)} с, ` : '';
       if (f.scrolled) await wait(500);

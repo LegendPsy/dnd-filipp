@@ -117,7 +117,7 @@ export function probe() {
     },
     /** Где элемент: по подписи или по селектору (начинается с #, . или [). @param {string} what @param {number} nth */
     find: (what, nth) => {
-      let list = [];
+      let list = [], text = false;
       if (/^[#.[]|^css=/.test(what)) list = Array.prototype.slice.call(document.querySelectorAll(what.replace(/^css=/, '')));
       else {
         const want = norm(what);
@@ -128,6 +128,7 @@ export function probe() {
         if (!list.some(seen)) list = by((t) => t.indexOf(want) >= 0);
         if (!list.some(seen)) {
           // не кнопка: просто текст на экране
+          text = true;
           list = Array.prototype.slice.call(document.querySelectorAll('body *')).filter((/** @type {any} */ el) => !el.children.length && norm(el.textContent || '').indexOf(want) >= 0);
         }
       }
@@ -144,7 +145,7 @@ export function probe() {
         return { ok: false, why: list.length ? 'элемент есть, но его не видно' : 'на экране такого нет' };
       }
       const el = vis[Math.min(nth || 0, vis.length - 1)], s = seen(el), p = s && free(el, s);
-      return { ok: true, x: p && p.x, y: p && p.y, on: say(el), count: vis.length, scrolled: scrolled };
+      return { ok: true, x: p && p.x, y: p && p.y, on: say(el), count: vis.length, scrolled: scrolled, text: text };
     },
     mark: () => {
       const v = /** @type {any} */ (window).visualViewport;

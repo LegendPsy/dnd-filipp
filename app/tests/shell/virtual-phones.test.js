@@ -51,6 +51,11 @@ test('палец: попал, промолчала, закрыта, прицел
   assert.match(await f.steps.calibrate(), /0,50/);
   assert.equal(await f.page.locator('#mid').count(), 1, 'прицел не должен ничего нажимать в самом приложении');
   assert.match(await f.steps.one('tap Бросить'), /палец на button#ok.*нажалось.*экран ответил/);
+  await f.page.evaluate(() => {
+    document.body.insertAdjacentHTML('beforeend', '<p style="position:absolute;top:560px">Попали или нет?</p>');
+    setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<button style="top:600px" id="hit">Попал</button>'), 1200);
+  });
+  assert.match(await f.steps.one('tap Попал'), /ждал кнопку.*button#hit/, 'ждёт кнопку, а не жмёт на похожее слово в тексте');
   assert.match(await f.steps.one('tap Молчу'), /КНОПКА ПРОМОЛЧАЛА.*НИЧЕГО НЕ ИЗМЕНИЛОСЬ/);
   assert.match(await f.steps.one('tap Спрятана'), /закрыт сверху: div/);
   assert.match(await f.steps.one('tap Нету'), /на экране такого нет/);
