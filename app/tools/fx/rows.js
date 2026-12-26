@@ -9,7 +9,7 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { LIVE, changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
+import { LIVE, changeNow, formOf, holdNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
@@ -278,7 +278,7 @@ export function fxRows(bundle, rules) {
     const base = { k: `table:${t.id}>${x.id}`, sec: 'sub', grp: bundle.subclasses.find((/** @type {any} */ y) => y.id === owner?.id)?.n || t.n, n: x.n, src: t.n }, spell = x.spell || x.cast?.spell;
     // саму волну рисует общее «выпала строка», строке нужен свой итог
     out.push(spell ? row({ ...base, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(spell)?.n || spell}»`, draw: `spell:${spell}` })
-      : row({ ...base, about: aboutOf(x) || x.note, beats: beatsOf(x, x.n, rules).map(([b, s]) => /** @type {Beat} */ ([b, s === 'none' ? 'common' : s])), need: 'own', draw: `act:${drawKey(x.n)}|${t.id}` }));
+      : row({ ...base, about: aboutOf(x) || x.note, beats: beatsOf(x, x.n, rules).map(([b, s]) => /** @type {Beat} */ ([b, waveNow(x.id) || (s === 'none' ? 'common' : s)])), need: 'own', draw: `act:${drawKey(x.n)}|${t.id}` }));
   }
   for (const { who, ...b } of beasts.values()) out.push({ ...b, src: who.length > 3 ? `${who.slice(0, 3).join(', ')} и ещё ${who.length - 3}` : who.join(', ') });
   for (const c of CATALOG) { const d = SCREEN_ROWS.kinds[c.code]; out.push(row({ k: `ui:${c.code}`, sec: 'screen', grp: 'Элементы каталога', n: `${c.code} ${c.n}`, beats: [], need: 'no', why: '', ...(d || { why: '?' }) })); }

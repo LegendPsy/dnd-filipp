@@ -11,7 +11,7 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
-import { PART_FORMS, partDeed } from '../live/parts/rolls.js';
+import { PART_FORMS, PART_GROW, partDeed } from '../live/parts/rolls.js';
 import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
@@ -33,6 +33,8 @@ export function mountRollFx(o) {
   let d20s = [];
   /** Кубики, упавшие только что: разыгрывается только новое. @type {Set<any>} */
   let fresh = new Set();
+  /** Что сделать с кубиком, который родился из лежащего. @type {((got: import('./stage.js').Seen[]) => void) | null} */
+  let born = null;
   /** Чьё усиление играет: одно на бросок (lead.js). @param {any} e @param {any} spec */
   const lead = (e, spec) => leadD20(e, spec, o.active?.() || []);
   const off = () => o.calm() || /** @type {any} */ (globalThis).APP_ROLL_FX === false;
@@ -66,7 +68,7 @@ export function mountRollFx(o) {
     S,
     /** Кадр кубиков нарисован. @param {number} now */
     beat: (now) => S.beat(now),
-    clear() { const t = o.tray(); for (const c of casts) for (const d of c.dice) t?.skin?.(d.die, null); casts = []; d20s = []; fresh = new Set(); roll = null; S.clear(); },
+    clear() { const t = o.tray(); for (const c of casts) for (const d of c.dice) t?.skin?.(d.die, null); casts = []; d20s = []; fresh = new Set(); roll = null; born = null; S.clear(); },
     /** Заранее, пока никто не ждёт: клубы и лучи самых частых веществ. */
     warm() { if (!off()) warmTex(['fire']); },
 
@@ -135,7 +137,24 @@ export function mountRollFx(o) {
       roll = null;
     },
     /** К лежащему броску добавились кубики. @param {any[]} got */
-    more(got) { for (const d of got) { fresh.add(d); if (!off()) S.die(d); } },
+    more(got) { for (const d of got) { fresh.add(d); if (!off()) S.die(d); } const f = born; born = null; if (f && !off()) safe(() => f(got.map((d) => S.die(d))), undefined); },
+    /** Есть ли у умения такой рисунок. @param {string} act */
+    grows: (act) => !off() && !!PART_GROW[act],
+    /**
+     * Новый кубик вылетит из лежащего. Вернёт true, если эффект сам позовёт go в миг, когда тот разорвался.
+     * @param {string} why @param {any[]} lying @param {(from?: {x: number, y: number}) => void} go
+     */
+    grow(why, lying, go) {
+      const f = PART_GROW[why];
+      if (!f || off()) return false;
+      return safe(() => {
+        let done = false;
+        const once = (/** @type {any} */ d) => { if (!done) { done = true; go(d); } };
+        born = f(S, lying.map((d) => S.die(d)), once) || null;
+        setTimeout(() => once(undefined), 1500); // что бы ни случилось с эффектом, бросок пойдёт
+        return true;
+      }, false);
+    },
     /**
      * Лежащие кубики перебросят. Вернёт true, если эффект сам позовёт go в миг своего удара.
      * @param {{why: string, old: any[], from: {sx: number, sy: number}, star?: DOMRect | null, m?: string}} r @param {(way?: {a: number, k: number}) => void} go
