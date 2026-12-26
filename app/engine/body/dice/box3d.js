@@ -261,7 +261,7 @@ export function createTray3d(canvas, opts = {}) {
     float s = 0.0;
     for (int i = 0; i < 24; i++) {
       float a = float(i) * 2.39996;
-      s += textureLod(uShadow, vec3(p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 24.0) * w, p.z - 0.0012), 0.0);
+      s += step(p.z - 0.0012, textureLod(uDepth, p.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 24.0) * w, 0.0).r);
     }
     return s / 24.0;
   }
