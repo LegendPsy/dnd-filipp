@@ -80,9 +80,13 @@ export const PARTS = {
   'ui-pick': ['tests/ui/pick-places.test.js', 'tests/ui/pick-shown.test.js', 'tests/ui/res.test.js', 'tests/ui/pick-drag.test.js', 'tests/ui/places.test.js'],
   // «Обучение»: каждый урок пройден касанием, четыре экрана (~4 минуты каждый, 2026-12-26)
   'learn-phone': ['tests/ui/learn-phone.test.js', 'tests/ui/learn.test.js'],
+  'learn-phone2': ['tests/ui/learn-phone2.test.js'],
   'learn-small': ['tests/ui/learn-small.test.js'],
+  'learn-small2': ['tests/ui/learn-small2.test.js'],
   'learn-tablet': ['tests/ui/learn-tablet.test.js'],
+  'learn-tablet2': ['tests/ui/learn-tablet2.test.js'],
   'learn-desk': ['tests/ui/learn-desk.test.js'],
+  'learn-desk2': ['tests/ui/learn-desk2.test.js'],
   // и по-своему: игрок вписывает и выбирает не то, что предложено (~3 минуты)
   'learn-own': ['tests/ui/learn-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)

@@ -119,11 +119,12 @@ function otherSpot() {
 
 /**
  * Пройти уроки этого экрана, по три сразу; own — по-своему, только те, где это можно. LEARN_ONLY=ac,hold — только эти; LEARN_PART=2/4 — вторая четверть (дома удобно пускать четверти разом).
- * @param {'phone'|'tab'|'desk'} kind @param {{width: number, height: number}} size @param {boolean} [own] @returns {Promise<string[]>}
+ * @param {'phone'|'tab'|'desk'} kind @param {{width: number, height: number}} size @param {boolean} [own] @param {string} [cut] какая половина: '1/2', '2/2' (уроков 158, целиком на GitHub не успевают)
+ * @returns {Promise<string[]>}
  */
-export async function walkAll(kind, size, own = false) {
+export async function walkAll(kind, size, own = false, cut = '1/1') {
   const only = process.env.LEARN_ONLY?.split(',');
-  const [part, of] = (process.env.LEARN_PART || '1/1').split('/').map(Number);
+  const [part, of] = (process.env.LEARN_PART || cut).split('/').map(Number);
   const ids = lessonsFor(kind).map((l) => l.id).filter((id) => !own || FREE.includes(id)).filter((id, i) => (only ? only.includes(id) : i % of === part - 1));
   const server = await startServer(), browser = await launch({ tray: true, hold: true });
   /** @type {string[]} */ const bad = [];

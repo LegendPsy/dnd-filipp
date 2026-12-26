@@ -4,6 +4,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { walkAll } from '../helpers/learn-walk.js';
 
-test('все уроки проходятся до конца на компьютере', { timeout: 600000 }, async () => {
-  assert.deepEqual(await walkAll('desk', { width: 1280, height: 800 }), []);
+test('первая половина: все уроки проходятся до конца на компьютере', { timeout: 600000 }, async () => {
+  assert.deepEqual(await walkAll('desk', { width: 1280, height: 800 }, false, '1/2'), []);
 });
