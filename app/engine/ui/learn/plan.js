@@ -51,7 +51,7 @@ export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand
 const DOORS = [
   { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Раны', state: 'На мне' } },
   { id: 'sheet', n: 'Понимать лист', s: 'жесты, цвета, значки', ic: 'act-search', topics: { first: 'Начало', signs: 'Подсказки', app: 'Под себя' } },
-  { id: 'spells', n: 'Магия', s: 'заклинания, облики, призыв', ic: 'tab-magic', topics: { magic: 'Колдовать', beings: 'Облики' } },
+  { id: 'spells', n: 'Магия и облики', s: 'заклинания, звери, призыв', ic: 'tab-magic', topics: { magic: 'Колдовать', beings: 'Облики' } },
   { id: 'camp', n: 'Между боями', s: 'отдых, вещи, друзья', ic: 'rest-long', topics: { rest: 'Отдых', things: 'Вещи', grow: 'Уровень', role: 'Записи', friends: 'Друзья' } },
 ];
 /** Кем играть. @type {Record<string, string>} */
