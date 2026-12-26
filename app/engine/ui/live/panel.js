@@ -82,8 +82,8 @@ export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.
 /** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
 export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
 
-/** Плитка видна, но край шторки её срезал. @param {HTMLElement} host @param {HTMLElement} n */
-const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
+/** Плитку срезал край шторки, или она сразу за ним, в двух своих ростах: нажатое дело прибавило строку выше и сдвинуло её. @param {HTMLElement} host @param {HTMLElement} n */
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(), h = r.height * 2; return !inView(host, n) && r.bottom > v.top - h && r.top < v.bottom + h; };
 
 /**
  * Копия детали на слое сцены: летит сама вещь, а не рисунок похожей. Плитка одета стилями своего места, поэтому с неё
@@ -335,6 +335,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (wide?.() && !inView(host, own)) return;
       const me = cur = { d, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
+      const pressed = inside;
       let clear = 0;
       const tick = () => {
         if (cur !== me) return;
@@ -344,6 +345,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
+        if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }
         me.on = true;
         const S = stage(app, { end });
