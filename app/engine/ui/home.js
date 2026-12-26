@@ -4,7 +4,7 @@
 // «Открыть героя по ссылке или коду» (перенос с другого телефона).
 // Создание открывается адресом ?make=1, герой — ?h=<код> (engine/shell/route.js).
 
-import { currentSkin } from './skin.js';
+import './skin.js'; // ставит имя облика на страницу: главной нужны его краски
 import { listLocal, readLocal } from '../store/local.js';
 import { enablePress } from './press.js';
 import { SAMPLES, sampleId, sampleGone, hideSample } from './samples.js';
@@ -77,7 +77,7 @@ export function mountHome(root, ctx) {
 
   const panel = document.createElement('section');
   // облик «Дневник странника»: страница дневника на столе, герои — записи с медальоном
-  panel.className = 'panel ' + (currentSkin() === 'diary' ? 'home-diary' : 'home-glass');
+  panel.className = 'panel';
   panel.dataset.body = 'panel';
 
   const col = document.createElement('div');

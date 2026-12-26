@@ -96,9 +96,9 @@ test('страница: на телефоне не шире экрана, ски
   await page.waitForFunction(() => { const d = /** @type {HTMLElement} */ (document.getElementById('g-o')).getBoundingClientRect().top - /** @type {HTMLElement} */ (document.querySelector('.sh-bar')).getBoundingClientRect().bottom; return Math.abs(d) < 4; }); // раздел встал под полосу
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'страница не ездит вбок');
   const tile = page.locator('[id="КН-1"] .sh-it').first(), look = () => tile.evaluate((e) => getComputedStyle(e).borderTopColor + getComputedStyle(e).fontFamily);
-  await page.locator('[data-k="diary"]').tap();
-  assert.equal(await page.locator('.sh-stage .skin-glass').count(), 0);
+  await page.locator('[data-k="cut"]').tap();
+  assert.equal(await page.locator('.sh-stage .skin-glass:not(.skin-cut)').count(), 0);
   await page.locator('[data-k="glass"]').tap();
-  assert.equal(await page.locator('.sh-stage .skin-diary').count(), 0);
+  assert.equal(await page.locator('.sh-stage .skin-cut').count(), 0);
   assert.ok(await look());
 });

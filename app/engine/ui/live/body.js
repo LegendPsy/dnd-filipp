@@ -29,13 +29,14 @@ const paneOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement} */ (a
  * @returns {Chip[]}
  */
 function chips(b, x0, x1, force) {
+  const cs = getComputedStyle(document.querySelector('.skin-on') || document.documentElement), [lo, hi] = ['--fx-hp-lo', '--fx-hp-hi'].map((n) => cs.getPropertyValue(n).split(',').map(Number));
   /** @type {Chip[]} */
   const list = [], n = Math.max(2, Math.min(11, Math.round((x1 - x0) / 17))), top = b.t + 2, h = b.h - 4;
   let l = [x0, x0 + rnd(-3, 3)];
   for (let i = 1; i <= n; i++) {
     const at = mix(x0, x1, i / n), r = i === n ? [x1, x1] : [at + rnd(-8, 8), at + rnd(-8, 8)];
     const cx = (l[0] + l[1] + r[0] + r[1]) / 4, cy = top + h / 2, f = (cx - b.l) / b.w;
-    const c = `rgb(${Math.round(mix(205, 232, f))}, ${Math.round(mix(84, 142, f))}, ${Math.round(mix(74, 92, f))})`, m = rnd(-.3, .3) * h, A = [l[0] - cx, -h / 2], B = [r[0] - cx, -h / 2], C = [r[1] - cx, h / 2], D = [l[1] - cx, h / 2];
+    const c = `rgb(${lo.map((v, k) => Math.round(mix(v, hi[k], f)))})`, m = rnd(-.3, .3) * h, A = [l[0] - cx, -h / 2], B = [r[0] - cx, -h / 2], C = [r[1] - cx, h / 2], D = [l[1] - cx, h / 2];
     // каждый кусок раскалывается наискось на два осколка разной величины
     for (const [up, pts] of /** @type {[boolean, any][]} */ ([[true, [A, B, [B[0] * .8, m]]], [false, [A, [B[0] * .8, m], C, D]]])) list.push({ pts, x: cx, y: cy, vx: rnd(-60, 60) + (i / n) * 90 * force, vy: rnd(-230, -80) * force * (up ? 1.2 : 1), a: 0, w: rnd(-9, 9), c });
     l = r;
