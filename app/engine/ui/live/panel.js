@@ -107,8 +107,8 @@ function hold({ S, g, host, tile, h, d, rules }) {
   const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
   const cards = scene ? /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length) : [], body = tile.closest('.mg2-body, .side-body');
   const w = scene && world(S, { view: v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
-  const late = !!play && /** @type {any} */ (globalThis).APP_HOLD_LATE === true, wait = play && !late ? play.ms - 60 : 0;
-  const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], START = late ? LOCK[2] + 60 : GEM, END = Math.max(LOCK[2] + 330, play && w ? start(w, play, START) : 0);
+  const wait = play ? play.ms - 60 : 0;
+  const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
   const fly = pip && twin(S, pip);
   if (fly && from) {
     const to = lvl ? S.at(lvl) : c, dx = to.x - from.x, dy = to.y - from.y, up = -Math.min(26, 10 + Math.abs(dx) * .1);
@@ -254,6 +254,9 @@ const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
   /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
+  // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
+  let inside = false;
+  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n && !n.closest('.drawer-layer')) inside = !!panel()?.contains(n); }, true);
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
   return {
     /** Событие досталось шторке: на листе его не повторять. */
@@ -271,8 +274,8 @@ export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
       if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b);
       const own = tileFor(host, d.pool || d.id);
       if (!own || big(a, b, cmd)) return;
-      // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз — событие играет на листе, он не закрыт
-      if (wide?.() && !inView(host, own)) return;
+      // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
+      if (wide?.() && (!inside || !inView(host, own))) return;
       const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;

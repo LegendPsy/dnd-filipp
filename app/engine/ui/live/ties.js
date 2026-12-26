@@ -22,15 +22,14 @@ export const focusOn = {
   id: 'ties.focus',
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
   pre: ({ app }) => oldParts(app, NOW),
-  post: ({ app, rules, b }, { id }, was) => {
+  post: ({ app, rules, cmds }, { id }, was) => {
     const h = holdParts(app, was, NOW), now = seen(app, NOW);
     if (!now) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
       const S = stage(app, { end: h.drop }), g = S.g, p = S.at(/** @type {Element} */ (seen(app, NOW))), c = { x: p.l + 18, y: p.y }, R = [15, 10, 4.5];
-      const scene = sceneOf(id, rules), w = scene && sheetWorld(S, app, id, b, c), play = scene && w ? scene(w) : null;
-      // порядок наоборот, пока Алексей выбирает: сначала кольца, потом заклинание
-      const late = !!play && /** @type {any} */ (globalThis).APP_HOLD_LATE === true, from = late ? 640 : 0, T0 = play && !late ? play.ms - 60 : 0;
-      const LOCK = [330, 430, 540].map((x) => x + T0), END = Math.max(T0 + 820, play && w ? start(w, play, from) : 0);
+      const scene = sceneOf(id, rules), w = scene && sheetWorld(S, app, [id, ...cmds.map((/** @type {any} */ x) => x.act)], c), play = scene && w ? scene(w) : null;
+      const T0 = play ? play.ms - 60 : 0;
+      const LOCK = [330, 430, 540].map((x) => x + T0), END = Math.max(T0 + 820, play && w ? start(w, play, 0) : 0);
       let n = 0;
       S.run((t) => {
         LOCK.forEach((T, i) => {
@@ -54,13 +53,16 @@ export const focusOn = {
 };
 
 /**
- * Лист как место, где заклинание случится: на себя — с портретом, на другого — с плиткой заклинания.
- * @param {import('./kit.js').Stage} S @param {HTMLElement} app @param {string} id @param {any} b @param {{x: number, y: number}} c
+ * Лист как место, где заклинание случится. Закон один везде (Алексей 2026-12-26): всё происходит с плиткой, которой его
+ * наложили, и с её соседями. Плитки сейчас не видно (наложили из другого окна) — с плиткой «Держу». Разница только в
+ * том, куда сходятся кольца: на листе знак живёт в «Держу», в шторке — в самой плитке.
+ * @param {import('./kit.js').Stage} S @param {HTMLElement} app @param {string[]} ids имя заклинания и вещи, из которой оно вышло @param {{x: number, y: number}} c
  */
-function sheetWorld(S, app, id, b, c) {
-  const pic = seen(app, '.ch-pic'), own = seen(app, `.ft-card[data-spell="${CSS.escape(id)}"]`), now = /** @type {HTMLElement} */ (seen(app, NOW));
-  const mine = (b.hero.state?.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other');
-  return world(S, { view: { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 }, els: tiles(app), from: own || pic, me: (mine ? pic || own : own || pic) || now, c });
+function sheetWorld(S, app, ids, c) {
+  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+  const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
+  const me = /** @type {HTMLElement} */ ([...app.querySelectorAll(q)].find(open) || seen(app, NOW));
+  return world(S, { view: { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 }, els: tiles(app), from: me, me, c });
 }
 
 /** @type {import('./live.js').Effect} */

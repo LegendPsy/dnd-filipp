@@ -64,3 +64,15 @@ test('широкий экран: плитка в колонке прокруче
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('всё случается с нажатой плиткой, где бы она ни стояла; портрет ни при чём', async () => {
+  const hero = wiz();
+  hero.prefs = { ...hero.prefs, fight: { ...hero.prefs?.fight, action: ['spell:fly'] } };
+  const { ctx, page, errors } = await openAt(browser, server, hero, 'fight');
+  assert.equal(await play(page, [{ t: 'cast', spell: 'fly', slot: 3, ...me }]), 'ties.focus');
+  await page.locator('.live-twin').first().waitFor({ state: 'attached' });
+  assert.deepEqual(await page.evaluate(() => { const v = (/** @type {string} */ q) => { const n = document.querySelector(q); return n && getComputedStyle(n).visibility; }; return [v('.sheet-pane .ft-card[data-spell="fly"]'), v('.ch-pic')]; }), ['hidden', 'visible']);
+  await page.waitForFunction(() => !document.querySelector('.live-fx, .live-twin, .live-old'));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
