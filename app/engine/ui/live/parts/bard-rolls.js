@@ -33,17 +33,17 @@ export const FORMS = {
   'bard-guard'(c) {
     const { S } = c; carry(c, { trail: .6 });
     c.on.push((f) => {
-      S.hop(f.x, f.y, .8); const a0 = Math.atan2(f.dir.y, f.dir.x), END = 1350, turns = [[60, 430, 1, .62, -.35], [230, 610, -1, .8, .3], [410, 800, 1, .98, 0]];
+      S.hop(f.x, f.y, .8); const a0 = Math.atan2(f.dir.y, f.dir.x), END = 540, turns = [[20, 190, 1, .62, -.35], [100, 280, -1, .8, .3], [190, 370, 1, .98, 0]]; // к числам урона клетка уже растаяла
       let shut = false;
       S.run((t, dt) => {
-        if (t >= END) return false; const { x, y, r } = f.d, g = S.hi, a = 1 - inn(part(t, 1050, END), 1.5), R = r * 1.9;
+        if (t >= END) return false; const { x, y, r } = f.d, g = S.hi, a = 1 - inn(part(t, 420, END), 1.5), R = r * 1.9;
         for (const [T0, T1, s, z, tilt] of turns) { // круг проведён и остаётся: из трёх встаёт клетка
-          const q = part(t, T0, T1); if (q <= 0) continue; const tight = mix(1.16, 1, out(part(t, 800, 900), 2)), Q = out(q, 1.4), b = a0 + s * Q * TAU;
+          const q = part(t, T0, T1); if (q <= 0) continue; const tight = mix(1.16, 1, out(part(t, 370, 410), 2)), Q = out(q, 1.4), b = a0 + s * Q * TAU;
           g.save(); g.translate(x, y); g.rotate(tilt); g.lineCap = 'round'; for (const [w, col] of /** @type {[number, string][]} */ ([[6, 'rgba(23, 20, 31, .5)'], [3.6, '#9fb2d2'], [1.5, '#ffffff']])) { g.globalAlpha = a * (q >= 1 ? 1 : .85); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, R * tight, R * tight * z, 0, s > 0 ? a0 : b, s > 0 ? b : a0); g.stroke(); } g.globalAlpha = 1;
           if (q < 1) { sweep(g, 0, 0, R * tight, b, s * 1.3, 17, z); const X = Math.cos(b) * R * tight, Y = Math.sin(b) * R * tight * z, A = Math.atan2(Math.cos(b) * s * z, -Math.sin(b) * s), l = R * 1.5; at(g, X - Math.cos(A) * l, Y - Math.sin(A) * l, A, 1, 1, () => rapier(g, l, 4)); } g.restore();
           if (q < 1 && Math.random() < 60 * dt) S.spark(x + Math.cos(b) * R, y + Math.sin(b) * R * z, rnd(-90, 90), rnd(-90, 90), 'steel');
         }
-        if (!shut && t >= 850) { shut = true; for (let i = 26; i--;) { const b = rnd(0, TAU); S.spark(x + Math.cos(b) * R, y + Math.sin(b) * R, Math.cos(b) * rnd(40, 200), Math.sin(b) * rnd(40, 200), 'steel', { life: rnd(.2, .45) }); } S.light(S.lo, x, y, R * 1.8, .5, '214, 228, 255'); }
+        if (!shut && t >= 390) { shut = true; for (let i = 26; i--;) { const b = rnd(0, TAU); S.spark(x + Math.cos(b) * R, y + Math.sin(b) * R, Math.cos(b) * rnd(40, 200), Math.sin(b) * rnd(40, 200), 'steel', { life: rnd(.2, .45) }); } S.light(S.lo, x, y, R * 1.8, .5, '214, 228, 255'); }
         return undefined;
       });
     });
