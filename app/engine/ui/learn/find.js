@@ -4,6 +4,7 @@
 /** @param {Element} e */
 export function shown(e) {
   const r = e.getBoundingClientRect();
+  if (e.closest('details:not([open]) > :not(summary)')) return false; // свёрнутое: место есть, но его не видно
   return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && getComputedStyle(e).visibility !== 'hidden';
 }
 /** Слова элемента без невидимых переносов. @param {Element} e */

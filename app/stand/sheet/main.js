@@ -12,7 +12,7 @@ import { DRAKE, ECHO } from './kin.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
-import { fakePartyServer } from './party-fake.js';
+import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);

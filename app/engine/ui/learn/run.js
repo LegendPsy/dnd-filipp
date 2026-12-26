@@ -14,10 +14,12 @@ import { el } from '../tabs/parts.js';
 import { goldBtn, softBtn, closeBtn } from '../buttons.js';
 import { apply } from '../../core/apply.js';
 import { mountSheet } from '../sheet.js';
+import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
 import { shown } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
+import { trialParty, trialSave } from './friends.js';
 
 /** @typedef {import('./steps.js').Step} Step @typedef {import('./steps.js').Lesson} Lesson */
 
@@ -27,12 +29,13 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 
 /**
  * @param {HTMLElement} root корень приложения
- * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, party?: any, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот; party — учебная партия
+ * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот
  * @returns {{stop: () => void, readonly target: Element | null}} target — место текущего шага (для проверок)
  */
 export function runLesson(root, o) {
   const { lesson } = o;
-  const steps = lesson.steps;
+  // на планшете и компьютере шторок нет: шаг со шторкой заменён своим
+  const steps = wide() ? lesson.steps.flatMap((s) => (s.wide === undefined ? [s] : s.wide ? [s.wide] : [])) : lesson.steps;
   const hero = trialHero(lesson.hero);
   lesson.set?.(hero);
   let start = hero;
@@ -40,7 +43,7 @@ export function runLesson(root, o) {
   for (const cmd of lesson.before || []) { const r = apply(start, cmd, o.rules); if (!r.no) start = r.hero; }
   // без onStep и save: из урока ничего не пишется ни на телефон, ни на сервер; без learn: в «Настройках» урока нет «Обучения»
   const giveBack = lendSettings();
-  mountSheet(root, { hero: start, rules: o.rules, tab: lesson.tab || 'fight', right: 'magic', dice: lesson.dice, ...(lesson.party ? { party: o.party } : {}), onHome: () => {} });
+  mountSheet(root, { hero: start, rules: o.rules, tab: lesson.tab || 'fight', right: 'magic', dice: lesson.dice, ...(lesson.party ? { party: trialParty(lesson.party) } : {}), ...(lesson.save ? { save: trialSave() } : {}), onHome: () => {} });
 
   let i = 0, dead = false, run = 0;
   /** @type {Step} */ let step = steps[0];
@@ -132,7 +135,7 @@ export function runLesson(root, o) {
     bar.classList.remove('is-on');
     step = steps[i];
     /** @type {DOMRect | null} */ let was = null;
-    let still = 0;
+    let still = 0, rolled = 0;
     for (let k = 0; ; k++) {
       if (dead || mine !== run) return;
       if (k > 5 && steps[i].skip?.()) { next(); return; }
@@ -144,7 +147,7 @@ export function runLesson(root, o) {
         was = r;
         if (still >= 2) {
           const box = scrollBox(target);
-          if (box && r.height < box.clientHeight && !inside(r, box.getBoundingClientRect())) { target.scrollIntoView({ block: 'center' }); still = 0; was = null; } else break;
+          if (box && r.height < box.clientHeight && !inside(r, box.getBoundingClientRect()) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
         }
       }
       await wait(70);
