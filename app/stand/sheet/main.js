@@ -14,12 +14,15 @@ import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { makeLearn } from '../../engine/ui/learn/host.js';
 import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
+import { wearSkin } from '../../engine/ui/skin.js';
 import { makeLive } from '../../engine/store/live.js';
 import { fakeSockets } from './fake-socket.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
+// ?skin=wizard — скин класса поверх «Огранки»
+await wearSkin(q.get('skin') || '');
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); art20 — тестовый изобретатель 20 уровня; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20, art20: ART20 });

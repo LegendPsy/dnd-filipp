@@ -170,6 +170,11 @@
   --num-bg: linear-gradient(180deg, rgb(52, 45, 65), rgb(33, 28, 42));
   --num-ab-line: rgba(224, 184, 118, .62);
   --num-ab-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44));
+  --c-ab-ink: var(--c-ink); --c-ab-num: var(--c-accent); --c-ab-mod: var(--c-ink); --c-ab-soft: var(--c-ink-soft); --m-ab-mod: rgba(var(--s-black), .28); /* характеристика: слово, число, добавка, тихая подпись и пластинка добавки */
+  --c-ab-adv: var(--mk-adv); --c-ab-dis: var(--mk-dis); --ab-light: var(--num-light); --m-ab-on: var(--m-tile-rolled); /* характеристика: выше обычного, ниже обычного, свет по кромке, выбранная */
+  --m-field: transparent; /* дно поля «Боя» под подкраской цены хода */
+  --panel-art: none; /* рисунок на пустом месте «Персонажа»; там, где плитки стоят плотно, его нет */
+  --num-b-bg: var(--num-ab-bg); /* кнопка-число в строке */
   --st-line: rgba(var(--l-white), .2);
   --st-bg: linear-gradient(180deg, rgba(var(--s-white), .13), rgba(var(--s-white), .05));
   --half-line: rgba(var(--l-gold), .55);
