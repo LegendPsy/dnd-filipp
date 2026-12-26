@@ -3,8 +3,8 @@
    У каждого запаса СВОЯ ФОРМА и СВОЙ ЦВЕТ, ромбом запас не бывает никогда (ромб — только действие).
    Потрачено — тот же знак тускло. Новый вид запаса: добавить в resKind (res.js) и сюда цвет с формой. */
 :root {
-  --rs-slot: #5fd8f0; --rs-sorc: #b8f04a; --rs-chaos: #ff92c6; --rs-pool: #efe6d4;
-  --rs-charge: #7ad6a6; --rs-hd: #e8695d; --rs-insp: #f4f1ff;
+  
+  
   --rs-m-heart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 9.3 1.1 5.4A2.3 2.3 0 0 1 5 2.3a2.3 2.3 0 0 1 3.9 3.1Z'/%3E%3C/svg%3E");
   --rs-m-flame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .3C6.6 2.8 8.6 4 8.6 6.4a3.6 3.6 0 0 1-7.2 0c0-1.5 1-2.5 1.7-3.5.4 1.2 1 1.7 1.5 1.7C4.2 3.2 4.4 1.7 5 .3Z'/%3E%3C/svg%3E");
 }
@@ -12,9 +12,9 @@
    (свет постоянный, не мигает); потрачена — тусклая, без свечения */
 .pip.rs-slot { clip-path: none; border-radius: 2.5px;
   /* мягко (Алексей 2026-12-14: «режет глаза»): светлая середина уходит в глубокую бирюзу к краям, вокруг размытый ореол */
-  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rs-slot) 35%, #fff) 0%, var(--rs-slot) 45%, color-mix(in srgb, var(--rs-slot) 62%, #0b3a4a) 100%);
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rs-slot) 35%, rgb(var(--s-white))) 0%, var(--rs-slot) 45%, color-mix(in srgb, var(--rs-slot) 62%, rgb(var(--s-sky-33))) 100%);
   box-shadow: 0 0 2px color-mix(in srgb, var(--rs-slot) 55%, transparent), 0 0 7px 1px color-mix(in srgb, var(--rs-slot) 32%, transparent); }
-.pip.rs-slot.is-spent { box-shadow: none; background: color-mix(in srgb, var(--rs-slot) 60%, #0b3a4a); }
+.pip.rs-slot.is-spent { box-shadow: none; background: color-mix(in srgb, var(--rs-slot) 60%, rgb(var(--s-sky-33))); }
 /* единицы чародейства — салатовая четырёхлучевая звезда (сиреневый ушёл: аметист теперь у реакции) */
 .pip.rs-sorc { clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%); background: var(--rs-sorc); }
 /* Поток хаоса — розовая восьмилучевая звезда */
@@ -30,7 +30,7 @@
 /* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
    синяя цифра в тонкой синей рамке везде (плитки «Боя», строка ячеек, шапки кругов в шторке, «Отыгрыш») */
-.tk-lvl, .tk-slot b, .skin-glass .talk .tk-lvl, .skin-diary .talk .tk-lvl, .talk .tk-lvl {
+.tk-lvl, .tk-slot b, .skin-on .talk .tk-lvl, .talk .tk-lvl {
   font: 600 12px/1 var(--f-num); font-style: normal; color: var(--rs-slot);
   border: 1px solid color-mix(in srgb, var(--rs-slot) 55%, transparent); border-radius: 4px; padding: 2px 4px; flex: none; }
 
@@ -39,7 +39,6 @@
    больше нет — вся рамка кнопки окрашена: золото — действие, оранжевый — бонусное, аметист — реакция (была голубой; голубое/бирюзовое — ячейки).
    Эти три цвета принадлежат только цене хода: ни один запас их не носит (вдохновение белое, Поток хаоса розовый).
    Знак остаётся в разметке (по нему работают подсветка и проверки), но не виден. Монеты хода знак сохраняют и получают обод. */
-:root { --cost-act: var(--c-gem, #f3d9a4); --cost-bon: #e9a15c; --cost-rea: #b06bff; }
 .cost-action { background: var(--cost-act); } .cost-bonus { background: var(--cost-bon); } .cost-reaction { background: var(--cost-rea); }
 button:not(.ft-gem):has(.cost-action) { --cost-e: var(--cost-act); }
 button:not(.ft-gem):has(.cost-bonus) { --cost-e: var(--cost-bon); }
@@ -107,7 +106,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .slot-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 html:root body .num-t.slot-tile { min-height: 48px; }
 .num-t.slot-tile > .num-l { font-weight: 600; font-size: 14px; color: var(--c-ink); }
-html:root body .num-t.slot-tile.is-picked { border-color: var(--c-accent); background: rgba(243, 217, 164, .12); box-shadow: 0 0 0 1px var(--c-accent); }
+html:root body .num-t.slot-tile.is-picked { border-color: var(--c-accent); background: rgba(var(--s-gold), .12); box-shadow: 0 0 0 1px var(--c-accent); }
 .slot-tile .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .slot-tile .pip.rs-slot { width: 10px; height: 10px; display: inline-block; }
 /* способ наложить не ячейкой: строка, слева значок того, что тратится, справа чьё это и когда вернётся */

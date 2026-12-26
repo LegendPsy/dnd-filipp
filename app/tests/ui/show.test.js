@@ -59,6 +59,36 @@ test('на витрине стоит каждый элемент, и он так
   assert.deepEqual(errors, []);
 });
 
+test('зелёная проверка: скину подчиняется всё, кроме рисунков', { timeout: 60000 }, async () => {
+  const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  await page.goto(server.appUrl + 'tests/out/show/');
+  await page.evaluate(() => /** @type {any} */ (window).SHOW_ALL());
+  await page.locator('[data-k="loud"]').click();
+  await page.waitForTimeout(1200);
+  const { bad, seen } = await page.evaluate(() => {
+    const P = ['color', 'background-color', 'background-image', 'border-top-color', 'box-shadow', 'text-shadow', 'filter'];
+    /** Есть ли в значении краска не зелёная и не чёрная или белая. @param {string} v */
+    const alien = (v) => [...v.matchAll(/rgba?\(([^)]+)\)|color\(srgb ([^)]+)\)/g)].some((m) => {
+      const [r, g, b, a] = (m[1] || m[2]).split(/[ ,/]+/).map((x, i) => Number(x) * (m[2] && i < 3 ? 255 : 1));
+      return a !== 0 && !(g >= r - 2 && g >= b - 2 && (g - Math.min(r, b) > 6 || g < 14 || r > 247));
+    });
+    /** @type {Set<string>} */ const out = new Set();
+    let n = 0;
+    for (const e of document.querySelectorAll('.sh-stage *')) {
+      if (e.closest('svg, .rs-ic') || !e.getClientRects().length) continue; // рисунки: у каждого запаса свой, своими красками
+      for (const ps of ['', '::before', '::after']) {
+        const c = getComputedStyle(e, ps || null);
+        if (ps && c.content === 'none') continue;
+        n++;
+        for (const p of P) if (alien(c.getPropertyValue(p)) && !(p === 'border-top-color' && c.borderTopWidth === '0px') && !(p === 'color' && !ps && !e.textContent)) out.add(`${e.closest('.sh-kind')?.id} .${e.getAttribute('class')}${ps} ${p}: ${c.getPropertyValue(p).slice(0, 60)}`);
+      }
+    }
+    return { bad: [...out].slice(0, 20), seen: n };
+  });
+  assert.ok(seen > 3000, `осмотрено ${seen}`);
+  assert.deepEqual(bad, [], 'цвет мимо облика');
+});
+
 test('страница: на телефоне не шире экрана, скин переключается', { timeout: 60000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await page.goto(server.appUrl + 'tests/out/show/');
