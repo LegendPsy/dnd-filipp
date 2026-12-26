@@ -43,6 +43,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
+import { addedTo } from './live/deed.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -307,9 +308,10 @@ export function mountSheet(root, opts) {
    */
   const leaveAll = () => {
     drawer.hide();
-    // в правой шторке ещё играет то, что в ней случилось: она уйдёт следом (live/panel.js)
-    panelLive.then(() => magic.close());
+    magicOff();
   };
+  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
+  const magicOff = () => panelLive.then(() => magic.close());
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -338,7 +340,7 @@ export function mountSheet(root, opts) {
     if (what !== 'hide') return;
     useRun = null;
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magic.close();
+    if (usedCard) magicOff();
     usedCard = false;
   });
 
@@ -1230,6 +1232,7 @@ export function mountSheet(root, opts) {
    */
   function redoRoll(spec, change, kept) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
+    const was = { hero: j.hero, sheet };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
     // вдохновение на кость урона: тратится, и обратно его не взять — новое число уже видели
@@ -1270,6 +1273,8 @@ export function mountSheet(root, opts) {
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
+    const own = addedTo(change.add, spec);
+    if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();
