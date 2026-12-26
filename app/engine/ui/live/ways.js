@@ -36,10 +36,12 @@ import { ghosts, tug } from './holds/world.js';
 
 const TAU = Math.PI * 2;
 const rest = (/** @type {World} */ w, /** @type {Tile[]} */ ...skip) => w.list.filter((p) => p.el !== w.me.el && !skip.some((s) => s.el === p.el)).map((p) => p.el);
+/** Плитка, а не ряд ячеек и не заголовок. @param {Tile} p */
+const card = (p) => p.w > 60 && p.h > 30 && p.el.matches('.ft-card');
 /** Соседняя плитка примерно такой же величины, на расстоянии far. @param {World} w @param {number} far @returns {Tile} */
 function other(w, far) {
   const { me } = w, score = (/** @type {Tile} */ p) => Math.abs(Math.hypot(p.x - me.x, p.y - me.y) - far) + Math.abs(p.w - me.w) + Math.abs(p.h - me.h);
-  return w.list.filter((p) => p.el !== me.el && p.w > 60 && p.h > 30).sort((a, b) => score(a) - score(b))[0] || me;
+  return w.list.filter((p) => p.el !== me.el && card(p)).sort((a, b) => score(a) - score(b))[0] || me;
 }
 
 /**
@@ -328,7 +330,7 @@ export const catching = (w) => {
   const { S, F, hi: g, me, k } = w, HOP = 250;
   /** Кого заразило: от каждой к ближайшей, ещё не тронутой. @type {Tile[]} */
   const line = [me];
-  while (line.length < 5) { const a = line[line.length - 1], b = w.list.filter((p) => p.w > 60 && p.h > 30 && !line.some((q) => q.el === p.el)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (!b) break; line.push(b); }
+  while (line.length < 5) { const a = line[line.length - 1], b = w.list.filter((p) => card(p) && !line.some((q) => q.el === p.el)).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y))[0]; if (!b) break; line.push(b); }
   let n = 0;
   return { ms: 120 + line.length * HOP + 420, step(t) {
     while (n < line.length && t >= 60 + n * HOP) { // «та-дам»: два подскока, у всех одинаковых
