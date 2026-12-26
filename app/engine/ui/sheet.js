@@ -777,7 +777,9 @@ export function mountSheet(root, opts) {
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
+      // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
+      const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -792,7 +794,7 @@ export function mountSheet(root, opts) {
     late = false;
     const look = sheet.look?.key || '';
     const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-    const turn = lookShown !== undefined && lookShown !== look && !fx?.look ? over.take(look ? 1 : -1) : null;
+    const turn = lookShown !== undefined && lookShown !== look && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
     lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
