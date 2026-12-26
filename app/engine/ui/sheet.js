@@ -84,7 +84,7 @@ import { wide } from './wide-mode.js';
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
- * @property {{ start: (l: any) => void, did: (cmd: any) => void }} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
+ * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<boolean>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
@@ -140,7 +140,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
- *           learn?: { start: (l: any) => void, did: (cmd: any) => void }, dice?: Record<number, number[]>,
+ *           learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
@@ -149,7 +149,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
 export function mountSheet(root, opts) {
   enablePress(document);
   const rules = opts.rules;
-  let j = journal(opts.hero);
+  let j = opts.journal || journal(opts.hero);
   let adv = 0;
   let tab = TABS.some((t) => t.id === opts.tab) ? /** @type {string} */ (opts.tab) : 'char';
 

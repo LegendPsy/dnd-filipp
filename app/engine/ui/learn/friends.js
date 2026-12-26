@@ -22,5 +22,5 @@ export function trialParty(kind) {
   const server = fakePartyServer({ heroes: [ME], seed: kind === 'full' ? FULL() : undefined });
   return { api: makeParty({ rpc: server.rpc }), hero: ME, readonly: false, kv };
 }
-/** Сохранение для урока о переносе: показать блок, но никуда ничего не отправлять. */
-export const trialSave = () => ({ id: ME, link: () => `${location.origin}${location.pathname}?h=${ME}`, status: () => ({ server: 'same' }), flush: async () => {} });
+/** Сохранение для урока о переносе: показать блок, но никуда ничего не отправлять. @returns {import('../tabs/top.js').SaveInfo} */
+export const trialSave = () => ({ id: ME, link: () => `${location.origin}${location.pathname}?h=${ME}`, status: () => ({ phone: true, server: 'same' }), flush: async () => {} });

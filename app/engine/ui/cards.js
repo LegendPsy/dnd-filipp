@@ -128,7 +128,10 @@ export const tapPoint = () => ({ x: tap.x, y: tap.y, fresh: Date.now() - tap.at 
 export function tapAnchor(layer) {
   const f = forced;
   forced = null;
-  if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected && !layer.contains(f.el)) return { el: f.el, box: restBox(f.el) };
+  if (f && Date.now() - f.at < TAP_AGE && f.el.isConnected) {
+    // «Читать целиком» в подсказке у слова: слово внутри карточки, значит, это шаг вглубь, а не новая плитка на листе
+    return layer.contains(f.el) ? null : { el: f.el, box: restBox(f.el) };
+  }
   if (!tap.el || !tap.box || Date.now() - tap.at > TAP_AGE) return null;
   if (layer.contains(tap.el)) return null;
   // плитку уже перерисовали — берём место, где она стояла в миг нажатия

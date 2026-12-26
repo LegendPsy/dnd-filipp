@@ -21,7 +21,7 @@ html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px;
 .learn-ring { border: 2px solid var(--c-accent); }
 .learn-ring::after {
   content: ''; position: absolute; inset: -2px; border-radius: inherit;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 26%, transparent), 0 0 20px color-mix(in srgb, var(--c-accent) 60%, transparent);
+  box-shadow: 0 0 0 3px rgba(var(--g-gold), .26), 0 0 20px rgba(var(--g-gold), .6);
   animation: learn-breath 1.5s ease-in-out infinite alternate;
 }
 .learn-look { border: 1px solid var(--c-accent); opacity: 0; }
@@ -33,6 +33,5 @@ html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px;
 @keyframes learn-sit { from { scale: 1.12; } }
 @keyframes learn-no { 30% { scale: 1.06; } 65% { scale: .985; } }
 @media (prefers-reduced-motion: reduce) { .learn-ring, .learn-ring::after, .learn-bar { animation: none; transition: none; } }
-/* окно «Обучение» и строка в «Настройках» */
+/* окно «Обучение» */
 html:root body .learn-part { margin-top: 14px; }
-html:root body .pk-row.set-learn { margin-top: 8px; }

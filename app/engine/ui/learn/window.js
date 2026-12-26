@@ -1,72 +1,85 @@
-// Окно «Обучение» («Настройки» → «Обучение»): чего игрок ещё не пробовал, темы с уроками, справка по разделам.
-// Обычные карточки листа из готовых деталей (rows.js, heads.js, buttons.js); «‹ откуда пришли» ставит сама карточка.
+// Окно «Обучение» («?» на портрете): справка открытой вкладки, чего игрок ещё не пробовал, темы с уроками.
+// Обычные карточки листа из готовых деталей (rows.js, heads.js); «‹ откуда пришли» ставит сама карточка.
 import { say } from '../tabs/parts.js';
 import { pickRow, rowList } from '../rows.js';
+import { plural } from '../words.js';
 import { partHead } from '../heads.js';
-import { goldBtn, softBtn } from '../buttons.js';
 import { HELP, tabHelp } from '../tabs/help.js';
 import { fightTop } from '../tabs/fight.js';
-import { PLAN } from './plan.js';
-import { doneSet, untried } from './seen.js';
+import { topicsFor, classTopic, lessonOf, fits, CLASSES, EASY_TO_MISS } from './plan.js';
+import { doneSet, usedSet } from './seen.js';
 
-/** @typedef {import('./plan.js').Lesson} Lesson @typedef {import('./plan.js').Topic} Topic */
+/** @typedef {import('./steps.js').Lesson} Lesson @typedef {import('./steps.js').Topic} Topic */
 
 /** Справа у темы: сколько в ней уроков, а когда начали, сколько пройдено. @param {Topic} t @param {Set<string>} done */
 const score = (t, done) => {
   const n = t.lessons.length, d = t.lessons.filter((l) => done.has(l.id)).length;
-  if (d) return `${d} из ${n}`;
-  return `${n} ${n % 10 === 1 && n !== 11 ? 'урок' : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? 'урока' : 'уроков'}`;
+  return d ? `${d} из ${n}` : `${n} ` + plural(n, 'урок', 'урока', 'уроков');
 };
+/** Строка справки: остаётся в списке, а не уходит в полосу действий карточки. @param {string} n @param {() => void} open */
+const wordsRow = (n, open) => {
+  const list = rowList([pickRow(n, 'коротко, словами', open, { go: true })]);
+  list.dataset.stay = '';
+  return list;
+};
+/** Чего игрок ещё не проходил и чем у себя не пользовался. @param {number} n @returns {Lesson[]} */
+function untried(n) {
+  const done = doneSet(), used = usedSet();
+  return EASY_TO_MISS.map((id) => /** @type {Lesson} */ (lessonOf(id)))
+    .filter((l) => fits(l) && !done.has(l.id) && !l.use?.some((u) => used.has(u))).slice(0, n);
+}
+/** Классы героя. @param {any} ctx @returns {string[]} */
+const classesOf = (ctx) => Object.keys(ctx.sheet.levels || {});
 
-/** Строка в «Настройках». @param {any} ctx */
-export function learnRow(ctx) {
-  return pickRow('Обучение', 'уроки на пробном герое и справка', () => learnSheet(ctx), { go: true, cls: 'set-learn' });
+/** Какой урок предложить после этого: следующий непройденный в его теме. @param {Lesson} l @param {Topic} [t] @returns {Lesson | null} */
+export function nextOf(l, t) {
+  if (!t) return null;
+  const done = doneSet(), i = t.lessons.findIndex((x) => x.id === l.id);
+  return t.lessons.slice(i + 1).find((x) => !done.has(x.id)) || null;
 }
 
-/** @param {any} ctx */
-export function learnSheet(ctx) {
+/** @param {any} ctx @param {() => void} [own] справка открытой вкладки */
+export function learnSheet(ctx, own) {
   ctx.drawer.show({
     title: 'Обучение',
     body: (/** @type {HTMLElement} */ box) => {
-      say(box, 'Каждый урок около минуты. Вы нажимаете сами, на настоящем листе, но герой пробный: с вашим ничего не случится.');
       const done = doneSet();
+      box.append(own ? wordsRow('Что на этой вкладке', own) : wordsRow('Что на каждой вкладке', () => helpList(ctx)));
       const miss = untried(3);
-      if (miss.length) box.append(partHead('Вы ещё не пробовали', { s: true, cls: 'learn-part' }), rowList(miss.map((l) => pickRow(l.n, '', () => lessonSheet(ctx, l), { go: true }))));
-      box.append(partHead('Темы', { s: true, cls: 'learn-part' }), rowList(PLAN.map((t) => pickRow(t.n, t.s, () => topicSheet(ctx, t), { go: true, side: score(t, done) }))));
-      const help = rowList([pickRow('Что на каждой вкладке', 'коротко, словами', () => helpList(ctx), { go: true })]);
-      help.dataset.stay = ''; // строка списка, а не дело: в полосу действий карточки не поднимать
-      box.append(partHead('Справка', { s: true, cls: 'learn-part' }), help);
+      if (miss.length) box.append(partHead('Вы ещё не пробовали', { s: true, cls: 'learn-part' }), rowList(miss.map((l) => pickRow(l.n, l.s, () => ctx.learn.start(l), { go: true }))));
+      box.append(partHead('Уроки по темам', { s: true, cls: 'learn-part' }));
+      say(box, 'Каждый около минуты, на настоящем листе. Герой пробный, с вашим ничего не случится.');
+      const topics = topicsFor(classesOf(ctx)).map((t) => pickRow(t.n, t.s, () => topicSheet(ctx, t), { go: true, side: score(t, done) }));
+      topics.push(pickRow('Другие классы', 'если выбираете нового героя', () => classList(ctx), { go: true }));
+      box.append(rowList(topics));
+      if (own) box.append(partHead('Справка', { s: true, cls: 'learn-part' }), wordsRow('Что на каждой вкладке', () => helpList(ctx)));
     },
   });
 }
 
-/** Тема: её уроки. @param {any} ctx @param {Topic} t */
+/** Тема: её уроки. Нажали строку, и урок начался. @param {any} ctx @param {Topic} t */
 export function topicSheet(ctx, t) {
-  ctx.drawer.show({
-    title: t.n, sub: 'обучение',
+  ctx.drawer.push({
+    title: t.n, sub: t.s,
     body: (/** @type {HTMLElement} */ box) => {
       const done = doneSet();
-      box.append(rowList(t.lessons.map((l) => lessonRow(ctx, l, done))));
+      box.append(rowList(t.lessons.map((l) => pickRow(l.n, l.s, () => ctx.learn.start(l, t), { go: true, side: done.has(l.id) ? 'пройден' : '' }))));
     },
   });
 }
 
-/** @param {any} ctx @param {Lesson} l @param {Set<string>} done */
-const lessonRow = (ctx, l, done) => pickRow(l.n, l.s, () => lessonSheet(ctx, l), { go: true, side: done.has(l.id) ? 'пройден' : l.steps ? '' : 'скоро' });
-
-/** Урок до начала: о чём он и как пройти. @param {any} ctx @param {Lesson} l */
-function lessonSheet(ctx, l) {
+/** Умения остальных классов. @param {any} ctx */
+function classList(ctx) {
   ctx.drawer.show({
-    title: l.n, sub: 'урок',
+    title: 'Другие классы', sub: 'что умеет каждый',
     body: (/** @type {HTMLElement} */ box) => {
-      say(box, l.s);
-      if (!l.steps) { say(box, 'Этот урок ещё не собран.'); return; }
-      box.append(goldBtn('Попробую сам', () => ctx.learn.start(l, 'try')), softBtn('Сначала покажите', () => ctx.learn.start(l, 'show')));
+      const done = doneSet(), mine = classesOf(ctx);
+      box.append(rowList(CLASSES.filter((c) => !mine.includes(c)).map(classTopic).map((t) => pickRow(t.n, t.s, () => topicSheet(ctx, t), { go: true, side: score(t, done) }))));
     },
   });
 }
 
-/** Прежняя справка «?» по вкладкам, собранная в одном месте. @param {any} ctx */
+/** Справка по вкладкам, собранная в одном месте. @param {any} ctx */
 function helpList(ctx) {
   ctx.drawer.show({
     title: 'Что на каждой вкладке', sub: 'справка',

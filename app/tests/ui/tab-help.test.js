@@ -1,5 +1,6 @@
-// «?» на портрете объясняет открытый раздел (Алексей 2026-12-14), а не шапку:
-//  — на каждой видимой вкладке «?» открывает справку с названием этой вкладки;
+// «?» на портрете открывает «Обучение» (Алексей 2026-12-26), а его первая строка объясняет открытый раздел
+// (Алексей 2026-12-14), а не шапку:
+//  — на каждой видимой вкладке «Что на этой вкладке» открывает справку с названием этой вкладки;
 //  — у «Боя» своя справка «Как устроен бой»;
 //  — текст справки не вылезает по ширине на маленьком телефоне, ошибок страницы нет.
 import { test, before, after } from 'node:test';
@@ -11,6 +12,9 @@ import { HELP } from '../../engine/ui/tabs/help.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
+
+/** Верхняя карточка. */
+const TOP = '.drawer.is-in:not(.is-behind)';
 
 before(async () => {
   server = await startServer();
@@ -34,15 +38,16 @@ test('справка «?» по открытой вкладке', async () => {
       await openTab(page, String(id));
       await page.waitForTimeout(150);
       await page.click('.hero-top .ft-help');
+      await page.locator('.drawer .pk-row', { hasText: 'Что на этой вкладке' }).click();
       const want = id === 'fight' ? 'Как устроен бой' : HELP[/** @type {string} */ (id)]?.title;
       assert.ok(want, `для вкладки ${id} есть справка`);
       await page.locator('.drawer-title', { hasText: want }).waitFor();
       await page.waitForTimeout(300);
-      assert.notEqual(await page.locator('.drawer-title').first().textContent(), 'Шапка героя', `${id}: справка шапки вместо раздела`);
-      const over = await page.locator('.drawer').evaluate((d) => d.scrollWidth - d.clientWidth);
+      assert.notEqual(await page.locator(`${TOP} .drawer-title`).textContent(), 'Шапка героя', `${id}: справка шапки вместо раздела`);
+      const over = await page.locator(TOP).evaluate((d) => d.scrollWidth - d.clientWidth);
       assert.ok(over <= 1, `${id} ${vp.width}: справка шире экрана на ${over}`);
       if (vp.width === 390) await page.screenshot({ path: join(OUT_DIR, `tab-help-${id}.png`) });
-      await page.click('.drawer-close');
+      await page.click(`${TOP} .drawer-close`);
       await page.waitForTimeout(350);
     }
     assert.deepEqual(errors, []);

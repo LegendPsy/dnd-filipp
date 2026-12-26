@@ -34,6 +34,8 @@ export const tab = (words) => has('.tab', words);
 export const foot = (words) => has('.foot-b', words);
 export const x = '.drawer.is-in .drawer-close';
 export const heart = '.vit-hp';
+/** Что на герое действует: строка на «Бое», на компьютере раздел справа. */
+export const now = () => q('.ft-now') || q('.w-hand .w-part');
 /** Самое малое место с этими словами. @param {string} words @param {string} [inSel] где искать */
 export const text = (words, inSel = '.drawer.is-in, .sheet') => () => {
   for (const box of document.querySelectorAll(inSel)) {

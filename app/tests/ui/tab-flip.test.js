@@ -76,9 +76,10 @@ test('вкладки-монетки: Персонаж ↔ Отыгрыш, Пре
   // справка «?» на обороте — про «Экипировку» и с подсказкой, как вернуться
   await page.tap('.tab[data-tab="bag"]');
   await page.click('.hero-top .ft-help');
+  await page.locator('.drawer .pk-row', { hasText: 'Что на этой вкладке' }).click();
   await page.locator('.drawer-title', { hasText: 'Экипировка' }).waitFor();
-  assert.match(String(await page.textContent('.drawer')), /лежит в сумке: нажмите вкладку внизу ещё раз/);
-  await page.click('.drawer-close');
+  assert.match(String(await page.textContent('.drawer.is-in:not(.is-behind)')), /лежит в сумке: нажмите вкладку внизу ещё раз/);
+  await page.click('.drawer.is-in:not(.is-behind) .drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
   // бой вкладок не прячет (Алексей 2026-12-24): в бою монетка переворачивается так же
