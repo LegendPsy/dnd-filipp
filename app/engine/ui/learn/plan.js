@@ -44,19 +44,26 @@ export const CLASSES = Object.keys(CLASS);
 export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand' ? wide() !== 'desk' : !!wide());
 
 /**
- * ДВЕРИ: четыре ответа на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный
+ * ДВЕРИ: короткие ответы на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный
  * список, не хочется ничему учиться… к примеру, уроки по интерфейсу, по боёвке, по классу»). w — короткое имя темы на половинке.
  * @typedef {{ id: string, n: string, s: string, ic?: string, cls?: string, topics: (Topic & {w: string, door?: string})[] }} Door
  */
 const DOORS = [
-  { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Хиты', state: 'На мне' } },
+  { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Раны', state: 'На мне' } },
   { id: 'sheet', n: 'Понимать лист', s: 'жесты, цвета, значки', ic: 'act-search', topics: { first: 'Начало', signs: 'Подсказки', app: 'Под себя' } },
-  { id: 'camp', n: 'Между боями', s: 'отдых, вещи, друзья', ic: 'rest-long', topics: { rest: 'Отдых', things: 'Вещи', grow: 'Уровень', role: 'Записи', friends: 'Партия' } },
+  { id: 'spells', n: 'Магия', s: 'заклинания, облики, призыв', ic: 'tab-magic', topics: { magic: 'Колдовать', beings: 'Облики' } },
+  { id: 'camp', n: 'Между боями', s: 'отдых, вещи, друзья', ic: 'rest-long', topics: { rest: 'Отдых', things: 'Вещи', grow: 'Уровень', role: 'Записи', friends: 'Друзья' } },
 ];
 /** Кем играть. @type {Record<string, string>} */
 const BE = {
   sorcerer: 'чародеем', wizard: 'волшебником', cleric: 'жрецом', druid: 'друидом', barbarian: 'варваром', fighter: 'воином', monk: 'монахом',
   paladin: 'паладином', ranger: 'следопытом', rogue: 'плутом', bard: 'бардом', warlock: 'колдуном', artificer: 'изобретателем',
+};
+/** В чём особенность класса, одной строкой. @type {Record<string, string>} */
+const FEEL = {
+  sorcerer: 'единицы чародейства и метамагия', wizard: 'книга, подготовка и ритуалы', cleric: 'божественный канал и лечение', druid: 'звериные облики и спутник',
+  barbarian: 'ярость и безрассудство', fighter: 'второе дыхание и лишние удары', monk: 'очки ци и шквал ударов', paladin: 'кара и наложение рук',
+  ranger: 'метка, враги и земли', rogue: 'скрытая атака и увёртки', bard: 'вдохновение и навыки', warlock: 'ячейки договора и воззвания', artificer: 'вливания и изобретения',
 };
 /** Тема под своим коротким именем, только с уроками для этого экрана. @param {Topic} t @param {string} w @param {string} door */
 const short = (t, w, door) => ({ ...t, w, door, lessons: t.lessons.filter(fits) });
@@ -64,21 +71,17 @@ const short = (t, w, door) => ({ ...t, w, door, lessons: t.lessons.filter(fits) 
 const shared = (list = []) => list.map(([id, s]) => ({ .../** @type {Lesson} */ (lessonOf(id)), s }));
 
 /**
- * ДВЕРЬ КЛАССА: всё, что этот класс может уметь, какой бы подкласс игрок ни выбрал (Алексей 2026-12-26: «полное обучение игры за
- * класс, что он может в теории уметь»). Разделы у всех одни: «Умения», «Подкласс», «Магия» (если класс колдует) и «Облики» или
- * «Призыв» (если есть кем стать или кого позвать).
+ * ДВЕРЬ КЛАССА: только его особенности и все подклассы, а не то, что умеют все (Алексей 2026-12-26: «смысл обучения чародеям именно
+ * особенностями чародея»). Две половинки у всех одни: «Класс» и «Подкласс».
  * @param {string} cls @returns {Door}
  */
 export function classDoor(cls) {
   const own = CLASS[cls], add = SHARE[cls], id = 'cls-' + cls;
   const part = (/** @type {string} */ k, /** @type {string} */ w, /** @type {string} */ n, /** @type {Lesson[]} */ lessons) => short({ id: `${id}-${k}`, n, s: '', cls, lessons }, w, id);
-  const list = [
-    part('own', 'Умения', `Умения ${WHOSE[cls]}`, [...shared(add.lead), ...own.lessons, ...shared(add.base)]),
-    part('subs', 'Подкласс', `Подклассы ${WHOSE[cls]}`, [...(own.subs || []), ...shared(add.subs)]),
-    part('magic', 'Магия', `Магия ${WHOSE[cls]}`, shared(add.magic)),
-    part('beings', add.beings?.some(([x]) => x === 'form') ? 'Облики' : 'Призыв', 'Облики и призванные', shared(add.beings)),
-  ];
-  return { id, cls, n: `Играть ${BE[cls]}`, s: add.magic ? 'умения и заклинания' : 'умения и приёмы', topics: list.filter((t) => t.lessons.length) };
+  return { id, cls, n: `Играть ${BE[cls]}`, s: FEEL[cls], topics: [
+    part('own', 'Класс', `Умения ${WHOSE[cls]}`, [...shared(add.lead), ...own.lessons, ...shared(add.more)]),
+    part('subs', 'Подкласс', `Подклассы ${WHOSE[cls]}`, own.subs || []),
+  ] };
 }
 /** Двери для всех: бой, лист, привал. @returns {Door[]} */
 const commonDoors = () => DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => short(/** @type {Topic} */ (PLAN.find((t) => t.id === id)), w, d.id)).filter((t) => t.lessons.length) }));
@@ -87,8 +90,8 @@ export const doorsFor = (classes) => [...classes.filter((c) => CLASS[c]).map(cla
 /** Дверь по её имени. @param {string} id @returns {Door | undefined} */
 export const doorOf = (id) => (id.startsWith('cls-') ? classDoor(id.slice(4)) : commonDoors().find((d) => d.id === id));
 
-/** Где урок уже пройден, если не здесь: «у друида» или «в „Бой и броски“». @param {string} door */
-export const whereDone = (door) => (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в «${DOORS.find((d) => d.id === door)?.n}»`);
+/** Где урок уже пройден, если не здесь: «у друида» или «в разделе „Бой и броски“». @param {string} door */
+export const whereDone = (door) => (door.startsWith('cls-') ? `у ${WHOSE[door.slice(4)]}` : `в разделе «${DOORS.find((d) => d.id === door)?.n}»`);
 /** У каких ещё классов есть этот урок: пройти его надо один раз. @param {string} id @param {string} [but] класс, у которого смотрим */
 export function alsoAt(id, but) {
   const at = CLASSES.filter((c) => c !== but && Object.values(SHARE[c]).flat().concat(CLASS[c].lessons.map((l) => [l.id, ''])).some(([x]) => x === id)).map((c) => WHOSE[c]);

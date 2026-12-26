@@ -46,6 +46,7 @@ export const CLASS = {
         result('Урон первому', 'Для второго отдельный бросок.'),
         ready(),
       ] },
+    ...CORE.sorcerer,
   ], subs: [
     { id: 'surge', n: 'Дикая магия: волна', s: 'Когда она приходит и что делать', dice: { 20: [1], 100: [47] },
       can: 'После заклинания мастер может попросить к20. Единица, и начинается волна.',
@@ -348,6 +349,7 @@ export const CLASS = {
         read('Каждый луч сам за себя', 'Первый попал, второй нет. Здесь видно оба.', '.r2-layer .ray-sum'),
         ready(),
       ] },
+    ...CORE.warlock,
   ], subs: CASTERS.warlock },
   artificer: { lessons: MAKER, subs: MAKER_SUBS },
 };

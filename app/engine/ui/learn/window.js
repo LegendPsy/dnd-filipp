@@ -1,4 +1,4 @@
-// Окно «Обучение» («?» на портрете): четыре двери, справка словами. За дверью половинки тем и дорожка уроков.
+// Окно «Обучение» («?» на портрете): дверь класса во всю ширину, под ней четыре общие, справка словами. За дверью половинки тем и дорожка уроков.
 // Обычные карточки листа из готовых деталей (heads.js, modes.js, steps.js); «‹ откуда пришли» ставит сама карточка.
 import { el, btn } from '../tabs/parts.js';
 import { pickRow, rowList } from '../rows.js';
@@ -46,8 +46,8 @@ function doorEl(d, done, open) {
   b.append(run);
   return b;
 }
-/** @param {Node[]} list */
-const doorGrid = (list) => { const g = el('div', 'lr-doors'); g.dataset.stay = ''; g.append(...list); return g; };
+/** @param {Node[]} list @param {string} [cls] */
+const doorGrid = (list, cls = '') => { const g = el('div', 'lr-doors' + cls); g.dataset.stay = ''; g.append(...list); return g; };
 
 /** @param {any} ctx @param {() => void} [own] справка открытой вкладки */
 export function learnSheet(ctx, own) {
@@ -55,7 +55,9 @@ export function learnSheet(ctx, own) {
     title: 'Обучение',
     body: (/** @type {HTMLElement} */ box) => {
       const done = doneSet();
-      box.append(doorGrid(doors(ctx).map((d) => doorEl(d, done, () => doorSheet(ctx, d)))));
+      const all = doors(ctx).map((d) => ({ d, b: doorEl(d, done, () => doorSheet(ctx, d)) })), mine = all.filter((x) => x.d.cls).map((x) => x.b);
+      if (mine.length) box.append(doorGrid(mine, ' is-own'));
+      box.append(doorGrid(all.filter((x) => !x.d.cls).map((x) => x.b)));
       const help = el('div', 'lr-help');
       help.dataset.stay = '';
       if (own) help.append(softBtn('Об этой вкладке', own));
