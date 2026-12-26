@@ -111,6 +111,7 @@ test('«Настройки»: вкладки монетками или все с
   assert.deepEqual((await visible()).filter((id) => id === 'talk' || id === 'gear'), [], 'по умолчанию монетки');
 
   await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="look"]');
   await page.locator('.set-tabs .mode-sw-b', { hasText: 'Все сразу' }).click();
   assert.equal(await page.getAttribute('.set-tabs .mode-sw-b[data-mode="false"]', 'aria-checked'), 'true');
   await page.screenshot({ path: join(OUT_DIR, 'tab-flip-settings.png') });
@@ -131,6 +132,7 @@ test('«Настройки»: вкладки монетками или все с
   await waitReady(page);
   assert.ok((await visible()).includes('talk'), 'выбор помнит устройство');
   await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="look"]');
   await page.locator('.set-tabs .mode-sw-b', { hasText: 'Монетками' }).click();
   await page.click('.drawer-close');
   await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
