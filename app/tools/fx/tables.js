@@ -18,17 +18,11 @@ export const SAME = new Set(['увертливость', 'невероятное
 
 const cond = (/** @type {string} */ id) => /** @type {any} */ (CONDITIONS)[id]?.n || /** @type {any} */ (CONDITIONS)[id] || id;
 const dmg = (/** @type {string} */ id) => /** @type {any} */ (DAMAGE)[id]?.n || /** @type {any} */ (DAMAGE)[id] || id;
-/** Роды вещей: «часть|кнопка» → один рисунок на весь род. Всё, чего здесь нет, рисуется у вещи своё. @type {[RegExp, string][]} */
-const KIN = [
-  [/^scroll\|Прочесть$/, 'прочитали свиток заклинания, он рассыпался (дальше играет само заклинание)'], [/^mount\|/, 'вывели скакуна'], [/\|Порча руидия$/, 'порча руидия'], [/^trinket\|Что это$/, 'узнали, что за безделушка'],
-  [/^ammo\|Выстрелить$/, 'выстрелили особым снарядом'], [/\|Выпала 1$/, 'на атаке выпала 1, вещь подвела'], [/\|Крит(ический.*)?$/, 'крит особым оружием'], [/^gear\|Яд на оружии$/, 'яд на клинке сработал'], [/\|Найти тайник$/, 'нашли тайник'],
-];
 /** Слова списка. */
 export const WORDS = {
   cond: (/** @type {string} */ id) => cond(id).toLowerCase(),
   when: (/** @type {any} */ w) => [w].flat().map((x) => /** @type {any} */ (TRIGGERS)[x]).filter(Boolean).slice(0, 2).join(' или '),
   area: /** @type {Record<string, string>} */ ({ sphere: 'шар', cube: 'куб', cone: 'конус', line: 'линия', cylinder: 'столб', square: 'площадка', wall: 'стена', emanation: 'вокруг вас' }),
-  kin: KIN,
   cat: /** @type {Record<string, string>} */ ({ weapon: 'Оружие', armor: 'Доспехи', shield: 'Щиты', gear: 'Снаряжение', ammo: 'Боеприпасы', potion: 'Зелья', focus: 'Фокусировки', tool: 'Инструменты', pack: 'Наборы', trade: 'Товары', gem: 'Камни', art: 'Украшения', trinket: 'Безделушки', wondrous: 'Чудесные вещи', rod: 'Жезлы', wand: 'Палочки', ring: 'Кольца', staff: 'Посохи', scroll: 'Свитки', mount: 'Скакуны' }),
   grp: /** @type {Record<string, string>} */ ({ metamagic: 'Метамагия', 'land-terrain': 'Местность круга Земли', 'bg-feature': 'Умения предысторий', 'fighting-style': 'Боевые стили', maneuver: 'Приёмы мастера боевых искусств', 'arcane-shot': 'Магические выстрелы', rune: 'Руны', 'pact-boon': 'Дары договора', invocation: 'Таинственные воззвания', 'elemental-discipline': 'Дисциплины стихий', 'artificer-infusion': 'Вливания изобретателя' }),
   /** Вещь без своего действия. @param {any} it */

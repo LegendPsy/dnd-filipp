@@ -10,6 +10,7 @@ import { CATALOG } from '../../engine/ui/parts-list.js';
 import { appRows } from '../../tools/ledger/app.js';
 import { BEATS, SECS, fxRows } from '../../tools/fx/rows.js';
 import { CARRY, EVENT_ROWS, SCREEN_ROWS, WORDS } from '../../tools/fx/tables.js';
+import { OWN_ITEMS } from '../../tools/fx/items.js';
 import { LIVE } from '../../tools/fx/now.js';
 import { pressAll } from '../../tools/fx/press.js';
 
@@ -58,6 +59,12 @@ test('список эффектов: тот же итог другим спос�
   assert.ok(draws('Плащ теней').size > 1, '«Плащ теней» жреца и монаха рисуются по-разному');
   assert.ok(draws('Рывок').size > 1, 'рывок плута и рывок варвара — разные способы');
   assert.equal(draws('Увёртливость').size, 1, 'увёртливость у всех одна');
+});
+
+test('список эффектов: вещи рисуются по роду дела, свой рисунок только у особенных', () => {
+  assert.deepEqual(OWN_ITEMS.filter(([re]) => !bundle.items.some((/** @type {any} */ it) => re.test(it.id))).map(([, n]) => n), [], 'особенной вещи нет в правилах');
+  const own = new Set(rows.filter((r) => r.sec === 'item' && r.need === 'own').map((r) => r.draw));
+  assert.deepEqual([...own].sort(), OWN_ITEMS.map(([, n]) => `вещь:${n}`).sort());
 });
 
 test('список эффектов: нажали всё у героев каждого подкласса, ничего мимо списка не случилось', () => {

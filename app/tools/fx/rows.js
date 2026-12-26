@@ -9,6 +9,7 @@
 // про что не решено, нужен ли эффект.
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
+import { itemKind, ownItem } from './items.js';
 import { appRows } from '../ledger/app.js';
 import { BASIC_ACTS, DAMAGE, TIME_NAMES, SCHOOLS } from '../../engine/format/dict.js';
 import { GIFTS } from '../../engine/format/gifts.js';
@@ -124,8 +125,13 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
     if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a) });
-    const beats = beatsOf(a, n, rules), kin = sec === 'item' ? itemKin(rec, n) : '';
-    return row({ ...common, about: aboutOf(a), beats: kin ? enough(beats, a) : beats, need: kin ? 'kin' : 'own', draw: kin ? `род:${kin}` : sec === 'item' ? `вещь:${family(rec.n)}|${GENERIC.test(n) ? '' : drawKey(n)}` : wayKey(n, sec, grp, a) });
+    const beats = beatsOf(a, n, rules);
+    if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a) });
+    // вещи: особенным свой рисунок, остальным один на род дела (items.js)
+    const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
+    if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}` });
+    if (!kin) return row({ ...common, about: aboutOf(a), beats, need: 'event', why: 'урон этого вида рисует окно броска' });
+    return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}` });
   });
 }
 
@@ -136,15 +142,6 @@ function wayKey(n, sec, grp, a) {
   if (SAME.has(k)) return `act:${k}${t ? `|${t}` : ''}`;
   return `act:${k}|${sec === 'spell' ? '' : drawKey(grp)}${sec === 'race' && a.area && t ? `|${t}` : ''}`;
 }
-/** Вещь без ступеней силы: «+1», «большого лечения» и цвет в скобках рисунка не меняют. @param {string} n */
-export const family = (n) => drawKey(n).replace(/,? ?\+\d.*$/, '').replace(/^зелье .*лечения$/, 'зелье лечения').replace(/ (редкий|редкая|редкое|необычный|легендарный)$/, '');
-/** Слова на кнопке, за которыми прячется сама вещь: «Выпить», «Применить». */
-const GENERIC = /^(Выпить|Применить|Использовать|Проглотить|Натереть|Бросить|Прочесть|Съесть|Зажечь|Открыть|Включить|Надеть)$/;
-/** Одно дело у многих вещей: рисунок на весь род. @param {any} it @param {string} n */
-const itemKin = (it, n) => WORDS.kin.find(([re]) => re.test(`${it.cat}|${n}`))?.[1] || '';
-/** Роду хватает рисунка по веществу и области, который собирает окно броска. @param {Beat[]} beats @param {any} a @returns {Beat[]} */
-const enough = (beats, a) => beats.map(([b, s]) => [b, b === 'roll' && s === 'common' && a.area ? 'own' : s]);
-
 /** Запись без нажимаемого: работает числом, словом или меняет кубик. @param {any} rec @param {string} key @param {string} sec @param {string} grp @param {string} src @returns {Row} */
 function quiet(rec, key, sec, grp, src) {
   /** @type {any[]} */ const mods = [];
@@ -200,10 +197,10 @@ export function fxRows(bundle, rules) {
       // у расы бывают варианты выбора со своими действиями, помимо умений
       if (rec.feats && rec.choose) out.push(...actRows({ n: rec.n, choose: rec.choose }, r.key, sec, grp, rec.n, rules));
     } else if (r.kind === 'item') {
-      const grp = WORDS.cat[rec.cat] || rec.cat, a = actRows(rec, r.key, 'item', grp, rec.n, rules);
+      const grp = WORDS.cat[rec.cat] || rec.cat, a = actRows(rec, r.key, 'item', grp, rec.n, rules).map((x) => (x.need === 'kin' ? { ...x, grp: `Род: ${x.draw?.slice(4)}` } : x.need === 'own' ? { ...x, grp: 'Особенные вещи' } : x));
       if (rec.weapon) {
         const t = rec.weapon.t || 'blunt', form = formOf(rec.id, rec.n, t, rules);
-        out.push(row({ k: `${r.key}>hit`, sec: 'item', grp: 'Удары оружием', n: rec.n, about: dmgName(t), beats: [['roll', form === 'bolt' ? 'common' : 'own']], need: 'kin', draw: `удар:${form}:${t}` }));
+        out.push(row({ k: `${r.key}>hit`, sec: 'item', grp: 'Удары оружием', n: rec.n, about: dmgName(t), beats: [['roll', 'own']], need: 'kin', draw: `удар:${form}:${t}` }));
       }
       out.push(...a);
       if (!a.length && !rec.weapon) out.push(row({ k: r.key, sec: 'item', grp, n: rec.n, beats: [], need: 'event', why: WORDS.still(rec) }));
@@ -227,12 +224,6 @@ export function fxRows(bundle, rules) {
     out.push(spell ? row({ ...base, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(spell)?.n || spell}»`, draw: `spell:${spell}` })
       : row({ ...base, about: aboutOf(x) || x.note, beats: beatsOf(x, x.n, rules).map(([b, s]) => /** @type {Beat} */ ([b, s === 'none' ? 'common' : s])), need: 'own', draw: `act:${drawKey(x.n)}|${t.id}` }));
   }
-  // одна и та же кнопка у трёх разных вещей и больше («Перезарядить», «Урон по нежити») — это род: рисунок у неё один
-  /** @type {Map<string, Set<string>>} */ const often = new Map();
-  /** @param {Row} r */
-  const act = (r) => (r.sec === 'item' && r.draw?.startsWith('вещь:') ? r.draw.split('|')[1] : '');
-  for (const r of out) { const a = act(r); if (a) (often.get(a) || often.set(a, new Set()).get(a))?.add(String(r.draw)); }
-  for (const r of out) { const a = act(r); if (a && Number(often.get(a)?.size) > 2) Object.assign(r, { need: 'kin', draw: `род:${a}` }); }
   for (const { who, ...b } of beasts.values()) out.push({ ...b, src: who.length > 3 ? `${who.slice(0, 3).join(', ')} и ещё ${who.length - 3}` : who.join(', ') });
   for (const c of CATALOG) { const d = SCREEN_ROWS.kinds[c.code]; out.push(row({ k: `ui:${c.code}`, sec: 'screen', grp: 'Элементы каталога', n: `${c.code} ${c.n}`, beats: [], need: 'no', why: '', ...(d || { why: '?' }) })); }
   for (const w of SCREEN_ROWS.windows) out.push(row({ sec: 'screen', beats: [], ...w }));

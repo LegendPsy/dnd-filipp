@@ -46,7 +46,7 @@ export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
     if (!r) return;
     done.add(id);
     // свиток заклинания: дальше играет само заклинание, его строка своя
-    if (mine.some((x) => /свиток заклинания/.test(x.draw || ''))) return;
+    if (mine.some((x) => /прочитали свиток/.test(x.draw || ''))) return;
     if (mine.every((x) => x.need === 'event')) return;
     const beats = mine.flatMap((x) => x.beats.map(([b]) => b));
     for (const e of r.events) if (MUST[e.t] && !beats.some((b) => MUST[e.t].test(b))) (lost.get(`${n} (${id})`) || lost.set(`${n} (${id})`, new Set()).get(`${n} (${id})`))?.add(e.t);
