@@ -278,10 +278,12 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
+  // плитки окон (выбор стихии, облика, цели) не в счёт: это тот же шаг дела, а нажали его раньше
+  const PAGE = '.sheet-pane, .side-layer, .mg-layer';
   /** Шторка нажатой плитки: на странице «Умения» широкого экрана рядом открыты обе. @type {HTMLElement | null} */
   let mine = null;
   const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
-  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n && !n.closest('.drawer-layer')) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
+  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
   return {
     /** Событие досталось шторке: на листе его не повторять. */
