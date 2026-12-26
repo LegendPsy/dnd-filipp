@@ -70,8 +70,8 @@ function take(s, dev, n) {
 }
 /** @param {any} s @param {number} n @param {string[]} devs @param {number} ms */
 async function answers(s, n, devs, ms) {
-  const left = new Set(devs), end = Date.now() + ms;
-  let bad = 0;
+  const left = new Set(devs), gone = new Set(), end = Date.now() + ms;
+  let bad = 0, look = Date.now() + 60000;
   while (left.size && Date.now() < end) {
     for (const d of [...left]) {
       const r = take(s, d, n);
@@ -86,6 +86,14 @@ async function answers(s, n, devs, ms) {
       for (const x of r.notes ?? []) console.log(x);
       for (const x of r.fresh) console.log(`> ${x.cmd}  (${(x.ms / 1000).toFixed(1)} с)\n${x.out}`);
       for (const f of r.files) console.log('файл: ' + f);
+    }
+    if (left.size && Date.now() > look) { // машина умерла или не нашлась: сказать сразу, а не ждать до конца
+      look = Date.now() + 60000;
+      for (const j of jobsOf(s)) if (left.has(j.name) && j.status === 'completed') {
+        if (!gone.has(j.name)) { gone.add(j.name); look = Date.now() + 5000; continue; } // последний ответ мог прийти только что
+        left.delete(j.name); bad++;
+        console.log(`\n== ${j.name}: ${j.runner_name ? 'машина выключилась' : 'GitHub не нашёл свободную машину'}. Забыть и включить заново: stop, потом start`);
+      }
     }
     if (left.size) await wait(1500);
   }
@@ -112,6 +120,8 @@ function send(s, body) {
 
 /** Запуски этого разговора на GitHub. @param {any} s @returns {any[]} */
 const runsOf = (s) => JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs?branch=phones/${s.id}`], { cwd: ROOT, encoding: 'utf8' })).workflow_runs;
+/** Машины этих запусков, по одной на телефон. @param {any} s @returns {any[]} */
+const jobsOf = (s) => runsOf(s).flatMap((r) => JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs/${r.id}/jobs`], { cwd: ROOT, encoding: 'utf8' })).jobs);
 
 const verbs = {
   async start() {
@@ -141,9 +151,8 @@ const verbs = {
     return answers(s, send(s, { to, steps }), to, Number(opts.wait ?? 570) * 1000);
   },
   async status() {
-    for (const r of runsOf(load())) {
-      const jobs = JSON.parse(execFileSync('gh', ['api', `repos/{owner}/{repo}/actions/runs/${r.id}/jobs`], { cwd: ROOT, encoding: 'utf8' }));
-      for (const j of jobs.jobs) console.log(`${j.name}: ${j.status} ${j.conclusion ?? ''} · ${j.steps?.find((/** @type {any} */ x) => x.status === 'in_progress')?.name ?? ''} · ${j.html_url} · работа ${j.id}`);
+    for (const j of jobsOf(load())) {
+      console.log(`${j.name}: ${j.status} ${j.conclusion ?? ''} · ${j.steps?.find((/** @type {any} */ x) => x.status === 'in_progress')?.name ?? ''} · ${j.html_url} · работа ${j.id}`);
     }
     return 0;
   },
