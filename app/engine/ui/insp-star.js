@@ -30,19 +30,19 @@ export function starSign(on) {
   svg.setAttribute('viewBox', '0 0 48 44');
   svg.setAttribute('aria-hidden', 'true');
   svg.innerHTML = on
-    ? `<defs><linearGradient id="ig${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset=".5" stop-color="#f6dca3"/><stop offset="1" stop-color="#cf9a48"/></linearGradient>`
-      + `<linearGradient id="it${id}" gradientUnits="userSpaceOnUse" x1="40" y1="-2" x2="20" y2="23.5"><stop offset="0" stop-color="#f6dca3" stop-opacity="0"/><stop offset="1" stop-color="#ffe9b8" stop-opacity=".95"/></linearGradient>`
-      + `<radialGradient id="ih${id}"><stop offset="0" stop-color="#ffdf9a" stop-opacity=".42"/><stop offset="1" stop-color="#ffdf9a" stop-opacity="0"/></radialGradient></defs>`
+    ? `<defs><linearGradient id="ig${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sign-hi)"/><stop offset=".5" stop-color="var(--sign-mid)"/><stop offset="1" stop-color="var(--sign-lo)"/></linearGradient>`
+      + `<linearGradient id="it${id}" gradientUnits="userSpaceOnUse" x1="40" y1="-2" x2="20" y2="23.5"><stop offset="0" stop-color="var(--sign-mid)" stop-opacity="0"/><stop offset="1" stop-color="var(--sign-ring-hi)" stop-opacity=".95"/></linearGradient>`
+      + `<radialGradient id="ih${id}"><stop offset="0" stop-color="var(--sign-halo)" stop-opacity=".42"/><stop offset="1" stop-color="var(--sign-halo)" stop-opacity="0"/></radialGradient></defs>`
       + `<circle cx="${CX}" cy="${CY}" r="17" fill="url(#ih${id})"/>`
       + `<path class="is-t" d="${TRAIL.join('')}" fill="url(#it${id})"/>`
-      + `<g class="is-b"><path d="${BODY}" fill="#120d15" stroke="#120d15" stroke-width="2.4" stroke-linejoin="round" opacity=".6"/>`
-      + `<path d="${BODY}" fill="url(#ig${id})"/><path d="${facets(1)}" fill="#8a5a1e" opacity=".38"/>`
-      + `<path d="${BODY}" fill="none" stroke="#ffeec2" stroke-width=".7" stroke-linejoin="round" opacity=".8"/></g>`
+      + `<g class="is-b"><path d="${BODY}" fill="var(--sign-rim)" stroke="var(--sign-rim)" stroke-width="2.4" stroke-linejoin="round" opacity=".6"/>`
+      + `<path d="${BODY}" fill="url(#ig${id})"/><path d="${facets(1)}" fill="var(--sign-shade)" opacity=".38"/>`
+      + `<path d="${BODY}" fill="none" stroke="var(--sign-edge)" stroke-width=".7" stroke-linejoin="round" opacity=".8"/></g>`
     // выдавлено в листе: свет сверху слева, поэтому верхний край гнезда в тени, а нижний ловит свет
     // а след хвоста к концу мельчает
-    : `<defs><linearGradient id="ig${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#08060c"/><stop offset=".5" stop-color="#15111c"/><stop offset="1" stop-color="#241e2e"/></linearGradient>`
-      + `<linearGradient id="it${id}" gradientUnits="userSpaceOnUse" x1="40" y1="-2" x2="22" y2="21"><stop offset="0" stop-color="#0c0911" stop-opacity=".25"/><stop offset="1" stop-color="#0c0911" stop-opacity=".95"/></linearGradient></defs>`
-      + `<g fill="#cfc3e6"><path d="${TRAIL.join('')}" transform="translate(.7 .8)" opacity=".16"/><path d="${BODY}" transform="translate(.8 1)" opacity=".34"/></g>`
+    : `<defs><linearGradient id="ig${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--nest-hi)"/><stop offset=".5" stop-color="var(--nest-mid)"/><stop offset="1" stop-color="var(--nest-lo)"/></linearGradient>`
+      + `<linearGradient id="it${id}" gradientUnits="userSpaceOnUse" x1="40" y1="-2" x2="22" y2="21"><stop offset="0" stop-color="var(--nest-tail)" stop-opacity=".25"/><stop offset="1" stop-color="var(--nest-tail)" stop-opacity=".95"/></linearGradient></defs>`
+      + `<g fill="var(--nest-edge)"><path d="${TRAIL.join('')}" transform="translate(.7 .8)" opacity=".16"/><path d="${BODY}" transform="translate(.8 1)" opacity=".34"/></g>`
       + `<path d="${TRAIL.join('')}" fill="url(#it${id})"/><path d="${BODY}" fill="url(#ig${id})"/>`;
   return svg;
 }

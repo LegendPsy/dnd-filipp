@@ -1888,41 +1888,41 @@ function hpArt(mode) {
 /** Росток: стебель дугой, пять листьев с прожилкой, тёплое сияние за ним и несколько светлых пылинок. */
 const HEAL_ART = `
 <defs>
-  <radialGradient id="hpGlowH" cx="50%" cy="58%" r="50%"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".34"/><stop offset=".55" stop-color="#e9d58e" stop-opacity=".1"/><stop offset="1" stop-color="#e9d58e" stop-opacity="0"/></radialGradient>
-  <linearGradient id="hpLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4f0c2"/><stop offset="1" stop-color="#a9c98a"/></linearGradient>
+  <radialGradient id="hpGlowH" cx="50%" cy="58%" r="50%"><stop offset="0" stop-color="var(--art-heal-halo)" stop-opacity=".34"/><stop offset=".55" stop-color="var(--art-heal-halo-lo)" stop-opacity=".1"/><stop offset="1" stop-color="var(--art-heal-halo-lo)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hpLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--art-heal-leaf-hi)"/><stop offset="1" stop-color="var(--art-heal-leaf-lo)"/></linearGradient>
 </defs>
 <ellipse cx="100" cy="70" rx="92" ry="52" fill="url(#hpGlowH)"/>
-<g fill="none" stroke="#d9e7b8" stroke-linecap="round" stroke-opacity=".55">
+<g fill="none" stroke="var(--art-heal-stem)" stroke-linecap="round" stroke-opacity=".55">
   <path d="M100 116 C 99 96, 96 80, 101 62 S 106 34, 100 18" stroke-width="2.2"/>
 </g>
-<g fill="url(#hpLeaf)" fill-opacity=".42" stroke="#eef6d6" stroke-opacity=".5" stroke-width=".8">
+<g fill="url(#hpLeaf)" fill-opacity=".42" stroke="var(--art-heal-leaf-rim)" stroke-opacity=".5" stroke-width=".8">
   <path d="M100 92 C 86 92, 72 84, 66 72 C 80 70, 94 78, 100 92 Z"/>
   <path d="M101 80 C 114 80, 128 72, 134 60 C 120 58, 106 66, 101 80 Z"/>
   <path d="M101 62 C 90 60, 80 52, 77 42 C 89 42, 98 50, 101 62 Z"/>
   <path d="M102 48 C 112 46, 120 38, 122 29 C 112 29, 104 37, 102 48 Z"/>
   <path d="M100 19 C 95 14, 95 7, 100 2 C 105 7, 105 14, 100 19 Z"/>
 </g>
-<g stroke="#f4f9e4" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round">
+<g stroke="var(--art-heal-vein)" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round">
   <path d="M98 89 L 72 73"/><path d="M103 78 L 128 61"/><path d="M99 60 L 81 44"/><path d="M104 46 L 119 31"/>
 </g>
-<g fill="#fff3cf" fill-opacity=".55">
+<g fill="var(--art-heal-dust)" fill-opacity=".55">
   <circle cx="62" cy="40" r="1.4"/><circle cx="142" cy="44" r="1.1"/><circle cx="128" cy="18" r="1"/><circle cx="74" cy="22" r="0.9"/><circle cx="150" cy="80" r="1.2"/><circle cx="52" cy="86" r="1"/>
 </g>`;
 
 /** Оберег: три тонких кольца вокруг светлого ядра, руны-штрихи по среднему кольцу, мягкое голубое сияние. */
 const TEMP_ART = `
 <defs>
-  <radialGradient id="hpGlowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8ecff" stop-opacity=".22"/><stop offset=".6" stop-color="#b9d6f2" stop-opacity=".06"/><stop offset="1" stop-color="#b9d6f2" stop-opacity="0"/></radialGradient>
+  <radialGradient id="hpGlowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--art-ward-halo)" stop-opacity=".22"/><stop offset=".6" stop-color="var(--art-ward-halo-lo)" stop-opacity=".06"/><stop offset="1" stop-color="var(--art-ward-halo-lo)" stop-opacity="0"/></radialGradient>
 </defs>
 <ellipse cx="100" cy="60" rx="80" ry="54" fill="url(#hpGlowT)"/>
-<g fill="none" stroke="#dcecff" stroke-linecap="round">
+<g fill="none" stroke="var(--art-ward-ring)" stroke-linecap="round">
   <circle cx="100" cy="60" r="46" stroke-opacity=".12" stroke-width=".8"/>
   <circle cx="100" cy="60" r="35" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="7 6"/>
   <circle cx="100" cy="60" r="24" stroke-opacity=".3" stroke-width="1"/>
 </g>
-<path d="M100 45 C 109 48, 113 49, 113 55 C 113 64, 107 70, 100 74 C 93 70, 87 64, 87 55 C 87 49, 91 48, 100 45 Z" fill="#e6f2ff" fill-opacity=".14" stroke="#f0f7ff" stroke-opacity=".38" stroke-width=".9"/>
-<path d="M100 51 C 104 55, 106 59, 100 68 C 94 59, 96 55, 100 51 Z" fill="#f6fbff" fill-opacity=".22"/>
-<g fill="#eef6ff" fill-opacity=".35">
+<path d="M100 45 C 109 48, 113 49, 113 55 C 113 64, 107 70, 100 74 C 93 70, 87 64, 87 55 C 87 49, 91 48, 100 45 Z" fill="var(--art-ward-core)" fill-opacity=".14" stroke="var(--art-ward-core-rim)" stroke-opacity=".38" stroke-width=".9"/>
+<path d="M100 51 C 104 55, 106 59, 100 68 C 94 59, 96 55, 100 51 Z" fill="var(--art-ward-heart)" fill-opacity=".22"/>
+<g fill="var(--art-ward-dust)" fill-opacity=".35">
   <circle cx="100" cy="14" r="1.1"/><circle cx="146" cy="60" r="1.1"/><circle cx="100" cy="106" r="1.1"/><circle cx="54" cy="60" r="1.1"/>
   <circle cx="125" cy="31" r=".8"/><circle cx="125" cy="89" r=".8"/><circle cx="75" cy="89" r=".8"/><circle cx="75" cy="31" r=".8"/>
 </g>`;

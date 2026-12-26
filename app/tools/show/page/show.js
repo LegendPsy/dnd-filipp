@@ -45,7 +45,7 @@ top.append(el('h1', '', 'Витрина элементов приложения'
 
 const bar = el('div', 'sh-bar'), row = el('div', 'sh-row'), seg = el('div', 'sh-seg');
 seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Какой скин надет');
-const HINT = { loud: 'Все краски скина стали зелёными. Другого цвета остались только рисунки: звезда вдохновения, луна, знак нового уровня, значки запасов.', cut: '' };
+const HINT = { loud: 'Все краски скина стали зелёными. Другого цвета остались только знаки запасов: у каждого своя краска, скин меняет её по имени запаса.', cut: '' };
 const hint = el('p', 'sh-hint');
 for (const [k, n] of [['cut', 'Огранка'], ['loud', 'Зелёная проверка']]) { const b = el('button', '', n); b.type = 'button'; b.dataset.k = k; b.onclick = () => wear(k); seg.append(b); }
 const pb = el('button', 'sh-press-b', 'Нажатые'); pb.type = 'button';
