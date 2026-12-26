@@ -52,12 +52,13 @@ export async function walkLesson(browser, appUrl, id, size) {
       // рамка и полоса садятся на место: жмём, когда остановились
       let m = await page.evaluate(measure);
       for (let k = 0; k < 30; k++) { await page.waitForTimeout(90); const n = await page.evaluate(measure); const calm = JSON.stringify(n) === JSON.stringify(m) && n.bar[1] >= 0 && n.bar[1] + n.bar[3] <= H + 1 && !n.covered; m = n; if (calm) break; }
+      if (m.step !== s.step) continue; // пока рамка садилась, прошлое нажатие дошло: шаг уже другой
       if (!same) {
         if (m.covered) bad.push(`шаг ${s.step} «${s.say}»: место закрыто другим окном`);
         const [bx, by, bw, bh] = m.bar;
         if (by < 0 || by + bh > H + 1 || bx < 0 || bx + bw > W + 1) bad.push(`шаг ${s.step} «${s.say}»: полоса урока за краем экрана`);
         const spot = s.act === 'read' ? m.look : m.ring;
-        if (s.act !== 'swipe' && spot && Math.min(by + bh, spot[1] + spot[3]) - Math.max(by, spot[1]) > 4 && Math.min(bx + bw, spot[0] + spot[2]) - Math.max(bx, spot[0]) > 4) bad.push(`шаг ${s.step} «${s.say}»: полоса урока закрыла место`);
+        if (s.act !== 'swipe' && spot && Math.min(by + bh, spot[1] + spot[3]) - Math.max(by, spot[1]) > 4 && Math.min(bx + bw, spot[0] + spot[2]) - Math.max(bx, spot[0]) > 4) bad.push(`шаг ${s.step} «${s.say}»: полоса урока закрыла место (${m.bar} на ${spot})`);
         tries = 0;
         at = Date.now();
       }
@@ -80,17 +81,18 @@ function stepNow() {
   const d = l.dataset;
   return { act: d.act, dir: d.dir, text: d.text || '', long: !!d.long, step: Number(d.step || 0), on: !!l.querySelector('.learn-bar.is-on'), say: l.querySelector('.learn-say')?.textContent || '' };
 }
-/** Где рамка, полоса и место шага (в странице). */
-function measure() {
-  const box = (/** @type {string} */ s) => { const r = /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round); };
+/** Где рамка, полоса и место шага (в странице). Два кадра ждём: на занятой машине рамка могла ещё не поехать. */
+async function measure() {
+  await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); });
+  const box = (/** @type {string} */ s) => { const r = document.querySelector(s)?.getBoundingClientRect() || new DOMRect(); return [r.x, r.y, r.width, r.height].map(Math.round); };
   const on = (/** @type {string} */ s) => (document.querySelector(s + '.is-on') ? box(s) : null);
-  const t = /** @type {any} */ (window).LEARN.target;
+  const t = /** @type {any} */ (window).LEARN?.target;
   let covered = false;
   if (t) {
     const r = t.getBoundingClientRect();
     covered = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5]].every(([a, b]) => { const e = document.elementFromPoint(r.x + r.width * a, r.y + r.height * b); return !e || !(t.contains(e) || e.contains(t)); });
   }
-  return { covered, ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
+  return { step: Number(/** @type {HTMLElement | null} */ (document.querySelector('.learn'))?.dataset.step || 0), covered, ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
 }
 
 /**

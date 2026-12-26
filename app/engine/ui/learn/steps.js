@@ -16,8 +16,9 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
  * (heroes.js, пусто — чародей), set — в каком он состоянии, before — что ядро делает до показа (бой уже идёт), tab — с какой вкладки начать; dice — что выпадет на кубиках
  * (грани → числа по порядку), чтобы слова урока совпали с экраном; use — команды ядра, по которым видно, что игрок этим
  * уже пользовался у себя (seen.js); party — учебная партия (none — её ещё нет, full — с друзьями), save — в «Настройках» есть
- * перенос на другой телефон; on — где урок к месту: 'phone' телефон, 'hand' телефон и планшет, 'wide' планшет и компьютер, пусто — везде.
- * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, use?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
+ * перенос на другой телефон; first — плитки, без которых урока нет: на «Бое» они стоят первыми, и на маленьком телефоне
+ * тоже видны; on — где урок к месту: 'phone' телефон, 'hand' телефон и планшет, 'wide' планшет и компьютер, пусто — везде.
+ * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, use?: string[], first?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
  * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string }} Topic
  */
 

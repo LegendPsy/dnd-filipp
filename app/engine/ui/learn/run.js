@@ -13,6 +13,8 @@
 import { el } from '../tabs/parts.js';
 import { goldBtn, softBtn, closeBtn } from '../buttons.js';
 import { apply } from '../../core/apply.js';
+import { derive } from '../../core/derive.js';
+import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
@@ -41,6 +43,7 @@ export function runLesson(root, o) {
   let start = hero;
   // бой уже идёт, метка уже стоит: это делает ядро до показа, без эффектов
   for (const cmd of lesson.before || []) { const r = apply(start, cmd, o.rules); if (!r.no) start = r.hero; }
+  if (lesson.first) putFirst(start, lesson.first, o.rules);
   // без onStep и save: из урока ничего не пишется ни на телефон, ни на сервер; без learn: в «Настройках» урока нет «Обучения»
   const giveBack = lendSettings();
   mountSheet(root, { hero: start, rules: o.rules, tab: lesson.tab || 'fight', right: 'magic', dice: lesson.dice, ...(lesson.party ? { party: trialParty(lesson.party) } : {}), ...(lesson.save ? { save: trialSave() } : {}), onHome: () => {} });
@@ -147,7 +150,7 @@ export function runLesson(root, o) {
         was = r;
         if (still >= 2) {
           const box = scrollBox(target);
-          if (box && r.height < box.clientHeight && !inside(r, box.getBoundingClientRect()) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
+          if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target, r)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
         }
       }
       await wait(70);
@@ -242,10 +245,24 @@ export function runLesson(root, o) {
   return { stop, get target() { return target; } };
 }
 
+/** Поставить плитки первыми на своих местах «Боя». @param {any} hero @param {string[]} keys @param {any} rules */
+function putFirst(hero, keys, rules) {
+  const f = fightPlaces(hero, derive(hero, rules), rules);
+  for (const k of /** @type {const} */ (['action', 'bonus', 'reaction', 'cls'])) {
+    const mine = keys.filter((x) => f[k].all.some((p) => p.key === x));
+    if (mine.length) ((hero.prefs ||= {}).fight ||= {})[k] = [...new Set([...mine, ...f[k].items.map((p) => p.key)])];
+  }
+}
+
 /** Прокручиваемое место, в котором лежит элемент. @param {Element} e @returns {HTMLElement | null} */
 function scrollBox(e) {
   for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return null;
+}
+/** Место прокручено под нижний ряд кнопок: само на экране, а не видно. @param {Element} e @param {DOMRect} r */
+function under(e, r) {
+  const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!t && !e.contains(t) && !t.contains(e) && !t.closest('.learn');
 }
 /** @param {DOMRect} a @param {DOMRect} b */
 const inside = (a, b) => a.top >= b.top - 2 && a.bottom <= b.bottom + 2;
