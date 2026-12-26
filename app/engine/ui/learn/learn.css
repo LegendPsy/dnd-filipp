@@ -18,6 +18,13 @@
 .learn-acts:empty { display: none; }
 html:root body .learn-acts > .go { flex: 1; width: auto; margin: 0; min-height: 44px; }
 html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px; }
+/* свет на месте шага: дырка в темноте. Гаснет не сразу: между двумя быстрыми шагами темнота не мигает, а свет переезжает */
+.learn-veil {
+  position: absolute; left: 0; top: 0; box-sizing: border-box; opacity: 0; box-shadow: 0 0 0 200vmax rgba(var(--s-black), .62);
+  transition: opacity .3s .4s;
+}
+.learn-veil.is-on { opacity: 1; transition: opacity .3s; }
+.learn-veil.is-on.is-moving { transition: opacity .3s, transform .3s cubic-bezier(.3, .9, .35, 1), width .3s cubic-bezier(.3, .9, .35, 1), height .3s cubic-bezier(.3, .9, .35, 1); }
 .learn-ring, .learn-look { position: absolute; left: 0; top: 0; box-sizing: border-box; opacity: 0; transition: opacity .15s; }
 .learn-ring { border: 2px solid var(--c-accent); }
 .learn-ring::after {
@@ -62,7 +69,7 @@ html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px;
 @keyframes learn-sit { from { scale: 1.12; } }
 @keyframes learn-nudge { from { transform: none; } to { transform: translateY(7px); } }
 @keyframes learn-no { 30% { scale: 1.06; } 65% { scale: .985; } }
-@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow, .learn-glide { animation: none !important; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-veil, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow, .learn-glide { animation: none !important; transition: none; } }
 /* окно «Обучение» */
 html:root body .learn-part { margin-top: 14px; }
 /* двери */

@@ -68,6 +68,8 @@ export function runLesson(root, o) {
 
   const layer = el('div', 'learn');
   layer.dataset.lesson = lesson.id;
+  // всё, что сейчас не нужно глазу, гаснет: свет остаётся на месте шага (просьба Алексея 2026-12-26)
+  const veil = el('i', 'learn-veil');
   const look = el('i', 'learn-look');
   const ring = el('i', 'learn-ring');
   const point = el('i', 'learn-point');
@@ -84,7 +86,7 @@ export function runLesson(root, o) {
   words.setAttribute('aria-live', 'polite');
   const acts = el('div', 'learn-acts');
   bar.append(line, closeBtn(() => finish(), 'learn-x', 'Выйти из урока'), num, words, acts);
-  layer.append(look, glide, bar, ring, point);
+  layer.append(veil, look, glide, bar, ring, point);
   // внутри листа: там живут краски облика; касания полосы до жеста шторок не доходят
   for (const n of ['touchstart', 'touchmove', 'touchend']) layer.addEventListener(n, (e) => e.stopPropagation());
   (root.closest('.skin-on') || root.querySelector('.skin-on') || root).append(layer);
@@ -165,6 +167,30 @@ export function runLesson(root, o) {
     layer.classList.toggle('is-telling', !does && !!r);
     layer.classList.toggle('is-swiping', live && step.act === 'swipe');
     aim(live && step.act !== 'swipe' ? s || r : null);
+    light(r, s);
+  };
+  /** @type {Element | null} */ let lit = null; // чьё место освещено
+  let litAt = 0;
+  /**
+   * Свет на месте шага, вокруг темно. Выбирать можно из нескольких — светлы все; тащить — светел и путь; провести — темно всё, кроме
+   * стрелки. Пока летят кубики и открываются окна, темноты нет.
+   * @param {DOMRect | null} r @param {DOMRect | null} s знак, к которому стрелка
+   */
+  const light = (r, s) => {
+    const swipe = step.act === 'swipe', on = live && !praised && (swipe || (!!r && r.width > 0 && !target?.matches('.r2-res'))); // итог броска и так на тёмном: кубик не гасим
+    veil.classList.toggle('is-on', on);
+    if (!on) return;
+    const more = swipe ? [] : [step.act === 'drag' ? seek(step.to) : null, ...(step.or?.() || []), target?.matches('.vit-hp') ? document.querySelector('.hero-top .hp-seal') : null].filter((e) => e && shown(e)).map((e) => /** @type {Element} */ (e).getBoundingClientRect());
+    const all = r && !swipe ? [r, ...(s ? [s] : []), ...more] : [], p = 8;
+    const x = all.length ? Math.min(...all.map((q) => q.left)) - p : innerWidth / 2, y = all.length ? Math.min(...all.map((q) => q.top)) - p : innerHeight / 2;
+    const w = all.length ? Math.max(...all.map((q) => q.right)) + p - x : 0, h = all.length ? Math.max(...all.map((q) => q.bottom)) + p - y : 0;
+    const now = performance.now();
+    if (lit !== target) { lit = target; litAt = now; }
+    veil.classList.toggle('is-moving', now - litAt < 340);
+    veil.style.transform = `translate(${x}px, ${y}px)`;
+    veil.style.width = `${w}px`;
+    veil.style.height = `${h}px`;
+    veil.style.borderRadius = `${all.length === 1 && target ? (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 8) + p : 16}px`;
   };
   /** Стрелка стоит у места со стороны полосы, а тесно там — с другой свободной. @param {DOMRect | null} r */
   const aim = (r) => {
