@@ -3,7 +3,7 @@
 import { web, fog, vines, faerie, moon, pattern, force, sleet } from './field.js';
 import { unseen, haste, fly, bless, quarry, hold, guide, sense } from './body.js';
 import { HOLDS } from '../parts/index.js';
-export { world, start, ghosts } from './world.js';
+export { world, start, ghosts, field } from './world.js';
 const BOOK = {
     web, 'fog-cloud': fog, entangle: vines, 'faerie-fire': faerie, moonbeam: moon, 'hypnotic-pattern': pattern, 'wall-of-force': force, 'sleet-storm': sleet,
     invisibility: unseen, haste, fly, bless, 'hunters-mark': quarry, 'hold-person': hold, guidance: guide,

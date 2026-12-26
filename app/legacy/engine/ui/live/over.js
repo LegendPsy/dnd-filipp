@@ -1,12 +1,12 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/over.js
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, hpLook, hpHold } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, hpLook, hpHold, NOW, nowRow } from './kit.js';
 import { shot } from './shot.js';
 import { shards, sand } from './bits.js';
 import { ring } from './ties.js';
 import { wave } from './states.js';
 import { onMeGroup } from '../onme-groups.js';
-const NOW = '.ft-now', acts = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []); };
+const acts = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []); };
 const ended = ({ a, b }, f) => { var _a, _b, _c, _e; const now = new Set(acts(b).map((x) => x.id)); return (((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') === (((_e = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _e === void 0 ? void 0 : _e.id) || '') ? acts(a).find((x) => f(x) && !now.has(x.id)) || null : null; };
 const spot = (S, n, x, y) => (n ? S.at(n) : { x, y, l: x - 30, t: y - 30, w: 60, h: 60 });
 export const rageOff = {
@@ -28,7 +28,7 @@ export const rageOff = {
                         n++;
                         if (n === 3) {
                             h.drop();
-                            warm(S, seen(app, NOW));
+                            warm(S, nowRow(app));
                             press(S, seen(app, '.ft-card[data-act="rage"]'), .3);
                         }
                     }
@@ -76,9 +76,9 @@ export const laidOff = {
     post: ({ app }, { foe }, was) => {
         const h = holdParts(app, was, `${NOW}, .vit-ac`);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = spot(S, pic, 70, 50), n0 = seen(app, NOW), from = spot(S, n0, p.x, p.y + 60), W = p.w * .56, UP = 220, GO = foe ? 560 : 360, END = foe ? 1200 : 1500;
+                const S = stage(app, { end: h.drop }), g = S.g, pic = seen(app, '.ch-pic'), p = spot(S, pic, 70, 50), n0 = nowRow(app), from = spot(S, n0, p.x, p.y + 60), W = p.w * .56, UP = 220, GO = foe ? 560 : 360, END = foe ? 1200 : 1500;
                 let off = false;
-                S.when(30, () => { h.drop(); const n = seen(app, NOW); press(S, n, -.4); warm(S, n); });
+                S.when(30, () => { h.drop(); const n = nowRow(app); press(S, n, -.4); warm(S, n); });
                 if (foe)
                     S.move(pic, [{ transform: 'none' }, { transform: 'none', offset: UP / 900 }, { transform: 'scale(.86, 1.03)', offset: 330 / 900, easing: 'ease-in' }, { transform: 'scale(.93)', offset: 480 / 900, easing: 'cubic-bezier(.2, .9, .4, 1)' }, { transform: 'scale(1.09)', offset: 600 / 900, easing: 'ease-in-out' }, { transform: 'scale(.985)', offset: 740 / 900 }, { transform: 'none' }], { duration: 900 });
                 else
@@ -137,7 +137,7 @@ export const laidOff = {
 export const actOff = {
     id: 'over.act',
     when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
-    pre: ({ app }) => { const n = seen(app, NOW), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
+    pre: ({ app }, d) => { const n = seen(app, '.ft-now') || seen(app, `.w-hand .nw [data-now="act:${CSS.escape(d.id)}"]`) || nowRow(app), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
     post: ({ app, a, b }, d, was) => {
         const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
         return { drop: h.drop, go: () => {
@@ -149,7 +149,7 @@ export const actOff = {
                 const mine = !!seen(app, `.ft-card[data-mat="${CSS.escape(d.id)}"]`);
                 const blow = mine ? (t) => t < 460 : sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
                 for (const x of h.list)
-                    if (x.n.classList.contains('ft-now'))
+                    if (x.n.matches(NOW))
                         x.turn();
                 const n = seen(app, NOW);
                 if (!mine)

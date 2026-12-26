@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/holds/world.js
 import { part, inn, mix, clamp } from '../kit.js';
 import { shot } from '../shot.js';
+import { wide } from '../../wide-mode.js';
 import { fxStage } from '../../roll-fx/stage.js';
 export const PULL = 540;
 export function world(S, { view, page, els, from, me, c }) {
@@ -13,7 +14,7 @@ export function world(S, { view, page, els, from, me, c }) {
     S.back(() => F.clear());
     const v = page || view, list = els.map((el) => ({ el, ...S.at(el) })).filter((p) => p.w > 20 && p.h > 14 && p.y > v.t && p.y < v.t + v.h && p.x > v.l && p.x < v.l + v.w);
     return {
-        S, F, lo: F.lo, hi: F.hi, view, list, me: { el: me, ...S.at(me) }, from: from ? S.at(from) : S.at(me), c, k: clamp(view.w / 400, .8, 1.5),
+        S, F, lo: F.lo, hi: F.hi, view, list, me: { el: me, ...S.at(me) }, from: from ? S.at(from) : S.at(me), c, k: clamp(view.w / 400, .8, 1.5), f: Math.max(1, view.w / 430),
         pull(x, y, out) {
             const at = Math.min(200, Math.hypot(x - c.x, y - c.y) * .3), q = out <= 0 ? 0 : inn(part(out, at, at + 300), 2.2);
             return [mix(x, c.x, q), mix(y, c.y, q), q];
@@ -30,6 +31,10 @@ export function world(S, { view, page, els, from, me, c }) {
         },
         near: (x, y, skip = []) => list.filter((p) => !skip.includes(p)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0],
     };
+}
+export function field(S, tile) {
+    const page = wide() && tile.closest('.sheet-pane, .side-layer');
+    return page ? S.at(page) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
 }
 export function start(w, play, from) {
     const { S, F } = w, end = from + play.ms + PULL;

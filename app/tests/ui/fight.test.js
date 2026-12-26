@@ -37,7 +37,7 @@ const overflow = (page) => page.evaluate(() => {
   // на широком экране рядом лежит страница бросков со своими плитками: здесь меряется только сам «Бой»
   const pane = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane'));
   const all = document.querySelector('.sheet[data-wide]') ? pane : document;
-  for (const e of all.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-round, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
+  for (const e of all.querySelectorAll('.sheet-pane, .fight, .ft-top3, .ft-field, .ft-pair, .ft-cls, .ft-turn-n, .ft-gem, .ft-ic, .ft-foes, .ft-foe, .ft-vit, .tile, .ft-side, .ft-block, .ft-grid, .ft-card, .ft-foot, .ft-basic, .tab')) {
     if (!e.matches('.ft-ic, .ft-fcoin, .ft-cls-pool, .vit-ac, .tab') && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) bad.push(`${e.className} ширина ${e.scrollWidth}/${e.clientWidth} высота ${e.scrollHeight}/${e.clientHeight}`);
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push('за краем: ' + e.className);
@@ -93,7 +93,7 @@ for (const phone of [...PHONES, { name: 'широкий экран', file: 'wide
     const edges = new Set(cols.a.flat());
     for (const [l, r] of cols.o) assert.ok([...edges].some((e) => Math.abs(e - l) <= 1) && [...edges].some((e) => Math.abs(e - r) <= 1), `плитка ${l}–${r} не на краях колонок ${[...edges]}`);
     // вне боя подписи под монетами нет (Алексей 2026-12-13: «просто надо убрать»)
-    assert.equal(await page.isVisible('.ft-round'), false, 'подписи вне боя нет');
+    assert.equal(await page.locator('.ft-turn-n').count(), 0, 'номера раунда вне боя нет');
     await page.screenshot({ path: join(OUT_DIR, `fight-${phone.file}.png`) });
     // в бою (второе нажатие на «Бой»): вкладка «В бою» влезает, экран не прокручивается
     await page.click('.tab[data-tab="fight"]');
@@ -136,11 +136,13 @@ test('бой: ход, цели, атака заклинанием, меня ра
   const sq = await page.locator('.ft-top3 .ft-start').boundingBox();
   assert.ok(sq && Math.abs(sq.width - sq.height) < 2 && sq.width <= 61, `«Начать бой» квадратом (${sq?.width}×${sq?.height})`);
   assert.equal(await page.locator('.ft-top3 .ft-now.is-empty', { hasText: 'Ничего не действует' }).count(), 1);
-  assert.equal(await page.locator('.ft-round').count(), 0, 'пустой строки раунда вне боя нет');
+  assert.equal(await page.locator('.ft-turn-n').count(), 0, 'номера раунда вне боя нет');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'Бой');
   await page.tap('.tab[data-tab="fight"]');
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
+  assert.equal(await page.textContent('.ft-turn-n'), 'Раунд 1');
+  assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'ваш ход');
+  assert.equal(await page.locator('.ft-top3 .ft-now').count(), 1, 'в бою кнопка на месте');
   assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'монета хода: мечи горят');
   assert.equal(await page.textContent('.tab[data-tab="fight"] .tab-n'), 'В бою');
@@ -152,21 +154,22 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // случайно закончил бой — «Отменить» возвращает его
   await page.tap('.tab[data-tab="fight"]');
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Бой закончен.*↶ вернёт/);
-  assert.ok(await page.evaluate(() => { const h = /** @type {HTMLElement} */ (document.querySelector('.ft-round')); return h.scrollWidth <= h.clientWidth + 1; }), '«Бой закончен · ↶ вернёт» целиком');
+  assert.equal(await page.locator('.ft-top3 .ft-now.is-empty', { hasText: 'Ничего не действует' }).count(), 1, 'после боя на месте кнопка, а не надпись');
   assert.ok(await page.isVisible('.tab[data-tab="char"]'), 'вне боя «Персонаж» на месте');
   assert.equal(await page.locator('.tab[data-tab="fight"].is-war').count(), 0);
   // кнопка «Начать бой» на экране — то же, что второе нажатие на вкладку
   await page.tap('.ft-start');
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Раунд 1.*ваш ход/);
+  assert.equal(await page.textContent('.ft-turn-n'), 'Раунд 1');
+  assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'ваш ход');
+  assert.equal(await page.locator('.ft-top3 .ft-now').count(), 1, 'в бою кнопка на месте');
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), '«Начать бой» включил бой');
   await page.tap('.tab[data-tab="fight"]');
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Бой закончен/);
+  assert.equal(await page.locator('.ft-top3 .ft-now').count(), 1);
   await page.tap('.ft-undo'); // одно нажатие, как в листах Филиппа и Арадии
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Отменено: конец боя/);
+  assert.equal(await page.locator('.ft-top3 .ft-now').count(), 1, 'после отмены справа кнопка');
   assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'снова ваш ход');
   assert.ok(await page.locator('.tab[data-tab="fight"].is-war').count(), 'бой вернулся');
 
@@ -204,7 +207,7 @@ test('бой: ход, цели, атака заклинанием, меня ра
   // Отменить: хиты снова 32
   await page.tap('.ft-undo');
   await still(page);
-  assert.match(String(await page.textContent('.ft-round')), /Отменено: урон 9/);
+  assert.equal(await page.locator('.ft-top3 .ft-now').count(), 1, 'после отмены справа кнопка');
   assert.equal(await page.textContent('.vit-hp .tile-v b'), '32');
 
   assert.deepEqual(await overflow(page), []);
@@ -219,13 +222,14 @@ test('бой: ход, цели, атака заклинанием, меня ра
   await page.tap('.drawer-acts .use-btn');
   assert.match(String(await page.textContent('.drawer .ft-bact[data-basic="dodge"] .ft-note')), /Закончите ход/);
   await page.tap('.drawer .ft-bact[data-basic="dodge"] .go:has-text("Закончить ход")');
-  assert.match(String(await page.textContent('.ft-round')), /ожидание/);
+  assert.ok(await page.locator('.ft-turn-coin .ft-coin-in').count() && !(await page.locator('.ft-turn-coin.is-me').count()), 'ожидание');
   assert.ok(await page.locator('.ft-turn-coin.is-spent').count(), 'монета хода перевёрнута песочными часами');
   assert.ok(await page.locator('.ft-turn-coin .flip-to-back').count(), 'монета хода переворачивается');
   // нажал на песочные часы — снова ваш ход: мечи, монеты действия перевернулись обратно лицом
   await closeDrawer();
   await page.tap('.ft-turn-coin');
-  assert.match(String(await page.textContent('.ft-round')), /Раунд 2.*ваш ход/);
+  assert.equal(await page.textContent('.ft-turn-n'), 'Раунд 2');
+  assert.ok(await page.locator('.ft-turn-coin.is-me').count(), 'ваш ход');
   assert.ok(await page.locator('.ft-turn-coin.is-me .flip-to-front').count(), 'мечи вернулись переворотом');
   assert.equal(await page.locator('.ft-gem.is-spent').count(), 0);
   assert.deepEqual(errors, []);

@@ -12,16 +12,15 @@ export function picOf(url) {
     return i.complete && i.naturalWidth ? i : null;
 }
 export function warmPics() {
-    var _a, _b;
-    const skin = document.documentElement.dataset.skin;
+    var _a;
     const base = (_a = (document.querySelector('link[href*="engine/ui/cover.css"]'))) === null || _a === void 0 ? void 0 : _a.href;
-    if (!skin || !base)
+    if (!base)
         return;
     for (const s of document.styleSheets) {
-        if (!((_b = s.href) === null || _b === void 0 ? void 0 : _b.includes(`/skins/${skin}/skin.css`)))
+        if (!/\/skins\/[^/]+\/skin\.css/.test(s.href || ''))
             continue;
         for (const r of s.cssRules)
-            for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/[^"')]+)\1\)/g))
+            for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/\.\.\/skins\/[^"')]+)\1\)/g))
                 picOf(new URL(m[2], base).href);
     }
 }
