@@ -47,6 +47,8 @@ const GAP = 8;
 const MAX_W = 480;
 /** Меньше этого рядом с плиткой карточку не ставим: она встаёт свободно, поверх плитки. */
 const GLANCE_MIN = 236;
+/** Уже этого карточка сбоку от плитки не встаёт (уже телефона не бывает). */
+const BESIDE_MIN = 344;
 /** Сколько текста должно остаться видно вместе с тающими строками (примерно пять строк). */
 const CLIP_MIN = 112;
 /** Сколько места под текстом занимает «Читать целиком»: она стоит поверх растаявших строк, почти ничего. */
@@ -61,7 +63,7 @@ const TAP_SEL = 'button, [role="button"], [data-desc], [data-tip], [data-press],
 
 /** @typedef {{ l: number, t: number, r: number, b: number }} Box */
 /** @typedef {{ el: Element|null, box: Box|null, x: number, y: number, at: number }} Tap */
-/** @typedef {{ anchor: Box|null, el: Element|null, radius: string, side: ''|'up'|'down'|'free', full: boolean, top: number }} CardState */
+/** @typedef {{ anchor: Box|null, el: Element|null, radius: string, side: ''|'up'|'down'|'left'|'right'|'free', full: boolean, top: number }} CardState */
 
 /** @type {Tap} */
 const tap = { el: null, box: null, x: 0, y: 0, at: 0 };
@@ -226,7 +228,7 @@ export function placeCard(layer, sec, body, more, st) {
   const safe = safeOf(layer);
   const topLim = safe.t + EDGE, botLim = vh - safe.b - EDGE;
   const room = Math.max(120, botLim - topLim);
-  const w = Math.min(vw - EDGE * 2, MAX_W);
+  let w = Math.min(vw - EDGE * 2, MAX_W);
   // якорь в координатах слоя
   // нажатое может стоять наполовину за краем (низ списка, край шторки): карточка всё равно не выходит за экран
   const a = st.anchor ? {
@@ -234,7 +236,7 @@ export function placeCard(layer, sec, body, more, st) {
     t: Math.min(st.anchor.t - L.top, botLim + GAP), b: Math.max(st.anchor.b - L.top, topLim - GAP),
   } : null;
   // на телефоне карточка во всю ширину; на широком экране стоит над своей плиткой (или под ней), а не посередине
-  const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
+  let x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
 
   // настоящая высота: без пределов и без обрезки (без пределов прокручивать нечего — место прокрутки вернём в конце)
   const y = body.scrollTop;
@@ -245,8 +247,8 @@ export function placeCard(layer, sec, body, more, st) {
   body.style.maxHeight = '';
   body.classList.remove('is-clip');
   more.hidden = true;
-  const hN = sec.offsetHeight;
-  const hBody = body.offsetHeight;
+  let hN = sec.offsetHeight;
+  let hBody = body.offsetHeight;
 
   const up = a ? a.t - GAP - topLim : 0;
   const down = a ? botLim - (a.b + GAP) : 0;
@@ -254,18 +256,39 @@ export function placeCard(layer, sec, body, more, st) {
   /** Встаёт ли карточка с этой стороны: целиком или с «Читать целиком». @param {number} space */
   const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
 
+  /** Сбоку от плитки (компьютер): с той стороны, где места больше. @returns {'' | 'left' | 'right'} */
+  const beside = () => {
+    if (!a) return '';
+    const l = a.l - GAP - EDGE, r = vw - a.r - GAP - EDGE;
+    return Math.max(l, r) < BESIDE_MIN ? '' : r >= l ? 'right' : 'left';
+  };
+
   let side = st.side;
   // на широком экране у карточки своя страница: лежать сбоку от плитки ей не нужно
-  if (st.full || !a || wide()) side = 'free';
+  // на компьютере середина живёт как телефон: карточка встаёт у своей плитки, а от плитки боковой шторки — свободно
+  const apart = wide() === 'desk' ? !a || a.r < 0 || a.l > vw : !!wide();
+  if (st.full || !a || apart) side = 'free';
   else if (!side) {
     // над плиткой лучше: палец и ладонь не закрывают текст. Под плиткой — когда наверху тесно.
     if (hN <= up) side = 'up';
     else if (hN <= down) side = 'down';
+    else if (wide() === 'desk' && beside()) side = beside();
     else if (fits(up) && up >= down) side = 'up';
     else if (fits(down)) side = 'down';
     else if (fits(up)) side = 'up';
     else side = 'free';
-  } else if (side !== 'free' && !fits(side === 'up' ? up : down)) side = 'free'; // содержимое выросло: рядом больше не встаёт
+  } else if (side === 'left' || side === 'right') { if (!beside()) side = 'free'; }
+  else if (side !== 'free' && !fits(side === 'up' ? up : down)) side = 'free'; // содержимое выросло: рядом больше не встаёт
+
+  if (a && (side === 'left' || side === 'right')) {
+    // карточка сбоку: во всю высоту середины, плитка видна, текст целиком
+    w = Math.min(MAX_W, (side === 'right' ? vw - a.r : a.l) - GAP - EDGE);
+    x = side === 'right' ? a.r + GAP : a.l - GAP - w;
+    sec.style.setProperty('--cx', `${x}px`);
+    sec.style.setProperty('--cw', `${w}px`);
+    hN = sec.offsetHeight;
+    hBody = body.offsetHeight;
+  }
 
   let top = 0;
   if (side === 'up' || side === 'down') {
