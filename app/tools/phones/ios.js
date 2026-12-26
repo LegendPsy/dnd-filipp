@@ -51,7 +51,7 @@ export async function makeIos(dev, o) {
   await run('xcrun', ['simctl', 'status_bar', udid, 'override', '--time', '9:41', '--batteryState', 'charged', '--batteryLevel', '100', '--wifiBars', '3'], { soft: true });
   await until('Appium', 60000, () => http('GET', APPIUM + '/status', undefined, 3000));
   const wdaApp = process.env.WDA_APP;
-  const s = await http('POST', APPIUM + '/session', {
+  const session = () => http('POST', APPIUM + '/session', {
     capabilities: {
       alwaysMatch: {
         platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': udid, 'appium:platformVersion': version,
@@ -65,6 +65,9 @@ export async function makeIos(dev, o) {
       firstMatch: [{}],
     },
   }, 900000);
+  /** @type {any} */ let s;
+  // только что включённый телефон иногда не даёт поставить управление с первого раза
+  for (let i = 0; !s; i++) try { s = await session(); } catch (e) { if (i >= 3) throw e; log('управление не завелось, пробую ещё раз'); await wait(15000); }
   const sid = s.sessionId;
   const ap = (/** @type {string} */ m, /** @type {string} */ p, /** @type {any} */ b = undefined, ms = 60000) => http(m, `${APPIUM}/session/${sid}${p}`, b, ms);
   log('управление готово');
@@ -107,7 +110,11 @@ export async function makeIos(dev, o) {
     async open(url) {
       // в той же вкладке, если она есть; иначе как по ссылке из чата
       const same = web && await ap('POST', '/url', { url }).then(() => true, () => false);
-      if (!same) { await run('xcrun', ['simctl', 'openurl', udid, url], { ms: 60000 }); await attach(pathOf(url)); }
+      if (same) return;
+      // после «закрыть совсем» Safari на этой машине иногда не успевает открыться за отведённое симулятором время
+      for (let i = 0; ; i++) {
+        try { await run('xcrun', ['simctl', 'openurl', udid, url], { ms: 90000 }); return void await attach(pathOf(url)); } catch (e) { if (i >= 2) throw e; await wait(3000); }
+      }
     },
     attach,
     /** @param {string} fn текст функции @param {any[]} args */
@@ -153,17 +160,22 @@ export async function makeIos(dev, o) {
       walk(src);
       return out;
     },
-    /** Нажать системную кнопку по подписи. @param {string} label */
-    async uiTap(label) {
+    /** Нажать системную кнопку по подписи. @param {string} label @param {number} [ms] сколько её ждать */
+    async uiTap(label, ms = 15000) {
       const esc = label.replace(/["\\]/g, '\\$&');
       const any = (/** @type {string} */ op) => esc.split('|').map((l) => `label ${op}[c] "${l}"`).join(' OR ');
-      const el = await until('системная кнопка «' + label + '»', 15000, async () => (await predicate(`(${any('==')}) AND visible == 1`))[0] ?? (await predicate(`(${any('CONTAINS')}) AND visible == 1`))[0]);
+      const el = await until('системная кнопка «' + label + '»', ms, async () => (await predicate(`(${any('==')}) AND visible == 1`))[0] ?? (await predicate(`(${any('CONTAINS')}) AND visible == 1`))[0]);
       const c = await center(el);
       await phone.tap(c.x, c.y);
       return c;
     },
-    /** Закрыть приложение совсем. */
-    async kill() { web = ''; for (const id of ['com.apple.mobilesafari', 'com.apple.webapp']) await run('xcrun', ['simctl', 'terminate', udid, id], { soft: true }); },
+    /** Закрыть приложение совсем. Через управление, а не мимо него: иначе оно решит, что Safari сломался, и откажется нажимать дальше. */
+    async kill() {
+      web = '';
+      for (const bundleId of ['com.apple.mobilesafari', 'com.apple.webapp']) {
+        await wda('POST', '/wda/apps/terminate', { bundleId }).catch(() => run('xcrun', ['simctl', 'terminate', udid, bundleId], { soft: true }));
+      }
+    },
     /** Свернуть и вернуться. @param {number} sec */
     async background(sec) {
       const app = (await wda('GET', '/wda/activeAppInfo', undefined)).bundleId;
@@ -173,10 +185,11 @@ export async function makeIos(dev, o) {
     },
     /** Открыть со значка на экране «Домой», без панелей Safari: так приложение запускает игрок. */
     async home() {
-      await phone.key('home'); await wait(1500); // Safari не закрывать: управление держится за него
-      await phone.uiTap(CLIP);
+      await phone.kill();
+      await phone.key('home'); await wait(1500);
+      await phone.uiTap(CLIP, 150000); // первый взгляд на экран «Домой» у машины занимает до минуты
       await wait(1500);
-      await attach(pathOf(o.base), 60000, true);
+      await attach(pathOf(o.base), 180000, true); // первый запуск со значка: белый экран до двух минут
     },
     /** @param {string} file */
     async video(file) {

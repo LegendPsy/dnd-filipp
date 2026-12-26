@@ -43,18 +43,31 @@ export function makeSteps(phone, o) {
   /** Где на экране телефона начинается страница: ставим палец в середину и смотрим, куда он попал. Само приложение этого касания не видит. */
   const calibrate = async () => {
     const s = await phone.size();
+    // айфон решает, слать ли касание странице, по прошлому кадру, поэтому гасим и само нажатие, а не только палец
     await phone.js(`function() {
-      window.__landed = null;
-      window.addEventListener('touchstart', function(e) { var t = e.touches[0]; e.preventDefault(); e.stopImmediatePropagation(); window.__landed = { x: t.clientX, y: t.clientY }; }, { capture: true, once: true, passive: false });
+      var all = ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click'];
+      var eat = function(e) {
+        var t = e.touches ? e.touches[0] : e;
+        if (!window.__landed.at && t) window.__landed.at = { x: t.clientX, y: t.clientY };
+        if (e.cancelable) e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      all.forEach(function(k) { window.addEventListener(k, eat, { capture: true, passive: false }); });
+      window.__landed = { at: null, off: function() { all.forEach(function(k) { window.removeEventListener(k, eat, { capture: true }); }); } };
     }`);
+    await wait(400);
+    /** @type {any} */ let l;
     // новая страница на медленной машине не принимает палец, пока не нарисуется
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 12 && !l; i++) {
       await phone.tap(s.w / 2, s.h / 2);
-      await wait(500);
-      const l = await phone.js('function() { return window.__landed; }');
-      if (l) { off = { x: s.w / 2 - l.x, y: s.h / 2 - l.y }; return `прицел: страница начинается на ${Math.round(off.x)},${Math.round(off.y)}`; }
+      for (let k = 0; k < 4 && !l; k++) { await wait(250); l = await phone.js('function() { return window.__landed.at; }'); }
+      if (!l && i % 4 === 2) await phone.clear?.(); // страницу могло закрыть окно самого браузера
     }
-    return 'прицел: палец не дошёл до страницы';
+    await wait(700); // нажатие приходит позже касания
+    await phone.js('function() { window.__landed.off(); }');
+    if (!l) return 'прицел: палец не дошёл до страницы';
+    off = { x: s.w / 2 - l.x, y: s.h / 2 - l.y };
+    return `прицел: страница начинается на ${Math.round(off.x)},${Math.round(off.y)}`;
   };
   /** Нажать точку страницы и рассказать, что из этого вышло. @param {number} x @param {number} y @param {number} ms @param {string} [aim] */
   const press = async (x, y, ms, aim) => {
@@ -107,10 +120,14 @@ export function makeSteps(phone, o) {
       const p = point(a[0]);
       if (p) return press(p[0], p[1], 60);
       const { text, nth } = named(a);
-      const f = await inPage('find', text, nth);
-      if (!f.ok) return `НЕ НАШЁЛ «${text}»: ${f.why}`;
+      // кнопка могла ещё не появиться: кубики здесь летят дольше, чем у игрока
+      const t = Date.now();
+      let f = await inPage('find', text, nth);
+      while (!f.ok && Date.now() - t < 12000) { await wait(400); f = await inPage('find', text, nth); }
+      if (!f.ok) return `НЕ НАШЁЛ «${text}» (ждал 12 с): ${f.why}`;
+      const late = Date.now() - t > 700 ? `ждал кнопку ${((Date.now() - t) / 1000).toFixed(1)} с, ` : '';
       if (f.scrolled) await wait(500);
-      return (await press(f.x, f.y, 60, f.on)) + (f.count > 1 ? ` (таких на экране ${f.count})` : '');
+      return late + (await press(f.x, f.y, 60, f.on)) + (f.count > 1 ? ` (таких на экране ${f.count})` : '');
     },
     hold: async (a) => {
       const p = point(a[0]), { text, nth } = named(a), f = p ? { ok: true, x: p[0], y: p[1], on: '' } : await inPage('find', text, nth);
@@ -155,7 +172,7 @@ export function makeSteps(phone, o) {
     net: async (a) => { await o.net(a[0] !== 'off'); return a[0] === 'off' ? 'связи нет' : 'связь есть'; },
     background: async (a) => { await phone.background(Number(a[0] ?? 3)); await phone.attach(new URL(url).pathname).catch(() => {}); return `свернул на ${a[0] ?? 3} с и вернулся`; },
     kill: async () => { await phone.kill(); return 'закрыл совсем'; },
-    reopen: async () => { await phone.kill(); await wait(800); return go(url); },
+    reopen: async () => { await phone.kill(); await wait(800); return `${await go(url)}; ${await calibrate()}`; },
     video: async (a) => { if (a[0] !== 'off') { await phone.video(`${o.dir}/${String(++n).padStart(3, '0')}-video.mp4`); return 'видео пишется'; } const f = await phone.video(''); return f ? 'видео ' + f.split('/').pop() : 'видео не писалось'; },
     look: async () => (await inPage('look')).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.w}×${b.h}  ${b.text}${b.off ? '  (выключена)' : ''}`).join('\n'),
     read: async () => (await inPage('read')).join('\n'),
