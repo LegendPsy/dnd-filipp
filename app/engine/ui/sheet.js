@@ -182,6 +182,7 @@ export function mountSheet(root, opts) {
   /** @type {NonNullable<Parameters<typeof mountRoll2>[1]>} */
   const rollOpts = {
     history: () => historySheet(ctx),
+    active: () => (ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')),
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => {
