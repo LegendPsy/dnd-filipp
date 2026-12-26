@@ -186,7 +186,7 @@ export function mountWide(app, ctx, o) {
     if (t.id === 'fight') {
       // «Действует» на компьютере всегда на виду в «руке», его место в верхнем ряду у поиска
       const row = pane.querySelector('.ft-top3');
-      if (!ctx.hero.state?.turn) row?.querySelector('.ft-now')?.remove();
+      row?.querySelector(ctx.hero.state?.turn ? '.ft-now.is-empty' : '.ft-now')?.remove();
       row?.append(look.el);
       search();
     }
