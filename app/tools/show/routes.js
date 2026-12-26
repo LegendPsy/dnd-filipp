@@ -97,6 +97,8 @@ export async function gather(o = {}) {
   const stand = async (p, q) => { await p.goto(`${server.appUrl}stand/sheet/?${q}`); await waitReady(p); await p.waitForTimeout(80); };
   /** @param {Page} p @param {string} at где это @param {number} ord @param {string} [screen] */
   const snap = async (p, at, ord, screen = '') => {
+    // нажатое ещё играет своей плиткой: новый лист встаёт, когда доиграет
+    await p.waitForFunction(() => !document.querySelector('.sheet[data-live]'), undefined, { timeout: 6000 }).catch(() => {});
     await p.evaluate(async () => { await document.fonts.ready; await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }); });
     const got = await p.evaluate(collect, { kinds: SEL, screen: screen ? SCREENS[screen][0] : '' });
     for (const r of await p.evaluate(ownRules)) rules.add(r);
