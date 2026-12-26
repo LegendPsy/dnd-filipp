@@ -22,7 +22,6 @@ const CASES = [
   ['вещь в сумке: плитка вещи и груз', SORC5, 'bag', [{ t: 'item.add', id: 'longsword' }], /^(?=.*gone)(?=.*b2-load)/],
   ['вещь, когда открыт «Бой»: вкладка предметов', SORC5, 'fight', [{ t: 'item.add', id: 'longsword' }], /^tab-bag$/],
   ['ячейка, когда открыт «Персонаж»: вкладка боя', SORC5, 'char', [{ t: 'slot.set', lvl: 1, used: 1 }], /^tab-fight$/],
-  ['облик: весь лист', DRUID14, 'fight', [{ t: 'form.enter', creature: 'brown-bear', via: 'wild-shape' }], /^whole/],
 ];
 
 for (const [n, hero, tab, act, want] of CASES) {
@@ -53,11 +52,23 @@ test('отмена: число идёт от прежнего к вернувш�
   assert.equal(await hp(), String(max - 9));
   await page.locator('.hero-top .ft-undo').click();
   await page.locator('.live-fx[data-back]').waitFor({ state: 'attached' });
-  assert.equal(await hp(), String(max - 9), 'до стрелки стоит прежнее');
+  assert.equal(await hp(), String(max - 9), 'до срыва стоит прежнее');
   await page.locator('.vit-hp').tap();
   await page.locator('.drawer').first().waitFor({ state: 'visible' });
   assert.equal(await hp(), String(max), 'прервали — число уже верное');
   assert.equal(await page.locator('.live-fx').count(), 0);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('отмена облика: лист переворачивается обратно, как при снятии', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, DRUID14, 'fight');
+  await play(page, [{ t: 'form.enter', creature: 'brown-bear', via: 'wild-shape' }]);
+  await still(page);
+  await page.locator('.hero-top .ft-undo').click();
+  await page.locator('.sheet-pane[data-turn]').first().waitFor({ state: 'attached' });
+  assert.equal(await page.locator('.live-fx').count(), 0);
+  await page.locator('.sheet-pane[data-turn]').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
