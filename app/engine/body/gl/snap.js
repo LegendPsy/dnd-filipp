@@ -206,7 +206,7 @@ const pair = (s) => { const p = s.match(/calc\([^)]*\)|[^\s]+/g) ?? []; return [
  * Куда ложится слой фона: размер не задан — вся коробка. @param {Rect} r @param {number} bw рамка
  * @param {string} size @param {string} spot @returns {Rect}
  */
-function place(r, bw, size, spot) {
+export function place(r, bw, size, spot) {
   if (!/\d/.test(size)) return r;
   const W = r.width - 2 * bw;
   const H = r.height - 2 * bw;
