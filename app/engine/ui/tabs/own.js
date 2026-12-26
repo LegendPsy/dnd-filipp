@@ -28,7 +28,7 @@ export const ownBars = (ctx) => [omenBar, moonBar, starBar, manBar, shotBar, run
 /** Умение → своё окно вместо обычной карточки. @type {Record<string, (ctx: any) => void>} */
 const OPEN = {
   'slot-to-points': (ctx) => sorcerySheet(ctx),
-  'points-to-slot': (ctx) => sorcerySheet(ctx, { way: 'slot' }),
+  'points-to-slot': (ctx) => sorcerySheet(ctx),
   'portent-self': (ctx) => omenSheet(ctx),
   'infuse-item': (ctx) => infuseSheet(ctx),
   'experimental-elixir': (ctx) => elixSheet(ctx),

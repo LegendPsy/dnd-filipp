@@ -18,6 +18,13 @@
 .learn-acts:empty { display: none; }
 html:root body .learn-acts > .go { flex: 1; width: auto; margin: 0; min-height: 44px; }
 html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px; }
+/* свет на месте шага: дырка в темноте. Гаснет не сразу: между двумя быстрыми шагами темнота не мигает, а свет переезжает */
+.learn-veil {
+  position: absolute; left: 0; top: 0; box-sizing: border-box; opacity: 0; box-shadow: 0 0 0 200vmax rgba(var(--s-black), .62);
+  transition: opacity .3s .4s;
+}
+.learn-veil.is-on { opacity: 1; transition: opacity .3s; }
+.learn-veil.is-on.is-moving { transition: opacity .3s, transform .3s cubic-bezier(.3, .9, .35, 1), width .3s cubic-bezier(.3, .9, .35, 1), height .3s cubic-bezier(.3, .9, .35, 1); }
 .learn-ring, .learn-look { position: absolute; left: 0; top: 0; box-sizing: border-box; opacity: 0; transition: opacity .15s; }
 .learn-ring { border: 2px solid var(--c-accent); }
 .learn-ring::after {
@@ -42,12 +49,85 @@ html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px;
 .learn-arrow svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .learn-arrow path { fill: var(--c-accent); stroke: rgb(var(--s-night-21)); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
 .is-telling .learn-arrow { animation: learn-nudge .8s .42s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+/* большая стрелка жеста: едет, куда вести палец, и начинает снова, пока не провели */
+.learn-glide { position: absolute; left: 50%; top: 40%; width: 124px; height: 64px; margin: -32px 0 0 -62px; opacity: 0; visibility: hidden; }
+.learn[data-side='top'] .learn-glide { top: 60%; }
+.learn-glide svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 8px rgba(var(--s-black), .6)); }
+.learn-glide path { fill: var(--c-accent); stroke: rgb(var(--s-night-21)); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.learn[data-dir='left'] .learn-glide svg { rotate: 180deg; }
+.is-swiping .learn-glide { opacity: 1; visibility: visible; animation: learn-glide 1.7s cubic-bezier(.45, 0, .3, 1) infinite; }
+.learn[data-dir='left'] .learn-glide { --go: -1; }
+@keyframes learn-glide {
+  0% { opacity: 0; transform: translateX(calc(var(--go, 1) * -96px)); }
+  18% { opacity: 1; transform: translateX(calc(var(--go, 1) * -96px)); }
+  72% { opacity: 1; transform: translateX(calc(var(--go, 1) * 96px)); }
+  90%, 100% { opacity: 0; transform: translateX(calc(var(--go, 1) * 96px)); }
+}
 .learn-ring.is-in { animation: learn-sit .3s cubic-bezier(.2, .8, .3, 1); }
 .learn-ring.is-no { animation: learn-no .3s ease-out; }
 @keyframes learn-breath { from { opacity: .45; } to { opacity: 1; } }
 @keyframes learn-sit { from { scale: 1.12; } }
 @keyframes learn-nudge { from { transform: none; } to { transform: translateY(7px); } }
 @keyframes learn-no { 30% { scale: 1.06; } 65% { scale: .985; } }
-@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-veil, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow, .learn-glide { animation: none !important; transition: none; } }
 /* окно «Обучение» */
 html:root body .learn-part { margin-top: 14px; }
+/* двери */
+.lr-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html:root body .lr-door {
+  appearance: none; position: relative; box-sizing: border-box; min-width: 0; min-height: 150px; margin: 0; padding: 12px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent); border-radius: 16px;
+  background: var(--num-bg); box-shadow: var(--num-light); color: var(--c-ink); font: 400 12.5px/1.3 var(--f-text); text-align: left;
+}
+.lr-door-ic { display: block; width: 40px; height: 40px; margin-bottom: auto; color: var(--c-accent); }
+.lr-door-ic svg { display: block; width: 100%; height: 100%; }
+.lr-step .st-ic { stroke-width: 2.6; }
+.lr-door > b { margin-top: 8px; font: 600 17px/1.15 var(--f-title); color: var(--c-ink); text-wrap: balance; }
+.lr-door-s { color: var(--c-ink-soft); }
+.lr-door-run { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 7px; }
+.lr-door-bar { flex: 1; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(var(--s-black), .42); box-shadow: inset 0 1px 1.5px rgba(var(--l-black), .7), 0 1px 0 rgba(var(--g-sand-97), .07); }
+.lr-door-bar::after { content: ''; display: block; width: calc(var(--p) * 100%); height: 100%; border-radius: inherit; background: var(--m-steps); }
+.lr-door-run > small { flex: none; font: 500 12.5px/1 var(--f-text); color: var(--c-ink-soft); }
+/* свой класс: дверь во всю ширину, знак слева; у многоклассового героя их несколько, одна под другой */
+.lr-doors.is-own { grid-template-columns: 1fr; margin-bottom: 8px; }
+html:root body .lr-doors.is-own > .lr-door { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; min-height: 0; padding: 12px 14px; }
+html:root body .is-own > .lr-door > .lr-door-ic { grid-row: 1 / 4; width: 52px; height: 52px; margin: auto 0; }
+html:root body .is-own > .lr-door > b { margin-top: 0; font-size: 19px; }
+.lr-doors.is-small { grid-template-columns: repeat(3, 1fr); }
+html:root body .is-small > .lr-door { min-height: 92px; align-items: center; text-align: center; padding: 10px 6px; }
+.is-small .lr-door-ic { width: 34px; height: 34px; }
+.is-small > .lr-door > b { font: 600 13px/1.15 var(--f-text); }
+.is-small .lr-door-s { display: none; }
+.lr-help { display: flex; gap: 8px; }
+html:root body .lr-help > .go { flex: 1; width: auto; margin: 0; }
+/* дорожка уроков сверху вниз: кружок, имя; раскрыт один */
+.lr-way { display: grid; margin: 12px 0 8px; }
+.lr-step { position: relative; display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; padding: 0 12px 0 10px; border: 1px solid transparent; border-radius: 14px; }
+.lr-step:not(:last-child)::before, .lr-step:not(:last-child)::after { content: ''; position: absolute; left: 21.5px; top: 36px; bottom: -8px; width: 5px; border-radius: 3px; }
+.lr-step:not(:last-child)::before { background: rgba(var(--s-black), .42); box-shadow: inset 0 1px 1.5px rgba(var(--l-black), .7); }
+.lr-step.is-done:not(:last-child)::after { background: var(--m-steps); transform-origin: 50% 0; }
+.lr-step > .st-node { top: 0; margin-top: 8px; }
+.lr-step .st-gl { font: 600 13px/1 var(--f-text); }
+html:root body .lr-name { appearance: none; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--c-ink); text-align: left; }
+.lr-name > b { font: 600 15px/1.2 var(--f-text); }
+.lr-name > small, .lr-more small { display: block; margin-top: 3px; font: 500 12.5px/1.25 var(--f-text); color: var(--c-ink-soft); }
+.lr-name > b:not(:last-child) { display: block; padding-top: 7px; }
+.lr-name > small { margin-bottom: 7px; color: var(--c-accent); }
+.lr-step.is-done:not(.is-open) .lr-name > b { color: var(--c-ink-soft); }
+.lr-more { grid-column: 1 / -1; display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s cubic-bezier(.2, .8, .3, 1), visibility 0s .22s; }
+.lr-more-in { min-height: 0; overflow: hidden; }
+.lr-more-in > :not(.go) { margin-left: 40px; }
+.lr-more p { margin-block: 0; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); text-wrap: pretty; }
+html:root body .lr-more-in > .go { position: relative; z-index: 1; width: 100%; margin: 10px 0 12px; }
+.lr-step.is-open { border-color: color-mix(in srgb, var(--c-accent) 34%, transparent); background: var(--num-bg); box-shadow: var(--num-light); }
+.lr-step.is-open > .lr-more { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.lr-step.is-fresh > .st-node { animation: learn-sit .4s cubic-bezier(.2, .8, .3, 1); }
+.lr-step.is-fresh:not(:last-child)::after { animation: lr-fill .5s .3s cubic-bezier(.4, 0, .3, 1) backwards; }
+@keyframes lr-fill { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .lr-more, .lr-step > .st-node, .lr-step::after { animation: none !important; transition: none; } }
+/* маленький телефон: всё окно без прокрутки */
+@media (max-height: 700px) and (max-width: 479px) {
+  html:root body .lr-doors:not(.is-small, .is-own) > .lr-door { min-height: 132px; padding: 9px 11px; }
+  .lr-doors:not(.is-small, .is-own) .lr-door-ic { width: 32px; height: 32px; }
+  .lr-doors:not(.is-small, .is-own) > .lr-door > b { margin-top: 5px; font-size: 16px; }
+}

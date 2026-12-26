@@ -2088,7 +2088,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   if (f === 'creature' && out.isConnected && out.closest('.drawer-layer')) {
     const flow = /** @type {HTMLElement|null} */ (out.closest('[data-use-flow]'));
     const of = ctx.rules.spells.get(cmd.spell)?.n || (cmd.act && (ctx.sheet.acts.find((/** @type {any} */ x) => x.id === cmd.act)?.n || ctx.rules.acts.get(cmd.act)?.a?.n));
-    creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, pick: (id, slot) => {
+    creatureSheet(ctx, { title: of || no.n, text: of && no.n !== of && no.need.n !== 'Существо' ? no.n : '', from: no.need.from, cmd, pick: (id, slot) => {
       // отказ и следующий вопрос отвечают уже здесь
       out.replaceChildren();
       slot.replaceChildren(out);
@@ -2103,7 +2103,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     const box = el('div', '');
     box.dataset.more = ''; // выбор ещё впереди: карточка не закрывается (sheet.js cardWaits)
     out.append(box);
-    creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); });
+    creatureChooser(ctx, box, no.need.from, (id) => { box.remove(); retry(withField(cmd, f, id)); }, { cmd });
     return;
   }
   // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)

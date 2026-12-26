@@ -87,7 +87,7 @@ import { wide } from './wide-mode.js';
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
- * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
+ * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
@@ -535,7 +535,6 @@ export function mountSheet(root, opts) {
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
         glass.take(j.hero, cmd.t === 'undo');
-        opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
@@ -681,7 +680,6 @@ export function mountSheet(root, opts) {
       if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
       for (const cmd of cmds) {
         live.did(cmd);
-        opts.learn?.did(cmd);
         panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
       }
       party.touch();
