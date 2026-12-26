@@ -2053,14 +2053,21 @@ export function askNeed(ctx, out, no, cmd, retry) {
     const wrap = el('div', 'ft-types');
     const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
     let card = null;
+    const cells = f === 'slot', back = cells && /верн|созда/i.test(no.n) && !/придёт/.test(no.n);
+    if (cells)
+        wrap.className = 'slot-tiles';
     for (const v of no.need.from || []) {
-        const b = softBtn((_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v), () => {
+        const word = (_f = (_e = no.need.words) === null || _e === void 0 ? void 0 : _e[v]) !== null && _f !== void 0 ? _f : needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((x) => x.lvl === v) : null;
+        const pickIt = () => {
             const c = withField(cmd, f, v);
             if (card)
                 card.run(() => retry(c));
             else
                 retry(c);
-        });
+        };
+        const b = cells ? slotTile(word, (sl === null || sl === void 0 ? void 0 : sl.max) ? slotPips(sl, back) : null, pickIt) : softBtn(word, pickIt);
+        if (sl === null || sl === void 0 ? void 0 : sl.max)
+            b.setAttribute('aria-label', `${word}, ${leftOf(sl.left, sl.max)}`);
         wrap.append(b);
     }
     if (pop) {
@@ -3228,12 +3235,12 @@ export function blowSteps(ctx, a, cmd) {
         return undefined;
     return (d || sp).dmg ? ['Попадание', 'Урон'] : undefined;
 }
-function slotPips(sl) {
+function slotPips(sl, back) {
     const pips = el('span', 'pips');
     for (let i = 0; i < sl.max; i++) {
         const p = el('i', 'pip rs rs-slot');
         if (i >= sl.left)
-            p.classList.add('is-spent');
+            p.classList.add(back && i === sl.left ? 'is-new' : 'is-spent');
         pips.append(p);
     }
     return pips;

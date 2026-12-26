@@ -7,7 +7,8 @@ import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile, dmgTile, allDmg } from './tile.js';
 import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
-import { stepRow, stepLine } from './fields.js';
+import { stepRow } from './fields.js';
+import { slotRow } from './res.js';
 const FOUND = 'компонент нашёлся, заклинание ещё впереди';
 export function compAsk(ctx, out, need, go) {
     var _a;
@@ -146,15 +147,16 @@ export function slotsAsk(ctx, out, no, go) {
         go(list); }, 'cq-main');
     const rows = from.map((l) => {
         const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
-        const row = stepLine(`${roman(l)} круг`, [less, more], '0');
-        body.append(row);
-        return { l, less, more, v: (row.querySelector('.step-v')) };
+        const mid = el('span', 'fx-mid');
+        body.append(stepRow([less, more], mid, { cls: 'fx-row' }));
+        const sl = (ctx.sheet.slots || []).find((x) => x.lvl === l), max = Math.max(used[l], sl ? sl.max + (sl.extra || 0) : 0);
+        return { l, less, more, mid, left: max - used[l], max };
     });
     const draw = () => {
         const s = sum();
         for (const x of rows) {
             const n = pick[x.l] || 0;
-            x.v.textContent = String(n);
+            x.mid.replaceChildren(slotRow(x.l, x, n));
             x.less.disabled = !n;
             x.more.disabled = n >= used[x.l] || s + x.l > cap;
         }
