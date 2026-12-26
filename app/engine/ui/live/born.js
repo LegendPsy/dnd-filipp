@@ -12,7 +12,7 @@ import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen }
 import { shot } from './shot.js';
 
 /** Чем лист заселён: шапка, лист, на компьютере ещё столбцы по бокам, и ряд вкладок. */
-const ROOTS = '.sheet-pane, .w-hero, .w-hand, .side.is-docked, .side-layer.is-docked, .tabbar';
+const ROOTS = '.sheet-pane, .w-hero, .side.is-docked, .side-layer.is-docked, .mg-layer.is-docked, .tabbar';
 /** @param {Element} n */
 const whole = (n) => n.matches('button, .ch-pic, h1, h2, h3, p, svg, canvas, input, .tile') || !n.children.length;
 /** Детали листа по одной: кнопки, числа, заголовки. Сердце и полоса хитов живут отдельно. @param {HTMLElement} app @returns {HTMLElement[]} */

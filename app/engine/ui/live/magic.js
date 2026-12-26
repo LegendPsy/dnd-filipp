@@ -1,11 +1,9 @@
-// СИЛЫ, КОТОРЫЕ НЕ БРОСАЮТ КУБИКОВ: единицы чародейства и ячейки, магическая защита, сосуд гения.
+// СИЛЫ, КОТОРЫЕ НЕ БРОСАЮТ КУБИКОВ: магическая защита, сосуд гения.
+// Здесь же рисунок звезды и кристалла (mote, gem): ими пользуются другие эффекты.
 // Ярость и Поток хаоса живут в своей плитке (panel-own.js).
 //
 // СЦЕНАРИИ
-//  1. ЕДИНИЦЫ → ЯЧЕЙКА. С плитки снимаются розовые искры, ровно столько, сколько потрачено, закручиваются друг вокруг друга
-//     над своим кругом, сходятся в одну точку и сплавляются в голубой кристалл. Кристалл тяжёлый: падает в гнездо и щёлкает.
-//  2. ЯЧЕЙКА → ЕДИНИЦЫ. Кристалл выскакивает из гнезда, повисает, трескается и разлетается искрами; каждая впитывается в
-//     плитку, и число на ней растёт по одной.
+//  1, 2. ЕДИНИЦЫ ↔ ЯЧЕЙКА играют в самом окне обмена, прямо под пальцем (tabs/swap-board.js): на листе второй раз не повторяются.
 //  3. МАГИЧЕСКАЯ ЗАЩИТА. Из сердца, как стеклянный пузырь, выдувается второе: растёт, отодвигает первое, отрывается,
 //     качнулось и затвердело.
 //  4. СОСУД ГЕНИЯ. Вошли: появляется сосуд, и весь лист сворачивается струёй и втягивается в его горлышко; сосуд дрогнул, в
@@ -57,11 +55,6 @@ export function gem(g, x, y, w, a, hot = 0) {
   if (hot > .01) { g.globalAlpha = hot; g.fillStyle = '#fff'; g.fill(); }
   g.restore();
 }
-const used = (/** @type {import('./live.js').Shot} */ s) => s.hero.state?.res?.['sorcery-points'] || 0;
-/** Плитка «Чародейство»: обмен в обе стороны живёт в её окне. */
-const SWAP = 'slot-to-points', SLOTS = `.tk-slot, .ft-card[data-act="${SWAP}"]`;
-/** @param {News} n @param {string} act */
-const swap = ({ a, b, cmds }, act) => { const c = cmds.find((x) => x.t === 'use' && x.act === act); return c ? { lvl: c.opts?.slot || 1, n: Math.max(1, Math.min(9, Math.abs(used(b) - used(a)))) } : null; };
 /** Огоньки в узлах детали. @param {ChildNode[]} list */
 const pipsOf = (list) => list.flatMap((n) => (n instanceof Element ? [...(n.matches('.pip') ? [n] : []), ...n.querySelectorAll('.pip')] : []));
 /** Какие огоньки круга сменились: номера по порядку. @param {{keep: ChildNode[], mine: ChildNode[]}} row придержанный ряд */
@@ -69,109 +62,6 @@ export function pipsChanged(row) {
   const old = pipsOf(row.keep), now = pipsOf(row.mine), [few, many] = old.length < now.length ? [old, now] : [now, old];
   return many.map((_, i) => i).filter((i) => !few[i] || few[i].className !== many[i].className);
 }
-/** Место кристалла: первый огонёк круга, что сменился. @param {import('./kit.js').Stage} S @param {{keep: ChildNode[], mine: ChildNode[]}} from @param {number} lvl */
-function pipSpot(S, from, lvl) {
-  const row = seen(S.app, `.tk-slot[data-lvl="${lvl}"]`);
-  if (!row) return { x: S.w / 2, y: 180, w: 8 };
-  const all = row.querySelectorAll('.pip'), r = S.at(all[Math.min(pipsChanged(from)[0] || 0, all.length - 1)] || row);
-  return { x: r.x, y: r.y, w: Math.min(12, r.w) };
-}
-
-/** @type {Effect} */
-export const toSlot = {
-  id: 'magic.toSlot',
-  when: (n) => swap(n, 'points-to-slot'),
-  pre: ({ app }) => oldParts(app, SLOTS),
-  post: ({ app }, { lvl, n }, was) => {
-    const h = holdParts(app, was, SLOTS);
-    return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g;
-      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, SWAP);
-      const c = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
-      const to = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
-      const hub = { x: clamp(to.x, 70, S.w - 70), y: to.y + 96 };
-      const FLY = 460, GAP = 55, MEET = FLY + (n - 1) * GAP, FUSE = MEET + 300, FORM = FUSE + 110, HIT = FORM + 190;
-      let melt = false, hit = false;
-      for (let i = 0; i < n; i++) S.when(i * GAP + 10, () => press(S, tile, .35));
-      S.when(40, () => h.list.filter((x) => x !== row).forEach((x) => x.turn()));
-      S.run((t) => {
-        if (t < FUSE) {
-          const close = inn(part(t, MEET, FUSE), 2), R = 30 * (1 - close);
-          S.light(hub.x, hub.y, 60, .4 * part(t, FLY, FUSE), '255, 150, 214');
-          for (let i = 0; i < n; i++) {
-            const q = part(t, i * GAP, i * GAP + FLY);
-            if (q <= 0) continue;
-            const a = i / n * Math.PI * 2 + t / 130 + close * 5, e = both(q);
-            const ox = hub.x + Math.cos(a) * (n > 1 ? R : 0), oy = hub.y + Math.sin(a) * (n > 1 ? R : 0) * .8;
-            mote(g, mix(c.x, ox, e) + Math.sin(q * Math.PI) * (i % 2 ? 26 : -26), mix(c.y, oy, e) - Math.sin(q * Math.PI) * 22, 9.5 + Math.sin(q * Math.PI) * 4, t / 200 + i);
-          }
-        } else if (t < HIT) {
-          if (!melt) { melt = true; for (let i = 0; i < 34; i++) { const a = rnd(0, 6.28), v = rnd(60, 290); S.crumb(hub.x, hub.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: i % 2 ? RAMP.pink : RAMP.mana, fall: 500, r: rnd(.6, 1.5) }); } }
-          const s = part(t, FUSE, FORM), f = inn(part(t, FORM, HIT), 2.2), w = mix(mix(8, 34, out(s, 3)), to.w + 1, f);
-          S.light(hub.x, hub.y, 120, .8 * (1 - part(t, FUSE, HIT)), '190, 244, 255');
-          // повис, отяжелел и упал в гнездо через лист: оно над ним
-          gem(g, mix(hub.x, to.x, f), mix(hub.y, to.y, f), w, (1 - f) * .7 + s * .4 * (1 - f), 1 - part(t, FUSE, FORM + 60));
-        } else if (!hit) {
-          hit = true;
-          row?.turn();
-          const r = seen(app, `.tk-slot[data-lvl="${lvl}"]`);
-          press(S, r, 1.1);
-          shove(S, to, { push: 6, far: 110, ms: 240, skip: (x) => x.classList.contains('ft-slotbar') });
-          for (let i = 0; i < 16; i++) { const a = rnd(-Math.PI, 0), v = rnd(50, 210); S.crumb(to.x, to.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.4, 1.1), life: rnd(.2, .45) }); }
-        }
-        if (t >= HIT) S.light(to.x, to.y, 46, .6 * (1 - part(t, HIT, HIT + 260)), '150, 236, 255');
-        return t < HIT + 270;
-      });
-    } };
-  },
-};
-
-/** @type {Effect} */
-export const toPoints = {
-  id: 'magic.toPoints',
-  when: (n) => swap(n, 'slot-to-points'),
-  pre: ({ app }) => oldParts(app, SLOTS),
-  post: ({ app }, { lvl, n }, was) => {
-    const h = holdParts(app, was, SLOTS);
-    return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g;
-      const row = h.list.find((x) => /** @type {HTMLElement} */ (x.n).dataset.lvl === String(lvl)), tile = cardOf(app, SWAP);
-      const to = tile ? { x: S.at(tile).l + S.at(tile).w - 16, y: S.at(tile).y } : { x: S.w / 2, y: S.h - 90 };
-      const at = row ? pipSpot(S, row, lvl) : { x: S.w / 2, y: 170, w: 8 };
-      const hub = { x: clamp(at.x, 70, S.w - 70), y: at.y + 86 };
-      const POP = 240, CRACK = 400, GAP = 95, FLY = 420, last = CRACK + (n - 1) * GAP + FLY;
-      S.when(10, () => { row?.turn(); press(S, seen(app, `.tk-slot[data-lvl="${lvl}"]`), .7); });
-      let broke = false, got = 0;
-      const dir = Array.from({ length: n }, (_, i) => -Math.PI / 2 + (n > 1 ? (i / (n - 1) - .5) * 2.4 : 0));
-      S.run((t) => {
-        if (t < CRACK) {
-          const q = out(part(t, 0, POP), 2.2), shake = part(t, POP, CRACK);
-          const w = mix(at.w, 34, q), x = mix(at.x, hub.x, q) + Math.sin(t / 9) * 2.2 * shake, y = mix(at.y, hub.y, q);
-          S.light(x, y, 70, .4 * q, '150, 236, 255');
-          gem(g, x, y, w, q * .8, 0);
-          // трещины проступают изнутри
-          g.strokeStyle = '#ffd6ef'; g.lineWidth = 1.4; g.globalAlpha = shake;
-          for (let i = 0; i < 5; i++) { const a = i * 1.26 + .3, L = w * .5 * shake; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * L * .6, y + Math.sin(a) * L * .6); g.lineTo(x + Math.cos(a + .35) * L, y + Math.sin(a + .35) * L); g.stroke(); }
-          g.globalAlpha = 1;
-        } else {
-          if (!broke) { broke = true; shove(S, hub, { push: 7, far: 130, ms: 260 }); for (let i = 0; i < 30; i++) { const a = rnd(0, 6.28), v = rnd(60, 280); S.crumb(hub.x, hub.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.6, 1.7) }); } }
-          for (let i = 0; i < n; i++) {
-            const burst = out(part(t, CRACK, CRACK + 170), 2), q = inn(part(t, CRACK + 60 + i * GAP, CRACK + i * GAP + FLY), 1.9);
-            const bx = hub.x + Math.cos(dir[i]) * 42 * burst, by = hub.y + Math.sin(dir[i]) * 30 * burst;
-            if (q < 1) mote(g, mix(bx, to.x, q) + Math.sin(q * Math.PI) * (i % 2 ? 30 : -22), mix(by, to.y, q), mix(12, 7, q), t / 160 + i);
-            else if (got <= i) {
-              got = i + 1;
-              for (const x of h.list) x.turn();
-              press(S, cardOf(app, SWAP), .5);
-              for (let k = 0; k < 6; k++) S.crumb(to.x, to.y, rnd(-110, 110), rnd(-150, 20), { ramp: RAMP.pink, r: rnd(.4, 1), life: rnd(.2, .4) });
-            }
-          }
-        }
-        return t < last + 220;
-      });
-    } };
-  },
-};
 
 /* ── МАГИЧЕСКАЯ ЗАЩИТА ── */
 /** @type {Effect} */

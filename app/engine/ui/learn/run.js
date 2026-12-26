@@ -36,13 +36,14 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 
 /**
  * @param {HTMLElement} root корень приложения
- * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот
+ * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, door?: string, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот; door — за какой дверью урок
  * @returns {{stop: () => void, readonly target: Element | null, readonly sign: DOMRect | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
  */
 export function runLesson(root, o) {
   const { lesson } = o;
   // на планшете и компьютере шторок нет: шаг со шторкой заменён своим
-  const steps = wide() ? lesson.steps.flatMap((s) => (s.wide === undefined ? [s] : s.wide ? [s.wide] : [])) : lesson.steps;
+  const big = (/** @type {import('./steps.js').Step} */ s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
+  const steps = wide() ? lesson.steps.flatMap((s) => { const w = big(s); return w === undefined ? [s] : w ? [w] : []; }) : lesson.steps;
   const hero = trialHero(lesson.hero);
   lesson.set?.(hero);
   let start = hero;
@@ -68,10 +69,15 @@ export function runLesson(root, o) {
 
   const layer = el('div', 'learn');
   layer.dataset.lesson = lesson.id;
+  // всё, что сейчас не нужно глазу, гаснет: свет остаётся на месте шага (просьба Алексея 2026-12-26)
+  const veil = el('i', 'learn-veil');
   const look = el('i', 'learn-look');
   const ring = el('i', 'learn-ring');
   const point = el('i', 'learn-point');
   point.append(arrow());
+  // жест: большая стрелка сама едет туда, куда вести палец (Алексей 2026-12-26: «очень долго соображаешь, где право, где лево»)
+  const glide = el('i', 'learn-glide');
+  glide.innerHTML = '<svg viewBox="0 0 124 64" aria-hidden="true"><path d="M6 22h62V6l50 26-50 26V42H6z"/></svg>';
   const bar = el('section', 'learn-bar');
   bar.setAttribute('role', 'dialog');
   bar.setAttribute('aria-label', 'Урок');
@@ -81,7 +87,7 @@ export function runLesson(root, o) {
   words.setAttribute('aria-live', 'polite');
   const acts = el('div', 'learn-acts');
   bar.append(line, closeBtn(() => finish(), 'learn-x', 'Выйти из урока'), num, words, acts);
-  layer.append(look, bar, ring, point);
+  layer.append(veil, look, glide, bar, ring, point);
   // внутри листа: там живут краски облика; касания полосы до жеста шторок не доходят
   for (const n of ['touchstart', 'touchmove', 'touchend']) layer.addEventListener(n, (e) => e.stopPropagation());
   (root.closest('.skin-on') || root.querySelector('.skin-on') || root).append(layer);
@@ -110,6 +116,40 @@ export function runLesson(root, o) {
     f.style.borderRadius = `${(parseFloat(getComputedStyle(e).borderTopLeftRadius) || 8) + p}px`;
     return r;
   };
+  /** Открытая карточка, на которую полоса ложится по ширине. */
+  const card = () => {
+    const d = document.querySelector('.drawer.is-in:not(.is-behind)'), r = d?.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    return d && r && !document.querySelector('.r2-layer.is-open') && r.right > b.left + 4 && r.left < b.right - 4 ? d : null;
+  };
+  /**
+   * Где стоять полосе: где она не ляжет на открытую карточку, а если всё равно, то где свободнее
+   * (Алексей 2026-12-26: «Объяснение куда-то ушло за экран»: полоса накрыла верх карточки, хотя снизу было пусто).
+   * @param {number} up свободно над местом @param {number} down под ним @param {number} top @param {number} h видимая часть экрана
+   */
+  const sideFor = (up, down, top, h) => {
+    const free = up > down ? 'top' : 'bottom', need = bar.offsetHeight + 14, d = card()?.getBoundingClientRect();
+    if (up < need || down < need || !d) return free;
+    const over = Math.max(0, need - (d.top - top)), under = Math.max(0, need - (top + h - d.bottom));
+    return Math.abs(over - under) < 2 ? free : over < under ? 'top' : 'bottom';
+  };
+  /**
+   * Карточка во весь экран: подвинуть её, чтобы полоса легла рядом, а не поверх. Карточка сама считает своё место
+   * (cards.js), урок только говорит, сколько у края занято.
+   * @param {'top' | 'bottom' | ''} side @returns {boolean} место поменялось
+   */
+  const yieldRoom = (side) => {
+    const css = document.documentElement.style, own = document.querySelector('.drawer-layer'), L = own?.getBoundingClientRect();
+    const n = !side || !L ? 0 : Math.max(0, Math.ceil(bar.offsetHeight + 10 - (side === 'top' ? L.top : innerHeight - L.bottom)));
+    const want = `${side === 'top' ? n : 0}|${side === 'bottom' ? n : 0}`;
+    if (want === held) return false;
+    held = want;
+    const [t, b] = want.split('|');
+    if (t === '0') css.removeProperty('--learn-t'); else css.setProperty('--learn-t', `${t}px`);
+    if (b === '0') css.removeProperty('--learn-b'); else css.setProperty('--learn-b', `${b}px`);
+    own?.dispatchEvent(new Event('place'));
+    return true;
+  };
+  let held = '0|0';
   const place = () => {
     if (dead) return;
     if (!root.isConnected || !layer.isConnected) { stop(); return; }
@@ -119,15 +159,39 @@ export function runLesson(root, o) {
     const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
     layer.style.setProperty('--kb', `${Math.max(0, innerHeight - top - h)}px`);
     const r = target?.isConnected ? target.getBoundingClientRect() : null, sign = r && live ? signOf() : null, s = sign ? wordBox(sign) : null;
-    // полоса там, где свободнее: сверху или снизу от нужного места; у жеста без места — где удобнее шагу
-    const need = r ? (Math.min(r.top, s?.top ?? r.top) - top > top + h - Math.max(r.bottom, s?.bottom ?? 0) ? 'top' : 'bottom') : step.side || 'bottom';
+    const need = r ? sideFor(Math.min(r.top, s?.top ?? r.top) - top, top + h - Math.max(r.bottom, s?.bottom ?? 0), top, h) : step.side || 'bottom';
     if (live && layer.dataset.side !== need) layer.dataset.side = need;
     const go = acts.querySelector('.learn-next');
     const does = !!step.act && !praised;
     hug(look, step.act === 'drag' ? seek(step.to) : does ? null : target, 4);
     hug(ring, does ? target : go, 4);
     layer.classList.toggle('is-telling', !does && !!r);
+    layer.classList.toggle('is-swiping', live && step.act === 'swipe');
     aim(live && step.act !== 'swipe' ? s || r : null);
+    light(r, s);
+  };
+  /** @type {Element | null} */ let lit = null; // чьё место освещено
+  let litAt = 0;
+  /**
+   * Свет на месте шага, вокруг темно. Выбирать можно из нескольких — светлы все; тащить — светел и путь; провести — темно всё, кроме
+   * стрелки. Пока летят кубики и открываются окна, темноты нет.
+   * @param {DOMRect | null} r @param {DOMRect | null} s знак, к которому стрелка
+   */
+  const light = (r, s) => {
+    const swipe = step.act === 'swipe', on = live && !praised && (swipe || (!!r && r.width > 0 && !target?.matches('.r2-res'))); // итог броска и так на тёмном: кубик не гасим
+    veil.classList.toggle('is-on', on);
+    if (!on) return;
+    const more = swipe ? [] : [step.act === 'drag' ? seek(step.to) : null, ...(step.or?.() || []), target?.matches('.vit-hp') ? document.querySelector('.hero-top .hp-seal') : null].filter((e) => e && shown(e)).map((e) => /** @type {Element} */ (e).getBoundingClientRect());
+    const all = r && !swipe ? [r, ...(s ? [s] : []), ...more] : [], p = 8;
+    const x = all.length ? Math.min(...all.map((q) => q.left)) - p : innerWidth / 2, y = all.length ? Math.min(...all.map((q) => q.top)) - p : innerHeight / 2;
+    const w = all.length ? Math.max(...all.map((q) => q.right)) + p - x : 0, h = all.length ? Math.max(...all.map((q) => q.bottom)) + p - y : 0;
+    const now = performance.now();
+    if (lit !== target) { lit = target; litAt = now; }
+    veil.classList.toggle('is-moving', now - litAt < 340);
+    veil.style.transform = `translate(${x}px, ${y}px)`;
+    veil.style.width = `${w}px`;
+    veil.style.height = `${h}px`;
+    veil.style.borderRadius = `${all.length === 1 && target ? (parseFloat(getComputedStyle(target).borderTopLeftRadius) || 8) + p : 16}px`;
   };
   /** Стрелка стоит у места со стороны полосы, а тесно там — с другой свободной. @param {DOMRect | null} r */
   const aim = (r) => {
@@ -240,13 +304,37 @@ export function runLesson(root, o) {
     }
     if (!step.at) { target = null; await wait(260); }
     if (dead || mine !== run || already()) return;
-    live = true;
     paint();
+    await settle(mine);
+    if (dead || mine !== run) return;
+    live = true;
     sit('is-in');
     bar.classList.add('is-on');
     while (!dead && mine === run) {
       if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) { next(); return; }
       await wait(80);
+    }
+  }
+  /** Слова готовы, и видно, сколько места им нужно: выбрать край и отодвинуть карточку. @param {number} mine */
+  async function settle(mine) {
+    const r = target?.isConnected ? target.getBoundingClientRect() : null;
+    if (!r || !card()) { yieldRoom(''); return; }
+    const e = signOf()?.getBoundingClientRect();
+    const side = sideFor(Math.min(r.top, e?.top ?? r.top), innerHeight - Math.max(r.bottom, e?.bottom ?? 0), 0, innerHeight);
+    // место шага выше того, что останется: карточку не жмём, оно и так видно не всё
+    const fits = r.height + bar.offsetHeight + 90 < innerHeight;
+    layer.dataset.side = side;
+    if (!yieldRoom(fits ? side : '')) return;
+    /** @type {DOMRect | null} */ let was = null;
+    for (let k = 0, still = 0, rolled = false; k < 14 && still < 2; k++) {
+      await wait(50);
+      if (dead || mine !== run || !target?.isConnected) return;
+      const n = target.getBoundingClientRect(), box = scrollBox(target);
+      // маленький телефон: сжатой карточке не осталось места на само описание, пусть лучше полоса ляжет на её низ
+      if (held !== '0|0' && box && box.clientHeight < n.height + 16) { yieldRoom(''); rolled = false; was = null; still = 0; continue; }
+      if (!rolled && box && n.height < box.clientHeight && (!inside(n, box.getBoundingClientRect()) || under(target))) { target.scrollIntoView({ block: 'center' }); rolled = true; was = null; still = 0; continue; }
+      still = was && Math.abs(was.top - n.top) < 1 && Math.abs(was.height - n.height) < 1 ? still + 1 : 0;
+      was = n;
     }
   }
   /** Нужное уже сделано до того, как урок о нём попросил: сказать об этом и идти дальше. */
@@ -322,11 +410,12 @@ export function runLesson(root, o) {
   // ── конец урока ──
   function over() {
     run++;
+    yieldRoom('');
     live = true;
     target = null;
     step = { say: '' };
     layer.dataset.act = 'over';
-    markDone(lesson.id);
+    markDone(lesson.id, o.door);
     line.style.transform = 'scaleX(1)';
     num.textContent = 'урок пройден';
     words.replaceChildren(el('b', 'learn-say', 'Теперь вы это умеете'), el('span', 'learn-more', lesson.can));
@@ -340,6 +429,7 @@ export function runLesson(root, o) {
   function stop() {
     dead = true;
     run++;
+    yieldRoom('');
     for (const n of EV) window.removeEventListener(n, guard, { capture: true });
     window.removeEventListener('keydown', key, true);
     window.removeEventListener('input', wrote, true);

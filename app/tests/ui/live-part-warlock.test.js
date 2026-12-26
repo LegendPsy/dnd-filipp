@@ -84,7 +84,7 @@ for (const [where, size, wide] of PLACES) test(`умения колдуна, ${w
     const bad = /** @type {string[]} */ ([]);
     await Promise.all([0, 1, 2].map(async (k) => {
       for (const [id, sub, set, onFight, dice] of all.filter((_, i) => i % 3 === k)) {
-        const { ctx, page, errors } = await openAt(browser, server, past(patronHero(sub, id === 'eldritch-master' ? 20 : 14), set, id), !onFight && wide ? 'magic' : 'fight&roll=auto', size);
+        const { ctx, page, errors } = await openAt(browser, server, past(patronHero(sub, id === 'eldritch-master' ? 20 : 14), set, id), !onFight && wide ? 'gear' : 'fight&roll=auto', size);
         if (!onFight) await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
         const sel = `.ft-card[data-act="${id}"], .ft-card[data-atk="${id}"]`, tile = page.locator(onFight ? `.sheet-pane :is(${sel})` : `.is-open :is(${sel})`).first();
         const seen = await press(page, tile, id).catch((e) => [String(e).slice(0, 200)]);

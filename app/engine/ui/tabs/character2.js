@@ -362,7 +362,7 @@ function stockSheet(ctx, id) {
   stockWindow(ctx, {
     title: r.n || r.src?.n || 'Запас', sub: leftOf(r.left, r.max),
     body: (box) => {
-      say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» ${byScreen('и в правой шторке (проведите пальцем влево)', 'и «Умения»')}.`.trim());
+      say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» ${byScreen('и в правой шторке (проведите пальцем влево)', 'и «Умения»', 'и в правой шторке')}.`.trim());
       const f = fromLine(ctx, r.src ? [r.src] : []);
       if (f) box.append(f);
     },
