@@ -44,9 +44,8 @@ function shove(S, on, off, e) {
   if (on.die.state === 'rest') S.tray?.bump?.(on.die, { h: 11, dx: Math.cos(a) * 9, dy: -Math.sin(a) * 9 });
   S.when(110, () => { if (off.die.state === 'rest') S.tray?.bump?.(off.die, { h: 5, turn: .42, dx: Math.cos(a) * 7, dy: -Math.sin(a) * 7 }); S.hop(on.x, on.y, .8); const x = off.x - Math.cos(a) * off.r, y = off.y - Math.sin(a) * off.r; for (let i = 14; i--;) { const v = fan({ x: Math.cos(a), y: Math.sin(a) }, 1.2, 60, 300); S.spark(x, y, v.x, v.y, bad ? 'blood' : 'gold', { life: rnd(.2, .5) }); } for (let i = 5; i--;) { const v = fan({ x: Math.cos(a), y: Math.sin(a) }, 1, 40, 130); S.puff('dust', x, y, v.x, v.y, 6, 18, rnd(.3, .5), { lo: true, a: .6 }); } });
 }
-/** ДВАДЦАТКА. Число ударило о лист, и от этого удара из-под кубика бьёт золото: трещины светятся, искры встают столбом. @param {Fx} S @param {Seen} d */
+/** ДВАДЦАТКА. Число ударило о лист, и от этого удара из-под кубика бьёт золото, искры встают столбом (трещину под ним Алексей убрал 2026-12-26). @param {Fx} S @param {Seen} d */
 function twenty(S, d) {
-  crack(S, d.x, d.y, { n: 9, len: d.r * 2.6, ms: 980, w: 1.7, rgb: '255, 226, 150', hot: '255, 190, 80' });
   if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 20, turn: 0 });
   for (let i = 46; i--;) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), v = rnd(140, 720); S.spark(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(-d.r, d.r) * .5, Math.cos(a) * v, Math.sin(a) * v, 'gold', { life: rnd(.4, 1.05), fall: 760 }); }
   for (let i = 8; i--;) S.puff('rad', d.x + rnd(-d.r, d.r), d.y + rnd(-6, 6), rnd(-60, 60), -rnd(60, 200), 8, rnd(18, 30), rnd(.25, .45), { add: true, lo: true });
