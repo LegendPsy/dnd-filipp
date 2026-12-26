@@ -1061,7 +1061,7 @@ export function endOn(c, trigger, keep, idle) {
 }
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     if (cmd.gift !== undefined) {
         const g = (GIFTS)[cmd.gift];
         if (!g)
@@ -1130,12 +1130,13 @@ export function effAdd(c, cmd) {
         id = same ? same.id : `o${k}`;
     }
     const way = ((_c = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _c === void 0 ? void 0 : _c.pick) ? wayOf(c, sp, cmd.way) : undefined;
-    const dur = sp ? ((_e = (_d = sp.eff) === null || _d === void 0 ? void 0 : _d.dur) !== null && _e !== void 0 ? _e : sp.dur) : undefined;
-    const left = dur === 'inst' && ((_f = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _f === void 0 ? void 0 : _f.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
+    const wayDur = way ? (_f = (_e = (_d = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _d === void 0 ? void 0 : _d.pick) === null || _e === void 0 ? void 0 : _e.find((w) => w.id === way)) === null || _f === void 0 ? void 0 : _f.dur : undefined;
+    const dur = sp ? ((_h = wayDur !== null && wayDur !== void 0 ? wayDur : (_g = sp.eff) === null || _g === void 0 ? void 0 : _g.dur) !== null && _h !== void 0 ? _h : sp.dur) : undefined;
+    const left = dur === 'inst' && ((_j = sp === null || sp === void 0 ? void 0 : sp.eff) === null || _j === void 0 ? void 0 : _j.once) ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
     addAct(c, {
         id, src: 'other', spell: sp === null || sp === void 0 ? void 0 : sp.id, n: sp ? undefined : n, by: by || undefined, left,
         slot: sp && Number.isInteger(cmd.slot) && cmd.slot > sp.lvl ? cmd.slot : undefined,
-        held: sp && (sp.conc || ((_g = sp.eff) === null || _g === void 0 ? void 0 : _g.conc)) ? true : undefined,
+        held: sp && (sp.conc || ((_k = sp.eff) === null || _k === void 0 ? void 0 : _k.conc)) ? true : undefined,
         ...(way ? { opts: { way } } : {}),
     });
 }

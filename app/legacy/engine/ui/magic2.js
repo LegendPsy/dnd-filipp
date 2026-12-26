@@ -426,11 +426,14 @@ export function mountMagic2(app, ctx) {
             mark();
         }
     }
-    body.addEventListener('scroll', spy, { passive: true });
+    let seen = 0;
+    body.addEventListener('scroll', () => { if (body.isConnected)
+        seen = body.scrollTop; spy(); }, { passive: true });
     for (const ev of ['touchstart', 'wheel', 'pointerdown'])
         body.addEventListener(ev, () => { held = -1; }, { passive: true });
+    let docked = false;
     const close = () => {
-        if (!open)
+        if (!open || docked)
             return;
         open = false;
         LEFT_AT.set(hid(), hl ? before : body.scrollTop);
@@ -467,7 +470,31 @@ export function mountMagic2(app, ctx) {
         peeked = false;
         layer.hidden = true;
     };
+    const dock = (host) => {
+        if (host) {
+            if (docked)
+                LEFT_AT.set(hid(), hl ? before : seen);
+            docked = true;
+            open = true;
+            peeked = false;
+            layer.hidden = false;
+            layer.classList.add('is-open', 'is-docked');
+            host.append(layer);
+            lay();
+            return;
+        }
+        if (!docked)
+            return;
+        LEFT_AT.set(hid(), hl ? before : seen);
+        docked = false;
+        open = false;
+        layer.classList.remove('is-open', 'is-docked');
+        layer.hidden = true;
+        app.append(layer);
+    };
     const show = () => {
+        if (docked)
+            return;
         if (peeked) {
             peeked = false;
             open = true;
@@ -490,7 +517,7 @@ export function mountMagic2(app, ctx) {
     addEventListener('resize', () => { if (open)
         keep(); });
     return {
-        open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep,
+        open: show, close, dock, get isOpen() { return open; }, panel, dim, prep, unprep,
         refresh() { if (open)
             keep(); },
     };

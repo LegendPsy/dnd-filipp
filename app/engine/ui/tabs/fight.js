@@ -25,7 +25,7 @@ import { surgeNext, surgeWaits } from './wild-surge.js';
 import { atkName } from '../astral.js';
 import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
-import { helpWindow, BAR } from './help.js';
+import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
@@ -82,6 +82,7 @@ import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
 import { drakeOpen } from './drake.js';
 import { sumPick } from './summon2.js';
+import { wide, wideCols, byScreen } from '../wide-mode.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
 /** «1d8 + 2» → «1к8 + 2». @param {string} d */
@@ -223,7 +224,10 @@ function fieldsOf(ctx) {
   };
   /** @param {import('../../core/places.js').PlaceList} l */
   // mine — набор выбран для того вида, в каком герой сейчас: у облика он свой, и «Само» возвращает только его
-  const list = (l) => ({ id: l.id, all: l.all.map(item), items: l.items.map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
+  // широкий экран: места больше, и за выбранным само встаёт остальное; набор, который игрок собрал сам, не трогаем
+  const more = (l) => (wide() && !l.picked ? [...l.items, ...l.all.filter((x) => !l.items.some((y) => y.key === x.key))] : l.items);
+  /** @param {import('../../core/places.js').PlaceList} l */
+  const list = (l) => ({ id: l.id, all: l.all.map(item), items: more(l).map(item), picked: l.picked, mine: ctx.sheet.look ? !!l.mine : l.picked });
   const acts = P.cls.all.map((r) => r.act);
   const ts = turnState(ctx);
   const prev = ctx.ui.coins || (ctx.ui.coins = {});
@@ -234,7 +238,8 @@ function fieldsOf(ctx) {
   const cap = body && multiCap(body.multis, (id) => (ctx.rules.creatures.get(body.id)?.actions || []).find((/** @type {any} */ a) => a.id === id)?.n);
   if (cap) action.field.insertBefore(cap, action.grid);
   // бонусное и реакция делят строку, если у каждого не больше одной плитки (Алексей 2026-12-14); иначе — каждое своей строкой
-  const shared = bonus.items.length <= 1 && reaction.items.length <= 1;
+  // на широком экране плитка всюду одной ширины, поэтому у каждого поля своя строка
+  const shared = !wide() && bonus.items.length <= 1 && reaction.items.length <= 1;
   const pair = el('div', shared ? 'ft-pair is-shared' : 'ft-pair');
   pair.append(bonus.field, reaction.field);
   if (shared) { bonus.cols = 1; reaction.cols = 1; }
@@ -248,6 +253,12 @@ function fieldsOf(ctx) {
     x.empty = there.length ? `${x.kind === 'bonus' ? 'Бонусные' : 'Реакции'} — в умениях ниже` : x.kind === 'bonus' ? 'Бонусных действий нет' : 'Реакций нет';
   }
   return { action, bonus, reaction, pair, shared, cls };
+}
+
+/** Всё, что герой может на «Бое», из всех четырёх полей: поиск на компьютере (wide.js). @param {any} ctx @returns {FieldItem[]} */
+export function fightItems(ctx) {
+  const f = fieldsOf(ctx);
+  return [f.action, f.bonus, f.reaction, f.cls].flatMap((x) => x?.all || []);
 }
 
 /** Монета поля: лицо со знаком цены; потрачено — перевёрнута. Нажатие — выбор плиток. @param {any} ctx @param {string} k @param {boolean} back @param {Record<string,string>} prev */
@@ -360,7 +371,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
         ask.append(no);
         box.append(ask);
       } else if (note) box.append(warnNote(note));
-      else box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом телефоне сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
+      else box.append(el('p', 'drawer-foot', `Нажмите на плитку — описание. Удержите и перетащите — поставить на нужное место.${full ? ` Все места заняты: на этом экране сюда ${plural(slots, 'помещается', 'помещаются', 'помещается')} ${slots}. Новую плитку положите на ту, которую она заменит.` : ''}`));
 
       // поле — копия поля «Боя»: та же рамка, тот же знак в углу (без нажатия)
       const field = el('section', k === 'cls' ? 'ft-field is-cls ft-pick-field' : `ft-field is-${k} ft-pick-field`);
@@ -910,7 +921,7 @@ function turnSheet(ctx, note, after) {
         // «Начать бой» прямо здесь (Алексей 2026-12-14: «чтобы можно было и там, и тут»): то же, что второе нажатие на вкладку
         box.append(startBtn(() => toggleFight(ctx)));
         say(box, 'Когда мастер объявит бой, нажмите «Начать бой» здесь или ещё раз «Бой» в нижнем ряду: лист начнёт считать ход, вкладка станет красной. Ещё одно нажатие на «Бой» внизу закончит бой.');
-        say(box, 'Кубик инициативы сам не бросается: если бросаете сами, он в левой шторке. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
+        say(box, 'Кубик инициативы сам не бросается: если бросаете сами, ' + byScreen('он в левой шторке', 'он на странице бросков') + '. В свой ход у вас есть действие, бонусное действие (если умение или заклинание его даёт) и передвижение; реакция одна на раунд и возвращается в начале вашего хода.');
         return;
       }
       if (ts.me) {
@@ -969,7 +980,7 @@ function helpSheet(ctx) {
       ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],
       ['Отменить шаг', 'стрелка «↶» наверху', 'Возвращает последний шаг. Выпавшее на кубиках не отменяется.'],
       ['Нижний ряд', 'звезда, три кнопки, луна', 'Тот же, что на «Персонаже». Звезда: вдохновение от мастера. «Де/бафф»: что на вас наложили другие, помощь или вред. «Состояния»: отравлен, сбит с ног и другие. «Запасы»: кости хитов и всё, что возвращает отдых. Луна: отдых.'],
-      ['Вкладки внизу', 'как переходить и переставлять', BAR],
+      ...barHelp(ctx),
     ]),
   });
 }
@@ -2114,7 +2125,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
   }
   // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)
   if (f === 'comp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
-  if (isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
+  if (no.need.dmg || no.need.spells || isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (f === 'slots' && no.need.sum) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   const wrap = el('div', 'ft-types');
@@ -4938,6 +4949,12 @@ export function fitFields(side, f, ui) {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
     delete side.dataset.fit;
     side.style.removeProperty('--ft-grow');
+    if (wide()) {
+      // плиток в ряд столько, сколько входит в страницу: у всех полей поровну
+      const n = wideCols(f.action.grid);
+      side.style.setProperty('--ft-cols', String(n));
+      for (const b of blocks) b.cols = n;
+    }
     fill(f.action, f.action.picked ? need(f.action) : Math.min(3, need(f.action)));
     for (const b of [f.bonus, f.reaction]) fill(b, b.picked ? need(b) : 1);
     if (cls) fill(cls, need(cls));
@@ -4989,7 +5006,7 @@ export function fitFields(side, f, ui) {
     cls?.top?.(cls.all);
     const clsPad = cls ? h(cls.field) - rowsH(cls.shown || 0, cls.cols) : 0;
     cls?.top?.(cls.items.slice(0, cls.shown || 0));
-    const fieldH = (/** @type {number} */ n, cols = 2) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
+    const fieldH = (/** @type {number} */ n, cols = f.shared ? 2 : f.action.cols) => (n ? pad + rowsH(n, cols) : EMPTY_FIELD);
     const pair = f.pair || f.bonus.field, line = gap(side);
     const box = getComputedStyle(side), kids = [...side.children];
     const all = kids.length ? kids[kids.length - 1].getBoundingClientRect().bottom - kids[0].getBoundingClientRect().top : 0;
@@ -5003,7 +5020,7 @@ export function fitFields(side, f, ui) {
         const of = (/** @type {Field} */ x) => (x === b ? n : Math.min(min(x), floor(x) * x.cols));
         const nb = b === f.bonus ? n : min(f.bonus), nr = b === f.reaction ? n : min(f.reaction);
         // бонусное и реакция делят строку, пока у каждого не больше одной плитки (fieldsOf)
-        const two = nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
+        const two = !wide() && nb <= 1 && nr <= 1 ? Math.max(fieldH(nb, 1), fieldH(nr, 1)) : fieldH(of(f.bonus)) + fieldH(of(f.reaction)) + line;
         return fieldH(of(f.action)) + two + (cls ? clsPad + rowsH(of(cls), cls.cols) : 0) <= free;
       };
       let n = Math.max(1, b.shown || 0);

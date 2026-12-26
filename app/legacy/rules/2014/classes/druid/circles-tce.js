@@ -139,8 +139,8 @@ export const circleOfWildfire = {
             id: 'cauterizing-flames', n: 'Прижигающее пламя', en: 'Cauterizing Flames',
             res: [{ id: 'cauterizing-flames', n: 'Прижигающее пламя', max: 'pb', on: 'long' }],
             acts: [
-                { id: 'cauterizing-flames-heal', n: 'Пламя лечит', cost: 'reaction', when: 'enter-flame', range: 120, pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1, self: true }, heal: '2d10 + mod.wis' },
-                { id: 'cauterizing-flames-burn', n: 'Пламя жжёт', cost: 'reaction', when: 'enter-flame', range: 120, pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1 }, dmg: [{ d: '2d10 + mod.wis', t: 'fire' }] },
+                { id: 'cauterizing-flames-heal', n: 'Пламя лечит', cost: 'reaction', when: 'enter-flame', pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1, self: true }, heal: '2d10 + mod.wis' },
+                { id: 'cauterizing-flames-burn', n: 'Пламя жжёт', cost: 'reaction', when: 'enter-flame', pay: [{ res: 'cauterizing-flames' }], tgt: { n: 1 }, dmg: [{ d: '2d10 + mod.wis', t: 'fire' }] },
             ],
             note: 'пламя появляется само, когда в 30 футах от вас или духа умирает Маленькое или крупнее существо; держится минуту',
         },

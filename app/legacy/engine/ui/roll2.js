@@ -7,6 +7,7 @@ import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp 
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
+import { diceWay } from './dice-way.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './buttons.js';
 import { advSwitch } from './kit.js';
 import { plural } from './words.js';
@@ -25,8 +26,9 @@ export const RAYS = new WeakMap();
 const WIDE = 0.56;
 const RES_H = 108;
 const ROWS_H = 58;
-const FLY_MS = 420;
 const LEAVE_MS = 260;
+const RUN_MS = 1100;
+const LEAVING = ['is-leaving', 'is-run', 'is-fade', 'is-bare'];
 let lastPt = (null);
 if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', (e) => { lastPt = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
@@ -91,6 +93,7 @@ export function mountRoll2(app, opts = {}) {
     let t3 = null;
     let broken = false;
     let open = false;
+    let shut = 0;
     let landed = false;
     let turn = 0;
     let cur = (null);
@@ -384,7 +387,6 @@ export function mountRoll2(app, opts = {}) {
                     footSet('close');
                 }
                 else if (turn === t0 && open) {
-                    flyRows();
                     close();
                     (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
                 }
@@ -406,25 +408,37 @@ export function mountRoll2(app, opts = {}) {
         use = null;
         mo === null || mo === void 0 ? void 0 : mo.disconnect();
         quit.hidden = true;
-        layer.classList.remove('is-open');
-        if (!calm())
+        const run = diceWay() === 'run' && !calm() && !!t3 && !t3.lost;
+        const my = ++shut;
+        layer.classList.add('is-leaving', run ? 'is-run' : 'is-fade');
+        if (run) {
+            layer.classList.remove('is-open');
             panel.animate([{ transform: panel.style.transform || 'translateY(0)' }, { transform: `translateY(${panel.offsetHeight + 20}px)` }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
-        layer.classList.add('is-leaving');
-        t3 === null || t3 === void 0 ? void 0 : t3.gather(0.22);
-        layer.classList.add('is-gone');
+            t3 === null || t3 === void 0 ? void 0 : t3.scatter();
+        }
         setTimeout(() => { if (!open)
             app.classList.remove('has-roll3'); }, LEAVE_MS + 120);
-        setTimeout(() => {
-            if (open)
+        const end = () => {
+            if (open || my !== shut)
                 return;
             layer.hidden = true;
-            layer.classList.remove('is-leaving', 'is-gone', 'is-fold', 'is-hold');
+            layer.classList.remove(...LEAVING);
+            t3 === null || t3 === void 0 ? void 0 : t3.clear();
+        };
+        setTimeout(() => {
+            if (open || my !== shut)
+                return;
+            layer.classList.remove('is-open', 'is-fold', 'is-hold');
+            layer.classList.add('is-bare');
             panel.getAnimations().forEach((a) => a.cancel());
             panel.style.transform = '';
             ghost === null || ghost === void 0 ? void 0 : ghost.remove();
             useClear();
-            t3 === null || t3 === void 0 ? void 0 : t3.clear();
+            if (!run)
+                end();
         }, LEAVE_MS);
+        if (run)
+            setTimeout(end, RUN_MS);
     };
     function useClear() {
         if (use)
@@ -694,52 +708,8 @@ export function mountRoll2(app, opts = {}) {
         var _a;
         if (!open || !landed)
             return;
-        flyRows();
         close();
         (_a = opts.done) === null || _a === void 0 ? void 0 : _a.call(opts);
-    }
-    function flyRows() {
-        if (matchMedia === null || matchMedia === void 0 ? void 0 : matchMedia('(prefers-reduced-motion: reduce)').matches)
-            return;
-        const ar = app.getBoundingClientRect();
-        for (const row of ([...stage.querySelectorAll('[data-ids]')])) {
-            const ids = (row.dataset.ids || '').split(' ').filter(Boolean);
-            const v = (row.matches('.r2-v') ? row : row.querySelector('.r2-v'));
-            if (!v || !ids.length)
-                continue;
-            const to = (ids.map((id) => app.querySelector(`[data-roll-at~="${id}"]`)).find(Boolean) || null);
-            if (!to || to.closest('[hidden], [inert]'))
-                continue;
-            const a = v.getBoundingClientRect();
-            const b = to.getBoundingClientRect();
-            if (!b.height || b.bottom < ar.top || b.top > ar.bottom)
-                continue;
-            const fly = (v.cloneNode(true));
-            fly.className = 'tray-fly';
-            fly.textContent = to.textContent;
-            const cs = getComputedStyle(to);
-            Object.assign(fly.style, {
-                left: `${b.left - ar.left}px`, top: `${b.top - ar.top}px`, width: `${b.width}px`, height: `${b.height}px`,
-                font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
-            });
-            app.append(fly);
-            (globalThis).APP_TRAY_FLOWN = ((globalThis).APP_TRAY_FLOWN || 0) + 1;
-            const k = a.height / b.height || 1;
-            const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-            const dy = a.top + a.height / 2 - (b.top + b.height / 2);
-            to.style.visibility = 'hidden';
-            v.style.visibility = 'hidden';
-            const an = fly.animate([
-                { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 },
-                { transform: `translate(${dx * 0.85}px, ${dy * 0.85 - 6}px) scale(${k * 1.04})`, opacity: 1, offset: 0.18 },
-                { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-            ], { duration: FLY_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-            const land = () => {
-                to.style.visibility = '';
-                fly.remove();
-            };
-            an.finished.then(land, land);
-        }
     }
     const local = (e) => {
         const r = cv.getBoundingClientRect();
@@ -1448,7 +1418,9 @@ export function mountRoll2(app, opts = {}) {
             layer.classList.remove('is-fold');
             panel.style.transform = '';
         }
-        layer.classList.remove('is-leaving', 'is-gone');
+        layer.classList.remove(...LEAVING);
+        if (!open)
+            layer.classList.remove('is-open');
         if (!open) {
             open = true;
             app.classList.add('has-roll3');

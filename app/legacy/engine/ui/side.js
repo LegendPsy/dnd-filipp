@@ -108,8 +108,9 @@ export function mountSide(app, ctx) {
     let open = false;
     const clearOut = () => { result.replaceChildren(); offer.replaceChildren(); float.classList.remove('is-on'); };
     let played = false;
+    let docked = false;
     const close = () => {
-        if (!open)
+        if (!open || docked)
             return;
         open = false;
         if (played) {
@@ -148,8 +149,32 @@ export function mountSide(app, ctx) {
         body.replaceChildren();
         clearOut();
     };
+    const dock = (on) => {
+        if (on) {
+            docked = true;
+            open = true;
+            peeked = false;
+            played = false;
+            layer.hidden = false;
+            layer.classList.add('is-open', 'is-docked');
+            app.classList.remove('is-side-open');
+            draw();
+            layout();
+            return;
+        }
+        if (!docked)
+            return;
+        docked = false;
+        open = false;
+        layer.classList.remove('is-open', 'is-docked');
+        layer.hidden = true;
+        body.replaceChildren();
+        clearOut();
+    };
     const show = () => {
         var _a;
+        if (docked)
+            return;
         if (peeked) {
             peeked = false;
             open = true;
@@ -468,5 +493,5 @@ export function mountSide(app, ctx) {
         if (at)
             body.scrollTop = at;
     }
-    return { open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep };
+    return { open: show, close, dock, get docked() { return docked; }, get isOpen() { return open; }, panel, dim, prep, unprep };
 }

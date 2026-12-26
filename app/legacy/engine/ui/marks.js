@@ -48,6 +48,7 @@ function glyph(id) {
     return svg;
 }
 export function concSign() { return glyph('conc'); }
+export const dmgSign = (type) => glyph(SVG[type] ? type : 'roll');
 function costGlyph(k) {
     const i = document.createElement('i');
     i.className = 'cost cost-' + k;

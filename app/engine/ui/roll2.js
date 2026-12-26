@@ -29,6 +29,7 @@ import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp 
 import { explainRoll, explainShort } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
+import { diceWay } from './dice-way.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './buttons.js';
 import { advSwitch } from './kit.js';
 import { plural } from './words.js';
@@ -68,9 +69,11 @@ const WIDE = 0.56;
 /** высота итога: число, смысл и строка «из чего» под одним броском; «Всего» под строками урона */
 const RES_H = 108;
 const ROWS_H = 58;
-/** полёт числа на его место в листе; уход стекла (мс) */
-const FLY_MS = 420;
 const LEAVE_MS = 260;
+/** За сколько последний кубик укатывается за край экрана («Разбегаются»). */
+const RUN_MS = 1100;
+/** Знаки уходящего окна. */
+const LEAVING = ['is-leaving', 'is-run', 'is-fade', 'is-bare'];
 
 /** Где палец нажал в последний раз (точка, из-под которой вылетает кубик). */
 let lastPt = /** @type {{x: number, y: number, t: number} | null} */ (null);
@@ -172,7 +175,7 @@ export function mountRoll2(app, opts = {}) {
   const quit = el('div', 'r2-quit');
   quit.hidden = true;
   layer.append(veil, pool, ui, cv, quit);
-  // пока бросок на стекле, его число в листе под ним спрятано; уходя, число переезжает туда (flyRows)
+  // пока бросок на стекле, его число в листе под ним спрятано; окно закрыли — оно на месте
   const hideSt = document.createElement('style');
   /** @param {any[]} rolls */
   const hideNums = (rolls) => {
@@ -187,6 +190,8 @@ export function mountRoll2(app, opts = {}) {
   let t3 = null;
   let broken = false;
   let open = false;
+  /** которое по счёту закрытие: прежнее, ещё не доигравшее, не прячет новое окно */
+  let shut = 0;
   let landed = false;
   let turn = 0;
   /** бросок на стекле: команда и что к нему применено (sheet.js) */
@@ -524,7 +529,7 @@ export function mountRoll2(app, opts = {}) {
         a.go();
         // ответ начал новый бросок — кубики летят на это же стекло; нет — стекло уходит, число едет в лист.
         // «Мимо» с умениями «после промаха» (more … stay) оставляет бросок: их плитки на панели, внизу «Готово»
-        if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { flyRows(); close(); opts.done?.(); }
+        if (turn === t0 && open && keep) { keep = false; footSet('close'); } else if (turn === t0 && open) { close(); opts.done?.(); }
       }));
     }
     // пока кубик летит, кнопки ждут и выглядят ждущими: яркая кнопка, которая не отвечает, читается как зависание
@@ -543,25 +548,36 @@ export function mountRoll2(app, opts = {}) {
     use = null;
     mo?.disconnect();
     quit.hidden = true;
-    layer.classList.remove('is-open');
-    if (!calm()) panel.animate([{ transform: panel.style.transform || 'translateY(0)' }, { transform: `translateY(${panel.offsetHeight + 20}px)` }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+    // как уходит (dice-way.js). Рисовать нечем или движение на телефоне выключено: просто тает
+    const run = diceWay() === 'run' && !calm() && !!t3 && !t3.lost;
+    const my = ++shut;
     // пока стекло уходит, лист под ним уже слушает палец
-    layer.classList.add('is-leaving');
-    // Рука сгребает кубики за нижний край экрана, пока уходит стекло: окна нет — кубиков нет. Что бы ни было
-    // с видеокартой, холст гаснет вслед за стеклом сам (is-gone в sheet.css): застывшего кадра поверх листа не останется
-    t3?.gather(0.22);
-    layer.classList.add('is-gone');
+    layer.classList.add('is-leaving', run ? 'is-run' : 'is-fade');
+    if (run) {
+      // карточку рука уносит вниз, стекло и число тают, кубики раскатываются за край экрана
+      layer.classList.remove('is-open');
+      panel.animate([{ transform: panel.style.transform || 'translateY(0)' }, { transform: `translateY(${panel.offsetHeight + 20}px)` }], { duration: 200, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+      t3?.scatter();
+    }
     setTimeout(() => { if (!open) app.classList.remove('has-roll3'); }, LEAVE_MS + 120);
-    setTimeout(() => {
-      if (open) return;
+    const end = () => {
+      if (open || my !== shut) return;
       layer.hidden = true;
-      layer.classList.remove('is-leaving', 'is-gone', 'is-fold', 'is-hold');
+      layer.classList.remove(...LEAVING);
+      t3?.clear();
+    };
+    setTimeout(() => {
+      if (open || my !== shut) return;
+      // is-bare: карточки и числа на экране уже нет, докатываются одни кубики
+      layer.classList.remove('is-open', 'is-fold', 'is-hold');
+      layer.classList.add('is-bare');
       panel.getAnimations().forEach((a) => a.cancel());
       panel.style.transform = '';
       ghost?.remove();
       useClear();
-      t3?.clear();
+      if (!run) end();
     }, LEAVE_MS);
+    if (run) setTimeout(end, RUN_MS);
   };
 
   // ───────────── окно применения ─────────────
@@ -804,55 +820,11 @@ export function mountRoll2(app, opts = {}) {
     }, true);
   }
 
-  /** «Готово»: число переезжает на своё место в листе, кубики и стекло уходят. */
+  /** «Готово»: окно и кубики уходят, число уже стоит на своём месте в листе. */
   function leave() {
     if (!open || !landed) return;
-    flyRows();
     close();
     opts.done?.();
-  }
-
-  /** Числа итога переезжают на свои места в листе (если они там есть и видны). */
-  function flyRows() {
-    if (matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const ar = app.getBoundingClientRect();
-    for (const row of /** @type {HTMLElement[]} */ ([...stage.querySelectorAll('[data-ids]')])) {
-      const ids = (row.dataset.ids || '').split(' ').filter(Boolean);
-      const v = /** @type {HTMLElement|null} */ (row.matches('.r2-v') ? row : row.querySelector('.r2-v'));
-      if (!v || !ids.length) continue;
-      const to = /** @type {HTMLElement|null} */ (ids.map((id) => app.querySelector(`[data-roll-at~="${id}"]`)).find(Boolean) || null);
-      if (!to || to.closest('[hidden], [inert]')) continue;
-      const a = v.getBoundingClientRect();
-      const b = to.getBoundingClientRect();
-      if (!b.height || b.bottom < ar.top || b.top > ar.bottom) continue;
-      const fly = /** @type {HTMLElement} */ (v.cloneNode(true));
-      fly.className = 'tray-fly';
-      fly.textContent = to.textContent;
-      const cs = getComputedStyle(to);
-      Object.assign(fly.style, {
-        left: `${b.left - ar.left}px`, top: `${b.top - ar.top}px`, width: `${b.width}px`, height: `${b.height}px`,
-        font: cs.font, color: cs.color, lineHeight: cs.lineHeight, textAlign: cs.textAlign,
-      });
-      app.append(fly);
-      // для проверок: сколько раз число переехало в лист
-      /** @type {any} */ (globalThis).APP_TRAY_FLOWN = (/** @type {any} */ (globalThis).APP_TRAY_FLOWN || 0) + 1;
-      const k = a.height / b.height || 1;
-      const dx = a.left + a.width / 2 - (b.left + b.width / 2);
-      const dy = a.top + a.height / 2 - (b.top + b.height / 2);
-      to.style.visibility = 'hidden';
-      v.style.visibility = 'hidden';
-      // поднять со стекла (чуть крупнее), перенести, опустить на место без отскока: скорость у места — ноль
-      const an = fly.animate([
-        { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1 },
-        { transform: `translate(${dx * 0.85}px, ${dy * 0.85 - 6}px) scale(${k * 1.04})`, opacity: 1, offset: 0.18 },
-        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-      ], { duration: FLY_MS, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
-      const land = () => {
-        to.style.visibility = '';
-        fly.remove();
-      };
-      an.finished.then(land, land);
-    }
   }
 
   // ───────────── палец: в режиме «бросаю сам» кубик в руке ведёт поле над панелью ─────────────
@@ -1580,7 +1552,8 @@ export function mountRoll2(app, opts = {}) {
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why', 'is-landed');
     if (!open) { panel.getAnimations().forEach((a) => a.cancel()); layer.classList.remove('is-fold'); panel.style.transform = ''; }
-    layer.classList.remove('is-leaving', 'is-gone');
+    layer.classList.remove(...LEAVING);
+    if (!open) layer.classList.remove('is-open');
     if (!open) {
       open = true;
       app.classList.add('has-roll3');
@@ -1657,7 +1630,7 @@ export function mountRoll2(app, opts = {}) {
     quietSet(false);
     const R = rays();
     if (R && rayHit()) R.word = cur.adv ?? cur.cmd.adv ?? 0;
-    // сколько раз кубики легли: проверка ждёт именно новый итог, а не прежний (как APP_TRAY_FLOWN у перелётов)
+    // сколько раз кубики легли: проверка ждёт именно новый итог, а не прежний
     /** @type {any} */ (globalThis).APP_ROLL2_LANDS = (/** @type {any} */ (globalThis).APP_ROLL2_LANDS || 0) + 1;
     undo = null;
     curRolls = rolls;

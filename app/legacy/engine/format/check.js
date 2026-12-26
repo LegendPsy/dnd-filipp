@@ -1097,7 +1097,9 @@ function act(r, path, a, ctx) {
     }
     if (a.first !== undefined && !['free', 'only', 'cast'].includes(a.first))
         r.add(path + '.first', "'free', 'only' или 'cast'");
-    if (a.hurts !== undefined && shape(r, path + '.hurts', a.hurts, ['d', 't'], [])) {
+    if (a.hurts !== undefined && shape(r, path + '.hurts', a.hurts, ['d', 't'], ['half'])) {
+        if (a.hurts.half !== undefined && a.hurts.half !== true)
+            r.add(path + '.hurts.half', 'только true: спасбросок удался, урона вдвое меньше');
         num(r, path + '.hurts.d', a.hurts.d, ctx);
         oneOf(r, path + '.hurts.t', a.hurts.t, D.DAMAGE, 'вид урона');
     }
@@ -1306,8 +1308,15 @@ function act(r, path, a, ctx) {
         const lv = (v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
         if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl))
             r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
+        for (const k of ['check', 'keep', 'time', 'again', 'bySlot'])
+            if ((st === null || st === void 0 ? void 0 : st[k]) !== undefined && st[k] !== true)
+                r.add(`${path}.store.${k}`, 'только true');
+        if ((st === null || st === void 0 ? void 0 : st.cls) !== undefined && !(Array.isArray(st.cls) && st.cls.length && st.cls.every((x) => typeof x === 'string')))
+            r.add(path + '.store.cls', 'классы, из чьих списков заклинание');
+        if ((st === null || st === void 0 ? void 0 : st.bySlot) && !(a.pay || []).some((p) => p.slot !== undefined))
+            r.add(path + '.store.bySlot', 'накладывают ячейкой: нужен pay со slot');
         for (const k of Object.keys(st || {}))
-            if (!['max', 'min', 'lvl', 'check', 'keep', 'time'].includes(k))
+            if (!['max', 'min', 'lvl', 'check', 'keep', 'time', 'cls', 'again', 'bySlot'].includes(k))
                 r.add(path + '.store', `лишнее поле ${k}`);
     }
     if (a.scroll !== undefined) {
@@ -2159,7 +2168,7 @@ function spellRec(r, s, ctx) {
         oneOf(r, path + '.grant.only', s.grant.only, GRANT_ONLY, 'какими атаками');
     }
 }
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'charges', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'charges', 'when', 'near', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
 function itemRec(r, x, ctx) {
     var _a;
     const path = `item ${x.id}`;
@@ -2329,6 +2338,8 @@ function itemRec(r, x, ctx) {
     }
     if (x.when !== undefined)
         oneOf(r, path + '.when', x.when, ['worn', 'held', 'attuned', 'carried'], 'когда работает');
+    if (x.near !== undefined && !(x.when === 'held' && Array.isArray(x.near) && x.near.length && x.near.every((k) => [...(x.mods || []).map((m) => m.k), ...(x.acts || []).map((a) => a.id)].includes(k))))
+        r.add(path + '.near', "ключи изменений или id кнопок этой вещи, при when: 'held'");
     if (x.mods !== undefined) {
         mods(r, path + '.mods', x.mods, ctx);
         if (x.when === undefined)

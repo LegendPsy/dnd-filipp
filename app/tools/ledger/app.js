@@ -4,6 +4,8 @@
 import { createHash } from 'node:crypto';
 import { featureText, anyText, pickText } from '../../texts/ru/describe.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+import { itemText } from '../../texts/ru/items/index.js';
+import { backgroundTexts } from '../../texts/ru/backgrounds/index.js';
 
 /**
  * @typedef {{key: string, sec: string, kind: string, rec: any, text: any, en: string, book: string, page?: number,
@@ -88,8 +90,8 @@ export const appRows = (R) => {
     for (const s of subs || []) add(`race:${r.id}/${s.id}`, 'races', 'subrace', s, texts(s), { parent: r });
   }
   for (const f of R.feats) add(`feat:${f.id}`, 'feats', 'feat', f, featureText({ id: f.id, kind: 'feat' }));
-  for (const b of R.backgrounds) add(`bg:${b.id}`, 'backgrounds', 'background', b, [anyText(b.id), (b.feats || []).map((/** @type {any} */ f) => featureText({ id: f.id, kind: 'bg' }))]);
-  for (const i of R.items) add(`item:${i.id}`, itemSection(i), 'item', i, anyText(i.id));
+  for (const b of R.backgrounds) add(`bg:${b.id}`, 'backgrounds', 'background', b, [backgroundTexts[b.id] || anyText(b.id), (b.feats || []).map((/** @type {any} */ f) => featureText({ id: f.id, kind: 'bg' }))]);
+  for (const i of R.items) add(`item:${i.id}`, itemSection(i), 'item', i, itemText(i.id) || anyText(i.id)); // «Щит» и «Пронзатель» есть и среди заклинаний, и среди черт
   for (const c of R.creatures) add(`creature:${c.id}`, 'creatures', 'creature', c, null);
   for (const c of R.conditions) add(`cond:${c.id}`, 'rules', 'condition', c, anyText(c.id));
   for (const c of R.common) add(`common:${c.id}`, 'rules', 'common', c, anyText(c.id));

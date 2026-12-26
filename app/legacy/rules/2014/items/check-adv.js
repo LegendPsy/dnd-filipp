@@ -11,7 +11,7 @@ put('abracadabrus', { magic: { charges: { max: 20, on: 'dawn', back: '1d20', las
     put(id, { when: 'attuned', mods: [{ k: 'skill.persuasion', v: 5, if: 'vs:barter' }], acts: [
             act(id, 'Оценить душу', 'free', 'открыли книгу в 10 футах от существа с душой. Провал — в книге его самое сильное желание и цена его души; успех — вопросительный знак, и больше его не оценить', { save: { ab: 'wis', dc: 22 } }),
             act(id, 'Пусть говорит книга', 'action', 'минуту за вас торгуется книга: +12 к Убеждению и преимущество. Потом вы становитесь жаднее и злее, а если вы не злой, получаете урон', { roll: '1d20 + 12', eff: { dur: '1 min', mods: [{ k: 'adv.skill-persuasion' }], acts: [
-                        { id: `${id}-toll`, n: 'Расплата за торг', cost: 'free', dmg: [{ d: '6d6', t: 'necro' }], note: 'минута прошла, а ваше мировоззрение не злое: этот урон получаете вы' },
+                        { id: `${id}-toll`, n: 'Расплата за торг', cost: 'free', tgt: { self: 'only' }, hurts: { d: '6d6', t: 'necro' }, note: 'минута прошла, а ваше мировоззрение не злое: этот урон получаете вы' },
                     ] } }),
         ] });
 }
@@ -59,8 +59,7 @@ add('blood-spear', 'Напиться крови', 'free', 'удар этим к�
             { id: `${id}-cast-circle-of-death`, cost: 'action', spell: 'circle-of-death', dc: 20, use: DAWN, note: 'потом бросьте к6: 6 — свойство не потрачено' },
             act(id, 'Изучить книгу: что выросло', 'special', 'после 80 часов чтения, один раз: одна характеристика +2, до 24, и на теле знак тьмы', { eff: { dur: 'disp', ask: 'какая характеристика растёт?', pick: AB.map(([a, n]) => ({ id: a, n: `${n} +2`, mods: [{ k: `ab.${a}`, v: 2 }, { k: `ab.${a}.cap`, v: 24 }] })), mods: [{ k: 'adv.skill-persuasion', if: 'vs:evil' }, { k: 'adv.skill-intimidation', if: 'vs:not-evil' }] } }),
             act(id, 'Изучить книгу: что убыло', 'special', 'вместе с прочтением: другая характеристика −2, не ниже 3', { eff: { dur: 'disp', ask: 'какая характеристика убывает?', pick: AB.map(([a, n]) => ({ id: a, n: `${n} −2`, mods: [{ k: `ab.${a}`, v: -2 }] })) } }),
-            act(id, 'Тёмная речь: урон врагам', 'action', 'книга при себе: каждое не злое существо в 15 футах получает урон. Вам за это 1к12, бросьте кнопкой рядом', { dmg: [{ d: '3d6', t: 'psy' }] }),
-            act(id, 'Тёмная речь: урон вам', 'free', 'цена Тёмной речи: этот урон получаете вы', { dmg: [{ d: '1d12', t: 'psy' }] }),
+            act(id, 'Тёмная речь', 'action', 'книга при себе: каждое не злое существо в 15 футах получает урон. Вам за это 1к12: хиты уменьшатся сами', { dmg: [{ d: '3d6', t: 'psy' }], hurts: { d: '1d12', t: 'psy' } }),
             act(id, 'Тёмное знание', 'free', 'проверка Интеллекта, чтобы вспомнить что-то о зле: бонус мастерства удваивается', { roll: '1d20 + mod.int + 2 * pb' }),
         ] });
     fix(id, 'cast-dominate-monster', { note: 'держа книгу, только на злую цель' });
@@ -125,6 +124,7 @@ for (const [k, n, note, more] of ([
             act(id, 'Коснуться додекаэдра', 'free', 'выпало 11–12, и вы коснулись кубика первым: временные хиты на час', { thp: '1d10', tgt: { self: 'only' } }),
         ] });
 }
+put('draakhorn', { when: 'held' });
 add('draakhorn', 'Протрубить', 'action', 'рог держат двое Средних или один Большой, трубит третий: каждый, кто впервые за ход вошёл в конус перед рогом или начал там ход. Провал — ещё и сбит с ног', { area: { shape: 'cone', size: 150 }, save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '6d8', t: 'snd' }], cond: [{ id: 'prone' }] });
 fix('dragongleam', 'cast-daylight', { use: undefined, pay: CH });
 fix('dragonstaff-of-ahghairon', 'cast-command', { note: 'у дракона помеха на спасбросок' });
@@ -188,7 +188,7 @@ fix('gurts-greataxe', 'cast-heat-metal', { note: 'урон холодом, а н
 put('hell-hound-cloak', { when: 'worn' });
 add('hell-hound-cloak', 'Стать адским псом', 'action', 'вы превращаетесь в адского пса, как от «Превращения». Вернуться можно бонусным действием. С шестого раза — спасбросок Харизмы Сл 15, иначе сами вернуться не сможете', { eff: { dur: '1 h', quit: 'bonus' } });
 fix('helm-of-devil-command', 'cast-dominate-monster', { note: 'только на дьяволов. Все заряды вернутся через сутки после того, как потрачен последний' });
-add('heretic', 'Лишить веры', 'free', 'провал — цель парализована до начала вашего следующего хода; у небожителей помеха на спасбросок. Раз в ход', { when: 'my-hit', if: 'with:heretic', use: { n: 1, on: 'turn' }, pay: CH, save: { ab: 'con', dc: 17 }, cond: [{ id: 'paralyzed', dur: '1 round' }] });
+add('heretic', 'Лишить веры', 'free', 'провал — цель парализована до начала вашего следующего хода; у небожителей помеха на спасбросок. Раз в ход', { when: 'my-hit', if: 'with:heretic', use: { n: 1, on: 'each-turn' }, pay: CH, save: { ab: 'con', dc: 17 }, cond: [{ id: 'paralyzed', dur: '1 round' }] });
 put('heretic', { magic: { attune: 'не добрым существом' } });
 for (const s of ['detect-evil-and-good', 'fly', 'true-seeing'])
     fix('heretic', `cast-${s}`, { dc: undefined });
@@ -217,7 +217,8 @@ for (const s of ['fog-cloud', 'gust-of-wind', 'web'])
     fix('iggwilvs-horn', `cast-${s}`, { pay: undefined, use: DAWN, dc: 13 });
 put('infernal-puzzle-box', { when: 'carried', acts: [
         act('infernal-puzzle-box', 'Разгадать шкатулку', 'special', 'час держите её и ищете секрет: Сл 30. Провал на 5 и больше — нажмите «Кара шкатулки»', { check: { skill: 'investigation' } }),
-        act('infernal-puzzle-box', 'Кара шкатулки', 'free', 'провалили проверку на 5 и больше: урон получаете вы', { save: { ab: 'wis', dc: 18, half: true }, dmg: [{ d: '12d6', t: 'psy' }] }),
+        act('infernal-puzzle-box', 'Кара шкатулки: провал', 'free', 'провалили проверку на 5 и больше: ваш спасбросок Мудрости Сл 18. Провал — весь урон вам', { tgt: { self: 'only' }, hurts: { d: '12d6', t: 'psy' } }),
+        act('infernal-puzzle-box', 'Кара шкатулки: успех', 'free', 'тот же спасбросок Мудрости Сл 18 удался — половина урона вам', { tgt: { self: 'only' }, hurts: { d: '12d6', t: 'psy', half: true } }),
     ] });
 add('ingot-of-the-skold-rune', 'Щитовая связь', 'bonus', 'видимое существо, кроме вас: до конца вашего следующего хода любой урон по нему становится 1, а половину остального получаете вы, и уменьшить её нельзя', { range: 30, use: { n: 1, on: ['short', 'long'] }, eff: { dur: 'next-turn-end' } });
 gift('ingot-of-the-skold-rune', 'щит или двуручное рукопашное оружие');
@@ -266,7 +267,7 @@ fix('medal-of-the-wetlands', 'b1', { eff: { dur: '1 h' } });
 fix('mindblasting-cap', 'l1', { area: { shape: 'cone', size: 60 }, cond: [{ id: 'stunned', dur: '1 min' }] });
 fix('mirror-of-reflected-pasts', 'b1', { cond: [{ id: 'paralyzed' }] });
 put('mudslick-tower', { when: 'carried' });
-add('nether-scroll-of-azumar', 'Свиток не дался', 'free', 'провалили проверку Сл 25: урон получаете вы, новая попытка ещё через 30 дней', { dmg: [{ d: '16d10', t: 'psy' }] });
+add('nether-scroll-of-azumar', 'Свиток не дался', 'free', 'провалили проверку Сл 25: урон получаете вы, новая попытка ещё через 30 дней', { tgt: { self: 'only' }, hurts: { d: '16d10', t: 'psy' } });
 add('opal-of-the-ild-rune', 'Зажечь или погасить', 'action', 'в 10 футах: поджечь горючий предмет, круг до фута, или погасить открытое пламя, сколько захотите');
 gift('opal-of-the-ild-rune', 'оружие или доспех');
 fix('orb-of-the-stein-rune', 'cast-meld-into-stone', { cost: 'bonus', dc: undefined });
@@ -333,7 +334,7 @@ fix('rod-of-the-vonindod', 'cast-locate-object', { note: 'золото, сере
             act(id, 'Кислотная линия', 'action', 'все на линии', { area: { shape: 'line', size: 60, w: 5 }, pay: nine, save: { ab: 'dex', dc: 18, half: true }, dmg: [{ d: '12d8', t: 'acid' }] }),
             act(id, 'Конус холода', 'action', 'все в конусе', { area: { shape: 'cone', size: 60 }, pay: nine, save: { ab: 'con', dc: 19, half: true }, dmg: [{ d: '12d8', t: 'cold' }] }),
             act(id, 'Линия молнии', 'action', 'все на линии', { area: { shape: 'line', size: 90, w: 5 }, pay: nine, save: { ab: 'dex', dc: 19, half: true }, dmg: [{ d: '12d10', t: 'elec' }] }),
-            act(id, 'Плата владыке', 'free', 'жезл взял своё: этот урон получаете вы', { dmg: [{ d: '2d12', t: 'necro' }] }),
+            act(id, 'Плата владыке', 'free', 'жезл взял своё: этот урон получаете вы', { tgt: { self: 'only' }, hurts: { d: '2d12', t: 'necro' } }),
         ],
     });
 }
@@ -343,7 +344,8 @@ put('sages-mirror', { when: 'held' });
 for (const s of ['find-the-path', 'legend-lore'])
     fix('sages-mirror', `cast-${s}`, { cost: 'action' });
 put('scorpion-armor', { when: 'worn', base: { cat: 'armor', of: ['plate-armor'] }, mods: [{ k: 'init', v: 5 }, { k: 'stealth.armor' }], acts: [
-        act('scorpion-armor', 'Жало доспеха', 'free', 'надели или сняли доспех: урон получаете вы', { save: { ab: 'con', dc: 15, half: true }, dmg: [{ d: '10d10 + 45', t: 'poi' }] }),
+        act('scorpion-armor', 'Жало доспеха: провал', 'free', 'надели или сняли доспех: ваш спасбросок Телосложения Сл 15. Провал — весь урон вам', { tgt: { self: 'only' }, hurts: { d: '10d10 + 45', t: 'poi' } }),
+        act('scorpion-armor', 'Жало доспеха: успех', 'free', 'тот же спасбросок Телосложения Сл 15 удался — половина урона вам', { tgt: { self: 'only' }, hurts: { d: '10d10 + 45', t: 'poi', half: true } }),
     ] });
 {
     const id = 'scourge-of-shadow';
@@ -364,8 +366,8 @@ put('scorpion-armor', { when: 'worn', base: { cat: 'armor', of: ['plate-armor'] 
 for (const g of ['black-sapphire', 'diamond', 'jacinth', 'rainbow-pearl', 'ruby']) {
     const id = `shard-solitaire-${g}`;
     put(id, { when: 'carried', acts: [
-            act(id, 'Шаг сквозь разлом', 'bonus', 'вы со всем, что на вас, переноситесь в видимое свободное место в 30 футах. Можно и дальше, до 60 футов, но тогда следом нажмите «Разлом жжёт»', { tags: ['teleport'], eff: { dur: '1 round', acts: [
-                        { id: `${id}-burn`, n: 'Разлом жжёт', cost: 'free', save: { ab: 'con', dc: 16 }, dmg: [{ d: '3d10', t: 'force' }], note: 'перенеслись дальше 30 футов: спасбросок делаете вы, при провале урон вам' },
+            act(id, 'Шаг сквозь разлом', 'bonus', 'вы со всем, что на вас, переноситесь в видимое свободное место в 30 футах. Можно и дальше, до 60 футов, но тогда ваш спасбросок Телосложения Сл 16: провалили — нажмите «Разлом жжёт»', { tags: ['teleport'], eff: { dur: '1 round', acts: [
+                        { id: `${id}-burn`, n: 'Разлом жжёт', cost: 'free', tgt: { self: 'only' }, hurts: { d: '3d10', t: 'force' }, note: 'перенеслись дальше 30 футов и провалили спасбросок Телосложения Сл 16: урон вам' },
                     ] } }),
         ] });
     fix(id, 'cast-banishment', { note: 'цель на время заклинания оказывается внутри камня' });
@@ -441,7 +443,7 @@ fix('tashas-creeping-keelboat', 'l1', { eff: { dur: 'disp', mods: [{ k: 'ac', v:
 put('tearulai', { when: 'held', magic: { attune: 'не злым существом' }, acts: [
         act('tearulai', 'Отсечь', 'free', 'выпало 20 на атаке по существу: ещё 14 рубящего урона; бросьте ещё к20. По предмету кости урона оружия всегда наибольшие', { when: 'crit', if: 'with:tearulai', dmg: [{ d: '14', t: 'slash' }], roll: '1d20', table: [[1, 19, 'конечность цела, только лишний урон'], [20, 20, 'вы отсекли конечность — что это значит, решает мастер']] }),
         act('tearulai', 'Свет клинка', 'free', 'по слову меч светит ярко на 10 футов и тускло ещё на 10; слово снова или ножны — гаснет'),
-        act('tearulai', 'Меч не принял вас', 'free', 'вы злой и пытались настроиться: урон получаете вы', { dmg: [{ d: '20', t: 'psy' }] }),
+        act('tearulai', 'Меч не принял вас', 'free', 'вы злой и пытались настроиться: урон получаете вы', { tgt: { self: 'only' }, hurts: { d: '20', t: 'psy' } }),
     ] });
 add('teleporter-ring', 'Перенестись', 'action', 'кольцо на вас: вы и до шести согласных существ в одном из двух связанных кругов оказываетесь в другом', { tags: ['teleport'] });
 put('teleporter-ring', { when: 'worn' });
@@ -451,7 +453,7 @@ put('teleporter-ring', { when: 'worn' });
     put(id, { when: 'attuned', acts: [
             ...['conjure-minor-elementals', 'conjure-woodland-beings', 'summon-greater-demon'].map((s) => call(s, 'снова через 7 дней')),
             ...['conjure-elemental', 'conjure-fey'].map((s) => call(s, 'снова через месяц')),
-            act(id, 'Новые свойства', 'free', 'долгий отдых кончился: столько полезных свойств дала машина. Бросьте ещё раз — столько вредных, а какие именно, решают броски к100 по таблице книги', { roll: '1d4 + 1' }),
+            act(id, 'Новые свойства', 'free', 'продолжительный отдых кончился: столько полезных свойств дала машина. Бросьте ещё раз — столько вредных, а какие именно, решают броски к100 по таблице книги', { roll: '1d4 + 1' }),
         ] });
     fix(id, 'cast-wish', { note: 'раз в месяц. С каждым разом шанс сбоя на 10% больше: сбой — неделя ремонта и деталей на 500 зм' });
     fix(id, 'cast-summon-lesser-demons', { dc: 14, note: 'ваша Сл заклинаний выше 14 — берите её' });
@@ -518,7 +520,7 @@ put('wyllows-staff-of-flowers', { when: 'held' });
         ] });
 }
 put('hill-axe', { lb: 2, mods: [{ k: 'dmg.dice.weapon', v: '1d8', t: 'slash', if: 'with:hill-axe & target:plant' }], acts: [
-        act('hill-axe', 'Шипы на рукояти', 'free', 'вы не добрый и ударили топором: урон получаете вы, он магический', { when: 'attack', dmg: [{ d: '1', t: 'pierce' }] }),
+        act('hill-axe', 'Шипы на рукояти', 'free', 'вы не добрый и ударили топором: урон получаете вы, он магический', { when: 'attack', tgt: { self: 'only' }, hurts: { d: '1', t: 'pierce' } }),
     ] });
 fix('ythryn-mythallar', 'cast-control-weather', { dc: undefined, note: 'без компонентов и под крышей, на 50 миль вокруг. Все 10 минут будьте в 30 футах от шара' });
 put('ythryn-mythallar', { when: 'attuned', acts: [
@@ -529,7 +531,9 @@ put('ythryn-mythallar', { when: 'attuned', acts: [
 put('demon-skin', { mods: [{ k: 'stealth.armor' }] });
 put('demonbone-polearm', { curse: { mods: [other('demonbone-polearm')] }, acts: [fury('demonbone-polearm')] });
 put('hellfire-weapon', { when: 'held' });
-const ruidium = (id, when, dc) => add(id, 'Порча руидия', 'free', `${when}: провал — ступень истощения (отметьте в «Состояниях»), и порча остаётся с вами`, { save: { ab: 'cha', dc } });
+const ruidium = (id, when, dc) => add(id, 'Порча руидия: провал', 'free', `${when}: спасбросок Харизмы Сл ${dc}. Успех — ничего; провал — ступень истощения, и порча остаётся с вами`, { exh: 1 });
+ruidium('ruidium-shield', 'отразили щитом психический урон', 20);
+ruidium('ring-of-red-fury', 'включили «Ярость руидия»', 20);
 ruidium('ruidium-armor', 'выпало 1 на спасброске в этом доспехе', 15);
 ruidium('ruidium-weapon', 'выпало 1 на атаке этим оружием', 20);
 put('ruidium-weapon', { drop: ['atk.weapon', 'dmg.weapon'], mods: [{ k: 'breathe.water' }, { k: 'speed.swim', v: 'speed.walk' }], when: 'carried' });
@@ -556,3 +560,38 @@ fix('dodecahedron-of-doom', 'l1', { eff: { dur: '1 min', acts: [
             { id: 'dodecahedron-of-doom-ray', n: 'Додекаэдр: луч холода', cost: 'free', atk: 'ranged-spell', hit: 5, range: 60, dmg: [{ d: '1d8', t: 'cold' }], note: 'выпало 5–6: в случайное существо в 60 футах от кубика, его скорость на 10 футов меньше' },
             { id: 'dodecahedron-of-doom-grasp', n: 'Додекаэдр: электрошок', cost: 'free', atk: 'melee-spell', hit: 5, dmg: [{ d: '1d8', t: 'elec' }], note: 'выпало 7–8: по тому, кто первым его коснётся; он не может отвечать реакциями до своего хода' },
         ] } });
+const casts = (id, ...spells) => spells.map((s) => `${id}-cast-${s}`);
+for (const [id, near] of ([
+    ['luck-blade', ['save.all', 'luck-blade-k1']],
+    ['sword-of-kas', ['init', ...casts('sword-of-kas', 'call-lightning', 'divine-word', 'finger-of-death')]],
+    ['akmon-hammer-of-purphoros', casts('akmon-hammer-of-purphoros', 'animate-objects', 'fabricate', 'heat-metal', 'magic-weapon', 'mending', 'shatter')],
+    ['mastix-whip-of-erebos', casts('mastix-whip-of-erebos', 'circle-of-death', 'dominate-monster')],
+    ['witchlight-vane', ['cimm.blinded', 'cimm.deafened', 'cimm.petrified', 'cimm.stunned', ...casts('witchlight-vane', 'dancing-lights', 'ray-of-frost', 'polymorph'), 'witchlight-vane-v1', 'witchlight-vane-v2']],
+    ['acheron-blade', ['immune.turn-undead']],
+    ['scourge-of-shadow', ['res.necro', 'res.rad', 'adv.init', 'init']],
+    ['axe-of-the-dwarvish-lords', ['imm.poi', 'sense.darkvision.or', 'prof.tool.smiths-tools', 'prof.tool.brewers-supplies', 'prof.tool.masons-tools']],
+    ['tloques-berserker-battleaxe', ['hp.max', 'tloques-berserker-battleaxe-v1']],
+    ['true-ice-shards-dagger', casts('true-ice-shards-dagger', 'detect-thoughts')],
+    ['true-ice-shards-rapier', casts('true-ice-shards-rapier', 'detect-thoughts')],
+    ['sword-of-zariel', ['ab.cha.min', 'res.necro', 'res.rad', 'adv.skill-insight', 'lang.celestial', 'speed.fly', 'sense.truesight']],
+    ['wrought-iron-tower', ['ac', 'save.all']],
+    ['piercer', ['hd.max']],
+    ['snicker-snack', ['prof.weapon.greatsword']],
+    ['blast-scepter', ['res.fire', 'res.elec']],
+    ['lucent-destroyer', casts('lucent-destroyer', 'dancing-lights')],
+    ['flame-tongue-shortsword-of-greed', ['flame-tongue-shortsword-of-greed-v1']],
+]))
+    put(id, { near });
+for (const st of ['dormant', 'awakened', 'exalted']) {
+    for (const [id, near] of ([
+        ['blade-of-broken-mirrors', ['lang.abyssal']],
+        ['grovelthrash', ['lang.abyssal', 'lang.infernal', ...(st === 'dormant' ? [] : ['speed.burrow'])]],
+        ['lash-of-shadows', ['lang.abyssal', 'lang.draconic']],
+        ['mace-of-the-black-crown', ['lang.infernal']],
+        ['ruins-wake', ['lang.abyssal', 'lang.orc']],
+        ['silken-spite', ['lang.abyssal', 'lang.elvish', 'lang.undercommon', 'sense.darkvision.or', 'speed.climb']],
+        ['the-bloody-end', ['lang.infernal']],
+        ['will-of-the-talon', ['lang.draconic', 'lang.infernal', ...(st === 'dormant' ? [] : ['res.acid', 'res.cold', 'res.fire', 'res.elec', 'res.poi'])]],
+    ]))
+        put(`${id}-${st}`, { near });
+}

@@ -49,7 +49,8 @@
 .mk-ab-v { min-width: 2ch; }
 
 .mk-rolls { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
-.mk-roll { display: flex; align-items: center; gap: 4px; }
+/* только в броске характеристик: тем же именем в тексте описаний помечены кубики */
+.mk-scores .mk-roll { display: flex; align-items: center; gap: 4px; }
 .mk-die {
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
   border: var(--frame-strong); background: rgba(255, 236, 200, .06);
@@ -58,8 +59,8 @@
 }
 .mk-die.is-drop { opacity: .4; text-decoration: line-through; }
 .mk-roll-t { margin-left: 4px; font: 700 18px/1 var(--f-num); color: var(--c-accent); }
-.mk-roll.is-gold { justify-content: center; margin-top: 12px; }
-.mk-roll.is-gold .mk-die { width: 40px; height: 40px; font-size: 20px; }
+.mk-scores .mk-roll.is-gold { justify-content: center; margin-top: 12px; }
+.mk-scores .mk-roll.is-gold .mk-die { width: 40px; height: 40px; font-size: 20px; }
 .mk-gold { margin: 8px 0 0; text-align: center; font: var(--w-title) 30px/1.1 var(--f-title); color: var(--c-accent); }
 /* кубик падает на стол: сверху, касание, короткий отскок (один раз, при появлении) */
 @keyframes mk-land {
@@ -101,10 +102,30 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; fon
   .mk-top { margin: 6px 0; }
 }
 
-/* ── широкий экран: шаги с подписями ── */
-@media (min-width: 820px) {
-  .mk-step-n { display: block; }
-  .make .mk-step { min-height: 44px; }
-  .mk-abs.is-steps { grid-template-columns: repeat(3, 1fr); }
-}
+/* ── планшет и компьютер (wide-mode.js): вопрос слева, рядом страница «что это даёт» и ваш герой; лёжа шаги сбоку ── */
+.mk-side { display: none; }
+.sheet.make[data-wide] { --g: 8px; --rail: 0px; --work: minmax(0, 1fr); display: grid; grid-template-columns: var(--rail) var(--work) minmax(0, 1fr); column-gap: var(--g); padding: var(--g) var(--g) var(--g) 0; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) { --rail: 152px; }
+.sheet.make[data-wide='desk'] { --work: minmax(0, 1.35fr); }
+.sheet.make[data-wide] > :is(.mk-head, .mk-body, .mk-foot) { grid-column: 2; max-width: none; padding-left: 16px; padding-right: 16px; }
+.sheet.make[data-wide]::before { content: ''; grid-column: 2; grid-row: 1 / 4; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet.make[data-wide] > .mk-head { grid-row: 1; }
+.sheet.make[data-wide] > .mk-body { grid-row: 2; }
+.sheet.make[data-wide] > .mk-foot { grid-row: 3; }
+.sheet.make[data-wide] > .mk-side { display: flex; flex-direction: column; gap: 14px; grid-column: 3; grid-row: 1 / 4; min-height: 0; max-width: none; padding: 14px 18px 18px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet.make[data-wide] > .mk-side > * { flex: none; }
+.sheet.make[data-wide] .mk-say[hidden] { display: none; }
+.sheet.make[data-wide] .pk-tray { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 5px 8px; }
+.sheet.make[data-wide='port'] .pk-tray { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+.mk-stop { margin: 6px 0 0; font: 500 14px/1.35 var(--f-text); color: var(--c-warn); }
+/* шаги столбиком с подписями */
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-steps { position: absolute; left: var(--g); top: 14px; width: calc(var(--rail) - var(--g)); flex-direction: column; gap: 2px; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-step { flex: none; grid-template-columns: 28px minmax(0, 1fr); align-items: center; justify-items: start; gap: 4px; min-height: 44px; padding: 0 0 0 10px; border-radius: 12px; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-step::before { position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; height: auto; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-step::after { inset: 0; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-step-n { display: block; font-size: 13px; text-align: left; }
+.sheet.make:is([data-wide='land'], [data-wide='desk']) .mk-step.is-on .mk-step-n { color: var(--c-ink); }
+/* окно с вопросом ложится на вторую страницу */
+.sheet.make[data-wide] { --cw: calc(100% - var(--rail) - var(--g) * 3); --hw: calc(var(--cw) / 2); --hx: calc(100% - var(--hw) - var(--g)); --hb: var(--g); }
+.sheet.make[data-wide='desk'] { --hw: calc(var(--cw) / 2.35); }
 

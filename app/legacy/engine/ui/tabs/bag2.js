@@ -26,7 +26,7 @@ export function mountBag2(pane, ctx) {
     if (VIEW.hero !== ctx.hero.id)
         Object.assign(VIEW, { hero: ctx.hero.id, q: '', top: 0 });
     const box = el('div', 'bag b2 ft-new');
-    const items = ((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [];
+    const items = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((it) => { var _a; return !((_a = ctx.ui.onHero) === null || _a === void 0 ? void 0 : _a.has(it.uid)); });
     const pins = new Set((((_b = ctx.hero.prefs) === null || _b === void 0 ? void 0 : _b.pins) || []).filter((p) => p.k === 'item').map((p) => p.id));
     const list = el('div', 'b2-list');
     const melt = edgeMelt(list);

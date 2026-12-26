@@ -51,12 +51,12 @@ export const fightingStyles = [
     mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
     acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
   }, { book: 'tce', page: 42 }),
-  // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, базовая характеристика — Харизма;
+  // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, заклинательная характеристика — Харизма;
   // на каждом новом уровне паладина один можно заменить другим заговором жреца
   style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
     choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],
   }, { book: 'tce', page: 53 }),
-  // два заговора друида; базовая характеристика — Мудрость; при новом уровне следопыта один можно заменить другим заговором друида
+  // два заговора друида; заклинательная характеристика — Мудрость; при новом уровне следопыта один можно заменить другим заговором друида
   style('druidic-warrior', 'Друидический воин', 'Druidic Warrior', {
     choose: [{ id: 'druidic-warrior-cantrips', n: 'Два заговора друида', from: { spells: { lists: ['druid'], lvl: [0] } }, count: 2, ab: 'wis', swap: 'level' }],
   }, { book: 'tce', page: 57 }),

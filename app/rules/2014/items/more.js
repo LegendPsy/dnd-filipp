@@ -134,7 +134,7 @@ put('eyes-of-the-eagle', [SIGHT_PERC]);
 put('sorcerous-spyglass', [SIGHT_PERC], { when: 'carried' });
 put('eyes-of-minute-seeing', [{ k: 'adv.skill-investigation', if: 'sense:sight & near:1' }]);
 /** Забрало стража: каждая следующая ступень сохраняет свойства спящей. @param {string} id */
-const visor = (id) => put(id, [{ k: 'sense.darkvision', v: 60 }, SIGHT_PERC, { k: 'adv.skill-investigation', if: 'sense:sight' }]);
+const visor = (id) => put(id, [{ k: 'sense.devil', v: 60 }, SIGHT_PERC, { k: 'adv.skill-investigation', if: 'sense:sight' }]);
 visor('danoths-visor-dormant');
 visor('danoths-visor-awakened');
 visor('danoths-visor-exalted');

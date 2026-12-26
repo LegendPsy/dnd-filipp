@@ -1,0 +1,117 @@
+/* Лист для планшета и компьютера (wide.js; Алексей 2026-12-25). Здесь только где что лежит: детали внутри страниц те же,
+   что на телефоне, и своего вида здесь не получают. data-wide: port — планшет стоя, land — планшет лёжа, desk — компьютер;
+   data-hand — на какую страницу ложится описание; data-rolls — броски лежат рядом; data-two — рядом вторая страница. */
+.sheet[data-wide] { display: block; --g: 8px; --rail: 84px; --page-l: 14px; --page-r: 14px; --page-t: 8px; --page-b: 10px; }
+.sheet[data-wide] > .sheet-head { display: none; }
+.sheet[data-wide] > :is(.sheet-pane, .w-hero, .w-hand, .side-layer.is-docked, .tabbar) { position: absolute; margin: 0; box-sizing: border-box; }
+.sheet[data-wide] > :is(.w-hero, .w-hand, .w-p2)[hidden] { display: none; }
+.sheet[data-wide] > :is(.drawer-layer, .r2-layer, .app-notice) { left: var(--hx); right: auto; width: var(--hw); top: var(--g); bottom: var(--hb); border-radius: 18px; overflow: clip; }
+.sheet[data-wide] > :is(.w-hero, .w-hand) { display: none; }
+
+/* ── планшет: книга из двух страниц ── */
+.sheet:is([data-wide='port'], [data-wide='land']) { --pw: calc((100% - var(--x0) - var(--g) * 3) / 2); --x0: 0px; --hb: var(--pb); --pb: 66px; }
+.sheet[data-wide='land'] { --x0: 78px; --pb: 8px; }
+.sheet:is([data-wide='port'], [data-wide='land']) > .sheet-pane { left: calc(var(--x0) + var(--g)); width: var(--pw); top: var(--g); bottom: var(--pb); }
+.sheet:is([data-wide='port'], [data-wide='land']) > :is(.w-p2, .side-layer.is-docked) { left: calc(var(--x0) + var(--g) * 2 + var(--pw)); width: var(--pw); top: var(--g); bottom: var(--pb); right: auto; }
+.sheet:is([data-wide='port'], [data-wide='land'])[data-hand='r'] { --hx: calc(var(--x0) + var(--g) * 2 + var(--pw)); --hw: var(--pw); }
+.sheet:is([data-wide='port'], [data-wide='land'])[data-hand='l'] { --hx: calc(var(--x0) + var(--g)); --hw: var(--pw); }
+.sheet[data-wide='land'][data-rolls='1'] { --pl: calc((100% - var(--x0) - var(--g) * 3) * .56); --pr: calc((100% - var(--x0) - var(--g) * 3) * .44); }
+.sheet[data-wide='land'][data-rolls='1'] > .sheet-pane { width: var(--pl); }
+.sheet[data-wide='land'][data-rolls='1'] > .side-layer.is-docked { left: calc(var(--x0) + var(--g) * 2 + var(--pl)); width: var(--pr); }
+.sheet[data-wide='land'][data-rolls='1'][data-hand='r'] { --hx: calc(var(--x0) + var(--g) * 2 + var(--pl)); --hw: var(--pr); }
+.sheet[data-wide='land'][data-rolls='1'][data-hand='l'] { --hx: calc(var(--x0) + var(--g)); --hw: var(--pl); }
+html:root .sheet[data-wide='port'] > .tabbar { left: 0; right: 0; bottom: 0; height: 58px; padding: 0 40px 4px; }
+html:root .sheet[data-wide='port'] .tabbar .tab.is-on::before { inset: -9px 0 0; }
+html:root .sheet[data-wide='port'] .tabbar .tab.is-on::after { display: none; }
+
+/* ── полоса вкладок сбоку: под большим пальцем левой руки, на компьютере у края ── */
+html:root .sheet:is([data-wide='land'], [data-wide='desk']) > .tabbar { left: 0; top: 0; bottom: 0; width: calc(var(--x0) + var(--g)); padding: var(--g) 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
+html:root .sheet[data-wide='land'] > .tabbar { justify-content: center; }
+html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.tab { flex: none; width: auto; height: 72px; margin: 0 0 0 var(--g); border-radius: 14px 0 0 14px; }
+html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.is-on::before { inset: 0 -1px 0 0; border: 1px solid var(--tb-line); border-right: 0; border-radius: 14px 0 0 14px; }
+html:root .sheet:is([data-wide='land'], [data-wide='desk']) .tabbar .tab.is-on::after { display: none; }
+html:root .sheet[data-wide] .tabbar .tab.tab .tab-n { font-size: 12px; line-height: 14px; }
+html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
+
+/* ── компьютер: герой и броски | дело | рука ── */
+.sheet[data-wide='desk'] { --x0: 78px; --lw: clamp(316px, 23vw, 372px); --hw: clamp(360px, 27vw, 460px); --hb: var(--g); }
+.sheet[data-wide='desk'] { --hx: calc(100% - var(--hw) - var(--g)); }
+.sheet[data-wide='desk'] > .w-hero { display: block; left: calc(var(--x0) + var(--g)); width: var(--lw); top: var(--g); height: var(--hero-h, 116px); padding: 8px 14px 0; border-radius: 18px 18px 0 0; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet[data-wide='desk'] > .side-layer.is-docked { left: calc(var(--x0) + var(--g)); width: var(--lw); top: calc(var(--g) + var(--hero-h, 116px) - 1px); bottom: var(--g); right: auto; }
+.sheet[data-wide='desk'] > .sheet-pane { left: calc(var(--x0) + var(--g) * 2 + var(--lw)); right: calc(var(--hw) + var(--g) * 2); top: var(--g); bottom: var(--g); }
+.sheet[data-wide='desk'][data-rolls='0'] { --cw: calc(100% - var(--x0) - var(--hw) - var(--g) * 4); }
+.sheet[data-wide='desk'][data-rolls='0'] > .sheet-pane { left: calc(var(--x0) + var(--g)); width: calc(var(--cw) / 2); right: auto; }
+.sheet[data-wide='desk'][data-rolls='0'] > .w-p2 { left: calc(var(--x0) + var(--g) * 2 + var(--cw) / 2); }
+.sheet[data-wide='desk'][data-rolls='1'][data-two='1'] { --cw: calc(100% - var(--x0) - var(--lw) - var(--hw) - var(--g) * 5); }
+.sheet[data-wide='desk'][data-rolls='1'][data-two='1'] > .sheet-pane { width: calc(var(--cw) / 2); right: auto; }
+.sheet[data-wide='desk'][data-rolls='1'][data-two='1'] > .w-p2 { left: calc(var(--x0) + var(--lw) + var(--g) * 3 + var(--cw) / 2); }
+.sheet[data-wide='desk'] > .w-hand { display: flex; flex-direction: column; gap: 14px; right: var(--g); width: var(--hw); top: var(--g); bottom: var(--g); padding: 10px 16px 16px; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.w-part > .w-in { padding: 6px 0 0; margin: 0; max-height: none; overflow: visible; }
+
+/* ── страница бросков лежит, а не выезжает ── */
+.sheet[data-wide] .side-layer.is-docked { z-index: 1; inset-inline-end: auto; }
+.sheet[data-wide] .side-layer.is-docked .side-dim, .sheet[data-wide] .side-layer.is-docked .side-spine { display: none; }
+.sheet[data-wide] .side-layer.is-docked .side.side2 { position: absolute; inset: 0; width: 100%; transform: none; transition: none; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); overflow: hidden; }
+.sheet[data-wide='desk'] .side-layer.is-docked .side.side2 { border-radius: 0 0 18px 18px; box-shadow: inset 1px 0 rgba(239, 231, 216, .12), inset -1px 0 rgba(239, 231, 216, .12), inset 0 -1px rgba(239, 231, 216, .12); }
+.sheet[data-wide] .side-layer.is-docked .side.side2::after { display: none; }
+
+/* ── «Бой»: четыре поля целиком, без прокрутки (fitFields в tabs/fight.js); плиток в ряд — сколько входит (--ft-cols) ── */
+.sheet[data-wide] .fight { display: flex; flex-direction: column; min-height: 0; flex: 1; max-width: none; }
+.sheet[data-wide] .fight > .ft-side.ft-fields { flex: 1; min-height: 0; }
+.sheet[data-wide] .sheet-pane .ft-fields .ft-grid { grid-template-columns: repeat(var(--ft-cols, 2), minmax(0, 1fr)); column-gap: 10px; }
+.sheet[data-wide] .fight > .foot-row { flex: none; }
+
+/* действия призванного: та же мера плитки, что на «Бое» */
+.sheet[data-wide] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.sheet[data-wide='port'] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
+/* ── «Умения»: лист правой шторки, лежащий вкладкой ── */
+.w-magic { position: relative; flex: 1; min-height: 0; }
+.w-magic > .mg-layer.is-docked { position: absolute; inset: 0; z-index: 0; }
+.w-magic > .mg-layer.is-docked :is(.mg-dim, .mg2-spine) { display: none; }
+.sheet .w-magic > .mg-layer.is-docked > .mg2 { position: absolute; inset: 0; width: 100%; max-width: none; transform: none; transition: none; border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0; }
+.w-magic .m2-grid { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
+.sheet[data-wide='port'] .w-magic .m2-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
+/* ── мера телефона не нужна: страница сама нужной ширины ── */
+.sheet[data-wide] .p2 { max-width: none; }
+.sheet[data-wide] .b2-list .m2-grid { width: 100%; }
+.sheet[data-wide] .hero-top { grid-template-columns: 112px minmax(0, 1fr); }
+.sheet[data-wide='desk'] > .sheet-pane[data-tab='char']:not(.w-p2) { overflow: hidden auto; scrollbar-width: none; gap: 14px; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > * { flex: none; }
+
+/* ── нажатая плитка горит, пока её описание на соседней странице ── */
+.sheet[data-wide] .w-lit.w-lit { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.sheet[data-wide] .drawer-dim { background: rgba(14, 11, 20, .72); }
+.sheet[data-wide] .drawer, .sheet[data-wide] .card-spot { max-width: none; }
+.sheet[data-wide]:has(> .r2-layer:not([hidden])) > :is(.sheet-pane, .side-layer, .w-hero, .w-hand, .tabbar) { pointer-events: none; }
+
+/* ── компьютер: мышь, клавиши, поиск ── */
+.sheet[data-wide='desk'] .foot-row.is-hero { grid-template-columns: 44px repeat(2, minmax(0, 1fr)) 44px; }
+.sheet[data-wide='desk'] .foot-stocks { display: none; }
+.sheet[data-wide='desk'] .tabbar .tab[data-key] { position: relative; }
+@media (hover: hover) {
+  .sheet[data-wide='desk'] :is(.ft-card, .side-r, .num-t, .foot-b):hover { filter: brightness(1.18); }
+}
+.sheet .w-find { flex: 1; min-width: 0; height: 47px; }
+.w-find > kbd { display: none; flex: none; font: 500 11px/1 var(--f-text); color: var(--c-ink-soft); border: 1px solid var(--c-line); border-radius: 5px; padding: 4px 6px; }
+.w-find:has(.fld-q:not(:placeholder-shown)) > kbd { display: block; }
+.fight.is-find > .ft-side { display: none !important; }
+.sheet .fight > .w-found { flex: 1; min-height: 0; align-content: start; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 5px 10px; padding: 10px 8px; overflow: hidden auto; scrollbar-width: none; }
+.w-found > .ft-empty { grid-column: 1 / -1; }
+.sheet .w-found .w-hit { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.w-ghost.w-ghost.w-ghost { position: absolute; z-index: 60; pointer-events: none; margin: 0; box-shadow: 0 10px 18px rgba(0, 0, 0, .45); cursor: grabbing; }
+.w-gone { opacity: .25; }
+.w-over.w-over { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.w-drag, .w-drag * { cursor: grabbing; user-select: none; }
+
+html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: absolute; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > .p2 { display: contents; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > .p2 > .p2-now { order: 9; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .p2-top { overflow: visible; }
+.sheet[data-wide='desk'] > .sheet-pane[data-tab='char'] { padding-top: 14px; }
+
+/* ── новый уровень: на месте описаний, лист рядом остаётся виден ── */
+.sheet[data-wide] > .lv-layer { inset: auto; left: var(--hx); width: var(--hw); top: var(--g); bottom: var(--hb); border-radius: 18px; overflow: clip; }
+.sheet[data-wide]:has(> .lv-layer) > :is(.sheet-pane, .side-layer, .w-hero, .w-hand, .tabbar) { pointer-events: none; }
+.sheet[data-wide] .lv-two.lv-two { grid-template-columns: repeat(2, calc(50% - 17px)); }

@@ -39,6 +39,7 @@ import {
 import { numTile, tagPlate, fitTags } from '../nums.js';
 import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
+import { byScreen } from '../wide-mode.js';
 
 /**
  * @param {HTMLElement} pane
@@ -361,7 +362,7 @@ function stockSheet(ctx, id) {
   stockWindow(ctx, {
     title: r.n || r.src?.n || 'Запас', sub: leftOf(r.left, r.max),
     body: (box) => {
-      say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» и в правой шторке (проведите пальцем влево).`.trim());
+      say(box, `${backWords(r)} Тратится умениями: они на вкладке «Бой» ${byScreen('и в правой шторке (проведите пальцем влево)', 'и «Умения»')}.`.trim());
       const f = fromLine(ctx, r.src ? [r.src] : []);
       if (f) box.append(f);
     },

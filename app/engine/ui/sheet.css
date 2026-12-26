@@ -388,7 +388,7 @@ button.mk-cnd {
 .bg-text-tab { margin-top: 4px; font-weight: 600; }
 
 /* ── невысокие экраны: все навыки остаются, место берём у ресурсов (одна строка) и значков ── */
-@media (max-height: 700px) and (max-width: 819px) {
+@media (max-height: 700px) {
   .res { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
 
   .pips { gap: 3px; }
@@ -408,33 +408,6 @@ button.mk-cnd {
   .tk-row-h { font-size: 11.5px; }
   .tk-row-v { font-size: 19px; }
   .tk-f { min-height: 42px; }
-}
-
-/* ── широкий экран: вкладки сверху с подписями, две колонки ── */
-@media (min-width: 820px) {
-  .sheet { grid-template-rows: auto auto minmax(0, 1fr); }
-  .tabbar { order: -1; grid-row: 2; grid-template-columns: repeat(6, auto); justify-content: center; gap: 6px; border-top: 0; border-bottom: var(--frame); padding: 4px 12px; background: none; }
-  .sheet-head { grid-row: 1; }
-  .sheet-pane { grid-row: 3; padding: 14px 24px; }
-  .tab { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }
-  .tab-ic { width: 24px; height: 24px; }
-  .tab-n { display: inline; }
-  .tab.is-on::after { left: 14px; right: 14px; }
-  .char { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-  .vit { grid-column: 1; }
-  .abs { grid-column: 1; grid-row: 4; }
-  .res { grid-column: 2; grid-row: 1 / span 2; align-content: start; }
-  .rest { grid-column: 2; grid-row: 3; }
-  .ab-ic { max-height: 120px; }
-  .abs { --fs-skl: 14px; }
-  .talk { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-  .tk-skills { grid-column: 1; grid-row: 2; align-self: start; }
-  .tk-side { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
-  .bag { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-
-  .drawer, .dghost { left: 50%; right: auto; width: min(560px, 100%); transform: translate(-50%, 105%); }
-  .drawer.is-in, .dghost.is-in { transform: translate(-50%, var(--gy, 0px)) scale(var(--gs, 1)); }
-  .dghost.is-out { transform: translate(-50%, 105%); }
 }
 
 /* ── «Экипировка» (C5): класс доспеха, руки, тело, украшения — всё на одном экране ── */
@@ -476,12 +449,6 @@ button.mk-cnd {
 .ch-spell-f { margin: 2px 0 0; }
 .ch-flow .ft-types { margin: 4px 0 0; }
 .ch-box .go.is-spent { opacity: .45; }
-@media (min-width: 820px) {
-  .gear { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; }
-
-  .gr-cell { min-height: 50px; }
-}
-
 /* ── «Играю на сессии / Просто посмотреть» перед листом (engine/ui/open.js) ── */
 .ask { display: grid; place-items: center; grid-template-rows: 1fr; padding: calc(var(--safe-t) + 16px) calc(var(--safe-r) + 16px) calc(var(--safe-b) + 16px) calc(var(--safe-l) + 16px); }
 .ask-card { width: min(100%, 420px); display: flex; flex-direction: column; gap: 12px; }
@@ -505,7 +472,7 @@ button.mk-cnd {
 .sheet .set-status[data-st='waiting'] .set-dot { background: #e8c47e; }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(255, 236, 200, .45); }
 .sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet :is(.set-roll, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
+.sheet :is(.set-roll, .set-dice, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
 .sheet .set-say { margin: 5px 0 0; min-height: 35px; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(255, 236, 200, .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
@@ -699,13 +666,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 @media (max-height: 700px) {
   .ft-turn, .ft-ic { min-height: 42px; }
   .ft-card { min-height: calc(46px + var(--ft-grow, 0px)); padding: 5px 10px; }
-}
-@media (min-width: 820px) {
-  .fight { display: grid; grid-template-columns: 1fr 1.25fr; grid-template-rows: auto auto auto minmax(0, 1fr); column-gap: 18px; max-width: 1100px; margin: 0 auto; width: 100%; align-content: start; }
-  .ft-main { display: flex; flex-direction: column; gap: var(--gap); grid-column: 1; grid-row: 1 / span 3; }
-  .ft-side { grid-column: 2; grid-row: 1 / span 4; }
-  .fight > .foot-row { grid-column: 1; grid-row: 4; align-self: start; }
-  .ft-card { min-height: calc(58px + var(--ft-grow, 0px)); }
 }
 .ft-turn-go { font: 500 22px/1 var(--f-text); color: var(--c-accent); }
 /* кнопка «Записать урон» видна всегда, даже когда видов урона много и шторка прокручена */
@@ -911,7 +871,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .side-act.is-on .ft-card-h { color: var(--c-accent); }
 @media (prefers-reduced-motion: reduce) { .side, .side-dim { transition: none; } }
 
-.tray-fly { position: absolute; z-index: 31; margin: 0; pointer-events: none; white-space: nowrap; display: flex; align-items: center; justify-content: center; transform-origin: 50% 50%; will-change: transform; }
 
 /* Зона под лотком: что можно применить к этому броску (engine/ui/tray-boost.js). Без бликов и мигания:
    применённое горит ровно; преимущество зелёное, помеха красная (как в шторке бросков) */
@@ -1024,6 +983,8 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .r2-row-d { font-size: 13px; opacity: .85; }
 .r2-row-m { font-size: 15px; font-weight: 600; }
 .r2-hint { position: absolute; left: 12px; right: 12px; bottom: 12px; margin: 0; pointer-events: none; font-size: 14px; text-align: center; opacity: .88; text-wrap: balance; }
+/* «Бросаю сам»: подпись зовёт сделать дело, поэтому подчёркнута (Алексей 2026-12-25) */
+.r2-layer.is-hold .r2-hint { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 /* панель под полем занимает всё, что осталось от поля кубиков; --r2-zone — меньше чего она не бывает (горсть кубиков,
    несколько бросков урона). Её верхняя кромка — нижняя стенка для кубиков, она видна */
 .r2-panel {
@@ -1051,13 +1012,17 @@ html:root body .r2-foot > .go.go.go:is(.r2-ans, .r2-step) { flex: 1 1 0; padding
 html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 /* кубики поверх всего: в полёте над панелью их видно; касаний холст не ловит (под ним кнопки) */
 .r2-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-/* окно закрыли: рука уносит кубики за край, пока тает стекло, а холст гаснет следом за ними сам, без участия видеокарты:
-   застывший кадр (рисовать нечем, телефон занят) не остаётся поверх листа */
-.r2-layer.is-gone .r2-cv { opacity: 0; transition: opacity .07s linear .15s; }
+/* окно закрыли, «Растворяются»: стекло, карточка, число и кубики тают вместе; холст тает сам, без участия видеокарты,
+   поэтому застывший кадр (рисовать нечем, телефон занят) поверх листа не остаётся */
+.r2-layer.is-fade { opacity: 0; transition: opacity .18s ease-out; }
+/* «Разбегаются»: число тает сразу, кубики укатываются за край; что бы ни случилось с видеокартой, холст в конце гаснет */
+.r2-layer.is-run .r2-stage { opacity: 0; transition: opacity .12s linear; }
+.r2-layer.is-run .r2-cv { opacity: 0; transition: opacity .07s linear 1s; }
+.r2-layer.is-bare .r2-ui { visibility: hidden; }
 @media (max-height: 700px) {
   .r2-panel { --r2-zone: clamp(150px, 30vh, 220px); }
 }
-@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-layer.is-gone .r2-cv { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .r2-veil, .r2-pool, .r2-pool::before, .r2-pool::after, .r2-ui, .r2-layer.is-fade { transition: none; } }
 
 /* ── Окно применения (roll2.js): то же окно броска, но оно живёт от нажатия до конца применения.
    Сверху та же плитка, что нажали, строка шагов и крестик; в панели под зоной усилений стоит нынешний шаг

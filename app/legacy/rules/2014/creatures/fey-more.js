@@ -275,9 +275,9 @@ export const feyMore = [
         ],
         actions: [
             { id: 'riffler-multi', n: 'Мультиатака', cost: 'action', multi: [{ a: 'riffler-spectral-card', n: 2 }] },
-            { id: 'riffler-spectral-card', n: 'Призрачная карта', cost: 'action', atk: 'melee-spell', hit: 6, reach: 5, dmg: [{ d: '1d10 + 3', t: 'force' }, { d: '1d10', t: ['rad', 'necro'] }], note: 'или с расстояния до 60 футов; к силовому урону ещё 1к10: на костях чётное — излучение, нечётное — некротический' },
+            { id: 'riffler-spectral-card', n: 'Призрачная карта', cost: 'action', atk: 'melee-spell', hit: 6, reach: 5, dmg: [{ d: '1d10 + 3', t: 'force' }, { d: '1d10', t: ['rad', 'necro'] }], note: 'или с расстояния до 60 футов; к урону силовым полем ещё 1к10: на костях чётное — излучение, нечётное — некротический' },
             { id: 'riffler-card-spray', n: 'Веер карт', cost: 'action', recharge: 5, save: { ab: 'dex', dc: 14, half: true }, dmg: [{ d: '5d10', t: 'force' }], cond: [{ id: 'restrained' }], area: { shape: 'cone', size: 30 }, note: 'каждый в конусе спасается Ловкостью Сл 14: провал — 5к10 силового и опутан картами на минуту (повторяет спасбросок в конце своих ходов), успех — половина урона' },
-            { id: 'riffler-plane-shift', n: 'Уход в иной мир', cost: 'action', note: 'накладывает «Переход в иной мир» только на себя, без материальных компонентов (Харизма)' },
+            { id: 'riffler-plane-shift', n: 'Уход в иной мир', cost: 'action', note: 'накладывает «Уход в иной мир» только на себя, без материальных компонентов (Харизма)' },
         ],
         reactions: [
             { id: 'riffler-shuffle-destiny', n: 'Перетасовать судьбу', cost: 'reaction', note: 'видимое существо в 30 футах бросает проверку, атаку или спасбросок: оно бросает ещё 1к6 и прибавляет или вычитает его, как решит пролистыватель', when: 'other-roll' },
@@ -776,7 +776,7 @@ export const feyMore = [
         ac: 17, acNote: 'природный доспех', hp: '14d8 + 28', hpAvg: 91, speed: { walk: 30 },
         ab: { str: 13, dex: 16, con: 14, int: 12, wis: 13, cha: 16 }, saves: { wis: 4 }, skills: { nature: 4, perception: 4, stealth: 6, survival: 4 }, imm: ['cold'], senses: { darkvision: 60, pp: 14 }, langs: ['auran', 'common', 'giant'], cr: 7, xp: 2900,
         traits: [
-            { id: 'bheur-hag-graystaff-magic', n: 'Магия серого посоха', note: 'серый посох нужен ей для «Удержания личности», «Конуса холода», «Ледяной бури» и «Ледяной стены»; на нём летает, как на метле; новый делает год и день' },
+            { id: 'bheur-hag-graystaff-magic', n: 'Магия серого посоха', note: 'серый посох нужен ей для «Удержания личности», «Конуса холода», «Града» и «Ледяной стены»; на нём летает, как на метле; новый делает год и день' },
             { id: 'bheur-hag-ice-walk', n: 'Хождение по льду', note: 'ходит и лазает по льду без проверок; лёд и снег её не замедляют' },
             ...CAST['bheur-hag'].traits,
         ],

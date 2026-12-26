@@ -238,24 +238,13 @@
 .fd-note { border-radius: 3px; padding: 8px 10px; }
 .fd-note-n { font: 700 18px/1.15 var(--f-title); }
 /* ── шторка снизу: лист бумаги ── */
-/* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
-@media (min-width: 820px) {
-  .sheet > .sheet-head { grid-row: 1; width: min(100% - 24px, 1150px); margin: 0 auto; }
-  .sheet > .tabbar { grid-row: 2; grid-template-columns: repeat(auto-fit, minmax(0, 110px)); justify-content: center; padding: 4px 12px 8px; }
-  .sheet > .sheet-pane { grid-row: 3; width: min(100% - 24px, 1150px); margin: 0 auto 12px; padding: 14px 22px; border-radius: 3px; }
-  .sheet > .sheet-pane[data-tab="char"] { width: min(100%, 560px); }
-  .sheet .tabbar .tab { max-height: 60px; min-height: 52px; display: grid; }
-  .char { display: flex; max-width: none; }
-  .char .abs { grid-template-columns: 1fr; grid-template-rows: repeat(6, minmax(0, auto)); }
-  .char .res, .char .rest { grid-column: auto; grid-row: auto; }
-}
 /* ── Узкий телефон (<380): левая часть строки характеристики уже, навыкам больше места ── */
 @media (max-width: 379px) {
   .char .ab { grid-template-columns: minmax(0, 46%) minmax(0, 1fr); column-gap: 5px; }
   .char .ab-sk { padding-left: 5px; }
 }
 /* ── Низкий экран (≤700): всё чуть плотнее ── */
-@media (max-height: 700px) and (max-width: 819px) {
+@media (max-height: 700px) {
   .ch-pic { min-height: 104px; }
   .ch-right { gap: 3px; }
   .char > .vit .tile { min-height: 24px !important; }
@@ -352,6 +341,17 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf .home-open { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
+/* планшет и компьютер (wide-mode.js): слева начало, справа сразу лежит список героев */
+@media (min-width: 700px) and (min-height: 480px) {
+  .panel:has(> .home-shelf) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panel > .home { justify-self: center; }
+  .panel:has(> .home-shelf) > .version { right: 50%; }
+  .home-shelf, .home-shelf[hidden] { display: block; position: relative; inset: auto; z-index: 0; place-self: stretch; min-width: 0; min-height: 0; }
+  .home-shelf-dim, .home-shelf-grab, .home-shelf-x, html:root body .home > .home-ready { display: none; }
+  .home-shelf .home-shelf-box { inset: 0 0 0 auto; width: 100%; max-height: none; transform: none; border-radius: 18px; box-shadow: inset 1px 0 rgba(239, 231, 216, .12); }
+  .home-shelf-head { padding: 22px 28px 6px; touch-action: auto; }
+  .home-shelf-body { padding: 0 28px 28px; }
+}
 /* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
    В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
 .sheet .side { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
@@ -593,12 +593,10 @@ html:root body .home-open-ok { margin-top: 8px; }
 .sheet .fight .ft-gem.ft-fcoin::after { inset: -6px -20px -20px -8px; }
 /* ── Вкладки на телефоне: подпись 11 точек не влезает в плитку (пять–семь вкладок на 360 точек, «Призванные» 66, плитка 46),
    поэтому подпись только у открытой вкладки, она шире; у остальных значок, имя читается скринридером (aria-label) и по значку. ── */
-@media (max-width: 819.98px) {
-  .sheet .tabbar { display: flex; gap: 2px; padding-left: calc(var(--safe-l) + 3px); padding-right: calc(var(--safe-r) + 3px); }
-  .sheet .tabbar .tab { flex: 1 1 44px; min-width: 44px; }
-  .sheet .tabbar .tab.is-on { flex: 0 0 auto; padding-left: 4px; padding-right: 4px; }
-  .sheet .tabbar .tab:not(.is-on) .tab-n { display: none; }
-}
+.sheet .tabbar { display: flex; gap: 2px; padding-left: calc(var(--safe-l) + 3px); padding-right: calc(var(--safe-r) + 3px); }
+.sheet .tabbar .tab { flex: 1 1 44px; min-width: 44px; }
+.sheet .tabbar .tab.is-on { flex: 0 0 auto; padding-left: 4px; padding-right: 4px; }
+.sheet .tabbar .tab:not(.is-on) .tab-n { display: none; }
 /* «small» без своего размера (браузер даёт ему 0,83 от соседнего текста, выходит ~10 точек) */
 .sheet small, .drawer small { font-size: max(11px, .83em); }
 

@@ -151,7 +151,7 @@ export const schoolOfNecromancy = {
         {
             id: 'undead-thralls', n: 'Неживые рабы', en: 'Undead Thralls',
             spells: [{ id: 'animate-dead', how: 'book' }],
-            note: '«Оживление мёртвых» поднимает ещё одного; нежить: хиты + уровень волшебника, урон оружием + бонус мастерства',
+            note: '«Восставший труп» поднимает ещё одного; нежить: хиты + уровень волшебника, урон оружием + бонус мастерства',
         },
         { id: 'inured-to-undeath', n: 'Единение с не-жизнью', en: 'Inured to Undeath', mods: [{ k: 'res.necro' }, { k: 'hp.max.keep' }], note: 'максимум хитов нельзя уменьшить' },
         {
@@ -209,7 +209,7 @@ export const schoolOfTransmutation = {
         {
             id: 'master-transmuter', n: 'Гений преобразования', en: 'Master Transmuter',
             acts: [
-                { id: BREAK[0], n: 'Большая трансформация', cost: 'action', use: { n: 1, on: 'long' }, eff: GONE, note: 'разрушает камень: немагический предмет до 5 футов за 10 минут становится другим того же размера и не дороже' },
+                { id: BREAK[0], n: 'Большое превращение', cost: 'action', use: { n: 1, on: 'long' }, eff: GONE, note: 'разрушает камень: немагический предмет до 5 футов за 10 минут становится другим того же размера и не дороже' },
                 { id: BREAK[1], n: 'Панацея', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', tgt: { n: 1, self: true }, heal: 'hp.max', cure: ['poisoned'], eff: GONE, note: 'разрушает камень: с существа уходят все проклятия, болезни и яды, хиты восстанавливаются полностью' },
                 { id: BREAK[2], n: 'Возвращение жизни', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', eff: GONE, note: 'разрушает камень: «Оживление» на существо, которого вы касаетесь, без ячейки и без книги заклинаний' },
                 { id: BREAK[3], n: 'Возвращение молодости', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', roll: '3d10', eff: GONE, note: 'разрушает камень: согласное существо моложе на столько лет, но не моложе 13; жизнь это не продлевает' },

@@ -338,7 +338,7 @@ export const outsiders = [
             { id: 'ice-devil-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 5, dmg: [{ d: '2d6 + 5', t: 'pierce' }, { d: '3d6', t: 'cold' }] },
             { id: 'ice-devil-claws', n: 'Когти', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 5, dmg: [{ d: '2d4 + 5', t: 'slash' }, { d: '3d6', t: 'cold' }] },
             { id: 'ice-devil-tail', n: 'Хвост', cost: 'action', atk: 'melee-weapon', hit: 10, reach: 10, dmg: [{ d: '2d6 + 5', t: 'blunt' }, { d: '3d6', t: 'cold' }] },
-            { id: 'ice-devil-wall-of-ice', n: 'Стена льда', cost: 'action', recharge: 6, save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '10d6', t: 'cold' }], range: 60, note: 'на видимой поверхности в 60 футах, на минуту: 30 футов в длину и 10 в высоту или купол до 20 футов; кого стена вытеснила, спасается Ловкостью Сл 17, успех — половина. Участок 10 футов: КД 5, 30 хитов, боится огня; на месте разбитого морозный воздух: Телосложение Сл 17 или 5к6 холода, успех — половина' },
+            { id: 'ice-devil-wall-of-ice', n: 'Ледяная стена', cost: 'action', recharge: 6, save: { ab: 'dex', dc: 17, half: true }, dmg: [{ d: '10d6', t: 'cold' }], range: 60, note: 'на видимой поверхности в 60 футах, на минуту: 30 футов в длину и 10 в высоту или купол до 20 футов; кого стена вытеснила, спасается Ловкостью Сл 17, успех — половина. Участок 10 футов: КД 5, 30 хитов, боится огня; на месте разбитого морозный воздух: Телосложение Сл 17 или 5к6 холода, успех — половина' },
             { id: 'ice-devil-frigid-air', n: 'Морозный воздух', cost: 'free', save: { ab: 'con', dc: 17, half: true }, dmg: [{ d: '5d6', t: 'cold' }], note: 'кто прошёл там, где стену разбили: Телосложение Сл 17, успех — половина' },
         ],
     },

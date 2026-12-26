@@ -25,7 +25,7 @@ for (const id of ['wakened-scaled-ornament', 'ascendant-scaled-ornament']) {
         add(id, 'Поглотить дыхание', 'reaction', `${n.toLowerCase()}: урона нет, и вы восстанавливаете столько же хитов`, { kin: t, when: 'damage', if: `type:${t}`, use: DAWN, hook: 'void-dmg', back: 'all' });
 }
 add('jesters-mask', 'Чудесный побег', 'reaction', 'по вам попали броском атаки: урона нет, вы телепортируетесь со снаряжением на 30 футов в свободное видимое место', { when: 'hit', use: DAWN, hook: 'void-dmg', tags: ['teleport'] });
-add('ruidium-shield', 'Психическое отражение', 'reaction', 'психический урон вместо вас получает другое видимое существо в 30 футах. После этого ваш спасбросок Харизмы Сл 20: провал — ступень истощения', { when: 'damage', if: 'type:psy', hook: 'void-dmg' });
+add('ruidium-shield', 'Психическое отражение', 'reaction', 'психический урон вместо вас получает другое видимое существо в 30 футах. После этого ваш спасбросок Харизмы Сл 20: провалили — «Порча руидия»', { when: 'damage', if: 'type:psy', hook: 'void-dmg' });
 patch('shadowfell-brand-tattoo', 'shadowfell-brand-tattoo-m1', { hook: 'half-dmg' });
 for (const s of ['answerer', 'back-talker', 'concluder', 'last-quip', 'rebutter', 'replier', 'retorter', 'scather', 'squelcher']) {
     const id = `sword-of-answering-${s}`;
@@ -41,7 +41,7 @@ add('khrusor-spear-of-heliod', 'Возмездие солнца', 'reaction', '�
 add('sapphire-buckler', 'Звон сапфира', 'reaction', 'существо в 5 футах ранило вас: оно получает урон звуком', { when: 'damage', range: 5, dmg: [{ d: '2d6', t: 'snd' }] });
 add('shield-of-the-uven-rune', 'Смертельный отпор', 'reaction', 'сразу после рукопашного попадания по вам: нападавший получает некротический урон', { when: 'hit-melee', dmg: [{ d: '3d6', t: 'necro' }] });
 patch('shield-of-the-uven-rune', 'shield-of-the-uven-rune-cast-bane', { noConc: true, spellDur: '1 min' });
-add('lash-of-immolation', 'Разжечь руну', 'reaction', 'попали этой плетью: огненного урона 2к6 вместо 1к6', { when: 'my-hit', if: 'with:lash-of-immolation', use: DAWN, dmg: [{ d: '1d6', t: 'fire' }] });
+add('lash-of-immolation', 'Разжечь руну', 'reaction', 'попали этой плетью: урона огнём 2к6 вместо 1к6', { when: 'my-hit', if: 'with:lash-of-immolation', use: DAWN, dmg: [{ d: '1d6', t: 'fire' }] });
 add('rakdos-riteknife', 'Уничтожение', 'reaction', 'попали и ранили этим кинжалом, а в нём пять душ: выпустите все пять. Если у цели меньше 75 хитов, при провале она умирает, и до продолжительного отдыха повторить нельзя', { when: 'my-hit', if: 'with:rakdos-riteknife', save: { ab: 'con', dc: 15 } });
 add('skyblinder-staff', 'Слепящая вспышка', 'reaction', 'летящее видимое существо в 30 футах атакует вас: у броска помеха, а при провале спасброска оно ослеплено до начала своего следующего хода', { when: 'attacked', range: 30, save: { ab: 'con', dc: 15 } });
 add('true-ice-shards-rapier', 'Лучшая защита', 'reaction', 'вас атакуют: +3 к КД до конца вашего следующего хода. Если ударите этой рапирой раньше, её +3 к атаке и урону не действует', { when: 'attacked', eff: { id: 'true-ice-shards-rapier-r1', dur: 'next-turn-end', mods: [{ k: 'ac', v: 3 }] } });

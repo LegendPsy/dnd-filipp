@@ -107,7 +107,7 @@ export const monk = {
         },
         {
             id: 'stillness-of-mind', n: 'Спокойствие разума', en: 'Stillness of Mind',
-            acts: [{ id: 'stillness-of-mind', n: 'Спокойствие разума', cost: 'action', if: 'cond:charmed|frightened', tgt: { self: 'only' }, note: 'кончается один эффект, который очаровывает или пугает' }],
+            acts: [{ id: 'stillness-of-mind', n: 'Спокойствие разума', cost: 'action', if: 'cond:charmed|frightened', tgt: { self: 'only' }, cure: ['charmed', 'frightened'], cureOne: true, note: 'кончается один эффект, который очаровывает или пугает' }],
         },
         { id: 'unarmored-movement-improvement', n: 'Движение без доспехов: стены и вода', en: 'Unarmored Movement improvement', note: 'без доспеха и щита в свой ход — по вертикальным поверхностям и по жидкости, не падая, пока движетесь' },
         { id: 'purity-of-body', n: 'Чистота тела', en: 'Purity of Body', mods: [{ k: 'imm.poi' }, { k: 'cimm.poisoned' }, { k: 'immune.disease' }] },

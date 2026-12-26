@@ -244,7 +244,7 @@ export {};
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
- *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true}
+ *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true}
  * }} Act
  *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
  *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
@@ -278,7 +278,8 @@ export {};
  *   swap  — урон добавки идёт вместо урона самого оружия (Стрела-молния)
  *   crit  — попадание по такой цели критическое (Ликвидация: по застигнутой врасплох); решается, когда цель боя названа
  *   store — (time: тратится время самого заклинания, а не cost кнопки) заклинание, сохранённое в вещи (кольцо хранения, самоцвет, татуировка): записано в вещи (sp) или названо при накладывании;
- *           max/min — круги, lvl — только этот круг; check — выше ваших ячеек: проверка Сл 10 + круг; keep — не уходит из вещи
+ *           max/min — круги, lvl — только этот круг; check — выше ваших ячеек: проверка Сл 10 + круг; keep — не уходит из вещи;
+ *           cls — только из списков этих классов; again — заговор, который вы уже наложили в этот ход; bySlot — накладывают ячейкой из pay, круг заклинания — её круг
  *   scroll — свиток заклинания этого круга (0 — заговор): какое заклинание записано, решает вещь в сумке (sp) или игрок при чтении
  */
 
@@ -468,7 +469,7 @@ export {};
  *   kind?: string, focus?: string, contains?: Array<{id:Id, n?:number}>,
  *   magic?: {rarity:string, attune?:boolean|string, charges?: {max:Num, start?:number, back?:Formula, on?:Recharge, last?: Array<{on:[number, number], gone?:true, into?:Id, base?:Id, gain?:Formula}>}, by?: {cls?: Id[], caster?: true}},
  *   charges?: {max:Num},
- *   when?: 'worn'|'held'|'attuned'|'carried',
+ *   when?: 'worn'|'held'|'attuned'|'carried', near?: string[],
  *   mods?: Mod[], acts?: Act[], spells?: Grant[],
  *   base?: {cat:'weapon'|'armor'|'shield'|'ammo'|'focus', of?: Id[], prof?: Id[]},
  *   sell?: 'full', curse?: true|Curse,
@@ -477,6 +478,7 @@ export {};
  * charges — заряды обычной вещи (батарея, обойма): сами не возвращаются, пополняет кнопка с gain;
  * base — основа волшебной вещи: из чего она (без of — любая этой категории); sell — продаётся за полную цену (камни, искусство, товары);
  * curse — проклята (опознание проклятие не раскрывает; И9 — подробно, см. Curse).
+ * near — у вещи «в руках»: что она даёт и просто при герое (ключи изменений, id кнопок): Клинок удачи на поясе, +1 к спасброскам.
  * inForm — в чужом облике вещь не сливается с телом, а продолжает действовать (Шкура дикого стража).
  * sp — свиток с уже записанным заклинанием (находка книги приключения, И12); holds — какие заклинания записаны в найденной книге заклинаний.
  */

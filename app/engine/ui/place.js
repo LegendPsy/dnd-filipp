@@ -11,6 +11,7 @@
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
 import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
+import { wide, wideCols } from './wide-mode.js';
 
 /**
  * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
@@ -46,10 +47,11 @@ export function moreTile(n, onTap) {
 export function fitPlaces(side, places) {
   const fit = () => {
     if (!side.isConnected) { removeEventListener('resize', fit); return; }
-    const cols = 2;
     delete side.dataset.fit;
     side.style.removeProperty('--ft-grow');
     // сначала по одному ряду, чтобы узнать высоту карточки и заголовков
+    const cols = wideCols(places[0]?.grid || side);
+    if (wide()) { side.style.setProperty('--ft-cols', String(cols)); for (const b of places) if (!b.field.closest('.ft-pair')) b.cols = cols; }
     for (const b of places) fillPlace(b, 1);
     const card = /** @type {HTMLElement | null} */ (side.querySelector('.ft-card'));
     const rowH = (card?.offsetHeight || 52) + 6;

@@ -242,7 +242,7 @@ const withCheck = (list, book) => {
             out.acts = acts;
         else
             delete out.acts;
-        for (const k of (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm']))
+        for (const k of (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm', 'near']))
             if (f[k] === null)
                 delete out[k];
             else if (f[k] !== undefined)

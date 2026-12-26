@@ -9,7 +9,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady, beShape } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, drawerStill, beShape } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
@@ -237,6 +237,7 @@ test('порядок бросков выбирается в «Настройка
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.getAttribute('.set-side .mode-sw-b[data-mode="kinds"]', 'aria-checked'), 'true');
+  await drawerStill(page, '.set-side');
   for (const b of await page.locator('.set-side .mode-sw-b').all()) {
     const r = /** @type {{height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44);

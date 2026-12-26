@@ -2,7 +2,7 @@
 // Исходник: engine/core/things.js
 import * as D from '../format/dict.js';
 import { chargesOf } from './mods.js';
-import { walkHero } from '../format/hero.js';
+import { castOf, onClassList, walkHero } from '../format/hero.js';
 import { bookRules } from './book.js';
 import { Report } from '../format/check.js';
 import { cast } from './actions.js';
@@ -149,8 +149,19 @@ export function itemDrop(c, cmd) {
     c.emit('item.drop', { uid: cmd.uid, n });
     c.dirty();
 }
+export function storeWhy(c, s, sp) {
+    var _a, _b, _c, _d, _e, _f;
+    const lo = (_b = (_a = s.lvl) !== null && _a !== void 0 ? _a : s.min) !== null && _b !== void 0 ? _b : 1;
+    const hi = (_d = (_c = s.lvl) !== null && _c !== void 0 ? _c : s.max) !== null && _d !== void 0 ? _d : 9;
+    if (sp.lvl < lo || sp.lvl > hi)
+        return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
+    const tce = ((_f = (_e = c.h.house) === null || _e === void 0 ? void 0 : _e.opt) === null || _f === void 0 ? void 0 : _f.tce) === true;
+    if (s.cls && !s.cls.some((x) => { var _a, _b; return onClassList(sp, (_b = (_a = castOf(c.rules, x)) === null || _a === void 0 ? void 0 : _a.list) !== null && _b !== void 0 ? _b : x, tce, new Set()); })) {
+        return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((x) => { var _a, _b; return ((_b = (_a = c.rules.classes.get(x)) === null || _a === void 0 ? void 0 : _a.n) !== null && _b !== void 0 ? _b : x).toLowerCase(); }).join(' или ')}`;
+    }
+    return null;
+}
 export function itemWrite(c, cmd) {
-    var _a, _b, _c, _d;
     const it = itemOf(c, cmd.uid);
     const rec = it.id !== undefined ? c.rules.items.get(it.id) : null;
     const act = ((rec === null || rec === void 0 ? void 0 : rec.acts) || []).find((a) => a.scroll !== undefined || a.store);
@@ -160,10 +171,9 @@ export function itemWrite(c, cmd) {
     if (!sp)
         c.no('unknown', 'Такого заклинания нет в правилах');
     if (act.store) {
-        const lo = (_b = (_a = act.store.lvl) !== null && _a !== void 0 ? _a : act.store.min) !== null && _b !== void 0 ? _b : 1;
-        const hi = (_d = (_c = act.store.lvl) !== null && _c !== void 0 ? _c : act.store.max) !== null && _d !== void 0 ? _d : 9;
-        if (sp.lvl < lo || sp.lvl > hi)
-            c.no('bad', lo === hi ? `В эту вещь помещается заклинание ${lo} круга` : `В эту вещь помещается заклинание ${lo}–${hi} круга`);
+        const why = storeWhy(c, act.store, sp);
+        if (why)
+            c.no('bad', why);
     }
     else if (sp.lvl !== act.scroll)
         c.no('bad', act.scroll ? `На этот свиток записывают заклинание ${act.scroll} круга` : 'На этот свиток записывают заговор');

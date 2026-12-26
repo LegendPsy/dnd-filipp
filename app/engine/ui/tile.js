@@ -25,7 +25,7 @@ import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
-import { markHead, concSign } from './marks.js';
+import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
@@ -360,7 +360,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string, from?: boolean} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, sign?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', from?: Tile['res']}} Tile
+ *   ic?: string, glyph?: string, sign?: string, dmg?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', from?: Tile['res']}} Tile
  *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
@@ -726,6 +726,8 @@ export function tileEl(t, onTap, o = {}) {
   if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
   if (t.glyph) { const g = el('i', 'ft-kind tk-being'); g.innerHTML = t.glyph; n.append(g); }
   if (t.sign) { const g = el('i', 'ft-kind tk-sign'); g.append(lineIcon(t.sign, 'ft-bact-ic')); n.append(g); }
+  // вид урона: его знак и цвет, те же, что в описаниях
+  if (t.dmg) { const g = el('i', 'ft-kind tk-dmg'); g.append(dmgSign(t.dmg)); n.append(g); b.style.setProperty('--dm', `var(--mk-${t.dmg})`); b.classList.add('is-dmg'); }
   n.append(nm);
   if (t.auto) b.classList.add('is-auto');
   // концентрация — знаком под кругом (на «Бое»; в других окнах пока словом в подписи, знак там скрыт)
@@ -749,7 +751,7 @@ export function tileEl(t, onTap, o = {}) {
   // на вещь настроились: ромб настройки тем же местом, что знаки трат (тот же ромб, что в ряду «Настройка» на «Экипировке»)
   if (t.att) res.append(attSign());
   if (res.childNodes.length) { placeMarks(res, t); n.append(res); b.classList.add('has-res'); }
-  if (t.lvl || t.conc || t.ic || t.glyph || t.sign || waits) b.classList.add('has-lvl');
+  if (t.lvl || t.conc || t.ic || t.glyph || t.sign || t.dmg || waits) b.classList.add('has-lvl');
   if (t.worn) b.classList.add('is-worn');
   if (t.hid) b.classList.add('is-hid');
   if (t.bad) b.classList.add('is-bad');
@@ -797,6 +799,9 @@ export function actTile(a, onTap, o = {}) {
   card.dataset.cost = cost;
   return card;
 }
+
+/** Вид урона, который выбирают или уже выбрали: главная плитка с его знаком и цветом. @param {string} type @param {() => void} onTap */
+export const dmgTile = (type, onTap) => tileEl({ kind: 'opt', id: type, n: DAMAGE[/** @type {keyof typeof DAMAGE} */ (type)] || type, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: type }, onTap);
 
 /**
  * Свободное место: та же плитка пунктиром. Сверху — чего нет, под ним — что сделать. Нажимать нечего — onTap пуст.

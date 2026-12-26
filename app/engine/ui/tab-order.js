@@ -46,7 +46,8 @@ export function placeVisible(full, visible) {
 /**
  * @param {HTMLElement} app корень листа
  * @param {HTMLElement} bar полоса вкладок (кнопки .tab с data-tab)
- * @param {{ids: string[], kv?: Kv | null, moved?: () => void}} o moved — вкладки легли в новом порядке
+ * @param {{ids: string[], kv?: Kv | null, moved?: () => void, still?: () => boolean}} o moved — вкладки легли в новом порядке;
+ *   still — вкладки стоят столбиком сбоку, где не переставляют (wide.js)
  */
 export function mountTabOrder(app, bar, o) {
   /** @type {Kv | null} */
@@ -169,7 +170,7 @@ export function mountTabOrder(app, bar, o) {
   bar.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const t = /** @type {HTMLElement | null} */ (e.target instanceof Element ? e.target.closest('.tab') : null);
-    if (!t || t.hidden || drag) return;
+    if (!t || t.hidden || drag || o.still?.()) return;
     clearPress();
     const p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, tab: t, long: false, timer: /** @type {any} */ (0) };
     p.timer = setTimeout(() => {

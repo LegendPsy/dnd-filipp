@@ -28,7 +28,7 @@ export const knowledgeDomain = {
         {
             id: 'read-thoughts', n: 'Божественный канал: Чтение мыслей', en: 'Channel Divinity: Read Thoughts',
             acts: [{ id: 'read-thoughts', n: 'Чтение мыслей', cost: 'action', pay: CHANNEL, range: 60, tgt: { n: 1 }, save: { ab: 'wis' }, sameFoe: 'save', eff: { dur: '1 min', foe: {} }, note: 'пока действует — действием закончить и наложить «Внушение» без ячейки, цель проваливает спасбросок сама; устояла — на неё нельзя до продолжительного отдыха' }],
-            spells: [{ id: 'suggestion', how: 'innate', cls: CLERIC, if: 'act:read-thoughts' }],
+            spells: [{ id: 'suggestion', how: 'innate', cls: CLERIC, if: 'act:read-thoughts', ends: 'read-thoughts' }],
         },
         potentSpellcasting('knowledge'),
         {
@@ -65,7 +65,7 @@ export const lightDomain = {
         },
         {
             id: 'radiance-of-the-dawn', n: 'Божественный канал: Сияние рассвета', en: 'Channel Divinity: Radiance of the Dawn',
-            acts: [{ id: 'radiance-of-the-dawn', n: 'Сияние рассвета', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '2d10 + clvl', t: 'rad' }], note: 'рассеивает магическую тьму в 30 футах; существа за укрытием не затронуты' }],
+            acts: [{ id: 'radiance-of-the-dawn', n: 'Сияние рассвета', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '2d10 + clvl', t: 'rad' }], note: 'рассеивает магическую тьму в 30 футах; существа за полным укрытием от вас не затронуты' }],
         },
         {
             id: 'improved-flare', n: 'Улучшенная вспышка', en: 'Improved Flare',

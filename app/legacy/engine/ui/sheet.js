@@ -39,6 +39,8 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { EFFECTS } from './live/index.js';
+import { mountWide } from './wide.js';
+import { wide } from './wide-mode.js';
 const things = (id, mount) => (pane, ctx) => {
     const say = bodyThings(ctx, id);
     if (say)
@@ -50,6 +52,7 @@ export const TABS = [
     { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
     { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
     { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
+    { id: 'magic', n: 'Умения', icon: 'tab-magic', mount: (pane, ctx) => ctx.magicTab(pane), top: helpTop('magic'), wide: true },
     { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
     { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
     { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
@@ -232,7 +235,7 @@ export function mountSheet(root, opts) {
     catch (_a) {
         return true;
     } })();
-    const slot = (id) => (coins ? slotOf(id) : id);
+    const slot = (id) => (coins || wide() ? slotOf(id) : id);
     for (const t of TABS) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -245,6 +248,16 @@ export function mountSheet(root, opts) {
             face[t.id] = slotOf(tab) === t.id ? tab : t.id;
         showFace(b, t.id);
         b.addEventListener('click', () => {
+            if (wide()) {
+                if (slot(tab) !== t.id) {
+                    tab = t.id;
+                    drawer.hide();
+                    draw();
+                }
+                else if (t.id === 'fight')
+                    toggleFight(ctx);
+                return;
+            }
             if (slot(tab) !== t.id) {
                 tab = coins && FLIPS[t.id] ? face[t.id] : t.id;
                 draw();
@@ -310,10 +323,10 @@ export function mountSheet(root, opts) {
         };
         up.oncancel = () => { delete b.dataset.flip; showFace(b, to); };
     }
-    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv, moved: () => bar2.edge() });
+    const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: (_c = opts.party) === null || _c === void 0 ? void 0 : _c.kv, moved: () => bar2.edge(), still: () => wide() === 'land' || wide() === 'desk' });
     const bar2 = mountBar2(app, bar, { other: (b) => {
             const id = b.dataset.tab || '';
-            if (!coins || !FLIPS[id])
+            if (!coins || wide() || !FLIPS[id])
                 return null;
             const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
             return t ? { n: t.n, icon: t.icon } : null;
@@ -484,7 +497,8 @@ export function mountSheet(root, opts) {
             roll2.mean(text); },
         trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
         redraw: () => draw(),
-        go(id) { if (TABS.some((t) => t.id === id)) {
+        go(id) { if (wide())
+            id = slotOf(id); if (TABS.some((t) => t.id === id)) {
             tab = id;
             drawer.hide();
             draw();
@@ -496,7 +510,9 @@ export function mountSheet(root, opts) {
         level: (from = null) => levelNow().open(from),
         levelKeep: (entry) => levelNow().keep(entry),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
-        openMagic: () => { if (opts.right === 'party')
+        openMagic: () => { if (wide())
+            ctx.go('magic');
+        else if (opts.right === 'party')
             ctx.go('fight');
         else
             magic.open(); },
@@ -550,12 +566,18 @@ export function mountSheet(root, opts) {
         unprep: () => magicNow().unprep(),
         refresh: () => magic2 === null || magic2 === void 0 ? void 0 : magic2.refresh(),
     };
+    (ctx).magicTab = (pane) => {
+        const host = document.createElement('div');
+        host.className = 'w-magic';
+        pane.append(host);
+        magicNow().dock(host);
+    };
     let level = null;
     const levelNow = () => { var _a; return (level || (level = mountLevel(app, ctx, { kv: growKv, id: (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id }))); };
-    mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
+    mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
         var _a, _b, _c, _d;
-        return (!t.archived || !!opts.archive) && (inFight || !t.fight)
+        return (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || !!wide())
             && (!t.sum || ((_c = (_b = (_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.sum) === null || _b === void 0 ? void 0 : _b.length) !== null && _c !== void 0 ? _c : 0) > 0 || (((_d = ctx.sheet) === null || _d === void 0 ? void 0 : _d.acts) || []).some((a) => a.id === 'drake-companion'));
     };
     function tabNow() {
@@ -565,10 +587,11 @@ export function mountSheet(root, opts) {
         return t && shownTab(t, inFight) ? tab : 'fight';
     }
     const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
-        && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)');
+        && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     let lookShown;
+    const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
     let shownSet = '';
     function draw() {
         var _a, _b;
@@ -584,7 +607,7 @@ export function mountSheet(root, opts) {
         if (!turn)
             over.settle();
         lookShown = look;
-        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
+        const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party', 'magic'].includes(tabNow());
         if (own)
             head.replaceChildren();
         else {
@@ -595,6 +618,11 @@ export function mountSheet(root, opts) {
         const shown = (t) => shownTab(t, inFight);
         if (!shown(TABS.find((x) => x.id === tab)))
             tab = 'fight';
+        if (wide())
+            tab = slotOf(tab);
+        else
+            pages.off();
+        magic2 === null || magic2 === void 0 ? void 0 : magic2.dock(null);
         const seen = TABS.filter(shown).map((t) => t.id).join();
         tabBtns.fight.classList.toggle('is-war', inFight);
         (tabBtns.fight.querySelector('.tab-n')).textContent = inFight ? 'В бою' : 'Бой';
@@ -603,12 +631,12 @@ export function mountSheet(root, opts) {
             const b = tabBtns[t.id];
             if (!b)
                 continue;
-            b.hidden = !shown(t) || (coins && !!t.back);
-            b.classList.toggle('is-coin', coins && !!FLIPS[t.id]);
+            b.hidden = !shown(t) || ((coins || !!wide()) && !!t.back);
+            b.classList.toggle('is-coin', coins && !wide() && !!FLIPS[t.id]);
             const on = slot(tab) === t.id;
             b.classList.toggle('is-on', on);
             b.setAttribute('aria-current', on ? 'page' : 'false');
-            if (!coins) {
+            if (!coins || wide()) {
                 if (!b.dataset.flip)
                     showFace(b, t.id);
             }
@@ -634,12 +662,16 @@ export function mountSheet(root, opts) {
         app.dataset.tab = t.id;
         head.hidden = own;
         pane.replaceChildren();
-        if (t.top)
-            pane.append((t.head || heroTop)(ctx, t.top(ctx)));
-        if (t.mount)
-            t.mount(pane, ctx);
-        else
-            drawSoon(pane, t.n);
+        if (wide())
+            pages.draw(t);
+        else {
+            if (t.top)
+                pane.append((t.head || heroTop)(ctx, t.top(ctx)));
+            if (t.mount)
+                t.mount(pane, ctx);
+            else
+                drawSoon(pane, t.n);
+        }
         if (turn || (fx === null || fx === void 0 ? void 0 : fx.look)) {
             drawer.hide();
             side.close();
@@ -649,6 +681,7 @@ export function mountSheet(root, opts) {
         }
         level === null || level === void 0 ? void 0 : level.refresh();
         fx === null || fx === void 0 ? void 0 : fx.after();
+        drawer.relight();
     }
     let pending = null;
     let memo = null;

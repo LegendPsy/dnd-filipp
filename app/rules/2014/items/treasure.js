@@ -232,7 +232,7 @@ export const treasure = JSON.parse(`[
 {"id": "trinket-89", "n": "Флакон драконьей крови", "book": "phb", "page": 160, "cat": "trinket"},
 {"id": "trinket-90", "n": "Древняя стрела эльфийской работы", "book": "phb", "page": 160, "cat": "trinket"},
 {"id": "trinket-91", "n": "Игла, которая никогда не гнётся", "book": "phb", "page": 160, "cat": "trinket"},
-{"id": "trinket-92", "n": "Богатая брошь дварфской работы", "book": "phb", "page": 160, "cat": "trinket"},
+{"id": "trinket-92", "n": "Богатая брошь дварфийской работы", "book": "phb", "page": 160, "cat": "trinket"},
 {"id": "trinket-93", "n": "Пустая винная бутылка с красивой этикеткой винодельни", "book": "phb", "page": 160, "cat": "trinket"},
 {"id": "trinket-94", "n": "Мозаичная плитка с разноцветной глазурью", "book": "phb", "page": 160, "cat": "trinket"},
 {"id": "trinket-95", "n": "Окаменевшая мышь", "book": "phb", "page": 160, "cat": "trinket"},

@@ -357,8 +357,10 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     var _a;
     const rules = rulesOf(rulesIn);
     const bad = checkCommand(cmd);
-    if (bad.length)
-        return { hero, events: [], out: {}, no: { code: 'bad', n: bad[0], go: 'again' } };
+    if (bad.length) {
+        console.warn(bad[0]);
+        return { hero, events: [], out: {}, no: { code: 'bad', n: 'Это не получилось: ошибка в приложении. Закройте окно и попробуйте ещё раз.', go: 'again' } };
+    }
     if (cmd.t === 'undo')
         return { hero, events: [], out: {}, no: { code: 'journal', n: 'Отмена идёт через журнал шагов (journal.js)', go: 'undo' } };
     const run = RUN[cmd.t];

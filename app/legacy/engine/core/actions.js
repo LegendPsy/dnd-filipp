@@ -16,9 +16,9 @@ import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
 import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
-import { allyTargets, healAlly, tempAlly, cureAlly } from './allies.js';
+import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { lastCharge, itemAdd, itemWear, itemAway, payGold } from './things.js';
+import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { otherRec } from './onme.js';
 import { rageSaw } from './rage.js';
@@ -28,6 +28,7 @@ import { drakeStrike } from './drake.js';
 import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
+const backText = (on) => (on === undefined || [].concat(on).every((x) => x === 'never') ? '' : `. Вернётся: ${onText(on)}`);
 function onText(on) {
     const all = Array.isArray(on) ? on : [on];
     const list = all.includes('short') ? all.filter((w) => w !== 'long') : all;
@@ -70,7 +71,7 @@ export function addAct(c, a) {
         return;
     const conds = !!(((_g = eff === null || eff === void 0 ? void 0 : eff.cond) === null || _g === void 0 ? void 0 : _g.length) || ((_h = eff === null || eff === void 0 ? void 0 : eff.pick) === null || _h === void 0 ? void 0 : _h.some((w) => w.cond)));
     const before = conds ? new Set(c.sheet().cond) : null;
-    const grew = (eff === null || eff === void 0 ? void 0 : eff.grow) && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self)) ? c.sheet().hp.max : null;
+    const grew = (eff === null || eff === void 0 ? void 0 : eff.grow) && (a.src === 'other' || ((_j = a.opts) === null || _j === void 0 ? void 0 : _j.self) !== false) ? c.sheet().hp.max : null;
     st.act = (st.act || []).filter((x) => { var _b, _c; return !(x.id === a.id && x.src === a.src && !((eff === null || eff === void 0 ? void 0 : eff.many) && ((_b = x.opts) === null || _b === void 0 ? void 0 : _b.way) !== ((_c = a.opts) === null || _c === void 0 ? void 0 : _c.way))); });
     const x = {};
     for (const [k, v] of Object.entries(a))
@@ -172,7 +173,7 @@ function pay(c, list, o) {
             const first = Math.min(n, (_p = own === null || own === void 0 ? void 0 : own.left) !== null && _p !== void 0 ? _p : 0);
             if (own && n > first && ((_r = (_q = sh.res[id]) === null || _q === void 0 ? void 0 : _q.left) !== null && _r !== void 0 ? _r : 0) < n - first) {
                 const r0 = (_s = sh.res[id]) !== null && _s !== void 0 ? _s : own;
-                c.no('no-res', `Не хватает: «${r0.n}» осталось ${own.left + ((_u = (_t = sh.res[id]) === null || _t === void 0 ? void 0 : _t.left) !== null && _u !== void 0 ? _u : 0)}, нужно ${n}. Вернётся: ${onText(r0.on)}`, { go: onGo(r0.on) });
+                c.no('no-res', `Не хватает: «${r0.n}» осталось ${own.left + ((_u = (_t = sh.res[id]) === null || _t === void 0 ? void 0 : _t.left) !== null && _u !== void 0 ? _u : 0)}, нужно ${n}${backText(r0.on)}`, { go: onGo(r0.on) });
             }
             if (own && first > 0) {
                 st.res = { ...(st.res || {}), [p.also]: (((_v = st.res) === null || _v === void 0 ? void 0 : _v[p.also]) || 0) + first };
@@ -191,7 +192,7 @@ function pay(c, list, o) {
             if (p.soft && (!r || r.left < n))
                 continue;
             if (!r || r.left < n)
-                c.no('no-res', `Не хватает: «${(_y = r === null || r === void 0 ? void 0 : r.n) !== null && _y !== void 0 ? _y : id}» осталось ${(_z = r === null || r === void 0 ? void 0 : r.left) !== null && _z !== void 0 ? _z : 0}, нужно ${n}. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
+                c.no('no-res', `Не хватает: «${(_y = r === null || r === void 0 ? void 0 : r.n) !== null && _y !== void 0 ? _y : id}» осталось ${(_z = r === null || r === void 0 ? void 0 : r.left) !== null && _z !== void 0 ? _z : 0}, нужно ${n}${backText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
             if (id === SOULS)
                 soulCheck(c, o.opts);
             st.res = { ...(st.res || {}), [id]: (((_0 = st.res) === null || _0 === void 0 ? void 0 : _0[id]) || 0) + n };
@@ -1491,7 +1492,7 @@ export function cast(c, cmd) {
                     c.no('bad', `«${rec.n}» так не накладывается`);
                 const r = sh.res[entry.res];
                 if (!r || r.left <= 0)
-                    c.no('used', `«${rec.n}» уже наложено. Вернётся: ${onText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
+                    c.no('used', `«${rec.n}» уже наложено${backText(r === null || r === void 0 ? void 0 : r.on)}`, { go: onGo(r === null || r === void 0 ? void 0 : r.on) });
                 slot = (_m = entry.slot) !== null && _m !== void 0 ? _m : rec.lvl;
                 if (entry.pact)
                     slot = pactSlot(c, rec);
@@ -1525,7 +1526,7 @@ export function cast(c, cmd) {
                     if (!q)
                         c.no('no-ritual', 'Быстрого ритуала у героя нет: ритуал займёт на 10 минут дольше');
                     if (q.left <= 0)
-                        c.no('used', `«Быстрый ритуал» уже потрачен. Вернётся: ${onText(q.on)}`, { go: onGo(q.on) });
+                        c.no('used', `«Быстрый ритуал» уже потрачен${backText(q.on)}`, { go: onGo(q.on) });
                 }
                 else if (c.fight)
                     c.no('fight', 'Ритуал идёт на 10 минут дольше: в бою не успеть. Закончите бой', { go: 'fight.end' });
@@ -1671,10 +1672,10 @@ export function cast(c, cmd) {
         && ((((_27 = st.turn.used) === null || _27 === void 0 ? void 0 : _27.atk) || 0) > 0 || (((_28 = st.turn.used) === null || _28 === void 0 ? void 0 : _28.action) || 0) < 1 + (((_29 = st.turn.used) === null || _29 === void 0 ? void 0 : _29.extra) || 0)) && sh.changes.get('cantrip.attack', {}, sh.hpOk).length) {
         takeAttack(c);
         swapped(st, 'cantrip-attack');
-        st.turn.used.spells = [...(st.turn.used.spells || []), { time, lvl: 0, ...((entry === null || entry === void 0 ? void 0 : entry.cls) ? { cls: entry.cls } : {}) }];
+        st.turn.used.spells = [...(st.turn.used.spells || []), { id: rec.id, time, lvl: 0, ...((entry === null || entry === void 0 ? void 0 : entry.cls) ? { cls: entry.cls } : {}) }];
     }
     else if (!c.viaAct && (via !== 'ritual' || cmd.quick))
-        c.spend(time, { spell: { lvl: rec.lvl, time, cls: entry === null || entry === void 0 ? void 0 : entry.cls } });
+        c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry === null || entry === void 0 ? void 0 : entry.cls } });
     if (((_30 = rec.mat) === null || _30 === void 0 ? void 0 : _30.gp) && rec.mat.gp < 1 && !c.viaAct && !rec.grant) {
         if (!(((_31 = c.h.bag) === null || _31 === void 0 ? void 0 : _31.items) || []).some((x) => { var _b, _c, _e; return ((_e = (_c = c.rules.items.get((_b = x.id) !== null && _b !== void 0 ? _b : '')) === null || _c === void 0 ? void 0 : _c.weapon) === null || _e === void 0 ? void 0 : _e.range) === 'melee'; }))
             c.no('need-weapon', `«${rec.n}» требует взмаха рукопашным оружием: добавьте его в сумку`, { go: 'item.add' });
@@ -1926,7 +1927,7 @@ export function cast(c, cmd) {
         if (opts.self)
             c.out.cured = cureConds(c, rec.cure, rec.cureOne ? cureOne(c, rec, opts) : undefined);
         if (allies.length)
-            c.out.allyCured = allies.map((id) => ({ ally: id, ids: cureAlly(c, id, rec.cure) }));
+            c.out.allyCured = allies.map((id) => ({ ally: id, ids: cureAlly(c, id, (rec.cureOne && cureOne(c, rec, opts, id)) || rec.cure) }));
     }
     const auto = [];
     if (!surge) {
@@ -1948,7 +1949,7 @@ export function cast(c, cmd) {
         const u = (st.turn.used = st.turn.used || {});
         u.grant = { n: rec.grant.n, only: rec.grant.only, by: rec.id };
     }
-    const done = via === 'res' && (entry === null || entry === void 0 ? void 0 : entry.ends) ? (st.act || []).find((a) => a.id === entry.ends) : undefined;
+    const done = (via === 'res' || via === 'free') && (entry === null || entry === void 0 ? void 0 : entry.ends) ? (st.act || []).find((a) => a.id === entry.ends) : undefined;
     if (done)
         endAct(c, done);
     endOn(c, 'cast', rec.id, idle);
@@ -2104,7 +2105,7 @@ export function twinOk(c, rec, slot, owner) {
 export function mayBeSelf(rec, spell) {
     var _b;
     const e = (rec === null || rec === void 0 ? void 0 : rec.eff) || (spell ? (_b = rec === null || rec === void 0 ? void 0 : rec.on) === null || _b === void 0 ? void 0 : _b.eff : undefined);
-    if (!e || e.foe || e.them || e.hit || e.pick || e.caster || rec.form)
+    if (!e || e.foe || e.them || e.hit || (spell && e.pick) || e.caster || rec.form)
         return false;
     if (rec.range === 'self' || !rec.tgt || rec.area || rec.save || rec.atk)
         return false;
@@ -2239,7 +2240,7 @@ function useWith(c, sh, raw, view, slot) {
         c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
     }
     else if (!r || r.left <= 0) {
-        c.no('used', `«${(_g = (_e = raw.n) !== null && _e !== void 0 ? _e : (_f = view.src) === null || _f === void 0 ? void 0 : _f.n) !== null && _g !== void 0 ? _g : raw.id}» уже использовано. Вернётся: ${onText((_h = r === null || r === void 0 ? void 0 : r.on) !== null && _h !== void 0 ? _h : raw.use.on)}`, { go: onGo((_j = r === null || r === void 0 ? void 0 : r.on) !== null && _j !== void 0 ? _j : raw.use.on) });
+        c.no('used', `«${(_g = (_e = raw.n) !== null && _e !== void 0 ? _e : (_f = view.src) === null || _f === void 0 ? void 0 : _f.n) !== null && _g !== void 0 ? _g : raw.id}» уже использовано${backText((_h = r === null || r === void 0 ? void 0 : r.on) !== null && _h !== void 0 ? _h : raw.use.on)}`, { go: onGo((_j = r === null || r === void 0 ? void 0 : r.on) !== null && _j !== void 0 ? _j : raw.use.on) });
     }
     st.res = { ...(st.res || {}), [raw.id]: k + 1 };
     c.emit('res.spend', { res: raw.id, n: 1 });
@@ -3236,7 +3237,7 @@ export function rerollFits(c, id, e) {
     return null;
 }
 export function use(c, cmd, redo = false) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92, _93;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9, _10, _11, _12, _13, _14, _15, _16, _17, _18, _19, _20, _21, _22, _23, _24, _25, _26, _27, _28, _29, _30, _31, _32, _33, _34, _35, _36, _37, _38, _39, _40, _41, _42, _43, _44, _45, _46, _47, _48, _49, _50, _51, _52, _53, _54, _55, _56, _57, _58, _59, _60, _61, _62, _63, _64, _65, _66, _67, _68, _69, _70, _71, _72, _73, _74, _75, _76, _77, _78, _79, _80, _81, _82, _83, _84, _85, _86, _87, _88, _89, _90, _91, _92;
     if (cmd.mode === 'dmg') {
         blowDmg(c, cmd);
         return;
@@ -3367,13 +3368,13 @@ export function use(c, cmd, redo = false) {
     const onUid = !((_15 = raw.eff) === null || _15 === void 0 ? void 0 : _15.weapon) || raw.eff.on ? undefined : raw.eff.weapon.other && opts.self === false ? 'other' : weaponPick(c, raw, opts, 'uid');
     if (((_16 = raw.eff) === null || _16 === void 0 ? void 0 : _16.weapon) && !raw.eff.on && !onUid)
         c.no('need-weapon', `«${name}» ложится на оружие в руке${raw.eff.weapon.not === 'bonus' ? ' без своей прибавки к атаке' : ''}. Возьмите его в «Экипировке»`, { go: 'item.wear' });
-    const way = ((_17 = raw.eff) === null || _17 === void 0 ? void 0 : _17.pick) ? wayOf(c, { n: name, eff: raw.eff }, opts.way) : undefined;
+    if (opts.self === undefined && !((_17 = raw.eff) === null || _17 === void 0 ? void 0 : _17.on) && !uAllies.length && mayBeSelf(raw, false))
+        c.no('need', 'На кого?', selfNeed(c, raw, owner, (_18 = opts.slot) !== null && _18 !== void 0 ? _18 : 0, 'self'));
+    const way = ((_19 = raw.eff) === null || _19 === void 0 ? void 0 : _19.pick) && !(opts.self === false && mayBeSelf(raw, false)) ? wayOf(c, { n: name, eff: raw.eff }, opts.way) : undefined;
     const reway = raw.reway && pool ? wayOf(c, { n: name, eff: actRec(c.rules, pool).eff }, opts.way) : undefined;
-    const reform = raw.reform && ((_18 = st.form) === null || _18 === void 0 ? void 0 : _18.via) === (pool === null || pool === void 0 ? void 0 : pool.id) ? c.rules.spells.get(pool.id) : undefined;
+    const reform = raw.reform && ((_20 = st.form) === null || _20 === void 0 ? void 0 : _20.via) === (pool === null || pool === void 0 ? void 0 : pool.id) ? c.rules.spells.get(pool.id) : undefined;
     if (reform)
         spellFormPick(c, reform, opts.creature, undefined, true);
-    if (opts.self === undefined && !((_19 = raw.eff) === null || _19 === void 0 ? void 0 : _19.on) && !uAllies.length && mayBeSelf(raw, false))
-        c.no('need', 'На кого?', selfNeed(c, raw, owner, (_20 = opts.slot) !== null && _20 !== void 0 ? _20 : 0, 'self'));
     const again = raw.redo ? (_21 = c.rules.acts.get(raw.redo.act)) === null || _21 === void 0 ? void 0 : _21.a : null;
     if (again && raw.redo.pick)
         rowOf(c, again, opts.row);
@@ -3424,7 +3425,7 @@ export function use(c, cmd, redo = false) {
         if (!r || r.left <= 0) {
             const or = raw.payAlt ? `. Или заплатите другим: ${payText(c, raw.payAlt)}` : '';
             const wait = (_33 = st.wait) === null || _33 === void 0 ? void 0 : _33[raw.id];
-            c.no('used', `«${name}» уже использовано. Вернётся: ${wait > 1 ? `через ${wait} продолжительных отдыха` : onText((_34 = r === null || r === void 0 ? void 0 : r.on) !== null && _34 !== void 0 ? _34 : raw.use.on)}${or}`, { go: onGo((_35 = r === null || r === void 0 ? void 0 : r.on) !== null && _35 !== void 0 ? _35 : raw.use.on) });
+            c.no('used', `«${name}» уже использовано${wait > 1 ? `. Вернётся: через ${wait} продолжительных отдыха` : backText((_34 = r === null || r === void 0 ? void 0 : r.on) !== null && _34 !== void 0 ? _34 : raw.use.on)}${or}`, { go: onGo((_35 = r === null || r === void 0 ? void 0 : r.on) !== null && _35 !== void 0 ? _35 : raw.use.on) });
         }
         st.res = { ...(st.res || {}), [raw.id]: (((_36 = st.res) === null || _36 === void 0 ? void 0 : _36[raw.id]) || 0) + 1 };
         c.emit('res.spend', { res: raw.id, n: 1 });
@@ -3574,8 +3575,9 @@ export function use(c, cmd, redo = false) {
     if (raw.hurts) {
         const e = c.dice(raw.hurts.d, { kind: 'dmg', of: raw.id, tags: [raw.hurts.t], owner, more });
         rolls.push(e.id);
-        damage(c, { n: e.total, type: raw.hurts.t });
-        c.out.selfHurt = { n: e.total, roll: e.id, by: raw.id };
+        const n = raw.hurts.half ? Math.floor(e.total / 2) : e.total;
+        damage(c, { n, type: raw.hurts.t });
+        c.out.selfHurt = { n, roll: e.id, by: raw.id };
     }
     if (raw.hurts || ((view === null || view === void 0 ? void 0 : view.from) && ((_69 = raw.tgt) === null || _69 === void 0 ? void 0 : _69.self) === 'only'))
         for (const x of raw.cond || [])
@@ -3584,7 +3586,7 @@ export function use(c, cmd, redo = false) {
     if (raw.roll && !byStep && !drawn)
         rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
     if (raw.cure && uAllies.length)
-        c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, raw.cure) }));
+        c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, (raw.cureOne && cureOne(c, raw, opts, id)) || raw.cure) }));
     else if (raw.cure && !(((_71 = raw.tgt) === null || _71 === void 0 ? void 0 : _71.self) === true && !opts.self))
         c.out.cured = cureConds(c, raw.cure, cureKeys);
     if (pool && !raw.pay && /\(n\)/.test(String((_72 = raw.roll) !== null && _72 !== void 0 ? _72 : ''))) {
@@ -3640,10 +3642,12 @@ export function use(c, cmd, redo = false) {
             o2.self = false;
         else if (onUid && r === raw)
             Object.assign(o2, { uid: onUid, ...(r.eff.att ? { self: true } : {}) });
-        if (r.eff.keep && r === raw)
-            o2.n = (_80 = (_79 = (_78 = (_77 = (c.h.log || []).find((x) => x.id === rolls[0])) === null || _77 === void 0 ? void 0 : _77.dice) === null || _78 === void 0 ? void 0 : _78[0]) === null || _79 === void 0 ? void 0 : _79.v) !== null && _80 !== void 0 ? _80 : 0;
+        if (r.eff.keep && r === raw) {
+            const e = (c.h.log || []).find((x) => x.id === rolls[0]);
+            o2.n = (_79 = (raw.dmg ? (_78 = (_77 = e === null || e === void 0 ? void 0 : e.dice) === null || _77 === void 0 ? void 0 : _77[0]) === null || _78 === void 0 ? void 0 : _78.v : e === null || e === void 0 ? void 0 : e.total)) !== null && _79 !== void 0 ? _79 : 0;
+        }
         if (raw.share && r === raw) {
-            o2.n = (_82 = (_81 = (c.h.log || []).find((x) => x.id === rolls[0])) === null || _81 === void 0 ? void 0 : _81.total) !== null && _82 !== void 0 ? _82 : 0;
+            o2.n = (_81 = (_80 = (c.h.log || []).find((x) => x.id === rolls[0])) === null || _80 === void 0 ? void 0 : _80.total) !== null && _81 !== void 0 ? _81 : 0;
             for (const s of (c.st.sum || []).filter((x) => x.via === raw.share)) {
                 s.plus = o2.n;
                 s.hp.cur += o2.n;
@@ -3654,7 +3658,7 @@ export function use(c, cmd, redo = false) {
         if (way !== undefined && r === raw)
             o2.way = way;
         if (drawn && r === raw) {
-            const had = r.eff.rows === 'stock' ? ((_84 = (_83 = (c.st.act || []).find((a) => a.id === r.id)) === null || _83 === void 0 ? void 0 : _83.opts) === null || _84 === void 0 ? void 0 : _84.rows) || [] : [];
+            const had = r.eff.rows === 'stock' ? ((_83 = (_82 = (c.st.act || []).find((a) => a.id === r.id)) === null || _82 === void 0 ? void 0 : _82.opts) === null || _83 === void 0 ? void 0 : _83.rows) || [] : [];
             o2.rows = [...had, ...drawn];
         }
         if (pickT && r === raw)
@@ -3677,7 +3681,7 @@ export function use(c, cmd, redo = false) {
             c.st.act = (c.st.act || []).filter((x) => !(x.src === 'basic' && x.id !== r.id && (x.id === 'cover-half' || x.id === 'cover-three')));
         addAct(c, { id: r.id, src: basic ? 'basic' : (view === null || view === void 0 ? void 0 : view.item) ? 'item' : 'act', left, conc: r.eff.conc || undefined, opts: Object.keys(o2).length ? o2 : undefined });
     }
-    const thrown = (_85 = (c.h.log || []).find((x) => x.id === rolls[rolls.length - 1])) === null || _85 === void 0 ? void 0 : _85.total;
+    const thrown = (_84 = (c.h.log || []).find((x) => x.id === rolls[rolls.length - 1])) === null || _84 === void 0 ? void 0 : _84.total;
     if (sumPlan === null || sumPlan === void 0 ? void 0 : sumPlan.die)
         sumPlan.creature = raw.summon.creature[thrown - 1];
     if (sumPlan && raw.summon.n === 'roll')
@@ -3685,7 +3689,7 @@ export function use(c, cmd, redo = false) {
     if (sumPlan && raw.summon.n === 'n')
         sumPlan.n = Math.max(1, more.n);
     if (sumPlan)
-        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_86 = view === null || view === void 0 ? void 0 : view.src) === null || _86 === void 0 ? void 0 : _86.cls });
+        summonCast(c, raw.summon, sumPlan, raw.id, owner, more, { cls: (_85 = view === null || view === void 0 ? void 0 : view.src) === null || _85 === void 0 ? void 0 : _85.cls });
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll'))
         rerollHeal(c, opts);
     if (raw.form)
@@ -3697,15 +3701,15 @@ export function use(c, cmd, redo = false) {
         return;
     }
     if (raw.spell) {
-        c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view === null || view === void 0 ? void 0 : view.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: (_87 = raw.set) === null || _87 === void 0 ? void 0 : _87.creature };
-        cast(c, { t: 'cast', spell: raw.spell, opts: ((_88 = raw.tgt) === null || _88 === void 0 ? void 0 : _88.self) === 'only' || raw.set ? { ...(((_89 = raw.tgt) === null || _89 === void 0 ? void 0 : _89.self) === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
+        c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view === null || view === void 0 ? void 0 : view.item, dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: (_86 = raw.set) === null || _86 === void 0 ? void 0 : _86.creature };
+        cast(c, { t: 'cast', spell: raw.spell, opts: ((_87 = raw.tgt) === null || _87 === void 0 ? void 0 : _87.self) === 'only' || raw.set ? { ...(((_88 = raw.tgt) === null || _88 === void 0 ? void 0 : _88.self) === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });
         c.viaAct = null;
     }
     if (scroll)
         scrollRun(c, raw, scroll, view, opts, said);
     if (stored)
         storeRun(c, raw, stored, view, opts, said);
-    (_90 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _90 === void 0 ? void 0 : _90.call(hook, c, raw, opts, paid, rolls, view);
+    (_89 = hook === null || hook === void 0 ? void 0 : hook.run) === null || _89 === void 0 ? void 0 : _89.call(hook, c, raw, opts, paid, rolls, view);
     if (reform)
         spellFormEnter(c, reform, opts.creature, true);
     if (reway !== undefined) {
@@ -3717,7 +3721,7 @@ export function use(c, cmd, redo = false) {
     if (pool)
         rowUsed(c, raw, pool);
     if (pool && (c.st.act || []).includes(pool)) {
-        const own = (((_92 = (_91 = actRec(c.rules, pool)) === null || _91 === void 0 ? void 0 : _91.eff) === null || _92 === void 0 ? void 0 : _92.acts) || []).filter((a) => { var _b; return ((_b = a.use) === null || _b === void 0 ? void 0 : _b.on) === 'never' && (a.id === raw.id || (raw.pay || []).some((p) => p.res === a.id)); });
+        const own = (((_91 = (_90 = actRec(c.rules, pool)) === null || _90 === void 0 ? void 0 : _90.eff) === null || _91 === void 0 ? void 0 : _91.acts) || []).filter((a) => { var _b; return ((_b = a.use) === null || _b === void 0 ? void 0 : _b.on) === 'never' && (a.id === raw.id || (raw.pay || []).some((p) => p.res === a.id)); });
         if (own.some((a) => { var _b; return ((_b = c.sheet().res[a.id]) === null || _b === void 0 ? void 0 : _b.left) === 0; }))
             usedUp(c, pool);
     }
@@ -3726,7 +3730,7 @@ export function use(c, cmd, redo = false) {
         c.lastOf = undefined;
         lastCharge(c, uid);
     }
-    if (raw.save && ((_93 = raw.tgt) === null || _93 === void 0 ? void 0 : _93.self) !== 'only')
+    if (raw.save && ((_92 = raw.tgt) === null || _92 === void 0 ? void 0 : _92.self) !== 'only')
         c.harm = true;
     if (gun && raw.id === 'cannon-detonate')
         summonEnd(c, { uid: gun.uid });
@@ -3924,22 +3928,37 @@ function scrollRun(c, raw, plan, view, opts, said) {
     }
 }
 function storePlan(c, raw, view, opts) {
-    var _b, _c, _e, _f, _g, _h;
+    var _b, _c, _e, _f;
     const rules = c.rules;
     const s = raw.store;
     const it = (view === null || view === void 0 ? void 0 : view.item) ? (((_b = c.h.bag) === null || _b === void 0 ? void 0 : _b.items) || []).find((x) => x.uid === view.item) : null;
-    const lo = (_e = (_c = s.lvl) !== null && _c !== void 0 ? _c : s.min) !== null && _e !== void 0 ? _e : 1;
-    const hi = (_g = (_f = s.lvl) !== null && _f !== void 0 ? _f : s.max) !== null && _g !== void 0 ? _g : 9;
-    const id = (_h = it === null || it === void 0 ? void 0 : it.sp) !== null && _h !== void 0 ? _h : opts.scroll;
+    const sh = c.sheet();
+    const said = s.again && c.fight ? (((_c = c.st.turn.used) === null || _c === void 0 ? void 0 : _c.spells) || []).filter((x) => x.lvl === 0 && x.id).map((x) => x.id) : null;
+    if (said && !said.length)
+        c.no('not-now', 'Сначала наложите в этот ход заговор: вещь повторит его');
+    const mine = s.again ? new Set(said !== null && said !== void 0 ? said : sh.spells.map((x) => x.id)) : null;
+    const slots = s.bySlot ? sh.slotsPay.filter((x) => x.left > 0).map((x) => x.lvl) : null;
+    const fits = (x) => !storeWhy(c, s, x) && (!mine || mine.has(x.id)) && (!slots || slots.some((l) => l >= x.lvl));
+    const id = (_f = (_e = it === null || it === void 0 ? void 0 : it.sp) !== null && _e !== void 0 ? _e : opts.scroll) !== null && _f !== void 0 ? _f : ((said === null || said === void 0 ? void 0 : said.length) === 1 ? said[0] : undefined);
     if (id === undefined) {
-        const from = offered(rules.spells).filter((x) => x.lvl >= lo && x.lvl <= hi).map((x) => x.id);
+        const from = offered(rules.spells).filter(fits).map((x) => x.id);
         c.no('need', 'Какое заклинание хранится в вещи?', { need: { field: 'scroll', n: 'Заклинание в вещи', from, words: Object.fromEntries(from.map((x) => { var _b, _c; return [x, (_c = (_b = rules.spells.get(x)) === null || _b === void 0 ? void 0 : _b.n) !== null && _c !== void 0 ? _c : x]; })), spells: true } });
     }
     const rec = rules.spells.get(id);
     if (!rec)
         c.no('unknown', 'Такого заклинания нет в правилах');
-    if (rec.lvl < lo || rec.lvl > hi)
-        c.no('bad', lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`);
+    const why = storeWhy(c, s, rec);
+    if (why)
+        c.no('bad', why);
+    if (mine && !mine.has(rec.id))
+        c.no('bad', said ? `«${rec.n}» вы в этот ход не накладывали: вещь повторяет только наложенный заговор` : 'Вещь повторяет только ваш заговор');
+    if (slots) {
+        const from = slots.filter((l) => l >= rec.lvl);
+        if (opts.slot === undefined && from.length)
+            c.no('need', 'Какой ячейкой?', { need: { field: 'slot', n: 'Круг ячейки', from } });
+        if (opts.slot !== undefined && opts.slot < rec.lvl)
+            c.no('bad', `«${rec.n}» — ${rec.lvl} круг: нужна ячейка не ниже`);
+    }
     return { rec, it };
 }
 function storeRun(c, raw, plan, view, opts, said) {
@@ -3969,7 +3988,7 @@ function storeRun(c, raw, plan, view, opts, said) {
             }
         }
     }
-    c.viaAct = { slot: rec.lvl, item: view === null || view === void 0 ? void 0 : view.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
+    c.viaAct = { slot: raw.store.bySlot ? opts.slot : rec.lvl, item: view === null || view === void 0 ? void 0 : view.item, ab: raw.ab, dc: raw.dc, atk: raw.hit, scroll: true };
     try {
         cast(c, { t: 'cast', spell: rec.id, opts: ownSpell(opts), ...said });
     }
@@ -3990,8 +4009,8 @@ function cureConds(c, list, keys) {
             condOff(c, { id: x.id, by: (_b = x.by) !== null && _b !== void 0 ? _b : null });
         done.push(x.id);
     }
-    if (list.includes('exhaustion') && c.st.exh && !keys) {
-        condOff(c, { t: 'cond.off', id: 'exhaustion', n: c.st.exh });
+    if (list.includes('exhaustion') && c.st.exh && (!keys || keys.includes('exhaustion'))) {
+        condOff(c, { t: 'cond.off', id: 'exhaustion', n: keys ? 1 : c.st.exh });
         done.push('exhaustion');
     }
     return [...new Set(done)];
@@ -4009,10 +4028,12 @@ function cureWhat(c, raw, opts) {
         c.no('bad', `Каждый яд и каждая болезнь стоят ${step} из запаса: нужно ${want.length * step}`);
     return want;
 }
-function cureOne(c, rec, opts) {
-    const all = cureList(c.st, rec.cure);
+function cureOne(c, rec, opts, ally) {
+    const all = ally
+        ? (allyGet(c, ally).cond || []).filter((x) => rec.cure.includes(x)).map((x) => { var _b; return ({ key: x, n: (_b = D.CONDITIONS[(x)]) !== null && _b !== void 0 ? _b : x }); })
+        : [...cureList(c.st, rec.cure), ...(rec.cure.includes('exhaustion') && c.st.exh ? [{ key: 'exhaustion', n: 'Истощение: одна ступень' }] : [])];
     if (all.length < 2)
-        return undefined;
+        return all.length ? [all[0].key] : undefined;
     if (opts.what !== undefined && all.some((x) => x.key === opts.what))
         return [opts.what];
     return c.no('need', 'От чего избавить? Снимается что-то одно', { need: { field: 'what', n: 'Что снять', from: all.map((x) => x.key), words: Object.fromEntries(all.map((x) => [x.key, x.n])) } });
@@ -4166,7 +4187,7 @@ function ifText(c, cond) {
         if (k === 'paid')
             return neg ? `не ударами умения ${vals.map(nm).join(' или ')}` : `сначала примените ${vals.map(nm).join(' или ')}: это вместе с его ударами`;
         if (k === 'turn')
-            return v === 'first' ? (neg ? 'только не в первый ход боя' : 'только в свой первый ход боя') : v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
+            return v === 'round1' ? (neg ? 'только после первого раунда боя' : 'только в первом раунде боя') : v === 'first' ? (neg ? 'только не в первый ход боя' : 'только в свой первый ход боя') : v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
         if (k === 'foe')
             return `${neg ? 'цель — не та' : 'выберите цель'}, на ком ${vals.map(nm).join(' или ')}`;
         if (k === 'cond')

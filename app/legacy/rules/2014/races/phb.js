@@ -83,7 +83,7 @@ export const elf = {
         dark('elf'),
         skills('keen-senses', 'Обострённые чувства', 'Keen Senses', ['perception']),
         feyAncestry('elf'),
-        { id: 'trance', n: 'Транс', en: 'Trance', note: 'длинный отдых занимает 4 часа вместо 8' },
+        { id: 'trance', n: 'Транс', en: 'Trance', note: 'продолжительный отдых занимает 4 часа вместо 8' },
     ],
     subs: [
         {
@@ -93,7 +93,7 @@ export const elf = {
                 {
                     id: 'high-elf-cantrip', n: 'Заговор', en: 'Cantrip',
                     choose: [{ id: 'high-elf-cantrip', n: 'Заговор волшебника (Интеллект)', ab: 'int', from: { spells: { lists: ['wizard'], lvl: [0] } } }],
-                    note: 'базовая характеристика заговора — Интеллект',
+                    note: 'заклинательная характеристика заговора — Интеллект',
                 },
             ],
             choose: [anyLang('high-elf-language')],
@@ -188,7 +188,7 @@ export const elf = {
             id: 'grugach', n: 'Гругач', en: 'Grugach', archive: 'черновик Unearthed Arcana (2017), в официальные книги не вошёл', asi: { str: 1 }, langs: ['sylvan'], langsNot: ['common'],
             feats: [
                 weapons('grugach-weapon-training', 'Боевая подготовка гругачей', 'Grugach Weapon Training', ['spear', 'shortbow', 'longbow', 'net']),
-                { id: 'grugach-cantrip', n: 'Заговор', en: 'Cantrip', note: 'заговор друида, базовая характеристика Мудрость', choose: [{ id: 'grugach-cantrip', n: 'Заговор друида (Мудрость)', ab: 'wis', from: { spells: { lists: ['druid'], lvl: [0] } } }] },
+                { id: 'grugach-cantrip', n: 'Заговор', en: 'Cantrip', note: 'заговор друида, заклинательная характеристика Мудрость', choose: [{ id: 'grugach-cantrip', n: 'Заговор друида (Мудрость)', ab: 'wis', from: { spells: { lists: ['druid'], lvl: [0] } } }] },
             ],
             note: 'не знает Общий: вместо него Сильван',
         },

@@ -124,19 +124,19 @@ export const mercy = {
         { id: 'implements-of-mercy', n: 'Орудия милосердия', en: 'Implements of Mercy', mods: [{ k: 'skill.prof.insight' }, { k: 'skill.prof.medicine' }, { k: 'prof.tool.herbalism-kit' }] },
         {
             id: 'hand-of-harm', n: 'Повреждающая рука', en: 'Hand of Harm',
-            acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(1), within: { by: 'flurry-of-blows', at: 11 }, use: { n: 1, on: 'turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом; с 6 уровня цель ещё и отравлена до конца вашего следующего хода; с 11 уровня к удару Шквала — без ци' }],
+            acts: [{ id: 'hand-of-harm', n: 'Повреждающая рука', cost: 'free', if: 'atk:unarmed', when: 'my-hit', pay: ki(1), within: { by: 'flurry-of-blows', at: 11 }, use: { n: 1, on: 'each-turn' }, dmg: [{ d: `1d(${MA}) + mod.wis`, t: 'necro' }], note: 'попадание безоружным ударом; с 6 уровня цель ещё и отравлена до конца вашего следующего хода; с 11 уровня к удару Шквала — без ци' }],
         },
         {
             id: 'hand-of-healing', n: 'Исцеляющая рука', en: 'Hand of Healing',
             acts: [{ id: 'hand-of-healing', n: 'Исцеляющая рука', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, pay: ki(1), within: { by: 'flurry-of-blows', take: 'step(clvl, 3:1, 11:5)' }, heal: `1d(${MA}) + mod.wis`, note: 'в Шквале ударов — вместо одного удара и без ци (с 11 уровня вместо любого из них)' }],
-            note: 'в Шквале ударов один из ударов можно заменить Рукой исцеления без траты ци (с 11 уровня — оба)',
+            note: 'в Шквале ударов один из ударов можно заменить Исцеляющей рукой без траты ци (с 11 уровня — оба)',
         },
         {
             id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
             acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
             note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
         },
-        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Рукой исцеления без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
+        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
         {
             id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', en: 'Hand of Ultimate Mercy',
             acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
