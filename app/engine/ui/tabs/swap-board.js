@@ -74,7 +74,8 @@ export function swapBoard(ctx, out) {
   const words = () => {
     const r = res();
     if (picked === 'pt') return 'Теперь нажмите круг, ячейка которого нужна.';
-    if (picked) return room() ? `Теперь нажмите на звёзды: ячейка ${roman(picked)} круга даст ${units(picked)}.` : 'Запас единиц полон, обменивать не на что.';
+    if (picked && !room()) return 'Запас единиц полон, обменивать не на что.';
+    if (picked) return room() < picked ? `Нажмёте на звёзды: войдёт только ${room()} из ${picked}, остальное пропадёт.` : `Теперь нажмите на звёзды: ячейка ${roman(picked)} круга даст ${units(picked)}.`;
     if (r.left < 2 && ![...rows.values()].some((x) => x.left)) return 'Обменивать пока нечего. Всё вернёт долгий отдых.';
     return 'Потяните звёзды на ячейку или ячейку на звёзды.';
   };
@@ -183,9 +184,10 @@ export function swapBoard(ctx, out) {
     }
     return true;
   };
+  /** Над чем вещь. Она висит чуть выше пальца, чтобы её было видно; место считаем посередине: верно и по пальцу, и по вещи. */
   function aimAt() {
     if (!held) return;
-    const m = mid.getBoundingClientRect(), x = held.x + o0.left, y = held.y - held.up + o0.top, b = board.getBoundingClientRect();
+    const m = mid.getBoundingClientRect(), x = held.x + o0.left, y = held.y - held.up * .45 + o0.top, b = board.getBoundingClientRect();
     /** @type {'pt' | number | null} */ let aim = null;
     if (typeof held.what === 'number') { if (x < m.left + m.width * .6 && y > b.top - 50 && y < b.bottom + 30) aim = 'pt'; }
     else if (x > m.left + m.width * .5) {
@@ -316,7 +318,7 @@ export function swapBoard(ctx, out) {
     if (down.touch && down.what !== 'pt' && Math.abs(dy) > 1.3 * Math.abs(dx)) { down = null; return; } // листают окно
     picked = null;
     lift();
-    held = { what: down.what, id: down.id, ...hold(e), up: down.touch ? 34 : 0, aim: /** @type {any} */ (undefined) };
+    held = { what: down.what, id: down.id, ...hold(e), up: down.touch ? 30 : 0, aim: /** @type {any} */ (undefined) };
     down = null;
     eaten = true;
     if (held.what === 'pt') { hand = Math.min(2, res().left); handful(hand); } else { const x = /** @type {any} */ (rows.get(held.what)); hand = 1; take(x.nests[x.left - 1]); }

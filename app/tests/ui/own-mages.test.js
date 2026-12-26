@@ -142,19 +142,20 @@ test('Чародейство: одна плитка, единицы и ячей�
 });
 
 test('Чародейство: обмен двумя нажатиями; в бою окно уходит само, бонусное действие потрачено', async () => {
-  const s = await open(sorcHero(10));
+  let s = await open(sorcHero(10));
   await s.tap(act('slot-to-points'));
   await s.tap(FIELD);
   await s.tap(ROW(1));
   await points(s, 7);
-  await s.page.evaluate(() => /** @type {any} */ (window).APP_SHEET.play({ t: 'fight' }));
-  await s.page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.turn);
-  if (!await s.shown('.drawer')) await s.tap(act('slot-to-points'));
+  assert.equal(await s.shown('.drawer'), 1, 'вне боя окно ждёт следующего обмена');
+  await s.done();
+  s = await open({ ...sorcHero(10), state: { ...sorcHero(10).state, turn: { me: true, round: 1, used: {} } } });
+  await s.tap(act('slot-to-points'));
   await s.tap(ROW(2));
   await s.tap(FIELD);
-  await points(s, 5);
+  await points(s, 3);
   await s.page.waitForFunction(() => !document.querySelector('.drawer.is-in'));
-  assert.equal((await s.state()).turn.bonus, true, 'бонусное действие этого хода потрачено');
+  assert.equal(!!(await s.state()).turn.used.bonus, true, 'бонусное действие этого хода потрачено');
   await s.done();
 });
 
