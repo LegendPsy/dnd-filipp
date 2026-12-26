@@ -10,14 +10,15 @@
 //
 // КАК УСТРОЕНО. Плитку собирает tile.js и сразу кладёт в неё холст (pane). Рисует один общий WebGL-холст на всё приложение,
 // по материалу на программу (glass-mats.js): стекло матовое, поэтому материал считается вчетверо мельче плитки и растягивается.
-// Невидимые плитки не рисуются. Лист раскладывают заново, и узел плитки меняется, поэтому вещество помнит имя умения, а не узел.
+// Невидимые плитки не рисуются, под окном и дальше шестой вещество стоит. Лист раскладывают заново, и узел плитки меняется,
+// поэтому вещество помнит имя умения, а не узел.
 // Телефон не дал WebGL: неподвижный цвет (glass.css). «Меньше движения» в телефоне: вещество стоит, сдувания нет.
 
 import { can, clamp, part } from './kit.js';
 import { matOf } from './glass-mats.js';
 
 /** @typedef {import('./glass-mats.js').Mat} Mat */
-/** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean}} Pane */
+/** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
 
 const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -130,7 +131,13 @@ function face(n, now) {
 }
 
 const panes = typeof document === 'undefined' ? null : /** @type {HTMLCollectionOf<Pane>} */ (/** @type {any} */ (document.getElementsByClassName('lv-gl')));
-let raf = 0, nap = 0, last = 0;
+/** Живут не больше шести плиток сразу, у остальных вещество стоит: телефон не греется, а глаз больше и не держит. */
+const ALIVE = 6;
+/** Как часто смотреть, не закрыло ли плитку окном: под окном вещество стоит. */
+const LOOK = 300;
+let raf = 0, nap = 0, last = 0, looked = 0;
+/** Наливается прямо сейчас: дорисовать до конца, где бы плитка ни была. @param {Pane} n @param {number} now */
+const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 4 * STEP); };
 /** @param {number} now */
 function frame(now) {
   raf = 0;
@@ -138,7 +145,9 @@ function frame(now) {
   if (now - last < STEP) { raf = requestAnimationFrame(frame); return; }
   last = now;
   const list = [...panes].filter((n) => { if (n.gone || !n.offsetParent) return false; const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
-  for (const n of list) face(n, now);
+  if (now - looked > LOOK) { looked = now; for (const n of list) n.shut = !open(/** @type {HTMLElement} */ (n.parentElement)); }
+  let live = 0;
+  for (const n of list) if (!n.done || pours(n, now) || (!n.shut && live++ < ALIVE)) n.done = face(n, now);
   // стоп-кадр: рисовать дальше нечего, новая плитка разбудит сама
   if (list.length && can()) raf = requestAnimationFrame(frame);
   // ни одной на виду (закрыта вкладка, открыта другая): проверять изредка

@@ -107,6 +107,33 @@ test('плитку закрыло окно: вещество ждёт и уле�
   await ctx.close();
 });
 
+test('живут не больше шести плиток сразу, под окном вещество стоит', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, mage(), 'fight');
+  // девять плиток рядом поверх листа: рисует тот же самый glass.js, что и приложение
+  await page.evaluate(async () => {
+    const { pane } = await import(/** @type {any} */ (new URL('../../engine/ui/live/glass.js', document.baseURI).href)), box = document.createElement('div');
+    for (const n of document.querySelectorAll('.sheet-pane .lv-gl')) n.remove();
+    box.id = 'nine'; box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:8px';
+    for (let i = 0; i < 9; i++) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px'; box.append(c); }
+    document.body.append(box);
+    for (const c of /** @type {any} */ (box.children)) pane(c, 'haste');
+  });
+  const faces = () => page.evaluate(() => [...document.querySelectorAll('#nine .lv-gl')].map((c) => /** @type {HTMLCanvasElement} */ (c).toDataURL()));
+  /** Какие плитки изменились за полсекунды. */
+  const moved = async () => { const a = await faces(); await page.waitForTimeout(500); const b = await faces(); return a.map((x, i) => x !== b[i]); };
+  await page.waitForFunction(() => [...document.querySelectorAll('#nine .lv-gl')].every((c) => /** @type {any} */ (c).done));
+  assert.deepEqual(await moved(), [true, true, true, true, true, true, false, false, false]);
+  assert.equal(new Set((await faces()).slice(6).map((x) => x.length > 1000)).has(false), false, 'стоящие плитки тоже с веществом');
+  await page.evaluate(() => { const c = document.createElement('div'); c.id = 'lid'; c.style.cssText = 'position:fixed;inset:0;z-index:999999'; document.body.append(c); });
+  await page.waitForTimeout(700);
+  assert.ok((await moved()).every((x) => !x), 'под окном стоят все');
+  await page.evaluate(() => document.getElementById('lid')?.remove());
+  await page.waitForTimeout(700);
+  assert.equal((await moved()).filter(Boolean).length, 6, 'окно закрыли: снова живут');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('ярость и безрассудная атака: живут на своих плитках; меньше движения — стоят и гаснут без ветра', async () => {
   const hero = past(TEMBEL, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'use', act: 'rage' }, { t: 'use', act: 'reckless-attack' }], 'варвар');
   const { ctx, page, errors } = await openAt(browser, server, hero, 'fight', { reducedMotion: 'reduce' });
