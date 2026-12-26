@@ -11,6 +11,7 @@ import { clamp, inn, mix, out, both, part, rnd } from '../kit.js';
 import { lately } from '../live.js';
 import { blade } from '../../roll-fx/draw.js';
 import { carry, mid } from '../../roll-fx/forms.js';
+import { MATTER } from '../../roll-fx/matter.js';
 import { DRAKE, drake, shaft } from './ranger-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -29,7 +30,7 @@ export const FORMS = {
       const p = mid(dice), shake = jaw * Math.sin(t / 9) * 1.2;
       mouth = drake(S.hi, X + shake, Y + (1 - up) * s * 1.2 + off * s * 2, s, C, { f, wing: .35 + .5 * jaw + .1 * Math.sin(t / 40), jaw, look: clamp((mouth[1] - p.y) / Math.max(60, Math.abs(p.x - mouth[0]) + 60), -.2, 1.1), wag: t / 120 });
       if (jaw > .3) { // струя: частицы рождаются по времени и долетают ровно до кубиков
-        const dx = p.x - mouth[0], dy = p.y - mouth[1], D = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx); S.light(S.lo, mouth[0], mouth[1], s * 1.3, .55 * jaw, gas ? '255, 190, 110' : '200, 235, 190');
+        const dx = p.x - mouth[0], dy = p.y - mouth[1], D = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx); S.light(S.lo, mouth[0], mouth[1], s * 1.3, .55 * jaw, MATTER[m]?.rgb || '255, 220, 170');
         for (let i = Math.ceil(190 * dt * jaw); i--;) { const b = a + rnd(-1, 1) * rnd(0, .3), life = rnd(.22, .4), v = D / life * 1.35; S.puff(m, mouth[0], mouth[1], Math.cos(b) * v, Math.sin(b) * v, s * .1, rnd(20, 40) * clamp(D / 260, .6, 1.2), life, { add: gas, lo: i % 3 === 0, drag: 1.4 }); }
         for (let i = Math.ceil(60 * dt * jaw); i--;) { const b = a + rnd(-.2, .2), v = rnd(500, 1000); S.spark(mouth[0], mouth[1], Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.2, .45), fall: 90 }); }
       }
