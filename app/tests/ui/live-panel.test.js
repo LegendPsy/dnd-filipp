@@ -7,6 +7,8 @@ import { launch } from '../helpers/browser.js';
 import { openAt } from '../helpers/live.js';
 import { ART20 } from '../../samples/art20.js';
 import { elementHero } from '../helpers/feature-heroes.js';
+import { SORC5 } from '../../samples/sorc5.js';
+import { knows } from '../helpers/live-part.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -128,6 +130,23 @@ for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
   await page.waitForTimeout(500);
   await live('.sheet-pane .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], '');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('компьютер, открыты «Вещи»: заклинание с броском и концентрацией из правой шторки доигрывает в своей плитке', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, knows(() => SORC5, 0, 'sorcerer-spells', ['witch-bolt', 'shield'])(), 'gear&roll=auto', { viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false });
+  await page.waitForSelector('.sheet[data-wide="desk"]');
+  const tile = page.locator('.mg-layer .ft-card[data-spell="witch-bolt"]:visible').first();
+  await tile.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+  await tile.click();
+  const press = async (/** @type {RegExp} */ re) => { const b = page.locator('button:visible').filter({ hasText: re }).last(); await b.waitFor(); await page.waitForTimeout(300); await b.click(); };
+  await press(/^Бросить/);
+  await press(/^Попал/);
+  await press(/^Готово/);
+  // бросок кончился, и только теперь дуга: строки «Действует» на «Вещах» нет
+  await page.locator('.live-fx.is-panel').waitFor({ state: 'attached', timeout: 8000 });
+  await over(page);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
