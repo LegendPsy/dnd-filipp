@@ -5,6 +5,8 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
+import { PART_FORMS } from '../live/parts/rolls.js';
+import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
 import { warmTex } from './tex.js';
@@ -15,7 +17,7 @@ export function mountRollFx(o) {
     let roll = null;
     let d20s = [];
     let fresh = new Set();
-    const keysOf = (spec, e) => { var _a; return [...((spec === null || spec === void 0 ? void 0 : spec.on) || []).flatMap((x) => [String(x.key || ''), ...(x.pre || []).map((p) => String(p.act || p.id || ''))]), ...(e.via || []), ...(((_a = o.active) === null || _a === void 0 ? void 0 : _a.call(o)) || [])]; };
+    const lead = (e, spec) => { var _a; return leadD20(e, spec, ((_a = o.active) === null || _a === void 0 ? void 0 : _a.call(o)) || []); };
     const off = () => o.calm() || (globalThis).APP_ROLL_FX === false;
     const safe = (f, bad) => { try {
         return f();
@@ -29,7 +31,7 @@ export function mountRollFx(o) {
     function cast(dice, ln, from, e, n, of) {
         const c = { S, dice: dice.map((d) => S.die(d)), m: MATTER[ln.m] ? ln.m : 'blunt', from, pow: (ln.p.pow || 1) * (e.crit ? 1.32 : 1), p: ln.p, n, of, first: null, on: [], each: [] };
         casts.push(c);
-        (FORMS[ln.form] || FORMS.bolt)(c);
+        (PART_FORMS[ln.form] || FORMS[ln.form] || FORMS.bolt)(c);
         const M = MATTER[c.m], sk = M.skin;
         if (sk && !ln.p.bare)
             for (const d of c.dice)
@@ -69,7 +71,8 @@ export function mountRollFx(o) {
                 casts = [];
                 d20s = [];
                 const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
-                roll = { rolls, spec };
+                const plays = leadDmg(rolls, spec);
+                roll = { leads: new Map() };
                 const seen = {}, all = {};
                 for (const e of rolls)
                     all[e.of] = (all[e.of] || 0) + 1;
@@ -81,11 +84,14 @@ export function mountRollFx(o) {
                         fresh.add(d);
                     }
                     const of = (seen[e.of] = ((_a = seen[e.of]) !== null && _a !== void 0 ? _a : -1) + 1);
+                    if (!plays(e))
+                        return;
                     if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') {
                         cast(g, lineOf(e, o.rules, ((_b = o.name) === null || _b === void 0 ? void 0 : _b.call(o, e)) || ''), at, e, all[e.of], of);
                         return;
                     }
-                    const own = g.map((d) => S.die(d)), w = CHANGE.thrown(S, { e, dice: own, from: at, spec, keys: keysOf(spec, e) });
+                    const own = g.map((d) => S.die(d)), l = lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
+                    roll.leads.set(e, l.of);
                     if (w === null || w === void 0 ? void 0 : w.hit)
                         d20s.push({ dice: own, hit: w.hit });
                 });
@@ -93,7 +99,7 @@ export function mountRollFx(o) {
         },
         fan(rolls, counts, spec) {
             var _a;
-            if (!off() && rolls.length === 1 && ((_a = rolls[0].dice) === null || _a === void 0 ? void 0 : _a.length) === 2 && rolls[0].dice[0].d === 20 && keysOf(spec, rolls[0]).some((k) => /tides-of-chaos/.test(k)))
+            if (!off() && rolls.length === 1 && ((_a = rolls[0].dice) === null || _a === void 0 ? void 0 : _a.length) === 2 && rolls[0].dice[0].d === 20 && lead(rolls[0], spec).way === 'chaos')
                 return { fan: [-.17, .17, ...Array(Math.max(0, counts[0] - 2)).fill(.5)], spots: [[0, 0], [.02, 0], ...Array.from({ length: Math.max(0, counts[0] - 2) }, (_, i) => [2.4, i * 2])] };
             if (off() || rolls.length < 2 || !rolls.every((e) => e.kind === 'dmg' && e.of === rolls[0].of))
                 return {};
@@ -135,7 +141,7 @@ export function mountRollFx(o) {
                 return;
             const now = fresh;
             fresh = new Set();
-            safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), spec: roll === null || roll === void 0 ? void 0 : roll.spec, keys: [], fresh: now, why }), undefined);
+            safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll === null || roll === void 0 ? void 0 : roll.leads, fresh: now, why }), undefined);
             roll = null;
         },
         more(got) { for (const d of got) {

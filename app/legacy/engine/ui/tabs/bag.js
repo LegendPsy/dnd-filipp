@@ -838,8 +838,8 @@ function givePart(box, { ctx, it, show, out }) {
             show();
         else
             ctx.drawer.hide(); })
-            .then((ok) => { if (!ok)
-            out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.'; });
+            .then((why) => { if (why)
+            out.textContent = why; });
         const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: 'Взять оттуда сможет любой из партии.', yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
         if (n > 1)
             (_a = card.querySelector('.ask-yes')) === null || _a === void 0 ? void 0 : _a.before(softBtn('Одну', () => card.run(() => send(1))));

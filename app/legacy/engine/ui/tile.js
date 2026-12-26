@@ -10,7 +10,8 @@ import { slotOwn } from '../core/ritual.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
-import { roman, signed, spellFacts, spellTime, plural, costShort, num, MOVE_WORDS } from './words.js';
+import { roman, signed, spellFacts, spellTime, plural, costShort, num, leftSay, MOVE_WORDS } from './words.js';
+import { pane } from './live/glass.js';
 import { el, btn } from './tabs/parts.js';
 import { dice, nameOf, recOf, iconOf } from './tabs/bag.js';
 import { itemGist, itemTitle, itemBad, recGist } from './item-gist.js';
@@ -314,7 +315,7 @@ export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined)
 export function tileOf(ctx, x) {
     var _a;
     const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) ? liveNow(ctx, x.act.spell) : '') : '';
-    return live ? Object.assign(t, { live, from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+    return live ? Object.assign(t, { live, mat: matId(ctx, x, t), left: t.flag || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
 }
 export function liveNow(ctx, id) {
     var _a, _b;
@@ -324,6 +325,8 @@ export function liveNow(ctx, id) {
     const a = (st.act || []).find((y) => y.id === id && y.src !== 'other');
     return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
 }
+const matId = (ctx, x, t) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell : t.id); };
+const leftNow = (ctx, id) => { var _a, _b, _c; return leftSay((_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.left, !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn)); };
 function tileSay(ctx, x) {
     const t = tileWhat(ctx, x);
     const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
@@ -579,6 +582,8 @@ export function tileEl(t, onTap, o = {}) {
     const b = btn('ft-card' + (o.cls ? ' ' + o.cls : ''), onTap);
     b.dataset.tile = t.kind;
     b.dataset[t.kind] = t.id;
+    if (t.mat || t.kind === 'spell' || t.kind === 'act')
+        b.dataset.mat = t.mat || t.id;
     const n = el('span', 'ft-card-n');
     const sign = costSign(t.cost);
     if (sign)
@@ -663,14 +668,19 @@ export function tileEl(t, onTap, o = {}) {
         b.classList.add('is-hid');
     if (t.bad)
         b.classList.add('is-bad');
-    const words = (_d = o.state) !== null && _d !== void 0 ? _d : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
+    const words = t.left && (!o.state || o.state === 'действует') ? t.left : (_d = o.state) !== null && _d !== void 0 ? _d : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
     const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
-    if (t.conc)
+    if (t.conc && !t.left)
         h.dataset.short = words.split(' · ').filter((w) => w !== 'концентрация').join(' · ');
-    markHead(h);
+    if (!t.left)
+        markHead(h);
     b.append(n, h);
     if (t.spent && !o.lit)
         b.classList.add('is-spent');
+    if (t.live) {
+        b.classList.add('is-lv');
+        pane(b, t.mat || t.id);
+    }
     return b;
 }
 const ON_STATE = ['rage', 'echo-avatar'];

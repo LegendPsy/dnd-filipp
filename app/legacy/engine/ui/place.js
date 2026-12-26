@@ -206,6 +206,7 @@ export function fillPlace(b, rows) {
     b.grid.replaceChildren();
     const cap = rows * b.cols;
     const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
+    b.items = keepLit(b.items, shown);
     for (let i = 0; i < shown; i++)
         b.grid.append(b.items[i].make());
     (_a = b.top) === null || _a === void 0 ? void 0 : _a.call(b, b.items.slice(0, shown));
@@ -216,5 +217,21 @@ export function fillPlace(b, rows) {
     b.rows = rows;
     b.shown = shown;
     wholeWords(b.grid);
+}
+export function keepLit(items, n) {
+    const late = items.slice(n).filter((x) => x.on);
+    if (!late.length || n < 1)
+        return items;
+    const show = items.slice(0, n);
+    for (const x of late) {
+        let i = n - 1;
+        while (i >= 0 && show[i].on)
+            i--;
+        if (i < 0)
+            break;
+        show.splice(i, 1);
+        show.push(x);
+    }
+    return [...show, ...items.filter((x) => !show.includes(x))];
 }
 export const needRows = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));

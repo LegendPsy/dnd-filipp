@@ -6,6 +6,16 @@ export const SERVER = {
 };
 export const WAIT_MS = 8000;
 export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
+const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
+export async function picMark(text) {
+    try {
+        const b = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+        return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+    }
+    catch (_a) {
+        return null;
+    }
+}
 export function makeRpc(o = {}) {
     var _a, _b, _c;
     const url = (_a = o.url) !== null && _a !== void 0 ? _a : SERVER.url;
@@ -26,7 +36,7 @@ export function makeRpc(o = {}) {
                 signal: ctl === null || ctl === void 0 ? void 0 : ctl.signal,
             });
             if (!res.ok)
-                return { ok: false, why: `сервер ответил ${res.status}` };
+                return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status) };
             return { ok: true, data: await res.json() };
         }
         catch (_b) {
@@ -39,26 +49,46 @@ export function makeRpc(o = {}) {
     };
 }
 export function makeCloud(o = {}) {
-    const rpc = makeRpc(o);
+    var _a;
+    const rpc = (_a = o.rpc) !== null && _a !== void 0 ? _a : makeRpc(o);
+    let plain = false;
+    let last = null;
+    async function light(id, hero, base) {
+        var _a, _b;
+        const pic = (_a = hero === null || hero === void 0 ? void 0 : hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
+        if (plain || typeof pic !== 'string' || !pic)
+            return null;
+        if ((last === null || last === void 0 ? void 0 : last.pic) !== pic)
+            last = { pic, mark: await picMark(pic) };
+        if (!last.mark)
+            return null;
+        const { portrait, ...who } = hero.who;
+        const r = await rpc('app_hero_save', { p_id: id, p_data: { ...hero, who }, p_base: base || 0, p_pic: last.mark });
+        if (!r.ok && r.status === 404) {
+            plain = true;
+            return null;
+        }
+        return r.ok && ((_b = r.data) === null || _b === void 0 ? void 0 : _b.no) === 'pic' ? null : r;
+    }
     return {
         async save(id, hero, base) {
-            var _a, _b;
+            var _a, _b, _c;
             if (!cloudId(id))
-                return { ok: false, why: 'герой только на телефоне' };
-            const r = await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
+                return { ok: false, why: 'герой только на телефоне', firm: true };
+            const r = (_a = await light(id, hero, base)) !== null && _a !== void 0 ? _a : await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
             if (!r.ok)
-                return { ok: false, why: r.why };
-            const rev = Number((_a = r.data) === null || _a === void 0 ? void 0 : _a.rev);
+                return r;
+            const rev = Number((_b = r.data) === null || _b === void 0 ? void 0 : _b.rev);
             if (!Number.isInteger(rev))
                 return { ok: false, why: 'непонятный ответ сервера' };
-            return { ok: true, rev, conflict: !!((_b = r.data) === null || _b === void 0 ? void 0 : _b.conflict) };
+            return { ok: true, rev, conflict: !!((_c = r.data) === null || _c === void 0 ? void 0 : _c.conflict) };
         },
         async load(id) {
             if (!cloudId(id))
                 return { ok: true, found: false };
             const r = await rpc('app_hero_load', { p_id: id });
             if (!r.ok)
-                return { ok: false, why: r.why };
+                return r;
             if (!r.data)
                 return { ok: true, found: false };
             const rev = Number(r.data.rev);
@@ -71,7 +101,7 @@ export function makeCloud(o = {}) {
                 return { ok: true, found: false };
             const r = await rpc('app_hero_delete', { p_id: id });
             if (!r.ok)
-                return { ok: false, why: r.why };
+                return r;
             return { ok: true, found: r.data === true };
         },
     };

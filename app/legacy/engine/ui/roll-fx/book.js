@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/roll-fx/book.js
+import { PART_BOOK } from '../live/parts/rolls.js';
 export const BOOK = {
+    ...PART_BOOK,
     'fire-bolt': ['bolt', { pow: 1.05 }], 'produce-flame': ['bolt', { pow: .8 }], 'create-bonfire': ['pillar', { w: 30, held: 760 }], 'scorching-ray': ['ray'], 'hellish-rebuke': ['pillar', { w: 30 }],
     'burning-hands': ['cone', { wide: .62 }], 'aganazzars-scorcher': ['line', { w: 20 }], fireball: ['burst', { r: 150 }], 'heat-metal': ['heat'], 'wall-of-fire': ['wall'], immolation: ['pillar', { w: 44, held: 700 }],
     'flame-strike': ['column', { w: 40, held: 320 }], 'fire-storm': ['rain', { size: 1.15, small: 34, bits: 'fire' }], 'incendiary-cloud': ['cloud', { pow: 1.2 }], 'meteor-swarm': ['rain', { size: 1.7, small: 40, bits: 'blunt', m: 'fire' }],
