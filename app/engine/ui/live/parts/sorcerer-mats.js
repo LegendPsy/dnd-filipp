@@ -37,16 +37,16 @@ export const MATS = {
   // ── божественная душа ──
   // перья в три ряда, кромки светятся; крыло дышит
   'otherworldly-wings': {
-    gl: `float b=.05*sin(t*.7);vec2 p=vec2(u.x*3.+u.y*1.7,u.y*2.1+b);float r=floor(p.y);p.x+=mod(r,2.)*.5;vec2 f=vec2(fract(p.x)-.5,fract(p.y));float e=f.y-(1.-2.4*f.x*f.x);
+    gl: `vec2 p=vec2(u.x*3.+u.y*1.7,u.y*2.6+.3);float r=floor(p.y);p.x+=mod(r,2.)*.5;vec2 f=vec2(fract(p.x)-.5,fract(p.y));float e=f.y-(1.-2.4*f.x*f.x);
       vec3 c=mix(vec3(.3,.27,.24),vec3(.54,.5,.42),1.-f.y);c+=smoothstep(.06,.0,abs(f.x))*vec3(.1,.09,.05);c=mix(c,vec3(.2,.15,.1),smoothstep(-.02,.05,e));c+=smoothstep(.09,.0,abs(e+.04))*vec3(.18,.14,.05);
-      c*=.86+.16*sin(u.x*1.5-t*.6);return c;`,
+      c*=.86+.16*sin(u.x*1.5+u.y*.8-t*.6);return c;`,
     veil: .5, grain: { c: 9, f: 'pane', vx: 120, vy: -120, g: 30 },
   },
   // ── тень ──
   // тёмная шерсть, из неё смотрят волчьи глаза: медленно моргают
   'hound-of-ill-omen': {
     gl: `float s=n(vec2(u.x*13.+u.y*4.,u.y*2.4+u.x)),z=n(vec2(u.x*5.,u.y*1.6));vec3 c=mix(vec3(.04,.03,.08),vec3(.2,.15,.33),s*.6+z*.35);
-      float l=smoothstep(.0,.35,abs(sin(t*.45)));for(int i=0;i<2;i++){float m=float(i)*2.-1.;vec2 d=vec2(u.x-w*.5-m*.32,u.y-.56);d.y-=m*d.x*.35;float e=length(d*vec2(1.,2.5/max(.08,l)));
+      float l=smoothstep(.0,.6,abs(sin(t*.22)));for(int i=0;i<2;i++){float m=float(i)*2.-1.;vec2 d=vec2(u.x-w*.5-m*.32,u.y-.56);d.y-=m*d.x*.35;float e=length(d*vec2(1.,2.5/max(.08,l)));
       c+=smoothstep(.3,.05,e)*vec3(.2,.1,.32);c=mix(c,vec3(.72,.5,.95),smoothstep(.14,.09,e));c=mix(c,vec3(.05,.02,.1),smoothstep(.045,.02,length(d*vec2(1.6,.7)))*l);}return c;`,
     veil: .42, grain: { c: 7, f: 'puff', vx: 210, vy: -20, g: 60 },
   },
@@ -85,14 +85,14 @@ export const MATS = {
   // глаза в живой ткани: каждый смотрит в свою сторону
   'revelation-sight': {
     gl: `vec3 c=mix(vec3(.16,.05,.13),vec3(.34,.13,.27),fb(u*vec2(3.,3.4)));for(int i=0;i<6;i++){float k=float(i);vec2 o=vec2((k+.5)/6.*w,.5+.24*(mod(k,2.)*2.-1.)*(.6+.5*n(vec2(k*3.,2.))));float R=.15+.07*n(vec2(k*5.,9.));
-      vec2 d=u-o;float l=smoothstep(.0,.2,abs(sin(t*.28+k*1.9)));float e=length(d*vec2(1.,1./max(.12,l)));c=mix(c,vec3(.2,.07,.16),smoothstep(R+.05,R+.01,e));c=mix(c,vec3(.56,.52,.55),smoothstep(R,R-.03,e));
-      vec2 g=.4*R*vec2(sin(t*.33+k*2.4),cos(t*.27+k*1.7));float q=length(d-g);c=mix(c,vec3(.12,.42,.4),smoothstep(R*.55,R*.45,q)*smoothstep(R,R-.02,e));c=mix(c,vec3(.03,.04,.06),smoothstep(R*.28,R*.18,q)*smoothstep(R,R-.02,e));}return c;`,
+      vec2 d=u-o;float l=smoothstep(.0,.5,abs(sin(t*.075+k*1.9)));float e=length(d*vec2(1.,1./max(.2,l)));c=mix(c,vec3(.2,.07,.16),smoothstep(R+.05,R+.01,e));c=mix(c,vec3(.56,.52,.55),smoothstep(R,R-.03,e));
+      vec2 g=.4*R*vec2(sin(t*.1+k*2.4),cos(t*.09+k*1.7));float q=length(d-g);c=mix(c,vec3(.12,.42,.4),smoothstep(R*.55,R*.45,q)*smoothstep(R,R-.02,e));c=mix(c,vec3(.03,.04,.06),smoothstep(R*.28,R*.18,q)*smoothstep(R,R-.02,e));}return c;`,
     veil: .46, grain: { c: 8, f: 'puff', vx: 110, vy: -40, g: 90 },
   },
   // купола медуз поднимаются, бахрома тянется следом
   'revelation-fly': {
-    gl: `vec3 c=mix(vec3(.08,.04,.14),vec3(.2,.1,.3),u.y);for(int i=0;i<5;i++){float k=float(i),y=fract(n(vec2(k*3.3,1.))+t*(.028+.012*k/5.))*1.7-.35,x=(k+.5)/5.*w+.07*sin(t*.4+k*2.);vec2 d=u-vec2(x,y);float R=.17+.07*n(vec2(k*7.,3.)),b=length(d*vec2(1.,1.25))-R;
-      float z=step(0.,d.y)*smoothstep(.02,-.03,b);c+=z*(vec3(.3,.13,.26)+smoothstep(-.09,.0,b)*vec3(.22,.13,.2));float q=smoothstep(-.34,.0,d.y)*step(d.y,0.),s=abs(fract(d.x*11.+.35*sin(d.y*13.+t*.8+k))-.5);c+=q*step(abs(d.x),R*.82)*smoothstep(.22,.08,s)*vec3(.24,.1,.2);}return c;`,
+    gl: `vec3 c=mix(vec3(.08,.04,.14),vec3(.2,.1,.3),u.y);for(int i=0;i<5;i++){float k=float(i),y=fract(n(vec2(k*3.3,1.))+t*(.013+.005*k/5.))*1.7-.35,x=(k+.5)/5.*w+.07*sin(t*.2+k*2.);vec2 d=u-vec2(x,y);float R=.17+.07*n(vec2(k*7.,3.)),b=length(d*vec2(1.,1.25))-R;
+      float z=smoothstep(-.025,.025,d.y)*smoothstep(.02,-.03,b);c+=z*(vec3(.3,.13,.26)+smoothstep(-.09,.0,b)*vec3(.22,.13,.2));float q=smoothstep(-.34,.0,d.y)*step(d.y,0.),s=abs(fract(d.x*11.+.35*sin(d.y*13.+t*.35+k))-.5);c+=q*step(abs(d.x),R*.82)*smoothstep(.22,.08,s)*vec3(.24,.1,.2);}return c;`,
     veil: .44, grain: { c: 7, f: 'puff', vx: 40, vy: -130, g: -60 },
   },
   // вода с бликами на дне, по ней бегут ряды ресничек
@@ -116,8 +116,8 @@ export const MATS = {
   },
   // шестерни в зацеплении: идут ровно, шаг в шаг
   'trance-of-order': {
-    gl: `vec3 c=mix(vec3(.09,.07,.05),vec3(.17,.13,.08),fb(u*3.));for(int i=0;i<4;i++){float k=float(i),m=mod(k,2.)*2.-1.;vec2 d=u-vec2((k+.5)/4.*w,.5+m*.17);float R=w/8.*1.07,a=atan(d.y,d.x)+m*t*.16+k*.2,z=R*(.9+.1*smoothstep(-.25,.25,sin(a*14.))),r=length(d);
-      float g=smoothstep(.015,-.015,r-z);vec3 b=mix(vec3(.27,.18,.07),vec3(.52,.37,.16),.5+.5*d.y/R);float o=smoothstep(.02,-.01,abs(r-R*.52)-R*.17)*step(.24,abs(fract(a*.6366)-.5));c=mix(c,b,g*(1.-o));c+=smoothstep(.02,.0,abs(r-R*.14))*vec3(.2,.15,.06);}return c;`,
+    gl: `vec3 c=mix(vec3(.09,.07,.05),vec3(.17,.13,.08),fb(u*3.));for(int i=0;i<4;i++){float k=float(i),m=mod(k,2.)*2.-1.;vec2 d=u-vec2((k+.5)/4.*w,.5+m*.17);float R=w/8.*1.07,a=atan(d.y,d.x)+m*t*.09+k*.2,z=R*(.9+.1*smoothstep(-.25,.25,sin(a*14.))),r=length(d);
+      float g=smoothstep(.015,-.015,r-z);vec3 b=mix(vec3(.27,.18,.07),vec3(.52,.37,.16),.5+.5*d.y/R);float o=smoothstep(.02,-.01,abs(r-R*.52)-R*.17)*smoothstep(.2,.28,abs(fract(a*.6366)-.5));c=mix(c,b,g*(1.-o));c+=smoothstep(.02,.0,abs(r-R*.14))*vec3(.2,.15,.06);}return c;`,
     veil: .46, grain: { c: 9, f: 'hex', vx: 160, vy: -60, g: 260 },
   },
   // ── луна ──
