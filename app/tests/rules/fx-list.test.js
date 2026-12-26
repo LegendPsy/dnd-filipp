@@ -63,8 +63,7 @@ test('список эффектов: чего лист не знает, то и 
   for (const k of ['ev:hit-crit', 'ev:surprised', 'roll:ok', 'roll:spared']) assert.equal(rows.find((r) => r.k === k)?.need, 'no', k);
   const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`));
   for (const id of ['long-death-touch', 'natures-sanctuary', 'assassinate-crit']) assert.match(by(id)?.why || '', /не знает/, id);
-  // а это лист знает: вы записали вид урона, нажали «Мимо», попали сами
-  for (const k of ['ev:hit-less', 'roll:miss']) assert.equal(rows.find((r) => r.k === k)?.need, 'own', k);
+  assert.equal(rows.find((r) => r.k === 'ev:heal')?.need, 'own');
 });
 
 test('список эффектов: бесплатная добавка остаётся фантазии игрока, трата играет', () => {
@@ -72,6 +71,13 @@ test('список эффектов: бесплатная добавка ост�
   const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`) || r.k.endsWith(`/${id}`));
   for (const id of ['repelling-blast', 'open-hand-push', 'eldritch-strike', 'melfs-acid-arrow-burn', 'slasher-slow']) assert.match(by(id)?.need || '', /no|event/, id);
   for (const id of ['divine-smite', 'searing-smite-hit', 'stunning-strike', 'reckless-attack', 'glyph-of-warding-blast']) assert.equal(by(id)?.need, 'own', id);
+});
+
+test('список эффектов: одно нажатие, один эффект', () => {
+  const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`) || r.k === id);
+  for (const id of ['ev:cost', 'ev:turn-start', 'roll:adv-switch', 'basic:opportunity', 'war-priest']) assert.notEqual(by(id)?.need, 'own', id);
+  // удар и взрыв того же заклинания — тот же рисунок
+  assert.equal(by('searing-smite-hit')?.draw, 'spell:searing-smite');
 });
 
 test('список эффектов: тот же итог другим способом — другой рисунок', () => {

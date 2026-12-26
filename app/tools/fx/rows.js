@@ -100,6 +100,14 @@ function addOn(a, rec, sec) {
   if (sec === 'spell' && !list(rec.dmg).length && !rec.hit && !rec.atk) { const hits = actsOf(rec).filter((/** @type {any} */ x) => list(x.dmg).length || (x.cost === 'auto' && x.when === 'my-hit')); return hits[0]?.id !== a.id; }
   return true;
 }
+/** Лишний второй эффект на одно нажатие. Умение только даёт удар: играет удар. Уже призванное двигают или меняют: само оно
+ * нарисовано, когда появилось. Второе действие заклинания без урона: тоже управление. '' — эффект свой. @param {any} a @param {string} n @param {string} sec */
+function twice(a, n, sec) {
+  if (a.summon || a.eff || a.heal || a.thp || a.pay || list(a.dmg).length) return '';
+  if (a.grant && !list(a.grant.dmg).length) return 'даёт ещё один удар: играет сам удар';
+  if (sec === 'spell') return 'управляете тем, что уже наложено: рисунок у самого заклинания';
+  return /^(Сдвинуть|Передвинуть|Двигать|Управлять|Приказ|Сменить)/.test(n) ? 'управляете тем, что уже есть: рисунок был, когда оно появилось' : '';
+}
 const EXTRA = 'бесплатная добавка, ничего не тратит: играет сам удар, бросок или заклинание, остальное дорисует игрок';
 
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
@@ -160,6 +168,10 @@ function actRows(rec, key, sec, grp, src, rules) {
     // нарисованное и одобренное не трогаем
     const drawn = beats.every(([, s]) => s === 'own') || WAIT.has(a.id);
     if (!drawn && !(sec === 'item' && ownItem(rec)) && addOn(a, rec, sec)) return row({ ...common, beats: [], need: 'event', why: EXTRA });
+    const more = drawn || (sec === 'item' && ownItem(rec)) ? '' : twice(a, n, sec);
+    if (more) return row({ ...common, beats: [], need: 'event', why: more });
+    // одно заклинание — один рисунок: наложили, ударили ещё раз, взорвалось
+    if (sec === 'spell') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: key, glass: glassOf(a) });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     // вещи: особенным свой рисунок, остальным один на род дела (items.js)
     const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
@@ -209,6 +221,8 @@ export function fxRows(bundle, rules) {
   for (const e of ROLL_ROWS) out.push(row({ sec: 'roll', beats: [], ...e }));
   for (const a of BASIC_ACTS) {
     const own = liveOf(a.id) === 'basic' && !/^(hide|ready|search)$/.test(a.id);
+    const other = /** @type {Record<string, string>} */ ({ search: 'это обычная проверка, хватает кубиков', 'use-object': 'играет сама вещь', opportunity: 'играет сам удар' })[a.id];
+    if (other) { out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, beats: [], need: 'event', why: other })); continue; }
     out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}`, glass: glassOf(a) }));
   }
   for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', 'common']], need: 'kin', draw: 'род:наложили на вас' }));
