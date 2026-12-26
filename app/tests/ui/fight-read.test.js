@@ -83,7 +83,7 @@ test('«Начать бой» включает бой; реакция — «Пр
   await p2.tap('.ft-start');
   assert.equal(await p2.locator('.ft-start').count(), 0, 'в бою кнопки нет');
   assert.ok(await p2.locator('.ft-turn-coin.is-me').count(), 'на её месте монета хода');
-  assert.match(String(await p2.textContent('.ft-round')), /Раунд 1.*ваш ход/);
+  assert.equal(await p2.textContent('.ft-turn-n'), 'Раунд 1');
   assert.deepEqual(errors, []);
   assert.deepEqual(b.errors, []);
   await p2.close();
