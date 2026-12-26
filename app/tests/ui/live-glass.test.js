@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch } from '../helpers/browser.js';
 import { openAt, past, play } from '../helpers/live.js';
-import { readable } from '../helpers/live-part.js';
+import { readable, steady } from '../helpers/live-part.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { TEMBEL } from '../../samples/tembel.js';
 import { MATS, MIST, matOf } from '../../engine/ui/live/glass-mats.js';
@@ -143,3 +143,4 @@ test('ярость и безрассудная атака: живут на св�
 
 // материалы частей проверяет каждая часть сама: live-part-*.test.js
 test('слова читаются на каждом материале', () => readable(browser, server, [...Object.keys(MATS).filter((id) => !PART_MATS[id]), 'mist']));
+test('спокойные материалы за один шаг меняются незаметно, быстрых немного', () => steady(browser, server, Object.fromEntries([...Object.entries(MATS).filter(([id]) => !PART_MATS[id]), ['mist', MIST]])));

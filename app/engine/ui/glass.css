@@ -7,7 +7,7 @@ html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
 .ft-card.is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
-  background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%);
+  background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%), var(--lv-frost, none) 0 0 / 48px 48px;
   box-shadow: inset 0 1px 0 rgba(var(--l-white), .34), inset 0 0 0 1px rgba(var(--l-white), .1), inset 0 -2px 4px rgba(var(--g-black), .45), inset 0 3px 6px rgba(var(--g-black), .3); }
 html:root body .ft-card.is-lv .ft-card-nm { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .7); }
 html:root body .ft-card.is-lv .ft-card-h { color: rgb(var(--t-white)); font-weight: 600; text-shadow: 0 0 2px rgba(var(--g-black), .7); }

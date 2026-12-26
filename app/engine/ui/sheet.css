@@ -527,10 +527,12 @@ button.mk-cnd {
 .ft-conc-g { flex: none; display: inline-block; width: 24px; height: 24px; color: var(--mk-time); }
 .ft-conc-g svg { display: block; width: 100%; height: 100%; margin: 0; overflow: visible; }
 .ft-conc-g .r3 { fill: currentColor; }
-.ft-conc-g .r1, .ft-conc-g .r2 { transform-origin: 12px 12px; animation: ft-conc-in 4.6s ease-in-out infinite alternate; }
+.ft-conc-g .r1, .ft-conc-g .r2 { transform-origin: 12px 12px; animation: ft-conc-in 4.6s steps(8) infinite alternate; }
 .ft-conc-g .r2 { animation-name: ft-conc-out; }
-@keyframes ft-conc-in { from { transform: scale(.86); opacity: .55; } to { transform: scale(1.08); opacity: 1; } }
-@keyframes ft-conc-out { from { transform: scale(1.08); opacity: .8; } to { transform: scale(.9); opacity: 1; } }
+/* Дышат ступеньками мельче точки экрана: глаз видит плавное, а телефон рисует 9 раз в секунду, а не 60, и не греется
+   (Алексей 2026-12-26: «телефон греется»). Точки по кривой ease-in-out, между ними steps. Так делать любое вечное движение. */
+@keyframes ft-conc-in { 0% { transform: scale(.86); opacity: .55; } 20% { transform: scale(.878); opacity: .587; } 40% { transform: scale(.933); opacity: .699; } 60% { transform: scale(1.007); opacity: .851; } 80% { transform: scale(1.062); opacity: .963; } 100% { transform: scale(1.08); opacity: 1; } }
+@keyframes ft-conc-out { 0% { transform: scale(1.08); opacity: .8; } 20% { transform: scale(1.065); opacity: .816; } 40% { transform: scale(1.02); opacity: .866; } 60% { transform: scale(.96); opacity: .934; } 80% { transform: scale(.915); opacity: .984; } 100% { transform: scale(.9); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ft-conc-g .r1, .ft-conc-g .r2 { animation: none; } }
 .ft-conc-ask { display: grid; gap: 6px; margin-top: 8px; }
 .ft-conc-q { font: 600 15px/1.2 var(--f-text); color: var(--c-ink); }

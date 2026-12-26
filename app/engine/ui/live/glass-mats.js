@@ -5,6 +5,8 @@
 //   gl   тело функции vec3 mat(vec2 u): u.y от 0 (низ плитки) до 1 (верх), u.x от 0 до w (ширина в высотах), t секунды.
 //        Есть шум n(p), клубы fb(p), случайное h(p), расстояние в соте hexd(p). Стекло размывает, поэтому рисовать крупно
 //   veil вуаль стекла: чем светлее материал, тем гуще. Слова обязаны читаться: контраст от 4,5 (tests/ui/live-glass.test.js)
+//   fast быстрое вещество (штрихи, огонь): рисуется 30 раз в секунду. Без него 15, и за такой шаг вещество обязано меняться
+//        незаметно, не больше 8 уровней из 255 (та же проверка). Каждое быстрое греет телефон вдвое сильнее, ставить только по нужде
 //   grain на что материал рассыпается, когда кончился: c шаг крупинки, f вид, vx вперёд, vy вверх, g падает или всплывает
 //
 // Пока своего рисунка нет, играет MIST, общий туман: в списке эффектов он своим не считается.
@@ -12,7 +14,7 @@
 import { PART_MATS } from './parts/mats.js';
 
 /** @typedef {{c: number, f: 'hex'|'shard'|'dash'|'pane'|'ember'|'puff', vx: number, vy: number, g: number}} Grain */
-/** @typedef {{gl: string, veil: number, grain: Grain}} Mat */
+/** @typedef {{gl: string, veil: number, grain: Grain, fast?: boolean}} Mat */
 
 /** @type {Mat} */
 export const MIST = {
@@ -57,7 +59,7 @@ export const MATS = {
       vec2 p=vec2(u.x*(.9+q*.5)-t*(1.1+q*.8),u.y*(9.+q*6.));s+=smoothstep(.72,.98,n(vec2(p.x*1.3,floor(p.y)*3.7+q*9.)))*smoothstep(.5,.1,abs(fract(p.y)-.5))*(1.-q*.22);}
       c=mix(vec3(.16,.11,.04),vec3(.34,.23,.08),u.y)+s*vec3(1.,.78,.36);
       return c;`,
-    veil: .36, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
+    fast: true, veil: .36, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
   },
   // три двойника-силуэта сходятся и расходятся
   'mirror-image': {
@@ -79,7 +81,7 @@ export const MATS = {
       c=mix(vec3(.14,.03,.03),vec3(.78,.16,.05),a);
       c=mix(c,vec3(1.,.62,.2),smoothstep(.72,1.05,a*f*1.9));
       return c;`,
-    veil: .55, grain: { c: 5, f: 'ember', vx: 110, vy: -95, g: -70 },
+    fast: true, veil: .55, grain: { c: 5, f: 'ember', vx: 110, vy: -95, g: -70 },
   },
   // облака несутся мимо
   fly: {
@@ -99,7 +101,7 @@ export const MATS = {
       float f=fb(u*3.);
       c=mix(vec3(.16,.04,.04),vec3(.34,.08,.06),f)+s*vec3(.9,.3,.14);
       return c;`,
-    veil: .36, grain: { c: 6, f: 'shard', vx: 200, vy: -40, g: 90 },
+    fast: true, veil: .36, grain: { c: 6, f: 'shard', vx: 200, vy: -40, g: 90 },
   },
 };
 

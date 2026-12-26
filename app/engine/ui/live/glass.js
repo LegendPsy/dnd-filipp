@@ -9,7 +9,8 @@
 //  Сдувает с той плитки, на которой действие и жило. Плитку закрыло окно: вещество ждёт, пока её снова видно.
 //
 // КАК УСТРОЕНО. Плитку собирает tile.js и сразу кладёт в неё холст (pane). Рисует один общий WebGL-холст на всё приложение,
-// по материалу на программу (glass-mats.js): стекло матовое, поэтому материал считается вчетверо мельче плитки и растягивается.
+// по материалу на программу (glass-mats.js): стекло матовое, поэтому материал считается вдвое мельче
+// точки листа, а растягивает его уже браузер. Вуаль стекла считает тот же рисунок, зерно и толщина стекла лежат неподвижно (glass.css).
 // Невидимые плитки не рисуются, под окном и дальше шестой вещество стоит. Лист раскладывают заново, и узел плитки меняется,
 // поэтому вещество помнит имя умения, а не узел.
 // Телефон не дал WebGL: неподвижный цвет (glass.css). «Меньше движения» в телефоне: вещество стоит, сдувания нет.
@@ -20,7 +21,7 @@ import { matOf } from './glass-mats.js';
 /** @typedef {import('./glass-mats.js').Mat} Mat */
 /** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
 
-const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow;
+const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow; uniform float veil;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -31,9 +32,12 @@ void main(){vec2 u=gl_FragCoord.xy/r.y;vec3 c=vec3(0.);
  if(soft>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=mat(u+vec2(float(i),float(j))*soft);c/=9.;}else c=mat(u);
  float a=1.;
  if(grow<1.){float w=r.x/r.y,d=distance(u,vec2(w*.5,.5))/w;a=smoothstep(0.,.18,grow*1.75-d*1.05-fb(u*3.)*.55);c+=(1.-a)*a*1.6*c;}
- gl_FragColor=vec4(c*a,a);}`;
+ float v=veil*grow;
+ gl_FragColor=vec4(c*a*(1.-v)+vec3(.0667,.0549,.0863)*v,a*(1.-v)+v);}`;
 /** Общий холст: сторона с запасом на самую широкую плитку. Окно вещества за одну покраску не больше него. */
-const W0 = 1024, H0 = 128, GROW = 900, STEP = 32;
+const W0 = 1024, H0 = 128, GROW = 900;
+/** Как часто менять вещество: быстрое (Mat.fast) 30 раз в секунду, спокойное 15: за такой шаг оно меняется на глаз незаметно. */
+const QUICK = 32, SLOW = 65;
 
 /** @type {WebGLRenderingContext | null} */
 let gl = null;
@@ -75,27 +79,27 @@ function progOf(m) {
   g.linkProgram(p);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);
   if (!ok && !g.isContextLost()) console.warn('Материал плитки не собрался:', g.getShaderInfoLog(f));
-  const out = ok ? { p, u: Object.fromEntries(['r', 't', 'soft', 'grow'].map((x) => [x, g.getUniformLocation(p, x)])) } : null;
+  const out = ok ? { p, u: Object.fromEntries(['r', 't', 'soft', 'grow', 'veil'].map((x) => [x, g.getUniformLocation(p, x)])) } : null;
   progs.set(m, out);
   return out;
 }
 
-/** Вещество w × h в нижнем левом углу общего холста. @param {Mat} m @param {number} w @param {number} h @param {number} t @param {number} soft @param {number} grow */
-function paint(m, w, h, t, soft, grow) {
+/** Вещество w × h в нижнем левом углу общего холста; veil — вуаль стекла поверх. @param {Mat} m @param {number} w @param {number} h @param {number} t @param {number} soft @param {number} grow @param {number} veil */
+function paint(m, w, h, t, soft, grow, veil) {
   const g = /** @type {WebGLRenderingContext} */ (gl), q = progOf(m);
   if (!q) return false;
   g.useProgram(q.p);
   g.viewport(0, 0, w, h);
   g.enable(g.SCISSOR_TEST); g.scissor(0, 0, w, h);
   g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
-  g.uniform2f(q.u.r, w, h); g.uniform1f(q.u.t, t); g.uniform1f(q.u.soft, soft); g.uniform1f(q.u.grow, grow);
+  g.uniform2f(q.u.r, w, h); g.uniform1f(q.u.t, t); g.uniform1f(q.u.soft, soft); g.uniform1f(q.u.grow, grow); g.uniform1f(q.u.veil, veil);
   g.drawArrays(g.TRIANGLES, 0, 3);
   return true;
 }
 
 /** @type {HTMLCanvasElement | null} */
 let frostPic = null;
-/** Матовость стекла: мелкое неподвижное зерно. */
+/** Матовость стекла: мелкое неподвижное зерно. Лежит на плитке один раз (glass.css) и не перерисовывается вместе с веществом. */
 function frost() {
   if (frostPic) return frostPic;
   const c = document.createElement('canvas'), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
@@ -103,6 +107,7 @@ function frost() {
   const d = g.createImageData(96, 96);
   for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i + 1] = d.data[i + 2] = Math.random() * 255; d.data[i + 3] = 17; }
   g.putImageData(d, 0, 0);
+  document.documentElement.style.setProperty('--lv-frost', `url(${c.toDataURL()})`);
   return (frostPic = c);
 }
 
@@ -112,21 +117,17 @@ const secs = (/** @type {number} */ now) => now / 1000 % 1000;
 
 /** Кадр под стеклом. @param {Pane} n @param {number} now */
 function face(n, now) {
-  const id = n.mat || '', m = matOf(id), D = Math.min(2, devicePixelRatio || 1), W = n.clientWidth, H = n.clientHeight;
+  const id = n.mat || '', m = matOf(id), W = n.clientWidth, H = n.clientHeight;
   if (!W || !H || !wake()) return false;
   if (fresh.get(id) === 0) fresh.set(id, now);
   const at = fresh.get(id), grow = at === undefined ? 1 : part(now, at, at + GROW);
-  const w = Math.round(W * D), h = Math.round(H * D), a = clamp(Math.round(w / 4), 8, W0), b = clamp(Math.round(h / 4), 4, H0);
-  if (!paint(m, a, b, secs(now), .05, grow)) return false;
-  if (n.width !== w || n.height !== h) { n.width = w; n.height = h; }
+  const a = clamp(Math.round(W / 2), 8, W0), b = clamp(Math.round(H / 2), 4, H0);
+  if (!paint(m, a, b, secs(now), .05, grow, m.veil)) return false;
+  if (n.width !== a || n.height !== b) { n.width = a; n.height = b; }
   const g = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d'));
-  g.clearRect(0, 0, w, h);
-  g.imageSmoothingQuality = 'high';
-  g.drawImage(/** @type {HTMLCanvasElement} */ (pic), .5, H0 - b + .5, a - 1, b - 1, 0, 0, w, h);
-  g.globalAlpha = grow;
-  g.fillStyle = `rgba(17, 14, 22, ${m.veil})`; g.fillRect(0, 0, w, h);
-  g.fillStyle = /** @type {CanvasPattern} */ (g.createPattern(frost(), 'repeat')); g.fillRect(0, 0, w, h);
-  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'copy';
+  g.drawImage(/** @type {HTMLCanvasElement} */ (pic), 0, H0 - b, a, b, 0, 0, a, b);
+  g.globalCompositeOperation = 'source-over';
   return true;
 }
 
@@ -135,24 +136,31 @@ const panes = typeof document === 'undefined' ? null : /** @type {HTMLCollection
 const ALIVE = 6;
 /** Как часто смотреть, не закрыло ли плитку окном: под окном вещество стоит. */
 const LOOK = 300;
-let raf = 0, nap = 0, last = 0, looked = 0;
+let raf = 0, nap = 0, quickAt = 0, slowAt = 0, looked = 0;
 /** Наливается прямо сейчас: дорисовать до конца, где бы плитка ни была. @param {Pane} n @param {number} now */
-const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 4 * STEP); };
+const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 100); };
 /** @param {number} now */
 function frame(now) {
   raf = 0;
   if (dead || !panes) return;
-  if (now - last < STEP) { raf = requestAnimationFrame(frame); return; }
-  last = now;
   const list = [...panes].filter((n) => { if (n.gone || !n.offsetParent) return false; const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
   if (now - looked > LOOK) { looked = now; for (const n of list) n.shut = !open(/** @type {HTMLElement} */ (n.parentElement)); }
-  let live = 0;
-  for (const n of list) if (!n.done || pours(n, now) || (!n.shut && live++ < ALIVE)) n.done = face(n, now);
+  const quick = now - quickAt > QUICK - 4, slow = now - slowAt > SLOW - 4;
+  if (quick) quickAt = now;
+  if (slow) slowAt = now;
+  let live = 0, next = LOOK;
+  for (const n of list) {
+    const pour = pours(n, now), alive = pour || (!n.shut && live++ < ALIVE), fast = pour || !!matOf(n.mat || '').fast;
+    if (!n.done || (alive && (fast ? quick : slow))) n.done = face(n, now);
+    if (alive) next = Math.min(next, fast ? QUICK : SLOW);
+  }
   // стоп-кадр: рисовать дальше нечего, новая плитка разбудит сама
-  if (list.length && can()) raf = requestAnimationFrame(frame);
+  if (list.length && can()) rest(next);
   // ни одной на виду (закрыта вкладка, открыта другая): проверять изредка
-  else if (panes.length || calls.size) nap = window.setTimeout(kick, 150);
+  else if (panes.length || calls.size) rest(150);
 }
+/** Проснуться к нужному кадру экрана, а до него не работать вовсе. @param {number} ms */
+function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
 function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
 /** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id */
@@ -160,6 +168,7 @@ export function pane(card, id) {
   const n = /** @type {Pane} */ (document.createElement('canvas'));
   n.className = 'lv-gl';
   n.mat = id;
+  frost();
   card.prepend(n);
   kick();
 }
@@ -234,14 +243,19 @@ function blow(app, id) {
 function go(app, card, n, id) {
   const start = performance.now(), m = matOf(id), G = m.grain, c = G.c, W = n.clientWidth, H = n.clientHeight, r = card.getBoundingClientRect();
   const done = () => { sky.remove(); n.remove(); card.classList.remove('lv-gone'); };
-  const sky = document.createElement('canvas'), D = n.width / W || 1, dir = r.left + r.width / 2 < innerWidth / 2 ? 1 : -1, pad = 130;
+  const sky = document.createElement('canvas'), D = Math.min(2, devicePixelRatio || 1), dir = r.left + r.width / 2 < innerWidth / 2 ? 1 : -1, pad = 130;
   // цвет крупинки — чистый цвет вещества в этом месте
   const rw = clamp(Math.round(W), 1, W0), rh = clamp(Math.round(H), 1, H0);
-  if (!W || !wake() || !paint(m, rw, rh, secs(start), 0, 1)) { done(); return; }
+  if (!W || !wake() || !paint(m, rw, rh, secs(start), 0, 1, 0)) { done(); return; }
   const raw = document.createElement('canvas'); raw.width = rw; raw.height = rh;
   const rg = /** @type {CanvasRenderingContext2D} */ (raw.getContext('2d', { willReadFrequently: true }));
   rg.drawImage(/** @type {HTMLCanvasElement} */ (pic), 0, H0 - rh, rw, rh, 0, 0, rw, rh);
-  const px = rg.getImageData(0, 0, rw, rh).data, was = document.createElement('canvas'); was.width = n.width; was.height = n.height; was.getContext('2d')?.drawImage(n, 0, 0);
+  const px = rg.getImageData(0, 0, rw, rh).data, was = document.createElement('canvas'), wg = /** @type {CanvasRenderingContext2D} */ (was.getContext('2d'));
+  // крупинки мельче, чем считалось вещество: дальше плитка рисуется в полную чёткость, вместе с зерном стекла
+  was.width = Math.round(W * D); was.height = Math.round(H * D);
+  wg.imageSmoothingQuality = 'high'; wg.drawImage(n, 0, 0, was.width, was.height);
+  wg.fillStyle = /** @type {CanvasPattern} */ (wg.createPattern(frost(), 'repeat')); wg.fillRect(0, 0, was.width, was.height);
+  n.width = was.width; n.height = was.height;
   const R = (/** @type {number} */ a, /** @type {number} */ b) => a + Math.random() * (b - a), bits = [];
   for (let y = 0; y < H; y += c) for (let x = 0; x < W; x += c) {
     const i = (Math.min(rh - 1, Math.round(y + c / 2)) * rw + Math.min(rw - 1, Math.round((x + c / 2) * rw / W))) * 4, up = (/** @type {number} */ v) => Math.min(255, v * 1.35 + 24) | 0;

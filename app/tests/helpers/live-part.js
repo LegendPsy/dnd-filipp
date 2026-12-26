@@ -36,8 +36,8 @@ export const contrast = (page, ids) => page.evaluate(async (list) => {
     await new Promise((r) => setTimeout(r, 350));
     for (const n of /** @type {NodeListOf<HTMLCanvasElement & {mat: string}>} */ (box.querySelectorAll('canvas'))) {
       const d = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, Math.round(n.height * .2), n.width, Math.round(n.height * .6)).data, l = [];
-      // стекло поверх вещества прибавляет не больше восьми сотых белого
-      for (let i = 0; i < d.length; i += 28) { const g = (/** @type {number} */ v) => lin(v + (255 - v) * .08); l.push(1.05 / (.05 + .2126 * g(d[i]) + .7152 * g(d[i + 1]) + .0722 * g(d[i + 2]))); }
+      // поверх вещества неподвижно лежат зерно (серое, пятнадцатая часть) и блик стекла: не больше восьми сотых белого
+      for (let i = 0; i < d.length; i += 28) { const g = (/** @type {number} */ v) => { v += Math.max(0, 127 - v) * .067; return lin(v + (255 - v) * .08); }; l.push(1.05 / (.05 + .2126 * g(d[i]) + .7152 * g(d[i + 1]) + .0722 * g(d[i + 2]))); }
       l.sort((a, b) => a - b);
       worst[n.mat] = Math.min(worst[n.mat] ?? 99, d[3] ? l[Math.floor(l.length * .02)] : 0);
     }
@@ -54,6 +54,43 @@ export async function readable(browser, server, ids) {
     assert.deepEqual(Object.keys(got).sort(), part.slice().sort());
     for (const [id, k] of Object.entries(got)) assert.ok(k >= 4.5, `${id}: контраст слов ${k.toFixed(1)}, нужно 4,5`);
   }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+}
+
+/** Насколько материал меняется за один шаг спокойного вещества (15 раз в секунду): худшая точка, уровни из 255. */
+const CALM = 8;
+/**
+ * Телефон не греется (Алексей 2026-12-26: «телефон греется»): материал либо меняется на глаз незаметно и рисуется 15 раз в секунду,
+ * либо честно назван быстрым (`fast`) и стоит вдвое дороже. @param {import('playwright').Browser} browser @param {{appUrl: string}} server @param {Record<string, import('../../engine/ui/live/glass-mats.js').Mat>} mats
+ */
+export async function steady(browser, server, mats) {
+  const { ctx, page, errors } = await openAt(browser, server, WIZ20, 'fight'), calm = Object.keys(mats).filter((id) => !mats[id].fast);
+  /** @type {Record<string, number>} */ const got = {};
+  // шестёрками: больше сразу не живёт
+  for (let i = 0; i < calm.length; i += 6) Object.assign(got, await page.evaluate(async (list) => {
+    const real = window.requestAnimationFrame, box = document.createElement('div');
+    // время вещества ведёт проверка
+    let t = 5e5;
+    window.requestAnimationFrame = (f) => real(() => f(t));
+    const { pane } = await import(new URL('../../engine/ui/live/glass.js', location.href).href);
+    for (const n of document.querySelectorAll('.lv-gl')) n.remove();
+    box.style.cssText = 'position:fixed;inset:0 0 auto 0;z-index:99999;display:grid;grid-template-columns:1fr 1fr';
+    for (const id of list) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:163px'; box.append(c); pane(c, id); }
+    document.body.append(box);
+    const all = /** @type {(HTMLCanvasElement & {mat: string})[]} */ ([...box.querySelectorAll('canvas')]);
+    const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
+    /** @type {Record<string, number>} */ const worst = {};
+    for (let k = 0; k < 8; k++) {
+      const a = await look(1370), b = await look(66.7);
+      all.forEach((n, j) => { let m = worst[n.mat] ?? 0; for (let i = 0; i < a[j].length; i++) m = Math.max(m, Math.abs(a[j][i] - b[j][i])); worst[n.mat] = m; });
+    }
+    box.remove();
+    window.requestAnimationFrame = real;
+    return worst;
+  }, calm.slice(i, i + 6)));
+  assert.deepEqual(Object.keys(got).sort(), calm.slice().sort());
+  for (const [id, k] of Object.entries(got)) { assert.ok(k > 0, `${id}: вещество стоит`); assert.ok(k <= CALM, `${id}: за шаг меняется на ${k} уровней, видно рывок; успокоить рисунок или назвать его fast`); }
   assert.deepEqual(errors, []);
   await ctx.close();
 }
@@ -77,5 +114,7 @@ export function testPart({ name, scenes = {}, mats, casts = [], uses = [], jobs 
   });
   const plays = [...holdPlays(casts), ...uses.map((x) => x[1])], n = Math.min(jobs, plays.length);
   for (let i = 0; i < n; i++) test(`${name}: сцена играет, прерывается и не оставляет следов (${i + 1} из ${n})`, () => playAll(browser, server, plays.filter((_, k) => k % n === i)));
-  if (mats) test(`${name}: слова читаются на каждом материале`, () => readable(browser, server, Object.keys(mats.MATS)));
+  if (!mats) return;
+  test(`${name}: слова читаются на каждом материале`, () => readable(browser, server, Object.keys(mats.MATS)));
+  test(`${name}: материалы не греют телефон`, () => steady(browser, server, mats.MATS));
 }
