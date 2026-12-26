@@ -17,12 +17,12 @@ export const MATS = {
   },
   // пойманная тень: синий дымок бьётся о стенки, вокруг него светлеет стекло сосуда
   'mantle-of-whispers-capture': {
-    gl: `vec2 p=vec2((u.x-w*.5+.62*sin(t*.33))/1.05,u.y-.5+.14*sin(t*.47));
+    gl: `vec2 p=vec2((u.x-w*.5+.5*sin(t*.24))/1.05,u.y-.5+.12*sin(t*.36));
       float r=length(p+.16*vec2(fb(u*2.2+t*.12)-.5,fb(u*2.2-t*.1+7.)-.5)),b=smoothstep(.62,.08,r);
       vec3 c=mix(vec3(.08,.07,.13),vec3(.13,.13,.2),u.y);
       c=mix(c,vec3(.3,.22,.6),b*.85);
       float x=min(u.x,w-u.x),g=smoothstep(.16,.04,abs(x-.16))+smoothstep(.1,.02,abs(u.y-.9))*.6;c+=g*vec3(.2,.24,.34);
-      for(int i=0;i<2;i++){float s=float(i)*2.-1.;c+=smoothstep(.085,.03,length((p-vec2(s*.15,.06))*vec2(1.,.75)))*vec3(.6,.55,.85);}
+      for(int i=0;i<2;i++){float s=float(i)*2.-1.;c+=smoothstep(.11,.02,length((p-vec2(s*.15,.06))*vec2(1.,.75)))*vec3(.6,.55,.85);}
       return c;`,
     veil: .42, grain: { c: 8, f: 'puff', vx: 120, vy: -70, g: -30 },
   },
@@ -97,10 +97,10 @@ export const MATS = {
   'tale-1': {
     gl: `vec3 c=mix(vec3(.05,.1,.12),vec3(.12,.23,.25),fb(vec2(u.x*2.,u.y*5.)));
       float r=smoothstep(.12,.0,abs(fract(u.y*2.6+.35*abs(sin(u.x*4.1)))-.5))*.1;c+=r*vec3(.7,1.,1.);
-      float b=smoothstep(.93,1.,sin(t*.42));vec2 g=vec2(.06*sin(t*.3),0.);
+      float b=smoothstep(.1,1.,sin(t*.42));vec2 g=vec2(.06*sin(t*.3),0.);
       for(int i=0;i<2;i++){float s=float(i)*2.-1.;vec2 p=u-vec2(w*.5+s*.46,.52);float d=length(p),o=smoothstep(.36,.32,d);
       vec3 e=mix(vec3(.6,.42,.1),vec3(.42,.24,.05),smoothstep(.1,.34,d));e=mix(e,vec3(.02,.04,.05),smoothstep(.17,.13,length(p-g)));
-      e=mix(e,vec3(.16,.3,.32),smoothstep(-.02,.06,p.y+.38-b*.78+.0)*b);c=mix(c,e,o);c+=smoothstep(.05,.0,abs(d-.36))*vec3(.2,.32,.32);}
+      e=mix(e,vec3(.16,.3,.32),smoothstep(-.12,.16,p.y+.38-b*.78+.0)*b);c=mix(c,e,o);c+=smoothstep(.05,.0,abs(d-.36))*vec3(.2,.32,.32);}
       return c;`,
     veil: .42, grain: { c: 7, f: 'puff', vx: 110, vy: -60, g: 50 },
   },
@@ -116,7 +116,7 @@ export const MATS = {
   // дорога уходит вдаль, столбы медленно проплывают мимо
   'tale-6': {
     gl: `float y=clamp(.8-u.y,.03,1.),x=(u.x-w*.5)/y;vec3 c=mix(vec3(.1,.2,.24),vec3(.22,.34,.36),smoothstep(.8,1.,u.y));
-      if(u.y<.8){float z=.34/y+t*.22,r=smoothstep(1.75,1.6,abs(x));c=mix(vec3(.06,.14,.13),vec3(.1,.21,.17),n(vec2(x*2.,z*3.)));
+      if(u.y<.8){float z=.34/y+t*.12,r=smoothstep(1.75,1.6,abs(x));c=mix(vec3(.06,.14,.13),vec3(.1,.21,.17),n(vec2(x*2.,z*3.)));
       c=mix(c,mix(vec3(.26,.24,.18),vec3(.34,.31,.23),n(vec2(x*4.,z*6.))),r);
       float m=abs(fract(z*1.6)-.5);c=mix(c,vec3(.58,.54,.4),smoothstep(.13,.07,abs(x))*smoothstep(.3,.2,m)*smoothstep(.02,.2,y));
       float q=abs(fract(z*.8)-.5);c=mix(c,vec3(.42,.6,.58),smoothstep(.22,.12,abs(abs(x)-2.1))*smoothstep(.13,.08,q)*smoothstep(.02,.2,y));}
