@@ -1,0 +1,12 @@
+{
+ "n": -1,
+ "device": "android",
+ "notes": [
+  "[181 с] СЛОМАЛОСЬ: Error: adb wait-for-device: Command failed: adb wait-for-device\n* daemon not running; starting now at tcp:5037\n* daemon started successfully\n\n* daemon not running; starting now at tcp:5037\n* daemon started successfully\n\n    at file:///home/runner/work/dnd-filipp/dnd-filipp/app/tools/phones/sys.js:12:28\n    at ChildProcess.exithandler (node:child_process:429:5)\n    at ChildProcess.emit (node:events:514:28)\n    at maybeClose (node:internal/child_process:1172:16)\n    at ChildProcess._handle.onexit (node:internal/child_process:335:5)"
+ ],
+ "ok": false,
+ "why": "adb wait-for-device: Command failed: adb wait-for-device\n* daemon not running; starting now at tcp:5037\n* daemon started successfully\n\n* daemon not running; starting now at tcp:5037\n* daemon started successfully\n",
+ "tails": {
+  "emulator.log": "INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)\nINFO         | Graphics backend: gfxstream\nERROR        | Unknown AVD name [phone], use -list-avds to see valid list.\nERROR        | HOME is defined but there is no file phone.ini in $HOME/.android/avd\nERROR        | (Note: Directories are searched in the order $ANDROID_AVD_HOME, $ANDROID_SDK_HOME/avd and $HOME/.android/avd)\n\nэмулятор вышел: 1\n"
+ }
+}
