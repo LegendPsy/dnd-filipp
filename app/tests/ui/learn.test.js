@@ -71,8 +71,11 @@ test('урок вписывания: негодное подсказывает, 
   }, server.appUrl);
   const words = page.locator('.learn-words'), step = (/** @type {number} */ n) => page.waitForSelector(`.learn[data-step="${n}"] .learn-bar.is-on`);
   await step(1);
-  await page.tap('.vit-hp');
+  assert.match(await words.innerText(), /Сейчас хиты полные: 32/, 'сначала показывает, как было');
+  await page.tap('.learn-next');
   await step(2);
+  await page.tap('.vit-hp');
+  await step(3);
   const field = page.locator('.drawer.is-in .fld-num');
   await field.tap();
   await page.keyboard.type('500');
@@ -83,9 +86,9 @@ test('урок вписывания: негодное подсказывает, 
   await page.keyboard.type('14');
   await page.keyboard.press('Enter');
   await words.getByText('вы вписали «14»').waitFor();
-  assert.equal(await page.getAttribute('.learn', 'data-step'), '2');
+  assert.equal(await page.getAttribute('.learn', 'data-step'), '3');
   await page.tap('.learn-next');
-  await step(3);
+  await step(4);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

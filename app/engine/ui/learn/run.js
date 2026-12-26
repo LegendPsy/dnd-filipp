@@ -37,7 +37,7 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 /**
  * @param {HTMLElement} root корень приложения
  * @param {{ rules: any, lesson: Lesson, next?: Lesson | null, onEnd: (next?: Lesson) => void }} o  onEnd — урок закрыт; next — открыть этот
- * @returns {{stop: () => void, readonly target: Element | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
+ * @returns {{stop: () => void, readonly target: Element | null, readonly sign: DOMRect | null, readonly others: Element[]}} для проверок: место шага и что годится вместо него
  */
 export function runLesson(root, o) {
   const { lesson } = o;
@@ -92,6 +92,11 @@ export function runLesson(root, o) {
     return e && shown(e) ? e : null;
   };
   const find = (/** @type {Step} */ s) => seek(s.at);
+  /** О чём именно слова шага: к этому встаёт стрелка, обведено всё место. */
+  const signOf = () => {
+    const e = !step.sign ? null : typeof step.sign === 'string' ? target?.querySelector(step.sign) : step.sign(did);
+    return e && shown(e) ? e : null;
+  };
 
   // ── рамка, тонкая линия и полоса держатся за свои места ──
   /** @param {HTMLElement} f @param {Element | null} e @param {number} p отступ */
@@ -113,17 +118,16 @@ export function runLesson(root, o) {
     const vv = window.visualViewport;
     const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
     layer.style.setProperty('--kb', `${Math.max(0, innerHeight - top - h)}px`);
-    const r = target?.isConnected ? target.getBoundingClientRect() : null;
+    const r = target?.isConnected ? target.getBoundingClientRect() : null, sign = r && live ? signOf() : null, s = sign ? wordBox(sign) : null;
     // полоса там, где свободнее: сверху или снизу от нужного места; у жеста без места — где удобнее шагу
-    const need = r ? (r.top - top > top + h - r.bottom ? 'top' : 'bottom') : step.side || 'bottom';
+    const need = r ? (Math.min(r.top, s?.top ?? r.top) - top > top + h - Math.max(r.bottom, s?.bottom ?? 0) ? 'top' : 'bottom') : step.side || 'bottom';
     if (live && layer.dataset.side !== need) layer.dataset.side = need;
     const go = acts.querySelector('.learn-next');
     const does = !!step.act && !praised;
     hug(look, step.act === 'drag' ? seek(step.to) : does ? null : target, 4);
     hug(ring, does ? target : go, 4);
     layer.classList.toggle('is-telling', !does && !!r);
-    const s = step.sign ? target?.querySelector(step.sign) : null;
-    aim(live && step.act !== 'swipe' ? (s && shown(s) ? s.getBoundingClientRect() : r) : null);
+    aim(live && step.act !== 'swipe' ? s || r : null);
   };
   /** Стрелка стоит у места со стороны полосы, а тесно там — с другой свободной. @param {DOMRect | null} r */
   const aim = (r) => {
@@ -217,7 +221,7 @@ export function runLesson(root, o) {
     let still = 0, rolled = 0;
     for (let k = 0; ; k++) {
       if (dead || mine !== run) return;
-      if (k > 5 && steps[i].skip?.()) { next(); return; }
+      if (k > 5 && steps[i].skip?.(did)) { next(); return; }
       if (k > 5 && already()) return;
       if (k === LOST) lost();
       if (!step.at) break;
@@ -227,7 +231,7 @@ export function runLesson(root, o) {
         still = was && Math.abs(was.top - r.top) < 1 && Math.abs(was.left - r.left) < 1 && Math.abs(was.height - r.height) < 1 ? still + 1 : 0;
         was = r;
         if (still >= 2) {
-          if (step.skip?.()) { next(); return; }
+          if (step.skip?.(did)) { next(); return; }
           const box = scrollBox(target);
           if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
         }
@@ -349,7 +353,7 @@ export function runLesson(root, o) {
   }
 
   begin();
-  return { stop, get target() { return target; }, get others() { return live ? (step.or?.() || []).filter((e) => e !== target && !target?.contains(e)) : []; } };
+  return { stop, get target() { return target; }, get sign() { const e = live ? signOf() : null; return e ? wordBox(e) : null; }, get others() { return live ? (step.or?.() || []).filter((e) => e !== target && !target?.contains(e)) : []; } };
 }
 
 /** Стрелка-указатель: величина, зазор до места; сколько раз по 70 мс ждать место, прежде чем сказать, что лист ушёл в сторону. */
@@ -373,6 +377,14 @@ function putFirst(hero, keys, rules) {
   }
 }
 
+/** Где у строки сами слова: строка во всю ширину, а стрелка должна касаться написанного. @param {Element} e */
+function wordBox(e) {
+  const r = e.getBoundingClientRect(), g = document.createRange();
+  if (e.matches('button, .ft-card, .num-t')) return r;
+  g.selectNodeContents(e);
+  const w = g.getBoundingClientRect();
+  return w.width > 0 && w.height > 0 && w.width < r.width - 8 ? w : r;
+}
 /** Прокручиваемое место, в котором лежит элемент. @param {Element} e @returns {HTMLElement | null} */
 function scrollBox(e) {
   for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;

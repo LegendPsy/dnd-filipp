@@ -13,7 +13,8 @@ import { compWords, compPlan, buyComp, putComp, rowName } from './tabs/bag.js';
 import { tileEl, tileOf, wayTile, dmgTile, allDmg } from './tile.js';
 import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
-import { stepRow, stepLine } from './fields.js';
+import { stepRow } from './fields.js';
+import { slotRow } from './res.js';
 
 /** Компонент лёг в сумку по дороге к заклинанию. */
 const FOUND = 'компонент нашёлся, заклинание ещё впереди';
@@ -149,7 +150,8 @@ export function numAsk(ctx, out, no, go) {
 }
 
 /**
- * Какие ячейки вернуть (магическое и естественное восстановление): по строке на круг, у каждой «− 1 +»; сумма кругов ограничена,
+ * Какие ячейки вернуть (магическое и естественное восстановление): та же строка, что в окне «Ячейки заклинаний»: минус, круг
+ * со всеми его ячейками, плюс. Возвращённая загорается сразу. Сумма кругов ограничена,
  * лишнего набрать нельзя. Одна кнопка внизу возвращает всё выбранное сразу.
  * @param {any} ctx @param {HTMLElement} out @param {any} no @param {(list: number[]) => void} go
  */
@@ -164,13 +166,14 @@ export function slotsAsk(ctx, out, no, go) {
   const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card) card.run(() => go(list)); else go(list); }, 'cq-main');
   const rows = from.map((l) => {
     const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
-    const row = stepLine(`${roman(l)} круг`, [less, more], '0');
-    body.append(row);
-    return { l, less, more, v: /** @type {HTMLElement} */ (row.querySelector('.step-v')) };
+    const mid = el('span', 'fx-mid');
+    body.append(stepRow([less, more], mid, { cls: 'fx-row' }));
+    const sl = (ctx.sheet.slots || []).find((/** @type {any} */ x) => x.lvl === l), max = Math.max(used[l], sl ? sl.max + (sl.extra || 0) : 0);
+    return { l, less, more, mid, left: max - used[l], max };
   });
   const draw = () => {
     const s = sum();
-    for (const x of rows) { const n = pick[x.l] || 0; x.v.textContent = String(n); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + x.l > cap; }
+    for (const x of rows) { const n = pick[x.l] || 0; x.mid.replaceChildren(slotRow(x.l, x, n)); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + x.l > cap; }
     main.disabled = !s;
     main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
   };

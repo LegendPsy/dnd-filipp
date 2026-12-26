@@ -2135,11 +2135,18 @@ export function askNeed(ctx, out, no, cmd, retry) {
   const pop = !!out.isConnected && !!out.closest('.drawer-layer, .side-layer, .app-notice');
   /** @type {any} */
   let card = null;
+  // круг выбирают той же плиткой с ячейками, что у заклинания (Алексей 2026-12-26: «лучше показывать эти ячейки с кругами»);
+  // ячейку возвращают — та, что вернётся, светится. «За 4 круг придёт ячейка 3 круга»: чужую не зажигаем
+  const cells = f === 'slot', back = cells && /верн|созда/i.test(no.n) && !/придёт/.test(no.n);
+  if (cells) wrap.className = 'slot-tiles';
   for (const v of no.need.from || []) {
-    const b = softBtn(no.need.words?.[v] ?? needWord(ctx, f, v), () => {
+    const word = no.need.words?.[v] ?? needWord(ctx, f, v), sl = cells ? (ctx.sheet.slotsPay || ctx.sheet.slots || []).find((/** @type {any} */ x) => x.lvl === v) : null;
+    const pickIt = () => {
       const c = withField(cmd, f, v);
       if (card) card.run(() => retry(c)); else retry(c);
-    });
+    };
+    const b = cells ? slotTile(word, sl?.max ? slotPips(sl, back) : null, pickIt) : softBtn(word, pickIt);
+    if (sl?.max) b.setAttribute('aria-label', `${word}, ${leftOf(sl.left, sl.max)}`);
     wrap.append(b);
   }
   if (pop) {
@@ -3381,10 +3388,10 @@ export function blowSteps(ctx, a, cmd) {
   return (d || sp).dmg ? ['Попадание', 'Урон'] : undefined;
 }
 
-/** Ячейки круга квадратиками: сколько осталось из всех. @param {{left: number, max: number}} sl */
-function slotPips(sl) {
+/** Ячейки круга квадратиками: сколько осталось из всех. @param {{left: number, max: number}} sl @param {boolean} [back] одну сейчас вернут: она светится */
+function slotPips(sl, back) {
   const pips = el('span', 'pips');
-  for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add('is-spent'); pips.append(p); }
+  for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add(back && i === sl.left ? 'is-new' : 'is-spent'); pips.append(p); }
   return pips;
 }
 

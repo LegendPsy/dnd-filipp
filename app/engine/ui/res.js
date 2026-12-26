@@ -14,6 +14,7 @@
 
 import { ICON, GLYPH, COLORS } from './res-icons.js';
 import { PSI_POOLS } from '../core/places.js';
+import { roman } from './words.js';
 
 /** Слова «осталось N из M» (без M — «осталось N»): единственное место этих слов в приложении. @param {number} left @param {number} [max] */
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
@@ -178,4 +179,20 @@ export function resPipsEl(id, r, many = 8) {
   }
   for (let i = 0; i < r.max; i++) box.append(pip(i >= r.left));
   return box;
+}
+
+/**
+ * Круг и его ячейки одной строкой, как на «Бое»: знак круга, рядом все его ячейки. Стоит между «−» и «+» везде, где ячейки
+ * возвращают или правят рукой (Алексей 2026-12-26: «лучше показывать эти ячейки с кругами… нагляднее и понятнее»).
+ * @param {number} lvl @param {{left: number, max: number}} r @param {number} [more] сколько из потраченных сейчас вернётся: они светятся
+ */
+export function slotRow(lvl, r, more = 0) {
+  const row = document.createElement('span'), n = document.createElement('b'), pips = resPipsEl('slot', { left: r.left + more, max: r.max });
+  row.className = 'slot-row';
+  n.textContent = roman(lvl);
+  n.setAttribute('aria-label', `${roman(lvl)} круг`);
+  if (more) pips.setAttribute('aria-label', `будет ${r.left + more} из ${r.max}`);
+  for (const p of [...pips.querySelectorAll('.pip')].slice(r.left, r.left + more)) p.classList.add('is-new');
+  row.append(n, pips);
+  return row;
 }
