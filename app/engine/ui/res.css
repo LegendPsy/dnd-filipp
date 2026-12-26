@@ -24,8 +24,8 @@
 /* заряды вещей — зелёный шестиугольник */
 .pip.rs-charge { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%); background: var(--m-rs-charge); }
 /* кости хитов — красное сердце, вдохновение — белый огонёк */
-.pip.rs-hd { clip-path: none; background: var(--m-rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
-.pip.rs-insp { clip-path: none; background: var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
+.pip.rs-hd { clip-path: none; background: var(--m-res-relief, none) 0 0 / 2200% 2400% no-repeat, var(--m-rs-hd); -webkit-mask: var(--rs-m-heart) center / contain no-repeat; mask: var(--rs-m-heart) center / contain no-repeat; }
+.pip.rs-insp { clip-path: none; background: var(--m-res-relief, none) 4.7619% 0 / 2200% 2400% no-repeat, var(--rs-insp); -webkit-mask: var(--rs-m-flame) center / contain no-repeat; mask: var(--rs-m-flame) center / contain no-repeat; }
 .pip.rs.is-spent { opacity: .26; }
 /* «можно ячейкой» на плитке заклинания — та же ячейка-квадратик (без гнезда, Алексей 2026-12-14); потрачено — тускло */
 /* круг заклинания (Алексей 2026-12-13): римская цифра — того же синего цвета и той же подачи, что ячейки:
@@ -67,7 +67,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
    Облик меняет любой знак по имени запаса (res.js, ruleFor): --m-res-<запас> заливка, --i-res-<запас> рисунок.
    Свечение не мигает; потрачено — тот же знак тускло. Рисунку нужен размер: камешек со значком не мельче 13 точек. */
 .pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
-  background: var(--rs-fill, radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%));
+  background: var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%));
   -webkit-mask: var(--rs-m) center / contain no-repeat; mask: var(--rs-m) center / contain no-repeat;
   width: 13px; height: 13px; }
 .rs-cost .pip.rs.rs-ic { width: 12px; height: 12px; }

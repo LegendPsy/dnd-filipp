@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { rules2014 } from '../../rules/2014/index.js';
 import { ICON, GLYPH, COLORS } from '../../engine/ui/res-icons.js';
 import { iconKey, skinName } from '../../engine/ui/res.js';
+import { RELIEF, glyphSvg, reliefAt } from '../../engine/ui/res-relief.js';
+import { seal } from '../../tools/relief.js';
 
 // Один рисунок на несколько id можно только там, где по правилам это одна кучка или одно и то же умение
 // в разных доменах (герою не взять два домена жреца).
@@ -153,5 +155,21 @@ test('облик красит знак запаса по имени: имя на
   for (const n of names) assert.match(n, /^[\w-]+$/);
   const skin = readFileSync(join(APP, 'skins/cut/skin.css'), 'utf8'), named = [...skin.matchAll(/--[mi]-res-([\w-]+)\s*:/g)].map((m) => m[1]);
   assert.ok(named.includes('sorcery-points'));
-  assert.deepEqual(named.filter((n) => !names.has(n)), [], 'такого запаса нет');
+  assert.deepEqual(named.filter((n) => n !== 'relief' && !names.has(n)), [], 'такого запаса нет');
+  // объём высечен по прежнему рисунку: перерисовал знак — дай и свою заливку, иначе грани лягут мимо
+  for (const [, n] of skin.matchAll(/--i-res-([\w-]+)\s*:/g)) assert.ok(skin.includes(`--m-res-${n}:`), `${n}: свой рисунок без своей заливки`);
+});
+
+test('объём есть у каждого знака запаса: новый рисунок без граней не пройдёт (node tools/relief.js)', () => {
+  const skin = readFileSync(join(APP, 'skins/cut/skin.css'), 'utf8'), css = readFileSync(join(APP, 'engine/ui/res.css'), 'utf8');
+  const file = skin.match(/--m-res-relief: url\('\.\.\/\.\.\/skins\/cut\/img\/(res-relief-(\w+)\.webp)'\)/);
+  assert.equal(file?.[2], seal(), 'рисунки знаков изменились, а объём прежний: запустите node tools/relief.js');
+  assert.deepEqual(readdirSync(join(APP, 'skins/cut/img')).filter((f) => /^res-relief/.test(f)), [file?.[1]], 'картинка объёма одна');
+  assert.ok(RELIEF.names.length <= RELIEF.cols * RELIEF.rows, 'сетка полна: добавьте ряд в res-relief.js и поправьте размер в res.css');
+  // сердце и огонёк названы в res.css числами: места и рисунки те же
+  for (const [n, mask] of /** @type {const} */ ([['rs-hd', '--rs-m-heart'], ['rs-insp', '--rs-m-flame']])) {
+    const [at, size] = reliefAt(n).split(' / '), [x, y] = at.split(' ').map(parseFloat);
+    assert.match(css, new RegExp(`\\.pip\\.${n} \\{[^}]*--m-res-relief, none\\) ${x || 0}%? ${y || 0}%? / ${size} no-repeat`), `${n}: место объёма`);
+    assert.ok(css.match(new RegExp(`${mask}: url\\("([^"]+)`))?.[1].includes(glyphSvg(n).match(/ d="([^"]+)/)?.[1] || '?'), `${n}: рисунок объёма не тот`);
+  }
 });

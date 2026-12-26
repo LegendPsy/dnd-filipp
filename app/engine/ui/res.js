@@ -12,7 +12,8 @@
 // камешек получает класс rs-ic и rs-k<номер>: рисунок маской, цвет — круглый переход от середины к краю.
 // Ячейки (бирюзовые квадратики), кости хитов (сердце) и заряды вещей (шестиугольник) остаются своими знаками.
 
-import { ICON, GLYPH, COLORS } from './res-icons.js';
+import { ICON, COLORS } from './res-icons.js';
+import { glyphSvg, reliefAt } from './res-relief.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
 
@@ -102,10 +103,6 @@ function ruleFor(key) {
   if (made.has(i) || typeof document === 'undefined') return `rs-k${i}`;
   made.add(i);
   const [g, a, b] = ICON[key];
-  const body = GLYPH[g] || '';
-  // Поле рисунка по первому знаку: «@» — 512 (game-icons), «#» — 256 (Phosphor), иначе 24 (свои и mdi).
-  const v = body[0] === '@' ? 512 : body[0] === '#' ? 256 : 24;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${v === 24 ? body : body.slice(1)}</svg>`;
   if (!sheet) {
     const st = document.createElement('style');
     st.id = 'rs-icons';
@@ -113,7 +110,7 @@ function ruleFor(key) {
     sheet = st.sheet;
   }
   const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
-  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(svg)}"));--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
   return `rs-k${i}`;
 }
 
