@@ -70,8 +70,9 @@ test('знаки ресурсов: у каждого вида запаса св�
       // «Общие действия» — переход, а не действие: без рамки (Алексей 2026-12-23)
       border[k] = [...new Set([...document.querySelectorAll(`button:not(.ft-gem):not(.mg-fcoin):not(.ft-top3 > .ft-basic):has(.cost-${k})`)].map((b) => getComputedStyle(b).borderTopColor))];
     }
+    // цвет монеты — имя облика: сама монета может быть и рисунком (в «Огранке» это гранёный камень)
     /** @type {Record<string, string>} */ const coin = {};
-    for (const k of ['action', 'bonus', 'reaction']) { const i = document.createElement('i'); i.className = 'cost cost-' + k; document.body.append(i); coin[k] = getComputedStyle(i).backgroundColor; i.remove(); }
+    for (const [k, n] of [['action', 'act'], ['bonus', 'bon'], ['reaction', 'rea']]) { const i = document.createElement('i'); i.style.color = `var(--cost-${n})`; document.body.append(i); coin[k] = getComputedStyle(i).color; i.remove(); }
     return { signs, border, coin };
   });
   assert.equal(edge.signs, 0, 'знаков цены на кнопках не видно');
