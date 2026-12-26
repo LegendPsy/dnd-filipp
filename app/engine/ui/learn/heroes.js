@@ -81,6 +81,26 @@ const HEROES = {
   [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' }), it('smiths-tools')]),
 };
 
+/**
+ * Изобретатель любой специальности и любого уровня: у специальностей свои уроки, а часть умений приходит поздно.
+ * @param {string} sub @param {number} n @param {string} tool @param {string[]} prep @param {any[]} items @param {any} [state]
+ */
+const maker = (sub, n, tool, prep, items, state = {}) => () => hero(INT, lv('artificer', [
+  { 'artificer-skills': ['arcana', 'history'], 'artificer-cantrips': ['fire-bolt', 'mending'], 'artificer-artisan-tool': 'smiths-tools' },
+  { 'artificer-infusions': ['armor-of-magical-strength', 'enhanced-arcane-focus', 'enhanced-defense', 'enhanced-weapon'] },
+  tool === 'smiths-tools' ? { [`${sub}-tools-other`]: 'tinkers-tools' } : {}, { asi: { ab: { int: 1, con: 1 } } }, {},
+  { 'artificer-infusions': ['mind-sharpener', 'repulsion-shield'] }, {}, { asi: { ab: { int: 2 } } }, {},
+  { 'artificer-infusions': ['homunculus-servant', 'spell-refueling-ring'], 'artificer-cantrips': ['light'] }, { 'spell-storing-spell': ['cure-wounds'] },
+].slice(0, n), sub), { hp: { cur: 8 + 6 * n, temp: 0 }, prep: { artificer: prep }, ...state }, [...items, it(tool)]);
+Object.assign(HEROES, {
+  alchemist: maker('alchemist', 5, 'alchemists-supplies', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('dagger', { eq: 'main', rdy: true }), it('studded-leather-armor', { eq: 'armor' })]),
+  artillerist: maker('artillerist', 5, 'woodcarvers-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('quarterstaff', { eq: 'both', rdy: true }), it('studded-leather-armor', { eq: 'armor' })]),
+  armorer: maker('armorer', 5, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('chain-mail', { eq: 'armor' }), it('dagger', { rdy: true })], { modes: { 'armor-model': 'guardian' }, modesOpen: ['armor-model'] }),
+  // постарше: «Проблеск гениальности» приходит на 7 уровне, предмет с заклинанием на 11
+  smith7: maker('battle-smith', 7, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('longsword', { eq: 'main', rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' })]),
+  smith11: maker('battle-smith', 11, 'smiths-tools', ['cure-wounds', 'faerie-fire', 'sanctuary', 'grease'], [it('longsword', { eq: 'main', rdy: true }), it('dagger', { rdy: true }), it('shield', { eq: 'shield' }), it('studded-leather-armor', { eq: 'armor' })]),
+});
+
 /** Герой урока, каждый раз новый. @param {string} [cls] класс; пусто — чародей @returns {any} */
 export const trialHero = (cls = 'sorcerer') => (HEROES[cls] || HEROES.sorcerer)();
 /** Для кого есть пробный герой. */

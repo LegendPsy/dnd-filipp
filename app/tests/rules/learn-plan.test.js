@@ -6,7 +6,7 @@ import { apply } from '../../engine/core/apply.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { trialHero, TRIAL } from '../../engine/ui/learn/heroes.js';
-import { PLAN, LESSONS, CLASSES, lessonOf, classTopic, doorsFor, classDoor, magicTopics, fits } from '../../engine/ui/learn/plan.js';
+import { PLAN, LESSONS, CLASSES, lessonOf, classTopic, doorsFor, classDoor, fits } from '../../engine/ui/learn/plan.js';
 
 const rules = makeRules(rules2014());
 
@@ -28,8 +28,7 @@ test('двери: до каждого урока можно дойти, у ко�
   for (const [cls, casts] of /** @type {[string, boolean][]} */ ([['sorcerer', true], ['fighter', false]])) {
     const doors = doorsFor([cls], casts);
     assert.equal(doors.length, 4, cls);
-    // не колдует: «Заклинания» и «Облики» лежат в «Других классах»
-    const all = new Set([...inside(doors), ...inside(CLASSES.map(classDoor)), ...(casts ? [] : inside([{ topics: magicTopics() }]))]);
+    const all = new Set([...inside(doors), ...inside(CLASSES.map(classDoor))]);
     assert.deepEqual(LESSONS.filter((l) => fits(l) && !all.has(l.id)).map((l) => l.id), [], cls);
   }
 });

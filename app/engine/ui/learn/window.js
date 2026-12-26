@@ -10,7 +10,7 @@ import { classGlyph } from '../class-signs.js';
 import { partHead } from '../heads.js';
 import { HELP, tabHelp } from '../tabs/help.js';
 import { fightTop } from '../tabs/fight.js';
-import { doorsFor, classDoor, magicTopics, CLASSES } from './plan.js';
+import { doorsFor, classDoor, CLASSES } from './plan.js';
 import { doneSet } from './seen.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson @typedef {import('./steps.js').Topic} Topic */
@@ -112,7 +112,7 @@ function trail(ctx, way, t) {
 
 /** Вернуться к дорожке темы после урока. @param {any} ctx @param {Topic} t */
 export function topicSheet(ctx, t) {
-  const d = doors(ctx).find((x) => x.topics.some((y) => y.id === t.id)) || (t.cls ? classDoor(t.cls) : { id: t.id, n: t.n, s: t.s, topics: [{ ...t, w: t.n }] });
+  const d = (t.door ? classDoor(t.door) : doors(ctx).find((x) => x.topics.some((y) => y.id === t.id))) || (t.cls ? classDoor(t.cls) : { id: t.id, n: t.n, s: t.s, topics: [{ ...t, w: t.n }] });
   doorSheet(ctx, d, t.id);
 }
 
@@ -125,7 +125,6 @@ function classList(ctx) {
       const grid = doorGrid(CLASSES.filter((c) => !mine.includes(c)).map(classDoor).map((d) => doorEl({ ...d, n: (ctx.rules.classes?.get?.(d.cls)?.n) || d.n, s: '' }, done, () => doorSheet(ctx, d))));
       grid.classList.add('is-small');
       box.append(grid);
-      if (!casts(ctx)) box.append(rowList(magicTopics().map((t) => pickRow(t.n, t.s, () => topicSheet(ctx, t), { go: true }))));
     },
   });
 }

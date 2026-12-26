@@ -32,7 +32,7 @@ export const PLAN = [
 ];
 
 /** Все уроки без повторов: общие и классов. @type {Lesson[]} */
-export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLASS).flatMap((c) => c.lessons)];
+export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLASS).flatMap((c) => [...c.lessons, ...(c.subs || [])])];
 /** @param {string} id @returns {Lesson | null} */
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id) || null;
 
@@ -41,6 +41,8 @@ export const classTopic = (cls) => ({
   id: 'cls-' + cls, cls, n: `Умения ${WHOSE[cls]}`, s: CLASS[cls].lessons.slice(0, 2).map((l) => l.n).join(', ').toLowerCase(),
   lessons: [...CLASS[cls].lessons, ...(CLASS[cls].also || []).map((id) => /** @type {Lesson} */ (lessonOf(id)))],
 });
+/** Уроки подклассов: у изобретателя это четыре специальности, у каждой своя машина. @param {string} cls @returns {Topic | null} */
+const subTopic = (cls) => (CLASS[cls].subs ? { id: 'subs-' + cls, cls, n: `Подклассы ${WHOSE[cls]}`, s: '', lessons: CLASS[cls].subs || [] } : null);
 /** Для каких классов есть уроки. */
 export const CLASSES = Object.keys(CLASS);
 
@@ -50,7 +52,7 @@ export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand
 /**
  * ДВЕРИ: четыре ответа на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный
  * список, не хочется ничему учиться… к примеру, уроки по интерфейсу, по боёвке, по классу»). w — короткое имя темы на половинке.
- * @typedef {{ id: string, n: string, s: string, ic?: string, cls?: string, topics: (Topic & {w: string})[] }} Door
+ * @typedef {{ id: string, n: string, s: string, ic?: string, cls?: string, topics: (Topic & {w: string, door?: string})[] }} Door
  */
 const DOORS = [
   { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Хиты', state: 'На мне' } },
@@ -66,14 +68,22 @@ const BE = {
 const short = (t, w) => ({ ...t, w, lessons: t.lessons.filter(fits) });
 const common = (/** @type {string} */ id, /** @type {string} */ w) => short(/** @type {Topic} */ (PLAN.find((t) => t.id === id)), w);
 /** Заклинания, облики и призванные: у того, кто колдует, они рядом с его умениями. */
-export const magicTopics = () => [common('magic', 'Заклинания'), common('beings', 'Облики')];
+const magicTopics = () => [common('magic', 'Магия'), common('beings', 'Облики')];
 
+/**
+ * Разделы класса, у всех одни и те же: «Умения», «Подклассы» и, если он колдует, «Магия» (Алексей 2026-12-26: «у чародея там даже
+ * есть разделы разные… а у других классов ничего этого нету»).
+ * @param {string} cls @param {string} [w] имя первой половинки
+ */
+const classTopics = (cls, w = 'Умения') => { const sub = subTopic(cls); return [short(classTopic(cls), w), ...(sub ? [short(sub, 'Подклассы')] : [])]; };
+/** Кто не колдует сам: заклинания бывают только у некоторых их подклассов. */
+const PLAIN = ['barbarian', 'fighter', 'monk', 'rogue'];
 /** Дверь одного класса. @param {string} cls @returns {Door} */
-export const classDoor = (cls) => ({ id: 'cls-' + cls, cls, n: `Играть ${BE[cls]}`, s: 'что умеет только он', topics: [short(classTopic(cls), 'Умения')] });
+export const classDoor = (cls) => ({ id: 'cls-' + cls, cls, n: `Играть ${BE[cls]}`, s: PLAIN.includes(cls) ? 'умения и приёмы' : 'умения и заклинания', topics: [...classTopics(cls), ...(PLAIN.includes(cls) ? [] : magicTopics().map((t) => ({ ...t, door: cls })))] });
 /** Четыре двери героя: его класс, бой, лист, привал. @param {string[]} classes @param {boolean} casts @returns {Door[]} */
 export function doorsFor(classes, casts) {
-  const own = classes.filter((c) => CLASS[c]);
-  const mine = { id: 'mine', cls: own[0], n: own.length === 1 ? `Играть ${BE[own[0]]}` : 'Ваши классы', s: casts ? 'ваши умения и заклинания' : 'ваши умения и приёмы',
-    topics: [...own.map((c) => short(classTopic(c), own.length > 1 ? 'Умения ' + WHOSE[c] : 'Умения')), ...(casts ? magicTopics() : [])] };
+  const own = classes.filter((c) => CLASS[c]), one = own.length === 1;
+  const mine = { id: 'mine', cls: own[0], n: one ? `Играть ${BE[own[0]]}` : 'Ваши классы', s: casts ? 'ваши умения и заклинания' : 'ваши умения и приёмы',
+    topics: [...own.flatMap((c) => (one ? classTopics(c) : classTopics(c, 'Умения ' + WHOSE[c]))), ...(casts ? magicTopics() : [])] };
   return [...(own.length ? [mine] : []), ...DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => common(id, w)).filter((t) => t.lessons.length) }))];
 }

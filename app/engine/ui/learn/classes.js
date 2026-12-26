@@ -1,8 +1,10 @@
 // Уроки умений классов: у каждого из 13 то, что делает его собой и что легче всего пропустить.
-// Игрок видит уроки своего класса; also — уроки из общих тем, которые этому классу особенно к месту.
+// Игрок видит уроки своего класса; also — уроки из общих тем, которые этому классу особенно к месту;
+// subs — уроки подклассов, у них своя половинка.
 import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY } from './find.js';
 import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, slot, spent, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
+import { MAKER, MAKER_SUBS } from './maker.js';
 import { wide } from '../wide-mode.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -17,7 +19,7 @@ const plus = (i) => () => /** @type {HTMLElement[]} */ ([...document.querySelect
 const pluses = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || '') && !e.disabled);
 const plusName = (/** @type {Element} */ e) => { let p = e.parentElement; while (p && !/[IVX]/.test(wordsOf(p))) p = p.parentElement; return `${(p && wordsOf(p).match(/[IVX]+/)?.[0]) || ''} круг`; };
 
-/** @type {Record<string, { also?: string[], lessons: Lesson[] }>} */
+/** @type {Record<string, { also?: string[], lessons: Lesson[], subs?: Lesson[] }>} */
 export const CLASS = {
   sorcerer: { also: ['upcast'], lessons: [
     { id: 'sorcery', n: 'Чародейство', s: 'Обменять единицы на ячейку и обратно', set: (h) => { h.state.slots = { used: { 1: 4 } }; },
@@ -316,34 +318,7 @@ export const CLASS = {
         ready(),
       ] },
   ] },
-  artificer: { lessons: [
-    { id: 'infuse', n: 'Вливания', s: 'Сделать обычную вещь волшебной', hero: 'artificer',
-      can: 'Утром после долгого отдыха загляните во «Вливания»: пустое место там зря.',
-      steps: [
-        read('Сейчас защита 17', 'Запомните число.', '.vit-ac'),
-        openRight('Проведите влево'),
-        tap('Нажмите «Вливания»', has('.mg-layer .ft-card', 'Вливания')),
-        read('Слева то, что вы умеете', 'В каждой строке вливание и что им можно зарядить.', '.drawer.is-in .as-row:not(.is-seat)'),
-        read('Справа свободные места: их два', 'Столько вещей можно зарядить сразу.', around(has('.drawer.is-in .as-row', 'Свободно'), '.ow-fg'), { sign: has('.drawer.is-in .as-row', 'Свободно') }),
-        tap('Нажмите «Улучшенная защита»', has('.drawer.is-in .as-row', 'Улучшенная защита')),
-        tap('Выберите щит', has('.drawer.is-in button', 'Щит'), 'Можно и вещь друга: ему она пригодится больше.'),
-        press('Вложить', 'Нажмите «Вложить»'),
-        shut(),
-        shutRight('Верните лист: проведите вправо'),
-        read('Было 17, стало 18', 'Щит стал волшебным. Держится, пока вы не передумаете.', '.vit-ac'),
-      ] },
-    { id: 'defender', n: 'Стальной защитник', s: 'Собрать спутника и приказать ему', hero: 'artificer',
-      can: 'Приказ стоит бонусного действия. Без приказа защитник только уклоняется.',
-      steps: [
-        openRight('Проведите влево'),
-        tap('Нажмите плитку стального защитника', has('.mg-layer .ft-card', 'тально')),
-        tap('Соберите его', USE),
-        tap('Нажмите новую вкладку «Призванные»', tab('Призванные')),
-        read('Это его лист', 'Свои хиты, своя защита, свои удары.', heart),
-        read('Здесь сказано, как им управлять', 'Приказывают бонусным действием. Без приказа он только уклоняется.', text('В бою ему приказывают', '.sheet')),
-        read('«Отражение атаки»: его реакция', 'Враг бьёт друга рядом с ним? Скажите мастеру: удар с помехой.', tile('Отражение атаки')),
-      ] },
-  ] },
+  artificer: { lessons: MAKER, subs: MAKER_SUBS },
 };
 /** Имена классов, как их видит игрок: «Умения волшебника». @type {Record<string, string>} */
 export const WHOSE = {
