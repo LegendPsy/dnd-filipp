@@ -41,6 +41,9 @@ test('друг ранен — число на «Партии» меняется 
   const y = await page.evaluate(() => { const p = /** @type {HTMLElement} */ (document.querySelector('.sheet-pane')); p.scrollTop = 200; return p.scrollTop; });
   await friend(page, { hp: 9 });
   await sees(page, 9);
+  // число меняется в начале удара, а целиком «Партия» рисуется, когда удар доиграл
+  await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 4000 });
+  await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.querySelector('.sheet-pane')?.scrollTop), y);
   await pin(page);
   // друг спросил, но у него ничего не изменилось
