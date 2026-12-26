@@ -1,6 +1,6 @@
 // Уроки умений классов: у каждого из 13 то, что делает его собой и что легче всего пропустить.
 // Игрок видит уроки своего класса; also — уроки из общих тем, которые этому классу особенно к месту.
-import { q, has, tile, tab, half, text, shown, heart, now } from './find.js';
+import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, PAY } from './find.js';
 import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, USE } from './steps.js';
 import { WAR } from './fight.js';
 import { wide } from '../wide-mode.js';
@@ -13,6 +13,10 @@ const extra = (n) => has('.r2-layer .ft-card', n);
 const apply2 = (more = '') => tap('Нажмите «Применить»', '.r2-layer .tb-apply', more);
 /** Кнопка «+» по порядку. @param {number} i */
 const plus = (i) => () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || ''))[i] || null;
+
+/** Все «+», которые ещё нажимаются, и какой это круг. */
+const pluses = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || '') && !e.disabled);
+const plusName = (/** @type {Element} */ e) => { let p = e.parentElement; while (p && !/[IVX]/.test(wordsOf(p))) p = p.parentElement; return `${(p && wordsOf(p).match(/[IVX]+/)?.[0]) || ''} круг`; };
 
 /** @type {Record<string, { also?: string[], lessons: Lesson[] }>} */
 export const CLASS = {
@@ -59,8 +63,8 @@ export const CLASS = {
         read('Часть ячеек потрачена', 'Обычно их возвращает только долгий отдых. Но не волшебнику.', slots),
         open('Магическое восстановление', 'После короткого отдыха нажмите «Магическое восстановление»'),
         press('Выбрать ячейку', 'Нажмите «Выбрать ячейку»'),
-        tap('Добавьте I круг', plus(0), 'Всего можно вернуть на три круга: например, I и II.'),
-        tap('И ещё II круг', plus(1)),
+        tap('Добавьте I круг', plus(0), 'Всего можно вернуть на три круга: например, I и II.', { or: pluses, name: plusName }),
+        tap((d) => (d.pick ? 'И ещё одну, какую хотите' : 'И ещё II круг'), (d) => (d.pick ? plus(0)() : plus(1)()), '', { or: pluses, name: plusName }),
         press('Вернуть', 'Верните их'),
         read('Клетки снова горят', 'Завтра так можно будет ещё раз.', slots),
       ] },
@@ -83,7 +87,7 @@ export const CLASS = {
         open('Сохранение жизни', 'Друзья ранены. Нажмите «Сохранение жизни»'),
         read('Ниже рассказ о том, что вы выбрали', 'Тридцать хитов на всех, кто рядом: делите как хотите.', text('Сохранение жизни', '.drawer.is-in .drawer-body')),
         tap('Используйте', USE),
-        read('Канал потрачен один раз', 'Скажите мастеру, кому сколько хитов.', tile('Божественный канал')),
+        read('Канал потрачен один раз', 'Скажите мастеру, кому сколько хитов.', tile('Божественный канал'), { sign: PAY }),
       ] },
     { id: 'word', n: 'Лечить и бить в один ход', s: 'Бонусное действие жреца', hero: 'cleric', before: WAR, dice: { 4: [3], 20: [12], 8: [5, 6] },
       can: 'Слово лечит бонусным действием, рука остаётся свободна. Не тратьте весь ход на лечение.',
@@ -263,7 +267,7 @@ export const CLASS = {
       steps: [
         open('Вдохновение барда', '', 'Ноты на плитке: сколько раз ещё можно.'),
         tap('Подарите его другу', USE, 'Скажите вслух, кому и какой кубик. Друг добавит его к любому своему броску.'),
-        read('Одна нота погасла', 'Стоит бонусного действия. Вернутся после долгого отдыха, а с 5 уровня и после короткого.', tile('Вдохновение барда')),
+        read('Одна нота погасла', 'Стоит бонусного действия. Вернутся после долгого отдыха, а с 5 уровня и после короткого.', tile('Вдохновение барда'), { sign: PAY }),
       ] },
     { id: 'cutting', n: 'Острое словцо', s: 'Сбить чужой бросок в чужой ход', hero: 'bard', dice: { 8: [6] },
       can: 'Враг выбросил много? Пока мастер не сказал «попал», отнимите у него к8.',

@@ -23,6 +23,8 @@ export const tile = (n) => () => {
   const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.ft-card')]).filter((e) => shown(e) && wordsOf(e.querySelector('.ft-card-nm') || e).startsWith(n));
   return all.find((e) => e.closest('.drawer.is-in')) || all[0] || null;
 };
+/** Знаки на плитке: круг, чем платят, концентрация, владение. Шаг о знаке (Step.sign) обводит плитку, а стрелку ставит точно к нему. */
+export const LVL = '.tk-lvl', PAY = '.ft-res', KEEP = '.ft-conc', PROF = '.prof';
 const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
 /** Кнопка верхнего окна по словам. @param {string} words */
 export const btnOf = (words) => () => {
