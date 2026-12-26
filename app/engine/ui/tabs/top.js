@@ -16,6 +16,7 @@ import { rollWay, setRollWay } from '../roll-way.js';
 import { diceWay, setDiceWay } from '../dice-way.js';
 import { sideWay, setSideWay } from '../side-way.js';
 import { currentSkin, setSkin } from '../skin.js';
+import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
 import { levelPlus } from '../level-sign.js';
 import { softBtn } from '../kit.js';
@@ -278,7 +279,7 @@ const diceBlock = () => setBlock('set-dice', 'Кубики после броск
 const skinBlock = () => setBlock('set-skin', 'Вид приложения', /** @type {[import('../skin.js').Skin, string, string][]} */ ([
   ['glass', 'Стекло', 'Тёмное стекло и тонкие линии.'],
   ['cut', 'Огранка', 'То же стекло, а щит, сердце, монеты и кнопки как камни в золотой оправе.'],
-]), currentSkin, setSkin);
+]), currentSkin, (v) => { setSkin(v); warmPics(); });
 
 /**
  * Порядок бросков в левой шторке (Алексей 2026-12-23: «люди разделятся, кому удобнее искать… выбор, как расположить,

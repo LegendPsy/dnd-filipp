@@ -6,6 +6,7 @@
   /* ══ ЩИТ, СЕРДЦА ══ */
   --m-shield: url('../../skins/cut/img/shield.svg') center / 100% 100% no-repeat; --shield-form: 0; --shield-ring: none;
   --m-heart: url('../../skins/cut/img/heart.svg') center / 100% 100% no-repeat; --m-heart-rim: url('../../skins/cut/img/heart-rim.svg') center / 100% 100% no-repeat; --m-heart-full: transparent; --m-heart-low: rgba(20, 9, 17, .78);
+  --fx-hp-lo: 186, 44, 52; --fx-hp-hi: 226, 78, 70;
   --m-heart-ic: url('../../skins/cut/img/heart.svg');
   --m-ward: url('../../skins/cut/img/ward.svg'); --c-ward: rgb(250, 253, 255); --ward-word: 0 1px 2px rgba(4, 20, 50, .95), 0 0 4px rgba(4, 20, 50, .8);
   --c-hp-word: rgb(255, 240, 234);

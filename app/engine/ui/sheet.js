@@ -40,6 +40,7 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -704,6 +705,7 @@ export function mountSheet(root, opts) {
     && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
+  warmPics();
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {

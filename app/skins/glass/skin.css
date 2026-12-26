@@ -104,6 +104,7 @@
   --m-coin-off: radial-gradient(circle at 60% 32%, rgb(var(--s-night-33b)), rgb(var(--s-night-22b)) 72%); /* монета потраченная */
   --m-coin-turn: radial-gradient(circle at 40% 32%, rgb(var(--s-bark-55)), rgb(var(--s-bark-35b)) 74%); /* монета хода: ваш ход */
   --m-coin-wait: radial-gradient(circle at 60% 32%, rgb(var(--s-night-35)), rgb(var(--s-night-24c)) 72%); /* монета хода: ждём */
+  --fx-hp-lo: 205, 84, 74; --fx-hp-hi: 232, 142, 92; /* осколки полосы хитов: у левого края и у правого */
   --m-heart-rim: none; /* оправа сердца поверх всего: не темнеет, когда хитов мало */
   --m-heart: none; /* сердце хитов: рисунок (у «Стекла» его нет, форму вырезает знак) */
   --m-heart-full: rgb(var(--s-red-78)); --m-heart-low: rgba(var(--s-red-78), .2); /* сколько хитов осталось и сколько потеряно */
