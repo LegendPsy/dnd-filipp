@@ -2,7 +2,7 @@
 // Исходник: engine/ui/live/panel-own.js
 import { part, mix, inn, out, both, rnd, RAMP, press, warm, shove, tiles } from './kit.js';
 import { twin, jolt } from './panel.js';
-import { world, start } from './holds/world.js';
+import { world, start, field } from './holds/world.js';
 import { WAYS } from './ways.js';
 import { PART_WAYS } from './parts/index.js';
 const near = ({ S, host, tile, p }, far = 120) => ([...host.querySelectorAll('.ft-card')]).filter((n) => n !== tile && n.getClientRects().length).map((n) => ({ n, q: S.at(n) })).map((x) => ({ ...x, d: Math.hypot(x.q.x - p.x, x.q.y - p.y) })).filter((x) => x.d < far + p.w / 2);
@@ -13,7 +13,7 @@ const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < 
     return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
 const scene = ({ S, host, tile, c }, make, ms) => {
     const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
-    const w = world(S, { view: own ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
+    const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
     start(w, make(w), S.now);
     return (t) => t < ms;
 };

@@ -163,8 +163,7 @@ export function mountWide(app, ctx, o) {
             return;
         if (t.id === 'fight') {
             const row = pane.querySelector('.ft-top3');
-            if (!((_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.turn))
-                (_e = row === null || row === void 0 ? void 0 : row.querySelector('.ft-now')) === null || _e === void 0 ? void 0 : _e.remove();
+            (_e = row === null || row === void 0 ? void 0 : row.querySelector(((_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.turn) ? '.ft-now.is-empty' : '.ft-now')) === null || _e === void 0 ? void 0 : _e.remove();
             row === null || row === void 0 ? void 0 : row.append(look.el);
             search();
         }

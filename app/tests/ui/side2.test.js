@@ -263,31 +263,21 @@ test('порядок бросков выбирается в «Настройка
   await again.close();
 });
 
-// Алексей 2026-12-26: улучшенное «Стекло» — «вариант, который можно выбрать в настройках», и «насколько все ломается, не ломается»
-test('вид приложения меняется в «Настройках» сразу, переживает перезагрузку и ничего не двигает', async () => {
+// Алексей 2026-12-26: «мы заменяем, мы не добавляем второй вариант», и «вот этот отблеск на них косой, его убери»
+test('вид один, «Огранка»: выбора в «Настройках» нет, прежний выбор на телефоне ничего не меняет', async () => {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  await ctx.addInitScript(() => { localStorage.setItem('app-skin', 'glass'); localStorage.setItem('app-look', 'glass'); });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  const open = async () => { await page.goto(server.appUrl + 'stand/sheet/?tab=fight'); await waitReady(page); };
-  const boxes = () => page.$$eval('.hero-top *, .sheet-pane:not([hidden]) *, .tabbar *', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }));
-  const heart = () => page.$eval('.hp-seal', (e) => getComputedStyle(e).backgroundImage);
-  await page.addInitScript(() => { if (!sessionStorage.getItem('was')) { sessionStorage.setItem('was', '1'); localStorage.setItem('app-skin', 'glass'); } }); // прежний ключ: выбор, сделанный до смены основного вида
-  await open();
-  const was = await boxes();
-  assert.ok(was.length > 100);
-  assert.match(await heart(), /skins\/cut\/img/, 'основной вид «Огранка», и у тех, кто раньше выбирал «Стекло»');
-  assert.ok(!(await page.$eval('.ft-card', (e) => getComputedStyle(e).backgroundImage)).includes('116deg'), 'косого отблеска на плитках нет');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight&skin=glass');
+  await waitReady(page);
+  assert.match(await page.$eval('.hp-seal', (e) => getComputedStyle(e).backgroundImage), /skins\/cut\/img/);
+  const tiles = await page.$$eval('.ft-card', (es) => es.map((e) => getComputedStyle(e).backgroundImage));
+  assert.ok(tiles.length > 3);
+  assert.deepEqual(tiles.filter((t) => (t.match(/[\d.]+deg/g) || []).some((d) => parseFloat(d) % 90)), [], 'косого отблеска на плитках нет');
   await page.click('.hero-top .ft-gear');
-  await drawerStill(page, '.set-skin');
-  await page.locator('.set-skin .mode-sw-b', { hasText: 'Стекло' }).click();
-  assert.ok(!(await heart()).includes('url('), 'лист под окном переоделся сразу');
-  await open();
-  assert.ok(!(await heart()).includes('url('), 'после перезагрузки выбор на месте');
-  assert.deepEqual(await boxes(), was, 'размеры и места те же');
-  await page.click('.hero-top .ft-gear');
-  await drawerStill(page, '.set-skin');
-  await page.locator('.set-skin .mode-sw-b', { hasText: 'Огранка' }).click();
-  assert.match(await heart(), /skins\/cut\/img/, 'и обратно');
+  await drawerStill(page, '.set-roll');
+  assert.doesNotMatch(await page.locator('.drawer.is-in').innerText(), /Вид приложения|Стекло|Огранка/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

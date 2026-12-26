@@ -59,13 +59,13 @@ test('Ярость: конец хода спрашивает, отвечают �
   await s.tap('.ft-sticky button');
   const st = await s.state();
   assert.ok(raging(st) && !st.turn.me && st.hp.cur === hp, 'ранили: Ярость держится, хиты не тронуты');
-  assert.match(await s.vis('.ft-round').innerText(), /Ярость держится/);
+  assert.match(await s.vis('.ft-now').innerText(), /Ярость держится/);
   await s.tap(TURN);
   await s.tap(TURN);
   await s.tap('.mode-sw-b[data-mode="no"]');
   await s.tap('.ft-sticky button');
   assert.ok(!raging(await s.state()), 'ни того, ни другого: Ярость кончилась');
-  assert.match(await s.vis('.ft-round').innerText(), /Ярость кончилась/);
+  assert.match(await s.vis('.ft-now').innerText(), /Ярость кончилась/);
   await s.done();
 });
 
@@ -80,7 +80,7 @@ test('Ярость: урон записан через сердце, вопро�
   if (await s.shown('.drawer-title')) await s.tap('.drawer-x');
   await s.tap(TURN);
   assert.equal(await s.shown('.drawer-title'), 0, 'приложение видело урон и не спрашивает');
-  assert.match(await s.vis('.ft-round').innerText(), /Ярость держится: вас ранили/);
+  assert.match(await s.vis('.ft-now').innerText(), /Ярость держится: вас ранили/);
   await s.tap(TURN);
   await s.tap(act('rage'));
   await s.narrow();

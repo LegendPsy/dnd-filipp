@@ -2,7 +2,7 @@
 // Исходник: engine/ui/live/panel.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
-import { sceneOf, world, start, ghosts } from './holds/index.js';
+import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (f) => { var _a; return (((_a = f.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src !== 'other'); };
@@ -78,7 +78,7 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
     const home = () => (seat === null || seat === void 0 ? void 0 : seat.n()) || tile, sign = () => { var _a; return (seat ? (((_a = seat.n()) === null || _a === void 0 ? void 0 : _a.querySelector(seat.sign)) || null) : markOf(tile) || has); };
     const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
     const cards = !scene ? [] : seat ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
-    const w = scene && world(S, { view: seat ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+    const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
     const wait = play ? play.ms - 60 : 0;
     const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
     const fly = pip && twin(S, pip);

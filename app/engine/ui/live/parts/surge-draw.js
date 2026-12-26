@@ -1,4 +1,4 @@
-// ДИКАЯ МАГИЯ: общее для сцен волны (surge-a.js и следующая часть). Портрет выходит из рамки, вырастает, с ним случается своё,
+// ДИКАЯ МАГИЯ: общее для сцен волны (surge-a.js, surge-b.js). Портрет выходит из рамки, вырастает, с ним случается своё,
 // и он возвращается; то, что останется при герое, перетекает в строку «Действует». Здесь же мелкие рисунки: перо, грани, клякса.
 
 import { part, mix, both, inn, out, rnd, press, shove } from '../kit.js';
@@ -38,8 +38,8 @@ export const many = (n, dt) => Math.floor(n * dt + Math.random());
 /**
  * Герой выходит вперёд, с ним что-то происходит, он возвращается в рамку.
  * @param {Bag} b
- * @param {{back: number, tail?: number, low?: number, up?: number, land?: () => void, pose?: (t: number, a: Pose) => void, src?: (t: number) => HTMLCanvasElement, under?: (g: G, w: number, h: number, t: number, q: number) => void, over?: (g: G, w: number, h: number, t: number, q: number) => void, step?: (t: number, dt: number, a: Pose) => void}} o
- *   back — когда пошёл назад; tail — сколько ещё идёт сцена после посадки; under и over рисуют вокруг середины портрета в его движении
+ * @param {{back: number, tail?: number, low?: number, up?: number, shade?: (t: number) => number, land?: () => void, pose?: (t: number, a: Pose) => void, src?: (t: number) => HTMLCanvasElement, under?: (g: G, w: number, h: number, t: number, q: number) => void, over?: (g: G, w: number, h: number, t: number, q: number) => void, step?: (t: number, dt: number, a: Pose) => void}} o
+ *   back — когда пошёл назад; tail — сколько ещё идёт сцена после посадки; shade — сила тени 0–1; under и over рисуют вокруг середины портрета в его движении
  * @returns {import('../surge.js').Run}
  */
 export function hero(b, o) {
@@ -54,7 +54,8 @@ export function hero(b, o) {
       o.pose?.(t, a);
       const w = a.w, h = w * p.h / p.w, z = w / c.w;
       // тень мягкая и той же формы, на листе под портретом
-      for (let i = 0; i < 6; i++) { const d = (i - 3) * 3.4 * q; lo.fillStyle = `rgba(6, 4, 10, ${(.085 * q).toFixed(3)})`; lo.beginPath(); lo.roundRect(a.x - w * a.sx / 2 + 9 * q + d, a.y + h / 2 - h * a.sy + 16 * q + d, w * a.sx - d * 2, h * a.sy - d * 2, 18); lo.fill(); }
+      const dark = .085 * q * (o.shade?.(t) ?? 1);
+      for (let i = 0; i < 6 && dark > .001; i++) { const d = (i - 3) * 3.4 * q; lo.fillStyle = `rgba(6, 4, 10, ${dark.toFixed(3)})`; lo.beginPath(); lo.roundRect(a.x - w * a.sx / 2 + 9 * q + d, a.y + h / 2 - h * a.sy + 16 * q + d, w * a.sx - d * 2, h * a.sy - d * 2, 18); lo.fill(); }
       for (const f of [o.under, () => hi.drawImage(o.src?.(t) || card, -w / 2, -h / 2, w, h), o.over]) {
         if (!f) continue;
         // тянется и сжимается от нижнего края: стоит на ногах
@@ -92,6 +93,15 @@ export function plume(g, L, w, a, z, bend = 0) {
   g.strokeStyle = 'rgba(24, 14, 30, .3)'; g.lineWidth = .8;
   for (const [q, s] of [[.38, 1], [.52, -1], [.68, 1], [.8, -1]]) { g.beginPath(); g.moveTo(L * q, bend * q * q); g.lineTo(L * (q + .13), s * w * .62 + bend * q); g.stroke(); }
 }
+
+/** Затухающее качание: быстро в начале, стихает к концу. @param {number} q @param {number} n сколько раз */
+export const shake = (q, n) => Math.sin(q * n * TAU) * (1 - q) ** 1.5;
+/** Рамка портрета, чтобы рисовать внутри неё. @param {G} g @param {number} w @param {number} h */
+export const frame = (g, w, h) => { g.beginPath(); g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 11 * w / 118); };
+/** @param {G} g @param {number} x @param {number} y @param {number} r @param {string} c */
+export const ball = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+/** Портрет на холсте в точке. @param {Bag} b @param {G} g @param {number} x @param {number} y @param {number} [sx] @param {number} [sy] @param {number} [r] */
+export const put = (b, g, x, y, sx = 1, sy = sx, r = 0) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(sx, sy); g.drawImage(b.card, -b.p.w / 2, -b.p.h / 2, b.p.w, b.p.h); g.restore(); };
 
 /** Кубик к6 в полразворота: сверху его число. @param {G} g @param {number} x @param {number} y @param {number} s @param {number} r @param {number[]} f верх, левая и правая грань @param {number} hot */
 export function cube(g, x, y, s, r, f, hot) {

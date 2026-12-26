@@ -8,7 +8,7 @@ import { leftOf } from '../res.js';
 import { el, btn, useBtn, say } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
-import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, roundLine, hpSheet, spellSheet, atkSheet } from './fight.js';
+import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, hpSheet, spellSheet, atkSheet } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { formNow, multiCap } from '../form.js';
 import { tile, actTile, tileEl } from '../tile.js';
@@ -172,12 +172,9 @@ function topRow(ctx, x) {
     return row;
 }
 function ownerChip(ctx) {
-    var _a, _b;
+    var _a;
     const hp = ((_a = formNow(ctx)) === null || _a === void 0 ? void 0 : _a.hp) || ctx.sheet.hp;
     const b = barPlate({ n: 'Ваши хиты', v: `${hp.cur}`, of: `${hp.max}`, part: hp.max ? hp.cur / hp.max : 0, hp: true }, () => hpSheet(ctx, hp.cur > 0 ? 'hurt' : 'death'), 'sm2-me');
-    const r = roundLine(ctx, (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.turn);
-    if (r.textContent)
-        b.append(el('span', `sm2-me-r${r.classList.contains('is-me') ? ' is-me' : ''}`, r.textContent));
     b.setAttribute('aria-label', `Вы: хиты ${hp.cur} из ${hp.max}. Ранили или вылечили вас`);
     return b;
 }

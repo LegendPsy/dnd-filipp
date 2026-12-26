@@ -3,7 +3,7 @@
 import { stage, clamp, part, mix, inn, out, rnd, shove, press, warm, seen, TILES } from './kit.js';
 import { shot, place } from './shot.js';
 import { still } from './glass.js';
-const SKIP = '.ft-undo, .ft-round, .ft-now.is-empty, .live-old, .live-fx';
+const SKIP = '.ft-undo, .ft-now.is-empty, .live-old, .live-fx';
 const faceOf = (n) => n.outerHTML.replace(/ (style|aria-[a-z]+|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
 const lookOf = (n) => (n.getAttribute('class') || '').split(/\s+/).filter((c) => c && !/^is-(tight|roomy|fit|long|two|sm|xs|press)/.test(c)).sort().join(' ');
 const wordsOf = (n) => [...n.childNodes].filter((x) => { var _a; return x.nodeType === 3 && ((_a = x.nodeValue) === null || _a === void 0 ? void 0 : _a.trim()); });

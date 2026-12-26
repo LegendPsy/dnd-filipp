@@ -16,6 +16,7 @@ import * as cantrips from './cantrips.js';
 import * as circle1 from './circle1.js';
 import * as surgeA from './surge-a.js';
 import * as bard from './bard.js';
+import * as surgeB from './surge-b.js';
 
 /** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>}} ScenePart */
 /** @type {ScenePart[]} */
@@ -25,6 +26,7 @@ export const PARTS = [
   circle1,
   surgeA,
   bard,
+  surgeB,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
