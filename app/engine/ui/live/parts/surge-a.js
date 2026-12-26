@@ -35,17 +35,11 @@
 import { part, mix, inn, out, both, rnd, clamp, press, shove, warm, seen } from '../kit.js';
 import { ghosts, tug } from '../holds/world.js';
 import { shot } from '../shot.js';
-import { TAU, HUES, hero, stagePoint, copy, sheet, many, pour, line, plume, cube, d20, thud } from './surge-draw.js';
+import { TAU, HUES, shake, frame, ball, put, hero, stagePoint, copy, sheet, many, pour, line, plume, cube, d20, thud } from './surge-draw.js';
 
 /** @typedef {import('../surge.js').Row} Row */
 /** @typedef {import('../surge.js').Bag} Bag */
 /** @typedef {CanvasRenderingContext2D} G */
-/** Затухающее качание: быстро в начале, стихает к концу. @param {number} q @param {number} n сколько раз */
-const shake = (q, n) => Math.sin(q * n * TAU) * (1 - q) ** 1.5;
-/** Рамка портрета, чтобы рисовать внутри неё. @param {G} g @param {number} w @param {number} h */
-const frame = (g, w, h) => { g.beginPath(); g.roundRect(-w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 11 * w / 118); };
-/** @param {G} g @param {number} x @param {number} y @param {number} r @param {string} c */
-const ball = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
 
 // ── С САМИМ ГЕРОЕМ ──
 
@@ -389,9 +383,6 @@ const unseen = (b) => {
     if (q > .98 && open < .5) b.turn();
   } };
 };
-
-/** Портрет на холсте в точке. @param {Bag} b @param {G} g @param {number} x @param {number} y @param {number} [sx] @param {number} [sy] @param {number} [r] */
-const put = (b, g, x, y, sx = 1, sy = sx, r = 0) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(sx, sy); g.drawImage(b.card, -b.p.w / 2, -b.p.h / 2, b.p.w, b.p.h); g.restore(); };
 
 /** @type {Row} */
 const leap = (b) => {

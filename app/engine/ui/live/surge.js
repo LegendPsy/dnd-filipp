@@ -12,9 +12,9 @@ import { HUES, cardOf } from './parts/surge-draw.js';
 /** @typedef {import('./kit.js').Spot} Spot */
 /**
  * Что есть у сцены. v — лист, p — портрет, card — его картинка, row — строка «Действует» (на широком экране её нет, вместо неё портрет),
- * die — кость строки, hp — хиты, что ведёт сцена, turn — лист становится новым, spell — заклинание ли это, face — спрятать портрет и вернуть.
+ * held — детали листа, что ждут turn (прежний вид; mine — новый), spent — сколько единиц чародейства было потрачено, die — кость строки, hp — хиты, что ведёт сцена, turn — лист становится новым, spell — заклинание ли это, face — спрятать портрет и вернуть.
  * @typedef {{S: import('./kit.js').Stage, F: import('../roll-fx/stage.js').Fx, w: import('./holds/world.js').World, lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, v: Spot, p: Spot, pic: HTMLElement, card: HTMLCanvasElement,
- *   row: Spot, k: number, die: number, hp: ReturnType<typeof hpHold>, turn: () => void, spell: (id: string) => boolean, face: {hide: () => void, show: () => void}}} Bag
+ *   row: Spot, k: number, die: number, spent: number, held: ReturnType<typeof holdParts>['list'], hp: ReturnType<typeof hpHold>, turn: () => void, spell: (id: string) => boolean, face: {hide: () => void, show: () => void}}} Bag
  * @typedef {{ms: number, step: (t: number, dt: number) => void}} Run ms — вся сцена
  * @typedef {(b: Bag) => Run} Row
  */
@@ -23,7 +23,7 @@ const NOW = '.ft-now', PANE = '.nw-pane.ft-act', PARTS = `${NOW}, .foot-cond, .v
 
 /**
  * Какая строка таблицы только что сыграла: из двух выпавших её назвал игрок, одну называет журнал. Повтор «Хаос не утихает»
- * в самом повторе ничего не добавляет. @param {Pick<News, 'a' | 'b' | 'cmds' | 'rules'>} n @returns {{id: string, die: number} | null}
+ * в самом повторе ничего не добавляет. @param {Pick<News, 'a' | 'b' | 'cmds' | 'rules'>} n @returns {{id: string, die: number, spent: number} | null}
  */
 export function rowNow({ a, b, cmds, rules }) {
   if (b.hero.state?.surge) return null;
@@ -32,7 +32,7 @@ export function rowNow({ a, b, cmds, rules }) {
   if (roll === undefined) return null;
   const row = rules.tables?.get('wild-surge')?.t.rows.find((/** @type {any} */ r) => roll >= r.lo && roll <= r.hi);
   if (!row || (row.lo === 1 && (a.hero.state?.act || []).some((/** @type {any} */ x) => x.id === row.id))) return null;
-  return { id: row.id, die: fresh.find((/** @type {any} */ x) => x.kind === 'die' && x.of === row.id)?.total ?? 1 };
+  return { id: row.id, die: fresh.find((/** @type {any} */ x) => x.kind === 'die' && x.of === row.id)?.total ?? 1, spent: a.hero.state?.res?.['sorcery-points'] || 0 };
 }
 
 /** На широком экране «Действует» стоит столбцом: строки по порядку. @param {HTMLElement} app */
@@ -44,7 +44,7 @@ export const surgeRow = {
   id: 'surge.row',
   when: (n) => { const r = rowNow(n); return r && PART_ROWS[r.id] && seen(n.app, '.ch-pic') ? r : null; },
   pre: ({ app }) => ({ parts: oldParts(app, PARTS), hp: hpLook(app), now: panes(app).map(nameOf) }),
-  post: ({ app, rules }, { id, die }, was) => {
+  post: ({ app, rules }, { id, die, spent }, was) => {
     const h = holdParts(app, was.parts, PARTS), hp = hpHold(app, was.hp);
     hp?.put(0);
     const fresh = panes(app).find((n) => !was.now.includes(nameOf(n)));
@@ -59,7 +59,7 @@ export const surgeRow = {
       let on = false;
       const pane1 = fresh && S.hide(fresh);
       /** @type {Bag} */
-      const b = { S, F: w.F, w, lo: w.lo, hi: w.hi, v, p, pic, card: cardOf(pic, p), row, k: clamp(S.w / 400, .9, 1.35), die, hp, spell: (x) => !!rules.spells?.has(x),
+      const b = { S, F: w.F, w, lo: w.lo, hi: w.hi, v, p, pic, card: cardOf(pic, p), row, k: clamp(S.w / 400, .9, 1.35), die, spent, held: h.list, hp, spell: (x) => !!rules.spells?.has(x),
         turn() { if (on) return; on = true; h.drop(); pane1?.(); const n = seen(app, NOW) || fresh; press(S, n, .7); warm(S, n); },
         face: { hide() { show = S.hide(inner); }, show() { show(); press(S, pic, .5); } } };
       // волна вырвалась из героя: с этого начинается любой исход
