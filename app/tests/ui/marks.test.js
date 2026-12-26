@@ -116,7 +116,7 @@ test('разметка: свои тексты без меток тоже раз�
   await ctx.close();
 });
 
-test('разметка: кнопки видов урона в «Ранили» и сопротивление на «Персонаже» — знак вида, без цвета', async () => {
+test('разметка: плитки видов урона в «Ранили» и сопротивление на «Персонаже» — знак вида', async () => {
   const ctx = await browser.newContext(SE.options);
   const page = await ctx.newPage();
   const errors = watchErrors(page);
@@ -124,12 +124,12 @@ test('разметка: кнопки видов урона в «Ранили» �
   assert.equal(await waitReady(page), '1');
   await page.locator('.hero-top .vit-hp').first().click();
   await page.waitForSelector('.drawer-layer.is-open');
-  const chips = await page.locator('.drawer [data-modes="dmg"] .mode-sw-b').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${!!b.querySelector('svg.mk-g')}`));
+  const chips = await page.locator('.drawer .is-dmg-picks .ft-card').evaluateAll((a) => a.map((b) => `${/** @type {HTMLElement} */ (b).dataset.dmg}:${!!b.querySelector('svg.mk-g')}`));
   assert.equal(chips.length, 13);
   for (const c of chips) assert.match(c, /^[a-z]+:true$/);
-  // вид урона различается только знаком: цветом не выделяем (Алексей 2026-12-13, цвет теперь у запасов)
-  const colors = await page.locator('.drawer [data-modes="dmg"] .mode-sw-b').evaluateAll((a) => new Set(a.map((b) => getComputedStyle(b).color)).size);
-  assert.equal(colors, 1);
+  // каждый вид своей плиткой, знаком и цветом (Алексей 2026-12-26)
+  const colors = await page.locator('.drawer .is-dmg-picks .ft-card-nm').evaluateAll((a) => new Set(a.map((b) => getComputedStyle(b).color)).size);
+  assert.ok(colors >= 12, `цветов ${colors}`);
   await page.screenshot({ path: join(OUT_DIR, 'marks-hurt-chips.png') });
   await page.goto(server.appUrl + 'stand/sheet/?tab=char');
   assert.equal(await waitReady(page), '1');

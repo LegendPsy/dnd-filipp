@@ -6,7 +6,7 @@ import { modeSwitch } from '../modes.js';
 import { textField } from '../fields.js';
 import { tileOf, turnState } from '../tile.js';
 import { actsOf } from '../drawer.js';
-import { dmgPart } from '../marks.js';
+import { dmgPicks } from '../picks.js';
 import { BASIC_ACTS, DAMAGE, DRAKE_N_MAX } from '../../format/dict.js';
 import { DRAKE, essenceOf, isDrake } from '../../core/drake.js';
 import { DRAKE_ACTS } from '../../core/places.js';
@@ -79,8 +79,7 @@ export function callDrake(ctx, inline) {
     const say = () => {
       note.textContent = ess ? `Вид урона «${dmgN(ess).toLowerCase()}»: дрейк к нему неуязвим${at ? ', вы получаете половину, а укус добавляет такой урон' : ''}.` : 'От сущности зависят его защита и добавка к урону.';
     };
-    box.append(modeSwitch(opts.map((/** @type {any} */ o) => dmgPart(o.data.t, dmgN(o.data.t))), ess, (v) => { ess = v; ctx.ui.drakeEss = v; out.textContent = ''; say(); },
-      { label: choice.n, hide: true, key: 'dmg', cols: 3 }), note);
+    box.append(dmgPicks(opts.map((/** @type {any} */ o) => o.data.t), { label: choice.n, on: ess ? [ess] : [], keep: true, set: (v) => { ess = v; ctx.ui.drakeEss = v; out.textContent = ''; say(); } }), note);
     say();
     const send = (/** @type {any} */ c) => {
       const r = ctx.play(c);
