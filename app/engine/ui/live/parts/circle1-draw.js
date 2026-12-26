@@ -1,5 +1,5 @@
 // Общие рисунки части «Первый круг»: кадр сцены и вещи, которыми герой это делает. Сцены на листе — circle1.js.
-import { clamp, mix } from '../kit.js';
+import { clamp, mix, part } from '../kit.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 const TAU = Math.PI * 2, DARK = '#17141f';
@@ -38,6 +38,18 @@ export function letter(g, x, y, s, i, ch, flip, a) {
     for (const l of RUNES[i % RUNES.length]) { g.beginPath(); for (let j = 0; j < l.length; j += 2) g.lineTo(l[j] * s * .3, l[j + 1] * s * .38); g.stroke(); }
   }
   g.restore();
+}
+
+/** Оттолкнулась, приземлилась вдали, оттолкнулась назад, дома. */
+export const LEAP = [190, 530, 720, 1080];
+
+/**
+ * Путь «Прыжка» одним куском, чтобы плитка нигде не перескакивала: x — где она (0 дома, 1 вдали), q — ход прыжка, z — присела, way — куда прыгает (1 вдаль, −1 домой),
+ * soft — 0 на земле и 1 в полёте: по нему плавно входят наклон и ноги. @param {number} t
+ */
+export function leap(t) {
+  const [a, b, c, d] = LEAP, home = t >= (b + c) / 2, q = home ? part(t, c, d) : part(t, a, b), dip = (/** @type {number} */ l, /** @type {number} */ r) => Math.sin(part(t, l, r) * Math.PI);
+  return { x: home ? 1 - q : q, q, y: Math.sin(q * Math.PI), z: dip(20, a) + dip(b, c), way: home ? -1 : 1, soft: clamp(Math.min(q, 1 - q) * 7) };
 }
 
 /** Нога кузнечика: бедро hx, hy, стопа fx, fy; колено выгнуто наружу. @param {G} g @param {number} hx @param {number} hy @param {number} fx @param {number} fy @param {number} L @param {number} s */
