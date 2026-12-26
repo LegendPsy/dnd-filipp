@@ -26,20 +26,21 @@ export const FORMS = {
   'cantrips-clang'(c) {
     const { S } = c;
     carry(c, { trail: .6, hit: .55 });
+    const DROP = 140; // меч летит из-за верхнего края экрана
     let t0 = -1, X = 0, Y = 0, side = 1, n = 0;
     c.on.push((f) => { X = f.x; Y = f.y; side = X > S.w / 2 ? -1 : 1; t0 = S.now; });
     S.run((t) => {
       if (t0 < 0) return t < 3000;
-      const s = S.now - t0, L = 104, x = X + side * 34, y = Y + 16, q = inn(part(s, 0, 80), 1.6), a = 1 - part(s, 560, 720), g = S.hi; if (a <= 0) return false;
-      const ring = s > 80 ? Math.sin((s - 80) / 9) * 7 * Math.exp(-(s - 80) / 210) : 0;
-      if (!n && s >= 80) { n = 1; S.hop(x, y, 1.2); S.tray?.thud?.(.6); for (let i = 16; i--;) S.spark(x, y, rnd(-260, 260), rnd(-300, -20), 'steel'); }
+      const s = S.now - t0, L = 104, x = X + side * 34, y = Y + 16, q = inn(part(s, 0, DROP), 1.6), a = 1 - part(s, DROP + 480, DROP + 640), g = S.hi; if (a <= 0) return false;
+      const ring = s > DROP ? Math.sin((s - DROP) / 9) * 7 * Math.exp(-(s - DROP) / 210) : 0;
+      if (!n && s >= DROP) { n = 1; S.hop(x, y, 1.2); S.tray?.thud?.(.6); for (let i = 16; i--;) S.spark(x, y, rnd(-260, 260), rnd(-300, -20), 'steel'); }
       // меч вошёл в лист остриём и звенит
-      g.save(); g.globalAlpha = a; g.beginPath(); g.rect(0, 0, S.w, y + 2); g.clip(); g.translate(x, y + 12); g.rotate(-side * .14 + ring * .006); g.translate(0, -(1 - q) * 150);
+      g.save(); g.globalAlpha = a; g.beginPath(); g.rect(0, 0, S.w, y + 2); g.clip(); g.translate(x, y + 12); g.rotate(-side * .14 + ring * .006); g.translate(0, -(1 - q) * (y + 30));
       for (const [d, o] of Math.abs(ring) > .8 ? [[-ring, .3], [ring, .3], [0, 1]] : [[0, 1]]) { g.save(); g.globalAlpha = a * o; g.translate(d, 0); g.rotate(Math.PI / 2); g.translate(-L, 0); sword(g, L, 5.4); g.restore(); }
       g.restore();
       g.lineCap = 'round';
       for (let i = 0; i < 4; i++) {
-        const w = part(s, 80 + i * 62, 430 + i * 62); if (w <= 0 || w >= 1) continue;
+        const w = part(s, DROP + i * 62, DROP + 350 + i * 62); if (w <= 0 || w >= 1) continue;
         const r = 20 + 170 * out(w, 1.7), o = (1 - w) ** 1.2 * (1 - i * .16);
         for (const z of [0, Math.PI]) for (const [lw, k] of [[6, .2], [2, .95]]) { g.strokeStyle = `rgba(218, 232, 252, ${k * o})`; g.lineWidth = lw; g.beginPath(); for (let j = 0; j <= 22; j++) { const b = z + (j / 22 - .5) * 1.5, R = r + Math.sin(j * 2.4 + s / 11 + i) * 5 * (1 - w); g.lineTo(x + Math.cos(b) * R, y - L * .45 + Math.sin(b) * R * .9); } g.stroke(); }
       }

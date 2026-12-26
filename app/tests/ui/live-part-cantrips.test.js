@@ -52,20 +52,26 @@ testPart({
   uses: USES.map(([id, who, more]) => [id, ['tile.deed', first(id, who), 'fight', [], [{ t: 'cast', spell: id, ...more }]]]),
 });
 
-test('заговоры правой шторки: сцена играет на своей плитке и уходит без следа', async () => {
+/** Телефон: правая шторка. Компьютер: страница «Умения», рядом с ней всегда открыта колонка бросков. @type {[string, any, string][]} */
+const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'magic']];
+for (const [where, size, tab] of PLACES) test(`заговоры умений, ${where}: сцена играет на нажатой плитке и уходит без следа`, async () => {
   const server = await startServer(), browser = await launch();
   try {
     await Promise.all([0, 1, 2].map(async (k) => {
       for (const [id, who] of DRAWER.filter((_, i) => i % 3 === k)) {
         assert.equal(first(id, who)(), null, `${id}: теперь есть и на «Бое», ему место в общей таблице`);
-        const { ctx, page, errors } = await openAt(browser, server, past(who(), [], id), 'fight');
-        await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.open());
+        const { ctx, page, errors } = await openAt(browser, server, past(who(), [], id), tab, size);
+        await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
         const tile = page.locator(`.is-open .ft-card[data-spell="${id}"]`).first();
         await tile.scrollIntoViewIfNeeded();
         await page.waitForTimeout(350);
+        // короткая сцена под нагрузкой успевает кончиться раньше взгляда: след о том, что холст был, остаётся на листе
+        await page.evaluate(() => new MutationObserver(() => { if (document.querySelector('.live-fx.is-panel')) document.body.dataset.seenFx = '1'; }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
+        // нажали плитку: окно заклинания здесь не нужно
+        await tile.evaluate((n) => { n.parentElement?.addEventListener('click', (e) => e.stopPropagation(), { once: true, capture: true }); /** @type {HTMLElement} */ (n).click(); });
         await play(page, [{ t: 'cast', spell: id }]);
-        assert.ok(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.sheet')).dataset.livePanel), `${id}: шторка сцену не взяла`);
-        await page.locator('.live-fx.is-panel').waitFor({ state: 'attached' });
+        assert.ok(await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.sheet')).dataset.livePanel), `${id}: эффект молчит`);
+        await page.waitForFunction(() => document.body.dataset.seenFx, null, { timeout: 8000 }).catch(() => assert.fail(`${id}: холст эффекта не появился`));
         await page.locator('.live-fx').waitFor({ state: 'detached' });
         await still(page);
         assert.deepEqual(await page.evaluate(() => ({ left: document.querySelectorAll('.live-fx, .live-twin').length, hid: [...document.querySelectorAll('.ft-card')].filter((n) => /** @type {HTMLElement} */ (n).style.visibility === 'hidden').length })), { left: 0, hid: 0 }, id);

@@ -78,11 +78,11 @@ const green = /** @type {Ramp} */ (GREEN), ember = /** @type {Ramp} */ (EMBER);
 
 /** @type {Way} */
 export const bladeWard = timed((w) => {
-  const { S, F, hi: g, me, k } = w, sx = me.x < w.view.x ? 1 : -1, HIT = 170, END = 440, L = 92 * k, GAP = 6 * k, X0 = -me.w * .36, X1 = me.w * .47;
+  const { S, F, hi: g, me, k } = w, sx = me.x < w.view.x ? 1 : -1, HIT = 230, END = 500, L = 92 * k, GAP = 6 * k, X0 = -me.w * .36, X1 = me.w * .47;
   let hit = false, snap = false;
   /** Где лезвие касается преграды. @param {number} t */
   const at = (t) => mix(X0, X1, both(part(t, HIT, END)) ** .85);
-  return { ms: 560, step(t) {
+  return { ms: 620, step(t) {
     const y = me.t - GAP;
     if (!hit && t >= HIT) {
       hit = true;
@@ -91,7 +91,7 @@ export const bladeWard = timed((w) => {
       for (let i = 0; i < 14; i++) F.spark(me.x + sx * X0, y, sx * rnd(-180, 260), rnd(-300, -30), 'steel');
     }
     if (t < END) {
-      const q = inn(part(t, 0, HIT), 2.1), c = at(t), z = part(t, HIT, END), A = mix(mix(1.95, .46, q), .24, z), R = L * mix(.8, .3, z), lift = (1 - q) * 70 * k;
+      const q = inn(part(t, 0, HIT), 2.1), c = at(t), z = part(t, HIT, END), A = mix(mix(1.95, .46, q), .24, z), R = L * mix(.8, .3, z), lift = (1 - q) * (me.t + L); // начало полёта за верхним краем экрана
       g.save(); g.translate(me.x + sx * c, y - lift); g.scale(sx, 1); g.rotate(-A); g.translate(R, 0); g.scale(-1, 1); sword(g, L, 4.6 * k); g.restore();
     }
     // преграда проступает только под лезвием и гаснет следом
@@ -517,12 +517,12 @@ export const spareDying = timed((w) => {
 
 /** @type {Way} */
 export const magicStone = timed((w) => {
-  const { S, F, hi: g, me, k } = w, high = Math.min(110 * k, me.t - w.view.t + me.h), LIT = 480, SINK = 830, END = 1000;
+  const { S, F, hi: g, me, k } = w, high = me.y + 30 * k, LIT = 560, SINK = 900, END = 1070; // камни летят из-за верхнего края экрана
   const stones = [-.29, 0, .29].map((x, i) => ({ x: me.x + x * me.w * (me.w > 260 ? .6 : 1), y: me.y + [2, -3, 3][i] * k, at: 20 + i * 105, r: [10.5, 12.5, 11][i] * k, a: rnd(0, 6), hit: false, lit: false, p: Array.from({ length: 9 }, () => rnd(.86, 1.12)), z: Array.from({ length: 5 }, () => rnd(-.24, .24)) }));
   return { ms: END, step(t) {
     stones.forEach((s, i) => {
-      const q = part(t, s.at, s.at + 200); if (q <= 0) return;
-      const b = part(t, s.at + 200, s.at + 330), y = s.y - high * (1 - inn(q, 2)) - Math.sin(b * Math.PI) * 9 * k, sink = inn(part(t, SINK + i * 25, END - 50 + i * 15), 1.4), z = 1 - sink, on = part(t, LIT + i * 80, LIT + 130 + i * 80); if (z <= .03) return;
+      const q = part(t, s.at, s.at + 270); if (q <= 0) return;
+      const b = part(t, s.at + 270, s.at + 400), y = s.y - high * (1 - inn(q, 2)) - Math.sin(b * Math.PI) * 9 * k, sink = inn(part(t, SINK + i * 25, END - 50 + i * 15), 1.4), z = 1 - sink, on = part(t, LIT + i * 80, LIT + 130 + i * 80); if (z <= .03) return;
       if (!s.hit && q >= 1) { s.hit = true; S.move(me.el, [{ transform: 'none' }, { transform: `translateY(4px) rotate(${(s.x - me.x) / me.w * 9}deg)`, offset: .25 }, { transform: `translateY(-1px) rotate(${-(s.x - me.x) / me.w * 2}deg)`, offset: .6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' }); for (let j = 0; j < 6; j++) F.puff('dust', s.x, s.y + s.r * .7, rnd(-90, 90), rnd(-24, 16), 3, rnd(7, 12) * k, rnd(.18, .3), { a: .75 }); }
       if (!s.lit && on > .4) { s.lit = true; for (let j = 0; j < 9; j++) { const a = rnd(0, TAU); F.dot('s', s.x, s.y, Math.cos(a) * rnd(40, 170), Math.sin(a) * rnd(40, 170), { ramp: green, r: rnd(.6, 1.4), life: rnd(.2, .42), fall: 160 }); } press(S, me.el, .16); }
       const a = s.a + (1 - q) * 5 + b * .8;
@@ -654,8 +654,8 @@ export const dancingLights = timed((w) => {
 export const HOLDS = { 'create-bonfire': createBonfire, 'dancing-lights': dancingLights };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'blade-ward': [bladeWard, 1010], 'booming-blade': [boomingBlade, 960], 'green-flame-blade': [greenFlameBlade, 1180],
+  'blade-ward': [bladeWard, 1070], 'booming-blade': [boomingBlade, 960], 'green-flame-blade': [greenFlameBlade, 1180],
   'control-flames': [controlFlames, 1380], 'shape-water': [shapeWater, 1420], 'mold-earth': [moldEarth, 1330], gust: [gust, 900], 'produce-flame': [produceFlame, 1140],
   'mage-hand': [mageHand, 1260], 'minor-illusion': [minorIllusion, 1100], prestidigitation: [prestidigitation, 1450], message: [message, 1160], 'encode-thoughts': [encodeThoughts, 1200], thaumaturgy: [thaumaturgy, 1200], 'spare-the-dying': [spareDying, 1280],
-  'magic-stone': [magicStone, 1060], druidcraft: [druidcraft, 1560], shillelagh: [shillelagh, 1180],
+  'magic-stone': [magicStone, 1130], druidcraft: [druidcraft, 1560], shillelagh: [shillelagh, 1180],
 };
