@@ -1,12 +1,15 @@
 // ИЗ ЧЕГО СОБИРАЮТ УРОК: короткие заготовки шагов. Сами уроки — first.js, fight.js, magic.js, things.js, classes.js; порядок — plan.js.
 // Место на листе ищем по словам, которые видит игрок (find.js).
-import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
+import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './find.js';
 
 /**
  * Шаг. say — что сделать, одной фразой; more — зачем, мелко; at — к чему относится (селектор или функция).
- * sign — о каком знаке на этом месте речь: место обведено, а стрелка стоит точно у знака (рамка вокруг кружка сама похожа на знак).
+ * sign — о чём именно на этом месте слова: обведено всё место, а стрелка стоит точно у знака или строки (рамка вокруг кружка сама
+ * похожа на знак). Селектор ищут внутри места, функция находит где угодно: «7 из 8» написано наверху, а обведено поле с плитками.
  * act — что делает игрок: tap (нажать at), hold (задержать на at палец), drag (перетащить at на to), swipe (провести по
  * экрану в сторону dir), type (вписать text в at); нет act — прочитать и нажать «Дальше».
+ * БЫЛО И СТАЛО (Алексей 2026-12-26: «нужно заранее указать, как было, чтобы потом указать, как стало»). Шаг говорит об одном месте, и стрелка
+ * стоит на нём. Меняется число, ячейка или плитка — урок сначала показывает прежнее (read на том же месте), потом новое, по шагу на каждое.
  * long — перед тем как тащить, палец задерживают. done — чем шаг кончается, если не самим нажатием; skip — шаг сейчас не нужен;
  * wide — чем заменить шаг на планшете и компьютере, где шторок нет (null — ничем).
  *
@@ -19,7 +22,7 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
  * @typedef {{ typed: string, pick: string }} Did typed — последнее вписанное, pick — выбрано вместо предложенного (пусто — предложенное)
  * @typedef {string | ((did: Did) => string)} Say
  * @typedef {string | ((did: Did) => Element | null)} Where
- * @typedef {{ say: Say, more?: Say, ok?: (v: string) => string, won?: Say, or?: () => Element[], name?: (e: Element) => string, at?: Where, sign?: string, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: () => boolean, side?: 'top'|'bottom', wide?: Step | null }} Step
+ * @typedef {{ say: Say, more?: Say, ok?: (v: string) => string, won?: Say, or?: () => Element[], name?: (e: Element) => string, at?: Where, sign?: Where, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: (did: Did) => boolean, side?: 'top'|'bottom', wide?: Step | null }} Step
  */
 /**
  * Урок. n — имя, s — о чём, can — что теперь умеет игрок (последняя строка урока); hero — класс пробного героя
@@ -31,6 +34,13 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
  * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, use?: string[], first?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
  * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string }} Topic
  */
+
+/** «Как было» для строки «что на вас действует»: потом она заговорит. @type {Step} */
+export const QUIET = { say: 'Запомните это место', more: () => (q('.ft-round') ? 'Сейчас тут только счёт раундов. Когда на вас что-то подействует, увидите это здесь.' : 'Здесь написано, что на вас действует. Сейчас ничего.'), at: () => now() || q('.ft-round') };
+/** Какой ячейкой заплатил игрок: предложенной или своей. @param {Did} d @param {string} n предложенный круг */
+const paid = (d, n) => d.pick.split(' ')[0] || n;
+/** «Как стало» после траты ячейки: стрелка на потраченном круге. @param {string} n предложенный круг @param {Say} more @returns {Step} */
+export const spent = (n, more) => ({ say: (d) => `Одна клетка под «${paid(d, n)}» погасла`, more, at: SLOTS, sign: (d) => col(paid(d, n))() });
 
 /** Нажать. @param {Say} say @param {Where} at @param {Say} [more] @param {Partial<Step>} [o] @returns {Step} */
 export const tap = (say, at, more, o) => ({ say, at, act: 'tap', ...(more ? { more } : {}), ...o });

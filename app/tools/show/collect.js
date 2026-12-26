@@ -81,9 +81,10 @@ export function collect(o) {
   const state = (e) => [e.disabled ? 'off' : '', e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' ? 'on' : '', ...[...e.classList].filter((c) => /^(is|has)-/.test(c) && !/^is-(in|new|open|fit|long|two|one|s)$/.test(c)).sort()].filter(Boolean);
   const take = (code, e, deep) => {
     const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    const z = e.offsetWidth ? r.width / e.offsetWidth : 1, k = Math.abs(z - 1) > 0.02 ? z : 1; // окно ещё раскрывается: размер берём настоящий, а не уменьшенный
     const c = copy(e);
     return {
-      code, state: state(e), cls: [...e.classList].filter((x) => !/^(is|has)-/.test(x)), look: look(e), inner: deep ? inner(e) : '', w: Math.ceil(r.width * 100) / 100, h: Math.ceil(r.height * 100) / 100, d: s.display === 'contents' ? 'inline' : s.display === 'inline' && e.getClientRects().length > 1 ? 'inline-block' : s.display,
+      code, state: state(e), cls: [...e.classList].filter((x) => !/^(is|has)-/.test(x)), look: look(e), inner: deep ? inner(e) : '', w: Math.ceil(r.width / k * 100) / 100, h: Math.ceil(r.height / k * 100) / 100, d: s.display === 'contents' ? 'inline' : s.display === 'inline' && e.getClientRects().length > 1 ? 'inline-block' : s.display,
       text: clean(e.innerText || e.textContent || '').slice(0, 60) || clean(e.getAttribute('aria-label') || ''), html: c.outerHTML, up: chain(e), paper: !!e.parentElement?.closest('.bk-open'), torn: s.display === 'inline' && e.getClientRects().length > 1, true: globalThis.__measure(e),
     };
   };

@@ -339,7 +339,7 @@ test('запись прежнего вида читается; без парти
   assert.deepEqual(readLocal(kv, ME), { hero: heroB(), past: [heroB()], rev: 3, dirty: false, at: 5 });
   const a = await open(phone(kv, fake().rpc));
   a.step({ t: 'hp.damage', n: 1 });
-  assert.deepEqual(Object.keys(JSON.parse(/** @type {string} */ (kv.getItem('app-hero:' + ME)))), ['hero', 'past', 'rev', 'dirty', 'at']);
+  assert.deepEqual(Object.keys(JSON.parse(/** @type {string} */ (kv.getItem('app-hero:' + ME)))), ['hero', 'past', 'rev', 'dirty', 'at', 'steps']);
 });
 
 // ── то же на настоящем Postgres ──

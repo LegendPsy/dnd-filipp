@@ -58,7 +58,7 @@ export function runLesson(root, o) {
     layer.append(look, bar, ring, point);
     for (const n of ['touchstart', 'touchmove', 'touchend'])
         layer.addEventListener(n, (e) => e.stopPropagation());
-    (root.closest('.skin-glass, .skin-diary') || root.querySelector('.skin-glass, .skin-diary') || root).append(layer);
+    (root.closest('.skin-on') || root.querySelector('.skin-on') || root).append(layer);
     const seek = (w) => {
         if (!w)
             return null;
@@ -66,6 +66,10 @@ export function runLesson(root, o) {
         return e && shown(e) ? e : null;
     };
     const find = (s) => seek(s.at);
+    const signOf = () => {
+        const e = !step.sign ? null : typeof step.sign === 'string' ? target === null || target === void 0 ? void 0 : target.querySelector(step.sign) : step.sign(did);
+        return e && shown(e) ? e : null;
+    };
     const hug = (f, e, p) => {
         const r = (e === null || e === void 0 ? void 0 : e.isConnected) ? e.getBoundingClientRect() : null;
         f.classList.toggle('is-on', live && !!r && r.width > 0);
@@ -78,6 +82,7 @@ export function runLesson(root, o) {
         return r;
     };
     const place = () => {
+        var _a, _b;
         if (dead)
             return;
         if (!root.isConnected || !layer.isConnected) {
@@ -90,8 +95,8 @@ export function runLesson(root, o) {
         const vv = window.visualViewport;
         const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
         layer.style.setProperty('--kb', `${Math.max(0, innerHeight - top - h)}px`);
-        const r = (target === null || target === void 0 ? void 0 : target.isConnected) ? target.getBoundingClientRect() : null;
-        const need = r ? (r.top - top > top + h - r.bottom ? 'top' : 'bottom') : step.side || 'bottom';
+        const r = (target === null || target === void 0 ? void 0 : target.isConnected) ? target.getBoundingClientRect() : null, sign = r && live ? signOf() : null, s = sign ? wordBox(sign) : null;
+        const need = r ? (Math.min(r.top, (_a = s === null || s === void 0 ? void 0 : s.top) !== null && _a !== void 0 ? _a : r.top) - top > top + h - Math.max(r.bottom, (_b = s === null || s === void 0 ? void 0 : s.bottom) !== null && _b !== void 0 ? _b : 0) ? 'top' : 'bottom') : step.side || 'bottom';
         if (live && layer.dataset.side !== need)
             layer.dataset.side = need;
         const go = acts.querySelector('.learn-next');
@@ -99,8 +104,7 @@ export function runLesson(root, o) {
         hug(look, step.act === 'drag' ? seek(step.to) : does ? null : target, 4);
         hug(ring, does ? target : go, 4);
         layer.classList.toggle('is-telling', !does && !!r);
-        const s = step.sign ? target === null || target === void 0 ? void 0 : target.querySelector(step.sign) : null;
-        aim(live && step.act !== 'swipe' ? (s && shown(s) ? s.getBoundingClientRect() : r) : null);
+        aim(live && step.act !== 'swipe' ? s || r : null);
     };
     const aim = (r) => {
         const on = !!r && r.width > 0;
@@ -198,7 +202,7 @@ export function runLesson(root, o) {
         for (let k = 0;; k++) {
             if (dead || mine !== run)
                 return;
-            if (k > 5 && ((_b = (_a = steps[i]).skip) === null || _b === void 0 ? void 0 : _b.call(_a))) {
+            if (k > 5 && ((_b = (_a = steps[i]).skip) === null || _b === void 0 ? void 0 : _b.call(_a, did))) {
                 next();
                 return;
             }
@@ -214,7 +218,7 @@ export function runLesson(root, o) {
                 still = was && Math.abs(was.top - r.top) < 1 && Math.abs(was.left - r.left) < 1 && Math.abs(was.height - r.height) < 1 ? still + 1 : 0;
                 was = r;
                 if (still >= 2) {
-                    if ((_c = step.skip) === null || _c === void 0 ? void 0 : _c.call(step)) {
+                    if ((_c = step.skip) === null || _c === void 0 ? void 0 : _c.call(step, did)) {
                         next();
                         return;
                     }
@@ -375,7 +379,7 @@ export function runLesson(root, o) {
         o.onEnd(n);
     }
     begin();
-    return { stop, get target() { return target; }, get others() { var _a; return live ? (((_a = step.or) === null || _a === void 0 ? void 0 : _a.call(step)) || []).filter((e) => e !== target && !(target === null || target === void 0 ? void 0 : target.contains(e))) : []; } };
+    return { stop, get target() { return target; }, get sign() { const e = live ? signOf() : null; return e ? wordBox(e) : null; }, get others() { var _a; return live ? (((_a = step.or) === null || _a === void 0 ? void 0 : _a.call(step)) || []).filter((e) => e !== target && !(target === null || target === void 0 ? void 0 : target.contains(e))) : []; } };
 }
 const ARROW = 38, GAP = 5, LOST = 100;
 function arrow() {
@@ -393,6 +397,14 @@ function putFirst(hero, keys, rules) {
         if (mine.length)
             ((_a = (hero.prefs || (hero.prefs = {}))).fight || (_a.fight = {}))[k] = [...new Set([...mine, ...f[k].items.map((p) => p.key)])];
     }
+}
+function wordBox(e) {
+    const r = e.getBoundingClientRect(), g = document.createRange();
+    if (e.matches('button, .ft-card, .num-t'))
+        return r;
+    g.selectNodeContents(e);
+    const w = g.getBoundingClientRect();
+    return w.width > 0 && w.height > 0 && w.width < r.width - 8 ? w : r;
 }
 function scrollBox(e) {
     for (let p = e.parentElement; p; p = p.parentElement)

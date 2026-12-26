@@ -18,6 +18,11 @@ export const tile = (n) => () => {
     return all.find((e) => e.closest('.drawer.is-in')) || all[0] || null;
 };
 export const LVL = '.tk-lvl', PAY = '.ft-res', KEEP = '.ft-conc', PROF = '.prof';
+export const SLOTS = '.tk-slots';
+export const col = (n) => () => ([...document.querySelectorAll('.tk-slots .tk-slot')]).find((e) => shown(e) && wordsOf(e) === n) || null;
+export const field = (k) => `.ft-field.is-${k}`;
+export const COIN = '.ft-fcoin';
+export const around = (f, sel) => () => { var _a; return ((_a = f()) === null || _a === void 0 ? void 0 : _a.closest(sel)) || null; };
 const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
 export const btnOf = (words) => () => {
     const all = ([...document.querySelectorAll('.go, .foot-b, .lnk, .edit-b, .more-b, .add-b')]).filter((e) => shown(e) && wordsOf(e).includes(words));

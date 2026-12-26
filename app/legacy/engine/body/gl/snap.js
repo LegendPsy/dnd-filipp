@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/body/gl/snap.js
+import { picOf, urlOf } from './pics.js';
 export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1), skip) {
     const el = (b.el);
     if (!el)
@@ -30,6 +31,7 @@ export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1
     }
 }
 function paintEl(ctx, el, alpha, skip, top = false) {
+    var _a;
     if (!top && skip && skip(el))
         return;
     const cs = getComputedStyle(el);
@@ -40,6 +42,13 @@ function paintEl(ctx, el, alpha, skip, top = false) {
         return;
     const hidden = cs.visibility === 'hidden';
     const r = el.getBoundingClientRect();
+    const cut = (_a = cs.clipPath.match(/^path\(["'](.*)["']\)$/)) === null || _a === void 0 ? void 0 : _a[1];
+    if (cut) {
+        ctx.save();
+        const p = new Path2D();
+        p.addPath(new Path2D(cut), new DOMMatrix([1, 0, 0, 1, r.left, r.top]));
+        ctx.clip(p);
+    }
     if (!hidden)
         paintBox(ctx, cs, r, a);
     for (const n of el.childNodes) {
@@ -50,19 +59,37 @@ function paintEl(ctx, el, alpha, skip, top = false) {
         else if (n instanceof HTMLElement)
             paintEl(ctx, n, a, skip);
     }
+    if (cut)
+        ctx.restore();
 }
-function paintBox(ctx, cs, r, a) {
+export function paintBox(ctx, cs, r, a) {
     var _a, _b, _c, _d;
     const rad = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
     const bg = cs.backgroundColor;
-    const layers = splitTop(cs.backgroundImage).filter((l) => l !== 'none' && /gradient\(/.test(l));
+    const bi = urlOf(cs.borderImageSource);
+    const sizes = splitTop(cs.backgroundSize);
+    const spots = splitTop(cs.backgroundPosition);
+    const layers = splitTop(cs.backgroundImage)
+        .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length] }))
+        .filter((l) => /gradient\(/.test(l.css) || /^url\((["']?)(?!data:)/.test(l.css));
     const bw = parseFloat(cs.borderTopWidth) || 0;
     const bc = cs.borderTopColor;
     const shadow = cs.boxShadow;
-    if (!visible(bg) && !layers.length && !(bw && visible(bc)) && !/inset/.test(shadow))
+    if (!visible(bg) && !layers.length && !(bw && visible(bc)) && !bi && !/inset|0px 0px 0px [\d.]+px/.test(shadow))
         return;
     ctx.save();
     ctx.globalAlpha = a;
+    for (const sh of splitTop(shadow).reverse()) {
+        const m = sh.match(/^(rgba?\([^)]*\)) 0px 0px 0px ([\d.]+)px$/);
+        if (!m || !visible(m[1]))
+            continue;
+        const w = parseFloat(m[2]);
+        ctx.fillStyle = m[1];
+        ctx.beginPath();
+        rr(ctx, r.left - w, r.top - w, r.width + 2 * w, r.height + 2 * w, rad + w);
+        rr(ctx, r.left, r.top, r.width, r.height, rad);
+        ctx.fill('evenodd');
+    }
     ctx.beginPath();
     rr(ctx, r.left, r.top, r.width, r.height, rad);
     ctx.save();
@@ -72,11 +99,19 @@ function paintBox(ctx, cs, r, a) {
         ctx.fillRect(r.left, r.top, r.width, r.height);
     }
     for (let i = layers.length - 1; i >= 0; i--) {
-        const g = gradient(ctx, layers[i], r);
+        const { css, size, spot } = layers[i];
+        const q = place(r, bw, size, spot);
+        if (/^url/.test(css)) {
+            const pic = picOf(urlOf(css));
+            if (pic)
+                ctx.drawImage(pic, q.left, q.top, q.width, q.height);
+            continue;
+        }
+        const g = gradient(ctx, css, q);
         if (!g)
             continue;
         ctx.fillStyle = g;
-        ctx.fillRect(r.left, r.top, r.width, r.height);
+        ctx.fillRect(q.left, q.top, q.width, q.height);
     }
     for (const sh of splitTop(shadow)) {
         if (!/inset/.test(sh))
@@ -93,7 +128,10 @@ function paintBox(ctx, cs, r, a) {
         ctx.fill('evenodd');
     }
     ctx.restore();
-    if (bw && visible(bc)) {
+    const edge = bi && picOf(bi);
+    if (edge)
+        stretch(ctx, edge, cs, r);
+    else if (bw && visible(bc)) {
         ctx.lineWidth = bw;
         ctx.strokeStyle = bc;
         ctx.beginPath();
@@ -101,6 +139,45 @@ function paintBox(ctx, cs, r, a) {
         ctx.stroke();
     }
     ctx.restore();
+}
+function len(s, all) {
+    let v = 0;
+    for (const m of s.matchAll(/([+-]?)\s*([\d.]+)(%|px)/g))
+        v += (m[1] === '-' ? -1 : 1) * (m[3] === '%' ? (parseFloat(m[2]) / 100) * all : parseFloat(m[2]));
+    return v;
+}
+const pair = (s) => { var _a, _b, _c, _d; const p = (_a = s.match(/calc\([^)]*\)|[^\s]+/g)) !== null && _a !== void 0 ? _a : []; return [(_b = p[0]) !== null && _b !== void 0 ? _b : '', (_d = (_c = p[1]) !== null && _c !== void 0 ? _c : p[0]) !== null && _d !== void 0 ? _d : '']; };
+function place(r, bw, size, spot) {
+    if (!/\d/.test(size))
+        return r;
+    const W = r.width - 2 * bw;
+    const H = r.height - 2 * bw;
+    const [sw, sh] = pair(size);
+    const [px, py] = pair(spot);
+    const width = /\d/.test(sw) ? len(sw, W) : W;
+    const height = /\d/.test(sh) ? len(sh, H) : H;
+    const left = r.left + bw + len(px, W - width);
+    const top = r.top + bw + len(py, H - height);
+    return { left, top, width, height, right: left + width, bottom: top + height };
+}
+function stretch(ctx, pic, cs, r) {
+    const s = parseFloat(cs.borderImageSlice) || 0;
+    const w = Math.min(/px/.test(cs.borderImageWidth) ? parseFloat(cs.borderImageWidth) : parseFloat(cs.borderTopWidth) || 0, r.width / 2, r.height / 2);
+    if (!s || !w)
+        return;
+    const from = (all) => [0, s, all - s, all];
+    const X = from(pic.naturalWidth);
+    const Y = from(pic.naturalHeight);
+    const x = [r.left, r.left + w, r.right - w, r.right];
+    const y = [r.top, r.top + w, r.bottom - w, r.bottom];
+    for (let j = 0; j < 3; j++) {
+        for (let i = 0; i < 3; i++) {
+            if (i === 1 && j === 1 && !/fill/.test(cs.borderImageSlice))
+                continue;
+            if (x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0)
+                ctx.drawImage(pic, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
+        }
+    }
 }
 function paintText(ctx, node, cs, a) {
     var _a, _b;
@@ -166,13 +243,15 @@ function paintText(ctx, node, cs, a) {
     ctx.restore();
 }
 function gradient(ctx, css, r) {
-    const m = css.match(/^(repeating-)?(linear|radial)-gradient\((.*)\)$/s);
+    var _a, _b, _c;
+    const m = css.match(/^(repeating-)?(linear|radial|conic)-gradient\((.*)\)$/s);
     if (!m || m[1])
         return null;
     const args = splitTop(m[3]);
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
     let g;
+    let one = 1;
     if (m[2] === 'linear') {
         let ang = Math.PI;
         const first = args[0];
@@ -191,31 +270,45 @@ function gradient(ctx, css, r) {
         const sx = Math.sin(ang);
         const sy = -Math.cos(ang);
         const L = Math.abs(r.width * sx) + Math.abs(r.height * sy);
+        one = L;
         g = ctx.createLinearGradient(cx - (sx * L) / 2, cy - (sy * L) / 2, cx + (sx * L) / 2, cy + (sy * L) / 2);
     }
+    else if (m[2] === 'conic') {
+        let from = 0;
+        if (/^(from|at)\s/.test(args[0]))
+            from = parseFloat((_c = (_b = (_a = args.shift()) === null || _a === void 0 ? void 0 : _a.match(/from\s+(-?[\d.]+)deg/)) === null || _b === void 0 ? void 0 : _b[1]) !== null && _c !== void 0 ? _c : '0');
+        one = 360;
+        g = ctx.createConicGradient ? ctx.createConicGradient(((from - 90) * Math.PI) / 180, cx, cy) : null;
+    }
     else {
+        let near = false;
         let px = cx;
         let py = cy;
         const first = args[0];
         if (!isColor(first)) {
-            const at = first.match(/at\s+(-?[\d.]+)(%|px)\s+(-?[\d.]+)(%|px)/);
+            const at = first.match(/at\s+(.+)$/);
             if (at) {
-                px = r.left + (at[2] === '%' ? (parseFloat(at[1]) / 100) * r.width : parseFloat(at[1]));
-                py = r.top + (at[4] === '%' ? (parseFloat(at[3]) / 100) * r.height : parseFloat(at[3]));
+                const [x, y] = pair(at[1]);
+                px = r.left + len(x, r.width);
+                py = r.top + len(y, r.height);
             }
+            near = /closest-side/.test(first);
             args.shift();
         }
-        const R = Math.max(Math.hypot(px - r.left, py - r.top), Math.hypot(px - r.right, py - r.top), Math.hypot(px - r.left, py - r.bottom), Math.hypot(px - r.right, py - r.bottom));
+        const R = near ? Math.min(Math.abs(px - r.left), Math.abs(r.right - px), Math.abs(py - r.top), Math.abs(r.bottom - py)) : Math.max(Math.hypot(px - r.left, py - r.top), Math.hypot(px - r.right, py - r.top), Math.hypot(px - r.left, py - r.bottom), Math.hypot(px - r.right, py - r.bottom));
+        one = R;
         g = ctx.createRadialGradient(px, py, 0, px, py, R);
     }
-    const stops = args.map((s) => {
+    const stops = args.flatMap((s) => {
         var _a, _b;
         const c = (_b = (_a = s.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}|[a-z]+/i)) === null || _a === void 0 ? void 0 : _a[0]) !== null && _b !== void 0 ? _b : 'transparent';
-        const p = s.replace(c, '').match(/-?[\d.]+%/);
-        return { c, p: p ? parseFloat(p[0]) / 100 : NaN };
+        const p = [...s.replace(c, '').matchAll(/(-?[\d.]+)(%|px|deg)/g)].map((v) => parseFloat(v[1]) / (v[2] === '%' ? 100 : one || 1));
+        return p.length ? p.map((v) => ({ c, p: v })) : [{ c, p: NaN }];
     });
     if (!stops.length)
         return null;
+    if (!g)
+        return stops[0].c;
     if (isNaN(stops[0].p))
         stops[0].p = 0;
     if (isNaN(stops[stops.length - 1].p))
@@ -236,7 +329,7 @@ function gradient(ctx, css, r) {
         try {
             g.addColorStop(last, s.c);
         }
-        catch (_a) {
+        catch (_d) {
             return null;
         }
     }

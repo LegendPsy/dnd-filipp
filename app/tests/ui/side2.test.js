@@ -262,3 +262,30 @@ test('порядок бросков выбирается в «Настройка
   assert.equal(await p2.locator('.s2-block').count(), 6);
   await again.close();
 });
+
+// Алексей 2026-12-26: улучшенное «Стекло» — «вариант, который можно выбрать в настройках», и «насколько все ломается, не ломается»
+test('вид приложения меняется в «Настройках» сразу, переживает перезагрузку и ничего не двигает', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  const open = async () => { await page.goto(server.appUrl + 'stand/sheet/?tab=fight'); await waitReady(page); };
+  const boxes = () => page.$$eval('.hero-top *, .sheet-pane:not([hidden]) *, .tabbar *', (es) => es.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(' '); }));
+  const heart = () => page.$eval('.hp-seal', (e) => getComputedStyle(e).backgroundImage);
+  await open();
+  const was = await boxes();
+  assert.ok(was.length > 100);
+  assert.ok(!(await heart()).includes('url('), 'сначала «Стекло»');
+  await page.click('.hero-top .ft-gear');
+  await drawerStill(page, '.set-skin');
+  await page.locator('.set-skin .mode-sw-b', { hasText: 'Огранка' }).click();
+  assert.match(await heart(), /skins\/cut\/img/, 'лист под окном переоделся сразу');
+  await open();
+  assert.match(await heart(), /skins\/cut\/img/, 'после перезагрузки выбор на месте');
+  assert.deepEqual(await boxes(), was, 'размеры и места те же');
+  await page.click('.hero-top .ft-gear');
+  await drawerStill(page, '.set-skin');
+  await page.locator('.set-skin .mode-sw-b', { hasText: 'Стекло' }).click();
+  assert.ok(!(await heart()).includes('url('), 'и обратно');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

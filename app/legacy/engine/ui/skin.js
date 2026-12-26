@@ -1,9 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/skin.js
-export const SKINS = (['glass', 'diary']);
+export const SKINS = (['glass', 'cut']);
 const KEY = 'app-skin';
+let now = '';
+const clean = (v) => (v === 'cut' ? 'cut' : 'glass');
 export function currentSkin() {
     var _a, _b;
+    if (now)
+        return now;
     let s = '';
     try {
         s = new URLSearchParams(((_a = globalThis.location) === null || _a === void 0 ? void 0 : _a.search) || '').get('skin') || '';
@@ -15,19 +19,21 @@ export function currentSkin() {
         }
         catch (_d) { }
     }
-    return s === 'diary' ? 'diary' : 'glass';
+    now = clean(s);
+    return now;
 }
 export function setSkin(s) {
     var _a;
+    now = clean(s);
     try {
-        (_a = globalThis.localStorage) === null || _a === void 0 ? void 0 : _a.setItem(KEY, s);
+        (_a = globalThis.localStorage) === null || _a === void 0 ? void 0 : _a.setItem(KEY, now);
     }
     catch (_b) { }
     mark();
+    for (const e of document.querySelectorAll('.skin-on'))
+        e.classList.toggle('skin-cut', now === 'cut');
 }
 function mark() { if (typeof document !== 'undefined')
     document.documentElement.dataset.skin = currentSkin(); }
 mark();
-export function skinClass(extra = '') {
-    return currentSkin() === 'diary' ? ('skin-diary' + (extra ? ' ' + extra : '')) : 'skin-glass skin-on';
-}
+export function skinClass() { return 'skin-glass skin-on' + (currentSkin() === 'cut' ? ' skin-cut' : ''); }

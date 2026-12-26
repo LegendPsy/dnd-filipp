@@ -42,8 +42,10 @@ export async function picMark(text) {
  * @typedef {(fn: string, body: any) => Promise<{ok: true, data: any} | Fail>} Rpc
  *
  * @typedef {Object} Cloud
- * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean} | Fail>} save
- * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any} | Fail>} load
+ * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string} | Fail>} save
+ *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js)
+ * @property {(id: string, have?: {rev: number, hero: any}) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
+ *   have — что уже есть на телефоне: новее нет → same: true и без героя; портрет прежний → сервер его не шлёт
  * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить (мягко: сервер прячет запись, копия остаётся в истории)
  */
 
@@ -86,17 +88,25 @@ export function makeCloud(o = {}) {
   const rpc = o.rpc ?? makeRpc(o);
   /** Сервер прежнего вида: отпечатков не знает. */
   let plain = false;
+  /** Он же не знает и короткого ответа «новее нет». */
+  let long = false;
   /** Последний посчитанный отпечаток: картинка меняется редко. @type {{pic: string, mark: string | null} | null} */
   let last = null;
 
+  /** Отпечаток портрета героя или null. @param {any} hero */
+  async function markOf(hero) {
+    const pic = hero?.who?.portrait;
+    if (typeof pic !== 'string' || !pic) return null;
+    if (last?.pic !== pic) last = { pic, mark: await picMark(pic) };
+    return last.mark;
+  }
+
   /** Героя с портретом — без картинки, с отпечатком; null — слать целиком. @param {string} id @param {any} hero @param {number} base */
   async function light(id, hero, base) {
-    const pic = hero?.who?.portrait;
-    if (plain || typeof pic !== 'string' || !pic) return null;
-    if (last?.pic !== pic) last = { pic, mark: await picMark(pic) };
-    if (!last.mark) return null;
+    const mark = plain ? null : await markOf(hero);
+    if (!mark) return null;
     const { portrait, ...who } = hero.who;
-    const r = await rpc('app_hero_save', { p_id: id, p_data: { ...hero, who }, p_base: base || 0, p_pic: last.mark });
+    const r = await rpc('app_hero_save', { p_id: id, p_data: { ...hero, who }, p_base: base || 0, p_pic: mark });
     if (!r.ok && r.status === 404) {
       plain = true;
       return null;
@@ -111,16 +121,25 @@ export function makeCloud(o = {}) {
       if (!r.ok) return r;
       const rev = Number(r.data?.rev);
       if (!Number.isInteger(rev)) return { ok: false, why: 'непонятный ответ сервера' };
-      return { ok: true, rev, conflict: !!r.data?.conflict };
+      return { ok: true, rev, conflict: !!r.data?.conflict, ...(r.data?.ch ? { ch: r.data.ch } : {}) };
     },
-    async load(id) {
+    async load(id, have) {
       if (!cloudId(id)) return { ok: true, found: false };
-      const r = await rpc('app_hero_load', { p_id: id });
+      const mark = have && !long ? await markOf(have.hero) : null;
+      let r = have && !long ? await rpc('app_hero_load', { p_id: id, p_rev: have.rev, ...(mark ? { p_pic: mark } : {}) }) : null;
+      if (r && !r.ok && r.status === 404) {
+        long = true;
+        r = null;
+      }
+      r ??= await rpc('app_hero_load', { p_id: id });
       if (!r.ok) return r;
       if (!r.data) return { ok: true, found: false };
       const rev = Number(r.data.rev);
+      const ch = r.data.ch ? { ch: r.data.ch } : {};
+      if (Number.isInteger(rev) && r.data.same) return { ok: true, found: true, rev, hero: null, same: true, ...ch };
       if (!Number.isInteger(rev) || !r.data.data) return { ok: false, why: 'непонятный ответ сервера' };
-      return { ok: true, found: true, rev, hero: r.data.data };
+      const hero = r.data.data;
+      return { ok: true, found: true, rev, hero: mark && r.data.pic === mark ? { ...hero, who: { ...hero.who, portrait: have?.hero.who.portrait } } : hero, ...ch };
     },
     async remove(id) {
       if (!cloudId(id)) return { ok: true, found: false };

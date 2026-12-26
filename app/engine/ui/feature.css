@@ -26,7 +26,7 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .ft-row-v small { font-size: inherit; }
 .ft-row-v b { font: 700 20px/1 var(--f-num); color: var(--c-ink); }
 .ft-row-b { grid-column: 1 / -1; display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(var(--s-black), .45); }
-.ft-row-b :is(u, s) { text-decoration: none; transition: width .16s; }
+.ft-row-b :is(u, s) { box-shadow: var(--row-light); text-decoration: none; transition: width .16s; }
 .ft-row.is-hp .ft-row-i { color: rgb(var(--t-red-73)); }
 .ft-row.is-hp u { background: rgb(var(--s-red-65)); }
 .ft-row.is-hp s { background: rgb(var(--s-red-84)); }
@@ -205,8 +205,13 @@ html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 6
 .hero-top.has-ward .ch-who { padding-right: calc(var(--heart) + 54px); }
 html:root body .ward-seal { position: absolute; z-index: 2; right: -4px; top: 0; width: 60px; height: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
 .ward-seal > * { grid-area: 1 / 1; }
+.ward-pic { position: relative; }
+.ward-pic::after { content: ''; position: absolute; inset: 0; background: var(--m-ward) center / 100% 100% no-repeat; pointer-events: none; } /* грани камня: рисунок облика */
+.ft-row.is-hp .ft-row-i { position: relative; }
+.ft-row.is-hp .ft-row-i:not(:has(.ward-pic))::after { content: ''; position: absolute; inset: 0; background: var(--m-heart-ic) center / 100% 100% no-repeat; pointer-events: none; }
+.ward-pic.is-hp::after { background-image: var(--m-heart-ic); }
 .ward-seal .ward-pic { width: 60px; height: 60px; }
-.ward-seal b { position: relative; font: 700 19px/1 var(--f-num); color: rgb(var(--t-deep-21)); margin-top: -4px; }
+.ward-seal b { position: relative; font: 700 19px/1 var(--f-num); color: var(--c-ward); text-shadow: var(--ward-word); margin-top: -4px; }
 .ward-seal.is-empty b { color: rgb(var(--t-sky-91b)); }
 
 /* ── дрейк: призыв на вкладке, «Вы | Дрейк» в шторках, цвет сущности ── */

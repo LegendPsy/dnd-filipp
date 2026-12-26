@@ -2,6 +2,7 @@
 // Исходник: engine/ui/res.js
 import { ICON, GLYPH, COLORS } from './res-icons.js';
 import { PSI_POOLS } from '../core/places.js';
+import { roman } from './words.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
 export const SPENT_WORDS = 'потрачено, вернётся после отдыха';
 export function spentWords(r) {
@@ -134,4 +135,16 @@ export function resPipsEl(id, r, many = 8) {
     for (let i = 0; i < r.max; i++)
         box.append(pip(i >= r.left));
     return box;
+}
+export function slotRow(lvl, r, more = 0) {
+    const row = document.createElement('span'), n = document.createElement('b'), pips = resPipsEl('slot', { left: r.left + more, max: r.max });
+    row.className = 'slot-row';
+    n.textContent = roman(lvl);
+    n.setAttribute('aria-label', `${roman(lvl)} круг`);
+    if (more)
+        pips.setAttribute('aria-label', `будет ${r.left + more} из ${r.max}`);
+    for (const p of [...pips.querySelectorAll('.pip')].slice(r.left, r.left + more))
+        p.classList.add('is-new');
+    row.append(n, pips);
+    return row;
 }

@@ -15,6 +15,8 @@ import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { makeLearn } from '../../engine/ui/learn/host.js';
 import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
+import { makeLive } from '../../engine/store/live.js';
+import { fakeSockets } from './fake-socket.js';
 const root = (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
@@ -154,7 +156,8 @@ const SEED = {
 const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 (window).partyServer = fake;
-const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
+const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
+const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage, live };
 const show = (more = {}) => ((window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
 const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: (window).APP_SHEET.journal, tab: t }) });
 show();

@@ -38,6 +38,7 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -134,7 +135,7 @@ export function mountSheet(root, opts) {
     let roll2 = null;
     addEventListener('pointerdown', () => { finger = true; }, true);
     for (const t of ['pointerup', 'pointercancel'])
-        addEventListener(t, () => { finger = false; }, true);
+        addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
     const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
@@ -152,6 +153,9 @@ export function mountSheet(root, opts) {
     let surgeOf = null;
     const castKey = (c) => `${c.t}:${c.spell || c.id || ''}`;
     let finger = false;
+    let lifted = -1000;
+    const touched = () => finger || performance.now() - lifted < 80;
+    const typing = () => { var _a; return /^(INPUT|TEXTAREA)$/.test(app.isConnected ? ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.tagName) || '' : ''); };
     const surgeWatch = () => {
         var _a;
         if (!surgeOf)
@@ -564,7 +568,8 @@ export function mountSheet(root, opts) {
     (ctx).openSide = () => side.open();
     const party = mountParty(app, ctx, opts.party, {
         journal: () => j,
-        busy: () => { var _a; return !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || /^(INPUT|TEXTAREA)$/.test(app.isConnected ? ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.tagName) || '' : ''); },
+        busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || typing(),
+        touched,
         adopt(j2, cmds) {
             var _a;
             const before = { hero: j.hero, sheet };
@@ -624,6 +629,7 @@ export function mountSheet(root, opts) {
     const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
         && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
+    warmPics();
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     const panelLive = mountPanelLive(app, {
         panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
@@ -725,6 +731,7 @@ export function mountSheet(root, opts) {
         level === null || level === void 0 ? void 0 : level.refresh();
         fx === null || fx === void 0 ? void 0 : fx.after();
         drawer.relight();
+        party.eyes();
     }
     let pending = null;
     let memo = null;
@@ -1107,6 +1114,24 @@ export function mountSheet(root, opts) {
             draw();
         return r;
     }
+    const calm = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && !hush && !touched() && !typing() && !useRun && !surgeOf && !(level === null || level === void 0 ? void 0 : level.isOpen) && !cardWaits();
+    function swap(j2) {
+        if (j2.hero === j.hero)
+            return;
+        j = j2;
+        steps = [];
+        pending = null;
+        memo = null;
+        sess = null;
+        useRun = null;
+        usedCard = false;
+        sheet = derive(j.hero, rules);
+        if (!app.isConnected)
+            return;
+        party.touch();
+        magic.refresh();
+        draw();
+    }
     function gearBtn() {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1118,7 +1143,7 @@ export function mountSheet(root, opts) {
     }
     draw();
     party.ready();
-    return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
+    return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;

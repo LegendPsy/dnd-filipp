@@ -1,5 +1,5 @@
 /* Раскладка окон листа и создания героя (2026-12-12): размеры, сетки, отступы, шрифты через переменные.
-   Общая для всех обликов: облик (skins/glass — основной, кодом; skins/diary — сменный, картинками) задаёт только
+   Общая для всех обликов: облик (skins/glass — основной, кодом; skins/cut — сменный, поверх него) задаёт только
    цвета, рамки, тени, картинки и шрифты переменными. ЗАКОН КОНСТРУКТОРА: облик меняется, раскладка остаётся.
    Подключается после engine/ui/sheet.css и до файлов обликов. */
 /* ── Стол и страница: один слой-подложка, страница ложится на свои поля при любом размере экрана.
@@ -727,7 +727,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-new .ft-card[data-tile].is-break .ft-card-nm { overflow-wrap: anywhere; }
 
 /* ЗАПАС не похож на действие (Алексей 2026-12-23): полоса ячеек и заголовок общего запаса утоплены тёмным желобком. */
-.sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg, rgba(var(--s-black), .26)) !important; box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5)) !important; }
+.sheet .fight.ft-new button.tk-slots.ft-slotbar, .sheet .ft-new .ft-cls-g { border-color: transparent !important; background: var(--groove-bg) !important; box-shadow: inset 0 1px 3px var(--groove-in) !important; }
 .ft-new .ft-cls-g { border: 0; border-radius: 8px; margin: 0; padding: 1px 8px; }
 .ft-new .ft-cls-gs.is-two .ft-cls-g { padding-right: 6px; padding-left: 6px; }
 .ft-new .ft-cls.is-tight .ft-cls-g:first-child { padding-left: 26px; }
@@ -757,7 +757,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .fm-trait b { font: 600 15px/1.35 var(--f-text); color: var(--c-ink); }
 .fm-trait .drawer-text { margin: 2px 0 0; }
 .fm-things { display: grid; align-content: start; gap: 12px; padding-top: 12px; overflow-y: auto; min-height: 0; }
-.fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg, rgba(var(--s-black), .26)); }
+.fm-where { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; background: var(--groove-bg); }
 .fm-where-i { flex: none; width: 34px; height: 34px; color: var(--c-accent); opacity: .85; }
 .fm-where-i svg { display: block; width: 100%; height: 100%; }
 .fm-where-t b { font: 600 16px/1.2 var(--f-text); color: var(--c-ink); }

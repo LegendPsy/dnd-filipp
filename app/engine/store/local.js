@@ -4,6 +4,7 @@
 // Ключи (только с приставкой app-, чтобы не задеть старые листы на том же адресе):
 //   app-hero:<id>       запись {hero, past, rev, dirty, at}: герой, прошлые шаги для отмены, ревизия сервера,
 //                       «есть то, чего сервер ещё не видел», время записи; рядом, если они есть,
+//                       steps (сколько шагов сервер ещё не видел),
 //                       box (очередь действий с общим партии, post.js) и её номера num, nums: всё ОДНОЙ записью с героем
 //   app-hero-prev:<id>  прошлая удачная запись: если основная испортилась, герой берётся отсюда
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
@@ -20,6 +21,7 @@
  * @property {number} rev    ревизия сервера, от которой эта запись (0 — сервер героя ещё не видел)
  * @property {boolean} dirty есть изменения, которых сервер ещё не получил
  * @property {number} at     когда записано (мс)
+ * @property {number} [steps] сколько шагов после rev сервер ещё не видел
  * @property {import('./post.js').Box} [box]  очередь действий с общим партии
  * @property {number} [num]    сколько перекладываний с партией уже учтено в hero (journal.num)
  * @property {number[]} [nums] то же для каждого из past (journal.nums)
@@ -58,6 +60,7 @@ export function readLocal(kv, id) {
     rev: Number.isInteger(rec.rev) ? rec.rev : 0,
     dirty: main ? !!rec.dirty : true, // взяли запасную: сервер мог не видеть её, отправим ещё раз
     at: Number(rec.at) || 0,
+    ...(Number.isInteger(rec.steps) ? { steps: rec.steps } : {}),
     ...(rec.box && Array.isArray(rec.box.wait) && Array.isArray(rec.box.led) ? { box: rec.box } : {}),
     ...(Number.isInteger(rec.num) ? { num: rec.num } : {}),
     ...(Array.isArray(rec.nums) ? { nums: rec.nums } : {}),

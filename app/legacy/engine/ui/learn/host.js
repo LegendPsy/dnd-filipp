@@ -28,7 +28,13 @@ export function makeLearn(root, o) {
     };
     return {
         did: markUsed,
-        open: (ctx, own) => { import('./window.js').then((m) => m.learnSheet(ctx, own)).catch(own); },
+        open: (ctx, own) => {
+            let late = false;
+            const other = () => { late = true; };
+            window.addEventListener('click', other, { capture: true, once: true });
+            import('./window.js').then((m) => () => m.learnSheet(ctx, own), () => own).then((show) => { window.removeEventListener('click', other, true); if (!late)
+                show(); });
+        },
         start,
         get busy() { return busy; },
     };
