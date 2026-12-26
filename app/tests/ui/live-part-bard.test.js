@@ -53,6 +53,22 @@ test('умения барда: выступление и сеанс играют
   }
 });
 
+// нажатие, а не команда ядра: на компьютере выбор заклинания в окне сеанса принимали за нажатую плитку, и сеанс молчал
+for (const [mode, viewport] of /** @type {[string, {width: number, height: number}][]} */ ([['land', { width: 1180, height: 820 }], ['desk', { width: 1366, height: 800 }], ['desk', { width: 1920, height: 1080 }]])) test(`умения барда, ${viewport.width}×${viewport.height}: нажатые плитки играют сами`, async () => {
+  for (const [sub, id, keys] of /** @type {[string, string, string[]][]} */ ([['spirits', DEEP[1], ['^Выбрать заклинание', 'Опознание']], ['glamour', DEEP[0], ['^Использовать']], ['glamour', 'mantle-of-majesty', ['^Использовать']]])) {
+    const { ctx, page, errors } = await openAt(browser, server, bardHero(14, sub), 'magic', { viewport, isMobile: false, hasTouch: false });
+    await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
+    const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
+    await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+    await tile.click();
+    for (const k of keys) await page.locator(':is(button, .ft-card):visible').filter({ hasText: new RegExp(k) }).last().click();
+    await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => assert.fail(`${id}, ${mode}: нажали, а эффект молчит`));
+    await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 8000 });
+    assert.deepEqual(errors, [], id);
+    await ctx.close();
+  }
+});
+
 test('умения барда: рассказанная история живёт на плитке «Истории с того света»', async () => {
   for (const n of [1, 5, 6, 8]) {
     const { ctx, page, errors } = await openAt(browser, server, told(n)(), 'fight');

@@ -442,7 +442,8 @@ export const taleFriends = timed((w) => {
 
 /** @type {Way} */
 export const taleRunaway = timed((w) => {
-  const { S, lo, hi: g, F, me, view: v, k } = w, p = roomy(w, 30 * k, 150), ox = v.l - 40, oy = v.t - 30, A = Math.atan2(me.y - oy, me.x - ox), DUCK = [330, 440], PASS = 560, POP = [620, 720], HIDE = [960, 1040], HOME = 1160, END = 1400, R = Math.hypot(v.w, v.h) * 1.1;
+  const { S, lo, hi: g, F, me, view: v, k } = w, p = roomy(w, 30 * k, 150), ox = v.l - 40, oy = Math.min(0, v.t) - 260, A = Math.atan2(me.y - oy, me.x - ox), DUCK = [330, 440], PASS = 560, POP = [620, 720], HIDE = [960, 1040], HOME = 1160, END = 1400, R = Math.hypot(v.w, v.h) * 1.3 + 260;
+  // фонарь далеко за верхним краем, откуда он светит, не видно; луч тает, обрыва на листе нет
   // луч идёт сверху вниз по листу, медлит на пустом месте и уходит
   const beam = (/** @type {number} */ t) => A + mix(-.55, 0, both(part(t, 0, PASS - 60))) + .06 * Math.sin(part(t, PASS - 60, 900) * Math.PI * 3) + 1.1 * inn(part(t, 900, 1250), 1.5), wide = .13;
   /** @type {HTMLElement | undefined} */ let n; /** @type {HTMLElement | undefined} */ let twin; let show = () => {}, up = false;
@@ -454,8 +455,8 @@ export const taleRunaway = timed((w) => {
     // выглядывает из-за другой плитки
     if (twin && p.el !== me.el) { const q = out(over(t, POP), 1.8) * (1 - inn(over(t, HIDE), 1.6)), peek = Math.sin(part(t, 740, 940) * Math.PI * 2) * 5, z = .62; twin.style.visibility = q > .01 ? 'visible' : 'hidden'; const rise = Math.min(26 * k, me.h * .5) * q; twin.style.transform = `translate(${(p.x - me.x + peek).toFixed(1)}px, ${(p.t - me.y + me.h * z * .5 - rise).toFixed(1)}px) scale(${z}) rotate(${(peek * .8).toFixed(1)}deg)`; twin.style.clipPath = `inset(0 0 ${clamp(100 - rise / (me.h * z) * 100, 0, 100).toFixed(1)}% 0)`; }
     const a = beam(t), al = part(t, 0, 90) * (1 - part(t, 1130, 1260)); if (al > 0) { // луч фонаря: сердцевина ярче, края мягче
-      for (const [m, op] of [[1.35, .12], [1, .2], [.55, .2]]) { const l = g.createRadialGradient(ox, oy, 0, ox, oy, R); l.addColorStop(0, `rgba(255, 240, 190, ${op * al * 1.5})`); l.addColorStop(1, `rgba(255, 240, 190, ${op * al * .5})`); g.fillStyle = l; g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, a - wide * m, a + wide * m); g.closePath(); g.fill(); }
-      if (often(.5)) { const d = rnd(.2, .9) * R, b = a + rnd(-wide, wide); F.dot('s', ox + Math.cos(b) * d, oy + Math.sin(b) * d, rnd(-10, 10), rnd(-14, 6), { ramp: [[.5, '#fffbe8'], [1, '#f1d999']], r: rnd(.5, 1.1), life: rnd(.25, .5) }); }
+      for (const [m, op] of [[1.35, .12], [1, .2], [.55, .2]]) { const l = g.createRadialGradient(ox, oy, 0, ox, oy, R); l.addColorStop(0, `rgba(255, 240, 190, ${op * al * 1.5})`); l.addColorStop(.6, `rgba(255, 240, 190, ${op * al * .8})`); l.addColorStop(1, 'rgba(255, 240, 190, 0)'); g.fillStyle = l; g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, a - wide * m, a + wide * m); g.closePath(); g.fill(); }
+      if (often(.5)) { const d = rnd(.35, .8) * R, b = a + rnd(-wide, wide); F.dot('s', ox + Math.cos(b) * d, oy + Math.sin(b) * d, rnd(-10, 10), rnd(-14, 6), { ramp: [[.5, '#fffbe8'], [1, '#f1d999']], r: rnd(.5, 1.1), life: rnd(.25, .5) }); }
     }
   } };
 });
