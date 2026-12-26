@@ -10,7 +10,7 @@ export const MATS = {
   'cunning-dash': {
     gl: `vec2 p=vec2(u.x*1.7+t*.42,u.y*2.3);p.x+=.5*mod(floor(p.y),2.);vec2 i=floor(p),f=fract(p)-.5;
       float d=max(abs(f.x)*.95,abs(f.y)),s=smoothstep(.49,.36,d),l=h(i);
-      vec3 c=mix(vec3(.05,.045,.07),mix(vec3(.13,.12,.18),vec3(.22,.2,.28),l),s);
+      vec3 c=mix(vec3(.08,.07,.12),mix(vec3(.23,.21,.32),vec3(.36,.33,.46),l),s);
       c+=s*smoothstep(.55,.95,n(vec2(p.x*.5,p.y*.45)))*vec3(.5,.3,.1);
       return c;`,
     veil: .42, grain: { c: 8, f: 'dash', vx: 300, vy: -30, g: 80 },
