@@ -155,13 +155,13 @@ export const beguilingDefenses = timed((w) => {
 
 /** @type {Scene} */
 export const darkDelirium = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = foe(w, 130), fear = w.opts?.way === 'frightened', ms = 1180, others = w.list.filter((q) => q.el !== me.el && q.el !== p.el), n = 9;
+  const { S, F, hi: g, me, k } = w, p = foe(w, 130), fear = w.opts?.way === 'frightened', ms = 1180, far = w.list.filter((q) => ![me.el, p.el].some((el) => q.el.contains(el))), others = far.filter((q) => !far.some((z) => z !== q && z.el.contains(q.el))), n = 9; // поле внутри поля второй раз не темнить
   // стволы стоят вокруг неё: по бокам ближе и ниже, сзади выше
   const wood = Array.from({ length: n }, (_, i) => { const u = i / (n - 1) * 2 - 1, back = 1 - Math.abs(u) ** 2, x = p.x + u * (p.w * .5 + 24 * k), y = back > .3 ? p.t + 3 : p.t + p.h + 6 * k, H = rnd(.8, 1.15) * (back > .3 ? 76 : 88) * k; return { x, y, H, lean: u * .3 + rnd(-.16, .16), at: 90 + Math.abs(u) * 60 + rnd(0, 160), s: rnd(0, 6), b: rnd(9, 13) * k, arms: [.4, .58, .74].map((q, j) => ({ q, s: j % 2 ? 1 : -1, L: rnd(.26, .4) })) }; });
   /** @type {any[]} */ const dots = [];
   let got = false;
   return { ms, begin() {
-    for (const q of others) S.move(q.el, [{ filter: 'none' }, { filter: 'brightness(.32) saturate(.35)', offset: .3 }, { filter: 'brightness(.32) saturate(.35)', offset: .8 }, { filter: 'none' }], { duration: ms + 380, easing: 'ease-in-out' });
+    for (const q of others) S.move(q.el, [{ filter: 'none' }, { filter: 'brightness(.5) saturate(.35)', offset: .3 }, { filter: 'brightness(.5) saturate(.35)', offset: .8 }, { filter: 'none' }], { duration: ms + 380, easing: 'ease-in-out' });
     if (p.el !== me.el) ride(w, p.el, 420, ms + 60, (t) => { const q = part(t, 420, ms + 60), z = Math.sin(q * Math.PI * 5) * (1 - q) ** .5; return { transform: `perspective(320px) translateX(${(z * 5).toFixed(1)}px) rotateY(${(z * 24).toFixed(1)}deg) scale(${(1 - (fear ? .07 : 0) * hump(t, 420, ms + 60)).toFixed(3)})` }; }, 40);
   }, step(t, o) {
     for (const [i, b] of wood.entries()) {

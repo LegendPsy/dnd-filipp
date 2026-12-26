@@ -4,7 +4,7 @@
 //
 // Эффект последний в списке: у чего есть своё большое событие листа (призыв, облик, отдых, лечение), то и играет.
 
-import { stage, oldParts, holdParts, press, warm, seen } from './kit.js';
+import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
 import { SCENE, counts, deedOf, named, tileFor } from './panel.js';
 import { pressed } from './ties.js';
@@ -27,8 +27,10 @@ export const deed = {
   post: ({ app, rules }, { d }, was) => {
     const h = holdParts(app, was, PARTS), id = d.pool || d.id;
     return { drop: h.drop, go: () => {
-      const host = seen(app, '.sheet-pane'), tile = host && tileFor(host, id);
-      if (!host || !tile || !pressed(app, [id])) { h.drop(); return; }
+      const host = seen(app, '.sheet-pane'), own = host && tileFor(host, id);
+      // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит
+      const tile = own || (host && PART_WAYS[d.id] ? nowRow(app) : null);
+      if (!host || !tile || (own && !pressed(app, [id]))) { h.drop(); return; }
       const S = stage(app, { end: h.drop }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
       // строка «Действует» меняется в тот же миг, что и плитка
       if (now && turn) now.turn = () => { if (!now.on) { turn(); press(S, now.n, .5); warm(S, now.n); } };

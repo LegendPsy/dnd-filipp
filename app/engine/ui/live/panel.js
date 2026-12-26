@@ -38,14 +38,21 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
 
 /** Кубики этого заклинания считают, скольких или сколько (сон, псевдожизнь), а не бьют: в окне броска у него рисунка нет, своя сцена играет
  * на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
-export const counts = (cmd, rules) => { const s = cmd?.t === 'cast' && PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.roll || s.thp); };
+export const counts = (cmd, rules) => {
+  // умение, что бросает себе временные хиты (облик ужаса), ведёт себя так же
+  if (cmd?.t === 'use') return !!PART_WAYS[cmd.act] && /d\d/.test(rules.acts?.get(cmd.act)?.a?.thp || '');
+  const s = cmd?.t === 'cast' && PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.roll || s.thp);
+};
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
 const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
+
+/** Что выбрали, когда начали держать (очаровать или испугать). @param {Face} f @param {string} id */
+export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
 
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
 export function deedOf(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
-  if (now && now !== was) return { kind: 'hold', id: now, from: was };
+  if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
   if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
@@ -122,7 +129,9 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
   const home = () => seat?.n() || tile, sign = () => (seat ? /** @type {HTMLElement | null} */ (seat.n()?.querySelector(seat.sign) || null) : markOf(tile) || has);
   const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
   const cards = !scene ? [] : seat ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
-  const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+  const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
+  if (w) w.opts = d.opts;
+  const play = scene && w ? scene(w) : null;
   const wait = play ? play.ms - 60 : 0;
   const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
   const fly = pip && twin(S, pip);

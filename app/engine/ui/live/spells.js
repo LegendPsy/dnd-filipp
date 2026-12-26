@@ -8,6 +8,7 @@
 //  3. ПЕРЕПИСАЛИ В КНИГУ (со свитка нет: там бросок). Книга выезжает оттуда же и раскрывается, перо выводит имя и знаки, страница закрывается, книга
 //     хлопает и уходит на полку за край.
 
+import { PART_WAYS } from './parts/index.js';
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tiles, oldParts, holdParts } from './kit.js';
 import { gem, pipsChanged } from './magic.js';
 import { quill } from './goods.js';
@@ -22,7 +23,7 @@ export const slotBack = {
   id: 'spells.slot', more: true,
   when: ({ a, b, cmds }) => {
     const c = cmds.find((x) => x.t === 'slot.set' || x.t === 'use');
-    if (!c || cmds.some((x) => x.t.startsWith('rest.'))) return null;
+    if (!c || PART_WAYS[c.act] || cmds.some((x) => x.t.startsWith('rest.'))) return null; // своя сцена вернёт ячейки сама
     const x = used(a), y = used(b), now = Object.keys(x).filter((l) => (y[l] || 0) < x[l]).map((l) => ({ lvl: l, n: x[l] - (y[l] || 0) }));
     return now.length ? { now, act: c.act || '' } : null;
   },

@@ -18,8 +18,8 @@ export const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {an
 const isEcho = (/** @type {any} */ x) => /echo/.test(x.id || '');
 const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null} */ (app.querySelector('.tab[data-tab="summon"]'));
 
-/** У заклинания своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
-const drawn = (cmds) => cmds.some((c) => c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell]));
+/** У заклинания или умения своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
+const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
 
 /** Знак существа для холста. @param {any} rules @param {any} s */
 export function glyph(rules, s) {
