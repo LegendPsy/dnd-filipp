@@ -14,6 +14,8 @@ import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { makeLearn } from '../../engine/ui/learn/host.js';
 import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
+import { makeLive } from '../../engine/store/live.js';
+import { fakeSockets } from './fake-socket.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
@@ -182,7 +184,9 @@ const SEED = {
 const pq = q.get('party');
 const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
 /** @type {any} */ (window).partyServer = fake;
-const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
+// звонки «есть новое», как в приложении: друг изменился на сервере понарошку — «Партия» обновилась сама
+const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
+const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage, live };
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
 // лист стенда виден проверкам: герой как он сейчас — APP_SHEET.journal.hero
 const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
