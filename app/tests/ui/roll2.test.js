@@ -517,6 +517,7 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="rolls"]');
   assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
   await drawerStill(page, '.set-roll');
@@ -533,9 +534,13 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   assert.equal(await page.getAttribute('.set-dice .mode-sw-b[data-mode="fade"]', 'aria-checked'), 'true');
   await page.locator('.set-dice .mode-sw-b', { hasText: 'Разбегаются' }).click();
   assert.match(await page.innerText('.set-dice .set-say'), /в разные стороны/);
+  // дверь «Кубики» сразу говорит, что выбрано
+  await page.click('.drawer.is-in:not(.is-behind) .drawer-up');
+  assert.match(await page.innerText('.lr-door[data-door="rolls"]'), /бросаю сам[^]*разбегаются/);
   await page.reload();
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="rolls"]');
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="self"]', 'aria-checked'), 'true', 'выбор пережил перезагрузку');
   assert.equal(await page.getAttribute('.set-dice .mode-sw-b[data-mode="run"]', 'aria-checked'), 'true', 'и уход кубиков');
   assert.deepEqual(errors, []);
