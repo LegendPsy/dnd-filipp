@@ -109,6 +109,7 @@ export function showHint(host, at, d) {
     node.style.setProperty('--tx', `${Math.round(Math.max(16, Math.min(w - 16, cx - left)))}px`);
     at.classList.add('is-hint-on');
     requestAnimationFrame(() => node.classList.add('is-in'));
+    const was = at.getBoundingClientRect();
     const onDown = (e) => {
         if (e.target instanceof Node && node.contains(e.target))
             return;
@@ -116,8 +117,13 @@ export function showHint(host, at, d) {
             shut = { at, t: Date.now() };
         closeHint();
     };
-    const onScroll = (e) => { if (!(e.target instanceof Node) || !node.contains(e.target))
-        closeHint(); };
+    const onScroll = (e) => {
+        if (e.target instanceof Node && node.contains(e.target))
+            return;
+        const q = at.getBoundingClientRect();
+        if (Math.abs(q.top - was.top) > 2 || Math.abs(q.left - was.left) > 2)
+            closeHint();
+    };
     const onKey = (e) => { if (e.key === 'Escape')
         closeHint(); };
     const doc = host.ownerDocument;

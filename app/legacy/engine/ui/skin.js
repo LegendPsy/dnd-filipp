@@ -23,7 +23,11 @@ export function setSkin(s) {
         (_a = globalThis.localStorage) === null || _a === void 0 ? void 0 : _a.setItem(KEY, s);
     }
     catch (_b) { }
+    mark();
 }
+function mark() { if (typeof document !== 'undefined')
+    document.documentElement.dataset.skin = currentSkin(); }
+mark();
 export function skinClass(extra = '') {
-    return currentSkin() === 'diary' ? ('skin-diary' + (extra ? ' ' + extra : '')) : 'skin-glass';
+    return currentSkin() === 'diary' ? ('skin-diary' + (extra ? ' ' + extra : '')) : 'skin-glass skin-on';
 }
