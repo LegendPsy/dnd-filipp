@@ -38,6 +38,7 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -624,6 +625,7 @@ export function mountSheet(root, opts) {
     const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
         && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
+    warmPics();
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     const panelLive = mountPanelLive(app, {
         panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
