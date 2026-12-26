@@ -7,6 +7,7 @@
 //  3. Каталог элементов интерфейса parts-list.js и окна (tables.js).
 // Поэтому новое заклинание, событие или кнопка попадает сюда само, а сторож (tests/rules/fx-list.test.js) не пропустит то,
 // про что не решено, нужен ли эффект.
+import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
 import { itemKind, ownItem } from './items.js';
@@ -79,6 +80,14 @@ const aboutOf = (a) => {
     a.summon ? 'призыв' : '', /teleport/.test(String(a.tags || '')) ? 'телепорт' : '', a.eff ? 'действует, пока не кончится' : '', list(a.eff?.pick).length > 1 ? `на выбор: ${list(a.eff.pick).map((p) => String(p.n || '').toLowerCase()).filter(Boolean).slice(0, 8).join(', ')}` : '']).join(' · ');
 };
 
+/** Умение срабатывает само, но от того, о чём лист не узнает: врага убили, союзника ранили, на вас напал зверь. @param {any} a */
+const unseen = (a) => {
+  if (a.cost !== 'auto') return '';
+  if (/target:surprised/.test(a.if || '')) return 'лист об этом не знает: застигнута ли цель врасплох, говорит мастер';
+  const w = list(a.when);
+  return w.length && w.every((x) => x === 'hit' || AROUND.includes(x)) ? `лист об этом не знает: ${WORDS.when(w).replace(/ \([^)]*\)/g, '')}, а нажать это умение нельзя` : '';
+};
+
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
@@ -132,7 +141,8 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
     if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
-    const beats = beatsOf(a, n, rules);
+    const beats = beatsOf(a, n, rules), blind = unseen(a);
+    if (blind) return row({ ...common, beats: [], need: 'no', why: blind });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     // вещи: особенным свой рисунок, остальным один на род дела (items.js)
     const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
@@ -161,9 +171,9 @@ function quiet(rec, key, sec, grp, src) {
   const dice = keys.find((x) => DICE_MOD.test(x));
   if (dice) return row({ ...base, about: 'меняет сам бросок', beats: [['change', changeNow(dice === 'd20.reroll1' ? 'reroll1' : dice === 'dmg.reroll' ? 'dmg.reroll' : rec.id, 're')]], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
   if (keys.includes('unarmed.die')) return row({ ...base, about: 'бьёт своим телом, а не оружием', beats: [['roll', rollNow([rec.id])]], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
-  if (keys.includes('speed.fly')) return row({ ...base, about: 'летает на своих крыльях; кнопки «взлететь» пока нет, крылья работают числом скорости', beats: [['on', 'none']], need: 'own', draw: wayKey(rec.n, sec, grp, {}) });
+  if (keys.includes('speed.fly')) return row({ ...base, beats: [], need: 'no', why: 'лист не знает, когда вы взлетели: кнопки нет, крылья работают числом скорости' });
   if (keys.some((x) => BACK_MOD.test(x))) return row({ ...base, about: 'запас вернулся в начале боя', beats: [['back', 'none']], need: 'event', why: 'играет событие «Запас вернулся»' });
-  if (keys.some((x) => GUARD_MOD.test(x))) return row({ ...base, beats: [], need: 'event', why: 'играет событие «Защита приняла удар»: сопротивление, иммунитет, не поддался' });
+  if (keys.some((x) => GUARD_MOD.test(x))) return row({ ...base, beats: [], need: 'event', why: 'играют события «Сопротивление», «Иммунитет» и отказ, когда состояние не действует' });
   if (rec.modes) return row({ ...base, beats: [], need: 'event', why: 'играет событие «Выбран режим»' });
   if (rec.spells) return row({ ...base, beats: [], need: 'no', why: 'даёт заклинания, эффект у них самих' });
   if (rec.choose) return row({ ...base, beats: [], need: 'no', why: 'выбор при создании или на новом уровне, эффект у того, что выбрано' });

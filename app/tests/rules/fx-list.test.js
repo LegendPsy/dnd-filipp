@@ -58,6 +58,16 @@ test('список эффектов: у каждой строки решение
   assert.deepEqual(Object.keys(WORDS.extra).filter((id) => !ids.has(id)), [], 'в WORDS.extra записи, которых нет в правилах');
 });
 
+test('список эффектов: чего лист не знает, то и не рисуем', () => {
+  // Алексей 2026-12-26: «лист этого не определяет… поэтому он не может это учесть… это лишнее»
+  for (const k of ['ev:hit-crit', 'ev:surprised', 'roll:ok', 'roll:spared']) assert.equal(rows.find((r) => r.k === k)?.need, 'no', k);
+  const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`));
+  for (const id of ['long-death-touch', 'natures-sanctuary', 'assassinate-crit']) assert.match(by(id)?.why || '', /не знает/, id);
+  // а это лист знает: вы записали вид урона, нажали «Мимо», попали сами
+  for (const k of ['ev:hit-res', 'roll:miss']) assert.equal(rows.find((r) => r.k === k)?.need, 'own', k);
+  assert.equal(by('eldritch-strike')?.need, 'own');
+});
+
 test('список эффектов: тот же итог другим способом — другой рисунок', () => {
   const draws = (/** @type {string} */ n) => new Set(rows.filter((r) => r.n === n && r.draw?.startsWith('act:')).map((r) => r.draw));
   assert.ok(draws('Плащ теней').size > 1, '«Плащ теней» жреца и монаха рисуются по-разному');
