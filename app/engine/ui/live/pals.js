@@ -14,6 +14,9 @@ import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, 
 import { shot } from './shot.js';
 import { shards, sand } from './bits.js';
 import { hurt, heal } from './body.js';
+import { woundType } from './wounds.js';
+import { PLAY as HELD, condOn, sleep } from './states.js';
+import { PLAY as FREED, condOff, wake } from './free.js';
 import { glyph, list } from './summon.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
@@ -38,7 +41,7 @@ const body = (up) => ({
     const now = by(n.b), x = list(n.a).find((s) => { const y = now.get(s.uid); return y && y.hp && s.hp && y.hp.cur > 0 && (up ? y.hp.cur > s.hp.cur : y.hp.cur < s.hp.cur); });
     if (!x) return null;
     const me = shown(n) === x.uid;
-    return me || n.b.tab === 'summon' && cell(n.app, x.uid) ? { uid: x.uid, me, k: Math.abs(x.hp.cur - now.get(x.uid).hp.cur) / Math.max(1, x.hp.max || 0, x.hp.cur, now.get(x.uid).hp.cur) } : null;
+    return me || n.b.tab === 'summon' && cell(n.app, x.uid) ? { uid: x.uid, me, type: up ? '' : woundType(n.cmds, 'summon.hurt'), k: Math.abs(x.hp.cur - now.get(x.uid).hp.cur) / Math.max(1, x.hp.max || 0, x.hp.cur, now.get(x.uid).hp.cur) } : null;
   },
   pre: ({ app }, { uid }) => { const c = cell(app, uid); return { hp: hpLook(app), c: c && c.innerHTML }; },
   post: (n, d, was) => {
@@ -206,3 +209,24 @@ const hide = (on) => ({
   },
 });
 export const awayOn = hide(true), awayOff = hide(false);
+
+// ——— состояния существа ———
+
+/**
+ * Состояние легло на существо или прошло: на его листе играют те же сцены, что у героя (states.js, free.js), своих рисунков нет.
+ * @param {boolean} on @returns {Effect[]} обычное состояние и сон
+ */
+const palCond = (on) => {
+  const diff = (/** @type {News} */ n) => {
+    const uid = shown(n), s = by(n.a).get(uid), z = by(n.b).get(uid);
+    if (!s || !z) return [];
+    const [few, many] = on ? [s, z] : [z, s];
+    return (many.cond || []).filter((/** @type {string} */ x) => !(few.cond || []).includes(x));
+  };
+  const plain = on ? condOn : condOff, deep = on ? sleep : wake, PLAY = /** @type {Record<string, unknown>} */ (on ? HELD : FREED);
+  return [
+    { ...deep, id: on ? 'pals.sleep' : 'pals.wake', when: (n) => diff(n).includes('unconscious') },
+    { ...plain, id: on ? 'pals.cond' : 'pals.free', when: (n) => { const l = diff(n), id = l.find((/** @type {string} */ x) => PLAY[x]); return id && !l.includes('unconscious') ? { id } : null; } },
+  ];
+};
+export const [palSleep, palCondOn] = palCond(true), [palWake, palCondOff] = palCond(false);

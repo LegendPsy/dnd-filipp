@@ -34,7 +34,7 @@ function star(g, x, y, r, a, o) {
 const inside = ({ S, at }, f) => { S.g.save(); S.g.beginPath(); S.g.roundRect(at.l, at.t, at.w, at.h, 18); S.g.clip(); f(); S.g.restore(); };
 
 /** @type {Record<string, (b: Bag) => (t: number, dt: number) => boolean>} */
-const PLAY = {
+export const PLAY = {
   blinded(b) {
     const { S, at } = b, END = 1240, GO = 760;
     S.when(GO, () => shove(S, { x: at.l + at.w / 2, y: at.t + at.h * .53 }, { push: 6, far: 420, speed: 2 }));
