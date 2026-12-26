@@ -70,8 +70,9 @@ export async function steady(browser, server, mats) {
   // шестёрками: больше сразу не живёт
   for (let i = 0; i < calm.length; i += 6) Object.assign(got, await page.evaluate(async (list) => {
     const real = window.requestAnimationFrame, box = document.createElement('div');
-    // время вещества ведёт проверка
-    let t = 5e5;
+    // время вещества ведёт проверка; у следующей шестёрки оно идёт дальше: назад часы стекла не ходят
+    const w = /** @type {any} */ (window);
+    let t = w.GLASS_T || 5e5;
     window.requestAnimationFrame = (f) => real(() => f(t));
     const { pane } = await import(new URL('../../engine/ui/live/glass.js', location.href).href);
     for (const n of document.querySelectorAll('.lv-gl')) n.remove();
@@ -86,6 +87,7 @@ export async function steady(browser, server, mats) {
       all.forEach((n, j) => { let m = worst[n.mat] ?? 0; for (let i = 0; i < a[j].length; i++) m = Math.max(m, Math.abs(a[j][i] - b[j][i])); worst[n.mat] = m; });
     }
     box.remove();
+    w.GLASS_T = t;
     window.requestAnimationFrame = real;
     return worst;
   }, calm.slice(i, i + 6)));

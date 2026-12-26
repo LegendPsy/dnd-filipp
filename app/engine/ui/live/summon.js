@@ -12,10 +12,14 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 
 export const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {any[]} */ (s.hero.state?.sum || []);
 const isEcho = (/** @type {any} */ x) => /echo/.test(x.id || '');
 const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null} */ (app.querySelector('.tab[data-tab="summon"]'));
+
+/** У заклинания своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
+const drawn = (cmds) => cmds.some((c) => c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell]));
 
 /** Знак существа для холста. @param {any} rules @param {any} s */
 export function glyph(rules, s) {
@@ -44,7 +48,7 @@ export function glyph(rules, s) {
 /** @type {import('./live.js').Effect} */
 export const summonOn = {
   id: 'summon.on',
-  when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
+  when: ({ a, b, cmds }) => { if (drawn(cmds)) return null; const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
   post: ({ app, rules }, { now, born }) => {
     const tab = tabOf(app);
     if (!tab || !tab.getClientRects().length) return null;

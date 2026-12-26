@@ -8,6 +8,12 @@ import * as common from './common-rolls.js';
 /** @type {RollPart[]} */
 export const PARTS = [
   common,
+import * as cantrips from './cantrips-rolls.js';
+
+/** @typedef {{BOOK: Record<string, import('../../roll-fx/book.js').Line>, FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>}} RollPart */
+/** @type {RollPart[]} */
+export const PARTS = [
+  cantrips,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const PART_BOOK = Object.assign({}, ...PARTS.map((p) => p.BOOK));
