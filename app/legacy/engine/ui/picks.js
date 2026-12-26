@@ -4,7 +4,7 @@ import { el, btn } from './tabs/parts.js';
 import { deedBtn, setWords } from './buttons.js';
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
-import { tileEl, tileOf, allDmg } from './tile.js';
+import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
 import { num } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
@@ -16,6 +16,36 @@ export function tray(id, tiles = []) {
     const t = markPlace(el('div', 'pk-tray ft-new'), id);
     t.append(...tiles);
     return t;
+}
+export function dmgPicks(kinds, o) {
+    const have = new Set(o.on || []);
+    const all = new Map(kinds.map((t) => {
+        var _a;
+        return [t, dmgTile(t, () => {
+                const was = have.has(t);
+                if (was && o.keep)
+                    return;
+                if (!o.many)
+                    have.clear();
+                if (was)
+                    have.delete(t);
+                else
+                    have.add(t);
+                show();
+                o.set(t, !was);
+            }, ((_a = o.gist) === null || _a === void 0 ? void 0 : _a.call(o, t)) || '')];
+    }));
+    const show = () => { for (const [t, b] of all)
+        setPicked(b, have.has(t)); };
+    for (const [t, b] of all)
+        b.dataset.dmg = t;
+    show();
+    const box = tray('dmg.pick', [...all.values()]);
+    box.classList.add('is-dmg-picks');
+    box.dataset.stay = '';
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', o.label);
+    return settle(box);
 }
 export function fitTiles(root) {
     var _a;
