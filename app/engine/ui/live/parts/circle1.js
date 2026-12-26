@@ -65,19 +65,20 @@ const WET = ['#d6f3ff', '#6fb4d4'], JUICE = ['#ff9aa4', '#c22f4c'], GOO = ['#e6f
 // ── ОЧАРОВАТЬ И ПОГОВОРИТЬ ──
 
 /** @type {Way} */
+// качается медленно, как настоящий маятник: быстрый взмах не усыпляет (Алексей 2026-12-26)
 export const charmPerson = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = foe(w, 125), IN = 220, OFF = 860, HOME = 1060, L = 66 * k, ax = p.x, ay = p.y - L * .82, r = 17 * k, swing = (/** @type {number} */ t) => .72 * Math.cos((t - IN) / 160 * Math.PI) * part(t, IN - 60, IN + 40);
+  const { S, F, hi: g, me, k } = w, p = foe(w, 125), IN = 260, OFF = 1760, HOME = 2000, BEAT = 430, L = 66 * k, ax = p.x, ay = p.y - L * .82, r = 17 * k, swing = (/** @type {number} */ t) => .72 * Math.cos((t - IN) / BEAT * Math.PI) * part(t, IN - 60, IN + 40);
   const dx = clamp((me.x - p.x) * .2, -26, 26), dy = clamp((me.y - p.y) * .2, -20, 20);
-  return { ms: 1200, begin() {
+  return { ms: 2140, begin() {
     press(S, me.el, .5);
     // соседка ведёт боком за медальоном и отстаёт, потом обмякла и плывёт к тому, кто его держит
-    if (p.el !== me.el) ride(w, p.el, IN, 1340, (t) => { const a = -swing(t - 70) * (1 - part(t, OFF - 120, OFF)), z = both(part(t, OFF - 160, OFF + 160)) * (1 - both(part(t, OFF + 270, 1340))), lag = part(t, IN, OFF); return { transform: `translate(${(a * 13 + dx * z).toFixed(1)}px, ${(dy * z + 2 * lag * z).toFixed(1)}px) rotate(${(a * 5 + z * Math.sign(dx || 1) * 5).toFixed(2)}deg)` }; }, 40);
+    if (p.el !== me.el) ride(w, p.el, IN, 2280, (t) => { const a = -swing(t - 130) * (1 - part(t, OFF - 120, OFF)), z = both(part(t, OFF - 160, OFF + 160)) * (1 - both(part(t, OFF + 270, 2280))), lag = part(t, IN, OFF); return { transform: `translate(${(a * 13 + dx * z).toFixed(1)}px, ${(dy * z + 2 * lag * z).toFixed(1)}px) rotate(${(a * 5 + z * Math.sign(dx || 1) * 5).toFixed(2)}deg)` }; }, 40);
   }, step(t) {
     if (t >= HOME) return;
-    const q = out(part(t, 0, IN), 1.7) * (1 - inn(part(t, OFF, HOME), 1.6)), a = swing(t) * (1 - part(t, OFF, OFF + 90)), hop = Math.sin(q * Math.PI) * 30 * k, X = mix(me.x, ax, q), Y = mix(me.y, ay, q) - hop, z = Math.min(1, .25 + q), l = L * q, x = X + Math.sin(a) * l, y = Y + Math.cos(a) * l;
+    const q = out(part(t, 0, IN), 1.7) * (1 - inn(part(t, OFF, HOME), 1.6)), a = swing(t) * (1 - part(t, OFF, OFF + 150)), hop = Math.sin(q * Math.PI) * 30 * k, X = mix(me.x, ax, q), Y = mix(me.y, ay, q) - hop, z = Math.min(1, .25 + q), l = L * q, x = X + Math.sin(a) * l, y = Y + Math.cos(a) * l;
     // цепочка: звено за звеном, верхнее держат невидимые пальцы
     const N = 9; for (let i = 0; i < N; i++) { const u = i / N, cx = mix(X, x, u), cy = mix(Y, y, u); g.strokeStyle = '#17141f'; g.lineWidth = 3.4 * k * z; g.beginPath(); g.ellipse(cx, cy, 2.2 * k * z, 4 * k * z, -a, 0, TAU); g.stroke(); g.strokeStyle = i % 2 ? '#f6d391' : '#c98f3e'; g.lineWidth = 1.7 * k * z; g.stroke(); }
-    medal(g, x, y + r * z * .7, r * z, t / 90);
+    medal(g, x, y + r * z * .7, r * z, t / 230);
     if (q > .98 && often(.35)) F.dot('s', x + rnd(-r, r), y + r, rnd(-20, 20), rnd(10, 40), { ramp: [[.4, '#fff8e4'], [1, '#e7b25f']], r: rnd(.6, 1.2), life: rnd(.2, .4), fall: 40 });
   } };
 });
@@ -506,7 +507,7 @@ export const causticBrew = timed((w) => {
 export const HOLDS = { 'witch-bolt': witchBolt, 'tashas-caustic-brew': causticBrew };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'charm-person': [charmPerson, 1400], 'animal-friendship': [animalFriendship, 1400], 'speak-with-animals': [speakWithAnimals, 1400], 'comprehend-languages': [comprehendLanguages, 1420],
+  'charm-person': [charmPerson, 2340], 'animal-friendship': [animalFriendship, 1400], 'speak-with-animals': [speakWithAnimals, 1400], 'comprehend-languages': [comprehendLanguages, 1420],
   'absorb-elements': [absorbElements, 1160], jump: [jump, 1330], longstrider: [longstrider, 1400], 'disguise-self': [disguiseSelf, 1330], 'feather-fall': [featherFall, 1430],
   'silvery-barbs': [silveryBarbs, 1360], sleep: [sleep, 1480], 'color-spray': [colorSpray, 1260], 'false-life': [falseLife, 1260], 'armor-of-agathys': [armorOfAgathys, 1300], 'armor-of-agathys-burn': [agathysBurn, 1000],
   'unseen-servant': [unseenServant, 1340], goodberry: [goodberry, 1400], 'goodberry-eat': [eatBerry, 1020], 'create-or-destroy-water': [water, 1480],
