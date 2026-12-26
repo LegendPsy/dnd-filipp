@@ -460,7 +460,7 @@ export const searing = (w) => {
   const { S, F, hi: g, me, k } = w, HEAT = 560, ms = 860;
   /** Цвет каления: вишнёвый, рыжий, соломенный, белый. @param {number} q */
   const tint = (q) => { const T = [[120, 14, 8], [214, 52, 16], [255, 138, 34], [255, 214, 104], [255, 252, 232]], u = clamp(q) * 4, i = Math.min(3, Math.floor(u)); return [0, 1, 2].map((j) => Math.round(mix(T[i][j], T[i + 1][j], u - i))).join(', '); };
-  const tongues = Array.from({ length: Math.max(8, Math.round(me.w / 8)) }, (_, i, l) => ({ u: (i + .5) / l.length, h: rnd(16, 34) * k, p: rnd(0, 6), w: rnd(6, 10) * k }));
+  const n = Math.max(8, Math.round(me.w / 8)), tongues = Array.from({ length: n }, (_, i) => ({ u: (i + .5) / n, h: rnd(16, 34) * k, p: rnd(0, 6), w: rnd(6, 10) * k }));
   let hot = false, puff = false;
   return { ms, begin() { S.move(me.el, Array.from({ length: 24 }, (_, i) => ({ transform: `translate(${(i % 2 ? 1 : -1) * i * .055}px, ${rnd(-.6, .6).toFixed(1)}px) scale(${(1 + i * .0022).toFixed(3)})` })).concat([{ transform: 'none' }]), { duration: ms + 60 }); }, step(t, o) {
     const q = part(t, 20, HEAT), cool = o < 0 ? 0 : part(o, 0, 430), al = 1 - part(o, 300, 520); if (al <= 0) return;
