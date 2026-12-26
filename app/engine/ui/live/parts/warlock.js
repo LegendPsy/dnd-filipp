@@ -269,7 +269,7 @@ export const hexbladesCurse = timed((w) => {
 
 /** @type {Way} */
 export const hexWarrior = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, UP = 230, RUN = 300, DONE = 800, SLAM = 1010, END = 1240, L = clamp(me.w * .82, 96 * k, 170 * k), b = 6 * k, up = me.t - v.t > 60 * k ? -1 : 1, y1 = up < 0 ? me.t - 26 * k : me.t + me.h + 26 * k, x0 = me.x - L * .4;
+  const { S, F, hi: g, me, view: v, k } = w, UP = 230, RUN = 300, DONE = 800, SLAM = 1010, END = 1240, L = clamp(me.w * .82, 96 * k, 170 * k), b = 6 * k, up = me.t - v.t > 60 * k ? -1 : 1, y1 = up < 0 ? me.t - 26 * k : me.t + me.h + 26 * k, x0 = me.x - L * .34;
   let hit = false;
   return { ms: END - 40, begin() { ride(w, me.el, 0, UP, (t) => ({ transform: `translateY(${(3 * hump(t, 0, UP)).toFixed(1)}px)` }), 10); }, step(t) {
     if (t < SLAM) {
@@ -409,10 +409,12 @@ export const spiritProjection = timed((w) => {
   // вышел вверх, проплыл петлёй над соседями
   const at = (/** @type {number} */ t) => { const q = out(part(t, 90, LEAVE), 1.5), z = both(part(t, LEAVE - 60, ms)) * TAU * .8; return /** @type {P} */ ([me.x + dir * (Math.sin(z) * rx) * q, me.y - up * q * (.75 + .25 * Math.cos(z)) + (1 - Math.cos(z)) * 14 * k]); };
   const passed = new Set();
-  return { ms, begin() { n = ghosts(w, me)[0]; if (n) n.style.filter = 'brightness(1.5) saturate(.35) hue-rotate(60deg) drop-shadow(0 0 7px rgba(170, 255, 226, .9))'; ride(w, me.el, 60, ms + 420, (t) => { const q = both(part(t, 60, LEAVE)) * (1 - both(part(t, ms + 180, ms + 420))); return { transform: `translateY(${(5 * q).toFixed(1)}px) rotate(${(-dir * 2.6 * q).toFixed(2)}deg)`, filter: `brightness(${(1 - .5 * q).toFixed(2)}) saturate(${(1 - .9 * q).toFixed(2)})` }; }, 50); }, step(t, o) {
+  return { ms, begin() { if (card(me)) n = ghosts(w, me)[0]; if (n) n.style.filter = 'brightness(1.5) saturate(.35) hue-rotate(60deg) drop-shadow(0 0 7px rgba(170, 255, 226, .9))'; ride(w, me.el, 60, ms + 420, (t) => { const q = both(part(t, 60, LEAVE)) * (1 - both(part(t, ms + 180, ms + 420))); return { transform: `translateY(${(5 * q).toFixed(1)}px) rotate(${(-dir * 2.6 * q).toFixed(2)}deg)`, filter: `brightness(${(1 - .5 * q).toFixed(2)}) saturate(${(1 - .9 * q).toFixed(2)})` }; }, 50); }, step(t, o) {
     const [bx, by] = at(t), [x, y, z] = w.pull(bx, by, o); if (z >= 1) { n?.remove(); n = undefined; return; }
     const r = Math.sin(t / 170) * 5, s = (1 + .05 * Math.sin(t / 120)) * (1 - z * .92);
     if (n) { n.style.opacity = String(.72 * Math.min(1, t / 90)); n.style.transform = `translate(${(x - me.x).toFixed(1)}px, ${(y - me.y).toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`; }
+    // плитки на листе уже нет, тело это строка «Действует»: слова её не летают, выходит светлая тень с головой и плечами
+    else { g.save(); g.translate(x, y); g.rotate(r * .017); g.scale(s, s); const a = .85 * Math.min(1, t / 90), u = 19 * k, sil = () => { g.beginPath(); g.arc(0, -u * 1.05, u * .52, Math.PI * .72, Math.PI * 2.28); g.bezierCurveTo(u * .5, -u * .4, u * 1.05, -u * .3, u * 1.02, u * .5); for (let i = 0; i <= 6; i++) g.lineTo(mix(u * .8, -u * .8, i / 6), u * (1.5 + (i % 2 ? .3 : 0) + .14 * Math.sin(t / 80 + i))); g.lineTo(-u * 1.02, u * .5); g.bezierCurveTo(-u * 1.05, -u * .3, -u * .5, -u * .4, -u * .37, -u * .66); g.closePath(); }; const l = g.createLinearGradient(0, -u * 1.6, 0, u * 1.8); l.addColorStop(0, `rgba(226, 255, 244, ${a})`); l.addColorStop(.5, `rgba(132, 214, 192, ${a * .75})`); l.addColorStop(1, 'rgba(96, 180, 164, 0)'); F.light(g, 0, 0, u * 2.6, .35 * a, '150, 255, 220'); sil(); g.fillStyle = l; g.fill(); g.restore(); }
     // серебряная нить держит дух у тела
     const cord = part(t, 120, 260) * (1 - part(o, 120, 330)); if (cord > 0) { const path = () => { g.beginPath(); for (let i = 0; i <= 22; i++) { const q = i / 22; g.lineTo(mix(me.x, x, q) + Math.sin(q * 9 - t / 80) * 7 * k * Math.sin(q * Math.PI), mix(me.y, y, q)); } }; coat(g, path, [[5 * k, `rgba(150, 255, 220, ${.22 * cord})`], [2 * k, `rgba(236, 255, 250, ${.95 * cord})`]]); }
     if (often(.8)) F.puff('fey', x + rnd(-.45, .45) * me.w * (1 - z), y + me.h * .4 * (1 - z), rnd(-14, 14), rnd(4, 40), 4 * k, rnd(9, 15) * k, rnd(.3, .55), { a: .4 });

@@ -53,15 +53,15 @@ function pool(g, x, y, r, t) {
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
   'warlock-hell'(c) {
-    const { S } = c, up = jag(-1, 0, 1, 0, .5, 4), dn = jag(-1, 0, 1, 0, .5, 4), fire = Array.from({ length: 26 }, () => ({ u: rnd(-.86, .86), v: rnd(.7, 1.6), p: rnd(0, 1), b: rnd(3, 8) })); let shut = false;
+    const { S } = c, up = jag(-1, 0, 1, 0, .5, 4), dn = jag(-1, 0, 1, 0, .5, 4), fire = Array.from({ length: 46 }, () => ({ u: rnd(-.92, .92), v: rnd(.7, 1.6), p: rnd(0, 1), b: rnd(4, 9) })); let shut = false;
     c.m = 'fire'; carry(c, { trail: .7, hit: .35 }); c.on.push((f) => S.hop(f.x, f.y, 1.3));
     rig(c, 1250, ({ t, dt, s, X, Y, R }) => {
-      if (s < 0) return; const z = out(part(s, 0, 230), 1.8) * (1 - inn(part(s, 800, 1000), 2)), W = Math.max(110, R * 1.25), H = Math.max(38, R * .72) * z, g = S.lo; if (z > .01) {
+      if (s < 0) return; const z = out(part(s, 0, 230), 1.8) * (1 - inn(part(s, 800, 1000), 2)), W = clamp(R * 1.1, 110, Math.min(S.w * .47, 260)), H = clamp(R * .5, 40, 82) * z, g = S.lo; if (z > .01) {
         const L = W * mix(.6, 1, z); S.light(g, X, Y, W * 1.7, .5 * z, '255, 120, 40');
         const path = (/** @type {number} */ k) => { g.beginPath(); up.forEach(([x, y]) => g.lineTo(X + x * L * k, Y - H * k * (1 - Math.abs(x) ** 2.4) * (1 + y * .7))); dn.slice().reverse().forEach(([x, y]) => g.lineTo(X + x * L * k, Y + H * k * (1 - Math.abs(x) ** 2.4) * (1 + y * .7))); g.closePath(); };
         path(1.07); g.fillStyle = '#4a1a10'; g.fill(); g.save(); path(1); g.clip();
-        const l = g.createLinearGradient(0, Y - H, 0, Y + H); l.addColorStop(0, '#c2350f'); l.addColorStop(.6, '#ff8a26'); l.addColorStop(1, '#ffdf86'); g.fillStyle = l; g.fillRect(X - L, Y - H * 1.4, L * 2, H * 2.8);
-        for (const f of fire) { const q = (t / 520 * f.v + f.p) % 1, y = Y + H * mix(1.5, -1.5, q), x = X + f.u * L; for (const [w, col] of /** @type {[number, string][]} */ ([[f.b * 1.9, 'rgba(120, 20, 8, .55)'], [f.b, '#ffd76a']])) { g.beginPath(); g.moveTo(x, y - 40); g.quadraticCurveTo(x + w, y, x, y + 24); g.quadraticCurveTo(x - w, y, x, y - 40); g.fillStyle = col; g.fill(); } }
+        const l = g.createLinearGradient(0, Y - H, 0, Y + H); l.addColorStop(0, '#5a1208'); l.addColorStop(.5, '#b8330e'); l.addColorStop(.85, '#f07a1e'); l.addColorStop(1, '#ffc95c'); g.fillStyle = l; g.fillRect(X - L, Y - H * 1.4, L * 2, H * 2.8);
+        for (const f of fire) { const q = (t / 520 * f.v + f.p) % 1, y = Y + H * mix(1.5, -1.5, q), x = X + f.u * L; for (const [w, col] of /** @type {[number, string][]} */ ([[f.b * 1.9, 'rgba(90, 14, 6, .5)'], [f.b, '#f58a2a'], [f.b * .4, '#ffe08a']])) { const k = 14 + w * 2.6, b = Math.sin(t / 60 + f.p * 9) * 6; g.beginPath(); g.moveTo(x + b, y - k * 1.5); g.quadraticCurveTo(x + w, y, x, y + k * .5); g.quadraticCurveTo(x - w, y, x + b, y - k * 1.5); g.fillStyle = col; g.fill(); } }
         g.restore(); path(1); g.strokeStyle = '#ffe9a8'; g.lineWidth = 2.4; g.lineJoin = 'round'; g.stroke();
         if (Math.random() < 60 * dt * z) S.puff('fire', X + rnd(-.8, .8) * L, Y - H * .4, rnd(-30, 30), rnd(-240, -90), 6, rnd(14, 24), rnd(.25, .5), { add: true });
       }
@@ -205,17 +205,17 @@ const DEEDS = {
     return () => {};
   },
   'guardian-coil'(S, o) {
-    const HIT = 640, OFF = 900, END = 1300, TURNS = 3; let at = 0, done = false;
+    const HIT = 640, OFF = 900, END = 1300, TURNS = 2; let at = 0, done = false;
     S.run((t) => {
       if (!at && o.dice.every(lies)) at = t; if (!at && t > 4000) return false; const s = at ? t - at : 0; if (s > END) return false;
-      const p = mid(o.dice), R = Math.max(...o.dice.map((d) => Math.hypot(d.x - p.x, d.y - p.y) + d.r)) * 1.16 + 6, wind = both(part(s, 0, 460)) * TURNS, off = inn(part(s, OFF, END), 1.6), sq = s > HIT ? 1 - .16 * Math.exp(-(s - HIT) / 110) * Math.cos((s - HIT) / 38) : 1, got = wind - 0, W = p.r * .56, N = 26 * TURNS;
+      const p = mid(o.dice), R = Math.max(...o.dice.map((d) => Math.hypot(d.x - p.x, d.y - p.y) + d.r)) * 1.16 + 6, wind = both(part(s, 0, 460)) * TURNS, off = inn(part(s, OFF, END), 1.6), sq = s > HIT ? 1 - .16 * Math.exp(-(s - HIT) / 110) * Math.cos((s - HIT) / 38) : 1, W = p.r * .46, N = 26 * TURNS;
       if (!at) return undefined;
-      pool(S.lo, p.x, p.y + p.r * .95, R * 1.15 * out(part(s, 0, 200)) * (1 - off), t);
+      pool(S.lo, p.x, p.y + p.r * .55, R * 1.05 * out(part(s, 0, 200)) * (1 - off), t);
       // спираль снизу вверх: ближняя половина витка поверх кубика, дальняя под ним; сходит обратно в воду
-      const pt = (/** @type {number} */ u) => { const a = u * TAU + .6, h = (u / TURNS) * 2 - 1; return /** @type {P} */ ([p.x + Math.cos(a) * R * 1.02 * sq * (1 - .12 * h), p.y - h * p.r * .82 * sq + Math.sin(a) * R * .3 + off * 40]); };
-      const from = off * TURNS * .0, to = got * (1 - off); let run = /** @type {P[]} */ ([]), front = false;
-      const put = () => { if (run.length > 1) { const g = front ? S.hi : S.lo; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, col, dy] of /** @type {[number, string, number][]} */ ([[W + 4, '#0c2a30', 0], [W, '#2b8f97', 0], [W * .42, '#8fe8da', -W * .16]])) { g.beginPath(); for (const [x, y] of run) g.lineTo(x, y + dy); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } if (front) for (let i = 2; i < run.length - 1; i += 3) { g.beginPath(); g.ellipse(run[i][0], run[i][1] + W * .2, W * .15, W * .12, 0, 0, TAU); g.fillStyle = '#f3c9b8'; g.fill(); g.strokeStyle = '#0c2a30'; g.lineWidth = 1; g.stroke(); } } };
-      for (let i = 0; i <= N; i++) { const u = i / N * TURNS; if (u < from || u > to) continue; const f = Math.sin(u * TAU + .6) > 0; if (f !== front) { const last = run[run.length - 1]; put(); run = last ? [last] : []; front = f; } run.push(pt(u)); } put();
+      const pt = (/** @type {number} */ u) => { const a = u * TAU + .6, h = (u / TURNS) * 2 - 1; return /** @type {P} */ ([p.x + Math.cos(a) * R * 1.02 * sq * (1 - .12 * h), p.y + p.r * .22 - h * p.r * .5 * sq + Math.sin(a) * R * .3 + off * 40]); };
+      const to = wind * (1 - off); let run = /** @type {[number, number, number][]} */ ([]), front = false;
+      const put = () => { if (run.length > 1) { const g = front ? S.hi : S.lo; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [w, col, dy] of /** @type {[number, string, number][]} */ ([[1.16, '#0c2a30', 0], [1, '#2b8f97', 0], [.42, '#8fe8da', -W * .16]])) for (let i = 1; i < run.length; i++) { g.beginPath(); g.moveTo(run[i - 1][0], run[i - 1][1] + dy); g.lineTo(run[i][0], run[i][1] + dy); g.strokeStyle = col; g.lineWidth = W * w * run[i][2]; g.stroke(); } if (front) for (let i = 2; i < run.length - 1; i += 3) { g.beginPath(); g.ellipse(run[i][0], run[i][1] + W * .2, W * .15 * run[i][2], W * .12 * run[i][2], 0, 0, TAU); g.fillStyle = '#f3c9b8'; g.fill(); g.strokeStyle = '#0c2a30'; g.lineWidth = 1; g.stroke(); } } };
+      for (let i = 0; i <= N; i++) { const u = i / N * TURNS; if (u > to) break; const f = Math.sin(u * TAU + .6) > 0; if (f !== front) { const last = run[run.length - 1]; put(); run = last ? [last] : []; front = f; } run.push([...pt(u), clamp((to - u) / .5 + .16, 0, 1)]); } // кончик сходит на нет put();
       // удар приходит сверху слева и вязнет в кольце
       const q = part(s, HIT - 170, HIT); if (q > 0 && q < 1) { const far = Math.hypot(p.x, p.y) + 90, dist = mix(far, R, inn(q, 1.3)), g = S.hi, X = p.x - .707 * dist, Y = p.y - .707 * dist; g.save(); g.translate(X, Y); g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(12, 0); g.quadraticCurveTo(-4, -26, -120, -7); g.quadraticCurveTo(-60, 0, -120, 7); g.quadraticCurveTo(-4, 26, 12, 0); g.closePath(); g.fillStyle = '#ff8a5c'; g.fill(); g.strokeStyle = '#6e1f14'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(8, 0); g.quadraticCurveTo(-8, -10, -70, 0); g.quadraticCurveTo(-8, 10, 8, 0); g.fillStyle = '#ffe9c4'; g.fill(); g.restore(); }
       if (!done && s >= HIT) { done = true; const X = p.x - .707 * R, Y = p.y - .707 * R; S.hop(p.x, p.y, .8); S.tray?.thud?.(.6, .4, .4); splash(S, X, Y, 24, .9); for (let i = 14; i--;) { const a = Math.PI * 1.25 + rnd(-1.2, 1.2), v = rnd(80, 320); S.spark(X, Y, Math.cos(a) * v, Math.sin(a) * v, 'fire', { life: rnd(.2, .4) }); } }

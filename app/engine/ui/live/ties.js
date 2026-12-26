@@ -10,6 +10,7 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 import { GIFTS } from '../../format/gifts.js';
+import { HOLDS } from './parts/index.js';
 import { hold, held } from './panel.js';
 import { wide } from '../wide-mode.js';
 
@@ -20,7 +21,7 @@ const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 export const focusOn = {
   id: 'ties.focus',
   keep: true,
-  when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b), opts: held(b, conc(b)) } : null),
+  when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b), opts: held(b, conc(b)), flat: !!HOLDS[conc(b)] } : null),
   pre: ({ app }) => oldParts(app, SPENT),
   post: ({ app, rules, cmds, tap }, { id, opts }, was) => {
     // в правой колонке место знака видно только с нового вида, пока его не придержали

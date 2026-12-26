@@ -39,8 +39,8 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
 /** Кубики этого заклинания считают, скольких или сколько (сон, псевдожизнь), а не бьют: в окне броска у него рисунка нет, своя сцена играет
  * на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
-  // умение, что бросает себе временные хиты (облик ужаса), ведёт себя так же
-  if (cmd?.t === 'use') return !!PART_WAYS[cmd.act] && /d\d/.test(rules.acts?.get(cmd.act)?.a?.thp || '');
+  // так же ведёт себя умение, что бросает себе временные хиты (облик ужаса) или сколько отдыхов ждать (малое желание)
+  if (cmd?.t === 'use') { const a = PART_WAYS[cmd.act] && rules.acts?.get(cmd.act)?.a; return !!a && /d\d/.test(`${a.thp || ''} ${a.use?.rests || ''}`); }
   const s = cmd?.t === 'cast' && PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.roll || s.thp);
 };
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
