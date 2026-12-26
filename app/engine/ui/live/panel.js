@@ -39,10 +39,9 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
 /** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо), а не бьют: в окне броска у него рисунка нет, своя сцена
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
-  if (cmd?.t === 'cast') { const s = PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.roll || s.thp); }
-  // умение бросает себе временные хиты (облик ужаса) или сколько отдыхов ждать (малое желание); твёрдое число кубика не просит
-  const x = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
-  return !!x && (!!x.roll || /d\d/.test(`${x.thp || ''} ${x.use?.rests || ''}`));
+  const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
+  // малое желание бросает, сколько отдыхов ждать
+  return !!s && !!(s.roll || s.thp || /d\d/.test(s.use?.rests || ''));
 };
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
