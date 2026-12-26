@@ -46,8 +46,16 @@ export const counts = (cmd, rules) => {
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
 const goesOn = (s) => !!(s.check || s.grant);
-/** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. @param {any} cmd @param {any} rules @param {Face} b */
-export const waits = (cmd, rules, b) => cmd?.t === 'use' && !!PART_WAYS[cmd.act] && goesOn(rules.acts.get(cmd.act)?.a || {}) && acts(b).some((x) => x.id === cmd.act);
+/** Умение сняли рукой: «Не вышло», «Закончить». @param {any[]} cmds @param {string} id */
+export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
+/** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
+ * проверку) тратит сам её бросок: это сделано, а не отменено. @param {any} cmd @param {any} rules @param {Face} b @param {any[]} next что случилось следом */
+export const waits = (cmd, rules, b, next) => {
+  const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
+  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || acts(b).some((x) => x.id === cmd.act));
+};
+/** Одноразовое умение потратил бросок этого шага. @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
+export const spent = (a, b, cmds, id) => !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
 /** Умение, которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
@@ -318,7 +326,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
-      if (cur && !cur.on && busy() && cmd.t !== 'use' && waits(cur.cmd, rules, b)) { cur.h?.drop(); cur.h = null; return; }
+      if (cur && !cur.on && busy() && cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd])) { cur.h?.drop(); cur.h = null; return; }
       // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
       if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
       end();

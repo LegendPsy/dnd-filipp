@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, gone, named, standIn, tileFor, waits } from './panel.js';
+import { SCENE, counts, deedOf, gone, named, quit, spent, standIn, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -26,15 +26,16 @@ export const deed = {
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
     // применили внутри удара: пока окно с кубиками открыто, ждёт; своей плитки на листе нет — играет оружие, которым ударили
     if (cmd.added) return named(pane, d, a, b, cmd) ? { d, keep: true } : tileFor(pane, cmd.with) ? { d: { ...d, pool: cmd.with }, keep: true } : null;
-    const keep = waits(cmd, rules, b);
+    const keep = waits(cmd, rules, b, cmds);
     // проверку проиграли: умение уже снято
-    if (!keep && cmds.some((c) => c.t === 'act.end' && c.id === cmd.act)) return null;
+    if (!keep && quit(cmds, cmd.act)) return null;
     // облик со своей сценой (облик ужаса): лист под ней не переворачивать. Только он: вместе с этим закрываются все окна, а проверке ещё ждать ответа
     const flat = mine(cmd) && a.sheet.look?.key !== b.sheet.look?.key;
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
     if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
+  own: ({ a, b, cmds }, { d }) => spent(a, b, cmds, d.id),
   pre: ({ app }) => oldParts(app, PARTS),
   post: ({ app, rules }, { d }, was) => {
     const h = holdParts(app, was, PARTS);

@@ -51,8 +51,9 @@ async function tap(page, re) {
   await any.first().waitFor();
   await ((await top.count()) ? top : any).last().click();
 }
-/** Сцена началась и кончилась сама. @param {Page} page @param {string} say */
+/** Сцена нажатого дела началась и кончилась сама. Общий рисунок («действие кончилось») вместо неё не годится. @param {Page} page @param {string} say */
 async function plays(page, say) {
+  await page.waitForSelector('[data-live-panel], [data-live="tile.deed"]', { state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: своей сцены нет`));
   await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${say}: нажали, а эффект молчит`));
   await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 9000 });
 }
@@ -60,6 +61,8 @@ async function plays(page, say) {
 async function press([id, sub, keys, state], o, wide) {
   const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, sub, state), 'fight', o);
   if (wide) await page.waitForSelector(`.sheet[data-wide="${wide}"]`);
+  // кубик не должен лечь на 20 или 1: тогда исход известен сам, и окно не спрашивает «Попал / Мимо»
+  await page.evaluate(() => { let k = 0; const real = crypto.getRandomValues.bind(crypto); crypto.getRandomValues = (/** @type {any} */ a) => { if (!(a instanceof Uint32Array) || a.length !== 1) return real(a); a[0] = 10 + (k++ % 7); return a; }; });
   await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
   const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
   await tile.waitFor();
@@ -76,6 +79,16 @@ for (let i = 0; i < 3; i++) test(`умения плута: нажатые в п�
 });
 for (let i = 0; i < 3; i++) test(`умения плута: нажатые в правой шторке играют на компьютере (${i + 1} из 3)`, async () => {
   for (const x of PRESS.filter((_, k) => k % 3 === i)) { const { ctx, page, errors } = await press(x, DESK, 'desk'); await plays(page, x[0]); assert.deepEqual(errors, [], x[0]); await ctx.close(); }
+});
+
+// преимущество одно на одну проверку, и бросок его тут же тратит: дело сделано, а не отменено (12-26 играло «действие кончилось»)
+test('умения плута: элегантный манёвр с плитки «Боя» играет после своего же броска', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, rogueHero(17, 'swashbuckler'), 'fight', PHONE);
+  await page.locator('.sheet-pane .ft-card[data-act="elegant-maneuver"]').click();
+  for (const k of ['^Акробатика', '^Бросить', '^Готово']) await tap(page, k);
+  await plays(page, 'elegant-maneuver');
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
 
 test('умения плута: проверку проиграли, и маска с врага не падает', async () => {
