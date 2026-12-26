@@ -10,12 +10,13 @@
 
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
+import { plural } from './words.js';
 import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 import { wide, wideCols } from './wide-mode.js';
 
 /**
  * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
- * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, on?: boolean, make: () => HTMLElement}} PlaceItem on — действует прямо сейчас
+ * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
  *   picked: boolean, mine: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,
@@ -106,6 +107,10 @@ const HINT_TYPES = /(?<![а-яё])(?:огонь|огн[её]м|холод(?:ом
 export function hintAlts(t) {
   const out = [];
   const add = (/** @type {string} */ x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x)) out.push(x); };
+  // сколько ещё действует (words.js leftSay): короче, но не молча
+  const left = /^ещё (\d+) (раунд|минут|час|д)[а-яё]*$/.exec(t);
+  if (left) { add(t.slice(4)); add(`${left[1]} ${{ раунд: plural(+left[1], 'ход', 'хода', 'ходов'), минут: 'мин', час: 'ч', д: 'дн.' }[/** @type {'д'} */ (left[2])]}`); return out; }
+  if (LEFT_ALTS[t]) return LEFT_ALTS[t];
   let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
     .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
   add(s);
@@ -123,6 +128,8 @@ export function hintAlts(t) {
   return out;
 }
 
+/** @type {Record<string, string[]>} */
+const LEFT_ALTS = { 'до вашего хода': ['до хода'], 'до конца хода': ['этот ход'], 'ждёт броска': ['ждёт'], действует: ['идёт'] };
 const ABBR = /** @type {Record<string, string>} */ ({ Сила: 'Сил', Ловкость: 'Лов', Телосложение: 'Тел', Интеллект: 'Инт', Мудрость: 'Мдр', Харизма: 'Хар' });
 
 /** Ещё короче, когда и это не вошло: шрифт у телефона бывает шире обычного. @type {Record<string, string>} */
@@ -246,7 +253,6 @@ export function fillPlace(b, rows) {
   b.grid.replaceChildren();
   const cap = rows * b.cols;
   const shown = b.more && b.items.length > cap ? Math.max(0, cap - 1) : Math.min(b.items.length, cap);
-  b.items = keepLit(b.items, shown);
   for (let i = 0; i < shown; i++) b.grid.append(b.items[i].make());
   b.top?.(b.items.slice(0, shown));
   if (b.more && shown < b.items.length) b.grid.append(moreTile(b.items.length - shown, b.more));
@@ -254,18 +260,6 @@ export function fillPlace(b, rows) {
   b.rows = rows;
   b.shown = shown;
   wholeWords(b.grid);
-}
-
-/**
- * Действующее не прячется: места на n плиток, и та, что сейчас горит, но не вошла, встаёт на последнее из них (вместо той,
- * что не горит). Остальной порядок прежний. @param {PlaceItem[]} items @param {number} n @returns {PlaceItem[]}
- */
-export function keepLit(items, n) {
-  const late = items.slice(n).filter((x) => x.on);
-  if (!late.length || n < 1) return items;
-  const show = items.slice(0, n);
-  for (const x of late) { let i = n - 1; while (i >= 0 && show[i].on) i--; if (i < 0) break; show.splice(i, 1); show.push(x); }
-  return [...show, ...items.filter((x) => !show.includes(x))];
 }
 
 /** Сколько рядов нужно месту, чтобы показать всё (не меньше одного). @param {Place} b */

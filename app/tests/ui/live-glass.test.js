@@ -11,7 +11,7 @@ import { TEMBEL } from '../../samples/tembel.js';
 import { MATS, MIST, matOf } from '../../engine/ui/live/glass-mats.js';
 import { PART_MATS } from '../../engine/ui/live/parts/mats.js';
 import { leftSay } from '../../engine/ui/words.js';
-import { keepLit } from '../../engine/ui/place.js';
+import { hintAlts } from '../../engine/ui/place.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -34,14 +34,8 @@ test('слова остатка: коротко и правдой', () => {
   const say = /** @type {[string | undefined, boolean, string][]} */ ([['1 round', true, 'до вашего хода'], ['next-turn-end', true, 'ещё ход'], ['turn-end', true, 'до конца хода'], ['roll', true, 'ждёт броска'], ['9 round', true, 'ещё 9 раундов'],
     ['1 min', true, 'ещё 10 раундов'], ['1 min', false, 'ещё 1 минута'], ['95 round', true, 'ещё 10 минут'], ['8 h', true, 'ещё 8 часов'], ['4799 round', true, 'ещё 8 часов'], ['90 min', false, 'ещё 90 минут'], ['upto 1 h', false, 'ещё 1 час'], ['10 d', false, 'ещё 10 дней'], ['disp', true, 'действует'], [undefined, false, 'действует']]);
   for (const [left, fight, w] of say) assert.equal(leftSay(left, fight), w, String(left));
-});
-
-test('действующая плитка на тесном «Бое» не прячется, порядок остальных прежний', () => {
-  const T = (/** @type {string} */ s) => [...s].map((k) => ({ key: k, on: k === k.toUpperCase() })), S = (/** @type {any[]} */ l) => l.map((x) => x.key).join('');
-  assert.equal(S(keepLit(/** @type {any} */ (T('abcD')), 2)), 'aDbc');
-  assert.equal(S(keepLit(/** @type {any} */ (T('aBcd')), 2)), 'aBcd');
-  assert.equal(S(keepLit(/** @type {any} */ (T('ABcD')), 2)), 'ABcD');
-  assert.equal(S(keepLit(/** @type {any} */ (T('abcd')), 0)), 'abcd');
+  // на узком телефоне короче, но не молча
+  assert.deepEqual(['ещё 10 раундов', 'ещё 1 раунд', 'ещё 8 часов', 'ещё 10 дней', 'до вашего хода', 'действует'].map((w) => hintAlts(w).pop()), ['10 ходов', '1 ход', '8 ч', '10 дн.', 'до хода', 'идёт']);
 });
 
 test('у каждого материала свой рисунок', () => {

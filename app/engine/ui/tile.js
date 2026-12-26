@@ -361,7 +361,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string, from?: boolean} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, sign?: string, dmg?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', left?: string, mat?: string, from?: Tile['res']}} Tile
+ *   ic?: string, glyph?: string, sign?: string, dmg?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', left?: string, mat?: string, says?: boolean, from?: Tile['res']}} Tile
  *   live, left, mat — действует прямо сейчас: как, сколько ещё (слова вместо смысла), чей материал под стеклом;
  *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
@@ -384,7 +384,7 @@ export function tileOf(ctx, x) {
   const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') : '';
   // вещь держит заклинание концентрацией: знак концентрации встаёт и на её плитку. from — чей знак ждёт слева: правая
   // шторка убирает запас с плитки в заголовок (t.res), а ждущий знак остаётся
-  return live ? Object.assign(t, { live, mat: matId(ctx, x, t), left: t.flag || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+  return live ? Object.assign(t, { live, mat: matId(ctx, x, t), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
 }
 
 /**
@@ -400,7 +400,7 @@ export function liveNow(ctx, id) {
 
 /** Чьё действие живёт на плитке: само умение или заклинание, которое оно накладывает. @param {any} ctx @param {any} x @param {Tile} t */
 const matId = (ctx, x, t) => (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell : t.id);
-/** Сколько ещё действует, словами плитки; у метки и сосуда гения своё слово важнее. @param {any} ctx @param {string} id */
+/** Сколько ещё действует, словами плитки; у метки, сосуда гения и своих окон (own.js) своё слово важнее. @param {any} ctx @param {string} id */
 const leftNow = (ctx, id) => leftSay((ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.left, !!ctx.hero.state?.turn);
 
 /** @param {any} ctx @param {Parameters<typeof tileOf>[1]} x @returns {Tile} */
@@ -411,7 +411,7 @@ function tileSay(ctx, x) {
   if (own) Object.assign(t, own, { spent: own.spent || !costOpen(ctx, t.cost) });
   // вход в своё окно (own.js): окно читают и в чужой ход, поэтому плитка горит всегда
   const door = x.kind === 'act' ? ownTile(ctx, x.act) : null;
-  if (door) return Object.assign(t, door);
+  if (door) return Object.assign(t, door, { says: !!door.gist });
   // заклинание есть только в хранящем предмете: подпись говорит, в какой вещи
   if (t.kind === 'spell' && x.kind === 'spell' && storeOnly(ctx, t.id)) Object.assign(t, { gist: storeFrom(ctx), more: [] });
   // подпись, которая повторяет имя («Волшебная рука» · «волшебная рука»), нового не говорит (вариант Б)
