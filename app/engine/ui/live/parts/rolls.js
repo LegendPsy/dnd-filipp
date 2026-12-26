@@ -8,8 +8,9 @@ import * as warlock from './warlock-rolls.js';
 import * as druid from './druid-rolls.js';
 import * as surgeA from './surge-a-rolls.js';
 import * as bard from './bard-rolls.js';
+import * as sorcerer from './sorcerer-rolls.js';
 
-/** @typedef {{BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[]}) => (() => void) | void}} RollPart
+/** @typedef {{BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, REDO?: Record<string, Redo>, FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[]}) => (() => void) | void}} RollPart
  *   deed — у броска к20 есть своё дело (захват, засада): сцена вокруг самого кубика; узнаёт свой бросок сама и возвращает, что сделать, когда кубик ударил о лист */
 /** @type {RollPart[]} */
 export const PARTS = [
@@ -20,6 +21,7 @@ export const PARTS = [
   druid,
   surgeA,
   bard,
+  sorcerer,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const PART_BOOK = Object.assign({}, ...PARTS.map((p) => p.BOOK));
@@ -28,5 +30,8 @@ export const PART_FORMS = Object.assign({}, ...PARTS.map((p) => p.FORMS));
 /** Новый кубик рождается из лежащего: имя умения → сцена. Она зовёт go(кубик), когда пора вылететь; вернёт, что сделать с новым.
  * @type {Record<string, (S: import('../../roll-fx/stage.js').Fx, dice: import('../../roll-fx/stage.js').Seen[], go: (d?: import('../../roll-fx/stage.js').Seen) => void) => ((got: import('../../roll-fx/stage.js').Seen[]) => void) | void>} */
 export const PART_GROW = Object.assign({}, ...PARTS.map((p) => p.GROW));
+/** @typedef {(S: import('../../roll-fx/stage.js').Fx, r: import('../../roll-fx/change.js').Redo, go: (way?: {a: number, k: number}) => void) => void} Redo */
+/** Чем это умение заставляет лежащий кубик упасть заново. Нет своего рисунка: общая причина из roll-fx/change.js. @type {Record<string, Redo>} */
+export const PART_REDO = Object.assign({}, ...PARTS.map((p) => p.REDO));
 /** Дело, ради которого бросают к20. @type {NonNullable<RollPart['deed']>} */
 export const partDeed = (S, o) => { for (const p of PARTS) { const hit = p.deed?.(S, o); if (hit) return hit; } return undefined; };

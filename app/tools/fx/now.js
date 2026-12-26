@@ -7,7 +7,7 @@ import { strikeOf, giftOf } from '../../engine/ui/roll-fx/change.js';
 import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
 import { PART_ROWS } from '../../engine/ui/live/parts/index.js';
-import { PART_GROW } from '../../engine/ui/live/parts/rolls.js';
+import { PART_GROW, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
 const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
@@ -36,7 +36,7 @@ export const HOLD = new Set(scenes);
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
-  [/^portent$/, 'fate.yours'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
+  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
@@ -54,9 +54,11 @@ export const rollNow = (ids) => {
   // остальным рисунок собирается по виду урона и области: у огня огонь, но форма общая
   return 'common';
 };
+/** Меняет то, что уже наложено или брошено: свой рисунок на плитке или на самом кубике. @param {string} id @param {string[]} ids @returns {Now} */
+export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] ? 'own' : 'none');
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
-  if (how === 're') return strikeOf(id) === 'flick' ? 'common' : 'own';
+  if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
   if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';

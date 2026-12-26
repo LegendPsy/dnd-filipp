@@ -19,6 +19,7 @@ import * as druid from './druid.js';
 import * as surgeA from './surge-a.js';
 import * as bard from './bard.js';
 import * as surgeB from './surge-b.js';
+import * as sorcerer from './sorcerer.js';
 
 /** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>}} ScenePart */
 /** @type {ScenePart[]} */
@@ -31,6 +32,7 @@ export const PARTS = [
   surgeA,
   bard,
   surgeB,
+  sorcerer,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
