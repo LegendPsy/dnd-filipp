@@ -82,15 +82,22 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 /** Дело со своей сценой сделано, и делать его больше нечем: плитка ушла отовсюду. @param {Face} b @param {any} cmd */
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
-/** Что выбрали, когда начали держать (очаровать или испугать). @param {Face} f @param {string} id */
-export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
+/**
+ * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали, записано не у заклинания, а у самого
+ * призванного: берём и оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
+ * @param {Face} f @param {string} id
+ */
+export const held = (f, id) => {
+  const opts = acts(f).find((x) => x.id === id)?.opts, pal = (f.hero.state?.sum || []).find((/** @type {any} */ x) => x.via === id);
+  return pal ? { creature: pal.id, as: pal.as, ...opts } : opts;
+};
 
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
 export function deedOf(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
   if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id) && (!cmd.added || x.id === cmd.act));
-  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : fresh.opts };
+  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : held(b, fresh.id) };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
   if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act, opts: cmd.opts };

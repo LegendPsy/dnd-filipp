@@ -12,6 +12,7 @@ import { SORC5 } from '../../samples/sorc5.js';
 import * as scenes from '../../engine/ui/live/parts/spells2c.js';
 import * as mats from '../../engine/ui/live/parts/spells2c-mats.js';
 import { BOOK } from '../../engine/ui/live/parts/spells2c-rolls.js';
+import { deedOf } from '../../engine/ui/live/panel.js';
 
 const sorc = (/** @type {string} */ id) => knows(() => SORC5, 2, 'sorcerer-spells', [id]);
 const bard = (/** @type {string} */ id) => knows(() => bardHero(6, 'lore'), 2, 'bard-spells', [id]);
@@ -92,4 +93,11 @@ for (const [where, inner] of /** @type {[string, boolean][]} */ ([['на «Бо�
 
 test('удары этих заклинаний рисуются своей формой, а не общей искрой', () => {
   for (const id of ['web-burn', 'cordon-of-arrows-shot', 'branding-smite-hit']) assert.match(BOOK[id][0], /^spells2c-/, id);
+});
+
+test('кого призвали, того сцена и рисует: выбор берётся у самого призванного', () => {
+  const face = (/** @type {any} */ state) => /** @type {any} */ ({ hero: { state }, sheet: {} });
+  const id = 'flock-of-familiars', b = face({ conc: { id }, act: [{ id, conc: true }], sum: [{ uid: 's1', id: 'owl', via: id, as: 'celestial' }] });
+  const d = deedOf(face({}), b, cast(id, { opts: { creature: 'owl', as: 'celestial' } }));
+  assert.deepEqual([d?.kind, d?.opts?.creature, d?.opts?.as], ['hold', 'owl', 'celestial']);
 });
