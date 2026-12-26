@@ -261,15 +261,18 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panel: () => HTMLElement | null, busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
- *   panel — открытая шторка, busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
+ * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
+ *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
-export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
+export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
-  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n && !n.closest('.drawer-layer')) inside = !!panel()?.contains(n); }, true);
+  /** Шторка нажатой плитки: на странице «Умения» широкого экрана рядом открыты обе. @type {HTMLElement | null} */
+  let mine = null;
+  const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
+  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n && !n.closest('.drawer-layer')) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
   return {
     /** Событие досталось шторке: на листе его не повторять. */

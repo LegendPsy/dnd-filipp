@@ -101,3 +101,31 @@ test('счётчик под пальцем: минус и плюс подряд,
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// ШИРОКИЙ ЭКРАН НАСТОЯЩИМИ НАЖАТИЯМИ (Алексей 2026-12-26: «слишком много где не работает версия на компе»). Колонка бросков там
+// открыта всегда, и событие со страницы «Умения» искали в ней: плитка молчала. Команды ядра этого не видят, нажатие видит.
+/** @type {[string, {width: number, height: number}][]} */
+const WIDE = [['land', { width: 1180, height: 820 }], ['desk', { width: 1366, height: 800 }], ['desk', { width: 1920, height: 1080 }]];
+for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}: нажатая плитка играет сама и на «Умениях», и в колонке бросков, и на «Бое»`, async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, 'magic', { viewport, isMobile: false, hasTouch: false });
+  await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
+  /** Рисунок взялся у нажатой плитки и убрал за собой. @param {string} q @param {string[]} keys @param {string} kind '' — играет сам лист */
+  const live = async (q, keys, kind) => {
+    const tile = page.locator(`${q}:visible`).first(), n = `${q}, ${mode}`;
+    await tile.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+    await tile.click();
+    for (const k of keys) await page.locator('button:visible').filter({ hasText: new RegExp(`^${k}`) }).last().click();
+    await page.locator(kind ? '.live-fx.is-panel' : '.live-fx').first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => assert.fail(`${n}: нажали, а эффект молчит`));
+    if (kind) assert.equal(await page.locator('.sheet').first().evaluate((x) => /** @type {HTMLElement} */ (x).dataset.livePanel), kind, n);
+    await over(page);
+  };
+  await live('.mg-layer .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], 'act');
+  await live('.side-layer .ft-card[data-act="lucky-pre"]', ['Включить'], 'wait');
+  // после колонки снова «Умения»: приложение помнит последнее нажатие, а не первую открытую шторку
+  await live('.mg-layer .ft-card[data-spell="web"]', ['Использовать', 'II круг'], 'hold');
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
+  await page.waitForTimeout(500);
+  await live('.sheet-pane .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], '');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
