@@ -102,12 +102,12 @@ test('счётчик под пальцем: минус и плюс подряд,
   await ctx.close();
 });
 
-// ШИРОКИЙ ЭКРАН НАСТОЯЩИМИ НАЖАТИЯМИ (Алексей 2026-12-26: «слишком много где не работает версия на компе»). Колонка бросков там
-// открыта всегда, и событие со страницы «Умения» искали в ней: плитка молчала. Команды ядра этого не видят, нажатие видит.
+// ШИРОКИЙ ЭКРАН НАСТОЯЩИМИ НАЖАТИЯМИ (Алексей 2026-12-26: «слишком много где не работает версия на компе»). Шторки там стоят
+// по бокам всегда (на планшете правая лежит страницей «Умения»), и событие искали не в той: плитка молчала. В середине открыты «Вещи»: нажатой плитки на листе нет. Команды ядра этого не видят, нажатие видит.
 /** @type {[string, {width: number, height: number}][]} */
 const WIDE = [['land', { width: 1180, height: 820 }], ['desk', { width: 1366, height: 800 }], ['desk', { width: 1920, height: 1080 }]];
-for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}: нажатая плитка играет сама и на «Умениях», и в колонке бросков, и на «Бое»`, async () => {
-  const { ctx, page, errors } = await openAt(browser, server, ART20, 'magic', { viewport, isMobile: false, hasTouch: false });
+for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}: нажатая плитка играет сама и в правой шторке, и в левой, и на «Бое»`, async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, mode === 'desk' ? 'gear' : 'magic', { viewport, isMobile: false, hasTouch: false });
   await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
   /** Рисунок взялся у нажатой плитки и убрал за собой. @param {string} q @param {string[]} keys @param {string} kind '' — играет сам лист */
   const live = async (q, keys, kind) => {
@@ -121,7 +121,7 @@ for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}
   };
   await live('.mg-layer .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], 'act');
   await live('.side-layer .ft-card[data-act="lucky-pre"]', ['Включить'], 'wait');
-  // после колонки снова «Умения»: приложение помнит последнее нажатие, а не первую открытую шторку
+  // после левой снова правая: приложение помнит последнее нажатие, а не первую открытую шторку
   await live('.mg-layer .ft-card[data-spell="web"]', ['Использовать', 'II круг'], 'hold');
   // выбор внутри окна (какая стихия) тоже плитка, но нажали не её
   await live('.mg-layer .ft-card[data-spell="absorb-elements"]', ['Использовать', 'I круг', 'Кислота'], 'act');

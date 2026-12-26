@@ -45,7 +45,7 @@ testPart({
 });
 
 /** @type {[string, any, string][]} */
-const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'magic']];
+const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'gear']];
 for (const [where, size, tab] of PLACES) test(`заклинания 1 круга из умений, ${where}: сцена играет на нажатой плитке и уходит без следа`, async () => {
   const server = await startServer(), browser = await launch();
   try {

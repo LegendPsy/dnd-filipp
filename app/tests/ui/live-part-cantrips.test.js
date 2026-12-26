@@ -53,7 +53,7 @@ testPart({
 });
 
 /** Телефон: правая шторка. Компьютер: страница «Умения», рядом с ней всегда открыта колонка бросков. @type {[string, any, string][]} */
-const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'magic']];
+const PLACES = [['телефон', {}, 'fight'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'gear']];
 for (const [where, size, tab] of PLACES) test(`заговоры умений, ${where}: сцена играет на нажатой плитке и уходит без следа`, async () => {
   const server = await startServer(), browser = await launch();
   try {
