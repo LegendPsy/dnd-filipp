@@ -164,6 +164,59 @@ test('нет связи: написано, с какого времени, хи�
   await done();
 });
 
+test('два телефона с пустого места: один собрал и отправил приглашение, другой вписал код, и оба видят друг друга', async () => {
+  /** @type {ReturnType<typeof fakePartyServer> | null} */
+  let fake = null;
+  const phone = async () => {
+    const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+    await ctx.route(/supabase\.co/, async (r) => {
+      const fn = r.request().url().split('/rpc/')[1] || '';
+      if (!fn.startsWith('app_party') || !fake) return r.abort();
+      const a = await fake.rpc(fn, r.request().postDataJSON());
+      return r.fulfill({ status: a.ok ? 200 : a.status || 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(a.data ?? null) });
+    });
+    await ctx.routeWebSocket(/supabase\.co/, (ws) => ws.close());
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    // «Поделиться» телефона: запоминаем, что ушло бы в чат
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (/** @type {any} */ d) => { /** @type {any} */ (window).sent = d.text; } }); });
+    await page.goto(server.appUrl);
+    await waitReady(page);
+    const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
+    await page.goto(server.appUrl + href);
+    await page.waitForURL(/h=/);
+    await waitReady(page);
+    return { ctx, page, id: String(new URL(page.url()).searchParams.get('h')) };
+  };
+  const [a, b] = await Promise.all([phone(), phone()]);
+  fake = fakePartyServer({ heroes: [a.id, b.id] });
+  const enter = async (/** @type {import('playwright').Page} */ p, /** @type {RegExp} */ how) => {
+    const ask = p.locator('.ask button', { hasText: how });
+    if (await ask.count()) await ask.click();
+    await p.locator('.tab[data-tab=party]').click();
+  };
+  await enter(a.page, /^Играю/);
+  await a.page.locator('.party-go', { hasText: 'Собрать партию' }).click();
+  await a.page.locator('.party-go', { hasText: 'Отправить приглашение' }).click();
+  const code = await a.page.locator('.party-way .party-code b').innerText();
+  const sent = await a.page.evaluate(() => /** @type {any} */ (window).sent);
+  assert.match(sent, new RegExp(`\\?party=${code.replace('-', '')}\\n`));
+  assert.ok(sent.includes(`код ${code}`), sent);
+  // друг открыл лист «просто посмотреть»: вкладка сама говорит, что нажать
+  await enter(b.page, /^Просто/);
+  if (await b.page.locator('.party-play').count()) await b.page.locator('.party-play').click();
+  await b.page.locator('.mode-sw-b', { hasText: 'Меня позвали' }).click();
+  await b.page.locator('.party-in-code').fill(code);
+  await b.page.locator('.party-go', { hasText: 'Войти' }).click();
+  await b.page.locator('.party-m').waitFor();
+  assert.equal(await b.page.locator('.party-way').count(), 0);
+  // у первого друг появляется сам: каналов здесь нет, значит опрос, до 10 секунд
+  await a.page.locator('.party-m').waitFor({ timeout: 14000 });
+  assert.equal(await a.page.locator('.party-way').count(), 0);
+  assert.match(await a.page.locator('.party-head .party-code').innerText(), new RegExp(code));
+  await Promise.all([a.ctx.close(), b.ctx.close()]);
+});
+
 test('приглашение ссылкой: главная говорит, куда зовут; выбрал героя — вопрос «Войти?»; вошёл — партия на экране, ссылка второй раз не спросит', async () => {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
   /** @type {ReturnType<typeof fakePartyServer> | null} */

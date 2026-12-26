@@ -23,3 +23,16 @@ export const showCode = (code) => (code && code.length === 6 ? `${code.slice(0, 
 
 /** Ссылка-приглашение: открыл, и приложение спросит, войти ли в партию. @param {string} code @param {string} base адрес приложения */
 export const inviteLink = (code, base) => `${base}?party=${code}`;
+
+/**
+ * Приглашение другу: что сделать, по шагам. Ссылка внутри слов, чтобы любой мессенджер отправил всё вместе.
+ * @param {string} code @param {string} base
+ */
+export const inviteText = (code, base) => [
+  'Зову в нашу партию!',
+  `1. Откройте ссылку: ${inviteLink(code, base)}`,
+  '2. Выберите своего героя или создайте нового.',
+  '3. Нажмите «Играю на сессии», потом «Войти».',
+  '',
+  `Приложение уже стоит на экране «Домой»? Откройте героя там: «Партия», «Меня позвали», код ${showCode(code)}.`,
+].join('\n');
