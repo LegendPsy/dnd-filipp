@@ -12,7 +12,8 @@ import { DRAKE, ECHO } from './kin.js';
 import { WIZ20 } from '../../samples/wiz20.js';
 import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
-import { fakePartyServer } from './party-fake.js';
+import { makeLearn } from '../../engine/ui/learn/host.js';
+import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
 
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
@@ -184,7 +185,10 @@ const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : S
 const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'view', kv: sessionStorage };
 // правая шторка: ?right=party — старая «Партия» (стенд); раскладка «Умений и магии» — шестерёнкой в шторке
 // лист стенда виден проверкам: герой как он сейчас — APP_SHEET.journal.hero
-/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, archive: q.has('archive'), right: q.get('right') || 'magic' });
+const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
+// «Обучение» по «?», как в приложении; после урока лист возвращается с тем же героем
+const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: /** @type {any} */ (window).APP_SHEET.journal, tab: t }) });
+show();
 document.documentElement.dataset.ready = '1';
 
 /** Большая сумка (тред «Предметы», 2026-12-18): волшебник 20 уровня с 37 вещами, под рукой два зелья, свиток и болты. */

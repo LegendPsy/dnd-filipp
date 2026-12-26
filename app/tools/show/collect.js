@@ -114,7 +114,8 @@ export function collect(o) {
 
 /** Стили, которые приложение дописывает само, пока работает (значки запасов). Выполняется в странице. @returns {string[]} */
 export function ownRules() {
-  return [...document.styleSheets].filter((s) => !s.href && !/animation-duration:\s*1ms/.test(s.ownerNode?.textContent || '')).flatMap((s) => [...s.cssRules].map((r) => r.cssText));
+  return [...document.styleSheets].filter((s) => !s.href && !/animation-duration:\s*1ms/.test(s.ownerNode?.textContent || '')).flatMap((s) => [...s.cssRules].map((r) => r.cssText))
+    .filter((t) => !t.includes('data-roll-at')); // «число ещё в окне броска»: правило на миг, на витрине оно спрятало бы готовый итог
 }
 
 /** Нажимаемое верхнего слоя: [класс, вид плитки, слова]. Номер в списке подходит для tapPoint. Выполняется в странице. */

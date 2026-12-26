@@ -44,7 +44,7 @@ export function acWhy(s) {
  * @property {() => void} [onAc]
  * @property {TopHp | null} [hp] хиты; null — ранить нельзя, вместо полосы строка noHp
  * @property {string} [noHp]
- * @property {() => void} help справка «?»
+ * @property {() => void} help справка этой вкладки, её открывает «?»
  * @property {HTMLElement | null} [plus] знак нового уровня: в начале строки под хитами (место обвёл Алексей 2026-12-24)
  * @property {HTMLElement | null} [mark] малый знак рядом с именем (снять облик): место от 44 точек, рисует хозяин описания
  */
@@ -60,8 +60,9 @@ export function acWhy(s) {
 export function sheetTop(ctx, v) {
   const top = el('div', 'hero-top ch-top' + (v.cls ? ` ${v.cls}` : '') + (v.hp ? '' : ' no-hp') + (v.mark ? ' has-mark' : ''));
   const pic = v.pic;
-  const help = btn('ft-ic ft-help', v.help);
-  help.setAttribute('aria-label', 'Справка');
+  // «?»: «Обучение», первой строкой в нём справка этой вкладки; внутри урока и в пробном листе сразу справка (Алексей 2026-12-26)
+  const help = btn('ft-ic ft-help', () => (ctx.learn ? ctx.learn.open(ctx, v.help) : v.help()));
+  help.setAttribute('aria-label', ctx.learn ? 'Обучение и справка' : 'Справка');
   help.append(el('b', '', '?'));
   // шестерёнка «Настройки» слева сверху (Алексей 2026-12-14): шторка настроек
   const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
@@ -230,7 +231,8 @@ export function settingsSheet(ctx) {
     body: (/** @type {HTMLElement} */ box) => {
       const who = ctx.hero.who || {};
       const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-      box.append(hero, rollBlock(), diceBlock(), sideBlock());
+      box.append(hero);
+      box.append(rollBlock(), diceBlock(), sideBlock());
       if (ctx.setCoins && !wide()) box.append(tabsBlock(ctx));
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;

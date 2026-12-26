@@ -108,7 +108,12 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: absolute; }
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > .p2 { display: contents; }
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > .p2 > .p2-now { order: 9; }
-.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .p2-top { overflow: visible; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .p2-top { flex: none; overflow: visible; }
+/* страница крутится целиком, а «+ Запись» и нижний ряд героя остаются под рукой */
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] :is(.p2-now, .rl-nav) { position: sticky; z-index: 2; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .p2-now { bottom: 0; z-index: 3; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .rl-nav { bottom: 58px; padding: 0; }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .rl-nav::before { content: ''; position: absolute; inset: -10px -14px -66px; z-index: -1; background: linear-gradient(transparent, rgb(var(--s-night-23)) 10px); }
 .sheet[data-wide='desk'] > .sheet-pane[data-tab='char'] { padding-top: 14px; }
 
 /* ── новый уровень: на месте описаний, лист рядом остаётся виден ── */

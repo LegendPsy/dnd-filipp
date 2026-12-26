@@ -91,14 +91,22 @@ for (const phone of PHONES) {
   });
 }
 
-test('лист: широкий экран — вкладки сбоку с подписями, без прокрутки', async () => {
+test('лист: широкий экран — вкладки сбоку с подписями, до всего можно докрутить', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(url);
   await waitReady(page);
   await page.waitForSelector('.p2-pas');
-  assert.deepEqual(await overflow(page), []);
+  // «Персонаж» с «Отыгрышем» на обычном мониторе — одна страница, она крутится целиком (как .p2-top на низком телефоне)
+  assert.deepEqual((await overflow(page)).filter((x) => !/^sheet-pane {2}ширина (\d+)\/\1 /.test(x)), []);
+  /** Не закрыто ли и видно ли целиком. @param {string} sel */
+  const seen = (sel) => page.locator(sel).last().evaluate((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.bottom - 4); return !!t && (e.contains(t) || t.contains(e)); });
+  for (const sel of ['.p2-def[data-def="Сопротивление"]', '.rl-notes']) {
+    await page.locator(sel).last().evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    assert.ok(await seen(sel), `${sel}: можно докрутить, ничем не закрыто`);
+    assert.ok(await seen('.p2-now .foot-b:visible') && await seen('.rl-add'), 'нижний ряд и «+ Запись» остаются на месте');
+  }
   const tab = await page.$eval('.tab', (e) => ({ right: e.getBoundingClientRect().right, label: getComputedStyle(/** @type {Element} */ (e.querySelector('.tab-n'))).display }));
   assert.ok(tab.right < 100, 'вкладки сбоку, у левого края');
   assert.notEqual(tab.label, 'none', 'подписи видны');
