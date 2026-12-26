@@ -27,16 +27,10 @@ html:root body .mode-sw-k.is-dis ~ .mode-sw-b.is-on { color: var(--dis-ink); }
 html:root body .is-rows .mode-sw-b { font-size: 13.5px; }
 html:root body .is-tight .mode-sw-b { padding: 2px 3px; font-size: 12.5px; letter-spacing: -.01em; }
 html:root body .is-tight .mode-sw-b.is-long { padding: 2px 0; font-size: 11.5px; letter-spacing: -.02em; }
-/* у героя есть защита к этому виду урона: ½, 0, ×2 */
-.mode-sw-b[data-def] > .mode-sw-n::after { content: ' ½'; font-size: .85em; color: var(--mk-adv); }
-.mode-sw-b[data-def='imm'] > .mode-sw-n::after { content: ' 0'; }
-.mode-sw-b[data-def='vuln'] > .mode-sw-n::after { content: ' ×2'; color: var(--mk-dis); }
 /* отмечено несколько: пластинка своя у каждой части */
 .mode-sw-r.is-many > .mode-sw-b.is-on::before { position: absolute; inset: 3px 1px; height: auto; }
 .mode-sw-b > * { position: relative; }
 .mode-sw-n:has(> .mk-g) { display: inline-flex; align-items: center; gap: 4px; }
 .mode-sw-n > .mk-g { flex: none; margin: 0; }
-.mode-sw-b[data-dmg] > .mode-sw-n { color: var(--dm); }
-.mode-sw-b[data-dmg] > .mode-sw-n > .mk-g { width: 17px; height: 17px; }
 .mode-sw-by { max-width: 100%; font: 500 11px/1.05 var(--f-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { .mode-sw-k { transition: none; } }

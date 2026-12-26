@@ -18,7 +18,7 @@ import { deedBtn, setWords } from './buttons.js';
 
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
-import { tileEl, tileOf, allDmg } from './tile.js';
+import { tileEl, tileOf, allDmg, dmgTile } from './tile.js';
 import { num } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
@@ -44,6 +44,35 @@ export function tray(id, tiles = []) {
   const t = markPlace(el('div', 'pk-tray ft-new'), id);
   t.append(...tiles);
   return t;
+}
+
+/**
+ * Вид урона прямо в окне («Хиты», сущность дрейка, сопротивления цели): все виды плитками со знаком и цветом, отмеченный —
+ * с галочкой (Алексей 2026-12-26: «не видно никаких разделителей»). Что отмечено, помнит сама деталь.
+ * @param {string[]} kinds @param {{label: string, on?: string[], many?: boolean, keep?: boolean, gist?: (t: string) => string, set: (t: string, on: boolean) => void}} o
+ *   many — отметить можно несколько; keep — повторное нажатие не снимает (выбор обязателен)
+ */
+export function dmgPicks(kinds, o) {
+  const have = new Set(o.on || []);
+  /** @type {Map<string, HTMLElement>} */
+  const all = new Map(kinds.map((t) => [t, dmgTile(t, () => {
+    const was = have.has(t);
+    if (was && o.keep) return;
+    if (!o.many) have.clear();
+    if (was) have.delete(t); else have.add(t);
+    show();
+    o.set(t, !was);
+  }, o.gist?.(t) || '')]));
+  const show = () => { for (const [t, b] of all) setPicked(b, have.has(t)); };
+  for (const [t, b] of all) b.dataset.dmg = t;
+  show();
+  const box = tray('dmg.pick', [...all.values()]);
+  box.classList.add('is-dmg-picks');
+  // выбор — часть листа, в полосу дел шторки не поднимается (drawer.js STAY)
+  box.dataset.stay = '';
+  box.setAttribute('role', 'group');
+  box.setAttribute('aria-label', o.label);
+  return settle(box);
 }
 
 /**

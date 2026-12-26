@@ -169,7 +169,7 @@ test('Дрейк: призыв на вкладке, имя, шторки «Вы 
   const s = await open(drakeHero(), 'summon');
   await s.tap('.drake-call .use-btn');
   assert.match(await s.vis('.drake-call .ft-note').innerText(), /Выберите сущность/);
-  await s.tap('.drake-call .mode-sw-b[data-mode="cold"]');
+  await s.tap('.drake-call .ft-card[data-dmg="cold"]');
   await s.narrow();
   await s.tap('.drake-call .use-btn');
   assert.equal(await s.shown('.sm2-pic[data-ess="cold"]'), 1);
