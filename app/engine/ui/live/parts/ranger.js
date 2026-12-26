@@ -644,16 +644,16 @@ export const writhingTide = (w) => {
 export const kindOf = (opts) => { const s = JSON.stringify(opts?.pick || opts || ''); return Object.keys(DRAKE).find((k) => s.includes(`-${k}`)) || 'fire'; };
 /** @type {Way} */
 export const callDrake = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, C = DRAKE[kindOf(w.opts)], f = me.x > v.x ? -1 : 1, s = 32 * k, UP = 260, ROCK = [420, 560, 680], BURST = 800, WING = 940, PUFF = [1060, 1290], GO = 1360, END = 1660, low = me.t < s * 2.1, y0 = low ? me.t + me.h + s * 1.9 : me.t + 1; // над строкой у самого края места нет: вылупляется под ней
+  const { S, F, hi: g, me, view: v, k } = w, C = DRAKE[kindOf(w.opts)], f = me.x > v.x ? -1 : 1, s = 32 * k, UP = 260, ROCK = [420, 560, 680], BURST = 800, WING = 940, PUFF = [1060, 1290], GO = 1360, END = 1660, pic = me.h > me.w * .6, low = !pic && me.t < s * 2.1, y0 = pic ? me.t + me.h * .88 : low ? me.t + me.h + s * 1.9 : me.t + 1; // pic: прямо в портрете дрейка; low: над строкой у самого края места нет, вылупляется под ней
   let burst = false;
   return { ms: END - 40, begin() { ride(w, me.el, 0, END, (t) => { const q = both(part(t, 80, UP)) * (1 - both(part(t, GO, GO + 160))), r = ROCK.reduce((a, b) => a + hump(t, b - 60, b + 60), 0), b = hump(t, BURST, BURST + 160), l = hump(t, GO + 100, END - 60); return { transform: `translateY(${(4 * q + 2.5 * r + 5 * b + 3 * l).toFixed(1)}px) rotate(${(ROCK.reduce((a, z, i) => a + hump(t, z - 60, z + 60) * (i % 2 ? 2 : -2), 0)).toFixed(2)}deg)` }; }, 70); }, step(t) {
     const q = out(part(t, 0, UP), 1.8), e = s * .78, rock = ROCK.reduce((a, b, i) => a + hump(t, b - 70, b + 70) * (i % 2 ? .3 : -.3) * (1 + i * .2), 0), crack = clamp(part(t, ROCK[0], ROCK[0] + 60) * .3 + part(t, ROCK[1], ROCK[1] + 60) * .35 + part(t, ROCK[2], ROCK[2] + 60) * .35);
-    if (t < BURST) { const d = () => egg(g, me.x + rock * 22 * k, mix(low ? me.t - e : me.t + me.h + e, y0 - e * .56, q), e, C, crack, rock); if (q < 1) behind(w, g, me, d); else d(); }
+    if (t < BURST) { const d = () => egg(g, me.x + rock * 22 * k, mix(low ? me.t - e : me.t + me.h + e, y0 - e * .56, q), e, C, crack, rock); if (pic) inside(g, me, d); else if (q < 1) behind(w, g, me, d); else d(); }
     if (!burst && t >= BURST) { burst = true; shove(S, me, { push: 8, far: 120, list: rest(w) }); for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), z = rnd(80, 360); F.shard(me.x + rnd(-.5, .5) * e, y0 - e * rnd(.2, 1.2), Math.cos(a) * z, Math.sin(a) * z, rnd(3, 7.5) * k, [C[1], C[0], '#fff6dc'], { vz: rnd(60, 260), life: rnd(.45, .9) }); } }
     if (t < BURST || t > END - 60) return;
     const grow = out(part(t, BURST, BURST + 150), 2), wing = both(part(t, WING - 60, WING + 100)) * (1 - .55 * both(part(t, WING + 160, PUFF[0]))) + .3 * Math.max(0, Math.sin(t / 60)) * hump(t, WING, PUFF[0]), jaw = both(part(t, PUFF[0] - 70, PUFF[0])) * (1 - both(part(t, PUFF[1], PUFF[1] + 60))), go = part(t, GO, END - 60), hop = Math.sin(Math.min(1, go * 1.2) * Math.PI) * 28 * k; let mouth = /** @type {P} */ ([me.x, y0]);
     const d = () => { mouth = drake(g, me.x - f * 8 * k + f * go * 18 * k, y0 - hop + inn(go, 2) * (me.h + s * 2.2) * (low ? -1 : 1), s * mix(.55, 1, grow), C, { f, wing: Math.max(wing, .9 * hump(t, GO, END - 80)), jaw, look: .9 * hump(t, PUFF[0] - 160, PUFF[1] + 120), wag: t / 110 }); };
-    if (go < .4) d(); else behind(w, g, me, () => { g.beginPath(); g.rect(0, low ? me.t + me.h * .5 : 0, S.w, low ? S.h : me.t + me.h * .5); g.clip(); d(); });
+    if (go < (pic ? .1 : .4)) d(); else if (pic) inside(g, me, d); else behind(w, g, me, () => { g.beginPath(); g.rect(0, low ? me.t + me.h * .5 : 0, S.w, low ? S.h : me.t + me.h * .5); g.clip(); d(); });
     // первое дыхание: робкое, но своё
     if (jaw > .4) for (let i = times(2.2); i--;) F.puff(C[3], mouth[0], mouth[1], f * rnd(110, 260), rnd(-150, -40), 4 * k, rnd(11, 19) * k, rnd(.26, .44), { add: C[3] === 'fire' || C[3] === 'elec', a: .9 });
   } };

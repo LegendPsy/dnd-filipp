@@ -30,8 +30,9 @@ export const deed = {
     const h = holdParts(app, was, PARTS);
     return { drop: h.drop, go: () => {
       const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = host && tileFor(host, id);
+      // призванный уже на листе (дрейк: приложение само открыло «Призванных»): сцена играет в его портрете;
       // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит
-      const tile = own || (host && PART_WAYS[d.id] ? nowRow(app) : null);
+      const tile = own || (host && PART_WAYS[d.id] ? seen(app, '.sm2-pic') || nowRow(app) : null);
       if (!host || !tile || (own && !pressed(app, [id]))) { h.drop(); return; }
       const S = stage(app, { end: h.drop }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
       // строка «Действует» меняется в тот же миг, что и плитка
