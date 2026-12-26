@@ -11,6 +11,7 @@ import { openRight, bookLine } from '../helpers/magic.js';
 import { PHONES } from '../helpers/phones.js';
 import { standInBundle, walk } from '../rules/helpers.js';
 import { hero } from '../rules/final-kit.js';
+import { WIZ20 } from '../../samples/wiz20.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -106,4 +107,27 @@ test('«Каким навыком овладеть?» (Знание веков):
   assert.equal(act[0].opts.way, 'stealth');
   assert.deepEqual(errors, []);
   await done();
+});
+
+test('вид урона выбирают плитками со знаком и цветом вида: вопрос «Цветного шарика» и части в «Хитах»', async () => {
+  const state = { ...WIZ20.state, prep: { ...WIZ20.state.prep, wizard: ['chromatic-orb', ...WIZ20.state.prep.wizard.slice(0, -1)] } };
+  const { page, errors, done } = await open('tab=fight', { ...WIZ20, state });
+  await openRight(page);
+  await page.locator('.mg2 .ft-card', { hasText: 'Цветной шарик' }).first().click();
+  await page.locator('.drawer .use-btn:visible, .drawer .go:visible').first().click();
+  await page.locator('.app-notice.is-on button', { hasText: /^I круг/ }).first().click();
+  await page.getByRole('button', { name: /Мастер разрешил/ }).click();
+  await page.getByRole('button', { name: 'Попал', exact: true }).click();
+  await page.locator('.app-notice.is-on .ft-card.is-dmg').first().waitFor();
+  assert.deepEqual(await page.locator('.app-notice.is-on .ft-card.is-dmg').evaluateAll((l) => l.map((b) => /** @type {HTMLElement} */ (b).dataset.id)), ['acid', 'cold', 'fire', 'elec', 'poi', 'snd']);
+  await page.locator('.app-notice.is-on .ft-card[data-id="cold"]').click();
+  await page.locator('.drawer', { hasText: 'Назовите урон мастеру' }).waitFor();
+  assert.deepEqual(errors, []);
+  await done();
+
+  const hp = await open('tab=fight', WIZ20);
+  await hp.page.locator('.vit-hp').click();
+  const word = (/** @type {string} */ t) => hp.page.locator(`.drawer [data-modes="dmg"] [data-dmg="${t}"] .mode-sw-n`).evaluate((e) => getComputedStyle(e).color);
+  assert.notEqual(await word('fire'), await word('cold'), 'у видов урона свой цвет');
+  await hp.done();
 });
