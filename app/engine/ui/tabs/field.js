@@ -15,7 +15,7 @@ import { dice } from './bag.js';
 import { el, btn, say } from './parts.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { AB_SAVE, COST_WORDS, askNeed, costSign, dmgWord, noLine, numField } from './fight.js';
-import { dmgPart } from '../marks.js';
+import { dmgPicks } from '../picks.js';
 import { atkName } from '../astral.js';
 import { deedBtn, softBtn } from '../kit.js';
 import { textField } from '../fields.js';
@@ -242,7 +242,7 @@ function foeSheet(ctx, id, note) {
       box.append(modeSwitch(Object.entries(CREATURE_TYPES).map(([k, v]) => ({ v: k, n: v, data: { kind: k } })), f.kind, (k) => play({ t: 'foe.set', foe: f.id, kind: k || '' }, k ? `Вид: ${CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (k)].toLowerCase()}.` : 'Вид снят.'), { label: 'Вид существа', hide: true, off: true, key: 'kind', cols: 3 }));
       // сопротивления
       box.append(el('h3', 'ft-h3', 'Сопротивление урону'));
-      box.append(manySwitch(Object.entries(DAMAGE).map(([k, v]) => ({ ...dmgPart(k, v), on: (f.res || []).includes(k) })), (k, yes) => play({ t: 'foe.set', foe: f.id, res: yes ? [...(f.res || []), k] : (f.res || []).filter((/** @type {string} */ x) => x !== k) }, yes ? `Сопротивление: ${DAMAGE[/** @type {keyof typeof DAMAGE} */ (k)].toLowerCase()}.` : 'Сопротивление снято.'), { label: 'Сопротивление урону', hide: true, key: 'res', cols: 3 }));
+      box.append(dmgPicks(Object.keys(DAMAGE), { label: 'Сопротивление урону', many: true, on: f.res || [], set: (k, yes) => play({ t: 'foe.set', foe: f.id, res: yes ? [...(f.res || []), k] : (f.res || []).filter((/** @type {string} */ x) => x !== k) }, yes ? `Сопротивление: ${DAMAGE[/** @type {keyof typeof DAMAGE} */ (k)].toLowerCase()}.` : 'Сопротивление снято.') }));
       // имя
       const name = el('label', 'ft-name');
       name.append(el('span', 'tk-field-n', 'Имя цели'));

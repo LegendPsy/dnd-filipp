@@ -109,7 +109,7 @@ test('«Каким навыком овладеть?» (Знание веков):
   await done();
 });
 
-test('вид урона выбирают плитками со знаком и цветом вида: вопрос «Цветного шарика» и части в «Хитах»', async () => {
+test('вид урона выбирают плитками со знаком и цветом вида: вопрос «Цветного шарика» и все виды в «Хитах»', async () => {
   const state = { ...WIZ20.state, prep: { ...WIZ20.state.prep, wizard: ['chromatic-orb', ...WIZ20.state.prep.wizard.slice(0, -1)] } };
   const { page, errors, done } = await open('tab=fight', { ...WIZ20, state });
   await openRight(page);
@@ -127,7 +127,12 @@ test('вид урона выбирают плитками со знаком и �
 
   const hp = await open('tab=fight', WIZ20);
   await hp.page.locator('.vit-hp').click();
-  const word = (/** @type {string} */ t) => hp.page.locator(`.drawer [data-modes="dmg"] [data-dmg="${t}"] .mode-sw-n`).evaluate((e) => getComputedStyle(e).color);
-  assert.notEqual(await word('fire'), await word('cold'), 'у видов урона свой цвет');
+  assert.equal(await hp.page.locator('.drawer .is-dmg-picks .ft-card.is-dmg').count(), 13);
+  const fire = hp.page.locator('.drawer .ft-card[data-dmg="fire"]');
+  await fire.click();
+  assert.equal(await fire.getAttribute('aria-pressed'), 'true');
+  await fire.click();
+  assert.equal(await fire.getAttribute('aria-pressed'), 'false', 'повторное нажатие снимает выбор');
+  assert.deepEqual(hp.errors, []);
   await hp.done();
 });

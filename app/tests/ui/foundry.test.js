@@ -118,9 +118,9 @@ test('бой: «Де/бафф» Благословение и урон огнё�
   await closedItself(page);
   await page.waitForTimeout(350);
   await page.locator('.vit-hp').click();
-  await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').click();
+  await page.locator('.drawer .ft-card[data-dmg="fire"]').click();
   assert.match(await page.locator('.drawer .ft-def').innerText(), /Сопротивление к виду «огонь» \(Адское сопротивление\): урон вдвое меньше/);
-  assert.equal(await page.locator('.drawer .mode-sw-b[data-dmg="fire"]').getAttribute('data-def'), 'res');
+  assert.equal(await page.locator('.drawer .ft-card[data-dmg="fire"]').getAttribute('data-def'), 'res');
   await page.locator('.drawer .fld-num').fill('11');
   await page.screenshot({ path: join(OUT_DIR, 'foundry-hurt.png') });
   await page.locator('.drawer .go', { hasText: 'Записать урон' }).click();

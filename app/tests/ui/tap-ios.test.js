@@ -148,7 +148,7 @@ test('окна псионики, стихий, безделушек, астра�
     [echoHero(20), ['.ft-card[data-act="manifest-echo"]', '.use-btn', '.vit-hp'], 2],
     [wardHero(), ['.ward-seal'], 10],
     [wardHero(), ['.ward-seal', '.drawer button:has-text("укрыть его")'], 2],
-    [drakeHero(), ['.mode-sw-b[data-mode="fire"]', '.use-btn', '.sm2-head .ch-who'], 2, 'summon'],
+    [drakeHero(), ['.ft-card[data-dmg="fire"]', '.use-btn', '.sm2-head .ch-who'], 2, 'summon'],
   ];
   for (const [hero, steps, least, tab = 'fight'] of windows) {
     const { ctx, page, errors } = await open(tab, hero);
