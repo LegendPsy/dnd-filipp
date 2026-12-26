@@ -126,7 +126,8 @@ export function beatsOf(a, n, rules, spell = false) {
   // попал, и на цели осталось: это видно в самом броске, плитка героя не включается
   else if (spell && rolls && a.eff?.hit) { /* играет бросок */ }
   else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
-  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', tileNow(ids)]);
+  // включается самим ударом (защитный росчерк): удар и показывает, что включилось
+  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
   if (rolls) b.push(['roll', a.atk || a.hit !== undefined ? rollNow(ids) : rollOr(a.dmg)]);
   if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
@@ -139,10 +140,12 @@ export function beatsOf(a, n, rules, spell = false) {
   if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);
   if (HOOK_RE.test(h) || a.redo || a.advReroll) b.push(['change', changeNow(a.id, 're')]);
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
-  if (HOOK_LESS.test(h) || a.less) b.push(['less', 'none']);
+  // кубик только считает (острое словцо, таблица историй): своя сцена играет на плитке, когда окно броска закрылось
+  const told = !!a.roll && tileNow(ids) === 'own';
+  if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : 'none']);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) ? 'own' : 'none']);
   if (HOOK_THING.test(h)) b.push(['thing', 'common']);
-  if (a.table) b.push(['table', liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
+  if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
   if (a.alter || a.eff?.alter) b.push(['alter', 'none']);
   if (!b.length || (a.cost === 'auto' && !b.some(([x]) => x === 'auto' || x === 'roll'))) b.push(a.cost === 'auto' ? ['auto', 'none'] : ['use', tileNow(ids)]);
   return b;

@@ -139,3 +139,6 @@ export const wildHero = (n = 6) => hero('f-wild', 'Варвар', [15, 14, 13, 8
 /** Бард Коллегии шёпотов. @returns {any} */
 export const shadeHero = (n = 6) => hero('f-shade', 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, 'whispers', 2), { hp: { cur: 40, temp: 0 } },
   [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);
+/** Бард любой коллегии: на нём сцены, материалы и броски части 3.5. @param {number} n @param {string} sub */
+export const bardHero = (n, sub) => hero(`f-bard-${sub}`, 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, sub, 2), { hp: { cur: 40, temp: 0 } },
+  [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);
