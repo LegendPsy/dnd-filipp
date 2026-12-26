@@ -1,0 +1,53 @@
+{
+ "n": 6,
+ "device": "android",
+ "notes": [],
+ "ok": true,
+ "res": [
+  {
+   "cmd": "js document.title",
+   "out": "\"Лист героя\"",
+   "ms": 2
+  },
+  {
+   "cmd": "sys input tap 890 1462",
+   "out": "",
+   "ms": 18
+  },
+  {
+   "cmd": "wait 6000",
+   "out": "подождал 6000",
+   "ms": 6006
+  },
+  {
+   "cmd": "shot",
+   "out": "снимок 007",
+   "ms": 1596
+  },
+  {
+   "cmd": "ui",
+   "out": "206,576  TextView: Chrome\n206,614  TextView: Нажмите на виджет и удерживайте его, чтобы переместить в нужное место \n206,769  TextView: Герой\n206,788  TextView: 1 x 1\n130,858  Button: Отмена\n291,858  Button: Добавить на главный экран",
+   "ms": 2048
+  },
+  {
+   "cmd": "key home",
+   "out": "клавиша home",
+   "ms": 602
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1504
+  },
+  {
+   "cmd": "shot",
+   "out": "снимок 008",
+   "ms": 1918
+  },
+  {
+   "cmd": "sys timeout 15 uiautomator dump /sdcard/ui.xml; grep -o 'content-desc=\"[^\"]*\"' /sdcard/ui.xml | sort -u | head -40",
+   "out": "UI hierchary dumped to: /sdcard/ui.xml\ncontent-desc=\"\"\ncontent-desc=\"Chrome\"\ncontent-desc=\"Gmail\"\ncontent-desc=\"Google Объектив\"\ncontent-desc=\"Google: поиск\"\ncontent-desc=\"YouTube\"\ncontent-desc=\"Главный экран\"\ncontent-desc=\"Голосовой поиск\"\ncontent-desc=\"Приложение Google\"\ncontent-desc=\"Рекомендуемое приложение: Gmail\"\ncontent-desc=\"Самое главное\"\ncontent-desc=\"Сб, 26 дек.\"\ncontent-desc=\"Сообщения\"\ncontent-desc=\"Телефон\"\ncontent-desc=\"Фото\"\n",
+   "ms": 2975
+  }
+ ]
+}
