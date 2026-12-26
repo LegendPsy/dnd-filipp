@@ -26,4 +26,4 @@ html:root body .foot-row > .foot-b.has-on { padding: 2px 0; }
 /* наверху «Боя» и «Призванных»: в рост ряда */
 html:root body .ft-top3 > .foot-b { height: auto; align-self: stretch; }
 /* состояние мешает шагу: ровная рамка, как у нынешнего отказа (refuse.js) */
-.sheet[data-blocker="cond"] .foot-cond { outline: 2px solid var(--c-warn, #e78a5f); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, #e78a5f) 55%, transparent); }
+.sheet[data-blocker="cond"] .foot-cond { outline: 2px solid var(--c-warn, rgb(var(--l-amber-72))); outline-offset: 2px; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--c-warn, rgb(var(--g-amber-72))) 55%, transparent); }

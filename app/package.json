@@ -12,6 +12,7 @@
     "serve": "node tools/serve.js",
     "perf": "node tools/perf.js",
     "frames": "node tools/frames.js",
+    "show": "node tools/show/build.js",
     "check": "npm run stamp && npm run types && npm test"
   },
   "devDependencies": {

@@ -12,7 +12,7 @@
 .lv-m-n { font: 600 19px/1 var(--f-num); fill: var(--c-accent); }
 .lv-m-n.is-2 { font-size: 17px; }
 .is-won .lv-m-g { opacity: 1; }
-.is-won .lv-m-n { fill: #3a2410; }
+.is-won .lv-m-n { fill: rgb(var(--t-bark-28)); }
 
 /* знак в шапке «Персонажа»: первым в строке под хитами, сразу за ним «14 уровень». Зона пальца — вся высота строки (44 точки:
    знак 40 и 4 сверху; больше нельзя, шапка со знаком и без него должна быть одной высоты) */
@@ -20,7 +20,7 @@
   appearance: none; flex: none; display: grid; place-items: center; width: 48px; min-width: 0; min-height: 44px; margin: 0 4px 0 0; padding: 4px 0 0;
   border: 0; border-radius: 12px; background: none; box-shadow: none;
 }
-.hero-top .lv-plus .lv-m { filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, .65)); }
+.hero-top .lv-plus .lv-m { filter: drop-shadow(0 1.5px 2px rgba(var(--g-black), .65)); }
 
 /* ── ОКНО ── */
 .lv-layer { position: absolute; inset: 0; z-index: 19; overflow: hidden; }
@@ -29,7 +29,7 @@
 .lv {
   position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; color: var(--c-ink);
   overflow: hidden;
-  background: radial-gradient(110% 34% at 78% 0%, rgba(243, 217, 164, .1), transparent 72%), linear-gradient(180deg, #282330, #1a1721);
+  background: var(--m-level);
 }
 .lv > * { min-width: 0; }
 
@@ -40,11 +40,11 @@
 .lv-way > .lv-to { appearance: none; flex: none; width: 48px; height: 48px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; opacity: 1; }
 .lv-to .lv-m { width: 48px; height: 48px; }
 /* пока не всё выбрано, камень нового уровня спит: число и стрелка темнее */
-.lv-to .lv-m-n { fill: #a8977a; transition: fill .2s ease; }
+.lv-to .lv-m-n { fill: rgb(var(--t-sand-68)); transition: fill .2s ease; }
 .lv-to .lv-m-up { opacity: .45; transition: opacity .2s ease; }
-.lv-to.is-lit .lv-m-n { fill: #ffe9b8; }
+.lv-to.is-lit .lv-m-n { fill: rgb(var(--t-gold-94)); }
 .lv-to.is-lit .lv-m-up { opacity: 1; }
-.lv-to.is-won .lv-m-n { fill: #3a2410; transition-duration: .07s; }
+.lv-to.is-won .lv-m-n { fill: rgb(var(--t-bark-28)); transition-duration: .07s; }
 
 /* название шага и откуда этот выбор */
 .lv-title { flex: none; padding: 5px calc(var(--safe-r) + 14px) 7px calc(var(--safe-l) + 14px); }
@@ -94,7 +94,7 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
 .lv-fix { justify-self: start; }
 
 /* длинный список заклинаний: круги под рукой */
-.lv-jump { position: sticky; top: -2px; z-index: 3; display: flex; gap: 5px; margin: 0 -13px -9px; padding: 2px 13px 7px; background: linear-gradient(180deg, #221e2b 78%, transparent); }
+.lv-jump { position: sticky; top: -2px; z-index: 3; display: flex; gap: 5px; margin: 0 -13px -9px; padding: 2px 13px 7px; background: var(--m-level-jump); }
 /* кругов много: ряд едет вбок, лупа на месте */
 .lv-jump-rail { flex: 1; min-width: 0; overflow-x: auto; border-radius: 14px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .lv-jump-rail::-webkit-scrollbar { display: none; }
@@ -102,7 +102,7 @@ html:root body .lv-cell.is-wide { grid-column: 1 / -1; min-height: 44px; padding
 .lv-jump-rail.is-long.is-end { -webkit-mask-image: none; mask-image: none; }
 .lv-jump-rail > .mode-sw { margin: 0; min-width: calc(var(--many) * 44px + 6px); }
 .sheet .lv-jump-rail .mode-sw-b { padding: 0; font: 600 15px/1 var(--f-num); }
-.sheet .lv-jump-q { appearance: none; flex: none; display: grid; place-items: center; width: 48px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); color: var(--c-accent); }
+.sheet .lv-jump-q { appearance: none; flex: none; display: grid; place-items: center; width: 48px; height: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 14px; background: var(--groove-bg, rgba(var(--s-black), .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5)); color: var(--c-accent); }
 .lv-jump-q > span { display: grid; place-items: center; }
 /* поиск встаёт на место кругов, лупа становится крестиком */
 html:root body .lv-jump > .fld-find { display: none; }
@@ -121,7 +121,7 @@ html:root body .lv-ab.is-full { opacity: .5; }
 /* ── НИЗ: что выбрано, что это, что дальше ── */
 .lv-dock {
   flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 9px calc(var(--safe-r) + 13px) calc(var(--safe-b) + 11px) calc(var(--safe-l) + 13px);
-  border-top: 1px solid rgba(243, 217, 164, .2); background: linear-gradient(180deg, rgba(0, 0, 0, .2), rgba(0, 0, 0, .1));
+  border-top: 1px solid rgba(var(--l-gold), .2); background: var(--m-level-dock);
 }
 .lv-acts { display: flex; gap: 8px; }
 /* «Взять N уровень» здесь и в «Пути героя» (.pt-acts) — одна кнопка: высота общая, .go (cards.css) */
@@ -146,17 +146,17 @@ html:root body .lv-ab.is-full { opacity: .5; }
 
 /* два очка характеристик: ромбы лежат, пока не розданы */
 .lv-gems { display: flex; align-items: center; gap: 9px; min-height: 22px; font: 500 14px/1.2 var(--f-text); color: var(--c-ink); }
-.lv-gem { flex: none; width: 13px; height: 13px; margin: 0 -1px 0 3px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid #ffe9b8; border-radius: 2px; background: linear-gradient(135deg, #fff1c9, #d9a552); box-shadow: 0 1px 2px rgba(0, 0, 0, .5); transition: background-color .15s ease; }
-.lv-gem.is-spent { background: rgba(0, 0, 0, .35); border-color: rgba(243, 217, 164, .4); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6); }
+.lv-gem { flex: none; width: 13px; height: 13px; margin: 0 -1px 0 3px; box-sizing: border-box; transform: rotate(45deg); border: 1px solid rgb(var(--l-gold-94)); border-radius: 2px; background: var(--m-level-gem); box-shadow: 0 1px 2px rgba(var(--g-black), .5); transition: background-color .15s ease; }
+.lv-gem.is-spent { background: rgba(var(--s-black), .35); border-color: rgba(var(--l-gold), .4); box-shadow: inset 0 1px 2px rgba(var(--g-black), .6); }
 .lv-gem + .lv-gem { margin-right: 5px; }
 .lv-chips { height: 76px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px; overflow: hidden; }
-.lv-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border: 1px solid var(--c-line); border-radius: 999px; background: rgba(255, 255, 255, .04); font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink); }
+.lv-chip { display: inline-flex; align-items: baseline; gap: 5px; padding: 4px 9px; border: 1px solid var(--c-line); border-radius: 999px; background: rgba(var(--s-white), .04); font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink); }
 .lv-chip .num-step { font: 600 13.5px/1 var(--f-num); }
 .lv-chips-h { font: 400 13.5px/1.34 var(--f-text); color: var(--c-ink-soft); }
 
 /* хиты */
 .lv-hp { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; min-height: 22px; }
-.lv-hp-i { align-self: center; width: 20px; height: 20px; color: #e8806c; fill: rgba(232, 128, 108, .3); }
+.lv-hp-i { align-self: center; width: 20px; height: 20px; color: rgb(var(--t-red-71)); fill: rgba(var(--t-red-71), .3); }
 .lv-hp-n { font: 600 15px/1.2 var(--f-text); }
 .lv-hp .num-step { font: 600 20px/1 var(--f-num); }
 .lv-hp-w { margin-left: auto; font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
@@ -176,10 +176,10 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .lv-rim { left: 0; top: 0; z-index: 3; width: 1px; height: 1px; overflow: visible; }
 .lv-splash { inset: 0; z-index: 5; width: 100%; height: 100%; }
 /* капля золота: растёт и тянется от головы назад */
-.lv-bead { left: 0; z-index: 4; width: 24px; height: 10px; margin: -5px 0 0 -22px; transform-origin: 92% 50%; filter: drop-shadow(0 0 4px rgba(255, 216, 140, .6)); }
+.lv-bead { left: 0; z-index: 4; width: 24px; height: 10px; margin: -5px 0 0 -22px; transform-origin: 92% 50%; filter: drop-shadow(0 0 4px rgba(var(--g-gold-90), .6)); }
 .lv-bead svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .lv-fly { z-index: 23; }
-.lv-fly .lv-m { width: 100%; height: 100%; filter: drop-shadow(0 6px 7px rgba(0, 0, 0, .45)); }
+.lv-fly .lv-m { width: 100%; height: 100%; filter: drop-shadow(0 6px 7px rgba(var(--g-black), .45)); }
 .sheet .lv-go-tile { z-index: 4; display: block; padding: 0; background: none; box-shadow: none; }
 .lv-go-tile > .ft-card { width: 100%; }
 .lv-layer.is-taking .lv { pointer-events: none; }
@@ -195,7 +195,7 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .pt-row + .pt-row::after { content: ''; position: absolute; left: 49px; right: 0; top: 0; height: 1px; background: var(--c-line); }
 /* золотая жила через все ступени: у верхней начинается от ромба, у нижней им кончается */
 .pt-m { position: relative; align-self: stretch; display: grid; place-items: center; }
-.pt-m::before { content: ''; position: absolute; left: calc(50% - 2px); top: -5px; bottom: -5px; width: 4px; background: linear-gradient(90deg, #ffeec4, #dca955 60%, #a87632); }
+.pt-m::before { content: ''; position: absolute; left: calc(50% - 2px); top: -5px; bottom: -5px; width: 4px; background: var(--m-path); }
 .pt-row:first-child .pt-m::before { top: 50%; }
 .pt-row:last-child .pt-m::before { bottom: 50%; }
 .pt-m .lv-m { position: relative; width: 38px; height: 38px; }
@@ -205,7 +205,7 @@ html:root body .lv-ab.is-full { opacity: .5; }
 .pt-t .pt-c { font-weight: 500; color: var(--c-accent); }
 .pt-go { font: 400 17px/1 var(--f-text); color: var(--c-ink-soft); }
 .pt-row.is-now .pt-m .lv-m-g { opacity: 1; }
-.pt-row.is-now .pt-m .lv-m-n { fill: #3a2410; }
+.pt-row.is-now .pt-m .lv-m-n { fill: rgb(var(--t-bark-28)); }
 .pt-foot { margin-top: 9px; }
 .pt-acts { display: flex; justify-content: center; gap: 8px; }
 .pt-acts > .go.go.go.go { flex: 1 1 auto; width: auto; margin: 0; }

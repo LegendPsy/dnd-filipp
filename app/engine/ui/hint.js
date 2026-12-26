@@ -140,6 +140,7 @@ export function showHint(host, at, d) {
   at.classList.add('is-hint-on');
   requestAnimationFrame(() => node.classList.add('is-in'));
 
+  const was = at.getBoundingClientRect();
   /** @param {Event} e */
   const onDown = (e) => {
     if (e.target instanceof Node && node.contains(e.target)) return;
@@ -147,7 +148,13 @@ export function showHint(host, at, d) {
     closeHint();
   };
   /** @param {Event} e */
-  const onScroll = (e) => { if (!(e.target instanceof Node) || !node.contains(e.target)) closeHint(); };
+  // Прокрутка уводит слово от подсказки, тогда она уходит. Но событие прокрутки приходит с опозданием: текст доехал, слово
+  // нажали, и только потом браузер о прокрутке сообщил. Слово не сдвинулось — подсказка остаётся.
+  const onScroll = (e) => {
+    if (e.target instanceof Node && node.contains(e.target)) return;
+    const q = at.getBoundingClientRect();
+    if (Math.abs(q.top - was.top) > 2 || Math.abs(q.left - was.left) > 2) closeHint();
+  };
   /** @param {KeyboardEvent} e */
   const onKey = (e) => { if (e.key === 'Escape') closeHint(); };
   const doc = host.ownerDocument;

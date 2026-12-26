@@ -18,8 +18,8 @@
 }
 /* палец: по высоте зона 44 точки (вверх до края, вниз до строки «Шаг N из M»), вид прежний */
 .make .mk-step::after { content: ''; position: absolute; inset: -8px 0 -6px; }
-.make .mk-step.is-done::before { background: rgba(232, 196, 126, .55); }
-.make .mk-step.is-on::before { background: var(--c-accent); box-shadow: 0 0 8px rgba(240, 190, 110, .45); }
+.make .mk-step.is-done::before { background: rgba(var(--s-gold-84), .55); }
+.make .mk-step.is-on::before { background: var(--c-accent); box-shadow: 0 0 8px rgba(var(--g-gold-83), .45); }
 .mk-step-i { font: 600 12px/1 var(--f-num); }
 .make .mk-step.is-on .mk-step-i { color: var(--c-accent); }
 .mk-step-n { display: none; font: 500 12px/1.1 var(--f-text); text-align: center; }
@@ -53,7 +53,7 @@
 .mk-scores .mk-roll { display: flex; align-items: center; gap: 4px; }
 .mk-die {
   width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center;
-  border: var(--frame-strong); background: rgba(255, 236, 200, .06);
+  border: var(--frame-strong); background: rgba(var(--s-sand-95b), .06);
   font: 600 14px/1 var(--f-num); color: var(--c-ink);
   animation: mk-land .42s cubic-bezier(.3, 1.5, .5, 1) both;
 }
@@ -108,11 +108,11 @@ html:root body .mk-top > .go { width: auto; margin: 0; padding-inline: 12px; fon
 .sheet.make:is([data-wide='land'], [data-wide='desk']) { --rail: 152px; }
 .sheet.make[data-wide='desk'] { --work: minmax(0, 1.35fr); }
 .sheet.make[data-wide] > :is(.mk-head, .mk-body, .mk-foot) { grid-column: 2; max-width: none; padding-left: 16px; padding-right: 16px; }
-.sheet.make[data-wide]::before { content: ''; grid-column: 2; grid-row: 1 / 4; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet.make[data-wide]::before { content: ''; grid-column: 2; grid-row: 1 / 4; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .sheet.make[data-wide] > .mk-head { grid-row: 1; }
 .sheet.make[data-wide] > .mk-body { grid-row: 2; }
 .sheet.make[data-wide] > .mk-foot { grid-row: 3; }
-.sheet.make[data-wide] > .mk-side { display: flex; flex-direction: column; gap: 14px; grid-column: 3; grid-row: 1 / 4; min-height: 0; max-width: none; padding: 14px 18px 18px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet.make[data-wide] > .mk-side { display: flex; flex-direction: column; gap: 14px; grid-column: 3; grid-row: 1 / 4; min-height: 0; max-width: none; padding: 14px 18px 18px; box-sizing: border-box; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .sheet.make[data-wide] > .mk-side > * { flex: none; }
 .sheet.make[data-wide] .mk-say[hidden] { display: none; }
 .sheet.make[data-wide] .pk-tray { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 5px 8px; }

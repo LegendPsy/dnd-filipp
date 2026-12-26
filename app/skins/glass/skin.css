@@ -1,242 +1,261 @@
-/* Облик «Стекло» — ОСНОВНОЙ облик приложения (решение Алексея 2026-12-12, по снимку стенда живой панели).
-   Всё рисуется кодом, без картинок: тёмные стеклянные плашки со скруглёнными углами, тонкие светлые рамки,
-   крупные числа с засечками (Georgia), круглые монеты, линейные значки (engine/ui/icons.js LINES и маски ниже).
-   Раскладка окон общая для всех обликов (engine/ui/windows.css); здесь только цвета, рамки, тени, значки и шрифты.
-   ЗАКОН КОНСТРУКТОРА: каждая деталь отдельным правилом (монета, щит, сердце, плашка, вкладка) — на неё потом
-   можно натянуть текстуру, не трогая раскладку. Ничего не мигает и не бегает само. */
+/* ОБЛИК «СТЕКЛО», основной (решение Алексея 2026-12-12). В этом файле ТОЛЬКО ИМЕНА И ИХ ЗНАЧЕНИЯ, ни одного правила:
+  правила, размеры и места живут в engine/ui, поэтому никакой облик не может сдвинуть или сломать окно.
+  Имя краски: чем красит (t слова и знаки, l линии и рамки, s поверхности, g тени и свечения), семья цвета, светлота 0…100.
+  Значение краски — три числа (красный, зелёный, синий), прозрачность ставит сама деталь: rgba(var(--l-gold), .4).
+  Как сделать новый облик: skins/README.md. */
+
+:root, .skin-glass {
+  /* ══ КРАСКИ ══ */
+  /* СЛОВА И ЗНАКИ */
+  --t-ink: 239, 231, 216;
+  --t-gold: 243, 217, 164; --t-gold-61: 168, 122, 37; --t-gold-62: 166, 124, 78; --t-gold-75: 201, 168, 120; --t-gold-78: 201, 180, 138; --t-gold-79: 203, 185, 145;
+  --t-gold-79b: 205, 184, 140; --t-gold-82: 224, 189, 132; --t-gold-82b: 215, 191, 151; --t-gold-82c: 255, 180, 94; --t-gold-83: 230, 194, 122; --t-gold-84: 240, 194, 122;
+  --t-gold-84b: 240, 198, 92; --t-gold-87: 246, 206, 128; --t-gold-87b: 246, 207, 115; --t-gold-90: 255, 215, 154; --t-gold-93: 255, 231, 176; --t-gold-94: 255, 233, 184;
+  --t-white: 255, 255, 255;
+  --t-sand-68: 168, 151, 122; --t-sand-82: 207, 195, 173; --t-sand-88: 227, 214, 184; --t-sand-90: 233, 220, 196; --t-sand-91: 255, 217, 200; --t-sand-92: 241, 228, 200;
+  --t-sand-93: 255, 225, 210; --t-sand-93b: 239, 230, 212; --t-sand-96: 251, 241, 220; --t-sand-97: 255, 243, 216; --t-sand-97b: 255, 244, 207; --t-sand-97c: 255, 244, 228;
+  --t-bark-19: 26, 18, 6; --t-bark-24: 42, 28, 12; --t-bark-24b: 42, 28, 8; --t-bark-24c: 42, 29, 16; --t-bark-24d: 43, 26, 8; --t-bark-28: 58, 36, 16;
+  --t-bark-29: 59, 40, 20; --t-bark-33: 74, 47, 23; --t-bark-35: 76, 54, 32; --t-bark-39: 85, 66, 47; --t-bark-42: 92, 74, 56; --t-bark-46: 91, 86, 80;
+  --t-bark-47: 109, 85, 54; --t-bark-48: 138, 74, 34; --t-bark-48b: 122, 83, 48; --t-bark-52: 123, 99, 67;
+  --t-amber-72: 231, 138, 95; --t-amber-76: 240, 152, 107; --t-amber-77: 233, 161, 92; --t-amber-78: 255, 154, 78; --t-amber-78b: 255, 154, 98; --t-amber-80: 232, 176, 138;
+  --t-amber-88: 255, 201, 166;
+  --t-red-39: 109, 47, 52; --t-red-47: 122, 76, 60; --t-red-65: 224, 99, 90; --t-red-67: 232, 105, 93; --t-red-71: 232, 128, 108; --t-red-73: 229, 139, 128;
+  --t-red-75: 238, 147, 132; --t-red-78: 231, 162, 154; --t-red-79: 240, 163, 148; --t-red-79b: 255, 146, 198; --t-red-79c: 255, 154, 143; --t-red-79d: 255, 159, 134;
+  --t-red-83: 240, 185, 168;
+  --t-violet-45: 91, 80, 103; --t-violet-51: 111, 97, 120; --t-violet-52: 106, 104, 120; --t-violet-67: 176, 107, 255; --t-violet-72: 167, 159, 179; --t-violet-76: 185, 168, 214;
+  --t-violet-77: 185, 176, 189; --t-violet-81: 205, 178, 240; --t-violet-86: 217, 200, 255; --t-violet-96: 244, 241, 255; --t-violet-98: 251, 248, 255;
+  --t-blue-49: 86, 96, 122; --t-blue-79: 183, 179, 247; --t-blue-80: 174, 187, 230; --t-blue-84: 198, 203, 220; --t-blue-96: 238, 240, 246;
+  --t-sky-74: 120, 175, 225; --t-sky-75: 127, 180, 228; --t-sky-76: 127, 182, 232; --t-sky-79: 124, 196, 247; --t-sky-79b: 127, 196, 242; --t-sky-82: 95, 216, 240;
+  --t-sky-83: 143, 208, 255; --t-sky-84: 159, 210, 242; --t-sky-87: 169, 220, 255; --t-sky-87b: 159, 224, 255; --t-sky-91: 207, 230, 228; --t-sky-91b: 207, 230, 250;
+  --t-sky-93: 220, 235, 245;
+  --t-green-77: 127, 199, 143; --t-green-81: 165, 207, 168; --t-green-81b: 122, 214, 166; --t-green-82: 143, 214, 196; --t-green-82b: 143, 216, 180; --t-green-82c: 143, 216, 182;
+  --t-green-84: 143, 224, 160; --t-green-84b: 188, 216, 115; --t-green-85: 169, 220, 196; --t-green-89: 184, 240, 74; --t-green-99: 244, 255, 249;
+  --t-night-17: 16, 13, 21; --t-night-18: 18, 16, 22; --t-night-21: 26, 23, 30; --t-night-34: 58, 52, 80; --t-night-39: 74, 64, 88; --t-night-41: 75, 74, 87;
+  --t-deep-21: 15, 26, 38; --t-deep-25: 27, 32, 54;
+
+  /* ЛИНИИ И РАМКИ */
+  --l-ink: 239, 231, 216;
+  --l-gold: 243, 217, 164; --l-gold-61: 169, 122, 34; --l-gold-69: 185, 150, 90; --l-gold-71: 195, 154, 99; --l-gold-74: 201, 165, 116; --l-gold-75: 207, 167, 102;
+  --l-gold-79: 205, 184, 140; --l-gold-82: 233, 189, 108; --l-gold-83: 230, 194, 122; --l-gold-86: 255, 199, 120; --l-gold-87: 246, 207, 115; --l-gold-93: 255, 230, 166;
+  --l-gold-94: 255, 233, 184; --l-gold-96: 255, 240, 196;
+  --l-black: 0, 0, 0;
+  --l-white: 255, 255, 255;
+  --l-sand-62: 141, 134, 124; --l-sand-92: 241, 228, 200; --l-sand-93: 248, 230, 194; --l-sand-95: 255, 236, 200; --l-sand-97: 255, 244, 220;
+  --l-bark-32: 55, 51, 46; --l-bark-38: 90, 60, 25; --l-bark-39: 90, 63, 40; --l-bark-51: 109, 102, 93; --l-bark-60: 143, 125, 88;
+  --l-amber-72: 231, 138, 95;
+  --l-red-64: 229, 83, 75; --l-red-65: 224, 99, 90; --l-red-71: 240, 120, 110; --l-red-76: 255, 140, 110; --l-red-77: 255, 146, 116;
+  --l-pink-78: 230, 150, 220;
+  --l-violet-57: 125, 114, 136; --l-violet-63: 145, 131, 159; --l-violet-65: 143, 141, 160; --l-violet-74: 183, 154, 240; --l-violet-82: 205, 183, 242;
+  --l-blue-59: 109, 123, 163; --l-blue-66: 127, 143, 196; --l-blue-79: 170, 184, 226; --l-blue-81: 166, 190, 255; --l-blue-87: 200, 214, 240;
+  --l-sky-79: 124, 196, 247; --l-sky-82: 95, 216, 240; --l-sky-83: 143, 208, 255; --l-sky-84: 185, 203, 230; --l-sky-85: 158, 214, 255; --l-sky-86: 197, 211, 221;
+  --l-sky-87: 169, 220, 255; --l-sky-88: 185, 220, 248; --l-sky-90: 190, 228, 255; --l-sky-92: 200, 233, 255; --l-sky-93: 211, 236, 255; --l-sky-94: 217, 240, 255;
+  --l-green-76: 127, 196, 138; --l-green-82: 120, 220, 150; --l-green-84: 130, 226, 186; --l-green-85: 169, 220, 196; --l-green-97: 214, 255, 236; --l-green-98: 232, 255, 244;
+  --l-night-23: 31, 26, 38; --l-night-28: 43, 37, 53;
+  --l-deep-32: 28, 51, 80;
+
+  /* ПОВЕРХНОСТИ (заливки) */
+  --s-ink: 239, 231, 216;
+  --s-gold: 243, 217, 164; --s-gold-60: 168, 118, 50; --s-gold-66: 185, 138, 56; --s-gold-70: 168, 160, 112; --s-gold-75: 217, 165, 82; --s-gold-76: 212, 171, 104;
+  --s-gold-77: 220, 169, 85; --s-gold-77b: 217, 173, 99; --s-gold-78: 217, 176, 108; --s-gold-80: 230, 184, 79; --s-gold-82: 233, 189, 108; --s-gold-83: 230, 194, 122;
+  --s-gold-83b: 233, 194, 124; --s-gold-84: 232, 196, 126; --s-gold-86: 255, 199, 120; --s-gold-87: 255, 205, 104; --s-gold-87b: 246, 207, 115; --s-gold-90: 243, 220, 171;
+  --s-gold-90b: 246, 220, 154; --s-gold-91: 246, 221, 176; --s-gold-92: 246, 226, 183; --s-gold-95: 255, 238, 196;
+  --s-black: 0, 0, 0;
+  --s-white: 255, 255, 255;
+  --s-sand-89: 233, 217, 182; --s-sand-94: 241, 236, 203; --s-sand-95: 255, 238, 208; --s-sand-95b: 255, 236, 200; --s-sand-96: 255, 241, 201; --s-sand-97: 255, 243, 214;
+  --s-bark-28: 60, 35, 12; --s-bark-35: 80, 50, 20; --s-bark-35b: 74, 53, 36; --s-bark-35c: 74, 54, 38; --s-bark-53: 154, 90, 52; --s-bark-55: 138, 106, 58;
+  --s-amber-72: 231, 138, 95; --s-amber-73: 238, 138, 94; --s-amber-77: 233, 161, 92; --s-amber-81: 240, 179, 140;
+  --s-red-33: 90, 32, 29; --s-red-38: 120, 28, 20; --s-red-40: 128, 30, 22; --s-red-41: 125, 46, 40; --s-red-55: 196, 58, 40; --s-red-57: 206, 64, 44;
+  --s-red-59: 199, 86, 74; --s-red-60: 200, 88, 74; --s-red-64: 229, 83, 75; --s-red-65: 217, 103, 90; --s-red-65b: 217, 105, 79; --s-red-65c: 224, 99, 90;
+  --s-red-65d: 230, 90, 80; --s-red-66: 226, 104, 92; --s-red-76: 255, 138, 106; --s-red-78: 231, 162, 154; --s-red-84: 246, 185, 168;
+  --s-violet-67: 176, 107, 255;
+  --s-blue-67: 142, 149, 163; --s-blue-95: 238, 240, 244; --s-blue-97: 238, 244, 255;
+  --s-sky-33: 11, 58, 74; --s-sky-72: 143, 166, 201; --s-sky-75: 127, 180, 228; --s-sky-79: 124, 196, 247; --s-sky-82: 95, 216, 240; --s-sky-88: 185, 220, 248;
+  --s-green-49: 34, 112, 86; --s-green-67: 90, 170, 105; --s-green-69: 74, 176, 136; --s-green-75: 90, 200, 120; --s-green-82: 159, 214, 154;
+  --s-night-11: 6, 4, 8; --s-night-13: 8, 6, 12; --s-night-13b: 8, 7, 10; --s-night-14: 10, 7, 16; --s-night-15: 12, 9, 18; --s-night-16: 14, 10, 22;
+  --s-night-16b: 14, 11, 20; --s-night-17: 16, 13, 21; --s-night-18: 18, 16, 22; --s-night-18b: 19, 16, 25; --s-night-20: 24, 18, 32; --s-night-21: 26, 23, 33;
+  --s-night-21b: 27, 23, 34; --s-night-22: 28, 25, 36; --s-night-22b: 29, 26, 34; --s-night-23: 30, 27, 38; --s-night-23b: 31, 24, 45; --s-night-24: 33, 29, 41;
+  --s-night-24b: 34, 29, 43; --s-night-24c: 34, 29, 44; --s-night-24d: 34, 30, 41; --s-night-25: 34, 30, 43; --s-night-26: 38, 34, 48; --s-night-26b: 38, 33, 48;
+  --s-night-26c: 38, 30, 54; --s-night-26d: 39, 33, 47; --s-night-27: 40, 35, 48; --s-night-27b: 42, 35, 56; --s-night-27c: 42, 36, 50; --s-night-28: 43, 37, 53;
+  --s-night-28b: 44, 38, 55; --s-night-29: 46, 38, 57; --s-night-29b: 44, 39, 56; --s-night-30: 47, 42, 59; --s-night-30b: 49, 43, 61; --s-night-32: 57, 49, 52;
+  --s-night-33: 58, 50, 53; --s-night-33b: 58, 51, 64; --s-night-34: 58, 50, 72; --s-night-34b: 58, 50, 73; --s-night-35: 61, 53, 80; --s-night-37: 68, 56, 92;
+  --s-night-38: 74, 64, 67; --s-night-39: 74, 64, 88; --s-night-43: 85, 72, 104;
+  --s-deep-42: 47, 79, 122;
+
+  /* ТЕНИ И СВЕЧЕНИЯ */
+  --g-ink: 239, 231, 216;
+  --g-gold: 243, 217, 164; --g-gold-79: 205, 185, 136; --g-gold-82: 233, 189, 108; --g-gold-83: 240, 190, 110; --g-gold-83b: 243, 190, 110; --g-gold-85: 243, 200, 120;
+  --g-gold-86: 255, 199, 120; --g-gold-90: 255, 216, 140;
+  --g-black: 0, 0, 0;
+  --g-white: 255, 255, 255;
+  --g-sand-97: 255, 244, 220;
+  --g-bark-30: 60, 41, 24;
+  --g-amber-72: 231, 138, 95;
+  --g-night-13: 8, 6, 12; --g-night-22: 28, 25, 34;
+
+  /* ══ ЗАЛИВКИ ДЕТАЛЕЙ: сюда новый облик кладёт свои материалы ══ */
+  --m-shield: linear-gradient(180deg, rgb(var(--s-night-34b)), rgb(var(--s-night-26b))); /* щит «Класс доспеха» */
+  --m-tab: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23))); /* вкладка */
+  --m-tab-on: linear-gradient(180deg, rgba(var(--s-gold), .16), rgba(var(--s-gold), .06)); /* вкладка открытая */
+  --m-tab-war: linear-gradient(180deg, rgba(var(--s-red-57), .62), rgba(var(--s-red-40), .5)); /* вкладка «Бой», пока идёт бой */
+  --m-coin-off: radial-gradient(circle at 60% 32%, rgb(var(--s-night-33b)), rgb(var(--s-night-22b)) 72%); /* монета потраченная */
+  --m-coin-turn: radial-gradient(circle at 40% 32%, rgb(var(--s-bark-55)), rgb(var(--s-bark-35b)) 74%); /* монета хода: ваш ход */
+  --m-coin-wait: radial-gradient(circle at 60% 32%, rgb(var(--s-night-35)), rgb(var(--s-night-24c)) 72%); /* монета хода: ждём */
+  --m-line: linear-gradient(90deg, rgba(var(--s-ink), .25), transparent); /* черта раздела */
+  --m-money-gold: radial-gradient(circle at 35% 30%, rgb(var(--s-gold-90b)), rgb(var(--s-gold-66)) 75%); /* золотая монета */
+  --m-money-silver: radial-gradient(circle at 35% 30%, rgb(var(--s-blue-95)), rgb(var(--s-blue-67)) 75%); /* серебряная */
+  --m-money-platinum: radial-gradient(circle at 35% 30%, rgb(var(--s-blue-97)), rgb(var(--s-sky-72)) 75%); /* платиновая */
+  --m-money-electrum: radial-gradient(circle at 35% 30%, rgb(var(--s-sand-94)), rgb(var(--s-gold-70)) 75%); /* электрумовая */
+  --m-money-copper: radial-gradient(circle at 35% 30%, rgb(var(--s-amber-81)), rgb(var(--s-bark-53)) 75%); /* медная */
+  --m-main-gold: linear-gradient(180deg, rgb(var(--s-gold-91)), rgb(var(--s-gold-78))); /* главная кнопка золотая */
+  --m-tile-rolled: linear-gradient(rgba(var(--s-gold), .15), rgba(var(--s-gold), .15)), var(--num-bg); /* плитка числа выбранная */
+  --m-bar: linear-gradient(90deg, rgb(var(--s-gold-83b)), rgb(var(--s-gold-92))); /* полоса */
+  --m-bar-hp: linear-gradient(90deg, rgb(var(--s-red-59)), rgb(var(--s-amber-73))); /* полоса хитов */
+  --m-line-gold: linear-gradient(90deg, rgba(var(--s-gold), .42), rgba(var(--s-gold), 0)); /* черта заголовка */
+  --m-row-on: linear-gradient(rgba(var(--s-gold), .12), rgba(var(--s-gold), .12)), var(--num-bg); /* строка выбранная */
+  --m-face: radial-gradient(circle at 50% 30%, rgb(var(--s-night-37)), rgb(var(--s-night-27b))); /* кружок лица */
+  --m-steps: linear-gradient(180deg, rgb(var(--s-gold-95)), rgb(var(--s-gold-77)) 60%, rgb(var(--s-gold-60))); /* дорожка шагов */
+  --m-level: radial-gradient(110% 34% at 78% 0%, rgba(var(--s-gold), .1), transparent 72%), linear-gradient(180deg, rgb(var(--s-night-27)), rgb(var(--s-night-21))); /* окно нового уровня */
+  --m-level-dock: linear-gradient(180deg, rgba(var(--s-black), .2), rgba(var(--s-black), .1)); /* низ окна уровня */
+  --m-level-gem: linear-gradient(135deg, rgb(var(--s-sand-96)), rgb(var(--s-gold-75))); /* камень уровня */
+  --m-path: linear-gradient(90deg, rgb(var(--s-gold-95)), rgb(var(--s-gold-77)) 60%, rgb(var(--s-gold-60))); /* полоса «Пути героя» */
+  --m-level-jump: linear-gradient(180deg, rgb(var(--s-night-25)) 78%, transparent); /* верх окна уровня */
+  --m-book-fold: linear-gradient(90deg, transparent, rgba(var(--s-bark-35), .34) 48%, rgba(var(--s-bark-28), .5) 50%, rgba(var(--s-bark-35), .34) 52%, transparent); /* сгиб книги */
+  --m-card-on: linear-gradient(rgba(var(--s-gold), .13), rgba(var(--s-gold), .13)), var(--card-bg); /* карточка выбранная */
+  --m-roll: linear-gradient(rgb(var(--s-night-26)), rgb(var(--s-night-21)) 60vh); /* окно броска */
+  --m-roll-light: radial-gradient(closest-side, rgba(var(--s-sand-95), .13), rgba(var(--s-sand-95), .05) 55%, transparent); /* свет под кубиками */
+  --m-pool: radial-gradient(closest-side, rgba(var(--s-sand-95), .2), rgba(var(--s-sand-95), .07) 58%, transparent); /* свет поля */
+  --m-pool-hit: radial-gradient(closest-side, rgba(var(--s-gold-87), .3), rgba(var(--s-gold-87), .09) 58%, transparent); /* свет поля: попал */
+  --m-pool-miss: radial-gradient(closest-side, rgba(var(--s-red-66), .24), rgba(var(--s-red-66), .07) 58%, transparent); /* свет поля: мимо */
+  --m-tab-war-plain: linear-gradient(180deg, rgba(var(--s-red-55), .55), rgba(var(--s-red-38), .45)); /* вкладка «Бой» без облика */
+  --m-tab-war-leaf: linear-gradient(180deg, rgb(var(--s-red-41)), rgb(var(--s-red-33))); /* листок вкладки «Бой», пока идёт бой */
+  --m-pool-spent: repeating-linear-gradient(115deg, rgba(var(--s-gold-83), .45) 0 3px, transparent 3px 6px); /* потраченное в запасе */
+  --m-slit: linear-gradient(90deg, rgba(var(--s-gold), .5), rgb(var(--s-sand-97)) 50%, rgba(var(--s-gold), .5)); /* щель ухода карточки */
+  --m-shelf: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23))); /* полка на главной */
+
+  /* ══ ПЛИТКИ, КНОПКИ, ВКЛАДКИ, ЦЕНА ХОДА, ЗАПАСЫ ══ */
+  --k-glass: color-mix(in srgb, var(--c-ink) 6%, transparent);
+  --k-glass-on: rgba(var(--s-gold), .13);
+  --k-line: color-mix(in srgb, var(--c-ink) 20%, transparent);
+  --k-jade-bg: linear-gradient(180deg, rgba(var(--s-green-69), .62), rgba(var(--s-green-49), .55));
+  --k-jade-line: rgba(var(--l-green-84), .62);
+  --k-jade-ink: rgb(var(--t-green-99));
+  --num-line: color-mix(in srgb, var(--c-ink) 17%, transparent);
+  --num-bg: linear-gradient(180deg, rgb(var(--s-night-28b)), rgb(var(--s-night-24b)));
+  --num-ab-line: rgba(var(--l-gold), .42);
+  --num-ab-bg: linear-gradient(180deg, rgb(var(--s-night-38)), rgb(var(--s-night-32)));
+  --st-line: rgba(var(--l-white), .2);
+  --st-bg: linear-gradient(180deg, rgba(var(--s-white), .13), rgba(var(--s-white), .05));
+  --half-line: rgba(var(--l-gold), .55);
+  --half-bg: linear-gradient(180deg, rgb(var(--s-night-38)), rgb(var(--s-night-33)));
+  --rs-slot: rgb(var(--t-sky-82));
+  --rs-sorc: rgb(var(--t-green-89));
+  --rs-chaos: rgb(var(--t-red-79b));
+  --rs-pool: rgb(var(--t-sand-93b));
+  --rs-charge: rgb(var(--t-green-81b));
+  --rs-hd: rgb(var(--t-red-67));
+  --rs-insp: rgb(var(--t-violet-96));
+  --cost-act: var(--c-gem, rgb(var(--t-gold)));
+  --cost-bon: rgb(var(--t-amber-77));
+  --cost-rea: rgb(var(--t-violet-67));
+  --adv-ink: rgb(var(--t-green-84));
+  --adv-bg: rgba(var(--s-green-75), .16);
+  --adv-line: rgba(var(--l-green-82), .6);
+  --dis-ink: rgb(var(--t-red-79c));
+  --dis-bg: rgba(var(--s-red-65d), .16);
+  --dis-line: rgba(var(--l-red-71), .6);
+  --sm2-line: rgba(var(--l-ink), .15);
+  --sm2-soft: rgba(var(--s-ink), .06);
+  --tb-page: rgb(var(--s-night-23));
+  --tb-line: rgba(var(--l-ink), .12);
+  --tb-coin: rgb(var(--s-night-30));
+  --tb-coin-rim: rgba(var(--l-ink), .3);
+
+  /* ══ ЗНАКИ: рисунок одним цветом, цвет даёт деталь ══ */
+  --i-it-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E");
+  --i-it-bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E");
+  --i-it-armor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E");
+  --i-it-shield: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E");
+  --i-it-ammo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L17 7M17 7l-4 .5M17 7l-.5 4M5 19l1-3M5 19l3-1M9 19L19 9'/%3E%3C/svg%3E");
+  --i-it-potion: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5h4M10.5 3.5v4.5L6.5 14a5.5 5.5 0 1 0 11 0L13.5 8V3.5'/%3E%3Cpath d='M7.5 14h9'/%3E%3C/svg%3E");
+  --i-it-focus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='10' r='5.5'/%3E%3Cpath d='M9 19.5h6M10 15.5l-1 4M14 15.5l1 4'/%3E%3C/svg%3E");
+  --i-it-tool: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z'/%3E%3C/svg%3E");
+  --i-it-pack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3Cpath d='M9.5 11.5h5'/%3E%3C/svg%3E");
+  --i-it-chest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9H4zM4 11h16'/%3E%3Cpath d='M11 10h2v3h-2z'/%3E%3C/svg%3E");
+  --i-it-gem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5h10l3 4.5-8 11-8-11zM4 9h16M9.5 4.5L12 9l2.5-4.5M12 9v11'/%3E%3C/svg%3E");
+  --i-it-art: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h15v13h-15z'/%3E%3Cpath d='M4.5 15l4-4 3 3 3-4 5 5'/%3E%3Ccircle cx='9' cy='8.5' r='1'/%3E%3C/svg%3E");
+  --i-it-trinket: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5'/%3E%3Cpath d='M12 9V4.5M10 4.5h4'/%3E%3C/svg%3E");
+  --i-it-wondrous: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.3 5.2 5.7.6-4.3 3.8 1.3 5.6L12 15.8l-5 2.9 1.3-5.6L4 9.3l5.7-.6z'/%3E%3C/svg%3E");
+  --i-it-rod: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 19L16 9'/%3E%3Ccircle cx='17.5' cy='7.5' r='2.5'/%3E%3C/svg%3E");
+  --i-it-wand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L15 9'/%3E%3Cpath d='M17 3.5v3M15.5 5h3M19.5 8.5v2M18.5 9.5h2'/%3E%3C/svg%3E");
+  --i-it-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E");
+  --i-it-staff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21L16 5'/%3E%3Cpath d='M14 4.5c1.5-1.5 4-1 4.5 1'/%3E%3C/svg%3E");
+  --i-it-scroll: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a2 2 0 0 1 0 4H7zM7 5a2 2 0 0 0 0 4v8a2 2 0 0 0 2 2h9a2 2 0 0 0 0-4'/%3E%3Cpath d='M10 12h5'/%3E%3C/svg%3E");
+  --i-it-clothes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E");
+  --i-it-gear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3C/svg%3E");
+  --i-pl-head: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a7 7 0 0 1 14 0v3H5z'/%3E%3Cpath d='M12 8v10M9 13h6'/%3E%3C/svg%3E");
+  --i-pl-neck: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4c0 6 3 9 6 9s6-3 6-9'/%3E%3Cpath d='M12 13l2 2.5-2 3.5-2-3.5z'/%3E%3C/svg%3E");
+  --i-pl-armor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E");
+  --i-pl-main: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E");
+  --i-pl-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E");
+  --i-pl-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E");
+  --i-pl-cloak: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6l1 4 3 12H5L8 8z'/%3E%3Cpath d='M9 4c0 2 1.5 3 3 3s3-1 3-3'/%3E%3C/svg%3E");
+  --i-pl-hands: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 20v-6L5.5 10.5a1.3 1.3 0 0 1 2-1.6L9 10.5V5a1.2 1.2 0 0 1 2.5 0v5-6.5a1.2 1.2 0 0 1 2.5 0V10V5a1.2 1.2 0 0 1 2.5 0v9c0 3-1.5 6-4 6z'/%3E%3C/svg%3E");
+  --i-pl-belt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10h17v5h-17z'/%3E%3Cpath d='M10 9h4v7h-4zM12 12.5h2'/%3E%3C/svg%3E");
+  --i-pl-feet: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h5v9l5.5 2.5c1 .5 1.5 1.5 1.5 2.5v1H6v-4z'/%3E%3C/svg%3E");
+  --i-pl-worn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E");
+  --i-ab-pic-str: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15.5c1.5-4 3.5-6.5 6-7.5l1-3.5 3 .5-.5 3c2.5.5 4.5 2.5 5 5.5-2.5-1-5-1-7 .5-2 1.5-4.5 2-7.5 1.5z'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E");
+  --i-ab-pic-dex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 4.5C12 5.5 7 10.5 5.5 19.5'/%3E%3Cpath d='M19.5 4.5c-.5 5-3.5 9-9 10.5M15 6.5l-1 3M11.5 9.5l-.5 3'/%3E%3C/svg%3E");
+  --i-ab-pic-con: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z'/%3E%3C/svg%3E");
+  --i-ab-pic-int: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z'/%3E%3C/svg%3E");
+  --i-ab-pic-wis: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z'/%3E%3Ccircle cx='9' cy='10.5' r='1.6'/%3E%3Ccircle cx='15' cy='10.5' r='1.6'/%3E%3C/svg%3E");
+  --i-ab-pic-cha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E");
+  --i-hp-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E");
+}
 
 .skin-glass {
-  /* палитра стенда живой панели: ночь с фиолетовым отливом, тёплый свет, стекло */
-  --c-bg: #121016;
-  --c-ink: #efe7d8;
-  --c-ink-soft: #a79fb3;
-  --c-accent: #f3d9a4;
-  --c-icon: #e9dcc4;
-  --c-tab: #a79fb3;
-  --c-tab-on: #f3d9a4;
-  --c-hp: linear-gradient(90deg, #c8584a, #e78a5f);
-  --c-warn: #e78a5f;
-  --hp-track: rgba(239, 231, 216, .08);
-  --c-line: rgba(239, 231, 216, .14);
-  --c-line-strong: rgba(243, 217, 164, .45);
-  --c-star: #f3d9a4; --c-gem: #f3d9a4; --c-pip: #f3d9a4;
-  --c-coin-2: #d9ccff;
-  --frame: 1px solid rgba(239, 231, 216, .16);
-  --frame-strong: 1px solid rgba(243, 217, 164, .42);
+  /* ══ ГЛАВНЫЕ ЦВЕТА, ЗАЛИВКИ, РАМКИ, ШРИФТЫ ══ */
+  --c-bg: rgb(var(--s-night-18));
+  --c-ink: rgb(var(--t-ink));
+  --c-ink-soft: rgb(var(--t-violet-72));
+  --c-accent: rgb(var(--t-gold));
+  --c-icon: rgb(var(--t-sand-90));
+  --c-tab: rgb(var(--t-violet-72));
+  --c-tab-on: rgb(var(--t-gold));
+  --c-hp: linear-gradient(90deg, rgb(var(--s-red-60)), rgb(var(--s-amber-72)));
+  --c-warn: rgb(var(--t-amber-72));
+  --hp-track: rgba(var(--s-ink), .08);
+  --c-line: rgba(var(--l-ink), .14);
+  --c-line-strong: rgba(var(--l-gold), .45);
+  --c-star: rgb(var(--t-gold));
+  --c-gem: rgb(var(--t-gold));
+  --c-pip: rgb(var(--t-gold));
+  --frame: 1px solid rgba(var(--l-ink), .16);
+  --frame-strong: 1px solid rgba(var(--l-gold), .42);
   --f-title: Georgia, 'Times New Roman', 'Noto Serif', serif;
   --f-num: Georgia, 'Times New Roman', 'Noto Serif', serif;
   --f-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
-  --f-win-text: var(--f-text); --f-win-num: var(--f-num);
-  --w-title: 600; --w-num: 600;
-  --fs-name: 26px; --fs-ab: clamp(14px, 4.2vw, 17px);
-  --ls-title: 0; --tt-label: none; --ls-label: 0;
-  --r-card: 12px; --gap: 6px;
-  --sheet-bg: #121016;
-  --panel-bg: radial-gradient(120% 60% at 50% 0%, rgba(243, 217, 164, .06), transparent 60%), linear-gradient(180deg, #262230, #1e1b26 60%);
-  --card-bg: linear-gradient(180deg, #312b3d, #262130);
+  --f-win-text: var(--f-text);
+  --f-win-num: var(--f-num);
+  --sheet-bg: rgb(var(--s-night-18));
+  --panel-bg: radial-gradient(120% 60% at 50% 0%, rgba(var(--s-gold), .06), transparent 60%), linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23)) 60%);
+  --card-bg: linear-gradient(180deg, rgb(var(--s-night-30b)), rgb(var(--s-night-26b)));
   --ab-bg: var(--card-bg);
-  --card-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14), inset 0 1px 0 rgba(255, 244, 220, .07);
+  --card-shadow: inset 0 0 0 1px rgba(var(--l-ink), .14), inset 0 1px 0 rgba(var(--l-sand-97), .07);
   --icon-filter: none;
-  --mono-bg: radial-gradient(circle at 36% 30%, #554868, #2e2639 72%);
-  --coin-bg: radial-gradient(circle at 36% 30%, #554868, #2e2639 72%);
-  --coin-ring: inset 0 0 0 1px rgba(243, 217, 164, .45), inset 0 1px 0 rgba(255, 244, 220, .14);
-  --mode-bg: #211d29;
-  --mode-on-bg: rgba(243, 217, 164, .14);
-  --mode-on-ink: #f3d9a4;
-  --mode-on-shadow: inset 0 0 0 1px rgba(243, 217, 164, .55);
+  --mono-bg: radial-gradient(circle at 36% 30%, rgb(var(--s-night-43)), rgb(var(--s-night-29)) 72%);
+  --coin-bg: radial-gradient(circle at 36% 30%, rgb(var(--s-night-43)), rgb(var(--s-night-29)) 72%);
+  --coin-ring: inset 0 0 0 1px rgba(var(--l-gold), .45), inset 0 1px 0 rgba(var(--l-sand-97), .14);
+  --mode-bg: rgb(var(--s-night-24));
+  --mode-on-bg: rgba(var(--s-gold), .14);
+  --mode-on-ink: rgb(var(--t-gold));
+  --mode-on-shadow: inset 0 0 0 1px rgba(var(--l-gold), .55);
   --rest-bg: var(--card-bg);
   --rest-ink: var(--c-ink);
   --tab-bg: transparent;
-  --dim: rgba(6, 4, 8, .62);
-  --drawer-bg: linear-gradient(180deg, #262230, #1a1721);
-  --drawer-shadow: 0 -10px 30px rgba(0, 0, 0, .55);
-  --go-bg: linear-gradient(180deg, #f3dcab, #d4ab68); --go-ink: #2a1d10;
-  --cond-on-bg: rgba(243, 217, 164, .12);
-  --page-l: 10px; --page-r: 10px; --page-t: 6px; --page-b: 9px; /* поле листа (правила у windows.css «ПОЛЕ ЛИСТА») */
-  --ic-rest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5c1 3 4.5 4.6 4.5 8.6a4.5 4.5 0 0 1-9 0c0-2.2 1.2-3.5 2.2-4.4.3 1.4.9 2.3 1.8 2.6.5-2.6-.5-4.6.5-6.8z'/%3E%3Cpath d='M5 20.5l14-3M5 17.5l14 3'/%3E%3C/svg%3E");
-  --tab-h: calc(64px + var(--safe-b));
-  grid-template-rows: auto minmax(0, 1fr) var(--tab-h);
-  color: var(--c-ink);
-  background: var(--sheet-bg);
+  --dim: rgba(var(--s-night-11), .62);
+  --drawer-bg: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-21)));
+  --drawer-shadow: 0 -10px 30px rgba(var(--g-black), .55);
+  --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
+  --go-ink: rgb(var(--t-bark-24c));
+  --cond-on-bg: rgba(var(--s-gold), .12);
 }
-
-/* ── Общие детали ── */
-/* сбросы фона у кнопок-надписей (как в общей раскладке) */
-.skin-glass .ch-pic .vit-ac { box-shadow: none; }
-.skin-glass .hero-top .ch-who { background: none; }
-.skin-glass .hero-top .vit-hp { background: none !important; box-shadow: none !important; }
-.skin-glass .char .ab-skl .prof, .skin-glass .ab-save .prof { background: transparent; }
-.skin-glass .talk .tk-skills { background: none; box-shadow: none; }
-.skin-glass .talk .tk-row .prof { background: transparent; }
-.skin-glass .talk .tk-eye { background: transparent; }
-.skin-glass .talk .tk-dc { background: none; box-shadow: none; }
-.skin-glass .talk .tk-sp { background: none; box-shadow: none; }
-.skin-glass button.tk-slots { background: none !important; box-shadow: none !important; }
-.skin-glass .fd-face { box-shadow: none; }
-.skin-glass .fd-medal.is-on .fd-face { box-shadow: none; }
-.skin-glass .fd-add .fd-face { background: none; }
-
-/* значки: у кого есть линейный слой, рисованный прячется */
-.skin-glass svg.has-line .ic-art { display: none; }
-/* плашка: стекло, рамка, скругление */
-.skin-glass .card, .skin-glass .tile {
-  border: 0; background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: var(--r-card);
-}
-/* тихая кнопка остаётся тихой: без этого правило выше красило её фон, а слова оставались цвета текста и не читались */
-/* монета: круг, фиолетовое стекло, латунный ободок, число с засечками */
-.skin-glass .ab-score, .skin-glass .talk .tk-row-v {
-  border-radius: 50%; background: var(--coin-bg); box-shadow: var(--coin-ring);
-  color: var(--c-accent); font-family: var(--f-num); font-weight: 600;
-}
-/* щит «Класс доспеха»: форма щита кодом, латунная рамка */
-.skin-glass .ch-pic .vit-ac, .skin-glass .fd-ac {
-  border: 0;
-  border-radius: 10px 10px 50% 50% / 10px 10px 42% 42%;
-  background: linear-gradient(180deg, #3a3249, #262130);
-  box-shadow: inset 0 0 0 1.5px rgba(243, 217, 164, .55), 0 4px 10px -4px rgba(0, 0, 0, .7);
-  color: var(--c-ink);
-}
-.skin-glass .ch-pic .vit-ac { bottom: -4px; }
-.skin-glass .ch-pic .vit-ac .tile-l { color: var(--c-ink-soft); }
-.skin-glass .ch-pic .vit-ac .tile-v b, .skin-glass .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
-/* сердце хитов: маска-сердце (ниже), цвет стенда */
-.skin-glass .hp-seal { background: #e7a29a; -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
-/* полоса хитов: тонкое стекло, заливка тёплая */
-.skin-glass .hp-bar, .skin-glass .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14); border-radius: 99px; overflow: hidden; }
-.skin-glass .hp-fill, .skin-glass .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
-.skin-glass .vit-hp .tile-v, .skin-glass .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
-.skin-glass .vit-hp .tile-v b { color: #fff4e4; font-family: var(--f-num); }
-/* линейные значки-маски: цвет текста, размер по месту */
-.skin-glass .bg-ic, .skin-glass .ab-pic {
-  border: 0; background: var(--c-icon); opacity: .85;
-  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center;
-}
-.skin-glass .bg-ic { -webkit-mask-size: 70%; mask-size: 70%; box-shadow: none; }
-/* рисунки, которых у «Стекла» нет (навыки, звери, фигура): место остаётся, картинки нет */
-.skin-glass .sk-ic, .skin-glass .tk-pic { display: none; }
-.skin-glass [class*="bst-"] { background-image: none; }
-/* таблички-заголовки окон: просто заголовок с засечками */
-.skin-glass .bg-plaque, .skin-glass .gr-plaque, .skin-glass .fd-title { background: none; color: var(--c-ink); font-family: var(--f-title); }
-
-/* ── Вкладки: плитки как на стенде, линейный значок; открытая — тёплая рамка ── */
-.skin-glass .tabbar { background: none; border-top: 0; }
-.skin-glass .tabbar .tab { border-radius: 14px; background: linear-gradient(180deg, #262230, #1e1b26); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .14); color: var(--c-tab); }
-.skin-glass .tabbar .tab.is-on { background: linear-gradient(180deg, rgba(243, 217, 164, .16), rgba(243, 217, 164, .06)); box-shadow: inset 0 0 0 1px rgba(243, 217, 164, .5); color: var(--c-tab-on); }
-.skin-glass .tab.is-on::after { display: none; }
-.skin-glass .tab-ic { width: clamp(20px, 6.2vw, 26px); height: clamp(20px, 6.2vw, 26px); }
-
-/* ── Страница: окно вкладки на стеклянной панели ── */
-.skin-glass > .sheet-pane { margin: 0 8px; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
-
-/* ── «Персонаж» ── */
-.skin-glass .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }
-.skin-glass .ch-pic { border-radius: 12px; background: var(--card-bg); box-shadow: var(--card-shadow); }
-.skin-glass .ch-mono { color: rgba(243, 217, 164, .55); font-family: var(--f-title); }
-.skin-glass .char > .vit .tile { background: var(--card-bg); }
-.skin-glass .char .ab { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
-.skin-glass .char .ab-sk { border-left: 1px solid var(--c-line); }
-.skin-glass .ab-save, .skin-glass .char .ab-skl.is-prof b { color: var(--c-accent); }
-.skin-glass .char .ab-skl .prof, .skin-glass .ab-save .prof { background: transparent; box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .3); }
-.skin-glass .char .ab-skl.is-prof .prof, .skin-glass .ab-save .prof { background: var(--c-accent); box-shadow: none; }
-
-/* ── «Общение» ── */
-.skin-glass .talk .tk-row, .skin-glass .talk .tk-pas, .skin-glass .talk .tk-magic, .skin-glass .talk .tk-feats, .skin-glass .talk .tk-about, .skin-glass .talk .tk-f { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
-.skin-glass .talk .tk-row .prof { background: transparent; }
-.skin-glass .talk .tk-row .prof-1, .skin-glass .talk .tk-row .prof-2 { background: var(--c-accent); }
-.skin-glass .talk .tk-sp { border-top: 1px solid var(--c-line); }
-.skin-glass .talk .tk-lvl { color: var(--c-accent); }
-.skin-glass .talk .tk-mhead { background: none; }
-
-/* ── «Бой» ── */
-/* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
-.skin-glass .ft-head .ft-undo, .skin-glass .hero-top .ft-undo, .skin-glass .ft-head .ft-help, .skin-glass .hero-top .ft-help, .skin-glass .hero-top .ft-gear { border-radius: 50%; background: rgba(233, 189, 108, .12); border: 1.5px solid #e9bd6c; box-shadow: 0 0 10px rgba(233, 189, 108, .3); color: #f6ce80 !important; }
-.skin-glass .ft-head .ft-help b, .skin-glass .hero-top .ft-help b { color: #f6ce80; font: 700 17px/1 var(--f-num); }
-.skin-glass .ft-head .ft-undo.is-quiet, .skin-glass .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
-.skin-glass .fight .ft-turn, .skin-glass .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
-.skin-glass .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
-/* монеты хода: круг стекла; потраченная — тёмная, знак гаснет */
-/* лицо — фиолетовое стекло с латунным ободком; сторона «потрачено» — тёмная бронза, знак выбит тускло */
-.skin-glass .fight .ft-face.is-front { background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
-.skin-glass .fight .ft-face.is-back { background: radial-gradient(circle at 60% 32%, #3a3340, #1d1a22 72%); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .16), inset 0 0 0 4px rgba(0, 0, 0, .18), inset 0 0 0 5px rgba(239, 231, 216, .07); color: rgba(239, 231, 216, .45); }
-/* монета хода: вне боя мечи тусклые; ваш ход — мечи горят золотом, монета подсвечена ровно; ожидание — песочные часы */
-.skin-glass .fight .ft-turn-coin.is-idle .ft-face.is-front { color: rgba(239, 231, 216, .38); }
-.skin-glass .fight .ft-turn-coin.is-me .ft-face.is-front { background: radial-gradient(circle at 40% 32%, #8a6a3a, #4a3524 74%); box-shadow: inset 0 0 0 1.5px #f3d9a4, 0 0 12px rgba(243, 190, 110, .45); color: #ffe7b0; }
-.skin-glass .fight .ft-turn-coin .ft-face.is-back { background: radial-gradient(circle at 60% 32%, #3d3550, #221d2c 72%); color: #b9a8d6; }
-.skin-glass .fight .ft-end { background: var(--go-bg); color: var(--go-ink); border: 0; }
-.skin-glass .fight .ft-now::before, .skin-glass .fight .ft-end::before { background: none; }
-
-/* ── «Поле боя» ── */
-.skin-glass .fd-sec-line { background: linear-gradient(90deg, rgba(239, 231, 216, .25), transparent); }
-.skin-glass .fd-face { background: var(--coin-bg); box-shadow: var(--coin-ring); }
-.skin-glass .fd-face::after { background: none; }
-.skin-glass .fd-medal.is-on .fd-face { box-shadow: inset 0 0 0 2px rgba(243, 217, 164, .9); }
-.skin-glass .fd-letter { color: var(--c-accent); font-family: var(--f-title); }
-.skin-glass .fd-medal.is-down { opacity: .55; }
-.skin-glass .fd-medal.is-down .fd-face::before { background: none; }
-.skin-glass .fd-add .fd-face { background: none; box-shadow: none; border: 1.5px dashed rgba(239, 231, 216, .3); }
-.skin-glass .bg-cn-ic { border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25), inset 0 -2px 3px rgba(0, 0, 0, .35); }
-.skin-glass .bg-cn-gp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f6dc9a, #b98a38 75%); }
-.skin-glass .bg-cn-sp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef0f4, #8e95a3 75%); }
-.skin-glass .bg-cn-pp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #eef4ff, #8fa6c9 75%); }
-.skin-glass .bg-cn-ep .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f1eccb, #a8a070 75%); }
-.skin-glass .bg-cn-cp .bg-cn-ic { background: radial-gradient(circle at 35% 30%, #f0b38c, #9a5a34 75%); }
-.skin-glass .bg-cn-t small { color: var(--c-ink-soft); }
-
-/* ── «Экипировка» ── */
-.skin-glass .gr-fig { background: none; }
-/* фигура героя: контур человека линией (у кого нет своего рисунка) */
-.skin-glass .gr-fig.is-stock { background: rgba(239, 231, 216, .28); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='14' r='9'/%3E%3Cpath d='M24 23.5l-1.5 5.5c-6 1-11 4-12.5 9L6 72l5 1 6-30 2 32-4 69h10l6-55 6 55h10l-4-69 2-32 6 30 5-1-4-34c-1.5-5-6.5-8-12.5-9L36 23.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 150' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='14' r='9'/%3E%3Cpath d='M24 23.5l-1.5 5.5c-6 1-11 4-12.5 9L6 72l5 1 6-30 2 32-4 69h10l6-55 6 55h10l-4-69 2-32 6 30 5-1-4-34c-1.5-5-6.5-8-12.5-9L36 23.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-.skin-glass .gear .gr-cell { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
-
-/* ── Шторки ── */
-.skin-glass .drawer { background: var(--drawer-bg); box-shadow: var(--drawer-shadow), inset 0 1px 0 rgba(243, 217, 164, .18); border-radius: 20px 20px 0 0; }
-.skin-glass .side { background: var(--drawer-bg); box-shadow: 10px 0 30px rgba(0, 0, 0, .55), inset -1px 0 0 rgba(243, 217, 164, .22); }
-.skin-glass .side::before, .skin-glass .side-spine { background: none; }
-
-/* Значки облика «Стекло»: линии кодом (SVG в адресе data:), красятся цветом через маску. Создано скриптом из списка в треде 2026-12-12. */
-.skin-glass .it-sword { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); }
-.skin-glass .it-bow { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4c6 2 9 7 7 16M7 4l7 16M4.5 12h9M11.5 10l2 2-2 2'/%3E%3C/svg%3E"); }
-.skin-glass .it-armor { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E"); }
-.skin-glass .it-shield { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E"); }
-.skin-glass .it-ammo { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L17 7M17 7l-4 .5M17 7l-.5 4M5 19l1-3M5 19l3-1M9 19L19 9'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L17 7M17 7l-4 .5M17 7l-.5 4M5 19l1-3M5 19l3-1M9 19L19 9'/%3E%3C/svg%3E"); }
-.skin-glass .it-potion { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5h4M10.5 3.5v4.5L6.5 14a5.5 5.5 0 1 0 11 0L13.5 8V3.5'/%3E%3Cpath d='M7.5 14h9'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 3.5h4M10.5 3.5v4.5L6.5 14a5.5 5.5 0 1 0 11 0L13.5 8V3.5'/%3E%3Cpath d='M7.5 14h9'/%3E%3C/svg%3E"); }
-.skin-glass .it-focus { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='10' r='5.5'/%3E%3Cpath d='M9 19.5h6M10 15.5l-1 4M14 15.5l1 4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='10' r='5.5'/%3E%3Cpath d='M9 19.5h6M10 15.5l-1 4M14 15.5l1 4'/%3E%3C/svg%3E"); }
-.skin-glass .it-tool { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5.5a4 4 0 0 0-5 5L4 16l4 4 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z'/%3E%3C/svg%3E"); }
-.skin-glass .it-pack { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3Cpath d='M9.5 11.5h5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3Cpath d='M9.5 11.5h5'/%3E%3C/svg%3E"); }
-.skin-glass .it-chest { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9H4zM4 11h16'/%3E%3Cpath d='M11 10h2v3h-2z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v9H4zM4 11h16'/%3E%3Cpath d='M11 10h2v3h-2z'/%3E%3C/svg%3E"); }
-.skin-glass .it-gem { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5h10l3 4.5-8 11-8-11zM4 9h16M9.5 4.5L12 9l2.5-4.5M12 9v11'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 4.5h10l3 4.5-8 11-8-11zM4 9h16M9.5 4.5L12 9l2.5-4.5M12 9v11'/%3E%3C/svg%3E"); }
-.skin-glass .it-art { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h15v13h-15z'/%3E%3Cpath d='M4.5 15l4-4 3 3 3-4 5 5'/%3E%3Ccircle cx='9' cy='8.5' r='1'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h15v13h-15z'/%3E%3Cpath d='M4.5 15l4-4 3 3 3-4 5 5'/%3E%3Ccircle cx='9' cy='8.5' r='1'/%3E%3C/svg%3E"); }
-.skin-glass .it-trinket { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5'/%3E%3Cpath d='M12 9V4.5M10 4.5h4'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5'/%3E%3Cpath d='M12 9V4.5M10 4.5h4'/%3E%3C/svg%3E"); }
-.skin-glass .it-wondrous { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.3 5.2 5.7.6-4.3 3.8 1.3 5.6L12 15.8l-5 2.9 1.3-5.6L4 9.3l5.7-.6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.3 5.2 5.7.6-4.3 3.8 1.3 5.6L12 15.8l-5 2.9 1.3-5.6L4 9.3l5.7-.6z'/%3E%3C/svg%3E"); }
-.skin-glass .it-rod { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 19L16 9'/%3E%3Ccircle cx='17.5' cy='7.5' r='2.5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 19L16 9'/%3E%3Ccircle cx='17.5' cy='7.5' r='2.5'/%3E%3C/svg%3E"); }
-.skin-glass .it-wand { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L15 9'/%3E%3Cpath d='M17 3.5v3M15.5 5h3M19.5 8.5v2M18.5 9.5h2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19L15 9'/%3E%3Cpath d='M17 3.5v3M15.5 5h3M19.5 8.5v2M18.5 9.5h2'/%3E%3C/svg%3E"); }
-.skin-glass .it-ring { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E"); }
-.skin-glass .it-staff { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21L16 5'/%3E%3Cpath d='M14 4.5c1.5-1.5 4-1 4.5 1'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21L16 5'/%3E%3Cpath d='M14 4.5c1.5-1.5 4-1 4.5 1'/%3E%3C/svg%3E"); }
-.skin-glass .it-scroll { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a2 2 0 0 1 0 4H7zM7 5a2 2 0 0 0 0 4v8a2 2 0 0 0 2 2h9a2 2 0 0 0 0-4'/%3E%3Cpath d='M10 12h5'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a2 2 0 0 1 0 4H7zM7 5a2 2 0 0 0 0 4v8a2 2 0 0 0 2 2h9a2 2 0 0 0 0-4'/%3E%3Cpath d='M10 12h5'/%3E%3C/svg%3E"); }
-.skin-glass .it-clothes { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E"); }
-.skin-glass .it-gear { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7V6a3 3 0 0 1 6 0v1M5.5 7h13l-1 12.5a1.6 1.6 0 0 1-1.6 1.5H8.1a1.6 1.6 0 0 1-1.6-1.5z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-head { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a7 7 0 0 1 14 0v3H5z'/%3E%3Cpath d='M12 8v10M9 13h6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15a7 7 0 0 1 14 0v3H5z'/%3E%3Cpath d='M12 8v10M9 13h6'/%3E%3C/svg%3E"); }
-.skin-glass .pl-neck { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4c0 6 3 9 6 9s6-3 6-9'/%3E%3Cpath d='M12 13l2 2.5-2 3.5-2-3.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4c0 6 3 9 6 9s6-3 6-9'/%3E%3Cpath d='M12 13l2 2.5-2 3.5-2-3.5z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-armor { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4l4 2 4-2 3 3-2 3v9H7v-9L5 7z'/%3E%3Cpath d='M12 6v13'/%3E%3C/svg%3E"); }
-.skin-glass .pl-main { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E"); }
-.skin-glass .pl-off { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l7 2.5v5.5c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-ring { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='14' r='5.5'/%3E%3Cpath d='M9.5 6.5L12 4l2.5 2.5L12 8.5z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-cloak { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6l1 4 3 12H5L8 8z'/%3E%3Cpath d='M9 4c0 2 1.5 3 3 3s3-1 3-3'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4h6l1 4 3 12H5L8 8z'/%3E%3Cpath d='M9 4c0 2 1.5 3 3 3s3-1 3-3'/%3E%3C/svg%3E"); }
-.skin-glass .pl-hands { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 20v-6L5.5 10.5a1.3 1.3 0 0 1 2-1.6L9 10.5V5a1.2 1.2 0 0 1 2.5 0v5-6.5a1.2 1.2 0 0 1 2.5 0V10V5a1.2 1.2 0 0 1 2.5 0v9c0 3-1.5 6-4 6z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 20v-6L5.5 10.5a1.3 1.3 0 0 1 2-1.6L9 10.5V5a1.2 1.2 0 0 1 2.5 0v5-6.5a1.2 1.2 0 0 1 2.5 0V10V5a1.2 1.2 0 0 1 2.5 0v9c0 3-1.5 6-4 6z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-belt { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10h17v5h-17z'/%3E%3Cpath d='M10 9h4v7h-4zM12 12.5h2'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 10h17v5h-17z'/%3E%3Cpath d='M10 9h4v7h-4zM12 12.5h2'/%3E%3C/svg%3E"); }
-.skin-glass .pl-feet { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h5v9l5.5 2.5c1 .5 1.5 1.5 1.5 2.5v1H6v-4z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4h5v9l5.5 2.5c1 .5 1.5 1.5 1.5 2.5v1H6v-4z'/%3E%3C/svg%3E"); }
-.skin-glass .pl-worn { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8.5 4l3.5 2 3.5-2 4.5 3-2 3.5-2-1V20H8V9.5l-2 1L4 7z'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-str { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15.5c1.5-4 3.5-6.5 6-7.5l1-3.5 3 .5-.5 3c2.5.5 4.5 2.5 5 5.5-2.5-1-5-1-7 .5-2 1.5-4.5 2-7.5 1.5z'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15.5c1.5-4 3.5-6.5 6-7.5l1-3.5 3 .5-.5 3c2.5.5 4.5 2.5 5 5.5-2.5-1-5-1-7 .5-2 1.5-4.5 2-7.5 1.5z'/%3E%3Cpath d='M4 20h16'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-dex { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 4.5C12 5.5 7 10.5 5.5 19.5'/%3E%3Cpath d='M19.5 4.5c-.5 5-3.5 9-9 10.5M15 6.5l-1 3M11.5 9.5l-.5 3'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19.5 4.5C12 5.5 7 10.5 5.5 19.5'/%3E%3Cpath d='M19.5 4.5c-.5 5-3.5 9-9 10.5M15 6.5l-1 3M11.5 9.5l-.5 3'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-con { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-int { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 6c3-1.5 6-1.5 8.5.5v13c-2.5-2-5.5-2-8.5-.5zM20.5 6c-3-1.5-6-1.5-8.5.5v13c2.5-2 5.5-2 8.5-.5z'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-wis { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z'/%3E%3Ccircle cx='9' cy='10.5' r='1.6'/%3E%3Ccircle cx='15' cy='10.5' r='1.6'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.5c-3.5-3.5-8.5-1.5-8.5 3 0 5 5 9 8.5 11 3.5-2 8.5-6 8.5-11 0-4.5-5-6.5-8.5-3z'/%3E%3Ccircle cx='9' cy='10.5' r='1.6'/%3E%3Ccircle cx='15' cy='10.5' r='1.6'/%3E%3C/svg%3E"); }
-.skin-glass .ab-pic-cha { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 5.5h7v6a3.5 3.5 0 0 1-7 0zM12.5 9.5h7v5a3.5 3.5 0 0 1-7 0z'/%3E%3C/svg%3E"); }
-.skin-glass .hp-seal { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z' fill='black'/%3E%3C/svg%3E"); }
-
-/* бой идёт: вкладка «Бой» ровно красная, открыта она или нет */
-.skin-glass .tabbar .tab.is-war, .skin-glass .tabbar .tab.is-war.is-on { background: linear-gradient(180deg, rgba(206, 64, 44, .62), rgba(128, 30, 22, .5)); box-shadow: inset 0 0 0 1.5px rgba(255, 146, 116, .85); color: #ffe1d2; }
-/* шапка героя: сердце хитов во всю свою клетку (вариант А, Алексей 2026-12-13) */
-.skin-glass .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }
-/* сердце хитов наполняется по хитам (2026-12-18): ниже уровня — полный цвет, выше — бледное */
-.skin-glass .hero-top .hp-seal { background: linear-gradient(to top, #e7a29a var(--hp-fill, 100%), rgba(231, 162, 154, .2) var(--hp-fill, 100%)); }
