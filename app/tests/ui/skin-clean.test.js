@@ -49,6 +49,17 @@ test('общие стили не знают имён обликов', () => {
   assert.deepEqual(files('engine', /\.css$/).filter((f) => /\.skin-(?!on\b)[a-z]/.test(bare(read(f)))), []);
 });
 
+test('стили, которые надевают картинку облика, лежат ровно в engine/ui/', () => {
+  // адрес картинки считается от файла, где имя надето: из подпапки он ведёт мимо, и материал пропадает молча
+  const pics = new Set(['cut', ...CLASS_SKINS].flatMap((n) => [...read(`skins/${n}/skin.css`).matchAll(/(--[\w-]+):\s*([^;]*)/g)].filter((m) => /url\(\s*['"]?\.\.\//.test(m[2])).map((m) => m[1])));
+  /** @type {string[]} */ const bad = [];
+  for (const f of files('engine', /\.css$/)) {
+    if (/^engine\/ui\/[^/]+$/.test(f)) continue;
+    for (const m of read(f).matchAll(/var\((--[\w-]+)/g)) if (pics.has(m[1])) bad.push(`${f} ${m[1]}`);
+  }
+  assert.deepEqual([...new Set(bad)], [], 'перенеси файл стилей в engine/ui/');
+});
+
 test('облик: только имена, без правил и размеров', () => {
   const t = bare(read(BASE)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   assert.deepEqual(rules.map((m) => m[1].trim()), [':root, .skin-cut', '.skin-cut']);
