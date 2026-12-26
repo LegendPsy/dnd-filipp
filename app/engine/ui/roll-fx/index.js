@@ -136,6 +136,8 @@ export function mountRollFx(o) {
       safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll?.leads, fresh: now, why, gifts: PART_GIFTS }), undefined);
       roll = null;
     },
+    /** Число прибавили без кости, кубики лежат как лежали: свой рисунок умения бьёт в первый кубик изменённого броска. @param {string} why @param {any[]} group */
+    gift(why, group) { const f = PART_GIFTS[why], d = group.find((x) => x.shape?.id === 'd20') || group[0]; if (f && d && !off()) safe(() => f(S, S.die(d)), undefined); },
     /** К лежащему броску добавились кубики. @param {any[]} got */
     more(got) { for (const d of got) { fresh.add(d); if (!off()) S.die(d); } const f = born; born = null; if (f && !off()) safe(() => f(got.map((d) => S.die(d))), undefined); },
     /** Есть ли у умения такой рисунок. @param {string} act */

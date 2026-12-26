@@ -6,6 +6,8 @@
 //    урона игрок не назвал — дышит тем, какой у него дрейк. Захлопнул пасть, соскочил.
 //  убийца врагов: к атаке — кубик уже лежит, числа не хватает; из-за края сверху слева прилетает тяжёлая стрела, бьёт ему под ребро и
 //    доворачивает; прибавка вошла от удара.
+//  убийца врагов: к урону — та же стрела вошла в кубик урона неглубоко и дрожит; второй удар вгоняет её насквозь, и она уходит за
+//    край вниз и вправо, оставив на миг жаркие трещины.
 //  угроза из засады: атака из темноты — за кубиком несутся два жёлтых глаза, он упал, и по нему прошли три чёрных когтя.
 //  охотничья ярость: новая атака сразу после промаха — за летящим к20 гонится его чёрная тень, и там, куда он упал, крест-накрест два когтя.
 
@@ -43,7 +45,7 @@ export const FORMS = {
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = { 'drakes-breath': ['ranger-breath', { m: (/** @type {string[]} */ on) => on.map((x) => x.match(/^drake\d+-(\w+)$/)?.[1]).find(Boolean) || 'fire' }] };
 
-/** Прибавка без кости: что прилетает к лежащему к20. @type {Record<string, (S: Fx, d: Seen) => void>} */
+/** Прибавка без кости: что прилетает к лежащему кубику. @type {Record<string, (S: Fx, d: Seen) => void>} */
 export const GIFTS = {
   'foe-slayer'(S, d) {
     const T = 210, a = .72, C = Math.cos(a), D = Math.sin(a), far = Math.min(d.x, d.y) + 260; let hit = false;
@@ -54,6 +56,22 @@ export const GIFTS = {
       if (!hit && u >= 0) { hit = true; if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 13, turn: .5, dx: C * 9, dy: -D * 9 }); S.hop(d.x, d.y, 1.2); S.tray?.thud?.(.6, C * .5, -D * .5); for (let i = 34; i--;) { const b = a + rnd(-.9, .9) + (i % 3 ? 0 : Math.PI), v = rnd(80, 520); S.spark(d.x - C * d.r * .7, d.y - D * d.r * .7, Math.cos(b) * v, Math.sin(b) * v, 'gold', { life: rnd(.25, .6) }); } }
       // выпала: на кубике следа нет
       g.save(); g.translate(x + gone * -30 * C, y - Math.sin(gone * Math.PI) * 16 + gone * gone * 110); g.rotate(a + jar + gone * 1.4); g.globalAlpha = 1 - part(gone, .6, 1); shaft(g, 92, 6.4); g.restore();
+      return undefined;
+    });
+  },
+  'foe-slayer-dmg'(S, d) {
+    const T = 190, GO = 430, a = .72, C = Math.cos(a), D = Math.sin(a), X = d.x, Y = d.y, far = Math.min(X, Y) + 260, burst = (/** @type {number} */ n, /** @type {number} */ v0, /** @type {number} */ wide) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), v = rnd(90, v0); S.spark(X, Y, Math.cos(b) * v, Math.sin(b) * v, i % 3 ? 'gold' : 'fire', { life: rnd(.25, .6), fall: 200 }); } };
+    const rays = Array.from({ length: 7 }, (_, i) => { const b = a + (i - 3) * .8 + rnd(-.2, .2), L = d.r * rnd(1.5, 2.4); return [Math.cos(b) * L, Math.sin(b) * L]; });
+    let hit = false, through = false;
+    S.run((t) => {
+      if (t > 900) return false;
+      const g = S.hi, u = t - GO, back = (1 - part(t, 0, T)) * far, jar = t > T && u < 0 ? Math.exp(-(t - T) / 90) * Math.sin(t / 10) * .14 : 0, deep = u < 0 ? -d.r * .95 - 16 * both(part(t, GO - 150, GO - 40)) * (1 - part(t, GO - 40, GO)) : -d.r * .95 + u * 3.4;
+      if (!hit && t >= T) { hit = true; if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 6, dx: C * 4, dy: -D * 4 }); S.tray?.thud?.(.35, C * .4, -D * .4); burst(12, 260, 3.1); }
+      if (!through && u >= 0) { through = true; if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 16, turn: 1, dx: C * 6, dy: -D * 6 }); S.hop(X, Y, 1.4); S.tray?.thud?.(.85, C * .6, -D * .6); burst(40, 620, .7); }
+      if (u > 0 && u < 340) { const q = out(part(u, 0, 90), 2), o = part(u, 130, 340); for (const [x, y] of rays) for (const [w, col] of /** @type {[number, string][]} */ ([[7, 'rgba(38, 14, 10, .85)'], [3.4, '#ffb45e']])) blade(g, (z) => [X + x * z, Y + y * z], o * .98, Math.max(o, q * .99), w, col); }
+      const x = X + C * (deep - back), y = Y + D * (deep - back); if (x > S.w + 220 || y > S.h + 220) return undefined;
+      if (t < T || u > 0) blade(g, (z) => [x - C * (1 - z) * 190, y - D * (1 - z) * 190], 0, .98, u > 0 ? 14 : 11, 'rgba(255, 232, 170, .7)');
+      g.save(); g.translate(x, y); g.rotate(a + jar); shaft(g, 92, 6.4); g.restore();
       return undefined;
     });
   },

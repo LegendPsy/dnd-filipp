@@ -19,7 +19,8 @@ export const FATE = {
    */
   land(S, { rolls, dice, leads, fresh, why, gifts }) {
     rolls.forEach((e, i) => {
-      if (!D20.has(e.kind)) return;
+      // урон: число прибавили без кости, кубики лежат — свой рисунок умения бьёт в первый
+      if (!D20.has(e.kind)) { const d = dice[i]?.[0]; if (!i && d && why && gifts?.[why] && !fresh.size) S.when(60, () => gifts[why](S, d)); return; }
       const all = dice[i] || [], n = (e.dice || []).length, own = all.slice(0, n), plus = all.slice(n), on = own.find((_, k) => !e.dice[k].off) || own[0];
       if (!on) return;
       const now = fresh.has(on.die);
