@@ -18,6 +18,7 @@ import * as circle1 from './circle1.js';
 import * as warlock from './warlock.js';
 import * as ranger from './ranger.js';
 import * as surgeA from './surge-a.js';
+import * as bard from './bard.js';
 import * as surgeB from './surge-b.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
@@ -31,6 +32,7 @@ export const PARTS = [
   warlock,
   ranger,
   surgeA,
+  bard,
   surgeB,
 ];
 

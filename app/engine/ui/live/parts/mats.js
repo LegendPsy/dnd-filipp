@@ -5,6 +5,7 @@ import * as cantrips from './cantrips-mats.js';
 import * as circle1 from './circle1-mats.js';
 import * as warlock from './warlock-mats.js';
 import * as ranger from './ranger-mats.js';
+import * as bard from './bard-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
 /** @type {MatPart[]} */
@@ -14,6 +15,7 @@ export const PARTS = [
   circle1,
   warlock,
   ranger,
+  bard,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
 export const PART_MATS = Object.assign({}, ...PARTS.map((p) => p.MATS));
