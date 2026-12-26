@@ -108,6 +108,8 @@ export const barkskin = timed((w) => {
   const chips = (/** @type {number} */ n, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z) => { for (let i = 0; i < n; i++) F.shard(x, y, rnd(-150, 150) + side * 60, rnd(-160, 60), rnd(2, z) * k, ['#e0b67c', '#7d5a39', '#2c1b10'], { life: rnd(.4, .7) }); };
   return { ms, begin() { ride(w, me.el, 0, GROW, (t) => ({ transform: `translateX(${(Math.sin(t / 17) * 1.1).toFixed(1)}px)` }), 30); }, step(t, o) {
     // кора: у каждой пластины свой миг; в знак они уходят тоже по одной
+    // под пластинами тёмная сердцевина трещин: сквозь кору плитки не видно
+    if (o < 0) { g.fillStyle = '#2c1b10'; for (const p of list) { const z = out(part(t, 130 + p.at * (GROW - 170), 230 + p.at * (GROW - 170)), 2); if (z > 0) g.fillRect(me.x + p.x - 8 * z, me.y + p.y - p.h * .46 * z, 16 * z, p.h * .92 * z); } }
     for (const p of list) { const z = pop(part(t, 40 + p.at * (GROW - 170), 190 + p.at * (GROW - 170))), X = me.x + p.x, Y = me.y + p.y, [x, y, q] = w.pull(X, Y, o - hash(p.at * 90) * 90); if (z <= 0 || q >= .98) continue; g.save(); g.translate(x - p.x, y - p.y); plate(g, p, z * (1 - .8 * q)); g.restore(); if (z < .9 && often(.05)) F.dot('d', X, Y, rnd(-50, 50), rnd(-90, 0), { c: ['#c79a62', '#5c3f27'], r: rnd(.8, 1.8) * k, fall: 420, life: .35 }); }
     // топор: летит, кувыркаясь, вяз и вывалился
     if (t < HIT) { const q = part(t, HIT - 250, HIT); if (q > 0) { g.save(); g.translate(mix(x0, ax, q), mix(y0, ay - s * .3, q)); g.scale(-side, 1); g.rotate((1 - q) * -9 + 2.5); axe(g, s); g.restore(); } } else {

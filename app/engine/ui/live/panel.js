@@ -313,6 +313,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   return {
     /** Событие досталось шторке: на листе его не повторять. */
     get owns() { return !!cur; },
+    /** Начали держать, и сцена идёт в шторке: она сама показывает смену обличья, лист рядом не переворачивать. */
+    get holds() { return cur?.d.kind === 'hold'; },
     /** Закрыть шторку, когда сыграет. @param {() => void} f */
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */

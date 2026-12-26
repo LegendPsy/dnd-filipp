@@ -176,10 +176,10 @@ export function ghostly(size) {
 export function barkPlates(w, h) {
   const list = [], L = -w / 2 - 2, R = w / 2 + 2, bot = h / 2 + 2, top = -h / 2 - 2; let x = L, id = 0;
   while (x < R - 3) {
-    const cw = Math.min(R - x, mix(8, 17, hash(++id * 3.7))), wide = R - x - cw < 6 ? R - x : cw; let y = bot;
+    const cw = Math.min(R - x, mix(7, 15, hash(++id * 3.7))), wide = R - x - cw < 6 ? R - x : cw; let y = bot;
     while (y > top + 2) {
-      const n = ++id, ch = mix(12, 34, hash(n * 5.1)), y1 = y - ch < top + 8 ? top : y - ch, X = x + wide / 2, Y = (y + y1) / 2, a = wide * .47, b = (y - y1) * .48, j = (/** @type {number} */ i) => (hash(n * 13 + i) - .5) * wide * .34;
-      list.push({ x: X, y: Y, h: y - y1, pts: /** @type {P[]} */ ([[X - a * .5 + j(1), Y - b], [X + a * .6 + j(2), Y - b * .94], [X + a + j(3) * .4, Y - b * .3 + j(4)], [X + a * .8 + j(5) * .5, Y + b * .4], [X + a * .4 + j(6), Y + b], [X - a * .7 + j(7), Y + b * .92], [X - a + j(8) * .4, Y + b * .2 + j(9)], [X - a * .85, Y - b * .5]]), at: (bot - Y) / (h + 4) * .72 + hash(n) * .2, c: ['#7d5a39', '#8c6743', '#6a4a30', '#99784f', '#745640'][Math.floor(hash(n + 3) * 5)], moss: y1 === top && hash(n + 8) > .55 });
+      const n = ++id, ch = mix(16, 58, hash(n * 5.1)), y1 = y - ch < top + 13 ? top : y - ch, X = x + wide / 2, Y = (y + y1) / 2, a = wide * .47, b = (y - y1) * .48, j = (/** @type {number} */ i) => (hash(n * 13 + i) - .5) * wide * .34;
+      list.push({ x: X, y: Y, h: y - y1, pts: /** @type {P[]} */ ([[X + j(1) * 1.2, Y - b * 1.12], [X + a * .8, Y - b * .72], [X + a * 1.06, Y - b * .2 + j(4)], [X + a * .86 + j(5) * .4, Y + b * .5], [X + j(6) * 1.4, Y + b * 1.12], [X - a * .74, Y + b * .7], [X - a * 1.06, Y + b * .1 + j(9)], [X - a * .84, Y - b * .56]]), at: (bot - Y) / (h + 4) * .72 + hash(n) * .2, c: ['#7d5a39', '#8c6743', '#6a4a30', '#99784f', '#745640'][Math.floor(hash(n + 3) * 5)], moss: y1 === top && hash(n + 8) > .55 });
       y = y1;
     }
     x += wide;
@@ -189,7 +189,7 @@ export function barkPlates(w, h) {
 /** Одна пластина. @param {G} g @param {ReturnType<typeof barkPlates>[number]} p @param {number} z */
 export function plate(g, p, z) {
   if (z <= .02) return;
-  at(g, p.x, p.y, 0, z, z, () => { g.translate(-p.x, -p.y); poly(g, p.pts, true); g.strokeStyle = '#2c1b10'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); ink(g, p.c, 1.2, '#2c1b10'); g.save(); g.clip(); g.lineWidth = 1.2; for (const [d, col] of /** @type {[number, string][]} */ ([[-5, 'rgba(255, 226, 176, .55)'], [0, 'rgba(44, 27, 16, .6)'], [5, 'rgba(44, 27, 16, .45)']])) { g.strokeStyle = col; g.beginPath(); g.moveTo(p.x + d - 2, p.y - 14); g.quadraticCurveTo(p.x + d + 3, p.y, p.x + d - 1, p.y + 14); g.stroke(); } if (p.moss) { g.fillStyle = '#7fae4a'; g.beginPath(); g.ellipse(p.x, p.pts[0][1] + 2, 9, 4, 0, 0, TAU); g.fill(); } g.restore(); });
+  at(g, p.x, p.y, 0, z, z, () => { g.translate(-p.x, -p.y); poly(g, p.pts, true); g.strokeStyle = '#2c1b10'; g.lineWidth = 3.6; g.lineJoin = 'round'; g.stroke(); ink(g, p.c, .8, '#2c1b10'); g.save(); g.clip(); g.lineWidth = 1.2; for (const [d, col] of /** @type {[number, string][]} */ ([[-5, 'rgba(255, 226, 176, .55)'], [0, 'rgba(44, 27, 16, .6)'], [5, 'rgba(44, 27, 16, .45)']])) { g.strokeStyle = col; g.beginPath(); g.moveTo(p.x + d - 2, p.y - p.h * .5); g.quadraticCurveTo(p.x + d + 3, p.y, p.x + d - 1, p.y + p.h * .5); g.stroke(); } g.restore(); if (p.moss) for (let i = 0; i < 6; i++) { const q = hash(p.x + i * 9.1); g.fillStyle = ['#567f34', '#7fae4a', '#9cc760'][i % 3]; g.beginPath(); g.ellipse(p.x + (i - 2.5) * 3.4, p.y - p.h * .5 + 4 + q * 7, 3.6 + q * 2.4, 2.4 + q * 2, q * 2, 0, TAU); g.fill(); } });
 }
 
 /** Толстый палец из глины вдоль точек: тень снизу-справа, свет слева сверху. @param {G} g @param {P[]} pts @param {number} w */
