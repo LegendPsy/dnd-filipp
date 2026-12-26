@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '50d4f2fc1b7c';
+const VERSION = '550ec4a2351b';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -118,11 +118,11 @@ const FILES = {
  "engine/shell/boot.js": "b83870ee9b938d74",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "fc1ef359e42dc23f",
+ "engine/shell/loadmap.js": "2ce6646c9ef114a1",
  "engine/shell/route.js": "4ee367c7ca296f46",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "ca9b169899ab03b8",
+ "engine/shell/version.js": "245985551495b72b",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "73cb2f1cf17f787d",
  "engine/store/live.js": "614f520280ee0b0a",
@@ -176,7 +176,7 @@ const FILES = {
  "engine/ui/kit.css": "0dc988fa15d338e6",
  "engine/ui/kit.js": "153bc9500fd53815",
  "engine/ui/leaf-tabs.js": "e865c47dcb9ee728",
- "engine/ui/learn/arms.js": "d39e7f8425f98aa1",
+ "engine/ui/learn/arms.js": "1782ed068d150078",
  "engine/ui/learn/casters.js": "d49c311cdcd3b6e9",
  "engine/ui/learn/classes.js": "f5bbc940a955bd73",
  "engine/ui/learn/core.js": "b0122b0100f852c0",
