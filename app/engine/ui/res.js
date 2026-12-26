@@ -88,7 +88,15 @@ const made = new Set();
 /** @type {CSSStyleSheet|null} */
 let sheet = null;
 
-/** Правило CSS значка (рисунок и цвета) — в общий лист стилей, один раз на значок. @param {string} key */
+/** Имя запаса в облике: «shield|githzerai-psionics-2022» → shield_githzerai-psionics-2022. @param {string} key */
+export const skinName = (key) => key.replace('*', 'any').replace('|', '_');
+
+/**
+ * Правило CSS значка (рисунок и цвета) — в общий лист стилей, один раз на значок.
+ * Главный тут облик: есть у него заливка --m-res-<запас> или рисунок --i-res-<запас>, знак берёт их и меняется
+ * сразу везде; нет — рисунок и два цвета из таблицы res-icons.js.
+ * @param {string} key
+ */
 function ruleFor(key) {
   const i = /** @type {number} */ (IDX.get(key));
   if (made.has(i) || typeof document === 'undefined') return `rs-k${i}`;
@@ -104,7 +112,8 @@ function ruleFor(key) {
     document.head.append(st);
     sheet = st.sheet;
   }
-  sheet?.insertRule(`.rs-k${i}{--rs-m:url("data:image/svg+xml,${encodeURIComponent(svg)}");--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+  const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
+  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(svg)}"));--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
   return `rs-k${i}`;
 }
 

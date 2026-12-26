@@ -73,10 +73,11 @@
 .sb-row.is-pick { border-color: rgb(var(--l-gold-83)); }
 .sb-row.is-pick .sb-nest:not(.is-off):not(:has(~ .sb-nest:not(.is-off))) .pip { transform: translateY(-4px) scale(1.35); }
 .sb-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding-top: 40px; text-align: center; }
-.sb-pic { width: 58px; height: 87px; }
+.sb-pic { position: relative; width: 58px; height: 87px; }
+.sb-pic svg { display: block; width: 100%; height: 100%; }
+.sb-pic .pip.pip.pip { position: absolute; left: 31.2%; top: 50%; width: 37.5%; height: auto; aspect-ratio: 1; margin: 0; translate: -50% -50%; }
+.sb-pic .pip.pip.rs-slot { left: 67.2%; width: 21.9%; }
 .sb-pic .a { fill: rgb(var(--l-gold-69)); transition: opacity .15s; }
-.sb-pic .st { fill: var(--rs-sorc-1); }
-.sb-pic .gm { fill: var(--rs-slot); }
 .sb[data-dir="to"] .is-fro, .sb[data-dir="fro"] .is-to { opacity: .2; }
 .sb-low { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 8px; }
 .sb-say { flex: 0 1 auto; margin: 0; font: 400 15px/1.33 var(--f-text); color: var(--c-ink); text-align: center; text-wrap: balance; }

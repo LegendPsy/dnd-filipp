@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, tapInMagic } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { sorcHero } from '../helpers/feature-heroes.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -222,6 +223,49 @@ test('цена в запасе знаками: «тратит 2» — две з�
     };
   }, server.appUrl + 'engine/ui/marks.js');
   assert.deepEqual(n, { one: 1, two: 2, word: 1, charges: 3, hd: 1, none: 0, slot: 1 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('облик меняет любой знак запаса: заливка и рисунок по имени доходят до знака на всех экранах', async () => {
+  // 12-26 гранёная звезда лежала в облике, а на листе стояла плоская: общий вид значков закрашивал её сверху
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, sorcHero(10));
+  const page = await ctx.newPage(), errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=fight&roll=auto');
+  await waitReady(page);
+  const star = await page.evaluate(async (base) => {
+    const { ICON } = await import(base + 'engine/ui/res-icons.js'), { resLook, skinName } = await import(base + 'engine/ui/res.js');
+    const box = document.createElement('div'), keys = Object.keys(ICON);
+    box.id = 'all-res';
+    for (const k of keys) {
+      const p = document.createElement('i'), [id, src] = k.split('|');
+      p.className = `pip ${resLook(id === '*' ? 'x' : id, src ? { id: src } : undefined)}`;
+      p.dataset.k = skinName(k);
+      box.append(p);
+    }
+    /** @type {Element} */ (document.querySelector('.skin-on .sheet-pane, .skin-on')).append(box);
+    const of = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage;
+    const had = getComputedStyle(/** @type {Element} */ (document.querySelector('.skin-cut'))).getPropertyValue('--m-res-sorcery-points').replace(/\s/g, '');
+    return { had: had.includes('conic-gradient'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('conic-gradient') };
+  }, server.appUrl);
+  assert.deepEqual(star, { had: true, on: true }, 'звезда на листе та же, что в облике');
+  const dull = await page.evaluate(() => {
+    const st = document.createElement('style'), pips = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#all-res .rs-ic:not(.rs-die)')]);
+    st.textContent = `.skin-cut{${pips.map((p) => `--m-res-${p.dataset.k}:linear-gradient(rgb(1,2,3),rgb(3,2,1));--i-res-${p.dataset.k}:url("data:image/svg+xml,new")`).join(';')}}`;
+    document.head.append(st);
+    const out = { n: pips.length, bad: pips.filter((p) => { const c = getComputedStyle(p); return !c.backgroundImage.includes('rgb(1, 2, 3)') || !(c.maskImage || c.webkitMaskImage).includes('new'); }).map((p) => p.dataset.k) };
+    document.getElementById('all-res')?.remove();
+    return out;
+  });
+  assert.ok(dull.n > 500, `знаков ${dull.n}`);
+  assert.deepEqual(dull.bad, [], 'знак не слушает облик');
+  // и там, где знак стоит на листе: окно обмена со всеми его звёздами
+  await page.locator('.ft-card[data-act="slot-to-points"]').last().tap();
+  await page.locator('.drawer.is-in .sb-field').waitFor();
+  const left = await page.$$eval('.drawer.is-in .rs-ic', (l) => ({ n: l.length, bad: l.filter((p) => !getComputedStyle(p).backgroundImage.includes('rgb(1, 2, 3)')).map((p) => p.parentElement?.className) }));
+  assert.ok(left.n > 10);
+  assert.deepEqual(left.bad, []);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

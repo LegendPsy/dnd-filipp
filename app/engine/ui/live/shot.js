@@ -86,10 +86,13 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
       one = /** @type {SVGElement} */ (n.cloneNode(true));
       const from = [n, ...n.querySelectorAll('*')], to = [one, ...one.querySelectorAll('*')];
       for (let i = 0; i < from.length; i++) {
+        // краски перехода названы именами облика, а картинка их не знает: кладём готовые
+        if (from[i].tagName === 'stop') { const c = getComputedStyle(from[i]), st = /** @type {SVGElement} */ (to[i]).style; st.stopColor = c.stopColor; st.stopOpacity = c.stopOpacity; }
         if (from[i].closest('defs')) continue;
         const c = getComputedStyle(from[i]), st = /** @type {SVGElement} */ (to[i]).style;
         // у обёртки цвет, у фигур — заливка и линия: наследование внутри картинки то же
         st.color = c.color;
+        if (i) st.opacity = c.opacity; // спрятанная часть знака (золотая сторона ромба уровня) остаётся спрятанной
         for (const k of /** @type {const} */ (['fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillOpacity', 'strokeOpacity', 'strokeDasharray', 'display'])) st[k] = c[k];
       }
     } else if (special(n)) {

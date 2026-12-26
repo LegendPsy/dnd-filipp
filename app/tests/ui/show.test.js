@@ -59,7 +59,7 @@ test('на витрине стоит каждый элемент, и он так
   assert.deepEqual(errors, []);
 });
 
-test('зелёная проверка: скину подчиняется всё, кроме рисунков', { timeout: 60000 }, async () => {
+test('зелёная проверка: скину подчиняется всё, и рисунки тоже', { timeout: 60000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   await page.goto(server.appUrl + 'tests/out/show/');
   await page.evaluate(() => /** @type {any} */ (window).SHOW_ALL());
@@ -75,7 +75,14 @@ test('зелёная проверка: скину подчиняется всё,
     /** @type {Set<string>} */ const out = new Set();
     let n = 0;
     for (const e of document.querySelectorAll('.sh-stage *')) {
-      if (e.closest('svg, .rs-ic') || !e.getClientRects().length) continue; // рисунки: у каждого запаса свой, своими красками
+      if (e.closest('.rs-ic')) continue; // знаки запасов: им облик даёт краску по имени запаса, это проверяет res.test.js
+      if (e.closest('svg') && e.tagName !== 'svg') { // рисунок: заливка, линия, краски перехода
+        const c = getComputedStyle(e), at = `${e.closest('.sh-kind')?.id} .${e.closest('svg')?.getAttribute('class')} <${e.tagName}>`;
+        n++;
+        for (const p of e.tagName === 'stop' ? ['stop-color'] : e.closest('defs') ? [] : ['fill', 'stroke']) if (alien(c.getPropertyValue(p))) out.add(`${at} ${p}: ${c.getPropertyValue(p)}`);
+        continue;
+      }
+      if (!e.getClientRects().length) continue;
       for (const ps of ['', '::before', '::after']) {
         const c = getComputedStyle(e, ps || null);
         if (ps && c.content === 'none') continue;
