@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'e6970ff0741d';
+const VERSION = '8f5441be14b2';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -117,11 +117,11 @@ const FILES = {
  "engine/shell/boot.js": "56668fdf28b38192",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "59a95136d0fcaf22",
+ "engine/shell/loadmap.js": "2ebbef617ead9381",
  "engine/shell/route.js": "ed66c128083e3931",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "b8fd03da94df1c04",
+ "engine/shell/version.js": "e5f2022d317f951a",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "73cb2f1cf17f787d",
  "engine/store/live.js": "614f520280ee0b0a",
@@ -195,6 +195,7 @@ const FILES = {
  "engine/ui/level-words.js": "b35e0f577e725682",
  "engine/ui/level.css": "b52acc508d19ee13",
  "engine/ui/level.js": "dd4213c3a873ad74",
+ "engine/ui/live/back.js": "eb065acf4e737deb",
  "engine/ui/live/basic.js": "9a819a4307f1bf67",
  "engine/ui/live/bits.js": "e33989ae4ffda619",
  "engine/ui/live/body.js": "1c39161c82754b99",
@@ -227,7 +228,7 @@ const FILES = {
  "engine/ui/live/summon.js": "7bc0c6070a7bda3e",
  "engine/ui/live/sword.js": "85b060fdd73d1577",
  "engine/ui/live/things.js": "6de0c5a76be9a36d",
- "engine/ui/live/ties.js": "c274821d0417de62",
+ "engine/ui/live/ties.js": "66fc7ba34cca413f",
  "engine/ui/live/wild.js": "dfd6dccb706d651d",
  "engine/ui/loved.js": "10f1e016afc1ecae",
  "engine/ui/magic-tabs.js": "0c8ac8ed2eb36403",

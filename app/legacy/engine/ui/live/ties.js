@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/ties.js
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
-import { shot, place } from './shot.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 const NOW = '.ft-now';
 const conc = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || ''; };
@@ -213,65 +212,4 @@ export const laid = {
             } };
     },
 };
-export const back = {
-    id: 'ties.undo', undo: true, look: true,
-    when: ({ a, b }) => a.tab === b.tab,
-    pre: ({ app }) => { const n = (app.querySelector('.sheet-pane')); return n && shot(n); },
-    post: ({ app }, _d, s) => {
-        if (!s)
-            return null;
-        const o = app.getBoundingClientRect(), c = s.canvas;
-        c.className = 'live-old';
-        c.style.cssText = `left:${s.l - o.left}px;top:${s.t - o.top}px;width:${s.w}px;height:${s.h}px`;
-        app.append(c);
-        const off = () => c.remove();
-        return { drop: off, go: () => {
-                const S = stage(app, { end: off }), g = S.g, p = place(app, s), btn = seen(app, '.ft-undo'), u = btn ? S.at(btn) : { x: 28, y: 88 }, END = 420, A0 = 1.75, A1 = -1.75;
-                off();
-                S.move(btn, [{ transform: 'rotate(0)' }, { transform: 'rotate(-380deg)', offset: .8 }, { transform: 'rotate(-360deg)' }], { duration: END, easing: 'cubic-bezier(.3, .1, .3, 1)' });
-                const far = Math.hypot(S.w, S.h) + 40;
-                S.run((t) => {
-                    const q = both(part(t, 20, END)), a = mix(A0, A1, q);
-                    g.save();
-                    g.beginPath();
-                    g.moveTo(u.x, u.y);
-                    g.arc(u.x, u.y, far, A1 - .2, a);
-                    g.closePath();
-                    g.clip();
-                    g.beginPath();
-                    g.roundRect(p.l, p.t, p.w, p.h, 18);
-                    g.clip();
-                    g.drawImage(c, p.l, p.t, p.w, p.h);
-                    g.restore();
-                    if (q > 0 && q < 1) {
-                        g.save();
-                        g.beginPath();
-                        g.roundRect(p.l, p.t, p.w, p.h, 18);
-                        g.clip();
-                        g.translate(u.x, u.y);
-                        for (let i = 0; i < 9; i++) {
-                            g.save();
-                            g.rotate(a + i * .022);
-                            g.fillStyle = `rgba(246, 220, 163, ${(.15 * (1 - i / 9) * Math.sin(q * Math.PI)).toFixed(3)})`;
-                            g.beginPath();
-                            g.moveTo(0, 0);
-                            g.lineTo(far, 0);
-                            g.lineTo(far * Math.cos(.03), far * Math.sin(.03));
-                            g.fill();
-                            g.restore();
-                        }
-                        g.rotate(a);
-                        g.strokeStyle = '#f6dca3';
-                        g.lineWidth = 2;
-                        g.globalAlpha = clamp(Math.sin(q * Math.PI) * 2);
-                        g.beginPath();
-                        g.moveTo(16, 0);
-                        g.lineTo(far, 0);
-                        g.stroke();
-                        g.restore();
-                    }
-                    return t < END;
-                });
-            } };
-    },
-};
+export { back } from './back.js';
