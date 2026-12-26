@@ -82,6 +82,7 @@ import { wide } from './wide-mode.js';
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
+ * @property {{ start: (l: any, mode: 'try'|'show') => void, did: (cmd: any) => void }} [learn]  раздел «Обучение» в «Настройках»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<boolean>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
@@ -137,6 +138,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
+ *           learn?: { start: (l: any, mode: 'try'|'show') => void, did: (cmd: any) => void },
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
@@ -513,6 +515,7 @@ export function mountSheet(root, opts) {
         else steps = [...steps, cmd].slice(-j.past.length);
         sheet = derive(j.hero, rules);
         live.did(cmd);
+        opts.learn?.did(cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);
         party?.touch();
@@ -612,6 +615,7 @@ export function mountSheet(root, opts) {
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
+    learn: opts.learn,
     // вид нижних вкладок («Настройки»): монетки или все сразу
     get coins() { return coins; },
     setCoins(/** @type {boolean} */ on) {

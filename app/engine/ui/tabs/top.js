@@ -5,6 +5,7 @@
 // (вкладка даёт только свою справку «?»); своё вкладка рисует ниже. В облике зверя на месте портрета зверь, хиты и класс доспеха его,
 // свой портрет маленьким медальоном рядом со своими хитами под полосой (угол портрета занят «?»).
 
+import { learnRow } from '../learn/window.js';
 import { signed } from '../words.js';
 import { el, btn, say, heroPic, fitLabels } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
@@ -230,7 +231,10 @@ export function settingsSheet(ctx) {
     body: (/** @type {HTMLElement} */ box) => {
       const who = ctx.hero.who || {};
       const hero = pickRow(who.name || 'Герой', 'имя и портрет', () => whoEditSheet(ctx), { go: true, pic: facePic(who.portrait, who.name || ''), cls: 'set-who' });
-      box.append(hero, rollBlock(), diceBlock(), sideBlock());
+      box.append(hero);
+      // «Обучение» (Алексей 2026-12-26): уроки по темам и прежняя справка; внутри самого урока её нет
+      if (ctx.learn) box.append(learnRow(ctx));
+      box.append(rollBlock(), diceBlock(), sideBlock());
       if (ctx.setCoins && !wide()) box.append(tabsBlock(ctx));
       /** @type {SaveInfo | undefined} */
       const save = ctx.save;
