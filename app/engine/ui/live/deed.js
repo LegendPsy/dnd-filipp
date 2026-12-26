@@ -18,6 +18,15 @@ const PARTS = '.ft-card, .ft-now, .tk-slot, .ps-bar', KINDS = ['act', 'wait', 'p
  * @param {any} item пункт окна (tray-boost.js) @param {any} spec бросок */
 export const addedTo = (item, spec) => { const c = item?.mute && item.patch?.add?.[0]; return c && PART_WAYS[c.act] ? { t: 'use', act: c.act, with: spec.cmd?.with, added: true } : null; };
 
+/** Умение, отмеченное на самом заклинании («Сопротивление стихии предка», «Лунные дары»): своя сцена после окна с кубиками.
+ * У заклинания своя сцена на плитке или концентрация: играет она, одно нажатие — один эффект. @param {any} cmd @param {boolean} dice @param {any} rules */
+export const rider = (cmd, dice, rules) => {
+  const s = cmd.t === 'cast' && rules.spells.get(cmd.spell);
+  if (!s || s.conc || (PART_WAYS[cmd.spell] && (!dice || counts(cmd, rules)))) return null;
+  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x]);
+  return id ? { t: 'use', act: id, with: cmd.spell, opts: { type: s.dmg?.[0]?.t }, added: true } : null;
+};
+
 /** @type {import('./live.js').Effect} */
 export const deed = {
   id: 'tile.deed',
@@ -32,7 +41,8 @@ export const deed = {
     // облик со своей сценой (облик ужаса): лист под ней не переворачивать. Только он: вместе с этим закрываются все окна, а проверке ещё ждать ответа
     const flat = mine(cmd) && a.sheet.look?.key !== b.sheet.look?.key;
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
-    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat, keep };
+    // дело сменило сам лист, а плитке на «Бое» места не хватило (четвёртое откровение плоти): шторка сцену уступила, играть ей тоже от строки
+    if (named(pane, d, a, b, cmd) || gone(b, cmd) || flat) return { d, flat, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
   own: ({ a, b, cmds }, { d }) => spent(a, b, cmds, d.id),
