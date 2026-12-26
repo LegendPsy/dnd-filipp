@@ -26,7 +26,8 @@ import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
 import { surgeWay } from './surge-way.js';
-import { heroTop, settingsSheet } from './tabs/top.js';
+import { heroTop } from './tabs/top.js';
+import { settingsSheet } from './settings.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
@@ -646,7 +647,7 @@ export function mountSheet(root, opts) {
     const glass = mountGlass(app);
     const panelLive = mountPanelLive(app, {
         rules, wide: () => !!wide(),
-        panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
+        panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd) => {
             const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
