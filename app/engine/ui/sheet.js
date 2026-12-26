@@ -28,7 +28,8 @@ import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
 import { surgeWay } from './surge-way.js';
-import { heroTop, settingsSheet } from './tabs/top.js';
+import { heroTop } from './tabs/top.js';
+import { settingsSheet } from './settings.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
@@ -88,7 +89,7 @@ import { wide } from './wide-mode.js';
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
- * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
+ * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
@@ -144,7 +145,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
 /**
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
- *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
+ *           onHome?: () => void, archive?: boolean, save?: import('./settings.js').SaveInfo,
  *           learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
@@ -759,7 +760,7 @@ export function mountSheet(root, opts) {
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
     rules, wide: () => !!wide(),
-    panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
+    panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd) => {

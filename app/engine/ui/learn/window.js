@@ -4,6 +4,7 @@ import { el, btn } from '../tabs/parts.js';
 import { pickRow, rowList } from '../rows.js';
 import { deedBtn, softBtn } from '../buttons.js';
 import { modeSwitch } from '../modes.js';
+import { doorBtn, doorGrid } from '../door.js';
 import { stepNode, stepIc } from '../steps.js';
 import { lineIcon } from '../icons.js';
 import { classGlyph } from '../class-signs.js';
@@ -35,20 +36,15 @@ export function nextOf(l, t) {
 
 /** Большая плитка-дверь: знак, имя, что за ней; внизу полоска и сколько уроков пройдено (Алексей 2026-12-26: «лучше отображать сразу, просто пустую… и писать, сколько из скольки»). @param {import('./plan.js').Door} d @param {Set<string>} done @param {() => void} open */
 function doorEl(d, done, open) {
-  const all = [...new Map(d.topics.flatMap((t) => t.lessons).map((l) => [l.id, l])).values()], n = passed(all, done), b = btn('lr-door', open);
-  const ic = el('span', 'lr-door-ic');
+  const all = [...new Map(d.topics.flatMap((t) => t.lessons).map((l) => [l.id, l])).values()], n = passed(all, done), ic = el('span');
   if (d.cls) ic.innerHTML = classGlyph(d.cls); else ic.append(lineIcon(d.ic || ''));
-  b.append(ic, el('b', '', d.n), el('span', 'lr-door-s', d.s));
-  b.dataset.door = d.id;
+  const b = doorBtn({ id: d.id, ic, n: d.n, s: d.s }, open);
   const run = el('span', 'lr-door-run'), bar = el('i', 'lr-door-bar');
   bar.style.setProperty('--p', String(n / all.length));
   run.append(bar, el('small', '', `${n} из ${all.length}`));
   b.append(run);
   return b;
 }
-/** @param {Node[]} list @param {string} [cls] */
-const doorGrid = (list, cls = '') => { const g = el('div', 'lr-doors' + cls); g.dataset.stay = ''; g.append(...list); return g; };
-
 /** @param {any} ctx @param {() => void} [own] справка открытой вкладки */
 export function learnSheet(ctx, own) {
   ctx.drawer.show({

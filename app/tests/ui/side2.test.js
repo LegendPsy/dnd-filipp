@@ -236,6 +236,7 @@ test('порядок бросков выбирается в «Настройка
   await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="look"]');
   assert.equal(await page.getAttribute('.set-side .mode-sw-b[data-mode="kinds"]', 'aria-checked'), 'true');
   await drawerStill(page, '.set-side');
   for (const b of await page.locator('.set-side .mode-sw-b').all()) {
@@ -276,7 +277,7 @@ test('вид один, «Огранка»: выбора в «Настройка�
   assert.ok(tiles.length > 3);
   assert.deepEqual(tiles.filter((t) => (t.match(/[\d.]+deg/g) || []).some((d) => parseFloat(d) % 90)), [], 'косого отблеска на плитках нет');
   await page.click('.hero-top .ft-gear');
-  await drawerStill(page, '.set-roll');
+  await drawerStill(page, '.set-home');
   assert.doesNotMatch(await page.locator('.drawer.is-in').innerText(), /Вид приложения|Стекло|Огранка/);
   assert.deepEqual(errors, []);
   await ctx.close();
