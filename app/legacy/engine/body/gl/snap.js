@@ -158,7 +158,7 @@ function len(s, all) {
     return v;
 }
 const pair = (s) => { var _a, _b, _c, _d; const p = (_a = s.match(/calc\([^)]*\)|[^\s]+/g)) !== null && _a !== void 0 ? _a : []; return [(_b = p[0]) !== null && _b !== void 0 ? _b : '', (_d = (_c = p[1]) !== null && _c !== void 0 ? _c : p[0]) !== null && _d !== void 0 ? _d : '']; };
-function place(r, bw, size, spot) {
+export function place(r, bw, size, spot) {
     if (!/\d/.test(size))
         return r;
     const W = r.width - 2 * bw;

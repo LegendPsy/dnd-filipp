@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/shot.js
-import { snapBody, paintBox } from '../../body/gl/snap.js';
+import { snapBody, paintBox, place as layerAt } from '../../body/gl/snap.js';
 import { picOf, urlOf } from '../../body/gl/pics.js';
 const NS = 'http://www.w3.org/2000/svg';
 const COLOR = /rgba?\([^)]*\)/;
@@ -32,7 +32,7 @@ function formOf(cs, b) {
         return { path: out, line: 0 };
     }
     const svg = new DOMParser().parseFromString(maskSvg(mask), 'image/svg+xml').documentElement, all = [...svg.querySelectorAll('*')];
-    if (!all.length || all.some((e) => e.tagName !== 'path' || e.hasAttribute('transform') || e.hasAttribute('stroke') || (e.getAttribute('fill') || svg.getAttribute('fill')) === 'none'))
+    if (!all.length || all.some((e) => e.tagName !== 'path' || e.hasAttribute('transform') || e.hasAttribute('stroke') || e.hasAttribute('fill-rule') || e.hasAttribute('fill-opacity') || (e.getAttribute('fill') || svg.getAttribute('fill')) === 'none'))
         return null;
     const [x, y, w, h] = (svg.getAttribute('viewBox') || '0 0 24 24').split(' ').map(Number), k = Math.min(b.width / w, b.height / h);
     for (const p of all)
@@ -77,10 +77,17 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             one = (n.cloneNode(true));
             const from = [n, ...n.querySelectorAll('*')], to = [one, ...one.querySelectorAll('*')];
             for (let i = 0; i < from.length; i++) {
+                if (from[i].tagName === 'stop') {
+                    const c = getComputedStyle(from[i]), st = (to[i]).style;
+                    st.stopColor = c.stopColor;
+                    st.stopOpacity = c.stopOpacity;
+                }
                 if (from[i].closest('defs'))
                     continue;
                 const c = getComputedStyle(from[i]), st = (to[i]).style;
                 st.color = c.color;
+                if (i)
+                    st.opacity = c.opacity;
                 for (const k of (['fill', 'stroke', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin', 'fillOpacity', 'strokeOpacity', 'strokeDasharray', 'display']))
                     st[k] = c[k];
             }
@@ -111,10 +118,20 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
                 continue;
             }
             const col = (cs.backgroundImage.match(COLOR) || [cs.backgroundColor])[0], mask = maskOf(cs);
+            const carved = /^url\((["']?)(?!data:)/.test(cs.backgroundImage) && picOf(urlOf(cs.backgroundImage.split('), ')[0].replace(/\)?$/, ')')));
+            if (carved) {
+                const q = layerAt(b, 0, cs.backgroundSize.split(', ')[0], cs.backgroundPosition.split(', ')[0]), a = fade(n, pane);
+                late.push(() => { const g = pen(); g.save(); g.globalAlpha = a; g.beginPath(); g.rect(b.left, b.top, b.width, b.height); g.clip(); g.drawImage(carved, q.left, q.top, q.width, q.height); g.restore(); });
+            }
             if (/^url/.test(mask)) {
                 const lv = cs.backgroundImage.match(/^linear-gradient\(to top, (rgba?\([^)]*\)) ([\d.]+)%, (rgba?\([^)]*\)) [\d.]+%\)$/), id = `sg${made}`, paint = lv ? `url(#${id})` : col;
-                const src = maskSvg(mask);
-                const d = new DOMParser().parseFromString(src.replace(/(['"])(black|#000|%23000)\1/g, `$1${paint}$1`), 'image/svg+xml').documentElement;
+                const src = maskSvg(mask).replace(/\bid=(["'])([^"']+)\1/g, `id=$1$2-${made}$1`).replace(/url\(#([^)"']+)\)/g, `url(#$1-${made})`);
+                const d = new DOMParser().parseFromString(src, 'image/svg+xml').documentElement;
+                for (const e of [d, ...d.querySelectorAll('*')])
+                    if (!e.closest('mask'))
+                        for (const k of ['fill', 'stroke'])
+                            if (e.hasAttribute(k) && e.getAttribute(k) !== 'none')
+                                e.setAttribute(k, paint);
                 if (!d.hasAttribute('fill'))
                     d.setAttribute('fill', paint);
                 if (lv && d.tagName === 'svg') {
