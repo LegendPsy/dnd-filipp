@@ -14,6 +14,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, hpLook, hpHold } from './kit.js';
 import { shot, cover, place } from './shot.js';
+import { fallChips, wound, woundType } from './wounds.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {import('./live.js').Shot} Shot */
@@ -23,42 +24,30 @@ const hpOf = (s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.h
 const same = (/** @type {Shot} */ a, /** @type {Shot} */ b) => (a.hero.state?.form?.id || '') === (b.hero.state?.form?.id || '');
 const paneOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement} */ (app.querySelector('.sheet-pane'));
 
+/** Цвет полосы хитов в её доле f: краски облика. @returns {(f: number) => string} */
+function hpTone() {
+  const cs = getComputedStyle(document.querySelector('.skin-on') || document.documentElement), [lo, hi] = ['--fx-hp-lo', '--fx-hp-hi'].map((n) => cs.getPropertyValue(n).split(',').map(Number));
+  return (f) => `rgb(${lo.map((v, k) => Math.round(mix(v, hi[k], f)))})`;
+}
 /** Куски отбитой полосы. @typedef {{pts: [number, number][], x: number, y: number, vx: number, vy: number, a: number, w: number, c: string}} Chip */
 /**
  * Расколоть полосу от x0 до x1. @param {{l: number, t: number, w: number, h: number}} b @param {number} x0 @param {number} x1 @param {number} force
  * @returns {Chip[]}
  */
 function chips(b, x0, x1, force) {
-  const cs = getComputedStyle(document.querySelector('.skin-on') || document.documentElement), [lo, hi] = ['--fx-hp-lo', '--fx-hp-hi'].map((n) => cs.getPropertyValue(n).split(',').map(Number));
+  const tone = hpTone();
   /** @type {Chip[]} */
   const list = [], n = Math.max(2, Math.min(11, Math.round((x1 - x0) / 17))), top = b.t + 2, h = b.h - 4;
   let l = [x0, x0 + rnd(-3, 3)];
   for (let i = 1; i <= n; i++) {
     const at = mix(x0, x1, i / n), r = i === n ? [x1, x1] : [at + rnd(-8, 8), at + rnd(-8, 8)];
     const cx = (l[0] + l[1] + r[0] + r[1]) / 4, cy = top + h / 2, f = (cx - b.l) / b.w;
-    const c = `rgb(${lo.map((v, k) => Math.round(mix(v, hi[k], f)))})`, m = rnd(-.3, .3) * h, A = [l[0] - cx, -h / 2], B = [r[0] - cx, -h / 2], C = [r[1] - cx, h / 2], D = [l[1] - cx, h / 2];
+    const c = tone(f), m = rnd(-.3, .3) * h, A = [l[0] - cx, -h / 2], B = [r[0] - cx, -h / 2], C = [r[1] - cx, h / 2], D = [l[1] - cx, h / 2];
     // каждый кусок раскалывается наискось на два осколка разной величины
     for (const [up, pts] of /** @type {[boolean, any][]} */ ([[true, [A, B, [B[0] * .8, m]]], [false, [A, [B[0] * .8, m], C, D]]])) list.push({ pts, x: cx, y: cy, vx: rnd(-60, 60) + (i / n) * 90 * force, vy: rnd(-230, -80) * force * (up ? 1.2 : 1), a: 0, w: rnd(-9, 9), c });
     l = r;
   }
   return list;
-}
-/** @param {CanvasRenderingContext2D} g @param {Chip[]} list @param {number} dt @param {number} o */
-function fallChips(g, list, dt, o) {
-  g.globalAlpha = o;
-  for (const c of list) {
-    c.vy += 1500 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.a += c.w * dt;
-    g.save();
-    g.translate(c.x, c.y);
-    g.rotate(c.a);
-    g.beginPath();
-    c.pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
-    g.closePath();
-    g.fillStyle = c.c; g.fill();
-    g.strokeStyle = 'rgba(255, 226, 205, .75)'; g.lineWidth = 1; g.stroke();
-    g.restore();
-  }
-  g.globalAlpha = 1;
 }
 /** Место заливки в полосе. @param {Stage} S @param {NonNullable<ReturnType<typeof hpHold>>} h */
 const barAt = (S, h) => {
@@ -71,9 +60,9 @@ const slosh = (s, k) => Math.exp(-s / 190) * Math.sin(s / 42) * k;
 /** @type {Effect} */
 export const hurt = {
   id: 'body.hurt',
-  when: ({ a, b }) => { const x = hpOf(a).cur, y = hpOf(b).cur; return same(a, b) && y < x && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x) } : null; },
+  when: ({ a, b, cmds }) => { const x = hpOf(a).cur, y = hpOf(b).cur; return same(a, b) && y < x && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x), type: woundType(cmds) } : null; },
   pre: ({ app }) => hpLook(app),
-  post: ({ app }, { k }, was) => {
+  post: ({ app }, { k, type }, was) => {
     const h = hpHold(app, was);
     if (!h) return null;
     h.put(0);
@@ -81,6 +70,25 @@ export const hurt = {
       const S = stage(app, { end: () => h.put(1) }), g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
       const whole = S.at(h.fill).w / Math.max(.01, h.a.fill / 100), end = b.l + b.w - 6;
       const x0 = Math.min(end - 8, b.l + whole * h.z.fill / 100), x1 = Math.max(x0 + 9, Math.min(end, b.l + whole * h.a.fill / 100));
+      if (type) {
+        // чем ударило, известно: рана своя у каждого вида урона (wounds.js)
+        const bits = (/** @type {any} */ { up = 1, size = 1, whole = false } = {}) => (whole
+          ? [{ pts: [[-(x1 - x0) / 2, -b.h / 2 + 1], [(x1 - x0) / 2, -b.h / 2 + 1], [(x1 - x0) / 2 - 3, 0], [(x1 - x0) / 2, b.h / 2 - 1], [-(x1 - x0) / 2, b.h / 2 - 1], [-(x1 - x0) / 2 + 4, 1]], x: 0, y: 0, vx: 0, vy: 0, a: 0, w: 0, c: '' }]
+          : chips(b, x0, x1, force).flatMap((c) => (size < .8 ? [-1, 1] : [0]).map((s) => ({ ...c, pts: c.pts.map(([x, y]) => [x * size, y * size]), x: c.x + s * 4, vx: c.vx + s * rnd(20, 90), vy: c.vy * up * (s ? rnd(.6, 1.2) : 1) }))));
+        const W = wound(S, type, { b, fill: S.at(h.fill), x0, x1, force, k, body: h.b, seal: h.seal, tone: hpTone(), chips: bits });
+        let on = false;
+        S.run((t, dt) => {
+          if (t >= W.hit && !on) { on = true; if (!W.slow) h.put(1); W.strike(); }
+          if (on) {
+            const s = t - W.hit;
+            if (W.slow) h.put(both(part(s, 0, W.slow))); // жизнь вытягивают: хиты убывают, пока тянут
+            else h.seal?.style.setProperty('--hp-fill', `${Math.max(0, mix(h.a.fill, h.z.fill + slosh(s, 9 * force), out(part(s, 0, 150)))).toFixed(1)}%`);
+          }
+          W.step(t, dt);
+          return t < W.ms || W.fx.busy;
+        });
+        return;
+      }
       const CRACK = 70;
       /** @type {Chip[]} */
       let list = [];
