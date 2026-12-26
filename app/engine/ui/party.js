@@ -1,8 +1,8 @@
 // «Партия»: вкладка внизу листа (Алексей 2026-12-13); прежняя правая шторка осталась для стенда (?right=party).
 // Соратники (их хиты, КД, состояния), общая казна, общие запасы (зелья и прочее) и короткий журнал «что менялось».
 // Всё, что меняет общее, идёт через очередь (engine/store/post.js): связь оборвалась — действие ждёт и доходит само, один раз.
-// Партия живёт на сервере (engine/store/party.js), её находят по коду из 6 знаков. Обновление не мгновенное:
-// шторка подтягивает партию, когда открывается, и после каждого изменения; своя карточка уходит после шагов игры.
+// Партия живёт на сервере (engine/store/party.js), её находят по коду из 6 знаков. Обновляется сама: сервер звонит
+// «есть новое» (engine/store/live.js), телефон забирает и отдаёт свою карточку (engine/store/party-sync.js).
 // Края шторки — часть самой страницы (корешок слева), никаких торчащих язычков. Без звука, вибрации и всплывашек.
 
 import { el, say } from './tabs/parts.js';
@@ -14,8 +14,9 @@ import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { descNames } from './desc.js';
-import { normCode, showCode, cardOf, PARTY_KEY, PARTY_MAX } from '../store/party.js';
+import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
 import { makePost } from '../store/post.js';
+import { makePartySync } from '../store/party-sync.js';
 import { tagEl, numTile } from './nums.js';
 import { partHead } from './heads.js';
 import { stepRow, textField } from './fields.js';
@@ -44,6 +45,8 @@ const NO = /** @type {Record<string, string>} */ ({
 
 /** Сколько ждать ответа с кнопками наготове; дольше — действие уходит в «Ждёт связи», а игрок делает что хочет. */
 const SOON_MS = 1500;
+/** Новое с сервера пришло, а палец на экране: через сколько снова посмотреть, можно ли перерисовать. */
+const HOLD_MS = 300;
 /** Лист перерисовывает вкладку сам: слова об отказе за это время не пропадают. */
 const TOLD_MS = 5000;
 
@@ -67,10 +70,12 @@ const hhmm = (at) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit',
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx контекст листа
  * @param {{api: ReturnType<typeof import('../store/party.js').makeParty>, hero: string, readonly?: boolean, post?: ReturnType<typeof makePost>,
+ *          live?: import('../store/live.js').Live, ver?: () => number, ready?: Promise<any>,
  *          kv?: {getItem: (k: string) => string|null, setItem: (k: string, v: string) => void, removeItem: (k: string) => void}} | undefined} link
  *   связь с сервером; без неё шторка объясняет, что партия есть только у героя из приложения;
- *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти
- * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист
+ *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти;
+ *   live — звонки сервера «есть новое»; ver — версия героя (у игрока может быть два устройства); ready — герой сверен с сервером
+ * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист
  */
 export function mountParty(app, ctx, link, lay) {
   const layer = el('div', 'party-layer');
@@ -108,45 +113,29 @@ export function mountParty(app, ctx, link, lay) {
   /** Когда отказ впервые показали: через TOLD_MS он уходит с новым открытием «Партии». */
   let told = 0;
 
-  try {
-    const saved = link && kv ? JSON.parse(kv.getItem(PARTY_KEY(link.hero)) || 'null') : null;
-    if (saved?.party) { party = saved.party; at = saved.at || 0; }
-  } catch { /* испорченная копия: спросим сервер */ }
-
-  /** @param {import('../store/party.js').Party | null} p */
-  const keep = (p) => {
-    party = p;
-    at = Date.now();
-    if (!link || !kv) return;
-    try {
-      if (p) kv.setItem(PARTY_KEY(link.hero), JSON.stringify({ party: p, at }));
-      else kv.removeItem(PARTY_KEY(link.hero));
-    } catch { /* места нет: живём в памяти */ }
-  };
-
   const card = () => cardOf(ctx.hero, ctx.sheet, ctx.rules);
 
   /**
-   * Ответ сервера: новая партия или «что сделать».
-   * @param {import('../store/party.js').PartyAnswer} r @param {boolean} [keepOld] при null не забывать партию (ответ на шаг)
+   * Ответ сервера словами: связь и «что сделать». @param {import('../store/party.js').PartyAnswer} r
+   * @param {boolean} [own] телефон спросил сам, без нажатия: слова о последнем шаге игрока остаются
    */
-  const take = (r, keepOld = false) => {
-    if (!r.ok) {
-      net = 'off';
-      note = /404/.test(r.why) ? 'Сервер партии ещё не включён. Попробуйте позже.' : '';
-      return false;
-    }
-    net = 'ok';
-    // ответ, который обогнали: партия на экране уже новее
-    if (r.party && party && r.party.code === party.code && r.party.rev < party.rev) return !r.no;
-    if (r.party || !keepOld || r.no === 'party') keep(r.party);
-    note = r.no ? NO[r.no] || '' : '';
-    return !r.no;
+  const netWords = (r, own = false) => {
+    const was = net;
+    net = r.ok ? 'ok' : 'off';
+    if (!r.ok) note = /404/.test(r.why) ? 'Сервер партии ещё не включён. Попробуйте позже.' : '';
+    else if (!own || was === 'off') note = r.no ? NO[r.no] || '' : '';
+    return r.ok && !r.no;
+  };
+  /** Ответ на шаг игрока. @param {import('../store/party.js').PartyAnswer} r */
+  const take = (r) => {
+    sync?.take(r, true);
+    return netWords(r);
   };
 
   const close = () => {
     if (!open) return;
     open = false;
+    eyes();
     layer.classList.remove('is-open');
     setTimeout(() => { if (!open && !peeked) { layer.hidden = true; ovBody.replaceChildren(); } }, 260);
   };
@@ -174,7 +163,7 @@ export function mountParty(app, ctx, link, lay) {
       peeked = false;
       open = true;
       layer.classList.add('is-open');
-      refresh();
+      eyes();
       return;
     }
     note = '';
@@ -183,23 +172,71 @@ export function mountParty(app, ctx, link, lay) {
     layer.hidden = false;
     open = true;
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
-    refresh();
+    eyes();
   };
   dim.addEventListener('click', close);
 
-  /** Подтянуть партию с сервера (и отдать свою карточку). */
-  async function refresh() {
-    if (!link) return;
-    const r = await link.api.mine(link.hero, link.readonly ? undefined : card());
-    take(r);
-    if (seen()) draw();
-    // сервер жив: что ждало связи, уходит сейчас
-    if (r.ok && !link.readonly && post.waiting().length) post.flush();
+  /** Герой сверен с сервером: до этого своя карточка может быть вчерашней. */
+  let met = !link?.ready;
+  /** Когда спросить новое и когда отдать свою карточку. */
+  const sync = !link ? null : makePartySync({
+    api: link.api, hero: link.hero, live: link.live, kv,
+    own: () => (link.readonly || !met ? null : { card: card(), ver: link.ver?.() }),
+    seen: () => seen(),
+    kept(p, t) { party = p; at = t; },
+    show(r) {
+      netWords(r, true);
+      fresh();
+      // сервер жив: что ждало связи, уходит сейчас
+      if (r.ok && !link.readonly && post.waiting().length) post.flush();
+    },
+  });
+  if (sync) { party = sync.party; at = sync.at; }
+  link?.ready?.finally(() => {
+    met = true;
+    sync?.touch();
+  });
+
+  /** «Партию» открыли — спрашиваем сразу; ушли с неё — больше не спрашиваем. */
+  let eyed = false;
+  function eyes() {
+    if (seen() === eyed) return;
+    eyed = !eyed;
+    link?.live?.look();
+    if (eyed) sync?.ask();
+  }
+
+  /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
+  const looks = () => JSON.stringify([line(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+    party.members.map((m) => (m.me && !link?.readonly ? 1 : [m.card, away(m)]))]]);
+  let drawn = '', common = '';
+  /** @type {any} */
+  let late = null;
+  /** Общее, которое показывают открытые карточки «Казна» и «Запасы». */
+  const shared = () => JSON.stringify(party && [party.money, party.stock]);
+
+  /** Пришло новое, а игрок ничего не нажимал: показать, когда на экране нет пальца, броска и набранных букв. */
+  function fresh() {
+    if (late != null) clearTimeout(late);
+    late = null;
+    if (busy) return; // шаг игрока идёт и сам всё перерисует
+    const body = seen() && looks() !== drawn;
+    const card = !!redrawDrawer?.live && ctx.drawer.open && !!ctx.drawer.spec?.party && shared() !== common;
+    if (!body && !card) return;
+    if (lay.busy() || lay.touched()) {
+      late = setTimeout(fresh, HOLD_MS);
+      return;
+    }
+    if (body) {
+      draw();
+      ctx.drawer.relight();
+    }
+    if (card) redrawDrawer?.();
   }
 
   /**
    * Вкладка «Партия» внизу листа: то же содержимое, что в шторке, на весь экран вкладки.
-   * Открыли вкладку — партия подтягивается с сервера (и уходит своя карточка).
+   * Открыли вкладку — партия подтягивается с сервера (eyes, его зовёт лист, когда нарисовал всё).
    * @param {HTMLElement} pane
    */
   function mountTab(pane) {
@@ -209,9 +246,8 @@ export function mountParty(app, ctx, link, lay) {
     inTab = true;
     note = '';
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
-    if (party === undefined || net === 'off') net = link ? 'wait' : 'ok';
+    if (party === undefined && !eyed) net = link ? 'wait' : 'ok';
     draw();
-    refresh();
   }
 
   /**
@@ -225,7 +261,7 @@ export function mountParty(app, ctx, link, lay) {
     body.classList.add('is-busy');
     let ok = false;
     try {
-      ok = take(await ask(), true);
+      ok = take(await ask());
       if (ok) then?.();
     } finally {
       busy = false;
@@ -288,7 +324,7 @@ export function mountParty(app, ctx, link, lay) {
     }, then);
   };
 
-  /** @type {(() => void) | null} перерисовать открытую карточку «Партии» (казна, запасы): у неё в spec стоит party */
+  /** @type {((() => void) & {live?: boolean}) | null} перерисовать открытую карточку «Партии» (казна, запасы): у неё в spec стоит party; live — показывает общее */
   let redrawDrawer = null;
 
   /** Изменить только общее: нашли, потратили, новое имя. @param {string} key @param {string} n словами @param {import('../store/party.js').Change} ch @param {() => void} [then] */
@@ -305,7 +341,15 @@ export function mountParty(app, ctx, link, lay) {
 
   // ── рисование ──
 
+  /** Строка над содержимым: что со связью и что сделать. */
+  function line() {
+    if (net === 'wait' && party === undefined) return 'Спрашиваем сервер…';
+    if (net === 'off') return note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключитесь к интернету и откройте «Партию» ещё раз.');
+    return note;
+  }
+
   function draw() {
+    drawn = looks();
     body.replaceChildren();
     const head = el('header', 'party-head');
     const t = el('div', 'party-t');
@@ -323,11 +367,7 @@ export function mountParty(app, ctx, link, lay) {
       say(body, 'Партия есть у героя, который сохранён в приложении. Откройте своего героя с главной, и здесь появятся соратники, общая казна и запасы.');
       return;
     }
-    const line = el('p', 'party-net');
-    if (net === 'wait' && party === undefined) line.textContent = 'Спрашиваем сервер…';
-    else if (net === 'off') line.textContent = note || (party ? `Нет связи с сервером. Показано, что было в ${hhmm(at)}.` : 'Нет связи с сервером. Подключитесь к интернету и откройте «Партию» ещё раз.');
-    else if (note) line.textContent = note;
-    if (line.textContent) body.append(line);
+    if (line()) body.append(el('p', 'party-net', line()));
     mail(body);
     if (link.readonly && party) body.append(el('p', 'party-net', 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».'));
 
@@ -338,6 +378,9 @@ export function mountParty(app, ctx, link, lay) {
     drawStock();
     drawLog();
   }
+
+  /** Соратника давно не было: «обновлялся 12 мин назад», иначе ''. @param {import('../store/party.js').Member} m */
+  const away = (m) => (!m.me && m.at && Date.now() - Date.parse(m.at) > 10 * 60000 ? `обновлялся ${ago(m.at)}` : '');
 
   /** Партии нет: собрать или войти по коду. */
   function drawNone() {
@@ -400,7 +443,7 @@ export function mountParty(app, ctx, link, lay) {
         }
         txt.append(tg);
       }
-      if (!m.me && m.at && Date.now() - Date.parse(m.at) > 10 * 60000) txt.append(el('div', 'party-m-at', `обновлялся ${ago(m.at)}`));
+      if (away(m)) txt.append(el('div', 'party-m-at', away(m)));
       row.append(pic, txt);
       sec.append(row);
     }
@@ -474,6 +517,7 @@ export function mountParty(app, ctx, link, lay) {
       title: 'Общая казна',
       sub: party ? `всего на ${num(Object.entries(party.money).reduce((s, [k, v]) => s + v * ({ pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 }[k] || 0), 0) / 100)} в золоте` : '',
       body: (box) => {
+        common = shared();
         if (!party) return;
         if (link?.readonly) { say(box, 'Вы просто смотрите лист: казну меняют в режиме «Играю на сессии».'); }
         box.append(modeSwitch([{ v: true, n: 'Из своего кошелька' }, { v: false, n: 'Нашли, потратили' }], fromBag, (v) => { fromBag = v; paint(); }, { label: 'Откуда монеты', hide: true, key: 'money' }));
@@ -494,7 +538,7 @@ export function mountParty(app, ctx, link, lay) {
         box.append(rows);
       },
     });
-    redrawDrawer = paint;
+    redrawDrawer = Object.assign(paint, { live: true });
     note = '';
     paint();
   }
@@ -519,6 +563,7 @@ export function mountParty(app, ctx, link, lay) {
         title: x.name,
         sub: `в общих запасах ${x.n}`,
         body: (box) => {
+          common = shared();
           if (note) box.append(el('p', 'party-net', note));
           mail(box);
           if (link?.readonly) { say(box, 'Вы просто смотрите лист: запасы меняют в режиме «Играю на сессии».'); return; }
@@ -531,7 +576,7 @@ export function mountParty(app, ctx, link, lay) {
         },
       });
     };
-    redrawDrawer = paint;
+    redrawDrawer = Object.assign(paint, { live: true });
     note = '';
     paint();
   }
@@ -612,7 +657,7 @@ export function mountParty(app, ctx, link, lay) {
           run: async () => {
             const r = await /** @type {any} */ (link).api.leave(/** @type {any} */ (link).hero);
             if (!r.ok) { out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.'; return; }
-            keep(null);
+            sync?.forget();
             ctx.drawer.hide();
             draw();
           },
@@ -622,25 +667,17 @@ export function mountParty(app, ctx, link, lay) {
     });
   }
 
-  // своя карточка уходит соратникам после шагов игры (хиты, состояния), не чаще раза в 4 секунды
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let timer = null;
-  const touch = () => {
-    if (!link || link.readonly || !party || timer) return;
-    timer = setTimeout(() => {
-      timer = null;
-      link.api.mine(link.hero, card()).then((r) => { take(r); if (seen()) draw(); });
-    }, 4000);
-  };
+  /** Свой герой изменился: соратники увидят (party-sync.js). */
+  const touch = () => sync?.touch();
 
   /** Лист нарисован: очередь начинает работать. */
   const ready = () => {
     if (!link || link.readonly) return;
     post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); },
-      answer: (r) => { take(r, true); if (r.ok) note = ''; } });
+      answer: (r) => { take(r); if (r.ok) note = ''; } });
   };
 
-  return { ready, post, give: () => (party && link && !link.readonly ? give : null), open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+  return { ready, post, give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
     /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
     mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

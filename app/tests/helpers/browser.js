@@ -17,7 +17,8 @@ mkdirSync(OUT_DIR, { recursive: true });
  * @param {{tray?: boolean, leave?: boolean, hold?: boolean}} [o]
  */
 export async function launch(o = {}) {
-  const b = await chromium.launch();
+  // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket не ловится через route)
+  const b = await chromium.launch({ args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND'] });
   if (o.tray && o.hold) return b;
   const off = o.tray
     ? () => {
