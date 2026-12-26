@@ -1,9 +1,9 @@
 // РИСУНКИ ДЛЯ ЗАКЛИНАНИЙ 2 КРУГА, ПЕРВАЯ ТРЕТЬ (spells2a.js): кинжал, корона, кошачий глаз, мышь с письмом, гончая, дракончик, кобра.
 // Каждый рисует одну вещь в своих осях и ничего не знает о плитках. Общие приёмы: druid-draw.js.
 
-import { clamp, mix, out, part } from '../kit.js';
+import { clamp, mix, part } from '../kit.js';
 import { limb } from '../../roll-fx/draw.js';
-import { at, creature, DARK, hash, ink, poly, shag, TAU } from './druid-draw.js';
+import { at, creature, DARK, hash, ink, poly, TAU } from './druid-draw.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
@@ -139,7 +139,10 @@ export function hound(g, s, dir, ph, sniff, point) {
     at(g, nx, ny, a, s, s, () => { const lw = 1.4 / s; g.beginPath(); g.moveTo(-.12, -.06); g.quadraticCurveTo(.02, -.18, .14, -.09); g.lineTo(.34, -.02); g.quadraticCurveTo(.4, .05, .33, .1); g.quadraticCurveTo(.12, .16, -.06, .11); g.closePath(); ink(g, coat, lw); g.beginPath(); g.ellipse(.36, -.005, .045, .038, 0, 0, TAU); g.fillStyle = DARK; g.fill(); g.beginPath(); g.arc(.11, -.03, .024, 0, TAU); g.fill(); at(g, -.02, -.08, mix(.3, -.5, sniff) + Math.sin(ph) * .1 * run, 1, 1, () => { g.beginPath(); g.moveTo(-.06, 0); g.quadraticCurveTo(-.13, .2, 0, .29); g.quadraticCurveTo(.1, .2, .06, 0); g.closePath(); ink(g, dark, lw); }); });
   });
 }
-export const stag = creature('deer', 'beast');
+/** Олень из значка существ: рисунок собирается, когда понадобился. @type {ReturnType<typeof creature> | null} */
+let deer = null;
+/** @returns {ReturnType<typeof creature>} */
+export const stag = () => (deer ||= creature('deer', 'beast'));
 
 /** Мысль: пузырь из клубов, внутри картинка kind 0 меч, 1 монета, 2 сердце, 3 кружка, 4 ключ. @param {G} g @param {number} r @param {number} kind @param {number} t */
 export function thought(g, r, kind, t) {
@@ -196,7 +199,7 @@ export function pixieDragon(g, s, dir, flap, t) {
 /** Призрачная кобра: растёт из нуля вверх на h; lean — выпад вбок (−1…1), hood — капюшон, bite — пасть. @param {G} g @param {number} h @param {number} t @param {number} lean @param {number} hood @param {number} bite @param {number} a прозрачность */
 export function cobra(g, h, t, lean, hood, bite, a) {
   const n = 18, P = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, x = Math.sin(u * 4.4 + t / 260) * h * .13 * (1 - u * .7) + lean * h * .72 * u ** 2.2, y = -h * (u - Math.max(0, Math.abs(lean) - .1) * .9 * u ** 2.6); return [x, y, h * (.085 - .025 * u) + hood * h * .2 * Math.exp(-(((u - .78) / .12) ** 2))]; });
-  const nrm = P.map(([x, y], i) => { const p = P[Math.max(0, i - 1)], q = P[Math.min(n, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
+  const nrm = P.map((_, i) => { const p = P[Math.max(0, i - 1)], q = P[Math.min(n, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [-dy / l, dx / l]; });
   const side = (/** @type {number} */ z) => { g.beginPath(); P.forEach(([x, y, b], i) => g.lineTo(x + nrm[i][0] * b * z, y + nrm[i][1] * b * z)); [...P].reverse().forEach(([x, y, b], j) => { const i = n - j; g.lineTo(x - nrm[i][0] * b * z, y - nrm[i][1] * b * z); }); g.closePath(); };
   g.save(); g.globalAlpha = a; g.lineJoin = 'round';
   // переливается, как масло на воде: видно, что её на самом деле нет
@@ -224,6 +227,3 @@ export function sneaker(step, sneak) {
   for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; pts.push([lean * 1.3 + .02 + Math.cos(a) * .078, -.93 + Math.sin(a) * .098]); }
   return pts;
 }
-/** Раскрывается и гаснет: удобно для вспышек. @param {number} t @param {number} a @param {number} b @param {number} c */
-export const flash = (t, a, b, c) => out(part(t, a, b)) * (1 - part(t, b, c));
-export { shag };

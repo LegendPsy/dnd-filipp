@@ -47,7 +47,7 @@
 // УДЕРЖАНИЕ ЛИЧНОСТИ и НЕВИДИМОСТЬ нарисованы и одобрены раньше (holds/body.js): здесь у них только материал.
 
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
-import { ghosts, tug, gather } from '../holds/world.js';
+import { tug, gather } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
@@ -63,7 +63,6 @@ import { catEye, cobra, crown, dagger, devil, hound, key, lightBeast, lightOwl, 
 /** @typedef {[number, number]} P */
 const TAU = Math.PI * 2;
 const GLOW = ['#fffef4', '#ffe7a6', '#e2ad54'], GRIT = ['#fff0c4', '#cfa764'], SILVER = /** @type {Ramp} */ ([[.4, '#ffffff'], [.8, '#d5def0'], [1, '#9aa8c4']]);
-const WHITE = /** @type {Ramp} */ ([[.4, '#ffffff'], [1, '#bcd3ea']]);
 
 /** Соседи: только плитки дел. Портрет, хиты и заголовки на листе заклинание не трогает. @param {World} w */
 const cards = (w) => w.list.filter((p) => p.el !== w.me.el && card(p));
@@ -319,7 +318,7 @@ const blindness = timed((w) => {
 });
 /** @type {Way} */
 const deafness = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = foe(w, 130), PLUG = 330, BANG = [620, 960], OUT = 1400, END = 1700, r = Math.min(p.h * .3, 12 * k); let hit = false, n = 0;
+  const { S, hi: g, me, k } = w, p = foe(w, 130), PLUG = 330, BANG = [620, 960], OUT = 1400, END = 1700, r = Math.min(p.h * .3, 12 * k); let hit = false, n = 0;
   /** Вощёная пробка: в плитку уходит узким концом. @param {number} s */
   const cork = (s) => { g.scale(s, 1); g.beginPath(); g.moveTo(-r * .9, -r * .62); g.quadraticCurveTo(-r * 1.2, 0, -r * .9, r * .62); g.lineTo(r * .5, r); g.quadraticCurveTo(r * 1.15, 0, r * .5, -r); g.closePath(); const l = g.createLinearGradient(0, -r, 0, r); l.addColorStop(0, '#fff2c4'); l.addColorStop(.5, '#eebf62'); l.addColorStop(1, '#a06d2a'); g.fillStyle = l; g.fill(); g.strokeStyle = '#2a1a0a'; g.lineWidth = 1.6; g.stroke(); g.strokeStyle = 'rgba(120, 76, 24, .7)'; g.lineWidth = 1.2; for (const x of [-.4, .1]) { g.beginPath(); g.moveTo(x * r, -r * .74); g.quadraticCurveTo(x * r - 3, 0, x * r, r * .74); g.stroke(); } };
   return { ms: END - 60, begin() {
@@ -392,7 +391,7 @@ export const detectThoughts = timed((w) => {
 
 /** @type {Scene} */
 export const wardingWind = timed((w) => {
-  const { S, F, hi: g, lo, me, view: v, k } = w, ms = 1360, SHOT = 470, MEET = 700, FREE = 1010, D = 13 * k, dir = me.x < v.x ? -1 : 1, near = cards(w).filter((p) => Math.hypot(p.x - me.x, p.y - me.y) < 230 * k);
+  const { S, F, hi: g, me, view: v, k } = w, ms = 1360, SHOT = 470, MEET = 700, FREE = 1010, D = 13 * k, dir = me.x < v.x ? -1 : 1, near = cards(w).filter((p) => Math.hypot(p.x - me.x, p.y - me.y) < 230 * k);
   // нити ветра: каждая бежит своим кругом и своей длины
   const thr = Array.from({ length: 9 }, (_, i) => ({ d: D * (.35 + .28 * i * .55 + .3 * hash(i)), q: hash(i + 9), len: .16 + .2 * hash(i + 3), v: 1 / (430 + 190 * hash(i + 5)), lw: 1.3 + 2.6 * hash(i + 7), al: .5 + .45 * hash(i + 11) }));
   // стрела: сверху из-за края, в ветре делает полкруга и улетает туда, откуда пришла
@@ -413,7 +412,6 @@ export const wardingWind = timed((w) => {
     if (t > SHOT && t < MEET) { const q = part(t, SHOT, MEET); arrow(mix(sx, ax, q), mix(sy, ay, q), Math.atan2(ay - sy, ax - sx)); }
     else if (t >= MEET && t < FREE) { if (!met) { met = true; for (let i = 0; i < 9; i++) F.puff('fog', ax, ay, rnd(-90, 90), rnd(-90, 90), 4 * k, 12 * k, .25, { a: .7 }); } const q = mix(q0, q1, part(t, MEET, FREE)), [x, y] = round(me, q, D), [x2, y2] = round(me, q + .012, D), a = Math.atan2(y2 - y, x2 - x), a0 = Math.atan2(ay - sy, ax - sx), z = part(t, MEET, MEET + 70); arrow(x, y, a0 + Math.atan2(Math.sin(a - a0), Math.cos(a - a0)) * z); }
     else if (t >= FREE && t < FREE + 330) { if (!freed) { freed = true; tug(S, me.el, -(cx - bx) / T * 5, -(cy - by) / T * 5, 220); } const q = part(t, FREE, FREE + 330); arrow(mix(bx, ex, q), mix(by, ey, q), Math.atan2(ey - by, ex - bx) + q * 2.4); }
-    void lo;
   } };
 });
 
@@ -448,7 +446,7 @@ export const darkness = timed((w) => {
 
 /** @type {Scene} */
 export const dustDevil = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, H = clamp(me.h * 2.3, 96 * k, 132 * k), BORN = 330, ms = 1640, stops = some(w, Math.min(6, 3 + Math.round(w.f - 1))).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+  const { S, F, hi: g, me, k } = w, H = clamp(me.h * 2.3, 96 * k, 132 * k), BORN = 330, ms = 1640, stops = some(w, Math.min(6, 3 + Math.round(w.f - 1))).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
   const y = (/** @type {Tile} */ p) => p.y + p.h * .42, way = road([[me.x, y(me)], ...stops.map((p) => /** @type {P} */ ([p.x, y(p)]))]), at0 = (/** @type {number} */ t) => way(both(part(t, BORN - 60, ms)));
   // когда вихрь над плиткой: по дороге, а не по счёту
   const met = stops.filter((p) => p.el !== me.el).map((p) => { let T = ms, b = 1e9; for (let t = BORN; t <= ms; t += 12) { const [x, Y] = at0(t), d = Math.hypot(x - p.x, Y - y(p)); if (d < b - .5) { b = d; T = t; } } return { p, T: Math.min(T, ms - 60) }; });
@@ -602,7 +600,7 @@ export const locateAnimals = timed((w) => {
     // след пахнет: светится только там, куда уже дотянулся нос
     for (const m of marks) { const z = part(q, m.q - .1, m.q) * (1 - .55 * part(q, m.q + .1, m.q + .5)) * end; if (z > 0) { lo.globalAlpha = z; print(lo, m.x, m.y, 6.4 * k, m.a, '#c8f08a'); lo.globalAlpha = 1; } }
     // за плиткой: рога и голова, рядом росток
-    const h = out(part(t, RISE, RISE + 260), 1.6) * (1 - inn(part(t, SINK, SINK + 180), 1.7)); if (h > 0) { const R = 58 * k; g.save(); g.beginPath(); g.rect(v.l, v.t, v.w, p.t - v.t + 2); g.clip(); stag(g, p.x + p.w * .1, p.t + R * .5 - h * R * .86, R, ['#f6e2b8', '#b98249', '#7a4e2a'], Math.sin(t / 170) * .06); g.restore(); }
+    const h = out(part(t, RISE, RISE + 260), 1.6) * (1 - inn(part(t, SINK, SINK + 180), 1.7)); if (h > 0) { const R = 58 * k; g.save(); g.beginPath(); g.rect(v.l, v.t, v.w, p.t - v.t + 2); g.clip(); stag()(g, p.x + p.w * .1, p.t + R * .5 - h * R * .86, R, ['#f6e2b8', '#b98249', '#7a4e2a'], Math.sin(t / 170) * .06); g.restore(); }
     const gr = out(part(t, RISE + 120, RISE + 420), 1.5) * (1 - inn(part(t, SINK, SINK + 180), 1.7)); if (gr > 0) for (const [u, H] of [[-.34, 25], [-.25, 16]]) sprout(g, p.x + p.w * u, p.t + 1, H * k * gr, gr);
     const [x, y] = way(q), pt = both(part(t, STOP - 40, STOP + 110)), out1 = inn(part(t, SINK, END), 1.6), z = out(part(t, 0, 160)) * (1 - .3 * out1), X = x - dir * s * .5; if (out1 >= 1) return;
     g.globalAlpha = 1; at(g, X - dir * out1 * 330 * k * w.f, y + s * .12 - Math.abs(Math.sin(t / 60)) * 2 * (1 - pt), 0, z, z, () => hound(g, s, out1 > 0 ? -dir : dir, t / 62, 1 - pt, out1 > 0 ? 0 : pt));
@@ -659,7 +657,7 @@ const fireworks = timed((w) => {
 });
 /** @type {Way} */
 const smokeScreen = timed((w) => {
-  const { S, F, hi: g, lo, me, view: v, k } = w, LIT = 260, POUR = 420, FULL = 1260, GO = 1480, END = 2140, R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
+  const { S, F, hi: g, lo, me, view: v, k } = w, POUR = 420, FULL = 1260, GO = 1480, END = 2140, R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
   // клубы одного облака: стоят тесной сеткой, у каждого своё место; пока облако не доросло, дальние катятся по его краю
   const step = Math.max(66 * k, Math.sqrt(v.w * v.h / 110)), nx = Math.ceil(v.w / step) + 1, ny = Math.ceil(v.h / step) + 1, all = Array.from({ length: nx * ny }, (_, i) => { const x = v.l + (i % nx + .1 + .8 * hash(i) - .5) * step, y = v.t + (Math.floor(i / nx) + .1 + .8 * hash(i + 3) - .5) * step, d = Math.hypot(x - me.x, y - me.y); return { x, y, d, ux: (x - me.x) / (d || 1), uy: (y - me.y) / (d || 1), r: step * (1 + .42 * hash(i + 5)), w: hash(i + 9) - .5, s: hash(i + 13) }; }).sort((a, b) => b.d - a.d);
   // один клуб, нарисованный раз: тёплый, светлый сверху
