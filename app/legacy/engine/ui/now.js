@@ -21,6 +21,8 @@ import { span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
 import { partHead } from './heads.js';
 import { markPlace } from './place.js';
+import { hideRow } from './party-mates.js';
+import { actKey } from '../core/see.js';
 const SIDES = ([[['hold', 'Держу'], ['good', 'Помогает'], ['them', 'На других']], [['bad', 'Мешает']]]);
 const cap = (t) => t.replace(/^./, (c) => c.toUpperCase());
 const leftShort = (t) => (!t || t === 'special' || t === 'inst' ? '' : SPAN_WORDS[t] || span(t));
@@ -58,7 +60,7 @@ function actItem(ctx, a) {
         : sp ? (((_k = spellTexts[spell]) === null || _k === void 0 ? void 0 : _k.s) || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
             : words.join('; ') || (rec === null || rec === void 0 ? void 0 : rec.note) || (a.src === 'act' ? (_l = actText(a.id)) === null || _l === void 0 ? void 0 : _l.s : '') || '';
     const it = {
-        key: `act:${a.id}`, grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+        key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
         ic: ONME_ICON[id] || ((_m = ONME_GROUPS.find((g) => g.k === k)) === null || _m === void 0 ? void 0 : _m.ic) || 'act-on-me',
         gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
         facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
@@ -162,6 +164,9 @@ function pane(ctx, it, tell) {
     if (it.zone)
         p.append(zoneRow(ctx, it.zone, tell));
     p.append(...it.acts.filter((a) => a.n.length >= 16).map(act));
+    const secret = it.hide && hideRow(ctx, it.hide);
+    if (secret)
+        p.append(secret);
     return p;
 }
 export function nowSheet(ctx, note) {

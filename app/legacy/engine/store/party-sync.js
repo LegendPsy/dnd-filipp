@@ -6,7 +6,7 @@ export const CARD_MS = 400;
 export const GAP_MS = 400;
 export const RING_MS = 120;
 export const ASK_MS = 10000;
-export const HERE_MS = 5 * 60000;
+export const HERE_MS = 4 * 60000;
 const flat = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
 export function makePartySync(o) {
     var _a, _b, _c, _d;
@@ -26,6 +26,7 @@ export function makePartySync(o) {
     let running = null;
     let timer = null;
     let due = 0;
+    let beat = null;
     const retry = makeRetry({ run: () => { if (seen() || owes())
             void ask(); }, setTimer, clearTimer });
     try {
@@ -59,7 +60,7 @@ export function makePartySync(o) {
             return;
         if (r.same) {
             if (party)
-                keep({ ...party, members: party.members.map((m, i) => { var _a; return ({ ...m, at: ((_a = r.seen) === null || _a === void 0 ? void 0 : _a[i]) || m.at }); }) });
+                keep({ ...party, members: party.members.map((m, i) => { var _a; const { off: _, ...x } = m, gone = (_a = r.off) === null || _a === void 0 ? void 0 : _a[i]; return gone ? { ...x, off: gone } : x; }) });
             return;
         }
         if (since && since < last && ((_a = r.party) === null || _a === void 0 ? void 0 : _a.code) !== (party === null || party === void 0 ? void 0 : party.code))
@@ -127,6 +128,15 @@ export function makePartySync(o) {
         });
         return running;
     }
+    function tick() {
+        if (beat != null)
+            clearTimer(beat);
+        beat = off || !awake ? null : setTimer(() => {
+            if (have() && o.own())
+                void ask();
+            tick();
+        }, HERE_MS);
+    }
     function ask() {
         must = true;
         if (!running)
@@ -136,10 +146,13 @@ export function makePartySync(o) {
     (_d = o.live) === null || _d === void 0 ? void 0 : _d.on('party', {
         news(v) {
             if (v === null) {
-                if (!awake)
+                const back = !awake;
+                if (back)
                     retry.wake();
                 awake = true;
-                if (seen() || owes())
+                if (back)
+                    tick();
+                if (seen() || owes() || (back && have() && o.own() && now() - started > HERE_MS / 4))
                     void ask();
                 return;
             }
@@ -152,6 +165,7 @@ export function makePartySync(o) {
             if (owes() && !running)
                 void go();
             awake = false;
+            tick();
             retry.rest();
             if (timer != null)
                 clearTimer(timer);
@@ -159,8 +173,10 @@ export function makePartySync(o) {
         },
         stop,
     });
+    tick();
     function stop() {
         off = true;
+        tick();
         retry.stop();
         if (timer != null)
             clearTimer(timer);
@@ -175,7 +191,7 @@ export function makePartySync(o) {
         touch() {
             if (running)
                 return;
-            if (have() && o.own() && now() - started > HERE_MS)
+            if (have() && o.own() && started === -Infinity)
                 must = true;
             if (must || owes())
                 plan(CARD_MS);

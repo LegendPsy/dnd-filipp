@@ -15,7 +15,7 @@ import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
-export function openMake(root) {
+export function openMake(root, party) {
     let saved = null;
     try {
         saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
@@ -39,11 +39,11 @@ export function openMake(root) {
                 localStorage.removeItem(DRAFT_KEY);
             }
             catch (_a) { }
-            location.replace('?h=' + s.id);
+            location.replace('?h=' + s.id + (party ? '&party=' + party : ''));
         },
     });
 }
-export async function openSheet(root, id) {
+export async function openSheet(root, id, party) {
     var _a;
     const rules = makeRules(rules2014());
     const live = makeLive();
@@ -81,9 +81,13 @@ export async function openSheet(root, id) {
         if (!s)
             return null;
         const { hero, num } = s.journal;
+        const invite = party || undefined;
+        if (party)
+            history.replaceState(null, '', '?h=' + s.id);
+        party = null;
         sheet = mountSheet(root, {
-            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
-            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready },
+            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
+            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush() },
             save: {
                 id: s.id,
                 link: () => s.link(location.origin + location.pathname),

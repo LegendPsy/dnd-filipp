@@ -8,14 +8,16 @@ import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
-import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
+import { inviteLink } from '../store/party-code.js';
 import { makePost } from '../store/post.js';
 import { makePartySync } from '../store/party-sync.js';
-import { tagEl, numTile } from './nums.js';
+import { makePartyPics } from '../store/party-pics.js';
+import { numTile } from './nums.js';
 import { partHead } from './heads.js';
 import { stepRow, textField } from './fields.js';
-import { facePic } from './rows.js';
+import { shrinkUrl } from './portrait.js';
+import { mountMates } from './party-mates.js';
 import { sureAsk } from './ask-box.js';
 import { actsOf } from './drawer.js';
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
@@ -129,6 +131,7 @@ export function mountParty(app, ctx, link, lay) {
         }
         note = '';
         net = link ? 'wait' : 'ok';
+        mates.reset();
         draw();
         layer.hidden = false;
         open = true;
@@ -138,13 +141,19 @@ export function mountParty(app, ctx, link, lay) {
     };
     dim.addEventListener('click', close);
     let met = !(link === null || link === void 0 ? void 0 : link.ready);
+    let came = false;
     const sync = !link ? null : makePartySync({
         api: link.api, hero: link.hero, live: link.live, kv,
         own: () => { var _a; return (link.readonly || !met ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
         seen: () => seen(),
-        kept(p, t) { party = p; at = t; },
+        kept(p, t) { party = p; at = t; if (met)
+            pics === null || pics === void 0 ? void 0 : pics.meet(p); },
         show(r) {
             netWords(r, true);
+            if (came && r.ok) {
+                came = false;
+                mates.reset();
+            }
             fresh();
             if (r.ok && !link.readonly && post.waiting().length)
                 post.flush();
@@ -154,6 +163,27 @@ export function mountParty(app, ctx, link, lay) {
         party = sync.party;
         at = sync.at;
     }
+    const pics = !link ? null : makePartyPics({
+        api: link.api, hero: link.hero, kv,
+        face: () => { var _a; return (link.readonly ? null : (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.portrait); },
+        small: (src) => shrinkUrl(src, 160),
+        changed: () => { drawn = ''; fresh(); },
+    });
+    const mates = mountMates({
+        app, ctx, readonly: !!(link === null || link === void 0 ? void 0 : link.readonly), party: () => party, card,
+        face: (m) => pics === null || pics === void 0 ? void 0 : pics.of(m),
+        drop: async (seat) => {
+            const r = await (link).api.drop((link).hero, seat);
+            if (!r.ok)
+                return r.status === 404 ? 'Сервер ещё не обновлён. Попробуйте позже.' : 'Нет связи с сервером. Попробуйте, когда появится интернет.';
+            take(r);
+            if (seen())
+                draw();
+            return '';
+        },
+        redraw: () => { if (seen())
+            draw(); fresh(); },
+    });
     (_c = link === null || link === void 0 ? void 0 : link.ready) === null || _c === void 0 ? void 0 : _c.finally(() => {
         met = true;
         sync === null || sync === void 0 ? void 0 : sync.touch();
@@ -165,16 +195,23 @@ export function mountParty(app, ctx, link, lay) {
             return;
         eyed = !eyed;
         (_a = link === null || link === void 0 ? void 0 : link.live) === null || _a === void 0 ? void 0 : _a.look();
+        came = eyed;
         if (eyed)
             sync === null || sync === void 0 ? void 0 : sync.ask();
     }
     const looks = () => JSON.stringify([line(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
-            party.members.map((m) => (m.me && !(link === null || link === void 0 ? void 0 : link.readonly) ? 1 : [m.card, away(m)]))]]);
+            party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
     let drawn = '', common = '';
     let late = null;
     const shared = () => JSON.stringify(party && [party.money, party.stock]);
+    const follow = () => queueMicrotask(() => {
+        if (!mates.behind)
+            return;
+        drawn = '';
+        late !== null && late !== void 0 ? late : (late = setTimeout(fresh, HOLD_MS));
+    });
     function fresh() {
-        var _a;
+        var _a, _b;
         if (late != null)
             clearTimeout(late);
         late = null;
@@ -182,18 +219,26 @@ export function mountParty(app, ctx, link, lay) {
             return;
         const body = seen() && looks() !== drawn;
         const card = !!(redrawDrawer === null || redrawDrawer === void 0 ? void 0 : redrawDrawer.live) && ctx.drawer.open && !!((_a = ctx.drawer.spec) === null || _a === void 0 ? void 0 : _a.party) && shared() !== common;
-        if (!body && !card)
+        const mate = ctx.drawer.open && ((_b = ctx.drawer.spec) === null || _b === void 0 ? void 0 : _b.mate) !== undefined;
+        if (!body && !card && !mate)
             return;
         if (lay.busy() || lay.touched()) {
             late = setTimeout(fresh, HOLD_MS);
             return;
         }
-        if (body) {
-            draw();
-            ctx.drawer.relight();
-        }
         if (card)
             redrawDrawer === null || redrawDrawer === void 0 ? void 0 : redrawDrawer();
+        if (mate)
+            mates.fresh();
+        if (!body)
+            return;
+        const now = mates.step();
+        if (now === 'wait')
+            late = setTimeout(fresh, HOLD_MS);
+        if (now !== 'none')
+            return;
+        draw();
+        ctx.drawer.relight();
     }
     function mountTab(pane) {
         const box = el('div', 'party-body party-tab');
@@ -201,6 +246,8 @@ export function mountParty(app, ctx, link, lay) {
         body = box;
         inTab = true;
         note = '';
+        if (!eyed)
+            mates.reset();
         if (told && Date.now() - told > TOLD_MS) {
             told = 0;
             post.seen();
@@ -303,6 +350,7 @@ export function mountParty(app, ctx, link, lay) {
     }
     function draw() {
         drawn = looks();
+        follow();
         body.replaceChildren();
         const head = el('header', 'party-head');
         const t = el('div', 'party-t');
@@ -331,12 +379,11 @@ export function mountParty(app, ctx, link, lay) {
             drawNone();
             return;
         }
-        drawMembers();
+        mates.draw(body);
         drawMoney();
         drawStock();
         drawLog();
     }
-    const away = (m) => (!m.me && m.at && Date.now() - Date.parse(m.at) > 10 * 60000 ? `обновлялся ${ago(m.at)}` : '');
     function drawNone() {
         say(body, 'Соберите партию с друзьями: здесь будут их хиты и состояния, общая казна и общие зелья. Каждый играет на своём телефоне.');
         if (link === null || link === void 0 ? void 0 : link.readonly)
@@ -361,52 +408,6 @@ export function mountParty(app, ctx, link, lay) {
         }, 'party-go');
         join.append(code, enter);
         body.append(make, join);
-    }
-    function drawMembers() {
-        var _a, _b;
-        const p = (party);
-        const sec = el('section', 'party-sec party-team');
-        sec.append(partHead(`Соратники · ${p.members.length}`));
-        for (const m of p.members) {
-            const c = m.me && !(link === null || link === void 0 ? void 0 : link.readonly) ? card() : m.card || {};
-            const row = el('div', 'party-m' + (m.me ? ' is-me' : ''));
-            const hp = Array.isArray(c.hp) ? c.hp : [0, 0, 0];
-            const down = hp[1] > 0 && hp[0] <= 0;
-            if (down)
-                row.classList.add('is-down');
-            const pic = facePic(undefined, c.n || '?');
-            pic.classList.add('party-pic');
-            const ac = el('span', 'party-ac');
-            ac.setAttribute('aria-label', `Класс доспеха ${(_a = c.ac) !== null && _a !== void 0 ? _a : '?'}`);
-            ac.append(el('b', '', String((_b = c.ac) !== null && _b !== void 0 ? _b : '?')));
-            pic.append(ac);
-            const txt = el('div', 'party-m-t');
-            const nm = el('div', 'party-m-n', c.n || 'Герой');
-            if (m.me)
-                nm.append(el('small', 'party-me', 'это вы'));
-            txt.append(nm, el('div', 'party-m-s', [c.cls, c.race].filter(Boolean).join(' · ')));
-            const bar = el('div', 'party-hp');
-            const fill = el('i', 'party-hp-f');
-            fill.style.width = `${hp[1] ? Math.max(0, Math.min(1, hp[0] / hp[1])) * 100 : 0}%`;
-            bar.append(fill);
-            const hv = el('div', 'party-hp-v');
-            hv.append(el('b', '', String(hp[0])), el('small', '', ` из ${hp[1]}${hp[2] ? `, временные ${hp[2]}` : ''}`));
-            txt.append(bar, hv);
-            const tags = [...(down && !(c.cond || []).includes('Бессознательный') ? ['Без сознания'] : []), ...(c.form ? [`В облике: ${c.form}`] : []), ...(c.conc ? ['Концентрация'] : []), ...(c.cond || [])];
-            if (tags.length) {
-                const tg = el('div', 'party-tags');
-                for (const x of tags) {
-                    const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
-                    tg.append(tagEl(x, ref, 'party-tag'));
-                }
-                txt.append(tg);
-            }
-            if (away(m))
-                txt.append(el('div', 'party-m-at', away(m)));
-            row.append(pic, txt);
-            sec.append(row);
-        }
-        body.append(sec);
     }
     function drawMoney() {
         const p = (party);
@@ -598,15 +599,16 @@ export function mountParty(app, ctx, link, lay) {
             body: (box) => {
                 const big = el('div', 'party-big', showCode(p.code));
                 box.append(big);
-                say(box, 'Скажите этот код друзьям. Они открывают своего героя, внизу вкладку «Партия» и нажимают «Войти по коду».');
-                const share = deedBtn('Поделиться кодом', async () => {
-                    const text = `Код нашей партии: ${showCode(p.code)}`;
+                say(box, 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: его вписывают на вкладке «Партия».');
+                const share = deedBtn('Отправить приглашение', async () => {
+                    const url = inviteLink(p.code, location.origin + location.pathname);
+                    const text = `Зову вас в нашу партию. Откройте ссылку и выберите героя. Код партии, если ссылка не сработает: ${showCode(p.code)}`;
                     try {
                         if (navigator.share)
-                            await navigator.share({ text });
+                            await navigator.share({ text, url });
                         else {
-                            await navigator.clipboard.writeText(text);
-                            share.textContent = 'Код скопирован';
+                            await navigator.clipboard.writeText(`${text}\n${url}`);
+                            share.textContent = 'Приглашение скопировано';
                         }
                     }
                     catch (_a) { }
@@ -638,14 +640,39 @@ export function mountParty(app, ctx, link, lay) {
         });
     }
     const touch = () => sync === null || sync === void 0 ? void 0 : sync.touch();
+    async function invited(code) {
+        var _a;
+        if (!link)
+            return;
+        if (party === undefined) {
+            await link.ready;
+            await (sync === null || sync === void 0 ? void 0 : sync.ask());
+        }
+        if (!app.isConnected || (party === null || party === void 0 ? void 0 : party.code) === code)
+            return;
+        const card0 = sureAsk(app, {
+            title: `Войти в партию ${showCode(code)}?`, sub: (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name, yes: 'Войти', no: 'Не сейчас',
+            text: party ? 'Герой выйдет из нынешней партии: быть можно только в одной.' : 'Друзья увидят имя героя, расу, класс, уровень и хиты. Остальное решаете вы.',
+            run: () => step(async () => {
+                var _a;
+                await ((_a = link.flush) === null || _a === void 0 ? void 0 : _a.call(link).catch(() => { }));
+                return link.api.join(link.hero, code, card());
+            }),
+        });
+        card0 === null || card0 === void 0 ? void 0 : card0.classList.add('party-ask');
+    }
     const ready = () => {
         if (!link || link.readonly)
             return;
+        if (link.invite)
+            invited(link.invite);
         post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy)
                 paint(); },
             answer: (r) => { take(r); if (r.ok)
                 note = ''; } });
     };
-    return { ready, post, give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+    return { ready, post,
+        get shows() { return !!party && !!link && !link.readonly; },
+        give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
         mates: () => ((party === null || party === void 0 ? void 0 : party.members) || []).filter((m) => { var _a; return !m.me && ((_a = m.card) === null || _a === void 0 ? void 0 : _a.n); }).map((m) => String(m.card.n)) };
 }

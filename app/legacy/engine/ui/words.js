@@ -31,6 +31,25 @@ export const SPAN_WORDS = ({
     special: 'по-разному',
     inst: 'мгновенно',
 });
+export function leftSay(left, fight) {
+    const m = /^(?:upto )?(\d+) (round|min|h|d)$/.exec(left || '');
+    if (!m)
+        return { 'next-turn-end': 'ещё ход', 'turn-end': 'до конца хода', roll: 'ждёт броска' }[(left)] || 'действует';
+    if (m[0] === '1 round')
+        return 'до вашего хода';
+    if (fight && m[0] === '1 min')
+        return 'ещё 10 раундов';
+    let n = Number(m[1]), k = m[2];
+    if (k === 'round' && n > 10) {
+        n = Math.ceil(n / 10);
+        k = 'min';
+    }
+    if (k === 'min' && n > 90) {
+        n = Math.round(n / 60);
+        k = 'h';
+    }
+    return `ещё ${span(`${n} ${k}`)}`;
+}
 export function span(t) {
     t = String(t !== null && t !== void 0 ? t : '');
     if (SPAN_WORDS[t])

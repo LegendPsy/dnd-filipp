@@ -2288,7 +2288,7 @@ function atkTile(ctx, a) {
     return ({
         kind: 'atk', id: a.uid || a.with, lvl: a.kind === 'spell' ? a.lvl || 0 : 0, cost,
         res: (st === null || st === void 0 ? void 0 : st.res) || (a.mag ? { id: 'item-charges', r: (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[a.uid] } : null), race: st === null || st === void 0 ? void 0 : st.race,
-        pay: (st === null || st === void 0 ? void 0 : st.pay) || [],
+        pay: (st === null || st === void 0 ? void 0 : st.pay) || [], live: st === null || st === void 0 ? void 0 : st.live, mat: st === null || st === void 0 ? void 0 : st.mat,
         conc: a.kind === 'spell' && !!((_b = ctx.rules.spells.get(a.with)) === null || _b === void 0 ? void 0 : _b.conc),
         flag: flagFor(ctx, a) || undefined,
         n: atkName(ctx, a),

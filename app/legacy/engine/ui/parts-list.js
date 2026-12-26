@@ -33,7 +33,7 @@ export const CATALOG = [
     { code: 'ПЛ-12', n: 'Плитка «было и стало»', parts: { 'lv-cell': 'level.js' } },
     { code: 'ПЛ-16', n: 'Плашка с полоской', parts: { 'bar-p': 'nums.js', 'purse': 'kit.js' } },
     { code: 'ПЛ-18', n: 'Плитка «Держу»', parts: { 'ft-now': 'tabs/fight.js' } },
-    { code: 'ПЛ-22', n: 'Карточка соратника', parts: { 'party-m': 'party.js' } },
+    { code: 'ПЛ-22', n: 'Карточка соратника', parts: { 'party-m': 'party-mates.js' } },
     { code: 'ПЛ-23', n: 'Плитка круга ячейки', parts: { 'slot-tile': 'tabs/fight.js' } },
     { code: 'ПЛ-24', n: 'Полоса «0 хитов»', parts: { 'ft-down': 'tabs/fight.js' } },
     { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },

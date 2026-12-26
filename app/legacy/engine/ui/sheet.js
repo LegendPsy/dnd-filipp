@@ -12,6 +12,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { seeSet } from '../core/see.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
@@ -40,6 +41,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
+import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
@@ -417,7 +419,8 @@ export function mountSheet(root, opts) {
                     steps = [...steps, cmd].slice(-j.past.length);
                 const sheetWas = sheet;
                 sheet = derive(j.hero, rules);
-                live.did(cmd);
+                live.did(cmd, hasDice(r.events));
+                glass.take(j.hero, cmd.t === 'undo');
                 (_a = opts.learn) === null || _a === void 0 ? void 0 : _a.did(cmd);
                 panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
                 pipsLive(app, cmd);
@@ -591,6 +594,18 @@ export function mountSheet(root, opts) {
         const up = party.post.catchUp(base);
         return up.no ? j : up.journal;
     };
+    ctx.partyHides = () => party.shows;
+    ctx.partySee = (ch) => {
+        var _a;
+        j = seeSet(j, ch);
+        for (const x of ([useRun, pending, sess]))
+            if (x)
+                for (const k of ['base', 'after'])
+                    if (x[k])
+                        x[k] = seeSet(x[k], ch);
+        (_a = opts.onStep) === null || _a === void 0 ? void 0 : _a.call(opts, j);
+        party.touch();
+    };
     ctx.partyGive = () => party.give();
     ctx.partyMates = () => party.mates();
     ctx.partyTab = (pane) => party.mountTab(pane);
@@ -631,12 +646,14 @@ export function mountSheet(root, opts) {
     const over = turnOver(pane, free);
     warmPics();
     const live = mountLive(app, { free, rules, effects: EFFECTS });
+    const glass = mountGlass(app);
     const panelLive = mountPanelLive(app, {
+        rules, wide: () => !!wide(),
         panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd) => {
             const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-            return !!e && e.id !== 'ties.focus';
+            return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
         },
     });
     let lookShown;
@@ -645,6 +662,7 @@ export function mountSheet(root, opts) {
     function draw() {
         var _a, _b;
         sheet = derive(j.hero, rules);
+        glass.take(j.hero);
         if (hush) {
             late = true;
             return;

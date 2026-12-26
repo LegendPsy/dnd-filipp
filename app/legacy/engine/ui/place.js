@@ -2,6 +2,7 @@
 // Исходник: engine/ui/place.js
 import { el, btn, soft } from './tabs/parts.js';
 import { markHead } from './marks.js';
+import { plural } from './words.js';
 import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 import { wide, wideCols } from './wide-mode.js';
 export function markPlace(grid, id) {
@@ -77,6 +78,14 @@ export function hintAlts(t) {
     const out = [];
     const add = (x) => { x = x.replace(/\s+/g, ' ').trim(); if (x && x !== t && !out.includes(x))
         out.push(x); };
+    const left = /^ещё (\d+) (раунд|минут|час|д)[а-яё]*$/.exec(t);
+    if (left) {
+        add(t.slice(4));
+        add(`${left[1]} ${{ раунд: plural(+left[1], 'ход', 'хода', 'ходов'), минут: 'мин', час: 'ч', д: 'дн.' }[(left[2])]}`);
+        return out;
+    }
+    if (LEFT_ALTS[t])
+        return LEFT_ALTS[t];
     let s = t.replace(/(некротическ|психическ)([а-яё]*)\s+энерги[а-яё]*/gi, '$1$2').replace(/(силов[а-яё]*)\s+пол(?:е|ем|я)(?![а-яё])/gi, '$1')
         .replace(/электричеств(?:ом|о)(?![а-яё])/gi, (m) => (/ом$/i.test(m) ? 'молнией' : 'молния'));
     add(s);
@@ -97,6 +106,7 @@ export function hintAlts(t) {
     add(parts[0].replace(/^преимущество: (.+)$/, '$1 ▲').replace(/^(сопротивление|иммунитет): .+$/, '$1').replace(/^заклинание «.+»$/, '1 заклинание').replace('атаки по вам с помехой', 'труднее задеть'));
     return out;
 }
+const LEFT_ALTS = { 'до вашего хода': ['до хода'], 'до конца хода': ['этот ход'], 'ждёт броска': ['ждёт'], действует: ['идёт'] };
 const ABBR = ({ Сила: 'Сил', Ловкость: 'Лов', Телосложение: 'Тел', Интеллект: 'Инт', Мудрость: 'Мдр', Харизма: 'Хар' });
 const SHORTER = { сопротивление: '½ урона', 'дыхание в воде': 'под водой', 'атаки по вам с помехой': 'помеха врагу' };
 export function itemAlts(t) {
@@ -118,9 +128,15 @@ export function fitHints(grid) {
     var _a;
     for (const h of (grid.querySelectorAll('.ft-card-h'))) {
         shortHint(h);
+        h.classList.remove('is-thin');
         const cut = () => h.scrollWidth > h.clientWidth + 0.5;
         if (!((_a = h.textContent) === null || _a === void 0 ? void 0 : _a.trim()) || !cut())
             continue;
+        if (h.closest('.is-lv')) {
+            h.classList.add('is-thin');
+            if (!cut())
+                continue;
+        }
         const alts = hintAlts(h.textContent.replace(/\s+/g, ' ').trim());
         let ok = false;
         for (const a of alts) {
