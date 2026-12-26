@@ -169,8 +169,8 @@ export function stage(app, o = {}) {
 export const playing = () => cur;
 export const TILES = '.sheet-pane :is(.ft-card, .ps-bar, .num-t, .ft-start, .ft-turn-coin, .ft-now, .ft-basic, .ft-slotbar, .foot-b, .insp-star, .rest-moon, .b2-money, .b2-load, .p2-cell, .fld, .go-add, .ft-gem, .vit-hp, .ch-pic)';
 export const tiles = (app) => ([...app.querySelectorAll(TILES)]).filter((n) => { var _a; return n.getClientRects().length && !((_a = n.parentElement) === null || _a === void 0 ? void 0 : _a.closest(TILES)); });
-export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip } = {}) {
-    for (const n of tiles(S.app)) {
+export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip, list } = {}) {
+    for (const n of list || tiles(S.app)) {
         if (skip === null || skip === void 0 ? void 0 : skip(n))
             continue;
         const p = S.at(n), dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1;
@@ -183,7 +183,7 @@ export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip 
 }
 export const press = (S, n, k = 1) => S.move(n, [{ transform: `scale(${1 - .14 * k})` }, { transform: `scale(${1 + .04 * k})`, offset: .55 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
 export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.75) sepia(.3)', offset: .12 }, { filter: 'brightness(1.25) sepia(.12)', offset: .45 }, { filter: 'brightness(1)' }], { duration: 760, delay, easing: 'ease-out' });
-const onSheet = (app, q) => ([...app.querySelectorAll(q)]).filter((n) => !n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'));
+const onSheet = (app, q) => ([...app.querySelectorAll(q)]).filter((n) => { const l = n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'); return !l || l.contains(app); });
 export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
 const keyOf = (n, i) => { const d = (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
 const faceOf = (n) => n.outerHTML.replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');

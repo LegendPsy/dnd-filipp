@@ -38,6 +38,8 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { mountPanelLive } from './live/panel.js';
+import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
@@ -95,6 +97,7 @@ export function mountSheet(root, opts) {
     };
     const rollOpts = {
         history: () => historySheet(ctx),
+        active: () => { var _a, _b; return (((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => String(a.id || a.of || '')); },
         back: () => backRoll(),
         done: () => {
             memo = null;
@@ -182,7 +185,7 @@ export function mountSheet(root, opts) {
     };
     const leaveAll = () => {
         drawer.hide();
-        magic.close();
+        panelLive.then(() => magic.close());
     };
     const closeUsed = () => {
         const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -404,8 +407,11 @@ export function mountSheet(root, opts) {
                     steps = steps.slice(0, -1);
                 else
                     steps = [...steps, cmd].slice(-j.past.length);
+                const sheetWas = sheet;
                 sheet = derive(j.hero, rules);
                 live.did(cmd);
+                panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+                pipsLive(app, cmd);
                 if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
                     const k = castKey(cmd);
                     surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length };
@@ -590,6 +596,14 @@ export function mountSheet(root, opts) {
         && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
     const live = mountLive(app, { free, rules, effects: EFFECTS });
+    const panelLive = mountPanelLive(app, {
+        panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
+        busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
+        big: (a, b, cmd) => {
+            const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+            return !!e && e.id !== 'ties.focus';
+        },
+    });
     let lookShown;
     const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
     let shownSet = '';
@@ -602,7 +616,7 @@ export function mountSheet(root, opts) {
         }
         late = false;
         const look = ((_a = sheet.look) === null || _a === void 0 ? void 0 : _a.key) || '';
-        const fx = live.take({ hero: j.hero, sheet, tab: tabNow() });
+        const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
         const turn = lookShown !== undefined && lookShown !== look && !(fx === null || fx === void 0 ? void 0 : fx.look) ? over.take(look ? 1 : -1) : null;
         if (!turn)
             over.settle();

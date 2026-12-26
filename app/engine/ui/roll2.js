@@ -35,6 +35,7 @@ import { advSwitch } from './kit.js';
 import { plural } from './words.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
 import { formula, dressThrow, flick } from './throw-card.js';
+import { mountRollFx } from './roll-fx/index.js';
 
 /** Значок шага применения. @param {string} n */
 const stepIcon = (n) => {
@@ -117,7 +118,7 @@ let lastScene = null;
 
 /**
  * @param {HTMLElement} app корень листа (.sheet)
- * @param {{history?: () => void, back?: () => void, done?: () => void, quiet?: (on: boolean, use: boolean) => void, rules?: any, name?: (e: any) => string,
+ * @param {{history?: () => void, active?: () => string[], back?: () => void, done?: () => void, quiet?: (on: boolean, use: boolean) => void, rules?: any, name?: (e: any) => string,
  *   boost?: {model: (spec: any) => any, apply: (spec: any, change: any, kept?: any[]) => any, play?: (cmd: any) => any}}} [opts]
  *   quiet — кубик ещё не лёг (true) или уже лёг (false): лист под окном до этого молчит об итоге
  *   (второе слово — идёт применение: карточка под окном отдала свои шаги сюда); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
@@ -125,7 +126,7 @@ let lastScene = null;
  * @returns {{show: (events: any[], spec?: any, cancel?: () => void, same?: boolean, useSpec?: UseSpec) => void, close: () => void, ask: (list: {n: string, main?: boolean, go: () => void}[] | null) => void,
  *   total: (o: {total: number, apart?: string[], plus?: string}) => void, flat: (v: number, text: string, e?: any) => boolean, mean: (text: string) => void,
  *   names: (map: Record<string, string>) => void, more: (roll: string, list: () => any[], stay?: boolean) => boolean, again: (events: any[]) => boolean, warm: () => boolean, readonly isOpen: boolean,
- *   alone: (play: () => void, then: (e: any) => void) => void, arm: (was: {node: HTMLElement, rect: DOMRect} | null) => void, fire: (list: any[], k: number) => void, together: () => void,
+ *   alone: (play: () => void, then: (e: any) => void) => void, arm: (was: {node: HTMLElement, rect: DOMRect} | null) => void, fire: (list: any[], k: number) => void, together: () => void, cause: (w: string) => void,
  *   readonly useFlow: HTMLElement | null, useDock: () => HTMLElement | null, endUse: () => void}}
  *   warm — приготовить сцену кубиков заранее, по шагу за вызов (true: осталось что готовить)
  */
@@ -544,6 +545,7 @@ export function mountRoll2(app, opts = {}) {
     quietSet(false);
     hideSt.textContent = '';
     answers = null;
+    fx.clear();
     // применение ушло вместе с окном; его шаги видны, пока стекло уходит, и убираются со стеклом (useClear)
     use = null;
     mo?.disconnect();
@@ -876,7 +878,9 @@ export function mountRoll2(app, opts = {}) {
     if (!open) return 'Бросок уже закрыт';
     if (landed) {
       if (moved) return 'Бросок уже изменён после броска: это к нему больше не применить';
+      because = change.die ? 'insp-die' : String(change.add?.key || '').replace(/^(act|add|meta|with|spend):/, '');
       const r = opts.boost?.apply(cur, change, curRolls);
+      because = '';
       return r?.no ? r.no.n : undefined;
     }
     if (!inHand()) return 'Кубик уже летит';
@@ -1185,7 +1189,9 @@ export function mountRoll2(app, opts = {}) {
     moreThrow = !!it.throw;
     // к этому броску — один раз (до шага: панель перерисуется ещё внутри него)
     moreUsed.add(it.key);
+    because = String(it.cmd?.act || it.cmd?.via || it.key || 'more').replace(/^(act|add|meta|with|spend):/, '');
     const r = opts.boost?.play?.(it.cmd);
+    because = '';
     moreThrow = false;
     if (!r || r.no) moreUsed.delete(it.key);
     if (!r) return 'Сейчас нельзя';
@@ -1223,7 +1229,8 @@ export function mountRoll2(app, opts = {}) {
     try {
       t3 = createTray3d(cv, {
         lock: true, tilt: 0, size: 0.0925, sizeMax: 38, many: [0.92, 0.84, 0.76, 0.7], shade: 0.5, speed: 1.28,
-        hit: hop,
+        hit: (x, y, k, die) => { hop(x, y, k); fx.hit(x, y, k, die); },
+        drawn: (now) => fx.beat(now),
         // нижняя стенка — верхняя кромка панели
         bottom: () => ui.clientHeight - stage.offsetHeight,
         home: 0.7,
@@ -1241,6 +1248,10 @@ export function mountRoll2(app, opts = {}) {
     return t3;
   };
 
+  /** Чем только что изменили лежащий бросок (id умения, «insp-die»): от этого зависит, кто и как ударит кубик. */
+  let because = '', shown = '';
+  // эффекты броска: лучи, взрывы, звезда вдохновения (roll-fx/)
+  const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => opts.name?.(e) || '', active: opts.active });
   let warmed = false;
   /** Стекло стоит за краем экрана, пока идёт подготовка (warm). */
   let parked = false;
@@ -1346,7 +1357,12 @@ export function mountRoll2(app, opts = {}) {
       return { u, dice: null };
     }));
     const fresh = plan.flat().filter((x) => !x.dice).map((x) => x.u);
-    s.drop(left);
+    const why = shown || because;
+    because = shown = '';
+    // перебрасывают лежащий кубик: его не уносят и не приносят новый, он сам срывается с места от удара (roll-fx/change.js)
+    const same = fresh.flatMap(pieces);
+    const struck = why && !calm() && rollWay() !== 'self' && left.length && left.length === same.length && left.every((d, i) => d.shape.id === same[i].id) ? left.slice() : null;
+    if (!struck) s.drop(left);
     lying = lying.filter((d) => !left.includes(d));
     for (const d of lying) s.tone(d, '');
     /** @param {any[]} got новые кубики по порядку */
@@ -1357,7 +1373,7 @@ export function mountRoll2(app, opts = {}) {
     // кубиков на листе станет больше или меньше: лежащие становятся того же размера, что новые (камера отъезжает или подходит)
     s.scale(lying.length + fresh.reduce((a, u) => a + (u.sides === 100 ? 2 : 1), 0));
     if (!fresh.length) {
-      afterLand(turn, rolls, groupsOf([]));
+      afterLand(turn, rolls, groupsOf([]), why);
       return;
     }
     const my = ++turn;
@@ -1377,16 +1393,30 @@ export function mountRoll2(app, opts = {}) {
     /** @param {any[]} got */
     const done = (got) => {
       if (my !== turn || !got.length) return;
-      afterLand(my, rolls, groupsOf(got));
+      afterLand(my, rolls, groupsOf(got), why);
     };
-    const bare = () => afterLand(my, rolls, groupsOf([]));
+    const bare = () => afterLand(my, rolls, groupsOf([]), why);
+    const made = (/** @type {any[]} */ got) => fx.more(got);
     if (rollWay() === 'self') {
       // прежние кубики лежат и видны: новый ждёт в руке
       take(fresh.length, fresh.length > 1 ? 'новые кубики' : 'новый кубик');
-      await3(my, () => s.hold({ ...go, stay: true }), done, bare);
+      await3(my, () => s.hold({ ...go, stay: true, made }), done, bare);
     } else {
       hint.textContent = '';
-      await3(my, () => s.toss({ ...go, keep: true, power: 0 }), done, bare);
+      if (struck) {
+        const star = why.startsWith('insp') ? [...app.querySelectorAll('.insp-star')].find((n) => n.getClientRects().length)?.getBoundingClientRect() : null;
+        const kick = (/** @type {{a: number, k: number} | undefined} */ w) => {
+          if (my !== turn || !open) return;
+          const f = go.to, c = cv.getBoundingClientRect(), d = w ? 96 * w.k : 0;
+          // куда ударили, туда и летит, но в поле броска: рука потом поставит на место
+          const to = { ...f, sx: Math.max(50, Math.min(c.width - 50, s.look(struck[0]).x + Math.cos(w?.a ?? 0) * d)), sy: Math.max(50, Math.min(c.height * 0.6, s.look(struck[0]).y + Math.sin(w?.a ?? 0) * d)) };
+          await3(my, () => s.toss({ ...go, to, at: struck, keep: true, power: 0.12, made }), done, bare);
+        };
+        if (fx.redo({ why, old: struck, from: go.from, star, m: (rolls[0].tags || [])[0] }, kick)) return;
+        kick(undefined);
+        return;
+      }
+      await3(my, () => s.toss({ ...go, keep: true, power: 0, made }), done, bare);
     }
   }
 
@@ -1593,6 +1623,7 @@ export function mountRoll2(app, opts = {}) {
       afterLand(my, rolls, unitsOf(rolls).map((us) => us.flatMap((u) => got.slice(k, (k += u.sides === 100 ? 2 : 1)))));
     };
     const bare = () => afterLand(my, rolls, rolls.map(() => []));
+    fx.clear();
     const was = snap();
     layer.classList.remove('is-idle', 'has-lying');
     if (lying.length) { s.gather(); lying = []; }
@@ -1607,22 +1638,26 @@ export function mountRoll2(app, opts = {}) {
     pool.style.top = `${to.sy}px`;
     const k = power;
     power = 0;
+    const from = fromPoint();
+    const parts = unitsOf(rolls).map((us) => us.reduce((n, u) => n + (u.sides === 100 ? 2 : 1), 0));
+    /** @param {any[]} got кубики броска: эффект летит вместе с ними */
+    const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur); };
     if (rollWay() === 'self' && !solo) {
       take(dice.length);
       if (same) hint.textContent = `Кубики те же, что до «Отменить»: лягут так же. Смахните или нажмите`;
-      await3(my, () => s.hold({ dice, from: fromPoint(), to, stay: true }), done, bare);
+      await3(my, () => s.hold({ dice, from, to, stay: true, made }), done, bare);
       return;
     }
     thrown = true;
     hint.textContent = same ? 'Кубики те же, что до «Отменить»' : '';
-    await3(my, () => s.toss({ dice, from: fromPoint(), to, keep: true, power: k }), done, bare);
+    await3(my, () => s.toss({ dice, from, to, keep: true, power: k, ...fx.fan(rolls, parts, cur), made }), done, bare);
   };
 
   /**
    * Кубики легли: итог, панель, цвет кубиков.
-   * @param {number} my @param {any[]} rolls @param {any[][]} groups кубики по броскам
+   * @param {number} my @param {any[]} rolls @param {any[][]} groups кубики по броскам @param {string} [why] чем изменили лежащий бросок
    */
-  function afterLand(my, rolls, groups) {
+  function afterLand(my, rolls, groups, why = '') {
     if (my !== turn || !t3) return;
     landed = true;
     thrown = true;
@@ -1646,6 +1681,7 @@ export function mountRoll2(app, opts = {}) {
     else drawTaps();
     paint(rolls, groups);
     fate(rolls);
+    fx.land(rolls, groups, why);
     if (solo) soloOut(my, rolls[0]);
   }
 
@@ -2096,6 +2132,8 @@ export function mountRoll2(app, opts = {}) {
   }
 
   const api = {
+    /** для проверок и показа: чем изменят лежащий бросок @param {string} w */
+    cause(w) { shown = w; },
     arm, fire, together, alone,
     show, close, ask, names, total, flat, mean, more, again, warm,
     get isOpen() { return open; },

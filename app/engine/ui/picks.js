@@ -18,7 +18,7 @@ import { deedBtn, setWords } from './buttons.js';
 
 import { markHead } from './marks.js';
 import { markPlace, wholeWords, hintAlts, itemAlts } from './place.js';
-import { tileEl, tileOf } from './tile.js';
+import { tileEl, tileOf, allDmg } from './tile.js';
 import { num } from './words.js';
 import { partHead } from './heads.js';
 import { findBox } from './fields.js';
@@ -243,6 +243,8 @@ export const lvlTitle = (lvl) => (lvl ? `${lvl} круг` : 'Заговоры');
  *   high — круги заклинаний от старшего к младшему (новый уровень: сначала то, что только что открылось)
  */
 export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}) {
+  // одни виды урона — каждый своей плиткой со знаком и цветом вида
+  const dmg = allDmg(options.map((o) => o.id));
   const words = (/** @type {typeof options[0]} */ o) => (o.ok === false ? o.why : o.s || o.why) || '';
   const spell = (/** @type {typeof options[0]} */ o) => (o.lvl !== undefined ? ctx.rules.spells.get(o.id) : undefined);
   const spells = options.length > 0 && options.every((o) => spell(o));
@@ -260,7 +262,7 @@ export function optionPicker(ctx, id, options, chosen, onTap, { top, high } = {}
     const no = o.ok === false;
     const b = rows ? pickRow(o.n, words(o), tap, { cls: 'gr-opt' })
       : rec ? tileEl(tileOf(ctx, { kind: 'book', rec }), tap, { cls: 'gr-opt', lit: true, ...(no && o.why ? { state: o.why } : o.say ? { state: o.say } : {}) })
-        : tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist: words(o) }), tap, { cls: 'gr-opt' });
+        : tileEl({ ...tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist: words(o) }), ...(dmg ? { dmg: o.id } : {}) }, tap, { cls: 'gr-opt' });
     /** @type {HTMLButtonElement} */ (b).disabled = no;
     b.dataset.id = o.id;
     setPicked(b, chosen.includes(o.id));

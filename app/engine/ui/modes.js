@@ -100,6 +100,8 @@ function groove(parts, o, tap) {
     const b = btn('mode-sw-b', () => tap(p));
     b.dataset.mode = String(p.v);
     Object.assign(b.dataset, p.data || {});
+    // часть «вид урона» — своим цветом, тем же, что у плитки вида и в описаниях
+    if (p.data?.dmg) b.style.setProperty('--dm', `var(--mk-${p.data.dmg})`);
     const n = typeof p.n === 'string' ? el('span', 'mode-sw-n', p.n) : p.n;
     if (p.ic) n.prepend(p.ic);
     b.append(n);

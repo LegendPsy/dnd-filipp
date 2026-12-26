@@ -206,10 +206,10 @@ export const tiles = (app) => /** @type {HTMLElement[]} */ ([...app.querySelecto
 
 /**
  * Удар по листу: соседи разом подаются от точки и возвращаются, ближние сильнее, дальние чуть позже (волна идёт по листу).
- * @param {Stage} S @param {{x: number, y: number}} c @param {{far?: number, push?: number, ms?: number, speed?: number, skip?: (n: Element) => boolean}} [o]
+ * @param {Stage} S @param {{x: number, y: number}} c @param {{far?: number, push?: number, ms?: number, speed?: number, skip?: (n: Element) => boolean, list?: HTMLElement[]}} [o] list — чьи соседи, если удар не по листу
  */
-export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip } = {}) {
-  for (const n of tiles(S.app)) {
+export function shove(S, c, { far = 230, push = 13, ms = 300, speed = 2.6, skip, list } = {}) {
+  for (const n of list || tiles(S.app)) {
     if (skip?.(n)) continue;
     const p = S.at(n), dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1;
     const f = push * Math.exp(-d / far);
@@ -227,10 +227,11 @@ export const press = (S, n, k = 1) => S.move(n, [{ transform: `scale(${1 - .14 *
 export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.75) sepia(.3)', offset: .12 }, { filter: 'brightness(1.25) sepia(.12)', offset: .45 }, { filter: 'brightness(1)' }], { duration: 760, delay, easing: 'ease-out' });
 
 /**
- * Детали самого листа. Такие же плитки стоят и в шторках, и в окнах: их эффект не трогает, там всё меняется сразу.
+ * Детали самого листа. Такие же плитки стоят и в шторках, и в окнах: их эффект листа не трогает. Когда эффект играет в
+ * шторке (panel.js), app — сама шторка, и детали берутся из неё.
  * @param {HTMLElement} app @param {string} q @returns {HTMLElement[]}
  */
-const onSheet = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)]).filter((n) => !n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'));
+const onSheet = (app, q) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(q)]).filter((n) => { const l = n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'); return !l || l.contains(app); });
 /** Первый видимый элемент. @param {HTMLElement} app @param {string} q @returns {HTMLElement | null} */
 export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
 

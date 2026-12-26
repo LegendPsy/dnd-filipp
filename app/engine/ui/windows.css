@@ -768,3 +768,24 @@ html:root body .home-open-ok { margin-top: 8px; }
 .sheet > .sheet-pane.is-old-side { z-index: 6; position: relative; }
 .sheet > .sheet-pane[data-turn='down'] { z-index: 6; position: relative; }
 .sheet > .sheet-pane { grid-column: 1; }
+
+/* ДЕРЖИТСЯ, ЖДЁТ, ДЕЙСТВУЕТ (Алексей 2026-12-25: иконка в кнопке «тоже начала так же оживлённо пульсировать, как и там»):
+   на плитке во всех окнах. Кольца концентрации дышат, как у «Держу»; потраченный знак запаса стоит слева и дышит. */
+.ft-new .ft-card[data-tile] .ft-conc.is-live { width: 16px; height: 16px; left: 5.5px; }
+.ft-new .ft-card[data-tile].conc-solo .ft-conc.is-live { width: 20px; height: 20px; left: 4px; }
+.ft-conc.is-live .r1, .ft-conc.is-live .r2 { transform-origin: 12px 12px; animation: ft-conc-in 2.3s ease-in-out infinite alternate; }
+.ft-conc.is-live .r2 { animation-name: ft-conc-out; }
+.ft-conc.is-live .r3 { fill: currentColor; }
+.ft-wait { display: none; }
+.ft-new .ft-card[data-tile] .ft-wait { display: grid; place-items: center; position: absolute; left: 4px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; }
+.ft-new .ft-card[data-tile] .ft-wait .pip.rs { position: static; width: 16px; height: 16px; margin: 0; translate: none; animation: ft-wait 1.9s ease-in-out infinite alternate; }
+.ft-new .ft-card[data-tile] .ft-wait.is-act .pip.rs { animation-duration: 2.6s; }
+/* ярость бьётся, как сердце */
+.ft-new .ft-card[data-act="rage"] .ft-wait .pip.rs { animation: ft-beat 1.5s ease-out infinite; }
+.ft-new .ft-card[data-spell].is-acting .tk-lvl { animation: ft-lvl-live 2.6s ease-in-out infinite alternate; }
+@keyframes ft-wait { from { transform: scale(.84); opacity: .7; } to { transform: scale(1.1); opacity: 1; } }
+@keyframes ft-beat { 0%, 46%, 100% { transform: scale(.9); } 12% { transform: scale(1.2); } 22% { transform: scale(.94); } 32% { transform: scale(1.12); } }
+@keyframes ft-lvl-live { from { box-shadow: 0 0 0 0 currentColor; opacity: .72; } to { box-shadow: 0 0 5px 0 currentColor; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ft-conc.is-live :is(.r1, .r2), .ft-new .ft-card[data-tile] .ft-wait .pip.rs, .ft-new .ft-card[data-spell].is-acting .tk-lvl { animation: none; } }
+.live-fx.is-panel { z-index: 23; }
+.live-twin { pointer-events: none; will-change: transform; }

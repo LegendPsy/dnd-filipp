@@ -60,11 +60,12 @@ export function mountLive(app, { free, rules, effects }) {
     did(cmd) { cmds.push(cmd); },
     /**
      * Перед перерисовкой: что случилось с прошлой.
-     * @param {Shot} next @returns {{look: boolean, id: string, after: () => void} | null}
+     * @param {Shot} next @param {boolean} [own] событие играет в открытой шторке (panel.js), на листе его не повторять @returns {{look: boolean, id: string, after: () => void} | null}
      */
-    take(next) {
+    take(next, own = false) {
       const a = shown, list = cmds;
       shown = next;
+      if (own && a?.hero !== next.hero) { cmds = []; drop(); return null; }
       if (!a || !can()) { cmds = []; return null; }
       if (a.hero === next.hero) {
         // тот же герой: лист перерисовали, пока эффект ждёт, — придержать прежний вид заново

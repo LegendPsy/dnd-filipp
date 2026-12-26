@@ -65,9 +65,12 @@ function groove(parts, o, tap) {
     const row = el('div', 'mode-sw-r');
     row.setAttribute('aria-label', o.label);
     const bs = parts.map((p) => {
+        var _a;
         const b = btn('mode-sw-b', () => tap(p));
         b.dataset.mode = String(p.v);
         Object.assign(b.dataset, p.data || {});
+        if ((_a = p.data) === null || _a === void 0 ? void 0 : _a.dmg)
+            b.style.setProperty('--dm', `var(--mk-${p.data.dmg})`);
         const n = typeof p.n === 'string' ? el('span', 'mode-sw-n', p.n) : p.n;
         if (p.ic)
             n.prepend(p.ic);
