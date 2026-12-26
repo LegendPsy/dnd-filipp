@@ -71,10 +71,17 @@ export async function playAll(browser, server, plays) {
     assert.deepEqual(end, await fresh(page), `${n}: доиграл — лист не тот`);
 
     // «Отменить» играет своё; нажатие посреди него убирает остаток сразу
-    assert.equal(await play(page, [{ t: 'undo' }]), 'ties.undo', n);
-    await page.locator('.live-fx').waitFor({ state: 'attached' });
-    await page.evaluate(() => document.querySelector('.sheet-pane')?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
-    await page.waitForTimeout(200);
+    if (['form.beast', 'form.off'].includes(id)) {
+      // чужое тело: лист переворачивается обратно сам
+      assert.equal(await play(page, [{ t: 'undo' }]), '', n);
+      await page.locator('.sheet-pane[data-turn]').first().waitFor({ state: 'attached' });
+      await page.locator('.sheet-pane[data-turn]').waitFor({ state: 'detached' });
+    } else {
+      assert.equal(await play(page, [{ t: 'undo' }]), 'ties.undo', n);
+      await page.locator('.live-fx').waitFor({ state: 'attached' });
+      await page.evaluate(() => document.querySelector('.sheet-pane')?.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
+      await page.waitForTimeout(200);
+    }
     const cut = await face(page);
     assert.equal(cut.left, 0, `${n}: нажали, а эффект идёт`);
     assert.deepEqual(cut, await fresh(page), `${n}: прервали — лист не тот`);
