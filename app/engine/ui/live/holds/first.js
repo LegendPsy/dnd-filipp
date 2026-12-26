@@ -28,7 +28,8 @@ import { ghosts, tug, gather } from './world.js';
 /** @typedef {import('./world.js').World} World */
 /** @typedef {import('./world.js').Tile} Tile */
 const TAU = Math.PI * 2;
-const card = (/** @type {Tile} */ p) => p.w > 60 && p.h > 30;
+/** Плитка, а не ряд ячеек и не заголовок. @param {Tile} p */
+const card = (p) => p.w > 60 && p.h > 30 && p.el.matches('.ft-card');
 
 /** Соседняя плитка, до которой заклинание дошло: не вплотную и не через весь лист. @param {World} w @param {number} [far] @returns {Tile} */
 export function foe(w, far = 135) {
