@@ -80,7 +80,8 @@ export async function steady(browser, server, mats) {
     for (const id of list) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:163px'; box.append(c); pane(c, id); }
     document.body.append(box);
     const all = /** @type {(HTMLCanvasElement & {mat: string})[]} */ ([...box.querySelectorAll('canvas')]);
-    const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
+    // под нагрузкой за 160 мс может не пройти ни одного кадра: дождаться трёх настоящих, иначе прежний рисунок сойдёт за рывок
+    const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); for (let k = 0; k < 3; k++) await new Promise((r) => real(r)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
     /** @type {Record<string, number>} */ const worst = {};
     for (let k = 0; k < 8; k++) {
       const a = await look(1370), b = await look(66.7);

@@ -27,9 +27,9 @@ export const MATS = {
   },
   // плеть пружиной: тугие колючие витки поперёк плитки сжимаются и отпускают
   'ensnaring-strike': {
-    gl: `float z=.09*sin(t*.2),x=(u.x+u.y*.42)*(1.9+z*.5),f=fract(x)-.5,i=floor(x);vec3 c=mix(vec3(.04,.05,.02),vec3(.14,.15,.05),fb(u*3.));
+    gl: `float z=.05*sin(t*.2),x=(u.x+u.y*.42)*(1.9+z*.5),f=fract(x)-.5,i=floor(x);vec3 c=mix(vec3(.04,.05,.02),vec3(.14,.15,.05),fb(u*3.));
       float r=abs(f)/.27,m=smoothstep(1.1,.88,r);vec3 b=mix(vec3(.16,.26,.07),vec3(.5,.66,.24),sqrt(max(0.,1.-r*r))*(.5+.5*smoothstep(.3,-.2,f)));b*=.75+.5*n(vec2(x*1.4,u.y*5.-u.x*2.));
-      float y=u.y*3.+h(vec2(i,2.))*2.,k=fract(y)-.5,T=smoothstep(.05,.0,abs(k)*.55-.14*max(0.,1.-(abs(f)-.24)/.2))*step(.22,abs(f))*step(abs(f),.44);
+      float y=u.y*3.+h(vec2(i,2.))*2.,k=fract(y)-.5,T=smoothstep(.07,-.02,abs(k)*.55-.14*max(0.,1.-(abs(f)-.24)/.2))*smoothstep(.18,.24,abs(f))*smoothstep(.46,.41,abs(f));
       c*=1.-.6*smoothstep(.42,.27,abs(f));c=mix(c,vec3(.78,.74,.44),T);return mix(c,b,m);`,
     veil: .48, grain: { c: 8, f: 'shard', vx: 150, vy: -90, g: 300 },
   },
