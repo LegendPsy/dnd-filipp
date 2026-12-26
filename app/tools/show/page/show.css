@@ -1,6 +1,6 @@
 /* ВИТРИНА: своё оформление страницы (имена на sh-). Сами элементы одеты стилями приложения из app.css, здесь их не трогать. */
 html.sh-html, html.sh-html body.sh-body { height: auto; min-height: 100%; overflow: visible; overscroll-behavior: auto; position: static; background: var(--sh-ground); touch-action: auto; user-select: text; -webkit-user-select: text; }
-html.sh-html { --sh-ground: #15121b; --sh-line: rgba(235, 225, 255, .13); --sh-ink: #ece6f2; --sh-dim: #a9a0b8; --sh-mark: #e2c078; scroll-padding-top: 118px; }
+html.sh-html { --sh-ground: #15121b; --sh-line: rgba(235, 225, 255, .13); --sh-ink: #ece6f2; --sh-dim: #a9a0b8; --sh-mark: #e2c078; }
 html.sh-html body.sh-body::before { display: none; }
 .sh { max-width: 1240px; margin: 0 auto; padding: 0 16px 80px; font: 400 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--sh-ink); }
 .sh-top { padding: 34px 0 18px; max-width: 68ch; }
@@ -24,7 +24,7 @@ html.sh-html body.sh-body::before { display: none; }
 .sh-group { padding-top: 44px; }
 .sh-group > h2 { margin: 0 0 4px; font: 600 24px/1.2 system-ui, sans-serif; }
 .sh-group > p { margin: 0 0 8px; color: var(--sh-dim); max-width: 68ch; }
-.sh-kind { padding: 26px 0 30px; border-top: 1px solid var(--sh-line); display: grid; gap: 14px 32px; content-visibility: auto; contain-intrinsic-size: auto 420px; }
+.sh-kind { padding: 26px 0 30px; border-top: 1px solid var(--sh-line); display: grid; gap: 14px 32px; }
 @media (min-width: 900px) { .sh-kind { grid-template-columns: 300px minmax(0, 1fr); } }
 .sh-card h3 { margin: 0 0 4px; font: 600 18px/1.3 system-ui, sans-serif; }
 .sh-code { color: var(--sh-mark); margin-right: 8px; white-space: nowrap; }

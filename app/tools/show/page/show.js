@@ -146,6 +146,16 @@ for (const sheet of document.styleSheets) {
   };
   try { copy(sheet.cssRules, sheet); } catch { /* чужой файл стилей закрыт для чтения */ }
 }
-window.SHOW_ALL = () => { for (const b of document.querySelectorAll('.sh-kind')) fill(b); }; // проверке: поставить всё сразу
+const all = window.SHOW_ALL = () => { for (const b of document.querySelectorAll('.sh-kind')) fill(b); }; // проверке тоже нужно всё сразу
+/** Прыжок к разделу или коду: сначала поставить всё, иначе образцы встанут уже после прыжка и сдвинут страницу. */
+function go() {
+  const to = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!to) return;
+  all();
+  html.style.scrollPaddingTop = bar.offsetHeight + 'px';
+  to.scrollIntoView();
+}
+addEventListener('hashchange', go);
+root.addEventListener('click', (e) => { if (e.target.closest('a[href="' + location.hash + '"]')) go(); }); // то же место второй раз
 wear('glass');
-if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
+go();

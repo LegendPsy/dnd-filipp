@@ -32,7 +32,6 @@ test('паспорт есть у каждого кода каталога', () =
 test('на витрине стоит каждый элемент, и он такой же, как в приложении', { timeout: 120000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 1100, height: 900 } }), errors = watchErrors(page);
   await page.goto(server.appUrl + 'tests/out/show/');
-  await page.addStyleTag({ content: '.sh-kind { content-visibility: visible !important; }' });
   await page.evaluate(() => /** @type {any} */ (window).SHOW_ALL());
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(500);
@@ -63,7 +62,8 @@ test('на витрине стоит каждый элемент, и он так
 test('страница: на телефоне не шире экрана, скин переключается', { timeout: 60000 }, async () => {
   const page = await browser.newPage({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
   await page.goto(server.appUrl + 'tests/out/show/');
-  await page.evaluate(() => /** @type {any} */ (window).SHOW_ALL());
+  await page.locator('.sh-jump a', { hasText: 'Окна' }).tap();
+  await page.waitForFunction(() => { const d = /** @type {HTMLElement} */ (document.getElementById('g-o')).getBoundingClientRect().top - /** @type {HTMLElement} */ (document.querySelector('.sh-bar')).getBoundingClientRect().bottom; return Math.abs(d) < 4; }); // раздел встал под полосу
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'страница не ездит вбок');
   const tile = page.locator('[id="КН-1"] .sh-it').first(), look = () => tile.evaluate((e) => getComputedStyle(e).borderTopColor + getComputedStyle(e).fontFamily);
   await page.locator('[data-k="diary"]').tap();
