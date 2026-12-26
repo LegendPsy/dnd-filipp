@@ -44,7 +44,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
-import { addedTo } from './live/deed.js';
+import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
@@ -539,8 +539,10 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
+        const rode = rider(cmd, hasDice(r.events), rules);
+        if (rode) live.did(rode);
         glass.take(j.hero, cmd.t === 'undo');
-        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);

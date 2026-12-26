@@ -8,7 +8,7 @@ import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
 import { PART_GUARDS, PART_ROWS, PART_WAYS } from '../../engine/ui/live/parts/index.js';
 import { DODGE } from '../../engine/ui/live/parts/rogue-hurt.js';
-import { PART_GIFTS, PART_GROW } from '../../engine/ui/live/parts/rolls.js';
+import { PART_GIFTS, PART_GROW, PART_LESS, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
 const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
@@ -37,7 +37,7 @@ export const HOLD = new Set(scenes);
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
-  [/^portent$/, 'fate.yours'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
+  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
@@ -55,17 +55,19 @@ export const rollNow = (ids) => {
   // остальным рисунок собирается по виду урона и области: у огня огонь, но форма общая
   return 'common';
 };
+/** Меняет то, что уже наложено или брошено: свой рисунок на плитке или на самом кубике. @param {string} id @param {string[]} ids @returns {Now} */
+export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] ? 'own' : 'none');
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   // не переброс, а новая атака: у неё своя сцена на плитке
   if (PART_GIFTS[id] || (how === 're' && PART_WAYS[id])) return 'own';
-  if (how === 're') return strikeOf(id) === 'flick' ? 'common' : 'own';
+  if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
   if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
-/** Реакция гасит урон: сцена у полосы хитов, у уклонения она одна на всех (parts/rogue-hurt.js). @param {string} id @returns {Now} */
-export const lessNow = (id) => (PART_GUARDS[id] || DODGE.test(id || '') ? 'own' : 'none');
+/** Урон меньше: сцена у полосы хитов (у уклонения она одна на всех, parts/rogue-hurt.js) или вокруг самих кубиков. @param {string} id @returns {Now} */
+export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') ? 'own' : 'none');
 /** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
 export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */
