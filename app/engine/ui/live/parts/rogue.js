@@ -388,7 +388,7 @@ export const gauntlet = timed((w) => {
 
 /** @type {Way} */
 export const chandelierSwing = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, dir = free(w), GRAB = 170, FAR = 620, HIT = 1130, L = Math.max(250 * k, me.t - v.t + 90), reach = Math.min(L * .84, Math.max(90 * k, (dir > 0 ? v.l + v.w - me.x : me.x - v.l) * .5)), px = me.x + dir * reach, py = me.t - Math.sqrt(Math.max(1, L * L - reach * reach)), a0 = -dir * Math.asin(clamp(reach / L)), C = ['#8a5a1e', '#dcae55', '#fff0c4'];
+  const { S, F, hi: g, me, view: v, k } = w, dir = free(w), GRAB = 170, FAR = 620, HIT = 1130, H = Math.max(200 * k, me.t - v.t + 60), reach = Math.min(H * 1.3, Math.max(90 * k, (dir > 0 ? v.l + v.w - me.x : me.x - v.l) * .5)), L = Math.hypot(reach, H), px = me.x + dir * reach, py = me.t - H, a0 = -dir * Math.asin(clamp(reach / L)), C = ['#8a5a1e', '#dcae55', '#fff0c4'];
   // маятник: крюк за верхним краем, плитка на конце шнура
   const ang = (/** @type {number} */ t) => (t < FAR ? mix(a0, -a0 * .92, both(part(t, GRAB, FAR))) : mix(-a0 * .92, a0, both(part(t, FAR + 60, HIT)))); const duck = new Set();
   const end = (/** @type {number} */ a) => ({ x: px + Math.sin(a) * L, y: py + Math.cos(a) * L });
