@@ -41,7 +41,7 @@ export const lessonOf = (id) => LESSONS.find((l) => l.id === id) || null;
 export const CLASSES = Object.keys(CLASS);
 
 /** Урок к месту на этом экране: телефон, планшет или компьютер. @param {Lesson} l */
-export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand' ? wide() !== 'desk' : !!wide());
+export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : !!wide());
 
 /**
  * ДВЕРИ: короткие ответы на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный

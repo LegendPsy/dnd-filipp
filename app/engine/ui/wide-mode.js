@@ -21,8 +21,9 @@ export const wide = () => mode;
 /** @param {Wide} m */
 export function setWide(m) { mode = m; }
 
-/** Слова об экране: на телефоне одни, на планшете и компьютере другие (шторок и монеток там нет). @param {string} phone @param {string} big */
-export const byScreen = (phone, big) => (mode ? big : phone);
+/** Слова об экране: на телефоне одни, на планшете и компьютере другие. На планшете шторок нет, на компьютере они всегда
+ *  открыты по бокам, поэтому слова про шторку у него свои. @param {string} phone @param {string} big @param {string} [desk] */
+export const byScreen = (phone, big, desk = big) => (mode === 'desk' ? desk : mode ? big : phone);
 
 /** Наименьшая ширина плитки: на планшете стоя страница шириной с телефон, и плитка телефонная. */
 const TILE = { port: 136, land: 156, desk: 148 };
