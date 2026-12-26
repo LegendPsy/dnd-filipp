@@ -250,6 +250,16 @@ test('облик меняет любой знак запаса: заливка �
     return { had: had.includes('conic-gradient'), on: of(/** @type {Element} */ (box.querySelector('[data-k="sorcery-points"]'))).includes('conic-gradient') };
   }, server.appUrl);
   assert.deepEqual(star, { had: true, on: true }, 'звезда на листе та же, что в облике');
+  // объём (Алексей 12-26) лежит в облике одной картинкой и приходит к каждому знаку сам; своя заливка облика заменяет и его
+  const flat = await page.evaluate(async () => {
+    const all = [...document.querySelectorAll('.pip:is(.rs-ic, .rs-hd, .rs-insp):not(.rs-die)')], url = (/** @type {Element} */ p) => getComputedStyle(p).backgroundImage.match(/url\("([^"]*res-relief[^"]*)"\)/)?.[1];
+    const pic = new Image();
+    pic.src = all.map(url).find(Boolean) || '';
+    await pic.decode();
+    return { n: all.length, cells: pic.naturalWidth / 22 === pic.naturalHeight / 24, flat: all.filter((p) => !url(p) && !getComputedStyle(p).backgroundImage.includes('conic-gradient')).map((p) => /** @type {HTMLElement} */ (p).dataset.k || p.className) };
+  });
+  assert.ok(flat.n > 500 && flat.cells, JSON.stringify(flat));
+  assert.deepEqual(flat.flat, [], 'знак остался плоским');
   const dull = await page.evaluate(() => {
     const st = document.createElement('style'), pips = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('#all-res .rs-ic:not(.rs-die)')]);
     st.textContent = `.skin-cut{${pips.map((p) => `--m-res-${p.dataset.k}:linear-gradient(rgb(1,2,3),rgb(3,2,1));--i-res-${p.dataset.k}:url("data:image/svg+xml,new")`).join(';')}}`;

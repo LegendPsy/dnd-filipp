@@ -210,7 +210,7 @@ const pair = (s) => { const p = s.match(/calc\([^)]*\)|[^\s]+/g) ?? []; return [
  * Куда ложится слой фона: размер не задан — вся коробка; задана одна сторона картинки — вторая по её же пропорциям.
  * @param {Rect} r @param {number} bw рамка @param {string} size @param {string} spot @param {HTMLImageElement} [pic] @returns {Rect}
  */
-function place(r, bw, size, spot, pic) {
+export function place(r, bw, size, spot, pic) {
   if (!/\d/.test(size)) return r;
   const W = r.width - 2 * bw;
   const H = r.height - 2 * bw;
