@@ -23,7 +23,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
-import { PART_WAYS } from './parts/index.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
@@ -36,9 +36,14 @@ const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act || []).filter((x) => x.src !== 'other');
 
+/** Заклинание с концентрацией, которое кубиками даёт ещё и временные хиты (Медвежья выносливость «Улучшения характеристики»): играет его сцена,
+ * а не общее «прибавилось». @param {any} cmd @param {any} rules @returns {boolean} */
+export const holdsLife = (cmd, rules) => cmd?.t === 'cast' && !!HOLDS[cmd.spell] && !!rules.spells.get(cmd.spell)?.eff?.pick?.some((/** @type {any} */ x) => x.id === cmd.opts?.way && x.thp);
+
 /** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо, облик ужаса), а не бьют: в окне броска у него рисунка нет, своя сцена
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
+  if (holdsLife(cmd, rules)) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
   return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || /d\d/.test(s.use?.rests || ''));

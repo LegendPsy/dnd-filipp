@@ -9,6 +9,7 @@ import * as ranger from './ranger-rolls.js';
 import * as druid from './druid-rolls.js';
 import * as surgeA from './surge-a-rolls.js';
 import * as bard from './bard-rolls.js';
+import * as spells2a from './spells2a-rolls.js';
 
 /** @typedef {{BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, GIFTS?: Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[]}) => (() => void) | void}} RollPart
  *   deed — у броска к20 есть своё дело (захват, засада): сцена вокруг самого кубика; узнаёт свой бросок сама и возвращает, что сделать, когда кубик ударил о лист */
@@ -22,6 +23,7 @@ export const PARTS = [
   druid,
   surgeA,
   bard,
+  spells2a,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const PART_BOOK = Object.assign({}, ...PARTS.map((p) => p.BOOK));

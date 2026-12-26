@@ -102,30 +102,30 @@ export function bearPaw(g, r, L, t) {
 }
 
 const HAWK = { hi: '#f3fbff', mid: '#bfe0ee', low: '#6f9fc0', bar: 'rgba(38, 74, 104, .6)', edge: '#1f3c56' };
-/** Крыло ястреба от плеча (нуль) вправо: open 0 — сложено вдоль тела назад, 1 — распахнуто; flap — кончик выше или ниже. @param {G} g @param {number} s размах одного крыла @param {number} open @param {number} flap */
-export function hawkWing(g, s, open, flap) {
+/** Крыло ястреба от плеча (нуль) вправо: open 0 — сложено вдоль тела назад, 1 — распахнуто; flap — кончик выше или ниже. @param {G} g @param {number} s размах одного крыла @param {number} open @param {number} flap @param {typeof HAWK} [c] цвета */
+export function hawkWing(g, s, open, flap, c = HAWK) {
   const fold = 1 - open, N = 9, W = (/** @type {number} */ q) => /** @type {P} */ ([s * q * mix(1, .3, fold), s * (-.2 * Math.sin(q * Math.PI * .8) * open - flap * .3 * q * q + fold * q * .16)]);
   /** @type {P[]} */ const tips = []; for (let i = 0; i <= N; i++) { const q = i / N, [x, y] = W(1 - q * .94), a = mix(.12, 1.45, q ** .8) * open + fold * 1.42, L = s * mix(.5, .4, q) * mix(1, 1.5, fold); tips.push([x + Math.cos(a) * L * (1 - q * .4), y + Math.sin(a) * L]); }
   g.lineJoin = 'round';
   // маховые по одному: каждое перо видно, на пере поперечные полосы
   for (let i = N; i >= 0; i--) {
     const q = i / N, [x, y] = W(1 - q * .94), [u, v] = tips[i], dx = u - x, dy = v - y, L = Math.hypot(dx, dy) || 1, b = s * .062;
-    g.beginPath(); g.moveTo(x - dy / L * b, y + dx / L * b); g.quadraticCurveTo(u - dy / L * b * 1.5 - dx * .2, v + dx / L * b * 1.5 - dy * .2, u, v); g.quadraticCurveTo(u + dy / L * b - dx * .16, v - dx / L * b - dy * .16, x + dy / L * b, y - dx / L * b); g.closePath(); ink(g, i % 2 ? HAWK.mid : HAWK.hi, 1.1, HAWK.edge);
-    g.strokeStyle = HAWK.bar; g.lineWidth = s * .02; for (const z of [.55, .74, .9]) { g.beginPath(); g.moveTo(x + dx * z - dy / L * b * .8, y + dy * z + dx / L * b * .8); g.lineTo(x + dx * z + dy / L * b * .7, y + dy * z - dx / L * b * .7); g.stroke(); }
+    g.beginPath(); g.moveTo(x - dy / L * b, y + dx / L * b); g.quadraticCurveTo(u - dy / L * b * 1.5 - dx * .2, v + dx / L * b * 1.5 - dy * .2, u, v); g.quadraticCurveTo(u + dy / L * b - dx * .16, v - dx / L * b - dy * .16, x + dy / L * b, y - dx / L * b); g.closePath(); ink(g, i % 2 ? c.mid : c.hi, 1.1, c.edge);
+    g.strokeStyle = c.bar; g.lineWidth = s * .02; for (const z of [.55, .74, .9]) { g.beginPath(); g.moveTo(x + dx * z - dy / L * b * .8, y + dy * z + dx / L * b * .8); g.lineTo(x + dx * z + dy / L * b * .7, y + dy * z - dx / L * b * .7); g.stroke(); }
   }
   // кроющие и плечо
   const top = Array.from({ length: 11 }, (_, i) => W(i / 10)), low = top.map(([x, y], i) => /** @type {P} */ ([x + s * .02, y + s * (.2 - .15 * i / 10) + (i % 2) * s * .02]));
-  poly(g, [...top, ...low.reverse()], true); ink(g, HAWK.low, 1.3, HAWK.edge);
-  g.strokeStyle = HAWK.hi; g.lineWidth = s * .03; g.lineCap = 'round'; poly(g, top.map(([x, y]) => [x, y + s * .035])); g.stroke();
+  poly(g, [...top, ...low.reverse()], true); ink(g, c.low, 1.3, c.edge);
+  g.strokeStyle = c.hi; g.lineWidth = s * .03; g.lineCap = 'round'; poly(g, top.map(([x, y]) => [x, y + s * .035])); g.stroke();
 }
-/** Ястреб на лету, вид сверху-сзади: летит вверх по своей оси. open — крылья, bank — крен. @param {G} g @param {number} s размах одного крыла @param {number} open @param {number} flap @param {number} bank */
-export function hawkFly(g, s, open, flap, bank) {
-  g.beginPath(); g.moveTo(-s * .07, s * .3); for (let i = -2; i <= 2; i++) g.lineTo(i * s * mix(.045, .1, open), s * (.78 - Math.abs(i) * .03)); g.lineTo(s * .07, s * .3); g.closePath(); ink(g, HAWK.mid, 1.2, HAWK.edge);
-  g.strokeStyle = HAWK.bar; g.lineWidth = s * .035; for (const y of [.5, .62]) { g.beginPath(); g.moveTo(-s * .1, s * y); g.lineTo(s * .1, s * y); g.stroke(); }
-  for (const m of [-1, 1]) { g.save(); g.scale(m * clamp(1 - m * bank * .45, .25, 1.2), 1); g.translate(s * .08, -s * .08); hawkWing(g, s, open, flap + m * bank * .8); g.restore(); }
-  g.beginPath(); g.ellipse(0, s * .08, s * .135, s * .34, 0, 0, TAU); ink(g, HAWK.low, 1.4, HAWK.edge);
-  g.beginPath(); g.ellipse(0, -s * .28, s * .105, s * .13, 0, 0, TAU); ink(g, HAWK.hi, 1.3, HAWK.edge);
-  g.beginPath(); g.moveTo(-s * .045, -s * .38); g.quadraticCurveTo(0, -s * .5, s * .012, -s * .46); g.lineTo(s * .045, -s * .38); g.closePath(); ink(g, '#f0b94a', 1, HAWK.edge);
+/** Ястреб на лету, вид сверху-сзади: летит вверх по своей оси. open — крылья, bank — крен. @param {G} g @param {number} s размах одного крыла @param {number} open @param {number} flap @param {number} bank @param {typeof HAWK} [c] цвета */
+export function hawkFly(g, s, open, flap, bank, c = HAWK) {
+  g.beginPath(); g.moveTo(-s * .07, s * .3); for (let i = -2; i <= 2; i++) g.lineTo(i * s * mix(.045, .1, open), s * (.78 - Math.abs(i) * .03)); g.lineTo(s * .07, s * .3); g.closePath(); ink(g, c.mid, 1.2, c.edge);
+  g.strokeStyle = c.bar; g.lineWidth = s * .035; for (const y of [.5, .62]) { g.beginPath(); g.moveTo(-s * .1, s * y); g.lineTo(s * .1, s * y); g.stroke(); }
+  for (const m of [-1, 1]) { g.save(); g.scale(m * clamp(1 - m * bank * .45, .25, 1.2), 1); g.translate(s * .08, -s * .08); hawkWing(g, s, open, flap + m * bank * .8, c); g.restore(); }
+  g.beginPath(); g.ellipse(0, s * .08, s * .135, s * .34, 0, 0, TAU); ink(g, c.low, 1.4, c.edge);
+  g.beginPath(); g.ellipse(0, -s * .28, s * .105, s * .13, 0, 0, TAU); ink(g, c.hi, 1.3, c.edge);
+  g.beginPath(); g.moveTo(-s * .045, -s * .38); g.quadraticCurveTo(0, -s * .5, s * .012, -s * .46); g.lineTo(s * .045, -s * .38); g.closePath(); ink(g, '#f0b94a', 1, c.edge);
 }
 /** Ястреб сидит на нуле лицом к нам: wing 0 сложены, 1 распахнуты; turn — куда смотрит (−1…1); lit — горят глаза. @param {G} g @param {number} s @param {number} wing @param {number} turn @param {number} lit */
 export function hawkSit(g, s, wing, turn, lit) {

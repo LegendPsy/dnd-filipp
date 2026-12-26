@@ -14,6 +14,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, hpLook, hpHold } from './kit.js';
 import { PART_GUARDS } from './parts/index.js';
+import { holdsLife } from './panel.js';
 import { shot, cover, place } from './shot.js';
 import { fallChips, wound, woundType } from './wounds.js';
 
@@ -175,7 +176,7 @@ export const heal = {
 /** @type {Effect} */
 export const temp = {
   id: 'body.temp',
-  when: ({ a, b }) => same(a, b) && (hpOf(b).temp || 0) > (hpOf(a).temp || 0),
+  when: ({ a, b, cmds, rules }) => same(a, b) && (hpOf(b).temp || 0) > (hpOf(a).temp || 0) && !cmds.some((c) => holdsLife(c, rules)),
   post: ({ app }) => {
     const b0 = seen(app, '.vit-hp'), num = /** @type {HTMLElement | null} */ (b0?.querySelector('.tile-v small') || null), bar = b0?.querySelector('.hp-bar');
     if (!b0 || !num || !bar) return null;
