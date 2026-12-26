@@ -392,7 +392,7 @@ export class Ctx {
             u.reaction = 1;
         }
         if (o.spell && t.me)
-            u.spells = [...(u.spells || []), { time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
+            u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
         if (time === 'action' || time === 'reaction')
             this.acted = true;
         this.emit('cost', { what: time });

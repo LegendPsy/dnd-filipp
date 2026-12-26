@@ -3,7 +3,7 @@
 {"k":"cond:deafened","b":"phb","p":290,"ok":"9758cf9986","m":"ЕЧУТР"}
 {"k":"cond:frightened","b":"phb","p":290,"ok":"8e631de77d","m":"ЕЧУТР"}
 {"k":"cond:grappled","b":"phb","p":290,"w":["состояние incapacitated только словами"],"ok":"69e2fde269","m":"ЕЧУТР"}
-{"k":"cond:incapacitated","b":"phb","p":290,"ok":"e126cc53f2","m":"ЕЧУТР"}
+{"k":"cond:incapacitated","b":"phb","p":290,"ok":"f22752c852","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"cond:invisible","b":"phb","p":291,"ok":"33326f3955","m":"ЕЧУТР"}
 {"k":"cond:paralyzed","b":"phb","p":291,"w":["5 фт только словами","спасбросок dex не в данных"],"ok":"0a90c0f33b","m":"ЕЧУТР"}
 {"k":"cond:petrified","b":"phb","p":291,"w":["спасбросок dex не в данных"],"ok":"71832a2b97","m":"ЕЧУТР"}

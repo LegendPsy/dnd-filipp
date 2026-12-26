@@ -252,6 +252,12 @@ html:root .ft-new .ft-card[data-tile] .ft-kind.tk-sign { background: none; -webk
 html:root body .ft-new .ft-card[data-tile='sign'].has-lvl { padding-left: 30px; }
 .k-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 
+/* ВИД УРОНА плиткой (tile.js dmgTile): знак и имя цветом вида, как в описаниях */
+html:root .ft-new .ft-card[data-tile] .ft-kind.tk-dmg { background: none; -webkit-mask: none; mask: none; color: var(--dm); width: 20px; height: 20px; left: 5px; }
+.tk-dmg > .mk-g { display: block; width: 100%; height: 100%; margin: 0; }
+html:root body .ft-new .ft-card.is-dmg.has-lvl { padding-left: 31px; }
+html:root body .ft-card.is-dmg .ft-card-nm { color: var(--dm); }
+
 /* СВОБОДНОЕ МЕСТО (tile.js freeTile): та же плитка пунктиром — чего нет и что сделать */
 html:root body .ft-card.is-free { border: 1px dashed color-mix(in srgb, var(--c-ink) 30%, transparent); background: none; box-shadow: none; }
 html:root body .ft-card.is-free .ft-card-h { color: var(--c-accent); }

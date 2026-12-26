@@ -2,6 +2,7 @@
 // этого нажимают, а что работает само. Выбирают и меняют воззвания в окне нового уровня: «когда будет повышение, тогда
 // игрок и изучит варианты, а уже в игре пусть видит, что выбрал».
 import { svg, head, win, row, rows, optSheet, optText } from './own-kit.js';
+import { byScreen } from '../wide-mode.js';
 
 /** Взятые варианты этого выбора. @param {any} ctx @param {string} ch @returns {any[]} */
 const taken = (ctx, ch) => (ctx.sheet.feats || []).filter((/** @type {any} */ f) => f.kind === 'option' && f.ch === ch).map((/** @type {any} */ f) => ctx.rules.options.get(f.id)).filter(Boolean);
@@ -17,7 +18,7 @@ export function invocSheet(ctx) {
     if (!list.length) return;
     box.append(head('Ваши воззвания', { count: list.length }), rows(list.map((o) => {
       const mine = !!(o.acts?.length || o.spells?.length);
-      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и в правой шторке' : 'работает само, лист уже считает'));
+      return row(o.n, mine ? 'применяете вы' : 'работает само', optText(o.id).s || '', () => optSheet(ctx, o, mine ? 'применяете вы: плитка на «Бое» и ' + byScreen('в правой шторке', 'на «Умениях»') : 'работает само, лист уже считает'));
     })));
   });
 }

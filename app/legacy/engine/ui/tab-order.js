@@ -162,10 +162,11 @@ export function mountTabOrder(app, bar, o) {
     const clearPress = () => { if (press)
         clearTimeout(press.timer); press = null; };
     bar.addEventListener('pointerdown', (e) => {
+        var _a;
         if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0))
             return;
         const t = (e.target instanceof Element ? e.target.closest('.tab') : null);
-        if (!t || t.hidden || drag)
+        if (!t || t.hidden || drag || ((_a = o.still) === null || _a === void 0 ? void 0 : _a.call(o)))
             return;
         clearPress();
         const p = { id: e.pointerId, x0: e.clientX, y0: e.clientY, tab: t, long: false, timer: (0) };
@@ -185,7 +186,7 @@ export function mountTabOrder(app, bar, o) {
         try {
             t.setPointerCapture(e.pointerId);
         }
-        catch (_a) { }
+        catch (_b) { }
     });
     bar.addEventListener('pointermove', (e) => {
         if (drag) {

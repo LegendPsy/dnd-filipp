@@ -1,6 +1,6 @@
 // Оболочка листа героя (этап C1): шапка, вкладки, шторка снизу, режим броска.
 // Экран ничего не считает сам: лист даёт ядро (derive), шаги игры идут через ядро (play).
-// Вкладки внизу значками на телефоне; на широком экране сверху с подписями.
+// Вкладки внизу; на планшете и компьютере лист лежит страницами (wide.js).
 
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
@@ -41,6 +41,8 @@ import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { EFFECTS } from './live/index.js';
+import { mountWide } from './wide.js';
+import { wide } from './wide-mode.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -109,11 +111,13 @@ const things = (id, mount) => (/** @type {HTMLElement} */ pane, /** @type {any} 
   const say = bodyThings(ctx, id);
   if (say) pane.append(say); else mount(pane, ctx);
 };
-/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, fight?: boolean, archived?: boolean, sum?: boolean, back?: string}[]} */
+/** @type {{id: string, n: string, icon: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => {help?: () => void}, head?: (ctx: any, o: {help?: () => void}) => HTMLElement, fight?: boolean, archived?: boolean, sum?: boolean, back?: string, wide?: boolean}[]} */
 export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
+  // «Умения» — правая шторка телефона, лежащая вкладкой: только на планшете и компьютере (Алексей 2026-12-25)
+  { id: 'magic', n: 'Умения', icon: 'tab-magic', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.magicTab(pane), top: helpTop('magic'), wide: true },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
   { id: 'summon', n: 'Призванные', icon: 'tab-summon', mount: mountSummon2, sum: true, top: helpTop('summon'), head: summonHead },
@@ -337,7 +341,8 @@ export function mountSheet(root, opts) {
   const growKv = opts.party?.readonly ? null : modeKv;
   let coins = (() => { try { return modeKv?.getItem(COINS_KEY) !== '0'; } catch { return true; } })();
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
-  const slot = (id) => (coins ? slotOf(id) : id);
+  // на планшете и компьютере обе стороны монетки лежат рядом: одна кнопка, переворачивать нечего
+  const slot = (id) => (coins || wide() ? slotOf(id) : id);
   for (const t of TABS) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -351,6 +356,10 @@ export function mountSheet(root, opts) {
     // уже на «Бое»: повторное нажатие включает бой, ещё одно выключает (вне боя «Начать бой» есть и в шторке монеты хода)
     // уже на монетке («Персонаж», «Предметы»): повторное нажатие переворачивает её на другую сторону
     b.addEventListener('click', () => {
+      if (wide()) {
+        if (slot(tab) !== t.id) { tab = t.id; drawer.hide(); draw(); } else if (t.id === 'fight') toggleFight(ctx);
+        return;
+      }
       if (slot(tab) !== t.id) { tab = coins && FLIPS[t.id] ? face[t.id] : t.id; draw(); return; }
       if (t.id === 'fight') toggleFight(ctx);
       else if (coins && FLIPS[t.id]) flipTab(b, t.id);
@@ -418,11 +427,11 @@ export function mountSheet(root, opts) {
   }
 
   // порядок вкладок игрок меняет сам: удержал — правка, перетащил, удержал ещё раз — закрепил (tab-order.js)
-  const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv, moved: () => bar2.edge() });
+  const tabOrder = mountTabOrder(app, bar, { ids: TABS.map((t) => t.id), kv: opts.party?.kv, moved: () => bar2.edge(), still: () => wide() === 'land' || wide() === 'desk' });
   // панель вкладок (tabbar2.js): постоянные места, слово у каждой вкладки, видна вторая сторона монетки
   const bar2 = mountBar2(app, bar, { other: (b) => {
     const id = b.dataset.tab || '';
-    if (!coins || !FLIPS[id]) return null;
+    if (!coins || wide() || !FLIPS[id]) return null;
     const t = TABS.find((x) => x.id === (b.dataset.face === id ? FLIPS[id] : id));
     return t ? { n: t.n, icon: t.icon } : null;
   } });
@@ -591,7 +600,7 @@ export function mountSheet(root, opts) {
     trayMean: (text) => { if (roll2?.isOpen) roll2.mean(text); },
     trayMore: (roll, t, stay) => rollWin().more(roll, typeof t === 'function' ? t : () => afterItems(ctx, roll, t), stay),
     redraw: () => draw(),
-    go(id) { if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
+    go(id) { if (wide()) id = slotOf(id); if (TABS.some((t) => t.id === id)) { tab = id; drawer.hide(); draw(); } },
     ui,
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
@@ -600,7 +609,7 @@ export function mountSheet(root, opts) {
     levelKeep: (entry) => levelNow().keep(entry),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
-    openMagic: () => { if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
+    openMagic: () => { if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
@@ -654,15 +663,22 @@ export function mountSheet(root, opts) {
     unprep: () => magicNow().unprep(),
     refresh: () => magic2?.refresh(),
   };
+  /** @type {any} */ (ctx).magicTab = (/** @type {HTMLElement} */ pane) => {
+    const host = document.createElement('div');
+    host.className = 'w-magic';
+    pane.append(host);
+    magicNow().dock(host);
+  };
   // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
   /** @type {ReturnType<typeof mountLevel> | null} */
   let level = null;
   const levelNow = () => (level ||= mountLevel(app, ctx, { kv: growKv, id: opts.save?.id }));
   // поверх карточки и окна уровня боковые шторки не открываются
-  mountSwipe(app, { left: side, right: opts.right === 'party' ? party : magic, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
+  // на планшете и компьютере шторок нет: броски и умения лежат страницами
+  mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
-  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight)
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || !!wide())
     && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0 || (ctx.sheet?.acts || []).some((/** @type {any} */ a) => a.id === 'drake-companion'));
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
@@ -675,13 +691,14 @@ export function mountSheet(root, opts) {
   // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
   // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
   const free = () => !roll2?.isOpen
-    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .party-layer):not([hidden]), .app-notice:not(.is-off)');
+    && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
   let lookShown;
 
+  const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
   let shownSet = '';
   function draw() {
     sheet = derive(j.hero, rules);
@@ -693,7 +710,7 @@ export function mountSheet(root, opts) {
     if (!turn) over.settle();
     lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
-    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party'].includes(tabNow());
+    const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party', 'magic'].includes(tabNow());
     if (own) head.replaceChildren();
     else {
       drawHead(head, j.hero, sheet, rules, () => ctx.grow());
@@ -703,6 +720,9 @@ export function mountSheet(root, opts) {
     const inFight = !!j.hero.state?.turn;
     const shown = (/** @type {any} */ t) => shownTab(t, inFight);
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
+    if (wide()) tab = slotOf(tab); else pages.off();
+    // лист «Умений» со вкладки снимается до перерисовки: вкладка положит его заново
+    magic2?.dock(null);
     const seen = TABS.filter(shown).map((t) => t.id).join();
     // в бою вкладка «Бой» ровно горит красным и подписана «В бою», без мигания
     tabBtns.fight.classList.toggle('is-war', inFight);
@@ -711,12 +731,12 @@ export function mountSheet(root, opts) {
     for (const t of TABS) {
       const b = tabBtns[t.id];
       if (!b) continue;
-      b.hidden = !shown(t) || (coins && !!t.back);
-      b.classList.toggle('is-coin', coins && !!FLIPS[t.id]);
+      b.hidden = !shown(t) || ((coins || !!wide()) && !!t.back);
+      b.classList.toggle('is-coin', coins && !wide() && !!FLIPS[t.id]);
       const on = slot(tab) === t.id;
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-current', on ? 'page' : 'false');
-      if (!coins) { if (!b.dataset.flip) showFace(b, t.id); }
+      if (!coins || wide()) { if (!b.dataset.flip) showFace(b, t.id); }
       else if (FLIPS[t.id]) {
         // монетка лежит той стороной, что открыта
         if (on) face[t.id] = tab;
@@ -736,9 +756,12 @@ export function mountSheet(root, opts) {
     app.dataset.tab = t.id;
     head.hidden = own;
     pane.replaceChildren();
-    if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
-    if (t.mount) t.mount(pane, ctx);
-    else drawSoon(pane, t.n);
+    if (wide()) pages.draw(t);
+    else {
+      if (t.top) pane.append((t.head || heroTop)(ctx, t.top(ctx)));
+      if (t.mount) t.mount(pane, ctx);
+      else drawSoon(pane, t.n);
+    }
     if (turn || fx?.look) {
       // сначала закрываются все окна: переворачивается чистый лист
       drawer.hide();
@@ -749,6 +772,7 @@ export function mountSheet(root, opts) {
     }
     level?.refresh();
     fx?.after();
+    drawer.relight();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */

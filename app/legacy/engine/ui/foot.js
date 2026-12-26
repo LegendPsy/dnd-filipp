@@ -37,9 +37,11 @@ export function stocksBtn(ctx) {
     return b;
 }
 export function restMoon(ctx) {
-    var _a;
-    const st = ctx.hero.state || {}, picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : st.prepOpen ? 'можно сменить заклинания на день' : ((_a = st.modesOpen) === null || _a === void 0 ? void 0 : _a.length) || picks === 'open' ? 'можно сменить выбор' : '';
-    const b = btn('rest-moon', () => restSheet(ctx));
+    const picks = pickState(ctx), open = picks === 'none' ? 'есть несделанный выбор' : picks === 'open' ? 'можно сменить выбор на день' : '';
+    const b = btn('rest-moon', () => { var _a; restSheet(ctx); if (picks === 'open') {
+        (_a = b.querySelector('.i-b')) === null || _a === void 0 ? void 0 : _a.remove();
+        b.setAttribute('aria-label', 'Отдых');
+    } });
     b.setAttribute('aria-label', 'Отдых' + (open ? `: ${open}` : ''));
     b.append(moonSign());
     if (open)

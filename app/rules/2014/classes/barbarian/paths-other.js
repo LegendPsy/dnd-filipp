@@ -10,7 +10,7 @@ import { BARBARIAN, RAGING, CON_DC, STR_DC, RAGE_DMG } from './parts.js';
 export const battlerager = {
   id: 'battlerager', n: 'Путь бушующего в бою', en: 'Path of the Battlerager', book: 'scag', page: 121, cls: BARBARIAN,
   levels: { 3: ['battlerager-armor'], 6: ['reckless-abandon'], 10: ['battlerager-charge'], 14: ['spiked-retribution'] },
-  note: 'только дворфы; мастер может снять ограничение',
+  note: 'только дварфы; мастер может снять ограничение',
   feats: [
     {
       // В шипастом доспехе и в Ярости: бонусным действием рукопашная атака шипами (1к4 колющего, Сила) по цели в 5 футах;
@@ -67,7 +67,7 @@ export const ancestralGuardian = {
     // Щит предков уменьшил урон атаки — атакующий получает столько же урона силовым полем.
     {
       id: 'vengeful-ancestors', n: 'Мстительные предки', en: 'Vengeful Ancestors',
-      acts: [{ id: 'vengeful-ancestors', n: 'Мстительные предки', cost: 'auto', when: 'ally-damage', if: RAGING, note: 'когда сработал Щит предков: атакующий получает урон силовым полем, равный предотвращённому Щитом духов' }],
+      acts: [{ id: 'vengeful-ancestors', n: 'Мстительные предки', cost: 'auto', when: 'ally-damage', if: RAGING, note: 'когда сработал Щит предков: атакующий получает урон силовым полем, равный предотвращённому Щитом предков' }],
     },
   ],
 };
@@ -79,7 +79,7 @@ const STORM_ENV = [
     acts: [
       { id: 'storm-aura-desert', n: 'Аура бури: пустыня', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, dmg: [{ d: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', t: 'fire' }], note: 'все другие существа в ауре; срабатывает и само, когда впадаете в Ярость' },
       { id: 'storm-desert-ignite', n: 'Поджечь касанием', cost: 'action', at: 6, note: 'горючий предмет, который никто не несёт' },
-      { id: 'raging-storm-desert', n: 'Ярость бури: пустыня', cost: 'reaction', when: 'hit', at: 14, if: RAGING, save: { ab: 'dex', dc: CON_DC }, dmg: [{ d: 'clvl / 2', t: 'fire' }], note: 'существо в ауре попало по вам атакой; провал — урон' },
+      { id: 'raging-storm-desert', n: 'Неистовство бури: пустыня', cost: 'reaction', when: 'hit', at: 14, if: RAGING, save: { ab: 'dex', dc: CON_DC }, dmg: [{ d: 'clvl / 2', t: 'fire' }], note: 'существо в ауре попало по вам атакой; провал — урон' },
     ],
     mods: [{ k: 'res.fire', at: 6 }],
     note: 'с 6 уровня сильная жара вам нипочём',
@@ -88,7 +88,7 @@ const STORM_ENV = [
     id: 'storm-sea', n: 'Море',
     acts: [
       { id: 'storm-aura-sea', n: 'Аура бури: море', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, tgt: { n: 1 }, save: { ab: 'dex', dc: CON_DC, half: true }, dmg: [{ d: '(step(clvl, 3:1, 10:2, 15:3, 20:4))d6', t: 'elec' }], note: 'одно другое видимое существо в ауре; срабатывает и само, когда впадаете в Ярость' },
-      { id: 'raging-storm-sea', n: 'Ярость бури: море', cost: 'reaction', when: 'my-hit', at: 14, if: RAGING, save: { ab: 'str', dc: CON_DC }, cond: [{ id: 'prone' }], note: 'попали атакой по существу в ауре; провал — сбито с ног волной' },
+      { id: 'raging-storm-sea', n: 'Неистовство бури: море', cost: 'reaction', when: 'my-hit', at: 14, if: RAGING, save: { ab: 'str', dc: CON_DC }, cond: [{ id: 'prone' }], note: 'попали атакой по существу в ауре; провал — сбито с ног волной' },
     ],
     mods: [{ k: 'res.elec', at: 6 }, { k: 'breathe.water', at: 6 }, { k: 'speed.swim', v: 30, at: 6 }],
   },
@@ -97,7 +97,7 @@ const STORM_ENV = [
     acts: [
       { id: 'storm-aura-tundra', n: 'Аура бури: тундра', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, thp: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', note: 'каждому выбранному в ауре, и вам; срабатывает и само, когда впадаете в Ярость' },
       { id: 'storm-tundra-freeze', n: 'Заморозить воду', cost: 'action', at: 6, note: 'куб 5 футов воды становится льдом на минуту; не выходит, если в кубе существо' },
-      { id: 'raging-storm-tundra', n: 'Ярость бури: тундра', cost: 'free', at: 14, if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: CON_DC }, note: 'когда срабатывает аура: одно видимое существо в ней; провал — скорость 0 до начала вашего следующего хода' },
+      { id: 'raging-storm-tundra', n: 'Неистовство бури: тундра', cost: 'free', at: 14, if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: CON_DC }, note: 'когда срабатывает аура: одно видимое существо в ней; провал — скорость 0 до начала вашего следующего хода' },
     ],
     mods: [{ k: 'res.cold', at: 6 }],
     note: 'с 6 уровня сильный холод вам нипочём',
@@ -118,7 +118,7 @@ export const stormHerald = {
     { id: 'storm-soul', n: 'Душа бури', en: 'Storm Soul', note: 'польза выбранной среды и без ауры: сопротивление, дыхание под водой и плавание, жара или холод' },
     // Выбранные существа в ауре сопротивляются тому же виду урона, что и вы от Души бури.
     { id: 'shielding-storm', n: 'Ограждающая буря', en: 'Shielding Storm', note: 'выбранные существа в ауре сопротивляются тому же урону, что вы от Души бури' },
-    { id: 'raging-storm', n: 'Неистовство бури', en: 'Raging Storm', note: 'ответ бури по выбранной среде (действия «Ярость бури»)' },
+    { id: 'raging-storm', n: 'Неистовство бури', en: 'Raging Storm', note: 'ответ бури по выбранной среде: кнопка «Неистовство бури»' },
   ],
 };
 
@@ -327,7 +327,7 @@ export const giant = {
       id: 'mighty-impel', n: 'Пробуждение мощи', en: 'Mighty Impel',
       acts: [{ id: 'mighty-impel', n: 'Пробуждение мощи', cost: 'bonus', if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: STR_DC }, note: 'существо в досягаемости (Среднее и меньше, с 14 уровня Большое) — в видимое свободное место в 30 футах; там не на чем стоять — падает и сбито с ног' }],
     },
-    { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Могучий бросок — Большие и меньше; Стихийный тесак 2к6' },
+    { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Пробуждение мощи — Большие и меньше; Стихийный тесак 2к6' },
   ],
 };
 

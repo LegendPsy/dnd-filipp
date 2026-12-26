@@ -43,7 +43,7 @@ export const SPELL_GIST = {
   'create-or-destroy-water': 'вода',
   'detect-poison-and-disease': 'чуять яд',
   'faerie-fire': 'подсветить',
-  'hex': '+1к6 некротика',
+  'hex': '+1к6 урона',
   'hunters-mark': '+1к6 урона',
   'purify-food-and-drink': 'очистить еду',
   'searing-smite': 'кара огнём',
@@ -178,7 +178,7 @@ export const SPELL_GIST = {
   'aura-of-life': 'аура жизни',
   'aura-of-purity': 'аура защиты',
   'grasping-vine': 'лоза тянет',
-  'staggering-smite': 'кара психикой',
+  'staggering-smite': 'психическая кара',
   'shadow-of-moil': 'укрыться тенью',
   // 5 круг
   'control-winds': 'власть ветров',

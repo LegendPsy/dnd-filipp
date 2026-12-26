@@ -223,7 +223,7 @@ const withCheck = (list, book) => {
     for (const id of [...Object.keys(f.act || {}), ...(f.dropActs || [])]) if (!(it.acts || []).some((/** @type {any} */ x) => x.id === id)) throw new Error(`сверка: у вещи ${it.id} нет кнопки ${id}`);
     const acts = [...(it.acts || []).filter((/** @type {any} */ x) => !f.dropActs?.includes(x.id)).map((/** @type {any} */ x) => (f.act?.[x.id] ? clean({ ...x, ...f.act[x.id] }) : x)), ...(f.acts || [])];
     if (acts.length) out.acts = acts; else delete out.acts;
-    for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm'])) if (f[k] === null) delete out[k]; else if (f[k] !== undefined) out[k] = f[k];
+    for (const k of /** @type {const} */ (['when', 'base', 'cat', 'weapon', 'armor', 'contains', 'charges', 'lb', 'holds', 'inForm', 'near'])) if (f[k] === null) delete out[k]; else if (f[k] !== undefined) out[k] = f[k];
     if (f.magic) out.magic = clean({ ...it.magic, ...f.magic });
     if (f.curse) out.curse = { ...(it.curse === true ? {} : it.curse), ...f.curse };
     if (!out.mods && !out.acts) delete out.when;

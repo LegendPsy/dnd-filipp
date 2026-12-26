@@ -88,7 +88,7 @@ export const fourElements = {
       // 3 с 5, 4 с 9, 5 с 13, 6 с 17 уровня).
       id: 'disciple-of-the-elements', n: 'Адепт стихий', en: 'Disciple of the Elements',
       acts: [{ id: 'elemental-attunement', n: 'Созвучие стихиям', cost: 'action', range: 30, note: 'мелкое безвредное чудо стихий: искры, порыв, туман, гул камня; зажечь или погасить свечу, факел, костерок; охладить или согреть фунт неживого на час; придать грубую форму кубическому футу земли, огня, воды или тумана на минуту' }],
-      choose: [{ id: 'elemental-disciplines', n: 'Стихийные практики', from: { grp: 'elemental-discipline' }, count: { 3: 1, 6: 1, 11: 1, 17: 1 }, swap: 'learn' }],
+      choose: [{ id: 'elemental-disciplines', n: 'Стихийные дисциплины', from: { grp: 'elemental-discipline' }, count: { 3: 1, 6: 1, 11: 1, 17: 1 }, swap: 'learn' }],
     },
     { id: 'extra-elemental-discipline-6', n: 'Ещё одна дисциплина стихий', en: 'Extra Elemental Discipline', note: 'новая дисциплина (выбор elemental-disciplines); можно заменить одну известную' },
     { id: 'extra-elemental-discipline-11', n: 'Ещё одна дисциплина стихий', en: 'Extra Elemental Discipline', note: 'новая дисциплина (выбор elemental-disciplines); можно заменить одну известную' },

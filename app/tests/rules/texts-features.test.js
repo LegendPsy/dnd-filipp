@@ -112,7 +112,7 @@ test('тексты умений: вид стихии дракона-предка
     assert.ok(featTexts[`dragon-ancestor/${opt.id}`].s.includes(WORD[opt.data.dmg]), `${opt.id}: стихия ${opt.data.dmg}`);
   }
   const divine = sorcererOrigins.find((o) => o.id === 'divine-soul').feats.find((f) => f.id === 'divine-magic');
-  const SPELL = { 'cure-wounds': 'лечение ран', 'inflict-wounds': 'нанесение ран', bless: 'благословение', bane: 'порча', 'protection-from-evil-and-good': 'защита от зла и добра' };
+  const SPELL = { 'cure-wounds': '«Лечение ран»', 'inflict-wounds': '«Нанесение ран»', bless: '«Благословение»', bane: '«Порча»', 'protection-from-evil-and-good': '«Защита от зла и добра»' };
   for (const opt of divine.choose[0].from.opts) {
     assert.ok(featTexts[`divine-magic/${opt.id}`].s.startsWith(opt.n), `${opt.id}: название склонности`);
     assert.ok(featTexts[`divine-magic/${opt.id}`].s.includes(SPELL[opt.spells[0].id]), `${opt.id}: заклинание ${opt.spells[0].id}`);

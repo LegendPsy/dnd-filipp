@@ -50,5 +50,3 @@
 .p2-st-s.is-many svg { width: 12px; height: 12px; }
 .p2-st-s.is-many i { margin: 0; }
 
-/* широкий экран (планшет, компьютер): вкладка не растягивается на всю ширину, держит телефонную меру */
-@media (min-width: 820px) { .p2 { width: 100%; max-width: 560px; margin: 0 auto; } }

@@ -132,7 +132,7 @@ export function parseToken(raw) {
  * @property {Set<string>} [paid]    умения, чьими уже оплаченными ударами герой бьёт в этот ход (Шквал ударов); вне боя не знаем
  * @property {Record<string,string>} modes
  * @property {string|undefined} turn  own | other | не знаем
- * @property {number} [round]        какой раунд боя: turn:first — первый ход героя в бою
+ * @property {number} [round]        какой раунд боя: turn:first — первый ход героя в бою, turn:round1 — весь первый раунд
  * @property {Set<string>} [see]     состояния, источник которых в поле зрения
  * @property {Set<string>} [own]     умения и варианты героя (own:pact-of-the-blade)
  * @property {Set<string>} [gear]    id вещей, которые сейчас работают на героя
@@ -166,7 +166,7 @@ export function stateToken(t, s) {
       return o === undefined ? m in s.modes : s.modes[m] === o;
     });
       break;
-    case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || (t.vals.includes('first') && s.turn === 'own' && (s.round ?? 1) <= 1); break;
+    case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || ((s.round ?? 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own'))); break;
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
     case 'own': ok = t.vals.some((v) => !!s.own?.has(v)); break;
     case 'gear': ok = t.vals.some((v) => !!s.gear?.has(v)); break;

@@ -17,6 +17,25 @@ export const SAMPLES = /** @type {Record<string, {n: string, name: string, line:
 /** Ключ на телефоне: какой код получила копия тестового героя. @param {string} name */
 const keyOf = (name) => 'app-sample:' + name;
 
+/** Ключ на телефоне: тестового героя удалили крестиком, в списке его больше нет (вернуть — адресом ?sample=<имя>). */
+const goneKey = (/** @type {string} */ name) => 'app-sample-gone:' + name;
+
+/** @param {string} name @param {Storage} kv */
+export function sampleGone(name, kv) {
+  try {
+    return kv.getItem(goneKey(name)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** @param {string} name @param {Storage} kv */
+export function hideSample(name, kv) {
+  try {
+    kv.setItem(goneKey(name), '1');
+  } catch {}
+}
+
 /**
  * Код уже сохранённой копии тестового героя, если она ещё на телефоне.
  * @param {string} name @param {Storage} kv
@@ -39,6 +58,9 @@ export function sampleId(name, kv) {
 export async function makeSample(name, env) {
   const s = SAMPLES[name];
   if (!s) return null;
+  try {
+    env.kv.removeItem(goneKey(name));
+  } catch {}
   const have = sampleId(name, env.kv);
   if (have) return have;
   const { createHero } = await import('../store/session.js');

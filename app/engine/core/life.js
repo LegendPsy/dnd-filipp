@@ -1311,7 +1311,9 @@ export function effAdd(c, cmd) {
   }
   // вариант на выбор (Улучшение характеристики: какая характеристика; Проклятие: какая)
   const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way) : undefined;
-  const dur = sp ? (sp.eff?.dur ?? sp.dur) : undefined;
+  // у варианта бывает свой срок (Божественное слово: глухота на минуту, слепота на 10 минут)
+  const wayDur = way ? sp?.eff?.pick?.find((/** @type {any} */ w) => w.id === way)?.dur : undefined;
+  const dur = sp ? (wayDur ?? sp.eff?.dur ?? sp.dur) : undefined;
   // «до конца следующего хода» и подобное — словами из заклинания; inst у эффекта на цели (Злая насмешка) — до броска
   const left = dur === 'inst' && sp?.eff?.once ? 'roll' : dur && dur !== 'inst' && dur !== 'disp' ? dur : undefined;
   addAct(c, {

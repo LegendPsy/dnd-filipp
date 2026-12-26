@@ -94,7 +94,7 @@ export const artificer = {
       id: 'infuse-item', n: 'Инфузирование предмета', en: 'Infuse Item',
       choose: [{ id: 'artificer-infusions', n: 'Вливания', from: { grp: 'artificer-infusion' }, total: 'col.infusions', swap: 'level' }],
       // дверь в окно «Вливания» (ui/tabs/infuse.js): вкладывает каждое вливание своим умением
-      acts: [{ id: 'infuse-item', n: 'Вливания', spot: 'bar', cost: 'free', when: 'rest-long', note: 'что вложено и куда; вкладывают после долгого отдыха, касаясь вещи' }],
+      acts: [{ id: 'infuse-item', n: 'Вливания', spot: 'bar', cost: 'free', when: 'rest-long', note: 'что вложено и куда; вкладывают после продолжительного отдыха, касаясь вещи' }],
       note: 'вливают после продолжительного отдыха; на вещь с настройкой можно сразу настроиться; после смерти изобретателя вливания держатся дней — Интеллект (не меньше 1); забытое вливание пропадает',
     },
     { id: 'artificer-specialist', n: 'Специальность изобретателя', en: 'Artificer Specialist', note: 'выбор подкласса на 3 уровне (LevelEntry.sub); умения специальности на 3, 5, 9, 15 уровнях' },

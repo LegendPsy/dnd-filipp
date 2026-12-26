@@ -9,6 +9,7 @@ import { descSheet } from './desc.js';
 import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 import { closeBtn, moreBtn } from './buttons.js';
+import { wide, litTile } from './wide-mode.js';
 const LEAVE_MS = 220;
 const STEP_MS = 1200;
 export function actsOf(box) {
@@ -266,6 +267,7 @@ export function createDrawer(host) {
         placeCard(layer, t.sec, t.body, t.more, card);
         edgeFade(t.body);
         spotAnchor(layer, card);
+        litTile(card.el);
     };
     const rise = (p) => {
         var _a;
@@ -303,6 +305,7 @@ export function createDrawer(host) {
             return;
         }
         watcher === null || watcher === void 0 ? void 0 : watcher('hide');
+        litTile(null);
         open = false;
         layer.classList.remove('is-open');
         for (const p of pages)
@@ -346,12 +349,21 @@ export function createDrawer(host) {
     const api = {
         show(spec) {
             var _a;
-            if (open && isStep() && ((_a = top().spec) === null || _a === void 0 ? void 0 : _a.title) !== spec.title && !pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
+            const next = wide() && open ? tapAnchor(layer) : null;
+            if (!next && open && isStep() && ((_a = top().spec) === null || _a === void 0 ? void 0 : _a.title) !== spec.title && !pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; })) {
                 api.push(spec);
                 return;
             }
             closeHint();
             watcher === null || watcher === void 0 ? void 0 : watcher('show');
+            if (next) {
+                while (pages.length > 1)
+                    drop((pages.pop()));
+                const t = top();
+                if (t)
+                    lift(t);
+                card = cardState(next);
+            }
             if (!open) {
                 plopOff();
                 for (const p of pages)
@@ -380,6 +392,10 @@ export function createDrawer(host) {
         },
         push(spec) {
             var _a;
+            if (wide() && open && tapAnchor(layer)) {
+                api.show(spec);
+                return;
+            }
             const t = top();
             if (!open || !t || ((_a = t.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title || (!spec.read && pages.some((p) => { var _a; return ((_a = p.spec) === null || _a === void 0 ? void 0 : _a.title) === spec.title; }))) {
                 api.show(spec);
@@ -404,6 +420,8 @@ export function createDrawer(host) {
             goTo(pages.length - 2);
         },
         watch(fn) { watcher = fn; },
+        relight() { if (open && card.el && !card.el.isConnected)
+            spotAnchor(layer, card); },
         goTo(i) { if (i >= 0 && i < pages.length - 1)
             goTo(i); },
         bind(ctx) { owner = ctx; },

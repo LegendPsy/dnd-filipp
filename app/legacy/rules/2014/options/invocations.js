@@ -81,7 +81,7 @@ export const invocations = [
     }),
     xge('eldritch-smite', 'Таинственная кара', 'Eldritch Smite', {
         lvl: 5, pre: BLADE,
-        acts: [{ id: 'eldritch-smite', n: 'Таинственная кара', cost: 'free', if: 'item:pact', when: 'my-hit', use: { n: 1, on: 'turn' }, pay: [{ res: 'pact-slots' }], dmg: [{ d: '(1 + pact)d8', t: 'force' }], note: 'раз в ход при попадании оружием договора; цель размера Огромный и меньше можно сбить с ног' }],
+        acts: [{ id: 'eldritch-smite', n: 'Таинственная кара', cost: 'free', if: 'item:pact', when: 'my-hit', use: { n: 1, on: 'each-turn' }, pay: [{ res: 'pact-slots' }], dmg: [{ d: '(1 + pact)d8', t: 'force' }], note: 'раз в ход при попадании оружием договора; цель размера Огромный и меньше можно сбить с ног' }],
     }),
     xge('ghostly-gaze', 'Призрачный взгляд', 'Ghostly Gaze', {
         lvl: 7,

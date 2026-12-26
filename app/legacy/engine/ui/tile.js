@@ -18,7 +18,7 @@ import { beingGlyph } from './being-signs.js';
 import { spellCost, spellReady } from './tabs/charges.js';
 import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords } from './res.js';
 import { srcRef, hasDesc } from './desc.js';
-import { markHead, concSign } from './marks.js';
+import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
 import { effWords } from './side.js';
 import { lineIcon } from './icons.js';
@@ -589,6 +589,13 @@ export function tileEl(t, onTap, o = {}) {
         g.append(lineIcon(t.sign, 'ft-bact-ic'));
         n.append(g);
     }
+    if (t.dmg) {
+        const g = el('i', 'ft-kind tk-dmg');
+        g.append(dmgSign(t.dmg));
+        n.append(g);
+        b.style.setProperty('--dm', `var(--mk-${t.dmg})`);
+        b.classList.add('is-dmg');
+    }
     n.append(nm);
     if (t.auto)
         b.classList.add('is-auto');
@@ -624,7 +631,7 @@ export function tileEl(t, onTap, o = {}) {
         n.append(res);
         b.classList.add('has-res');
     }
-    if (t.lvl || t.conc || t.ic || t.glyph || t.sign)
+    if (t.lvl || t.conc || t.ic || t.glyph || t.sign || t.dmg)
         b.classList.add('has-lvl');
     if (t.worn)
         b.classList.add('is-worn');
@@ -656,6 +663,7 @@ export function actTile(a, onTap, o = {}) {
     card.dataset.cost = cost;
     return card;
 }
+export const dmgTile = (type, onTap) => tileEl({ kind: 'opt', id: type, n: DAMAGE[(type)] || type, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: type }, onTap);
 export function freeTile(n, what, onTap, cls) {
     const b = tileEl({ kind: 'free', id: '', n, lvl: 0, cost: '', gist: what, res: null, spent: false }, onTap || (() => { }), { cls: 'is-free' + (cls ? ' ' + cls : '') });
     if (!onTap)

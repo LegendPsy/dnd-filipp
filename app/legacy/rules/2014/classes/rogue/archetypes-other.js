@@ -74,7 +74,7 @@ export const scout = {
         {
             id: 'ambush-master', n: 'Мастер засад', en: 'Ambush Master',
             mods: [{ k: 'adv.init' }],
-            acts: [{ id: 'ambush-master', n: 'Метка засады', cost: 'free', when: 'my-hit', use: { n: 1, on: 'init' }, eff: { id: 'ambush-master', dur: '1 round', end: 'turn-start', foe: {}, mods: [{ k: 'adv.attack', if: 'foe:ambush-master' }] }, note: 'первое существо, по которому вы попали в первом раунде боя: до начала вашего следующего хода атаки по нему с преимуществом' }],
+            acts: [{ id: 'ambush-master', n: 'Метка засады', cost: 'free', when: 'my-hit', if: 'turn:round1', use: { n: 1, on: 'init' }, eff: { id: 'ambush-master', dur: '1 round', end: 'turn-start', foe: {}, mods: [{ k: 'adv.attack', if: 'foe:ambush-master' }] }, note: 'первое существо, по которому вы попали в первом раунде боя: до начала вашего следующего хода атаки по нему с преимуществом' }],
         },
         {
             id: 'sudden-strike', n: 'Внезапный удар', en: 'Sudden Strike',
@@ -97,7 +97,7 @@ export const swashbuckler = {
         },
         {
             id: 'panache', n: 'Щегольство', en: 'Panache',
-            acts: [{ id: 'panache', n: 'Щегольство', cost: 'action', check: { skill: 'persuasion', vs: 'insight' }, tgt: { n: 1 }, eff: { id: 'panache', dur: '1 min' }, note: 'Убеждение против Проницательности; враждебная цель — помеха на атаки не по вам, без провоцированных атак не по вам (кончается, если её атакуют союзники или вы дальше 60 футов); не враждебная — очарована, пока ей не навредят' }],
+            acts: [{ id: 'panache', n: 'Щегольство', cost: 'action', check: { skill: 'persuasion', vs: 'insight' }, tgt: { n: 1 }, eff: { id: 'panache', dur: '1 min' }, note: 'Убеждение против Проницательности; враждебная цель — помеха на атаки не по вам, без провоцированных атак не по вам (кончается, если ваш союзник атакует её или наложит на неё заклинание или если вы дальше 60 футов); не враждебная — очарована, пока ей не навредят' }],
         },
         {
             id: 'elegant-maneuver', n: 'Элегантный манёвр', en: 'Elegant Maneuver',

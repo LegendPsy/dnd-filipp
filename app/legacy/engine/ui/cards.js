@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/cards.js
+import { wide } from './wide-mode.js';
 const EDGE = 8;
 const GAP = 8;
 const MAX_W = 480;
@@ -154,7 +155,7 @@ export function placeCard(layer, sec, body, more, st) {
     const canClip = !st.full && readOnly(body);
     const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
     let side = st.side;
-    if (st.full || !a)
+    if (st.full || !a || wide())
         side = 'free';
     else if (!side) {
         if (hN <= up)
@@ -288,7 +289,7 @@ export function placeAsk(layer, box) {
 }
 export function spotAnchor(layer, st) {
     let spot = (layer.querySelector(':scope > .card-spot'));
-    if (!st.anchor || st.side === 'free') {
+    if (!st.anchor || st.side === 'free' || !stands(layer, st)) {
         clearSpot(layer);
         return;
     }
@@ -307,6 +308,22 @@ export function spotAnchor(layer, st) {
     if (st.radius)
         spot.style.borderRadius = st.radius;
     layer.classList.add('has-spot');
+}
+function stands(layer, st) {
+    const el = st.el, a = st.anchor;
+    if (!el || !a)
+        return true;
+    const same = (n) => {
+        const b = restBox(n);
+        return Math.abs(b.l - a.l) < 4 && Math.abs(b.t - a.t) < 4 && Math.abs(b.r - a.r) < 4 && Math.abs(b.b - a.b) < 4;
+    };
+    if (el.isConnected)
+        return same(el);
+    const kind = el.tagName + (el.classList[0] ? `.${el.classList[0]}` : '');
+    const twin = [...layer.ownerDocument.querySelectorAll(kind)].find((n) => !layer.contains(n) && same(n));
+    if (twin)
+        st.el = twin;
+    return !!twin;
 }
 export function clearSpot(layer) {
     var _a;

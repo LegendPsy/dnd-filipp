@@ -35,7 +35,7 @@ export const warMagic = {
       id: 'power-surge', n: 'Всплеск мощи', en: 'Power Surge',
       res: [{ id: 'power-surge', n: 'Магические всплески', max: 'max(1, mod.int)', on: 'never', gain: true }],
       mods: [{ k: 'back.power-surge.long-set', v: 1 }, { k: 'back.power-surge.short-empty', v: 1 }],
-      acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', if: 'cls:wizard', pay: [{ res: 'power-surge' }], hook: 'extra-dmg', dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' },
+      acts: [{ id: 'power-surge', n: 'Всплеск мощи', cost: 'free', when: 'cast-dmg', if: 'cls:wizard', pay: [{ res: 'power-surge' }], turnOnce: 'power-surge', hook: 'extra-dmg', dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'раз в ход, урон заклинанием волшебника' },
         { id: 'power-surge-store', n: 'Поглотить всплеск', cost: 'free', when: 'cast', if: 'spell:dispel-magic|counterspell', hook: 'regain-one', note: 'когда Рассеивание магии или Контрзаклинание прервали заклинание: +1 всплеск' }],
       note: 'после продолжительного отдыха всплеск ровно один',
     },

@@ -9,6 +9,21 @@ export const SAMPLES = ({
     tembel: { n: 'Тембель, варвар 3 уровня', name: 'Тембель', line: '3 уровень · Варвар', cls: 'barbarian', load: async () => (await import('../../samples/tembel.js')).TEMBEL },
 });
 const keyOf = (name) => 'app-sample:' + name;
+const goneKey = (name) => 'app-sample-gone:' + name;
+export function sampleGone(name, kv) {
+    try {
+        return kv.getItem(goneKey(name)) === '1';
+    }
+    catch (_a) {
+        return false;
+    }
+}
+export function hideSample(name, kv) {
+    try {
+        kv.setItem(goneKey(name), '1');
+    }
+    catch (_a) { }
+}
 export function sampleId(name, kv) {
     let id = null;
     try {
@@ -23,6 +38,10 @@ export async function makeSample(name, env) {
     const s = SAMPLES[name];
     if (!s)
         return null;
+    try {
+        env.kv.removeItem(goneKey(name));
+    }
+    catch (_a) { }
     const have = sampleId(name, env.kv);
     if (have)
         return have;
@@ -33,6 +52,6 @@ export async function makeSample(name, env) {
     try {
         env.kv.setItem(keyOf(name), sess.id);
     }
-    catch (_a) { }
+    catch (_b) { }
     return sess.id;
 }

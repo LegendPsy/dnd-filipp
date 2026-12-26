@@ -12,7 +12,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
-import { launch, watchErrors, waitReady } from '../helpers/browser.js';
+import { launch, watchErrors, waitReady, drawerStill } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { inHand } from '../helpers/roll.js';
 
@@ -519,10 +519,7 @@ test('«Настройки»: «Бросок кубика» виден, выбо
   await page.click('.hero-top .ft-gear');
   assert.equal(await page.locator('.set-roll').isVisible(), true);
   assert.equal(await page.getAttribute('.set-roll .mode-sw-b[data-mode="auto"]', 'aria-checked'), 'true', 'пока не выбрано: «Сразу результат»');
-  // окно раскрывается с увеличением: меряем, когда оно встало (на медленной машине кнопка ловилась ещё маленькой)
-  await page.locator('.set-roll').evaluate(async (e) => {
-    for (let x = /** @type {Element|null} */ (e); x; x = x.parentElement) await Promise.all(x.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => 0)));
-  });
+  await drawerStill(page, '.set-roll');
   for (const b of await page.locator('.set-roll .mode-sw-b').all()) {
     const r = /** @type {{width: number, height: number}} */ (await b.boundingBox());
     assert.ok(r.height >= 44 && r.width >= 44, 'кнопка не меньше 44 точек');

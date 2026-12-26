@@ -897,7 +897,8 @@ function act(r, path, a, ctx) {
   // 'cast' — даром только в ход накладывания (Поспешное отступление: Рывок входит в само заклинание)
   if (a.first !== undefined && !['free', 'only', 'cast'].includes(a.first)) r.add(path + '.first', "'free', 'only' или 'cast'");
   // hurts — урон самому герою; reway — кнопка эффекта, которая меняет его вариант
-  if (a.hurts !== undefined && shape(r, path + '.hurts', a.hurts, ['d', 't'], [])) {
+  if (a.hurts !== undefined && shape(r, path + '.hurts', a.hurts, ['d', 't'], ['half'])) {
+    if (a.hurts.half !== undefined && a.hurts.half !== true) r.add(path + '.hurts.half', 'только true: спасбросок удался, урона вдвое меньше');
     num(r, path + '.hurts.d', a.hurts.d, ctx);
     oneOf(r, path + '.hurts.t', a.hurts.t, D.DAMAGE, 'вид урона');
   }
@@ -1036,7 +1037,10 @@ function act(r, path, a, ctx) {
     const st = a.store;
     const lv = (/** @type {any} */ v) => v === undefined || (isInt(v) && v >= 0 && v <= 9);
     if (!st || typeof st !== 'object' || !lv(st.max) || !lv(st.min) || !lv(st.lvl)) r.add(path + '.store', 'заклинание в вещи: {max?, min?, lvl?} — круги 0–9');
-    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep', 'time'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
+    for (const k of ['check', 'keep', 'time', 'again', 'bySlot']) if (st?.[k] !== undefined && st[k] !== true) r.add(`${path}.store.${k}`, 'только true');
+    if (st?.cls !== undefined && !(Array.isArray(st.cls) && st.cls.length && st.cls.every((/** @type {any} */ x) => typeof x === 'string'))) r.add(path + '.store.cls', 'классы, из чьих списков заклинание');
+    if (st?.bySlot && !(a.pay || []).some((/** @type {any} */ p) => p.slot !== undefined)) r.add(path + '.store.bySlot', 'накладывают ячейкой: нужен pay со slot');
+    for (const k of Object.keys(st || {})) if (!['max', 'min', 'lvl', 'check', 'keep', 'time', 'cls', 'again', 'bySlot'].includes(k)) r.add(path + '.store', `лишнее поле ${k}`);
   }
   if (a.scroll !== undefined) {
     if (!(isInt(a.scroll) && a.scroll >= 0 && a.scroll <= 9)) r.add(path + '.scroll', 'круг свитка 0–9');
@@ -1684,7 +1688,7 @@ function spellRec(r, s, ctx) {
   // рост с ячейкой: формула на круге заклинания должна давать книжное значение — проверяется в тестах данных
 }
 
-const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'charges', 'when', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
+const ITEM_FIELDS = [...BASE, 'cat', 'cost', 'lb', 'qty', 'weapon', 'armor', 'kind', 'focus', 'contains', 'magic', 'charges', 'when', 'near', 'mods', 'acts', 'spells', 'base', 'sell', 'curse', 'sp', 'holds', 'box', 'inForm'];
 
 /** @param {Report} r @param {any} x @param {Ctx} ctx */
 function itemRec(r, x, ctx) {
@@ -1797,6 +1801,8 @@ function itemRec(r, x, ctx) {
     num(r, path + '.charges.max', x.charges.max, ctx);
   }
   if (x.when !== undefined) oneOf(r, path + '.when', x.when, ['worn', 'held', 'attuned', 'carried'], 'когда работает');
+  // что вещь «в руках» даёт и на поясе: ключи её изменений и id её кнопок
+  if (x.near !== undefined && !(x.when === 'held' && Array.isArray(x.near) && x.near.length && x.near.every((/** @type {any} */ k) => [...(x.mods || []).map((/** @type {any} */ m) => m.k), ...(x.acts || []).map((/** @type {any} */ a) => a.id)].includes(k)))) r.add(path + '.near', "ключи изменений или id кнопок этой вещи, при when: 'held'");
   if (x.mods !== undefined) {
     mods(r, path + '.mods', x.mods, ctx);
     if (x.when === undefined) r.add(path, 'у вещи с изменениями нужно when: когда работает');
