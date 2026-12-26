@@ -83,6 +83,8 @@ export const PARTS = {
   'learn-small': ['tests/ui/learn-small.test.js'],
   'learn-tablet': ['tests/ui/learn-tablet.test.js'],
   'learn-desk': ['tests/ui/learn-desk.test.js'],
+  // и по-своему: игрок вписывает и выбирает не то, что предложено (~3 минуты)
+  'learn-own': ['tests/ui/learn-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
   wide: ['tests/ui/wide.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
