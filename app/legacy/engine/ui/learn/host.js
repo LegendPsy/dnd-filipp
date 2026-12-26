@@ -1,6 +1,5 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/host.js
-import { markUsed } from './seen.js';
 export function makeLearn(root, o) {
     let busy = false;
     const start = async (l, topic) => {
@@ -10,7 +9,7 @@ export function makeLearn(root, o) {
         const run = (x) => {
             busy = true;
             runLesson(root, {
-                rules: o.rules, lesson: x, next: win.nextOf(x, topic),
+                rules: o.rules, lesson: x, next: win.nextOf(x, topic), door: topic === null || topic === void 0 ? void 0 : topic.door,
                 onEnd: (n) => {
                     if (n) {
                         run(n);
@@ -27,7 +26,6 @@ export function makeLearn(root, o) {
         run(l);
     };
     return {
-        did: markUsed,
         open: (ctx, own) => {
             let late = false;
             const other = () => { late = true; };

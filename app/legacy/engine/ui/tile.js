@@ -358,7 +358,7 @@ export function sumGist(a) {
         a.left !== undefined ? `осталось ${a.left}` : ''].filter(Boolean).join(' · ') || (a.cost === 'auto' ? 'срабатывает само' : '');
 }
 function tileWhat(ctx, x) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
     if (x.kind === 'item') {
         const it = x.it;
         const ch = !it.hid ? (_a = ctx.sheet.charges) === null || _a === void 0 ? void 0 : _a[it.uid] : undefined;
@@ -375,8 +375,9 @@ function tileWhat(ctx, x) {
     if (x.kind === 'being') {
         const c = x.c;
         const move = Object.keys(MOVE_WORDS).filter((k) => { var _a; return ((_a = c.speed) === null || _a === void 0 ? void 0 : _a[k]) > 0; }).map((k) => `${MOVE_WORDS[k]} ${c.speed[k]}`);
+        const hp = ((_c = x.own) === null || _c === void 0 ? void 0 : _c.hp) || c.hpAvg, ac = ((_d = x.own) === null || _d === void 0 ? void 0 : _d.ac) || (typeof c.ac === 'number' ? c.ac : 0);
         return { kind: 'being', id: c.id, n: c.n, lvl: 0, cost: '',
-            gist: [c.hpAvg ? num(c.hpAvg) + ' ' + plural(c.hpAvg, 'хит', 'хита', 'хитов') : '', c.ac ? `КД ${c.ac}` : '', ...move].filter(Boolean).join(' · '),
+            gist: [hp ? num(hp) + ' ' + plural(hp, 'хит', 'хита', 'хитов') : '', ac ? `КД ${ac}` : '', ...move].filter(Boolean).join(' · '),
             res: null, pay: [], spent: false, glyph: beingGlyph(c.id, c.type) };
     }
     if (x.kind === 'opt')
@@ -384,9 +385,9 @@ function tileWhat(ctx, x) {
     if (x.kind === 'feat')
         return { kind: 'feat', id: x.f.id, n: x.f.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
     if (x.kind === 'sum') {
-        const cost = (_c = x.a.cost) !== null && _c !== void 0 ? _c : 'action';
-        return { kind: 'sum', id: (_d = x.a.with) !== null && _d !== void 0 ? _d : x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: (_e = x.gist) !== null && _e !== void 0 ? _e : (x.basic ? '' : sumGist(x.a)), res: null,
-            spent: !sumFree(x.s, x.a, { fight: !!((_f = ctx.hero.state) === null || _f === void 0 ? void 0 : _f.turn), basic: x.basic }) };
+        const cost = (_e = x.a.cost) !== null && _e !== void 0 ? _e : 'action';
+        return { kind: 'sum', id: (_f = x.a.with) !== null && _f !== void 0 ? _f : x.a.id, n: x.a.n, lvl: 0, cost: cost === 'auto' ? '' : cost, gist: (_g = x.gist) !== null && _g !== void 0 ? _g : (x.basic ? '' : sumGist(x.a)), res: null,
+            spent: !sumFree(x.s, x.a, { fight: !!((_h = ctx.hero.state) === null || _h === void 0 ? void 0 : _h.turn), basic: x.basic }) };
     }
     if (x.kind === 'book') {
         const rec = x.rec;
@@ -397,12 +398,12 @@ function tileWhat(ctx, x) {
     if (x.kind === 'spell') {
         const rec = x.rec;
         const ways = rec.ritual ? castWays(ctx.sheet, ctx.rules, rec.id) : [];
-        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_h = (_g = x.cost) !== null && _g !== void 0 ? _g : spellTime(ctx.sheet, rec)) !== null && _h !== void 0 ? _h : '';
-        const far = (_k = (_j = ctx.sheet.attacks) === null || _j === void 0 ? void 0 : _j.find((a) => a.with === rec.id)) === null || _k === void 0 ? void 0 : _k.far;
+        const cost = ways.length && ways.every((w) => w.via === 'ritual') ? '' : (_k = (_j = x.cost) !== null && _j !== void 0 ? _j : spellTime(ctx.sheet, rec)) !== null && _k !== void 0 ? _k : '';
+        const far = (_m = (_l = ctx.sheet.attacks) === null || _l === void 0 ? void 0 : _l.find((a) => a.with === rec.id)) === null || _m === void 0 ? void 0 : _m.far;
         const f = spellFacts(rec, far, ctx.sheet);
-        const srcs = ((_l = x.srcs) === null || _l === void 0 ? void 0 : _l.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
+        const srcs = ((_o = x.srcs) === null || _o === void 0 ? void 0 : _o.length) ? x.srcs : (ctx.sheet.spells || []).filter((y) => y.id === rec.id);
         const free = spellFreeRes(ctx, rec.id);
-        const race = free && srcs.some((y) => y.res === free.id && y.from === 'race') ? ((_m = ctx.hero.build) === null || _m === void 0 ? void 0 : _m.race) || 'human' : '';
+        const race = free && srcs.some((y) => y.res === free.id && y.from === 'race') ? ((_p = ctx.hero.build) === null || _p === void 0 ? void 0 : _p.race) || 'human' : '';
         return {
             kind: 'spell', id: rec.id, n: rec.n, lvl: rec.lvl || 0, cost,
             gist: spellGist(ctx, rec) || (rec.dur === 'inst' ? f.range : f.dur) || '',
@@ -420,32 +421,32 @@ function tileWhat(ctx, x) {
         return { kind: 'act', id: g.id, n: g.n, lvl: 0, cost: a.cost || '', gist: r.left ? what : spentWords(r), res: { id: g.id, r }, pay: [],
             spent: !r.left || !g.ways.some((y) => costOpen(ctx, y.cost)) };
     }
-    const cost = (_p = (_o = x.cost) !== null && _o !== void 0 ? _o : a.cost) !== null && _p !== void 0 ? _p : '';
+    const cost = (_r = (_q = x.cost) !== null && _q !== void 0 ? _q : a.cost) !== null && _r !== void 0 ? _r : '';
     const head = x.head || '';
     let res = tileRes(ctx, a);
-    const alt = !a.item && altOpen(ctx.sheet, (_q = ctx.rules.acts.get(a.id)) === null || _q === void 0 ? void 0 : _q.a, (_r = a.src) === null || _r === void 0 ? void 0 : _r.cls);
+    const alt = !a.item && altOpen(ctx.sheet, (_s = ctx.rules.acts.get(a.id)) === null || _s === void 0 ? void 0 : _s.a, (_t = a.src) === null || _t === void 0 ? void 0 : _t.cls);
     const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
         || (!!a.item && !!a.spell && !spellReady(ctx, a));
     if (res && res.price === undefined && res.id === head)
         res = null;
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
-    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_s = a.src) === null || _s === void 0 ? void 0 : _s.kind] || '' : actGist(ctx, a), res, pay,
+    const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_u = a.src) === null || _u === void 0 ? void 0 : _u.kind] || '' : actGist(ctx, a), res, pay,
         spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
     if (a.id === VESSEL) {
-        const inside = (((_t = ctx.hero.state) === null || _t === void 0 ? void 0 : _t.act) || []).some((y) => y.id === VESSEL);
+        const inside = (((_v = ctx.hero.state) === null || _v === void 0 ? void 0 : _v.act) || []).some((y) => y.id === VESSEL);
         if (inside)
             Object.assign(t, { gist: 'вы внутри', spent: false });
         else if (!out)
             t.gist = 'укрыться внутри';
     }
-    const uid = ((_u = a.src) === null || _u === void 0 ? void 0 : _u.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
+    const uid = ((_w = a.src) === null || _w === void 0 ? void 0 : _w.kind) === 'item' && !a.spell ? a.item || a.src.uid : '';
     if (uid) {
-        const it = (((_v = ctx.hero.bag) === null || _v === void 0 ? void 0 : _v.items) || []).find((y) => y.uid === uid);
+        const it = (((_x = ctx.hero.bag) === null || _x === void 0 ? void 0 : _x.items) || []).find((y) => y.uid === uid);
         const itemN = it ? nameOf(ctx, it) : a.src.n || '';
         if (it && spendsSelf(a))
-            t.q = (_w = it.n) !== null && _w !== void 0 ? _w : 1;
-        const ch = (_x = ctx.sheet.charges) === null || _x === void 0 ? void 0 : _x[uid];
+            t.q = (_y = it.n) !== null && _y !== void 0 ? _y : 1;
+        const ch = (_z = ctx.sheet.charges) === null || _z === void 0 ? void 0 : _z[uid];
         if (!t.res && (ch === null || ch === void 0 ? void 0 : ch.max) && head !== uid) {
             t.res = { id: 'item-charges', r: ch };
             t.pay = pay.filter((p) => p.kind !== 'charge');
