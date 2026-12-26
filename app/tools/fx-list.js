@@ -12,7 +12,7 @@
 import { writeFileSync } from 'node:fs';
 import { rules2014 } from '../rules/2014/index.js';
 import { makeRules } from '../engine/format/check.js';
-import { BEATS, SECS, countOf, drawsLeft, fxRows } from './fx/rows.js';
+import { BEATS, ENDS, SECS, countOf, drawsLeft, fxRows, glassCount } from './fx/rows.js';
 import { pressAll } from './fx/press.js';
 
 const args = process.argv.slice(2);
@@ -22,21 +22,25 @@ const g = args.indexOf('--grp'), grp = g < 0 ? '' : args.splice(g, 2)[1], all = 
 const [cmd = 'status', what = ''] = args;
 const bundle = rules2014(), rules = makeRules(bundle), rows = fxRows(bundle, rules);
 const MARK = { done: 'готово', wait: 'ждёт', part: 'общий', todo: 'пусто', no: 'не нужен', as: 'играет другая строка' };
+const GLASS = { own: '', wait: ', материал ждёт вливания', none: ', материала ✗' };
+/** Осталась работа: сцена или материал под стеклом. @param {import('./fx/rows.js').Row} r */
+const open = (r) => r.st === 'part' || r.st === 'todo' || (r.glass?.now === 'none' && r.st !== 'as');
 /** @param {import('./fx/rows.js').Row} r */
-const line = (r) => `${MARK[r.st].padEnd(9)} ${r.n}${r.src ? ` (${r.src})` : ''} | ${r.beats.map(([b, s]) => `${/** @type {any} */ (BEATS)[b]}${s === 'own' ? '' : s === 'common' ? ' ~' : ' ✗'}`).join(', ')}${r.why ? ` | ${r.why}` : ''}${r.about ? ` | ${r.about}` : ''} | ${r.k}`;
+const line = (r) => `${MARK[r.st].padEnd(9)} ${r.n}${r.src ? ` (${r.src})` : ''} | ${r.beats.map(([b, s]) => `${/** @type {any} */ (BEATS)[b]}${s === 'own' ? '' : s === 'common' ? ' ~' : ' ✗'}`).join(', ')}${r.why ? ` | ${r.why}` : ''}${r.about ? ` | ${r.about}` : ''}${r.glass ? ` | ПЛИТКА ВКЛЮЧЕНА ${ENDS[r.glass.end]}${GLASS[r.glass.now]}` : ''} | ${r.k}`;
 
 if (cmd === 'status') {
-  console.log('раздел'.padEnd(48), 'всего  готово  ждёт вливания  общий  пусто  другая строка  не нужен  рисунков осталось');
+  console.log('раздел'.padEnd(48), 'всего  готово  ждёт вливания  общий  пусто  другая строка  не нужен  рисунков осталось  материалов осталось');
   for (const [id, n] of [...SECS, ['', 'ВСЕГО']]) {
     const l = id ? rows.filter((r) => r.sec === id) : rows, c = countOf(l);
-    console.log(n.padEnd(48), [c.all, c.done, c.wait, c.part, c.todo, c.as, c.no, drawsLeft(l)].map((x, i) => String(x).padStart([5, 7, 14, 6, 6, 14, 9, 10][i])).join(' '));
+    console.log(n.padEnd(48), [c.all, c.done, c.wait, c.part, c.todo, c.as, c.no, drawsLeft(l), glassCount(l).left].map((x, i) => String(x).padStart([5, 7, 14, 6, 6, 14, 9, 10, 20][i])).join(' '));
   }
-} else if (cmd === 'list') for (const r of rows.filter((x) => x.sec === what && (!grp || x.grp === grp) && (all || x.st === 'part' || x.st === 'todo'))) console.log(line(r));
+} else if (cmd === 'list') for (const r of rows.filter((x) => x.sec === what && (!grp || x.grp === grp) && (all || open(x)))) console.log(line(r));
 else if (cmd === 'find') for (const r of rows.filter((x) => `${x.k} ${x.n} ${x.src || ''}`.toLowerCase().includes(what.toLowerCase()))) console.log(line(r));
 else if (cmd === 'json') writeFileSync(what || 'fx-list.json', JSON.stringify(rows));
 else if (cmd === 'press') {
-  const { tried, pressed, lost } = pressAll(bundle, rules, rows);
+  const { tried, pressed, on, idle, lost } = pressAll(bundle, rules, rows);
   console.log(`Дел у героев: ${tried}, сработало при нажатии: ${pressed}. Случилось, а в списке этого нет: ${lost.length}`);
   for (const x of lost) console.log(`  ${x}`);
+  console.log(`Включило свою плитку: ${on}. В списке включается, а при нажатии нет: ${idle.length}${idle.length ? ` (${idle.join(', ')})` : ''}`);
   process.exit(lost.length ? 1 : 0);
 } else { console.error(`Не знаю команды: ${cmd}`); process.exit(1); }

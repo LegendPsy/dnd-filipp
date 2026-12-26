@@ -129,8 +129,9 @@ const DICE = 'Проверки и спасброски', FIN = 'Чем конч�
 const die = (k, grp, n, now, about) => ({ k: `roll:${k}`, grp, n, about, beats: [['roll', now]], need: 'own' });
 /** Окно броска: что бросают, чем кончилось, что вмешалось. @type {Hand[]} */
 export const ROLL_ROWS = [
-  ...Object.entries(SKILLS).map(([id, s]) => die(`skill:${id}`, DICE, `Проверка: ${/** @type {any} */ (s).n}`, 'none', 'навык виден в самом броске')),
-  ...Object.entries(ABILITY_NAMES).flatMap(([id, n]) => { const w = /** @type {any} */ (n).n || n; return [die(`check:${id}`, DICE, `Проверка: ${w}`, 'none'), die(`save:${id}`, DICE, `Спасбросок: ${w}`, 'none')]; }),
+  // навык бросают своей характеристикой: рисунок у них один, характеристики (Атлетика и проверка Силы играют одинаково)
+  ...Object.entries(SKILLS).map(([id, s]) => ({ ...die(`skill:${id}`, DICE, `Проверка: ${/** @type {any} */ (s).n}`, 'none', 'рисунок своей характеристики'), draw: `проверка:${/** @type {any} */ (s).ab}` })),
+  ...Object.entries(ABILITY_NAMES).flatMap(([id, n]) => { const w = /** @type {any} */ (n).n || n; return [{ ...die(`check:${id}`, DICE, `Проверка: ${w}`, 'none'), draw: `проверка:${id}` }, die(`save:${id}`, DICE, `Спасбросок: ${w}`, 'none')]; }),
   die('tool', DICE, 'Проверка с инструментом', 'none'), die('init', DICE, 'Инициатива', 'own'), die('conc', DICE, 'Спасбросок концентрации: выдержали и сорвалась', 'own'), die('death', DICE, 'Спасбросок от смерти: успех, провал, двадцатка', 'own'),
   { k: 'roll:free', grp: DICE, n: 'Просто бросок костей', need: 'no', why: 'бросок ни к чему не относится, хватает самих кубиков' },
   die('20', FIN, 'Двадцатка', 'own'), die('1', FIN, 'Единица', 'own'), die('crit', FIN, 'Критический урон', 'own'), die('miss', FIN, 'Мимо', 'none', 'промах атакой: удар ушёл в сторону'), die('ok', FIN, 'Успех против сложности', 'none'), die('bad', FIN, 'Провал против сложности', 'none'),

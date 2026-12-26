@@ -32,12 +32,15 @@ function press(h, cmd, rules) {
   return null;
 }
 
+/** Имя дела у строки. @param {import('./rows.js').Row} r */
+const idOf = (r) => (r.k.includes('>') ? r.k.split('>').pop() || '' : /^(spell|basic)$/.test(r.sec) ? r.k.slice(6) : '');
+
 /** @param {any} bundle @param {any} rules @param {import('./rows.js').Row[]} rows @param {number[]} [levels] */
 export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
   /** @type {Map<string, import('./rows.js').Row[]>} */ const by = new Map();
-  for (const r of rows) { const id = r.k.includes('>') ? r.k.split('>').pop() : r.sec === 'spell' ? r.k.slice(6) : r.sec === 'basic' ? r.k.slice(6) : ''; if (id) (by.get(id) || by.set(id, []).get(id))?.push(r); }
+  for (const r of rows) { const id = idOf(r); if (id) (by.get(id) || by.set(id, []).get(id))?.push(r); }
   /** @type {Map<string, Set<string>>} */ const lost = new Map();
-  const done = new Set(), tried = new Set();
+  const done = new Set(), tried = new Set(), on = new Set();
   /** @param {string} id @param {any} r @param {string} n */
   const look = (id, r, n) => {
     tried.add(id);
@@ -49,6 +52,10 @@ export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
     if (mine.some((x) => /прочитали свиток/.test(x.draw || ''))) return;
     if (mine.every((x) => x.need === 'event')) return;
     const beats = mine.flatMap((x) => x.beats.map(([b]) => b));
+    // дело действует, и его плитка включена — у строки должен стоять материал под стеклом
+    const st = r.hero.state, lit = st.conc?.id === id || (st.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other');
+    if (lit && !mine.some((x) => x.glass)) lost.set(`${n} (${id}): плитка включена, а в списке этого нет`, new Set());
+    if (lit) on.add(id);
     for (const e of r.events) if (MUST[e.t] && !beats.some((b) => MUST[e.t].test(b))) (lost.get(`${n} (${id})`) || lost.set(`${n} (${id})`, new Set()).get(`${n} (${id})`))?.add(e.t);
   };
   /** @param {any} h @param {(a: any) => boolean} [only] */
@@ -81,5 +88,5 @@ export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
     for (const cmd of [{ t: 'item.study', uid, how: 'rest' }, ...(worn ? [{ t: 'item.wear', uid, slot: worn }] : []), { t: 'item.attune', uid, on: true }]) { try { const r = apply(h, cmd, rules, { src: () => 9 }); if (!r.no) h = r.hero; } catch { /* вещь этого не умеет */ } }
     acts(h, (a) => a.item === uid);
   }
-  return { tried: tried.size, pressed: done.size, lost: [...lost].map(([k, v]) => `${k}${v.size ? ` — ${[...v].join(', ')}` : ''}`) };
+  return { tried: tried.size, pressed: done.size, on: on.size, idle: rows.filter((r) => r.glass && done.has(idOf(r)) && !on.has(idOf(r)) && r.need !== 'event').map((r) => `${r.n} (${idOf(r)})`), lost: [...lost].map(([k, v]) => `${k}${v.size ? ` — ${[...v].join(', ')}` : ''}`) };
 }

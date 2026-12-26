@@ -12,6 +12,7 @@ import { BEATS, SECS, fxRows } from '../../tools/fx/rows.js';
 import { CARRY, EVENT_ROWS, SCREEN_ROWS, WORDS } from '../../tools/fx/tables.js';
 import { OWN_ITEMS } from '../../tools/fx/items.js';
 import { WAIT } from '../../tools/fx/wait.js';
+import { GLASS_WAIT } from '../../tools/fx/glass.js';
 import { LIVE } from '../../tools/fx/now.js';
 import { pressAll } from '../../tools/fx/press.js';
 
@@ -68,6 +69,24 @@ test('список эффектов: вещи рисуются по роду д�
   assert.deepEqual(OWN_ITEMS.filter(([re]) => !bundle.items.some((/** @type {any} */ it) => re.test(it.id))).map(([, n]) => n), [], 'особенной вещи нет в правилах');
   const own = new Set(rows.filter((r) => r.sec === 'item' && r.need === 'own').map((r) => r.draw));
   assert.deepEqual([...own].sort(), OWN_ITEMS.map(([, n]) => `вещь:${n}`).sort());
+});
+
+test('список эффектов: у существ рисунок один на род дела, заклинание в их лапах играет само', () => {
+  const beasts = rows.filter((r) => r.sec === 'beast');
+  assert.deepEqual([...new Set(beasts.filter((r) => r.n === 'Туманный шаг' || r.n === 'Ускорение').map((r) => r.need))], ['event']);
+  const kinds = new Set(beasts.filter((r) => r.need === 'kin').map((r) => r.draw));
+  assert.ok(kinds.size < 30, `родов стало ${kinds.size}: впиши название в подходящий род в tools/fx/beasts.js`);
+  assert.ok(beasts.filter((r) => r.draw === 'зверь:существо сделало своё дело').length < 45, 'слишком много дел без рода');
+});
+
+test('список эффектов: плитка, которая включается, помнит, до каких пор', () => {
+  const glass = (/** @type {string} */ k) => rows.find((r) => r.k === k)?.glass?.end;
+  assert.equal(glass('spell:haste'), 'conc');
+  assert.equal(glass('spell:shield'), 'turn');
+  assert.equal(glass('spell:mage-armor'), 'time');
+  assert.equal(glass('spell:fireball'), undefined, 'Огненный шар не держится, плитке гореть нечем');
+  const ids = new Set(rows.filter((r) => r.glass).map((r) => r.k.split('>').pop()?.replace(/^(spell|basic):/, '')));
+  assert.deepEqual([...GLASS_WAIT].filter((id) => !ids.has(id)), []);
 });
 
 test('список эффектов: нажали всё у героев каждого подкласса, ничего мимо списка не случилось', () => {

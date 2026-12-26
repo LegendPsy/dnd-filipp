@@ -10,6 +10,8 @@
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
 import { itemKind, ownItem } from './items.js';
+import { beastKind } from './beasts.js';
+import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
 import { appRows } from '../ledger/app.js';
 import { BASIC_ACTS, DAMAGE, TIME_NAMES, SCHOOLS } from '../../engine/format/dict.js';
@@ -20,10 +22,11 @@ import { CATALOG } from '../../engine/ui/parts-list.js';
 /** @typedef {[string, Now]} Beat миг (BEATS) и что в нём играет сейчас */
 /**
  * @typedef {{k: string, sec: string, grp: string, n: string, src?: string, about?: string, beats: Beat[],
- *   need: 'own'|'kin'|'event'|'no', why?: string, draw?: string, st: 'done'|'wait'|'part'|'todo'|'no'|'as'}} Row
+ *   need: 'own'|'kin'|'event'|'no', why?: string, draw?: string, glass?: import('./glass.js').Glass, st: 'done'|'wait'|'part'|'todo'|'no'|'as'}} Row
  *   need — что нужно: own свой рисунок, kin один рисунок на весь род (все зелья, все укусы), event играет общее событие из
  *   раздела «События», no эффект не нужен (why — почему). draw — чей это рисунок: у одинаковых дел он один.
- *   st — done всё нарисовано, wait нарисовано и одобрено, но ещё не влито (wait.js), part играет только общий рисунок, todo не играет ничего, as своего не надо, играет другая строка
+ *   glass — плитка включается: живой материал под стеклом, пока действует, и чем кончается (glass.js). Считается отдельно от st
+ *   st — done вся сцена нарисована, wait нарисовано и одобрено, но ещё не влито (wait.js), part играет только общий рисунок, todo не играет ничего, as своего не надо, играет другая строка
  */
 
 /** Разделы по порядку. @type {[string, string][]} */
@@ -128,14 +131,14 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.spell) return row({ ...common, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(a.spell)?.n || a.spell}»`, draw: `spell:${a.spell}` });
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
-    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a) });
+    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     const beats = beatsOf(a, n, rules);
-    if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a) });
+    if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     // вещи: особенным свой рисунок, остальным один на род дела (items.js)
     const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
-    if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}` });
+    if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}`, glass: glassOf(a) });
     if (!kin) return row({ ...common, about: aboutOf(a), beats, need: 'event', why: 'урон этого вида рисует окно броска' });
-    return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}` });
+    return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}`, glass: glassOf(a) });
   });
 }
 
@@ -177,15 +180,16 @@ export function fxRows(bundle, rules) {
   for (const e of ROLL_ROWS) out.push(row({ sec: 'roll', beats: [], ...e }));
   for (const a of BASIC_ACTS) {
     const own = liveOf(a.id) === 'basic' && !/^(hide|ready|search)$/.test(a.id);
-    out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}` }));
+    out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}`, glass: glassOf(a) }));
   }
   for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', 'common']], need: 'kin', draw: 'род:наложили на вас' }));
   /** @type {Map<string, Row & {who: string[]}>} */ const beasts = new Map();
+  const spells = new Set([...rules.spells.values()].map((/** @type {any} */ s) => s.n.toLowerCase()));
   for (const r of appRows(bundle)) {
     const { rec } = r;
     if (r.kind === 'spell') {
       const beats = beatsOf(rec, rec.n, rules, true);
-      out.push(row({ k: r.key, sec: 'spell', grp: rec.lvl ? `${rec.lvl} круг` : 'Заговоры', n: rec.n, about: aboutOf({ ...rec, cost: '' }), beats, need: 'own', draw: r.key }));
+      out.push(row({ k: r.key, sec: 'spell', grp: rec.lvl ? `${rec.lvl} круг` : 'Заговоры', n: rec.n, about: aboutOf({ ...rec, cost: '' }), beats, need: 'own', draw: r.key, glass: glassOf(rec, true) }));
       out.push(...actRows({ n: rec.n, eff: rec.eff, on: rec.on }, r.key, 'spell', rec.lvl ? `${rec.lvl} круг` : 'Заговоры', rec.n, rules));
     } else if (r.kind === 'class' || r.kind === 'subclass') {
       out.push(row({ k: r.key, sec: r.kind === 'class' ? 'class' : 'sub', grp: rec.n, n: r.kind === 'class' ? `Класс: ${rec.n}` : `Подкласс: ${rec.n}`, beats: [], need: 'event', why: 'выбор играет в окне создания героя и нового уровня' }));
@@ -214,7 +218,8 @@ export function fxRows(bundle, rules) {
         const nm = String(a.n || rec.n), t = list(a.dmg)[0]?.t || '', dk = `${drawKey(nm).replace(/ (вдогонку|на бегу)$/, '')}${t && !a.atk ? `|${t}` : ''}`, old = beasts.get(dk);
         if (old) { if (!old.who.includes(rec.n)) old.who.push(rec.n); continue; }
         const form = t ? formOf(a.id || '', nm, t, rules) : '', beats = beatsOf(a, nm, rules).map(([b, s]) => /** @type {Beat} */ ([b, b === 'roll' && s === 'common' && (a.area || (form && form !== 'bolt')) ? 'own' : s]));
-        beasts.set(dk, { ...row({ k: `beast:${dk}`, sec: 'beast', grp: a.multi ? 'Несколько ударов' : a.atk ? 'Удары' : t ? 'Урон по области и особое' : 'Особое', n: nm.replace(/ \(.*$/, ''), about: aboutOf(a), beats, need: 'kin', draw: `зверь:${dk}` }), who: [rec.n] });
+        const { kin, via } = beastKind(a, nm, t, spells), base = { k: `beast:${dk}`, sec: 'beast', n: nm.replace(/ \(.*$/, ''), about: aboutOf(a), beats };
+        beasts.set(dk, { ...row(kin ? { ...base, grp: `Род: ${kin}`, need: 'kin', draw: `зверь:${kin}` } : { ...base, grp: 'Играет другое', need: 'event', why: via }), who: [rec.n] });
       }
       out.push(row({ k: r.key, sec: 'beast', grp: 'Приход и уход', n: rec.n, beats: [], need: 'event', why: 'играют события «Призвали», «Приняли облик»' }));
     } else if (r.kind === 'condition') {
@@ -241,6 +246,11 @@ export function countOf(rows) {
   for (const r of rows) c[r.st]++;
   return c;
 }
+/** Плитки, которые включаются: сколько материалов всего, одобрено и ещё не влито, осталось. @param {Row[]} rows */
+export const glassCount = (rows) => {
+  const of = (/** @type {(g: import('./glass.js').Glass) => boolean} */ f) => new Set(rows.filter((r) => r.glass && (r.need === 'own' || r.need === 'kin') && f(r.glass)).map((r) => r.draw || r.k)).size;
+  return { all: of(() => true), own: of((g) => g.now === 'own'), wait: of((g) => g.now === 'wait'), left: of((g) => g.now === 'none') };
+};
 /** Сколько рисунков осталось: одинаковые дела считаются одним. @param {Row[]} rows */
 export const drawsLeft = (rows) => new Set(rows.filter((r) => r.st === 'part' || r.st === 'todo').map((r) => r.draw || r.k)).size;
-export { BEATS };
+export { BEATS, ENDS };
