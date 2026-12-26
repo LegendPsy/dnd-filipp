@@ -1,528 +1,219 @@
-/* Облик «Дневник странника» (выбор Алексея 2026-12-11): книга на столе таверны — пергамент, тушь, сургуч, кожа, бронза.
-   Подключается ПОСЛЕ skins/base/skin.css и engine/ui/sheet.css: меняет переменные листа героя (.sheet.skin-diary, класс ставит
-   engine/ui/sheet.js) и рисует детали. Экраны создания героя пока в прежнем облике — переходят своим шагом.
-   ЗАКОН КОНСТРУКТОРА: каждая деталь отдельным слоем (стол со страницей, печать, щит, рамка, значок), числа и подписи
-   живым текстом. Картинки в img/ (нарезаны из библиотеки деталей Figma, Scenario), шрифт Literata (OFL) в ../fonts/.
-   Ничего не мигает и не бегает само: детали отзываются только на нажатие (сжатие из engine/ui/press.js). */
+/* ОБЛИК «ДНЕВНИК СТРАННИКА», сменный. Собран заново 2026-12-26 по устройству skins/README.md: ТОЛЬКО ИМЕНА И ИХ ЗНАЧЕНИЯ, ни одного
+  правила. Чего здесь нет (знаки, часть заливок), то берётся из «Стекла». Бумага светлая, чернила тёмные, дело — красная кожа.
+  Адреса картинок считаются от файла engine/ui/*.css, где имя надето, поэтому начинаются с ../../skins/diary/. */
 @import url('../fonts/literata.css');
-.skin-diary { --c-bg: #2a1d14; --c-ink: #2b1d12; --c-ink-soft: #5e4836; --c-accent: #8b2a1e; --c-icon: #3a2817; --c-tab: #d8c3a0; --c-tab-on: #fbe9cf; --c-hp: linear-gradient(180deg, #b0362a, #7c1d16); --c-warn: #9b2c1f; --hp-track: rgba(30, 18, 10, .78); --c-line: rgba(70, 45, 25, .22); --c-line-strong: rgba(110, 50, 30, .55); --c-star: #8b2a1e; --c-gem: #8b2a1e; --c-pip: #8b2a1e; --frame: 1px solid rgba(80, 52, 28, .34); --frame-strong: 1px solid rgba(110, 50, 30, .55); --f-title: 'Literata', Georgia, serif; --f-text: 'Alegreya Sans', system-ui, sans-serif; --f-num: 'Lora', Georgia, serif; --f-diary: 'Literata', Georgia, serif; --f-win-text: var(--f-diary); --f-win-num: var(--f-diary); --w-title: 700; --w-num: 700; --fs-name: 27px; --fs-ab: clamp(13px, 3.9vw, 16px); --ls-title: 0; --tt-label: none; --ls-label: 0; --r-card: 6px; --gap: 6px; --sheet-bg: #2a1d14; --card-bg: linear-gradient(180deg, rgba(255, 248, 228, .42), rgba(240, 222, 190, .28)); --ab-bg: var(--card-bg); --card-shadow: inset 0 0 0 1px rgba(255, 250, 235, .35), 0 1px 2px rgba(60, 35, 15, .18); --icon-filter: none; --mono-bg: radial-gradient(circle at 40% 35%, #f3e3c2, #d9c29a); --mode-bg: rgba(90, 60, 30, .12); --mode-on-bg: linear-gradient(180deg, #a3372a, #7a1f17); --mode-on-ink: #fbeedd; --mode-on-shadow: 0 1px 3px rgba(60, 20, 10, .45); --rest-bg: var(--card-bg); --rest-ink: var(--c-ink); --tab-bg: transparent; --dim: rgba(20, 12, 6, .55); --drawer-bg: linear-gradient(180deg, #efe0c2, #e2cda6); --drawer-shadow: 0 -8px 26px rgba(20, 10, 4, .55); --go-bg: linear-gradient(180deg, #a3372a, #7a1f17); --go-ink: #fbeedd; --cond-on-bg: rgba(139, 42, 30, .14); color: var(--c-ink); isolation: isolate; }
-/* ── Стол и страница: один слой-подложка, страница ложится на свои поля при любом размере экрана.
-   В картинке страница занимает по ширине 9,5 %–95,4 %, по высоте 3,2 %–87,5 %; переплёт слева показываем узким. ── */
-.skin-diary::before { content: ''; position: absolute; z-index: -1; top: 0; height: calc((100% - var(--tab-h)) / .875); left: calc(25.3px - 11.06%); width: calc(116.4% - 34.9px); background: url('img/desk.webp') 0 0 / 100% 100% no-repeat, #2a1d14; pointer-events: none; }
-.skin-diary { --page-l: 24px; --page-r: 12px; --tab-h: calc(58px + var(--safe-b)); grid-template-rows: auto minmax(0, 1fr) var(--tab-h); padding-top: calc(var(--safe-t) + max(0px, 3.2vh - var(--safe-t)) + 4px); overflow: hidden; overflow: clip; }
-.skin-diary .who-lvl { color: var(--c-accent); }
-.skin-diary .mono { box-shadow: inset 0 0 0 1px rgba(80, 52, 28, .4); color: var(--c-ink); }
-/* ── Вкладки: кожаные плитки на столе под страницей, бронзовый значок и подпись. Открытая — красная кожа. ── */
-.skin-diary .tabbar .tab { background: url('img/leather.webp') center / 100% 100% no-repeat; color: #e0bf86; }
-.skin-diary .tabbar .tab.is-on { background-image: url('img/leather-red.webp'); color: #f8e2b8; }
-.skin-diary .tab-ic { filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .55)); }
-.skin-diary .tab-n { text-shadow: 0 1px 0 rgba(0, 0, 0, .6); }
-/* ── Кнопки и карточки на бумаге: тонкая рамка тушью, без стекла ── */
-.skin-diary .go, .skin-diary .menu-go { background: var(--go-bg); color: var(--go-ink); }
-/* тихая кнопка остаётся тихой: без этого правило выше красило её фон, а слова оставались цвета текста и не читались */
-.skin-diary .go.go-soft { background: none; }
-/* ── «Персонаж»: шапка страницы ── */
-.skin-diary .ch-pic { border: 1px solid rgba(80, 52, 28, .45); box-shadow: inset 0 0 0 3px rgba(250, 240, 215, .5), inset 0 0 0 4px rgba(80, 52, 28, .3); background: radial-gradient(70% 60% at 50% 40%, rgba(255, 250, 235, .5), rgba(200, 175, 135, .25)); }
-.skin-diary .ch-mono { color: rgba(60, 38, 20, .55); }
-/* щит «Класс доспеха» отдельным значком поверх правого нижнего угла портрета */
-.skin-diary .ch-pic .vit-ac { box-shadow: none; background: url('img/shield.webp') center / contain no-repeat; color: #f3e6cc; filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .45)); }
-.skin-diary .ch-pic .vit-ac .tile-l { color: #e9dcc0; }
-.skin-diary .ch-pic .vit-ac .tile-v b { color: #fff4de; }
-.skin-diary .hero-top .ch-who { background: none; }
-.skin-diary .hero-top .ch-name { color: var(--c-ink); }
-.skin-diary .ch-sub { color: var(--c-ink-soft); }
-/* хиты: сургучное сердце и полоса в бронзовой рамке, число внутри */
-.skin-diary .hero-top .vit-hp { background: none !important; box-shadow: none !important; }
-.skin-diary .hero-top .hp-seal { background: url('img/seal-heart.webp') center / contain no-repeat; filter: drop-shadow(0 1px 1px rgba(40, 10, 5, .45)); }
-.skin-diary .hero-top .vit-hp .hp-bar { background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .6); }
-.skin-diary .hero-top .vit-hp .hp-fill { background: var(--c-hp); }
-.skin-diary .hero-top .vit-hp .tile-v { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
-.skin-diary .hero-top .vit-hp .tile-v .tile-l { color: #f4e2c6; }
-.skin-diary .hero-top .vit-hp .tile-v b { color: #fff5e3; }
-.skin-diary .hero-top .vit-hp .tile-v small { color: #f4e2c6; }
-/* три плитки: значок гравюрой, подпись, число */
-.skin-diary .char > .vit .tile { background: url('img/init.webp') center 3px / auto 16px no-repeat, var(--card-bg); }
-.skin-diary .char > .vit .tile { background-blend-mode: normal; }
-.skin-diary .char > .vit-speed { background-image: url('img/speed.webp'), var(--card-bg) !important; }
-.skin-diary .char > .vit-pb { background-image: url('img/pb.webp'), var(--card-bg) !important; }
-.skin-diary .char > .vit .tile-l { color: var(--c-ink-soft); }
-/* ── шесть характеристик строками реестра ── */
-.skin-diary .char .ab { background: var(--card-bg); }
-.skin-diary .ab-score { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35)); }
-.skin-diary .char .ab-n { color: var(--c-ink); }
-.skin-diary .char .ab-mod { color: var(--c-ink); }
-.skin-diary .ab-pic { background: center / contain no-repeat; opacity: .92; }
-.skin-diary .ab-pic-str { background-image: url('img/ab-str.webp'); }
-.skin-diary .ab-pic-dex { background-image: url('img/ab-dex.webp'); }
-.skin-diary .ab-pic-con { background-image: url('img/ab-con.webp'); }
-.skin-diary .ab-pic-int { background-image: url('img/ab-int.webp'); }
-.skin-diary .ab-pic-wis { background-image: url('img/ab-wis.webp'); }
-.skin-diary .ab-pic-cha { background-image: url('img/ab-cha.webp'); }
-.skin-diary .char .ab-sk { border-left: 1px solid rgba(80, 52, 28, .35); }
-.skin-diary .char .ab-skl, .skin-diary .ab-save { color: var(--c-ink); }
-.skin-diary .ab-save { color: var(--c-accent); }
-.skin-diary .char .ab-skl .prof, .skin-diary .ab-save .prof { background: transparent; }
-.skin-diary .char .ab-skl.is-prof .prof, .skin-diary .ab-save .prof { background: var(--c-accent); }
-.skin-diary .sk-ic { background: center / contain no-repeat; }
-.skin-diary .char .ab-skl b, .skin-diary .ab-save b { color: var(--c-ink); }
-.skin-diary .char .ab-skl.is-prof b { color: var(--c-accent); }
-.skin-diary .char .ab-none { color: var(--c-ink-soft); }
-.skin-diary .sk-athletics { background-image: url('img/sk-athletics.webp'); }
-.skin-diary .sk-acrobatics { background-image: url('img/sk-acrobatics.webp'); }
-.skin-diary .sk-sleight { background-image: url('img/sk-sleight.webp'); }
-.skin-diary .sk-stealth { background-image: url('img/sk-stealth.webp'); }
-.skin-diary .sk-arcana { background-image: url('img/sk-arcana.webp'); }
-.skin-diary .sk-history { background-image: url('img/sk-history.webp'); }
-.skin-diary .sk-investigation { background-image: url('img/sk-investigation.webp'); }
-.skin-diary .sk-nature { background-image: url('img/sk-nature.webp'); }
-.skin-diary .sk-religion { background-image: url('img/sk-religion.webp'); }
-.skin-diary .sk-animals { background-image: url('img/sk-animals.webp'); }
-.skin-diary .sk-insight { background-image: url('img/sk-insight.webp'); }
-.skin-diary .sk-medicine { background-image: url('img/sk-medicine.webp'); }
-.skin-diary .sk-perception { background-image: url('img/sk-perception.webp'); }
-.skin-diary .sk-survival { background-image: url('img/sk-survival.webp'); }
-.skin-diary .sk-deception { background-image: url('img/sk-deception.webp'); }
-.skin-diary .sk-intimidation { background-image: url('img/sk-intimidation.webp'); }
-.skin-diary .sk-performance { background-image: url('img/sk-performance.webp'); }
-.skin-diary .sk-persuasion { background-image: url('img/sk-persuasion.webp'); }
-.skin-diary .ab-hd { color: var(--c-ink); }
 
-/* включённые состояния встают на место слова «Состояния»: значок остаётся, список виден целиком */
-/* ── «Общение» (образец 2-общение-итог): шапка с портретом и режимом броска, навыки реестром
-   с восковыми печатями и рисунками, магия строками, языки и характер ── */
-.skin-diary .tk-top-r .ch-name { color: var(--c-ink); }
-.skin-diary .talk .tk-skills { background: none; box-shadow: none; }
-.skin-diary .talk .tk-row { background: var(--card-bg); box-shadow: var(--card-shadow); }
-.skin-diary .talk .tk-row-v { background: url('img/seal.webp') center / contain no-repeat; color: #fbecd5; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); filter: drop-shadow(0 1px 1px rgba(60, 15, 8, .35)); }
-.skin-diary .talk .tk-row .prof { background: transparent; }
-.skin-diary .talk .tk-row .prof-1, .skin-diary .talk .tk-row .prof-2 { background: var(--c-accent); }
-.skin-diary .tk-pic { background-position: center; background-size: contain; background-repeat: no-repeat; }
-.skin-diary .tk-pic-lie { background-image: url('img/lie-sense.webp'); }
-.skin-diary .talk .tk-pas { background: var(--card-bg); }
-.skin-diary .talk .tk-pas .tk-row-v { color: #fbecd5; }
-.skin-diary .talk .tk-eye { background: transparent; }
-.skin-diary .talk .tk-title { color: var(--c-ink); }
-.skin-diary .talk .tk-magic, .skin-diary .talk .tk-feats { background: var(--card-bg); box-shadow: var(--card-shadow); }
-.skin-diary .talk .tk-mhead { background: url('img/talk-magic.webp') left center / auto 26px no-repeat; }
-.skin-diary .talk .tk-dc { background: none; box-shadow: none; color: var(--c-ink-soft); }
-.skin-diary .talk .tk-dc b { color: var(--c-ink); }
-.skin-diary .talk .tk-sp { background: none; box-shadow: none; border-top: 1px solid rgba(80, 52, 28, .2); }
-.skin-diary .talk .tk-lvl { color: var(--c-accent); }
-.skin-diary .talk .tk-f::before { background: url('img/langs.webp') center / contain no-repeat; }
-/* характер — записка с сургучной печатью-деревом */
-.skin-diary .talk .tk-about::before { background-image: url('img/seal-tree.webp'); }
-/* отмена: медный кружок со стрелкой на левом нижнем углу портрета, зеркально щиту */
-.skin-diary .ft-head .ft-undo, .skin-diary .hero-top .ft-undo { box-shadow: none; background: url('img/undo.webp') center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .45)); }
-.skin-diary .ft-head .ft-undo.is-quiet, .skin-diary .hero-top .ft-undo.is-quiet { opacity: .55; }
-.skin-diary .fight .ft-turn { background: var(--card-bg); box-shadow: var(--card-shadow); }
-.skin-diary .fight .ft-turn.is-idle { background: var(--card-bg); }
-.skin-diary .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
-.skin-diary .fight .ft-help { background: var(--card-bg); }
-.skin-diary button.tk-slots { background: none !important; box-shadow: none !important; }
-/* монеты хода: лицо со знаком — можно; потрачено — монета перевёрнута пустой стороной */
-.skin-diary .fight .ft-gem { filter: drop-shadow(0 2px 2px rgba(30, 15, 5, .4)); }
-.skin-diary .fight .ft-face { background: center / contain no-repeat; }
-.skin-diary .fight .ft-gem:not(.ft-turn-coin) .cost { opacity: 0; }
-.skin-diary .fight .ft-gem[data-gem="action"] .is-front { background-image: url('img/coin-action.webp'); }
-.skin-diary .fight .ft-gem[data-gem="bonus"] .is-front { background-image: url('img/coin-bonus.webp'); }
-.skin-diary .fight .ft-gem[data-gem="reaction"] .is-front { background-image: url('img/coin-reaction.webp'); }
-.skin-diary .fight .ft-face.is-back, .skin-diary .fight .ft-turn-coin .ft-face { background-image: url('img/coin-back.webp'); color: #5a3b1c; }
-/* «Действует»: строка с песочными часами */
-.skin-diary .fight .ft-now::before { background: url('img/hourglass.webp') center / contain no-repeat; }
-.skin-diary .fight .ft-now .tile-l { color: var(--c-ink); }
-/* блоки: заголовок с линией, карточки — рамки пергамента */
-.skin-diary .fight .ft-bhead > :first-child { color: var(--c-ink); }
-/* низ: «Действия боя», «На меня наложили», «Закончить ход» (красная) */
-.skin-diary .fight .ft-basic::before { background: url('img/act-basic.webp') center / contain no-repeat; }
-/* в дневнике рисованные значки: линейный прячется, ::before виден */
-.skin-diary .fight .ft-basic-ic { display: none; }
-.skin-diary .fight .ft-basic.has-ic::before { display: block; }
-.skin-diary .fight .ft-onme::before { background-image: url('img/hourglass.webp'); }
-.skin-diary .fight .ft-end { background: var(--go-bg); border-color: rgba(60, 10, 5, .6); }
-.skin-diary .fight .ft-end::before { background-image: url('img/act-end.webp'); filter: invert(1) brightness(1.6) sepia(.3); }
-.skin-diary .fight .ft-end .ft-basic-n { color: #fbeedd; }
-/* ── «Поле боя» (образец 4-поле-боя-Б): табличка заголовка, медальоны врагов и союзников, записка о выбранном ── */
-.skin-diary .fd-title { background: url('img/plaque.webp') center / 100% 100% no-repeat; }
-.skin-diary .fd-round { color: var(--c-ink-soft); }
-.skin-diary .fd-sec-line { background: linear-gradient(90deg, rgba(80, 52, 28, .6), rgba(80, 52, 28, .1)); }
-.skin-diary .fd-face { box-shadow: none; background: radial-gradient(circle, rgba(255, 248, 230, .9) 55%, rgba(200, 172, 130, .9)); }
-.skin-diary .fd-face::after { background: url('img/medal.webp') center / contain no-repeat; filter: drop-shadow(0 1px 2px rgba(30, 15, 5, .4)); }
-.skin-diary .fd-medal.is-on .fd-face { box-shadow: none; }
-.skin-diary .fd-medal.is-on .fd-face::after { background-image: url('img/medal-red.webp'); }
-.skin-diary .fd-letter { color: rgba(60, 38, 20, .6); }
-.skin-diary .fd-medal.is-down { opacity: .7; }
-.skin-diary .fd-medal.is-down .fd-face::before { background: url('img/mark-down.webp') center / contain no-repeat; opacity: .85; }
-.skin-diary .fd-add .fd-face { background: none; border: 1.5px dashed rgba(80, 52, 28, .55); }
-.skin-diary .fd-add .fd-letter { color: rgba(60, 38, 20, .6); }
-.skin-diary .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 2px #7a5a33, inset 0 0 0 3px rgba(20, 10, 5, .55); }
-.skin-diary .fd-hp-fill { opacity: 1; }
-.skin-diary .fd-hp-t { color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); }
-.skin-diary .fd-hp.is-none .fd-hp-t, .skin-diary .fd-hp.is-down .fd-hp-t { color: #e9dcc6; }
-.skin-diary .fd-ac { background: url('img/shield.webp') center / contain no-repeat; color: #fff4de; }
-/* ── шторка снизу: лист бумаги ── */
-.skin-diary .drawer, .skin-diary .dghost { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
-/* ── Широкий экран (≥820): стол без картинки, страница дневника по центру (ширина телефона), вкладки над ней ── */
-@media (min-width: 820px) {
-  .skin-diary::before { left: 0; width: 100%; height: 100%; background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); }
-  .skin-diary { --page-l: 22px; --page-r: 22px; grid-template-rows: auto auto minmax(0, 1fr); padding-top: calc(var(--safe-t) + 8px); }
-  .skin-diary > .sheet-pane { background: url('img/paper.webp') center / 300px auto, #e6d3ae; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
-  .skin-diary .sheet-head { color: #f3e3c6; }
-  .skin-diary .sheet-head .who-name { color: #f6e8cf; }
-  .skin-diary .sheet-head .who-sub { color: #d8c3a0; }
-}
-/* ── Узкий телефон (<380): левая часть строки характеристики уже, навыкам больше места ── */
-@media (max-width: 379px) {
-  .skin-diary { --page-l: 21px; }
+:root[data-skin="diary"], .skin-diary {
+  /* ══ КРАСКИ ══ */
+  /* СЛОВА И ЗНАКИ: чернила, поэтому тёмные */
+  --t-ink: 62, 38, 23;
+  --t-gold: 103, 51, 0; --t-gold-61: 120, 66, 18; --t-gold-62: 120, 66, 18; --t-gold-75: 112, 59, 7; --t-gold-78: 110, 57, 4; --t-gold-79: 109, 56, 3; --t-gold-79b: 109, 56, 4;
+  --t-gold-82: 108, 55, 2; --t-gold-82b: 250, 226, 180; --t-gold-82c: 107, 54, 1; --t-gold-83: 107, 54, 1; --t-gold-84: 106, 54, 0; --t-gold-84b: 106, 53, 0;
+  --t-gold-87: 105, 52, 0; --t-gold-87b: 105, 52, 0; --t-gold-90: 103, 50, 0; --t-gold-93: 101, 48, 0; --t-gold-94: 255, 233, 184;
+  --t-on-accent: 255, 240, 210;
+  --t-level: 243, 217, 164;
+  --t-white: 255, 255, 255;
+  --t-sand-68: 168, 151, 122; --t-sand-82: 68, 43, 28; --t-sand-88: 65, 40, 25; --t-sand-90: 64, 39, 24; --t-sand-91: 255, 225, 200; --t-sand-92: 63, 38, 23;
+  --t-sand-93: 255, 225, 200; --t-sand-93b: 62, 38, 23; --t-sand-96: 61, 36, 21; --t-sand-97: 255, 243, 216; --t-sand-97b: 60, 36, 21; --t-sand-97c: 60, 36, 21;
+  --t-bark-24: 42, 28, 12; --t-bark-24b: 42, 28, 8; --t-bark-24c: 42, 29, 16; --t-bark-24d: 43, 26, 8; --t-bark-28: 58, 36, 16; --t-bark-29: 59, 40, 20;
+  --t-bark-33: 74, 47, 23; --t-bark-35: 76, 54, 32; --t-bark-39: 85, 66, 47; --t-bark-42: 92, 74, 56; --t-bark-46: 91, 86, 80; --t-bark-47: 109, 85, 54;
+  --t-bark-48: 138, 74, 34; --t-bark-48b: 122, 83, 48; --t-bark-52: 123, 99, 67;
+  --t-amber-72: 129, 46, 0; --t-amber-76: 124, 46, 0; --t-amber-77: 117, 54, 0; --t-amber-78: 122, 46, 0; --t-amber-78b: 124, 42, 0; --t-amber-80: 107, 56, 12;
+  --t-amber-88: 101, 50, 6;
+  --t-red-39: 109, 47, 52; --t-red-47: 122, 76, 60; --t-red-65: 138, 43, 39; --t-red-67: 137, 42, 36; --t-red-71: 133, 41, 25; --t-red-73: 126, 46, 40; --t-red-75: 124, 44, 34;
+  --t-red-78: 113, 51, 46; --t-red-79: 114, 49, 38; --t-red-79b: 120, 33, 80; --t-red-79c: 125, 37, 32; --t-red-79d: 123, 40, 18; --t-red-83: 108, 49, 30;
+  --t-violet-45: 91, 80, 103; --t-violet-51: 111, 97, 120; --t-violet-52: 106, 104, 120; --t-violet-67: 94, 57, 138; --t-violet-72: 74, 48, 33; --t-violet-76: 83, 60, 114;
+  --t-violet-77: 71, 46, 30; --t-violet-81: 81, 57, 109; --t-violet-86: 74, 54, 107; --t-violet-96: 60, 36, 21; --t-violet-98: 59, 35, 20;
+  --t-blue-49: 86, 96, 122; --t-blue-79: 69, 62, 120; --t-blue-80: 54, 67, 119; --t-blue-84: 67, 42, 27; --t-blue-96: 61, 36, 21;
+  --t-sky-74: 23, 79, 123; --t-sky-75: 24, 78, 120; --t-sky-76: 21, 77, 121; --t-sky-79: 0, 77, 121; --t-sky-79b: 0, 77, 117; --t-sky-82: 0, 83, 105; --t-sky-83: 0, 74, 114;
+  --t-sky-84: 0, 74, 110; --t-sky-87: 0, 72, 108; --t-sky-87b: 0, 74, 104; --t-sky-91: 63, 39, 24; --t-sky-91b: 3, 67, 107; --t-sky-93: 62, 37, 22;
+  --t-green-77: 6, 89, 39; --t-green-81: 31, 83, 39; --t-green-81b: 0, 88, 48; --t-green-82: 0, 84, 68; --t-green-82b: 0, 84, 54; --t-green-82c: 0, 84, 56;
+  --t-green-84: 0, 85, 29; --t-green-84b: 58, 77, 0; --t-green-85: 0, 82, 55; --t-green-89: 47, 76, 0; --t-green-99: 59, 35, 20;
+  --t-night-18: 18, 16, 22; --t-night-21: 26, 23, 30; --t-night-34: 58, 52, 80; --t-night-39: 74, 64, 88; --t-night-41: 75, 74, 87;
+  --t-deep-21: 15, 26, 38; --t-deep-25: 27, 32, 54;
+
+  /* ЛИНИИ И РАМКИ: коричневые чернила и бронза */
+  --l-ink: 98, 66, 34;
+  --l-gold: 129, 100, 34; --l-gold-61: 140, 95, 0; --l-gold-69: 132, 98, 36; --l-gold-71: 136, 96, 38; --l-gold-74: 135, 97, 38; --l-gold-75: 134, 97, 29;
+  --l-gold-79: 128, 100, 34; --l-gold-82: 137, 97, 0; --l-gold-83: 132, 99, 20; --l-gold-86: 143, 93, 0; --l-gold-87: 134, 99, 0; --l-gold-93: 126, 102, 34;
+  --l-gold-94: 127, 101, 34; --l-gold-96: 124, 103, 34;
+  --l-black: 74, 48, 24;
+  --l-white: 98, 66, 34;
+  --l-sand-62: 120, 86, 48; --l-sand-92: 120, 86, 48; --l-sand-93: 120, 86, 48; --l-sand-95: 120, 86, 48; --l-sand-97: 120, 86, 48;
+  --l-bark-32: 98, 66, 34; --l-bark-38: 98, 66, 34; --l-bark-39: 98, 66, 34; --l-bark-51: 98, 66, 34; --l-bark-60: 98, 66, 34;
+  --l-amber-72: 163, 76, 32;
+  --l-red-64: 187, 41, 40; --l-red-65: 178, 57, 52; --l-red-71: 175, 61, 55; --l-red-76: 172, 66, 38; --l-red-77: 169, 69, 41;
+  --l-pink-78: 146, 73, 139;
+  --l-violet-57: 134, 105, 160; --l-violet-63: 119, 90, 145; --l-violet-65: 105, 95, 153; --l-violet-74: 115, 86, 166; --l-violet-82: 114, 92, 148;
+  --l-blue-59: 103, 122, 178; --l-blue-66: 86, 101, 157; --l-blue-79: 85, 102, 157; --l-blue-81: 82, 102, 160; --l-blue-87: 77, 104, 157;
+  --l-sky-79: 37, 111, 158; --l-sky-82: 0, 120, 143; --l-sky-83: 47, 111, 153; --l-sky-84: 72, 106, 156; --l-sky-85: 50, 111, 152; --l-sky-86: 47, 112, 151;
+  --l-sky-87: 47, 112, 151; --l-sky-88: 52, 111, 152; --l-sky-90: 48, 111, 151; --l-sky-92: 45, 112, 150; --l-sky-93: 50, 111, 152; --l-sky-94: 44, 112, 150;
+  --l-green-76: 54, 122, 68; --l-green-82: 0, 126, 62; --l-green-84: 3, 124, 89; --l-green-85: 43, 121, 91; --l-green-97: 42, 121, 92; --l-green-98: 42, 121, 92;
+  --l-night-23: 98, 66, 34; --l-night-28: 98, 66, 34;
+  --l-deep-32: 11, 50, 94;
+
+  /* ПОВЕРХНОСТИ: бумага, чем ближе лист, тем светлее */
+  --s-ink: 110, 74, 34;
+  --s-gold: 184, 118, 34; --s-gold-60: 168, 118, 50; --s-gold-66: 185, 138, 56; --s-gold-70: 168, 160, 112; --s-gold-75: 217, 165, 82; --s-gold-76: 212, 171, 104;
+  --s-gold-77: 220, 169, 85; --s-gold-77b: 217, 173, 99; --s-gold-78: 217, 176, 108; --s-gold-80: 230, 184, 79; --s-gold-82: 233, 189, 108; --s-gold-83: 230, 194, 122;
+  --s-gold-83b: 233, 194, 124; --s-gold-84: 232, 196, 126; --s-gold-86: 255, 199, 120; --s-gold-87: 255, 205, 104; --s-gold-87b: 246, 207, 115; --s-gold-90: 243, 220, 171;
+  --s-gold-90b: 246, 220, 154; --s-gold-91: 246, 221, 176; --s-gold-92: 246, 226, 183; --s-gold-95: 255, 238, 196;
+  --s-black: 150, 108, 58;
+  --s-white: 255, 250, 232;
+  --s-sand-89: 233, 217, 182; --s-sand-94: 241, 236, 203; --s-sand-95: 255, 238, 208; --s-sand-95b: 255, 236, 200; --s-sand-96: 255, 241, 201; --s-sand-97: 255, 243, 214;
+  --s-bark-28: 60, 35, 12; --s-bark-35: 80, 50, 20; --s-bark-35b: 74, 53, 36; --s-bark-35c: 198, 164, 116; --s-bark-53: 154, 90, 52; --s-bark-55: 138, 106, 58;
+  --s-amber-72: 231, 138, 95; --s-amber-73: 238, 138, 94; --s-amber-77: 233, 161, 92; --s-amber-81: 240, 179, 140;
+  --s-red-33: 90, 32, 29; --s-red-38: 120, 28, 20; --s-red-40: 128, 30, 22; --s-red-41: 125, 46, 40; --s-red-55: 196, 58, 40; --s-red-57: 206, 64, 44; --s-red-59: 199, 86, 74;
+  --s-red-60: 200, 88, 74; --s-red-64: 229, 83, 75; --s-red-65: 217, 103, 90; --s-red-65b: 217, 105, 79; --s-red-65c: 224, 99, 90; --s-red-65d: 230, 90, 80;
+  --s-red-66: 226, 104, 92; --s-red-76: 255, 138, 106; --s-red-78: 231, 162, 154; --s-red-84: 246, 185, 168;
+  --s-violet-67: 176, 107, 255;
+  --s-blue-67: 142, 149, 163; --s-blue-95: 238, 240, 244; --s-blue-97: 238, 244, 255;
+  --s-sky-33: 11, 58, 74; --s-sky-72: 143, 166, 201; --s-sky-75: 127, 180, 228; --s-sky-79: 124, 196, 247; --s-sky-82: 95, 216, 240; --s-sky-88: 185, 220, 248;
+  --s-green-49: 34, 112, 86; --s-green-67: 90, 170, 105; --s-green-69: 74, 176, 136; --s-green-75: 90, 200, 120; --s-green-82: 159, 214, 154;
+  --s-night-11: 58, 38, 20; --s-night-13: 58, 38, 20; --s-night-13b: 58, 38, 20; --s-night-14: 58, 38, 20; --s-night-15: 226, 202, 164; --s-night-16: 226, 202, 164;
+  --s-night-16b: 58, 38, 20; --s-night-17: 206, 176, 132; --s-night-18: 219, 198, 170; --s-night-18b: 246, 234, 208; --s-night-20: 246, 234, 208; --s-night-21: 227, 206, 178;
+  --s-night-21b: 228, 207, 178; --s-night-22: 230, 208, 180; --s-night-22b: 230, 209, 180; --s-night-23: 232, 210, 182; --s-night-23b: 231, 210, 181; --s-night-24: 234, 213, 184;
+  --s-night-24b: 235, 213, 185; --s-night-24c: 235, 214, 185; --s-night-24d: 235, 214, 185; --s-night-25: 236, 214, 185; --s-night-26: 240, 218, 190; --s-night-26b: 239, 218, 189;
+  --s-night-26c: 238, 217, 188; --s-night-26d: 239, 218, 189; --s-night-27: 241, 219, 191; --s-night-27b: 243, 221, 192; --s-night-27c: 243, 221, 192; --s-night-28: 244, 222, 193;
+  --s-night-28b: 245, 223, 194; --s-night-29: 246, 224, 195; --s-night-29b: 246, 224, 195; --s-night-30: 249, 227, 198; --s-night-30b: 250, 228, 199; --s-night-32: 255, 233, 204;
+  --s-night-33: 255, 234, 205; --s-night-33b: 255, 236, 207; --s-night-34: 255, 236, 207; --s-night-34b: 255, 236, 207; --s-night-35: 255, 240, 211; --s-night-37: 255, 240, 211;
+  --s-night-38: 255, 240, 211; --s-night-39: 255, 240, 211; --s-night-43: 255, 240, 211;
+  --s-deep-42: 47, 79, 122;
+
+  /* ТЕНИ И СВЕЧЕНИЯ */
+  --g-ink: 255, 248, 226;
+  --g-gold: 243, 217, 164; --g-gold-79: 205, 185, 136; --g-gold-82: 233, 189, 108; --g-gold-83: 240, 190, 110; --g-gold-83b: 243, 190, 110; --g-gold-85: 243, 200, 120;
+  --g-gold-86: 255, 199, 120; --g-gold-90: 255, 216, 140;
+  --g-black: 62, 38, 14;
+  --g-white: 255, 255, 255;
+  --g-sand-97: 255, 244, 220;
+  --g-bark-30: 60, 41, 24;
+  --g-amber-72: 231, 138, 95;
+  --g-word: 255, 246, 226;
+  --g-tab: 150, 112, 66;
+  --g-fold: 120, 84, 44;
+  --g-night-13: 62, 38, 14; --g-night-22: 246, 234, 208;
+
+  /* ══ МАТЕРИАЛЫ: готовые картинки дневника ══ */
+  --m-shield: url('../../skins/diary/img/shield.webp') center / 100% 100% no-repeat; /* щит «Класс доспеха» */
+  --m-shield-mini: linear-gradient(180deg, rgb(52, 84, 128), rgb(28, 48, 82)); --c-shield-mini: rgb(255, 240, 210);
+  --i-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M4.6 8.8 7.4 11.6 12.6 5.8' fill='none' stroke='%23fff0d2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); /* галочка на кружке главного цвета */
+  --m-coin-off: url('../../skins/diary/img/coin-back.webp') center / 100% 100% no-repeat; /* монета потраченная */
+  --m-coin-turn: radial-gradient(circle at 40% 32%, rgb(255, 232, 170), rgb(222, 168, 84) 74%); /* монета хода: ваш ход */
+  --m-coin-wait: url('../../skins/diary/img/coin-back.webp') center / 100% 100% no-repeat; /* монета хода: ждём */
+  --m-money-gold: url('../../skins/diary/img/coin-gp.webp') center / 100% 100% no-repeat;
+  --m-money-silver: url('../../skins/diary/img/coin-sp.webp') center / 100% 100% no-repeat;
+  --m-money-copper: url('../../skins/diary/img/coin-cp.webp') center / 100% 100% no-repeat;
+  --m-heart: url('../../skins/diary/img/seal-heart.webp') center / 100% 100% no-repeat; /* сердце хитов: сургуч */
+  --m-heart-full: transparent;
+  --m-heart-low: rgba(238, 219, 186, .72); /* потерянные хиты: сургуч под бумагой */
+  --p-main: url('../../skins/diary/img/leather-red.webp') 44 fill / 15px / 0 round; /* главная кнопка: красная кожа со швом */
+  --p-soft: url('../../skins/diary/img/frame-btn.webp') 52 60 fill / 13px 15px / 0 stretch; /* тихая кнопка: бумажка с бронзовыми уголками */
+
+  --m-tab-war-leaf: url('../../skins/diary/img/leather-red.webp') center / 100% 100% no-repeat;
+  --m-shelf: linear-gradient(180deg, rgb(var(--s-night-30)), rgb(var(--s-night-23)));
+  --m-roll: linear-gradient(rgba(var(--s-night-30), .5), rgba(var(--s-night-23), .5)), url('../../skins/diary/img/paper.webp') center / cover; /* окно броска */
+  --m-tab: rgb(var(--s-night-26));
+  --m-main-gold: linear-gradient(180deg, rgb(var(--s-gold-91)), rgb(var(--s-gold-78)));
+
+  /* ══ ПЛИТКИ, КНОПКИ, ВКЛАДКИ, ЦЕНА ХОДА, ЗАПАСЫ ══ */
+  --k-glass: rgba(255, 250, 232, .5);
+  --k-glass-on: rgba(var(--s-gold), .24);
+  --k-line: rgba(var(--l-ink), .5);
+  --k-jade-bg: linear-gradient(180deg, rgb(140, 30, 24), rgb(104, 20, 18));
+  --k-jade-line: rgb(74, 34, 18);
+  --k-jade-ink: rgb(255, 238, 208);
+  --num-line: rgba(var(--l-ink), .42);
+  --num-bg: linear-gradient(180deg, rgb(var(--s-night-34)), rgb(var(--s-night-28)));
+  --num-ab-line: rgba(var(--l-gold), .8);
+  --num-ab-bg: linear-gradient(180deg, rgb(var(--s-night-43)), rgb(var(--s-night-32)));
+  --st-line: rgba(var(--l-ink), .42);
+  --st-bg: linear-gradient(180deg, rgb(var(--s-night-34)), rgb(var(--s-night-28)));
+  --half-line: rgba(var(--l-gold), .8);
+  --half-bg: linear-gradient(180deg, rgb(var(--s-night-43)), rgb(var(--s-night-32)));
+  --rs-slot: rgb(8, 84, 114);
+  --rs-sorc: rgb(70, 112, 14);
+  --rs-chaos: rgb(168, 40, 108);
+  --rs-pool: rgb(122, 86, 40);
+  --rs-charge: rgb(28, 112, 72);
+  --rs-hd: rgb(160, 38, 28);
+  --rs-insp: rgb(104, 84, 176);
+  --cost-act: rgb(140, 92, 20);
+  --cost-bon: rgb(184, 88, 18);
+  --cost-rea: rgb(112, 52, 176);
+  --adv-ink: rgb(26, 98, 48);
+  --adv-bg: rgba(60, 150, 80, .16);
+  --adv-line: rgba(38, 118, 60, .7);
+  --dis-ink: rgb(150, 34, 26);
+  --dis-bg: rgba(190, 60, 44, .14);
+  --dis-line: rgba(170, 48, 36, .7);
+  --tb-page: rgb(var(--s-night-26));
+  --tb-line: rgba(var(--l-ink), .55);
+  --tb-coin: rgb(var(--s-night-34));
+  --tb-coin-rim: rgba(var(--l-ink), .5);
+
+  /* важное в описаниях */
+  --mk-fire: #8b3206; --mk-cold: #105073; --mk-elec: #42308b; --mk-acid: #39580a; --mk-poi: #24591f; --mk-snd: #6e2884;
+  --mk-necro: #3f4d28; --mk-rad: #6f4908; --mk-force: #592c90; --mk-psy: #861e57; --mk-blunt: #5c3f1a; --mk-pierce: #2c4d5e;
+  --mk-slash: #7e241e; --mk-roll: #733a12; --mk-heal: #1e592b;
+  --mk-atk: #68460d; --mk-save: #59307c; --mk-bonus: #883c0a; --mk-react: #5f2893;
+  --mk-time: #17554b; --mk-place: #5a4619; --mk-adv: #235a21; --mk-dis: #86241a; --mk-cond: #4d3483;
+
+  /* главная */
+  --c-panel: rgb(232, 212, 176); --c-panel-2: rgb(243, 228, 198); --c-light: rgb(var(--t-gold)); --c-light-2: rgb(var(--t-gold));
+  --m-home: linear-gradient(rgba(250, 240, 216, .4), rgba(232, 212, 176, .4)), url('../../skins/diary/img/paper.webp') center / cover;
+  --m-home-edge: none;
+  --m-home-glow: none;
+  --m-home-go: linear-gradient(180deg, rgb(246, 221, 176), rgb(217, 176, 108));
+  --m-home-row: rgba(255, 250, 232, .5);
 }
 
-/* ── «Предметы» (образец 6-предметы-итог): табличка, кошелёк монетами, «Положить находку» сургучом, вещи в два столбика ── */
-.skin-diary .bg-plaque { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: var(--c-ink); }
-
-.skin-diary .bg-cn-ic { background: center / contain no-repeat; }
-.skin-diary .bg-cn-gp .bg-cn-ic { background-image: url('img/coin-gp.webp'); }
-.skin-diary .bg-cn-sp .bg-cn-ic { background-image: url('img/coin-sp.webp'); }
-.skin-diary .bg-cn-cp .bg-cn-ic { background-image: url('img/coin-cp.webp'); }
-.skin-diary .bg-cn-t small { color: var(--c-ink-soft); }
-.skin-diary .bg-cn-t b { color: var(--c-ink); }
-
-.skin-diary .bg-ic { border: 1.5px solid rgba(60, 38, 20, .7); background: rgba(255, 248, 228, .4) center / 76% no-repeat; }
-
-.skin-diary .it-bow { background-image: url('img/it-bow.webp'); }
-.skin-diary .it-sword { background-image: url('img/it-sword.webp'); }
-.skin-diary .it-armor { background-image: url('img/it-armor.webp'); }
-.skin-diary .it-shield { background-image: url('img/it-shield.webp'); }
-.skin-diary .it-ammo { background-image: url('img/it-ammo.webp'); }
-.skin-diary .it-potion { background-image: url('img/it-potion.webp'); }
-.skin-diary .it-focus { background-image: url('img/it-focus.webp'); }
-.skin-diary .it-tool { background-image: url('img/it-tool.webp'); }
-.skin-diary .it-pack { background-image: url('img/it-pack.webp'); }
-.skin-diary .it-chest { background-image: url('img/it-chest.webp'); }
-.skin-diary .it-gem { background-image: url('img/it-gem.webp'); }
-.skin-diary .it-art { background-image: url('img/it-art.webp'); }
-.skin-diary .it-trinket { background-image: url('img/it-trinket.webp'); }
-.skin-diary .it-wondrous { background-image: url('img/it-wondrous.webp'); }
-.skin-diary .it-rod { background-image: url('img/it-rod.webp'); }
-.skin-diary .it-wand { background-image: url('img/it-wand.webp'); }
-.skin-diary .it-ring { background-image: url('img/it-ring.webp'); }
-.skin-diary .it-staff { background-image: url('img/it-staff.webp'); }
-.skin-diary .it-scroll { background-image: url('img/it-scroll.webp'); }
-.skin-diary .it-clothes { background-image: url('img/it-clothes.webp'); }
-.skin-diary .it-gear { background-image: url('img/it-gear.webp'); }
-/* ── «Экипировка» (образец 7-экипировка-А): фигура в рост посередине, места подписаны по бокам, щит КД на груди ── */
-.skin-diary .gr-plaque { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: var(--c-ink); }
-.skin-diary .gr-fig.is-stock { background: url('img/figure.webp') center / contain no-repeat; }
-
-/* место: подпись, значок места гравюрой, что там */
-.skin-diary .gear .gr-cell-l { color: var(--c-ink-soft); }
-.skin-diary .gear .gr-cell-n { color: var(--c-ink); }
-.skin-diary .gear .is-empty .gr-cell-n { color: var(--c-ink-soft); }
-
-.skin-diary .pl-head { background-image: url('img/pl-head.webp'); }
-.skin-diary .pl-neck { background-image: url('img/pl-neck.webp'); }
-.skin-diary .pl-armor { background-image: url('img/pl-armor.webp'); }
-.skin-diary .pl-main { background-image: url('img/pl-main.webp'); }
-.skin-diary .pl-off { background-image: url('img/pl-off.webp'); }
-.skin-diary .pl-ring { background-image: url('img/pl-ring.webp'); }
-.skin-diary .pl-cloak { background-image: url('img/pl-cloak.webp'); }
-.skin-diary .pl-hands { background-image: url('img/pl-hands.webp'); }
-.skin-diary .pl-belt { background-image: url('img/pl-belt.webp'); }
-.skin-diary .pl-feet { background-image: url('img/pl-feet.webp'); }
-.skin-diary .pl-worn { background-image: url('img/it-clothes.webp'); }
-.skin-diary .gr-att-v { color: var(--c-ink); border-left: 1px solid rgba(80, 52, 28, .4); }
-
-/* ── облик зверя на «Бою»: рисунок зверя вместо портрета, свой портрет медальоном со своими хитами, следы когтей ── */
-.skin-diary .ft-head .ft-beast { background-color: rgba(200, 175, 135, .3); background-position: center; background-size: cover; background-repeat: no-repeat; }
-.skin-diary .ft-head .ft-me { border: 2px solid #8a6a3c; box-shadow: 0 1px 3px rgba(30, 15, 5, .5); }
-.skin-diary .ft-me-hp { background: var(--card-bg); border: 1px solid rgba(80, 52, 28, .5); color: var(--c-ink); }
-.skin-diary .fight.is-form::after { background: url('img/claws.webp') center / contain no-repeat; opacity: .55; }
-.skin-diary .bst-allosaurus { background-image: url('beasts/allosaurus.webp'); }
-.skin-diary .bst-ankylosaurus { background-image: url('beasts/ankylosaurus.webp'); }
-.skin-diary .bst-baboon { background-image: url('beasts/baboon.webp'); }
-.skin-diary .bst-badger { background-image: url('beasts/badger.webp'); }
-.skin-diary .bst-polar-bear { background-image: url('beasts/polar-bear.webp'); }
-.skin-diary .bst-warhorse { background-image: url('beasts/warhorse.webp'); }
-.skin-diary .bst-brontosaurus { background-image: url('beasts/brontosaurus.webp'); }
-.skin-diary .bst-camel { background-image: url('beasts/camel.webp'); }
-.skin-diary .bst-water-elemental { background-image: url('beasts/water-elemental.webp'); }
-.skin-diary .bst-air-elemental { background-image: url('beasts/air-elemental.webp'); }
-.skin-diary .bst-raven { background-image: url('beasts/raven.webp'); }
-.skin-diary .bst-giant-shark { background-image: url('beasts/giant-shark.webp'); }
-.skin-diary .bst-giant-toad { background-image: url('beasts/giant-toad.webp'); }
-.skin-diary .bst-giant-centipede { background-image: url('beasts/giant-centipede.webp'); }
-.skin-diary .bst-giant-wasp { background-image: url('beasts/giant-wasp.webp'); }
-.skin-diary .bst-giant-fire-beetle { background-image: url('beasts/giant-fire-beetle.webp'); }
-.skin-diary .bst-giant-wolf-spider { background-image: url('beasts/giant-wolf-spider.webp'); }
-.skin-diary .bst-hyena { background-image: url('beasts/hyena.webp'); }
-.skin-diary .bst-vulture { background-image: url('beasts/vulture.webp'); }
-.skin-diary .bst-riding-horse { background-image: url('beasts/riding-horse.webp'); }
-.skin-diary .bst-earth-elemental { background-image: url('beasts/earth-elemental.webp'); }
-.skin-diary .bst-quipper { background-image: url('beasts/quipper.webp'); }
-.skin-diary .bst-quetzalcoatlus { background-image: url('beasts/quetzalcoatlus.webp'); }
-.skin-diary .bst-goat { background-image: url('beasts/goat.webp'); }
-.skin-diary .bst-killer-whale { background-image: url('beasts/killer-whale.webp'); }
-.skin-diary .bst-cat { background-image: url('beasts/cat.webp'); }
-.skin-diary .bst-crab { background-image: url('beasts/crab.webp'); }
-.skin-diary .bst-blood-hawk { background-image: url('beasts/blood-hawk.webp'); }
-.skin-diary .bst-stirge { background-image: url('beasts/stirge.webp'); }
-.skin-diary .bst-crocodile { background-image: url('beasts/crocodile.webp'); }
-.skin-diary .bst-rat { background-image: url('beasts/rat.webp'); }
-.skin-diary .bst-weasel { background-image: url('beasts/weasel.webp'); }
-.skin-diary .bst-lion { background-image: url('beasts/lion.webp'); }
-.skin-diary .bst-flying-snake { background-image: url('beasts/flying-snake.webp'); }
-.skin-diary .bst-bat { background-image: url('beasts/bat.webp'); }
-.skin-diary .bst-elk { background-image: url('beasts/elk.webp'); }
-.skin-diary .bst-dire-wolf { background-image: url('beasts/dire-wolf.webp'); }
-.skin-diary .bst-frog { background-image: url('beasts/frog.webp'); }
-.skin-diary .bst-mammoth { background-image: url('beasts/mammoth.webp'); }
-.skin-diary .bst-mastiff { background-image: url('beasts/mastiff.webp'); }
-.skin-diary .bst-sea-horse { background-image: url('beasts/sea-horse.webp'); }
-.skin-diary .bst-mule { background-image: url('beasts/mule.webp'); }
-.skin-diary .bst-rhinoceros { background-image: url('beasts/rhinoceros.webp'); }
-.skin-diary .bst-deer { background-image: url('beasts/deer.webp'); }
-.skin-diary .bst-eagle { background-image: url('beasts/eagle.webp'); }
-.skin-diary .bst-octopus { background-image: url('beasts/octopus.webp'); }
-.skin-diary .bst-hunter-shark { background-image: url('beasts/hunter-shark.webp'); }
-.skin-diary .bst-panther { background-image: url('beasts/panther.webp'); }
-.skin-diary .bst-spider { background-image: url('beasts/spider.webp'); }
-.skin-diary .bst-cave-bear { background-image: url('beasts/cave-bear.webp'); }
-.skin-diary .bst-plesiosaurus { background-image: url('beasts/plesiosaurus.webp'); }
-.skin-diary .bst-pony { background-image: url('beasts/pony.webp'); }
-.skin-diary .bst-pteranodon { background-image: url('beasts/pteranodon.webp'); }
-.skin-diary .bst-reef-shark { background-image: url('beasts/reef-shark.webp'); }
-.skin-diary .bst-saber-toothed-tiger { background-image: url('beasts/saber-toothed-tiger.webp'); }
-.skin-diary .bst-scorpion { background-image: url('beasts/scorpion.webp'); }
-.skin-diary .bst-elephant { background-image: url('beasts/elephant.webp'); }
-.skin-diary .bst-owl { background-image: url('beasts/owl.webp'); }
-.skin-diary .bst-stegosaurus { background-image: url('beasts/stegosaurus.webp'); }
-.skin-diary .bst-tiger { background-image: url('beasts/tiger.webp'); }
-.skin-diary .bst-axe-beak { background-image: url('beasts/axe-beak.webp'); }
-.skin-diary .bst-triceratops { background-image: url('beasts/triceratops.webp'); }
-.skin-diary .bst-aurochs { background-image: url('beasts/aurochs.webp'); }
-.skin-diary .bst-constrictor-snake { background-image: url('beasts/constrictor-snake.webp'); }
-.skin-diary .bst-draft-horse { background-image: url('beasts/draft-horse.webp'); }
-.skin-diary .bst-ape { background-image: url('beasts/ape.webp'); }
-.skin-diary .bst-black-bear { background-image: url('beasts/black-bear.webp'); }
-.skin-diary .bst-jackal { background-image: url('beasts/jackal.webp'); }
-.skin-diary .bst-hawk { background-image: url('beasts/hawk.webp'); }
-.skin-diary .bst-lizard { background-image: url('beasts/lizard.webp'); }
-/* ── Главная (engine/ui/home.js): страница дневника на столе, записи героев с медальоном, «Создать героя» сургучом ── */
-.home-diary { --f-home: 'Literata'; --c-ink: #2b1d12; --c-ink-soft: #5e4836; --c-accent: #8b2a1e; border: 0; border-radius: 0; box-shadow: none; overflow: hidden; background: url('img/desk.webp') center / 100% 100% no-repeat, #2a1d14; font-family: 'Literata', Georgia, serif; }
-.home-diary .home { gap: 14px; width: min(100% - 48px, 380px); padding: 0 0 40px; }
-.home-diary .home-title { background: url('img/plaque.webp') center / 100% 100% no-repeat; color: #2b1d12; }
-.home-diary .emblem { width: min(30vw, 20vh, 130px); background: radial-gradient(circle at 50% 40%, #8b2a1e, #5a1a10 70%); filter: drop-shadow(0 2px 2px rgba(40, 15, 5, .35)); }
-.home-diary .home-note { color: #5e4836; font: 400 14px/1.4 'Literata', Georgia, serif; }
-.home-diary .home-go { min-height: 52px; border-radius: 3px; color: #fbeedd; font: 700 17px/1 'Literata', Georgia, serif; background: linear-gradient(180deg, #a3362a, #6e1c13); border: 1px solid rgba(50, 10, 5, .6); box-shadow: inset 0 0 0 2px rgba(255, 220, 190, .15), 0 2px 3px rgba(40, 10, 5, .35); text-shadow: 0 1px 1px rgba(0, 0, 0, .5); }
-.home-diary .home-hero { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: 3px; color: #2b1d12; font: 700 17px/1.2 'Literata', Georgia, serif; background: linear-gradient(180deg, rgba(255, 249, 232, .75), rgba(238, 222, 190, .75)); border: 1px solid rgba(80, 52, 28, .4); box-shadow: 0 1px 2px rgba(60, 35, 15, .2); }
-.home-diary .home-pic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 248, 230, .95) 55%, rgba(200, 172, 130, .95)); box-shadow: 0 0 0 3px #8a6a3c, 0 0 0 4px rgba(40, 20, 5, .5); font: 700 18px/1 'Literata', Georgia, serif; color: rgba(60, 38, 20, .7); }
-.home-diary .home-del { border: 1px solid rgba(80, 52, 28, .4); background: rgba(255, 249, 232, .55); color: #8b2a1e; }
-.home-diary .home-del::before { color: #6e4a2e; }
-.home-diary .version { color: rgba(250, 235, 210, .55); }
-/* ── Создание героя (engine/ui/create/make.js): та же страница дневника, вопросы тушью, выбор сургучом.
-   make.css грузится после этого файла, поэтому правила здесь с приставкой .sheet.make-diary (сильнее). ── */
-.make-diary { --tab-h: 0px; --f-text: var(--f-diary); --f-num: var(--f-diary); --page-l: 34px; --page-r: 22px; }
-.sheet.make-diary .mk-steps { padding-right: 34px; }
-.sheet.make-diary .mk-head { padding: 6px calc(var(--safe-r) + var(--page-r) + 14px) 2px calc(var(--safe-l) + var(--page-l)); }
-.sheet.make-diary .mk-body { padding: 6px calc(var(--safe-r) + var(--page-r)) 4px calc(var(--safe-l) + var(--page-l)); }
-.sheet.make-diary .mk-foot { padding: 4px calc(var(--safe-r) + var(--page-r)) calc(var(--safe-b) + 12px) calc(var(--safe-l) + var(--page-l)); }
-/* шаги: номера тушью, пройденные залиты, нынешний — сургучная печать */
-.sheet.make-diary .mk-steps { gap: 1px; }
-.sheet.make-diary .mk-step { padding: 0; min-height: 32px; place-items: center; }
-.sheet.make-diary .mk-step::before { content: none; }
-.sheet.make-diary .mk-step-i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(80, 52, 28, .45); color: #6e5640; font: 700 12px/1 var(--f-diary); }
-.sheet.make-diary .mk-step.is-done .mk-step-i { background: #5a3e26; border-color: #5a3e26; color: #f3e3c6; }
-.sheet.make-diary .mk-step.is-on .mk-step-i { width: 30px; height: 30px; border: 0; color: #fbecd5; font-size: 13px; background: url('img/seal.webp') center / contain no-repeat; text-shadow: 0 1px 1px rgba(40, 8, 4, .7); }
-.sheet.make-diary .mk-where { color: #5e4836; font: 500 13px/1.2 var(--f-diary); }
-.sheet.make-diary .mk-reset { border-radius: 3px; background: rgba(255, 249, 232, .45); color: #5e4836; font: 500 12.5px/1.15 var(--f-diary); }
-.sheet.make-diary .mk-q { font: 700 27px/1.1 var(--f-diary); color: #2b1d12; padding-bottom: 4px; border-bottom: 1px solid rgba(80, 52, 28, .3); }
-.sheet.make-diary .mk-sub-n { font: 600 15px/1.25 var(--f-diary); color: #8b2a1e; }
-.sheet.make-diary .mk-count { font: 500 13px/1.2 var(--f-diary); color: #5e4836; }
-.sheet.make-diary .mk-group { font: 700 13px/1.2 var(--f-diary); color: #6e4a2e; border-bottom: 1px solid rgba(80, 52, 28, .22); padding: 10px 2px 3px; }
-/* варианты: листки бумаги; выбранный обведён красными чернилами, отметка — капля сургуча */
-.sheet.make-diary .mk-pick { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); box-shadow: 0 1px 2px rgba(60, 35, 15, .18); color: #2b1d12; }
-.sheet.make-diary .mk-opt.is-on .mk-pick { border: 1.5px solid #8b2a1e; background: linear-gradient(180deg, rgba(255, 240, 220, .9), rgba(240, 214, 190, .8)); }
-.sheet.make-diary .mk-opt.is-off .mk-pick { opacity: .55; }
-.sheet.make-diary .mk-mark { border: 1.5px solid rgba(80, 52, 28, .5); }
-.sheet.make-diary .mk-opt.is-on .mk-mark { border: 0; width: 20px; height: 20px; margin-top: -10px; left: 10px; background: url('img/seal.webp') center / contain no-repeat; box-shadow: none; }
-.sheet.make-diary .mk-list.is-compact .mk-opt.is-on .mk-mark { left: 8px; }
-.sheet.make-diary .mk-opt-n { font: 700 16.5px/1.2 var(--f-diary); }
-.sheet.make-diary .mk-opt-s { font: 400 13.5px/1.3 var(--f-diary); color: #5e4836; }
-.sheet.make-diary .mk-list.is-compact .mk-opt-n { font-size: 14.5px; }
-.sheet.make-diary .mk-list.is-compact .mk-opt-s { font-size: 12.5px; }
-.sheet.make-diary .mk-rec { font: 600 11px/1 var(--f-diary); color: #8b2a1e; border: 1px solid rgba(139, 42, 30, .6); border-radius: 3px; }
-.sheet.make-diary .mk-more { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: rgba(255, 249, 232, .5); color: #8b2a1e; font: 700 20px/1 var(--f-diary); }
-/* раса и класс: квадратная иконка тушью слева, отметка выбора справа */
-.sheet.make-diary .has-ic .mk-pick { padding: 6px 36px 6px 64px; min-height: 60px; }
-.skin-diary .mk-ic { background: center / contain no-repeat; }
-.sheet.make-diary .has-ic .mk-mark { left: auto; right: 12px; }
-.sheet.make-diary .has-ic.is-on .mk-mark { left: auto; right: 8px; }
-/* поиск, имя, характеристики — на бумаге */
-.sheet.make-diary .mk-search, .sheet.make-diary .mk-input { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .45); background: rgba(255, 249, 232, .7); color: #2b1d12; font-family: var(--f-diary); }
-.sheet.make-diary .mk-search::placeholder { color: #8a7258; }
-.sheet.make-diary .mk-hint { font: 400 14px/1.35 var(--f-diary); color: #5e4836; }
-.sheet.make-diary .mk-ab-b, .sheet.make-diary .mk-ab:has(.mk-ab-ctl) { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .36); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); }
-.sheet.make-diary .mk-ab.is-on .mk-ab-b { border: 1.5px solid #8b2a1e; }
-.sheet.make-diary .mk-ab-v { color: #8b2a1e; }
-.sheet.make-diary .mk-die { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .5); background: rgba(255, 249, 232, .75); }
-.sheet.make-diary .mk-card { border-radius: 3px; border: 1px solid rgba(80, 52, 28, .4); background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); box-shadow: 0 1px 2px rgba(60, 35, 15, .18); }
-.sheet.make-diary .mk-card-ab { border-radius: 3px; background: rgba(255, 249, 232, .55); }
-.sheet.make-diary .mk-portrait { background-color: #f3e3c2; box-shadow: 0 0 0 4px #8a6a3c, 0 0 0 5px rgba(40, 20, 5, .5); border: 0; color: #8b2a1e; }
-/* низ: «Назад» бумажный, «Дальше» сургучом */
-.sheet.make-diary .mk-todo { color: #8b2a1e; font: 500 13.5px/1.3 var(--f-diary); }
-.sheet.make-diary .mk-back, .sheet.make-diary .mk-next, .sheet.make-diary .mk-big { border-radius: 3px; font: 700 17px/1 var(--f-diary); }
-.sheet.make-diary .mk-back { border: 1px solid rgba(80, 52, 28, .5); background: rgba(255, 249, 232, .55); color: #3a2817; }
-.sheet.make-diary .mk-next, .sheet.make-diary .mk-big { border: 1px solid rgba(50, 10, 5, .6); color: #fbeedd; text-shadow: 0 1px 1px rgba(0, 0, 0, .5); background: linear-gradient(180deg, #a3362a, #6e1c13); box-shadow: inset 0 0 0 2px rgba(255, 220, 190, .15), 0 2px 3px rgba(40, 10, 5, .35); }
-.sheet.make-diary .mk-next:disabled { background: rgba(120, 90, 60, .25); color: #6e5640; text-shadow: none; box-shadow: none; border-color: rgba(80, 52, 28, .3); }
-@media (min-width: 820px) {
-  .make-diary::before { left: 50%; width: min(100%, 720px); transform: translateX(-50%); height: 100%; background: url('img/paper.webp') center / 300px auto, #e6d3ae; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
-  .sheet.make-diary { background: radial-gradient(60% 80% at 50% 40%, #4a3322, #23170f); --page-l: 0px; --page-r: 0px; }
-  .sheet.make-diary .mk-head, .sheet.make-diary .mk-body, .sheet.make-diary .mk-foot { padding-left: 24px; padding-right: 24px; }
-  /* названия всех шагов не помещаются в ряд: подписан только нынешний, соседи без подписи, длинное слово не налезает */
-  .sheet.make-diary .mk-step-n { display: none; }
-  .sheet.make-diary .mk-step.is-on .mk-step-n { display: block; white-space: nowrap; font: 600 12px/1.1 var(--f-diary); color: #8b2a1e; }
-  .sheet.make-diary .mk-step { min-height: 34px; }
-  .sheet.make-diary .mk-steps { padding-right: 0; }
+:root[data-skin="diary"], .skin-diary {
+  /* ══ ГЛАВНЫЕ ЦВЕТА, ЗАЛИВКИ, РАМКИ, ШРИФТЫ ══ */
+  --c-bg: rgb(212, 186, 146);
+  --c-ink: rgb(var(--t-ink));
+  --c-ink-soft: rgb(84, 58, 36);
+  --c-accent: rgb(var(--t-gold));
+  --c-icon: rgb(var(--t-sand-90));
+  --c-tab: rgb(84, 58, 36);
+  --c-tab-on: rgb(128, 28, 20);
+  --c-hp: linear-gradient(90deg, rgb(222, 142, 122), rgb(238, 178, 146));
+  --c-warn: rgb(150, 50, 14);
+  --hp-track: rgba(var(--s-ink), .2);
+  --c-line: rgba(var(--l-ink), .3);
+  --c-line-strong: rgba(var(--l-gold), .8);
+  --c-star: rgb(var(--t-gold));
+  --c-gem: rgb(140, 92, 20);
+  --c-pip: rgb(var(--t-gold));
+  --frame: 1px solid rgba(var(--l-ink), .4);
+  --frame-strong: 1px solid rgba(var(--l-gold), .85);
+  --f-title: 'Literata', Georgia, 'Times New Roman', serif;
+  --f-num: 'Literata', Georgia, 'Times New Roman', serif;
+  --sheet-bg: linear-gradient(rgba(214, 186, 144, .45), rgba(196, 164, 120, .5)), url('../../skins/diary/img/paper.webp') center / cover;
+  --panel-bg: linear-gradient(180deg, rgba(var(--s-night-30), .62), rgba(var(--s-night-26), .62)), url('../../skins/diary/img/paper.webp') center / cover;
+  --card-bg: linear-gradient(180deg, rgb(var(--s-night-34)), rgb(var(--s-night-28)));
+  --card-shadow: inset 0 0 0 1px rgba(var(--l-ink), .4), 0 1px 2px rgba(var(--g-black), .22);
+  --mono-bg: radial-gradient(circle at 36% 30%, rgb(var(--s-night-43)), rgb(var(--s-night-26)) 72%);
+  --coin-bg: radial-gradient(circle at 36% 30%, rgb(255, 240, 200), rgb(226, 184, 112) 78%);
+  --coin-ring: inset 0 0 0 1px rgba(var(--l-gold), .9), inset 0 0 0 3px rgba(255, 246, 220, .5), 0 1px 2px rgba(var(--g-black), .4);
+  --mode-bg: rgb(var(--s-night-24));
+  --mode-on-bg: rgba(var(--s-gold), .26);
+  --mode-on-shadow: inset 0 0 0 1px rgba(var(--l-gold), .9);
+  --dim: rgba(36, 22, 10, .6);
+  --drawer-bg: linear-gradient(180deg, rgba(var(--s-night-30), .62), rgba(var(--s-night-24), .62)), url('../../skins/diary/img/paper.webp') center / cover;
+  --drawer-shadow: 0 -10px 30px rgba(var(--g-black), .55);
+  --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
+  --cond-on-bg: rgba(var(--s-gold), .22);
+  --c-shield: rgb(255, 240, 210);
+  --c-shield-soft: rgb(236, 214, 176);
+  --f-text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --f-win-text: var(--f-text);
+  --f-win-num: var(--f-num);
+  --ab-bg: var(--card-bg);
+  --icon-filter: none;
+  --mode-on-ink: rgb(var(--t-gold));
+  --rest-bg: var(--card-bg);
+  --rest-ink: var(--c-ink);
+  --tab-bg: transparent;
+  --go-ink: rgb(var(--t-bark-24c));
 }
-.skin-diary .mk-ic.cls-sorcerer { background-image: url('make/cls-sorcerer.webp'); }
-.skin-diary .mk-ic.cls-druid { background-image: url('make/cls-druid.webp'); }
-.skin-diary .mk-ic.cls-fighter { background-image: url('make/cls-fighter.webp'); }
-.skin-diary .mk-ic.cls-wizard { background-image: url('make/cls-wizard.webp'); }
-.skin-diary .mk-ic.cls-cleric { background-image: url('make/cls-cleric.webp'); }
-.skin-diary .mk-ic.cls-warlock { background-image: url('make/cls-warlock.webp'); }
-.skin-diary .mk-ic.cls-paladin { background-image: url('make/cls-paladin.webp'); }
-.skin-diary .mk-ic.cls-ranger { background-image: url('make/cls-ranger.webp'); }
-.skin-diary .mk-ic.cls-rogue { background-image: url('make/cls-rogue.webp'); }
-.skin-diary .mk-ic.cls-barbarian { background-image: url('make/cls-barbarian.webp'); }
-.skin-diary .mk-ic.cls-monk { background-image: url('make/cls-monk.webp'); }
-.skin-diary .mk-ic.cls-bard { background-image: url('make/cls-bard.webp'); }
-.skin-diary .mk-ic.cls-artificer { background-image: url('make/cls-artificer.webp'); }
-.skin-diary .mk-ic.rc-dwarf { background-image: url('make/rc-dwarf.webp'); }
-.skin-diary .mk-ic.rc-dwarf--duergar { background-image: url('make/rc-dwarf--duergar.webp'); }
-.skin-diary .mk-ic.rc-elf { background-image: url('make/rc-elf.webp'); }
-.skin-diary .mk-ic.rc-elf--wood { background-image: url('make/rc-elf--wood.webp'); }
-.skin-diary .mk-ic.rc-elf--drow { background-image: url('make/rc-elf--drow.webp'); }
-.skin-diary .mk-ic.rc-elf--sea { background-image: url('make/rc-elf--sea.webp'); }
-.skin-diary .mk-ic.rc-elf--shadar-kai { background-image: url('make/rc-elf--shadar-kai.webp'); }
-.skin-diary .mk-ic.rc-elf--eladrin { background-image: url('make/rc-elf--eladrin.webp'); }
-.skin-diary .mk-ic.rc-elf--pallid { background-image: url('make/rc-elf--pallid.webp'); }
-.skin-diary .mk-ic.rc-elf--avariel { background-image: url('make/rc-elf--avariel.webp'); }
-.skin-diary .mk-ic.rc-elf--grugach { background-image: url('make/rc-elf--grugach.webp'); }
-.skin-diary .mk-ic.rc-halfling { background-image: url('make/rc-halfling.webp'); }
-.skin-diary .mk-ic.rc-human { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-variant { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-mark-finding { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-mark-handling { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-mark-making { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-mark-passage { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-human-mark-sentinel { background-image: url('make/rc-human.webp'); }
-.skin-diary .mk-ic.rc-dragonborn { background-image: url('make/rc-dragonborn.webp'); }
-.skin-diary .mk-ic.rc-gnome { background-image: url('make/rc-gnome.webp'); }
-.skin-diary .mk-ic.rc-deep-gnome { background-image: url('make/rc-deep-gnome.webp'); }
-.skin-diary .mk-ic.rc-half-elf { background-image: url('make/rc-half-elf.webp'); }
-.skin-diary .mk-ic.rc-half-elf-mark-detection { background-image: url('make/rc-half-elf.webp'); }
-.skin-diary .mk-ic.rc-half-elf-mark-storm { background-image: url('make/rc-half-elf.webp'); }
-.skin-diary .mk-ic.rc-half-orc { background-image: url('make/rc-half-orc.webp'); }
-.skin-diary .mk-ic.rc-half-orc-mark-finding { background-image: url('make/rc-half-orc.webp'); }
-.skin-diary .mk-ic.rc-tiefling { background-image: url('make/rc-tiefling.webp'); }
-.skin-diary .mk-ic.rc-tiefling--feral { background-image: url('make/rc-tiefling--feral.webp'); }
-.skin-diary .mk-ic.rc-aasimar { background-image: url('make/rc-aasimar.webp'); }
-.skin-diary .mk-ic.rc-aasimar--protector { background-image: url('make/rc-aasimar--protector.webp'); }
-.skin-diary .mk-ic.rc-aasimar--scourge { background-image: url('make/rc-aasimar--scourge.webp'); }
-.skin-diary .mk-ic.rc-aasimar--fallen { background-image: url('make/rc-aasimar--fallen.webp'); }
-.skin-diary .mk-ic.rc-firbolg { background-image: url('make/rc-firbolg.webp'); }
-.skin-diary .mk-ic.rc-goliath { background-image: url('make/rc-goliath.webp'); }
-.skin-diary .mk-ic.rc-kenku { background-image: url('make/rc-kenku.webp'); }
-.skin-diary .mk-ic.rc-lizardfolk { background-image: url('make/rc-lizardfolk.webp'); }
-.skin-diary .mk-ic.rc-tabaxi { background-image: url('make/rc-tabaxi.webp'); }
-.skin-diary .mk-ic.rc-triton { background-image: url('make/rc-triton.webp'); }
-.skin-diary .mk-ic.rc-bugbear { background-image: url('make/rc-bugbear.webp'); }
-.skin-diary .mk-ic.rc-goblin { background-image: url('make/rc-goblin.webp'); }
-.skin-diary .mk-ic.rc-hobgoblin { background-image: url('make/rc-hobgoblin.webp'); }
-.skin-diary .mk-ic.rc-kobold { background-image: url('make/rc-kobold.webp'); }
-.skin-diary .mk-ic.rc-orc { background-image: url('make/rc-orc.webp'); }
-.skin-diary .mk-ic.rc-yuan-ti-pureblood { background-image: url('make/rc-yuan-ti-pureblood.webp'); }
-.skin-diary .mk-ic.rc-aarakocra { background-image: url('make/rc-aarakocra.webp'); }
-.skin-diary .mk-ic.rc-genasi { background-image: url('make/rc-genasi.webp'); }
-.skin-diary .mk-ic.rc-genasi--air { background-image: url('make/rc-genasi--air.webp'); }
-.skin-diary .mk-ic.rc-genasi--earth { background-image: url('make/rc-genasi--earth.webp'); }
-.skin-diary .mk-ic.rc-genasi--fire { background-image: url('make/rc-genasi--fire.webp'); }
-.skin-diary .mk-ic.rc-genasi--water { background-image: url('make/rc-genasi--water.webp'); }
-.skin-diary .mk-ic.rc-vedalken { background-image: url('make/rc-vedalken.webp'); }
-.skin-diary .mk-ic.rc-simic-hybrid { background-image: url('make/rc-simic-hybrid.webp'); }
-.skin-diary .mk-ic.rc-loxodon { background-image: url('make/rc-loxodon.webp'); }
-.skin-diary .mk-ic.rc-minotaur { background-image: url('make/rc-minotaur.webp'); }
-.skin-diary .mk-ic.rc-centaur { background-image: url('make/rc-centaur.webp'); }
-.skin-diary .mk-ic.rc-leonin { background-image: url('make/rc-leonin.webp'); }
-.skin-diary .mk-ic.rc-satyr { background-image: url('make/rc-satyr.webp'); }
-.skin-diary .mk-ic.rc-verdan { background-image: url('make/rc-verdan.webp'); }
-.skin-diary .mk-ic.rc-gith { background-image: url('make/rc-gith.webp'); }
-.skin-diary .mk-ic.rc-gith--githyanki { background-image: url('make/rc-gith--githyanki.webp'); }
-.skin-diary .mk-ic.rc-gith--githzerai { background-image: url('make/rc-gith--githzerai.webp'); }
-.skin-diary .mk-ic.rc-grung { background-image: url('make/rc-grung.webp'); }
-.skin-diary .mk-ic.rc-locathah { background-image: url('make/rc-locathah.webp'); }
-.skin-diary .mk-ic.rc-tortle { background-image: url('make/rc-tortle.webp'); }
-.skin-diary .mk-ic.rc-changeling { background-image: url('make/rc-changeling.webp'); }
-.skin-diary .mk-ic.rc-kalashtar { background-image: url('make/rc-kalashtar.webp'); }
-.skin-diary .mk-ic.rc-warforged { background-image: url('make/rc-warforged.webp'); }
-.skin-diary .mk-ic.rc-shifter { background-image: url('make/rc-shifter.webp'); }
-.skin-diary .mk-ic.rc-fairy { background-image: url('make/rc-fairy.webp'); }
-.skin-diary .mk-ic.rc-harengon { background-image: url('make/rc-harengon.webp'); }
-.skin-diary .mk-ic.rc-dhampir { background-image: url('make/rc-dhampir.webp'); }
-.skin-diary .mk-ic.rc-hexblood { background-image: url('make/rc-hexblood.webp'); }
-.skin-diary .mk-ic.rc-reborn { background-image: url('make/rc-reborn.webp'); }
-.skin-diary .mk-ic.rc-owlin { background-image: url('make/rc-owlin.webp'); }
-.skin-diary .mk-ic.rc-kender { background-image: url('make/rc-kender.webp'); }
-.skin-diary .mk-ic.rc-custom-lineage { background-image: url('make/rc-custom-lineage.webp'); }
-.skin-diary .mk-ic.rc-shifter--beasthide { background-image: url('make/rc-shifter--beasthide.webp'); }
-.skin-diary .mk-ic.rc-shifter--longtooth { background-image: url('make/rc-shifter--longtooth.webp'); }
-.skin-diary .mk-ic.rc-shifter--swiftstride { background-image: url('make/rc-shifter--swiftstride.webp'); }
-.skin-diary .mk-ic.rc-shifter--wildhunt { background-image: url('make/rc-shifter--wildhunt.webp'); }
-/* узкие телефоны: шаги и вопрос помещаются в одну строку */
-@media (max-width: 380px) {
-  .sheet.make-diary .mk-step-i { width: 21px; height: 21px; font-size: 11px; }
-  .sheet.make-diary .mk-step.is-on .mk-step-i { width: 26px; height: 26px; font-size: 12px; }
-  .sheet.make-diary .mk-q { font-size: 23px; }
-  .sheet.make-diary .mk-reset { white-space: nowrap; padding: 5px 8px; font-size: 12px; }
-  .sheet.make-diary .mk-more { width: 36px; }
-  .sheet.make-diary .has-ic .mk-pick { padding-left: 56px; padding-right: 30px; }
-  .sheet.make-diary .mk-ic { width: 44px; height: 44px; margin-top: -22px; left: 5px; }
-  .sheet.make-diary .has-ic .mk-mark { right: 8px; }
-  .sheet.make-diary .mk-card-abs { grid-template-columns: 1fr 1fr; }
-  .sheet.make-diary .mk-input { font-size: 22px; }
-}
-/* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
-   В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */
-.skin-diary .side { background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
-.skin-diary .side::before { background: center / contain no-repeat; }
-.skin-diary .side::before { background-image: url('img/corner-tr.webp'); }
-.skin-diary .side-spine { background: url('img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
-.skin-diary .side-r, .skin-diary .side-act:not(.is-info) { background: linear-gradient(180deg, rgba(255, 249, 232, .72), rgba(238, 222, 190, .62)); border: 1px solid rgba(80, 52, 28, .36); }
-.skin-diary .side-r.is-rolled { border: 1.5px solid #8b2a1e; }
-.skin-diary .side-spine { width: 30px; }
-
-.skin-diary .side-boost { --boost-bg: rgba(255, 249, 232, .4); --boost-line: rgba(139, 42, 30, .5); --boost-glow: none; --boost-ink: #5a1a12; --boost-text-glow: none; --boost-bn-ink: #fbecd5; }
-.skin-diary .side-float { background: linear-gradient(180deg, rgba(255, 249, 232, .95), rgba(238, 222, 190, .95)); }
-
-.skin-diary .side.is-form { background: linear-gradient(180deg, rgba(40, 28, 20, .2), rgba(40, 28, 20, .35)), url('img/paper.webp') center / 300px auto, #b9a27d; }
-
-.skin-diary .ic-line { display: none; }
-
-/* разметка важного на пергаменте: те же цвета видов, но тёмными чернилами */
-.skin-diary {
-  --mk-fire: #b4480f; --mk-cold: #2a6f96; --mk-elec: #5a3fb0; --mk-acid: #4f7d12; --mk-poi: #2f7a2a; --mk-snd: #8c3a9c;
-  --mk-necro: #4d5c2e; --mk-rad: #9a6a06; --mk-force: #6a3ab0; --mk-psy: #b0306f; --mk-blunt: #7a5528; --mk-pierce: #3e5f74;
-  --mk-slash: #a3372a; --mk-roll: #8b4a1e; --mk-heal: #2f7d3c;
-  --mk-atk: #8b2a1e; --mk-save: #5a2f8a; --mk-bonus: #b0560f; --mk-react: #6b2fa3;
-  --mk-time: #2b6e62; --mk-place: #6a4e22; --mk-adv: #2f7d2a; --mk-dis: #a3372a; --mk-cond: #5a3f9c;
-}
-
-/* бой идёт: вкладка «Бой» красной кожей, открыта она или нет */
-.skin-diary .tabbar .tab.is-war { background-image: url('img/leather-red.webp'); color: #ffd9b8; box-shadow: inset 0 0 0 1.5px rgba(255, 140, 100, .8); }
-
-/* ── Правила «Дневника», которые раньше лежали в общих файлах engine/ui (вкладки, закладки шторок, «Партия») ── */
-.sheet.skin-diary .sd-page { background: var(--tb-page); }
-html:root body .sheet.skin-diary .side-t { color: #4a2a12; }
-.skin-diary .party { --f-text: var(--f-diary); --f-num: var(--f-diary); background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
-.skin-diary .party-spine { width: 30px; transform: scaleX(-1); background: url('img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
-html:root .sheet.skin-diary { --tb-page: #dcc59c; --tb-line: rgba(70, 40, 16, .4); --tb-coin: #4a2f1c; --tb-coin-rim: rgba(224, 191, 134, .5); }
-html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war) .tab-n { color: #4a2a12; text-shadow: none; }
-html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war, .is-coin) .tab-ic { color: #4a2a12; }

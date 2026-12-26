@@ -9,7 +9,7 @@
 /* ── ЗНАК: ромб в золотой оправе, одна вещь с двух сторон (плюс и число) ── */
 .lv-m { display: block; width: 40px; height: 40px; overflow: visible; }
 .lv-m-g { opacity: 0; }
-.lv-m-n { font: 600 19px/1 var(--f-num); fill: var(--c-accent); }
+.lv-m-n { font: 600 19px/1 var(--f-num); fill: rgb(var(--t-level)); }
 .lv-m-n.is-2 { font-size: 17px; }
 .is-won .lv-m-g { opacity: 1; }
 .is-won .lv-m-n { fill: rgb(var(--t-bark-28)); }

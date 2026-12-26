@@ -60,14 +60,14 @@
   color: var(--c-ink);
 }
 .skin-on .ch-pic .vit-ac { bottom: -4px; }
-.skin-on .ch-pic .vit-ac .tile-l { color: var(--c-ink-soft); }
-.skin-on .ch-pic .vit-ac .tile-v b, .skin-on .fd-ac { color: var(--c-accent); font-family: var(--f-num); }
+.skin-on .ch-pic .vit-ac .tile-l { color: var(--c-shield-soft); }
+.skin-on .ch-pic .vit-ac .tile-v b, .skin-on .fd-ac { color: var(--c-shield); font-family: var(--f-num); }
 /* сердце хитов: маска-сердце (ниже), цвет стенда */
 .skin-on .hp-seal { background: rgb(var(--s-red-78)); -webkit-mask-size: 78% auto; mask-size: 78% auto; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: center; mask-position: center; }
 /* полоса хитов: тонкое стекло, заливка тёплая */
 .skin-on .hp-bar, .skin-on .fd-hp { background: var(--hp-track); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .14); border-radius: 99px; overflow: hidden; }
 .skin-on .hp-fill, .skin-on .fd-hp-fill { background: var(--c-hp); border-radius: 99px; }
-.skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-black), .7); }
+.skin-on .vit-hp .tile-v, .skin-on .fd-hp-t { color: var(--c-ink); text-shadow: 0 1px 2px rgba(var(--g-word), .7); }
 .skin-on .vit-hp .tile-v b { color: rgb(var(--t-sand-97c)); font-family: var(--f-num); }
 /* линейные значки-маски: цвет текста, размер по месту */
 .skin-on .bg-ic, .skin-on .ab-pic {
@@ -202,4 +202,4 @@
 /* шапка героя: сердце хитов во всю свою клетку (вариант А, Алексей 2026-12-13) */
 .skin-on .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }
 /* сердце хитов наполняется по хитам (2026-12-18): ниже уровня — полный цвет, выше — бледное */
-.skin-on .hero-top .hp-seal { background: linear-gradient(to top, rgb(var(--s-red-78)) var(--hp-fill, 100%), rgba(var(--s-red-78), .2) var(--hp-fill, 100%)); }
+.skin-on .hero-top .hp-seal { background: linear-gradient(to top, var(--m-heart-full) var(--hp-fill, 100%), var(--m-heart-low) var(--hp-fill, 100%)), var(--m-heart); }

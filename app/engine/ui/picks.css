@@ -23,7 +23,7 @@
 .sheet .pk-tray .ft-card.is-on { overflow: visible; }
 .pk-tray .ft-card.is-on::after, .pk-row[aria-pressed='true']::after {
   content: ''; position: absolute; z-index: 2; right: -8px; top: -8px; width: 17px; height: 17px; border-radius: 50%; pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M4.6 8.8 7.4 11.6 12.6 5.8' fill='none' stroke='%23241b12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat var(--c-accent);
+  background: var(--i-tick) center / 100% no-repeat var(--c-accent);
   box-shadow: 0 1px 2px rgba(var(--g-black), .5);
 }
 /* в нижней полосе окна свисать некуда: она прокручивается и режет всё, что вышло вбок */

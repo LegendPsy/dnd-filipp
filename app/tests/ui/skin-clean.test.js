@@ -6,7 +6,7 @@
 // имени: rgba(var(--l-gold), .4). Свежая краска не нужна, если подходит та, что уже есть.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -56,6 +56,25 @@ test('облик «Стекло»: только имена, без правил 
   const size = [...cover.matchAll(/(--[\w-]+):/g)].map((m) => m[1]);
   assert.ok(size.includes('--tab-h') && size.length > 10);
   assert.deepEqual(names.filter((n) => size.includes(n)), [], 'размеры живут в engine/ui/cover.css');
+});
+
+test('сменные облики: только имена, те же, что у «Стекла»', () => {
+  const glass = bare(read(GLASS)), main = glass.slice(glass.indexOf('\n.skin-glass {'));
+  const nameOf = (/** @type {string} */ s) => [...s.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]);
+  const known = new Set([...nameOf(glass), ...nameOf(bare(read('skins/base/skin.css')))]);
+  for (const f of files('skins', /^skins\/(?!base|glass|fonts)[^/]+\/skin\.css$/)) {
+    const id = f.split('/')[1], t = bare(read(f)).replace(/@import[^;]*;/g, ''), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    assert.deepEqual(rules.map((m) => m[1].trim()), Array(2).fill(`:root[data-skin="${id}"], .skin-${id}`), f);
+    const names = rules.flatMap((m) => m[2].split(';').map((d) => d.trim()).filter(Boolean).map((d) => d.split(':')[0].trim()));
+    assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: имя, которого приложение не знает`);
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
+    // второй блок «Стекла» стоит только на листе в «Стекле»: пропущенное имя (например, шрифт) ломает размеры букв
+    assert.deepEqual(nameOf(main).filter((n) => !names.includes(n)), [], `${f}: не хватает имени`);
+    // адрес картинки считается от файла engine/ui/*.css, где имя надето
+    for (const [, u] of read(f).matchAll(/url\('([^'#]+)'\)/g)) if (u.includes('/img/')) assert.ok(u.startsWith(`../../skins/${id}/`) && existsSync(join(APP, 'engine/ui', u)), `${f}: ${u}`);
+  }
+  // поэтому стили, которые надевают облик, лежат ровно в engine/ui
+  assert.deepEqual(files('engine', /\.css$/).filter((f) => !/^engine\/ui\/[^/]+$/.test(f)), []);
 });
 
 test('у каждого имени есть значение, и каждое имя нужно', () => {

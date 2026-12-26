@@ -47,3 +47,6 @@ html.sh-html body.sh-body::before { display: none; }
 .sh-blanks li { padding: 12px 0; border-top: 1px solid var(--sh-line); font-size: 14px; line-height: 1.45; color: var(--sh-dim); }
 .sh-blanks b { display: block; font-size: 16px; font-weight: 600; color: var(--sh-ink); }
 .sh-blanks a { color: var(--sh-mark); text-decoration: none; margin-right: 8px; display: inline-block; padding: 4px 0; }
+/* светлый облик стоит на своей бумаге: на тёмной странице его слова не видны */
+html.sh-html[data-skin='diary'] .sh-set { background: var(--tb-page); }
+html.sh-html[data-skin='diary'] .sh-one figcaption { color: var(--c-ink-soft); }

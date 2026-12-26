@@ -45,7 +45,7 @@ top.append(el('h1', '', 'Витрина элементов приложения'
 
 const bar = el('div', 'sh-bar'), row = el('div', 'sh-row'), seg = el('div', 'sh-seg');
 seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Какой скин надет');
-const HINT = { glass: '', loud: 'Все краски скина стали зелёными. Другого цвета остались только рисунки: звезда вдохновения, луна, знак нового уровня, значки запасов.', diary: 'Старый скин «Дневник»: он сделан до переделки экранов, поэтому на многих деталях сломан.' };
+const HINT = { glass: '', loud: 'Все краски скина стали зелёными. Другого цвета остались только рисунки: звезда вдохновения, луна, знак нового уровня, значки запасов.', diary: 'Проба: другой облик на тех же деталях. Размеры и места прежние, сменились только краски, шрифт заголовков и готовые картинки: бумага, красная кожа, сургуч, щит, монеты.' };
 const hint = el('p', 'sh-hint');
 for (const [k, n] of [['glass', 'Стекло'], ['loud', 'Зелёная проверка'], ['diary', 'Дневник']]) { const b = el('button', '', n); b.type = 'button'; b.dataset.k = k; b.onclick = () => wear(k); seg.append(b); }
 const pb = el('button', 'sh-press-b', 'Нажатые'); pb.type = 'button';
@@ -117,7 +117,7 @@ addEventListener('resize', () => { for (const b of document.querySelectorAll('.s
 
 /** Надеть скин и «нажатое» на то, что уже стоит. */
 function dress(box = root) {
-  for (const e of box.querySelectorAll(skin === 'diary' ? '.skin-glass' : '.skin-diary')) { e.classList.remove('skin-glass', 'skin-diary'); e.classList.add(skin === 'diary' ? 'skin-diary' : 'skin-glass'); e.classList.toggle('skin-on', skin !== 'diary'); }
+  for (const e of box.querySelectorAll(skin === 'diary' ? '.skin-glass' : '.skin-diary')) { e.classList.remove('skin-glass', 'skin-diary'); e.classList.add(skin === 'diary' ? 'skin-diary' : 'skin-glass'); }
   for (const e of box.querySelectorAll('.sh-it')) {
     e.classList.toggle('sh-press', press);
     if (e.matches('button, a')) e.classList.toggle('is-down', press); // так приложение отмечает деталь под пальцем: engine/ui/press.js
@@ -129,6 +129,7 @@ function dress(box = root) {
 }
 function wear(k) {
   skin = k;
+  document.documentElement.dataset.skin = k === 'diary' ? 'diary' : 'glass'; // как в приложении: краски нужны и вне листа
   document.getElementById('skin-loud').disabled = k !== 'loud';
   document.getElementById('skin-as-is').disabled = k === 'loud';
   dress();

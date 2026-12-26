@@ -27,10 +27,6 @@ function mark() { if (typeof document !== 'undefined') document.documentElement.
 mark();
 
 /**
- * Классы облика для корня окна. Основному — skin-glass и общий skin-on (по нему cover.css надевает обложку).
- * «Дневник» сделан по-старому, своими правилами, поэтому пока живёт без skin-on (skin-diary и свой класс окна).
- * @param {string} [extra] свой класс окна в дневнике (make-diary, home-diary)
+ * Классы облика для корня окна: имя облика и общий skin-on (по нему cover.css надевает обложку).
  */
-export function skinClass(extra = '') {
-  return currentSkin() === 'diary' ? ('skin-diary' + (extra ? ' ' + extra : '')) : 'skin-glass skin-on';
-}
+export function skinClass() { return `skin-${currentSkin()} skin-on`; }
