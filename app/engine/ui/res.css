@@ -99,6 +99,12 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
 .rs-left .pip { display: inline-block; width: 10px; height: 10px; }
 .rs-left .pip.rs.rs-ic { width: 12px; height: 12px; }
 .rs-left b { font: 600 12px/1 var(--f-num, inherit); margin-left: 2px; }
+/* круг и его ячейки строкой (slotRow): знак круга того же вида, что на полосе ячеек «Боя» */
+/* четыре ячейки в ширину: круги и клетки соседних строк стоят ровно друг под другом */
+.slot-row { display: inline-flex; align-items: center; gap: 10px; }
+.slot-row > b { min-width: 42px; box-sizing: border-box; padding: 4px 5px; border: 1px solid color-mix(in srgb, var(--rs-slot) 60%, transparent); border-radius: 6px; font: 600 15px/1 var(--f-num); color: var(--rs-slot); text-align: center; }
+.slot-row .rs-left { gap: 5px; margin: 0; min-width: 75px; }
+.slot-row .rs-left .pip.pip { width: 15px; height: 15px; }
 /* ВЫБОР ЯЧЕЙКИ ПЛИТКАМИ (Алексей 2026-12-15): вместо столбца больших кнопок «Ячейкой N круга» — плитка на круг:
    римская цифра и ячейки-квадратики (сколько осталось из всех). Плитка — кнопка; пустой круг тускло, не нажимается. */
 .slot-pick { margin-top: 12px; }

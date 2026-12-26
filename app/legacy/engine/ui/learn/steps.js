@@ -1,6 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/steps.js
-import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
+import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './find.js';
+export const QUIET = { say: 'Запомните это место', more: () => (q('.ft-round') ? 'Сейчас тут только счёт раундов. Когда на вас что-то подействует, увидите это здесь.' : 'Здесь написано, что на вас действует. Сейчас ничего.'), at: () => now() || q('.ft-round') };
+const paid = (d, n) => d.pick.split(' ')[0] || n;
+export const spent = (n, more) => ({ say: (d) => `Одна клетка под «${paid(d, n)}» погасла`, more, at: SLOTS, sign: (d) => col(paid(d, n))() });
 export const tap = (say, at, more, o) => ({ say, at, act: 'tap', ...(more ? { more } : {}), ...o });
 export const read = (say, more, at, o) => ({ say, more, ...(at ? { at } : {}), ...o });
 export const type = (say, at, text, more, ok, won) => ({ say, at, act: 'type', text, ok, ...(more ? { more } : {}), ...(won ? { won } : {}) });

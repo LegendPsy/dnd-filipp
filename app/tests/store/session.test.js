@@ -10,6 +10,8 @@ import { paperHeroes } from '../format/paper/heroes.js';
 import { createHero, openHero, deleteHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
 import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
+import { makeLive } from '../../engine/store/live.js';
+import { fakeSockets } from '../../stand/sheet/fake-socket.js';
 import { memKV, memCloud, manualTime, settle } from './fakes.js';
 
 const rules = makeRules(paperRules());
@@ -416,4 +418,163 @@ test('место на телефоне кончилось: status говорит
   d.kv.setItem = set;
   hit(s, 1);
   assert.equal(s.status().phone, true);
+});
+
+// ── второе устройство того же героя ──
+
+const calmly = async () => { for (let i = 0; i < 12; i++) await settle(); };
+/** Телефон и планшет с одним героем, оба открыты и слушают звонки. */
+async function pair() {
+  const cloud = memCloud(), time = manualTime(), net = fakeSockets({ rings: cloud.rings });
+  const live4 = async (/** @type {number} */ ms) => { for (let t = 0; t < ms; t += 100) { time.tick(100); await calmly(); } };
+  const make = () => {
+    const st = { calm: true, shown: 0 };
+    const live = makeLive({ Socket: net.Socket, setTimer: time.setTimer, clearTimer: time.clearTimer, now: time.now });
+    const env = { ...device(cloud, time), live, calm: () => st.calm, onChange: () => { st.shown++; } };
+    return { st, live, env };
+  };
+  const a = make(), b = make();
+  const s = createHero(heroA(), a.env);
+  await s.ready;
+  const t = await openHero(s.id, b.env);
+  assert.ok(t);
+  t.choose('play');
+  await live4(1000);
+  cloud.st.calls = 0;
+  return { cloud, time, net, live4, a: { ...a, s }, b: { ...b, s: t }, make };
+}
+
+test('второе устройство: сохранили на телефоне — планшет берёт новое сам; свой же звонок лишних вопросов не вызывает', async () => {
+  const { cloud, live4, a, b } = await pair();
+  hit(a.s, 4);
+  await live4(PUSH_MS + 500);
+  assert.deepEqual([hp(a.s), hp(b.s), b.st.shown, a.st.shown], [7, 7, 1, 0]);
+  assert.equal(cloud.st.calls, 2, 'сохранить и забрать');
+  assert.deepEqual([b.s.status().server, readLocal(b.env.kv, b.s.id)?.hero.state.hp.cur, b.s.ver() === a.s.ver()], ['same', 7, true]);
+  // пересел на планшет
+  hit(b.s, 1);
+  await live4(PUSH_MS + 500);
+  assert.deepEqual([hp(a.s), a.st.shown], [6, 1]);
+  assert.equal(cloud.history.filter((h) => h.why === 'conflict').length, 0);
+});
+
+test('второе устройство: под броском, пальцем или вопросом герой не меняется — ждёт, пока лист спокоен', async () => {
+  const { live4, a, b } = await pair();
+  b.st.calm = false;
+  hit(a.s, 4);
+  await live4(PUSH_MS + 20_000);
+  assert.deepEqual([hp(b.s), b.st.shown], [11, 0]);
+  hit(a.s, 1);
+  await live4(PUSH_MS + 500);
+  b.st.calm = true;
+  await live4(1000);
+  assert.deepEqual([hp(b.s), b.st.shown], [6, 1], 'сразу самое новое');
+});
+
+test('второе устройство: пока ждали, на нём сыграли — остаётся то, где играют, прежнее уходит в историю', async () => {
+  const { cloud, live4, a, b } = await pair();
+  b.st.calm = false;
+  hit(a.s, 4);
+  await live4(PUSH_MS + 500);
+  hit(b.s, 9);
+  b.st.calm = true;
+  await live4(PUSH_MS + 1000);
+  assert.deepEqual([hp(a.s), hp(b.s), cloud.rows.get(a.s.id)?.data.state.hp.cur], [2, 2, 2]);
+  assert.deepEqual(cloud.history.filter((h) => h.why === 'conflict').map((h) => h.data.state.hp.cur), [7]);
+});
+
+test('второе устройство: в просмотре — видит новое, если сам ничего не нажимал; своё в просмотре не затирается', async () => {
+  const { live4, a, b } = await pair();
+  b.s.choose('view');
+  hit(a.s, 1);
+  await live4(PUSH_MS + 500);
+  assert.equal(hp(b.s), 10);
+  hit(b.s, 5);
+  hit(a.s, 1);
+  await live4(PUSH_MS + 500);
+  assert.equal(hp(b.s), 5, 'на экране то, что пробует');
+  b.s.choose('play');
+  assert.equal(hp(b.s), 9, 'а играет с настоящим');
+});
+
+test('второе устройство: свёрнуто — молчит, вернулись — берёт новое; удалённый герой отсюда не воскресает', async () => {
+  const { cloud, live4, a, b } = await pair();
+  b.live.rest();
+  b.s.rest();
+  hit(a.s, 4);
+  await live4(PUSH_MS + 500);
+  assert.equal(cloud.st.calls, 1);
+  await b.s.wake();
+  b.live.wake();
+  await live4(500);
+  assert.equal(hp(b.s), 7);
+  a.s.close();
+  await deleteHero(a.s.id, a.env);
+  b.live.wake();
+  await live4(PUSH_MS * 2);
+  assert.equal(cloud.rows.has(b.s.id), false);
+  assert.equal(hp(b.s), 7);
+});
+
+test('канала нет: сверяет героя раз в минуту; сервер прежнего вида (без канала) — только при открытии', async () => {
+  const { cloud, net, live4, a, b } = await pair();
+  net.down = true;
+  net.cut();
+  hit(a.s, 4);
+  await live4(PUSH_MS + 60_000);
+  assert.equal(hp(b.s), 7);
+  // прежний сервер
+  const old = memCloud();
+  const { save, load } = old.api;
+  old.api.save = async (...x) => { const r = await save(...x); if (r.ok) delete r.ch; return r; };
+  old.api.load = async (id) => { const r = await load(id); if (r.ok && r.found) delete r.ch; return r; };
+  const time = manualTime();
+  const live = makeLive({ Socket: fakeSockets().Socket, setTimer: time.setTimer, clearTimer: time.clearTimer, now: time.now });
+  const s = createHero(heroA(), { ...device(old, time), live });
+  await s.ready;
+  const n = old.st.calls;
+  for (let i = 0; i < 300; i++) time.tick(1000);
+  live.wake();
+  await calmly();
+  assert.equal(old.st.calls, n);
+  assert.ok(cloud.st.calls < 12);
+});
+
+test('при открытии сети не было: спрашивает сервер сам, как появится, и берёт новее', async () => {
+  const { cloud, live4, a, b, time } = await pair();
+  b.s.close();
+  b.live.stop();
+  hit(a.s, 4);
+  await live4(PUSH_MS + 100);
+  cloud.st.online = false;
+  let shown = 0;
+  const s = await openHero(b.s.id, { ...b.env, live: undefined, onChange: () => { shown++; } });
+  assert.ok(s);
+  await s.ready;
+  assert.equal(hp(s), 11);
+  cloud.st.online = true;
+  time.tick(5000);
+  await calmly();
+  assert.deepEqual([hp(s), shown], [7, 1]);
+});
+
+test('версия карточки: растёт с каждым шагом, переживает закрытие, после сохранения больше прежней', async () => {
+  const cloud = memCloud(), d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  const seen = [s.ver()];
+  cloud.st.online = false;
+  for (let i = 0; i < 3; i++) { hit(s, 1); seen.push(s.ver()); }
+  s.close();
+  const again = await openHero(s.id, d);
+  assert.ok(again);
+  assert.equal(again.ver(), seen.at(-1));
+  again.choose('play');
+  hit(again, 1);
+  seen.push(again.ver());
+  cloud.st.online = true;
+  await again.flush();
+  seen.push(again.ver());
+  assert.deepEqual(seen, [...seen].sort((x, y) => x - y));
+  assert.equal(new Set(seen).size, seen.length);
 });

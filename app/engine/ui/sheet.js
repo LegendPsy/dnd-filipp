@@ -231,7 +231,7 @@ export function mountSheet(root, opts) {
   /** @type {ReturnType<typeof mountRoll2> | null} */
   let roll2 = null;
   addEventListener('pointerdown', () => { finger = true; }, true);
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; }, true);
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
   const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
@@ -263,6 +263,10 @@ export function mountSheet(root, opts) {
   let surgeOf = null;
   const castKey = (/** @type {any} */ c) => `${c.t}:${c.spell || c.id || ''}`;
   let finger = false;
+  let lifted = -1000;
+  /** Палец на экране или только что поднят: само нажатие (click) приходит чуть позже. */
+  const touched = () => finger || performance.now() - lifted < 80;
+  const typing = () => /^(INPUT|TEXTAREA)$/.test(app.isConnected ? document.activeElement?.tagName || '' : '');
   const surgeWatch = () => {
     if (!surgeOf) return;
     const w = surgeOf;
@@ -665,7 +669,8 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party, {
     journal: () => j,
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
-    busy: () => !!roll2?.isOpen || finger || /^(INPUT|TEXTAREA)$/.test(app.isConnected ? document.activeElement?.tagName || '' : ''),
+    busy: () => !!roll2?.isOpen || finger || typing(),
+    touched,
     adopt(j2, cmds) {
       const before = { hero: j.hero, sheet };
       j = j2;
@@ -832,6 +837,7 @@ export function mountSheet(root, opts) {
     level?.refresh();
     fx?.after();
     drawer.relight();
+    party.eyes();
   }
 
   /** «Герои»: на главную и удаление героя (удаляет только второе нажатие). */
@@ -1263,6 +1269,30 @@ export function mountSheet(root, opts) {
     return r;
   }
 
+  /**
+   * Можно ли сейчас сменить героя целиком (играли на втором устройстве): нет броска, вопроса, начатого применения или уровня,
+   * пальца на экране и набранных букв. Открытая для чтения карточка или шторка не мешает: она останется.
+   */
+  const calm = () => !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
+
+  /** Героя сменили с другого устройства: та же вкладка, тот же лист, новые числа. @param {import('../core/journal.js').Journal} j2 */
+  function swap(j2) {
+    if (j2.hero === j.hero) return;
+    j = j2;
+    // прошлые шаги и кубики на столе были у прежнего героя
+    steps = [];
+    pending = null;
+    memo = null;
+    sess = null;
+    useRun = null;
+    usedCard = false;
+    sheet = derive(j.hero, rules);
+    if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
+    party.touch();
+    magic.refresh();
+    draw();
+  }
+
   /** Шестерёнка «Настройки» в старой шапке страницы (вкладкам без общей шапки героя). */
   function gearBtn() {
     const b = document.createElement('button');
@@ -1276,7 +1306,7 @@ export function mountSheet(root, opts) {
 
   draw();
   party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
-  return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
+  return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 
 /**

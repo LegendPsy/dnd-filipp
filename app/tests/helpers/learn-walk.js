@@ -105,7 +105,7 @@ async function measure() {
     covered = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5]].every(([a, b]) => { const e = document.elementFromPoint(r.x + r.width * a, r.y + r.height * b); return !e || !(t.contains(e) || e.contains(t)); });
   }
   const d = /** @type {HTMLElement | null} */ (document.querySelector('.learn'))?.dataset;
-  return { step: Number(d?.step || 0) + (d?.own ? 0.5 : 0), covered, target: t ? [t.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height].map(Math.round)) : null, point: on('.learn-point'), ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
+  return { step: Number(d?.step || 0) + (d?.own ? 0.5 : 0), covered, target: t ? [/** @type {any} */ (window).LEARN.sign || t.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height].map(Math.round)) : null, point: on('.learn-point'), ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
 }
 
 /** Чем ещё можно ответить на этот шаг: место, которое видно и ничем не закрыто (в странице). */

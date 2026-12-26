@@ -25,6 +25,15 @@ export const tile = (n) => () => {
 };
 /** Знаки на плитке: круг, чем платят, концентрация, владение. Шаг о знаке (Step.sign) обводит плитку, а стрелку ставит точно к нему. */
 export const LVL = '.tk-lvl', PAY = '.ft-res', KEEP = '.ft-conc', PROF = '.prof';
+/** Ячейки на листе и столбик одного круга. */
+export const SLOTS = '.tk-slots';
+/** @param {string} n римская цифра круга */
+export const col = (n) => () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.tk-slots .tk-slot')]).find((e) => shown(e) && wordsOf(e) === n) || null;
+/** Поле «Боя» целиком и его монета. @param {'action'|'bonus'|'reaction'} k */
+export const field = (k) => `.ft-field.is-${k}`;
+export const COIN = '.ft-fcoin';
+/** Место вокруг: поле плитки, строка числа. @param {() => Element | null} f @param {string} sel */
+export const around = (f, sel) => () => f()?.closest(sel) || null;
 const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
 /** Кнопка верхнего окна по словам. @param {string} words */
 export const btnOf = (words) => () => {

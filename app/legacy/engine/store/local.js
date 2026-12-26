@@ -28,6 +28,7 @@ export function readLocal(kv, id) {
         rev: Number.isInteger(rec.rev) ? rec.rev : 0,
         dirty: main ? !!rec.dirty : true,
         at: Number(rec.at) || 0,
+        ...(Number.isInteger(rec.steps) ? { steps: rec.steps } : {}),
         ...(rec.box && Array.isArray(rec.box.wait) && Array.isArray(rec.box.led) ? { box: rec.box } : {}),
         ...(Number.isInteger(rec.num) ? { num: rec.num } : {}),
         ...(Array.isArray(rec.nums) ? { nums: rec.nums } : {}),

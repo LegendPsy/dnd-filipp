@@ -7,6 +7,9 @@ import { makeRetry } from './retry.js';
 import { journal as startJournal } from '../core/journal.js';
 export const PUSH_MS = 2500;
 export const PLAY_MS = 3 * 60 * 60 * 1000;
+export const CALM_MS = 400;
+export const ASK_MS = 60000;
+const STEPS = 1000000;
 export const MODE_KEY = {
     play: (id) => 'app-play:' + id,
     tab: (id) => 'app-mode:' + id,
@@ -41,7 +44,7 @@ export async function openHero(id, env) {
             return null;
         const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
         const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
-            from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, readonly: !!up.newer, mode: readMode(env, id),
+            from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id),
         }, env);
         return s;
     }
@@ -54,7 +57,7 @@ export async function openHero(id, env) {
     if (up.bad)
         return null;
     return makeSession(id, startJournal(up.hero), {
-        from: 'server', rev: r.rev, dirty: false, readonly: !!up.newer, mode: readMode(env, id), fresh: true,
+        from: 'server', rev: r.rev, dirty: false, readonly: !!up.newer, mode: readMode(env, id), fresh: true, ch: r.ch,
     }, env);
 }
 function readMode(env, id) {
@@ -90,19 +93,22 @@ function put(kv, k, v) {
 }
 const now = (env) => (env.now ? env.now() : Date.now());
 function makeSession(id, j0, o, env) {
-    var _a, _b;
+    var _a, _b, _c, _d, _e;
     const setT = (_a = env.setTimer) !== null && _a !== void 0 ? _a : ((fn, ms) => setTimeout(fn, ms));
     const clrT = (_b = env.clearTimer) !== null && _b !== void 0 ? _b : ((t) => clearTimeout(t));
     const cloud = env.cloud && cloudId(id) ? env.cloud : null;
-    let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box };
+    let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: (_c = o.steps) !== null && _c !== void 0 ? _c : (o.dirty ? 1 : 0) };
     let onPhone = true;
     let refused = false;
     let seq = 0;
     let timer = null;
     let pushing = null;
     let again = false;
-    let closed = false;
-    const retry = makeRetry({ run: () => void flush(), setTimer: setT, clearTimer: clrT });
+    let closed = false, awake = true;
+    let heard = 0, unsure = false;
+    let meeting = null;
+    let ch = o.ch || '';
+    const retry = makeRetry({ run: () => { void flush(); void meet(); }, setTimer: setT, clearTimer: clrT });
     const s = ({
         id,
         journal: j0,
@@ -115,12 +121,19 @@ function makeSession(id, j0, o, env) {
         choose,
         box: () => saved.box,
         flush,
-        rest: () => retry.rest(),
+        rest() {
+            awake = false;
+            retry.rest();
+        },
         wake() {
+            awake = true;
             retry.wake();
-            return flush();
+            const sent = flush();
+            void meet();
+            return sent;
         },
         status,
+        ver: () => saved.rev * STEPS + Math.min(saved.steps, STEPS - 1),
         link: (base) => `${base}?h=${id}`,
         close() {
             closed = true;
@@ -134,6 +147,21 @@ function makeSession(id, j0, o, env) {
         writeSaved();
     if (o.mode === 'play' && !o.readonly)
         rememberPlay();
+    if (cloud && !o.readonly) {
+        (_d = env.live) === null || _d === void 0 ? void 0 : _d.on('hero', {
+            news(v) {
+                if (!ch)
+                    return;
+                if (v === null)
+                    unsure = true;
+                else
+                    heard = Math.max(heard, v);
+                void meet();
+            },
+            poll: () => (ch ? ASK_MS : 0),
+        });
+        (_e = env.live) === null || _e === void 0 ? void 0 : _e.tune('hero', ch);
+    }
     s.ready = cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
     function commit(j, box) {
         if (s.mode !== 'play' || s.readonly) {
@@ -145,7 +173,8 @@ function makeSession(id, j0, o, env) {
         }
         const was = saved, had = onPhone;
         const moved = j.hero !== saved.journal.hero;
-        saved = { ...saved, journal: j, dirty: saved.dirty || moved || !box, ...(box ? { box } : {}) };
+        const step = moved || !box;
+        saved = { ...saved, journal: j, dirty: saved.dirty || step, steps: saved.steps + (step ? 1 : 0), ...(box ? { box } : {}) };
         if (!writeSaved() && box) {
             onPhone = had;
             saved = was;
@@ -185,7 +214,7 @@ function makeSession(id, j0, o, env) {
         seq++;
         const { hero, past, num, nums } = saved.journal;
         onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
-            ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
+            ...(saved.steps ? { steps: saved.steps } : {}), ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
         return onPhone;
     }
     function missed(r) {
@@ -221,7 +250,7 @@ function makeSession(id, j0, o, env) {
         pushing = (async () => {
             do {
                 again = false;
-                const mine = seq;
+                const mine = seq, sent = saved.steps;
                 const r = await cloud.save(id, saved.journal.hero, saved.rev);
                 if (!r.ok) {
                     if (!closed)
@@ -230,8 +259,9 @@ function makeSession(id, j0, o, env) {
                 }
                 retry.ok();
                 refused = false;
-                saved = { ...saved, rev: r.rev, dirty: seq !== mine };
+                saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
                 writeSaved();
+                tuned(r.ch);
                 if (seq - 1 !== mine)
                     again = true;
             } while (again && saved.dirty && !closed);
@@ -240,17 +270,26 @@ function makeSession(id, j0, o, env) {
         });
         return pushing;
     }
-    async function meetServer() {
+    function tuned(to) {
         var _a;
+        if (!to || closed)
+            return;
+        ch = to;
+        (_a = env.live) === null || _a === void 0 ? void 0 : _a.tune('hero', ch);
+    }
+    async function meetServer() {
         if (!cloud)
             return;
-        const r = await cloud.load(id);
+        const r = await cloud.load(id, { rev: saved.rev, hero: saved.journal.hero });
         if (!r.ok) {
-            if (saved.dirty && !closed)
+            unsure = !r.firm;
+            if ((saved.dirty || unsure) && !closed)
                 missed({ ...r, firm: false });
             return;
         }
-        if (!r.found || r.rev <= saved.rev) {
+        if (r.found)
+            tuned(r.ch);
+        if (!r.found || r.same || r.rev <= saved.rev) {
             if (!r.found)
                 saved = { ...saved, rev: 0, dirty: true };
             if (saved.dirty)
@@ -261,6 +300,59 @@ function makeSession(id, j0, o, env) {
             await flush();
             return;
         }
+        if (env.calm && !env.calm()) {
+            unsure = true;
+            void meet();
+        }
+        else
+            arrive(r);
+    }
+    function meet() {
+        meeting !== null && meeting !== void 0 ? meeting : (meeting = (async () => {
+            while (cloud && !closed && awake && !s.readonly) {
+                if (pushing)
+                    await pushing;
+                if (!unsure && heard <= saved.rev)
+                    return;
+                if (saved.dirty) {
+                    heard = 0;
+                    unsure = false;
+                    await flush();
+                    continue;
+                }
+                if (env.calm && !env.calm()) {
+                    await new Promise((ok) => setT(() => ok(0), CALM_MS));
+                    continue;
+                }
+                const mine = seq;
+                heard = 0;
+                unsure = false;
+                const r = await cloud.load(id, { rev: saved.rev, hero: saved.journal.hero });
+                if (closed)
+                    return;
+                if (!r.ok) {
+                    unsure = !r.firm;
+                    if (unsure)
+                        retry.fail();
+                    return;
+                }
+                if (!saved.dirty)
+                    retry.ok();
+                if (!r.found || r.same || r.rev <= saved.rev)
+                    continue;
+                tuned(r.ch);
+                if (seq !== mine || (env.calm && !env.calm()))
+                    unsure = true;
+                else
+                    arrive(r);
+            }
+        })().finally(() => {
+            meeting = null;
+        }));
+        return meeting;
+    }
+    function arrive(r) {
+        var _a;
         const up = upgrade(r.hero);
         if (up.bad)
             return;
@@ -271,7 +363,7 @@ function makeSession(id, j0, o, env) {
         const box = saved.box ? { ...saved.box, led: [] } : undefined;
         const fresh = { ...startJournal(up.hero), ...((box === null || box === void 0 ? void 0 : box.num) ? { num: box.num, nums: [] } : {}) };
         const shown = s.journal === saved.journal;
-        saved = { journal: fresh, rev: r.rev, dirty: false, box };
+        saved = { journal: fresh, rev: r.rev, dirty: false, box, steps: 0 };
         if (!up.newer)
             writeSaved();
         if (shown)
@@ -303,12 +395,18 @@ export function bindPage(s, win) {
         if (doc.visibilityState !== 'hidden')
             s.wake();
     };
+    const back = (e) => {
+        if (e.persisted)
+            net();
+    };
     doc.addEventListener('visibilitychange', seen);
     win.addEventListener('pagehide', go);
+    win.addEventListener('pageshow', back);
     win.addEventListener('online', net);
     return () => {
         doc.removeEventListener('visibilitychange', seen);
         win.removeEventListener('pagehide', go);
+        win.removeEventListener('pageshow', back);
         win.removeEventListener('online', net);
     };
 }

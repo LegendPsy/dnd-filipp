@@ -9,6 +9,7 @@ import { createHero, openHero, bindPage } from '../store/session.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
+import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { makeLearn } from './learn/host.js';
@@ -53,12 +54,22 @@ export function openMake(root) {
  */
 export async function openSheet(root, id) {
   const rules = makeRules(rules2014());
-  // пока идёт урок, лист игрока не показываем: он вернётся на место сам
-  const env = envOf(() => { if (s && !learn.busy) show(); });
+  /** Сервер звонит «есть новое»: одна связь на открытого героя, в ней линии партии (ui/party.js) и героя (session.js). */
+  const live = makeLive();
+  /** Открытый лист; null — на экране вопрос «Играю или смотрю». @type {ReturnType<typeof mountSheet> | null} */
+  let sheet = null;
+  // героя сменило второе устройство. Пока идёт урок, лист игрока не показываем: он вернётся на место сам
+  const env = Object.assign(envOf(() => {
+    if (!s || !sheet || learn.busy) return;
+    if (s.readonly) show(); // герой из более новой версии приложения: лист открывается заново, только смотреть
+    else sheet.swap(s.journal);
+  }), { live, calm: () => learn.busy || !sheet || sheet.calm() });
   const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   const s = await openHero(id, env);
   if (!s) return false;
   bindPage(s, window);
+  bindPage(live, window);
+  if (document.visibilityState === 'hidden') live.rest();
   const api = makeParty();
   /** Очередь действий с общим партии: одна на героя, лист может открываться заново (урок, новее с сервера). @type {ReturnType<typeof makePost> | null} */
   let post = null;
@@ -78,11 +89,11 @@ export async function openSheet(root, id) {
   function show(tab) {
     if (!s) return null;
     const { hero, num } = s.journal;
-    return mountSheet(root, {
+    sheet = mountSheet(root, {
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
       hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab ? { tab } : {}), onStep: (j) => { s.commit(j); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
-      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage },
+      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
       save: {
         id: s.id,
@@ -95,6 +106,7 @@ export async function openSheet(root, id) {
         s.flush().catch(() => {}).finally(() => location.assign(location.pathname));
       },
     });
+    return sheet;
   }
 
   if (s.mode === null && !s.readonly) {

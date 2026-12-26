@@ -6,7 +6,7 @@
 import { el, say } from './tabs/parts.js';
 import { stepBtn } from './kit.js';
 import { roman } from './words.js';
-import { resPipsEl } from './res.js';
+import { resPipsEl, slotRow } from './res.js';
 import { modeSwitch } from './modes.js';
 import { partHead } from './heads.js';
 import { stepRow } from './fields.js';
@@ -17,7 +17,8 @@ import { stepRow } from './fields.js';
  * @property {string} id чей значок: ключ в sheet.res, 'slot' — ячейки, 'hd8' — кости хитов, 'insp' — вдохновение
  * @property {number} left @property {number} max
  * @property {any} [src] откуда запас (sheet.res[id].src)
- * @property {string} [label] слово перед значками («II круг»)
+ * @property {string} [label] чьё это, для чтения с экрана («II круг»)
+ * @property {number} [lvl] круг ячеек: стоит знаком перед ними
  * @property {string} [none] слово вместо значков, когда запас пуст («нет»)
  * @property {(used: number) => any} send команда ядру: сколько теперь потрачено
  */
@@ -44,8 +45,7 @@ export function fixPart(ctx, box, list, again) {
     };
     const aria = (/** @type {string} */ t) => (x.label ? `${x.label}: ${t}` : t[0].toUpperCase() + t.slice(1));
     const mid = el('span', 'fx-mid');
-    if (x.label) mid.append(el('b', '', x.label));
-    mid.append(x.none && !x.left ? el('b', '', x.none) : resPipsEl(x.id, { left: x.left, max: x.max, src: x.src }));
+    mid.append(x.lvl ? slotRow(x.lvl, x) : x.none && !x.left ? el('b', '', x.none) : resPipsEl(x.id, { left: x.left, max: x.max, src: x.src }));
     box.append(stepRow([
       stepBtn(-1, () => go(used + 1), { off: x.left <= 0, say: aria('потратить одну') }),
       stepBtn(1, () => go(used - 1), { off: used <= 0, say: aria('вернуть одну') }),
@@ -75,7 +75,7 @@ export function slotsSheet(ctx) {
   const fix = [];
   for (const sl of ctx.sheet.slots || []) {
     const max = sl.max + (sl.extra || 0);
-    if (max) fix.push({ id: 'slot', label: `${roman(sl.lvl)} круг`, left: sl.left, max, send: (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }) });
+    if (max) fix.push({ id: 'slot', lvl: sl.lvl, label: `${roman(sl.lvl)} круг`, left: sl.left, max, send: (used) => ctx.play({ t: 'slot.set', lvl: sl.lvl, used }) });
   }
   stockWindow(ctx, {
     title: 'Ячейки заклинаний', sub: 'вернутся после долгого отдыха',
