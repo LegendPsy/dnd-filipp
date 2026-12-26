@@ -36,12 +36,12 @@ html:root { --leave: .22s; }
 }
 
 /* ── экран под карточкой: в её тени, но виден; нажатая плитка остаётся на свету ── */
-html:root .drawer-dim { background: rgba(8, 6, 12, .5); transition-duration: .16s; }
+html:root .drawer-dim { background: rgba(var(--s-night-13), .5); transition-duration: .16s; }
 html:root .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--leave); transition-timing-function: linear; }
 html:root .drawer-layer.has-spot .drawer-dim { background: none; }
 html:root .card-spot {
   position: absolute; pointer-events: none; border-radius: 12px;
-  box-shadow: 0 0 0 200vmax rgba(8, 6, 12, .5); outline: 1.5px solid rgba(243, 217, 164, .8); outline-offset: 0;
+  box-shadow: 0 0 0 200vmax rgba(var(--g-night-13), .5); outline: 1.5px solid rgba(var(--l-gold), .8); outline-offset: 0;
   opacity: 0; transition: opacity var(--leave) linear; /* уход: тень сходит за то же время, что смыкается карточка */
 }
 html:root .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
@@ -51,7 +51,7 @@ html:root .drawer, html:root .dghost {
   left: var(--cx, 8px); right: auto; width: var(--cw, calc(100% - 16px));
   border: var(--frame-strong); border-radius: 18px;
   padding: 12px 14px;
-  box-shadow: 0 16px 38px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(243, 217, 164, .16);
+  box-shadow: 0 16px 38px rgba(var(--g-black), .6), inset 0 1px 0 rgba(var(--l-gold), .16);
   transform: none; transform-origin: var(--ax, 50%) 50%;
   transition: none; /* движется только выход из-под плитки (.is-in); уход — створки (.is-out) */
 }
@@ -79,7 +79,7 @@ html:root .drawer.drawer.is-out[data-side='up'] { clip-path: inset(-60px -60px 0
 html:root .drawer.drawer.is-out[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
 html:root .drawer.drawer.is-out::after {
   content: ''; position: absolute; left: -1px; right: -1px; top: -1px; bottom: -1px; z-index: 5;
-  border: var(--frame-strong); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(243, 217, 164, .16); pointer-events: none;
+  border: var(--frame-strong); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(var(--l-gold), .16); pointer-events: none;
   animation: card-shut-rim var(--leave) linear forwards;
 }
 /* страницы под верхней не видны: стопки нет */
@@ -139,11 +139,11 @@ html:root .tk-facts > .fact.is-long > dd { font: 400 14px/1.4 var(--f-text); }
 
 /* слова с объяснением в тексте карточки: одно тихое подчёркивание вместо двойных и пунктирных разного цвета */
 html:root :is(.drawer, .dghost) :is(.mk-desc, .mk-r) {
-  text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: rgba(239, 231, 216, .4); text-underline-offset: .24em;
+  text-decoration: underline dotted; text-decoration-thickness: 1px; text-decoration-color: rgba(var(--l-ink), .4); text-underline-offset: .24em;
 }
 
 /* «Использовать» в карточке: стеклянная, цвет «нефрит» выбран Алексеем 2026-12-23. Ширина — общая, kit.css */
-html:root :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(214, 255, 236, .34); border-radius: 0; min-height: 18px; }
+html:root :is(.drawer, .dghost) .go.use-btn .use-btn-mark { background: none; padding: 0 0 0 10px; border-left: 1px solid rgba(var(--l-green-97), .34); border-radius: 0; min-height: 18px; }
 
 /* ══ ЗНАКИ ПЛИТКИ В ОПИСАНИИ (Алексей 2026-12-23: «если на плитке есть значок… в описании должно быть тоже упоминание
    этого значка с разъяснением… как с той же концентрацией. И так везде»). Строка под шапкой: тот же знак, что на
@@ -232,8 +232,8 @@ html:root .app-notice[data-at].is-off .app-notice-card::after {
 /* ── подсказка у слова (hint.js) ── */
 html:root .card-hint {
   position: absolute; z-index: 44; box-sizing: border-box; width: max-content; max-width: min(304px, calc(100% - 20px));
-  padding: 10px 13px 11px; border: 1px solid var(--c-line-strong); border-radius: 14px; background: #2c2738; color: var(--c-ink);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .58);
+  padding: 10px 13px 11px; border: 1px solid var(--c-line-strong); border-radius: 14px; background: rgb(var(--s-night-29b)); color: var(--c-ink);
+  box-shadow: 0 10px 26px rgba(var(--g-black), .58);
   scroll-margin-top: var(--safe-t, 0px); /* hint.js читает отсюда верхнее безопасное поле числом */
   opacity: 0; transform: translateY(7px) scale(.95); transform-origin: var(--tx, 50%) 100%;
   transition: transform .15s cubic-bezier(.2, .8, .25, 1), opacity .1s linear;
@@ -245,19 +245,19 @@ html:root .card-hint-t { display: block; margin: 0 0 3px; font: 600 15px/1.2 var
 html:root .card-hint-x { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink); }
 html:root body .card-hint-more { margin: 2px -8px -11px; padding: 0 8px; }
 html:root .card-hint-tail {
-  position: absolute; left: calc(var(--tx, 50%) - 7px); bottom: -8px; width: 14px; height: 14px; background: #2c2738;
+  position: absolute; left: calc(var(--tx, 50%) - 7px); bottom: -8px; width: 14px; height: 14px; background: rgb(var(--s-night-29b));
   border: solid var(--c-line-strong); border-width: 0 1px 1px 0; transform: rotate(45deg); border-radius: 0 0 3px 0;
 }
 html:root .card-hint[data-side='down'] .card-hint-tail { bottom: auto; top: -8px; border-width: 1px 0 0 1px; border-radius: 3px 0 0 0; }
 /* слово, у которого открыта подсказка */
-html:root .is-hint-on { background: rgba(243, 217, 164, .2); box-shadow: 0 0 0 3px rgba(243, 217, 164, .2); border-radius: 4px; }
+html:root .is-hint-on { background: rgba(var(--s-gold), .2); box-shadow: 0 0 0 3px rgba(var(--l-gold), .2); border-radius: 4px; }
 
 /* ── конец схлопывания карточки (plop.js): щель стягивается в точку. Слой над карточкой, но под окном броска ── */
 html:root .card-plop { --t0: calc(var(--leave) - .012s); position: absolute; z-index: 23; width: 0; height: 0; pointer-events: none; }
 .card-plop i { position: absolute; display: block; }
 .card-plop-slit {
   left: calc(var(--w) / -2); top: -1px; width: var(--w); height: 2px; border-radius: 1px; opacity: 0;
-  background: linear-gradient(90deg, rgba(243, 217, 164, .5), #fff3d6 50%, rgba(243, 217, 164, .5));
+  background: var(--m-slit);
   animation: plop-slit .13s linear var(--t0) forwards;
 }
 @keyframes plop-slit {

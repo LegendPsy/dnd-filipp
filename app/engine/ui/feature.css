@@ -2,7 +2,7 @@
    Кнопки, половинки, плитки и поля — общие детали (kit.css, modes.css, picks.css), здесь только расстановка. */
 
 /* ── знак метки ── */
-.tk-mk-flag { display: inline-grid; flex: none; width: 13px; height: 13px; color: #ff9f86; vertical-align: -2px; }
+.tk-mk-flag { display: inline-grid; flex: none; width: 13px; height: 13px; color: rgb(var(--t-red-79d)); vertical-align: -2px; }
 .tk-mk-flag svg { display: block; width: 100%; height: 100%; }
 .mode-sw .tk-mk-flag { margin-right: 5px; }
 .mark-who { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; }
@@ -16,7 +16,7 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .pk-tray[data-place="act.ways"] { margin: 2px 0 10px; }
 
 /* ── ряд «было и станет» ── */
-.ft-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px 9px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(0, 0, 0, .2); }
+.ft-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px 9px; align-items: center; padding: 9px 12px; border-radius: 12px; background: rgba(var(--s-black), .2); }
 .ft-row[hidden], .ft-row-b[hidden] { display: none; }
 .ft-row-i { width: 26px; height: 26px; display: grid; place-items: center; }
 .ft-row-i > span, .ft-row-i svg { display: block; width: 100%; height: 100%; }
@@ -25,14 +25,14 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .ft-row-v { font: 400 16px/1.2 var(--f-text); color: var(--c-ink-soft); white-space: nowrap; }
 .ft-row-v small { font-size: inherit; }
 .ft-row-v b { font: 700 20px/1 var(--f-num); color: var(--c-ink); }
-.ft-row-b { grid-column: 1 / -1; display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(0, 0, 0, .45); }
+.ft-row-b { grid-column: 1 / -1; display: flex; height: 9px; border-radius: 5px; overflow: hidden; background: rgba(var(--s-black), .45); }
 .ft-row-b :is(u, s) { text-decoration: none; transition: width .16s; }
-.ft-row.is-hp .ft-row-i { color: #e58b80; }
-.ft-row.is-hp u { background: #d9675a; }
-.ft-row.is-hp s { background: #f6b9a8; }
-.ft-row.is-pool .ft-row-i { color: #f3d9a4; }
-.ft-row.is-pool u { background: #e6c27a; }
-.ft-row.is-pool s { background: repeating-linear-gradient(115deg, rgba(230, 194, 122, .45) 0 3px, transparent 3px 6px); }
+.ft-row.is-hp .ft-row-i { color: rgb(var(--t-red-73)); }
+.ft-row.is-hp u { background: rgb(var(--s-red-65)); }
+.ft-row.is-hp s { background: rgb(var(--s-red-84)); }
+.ft-row.is-pool .ft-row-i { color: rgb(var(--t-gold)); }
+.ft-row.is-pool u { background: rgb(var(--s-gold-83)); }
+.ft-row.is-pool s { background: var(--m-pool-spent); }
 
 /* ── наложение рук ── */
 .hands { display: grid; gap: 8px; margin-top: 8px; }
@@ -55,28 +55,28 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .vessel { display: grid; gap: 10px; margin-bottom: 10px; }
 .vessel-top { display: flex; gap: 12px; align-items: stretch; }
 .vessel-top .tk-facts { flex: 1; min-width: 0; margin: 0; grid-template-columns: minmax(0, 1fr); }
-.vessel-b { flex: none; width: 128px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 10px 6px 8px; border: 1px solid rgba(243, 217, 164, .28); border-radius: 14px; background: rgba(0, 0, 0, .22); color: var(--c-ink); }
+.vessel-b { flex: none; width: 128px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 10px 6px 8px; border: 1px solid rgba(var(--l-gold), .28); border-radius: 14px; background: rgba(var(--s-black), .22); color: var(--c-ink); }
 .vessel-b:disabled { opacity: 1; }
 .vessel-pic { width: 92px; height: 86px; overflow: visible; }
-.vessel-pic .b { fill: #4a4058; stroke: #cdb88c; stroke-width: 2; stroke-linejoin: round; }
-.vessel-pic .l { fill: none; stroke: #cdb88c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.vessel-pic .g { fill: #cdb88c; }
-.vessel-pic .f { fill: #6f6178; }
-.vessel-pic.is-lit .f { fill: #ffb45e; }
-.vessel-pic.is-lit .b { fill: #7a4c3c; }
+.vessel-pic .b { fill: rgb(var(--t-night-39)); stroke: rgb(var(--l-gold-79)); stroke-width: 2; stroke-linejoin: round; }
+.vessel-pic .l { fill: none; stroke: rgb(var(--l-gold-79)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vessel-pic .g { fill: rgb(var(--t-gold-79b)); }
+.vessel-pic .f { fill: rgb(var(--t-violet-51)); }
+.vessel-pic.is-lit .f { fill: rgb(var(--t-gold-82c)); }
+.vessel-pic.is-lit .b { fill: rgb(var(--t-red-47)); }
 .vessel-n { display: grid; justify-items: center; font: 600 14px/1.2 var(--f-text); }
 .vessel-n small { font: 400 12px/1.4 var(--f-text); color: var(--c-accent); }
 .vessel-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-.vessel-look { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1px solid rgba(239, 231, 216, .16); border-radius: 12px; background: none; color: var(--c-ink); font: 500 13px/1.2 var(--f-text); }
+.vessel-look { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border: 1px solid rgba(var(--l-ink), .16); border-radius: 12px; background: none; color: var(--c-ink); font: 500 13px/1.2 var(--f-text); }
 .vessel-look .vessel-pic { width: 46px; height: 43px; }
 .vessel-look.is-on { border-color: var(--c-accent); }
 .vessel .part-h { margin: 0; }
 .vessel-seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .vessel-seat { display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; min-height: 64px; padding: 0; border: 0; background: none; color: var(--c-ink-soft); font: 500 13px/1.2 var(--f-text); text-align: center; overflow-wrap: anywhere; }
-.vessel-seat .face { width: 44px; height: 44px; border: 1.5px dashed rgba(239, 231, 216, .3); background: none; }
+.vessel-seat .face { width: 44px; height: 44px; border: 1.5px dashed rgba(var(--l-ink), .3); background: none; }
 .vessel-seat small { font: 400 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .vessel-seat.is-on { color: var(--c-ink); }
-.vessel-seat.is-on .face { border: 1.5px solid var(--c-accent); background: #4a4058; color: #f3d9a4; }
+.vessel-seat.is-on .face { border: 1.5px solid var(--c-accent); background: rgb(var(--s-night-39)); color: rgb(var(--t-gold)); }
 .vessel-seat.is-out .face { border: 1.5px dashed var(--c-accent); background: none; }
 .vessel-seat.is-out small { color: var(--c-accent); font-weight: 600; }
 .vessel-add { display: flex; gap: 8px; align-items: center; }
@@ -90,12 +90,12 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .ps-dice.is-big .pip.rs.rs-ic { flex-basis: 32px; width: 32px; height: 32px; }
 .ps-dice.is-row { grid-column: 1 / -1; gap: 6px; }
 .ps-dice.is-row .pip.rs.rs-ic { flex-basis: 22px; width: 22px; height: 22px; }
-.ps-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(183, 154, 240, .4); border-radius: 10px; background: rgba(0, 0, 0, .26); color: var(--c-ink); }
+.ps-bar { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 10px; box-sizing: border-box; border: 1px solid rgba(var(--l-violet-74), .4); border-radius: 10px; background: rgba(var(--s-black), .26); color: var(--c-ink); }
 .ps-bar-n { font: 500 15px/1.1 var(--f-text); text-align: left; }
 .ps-bar .ps-dice { margin-left: auto; }
 .ps-bar-c { font: 700 16px/1 var(--f-num); }
 .ps-bar small { font: 400 13px/1 var(--f-text); color: var(--c-ink-soft); }
-.ps-bar-k { font: 600 14px/1 var(--f-text); color: #d9c8ff; }
+.ps-bar-k { font: 600 14px/1 var(--f-text); color: rgb(var(--t-violet-86)); }
 .ps-bar-g { font-size: 20px; line-height: 1; color: var(--c-ink-soft); }
 .ps-top { margin: 4px 0 6px; }
 .ps-left { margin: 10px 0 0; font: 400 15px/1.35 var(--f-text); text-align: center; color: var(--c-ink); }
@@ -107,17 +107,17 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .pw-note { margin: 0 0 8px; font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); text-align: center; }
 
 /* ── стихии ── */
-.el-fire { color: #ff9a62; } .el-water { color: #7fc4f2; } .el-air { color: #cfe6e4; } .el-earth { color: #c9a878; } .el-all { color: #e3d6b8; }
+.el-fire { color: rgb(var(--t-amber-78b)); } .el-water { color: rgb(var(--t-sky-79b)); } .el-air { color: rgb(var(--t-sky-91)); } .el-earth { color: rgb(var(--t-gold-75)); } .el-all { color: rgb(var(--t-sand-88)); }
 .el-out { display: grid; justify-items: center; gap: 2px; margin: 0 0 2px; text-align: center; }
 .el-out b { font: 700 22px/1.15 var(--f-num); color: var(--c-ink); }
 .el-out span { font: 400 14px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.el-line { display: block; height: 1px; margin: 2px 4px; background: rgba(239, 231, 216, .16); }
+.el-line { display: block; height: 1px; margin: 2px 4px; background: rgba(var(--s-ink), .16); }
 .ft-cls.is-lean > .el-line, .ft-cls.is-bare > .el-h { display: none; }
 
 /* ── полосы безделушек и астрального тела: та же деталь, свой цвет рамки ── */
 .ps-bar > .ps-bar-n + * { margin-left: auto; }
-.ps-bar.is-soul { border-color: rgba(243, 217, 164, .3); }
-.ps-bar.is-ast { border-color: rgba(143, 208, 255, .4); }
+.ps-bar.is-soul { border-color: rgba(var(--l-gold), .3); }
+.ps-bar.is-ast { border-color: rgba(var(--l-sky-83), .4); }
 
 /* ── безделушки души ── */
 .so-pips { display: flex; gap: 4px; }
@@ -125,18 +125,18 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .so-pips.is-row { grid-column: 1 / -1; gap: 6px; }
 .so-pips.is-row .pip.pip.pip { width: 22px; height: 22px; }
 .so-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 2px 0 10px; }
-:is(.so-it, .so-free, .fo-it) { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 76px; padding: 7px 5px; box-sizing: border-box; border: 1px solid rgba(239, 231, 216, .24); border-radius: 12px; background: rgba(0, 0, 0, .22); color: var(--c-ink); font: 500 13px/1.15 var(--f-text); text-align: center; overflow-wrap: anywhere; }
+:is(.so-it, .so-free, .fo-it) { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; min-height: 76px; padding: 7px 5px; box-sizing: border-box; border: 1px solid rgba(var(--l-ink), .24); border-radius: 12px; background: rgba(var(--s-black), .22); color: var(--c-ink); font: 500 13px/1.15 var(--f-text); text-align: center; overflow-wrap: anywhere; }
 :is(.so-it, .so-free) .pip.pip.pip { width: 28px; height: 28px; margin: 0; }
 .so-free { border-style: dashed; background: none; color: var(--c-ink-soft); font-weight: 400; }
 :is(.so-it, .so-free, .fo-it) > * { text-align: center; }
 :is(.so-it, .fo-it) b { font: 600 14px/1.15 var(--f-text); }
 :is(.so-it, .fo-it) small { font: 400 12px/1.25 var(--f-text); color: var(--c-ink-soft); }
-:is(.so-it, .fo-it).is-pick { border-color: var(--c-accent); background: rgba(243, 217, 164, .14); box-shadow: inset 0 0 0 1px var(--c-accent); }
+:is(.so-it, .fo-it).is-pick { border-color: var(--c-accent); background: rgba(var(--s-gold), .14); box-shadow: inset 0 0 0 1px var(--c-accent); }
 .so-it.is-deed { align-content: start; padding-top: 10px; }
 .so-it:disabled { opacity: .5; }
-.so-keep { display: grid; gap: 3px; padding: 9px 12px; border-radius: 12px; background: rgba(0, 0, 0, .2); font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
+.so-keep { display: grid; gap: 3px; padding: 9px 12px; border-radius: 12px; background: rgba(var(--s-black), .2); font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .so-keep b { font: 600 15px/1.25 var(--f-text); color: var(--c-ink); }
-.so-keep.is-on b { color: #a9dcc4; }
+.so-keep.is-on b { color: rgb(var(--t-green-85)); }
 .so-p { margin: 0 0 8px; font: 400 16px/1.4 var(--f-text); color: var(--c-ink); }
 .so-l { margin: 10px 0 6px; font: 500 15px/1.3 var(--f-text); color: var(--c-ink); }
 .so-when { margin: 0 0 4px; font: 500 14px/1.3 var(--f-text); color: var(--c-accent); }
@@ -147,32 +147,32 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 
 /* ── астральное тело ── */
 .as-st { font: 500 14px/1 var(--f-text); color: var(--c-ink-soft); }
-.as-st.is-on { color: #a9dcff; }
+.as-st.is-on { color: rgb(var(--t-sky-87)); }
 .as-mini { flex: none; width: 38px; height: 34px; margin-left: -4px; }
 .as-mini svg { display: block; width: 100%; height: 100%; }
 .as-pic { display: grid; justify-items: center; }
 .as-pic svg { width: 168px; height: 146px; }
 .as-fig * { stroke-linecap: round; stroke-linejoin: round; }
 .as-halo { fill: none; stroke: none; }
-.is-wake .as-halo { fill: rgba(143, 208, 255, .13); stroke: rgba(190, 228, 255, .55); stroke-width: 1; }
-.as-man { fill: #5b5067; stroke: #91839f; stroke-width: 1.2; }
-.as-arm { fill: none; stroke: #7d7288; stroke-width: 1.3; opacity: .45; }
-:is(.as-body, .as-face) { fill: none; stroke: #7d7288; stroke-width: 1.2; opacity: .35; }
-.as-fig .is-go { opacity: 1; stroke: #a9dcff; stroke-dasharray: 3 3; }
+.is-wake .as-halo { fill: rgba(var(--t-sky-83), .13); stroke: rgba(var(--l-sky-90), .55); stroke-width: 1; }
+.as-man { fill: rgb(var(--t-violet-45)); stroke: rgb(var(--l-violet-63)); stroke-width: 1.2; }
+.as-arm { fill: none; stroke: rgb(var(--l-violet-57)); stroke-width: 1.3; opacity: .45; }
+:is(.as-body, .as-face) { fill: none; stroke: rgb(var(--l-violet-57)); stroke-width: 1.2; opacity: .35; }
+.as-fig .is-go { opacity: 1; stroke: rgb(var(--l-sky-87)); stroke-dasharray: 3 3; }
 .as-arm.is-go { stroke-width: 2; }
-.as-arm.is-on { opacity: 1; stroke: #7cc4f7; stroke-width: 6.5; }
-.as-arm.is-on .h { stroke-width: 3; stroke: #c8e9ff; }
-.as-body.is-on { opacity: 1; fill: rgba(124, 196, 247, .6); stroke: #c8e9ff; }
-.as-face.is-on { opacity: 1; fill: #7cc4f7; stroke: #d9f0ff; }
-.as-face.is-on .l { stroke: #1c3350; stroke-width: 2; }
+.as-arm.is-on { opacity: 1; stroke: rgb(var(--l-sky-79)); stroke-width: 6.5; }
+.as-arm.is-on .h { stroke-width: 3; stroke: rgb(var(--l-sky-92)); }
+.as-body.is-on { opacity: 1; fill: rgba(var(--t-sky-79), .6); stroke: rgb(var(--l-sky-92)); }
+.as-face.is-on { opacity: 1; fill: rgb(var(--t-sky-79)); stroke: rgb(var(--l-sky-94)); }
+.as-face.is-on .l { stroke: rgb(var(--l-deep-32)); stroke-width: 2; }
 .as-rows { display: grid; gap: 7px; margin: 6px 0 4px; }
-.as-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 8px 12px; box-sizing: border-box; border: 1px solid rgba(239, 231, 216, .2); border-radius: 12px; background: rgba(0, 0, 0, .2); text-align: left; color: var(--c-ink); }
+.as-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 8px 12px; box-sizing: border-box; border: 1px solid rgba(var(--l-ink), .2); border-radius: 12px; background: rgba(var(--s-black), .2); text-align: left; color: var(--c-ink); }
 .as-row > b { font: 600 16px/1.25 var(--f-text); }
 .as-row > small { font: 400 13px/1.5 var(--f-text); color: var(--c-ink-soft); }
 .as-row > span { grid-column: 1 / -1; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
-.as-row.is-go { border-color: #a9dcff; border-style: dashed; }
-.as-row.is-on { border-color: #7cc4f7; background: rgba(124, 196, 247, .13); }
-:is(.as-row.is-on > small, .as-row.is-go > b) { color: #a9dcff; }
+.as-row.is-go { border-color: rgb(var(--l-sky-87)); border-style: dashed; }
+.as-row.is-on { border-color: rgb(var(--l-sky-79)); background: rgba(var(--s-sky-79), .13); }
+:is(.as-row.is-on > small, .as-row.is-go > b) { color: rgb(var(--t-sky-87)); }
 .as-row.is-on > span { color: var(--c-ink); }
 .as-do { grid-column: 1 / -1; display: grid; gap: 8px; margin: 8px 0 2px; }
 .as-spot > .ft-card { width: calc((100% - 8px) / 2); }
@@ -180,25 +180,25 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .pw-at[hidden] { display: none; }
 
 /* ── враги и земли следопыта ── */
-.fo-it > svg { width: 30px; height: 30px; color: #e0bd84; }
-.fo-it > svg.ln { color: #a5cfa8; }
+.fo-it > svg { width: 30px; height: 30px; color: rgb(var(--t-gold-82)); }
+.fo-it > svg.ln { color: rgb(var(--t-green-81)); }
 .fo-next { margin-top: 10px; }
 .k-rolls.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 64px; padding-block: 5px; }
-.fo-out .num-s { color: #a9dcc4; }
+.fo-out .num-s { color: rgb(var(--t-green-85)); }
 
 /* ── магическая защита: второе сердце в шапке и ряды урона ── */
 .ward-rows { display: grid; gap: 6px; margin: 8px 0; }
 .ward-pic { display: block; width: 26px; height: 26px; }
 .ward-pic svg { width: 100%; height: 100%; display: block; }
-.ward-pic .b { fill: rgba(120, 175, 225, .16); }
-.ward-pic .f { fill: #7fb4e4; }
-.ward-pic .l { fill: none; stroke: #b9dcf8; stroke-width: 1; }
-.ward-pic.is-hp .b { fill: rgba(231, 162, 154, .2); }
-.ward-pic.is-hp .f { fill: #e7a29a; }
+.ward-pic .b { fill: rgba(var(--t-sky-74), .16); }
+.ward-pic .f { fill: rgb(var(--t-sky-75)); }
+.ward-pic .l { fill: none; stroke: rgb(var(--l-sky-88)); stroke-width: 1; }
+.ward-pic.is-hp .b { fill: rgba(var(--t-red-78), .2); }
+.ward-pic.is-hp .f { fill: rgb(var(--t-red-78)); }
 .ward-pic.is-hp .l { stroke: none; }
-.ft-row.is-ward u { background: #7fb4e4; }
-.ft-row.is-ward s { background: rgba(185, 220, 248, .5); }
+.ft-row.is-ward u { background: rgb(var(--s-sky-75)); }
+.ft-row.is-ward s { background: rgba(var(--s-sky-88), .5); }
 .hero-top.has-ward .ch-right { position: relative; }
 .hero-top.has-ward .hp-line { padding-right: calc(var(--heart) * .5 + 50px); }
 .hero-top.has-ward .hp-seal { right: 50px; }
@@ -206,19 +206,19 @@ html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 6
 html:root body .ward-seal { position: absolute; z-index: 2; right: -4px; top: 0; width: 60px; height: 64px; display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: none; }
 .ward-seal > * { grid-area: 1 / 1; }
 .ward-seal .ward-pic { width: 60px; height: 60px; }
-.ward-seal b { position: relative; font: 700 19px/1 var(--f-num); color: #0f1a26; margin-top: -4px; }
-.ward-seal.is-empty b { color: #cfe6fa; }
+.ward-seal b { position: relative; font: 700 19px/1 var(--f-num); color: rgb(var(--t-deep-21)); margin-top: -4px; }
+.ward-seal.is-empty b { color: rgb(var(--t-sky-91b)); }
 
 /* ── дрейк: призыв на вкладке, «Вы | Дрейк» в шторках, цвет сущности ── */
 .drake-call { display: grid; gap: 10px; padding: 4px 2px; }
 .drake-call-a { display: grid; gap: 6px; }
 .drake-whose { margin: 0 0 10px; }
 .drake-rolls { display: grid; gap: 8px; }
-.sm2-pic[data-ess="fire"] .sm2-face { color: #f0986b; }
-.sm2-pic[data-ess="cold"] .sm2-face { color: #9fd2f2; }
-.sm2-pic[data-ess="acid"] .sm2-face { color: #bcd873; }
-.sm2-pic[data-ess="lightning"] .sm2-face { color: #b7b3f7; }
-.sm2-pic[data-ess="poison"] .sm2-face { color: #7fc78f; }
+.sm2-pic[data-ess="fire"] .sm2-face { color: rgb(var(--t-amber-76)); }
+.sm2-pic[data-ess="cold"] .sm2-face { color: rgb(var(--t-sky-84)); }
+.sm2-pic[data-ess="acid"] .sm2-face { color: rgb(var(--t-green-84b)); }
+.sm2-pic[data-ess="lightning"] .sm2-face { color: rgb(var(--t-blue-79)); }
+.sm2-pic[data-ess="poison"] .sm2-face { color: rgb(var(--t-green-77)); }
 
 /* ── вопрос о Ярости ── */
 .rage-note:empty { display: none; }

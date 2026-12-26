@@ -17,12 +17,12 @@
 
 /* монета цены хода: как монеты «Боя» — тёмная монета, обод и знак цветом цены */
 .mg-coin { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--coin-bg, #3a3248); box-shadow: inset 0 0 0 2px var(--cost-e, var(--c-ink-soft)); }
+  background: var(--coin-bg, rgb(var(--s-night-34))); box-shadow: inset 0 0 0 2px var(--cost-e, var(--c-ink-soft)); }
 .mg-coin-s { display: block; width: 9px; height: 9px; background: var(--cost-e); }
 .mg-coin[data-c="action"] { --cost-e: var(--cost-act); } .mg-coin[data-c="action"] .mg-coin-s { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .mg-coin[data-c="bonus"] { --cost-e: var(--cost-bon); } .mg-coin[data-c="bonus"] .mg-coin-s { clip-path: polygon(50% 4%, 100% 96%, 0 96%); }
 .mg-coin[data-c="reaction"] { --cost-e: var(--cost-rea); } .mg-coin[data-c="reaction"] .mg-coin-s { width: 10px; height: 11px; clip-path: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); }
-.mg-coin[data-c="free"] { --cost-e: rgba(239, 231, 216, .45); } .mg-coin[data-c="free"] .mg-coin-s { background: none; border: 1.5px solid rgba(239, 231, 216, .6); border-radius: 50%; box-sizing: border-box; }
+.mg-coin[data-c="free"] { --cost-e: rgba(var(--t-ink), .45); } .mg-coin[data-c="free"] .mg-coin-s { background: none; border: 1.5px solid rgba(var(--l-ink), .6); border-radius: 50%; box-sizing: border-box; }
 /* заклинания: четыре ячейки-квадратика */
 .mg-slots { display: grid; grid-template-columns: 8px 8px; gap: 3px; }
 .mg-slots .pip { width: 8px; height: 8px; }
@@ -38,7 +38,7 @@
 .mg-coin::after { content: ''; position: absolute; inset: -5px; }
 .mg-face {
   position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%;
-  background: var(--coin-bg, #3a3248); box-shadow: var(--coin-ring, inset 0 0 0 1px rgba(239, 231, 216, .25));
+  background: var(--coin-bg, rgb(var(--s-night-34))); box-shadow: var(--coin-ring, inset 0 0 0 1px rgba(var(--g-ink), .25));
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 

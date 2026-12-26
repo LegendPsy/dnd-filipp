@@ -2,7 +2,7 @@
    Всё под корнем .sm2 и классами sm2-*. Плитки — общая деталь (tile.js) размера
    «Боя» (.ft-new, windows.css). Само ничего не движется, отклик только на нажатие (press.js). */
 
-.sm2 { --sm2-page: rgba(255, 255, 255, .032); --sm2-line: rgba(239, 231, 216, .15); --sm2-soft: rgba(239, 231, 216, .06); --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
+.sm2 { --f-text: var(--f-win-text); --f-num: var(--f-win-num); }
 
 /* ── ряд под шапкой: отозвать (на месте «Общих действий» «Боя»), ход, хозяин ── */
 /* хозяин: общая плашка с полоской (nums.js) в рост ряда; под полоской раунд */
@@ -31,8 +31,8 @@
 .sheet .sm2-tab.sm2-wide { width: 100%; max-width: none; margin: 0 0 6px; border: 1px solid var(--sm2-line); border-radius: 8px; }
 
 /* полоса хитов закладки и места стаи */
-.sm2-bar { display: block; flex: none; height: 4px; border-radius: 99px; background: var(--hp-track, rgba(0, 0, 0, .4)); overflow: hidden; }
-.sm2-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-hp, #d9694f); }
+.sm2-bar { display: block; flex: none; height: 4px; border-radius: 99px; background: var(--hp-track, rgba(var(--s-black), .4)); overflow: hidden; }
+.sm2-fill { display: block; height: 100%; border-radius: inherit; background: var(--c-hp, rgb(var(--s-red-65b))); }
 
 /* стая: пять мест в ряд */
 .sm2-pack { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }

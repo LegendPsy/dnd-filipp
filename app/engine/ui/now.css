@@ -1,10 +1,10 @@
 /* Окно «Действует сейчас» (now.js, Алексей 2026-12-23): плитки по смыслу сверху, одна панель про выбранную снизу.
    Рамки и заголовки групп как в «Де/бафф» (ему нравится): золото на пользу, красноватое против вас. */
-.nw { --nw-c: var(--cost-act, var(--c-gem, #f3d9a4)); --nw-gap: 6px; }
+.nw { --nw-c: var(--cost-act, var(--c-gem, rgb(var(--t-gold)))); --nw-gap: 6px; }
 .nw > .ft-note { margin: 0 0 8px; }
-.nw [data-grp='hold'] { --nw-c: var(--mk-time, #8fd6c4); }
-.nw [data-grp='them'] { --nw-c: var(--cost-rea, #b06bff); }
-.nw [data-grp='bad'] { --nw-c: var(--c-warn, #e78a5f); }
+.nw [data-grp='hold'] { --nw-c: var(--mk-time, rgb(var(--t-green-82))); }
+.nw [data-grp='them'] { --nw-c: var(--cost-rea, rgb(var(--t-violet-67))); }
+.nw [data-grp='bad'] { --nw-c: var(--c-warn, rgb(var(--t-amber-72))); }
 
 /* слева за вас, справа против: два столбца; одна сторона пуста — плитки другой идут по две */
 .nw-groups { display: grid; gap: 8px var(--nw-gap); }
