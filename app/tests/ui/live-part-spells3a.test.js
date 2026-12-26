@@ -19,7 +19,7 @@ const cast = (/** @type {string} */ spell, /** @type {any} */ more = {}) => ({ t
 const opts = (/** @type {any} */ o) => ({ opts: o });
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
-  ['enemies-abound', sorc('enemies-abound')], ['major-image', sorc('major-image')], ['clairvoyance', sorc('clairvoyance'), opts({ comp: 'gm' })],
+  ['enemies-abound', sorc('enemies-abound')], ['counterspell', sorc('counterspell')], ['major-image', sorc('major-image')], ['clairvoyance', sorc('clairvoyance'), opts({ comp: 'gm' })],
   ['tongues', sorc('tongues'), me], ['water-walk', sorc('water-walk'), me], ['nondetection', bard('nondetection'), opts({ self: true, comp: 'gm' })], ['sending', bard('sending')], ['feign-death', druid('feign-death'), me],
   // у каждой стихии свой удар в стекло
   ...['fire', 'elec', 'cold', 'acid', 'snd'].map((way) => /** @type {[string, () => any, any]} */ (['protection-from-energy', sorc('protection-from-energy'), opts({ self: true, way })])),
@@ -37,7 +37,7 @@ testPart({
     ['summon-fey', druid('summon-fey'), 3, opts({ creature: 'fey-spirit-tricksy', comp: 'gm' })], ['conjure-animals', druid('conjure-animals'), 3, opts({ creature: 'wolf' })], ['wind-wall', druid('wind-wall'), 3], ['hunger-of-hadar', lock('hunger-of-hadar'), 3],
   ],
   uses: [
-    deed('blink', sorc('blink')), deed('dispel-magic', sorc('dispel-magic')), deed('counterspell', sorc('counterspell')), deed('water-breathing', sorc('water-breathing'), me), deed('catnap', sorc('catnap'), me),
+    deed('blink', sorc('blink')), deed('dispel-magic', sorc('dispel-magic')), deed('water-breathing', sorc('water-breathing'), me), deed('catnap', sorc('catnap'), me),
     deed('speak-with-plants', druid('speak-with-plants')), deed('plant-growth', druid('plant-growth')),
     ['haste-dash', ['tile.deed', sorc('haste'), 'fight', [cast('haste', me)], [{ t: 'use', act: 'haste-dash' }]]],
   ],
