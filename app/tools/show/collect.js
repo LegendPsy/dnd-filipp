@@ -80,10 +80,10 @@ export function collect(o) {
   const inner = (e) => [...new Set([e, ...e.querySelectorAll('*')].map((x) => { const s = getComputedStyle(x); return `${x.getAttribute('d')?.slice(0, 24) || ''}${s.color}${s.backgroundColor}${s.backgroundImage.slice(0, 200)}${s.maskImage.length}${s.fill}${s.clipPath}${s.borderRadius}`; }))].sort().join('/') + (e.matches('.tk-lvl') ? e.textContent : '');
   const state = (e) => [e.disabled ? 'off' : '', e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-selected') === 'true' ? 'on' : '', ...[...e.classList].filter((c) => /^(is|has)-/.test(c) && !/^is-(in|new|open|fit|long|two|one|s)$/.test(c)).sort()].filter(Boolean);
   const take = (code, e, deep) => {
-    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e), q = r.width / (e.offsetWidth || r.width) || 1, z = Math.abs(q - 1) > .01 ? q : 1; // окно ещё растёт, открываясь: размер нужен настоящий, как и в measure
     const c = copy(e);
     return {
-      code, state: state(e), cls: [...e.classList].filter((x) => !/^(is|has)-/.test(x)), look: look(e), inner: deep ? inner(e) : '', w: Math.ceil(r.width * 100) / 100, h: Math.ceil(r.height * 100) / 100, d: s.display === 'contents' ? 'inline' : s.display === 'inline' && e.getClientRects().length > 1 ? 'inline-block' : s.display,
+      code, state: state(e), cls: [...e.classList].filter((x) => !/^(is|has)-/.test(x)), look: look(e), inner: deep ? inner(e) : '', w: Math.ceil(r.width / z * 100) / 100, h: Math.ceil(r.height / z * 100) / 100, d: s.display === 'contents' ? 'inline' : s.display === 'inline' && e.getClientRects().length > 1 ? 'inline-block' : s.display,
       text: clean(e.innerText || e.textContent || '').slice(0, 60) || clean(e.getAttribute('aria-label') || ''), html: c.outerHTML, up: chain(e), paper: !!e.parentElement?.closest('.bk-open'), torn: s.display === 'inline' && e.getClientRects().length > 1, true: globalThis.__measure(e),
     };
   };

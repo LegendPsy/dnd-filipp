@@ -17,6 +17,7 @@ export const tile = (n) => () => {
     const all = ([...document.querySelectorAll('.ft-card')]).filter((e) => shown(e) && wordsOf(e.querySelector('.ft-card-nm') || e).startsWith(n));
     return all.find((e) => e.closest('.drawer.is-in')) || all[0] || null;
 };
+export const LVL = '.tk-lvl', PAY = '.ft-res', KEEP = '.ft-conc', PROF = '.prof';
 const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
 export const btnOf = (words) => () => {
     const all = ([...document.querySelectorAll('.go, .foot-b, .lnk, .edit-b, .more-b, .add-b')]).filter((e) => shown(e) && wordsOf(e).includes(words));
