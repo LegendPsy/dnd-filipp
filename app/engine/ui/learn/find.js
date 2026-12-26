@@ -1,0 +1,44 @@
+// Как шаг урока находит своё место на настоящем листе: по словам на экране, а не по устройству разметки.
+// Слово на кнопке поменяли — проверка learn.test.js упадёт и назовёт урок.
+
+/** @param {Element} e */
+export function shown(e) {
+  const r = e.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && getComputedStyle(e).visibility !== 'hidden';
+}
+/** Слова элемента без невидимых переносов. @param {Element} e */
+export const wordsOf = (e) => (e.textContent || '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
+/** @param {string} s @returns {HTMLElement | null} */
+export const q = (s) => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(s)]).find(shown) || null;
+/** Видимый элемент с этими словами (или подписью для чтеца экрана). @param {string} sel @param {string} words */
+export const has = (sel, words) => () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll(sel)]).find((e) => shown(e) && `${wordsOf(e)}|${e.getAttribute('aria-label') || ''}`.includes(words)) || null;
+/** Плитка по имени: в открытом окне, иначе на вкладке. @param {string} n */
+export const tile = (n) => () => {
+  const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.ft-card')]).filter((e) => shown(e) && wordsOf(e.querySelector('.ft-card-nm') || e).startsWith(n));
+  return all.find((e) => e.closest('.drawer.is-in')) || all[0] || null;
+};
+const TOP = '.drawer-layer .drawer.is-in, .app-notice, .lv-layer, .r2-layer.is-open';
+/** Кнопка верхнего окна по словам. @param {string} words */
+export const btnOf = (words) => () => {
+  const all = /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.go, .foot-b, .lnk, .edit-b, .more-b, .add-b')]).filter((e) => shown(e) && wordsOf(e).includes(words));
+  return all.find((e) => e.closest('.r2-layer .r2-foot')) || all.find((e) => e.closest('.app-notice')) || all.find((e) => e.closest(TOP)) || all[0] || null;
+};
+/** Половинка переключателя. @param {string} words */
+export const half = (words) => has('.mode-sw-b', words);
+/** Строка списка. @param {string} words */
+export const row = (words) => has('.pk-row', words);
+/** Нижняя вкладка. @param {string} words */
+export const tab = (words) => has('.tab', words);
+/** Нижний ряд героя: «Де/бафф», «Состояния», «Запасы». @param {string} words */
+export const foot = (words) => has('.foot-b', words);
+export const x = '.drawer.is-in .drawer-close';
+export const heart = '.vit-hp';
+/** Самое малое место с этими словами. @param {string} words @param {string} [inSel] где искать */
+export const text = (words, inSel = '.drawer.is-in, .sheet') => () => {
+  for (const box of document.querySelectorAll(inSel)) {
+    const all = /** @type {HTMLElement[]} */ ([...box.querySelectorAll('*')]).filter((e) => wordsOf(e).includes(words) && shown(e) && !e.closest('.learn'));
+    const e = all[all.length - 1];
+    if (e) return /^(B|SPAN|I|SMALL|BUTTON)$/.test(e.tagName) && e.parentElement && e.parentElement.getBoundingClientRect().height < 90 ? e.parentElement : e;
+  }
+  return null;
+};
