@@ -1,0 +1,88 @@
+{
+ "n": 14,
+ "device": "android",
+ "notes": [],
+ "ok": true,
+ "res": [
+  {
+   "cmd": "sys am start -n com.android.chrome/com.google.android.apps.chrome.Main",
+   "out": "",
+   "ms": 60014
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1502
+  },
+  {
+   "cmd": "open",
+   "out": "НЕ ВЫШЛО: adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8080/dnd-filipp/app/' -p com.android.chrome: Command failed: adb shell am start -W -a android.intent.action.VIEW -d 'http://127.0.0.1:8080/dnd-filipp/app/' -p com.android.chrome\n\n",
+   "ms": 120045
+  },
+  {
+   "cmd": "uitap Customize and control Google Chrome",
+   "out": "НЕ ВЫШЛО: Не дождался: системная кнопка «Customize and control Google Chrome» (20 с). adb shell cat /sdcard/ui.xml: Command failed: adb shell cat /sdcard/ui.xml\n\n",
+   "ms": 120526
+  },
+  {
+   "cmd": "wait 500",
+   "out": "подождал 500",
+   "ms": 501
+  },
+  {
+   "cmd": "uitap Add to Home screen",
+   "out": "НЕ ВЫШЛО: Не дождался: системная кнопка «Add to Home screen» (20 с). adb shell cat /sdcard/ui.xml: Command failed: adb shell cat /sdcard/ui.xml\n\n",
+   "ms": 120520
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1501
+  },
+  {
+   "cmd": "uitap Install",
+   "out": "НЕ ВЫШЛО: Не дождался: системная кнопка «Install» (20 с). adb shell cat /sdcard/ui.xml: Command failed: adb shell cat /sdcard/ui.xml\n\n",
+   "ms": 120537
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1501
+  },
+  {
+   "cmd": "sys input tap 895 1462",
+   "out": "",
+   "ms": 60021
+  },
+  {
+   "cmd": "wait 5000",
+   "out": "подождал 5000",
+   "ms": 5005
+  },
+  {
+   "cmd": "uitap Add to home screen",
+   "out": "НЕ ВЫШЛО: Не дождался: системная кнопка «Add to home screen» (20 с). adb shell cat /sdcard/ui.xml: Command failed: adb shell cat /sdcard/ui.xml\n\n",
+   "ms": 120544
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1501
+  },
+  {
+   "cmd": "key home",
+   "out": "НЕ ВЫШЛО: adb shell input keyevent 3: Command failed: adb shell input keyevent 3\n\n",
+   "ms": 60019
+  },
+  {
+   "cmd": "wait 1500",
+   "out": "подождал 1500",
+   "ms": 1502
+  },
+  {
+   "cmd": "ui",
+   "out": "НЕ ВЫШЛО: adb shell cat /sdcard/ui.xml: Command failed: adb shell cat /sdcard/ui.xml\n\n",
+   "ms": 120058
+  }
+ ]
+}
