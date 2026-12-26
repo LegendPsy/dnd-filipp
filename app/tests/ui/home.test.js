@@ -112,11 +112,14 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.drawer-title', { hasText: 'Настройки' }).waitFor();
   await page.waitForTimeout(400); // шторка доехала: иначе Playwright сам прокручивает экран к кнопке
   await page.screenshot({ path: join(OUT_DIR, 'home-settings.png') });
-  // в «Настройках» видно, где сохранён герой, и код для переноса на другой телефон (сервер отключён: ждёт сети)
+  assert.match(await page.locator('.set-short').textContent() || '', /Ждёт интернета/);
+  await page.click('.lr-door[data-door="hero"]');
+  // за дверью героя видно, где сохранён герой, и код для переноса на другой телефон (сервер отключён: ждёт сети)
   assert.match(await page.locator('.set-status').textContent() || '', /уйдёт само/);
   const code = (await page.locator('.set-code').textContent() || '').replace(/ /g, '');
   assert.equal(code, new URL(heroUrl).searchParams.get('h'));
   assert.match(await page.locator('.set-link').textContent() || '', new RegExp('\\?h=' + code + '$'));
+  await page.locator('.drawer.is-in:not(.is-behind) .drawer-up').click();
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);

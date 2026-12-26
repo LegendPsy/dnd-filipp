@@ -73,8 +73,8 @@ test('каждому эффекту есть проверка', async () => {
   const { ctx, page } = await openAt(browser, server, lira(), 'fight');
   /** @type {string[]} */
   const all = await page.evaluate(async (u) => (await import(u)).EFFECTS.map((/** @type {any} */ e) => e.id), `${server.appUrl}engine/ui/live/index.js`);
-  // surge.row (строка волны) проверяет live-part-surge-a.test.js
-  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
+  // surge.row (строка волны) проверяет live-part-surge-a.test.js, body.dodge (уклонение) live-part-rogue.test.js
+  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', 'body.dodge', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
   assert.ok(all.length > 30);
   assert.deepEqual(all.filter((id) => !have.has(id)), []);
   await ctx.close();

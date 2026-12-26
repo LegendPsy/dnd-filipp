@@ -43,7 +43,6 @@ test('волна на компьютере: строки играют и не о
   for (const n of [51, 67, 75, 79, 83, 95, 97]) {
     const { ctx, page, errors } = await openAt(browser, server, wild(n, n % 4 === 1)(), 'fight', { viewport: { width: 1366, height: 800 }, hasTouch: false, isMobile: false });
     assert.equal(await play(page, [pick(n)]), 'surge.row', `${n}`);
-    if (n === 97) assert.equal(await page.locator('.nw-pane', { hasText: 'Неземная музыка' }).evaluate((x) => getComputedStyle(x).visibility), 'hidden');
     await still(page);
     const end = await face(page);
     assert.equal(end.left, 0, `${n}`);

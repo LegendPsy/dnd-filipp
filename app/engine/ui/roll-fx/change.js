@@ -150,7 +150,7 @@ export function giftOf(of, neg) {
   if (/bend-luck|chaos|chaotic/.test(of)) return { ramp: 'psy', way: 'chaos' };
   if (/cosmic-omen|star|astro/.test(of)) return { ramp: neg ? 'necro' : 'cold', way: 'stars' };
   if (/dark-one|supernatural/.test(of)) return { ramp: 'fire', m: 'fire', way: 'hell' };
-  if (/psi|knack|telep/.test(of)) return { ramp: 'psy', m: 'psy', way: 'light' };
+  if (/psi|knack|telep|homing/.test(of)) return { ramp: 'psy', m: 'psy', way: 'light' };
   if (/^man-|maneuver|precision|ambush/.test(of)) return { ramp: 'steel', way: 'steel' };
   if (/bond|emboldening/.test(of)) return { ramp: 'heal', m: 'heal', way: 'string' };
   if (neg || /bane|cutting|woe/.test(of)) return { ramp: 'necro', m: 'necro', way: 'bite', neg: true };

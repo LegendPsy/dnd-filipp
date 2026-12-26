@@ -19,6 +19,7 @@ import { resBack, lastCharge, turnedInto, palLoose, soul, mark } from './events.
 import { focusOn, focusOff, laid, back } from './ties.js';
 import { deed, gift, rescue } from './deed.js';
 import { OWN_FX } from './own.js';
+import { uncanny } from './parts/rogue-hurt.js';
 import { surgeRow } from './surge.js';
 
-export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, gift, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, mark, deed, back];
+export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, uncanny, hurt, gift, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, mark, deed, back];

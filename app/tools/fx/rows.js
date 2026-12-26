@@ -143,7 +143,7 @@ export function beatsOf(a, n, rules, spell = false) {
   // кубик только считает (острое словцо, таблица историй): своя сцена играет на плитке, когда окно броска закрылось
   const told = !!a.roll && tileNow(ids) === 'own';
   if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
-  if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) ? 'own' : 'none']);
+  if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) || tileNow(ids) === 'own' ? 'own' : 'none']);
   if (HOOK_THING.test(h)) b.push(['thing', 'common']);
   if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
   if (a.alter || a.eff?.alter) b.push(['alter', 'none']);
@@ -173,7 +173,7 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.spell) return row({ ...common, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(a.spell)?.n || a.spell}»`, draw: `spell:${a.spell}` });
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
-    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
+    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', tileNow([a.id]) === 'own' ? 'own' : same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     const beats = beatsOf(a, n, rules), blind = unseen(a);
     if (blind) return row({ ...common, beats: [], need: 'no', why: blind });
     // нарисованное и одобренное не трогаем
