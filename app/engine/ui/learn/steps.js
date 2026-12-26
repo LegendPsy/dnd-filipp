@@ -4,12 +4,22 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
 
 /**
  * Шаг. say — что сделать, одной фразой; more — зачем, мелко; at — к чему относится (селектор или функция).
+ * sign — о каком знаке на этом месте речь: место обведено, а стрелка стоит точно у знака (рамка вокруг кружка сама похожа на знак).
  * act — что делает игрок: tap (нажать at), hold (задержать на at палец), drag (перетащить at на to), swipe (провести по
  * экрану в сторону dir), type (вписать text в at); нет act — прочитать и нажать «Дальше».
  * long — перед тем как тащить, палец задерживают. done — чем шаг кончается, если не самим нажатием; skip — шаг сейчас не нужен;
  * wide — чем заменить шаг на планшете и компьютере, где шторок нет (null — ничем).
- * @typedef {string | (() => Element | null)} Where
- * @typedef {{ say: string, more?: string, at?: Where, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: () => boolean, side?: 'top'|'bottom', wide?: Step | null }} Step
+ *
+ * СВОЙ ПУТЬ (Алексей 2026-12-26: «если хочешь, чтобы человек научился вписывать, то ура, он уже вписал, просто подкрепи»).
+ * Урок учит действию, а не слову: предложенное годится, но своё годится тоже.
+ *   ok(v) — вписал своё: '' — подходит, иначе короткий совет, что поправить (не «впишите именно это»); won — чем подкрепить;
+ *   or — что ещё можно нажать вместо предложенного; name — как назвать выбранное.
+ * Дальше урок говорит уже о сделанном: say, more и at могут быть функцией от Did — что вписано и что выбрано по-своему.
+ * Просит число или вещь мастер (вид урона, навык) — своего пути нет: учим слышать мастера.
+ * @typedef {{ typed: string, pick: string }} Did typed — последнее вписанное, pick — выбрано вместо предложенного (пусто — предложенное)
+ * @typedef {string | ((did: Did) => string)} Say
+ * @typedef {string | ((did: Did) => Element | null)} Where
+ * @typedef {{ say: Say, more?: Say, ok?: (v: string) => string, won?: Say, or?: () => Element[], name?: (e: Element) => string, at?: Where, sign?: string, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: () => boolean, side?: 'top'|'bottom', wide?: Step | null }} Step
  */
 /**
  * Урок. n — имя, s — о чём, can — что теперь умеет игрок (последняя строка урока); hero — класс пробного героя
@@ -22,12 +32,18 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
  * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string }} Topic
  */
 
-/** Нажать. @param {string} say @param {Where} at @param {string} [more] @param {Partial<Step>} [o] @returns {Step} */
+/** Нажать. @param {Say} say @param {Where} at @param {Say} [more] @param {Partial<Step>} [o] @returns {Step} */
 export const tap = (say, at, more, o) => ({ say, at, act: 'tap', ...(more ? { more } : {}), ...o });
-/** Прочитать и нажать «Дальше». @param {string} say @param {string} more @param {Where} [at] @param {Partial<Step>} [o] @returns {Step} */
+/** Прочитать и нажать «Дальше». @param {Say} say @param {Say} more @param {Where} [at] @param {Partial<Step>} [o] @returns {Step} */
 export const read = (say, more, at, o) => ({ say, more, ...(at ? { at } : {}), ...o });
-/** Вписать. @param {string} say @param {Where} at @param {string} text @param {string} [more] @returns {Step} */
-export const type = (say, at, text, more) => ({ say, at, act: 'type', text, ...(more ? { more } : {}) });
+/** Вписать: text предлагаем, своё принимаем (ok). @param {string} say @param {Where} at @param {string} text @param {string} more @param {(v: string) => string} ok @param {Say} [won] @returns {Step} */
+export const type = (say, at, text, more, ok, won) => ({ say, at, act: 'type', text, ok, ...(more ? { more } : {}), ...(won ? { won } : {}) });
+/** Любое целое число от a до b. @param {number} a @param {number} b @param {string} [big] что сказать, когда больше */
+export const number = (a, b, big = `Для урока хватит числа до ${b}.`) => (/** @type {string} */ v) => (!/^\d+$/.test(v) || Number(v) < a ? `Впишите целое число, от ${a}.` : Number(v) > b ? big : '');
+/** Любые слова, не короче двух букв. @param {string} v */
+export const words = (v) => (v.length < 2 ? 'Впишите хотя бы одно слово.' : '');
+/** Всё видимое по селектору: из чего игрок может выбрать своё. @param {string} sel */
+export const any = (sel) => () => [...document.querySelectorAll(sel)].filter(shown);
 /** Закрыть карточку. @param {string} [say] @returns {Step} */
 export const shut = (say = 'Закройте окно') => tap(say, x);
 
@@ -53,7 +69,7 @@ export const press = (words, say, more) => tap(say || `Нажмите «${words}
 export const toss = (say = 'Бросайте', more = '') => tap(say, () => q('.r2-foot .r3-go') || q('.drawer.is-in .r3-go'), more);
 /** Итог броска: кубик лёг, внизу уже есть следующая кнопка. */
 export const RES = () => (q('.r2-foot .go:not(.r3-go)') ? q('.r2-res.is-shown') : null);
-/** @param {string} say @param {string} more */
+/** @param {Say} say @param {Say} more */
 export const result = (say, more) => read(say, more, RES);
 /** «Попал» или «Мимо». @param {string} w @param {string} say @param {string} [more] */
 export const answer = (w, say, more) => tap(say, has('.r2-step', w), more);
@@ -61,5 +77,7 @@ export const answer = (w, say, more) => tap(say, has('.r2-step', w), more);
 export const ready = (say = 'Нажмите «Готово»', more = '') => tap(say, '.r2-done', more, { done: () => !q('.r2-layer.is-open') });
 /** Плитка ячейки в вопросе «чем наложить». @param {string} n римская цифра круга @returns {() => HTMLElement | null} */
 const slotTile = (n) => () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.slot-tile')]).find((e) => shown(e) && wordsOf(e).startsWith(n + ' ')) || null;
-/** Выбрать ячейку. @param {string} n @param {string} [more] */
-export const slot = (n, more = '') => tap(`Выберите ячейку ${n} круга`, slotTile(n), more);
+/** Выбрать ячейку: предложенную или любую другую. @param {string} n @param {string} [more] */
+export const slot = (n, more = '') => tap(`Выберите ячейку ${n} круга`, slotTile(n), more, { or: any('.slot-tile'), name: (e) => `${roman(e)} круг` });
+/** Римская цифра плитки. @param {Element} e */
+export const roman = (e) => wordsOf(e).match(/^[IVX]+/)?.[0] || '';

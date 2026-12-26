@@ -62,3 +62,30 @@ test('урок: чужое не нажимается, выход возвращ�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('урок вписывания: негодное подсказывает, своё годное подкрепляет', async () => {
+  const { ctx, page, errors } = await sheet();
+  await page.evaluate(async (url) => {
+    const [{ runLesson }, { lessonOf }, { standRules }] = await Promise.all([import(url + 'engine/ui/learn/run.js'), import(url + 'engine/ui/learn/plan.js'), import(url + 'stand/sheet/rules.js')]);
+    runLesson(/** @type {HTMLElement} */ (document.getElementById('app')), { rules: standRules(), lesson: /** @type {any} */ (lessonOf('hurt')), onEnd: () => {} });
+  }, server.appUrl);
+  const words = page.locator('.learn-words'), step = (/** @type {number} */ n) => page.waitForSelector(`.learn[data-step="${n}"] .learn-bar.is-on`);
+  await step(1);
+  await page.tap('.vit-hp');
+  await step(2);
+  const field = page.locator('.drawer.is-in .fld-num');
+  await field.tap();
+  await page.keyboard.type('500');
+  await words.getByText('Возьмите до 40').waitFor();
+  assert.equal(await page.locator('.learn-next').count(), 0, 'дальше с таким числом нельзя');
+  for (let k = 0; k < 3; k++) await page.keyboard.press('Backspace');
+  await words.getByText('Возьмите до 40').waitFor({ state: 'detached' });
+  await page.keyboard.type('14');
+  await page.keyboard.press('Enter');
+  await words.getByText('вы вписали «14»').waitFor();
+  assert.equal(await page.getAttribute('.learn', 'data-step'), '2');
+  await page.tap('.learn-next');
+  await step(3);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
