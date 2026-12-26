@@ -89,14 +89,16 @@ export const web = (w) => {
 
 /** @type {Scene} */
 export const fog = (w) => {
-  const { S, F, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .46;
+  const { S, F, view: v, list, k, f } = w, X = v.x, Y = v.t + v.h * .46;
+  // клубов столько, чтобы туман был той же густоты на любом поле
+  const N = Math.round(84 * (f > 1 ? Math.max(1, v.w * v.h / (330000 * k * k)) : 1)), far = f > 1 ? Math.max(1, v.w / (420 * k)) : 1;
   /** @type {any[]} */
   const puffs = [];
   let n = 0, caught = false, soft = false;
   const add = (/** @type {number} */ a, /** @type {number} */ r, /** @type {number} */ s) => { const p = F.puff('fog', X + Math.cos(a) * r * .2, Y + Math.sin(a) * r * .2, Math.cos(a) * s, Math.sin(a) * s * (v.h / v.w) * .72, 34 * k, rnd(82, 124) * k, 2.6, { drag: 1.9, spin: rnd(-.5, .5), a: rnd(.55, .85) }); puffs.push(p); };
   return { ms: 900, step(t, o) {
     // валит из точки: сначала плотно, потом реже
-    while (n < 84 && t >= n * 6.2) { const i = n++; add(i * 2.4 + rnd(-.4, .4), rnd(0, 60), rnd(60, 660) * k); }
+    while (n < N && t >= n * 6.2 * 84 / N) { const i = n++; add(i * 2.4 + rnd(-.4, .4), rnd(0, 60), rnd(60, 660) * k * far); }
     if (!soft && t > 40) { soft = true; for (const p of list) { const d = Math.hypot(p.x - X, p.y - Y), far = (p.x - X) / (d || 1), up = (p.y - Y) / (d || 1); S.move(p.el, [{ transform: 'none' }, { transform: `translate(${(far * 3).toFixed(1)}px, ${(up * 3).toFixed(1)}px)`, offset: .4 }, { transform: 'none' }], { duration: 760, delay: d * .7, easing: 'ease-in-out' }); } }
     if (o >= 0 && !caught) { caught = true; for (const p of puffs) { p.to = { x: w.c.x, y: w.c.y, k: 46 + 40 * Math.exp(-Math.hypot(p.x - w.c.x, p.y - w.c.y) / 160) }; p.drag = 5; p.r1 *= .55; p.life = p.t + .75; } }
   } };
@@ -104,17 +106,17 @@ export const fog = (w) => {
 
 /** @type {Scene} */
 export const vines = (w) => {
-  const { S, F, lo, hi: g, view: v, list, k } = w, OPEN = 90;
+  const { S, F, lo, hi: g, view: v, list, k, f } = w, OPEN = 90, MANY = Math.min(26, Math.round(10 * f));
   // ближе к середине листа — первыми
   const far = (/** @type {Tile} */ p) => Math.hypot(p.x - v.x, (p.y - v.t - v.h * .5) * .8);
-  const prey = list.filter((p) => p.w > 44).sort((a, b) => far(a) - far(b)).slice(0, 10);
+  const prey = list.filter((p) => p.w > 44 && (f === 1 || p.w < v.w * .8)).sort((a, b) => far(a) - far(b)).slice(0, MANY);
   const grown = prey.flatMap((p, n) => [0, 1, 2].map((j) => {
     // плеть выходит из щели, ложится поперёк плитки волной и ныряет в щель с другой стороны; третья лезет вверх и вьётся усиком
     /** @type {number[][]} */
     const pts = [], dir = (n + j) % 2 ? 1 : -1, N = 24, x0 = dir > 0 ? p.l : p.l + p.w, y0 = p.t + p.h * (j ? rnd(.6, .8) : rnd(.24, .42)), wave = rnd(5, 9) * k, ph = rnd(0, 6), bite = rnd(9, 14);
     if (j < 2) for (let i = 0; i <= N; i++) { const q = i / N, u = q * 1.16 - .08, e = Math.max(0, -u, u - 1) * p.w; pts.push([x0 + dir * p.w * u, y0 + Math.sin(q * 8 + ph) * wave + (j ? -1 : 1) * (q - .5) * 9 + e * 1.4]); }
     else { const X = p.l + p.w * rnd(.15, .85), H = rnd(44, 78) * k, r = rnd(8, 13) * k; for (let i = 0; i <= N; i++) { const q = i / N; if (q < .62) { const z = q / .62; pts.push([X + Math.sin(z * 5 + ph) * 8 * z, p.t + p.h + bite - H * z]); } else { const z = (q - .62) / .38, e = pts[14] || [X, p.t]; pts.push([e[0] + dir * (r - Math.cos(z * 5.6) * r * (1 - z * .55)), e[1] - Math.sin(z * 5.6) * r * (1 - z * .55)]); } } }
-    const at = OPEN + n * 26 + j * 60 + rnd(0, 40);
+    const at = OPEN + n * 260 / MANY + j * 60 + rnd(0, 40);
     return { p, pts, at, w: (j === 2 ? rnd(3.4, 4.6) : rnd(4.6, 6.4)) * k, leaf: Array.from({ length: j === 2 ? 3 : 5 }, (_, i) => ({ q: .14 + i * .17 + rnd(-.04, .04), a: rnd(.5, 1.3) * (i % 2 ? 1 : -1), r: rnd(5, 8.5) * k, c: Math.random() < .5, gone: false })) };
   }));
   let shook = false, off = false;
@@ -220,7 +222,7 @@ export const moon = (w) => {
 
 /** @type {Scene} */
 export const pattern = (w) => {
-  const { S, hi: g, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .48, R = Math.min(v.w * .47, v.h * .36, 250), N = 260;
+  const { S, hi: g, view: v, list, k } = w, X = v.x, Y = v.t + v.h * .48, R = Math.min(v.w * .47, v.h * .36, w.f > 1 ? 380 : 250), N = 260;
   const RIB = [{ a: 5, b: 2, p: 0, c: '#ff9bd8', d: '#a83f86' }, { a: 7, b: 3, p: 1.1, c: '#8fe9ff', d: '#2f86ab' }, { a: 4, b: 3, p: 2.3, c: '#ffe08a', d: '#b27e2c' }];
   let sway = false;
   return { ms: 1000, step(t, o) {
@@ -268,7 +270,7 @@ export const force = (w) => {
       // удар прошёл по плите: соты видны только там, где он сейчас идёт
       g.save(); path(g); g.clip();
       for (const c of cells) {
-        const d = Math.hypot(c.x - X, c.y - y0), z = t - HIT - d * 1.15; if (z < 0 || z > 330 || o > 0) continue;
+        const d = Math.hypot(c.x - X, c.y - y0), z = t - HIT - d * 1.15 / w.f; if (z < 0 || z > 330 || o > 0) continue;
         const al = (1 - z / 330) ** 1.5; g.beginPath(); for (let i = 0; i < 6; i++) { const b = i * TAU / 6 + Math.PI / 6; g.lineTo(c.x + Math.cos(b) * a * .94, c.y + Math.sin(b) * a * .94); } g.closePath(); g.fillStyle = `rgba(176, 160, 255, ${.3 * al})`; g.fill(); g.strokeStyle = `rgba(226, 220, 255, ${.95 * al})`; g.lineWidth = 1.3; g.stroke();
       }
       g.restore();
@@ -282,17 +284,19 @@ export const force = (w) => {
 
 /** @type {Scene} */
 export const sleet = (w) => {
-  const { S, F, hi: g, view: v, list, k } = w, WIND = 560;
-  const caps = list.filter((p) => p.w > 26).map((p) => ({ p, h: rnd(4, 7.5) * k, at: 90 + (p.l - v.l) * .55 + rnd(0, 90), bump: Array.from({ length: Math.max(4, Math.round(p.w / 13)) }, () => rnd(.45, 1)) }));
+  const { S, F, hi: g, view: v, list, k, f } = w, FAST = f ** .75, WIND = 560 * FAST, LONG = f / FAST;
+  const caps = list.filter((p) => p.w > 26).map((p) => ({ p, h: rnd(4, 7.5) * k, at: 90 + (p.l - v.l) * .55 / f + rnd(0, 90), bump: Array.from({ length: Math.max(4, Math.round(p.w / 13)) }, () => rnd(.45, 1)) }));
   /** @type {any[]} */
   const flakes = [];
-  let slid = false, blown = false;
+  let slid = false, blown = false, born = 0;
   return { ms: 1000, step(t, o) {
-    if (o < 0) for (let i = 0; i < 7; i++) {
+    if (o < 0) for (const all = Math.min(born + 60 * f, t / 16.7 * 7 * f); born < all; born++) { // по времени, а не по кадрам: на любом мониторе одна и та же метель
       const ice = Math.random() < .45, y = rnd(v.t - 120, v.t + v.h * .9), s = rnd(.75, 1.2);
-      flakes.push(ice ? F.dot('s', v.l - 10, y, WIND * 1.7 * s, 320 * s, { ramp: [[1, '#dcecff']], r: rnd(.6, 1.1), life: .5, len: .035, drag: 0, fall: 0, a: .85 }) : F.dot('d', v.l - 10, y, WIND * s, 170 * s + rnd(-40, 40), { r: rnd(1.6, 3.8) * k, c: ['#ffffff', '#c9dcf2'], life: rnd(.7, 1), drag: 0 }));
+      flakes.push(ice ? F.dot('s', v.l - 10, y, WIND * 1.7 * s, 320 * s, { ramp: [[1, '#dcecff']], r: rnd(.6, 1.1), life: .5 * LONG, len: .035, drag: 0, fall: 0, a: .85 }) : F.dot('d', v.l - 10, y, WIND * s, 170 * s + rnd(-40, 40), { r: rnd(1.6, 3.8) * k, c: ['#ffffff', '#c9dcf2'], life: rnd(.7, 1) * LONG, drag: 0 }));
     }
-    if (!slid) { slid = true; for (const p of list) S.move(p.el, [{ transform: 'none' }, { transform: `translateX(${rnd(5, 11).toFixed(1)}px) rotate(${rnd(-1.6, 1.6).toFixed(1)}deg)`, offset: .45 }, { transform: `translateX(${rnd(3, 8).toFixed(1)}px)`, offset: .8 }, { transform: 'none' }], { duration: 1240, delay: (p.l - v.l) * .4 + rnd(0, 90), easing: 'cubic-bezier(.3, 0, .3, 1)' }); }
+    // на широком экране рядом лежит другая страница: туда не метёт
+    if (f > 1 && o < 0) for (const d of flakes) if (d.x > v.l + v.w) d.life = 0;
+    if (!slid) { slid = true; for (const p of list) S.move(p.el, [{ transform: 'none' }, { transform: `translateX(${rnd(5, 11).toFixed(1)}px) rotate(${rnd(-1.6, 1.6).toFixed(1)}deg)`, offset: .45 }, { transform: `translateX(${rnd(3, 8).toFixed(1)}px)`, offset: .8 }, { transform: 'none' }], { duration: 1240, delay: (p.l - v.l) / f * .4 + rnd(0, 90), easing: 'cubic-bezier(.3, 0, .3, 1)' }); }
     for (const c of caps) { // сугроб на верхнем краю: растёт, пока метёт
       const q = out(part(t, c.at, c.at + 620), 1.4) * (o < 0 ? 1 : 1 - part(o, 0, 90)), { p } = c; if (q <= 0) continue;
       const dx = new DOMMatrixReadOnly(getComputedStyle(p.el).transform).e, l = p.l + dx + 2, n = c.bump.length;
