@@ -634,7 +634,7 @@ export function mountSheet(root, opts) {
     levelKeep: (entry) => levelNow().keep(entry),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
-    openMagic: () => { if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
+    openMagic: () => { if (wide() === 'desk') magicNow().find('spells'); else if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
@@ -725,9 +725,12 @@ export function mountSheet(root, opts) {
     refresh: () => magic2?.refresh(),
   };
   /** @type {any} */ (ctx).magicTab = (/** @type {HTMLElement} */ pane) => {
-    const host = document.createElement('div');
-    host.className = 'w-magic';
-    pane.append(host);
+    let host = pane;
+    if (!pane.matches('.w-magic')) {
+      host = document.createElement('div');
+      host.className = 'w-magic';
+      pane.append(host);
+    }
     magicNow().dock(host);
   };
   // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
@@ -739,7 +742,7 @@ export function mountSheet(root, opts) {
   mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
-  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || !!wide())
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || (!!wide() && wide() !== 'desk'))
     && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0 || (ctx.sheet?.acts || []).some((/** @type {any} */ a) => a.id === 'drake-companion'));
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
@@ -798,7 +801,7 @@ export function mountSheet(root, opts) {
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
     if (wide()) tab = slotOf(tab); else pages.off();
     // лист «Умений» со вкладки снимается до перерисовки: вкладка положит его заново
-    magic2?.dock(null);
+    if (wide() !== 'desk') magic2?.dock(null);
     const seen = TABS.filter(shown).map((t) => t.id).join();
     // в бою вкладка «Бой» ровно горит красным и подписана «В бою», без мигания
     tabBtns.fight.classList.toggle('is-war', inFight);
