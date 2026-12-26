@@ -1,4 +1,4 @@
-// Окно «Обучение» («?» на портрете): один урок к месту, четыре двери, справка словами. За дверью половинки тем и дорожка уроков.
+// Окно «Обучение» («?» на портрете): четыре двери, справка словами. За дверью половинки тем и дорожка уроков.
 // Обычные карточки листа из готовых деталей (heads.js, modes.js, steps.js); «‹ откуда пришли» ставит сама карточка.
 import { el, btn } from '../tabs/parts.js';
 import { pickRow, rowList } from '../rows.js';
@@ -10,8 +10,8 @@ import { classGlyph } from '../class-signs.js';
 import { partHead } from '../heads.js';
 import { HELP, tabHelp } from '../tabs/help.js';
 import { fightTop } from '../tabs/fight.js';
-import { doorsFor, classDoor, magicTopics, lessonOf, fits, CLASSES, EASY_TO_MISS, BY_TAB } from './plan.js';
-import { doneSet, usedSet } from './seen.js';
+import { doorsFor, classDoor, magicTopics, CLASSES } from './plan.js';
+import { doneSet } from './seen.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson @typedef {import('./steps.js').Topic} Topic */
 
@@ -28,16 +28,6 @@ const casts = (ctx) => (ctx.sheet.spells || []).length > 0;
 /** Двери этого героя. @param {any} ctx */
 const doors = (ctx) => doorsFor(classesOf(ctx), casts(ctx));
 
-/**
- * Что предложить первым: к месту на открытой вкладке, потом что пропускают чаще всего. Пройденное и то, чем игрок
- * уже пользовался у себя, не предлагаем. @param {string} tab @returns {Lesson[]}
- */
-function untried(tab) {
-  const done = doneSet(), used = usedSet();
-  return [...new Set([...(BY_TAB[tab] || []), ...EASY_TO_MISS])].map((id) => /** @type {Lesson} */ (lessonOf(id)))
-    .filter((l) => fits(l) && !done.has(l.id) && !l.use?.some((u) => used.has(u)));
-}
-
 /** Какой урок предложить после этого: следующий непройденный в его теме. @param {Lesson} l @param {Topic} [t] @returns {Lesson | null} */
 export function nextOf(l, t) {
   if (!t) return null;
@@ -45,33 +35,17 @@ export function nextOf(l, t) {
   return t.lessons.slice(i + 1).find((x) => !done.has(x.id)) || null;
 }
 
-/** Один урок к месту: «Начать» или «Другой». @param {any} ctx @param {Lesson[]} list */
-function nowCard(ctx, list) {
-  const box = el('section', 'lr-now');
-  let i = 0;
-  const draw = () => {
-    const l = list[i], acts = el('div', 'lr-acts');
-    acts.append(deedBtn('Начать', () => ctx.learn.start(l)));
-    if (list.length > 1) acts.append(softBtn('Другой', () => { i = (i + 1) % list.length; draw(); }));
-    acts.dataset.stay = '';
-    box.replaceChildren(el('small', 'lr-now-t', 'Урок на минуту'), el('b', 'lr-now-n', l.n), el('p', 'lr-now-s', l.s), acts);
-  };
-  draw();
-  return box;
-}
-
-/** Большая плитка-дверь: знак, имя, что за ней; полоска снизу появляется, когда начали. @param {import('./plan.js').Door} d @param {Set<string>} done @param {() => void} open */
+/** Большая плитка-дверь: знак, имя, что за ней; внизу полоска и сколько уроков пройдено (Алексей 2026-12-26: «лучше отображать сразу, просто пустую… и писать, сколько из скольки»). @param {import('./plan.js').Door} d @param {Set<string>} done @param {() => void} open */
 function doorEl(d, done, open) {
-  const all = d.topics.flatMap((t) => t.lessons), n = passed(all, done), b = btn('lr-door', open);
+  const all = [...new Set(d.topics.flatMap((t) => t.lessons))], n = passed(all, done), b = btn('lr-door', open);
   const ic = el('span', 'lr-door-ic');
   if (d.cls) ic.innerHTML = classGlyph(d.cls); else ic.append(lineIcon(d.ic || ''));
   b.append(ic, el('b', '', d.n), el('span', 'lr-door-s', d.s));
   b.dataset.door = d.id;
-  if (n) {
-    const bar = el('i', 'lr-door-bar');
-    bar.style.setProperty('--p', String(n / all.length));
-    b.append(bar);
-  }
+  const run = el('span', 'lr-door-run'), bar = el('i', 'lr-door-bar');
+  bar.style.setProperty('--p', String(n / all.length));
+  run.append(bar, el('small', '', `${n} из ${all.length}`));
+  b.append(run);
   return b;
 }
 /** @param {Node[]} list */
@@ -82,9 +56,8 @@ export function learnSheet(ctx, own) {
   ctx.drawer.show({
     title: 'Обучение',
     body: (/** @type {HTMLElement} */ box) => {
-      const done = doneSet(), list = untried(/** @type {HTMLElement | null} */ (document.querySelector('.sheet'))?.dataset.tab || '');
-      if (list.length) box.append(nowCard(ctx, list));
-      box.append(partHead('Чему научиться', { s: true, cls: 'learn-part' }), doorGrid(doors(ctx).map((d) => doorEl(d, done, () => doorSheet(ctx, d)))));
+      const done = doneSet();
+      box.append(doorGrid(doors(ctx).map((d) => doorEl(d, done, () => doorSheet(ctx, d)))));
       const help = el('div', 'lr-help');
       help.dataset.stay = '';
       if (own) help.append(softBtn('Об этой вкладке', own));

@@ -42,26 +42,33 @@ html:root body .learn-bar > .learn-x { position: absolute; right: 6px; top: 8px;
 .learn-arrow svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .learn-arrow path { fill: var(--c-accent); stroke: rgb(var(--s-night-21)); stroke-width: 2.5; stroke-linejoin: round; paint-order: stroke; }
 .is-telling .learn-arrow { animation: learn-nudge .8s .42s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+/* большая стрелка жеста: едет, куда вести палец, и начинает снова, пока не провели */
+.learn-glide { position: absolute; left: 50%; top: 40%; width: 124px; height: 64px; margin: -32px 0 0 -62px; opacity: 0; visibility: hidden; }
+.learn[data-side='top'] .learn-glide { top: 60%; }
+.learn-glide svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 8px rgba(var(--s-black), .6)); }
+.learn-glide path { fill: var(--c-accent); stroke: rgb(var(--s-night-21)); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+.learn[data-dir='left'] .learn-glide svg { rotate: 180deg; }
+.is-swiping .learn-glide { opacity: 1; visibility: visible; animation: learn-glide 1.7s cubic-bezier(.45, 0, .3, 1) infinite; }
+.learn[data-dir='left'] .learn-glide { --go: -1; }
+@keyframes learn-glide {
+  0% { opacity: 0; transform: translateX(calc(var(--go, 1) * -96px)); }
+  18% { opacity: 1; transform: translateX(calc(var(--go, 1) * -96px)); }
+  72% { opacity: 1; transform: translateX(calc(var(--go, 1) * 96px)); }
+  90%, 100% { opacity: 0; transform: translateX(calc(var(--go, 1) * 96px)); }
+}
 .learn-ring.is-in { animation: learn-sit .3s cubic-bezier(.2, .8, .3, 1); }
 .learn-ring.is-no { animation: learn-no .3s ease-out; }
 @keyframes learn-breath { from { opacity: .45; } to { opacity: 1; } }
 @keyframes learn-sit { from { scale: 1.12; } }
 @keyframes learn-nudge { from { transform: none; } to { transform: translateY(7px); } }
 @keyframes learn-no { 30% { scale: 1.06; } 65% { scale: .985; } }
-@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .learn-ring, .learn-ring::after, .learn-bar, .learn-point, .learn-arrow, .learn-glide { animation: none !important; transition: none; } }
 /* окно «Обучение» */
 html:root body .learn-part { margin-top: 14px; }
-.lr-now { padding: 12px 14px 14px; border: var(--frame-strong); border-radius: 16px; background: var(--num-bg); box-shadow: var(--num-light); }
-.lr-now-t { display: block; font: 500 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.lr-now-n { display: block; margin-top: 4px; font: 600 21px/1.15 var(--f-title); color: var(--c-accent); text-wrap: balance; }
-.lr-now-s { min-height: 2.6em; margin: 4px 0 0; font: 400 15px/1.3 var(--f-text); color: var(--c-ink); text-wrap: pretty; }
-.lr-acts { display: flex; gap: 8px; margin-top: 10px; }
-html:root body .lr-acts > .go { flex: 1; width: auto; margin: 0; }
-html:root body .lr-acts > .go-soft { flex: 0 0 38%; }
 /* двери */
 .lr-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html:root body .lr-door {
-  appearance: none; position: relative; box-sizing: border-box; min-width: 0; min-height: 124px; margin: 0; padding: 12px; overflow: hidden;
+  appearance: none; position: relative; box-sizing: border-box; min-width: 0; min-height: 150px; margin: 0; padding: 12px; overflow: hidden;
   display: flex; flex-direction: column; align-items: flex-start; gap: 3px; border: 1px solid color-mix(in srgb, var(--c-accent) 34%, transparent); border-radius: 16px;
   background: var(--num-bg); box-shadow: var(--num-light); color: var(--c-ink); font: 400 12.5px/1.3 var(--f-text); text-align: left;
 }
@@ -70,8 +77,10 @@ html:root body .lr-door {
 .lr-step .st-ic { stroke-width: 2.6; }
 .lr-door > b { margin-top: 8px; font: 600 17px/1.15 var(--f-title); color: var(--c-ink); text-wrap: balance; }
 .lr-door-s { color: var(--c-ink-soft); }
-.lr-door-bar { position: absolute; left: 12px; right: 12px; bottom: 5px; height: 4px; overflow: hidden; border-radius: 2px; background: rgba(var(--s-black), .42); }
-.lr-door-bar::after { content: ''; display: block; width: calc(var(--p) * 100%); height: 100%; background: var(--m-steps); }
+.lr-door-run { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 7px; }
+.lr-door-bar { flex: 1; height: 5px; overflow: hidden; border-radius: 3px; background: rgba(var(--s-black), .42); box-shadow: inset 0 1px 1.5px rgba(var(--l-black), .7), 0 1px 0 rgba(var(--g-sand-97), .07); }
+.lr-door-bar::after { content: ''; display: block; width: calc(var(--p) * 100%); height: 100%; border-radius: inherit; background: var(--m-steps); }
+.lr-door-run > small { flex: none; font: 500 12.5px/1 var(--f-text); color: var(--c-ink-soft); }
 .lr-doors.is-small { grid-template-columns: repeat(3, 1fr); }
 html:root body .is-small > .lr-door { min-height: 92px; align-items: center; text-align: center; padding: 10px 6px; }
 .is-small .lr-door-ic { width: 34px; height: 34px; }
@@ -102,11 +111,7 @@ html:root body .lr-more-in > .go { width: 100%; margin: 10px 0 12px; }
 @media (prefers-reduced-motion: reduce) { .lr-more, .lr-step > .st-node, .lr-step::after { animation: none !important; transition: none; } }
 /* маленький телефон: всё окно без прокрутки */
 @media (max-height: 700px) and (max-width: 479px) {
-  .lr-now { padding: 9px 12px 11px; }
-  .lr-now-n { font-size: 19px; }
-  .lr-now-s { font-size: 14px; }
-  .lr-acts { margin-top: 8px; }
-  html:root body .lr-doors:not(.is-small) > .lr-door { min-height: 108px; padding: 9px 11px; }
+  html:root body .lr-doors:not(.is-small) > .lr-door { min-height: 132px; padding: 9px 11px; }
   .lr-doors:not(.is-small) .lr-door-ic { width: 32px; height: 32px; }
   .lr-doors:not(.is-small) > .lr-door > b { margin-top: 5px; font-size: 16px; }
 }

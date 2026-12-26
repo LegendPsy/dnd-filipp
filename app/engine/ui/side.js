@@ -181,7 +181,6 @@ export function mountSide(app, ctx) {
       // уже выглядывает за пальцем: только сменить состояние в этом же кадре, переход идёт от места пальца
       peeked = false;
       open = true;
-      ctx.learn?.did({ t: 'shade' });
       app.classList.add('is-side-open');
       layer.classList.add('is-open');
       return;
@@ -190,7 +189,6 @@ export function mountSide(app, ctx) {
     draw();
     layer.hidden = false;
     open = true;
-    ctx.learn?.did({ t: 'shade' });
     app.classList.add('is-side-open');
     layout();
     document.fonts?.ready.then(() => { if (open) layout(); });

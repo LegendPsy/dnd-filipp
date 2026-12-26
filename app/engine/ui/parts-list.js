@@ -57,6 +57,7 @@ export const CATALOG = [
   { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/own-kit.js' } }, // и строка с пояснением в окнах своих механик,
   { code: 'ПЛ-33', n: 'Враг или местность', parts: { 'fo-it': 'tabs/foes.js' } },
   { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
+  { code: 'ПЛ-35', n: 'Дверь «Обучения»', parts: { 'lr-door': 'learn/window.js' } }, // большая плитка со знаком: класс, бой, лист, привал
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внизу шторки
@@ -76,6 +77,7 @@ export const CATALOG = [
   { code: 'СТ-11', n: 'Откуда умение у героя', parts: { 'desc-origin': 'origin.js' } },
   { code: 'СТ-12', n: 'Правила внизу окна', parts: { 'tip-row': 'tips.js' } },
   { code: 'СТ-13', n: 'Строка книги заклинаний', parts: { 'bk-ln': 'tabs/spell-book.js' } },
+  { code: 'СТ-14', n: 'Урок на дорожке', parts: { 'lr-name': 'learn/window.js' } }, // имя урока у кружка; раскрыт один
 
   // ── поля ──
   { code: 'ПО-1', n: 'Поле поиска', parts: { 'fld-q': 'fields.js' } },

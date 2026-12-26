@@ -3,7 +3,7 @@
    поднимает их над общими правилами листа и облика. */
 
 /* безопасные поля телефона числами (cards.js safeOf) */
-html:root .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
+html:root .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: calc(var(--safe-t, 0px) + var(--learn-t, 0px)) 0 calc(var(--safe-b, 0px) + var(--learn-b, 0px)); }
 
 /* УХОД (Алексей 2026-12-23: «как будто бы она сверху начинает закрываться и снизу начинает закрываться. И в центре себя
    просто раз и закончилось схлопывание… такое сделай исчезновение этих всех карточек, подсказок, вот этого всего»).

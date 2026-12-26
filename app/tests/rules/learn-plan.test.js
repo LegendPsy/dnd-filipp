@@ -1,13 +1,12 @@
 // «Обучение»: пробные герои настоящие, а уроки говорят с ядром его словами (engine/ui/learn/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { checkHero } from '../../engine/format/hero.js';
 import { apply } from '../../engine/core/apply.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { trialHero, TRIAL } from '../../engine/ui/learn/heroes.js';
-import { PLAN, LESSONS, CLASSES, EASY_TO_MISS, lessonOf, classTopic } from '../../engine/ui/learn/plan.js';
+import { PLAN, LESSONS, CLASSES, lessonOf, classTopic, doorsFor, classDoor, magicTopics, fits } from '../../engine/ui/learn/plan.js';
 
 const rules = makeRules(rules2014());
 
@@ -20,9 +19,19 @@ test('пробный герой есть у каждого класса и со�
 test('уроки: имена не повторяются, ссылки ведут на урок', () => {
   const ids = LESSONS.map((l) => l.id);
   assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
-  assert.deepEqual(EASY_TO_MISS.filter((id) => !lessonOf(id)), []);
   for (const c of CLASSES) assert.ok(classTopic(c).lessons.every(Boolean), c);
   for (const t of PLAN) assert.ok(t.lessons.length, t.n);
+});
+
+test('двери: до каждого урока можно дойти, у колдуна и у воина', () => {
+  const inside = (/** @type {{topics: {lessons: {id: string}[]}[]}[]} */ doors) => doors.flatMap((d) => d.topics.flatMap((t) => t.lessons.map((l) => l.id)));
+  for (const [cls, casts] of /** @type {[string, boolean][]} */ ([['sorcerer', true], ['fighter', false]])) {
+    const doors = doorsFor([cls], casts);
+    assert.equal(doors.length, 4, cls);
+    // не колдует: «Заклинания» и «Облики» лежат в «Других классах»
+    const all = new Set([...inside(doors), ...inside(CLASSES.map(classDoor)), ...(casts ? [] : inside([{ topics: magicTopics() }]))]);
+    assert.deepEqual(LESSONS.filter((l) => fits(l) && !all.has(l.id)).map((l) => l.id), [], cls);
+  }
 });
 
 test('герой урока стоит в том положении, о котором урок говорит', () => {
@@ -34,8 +43,3 @@ test('герой урока стоит в том положении, о кото
   }
 });
 
-test('«вы ещё не пробовали» узнаёт настоящие команды ядра', () => {
-  const core = readFileSync(new URL('../../engine/core/apply.js', import.meta.url), 'utf8');
-  const used = [...new Set(LESSONS.flatMap((l) => l.use || []))].filter((t) => t !== 'shade' && t !== 'undo');
-  assert.deepEqual(used.filter((t) => !core.includes(`'${t}':`) && !new RegExp(`^\\s+${t}[:(,]`, 'm').test(core)), []);
-});

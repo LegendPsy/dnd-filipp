@@ -47,14 +47,6 @@ export const CLASSES = Object.keys(CLASS);
 /** Урок к месту на этом экране: телефон, планшет или компьютер. @param {Lesson} l */
 export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand' ? wide() !== 'desk' : !!wide());
 
-/** Темы для героя: общие, а после «Заклинаний» умения его классов. @param {string[]} classes @returns {Topic[]} */
-export function topicsFor(classes) {
-  const own = classes.filter((c) => CLASS[c]).map(classTopic);
-  const all = PLAN.map((t) => ({ ...t, lessons: t.lessons.filter(fits) })).filter((t) => t.lessons.length);
-  const at = all.findIndex((t) => t.id === 'state');
-  return [...all.slice(0, at), ...own.map((t) => ({ ...t, lessons: t.lessons.filter(fits) })), ...all.slice(at)];
-}
-
 /**
  * ДВЕРИ: четыре ответа на «чему научиться», вместо одного длинного списка тем (Алексей 2026-12-26: «из-за того, что огромный
  * список, не хочется ничему учиться… к примеру, уроки по интерфейсу, по боёвке, по классу»). w — короткое имя темы на половинке.
@@ -85,12 +77,3 @@ export function doorsFor(classes, casts) {
     topics: [...own.map((c) => short(classTopic(c), own.length > 1 ? 'Умения ' + WHOSE[c] : 'Умения')), ...(casts ? magicTopics() : [])] };
   return [...(own.length ? [mine] : []), ...DOORS.map((d) => ({ ...d, topics: Object.entries(d.topics).map(([id, w]) => common(id, w)).filter((t) => t.lessons.length) }))];
 }
-
-/** Что пригодится на открытой вкладке: с этого «Обучение» начинает. @type {Record<string, string[]>} */
-export const BY_TAB = {
-  fight: ['frames', 'attack', 'hurt', 'react', 'marks'], char: ['check', 'save', 'ac', 'why'], talk: ['who', 'notes'],
-  bag: ['ready', 'drink', 'pin', 'add'], gear: ['wear', 'attune', 'ready'], party: ['join', 'share'], summon: ['summon'],
-};
-
-/** Что пропускают чаще всего, по порядку: окно предложит то, чем игрок у себя ещё не пользовался (seen.js). */
-export const EASY_TO_MISS = ['shades', 'frames', 'hurt', 'attack', 'undo', 'dim', 'onme', 'places', 'ready', 'react', 'marks', 'after', 'boosts', 'short', 'ac', 'pin', 'notes', 'conds'];

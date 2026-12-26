@@ -31,7 +31,7 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './
  * уже пользовался у себя (seen.js); party — учебная партия (none — её ещё нет, full — с друзьями), save — в «Настройках» есть
  * перенос на другой телефон; first — плитки, без которых урока нет: на «Бое» они стоят первыми, и на маленьком телефоне
  * тоже видны; on — где урок к месту: 'phone' телефон, 'hand' телефон и планшет, 'wide' планшет и компьютер, пусто — везде.
- * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, use?: string[], first?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
+ * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, first?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
  * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string }} Topic
  */
 

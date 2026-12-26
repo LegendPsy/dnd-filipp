@@ -148,6 +148,8 @@ export function createDrawer(host) {
   /** Страницу открыло нажатие в этой карточке, и с героем оно ничего не сделало: это шаг вглубь, а не итог дела. */
   const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === owner?.hero && Date.now() - tapped.at < STEP_MS;
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+  // край экрана занял урок (learn/run.js): карточка встаёт рядом с его полосой
+  layer.addEventListener('place', () => layout());
 
   /** Новая карточка: своя шапка, текст, полоса действий. */
   const mkPage = () => {

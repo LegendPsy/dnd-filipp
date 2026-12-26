@@ -1,11 +1,10 @@
 // «Обучение» за кнопкой «?» на портрете.
 // Алексей 2026-12-26: «оставляем кнопку вопросика в правом верхнем углу портрета, и там будет обучение… не в настройках».
 // Здесь только связь с листом. Окно и уроки грузятся, когда их открыли: лист от них тяжелее не становится.
-import { markUsed } from './seen.js';
 
 /**
- * @typedef {{ did: (cmd: {t: string}) => void, open: (ctx: any, own: () => void) => void, start: (l: any, topic?: any) => void, readonly busy: boolean }} Learn
- *   did — игрок что-то сделал у себя; open — открыть «Обучение» (own — справка открытой вкладки); busy — идёт урок
+ * @typedef {{ open: (ctx: any, own: () => void) => void, start: (l: any, topic?: any) => void, readonly busy: boolean }} Learn
+ *   open — открыть «Обучение» (own — справка открытой вкладки); busy — идёт урок
  * @param {HTMLElement} root корень приложения
  * @param {{ rules: any, show: (tab?: string) => any }} o show — поставить лист игрока на место; возвращает собранный лист
  * @returns {Learn}
@@ -32,7 +31,6 @@ export function makeLearn(root, o) {
     run(l);
   };
   return {
-    did: markUsed,
     // окно ещё грузится, а игрок нажал другое: оно опоздало и поверх нового не встаёт
     open: (ctx, own) => {
       let late = false;
