@@ -373,18 +373,18 @@ export const limitedWish = timed((w) => {
 
 /** @type {Way} */
 export const formOfDread = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, GRIP = 270, RISE = 560, SCREAM = 640, SINK = 1080, END = 1360, s = clamp((me.t - v.t + 10) / 2.3, 22 * k, 36 * k), H = s * 1.62;
+  const { S, F, hi: g, me, view: v, k } = w, GRIP = 270, RISE = 560, SCREAM = 640, SINK = 1080, END = 1360, s = clamp((me.t - v.t + 10) / 2.3, 22 * k, 36 * k), H = s * 1.62, base = me.t + clamp(H + s * .3 - (me.t - v.t), 0, me.h); // тесно сверху (на компьютере строка у самого края) — череп встаёт ниже, прямо из строки
   let loud = false;
   return { ms: END - 40, begin() { ride(w, me.el, 60, END, (t) => { const q = part(t, 60, GRIP) * (1 - part(t, SINK, END)); return { transform: `translate(${(Math.sin(t / 12) * 1.2 * q).toFixed(1)}px, ${(3 * q).toFixed(1)}px) scale(${(1 - .03 * q).toFixed(3)})`, filter: `brightness(${(1 - .38 * q).toFixed(2)}) saturate(${(1 - .7 * q).toFixed(2)})` }; }, 60); }, step(t) {
     if (t >= END) return;
     const up = out(part(t, GRIP - 40, RISE), 1.8) * (1 - inn(part(t, SINK, END - 40), 1.6)), jaw = out(part(t, SCREAM - 90, SCREAM + 40), 2) * (1 - both(part(t, SINK - 110, SINK + 30))), sh = jaw * Math.sin(t / 9) * 2;
-    if (up > 0) { g.save(); g.beginPath(); g.rect(v.l, v.t - 60, v.w, me.t - v.t + 61); g.clip(); // встаёт из-за плитки
-      for (let i = 0; i < 3; i++) { const u = i - 1; g.beginPath(); g.ellipse(me.x + u * s * .75 + Math.sin(t / 130 + i) * 3, me.t + H * (1 - up) - s * .5, s * .9, s * (1.5 - Math.abs(u) * .3), u * .3, 0, TAU); g.fillStyle = `rgba(70, 92, 84, ${.4 * up})`; g.fill(); }
-      skull(g, me.x + sh, me.t - H * up + s * .8, s, jaw, up, sh * .02); g.restore(); }
+    if (up > 0) { g.save(); g.beginPath(); g.rect(v.l, v.t - 60, v.w, base - v.t + 61); g.clip(); // встаёт из-за плитки
+      for (let i = 0; i < 3; i++) { const u = i - 1; g.beginPath(); g.ellipse(me.x + u * s * .75 + Math.sin(t / 130 + i) * 3, base + H * (1 - up) - s * .5, s * .9, s * (1.5 - Math.abs(u) * .3), u * .3, 0, TAU); g.fillStyle = `rgba(70, 92, 84, ${.4 * up})`; g.fill(); }
+      skull(g, me.x + sh, base - H * up + s * .8, s, jaw, up, sh * .02); g.restore(); }
     const grip = out(part(t, 20, GRIP), 1.7) * (1 - inn(part(t, SINK + 60, END - 20), 1.5)); for (const side of [-1, 1]) for (let i = 0; i < 4; i++) bone(g, side < 0 ? me.l : me.l + me.w, me.t + me.h * (.16 + i * .225), 24 * k * [.85, 1.05, 1, .8][i] * clamp(grip * 1.3 - i * .08), -side, 4.6 * k);
     if (often(.7 * up)) F.puff('necro', me.x + rnd(-.5, .5) * me.w, me.t + rnd(-4, 6), rnd(-24, 24), rnd(-30, 20), 6 * k, rnd(13, 21) * k, rnd(.4, .7), { a: .5 });
     if (!loud && t >= SCREAM) {
-      loud = true; const c = { x: me.x, y: me.t - H + s * 1.1 };
+      loud = true; const c = { x: me.x, y: base - H + s * 1.1 };
       for (const p of w.list) { if (p.el === me.el) continue; const dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, f = 17 * Math.exp(-d / 240); if (f < 1) continue; ride(w, p.el, t + d / v.w * 130, SINK + 160, (T) => { const q = 1 - both(part(T, SINK - 160, SINK + 160)); return { transform: `translate(${(dx / d * f * q + Math.sin(T / 10 + d) * 1.6 * q).toFixed(1)}px, ${(dy / d * f * q).toFixed(1)}px) rotate(${(Math.sign(dx) * f * .22 * q).toFixed(2)}deg)`, filter: `brightness(${(1 - .25 * q).toFixed(2)})` }; }, 26); }
       for (let i = 0; i < 26; i++) { const a = rnd(-Math.PI, 0) * 1.25 + .4, z = rnd(140, 380); F.puff('necro', c.x + rnd(-8, 8), c.y, Math.cos(a) * z, Math.sin(a) * z, 5 * k, rnd(12, 24) * k, rnd(.3, .55), { a: .6 }); }
     }
@@ -404,9 +404,9 @@ export const dreadFear = timed((w) => {
 
 /** @type {Scene} */
 export const spiritProjection = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, ms = 1200, LEAVE = 330, dir = me.x > v.x ? -1 : 1, up = Math.min(70 * k, Math.max(44 * k, me.t - v.t - 4)), rx = 62 * k;
+  const { S, F, hi: g, me, view: v, k } = w, ms = 1200, LEAVE = 330, dir = me.x > v.x ? -1 : 1, room = me.t - v.t, up = room > 40 * k ? Math.min(70 * k, Math.max(44 * k, room - 4)) : -64 * k, rx = 62 * k; // сверху места нет — всплывает под строкой
   /** @type {HTMLElement | undefined} */ let n;
-  // вышел вверх, проплыл петлёй над соседями
+  // вышел, проплыл петлёй над соседями
   const at = (/** @type {number} */ t) => { const q = out(part(t, 90, LEAVE), 1.5), z = both(part(t, LEAVE - 60, ms)) * TAU * .8; return /** @type {P} */ ([me.x + dir * (Math.sin(z) * rx) * q, me.y - up * q * (.75 + .25 * Math.cos(z)) + (1 - Math.cos(z)) * 14 * k]); };
   const passed = new Set();
   return { ms, begin() { if (card(me)) n = ghosts(w, me)[0]; if (n) n.style.filter = 'brightness(1.5) saturate(.35) hue-rotate(60deg) drop-shadow(0 0 7px rgba(170, 255, 226, .9))'; ride(w, me.el, 60, ms + 420, (t) => { const q = both(part(t, 60, LEAVE)) * (1 - both(part(t, ms + 180, ms + 420))); return { transform: `translateY(${(5 * q).toFixed(1)}px) rotate(${(-dir * 2.6 * q).toFixed(2)}deg)`, filter: `brightness(${(1 - .5 * q).toFixed(2)}) saturate(${(1 - .9 * q).toFixed(2)})` }; }, 50); }, step(t, o) {

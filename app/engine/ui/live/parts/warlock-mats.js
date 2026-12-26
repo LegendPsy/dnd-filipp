@@ -105,7 +105,7 @@ export const MATS = {
       for(int i=0;i<3;i++){float q=float(i),p=u.x*2.6+t*.42+q*2.094,y=.5+sin(p)*b*.7,z=.5+.5*cos(p),d=abs(u.y-y);
       c=mix(c,mix(vec3(.08,.36,.42),vec3(.4,.78,.76),z),smoothstep(b*.62,b*.12,d)*(.4+.5*z));c+=smoothstep(.05,.0,d)*z*(i==1?vec3(.7,.5,.16):vec3(.1,.2,.2));}
       return c;`,
-    veil: .46, grain: { c: 9, f: 'puff', vx: -200, vy: -40, g: -20 },
+    veil: .52, grain: { c: 9, f: 'puff', vx: -200, vy: -40, g: -20 },
   },
   // ОБЛИК УЖАСА: из могильной мглы на миг проступает череп и снова тонет
   'form-of-dread': {
@@ -122,6 +122,6 @@ export const MATS = {
       vec2 a=(u-vec2(w*.32,.86))*vec2(.55,1.6),b=(u-vec2(X,Y))*vec2(.6,1.35);c=mix(c,vec3(.16,.17,.19),smoothstep(.3,.24,length(a)));
       float k=clamp((u.y-Y)/(.86-Y),0.,1.),x=mix(X,w*.32,k)+.07*sin(k*8.-t*.7)*sin(k*3.14);c+=smoothstep(.055,.0,abs(u.x-x))*step(Y,u.y)*step(u.y,.86)*vec3(.55,.7,.72);
       float d=length(b);c+=smoothstep(.31,.2,d)*vec3(.36,.56,.52)+exp(-d*d*9.)*vec3(.1,.2,.18);return c;`,
-    veil: .48, grain: { c: 9, f: 'puff', vx: 30, vy: -160, g: -50 },
+    veil: .58, grain: { c: 9, f: 'puff', vx: 30, vy: -160, g: -50 },
   },
 };
