@@ -26,6 +26,6 @@ export function warmPics() {
   if (!base) return;
   for (const s of document.styleSheets) {
     if (!/\/skins\/[^/]+\/skin\.css/.test(s.href || '')) continue;
-    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/[^"')]+)\1\)/g)) picOf(new URL(m[2], base).href);
+    for (const r of s.cssRules) for (const m of r.cssText.matchAll(/url\((["']?)(\.\.\/\.\.\/skins\/[^"')]+)\1\)/g)) picOf(new URL(m[2], base).href);
   }
 }
