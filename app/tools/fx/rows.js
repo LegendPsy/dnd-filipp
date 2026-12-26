@@ -142,7 +142,7 @@ export function beatsOf(a, n, rules, spell = false) {
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
   // кубик только считает (острое словцо, таблица историй): своя сцена играет на плитке, когда окно броска закрылось
   const told = !!a.roll && tileNow(ids) === 'own';
-  if (HOOK_LESS.test(h) || a.less) b.push(['less', told || lessNow(a.id) ? 'own' : 'none']);
+  if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) ? 'own' : 'none']);
   if (HOOK_THING.test(h)) b.push(['thing', 'common']);
   if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);

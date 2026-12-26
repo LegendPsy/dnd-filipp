@@ -5,6 +5,7 @@
 //   имя.js        сцены плитки → строка здесь
 //                   HOLDS  заклинание с концентрацией → сцена (сама втягивается в знак «Держу»)
 //                   WAYS   умение или заклинание без броска → [сцена, сколько мс]
+//                   GUARDS реакция, что гасит урон → сцена у полосы хитов, в неё бьёт рана (../body.js)
 //                   ROWS   строка волны дикой магии → сцена с самим героем (../surge.js; помощники: surge-draw.js)
 //                 помощники: ../kit.js, ../holds/world.js, ../holds/first.js (foe, some, coat, round), ../ways.js (carry, other, card)
 //   имя-mats.js   материалы включённой плитки (MATS) → строка в mats.js
@@ -15,19 +16,23 @@ import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
 import * as circle1 from './circle1.js';
 import * as warlock from './warlock.js';
+import * as ranger from './ranger.js';
 import * as druid from './druid.js';
 import * as surgeA from './surge-a.js';
 import * as bard from './bard.js';
 import * as surgeB from './surge-b.js';
 import * as sorcerer from './sorcerer.js';
 
-/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>}} ScenePart */
+/** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
+ *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
+/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>, GUARDS?: Record<string, Guard>}} ScenePart */
 /** @type {ScenePart[]} */
 export const PARTS = [
   first,
   cantrips,
   circle1,
   warlock,
+  ranger,
   druid,
   surgeA,
   bard,
@@ -41,3 +46,5 @@ export const HOLDS = Object.assign({}, ...PARTS.map((p) => p.HOLDS));
 export const PART_WAYS = Object.assign({}, ...PARTS.map((p) => p.WAYS));
 /** Исходы волны дикой магии. @type {Record<string, import('../surge.js').Row>} */
 export const PART_ROWS = Object.assign({}, ...PARTS.map((p) => p.ROWS));
+/** Реакция, что гасит урон (окно «Меня ранили»): сцена у полосы хитов, рана бьёт в неё (../body.js). @type {Record<string, Guard>} */
+export const PART_GUARDS = Object.assign({}, ...PARTS.map((p) => p.GUARDS));
