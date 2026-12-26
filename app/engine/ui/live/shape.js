@@ -10,22 +10,22 @@
 //    вода — вал накрывает сверху, за гребнем пена и брызги;
 //    воздух — вихрь несётся сбоку, рвёт лист на пылинки и уносит их с собой;
 //    земля — снизу лезут глыбы, теснят одна другую, сыплется крошка;
-//    слизь — густая прозрачная масса стекает сверху длинными языками, в ней поднимаются пузыри;
-//    растение — снизу растут стебли, на них раскрываются листья;
+//    слизь и растение — в своём файле, shape-soft.js;
 //    конструкт — сверху ряд за рядом захлопываются клёпаные пластины;
 //    нежить — сверху ползёт серая пелена праха и осыпается вниз.
 // Последний кадр равен листу, каким его рисует приложение.
 
 import { stage, part, mix, inn, both, rnd, RAMP, shove } from './kit.js';
 import { shot, cover, place } from './shot.js';
+import { ooze, plant } from './shape-soft.js';
 import { puff } from '../roll-fx/tex.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {{l: number, t: number, w: number, h: number}} Box */
 /** @typedef {{S: import('./kit.js').Stage, g: G, W: number, H: number, k: number, t: number, q: number, back: boolean, seed: number[]}} Tide W — ширина фронта, H — сколько ему идти, k — толщина полосы */
-/** @typedef {{from: 'up' | 'down' | 'left', ms: number, thick: number, edge: (x: number, w: Tide) => number, band: (w: Tide) => void, dust?: (x: number, y: number, S: import('./kit.js').Stage) => void, push?: number}} Matter
- *   from — куда идёт фронт; edge — на сколько вещество опережает ровную линию в этой точке; band рисует полосу: фронт на y=0, пройденное ниже нуля */
+/** @typedef {{from: 'up' | 'down' | 'left', ms: number, thick: number, edge: (x: number, w: Tide) => number, band: (w: Tide) => void, dust?: (x: number, y: number, S: import('./kit.js').Stage) => void, push?: number, cut?: number}} Matter
+ *   from — куда идёт фронт; edge — на сколько вещество опережает ровную линию в этой точке; band рисует полосу: фронт на y=0, пройденное ниже нуля; cut — на сколько позади фронта прежний лист сменяется новым */
 
 const bodyOf = (/** @type {import('./live.js').Shot} */ s) => s.hero.state?.form || null;
 /** Из чего новое тело; '' — у него своё событие (шкура, form.js) или обычный переворот. @param {any} rules @param {any} f */
@@ -125,39 +125,7 @@ export const TIDE = {
     },
     dust: (x, y, S) => S.crumb(x, y, rnd(-120, 120), rnd(-260, -40), { ramp: [[.5, '#b79f82'], [1, '#5e4c40']], r: rnd(.9, 2.8), len: .003, life: rnd(.35, .7) }),
   },
-  ooze: {
-    from: 'down', ms: 1250, thick: 260, push: 4,
-    // длинные языки: середина каждого обгоняет края
-    edge: (x, w) => { const i = Math.floor(x / 62), q = (x / 62 - i) * 2 - 1, z = seedAt(w, i); return (1 - q * q) ** .7 * (18 + 74 * z) * Math.sin(Math.min(1, w.q * 1.15) * Math.PI) + 4; },
-    band(w) {
-      const { g, W, k, t } = w, e = (/** @type {number} */ x) => TIDE.ooze.edge(x, w);
-      strip(w, (x) => -e(x), () => k, fade(g, -80, k, [[0, 'rgba(84, 128, 38, .97)'], [.3, 'rgba(116, 164, 52, .95)'], [.6, 'rgba(146, 190, 74, .72)'], [1, 'rgba(176, 214, 104, 0)']]));
-      g.lineJoin = 'round';
-      for (const [d, lw, col] of /** @type {[number, number, string][]} */ ([[0, 3, 'rgba(34, 54, 16, .9)'], [7, 3.4, 'rgba(226, 250, 160, .62)']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let x = -8; x <= W + 8; x += 4) g.lineTo(x, -e(x) + d); g.stroke(); }
-      for (let i = 0; i < W / 22; i++) { const z = seedAt(w, i * 7), x = seedAt(w, i * 3 + 1) * W, y = 20 + ((seedAt(w, i) * k + t * (.04 + z * .06)) % (k * .7)), r = 3 + 9 * z; g.fillStyle = 'rgba(214, 244, 150, .26)'; g.strokeStyle = 'rgba(238, 255, 190, .6)'; g.lineWidth = 1.3; g.beginPath(); g.arc(x, y, r, 0, 6.29); g.fill(); g.stroke(); g.fillStyle = 'rgba(255, 255, 240, .8)'; g.beginPath(); g.arc(x - r * .35, y - r * .35, r * .2, 0, 6.29); g.fill(); }
-    },
-  },
-  plant: {
-    from: 'up', ms: 1150, thick: 210, push: 4,
-    edge: (x, { t }) => wave(x, 40, 10, t * .3),
-    band(w) {
-      const { g, W, k, t } = w;
-      strip(w, (x) => TIDE.plant.edge(x, w) + 8, () => k, fade(g, 0, k, [[0, '#173317'], [.3, 'rgba(31, 64, 28, .96)'], [.65, 'rgba(48, 92, 38, .7)'], [1, 'rgba(60, 110, 46, 0)']]));
-      g.lineCap = 'round'; g.lineJoin = 'round';
-      for (let i = 0; i * 19 < W + 20; i++) {
-        const z = seedAt(w, i), x = i * 19, tip = TIDE.plant.edge(x, w) - 14 - 40 * z, low = k * (.55 + .3 * seedAt(w, i + 5));
-        const at = (/** @type {number} */ q) => ({ x: x + Math.sin(q * 5 + i * 1.7 + t / 420) * (9 + 7 * z) * (1 - q * .3), y: mix(low, tip, q) });
-        for (const [lw, col] of /** @type {[number, string][]} */ ([[6.4, 'rgba(12, 24, 12, .85)'], [4, z > .5 ? '#4f8a3a' : '#3c7234'], [1.1, 'rgba(206, 240, 150, .5)']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); for (let q = 0; q <= 1.001; q += .1) { const p = at(q); g.lineTo(p.x, p.y); } g.stroke(); }
-        // листья: чем ниже по стеблю, тем шире раскрылись
-        for (let j = 0; j < 5; j++) {
-          const q = .3 + j * .15, p = at(q), s = (j % 2 ? 1 : -1), open = part(1 - q, 0, .55) * .8 + .2, L = (15 + 9 * seedAt(w, i + j)) * open;
-          g.save(); g.translate(p.x, p.y); g.rotate(s * (1.1 + .3 * Math.sin(t / 300 + i + j)) - .1); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(-L * .42, -L * .5, 0, -L); g.quadraticCurveTo(L * .42, -L * .5, 0, 0);
-          g.fillStyle = ['#6aa84a', '#4f8f3e', '#8cbf5a'][(i + j) % 3]; g.strokeStyle = 'rgba(14, 28, 12, .8)'; g.lineWidth = 1.4; g.stroke(); g.fill(); g.strokeStyle = 'rgba(230, 250, 190, .5)'; g.lineWidth = .8; g.beginPath(); g.moveTo(0, -2); g.lineTo(0, -L * .82); g.stroke(); g.restore();
-        }
-      }
-    },
-    dust: (x, y, S) => Math.random() < .4 && S.crumb(x, y, rnd(-70, 70), rnd(-90, 0), { ramp: [[.5, '#a8d46a'], [1, '#4f8f3e']], fall: 240, r: rnd(.8, 2), len: .004, life: rnd(.35, .7) }),
-  },
+  ooze, plant,
   plate: {
     from: 'down', ms: 1050, thick: 230, push: 7,
     edge: () => 0,
@@ -222,7 +190,7 @@ const tide = (on) => ({
           g.save();
           face();
           g.beginPath();
-          const far = on ? -(span + over + 200) : span + over + 200, cut = on ? 12 : M.thick * .55;
+          const far = on ? -(span + over + 200) : span + over + 200, cut = M.cut ?? (on ? 12 : M.thick * .55);
           for (let x = -8; x <= W + 8; x += 8) g.lineTo(x, ahead(x) + cut);
           g.lineTo(W + 8, far); g.lineTo(-8, far); g.closePath();
           g.restore();
