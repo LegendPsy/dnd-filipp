@@ -91,7 +91,7 @@ export function mountRollFx(o) {
           for (const d of g) { S.die(d); fresh.add(d); }
           const of = (seen[e.of] = (seen[e.of] ?? -1) + 1);
           if (!plays(e)) return; // второе и третье усиление: кости падают обычными кубиками
-          if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') { cast(g, lineOf(e, o.rules, o.name?.(e) || ''), at, e, all[e.of], of); return; }
+          if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') { cast(g, lineOf(e, o.rules, o.name?.(e) || '', o.active?.() || []), at, e, all[e.of], of); return; }
           const own = g.map((d) => S.die(d)), l = lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
           roll.leads.set(e, l.of);
           const deed = partDeed(S, { e, dice: own });

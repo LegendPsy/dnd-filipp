@@ -51,10 +51,10 @@ const SPARKS = { slash: ['cut'], pierce: ['bolt'], blunt: ['blunt'] };
 const beast = (n) => (/укус|пасть|клюв|клык/i.test(n) ? ['bite'] : /когт|лап/i.test(n) ? ['claws'] : /хвост|кулак|копыт|таран|рог|удар/i.test(n) ? ['fist'] : /щупал/i.test(n) ? ['grip'] : /плюн|плевок/i.test(n) ? ['bolt'] : null);
 
 /**
- * Какой рисунок у броска e. @param {any} e бросок @param {any} rules @param {string} name название того, чем бьют
+ * Какой рисунок у броска e. @param {any} e бросок @param {any} rules @param {string} name название того, чем бьют @param {string[]} active что сейчас действует и какие призваны (сущность дрейка)
  * @returns {{form: string, m: string, p: any}}
  */
-export function lineOf(e, rules, name = '') {
+export function lineOf(e, rules, name = '', active = []) {
   const id = String(e.of || ''), sp = rules?.spells?.get?.(id), act = rules?.acts?.get?.(id)?.a;
   let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((/** @type {string} */ t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
   const base = id.replace(/-(2022|2024)$/, '');
@@ -69,6 +69,7 @@ export function lineOf(e, rules, name = '') {
   if (!line && phys) line = beast(name) || /** @type {any} */ (SPARKS)[m];
   if (!line) line = ['bolt'];
   const p = { ...(line[1] || {}) };
+  if (typeof p.m === 'function') p.m = m === 'blunt' ? p.m(active) : '';
   if (p.m) m = p.m;
   return { form: line[0], m, p };
 }
