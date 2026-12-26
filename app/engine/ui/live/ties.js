@@ -2,15 +2,17 @@
 //
 // СЦЕНАРИИ
 //  концентрация — внимание сходится в точку: три кольца стягиваются со всего листа на плитку «Держу» и защёлкиваются
-//    одно в другом; сорвалась — кольца лопаются и разлетаются дугами, плитка вздрагивает;
+//    одно в другом. У заклинания есть своя сцена (holds/) — сначала случается она, а кольца её ловят;
+//    сорвалась — кольца лопаются и разлетаются дугами, плитка вздрагивает;
 //  наложили доброе — венец света опускается на портрет спереди и сзади головы, вспыхивает и уходит в «Действует»;
 //  наложили дурное — вокруг портрета смыкается кольцо шипов, сдавливает его и остаётся в «Действует»;
 //  «Отменить» — стрелка кнопки прокручивается назад, и от неё, как от оси часов, идёт стрелка назад: где прошла, там
 //    лист уже прежний. Короткая: нажимают её часто.
 
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
+import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
 import { onMeGroup } from '../onme-groups.js';
+import { sceneOf, world, start } from './holds/index.js';
 
 const NOW = '.ft-now';
 const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
@@ -20,18 +22,22 @@ export const focusOn = {
   id: 'ties.focus',
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
   pre: ({ app }) => oldParts(app, NOW),
-  post: ({ app }, _d, was) => {
+  post: ({ app, rules, b }, { id }, was) => {
     const h = holdParts(app, was, NOW), now = seen(app, NOW);
     if (!now) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, p = S.at(/** @type {Element} */ (seen(app, NOW))), c = { x: p.l + 18, y: p.y }, LOCK = [330, 430, 540], R = [15, 10, 4.5];
+      const S = stage(app, { end: h.drop }), g = S.g, p = S.at(/** @type {Element} */ (seen(app, NOW))), c = { x: p.l + 18, y: p.y }, R = [15, 10, 4.5];
+      const scene = sceneOf(id, rules), w = scene && sheetWorld(S, app, id, b, c), play = scene && w ? scene(w) : null;
+      // порядок наоборот, пока Алексей выбирает: сначала кольца, потом заклинание
+      const late = !!play && /** @type {any} */ (globalThis).APP_HOLD_LATE === true, from = late ? 640 : 0, T0 = play && !late ? play.ms - 60 : 0;
+      const LOCK = [330, 430, 540].map((x) => x + T0), END = Math.max(T0 + 820, play && w ? start(w, play, from) : 0);
       let n = 0;
       S.run((t) => {
         LOCK.forEach((T, i) => {
-          const q = inn(part(t, 30 + i * 60, T), 1.7), a = part(t, 30 + i * 60, 160 + i * 60) * (1 - part(t, 640, 800));
+          const at = T0 + 30 + i * 60, q = inn(part(t, at, T), 1.7), a = part(t, at, at + 130) * (1 - part(t, T0 + 640, T0 + 800));
           if (a <= 0) return;
           const r = mix(S.h * .62, R[i], q), gap = (1 - q) * 1.5, spin = (1 - q) * (i % 2 ? -4 : 4);
-          for (const [w, col] of /** @type {const} */ ([[mix(9, 4.4, q), 'rgba(18, 13, 21, .45)'], [mix(3.4, 2.2, q), '#9fe3cf']])) { g.globalAlpha = a * mix(.5, 1, q); g.strokeStyle = col; g.lineWidth = w; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(c.x, c.y, r, spin + k * 2.094 + gap / 3, spin + (k + 1) * 2.094 - gap / 3); g.stroke(); } }
+          for (const [lw, col] of /** @type {const} */ ([[mix(9, 4.4, q), 'rgba(18, 13, 21, .45)'], [mix(3.4, 2.2, q), '#9fe3cf']])) { g.globalAlpha = a * mix(.5, 1, q); g.strokeStyle = col; g.lineWidth = lw; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(c.x, c.y, r, spin + k * 2.094 + gap / 3, spin + (k + 1) * 2.094 - gap / 3); g.stroke(); } }
           g.globalAlpha = 1;
         });
         if (n < 3 && t >= LOCK[n]) {
@@ -41,11 +47,21 @@ export const focusOn = {
           if (n === 2) { warm(S, tile); shove(S, p, { push: 6, far: 120, skip: (x) => x === tile }); for (let i = 0; i < 14; i++) { const a = rnd(0, 6.28), v = rnd(50, 180); S.crumb(c.x, c.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.5, 1.2) }); } }
           n++;
         }
-        return t < 820;
+        return t < END;
       });
     } };
   },
 };
+
+/**
+ * Лист как место, где заклинание случится: на себя — с портретом, на другого — с плиткой заклинания.
+ * @param {import('./kit.js').Stage} S @param {HTMLElement} app @param {string} id @param {any} b @param {{x: number, y: number}} c
+ */
+function sheetWorld(S, app, id, b, c) {
+  const pic = seen(app, '.ch-pic'), own = seen(app, `.ft-card[data-spell="${CSS.escape(id)}"]`), now = /** @type {HTMLElement} */ (seen(app, NOW));
+  const mine = (b.hero.state?.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other');
+  return world(S, { view: { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 }, els: tiles(app), from: own || pic, me: (mine ? pic || own : own || pic) || now, c });
+}
 
 /** @type {import('./live.js').Effect} */
 export const focusOff = {

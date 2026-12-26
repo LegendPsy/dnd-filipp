@@ -703,6 +703,7 @@ export function mountSheet(root, opts) {
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
+    rules, wide: () => !!wide(),
     panel: () => (side.isOpen ? side.panel : magic.isOpen ? magic.panel : null),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация есть и там, и тут

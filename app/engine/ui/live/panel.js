@@ -9,7 +9,8 @@
 // СЦЕНАРИИ (причина, носитель, контакт, материал, последствие, возврат)
 //  1. ДЕРЖУ. Сила ячейки выходит из своего гнезда (у плитки или в заголовке круга) и бьёт в знак круга. От удара внимание
 //     сходится в эту точку: три кольца стягиваются со всей шторки и защёлкиваются одно в другом. Плитка вздрагивает на
-//     каждый щелчок. Кольца остаются в ней и дышат, пока заклинание держится. У заговора ячейки нет: только кольца.
+//     каждый щелчок. У заклинания своя сцена (holds/): она случается между ударом силы и кольцами, на плитках шторки.
+//     Кольца остаются в ней и дышат, пока заклинание держится. У заговора ячейки нет: только кольца.
 //  2. ДЕРЖУ ДРУГОЕ. Внимание одно, поэтому второго набора колец нет: те же кольца расцепляются в прежней плитке, перелетают
 //     и защёлкиваются в новой. Прежняя гаснет в миг, когда они сорвались.
 //  3. ЖДЁТ БРОСКА. Знак запаса (клевер Везунчика, звезда Хаоса) выпрыгивает из гнезда, перелетает и с весом вбивается слева.
@@ -19,6 +20,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
+import { sceneOf, world, start } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
@@ -91,10 +93,10 @@ function hoop(g, x, y, r, a, gap, spin, w) {
 /** Знак слева на плитке: где дышит то, что держится или ждёт. @param {Element | null | undefined} tile */
 const markOf = (tile) => /** @type {HTMLElement | null} */ (tile?.querySelector('.ft-conc.is-live, .ft-wait') || null);
 
-/** @typedef {{S: Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, h: ReturnType<typeof holdParts>, d: Deed}} Play */
+/** @typedef {{S: Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, h: ReturnType<typeof holdParts>, d: Deed, rules?: any}} Play */
 
 /** Кольца сходятся в знак. @param {Play} p */
-function hold({ S, g, host, tile, h, d }) {
+function hold({ S, g, host, tile, h, d, rules }) {
   const row = h.list.find((x) => x.n === tile), prev = d.from ? tileFor(host, d.from) : null, old = prev && inView(host, prev) ? prev : null;
   const oldMark = old && markOf(old), a = oldMark ? S.at(oldMark) : null, box = S.at(tile), v = S.at(host);
   const lvl = tile.querySelector('.tk-lvl'), pip = lvl ? paidPip(h, tile) : null, from = pip ? S.at(pip) : null;
@@ -102,7 +104,11 @@ function hold({ S, g, host, tile, h, d }) {
   const has = row?.mine.length ? /** @type {HTMLElement | undefined} */ (row.mine.flatMap((n) => (n instanceof HTMLElement ? [...n.querySelectorAll('.ft-conc')] : []))[0]) : null;
   const was = /** @type {HTMLElement | null} */ (tile.querySelector('.ft-conc')), size = lvl ? 16 : 20, c0 = was ? S.at(was) : { x: box.l + 14, y: box.y };
   const c = { x: c0.x, y: c0.y }, k = size / 24, R = [8.5 * k, 4.5 * k, 1 * k];
-  const GEM = from ? 250 : 0, GO = a ? GEM : Math.max(0, GEM - 110), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = LOCK[2] + 330;
+  const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
+  const cards = scene ? /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length) : [], body = tile.closest('.mg2-body, .side-body');
+  const w = scene && world(S, { view: v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+  const late = !!play && /** @type {any} */ (globalThis).APP_HOLD_LATE === true, wait = play && !late ? play.ms - 60 : 0;
+  const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], START = late ? LOCK[2] + 60 : GEM, END = Math.max(LOCK[2] + 330, play && w ? start(w, play, START) : 0);
   const fly = pip && twin(S, pip);
   if (fly && from) {
     const to = lvl ? S.at(lvl) : c, dx = to.x - from.x, dy = to.y - from.y, up = -Math.min(26, 10 + Math.abs(dx) * .1);
@@ -242,10 +248,10 @@ const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panel: () => HTMLElement | null, busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean}} o
+ * @param {{panel: () => HTMLElement | null, busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
  *   panel — открытая шторка, busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
-export function mountPanelLive(app, { panel, busy, big }) {
+export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
   /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
@@ -263,7 +269,10 @@ export function mountPanelLive(app, { panel, busy, big }) {
       if (!d) return;
       // заклинание из вещи стоит под именем её действия, общий запас — под своим
       if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b);
-      if (!tileFor(host, d.pool || d.id) || big(a, b, cmd)) return;
+      const own = tileFor(host, d.pool || d.id);
+      if (!own || big(a, b, cmd)) return;
+      // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз — событие играет на листе, он не закрыт
+      if (wide?.() && !inView(host, own)) return;
       const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
@@ -283,7 +292,7 @@ export function mountPanelLive(app, { panel, busy, big }) {
         S.run = (step) => run((t, dt) => { if (tile.isConnected) return step(t, dt); S.end(); return false; });
         const v = S.at(host);
         S.layer.style.clipPath = `inset(${Math.max(0, v.t)}px ${Math.max(0, S.w - v.l - v.w)}px 0 ${Math.max(0, v.l)}px)`;
-        SCENE[d.kind]({ S, g: S.g, host, tile, h: me.h, d });
+        SCENE[d.kind]({ S, g: S.g, host, tile, h: me.h, d, rules });
       };
       requestAnimationFrame(tick);
     },
