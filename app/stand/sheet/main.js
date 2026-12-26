@@ -170,9 +170,9 @@ const SEED = {
     { k: 'n:карта старых шахт', name: 'Карта старых шахт', n: 1 },
   ],
   members: [
-    { hero: 'a'.repeat(32), card: { n: 'Ивеля', cls: 'Друид 5', race: 'Эльф', lvl: 5, hp: [21, 38, 0], ac: 15, cond: ['Отравленный'], conc: 1 }, at: ago(1) },
+    { hero: 'a'.repeat(32), card: { n: 'Ивеля', cls: 'Друид 5', race: 'Эльф', lvl: 5, hp: [21, 38, 0], ac: 15, hands: ['Боевой посох', 'Щит'], worn: ['Кожаный доспех'], money: { gp: 64, sp: 8 }, langs: ['Общий', 'Эльфийский', 'Друидический'], cond: ['Отравленный'], conc: 'Лунный луч' }, at: ago(1) },
     { hero: ME, card: { n: 'Герой' } },
-    { hero: 'b'.repeat(32), card: { n: 'Брун', cls: 'Воин 5', race: 'Дварф', lvl: 5, hp: [44, 44, 5], ac: 18 }, at: ago(3) },
+    { hero: 'b'.repeat(32), card: { n: 'Брун', cls: 'Воин 5', race: 'Дварф', lvl: 5, hp: [44, 44, 5], eff: [{ id: 'shield-of-faith', n: 'Щит веры', by: 'Ивеля' }] }, at: ago(3) },
     { hero: 'c'.repeat(32), card: { n: 'Тиса', cls: 'Плут 4', race: 'Полурослик', lvl: 4, hp: [0, 27, 0], ac: 14, cond: ['Бессознательный'] }, at: ago(25) },
   ],
   log: [

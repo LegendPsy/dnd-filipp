@@ -1182,6 +1182,15 @@ export function checkHero(hero, rules) {
     const back = hero.prefs.back;
     if (!Array.isArray(back) || back.length > 20 || back.some((/** @type {any} */ x) => !isObj(x) || !isInt(x.lvl) || x.lvl < 2 || x.lvl > 21)) r.add('hero.prefs.back', 'отложенное до нового уровня: список {lvl, …}');
   }
+  if (hero.prefs?.see !== undefined) {
+    // что героя видит партия (core/see.js)
+    const see = hero.prefs.see;
+    if (!isObj(see) || Object.entries(see).some(([k, v]) => !['fight', 'things', 'me'].includes(k) || typeof v !== 'boolean')) r.add('hero.prefs.see', 'что видит партия: {fight, things, me}, каждое да или нет');
+  }
+  if (hero.prefs?.hide !== undefined) {
+    const hide = hero.prefs.hide;
+    if (!Array.isArray(hide) || !hide.length || new Set(hide).size !== hide.length || hide.some((/** @type {any} */ x) => typeof x !== 'string' || !/^(item|act):./.test(x))) r.add('hero.prefs.hide', 'что партии не показывать: список «item:…» и «act:…» без повторов');
+  }
   if (hero.prefs !== undefined && !isObj(hero.prefs)) r.add('hero.prefs', 'привычки — запись');
   else if (hero.prefs?.pins !== undefined) {
     const pins = hero.prefs.pins;

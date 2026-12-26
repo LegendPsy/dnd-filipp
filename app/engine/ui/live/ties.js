@@ -1,51 +1,44 @@
-// СВЯЗИ И ВРЕМЯ: концентрация, чужое благословение и проклятие, «Отменить».
+// СВЯЗИ: концентрация, чужое благословение и проклятие. «Отменить» живёт в back.js.
 //
 // СЦЕНАРИИ
 //  концентрация — внимание сходится в точку: три кольца стягиваются со всего листа на плитку «Держу» и защёлкиваются
-//    одно в другом; сорвалась — кольца лопаются и разлетаются дугами, плитка вздрагивает;
+//    одно в другом. У заклинания есть своя сцена (holds/) — сначала случается она, а кольца её ловят;
+//    сорвалась — кольца лопаются и разлетаются дугами, плитка вздрагивает;
 //  наложили доброе — венец света опускается на портрет спереди и сзади головы, вспыхивает и уходит в «Действует»;
-//  наложили дурное — вокруг портрета смыкается кольцо шипов, сдавливает его и остаётся в «Действует»;
-//  «Отменить» — стрелка кнопки прокручивается назад, и от неё, как от оси часов, идёт стрелка назад: где прошла, там
-//    лист уже прежний. Короткая: нажимают её часто.
+//  наложили дурное — вокруг портрета смыкается кольцо шипов, сдавливает его и остаётся в «Действует».
 
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
-import { shot, place } from './shot.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
+import { hold } from './panel.js';
 
-const NOW = '.ft-now';
+const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 
 /** @type {import('./live.js').Effect} */
 export const focusOn = {
   id: 'ties.focus',
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
-  pre: ({ app }) => oldParts(app, NOW),
-  post: ({ app }, _d, was) => {
-    const h = holdParts(app, was, NOW), now = seen(app, NOW);
+  pre: ({ app }) => oldParts(app, SPENT),
+  post: ({ app, rules, cmds, tap }, { id }, was) => {
+    const h = holdParts(app, was, SPENT), now = seen(app, NOW);
     if (!now) { h.drop(); return null; }
     return { drop: h.drop, go: () => {
-      const S = stage(app, { end: h.drop }), g = S.g, p = S.at(/** @type {Element} */ (seen(app, NOW))), c = { x: p.l + 18, y: p.y }, LOCK = [330, 430, 540], R = [15, 10, 4.5];
-      let n = 0;
-      S.run((t) => {
-        LOCK.forEach((T, i) => {
-          const q = inn(part(t, 30 + i * 60, T), 1.7), a = part(t, 30 + i * 60, 160 + i * 60) * (1 - part(t, 640, 800));
-          if (a <= 0) return;
-          const r = mix(S.h * .62, R[i], q), gap = (1 - q) * 1.5, spin = (1 - q) * (i % 2 ? -4 : 4);
-          for (const [w, col] of /** @type {const} */ ([[mix(9, 4.4, q), 'rgba(18, 13, 21, .45)'], [mix(3.4, 2.2, q), '#9fe3cf']])) { g.globalAlpha = a * mix(.5, 1, q); g.strokeStyle = col; g.lineWidth = w; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(c.x, c.y, r, spin + k * 2.094 + gap / 3, spin + (k + 1) * 2.094 - gap / 3); g.stroke(); } }
-          g.globalAlpha = 1;
-        });
-        if (n < 3 && t >= LOCK[n]) {
-          if (n === 0) h.drop();
-          const tile = seen(app, NOW);
-          press(S, tile, .35 + n * .2);
-          if (n === 2) { warm(S, tile); shove(S, p, { push: 6, far: 120, skip: (x) => x === tile }); for (let i = 0; i < 14; i++) { const a = rnd(0, 6.28), v = rnd(50, 180); S.crumb(c.x, c.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: RAMP.mana, r: rnd(.5, 1.2) }); } }
-          n++;
-        }
-        return t < 820;
-      });
+      const S = stage(app, { end: h.drop }), row = () => seen(app, NOW), p = S.at(/** @type {Element} */ (row())), host = /** @type {HTMLElement} */ (seen(app, '.sheet-pane'));
+      hold({ S, g: S.g, host, tile: pressed(app, [id, ...cmds.map((/** @type {any} */ x) => x.act)]) || pressed(app, [tap || '']) || /** @type {HTMLElement} */ (row()), h, d: { kind: 'hold', id }, rules, seat: { n: row, x: p.l + 18, y: p.y, sign: '.ft-conc-g' } });
     } };
   },
 };
+
+/**
+ * Плитка, которой это сделали, если она сейчас видна на листе: всё происходит с ней и с её соседями (закон Алексея
+ * 2026-12-26, один везде). Наложили из другого окна, плитки не видно — null, тогда всё происходит со строкой «Держу».
+ * @param {HTMLElement} app @param {string[]} ids имя заклинания и вещи, из которой оно вышло @returns {HTMLElement | null}
+ */
+export function pressed(app, ids) {
+  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+  const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
+  return q ? /** @type {HTMLElement | null} */ ([...app.querySelectorAll(q)].find(open) || null) : null;
+}
 
 /** @type {import('./live.js').Effect} */
 export const focusOff = {
@@ -141,38 +134,4 @@ export const laid = {
   },
 };
 
-/** @type {import('./live.js').Effect} */
-export const back = {
-  id: 'ties.undo', undo: true, look: true,
-  when: ({ a, b }) => a.tab === b.tab,
-  pre: ({ app }) => { const n = /** @type {HTMLElement | null} */ (app.querySelector('.sheet-pane')); return n && shot(n); },
-  post: ({ app }, _d, s) => {
-    if (!s) return null;
-    const o = app.getBoundingClientRect(), c = s.canvas;
-    c.className = 'live-old';
-    c.style.cssText = `left:${s.l - o.left}px;top:${s.t - o.top}px;width:${s.w}px;height:${s.h}px`;
-    app.append(c);
-    const off = () => c.remove();
-    return { drop: off, go: () => {
-      const S = stage(app, { end: off }), g = S.g, p = place(app, s), btn = seen(app, '.ft-undo'), u = btn ? S.at(btn) : { x: 28, y: 88 }, END = 420, A0 = 1.75, A1 = -1.75;
-      off();
-      S.move(btn, [{ transform: 'rotate(0)' }, { transform: 'rotate(-380deg)', offset: .8 }, { transform: 'rotate(-360deg)' }], { duration: END, easing: 'cubic-bezier(.3, .1, .3, 1)' });
-      const far = Math.hypot(S.w, S.h) + 40;
-      S.run((t) => {
-        const q = both(part(t, 20, END)), a = mix(A0, A1, q);
-        // где стрелка ещё не прошла, лежит то, что отменяют
-        g.save(); g.beginPath(); g.moveTo(u.x, u.y); g.arc(u.x, u.y, far, A1 - .2, a); g.closePath(); g.clip();
-        g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 18); g.clip();
-        g.drawImage(c, p.l, p.t, p.w, p.h);
-        g.restore();
-        if (q > 0 && q < 1) {
-          g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 18); g.clip(); g.translate(u.x, u.y);
-          for (let i = 0; i < 9; i++) { g.save(); g.rotate(a + i * .022); g.fillStyle = `rgba(246, 220, 163, ${(.15 * (1 - i / 9) * Math.sin(q * Math.PI)).toFixed(3)})`; g.beginPath(); g.moveTo(0, 0); g.lineTo(far, 0); g.lineTo(far * Math.cos(.03), far * Math.sin(.03)); g.fill(); g.restore(); }
-          g.rotate(a); g.strokeStyle = '#f6dca3'; g.lineWidth = 2; g.globalAlpha = clamp(Math.sin(q * Math.PI) * 2); g.beginPath(); g.moveTo(16, 0); g.lineTo(far, 0); g.stroke();
-          g.restore();
-        }
-        return t < END;
-      });
-    } };
-  },
-};
+export { back } from './back.js';

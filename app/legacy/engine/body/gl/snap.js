@@ -51,6 +51,8 @@ function paintEl(ctx, el, alpha, skip, top = false) {
     }
     if (!hidden)
         paintBox(ctx, cs, r, a);
+    if (!hidden && el instanceof HTMLCanvasElement && el.width && el.height)
+        paintCanvas(ctx, el, cs, r, a);
     for (const n of el.childNodes) {
         if (n.nodeType === Node.TEXT_NODE) {
             if (!hidden)
@@ -61,6 +63,15 @@ function paintEl(ctx, el, alpha, skip, top = false) {
     }
     if (cut)
         ctx.restore();
+}
+function paintCanvas(ctx, el, cs, r, a) {
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
+    ctx.clip();
+    ctx.drawImage(el, r.left, r.top, r.width, r.height);
+    ctx.restore();
 }
 export function paintBox(ctx, cs, r, a) {
     var _a, _b, _c, _d;

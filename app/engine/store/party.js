@@ -1,70 +1,116 @@
 // @ts-check
 // Партия на сервере (правая шторка «Партия», 2026-12-12): несколько героев разных игроков, общая казна и запасы.
-// Схема и функции сервера: tools/sql/app-party.sql (app_party_mine / make / join / leave / change).
+// Схема и функции сервера: tools/sql/app-party.sql (app_party_mine / make / join / leave / change / drop / pic / pics).
 //
 // Партию находят по коду из 6 знаков (без похожих 0/O, 1/I/L). Код героя (32 знака) соратникам не уходит:
-// сервер отдаёт только карточки (имя, класс, хиты, КД, состояния). Когда спрашивать новое и отдавать свою карточку,
-// решает party-sync.js; о новом сервер звонит сам (live.js).
+// сервер отдаёт только карточки (cardOf: что игрок открыл) и место участника в партии (seat). Когда спрашивать новое и
+// отдавать свою карточку, решает party-sync.js; о новом сервер звонит сам (live.js); портреты возит party-pics.js.
 //
 // Сеть не обязательна: ошибки возвращаются как {ok:false, why}, последняя увиденная партия лежит на телефоне.
 
 import { makeRpc, cloudId } from './cloud.js';
-import { CONDITIONS } from '../format/dict.js';
+import { normCode, showCode } from './party-code.js';
+import { CONDITIONS, LANGS } from '../format/dict.js';
+import { derive } from '../core/derive.js';
+import { seeOf, thingOf, actKey, itemKey, isHidden } from '../core/see.js';
 
-/** Знаки кода партии: без 0 O 1 I L. */
-export const CODE_ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export { normCode, showCode };
+
 /** Сколько героев может быть в партии. */
 export const PARTY_MAX = 8;
 
-/** Русские буквы, похожие на латинские (игрок набрал код на русской раскладке). */
-const LOOK = /** @type {Record<string, string>} */ ({
-  А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', Р: 'P', С: 'C', Т: 'T', Х: 'X', У: 'Y', З: '3', Б: '6', Ч: '4',
-});
+/** Больше этого карточка не бывает: сервер берёт до 4 КБ, а больше выбрасывает целиком. */
+export const CARD_MAX = 3000;
+/** Места «в руках» (format/hero.js, eq), остальные «надето». */
+const HANDS = ['main', 'off', 'both', 'shield'];
+const short = (/** @type {any} */ s, n = 40) => String(s).slice(0, n);
+const bytes = (/** @type {any} */ x) => new TextEncoder().encode(JSON.stringify(x)).length;
 
 /**
- * Код, как его понимает сервер: заглавные латинские, без пробелов и чёрточек; русские двойники заменены.
- * @param {string} text @returns {string} шесть знаков или '' (так код не бывает)
- */
-export function normCode(text) {
-  const s = String(text || '').toUpperCase().replace(/[А-ЯЁ]/g, (c) => LOOK[c] || c).replace(/[^0-9A-Z]/g, '');
-  return s.length === 6 && [...s].every((c) => CODE_ABC.includes(c)) ? s : '';
-}
-
-/** Код для глаз: K7M-4PX. @param {string} code */
-export const showCode = (code) => (code && code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code || '');
-
-/**
- * Карточка героя для соратников: только то, что видно за столом.
+ * Карточка героя для соратников: только то, что игрок открыл (core/see.js). Закрытое не попадает сюда вовсе, значит, и на сервер:
+ * соратники не могут его ни увидеть, ни заметить, что оно изменилось. Имя, класс, уровень и раса видны всегда; записи никогда.
+ * Действие своей вещи (зелье, кольцо, свиток) — это «Вещи», а не «Бой». НОВОЕ ПОЛЕ карточки: решить, к какому разделу оно
+ * относится, и дописать tests/store/party-card.test.js.
  * @param {any} hero @param {any} sheet посчитанный лист @param {any} rules
  */
 export function cardOf(hero, sheet, rules) {
-  const cls = Object.entries(sheet.levels || {}).map(([id, lv]) => `${rules.classes?.get?.(id)?.n || id} ${lv}`).join(', ');
-  const st = hero.state || {};
-  const cond = (st.cond || []).map((/** @type {any} */ c) => /** @type {any} */ (CONDITIONS)[c.id] || c.id);
-  if (st.exh) cond.push(`Истощение ${st.exh}`);
+  const see = seeOf(hero);
   /** @type {any} */
   const card = {
-    n: String(hero.who?.name || 'Герой').slice(0, 40),
-    cls: cls.slice(0, 60),
+    n: short(hero.who?.name || 'Герой'),
+    cls: short(Object.entries(sheet.levels || {}).map(([id, lv]) => `${rules.classes?.get?.(id)?.n || id} ${lv}`).join(', '), 60),
     lvl: sheet.lvl || 1,
-    hp: [sheet.hp?.cur ?? 0, sheet.hp?.max ?? 0, sheet.hp?.temp || 0],
-    ac: sheet.ac ?? 10,
   };
   const race = rules.races?.get?.(hero.build?.race)?.n;
-  if (race) card.race = String(race).slice(0, 40);
-  if (cond.length) card.cond = cond.slice(0, 16);
-  if (st.form) card.form = String(rules.creatures?.get?.(st.form.id)?.n || st.form.id).slice(0, 40);
-  if (st.conc) card.conc = 1;
+  if (race) card.race = short(race);
+  if (see.fight) fightOn(card, hero, sheet, rules, see.things);
+  if (see.things) thingsOn(card, hero, sheet, rules);
+  if (see.me) {
+    if (sheet.langs?.length) card.langs = sheet.langs.slice(0, 12).map((/** @type {string} */ x) => /** @type {any} */ (LANGS)[x] || x);
+    if (hero.who?.look) card.look = short(hero.who.look, 400);
+  }
+  // не помещается: сначала уходит длинное и второстепенное, хиты и состояния остаются
+  for (const k of ['look', 'worn', 'hands', 'eff', 'langs', 'cond']) {
+    while (bytes(card) > CARD_MAX && card[k]?.length) card[k] = typeof card[k] === 'string' ? '' : card[k].slice(0, -1);
+    if (card[k] && !card[k].length) delete card[k];
+  }
   return card;
 }
 
+/** «Бой»: хиты, состояния, что действует и от кого. @param {any} card @param {any} hero @param {any} sheet @param {any} rules @param {boolean} things открыты ли вещи */
+function fightOn(card, hero, sheet, rules, things) {
+  const st = hero.state || {};
+  /** Видно ли партии: своя вещь только при открытых вещах, спрятанное никогда. @param {any} a */
+  const open = (a) => (things || !thingOf(a, rules)) && !isHidden(hero, actKey(a, rules));
+  const name = (/** @type {any} */ a) => {
+    const id = a.spell || (a.src === 'spell' ? a.id : '');
+    // у вещи умение зовётся «Выпить», а действует зелье
+    const thing = a.src === 'item' ? rules.items?.get?.(thingOf(a, rules))?.n : '';
+    return thing || a.n || (id ? rules.spells?.get?.(id)?.n : a.src === 'basic' ? '' : rules.acts?.get?.(a.id)?.a?.n) || '';
+  };
+  card.hp = [sheet.hp?.cur ?? 0, sheet.hp?.max ?? 0, sheet.hp?.temp || 0];
+  if (st.death?.dead) card.down = 'dead';
+  else if (st.death?.stable && card.hp[0] <= 0) card.down = 'stable';
+  const cond = (st.cond || []).map((/** @type {any} */ c) => /** @type {any} */ (CONDITIONS)[c.id] || c.id);
+  if (st.exh) cond.push(`Истощение ${st.exh}`);
+  if (cond.length) card.cond = [...new Set(cond)].slice(0, 16);
+  const acts = st.act || [];
+  if (st.form) {
+    const by = acts.find((/** @type {any} */ a) => a.id === st.form.via) || { id: st.form.via, src: rules.acts?.get?.(st.form.via)?.owner?.kind === 'item' ? 'item' : 'act' };
+    if (open(by)) card.form = short(rules.creatures?.get?.(st.form.id)?.n || st.form.id);
+  }
+  // держит концентрацией: видно, что именно (старые приложения читают это поле как «да»)
+  const held = st.conc && acts.find((/** @type {any} */ a) => a.conc && a.id === st.conc.id);
+  if (st.conc && open(held || { id: st.conc.id, src: 'spell' })) card.conc = short(held ? name(held) : rules.spells?.get?.(st.conc.id)?.n || '') || 1;
+  // действует на самого героя: чужое с именем того, кто наложил, и своё, кроме того, что лежит на других
+  const eff = acts.filter((/** @type {any} */ a) => a !== held && open(a) && name(a) && (a.src === 'other' || (a.opts?.self !== false && !a.opts?.foe)))
+    .map((/** @type {any} */ a) => ({ id: a.spell || a.id, n: short(name(a)), ...(a.by ? { by: short(a.by) } : {}) }));
+  if (eff.length) card.eff = eff.slice(0, 12);
+}
+
+/** «Вещи и деньги»: КД, что в руках и надето, кошелёк. @param {any} card @param {any} hero @param {any} sheet @param {any} rules */
+function thingsOn(card, hero, sheet, rules) {
+  const all = hero.bag?.items || [], secret = all.filter((/** @type {any} */ it) => isHidden(hero, itemKey(it)));
+  const acts = hero.state?.act || [], own = acts.filter((/** @type {any} */ a) => !isHidden(hero, actKey(a, rules)));
+  // спрятанное кольцо не выдаёт себя и числом: КД считается так, будто его нет
+  card.ac = (secret.some((/** @type {any} */ it) => it.eq !== undefined) || own.length < acts.length
+    ? derive({ ...hero, bag: { ...hero.bag, items: all.filter((/** @type {any} */ it) => !secret.includes(it)) }, state: { ...hero.state, act: own } }, rules) : sheet).ac ?? 10;
+  const name = (/** @type {any} */ it) => short(it.hid ? 'Неизученная вещь' : (it.id !== undefined && rules.items?.get?.(it.id)?.n) || it.name || 'Вещь', 60);
+  const list = (/** @type {(it: any) => boolean} */ f) => all.filter((/** @type {any} */ it) => !secret.includes(it) && f(it)).map(name).slice(0, 12);
+  const hands = list((it) => HANDS.includes(it.eq) || (it.rdy && it.eq === undefined)), worn = list((it) => it.eq !== undefined && !HANDS.includes(it.eq));
+  if (hands.length) card.hands = hands;
+  if (worn.length) card.worn = worn;
+  card.money = Object.fromEntries(Object.entries(hero.bag?.money || {}).filter(([, v]) => v));
+}
+
 /**
- * @typedef {{me: boolean, card: any, at: string, ver?: number}} Member  ver — версия своей карточки (только у себя)
+ * @typedef {{me: boolean, card: any, seat?: string, off?: string | null, pic?: string, ver?: number}} Member  seat — место в партии (прежний сервер
+ *   его не знает); off — с каких пор нет связи; pic — отпечаток маленького портрета; ver — версия своей карточки (только у себя)
  * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number}>,
  *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js)
  * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number}, name?: string, note?: string, party?: string}} Change
- * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean, same?: boolean, seen?: string[]} | import('./cloud.js').Fail} PartyAnswer
- *   dup — действие с этим номером уже было; same — нового нет (party пуст), seen — когда каждый был на связи
+ * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean, same?: boolean, off?: (string | null)[]} | import('./cloud.js').Fail} PartyAnswer
+ *   dup — действие с этим номером уже было; same — нового нет (party пуст), off — с каких пор каждый без связи (null — на связи)
  */
 
 /** @param {any} p @returns {p is Party} */
@@ -86,7 +132,7 @@ export function makeParty(o = {}) {
     const d = r.data;
     if (d === null || d === undefined) return { ok: true, party: null };
     if (isParty(d)) return { ok: true, party: d };
-    if (d.same) return { ok: true, party: null, same: true, seen: Array.isArray(d.seen) ? d.seen : [] };
+    if (d.same) return { ok: true, party: null, same: true, off: Array.isArray(d.off) ? d.off : [] };
     const dup = d.dup ? { dup: true } : {};
     if (d.no) return { ok: true, party: isParty(d.state) ? d.state : null, no: String(d.no), ...dup };
     if (d.dup) return { ok: true, party: isParty(d.state) ? d.state : null, ...dup };
@@ -129,6 +175,12 @@ export function makeParty(o = {}) {
       const r = await rpc('app_party_leave', { p_hero: hero });
       return r.ok ? { ok: true, left: r.data === true } : r;
     },
+    /** Убрать соратника из партии; его герой цел. @param {string} hero @param {string} seat */
+    drop: async (hero, seat) => only(hero) || call('app_party_drop', { p_hero: hero, p_seat: seat }),
+    /** Свой маленький портрет для соратников; null — портрета нет. @param {string} hero @param {string | null} pic @param {string | null} mark */
+    pic: (hero, pic, mark) => rpc('app_party_pic', { p_hero: hero, p_pic: pic, p_mark: mark }),
+    /** Маленькие портреты соратников: отпечаток → картинка. @param {string} hero @param {string[]} want */
+    pics: (hero, want) => rpc('app_party_pics', { p_hero: hero, p_want: want }),
     /** Изменить казну, запасы или имя. op — номер действия (post.js): с ним повтор ничего не изменит. @param {string} hero @param {Change} ch @param {string} [op] */
     change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),
   };

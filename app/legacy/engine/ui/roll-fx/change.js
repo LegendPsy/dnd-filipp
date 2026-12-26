@@ -432,24 +432,24 @@ export function chaos(S, dice, { split = false } = {}) {
             MATTER[m].hit(S, x, y, k * .62, { x: 0, y: -1 }, null, true); } };
 }
 export const CHANGE = {
-    thrown(S, { e, dice, keys }) {
-        const n = (e.dice || []).length, own = dice.slice(0, n), has = (r) => keys.some((k) => r.test(k));
+    thrown(S, { e, dice, way }) {
+        const n = (e.dice || []).length, own = dice.slice(0, n);
         const out = {};
-        if (has(/tides-of-chaos/)) {
+        if (way === 'chaos') {
             const c = chaos(S, own, { split: n > 1 });
             out.hit = (x, y, k, d, first) => { if (first && own.includes(d))
                 c.hit(x, y, k); };
         }
-        else if (has(/steady-aim|true-strike|vow-of-enmity|guided|ambush-master|precise|zephyr|fighting-spirit/))
+        else if (way === 'aim')
             for (const d of own)
                 S.run(aim4(S, d));
-        else if (has(/reckless|rage/))
+        else if (way === 'heavy')
             out.hit = (x, y, k, d, first) => { if (first && own.includes(d))
                 MATTER.blunt.hit(S, x, y, .8 * k, { x: 0, y: -1 }, d, true); };
-        else if (has(/shadow-step|invis/))
+        else if (way === 'dark')
             out.hit = (x, y, k, d, first) => { if (first)
                 MATTER.necro.hit(S, x, y, .7 * k, { x: 0, y: -1 }, d, true); };
-        if (e.fate || has(/portent/))
+        else if (way === 'fate')
             strings(S, own[0]);
         return out;
     },

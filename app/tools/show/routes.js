@@ -97,6 +97,8 @@ export async function gather(o = {}) {
   const stand = async (p, q) => { await p.goto(`${server.appUrl}stand/sheet/?${q}`); await waitReady(p); await p.waitForTimeout(80); };
   /** @param {Page} p @param {string} at где это @param {number} ord @param {string} [screen] */
   const snap = async (p, at, ord, screen = '') => {
+    // нажатое ещё играет своей плиткой: новый лист встаёт, когда доиграет
+    await p.waitForFunction(() => !document.querySelector('.sheet[data-live]'), undefined, { timeout: 6000 }).catch(() => {});
     await p.evaluate(async () => { await document.fonts.ready; await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }); });
     const got = await p.evaluate(collect, { kinds: SEL, screen: screen ? SCREENS[screen][0] : '' });
     for (const r of await p.evaluate(ownRules)) rules.add(r);
@@ -155,7 +157,7 @@ export async function gather(o = {}) {
     while (queue.length) {
       const { path, where, els } = /** @type {any} */ (queue.shift());
       for (const [i, e] of els.entries()) {
-        if (e.t === 'Огранка') continue; // «Вид приложения» в «Настройках»: образцы снимаем в «Стекле», другой вид надевает сама витрина
+        if (e.t === 'Стекло') continue; // «Вид приложения» в «Настройках»: образцы снимаем в «Огранке», другой вид надевает сама витрина
         if (e.off || /x-b|up-line|^tab(\.|$)|tb2|ft-start|home/.test(e.cls)) continue;
         const wide = /ft-card|num-t|p2-st|side-r|pk-row|cond|tag/.test(e.cls); // у этих за одинаковой плиткой разное
         const kind = `${where}|${j.side || ''}|${e.cls}|${e.tile}|${wide && path.length ? '' : e.t.replace(/\d+/g, '#').slice(0, 16)}`;

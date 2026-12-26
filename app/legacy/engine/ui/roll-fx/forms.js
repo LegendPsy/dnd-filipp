@@ -10,7 +10,7 @@ export const mid = (l) => { let x = 0, y = 0, r = 0; for (const d of l) {
     y += d.y;
     r += d.r;
 } const n = l.length || 1; return { x: x / n, y: y / n, r: r / n }; };
-function carry(c, { trail = 1, hit = 1 } = {}) {
+export function carry(c, { trail = 1, hit = 1 } = {}) {
     const M = MATTER[c.m];
     if (M.trail && trail)
         c.S.run((_, dt) => { var _a; let fly = false; for (const d of c.dice)
@@ -22,7 +22,7 @@ function carry(c, { trail = 1, hit = 1 } = {}) {
     c.each.push((x, y, k, dir, d, _first, mark) => { if (hit)
         M.hit(c.S, x, y, k * c.pow * hit, dir, d, mark); });
 }
-const eta = (c) => { var _a, _b; let b = null; for (const d of c.dice) {
+export const eta = (c) => { var _a, _b; let b = null; for (const d of c.dice) {
     const e = (_b = (_a = c.S.tray) === null || _a === void 0 ? void 0 : _a.eta) === null || _b === void 0 ? void 0 : _b.call(_a, d.die);
     if (e && (!b || e.ms < b.ms))
         b = e;

@@ -16,6 +16,7 @@ import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
 import { wideOf } from './wide-mode.js';
+import { showCode } from '../store/party-code.js';
 
 /** Ключ черновика создания на телефоне (общий с экраном создания). */
 export const DRAFT_KEY = 'app-create-draft';
@@ -96,6 +97,7 @@ export function mountHome(root, ctx) {
   title.className = 'home-title';
   title.textContent = 'Дневник героев';
   col.append(title, emblem);
+  if (ctx.route.party) col.append(inviteCard(ctx.route.party));
   if (ctx.note) {
     const n = document.createElement('p');
     n.className = 'home-note';
@@ -103,7 +105,7 @@ export function mountHome(root, ctx) {
     col.append(n);
   }
   // «+» рисуется в CSS (.is-new::before), в тексте кнопки только слова
-  const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1', 'home-go' + (draft ? '' : ' is-new'));
+  const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1' + partyOf(ctx), 'home-go' + (draft ? '' : ' is-new'));
   make.dataset.press = '';
   col.append(make);
 
@@ -128,6 +130,22 @@ export function mountHome(root, ctx) {
   panel.append(col, version, shelf.el);
   root.append(panel);
   if (ctx.code || ctx.shelf) shelf.open(false);
+}
+
+/** Приглашение едет вместе с героем, которого откроют или создадут. @param {Parameters<typeof mountHome>[1]} ctx */
+const partyOf = (ctx) => (ctx.route.party ? '&party=' + ctx.route.party : '');
+
+/** Айфон или айпад, а страница открыта в браузере, не с экрана «Домой»: герои там и тут разные. */
+const inBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(/** @type {any} */ (navigator).standalone);
+
+/** Открыли ссылку-приглашение: куда зовут и что сделать. @param {string} code */
+function inviteCard(code) {
+  const box = document.createElement('div');
+  box.className = 'home-invite';
+  const line = (/** @type {string} */ t) => { const p = document.createElement('p'); p.className = 'home-note'; p.textContent = t; box.append(p); };
+  line(`Вас зовут в партию ${showCode(code)}. Откройте своего героя или создайте нового.`);
+  if (inBrowser()) line('Пользуетесь приложением с экрана «Домой»? Откройте его там и впишите этот код на вкладке «Партия».');
+  return box;
 }
 
 /**
@@ -237,7 +255,7 @@ function readyShelf(root, ctx, kv) {
   const saved = (h, test) => {
     const hero = readLocal(/** @type {any} */ (kv), h.id)?.hero;
     return heroRow({
-      href: '?h=' + encodeURIComponent(h.id), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
+      href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
       face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
     });
   };
@@ -261,10 +279,10 @@ function readyShelf(root, ctx, kv) {
     for (const [k, s] of tests) {
       const id = sampleId(k, kv);
       const h = id && heroes.find((x) => x.id === id);
-      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
+      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
     }
   }
-  body.append(openBox(ctx.code));
+  body.append(openBox(ctx.code, partyOf(ctx)));
   box.append(head, body);
   wrap.append(dim, box);
 
@@ -320,9 +338,9 @@ function readyShelf(root, ctx, kv) {
 /**
  * «Открыть героя по ссылке или коду»: кнопка, по нажатию поле и «Открыть». Ссылку или код дают «Настройки» героя
  * на другом телефоне.
- * @param {string} [code] код, который не нашли: поле сразу открыто с ним
+ * @param {string} [code] код, который не нашли: поле сразу открыто с ним @param {string} [party] приглашение, которое едет с героем
  */
-function openBox(code) {
+function openBox(code, party = '') {
   const box = document.createElement('div');
   box.className = 'home-open';
   const go = softBtn('Открыть героя по ссылке или коду', () => {
@@ -357,7 +375,7 @@ function openBox(code) {
       input.focus();
       return;
     }
-    location.assign('?h=' + id);
+    location.assign('?h=' + id + party);
   });
 
   const unfold = () => {

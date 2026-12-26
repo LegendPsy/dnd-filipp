@@ -1,8 +1,8 @@
-// Партия на сервере (engine/store/party.js): код из 6 знаков (русские двойники понимаются), карточка героя без секретов,
+// Партия на сервере (engine/store/party.js): код из 6 знаков (русские двойники понимаются), карточка — party-card.test.js,
 // ответы сервера → {ok, party, no}. Сервер понарошку повторяет tools/sql/app-party.sql (engine/ui/learn/party-fake.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeParty, normCode, showCode, cardOf } from '../../engine/store/party.js';
+import { makeParty, normCode, showCode } from '../../engine/store/party.js';
 import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
 
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32);
@@ -62,11 +62,14 @@ test('запросы идут к функциям app_party_* с ключом ap
   assert.ok(calls[0].init.headers.apikey);
 });
 
-test('карточка героя: имя, класс с уровнем, хиты, КД, состояния словами', () => {
-  const rules = { classes: new Map([['sorcerer', { n: 'Чародей' }]]), races: new Map([['elf', { n: 'Эльф' }]]), creatures: new Map() };
-  const hero = { who: { name: 'Филипп' }, build: { race: 'elf' }, state: { cond: [{ id: 'poisoned' }], exh: 1 } };
-  const sheet = { levels: { sorcerer: 5 }, lvl: 5, hp: { cur: 7, max: 32, temp: 0 }, ac: 13 };
-  assert.deepEqual(cardOf(hero, sheet, rules), {
-    n: 'Филипп', cls: 'Чародей 5', lvl: 5, hp: [7, 32, 0], ac: 13, race: 'Эльф', cond: ['Отравленный', 'Истощение 1'],
-  });
+test('убрать из партии: по месту, герой соратника может вернуться по коду', async () => {
+  const s = fakePartyServer({ heroes: [A, B] });
+  const p = makeParty({ rpc: s.rpc });
+  const { code } = /** @type {any} */ (await p.make(A, { n: 'Филипп' })).party;
+  const { members } = /** @type {any} */ (await p.join(B, code, { n: 'Арадия' })).party;
+  const left = /** @type {any} */ (await p.drop(A, members[1].seat));
+  assert.deepEqual(left.party.members.map((/** @type {any} */ m) => m.card.n), ['Филипп']);
+  assert.equal(left.party.log[0].what, 'Арадия: больше не в партии');
+  assert.deepEqual(await p.mine(B), { ok: true, party: null });
+  assert.equal(/** @type {any} */ (await p.join(B, code, { n: 'Арадия' })).party.members.length, 2);
 });

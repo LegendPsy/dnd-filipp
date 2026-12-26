@@ -8,7 +8,7 @@ import { revive, shine } from './joy.js';
 const TAU = Math.PI * 2;
 const D20 = new Set(['attack', 'check', 'skill', 'save', 'init', 'death', 'conc', 'tool', 'd20']);
 export const FATE = {
-    land(S, { rolls, dice, fresh, why }) {
+    land(S, { rolls, dice, leads, fresh, why }) {
         rolls.forEach((e, i) => {
             if (!D20.has(e.kind))
                 return;
@@ -17,7 +17,7 @@ export const FATE = {
                 return;
             const now = fresh.has(on.die);
             let wait = 90;
-            (e.plus || []).filter((p) => p.d).forEach((p, k) => { const d = plus[k]; if (!d || !fresh.has(d.die))
+            (e.plus || []).filter((p) => p.d).forEach((p, k) => { const d = plus[k]; if (!d || !fresh.has(d.die) || ((leads === null || leads === void 0 ? void 0 : leads.has(e)) && leads.get(e) !== String(p.of || '')))
                 return; S.when(wait, () => join(S, d, on, giftOf(String(p.of || ''), !!p.neg))); wait += 260; });
             if (why && !now && !plus.some((d) => fresh.has(d.die))) {
                 const f = giftOf(why), src = ({ ...on, x: S.w / 2, y: S.h - 60 });

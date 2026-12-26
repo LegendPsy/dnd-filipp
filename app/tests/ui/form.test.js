@@ -138,7 +138,7 @@ test('облик уходит на виду при любом выходе: хи
   await page.click('.hero-top .ft-undo');
   await page.locator('.fm-off').waitFor();
   await turned(page);
-  assert.deepEqual((await turnsOf(page)).at(-1), { fx: 'ties.undo', n: 'Гигантский скорпион', open: 0 }, 'отменили — снова скорпион');
+  assert.deepEqual((await turnsOf(page)).slice(1).map((/** @type {any} */ x) => [x.t, x.n]), [['up', 'Тестовый друид'], ['down', 'Гигантский скорпион']], 'отменили — лист перевернулся, снова скорпион');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

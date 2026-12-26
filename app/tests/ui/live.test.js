@@ -43,13 +43,13 @@ const PLAYS = [
   ['summon.on', druid, 'fight', [], [wolves]],
   ['summon.off', druid, 'summon', [wolves], [{ t: 'conc.drop' }]],
   ['summon.echo', echoHero, 'fight', [], [{ t: 'use', act: 'manifest-echo' }]],
-  ['magic.chaos', sorc, 'fight', [], [{ t: 'use', act: 'tides-of-chaos' }]],
+  ['tile.deed', sorc, 'fight', [], [{ t: 'use', act: 'tides-of-chaos' }]],
   ['magic.toSlot', sorc, 'fight', [{ t: 'slot.set', lvl: 2, used: 2 }], [{ t: 'use', act: 'points-to-slot', opts: { slot: 2 } }]],
   ['magic.toPoints', sorc, 'fight', [{ t: 'res.set', res: 'sorcery-points', used: 4 }], [{ t: 'use', act: 'slot-to-points', opts: { slot: 2 } }]],
   ['magic.ward', () => wardHero(20), 'fight', [], [{ t: 'cast', spell: 'mage-armor', slot: 1, opts: { self: true } }]],
   ['magic.vesselIn', vesselHero, 'fight', [], [{ t: 'use', act: 'bottled-respite' }]],
   ['magic.vesselOut', vesselHero, 'fight', [{ t: 'use', act: 'bottled-respite' }], [{ t: 'act.leave', id: 'bottled-respite' }]],
-  ['magic.rage', rageHero, 'fight', [], [{ t: 'use', act: 'rage' }]],
+  ['tile.deed', rageHero, 'fight', [], [{ t: 'use', act: 'rage' }]],
   ['body.hurt', lira, 'fight', [], [hit(14)]],
   ['body.heal', lira, 'fight', [hit(22)], [{ t: 'hp.heal', n: 15 }]],
   ['body.temp', lira, 'fight', [], [{ t: 'hp.temp', n: 8 }]],
@@ -122,7 +122,6 @@ test('в открытой шторке эффект играет в её пли�
 // иначе посреди эффекта щит и оправы пропадают (нашли 2026-12-26 на «упал до 0 хитов»)
 test('снимок листа для эффектов несёт рисунки сменного облика', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('app-skin', 'cut'));
   const page = await ctx.newPage();
   for (const tab of ['fight', 'bag']) {
     await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}`);

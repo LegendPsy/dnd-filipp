@@ -208,16 +208,16 @@ export function chaos(S, dice, { split = false } = {}) {
 
 export const CHANGE = {
   /**
-   * Бросили к20. @param {Fx} S @param {{e: any, dice: Seen[], from: {x: number, y: number}, spec: any, keys: string[]}} o
+   * Бросили к20. @param {Fx} S @param {{e: any, dice: Seen[], way?: string}} o way — что усиление делает с кубиком в полёте (lead.js)
    * @returns {{hit?: (x: number, y: number, k: number, d: Seen, first: boolean) => void} | undefined}
    */
-  thrown(S, { e, dice, keys }) {
-    const n = (e.dice || []).length, own = dice.slice(0, n), has = (/** @type {RegExp} */ r) => keys.some((k) => r.test(k));
+  thrown(S, { e, dice, way }) {
+    const n = (e.dice || []).length, own = dice.slice(0, n);
     /** @type {{hit?: (x: number, y: number, k: number, d: Seen, first: boolean) => void}} */
     const out = {};
-    if (has(/tides-of-chaos/)) { const c = chaos(S, own, { split: n > 1 }); out.hit = (x, y, k, d, first) => { if (first && own.includes(d)) c.hit(x, y, k); }; } else if (has(/steady-aim|true-strike|vow-of-enmity|guided|ambush-master|precise|zephyr|fighting-spirit/)) for (const d of own) S.run(aim4(S, d)); else if (has(/reckless|rage/)) out.hit = (x, y, k, d, first) => { if (first && own.includes(d)) MATTER.blunt.hit(S, x, y, .8 * k, { x: 0, y: -1 }, d, true); }; else if (has(/shadow-step|invis/)) out.hit = (x, y, k, d, first) => { if (first) MATTER.necro.hit(S, x, y, .7 * k, { x: 0, y: -1 }, d, true); };
+    if (way === 'chaos') { const c = chaos(S, own, { split: n > 1 }); out.hit = (x, y, k, d, first) => { if (first && own.includes(d)) c.hit(x, y, k); }; } else if (way === 'aim') for (const d of own) S.run(aim4(S, d)); else if (way === 'heavy') out.hit = (x, y, k, d, first) => { if (first && own.includes(d)) MATTER.blunt.hit(S, x, y, .8 * k, { x: 0, y: -1 }, d, true); }; else if (way === 'dark') out.hit = (x, y, k, d, first) => { if (first) MATTER.necro.hit(S, x, y, .7 * k, { x: 0, y: -1 }, d, true); };
     // подмена числа: кубик в воздухе подхватывают нити судьбы и ставят нужной гранью
-    if (e.fate || has(/portent/)) strings(S, own[0]);
+    else if (way === 'fate') strings(S, own[0]);
     return out;
   },
   /** @param {Fx} S @param {Redo & {why: string}} r @param {Go} go */

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { APP_DIR, listAppFiles, fileHash, versionOf } from '../../tools/files.js';
 import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
-import { allTests, split, jobs, docsOnly, SLICES, REST } from '../../tools/test-part.js';
+import { allTests, split, jobs, docsOnly, SLICES, REST, LIVE } from '../../tools/test-part.js';
 
 test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
   const files = listAppFiles();
@@ -84,6 +84,9 @@ test('части проверок для GitHub: каждый файл пров�
     cpSync(join(APP_DIR, 'tests'), join(dir, 'tests'), { recursive: true, filter: (p) => !p.includes('/out') });
     writeFileSync(join(dir, 'tests', 'body', 'new-thing.test.js'), '');
     assert.ok(split(dir)[REST].includes('tests/body/new-thing.test.js'));
+    writeFileSync(join(dir, 'tests/ui/live-part-new.test.js'), '');
+    assert.ok(split(dir)[LIVE].includes('tests/ui/live-part-new.test.js'));
+    assert.ok(!split(dir)[REST].includes('tests/ui/live-part-new.test.js'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

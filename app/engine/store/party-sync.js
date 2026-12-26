@@ -22,8 +22,11 @@ export const GAP_MS = 400;
 export const RING_MS = 120;
 /** Канала нет, «Партия» на экране: как часто спрашивать. */
 export const ASK_MS = 10_000;
-/** Играет, а в карточке ничего не меняется: раз в столько даём знать, что на связи («обновлялся … назад» у друзей). */
-export const HERE_MS = 5 * 60_000;
+/**
+ * Приложение на экране: раз в столько даём знать, что на связи, и узнаём, кто пропал («нет связи с 21:40»). Идёт по своим часам,
+ * а не вслед за шагами игрока: по ответу не понять, что он сейчас что-то сделал. Сервер считает пропавшим через 10 минут.
+ */
+export const HERE_MS = 4 * 60_000;
 
 /** Одинаковы ли карточки: сервер возвращает те же поля в другом порядке. @param {any} x @returns {string} */
 const flat = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v));
@@ -68,6 +71,8 @@ export function makePartySync(o) {
   /** @type {any} */
   let timer = null;
   let due = 0;
+  /** @type {any} */
+  let beat = null;
   const retry = makeRetry({ run: () => { if (seen() || owes()) void ask(); }, setTimer, clearTimer });
 
   try {
@@ -95,7 +100,7 @@ export function makePartySync(o) {
   function take(r, keepOld = false, since = 0) {
     if (!r.ok) return;
     if (r.same) {
-      if (party) keep({ ...party, members: party.members.map((m, i) => ({ ...m, at: r.seen?.[i] || m.at })) });
+      if (party) keep({ ...party, members: party.members.map((m, i) => { const { off: _, ...x } = m, gone = r.off?.[i]; return gone ? { ...x, off: gone } : x; }) });
       return;
     }
     // спросили раньше, чем вышли или вошли в другую партию: ответ о прежней
@@ -158,6 +163,15 @@ export function makePartySync(o) {
     return running;
   }
 
+  /** Часы «я на связи»: идут, пока приложение на экране. */
+  function tick() {
+    if (beat != null) clearTimer(beat);
+    beat = off || !awake ? null : setTimer(() => {
+      if (have() && o.own()) void ask();
+      tick();
+    }, HERE_MS);
+  }
+
   /** Спросить сейчас. */
   function ask() {
     must = true;
@@ -168,9 +182,11 @@ export function makePartySync(o) {
   o.live?.on('party', {
     news(v) {
       if (v === null) {
-        if (!awake) retry.wake();
+        const back = !awake;
+        if (back) retry.wake();
         awake = true;
-        if (seen() || owes()) void ask();
+        if (back) tick();
+        if (seen() || owes() || (back && have() && o.own() && now() - started > HERE_MS / 4)) void ask();
         return;
       }
       heard = Math.max(heard, v);
@@ -180,6 +196,7 @@ export function makePartySync(o) {
     rest() {
       if (owes() && !running) void go(); // последнее своё уходит, пока приложение ещё живо
       awake = false;
+      tick();
       retry.rest();
       if (timer != null) clearTimer(timer);
       timer = null;
@@ -187,8 +204,11 @@ export function makePartySync(o) {
     stop,
   });
 
+  tick();
+
   function stop() {
     off = true;
+    tick();
     retry.stop();
     if (timer != null) clearTimer(timer);
     timer = null;
@@ -204,7 +224,7 @@ export function makePartySync(o) {
     /** Свой герой изменился. */
     touch() {
       if (running) return;
-      if (have() && o.own() && now() - started > HERE_MS) must = true;
+      if (have() && o.own() && started === -Infinity) must = true; // приложение только открыли: друзьям видно, что герой на связи
       if (must || owes()) plan(CARD_MS);
     },
     stop,

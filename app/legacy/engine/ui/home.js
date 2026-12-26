@@ -12,6 +12,7 @@ import { pickRow, facePic } from './rows.js';
 import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
 import { wideOf } from './wide-mode.js';
+import { showCode } from '../store/party-code.js';
 export const DRAFT_KEY = 'app-create-draft';
 export const CLASS_N = {
     artificer: 'Изобретатель', barbarian: 'Варвар', bard: 'Бард', cleric: 'Жрец', druid: 'Друид', fighter: 'Воин',
@@ -69,13 +70,15 @@ export function mountHome(root, ctx) {
     title.className = 'home-title';
     title.textContent = 'Дневник героев';
     col.append(title, emblem);
+    if (ctx.route.party)
+        col.append(inviteCard(ctx.route.party));
     if (ctx.note) {
         const n = document.createElement('p');
         n.className = 'home-note';
         n.textContent = ctx.note;
         col.append(n);
     }
-    const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1', 'home-go' + (draft ? '' : ' is-new'));
+    const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1' + partyOf(ctx), 'home-go' + (draft ? '' : ' is-new'));
     make.dataset.press = '';
     col.append(make);
     const shelf = readyShelf(root, ctx, kv);
@@ -98,6 +101,17 @@ export function mountHome(root, ctx) {
     root.append(panel);
     if (ctx.code || ctx.shelf)
         shelf.open(false);
+}
+const partyOf = (ctx) => (ctx.route.party ? '&party=' + ctx.route.party : '');
+const inBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !((navigator).standalone);
+function inviteCard(code) {
+    const box = document.createElement('div');
+    box.className = 'home-invite';
+    const line = (t) => { const p = document.createElement('p'); p.className = 'home-note'; p.textContent = t; box.append(p); };
+    line(`Вас зовут в партию ${showCode(code)}. Откройте своего героя или создайте нового.`);
+    if (inBrowser())
+        line('Пользуетесь приложением с экрана «Домой»? Откройте его там и впишите этот код на вкладке «Партия».');
+    return box;
 }
 function freshRow() {
     const row = document.createElement('div');
@@ -182,7 +196,7 @@ function readyShelf(root, ctx, kv) {
         var _a, _b, _c;
         const hero = (_a = readLocal((kv), h.id)) === null || _a === void 0 ? void 0 : _a.hero;
         return heroRow({
-            href: '?h=' + encodeURIComponent(h.id), name: h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени', line: heroLine(hero),
+            href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени', line: heroLine(hero),
             face: (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
         });
     };
@@ -206,10 +220,10 @@ function readyShelf(root, ctx, kv) {
         for (const [k, s] of tests) {
             const id = sampleId(k, kv);
             const h = id && heroes.find((x) => x.id === id);
-            body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k, name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
+            body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
         }
     }
-    body.append(openBox(ctx.code));
+    body.append(openBox(ctx.code, partyOf(ctx)));
     box.append(head, body);
     wrap.append(dim, box);
     const close = () => {
@@ -263,7 +277,7 @@ function readyShelf(root, ctx, kv) {
         },
     };
 }
-function openBox(code) {
+function openBox(code, party = '') {
     const box = document.createElement('div');
     box.className = 'home-open';
     const go = softBtn('Открыть героя по ссылке или коду', () => {
@@ -296,7 +310,7 @@ function openBox(code) {
             input.focus();
             return;
         }
-        location.assign('?h=' + id);
+        location.assign('?h=' + id + party);
     });
     const unfold = () => {
         go.hidden = true;

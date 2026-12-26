@@ -1,7 +1,9 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/panel.js
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, can } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
+import { sceneOf, world, start, ghosts } from './holds/index.js';
+const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (f) => { var _a; return (((_a = f.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src !== 'other'); };
 const poolOf = (a, b) => { var _a, _b; const A = ((_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.res) || {}, B = ((_b = b.hero.state) === null || _b === void 0 ? void 0 : _b.res) || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
@@ -20,9 +22,14 @@ export function deedOf(a, b, cmd) {
         return { kind: 'pay', id: cmd.spell || cmd.act };
     return null;
 }
-const tileFor = (host, id) => (id ? seen(host, `.ft-card[data-spell="${CSS.escape(id)}"], .ft-card[data-act="${CSS.escape(id)}"]`) : null);
+export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
+export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act)))
+    d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
 export const inView = (host, n) => { const r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
 export function twin(S, n) {
+    const pic = n.matches('.ft-card') ? ghosts({ S }, { el: (n), ...S.at(n) })[0] : null;
+    if (pic)
+        return pic;
     const p = S.at(n), box = document.createElement('div'), c = (n.cloneNode(true));
     box.className = 'live-twin ft-new';
     box.style.cssText = `position:absolute;left:${p.l}px;top:${p.t}px;width:${p.w}px;height:${p.h}px;transform-origin:50% 50%`;
@@ -38,14 +45,14 @@ function paidPip(h, tile) {
         const old = lit(x.keep), now = lit(x.mine), i = old.findIndex((p, k) => !p.classList.contains('is-spent') && (!now[k] || now[k].classList.contains('is-spent')));
         if (i < 0 || !old[i].getClientRects().length)
             continue;
-        if (x.n.classList.contains('m2-gh'))
+        if (x.n.matches(HEAD))
             return old[i];
         if (x.n === tile)
             own = old[i];
     }
     return own || ((tile === null || tile === void 0 ? void 0 : tile.querySelector('.ft-res .pip:not(.is-spent)')) || null);
 }
-export const jolt = (S, host, c, tile, push = 5) => shove(S, c, { push, far: 90, ms: 260, skip: (x) => x === tile, list: ([...host.querySelectorAll('.ft-card, .m2-gh, .side-lab')]) });
+export const jolt = (S, host, c, tile, push = 5) => shove(S, c, { push, far: 90, ms: 260, skip: (x) => x === tile, list: host.matches('.sheet-pane') ? tiles(S.app) : ([...host.querySelectorAll('.ft-card, .m2-gh, .side-lab')]) });
 function hoop(g, x, y, r, a, gap, spin, w) {
     for (const [k, col] of ([[2.4, 'rgba(18, 13, 21, .5)'], [1, AURA]])) {
         g.globalAlpha = a;
@@ -61,14 +68,19 @@ function hoop(g, x, y, r, a, gap, spin, w) {
     g.globalAlpha = 1;
 }
 const markOf = (tile) => ((tile === null || tile === void 0 ? void 0 : tile.querySelector('.ft-conc.is-live, .ft-wait')) || null);
-function hold({ S, g, host, tile, h, d }) {
+export function hold({ S, g, host, tile, h, d, rules, seat }) {
     const row = h.list.find((x) => x.n === tile), prev = d.from ? tileFor(host, d.from) : null, old = prev && inView(host, prev) ? prev : null;
     const oldMark = old && markOf(old), a = oldMark ? S.at(oldMark) : null, box = S.at(tile), v = S.at(host);
     const lvl = tile.querySelector('.tk-lvl'), pip = lvl ? paidPip(h, tile) : null, from = pip ? S.at(pip) : null;
     const has = (row === null || row === void 0 ? void 0 : row.mine.length) ? (row.mine.flatMap((n) => (n instanceof HTMLElement ? [...n.querySelectorAll('.ft-conc')] : []))[0]) : null;
     const was = (tile.querySelector('.ft-conc')), size = lvl ? 16 : 20, c0 = was ? S.at(was) : { x: box.l + 14, y: box.y };
-    const c = { x: c0.x, y: c0.y }, k = size / 24, R = [8.5 * k, 4.5 * k, 1 * k];
-    const GEM = from ? 250 : 0, GO = a ? GEM : Math.max(0, GEM - 110), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = LOCK[2] + 330;
+    const c = seat ? { x: seat.x, y: seat.y } : { x: c0.x, y: c0.y }, k = seat ? 1.7 : size / 24, R = seat ? [15, 10, 4.5] : [8.5 * k, 4.5 * k, 1 * k];
+    const home = () => (seat === null || seat === void 0 ? void 0 : seat.n()) || tile, sign = () => { var _a; return (seat ? (((_a = seat.n()) === null || _a === void 0 ? void 0 : _a.querySelector(seat.sign)) || null) : markOf(tile) || has); };
+    const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
+    const cards = !scene ? [] : seat ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
+    const w = scene && world(S, { view: seat ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+    const wait = play ? play.ms - 60 : 0;
+    const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
     const fly = pip && twin(S, pip);
     if (fly && from) {
         const to = lvl ? S.at(lvl) : c, dx = to.x - from.x, dy = to.y - from.y, up = -Math.min(26, 10 + Math.abs(dx) * .1);
@@ -83,7 +95,7 @@ function hold({ S, g, host, tile, h, d }) {
             gem = true;
             fly === null || fly === void 0 ? void 0 : fly.remove();
             for (const x of h.list)
-                if (x.n.classList.contains('m2-gh'))
+                if (x.n.matches(HEAD))
                     x.turn();
             S.move(lvl, [{ filter: 'brightness(3)', transform: 'scale(1.25)' }, { filter: 'brightness(1)', transform: 'none' }], { duration: 420, easing: 'ease-out' });
             const p = lvl ? S.at(lvl) : c;
@@ -107,20 +119,22 @@ function hold({ S, g, host, tile, h, d }) {
                 else {
                     const q = inn(part(t, GO + i * 55, T), 1.7), al = part(t, GO + i * 55, GO + 130 + i * 55);
                     if (al > 0)
-                        hoop(g, c.x, c.y, mix(v.w * .62, R[i], q), al * mix(.45, 1, q), (1 - q) * 1.5, (1 - q) * (i % 2 ? -4 : 4), mix(3, 1.3, q));
+                        hoop(g, c.x, c.y, mix(seat ? S.h * .62 : v.w * .62, R[i], q), al * mix(.45, 1, q), (1 - q) * 1.5, (1 - q) * (i % 2 ? -4 : 4), mix(3, seat ? 2 : 1.3, q));
                 }
             });
         if (n < 3 && t >= LOCK[n]) {
             if (n === 0) {
                 h.drop();
-                show = S.hide(markOf(tile) || has);
+                show = S.hide(sign());
             }
             n++;
-            S.move(tile, [{ transform: `scale(${1 - .02 * n}, ${1 - .05 * n})` }, { transform: 'scale(1.01, 1.03)', offset: .5 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' });
+            S.move(home(), [{ transform: `scale(${1 - .02 * n}, ${1 - .05 * n})` }, { transform: 'scale(1.01, 1.03)', offset: .5 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' });
             if (n === 3) {
                 show === null || show === void 0 ? void 0 : show();
-                jolt(S, host, box, tile);
-                S.move(markOf(tile), [{ scale: '1.7', filter: 'brightness(1.8)' }, { scale: '.9', offset: .45 }, { scale: '1', filter: 'none' }], { duration: 330, easing: 'ease-out' });
+                jolt(S, host, seat ? S.at(home()) : box, home());
+                if (seat)
+                    warm(S, home());
+                S.move(sign(), [{ scale: '1.7', filter: 'brightness(1.8)' }, { scale: '.9', offset: .45 }, { scale: '1', filter: 'none' }], { duration: 330, easing: 'ease-out' });
                 for (let i = 0; i < 14; i++) {
                     const f = rnd(0, 6.28), s = rnd(40, 170);
                     S.crumb(c.x, c.y, Math.cos(f) * s, Math.sin(f) * s, { ramp: RAMP.mana, r: rnd(.4, 1.1), life: rnd(.25, .5) });
@@ -237,9 +251,12 @@ function pay({ S, g, host, tile, h, d }) {
         return t < OUT + 260 || on !== false;
     });
 }
-const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
-export function mountPanelLive(app, { panel, busy, big }) {
+export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
+export function mountPanelLive(app, { panel, busy, big, rules, wide }) {
     let cur = null;
+    let inside = false;
+    app.addEventListener('click', (e) => { var _a, _b, _c; const n = (_b = (_a = (e.target)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.ft-card'); if (n && !n.closest('.drawer-layer'))
+        inside = !!((_c = panel()) === null || _c === void 0 ? void 0 : _c.contains(n)); }, true);
     const end = () => { var _a; const c = cur; if (!c)
         return; cur = null; (_a = c.h) === null || _a === void 0 ? void 0 : _a.drop(); delete app.dataset.livePanel; for (const f of c.after)
         f(); };
@@ -257,9 +274,10 @@ export function mountPanelLive(app, { panel, busy, big }) {
             const d = deedOf(a, b, cmd);
             if (!d)
                 return;
-            if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act)))
-                d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b);
-            if (!tileFor(host, d.pool || d.id) || big(a, b, cmd))
+            const own = named(host, d, a, b, cmd);
+            if (!own || big(a, b, cmd))
+                return;
+            if ((wide === null || wide === void 0 ? void 0 : wide()) && (!inside || !inView(host, own)))
                 return;
             const me = cur = { d, host, was: oldParts(host, PARTS), h: (null), after: ([]) };
             app.dataset.livePanel = d.kind;
@@ -290,7 +308,7 @@ export function mountPanelLive(app, { panel, busy, big }) {
                     return step(t, dt); S.end(); return false; });
                 const v = S.at(host);
                 S.layer.style.clipPath = `inset(${Math.max(0, v.t)}px ${Math.max(0, S.w - v.l - v.w)}px 0 ${Math.max(0, v.l)}px)`;
-                SCENE[d.kind]({ S, g: S.g, host, tile, h: me.h, d });
+                SCENE[d.kind]({ S, g: S.g, host, tile, h: me.h, d, rules });
             };
             requestAnimationFrame(tick);
         },

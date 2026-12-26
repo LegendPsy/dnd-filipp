@@ -27,6 +27,8 @@ import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
 import { findBox, stepRow, textField, stepLine } from '../fields.js';
 import { pickRow, rowList } from '../rows.js';
+import { hideRow } from '../party-mates.js';
+import { itemKey } from '../../core/see.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
 import { throwOrUse } from '../throw-card.js';
@@ -992,6 +994,9 @@ function bodyV2(box, P, care) {
     untunePart(bar.more, P);
     if (!it.hid && !it.cu)
         curseBlock(ctx, bar.more, it, rec, show, out);
+    const secret = hideRow(ctx, itemKey(it));
+    if (secret)
+        bar.more.append(secret);
     dropPart(bar.more, P);
     bar.mount(box);
     actsOf(box).append(out);

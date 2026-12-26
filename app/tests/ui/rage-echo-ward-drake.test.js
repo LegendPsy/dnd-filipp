@@ -44,7 +44,7 @@ test('Ярость: конец хода спрашивает, отвечают �
   await s.tap(START);
   await s.tap(act('rage'));
   await s.tap('.use-btn');
-  assert.match(await s.vis(act('rage')).innerText(), /действует/);
+  assert.match(await s.vis(act('rage')).innerText(), /10 (раундов|ходов)/);
   await s.tap(TURN);
   assert.equal(await s.title(), 'Ярость держится?');
   await s.narrow();

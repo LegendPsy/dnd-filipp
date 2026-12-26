@@ -19,13 +19,13 @@ const TAU = Math.PI * 2;
 /** Середина горсти. @param {Seen[]} l */
 export const mid = (l) => { let x = 0, y = 0, r = 0; for (const d of l) { x += d.x; y += d.y; r += d.r; } const n = l.length || 1; return { x: x / n, y: y / n, r: r / n }; };
 /** Вещество летит на кубиках и бьёт там, где они бьют. @param {Cast} c @param {{trail?: number, hit?: number}} [o] */
-function carry(c, { trail = 1, hit = 1 } = {}) {
+export function carry(c, { trail = 1, hit = 1 } = {}) {
   const M = MATTER[c.m];
   if (M.trail && trail) c.S.run((_, dt) => { let fly = false; for (const d of c.dice) if (!d.hits && (d.die.state === 'fly' || d.die.state === 'wait')) { fly = true; if (d.at > 1) M.trail?.(c.S, d, dt, c.pow * trail); } return fly; });
   c.each.push((x, y, k, dir, d, _first, mark) => { if (hit) M.hit(c.S, x, y, k * c.pow * hit, dir, d, mark); });
 }
 /** До первого удара горсти осталось мс. @param {Cast} c */
-const eta = (c) => { let b = null; for (const d of c.dice) { const e = c.S.tray?.eta?.(d.die); if (e && (!b || e.ms < b.ms)) b = e; } return b; };
+export const eta = (c) => { let b = null; for (const d of c.dice) { const e = c.S.tray?.eta?.(d.die); if (e && (!b || e.ms < b.ms)) b = e; } return b; };
 
 /** Чем нарисовать куски и брызги этого вещества. @type {Record<string, string[]>} */
 const CHUNK = { cold: ICE, blunt: STONE, snd: GLASS, force: ['#efeaff', '#9a86f2', 'rgba(255,255,255,.7)'], pierce: ['#a98f5e', '#5f4a2c', ''], slash: ['#f4f1ea', '#a39c94', '#fff'], rad: ['#fff8de', '#f0c468', '#fff'], fire: ['#ffcf70', '#d9531e', ''], acid: ACID, poi: VENOM, elec: ['#ffffff', '#9ccdff', ''], necro: ['#d9cde6', '#7b668f', ''], psy: ['#ffd9f1', '#d153a8', ''], water: WATER };

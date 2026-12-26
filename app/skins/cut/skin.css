@@ -54,7 +54,7 @@
   --m-money-electrum: radial-gradient(closest-side, transparent 50%, rgba(82, 74, 30, .6) 56%, rgba(255, 252, 214, .55) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 252, 220), rgb(206, 198, 142) 45%, rgb(116, 108, 62));
 
   /* ══ ПЛИТКИ, ЛИСТЫ, РАМКИ ══ */
-  --card-bg: linear-gradient(116deg, rgba(255, 255, 255, .055) 34%, transparent 34.4%), linear-gradient(180deg, rgb(56, 49, 70), rgb(36, 31, 46));
+  --card-bg: linear-gradient(180deg, rgb(56, 49, 70), rgb(36, 31, 46));
   --card-shadow: inset 0 1px 0 rgba(255, 246, 222, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --num-bg: linear-gradient(180deg, rgb(52, 45, 65), rgb(33, 28, 42)); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
   --num-ab-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44)); --num-ab-line: rgba(224, 184, 118, .62);

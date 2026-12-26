@@ -89,12 +89,27 @@ function paintEl(ctx, el, alpha, skip, top = false) {
     ctx.clip(p);
   }
   if (!hidden) paintBox(ctx, cs, r, a);
+  if (!hidden && el instanceof HTMLCanvasElement && el.width && el.height) paintCanvas(ctx, el, cs, r, a);
   for (const n of el.childNodes) {
     if (n.nodeType === Node.TEXT_NODE) {
       if (!hidden) paintText(ctx, /** @type {Text} */ (n), cs, a);
     } else if (n instanceof HTMLElement) paintEl(ctx, n, a, skip);
   }
   if (cut) ctx.restore();
+}
+
+/**
+ * Холст внутри детали (живой материал действующей плитки): то, что на нём сейчас нарисовано.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLCanvasElement} el @param {CSSStyleDeclaration} cs @param {DOMRect} r @param {number} a
+ */
+function paintCanvas(ctx, el, cs, r, a) {
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.beginPath();
+  rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
+  ctx.clip();
+  ctx.drawImage(el, r.left, r.top, r.width, r.height);
+  ctx.restore();
 }
 
 /**

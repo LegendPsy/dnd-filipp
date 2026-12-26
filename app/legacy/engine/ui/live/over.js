@@ -16,7 +16,7 @@ export const rageOff = {
     post: ({ app }, _d, was) => {
         const h = holdParts(app, was, `.ft-card, ${NOW}`);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, seal = seen(app, '.hp-seal'), pane = seen(app, '.sheet-pane'), c = spot(S, seal, S.w - 60, 40), p = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h };
+                const S = stage(app, { end: h.drop }), g = S.g, seal = seen(app, '.sheet-pane .ft-card[data-act="rage"]') || seen(app, '.hp-seal'), pane = seen(app, '.sheet-pane'), c = spot(S, seal, S.w - 60, 40), p = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h };
                 const BEAT = [130, 420, 800], POW = [1, .62, .32], END = 1700;
                 let n = 0;
                 const steam = Array.from({ length: 26 }, (_, i) => ({ x: rnd(-20, 16), d: 700 + i * 24, r: rnd(12, 26), s: rnd(0, 6.28) }));
@@ -138,7 +138,7 @@ export const actOff = {
     id: 'over.act',
     when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
     pre: ({ app }) => { const n = seen(app, NOW), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
-    post: ({ app, a, b }, _d, was) => {
+    post: ({ app, a, b }, d, was) => {
         const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
         return { drop: h.drop, go: () => {
                 const S = stage(app, { end: h.drop }), g = S.g;
@@ -146,12 +146,14 @@ export const actOff = {
                     h.drop();
                     return;
                 }
-                const blow = sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
+                const mine = !!seen(app, `.ft-card[data-mat="${CSS.escape(d.id)}"]`);
+                const blow = mine ? (t) => t < 460 : sand(g, was.pic.canvas, was.p, { at: 60, ms: 460, cell: 4, wind: { x: 170, y: -46 }, fall: -30, life: 700 });
                 for (const x of h.list)
                     if (x.n.classList.contains('ft-now'))
                         x.turn();
                 const n = seen(app, NOW);
-                S.move(n, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 780, easing: 'ease-in' });
+                if (!mine)
+                    S.move(n, [{ opacity: 0 }, { opacity: 0, offset: .3 }, { opacity: 1 }], { duration: 780, easing: 'ease-in' });
                 let fell = false;
                 S.run((t) => {
                     const more = blow(t);

@@ -238,7 +238,7 @@ export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().l
 /** @param {Element} n @param {number} i */
 const keyOf = (n, i) => { const d = /** @type {HTMLElement} */ (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
 /** Вид детали без размеров и служебных меток: по нему видно, сменилась ли она. @param {Element} n */
-const faceOf = (n) => n.outerHTML.replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
+const faceOf = (n) => n.outerHTML.replace(/<canvas class="lv-gl"[^>]*><\/canvas>/g, '').replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
 /** Запомнить детали листа до перерисовки. @param {HTMLElement} app @param {string} q @returns {Map<string, Element>} */
 export function oldParts(app, q) {
   /** @type {Record<string, number>} */

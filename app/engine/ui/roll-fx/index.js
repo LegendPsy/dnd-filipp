@@ -11,6 +11,8 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
+import { PART_FORMS } from '../live/parts/rolls.js';
+import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
 import { warmTex } from './tex.js';
@@ -31,8 +33,8 @@ export function mountRollFx(o) {
   let d20s = [];
   /** Кубики, упавшие только что: разыгрывается только новое. @type {Set<any>} */
   let fresh = new Set();
-  /** Что применили к броску: ключи пунктов и то, что уже действует на герое. @param {any} spec @param {any} e */
-  const keysOf = (spec, e) => [...(spec?.on || []).flatMap((/** @type {any} */ x) => [String(x.key || ''), ...(x.pre || []).map((/** @type {any} */ p) => String(p.act || p.id || ''))]), ...(e.via || []), ...(o.active?.() || [])];
+  /** Чьё усиление играет: одно на бросок (lead.js). @param {any} e @param {any} spec */
+  const lead = (e, spec) => leadD20(e, spec, o.active?.() || []);
   const off = () => o.calm() || /** @type {any} */ (globalThis).APP_ROLL_FX === false;
   /** @template T @param {() => T} f @param {T} bad */
   const safe = (f, bad) => { try { return f(); } catch (err) { console.error(err); S.clear(); casts = []; return bad; } };
@@ -42,7 +44,7 @@ export function mountRollFx(o) {
     /** @type {Cast} */
     const c = { S, dice: dice.map((d) => S.die(d)), m: MATTER[ln.m] ? ln.m : 'blunt', from, pow: (ln.p.pow || 1) * (e.crit ? 1.32 : 1), p: ln.p, n, of, first: null, on: [], each: [] };
     casts.push(c);
-    (FORMS[ln.form] || FORMS.bolt)(c);
+    (PART_FORMS[ln.form] || FORMS[ln.form] || FORMS.bolt)(c);
     const M = MATTER[c.m], sk = M.skin;
     if (sk && !ln.p.bare) for (const d of c.dice) dress(d, sk, M.cool || 600);
     return c;
@@ -77,7 +79,8 @@ export function mountRollFx(o) {
         casts = [];
         d20s = [];
         const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
-        roll = { rolls, spec };
+        const plays = leadDmg(rolls, spec);
+        roll = { leads: new Map() };
         /** @type {Record<string, number>} */
         const seen = {}, all = {};
         for (const e of rolls) all[e.of] = (all[e.of] || 0) + 1;
@@ -85,8 +88,10 @@ export function mountRollFx(o) {
           const g = groups[i] || [];
           for (const d of g) { S.die(d); fresh.add(d); }
           const of = (seen[e.of] = (seen[e.of] ?? -1) + 1);
+          if (!plays(e)) return; // второе и третье усиление: кости падают обычными кубиками
           if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') { cast(g, lineOf(e, o.rules, o.name?.(e) || ''), at, e, all[e.of], of); return; }
-          const own = g.map((d) => S.die(d)), w = CHANGE.thrown(S, { e, dice: own, from: at, spec, keys: keysOf(spec, e) });
+          const own = g.map((d) => S.die(d)), l = lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
+          roll.leads.set(e, l.of);
           if (w?.hit) d20s.push({ dice: own, hit: w.hit });
         });
       }, undefined);
@@ -94,7 +99,7 @@ export function mountRollFx(o) {
     /** Лучи: кубики каждого летят рядом, а сами лучи расходятся веером. @param {any[]} rolls @param {number[]} counts сколько кубиков у броска @param {any} spec @returns {{fan?: number[], spots?: number[][]}} */
     fan(rolls, counts, spec) {
       // Поток хаоса: из-под пальца вылетает один кубик, вторым он становится в воздухе
-      if (!off() && rolls.length === 1 && rolls[0].dice?.length === 2 && rolls[0].dice[0].d === 20 && keysOf(spec, rolls[0]).some((k) => /tides-of-chaos/.test(k))) return { fan: [-.17, .17, ...Array(Math.max(0, counts[0] - 2)).fill(.5)], spots: [[0, 0], [.02, 0], ...Array.from({ length: Math.max(0, counts[0] - 2) }, (_, i) => [2.4, i * 2])] };
+      if (!off() && rolls.length === 1 && rolls[0].dice?.length === 2 && rolls[0].dice[0].d === 20 && lead(rolls[0], spec).way === 'chaos') return { fan: [-.17, .17, ...Array(Math.max(0, counts[0] - 2)).fill(.5)], spots: [[0, 0], [.02, 0], ...Array.from({ length: Math.max(0, counts[0] - 2) }, (_, i) => [2.4, i * 2])] };
       if (off() || rolls.length < 2 || !rolls.every((e) => e.kind === 'dmg' && e.of === rolls[0].of)) return {};
       const n = rolls.length, step = Math.min(.26, .8 / n), mid = (n - 1) / 2;
       return {
@@ -125,7 +130,7 @@ export function mountRollFx(o) {
       if (off()) return;
       const now = fresh;
       fresh = new Set();
-      safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), spec: roll?.spec, keys: [], fresh: now, why }), undefined);
+      safe(() => FATE.land(S, { rolls, dice: groups.map((g) => g.map((d) => S.die(d))), leads: roll?.leads, fresh: now, why }), undefined);
       roll = null;
     },
     /** К лежащему броску добавились кубики. @param {any[]} got */

@@ -93,6 +93,7 @@ export async function startPg() {
         /** Вызов, как его делает приложение: от имени anon, по именам параметров. Ответы — как у makeRpc. @param {string} fn @param {any} body */
         rpc: async (fn, body) => {
           const lit = (/** @type {any} */ v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? String(v)
+            : Array.isArray(v) ? `array[${v.map((x) => `'${String(x).replace(/'/g, "''")}'`).join(', ')}]::text[]` // список строк: так же его понимает и PostgREST
             : `'${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'${typeof v === 'object' ? '::jsonb' : ''}`);
           const r = await run(db, `set role anon; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
           if (r.ok) return { ok: true, data: r.out ? JSON.parse(r.out) : null };

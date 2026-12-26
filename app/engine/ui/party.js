@@ -1,7 +1,7 @@
 // «Партия»: вкладка внизу листа (Алексей 2026-12-13); прежняя правая шторка осталась для стенда (?right=party).
-// Соратники (их хиты, КД, состояния), общая казна, общие запасы (зелья и прочее) и короткий журнал «что менялось».
+// Соратники (party-mates.js: их карточки, окно друга, что они видят о вас), общая казна, общие запасы (зелья и прочее) и короткий журнал «что менялось».
 // Всё, что меняет общее, идёт через очередь (engine/store/post.js): связь оборвалась — действие ждёт и доходит само, один раз.
-// Партия живёт на сервере (engine/store/party.js), её находят по коду из 6 знаков. Обновляется сама: сервер звонит
+// Партия живёт на сервере (engine/store/party.js), её находят по коду из 6 знаков или по ссылке-приглашению. Обновляется сама: сервер звонит
 // «есть новое» (engine/store/live.js), телефон забирает и отдаёт свою карточку (engine/store/party-sync.js).
 // Края шторки — часть самой страницы (корешок слева), никаких торчащих язычков. Без звука, вибрации и всплывашек.
 
@@ -13,14 +13,16 @@ import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
 import { findExact } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
-import { descNames } from './desc.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
+import { inviteLink } from '../store/party-code.js';
 import { makePost } from '../store/post.js';
 import { makePartySync } from '../store/party-sync.js';
-import { tagEl, numTile } from './nums.js';
+import { makePartyPics } from '../store/party-pics.js';
+import { numTile } from './nums.js';
 import { partHead } from './heads.js';
 import { stepRow, textField } from './fields.js';
-import { facePic } from './rows.js';
+import { shrinkUrl } from './portrait.js';
+import { mountMates } from './party-mates.js';
 import { sureAsk } from './ask-box.js';
 import { actsOf } from './drawer.js';
 
@@ -70,11 +72,12 @@ const hhmm = (at) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit',
  * @param {HTMLElement} app корень листа (.sheet)
  * @param {any} ctx контекст листа
  * @param {{api: ReturnType<typeof import('../store/party.js').makeParty>, hero: string, readonly?: boolean, post?: ReturnType<typeof makePost>,
- *          live?: import('../store/live.js').Live, ver?: () => number, ready?: Promise<any>,
+ *          live?: import('../store/live.js').Live, ver?: () => number, ready?: Promise<any>, invite?: string, flush?: () => Promise<any>,
  *          kv?: {getItem: (k: string) => string|null, setItem: (k: string, v: string) => void, removeItem: (k: string) => void}} | undefined} link
  *   связь с сервером; без неё шторка объясняет, что партия есть только у героя из приложения;
  *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти;
- *   live — звонки сервера «есть новое»; ver — версия героя (у игрока может быть два устройства); ready — герой сверен с сервером
+ *   live — звонки сервера «есть новое»; ver — версия героя (у игрока может быть два устройства); ready — герой сверен с сервером;
+ *   invite — код из ссылки-приглашения: спросить, войти ли; flush — сохранить героя на сервере сейчас
  * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист
  */
 export function mountParty(app, ctx, link, lay) {
@@ -168,6 +171,7 @@ export function mountParty(app, ctx, link, lay) {
     }
     note = '';
     net = link ? 'wait' : 'ok';
+    mates.reset();
     draw();
     layer.hidden = false;
     open = true;
@@ -178,20 +182,41 @@ export function mountParty(app, ctx, link, lay) {
 
   /** Герой сверен с сервером: до этого своя карточка может быть вчерашней. */
   let met = !link?.ready;
+  /** «Партию» только открыли: первый ответ — это то, что случилось без нас, играть его поздно. */
+  let came = false;
   /** Когда спросить новое и когда отдать свою карточку. */
   const sync = !link ? null : makePartySync({
     api: link.api, hero: link.hero, live: link.live, kv,
     own: () => (link.readonly || !met ? null : { card: card(), ver: link.ver?.() }),
     seen: () => seen(),
-    kept(p, t) { party = p; at = t; },
+    kept(p, t) { party = p; at = t; if (met) pics?.meet(p); },
     show(r) {
       netWords(r, true);
+      if (came && r.ok) { came = false; mates.reset(); }
       fresh();
       // сервер жив: что ждало связи, уходит сейчас
       if (r.ok && !link.readonly && post.waiting().length) post.flush();
     },
   });
   if (sync) { party = sync.party; at = sync.at; }
+  const pics = !link ? null : makePartyPics({
+    api: link.api, hero: link.hero, kv,
+    face: () => (link.readonly ? null : ctx.hero.who?.portrait),
+    small: (src) => shrinkUrl(src, 160),
+    changed: () => { drawn = ''; fresh(); },
+  });
+  const mates = mountMates({
+    app, ctx, readonly: !!link?.readonly, party: () => party, card,
+    face: (m) => pics?.of(m),
+    drop: async (seat) => {
+      const r = await /** @type {any} */ (link).api.drop(/** @type {any} */ (link).hero, seat);
+      if (!r.ok) return r.status === 404 ? 'Сервер ещё не обновлён. Попробуйте позже.' : 'Нет связи с сервером. Попробуйте, когда появится интернет.';
+      take(r);
+      if (seen()) draw();
+      return '';
+    },
+    redraw: () => { if (seen()) draw(); fresh(); },
+  });
   link?.ready?.finally(() => {
     met = true;
     sync?.touch();
@@ -203,17 +228,25 @@ export function mountParty(app, ctx, link, lay) {
     if (seen() === eyed) return;
     eyed = !eyed;
     link?.live?.look();
+    came = eyed;
     if (eyed) sync?.ask();
   }
 
   /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
   const looks = () => JSON.stringify([line(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
-    party.members.map((m) => (m.me && !link?.readonly ? 1 : [m.card, away(m)]))]]);
+    party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
   let drawn = '', common = '';
   /** @type {any} */
   let late = null;
   /** Общее, которое показывают открытые карточки «Казна» и «Запасы». */
   const shared = () => JSON.stringify(party && [party.money, party.stock]);
+
+  /** Нарисовано, но на карточке друга ещё прежнее: его событие сыграет следом. */
+  const follow = () => queueMicrotask(() => {
+    if (!mates.behind) return;
+    drawn = '';
+    late ??= setTimeout(fresh, HOLD_MS);
+  });
 
   /** Пришло новое, а игрок ничего не нажимал: показать, когда на экране нет пальца, броска и набранных букв. */
   function fresh() {
@@ -222,16 +255,21 @@ export function mountParty(app, ctx, link, lay) {
     if (busy) return; // шаг игрока идёт и сам всё перерисует
     const body = seen() && looks() !== drawn;
     const card = !!redrawDrawer?.live && ctx.drawer.open && !!ctx.drawer.spec?.party && shared() !== common;
-    if (!body && !card) return;
+    const mate = ctx.drawer.open && ctx.drawer.spec?.mate !== undefined;
+    if (!body && !card && !mate) return;
     if (lay.busy() || lay.touched()) {
       late = setTimeout(fresh, HOLD_MS);
       return;
     }
-    if (body) {
-      draw();
-      ctx.drawer.relight();
-    }
     if (card) redrawDrawer?.();
+    if (mate) mates.fresh();
+    if (!body) return;
+    // с другом что-то случилось: сначала это видно на его карточке, потом «Партия» рисуется заново целиком
+    const now = mates.step();
+    if (now === 'wait') late = setTimeout(fresh, HOLD_MS);
+    if (now !== 'none') return;
+    draw();
+    ctx.drawer.relight();
   }
 
   /**
@@ -245,6 +283,7 @@ export function mountParty(app, ctx, link, lay) {
     body = box;
     inTab = true;
     note = '';
+    if (!eyed) mates.reset();
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
     if (party === undefined && !eyed) net = link ? 'wait' : 'ok';
     draw();
@@ -350,6 +389,7 @@ export function mountParty(app, ctx, link, lay) {
 
   function draw() {
     drawn = looks();
+    follow();
     body.replaceChildren();
     const head = el('header', 'party-head');
     const t = el('div', 'party-t');
@@ -373,14 +413,11 @@ export function mountParty(app, ctx, link, lay) {
 
     if (party === undefined) return;
     if (!party) { drawNone(); return; }
-    drawMembers();
+    mates.draw(body);
     drawMoney();
     drawStock();
     drawLog();
   }
-
-  /** Соратника давно не было: «обновлялся 12 мин назад», иначе ''. @param {import('../store/party.js').Member} m */
-  const away = (m) => (!m.me && m.at && Date.now() - Date.parse(m.at) > 10 * 60000 ? `обновлялся ${ago(m.at)}` : '');
 
   /** Партии нет: собрать или войти по коду. */
   function drawNone() {
@@ -403,51 +440,6 @@ export function mountParty(app, ctx, link, lay) {
     }, 'party-go');
     join.append(code, enter);
     body.append(make, join);
-  }
-
-  function drawMembers() {
-    const p = /** @type {import('../store/party.js').Party} */ (party);
-    const sec = el('section', 'party-sec party-team');
-    sec.append(partHead(`Соратники · ${p.members.length}`));
-    for (const m of p.members) {
-      const c = m.me && !link?.readonly ? card() : m.card || {};
-      const row = el('div', 'party-m' + (m.me ? ' is-me' : ''));
-      const hp = Array.isArray(c.hp) ? c.hp : [0, 0, 0];
-      const down = hp[1] > 0 && hp[0] <= 0;
-      if (down) row.classList.add('is-down');
-      const pic = facePic(undefined, c.n || '?');
-      pic.classList.add('party-pic');
-      const ac = el('span', 'party-ac');
-      ac.setAttribute('aria-label', `Класс доспеха ${c.ac ?? '?'}`);
-      ac.append(el('b', '', String(c.ac ?? '?')));
-      pic.append(ac);
-      const txt = el('div', 'party-m-t');
-      const nm = el('div', 'party-m-n', c.n || 'Герой');
-      if (m.me) nm.append(el('small', 'party-me', 'это вы'));
-      txt.append(nm, el('div', 'party-m-s', [c.cls, c.race].filter(Boolean).join(' · ')));
-      // хиты: полоса и числа
-      const bar = el('div', 'party-hp');
-      const fill = el('i', 'party-hp-f');
-      fill.style.width = `${hp[1] ? Math.max(0, Math.min(1, hp[0] / hp[1])) * 100 : 0}%`;
-      bar.append(fill);
-      const hv = el('div', 'party-hp-v');
-      hv.append(el('b', '', String(hp[0])), el('small', '', ` из ${hp[1]}${hp[2] ? `, временные ${hp[2]}` : ''}`));
-      txt.append(bar, hv);
-      const tags = [...(down && !(c.cond || []).includes('Бессознательный') ? ['Без сознания'] : []), ...(c.form ? [`В облике: ${c.form}`] : []), ...(c.conc ? ['Концентрация'] : []), ...(c.cond || [])];
-      if (tags.length) {
-        const tg = el('div', 'party-tags');
-        for (const x of tags) {
-          // состояние и концентрация нажимаются: правило открывается шторкой листа (справка, desc.js)
-          const ref = x === 'Без сознания' ? 'cond:unconscious' : descNames().get(x.toLowerCase());
-          tg.append(tagEl(x, ref, 'party-tag'));
-        }
-        txt.append(tg);
-      }
-      if (away(m)) txt.append(el('div', 'party-m-at', away(m)));
-      row.append(pic, txt);
-      sec.append(row);
-    }
-    body.append(sec);
   }
 
   function drawMoney() {
@@ -636,12 +628,13 @@ export function mountParty(app, ctx, link, lay) {
       body: (box) => {
         const big = el('div', 'party-big', showCode(p.code));
         box.append(big);
-        say(box, 'Скажите этот код друзьям. Они открывают своего героя, внизу вкладку «Партия» и нажимают «Войти по коду».');
-        const share = deedBtn('Поделиться кодом', async () => {
-          const text = `Код нашей партии: ${showCode(p.code)}`;
+        say(box, 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: его вписывают на вкладке «Партия».');
+        const share = deedBtn('Отправить приглашение', async () => {
+          const url = inviteLink(p.code, location.origin + location.pathname);
+          const text = `Зову вас в нашу партию. Откройте ссылку и выберите героя. Код партии, если ссылка не сработает: ${showCode(p.code)}`;
           try {
-            if (navigator.share) await navigator.share({ text });
-            else { await navigator.clipboard.writeText(text); share.textContent = 'Код скопирован'; }
+            if (navigator.share) await navigator.share({ text, url });
+            else { await navigator.clipboard.writeText(`${text}\n${url}`); share.textContent = 'Приглашение скопировано'; }
           } catch { /* отменили */ }
         }, 'party-go');
         box.append(share);
@@ -670,14 +663,34 @@ export function mountParty(app, ctx, link, lay) {
   /** Свой герой изменился: соратники увидят (party-sync.js). */
   const touch = () => sync?.touch();
 
+  /** Пришли по ссылке: спросить один раз, войти ли. @param {string} code */
+  async function invited(code) {
+    if (!link) return;
+    if (party === undefined) { await link.ready; await sync?.ask(); }
+    if (!app.isConnected || party?.code === code) return;
+    const card0 = sureAsk(app, {
+      title: `Войти в партию ${showCode(code)}?`, sub: ctx.hero.who?.name, yes: 'Войти', no: 'Не сейчас',
+      text: party ? 'Герой выйдет из нынешней партии: быть можно только в одной.' : 'Друзья увидят имя героя, расу, класс, уровень и хиты. Остальное решаете вы.',
+      run: () => step(async () => {
+        await link.flush?.().catch(() => {}); // герой только что создан: сервер должен его знать
+        return link.api.join(link.hero, code, card());
+      }),
+    });
+    card0?.classList.add('party-ask');
+  }
+
   /** Лист нарисован: очередь начинает работать. */
   const ready = () => {
     if (!link || link.readonly) return;
+    if (link.invite) invited(link.invite);
     post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); },
       answer: (r) => { take(r); if (r.ok) note = ''; } });
   };
 
-  return { ready, post, give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+  return { ready, post,
+    /** Есть ли кому показывать: партия есть, и игрок не просто смотрит. */
+    get shows() { return !!party && !!link && !link.readonly; },
+    give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
     /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
     mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

@@ -41,9 +41,10 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 /* соратники */
 .party-team { gap: 6px; }
 .party-m { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }
-.party-m.is-me { outline: 1px solid var(--c-accent); outline-offset: -1px; }
+.party-m.is-go { cursor: pointer; }
 .party-m.is-down .party-hp-v b { color: var(--c-warn); }
 .face.party-pic { position: relative; width: 46px; height: 46px; overflow: visible; font-size: 20px; }
+.party-pic > img { border-radius: 50%; }
 .party-ac {
   position: absolute; right: -6px; bottom: -6px; width: 24px; height: 26px; display: grid; place-items: center;
   clip-path: polygon(50% 0, 100% 14%, 100% 58%, 50% 100%, 0 58%, 0 14%); background: var(--m-shield-mini);
@@ -51,13 +52,14 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-ac b { font: var(--w-num) 11.5px/1 var(--f-num); color: var(--c-shield-mini); margin-top: -2px; }
 .party-m-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .party-m-n { display: flex; align-items: baseline; gap: 6px; font: 600 15.5px/1.15 var(--f-text); color: var(--c-ink); }
-.party-me { font: 400 12px/1 var(--f-text); color: var(--c-accent); }
 .party-m-s { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
-.party-hp { height: 6px; border-radius: 3px; background: var(--hp-track); overflow: hidden; margin-top: 2px; }
+.party-hp { height: 8px; border-radius: 4px; background: var(--hp-track); overflow: hidden; margin-top: 2px; }
 .party-hp-f { display: block; height: 100%; border-radius: inherit; background: var(--c-hp); }
 .party-hp-v { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
 .party-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.party-top { margin: 2px 0 6px; }
+.party-as { margin: 12px 0 10px; }
 .party-m-at { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 
 /* запасы */

@@ -1,0 +1,24 @@
+// СЦЕНЫ ПО ЧАСТЯМ. Эффекты рисуют несколько работ сразу, и каждая держит своё в своих файлах; общие списки (holds/index.js,
+// panel-own.js, glass-mats.js, roll-fx/book.js) только собирают их. Чужой файл и общий список часть не правит.
+//
+// НОВАЯ ЧАСТЬ «имя» — до четырёх файлов и по строке в сборщике (строки разных частей git сводит сам, см. .gitattributes):
+//   имя.js        сцены плитки → строка здесь
+//                   HOLDS  заклинание с концентрацией → сцена (сама втягивается в знак «Держу»)
+//                   WAYS   умение или заклинание без броска → [сцена, сколько мс]
+//                 помощники: ../kit.js, ../holds/world.js, ../holds/first.js (foe, some, coat, round), ../ways.js (carry, other, card)
+//   имя-mats.js   материалы включённой плитки (MATS) → строка в mats.js
+//   имя-rolls.js  рисунки бросков: BOOK (что бросили → форма) и свои формы FORMS → строка в rolls.js; помощники: ../../roll-fx/forms.js (carry, eta, mid)
+//   tests/ui/live-part-имя.test.js  таблица проверок: образец live-part-first.test.js
+// Одно имя в двух местах, рисунок взаймы или сцена без проверки: падает tests/ui/live-parts.test.js или проверка самой части.
+import * as first from '../holds/first.js';
+
+/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>}} ScenePart */
+/** @type {ScenePart[]} */
+export const PARTS = [
+  first,
+];
+
+/** @type {Record<string, import('../holds/world.js').Scene>} */
+export const HOLDS = Object.assign({}, ...PARTS.map((p) => p.HOLDS));
+/** @type {Record<string, [import('../ways.js').Way, number]>} */
+export const PART_WAYS = Object.assign({}, ...PARTS.map((p) => p.WAYS));
