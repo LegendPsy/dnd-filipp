@@ -57,7 +57,11 @@ function take(s, dev, n) {
   const r = JSON.parse(bus(['show', `${sha}:reply.json`]));
   if (r.n > n) return r; // это ответ на более свежую команду, его ждёт другой запуск пульта
   mkdirSync(dir, { recursive: true });
-  r.files = bus(['ls-tree', '--name-only', sha]).split('\n').filter((f) => /\.(jpg|mp4)$/.test(f)).map((f) => {
+  // длинный сценарий отвечает по частям, каждая часть повторяет прежние: показать только новое
+  const told = join(dir, 'told'), [tn, tk] = existsSync(told) ? JSON.parse(readFileSync(told, 'utf8')) : [NaN, 0];
+  r.fresh = (r.res ?? []).slice(tn === r.n ? tk : 0);
+  writeFileSync(told, JSON.stringify([r.n, (r.res ?? []).length]));
+  r.files = bus(['ls-tree', '--name-only', sha]).split('\n').filter((f) => /\.(jpg|mp4)$/.test(f) && !existsSync(join(dir, f))).map((f) => {
     writeFileSync(join(dir, f), bus(['show', `${sha}:${f}`], { encoding: 'buffer' }));
     return join(dir, f);
   });
@@ -75,12 +79,12 @@ async function answers(s, n, devs, ms) {
       if (r.n > n) { left.delete(d); continue; }
       if (r.n === -2) { for (const x of r.notes) console.log(`${d}: ${x}`); continue; } // ещё включается
       if (r.n !== n && r.n !== -1) continue;
-      left.delete(d);
-      console.log(`\n== ${d} (${DEVICES[d].what})`);
+      if (!r.part) left.delete(d);
+      console.log(`\n== ${d} (${DEVICES[d].what})${r.part ? ', продолжение следует' : ''}`);
       if (!r.ok) { bad++; console.log('СЛОМАЛСЯ: ' + r.why); for (const [f, t] of Object.entries(r.tails ?? {})) console.log(`-- ${f}\n${String(t).slice(-2500)}`); }
       if (r.version) console.log(`${r.version}; адрес ${r.base}`);
       for (const x of r.notes ?? []) console.log(x);
-      for (const x of r.res ?? []) console.log(`> ${x.cmd}  (${(x.ms / 1000).toFixed(1)} с)\n${x.out}`);
+      for (const x of r.fresh) console.log(`> ${x.cmd}  (${(x.ms / 1000).toFixed(1)} с)\n${x.out}`);
       for (const f of r.files) console.log('файл: ' + f);
     }
     if (left.size) await wait(1500);
