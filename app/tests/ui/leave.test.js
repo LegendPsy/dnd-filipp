@@ -127,6 +127,11 @@ test('с кубиками: окно броска закрылось, и ушло
   const b = await launch({ tray: true });
   try {
     const { ctx, page, errors } = await sheet('tab=fight', b);
+    // на кубике 10: при 20 это крит, и «Мимо» не спрашивают
+    await page.evaluate(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (/** @type {any} */ a) => (a instanceof Uint32Array && a.length === 1 ? (a[0] = 9, a) : real(a));
+    });
     await openRight(page);
     await page.locator('.mg2 .ft-card[data-spell="fire-bolt"]').first().evaluate((x) => /** @type {HTMLElement} */ (x).click());
     await page.locator('.drawer.is-in .r3-go').click();
