@@ -663,7 +663,7 @@ const smokeScreen = timed((w) => {
   // один клуб, нарисованный раз: тёплый, светлый сверху
   const pic = [0, 1, 2].map((n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); for (let i = 0; i < 15; i++) { const a = hash(i + n * 20) * TAU, d = 34 * hash(i * 3 + n * 20) ** .6, r = 20 + 15 * hash(i * 7 + n), X = 64 + Math.cos(a) * d, Y = 66 + Math.sin(a) * d * .9, l = x.createRadialGradient(X - r * .25, Y - r * .4, 0, X, Y, r); const up = 1 - (Y - 30) / 90; l.addColorStop(0, `rgba(${Math.round(mix(116, 240, up))}, ${Math.round(mix(104, 228, up))}, ${Math.round(mix(100, 208, up))}, .62)`); l.addColorStop(.6, `rgba(${Math.round(mix(92, 208, up))}, ${Math.round(mix(82, 192, up))}, ${Math.round(mix(80, 172, up))}, .34)`); l.addColorStop(1, 'rgba(160, 144, 130, 0)'); x.fillStyle = l; x.fillRect(0, 0, 128, 128); } return c; });
   // облако собирается на своём маленьком холсте и ложится на лист одним куском: оно мягкое, а клубов под сотню, и каждый во весь размер рвёт кадр
-  const Q = .5, M = step * 1.6, sky = document.createElement('canvas'), s2 = /** @type {CanvasRenderingContext2D} */ (sky.getContext('2d')); sky.width = Math.ceil((v.w + M * 2) * Q); sky.height = Math.ceil((v.h + M * 2) * Q);
+  const Q = .36, M = step * 2.7, sky = document.createElement('canvas'), s2 = /** @type {CanvasRenderingContext2D} */ (sky.getContext('2d')); sky.width = Math.ceil((v.w + M * 2) * Q); sky.height = Math.ceil((v.h + M * 2) * Q);
   let shut = false;
   return { ms: END - 60, begin() {
     go(w, me, 0, POUR + 300, (t) => ({ x: Math.sin(t / 15) * .9, sy: 1 - .2 * hump(t, POUR - 60, POUR + 130), sx: 1 + .05 * hump(t, POUR - 60, POUR + 130) }), 30);
