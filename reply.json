@@ -1,0 +1,38 @@
+{
+ "n": 2,
+ "device": "android-small",
+ "notes": [],
+ "ok": true,
+ "res": [
+  {
+   "cmd": "ui",
+   "out": "180,381  FrameLayout: Веб-версия\n24,73  ImageButton: Главная страница\n68,73  ImageView: Подключение к сайту не защищено\n170,73  EditText: 127.0.0.1:8080/dnd-filipp/app/?h=fb54a69fa0533f71a7da54d0bc326cb5\n288,73  ImageButton: Переключить или закрыть вкладки\n336,73  ImageButton: Ещё\n332,688  ImageButton: Закрыть",
+   "ms": 7007
+  },
+  {
+   "cmd": "uitap Закрыть",
+   "out": "нажал системную «Закрыть» (332,688)",
+   "ms": 2959
+  },
+  {
+   "cmd": "wait 700",
+   "out": "подождал 700",
+   "ms": 701
+  },
+  {
+   "cmd": "tap Бой",
+   "out": "целился в button.tab «Бой», палец на button.tag-p.p2-def «Сопротивление Огонь»; ПРОМАХ на 0,-101, прицел поправлен, повторите, нажалось, экран ответил (63 перемен)",
+   "ms": 535
+  },
+  {
+   "cmd": "sys dumpsys window displays | grep -iE 'statusBars|STATUS_BAR' | grep -i frame | head -3",
+   "out": "        InsetsSource id=f0e10000 type=statusBars frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false\n        mSource=InsetsSource id=f0e10000 type=statusBars frame=[0,0][1080,136] visible=true flags= insetsRoundedCornerFrame=false\n",
+   "ms": 91
+  },
+  {
+   "cmd": "shot b",
+   "out": "снимок 005-b",
+   "ms": 864
+  }
+ ]
+}
