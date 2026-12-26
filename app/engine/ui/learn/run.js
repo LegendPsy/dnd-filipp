@@ -329,6 +329,8 @@ export function runLesson(root, o) {
       await wait(50);
       if (dead || mine !== run || !target?.isConnected) return;
       const n = target.getBoundingClientRect(), box = scrollBox(target);
+      // маленький телефон: сжатой карточке не осталось места на само описание, пусть лучше полоса ляжет на её низ
+      if (held !== '0|0' && box && box.clientHeight < n.height + 16) { yieldRoom(''); rolled = false; was = null; still = 0; continue; }
       if (!rolled && box && n.height < box.clientHeight && (!inside(n, box.getBoundingClientRect()) || under(target))) { target.scrollIntoView({ block: 'center' }); rolled = true; was = null; still = 0; continue; }
       still = was && Math.abs(was.top - n.top) < 1 && Math.abs(was.height - n.height) < 1 ? still + 1 : 0;
       was = n;
