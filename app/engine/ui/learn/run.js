@@ -18,7 +18,7 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown } from './find.js';
+import { shown, under } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
@@ -149,8 +149,9 @@ export function runLesson(root, o) {
         still = was && Math.abs(was.top - r.top) < 1 && Math.abs(was.left - r.left) < 1 && Math.abs(was.height - r.height) < 1 ? still + 1 : 0;
         was = r;
         if (still >= 2) {
+          if (step.skip?.()) { next(); return; }
           const box = scrollBox(target);
-          if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target, r)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
+          if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
         }
       }
       await wait(70);
@@ -258,11 +259,6 @@ function putFirst(hero, keys, rules) {
 function scrollBox(e) {
   for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return null;
-}
-/** Место прокручено под нижний ряд кнопок: само на экране, а не видно. @param {Element} e @param {DOMRect} r */
-function under(e, r) {
-  const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  return !!t && !e.contains(t) && !t.contains(e) && !t.closest('.learn');
 }
 /** @param {DOMRect} a @param {DOMRect} b */
 const inside = (a, b) => a.top >= b.top - 2 && a.bottom <= b.bottom + 2;

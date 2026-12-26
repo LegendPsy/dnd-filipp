@@ -1,9 +1,11 @@
 // Уроки: бой, хиты и опасность.
-import { q, has, tile, btnOf, heart, text, half, now } from './find.js';
+import { q, has, tile, btnOf, heart, text, half, now, under } from './find.js';
 import { wide } from '../wide-mode.js';
 import { tap, read, type, shut, open, press, toss, result, answer, ready, slot, USE } from './steps.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
+/** Строка «Когда» на карточке «Щита». */
+const when = text('по вам попали', '.drawer.is-in');
 /** Бой уже идёт, ход героя. */
 export const WAR = [{ t: 'fight.start' }, { t: 'turn.start' }];
 const coin = '.ft-turn-coin';
@@ -47,7 +49,8 @@ export const FIGHT = [
     steps: [
       read('Фиолетовое поле: реакции', 'Одна за раунд, и почти всегда в чужой ход.', fcoin('Реакцией')),
       open('Щит', 'Враг попал на 14, у вас защита 12. Нажмите «Щит»'),
-      read('Строка «Когда» говорит, к месту ли она', '«Щит» ставят уже после того, как мастер сказал «попал».', text('по вам попали', '.drawer.is-in')),
+      tap('Нажмите «Читать целиком»', '.drawer.is-in .drawer-more', 'На маленьком экране часть карточки спрятана.', { skip: () => { const e = when(); return !!e && !under(e); } }),
+      read('Строка «Когда» говорит, к месту ли она', '«Щит» ставят уже после того, как мастер сказал «попал».', when),
       tap('Примените', USE),
       slot('I'),
       read('Защита стала 17: враг промахнулся', 'Реакция потрачена до вашего следующего хода. Тогда же уйдёт и «Щит».', '.vit-ac'),

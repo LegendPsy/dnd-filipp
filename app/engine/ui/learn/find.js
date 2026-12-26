@@ -7,6 +7,11 @@ export function shown(e) {
   if (e.closest('details:not([open]) > :not(summary)')) return false; // свёрнутое: место есть, но его не видно
   return r.width > 0 && r.height > 0 && r.right > 1 && r.left < innerWidth - 1 && getComputedStyle(e).visibility !== 'hidden';
 }
+/** Место есть, а не видно: ушло под нижний ряд кнопок или под «Читать целиком». @param {Element} e */
+export function under(e) {
+  const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return !!t && !e.contains(t) && !t.contains(e) && !t.closest('.learn');
+}
 /** Слова элемента без невидимых переносов. @param {Element} e */
 export const wordsOf = (e) => (e.textContent || '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
 /** @param {string} s @returns {HTMLElement | null} */
