@@ -44,7 +44,7 @@ export const CATALOG = [
     { code: 'ПЛ-32', n: 'Часть астрального тела', parts: { 'as-row': 'tabs/own-kit.js' } },
     { code: 'ПЛ-33', n: 'Враг или местность', parts: { 'fo-it': 'tabs/foes.js' } },
     { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
-    { code: 'ПЛ-35', n: 'Дверь «Обучения»', parts: { 'lr-door': 'learn/window.js' } },
+    { code: 'ПЛ-35', n: 'Дверь раздела', parts: { 'lr-door': 'door.js' } },
     { code: 'ПЛ-36', n: 'Обмен единиц и ячеек', parts: { 'sb-field': 'tabs/swap-board.js', 'sb-row': 'tabs/swap-board.js' } },
     { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } },
     { code: 'ВК-2', n: 'Половинки', parts: { 'mode-sw': 'modes.js', 'mode-sw-b': 'modes.js', 'lv-jump-q': 'level.js' } },

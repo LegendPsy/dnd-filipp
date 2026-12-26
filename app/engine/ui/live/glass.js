@@ -177,6 +177,14 @@ export function pane(card, id) {
   kick();
 }
 
+/** Плитка сейчас улетит снимком: пока вещество наливается, на снимке одна чёрная подложка. Налить сразу, снимок возьмёт готовое. @param {Element} card */
+export function pourNow(card) {
+  const n = /** @type {Pane | null} */ (card.querySelector('.lv-gl')), now = performance.now();
+  if (!n || !fresh.has(n.mat || '')) return;
+  fresh.set(n.mat || '', now - GROW);
+  n.done = face(n, now);
+}
+
 /** Слепок листа (cloneNode) холсты копирует пустыми: перенести в него вещество стоп-кадром. @param {Element} from @param {Element} to */
 export function still(from, to) {
   const a = from.querySelectorAll('.lv-gl'), b = /** @type {NodeListOf<Pane>} */ (to.querySelectorAll('.lv-gl'));

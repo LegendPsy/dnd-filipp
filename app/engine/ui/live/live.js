@@ -15,11 +15,13 @@ import { warmPuffs } from '../roll-fx/tex.js';
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
  * @typedef {{a: Shot, b: Shot, cmds: any[], dice?: boolean, tap?: string, app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними, dice — среди них был бросок, tap — имя плитки листа, с которой всё началось
- * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, keep?: boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
+ * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, keep?: boolean, own?: (n: News, d: any) => boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
  *   post: (n: News, d: any, was: any) => {go: () => void, drop?: () => void} | null}} Effect
  *   undo — играет только на «Отменить», остальные на нём молчат
  *   more — повторы, пока окно открыто, складываются в один раз
  *   keep — ждёт дальше, даже если в открытом окне случилось ещё что-то без своего рисунка
+ *     (то же самое, если when ответил { keep: true }: проверка и удар того же дела)
+ *   own — случившееся следом и есть продолжение ждущего дела (бросок потратил одноразовое умение): других рисунков не искать
  *   look — эффект сам показывает смену облика, переворот листа не нужен; то же у одного случая: flat в том, что вернул when
  * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
  */
@@ -100,7 +102,8 @@ export function mountLive(app, { free, rules, effects }) {
       const prev = /** @type {Wait | null} */ (wait);
       drop();
       const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
-      for (const e of effects) {
+      const goes = !back && !!prev?.d?.keep && !!prev.e.own?.(n, prev.d);
+      if (!goes) for (const e of effects) {
         if (back !== !!e.undo) continue;
         const d0 = e.when(n);
         if (!d0) continue;
@@ -111,7 +114,7 @@ export function mountLive(app, { free, rules, effects }) {
         return { look: !!(e.look || d.flat), id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
       }
       // окно ещё открыто, и в нём случилось то, у чего своего рисунка нет (урон «Ведьмина снаряда» после наложения): прежнее ждёт дальше
-      if (prev?.e.keep && !back) {
+      if ((prev?.e.keep || prev?.d?.keep) && prev && !back) {
         const m = { ...n, a: prev.n.a, cmds: [...prev.n.cmds, ...list], tap: prev.n.tap }, d = prev.e.when(m);
         if (d) return { look: !!(prev.e.look || d.flat), id: prev.e.id, after: () => { const act = prev.e.post(m, d, prev.was); if (!act) return; wait = { ...prev, n: m, d, act }; app.dataset.live = prev.e.id; start(wait); } };
       }

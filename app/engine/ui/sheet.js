@@ -28,7 +28,8 @@ import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
 import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
 import { surgeWay } from './surge-way.js';
-import { heroTop, settingsSheet } from './tabs/top.js';
+import { heroTop } from './tabs/top.js';
+import { settingsSheet } from './settings.js';
 import { helpTop } from './tabs/help.js';
 import { mountSummon2, summonHead } from './tabs/summon2.js';
 import { mountField } from './tabs/field.js';
@@ -43,6 +44,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
+import { addedTo } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
@@ -90,7 +92,7 @@ import { wide } from './wide-mode.js';
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
- * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
+ * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
@@ -146,7 +148,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
 /**
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
- *           onHome?: () => void, archive?: boolean, save?: import('./tabs/top.js').SaveInfo,
+ *           onHome?: () => void, archive?: boolean, save?: import('./settings.js').SaveInfo,
  *           born?: boolean, learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
@@ -308,9 +310,10 @@ export function mountSheet(root, opts) {
    */
   const leaveAll = () => {
     drawer.hide();
-    // в правой шторке ещё играет то, что в ней случилось: она уйдёт следом (live/panel.js)
-    panelLive.then(() => magic.close());
+    magicOff();
   };
+  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
+  const magicOff = () => panelLive.then(() => magic.close());
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -339,7 +342,7 @@ export function mountSheet(root, opts) {
     if (what !== 'hide') return;
     useRun = null;
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magic.close();
+    if (usedCard) magicOff();
     usedCard = false;
   });
 
@@ -772,7 +775,7 @@ export function mountSheet(root, opts) {
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
-      return !!e && ((e.id !== 'ties.focus' && e.id !== 'tile.deed' && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -1235,6 +1238,7 @@ export function mountSheet(root, opts) {
    */
   function redoRoll(spec, change, kept) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
+    const was = { hero: j.hero, sheet };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
     // вдохновение на кость урона: тратится, и обратно его не взять — новое число уже видели
@@ -1275,6 +1279,8 @@ export function mountSheet(root, opts) {
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
+    const own = addedTo(change.add, spec);
+    if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     opts.onStep?.(j);
     party?.touch();
     magic?.refresh();

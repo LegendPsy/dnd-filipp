@@ -460,22 +460,47 @@ button.mk-cnd {
 /* ── «Герои» в шапке (в самом приложении): на главную, удалить героя ── */
 .sheet-head .head-menu { margin-left: auto; flex: none; appearance: none; border: var(--frame); background: none; border-radius: 999px; padding: 8px 14px; font: 500 14px/1 var(--f-text); color: var(--c-ink-soft); }
 
-/* ── «Настройки»: где сохранён герой, перенос на другой телефон ссылкой или кодом (tabs/top.js saveBlock) ── */
+/* ── «Настройки» (settings.js): двери, за ними выборы с рисунками, сохранение и перенос на другой телефон ── */
 .sheet .set-save { display: flex; flex-direction: column; gap: 6px; }
-.sheet .set-home { width: 100%; margin-top: 14px; }
-.sheet .set-fold { margin-top: 4px; }
-.sheet .set-fold-t { display: flex; align-items: center; justify-content: space-between; min-height: 48px; list-style: none; cursor: pointer; font: 700 16px/1.2 var(--f-text); color: var(--c-ink); }
-.sheet .set-fold-t::-webkit-details-marker { display: none; }
-.sheet .set-fold-t::after { content: '▾'; color: var(--c-ink-soft); }
-.sheet .set-fold[open] .set-fold-t::after { content: '▴'; }
-.sheet .set-fold-body { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; }
+.sheet .set-who + .set-save, .sheet .set-save > .part-h:not(:first-child) { margin-top: 12px; }
+.sheet .set-home { width: 100%; margin-top: 12px; }
+.is-own > .lr-door > .face { border-radius: 50%; font-size: 24px; }
+.is-now > .lr-door > .lr-door-ic { margin-bottom: 0; }
+html:root body .is-now > .lr-door { min-height: 128px; }
+.set-now { display: block; }
+.set-now > em, .set-hero-s { font-style: normal; }
+.set-now > em { color: var(--c-ink); }
+.set-short { display: flex; gap: 7px; align-items: center; margin-top: 3px; color: var(--c-ink); }
+.sheet .set-short > .set-dot { width: 9px; height: 9px; margin: 0; }
+.set-opt { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: 7px 0 6px; }
+.set-pic { display: block; width: min(100%, 128px); height: auto; aspect-ratio: 120 / 56; overflow: hidden; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.set-pic :is(.sp-body, .sp-bar, .sp-tab) { fill: color-mix(in srgb, currentColor 20%, transparent); }
+.set-pic .sp-bar { stroke: none; fill: color-mix(in srgb, currentColor 55%, transparent); }
+.set-pic .sp-soft { opacity: .5; }
+.set-pic .sp-pale { opacity: .5; }
+.set-pic .sp-gone { opacity: .2; }
+.set-pic.is-play > * { transform-box: fill-box; transform-origin: center; }
+.set-pic.is-play .sp-fall { animation: sp-fall .5s cubic-bezier(.3, .9, .4, 1); }
+.set-pic.is-play .sp-toss { animation: sp-toss .5s ease-out; }
+.set-pic.is-play :is(.sp-pale, .sp-gone) { animation: sp-fade .6s ease-out; }
+.set-pic.is-play .sp-left { --x: 40px; --t: 200deg; animation: sp-run .5s cubic-bezier(.2, .7, .3, 1); }
+.set-pic.is-play .sp-right { --x: -40px; --t: -200deg; animation: sp-run .5s cubic-bezier(.2, .7, .3, 1); }
+.set-pic.is-play .sp-down { --y: -16px; animation: sp-run .5s cubic-bezier(.2, .7, .3, 1); }
+.set-pic.is-play > :is(.sp-first) { animation: sp-flip .45s ease-in-out; }
+@keyframes sp-fall { from { transform: translate(-46px, -22px) rotate(-200deg); } 70% { transform: translate(0, 2px) rotate(8deg); } }
+@keyframes sp-toss { 40% { transform: translate(5px, -7px) rotate(50deg); } }
+@keyframes sp-fade { from { opacity: 1; } }
+@keyframes sp-run { from { transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--t, 90deg)); } }
+@keyframes sp-flip { 50% { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .set-pic.is-play > * { animation: none !important; } }
 .sheet .set-status { display: flex; gap: 10px; align-items: flex-start; margin: 0; font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-dot { flex: none; width: 12px; height: 12px; margin-top: 4px; border-radius: 50%; background: rgb(var(--s-green-82)); }
 .sheet .set-status[data-st='waiting'] .set-dot { background: rgb(var(--s-gold-84)); }
 .sheet .set-status[data-st='none'] .set-dot { background: rgba(var(--s-sand-95b), .45); }
-.sheet .set-btn { display: block; width: 100%; appearance: none; min-height: 48px; border-radius: 999px; border: var(--frame); background: none; color: var(--c-ink); font: 700 16px/1.2 var(--f-text); text-align: center; padding: 8px 16px; }
-.sheet :is(.set-roll, .set-dice, .set-side, .set-tabs, .set-save) { margin-top: 14px; }
-.sheet .set-say { margin: 5px 0 0; min-height: 35px; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
+.sheet .set-way:not(:first-child) { margin-top: 12px; }
+.sheet .set-way .mode-sw { margin-bottom: 6px; }
+.sheet .set-way > .set-say { min-height: 35px; }
+.sheet .set-say { margin: 0; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
 .sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(var(--l-sand-95), .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
 

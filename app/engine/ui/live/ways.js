@@ -26,6 +26,7 @@
 //  дневной свет — над плиткой восходит солнце и проходит дугой, а тени соседей поворачиваются за ним.
 //  венец света — лучи выходят из-под плитки один за другим и смыкаются венцом, соседи пятятся.
 
+import { pourNow } from './glass.js';
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from './kit.js';
 import { ghosts, tug } from './holds/world.js';
 
@@ -55,7 +56,7 @@ export function carry(w, hit, { pose, under, step, land, shade = 1 }) {
   let down = false, show = () => {};
   /** @type {HTMLElement | undefined} */
   let n;
-  return { ms: hit + 160, begin() { n = ghosts(w, me)[0]; show = S.hide(me.el); }, step(t) {
+  return { ms: hit + 160, begin() { pourNow(me.el); n = ghosts(w, me)[0]; show = S.hide(me.el); }, step(t) {
     const p = /** @type {Required<Pose>} */ ({ x: 0, y: 0, up: 0, r: 0, sx: 1, sy: 1, ...pose(t) }), z = 1 + grow * p.up;
     if (t < hit && n) {
       n.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) scale(${(z * p.sx).toFixed(3)}, ${(z * p.sy).toFixed(3)})`;
