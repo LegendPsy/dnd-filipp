@@ -120,20 +120,18 @@ export function mountFight(pane, ctx) {
     fitFields(side, f, ctx.ui);
 }
 function topRow(ctx) {
-    const ts = turnState(ctx);
     const row = el('div', 'ft-top3');
-    const now = nowTile(ctx);
-    if (!ts) {
-        let said = now || roundLine(ctx, ts);
-        if (!now && !said.textContent) {
-            said = btn('tile ft-now is-empty', () => nowSheet(ctx));
-            said.append(el('span', 'ft-now-v', 'Ничего не действует'));
-        }
-        row.append(actsBtn(ctx), turnKey(ctx), said);
-        return row;
-    }
-    row.append(actsBtn(ctx), turnKey(ctx), (!ctx.ui.fury && now) || roundLine(ctx, ts));
+    row.append(actsBtn(ctx), turnKey(ctx), nowKey(ctx));
     return row;
+}
+function nowKey(ctx) {
+    const fury = furySay(ctx);
+    const now = fury ? null : nowTile(ctx);
+    if (now)
+        return now;
+    const b = btn(`tile ft-now${fury ? '' : ' is-empty'}`, () => nowSheet(ctx));
+    b.append(el('span', 'ft-now-v', fury || 'Ничего не действует'));
+    return b;
 }
 export function turnKey(ctx) {
     const ts = turnState(ctx);
@@ -692,7 +690,10 @@ function turnCoin(ctx, ts, prev) {
         g.classList.add('is-idle');
     else if (ts.me)
         g.classList.add('is-me');
-    g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход');
+    const round = (ts === null || ts === void 0 ? void 0 : ts.round) ? `Раунд ${ts.round}` : '';
+    if (round)
+        g.append(el('span', 'ft-turn-n', round));
+    g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : `${round ? `${round}. ` : ''}${ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход'}`);
     return g;
 }
 function turnTap(ctx) {
@@ -748,9 +749,7 @@ export function undoBtn(ctx) {
             undoSheet(ctx);
             return;
         }
-        const name = stepName(ctx, ctx.lastCmd);
         const r = ctx.play({ t: 'undo' });
-        ctx.ui.undone = r.no ? '' : name;
         ctx.redraw();
         if (r.no)
             undoSheet(ctx, r.no);
@@ -760,28 +759,6 @@ export function undoBtn(ctx) {
     if (!ctx.canUndo)
         b.classList.add('is-quiet');
     return b;
-}
-export function roundLine(ctx, ts) {
-    var _a;
-    const line = el('p', 'ft-round');
-    const undone = ctx.ui.undone;
-    ctx.ui.undone = '';
-    let text;
-    const fury = furySay(ctx);
-    if (undone)
-        text = `Отменено: ${undone}`;
-    else if (fury)
-        text = fury;
-    else if (ts)
-        text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
-    else if (((_a = ctx.lastCmd) === null || _a === void 0 ? void 0 : _a.t) === 'fight.end')
-        text = 'Бой закончен · ↶ вернёт';
-    else
-        text = '';
-    line.textContent = text;
-    if (ts === null || ts === void 0 ? void 0 : ts.me)
-        line.classList.add('is-me');
-    return line;
 }
 export function toggleFight(ctx) {
     ctx.drawer.hide();

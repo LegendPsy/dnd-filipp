@@ -12,11 +12,11 @@ export const fightOn = {
         return r ? { x: r.left - o.left + r.width / 2, y: r.top - o.top + ((n === null || n === void 0 ? void 0 : n.matches('.ft-start')) ? 12 : r.height / 2) } : null;
     },
     post: ({ app }, _d, from) => {
-        const tab = tabOf(app), coin = seen(app, '.ft-turn-coin'), line = seen(app, '.ft-round');
+        const tab = tabOf(app), coin = seen(app, '.ft-turn-coin');
         if (!from || !tab)
             return null;
         tab.classList.remove('is-war');
-        const vis = [coin, line].filter(Boolean);
+        const vis = [coin].filter(Boolean);
         for (const n of vis)
             (n).style.visibility = 'hidden';
         const drop = () => { tab.classList.add('is-war'); for (const n of vis)
@@ -85,7 +85,6 @@ export const fightOn = {
                             for (const n of vis)
                                 (n).style.visibility = '';
                             press(S, coin, 1.3);
-                            S.move(line, [{ clipPath: 'inset(0 100% 0 0)', transform: 'translateX(-8px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: 220, easing: 'ease-out' });
                             shove(S, to, { push: 5, far: 90, ms: 220, skip: (n) => n === coin });
                         }
                         ignite();
