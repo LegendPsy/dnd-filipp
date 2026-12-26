@@ -89,6 +89,8 @@ const red = () => { const h = sorc(DRAGON)(); h.build.lv[0].picks = { ...h.build
 const JOBS = [
   ...PRESS.map(([id, sub, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sorc(sub, phase), `[data-act="${id}"]`, keys])),
   ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : sorc(sub, phase), `[data-spell="${spell}"]`, keys])),
+  // сцена прежняя (live/fate.js), но на планшете рядом с «Умениями» нет строки «Луна», и она молчала
+  ['lunar-empowerment-light', sorc(MOON, 'full'), '[data-act="lunar-empowerment-light"]', [USE]],
 ];
 const SCREENS = /** @type {[string, any, string?][]} */ ([
   ['телефоне', {}], ['планшете', { viewport: { width: 1180, height: 820 }, isMobile: false, hasTouch: false }, 'land'],
