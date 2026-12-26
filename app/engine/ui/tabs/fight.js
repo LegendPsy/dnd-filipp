@@ -140,27 +140,24 @@ export function mountFight(pane, ctx) {
 
 // ——— поля по цене хода и блок класса ———
 
-/** Верхний ряд «Боя»: «Общие действия», монета хода, справа «Раунд N · ваш ход» или то, что держится и действует. @param {any} ctx */
+/** Верхний ряд «Боя»: «Общие действия», «Начать бой» или монета хода, справа всегда кнопка того, что действует. @param {any} ctx */
 function topRow(ctx) {
-  const ts = turnState(ctx);
   const row = el('div', 'ft-top3');
-  const now = nowTile(ctx);
-  // вне боя вместо тусклой монеты — явная кнопка «Начать бой» (Алексей 2026-12-18, шаг 2 доделки); в бою — монета хода
-  if (!ts) {
-    // «Начать бой» — квадратная кнопка на месте монеты хода (Алексей 2026-12-20: «маленькая квадратная, а не огромная»);
-    // справа в том же ряду то, что действует («Держу: …», состояния), или тихая строка «Бой закончен · ↶ вернёт»;
-    // нечего сказать — тихая кнопка «Ничего не действует» (там же объяснено, что появится)
-    let said = now || roundLine(ctx, ts);
-    if (!now && !said.textContent) {
-      said = btn('tile ft-now is-empty', () => nowSheet(ctx));
-      said.append(el('span', 'ft-now-v', 'Ничего не действует'));
-    }
-    row.append(actsBtn(ctx), turnKey(ctx), said);
-    return row;
-  }
-  // слово о Ярости после конца хода встаёт первым, дальше опять то, что действует
-  row.append(actsBtn(ctx), turnKey(ctx), (!ctx.ui.fury && now) || roundLine(ctx, ts));
+  // вне боя вместо тусклой монеты — явная кнопка «Начать бой» (Алексей 2026-12-18, шаг 2 доделки); в бою — монета хода.
+  // Справа кнопка НИКОГДА не уступает место надписи (Алексей 2026-12-26: «Бой закончен · ↶ вернёт» — «ужасная надпись»).
+  row.append(actsBtn(ctx), turnKey(ctx), nowKey(ctx));
   return row;
+}
+
+/** Кнопка справа в верхнем ряду: то, что действует, или «Ничего не действует». Слово о Ярости после конца хода
+ * один раз пишется на ней же. @param {any} ctx @returns {HTMLElement} */
+function nowKey(ctx) {
+  const fury = furySay(ctx);
+  const now = fury ? null : nowTile(ctx);
+  if (now) return now;
+  const b = btn(`tile ft-now${fury ? '' : ' is-empty'}`, () => nowSheet(ctx));
+  b.append(el('span', 'ft-now-v', fury || 'Ничего не действует'));
+  return b;
 }
 
 /** «Начать бой» квадратной кнопкой, а в бою на том же месте монета хода («Бой» и «Призванные»). @param {any} ctx */
@@ -789,7 +786,10 @@ function turnCoin(ctx, ts, prev) {
   g.classList.add('ft-turn-coin');
   if (!ts) g.classList.add('is-idle');
   else if (ts.me) g.classList.add('is-me');
-  g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход');
+  // номер раунда на самой монете: он не переворачивается вместе с ней
+  const round = ts?.round ? `Раунд ${ts.round}` : '';
+  if (round) g.append(el('span', 'ft-turn-n', round));
+  g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : `${round ? `${round}. ` : ''}${ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход'}`);
   return g;
 }
 
@@ -844,9 +844,7 @@ function hourglass() {
 export function undoBtn(ctx) {
   const b = btn('ft-ic ft-undo', () => {
     if (!ctx.canUndo) { undoSheet(ctx); return; }
-    const name = stepName(ctx, ctx.lastCmd);
     const r = ctx.play({ t: 'undo' });
-    ctx.ui.undone = r.no ? '' : name;
     ctx.redraw();
     if (r.no) undoSheet(ctx, r.no);
   });
@@ -854,24 +852,6 @@ export function undoBtn(ctx) {
   b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   if (!ctx.canUndo) b.classList.add('is-quiet');
   return b;
-}
-
-/** Тихая строка под монетами: раунд и чей ход; вне боя — как включить; после выхода и отмены — что случилось. @param {any} ctx @param {any} ts */
-export function roundLine(ctx, ts) {
-  const line = el('p', 'ft-round');
-  const undone = ctx.ui.undone;
-  ctx.ui.undone = '';
-  let text;
-  const fury = furySay(ctx);
-  if (undone) text = `Отменено: ${undone}`;
-  else if (fury) text = fury;
-  else if (ts) text = `${ts.round ? `Раунд ${ts.round}` : 'Бой начался'} · ${ts.me ? 'ваш ход' : 'ожидание'}`;
-  else if (ctx.lastCmd?.t === 'fight.end') text = 'Бой закончен · ↶ вернёт';
-  // вне боя подписи нет (Алексей 2026-12-13: «просто надо убрать»); бой включается вкладкой «Бой», это сказано в «?»
-  else text = '';
-  line.textContent = text;
-  if (ts?.me) line.classList.add('is-me');
-  return line;
 }
 
 /**

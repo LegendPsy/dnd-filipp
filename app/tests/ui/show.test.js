@@ -96,9 +96,9 @@ test('страница: на телефоне не шире экрана, ски
   await page.waitForFunction(() => { const d = /** @type {HTMLElement} */ (document.getElementById('g-o')).getBoundingClientRect().top - /** @type {HTMLElement} */ (document.querySelector('.sh-bar')).getBoundingClientRect().bottom; return Math.abs(d) < 4; }); // раздел встал под полосу
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'страница не ездит вбок');
   const tile = page.locator('[id="КН-1"] .sh-it').first(), look = () => tile.evaluate((e) => getComputedStyle(e).borderTopColor + getComputedStyle(e).fontFamily);
-  await page.locator('[data-k="glass"]').tap();
-  assert.equal(await page.locator('.sh-stage .skin-cut').count(), 0);
+  const was = await look();
+  await page.locator('[data-k="loud"]').tap();
+  assert.notEqual(await look(), was, '«Зелёная проверка» перекрасила');
   await page.locator('[data-k="cut"]').tap();
-  assert.equal(await page.locator('.sh-stage .skin-glass:not(.skin-cut)').count(), 0);
-  assert.ok(await look());
+  assert.equal(await look(), was, 'и вернула как было');
 });

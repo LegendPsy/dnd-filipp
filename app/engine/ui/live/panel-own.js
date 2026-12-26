@@ -31,7 +31,7 @@
 
 import { part, mix, inn, out, both, rnd, RAMP, press, warm, shove, tiles } from './kit.js';
 import { twin, jolt } from './panel.js';
-import { world, start } from './holds/world.js';
+import { world, start, field } from './holds/world.js';
 import { WAYS } from './ways.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -47,7 +47,7 @@ const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < 
 /** Сцена заклинания (holds/) без колец внимания: держать нечего. @param {At} a @param {import('./holds/world.js').Scene} make @param {number} ms */
 const scene = ({ S, host, tile, c }, make, ms) => {
   const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
-  const w = world(S, { view: own ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
+  const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
   start(w, make(w), S.now);
   return (/** @type {number} */ t) => t < ms;
 };
