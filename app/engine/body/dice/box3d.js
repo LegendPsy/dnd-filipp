@@ -165,7 +165,7 @@ const HEFT = {
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
  * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
  * @property {{a: number[], b: number[], k: number, g: number, p: number} | null} [skin] вещество заклинания на гранях (skin)
- * @property {{t: number, dur: number, h: number, dx: number, dy: number, turn: number} | null} [bump] подпрыгнул на месте и лёг той же гранью (bump)
+ * @property {{t: number, dur: number, h: number, dx: number, dy: number, turn: number, spin: number} | null} [bump] подпрыгнул на месте и лёг той же гранью (bump)
  * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
 
@@ -2029,8 +2029,9 @@ export function createTray3d(canvas, opts = {}) {
       bz = b.h * arc;
       bx = b.dx * arc;
       by = b.dy * arc;
-      const l = Math.hypot(b.dx, b.dy) || 1;
-      M = matMul(axisAngle(-b.dy / l, b.dx / l, 0, b.turn * arc), d.M);
+      const l = Math.hypot(b.dx, b.dy);
+      // spin — полные обороты: кубик кувыркнулся и сел той же гранью; turn — качнулся и вернулся
+      M = matMul(axisAngle(l ? -b.dy / l : .8, l ? b.dx / l : .6, 0, b.turn * arc + b.spin * u * Math.PI * 2), d.M);
     }
     const r = d.r * vs;
     // M по строкам → столбцы mat4
@@ -2332,8 +2333,8 @@ export function createTray3d(canvas, opts = {}) {
     drop,
     /** Вещество заклинания на кубике: a — корка, b — жар, k и g — сколько того и другого (0…1), p — рисунок; null — чистый. @param {Die3} d @param {Die3['skin']} v */
     skin(d, v) { if (!d.skin && !v) return; d.skin = v; wake(); },
-    /** Лежащий кубик подбросило ударом, и он лёг той же гранью. @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, dur?: number, wait?: number}} o */
-    bump(d, o) { if (d.state !== 'rest') return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0 }; wake(); },
+    /** Лежащий кубик подбросило ударом, и он лёг той же гранью. @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number}} o */
+    bump(d, o) { if (d.state !== 'rest') return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
     tone,
     scale,
     /** Радиус кубика, когда их на листе столько (css px): по нему окно заранее готовит место. @param {number} count */

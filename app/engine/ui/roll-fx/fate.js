@@ -5,6 +5,7 @@ import { clamp, inn, mix, out, part, rnd } from '../live/kit.js';
 import { blade, crack, trace } from './draw.js';
 import { giftOf, glow, join } from './change.js';
 import { fan, GLASS, MATTER } from './matter.js';
+import { revive, shine } from './joy.js';
 
 /** @typedef {import('./stage.js').Fx} Fx */
 /** @typedef {import('./stage.js').Seen} Seen */
@@ -47,9 +48,9 @@ function shove(S, on, off, e) {
 function twenty(S, d) {
   crack(S, d.x, d.y, { n: 9, len: d.r * 2.6, ms: 980, w: 1.7, rgb: '255, 226, 150', hot: '255, 190, 80' });
   if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 20, turn: 0 });
-  glow(S, d, { ramp: 'gold', m: 'rad', way: '' });
   for (let i = 46; i--;) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), v = rnd(140, 720); S.spark(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(-d.r, d.r) * .5, Math.cos(a) * v, Math.sin(a) * v, 'gold', { life: rnd(.4, 1.05), fall: 760 }); }
   for (let i = 8; i--;) S.puff('rad', d.x + rnd(-d.r, d.r), d.y + rnd(-6, 6), rnd(-60, 60), -rnd(60, 200), 8, rnd(18, 30), rnd(.25, .45), { add: true, lo: true });
+  shine(S, d);
 }
 /** ЕДИНИЦА. Кубик лёг, и по нему прошла трещина: сыплется крошка, он оседает набок, пыль. @param {Fx} S @param {Seen} d */
 function one(S, d) {
@@ -61,10 +62,10 @@ function one(S, d) {
     crack(S, d.x, d.y + d.r * .5, { n: 5, len: d.r * 1.5, ms: 760, rgb: '226, 120, 108', w: 1.2 });
   });
 }
-/** СПАСБРОСОК ОТ СМЕРТИ. Удался: под кубиком стукнуло сердце, два удара. Провал: свет вокруг уходит в кубик. 20: жизнь хлынула обратно. @param {Fx} S @param {Seen} d @param {any} e */
+/** СПАСБРОСОК ОТ СМЕРТИ. Удался: под кубиком стукнуло сердце, два удара. Провал: свет вокруг уходит в кубик. 20: жизнь возвращается (joy.js). @param {Fx} S @param {Seen} d @param {any} e */
 function death(S, d, e) {
   const v = e.total ?? 0, face = Math.abs(e.dice?.find((/** @type {any} */ x) => !x.off)?.v ?? v);
-  if (face === 20) { S.when(190, () => { twenty(S, d); MATTER.heal.hit(S, d.x, d.y, 1.4, { x: 0, y: -1 }, d, true); }); return; }
+  if (face === 20) { revive(S, d); return; }
   if (v >= 10) { for (const [at, k] of [[60, 1], [250, .7], [900, .55], [1080, .35]]) S.when(at, () => { if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 7 * k }); S.hop(d.x, d.y, .8 * k); S.run((t) => { if (t > 420) return false; const q = t / 420; S.light(S.lo, d.x, d.y, d.r * (1.6 + 1.8 * out(q)), .75 * k * (1 - q), '255, 120, 104'); return undefined; }); for (let i = Math.round(12 * k); i--;) { const a = rnd(0, TAU); S.spark(d.x + Math.cos(a) * d.r, d.y + Math.sin(a) * d.r, Math.cos(a) * rnd(60, 170), Math.sin(a) * rnd(60, 170), 'blood', { fall: 0, life: rnd(.25, .5), lo: true }); } }); return; }
   for (const [at, k] of [[0, 1.7], [170, 1.2]]) S.when(at, () => MATTER.necro.hit(S, d.x, d.y, k, { x: 0, y: -1 }, d, true));
   S.when(330, () => glow(S, d, { ramp: 'necro', m: 'necro', way: 'bite' }));

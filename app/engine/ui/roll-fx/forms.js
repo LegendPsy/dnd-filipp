@@ -814,8 +814,8 @@ function jet(S, m, x, y, vx, vy) {
 }
 
 /** Взрыв света: он не клубится и не дымит, он бьёт прямыми лучами и гаснет. @param {Fx} S @param {string} m @param {number} x @param {number} y @param {number} R @param {number} k */
-function glare(S, m, x, y, R, k) {
-  const [lit, far] = { rad: ['255, 244, 204', '255, 196, 72'], moon: ['250, 252, 255', '176, 200, 246'], sick: ['248, 255, 216', '186, 216, 96'] }[m] || ['', ''];
+export function glare(S, m, x, y, R, k) {
+  const [lit, far] = { rad: ['255, 244, 204', '255, 196, 72'], moon: ['250, 252, 255', '176, 200, 246'], sick: ['248, 255, 216', '186, 216, 96'], heal: ['255, 222, 166', '255, 138, 84'] }[m] || ['', ''];
   const rays = Array.from({ length: Math.round(12 + R / 8) }, () => ({ a: rnd(0, TAU), l: rnd(.6, 1.35), w: rnd(.02, .085), d: rnd(0, 90), turn: rnd(-.16, .16) }));
   S.run((t) => {
     if (t > 560) return false;
