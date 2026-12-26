@@ -92,12 +92,14 @@ export async function openSheet(root, id, party) {
     // приглашение спрашивает один раз: перезагрузка страницы его не повторит
     const invite = party || undefined;
     if (party) history.replaceState(null, '', '?h=' + s.id);
-    party = null;
+    // в просмотре войти нельзя: приглашение ждёт, пока выберут «Играю на сессии»
+    if (s.mode === 'play' || s.readonly) party = null;
     sheet = mountSheet(root, {
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
       hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
-      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush() },
+      party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
+        ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
       save: {
         id: s.id,
