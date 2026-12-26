@@ -657,11 +657,13 @@ const fireworks = timed((w) => {
 });
 /** @type {Way} */
 const smokeScreen = timed((w) => {
-  const { S, F, hi: g, lo, me, view: v, k } = w, POUR = 420, FULL = 1260, GO = 1480, END = 2140, R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
+  const { S, F, hi: g, lo, me, view: v, k } = w, POUR = 420, FULL = 1260, GO = 1340, END = 2080, R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
   // клубы одного облака: стоят тесной сеткой, у каждого своё место; пока облако не доросло, дальние катятся по его краю
   const step = Math.max(66 * k, Math.sqrt(v.w * v.h / 110)), nx = Math.ceil(v.w / step) + 1, ny = Math.ceil(v.h / step) + 1, all = Array.from({ length: nx * ny }, (_, i) => { const x = v.l + (i % nx + .1 + .8 * hash(i) - .5) * step, y = v.t + (Math.floor(i / nx) + .1 + .8 * hash(i + 3) - .5) * step, d = Math.hypot(x - me.x, y - me.y); return { x, y, d, ux: (x - me.x) / (d || 1), uy: (y - me.y) / (d || 1), r: step * (1 + .42 * hash(i + 5)), w: hash(i + 9) - .5, s: hash(i + 13) }; }).sort((a, b) => b.d - a.d);
   // один клуб, нарисованный раз: тёплый, светлый сверху
   const pic = [0, 1, 2].map((n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); for (let i = 0; i < 15; i++) { const a = hash(i + n * 20) * TAU, d = 34 * hash(i * 3 + n * 20) ** .6, r = 20 + 15 * hash(i * 7 + n), X = 64 + Math.cos(a) * d, Y = 66 + Math.sin(a) * d * .9, l = x.createRadialGradient(X - r * .25, Y - r * .4, 0, X, Y, r); const up = 1 - (Y - 30) / 90; l.addColorStop(0, `rgba(${Math.round(mix(116, 240, up))}, ${Math.round(mix(104, 228, up))}, ${Math.round(mix(100, 208, up))}, .62)`); l.addColorStop(.6, `rgba(${Math.round(mix(92, 208, up))}, ${Math.round(mix(82, 192, up))}, ${Math.round(mix(80, 172, up))}, .34)`); l.addColorStop(1, 'rgba(160, 144, 130, 0)'); x.fillStyle = l; x.fillRect(0, 0, 128, 128); } return c; });
+  // облако собирается на своём маленьком холсте и ложится на лист одним куском: оно мягкое, а клубов под сотню, и каждый во весь размер рвёт кадр
+  const Q = .5, M = step * 1.6, sky = document.createElement('canvas'), s2 = /** @type {CanvasRenderingContext2D} */ (sky.getContext('2d')); sky.width = Math.ceil((v.w + M * 2) * Q); sky.height = Math.ceil((v.h + M * 2) * Q);
   let shut = false;
   return { ms: END - 60, begin() {
     go(w, me, 0, POUR + 300, (t) => ({ x: Math.sin(t / 15) * .9, sy: 1 - .2 * hump(t, POUR - 60, POUR + 130), sx: 1 + .05 * hump(t, POUR - 60, POUR + 130) }), 30);
@@ -671,13 +673,15 @@ const smokeScreen = timed((w) => {
     if (h > 0) { F.light(g, me.x, b - 24 * k, 78 * k, .5 * h, '255, 170, 80'); for (const [x, m, d] of [[-13, .66, 60], [12, .74, 140], [0, 1, 0]]) at(g, me.x + x * k, b, 0, 1, 1, () => flame(g, 10 * k * m * h, 44 * k * m * h, t + d, ['#c2401a', '#f58a2c', '#ffd15c', '#fff6cf'], Math.sin((t + d) / 90) * 2)); }
     if (!shut && t >= POUR - 40) { shut = true; for (let i = 0; i < 20; i++) F.spark(me.x + rnd(-14, 14), b, rnd(-190, 190), rnd(-260, -20), 'fire'); }
     if (t < POUR - 30) return;
-    const front = R * part(t, POUR, FULL) ** .92;
+    const front = R * part(t, POUR, FULL) ** .92; let any = false;
+    s2.setTransform(1, 0, 0, 1, 0, 0); s2.clearRect(0, 0, sky.width, sky.height);
     for (const [i, c] of all.entries()) {
       const far = Math.min(c.d, front * (.82 + .3 * c.s)), z = front / Math.max(1, c.d), a = Math.min(1, z * 1.6), gone = both(part(t, GO + (1 - c.d / R) * 150 + c.s * 120, GO + 330 + (1 - c.d / R) * 120 + c.s * 130)); if (gone >= 1 || a <= .05) continue;
-      const roll = (1 - part(z, .8, 1.6)) * Math.sin(t / 110 + c.s * 9) * 7 * k, x = me.x + c.ux * far - c.uy * roll + c.w * 14 * k * Math.sin(t / 420 + c.s * 5), y = me.y - 16 * k * (1 - Math.min(1, z)) + c.uy * far + c.ux * roll - 70 * k * gone, r = c.r * mix(.34, 1, Math.min(1, far / (120 * k))) * (1 + .4 * gone);
-      lo.globalAlpha = a * (1 - gone); lo.save(); lo.translate(x, y); lo.rotate(c.w * 1.2 * Math.sin(t / 460 + c.s * 6) + c.s * 6); lo.drawImage(pic[i % 3], -r * 1.25, -r * 1.25, r * 2.5, r * 2.5); lo.restore();
+      const roll = (1 - part(z, .8, 1.6)) * Math.sin(t / 110 + c.s * 9) * 7 * k, up = part(t, POUR, END), x = me.x + c.ux * far - c.uy * roll + c.w * 54 * k * Math.sin(t / 330 + c.s * 5), y = me.y - 16 * k * (1 - Math.min(1, z)) + c.uy * far + c.ux * roll - 70 * k * gone - (34 + 30 * c.s) * k * up, r = c.r * mix(.34, 1, Math.min(1, far / (120 * k))) * (1 + .4 * gone);
+      const an = c.w * t / 420 + c.s * 6, co = Math.cos(an) * Q, si = Math.sin(an) * Q; any = true;
+      s2.globalAlpha = a * (1 - gone); s2.setTransform(co, si, -si, co, (x - v.l + M) * Q, (y - v.t + M) * Q); s2.drawImage(pic[i % 3], -r * 1.25, -r * 1.25, r * 2.5, r * 2.5);
     }
-    lo.globalAlpha = 1;
+    if (any) lo.drawImage(sky, v.l - M, v.t - M, v.w + M * 2, v.h + M * 2);
   } };
 });
 
