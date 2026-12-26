@@ -8,6 +8,7 @@
 
 import { el } from '../tabs/parts.js';
 import { settle } from '../picks.js';
+import { kick } from './glass.js';
 
 export const can = () => typeof document.body.animate === 'function' && !(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /** @param {number} x @param {number} [a] @param {number} [b] */
@@ -268,7 +269,7 @@ export function holdParts(app, was, q) {
     if (!old || old === n || faceOf(old) === faceOf(n)) return;
     // подписи в лотке подбирают по месту, а подбирали их, пока на плитке стояло прежнее: turn() подбирает ещё раз
     /** @type {Held} */
-    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy')); if (box) settle(box); } };
+    const x = { key, n, get old() { return x.n; }, from: old, on: false, keep: [...old.childNodes], look: old.className, mine: [], cls: '', turn() { if (x.on) return; x.on = true; kick(); x.from.replaceChildren(...x.keep); x.n.replaceChildren(...x.mine); x.n.className = x.cls; const box = /** @type {HTMLElement | null} */ (x.n.closest('.pk-tray, .is-roomy')); if (box) settle(box); } };
     dress(x, n);
     list.push(x);
   });

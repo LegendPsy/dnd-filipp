@@ -9,6 +9,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
+import { GIFTS } from '../../format/gifts.js';
 import { hold } from './panel.js';
 
 const NOW = '.ft-now', SPENT = `${NOW}, .ft-card, .tk-slot`;
@@ -103,10 +104,13 @@ export function ring(g, foe, x, y, w, a, spin) {
   g.globalAlpha = 1;
 }
 
+/** Беда это или дар: чужое заклинание или чужое умение. @param {any} x @param {any} rules */
+const foeOf = (x, rules) => { const g = /** @type {any} */ (GIFTS)[x.gift]; return g ? onMeGroup({ ...g, id: x.gift }, true) === 'foe' : !!x.spell && onMeGroup({ ...rules.spells[x.spell], id: x.spell }, false) === 'foe'; };
+
 /** @type {import('./live.js').Effect} */
 export const laid = {
   id: 'ties.laid',
-  when: ({ a, b, rules }) => { const was = new Set(others(a).map((x) => x.id)), x = others(b).find((y) => !was.has(y.id)); return x ? { foe: !!x.spell && onMeGroup({ ...rules.spells[x.spell], id: x.spell }, false) === 'foe' } : null; },
+  when: ({ a, b, rules }) => { const was = new Set(others(a).map((x) => x.id)), x = others(b).find((y) => !was.has(y.id)); return x ? { foe: foeOf(x, rules) } : null; },
   pre: ({ app }) => oldParts(app, `${NOW}, .vit-ac`),
   post: ({ app }, { foe }, was) => {
     const h = holdParts(app, was, `${NOW}, .vit-ac`);

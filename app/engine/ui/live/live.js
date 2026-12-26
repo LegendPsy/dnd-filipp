@@ -65,6 +65,15 @@ export function mountLive(app, { free, rules, effects }) {
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
     did(cmd, rolled) { cmds.push(cmd); dice ||= !!rolled; },
+    /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
+    play(e) {
+      if (!shown || !can()) return;
+      drop();
+      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+      wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
+      app.dataset.live = e.id;
+      start(wait);
+    },
     /**
      * Перед перерисовкой: что случилось с прошлой.
      * @param {Shot} next @param {boolean} [own] событие играет в открытой шторке (panel.js), на листе его не повторять @returns {{look: boolean, id: string, after: () => void} | null}

@@ -161,7 +161,7 @@ function frame(now) {
 }
 /** Проснуться к нужному кадру экрана, а до него не работать вовсе. @param {number} ms */
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
-function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
+export function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
 /** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id */
 export function pane(card, id) {

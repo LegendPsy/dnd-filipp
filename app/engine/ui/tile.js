@@ -790,22 +790,22 @@ export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, x.kind =
  * Плитка со значком: общее действие, чужой эффект, укрытие. Та же главная плитка, значок слева (выбор Алексея 2026-12-24,
  * «А. Как главная»). Обёртка нужна окнам: на ней висит, что это за дело (data-basic, data-onme) и польза оно или вред.
  * @param {string} ic имя значка lineIcon @param {string} n @param {() => void} onTap
- * @param {{sub?: string, cost?: string, spent?: boolean}} [o] sub — слово под именем
+ * @param {{sub?: string, cost?: string, spent?: boolean, live?: string}} [o] sub — слово под именем
  */
 export function signTile(ic, n, onTap, o = {}) {
   const card = el('div', 'ft-bact k-act ft-new');
-  card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));
+  card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic, live: o.live ? 'act' : '', mat: o.live }, onTap, { cls: 'ft-bact-h' }));
   return card;
 }
 
 /**
  * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
  * @param {{id: string, n: string}} a @param {() => void} onTap
- * @param {{cost?: string, spent?: boolean}} [o] cost: action, attack (вместо атаки), reaction, free
+ * @param {{cost?: string, spent?: boolean, live?: string}} [o] cost: action, attack (вместо атаки), reaction, free; live — действует, под стеклом этот материал
  */
 export function actTile(a, onTap, o = {}) {
   const cost = o.cost || 'action';
-  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent });
+  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
   card.dataset.basic = a.id;
   card.dataset.cost = cost;
   return card;

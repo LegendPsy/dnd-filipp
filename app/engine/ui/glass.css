@@ -6,7 +6,7 @@ html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
 .lv-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: 5px; pointer-events: none; }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
-.ft-card.is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
+:is(.ft-card, .foot-b).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
   background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%), var(--lv-frost, none) 0 0 / 48px 48px;
   box-shadow: inset 0 1px 0 rgba(var(--l-white), .34), inset 0 0 0 1px rgba(var(--l-white), .1), inset 0 -2px 4px rgba(var(--g-black), .45), inset 0 3px 6px rgba(var(--g-black), .3); }
 html:root body .ft-card.is-lv .ft-card-nm { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .7); }
@@ -19,5 +19,9 @@ html:root body .ft-card.is-lv .ft-card-h.is-thin { font-weight: 400; }
 .ft-card.is-lv.has-conc { --lv-lh: 28px; }
 .ft-card.is-lv.has-res { --lv-r: rgba(var(--s-night-13), .62); }
 .ft-card.is-lv.has-res:has(.ft-res [data-at="1"]) { --lv-rh: 30px; }
+/* «Общие действия», пока подготовленное ждёт: то же стекло на самой кнопке */
+html:root body .foot-b.is-lv { position: relative; isolation: isolate; opacity: 1; background: rgb(var(--s-night-18)); }
+.foot-b.is-lv > .lv-gl, .foot-b.is-lv::after { border-radius: 999px; }
+html:root body .foot-b.is-lv :is(.foot-n, .foot-on, .foot-more, .foot-ic) { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .8); }
 /* телефон не дал рисовать: вещество неподвижное */
 [data-nogl] .lv-gl { background: linear-gradient(120deg, rgb(var(--s-green-49)), rgb(var(--s-night-18))); }

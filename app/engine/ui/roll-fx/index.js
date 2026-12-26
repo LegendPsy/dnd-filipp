@@ -11,7 +11,7 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
-import { PART_FORMS } from '../live/parts/rolls.js';
+import { PART_FORMS, partDeed } from '../live/parts/rolls.js';
 import { leadD20, leadDmg } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
@@ -92,7 +92,8 @@ export function mountRollFx(o) {
           if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') { cast(g, lineOf(e, o.rules, o.name?.(e) || ''), at, e, all[e.of], of); return; }
           const own = g.map((d) => S.die(d)), l = lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
           roll.leads.set(e, l.of);
-          if (w?.hit) d20s.push({ dice: own, hit: w.hit });
+          const deed = partDeed(S, { e, dice: own });
+          if (w?.hit || deed) d20s.push({ dice: own, hit: (...a) => { w?.hit?.(...a); deed?.(); } });
         });
       }, undefined);
     },

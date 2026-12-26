@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
@@ -4567,7 +4568,8 @@ function readyNow(ctx) {
 function actsBtn(ctx) {
   const rd = readyNow(ctx);
   const b = footBtn('ft-basic', lineIcon('act-dash'), 'Общие действия', () => basicSheet(ctx), rd ? 'Подготовлено' : '');
-  if (rd) b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`);
+  // подготовленное ждёт: кнопка горит материалом подготовки до вашего хода
+  if (rd) { b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`); b.classList.add('is-lv'); pane(b, 'ready'); }
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   return b;
 }
@@ -4668,7 +4670,7 @@ function costLegend() {
 function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
   const c = cost === 'attack' ? 'action' : cost;
-  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c) });
+  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), ...(a.id === 'ready' && readyNow(ctx) ? { live: 'ready' } : {}) });
 }
 
 /** Раскрытое действие: описание и кнопка. @param {any} ctx @param {any} a @param {boolean} on */
@@ -4755,7 +4757,8 @@ function basicRolls(ctx, a, body, out) {
       }
       const used = ctx.play(cmd);
       if (used.no) { shown(used); return; }
-      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...(ctx.adv ? { adv: ctx.adv } : {}) };
+      // метка дела: по ней окно броска рисует само действие (засада, первая помощь)
+      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
       const r = ctx.play(cmd, (r2) => shown(r2));
       ctx.redraw();
       shown(r);

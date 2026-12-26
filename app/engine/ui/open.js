@@ -20,6 +20,9 @@ import { goldBtn, softBtn } from './buttons.js';
 /** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
 
+/** Герой, чей лист ещё ни разу не открывали: на нём один раз сыграет «Герой готов». */
+const BORN_KEY = 'app-hero-born';
+
 /** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
 export function openMake(root, party) {
   /** @type {{d: any, cur: string} | null} */
@@ -42,6 +45,7 @@ export function openMake(root, party) {
       s.flush().catch(() => {});
       try {
         localStorage.removeItem(DRAFT_KEY);
+        localStorage.setItem(BORN_KEY, s.id); // лист откроется впервые: «Герой готов» (live/born.js)
       } catch {}
       location.replace('?h=' + s.id + (party ? '&party=' + party : ''));
     },
@@ -93,7 +97,10 @@ export async function openSheet(root, id, party) {
     const invite = party || undefined;
     if (party) history.replaceState(null, '', '?h=' + s.id);
     party = null;
+    let born = false;
+    try { born = localStorage.getItem(BORN_KEY) === s.id; if (born) localStorage.removeItem(BORN_KEY); } catch {}
     sheet = mountSheet(root, {
+      ...(born ? { born } : {}),
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
       hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
