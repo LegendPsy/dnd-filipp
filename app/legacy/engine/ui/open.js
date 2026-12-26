@@ -84,10 +84,12 @@ export async function openSheet(root, id, party) {
         const invite = party || undefined;
         if (party)
             history.replaceState(null, '', '?h=' + s.id);
-        party = null;
+        if (s.mode === 'play' || s.readonly)
+            party = null;
         sheet = mountSheet(root, {
             hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
-            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush() },
+            party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
+                ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
             save: {
                 id: s.id,
                 link: () => s.link(location.origin + location.pathname),
