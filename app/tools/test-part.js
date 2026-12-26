@@ -7,7 +7,7 @@
 //   node tools/test-part.js --list     какие файлы в какой части
 //   node tools/test-part.js --docs-only origin/main   true, если в PR только документы
 //
-// Надёжность: всё, что не названо в PARTS, само попадает в часть «rest». Новый
+// Надёжность: всё, что не названо в PARTS, само попадает в часть «rest» (живые эффекты в «live»). Новый
 // файл проверок не может потеряться; файл из PARTS, которого больше нет, это
 // ошибка (а не тихий пропуск). Внутри части файлы идут по одному, как в `npm test`:
 // замеры скорости не делят процессор с другими проверками.
@@ -95,6 +95,14 @@ export const REST = 'rest';
 const REST_JOBS = 3;
 
 /**
+ * Живые эффекты: каждая часть общей работы приносит свой файл `live-part-*`, поэтому они собираются сюда сами
+ * (иначе за двадцать частей «rest» перестал бы укладываться в 25 минут, 2026-12-26). Станет долго: прибавить машину.
+ */
+export const LIVE = 'live';
+const LIVE_FILE = /^tests\/ui\/live[^/]*\.test\.js$/;
+const LIVE_JOBS = 2;
+
+/**
  * Долгая часть, где почти всё время в нескольких проверках одного файла (`file`), делится ПО НАЗВАНИЯМ проверок.
  * Каждый образец (регулярное выражение) получает свою машину с этим файлом, а ещё одна, последняя, берёт все
  * файлы части и всё, что не подошло ни под один образец. Поэтому новая или переименованная проверка не теряется.
@@ -138,7 +146,8 @@ export function split(dir = APP) {
   if (missing.length) throw new Error('В tools/test-part.js названы файлы, которых нет:\n  ' + missing.join('\n  '));
   const twice = named.filter((f, i) => named.indexOf(f) !== i);
   if (twice.length) throw new Error('В tools/test-part.js файл назван в двух частях:\n  ' + twice.join('\n  '));
-  return { ...PARTS, [REST]: all.filter((f) => !named.includes(f)) };
+  const free = all.filter((f) => !named.includes(f));
+  return { ...PARTS, [LIVE]: free.filter((f) => LIVE_FILE.test(f)), [REST]: free.filter((f) => !LIVE_FILE.test(f)) };
 }
 
 /**
@@ -150,14 +159,15 @@ export function jobs(dir = APP) {
   const parts = split(dir);
   /** @type {Record<string, {files: string[], filter: string[]}>} */
   const out = {};
-  for (let i = 0; i < REST_JOBS; i++) out[`${REST}-${i + 1}`] = { files: parts[REST].filter((_, n) => n % REST_JOBS === i), filter: [] };
+  const spread = /** @type {const} */ ([[REST, REST_JOBS], [LIVE, LIVE_JOBS]]);
+  for (const [name, n] of spread) for (let i = 0; i < n; i++) out[`${name}-${i + 1}`] = { files: parts[name].filter((_, k) => k % n === i), filter: [] };
   for (const [name, { file, patterns }] of Object.entries(SLICES)) {
     const files = parts[name];
     if (!files.includes(file)) throw new Error(`SLICES: в части «${name}» нет файла ${file}`);
     patterns.forEach((re, i) => { out[`${name}-${i + 1}`] = { files: [file], filter: [`--test-name-pattern=${re}`] }; });
     out[`${name}-${patterns.length + 1}`] = { files, filter: patterns.map((re) => `--test-skip-pattern=${re}`) };
   }
-  for (const [name, files] of Object.entries(parts)) if (name !== REST && !SLICES[name]) out[name] = { files, filter: [] };
+  for (const [name, files] of Object.entries(parts)) if (name !== REST && name !== LIVE && !SLICES[name]) out[name] = { files, filter: [] };
   return out;
 }
 
