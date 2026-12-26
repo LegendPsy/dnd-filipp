@@ -11,6 +11,7 @@ import { appRows } from '../../tools/ledger/app.js';
 import { BEATS, SECS, fxRows } from '../../tools/fx/rows.js';
 import { CARRY, EVENT_ROWS, SCREEN_ROWS, WORDS } from '../../tools/fx/tables.js';
 import { OWN_ITEMS } from '../../tools/fx/items.js';
+import { WAIT } from '../../tools/fx/wait.js';
 import { LIVE } from '../../tools/fx/now.js';
 import { pressAll } from '../../tools/fx/press.js';
 
@@ -50,6 +51,8 @@ test('список эффектов: у каждой строки решение
     if (/undefined|\[object|NaN/.test(`${r.n} ${r.grp} ${r.src || ''} ${r.about || ''} ${r.why || ''}`)) bad.push(`${r.k}: сломанные слова`);
   }
   assert.deepEqual(bad.slice(0, 20), []);
+  const last = new Set(rows.map((r) => r.k.split('>').pop()?.replace(/^spell:/, '')));
+  assert.deepEqual([...WAIT].filter((id) => !last.has(id)), [], 'в wait.js то, чего нет в правилах');
   const ids = new Set(appRows(bundle).flatMap((r) => [r.rec.id, ...(r.rec.feats || []).map((/** @type {any} */ f) => f.id)]));
   assert.deepEqual(Object.keys(WORDS.extra).filter((id) => !ids.has(id)), [], 'в WORDS.extra записи, которых нет в правилах');
 });

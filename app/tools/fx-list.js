@@ -21,15 +21,15 @@ const flag = (name) => { const i = args.indexOf(`--${name}`); if (i >= 0) args.s
 const g = args.indexOf('--grp'), grp = g < 0 ? '' : args.splice(g, 2)[1], all = flag('all');
 const [cmd = 'status', what = ''] = args;
 const bundle = rules2014(), rules = makeRules(bundle), rows = fxRows(bundle, rules);
-const MARK = { done: 'готово', part: 'общий', todo: 'пусто', no: 'не нужен', as: 'играет другая строка' };
+const MARK = { done: 'готово', wait: 'ждёт', part: 'общий', todo: 'пусто', no: 'не нужен', as: 'играет другая строка' };
 /** @param {import('./fx/rows.js').Row} r */
 const line = (r) => `${MARK[r.st].padEnd(9)} ${r.n}${r.src ? ` (${r.src})` : ''} | ${r.beats.map(([b, s]) => `${/** @type {any} */ (BEATS)[b]}${s === 'own' ? '' : s === 'common' ? ' ~' : ' ✗'}`).join(', ')}${r.why ? ` | ${r.why}` : ''}${r.about ? ` | ${r.about}` : ''} | ${r.k}`;
 
 if (cmd === 'status') {
-  console.log('раздел'.padEnd(48), 'всего  готово  общий  пусто  другая строка  не нужен  рисунков осталось');
+  console.log('раздел'.padEnd(48), 'всего  готово  ждёт вливания  общий  пусто  другая строка  не нужен  рисунков осталось');
   for (const [id, n] of [...SECS, ['', 'ВСЕГО']]) {
     const l = id ? rows.filter((r) => r.sec === id) : rows, c = countOf(l);
-    console.log(n.padEnd(48), [c.all, c.done, c.part, c.todo, c.as, c.no, drawsLeft(l)].map((x, i) => String(x).padStart([5, 7, 6, 6, 14, 9, 10][i])).join(' '));
+    console.log(n.padEnd(48), [c.all, c.done, c.wait, c.part, c.todo, c.as, c.no, drawsLeft(l)].map((x, i) => String(x).padStart([5, 7, 14, 6, 6, 14, 9, 10][i])).join(' '));
   }
 } else if (cmd === 'list') for (const r of rows.filter((x) => x.sec === what && (!grp || x.grp === grp) && (all || x.st === 'part' || x.st === 'todo'))) console.log(line(r));
 else if (cmd === 'find') for (const r of rows.filter((x) => `${x.k} ${x.n} ${x.src || ''}`.toLowerCase().includes(what.toLowerCase()))) console.log(line(r));

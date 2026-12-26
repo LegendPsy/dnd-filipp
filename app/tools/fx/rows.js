@@ -10,6 +10,7 @@
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
 import { itemKind, ownItem } from './items.js';
+import { WAIT } from './wait.js';
 import { appRows } from '../ledger/app.js';
 import { BASIC_ACTS, DAMAGE, TIME_NAMES, SCHOOLS } from '../../engine/format/dict.js';
 import { GIFTS } from '../../engine/format/gifts.js';
@@ -19,10 +20,10 @@ import { CATALOG } from '../../engine/ui/parts-list.js';
 /** @typedef {[string, Now]} Beat миг (BEATS) и что в нём играет сейчас */
 /**
  * @typedef {{k: string, sec: string, grp: string, n: string, src?: string, about?: string, beats: Beat[],
- *   need: 'own'|'kin'|'event'|'no', why?: string, draw?: string, st: 'done'|'part'|'todo'|'no'|'as'}} Row
+ *   need: 'own'|'kin'|'event'|'no', why?: string, draw?: string, st: 'done'|'wait'|'part'|'todo'|'no'|'as'}} Row
  *   need — что нужно: own свой рисунок, kin один рисунок на весь род (все зелья, все укусы), event играет общее событие из
  *   раздела «События», no эффект не нужен (why — почему). draw — чей это рисунок: у одинаковых дел он один.
- *   st — done всё нарисовано, part играет только общий рисунок, todo не играет ничего, as своего не надо, играет другая строка
+ *   st — done всё нарисовано, wait нарисовано и одобрено, но ещё не влито (wait.js), part играет только общий рисунок, todo не играет ничего, as своего не надо, играет другая строка
  */
 
 /** Разделы по порядку. @type {[string, string][]} */
@@ -113,7 +114,10 @@ const state = ({ need, beats }) => {
   return beats.every(([, s]) => s === 'none') ? 'todo' : 'part';
 };
 /** @param {Omit<Row, 'st'>} r @returns {Row} */
-const row = (r) => ({ ...r, st: state(r) });
+const row = (r) => {
+  const st = state(r), id = r.k.split('>').pop()?.replace(/^spell:/, '') || '';
+  return { ...r, st: (st === 'part' || st === 'todo') && WAIT.has(id) ? 'wait' : st };
+};
 
 /** Умения записи строками. @param {any} rec @param {string} key @param {string} sec @param {string} grp @param {string} src @param {any} rules @returns {Row[]} */
 function actRows(rec, key, sec, grp, src, rules) {
@@ -233,7 +237,7 @@ export function fxRows(bundle, rules) {
 
 /** Сколько чего. @param {Row[]} rows */
 export function countOf(rows) {
-  const c = { all: rows.length, done: 0, part: 0, todo: 0, no: 0, as: 0 };
+  const c = { all: rows.length, done: 0, wait: 0, part: 0, todo: 0, no: 0, as: 0 };
   for (const r of rows) c[r.st]++;
   return c;
 }
