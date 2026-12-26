@@ -312,6 +312,19 @@ export function actGist(ctx, a) {
 }
 export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined);
 export function tileOf(ctx, x) {
+    var _a;
+    const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) ? liveNow(ctx, x.act.spell) : '') : '';
+    return live ? Object.assign(t, { live, from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+}
+export function liveNow(ctx, id) {
+    var _a, _b;
+    const st = ((_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) || {};
+    if (((_b = st.conc) === null || _b === void 0 ? void 0 : _b.id) === id && st.conc.src !== 'other')
+        return 'hold';
+    const a = (st.act || []).find((y) => y.id === id && y.src !== 'other');
+    return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
+}
+function tileSay(ctx, x) {
     const t = tileWhat(ctx, x);
     const own = x.kind === 'act' ? powerTile(ctx, x.act) || soulTile(ctx, x.act) || astralTile(ctx, x.act) : null;
     if (own)
@@ -562,7 +575,7 @@ function placeMarks(res, t) {
         res.append(el('u', 'ft-res-n', String(mine.length ? own !== null && own !== void 0 ? own : mine.length : marks.length)));
 }
 export function tileEl(t, onTap, o = {}) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const b = btn('ft-card' + (o.cls ? ' ' + o.cls : ''), onTap);
     b.dataset.tile = t.kind;
     b.dataset[t.kind] = t.id;
@@ -600,20 +613,31 @@ export function tileEl(t, onTap, o = {}) {
     if (t.auto)
         b.classList.add('is-auto');
     if (t.conc) {
-        const c = el('i', 'ft-conc');
+        const c = el('i', 'ft-conc' + (t.live === 'hold' ? ' is-live' : ''));
         c.title = 'Концентрация';
-        c.append(concSign());
+        const g = concSign();
+        if (t.live === 'hold')
+            [...g.children].forEach((x, i) => x.setAttribute('class', `r${i + 1}`));
+        c.append(g);
         n.insertBefore(c, nm);
         b.classList.add('has-conc');
         if (!t.lvl)
             b.classList.add('conc-solo');
     }
+    const waits = t.live && t.live !== 'hold' && t.from && !t.lvl && !t.ic && !t.conc && !t.race ? (_b = costPips(resKind(t.from.id), 1, '', t.from.id, (_a = t.from.r) === null || _a === void 0 ? void 0 : _a.src)) === null || _b === void 0 ? void 0 : _b.firstElementChild : null;
+    if (waits) {
+        const c = el('i', `ft-wait is-${t.live}`);
+        c.append(waits);
+        n.insertBefore(c, nm);
+    }
+    if (t.live && t.live !== 'hold')
+        b.classList.add('is-acting');
     const res = el('span', 'ft-res');
     if (t.res && t.race) {
         res.append(raceMark(t));
     }
     else if (t.res) {
-        const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, (_a = t.res.r) === null || _a === void 0 ? void 0 : _a.src);
+        const cp = t.res.price === undefined ? resPipsEl(t.res.id, t.res.r, 4) : costPips(resKind(t.res.id), t.res.price, t.res.per, t.res.id, (_c = t.res.r) === null || _c === void 0 ? void 0 : _c.src);
         if (cp)
             res.append(cp);
     }
@@ -631,7 +655,7 @@ export function tileEl(t, onTap, o = {}) {
         n.append(res);
         b.classList.add('has-res');
     }
-    if (t.lvl || t.conc || t.ic || t.glyph || t.sign || t.dmg)
+    if (t.lvl || t.conc || t.ic || t.glyph || t.sign || t.dmg || waits)
         b.classList.add('has-lvl');
     if (t.worn)
         b.classList.add('is-worn');
@@ -639,7 +663,7 @@ export function tileEl(t, onTap, o = {}) {
         b.classList.add('is-hid');
     if (t.bad)
         b.classList.add('is-bad');
-    const words = (_b = o.state) !== null && _b !== void 0 ? _b : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
+    const words = (_d = o.state) !== null && _d !== void 0 ? _d : [...new Set([t.gist, ...(t.more || []), o.note].filter(Boolean).flatMap((w) => String(w).split(' · ')))].join(' · ');
     const h = el('span', 'ft-card-h' + (words ? '' : ' is-gone'), words);
     if (t.conc)
         h.dataset.short = words.split(' · ').filter((w) => w !== 'концентрация').join(' · ');

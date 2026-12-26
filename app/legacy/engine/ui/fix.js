@@ -15,13 +15,18 @@ export function fixPart(ctx, box, list, again) {
     for (const x of list) {
         const used = x.max - x.left;
         const go = (n) => {
+            var _a;
             const r = x.send(n);
             if (r.no) {
                 out.textContent = r.no.n;
                 return;
             }
+            const top = ((_a = box.closest('.drawer-body')) === null || _a === void 0 ? void 0 : _a.scrollTop) || 0;
             ctx.redraw();
             again();
+            const body = top ? document.querySelector('.drawer-layer:not([hidden]) .drawer.is-in .drawer-body') : null;
+            if (body)
+                body.scrollTop = top;
         };
         const aria = (t) => (x.label ? `${x.label}: ${t}` : t[0].toUpperCase() + t.slice(1));
         const mid = el('span', 'fx-mid');

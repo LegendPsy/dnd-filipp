@@ -40,10 +40,15 @@ export function mountLive(app, { free, rules, effects }) {
     };
     return {
         did(cmd) { cmds.push(cmd); },
-        take(next) {
+        take(next, own = false) {
             var _a;
             const a = shown, list = cmds;
             shown = next;
+            if (own && (a === null || a === void 0 ? void 0 : a.hero) !== next.hero) {
+                cmds = [];
+                drop();
+                return null;
+            }
             if (!a || !can()) {
                 cmds = [];
                 return null;
