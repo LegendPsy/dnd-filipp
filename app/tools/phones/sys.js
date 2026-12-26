@@ -10,7 +10,7 @@ export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export function run(cmd, args, o = {}) {
   return new Promise((ok, no) => {
     execFile(cmd, args, { timeout: o.ms ?? 60000, maxBuffer: 1 << 28, encoding: o.raw ? 'buffer' : 'utf8' }, (e, out, err) => {
-      if (e && !o.soft) no(new Error(`${cmd} ${args.slice(0, 6).join(' ')}: ${e.message}\n${String(err).slice(-1500)}`));
+      if (e && !o.soft) no(new Error(`${cmd} ${args.slice(0, 6).join(' ')}: ${e.message}\n${String(out).slice(-500)}${String(err).slice(-1500)}`));
       else ok(o.raw ? out : String(out) + (o.soft && e ? String(err) : ''));
     });
   });

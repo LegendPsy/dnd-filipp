@@ -108,11 +108,11 @@ export async function makeAndroid(dev, o) {
       if (ws?.readyState === 1 && !own) await sh('am start -W --activity-clear-top -n com.android.chrome/com.google.android.apps.chrome.Main', true);
       if (ws?.readyState === 1 && await cdp('Page.navigate', { url }).then(() => true, () => false)) return void await wait(300);
       // первый запуск Chrome на новой машине иногда теряет адрес: тогда просим ещё раз
-      for (let i = 0; ; i++) {
+      for (const end = Date.now() + 150000; ;) {
         try {
           await sh(`am start -W -a android.intent.action.VIEW -d '${url}' -p com.android.chrome`);
           return void await attach(pathOf(url), 25000);
-        } catch (e) { if (i >= 3) throw e; await awake(); }
+        } catch (e) { if (Date.now() > end) throw e; await wait(4000); await awake(); }
       }
     },
     attach,

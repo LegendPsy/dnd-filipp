@@ -48,10 +48,12 @@ function snapshot(message) {
 /** Прочитать новый ответ телефона, если он есть. @param {any} s @param {string} dev @param {number} n */
 function take(s, dev, n) {
   const ref = `refs/heads/phones-out/${s.id}/${dev}`;
-  const sha = bus(['ls-remote', 'origin', ref]).split('\t')[0];
+  let sha = bus(['ls-remote', 'origin', ref]).split('\t')[0];
   const dir = join(HOME, s.id, dev), got = join(dir, 'got');
   if (!sha || (existsSync(got) && readFileSync(got, 'utf8') === sha)) return null;
-  bus(['fetch', '-q', '--depth', '1', 'origin', ref]);
+  const mine = `refs/got/${dev}`;
+  bus(['fetch', '-q', '--depth', '1', 'origin', `+${ref}:${mine}`]);
+  sha = bus(['rev-parse', mine]).trim(); // пока качали, телефон мог ответить ещё раз
   const r = JSON.parse(bus(['show', `${sha}:reply.json`]));
   if (r.n > n) return r; // это ответ на более свежую команду, его ждёт другой запуск пульта
   mkdirSync(dir, { recursive: true });
