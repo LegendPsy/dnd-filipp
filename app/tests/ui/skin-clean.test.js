@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SKINS, skinClass } from '../../engine/ui/skin.js';
+import { CLASS_SKINS, SKINS, skinClass } from '../../engine/ui/skin.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 /** @param {string} dir @param {RegExp} re */
@@ -68,6 +68,19 @@ test('облик подключён везде, и его картинки на 
   const pics = [...new Set([...read(BASE).matchAll(/(--[\w-]+)\s*:[^;]*url\('\.\./g)].map((m) => m[1]))];
   assert.ok(pics.length > 5);
   for (const f of files('engine', /\.css$/)) if (!/^engine\/ui\/[^/]+$/.test(f)) assert.deepEqual(pics.filter((n) => read(f).includes(`var(${n}`)), [], `${f}: картинка облика`);
+});
+
+test('скин класса: только имена «Огранки» и свой шрифт, картинки на месте', () => {
+  const base = bare(read(BASE)), known = new Set([...base.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  for (const s of CLASS_SKINS) {
+    const f = `skins/${s}/skin.css`, t = bare(read(f)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    assert.deepEqual([...new Set(rules.map((m) => m[1].trim()))], ['@font-face', `.skin-${s}`], f);
+    const names = rules.filter((m) => m[1].trim() !== '@font-face').flatMap((m) => m[2].split(';').map((d) => d.split(':')[0].trim()).filter(Boolean));
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
+    assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: такого имени в «Огранке» нет`);
+    // шрифт считается от самого файла, картинка от engine/ui/*.css, где имя надето
+    for (const [, u] of read(f).matchAll(/url\('([^'#]+)'\)/g)) assert.ok(existsSync(join(APP, /\.woff2$/.test(u) ? `skins/${s}` : 'engine/ui', u)), `${f}: ${u}`);
+  }
 });
 
 test('у каждого имени есть значение, и каждое имя нужно', () => {

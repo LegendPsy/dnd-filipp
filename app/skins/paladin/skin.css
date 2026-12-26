@@ -211,15 +211,16 @@
   --c-ab-num: rgb(28, 50, 120);
   --c-ab-mod: rgb(58, 44, 32);
   --c-ab-soft: rgb(104, 90, 74);
-  --m-ab-mod: rgba(54, 40, 28, .13);
+  --m-ab-mod: rgba(54, 40, 28, .085);
   --c-ab-adv: rgb(16, 84, 34);
   --c-ab-dis: rgb(142, 20, 14);
   --ab-light: none;
   --m-ab-on: linear-gradient(rgba(243, 188, 34, .30), rgba(243, 188, 34, .30)), var(--num-ab-bg);
   --m-field: rgba(17, 14, 10, .55);
   --panel-art: url('../../skins/paladin/img/sign.webp') 50% calc(100% - 58px) / 264px no-repeat;
+  --num-b-bg: linear-gradient(180deg, rgb(93, 84, 74), rgb(61, 56, 51) 48%, rgb(52, 41, 30));
   --half-bg: linear-gradient(180deg, rgb(100, 88, 70), rgb(61, 56, 51));
-  --rs-slot: rgb(209, 169, 11);
+  --rs-slot: rgb(237, 192, 12);
   --tb-page: rgb(31, 25, 19);
   --sign-hi: rgb(255, 246, 215);
   --sign-mid: rgb(250, 220, 134);
@@ -241,7 +242,7 @@
   --c-hp: url('../../skins/paladin/img/blood.webp') 0 50% / auto 100%;
   --hp-track: linear-gradient(180deg, rgb(12, 10, 7), rgb(34, 27, 21));
   --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(5, 4, 2, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(103, 80, 58), rgb(44, 34, 24) 52%, rgb(25, 19, 13) 82%);
-  --card-bg: url('../../skins/paladin/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(62, 49, 35), rgb(41, 32, 23));
+  --card-bg: url('../../skins/paladin/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(58, 46, 34), rgb(39, 31, 23));
   --card-shadow: inset 0 1px 0 rgba(255, 246, 219, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --mono-bg: radial-gradient(circle at 38% 26%, rgb(88, 68, 48), rgb(41, 31, 22) 62%, rgb(25, 19, 14));
   --drawer-shadow: 0 -1px 0 rgba(224, 183, 82, .75), 0 -10px 30px rgba(0, 0, 0, .55);

@@ -216,8 +216,9 @@
   --m-ab-on: linear-gradient(rgba(229, 190, 130, .30), rgba(229, 190, 130, .30)), var(--num-ab-bg);
   --m-field: rgba(10, 15, 14, .55);
   --panel-art: url('../../skins/ranger/img/sign.webp') 50% calc(100% - 58px) / 264px no-repeat;
+  --num-b-bg: linear-gradient(180deg, rgb(71, 89, 84), rgb(49, 59, 56) 48%, rgb(29, 47, 41));
   --half-bg: linear-gradient(180deg, rgb(100, 87, 77), rgb(49, 59, 56));
-  --rs-slot: rgb(143, 188, 55);
+  --rs-slot: rgb(173, 210, 100);
   --tb-page: rgb(18, 28, 25);
   --sign-hi: rgb(253, 245, 232);
   --sign-mid: rgb(242, 220, 186);
@@ -239,7 +240,7 @@
   --c-hp: url('../../skins/ranger/img/blood.webp') 0 50% / auto 100%;
   --hp-track: linear-gradient(180deg, rgb(7, 11, 10), rgb(20, 31, 28));
   --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(2, 5, 4, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(54, 92, 81), rgb(22, 39, 34) 52%, rgb(12, 22, 19) 82%);
-  --card-bg: url('../../skins/ranger/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(33, 55, 49), rgb(22, 37, 32));
+  --card-bg: url('../../skins/ranger/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(32, 52, 46), rgb(22, 35, 31));
   --card-shadow: inset 0 1px 0 rgba(253, 246, 233, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --mono-bg: radial-gradient(circle at 38% 26%, rgb(45, 78, 68), rgb(21, 36, 31) 62%, rgb(13, 22, 19));
   --drawer-shadow: 0 -1px 0 rgba(216, 183, 136, .75), 0 -10px 30px rgba(0, 0, 0, .55);

@@ -211,15 +211,16 @@
   --c-ab-num: rgb(44, 78, 14);
   --c-ab-mod: rgb(48, 38, 26);
   --c-ab-soft: rgb(96, 82, 62);
-  --m-ab-mod: rgba(44, 34, 24, .13);
+  --m-ab-mod: rgba(44, 34, 24, .085);
   --c-ab-adv: rgb(16, 84, 34);
   --c-ab-dis: rgb(142, 20, 14);
   --ab-light: none;
   --m-ab-on: linear-gradient(rgba(226, 193, 92, .30), rgba(226, 193, 92, .30)), var(--num-ab-bg);
   --m-field: rgba(12, 15, 9, .55);
   --panel-art: url('../../skins/druid/img/sign.webp') 50% calc(100% - 58px) / 264px no-repeat;
+  --num-b-bg: linear-gradient(180deg, rgb(78, 88, 71), rgb(52, 59, 48) 48%, rgb(35, 47, 27));
   --half-bg: linear-gradient(180deg, rgb(98, 88, 74), rgb(53, 59, 49));
-  --rs-slot: rgb(49, 197, 123);
+  --rs-slot: rgb(107, 218, 163);
   --tb-page: rgb(22, 28, 17);
   --sign-hi: rgb(253, 246, 221);
   --sign-mid: rgb(240, 222, 164);
@@ -241,7 +242,7 @@
   --c-hp: url('../../skins/druid/img/blood.webp') 0 50% / auto 100%;
   --hp-track: linear-gradient(180deg, rgb(8, 11, 7), rgb(24, 31, 19));
   --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(3, 5, 2, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(68, 93, 52), rgb(29, 39, 22) 52%, rgb(16, 22, 12) 82%);
-  --card-bg: url('../../skins/druid/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(41, 55, 31), rgb(27, 37, 21));
+  --card-bg: url('../../skins/druid/img/grain.webp') 0 0 / 192px, linear-gradient(180deg, rgb(39, 52, 31), rgb(27, 35, 21));
   --card-shadow: inset 0 1px 0 rgba(253, 246, 224, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --mono-bg: radial-gradient(circle at 38% 26%, rgb(57, 78, 43), rgb(26, 36, 20) 62%, rgb(16, 23, 12));
   --drawer-shadow: 0 -1px 0 rgba(213, 186, 113, .75), 0 -10px 30px rgba(0, 0, 0, .55);

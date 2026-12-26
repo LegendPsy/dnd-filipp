@@ -19,9 +19,19 @@ export function skinClass() { return 'skin-on skin-cut' + (worn ? ` skin-${worn}
 /** Какой скин надет сейчас. */
 export const skinNow = () => worn;
 
+/** Картинки скина скачать заранее, чтобы он наделся целиком, а не по кускам. Дольше трёх секунд не ждём. @param {HTMLLinkElement} link */
+async function warm(link) {
+  try {
+    const text = [...(link.sheet?.cssRules || [])].map((r) => r.cssText).join('');
+    const names = new Set([...text.matchAll(/url\(["']?([^"')]+\.(?:webp|svg))["']?\)/g)].map((m) => m[1].split('/').pop()));
+    const all = [...names].map((n) => { const i = new Image(); i.src = new URL('img/' + n, link.href).href; return i.decode().catch(() => {}); });
+    await Promise.race([Promise.all(all), new Promise((r) => { setTimeout(r, 3000); })]);
+  } catch { /* не прочитали файл: картинки догрузятся сами */ }
+}
+
 /**
- * Надеть скин класса (пусто или незнакомое имя — снять, останется «Огранка»). Ждёт, пока файл скина придёт, и меняет
- * обложку сразу на всём: на странице целиком (полоса под часами телефона) и на каждом открытом окне.
+ * Надеть скин класса (пусто или незнакомое имя — снять, останется «Огранка»). Ждёт, пока придут файл скина и его картинки,
+ * и меняет обложку сразу на всём: на странице целиком (полоса под часами телефона) и на каждом открытом окне.
  * @param {string} [name]
  */
 export async function wearSkin(name = '') {
@@ -33,6 +43,7 @@ export async function wearSkin(name = '') {
     l.href = new URL(`../${next}/skin.css`, all[0]?.href || document.baseURI).href;
     l.dataset.skin = next;
     await new Promise((done) => { l.onload = l.onerror = done; document.head.append(l); });
+    await warm(l);
   }
   const was = worn;
   worn = next;
