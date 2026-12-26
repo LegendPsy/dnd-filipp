@@ -66,6 +66,8 @@ export const PARTS = {
   level: ['tests/ui/level.test.js', 'tests/ui/path.test.js', 'tests/ui/level-all.test.js'],
   // одна кнопка — один вид: обход вкладок, шторок и окон, сверка вида и дел (~3–5 минут, 2026-12-23)
   'same-buttons': ['tests/ui/same-buttons.test.js'],
+  // витрина элементов: обход приложения и сверка каждого образца (~3 минуты, 2026-12-26)
+  show: ['tests/ui/show.test.js'],
   // кнопки использования сверху: обход всех шторок 5 героев на iPhone SE (~8–16 минут, 2026-12-20); в «rest» вытеснял её за 25 минут
   'ui-acts': ['tests/ui/sweep-acts.test.js'],
   'shell-perf': ['tests/body/perf.test.js', 'tests/body/stand.test.js', 'tests/body/dice-stand.test.js', 'tests/shell/update.test.js', 'tests/shell/old-phones.test.js'],

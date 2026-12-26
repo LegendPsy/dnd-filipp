@@ -1,12 +1,12 @@
 /* «Лист — это стол, карточка — в руке» (roll2.js, throw-card.js). Всё своё живёт под .r3; остальное то же, что у .r2-*. */
 
 /* ── стол: лист виден весь, пока бросают, он только темнее; кубик, под ним число, одним столбцом ── */
-.r3 .r2-veil { background: rgb(12, 9, 18); opacity: 0; transition: opacity .22s ease; }
+.r3 .r2-veil { background: rgb(var(--s-night-15)); opacity: 0; transition: opacity .22s ease; }
 .r3.is-open .r2-veil { opacity: .84; }
 .r3.is-open:has(.r2-stage.is-rows) .r2-veil { opacity: .88; }
 .r3.is-open.is-idle:not(.has-lying) .r2-veil { opacity: .55; }
 .r3 .r2-ui { opacity: 1; transition: none; isolation: isolate; }
-.r3 .r2-pool { width: 230px; height: 230px; background: radial-gradient(closest-side, rgba(255, 238, 208, .13), rgba(255, 238, 208, .05) 55%, transparent); transition: opacity .3s ease; }
+.r3 .r2-pool { width: 230px; height: 230px; background: var(--m-roll-light); transition: opacity .3s ease; }
 .r3.is-idle:not(.has-lying) .r2-pool { opacity: 0; }
 .r3 .r2-stage { position: absolute; left: 0; right: 0; top: 0; height: 60%; box-sizing: border-box; justify-content: center; padding: calc(10px + env(safe-area-inset-top)) 12px 6px; }
 .r3.is-idle:not(.has-lying) .r2-stage { visibility: hidden; }
@@ -46,8 +46,8 @@
 .r3.is-idle:not(.has-lying) .r3-card { max-height: calc(100% - 24px); }
 .r3-plate {
   position: absolute; left: 0; right: 0; top: 0; height: 200vh; z-index: -1; box-sizing: border-box;
-  border: var(--frame-strong); border-radius: 18px; background: linear-gradient(rgb(38, 34, 48), rgb(26, 23, 33) 60vh);
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(243, 217, 164, .16);
+  border: var(--frame-strong); border-radius: 18px; background: var(--m-roll);
+  box-shadow: 0 -10px 30px rgba(var(--g-black), .5), inset 0 1px 0 rgba(var(--l-gold), .16);
 }
 .r3 .r3-card { isolation: isolate; }
 .r3 .r3-card > * { max-width: 560px; width: 100%; margin-inline: auto; }
@@ -91,7 +91,7 @@ html:root body .r3-go { min-height: 48px; }
 .r3-row { display: flex; gap: 8px; margin-top: 8px; }
 /* кнопка дела видна всегда, у броска и у раскрытого умения: на невысоком телефоне листается то, что над ней */
 html:root .drawer-acts:has(.r3-row) { max-height: 62vh; max-height: 62svh; }
-.drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--r3-under, rgb(28, 25, 36)) 7px); }
+.drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--r3-under, rgb(var(--s-night-22))) 7px); }
 html:root body .r3-row > .go { flex: 1 1 auto; width: auto; margin: 0; }
 html:root body .r3-row > .r3-all { flex: 0 0 auto; padding-inline: 14px; }
 html:root body .r3 .r2-foot > .r3-go.r3-go { flex: 1 1 auto; }
@@ -113,8 +113,8 @@ html:root body .r3-ways > .slot-tile { flex: 1 1 74px; min-width: min-content; }
 .r3 .r2-zone > * + * { margin-top: 12px; }
 
 .r3.is-idle .r2-zone .tb-later, .r3.is-idle .r2-zone > .tb-mode-l:first-child { display: none; }
-.r3-next { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(241, 228, 200, .18); }
-.r3-next > b { font: 600 14px/1.2 var(--f-win-text, var(--f-text)); color: #fbf1dc; }
+.r3-next { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(var(--l-sand-92), .18); }
+.r3-next > b { font: 600 14px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-96)); }
 /* места внизу хватает: ответ про каждый луч во всю ширину карточки */
 .r3 .r2-dock .ft-rays { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .r3 .r2-row.is-ray .r2-row-m { display: none; }
@@ -122,9 +122,9 @@ html:root body .r3-ways > .slot-tile { flex: 1 1 74px; min-width: min-content; }
 .r3 .r2-zone.is-desc ~ .r2-dock { display: none; }
 /* ── лучи вместе: карточка про один луч; остальные видны наверху вместе со своим ответом ── */
 .r3 .r2-row.is-ray.is-lost .r2-row-t { opacity: .5; }
-.r3 .ray-word { margin-left: 6px; font-weight: 700; color: #f3d9a4; }
-.r3 .r2-zone .ray-say { margin: 0; text-align: left; font: 700 16px/1.2 var(--f-win-text, var(--f-text)); color: #fbf1dc; }
-.r3 .r2-zone .ray-back { margin: 0; text-align: center; text-wrap: balance; font: 400 14px/1.3 var(--f-win-text, var(--f-text)); color: #f1e4c8; opacity: .85; }
+.r3 .ray-word { margin-left: 6px; font-weight: 700; color: rgb(var(--t-gold)); }
+.r3 .r2-zone .ray-say { margin: 0; text-align: left; font: 700 16px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-96)); }
+.r3 .r2-zone .ray-back { margin: 0; text-align: center; text-wrap: balance; font: 400 14px/1.3 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-92)); opacity: .85; }
 .r3 .r2-dock .r3-rest { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding-inline: 4px; font-size: 14px; white-space: nowrap; }
 .r3 .r3-card.is-each { gap: 10px; padding-top: 12px; }
@@ -138,8 +138,8 @@ html:root body .r3 .r2-dock .r3-rest > button.go.go-soft { display: flex; align-
 .r3 .r2-track.is-four .st-node { width: 26px; height: 26px; }
 .r3 .r2-track.is-four .st-node:not(.is-now) > .st-n { visibility: hidden !important; }
 .r3 .r2-track.is-lots { flex: 1 1 auto; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.r3 .ray-of { font: 700 18px/1.1 var(--f-num, var(--f-text)); color: #fbf1dc; white-space: nowrap; }
-.r3 .ray-of-t { order: -1; font: 500 12px/1.2 var(--f-win-text, var(--f-text)); color: #cfc3ad; }
+.r3 .ray-of { font: 700 18px/1.1 var(--f-num, var(--f-text)); color: rgb(var(--t-sand-96)); white-space: nowrap; }
+.r3 .ray-of-t { order: -1; font: 500 12px/1.2 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-82)); }
 @media (max-width: 374px) { .r3 .r2-track.is-four .st-seg { flex-basis: 3px; } .r3 .r2-track.is-four .st-node { width: 24px; height: 24px; } }
 .r3 .r2-row.is-mini .r2-row-d { display: none; }
 .r3 .r2-row.is-mini .r2-row-h { display: grid; justify-items: start; gap: 0; }

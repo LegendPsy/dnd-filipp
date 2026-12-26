@@ -36,7 +36,7 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 /* ── компьютер: герой и броски | дело | рука ── */
 .sheet[data-wide='desk'] { --x0: 78px; --lw: clamp(316px, 23vw, 372px); --hw: clamp(360px, 27vw, 460px); --hb: var(--g); }
 .sheet[data-wide='desk'] { --hx: calc(100% - var(--hw) - var(--g)); }
-.sheet[data-wide='desk'] > .w-hero { display: block; left: calc(var(--x0) + var(--g)); width: var(--lw); top: var(--g); height: var(--hero-h, 116px); padding: 8px 14px 0; border-radius: 18px 18px 0 0; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet[data-wide='desk'] > .w-hero { display: block; left: calc(var(--x0) + var(--g)); width: var(--lw); top: var(--g); height: var(--hero-h, 116px); padding: 8px 14px 0; border-radius: 18px 18px 0 0; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .sheet[data-wide='desk'] > .side-layer.is-docked { left: calc(var(--x0) + var(--g)); width: var(--lw); top: calc(var(--g) + var(--hero-h, 116px) - 1px); bottom: var(--g); right: auto; }
 .sheet[data-wide='desk'] > .sheet-pane { left: calc(var(--x0) + var(--g) * 2 + var(--lw)); right: calc(var(--hw) + var(--g) * 2); top: var(--g); bottom: var(--g); }
 .sheet[data-wide='desk'][data-rolls='0'] { --cw: calc(100% - var(--x0) - var(--hw) - var(--g) * 4); }
@@ -45,14 +45,14 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide='desk'][data-rolls='1'][data-two='1'] { --cw: calc(100% - var(--x0) - var(--lw) - var(--hw) - var(--g) * 5); }
 .sheet[data-wide='desk'][data-rolls='1'][data-two='1'] > .sheet-pane { width: calc(var(--cw) / 2); right: auto; }
 .sheet[data-wide='desk'][data-rolls='1'][data-two='1'] > .w-p2 { left: calc(var(--x0) + var(--lw) + var(--g) * 3 + var(--cw) / 2); }
-.sheet[data-wide='desk'] > .w-hand { display: flex; flex-direction: column; gap: 14px; right: var(--g); width: var(--hw); top: var(--g); bottom: var(--g); padding: 10px 16px 16px; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); }
+.sheet[data-wide='desk'] > .w-hand { display: flex; flex-direction: column; gap: 14px; right: var(--g); width: var(--hw); top: var(--g); bottom: var(--g); padding: 10px 16px 16px; overflow: hidden auto; scrollbar-width: none; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .w-part > .w-in { padding: 6px 0 0; margin: 0; max-height: none; overflow: visible; }
 
 /* ── страница бросков лежит, а не выезжает ── */
 .sheet[data-wide] .side-layer.is-docked { z-index: 1; inset-inline-end: auto; }
 .sheet[data-wide] .side-layer.is-docked .side-dim, .sheet[data-wide] .side-layer.is-docked .side-spine { display: none; }
-.sheet[data-wide] .side-layer.is-docked .side.side2 { position: absolute; inset: 0; width: 100%; transform: none; transition: none; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(239, 231, 216, .12); overflow: hidden; }
-.sheet[data-wide='desk'] .side-layer.is-docked .side.side2 { border-radius: 0 0 18px 18px; box-shadow: inset 1px 0 rgba(239, 231, 216, .12), inset -1px 0 rgba(239, 231, 216, .12), inset 0 -1px rgba(239, 231, 216, .12); }
+.sheet[data-wide] .side-layer.is-docked .side.side2 { position: absolute; inset: 0; width: 100%; transform: none; transition: none; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); overflow: hidden; }
+.sheet[data-wide='desk'] .side-layer.is-docked .side.side2 { border-radius: 0 0 18px 18px; box-shadow: inset 1px 0 rgba(var(--l-ink), .12), inset -1px 0 rgba(var(--l-ink), .12), inset 0 -1px rgba(var(--l-ink), .12); }
 .sheet[data-wide] .side-layer.is-docked .side.side2::after { display: none; }
 
 /* ── «Бой»: четыре поля целиком, без прокрутки (fitFields в tabs/fight.js); плиток в ряд — сколько входит (--ft-cols) ── */
@@ -82,7 +82,7 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 
 /* ── нажатая плитка горит, пока её описание на соседней странице ── */
 .sheet[data-wide] .w-lit.w-lit { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-.sheet[data-wide] .drawer-dim { background: rgba(14, 11, 20, .72); }
+.sheet[data-wide] .drawer-dim { background: rgba(var(--s-night-16b), .72); }
 .sheet[data-wide] .drawer, .sheet[data-wide] .card-spot { max-width: none; }
 .sheet[data-wide]:has(> .r2-layer:not([hidden])) > :is(.sheet-pane, .side-layer, .w-hero, .w-hand, .tabbar) { pointer-events: none; }
 
@@ -100,7 +100,7 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet .fight > .w-found { flex: 1; min-height: 0; align-content: start; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 5px 10px; padding: 10px 8px; overflow: hidden auto; scrollbar-width: none; }
 .w-found > .ft-empty { grid-column: 1 / -1; }
 .sheet .w-found .w-hit { outline: 2px solid var(--c-accent); outline-offset: 2px; }
-.w-ghost.w-ghost.w-ghost { position: absolute; z-index: 60; pointer-events: none; margin: 0; box-shadow: 0 10px 18px rgba(0, 0, 0, .45); cursor: grabbing; }
+.w-ghost.w-ghost.w-ghost { position: absolute; z-index: 60; pointer-events: none; margin: 0; box-shadow: 0 10px 18px rgba(var(--g-black), .45); cursor: grabbing; }
 .w-gone { opacity: .25; }
 .w-over.w-over { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .w-drag, .w-drag * { cursor: grabbing; user-select: none; }

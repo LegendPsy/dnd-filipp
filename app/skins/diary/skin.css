@@ -517,3 +517,12 @@
 
 /* бой идёт: вкладка «Бой» красной кожей, открыта она или нет */
 .skin-diary .tabbar .tab.is-war { background-image: url('img/leather-red.webp'); color: #ffd9b8; box-shadow: inset 0 0 0 1.5px rgba(255, 140, 100, .8); }
+
+/* ── Правила «Дневника», которые раньше лежали в общих файлах engine/ui (вкладки, закладки шторок, «Партия») ── */
+.sheet.skin-diary .sd-page { background: var(--tb-page); }
+html:root body .sheet.skin-diary .side-t { color: #4a2a12; }
+.skin-diary .party { --f-text: var(--f-diary); --f-num: var(--f-diary); background: linear-gradient(180deg, rgba(250, 238, 214, .5), rgba(232, 212, 176, .5)), url('img/paper.webp') center / 300px auto, #e8d6b4; }
+.skin-diary .party-spine { width: 30px; transform: scaleX(-1); background: url('img/edge-pages.webp') 0 0 / 8px 100% no-repeat, url('img/edge-spine.webp') 8px 0 / 22px 100% no-repeat; }
+html:root .sheet.skin-diary { --tb-page: #dcc59c; --tb-line: rgba(70, 40, 16, .4); --tb-coin: #4a2f1c; --tb-coin-rim: rgba(224, 191, 134, .5); }
+html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war) .tab-n { color: #4a2a12; text-shadow: none; }
+html:root .sheet.skin-diary .tabbar .tab.is-on:not(.is-war, .is-coin) .tab-ic { color: #4a2a12; }

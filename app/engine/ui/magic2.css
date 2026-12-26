@@ -7,7 +7,7 @@
 .mg2 {
   position: absolute; top: 0; bottom: 0; right: 0; width: min(calc(100vw - 44px), 430px);
   transform: translateX(104%); transition: transform .26s cubic-bezier(.2, .9, .3, 1);
-  display: flex; background: var(--drawer-bg); box-shadow: -8px 0 26px rgba(0, 0, 0, .45);
+  display: flex; background: var(--drawer-bg); box-shadow: -8px 0 26px rgba(var(--g-black), .45);
 }
 /* за краем экрана шторка продолжается: упор при тяге дальше (swipe.js) не открывает щель */
 .mg2::after { content: ''; position: absolute; top: 0; bottom: 0; left: 100%; width: 40px; background: inherit; pointer-events: none; }
@@ -52,7 +52,7 @@ button.m2-gh.is-quiet { position: relative; z-index: 1; box-sizing: content-box;
 .m2-gh-n { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .m2-gh .tk-lvl { min-width: 19px; box-sizing: border-box; padding: 2px 3px; font-size: 11px; text-align: center; }
 .m2-gh-s { flex: none; font: 400 12px/1.15 var(--f-text); color: var(--c-ink-soft); }
-.m2-well { flex: none; display: flex; align-items: center; margin-left: auto; min-height: 20px; padding: 2px 8px; border-radius: 8px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5)); }
+.m2-well { flex: none; display: flex; align-items: center; margin-left: auto; min-height: 20px; padding: 2px 8px; border-radius: 8px; background: var(--groove-bg, rgba(var(--s-black), .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5)); }
 .m2-well .mg-pips { flex-wrap: nowrap; gap: 4px; }
 .m2-well .mg-num { font: 600 13px/1 var(--f-num); color: var(--c-ink); }
 .m2-well .mg-of { font: 400 12px/1 var(--f-text); color: var(--c-ink-soft); white-space: pre; }

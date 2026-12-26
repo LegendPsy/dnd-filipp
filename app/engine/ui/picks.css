@@ -7,7 +7,7 @@
 .pk-sec[hidden], .pk [hidden], .wr [hidden] { display: none !important; }
 .pk-tray {
   display: grid; grid-template-columns: repeat(2, min(calc((100vw - 86px) / 2), calc(50% - 3px))); justify-content: space-between; gap: 5px 0;
-  padding: 7px 9px; border-radius: 10px; background: var(--groove-bg, rgba(0, 0, 0, .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(0, 0, 0, .5));
+  padding: 7px 9px; border-radius: 10px; background: var(--groove-bg, rgba(var(--s-black), .26)); box-shadow: inset 0 1px 3px var(--groove-in, rgba(var(--g-black), .5));
 }
 .pk-none { margin: 6px 2px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 .pk-lead { margin: 0 0 8px; font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); }
@@ -18,20 +18,20 @@
 /* подпись в две строки: только когда имя заняло одну (fitTiles) */
 :is(.ft-new.pk-tray, .ft-new .is-roomy) .ft-card[data-tile] .ft-card-h.is-2 { white-space: normal; max-height: 26px; }
 /* отмечено: золотая рамка, тёплый свет изнутри и галочка в углу */
-.sheet .pk-tray .ft-card.is-on { border-color: var(--c-accent); background: linear-gradient(rgba(243, 217, 164, .13), rgba(243, 217, 164, .13)), var(--card-bg); }
+.sheet .pk-tray .ft-card.is-on { border-color: var(--c-accent); background: var(--m-card-on); }
 /* галочка: золотая печать на углу плитки, поверх рамки, а не поверх знаков и слов */
 .sheet .pk-tray .ft-card.is-on { overflow: visible; }
 .pk-tray .ft-card.is-on::after, .pk-row[aria-pressed='true']::after {
   content: ''; position: absolute; z-index: 2; right: -8px; top: -8px; width: 17px; height: 17px; border-radius: 50%; pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M4.6 8.8 7.4 11.6 12.6 5.8' fill='none' stroke='%23241b12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat var(--c-accent);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+  box-shadow: 0 1px 2px rgba(var(--g-black), .5);
 }
 /* в нижней полосе окна свисать некуда: она прокручивается и режет всё, что вышло вбок */
 .drawer-acts .pk-row[aria-pressed='true']::after { right: 0; }
 .sheet .pk-tray .ft-card:disabled { opacity: .45; }
 /* цифры станут лучше или хуже (tryon.js) */
-.pk-tray .ft-card.is-up .ft-card-h { color: #8fd8b4; }
-.pk-tray .ft-card.is-low .ft-card-h { color: #f0a394; }
+.pk-tray .ft-card.is-up .ft-card-h { color: rgb(var(--t-green-82b)); }
+.pk-tray .ft-card.is-low .ft-card-h { color: rgb(var(--t-red-79)); }
 /* знак существа стоит в колонке значка вида */
 .sheet .ft-new .ft-card[data-tile] .ft-kind.tk-being { background: none; color: var(--c-ink-soft); }
 .tk-being svg { display: block; width: 100%; height: 100%; }
@@ -67,7 +67,7 @@
   border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--c-ink); font: 400 13.5px/1.34 var(--f-text); text-align: left; overflow: hidden;
 }
 .sheet p.pk-say { color: var(--c-ink-soft); }
-.sheet .pk-say.is-stop { color: #ffc9a6; }
+.sheet .pk-say.is-stop { color: rgb(var(--t-amber-88)); }
 .pk-say-f { font: 500 12px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .pk-say-t { flex: 0 1 auto; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 .pk-say-t > b { font-weight: 600; }
