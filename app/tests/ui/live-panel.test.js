@@ -123,6 +123,8 @@ for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}
   await live('.side-layer .ft-card[data-act="lucky-pre"]', ['Включить'], 'wait');
   // после колонки снова «Умения»: приложение помнит последнее нажатие, а не первую открытую шторку
   await live('.mg-layer .ft-card[data-spell="web"]', ['Использовать', 'II круг'], 'hold');
+  // выбор внутри окна (какая стихия) тоже плитка, но нажали не её
+  await live('.mg-layer .ft-card[data-spell="absorb-elements"]', ['Использовать', 'I круг', 'Кислота'], 'act');
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
   await page.waitForTimeout(500);
   await live('.sheet-pane .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], '');
