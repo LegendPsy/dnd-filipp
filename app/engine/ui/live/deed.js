@@ -40,7 +40,9 @@ export const deed = {
     if (!keep && cmds.some((c) => c.t === 'act.end' && c.id === cmd.act)) return null;
     const flat = mine(cmd); // облик со своей сценой (облик ужаса): лист под ней не переворачивать
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
-    if (named(pane, d, a, b, cmd) || gone(b, cmd)) return { d, flat, keep };
+    // дело сменило сам лист, а плитке на «Бое» места не хватило (четвёртое откровение плоти): шторка сцену уступила, играть ей тоже от строки
+    const turned = flat && a.sheet.look?.key !== b.sheet.look?.key;
+    if (named(pane, d, a, b, cmd) || gone(b, cmd) || turned) return { d, flat, keep };
     return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
   },
   pre: ({ app }) => oldParts(app, PARTS),
