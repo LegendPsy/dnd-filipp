@@ -175,6 +175,7 @@
   --half-line: rgba(var(--l-gold), .55);
   --half-bg: linear-gradient(180deg, rgb(104, 86, 76), rgb(66, 54, 53));
   --rs-slot: rgb(var(--t-sky-82));
+  --rs-sorc-1: rgb(232, 100, 168);
   --rs-pool: rgb(var(--t-sand-93b));
   --rs-insp: rgb(var(--t-violet-96));
   --cost-act: var(--c-gem, rgb(var(--t-gold)));

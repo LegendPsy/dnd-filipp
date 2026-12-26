@@ -9,7 +9,7 @@ import { condOff, wake } from './free.js';
 import { basic } from './basic.js';
 import { stable, dead, revive, illOn, illOff } from './life.js';
 import { rageOff, laidOff, actOff, wardHit, tempHit } from './over.js';
-import { toSlot, toPoints, wardOn, vesselIn, vesselOut } from './magic.js';
+import { wardOn, vesselIn, vesselOut } from './magic.js';
 import { money, found, worn, gone, attuned } from './things.js';
 import { unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, chargeUse, chargeBack } from './goods.js';
 import { slotBack, prepared, copied } from './spells.js';
@@ -18,4 +18,4 @@ import { focusOn, focusOff, laid, back } from './ties.js';
 import { deed } from './deed.js';
 import { OWN_FX } from './own.js';
 
-export const EFFECTS = [restLong, restShort, ...OWN_FX, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, toSlot, toPoints, wardOn, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, deed, back];
+export const EFFECTS = [restLong, restShort, ...OWN_FX, beastOn, beastOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, wardOn, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, deed, back];

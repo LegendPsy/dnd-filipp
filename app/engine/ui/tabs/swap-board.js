@@ -1,6 +1,7 @@
 // @ts-check
 // ОБМЕН ЕДИНИЦ И ЯЧЕЕК ПЕРЕТАСКИВАНИЕМ (Алексей 2026-12-26: «с одной стороны, что у нас есть в единицах чародейства, с другой…
-// в ячейках заклинаний… игрок просто перетаскивает одно в другое. И все. А между ними… картинка… что это потратит бонусное действие»).
+// в ячейках заклинаний… игрок просто перетаскивает одно в другое. И все. А между ними… картинка… что это потратит
+// бонусное действие»; одобрено в тот же день, знак бонусного действия он поставил к названию окна).
 //
 // ЧТО ПРОИСХОДИТ
 //  • Единицы → ячейка. Палец зачерпнул из лунок горсть звёзд. Над кругом в горсть добираются недостающие (сколько он стоит) или
@@ -12,7 +13,7 @@
 //
 // ПАЛЕЦ. Со звёзд тянут в любую сторону. С ячейки вбок (палец вниз или вверх листает окно). Пока вещь в пальце, окно и шторки стоят.
 import { roman, plural } from '../words.js';
-import { POINTS_FOR_SLOT, costSign } from '../tile.js';
+import { POINTS_FOR_SLOT } from '../tile.js';
 import { el, btn, svg, pip, softBtn } from './own-kit.js';
 import { noLine } from './fight.js';
 import { stage, can, clamp, mix, inn, out as ease, both, rnd, RAMP, press, shove } from '../live/kit.js';
@@ -30,10 +31,8 @@ export function swapBoard(ctx, out) {
   rh.append(el('span', '', 'Ячейки'), el('small', '', 'цена'));
   left.append(lh, field);
   right.append(rh, list);
-  mid.append(
-    svg('sb-pic', '0 0 64 96', '<path class="a is-to" d="M6 27C16 7 42 5 51 20l6-4-1 19-17-6 6-4C38 15 21 17 14 31z"/><path class="a is-fro" d="M58 69C48 89 22 91 13 76l-6 4 1-19 17 6-6 4c7 10 24 8 31-6z"/>'
-      + '<path class="st" d="M20 37l2.900 8.100L31 48l-8.100 2.900L20 59l-2.900-8.100L9 48l8.100-2.900z"/><rect class="gm" x="36" y="41" width="14" height="14" rx="3.500"/>'),
-    ...[costSign('bonus')].filter(Boolean).map((x) => /** @type {Element} */ (x)), el('small', '', 'бонусное действие'));
+  mid.append(svg('sb-pic', '0 0 64 96', '<path class="a is-to" d="M6 27C16 7 42 5 51 20l6-4-1 19-17-6 6-4C38 15 21 17 14 31z"/><path class="a is-fro" d="M58 69C48 89 22 91 13 76l-6 4 1-19 17 6-6 4c7 10 24 8 31-6z"/>'
+      + '<path class="st" d="M20 37l2.900 8.100L31 48l-8.100 2.900L20 59l-2.900-8.100L9 48l8.100-2.900z"/><rect class="gm" x="36" y="41" width="14" height="14" rx="3.500"/>'));
   low.append(say);
   board.append(left, mid, right, low);
 
@@ -233,7 +232,7 @@ export function swapBoard(ctx, out) {
     draw();
     land();
     // в бою бонусное действие одно: делать здесь больше нечего, и окно уходит само (leave.js)
-    if (ctx.hero.state?.turn) setTimeout(() => { if (board.isConnected) ctx.drawer.hide(); }, 520);
+    if (ctx.hero.state?.turn) setTimeout(() => { if (board.isConnected) ctx.leave(); }, 520);
   }
   const scene = () => stage(/** @type {HTMLElement} */ (board.closest('.drawer-layer') || board), {});
   const near = () => [...board.querySelectorAll('.sb-row, .sb-field')].map((n) => /** @type {HTMLElement} */ (n));

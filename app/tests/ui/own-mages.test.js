@@ -2,7 +2,7 @@
 //  — что нужно в бою, стоит полосой или плиткой на «Бое»; что читают заранее, стоит плиткой в «Запасах»; второй плитки
 //    того же дела нигде нет;
 //  — число знамения выбирают до броска, поставленное можно вернуть; в окне броска оно названо знамением, а не помехой;
-//  — «Чародейство» одно вместо двух умений: обе половинки, весы, предел запаса;
+//  — «Чародейство» одно вместо двух умений: единицы и ячейки перетаскивают друг в друга, предел запаса;
 //  — луна: смотреть можно любую фазу, меняет кнопка; до 6 уровня смены среди дня нет, и окно говорит почему;
 //  — воззвания показывают только взятое; тонкая книга без поиска, толстая листается.
 // Всё на самом узком телефоне: страница и окна не шире экрана.
@@ -94,38 +94,67 @@ test('Знамение: числа ещё не брошены, окно пред
   await s.done();
 });
 
-test('Чародейство: одна плитка, обмен в обе стороны, лишнее не пропадает молча', async () => {
+const FIELD = '.drawer.is-in .sb-field', ROW = (/** @type {number} */ l) => `.drawer.is-in .sb-row[data-lvl="${l}"]`;
+/** Протащить одно на другое, как палец. @param {any} s @param {string} from @param {string} to */
+async function drag(s, from, to) {
+  const mid = async (/** @type {string} */ sel) => { const b = await s.page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const [x0, y0] = await mid(from), [x1, y1] = await mid(to), cdp = await s.page.context().newCDPSession(s.page);
+  const touch = (/** @type {string} */ type, x = 0, y = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await touch('touchStart', x0, y0);
+  for (let i = 1; i <= 10; i++) { await touch('touchMove', x0 + (x1 - x0) * i / 10, y0 + (y1 - y0) * i / 10); await s.page.waitForTimeout(16); }
+  await touch('touchEnd');
+}
+/** Дождаться запаса единиц. @param {any} s @param {number} n */
+const points = (s, n) => s.page.waitForFunction((/** @type {number} */ k) => (/** @type {any} */ (window).APP_SHEET.journal.hero.state.res?.['sorcery-points'] || 0) === k, n);
+
+test('Чародейство: одна плитка, единицы и ячейки перетаскивают друг в друга, лишнее не пропадает молча', async () => {
   const s = await open(sorcHero(10));
   assert.equal(await s.shown(act('slot-to-points')), 1);
   assert.equal(await s.shown(act('points-to-slot')), 0, 'второй плитки нет');
   assert.match(await s.text(act('slot-to-points')), /Чародейство/);
   await s.tap(act('slot-to-points'));
   assert.equal(await s.text('.drawer-title'), 'Чародейство');
+  assert.equal(await s.shown('.drawer-title .cost-bonus'), 1, 'знак бонусного действия стоит у названия');
+  assert.equal(await s.shown('.drawer .sb .cost'), 0, 'и больше нигде в окне');
   await s.narrow();
-  assert.equal(await s.text(GO), 'Выберите ячейку');
-  await s.tap('.drawer .so-it[aria-label^="III круг"]');
-  assert.match(await s.text('.drawer .ow-bank'), /5 → 8/);
-  assert.equal(await s.text(GO), 'Обменять ячейку III круга');
-  await s.tap(GO);
+  // ячейка III круга на звёзды: три единицы, окно осталось для следующего обмена
+  await drag(s, ROW(3), FIELD);
+  await points(s, 2);
   let st = await s.state();
-  assert.equal(st.res['sorcery-points'], 2);
   assert.equal(st.slots.used[3], 1);
-  assert.equal(await s.shown('.drawer'), 0);
-  // теперь свободно две единицы: ячейка III круга даст только их, окно предупреждает
-  await s.tap(act('slot-to-points'));
-  await s.tap('.drawer .so-it[aria-label^="III круг"]');
-  assert.match(await s.text('.drawer .ow-sorc'), /Запас полон: 1 единица пропадёт/);
-  // обратно: единицы в ячейку
-  await s.tap('.drawer .mode-sw-b[data-mode="slot"]');
-  assert.equal(await s.page.locator('.drawer .so-it[aria-label*=" круг, ячеек"]').count(), 5, 'создать можно ячейку I–V круга');
-  await s.tap('.drawer .so-it[aria-label^="II круг"]');
-  assert.equal(await s.text(GO), 'Создать ячейку II круга');
-  await s.tap(GO);
+  assert.equal(await s.shown('.drawer'), 1);
+  // свободно две единицы: вторая ячейка III круга даст только их, и окно говорит об этом до обмена
+  await s.tap(ROW(3));
+  assert.match(await s.text('.drawer .sb-say'), /пропад/);
+  await s.tap(ROW(3));
+  // обратно: звёзды на II круг
+  await drag(s, FIELD, ROW(2));
+  await points(s, 5);
   st = await s.state();
-  assert.equal(st.res['sorcery-points'], 5, 'II круг стоит три единицы');
+  assert.equal(st.slots.extra?.[2], 1, 'II круг стоит три единицы');
+  // звёзд не хватает: обмена нет, слова говорят, сколько нужно
+  await drag(s, FIELD, ROW(5));
+  assert.match(await s.text('.drawer .sb-say'), /V круг стоит 7 единиц, а у вас 5/);
+  assert.equal((await s.state()).slots.extra?.[5] || 0, 0);
   // метамагия внизу: только взятая
-  await s.tap(act('slot-to-points'));
   assert.equal(await s.page.locator('.drawer .as-row').count(), 2);
+  await s.done();
+});
+
+test('Чародейство: обмен двумя нажатиями; в бою окно уходит само, бонусное действие потрачено', async () => {
+  const s = await open(sorcHero(10));
+  await s.tap(act('slot-to-points'));
+  await s.tap(FIELD);
+  await s.tap(ROW(1));
+  await points(s, 7);
+  await s.page.evaluate(() => /** @type {any} */ (window).APP_SHEET.play({ t: 'fight' }));
+  await s.page.waitForFunction(() => /** @type {any} */ (window).APP_SHEET.journal.hero.state.turn);
+  if (!await s.shown('.drawer')) await s.tap(act('slot-to-points'));
+  await s.tap(ROW(2));
+  await s.tap(FIELD);
+  await points(s, 5);
+  await s.page.waitForFunction(() => !document.querySelector('.drawer.is-in'));
+  assert.equal((await s.state()).turn.bonus, true, 'бонусное действие этого хода потрачено');
   await s.done();
 });
 
@@ -134,7 +163,7 @@ test('Чародейство из «Запасов»: тот же обмен, а
   await s.tap('.foot-stocks');
   await s.tap('.drawer .p2-st[data-res="sorcery-points"]');
   assert.equal(await s.text('.drawer-title'), 'Чародейство');
-  assert.ok(await s.page.locator('.drawer .ow-sorc').count(), 'весы на месте');
+  assert.equal(await s.shown('.drawer .sb'), 1, 'обмен на месте');
   assert.match(await s.text('.drawer'), /Поправить/);
   await s.done();
 });

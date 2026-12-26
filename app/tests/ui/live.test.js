@@ -44,8 +44,6 @@ const PLAYS = [
   ['summon.off', druid, 'summon', [wolves], [{ t: 'conc.drop' }]],
   ['summon.echo', echoHero, 'fight', [], [{ t: 'use', act: 'manifest-echo' }]],
   ['tile.deed', sorc, 'fight', [], [{ t: 'use', act: 'tides-of-chaos' }]],
-  ['magic.toSlot', sorc, 'fight', [{ t: 'slot.set', lvl: 2, used: 2 }], [{ t: 'use', act: 'points-to-slot', opts: { slot: 2 } }]],
-  ['magic.toPoints', sorc, 'fight', [{ t: 'res.set', res: 'sorcery-points', used: 4 }], [{ t: 'use', act: 'slot-to-points', opts: { slot: 2 } }]],
   ['magic.ward', () => wardHero(20), 'fight', [], [{ t: 'cast', spell: 'mage-armor', slot: 1, opts: { self: true } }]],
   ['magic.vesselIn', vesselHero, 'fight', [], [{ t: 'use', act: 'bottled-respite' }]],
   ['magic.vesselOut', vesselHero, 'fight', [{ t: 'use', act: 'bottled-respite' }], [{ t: 'act.leave', id: 'bottled-respite' }]],

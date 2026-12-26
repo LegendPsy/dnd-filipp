@@ -1,5 +1,6 @@
 // ЧАРОДЕЙСТВО (Источник магии): слева единицы, справа ячейки, одно перетаскивают в другое (swap-board.js); ниже взятая метамагия.
 import { plural } from '../words.js';
+import { costSign } from '../tile.js';
 import { fixPart, resFixes } from '../fix.js';
 import { el, note, foot, head, win, row, rows, pip, optSheet, optText } from './own-kit.js';
 import { swapBoard } from './swap-board.js';
@@ -16,7 +17,7 @@ function stars(r, n) {
 
 /**
  * Окно «Чародейство».
- * @param {any} ctx @param {{way?: 'pt' | 'slot', fix?: boolean}} [o] fix — открыто из «Запасов»: внизу «Поправить вручную»
+ * @param {any} ctx @param {{fix?: boolean}} [o] fix — открыто из «Запасов»: внизу «Поправить вручную»
  */
 export function sorcerySheet(ctx, o = {}) {
   const r = ctx.sheet.res[SP];
@@ -32,5 +33,5 @@ export function sorcerySheet(ctx, o = {}) {
         })));
     }
     if (o.fix) fixPart(ctx, box, resFixes(ctx, SP), () => sorcerySheet(ctx, { fix: true }));
-  });
+  }, { sign: costSign('bonus') });
 }

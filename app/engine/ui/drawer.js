@@ -27,11 +27,12 @@ import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
  *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
  *   stay — почему окно не уходит само после дела, для всех команд или по одной (правило — leave.js);
  *   end — это итог сделанного, а не следующий шаг: ждать в нём нечего, и оно уходит вместе со всеми;
+ *   sign — знак сразу за названием: чего стоит всё, что делают в этом окне (tile.js costSign);
  *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  */
 
@@ -287,6 +288,7 @@ export function createDrawer(host) {
     p.spec = spec;
     p.hero = owner?.hero;
     p.title.textContent = spec.title;
+    if (spec.sign) p.title.append(spec.sign);
     p.sub.textContent = spec.sub || '';
     p.sub.hidden = !spec.sub && !spec.pips;
     p.marks.hidden = true;

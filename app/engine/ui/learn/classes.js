@@ -17,6 +17,9 @@ const plus = (i) => () => /** @type {HTMLElement[]} */ ([...document.querySelect
 const pluses = () => /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.k-step')]).filter((e) => shown(e) && /^\+/.test(e.textContent || '') && !e.disabled);
 const plusName = (/** @type {Element} */ e) => { let p = e.parentElement; while (p && !/[IVX]/.test(wordsOf(p))) p = p.parentElement; return `${(p && wordsOf(p).match(/[IVX]+/)?.[0]) || ''} круг`; };
 
+/** Ряд первого круга в окне обмена. */
+const FIRST = '.drawer.is-in .sb-row[data-lvl="1"]';
+
 /** @type {Record<string, { also?: string[], lessons: Lesson[] }>} */
 export const CLASS = {
   sorcerer: { also: ['upcast'], lessons: [
@@ -25,10 +28,10 @@ export const CLASS = {
       steps: [
         read('Ячейки первого круга кончились', 'Зато есть единицы чародейства. Их меняют на ячейки.', slots, { sign: col('I') }),
         open('Чародейство'),
-        read('Звёзды: ваши единицы', 'Сейчас пять. Возвращаются после долгого отдыха.', '.drawer.is-in .ow-bank'),
-        tap('Выберите «Получить ячейку»', half('Получить ячейку'), 'Можно и наоборот: отдать ячейку и получить единицы.'),
-        tap('Нажмите I', has('.drawer.is-in .so-it', 'I'), 'Весы показывают цену: две единицы за ячейку первого круга.'),
-        tap('Обменяйте', () => q('.drawer.is-in .drawer-foot .go') || has('.drawer.is-in .go', 'ячейку')()),
+        read('Звёзды: ваши единицы', 'Сейчас пять. Возвращаются после долгого отдыха.', '.drawer.is-in .sb-field'),
+        read('Ячейки, и слева от каждого круга цена', 'Две звезды за ячейку первого круга, три за второй.', '.drawer.is-in .sb-rows'),
+        { say: 'Перетащите звёзды на I', more: 'Нужное число звёзд соберётся в руке само. Можно и наоборот: ячейку на звёзды.', act: 'drag', at: '.drawer.is-in .sb-field', to: FIRST, done: () => !!q('.drawer.is-in .sb-row[data-lvl="1"] .sb-nest:not(.is-off)') },
+        shut(),
         read('Под «I» было пусто, теперь клетка горит', 'Стоит бонусного действия, так что ударить заговором вы ещё успеете.', slots, { sign: col('I') }),
       ] },
     { id: 'meta', n: 'Метамагия', s: 'Удвоить или ускорить заклинание до броска', dice: { 20: [14, 9], 10: [6, 8, 3, 7] },
