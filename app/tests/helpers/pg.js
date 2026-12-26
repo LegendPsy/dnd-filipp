@@ -1,0 +1,99 @@
+// Настоящий Postgres на минуту: пробная база в папке /tmp, без сети. Нужна проверкам tools/sql/*.sql.
+// Сервер Алексея проверки не трогают никогда. На GitHub Postgres уже стоит (/usr/lib/postgresql); дома его может
+// не быть — тогда проверка пропускается со словами, а на GitHub её отсутствие — ошибка.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readdirSync, rmSync, chownSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const ROOT = '/usr/lib/postgresql';
+const bin = existsSync(ROOT) ? readdirSync(ROOT).sort((a, b) => Number(b) - Number(a)).map((v) => join(ROOT, v, 'bin')).find((d) => existsSync(join(d, 'initdb'))) : undefined;
+
+/** Причина пропустить проверку или false. */
+export const noPg = bin ? false : process.env.CI ? false : 'нет Postgres на этом компьютере';
+
+const wait = (/** @type {number} */ ms) => new Promise((r) => setTimeout(r, ms));
+
+/** То, что Supabase делает в новой базе сам: роли и щедрые права по умолчанию; dnd_backup — читатель ночной копии. */
+const SUPABASE = `
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create role dnd_backup nologin bypassrls;
+  grant usage on schema public to anon, authenticated, service_role, dnd_backup;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+  alter default privileges in schema public grant select on tables to dnd_backup;
+  alter default privileges in schema public grant select on sequences to dnd_backup;`;
+
+/** Поднять пробный сервер. */
+export async function startPg() {
+  if (!bin) throw new Error('Postgres не найден в ' + ROOT);
+  const dir = mkdtempSync(join(tmpdir(), 'dnd-pg-'));
+  // Postgres не запускается от root: берём его собственного пользователя
+  /** @type {{uid?: number, gid?: number}} */
+  let who = {};
+  if (process.getuid?.() === 0) {
+    const id = (/** @type {string} */ f) => Number(spawnSync('id', [f, 'postgres'], { encoding: 'utf8' }).stdout);
+    who = { uid: id('-u'), gid: id('-g') };
+    chownSync(dir, /** @type {number} */ (who.uid), /** @type {number} */ (who.gid));
+  }
+  const data = join(dir, 'data');
+  const env = { ...process.env, LC_ALL: 'C.UTF-8', PGTZ: 'UTC' };
+  const init = spawnSync(join(bin, 'initdb'), ['-D', data, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--no-sync'], { ...who, env, encoding: 'utf8', cwd: dir });
+  if (init.status !== 0) throw new Error('initdb: ' + init.stderr);
+  const proc = spawn(join(bin, 'postgres'), ['-D', data, '-k', dir, '-c', 'listen_addresses=', '-c', 'fsync=off'], { ...who, env, cwd: dir, stdio: 'ignore' });
+
+  /** psql: текст целиком, первая ошибка останавливает. @param {string} db @param {string} text @returns {Promise<{ok: boolean, out: string, err: string}>} */
+  const run = (db, text) => new Promise((done) => {
+    const p = spawn(join(/** @type {string} */ (bin), 'psql'), ['-h', dir, '-U', 'postgres', '-d', db, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { env });
+    let out = '', err = '';
+    p.stdout.on('data', (d) => { out += d; });
+    p.stderr.on('data', (d) => { err += d; });
+    p.on('close', (c) => done({ ok: c === 0, out: out.trim(), err: err.trim() }));
+    p.stdin.on('error', () => {}); // сервер ещё поднимается: psql ушёл, не дочитав
+    p.stdin.end(text);
+  });
+  for (let i = 0; ; i++) {
+    if ((await run('postgres', 'select 1')).ok) break;
+    if (i > 100) throw new Error('пробный Postgres не поднялся');
+    await wait(100);
+  }
+  await run('postgres', SUPABASE.split(';').slice(0, 4).join(';') + ';'); // роли общие на весь сервер
+
+  let n = 0;
+  return {
+    /** Новая пустая база, как у свежего проекта Supabase. */
+    async base() {
+      const db = 't' + ++n;
+      const made = await run('postgres', `create database ${db}`);
+      if (!made.ok) throw new Error(made.err);
+      const go = async (/** @type {string} */ text) => {
+        const r = await run(db, text);
+        if (!r.ok) throw new Error(r.err);
+        return r.out;
+      };
+      await go(SUPABASE.split(';').slice(4).join(';'));
+      return {
+        /** Выполнить; ошибка сервера бросается. */
+        run: go,
+        /** Выполнить и вернуть ошибку словами ('' — вышло). @param {string} text */
+        fails: async (text) => (await run(db, text)).err,
+        /** Строки ответа. @param {string} query @returns {Promise<any[]>} */
+        rows: async (query) => JSON.parse((await go(`select coalesce(json_agg(t), '[]') from (${query}) t`)) || '[]'),
+        /** Вызов, как его делает приложение: от имени anon, по именам параметров. Ответы — как у makeRpc. @param {string} fn @param {any} body */
+        rpc: async (fn, body) => {
+          const lit = (/** @type {any} */ v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? String(v)
+            : `'${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'${typeof v === 'object' ? '::jsonb' : ''}`);
+          const r = await run(db, `set role anon; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
+          if (r.ok) return { ok: true, data: r.out ? JSON.parse(r.out) : null };
+          const status = /function .* does not exist/.test(r.err) ? 404 : /permission denied/.test(r.err) ? 401 : 400;
+          return { ok: false, why: `сервер ответил ${status}`, status, err: r.err };
+        },
+      };
+    },
+    async stop() {
+      proc.kill('SIGINT');
+      await new Promise((r) => (proc.exitCode !== null ? r(0) : proc.on('exit', r)));
+      rmSync(dir, { recursive: true, force: true });
+    },
+  };
+}

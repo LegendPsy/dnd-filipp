@@ -87,7 +87,7 @@ import { wide } from './wide-mode.js';
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
- * @property {() => ((it: any, n: number, then: () => void) => Promise<boolean>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  * @property {boolean} [coins]  нижние вкладки монетками (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка); false — все сразу
@@ -506,7 +506,12 @@ export function mountSheet(root, opts) {
       const adv0 = adv;
       const ord0 = cont ? cont.ord : new Map();
       const now = Date.now();
-      const r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
+      let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont?.facts), ord0, now);
+      // шаг назад: монеты и вещи, перешедшие с тех пор в партию или из неё, остаются там, где они теперь (store/post.js)
+      if (cmd.t === 'undo' && !r.no) {
+        const up = party.post.catchUp(r.journal);
+        r = up.no ? { ...r, journal: before, events: [], no: up.no } : { ...r, journal: up.journal };
+      }
       if (!r.no) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
         if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
@@ -656,7 +661,33 @@ export function mountSheet(root, opts) {
   app.dataset.side = '1';
   /** @type {any} */ (ctx).openSide = () => side.open();
   // правая шторка «Партия»: свайп влево на любом окне
-  const party = mountParty(app, ctx, opts.party);
+  const party = mountParty(app, ctx, opts.party, {
+    journal: () => j,
+    // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
+    busy: () => !!roll2?.isOpen || finger || /^(INPUT|TEXTAREA)$/.test(app.isConnected ? document.activeElement?.tagName || '' : ''),
+    adopt(j2, cmds) {
+      const before = { hero: j.hero, sheet };
+      j = j2;
+      sheet = derive(j.hero, rules);
+      if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
+      for (const cmd of cmds) {
+        live.did(cmd);
+        opts.learn?.did(cmd);
+        panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
+      }
+      party.touch();
+      magic?.refresh();
+      draw();
+    },
+  });
+  /**
+   * Лист вернулся к прежнему герою (отменили бросок или применение): он догоняет партию. Догнать нельзя — остаёмся здесь.
+   * @param {import('../core/journal.js').Journal} base
+   */
+  const caught = (base) => {
+    const up = party.post.catchUp(base);
+    return up.no ? j : up.journal;
+  };
   // вкладка «Партия» внизу рисует то же, что шторка
   ctx.partyGive = () => party.give();
   ctx.partyMates = () => party.mates();
@@ -1083,7 +1114,7 @@ export function mountSheet(root, opts) {
     pending = null;
     if (u) {
       memo = s ? memoOf(s) : null;
-      j = u.base;
+      j = caught(u.base);
       steps = u.steps;
       sheet = derive(j.hero, rules);
       advAuto(u.adv0 ?? adv);
@@ -1112,7 +1143,7 @@ export function mountSheet(root, opts) {
     if (!s) return;
     usedCard = false; // броска нет, дело не сделано: окно под ним стоит
     memo = memoOf(s);
-    j = s.base;
+    j = caught(s.base);
     steps = s.steps;
     sheet = derive(j.hero, rules);
     advAuto(s.adv0 ?? adv);
@@ -1137,7 +1168,7 @@ export function mountSheet(root, opts) {
       for (const n of p.made || []) sess.facts.delete(n);
       if (p.ord0) sess.ord = p.ord0;
     }
-    j = p.base;
+    j = caught(p.base);
     steps = p.steps;
     sheet = derive(j.hero, rules);
     advAuto(p.adv0 ?? adv);
@@ -1242,6 +1273,7 @@ export function mountSheet(root, opts) {
   }
 
   draw();
+  party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
   return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; } };
 }
 

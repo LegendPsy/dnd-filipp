@@ -30,6 +30,7 @@
 .party-code { flex: none; }
 .party-code b { letter-spacing: .06em; }
 .party-net { margin: 0; padding: 8px 10px; border-radius: var(--r-card); border: var(--frame); font: 400 13.5px/1.35 var(--f-text); color: var(--c-ink); }
+.drawer .party-net { margin-bottom: 10px; }
 
 .party-sec { display: flex; flex-direction: column; }
 .party-box { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--r-card); background: var(--card-bg); box-shadow: var(--card-shadow); }

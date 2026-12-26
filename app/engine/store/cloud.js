@@ -7,6 +7,11 @@
 // поэтому код героя = ссылка для переноса на другое устройство.
 //
 // Сеть не обязательна: любая ошибка возвращается как {ok:false}, игра продолжается на телефоне.
+// firm: true — сервер ответил «так нельзя» (4xx): повторять то же самое бесполезно. Без firm (нет сети, 5xx, 429) стоит
+// попробовать позже (retry.js).
+//
+// Портрет (до 200 КБ) не ездит с каждым шагом: телефон шлёт его отпечаток, а картинку только если сервер ответил,
+// что такой у него нет. Сервер прежнего вида отпечатков не знает (404) — тогда шлём героя целиком, как раньше.
 
 export const SERVER = {
   url: 'https://obqaaghorowolxgangnb.supabase.co',
@@ -19,23 +24,38 @@ export const WAIT_MS = 8000;
 /** Код героя, который понимает сервер: 32 знака 0–9 a–f. @param {string} id */
 export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
 
+/** Стоит ли повторить тот же запрос позже. @param {number} status */
+const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
+
+/** Отпечаток картинки, тот же, что считает сервер (app_pic_mark): sha256 текста. null — телефон считать не умеет. @param {string} text */
+export async function picMark(text) {
+  try {
+    const b = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
+
 /**
+ * @typedef {{ok: false, why: string, status?: number, firm?: boolean}} Fail
+ * @typedef {(fn: string, body: any) => Promise<{ok: true, data: any} | Fail>} Rpc
+ *
  * @typedef {Object} Cloud
- * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean} | {ok: false, why: string}>} save
- * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any} | {ok: false, why: string}>} load
- * @property {(id: string) => Promise<{ok: true, found: boolean} | {ok: false, why: string}>} [remove]  удалить (мягко: сервер прячет запись, копия остаётся в истории)
+ * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean} | Fail>} save
+ * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any} | Fail>} load
+ * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить (мягко: сервер прячет запись, копия остаётся в истории)
  */
 
 /**
  * Вызов функции сервера: {ok:true, data} или {ok:false, why} (сеть не обязательна, ошибка не бросается).
  * @param {{url?: string, key?: string, fetch?: typeof fetch, wait?: number}} [o]
- * @returns {(fn: string, body: any) => Promise<{ok: true, data: any} | {ok: false, why: string}>}
+ * @returns {Rpc}
  */
 export function makeRpc(o = {}) {
   const url = o.url ?? SERVER.url;
   const key = o.key ?? SERVER.key;
   const wait = o.wait ?? WAIT_MS;
-  /** @param {string} fn @param {any} body @returns {Promise<{ok: true, data: any} | {ok: false, why: string}>} */
   return async function rpc(fn, body) {
     const f = o.fetch ?? globalThis.fetch;
     if (!f) return { ok: false, why: 'нет сети' };
@@ -48,7 +68,7 @@ export function makeRpc(o = {}) {
         body: JSON.stringify(body),
         signal: ctl?.signal,
       });
-      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}` };
+      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status) };
       return { ok: true, data: await res.json() };
     } catch {
       return { ok: false, why: 'нет сети' };
@@ -59,17 +79,36 @@ export function makeRpc(o = {}) {
 }
 
 /**
- * @param {{url?: string, key?: string, fetch?: typeof fetch, wait?: number}} [o]
+ * @param {{url?: string, key?: string, fetch?: typeof fetch, wait?: number, rpc?: Rpc}} [o]
  * @returns {Cloud}
  */
 export function makeCloud(o = {}) {
-  const rpc = makeRpc(o);
+  const rpc = o.rpc ?? makeRpc(o);
+  /** Сервер прежнего вида: отпечатков не знает. */
+  let plain = false;
+  /** Последний посчитанный отпечаток: картинка меняется редко. @type {{pic: string, mark: string | null} | null} */
+  let last = null;
+
+  /** Героя с портретом — без картинки, с отпечатком; null — слать целиком. @param {string} id @param {any} hero @param {number} base */
+  async function light(id, hero, base) {
+    const pic = hero?.who?.portrait;
+    if (plain || typeof pic !== 'string' || !pic) return null;
+    if (last?.pic !== pic) last = { pic, mark: await picMark(pic) };
+    if (!last.mark) return null;
+    const { portrait, ...who } = hero.who;
+    const r = await rpc('app_hero_save', { p_id: id, p_data: { ...hero, who }, p_base: base || 0, p_pic: last.mark });
+    if (!r.ok && r.status === 404) {
+      plain = true;
+      return null;
+    }
+    return r.ok && r.data?.no === 'pic' ? null : r;
+  }
 
   return {
     async save(id, hero, base) {
-      if (!cloudId(id)) return { ok: false, why: 'герой только на телефоне' };
-      const r = await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
-      if (!r.ok) return { ok: false, why: r.why };
+      if (!cloudId(id)) return { ok: false, why: 'герой только на телефоне', firm: true };
+      const r = await light(id, hero, base) ?? await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
+      if (!r.ok) return r;
       const rev = Number(r.data?.rev);
       if (!Number.isInteger(rev)) return { ok: false, why: 'непонятный ответ сервера' };
       return { ok: true, rev, conflict: !!r.data?.conflict };
@@ -77,7 +116,7 @@ export function makeCloud(o = {}) {
     async load(id) {
       if (!cloudId(id)) return { ok: true, found: false };
       const r = await rpc('app_hero_load', { p_id: id });
-      if (!r.ok) return { ok: false, why: r.why };
+      if (!r.ok) return r;
       if (!r.data) return { ok: true, found: false };
       const rev = Number(r.data.rev);
       if (!Number.isInteger(rev) || !r.data.data) return { ok: false, why: 'непонятный ответ сервера' };
@@ -86,7 +125,7 @@ export function makeCloud(o = {}) {
     async remove(id) {
       if (!cloudId(id)) return { ok: true, found: false };
       const r = await rpc('app_hero_delete', { p_id: id });
-      if (!r.ok) return { ok: false, why: r.why };
+      if (!r.ok) return r;
       return { ok: true, found: r.data === true };
     },
   };
