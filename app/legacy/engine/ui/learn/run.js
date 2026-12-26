@@ -8,7 +8,7 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown, under } from './find.js';
+import { shown, under, wordsOf } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
@@ -35,10 +35,17 @@ export function runLesson(root, o) {
     let target = null;
     let live = false;
     let tapped = false;
+    const did = { typed: '', pick: '' };
+    let note = '';
+    const pen = { v: '', at: 0 };
+    let praised = false;
+    const word = (s) => (typeof s === 'function' ? s(did) : s || '');
     const layer = el('div', 'learn');
     layer.dataset.lesson = lesson.id;
     const look = el('i', 'learn-look');
     const ring = el('i', 'learn-ring');
+    const point = el('i', 'learn-point');
+    point.append(arrow());
     const bar = el('section', 'learn-bar');
     bar.setAttribute('role', 'dialog');
     bar.setAttribute('aria-label', 'Урок');
@@ -48,14 +55,14 @@ export function runLesson(root, o) {
     words.setAttribute('aria-live', 'polite');
     const acts = el('div', 'learn-acts');
     bar.append(line, closeBtn(() => finish(), 'learn-x', 'Выйти из урока'), num, words, acts);
-    layer.append(look, bar, ring);
+    layer.append(look, bar, ring, point);
     for (const n of ['touchstart', 'touchmove', 'touchend'])
         layer.addEventListener(n, (e) => e.stopPropagation());
     (root.closest('.skin-glass, .skin-diary') || root.querySelector('.skin-glass, .skin-diary') || root).append(layer);
     const seek = (w) => {
         if (!w)
             return null;
-        const e = typeof w === 'string' ? [...document.querySelectorAll(w)].find(shown) : w();
+        const e = typeof w === 'string' ? [...document.querySelectorAll(w)].find(shown) : w(did);
         return e && shown(e) ? e : null;
     };
     const find = (s) => seek(s.at);
@@ -87,9 +94,40 @@ export function runLesson(root, o) {
         const need = r ? (r.top - top > top + h - r.bottom ? 'top' : 'bottom') : step.side || 'bottom';
         if (live && layer.dataset.side !== need)
             layer.dataset.side = need;
-        const go = acts.querySelector('.go-gold');
-        hug(look, step.act === 'drag' ? seek(step.to) : step.act ? null : target, 3);
-        hug(ring, step.act ? target : go, 4);
+        const go = acts.querySelector('.learn-next');
+        const does = !!step.act && !praised;
+        hug(look, step.act === 'drag' ? seek(step.to) : does ? null : target, 4);
+        hug(ring, does ? target : go, 4);
+        layer.classList.toggle('is-telling', !does && !!r);
+        const s = step.sign ? target === null || target === void 0 ? void 0 : target.querySelector(step.sign) : null;
+        aim(live && step.act !== 'swipe' ? (s && shown(s) ? s.getBoundingClientRect() : r) : null);
+    };
+    const aim = (r) => {
+        const on = !!r && r.width > 0;
+        const b = bar.getBoundingClientRect();
+        if (!on || !r) {
+            point.classList.remove('is-on');
+            return;
+        }
+        const mx = Math.min(Math.max(r.left + r.width / 2, 18), innerWidth - 18), my = r.top + r.height / 2;
+        const up = layer.dataset.side === 'top';
+        const at = {
+            up: { x: mx, y: r.bottom + GAP, free: (up ? innerHeight : b.top) - r.bottom },
+            down: { x: mx, y: r.top - GAP, free: r.top - (up ? b.bottom : 0) },
+            left: { x: r.right + GAP, y: my, free: innerWidth - r.right },
+            right: { x: r.left - GAP, y: my, free: r.left },
+        };
+        const order = ([...(r.width < 40 && !(target === null || target === void 0 ? void 0 : target.closest('.ft-card, .num-t')) ? ['left', 'right'] : []), ...(up ? ['down', 'up'] : ['up', 'down']), 'left', 'right']);
+        const way = order.find((k) => at[k].free >= ARROW + GAP + 2) || order[0];
+        point.dataset.way = way;
+        if (!point.classList.contains('is-on')) {
+            point.style.transition = 'none';
+            point.style.transform = `translate(${b.left + b.width / 2}px, ${up ? b.bottom - 20 : b.top + 20}px)`;
+            void point.offsetWidth;
+            point.style.transition = '';
+            point.classList.add('is-on');
+        }
+        point.style.transform = `translate(${at[way].x}px, ${at[way].y}px)`;
     };
     requestAnimationFrame(place);
     const sit = (cls) => {
@@ -105,19 +143,54 @@ export function runLesson(root, o) {
         layer.dataset.long = step.long ? '1' : '';
         num.textContent = `шаг ${i + 1} из ${steps.length}`;
         line.style.transform = `scaleX(${(i + 1) / steps.length})`;
-        words.replaceChildren(el('b', 'learn-say', step.say));
-        if (step.more)
-            words.append(el('span', 'learn-more', step.more));
-        acts.replaceChildren();
-        if (!step.act)
-            acts.append(goldBtn('Дальше', () => next()));
+        tell(word(step.say), word(step.more), note);
+        note = '';
+        acts.replaceChildren(...(step.act ? [] : [further(() => next())]));
+    };
+    const tell = (say, more, own) => {
+        words.replaceChildren(...(own ? [el('span', 'learn-own', own)] : []), el('b', 'learn-say', say), ...(more ? [el('span', 'learn-more', more)] : []));
+    };
+    const further = (f) => softBtn('Дальше', f, 'learn-next');
+    let saidOf = '';
+    const written = () => {
+        var _a, _b;
+        const f = (target), v = (f === null || f === void 0 ? void 0 : f.value.trim()) || '';
+        const mine = !!v && v === pen.v;
+        if (mine && Date.now() - pen.at < (same(v, step.text) ? 400 : 900))
+            return false;
+        if (mine && same(v, step.text)) {
+            did.typed = v;
+            return true;
+        }
+        const no = mine ? (_b = (_a = step.ok) === null || _a === void 0 ? void 0 : _a.call(step, v)) !== null && _b !== void 0 ? _b : '' : '';
+        const key = mine ? `${v}|${no}` : '';
+        if (key === saidOf)
+            return false;
+        saidOf = key;
+        praised = mine && !no;
+        layer.dataset.act = praised ? 'read' : 'type';
+        layer.dataset.own = praised ? '1' : '';
+        if (praised) {
+            did.typed = v;
+            tell(`Получилось: вы вписали «${v.length > 28 ? `${v.slice(0, 27).trim()}…` : v}»`, word(step.won) || 'Предлагали другое, но важно само действие, и вы его уже сделали. Дальше пойдём с вашим.');
+            acts.replaceChildren(further(() => { did.typed = (f === null || f === void 0 ? void 0 : f.value.trim()) || v; next(); }));
+            sit('is-in');
+        }
+        else {
+            tell(word(step.say), no || word(step.more));
+            acts.replaceChildren();
+        }
+        return false;
     };
     async function begin() {
         var _a, _b, _c;
         const mine = ++run;
         tapped = false;
         live = false;
+        praised = false;
+        saidOf = '';
         layer.dataset.act = 'wait';
+        layer.dataset.own = '';
         bar.classList.remove('is-on');
         step = steps[i];
         let was = null;
@@ -129,6 +202,10 @@ export function runLesson(root, o) {
                 next();
                 return;
             }
+            if (k > 5 && already())
+                return;
+            if (k === LOST)
+                lost();
             if (!step.at)
                 break;
             target = find(step);
@@ -158,31 +235,41 @@ export function runLesson(root, o) {
             target = null;
             await wait(260);
         }
-        if (dead || mine !== run)
+        if (dead || mine !== run || already())
             return;
         live = true;
         paint();
         sit('is-in');
         bar.classList.add('is-on');
         while (!dead && mine === run) {
-            if (step.act && isDone()) {
+            if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) {
                 next();
                 return;
             }
             await wait(80);
         }
     }
-    const isDone = () => {
+    const already = () => {
         var _a;
-        if (step.done)
-            return step.done();
-        if (step.act === 'type')
-            return ((_a = (target)) === null || _a === void 0 ? void 0 : _a.value.trim().toLowerCase()) === (step.text || '').toLowerCase();
-        return tapped;
+        if (!step.act || !((_a = step.done) === null || _a === void 0 ? void 0 : _a.call(step)))
+            return false;
+        note = 'Это вы уже сделали сами.';
+        layer.dataset.ahead = `${i + 1}`;
+        next();
+        return true;
+    };
+    const lost = () => {
+        layer.dataset.side = 'bottom';
+        tell('Лист ушёл в сторону от урока', 'Такое бывает. Начните урок сначала: ваш собственный герой при этом не меняется.');
+        acts.replaceChildren(softBtn('К списку', () => finish()), goldBtn('Начать сначала', () => finish(lesson), 'learn-next'));
+        bar.classList.add('is-on');
     };
     function next() {
+        var _a;
         if (dead)
             return;
+        if (step.act === 'type')
+            (_a = (target)) === null || _a === void 0 ? void 0 : _a.blur();
         i += 1;
         if (i >= steps.length) {
             over();
@@ -191,6 +278,7 @@ export function runLesson(root, o) {
         begin();
     }
     const guard = (e) => {
+        var _a, _b;
         if (!e.isTrusted)
             return;
         const t = e.target instanceof Element ? e.target : null;
@@ -198,10 +286,15 @@ export function runLesson(root, o) {
             return;
         if (!live && (t === null || t === void 0 ? void 0 : t.closest('.r2-layer')))
             return;
-        const on = live && !!step.act && !!t && !!target && (target === t || target.contains(t));
+        const main = !!t && !!(target === null || target === void 0 ? void 0 : target.contains(t));
+        const own = live && !main && t ? (_a = step.or) === null || _a === void 0 ? void 0 : _a.call(step).find((x) => x.contains(t)) : undefined;
+        const on = live && !!step.act && (main || !!own);
         if (e.type === 'click') {
             if (on) {
                 tapped = true;
+                did.pick = own ? ((_b = step.name) === null || _b === void 0 ? void 0 : _b.call(step, own)) || nameOf(own) : step.or ? '' : did.pick;
+                if (own)
+                    note = `Вы выбрали своё: «${did.pick}». Так тоже верно.`;
                 return;
             }
             if (live && step.act && MOVES.has(step.act)) {
@@ -232,11 +325,24 @@ export function runLesson(root, o) {
             finish();
             return;
         }
+        if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            pen.at = 0;
+            return;
+        }
         if (!(e.target instanceof Element && (e.target.matches('input, textarea') || layer.contains(e.target)))) {
             e.stopImmediatePropagation();
         }
     };
     window.addEventListener('keydown', key, true);
+    const wrote = (e) => {
+        if (!e.isTrusted || !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement))
+            return;
+        pen.v = e.target.value.trim();
+        pen.at = Date.now();
+    };
+    window.addEventListener('input', wrote, true);
     function over() {
         run++;
         live = true;
@@ -250,7 +356,7 @@ export function runLesson(root, o) {
         acts.replaceChildren(softBtn('К списку', () => finish()));
         const nx = o.next;
         if (nx)
-            acts.append(goldBtn('Следующий урок', () => finish(nx)));
+            acts.append(goldBtn('Следующий урок', () => finish(nx), 'learn-next'));
         bar.classList.add('is-on', 'is-over');
         sit('is-in');
     }
@@ -260,6 +366,7 @@ export function runLesson(root, o) {
         for (const n of EV)
             window.removeEventListener(n, guard, { capture: true });
         window.removeEventListener('keydown', key, true);
+        window.removeEventListener('input', wrote, true);
         layer.remove();
         giveBack();
     }
@@ -268,8 +375,16 @@ export function runLesson(root, o) {
         o.onEnd(n);
     }
     begin();
-    return { stop, get target() { return target; } };
+    return { stop, get target() { return target; }, get others() { var _a; return live ? (((_a = step.or) === null || _a === void 0 ? void 0 : _a.call(step)) || []).filter((e) => e !== target && !(target === null || target === void 0 ? void 0 : target.contains(e))) : []; } };
 }
+const ARROW = 38, GAP = 5, LOST = 100;
+function arrow() {
+    const s = el('span', 'learn-arrow');
+    s.innerHTML = '<svg viewBox="-16 0 32 38" aria-hidden="true"><path d="M0 1.5 L13.5 17 H6 V36 H-6 V17 H-13.5 Z"/></svg>';
+    return s;
+}
+const same = (a, b) => a.toLowerCase() === (b || '').toLowerCase();
+const nameOf = (e) => wordsOf(e.querySelector('.ft-card-nm, .num-lt') || e).slice(0, 40);
 function putFirst(hero, keys, rules) {
     var _a;
     const f = fightPlaces(hero, derive(hero, rules), rules);

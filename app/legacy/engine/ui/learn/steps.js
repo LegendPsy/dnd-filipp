@@ -3,7 +3,10 @@
 import { q, has, tile, btnOf, shown, tab, wordsOf, x } from './find.js';
 export const tap = (say, at, more, o) => ({ say, at, act: 'tap', ...(more ? { more } : {}), ...o });
 export const read = (say, more, at, o) => ({ say, more, ...(at ? { at } : {}), ...o });
-export const type = (say, at, text, more) => ({ say, at, act: 'type', text, ...(more ? { more } : {}) });
+export const type = (say, at, text, more, ok, won) => ({ say, at, act: 'type', text, ok, ...(more ? { more } : {}), ...(won ? { won } : {}) });
+export const number = (a, b, big = `Для урока хватит числа до ${b}.`) => (v) => (!/^\d+$/.test(v) || Number(v) < a ? `Впишите целое число, от ${a}.` : Number(v) > b ? big : '');
+export const words = (v) => (v.length < 2 ? 'Впишите хотя бы одно слово.' : '');
+export const any = (sel) => () => [...document.querySelectorAll(sel)].filter(shown);
 export const shut = (say = 'Закройте окно') => tap(say, x);
 const left = () => !!q('.sheet.is-side-open'), right = () => !!q('.mg-layer.is-open');
 export const openLeft = (say, more) => ({ say, act: 'swipe', dir: 'right', done: left, side: 'bottom', wide: null, ...(more ? { more } : {}) });
@@ -19,4 +22,5 @@ export const result = (say, more) => read(say, more, RES);
 export const answer = (w, say, more) => tap(say, has('.r2-step', w), more);
 export const ready = (say = 'Нажмите «Готово»', more = '') => tap(say, '.r2-done', more, { done: () => !q('.r2-layer.is-open') });
 const slotTile = (n) => () => ([...document.querySelectorAll('.slot-tile')]).find((e) => shown(e) && wordsOf(e).startsWith(n + ' ')) || null;
-export const slot = (n, more = '') => tap(`Выберите ячейку ${n} круга`, slotTile(n), more);
+export const slot = (n, more = '') => tap(`Выберите ячейку ${n} круга`, slotTile(n), more, { or: any('.slot-tile'), name: (e) => `${roman(e)} круг` });
+export const roman = (e) => { var _a; return ((_a = wordsOf(e).match(/^[IVX]+/)) === null || _a === void 0 ? void 0 : _a[0]) || ''; };
