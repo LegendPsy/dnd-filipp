@@ -22,7 +22,7 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(\s
 
 const BASE = `skins/${SKINS[0]}/skin.css`;
 /** Рисунки и эффекты: их краски часть картинки, а не обложки кнопок. Новый файл сюда — только если он рисует картинку. */
-const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/(insp-fx|insp-star|moon-sign|level-sign|level-fx|res-icons|side-tabs)\.js|ui\/tabs\/(fight|elixir)\.js)/;
+const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/(insp-fx|level-fx|res-icons)\.js)/;
 
 test('в общих стилях нет вписанных цветов', () => {
   /** @type {string[]} */ const bad = [];
