@@ -1,9 +1,10 @@
 // Планшет и компьютер (engine/ui/wide.js, wide-mode.js; Алексей 2026-12-25).
 //  — «Бой» без прокрутки: на всех размерах четыре поля целиком на экране, в каждом есть плитки, плитка одного размера;
-//  — описание ложится на соседнюю страницу: лист виден, нажатая плитка обведена;
+//  — планшет: описание ложится на соседнюю страницу: лист виден, нажатая плитка обведена;
+//  — компьютер: обе шторки стоят по бокам на любой вкладке и не двигаются, описание не закрывает нажатую плитку;
 //  — компьютер: поиск с клавиатуры, Enter, Esc, цифры; вещь перетаскивается мышью и действие отменяется;
 //  — телефон боком остаётся телефоном; окно сузили — снова телефон, расширили — снова книга;
-//  — главная и создание героя двумя страницами; в справке нет слов о шторках и монетках.
+//  — главная и создание героя двумя страницами; в справке нет слов о жестах и монетках.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
@@ -104,6 +105,43 @@ test('планшет: описание на соседней странице, �
   await ctx.close();
 });
 
+test('компьютер: шторки всегда слева и справа, меняется только середина; описание не закрывает нажатую плитку', async () => {
+  for (const [w, h] of [[1280, 720], [1366, 800], [1920, 1080]]) {
+    const { ctx, page, errors } = await open('stand/sheet/?tab=fight&hero=wiz20', w, h);
+    await settled(page);
+    const at = () => page.evaluate(() => ['.side-layer', '.w-right', '.sheet-pane'].map((q) => { const r = /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect(); return [r.left, r.right].map(Math.round); }));
+    const first = await at();
+    const [left, right, mid] = first;
+    assert.ok(left[1] <= mid[0] + 1 && mid[1] <= right[0] + 1, `${w}: ${JSON.stringify(first)}`);
+    const tabs = await page.$$eval('.tabbar .tab', (els) => els.filter((e) => !(/** @type {HTMLElement} */ (e).hidden)).map((e) => /** @type {HTMLElement} */ (e).dataset.tab));
+    for (const id of tabs) {
+      await page.click(`.tab[data-tab="${id}"]:not(.is-on), .tab.is-on[data-tab="${id}"]`);
+      await page.waitForTimeout(250);
+      const now = await at();
+      assert.deepEqual(now.slice(0, 2), first.slice(0, 2), `${w}, ${id}: шторки на месте`);
+      assert.ok(await page.locator('.w-right .w-magic .ft-card').first().isVisible(), `${w}, ${id}: справа умения`);
+      assert.ok(await page.locator('.side-layer .side').isVisible(), `${w}, ${id}: слева броски`);
+    }
+    await page.click('.tab[data-tab="fight"]');
+    const cards = page.locator('.sheet-pane .ft-card');
+    for (let i = 0; i < Math.min(await cards.count(), 6); i++) {
+      const tile = /** @type {any} */ (await cards.nth(i).boundingBox());
+      await cards.nth(i).click();
+      await page.waitForSelector('.drawer.is-in');
+      await page.waitForTimeout(400);
+      const d = /** @type {any} */ (await page.locator('.drawer.is-in').last().boundingBox());
+      const over = Math.min(d.x + d.width, tile.x + tile.width) - Math.max(d.x, tile.x) > 2 && Math.min(d.y + d.height, tile.y + tile.height) - Math.max(d.y, tile.y) > 2;
+      // в окне ниже 800 точек, если не входит ни сверху, ни снизу, ни сбоку, карточка встаёт свободно, как на телефоне
+      assert.ok(!over || h < 800, `${w}, плитка ${i}: описание лежит поверх неё`);
+      assert.ok(d.x >= left[1] - 2 && d.x + d.width <= right[0] + 2, `${w}, плитка ${i}: описание вышло на шторку`);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('.drawer-layer', { state: 'hidden' });
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  }
+});
+
 test('компьютер: печать ищет, Enter открывает, Esc закрывает по шагу, цифры открывают вкладки', async () => {
   const { ctx, page, errors } = await open('stand/sheet/?tab=fight&hero=druid', 1440, 900);
   await settled(page);
@@ -113,19 +151,19 @@ test('компьютер: печать ищет, Enter открывает, Esc �
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch });
     await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
   }
-  await page.waitForSelector('.fight.is-find .w-found .ft-card');
+  await page.waitForSelector('.w-right.is-find .w-found .ft-card');
   assert.match(String(await page.textContent('.w-found')), /Огненные ладони/);
   await page.keyboard.press('Enter');
   await page.waitForSelector('.drawer-layer.is-open');
   await page.keyboard.press('Escape');
   await page.waitForSelector('.drawer-layer', { state: 'hidden' });
-  assert.equal(await page.locator('.fight.is-find').count(), 1, 'первый Esc закрывает только описание');
+  assert.equal(await page.locator('.w-right.is-find').count(), 1, 'первый Esc закрывает только описание');
   await page.keyboard.press('Escape');
-  assert.equal(await page.locator('.fight.is-find').count(), 0);
+  assert.equal(await page.locator('.w-right.is-find').count(), 0);
   await page.evaluate(() => /** @type {HTMLElement | null} */ (document.activeElement)?.blur());
   await page.keyboard.press('3');
-  assert.equal(await page.getAttribute('.sheet', 'data-tab'), 'magic');
-  assert.ok(await page.locator('.w-magic .ft-card').count() > 5);
+  assert.notEqual(await page.getAttribute('.sheet', 'data-tab'), 'fight');
+  assert.ok(await page.locator('.w-right .w-magic .ft-card').count() > 5);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -158,8 +196,15 @@ test('телефон боком остаётся телефоном; окно м
   assert.equal(await page.getAttribute('.sheet', 'data-wide'), null);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForSelector('.sheet[data-wide="desk"]');
+  assert.equal(await page.isVisible('.tab[data-tab="magic"]'), false, 'на компьютере «Умения» всегда справа, вкладки нет');
+  await page.waitForSelector('.w-right .w-magic .ft-card');
+  await page.setViewportSize({ width: 1180, height: 820 });
+  await page.waitForSelector('.sheet[data-wide="land"]');
   await page.click('.tab[data-tab="magic"]');
-  await page.waitForSelector('.w-magic .ft-card');
+  await page.waitForSelector('.sheet-pane .ft-card');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForSelector('.sheet[data-wide="desk"]');
+  assert.notEqual(await page.getAttribute('.sheet', 'data-tab'), 'magic', 'с планшетных «Умений» компьютер уходит на свою вкладку');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForSelector('.sheet:not([data-wide])');
   assert.equal(await page.isVisible('.tab[data-tab="magic"]'), false, 'на телефоне «Умения» — правая шторка');
@@ -215,7 +260,7 @@ test('справка на широком экране говорит о том, 
   });
   assert.ok(text.length >= 7);
   for (const t of text) {
-    assert.doesNotMatch(t, /шторк|проведите|внизу ещё раз|перевернётся, как/, t.slice(0, 40));
+    assert.doesNotMatch(t, /проведите|соседн|внизу ещё раз|перевернётся, как/, t.slice(0, 40));
     assert.match(t, /Клавиши и мышь/);
   }
   assert.deepEqual(errors, []);

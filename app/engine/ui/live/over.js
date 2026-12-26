@@ -108,8 +108,7 @@ export const laidOff = {
 export const actOff = {
   id: 'over.act',
   when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
-  // в правой колонке выветривается одна кончившаяся запись, а не вся колонка
-  pre: ({ app }, d) => { const n = seen(app, '.ft-now') || seen(app, `.w-hand .nw [data-now="act:${CSS.escape(d.id)}"]`) || nowRow(app), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
+  pre: ({ app }, d) => { const n = nowRow(app), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
   post: ({ app, a, b }, d, was) => {
     const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
     return { drop: h.drop, go: () => {

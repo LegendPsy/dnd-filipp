@@ -139,6 +139,11 @@ export const wildHero = (n = 6) => hero('f-wild', 'Варвар', [15, 14, 13, 8
 /** Бард Коллегии шёпотов. @returns {any} */
 export const shadeHero = (n = 6) => hero('f-shade', 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, 'whispers', 2), { hp: { cur: 40, temp: 0 } },
   [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);
+/** Повелитель зверей 5 уровня: обычный спутник PHB или первичный из «Котла Таши». @returns {any} */
+export const beastHero = (primal = false) => hero('f-beast', 'Следопыт', [10, 15, 13, 8, 14, 12], asi(lv('ranger', 5, 'beast-master', 2), { 4: { dex: 2 } },
+  { 'ranger-favored-enemy-pick': ['favored-enemy'], 'ranger-explorer-pick': ['natural-explorer'], 'ranger-skills': ['survival', 'nature', 'perception'] })
+  .map((x, i) => (i === 2 ? { ...x, picks: { 'beast-master-companion-pick': [primal ? 'primal-companion' : 'rangers-companion'] } } : x)),
+  { hp: { cur: 40, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
 /** Бард любой коллегии: на нём сцены, материалы и броски части 3.5. @param {number} n @param {string} sub */
 export const bardHero = (n, sub) => hero(`f-bard-${sub}`, 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, sub, 2), { hp: { cur: 40, temp: 0 } },
   [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);

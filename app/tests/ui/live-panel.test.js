@@ -7,6 +7,8 @@ import { launch } from '../helpers/browser.js';
 import { openAt } from '../helpers/live.js';
 import { ART20 } from '../../samples/art20.js';
 import { elementHero } from '../helpers/feature-heroes.js';
+import { SORC5 } from '../../samples/sorc5.js';
+import { knows } from '../helpers/live-part.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -102,12 +104,12 @@ test('счётчик под пальцем: минус и плюс подряд,
   await ctx.close();
 });
 
-// ШИРОКИЙ ЭКРАН НАСТОЯЩИМИ НАЖАТИЯМИ (Алексей 2026-12-26: «слишком много где не работает версия на компе»). Колонка бросков там
-// открыта всегда, и событие со страницы «Умения» искали в ней: плитка молчала. Команды ядра этого не видят, нажатие видит.
+// ШИРОКИЙ ЭКРАН НАСТОЯЩИМИ НАЖАТИЯМИ (Алексей 2026-12-26: «слишком много где не работает версия на компе»). Шторки там стоят
+// по бокам всегда (на планшете правая лежит страницей «Умения»), и событие искали не в той: плитка молчала. В середине открыты «Вещи»: нажатой плитки на листе нет. Команды ядра этого не видят, нажатие видит.
 /** @type {[string, {width: number, height: number}][]} */
 const WIDE = [['land', { width: 1180, height: 820 }], ['desk', { width: 1366, height: 800 }], ['desk', { width: 1920, height: 1080 }]];
-for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}: нажатая плитка играет сама и на «Умениях», и в колонке бросков, и на «Бое»`, async () => {
-  const { ctx, page, errors } = await openAt(browser, server, ART20, 'magic', { viewport, isMobile: false, hasTouch: false });
+for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}: нажатая плитка играет сама и в правой шторке, и в левой, и на «Бое»`, async () => {
+  const { ctx, page, errors } = await openAt(browser, server, ART20, mode === 'desk' ? 'gear' : 'magic', { viewport, isMobile: false, hasTouch: false });
   await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
   /** Рисунок взялся у нажатой плитки и убрал за собой. @param {string} q @param {string[]} keys @param {string} kind '' — играет сам лист */
   const live = async (q, keys, kind) => {
@@ -121,13 +123,31 @@ for (const [mode, viewport] of WIDE) test(`${viewport.width}×${viewport.height}
   };
   await live('.mg-layer .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], 'act');
   await live('.side-layer .ft-card[data-act="lucky-pre"]', ['Включить'], 'wait');
-  // после колонки снова «Умения»: приложение помнит последнее нажатие, а не первую открытую шторку
+  // после левой снова правая: приложение помнит последнее нажатие, а не первую открытую шторку
   await live('.mg-layer .ft-card[data-spell="web"]', ['Использовать', 'II круг'], 'hold');
   // выбор внутри окна (какая стихия) тоже плитка, но нажали не её
   await live('.mg-layer .ft-card[data-spell="absorb-elements"]', ['Использовать', 'I круг', 'Кислота'], 'act');
   await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
   await page.waitForTimeout(500);
   await live('.sheet-pane .ft-card[data-spell="shield"]', ['Использовать', 'I круг'], '');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('компьютер, открыты «Вещи»: заклинание с броском и концентрацией из правой шторки доигрывает в своей плитке', async () => {
+  const { ctx, page, errors } = await openAt(browser, server, knows(() => SORC5, 0, 'sorcerer-spells', ['witch-bolt', 'shield'])(), 'gear&roll=auto', { viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false });
+  await page.waitForSelector('.sheet[data-wide="desk"]');
+  const tile = page.locator('.mg-layer .ft-card[data-spell="witch-bolt"]:visible').first();
+  await tile.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+  await tile.click();
+  // «Бросаю сам» выключен, кубики бросает приложение: сколько будет шагов (попал, крит), решают они
+  const fx = page.locator('.live-fx.is-panel'), next = page.locator('button:visible').filter({ hasText: /^(Бросить|Попал|Готово)/ }).last();
+  const said = page.locator('.drawer.is-in').filter({ hasText: 'Назовите урон' });
+  for (let i = 0; i < 20 && !await said.count(); i++) { await page.waitForTimeout(400); if (await next.count()) await next.click({ timeout: 1500 }).catch(() => {}); }
+  await page.locator('.drawer.is-in .drawer-close').click();
+  // бросок кончился, и только теперь дуга: строки «Действует» на «Вещах» нет
+  await fx.waitFor({ state: 'attached', timeout: 8000 });
+  await over(page);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

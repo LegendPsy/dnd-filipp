@@ -44,6 +44,7 @@ import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
 import { addedTo } from './live/deed.js';
+import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
@@ -89,7 +90,7 @@ import { wide } from './wide-mode.js';
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
- * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок, запомнить сделанное; внутри урока его нет
+ * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
  * @property {import('./tabs/top.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
@@ -126,7 +127,7 @@ export const TABS = [
   { id: 'char', n: 'Персонаж', icon: 'tab-char', mount: mountCharacter2, top: (ctx) => ({ ...helpTop('char')(ctx), plus: true }) },
   { id: 'talk', n: 'Отыгрыш', icon: 'tab-talk', mount: mountTalk2, top: helpTop('talk'), back: 'char' },
   { id: 'fight', n: 'Бой', icon: 'tab-fight', mount: mountFight, top: fightTop },
-  // «Умения» — правая шторка телефона, лежащая вкладкой: только на планшете и компьютере (Алексей 2026-12-25)
+  // «Умения» — правая шторка телефона, лежащая вкладкой: только на планшете (Алексей 2026-12-25); на компьютере шторка всегда справа
   { id: 'magic', n: 'Умения', icon: 'tab-magic', mount: (/** @type {HTMLElement} */ pane, /** @type {any} */ ctx) => ctx.magicTab(pane), top: helpTop('magic'), wide: true },
   { id: 'field', n: 'Поле боя', icon: 'tab-field', mount: mountField, fight: true, archived: true },
   { id: 'bag', n: 'Предметы', icon: 'tab-bag', mount: things('bag', mountBag2), top: helpTop('bag') },
@@ -538,7 +539,6 @@ export function mountSheet(root, opts) {
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
         glass.take(j.hero, cmd.t === 'undo');
-        opts.learn?.did(cmd);
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
@@ -636,7 +636,7 @@ export function mountSheet(root, opts) {
     levelKeep: (entry) => levelNow().keep(entry),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
-    openMagic: () => { if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
+    openMagic: () => { if (wide() === 'desk') magicNow().find('spells'); else if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
     // «Выйти в начальное меню» из шторки «Настройки» (шестерёнка на портрете): в приложении копия уходит на сервер,
     // на стенде просто главная приложения
     save: opts.save,
@@ -684,7 +684,6 @@ export function mountSheet(root, opts) {
       if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
       for (const cmd of cmds) {
         live.did(cmd);
-        opts.learn?.did(cmd);
         panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
       }
       party.touch();
@@ -727,9 +726,12 @@ export function mountSheet(root, opts) {
     refresh: () => magic2?.refresh(),
   };
   /** @type {any} */ (ctx).magicTab = (/** @type {HTMLElement} */ pane) => {
-    const host = document.createElement('div');
-    host.className = 'w-magic';
-    pane.append(host);
+    let host = pane;
+    if (!pane.matches('.w-magic')) {
+      host = document.createElement('div');
+      host.className = 'w-magic';
+      pane.append(host);
+    }
     magicNow().dock(host);
   };
   // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
@@ -741,7 +743,7 @@ export function mountSheet(root, opts) {
   mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
 
   /** Видна ли вкладка: по бою, архиву и призванным. @param {any} t @param {boolean} inFight */
-  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || !!wide())
+  const shownTab = (t, inFight) => (!t.archived || !!opts.archive) && (inFight || !t.fight) && (!t.wide || (!!wide() && wide() !== 'desk'))
     && (!t.sum || (j.hero.state?.sum?.length ?? 0) > 0 || (ctx.sheet?.acts || []).some((/** @type {any} */ a) => a.id === 'drake-companion'));
 
   /** Какая вкладка будет открыта (до перерисовки): ушедшая из-за боя сменяется «Боем». */
@@ -767,9 +769,12 @@ export function mountSheet(root, opts) {
     panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
-    big: (a, b, cmd) => {
-      const e = !side.isOpen && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && !['ties.focus', 'tile.deed', 'events.soul'].includes(e.id);
+    big: (a, b, cmd, host) => {
+      const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
+      // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
+      // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
+      const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -800,7 +805,7 @@ export function mountSheet(root, opts) {
     if (!shown(TABS.find((x) => x.id === tab))) tab = 'fight';
     if (wide()) tab = slotOf(tab); else pages.off();
     // лист «Умений» со вкладки снимается до перерисовки: вкладка положит его заново
-    magic2?.dock(null);
+    if (wide() !== 'desk') magic2?.dock(null);
     const seen = TABS.filter(shown).map((t) => t.id).join();
     // в бою вкладка «Бой» ровно горит красным и подписана «В бою», без мигания
     tabBtns.fight.classList.toggle('is-war', inFight);

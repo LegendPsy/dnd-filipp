@@ -3,7 +3,7 @@
    поднимает их над общими правилами листа и облика. */
 
 /* безопасные поля телефона числами (cards.js safeOf) */
-html:root .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: var(--safe-t, 0px) 0 var(--safe-b, 0px); }
+html:root .card-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding: calc(var(--safe-t, 0px) + var(--learn-t, 0px)) 0 calc(var(--safe-b, 0px) + var(--learn-b, 0px)); }
 
 /* УХОД (Алексей 2026-12-23: «как будто бы она сверху начинает закрываться и снизу начинает закрываться. И в центре себя
    просто раз и закончилось схлопывание… такое сделай исчезновение этих всех карточек, подсказок, вот этого всего»).
@@ -59,6 +59,8 @@ html:root .drawer, html:root .dghost {
    Обрезка идёт ровно по краю у плитки (карточка выходит из-под него), с остальных сторон тень карточки цела. */
 html:root .drawer[data-side='up']:not(.is-in) { transform: translateY(100%); clip-path: inset(-60px -60px 100% -60px); }
 html:root .drawer[data-side='down']:not(.is-in) { transform: translateY(-100%); clip-path: inset(100% -60px -60px -60px); }
+html:root .drawer[data-side='right']:not(.is-in) { transform: translateX(-100%); clip-path: inset(-60px -60px -60px 100%); }
+html:root .drawer[data-side='left']:not(.is-in) { transform: translateX(100%); clip-path: inset(-60px 100% -60px -60px); }
 /* свободная (поверх плитки или посередине): вырастает от места нажатия */
 html:root .drawer[data-side='free']:not(.is-in),
 html:root .drawer:not([data-side]):not(.is-in) { transform: scale(.94); opacity: 0; }
@@ -67,6 +69,8 @@ html:root .drawer.is-in {
   transition: clip-path .24s cubic-bezier(.2, .8, .25, 1), transform .24s cubic-bezier(.2, .8, .25, 1), opacity .14s linear;
 }
 html:root .drawer.is-in[data-side='up'] { clip-path: inset(-60px -60px 0 -60px); }
+html:root .drawer.is-in[data-side='right'] { clip-path: inset(-60px -60px -60px 0); }
+html:root .drawer.is-in[data-side='left'] { clip-path: inset(-60px 0 -60px -60px); }
 html:root .drawer.is-in[data-side='down'] { clip-path: inset(0 -60px -60px -60px); }
 /* уходит сама карточка (.drawer без .is-in, с .is-out; drawer.js drop): стоит на месте, края смыкаются к середине.
    Обрезка под движением та же, что у раскрытой карточки: от неё створки и трогаются. */

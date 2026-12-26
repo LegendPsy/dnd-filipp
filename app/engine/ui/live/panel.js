@@ -21,7 +21,7 @@
 //  4. ДЕЙСТВУЕТ. Тот же путь знака, а от удара плитка отвечает по-своему (panel-own.js).
 //  5. ПЛАТА. Действие без следа: знак входит в плитку, она сжимается и выпускает силу вверх, в дело.
 
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
 import { PART_WAYS } from './parts/index.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
@@ -40,29 +40,38 @@ const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act 
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
 export const counts = (cmd, rules) => {
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
-  return !!s && !!(s.roll || s.thp || goesOn(s));
+  // малое желание бросает, сколько отдыхов ждать
+  return !!s && !!(s.roll || s.thp || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
 const goesOn = (s) => !!(s.check || s.grant);
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. @param {any} cmd @param {any} rules @param {Face} b */
 export const waits = (cmd, rules, b) => cmd?.t === 'use' && !!PART_WAYS[cmd.act] && goesOn(rules.acts.get(cmd.act)?.a || {}) && acts(b).some((x) => x.id === cmd.act);
+/** Какие умения дело открывает, пока действует. @param {any} x */
+const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
+/** Умение, которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
+const giver = (host, rules, id) => { for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k; return ''; };
 /** Чья плитка играет: своя; пропала вместе с делом (рассказанную историю второй раз не рассказать) — умения, которое его дало; вытеснена тем,
  * что дело открыло (дубль на «Историях с того света» открывает все двенадцать) — первая из открытых.
  * @param {HTMLElement} host @param {any} rules @param {string} id @param {string} [own] плитка запаса, если нажали её @returns {string} */
 export const standIn = (host, rules, id, own = id) => {
   if (tileFor(host, own)) return own;
-  const gives = (/** @type {any} */ x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
-  for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k;
-  return gives(rules?.acts?.get(id)).find((k) => tileFor(host, k)) || own;
+  return giver(host, rules, id) || gives(rules?.acts?.get(id)).find((k) => tileFor(host, k)) || own;
 };
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
 const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
 
+/** Дело со своей сценой сделано, и делать его больше нечем: плитка ушла отовсюду. @param {Face} b @param {any} cmd */
+export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
+
+/** Что выбрали, когда начали держать (очаровать или испугать). @param {Face} f @param {string} id */
+export const held = (f, id) => acts(f).find((x) => x.id === id)?.opts;
+
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
 export function deedOf(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
-  if (now && now !== was) return { kind: 'hold', id: now, from: was };
+  if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
   if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
@@ -77,6 +86,9 @@ export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].ma
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
 /** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
 export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+
+/** Плитка видна, но край шторки её срезал. @param {HTMLElement} host @param {HTMLElement} n */
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
 
 /**
  * Копия детали на слое сцены: летит сама вещь, а не рисунок похожей. Плитка одета стилями своего места, поэтому с неё
@@ -139,7 +151,9 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
   const home = () => seat?.n() || tile, sign = () => (seat ? /** @type {HTMLElement | null} */ (seat.n()?.querySelector(seat.sign) || null) : markOf(tile) || has);
   const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
   const cards = !scene ? [] : seat ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
-  const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+  const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
+  if (w) w.opts = d.opts;
+  const play = scene && w ? scene(w) : null;
   const wait = play ? play.ms - 60 : 0;
   const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
   const fly = pip && twin(S, pip);
@@ -282,17 +296,17 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
+ * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any, host: HTMLElement) => boolean, rules?: any, wide?: () => boolean}} o
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** @type {{d: Deed, cmd: any, on: boolean, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** late — ждёт окна броска, on — уже играет. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
   // плитки окон (выбор стихии, облика, цели) не в счёт: это тот же шаг дела, а нажали его раньше
   const PAGE = '.sheet-pane, .side-layer, .mg-layer';
-  /** Шторка нажатой плитки: на странице «Умения» широкого экрана рядом открыты обе. @type {HTMLElement | null} */
+  /** Шторка нажатой плитки: на компьютере по бокам стоят обе. @type {HTMLElement | null} */
   let mine = null;
   const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
   app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
@@ -305,16 +319,27 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
       if (cur && !cur.on && busy() && cmd.t !== 'use' && waits(cur.cmd, rules, b)) { cur.h?.drop(); cur.h = null; return; }
+      // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
+      if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
       end();
       const host = panel();
-      if (!host || !can() || (dice && !counts(cmd, rules)) || a.hero === b.hero) return;
+      if (!host || !can() || a.hero === b.hero) return;
       const d = deedOf(a, b, cmd);
       if (!d) return;
+      // бросок играет в своём окне. Начали держать с броском: знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
+      const late = dice && !counts(cmd, rules);
+      if (late && !(d.kind === 'hold' && wide?.() && !nowRow(app))) return;
       const own = named(host, d, a, b, cmd);
-      if (!own || big(a, b, cmd)) return;
+      if (!own || big(a, b, cmd, host)) return;
+      // дело с одним нажатием (преимущество после «Энтропийной защиты») уводит и свою плитку: играет плитка умения, которое его дало, а нет
+      // её здесь — строка «Действует» на листе
+      if (gone(b, cmd) && !giver(host, rules, cmd.act) && nowRow(app)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
-      if (wide?.() && (!inside || !inView(host, own))) return;
-      const me = cur = { d, cmd, on: /** @type {boolean} */ (false), host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      if (wide?.() && !inside) return;
+      // нажали плитку, срезанную краем: выехала целиком, на ней и играть
+      if (inside && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
+      if (wide?.() && !inView(host, own)) return;
+      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {

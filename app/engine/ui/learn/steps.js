@@ -11,7 +11,8 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './
  * БЫЛО И СТАЛО (Алексей 2026-12-26: «нужно заранее указать, как было, чтобы потом указать, как стало»). Шаг говорит об одном месте, и стрелка
  * стоит на нём. Меняется число, ячейка или плитка — урок сначала показывает прежнее (read на том же месте), потом новое, по шагу на каждое.
  * long — перед тем как тащить, палец задерживают. done — чем шаг кончается, если не самим нажатием; skip — шаг сейчас не нужен;
- * wide — чем заменить шаг на планшете и компьютере, где шторок нет (null — ничем).
+ * wide — чем заменить шаг на планшете и компьютере, где шторок нет (null — ничем); desk — то же для компьютера, если там
+ * не так, как на планшете: обе шторки стоят по бокам, открывать нечего.
  *
  * СВОЙ ПУТЬ (Алексей 2026-12-26: «если хочешь, чтобы человек научился вписывать, то ура, он уже вписал, просто подкрепи»).
  * Урок учит действию, а не слову: предложенное годится, но своё годится тоже.
@@ -22,7 +23,7 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './
  * @typedef {{ typed: string, pick: string }} Did typed — последнее вписанное, pick — выбрано вместо предложенного (пусто — предложенное)
  * @typedef {string | ((did: Did) => string)} Say
  * @typedef {string | ((did: Did) => Element | null)} Where
- * @typedef {{ say: Say, more?: Say, ok?: (v: string) => string, won?: Say, or?: () => Element[], name?: (e: Element) => string, at?: Where, sign?: Where, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: (did: Did) => boolean, side?: 'top'|'bottom', wide?: Step | null }} Step
+ * @typedef {{ say: Say, more?: Say, ok?: (v: string) => string, won?: Say, or?: () => Element[], name?: (e: Element) => string, at?: Where, sign?: Where, to?: Where, act?: 'tap'|'hold'|'drag'|'swipe'|'type', long?: boolean, dir?: 'right'|'left', text?: string, done?: () => boolean, skip?: (did: Did) => boolean, side?: 'top'|'bottom', wide?: Step | null, desk?: Step | null }} Step
  */
 /**
  * Урок. n — имя, s — о чём, can — что теперь умеет игрок (последняя строка урока); hero — класс пробного героя
@@ -30,9 +31,10 @@ import { q, has, tile, btnOf, shown, tab, wordsOf, now, col, SLOTS, x } from './
  * (грани → числа по порядку), чтобы слова урока совпали с экраном; use — команды ядра, по которым видно, что игрок этим
  * уже пользовался у себя (seen.js); party — учебная партия (none — её ещё нет, full — с друзьями), save — в «Настройках» есть
  * перенос на другой телефон; first — плитки, без которых урока нет: на «Бое» они стоят первыми, и на маленьком телефоне
- * тоже видны; on — где урок к месту: 'phone' телефон, 'hand' телефон и планшет, 'wide' планшет и компьютер, пусто — везде.
- * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, use?: string[], first?: string[], party?: string, save?: boolean, on?: 'phone'|'hand'|'wide' }} Lesson
- * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string }} Topic
+ * тоже видны; on — где урок к месту: 'phone' телефон, 'wide' планшет и компьютер, пусто — везде.
+ * @typedef {{ id: string, n: string, s: string, can: string, steps: Step[], hero?: string, set?: (h: any) => void, before?: any[], tab?: string, dice?: Record<number, number[]>, first?: string[], party?: string, save?: boolean, on?: 'phone'|'wide' }} Lesson
+ * Тема: cls — чей класс; door — за дверью какого класса открыта общая тема, чтобы после урока вернуться туда же.
+ * @typedef {{ id: string, n: string, s: string, lessons: Lesson[], cls?: string, door?: string }} Topic
  */
 
 /** «Как было» для строки «что на вас действует»: потом она заговорит. @type {Step} */
@@ -63,9 +65,9 @@ export const openLeft = (say, more) => ({ say, act: 'swipe', dir: 'right', done:
 /** @param {string} say @param {string} [more] @returns {Step} */
 export const shutLeft = (say, more) => ({ say, act: 'swipe', dir: 'left', done: () => !left(), wide: null, ...(more ? { more } : {}) });
 /** @param {string} say @param {string} [more] @returns {Step} */
-export const openRight = (say, more) => ({ say, act: 'swipe', dir: 'left', done: right, side: 'bottom', wide: { say: 'Откройте вкладку «Умения»', at: tab('Умения'), act: 'tap', ...(more ? { more } : {}) }, ...(more ? { more } : {}) });
+export const openRight = (say, more) => ({ say, act: 'swipe', dir: 'left', done: right, side: 'bottom', desk: null, wide: { say: 'Откройте вкладку «Умения»', at: tab('Умения'), act: 'tap', ...(more ? { more } : {}) }, ...(more ? { more } : {}) });
 /** @param {string} say @param {string} [more] @returns {Step} */
-export const shutRight = (say, more) => ({ say, act: 'swipe', dir: 'right', done: () => !right(), wide: { say: 'Вернитесь на «Бой»', at: tab('Бой'), act: 'tap' }, ...(more ? { more } : {}) });
+export const shutRight = (say, more) => ({ say, act: 'swipe', dir: 'right', done: () => !right(), desk: null, wide: { say: 'Вернитесь на «Бой»', at: tab('Бой'), act: 'tap' }, ...(more ? { more } : {}) });
 
 /** Зелёная кнопка открытой карточки. */
 export const USE = '.drawer.is-in .use-btn';

@@ -4,6 +4,7 @@
 import * as common from './common-rolls.js';
 import * as cantrips from './cantrips-rolls.js';
 import * as circle1 from './circle1-rolls.js';
+import * as warlock from './warlock-rolls.js';
 import * as surgeA from './surge-a-rolls.js';
 import * as bard from './bard-rolls.js';
 import * as rogue from './rogue-rolls.js';
@@ -15,6 +16,7 @@ export const PARTS = [
   common,
   cantrips,
   circle1,
+  warlock,
   surgeA,
   bard,
   rogue,
