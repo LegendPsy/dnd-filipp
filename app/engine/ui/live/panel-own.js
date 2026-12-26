@@ -36,7 +36,7 @@ import { WAYS } from './ways.js';
 import { PART_WAYS } from './parts/index.js';
 
 /** @typedef {import('./panel.js').Spot} Spot */
-/** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp}} At */
+/** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp, opts?: any}} At */
 /** @typedef {{still?: boolean, go: (a: At) => ((t: number) => boolean | void) | void}} Own still — толчок от удара делает сама */
 
 const near = (/** @type {At} */ { S, host, tile, p }, far = 120) => /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((n) => n !== tile && n.getClientRects().length).map((n) => ({ n, q: S.at(n) })).map((x) => ({ ...x, d: Math.hypot(x.q.x - p.x, x.q.y - p.y) })).filter((x) => x.d < far + p.w / 2);
@@ -45,9 +45,10 @@ const tilePath = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Spot} */
 const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < p.w) return [p.l + d, p.t]; d -= p.w; if (d < p.h) return [p.l + p.w, p.t + d]; d -= p.h; if (d < p.w) return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
 
 /** Сцена заклинания (holds/) без колец внимания: держать нечего. @param {At} a @param {import('./holds/world.js').Scene} make @param {number} ms */
-const scene = ({ S, host, tile, c }, make, ms) => {
+const scene = ({ S, host, tile, c, opts }, make, ms) => {
   const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
   const w = world(S, { view: own ? { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 } : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
+  w.opts = opts;
   start(w, make(w), S.now);
   return (/** @type {number} */ t) => t < ms;
 };

@@ -23,18 +23,22 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
+import { PART_WAYS } from './parts/index.js';
 import { sceneOf, world, start, ghosts } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
 /** @typedef {{hero: any, sheet: any}} Face */
-/** @typedef {{kind: 'hold'|'wait'|'act'|'pay'|'back', id: string, from?: string, pool?: string}} Deed что случилось и с какой плиткой (pool — под каким именем плитка стоит на самом деле: действие вещи или общий запас); from — откуда ушла концентрация */
+/** @typedef {{kind: 'hold'|'wait'|'act'|'pay'|'back', id: string, from?: string, pool?: string, opts?: any}} Deed что случилось и с какой плиткой (pool — под каким именем плитка стоит на самом деле: действие вещи или общий запас); from — откуда ушла концентрация */
 
 /** Где ячейки и запасы стоят сами: заголовок в шторке, ряд ячеек на листе. */
 const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act || []).filter((x) => x.src !== 'other');
 
+/** Кубики этого заклинания считают, скольких или сколько (сон, псевдожизнь), а не бьют: в окне броска у него рисунка нет, своя сцена играет
+ * на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
+export const counts = (cmd, rules) => { const s = cmd?.t === 'cast' && PART_WAYS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.roll || s.thp); };
 /** Запас, из которого взяли. @param {Face} a @param {Face} b */
 const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
 
@@ -43,7 +47,7 @@ export function deedOf(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
   if (now && now !== was) return { kind: 'hold', id: now, from: was };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
-  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id };
+  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: fresh.opts };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
   if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act };
@@ -202,7 +206,7 @@ function settle({ S, g, host, tile, h, d }) {
       if (!own?.still) { S.move(tile, [{ transform: 'rotate(-2.2deg) scale(.95, .9)' }, { transform: 'rotate(1deg) scale(1.015, 1.03)', offset: .45 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); jolt(S, host, c, tile, 7); }
       S.move(m, [{ scale: '1.5', filter: 'brightness(2)' }, { scale: '.86', offset: .4 }, { scale: '1', filter: 'none' }], { duration: 320, easing: 'ease-out' });
       if (from) for (let i = 0; i < 16; i++) { const f = rnd(-Math.PI, .4), s = rnd(50, 210); S.crumb(c.x, c.y, Math.cos(f) * s, Math.sin(f) * s, { ramp, r: rnd(.5, 1.3), life: rnd(.25, .5) }); }
-      more = own?.go({ S, g, host, tile, p: S.at(tile), c, ramp });
+      more = own?.go({ S, g, host, tile, p: S.at(tile), c, ramp, opts: d.opts });
     }
     const on = hit && more ? more(t - HIT) : false;
     return t < HIT + 340 || on !== false;
@@ -283,7 +287,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     take(a, b, cmd, dice) {
       end();
       const host = panel();
-      if (!host || !can() || dice || a.hero === b.hero) return;
+      if (!host || !can() || (dice && !counts(cmd, rules)) || a.hero === b.hero) return;
       const d = deedOf(a, b, cmd);
       if (!d) return;
       const own = named(host, d, a, b, cmd);

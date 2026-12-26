@@ -114,24 +114,28 @@ const EXTRA = 'бесплатная добавка, ничего не трати
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
   const ids = uniq([a.id, a.eff?.id]), h = a.hook || '', rolls = !!(list(a.dmg).length || a.hit !== undefined || a.atk), star = /^starry-form-/.test(a.id || '');
+  // без единого кубика (5 холодом, 1 хит от ягоды) окна броска нет: рисунок играет на плитке
+  const flat = (/** @type {any} */ x) => list(x).every((q) => !/d\d/.test(String(q?.d ?? q))), rollOr = (/** @type {any} */ x) => (flat(x) && tileNow(ids) === 'own' ? 'own' : rollNow(ids));
   // призвали, лечит, сняло состояние: событие играет само, но оно одно на все способы, свой способ рисуется у плитки
   if (a.summon) b.push(['summon', tileNow(ids) === 'own' || (a.conc && holdNow(ids) === 'own') ? 'own' : tileNow(ids)]);
   if (star || a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', star || liveOf(a.id) || h ? 'own' : 'common']);
   if (a.conc || a.eff?.conc) b.push(['hold', holdNow(ids)]);
   // заговор, который всегда бросает кубики, целиком играет в окне броска: на плитке второй раз не повторяется
   else if (spell && !a.lvl && rolls && !a.eff?.pick) { /* своего мига на плитке нет */ }
+  // попал, и на цели осталось: это видно в самом броске, плитка героя не включается
+  else if (spell && rolls && a.eff?.hit) { /* играет бросок */ }
   else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
   else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
-  if (rolls) b.push(['roll', rollNow(ids)]);
-  if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollNow(ids)]);
+  if (rolls) b.push(['roll', a.atk || a.hit !== undefined ? rollNow(ids) : rollOr(a.dmg)]);
+  if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
   if (a.thp) b.push(['temp', tileNow(ids)]);
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);
   // то, что умение делает не сразу: ранит в конце хода, лечит каждый ход, прибавляет хиты, пока держится
-  if (list(a.later?.dmg).length) b.push(['later', rollNow(ids)]);
+  if (list(a.later?.dmg).length) b.push(['later', rollOr(a.later.dmg)]);
   if (list(a.grant?.dmg).length && !rolls) b.push(['roll', rollNow(ids)]);
   if (a.later?.heal || a.eff?.turn?.heal || list(a.eff?.mods).some((m) => m.k === 'hp.max')) b.push(['heal', 'common']);
-  if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', 'common']);
+  if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);
   if (HOOK_RE.test(h) || a.redo || a.advReroll) b.push(['change', changeNow(a.id, 're')]);
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
   if (HOOK_LESS.test(h) || a.less) b.push(['less', 'none']);

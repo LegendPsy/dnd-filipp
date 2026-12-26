@@ -12,12 +12,14 @@
 // Одно имя в двух местах, рисунок взаймы или сцена без проверки: падает tests/ui/live-parts.test.js или проверка самой части.
 import * as first from '../holds/first.js';
 import * as cantrips from './cantrips.js';
+import * as circle1 from './circle1.js';
 
 /** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>}} ScenePart */
 /** @type {ScenePart[]} */
 export const PARTS = [
   first,
   cantrips,
+  circle1,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */

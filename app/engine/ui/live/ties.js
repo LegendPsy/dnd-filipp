@@ -17,6 +17,7 @@ const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 /** @type {import('./live.js').Effect} */
 export const focusOn = {
   id: 'ties.focus',
+  keep: true,
   when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
   pre: ({ app }) => oldParts(app, SPENT),
   post: ({ app, rules, cmds, tap }, { id }, was) => {
