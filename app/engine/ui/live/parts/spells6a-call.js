@@ -56,8 +56,10 @@ export const summonFiend = timed((w) => {
 
 /** Призыв феи: круг грибов вырос вокруг плитки, замкнулся, и в нём нитка света рисует того, кого позвали. Ушёл, и грибы рассыпались спорами. @type {Scene} */
 export const conjureFey = timed((w) => {
-  const { S, F, lo, hi, k, me, view: v } = w, N = 13, SHUT = 700, rx = Math.min(me.w * .5 + 20 * k, v.w * .47), ry = me.h * .5 + 24 * k, cx = clamp(me.x, v.l + rx + 4, v.l + v.w - rx - 4), cy = me.y + 4 * k, one = once();
+  const { S, F, lo, hi, k, me, view: v } = w, N = 13, SHUT = 700, one = once();
   const { V, L, END } = herd(w, called(w, 'dryad').slice(0, 1), { from: SHUT - 60, dt: 900, ramp: 'pink' }), GO = L[0].go;
+  // гость стоит посреди круга; у плитки с краю листа круг шире, чтобы и плитка осталась внутри
+  const wide = (/** @type {number} */ d) => Math.min(me.w * .5 + 20 * k + d, v.w * .47), rx = wide(Math.abs(L[0].Q.x - me.x) * .8), ry = me.h * .5 + 24 * k, cx = clamp(L[0].Q.x, v.l + rx + 16 * k, v.l + v.w - rx - 16 * k), cy = me.y + 4 * k;
   // грибы встают один за другим от нижнего края в обе стороны и сходятся наверху
   const ring1 = Array.from({ length: N }, (_, i) => { const u = i / N, a = Math.PI / 2 + u * TAU, far = Math.min(u, 1 - u) * 2; return { i, x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, h: (19 + 11 * hash(i + 3)) * k, T: 40 + far * 420, off: GO + 60 + far * 340, K: [0, 2, 1, 2, 0][i % 5], S: 1 + i % 3, front: Math.sin(a) > -.1 }; }).sort((a, b) => a.y - b.y);
   /** @type {(HTMLCanvasElement | null)[]} */ let pics = [];
