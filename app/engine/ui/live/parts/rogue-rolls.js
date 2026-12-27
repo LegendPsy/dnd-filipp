@@ -8,9 +8,9 @@
 //    столом и рассыпается.
 //  самонаводящиеся удары — пси-клинок пролетел мимо, развернулся по дуге и бьёт в тот же кубик с другой стороны: из удара вылетает кость.
 
-import { clamp, inn, mix, out, part, rnd } from '../kit.js';
+import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
-import { crack } from '../../roll-fx/draw.js';
+import { crack, limb } from '../../roll-fx/draw.js';
 import { at, ink, poly, TAU } from './bard-draw.js';
 import { locket, mindblade, wailer, wisp } from './rogue-draw.js';
 
@@ -68,19 +68,19 @@ export const FORMS = {
 
   'rogue-locket'(c) {
     const { S, from } = c, r = 24; let X0 = from.x, Y0 = from.y, broke = false, yell = false; carry(c, { trail: .35, hit: .4 });
-    rig(c, 1330, ({ t, dt, s, X, Y, R }) => {
+    rig(c, 2450, ({ t, dt, s, X, Y, R }) => {
       const g = S.hi; if (s < 0) { // летит сама безделушка, вертится, внутри бьётся
         const e = eta(c), q = e ? clamp(t / Math.max(1, t + e.ms)) : 1, p = e || { x: X, y: Y }; X0 = mix(from.x, p.x, q); Y0 = mix(from.y, p.y, q) - Math.sin(q * Math.PI) * 60; at(g, X0, Y0, t / 90, 1, 1, () => locket(g, r, 0, .5 + .4 * Math.sin(t / 40))); return;
       }
       if (!broke) { broke = true; S.hop(X0, Y0, 1.1); S.tray?.thud?.(.7); for (let i = 24; i--;) { const a = rnd(0, TAU), v = rnd(90, 420); S.shard(X0, Y0, Math.cos(a) * v, Math.sin(a) * v, rnd(2.4, 7), ['#d7deea', '#6d7689', '#ffffff'], { vz: rnd(180, 460), life: rnd(.5, .9) }); } S.light(S.lo, X0, Y0, 120, .5, '190, 240, 234'); }
-      // душа: виток вокруг кубиков, встала над ними, крикнула
-      const q = part(s, 0, 560), RR = clamp(R + 34, 66, 150), up = out(part(s, 520, 700), 2), gone = inn(part(s, 1010, 1320), 1.6), way = (/** @type {number} */ z) => { const u = clamp(z), a = -Math.PI / 2 + u * TAU * 1.25 + 2.2, k = out(Math.min(1, u * 2.4), 2) * (1 - .5 * part(u, .8, 1)); return /** @type {P} */ ([mix(X0, X + Math.cos(a) * RR, k), mix(Y0, Y + Math.sin(a) * RR * .62, k)]); };
-      if (q < 1) { wisp(g, Array.from({ length: 18 }, (_, i) => way(q - .34 * (1 - i / 17) * Math.min(1, q * 3))), 15, Math.min(1, q * 7), .3 + .4 * Math.abs(Math.sin(t / 60))); if (Math.random() < 40 * dt) { const [x, y] = way(q); S.spark(x, y, rnd(-50, 50), rnd(-60, 40), 'cold', { ...COLD, life: rnd(.25, .5), fall: 0 }); } }
-      if (up > 0 && gone < 1) { const [x, y] = way(1), cry = part(s, 640, 760) * (1 - part(s, 960, 1040)), z = mix(.7, 2.05, up) * (1 + .5 * gone), jx = cry * rnd(-2.6, 2.6); S.light(S.lo, X, Y - 40, 220, .34 * cry, '180, 236, 230'); at(g, mix(x, X, up) + jx, mix(y, Y - RR * .85, up), jx * .01, z, z, () => wailer(g, 31, cry, t, (1 - gone) * Math.min(1, up * 3)));
-        // крик виден дрожью воздуха: дуги расходятся от рта
-        if (cry > .2) for (let j = 0; j < 3; j++) { const u = ((s - 640) / 300 + j / 3) % 1; g.beginPath(); g.ellipse(X, Y - RR * .85 + 34, 50 + 210 * u, 34 + 150 * u, 0, .25, Math.PI - .25); g.strokeStyle = `rgba(222, 255, 249, ${.75 * (1 - u) * cry})`; g.lineWidth = 4.4 * (1 - u) + 1; g.lineCap = 'round'; g.stroke(); } }
-      if (!yell && s >= 700) { yell = true; bump(c, 26); S.hop(X, Y, 1.5); S.tray?.thud?.(1); for (let i = 40; i--;) { const a = rnd(0, TAU), v = rnd(140, 560); S.spark(X + Math.cos(a) * 20, Y + Math.sin(a) * 14, Math.cos(a) * v, Math.sin(a) * v * .8, 'cold', { ...COLD, life: rnd(.25, .65), fall: 0, r: rnd(.7, 2) }); } }
-      if (gone > 0 && Math.random() < 90 * dt) S.puff('fog', X + rnd(-50, 50), Y - RR * .7 + rnd(-40, 50), rnd(-40, 40), rnd(-70, 0), 8, rnd(18, 30), rnd(.3, .55), { a: .4 });
+      // душа — одна лента: вытянулась из обломков, обвила кубики, затянулась петлёй, и вся разом дрогнула от крика
+      const LOOP = 1150, CRY = 1250, HUSH = 1950, gone = inn(part(s, HUSH, HUSH + 480), 1.6), cry = part(s, CRY, CRY + 140) * (1 - part(s, HUSH - 200, HUSH)), RR = clamp(R + 34, 66, 150) * (1 - .16 * part(s, LOOP - 200, CRY) + .5 * out(part(s, CRY, CRY + 260), 2)), way = (/** @type {number} */ z) => { const a = -Math.PI / 2 + z * TAU * 1.35 + 2.2, k = out(Math.min(1, z * 2.6), 2), j = cry * 7 * Math.sin(z * 34 - s / 16); return /** @type {P} */ ([mix(X0, X + Math.cos(a) * (RR + j), k), mix(Y0, Y + Math.sin(a) * (RR + j) * .66 - gone * 90 * z, k)]); };
+      const head = both(part(s, 0, LOOP)), tail = .34 * (1 - part(s, LOOP - 300, LOOP)) * Math.min(1, head * 3) + .72 * both(part(s, LOOP - 300, LOOP));
+      if (gone < 1) { S.light(S.lo, X, Y, 220, .16 + .26 * cry, '180, 236, 230'); g.save(); g.globalAlpha = 1 - gone; const rib = Array.from({ length: 34 }, (_, i) => way(Math.max(0, head - tail * (1 - i / 33)))).reverse(), a = Math.min(1, s / 120) * (1 - gone); g.globalAlpha = a * .4; limb(g, rib, 46 + 16 * cry, ['rgba(90, 160, 168, .5)', 'rgba(150, 222, 216, .5)', 'rgba(0, 0, 0, 0)']); g.globalAlpha = a; limb(g, rib, 22 + 10 * cry, ['#5b98a4', '#dffbf6', '#17443f']); S.light(g, rib[0][0], rib[0][1], 26, .6 * a, '226, 255, 250'); g.restore(); if (Math.random() < 50 * dt) { const [x, y] = way(Math.max(0, head - Math.random() * tail)); S.spark(x, y, rnd(-50, 50), rnd(-60, 40), 'cold', { ...COLD, life: rnd(.3, .6), fall: 0 }); } }
+      // крик: воздух расходится кольцами от всей петли, кубики подбросило
+      if (cry > .05) for (let j = 0; j < 4; j++) { const u = ((s - CRY) / 620 + j / 4) % 1; if ((s - CRY) / 620 + j / 4 < 1 && j) continue; g.beginPath(); for (let i = 0; i <= 60; i++) { const b = i / 60 * TAU, r = RR + 20 + 200 * u + Math.sin(b * 9 + s / 40) * 5 * (1 - u); g.lineTo(X + Math.cos(b) * r, Y + Math.sin(b) * r * .7); } g.closePath(); g.strokeStyle = `rgba(222, 255, 249, ${.7 * (1 - u) * cry})`; g.lineWidth = 4.4 * (1 - u) + 1; g.stroke(); }
+      if (!yell && s >= CRY) { yell = true; bump(c, 26); S.hop(X, Y, 1.5); S.tray?.thud?.(1); for (let i = 44; i--;) { const a = rnd(0, TAU), v = rnd(140, 560); S.spark(X + Math.cos(a) * RR, Y + Math.sin(a) * RR * .66, Math.cos(a) * v, Math.sin(a) * v * .8, 'cold', { ...COLD, life: rnd(.3, .75), fall: 0, r: rnd(.7, 2) }); } }
+      if (gone > 0 && Math.random() < 90 * dt) { const [x, y] = way(Math.random()); S.puff('fog', x, y, rnd(-40, 40), rnd(-70, 0), 8, rnd(18, 30), rnd(.3, .55), { a: .4 }); }
     });
   },
 };

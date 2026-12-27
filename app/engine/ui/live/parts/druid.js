@@ -36,10 +36,12 @@
 
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
-import { coat, foe, some } from '../holds/first.js';
+import { foe, some } from '../holds/first.js';
 import { card, other } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { at, bear, bearPaw, beast, bough, creature, flame, hash, hawkFly, hawkSit, ink, myco, poly, pop, print, puffball, shag, shroom, sprout, TAU, thread, unicorn, wildfire } from './druid-draw.js';
+import { bearSpirit, faithfulPack, hawkHelp, hawkSpirit, unicornSpirit } from './beasts1.js';
+import { visit } from './trace.js';
+import { at, bough, creature, flame, hash, ink, poly, pop, print, puffball, shroom, sprout, TAU, thread, wildfire } from './druid-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -180,130 +182,10 @@ export const pathOther = timed((w) => {
 
 // ── КРУГ ПАСТУХА ──
 
-/** @type {Way} */
-export const totemBear = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, s = above(w, 138 * k), RISE = [90, 420], ROAR = [430, 700], SLAM = 800, SINK = [1190, 1520], pr = 21 * k, pads = [-1, 1].map((m) => ({ m, x: me.x + m * (me.w * .5 + pr * .55) })), kin = near(w, 260 * k).slice(0, 7), do1 = once();
-  return { ms: 1560, begin() {
-    ride(w, me.el, 60, SINK[1], (t) => { const q = swell(t, 60, 300, 1200, SINK[1]), hit = Math.sin(part(t, SLAM, SLAM + 170) * Math.PI); return { transform: `translateY(${(5 * hit).toFixed(1)}px) scale(${(1 + .02 * q).toFixed(3)}, ${(1 - .1 * hit).toFixed(3)})`, filter: `brightness(${(1 + .15 * q).toFixed(2)})` }; }, 34);
-    // от рыка соседи дрожат, от лап подпрыгивают
-    for (const { p, d } of kin) { S.move(p.el, Array.from({ length: 9 }, (_, i) => ({ transform: i % 8 ? `translate(${(i % 2 ? 1 : -1) * 220 / (90 + d) * k}px, 0)` : 'none' })), { delay: ROAR[0] + d * .25, duration: 260, easing: 'linear' }); S.move(p.el, [{ transform: 'none' }, { transform: `translateY(${(-1900 / (100 + d) * k).toFixed(1)}px) rotate(${p.x < me.x ? -2 : 2}deg)`, offset: .35, easing: 'ease-in' }, { transform: 'translateY(2px)', offset: .75 }, { transform: 'none' }], { delay: SLAM + d * .3, duration: 300, easing: 'ease-out' }); }
-  }, step(t) {
-    const up = pop(over(t, RISE)) * (1 - inn(over(t, SINK), 1.6)), roar = swell(t, ROAR[0], ROAR[0] + 70, ROAR[1] - 60, ROAR[1] + 40), drop = part(t, 700, SLAM);
-    if (up > .01) {
-      F.light(lo, me.x, me.t, s * 1.15, .3 * up, '255, 206, 130');
-      behind(w, g, [me], () => { g.beginPath(); g.rect(me.x - s * 2, me.t - s * 2, s * 4, s * 2 + me.h * .5); g.clip(); at(g, me.x + (roar ? Math.sin(t / 13) * 1.6 * k : 0), me.t + s * 1.12 * (1 - up) + s * .16, 0, 1, 1, () => bear(g, s, roar, Math.sin(t / 210) * .05 - roar * .08, t)); });
-    }
-    if (roar > .3 && often(.5)) F.puff('dust', me.x + rnd(-20, 20) * k, me.t - s * .3, rnd(-130, 130), rnd(10, 90), 5 * k, rnd(14, 24) * k, rnd(.25, .4), { a: .4 });
-    // лапы: поднялись по бокам, упали, лежат, ушли
-    const lift = both(part(t, 440, 640)), away = both(over(t, SINK)); if (t > 440 && away < 1) for (const p of pads) { const y = me.t - 30 * k - 62 * k * lift * (1 - inn(drop, 2.2)), yy = mix(y, me.t + me.h * .5 + 20 * k, inn(drop, 2.2)); g.globalAlpha = Math.min(1, lift * 3) * (1 - away); const X = p.x, Y2 = yy + 30 * k * away, sx = me.x + p.m * s * .52, sy = me.t - s * .22 + s * 1.12 * (1 - up), dx = sx - X, dy = sy - Y2, far = Math.hypot(dx, dy); at(g, X, Y2, clamp(Math.atan2(dx, -dy) * .9, -1.5, 1.5) * (1 - drop * .75), 1, 1, () => bearPaw(g, pr, Math.max(34 * k, far * .92), t)); g.globalAlpha = 1; }
-    if (t >= SLAM) do1('slam', () => { for (const p of pads) { dust(w, p.x, me.t + me.h * .75, 60 * k, 12); burst(w, p.x, me.t + me.h * .6, 14, 'gold', 260); } });
-    // у соседей по краю поднялась шерсть и легла
-    for (const { p, d } of kin) { const T = SLAM + 50 + d * .7, q = out(part(t, T, T + 170), 2), lie = both(part(t, T + 330, T + 560)); if (q <= 0 || lie >= 1) continue; furRim(g, p, 11 * k * q * (1 - .75 * lie), 1 - lie, t); }
-  } };
-});
-/** Шерсть по краю плитки: каждый волос свой, все клонятся в одну сторону. @param {G} g @param {Tile} p @param {number} L @param {number} a @param {number} t */
-function furRim(g, p, L, a, t) {
-  const st = 5, W = p.w, H = p.h, all = (W + H) * 2, n = Math.round(all / st); g.save(); g.lineCap = 'round';
-  for (const [lw, col, late, len] of /** @type {[number, string, number, number][]} */ ([[4.4, '#4a2814', 0, .92], [2.8, '#b8763a', .3, 1], [1.2, '#ffdc9a', .6, .86]])) {
-    g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
-    for (let i = 0; i < n; i++) {
-      let d = (i + late) * st + hash(i + p.l) * 3, x, y, nx, ny; if (d < W) { x = p.l + d; y = p.t; nx = 0; ny = -1; } else if ((d -= W) < H) { x = p.l + W; y = p.t + d; nx = 1; ny = 0; } else if ((d -= H) < W) { x = p.l + W - d; y = p.t + H; nx = 0; ny = 1; } else { d = Math.min(d - W, H); x = p.l; y = p.t + H - d; nx = -1; ny = 0; }
-      const h = L * len * (.55 + .65 * hash(i * 2 + p.t)), k = .5 + .5 * (hash(i * 5) - .5) + .12 * Math.sin(t / 150 + i * .3); g.moveTo(x - nx, y - ny); g.quadraticCurveTo(x + nx * h * .7 - ny * h * .1, y + ny * h * .7 + nx * h * .1, x + (nx - ny * k) * h, y + (ny + nx * k) * h);
-    }
-    g.stroke();
-  }
-  g.restore();
-}
 
-/** @type {Way} */
-export const totemHawk = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, s = 62 * k, side = me.x < v.x ? 1 : -1, FLY = 900, SIT = [900, 1130], TURN = [1160, 1420], SINK = [1560, 1760], cx = v.x, cy = clamp(me.y, v.t + v.h * .34, v.t + v.h * .62), Rx = Math.min(v.w * .36, 420), Ry = Math.min(v.h * .24, 190), do1 = once();
-  // путь: из-за края, полкруга над листом, к своей плитке сверху
-  const Q = /** @type {P[]} */ ([[cx + side * (v.w * .5 + s * 2.4), v.t - s * 1.6], [cx + side * Rx * 1.05, cy - Ry * .7], [cx + side * Rx * .3, cy + Ry * 1.1], [cx - side * Rx * .95, cy + Ry * .4], [mix(cx - side * Rx * .6, me.x, .55), Math.min(cy - Ry, me.t - 96 * k)], [me.x, me.t - 10 * k]]);
-  const path = (/** @type {number} */ q) => { const n = Q.length - 1, u = clamp(q) * n, i = Math.min(n - 1, Math.floor(u)), f = u - i, P0 = Q[Math.max(0, i - 1)], P1 = Q[i], P2 = Q[i + 1], P3 = Q[Math.min(n, i + 2)]; return /** @type {P} */ ([0, 1].map((j) => .5 * (2 * P1[j] + (P2[j] - P0[j]) * f + (2 * P0[j] - 5 * P1[j] + 4 * P2[j] - P3[j]) * f * f + (3 * P1[j] - P0[j] - 3 * P2[j] + P3[j]) * f ** 3))); };
-  const pace = (/** @type {number} */ t) => { const q = t / FLY; return mix(q, out(q, 1.5), q); };
-  return { ms: SINK[1] + 40, begin() {
-    // ветер от крыльев: плитка кренится от того места, где прошёл ястреб, когда он прошёл
-    for (const p of w.list) { if (p.el === me.el || !card(p)) continue; let best = 1e9, T = 0, dx = 0, dy = 0; for (let t = 40; t < FLY; t += 20) { const [x, y] = path(pace(t)), d = Math.hypot(p.x - x, p.y - y); if (d < best) { best = d; T = t; dx = p.x - x; dy = p.y - y; } } const f = Math.exp(-best / (95 * k)); if (f < .12) continue; const a = (dx >= 0 ? 1 : -1) * 9 * f; S.move(p.el, [{ transform: 'none' }, { transform: `translate(${(dx / (best || 1) * 10 * f).toFixed(1)}px, ${(dy / (best || 1) * 8 * f + 3 * f).toFixed(1)}px) rotate(${a.toFixed(1)}deg) scale(${(1 - .05 * f).toFixed(3)})`, offset: .3 }, { transform: `rotate(${(-a * .4).toFixed(1)}deg)`, offset: .65 }, { transform: 'none' }], { delay: T, duration: 480, easing: 'ease-in-out' }); }
-    S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(7px) scale(1.02, .9)', offset: .2 }, { transform: 'translateY(2px)', offset: .5 }, { transform: 'translateY(2px)', offset: .86 }, { transform: 'none' }], { delay: FLY - 10, duration: SINK[1] - FLY, easing: 'ease-out' });
-  }, step(t) {
-    if (t < FLY) {
-      const q = pace(t), [x, y] = path(q), [x2, y2] = path(q + .02), [x3, y3] = path(q + .05), a = Math.atan2(y2 - y, x2 - x), b = Math.atan2(y3 - y2, x3 - x2), turn = Math.atan2(Math.sin(b - a), Math.cos(b - a)), end = part(t, FLY - 190, FLY), z = mix(1.25, .95, q);
-      at(g, x, y, mix(a + Math.PI / 2, 0, both(end)), z, z, () => hawkFly(g, s, mix(1, .95, end), Math.sin(t / 62) * .5 * (t % 460 < 230 || end ? 1 : .2) - end * .5, clamp(turn * 4, -1, 1)));
-      if (often(.8)) F.puff('dust', x - Math.cos(a) * s * .5 + rnd(-s, s) * .4, y - Math.sin(a) * s * .5 + rnd(-s, s) * .4, -Math.cos(a) * 60, -Math.sin(a) * 60 + 20, 5 * k, rnd(12, 22) * k, rnd(.25, .4), { a: .28 });
-      return;
-    }
-    do1('land', () => { dust(w, me.x, me.t + 4, me.w * .8, 14); shove(S, { x: me.x, y: me.t }, { push: 8, far: 110, list: rest(w) }); });
-    const sink = inn(over(t, SINK), 1.6), wing = (1 - both(over(t, SIT))) * (1 + .12 * Math.sin((t - FLY) / 38)) + .28 * swell(t, SINK[0] - 90, SINK[0], SINK[1], SINK[1] + 1), turn = Math.sin(over(t, TURN) * Math.PI * 1.5) * (t < TURN[1] ? 1 : 0) - (t >= TURN[1] ? 1 - both(part(t, TURN[1], TURN[1] + 110)) : 0), lit = swell(t, TURN[1] - 40, TURN[1] + 70, SINK[0], SINK[1]);
-    g.save(); g.beginPath(); g.rect(me.x - s * 3, me.t - s * 4, s * 6, s * 4 + 7 * k); g.clip(); at(g, me.x, me.t + 4 * k + sink * s * 1.7, 0, 1, 1, () => hawkSit(g, s, clamp(wing, 0, 1.1), side * -turn, lit)); g.restore();
-    if (t >= SINK[1] - 30) do1('in', () => { press(S, me.el, .6); burst(w, me.x, me.t + 6, 14, 'ice', 150); });
-  } };
-});
 
-/** @type {Way} */
-export const totemUnicorn = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, m = me.x < v.x ? 1 : -1, s = above(w, 128 * k), X0 = me.x - m * me.w * .12, RISE = [60, 400], SHAKE = [400, 680], DIP = [700, 880], HIT = 880, SINK = [1080, 1400];
-  // касается ближней плитки сбоку от рога; нет такой, касается своей щели
-  const nod = 1.12, tx = X0 + m * (s * .1 + Math.cos(nod) * s * .28 + Math.sin(nod) * s * .6), p = w.list.filter((q) => q.el !== me.el && card(q)).sort((a, b) => Math.hypot(a.x - tx, (a.y - me.t) * 1.4) - Math.hypot(b.x - tx, (b.y - me.t) * 1.4))[0] || me, wave = w.list.filter(card).map((q) => ({ q, d: Math.hypot(q.x - tx, q.y - me.t) })), V = .62 / w.f, do1 = once(); let hx = tx, hy = me.t;
-  return { ms: 1540, begin() {
-    for (const { q, d } of wave) S.move(q.el, [{ transform: 'none', filter: 'none' }, { transform: 'translateY(-4px) scale(1.025)', filter: 'brightness(1.28)', offset: .4 }, { transform: 'none', filter: 'none' }], { delay: HIT + d * V, duration: 330, easing: 'ease-in-out' });
-  }, step(t) {
-    const up = pop(over(t, RISE)) * (1 - inn(over(t, SINK), 1.5)), shake = Math.sin(over(t, SHAKE) * Math.PI), n = -.12 * Math.sin(over(t, SHAKE) * TAU) - .16 * swell(t, 620, 700, 700, 760) + nod * both(over(t, DIP)) * (1 - both(part(t, 1000, 1200)));
-    if (up > .01) {
-      F.light(lo, X0, me.t - s * .3, s, .34 * up, '216, 214, 255');
-      const sink = s * 1.15 * (1 - up); behind(w, g, [me], () => { g.beginPath(); g.rect(X0 - s * 2.2, me.t - s * 2.2, s * 4.4, s * 2.2 + me.h * .4); g.clip(); at(g, X0, me.t + 4 * k + sink, m * Math.sin(t / 26) * .05 * shake, m, 1, () => { const [a, b] = unicorn(g, s, n, t, shake); hx = X0 + m * a; hy = me.t + 4 * k + sink + b; }); });
-      if (shake > .2) for (let i = times(1.4); i--;) F.spark(X0 - m * rnd(.1, .6) * s, me.t - s * rnd(.2, 1), -m * rnd(10, 150), rnd(-90, 40), 'mana', { life: rnd(.3, .6), fall: 60 });
-    }
-    if (t >= HIT) do1('touch', () => { press(S, p.el, .5); burst(w, hx, hy, 26, 'mana', 240); });
-    const lit = swell(t, HIT - 60, HIT, HIT + 90, HIT + 260); if (lit > 0) F.light(g, hx, hy, 34 * k, lit, '255, 250, 230');
-    // свет бежит по щелям: обводит плитку, когда волна до неё дошла
-    if (t > HIT) w.gaps(lo, () => { const r = (t - HIT) / V; for (const { q, d } of wave) { const a = clamp((r - d + 60) / 60) * (1 - part(t, HIT + d * V + 180, HIT + d * V + 420)); if (a <= 0) continue; lo.globalAlpha = a; coat(lo, () => frame(lo, q, 2), [[8, 'rgba(196, 180, 255, .3)'], [3.6, 'rgba(206, 192, 255, .85)'], [1.4, '#ffffff']]); lo.globalAlpha = 1; } });
-  } };
-});
 
-/** @type {Way} */
-export const hawkAid = timed((w) => {
-  const { S, F, hi: g, view: v, k } = w, p = foe(w, 140), s = 66 * k, dir = p.x < v.x ? 1 : -1, DIVE = 300, GRAB = [300, 430], PULL = [430, 760], AWAY = [760, 1130], y1 = p.t - 14 * k, x0 = p.x - dir * (y1 - v.t + s * 2) * .42, y0 = v.t - s * 2, X2 = dir > 0 ? v.l + v.w + s * 2.4 : v.l - s * 2.4, do1 = once();
-  const plumes = Array.from({ length: 5 }, (_, i) => ({ x: p.x + rnd(-34, 34) * k, y: y1 - rnd(0, 20) * k, T: 440 + i * 62, a: rnd(0, TAU), v: rnd(.7, 1.2) })), lift = (/** @type {number} */ t) => out(over(t, PULL), 2) * (1 - inn(part(t, 760, 900), 1.6));
-  return { ms: 1180, begin() {
-    // за верхний край её тянут вверх: открылась
-    ride(w, p.el, GRAB[0], 1010, (t) => { const q = lift(t), hit = Math.sin(part(t, GRAB[0], GRAB[1]) * Math.PI), sh = q > .1 ? Math.sin(t / 17) * 1.2 * q : 0, bump = Math.sin(part(t, 900, 1010) * Math.PI) * (t > 900 ? 1 : 0); return { transform: `perspective(380px) translate(${sh.toFixed(1)}px, ${(6 * hit - 15 * k * q + 3 * bump).toFixed(1)}px) rotateX(${(44 * q - 10 * hit).toFixed(1)}deg) scale(${(1 + .04 * q).toFixed(3)}, ${(1 - .08 * hit).toFixed(3)})`, filter: `brightness(${(1 + .5 * q).toFixed(2)})`, zIndex: 4 }; }, 46);
-  }, step(t) {
-    const lines = part(t, 60, DIVE) * (1 - part(t, DIVE, DIVE + 60)), q = inn(part(t, 0, DIVE), 1.5);
-    if (t < AWAY[1]) {
-      let x, y, a, open, flap = 0; const dive = Math.atan2(y1 - y0, p.x - x0) + Math.PI / 2;
-      if (t < DIVE) { x = mix(x0, p.x, q); y = mix(y0, y1 - s * .34, q); a = dive; open = .06; } else if (t < AWAY[0]) { const z = over(t, GRAB), u = lift(t); x = p.x + Math.sin(t / 17) * 1.2 * u; y = y1 - s * .5 - 15 * k * u * 1.2; a = mix(dive - Math.PI, 0, out(z, 2)); open = out(z, 2); flap = Math.sin(t / 34) * .8; } else { const z = inn(over(t, AWAY), 1.35); x = mix(p.x, X2, z); y = y1 - s * .5 - 18 * k - Math.sin(z * 1.9) * 120 * k; a = dir * mix(0, 1.35, both(part(t, AWAY[0], AWAY[0] + 160))); open = 1; flap = Math.sin(t / 46) * .7; }
-      if (t < DIVE) for (const d of [-14, 0, 14]) { const c = Math.cos(dive - Math.PI / 2), n = Math.sin(dive - Math.PI / 2); g.strokeStyle = `rgba(232, 246, 255, ${.55 * lines})`; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - c * s * .9 - n * d, y - n * s * .9 + c * d); g.lineTo(x - c * s * 2.1 - n * d, y - n * s * 2.1 + c * d); g.stroke(); }
-      if (t >= DIVE && t < AWAY[0] + 60) for (const m of [-1, 1]) { const X = x + m * 13 * k, Y = p.t + 5 * k - 15 * k * lift(t); g.lineCap = 'round'; for (const [lw, col] of /** @type {[number, string][]} */ ([[8 * k, '#1f3c56'], [5 * k, '#f0b94a']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x + m * 7 * k, y + s * .2); g.lineTo(X, Y); g.stroke(); g.lineWidth = lw * .7; for (const j of [-1, 0, 1]) { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + j * 8 * k, Y, X + j * 7 * k, Y + 8 * k); g.stroke(); } } }
-      at(g, x, y, a, 1, 1, () => hawkFly(g, s, open, flap, t >= AWAY[0] ? dir * .3 : 0));
-    }
-    if (t >= DIVE) do1('grab', () => { dust(w, p.x, p.t, p.w * .8, 12); shove(S, { x: p.x, y: p.t }, { push: 9, far: 110, list: rest(w, p) }); });
-    if (t >= 900) do1('fall', () => { dust(w, p.x, p.t + p.h, p.w, 10); shove(S, p, { push: 6, far: 90, list: rest(w, p) }); });
-    for (const f of plumes) { const u = part(t, f.T, f.T + 640); if (u <= 0 || u >= 1) continue; const x = f.x + Math.sin(u * 7 + f.a) * 22 * k, y = f.y + u * 74 * k * f.v; g.globalAlpha = 1 - inn(u, 3); at(g, x, y, Math.sin(u * 7 + f.a) * .8, 1, 1, () => { g.beginPath(); g.ellipse(0, 0, 9 * k, 3 * k, 0, 0, TAU); ink(g, '#f3fbff', 1, '#1f3c56'); g.beginPath(); g.moveTo(-12 * k, 0); g.lineTo(9 * k, 0); g.stroke(); }); g.globalAlpha = 1; }
-  } };
-});
 
-/** @type {Way} */
-export const faithful = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, ids = [w.opts?.creature].flat().filter(Boolean).map(String), s = 58 * k, goal = tabOf(w), RUN = 430, NUDGE = [900, 1010], STAND = [980, 1200], GO = 1230, LEG = 320, do1 = once();
-  const pack = /** @type {[number, number][]} */ ([[-1, 0], [1, 0], [-.34, -1], [.34, 1]]).map(([ux, uy], i) => { const ex = me.x + ux * (me.w * .5 + s * .56), ey = me.y + uy * (me.h * .5 + s * .5), x = clamp(ex, v.l + s * .5, v.l + v.w - s * .5), y = clamp(ey, v.t + s * .5, v.t + v.h - s * .5); return { ux, uy, x, y, T: 230 + i * 85, sx: uy ? (i % 2 ? 1 : -1) : ux, x0: Math.abs(ux) > .9 ? (ux < 0 ? v.l - s : v.l + v.w + s) : x + ux * 200 * k, y0: uy ? (uy < 0 ? v.t - s : v.t + v.h + s) : y + (i ? 40 : -40) * k, draw: beast(ids[i] || ids[0] || 'wolf') }; });
-  return { ms: GO + 3 * 60 + LEG + 170, begin() {
-    ride(w, me.el, 0, STAND[1], (t) => { const f = inn(part(t, 0, 190), 1.8), up = pop(over(t, STAND)), q = f * (1 - up), nud = Math.sin(over(t, NUDGE) * TAU) * 3 * (1 - up); return { transform: `perspective(300px) translate(${nud.toFixed(1)}px, ${(7 * q).toFixed(1)}px) rotateX(${(66 * q).toFixed(1)}deg) rotate(${(-3 * q).toFixed(1)}deg) scale(${(1 - .04 * q).toFixed(3)})`, filter: `brightness(${(1 - .55 * q).toFixed(2)}) saturate(${(1 - .7 * q).toFixed(2)})` }; }, 60);
-    // звери распихивают соседей: круг занят
-    for (const { p, d } of near(w, me.w * .5 + s * 2.4)) { const T = 230 + RUN * .8, f = clamp(1.5 - d / (me.w * .5 + s * 2)) * 16 * k; ride(w, p.el, T, GO + 420, (t) => { const q = swell(t, T, T + 170, GO + 60, GO + 400) * f; return { transform: `translate(${((p.x - me.x) / d * q).toFixed(1)}px, ${((p.y - me.y) / d * q).toFixed(1)}px)` }; }, 26); }
-  }, step(t) {
-    if (t >= 180) do1('fall', () => { dust(w, me.x, me.t + me.h * .8, me.w, 14); shove(S, me, { push: 7, far: 110, list: rest(w) }); });
-    pack.forEach((b, i) => {
-      if (t < b.T) return; const T = GO + i * 60, L = Math.hypot(b.x - b.x0, b.y - b.y0), hops = Math.max(2, Math.round(L / (92 * k)));
-      let x, y, z = 1, a = 0, sx = b.sx, run = 1, ph = (t - b.T) / 38; if (t < T) {
-        const q = out(part(t, b.T, b.T + RUN), 1.25), h = Math.abs(Math.sin(q * hops * Math.PI)), n = Math.sin(over(t, NUDGE) * Math.PI) * 9 * k; x = mix(b.x0, b.x, q) - b.ux * n; y = mix(b.y0, b.y, q) - h * 12 * k * (1 - q * .4) - b.uy * n; run = 1 - part(q, .8, 1); if (q < .97) { a = Math.cos(q * hops * Math.PI) * .12 * sx; if (Math.abs(b.ux) > .9) sx = -b.ux; if (h < .3 && often(.5)) dust(w, x, y + s * .5, s, 1); } else ph = 0;
-      } else { const q = part(t, T, T + LEG), gx = goal ? goal.p.x : b.x, gy = goal ? goal.p.t + goal.p.h * .5 : b.y; x = mix(b.x, gx, both(q)); y = mix(b.y, gy, inn(q, 1.3)) - Math.sin(q * Math.PI) * 52 * k; z = goal ? mix(1, .42, inn(q)) : 1 - q; sx = Math.sign(gx - b.x) || sx; a = .3 * Math.sin(q * TAU) * sx; if (q >= 1) { do1('in' + i, () => entered(w, goal, 'gold')); return; } }
-      b.draw(g, x, y + s * .5 * z, s * z, ['#fff6da', '#e8bd72', '#a8662c'], sx, ph, run, a);
-      if (t >= b.T + RUN - 20) do1('come' + i, () => { dust(w, b.x, b.y + s * .5, s, 8); shove(S, b, { push: 6, far: 70, list: rest(w) }); });
-    });
-    if (t >= STAND[1] - 60) do1('up', () => burst(w, me.x, me.y, 18, 'gold', 190));
-  } };
-});
 
 // ── КРУГ СПОР ──
 const CAP = ['#7d5aa6', '#e7d0fa', '#e9e2d0'];
@@ -336,12 +218,14 @@ export const symbiotic = timed((w) => {
 
 /** @type {Way} */
 export const infestation = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, room = near(w, 400).filter((x) => x.p.t - v.t > 74 * k).sort((a, b) => Math.abs(a.d - 125) - Math.abs(b.d - 125))[0], p = room?.p || foe(w, 125), s = 64 * k, FALL = 170, CRAWL = [120, 460], UP = [600, 640, 760, 800, 930], WALK = [980, 1290], GO = 1300, goal = tabOf(w), dir = goal ? Math.sign(goal.p.x - p.x) || 1 : 1, LEG = goal ? 520 : 260, END = GO + 190 + LEG, do1 = once();
+  const { S, F, lo, hi: g, me, view: v, k } = w, room = near(w, 400).filter((x) => x.p.t - v.t > 74 * k).sort((a, b) => Math.abs(a.d - 125) - Math.abs(b.d - 125))[0], p = room?.p || foe(w, 125), s = 64 * k, FALL = 170, CRAWL = [120, 460], UP = [600, 640, 760, 800, 930], WALK = [980, 1290], GO = 1300, goal = tabOf(w), dir = goal ? Math.sign(goal.p.x - p.x) || 1 : 1, do1 = once();
+  // тот, кто поселился в теле: его не видно, только тяжёлые подошвы, что волочатся по плиткам, и споры за ним
+  const V = visit(w), END = V.leave('boot', GO + 170, { from: p, n: 2, dt: 420, r: 1.15, deep: .9, m: 'sick', ramp: 'leaf' }), walk = V.play(Math.max(END, 2700));
   const f1 = crawl(me, p, 1), f2 = crawl(me, p, 2), caps = Array.from({ length: 7 }, (_, i) => ({ x: p.l + p.w * (.1 + i * .133), h: (15 + 13 * hash(i + 3)) * k, a: (hash(i + 20) - .5) * .6, T: 440 + hash(i + 40) * 180 }));
   // где плитка: упала, рывками встала (держится миг на каждом), заковыляла вкривь, осела домой
   const pose = (/** @type {number} */ t) => { const d = inn(part(t, 20, FALL), 1.8), j = [58, 34, 40, 14, 0], n = UP.filter((u) => t >= u).length, a = n ? mix(n > 1 ? j[n - 2] : 62, j[n - 1], out(part(t, UP[n - 1], UP[n - 1] + 34), 2)) : 62 * d, live = part(t, UP[0], UP[4]), wk = over(t, WALK), stp = wk * 3, x = dir * (Math.floor(stp) + out(stp % 1, 3)) * 9 * k * (1 - both(part(t, GO, GO + 170))), r = [0, -7, 5, -9, -5][n % 5] * (n ? 1 : 0) * (t < WALK[0] ? 1 : 0) + (wk > 0 && wk < 1 ? (Math.floor(stp) % 2 ? 6 : -8) * (1 - (stp % 1) * .4) : 0) - 5 * (wk >= 1 ? 1 - both(part(t, GO, GO + 170)) : 0); return { a, x, r, live, grey: d * (1 - both(part(t, GO + 60, GO + 240))) }; };
-  return { ms: END + 160, begin() {
-    S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(4px) scale(.98, .9)', offset: .4 }, { transform: 'none' }], { delay: 90, duration: 260, easing: 'ease-in-out' });
+  return { ms: walk.ms, begin() {
+    walk.begin?.(); S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(4px) scale(.98, .9)', offset: .4 }, { transform: 'none' }], { delay: 90, duration: 260, easing: 'ease-in-out' });
     ride(w, p.el, 20, GO + 250, (t) => { const q = pose(t); return { transform: `perspective(300px) translate(${q.x.toFixed(1)}px, ${(q.a * .1).toFixed(1)}px) rotateX(${q.a.toFixed(1)}deg) rotate(${q.r.toFixed(1)}deg)`, filter: `grayscale(${q.grey.toFixed(2)}) brightness(${(1 - .4 * q.grey * (1 - q.live * .5)).toFixed(2)})` }; }, 96);
   }, step(t) {
     if (t >= FALL) do1('fall', () => { dust(w, p.x, p.t + p.h, p.w, 12); shove(S, p, { push: 6, far: 100, list: rest(w, p) }); });
@@ -349,9 +233,7 @@ export const infestation = timed((w) => {
     const q = pose(t), gone = both(part(t, GO - 40, GO + 120)), top = p.t + p.h * (.5 - .5 * Math.cos(q.a * Math.PI / 180)) + q.a * .1;
     if (t > 430 && gone < 1) for (const c of caps) { const z = part(t, c.T, c.T + 170), b = q.r * Math.PI / 180; if (z > 0) at(g, p.x + q.x, p.y, b, 1, 1, () => at(g, c.x - p.x, top - p.y + 2 * k, 0, 1, 1, () => shroom(g, c.h, z, c.a + Math.sin(t / 60 + c.x) * .06, CAP, gone))); }
     for (const [i, u] of UP.entries()) if (t >= u) do1('j' + i, () => { for (let n = 7; n--;) F.spark(p.x + rnd(-.5, .5) * p.w, p.t, rnd(-70, 70), rnd(-120, -20), 'leaf', { life: rnd(.3, .6), len: .003, r: rnd(.8, 1.6) }); });
-    // тот, кто поселился: вылезает по пояс, ковыляет во вкладку
-    if (t > GO && t < END) { const rise = pop(part(t, GO, GO + 190)), m = part(t, GO + 190, END), gx = goal ? goal.p.x : p.x, gy = goal ? goal.p.t + goal.p.h * .7 : p.t, stp = Math.abs(Math.sin(m * Math.PI * 3)), x = mix(p.x, gx, m), y = mix(p.t + 2, gy, inn(m, 1.5)) - stp * 15 * k * (1 - m), z = goal ? mix(1, .5, inn(m, 2)) : 1 - m; g.save(); if (m <= 0) { g.beginPath(); g.rect(p.l - s, p.t - s * 2, p.w + s * 2, s * 2 + 3); g.clip(); } at(g, x, y + s * 1.05 * (1 - rise) * (m > 0 ? 0 : 1), Math.sin(m * Math.PI * 3) * .16, dir * z, z, () => myco(g, s, m * Math.PI * 6, .2 + .1 * stp)); g.restore(); }
-    if (t >= END) do1('in', () => entered(w, goal, 'leaf'));
+    walk.step(t, 0);
   } };
 });
 
@@ -388,25 +270,25 @@ const rim = (p, m, q) => { const W = p.w / 2, L = W * 2 + p.h; let d = q * L; if
 
 /** @type {Way} */
 export const wildfireSpirit = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, s = 60 * k, RING = [30, 400], run = runner(w, { s, T0: 640, hop: 210, wait: 110, arc: 50 * k }), do1 = once(), marks = /** @type {{x: number, y: number, t: number}[]} */ ([]);
-  return { ms: run.END + 330, begin() {
-    ride(w, me.el, 0, 700, (t) => { const q = over(t, RING), j = Math.sin(part(t, 400, 560) * Math.PI); return { transform: `translateY(${(5 * j).toFixed(1)}px) scale(${(1 + .03 * Math.sin(q * Math.PI)).toFixed(3)}, ${(1 - .1 * j).toFixed(3)})`, filter: `brightness(${(1 + .4 * swell(t, 100, 400, 480, 700)).toFixed(2)})` }; }, 26);
+  const { S, F, lo, hi: g, me, k } = w, s = 60 * k, RING = [40, 760], run = runner(w, { s, T0: 1180, hop: 380, wait: 280, arc: 50 * k }), do1 = once(), marks = /** @type {{x: number, y: number, t: number}[]} */ ([]);
+  return { ms: Math.max(run.END + 520, 2900), begin() {
+    ride(w, me.el, 0, 1200, (t) => { const q = over(t, RING), j = Math.sin(part(t, 760, 960) * Math.PI); return { transform: `translateY(${(5 * j).toFixed(1)}px) scale(${(1 + .03 * Math.sin(q * Math.PI)).toFixed(3)}, ${(1 - .1 * j).toFixed(3)})`, filter: `brightness(${(1 + .4 * swell(t, 160, 760, 860, 1180)).toFixed(2)})` }; }, 40);
   }, step(t) {
-    const q = both(over(t, RING)), fade = 1 - part(t, 430, 640);
-    if (t < 640) for (const m of [-1, 1]) { // две головы огня, за ними стоит пламя
+    const q = both(over(t, RING)), fade = 1 - part(t, 800, 1180);
+    if (t < 1180) for (const m of [-1, 1]) { // две головы огня, за ними стоит пламя
       const N = 16; for (let i = 0; i < N; i++) { const u = i / N; if (u > q) continue; const [x, y] = rim(me, m, u), z = fade * clamp((q - u) * 6) * (.55 + .45 * hash(i * 3 + m)); if (z > .04) at(g, x, y + 2, 0, 1, 1, () => flame(g, 6.4 * k * z, 25 * k * z, t + i * 90, ['#c2401a', '#f58a2c', '#ffd15c'])); }
       if (q < 1) { const [x, y] = rim(me, m, q); F.light(g, x, y, 24 * k, .8, '255, 190, 90'); for (let i = times(1.6); i--;) F.spark(x, y, rnd(-90, 90), rnd(-140, 10), 'fire', { life: rnd(.2, .45) }); }
     }
     for (const m of marks) { // след горит, потом в нём росток
-      const a = 1 - part(t, m.t, m.t + 260), up = part(t, m.t + 130, m.t + 400), end = 1 - part(t, m.t + 640, m.t + 800); if (end <= 0) continue; g.globalAlpha = end; if (a > 0) at(g, m.x, m.y, 0, 1, 1, () => flame(g, 6 * k * a, 19 * k * a, t + m.x, ['#c2401a', '#f58a2c', '#ffd15c'])); F.light(lo, m.x, m.y, 15 * k, .5 * a, '255, 180, 90'); sprout(g, m.x, m.y + 2, 15 * k, up); g.globalAlpha = 1;
+      const a = 1 - part(t, m.t + 120, m.t + 520), up = part(t, m.t + 300, m.t + 760), end = 1 - part(t, m.t + 1300, m.t + 1560); if (end <= 0) continue; g.globalAlpha = end; if (a > 0) at(g, m.x, m.y, 0, 1, 1, () => flame(g, 6 * k * a, 19 * k * a, t + m.x, ['#c2401a', '#f58a2c', '#ffd15c'])); F.light(lo, m.x, m.y, 15 * k, .5 * a, '255, 180, 90'); sprout(g, m.x, m.y + 2, 15 * k, up); g.globalAlpha = 1;
     }
-    if (t > 390 && t < run.END) {
-      const p = run.pos(Math.max(t, run.at(0))), born = pop(part(t, 390, 620)), sq = p.q === 0 ? Math.sin(part(p.u, 0, 100) * Math.PI) : 0;
-      F.light(lo, p.x, p.y - s * .4, s * 1.1 * p.z, .42 * born, '255, 176, 84'); at(g, p.x, p.y + 3, 0, p.z * (1 + .16 * sq), p.z * born * (1 - .2 * sq), () => wildfire(g, s, t, p.q ? -p.dir * .3 * Math.sin(p.q * Math.PI) : 0, part(t, 500, 700)));
+    if (t > 740 && t < run.END) {
+      const p = run.pos(Math.max(t, run.at(0))), born = pop(part(t, 740, 1080)), sq = p.q === 0 ? Math.sin(part(p.u, 0, 150) * Math.PI) : 0, lean = p.q ? -p.dir * .34 * Math.sin(p.q * Math.PI) : 0;
+      F.light(lo, p.x, p.y - s * .4, s * 1.1 * p.z, .42 * born, '255, 176, 84'); at(g, p.x, p.y + 3, 0, p.z * (1 + .16 * sq), p.z * born * (1 - .2 * sq), () => { for (const [x, h, z] of [[-15, .56, 160], [14, .64, 420], [0, 1.06, 0]]) at(g, x * k, 0, 0, 1, 1, () => flame(g, s * .27 * (.5 + .5 * h), s * h * (1 + .07 * Math.sin(t / 80 + z)), t * .8 + z, ['#c2401a', '#f58a2c', '#ffd15c', '#fff6cf'], lean)); });
       if (often(.9)) F.spark(p.x + rnd(-.3, .3) * s, p.y - s * rnd(.2, 1), rnd(-40, 40), rnd(-120, -30), 'fire', { fall: -80, life: rnd(.25, .55) });
     }
-    run.stops.forEach((p, i) => { if (i && t >= run.at(i)) do1('s' + i, () => { tug(S, p.el, 0, 5, 190, i % 2 ? 1.5 : -1.5); for (const j of [-1, 0, 1]) marks.push({ x: p.x + j * 15 * k, y: p.t + 4 + Math.abs(j) * 3 * k, t: t + (j + 1) * 30 }); }); });
-    if (t >= 400) do1('meet', () => { burst(w, me.x, me.t, 26, 'fire', 280); shove(S, { x: me.x, y: me.t }, { push: 7, far: 110, list: rest(w) }); });
+    run.stops.forEach((p, i) => { if (i && t >= run.at(i)) do1('s' + i, () => { tug(S, p.el, 0, 5, 190, i % 2 ? 1.5 : -1.5); for (const j of [-1, 0, 1]) marks.push({ x: p.x + j * 15 * k, y: p.t + 4 + Math.abs(j) * 3 * k, t: t + (j + 1) * 60 }); }); });
+    if (t >= 760) do1('meet', () => { burst(w, me.x, me.t, 26, 'fire', 280); shove(S, { x: me.x, y: me.t }, { push: 7, far: 110, list: rest(w) }); });
     if (t >= run.END) do1('in', () => entered(w, run.goal, 'fire'));
   } };
 });
@@ -442,7 +324,7 @@ export const revival = timed((w) => {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'wild-companion': [wildCompanion, 1900], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
-  'spirit-totem-bear': [totemBear, 1640], 'spirit-totem-hawk': [totemHawk, 1880], 'spirit-totem-unicorn': [totemUnicorn, 1640], 'spirit-totem-hawk-aid': [hawkAid, 1300], 'faithful-summons': [faithful, 2000],
-  'symbiotic-entity': [symbiotic, 3340], 'fungal-infestation': [infestation, 2240], 'spreading-spores': [spreading, 1660],
-  'summon-wildfire-spirit': [wildfireSpirit, 2160], 'blazing-revival': [revival, 2020],
+  'spirit-totem-bear': [bearSpirit, 3080], 'spirit-totem-hawk': [hawkSpirit, 2980], 'spirit-totem-unicorn': [unicornSpirit, 3340], 'spirit-totem-hawk-aid': [hawkHelp, 2380], 'faithful-summons': [faithfulPack, 3660],
+  'symbiotic-entity': [symbiotic, 3340], 'fungal-infestation': [infestation, 3400], 'spreading-spores': [spreading, 1660],
+  'summon-wildfire-spirit': [wildfireSpirit, 3400], 'blazing-revival': [revival, 2020],
 };

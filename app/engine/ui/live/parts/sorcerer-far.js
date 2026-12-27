@@ -36,9 +36,9 @@ import { ghosts } from '../holds/world.js';
 import { foe } from '../holds/first.js';
 import { card, carry } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { creature } from './druid-draw.js';
 import { BRASS, DARK, feeler, FLESH, gear, hoop, ink, line, moon, poly, sickle, spring, stalk, toy } from './sorcerer-draw.js';
-import { above, at, behind, beyond, burst, dust, faraway, hash, near, once, over, pose, rest, ride, rim, rival, swell, TAU } from './sorcerer-craft.js';
+import { dent } from './trace.js';
+import { above, at, behind, beyond, burst, faraway, hash, near, once, over, pose, rest, ride, rim, rival, swell, TAU } from './sorcerer-craft.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -75,24 +75,22 @@ export const mindSpeech = timed((w) => {
 
 /** @type {Way} */
 export const eyeStalks = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, GROW = [40, 420], SEEN = 760, RUN = [1080, 1300], BACK = [1240, 1520], s = 58 * k, imp = creature('goblin', 'humanoid'), m = me.x < v.x ? 1 : -1, p = near(w, 190 * k).filter((x) => x.d > 90 * k)[0]?.p || rival(w, 130), X = p.x, Y = p.y, do1 = once();
-  const eyes = Array.from({ length: 6 }, (_, i) => { const q = [.9, .02, .14, .79, .25, .68][i], [x, y, nx, ny] = rim(me, q, 0), L = (34 + 20 * hash(i * 3)) * k, up = Math.max(ny, -.95) - .35; return { x, y, ex: x + nx * L * 1.05, ey: Math.max(v.t + 14 * k, y + up * L), r: (8.5 + 3 * hash(i + 4)) * k, T: i * 38, s: i * 1.9 }; });
-  return { ms: 1540, begin() {
-    ride(w, me.el, 0, 1500, (t) => { const q = swell(t, 0, 200, 1240, 1480); return { transform: pose(Math.sin(t / 105) * 1.4 * q, 0, Math.sin(t / 140) * 1.2 * q, 1 + .025 * q) }; }, 50);
-    if (p.el !== me.el) S.move(p.el, [{ transform: 'none' }, { transform: 'translateY(5px) scale(.97)', offset: .15 }, { transform: 'translateY(4px) scale(.98)', offset: .8 }, { transform: 'none' }], { delay: SEEN, duration: RUN[0] - SEEN + 120, easing: 'ease-out' });
+  const { S, F, lo, hi: g, me, view: v, k } = w, GROW = [40, 700], SEEN = 1500, BACK = [2500, 2960], p = near(w, 190 * k).filter((x) => x.d > 90 * k)[0]?.p || rival(w, 130), X = p.x, Y = p.y, do1 = once();
+  const eyes = Array.from({ length: 6 }, (_, i) => { const q = [.9, .02, .14, .79, .25, .68][i], [x, y, nx, ny] = rim(me, q, 0), L = (34 + 20 * hash(i * 3)) * k, up = Math.max(ny, -.95) - .35; return { x, y, ex: x + nx * L * 1.05, ey: Math.max(v.t + 14 * k, y + up * L), r: (8.5 + 3 * hash(i + 4)) * k, T: i * 70, s: i * 1.9 }; });
+  return { ms: 2980, begin() {
+    ride(w, me.el, 0, 2900, (t) => { const q = swell(t, 0, 300, 2440, 2880); return { transform: pose(Math.sin(t / 210) * 1.4 * q, 0, Math.sin(t / 280) * 1.2 * q, 1 + .025 * q) }; }, 50);
+    if (p.el !== me.el) S.move(p.el, [{ transform: 'none' }, { transform: 'translateY(5px) scale(.97)', offset: .15 }, { transform: 'translateY(4px) scale(.98)', offset: .8 }, { transform: 'none' }], { delay: SEEN, duration: BACK[1] - SEEN, easing: 'ease-out' });
   }, step(t) {
-    const seen = both(part(t, SEEN, SEEN + 200)), run = inn(over(t, RUN), 1.6), a = seen * (1 - part(t, RUN[0] + 120, RUN[1]));
-    if (t > 380 && a < 1 && t < RUN[1] + 20) { // до взгляда его выдаёт только дрожь воздуха
-      const f = Math.min(1, part(t, 380, 520)) * (1 - seen); if (f > 0) { g.save(); g.globalAlpha = .16 * f; imp(g, X + Math.sin(t / 60) * 3 * k, Y - s * .1, s, ['#ffffff', '#cfd8ff'], 0, -m); g.restore(); }
-    }
-    if (a > 0) { const jolt = Math.sin(part(t, SEEN + 60, SEEN + 260) * Math.PI) * 9 * k, x = X + m * run * 90 * k, y = Y - s * .1 - jolt - Math.sin(run * Math.PI * 3) * 6 * k; F.light(lo, x, y, s, .4 * a, '125, 224, 208'); g.save(); g.globalAlpha = a * .92; imp(g, x, y, s, ['#eafffb', '#8fe6d6', '#3f9c96'], m * run * .3, run > 0 ? m : -m, 1, '#17443f'); g.restore(); }
+    const seen = both(part(t, SEEN, SEEN + 260)), a = 1 - both(part(t, BACK[0], BACK[1]));
+    // невидимого выдаёт только дрожь воздуха; увидели — и на плитке проступило, где он стоит
+    if (t > 620 && a > 0) for (let i = 0; i < 3; i++) { const u = (t / 900 + i / 3) % 1, W = p.w * .3; g.globalAlpha = a * (.1 + .16 * (1 - seen)) * Math.sin(u * Math.PI); g.strokeStyle = '#dff6ff'; g.lineWidth = 1.5; g.beginPath(); for (let j = 0; j <= 10; j++) { const z = j / 10; g.lineTo(X + (z - .5) * W * 2 + Math.sin(z * 9 + t / 70 + i) * 3 * k, p.t + 4 - u * 46 * k + Math.sin(z * 5 - t / 90) * 3 * k); } g.stroke(); g.globalAlpha = 1; }
+    if (seen > 0 && a > 0) { F.light(lo, X, Y, p.w * .7, .42 * seen * a, '125, 224, 208'); const y = p.el === me.el ? 0 : 4 * k * seen * a; for (const n of [-1, 1]) dent(g, 'boot', X + n * 17 * k, Y + n * 3 * k + y, 19 * k, n * .14, seen * a, '143, 230, 214'); }
     const back = both(over(t, BACK)); let hot = 0;
     for (const e of eyes) {
-      const q = Math.min(1.08, spring(part(t, GROW[0] + e.T, GROW[1] + e.T))) * (1 - back); if (q <= .03) continue; const sw = Math.sin(t / 130 + e.s) * 7 * k, tx = mix(e.x, e.ex + sw, q), ty = mix(e.y, e.ey + Math.cos(t / 150 + e.s) * 4 * k, q), look = both(part(t, SEEN - 170 + e.T * .6, SEEN - 30 + e.T * .6)), aim = Math.atan2(Y - ty, X + m * run * 60 * k - tx), wild = Math.floor(t / 170 + e.s) * 2.4 + e.s, lx = mix(Math.cos(wild), Math.cos(aim), look), ly = mix(Math.sin(wild), Math.sin(aim), look); hot = Math.max(hot, look);
+      const q = Math.min(1.08, spring(part(t, GROW[0] + e.T, GROW[1] + e.T))) * (1 - back); if (q <= .03) continue; const sw = Math.sin(t / 250 + e.s) * 7 * k, tx = mix(e.x, e.ex + sw, q), ty = mix(e.y, e.ey + Math.cos(t / 280 + e.s) * 4 * k, q), look = both(part(t, SEEN - 420 + e.T * .8, SEEN - 180 + e.T * .8)), aim = Math.atan2(Y - ty, X - tx), wild = Math.floor(t / 420 + e.s) * 2.4 + e.s, lx = mix(Math.cos(wild), Math.cos(aim), look), ly = mix(Math.sin(wild), Math.sin(aim), look); hot = Math.max(hot, look);
       stalk(g, line(9, (u) => [mix(e.x, tx, u) + Math.sin(u * 3.1) * sw * .7, mix(e.y, ty, u ** 1.2)]), e.r * Math.min(1, q * 1.3), lx, ly, clamp(q * 1.6 - .6) * (1 - .3 * look));
     }
-    if (hot > .9 && t < SEEN + 180) do1('spot', () => burst(w, X, Y, 14, 'mana', 150, { fall: 0 }));
-    if (t >= RUN[0]) do1('run', () => dust(w, X, Y + p.h * .4, p.w * .5, 8));
+    if (hot > .9 && t < SEEN + 400) do1('spot', () => burst(w, X, Y, 14, 'mana', 150, { fall: 0 }));
   } };
 });
 
@@ -318,7 +316,7 @@ export const crescentRide = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const FAR = {
-  'telepathic-speech': [mindSpeech, 1540], 'revelation-sight': [eyeStalks, 1540], 'revelation-fly': [jellyFly, 1660], 'revelation-swim': [gillSwim, 1680], 'revelation-slick': [slickBody, 1660],
+  'telepathic-speech': [mindSpeech, 1540], 'revelation-sight': [eyeStalks, 3060], 'revelation-fly': [jellyFly, 1660], 'revelation-swim': [gillSwim, 1680], 'revelation-slick': [slickBody, 1660],
   'restore-balance': [evenScales, 1450], 'bastion-of-law': [bastion, 1700], 'trance-of-order': [orderTrance, 3460], 'clockwork-cavalcade': [cavalcade, 1700],
   'lunar-empowerment-light': [moonlight, 3200], 'lunar-boons-full': [giftFull, 1360], 'lunar-boons-new': [giftNew, 1360], 'lunar-boons-crescent': [giftCrescent, 1360], 'lunar-phenomenon-new': [eclipse, 1400], 'lunar-phenomenon-crescent': [crescentRide, 1490],
 };
