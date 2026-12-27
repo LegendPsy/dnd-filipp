@@ -4412,9 +4412,10 @@ export function spellSheet(ctx, x, mode = {}) {
         flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
         const ww = withWords(ctx, r, cmd);
         if (ww) flow.append(tellLine(ctx, r, cmd, ww));
-        // урона нет, а цель бросает спасбросок (Приказ, Очарование личности): окно ушло бы, не назвав ни Сл, ни что при провале
+        // урона нет, а цель бросает спасбросок (Приказ, Очарование личности): слова итога. Окно они не держат: Сл и что при провале
+        // стоят на карточке ещё до «Использовать», а после применения она уходит сама (Алексей 2026-12-23, «Лунный луч», «Огонь фей»)
         const sv = r.out.cast?.ready || r.out.cast?.bead ? '' : spellSave(ctx, rec, { dc: r.out.cast?.dc ?? sp?.dc }, 0);
-        if (sv) flow.append(moreMark(el('p', 'ft-note', sv), 'эти слова говорят мастеру'));
+        if (sv) flow.append(el('p', 'ft-note', sv));
         useMark(flow, false);
         // заклинание-удар (Громовой клинок, Клинок зелёного пламени): атака оружием входит в накладывание — сразу кнопками
         const g = r.out.cast?.grant;
