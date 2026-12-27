@@ -88,7 +88,7 @@ export const samurai = {
         },
         { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
         { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike',
-            acts: [{ id: 'rapid-strike', n: 'Быстрый удар', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'одну атаку действия «Атака», которая была бы с преимуществом, бросьте без него: ещё одна атака оружием по той же цели' }],
+            acts: [{ id: 'rapid-strike', n: 'Быстрый удар', cost: 'free', if: 'turn:own', afterAct: 'attack', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'одну атаку действия «Атака», которая была бы с преимуществом, бросьте без него: ещё одна атака оружием по той же цели' }],
             note: 'вместо преимущества одной атаки — ещё одна атака оружием по той же цели, раз в ход' },
         {
             id: 'strength-before-death', n: 'Стойкость перед смертью', en: 'Strength before Death',

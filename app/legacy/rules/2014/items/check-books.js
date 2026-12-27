@@ -121,7 +121,7 @@ fix('blood-fury-tattoo', 'p1', { drain: 'all', note: 'попали атакой 
 add('bloodaxe', 'Временные хиты', 'free', 'этим топором опустили до 0 хиты существа, не конструкта и не нежити', { when: 'kill', thp: '10', tgt: { n: 1, self: 'only' } });
 put('bloodrage-greataxe', { drop: ['atk.weapon', 'dmg.weapon'], mods: [{ k: 'atk.weapon', v: 2, if: 'hp:half' }, { k: 'dmg.weapon', v: 2, if: 'hp:half' }] });
 fix('breastplate-of-balance', 'cast-lesser-restoration', { cost: 'bonus' });
-fix('butchers-bib', 'l1', { when: 'my-dmg', if: 'atk:melee & atk:weapon', hook: 'reroll-dmg', use: undefined, turnOnce: 'butchers-bib', note: 'раз в ход, сразу после урона рукопашной атакой оружием: кости урона оружия бросаются заново, второй итог обязателен' });
+fix('butchers-bib', 'l1', { when: 'my-dmg', if: 'atk:melee & atk:weapon & !atk:unarmed', hook: 'reroll-dmg', use: undefined, turnOnce: 'butchers-bib', note: 'раз в ход, сразу после урона рукопашной атакой оружием: кости урона оружия бросаются заново, второй итог обязателен' });
 put('card-sharps-deck', { when: 'held' });
 add('card-sharps-deck', 'Метнуть карту', 'action', 'держа колоду: призрачная карта, бросок атаки по Ловкости', { atk: 'ranged-spell', hit: 'pb + mod.dex', range: 120, dmg: [{ d: '1d8', t: 'force' }] });
 fix('cauldron-of-rebirth', 'b1', { when: 'rest-long', use: { n: 1, on: 'long' }, hook: 'give', give: { from: ['potion-of-greater-healing'] }, note: 'закончили продолжительный отдых: котёл делает зелье большого лечения, оно ложится в сумку. Не выпить за 24 часа — теряет силу' });
@@ -425,7 +425,7 @@ symbiont('kyrzins-ooze', 'слизь внутри вас');
 add('lash-of-immolation', 'Крит: огненные путы', 'free', 'критическое попадание этой плетью: цель ещё и опутана до начала вашего следующего хода', { when: 'crit', if: 'with:lash-of-immolation' });
 for (const [s, dc] of ([['dormant', 13], ['awakened', 15], ['exalted', 17]])) {
     const id = `lash-of-shadows-${s}`;
-    const hit = { when: 'my-hit', if: `with:${id}`, save: { ab: 'con', dc } };
+    const hit = { hitOne: id, when: 'my-hit', if: `with:${id}`, save: { ab: 'con', dc } };
     put(id, { mods: [{ k: 'lang.abyssal' }, { k: 'lang.draconic' }] });
     add(id, 'Яд: Змеиный яд', 'free', 'попали плетью; этот яд без ограничения', { ...hit, save: { ...hit.save, half: true }, dmg: [{ d: '3d6', t: 'poi' }] });
     add(id, 'Яд: Мёртвые глаза', 'free', 'попали плетью: провал — цель отравлена на час и, пока отравлена, ослеплена', { ...hit, use: DAWN });
@@ -461,7 +461,7 @@ add('lifewell-tattoo', 'Защита жизни', 'auto', 'хиты опусти
 }
 fix('living-loot-satchel', 'b2', { use: { n: 5, on: 'dawn' } });
 put('longbow-of-the-healing-hearth', { weapon: { cat: 'martial', range: 'ranged', d: '1d8', t: 'pierce', props: ['ammunition', 'heavy', 'two-handed'], rng: [150, 600] } });
-fix('longbow-of-the-healing-hearth', 'p1', { use: { n: 1, on: 'turn' }, range: 150 });
+fix('longbow-of-the-healing-hearth', 'p1', { cost: 'action', instead: 'attack', use: { n: 1, on: 'turn' }, range: 150 });
 const primer = (id, skills, lists, cls) => {
     fix(id, 'p1', { when: 'check', hook: 'add-to-roll', note: `держа учебник: проверка ${skills}, сразу после броска к20` });
     add(id, 'Заклинание учебника', 'action', `в конце продолжительного отдыха вы изучили учебник и выбрали заклинание 1 круга из списка ${lists}: до следующего отдыха накладываете его один раз без ячейки, держа учебник`, { use: { n: 1, on: 'long' }, ab: ['int', 'wis', 'cha'], store: { lvl: 1, keep: true, time: true, cls } });
@@ -688,7 +688,7 @@ shard('shadowfell-shard', { note: 'к заклинанию применили м
     put(id, { dropActs: [`${id}-b2`, `${id}-b3`] });
     fix(id, 'b1', { use: DAWN, note: 'лава течёт по желобам щита минуту', eff: { dur: '1 min', mods: [{ k: 'imm.fire' }], acts: [
                 { id: `${id}-cleanse`, n: 'Очищающий огонь', cost: 'action', range: 30, tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'charmed', 'deafened', 'poisoned'], cureOne: true, note: 'видимое существо (можно вы сами) избавляется от одной болезни или состояния на выбор: ослеплено, очаровано, оглохло или отравлено' },
-                { id: `${id}-bash`, n: 'Удар щитом', cost: 'free', turnOnce: `${id}-bash`, range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', half: true }, dmg: [{ d: '3d6', t: 'blunt' }, { d: '3d6', t: 'fire' }], note: 'вместо одной атаки действия «Атака», раз в ход. Провал — урон, и цель падает ничком' },
+                { id: `${id}-bash`, n: 'Удар щитом', cost: 'action', instead: 'attack', turnOnce: `${id}-bash`, range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', half: true }, dmg: [{ d: '3d6', t: 'blunt' }, { d: '3d6', t: 'fire' }], note: 'вместо одной атаки действия «Атака», раз в ход. Провал — урон, и цель падает ничком' },
             ] } });
 }
 put('shield-of-the-tortoise', { curse: { lock: ['attune', 'part'], mods: [{ k: 'speed.mul', v: 0.5 }, { k: 'd20.set.init', v: 1 }], note: 'скорость вдвое меньше; на инициативе на к20 всегда считается 1, и изменить инициативу ничем нельзя' } });
@@ -725,7 +725,7 @@ const shoot = (id, mods, note, acts, more = {}) => put(id, { dropActs: [`${id}-u
 const MAGIC2 = [{ k: 'atk.ranged-weapon', v: 2 }, { k: 'dmg.ranged-weapon', v: 2 }, { k: 'atk.magic' }];
 {
     const id = 'sling-bullets-of-althemone';
-    const ball = (k, n, more) => ({ id: `${id}-${k}`, n, cost: 'free', when: 'my-hit', next: true, if: 'atk:ranged & atk:weapon', pay: [{ item: 1 }], ...more });
+    const ball = (k, n, more) => ({ id: `${id}-${k}`, n, cost: 'free', when: 'my-hit', next: true, if: 'atk:ranged & atk:weapon', pay: [{ item: 1 }], hitOne: id, ...more });
     shoot(id, MAGIC2, 'Снаряд тратится только при попадании: промахнувшийся сам возвращается в мешочек. Попали — нажмите его свойство', [
         ball('banish', 'Снаряд изгнания', { save: { ab: 'cha', dc: 15 }, note: 'провал — цель изгнана, как заклинанием «Изгнание»' }),
         ball('bolt', 'Снаряд молнии', { dmg: [{ d: '2d8', t: 'elec' }], note: 'потом нажмите «Гром вокруг цели»' }),

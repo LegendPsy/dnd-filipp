@@ -122,15 +122,15 @@ export async function openSheet(root, id, party) {
         var _a;
         if (!s || told)
             return;
-        const { phone, server } = s.status();
-        if (phone && server !== 'refused')
+        const { phone, server, limit } = s.status();
+        if (phone && server !== 'refused' && limit !== 'room')
             return;
         if (!env.calm()) {
             setTimeout(tellLost, 400);
             return;
         }
         told = true;
-        (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', n: saveWords(server, phone) } } }));
+        (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit) } } }));
     }
     function show(tab) {
         if (!s)

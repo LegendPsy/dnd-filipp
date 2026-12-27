@@ -26,7 +26,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { onlyFromAttack, withDamage } from '../../core/life.js';
+import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -1595,6 +1595,16 @@ function halfWords(raw, roll = '') {
         return onlyFromAttack(raw) ? 'урон атаки вдвое' : 'урон вдвое';
     return 'сопротивление этому урону';
 }
+function thrownBack(ctx, id) {
+    var _a, _b;
+    const raw = (x) => { var _a; return (_a = ctx.rules.acts.get(x)) === null || _a === void 0 ? void 0 : _a.a; };
+    if (!id || !((_b = (_a = raw(id)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.onZero))
+        return null;
+    const a = ctx.sheet.acts.find((x) => { var _a; return x.row && x.ok !== false && ((_a = raw(x.id)) === null || _a === void 0 ? void 0 : _a.ends) === id; });
+    if (!a)
+        return null;
+    return { id: a.id, kind: 'act', n: a.n, can: (raw(a.id).pay || []).every((p) => { var _a, _b, _c; return !p.res || ((_b = (_a = ctx.sheet.res[p.res]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) >= ((_c = p.n) !== null && _c !== void 0 ? _c : 1); }) };
+}
 function hurtPart(ctx, box, done) {
     var _a, _b, _c;
     const hit = offers(ctx.hero, { t: 'hit' }, ctx.rules);
@@ -1762,10 +1772,14 @@ function hurtPart(ctx, box, done) {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
             const sh = ctx.sheet;
             const wd = r.out.ward;
+            const caught = [];
             const parts = [!(wd === null || wd === void 0 ? void 0 : wd.took) ? `Получено ${(_a = r.out.taken) !== null && _a !== void 0 ? _a : n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
             for (const x of r.out.less || []) {
                 const name = x.n || ((_b = rawOf(x.act)) === null || _b === void 0 ? void 0 : _b.n) || ((_c = sh.acts.find((a) => a.id === x.act)) === null || _c === void 0 ? void 0 : _c.n) || '';
-                parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
+                const back = x.cut >= x.from ? thrownBack(ctx, x.act) : null;
+                parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.${back ? ' Снаряд пойман.' : ''}` : `«${name}»: урон меньше на ${x.cut}.`);
+                if (back === null || back === void 0 ? void 0 : back.can)
+                    caught.push(back);
             }
             if (((_d = r.out.less) === null || _d === void 0 ? void 0 : _d.some((x) => x.act)) || (r.out.less && !dodge && !dex)) {
                 if (r.out.def)
@@ -1791,6 +1805,7 @@ function hurtPart(ctx, box, done) {
             const waits = !conc && !!((_l = (_k = ctx.hero.state) === null || _k === void 0 ? void 0 : _k.concDue) === null || _l === void 0 ? void 0 : _l.length);
             const after = offers(ctx.hero, { t: 'damage', n: (_m = r.out.taken) !== null && _m !== void 0 ? _m : n, ...(type ? { type } : {}) }, ctx.rules);
             after.list = after.list.filter((o) => !halves(o.id));
+            after.list.push(...caught);
             if (sh.hp.cur <= 0)
                 after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
             if (plain && !waits && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
@@ -2266,6 +2281,7 @@ export function noLine(ctx, out, no, again) {
     GO['form.take'] = shape ? [`Открыть «${actN(shape)}»`, () => actSheet(ctx, shape)] : ['Открыть «Бой»', () => ctx.go('fight')];
     GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
     GO.again = ['Выбрать другое', () => close()];
+    GO.unsaved = ['Понятно', () => close()];
     const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((x) => x.id === no.go.slice(4)) : null;
     if (need)
         GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];
@@ -2660,25 +2676,28 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         row.append(hit);
     }
     const miss = softBtn('Мимо', () => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const foe = pickedFoe(ctx);
         const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
         let note = 'Мимо.';
-        if (auto.length) {
+        const slip = missEnds(ctx.hero, ctx.rules, base.with);
+        if (auto.length || slip) {
             const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
             ctx.redraw();
             if (!r.no && r.out.back)
                 note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
             if (!r.no && ((_a = r.out.sum) === null || _a === void 0 ? void 0 : _a.total))
                 note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+            if (!r.no && slip)
+                note += ` «${(_b = ctx.rules.spells.get(base.with)) === null || _b === void 0 ? void 0 : _b.n}» больше не держится.`;
         }
         flow.replaceChildren(el('p', 'ft-note', note));
         useMark(flow, false);
-        (_b = ctx.trayMean) === null || _b === void 0 ? void 0 : _b.call(ctx, 'Мимо');
+        (_c = ctx.trayMean) === null || _c === void 0 ? void 0 : _c.call(ctx, 'Мимо');
         const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
         const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
-        const inTray = again.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
+        const inTray = again.length > 0 && !!((_d = ctx.trayMore) === null || _d === void 0 ? void 0 : _d.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
             hitStep(ctx, flow, a, base, true);
         }), true));
         if (again.length && !inTray) {

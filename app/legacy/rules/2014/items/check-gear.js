@@ -35,7 +35,7 @@ put('light-repeating-crossbow', { when: 'held', charges: { max: 6 }, acts: [
         act('light-repeating-crossbow', 'Снарядить магазин', 'action', 'до шести болтов. Пока они не кончились, арбалет перезаряжается сам', { pay: [{ charges: 'n', min: 1, max: 6, gain: true }] }),
     ] });
 put('double-bladed-scimitar', { when: 'held' });
-add('double-bladed-scimitar', 'Второй клинок', 'bonus', 'сразу после атаки этим скимитаром в действии «Атака»: ещё один удар им же, 1к4 вместо 2к4', { atk: 'melee-weapon', held: ['double-bladed-scimitar'], if: 'wield:double-bladed-scimitar', dmg: [{ d: '1d4', t: 'slash' }] });
+add('double-bladed-scimitar', 'Второй клинок', 'bonus', 'сразу после атаки этим скимитаром в действии «Атака»: ещё один удар им же, 1к4 вместо 2к4', { atk: 'melee-weapon', afterAct: 'attack', afterBy: { if: 'with:double-bladed-scimitar', n: 'после атаки этим скимитаром действием «Атака»' }, held: ['double-bladed-scimitar'], if: 'wield:double-bladed-scimitar', dmg: [{ d: '1d4', t: 'slash' }] });
 put('hoopak', { when: 'held' });
 add('hoopak', 'Выстрелить из пращи', 'action', 'хупак как воинское дальнобойное оружие: снаряд пращи, дистанция 40/160 футов', { atk: 'ranged-weapon', held: ['hoopak'], if: 'wield:hoopak', rng: [40, 160], dmg: [{ d: '1d4', t: 'blunt' }] });
 put('torch', { when: 'held' });
@@ -59,7 +59,7 @@ put('basic-fishing-equipment', { when: 'carried', acts: [
     ] });
 const wound = (id, hit) => put(id, { when: 'carried', act: { [`${id}-use`]: {
             save: undefined, dmg: undefined, note: 'рубящее или колющее оружие либо боеприпас. Яд ждёт раны, пока его не смоют',
-            eff: { dur: 'disp', acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', ...hit }] },
+            eff: { dur: 'disp', acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon & !atk:unarmed', ...hit }] },
         } } });
 const venom = (dc, d) => ({ save: { ab: 'con', dc, half: true }, dmg: [{ d, t: 'poi' }] });
 wound('serpent-venom', venom(11, '3d6'));
@@ -67,7 +67,7 @@ wound('wyvern-poison', venom(15, '7d6'));
 wound('purple-worm-poison', venom(19, '12d6'));
 wound('drow-poison', { save: { ab: 'con', dc: 13 }, cond: [{ id: 'poisoned', dur: '1 h' }], note: 'провалил на 5 и больше — ещё и без сознания, пока отравлен: проснётся от урона или если его растрясти действием' });
 fix('basic-poison', 'use', { note: 'одно рубящее или колющее оружие либо до трёх боеприпасов. Яд сохнет через минуту и действует на каждую рану', eff: { dur: '1 min', acts: [
-            { id: 'basic-poison-hit', n: 'Яд на оружии', cost: 'auto', when: 'my-hit', if: 'atk:weapon', save: { ab: 'con', dc: 10 }, dmg: [{ d: '1d4', t: 'poi' }] },
+            { id: 'basic-poison-hit', n: 'Яд на оружии', cost: 'auto', when: 'my-hit', if: 'atk:weapon & !atk:unarmed', save: { ab: 'con', dc: 10 }, dmg: [{ d: '1d4', t: 'poi' }] },
         ] } });
 const dose = (id, dc, cond, note, more = {}) => fix(id, 'use', { save: { ab: 'con', dc }, cond, note, ...more });
 dose('oil-of-taggit', 13, [{ id: 'poisoned', dur: '24 h' }, { id: 'unconscious', dur: '24 h' }], 'яд попал на кожу. Без сознания, пока отравлен; проснётся от урона');
@@ -89,7 +89,7 @@ poison('torpor', 15, [{ id: 'poisoned' }, { id: 'incapacitated' }], 'яд съе
 poison('dust-of-the-mummy', 12, undefined, 'яд вдохнули. Провал — гниль мумии: хиты не восстанавливаются, максимум хитов падает на 3к6 каждые сутки, при 0 жертва рассыпается в прах. Снимает «Снятие проклятья»');
 poison('thessaltoxin', 15, undefined, 'яд съели или он попал в рану. Провал — до конца следующего продолжительного отдыха жертва в чужом теле, как от «Превращения»: случайный зверь или существо, которое она видела за сутки (решает мастер). Снимает «Высшее восстановление»');
 spend('blood-of-the-lycanthrope', 'Нанести на оружие', 'action', 'рубящее или колющее оружие либо боеприпас. Яд ждёт раны, пока его не смоют', { eff: { dur: 'disp', acts: [
-            { id: 'blood-of-the-lycanthrope-hit', n: 'Кровь ликантропа', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc: 12 }, note: 'провал — проклятие ликантропии, пока не снимет «Снятие проклятья»' },
+            { id: 'blood-of-the-lycanthrope-hit', n: 'Кровь ликантропа', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon & !atk:unarmed', save: { ab: 'con', dc: 12 }, note: 'провал — проклятие ликантропии, пока не снимет «Снятие проклятья»' },
         ] } });
 add('blood-of-the-lycanthrope', 'Чья это кровь?', 'special', 'если не известно, с какого оборотня её взяли', { roll: '1d6', table: [[1, 3, 'крыса-оборотень'], [4, 5, 'волк-оборотень'], [6, 6, 'кабан-оборотень']] });
 spend('black-ghost-orchid-seed', 'Съесть семя', 'action', 'на съевшего действует «Притвориться мёртвым». Не знал о семени или не хочет — спасается', { spell: 'feign-death', save: { ab: 'con', dc: 16 } });

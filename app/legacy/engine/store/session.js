@@ -98,6 +98,7 @@ function makeSession(id, j0, o, env) {
     let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: (_c = o.steps) !== null && _c !== void 0 ? _c : (o.dirty ? 1 : 0) };
     let onPhone = true;
     let refused = false;
+    let limit;
     let seq = 0;
     let timer = null;
     let pushing = null;
@@ -231,6 +232,7 @@ function makeSession(id, j0, o, env) {
     }
     function missed(r) {
         refused = !!r.firm;
+        limit = r.limit;
         if (refused)
             retry.ok();
         else
@@ -271,6 +273,7 @@ function makeSession(id, j0, o, env) {
                 }
                 retry.ok();
                 refused = false;
+                limit = undefined;
                 saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
                 writeSaved();
                 tuned(r.ch);
@@ -386,6 +389,7 @@ function makeSession(id, j0, o, env) {
         return {
             phone: onPhone,
             server: (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
+            ...(cloud && saved.dirty && limit ? { limit } : {}),
         };
     }
     return s;

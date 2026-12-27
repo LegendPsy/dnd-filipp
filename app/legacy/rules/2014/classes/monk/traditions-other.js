@@ -67,7 +67,7 @@ export const kensei = {
         },
         {
             id: 'agile-parry', n: 'Ловкое парирование', en: 'Agile Parry',
-            acts: [{ id: 'agile-parry', n: 'Ловкое парирование', cost: 'free', if: 'turn:own', eff: { id: 'agile-parry', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'ac', v: 2 }] }, note: 'после безоружного удара в действии Атака, держа рукопашное оружие кэнсэя; пока оно в руке и вы дееспособны' }],
+            acts: [{ id: 'agile-parry', n: 'Ловкое парирование', cost: 'free', if: 'turn:own & wield:kensei', afterAct: 'attack', afterBy: { if: 'atk:unarmed', n: 'после безоружного удара действием «Атака». Сначала ударьте без оружия' }, eff: { id: 'agile-parry', dur: '1 round', end: ['turn-start', 'incapacitated'], mods: [{ k: 'ac', v: 2, if: 'wield:melee' }] }, note: 'после безоружного удара в действии Атака, держа рукопашное оружие кэнсэя; пока оно в руке и вы дееспособны' }],
         },
         {
             id: 'kenseis-shot', n: 'Выстрел кэнсэя', en: "Kensei's Shot",
