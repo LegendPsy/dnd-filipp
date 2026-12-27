@@ -1,8 +1,11 @@
-// СЦЕНЫ «ЗАКЛИНАНИЯ 6 КРУГА, ПЕРВАЯ ПОЛОВИНА»: кто приходит на зов. Нежить и исчадие не нарисованы: видно, что они делают с листом (trace.js). Фея и зверь
-// приходят светящимся знаком (beast-calls.js). Пир героев.
+// СЦЕНЫ «ЗАКЛИНАНИЯ 6 КРУГА, ПЕРВАЯ ПОЛОВИНА»: кто приходит на зов. Нежить не нарисована: видно, что она делает с листом (trace.js). Фея, зверь
+// и исчадие приходят светящимся знаком (beast-calls.js). Пир героев.
 // Сценарии: в шапке spells6a.js, рисунки: spells6a-lens.js.
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { put } from '../lens.js';
+import { sizeOf } from '../guests.js';
+import { kinOf } from '../star-kin.js';
+import { born, dusk, shed, sign } from '../star-sign.js';
 import { called, herd } from './beast-calls.js';
 import { often, timed, times } from './circle1-draw.js';
 import { cards, dust, go, rest } from './spells3a-kit.js';
@@ -10,10 +13,10 @@ import { FIRE, SCORCH } from './redo2-lens.js';
 import { seg } from './feats-kit.js';
 import { ready } from './redo2-rolls.js';
 import { visit } from './trace.js';
-import { cuff } from './guests2.js';
 import { at, bake, chips, crowd, hash, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
 import { FOOD, LINEN, SHROOM, STRATA } from './spells6a-lens.js';
 
+/** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
 /** @typedef {import('../ways.js').Way} Way */
@@ -34,25 +37,74 @@ export const createUndead = timed((w) => {
   const P = V.play(Math.max(last, 2900)); return P;
 });
 
-/** @type {Scene} */
+/** Призыв духа исчадия: лист под плиткой раскалился и треснул, снизу ударили дважды, и из жара нитка рисует того, кого позвали. @type {Scene} */
 export const summonFiend = timed((w) => {
-  const { S, F, lo, hi: g, k, me, view: v } = w, V = visit(w), id = [w.opts?.creature].flat()[0] || 'fiendish-spirit-demon', kin = /devil/.test(id) ? 'devil' : /yugo/.test(id) ? 'yugoloth' : 'demon', A = Math.min(v.w * .8, 300 * k), BLOW = [420, 760, 1120], RISE = 1120, one = once(), RGB = '255, 120, 50', [cx, cy] = inside(w, me.x, me.y, 40, 40);
-  // лист под плиткой раскаляется и трескается, трижды бьют снизу, на третий раз он вышел: огонь столбом, и на плитке горят следы
+  const { S, F, lo, hi: g, k, me, view: v } = w, id = called(w, 'fiendish-spirit-demon')[0], A = Math.min(v.w * .8, 300 * k), BLOW = [260, 600], RISE = 600, HOT = '255, 120, 50', [cx, cy] = inside(w, me.x, me.y, 40, 40), guest = (/yugoloth/.test(id) ? yugoloth : /devil/.test(id) ? devil : demon)(w, id, RISE - 20), { V, GO } = guest;
   V.at(0, () => { ready(SCORCH, FIRE); press(S, me.el, .6); });
-  BLOW.forEach((b, i) => { V.push(me, b, 420, (_, u) => ({ y: -(9 + 11 * i) * k * Math.sin(part(u, 0, 260) * Math.PI) + 4 * ring(u - 260, 90, 34) * (u > 260 ? 1 : 0), r: (i % 2 ? 3 : -3) * Math.sin(part(u, 0, 300) * Math.PI) })); V.wave(b, me, 5 + 6 * i, [me], 120); V.at(b, () => { spray(F, me.x, me.t + me.h, -Math.PI / 2, 1.3, 12 + 14 * i, (200 + 130 * i) * k, 'fire'); chips(F, me.x, me.t + me.h, 6 + 5 * i, 260 * k, ['#5b463c', '#2c211f', '#ff8a34'], 3.6 * k); }); });
-  V.show(60, 2900, (_, t) => { const r = A * .5 * (.25 + .3 * part(t, BLOW[0], BLOW[0] + 160) + .25 * part(t, BLOW[1], BLOW[1] + 160) + .2 * part(t, RISE, RISE + 200)), heat = part(t, 60, 420) * (1 - both(part(t, 1900, 2860))); if (heat > .02) w.gaps(lo, () => put(lo, SCORCH, cx - A / 2, cy - A / 2, A, A, 1, { C: [A / 2, A / 2], RAD: r, HEAT: 1.2 * heat, S: 3, t: t / 1000 })); F.light(lo, cx, cy, A * .6, .5 * heat, RGB); });
-  V.show(RISE - 40, RISE + 760, (_, t) => { const pw = hold(t, RISE - 40, RISE + 120, RISE + 380, RISE + 760), H1 = 120 * k, hw = Math.min(me.w * .44, 100 * k), W = hw * 2 + 70; put(g, FIRE, me.x - W / 2, me.t + me.h * .5 - H1 * 1.4, W, H1 * 1.4 + 20 * k, 1.1, { F: [W / 2, H1 * 1.4 + 6 * k, hw, H1], t: t / 1000 + 2, PW: 1.1 * pw, ICE: 0 }); });
-  const o = { rgb: RGB, m: 'fire', ramp: 'fire' }; let last = 0;
-  if (kin === 'demon') { // демон: удар обеими лапами, рёв, и пошёл напролом
-    V.slam('claw', RISE + 420, { rgb: RGB, ramp: 'fire', stay: 900 }); V.roar(RISE + 760, 620, 1.2); V.shout(RISE + 760, 420, me.x, me.t, 'fire'); last = V.leave('claw', RISE + 1460, { ...o, dt: 190, deep: 1.2, n: 3 });
-  } else if (kin === 'devil') { // дьявол: вышел ровно, договор — четыре раскалённых звена защёлкнулись вокруг плитки, и он ушёл печатая шаг
-    V.stand(RISE + 380, RISE + 1300, 1); for (const m of [-1, 1]) V.step('split', me, m * .3, 0, 0, RISE + 380, 900, { rgb: RGB, r: 1.1 });
-    V.show(RISE + 560, RISE + 1500, (_, t) => { [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].forEach(([X, Y], i) => { const T = RISE + 560 + i * 130, q = inn(part(t, T, T + 130), 1.6) * (1 - part(t, RISE + 1360, RISE + 1500)); if (q <= 0) return; const x = me.x + X * me.w, y = me.y + Y * me.h; F.light(g, x, y, 30 * k, .7 * q, RGB); cuff(g, x, y, 13 * k, q, '#ff9a4a'); one(i, t >= T + 130, () => { spray(F, x, y, 0, Math.PI, 14, 220 * k, 'fire'); press(S, me.el, 0); }); }); }); last = V.leave('split', RISE + 1500, { ...o, dt: 250, deep: 1, n: 4 });
-  } else { // юголот: шагнул и пропал, стоит уже на другой плитке, пропал снова
-    const way = V.away(3), hops = [me, ...way]; hops.forEach((p, i) => { const T = RISE + 420 + i * 420; for (const m of [-1, 1]) V.step('claw', p, m * .32, 0, m * .1, T, 260, { rgb: '206, 150, 255', m: 'force' }); V.at(T + 300, () => { smoke(F, 'force', p.x, p.y, 0, Math.PI, 14, 170 * k, 28 * k, { a: .8 }); spray(F, p.x, p.y, 0, Math.PI, 12, 260 * k, 'psy', { fall: 0 }); }); last = T + 380; }); V.enter(last, 'psy'); last += 260;
-  }
-  return V.play(Math.max(last, 2800), RGB);
+  BLOW.forEach((b, i) => { V.push(me, b, 420, (_, u) => ({ y: -(10 + 14 * i) * k * Math.sin(part(u, 0, 260) * Math.PI) + 4 * ring(u - 260, 90, 34) * (u > 260 ? 1 : 0), r: (i % 2 ? 3 : -3) * Math.sin(part(u, 0, 300) * Math.PI) })); V.wave(b, me, 7 + 7 * i, [me], 120); V.at(b, () => { spray(F, me.x, me.t + me.h, -Math.PI / 2, 1.3, 12 + 14 * i, (200 + 130 * i) * k, 'fire'); chips(F, me.x, me.t + me.h, 6 + 5 * i, 260 * k, ['#5b463c', '#2c211f', '#ff8a34'], 3.6 * k); }); });
+  // трещины светятся, пока он здесь, и остывают, когда ушёл
+  V.show(60, GO + 760, (_, t) => { const r = A * .5 * (.3 + .35 * part(t, BLOW[0], BLOW[0] + 160) + .35 * part(t, BLOW[1], BLOW[1] + 180)), heat = part(t, 60, 420) * mix(1, .72, both(part(t, RISE + 300, RISE + 900))) * (1 - both(part(t, GO, GO + 740))); if (heat <= .02) return; w.gaps(lo, () => put(lo, SCORCH, cx - A / 2, cy - A / 2, A, A, 1, { C: [A / 2, A / 2], RAD: r, HEAT: 1.2 * heat, S: 3, t: t / 1000 })); F.light(lo, cx, cy, A * .6, .4 * heat, HOT); if (often(.25 * heat)) F.spark(me.x + rnd(-.55, .55) * me.w, me.t + me.h * rnd(.2, 1), rnd(-20, 20), rnd(-120, -50) * k, 'fire', { fall: -20, life: rnd(.6, 1.1), drag: .7 }); });
+  // из трещин рвётся огонь: коротко, дальше светит знак
+  V.show(RISE - 40, RISE + 560, (_, t) => { const pw = hold(t, RISE - 40, RISE + 110, RISE + 220, RISE + 560), H1 = 88 * k, hw = Math.min(me.w * .42, 90 * k), W = hw * 2 + 70; put(g, FIRE, me.x - W / 2, me.t + me.h * .5 - H1 * 1.4, W, H1 * 1.4 + 20 * k, .9, { F: [W / 2, H1 * 1.4 + 6 * k, hw, H1], t: t / 1000 + 2, PW: .95 * pw, ICE: 0 }); });
+  return V.play(guest.END, HOT);
 });
+
+/** Демон: клыкастый череп вцепился в плитку дважды, в ней остались горящие следы зубов. @param {World} w @param {string} id @param {number} from */
+function demon(w, id, from) {
+  const { F, lo, hi, k, me } = w, { V, L, END } = herd(w, [id], { from, dt: 860, ramp: 'fire', size: sizeOf(w, 1.15) * .88 }), { Q, go } = L[0], CALL = go - Q.G.call - 200, BITE = [CALL + 400, CALL + 900], X = [-.31, -.18, -.045, .068, .17, .31];
+  BITE.forEach((b, i) => {
+    V.push(me, b, 460, (_, u) => ({ y: (7 + 5 * i) * k * ring(u, 120, 42), sy: -(.09 + .06 * i) * ring(u, 120, 42), r: (i ? 2.4 : -1.6) * ring(u, 130, 46) }));
+    V.at(b, () => { for (const x of X) { spray(F, Q.x + x * Q.Z.W, me.t + me.h * .3, -Math.PI / 2, 1.1, 4 + 3 * i, 230 * k, 'fire'); chips(F, Q.x + x * Q.Z.W, me.t + me.h * .3, 1 + i, 200 * k, ['#5b463c', '#ff8a34'], 3 * k); } });
+  });
+  // дырки от клыков: раскалены, стынут
+  V.show(BITE[0], go + 900, (_, t) => V.on(me, t, () => { for (const [i, b] of BITE.entries()) { if (t < b) continue; const hot = Math.exp(-(t - b) / 520), a = 1 - both(part(t, go + 300, go + 900)); for (const [j, x] of X.entries()) { const px = Q.x + x * Q.Z.W * (1 + .08 * i) - me.x, py = -me.h * (.24 - .3 * i) + (j % 2 ? 4 : 0) * k; if (Math.abs(px) > me.w / 2 - 6 * k) continue; fang(hi, px, py, (3.4 + 1.2 * i) * k, (17 + 7 * i) * k * part(t, b, b + 60), a, hot); if (hot > .2) F.light(lo, me.x + px, me.y + py, 20 * k, .5 * hot, '255, 130, 70'); } } }));
+  return { V, END: END + 260, GO: go };
+}
+/** След клыка: узкая прорезь, раскалена изнутри и стынет от краёв. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} r @param {number} h @param {number} a @param {number} hot */
+function fang(g, x, y, r, h, a, hot) {
+  if (h < 1 || a <= 0) return; g.save(); g.globalAlpha = a;
+  for (const [z, c0, c1] of /** @type {[number, string, string][]} */ ([[2.4, `rgba(255, 90, 40, ${mix(.1, .34, hot)})`, 'rgba(255, 70, 30, 0)'], [1, `rgba(255, ${Math.round(mix(104, 200, hot))}, ${Math.round(mix(52, 110, hot))}, ${mix(.55, 1, hot)})`, `rgba(230, 60, 30, ${mix(.12, .5, hot)})`], [.42, `rgba(255, 246, 214, ${hot})`, 'rgba(255, 180, 90, 0)']])) {
+    const R = r * z, d = g.createLinearGradient(0, y, 0, y + h); d.addColorStop(0, c0); d.addColorStop(1, c1); g.fillStyle = d; g.beginPath(); g.moveTo(x, y - R * .9); g.quadraticCurveTo(x + R * 1.3, y + h * .2, x, y + h + R * .6); g.quadraticCurveTo(x - R * 1.3, y + h * .2, x, y - R * .9); g.fill();
+  }
+  g.restore();
+}
+
+/** Дьявол: крылатый череп завис, метнул пламя вниз по листу, плитка там вздрогнула и тлеет (других нет, значит в свою). @param {World} w @param {string} id @param {number} from */
+function devil(w, id, from) {
+  const { F, lo, hi, k, view: v } = w, { V, L, END } = herd(w, [id], { from, dt: 860, ramp: 'fire', size: sizeOf(w, 1.5) * .9 }), { Q, go } = L[0], CALL = go - Q.G.call - 40, OUT = CALL + 600, HIT = OUT + 300, one = once(), R = 120 * k;
+  const p = V.all.filter((q) => q.y > Q.y + Q.Z.H * .55 && q.y < v.t + v.h - 20 * k).sort((a, b) => Math.abs(V.dist(a) - 260 * k) - Math.abs(V.dist(b) - 260 * k))[0] || w.me;
+  const X0 = Q.x, Y0 = Q.y + Q.Z.H * .34, side = p.x < X0 ? -1 : 1, way = (/** @type {number} */ q) => ({ x: mix(X0, p.x, q) + side * Math.sin(q * Math.PI) * 26 * k, y: mix(Y0, p.y, q ** 1.25) });
+  V.show(OUT - 170, OUT, (q) => { const o = Q.pose(OUT); F.light(hi, o.x, Y0, 46 * k * q, .9 * q, '255, 150, 60'); if (often(.9)) F.spark(o.x + rnd(-40, 40) * k, Y0 + rnd(-30, 40) * k, 0, 0, 'fire', { life: .2 }); });
+  V.show(OUT, HIT, (_, t) => { const q = inn(part(t, OUT, HIT), 1.3), c = way(q), b = way(Math.max(0, q - .02)), a = Math.atan2(c.y - b.y, c.x - b.x) || Math.PI / 2; F.light(lo, c.x, c.y, 90 * k, .7, '255, 130, 50'); F.light(hi, c.x, c.y, 38 * k, 1, '255, 214, 140'); F.light(hi, c.x, c.y, 16 * k, 1, '255, 250, 226'); for (let i = 5; i--;) { const e = way(Math.max(0, q - rnd(0, .16))); F.puff('fire', e.x + rnd(-9, 9) * k, e.y + rnd(-9, 9) * k, -Math.cos(a) * rnd(20, 150) * k, -Math.sin(a) * rnd(20, 150) * k, rnd(8, 15) * k, rnd(16, 34) * k, rnd(.22, .45), { a: .7 }); } spray(F, c.x, c.y, a + Math.PI, .7, times(1.6), 260 * k, 'fire'); });
+  V.push(p, HIT, 620, (_, u) => ({ x: side * 9 * k * ring(u, 150, 46), y: 13 * k * ring(u, 140, 46), r: side * 3 * ring(u, 160, 50) })); V.wave(HIT, p, 15, [p], 150);
+  V.show(HIT, go + 900, (_, t) => { one('hit', true, () => { spray(F, p.x, p.y, -Math.PI / 2, Math.PI, 40, 380 * k, 'fire'); smoke(F, 'fire', p.x, p.y, 0, Math.PI, 14, 210 * k, 26 * k, { a: .85 }); chips(F, p.x, p.y, 9, 260 * k, ['#5b463c', '#ff8a34'], 3.4 * k); }); const heat = part(t, HIT, HIT + 90) * (1 - both(part(t, HIT + 420, go + 900))); w.gaps(lo, () => put(lo, SCORCH, p.x - R, p.y - R, R * 2, R * 2, 1, { C: [R, R], RAD: R * .8 * out(part(t, HIT, HIT + 260)), HEAT: 1.2 * heat, S: 9, t: t / 1000 })); F.light(lo, p.x, p.y, R, .5 * heat, '255, 120, 50'); });
+  return { V, END: Math.max(END + 260, go + 900), GO: go };
+}
+
+/** Юголот: личина пропала, а ухмылка ещё висит; щёлкнула и появилась на другой плитке, там удар когтями. @param {World} w @param {string} id @param {number} from */
+function yugoloth(w, id, from) {
+  const V = visit(w), { F, lo, hi, k, me, view: v } = w, K = /** @type {import('../star-kin.js').Kin} */ (kinOf(id)), size = sizeOf(w, K.big), o = { rgb: K.rgb, k: w.k * clamp(size / 260, .7, 1.1) }, Z = sign(K.sign, size, o), G = sign('trap-grin', size * .62, o), low = size * .2, one = once();
+  const stand = (/** @type {Tile} */ p, /** @type {number} */ z) => ({ x: clamp(p.x, v.l + Z.W * z / 2 + 10, v.l + v.w - Z.W * z / 2 - 10), y: clamp(p.t - Z.H * z * .3, v.t + Z.H * z / 2 + 14, v.t + v.h - Z.H * z / 2 - 10), z });
+  const seen = V.all.filter((p) => p.y > v.t + 60 * k && p.y < v.t + v.h - 20 * k), far = seen.filter((p) => V.dist(p) > 110 * k).sort((a, b) => V.dist(b) - V.dist(a)), one1 = far[0], two = far.filter((p) => one1 && V.dist(p, one1) > 110 * k)[0], stops = [one1, two].filter(Boolean);
+  const T0 = from + 1150, OFF = T0 + 420, spots = [{ p: me, on: from + 180, off: OFF, ...stand(me, 1) }, ...stops.map((p, i) => ({ p, on: OFF + 250 + i * 700, off: OFF + 250 + i * 700 + 450, ...stand(p, .74) }))], END = spots[spots.length - 1].off;
+  const calm = (/** @type {number} */ t, /** @type {typeof spots[0]} */ s) => ({ x: s.x, y: s.y + Math.sin(t / 240) * 1.6 * k, z: s.z });
+  dusk(w, V, 0, END + 640, .5);
+  born(w, V, Z, { T: from, dt: 860, end: OFF, pose: (t) => ({ ...calm(t, spots[0]), open: hold(t, T0, T0 + 240, OFF + 300, OFF + 400), eyes: hold(t, T0 - 100, T0 + 160, OFF - 60, OFF) }) });
+  spots.forEach((s, i) => {
+    const { on, off } = s;
+    if (i) {
+      V.show(on, off, (_, t) => { const q = part(t, on + 40, on + 170), c = calm(t, s); F.light(lo, c.x, c.y, Z.H * .6 * s.z, .25 * q, K.rgb); Z.draw(hi, { ...c, z: s.z * (1 + .16 * (1 - out(q))), a: q, open: hold(t, on, on + 90, on + 190, on + 240) * .9 + .5 * hold(t, on + 260, on + 360, off, off + 50), eyes: hold(t, on, on + 90, off - 80, off) }); });
+      for (const m of [-1, 1]) V.step('claw', s.p, m * .3, 0, m * .12, on + 210, off - on + 260, { rgb: K.rgb, r: 1.1, deep: 1.3 }); V.wave(on + 210, s.p, 14, [s.p], 140); V.push(s.p, on + 210, 480, (_, u) => ({ y: 9 * k * ring(u, 130, 44), r: (i % 2 ? -3 : 3) * ring(u, 140, 46) }));
+      V.at(on + 210, () => spray(F, s.p.x, s.p.y, -Math.PI / 2, 1.4, 18, 260 * k, 'psy'));
+    }
+    // личина осыпалась, ухмылка осталась, щёлкнула зубами и пропала
+    V.at(off, () => shed(w, Z, { ...calm(off, s), open: .8 }, { n: 80, blow: 150, up: 40 }));
+    V.show(off, off + 250, (_, t) => { const u = part(t, off + 150, off + 240), c = calm(t, s); G.draw(hi, { ...c, y: c.y + low * s.z, open: 1 - part(u, 0, .5), sy: 1 - .94 * inn(u, 1.6), a: 1 - part(u, .8, 1), link: 0, fill: 1.4 }); one('snap' + i, t > off + 215, () => { spray(F, c.x, c.y + low * s.z, 0, .25, 10, 260 * k, 'psy', { fall: 0 }); spray(F, c.x, c.y + low * s.z, Math.PI, .25, 10, 260 * k, 'psy', { fall: 0 }); }); });
+  });
+  // последний раз ухмыльнулся уже у «Призванных»
+  const E = END + 250, c = V.goal?.p; if (c) V.show(E, E + 380, (_, t) => { const a = hold(t, E, E + 90, E + 250, E + 380); G.draw(hi, { x: c.x, y: c.t - 18 * k + 20 * k * inn(part(t, E + 220, E + 380)), z: .36, a, open: hold(t, E, E + 110, E + 200, E + 290), link: 0, sky: 0, fill: 1.4 }); }); V.enter(E + 330, 'psy');
+  return { V, END: E + 640, GO: OFF };
+}
 
 /** Призыв феи: круг грибов вырос вокруг плитки, замкнулся, и в нём нитка света рисует того, кого позвали. Ушёл, и грибы рассыпались спорами. @type {Scene} */
 export const conjureFey = timed((w) => {
