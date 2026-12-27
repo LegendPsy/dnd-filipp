@@ -179,7 +179,7 @@ test('ПМ-6. «Когда вы попали», «к броску атаки»: 
   const war = run(hero('cleric', 6, 'war-domain', { items: sword }), FIGHT);
   const refused = no(death, use('touch-of-death'));
   assert.deepEqual([refused?.code, refused?.go], ['after-hit', 'attack']);
-  assert.match(refused.n, /когда вы попали\. Сначала атакуйте/);
+  assert.match(refused?.n || '', /когда вы попали\. Сначала атакуйте/);
   run(death, [hit('w0'), use('touch-of-death')], [15]);
   assert.equal(no(war, use('guided-strike'))?.code, 'after-roll');
   const swung = run(war, [hit('w0')], [5]);
