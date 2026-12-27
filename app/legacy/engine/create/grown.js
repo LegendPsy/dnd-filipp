@@ -25,6 +25,8 @@ export function grown(a, b, o = {}) {
         const die = (y === null || y === void 0 ? void 0 : y.die) || (x === null || x === void 0 ? void 0 : x.die) ? pair(x === null || x === void 0 ? void 0 : x.die, y === null || y === void 0 ? void 0 : y.die) : undefined;
         if (!moved(p) && !(die && x && y && moved(die)))
             continue;
+        if (x && !y)
+            continue;
         res.push({ id, n: (y === null || y === void 0 ? void 0 : y.n) || ((_c = y === null || y === void 0 ? void 0 : y.src) === null || _c === void 0 ? void 0 : _c.n) || (x === null || x === void 0 ? void 0 : x.n) || ((_d = x === null || x === void 0 ? void 0 : x.src) === null || _d === void 0 ? void 0 : _d.n) || '', ...p, ...(die ? { die } : {}), fresh: !x, src: (_e = (y || x)) === null || _e === void 0 ? void 0 : _e.src });
     }
     const slots = [];

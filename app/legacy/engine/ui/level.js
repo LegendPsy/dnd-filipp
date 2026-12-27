@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/level.js
 import { leveler } from '../create/levelup.js';
+import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { pickText, featureText } from '../../texts/ru/describe.js';
@@ -94,23 +95,21 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const hero = () => ctx.hero;
     const need = () => hero().build.lv.length + 1;
     const saved = () => readBegun(key && kv ? kv.getItem(key) : mem, hero(), ctx.rules);
-    const save = () => {
-        const v = JSON.stringify({ lvl, dr, at, ...(askCls ? { cls: true } : {}) });
-        mem = v;
-        try {
-            if (key)
-                kv === null || kv === void 0 ? void 0 : kv.setItem(key, v);
-        }
-        catch (_a) { }
-    };
-    const keep = (entry) => {
-        mem = JSON.stringify({ lvl: need(), dr: entry, at: 'new' });
+    const write = (n, v) => {
+        const by = drafts(key && kv ? kv.getItem(key) : mem);
+        if (v)
+            by[n] = v;
+        else
+            delete by[n];
+        mem = JSON.stringify({ by });
         try {
             if (key)
                 kv === null || kv === void 0 ? void 0 : kv.setItem(key, mem);
         }
         catch (_a) { }
     };
+    const save = () => write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) });
+    const undone = () => write(need(), null);
     const questions = () => L.questions(hero(), dr);
     const hpQ = () => (questions().find((q) => q.kind === 'hp'));
     const swaps = () => questions().filter((q) => { var _a; return q.kind === 'swap' && ((_a = q.from) === null || _a === void 0 ? void 0 : _a.length); });
@@ -711,7 +710,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         if (!g || dr.hp === null)
             s.append('не выбраны');
         else
-            s.append(`${g.hp.from} → `, el('b', 'is-up', String(g.hp.to)), `: ${hpParts(g)}`);
+            s.append(`${g.hp.from} → `, el('b', 'is-up', String(g.hp.to)), `: ${hpParts()}`);
         return s;
     }
     function answerWords(s) {
@@ -919,11 +918,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         settle(box);
     }
     const plusOf = (v, w) => (v ? `${v > 0 ? '+' : '−'} ${Math.abs(v)} ${w}` : '');
-    function hpParts(g) {
-        var _a, _b, _c;
-        const con = (_b = (_a = L.before(hero()).mod) === null || _a === void 0 ? void 0 : _a.con) !== null && _b !== void 0 ? _b : 0;
-        const got = dr.hp === 'avg' ? ((_c = hpQ().options.find((o) => o.id === 'avg')) === null || _c === void 0 ? void 0 : _c.v) || 0 : Number(dr.hp);
-        return [String(got), plusOf(con, 'от Телосложения'), plusOf(g.hp.to - g.hp.from - got - con, 'от умений')].filter(Boolean).join(' ');
+    function hpParts() {
+        const p = L.hpParts(hero(), dr);
+        return p ? [String(p.got), plusOf(p.con, 'от Телосложения'), plusOf(p.past, 'за прошлые уровни'), plusOf(p.more, p.more < 0 ? 'из-за истощения' : 'от умений')].filter(Boolean).join(' ') : '';
     }
     function hpDock() {
         var _a, _b, _c, _d, _e;
@@ -934,7 +931,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         const die = q.die || 0;
         const mean = ((_a = q.options.find((o) => o.id === 'avg')) === null || _a === void 0 ? void 0 : _a.v) || 0;
         const only = !!((_c = (_b = hero().house) === null || _b === void 0 ? void 0 : _b.rules) === null || _c === void 0 ? void 0 : _c.hp_avg);
-        const con = (_e = (_d = L.before(hero()).mod) === null || _d === void 0 ? void 0 : _d.con) !== null && _e !== void 0 ? _e : 0;
+        const con = (_e = (_d = L.hpParts(hero(), dr)) === null || _d === void 0 ? void 0 : _d.con) !== null && _e !== void 0 ? _e : 0;
         const maxOf = (v) => { var _a, _b; return (_b = (_a = L.after(hero(), L.answer(hero(), { ...dr, roll: null }, 'hp', v))) === null || _a === void 0 ? void 0 : _a.hp.max) !== null && _b !== void 0 ? _b : 0; };
         const line = el('div', 'lv-hp');
         const heart = lineIcon('', 'lv-hp-i');
@@ -944,7 +941,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         v.classList.add('lv-num');
         line.append(v);
         if (dr.hp !== null)
-            line.append(el('span', 'lv-hp-w lv-num', hpParts(g)));
+            line.append(el('span', 'lv-hp-w lv-num', hpParts()));
         else
             line.append(el('span', 'lv-hp-w', [`к${die}`, plusOf(con, 'от Телосложения')].filter(Boolean).join(' ')));
         dock.append(line);
@@ -1110,17 +1107,23 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
         save();
         render();
     }
-    return { open: show, close, refresh, keep, begun: () => answered(saved()), get isOpen() { return open || busy; } };
+    return { open: show, close, refresh, undone, begun: () => answered(saved()), get isOpen() { return open || busy; } };
+}
+function drafts(text) {
+    try {
+        const v = JSON.parse(text || 'null');
+        return (v === null || v === void 0 ? void 0 : v.by) && typeof v.by === 'object' ? v.by : (v === null || v === void 0 ? void 0 : v.lvl) ? { [v.lvl]: v } : {};
+    }
+    catch (_a) {
+        return {};
+    }
 }
 function readBegun(text, hero, rules) {
     var _a;
-    try {
-        const v = JSON.parse(text || 'null');
-        return v && v.lvl === hero.build.lv.length + 1 && ((_a = v.dr) === null || _a === void 0 ? void 0 : _a.cls) && rules.classes.has(v.dr.cls) ? v : null;
-    }
-    catch (_b) {
-        return null;
-    }
+    const lvl = hero.build.lv.length + 1;
+    const back = asideEntry(hero, lvl);
+    const v = drafts(text)[lvl] || (back && { dr: back, at: 'new' });
+    return ((_a = v === null || v === void 0 ? void 0 : v.dr) === null || _a === void 0 ? void 0 : _a.cls) && rules.classes.has(v.dr.cls) ? { ...v, lvl } : null;
 }
 const answered = (s) => !!s && (s.dr.hp !== null || !!s.dr.sub || Object.keys(s.dr.picks || {}).length > 0);
 export function levelBegun(kv, id, hero, rules) {

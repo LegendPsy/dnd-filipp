@@ -112,13 +112,12 @@ function downBtn(ctx) {
         title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять.', yes: 'Отменить уровень',
         run: () => {
             var _a;
-            const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
             const r = ctx.play({ t: 'level.down' });
             if (r.no) {
                 pathSheet(ctx, r.no.n);
                 return;
             }
-            (_a = ctx.levelKeep) === null || _a === void 0 ? void 0 : _a.call(ctx, last);
+            (_a = ctx.levelUndone) === null || _a === void 0 ? void 0 : _a.call(ctx);
             ctx.redraw();
             pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
         },

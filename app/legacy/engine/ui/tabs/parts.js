@@ -222,14 +222,7 @@ export function scrollNear(e) {
     }
 }
 export function fitLabels(box, sel, name, room) {
-    var _a, _b;
-    const fit = () => {
-        var _a, _b;
-        if (!box.isConnected) {
-            removeEventListener('resize', fit);
-            (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.removeEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'loadingdone', fit);
-            return;
-        }
+    return keepFit(box, sel, () => {
         box.style.removeProperty(name);
         let k = 1;
         for (const n of (box.querySelectorAll(sel))) {
@@ -239,6 +232,18 @@ export function fitLabels(box, sel, name, room) {
         }
         if (k < 1)
             box.style.setProperty(name, String(Math.floor(k * 100) / 100));
+    });
+}
+export function keepFit(box, sel, make) {
+    var _a, _b;
+    const fit = () => {
+        var _a, _b;
+        if (!box.isConnected) {
+            removeEventListener('resize', fit);
+            (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.removeEventListener) === null || _b === void 0 ? void 0 : _b.call(_a, 'loadingdone', fit);
+            return;
+        }
+        make();
     };
     requestAnimationFrame(fit);
     const done = () => { fit(); box.dataset.fit = '1'; };
