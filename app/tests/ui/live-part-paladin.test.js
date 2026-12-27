@@ -91,7 +91,7 @@ test('умения паладина: наложение рук играет из
 
 test('умения паладина: вдохновляющая кара сначала бросает, позолота льётся после окна', async () => {
   const { ctx, page, errors } = await open(paladinHero('oath-of-glory'), PHONE);
-  await play(page, [{ t: 'use', act: 'inspiring-smite' }]);
+  await play(page, [{ t: 'use', act: 'inspiring-smite', opts: { self: false } }]);
   await tap(page, '^Бросить');
   await tap(page, '^Готово');
   await plays(page, 'inspiring-smite');

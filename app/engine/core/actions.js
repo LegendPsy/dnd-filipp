@@ -1656,7 +1656,7 @@ export function cast(c, cmd) {
   const askIn = c.viaAct && !c.viaAct.held ? 'spell.' : '';
   if (!surge && !ready && opts.self === undefined && !entry?.self && !allies.length && (mayBeSelf(rec, true) || areaCure(c, rec))) {
     const need = selfNeed(c, rec, owner, slot, `${askIn}self`, twin);
-    mayDo(c, () => cast(c, { ...cmd, opts: { ...opts, self: false } }));
+    mayDo(c, () => cast(c, { ...cmd, opts: { ...opts, self: false, by: undefined } })); // by: фамильяр уже отдал реакцию в этом черновике
     c.no('need', whomAsk(rec) || 'На кого накладываете?', need);
   }
   // общий запас хитов на всех (Множественное исцеление): сколько из него себе — до оплаты

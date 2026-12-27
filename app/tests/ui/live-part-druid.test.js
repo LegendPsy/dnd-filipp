@@ -22,7 +22,7 @@ testPart({
   scenes: { WAYS: Object.fromEntries(Object.entries(scenes.WAYS).filter(([id]) => !deep.includes(id))) },
   uses: [
     use('wild-companion', 'the-moon', { creature: 'cat' }), use('hidden-paths-other', 'dreams'),
-    use('spirit-totem-bear', 'shepherd'), use('spirit-totem-hawk', 'shepherd'), use('spirit-totem-unicorn', 'shepherd'),
+    use('spirit-totem-bear', 'shepherd', { self: false }), use('spirit-totem-hawk', 'shepherd'), use('spirit-totem-unicorn', 'shepherd'),
     use('symbiotic-entity', 'spores'), use('spreading-spores', 'spores'), use(HOT, 'wildfire'),
   ],
 });

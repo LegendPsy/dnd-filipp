@@ -21,7 +21,7 @@ const gm = { opts: { comp: 'gm' } };
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
   ['geas', druid('geas')], ['commune-with-nature', druid('commune-with-nature')], ['teleportation-circle', mage('teleportation-circle'), gm], ['dream', mage('dream')], ['seeming', mage('seeming')],
-  ['planar-binding', mage('planar-binding'), { opts: { creature: 'pegasus', comp: 'gm' } }], ['awaken', druid('awaken'), gm], ['creation', mage('creation'), { opts: { way: 'gem' } }], ['greater-restoration', druid('greater-restoration'), gm],
+  ['planar-binding', mage('planar-binding'), { opts: { creature: 'pegasus', comp: 'gm' } }], ['awaken', druid('awaken'), gm], ['creation', mage('creation'), { opts: { way: 'gem' } }], ['greater-restoration', druid('greater-restoration'), { opts: { ...gm.opts, self: false } }],
 ];
 const alone = (/** @type {string} */ id) => !DRAWER.some((x) => x[0] === id) && !scenes.AFTER.includes(id);
 

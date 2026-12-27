@@ -132,7 +132,7 @@ const AT_DICE = [
   ['items2-geyser', () => onFight(inHand('decanter-of-endless-water')(), 'decanter-of-endless-water-b2'), [], ['decanter-of-endless-water-b2', '^Бросить', '^Готово']],
   ['items2-dawn', blade('sun-blade'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
   ['items2-daylight', blade('sunsword'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
-  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], ['healer-tend', '^Выбрать, сколько', '^Дальше', '^Готово']],
+  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], ['healer-tend', '^Выбрать, на кого', '^Другого', '^Дальше', '^Готово']],
   ['items2-butt', feat('polearm-master', { items: [{ uid: 'w1', id: 'halberd', eq: 'main', rdy: true }] }), [], ['^Мастер древкового', '^Бросить', '^Попал', '^Готово']],
   // удар без оружия бьёт тем, что дало кость: когтями, а не кулаком
   ['items2-rake', feat('dragon-hide', { race: 'dragonborn', picks: ['str'] }), [], ['^Удар без оружия', '^Бросить', '^Попал', '^Готово']],
