@@ -53,7 +53,7 @@ export const FORMS = {
   },
 
   'spells5a-gloom'(c) {
-    const { S } = c, CLOSE = 460, THUMP = [450, 720], WAKE = 990, END = 1500; let on = false; carry(c, { trail: .5, hit: .5 });
+    const { S } = c, CLOSE = 420, THUMP = [410, 660], WAKE = 880, END = 1360; let on = false; carry(c, { trail: .5, hit: .5 });
     c.on.push(() => {
       if (on) return; on = true; let n = 0, woke = false, x = 0, y = 0;
       S.run((t) => {
