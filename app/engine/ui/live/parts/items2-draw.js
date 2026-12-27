@@ -151,3 +151,22 @@ export function mug(g, s, foam) {
 export function needle(g, L) { g.lineCap = 'round'; for (const [w, c] of /** @type {[number, string][]} */ ([[.11, DARK], [.065, '#dfe7f0'], [.02, '#ffffff']])) { g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, 0); g.strokeStyle = c; g.lineWidth = L * w; g.stroke(); } g.beginPath(); g.ellipse(-L * .93, 0, L * .05, L * .018, 0, 0, TAU); g.fillStyle = DARK; g.fill(); }
 /** Камень неправильной формы. @param {G} g @param {number} r @param {number} a @param {number} seed @param {string[]} [c] */
 export function rock(g, r, a, seed, c = ['#cbbfae', '#8d8072', '#514840', '#1e1a18']) { const h = (/** @type {number} */ i) => { const s = Math.sin(seed * 12.9 + i * 78.2) * 43758.5; return s - Math.floor(s); }, n = 9, p = Array.from({ length: n }, (_, i) => { const b = i / n * TAU, z = r * (.78 + .3 * h(i)); return /** @type {P} */ ([Math.cos(b) * z, Math.sin(b) * z]); }); g.save(); g.rotate(a); poly(g, p, true); ink(g, c[1], 1.8, c[3]); poly(g, [p[4], p[5], p[6], p[7], [r * .1, -r * .2], [-r * .3, r * .06]], true); g.fillStyle = c[0]; g.fill(); poly(g, [p[1], p[2], p[3], [-r * .1, r * .35], [r * .3, r * .2]], true); g.fillStyle = c[2]; g.fill(); g.restore(); }
+
+// ── ОГОНЬ ──
+
+/** Пламя стоит на отрезке: языки рвутся вверх, у корня светлые. Концы отрезка сходят на нет. @param {G} g @param {P} a @param {P} b @param {number} h высота языков @param {number} t @param {string[]} [c] край, тело, ядро */
+export function blaze(g, a, b, h, t, c = ['214, 62, 22', '255, 146, 36', '255, 236, 164']) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2 || h < 1) return; const n = Math.max(10, Math.round(L / 2.6)); g.save();
+  for (const [k, al, col, v] of /** @type {[number, number, string, number][]} */ ([[1.25, .72, c[0], 0], [.86, .85, c[1], 2.1], [.4, .92, c[2], 4.4]])) {
+    g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n; g.lineTo(mix(a[0], b[0], u), mix(a[1], b[1], u) + h * .16 * k * Math.sin(u * Math.PI)); }
+    for (let i = n; i >= 0; i--) { const u = i / n, s = u * L, e = Math.sin(u * Math.PI) ** .45, q = .5 + .28 * Math.sin(s / 7.3 + t / 88 + v) + .22 * Math.sin(s / 3.9 - t / 61 + v * 2), y = h * k * e * (.24 + q ** 1.7), lean = Math.sin(t / 130 + s / 30) * h * .16 * q; g.lineTo(mix(a[0], b[0], u) + lean * k, mix(a[1], b[1], u) - y); }
+    g.closePath(); g.fillStyle = `rgba(${col}, ${al})`; g.fill();
+  }
+  g.restore();
+}
+/** Осколки клинка: многоугольники, что вместе складываются в клинок длины L. @param {number} L @param {number} b @param {number} n @returns {P[][]} */
+export function pieces(L, b, n) {
+  const cut = Array.from({ length: n + 1 }, (_, i) => { const u = i / n, j = i && i < n ? Math.sin(i * 7.7) * .035 : 0; return [(u + j) * L, (u - j * 1.7) * L]; }), h = (/** @type {number} */ x) => b * (x > L * .84 ? Math.max(0, 1 - (x / L - .84) / .16) : 1), l = /** @type {P[][]} */ ([]);
+  for (let i = 0; i < n; i++) { const [a, c] = cut[i], [d, e] = cut[i + 1], m = Math.sin(i * 3.1) * b * .3; l.push([[a, -h(a)], [d, -h(d)], [(d + e) / 2, m], [(a + c) / 2, Math.sin((i - 1) * 3.1) * b * .3 * (i ? 1 : 0)]], [[(a + c) / 2, Math.sin((i - 1) * 3.1) * b * .3 * (i ? 1 : 0)], [(d + e) / 2, m], [e, h(e)], [c, h(c)]]); }
+  return l;
+}

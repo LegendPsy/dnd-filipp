@@ -1,3 +1,4 @@
+import * as blades from './items2-blades.js';
 import * as field from './items2-field.js';
 import * as things from './items2-things.js';
-export const WAYS = { ...field.WAYS, ...things.WAYS };
+export const WAYS = { ...field.WAYS, ...things.WAYS, ...blades.WAYS };
