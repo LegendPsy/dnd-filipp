@@ -24,11 +24,13 @@ import * as bard from './bard.js';
 import * as surgeB from './surge-b.js';
 import * as spells2b from './spells2b.js';
 import * as spells2a from './spells2a.js';
+import * as spells3a from './spells3a.js';
 import * as spells1b from './spells1b.js';
 import * as spells3b from './spells3b.js';
 import * as spells4b from './spells4b.js';
 import * as spells2c from './spells2c.js';
 import * as sorcerer from './sorcerer.js';
+import * as spells4a from './spells4a.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
  *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
@@ -47,11 +49,13 @@ export const PARTS = [
   surgeB,
   spells2b,
   spells2a,
+  spells3a,
   spells1b,
   spells3b,
   spells4b,
   spells2c,
   sorcerer,
+  spells4a,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
