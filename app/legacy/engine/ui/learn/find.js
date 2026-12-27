@@ -10,6 +10,13 @@ export function under(e) {
     const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!t && !e.contains(t) && !t.contains(e) && !t.closest('.learn');
 }
+export function covered(e) {
+    const r = e.getBoundingClientRect();
+    return [0.2, 0.5, 0.8].every((k) => {
+        const t = document.elementsFromPoint(r.left + r.width * k, r.top + r.height / 2).find((x) => !x.closest('.learn'));
+        return !!t && !e.contains(t) && !t.contains(e);
+    });
+}
 export const wordsOf = (e) => (e.textContent || '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
 export const q = (s) => ([...document.querySelectorAll(s)]).find(shown) || null;
 export const has = (sel, words) => () => ([...document.querySelectorAll(sel)]).find((e) => shown(e) && `${wordsOf(e)}|${e.getAttribute('aria-label') || ''}`.includes(words)) || null;

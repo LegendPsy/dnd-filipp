@@ -2,9 +2,10 @@
 // Исходник: engine/ui/live/wild.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
-import { bolt } from './stones.js';
+import { bolt } from './bolt.js';
 import { OWN, dusk, glow, spot, tileOfItem } from './pen.js';
 const SELF = /^barb-surge-[24567]$/;
+const AUTO = /^barb-surge-[567]$/, THROW = /^(barbarian-wild-surge|unstable-backlash)$/;
 const wildBar = (app) => seen(app, '.ps-bar.is-wild');
 const LEAF = [[.6, '#8fcf78'], [1, '#4f8a48']];
 const PLAY = {
@@ -314,10 +315,11 @@ const PLAY = {
 };
 export const surge = {
     id: 'wild.surge',
-    when: ({ cmds, app }) => {
-        var _a;
+    when: ({ b, cmds, app }) => {
+        var _a, _b, _c, _d, _e;
         const c = cmds.find((x) => (x.t === 'row.pick' && SELF.test(x.row || '')) || (x.t === 'use' && /^barb-surge-[24]$/.test(x.act || '')));
-        return c && wildBar(app) ? { row: c.t === 'use' ? c.act : c.row, uid: (_a = c.opts) === null || _a === void 0 ? void 0 : _a.uid } : null;
+        const got = !c && cmds.some((x) => x.t === 'use' && THROW.test(x.act || '')) && ((_d = (_c = (_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.act) === null || _b === void 0 ? void 0 : _b.find((x) => x.id === 'barbarian-wild-surge')) === null || _c === void 0 ? void 0 : _c.opts) === null || _d === void 0 ? void 0 : _d.rows), one = (got === null || got === void 0 ? void 0 : got.length) === 1 && AUTO.test(got[0]) ? got[0] : '';
+        return (c || one) && wildBar(app) ? { row: one || (c.t === 'use' ? c.act : c.row), uid: (_e = c === null || c === void 0 ? void 0 : c.opts) === null || _e === void 0 ? void 0 : _e.uid } : null;
     },
     pre: ({ app }) => oldParts(app, OWN),
     post: ({ app }, d, was) => {

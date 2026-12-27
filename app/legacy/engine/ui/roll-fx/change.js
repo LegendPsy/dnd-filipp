@@ -4,6 +4,7 @@ import { clamp, inn, mix, out, part, rnd } from '../live/kit.js';
 import { arc, blade, crack, limb, shot, trace } from './draw.js';
 import { aim4, flower } from './forms.js';
 import { cut, fan, GLASS, hole, ICE, MATTER } from './matter.js';
+import { PART_REDO } from '../live/parts/rolls.js';
 const TAU = Math.PI * 2;
 const mid = (l) => { let x = 0, y = 0, r = 0; for (const d of l) {
     x += d.x;
@@ -297,7 +298,7 @@ export function giftOf(of, neg) {
         return { ramp: neg ? 'necro' : 'cold', way: 'stars' };
     if (/dark-one|supernatural/.test(of))
         return { ramp: 'fire', m: 'fire', way: 'hell' };
-    if (/psi|knack|telep/.test(of))
+    if (/psi|knack|telep|homing/.test(of))
         return { ramp: 'psy', m: 'psy', way: 'light' };
     if (/^man-|maneuver|precision|ambush/.test(of))
         return { ramp: 'steel', way: 'steel' };
@@ -453,7 +454,7 @@ export const CHANGE = {
             strings(S, own[0]);
         return out;
     },
-    redo(S, r, go) { STRIKE[strikeOf(r.why)](S, r, go); return true; },
+    redo(S, r, go) { (PART_REDO[r.why] || STRIKE[strikeOf(r.why)])(S, r, go); return true; },
 };
 export function strings(S, d) {
     let done = 0;

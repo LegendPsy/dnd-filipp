@@ -3,6 +3,7 @@
 import { SHELF } from '../../core/artificer.js';
 import { stripBar } from '../kit.js';
 import { modeSwitch } from '../modes.js';
+import { insideNow } from '../own.js';
 import { roman, signed } from '../words.js';
 import { fixPart, resFixes } from '../fix.js';
 import { el, useBtn, softBtn, svg, p, note, foot, head, win, go, pickGrid, row, rows, slotMark, onAct, hasFeat, low, relabel } from './own-kit.js';
@@ -34,7 +35,7 @@ export function elixBar(ctx) {
         return [];
     const l = piles(shelf(ctx)), s = el('span', 'ow-flasks');
     s.append(...(l.length ? l.map(([id, n]) => pile(id, n)) : [el('span', 'as-st', r.left ? 'пора варить' : 'полка пуста')]));
-    return [stripBar('Эликсиры', [s], () => elixSheet(ctx), { cls: 'is-soul', say: `Эликсиры: ${l.map(([x, n]) => EL[x].n + (n > 1 ? ` ${n}` : '')).join(', ') || 'нет'}. Открыть` })];
+    return [stripBar('Эликсиры', [s], () => elixSheet(ctx), { cls: 'is-soul', mat: insideNow(ctx, SHELF) || (onAct(ctx, SHELF) ? SHELF : ''), say: `Эликсиры: ${l.map(([x, n]) => EL[x].n + (n > 1 ? ` ${n}` : '')).join(', ') || 'нет'}. Открыть` })];
 }
 export function elixSheet(ctx, o = {}) {
     const r = ctx.sheet.res[SHELF], l = shelf(ctx), again = () => elixSheet(ctx, o);
