@@ -99,5 +99,5 @@ test('кого призвали, того сцена и рисует: выбор
   const face = (/** @type {any} */ state) => /** @type {any} */ ({ hero: { state }, sheet: {} });
   const id = 'flock-of-familiars', b = face({ conc: { id }, act: [{ id, conc: true }], sum: [{ uid: 's1', id: 'owl', via: id, as: 'celestial' }] });
   const d = deedOf(face({}), b, cast(id, { opts: { creature: 'owl', as: 'celestial' } }));
-  assert.deepEqual([d?.kind, d?.opts?.creature, d?.opts?.as], ['hold', 'owl', 'celestial']);
+  assert.deepEqual([d?.kind, d?.opts?.creature, d?.opts?.as], ['hold', ['owl'], 'celestial']);
 });

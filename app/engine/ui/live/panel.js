@@ -46,7 +46,8 @@ export const counts = (cmd, rules) => {
   if (holdsLife(cmd, rules) || (cmd?.t === 'cast' && PART_AFTER.has(cmd.spell))) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
+  // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
 /** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
@@ -83,13 +84,13 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
 /**
- * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали, записано не у заклинания, а у самого
- * призванного: берём и оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
+ * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали и какого он рода, помнит само существо,
+ * а не заклинание: берём оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
  * @param {Face} f @param {string} id
  */
 export const held = (f, id) => {
-  const opts = acts(f).find((x) => x.id === id)?.opts, pal = (f.hero.state?.sum || []).find((/** @type {any} */ x) => x.via === id);
-  return pal ? { creature: pal.id, as: pal.as, ...opts } : opts;
+  const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
+  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }) } : o;
 };
 
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
@@ -340,6 +341,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
   return {
     /** Событие досталось шторке: на листе его не повторять. */
     get owns() { return !!cur; },
+    /** Начали держать, и сцена идёт в шторке: она сама показывает смену обличья, лист рядом не переворачивать. */
+    get holds() { return cur?.d.kind === 'hold'; },
     /** Закрыть шторку, когда сыграет. @param {() => void} f */
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */

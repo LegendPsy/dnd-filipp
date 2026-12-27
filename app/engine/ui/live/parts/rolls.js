@@ -9,6 +9,7 @@ import * as ranger from './ranger-rolls.js';
 import * as druid from './druid-rolls.js';
 import * as surgeA from './surge-a-rolls.js';
 import * as bard from './bard-rolls.js';
+import * as spells2b from './spells2b-rolls.js';
 import * as spells2a from './spells2a-rolls.js';
 import * as spells2c from './spells2c-rolls.js';
 import * as sorcerer from './sorcerer-rolls.js';
@@ -26,6 +27,7 @@ export const PARTS = [
   druid,
   surgeA,
   bard,
+  spells2b,
   spells2a,
   spells2c,
   sorcerer,

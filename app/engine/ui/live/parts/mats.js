@@ -8,6 +8,7 @@ import * as ranger from './ranger-mats.js';
 import * as druid from './druid-mats.js';
 import * as sorcerer from './sorcerer-mats.js';
 import * as bard from './bard-mats.js';
+import * as spells2b from './spells2b-mats.js';
 import * as spells2a from './spells2a-mats.js';
 import * as spells2c from './spells2c-mats.js';
 import * as rogue from './rogue-mats.js';
@@ -23,6 +24,7 @@ export const PARTS = [
   druid,
   sorcerer,
   bard,
+  spells2b,
   spells2a,
   spells2c,
   rogue,
