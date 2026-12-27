@@ -100,6 +100,15 @@ export function hintAlts(t) {
         add(bare);
         s = bare;
     }
+    const deed = /^([а-яё]+)( [а-яё ]+)?: (.+)$/.exec(s);
+    if (deed && !/^(преимущество|помеха|сопротивление|защита|иммунитет)$/.test(deed[1])) {
+        if (/^\d/.test(deed[3])) {
+            add(`${deed[1]} ${deed[3]}`);
+            add(deed[3]);
+        }
+        else
+            add(deed[1] + (deed[2] || ''));
+    }
     const parts = s.split(' · ');
     for (let i = parts.length - 1; i > 0; i--)
         add(parts.slice(0, i).join(' · '));

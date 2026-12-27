@@ -2,7 +2,8 @@
 // Исходник: engine/ui/home/menu.js
 import { pickRow, facePic } from '../rows.js';
 import { classGlyph } from '../class-signs.js';
-import { goldBtn, softBtn, addBtn } from '../buttons.js';
+import { goldBtn, softBtn } from '../buttons.js';
+import { gearBtn } from '../gear.js';
 import { skyOver } from './sky.js';
 import { stillOf, keepStill } from './still.js';
 import { CLASS_STARS } from './class-stars.js';
@@ -15,12 +16,15 @@ export function homeMenu(root, o) {
         e.textContent = x; return e; };
     const box = el('section', 'hm'), top = el('header', 'hm-top'), low = el('div', 'hm-low');
     top.append(el('h1', 'hm-title', 'Дневник героев'));
+    const gear = gearBtn(o.onSettings);
+    gear.setAttribute('aria-haspopup', 'dialog');
+    gear.dataset.press = '';
     const strip = el('div', 'hm-strip'), dots = el('div', 'hm-dots'), acts = el('div', 'hm-acts'), acc = el('div', 'hm-acc');
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', 'Мои герои');
     dots.setAttribute('aria-hidden', 'true');
     low.append(strip, dots, acts, acc);
-    box.append(top, low);
+    box.append(top, gear, low);
     root.append(box);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const art = { tall: pic('tall'), wide: pic('wide'), wet: pic('water') }, logos = Object.fromEntries(Object.keys(CLASS_STARS).map((c) => [c, pic(c)]));
@@ -37,6 +41,11 @@ export function homeMenu(root, o) {
         return a;
     };
     const run = wheel(strip, { card, reduce, onMove: (v) => sky === null || sky === void 0 ? void 0 : sky.look(v), onTurn: (i) => { var _a; at = i; mark(); save(); (_a = o.onTurn) === null || _a === void 0 ? void 0 : _a.call(o, i); } });
+    dots.addEventListener('click', (e) => {
+        const far = [...dots.children].map((d) => { const r = d.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - e.clientX); });
+        if (far.length)
+            run.go(far.indexOf(Math.min(...far)));
+    });
     const mark = () => [...dots.children].forEach((d, n) => d.classList.toggle('is-on', n === at));
     const fill = () => {
         const n = locked ? 0 : heroes.length;
@@ -44,19 +53,14 @@ export function homeMenu(root, o) {
         run.fill(n, at);
         dots.replaceChildren(...(n > 1 && n < 15 ? heroes.map(() => el('i', '')) : []));
         low.classList.toggle('is-door', locked);
-        acts.hidden = locked;
+        acts.hidden = gear.hidden = locked;
         acts.replaceChildren();
         if (locked)
             return;
+        const make = o.draft ? goldBtn('Продолжить создание героя', o.onMake, 'hm-make') : (n ? softBtn : goldBtn)('Создать героя', o.onMake, 'hm-make');
+        make.dataset.press = '';
         acts.classList.toggle('is-draft', !!o.draft);
-        const make = o.draft ? goldBtn('Продолжить создание героя', o.onMake, 'hm-make') : n ? addBtn('Создать героя', o.onMake, 'hm-make') : goldBtn('Создать героя', o.onMake, 'go-add hm-make');
-        const all = softBtn('Все герои', o.onAll, 'hm-all');
-        all.setAttribute('aria-haspopup', 'dialog');
-        if (n > 1)
-            all.append(el('span', 'hm-all-n', String(n)));
-        for (const b of [make, all])
-            b.dataset.press = '';
-        acts.replaceChildren(make, all);
+        acts.replaceChildren(make);
         mark();
     };
     const signs = () => (locked ? [] : heroes.map((h) => h.cls));
@@ -94,7 +98,7 @@ export function homeMenu(root, o) {
     };
     start();
     const wake = () => sky === null || sky === void 0 ? void 0 : sky.poke();
-    low.addEventListener('pointerdown', wake, { passive: true });
+    low.addEventListener('pointerdown', (e) => sky === null || sky === void 0 ? void 0 : sky.touch(e.clientX, e.clientY), { passive: true });
     addEventListener('keydown', wake);
     return {
         box, low, acc,

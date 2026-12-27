@@ -4,6 +4,7 @@ let mode = '';
 export const wideOf = (w, h) => (w < 700 || h < 480 ? '' : w >= 1240 ? 'desk' : w >= 960 && w > h ? 'land' : 'port');
 export const wide = () => mode;
 export function setWide(m) { mode = m; }
+export const byMouse = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
 export const byScreen = (phone, big, desk = big) => (mode === 'desk' ? desk : mode ? big : phone);
 const TILE = { port: 136, land: 156, desk: 148 };
 export function wideCols(grid) {
