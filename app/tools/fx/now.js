@@ -37,7 +37,7 @@ export const HOLD = new Set(scenes);
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
-  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
+  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
@@ -69,7 +69,7 @@ export const changeNow = (id, how) => {
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
 /** Урон меньше: сцена у полосы хитов (у уклонения она одна на всех, parts/rogue-hurt.js) или вокруг самих кубиков. @param {string} id @returns {Now} */
-export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') ? 'own' : 'none');
+export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') || liveOf(id || '') ? 'own' : 'none');
 /** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
 export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */
