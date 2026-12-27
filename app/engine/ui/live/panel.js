@@ -46,8 +46,8 @@ export const counts = (cmd, rules) => {
   if (holdsLife(cmd, rules)) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
-  // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
+  // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна; «Едкий шар» бьёт сразу и ещё раз потом: плитка тает, когда урон уже выпал
+  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (s.dmg && (s.eff?.dur === 'inst' || s.later?.dmg)) || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
