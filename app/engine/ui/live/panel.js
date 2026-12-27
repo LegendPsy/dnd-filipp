@@ -87,8 +87,8 @@ export const standIn = (host, rules, id, own = id) => {
   if (tileFor(host, own)) return own;
   return giver(host, rules, id) || gives(rules?.acts?.get(id)).find((k) => tileFor(host, k)) || own;
 };
-/** Запас, из которого взяли. @param {Face} a @param {Face} b */
-const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
+/** Запас, из которого взяли; платят и двумя сразу (божественный канал и «раз в день» самого умения): тогда тот, чья плитка на виду. @param {HTMLElement} host @param {Face} a @param {Face} b */
+const poolOf = (host, a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.res || {}, all = Object.keys(B).filter((k) => (B[k] || 0) > (A[k] || 0)); return all.find((k) => tileFor(host, k)) || all[0] || ''; };
 
 /** Дело со своей сценой сделано, и делать его больше нечем: плитка ушла отовсюду. @param {Face} b @param {any} cmd */
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
@@ -129,7 +129,7 @@ function happened(a, b, cmd) {
 /** Плитка этого дела в шторке. @param {HTMLElement} host @param {string} id */
 export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
 /** Под каким именем плитка дела стоит на самом деле: заклинание из вещи — под именем её действия, общий запас — под своим. @param {HTMLElement} host @param {Deed} d @param {Face} a @param {Face} b @param {any} cmd */
-export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
+export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(host, a, b); return tileFor(host, d.pool || d.id); };
 /** Плитка видна целиком: под прокруткой играть нечего. Низ шторки занят закладками, поэтому край берётся у самой прокрутки. @param {HTMLElement} host @param {HTMLElement | null} n */
 export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(), low = n?.closest('.mg2-body, .side-body')?.getBoundingClientRect().bottom ?? v.bottom; return !!r && r.top >= v.top - 4 && r.bottom <= Math.min(v.bottom, low) + 4; };
 

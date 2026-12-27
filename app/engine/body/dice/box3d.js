@@ -2387,6 +2387,15 @@ export function createTray3d(canvas, opts = {}) {
       const [x, y] = worldToScreen([im.x, im.y, 0]);
       return { ms: ((im.t - fl.t) / (opts.speed ?? 1)) * 1000, x, y };
     },
+    /** Где летящий кубик ляжет и через сколько мс уже почти доедет туда (css px холста): рисунок, который остаётся на листе, ставят сразу на место. Лежит или путь ещё не посчитан — null. @param {Die3} d */
+    lies(d) {
+      const fl = d.fl, p = /** @type {Plan | null} */ (fl && fl.imp !== undefined ? fl.plan || fl.planner?.plan || null : null);
+      if (!fl || !p || d.fi === undefined || !(d.state === 'wait' || d.state === 'fly')) return null;
+      const n = p.sim.frames - 1, z = poseAt(p, d.fi, n), [x, y] = worldToScreen([z[0], z[1], z[2]]);
+      let f = n;
+      while (f > 0) { const q = poseAt(p, d.fi, f - 1); if (Math.hypot(q[0] - z[0], q[1] - z[1]) > d.r * .3) break; f--; }
+      return { ms: ((f / FPS - fl.t) / (opts.speed ?? 1)) * 1000, x, y };
+    },
     /** Толчок листа от удара заклинания (кубики и всё, что на листе, вздрагивают вместе). @param {number} k сила 0…2 @param {number} [x] @param {number} [y] куда толкнуло */
     thud(k, x = 0, y = 0) { jolt.vz -= 1500 * k; jolt.vx += x * 260 * k; jolt.vy += y * 260 * k; jolt.on = true; wake(); },
     /** Дно лотка на экране (css px холста): где можно раскладывать. */

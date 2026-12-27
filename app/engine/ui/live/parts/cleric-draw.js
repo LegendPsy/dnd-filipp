@@ -67,8 +67,9 @@ export function drawer(g, W, H) {
 export function lightHand(g, s, a, t) {
   if (a <= .01) return; g.save(); g.scale(s, s); g.globalAlpha *= a; g.lineCap = g.lineJoin = 'round';
   // рукав из складок света, за ним кисть, потом пальцы: ближний последним
-  const cuff = -13.5, sway = Math.sin(t / 420) * .25, body = g.createLinearGradient(0, 0, 0, -30); body.addColorStop(0, '#ffe3a6'); body.addColorStop(.34, '#dd9d4c'); body.addColorStop(.5, 'rgba(214, 146, 66, .9)'); body.addColorStop(1, 'rgba(255, 206, 120, 0)'); const rimC = g.createLinearGradient(0, 0, 0, -30); rimC.addColorStop(0, '#fffdf2'); rimC.addColorStop(.6, '#ffe9b4'); rimC.addColorStop(1, 'rgba(255, 233, 180, 0)');
-  const shape = (/** @type {() => void} */ f, /** @type {number} */ w = .3) => { f(); g.fillStyle = body; g.fill(); g.strokeStyle = 'rgba(122, 66, 18, .55)'; g.lineWidth = w + .22; g.stroke(); g.fill(); g.strokeStyle = rimC; g.lineWidth = w; g.stroke(); };
+  const cuff = -13.5, sway = Math.sin(t / 420) * .25, body = g.createLinearGradient(0, 0, 0, -30); body.addColorStop(0, '#ffe3a6'); body.addColorStop(.34, '#dd9d4c'); body.addColorStop(.5, 'rgba(214, 146, 66, .9)'); body.addColorStop(.94, 'rgba(255, 206, 120, 0)'); const rimC = g.createLinearGradient(0, 0, 0, -30); rimC.addColorStop(0, '#fffdf2'); rimC.addColorStop(.6, '#ffe9b4'); rimC.addColorStop(.94, 'rgba(255, 233, 180, 0)');
+  const seam = g.createLinearGradient(0, 0, 0, -30); seam.addColorStop(0, 'rgba(122, 66, 18, .6)'); seam.addColorStop(.45, 'rgba(122, 66, 18, .5)'); seam.addColorStop(.9, 'rgba(122, 66, 18, 0)');
+  const shape = (/** @type {() => void} */ f, /** @type {number} */ w = .3) => { f(); g.fillStyle = body; g.fill(); g.strokeStyle = seam; g.lineWidth = w + .22; g.stroke(); g.fill(); g.strokeStyle = rimC; g.lineWidth = w; g.stroke(); };
   shape(() => { g.beginPath(); g.moveTo(-1.3, cuff); g.bezierCurveTo(-2.6 + sway, -19, -3.2, -24, -3.4, -32); g.lineTo(8.4, -32); g.bezierCurveTo(7.6, -24, 6.6 + sway, -19, 5, cuff); g.quadraticCurveTo(1.8, cuff + 1.5, -1.3, cuff); g.closePath(); }, .34);
   g.strokeStyle = 'rgba(255, 240, 200, .5)'; g.lineWidth = .16; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-.4 + i * 1.5, cuff + .6); g.quadraticCurveTo(-.8 + i * 1.8 + sway, -20, -1.6 + i * 2.6, -29); g.stroke(); }
   const finger = (/** @type {number[][]} */ p, /** @type {number} */ w) => { const go = () => { g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.quadraticCurveTo(p[1][0], p[1][1], p[2][0], p[2][1]); if (p[3]) g.quadraticCurveTo(p[3][0], p[3][1], p[4][0], p[4][1]); }; for (const [k, c] of /** @type {[number, any][]} */ ([[w + .56, 'rgba(122, 66, 18, .6)'], [w + .3, rimC], [w - .26, body]])) { go(); g.lineWidth = k; g.strokeStyle = c; g.stroke(); } };
@@ -122,10 +123,15 @@ export function scythe(g, L, a) {
 }
 /** Грозовая туча: клубы, тёмное брюхо, светлая макушка. @param {G} g @param {number} r @param {number} seed @param {number} lit разряд внутри 0…1 @param {number} squash сплющена вдоль x */
 export function thunderhead(g, r, seed, lit, squash = 0) {
-  g.save(); g.scale(1 - .45 * squash, 1 + .3 * squash); const b = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU, z = r * (.5 + .16 * hash(seed + i)); return [Math.cos(a) * z, Math.sin(a) * z * .72, r * (.34 + .16 * hash(seed + i * 3))]; });
-  for (const [k, col] of /** @type {[number, string][]} */ ([[1.09, '#1c2233'], [1, '#4c5872']])) { g.fillStyle = col; g.beginPath(); for (const [x, y, z] of b) { g.moveTo(x + z * k, y); g.arc(x, y, z * k + (k > 1 ? 1.5 : 0), 0, TAU); } g.rect(-r * .5, -r * .35, r, r * .7); g.fill(); }
-  b.forEach(([x, y, z], i) => { if (y > r * .3) return; g.beginPath(); g.arc(x - z * .16, y - z * .2, z * .74, 0, TAU); g.fillStyle = i % 2 ? '#7f8dab' : '#98a7c4'; g.fill(); g.beginPath(); g.arc(x - z * .3, y - z * .36, z * .4, 0, TAU); g.fillStyle = '#ccd7ea'; g.fill(); });
-  if (lit > .02) { const l = g.createRadialGradient(0, 0, 0, 0, 0, r * .9); l.addColorStop(0, `rgba(226, 238, 255, ${.85 * lit})`); l.addColorStop(1, 'rgba(150, 190, 255, 0)'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); } g.restore();
+  g.save(); g.scale(1 - .34 * squash, 1 + .2 * squash);
+  // низ плоский и тёмный, верх клубится: горка из трёх рядов
+  const b = /** @type {[number, number, number][]} */ ([]); for (const [n, w, y, z] of [[5, .92, .12, .3], [4, .62, -.2, .34], [2, .26, -.5, .32]]) for (let i = 0; i < n; i++) { const h = hash(seed + b.length * 3); b.push([r * ((i / (n - 1) * 2 - 1) * w + (h - .5) * .12), r * (y + (h - .5) * .14), r * z * (.84 + .36 * h)]); }
+  const shape = (/** @type {number} */ k) => { g.beginPath(); for (const [x, y, z] of b) { g.moveTo(x + z + k, y); g.arc(x, y, z + k, 0, TAU); } g.rect(-r * .92, -r * .06, r * 1.84, r * .4 + k); };
+  shape(1.6); g.fillStyle = '#141927'; g.fill(); shape(0); const l0 = g.createLinearGradient(0, -r * .85, 0, r * .42); l0.addColorStop(0, '#94a3c2'); l0.addColorStop(.45, '#56627f'); l0.addColorStop(1, '#252c40'); g.fillStyle = l0; g.fill(); g.clip();
+  // свет сверху ложится на каждый клуб мягко, без обводки
+  for (const [x, y, z] of b.slice().reverse()) { const c = g.createRadialGradient(x - z * .3, y - z * .5, z * .1, x, y, z); c.addColorStop(0, 'rgba(214, 224, 244, .5)'); c.addColorStop(.6, 'rgba(140, 156, 190, .16)'); c.addColorStop(1, 'rgba(20, 25, 40, .2)'); g.fillStyle = c; g.beginPath(); g.arc(x, y, z, 0, TAU); g.fill(); }
+  if (lit > .02) { const l = g.createRadialGradient(0, 0, 0, 0, 0, r); l.addColorStop(0, `rgba(236, 244, 255, ${.9 * lit})`); l.addColorStop(.5, `rgba(170, 200, 255, ${.4 * lit})`); l.addColorStop(1, 'rgba(150, 190, 255, 0)'); g.fillStyle = l; g.fillRect(-r * 1.3, -r * 1.3, r * 2.6, r * 2.6); }
+  g.restore();
 }
 /** Костяная рука: указательный вытянут вдоль x, остриё в нуле. bend — фаланги сжались. @param {G} g @param {number} s толщина кости @param {number} bend */
 export function boneFinger(g, s, bend) {
