@@ -28,7 +28,7 @@ import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords
 import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
-import { effWords } from './side.js';
+import { effWords } from './eff-words.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';

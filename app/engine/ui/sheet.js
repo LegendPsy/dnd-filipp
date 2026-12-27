@@ -15,6 +15,7 @@ import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { seeSet } from '../core/see.js';
+import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
@@ -80,7 +81,7 @@ import { covered } from './covers.js';
  * @property {() => boolean} useOn  окно применения есть: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
  * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2»
- * @property {(o: {total: number, apart?: string[], plus?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
+ * @property {(o: {total: number, apart?: string[], plus?: string, late?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
  * @property {(v: number, mean: string, e?: any) => boolean} [trayFlat]  урон без кубиков (кулак) встаёт на стекло на место прежних кубиков
  * @property {(text: string) => void} [trayMean]  что значит бросок после ответа мастера («Мимо»): вопрос с экрана уходит
  * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[]), stay?: boolean) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
@@ -602,11 +603,14 @@ export function mountSheet(root, opts) {
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
           if (sess) sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
-          pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
+          // умение поменяло кубики (Пронзатель): экрану нужен итог прежней команды с новыми числами, а не ответ самого умения
+          const moved = resultMoved(pending?.r, r);
+          if (moved && pending) pending.r = moved;
+          pending?.onRedo?.(moved || { ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
           const spec = rollQuery(cmd, sheet, kinds, rules) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
-          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
+          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0, r };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
           // выбранные рукой преимущество или помеха действуют на один бросок (Алексей 2026-12-23: «оно само потом на
@@ -924,7 +928,7 @@ export function mountSheet(root, opts) {
    * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
    * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
    */
-  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
+  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], r?: any, adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
   let pending = null;
 
   // ——— «Назад» в окне бросков (Алексей 2026-12-20) и память кубиков ———
@@ -1000,11 +1004,17 @@ export function mountSheet(root, opts) {
   const drawsOf = (e) => {
     /** @type {{d: number, v: number}[]} */
     const out = [];
-    for (const x of [...(e.dice || []), ...(e.plus || [])]) {
+    // «Везучий»: единицу перебрасывают, когда легли все к20 преимущества, поэтому новое число взято после них
+    const lucky = (e.dice || []).find((/** @type {any} */ x) => x.by);
+    const first = lucky ? Math.min(2, e.dice.length - (e.luck ? 1 : 0)) : 0;
+    for (const [i, x] of [...(e.dice || []), ...(e.plus || [])].entries()) {
+      if (lucky && i === first) out.push({ d: 20, v: lucky.v });
+      if (x === lucky) { out.push({ d: 20, v: x.was }); continue; }
       if (!x?.d || !Number.isFinite(x.v)) continue;
       if (Number.isFinite(x.was)) out.push({ d: x.d, v: Math.abs(x.was) });
       out.push({ d: x.d, v: Math.abs(x.v) });
     }
+    if (lucky && first === (e.dice || []).length + (e.plus || []).length) out.push({ d: 20, v: lucky.v });
     return out;
   };
   /**
@@ -1342,7 +1352,7 @@ export function mountSheet(root, opts) {
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     magic?.refresh();
-    if (pending) pending.after = j;
+    if (pending) { pending.after = j; pending.r = r; }
     rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
     keep();
     moreByDefault(r.events || []);

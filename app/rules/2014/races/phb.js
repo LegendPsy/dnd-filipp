@@ -53,7 +53,7 @@ export const dwarf = {
   speed: { walk: 25 }, asi: { con: 2 }, langs: ['common', 'dwarvish'],
   feats: [
     ...dwarfCommon,
-    { id: 'dwarven-speed', n: 'Ношение тяжёлого доспеха не снижает скорость', en: 'Speed', note: 'тяжёлый доспех не уменьшает скорость, даже при нехватке Силы' },
+    { id: 'dwarven-speed', n: 'Ношение тяжёлого доспеха не снижает скорость', en: 'Speed', mods: [{ k: 'armor.str.none' }], note: 'тяжёлый доспех не уменьшает скорость, даже при нехватке Силы' },
   ],
   subs: [
     {
