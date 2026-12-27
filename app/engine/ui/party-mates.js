@@ -186,9 +186,9 @@ export function mountMates(o) {
     shown.set(key, { ...shown.get(key), ...part });
     if (m) mateRow(app, key)?.replaceWith(mateEl(m));
   }
-  /** «Партия» открыта, и её ничто не закрывает. */
+  /** «Партия» открыта, и её ничто не закрывает: шторки, что на компьютере стоят по бокам, не в счёт. */
   const clear = () => !!app.querySelector('.party-tab')?.getClientRects().length
-    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .r2-layer, .party-layer):not([hidden]), .app-notice:not(.is-off), .live-fx');
+    && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .r2-layer, .party-layer):not([hidden]), .app-notice:not(.is-off), .live-fx');
   /** Карточка видна, а не прокручена за край. @param {string} key */
   const inView = (key) => {
     const r = mateRow(app, key)?.getBoundingClientRect(), box = app.getBoundingClientRect();

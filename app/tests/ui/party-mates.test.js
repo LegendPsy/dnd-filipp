@@ -16,9 +16,9 @@ before(async () => { [server, browser] = await Promise.all([startServer(), launc
 after(async () => { await browser?.close(); await server?.close(); });
 
 const IVELA = 'a'.repeat(32), ME = 'f'.repeat(32);
-/** @param {string} q @param {{phone?: number}} [o] */
+/** @param {string} q @param {{phone?: number, size?: any}} [o] */
 async function open(q, o = {}) {
-  const ctx = await browser.newContext({ ...PHONES[o.phone ?? 1].options, hasTouch: true });
+  const ctx = await browser.newContext({ ...PHONES[o.phone ?? 1].options, hasTouch: true, ...o.size });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?' + q);
@@ -149,6 +149,15 @@ test('друга вылечили, на него легло состояние �
   await words('Истощение 2', 'Истощение 1');
   const left = await ivela(page).evaluate((n) => [n.style.transformOrigin, n.style.visibility, n.getAnimations().length]);
   assert.deepEqual(left, ['', '', 0]);
+  await done();
+});
+
+test('на компьютере шторки стоят по бокам и «Партии» не мешают: сцена играет, карточка новая', async () => {
+  const { page, done } = await open('tab=party', { size: { viewport: { width: 1440, height: 900 }, isMobile: false } });
+  await ready(page);
+  await friend(page, { hp: [6, 38, 0] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '6' && !document.querySelector('.live-fx'), null, { timeout: 5000 });
   await done();
 });
 
