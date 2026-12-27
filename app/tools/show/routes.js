@@ -211,7 +211,6 @@ export async function gather(o = {}) {
       const p = await newPage(null);
       await p.goto(server.appUrl); await waitReady(p); await snap(p, 'Главная', ord, 'home');
       await tap(p, '.home-ready', 450); await snap(p, 'Готовые герои', ord, 'shelf');
-      await tap(p, '.home-open-go', 350); await p.locator('input').first().fill('абракадабра'); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await snap(p, 'Открыть по коду', ord);
       await p.goto(server.appUrl + '?sample=sorc5'); await waitReady(p).catch(() => {}); await p.waitForTimeout(900); await p.goto(server.appUrl); await waitReady(p);
       await tap(p, '.home-ready', 450); await snap(p, 'Мои герои', ord);
       const del = p.locator('.home-row:not(.is-test) .home-del').first();

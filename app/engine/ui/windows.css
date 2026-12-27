@@ -339,7 +339,9 @@ html:root body .home-gone .go { width: auto; }
 .acc-t[hidden] { display: none; }
 .acc-n { font: 700 56px/1 var(--f-num, Georgia), Georgia, serif; color: var(--c-ink); text-align: center; letter-spacing: .04em; }
 .acc-who { font: 700 18px/1.2 var(--f-text), sans-serif; color: var(--c-ink); overflow-wrap: anywhere; }
-.home-shelf-body > .part-h { margin-top: 10px; }
+html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; }
+/* ждём браузер: кроме числа и ответов, ничего не нужно, а места на маленьком телефоне мало */
+.home:has(.acc[data-st='wait']) > :is(.emblem, .home-fresh) { display: none; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
 /* планшет и компьютер (wide-mode.js): слева начало, справа сразу лежит список героев */

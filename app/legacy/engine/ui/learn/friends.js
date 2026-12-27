@@ -21,4 +21,4 @@ export function trialParty(kind) {
     const server = fakePartyServer({ heroes: [ME], seed: kind === 'full' ? FULL() : undefined });
     return { api: makeParty({ rpc: server.rpc }), hero: ME, readonly: false, kv };
 }
-export const trialSave = () => ({ id: ME, link: () => `${location.origin}${location.pathname}?h=${ME}`, status: () => ({ phone: true, server: 'same' }), flush: async () => { } });
+export const trialSave = () => ({ id: ME, account: () => true, status: () => ({ phone: true, server: 'same' }), flush: async () => { } });
