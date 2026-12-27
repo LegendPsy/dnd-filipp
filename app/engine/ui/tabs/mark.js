@@ -26,7 +26,7 @@ export function markSwitch(ctx, a, now, set, label = 'По кому бьёте')
     const id = m.opts.foe, by = gainWords(ctx, a, id);
     if (!by || parts.some((p) => p.v === id)) continue;
     const n = foeName(foeOf(ctx, m));
-    parts.push({ v: id, n: n ? n[0].toUpperCase() + n.slice(1) : parts.length ? 'Второй' : 'Отмеченный', by, ic: flagSign() });
+    parts.push({ v: id, n: n ? n[0].toUpperCase() + n.slice(1) : !m.opts.foe2 ? 'Отмеченный' : m.opts.foe2 === id ? 'Второй' : 'Первый', by, ic: flagSign() });
   }
   if (!parts.length) return null;
   parts.push({ v: OTHER, n: 'Другой', by: 'без метки' });
@@ -50,7 +50,7 @@ export function markSheet(ctx, m) {
       };
       for (const f of on) {
         const who = el('div', 'mark-who');
-        const name = textField({ hint: 'Кто это? Можно не писать', label: on.length > 1 ? `На ком метка, ${f === on[0] ? 'первый' : 'второй'}` : 'На ком метка', value: foeName(f), max: 24 });
+        const name = textField({ hint: on.length > 1 ? `${f === on[0] ? 'Первый' : 'Второй'}: кто это?` : 'Кто это? Можно не писать', label: on.length > 1 ? `На ком метка, ${f === on[0] ? 'первый' : 'второй'}` : 'На ком метка', value: foeName(f), max: 24 });
         name.enterKeyHint = 'done';
         name.addEventListener('change', () => { const n = name.value.trim(); ctx.play({ t: 'foe.name', foe: f.id, n: n || 'Враг' }); ctx.redraw(); });
         name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
@@ -60,7 +60,7 @@ export function markSheet(ctx, m) {
       sayMarked(box, text?.s || rec?.note || '');
       const reward = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.when === 'kill' && ctx.rules.acts.get(a.id)?.a?.ends === m.id);
       const gain = spell ? spellGist(ctx, rec) : '', move = moveCost(ctx.sheet, rec?.eff), kind = rec?.eff?.foe || {};
-      sayMarked(box, [gain && /\d/.test(gain) ? `По отмеченному врагу: ${gain.replace(/^\+/, 'ещё ')}.` : '',
+      sayMarked(box, [gain && /\d/.test(gain) ? `По ${on.length > 1 ? 'каждому из двоих' : 'отмеченному врагу'}: ${gain.replace(/^\+/, 'ещё ')}.` : '',
         move ? `Враг упал: метка переходит на другого${move === 'bonus' ? ' бонусным действием, но не раньше следующего вашего хода' : ''}${spell ? ', ячейка не тратится' : ''}${reward ? ', но тогда хиты за его смерть не возвращаются' : ''}.` : ''].filter(Boolean).join(' '));
       box.append(moreBtn(() => descSheet(ctx, ref), { away: true }));
       const bar = actsOf(box);
@@ -74,7 +74,7 @@ export function markSheet(ctx, m) {
         bar.append(move ? softBtn(label, take) : useBtn(take, { label }));
       }
       // метка на одного врага: упал он, кончилась и она
-      else if (kind.end === 'down' || (kind.move && !reward)) bar.append(useBtn(() => run(kind.end === 'down' ? { t: 'foe.down', foe: f.id } : { t: 'act.end', id: m.id }), { label: 'Враг упал' }));
+      else if (kind.end === 'down' || (kind.move && !reward)) bar.append(useBtn(() => run(kind.end === 'down' ? { t: 'foe.down', foe: f.id } : { t: 'act.end', id: m.id }), { label: on.length > 1 ? 'Оба упали' : 'Враг упал' }));
       // метка, которую ставят заново (Добыча убийцы): прежняя снимается сама
       else if (!spell && (ctx.sheet.acts || []).some((/** @type {any} */ a) => a.id === m.id)) bar.append(useBtn(() => run({ t: 'use', act: m.id, opts: { foe: 'new' } }), { label: 'Отметить другого' }));
       bar.append(softBtn('Снять метку', () => run(m.conc ? { t: 'conc.drop' } : { t: 'act.end', id: m.id })), out);

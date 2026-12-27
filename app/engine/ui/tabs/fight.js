@@ -2292,7 +2292,10 @@ export function pickLabel(need, of) {
  * @param {any} ctx @param {{only: string}} g @returns {any[]}
  */
 function grantRows(ctx, g) {
-  const fit = attackList(ctx).filter((/** @type {any} */ x) => x.kind !== 'spell' && !x.away && grantOk(g.only, x));
+  // на «Бое» только подготовленное; метнуть можно и то, что лежит в сумке, одинаковые одной строкой
+  const seen = new Set();
+  const all = g.only !== 'thrown' ? attackList(ctx) : (ctx.sheet.attacks || []).filter((/** @type {any} */ x) => !seen.has(x.with) && seen.add(x.with));
+  const fit = all.filter((/** @type {any} */ x) => x.kind !== 'spell' && !x.away && grantOk(g.only, x));
   const now = fit.filter((/** @type {any} */ x) => held(ctx, x));
   return g.only === 'thrown' || !now.length ? fit : now;
 }
@@ -2515,7 +2518,7 @@ export function atkCard(ctx, a) {
   return tileEl(atkTile(ctx, a), () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
 }
 
-/** Та же плитка удара, открытая с пометкой: с места эха, провоцированной атакой. @param {any} ctx @param {any} a @param {{opp?: boolean, from?: string}} mode */
+/** Та же плитка удара, открытая с пометкой: с места эха, провоцированной атакой. @param {any} ctx @param {any} a @param {{opp?: boolean, from?: string, throw?: boolean}} mode */
 export const atkFrom = (ctx, a, mode) => tileEl({ ...atkTile(ctx, a), ...(mode.opp ? { cost: 'reaction' } : {}) }, () => atkSheet(ctx, a, mode));
 
 /** Удар второй рукой ждёт атаки основной рукой (свой ход, действие «Атака» ещё не било лёгким оружием). @param {any} ctx @param {any} a */
@@ -2603,11 +2606,11 @@ export function atkSheet(ctx, a, mode = {}) {
   const sub = [
     mode.from || '',
     a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? heldWord(mode) : mode.off ? 'вторая рука' : '',
-    a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
+    a.away ? '' : a.kind === 'spell' ? (a.lvl ? `${roman(a.lvl)} круг` : 'заговор') : mode.throw && canThrow ? 'дальнобойная атака, бросок' : canThrow ? (a.throw.impro ? 'рукопашная атака, можно бросить' : 'рукопашная атака, можно метнуть') : `${a.range === 'ranged' ? 'дальнобойная атака' : 'рукопашная атака'}${a.kind === 'act' && a.spell ? ' заклинанием' : ''}`,
     a.away ? '' : COST_WORDS[cost] || '', rec?.conc ? 'концентрация' : '',
   ].filter(Boolean).join(' · ');
   /** как бьём оружием: вблизи (hit) или бросок (throw); метательное по умолчанию — как выбрали в прошлый раз */
-  let how = canThrow && ctx.ui.how?.[a.uid] === 'throw' ? 'throw' : 'hit';
+  let how = canThrow && (mode.throw || ctx.ui.how?.[a.uid] === 'throw') ? 'throw' : 'hit';
   // знаки плитки словами: у заклинания-атаки и умения-атаки те же, что на их плитке
   const asAct = a.kind === 'act' ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === a.act) : null;
   const marks = mode.held || mode.opp || mode.ready ? [] : rec && sp ? marksOf(ctx, { kind: 'spell', rec, sp }) : asAct ? marksOf(ctx, { kind: 'act', act: asAct }) : [];
@@ -2621,7 +2624,7 @@ export function atkSheet(ctx, a, mode = {}) {
       // как бить и кнопки броска — сверху под названием (полоса действий шторки), описание листается под ними
       const top = actsOf(box);
       // режим («вблизи / броском») стоит под названием и остаётся на месте: под ним меняются только числа и слова
-      const sw = canThrow ? howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); dressFacts(info); })
+      const sw = mode.throw ? null : canThrow ? howRow(a, how, (k) => { how = k; (ctx.ui.how = ctx.ui.how || {})[a.uid] = k; draw(); dressFacts(info); })
         : rec?.atk && rec.rep !== undefined && !ctx.useOn?.() ? rayRow(ctx) : null;
       const info = el('div', 'atk-info');
       box.replaceChildren(...(sw ? [sw] : []), info);
@@ -2676,7 +2679,7 @@ export function atkSheet(ctx, a, mode = {}) {
         ctx.useFlow?.(flow, {
           name,
           // та же плитка, что на «Бое» (снятая до нажатия: трата на ней ещё не погашена); нажатие — описание в окне
-          tile: useHead(atkTile(ctx, a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : ''),
+          tile: useHead(atkTile(ctx, thr ? { ...a, dmg: x.dmg, t: x.t ?? a.t, extra: x.extra } : a), rec ? 'spell:' + rec.id : a.kind === 'weapon' ? 'item:' + a.with : a.kind === 'act' && ctx.rules.acts.get(a.act) ? actRef(ctx, ctx.rules.acts.get(a.act).a) : ''),
           steps: x.hit !== undefined && x.dmg ? ['Попадание', 'Урон'] : undefined,
         });
         if (twfWait(ctx, a) && !mode.opp && !mode.ready) {
@@ -3101,7 +3104,9 @@ function addLines(ctx, r) {
   const out = [];
   for (const x of r.out.adds || []) {
     const own = (x.rolls || []).filter((/** @type {string} */ id) => apart.has(id));
-    if (!x.save && !own.length && !x.said) continue;
+    // прибавка без кубиков (Пожиратель жизни): у кубиков её не видно, а в «Всего» она уже есть — сказать, откуда
+    const flat = (x.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg' && !e.dice?.length && e.total && !apart.has(e.id));
+    if (!x.save && !own.length && !x.said && !flat.length) continue;
     const view = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === x.act);
     const def = ctx.rules.acts.get(x.act)?.a || view || {};
     const spell = ctx.rules.spells.get(view?.src?.id) || ctx.rules.spells.get(String(x.act).replace(/-hit$/, ''));
@@ -3109,6 +3114,10 @@ function addLines(ctx, r) {
     const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
     // провал удваивает весь урон удара (Смертельный удар): назвать оба числа, а не «вдвое больше»
     const twice = def.double && x.save && r.out.sum?.total;
+    if (flat.length) {
+      out.push(`${def.n || view?.n || 'Добавка'}: ещё ${flat.map((/** @type {any} */ e) => `${e.total} (${dmgWord(e.tags?.[0]) || 'урон'})`).join(' и ')}, уже в сумме.`);
+      if (!x.save && !own.length && !x.said) continue;
+    }
     out.push([
       `${def.n || view?.n || spell?.n || 'Добавка'}.`,
       x.ask?.length ? `Если ${condsText(x.ask).join(', ')}.` : '',
@@ -3127,6 +3136,8 @@ function addLines(ctx, r) {
 function farLine(ctx, box, rec) {
   const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
   if (typeof far === 'number' && far !== rec.range) box.append(el('p', 'drawer-foot', `Дальность у вас ${far} ${plural(far, 'фут', 'фута', 'футов')}, в описании ниже названа обычная.`));
+  // воззвания, которые что-то добавляют попаданию этим заклинанием (Отталкивающий взрыв): после броска их скажет ядро (say.dmg)
+  for (const m of ctx.sheet.changes.get('say.dmg', { spell: true, spellId: rec.id }, ctx.sheet.hpOk)) box.append(el('p', 'drawer-foot', `${m.src.n}: ${m.v}.`));
 }
 
 /**
@@ -4743,7 +4754,8 @@ function grantAtks(ctx, box, g) {
   box.append(el('p', 'drawer-foot', n > 1 ? `Оплачено атак: ${n}. Выберите, чем бить:` : 'Атака оплачена. Выберите, чем бить:'));
   const list = el('div', 'tk-list act-atks');
   list.dataset.more = '';
-  for (const x of fit) list.append(atkCard(ctx, x));
+  // «Быстрый бросок» оплатил бросок: вблизи этой атакой не бьют, выбирать нечего
+  for (const x of fit) list.append(g.only === 'thrown' ? atkFrom(ctx, x, { throw: true }) : atkCard(ctx, x));
   box.append(list);
   return true;
 }
