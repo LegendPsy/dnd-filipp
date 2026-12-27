@@ -44,7 +44,7 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { warmPics } from '../body/gl/pics.js';
 import { mountPanelLive } from './live/panel.js';
-import { addedTo } from './live/deed.js';
+import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
@@ -539,8 +539,10 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
+        const rode = rider(cmd, hasDice(r.events), rules);
+        if (rode) live.did(rode);
         glass.take(j.hero, cmd.t === 'undo');
-        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         opts.onStep?.(j);
@@ -775,7 +777,9 @@ export function mountSheet(root, opts) {
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
+      // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
+      const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -790,7 +794,7 @@ export function mountSheet(root, opts) {
     late = false;
     const look = sheet.look?.key || '';
     const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-    const turn = lookShown !== undefined && lookShown !== look && !fx?.look ? over.take(look ? 1 : -1) : null;
+    const turn = lookShown !== undefined && lookShown !== look && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
     lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна

@@ -30,7 +30,8 @@ export const EVENTS = [
   ['form.else', wiz, 'fight', [], [other('inkling-mascot')]], ['form.else', wiz, 'fight', [], [other('awakened-tree')]], ['form.else', wiz, 'fight', [], [other('iron-golem', 'true-polymorph')]],
   ['form.elseOff', wild, 'fight', [...full, use('elemental-wild-shape', { creature: 'fire-elemental' })], [{ t: 'form.leave' }]],
   ['events.soul', phantomHero, 'fight', [], [use('soul-trinket', { name: 'Старый капитан' })]], ['events.soul', phantomHero, 'fight', [], [{ t: 'soul.name', i: 2, n: 'Лисица' }]], ['events.soul', phantomHero, 'fight', [], [{ t: 'soul.lose', i: 2 }]],
-  ['events.mark', markHero, 'fight', [], [use('slayers-prey', { foe: 'new' })]], ['events.mark', markHero, 'fight', [use('slayers-prey', { foe: 'new' })], [use('slayers-prey', { foe: 'new' })]],
+  // умения, которые метят врага, получают свои сцены; общая остаётся у переноса метки на другого врага
+  ['events.mark', markHero, 'fight', [{ t: 'fight.pick', field: 'bonus', list: ['spell:hunters-mark'] }, { t: 'cast', spell: 'hunters-mark', slot: 1, opts: { foe: 'new' } }], [{ t: 'mark.move', id: 'hunters-mark', foe: 'new', down: true }]],
   ['events.loose', prep(DRUID14, 'druid', ['conjure-elemental']), 'summon', [{ t: 'cast', spell: 'conjure-elemental', slot: 5, opts: { creature: 'fire-elemental' } }], [{ t: 'conc.drop' }]],
   ['ties.laid', channelHero, 'fight', [], [{ t: 'eff.add', gift: 'bardic-inspiration', die: 8 }]], ['ties.laid', channelHero, 'fight', [], [{ t: 'eff.add', gift: 'cutting-words', die: 8 }]],
 ];

@@ -3490,6 +3490,8 @@ function castEvents(ctx, r) {
   return out;
 }
 
+/** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
+const pressedAt = new WeakMap();
 /**
  * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
  * и само поправляет хиты целей и героя; строка «было → стало». Нельзя — что сделать (и кнопка туда, где это решается).
@@ -3500,14 +3502,15 @@ export function afterRolls(ctx, box, ev) {
   const sec = el('div', 'ft-offers ft-after');
   sec.dataset.after = ev.t;
   box.append(sec);
-  /** @type {Set<string>} уже нажатые здесь: второй раз к тому же броску их не показываем */
-  const used = new Set();
+  // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
+  const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
+  pressedAt.set(ctx, { key, used });
   /** @param {string} [note] */
   const draw = (note) => {
     sec.replaceChildren();
     if (note) sec.append(el('p', 'ft-note ft-after-done', note));
     // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
-    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !used.has(x.id) && x.no?.code !== 'max');
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max');
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
@@ -3535,14 +3538,15 @@ export function afterRolls(ctx, box, ev) {
   };
   /** @param {any} cmd @param {any} x @param {HTMLElement} out */
   const send = (cmd, x, out) => {
+    used.add(x.id);
     const r = ctx.play(cmd);
     if (r.no) {
+      used.delete(x.id);
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out)); return; }
       noLine(ctx, out, r.no, () => draw());
       return;
     }
     ctx.redraw();
-    used.add(x.id);
     // крупное число итога над подсказками — новое
     const a = r.out?.after;
     const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));
@@ -3597,11 +3601,10 @@ export function withList(ctx, rec) {
   for (const v of ctx.sheet.acts || []) {
     if (seen.has(v.id)) continue;
     const raw = ctx.rules.acts.get(v.id)?.a;
-    if (!raw?.alter) continue;
+    if (!onSpell(v.id, raw)) continue;
     const meta = v.id.startsWith('mm-');
-    if (!meta && !/** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) continue;
     // Усиленное заклинание решают по выпавшим костям: его предлагает окно броска под уроном, здесь выбирали бы вслепую
-    if (raw.alter.some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
+    if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
     seen.add(v.id);
     const key = meta ? v.id.slice(3) : v.id;
     const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
@@ -3618,6 +3621,10 @@ export function withList(ctx, rec) {
   }
   return list;
 }
+
+/** Включают на самом заклинании: меняет его (метамагия, Перегрузка) или берёт своё от подходящего («Сопротивление стихии предка»: от заклинания
+ * своей стихии). @param {string} id @param {any} raw */
+const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if)) && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
 
 /** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
 const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');
@@ -4212,7 +4219,7 @@ export function actSheet(ctx, a, note, done, me) {
       }
       if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
-      if (def.alter && (a.id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(def.when || []).includes('cast'))) {
+      if (onSpell(a.id, def)) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
         return;
       }
