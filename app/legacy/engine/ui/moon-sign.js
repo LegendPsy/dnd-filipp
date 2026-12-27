@@ -26,6 +26,7 @@ export function moonNest() {
 export function moonSign() {
     const id = String(++made), svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 48 44');
+    svg.setAttribute('class', 'sg-moon');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = `<defs><linearGradient id="mg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sign-hi)"/><stop offset=".5" stop-color="var(--sign-mid)"/><stop offset="1" stop-color="var(--sign-lo)"/></linearGradient>`
         + `<radialGradient id="mh${id}"><stop offset="0" stop-color="var(--sign-halo)" stop-opacity=".42"/><stop offset="1" stop-color="var(--sign-halo)" stop-opacity="0"/></radialGradient></defs>`

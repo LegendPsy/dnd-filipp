@@ -2,11 +2,19 @@
 // Исходник: engine/ui/skin.js
 import { warmPics } from '../body/gl/pics.js';
 export const SKINS = (['cut']);
-export const CLASS_SKINS = (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer']);
+export const CLASS_SKINS = (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer', 'carnival']);
+export const WHOLE_SKINS = (['carnival']);
 export const LOOK_PARTS = (['shield', 'heart', 'tiles', 'sheet', 'metal', 'grain', 'sign', 'title', 'num', 'slot', 'main']);
 const clean = (v) => ((CLASS_SKINS).includes(v) ? String(v) : SKINS[0]);
 export const wholeLook = (name = '') => (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(name)])));
-export const cleanLook = (v) => (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(v === null || v === void 0 ? void 0 : v[p])])));
+export function cleanLook(v) {
+    const look = (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(v === null || v === void 0 ? void 0 : v[p])])));
+    if (!wholeOf(look))
+        for (const p of LOOK_PARTS)
+            if (WHOLE_SKINS.includes(look[p]))
+                look[p] = SKINS[0];
+    return look;
+}
 export const wholeOf = (look) => (LOOK_PARTS.every((p) => look[p] === look.shield) ? look.shield : '');
 let worn = wholeLook();
 const partClasses = (look) => LOOK_PARTS.filter((p) => look[p] !== SKINS[0]).map((p) => `lk-${p}-${look[p]}`);
