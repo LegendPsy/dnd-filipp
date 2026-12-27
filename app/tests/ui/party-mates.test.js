@@ -180,10 +180,7 @@ test('два телефона с пустого места: один собра�
     page.setDefaultTimeout(8000);
     // «Поделиться» телефона: запоминаем, что ушло бы в чат
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (/** @type {any} */ d) => { /** @type {any} */ (window).sent = d.text; } }); });
-    await page.goto(server.appUrl);
-    await waitReady(page);
-    const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
-    await page.goto(server.appUrl + href);
+    await page.goto(server.appUrl + '?sample=wiz20');
     await page.waitForURL(/h=/);
     await waitReady(page);
     return { ctx, page, id: String(new URL(page.url()).searchParams.get('h')) };
@@ -229,11 +226,14 @@ test('приглашение ссылкой: главная говорит, ку
     return r.fulfill({ status: a.ok ? 200 : a.status || 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(a.data ?? null) });
   });
   const page = await ctx.newPage();
+  await page.goto(server.appUrl + '?sample=wiz20');
+  await page.waitForURL(/h=/);
+  await waitReady(page);
   await page.goto(server.appUrl + '?party=K7M4PX');
   await waitReady(page);
   assert.match(await page.locator('.hm-says').innerText(), /Вас зовут в партию K7M-4PX/);
   await page.screenshot({ path: join(OUT_DIR, 'party-invite-home.png') });
-  // проверочные герои свёрнуты: важно, что их ссылка несёт приглашение с собой
+  // герои свёрнуты: важно, что их ссылка несёт приглашение с собой
   const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
   assert.match(String(href), /party=K7M4PX/);
   await page.goto(server.appUrl + href);

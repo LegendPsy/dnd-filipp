@@ -265,3 +265,36 @@ test('создание: итог не говорит «Всё готово», п
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('клавиатура открыта на маленьком телефоне: найденное видно, выбрал, и «Дальше» снова на месте', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 615 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + '?make=1');
+  await waitReady(page);
+  const find = page.locator('.mk-opts > .fld-find input');
+  await find.tap();
+  // клавиатура заняла низ: Chrome на андроиде сжимает окно
+  await page.setViewportSize({ width: 360, height: 340 });
+  await find.fill('равн');
+  await page.locator('.mk-foot').waitFor({ state: 'hidden' });
+  const seen = await page.evaluate(() => {
+    const o = [...document.querySelectorAll('.mk-list .mk-opt')].find((e) => /Равника/.test(e.textContent || '') && e.getClientRects().length);
+    const r = o?.getBoundingClientRect(), l = document.querySelector('.mk-list')?.getBoundingClientRect();
+    return !!r && !!l && r.top >= l.top - 1 && r.bottom <= l.bottom + 1 && r.bottom <= innerHeight;
+  });
+  assert.equal(seen, true, 'найденная «Равника» не видна целиком');
+  await page.screenshot({ path: join(OUT_DIR, 'create-keyboard.png') });
+  await page.locator('.mk-list .mk-opt', { hasText: 'Равника' }).tap();
+  assert.equal(await find.evaluate((e) => e === document.activeElement), false, 'после выбора клавиатура осталась');
+  await page.setViewportSize({ width: 360, height: 615 });
+  await page.locator('.mk-next').waitFor({ state: 'visible' });
+  // клавиатуру убрали кнопкой «назад», а курсор остался в поле: кнопки всё равно вернулись
+  await find.tap();
+  await page.setViewportSize({ width: 360, height: 340 });
+  await page.locator('.mk-foot').waitFor({ state: 'hidden' });
+  await page.setViewportSize({ width: 360, height: 615 });
+  await page.locator('.mk-next').waitFor({ state: 'visible' });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

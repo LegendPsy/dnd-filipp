@@ -225,10 +225,14 @@
     again = box.querySelector('.boot-again');
     again.addEventListener('click', function () { if (onAgain) onAgain(); else location.reload(); });
 
-    if (!('noModule' in document.createElement('script'))) {
-      // совсем старый браузер: модули не умеет, приложение не запустится
+    var old = document.documentElement.getAttribute('data-old');
+    if (old) {
+      // браузер слишком старый (решил start.js): приложение не запустится, ждать нечего
       failed = true;
-      line.textContent = 'Этот браузер слишком старый для приложения. Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.';
+      box.setAttribute('data-state', 'error');
+      box.querySelector('.boot-track').hidden = true;
+      line.style.fontSize = '16px';
+      line.textContent = old;
       return;
     }
     // полоса двигается, когда приходит очередной файл

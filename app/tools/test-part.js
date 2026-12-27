@@ -91,10 +91,12 @@ export const PARTS = {
   'learn-own': ['tests/ui/learn-own.test.js'],
   // самый долгий набор живых эффектов: 59 сцен на трёх экранах (~14 минут, 2026-12-26), остальные ниже, в LIVE
   'live-more': ['tests/ui/live-more.test.js'],
+  // первый набор, 9 минут в трёх проверках: третьим файлом в `live-12` доводил её до 23–25 минут из 25 (2026-12-27)
+  'live-first': ['tests/ui/live.test.js'],
   // третий набор в одиночку идёт 11 минут
   'live-own': ['tests/ui/live-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
-  wide: ['tests/ui/wide.test.js'],
+  wide: ['tests/ui/wide.test.js', 'tests/ui/wide-keys.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';

@@ -262,7 +262,7 @@ html:root body .k-step:active:not(:disabled) { background: var(--k-glass-on); }
 html:root body .ft-start {
   appearance: none; box-sizing: border-box; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
   width: var(--top-h); height: var(--top-h); min-height: 0; padding: 0; margin: 0; /* одной высоты с монетой хода: вход в бой не двигает поля */
-  border: 1.5px solid var(--cost-act); border-radius: 10px; background: var(--m-start); box-shadow: var(--start-light); color: var(--c-ink);
+  border: 1.5px solid var(--cost-act); border-radius: 10px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink); /* заливка и свет как у плиток (Алексей 2026-12-27: «обычного цвета, не красной») */
 }
 .ft-start .ft-swords { width: 16px; height: 16px; flex: none; color: var(--cost-act); }
 .ft-start .ft-start-t { white-space: normal; width: min-content; text-align: center; font: 600 11px/1.05 var(--f-text); }

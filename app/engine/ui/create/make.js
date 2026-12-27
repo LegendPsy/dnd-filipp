@@ -32,6 +32,8 @@ import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
 import { wide, wideOf, setWide } from '../wide-mode.js';
+import { closeTop } from '../win-back.js';
+import { enterIsTabbed } from '../tabbed.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -390,6 +392,8 @@ export function mountCreate(root, opts) {
       inp.addEventListener('input', () => { search[q.id] = inp.value; });
       if (search[q.id]) { inp.value = search[q.id]; inp.dispatchEvent(new Event('input')); }
     }
+    // выбрал из найденного: клавиатура уходит, под списком снова слова о выборе и «Дальше» (айфон сам её не убирает)
+    listEl.addEventListener('click', () => { if (document.activeElement === inp) inp?.blur(); });
     listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
 
     /** Почему нельзя или что герой и так это знает. @param {any} o */
@@ -668,7 +672,30 @@ export function mountCreate(root, opts) {
   if (cur === 'raise') cur = 'done';
   draw();
   if (on?.hero && !on.problems.length && aim() > 1) raise(on.hero);
-  addEventListener('resize', () => { if (app.isConnected && fit()) { drawer.hide(); fresh = null; draw(); } });
+  // клавиши: Enter ведёт дальше (в открытой карточке нажимает её кнопку), Esc закрывает карточку
+  addEventListener('keydown', (e) => {
+    if (!app.isConnected || e.defaultPrevented || e.repeat) return;
+    if (e.key === 'Escape') { if (closeTop(app)) e.preventDefault(); return; }
+    if (e.key !== 'Enter' || enterIsTabbed() || (e.target instanceof Element && e.target.matches('input, textarea'))) return;
+    const card = app.querySelector('.drawer-layer .drawer.is-in, .app-notice:not(.is-off)');
+    const b = /** @type {HTMLButtonElement[]} */ ([...(card || foot).querySelectorAll(card ? '.go:not(.go-soft)' : '.mk-next')]).find((x) => x.offsetParent && !x.disabled);
+    e.preventDefault();
+    b?.click();
+  });
+  addEventListener('resize', () => { if (app.isConnected && fit()) { fresh = null; draw(); } });
+  // Клавиатура открыта ради поиска: на маленьком телефоне карточка и «Назад», «Дальше» закрывали найденное (ТЛ-4). Пока она
+  // поднята, их нет, а уходят и возвращаются они только вместе с ней, не под пальцем. Клавиатуру выдаёт высота: окно той же
+  // ширины стало сильно ниже (полоса адреса занимает меньше).
+  const vv = window.visualViewport;
+  let tall = 0, broad = 0;
+  const keys = () => {
+    if (!vv || !app.isConnected) return;
+    if (Math.abs(vv.width - broad) > 1) { broad = vv.width; tall = 0; }
+    tall = Math.max(tall, vv.height);
+    app.classList.toggle('is-finding', tall - vv.height > 120 && !!document.activeElement?.matches('.mk-opts > .fld-find input'));
+  };
+  keys();
+  vv?.addEventListener('resize', keys);
   return {
     get draft() { return d; },
     get cur() { return cur; },

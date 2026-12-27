@@ -24,7 +24,7 @@ export const CATALOG = [
   { code: 'КН-16', n: 'Ссылка в тексте', parts: { 'lnk': 'buttons.js', 'desc-link': 'desc.js', 'tip-link': 'tips.js', 'mk-desc': 'marks.js', 'mk-cnd': 'marks.js' } }, // вид один (kit.css), открывают разное: дело, описание, правило
   { code: 'КН-17', n: '«изменить»', parts: { 'edit-b': 'buttons.js' } },
   { code: 'КН-18', n: 'Кнопка-число', parts: { 'num-b': 'nums.js', 'roll': 'nums.js' } }, // roll — вся строка броска: слова и кнопка-число
-  { code: 'КН-19', n: 'Круглые кнопки шапки', parts: { 'ft-ic': ['tabs/top.js', 'tabs/fight.js'], 'head-menu': 'sheet.js' } },
+  { code: 'КН-19', n: 'Круглые кнопки шапки', parts: { 'ft-ic': ['tabs/top.js', 'tabs/fight.js', 'gear.js'], 'head-menu': 'sheet.js' } },
   { code: 'КН-20', n: 'Плюс нового уровня', parts: { 'lv-plus': 'level-sign.js' } },
   { code: 'КН-21', n: '«Снять» облик', parts: { 'fm-off': 'form.js' } },
   { code: 'КН-22', n: 'Знак «i»', parts: { 'i-b': 'buttons.js' } },
@@ -34,6 +34,7 @@ export const CATALOG = [
   { code: 'КН-29', n: 'Луна отдыха', parts: { 'rest-moon': 'foot.js' } }, // последняя в нижнем ряду героя
   { code: 'КН-30', n: 'Листать книгу', parts: { 'bk-turn': 'tabs/spell-book.js' } }, // стрелки под толстой книгой
   { code: 'КН-31', n: 'Звезда любимого облика', parts: { 'love-b': 'loved.js' } }, // рядом с плиткой зверя: «Облики», выбор превращения
+  { code: 'КН-32', n: 'Обновить приложение', parts: { 'fresh-b': 'fresh-btn.js' } }, // две стрелки по кругу справа от входа на главной
 
   // ── плитки ──
   { code: 'ПЛ-1', n: 'Главная плитка', parts: { 'ft-card': ['tile.js', 'place.js'], 'ft-bact-h': 'tile.js' } }, // заклинание, умение, вещь, общее действие, действующее, свободное место; «ещё N» — место плиток
