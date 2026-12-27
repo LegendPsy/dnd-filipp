@@ -12,6 +12,7 @@ import { enablePress } from './press.js';
 import { SAMPLES, sampleId, sampleGone, hideSample, showSample, heroCloud } from './samples.js';
 import { notHere } from '../store/mine.js';
 import { me } from '../store/account.js';
+import { mayPlay } from '../store/gate.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, softBtn } from './buttons.js';
@@ -30,8 +31,9 @@ export const DRAFT_KEY = 'app-create-draft';
 
 /**
  * @param {HTMLElement} root <main id="app">
- * @param {{ version: string, route: import('../shell/route.js').Route, kv?: Storage, note?: string, code?: string, shelf?: boolean }} ctx
- *   note — что сказать над кнопками; code — код героя, который не открылся; shelf — шторка открыта сразу (после удаления героя)
+ * @param {{ version: string, route: import('../shell/route.js').Route, kv?: Storage, note?: string, code?: string, shelf?: boolean, held?: boolean }} ctx
+ *   note — что сказать над кнопками; code — код героя, который не открылся; shelf — шторка открыта сразу (после удаления героя);
+ *   held — шли к герою или к созданию, а вход обязателен (store/gate.js): войдут — страница откроет, куда шли
  */
 export function mountHome(root, ctx) {
   root.replaceChildren();
@@ -60,7 +62,8 @@ export function mountHome(root, ctx) {
   title.className = 'home-title';
   title.textContent = 'Дневник героев';
   col.append(title, emblem);
-  if (ctx.route.party) col.append(inviteCard(ctx.route.party));
+  const may = mayPlay(kv);
+  if (ctx.route.party) col.append(inviteCard(ctx.route.party, may));
   // открыли по ссылке героя, которого сами удалили: код верный, искать его не надо
   const gone = !!ctx.code && !!kv && isGone(kv, ctx.code);
   if (gone) ctx = { ...ctx, code: undefined, shelf: true, note: 'Этого героя вы удалили. Вернуть его можно в «Готовых героях», внизу, в «Удалённых».' };
@@ -73,7 +76,7 @@ export function mountHome(root, ctx) {
   // «+» рисуется в CSS (.is-new::before), в тексте кнопки только слова
   const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1' + partyOf(ctx), 'home-go' + (draft ? '' : ' is-new'));
   make.dataset.press = '';
-  col.append(make);
+  if (may) col.append(make);
 
   const shelf = readyShelf(root, ctx, kv);
   const ready = softBtn('', () => shelf.open(true), 'home-ready');
@@ -86,18 +89,18 @@ export function mountHome(root, ctx) {
   cnt.textContent = String(shelf.count);
   ready.append(rt, cnt);
   ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
-  col.append(ready);
+  if (may) col.append(ready);
   // вошли, пришли или пропали герои: главная рисуется заново, шторка остаётся, как была
-  if (kv) col.append(accountPart({ kv, again: () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: shelf.el.classList.contains('is-open') }) }));
+  if (kv) col.append(accountPart({ kv, again: () => (ctx.held && mayPlay(kv) ? location.reload() : mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: shelf.el.classList.contains('is-open') })) }));
   col.append(freshRow());
 
   const version = document.createElement('div');
   version.className = 'version';
   version.textContent = 'сборка ' + ctx.version;
 
-  panel.append(col, version, shelf.el);
+  panel.append(col, version, ...(may ? [shelf.el] : []));
   root.append(panel);
-  if (ctx.shelf) shelf.open(false);
+  if (may && ctx.shelf) shelf.open(false);
 }
 
 /** Приглашение едет вместе с героем, которого откроют или создадут. @param {Parameters<typeof mountHome>[1]} ctx */
@@ -106,12 +109,12 @@ const partyOf = (ctx) => (ctx.route.party ? '&party=' + ctx.route.party : '');
 /** Айфон или айпад, а страница открыта в браузере, не с экрана «Домой»: герои там и тут разные. */
 const inBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !(/** @type {any} */ (navigator).standalone);
 
-/** Открыли ссылку-приглашение: куда зовут и что сделать. @param {string} code */
-function inviteCard(code) {
+/** Открыли ссылку-приглашение: куда зовут и что сделать. @param {string} code @param {boolean} may герои уже видны */
+function inviteCard(code, may) {
   const box = document.createElement('div');
   box.className = 'home-invite';
   const line = (/** @type {string} */ t) => { const p = document.createElement('p'); p.className = 'home-note'; p.textContent = t; box.append(p); };
-  line(`Вас зовут в партию ${showCode(code)}. Откройте своего героя или создайте нового.`);
+  line(`Вас зовут в партию ${showCode(code)}. ${may ? 'Откройте своего героя или создайте нового.' : 'Войдите, а потом выберите героя или создайте нового.'}`);
   if (inBrowser()) line('Пользуетесь приложением с экрана «Домой»? Откройте его там и впишите этот код на вкладке «Партия».');
   return box;
 }

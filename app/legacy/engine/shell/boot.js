@@ -23,6 +23,14 @@ async function start() {
         doorPage(root, route.door, localStorage);
         return started(false);
     }
+    if (route.make || route.heroId || route.sample) {
+        const { mayPlay } = await import('../store/gate.js');
+        if (!mayPlay(localStorage)) {
+            const { mountHome } = await import('../ui/home.js');
+            mountHome(root, { version: VERSION, route, held: true });
+            return started(false);
+        }
+    }
     const party = route.party ? '&party=' + route.party : '';
     let full = false;
     if (route.sample) {

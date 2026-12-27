@@ -304,7 +304,7 @@
 .home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(var(--l-sand-95), .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
 /* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые». Та же шторка у окна аккаунта (home-sheet.js) */
 /* главная: те же кнопки, что в приложении (buttons.js), во всю ширину столбца */
-html:root body :is(.home, .home-shelf) .go:is(.home-go, .home-ready, .acc-go, .acc-copy, .acc-stop, .acc-out, .acc-quit) { width: 100%; }
+html:root body :is(.home, .home-shelf) .go:is(.home-go, .home-ready, .acc-go, .acc-copy, .acc-stop, .acc-pass, .acc-out, .acc-quit) { width: 100%; }
 .home-shelf-x { justify-self: end; }
 .home-go.is-new::before { content: '+'; font: 600 20px/1 var(--f-text); }
 .home-ready.is-down { transform: scale(.96); transition: transform .06s ease-out; }
@@ -338,6 +338,7 @@ html:root body .home-gone .go { width: auto; }
 .acc-t.is-bad { color: var(--c-warn, rgb(var(--t-amber-80))); }
 .acc-t[hidden] { display: none; }
 .acc-n { font: 700 56px/1 var(--f-num, Georgia), Georgia, serif; color: var(--c-ink); text-align: center; letter-spacing: .04em; }
+.home .acc-who { text-align: center; }
 .acc-who { font: 700 18px/1.2 var(--f-text), sans-serif; color: var(--c-ink); overflow-wrap: anywhere; }
 html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; }
 /* ждём браузер: кроме числа и ответов, ничего не нужно, а места на маленьком телефоне мало */

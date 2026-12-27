@@ -14,6 +14,7 @@ export async function accountServer(base) {
     base,
     /** Кого человек выберет на странице Google; '' — нажмёт «Отмена». */ who: 'anna',
     /** Есть ли интернет у всех. */ on: true,
+    /** Отвечает ли Google. */ google_on: true,
     asked: /** @type {string[]} */ ([]),
     /** Отозвать все входы, как «Выйти везде» в Google. */ revoke() { access.clear(); refresh.clear(); },
   };
@@ -57,12 +58,13 @@ export async function accountServer(base) {
       await ctx.route(/supabase\.co/, async (r) => {
         const q = r.request();
         if (!st.on) return r.abort();
+        if (/\/health$/.test(q.url())) return r.fulfill({ status: 401, headers: CORS });
         if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
         const [status, v] = await answer(q.url().replace(/^https:\/\/[^/]+/, ''), q.postDataJSON(), (q.headers().authorization || '').slice(7));
         return r.fulfill({ status, headers: CORS, contentType: 'application/json', body: v === null && status === 204 ? '' : JSON.stringify(v) });
       });
       await ctx.routeWebSocket(/supabase\.co/, (ws) => { ws.close().catch(() => {}); });
-      await ctx.route(/accounts\.google\.com/, (r) => r.fulfill({ status: 302, headers: { location: google(r.request().url()) } }));
+      await ctx.route(/accounts\.google\.com/, (r) => (!st.on || !st.google_on ? r.abort() : /generate_204/.test(r.request().url()) ? r.fulfill({ status: 204 }) : r.fulfill({ status: 302, headers: { location: google(r.request().url()) } })));
     },
   });
 }

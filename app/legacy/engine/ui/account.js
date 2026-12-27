@@ -10,7 +10,11 @@ import { heroCloud, isSample } from './samples.js';
 import { heroLine, mainClass } from './hero-words.js';
 import { DOOR_MS, enter, knock, leaveAtDoor, loginUrl, me, openDoor, doorNumber, shutDoor, takeBack, waiting, wentOut } from '../store/account.js';
 import { leaveMine, quitMine, syncMine } from '../store/mine.js';
+import { endPass, mayPlay, must, pass, passed, reach } from '../store/gate.js';
+import { isOwn, listLocal, readLocal } from '../store/local.js';
+import { plural } from './words.js';
 const KNOCK_MS = 2000;
+const AGAIN_MS = 20000;
 const FRESH_MS = 5000;
 const WHY = {
     net: 'Нет связи с сервером. Нажмите ещё раз, когда появится интернет.',
@@ -18,7 +22,9 @@ const WHY = {
     other: 'Этот вход начинали не здесь или слишком давно. Нажмите ещё раз.',
     refused: 'Сервер не принял вход. Подождите минуту и нажмите ещё раз.',
     late: 'Вход в браузере не закончился. Нажмите ещё раз.',
+    stopped: 'Не получилось войти? Нажмите ещё раз.',
 };
+const LET = ['net', 'refused', 'late', 'stopped'];
 const NOT_NOW = {
     net: 'Нет связи с сервером, а сначала надо сохранить ваших героев. Попробуйте, когда появится интернет.',
     server: 'Сервер сейчас не ответил. Попробуйте через минуту.',
@@ -75,6 +81,7 @@ export function accountPart({ kv, again }) {
     let door = null;
     let timer = null;
     let asking = false, offline = false;
+    let net = navigator.onLine !== false;
     const put = (st, ...kids) => {
         box.dataset.st = st;
         box.replaceChildren(...kids);
@@ -85,7 +92,7 @@ export function accountPart({ kv, again }) {
             const a = goldLink(label, 'x-safari-' + homeUrl() + '?door=' + door.door, 'acc-go');
             a.dataset.press = '';
             a.addEventListener('click', (e) => {
-                if (!navigator.onLine) {
+                if (!net || !navigator.onLine) {
                     e.preventDefault();
                     noNet();
                     return;
@@ -97,27 +104,47 @@ export function accountPart({ kv, again }) {
             return a;
         }
         const b = goldBtn(label, async () => {
-            if (!navigator.onLine) {
+            b.disabled = true;
+            net = await reach();
+            if (!box.isConnected)
+                return;
+            if (!net) {
                 noNet();
                 return;
             }
             trouble = null;
-            b.disabled = true;
             location.assign(await loginUrl(env, homeUrl(), { to: location.search }));
         }, 'acc-go');
         b.dataset.press = '';
         b.disabled = fromIcon();
         return b;
     };
-    const noNet = () => put(me(kv) ? 'again' : 'error', loginBtn('Войти через Google'), say('Чтобы войти, нужен интернет. Герои с этого устройства открываются и без него.', true));
+    const passBtn = (make) => {
+        const b = make('Играть без сети', () => { pass(kv, net ? 'fail' : 'net'); again(); }, 'acc-pass');
+        b.dataset.press = '';
+        return b;
+    };
+    const waitWords = () => {
+        const n = listLocal(kv).filter((h) => !isSample(h.id, kv) && isOwn(kv, h.id, readLocal(kv, h.id))).length;
+        return n ? `На этом устройстве ${n} ${plural(n, 'герой', 'героя', 'героев')}. После входа ${n === 1 ? 'он перейдёт' : 'они перейдут'} в ваш аккаунт и ${n === 1 ? 'откроется' : 'откроются'} на любом вашем устройстве.`
+            : 'Герои будут только вашими и откроются на любом вашем устройстве.';
+    };
+    const offlineNow = () => {
+        put('offline', el('b', 'acc-who', 'Нет интернета'), passBtn(goldBtn), say('Всё, что наиграете, останется на этом устройстве. Интернет появится, войдёте через Google, и оно уйдёт в аккаунт.'));
+        timer = setTimeout(wake, AGAIN_MS);
+    };
+    const noNet = () => (must() && !me(kv) ? offlineNow() : noNetWords());
+    const noNetWords = () => put(me(kv) ? 'again' : 'error', loginBtn('Войти через Google'), say('Чтобы войти, нужен интернет. Герои с этого устройства открываются и без него.', true));
     function draw() {
         var _a;
         if (timer)
             clearTimeout(timer);
         timer = null;
         const m = me(kv);
+        if (m)
+            endPass(kv);
         if (waiting(env)) {
-            const stop = softBtn('Отменить', () => { shutDoor(env); void ready(true); }, 'acc-stop');
+            const stop = softBtn('Отменить', () => { shutDoor(env); trouble = must() ? 'stopped' : null; void ready(true); }, 'acc-stop');
             const copy = softBtn('Скопировать ссылку для входа', async () => {
                 const ok = await navigator.clipboard.writeText(homeUrl() + '?door=' + (door === null || door === void 0 ? void 0 : door.door)).then(() => true, () => false);
                 copy.textContent = ok ? 'Скопировано: вставьте в браузер' : 'Не вышло скопировать';
@@ -127,8 +154,18 @@ export function accountPart({ kv, again }) {
             put('wait', say('Войдите в браузере, там должно быть это же число:'), el('b', 'acc-n', String((_a = door === null || door === void 0 ? void 0 : door.number) !== null && _a !== void 0 ? _a : '')), say('Потом вернитесь сюда: приложение войдёт само. Браузер не открылся? Скопируйте ссылку и вставьте её в любой браузер на этом телефоне.'), copy, stop);
             timer = setTimeout(tick, KNOCK_MS);
         }
+        else if (!m && must() && passed(kv) === 'net') {
+            put('pass', el('b', 'acc-who', 'Игра без сети'), say('Интернет появится, войдёте через Google, и всё наигранное уйдёт в аккаунт.'));
+            timer = setTimeout(wake, AGAIN_MS);
+        }
+        else if (!m && must() && passed(kv)) {
+            put('pass', loginBtn('Войти через Google'), say('Вы играете без входа. Наигранное лежит на этом устройстве и уйдёт в аккаунт, когда войдёте.'));
+        }
+        else if (!m && must() && !net) {
+            offlineNow();
+        }
         else if (!m) {
-            put(trouble ? 'error' : 'none', loginBtn('Войти через Google'), trouble ? say(WHY[trouble], true) : say('Герои будут только вашими и откроются на любом вашем устройстве.'));
+            put(trouble ? 'error' : 'none', loginBtn('Войти через Google'), trouble ? say(WHY[trouble], true) : say(waitWords()), ...(trouble && must() && LET.includes(trouble) ? [passBtn(softBtn), say('А войти можно и позже: наигранное не пропадёт.')] : []));
         }
         else if (m.again) {
             put('again', loginBtn('Войти ещё раз'), say(trouble ? WHY[trouble] : 'Google просит войти снова. Герои на месте, играть можно, а в аккаунт они уйдут после входа.', true));
@@ -153,7 +190,11 @@ export function accountPart({ kv, again }) {
             return;
         if (r === null || r === void 0 ? void 0 : r.ok) {
             trouble = null;
+            const shut = !mayPlay(kv);
+            endPass(kv);
             await sync(true);
+            if (shut)
+                again();
         }
         else if (r && r.why !== 'net') {
             trouble = r.why;
@@ -188,7 +229,18 @@ export function accountPart({ kv, again }) {
         else
             draw();
     }
-    const wake = () => {
+    async function check() {
+        net = await reach();
+        if (!box.isConnected || me(kv) || waiting(env))
+            return;
+        if (net && passed(kv) === 'net') {
+            endPass(kv);
+            again();
+        }
+        else
+            draw();
+    }
+    function wake() {
         if (!box.isConnected) {
             document.removeEventListener('visibilitychange', wake);
             window.removeEventListener('online', wake);
@@ -199,9 +251,11 @@ export function accountPart({ kv, again }) {
             return;
         if (waiting(env))
             void tick();
+        else if (must() && !me(kv))
+            void check();
         else
             void sync();
-    };
+    }
     document.addEventListener('visibilitychange', wake);
     window.addEventListener('online', wake);
     window.addEventListener('pageshow', wake);
@@ -214,6 +268,8 @@ export function accountPart({ kv, again }) {
             await ready();
             if (waiting(env))
                 void tick();
+            else if (must() && !me(kv))
+                await check();
         }
         else
             await sync(!synced);

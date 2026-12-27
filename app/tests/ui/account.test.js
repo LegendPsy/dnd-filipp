@@ -19,11 +19,12 @@ before(async () => {
 after(async () => { await Promise.all([browser?.close(), server?.close(), pg?.stop()]); });
 
 const DESK = { viewport: { width: 1280, height: 800 } };
-/** Новое устройство. @param {Awaited<ReturnType<typeof accountServer>>} net @param {any} [options] @param {{icon?: boolean}} [o] icon — приложение со значка айфона */
+/** Новое устройство. @param {Awaited<ReturnType<typeof accountServer>>} net @param {any} [options] @param {{icon?: boolean, must?: boolean}} [o] icon — приложение со значка айфона; must — вход обязателен */
 async function device(net, options = PHONES[1].options, o = {}) {
   const ctx = await browser.newContext(options);
   await net.plug(ctx);
   if (o.icon) await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  if (o.must) await ctx.addInitScript(() => { /** @type {any} */ (globalThis).APP_MUST_LOGIN = true; });
   const page = await ctx.newPage(), errors = watchErrors(page);
   const home = async () => { await page.goto(server.appUrl); await waitReady(page); };
   const acc = (/** @type {string} */ st) => page.locator(`.acc[data-st="${st}"]`).waitFor({ timeout: 10_000 });
@@ -201,4 +202,93 @@ test('со значка айфона: ссылка в браузер, одно �
   assert.deepEqual([...icon.errors(), ...web.errors()], []);
   await icon.ctx.close();
   await web.ctx.close();
+});
+
+test('вход обязателен: без него нет ни героев, ни создания; прежние герои телефона после входа на месте', { skip: noPg, timeout: 180_000 }, async () => {
+  const net = await accountServer(await pg.base()), a = await device(net), phone = PHONES[1].options;
+  const id = await hero(a, 'Филипп'), kept = await a.ctx.storageState();
+  await a.ctx.close();
+  const b = await device(net, { ...phone, storageState: kept }, { must: true });
+  await b.home();
+  await b.acc('none');
+  assert.equal(await b.page.locator('.home-go, .home-ready, .home-shelf').count(), 0);
+  await b.page.locator('.acc-t', { hasText: 'На этом устройстве 1 герой. После входа он перейдёт в ваш аккаунт' }).waitFor();
+  await b.page.screenshot({ path: join(OUT_DIR, 'acc-must.png') });
+  // шёл к герою: сначала вход, потом сразу его лист
+  await b.page.goto(server.appUrl + '?h=' + id);
+  await waitReady(b.page);
+  assert.equal(await b.page.locator('.who-name').count(), 0);
+  await b.page.locator('.acc-go').click();
+  await b.page.locator('.ask-card, .who-name').first().waitFor({ timeout: 15_000 });
+  assert.equal(new URL(b.page.url()).search, '?h=' + id);
+  await b.home();
+  await b.acc('in');
+  await b.shelf();
+  assert.deepEqual(await b.mine(), ['Филипп']);
+  assert.deepEqual(b.errors(), []);
+  await b.ctx.close();
+});
+
+test('нет интернета: приложение само предлагает играть без сети; интернет вернулся — просит войти, наигранное в аккаунте', { skip: noPg, timeout: 180_000 }, async () => {
+  const net = await accountServer(await pg.base()), a = await device(net, PHONES[1].options, { must: true });
+  net.on = false;
+  await a.home();
+  await a.acc('offline');
+  await a.page.screenshot({ path: join(OUT_DIR, 'acc-offline.png') });
+  assert.equal(await a.page.locator('.home-go').count(), 0);
+  await a.page.locator('.acc-pass').click();
+  await a.acc('pass');
+  await a.page.screenshot({ path: join(OUT_DIR, 'acc-pass.png') });
+  await hero(a, 'Без сети');
+  await a.home();
+  await a.acc('pass');
+  // лист открыт, интернет появился: игру не прерываем
+  await a.shelf();
+  await a.page.locator('.home-row:not(.is-test) .home-hero').click();
+  await a.page.locator('.who-name').waitFor();
+  net.on = true;
+  await a.page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await a.page.waitForTimeout(500);
+  assert.equal(await a.page.locator('.who-name').textContent(), 'Без сети');
+  await a.home();
+  await a.acc('none');
+  assert.equal(await a.page.locator('.home-go').count(), 0, 'снова просит войти');
+  await a.login();
+  await a.shelf();
+  assert.deepEqual(await a.mine(), ['Без сети']);
+  assert.equal((await net.base.rows('select 1 from app_heroes where owner is not null')).length, 1);
+  assert.deepEqual(a.errors(), []);
+  await a.ctx.close();
+});
+
+test('Google молчит при живом интернете или вход не вышел: к героям всё равно можно', { skip: noPg, timeout: 180_000 }, async () => {
+  const net = await accountServer(await pg.base()), a = await device(net, PHONES[1].options, { must: true });
+  net.google_on = false;
+  await a.home();
+  await a.acc('offline');
+  net.google_on = true;
+  await a.home();
+  await a.acc('none');
+  net.who = ''; // передумал сам: просто ещё раз
+  await a.page.locator('.acc-go').click();
+  await a.acc('error');
+  assert.equal(await a.page.locator('.acc-pass').count(), 0);
+  // со значка: в браузере не вышло, отменил
+  const icon = await device(net, PHONES[1].options, { must: true, icon: true });
+  await icon.home();
+  await icon.page.locator('a.acc-go').waitFor();
+  await icon.page.waitForTimeout(500);
+  await icon.page.evaluate(() => document.querySelector('.acc-go')?.addEventListener('click', (e) => e.preventDefault()));
+  await icon.page.locator('.acc-go').click();
+  await icon.acc('wait');
+  await icon.page.locator('.acc-stop').click();
+  await icon.page.locator('.acc-pass').click();
+  await icon.page.locator('.home-go').waitFor();
+  await icon.acc('pass');
+  await icon.page.waitForTimeout(500);
+  assert.equal(await icon.page.locator('.home-go').count(), 1, 'не выгоняем сразу же');
+  assert.equal(await icon.page.locator('.acc-go').count(), 1, 'войти можно в любой момент');
+  assert.deepEqual([...a.errors(), ...icon.errors()], []);
+  await a.ctx.close();
+  await icon.ctx.close();
 });

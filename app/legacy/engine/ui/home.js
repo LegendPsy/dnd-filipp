@@ -7,6 +7,7 @@ import { enablePress } from './press.js';
 import { SAMPLES, sampleId, sampleGone, hideSample, showSample, heroCloud } from './samples.js';
 import { notHere } from '../store/mine.js';
 import { me } from '../store/account.js';
+import { mayPlay } from '../store/gate.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, softBtn } from './buttons.js';
@@ -43,8 +44,9 @@ export function mountHome(root, ctx) {
     title.className = 'home-title';
     title.textContent = 'Дневник героев';
     col.append(title, emblem);
+    const may = mayPlay(kv);
     if (ctx.route.party)
-        col.append(inviteCard(ctx.route.party));
+        col.append(inviteCard(ctx.route.party, may));
     const gone = !!ctx.code && !!kv && isGone(kv, ctx.code);
     if (gone)
         ctx = { ...ctx, code: undefined, shelf: true, note: 'Этого героя вы удалили. Вернуть его можно в «Готовых героях», внизу, в «Удалённых».' };
@@ -56,7 +58,8 @@ export function mountHome(root, ctx) {
     }
     const make = goldLink(draft ? 'Продолжить создание героя' : 'Создать героя', '?make=1' + partyOf(ctx), 'home-go' + (draft ? '' : ' is-new'));
     make.dataset.press = '';
-    col.append(make);
+    if (may)
+        col.append(make);
     const shelf = readyShelf(root, ctx, kv);
     const ready = softBtn('', () => shelf.open(true), 'home-ready');
     ready.dataset.press = '';
@@ -68,25 +71,26 @@ export function mountHome(root, ctx) {
     cnt.textContent = String(shelf.count);
     ready.append(rt, cnt);
     ready.setAttribute('aria-label', `Готовые герои: ${shelf.count}`);
-    col.append(ready);
+    if (may)
+        col.append(ready);
     if (kv)
-        col.append(accountPart({ kv, again: () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: shelf.el.classList.contains('is-open') }) }));
+        col.append(accountPart({ kv, again: () => (ctx.held && mayPlay(kv) ? location.reload() : mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: shelf.el.classList.contains('is-open') })) }));
     col.append(freshRow());
     const version = document.createElement('div');
     version.className = 'version';
     version.textContent = 'сборка ' + ctx.version;
-    panel.append(col, version, shelf.el);
+    panel.append(col, version, ...(may ? [shelf.el] : []));
     root.append(panel);
-    if (ctx.shelf)
+    if (may && ctx.shelf)
         shelf.open(false);
 }
 const partyOf = (ctx) => (ctx.route.party ? '&party=' + ctx.route.party : '');
 const inBrowser = () => /iPhone|iPad|iPod/.test(navigator.userAgent) && !((navigator).standalone);
-function inviteCard(code) {
+function inviteCard(code, may) {
     const box = document.createElement('div');
     box.className = 'home-invite';
     const line = (t) => { const p = document.createElement('p'); p.className = 'home-note'; p.textContent = t; box.append(p); };
-    line(`Вас зовут в партию ${showCode(code)}. Откройте своего героя или создайте нового.`);
+    line(`Вас зовут в партию ${showCode(code)}. ${may ? 'Откройте своего героя или создайте нового.' : 'Войдите, а потом выберите героя или создайте нового.'}`);
     if (inBrowser())
         line('Пользуетесь приложением с экрана «Домой»? Откройте его там и впишите этот код на вкладке «Партия».');
     return box;

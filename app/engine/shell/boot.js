@@ -29,6 +29,15 @@ async function start() {
     doorPage(root, route.door, localStorage);
     return started(false);
   }
+  if (route.make || route.heroId || route.sample) {
+    // вход обязателен, а здесь ещё не вошли: сначала вход, потом откроется то, куда шли
+    const { mayPlay } = await import('../store/gate.js');
+    if (!mayPlay(localStorage)) {
+      const { mountHome } = await import('../ui/home.js');
+      mountHome(root, { version: VERSION, route, held: true });
+      return started(false);
+    }
+  }
   /** Приглашение в партию едет дальше вместе с героем. */
   const party = route.party ? '&party=' + route.party : '';
   /** Тестовый герой есть, а записать его некуда. */
