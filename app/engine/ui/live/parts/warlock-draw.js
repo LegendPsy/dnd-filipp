@@ -148,30 +148,6 @@ export function bone(g, x, y, L, s, b) {
   g.beginPath(); g.moveTo(P[3][0] - s * b * .3, P[3][1] - b * .5); g.lineTo(P[3][0] + s * b * 1.5, P[3][1] + b * .9); g.lineTo(P[3][0] - s * b * .2, P[3][1] + b * .6); g.closePath(); ink(g, '#5c5a49', 1.1);
 }
 
-/**
- * Джинн по пояс из дыма: пояс в точке x, y, s — полширины плеч. fold 1 — руки на груди, 0 — правая поднята. nod — кивок. Вернёт место ладони.
- * @param {G} g @param {number} x @param {number} y @param {number} s @param {number} fold @param {number} nod @returns {P}
- */
-export function genie(g, x, y, s, fold, nod) {
-  g.save(); g.translate(x, y);
-  const SKIN = '#3f9fb4', LIT = '#8fe0de', arm = (/** @type {P[]} */ p, /** @type {number} */ w) => { g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[w + 3, DARK], [w, SKIN], [w * .3, LIT]])) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); p.forEach(([X, Y]) => g.lineTo(X, Y - (lw === w * .3 ? w * .18 : 0))); g.stroke(); } };
-  const hand = /** @type {P} */ ([mix(s * 1.35, -s * .38, fold), mix(-s * 2.35, -s * .92, fold)]), elbow = /** @type {P} */ ([mix(s * 1.5, s * 1.12, fold), mix(-s * 1.25, -s * .62, fold)]);
-  g.beginPath(); g.moveTo(-s * .3, 0); g.quadraticCurveTo(-s * .62, -s * .7, -s * 1.02, -s * 1.42); g.quadraticCurveTo(-s * .5, -s * 1.8, 0, -s * 1.72); g.quadraticCurveTo(s * .5, -s * 1.8, s * 1.02, -s * 1.42); g.quadraticCurveTo(s * .62, -s * .7, s * .3, 0); g.closePath(); const l = g.createLinearGradient(-s, 0, s, 0); l.addColorStop(0, '#2c7c94'); l.addColorStop(.45, '#58bcc8'); l.addColorStop(1, '#2f8299'); ink(g, l, 1.7);
-  g.beginPath(); g.moveTo(-s * .9, -s * 1.5); g.lineTo(-s * .34, -s * .16); g.lineTo(-s * .5, -s * .1); g.lineTo(-s * 1.04, -s * 1.38); g.closePath(); ink(g, '#d9a94e', 1.2); g.beginPath(); g.moveTo(s * .9, -s * 1.5); g.lineTo(s * .34, -s * .16); g.lineTo(s * .5, -s * .1); g.lineTo(s * 1.04, -s * 1.38); g.closePath(); ink(g, '#d9a94e', 1.2);
-  g.save(); g.translate(0, -s * 1.72); g.rotate(nod * .1); g.translate(0, nod * s * .2);
-  g.beginPath(); g.ellipse(0, -s * .38, s * .42, s * .5, 0, 0, TAU); ink(g, '#58bcc8', 1.6);
-  g.beginPath(); g.moveTo(-s * .16, 0); g.quadraticCurveTo(0, s * .42, s * .1, s * .4); g.quadraticCurveTo(s * .1, s * .1, s * .16, 0); g.closePath(); ink(g, '#1f2b40', 1);
-  g.strokeStyle = DARK; g.lineWidth = s * .07; g.lineCap = 'round'; for (const e of [-1, 1]) { g.beginPath(); g.moveTo(e * s * .28, -s * .5); g.lineTo(e * s * .1, -s * .42); g.stroke(); g.fillStyle = '#fff1b8'; g.beginPath(); g.ellipse(e * s * .18, -s * .34 + nod * s * .04, s * .08, s * .06 * (1 - nod * .7), 0, 0, TAU); g.fill(); }
-  g.beginPath(); g.moveTo(-s * .2, -s * .1); g.quadraticCurveTo(0, -s * .2, s * .2, -s * .1); g.stroke();
-  g.beginPath(); g.ellipse(0, -s * .88, s * .58, s * .36, 0, 0, TAU); ink(g, '#f4ead2', 1.6); g.strokeStyle = 'rgba(140, 110, 70, .8)'; g.lineWidth = 1.2; for (const d of [-.3, 0, .3]) { g.beginPath(); g.ellipse(d * s, -s * .88, s * .22, s * .33, d, 0, TAU); g.stroke(); }
-  g.beginPath(); g.arc(0, -s * .8, s * .13, 0, TAU); ink(g, '#d94f5c', 1.2); limb(g, line(6, (q) => [s * .1 * Math.sin(q * 3), -s * (1.15 + q * .5)]), s * .16, ['#d94f5c', '#ffb0a8', DARK]); g.restore();
-  arm([[-s * .96, -s * 1.32], [-s * 1.1, -s * .66], [s * .42, -s * .74]], s * .36);
-  arm([[s * .96, -s * 1.32], elbow, hand], s * .36);
-  g.strokeStyle = '#d9a94e'; g.lineWidth = s * .16; const u = .7, X = mix(elbow[0], hand[0], u), Y = mix(elbow[1], hand[1], u), a = Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) + Math.PI / 2; g.beginPath(); g.moveTo(X + Math.cos(a) * s * .2, Y + Math.sin(a) * s * .2); g.lineTo(X - Math.cos(a) * s * .2, Y - Math.sin(a) * s * .2); g.stroke();
-  g.restore();
-  return [x + hand[0], y + hand[1]];
-}
-
 /** Щупальце глубин с присосками вдоль внутренней стороны s. @param {G} g @param {P[]} pts @param {number} w @param {number} s */
 export function tentacle(g, pts, w, s) {
   if (pts.length < 3) return;
