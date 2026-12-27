@@ -11,16 +11,16 @@
 //  возвышенный чемпион — под плиткой поднимается мраморный помост, по бокам падают и раскатываются два синих знамени; соседи склоняются
 //    в поклоне. Знамёна сворачиваются, помост уходит.
 // КЛЯТВА ПОКОРЕНИЯ
-//  властное присутствие — из плитки встаёт латная перчатка, сжимается в кулак и опускается; всех разом бросает на колени, и поднимаются
+//  покоряющее присутствие — из плитки встаёт латная перчатка, сжимается в кулак и опускается; всех разом бросает на колени, и поднимаются
 //    они не сразу.
-//  неодолимый покоритель — по краям плитки такт за тактом вырастают зубцы чёрной крепости, в бойницах красный жар; в неё летят стрела,
+//  непобедимый покоритель — по краям плитки такт за тактом вырастают зубцы чёрной крепости, в бойницах красный жар; в неё летят стрела,
 //    топор и камень и ломаются, а она не шелохнулась.
 // КЛЯТВА ИСКУПЛЕНИЯ
 //  посланник мира — над плиткой ложится обнажённый меч, вокруг соседи ощетинились; клинок тихо уходит в ножны, рукоять обвивает белая
 //    лента и завязывается бантом; соседи опустились и выдохнули.
-//  упрёк жестокому — одна соседняя полоснула другую: алый разрез; из нажатой взлетает зеркало, поворачивается лицом, ловит разрез и
+//  упрёк жестоким — одна соседняя полоснула другую: алый разрез; из нажатой взлетает зеркало, поворачивается лицом, ловит разрез и
 //    возвращает его золотым той, что ударила.
-//  аура хранителя — на соседней плитке трещина; она отрывается от неё и ползёт по листу к нажатой, соседка цела, а трещина легла на
+//  аура стража — на соседней плитке трещина; она отрывается от неё и ползёт по листу к нажатой, соседка цела, а трещина легла на
 //    нажатую, та вздрогнула, стиснула её и затянула.
 // КЛЯТВА СЛАВЫ
 //  вдохновляющая кара (после кубиков) — плитка бьёт в лист, из-под неё золотыми дугами плещет расплав; капли падают на неё саму и на
@@ -59,8 +59,8 @@ const cards = (w) => w.list.filter((p) => p.el !== w.me.el && card(p)).sort((a, 
 
 /** @type {Way} */
 export const tourney = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 130), HIT = 170, UP = [190, 620], RUN = 700, BUMP = 890, HOME = 1130, OFF = [1240, 1480], h = 27 * k, pad = 15 * k;
-  const l = clamp(Math.min(me.l, p.l) - pad, v.l + 4, v.l + v.w), r = clamp(Math.max(me.l + me.w, p.l + p.w) + pad, 0, v.l + v.w - 4), t0 = Math.max(Math.min(me.t, p.t) - pad * .6, v.t + h * .9), b = Math.min(Math.max(me.t + me.h, p.t + p.h) + pad, v.t + v.h - 3), nx = Math.max(3, Math.round((r - l) / (64 * k))), ny = Math.max(2, Math.round((b - t0) / (58 * k)));
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 130), HIT = 170, UP = [190, 620], RUN = 700, BUMP = 890, HOME = 1130, OFF = [1240, 1480], h = 38 * k, pad = 15 * k;
+  const l = clamp(Math.min(me.l, p.l) - pad, v.l + 4, v.l + v.w), r = clamp(Math.max(me.l + me.w, p.l + p.w) + pad, 0, v.l + v.w - 4), t0 = Math.max(Math.min(me.t, p.t) - pad * .6, v.t + h * .9), b = Math.min(Math.max(me.t + me.h, p.t + p.h) + pad, v.t + v.h - 3), nx = Math.max(3, Math.round((r - l) / (78 * k))), ny = Math.max(2, Math.round((b - t0) / (64 * k)));
   // столбики по кругу, начиная от нажатой
   /** @type {{x: number, y: number, T: number, c: string, on: boolean}[]} */ const posts = []; const add = (/** @type {number} */ x, /** @type {number} */ y) => posts.push({ x, y, T: 0, c: '#3d66c8', on: false });
   for (let i = 0; i < nx; i++) add(mix(l, r, i / nx), t0); for (let i = 0; i < ny; i++) add(r, mix(t0, b, i / ny)); for (let i = 0; i < nx; i++) add(mix(r, l, i / nx), b); for (let i = 0; i < ny; i++) add(l, mix(b, t0, i / ny));
@@ -82,14 +82,14 @@ export const tourney = timed((w) => {
 
 /** @type {Way} */
 export const takeSpear = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 130), side = p.x < v.x ? 1 : -1, HIT = 470, HOME = 1130, L = 118 * k, b = 5.6 * k, a = side > 0 ? Math.PI - .34 : .34, u = [Math.cos(a), Math.sin(a)], X = p.x - u[0] * 26 * k, Y = p.y - u[1] * 30 * k - 4 * k, start = Math.max(v.w, v.h) + L, s = Math.max(62 * k, me.h * .95); let hit = false;
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 130), side = p.x < v.x ? 1 : -1, HIT = 470, HOME = 1130, L = 118 * k, b = 5.6 * k, a = side > 0 ? Math.PI - .34 : .34, u = [Math.cos(a), Math.sin(a)], X = p.x + u[0] * 14 * k, Y = p.y - u[1] * 12 * k, start = Math.max(v.w, v.h) + L, s = Math.max(74 * k, me.h * 1.25), out0 = me.w * .5 + s * .1; let hit = false;
   /** @type {{x: number, y: number, vx: number, vy: number, a: number, w: number, L: number, tip: boolean}[]} */ const bits = [];
   const play = carry(w, HOME, {
     pose: (t) => { const go = out(part(t, 170, HIT - 60), 2.2), back = both(part(t, 760, HOME)), q = go * (1 - back), kick = t > HIT ? Math.exp(-(t - HIT) / 150) * Math.sin(Math.min(1, (t - HIT) / 60) * Math.PI / 2) * (t < 760 ? 1 : 0) : 0; return { x: (X - me.x) * q + u[0] * 20 * k * kick, y: (Y - me.y) * q + u[1] * 16 * k * kick - 34 * k * Math.sin(go * Math.PI) * (1 - back) - 20 * k * Math.sin(back * Math.PI), up: q * .5, r: -side * 7 * kick - 5 * side * Math.sin(go * Math.PI) * (1 - back), sy: 1 - .09 * hump(t, 0, 170) - .06 * kick }; }, shade: 0,
     step(t, q) {
-      const on = part(t, 230, 340) * (1 - part(t, 800, 940)); if (t < HIT) { const z = inn(part(t, HIT - 330, HIT), 1.1), tx = X - u[0] * s * .3, ty = Y - u[1] * s * .2; if (t > HIT - 330) { at(g, mix(tx - u[0] * start, tx, z), mix(ty - u[1] * start, ty, z), a, 1, 1, () => spear(g, L, b)); for (const m of [-1, 1]) F.dot('s', mix(tx - u[0] * start, tx, z) - u[0] * L, mix(ty - u[1] * start, ty, z) - u[1] * L + m * 4, -u[0] * 60, -u[1] * 60, { ramp: [[1, '#d5dbe6']], r: .9, life: .16, len: .08 }); } }
-      if (on > 0) { const j = t > HIT ? Math.exp(-(t - HIT) / 90) * Math.sin((t - HIT) / 14) * 4 : 0; at(g, me.x + q.x - u[0] * me.w * .12 + j, me.y + q.y - u[1] * 6 * k, (q.r + j) * Math.PI / 180, mix(.3, 1, on), mix(.6, 1, on), () => { g.globalAlpha = on; escutcheon(g, s); g.globalAlpha = 1; }); }
-      if (!hit && t >= HIT) { hit = true; const x = X - u[0] * s * .3, y = Y - u[1] * s * .2; shove(S, { x, y }, { push: 13, far: 200, list: rest(w) }); burst(w, x, y, 34, 'steel', 380); burst(w, x, y, 14, 'gold', 240); for (let i = 5; i--;) bits.push({ x: x - u[0] * L * i / 5, y: y - u[1] * L * i / 5, vx: -u[0] * rnd(120, 330) + rnd(-90, 90), vy: rnd(-330, -120), a: a + rnd(-.3, .3), w: rnd(-9, 9), L: L / 5, tip: !i }); }
+      const on = part(t, 230, 340) * (1 - part(t, 800, 940)); if (t < HIT) { const z = inn(part(t, HIT - 330, HIT), 1.1), tx = X - Math.sign(u[0]) * (out0 + s * .22), ty = Y; if (t > HIT - 330) { at(g, mix(tx - u[0] * start, tx, z), mix(ty - u[1] * start, ty, z), a, 1, 1, () => spear(g, L, b)); for (const m of [-1, 1]) F.dot('s', mix(tx - u[0] * start, tx, z) - u[0] * L, mix(ty - u[1] * start, ty, z) - u[1] * L + m * 4, -u[0] * 60, -u[1] * 60, { ramp: [[1, '#d5dbe6']], r: .9, life: .16, len: .08 }); } }
+      if (on > 0) { const j = t > HIT ? Math.exp(-(t - HIT) / 90) * Math.sin((t - HIT) / 14) * 4 : 0; at(g, me.x + q.x - Math.sign(u[0]) * out0 + j, me.y + q.y, (q.r + j) * Math.PI / 180, mix(.3, 1, on), mix(.6, 1, on), () => { g.globalAlpha = on; escutcheon(g, s); g.globalAlpha = 1; }); }
+      if (!hit && t >= HIT) { hit = true; const x = X - Math.sign(u[0]) * (out0 + s * .22), y = Y; shove(S, { x, y }, { push: 13, far: 200, list: rest(w) }); burst(w, x, y, 34, 'steel', 380); burst(w, x, y, 14, 'gold', 240); for (let i = 5; i--;) bits.push({ x: x - u[0] * L * i / 5, y: y - u[1] * L * i / 5, vx: -u[0] * rnd(120, 330) + rnd(-90, 90), vy: rnd(-330, -120), a: a + rnd(-.3, .3), w: rnd(-9, 9), L: L / 5, tip: !i }); }
       for (const c of bits) { const z = (t - HIT) / 1000, al = 1 - part(t, HIT + 330, HIT + 560); if (al <= 0) continue; g.globalAlpha = al; at(g, c.x + c.vx * z, c.y + c.vy * z + 620 * z * z, c.a + c.w * z, 1, 1, () => { if (c.tip) spear(g, c.L * 1.5, b); else { g.beginPath(); g.moveTo(-c.L / 2, -b * .42); g.lineTo(c.L / 2, -b * .5); g.lineTo(c.L * .38, 0); g.lineTo(c.L / 2 + 3, b * .42); g.lineTo(-c.L / 2, b * .42); g.lineTo(-c.L * .38, 0); g.closePath(); ink(g, '#b98a54', 1.3); } }); g.globalAlpha = 1; }
     },
     land() { press(S, me.el, .8); shove(S, me, { push: 7, far: 120, list: rest(w) }); dust(w, me.x, me.t + me.h, me.w, 10); },
@@ -152,7 +152,7 @@ export const blackKeep = timed((w) => {
 
 /** @type {Way} */
 export const swordRests = timed((w) => {
-  const { S, F, hi: g, me: p, k } = w, L = Math.min(p.w * .78, 128 * k), b = 6.4 * k, dir = free(w), X = p.x - dir * L * .5, Y = p.y, IN = [40, 200], SLIDE = [330, 700], WRAP = [700, 960], TIE = [930, 1120], OFF = [1300, 1500], near = some(w, 6).filter((q) => q.el !== p.el); let click = false, calm = false;
+  const { S, F, hi: g, me: p, k } = w, L = Math.min(p.w * .78, 128 * k), b = 6.4 * k, dir = -free(w), X = p.x - dir * L * .5, Y = p.y, IN = [40, 200], SLIDE = [330, 700], WRAP = [700, 960], TIE = [930, 1120], OFF = [1300, 1500], near = some(w, 6).filter((q) => q.el !== p.el); let click = false, calm = false;
   return { ms: 1520, begin() { ride(w, p.el, 0, 1500, (t) => { const c = hump(t, SLIDE[1] - 20, SLIDE[1] + 200), z = hump(t, 1120, 1500); return { transform: css(0, 3 * c, 0, 1 + .025 * z - .03 * c), filter: `brightness(${(1 - .28 * hill(t, 40, 200, OFF[0], OFF[1])).toFixed(2)})` }; }, 40);
     for (const q of near) { const s = rnd(0, 6); ride(w, q.el, 0, 1330, (t) => { const bristle = hill(t, 20, 160, SLIDE[0] + 60, SLIDE[1]), sigh = hump(t, 740, 1320); return { transform: css(Math.sin(t / 11 + s) * 1.7 * bristle, -3 * bristle + 4 * sigh, Math.sin(t / 23 + s) * .9 * bristle, 1 + .035 * bristle + .012 * sigh, 1 + .05 * bristle - .05 * sigh), filter: `brightness(${(1 - .06 * bristle + .1 * sigh).toFixed(2)}) saturate(${(1 + .5 * bristle).toFixed(2)}) sepia(${(.35 * bristle).toFixed(2)}) hue-rotate(${(-28 * bristle).toFixed(0)}deg)` }; }, 50); } }, step(t) {
     const a = out(part(t, IN[0], IN[1])) * (1 - part(t, OFF[0], OFF[1])), q = both(part(t, SLIDE[0], SLIDE[1])), gone = part(t, OFF[0], OFF[1]); if (a <= 0) return; const up = (1 - out(part(t, IN[0], IN[1]))) * 16 * k - gone * 10 * k, c = hump(t, SLIDE[1], SLIDE[1] + 120) * 4 * k;
@@ -218,7 +218,7 @@ export const goldSplash = timed((w) => {
   return { ms: 1500, begin() { ride(w, me.el, 0, 420, (t) => ({ transform: css(0, -20 * k * Math.sin(part(t, 0, HIT) ** .7 * Math.PI) * (t < HIT ? 1 : 0) + 7 * k * hump(t, HIT, HIT + 150), 0, 1 + .03 * hump(t, HIT, HIT + 170), 1 - .12 * hump(t, HIT, HIT + 170)) }), 30); }, step(t) {
     if (!slam && t >= HIT) { slam = true; shove(S, me, { push: 10, far: 180, list: rest(w) }); for (let i = 34; i--;) { const a = rnd(-Math.PI, 0); F.dot('d', me.x + rnd(-.4, .4) * me.w, me.t + me.h * .8, Math.cos(a) * rnd(60, 330), Math.sin(a) * rnd(90, 400), { r: rnd(1.4, 3.4) * k, c: ['#fff0b8', '#e8a63a'], life: rnd(.4, .8), fall: 620 }); } }
     // под плиткой плеснул расплав: зубчатый венец брызг
-    const splash = hump(t, HIT, HIT + 260); if (splash > 0) for (const m of [-1, 1]) { const N = 7; g.beginPath(); g.moveTo(me.x, me.t + me.h); for (let i = 0; i <= N; i++) { const u = i / N, x = me.x + m * me.w * (.5 + .1 * u) * (.4 + .6 * u), y = me.t + me.h - (i % 2 ? 26 : 8) * k * splash * (.4 + u); g.lineTo(x, y); } g.lineTo(me.x + m * me.w * .56, me.t + me.h + 4); g.closePath(); behind(g, me, 0, () => ink(g, wash(g, 0, me.t + me.h - 30 * k, 0, me.t + me.h, ['#fff0b8', '#ffc65c', '#c97a22']), 1.5, '#7a4d18')); }
+    const splash = hump(t, HIT, HIT + 260); if (splash > .02) for (const m of [-1, 1]) { const N = 7; behind(g, me, 0, () => { g.beginPath(); g.moveTo(me.x, me.t + me.h); for (let i = 0; i <= N; i++) { const u = i / N, x = me.x + m * me.w * (.5 + .1 * u) * (.4 + .6 * u), y = me.t + me.h - (i % 2 ? 26 : 8) * k * splash * (.4 + u); g.lineTo(x, y); } g.lineTo(me.x + m * me.w * .56, me.t + me.h + 4); g.closePath(); ink(g, wash(g, 0, me.t + me.h - 30 * k, 0, me.t + me.h, ['#fff0b8', '#ffc65c', '#c97a22']), 1.5, '#7a4d18'); }); }
     for (const z of goals) { const q = part(t, HIT + 10, z.T), p = z.p; if (q > 0 && q < 1) { const f = (/** @type {number} */ u) => [mix(me.x, z.x, u), mix(me.t + me.h * .5, z.y, u) - Math.sin(u * Math.PI) * z.arc], [x, y] = f(q), [x2, y2] = f(Math.min(1, q + .03)); drop(x, y, Math.atan2(y2 - y, x2 - x), 7.5 * k); F.light(g, x, y, 26 * k, .4, '255, 200, 90'); }
       if (!z.on && t >= z.T) { z.on = true; burst(w, z.x, z.y, 14, 'gold', 170); if (z.i) tug(S, p.el, 0, 6, 260); }
       // золото обегает край с двух сторон, застывает, осыпается
@@ -268,7 +268,7 @@ export const laurels = timed((w) => {
 export const beacons = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, near = cards(w), chain = [me]; // от огня к огню: каждый следующий ближний к прошлому, но не вплотную
   while (chain.length < 5 && near.length) { const a = chain[chain.length - 1]; near.sort((x, y) => Math.abs(Math.hypot(x.x - a.x, x.y - a.y) - 96 * k) - Math.abs(Math.hypot(y.x - a.x, y.y - a.y) - 96 * k)); chain.push(/** @type {Tile} */ (near.shift())); }
-  const s = 30 * k, fires = chain.map((p, i) => { const up = p.t - v.t > s * 2; return { p, T: 150 + i * 165, x: p.x + (p.w * .5 - s * .5) * (i % 2 ? -1 : 1) * .75, y: up ? p.t + 3 * k : p.t + p.h * .86, on: false }; }), BURN = [900, 1160], OFF = [1300, 1520], last = fires[fires.length - 1], dir = last.x < v.x ? 1 : -1, edge = v.l + (dir > 0 ? v.w + 30 : -30); let burnt = false;
+  const s = 30 * k, fires = chain.map((p, i) => { const up = p.t - v.t > s * 2; return { p, T: 150 + i * 165, x: p.x + (p.w * .5 - s * .5) * (i % 2 ? -1 : 1) * .75, y: up ? p.t + 3 * k : p.t + p.h * .86, on: false }; }), BURN = [900, 1160], OFF = [1300, 1520], last = fires[fires.length - 1], dir = last.x < v.x ? -1 : 1, edge = v.l + (dir > 0 ? v.w + 30 : -30); let burnt = false;
   return { ms: 1540, begin() { press(S, me.el, .6); }, step(t) {
     fires.forEach((f, i) => { const q = over(part(t, f.T - 90, f.T + 60)) * (1 - inn(part(t, OFF[0] + i * 25, OFF[1]), 1.6)), fire = over(part(t, f.T, f.T + 170)) * (1 - inn(part(t, OFF[0] - 60 + i * 25, OFF[1] - 40), 1.3)); if (q <= .02) return;
       F.light(g, f.x, f.y - s, s * 3.2 * fire, .5 * fire, '95, 160, 255'); at(g, f.x, f.y, 0, q, q, () => { flameUp(g, s, fire, t + i * 90); cresset(g, s); });
@@ -293,7 +293,7 @@ export const boundary = timed((w) => {
     const z = part(t, UP[0], UP[1]), gone = part(t, OFF[0], OFF[1]), b = box(both(part(t, GO[0], GO[1]))), lit = over(part(t, UP[1], GO[0])) * (1 - part(t, OFF[0], OFF[0] + 80)), hitX = sd > 0 ? end.r : end.l, hitY = mix(end.t, end.b, .5), beat = KNOCK.reduce((s, K) => s + hump(t, K, K + 170), 0);
     // черта между камнями: голубая стенка с письменами света
     if (lit > .02) { const a = clamp(lit) * (1 - gone), S0 = [[b.l, b.t, b.r, b.t], [b.r, b.t, b.r, b.b], [b.r, b.b, b.l, b.b], [b.l, b.b, b.l, b.t]]; w.gaps(lo, () => { lo.fillStyle = `rgba(60, 110, 210, ${.2 * a})`; lo.fillRect(b.l, b.t, b.r - b.l, b.b - b.t); });
-      for (const [x0, y0, x1, y1] of S0) { const side = x0 === x1 && Math.abs(x0 - hitX) < 3 && beat > 0, pts = line(20, (u) => { const y = mix(y0, y1, u), d = side ? Math.exp(-((y - hitY) ** 2) / (22 * k) ** 2) * beat * 9 * k : 0; return /** @type {P} */ ([mix(x0, x1, u) - sd * d, y - 5 * k]); }); coat(g, () => poly(g, pts), [[11 * k, `rgba(42, 79, 184, ${.42 * a})`], [5.4 * k, `rgba(95, 160, 255, ${.75 * a})`], [1.8 * k, `rgba(240, 248, 255, ${a})`]]); } }
+      for (const [x0, y0, x1, y1] of S0) { const side = x0 === x1 && Math.abs(x0 - hitX) < 3 && beat > .01, pts = line(20, (u) => { const y = mix(y0, y1, u), d = side ? Math.exp(-((y - hitY) ** 2) / (22 * k) ** 2) * beat * 9 * k : 0; return /** @type {P} */ ([mix(x0, x1, u) - sd * d, y - 5 * k]); }); coat(g, () => poly(g, pts), [[11 * k, `rgba(42, 79, 184, ${.42 * a})`], [5.4 * k, `rgba(95, 160, 255, ${.75 * a})`], [1.8 * k, `rgba(240, 248, 255, ${a})`]]); } }
     const y = [...C].sort((c, d) => c[1] - d[1]); for (const [cx, cy] of y) { const q = over(clamp(z * 1.5 - (cx * cy > 0 ? 0 : .3))) * (1 - inn(gone, 1.7)); if (q > .02) { const x = cx < 0 ? b.l : b.r, yy = (cy < 0 ? b.t : b.b) + 4 * k, wob = t > GO[0] && t < GO[1] ? Math.sin(t / 22 + cx) * .035 : 0; F.light(g, x, yy - h * .58, h * 1.1, .45 * clamp(lit) * (1 - gone), '95, 160, 255'); g.save(); g.beginPath(); g.rect(x - h, yy - h * 1.3, h * 2, h * 1.3 + 1); g.clip(); at(g, x, yy + (1 - q) * h, wob, 1, 1, () => bournstone(g, h, clamp(lit))); g.restore(); if (t > GO[0] && t < GO[1] && often(.35)) F.puff('dust', x, yy, rnd(-30, 30), rnd(-20, 0), 3 * k, rnd(7, 11) * k, .3, { a: .6 }); } }
     // чужая рука стучит в черту и отдёргивается
     const come = both(part(t, GO[1] - 40, KNOCK[0])), away = inn(part(t, KNOCK[1] + 60, OFF[0] + 60), 1.6), hx = hitX + sd * (mix(150 * k, 13 * k, come) + 17 * k * (1 - Math.min(1, beat * 1.4)) * come * (t > KNOCK[0] ? 1 : .4) + 190 * k * away); if (come > 0 && away < 1) at(g, hx + sd * hs * .6, hitY, sd > 0 ? Math.PI : 0, 1, sd, () => hand(g, hs, { c: ['#241436', '#7a4bb0', '#c79cff', '#3a2160'], curl: .55 + .3 * beat, arm: 2.4 }));

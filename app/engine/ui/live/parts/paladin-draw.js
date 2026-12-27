@@ -74,21 +74,29 @@ export function gash(g, p, open, c, cut = CUT) {
 // ── ПРЕДАННОСТЬ ──
 
 const PANE = ['#2f6fd6', '#d8433f', '#f2b93c', '#3fa870', '#8a4fd0', '#46b6dc'];
+const LIGHT = ['88, 150, 255', '255, 96, 84', '255, 206, 96', '96, 226, 158', '190, 130, 255', '110, 224, 255'];
+/** Стёкла одного лепестка витражной розы, лепесток смотрит вдоль x: сердцевидное у середины, стрельчатое и круглое у края. @param {G} g @param {number} r @param {(j: number, path: () => void) => void} put */
+function panes(g, r, put) {
+  put(0, () => { g.moveTo(r * .3, 0); g.bezierCurveTo(r * .36, -r * .1, r * .5, -r * .135, r * .6, -r * .125); g.quadraticCurveTo(r * .64, 0, r * .6, r * .125); g.bezierCurveTo(r * .5, r * .135, r * .36, r * .1, r * .3, 0); });
+  put(2, () => { g.moveTo(r * .655, -r * .125); g.quadraticCurveTo(r * .8, -r * .2, r * .915, 0); g.quadraticCurveTo(r * .8, r * .2, r * .655, r * .125); g.quadraticCurveTo(r * .69, 0, r * .655, -r * .125); });
+  put(4, () => { const b = TAU / 24; g.arc(Math.cos(b) * r * .885, Math.sin(b) * r * .885, r * .058, 0, TAU); });
+}
 /** Витражная роза вокруг нуля: open 0…1 — лепестки встают по кругу, lit — солнце за ней. @param {G} g @param {number} r @param {number} open @param {number} lit @param {number} a */
 export function roseWindow(g, r, open, lit, a) {
-  const N = 12;
+  const N = 12, half = TAU / N / 2;
   for (let i = 0; i < N; i++) {
     const z = out(clamp(open * N * .62 - i * .52), 2); if (z <= 0) continue;
-    const b = a + i / N * TAU, half = TAU / N / 2;
-    // лепесток: камень держит два стекла, у края круглое
-    at(g, 0, 0, b, z, z, () => {
-      g.beginPath(); g.moveTo(r * .26, 0); g.lineTo(Math.cos(-half) * r * .72, Math.sin(-half) * r * .72); g.quadraticCurveTo(r * 1.12, -r * .16, r, 0); g.quadraticCurveTo(r * 1.12, r * .16, Math.cos(half) * r * .72, Math.sin(half) * r * .72); g.closePath(); ink(g, '#d9cbb0', 1.6);
-      const glass = (/** @type {string} */ c, /** @type {() => void} */ path) => { g.beginPath(); path(); g.closePath(); ink(g, c, 1.5, '#2a2430'); if (lit > 0) { g.fillStyle = `rgba(255, 246, 214, ${.42 * lit})`; g.fill(); } };
-      glass(PANE[i % 6], () => { g.moveTo(r * .31, 0); g.lineTo(r * .6, -r * .13); g.lineTo(r * .7, 0); g.lineTo(r * .6, r * .13); });
-      glass(PANE[(i + 2) % 6], () => g.arc(r * .85, 0, r * .1, 0, TAU));
+    // свинцовый переплёт с тонким золотым ободом, в нём цветные стёкла: у обода темнее, к середине солнце
+    at(g, 0, 0, a + i / N * TAU, z, z, () => {
+      g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r, -half * 1.02, half * 1.02); g.closePath(); g.fillStyle = '#241f33'; g.fill(); for (const [q, w] of [[.985, r * .034], [.27, r * .022]]) { g.beginPath(); g.arc(0, 0, r * q, -half * 1.03, half * 1.03); g.strokeStyle = '#d9a94e'; g.lineWidth = w; g.stroke(); }
+      panes(g, r, (j, path) => { g.beginPath(); path(); g.closePath(); g.fillStyle = PANE[(i + j) % 6]; g.fill(); if (lit > 0) { const l = g.createRadialGradient(r * .6, 0, 0, r * .6, 0, r * .4); l.addColorStop(0, `rgba(255, 250, 226, ${.62 * lit})`); l.addColorStop(1, `rgba(255, 240, 190, ${.12 * lit})`); g.fillStyle = l; g.fill(); } g.strokeStyle = 'rgba(255, 236, 190, .4)'; g.lineWidth = .8; g.stroke(); });
     });
   }
-  const c = clamp(open * 3); if (c > 0) { g.beginPath(); g.arc(0, 0, r * .3 * c, 0, TAU); ink(g, '#d9cbb0', 1.6); for (let i = 0; i < 6; i++) { const b = i / 6 * TAU - a; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, r * .24 * c, b + .07, b + TAU / 6 - .07); g.closePath(); ink(g, i % 2 ? '#fff0c4' : '#f6b84a', 1.1, '#2a2430'); } }
+  const c = clamp(open * 3); if (c > 0) { g.beginPath(); g.arc(0, 0, r * .25 * c, 0, TAU); g.fillStyle = '#241f33'; g.fill(); for (let i = 0; i < 6; i++) at(g, 0, 0, i / 6 * TAU - a, 1, 1, () => { g.beginPath(); g.moveTo(r * .03 * c, 0); g.quadraticCurveTo(r * .14 * c, -r * .1 * c, r * .22 * c, 0); g.quadraticCurveTo(r * .14 * c, r * .1 * c, r * .03 * c, 0); g.fillStyle = i % 2 ? '#fff0c4' : '#f6b84a'; g.fill(); }); }
+}
+/** Та же роза, лёгшая светом на лист: одни цветные пятна, края мягкие. @param {G} g @param {number} r @param {number} a @param {number} al */
+export function roseGlow(g, r, a, al) {
+  g.save(); g.globalCompositeOperation = 'lighter'; for (const [w, o] of [[r * .06, .2], [0, .46]]) for (let i = 0; i < 12; i++) at(g, 0, 0, a + i / 12 * TAU, 1, 1, () => panes(g, r, (j, path) => { g.beginPath(); path(); g.closePath(); if (w) { g.strokeStyle = `rgba(${LIGHT[(i + j) % 6]}, ${o * al})`; g.lineJoin = 'round'; g.lineWidth = w; g.stroke(); } else { g.fillStyle = `rgba(${LIGHT[(i + j) % 6]}, ${o * al})`; g.fill(); } })); g.restore();
 }
 
 // ── МЩЕНИЕ ──
@@ -96,8 +104,8 @@ export function roseWindow(g, r, open, lit, a) {
 /** Меч палача вдоль x: гарда в нуле, конец тупой, на L. heat — накал клинка. @param {G} g @param {number} L @param {number} b @param {number} heat */
 export function headsman(g, L, b, heat) {
   const body = () => { g.beginPath(); g.moveTo(0, -b * .8); g.lineTo(L - b * .9, -b); g.quadraticCurveTo(L + b * .2, -b * .8, L, 0); g.quadraticCurveTo(L + b * .2, b * .8, L - b * .9, b); g.lineTo(0, b * .8); g.closePath(); };
-  body(); ink(g, '#727a8c', 1.7); g.beginPath(); g.moveTo(0, -b * .8); g.lineTo(L - b * .9, -b); g.lineTo(L, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = '#c9d0dd'; g.fill();
-  if (heat > 0) { body(); const l = g.createLinearGradient(0, 0, L, 0); l.addColorStop(0, `rgba(190, 26, 30, ${.25 * heat})`); l.addColorStop(.55, `rgba(232, 48, 34, ${.75 * heat})`); l.addColorStop(1, `rgba(255, 196, 120, ${heat})`); g.fillStyle = l; g.fill(); }
+  body(); ink(g, '#474d5c', 1.7); g.beginPath(); g.moveTo(0, -b * .8); g.lineTo(L - b * .9, -b); g.lineTo(L, 0); g.lineTo(0, 0); g.closePath(); g.fillStyle = '#8d95a8'; g.fill();
+  if (heat > 0) { body(); const l = g.createLinearGradient(0, 0, L, 0); l.addColorStop(0, `rgba(120, 18, 24, ${.3 * heat})`); l.addColorStop(.5, `rgba(214, 40, 26, ${heat ** 1.5})`); l.addColorStop(1, `rgba(255, ${Math.round(70 + 130 * heat)}, ${Math.round(30 + 90 * heat)}, ${heat ** .7})`); g.fillStyle = l; g.fill(); }
   g.beginPath(); g.roundRect(L * .1, -b * .16, L * .56, b * .32, b * .16); g.fillStyle = 'rgba(30, 22, 34, .55)'; g.fill();
   for (const m of [0, 1, 2]) { g.beginPath(); g.arc(L * .8 + (m - 1) * b * .5, m === 1 ? b * .26 : -b * .26, b * .14, 0, TAU); g.fillStyle = '#2a1a22'; g.fill(); }
   g.beginPath(); g.roundRect(-b * 4.6, -b * .36, b * 4.6, b * .72, 2); ink(g, '#5c1a20', 1.4); g.beginPath(); g.roundRect(-b * .5, -b * 2.1, b * .9, b * 4.2, 2); ink(g, '#8d6a34', 1.5); g.beginPath(); g.arc(-b * 5, 0, b * .72, 0, TAU); ink(g, '#8d6a34', 1.5);
