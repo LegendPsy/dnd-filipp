@@ -118,7 +118,7 @@ export const bard = {
       note: 'замены записаны у выборов: swap asi-tce у заговоров и Компетентности',
     },
     // Все использования вдохновения возвращаются и после короткого отдыха.
-    { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
+    { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
     {
       // Действием выступление до конца следующего хода: вы и дружественные в 30 футах, кто слышит, — преимущество на спасброски от испуга и очарования.
       id: 'countercharm', n: 'Контрочарование', en: 'Countercharm',
@@ -135,7 +135,7 @@ export const bard = {
       choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
     },
     // Бросок инициативы без оставшихся использований вдохновения — одно возвращается.
-    { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
+    { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
   ],
   sub: { n: 'Коллегия бардов', at: 3 },
 };

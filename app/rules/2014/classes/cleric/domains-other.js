@@ -34,7 +34,7 @@ export const deathDomain = {
       acts: [{ id: 'touch-of-death', n: 'Касание смерти', cost: 'free', if: 'atk:melee', when: 'my-hit', pay: CHANNEL, dmg: [{ d: '5 + 2 * clvl', t: 'necro' }], note: 'после попадания рукопашной атакой' }],
     },
     // некротический урон заклинаний и Божественного канала не смягчается сопротивлением
-    { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', mods: [{ k: 'ignore.res.necro', if: 'spell & cls:cleric' }, { k: 'ignore.res.necro', if: 'with:touch-of-death' }] },
+    { id: 'inescapable-destruction', n: 'Неотвратимое разрушение', en: 'Inescapable Destruction', lifts: ['touch-of-death'], mods: [{ k: 'ignore.res.necro', if: 'spell & cls:cleric' }, { k: 'ignore.res.necro', if: 'with:touch-of-death' }] },
     divineStrike('death', 'necro'),
     // заклинание некромантии 1–5 круга на одну цель может целить двух существ в 5 футах друг от друга (одна ячейка, нужны материальные компоненты на обоих)
     { id: 'improved-reaper', n: 'Улучшенный жнец', en: 'Improved Reaper', mods: [{ k: 'spell.two', if: 'school:necromancy & lvl:1 & !lvl:6' }], note: 'заклинание некромантии 1–5 круга на одно существо — на двух в 5 футах друг от друга; расходуемый компонент — на каждую цель' },
@@ -198,7 +198,7 @@ export const peaceDomain = {
     },
     potentSpellcasting('peace'),
     // Ободряющая и Защитная связь — на 60 футов; принявший урон за другого может получить сопротивление ему
-    { id: 'expansive-bond', n: 'Обширная связь', en: 'Expansive Bond', note: 'дальность связей 60 футов; Защитная связь: принимающий урон может получить сопротивление ему' },
+    { id: 'expansive-bond', n: 'Обширная связь', en: 'Expansive Bond', lifts: ['emboldening-bond', 'protective-bond'], note: 'дальность связей 60 футов; Защитная связь: принимающий урон может получить сопротивление ему' },
   ],
 };
 
@@ -231,7 +231,7 @@ export const twilightDomain = {
     },
     divineStrike('twilight', 'rad'),
     // в Сумеречном святилище вы и союзники за половинным укрытием
-    { id: 'twilight-shroud', n: 'Сумеречный покров', en: 'Twilight Shroud', mods: [{ k: 'ac', v: 2, if: 'act:twilight-sanctuary' }, { k: 'save.dex', v: 2, if: 'act:twilight-sanctuary' }], note: 'вы и союзники в сфере Сумеречного святилища — за половинным укрытием' },
+    { id: 'twilight-shroud', n: 'Сумеречный покров', en: 'Twilight Shroud', lifts: ['twilight-sanctuary'], mods: [{ k: 'ac', v: 2, if: 'act:twilight-sanctuary' }, { k: 'save.dex', v: 2, if: 'act:twilight-sanctuary' }], note: 'вы и союзники в сфере Сумеречного святилища — за половинным укрытием' },
   ],
 };
 

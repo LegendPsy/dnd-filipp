@@ -132,7 +132,7 @@ export const paladin = {
       acts: [{ id: 'cleansing-touch', n: 'Очищающее касание', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, use: { n: 'max(1, mod.cha)', on: 'long' }, note: 'заканчивается одно заклинание на цели; цель другая — только согласная' }],
     },
     // Ауры паладина (и клятвы) достают на 30 футов вместо 10: записано ступенью в x.aura у Ауры защиты.
-    { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
+    { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', lifts: ['aura-of-protection', 'aura-of-courage', 'aura-of-devotion', 'aura-of-warding', 'aura-of-hate'], note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
   ],
   sub: { n: 'Священная клятва', at: 3 },
 };
