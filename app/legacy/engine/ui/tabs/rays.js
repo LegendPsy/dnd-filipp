@@ -4,28 +4,47 @@ import { offers } from '../../core/offers.js';
 import { el } from './parts.js';
 import { deedBtn, softBtn } from '../buttons.js';
 import { throwCard } from '../throw-card.js';
-import { attackItems } from '../tray-boost.js';
+import { attackItems, afterItems } from '../tray-boost.js';
+import { missEnds } from '../../core/life.js';
 import { RAYS } from '../roll2.js';
 import { markSwitch } from './mark.js';
-import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe } from './fight.js';
-export function raysNew(ctx, flow, base, n, ww) {
+import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe, otherFoe } from './fight.js';
+export function raysNew(ctx, flow, base, n, ww, twin = false) {
+    const W = twin ? {
+        name: (k) => `Цель ${k}`, one: (k) => `по цели ${k}`, next: (k) => `цель ${k}`, aim: (k) => `Кто цель ${k}`,
+        dmg: (l) => (l.length > 1 ? 'Бросить урон обеим целям' : `Бросить урон цели ${l[0] + 1}`), none: 'Мимо обеих целей.',
+    } : {
+        name: (k) => `Луч ${k}`, one: (k) => `луч ${k}`, next: (k) => `луч ${k}`, aim: (k) => `В кого луч ${k}`,
+        dmg: (l) => (l.length > 1 ? `Бросить урон ${l.length} лучей` : `Бросить урон луча ${l[0] + 1}`), none: 'Все лучи мимо.',
+    };
     const rays = [];
     let at = 0;
     let first = 0;
     let stage = 'hit';
     let dealt = 0;
     let over = false;
+    let hue;
     const rollOf = (i) => { var _a; return logOf(ctx, (_a = rays[i]) === null || _a === void 0 ? void 0 : _a.id); };
     const isHit = (i) => { var _a, _b, _c; return !!((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit) || (!((_b = rollOf(i)) === null || _b === void 0 ? void 0 : _b.fumble) && ((_c = rays[i]) === null || _c === void 0 ? void 0 : _c.said) === true); };
     const open = (i) => { var _a, _b; return !((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit) && !((_b = rollOf(i)) === null || _b === void 0 ? void 0 : _b.fumble) && rays[i].said === undefined; };
     const items = (i) => {
         var _a;
-        return (rays[i] && rays[i].said === undefined && !((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit)
-            ? attackItems(ctx, { t: 'attack', with: base.with, roll: rays[i].id, ...(rays[i].foe ? { foe: rays[i].foe } : {}) }).map((it) => ({ ...it, key: `${it.key}@${i}` })) : []);
+        const x = rays[i];
+        if (!x || ((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit))
+            return [];
+        const foe = x.foe ? { foe: x.foe } : {};
+        const name = (l) => l.map((it) => ({ ...it, key: `${it.key}@${i}` }));
+        if (x.miss === 'yes')
+            return name(missItems(i));
+        if (x.said !== undefined)
+            return [];
+        const re = rays.length - first > 1 && x.miss !== 'done' ? missItems(i).filter((it) => { var _a; return ((_a = it.cmd) === null || _a === void 0 ? void 0 : _a.t) === 'reroll'; }) : [];
+        return name([...attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...foe }), ...re]);
     };
+    const missItems = (i) => afterItems(ctx, rays[i].id, 'miss', { with: base.with, ...(rays[i].foe ? { foe: rays[i].foe } : {}) });
     const R = {
-        n, cur: 0, sel: null, word: ctx.adv || 0, dead: false,
-        name: (k) => `Луч ${first + k + 1}`,
+        n, twin, one: (i) => W.one(i + 1), cur: 0, sel: null, word: ctx.adv || 0, dead: false,
+        name: (k) => W.name(first + k + 1),
         items: (k) => items(first + k),
         any: () => rays.slice(first).some((_, k) => items(first + k).length > 0),
         closed: (k) => { var _a; return ((_a = rays[first + k]) === null || _a === void 0 ? void 0 : _a.said) !== undefined; },
@@ -86,11 +105,15 @@ export function raysNew(ctx, flow, base, n, ww) {
                 hold(i);
                 return;
             }
+            const redone = rays.find((x) => x.miss === 'yes');
+            if (redone) {
+                redone.miss = 'done';
+                redone.said = undefined;
+            }
             const ids = ((_a = r2.out) === null || _a === void 0 ? void 0 : _a.rayRolls) || (((_c = (_b = r2.out) === null || _b === void 0 ? void 0 : _b.attack) === null || _c === void 0 ? void 0 : _c.roll) ? [r2.out.attack.roll] : null);
             if (ids) {
                 rays.length = i;
-                for (const id of ids)
-                    rays.push({ id, foe });
+                ids.forEach((id, k) => rays.push({ id, foe: twin && k ? otherFoe(ctx, foe) : foe }));
             }
             ask();
         });
@@ -102,15 +125,18 @@ export function raysNew(ctx, flow, base, n, ww) {
         ctx.redraw();
         ask();
     }
+    const aimNext = () => { var _a; if (twin && ((_a = rays[0]) === null || _a === void 0 ? void 0 : _a.foe))
+        ctx.ui.foe = otherFoe(ctx, rays[0].foe); };
     function next(i) {
         flow.replaceChildren();
         useMark(flow, true, 0);
+        aimNext();
         foeRow(ctx, flow, { with: base.with });
         if (!flow.childElementCount) {
             hold(i);
             return;
         }
-        flow.append(deedBtn(`Дальше: луч ${i + 1}`, () => hold(i)), out);
+        flow.append(deedBtn(`Дальше: ${W.next(i + 1)}`, () => hold(i)), out);
     }
     function ask() {
         if (rays.length - first > 1) {
@@ -128,12 +154,24 @@ export function raysNew(ctx, flow, base, n, ww) {
             flow.append(el('p', 'ft-note', 'Критическое попадание. Кости урона бросаются дважды.'), deedBtn('Бросить урон крита', () => { rays[i].said = true; dmg([i]); }));
             return;
         }
-        const miss = () => { rays[i].said = false; if (last)
+        const on = () => { rays[i].miss = 'done'; if (last)
             finish();
         else
             next(i + 1); };
+        const miss = () => {
+            var _a;
+            rays[i].said = false;
+            if (rays[i].miss === undefined && missItems(i).length) {
+                rays[i].miss = 'yes';
+                flow.replaceChildren(out, el('p', 'ft-note', 'Мимо. Этот бросок ещё можно изменить.'), deedBtn(last ? 'Оставить мимо: закончить' : `Оставить мимо. Дальше ${W.next(i + 2)}`, on));
+                useMark(flow, true, 0);
+                (_a = ctx.trayMore) === null || _a === void 0 ? void 0 : _a.call(ctx, rays[i].id, () => [], true);
+                return;
+            }
+            on();
+        };
         if (roll === null || roll === void 0 ? void 0 : roll.fumble) {
-            flow.append(el('p', 'ft-note', 'Единица на кубике: промах.'), deedBtn(last ? 'Мимо: закончить' : `Мимо. Дальше луч ${i + 2}`, miss));
+            flow.append(el('p', 'ft-note', 'Единица на кубике: промах.'), deedBtn(last ? 'Мимо: закончить' : `Мимо. Дальше ${W.next(i + 2)}`, miss));
             return;
         }
         const row = el('div', 'ft-two');
@@ -162,13 +200,13 @@ export function raysNew(ctx, flow, base, n, ww) {
             if (R.sel === null) {
                 const hits = list.filter(isHit);
                 row.classList.remove('ft-two');
-                row.append(hits.length ? deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => { close(); at = n; dmg(hits); }) : deedBtn('Все мимо: закончить', () => { close(); finish(); }));
+                row.append(hits.length ? deedBtn(W.dmg(hits), () => { close(); at = n; dmg(hits); }) : deedBtn('Все мимо: закончить', () => { close(); finish(); }));
                 flow.append(row, out);
                 return;
             }
             const i = first + R.sel;
             const roll = rollOf(i);
-            const foe = markSwitch(ctx, { with: base.with }, rays[i].foe, (v) => { rays[i].foe = v; }, `В кого луч ${i + 1}`);
+            const foe = markSwitch(ctx, { with: base.with }, rays[i].foe, (v) => { rays[i].foe = v; }, W.aim(i + 1));
             if (foe && !(roll === null || roll === void 0 ? void 0 : roll.crit))
                 flow.append(foe);
             const fresh = () => performance.now() - turned < 260;
@@ -221,7 +259,7 @@ export function raysNew(ctx, flow, base, n, ww) {
             const xs = r.out.rays || [];
             xs.forEach((x, k) => { rays[hits[k]].dmg = x; });
             if (hits.length > 1)
-                (_a = ctx.trayNames) === null || _a === void 0 ? void 0 : _a.call(ctx, Object.fromEntries(xs.flatMap((x, k) => (x.rolls || []).map((id) => [id, `Луч ${hits[k] + 1}`]))));
+                (_a = ctx.trayNames) === null || _a === void 0 ? void 0 : _a.call(ctx, Object.fromEntries(xs.flatMap((x, k) => (x.rolls || []).map((id) => [id, W.name(hits[k] + 1)]))));
             ctx.redraw();
             if (last) {
                 finish();
@@ -229,23 +267,24 @@ export function raysNew(ctx, flow, base, n, ww) {
             }
             flow.replaceChildren(out);
             useMark(flow, true, 1);
+            aimNext();
             foeRow(ctx, flow, { with: base.with });
             const i = at + 1;
             {
                 const T = throwCard(ctx, {
                     adv: { get: () => R.word, set: (v) => { R.word = v; } },
                     cmds: () => { const foe = pickedFoe(ctx); return [{ t: 'attack', ...base, ray: true, ...(R.word ? { adv: R.word } : {}), ...(foe ? { foe } : {}) }]; },
-                    word: () => `луч ${i + 1}`, fire: () => hold(i),
+                    word: () => W.one(i + 1), fire: () => hold(i),
                     ...(n - i > 1 ? { all: { n: n - i === 2 ? 'Оба вместе' : 'Все вместе', fire: () => { hold(i); ctx.throwAll(); } } } : {}),
                 });
                 if (T.draw()) {
                     const box = el('div', 'r3-next');
-                    box.append(el('b', '', `Следующий: луч ${i + 1}`), T.zone, T.row);
+                    box.append(el('b', '', twin ? `Следующая: цель ${i + 1}` : `Следующий: луч ${i + 1}`), T.zone, T.row);
                     flow.append(box);
                     return;
                 }
             }
-            flow.append(deedBtn(`Дальше: луч ${at + 2}`, () => hold(at + 1)));
+            flow.append(deedBtn(`Дальше: ${W.next(at + 2)}`, () => hold(at + 1)));
         };
         const again = () => {
             over = false;
@@ -254,7 +293,7 @@ export function raysNew(ctx, flow, base, n, ww) {
             dealt = from;
             flow.replaceChildren(out);
             useMark(flow, true, 1);
-            flow.append(deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => dmg(hits)));
+            flow.append(deedBtn(W.dmg(hits), () => dmg(hits)));
         };
         const send = (c) => {
             const r = ctx.play(c, (r2) => {
@@ -262,6 +301,8 @@ export function raysNew(ctx, flow, base, n, ww) {
                 if (R.dead)
                     return;
                 if (r2.cancelled) {
+                    if (!from)
+                        hue = undefined;
                     ctx.redraw();
                     again();
                     return;
@@ -278,9 +319,10 @@ export function raysNew(ctx, flow, base, n, ww) {
                 return;
             }
             dealt = from + hits.length;
+            hue = c.type;
             got(r);
         };
-        send({ t: 'attack', ...base, mode: 'dmg', rays: hits.map((i) => { var _a; return !!((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit); }), ...(from ? { from } : {}), ...(foes[0] ? { foe: foes[0] } : {}), ...(foes.some((f) => f !== foes[0]) ? { foes } : {}) });
+        send({ t: 'attack', ...base, mode: 'dmg', ...(hue ? { type: hue } : {}), rays: hits.map((i) => { var _a; return !!((_a = rollOf(i)) === null || _a === void 0 ? void 0 : _a.crit); }), ...(from ? { from } : {}), ...(foes[0] ? { foe: foes[0] } : {}), ...(foes.some((f) => f !== foes[0]) ? { foes } : {}) });
     }
     function finish() {
         var _a, _b;
@@ -289,7 +331,11 @@ export function raysNew(ctx, flow, base, n, ww) {
         useMark(flow, false, 1);
         const hit = rays.filter((x) => x.dmg);
         if (!hit.length) {
-            flow.append(el('p', 'ft-note', 'Все лучи мимо.'));
+            if (missEnds(ctx.hero, ctx.rules, base.with)) {
+                ctx.play({ t: 'attack', ...base, mode: 'miss' });
+                ctx.redraw();
+            }
+            flow.append(el('p', 'ft-note', W.none));
             (_a = ctx.trayMean) === null || _a === void 0 ? void 0 : _a.call(ctx, 'Мимо');
             (_b = ctx.trayMore) === null || _b === void 0 ? void 0 : _b.call(ctx, rays[rays.length - 1].id, () => []);
         }
@@ -298,10 +344,10 @@ export function raysNew(ctx, flow, base, n, ww) {
             const sum = el('div', 'ray-sum');
             rays.forEach((x, i) => {
                 const c = el('span', x.dmg ? '' : 'is-miss');
-                c.append(el('small', '', `Луч ${i + 1}`), el('b', '', x.dmg ? String(x.dmg.total) : 'мимо'));
+                c.append(el('small', '', W.name(i + 1)), el('b', '', x.dmg ? String(x.dmg.total) : 'мимо'));
                 sum.append(c);
             });
-            flow.append(sum, el('p', 'ft-note', hit.length > 1 ? `Всего за заклинание ${total}. Если цели разные, назовите мастеру урон каждого луча.` : `Назовите мастеру урон: ${total}.`));
+            flow.append(sum, el('p', 'ft-note', hit.length > 1 ? twin ? 'Назовите мастеру урон каждой цели: у каждой свой.' : `Всего за заклинание ${total}. Если цели разные, назовите мастеру урон каждого луча.` : `Назовите мастеру урон: ${total}.`));
             const tail = el('div', '');
             flow.append(tail);
             afterRolls(ctx, tail, dmgEvent(ctx, base, hit.flatMap((x) => x.dmg.rolls || [])));

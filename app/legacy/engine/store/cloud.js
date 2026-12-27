@@ -104,7 +104,7 @@ export function makeCloud(o = {}) {
         async save(id, hero, base) {
             var _a, _b, _c, _d, _e, _f;
             if (!cloudId(id))
-                return { ok: false, why: 'герой только на телефоне', firm: true };
+                return { ok: false, why: 'герой только на этом устройстве', firm: true };
             const r = (_a = await light(id, hero, base)) !== null && _a !== void 0 ? _a : await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
             if (!r.ok)
                 return r;

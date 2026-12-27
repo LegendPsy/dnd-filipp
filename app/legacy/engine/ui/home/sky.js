@@ -229,6 +229,7 @@ export function skyOver(box, o) {
     size();
     return {
         el: cv, stat, poke,
+        touch(x, y) { poke(); ring(y, .9, x); },
         look(v) { if (v === at)
             return; at = v; poke(); },
         heroes(list, i, birth) { heroes = list; at = spin = i; for (const s of slots) {

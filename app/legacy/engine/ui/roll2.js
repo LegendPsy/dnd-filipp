@@ -166,7 +166,7 @@ export function mountRoll2(app, opts = {}) {
             const m0 = res.querySelector('.r2-mean');
             if (m0)
                 m0.textContent = `Мастер сказал: ${said}`;
-            if (moreFn && moreFn !== fn0 && !rayHit()) {
+            if (moreFn && moreFn !== fn0) {
                 drawLanded();
                 return;
             }
@@ -502,7 +502,7 @@ export function mountRoll2(app, opts = {}) {
         if (st === 'cancel' && idle && R && rayHit()) {
             const left = R.n - R.cur;
             xB.hidden = false;
-            foot.append(throwBtn(`луч ${R.cur + 1}`));
+            foot.append(throwBtn(R.one(R.cur)));
             if (left > 1)
                 foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Оба вместе' : 'Все вместе') : left === 2 ? 'Оба вместе' : 'Все вместе', () => {
                     var _a;
@@ -559,8 +559,8 @@ export function mountRoll2(app, opts = {}) {
             trackKey = 'lots';
             track.hidden = false;
             const say = `${Math.min(R.n, R.at() + 1)} из ${R.n}`;
-            track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', 'луч'));
-            track.setAttribute('aria-label', `Луч ${say}`);
+            track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', R.twin ? 'цель' : 'луч'));
+            track.setAttribute('aria-label', `${R.twin ? 'Цель' : 'Луч'} ${say}`);
             return;
         }
         const key = 'rays' + R.n;
@@ -589,7 +589,7 @@ export function mountRoll2(app, opts = {}) {
             if (x.t)
                 say.push(`${i + 1}: ${x.t}`);
         });
-        track.setAttribute('aria-label', `Лучи по порядку. ${say.join(', ')}`);
+        track.setAttribute('aria-label', `${R.twin ? 'Цели' : 'Лучи'} по порядку. ${say.join(', ')}`);
     }
     function useTrack() {
         var _a, _b;
@@ -958,7 +958,7 @@ export function mountRoll2(app, opts = {}) {
         if (many)
             rayMarks(R);
         if (many && R.sel === null) {
-            zone.append(el('p', 'ray-back', 'Ошиблись с ответом? Коснитесь кубика этого луча'));
+            zone.append(el('p', 'ray-back', `Ошиблись с ответом? Коснитесь кубика ${R.twin ? 'этой цели' : 'этого луча'}`));
             paint(curRolls, curGroups);
             drawTaps();
             return;
