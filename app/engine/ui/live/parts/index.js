@@ -45,6 +45,7 @@ import * as artificer from './artificer.js';
 import * as wizard from './wizard.js';
 import * as monk from './monk.js';
 import * as feats from './feats.js';
+import * as spells6a from './spells6a.js';
 import * as races from './races.js';
 import * as items2 from './items2.js';
 import * as spells67 from './spells67.js';
@@ -87,6 +88,7 @@ export const PARTS = [
   wizard,
   monk,
   feats,
+  spells6a,
   races,
   items2,
   spells67,

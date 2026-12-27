@@ -24,7 +24,9 @@ test('каждая запись цены каждого умения прави�
       n += list.length;
       for (const p of list) if (!KNOWN.some((k) => p[k] !== undefined)) bad.push(`${id}: ${JSON.stringify(p)}`);
       const got = spendsOf({ res: {}, slots: [], charges: {} }, rules, { id, pay: list }).filter((s) => s.k !== 'use');
-      if (got.length !== list.length) bad.push(`${id}: записей цены ${list.length}, трат ${got.length}`);
+      // заряды прибавляют (снарядили магазин, сменили ячейку): это не трата, знака на плитке быть не должно
+      const cost = list.filter((/** @type {any} */ p) => !(p.charges !== undefined && p.gain));
+      if (got.length !== cost.length) bad.push(`${id}: записей цены ${cost.length}, трат ${got.length}`);
     }
   }
   assert.ok(n > 60, `умений с ценой в правилах много (${n})`);
