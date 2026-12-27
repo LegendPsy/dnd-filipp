@@ -36,7 +36,7 @@ import { foe, round } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { sword } from './cantrips-draw.js';
 import { hand } from './rogue-draw.js';
-import { bolt, puff } from '../stones.js';
+import { bolt } from '../bolt.js';
 import { cards, dust, go, hump, near, on, rest, roomy } from './spells3a-kit.js';
 import { ASH, ASHES, at, arrow, cloth, crumble, d20, DARK, facet, gem, groove, ink, jolt, katana, lay, poly, reach, slab, spring, TAU, twin, wall, WILL, WILLS } from './fighter-draw.js';
 import { fan, hop01, lift, over, thump } from './fighter-kit.js';
@@ -240,17 +240,17 @@ export const bulwark = timed((w) => {
 /** @type {Way} */
 export const giantsMight = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, room = Math.min((v.w - 14) / me.w, 1.62), SIGN = [40, 300], GROW = [380, 560, 740], STOMP = 1010, SHED = 1180, HOME = [1190, 1430], b = lift(w, me), N = 10; let down = false, stomp = false, i0 = 0;
-  const size = (/** @type {number} */ t) => 1 + (room - 1) * (GROW.reduce((a, T, i) => a + [.3, .33, .37][i] * spring(part(t, T, T + 200)), 0)) * (1 - both(over(t, HOME))), z1 = clamp(me.x, v.l + me.w * room / 2 + 4, v.l + v.w - me.w * room / 2 - 4) - me.x, zy = clamp(me.y, v.t + me.h * room / 2 + 6, v.t + v.h - me.h * room / 2 - 6) - me.y;
+  const size = (/** @type {number} */ t) => 1 + (room - 1) * (GROW.reduce((a, T, i) => a + [.3, .33, .37][i] * spring(part(t, T, T + 200)), 0)) * (1 - both(over(t, HOME))), z1 = clamp(me.x, v.l + me.w * room / 2 + 4, v.l + v.w - me.w * room / 2 - 4) - me.x, zy = clamp(me.y, v.t + me.h * room / 2 + 20 * k, v.t + v.h - me.h * room / 2 - 20 * k) - me.y;
   // глыбы: где сидят на плитке (доли), какого роста, откуда вылетели
   const rocks = Array.from({ length: N }, (_, i) => { const q = i / N, [x, y] = round(me, q, 0); return { x: x - me.x, y: y - me.y, W: rnd(17, 25) * k, H: rnd(11, 15) * k, T: 330 + i * 34 + rnd(0, 30), a: rnd(-.3, .3), seed: i + 1, sx: x + rnd(-90, 90) * k, sy: v.t + v.h * .5 + (me.y > v.y ? -1 : 1) * rnd(-70, 70), v: rnd(-160, 160) }; });
   return { ms: HOME[1] + 160, begin() { b.up(); for (const p of near(w, me, 9)) { const dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy) || 1, f = 24 * k * Math.exp(-d / 170); go(w, p, GROW[0], HOME[1], (t) => { const q = (size(t) - 1) / (room - 1 || 1), e = jolt(t, STOMP, 100, 24); return { x: dx / d * f * q, y: dy / d * f * q - 5 * e * (t > STOMP ? 1 : 0), r: clamp(dx / 80, -1, 1) * f * .12 * q }; }, 60); } }, step(t) {
     if (b.off) return; const z = size(t), g1 = clamp((z - 1) / (room - 1 || 1)), lift1 = hump(t, STOMP - 190, STOMP) * 20 * k, sh = GROW.reduce((a, T) => a + hump(t, T, T + 130), 0), x = z1 * g1 + Math.sin(t / 8) * 1.8 * sh, y = zy * g1 - lift1, j = jolt(t, STOMP, 80, 22) * .04 * (t > STOMP ? 1 : 0);
     const pose = { x, y, r: -4 * hump(t, STOMP - 190, STOMP), sx: z * (1 + j), sy: z * (1 - j * 1.6) }; b.draw(pose);
     // знак на ней: прорублен, горит, пока она велика
-    const cut = over(t, SIGN), cool = 1 - part(t, SHED - 40, HOME[1] - 60); on(g, me, pose, () => { groove(g, 'giant', Math.min(me.h * .38, 26 * k), cut, 1, cool); });
-    for (const o of rocks) { const q = part(t, o.T, o.T + 190), off = t - SHED; if (q <= 0) continue; if (off <= 0 || true) { const e = inn(q, 1.6), px = me.x + x + o.x * pose.sx, py = me.y + y + o.y * pose.sy; if (off > 0) { const s = off / 1000, al = 1 - part(off, 170, 330); if (al <= 0) continue; g.globalAlpha = al; at(g, px + o.v * s, py + 40 * s + 900 * s * s * k, o.a + o.v * s * .02, 1, 1, () => slab(g, o.W, o.H, o.seed)); g.globalAlpha = 1; } else at(g, mix(o.sx, px, e), mix(o.sy + (o.sy > py ? 1 : -1) * 0, py, e) - Math.sin(q * Math.PI) * 30 * k, o.a + (1 - e) * 4, mix(.5, 1, Math.min(1, q * 3)) * (1 + .12 * g1), mix(.5, 1, Math.min(1, q * 3)) * (1 + .12 * g1), () => slab(g, o.W, o.H, o.seed)); } if (q >= 1 && !(/** @type {any} */ (o).on)) { /** @type {any} */ (o).on = true; for (let i = 5; i--;) F.shard(me.x + x + o.x * z, me.y + y + o.y * z, rnd(-150, 150), rnd(-160, 20), rnd(1.6, 4) * k, ['#b9ad9b', '#5b5148', ''], { life: rnd(.3, .6) }); } }
+    const cut = over(t, SIGN), cool = 1 - part(t, SHED - 40, HOME[1] - 60); on(g, me, pose, () => { g.translate(me.w * .27, 0); groove(g, 'giant', Math.min(me.h * .38, 26 * k), cut, 1, cool); });
+    for (const o of rocks) { const q = part(t, o.T, o.T + 190), off = t - SHED; if (q <= 0) continue; { const e = inn(q, 1.6), px = me.x + x + o.x * pose.sx, py = me.y + y + o.y * pose.sy; if (off > 0) { const s = off / 1000, al = 1 - part(off, 170, 330); if (al <= 0) continue; g.globalAlpha = al; at(g, px + o.v * s, py + 40 * s + 900 * s * s * k, o.a + o.v * s * .02, 1, 1, () => slab(g, o.W, o.H, o.seed)); g.globalAlpha = 1; } else at(g, mix(o.sx, px, e), mix(o.sy, py, e) - Math.sin(q * Math.PI) * 30 * k, o.a + (1 - e) * 4, mix(.5, 1, Math.min(1, q * 3)) * (1 + .12 * g1), mix(.5, 1, Math.min(1, q * 3)) * (1 + .12 * g1), () => slab(g, o.W, o.H, o.seed)); } if (q >= 1 && !(/** @type {any} */ (o).on)) { /** @type {any} */ (o).on = true; for (let i = 5; i--;) F.shard(me.x + x + o.x * z, me.y + y + o.y * z, rnd(-150, 150), rnd(-160, 20), rnd(1.6, 4) * k, ['#b9ad9b', '#5b5148', ''], { life: rnd(.3, .6) }); } }
     while (i0 < 3 && t >= GROW[i0]) { i0++; shove(S, me, { push: 5 + i0 * 2, far: 170, list: [] }); dust(w, me.x, me.y + me.h * .5 * z, me.w * .7, 8); }
-    if (cut > 0 && cut < 1 && often(.9)) F.spark(me.x + rnd(-16, 16) * k, me.y + rnd(-14, 14) * k, rnd(-120, 120), rnd(-160, 0), 'gold');
+    if (cut > 0 && cut < 1 && often(.9)) F.spark(me.x + me.w * .27 + rnd(-16, 16) * k, me.y + rnd(-14, 14) * k, rnd(-120, 120), rnd(-160, 0), 'gold');
     if (!stomp && t >= STOMP) { stomp = true; dust(w, me.x + x, me.y + y + me.h * .5 * z, me.w * .9, 22); for (let i = 22; i--;) F.shard(me.x + x + rnd(-.6, .6) * me.w * z, me.y + y + me.h * .5 * z, rnd(-240, 240), rnd(-320, -40), rnd(2, 5) * k, ['#b9ad9b', '#5b5148', ''], { life: rnd(.4, .8), vz: rnd(40, 200) }); }
     if (!down && t >= HOME[1]) { down = true; b.down(.5); shove(S, me, { push: 6, far: 100, list: rest(w) }); }
   } };

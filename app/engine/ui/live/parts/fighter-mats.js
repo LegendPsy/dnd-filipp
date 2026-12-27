@@ -8,9 +8,9 @@
 export const MATS = {
   // алый шёлк повязки: крупные складки медленно ходят, поперёк две строчки
   'fighting-spirit': {
-    gl: `float a=u.x*2.1+.35*sin(u.y*2.6-t*.5)-t*.16,f=.5+.5*sin(a*3.1+.6*sin(u.x*1.3+t*.2));
+    gl: `float a=u.x*2.1+.35*sin(u.y*2.6-t*.34)-t*.11,f=.5+.5*sin(a*3.1+.6*sin(u.x*1.3+t*.14));
       vec3 c=mix(vec3(.2,.02,.05),vec3(.62,.1,.15),f*f);c+=pow(f,7.)*vec3(.24,.1,.08);
-      float e=min(u.y,1.-u.y);c*=.7+.3*smoothstep(.02,.22,e);c+=smoothstep(.025,.008,abs(e-.13))*step(.42,fract(u.x*7.+f*.3))*vec3(.32,.2,.14);
+      float e=min(u.y,1.-u.y);c*=.7+.3*smoothstep(.02,.22,e);c+=smoothstep(.025,.008,abs(e-.13))*step(.42,fract(u.x*7.))*vec3(.32,.2,.14);
       return c;`,
     veil: .4, grain: { c: 9, f: 'pane', vx: 180, vy: -50, g: 90 },
   },
@@ -34,8 +34,8 @@ export const MATS = {
   // под ногами воздух: гранёные ступени силы одна за другой уходят вниз
   'psi-powered-leap': {
     gl: `vec3 c=mix(vec3(.05,.045,.15),vec3(.13,.11,.32),1.-u.y);
-      for(int i=0;i<4;i++){float q=fract(float(i)*.25+t*.085),x=w*(.5+.27*sin(float(i)*2.4+.6)),y=mix(-.12,1.14,q);vec2 p=(u-vec2(x,y))*vec2(1.,2.7);
-      float r=max(abs(p.x)*.87+abs(p.y)*.5,abs(p.y)),s=.36,k=sin(q*3.14);c+=smoothstep(s,s-.05,r)*vec3(.16,.14,.36)*k;c+=smoothstep(.045,.0,abs(r-s))*vec3(.5,.46,.8)*k;}
+      for(int i=0;i<4;i++){float q=fract(float(i)*.25+t*.04),x=w*(.5+.27*sin(float(i)*2.4+.6)),y=mix(-.12,1.14,q);vec2 p=(u-vec2(x,y))*vec2(1.,2.7);
+      float r=max(abs(p.x)*.87+abs(p.y)*.5,abs(p.y)),s=.36,k=sin(q*3.14);c+=smoothstep(s,s-.05,r)*vec3(.16,.14,.36)*k;c+=smoothstep(.075,.0,abs(r-s))*vec3(.5,.46,.8)*k;}
       return c;`,
     veil: .42, grain: { c: 9, f: 'hex', vx: 60, vy: -190, g: 60 },
   },
@@ -59,8 +59,8 @@ export const MATS = {
   },
   // раскалённые цепи крест-накрест, за ними угли
   'fire-rune': {
-    gl: `vec3 c=mix(vec3(.12,.025,.02),vec3(.4,.1,.03),fb(u*2.4+vec2(0.,t*.12)));c+=smoothstep(.62,.9,n(u*5.+vec2(0.,t*.3)))*vec3(.3,.12,.03);
-      for(int i=0;i<2;i++){float s=i==0?1.:-1.;vec2 p=vec2(u.x-w*.5,(u.y-.5)*s);float v=(p.x*.42-p.y)*.92,l=(p.x+p.y*.42)*.92,j=l*4.2+t*.05,f=fract(j)-.5,o=mod(floor(j),2.);
+    gl: `vec3 c=mix(vec3(.12,.025,.02),vec3(.4,.1,.03),fb(u*2.4+vec2(0.,t*.08)));c+=smoothstep(.62,.9,n(u*5.+vec2(0.,t*.16)))*vec3(.3,.12,.03);
+      for(int i=0;i<2;i++){float s=i==0?1.:-1.;vec2 p=vec2(u.x-w*.5,(u.y-.5)*s);float v=(p.x*.42-p.y)*.92,l=(p.x+p.y*.42)*.92,j=l*4.2+t*.022,f=fract(j)-.5,o=mod(floor(j),2.);
       vec2 q=vec2(f*.24,v);float r=o<.5?length(q*vec2(1.,1.25))-.1:length(q*vec2(.9,3.))-.1;c=mix(c,vec3(.1,.02,.01),smoothstep(.055,.035,abs(r)));c+=smoothstep(.034,.012,abs(r))*mix(vec3(.75,.24,.05),vec3(1.,.62,.2),.5+.5*sin(l*2.-t*.6));}
       return c;`,
     veil: .42, grain: { c: 6, f: 'ember', vx: 90, vy: -110, g: -50 },
@@ -76,7 +76,7 @@ export const MATS = {
   },
   // холм в разрезе: пласты земли медленно вздымаются, по верху трава и камень
   'hill-rune': {
-    gl: `float x=u.x-w*.5,y=u.y-.2-.3*x*x-.04*sin(t*.5)+.05*n(vec2(u.x*4.,2.)),k=y*5.5+.35*n(vec2(u.x*2.,floor(y*5.5))),i=floor(k),f=fract(k);
+    gl: `float x=u.x-w*.5,y=u.y-.2-.3*x*x-.04*sin(t*.3)+.05*n(vec2(u.x*4.,2.)),k=y*5.5+.35*n(vec2(u.x*2.,floor(y*5.5))),i=floor(k),f=fract(k);
       vec3 c=mix(vec3(.21,.13,.08),vec3(.4,.27,.16),h(vec2(i,2.)))*(.75+.4*fb(u*8.));c*=.72+.28*smoothstep(.0,.2,f);
       float s=n(vec2(u.x*9.+i*3.,k*2.));c=mix(c,vec3(.46,.42,.37),smoothstep(.72,.78,s));c=mix(c,vec3(.27,.38,.15),smoothstep(.09,.05,abs(y-.02)));
       c=mix(c,mix(vec3(.13,.17,.24),vec3(.24,.28,.34),u.y*3.),smoothstep(.0,-.03,y));return c;`,

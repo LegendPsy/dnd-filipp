@@ -86,7 +86,7 @@ export function mountRollFx(o) {
         const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
         // метамагия выбрана первой: рисунок у броска её, остальные усиления только считаются
         const mm = leadMeta(spec, (id) => !!PART_META[id]), own0 = rolls.find((e) => e.kind === 'dmg')?.of;
-        const plays = mm ? (/** @type {any} */ e) => e.kind !== 'dmg' || e.of === own0 : leadDmg(rolls, spec);
+        const plays = mm ? (/** @type {any} */ e) => e.kind !== 'dmg' || e.of === own0 : leadDmg(rolls, spec, (of) => !!o.rules.acts?.get?.(of)?.a?.next);
         roll = { leads: new Map(), gift: mm ? '' : leadGift(spec, (id) => !!PART_GIFTS[id]) };
         /** @type {Record<string, number>} */
         const seen = {}, all = {};

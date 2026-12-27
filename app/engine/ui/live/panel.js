@@ -51,13 +51,15 @@ export const counts = (cmd, rules) => {
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
   return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
-/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). @param {any} cmd @param {any} rules */
+/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела) или после «Попал» (касание без урона, «Заражение»). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
 /** Удар попал: бросили урон, а не нажали «Мимо». @param {any} cmd */
 export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
 const goesOn = (s) => !!(s.check || s.grant);
+/** Умение только даёт удар и само ничем не действует («Удар по метке»): снимать нечего, сцена ждёт исхода удара. @param {any} cmd @param {any} rules */
+export const lends = (cmd, rules) => { const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a; return !!(a && a.grant && !a.eff); };
 /** Умение сняли рукой: «Не вышло», «Закончить». @param {any[]} cmds @param {string} id */
 export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
@@ -66,7 +68,7 @@ export const waits = (cmd, rules, b, next) => {
   // несколько лучей подряд в одном окне (выверенная стрела): сцена ждёт последнего
   if (cmd?.t === 'cast') return !!rules.spells.get(cmd.spell)?.rep && counts(cmd, rules) && acts(b).some((x) => x.id === cmd.spell);
   const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
-  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || acts(b).some((x) => x.id === cmd.act));
+  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
 };
 /** Одноразовое умение потратил бросок этого шага («Отменить всё» возвращает лист без единой команды, это не трата). @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
 export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
@@ -92,16 +94,16 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
 /**
- * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали и какого он рода, помнит само существо,
+ * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали, какого он рода и что ему выбрали, помнит само существо,
  * а не заклинание: берём оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
  * @param {Face} f @param {string} id
  */
 export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
-  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }) } : o;
+  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-/** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
-export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
+/** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
+export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
 
 /** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. @param {any} cmd @param {boolean} [dice] @returns {string} */
 export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && (cmd.meta || []).find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
@@ -126,8 +128,8 @@ function happened(a, b, cmd) {
 export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
 /** Под каким именем плитка дела стоит на самом деле: заклинание из вещи — под именем её действия, общий запас — под своим. @param {HTMLElement} host @param {Deed} d @param {Face} a @param {Face} b @param {any} cmd */
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
-/** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
-export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+/** Плитка видна целиком: под прокруткой играть нечего. Низ шторки занят закладками, поэтому край берётся у самой прокрутки. @param {HTMLElement} host @param {HTMLElement | null} n */
+export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(), low = n?.closest('.mg2-body, .side-body')?.getBoundingClientRect().bottom ?? v.bottom; return !!r && r.top >= v.top - 4 && r.bottom <= Math.min(v.bottom, low) + 4; };
 
 /** Плитку срезал край шторки, или она сразу за ним, в двух своих ростах: нажатое дело прибавило строку выше и сдвинуло её. @param {HTMLElement} host @param {HTMLElement} n */
 const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(), h = r.height * 2; return !inView(host, n) && r.bottom > v.top - h && r.top < v.bottom + h; };
@@ -342,7 +344,7 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** late — ждёт окна броска, on — уже играет, hit — удар попал: бросили урон. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, hit?: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** late — ждёт окна броска, on — уже играет, hit — удар попал: бросили урон, blow — удар уже был. @type {{d: Deed, cmd: any, host: HTMLElement, late: boolean, on: boolean, hit?: boolean, blow?: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
@@ -364,7 +366,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
-      if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) { cur.h?.drop(); cur.h = null; return; }
+      if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) { if (cmd.t === 'attack') { cur.blow = true; cur.hit = landed(cmd); } cur.h?.drop(); cur.h = null; return; }
       if (cur && !cur.on && strikes(cur.cmd, rules) && cmd.t === 'attack') { cur.hit = landed(cmd); cur.h?.drop(); cur.h = null; return; }
       // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
       if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
@@ -389,7 +391,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       const pressed = !!last && ['spell', 'act', 'atk'].every((k) => last?.dataset[k] === own.dataset[k]);
       if (wide?.() && pressed && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
       if (wide?.() && !inView(host, own)) return;
-      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), hit: false, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), hit: false, blow: false, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {
@@ -399,7 +401,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (!me.h) me.h = holdParts(host, me.was, PARTS);
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
-        if (strikes(cmd, rules) && !me.hit) { end(); return; }
+        if ((strikes(cmd, rules) || (me.blow && lends(cmd, rules))) && !me.hit) { end(); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }
