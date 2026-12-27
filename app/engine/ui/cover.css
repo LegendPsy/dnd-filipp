@@ -388,3 +388,10 @@ html:root .skin-on :is(.mk-dis, .num-t.is-under > .num-v, .tag.is-under b)::befo
 .skin-on .tk-mk-att > svg { opacity: var(--vec-x); }
 .skin-on .lv-gem { border-image: var(--p-gem); }
 .skin-on .lv-gem.is-spent { border-image: var(--p-gem-off); }
+/* подсказка «какая рамка что тратит»: те же рамы, что у плиток */
+.skin-on .ft-legend-i { border-image: var(--p-card-act); }
+.skin-on .ft-legend-i[data-cost='reaction'] { border-image: var(--p-card-rea); }
+.skin-on .ft-legend-i[data-cost='free'] { border-image: var(--p-card); }
+/* коробки со строками внутри: общие запасы партии, истощение */
+.skin-on :is(.party-stock, .cond-exh) { border-style: solid; border-image: var(--p-card); }
+.skin-on .party-stock { border-width: 0; }

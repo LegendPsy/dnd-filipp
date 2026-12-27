@@ -107,7 +107,7 @@ export function glow(S, x, y, r, rgb, a = 1) { S.light(x, y, r * 3.6, .5 * a, rg
 export function iconPen(S, ic) {
   const n = el('i', `bg-ic it-${ic}`);
   S.layer.append(n);
-  const cs = getComputedStyle(n), m = cs.maskImage || /** @type {any} */ (cs).webkitMaskImage || '';
+  const cs = getComputedStyle(n), m = [cs.maskImage, /** @type {any} */ (cs).webkitMaskImage, cs.getPropertyValue('--ic-m')].find((x) => x?.includes('svg+xml')) || ''; // облик рисует знак картинкой: форма линий остаётся в --ic-m
   n.remove();
   if (!m.includes('svg+xml')) return null;
   const d = new DOMParser().parseFromString(decodeURIComponent(m.slice(m.indexOf(',') + 1).replace(/["')]*$/, '').replace(/\\"/g, '"')), 'image/svg+xml').documentElement;
