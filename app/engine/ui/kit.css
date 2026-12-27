@@ -24,7 +24,7 @@ html:root body .go:not(.go-soft) {
 /* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
 html:root body .go.go-gold { border-image: var(--p-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
 /* тусклая: на ней написано, чего не хватает */
-html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: none; border-color: var(--k-line); background: var(--k-glass); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
+html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: var(--p-wait); border-color: var(--k-soft-line); background: var(--k-soft-bg); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
 /* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
    тогда как-то меняется»; прежняя, по слову и по центру, складывала окно пирамидкой). Одна в строке — от края до края;
    рядом тихая кнопка — та по своим словам, главная берёт всё остальное; рядом поле или название — по своим словам.
@@ -35,11 +35,12 @@ html:root :is(body, .drawer) :is(.nw-h, .pk-row.is-work, .ctl-row:has(> :is(inpu
 html:root :is(body, .drawer) :is(.rp-acts, .ft-two) > .go:not(.go-soft):only-child { grid-column: 1 / -1; }
 /* ТИХАЯ */
 html:root body .go.go-soft {
-  padding: 3px 14px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); box-shadow: none;
+  padding: 3px 14px; border: 1px solid var(--k-soft-line); border-radius: 12px; background: var(--k-soft-bg); box-shadow: none;
   color: var(--c-ink) !important; font: 500 15px/1.15 var(--f-text) !important;
   border-image: var(--p-soft);
 }
-html:root body .go.go-soft.is-on { border-image: none; border-color: rgba(var(--l-gold), .6); background: var(--k-glass-on); color: var(--c-accent) !important; }
+/* ВКЛЮЧЕНА: та же кнопка, вид включённой даёт облик, рамку не терять (Алексей 2026-12-27) */
+html:root body .go.go-soft.is-on { border-image: var(--p-soft-on); border-color: var(--k-soft-on-line); background: var(--k-soft-on-bg); color: var(--c-accent) !important; }
 /* раскрывает часть под собой: уголок вниз, раскрыта — вверх */
 .go-fold::after, .fix-go::after, .more-b::after, .pk-say-m::after, .edit-b::after { content: ''; flex: none; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: translateY(-2px) rotate(45deg); opacity: .85; }
 .go-fold.is-on::after { transform: translateY(2px) rotate(-135deg); }

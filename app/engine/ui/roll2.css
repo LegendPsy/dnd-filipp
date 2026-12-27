@@ -91,7 +91,7 @@ html:root body .r3-go { min-height: 48px; }
 .r3-row { display: flex; gap: 8px; margin-top: 8px; }
 /* кнопка дела видна всегда, у броска и у раскрытого умения: на невысоком телефоне листается то, что над ней */
 html:root .drawer-acts:has(.r3-row) { max-height: 62vh; max-height: 62svh; }
-.drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--r3-under, rgb(var(--s-night-22))) 7px); }
+.drawer-acts :is(.r3-row, .r3-pre .tb-desc-go) { position: sticky; bottom: 0; z-index: 1; margin: 2px -2px 0; padding: 6px 2px 2px; background: linear-gradient(transparent, var(--drawer-flat) 7px); }
 html:root body .r3-row > .go { flex: 1 1 auto; width: auto; margin: 0; }
 html:root body .r3-row > .r3-all { flex: 0 0 auto; padding-inline: 14px; }
 html:root body .r3 .r2-foot > .r3-go.r3-go { flex: 1 1 auto; }
