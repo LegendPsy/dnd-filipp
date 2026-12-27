@@ -2,8 +2,8 @@
 // Вещи: cleric2-draw.js. Кубики (удар Кузни и Порядка, бальзам мира): cleric2-rolls.js. Живое стекло: cleric2-mats.js. Волшебник: cleric2-mage.js.
 //
 // СЦЕНАРИИ
-//  глаза могилы — из плитки низом выдуло серый прах. Двоих, кого не было видно, он облепил: проступили черепа и руки. Они повернулись
-//    на нас, и прах с них осыпался.
+//  глаза могилы — из плитки низом выдуло серый прах, он лёг на двух соседей. По праху сами собой пошли следы: кого-то не было видно, а
+//    он уже шёл к нам. Дошёл, встал. Вдох, и прах утянуло обратно в плитку.
 //  путь в могилу — из листа одна за другой встают замшелые плиты, дорожка до соседней. За ней поднялся надгробный камень с её крестом;
 //    она осела, и по ней пошла трещина: туда и бить.
 //  страж у врат смерти — в соседнюю летят два копья разом, такой удар убьёт. Нажатая просела, как рычаг, и на цепях рухнула кованая
@@ -20,8 +20,8 @@
 //    вернулась пешком.
 //  поделиться ночным зрением — из плитки взлетели семь звёзд, вышел небесный ковш. Он зачерпнул из неё ночь и разлил троим; у каждого
 //    открылось окошко, где ночью видно, как днём.
-//  бдительное благословение — ночная бумага сложилась в журавлика, он долетел до соседней и сел сторожить. Клюнул носом, встрепенулся,
-//    и та уже на ногах, раньше всех.
+//  бдительное благословение — от нажатой к соседней протянулся ночной шнур, на нём повис сторожевой колокольчик. Соседняя задремала. Кто-то
+//    в темноте задел шнур, колокольчик ударил, и она уже на ногах, раньше всех.
 //  сумеречное святилище — из плитки поднялся шатёр вечернего неба: внизу полоса заката, выше первые звёзды. Под ним все выдохнули; потом
 //    полог мягко опал и ушёл в плитку.
 
@@ -33,7 +33,7 @@ import { cards, dust, go, hump, near, on, roomy, tone } from './spells3a-kit.js'
 import { crumble, jolt, spring } from './fighter-draw.js';
 import { fan, hop01, lift, over, thump } from './fighter-kit.js';
 import * as mage from './cleric2-mage.js';
-import { arcAt, at, blade, braid, clamp, cracks, crane, DARK, DIPPER, gavel, grille, ink, LAW, links, nightView, plume, poly, rod, same, shade, spindle, star, stocks, stone, stood, TAU } from './cleric2-draw.js';
+import { arcAt, ash, at, bell, blade, braid, clamp, cord, cracks, DARK, DIPPER, gavel, grille, ink, LAW, links, nightView, plume, poly, rod, same, spindle, star, stocks, stone, stood, TAU, tread } from './cleric2-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -49,17 +49,21 @@ const above = (w, y, f) => { const g = w.hi; g.save(); g.beginPath(); g.rect(-50
 
 /** @type {Way} */
 export const eyesOfTheGrave = timed((w) => {
-  const { S, F, hi: g, me, k, f } = w, END = 2300, V = .52 * f, s = 92 * k, OFF = 1500;
-  const men = some(w, 2).map((p, i) => { const x = clamp(p.x, s * .6, S.w - s * .6), y = p.y + (p.h * .25), D = Math.hypot(x - me.x, y - me.y) || 1; return { x, y, T: 120 + D / V, a: Math.atan2(y - me.y, x - me.x), look: x > me.x ? -1 : 1, dust: shade(s, x > me.x), i, seen: false }; });
-  return { ms: END - 150, begin() { press(S, me.el, .7); }, step(t) {
+  const { S, F, hi: g, me, view: v, k, f } = w, END = 2300, V = .52 * f, s = 11 * k, RX = 78 * k, RY = 42 * k, BACK = [1780, 2160];
+  // каждый идёт к нажатой: четыре шага и встал, обе ноги рядом. x — вдоль дороги
+  const walk = [[-54, -1], [-29, 1], [-4, -1], [23, 1], [31, -1]].map(([x, m], i) => ({ x: x * k, y: m * 10 * k, m: -m, T: 250 + i * 155 + (i > 3 ? 40 : 0) }));
+  const men = some(w, 2).map((p, i) => { const D = Math.hypot(p.x - me.x, p.y - me.y) || 1, a = Math.atan2(me.y - p.y, me.x - p.x), c = Math.abs(Math.cos(a)) * RX + Math.abs(Math.sin(a)) * RY; return { p, a, x: clamp(p.x, v.l + c, v.l + v.w - c), y: p.y, T: 60 + D / V + i * 60, bed: ash(RX, RY), deep: new Set() }; });
+  const dip = (/** @type {typeof men[0]} */ m, /** @type {number} */ t) => walk.reduce((q, n) => q + 3 * hump(t, m.T + n.T, m.T + n.T + 130), 0);
+  return { ms: END - 150, begin() { press(S, me.el, .7); for (const m of men) go(w, m.p, m.T, m.T + 1300, (t) => ({ y: dip(m, t) }), 60); }, step(t) {
     const R = t * V; if (t < 900) for (let i = times(5 * f); i--;) { const a = rnd(0, TAU), r = R + rnd(-26, 8); F.puff('dust', me.x + Math.cos(a) * r, me.y + Math.sin(a) * r, Math.cos(a) * V * 700, Math.sin(a) * V * 700, 9 * k, rnd(20, 40) * k, rnd(.35, .7), { a: .55, lo: true }); }
     for (const m of men) {
-      const got = t - m.T; if (got < -140) continue; if (!m.seen && got > 0) { m.seen = true; for (let i = 16; i--;) F.puff('dust', m.x + rnd(-.4, .4) * s, m.y + rnd(-.5, 1) * s, Math.cos(m.a) * rnd(20, 160) + rnd(-40, 40), Math.sin(m.a) * rnd(20, 160), 6 * k, rnd(14, 26) * k, rnd(.3, .6), { a: .6 }); }
-      const turn = both(part(t, m.T + 330, m.T + 520)) * m.look * 5 * k, z = m.dust.step * 1.04;
-      // крупинка прилетает со стороны плитки, липнет, а когда время вышло, осыпается: сперва рука и рёбра, череп последним
-      for (const [c, a, b] of /** @type {[string, number, number][]} */ ([['#5d6461', 0, .6], ['#8f9690', .6, .72], ['#b9beb5', .72, .84], ['#e4e7de', .84, 2]])) { g.fillStyle = c; for (const d of m.dust.list) { const v = d.v - d.s * .16; if (v < a && a || v >= b) continue; const q = part(got, d.s * 210 - 130, d.s * 210); if (q <= 0) continue; const fall = Math.max(0, t - OFF - m.i * 90 - (1 - (d.y + s * .5) / (s * 2)) * 260 - d.s * 160) / 1000, size = z * (.72 + .5 * d.s) * (1 - part(fall, .1, .42)); if (size < .3) continue; const back = (1 - out(q)) * 130 * k; g.fillRect(m.x + d.x + (d.y < s * .3 ? turn : turn * .3) - Math.cos(m.a) * back + (d.s - .5) * back * .5, m.y + d.y - Math.sin(m.a) * back + fall * fall * 900, size, size); } }
-      const lit = part(t, m.T + 420, m.T + 560) * (1 - part(t, OFF - 40, OFF + 90)); if (lit > 0) for (const [x, y] of m.dust.eyes) { const X = m.x + x * -m.look * -1 + turn + m.look * 1.5, Y = m.y + y; F.light(g, X, Y, 17 * k, .85 * lit, '196, 255, 214'); g.beginPath(); g.arc(X, Y, 2.5 * k * lit, 0, TAU); g.fillStyle = '#f3fff2'; g.fill(); }
-      if (t > OFF + 60 && t < OFF + 520 && often(1.2)) F.puff('dust', m.x + rnd(-.45, .45) * s, m.y + s * 1.2, rnd(-60, 60), rnd(-30, 10), 5 * k, rnd(12, 24) * k, rnd(.3, .5), { a: .5 });
+      const got = t - m.T, q = part(got, 0, 260), X = Math.cos(m.a), Y = Math.sin(m.a); if (got <= 0) continue;
+      const spot = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([m.x + x * X - y * Y, m.y + x * Y + y * X]);
+      if (q < 1) for (let i = times(2); i--;) { const [x, y] = spot(rnd(-1, 1) * RX, rnd(-1, 1) * RY); F.puff('dust', x, y, -X * rnd(20, 90), -Y * rnd(20, 90), 8 * k, rnd(16, 30) * k, rnd(.3, .5), { a: .5 }); }
+      for (const n of walk) { const z = part(got, n.T, n.T + 60); if (z <= 0 || got > n.T + 130) continue; if (!m.deep.has(n)) { tread(m.bed, n.x, n.y, s, n.m, z); if (z >= 1) m.deep.add(n); } if (often(.5)) { const [x, y] = spot(n.x + rnd(-.8, .8) * s, n.y); F.puff('dust', x, y, rnd(-50, 50), rnd(-50, 50), 3 * k, rnd(8, 14) * k, rnd(.2, .4), { a: .6 }); } }
+      // прах утягивает обратно: с дальнего края к плитке, как вдох
+      const e = part(t, BACK[0], BACK[1]), front = mix(-1.3, 1.1, both(e)) * RX; if (e >= 1) continue; if (e > 0) { const b = m.bed.g, l = b.createLinearGradient(front - RX * .1, 0, front + RX * .3, 0); l.addColorStop(0, 'rgba(0, 0, 0, 1)'); l.addColorStop(1, 'rgba(0, 0, 0, 0)'); b.save(); b.globalCompositeOperation = 'destination-out'; b.fillStyle = l; b.fillRect(-RX - 2, -RY - 2, front + RX * .3 + RX + 2, RY * 2 + 4); b.restore(); const D = Math.hypot(me.x - m.x, me.y - m.y); for (let i = times(2.4); i--;) { const [x, y] = spot(front + rnd(0, .3) * RX, rnd(-.8, .8) * RY); F.puff('dust', x, y, X * D * 1.9, Y * D * 1.9, 5 * k, rnd(10, 22) * k, rnd(.3, .5), { a: .55 }); } }
+      g.save(); g.globalAlpha = both(q); g.translate(m.x, m.y + dip(m, t)); g.rotate(m.a); g.drawImage(m.bed.c, -RX, -RY, RX * 2, RY * 2); g.restore();
     }
   } };
 });
@@ -217,15 +221,24 @@ export const eyesOfNight = timed((w) => {
 
 /** @type {Way} */
 export const vigilantBlessing = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = roomy(w, 58 * k, 150), s = 29 * k, dir = p.x < me.x - 4 ? -1 : 1, FOLD = [140, 480], FLY = [500, 1000], NOD = [1080, 1400], WAKE = 1430, IN = [1840, 2080], END = 2140, a = /** @type {P} */ ([me.x, me.y - 14 * k]), b = /** @type {P} */ ([p.x, p.t - s * .42]); let up = false, set = false, slid = false;
-  return { ms: END - 40, begin() { press(S, me.el, .5); if (p.el !== me.el) go(w, p, FLY[1], IN[1], (t) => { const d = 3 * hump(t, FLY[1], FLY[1] + 160) + 2 * both(over(t, NOD)) * (1 - part(t, WAKE, WAKE + 40)), q = part(t, WAKE, WAKE + 330), j = Math.sin(q * Math.PI), land = jolt(t, WAKE + 330, 80, 26); return { x: dir * 5 * j, y: d - 20 * k * j + 3 * Math.abs(land), r: dir * (3 * j - 2 * land), sy: 1 + .05 * j - .05 * Math.abs(land) }; }, 60); }, step(t) {
-    if (t > IN[1]) { if (!slid) { slid = true; press(S, p.el, .3); for (let i = 16; i--;) { const [x, y, nx, ny] = round(p, rnd(0, 1), 1); F.spark(x, y, nx * rnd(40, 180), ny * rnd(40, 180), 'mana', { life: rnd(.25, .5), fall: 30 }); } } return; }
-    const rise = out(part(t, 0, 160), 2), fold = 1 - both(over(t, FOLD)), q = both(over(t, FLY)), [x0, y0] = arcAt(a, b, 38 * k, q), jump = t > WAKE ? 20 * k * Math.sin(part(t, WAKE, WAKE + 330) * Math.PI) : 3 * hump(t, FLY[1], FLY[1] + 160) * -1, end = inn(over(t, IN), 1.5), y = mix(y0 - (t > FLY[1] ? jump : 0), p.y, end), x = x0 + (t > WAKE ? dir * 5 * Math.sin(part(t, WAKE, WAKE + 330) * Math.PI) : 0);
-    const flap = t < FOLD[1] ? .5 : t < FLY[1] ? .25 + .85 * Math.cos((t - FLY[0]) / 41) : t < WAKE ? mix(.75, .05, both(part(t, FLY[1], FLY[1] + 180))) + .05 * Math.sin(t / 130) : mix(1.05, .55, both(part(t, WAKE + 260, WAKE + 420))) * (1 + .16 * jolt(t, WAKE, 160, 24)), nod = t < NOD[0] ? 0 : t < WAKE ? .75 * both(part(t, NOD[0], NOD[1])) - .16 * Math.max(0, Math.sin((t - NOD[0]) / 70)) : -.18 * (1 - part(t, WAKE + 300, WAKE + 420));
-    const tilt = t < FLY[1] && t > FLY[0] ? Math.atan2(arcAt(a, b, 38 * k, Math.min(1, q + .03))[1] - y0, Math.abs(b[0] - a[0]) + 40) * .7 : 0; at(g, x, y, tilt * dir + (fold > 0 ? fold * .8 : 0), dir * rise * (1 - end * .3), rise * (1 - end * .94), () => crane(g, s, flap, nod, Math.max(fold, end)));
-    if (t < FLY[1] && t > FLY[0] && often(.7)) F.spark(x - dir * s * .8, y, rnd(-30, 30), rnd(-10, 40), 'mana', { life: rnd(.3, .6), fall: 50 });
-    if (!set && t >= FLY[1]) { set = true; press(S, p.el, .2); }
-    if (!up && t >= WAKE) { up = true; dust(w, p.x, p.t + p.h, p.w * .45, 10); fan(w, x + dir * s, y - s * .7, -Math.PI / 2, 1.3, 16, 260, 'mana'); }
+  const { S, F, hi: g, me, k } = w, p = roomy(w, 40 * k, 160), D = Math.hypot(p.x - me.x, p.y - me.y) || 1, X = (p.x - me.x) / D, Y = (p.y - me.y) / D, dir = X < 0 ? -1 : 1, OUT = [80, 420], SLIDE = [440, 760], NOD = [700, 1080], TRIP = 1180, WAKE = 1270, IN = [1820, 2090], END = 2140, r = 12 * k, N = 18;
+  // узел сидит на обращённых друг к другу краях; шнур не висит, а натянут
+  const edge = (/** @type {Tile} */ q, /** @type {number} */ m) => { const u = Math.min(q.w * .5 / (Math.abs(X) || 1e-6), q.h * .5 / (Math.abs(Y) || 1e-6)) - 9; return /** @type {P} */ ([q.x + X * u * m, q.y + Y * u * m]); };
+  const pose = (/** @type {number} */ t) => { const doze = both(over(t, NOD)) * (1 - part(t, WAKE, WAKE + 40)), j = hump(t, WAKE, WAKE + 330), land = jolt(t, WAKE + 330, 80, 26); return { x: dir * 5 * j, y: 5 * doze + (doze > 0 ? Math.sin(t / 150) * doze : 0) - 22 * k * j + 3 * Math.abs(land) + 2 * hump(t, OUT[1], OUT[1] + 120), r: dir * (2.4 * doze + 3 * j - 2 * land), sy: 1 - .035 * doze + .05 * j - .05 * Math.abs(land) }; };
+  const a = edge(me, 1), b = edge(p, -1); let up = false, tied = false, slid = false;
+  return { ms: END - 40, begin() { press(S, me.el, .5); if (p.el !== me.el) go(w, p, OUT[1], IN[1], pose, 72); }, step(t) {
+    if (t > IN[1]) { if (!slid) { slid = true; press(S, me.el, .35); } return; } if (t < OUT[0]) return;
+    const q = out(over(t, OUT), 1.6) * (1 - inn(over(t, IN), 1.4)), z = pose(t), B = /** @type {P} */ ([mix(a[0], b[0] + (z.x || 0), q), mix(a[1], b[1] + (z.y || 0), q)]), loose = (1 - part(t, OUT[1] - 40, OUT[1] + 60)) + part(t, IN[0], IN[0] + 80), L = Math.hypot(B[0] - a[0], B[1] - a[1]);
+    const snag = 20 * k * inn(part(t, TRIP - 70, TRIP), 1.4) * (t < TRIP ? 1 : 0) + (t >= TRIP ? 20 * k * Math.exp(-(t - TRIP) / 150) * Math.cos((t - TRIP) / 17) : 0) + 4 * k * jolt(t, OUT[1], 90, 14);
+    const at1 = (/** @type {number} */ u) => { const bend = Math.sin(u * Math.PI), wave = Math.sin(u * 9 - t / 36) * L * .07 * loose * bend, n = (u < .5 ? u * 2 : 2 - u * 2) * snag + wave; return /** @type {P} */ ([mix(a[0], B[0], u) - Y * n, mix(a[1], B[1], u) + X * n + bend * 5 * k * (1 - loose)]); };
+    cord(g, Array.from({ length: N + 1 }, (_, i) => at1(i / N)), 4 * k);
+    const u = .5 * both(over(t, SLIDE)), swing = .5 * jolt(t, SLIDE[1] - 60, 190, 9) + 1.05 * jolt(t, TRIP, 330, 11), size = out(part(t, OUT[1] - 60, SLIDE[0] + 100)) * (1 - inn(over(t, IN), 2)), [x, y] = at1(u);
+    if (size > .04) at(g, x, y, 0, size, size, () => bell(g, r, swing, -1.5 * swing));
+    if (!tied && t >= OUT[1]) { tied = true; press(S, p.el, .25); for (let i = 8; i--;) F.spark(b[0], b[1], rnd(-120, 120), rnd(-120, 120), 'mana', { life: rnd(.2, .4), fall: 40 }); }
+    // задели: пыль из-под невидимой ноги, а от колокольчика расходится звон
+    if (t > TRIP - 80 && t < TRIP + 90 && often(1)) { const [mx, my] = at1(.5); F.puff('dust', mx + X * rnd(-20, 20) * k, my + Y * rnd(-20, 20) * k, -Y * rnd(40, 160), X * rnd(40, 160), 4 * k, rnd(10, 20) * k, rnd(.25, .45), { a: .6 }); }
+    for (const T of [TRIP + 20, TRIP + 170, TRIP + 330]) { const e = part(t, T, T + 380); if (e <= 0 || e >= 1) continue; for (const m of [-1, 1]) { g.beginPath(); g.arc(x, y + r * 1.5, r * 1.5 + out(e) * 46 * k, m > 0 ? -.75 : Math.PI - .75, m > 0 ? .75 : Math.PI + .75); g.strokeStyle = '#ffe7a6'; g.globalAlpha = (1 - e) * .9; g.lineWidth = 3 * k * (1 - e) + 1; g.stroke(); g.globalAlpha = 1; } }
+    if (!up && t >= WAKE) { up = true; dust(w, p.x, p.t + p.h, p.w * .45, 12); }
   } };
 });
 

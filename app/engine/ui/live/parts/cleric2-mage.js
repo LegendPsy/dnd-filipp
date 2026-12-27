@@ -8,22 +8,22 @@
 //    Круг погас, табурет стукнул ножками, и плитка забрала его себе.
 //  знамение, своё — по листу проскакал бледный кубик и показал, как всё будет. Потом настоящий прошёл след в след и лёг в его контур.
 //  знамение, чужому — соседняя бросила кубик, а в воздухе уже стоит другая дорога, выложенная бледными. Он свернул на неё и лёг, как предсказано.
-//  третий глаз — над плиткой встал латунный затвор, лепестки разошлись, и в окошке видно то, что выбрали: ночь, эфир, чужие буквы или невидимку.
+//  третий глаз — над плиткой встал латунный затвор, лепестки разошлись, и в окошке видно то, что выбрали: ночь, эфир, чужие буквы или шаги невидимого.
 //  гипнотический взгляд — от нажатой к соседней плывут кольца, одно в другом; та качается им в такт, всё тише, и застывает, склонившись к нам.
-//  удержать взгляд — соседняя встряхнулась, вот-вот очнётся. Из плитки рука: щёлк пальцами, и та снова обмякла.
+//  удержать взгляд — соседняя встряхнулась, вот-вот очнётся. Из нажатой на цепочке выпал маятник, качнулся раз, другой; та закачалась ему
+//    в такт и снова обмякла.
 //  инстинктивное очарование — соседняя бросилась на нас. Перед самым носом у неё вспыхнул знак, она заложила дугу и врезалась в третью.
-//  изменить память — над соседней сложилась из кусочков картина: двое у огня. Одного вынули, вставили другой: у огня теперь кот. Картина ушла
-//    обратно, и соседняя кивнула: так и было.
+//  изменить память — над соседней сложилась из кусочков картина: дом, огонь и сухое дерево. Кусочки с деревом вынули, вставили другие:
+//    теперь оно в цвету. Картина ушла обратно, и соседняя кивнула: так и было.
 //  изменить иллюзию — рядом стоит узор-наваждение. Нажатая проворачивается на щелчок, и стёклышки в нём пересыпаются: звезда, цветок, снежинка.
 
 import { both, inn, mix, out, part, press, rnd } from '../kit.js';
 import { foe, round } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
-import { hand } from './rogue-draw.js';
 import { cards, dust, go, hump, on, roomy } from './spells3a-kit.js';
 import { d20, jolt, spring } from './fighter-draw.js';
 import { fan, hop01, lift, over, thump } from './fighter-kit.js';
-import { arcAt, at, clamp, cracks, DARK, ink, memory, nightView, piece, poly, ring, same, shell, shutter, stood, stool, TAU, WARD } from './cleric2-draw.js';
+import { arcAt, at, clamp, cracks, DARK, ink, links, memory, nightView, piece, poly, ring, same, shell, shutter, sole, stood, stool, TAU, WARD } from './cleric2-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -110,9 +110,13 @@ export const portentOther = timed((w) => {
 /** Что видно третьим глазом. @type {Record<string, (g: CanvasRenderingContext2D, r: number, t: number) => void>} */
 const SIGHT = {
   dark: (g, r) => nightView(g, r, 2),
-  ethereal(g, r, t) { const l = g.createLinearGradient(0, -r, 0, r); l.addColorStop(0, '#5a6b86'); l.addColorStop(1, '#c4d0de'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); for (let i = 0; i < 6; i++) { g.beginPath(); const y = r * (-.8 + i * .32); g.moveTo(-r, y); g.bezierCurveTo(-r * .4, y - r * .3 * Math.sin(t / 340 + i), r * .4, y + r * .3 * Math.sin(t / 300 + i), r, y); g.strokeStyle = `rgba(240, 246, 255, ${.2 + .07 * i})`; g.lineWidth = r * .16; g.stroke(); } const x = Math.sin(t / 420) * r * .14; g.beginPath(); g.moveTo(x - r * .3, r * .62); g.bezierCurveTo(x - r * .4, -r * .5, x - r * .24, -r * .66, x, -r * .66); g.bezierCurveTo(x + r * .24, -r * .66, x + r * .4, -r * .5, x + r * .3, r * .62); for (let i = 0; i < 3; i++) g.quadraticCurveTo(x + r * (.2 - i * .2), r * .36, x + r * (.1 - i * .2), r * .62); g.closePath(); g.fillStyle = 'rgba(250, 253, 255, .86)'; g.fill(); g.fillStyle = '#4a5c78'; for (const m of [-1, 1]) { g.beginPath(); g.ellipse(x + m * r * .12, -r * .3, r * .06, r * .1, 0, 0, TAU); g.fill(); } },
+  // стена редеет туманом, а за ней другая даль
+  ethereal(g, r, t) { const l = g.createLinearGradient(0, -r, 0, r); l.addColorStop(0, '#6f83a6'); l.addColorStop(.6, '#cfdcec'); l.addColorStop(1, '#eef4fb'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); for (const [x, y, s] of [[-.5, -.02, .3], [.42, -.3, .24], [.1, .34, .42]]) { const Y = r * (y + .05 * Math.sin(t / 420 + x * 9)); g.beginPath(); g.ellipse(x * r, Y, s * r, s * r * .22, 0, 0, TAU); g.fillStyle = '#5c7396'; g.fill(); poly(g, [[(x - s * .8) * r, Y + s * r * .1], [(x - s * .1) * r, Y + s * r * .95], [(x + s * .75) * r, Y + s * r * .1]], true); g.fillStyle = '#7f95b6'; g.fill(); }
+    const q = part(t, 120, 760), bh = r * .36; g.save(); g.lineWidth = r * .05; for (let j = 0; j < 6; j++) for (let i = -2; i < 3; i++) { const x = (i + (j % 2 ? .5 : 0)) * r * .62, y = -r + j * bh, a = 1 - part(q * 1.7 - Math.hypot(x + r * .3, y + bh * .5) / r * .62, 0, .5); if (a <= 0) continue; g.globalAlpha = a; g.beginPath(); g.rect(x, y, r * .62, bh); g.fillStyle = same(i * 5 + j + 9) > .5 ? '#6d6470' : '#7c7280'; g.fill(); g.strokeStyle = '#3c3542'; g.stroke(); } g.restore();
+    for (let i = 0; i < 4; i++) { const y = r * (-.6 + i * .42); g.beginPath(); g.moveTo(-r, y); g.bezierCurveTo(-r * .4, y - r * .3 * Math.sin(t / 340 + i), r * .4, y + r * .3 * Math.sin(t / 300 + i), r, y); g.strokeStyle = `rgba(244, 249, 255, ${.34 * q})`; g.lineWidth = r * .15; g.stroke(); } },
   read(g, r, t) { g.fillStyle = '#efdfb8'; g.fillRect(-r, -r, r * 2, r * 2); const own = part(t, 0, 420); g.textAlign = 'center'; g.textBaseline = 'middle'; const rows = [['ᚱᚢᚾᚨ', 'ЗДЕСЬ'], ['ᛞᚨᚷᛟ', 'ЛЕЖИТ'], ['ᛖᚱᛒᛃ', 'КЛАД']]; rows.forEach((x, i) => { const q = clamp(own * 3 - i), y = r * (-.42 + i * .42); g.font = `700 ${Math.round(r * .36)}px Georgia, serif`; g.fillStyle = '#4a2c1c'; g.save(); g.translate(0, y); g.scale(1, Math.abs(Math.cos(q * Math.PI))); g.fillText(x[q > .5 ? 1 : 0], 0, 0); g.restore(); }); },
-  unseen(g, r, t) { const l = g.createLinearGradient(0, -r, 0, r); l.addColorStop(0, '#3b2f52'); l.addColorStop(1, '#7a5c74'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); g.fillStyle = '#2a2138'; g.fillRect(-r, r * .6, r * 2, r); const q = part(t, 60, 420), body = () => { g.beginPath(); g.arc(0, -r * .28, r * .2, 0, TAU); g.moveTo(-r * .42, r * .7); g.quadraticCurveTo(-r * .42, -r * .02, 0, -r * .05); g.quadraticCurveTo(r * .42, -r * .02, r * .42, r * .7); g.closePath(); }; body(); g.fillStyle = `rgba(255, 170, 120, ${.75 * q})`; g.fill(); g.setLineDash([r * .12, r * .08]); g.lineDashOffset = -t / 40; g.strokeStyle = '#ffe9d2'; g.lineWidth = r * .05; g.stroke(); g.setLineDash([]); },
+  // дощатый пол, и по нему шаг за шагом проступают свежие следы
+  unseen(g, r, t) { g.fillStyle = '#5b4152'; g.fillRect(-r, -r, r * 2, r * 2); for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#664a58' : '#573d4e'; g.fillRect(-r + i * r / 3, -r, r / 3 - r * .03, r * 2); g.fillStyle = '#38263a'; g.fillRect(-r + i * r / 3, r * (same(i + 2) * 1.6 - .8), r / 3, r * .03); } for (let i = 0; i < 5; i++) { const q = part(t, 160 + i * 190, 230 + i * 190), m = i % 2 ? 1 : -1; if (q > 0) at(g, r * (-.62 + i * .3) + m * r * .1, r * (.66 - i * .3) + m * r * .13, -.78, 1.3 - .3 * q, 1.3 - .3 * q, () => { sole(g, r * .19, m, '40, 18, 30', .5 * q); g.translate(-r * .015, -r * .025); sole(g, r * .18, m, '255, 206, 158', q); }); } },
 };
 /** @type {Way} */
 export const thirdEye = timed((w) => {
@@ -143,13 +147,17 @@ export const hypnoticGaze = timed((w) => {
 
 /** @type {Way} */
 export const gazeHold = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 150), dir = p.x < me.x ? -1 : 1, up = me.t - v.t > 60 * k ? -1 : 1, s = 21 * k, SNAP = 640, FREE = [1240, 1500], END = 1560, HOME = [900, 1120], side = p.x < me.x ? 1 : -1, a0 = up * 1.15, hx = me.x + dir * 6 * k, reach = me.h * .5 + 26 * k; let snap = false;
-  const x = hx + dir * 12 * k, y = me.y + up * reach;
-  return { ms: END - 60, begin() { go(w, me, 0, HOME[1], (t) => ({ y: 4 * hump(t, 0, 160) })); if (p.el !== me.el) go(w, p, 60, END, (t) => { const wake = part(t, 60, 220) * (1 - part(t, SNAP, SNAP + 60)), q = out(part(t, SNAP, SNAP + 200), 2) * (1 - both(over(t, FREE))), lean = side * 7 * Math.max(1 - part(t, 60, 420), q) * part(t, 60, 100); return { x: Math.sin(t / 26) * 4.5 * wake, y: -7 * wake * part(t, 200, 420) + 7 * q + 2 * jolt(t, SNAP + 200, 80, 30) * q, r: lean + Math.sin(t / 26) * 2 * wake, sy: 1 - .04 * q }; }, 90); }, step(t) {
-    const out1 = out(part(t, 40, 280), 2.2) * (1 - inn(over(t, HOME), 1.7)), q = part(t, SNAP - 34, SNAP), press1 = part(t, 300, 480); if (t < HOME[1]) { g.save(); g.beginPath(); if (up < 0) g.rect(-50, -300, S.w + 100, me.y + 300); else g.rect(-50, me.y, S.w + 100, 900); g.clip(); const d = (1 - out1) * (reach + s * 3), kick = 5 * k * jolt(t, SNAP, 60, 26); at(g, x, y - up * d + up * kick, a0 * dir + (dir < 0 ? Math.PI : 0), 1, dir * -up < 0 ? -1 : 1, () => hand(g, s, { c: ['#2a1c4a', '#e6bf98', '#fff0dc', '#6a3fa8'], pinch: mix(press1, .15, q), curl: mix(.32, .72, q), arm: 2.6 })); g.restore(); }
-    if (!snap && t >= SNAP) { snap = true; const X = x + dir * s * .9, Y = y + up * s * .9; fan(w, X, Y, dir > 0 ? 0 : Math.PI, 1.4, 20, 330, 'psy'); }
-    // щелчок: два коротких кольца звука, второе доходит до соседней
-    for (const [T, R] of [[SNAP, 1], [SNAP + 60, .8]]) { const u = part(t, T, T + 260); if (u > 0 && u < 1) { const X = x + dir * s * .9, Y = y + up * s * .9, D = Math.hypot(p.x - X, p.y - Y); g.beginPath(); g.arc(X, Y, out(u) * D * R, 0, TAU); g.strokeStyle = R === 1 ? IRIS[0] : IRIS[1]; g.globalAlpha = (1 - u) * .8; g.lineWidth = 3 * k * (1 - u) + 1; g.stroke(); g.globalAlpha = 1; } }
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 150), side = p.x < me.x ? 1 : -1, OUT = [40, 260], DROP = 980, FREE = [1260, 1500], HOME = [960, 1160], END = 1560, L = 56 * k, r = 13 * k, low = me.y + me.h * .5 - 3, y0 = Math.min(low, v.t + v.h - L - r * 1.4), x0 = clamp(me.x, v.l + L, v.l + v.w - L);
+  const swing = (/** @type {number} */ t) => Math.sin((t - 200) / 84) * part(t, 200, 380) * (1 - .75 * part(t, 700, HOME[1])); let limp = false;
+  return { ms: END - 60, begin() { go(w, me, 0, HOME[1] + 200, (t) => ({ y: 4 * hump(t, OUT[0], OUT[1]) - 3 * hump(t, HOME[0], HOME[1] + 100), x: 1.6 * swing(t) }), 60); if (p.el !== me.el) go(w, p, 60, END, (t) => { const wake = part(t, 60, 200) * (1 - part(t, 330, 620)), s = swing(t - 60) * part(t, 380, 640) * (1 - part(t, DROP - 60, DROP + 60)), q = out(part(t, DROP, DROP + 180), 2) * (1 - both(over(t, FREE))), hold = part(t, 60, 100) * Math.max(1 - part(t, 60, 420), q); return { x: Math.sin(t / 26) * 4.5 * wake + 9 * k * s, y: -7 * wake + 7 * q + 2 * jolt(t, DROP + 180, 80, 30) * q, r: side * 7 * hold + Math.sin(t / 26) * 2 * wake + 6 * s, sy: 1 - .04 * q }; }, 90); }, step(t) {
+    const q = out(over(t, OUT), 1.8) * (1 - inn(over(t, HOME), 1.6)), a = -.72 * swing(t), len = L * q, bx = x0 + Math.sin(-a) * len, by = y0 + Math.cos(a) * len;
+    // от маятника к соседней уходят кольца взгляда, по одному на качание
+    for (let i = 0; i < 3; i++) { const u = part(t, 330 + i * 150, 760 + i * 130); if (u <= 0 || u >= 1) continue; const D = Math.atan2(p.y - by, p.x - bx), R = mix(8, 34, u ** .8) * k; at(g, mix(bx, p.x, u), mix(by, p.y, u), D, 1, 1, () => { for (const [lw, c] of /** @type {[number, string][]} */ ([[6 * k, IRIS[3]], [3.6 * k, IRIS[i % 2 ? 1 : 2]], [1.4 * k, IRIS[0]]])) { g.beginPath(); g.ellipse(0, 0, R * .5, R, 0, 0, TAU); g.globalAlpha = Math.min(1, u * 5, (1 - u) * 4) * (lw > 5 * k ? .5 : .95); g.strokeStyle = c; g.lineWidth = lw * mix(.6, 1, u); g.stroke(); } g.globalAlpha = 1; }); }
+    if (q > .02 && t < HOME[1]) { g.save(); if (y0 >= low) { g.beginPath(); g.rect(-50, y0, S.w + 100, 900); g.clip(); } at(g, x0, y0, a, 1, 1, () => { links(g, 0, len - L, len - r, 3.4 * k); g.translate(0, len);
+      // диск с кольцами взгляда, кольца бегут к середине
+      g.beginPath(); g.arc(0, 0, r, 0, TAU); ink(g, '#d9a94e', 2, DARK); g.save(); g.beginPath(); g.arc(0, 0, r * .8, 0, TAU); g.clip(); g.fillStyle = IRIS[3]; g.fillRect(-r, -r, r * 2, r * 2); for (let i = 0; i < 4; i++) { const u = 1 - (t / 900 + i / 4) % 1; g.beginPath(); g.arc(0, 0, r * .9 * u, 0, TAU); g.strokeStyle = IRIS[i % 2 ? 1 : 2]; g.lineWidth = r * .13; g.stroke(); } g.beginPath(); g.arc(0, 0, r * .16, 0, TAU); g.fillStyle = IRIS[0]; g.fill(); g.restore(); }); g.restore(); }
+    if (t > 300 && t < HOME[0] && often(.35)) F.spark(bx, by, rnd(-40, 40), rnd(10, 60), 'psy', { life: rnd(.25, .45), fall: 0 });
+    if (!limp && t >= DROP + 170) { limp = true; dust(w, p.x, p.t + p.h, p.w * .4, 6); }
   } };
 });
 
