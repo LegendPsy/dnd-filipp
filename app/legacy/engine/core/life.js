@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -21,6 +21,7 @@ export function breakConc(c, why) {
     const gone = (st.act || []).filter((a) => a.conc);
     st.act = (st.act || []).filter((a) => !a.conc);
     st.conc = null;
+    delete st.concDue;
     c.emit('conc.break', { id: conc.id });
     for (const a of gone)
         c.emit('act.off', { id: a.id });
@@ -65,12 +66,30 @@ export function concCheck(c, dmg, cmd) {
     const sp = c.rules.spells.get(st.conc.id);
     if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length)
         return;
-    concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
+    const dc = Math.max(10, Math.floor(dmg / 2));
+    if (cmd === null || cmd === void 0 ? void 0 : cmd.later) {
+        st.concDue = [...(st.concDue || []), dc];
+        c.out.concDue = dc;
+        c.dirty();
+        return;
+    }
+    concRoll(c, dc, cmd);
 }
 export function concAsk(c, cmd) {
     var _a;
     if (!c.st.conc)
         c.no('none', 'Концентрации сейчас нет: бросать нечего');
+    if (cmd.due) {
+        const [first, ...rest] = c.st.concDue || [];
+        if (first === undefined)
+            c.no('none', 'Спасбросок концентрации уже брошен');
+        if (rest.length)
+            c.st.concDue = rest;
+        else
+            delete c.st.concDue;
+        concRoll(c, first, cmd);
+        return;
+    }
     const dc = (_a = cmd.dc) !== null && _a !== void 0 ? _a : 10;
     if (!(Number.isInteger(dc) && dc >= 1))
         c.no('bad', 'Сложность — целое число от 1');
@@ -136,8 +155,10 @@ export function concTidy(c) {
     var _a, _b, _c;
     const st = c.st;
     dodgeTidy(c);
-    if (!st.conc)
+    if (!st.conc) {
+        delete st.concDue;
         return;
+    }
     const sh = c.sheet();
     if (!((_a = sh.no) === null || _a === void 0 ? void 0 : _a.conc))
         return;
@@ -959,7 +980,7 @@ function hpFit(c, gone) {
         c.st.hp.cur = Math.min(c.st.hp.cur, c.sheet().hp.max);
 }
 export function endAct(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const st = c.st;
     if (!(st.act || []).includes(a))
         return;
@@ -971,7 +992,10 @@ export function endAct(c, a) {
     formGone(c, [a.id]);
     foesEffGone(c, [a]);
     copyOut(c, a.id);
-    const share = (_c = (_b = c.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.share;
+    const back = a.src === 'act' && ((_c = (_b = c.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.revive);
+    if (back)
+        revived(c, back);
+    const share = (_e = (_d = c.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.share;
     for (const s of share ? st.sum || [] : []) {
         if (s.via !== share || !s.plus)
             continue;
@@ -980,15 +1004,15 @@ export function endAct(c, a) {
     }
     c.dirty();
     for (const x of [...(st.act || [])])
-        if (st.act.includes(x) && ((_e = (_d = actRec(c.rules, x)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.with) === a.id)
+        if (st.act.includes(x) && ((_g = (_f = actRec(c.rules, x)) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.with) === a.id)
             endAct(c, x);
     effOver(c, a);
     hpFit(c, [a]);
-    const exh = (_g = (_f = actRec(c.rules, a)) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.exh;
-    if (exh && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead))
+    const exh = (_j = (_h = actRec(c.rules, a)) === null || _h === void 0 ? void 0 : _h.eff) === null || _j === void 0 ? void 0 : _j.exh;
+    if (exh && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead))
         exhTo(c, (st.exh || 0) + exh);
-    if (((_j = st.hp) === null || _j === void 0 ? void 0 : _j.cur) === 0 && !st.form && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
-        if (((_m = (_l = st.death) === null || _l === void 0 ? void 0 : _l.fail) !== null && _m !== void 0 ? _m : 0) >= 3)
+    if (((_l = st.hp) === null || _l === void 0 ? void 0 : _l.cur) === 0 && !st.form && !((_m = st.death) === null || _m === void 0 ? void 0 : _m.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_p = (_o = st.death) === null || _o === void 0 ? void 0 : _o.fail) !== null && _p !== void 0 ? _p : 0) >= 3)
             die(c, 'fails');
         else
             faint(c);

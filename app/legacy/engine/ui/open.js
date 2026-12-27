@@ -149,6 +149,7 @@ export async function openSheet(root, id, party) {
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },
+            ...(tab ? {} : { was: s.journal }),
         });
         return sheet;
     }

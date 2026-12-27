@@ -8,7 +8,7 @@ import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
-import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
+import { actName, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
@@ -38,7 +38,7 @@ function cameWords(ctx, id) {
 }
 const takeOff = (ctx) => ({ n: 'Снять облик', run: () => leaveSheet(ctx) });
 function actItem(ctx, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q;
     const st = ctx.hero.state || {};
     const other = a.src === 'other';
     const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
@@ -75,16 +75,19 @@ function actItem(ctx, a) {
                 },
             }],
     };
-    if (a.conc && ((_p = st.conc) === null || _p === void 0 ? void 0 : _p.id) === a.id)
+    if (a.conc && ((_p = st.conc) === null || _p === void 0 ? void 0 : _p.id) === a.id) {
+        if ((_q = st.concDue) === null || _q === void 0 ? void 0 : _q.length)
+            it.acts.push({ n: 'Бросить спасбросок за урон', run: (tell) => concCheck(ctx, tell, true) });
         it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
+    }
     if (a.src === 'spell' && (sp === null || sp === void 0 ? void 0 : sp.zone))
         it.zone = sp;
     return it;
 }
-function concCheck(ctx, tell) {
+function concCheck(ctx, tell, due) {
     let first;
     const done = (r) => {
-        var _a, _b;
+        var _a;
         if (r.cancelled) {
             tell('');
             return;
@@ -95,11 +98,9 @@ function concCheck(ctx, tell) {
         }
         if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.conc)
             first = r;
-        const c = first.out.conc;
-        const e = logOf(ctx, c.roll);
-        tell(`Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${(_b = e === null || e === void 0 ? void 0 : e.total) !== null && _b !== void 0 ? _b : ''}, нужно ${c.dc}).`);
+        tell(concWords(ctx, first.out.conc));
     };
-    done(ctx.play({ t: 'conc.check' }, done));
+    done(ctx.play({ t: 'conc.check', ...(due ? { due } : {}) }, done));
 }
 function condItem(ctx, c) {
     var _a, _b;

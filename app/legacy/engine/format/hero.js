@@ -1234,10 +1234,12 @@ function effActSpells(rules) {
 function state(r, hero, rules, w) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
     const s = hero.state;
-    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks']))
+    if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks']))
         return;
     if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg)))
         r.add('state.wake', 'ждал {st, eq, dmg}');
+    if (s.concDue !== undefined && !(s.conc && Array.isArray(s.concDue) && s.concDue.length && s.concDue.every((x) => isInt(x) && x >= 1)))
+        r.add('state.concDue', 'ждал список сложностей, пока держится концентрация');
     if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x))))
         r.add('state.met', 'ждал {умение: [имена целей]}');
     for (const [k, v] of Object.entries(s.dice || {}))
@@ -1609,6 +1611,13 @@ function state(r, hero, rules, w) {
         if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left)))
             r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
         hpOk(p + '.hp', x.hp);
+    }
+    for (const [via, f] of Object.entries(s.fallen || {})) {
+        const p = `state.fallen.${via}`;
+        if (!isObj(f) || !rules.creatures.has(f.id) || f.via !== via)
+            r.add(p, 'ждал погибшего призванного: {id, via, left}');
+        else if (!/^\d+ (round|min|h)$/.test(String(f.left)))
+            r.add(p + '.left', 'срок: «1 h»');
     }
     for (const [via, g] of Object.entries(s.sumRoll || {})) {
         const p = `state.sumRoll.${via}`;
