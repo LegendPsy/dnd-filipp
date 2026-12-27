@@ -33,7 +33,7 @@ import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
 import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
-import { giveSheet } from '../hand-over.js';
+import { giveSheet, canGive } from '../hand-over.js';
 import { itemKey } from '../../core/see.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
@@ -877,7 +877,7 @@ export const NOTE_STAYS = 'Описание вещи в запасы не пер
 /** Отдать другу или в общие запасы партии (hand-over.js): герой в партии, вещь не надета. @param {HTMLElement} box @param {ItemParts} P */
 function givePart(box, { ctx, it }) {
   const hand = ctx.partyHand?.();
-  if (!hand || it.eq !== undefined || it.cu || (it.hid && !hand.mates.length)) return;
+  if (!hand || !canGive(it) || (it.hid && !hand.mates.length)) return;
   box.append(pickRow('Отдать', hand.mates.length ? 'другу или в запасы партии' : 'в запасы партии', () => giveSheet(ctx, it, hand), { go: true, cls: 'it-give' }));
 }
 

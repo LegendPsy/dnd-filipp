@@ -7,7 +7,7 @@ import { stepBtn } from './kit.js';
 import { stepLine } from './fields.js';
 import { pickRow, rowList, facePic, workRow } from './rows.js';
 import { softBtn } from './buttons.js';
-import { chooseOne } from './picks.js';
+import { chooseOne, pickList } from './picks.js';
 import { actsOf } from './drawer.js';
 import { partHead } from './heads.js';
 import { notice } from './ask-box.js';
@@ -60,6 +60,45 @@ export function giveSheet(ctx, it, hand) {
         box.append(partHead('Всем'), rowList([all]));
       }
       box.append(out);
+    },
+  });
+}
+
+/** Можно ли отдать вещь: не надета и не держит проклятием. @param {any} it */
+export const canGive = (it) => it.eq === undefined && !it.cu;
+
+/**
+ * Окно «Что передать»: тот же уход вещи, но начат с друга («Партия», окно соратника).
+ * @param {any} ctx @param {import('../store/party.js').Member} m
+ * @param {{send: (it: any, n: number, m: any, then: () => void) => Promise<string>}} hand
+ */
+export function thingSheet(ctx, m, hand) {
+  const who = m.card?.n || 'Герой';
+  ctx.drawer.show({
+    title: 'Что передать', sub: m.off ? `${who}: нет связи с ${since(m.off)}, вещь придёт, когда откроет приложение` : who,
+    body: (/** @type {HTMLElement} */ box) => {
+      const all = (ctx.hero.bag?.items || []).filter(canGive);
+      if (!all.length) { say(box, 'В сумке нет вещей, которые можно передать. Надетое сначала снимите на «Экипировке».'); return; }
+      const out = el('p', 'drawer-foot bg-out'), count = el('div', '');
+      /** @type {any} */
+      let it = null;
+      let n = 1;
+      const paint = () => {
+        const have = it?.n ?? 1;
+        const by = (/** @type {number} */ d) => stepBtn(d, () => { n += d; paint(); }, { off: !it || n + d < 1 || n + d > have, say: d < 0 ? 'Меньше' : 'Больше' });
+        count.replaceChildren(stepLine(it && have > 1 ? `Сколько из ${num(have)}` : 'Сколько', [by(-1), by(1)], num(n), 'bg-count'));
+      };
+      const acts = actsOf(box);
+      const mark = chooseOne(acts, {
+        wait: 'Выберите вещь', word: (/** @type {any} */ x) => ['Отдать', itemName(ctx, x)],
+        run: (x) => { hand.send(x, n, m, () => ctx.drawer.hide()).then((why) => { if (why) out.textContent = why; }); },
+      });
+      box.append(pickList('hand.bag', all.map((/** @type {any} */ x) => {
+        const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => { it = it === x ? null : x; n = 1; paint(); mark(t, x); }, { cls: 'party-pick-b' });
+        return { el: t, n: itemName(ctx, x) };
+      })), out);
+      if (all.some((/** @type {any} */ x) => (x.n ?? 1) > 1)) acts.prepend(count);
+      paint();
     },
   });
 }
