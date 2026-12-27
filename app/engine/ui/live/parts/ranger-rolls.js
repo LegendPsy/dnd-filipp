@@ -13,7 +13,7 @@
 
 import { mix, out, both, part, rnd } from '../kit.js';
 import { lately } from '../live.js';
-import { dragonBreath } from '../star-dragon.js';
+import { drakeBreath } from './drake-signs.js';
 import { blade } from '../../roll-fx/draw.js';
 import { carry, mid } from '../../roll-fx/forms.js';
 import { shaft } from './ranger-draw.js';
@@ -25,7 +25,7 @@ import { shaft } from './ranger-draw.js';
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
-  'ranger-breath'(c) { carry(c, { trail: .5, hit: .75 }); dragonBreath(c, { m: c.m, mid, rnd }); },
+  'ranger-breath'(c) { carry(c, { trail: .5, hit: .75 }); drakeBreath(c, { m: c.m, mid }); },
 };
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = { 'drakes-breath': ['ranger-breath', { m: (/** @type {string[]} */ on) => on.map((x) => x.match(/^drake\d+-(\w+)$/)?.[1]).find(Boolean) || 'fire' }] };

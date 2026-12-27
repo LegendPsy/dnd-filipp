@@ -53,7 +53,7 @@ import { coat, foe, round } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { blade, jag, limb, trace } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { drakeOf } from './beasts1.js';
+import { drakeCall } from './drake-signs.js';
 import { friendBack, primalCall, rangerFriend } from './beast-calls.js';
 import { axe, BISON, blob, compass, DRAKE, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap } from './ranger-draw.js';
 
@@ -626,7 +626,7 @@ export const WAYS = {
   'detect-portal': [detectPortal, 1700], 'planar-warrior': [planarWarrior, 1410],
   'hunters-sense': [huntersSense, 1580], 'slayers-prey': [slayersPrey, 1410], 'magic-users-nemesis': [magesNemesis, 1440], 'beguiling-twist': [beguilingTwist, 1640],
   'gathered-swarm-push': [swarmPush, 1480], 'gathered-swarm-move': [swarmMove, 1560], 'gathered-swarm-cover': [swarmCover, 1460], 'writhing-tide': [writhingTide, 1840],
-  'drake-companion': [drakeOf(kindOf), 3560], 'reflexive-resistance': [reflexiveResistance, 1380],
+  'drake-companion': [drakeCall(kindOf), 0], 'reflexive-resistance': [reflexiveResistance, 1380],
 };
 /** Реакции из окна «Меня ранили». @type {Record<string, (S: Stage, o: {body: Spot, bar: Spot, el: HTMLElement}) => Guard>} */
 export const GUARDS = { 'spectral-defense': spectralDefense, 'swarming-dispersal': swarmingDispersal, 'reflexive-resistance': reflexiveGuard };

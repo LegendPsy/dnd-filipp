@@ -84,7 +84,7 @@ const blows = (f, turn, head) => { const a = GAZE + turn + head; return Math.ata
  * @param {{light: Function, puff: Function, spark: Function}} F @param {G} g верхний холст @param {string} m стихия @param {string} rgb
  * @param {{x: number, y: number, a: number, q: number, z: number, far: number, n: number, rnd: (a: number, b: number) => number, big?: number}} o a — куда, q — сила 0…1, z — рост дракона, far — докуда достаёт, n — клубов в этом кадре
  */
-function gust(F, g, m, rgb, { x, y, a, q, z, far, n, rnd, big = 1 }) {
+export function gust(F, g, m, rgb, { x, y, a, q, z, far, n, rnd, big = 1 }) {
   const hot = m === 'fire' || m === 'elec', L = Math.min(far * .8, 150 * z) * q, c = Math.cos(a), d = Math.sin(a);
   F.light(g, x + c * 14 * z, y + d * 14 * z, 46 * z, .55 * q, rgb);
   // сердцевина держится за глотку и дрожит
