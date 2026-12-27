@@ -24,7 +24,7 @@ export const CATALOG = [
   { code: 'КН-16', n: 'Ссылка в тексте', parts: { 'lnk': 'buttons.js', 'desc-link': 'desc.js', 'tip-link': 'tips.js', 'mk-desc': 'marks.js', 'mk-cnd': 'marks.js' } }, // вид один (kit.css), открывают разное: дело, описание, правило
   { code: 'КН-17', n: '«изменить»', parts: { 'edit-b': 'buttons.js' } },
   { code: 'КН-18', n: 'Кнопка-число', parts: { 'num-b': 'nums.js', 'roll': 'nums.js' } }, // roll — вся строка броска: слова и кнопка-число
-  { code: 'КН-19', n: 'Круглые кнопки шапки', parts: { 'ft-ic': ['tabs/top.js', 'tabs/fight.js'], 'head-menu': 'sheet.js' } },
+  { code: 'КН-19', n: 'Круглые кнопки шапки', parts: { 'ft-ic': ['tabs/top.js', 'tabs/fight.js', 'gear.js'], 'head-menu': 'sheet.js' } },
   { code: 'КН-20', n: 'Плюс нового уровня', parts: { 'lv-plus': 'level-sign.js' } },
   { code: 'КН-21', n: '«Снять» облик', parts: { 'fm-off': 'form.js' } },
   { code: 'КН-22', n: 'Знак «i»', parts: { 'i-b': 'buttons.js' } },

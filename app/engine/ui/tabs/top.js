@@ -10,7 +10,7 @@ import { el, btn, say, heroPic, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
-import { gearIcon } from '../magic.js';
+import { gearBtn } from '../gear.js';
 import { settingsSheet } from '../settings.js';
 import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
@@ -58,9 +58,7 @@ export function sheetTop(ctx, v) {
   help.setAttribute('aria-label', ctx.learn ? 'Обучение и справка' : 'Справка');
   help.append(el('b', '', '?'));
   // шестерёнка «Настройки» слева сверху (Алексей 2026-12-14): шторка настроек
-  const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
-  gear.setAttribute('aria-label', 'Настройки');
-  gear.append(gearIcon());
+  const gear = gearBtn(() => settingsSheet(ctx));
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
   pic.append(undoBtn(ctx), help, gear);
 

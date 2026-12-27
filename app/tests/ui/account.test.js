@@ -28,7 +28,7 @@ async function device(net, options = PHONES[1].options, o = {}) {
   const page = await ctx.newPage(), errors = watchErrors(page);
   const home = async () => { await page.goto(server.appUrl); await waitReady(page); };
   const acc = (/** @type {string} */ st) => page.locator(`.acc[data-st="${st}"]`).waitFor({ timeout: 10_000 });
-  const shelf = async () => { if (await page.locator('.hm-all').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.hm-all').click(); };
+  const shelf = async () => { if (await page.locator('.hm .ft-gear').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.hm .ft-gear').click(); };
   const mine = () => page.locator('.home-row:not(.is-test) .home-hero b').allTextContents();
   const login = async () => { await page.locator('.acc-go').click(); await acc('in'); };
   return { ctx, page, home, acc, shelf, mine, login, errors: () => errors.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e)) };
@@ -212,7 +212,7 @@ test('вход обязателен: без него нет ни героев, �
   const b = await device(net, { ...phone, storageState: kept }, { must: true });
   await b.home();
   await b.acc('none');
-  assert.equal(await b.page.locator('.hm-make, .hm-all, .home-shelf').count(), 0);
+  assert.equal(await b.page.locator('.hm-make, .home-shelf').count(), 0);
   await b.page.locator('.acc-t', { hasText: 'На этом устройстве 1 герой. После входа он перейдёт в ваш аккаунт' }).waitFor();
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-must.png') });
   // шёл к герою: сначала вход, потом сразу его лист

@@ -227,7 +227,7 @@ test('главная и создание героя на широком экра
     if (w > h) assert.ok(low.x > w / 2, 'меню стоит столбцом справа, долина открыта');
     else assert.ok(low.width <= 560 && Math.abs(low.x + low.width / 2 - w / 2) < 2, 'на планшете стоя меню посередине и не растянуто');
     assert.ok(title.y + title.height <= low.y + 1, 'название не лежит на кнопках');
-    await page.click('.hm-all');
+    await page.click('.hm .ft-gear');
     await page.locator('.home-shelf.is-open').waitFor();
     // со своим героем: карточка видна целиком, меню её не обрезает
     await ctx.route(/supabase\.co/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

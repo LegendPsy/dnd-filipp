@@ -101,7 +101,7 @@ test('тестовые герои: на главной их нет, адрес ?
   await ctx.route(/supabase\.co/, (r) => r.abort());
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.hm-all').click(); await page.locator('.home-shelf.is-open').waitFor(); };
+  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.hm .ft-gear').click(); await page.locator('.home-shelf.is-open').waitFor(); };
   const sample = async () => { await page.goto(server.appUrl + '?sample=wiz20'); await page.waitForURL(/\?h=[0-9a-f]{32}$/); await waitReady(page); return new URL(page.url()).searchParams.get('h'); };
   // чистое устройство, где никто ничего не удалял: тестовых всё равно нет
   await shelf();

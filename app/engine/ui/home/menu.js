@@ -1,4 +1,5 @@
-// ГЛАВНОЕ МЕНЮ. Сверху название, над долиной созвездие героя, внизу герои, «Создать героя», «Все герои» и вход. Что в него положить,
+// ГЛАВНОЕ МЕНЮ. Сверху название и шестерёнка «Настройки», над долиной созвездие героя, внизу герои, «Создать героя» и вход.
+// Кнопки здесь СЛОВАМИ, без плит: они часть ночной картинки и её не закрывают (Алексей 2026-12-27; вид в home-menu.css). Что в меню положить,
 // решает ui/home.js: сюда приходят готовые герои и дела кнопок.
 // СНАЧАЛА ЗАГРУЗКА, ПОТОМ ПОКАЗ: пока долина не готова, меню закрыто экраном загрузки (onReady). Во второй раз ждать нечего:
 // меню сразу встаёт на снимок прошлой долины (still.js), а живая сменяет его, когда будет готова.
@@ -6,7 +7,8 @@
 // Пока человек не вошёл (locked), на экране только вход: ни героев, ни «Создать героя». Кого пускать, решает деталь входа, не меню.
 import { pickRow, facePic } from '../rows.js';
 import { classGlyph } from '../class-signs.js';
-import { goldBtn, softBtn, addBtn } from '../buttons.js';
+import { goldBtn, softBtn } from '../buttons.js';
+import { gearBtn } from '../gear.js';
 import { skyOver } from './sky.js';
 import { stillOf, keepStill } from './still.js';
 import { CLASS_STARS } from './class-stars.js';
@@ -22,17 +24,19 @@ const LATE = 8000;
 
 /**
  * @param {HTMLElement} root
- * @param {{heroes: Hero[], at?: number, account?: Element, locked?: boolean, draft?: boolean, onReady?: () => void, onMake: () => void, onAll: () => void, onTurn?: (i: number) => void}} o
+ * @param {{heroes: Hero[], at?: number, account?: Element, locked?: boolean, draft?: boolean, onReady?: () => void, onMake: () => void, onSettings: () => void, onTurn?: (i: number) => void}} o
  *   draft — создание героя уже начато, кнопка зовёт его продолжить; onReady — меню можно показывать
  */
 export function homeMenu(root, o) {
   const el = (/** @type {string} */ t, /** @type {string} */ c, /** @type {string} */ x = '') => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
   const box = el('section', 'hm'), top = el('header', 'hm-top'), low = el('div', 'hm-low');
   top.append(el('h1', 'hm-title', 'Дневник героев'));
+  const gear = gearBtn(o.onSettings);
+  gear.setAttribute('aria-haspopup', 'dialog'); gear.dataset.press = '';
   const strip = el('div', 'hm-strip'), dots = el('div', 'hm-dots'), acts = el('div', 'hm-acts'), acc = el('div', 'hm-acc');
   strip.setAttribute('role', 'group'); strip.setAttribute('aria-label', 'Мои герои'); dots.setAttribute('aria-hidden', 'true');
   low.append(strip, dots, acts, acc);
-  box.append(top, low);
+  box.append(top, gear, low);
   root.append(box);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const art = { tall: pic('tall'), wide: pic('wide'), wet: pic('water') }, logos = Object.fromEntries(Object.keys(CLASS_STARS).map((c) => [c, pic(c)]));
@@ -53,14 +57,12 @@ export function homeMenu(root, o) {
     const n = locked ? 0 : heroes.length;
     strip.hidden = !n; run.fill(n, at);
     dots.replaceChildren(...(n > 1 && n < 15 ? heroes.map(() => el('i', '')) : []));
-    low.classList.toggle('is-door', locked); acts.hidden = locked; acts.replaceChildren(); if (locked) return;
+    low.classList.toggle('is-door', locked); acts.hidden = gear.hidden = locked; acts.replaceChildren(); if (locked) return;
+    // героев нет или один начат: это дело главное и крупное; герои есть: главное они сами
+    const make = o.draft ? goldBtn('Продолжить создание героя', o.onMake, 'hm-make') : (n ? softBtn : goldBtn)('Создать героя', o.onMake, 'hm-make');
+    make.dataset.press = '';
     acts.classList.toggle('is-draft', !!o.draft);
-    const make = o.draft ? goldBtn('Продолжить создание героя', o.onMake, 'hm-make') : n ? addBtn('Создать героя', o.onMake, 'hm-make') : goldBtn('Создать героя', o.onMake, 'go-add hm-make');
-    const all = softBtn('Все герои', o.onAll, 'hm-all');
-    all.setAttribute('aria-haspopup', 'dialog');
-    if (n > 1) all.append(el('span', 'hm-all-n', String(n)));
-    for (const b of [make, all]) b.dataset.press = '';
-    acts.replaceChildren(make, all);
+    acts.replaceChildren(make);
     mark();
   };
   const signs = () => (locked ? [] : heroes.map((h) => h.cls));
@@ -87,7 +89,8 @@ export function homeMenu(root, o) {
   };
   start();
   const wake = () => sky?.poke();
-  low.addEventListener('pointerdown', wake, { passive: true }); addEventListener('keydown', wake);
+  // нажал на слово: от пальца по воде идёт круг
+  low.addEventListener('pointerdown', (e) => sky?.touch(e.clientX, e.clientY), { passive: true }); addEventListener('keydown', wake);
 
   return {
     box, low, acc,

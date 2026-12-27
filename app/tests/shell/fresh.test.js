@@ -130,7 +130,7 @@ test('кнопка «Обновить» на главной подтягивае
 
   appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v5 */\n');
   const v5 = deploy();
-  await page.click('.hm-all'); // строка версии стоит внизу «Всех героев»
+  await page.click('.hm .ft-gear'); // строка версии стоит внизу «Настроек»
   await page.click('.home-fresh-b');
   await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v5, { timeout: 25000 });
   await context.close();
