@@ -188,8 +188,9 @@ test('Охотник: варианты на 3, 7, 11, 15 уровнях', () => 
 test('Повелитель зверей: спутник книги игрока или первобытный (оживить — ячейка 1 круга)', () => {
   assert.ok(at('beast-master', 3).sh.acts.some((/** @type {any} */ a) => a.id === 'rangers-companion-call'));
   const hero = at('beast-master', 5, TCE).hero;
-  const r = run(hero, [{ t: 'use', act: 'primal-companion-revive', opts: { slot: 1 } }]);
-  assert.deepEqual(r.hero.state.slots.used, { 1: 1 });
+  // оживить можно только погибшего (как он встаёт: tests/core/not-lost.test.js); ячейка впустую не уходит
+  const r = apply(hero, { t: 'use', act: 'primal-companion-revive', opts: { slot: 1 } }, rules);
+  assert.match(r.no?.n, /Оживлять некого/);
 });
 
 test('Сумрачный охотник: + Мудрость к инициативе, тёмное зрение 60, Железный разум — спасброски Мудрости', () => {

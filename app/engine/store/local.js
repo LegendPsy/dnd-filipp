@@ -9,6 +9,7 @@
 //   app-hero-prev:<id>  прошлая удачная запись: если основная испортилась, герой берётся отсюда
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
 //   app-grow:<id>       начатый и не законченный новый уровень (окно engine/ui/level.js): выборы не теряются
+//   app-use:<id>        начатое и не законченное применение (unfinished.js): лист спросит о нём при открытии
 //
 // Хранилище передаётся снаружи (window.localStorage или подделка в проверках).
 
@@ -32,6 +33,7 @@ export const KEY = {
   prev: (/** @type {string} */ id) => 'app-hero-prev:' + id,
   list: 'app-heroes',
   grow: (/** @type {string} */ id) => 'app-grow:' + id,
+  use: (/** @type {string} */ id) => 'app-use:' + id,
 };
 
 /** @param {string | null} s */
@@ -127,7 +129,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id)]) {
     try {
       kv.removeItem(k);
     } catch {}

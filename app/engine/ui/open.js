@@ -111,6 +111,8 @@ export async function openSheet(root, id, party) {
         // копия на сервер уходит сейчас, потом главная
         s.flush().catch(() => {}).finally(() => location.assign(location.pathname));
       },
+      // открыли заново: в прошлых шагах лежит герой до применения, которое не закончили (store/unfinished.js)
+      ...(tab ? {} : { was: s.journal }),
     });
     return sheet;
   }

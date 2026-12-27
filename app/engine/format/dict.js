@@ -871,14 +871,14 @@ export const COMMANDS = {
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
   // dodge, by — реакция, отмеченная вместе с уроном (вдвое, сопротивление, вычесть бросок); also — ещё умения без реакции
   // (кости «Бастиона закона»); opts — их ответы: slot, pool, dice (сколько костей)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', spell: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', later: 'bool?', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', spell: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты; fresh — взять новые, хотя на прежних держится заклинание', f: { n: 'int', fresh: 'bool?' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
   'death.revive': { n: 'меня воскресил мастер', f: { n: 'int?' } },
   'conc.drop': { n: 'прекратить концентрацию', f: {} },
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл по умолчанию 10
-  'conc.check': { n: 'спасбросок концентрации по просьбе мастера', f: { dc: 'int?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'conc.check': { n: 'спасбросок концентрации: по просьбе мастера или отложенный после урона', f: { dc: 'int?', due: 'bool?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'act.end': { n: 'закончить действующий эффект', f: { id: 'id', also: 'ids?' } },
   // by — кто наложил (очаровал, испугал, схватил); far — источник страха вне поля зрения; n — сколько ступеней истощения
   'cond.on': { n: 'состояние наложено', f: { id: 'cond', src: 'str?', dur: 'str?', by: 'str?', far: 'bool?', n: 'int?' } },
