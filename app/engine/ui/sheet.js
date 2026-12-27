@@ -777,7 +777,7 @@ export function mountSheet(root, opts) {
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
       // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
       const gave = !!e && !!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id);
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */

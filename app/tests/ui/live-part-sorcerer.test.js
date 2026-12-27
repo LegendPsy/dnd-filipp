@@ -33,6 +33,8 @@ const PRESS = [
   ['tempestuous-magic', STORM, [USE]], ['storms-fury', STORM, [USE]], ['restore-balance', CLOCK, [USE]], ['lunar-phenomenon-crescent', MOON, [USE], 'crescent'],
   ['revelation-slick', MIND, [USE]], // на «Бое» ей места не хватает
   ['lunar-phenomenon-new', MOON, ['^Бросить урон', '^Готово'], 'new'],
+  // на нажатой плитке, а не на листе за открытой шторкой: там её никто не видел
+  ['lunar-empowerment-light', MOON, [USE], 'full'],
 ];
 /** Отмечают на заклинании: заклинание, круг, метамагия; отдельная проверка ниже. @type {[string, string, string, string[], string?][]} */
 const RIDE = [
@@ -89,8 +91,6 @@ const red = knows(sorc(DRAGON), { 0: { 'draconic-ancestor': 'red' }, 4: { 'sorce
 const JOBS = [
   ...PRESS.map(([id, sub, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sorc(sub, phase), `[data-act="${id}"]`, keys])),
   ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : knows(sorc(sub, phase), { 4: { 'sorcerer-spells': ['erupting-earth'] }, 6: { 'sorcerer-spells': ['blight'] } }), `[data-spell="${spell}"]`, keys])),
-  // сцена прежняя (live/fate.js), но на планшете рядом с «Умениями» нет строки «Луна», и она молчала
-  ['lunar-empowerment-light', sorc(MOON, 'full'), '[data-act="lunar-empowerment-light"]', [USE]],
 ];
 const SCREENS = /** @type {[string, any, string?][]} */ ([
   ['телефоне', {}], ['планшете', { viewport: { width: 1180, height: 820 }, isMobile: false, hasTouch: false }, 'land'],
@@ -99,7 +99,7 @@ const SCREENS = /** @type {[string, any, string?][]} */ ([
 for (const [say, o, wide] of SCREENS) for (const [id, who, tile, keys] of JOBS) test(`умения чародея: «${id}» нажали в правой шторке, играет на ${say}`, async () => {
   const { ctx, page, errors } = await press(who(), tile, keys, o, wide);
   // именно своя сцена, а не общее «действие кончилось»
-  assert.match(await plays(page, id), id === 'lunar-empowerment-light' ? /^fate\.light/ : /^tile\.deed|\|\w/, id);
+  assert.match(await plays(page, id), /^tile\.deed|\|\w/, id);
   assert.deepEqual(errors, [], id);
   await ctx.close();
 });
