@@ -1,6 +1,6 @@
 // Общие умения классов, которые есть у каждого в этом классе, какой бы подкласс он ни выбрал.
 // Уроки подклассов: arms.js, casters.js, maker.js.
-import { has, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
+import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
 import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
@@ -11,6 +11,11 @@ import { wide } from '../wide-mode.js';
 const skill = (n) => has('.num-t.side-r', n);
 /** Чем ответить на удар: кнопка под числом урона. @param {string} n */
 const reply = (n) => has('.drawer.is-in button', n);
+
+/** Сколько снимет «Отражение снарядов» в уроке: 6 на кубике, 3 Ловкость и 5 уровень пробного монаха. */
+const CATCH = 14;
+/** @param {import('./steps.js').Did} d */
+const caught = (d) => Number(d.typed) <= CATCH;
 
 /** @type {Record<string, Lesson[]>} */
 export const CORE = {
@@ -70,7 +75,8 @@ export const CORE = {
         toss('Бросайте', 'Сколько выпадет, на столько стрела слабее. Лист вычтет сам.'),
         result('Столько урона вы сняли', 'Лист уже вычел это из стрелы.'),
         ready(),
-        read('Стрела вас почти не задела', 'Поймали целиком? Её можно тут же метнуть обратно за очко ци.', heart),
+        // пойман ли снаряд, решает вписанное число: окно с броском открывается, только если урон сбит до нуля
+        read((d) => (caught(d) ? 'Стрела поймана' : 'Стрела задела слабее'), (d) => (caught(d) ? 'Её можно тут же метнуть обратно за очко ци.' : `Было ${d.typed}, лист вычел ${CATCH}. Снимется всё, значит поймали: такую стрелу можно метнуть обратно.`), (d) => (caught(d) ? tile('Бросок')() : q(heart))),
       ] },
   ],
   paladin: [

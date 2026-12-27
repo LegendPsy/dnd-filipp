@@ -175,7 +175,7 @@ test('приём: кость превосходства своего разме�
   // проверочный воин: Сила 15 (+2), Ловкость 13 +4 = 17 (+3) к 10 уровню; бм 4
   assert.equal(dis.save.dc, 8 + 4 + Math.max(sh.mod.str, sh.mod.dex));
   hero.state.turn = { round: 1, me: true, used: {} };
-  const r = run(hero, [{ t: 'use', act: 'man-disarming-attack' }], [7]);
+  const r = run(hero, [{ t: 'attack', with: 'unarmed' }, { t: 'use', act: 'man-disarming-attack' }], [15, 7]);
   const roll = r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]);
   assert.equal(roll.dice[0].d, 10, 'к10 на 10 уровне');
   assert.equal(r.hero.state.res['superiority-dice'], 1);
@@ -196,7 +196,7 @@ test('Неутомимость (15): инициатива при пустом з
 });
 
 test('«Превосходящая техника» + Мастер боевых искусств: два запаса, игрок выбирает, кость к6 или к8', () => {
-  const { hero } = at('battle-master', 3);
+  let { hero } = at('battle-master', 3);
   hero.house = { ...hero.house, opt: { ...hero.house.opt, tce: true } };
   hero.build.lv[0].picks['fighter-style'] = 'superior-technique';
   hero.build.lv[0].picks['superior-technique-maneuver'] = 'parry';
@@ -204,6 +204,7 @@ test('«Превосходящая техника» + Мастер боевых 
   const sh = derive(hero, rules);
   assert.equal(sh.res['superior-technique-die'].die, 6);
   hero.state.turn = { round: 1, me: true, used: {} };
+  hero = run(hero, [{ t: 'attack', with: 'unarmed' }], [15]).hero;
   const no = refusal(hero, { t: 'use', act: 'man-disarming-attack' });
   assert.equal(no?.code, 'need');
   assert.equal(no?.need?.field, 'pool');
@@ -322,7 +323,7 @@ test('Пси-воин: костей вдвое больше бонуса мас�
   }
   const { hero } = at('psi-warrior', 5);
   hero.state.turn = { round: 1, me: true, used: {} };
-  const r = run(hero, [{ t: 'use', act: 'psionic-strike' }], [4]);
+  const r = run(hero, [{ t: 'attack', with: 'unarmed' }, { t: 'use', act: 'psionic-strike' }], [15, 4]);
   const roll = r.hero.log.find((/** @type {any} */ x) => x.id === r.out.use.rolls[0]);
   assert.equal(roll.dice[0].d, 8);
   assert.ok(at('psi-warrior', 10).sh.defense.res.includes('psy'), 'Защищённый разум');

@@ -17,5 +17,15 @@ export function inFlow(a, used, lvl, num) {
   return left > 0 && (used.swap?.[a.id] || 0) < num(w.take);
 }
 
-/** Чьими ударами герой сейчас бьёт: слово условия paid:<умение>. @param {any} used @returns {Set<string>} */
-export const paidBy = (used) => new Set([used?.grant?.by, used?.hitBy].filter(Boolean));
+/**
+ * Чем оплачен удар героя: слово условия paid:<умение>; paid:attack — удар идёт действием «Атака» (росчерки барда мечей),
+ * а не второй рукой, бонусным действием или заклинанием. @param {any} used @returns {Set<string>}
+ */
+export const paidBy = (used) => new Set([used?.grant?.by, used?.hitBy, used?.hitIn].filter(Boolean));
+
+/**
+ * Удар входит в действие «Атака»: само действие; лишний удар «в том же действии» (умение без своей цены хода) идёт там же,
+ * где прошлый; Ускорение даёт своё действие «Атака» (grant.part).
+ * @param {any} used st.turn.used @param {any} grant чем оплачен удар (st.turn.used.grant) @param {any} raw запись этого умения @param {boolean} act действие «Атака»
+ */
+export const inAttack = (used, grant, raw, act) => (grant ? !!raw?.grant?.part || (raw?.cost === 'free' && used?.hitIn === 'attack') : act);

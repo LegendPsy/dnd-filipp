@@ -60,7 +60,7 @@
 {"k":"class:paladin","b":"phb","p":82,"ok":"bf1d477511","m":"ЕЧУТР"}
 {"k":"class:paladin/divine-sense","b":"phb","p":82,"ok":"0c80bf8861","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
 {"k":"class:paladin/lay-on-hands","b":"phb","p":82,"ok":"fa5cf1fa22","m":"ЕЧУТР"}
-{"k":"class:paladin/divine-smite","b":"phb","p":82,"ok":"1a66457882","m":"ЕЧУТР"}
+{"k":"class:paladin/divine-smite","b":"phb","p":82,"ok":"05b9c27c19","m":"ЕЧУТР"}
 {"k":"class:paladin/paladin-fighting-style","b":"phb","p":82,"ok":"85b306cfa7","m":"ЕЧУТР"}
 {"k":"class:paladin/spellcasting-paladin","b":"phb","p":82,"ok":"5980bc7701","m":"ЕЧУТР"}
 {"k":"class:paladin/paladin-extra-spells","b":"tce","pair":0,"ok":"71b286cd9e","m":"ЕЧУТР"}
@@ -123,14 +123,14 @@
 {"k":"class:barbarian/primal-champion","b":"phb","p":46,"ok":"a09f4d507d","m":"ЕЧУТР"}
 {"k":"class:monk","b":"phb","p":76,"ok":"5f87303794","m":"ЕЧУТР"}
 {"k":"class:monk/monk-unarmored-defense","b":"phb","p":76,"ok":"f0fe3972ee","m":"ЕЧУТР"}
-{"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"],"ok":"d3a90b2879","m":"ЕЧУТР"}
+{"k":"class:monk/martial-arts","b":"phb","p":76,"s":["кости 1d6 есть в описании, в книге нет","кости 1d8 есть в описании, в книге нет","кости 1d10 есть в описании, в книге нет"],"w":["кости 1d4 только словами"],"ok":"84ebbf5040","m":"ЕЧУТР"}
 {"k":"class:monk/monk-tool","b":"phb","p":76,"ok":"03bce07ad6","m":"ЕЧУТР"}
 {"k":"class:monk/ki","b":"phb","p":76,"ok":"157b6dec28","m":"ЕЧУТР"}
 {"k":"class:monk/unarmored-movement","b":"phb","p":76,"w":["10 фт только словами"],"ok":"9d8213a708","m":"ЕЧУТР"}
 {"k":"class:monk/dedicated-weapon","b":"tce","p":48,"ok":"a0e0e3b49a","m":"ЕЧУТР"}
 {"k":"class:monk/monastic-tradition","b":"phb","p":76,"ok":"c454ddfc14","m":"ЕЧУТР"}
-{"k":"class:monk/deflect-missiles","b":"phb","p":76,"ok":"73892f78b2","m":"ЕЧУТР"}
-{"k":"class:monk/ki-fueled-attack","b":"tce","p":48,"ok":"cabec68ea7","m":"ЕЧУТР"}
+{"k":"class:monk/deflect-missiles","b":"phb","p":76,"ok":"69cd0f8ffd","m":"ЕЧУТР"}
+{"k":"class:monk/ki-fueled-attack","b":"tce","p":48,"ok":"b05eb7457c","m":"ЕЧУТР"}
 {"k":"class:monk/slow-fall","b":"phb","p":76,"ok":"922633e2ca","m":"ЕЧУТР"}
 {"k":"class:monk/quickened-healing","b":"tce","p":48,"ok":"c59423839f","m":"ЕЧУТР"}
 {"k":"class:monk/monk-extra-attack","b":"phb","p":76,"ok":"8bd729f582","m":"ЕЧУТР"}

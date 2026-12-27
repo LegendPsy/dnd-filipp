@@ -445,6 +445,8 @@ function lessen(c, raw, n, o) {
   const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: c.sheet().acts.find((/** @type {any} */ x) => x.id === raw.id)?.src?.cls }, { slot: o.slot ?? 0 });
   const cut = Math.min(n, Math.max(0, v));
   c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+  // урона не осталось: снаряд пойман, и его можно бросить обратно (Отражение снарядов)
+  if (raw.eff?.onZero && n > 0 && cut === n) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
   return cut;
 }
 
