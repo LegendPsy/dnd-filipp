@@ -9,8 +9,10 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { changeNow, formOf, holdNow, liveOf, rollNow, tileNow } from './now.js';
-import { itemKind, ownItem } from './items.js';
+import { LIVE, alterNow, changeNow, formOf, giftNow, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
+import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
+import { HOOK_ADD, HOOK_BACK, HOOK_LESS, HOOK_RE } from '../../engine/ui/live/item-kin.js';
+import { KIN_ACTS, QUIET, fitOf, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
@@ -65,10 +67,6 @@ const GUARD_MOD = /^(dmg\.taken|res|imm|cimm|immune|conc\.keep|zero|death\.stabl
 /** Запас, который возвращается сам в начале боя. */
 const BACK_MOD = /^back\..*init-empty$/;
 
-const HOOK_RE = /^(reroll-fail|reroll-die|reroll-dmg|max-roll|lucky|roll-pass|roll-twenty|new-attack|portent)$/;
-const HOOK_ADD = /^(add-to-roll|add-die|extra-dmg|spell-bombardment|drake-strike|maneuver)$/;
-const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
-const HOOK_BACK = /^(regain|regain-one|regain-slot|regain-points|recover-slots|refuel-slot|divination-slot|harness-divine-power|item-slot|charge-slot|pact-one|pact-restore|grim-harvest|flexible-casting|action-surge|extra-action)$/;
 const HOOK_THING = /^(give|table-item|reload|book-take|swap-prep|pick-spell|kin)$/;
 
 /** О чём рисунок: коротко, для того, кто будет рисовать. @param {any} a */
@@ -113,30 +111,42 @@ const EXTRA = 'бесплатная добавка, ничего не трати
 /** Миги одного умения или заклинания. @param {any} a @param {string} n @param {any} rules @param {boolean} [spell] @returns {Beat[]} */
 export function beatsOf(a, n, rules, spell = false) {
   /** @type {Beat[]} */ const b = [];
-  const ids = uniq([a.id, a.eff?.id]), h = a.hook || '', rolls = !!(list(a.dmg).length || a.hit !== undefined || a.atk);
+  const ids = uniq([a.id, a.eff?.id]), h = a.hook || '', rolls = !!(list(a.dmg).length || a.hit !== undefined || a.atk), star = /^starry-form-/.test(a.id || '');
+  // без единого кубика (5 холодом, 1 хит от ягоды) окна броска нет: рисунок играет на плитке
+  const flat = (/** @type {any} */ x) => list(x).every((q) => !/d\d/.test(String(q?.d ?? q))), rollOr = (/** @type {any} */ x) => (flat(x) && tileNow(ids) === 'own' ? 'own' : rollNow(ids));
   // призвали, лечит, сняло состояние: событие играет само, но оно одно на все способы, свой способ рисуется у плитки
-  if (a.summon) b.push(['summon', tileNow(ids)]);
-  if (a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', liveOf(a.id) || h ? 'own' : 'common']);
+  if (a.summon) b.push(['summon', tileNow(ids) === 'own' || (a.conc && holdNow(ids) === 'own') ? 'own' : tileNow(ids)]);
+  if (star || a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', star || liveOf(a.id) || h ? 'own' : 'common']);
   if (a.conc || a.eff?.conc) b.push(['hold', holdNow(ids)]);
-  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', tileNow(ids)]);
+  // заговор, который всегда бросает кубики, целиком играет в окне броска: на плитке второй раз не повторяется
+  else if (spell && !a.lvl && rolls && !a.eff?.pick) { /* своего мига на плитке нет */ }
+  // попал, и на цели осталось: это видно в самом броске, плитка героя не включается
+  else if (spell && rolls && a.eff?.hit) { /* играет бросок */ }
+  else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
+  // включается самим ударом (защитный росчерк): удар и показывает, что включилось
+  // включается, вмешавшись в бросок (Магическое отражение: спасбросок): своя сцена у самих кубиков
+  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : HOOK_ADD.test(h) && giftNow(a.id) ? 'own' : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
-  if (rolls) b.push(['roll', rollNow(ids)]);
-  if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollNow(ids)]);
-  if (a.thp) b.push(['temp', tileNow(ids)]);
+  // атака без урона (облили маслом): попал, и рисунок играет на плитке, как у бросков без кубиков
+  if (rolls) b.push(['roll', (a.atk || a.hit !== undefined) && list(a.dmg).length ? rollNow(ids) : rollOr(a.dmg)]);
+  if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
+  if (a.thp) b.push(['temp', tileNow(ids) === 'own' ? 'own' : rollNow(ids)]); // своя плитка или свой рисунок у кубиков
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);
   // то, что умение делает не сразу: ранит в конце хода, лечит каждый ход, прибавляет хиты, пока держится
-  if (list(a.later?.dmg).length) b.push(['later', rollNow(ids)]);
+  if (list(a.later?.dmg).length) b.push(['later', rollOr(a.later.dmg)]);
   if (list(a.grant?.dmg).length && !rolls) b.push(['roll', rollNow(ids)]);
   if (a.later?.heal || a.eff?.turn?.heal || list(a.eff?.mods).some((m) => m.k === 'hp.max')) b.push(['heal', 'common']);
-  if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', 'common']);
+  if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);
   if (HOOK_RE.test(h) || a.redo || a.advReroll) b.push(['change', changeNow(a.id, 're')]);
   if (HOOK_ADD.test(h)) b.push(['change', changeNow(a.id, 'add')]);
-  if (HOOK_LESS.test(h) || a.less) b.push(['less', 'none']);
-  if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) ? 'own' : 'none']);
-  if (HOOK_THING.test(h)) b.push(['thing', 'common']);
-  if (a.table) b.push(['table', liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
-  if (a.alter || a.eff?.alter) b.push(['alter', 'none']);
-  if (!b.length || (a.cost === 'auto' && !b.some(([x]) => x === 'auto' || x === 'roll'))) b.push(a.cost === 'auto' ? ['auto', 'none'] : ['use', tileNow(ids)]);
+  // кубик только считает (острое словцо, таблица историй): своя сцена играет на плитке, когда окно броска закрылось
+  const told = !!a.roll && tileNow(ids) === 'own';
+  if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
+  if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) || tileNow(ids) === 'own' ? 'own' : 'none']);
+  if (HOOK_THING.test(h)) b.push(['thing', tileNow(ids)]);
+  if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
+  if (a.alter || a.eff?.alter) b.push(['alter', alterNow(a.id, ids)]);
+  if (!b.length || (a.cost === 'auto' && !b.some(([x]) => x === 'auto' || x === 'roll'))) b.push(a.cost === 'auto' ? ['auto', liveOf(a.id) ? 'own' : 'none'] : ['use', tileNow(ids)]);
   return b;
 }
 
@@ -153,6 +163,9 @@ const row = (r) => {
   return { ...r, st: (st === 'part' || st === 'todo') && WAIT.has(id) ? 'wait' : st };
 };
 
+/** У рода вещей рисунок играет на плитке и отвечает за всё, что случилось; бросок, переброс и защита рисуются отдельно. @param {string} id @param {Beat[]} beats @returns {Beat[]} */
+const kinBeats = (id, beats) => (KIN_ACTS.has(id) ? beats.map(([b, s]) => [b, /^(roll|change|less)$/.test(b) ? s : 'own']) : beats);
+
 /** Умения записи строками. @param {any} rec @param {string} key @param {string} sec @param {string} grp @param {string} src @param {any} rules @returns {Row[]} */
 function actRows(rec, key, sec, grp, src, rules) {
   return actsOf(rec).filter((a) => a.cost || a.when || a.hook || a.dmg || a.eff || a.note).map((a) => {
@@ -162,8 +175,8 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.spell) return row({ ...common, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(a.spell)?.n || a.spell}»`, draw: `spell:${a.spell}` });
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
-    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
-    const beats = beatsOf(a, n, rules), blind = unseen(a);
+    if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', tileNow([a.id]) === 'own' ? 'own' : same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
+    const beats = kinBeats(a.id, beatsOf(a, n, rules)), blind = unseen(a);
     if (blind) return row({ ...common, beats: [], need: 'no', why: blind });
     // нарисованное и одобренное не трогаем
     const drawn = beats.every(([, s]) => s === 'own') || WAIT.has(a.id);
@@ -173,9 +186,10 @@ function actRows(rec, key, sec, grp, src, rules) {
     // одно заклинание — один рисунок: наложили, ударили ещё раз, взорвалось
     if (sec === 'spell') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: key, glass: glassOf(a) });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
-    // вещи: особенным свой рисунок, остальным один на род дела (items.js)
-    const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
+    // вещи: особенным свой рисунок, остальным один на род дела и только тем, кому он идёт (items.js)
+    const own = ownItem(rec), kin = own ? '' : fitOf(a.id);
     if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}`, glass: glassOf(a) });
+    if (!kin && QUIET.has(a.id) && !list(a.dmg).length) return row({ ...common, beats: [], need: 'no', why: 'ни один рисунок вещи не идёт: без эффекта' });
     if (!kin) return row({ ...common, about: aboutOf(a), beats, need: 'event', why: 'урон этого вида рисует окно броска' });
     return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}`, glass: glassOf(a) });
   });
@@ -220,12 +234,12 @@ export function fxRows(bundle, rules) {
   for (const e of EVENT_ROWS) out.push(row({ sec: 'event', beats: [], ...e }));
   for (const e of ROLL_ROWS) out.push(row({ sec: 'roll', beats: [], ...e }));
   for (const a of BASIC_ACTS) {
-    const own = liveOf(a.id) === 'basic' && !/^(hide|ready|search)$/.test(a.id);
+    const own = liveOf(a.id) === 'basic' || !!DEEDS[a.id];
     const other = /** @type {Record<string, string>} */ ({ search: 'это обычная проверка, хватает кубиков', 'use-object': 'играет сама вещь', opportunity: 'играет сам удар' })[a.id];
     if (other) { out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, beats: [], need: 'event', why: other })); continue; }
     out.push(row({ k: `basic:${a.id}`, sec: 'basic', grp: 'Общие действия', n: a.n, about: a.note, beats: [[a.eff ? 'on' : 'use', own ? 'own' : 'none']], need: 'own', draw: `basic:${a.n}`, glass: glassOf(a) }));
   }
-  for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', 'common']], need: 'kin', draw: 'род:наложили на вас' }));
+  for (const [id, g] of Object.entries(GIFTS)) out.push(row({ k: `gift:${id}`, sec: 'gift', grp: 'Дары и беды от других', n: g.n, src: g.who, beats: [['onme', LIVE.has('ties.laid') ? 'own' : 'none']], need: 'kin', draw: 'род:наложили на вас' }));
   /** @type {Map<string, Row & {who: string[]}>} */ const beasts = new Map();
   const spells = new Set([...rules.spells.values()].map((/** @type {any} */ s) => s.n.toLowerCase()));
   for (const r of appRows(bundle)) {
@@ -274,7 +288,7 @@ export function fxRows(bundle, rules) {
     const base = { k: `table:${t.id}>${x.id}`, sec: 'sub', grp: bundle.subclasses.find((/** @type {any} */ y) => y.id === owner?.id)?.n || t.n, n: x.n, src: t.n }, spell = x.spell || x.cast?.spell;
     // саму волну рисует общее «выпала строка», строке нужен свой итог
     out.push(spell ? row({ ...base, beats: [], need: 'event', why: `играет эффект заклинания «${rules.spells.get(spell)?.n || spell}»`, draw: `spell:${spell}` })
-      : row({ ...base, about: aboutOf(x) || x.note, beats: beatsOf(x, x.n, rules).map(([b, s]) => /** @type {Beat} */ ([b, s === 'none' ? 'common' : s])), need: 'own', draw: `act:${drawKey(x.n)}|${t.id}` }));
+      : row({ ...base, about: aboutOf(x) || x.note, beats: beatsOf(x, x.n, rules).map(([b, s]) => /** @type {Beat} */ ([b, waveNow(x.id) || (s === 'none' ? 'common' : s)])), need: 'own', draw: `act:${drawKey(x.n)}|${t.id}` }));
   }
   for (const { who, ...b } of beasts.values()) out.push({ ...b, src: who.length > 3 ? `${who.slice(0, 3).join(', ')} и ещё ${who.length - 3}` : who.join(', ') });
   for (const c of CATALOG) { const d = SCREEN_ROWS.kinds[c.code]; out.push(row({ k: `ui:${c.code}`, sec: 'screen', grp: 'Элементы каталога', n: `${c.code} ${c.n}`, beats: [], need: 'no', why: '', ...(d || { why: '?' }) })); }

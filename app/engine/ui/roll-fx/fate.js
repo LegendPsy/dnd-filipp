@@ -14,12 +14,13 @@ const D20 = new Set(['attack', 'check', 'skill', 'save', 'init', 'death', 'conc'
 
 export const FATE = {
   /**
-   * @param {Fx} S @param {{rolls: any[], dice: Seen[][], leads?: Map<any, string | undefined>, fresh: Set<any>, why: string}} o fresh — кубики, что упали только что; leads — чья кость прибавки
+   * @param {Fx} S @param {{rolls: any[], dice: Seen[][], leads?: Map<any, string | undefined>, fresh: Set<any>, why: string, gifts?: Record<string, (S: Fx, d: Seen) => void>}} o fresh — кубики, что упали только что; leads — чья кость прибавки
    *   играет у этого броска (lead.js); пусто — кость добавили уже к лежащему броску, и она играет сама
    */
-  land(S, { rolls, dice, leads, fresh, why }) {
+  land(S, { rolls, dice, leads, fresh, why, gifts }) {
     rolls.forEach((e, i) => {
-      if (!D20.has(e.kind)) return;
+      // урон: число прибавили без кости, кубики лежат — свой рисунок умения бьёт в первый
+      if (!D20.has(e.kind)) { const d = dice[i]?.[0]; if (!i && d && why && gifts?.[why] && !fresh.size) S.when(60, () => gifts[why](S, d)); return; }
       const all = dice[i] || [], n = (e.dice || []).length, own = all.slice(0, n), plus = all.slice(n), on = own.find((_, k) => !e.dice[k].off) || own[0];
       if (!on) return;
       const now = fresh.has(on.die);
@@ -27,7 +28,8 @@ export const FATE = {
       let wait = 90;
       (e.plus || []).filter((/** @type {any} */ p) => p.d).forEach((/** @type {any} */ p, /** @type {number} */ k) => { const d = plus[k]; if (!d || !fresh.has(d.die) || (leads?.has(e) && leads.get(e) !== String(p.of || ''))) return; S.when(wait, () => join(S, d, on, giftOf(String(p.of || ''), !!p.neg))); wait += 260; });
       // число пришло без кости («+10 Направленный удар»): само падает в к20
-      if (why && !now && !plus.some((d) => fresh.has(d.die))) { const f = giftOf(why), src = /** @type {Seen} */ ({ ...on, x: S.w / 2, y: S.h - 60 }); S.when(60, () => join(S, src, on, f)); }
+      if (why && !now && gifts?.[why]) S.when(60, () => gifts[why](S, on));
+      else if (why && !now && !plus.some((d) => fresh.has(d.die))) { const f = giftOf(why), src = /** @type {Seen} */ ({ ...on, x: S.w / 2, y: S.h - 60 }); S.when(60, () => join(S, src, on, f)); }
       const off = own.find((d, k) => e.dice[k].off && fresh.has(d.die));
       if (off && own.length > 1) S.when(60, () => shove(S, on, off, e));
       if (!now) return;

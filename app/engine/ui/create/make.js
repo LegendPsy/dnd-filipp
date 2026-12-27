@@ -64,8 +64,6 @@ export function mountCreate(root, opts) {
   let d = opts.saved?.d && opts.saved.d.v === 1 ? opts.saved.d : c.start();
   /** @type {string} id вопроса на экране или 'done' — итог */
   let cur = opts.saved?.cur || '';
-  /** Вопросы, где совет уже поставлен (второй раз не ставим: игрок мог убрать его сам). */
-  const advised = new Set(Object.keys(opts.saved?.d ? { ...d.picks0, ...d.picks1 } : {}));
   /** Характеристика, выбранная первой для обмена чисел. @type {string|null} */
   let swapA = null;
   /** Второе нажатие «Начать заново». */
@@ -102,19 +100,8 @@ export function mountCreate(root, opts) {
   /** Ответить и перерисовать. @param {string} id @param {any} v */
   const put = (id, v) => {
     d = c.answer(d, id, v);
-    advised.add(id);
     save();
     draw();
-  };
-
-  /** Совет ставится сам, когда игрок впервые пришёл к вопросу (план: «рекомендуемый ответ уже стоит»). @param {any} q */
-  const autoAdvise = (q) => {
-    if (advised.has(q.id)) return;
-    advised.add(q.id);
-    const empty = q.value === undefined || q.value === null || q.value === '' || (Array.isArray(q.value) && !q.value.length);
-    if (!empty || q.rec === null || q.rec === undefined) return;
-    if (q.kind === 'gold') return;
-    d = c.answer(d, q.id, q.rec);
   };
 
   /** Перейти к вопросу. @param {string} id */
@@ -134,17 +121,20 @@ export function mountCreate(root, opts) {
   /** Что выбрано в вопросе. @param {any} q @returns {string[]} */
   const chosenOf = (q) => (Array.isArray(q.value) ? q.value : [q.value]).map(idOf).filter(Boolean);
 
+  /** Что мешает создать героя (итог). @type {any[]} */
+  let stops = [];
+
   function draw() {
     let qs = list();
     if (cur !== 'done' && !qs.some((q) => q.id === cur)) cur = (qs.find((q) => !q.done) || qs[0]).id;
     if (cur !== 'done') {
-      const q0 = /** @type {any} */ (qs.find((q) => q.id === cur));
-      const before = JSON.stringify(d);
-      autoAdvise(q0);
-      if (JSON.stringify(d) !== before) { save(); qs = list(); }
+      // совет ставится сам, когда игрок впервые пришёл к вопросу (план: «рекомендуемый ответ уже стоит»)
+      const next = c.advise(d, cur);
+      if (next !== d) { d = next; save(); qs = list(); }
     }
     const q = cur === 'done' ? null : /** @type {any} */ (qs.find((x) => x.id === cur));
     const st = c.status(d);
+    stops = q ? [] : c.stops(d);
     drawHead(qs, q, st);
     page2.replaceChildren();
     if (wide() && q) page2.append(partHead('Ваш герой'), d.cls || d.race ? heroCard(st, qs) : el('p', 'mk-hint', 'Здесь соберётся всё, что вы выберете: класс, род, числа.'));
@@ -184,7 +174,6 @@ export function mountCreate(root, opts) {
       title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
       run: () => {
         d = c.start();
-        advised.clear();
         cur = '';
         fresh = null;
         save();
@@ -199,7 +188,7 @@ export function mountCreate(root, opts) {
     }
     top.append(reset);
     head.append(row, top);
-    if (!q) { head.append(stepHead('Ваш герой', 'Всё готово')); return; }
+    if (!q) { head.append(stepHead('Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : 'Всё готово')); return; }
     head.append(stepHead(/** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q),
       [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
     if (q.about) head.append(el('p', 'mk-about', q.about));
@@ -241,7 +230,7 @@ export function mountCreate(root, opts) {
       go(k >= 0 && k + 1 < after.length ? after[k + 1].id : 'done');
     }, 'mk-next');
     next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : 'Создать героя';
-    next.disabled = q ? q.need && !q.done : !st.ready;
+    next.disabled = q ? q.need && !q.done : !!stops.length;
     const row = el('div', 'mk-btns');
     row.append(back, next);
     foot.append(todo, row);
@@ -350,6 +339,8 @@ export function mountCreate(root, opts) {
     }
     listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
 
+    /** Почему нельзя или что герой и так это знает. @param {any} o */
+    const stopWords = (o) => (!o.ok ? `Сейчас нельзя: ${o.why}.` : o.why && q.kind === 'pick' ? `${cap(o.why)}.` : '');
     /** Отметки и слова под списком; сам список стоит на месте. @param {any} now */
     const mark = (now) => {
       const have = chosenOf(now);
@@ -362,7 +353,7 @@ export function mountCreate(root, opts) {
         const about = el('section', 'mk-about2');
         if (x) {
           about.append(stepHead(nameOf(x.o), whereOf(x.a)));
-          if (!x.o.ok) about.append(el('p', 'mk-stop', `Сейчас нельзя: ${x.o.why}.`));
+          if (stopWords(x.o)) about.append(el('p', 'mk-stop', stopWords(x.o)));
           aboutText(about, x.a);
           if (!long && !x.a.s && q.kind === 'gen' && x.o.why) about.append(el('p', 'mk-hint', x.o.why));
         } else about.append(el('p', 'mk-hint', 'Нажмите на вариант: здесь будет сказано, что он даёт.'));
@@ -372,7 +363,7 @@ export function mountCreate(root, opts) {
         return;
       }
       say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
-        : sayCard({ n: nameOf(x.o), s: [x.o.ok ? '' : `Сейчас нельзя: ${x.o.why}.`, x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+        : sayCard({ n: nameOf(x.o), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
     };
     mark(q);
     fresh = { id: q.id, mark };
@@ -400,7 +391,7 @@ export function mountCreate(root, opts) {
     const sheet = c.preview(d);
     const box = el('div', 'mk-scores');
     if (d.gen === 'roll' && !d.rolls) {
-      const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); }, 'mk-big');
+      const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); save(); draw(); }, 'mk-big');
       box.append(el('p', 'mk-hint', 'Шесть раз по четыре к6, младший кубик откладывается. Бросок один, переиграть нельзя.'), r);
       body.append(box);
       return;
@@ -424,6 +415,7 @@ export function mountCreate(root, opts) {
     } else if (!manual) {
       box.append(el('p', 'mk-hint', swapA ? `Выбрано: ${D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (swapA)]}. Теперь нажмите ту, с которой поменять.` : 'Нажмите две характеристики, чтобы поменять их числа местами.'));
     } else box.append(el('p', 'mk-hint', 'Числа, которые назвал мастер: от 3 до 20.'));
+    const bonus = manual ? c.preview({ ...d, base: null }) : null; // лист при всех десятках: видно, что прибавила раса
     const grid = el('div', 'mk-abs' + (buy || manual ? ' is-steps' : ''));
     for (const a of D.ABILITIES) {
       const v = base[a];
@@ -432,7 +424,9 @@ export function mountCreate(root, opts) {
       const abN = D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)];
       const num = el('b', 'num-n mk-ab-v', v === undefined ? '—' : String(v));
       const mod = typeof fin === 'number' && v !== undefined ? signed(Math.floor((fin - 10) / 2)) : '';
-      const race = plus ? `${signed(plus)} от расы: ${fin}` : '';
+      // прибавка расы упёрлась в 20: сказать, куда она делась
+      const lost = manual && typeof v === 'number' && typeof fin === 'number' && v + (bonus?.scores?.[a] ?? 10) - 10 > fin;
+      const race = lost ? `${fin} это предел` : plus ? `${signed(plus)} от расы: ${fin}` : '';
       /** @type {HTMLElement} */
       let tile;
       if (buy || manual) {
@@ -529,7 +523,7 @@ export function mountCreate(root, opts) {
       const nq = list().find((x) => x.id === 'name');
       const nx = /** @type {HTMLButtonElement} */ (foot.querySelector('.mk-next'));
       nx.disabled = !nq?.done;
-      /** @type {HTMLElement} */ (foot.querySelector('.mk-todo')).textContent = nq?.done ? '' : 'Напиши имя.';
+      /** @type {HTMLElement} */ (foot.querySelector('.mk-todo')).textContent = nq?.todo || '';
     });
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') /** @type {HTMLButtonElement} */ (foot.querySelector('.mk-next')).click(); });
     box.append(inp, el('p', 'mk-hint', 'Имя можно будет поменять потом в листе.'));
@@ -590,12 +584,11 @@ export function mountCreate(root, opts) {
     const box = el('div', 'mk-done');
     const card = heroCard(st);
     box.append(card);
-    if (!st.ready) {
-      const left = list().filter((q) => q.need && !q.done);
-      box.append(el('p', 'mk-hint', 'Осталось ответить:'));
+    if (stops.length) {
+      box.append(el('p', 'mk-hint', st.ready ? 'Эти ответы не подходят друг к другу, поменяйте их:' : 'Осталось ответить:'));
       const todo = el('div', 'mk-left');
-      for (const q of left) {
-        todo.append(softBtn(`${STEPS.find((s) => s.id === q.step)?.n}: ${subTitle(q)}`, () => go(q.id), 'mk-plain'));
+      for (const q of stops) {
+        todo.append(softBtn([STEPS.find((s) => s.id === q.step)?.n, q.kind === 'text' ? '' : subTitle(q)].filter(Boolean).join(': '), () => go(q.id), 'mk-plain'));
       }
       box.append(todo);
     } else box.append(el('p', 'mk-hint', 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));

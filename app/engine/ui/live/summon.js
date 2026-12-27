@@ -12,14 +12,26 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
+import { kinOf } from './star-kin.js';
+import { sign } from './star-sign.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 
 export const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {any[]} */ (s.hero.state?.sum || []);
 const isEcho = (/** @type {any} */ x) => /echo/.test(x.id || '');
 const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null} */ (app.querySelector('.tab[data-tab="summon"]'));
 
-/** Знак существа для холста. @param {any} rules @param {any} s */
+/** У заклинания или умения своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
+export const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
+
+/** Знак существа для холста: зверь и фея — светящийся знак (star-sign.js), прочие — литой значок, как одобрено. @param {any} rules @param {any} s */
 export function glyph(rules, s) {
-  const d = [...beingGlyph(s.id || '', rules.creatures?.get?.(s.id)?.type || '').matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
+  const type = rules.creatures?.get?.(s.id)?.type || '', kin = kinOf(s.id || '');
+  if (kin && /^(beast|fey)?$/.test(type)) {
+    const Z = sign(kin.sign, 128, { rgb: kin.rgb }), W = Math.max(Z.W, Z.H);
+    /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} [a] @param {number} [sx] @param {number} [sy] */
+    return (g, x, y, w, a = 0, sx = 1, sy = 1) => Z.draw(g, { x, y, z: w / W * 1.25, turn: a, sx, sy, a: 1, eyes: .7 });
+  }
+  const d = [...beingGlyph(s.id || '', type).matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} [a] @param {number} [sx] @param {number} [sy] */
   return (g, x, y, w, a = 0, sx = 1, sy = 1) => {
     g.save();
@@ -44,7 +56,7 @@ export function glyph(rules, s) {
 /** @type {import('./live.js').Effect} */
 export const summonOn = {
   id: 'summon.on',
-  when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
+  when: ({ a, b, cmds }) => { if (drawn(cmds)) return null; const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
   post: ({ app, rules }, { now, born }) => {
     const tab = tabOf(app);
     if (!tab || !tab.getClientRects().length) return null;
@@ -170,7 +182,7 @@ export const summonOff = {
 /** @type {import('./live.js').Effect} */
 export const echoOn = {
   id: 'summon.echo',
-  when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
+  when: ({ a, b, cmds }) => { if (drawn(cmds)) return null; const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
   post: ({ app }, { born }) => {
     const tab = tabOf(app), pic = seen(app, '.ch-pic');
     if (!tab || !pic || !tab.getClientRects().length) return null;

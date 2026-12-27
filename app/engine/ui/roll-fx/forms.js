@@ -453,9 +453,12 @@ export const FORMS = {
     const { S, from, m } = c; carry(c, { trail: 0, hit: m === 'pierce' ? .8 : 1 });
     let hx = 0, hy = 0, a = -1.57, t1 = -1, sent = false;
     const L = c.p.len || 92, seed = c.of;
-    c.on.push((f) => { hx = f.x; hy = f.y; t1 = 0; S.hop(f.x, f.y, .8); });
+    /** @type {typeof S.stuck} */
+    let own = null;
+    c.on.push((f) => { hx = f.x; hy = f.y; t1 = 0; S.hop(f.x, f.y, .8); S.stuck = own = { x: hx, y: hy, a, L: L * .82, on: S.now, keep: true }; });
     S.run((t, dt) => {
       const g = S.hi;
+      if (own && !own.keep) return false; // магический выстрел сам решил, что стало с древком
       if (t1 < 0) { const e = eta(c); if (!e) return t < 2500; hx = e.x; hy = e.y; a = Math.atan2(hy - from.y, hx - from.x) + (seed ? .2 : 0); if (e.ms > 90) return undefined; const q = 1 - e.ms / 90, D = 460 * (1 - q); shaft(g, hx - Math.cos(a) * D, hy - Math.sin(a) * D, a, L, 1, c.p); return undefined; }
       t1 += dt * 1000;
       if (t1 > 900) return false;

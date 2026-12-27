@@ -206,8 +206,10 @@ function pay(c, list, o) {
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида; Увядание и цветение: от круга)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, { slot: o.slot ?? 0 });
       n = o.opts.n ?? (typeof p.max === 'string' && max === (p.min ?? 1) ? max : undefined);
-      if (!Number.isInteger(n)) c.no('need', p.gain ? 'Какого круга заклинание?' : 'Сколько потратить?', { need: { field: 'n', n: p.gain ? 'Круг заклинания' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
-      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${p.gain ? 'Круг' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
+      // посох магов глотает заклинание, арбалет берёт болты в магазин: круг спрашиваем только у первого
+      const cir = p.gain && p.max === 9;
+      if (!Number.isInteger(n)) c.no('need', cir ? 'Какого круга заклинание?' : p.gain ? 'Сколько положить?' : 'Сколько потратить?', { need: { field: 'n', n: cir ? 'Круг заклинания' : p.gain ? 'Сколько положить' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
+      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${cir ? 'Круг' : p.gain ? 'Можно положить' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
       // по 5 за каждую болезнь или яд («Наложение рук»)
       if (p.step && n % p.step) c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
       paid.n = n;
@@ -1104,7 +1106,7 @@ export const HOOK_RUN = {
         opts.roll = top.id;
       }
       const e = log.find((/** @type {any} */ x) => x.id === opts.roll);
-      if (!e) c.no('need', 'К какому броску урона?', { need: { field: 'roll', n: 'Бросок урона заклинания', from: log.filter((/** @type {any} */ x) => x.kind === 'dmg' && c.rules.spells.has(x.of)).map((/** @type {any} */ x) => x.id) } });
+      if (!e) c.no('need', 'К какому броску урона?', { need: { field: 'roll', n: 'Бросок урона заклинания', ...rollList(c, log.filter((/** @type {any} */ x) => x.kind === 'dmg' && c.rules.spells.has(x.of))) } });
       if (e.kind !== 'dmg' || !c.rules.spells.has(e.of)) c.no('not-this', 'Только к урону заклинания');
       if (!hasMax(e)) c.no('no-max', 'На костях урона нет максимума: умение не срабатывает. Оно сработает, когда на кости выпадет наибольшее число');
     },
@@ -1301,13 +1303,13 @@ function afterKind(a) {
 /**
  * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
  * Навык или инструмент, которым герой уже владеет, не предлагается: владение на время ему ничего не даст.
- * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way
+ * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way @param {string} [field] где ответ: у умения, отмеченного на заклинании, свой (withWay)
  */
-export function wayOf(c, rec, way) {
+export function wayOf(c, rec, way, field = 'way') {
   const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => (m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof) || (m.k.startsWith('prof.tool.') && c.sheet().prof?.tools?.includes(m.k.slice(10))));
   const list = rec.eff.pick.filter((/** @type {any} */ w) => !has(w));
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
-    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
+    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field, n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
   }
   return way;
 }
@@ -1611,6 +1613,8 @@ export function cast(c, cmd) {
       else if (al.k === 'dmg.max') maxDmg = true;
       else alters.push({ k: al.k, v: typeof al.v === 'string' && al.k !== 'no-conc' && al.k !== 'dmg.type' ? safeNum(c, al.v) : al.v, from: raw.id });
     }
+    // свойство на выбор («Сменить свойство камня») спрашиваем до оплаты; у самого заклинания может быть свой вариант, поле у ответов разное
+    if (raw.eff?.pick) wayOf(c, { n: raw.n, eff: raw.eff }, opts.withWay, 'withWay');
     withActs.push({ view, raw });
   }
   if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выберите вариант метамагии');
@@ -1708,7 +1712,7 @@ export function cast(c, cmd) {
     if (raw.use) useWith(c, sh, raw, view, slot);
     pay(c, raw.pay, { owner: { cls: view.src?.cls }, item: view.item, opts: { slot }, name: raw.n ?? raw.id });
     c.emit('use', { act: raw.id });
-    if (raw.eff) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true } });
+    if (raw.eff) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true, ...(raw.eff.pick && { way: opts.withWay }) } });
   }
   // метамагия платит после проверки времени
   for (const { raw, view } of metaActs) {
@@ -4374,6 +4378,8 @@ function payText(c, list) {
   return list.map((/** @type {any} */ p) => (p.res === 'sorcery-points' ? `${p.n} ед. чародейства` : p.res ? `${p.n ?? 1} — «${sh.res?.[p.res]?.n || c.rules.acts.get(p.res)?.a?.n || 'запас'}»` : p.slot !== undefined ? (typeof p.slot === 'number' && p.slot > 1 ? `ячейка ${p.slot} круга или выше` : 'ячейка') : 'цена')).join(', ');
 }
 
+/** Броски на выбор: что это было и сколько выпало, а не внутреннее имя броска. @param {any} c @param {any[]} list */
+const rollList = (c, list) => ({ from: list.map((x) => x.id), words: Object.fromEntries(list.map((x) => [x.id, `${c.rules.spells.get(x.of)?.n || c.rules.acts.get(x.of)?.a.n || 'Бросок'}: ${x.total}`])) });
 /**
  * Перебросить кости лечения броска из журнала (opts.roll; opts.dice — какие, по умолчанию все). Один раз.
  * @param {Ctx} c @param {any} opts
@@ -4382,7 +4388,7 @@ function rerollHeal(c, opts) {
   const log = c.h.log || [];
   // под итогом броска экран присылает броски события (rolls): берётся бросок лечения из них
   const e = opts.roll !== undefined ? log.find((/** @type {any} */ x) => x.id === opts.roll) : rollsOf(c, opts).find((x) => x.kind === 'heal');
-  if (!e || e.kind !== 'heal') c.no('need', 'Какой бросок лечения перебросить?', { need: { field: 'roll', n: 'Бросок лечения', from: log.filter((/** @type {any} */ x) => x.kind === 'heal').map((/** @type {any} */ x) => x.id) } });
+  if (!e || e.kind !== 'heal') c.no('need', 'Какой бросок лечения перебросить?', { need: { field: 'roll', n: 'Бросок лечения', ...rollList(c, log.filter((/** @type {any} */ x) => x.kind === 'heal')) } });
   if (e.re && e.rerolledBy?.includes('heal')) c.no('once', 'Этот бросок лечения уже перебрасывали: второй раз нельзя');
   const idx = Array.isArray(opts.dice) ? opts.dice : e.dice.map((/** @type {any} */ _x, /** @type {number} */ i) => i);
   if (!idx.length) c.no('nothing', 'Все кости лечения выпали не ниже среднего: перебрасывать нечего');
