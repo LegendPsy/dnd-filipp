@@ -7,14 +7,20 @@ import { makeRules } from '../../engine/format/check.js';
 import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
-import { createHero, openHero, deleteHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
-import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
+import { createHero as newHero, openHero, deleteHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
+import { readLocal, writeLocal, listLocal, putRoom, setKept, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
 import { makeLive } from '../../engine/store/live.js';
 import { fakeSockets } from '../../stand/sheet/fake-socket.js';
 import { memKV, memCloud, manualTime, settle } from './fakes.js';
 
 const rules = makeRules(paperRules());
+/** Создать героя там, где место есть. @type {(h: any, d: any) => import('../../engine/store/session.js').Session} */
+const createHero = (h, d) => {
+  const s = newHero(h, d);
+  assert.ok(s, 'герой записан');
+  return s;
+};
 const heroA = () => paperHeroes().A;
 
 /** Устройство: свой телефон и вкладка, общий сервер. */
@@ -276,34 +282,109 @@ test('формат: нынешний не трогаем, новее прило�
   assert.equal(readLocal(d.kv, 'n1')?.hero.fmt, FMT + 1, 'запись новее не перезаписана');
 });
 
-test('удаление: с телефона сразу и из списка, на сервере запись уходит в историю; без сети телефон всё равно чистый', async () => {
+test('СД-2: крестик убирает героя только с этого устройства, на сервере и у хозяина он цел, вернуть можно по коду', async () => {
   const cloud = memCloud();
-  const d = device(cloud);
-  const s = createHero(heroA(), d);
+  const a = device(cloud), b = device(cloud);
+  const s = createHero(heroA(), a);
   await s.ready;
-  hit(s, 2);
-  s.close();
-  d.kv.setItem(KEY.grow(s.id), '{}'); // начатый новый уровень
-  assert.deepEqual(await deleteHero(s.id, d), { server: 'deleted' });
-  assert.equal(d.kv.getItem(KEY.grow(s.id)), null);
-  assert.equal(readLocal(d.kv, s.id), null);
-  assert.equal(d.kv.getItem(KEY.prev(s.id)), null);
-  assert.equal(d.kv.getItem(MODE_KEY.play(s.id)), null);
-  assert.deepEqual(listLocal(d.kv), []);
-  assert.equal(cloud.rows.has(s.id), false);
-  assert.equal(cloud.history.at(-1)?.why, 'deleted');
-  // отложенная копия после close() не возвращает героя на сервер
-  d.time.tick(PUSH_MS * 2);
+  // друг открыл по ссылке, посмотрел и убрал у себя
+  const t = await openHero(s.id, b);
+  assert.ok(t);
+  t.close();
+  b.kv.setItem(KEY.grow(s.id), '{}'); // начатый новый уровень
+  setKept(b.kv, s.id);
+  const calls = cloud.st.calls;
+  deleteHero(s.id, b);
+  for (const k of [...b.kv.m.keys(), ...b.tab.m.keys()]) assert.ok(!k.includes(s.id), `остался ключ ${k}`);
+  assert.deepEqual(listLocal(b.kv), []);
+  b.time.tick(PUSH_MS * 2);
   await settle();
-  assert.equal(cloud.rows.has(s.id), false);
-  assert.equal(await openHero(s.id, d), null);
+  assert.equal(cloud.st.calls, calls, 'сервер об этом не узнаёт');
+  assert.equal(cloud.rows.get(s.id)?.rev, 1);
+  hit(s, 2);
+  await s.flush();
+  assert.equal(s.status().server, 'same');
+  const again = await openHero(s.id, b);
+  assert.equal(again && hp(again), 9, 'по коду герой вернулся');
+});
 
-  const s2 = createHero(heroA(), d);
-  await s2.ready;
-  s2.close();
-  cloud.st.online = false;
-  assert.deepEqual(await deleteHero(s2.id, d), { server: 'failed' });
-  assert.equal(readLocal(d.kv, s2.id), null);
+test('СД-1: портрет лежит в записи один раз, сколько бы шагов ни сыграли; отмена возвращает прежний портрет', async () => {
+  const d = device(null);
+  const hero = heroA(), face = 'data:image/png;base64,' + 'A'.repeat(370_000), old = 'data:image/png;base64,' + 'B'.repeat(50_000);
+  const s = createHero({ ...hero, who: { ...hero.who, portrait: old } }, d);
+  hit(s, 1);
+  const r = play(s.journal, { t: 'who.set', portrait: face }, rules);
+  assert.equal(r.no, undefined);
+  s.commit(r.journal);
+  for (let i = 0; i < 30; i++) {
+    const h = play(s.journal, { t: i % 2 ? 'hp.damage' : 'hp.heal', n: 1 }, rules);
+    if (!h.no) s.commit(h.journal);
+  }
+  const size = [...d.kv.m].reduce((n, [k, v]) => n + k.length + v.length, 0);
+  assert.ok(size < 2 * face.length + 2 * old.length + 300_000, `занято ${size}`);
+  const rec = readLocal(d.kv, s.id);
+  assert.deepEqual(rec?.past, JSON.parse(JSON.stringify(s.journal.past)), 'прошлые шаги читаются как были');
+  assert.equal(rec?.past.at(-1).who.portrait, face);
+  assert.equal(rec?.past[0].who.portrait, old);
+});
+
+test('СД-1: место кончилось — его отдают другие герои (шаги отмены, запасные записи), сами герои целы', async () => {
+  const kv = memKV({ full: 60_000 }), d = device(null, manualTime(), kv);
+  const a = createHero(heroA(), d);
+  for (let i = 0; i < 40; i++) {
+    const r = play(a.journal, { t: i % 2 ? 'hp.heal' : 'hp.damage', n: 1 }, rules);
+    if (!r.no) a.commit(r.journal);
+  }
+  const was = readLocal(kv, a.id);
+  assert.ok(was && was.past.length > 10);
+  a.close();
+  const ids = [a.id];
+  for (let i = 0; i < 30; i++) {
+    const s = newHero(heroA(), d);
+    if (!s) break;
+    ids.push(s.id);
+    s.close();
+  }
+  assert.ok(ids.length > 5, `уместилось ${ids.length}`);
+  assert.deepEqual(new Set(listLocal(kv).map((x) => x.id)), new Set(ids), 'все записанные в списке');
+  for (const id of ids) assert.equal(readLocal(kv, id)?.hero.who.name, 'Искра');
+  assert.deepEqual(readLocal(kv, a.id)?.hero, was.hero);
+  assert.equal(readLocal(kv, a.id)?.past.length, 0);
+});
+
+test('СД-1: новому герою места нет совсем — createHero отвечает null, следов нет ни на телефоне, ни на сервере', async () => {
+  const cloud = memCloud(), kv = memKV({ full: 500 });
+  assert.equal(newHero(heroA(), device(cloud, manualTime(), kv)), null);
+  await settle();
+  assert.deepEqual([...kv.m.keys()], []);
+  assert.equal(cloud.st.calls, 0);
+});
+
+test('основная запись другого героя не читается: его запасную ради места не стираем', () => {
+  const kv = memKV({ full: 20_000 });
+  writeLocal(kv, 'h1', { hero: heroA(), past: [], rev: 0, dirty: false, at: 1 });
+  writeLocal(kv, 'h1', { hero: heroA(), past: [], rev: 0, dirty: false, at: 2 });
+  kv.setItem(KEY.hero('h1'), '{сломано');
+  assert.equal(putRoom(kv, 'app-x', 'x'.repeat(30_000)), false);
+  assert.equal(readLocal(kv, 'h1')?.hero.who.name, 'Искра');
+});
+
+test('СД-5: портрет, который сервер не взял, заменён лёгким: герой уходит сам, шагов отмены не прибавилось', async () => {
+  const cloud = memCloud(), d = device(cloud);
+  const save = cloud.api.save;
+  cloud.api.save = async (id, h, base) => (h.who.portrait?.length > 500_000 ? { ok: false, why: 'сервер ответил 400', status: 400, firm: true } : save(id, h, base));
+  const s = createHero({ ...heroA(), who: { ...heroA().who, portrait: 'x'.repeat(558_000) } }, d);
+  await s.ready;
+  assert.equal(s.status().server, 'refused');
+  hit(s, 1);
+  s.face('y'.repeat(100_000));
+  assert.equal(s.journal.past.length, 1);
+  assert.equal(s.journal.past[0].who.portrait.length, 100_000);
+  assert.equal(readLocal(d.kv, s.id)?.hero.who.portrait.length, 100_000);
+  d.time.tick(PUSH_MS);
+  await settle();
+  assert.equal(s.status().server, 'same');
+  assert.equal(cloud.rows.get(s.id)?.data.who.portrait.length, 100_000);
 });
 
 test('сервер молчит 40 минут при живой сети, потом оживает: сохранение уходит само, без шага игрока', async () => {
@@ -509,7 +590,7 @@ test('второе устройство: свёрнуто — молчит, ве
   await live4(500);
   assert.equal(hp(b.s), 7);
   a.s.close();
-  await deleteHero(a.s.id, a.env);
+  await cloud.api.remove?.(a.s.id);
   b.live.wake();
   await live4(PUSH_MS * 2);
   assert.equal(cloud.rows.has(b.s.id), false);

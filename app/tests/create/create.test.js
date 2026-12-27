@@ -274,6 +274,7 @@ test('готовый герой сохраняется в телефон как 
   d = fill(d, { sub: 'wild-magic', race: 'tiefling' });
   const { hero } = C.finish(d);
   const s = createHero(hero, { kv: memKV(), tab: memKV(), cloud: null });
+  assert.ok(s);
   assert.match(s.id, /^[0-9a-f]{32}$/);
   assert.equal(s.journal.hero.who.name, 'Проба');
   assert.equal(s.mode, 'play');
