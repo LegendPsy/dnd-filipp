@@ -101,6 +101,7 @@ for (const ph of PHONES) {
       if (p === 'wide') {
         await page.addStyleTag({ content: '.skin-cut { --f-text: Verdana, "DejaVu Sans", sans-serif !important; }' });
         await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+        await page.click('.dr-cat[data-part="shield"]');
       } else await page.click(`.dr-cat[data-part="${p}"]`);
       const bad = await page.evaluate(() => {
         /** @type {string[]} */ const out = [];
@@ -111,6 +112,13 @@ for (const ph of PHONES) {
           if (r.left < win.left - 1 || r.right > win.right + 1) out.push(`${say}: вышла за окно`);
           if (t.getBoundingClientRect().width > r.width || b.scrollWidth > b.clientWidth + 1) out.push(`${say}: слово не вошло`);
           if (parseFloat(getComputedStyle(t).fontSize) < 11) out.push(`${say}: мелко`);
+          // «Изобретатель» не рвётся на две строки
+          const line = document.createRange();
+          for (const m of say.matchAll(/\S+/g)) {
+            line.setStart(/** @type {Node} */ (t.firstChild), m.index || 0);
+            line.setEnd(/** @type {Node} */ (t.firstChild), (m.index || 0) + m[0].length);
+            if (line.getClientRects().length > 1) out.push(`${m[0]}: слово порвано`);
+          }
         }
         const list = /** @type {Element} */ (document.querySelector('.dr-list'));
         if (list.clientHeight < 130) out.push(`вариантов видно на ${list.clientHeight} точек`);
