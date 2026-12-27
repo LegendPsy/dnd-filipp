@@ -35,6 +35,7 @@ import * as sorcerer from './sorcerer.js';
 import * as meta from './meta.js';
 import * as spells4a from './spells4a.js';
 import * as cleric from './cleric.js';
+import * as barbarian from './barbarian.js';
 import * as paladin from './paladin.js';
 import * as fighter from './fighter.js';
 import * as maneuvers from './maneuvers.js';
@@ -67,6 +68,7 @@ export const PARTS = [
   meta,
   spells4a,
   cleric,
+  barbarian,
   paladin,
   fighter,
   maneuvers,

@@ -22,6 +22,7 @@ import * as sorcerer from './sorcerer-rolls.js';
 import * as rogue from './rogue-rolls.js';
 import * as meta from './meta-rolls.js';
 import * as spells4a from './spells4a-rolls.js';
+import * as barbarian from './barbarian-rolls.js';
 import * as paladin from './paladin-rolls.js';
 import * as fighter from './fighter-rolls.js';
 import * as cleric from './cleric-rolls.js';
@@ -53,6 +54,7 @@ export const PARTS = [
   rogue,
   meta,
   spells4a,
+  barbarian,
   paladin,
   fighter,
   cleric,
