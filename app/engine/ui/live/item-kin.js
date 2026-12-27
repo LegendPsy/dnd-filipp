@@ -66,6 +66,8 @@ export function itemKind(it, a, n) {
   if (it.cat === 'scroll' && n === 'Прочесть') return 'прочитали свиток, он рассыпался';
   if (it.cat === 'mount' || a.summon) return 'призвали помощника';
   if (it.cat === 'potion' && a.cost !== 'auto' || /^(Выпить|Проглотить|Съесть|Втереть|Натереть|Угостить)/.test(n)) return 'выпили, съели, намазали';
+  // ленты не разбиваются и не рассыпаются: долетели и стянули
+  if (/^Метнуть ленты/.test(n)) return 'наложила беду на врага';
   if (/^(Бросить|Рассыпать|Посыпать|Метнуть|Облить|Высыпать)/.test(n)) return 'бросили или рассыпали';
   if (rolls || a.multi || list(a.later?.dmg).length || list(a.grant?.dmg).length) return '';
   if (/speed\.fly/.test(mods)) return 'полёт';

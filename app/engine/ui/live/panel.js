@@ -57,9 +57,11 @@ export const counts = (cmd, rules) => {
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
 /** Удар попал: бросили урон, а не нажали «Мимо». @param {any} cmd */
 export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
-/** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.
+/** Дело продолжается в том же окне: проверка против цели, удар, который оно дало, или бросок на попадание без урона (облили маслом). Сцена ждёт конца, а не пропадает от следующего кубика.
  * @param {any} s запись умения */
-const goesOn = (s) => !!(s.check || s.grant);
+const goesOn = (s) => !!(s.check || s.grant || bare(s));
+/** Бросок на попадание без урона. @param {any} s */
+const bare = (s) => !!s.atk && ![s.dmg || []].flat().length;
 /** Умение только даёт удар и само ничем не действует («Удар по метке»): снимать нечего, сцена ждёт исхода удара. @param {any} cmd @param {any} rules */
 export const lends = (cmd, rules) => { const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a; return !!(a && a.grant && !a.eff); };
 /** Промах снимает сцену, только если удар был один: у «Шквала ударов» впереди ещё удар, а ци уже потрачена. @param {any} cmd @param {any} rules */
@@ -72,7 +74,7 @@ export const waits = (cmd, rules, b, next) => {
   // несколько лучей подряд в одном окне (выверенная стрела): сцена ждёт последнего
   if (cmd?.t === 'cast') return !!rules.spells.get(cmd.spell)?.rep && counts(cmd, rules) && acts(b).some((x) => x.id === cmd.spell);
   const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
-  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
+  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || bare(a) || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
 };
 /** Одноразовое умение потратил бросок этого шага («Отменить всё» возвращает лист без единой команды, это не трата). @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
 export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);

@@ -25,7 +25,7 @@ const ONE = {
   'механизм щёлкнул и пошёл': ['apparatus-of-kwalish', 'apparatus-of-kwalish-b1'], 'бросили или рассыпали': ['caltrops', 'caltrops-v1'], 'клинок отозвался': ['dawnbringer', 'dawnbringer-v1'],
   'порошок или склянка': ['basic-poison', 'basic-poison-use'], 'выпили, съели, намазали': ['antitoxin', 'antitoxin-use'], 'предмет сработал в руке': ['healers-kit', 'healers-kit-use'],
   'ткань и кожа взмахнули': ['cloak-of-billowing', 'cloak-of-billowing-b1'], 'случайность: карта, зуб, находка': ['mystery-key', 'mystery-key-l1'], 'наложила беду на врага': ['malice', 'malice-use'],
-  'включилась и держит защиту': ['animated-shield', 'animated-shield-b1'], 'камень или украшение зажглось': ['amber-runestone', 'amber-runestone-b1'], 'лечит или снимает беду': ['delvers-claws', 'delvers-claws-k1'],
+  'включилась и держит защиту': ['animated-shield', 'animated-shield-b1'], 'камень или украшение зажглось': ['amber-runestone', 'amber-runestone-b1'], 'лечит или снимает беду': ['heartstone', 'heartstone-k1'],
 };
 test('вещи по родам: у каждого рода есть рисунок и чем его показать', () => {
   assert.deepEqual(Object.keys(KIN_SHOW).sort(), Object.keys(KINS).sort());
@@ -93,4 +93,13 @@ test('вещи по родам: из колоды в 22 карты тянут к
   const { ctx, page, errors } = await open(itemHero('deck-of-wonder'));
   await play(page, [{ t: 'use', act: 'deck-of-wonder-b1' }]).catch(() => ''); await tap(page, '^Бросить'); await tap(page, '^Готово');
   assert.deepEqual(errors, []); await ctx.close();
+});
+
+test('вещи по родам: последнюю флягу бросили и попали, и сцена играет на её плитке, хотя вещи уже нет', async () => {
+  const { ctx, page, errors } = await open(onFight(itemHero('alchemists-fire'), 'alchemists-fire-use'));
+  await page.locator('.sheet-pane .ft-card[data-act="alchemists-fire-use"]').first().click();
+  for (const k of ['^Бросить', '^Попал', '^Готово']) await tap(page, k);
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 7000 }).catch(() => assert.fail('попали, а эффект молчит'));
+  await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 9000 });
+  assert.equal(await page.locator('.ft-card[data-act="alchemists-fire-use"]:visible').count(), 0); assert.deepEqual(errors, []); await ctx.close();
 });
