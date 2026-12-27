@@ -41,6 +41,17 @@ const el = (tag, cls, text) => {
         n.textContent = text;
     return n;
 };
+export function quitCard(text, stay, on) {
+    const card = el('div', 'r2-quit-card');
+    card.setAttribute('role', 'alertdialog');
+    card.setAttribute('aria-label', 'Применение не закончено');
+    const tap = (f) => (e) => { e.stopPropagation(); f(); };
+    card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', text), deedBtn(stay, tap(on.stay), 'r2-quit-b r2-quit-stay'));
+    if (on.undo)
+        card.append(softBtn(['Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами'], tap(on.undo), 'r2-quit-b r2-quit-undo'));
+    card.append(softBtn(['Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет'], tap(on.drop), 'r2-quit-b r2-quit-drop'));
+    return card;
+}
 let lastScene = null;
 export function mountRoll2(app, opts = {}) {
     const layer = el('div', 'r2-layer r3');
@@ -685,15 +696,7 @@ export function mountRoll2(app, opts = {}) {
     function quitAsk() {
         if (!use || !open)
             return;
-        const card = el('div', 'r2-quit-card');
-        card.setAttribute('role', 'alertdialog');
-        card.setAttribute('aria-label', 'Применение не закончено');
-        card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', `Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`));
-        card.append(button(true, 'r2-quit-b r2-quit-stay', 'Продолжить применение', () => { quit.hidden = true; }));
-        if (use.undo)
-            card.append(button(false, 'r2-quit-b r2-quit-undo', ['Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами'], () => useEnd('undo')));
-        card.append(button(false, 'r2-quit-b r2-quit-drop', ['Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет'], () => useEnd('drop')));
-        quit.replaceChildren(card);
+        quit.replaceChildren(quitCard(`Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`, 'Продолжить применение', { stay: () => { quit.hidden = true; }, undo: use.undo && (() => useEnd('undo')), drop: () => useEnd('drop') }));
         quit.hidden = false;
     }
     for (const box of [dock, tileBox]) {

@@ -17,6 +17,17 @@ export const GENERATED = ['sw.js', 'engine/shell/version.js', 'engine/shell/load
 const SKIP_DIRS = new Set(['node_modules', 'tests', 'tools', '.git', 'legacy', 'srd']);
 const SKIP_FILES = [/^sw-src\.js$/, /\.md$/i, /^package(-lock)?\.json$/, /^tsconfig.*\.json$/, /\.d\.ts$/, /^\.git(ignore|keep|attributes)$/, /^\.DS_Store$/];
 
+/** Обложка, без которой приложение не открыть: общие стили, «Огранка» и шрифты. */
+const SKINS_ALWAYS = new Set(['base', 'cut', 'fonts']);
+
+/**
+ * Файл остальных скинов: телефон берёт его, только когда скин надели или рассматривают в «Оформлении», и после этого
+ * хранит у себя (sw-src.js). Иначе каждый телефон скачивал бы заранее все скины, а надет один. Новая папка в skins/
+ * попадает сюда сама.
+ * @param {string} p путь от app/
+ */
+export const onDemand = (p) => p.startsWith('skins/') && !SKINS_ALWAYS.has(p.split('/')[1]);
+
 /** Имя файла: только латиница, цифры, точка, дефис, подчёркивание (иначе на телефоне ломаются адреса). */
 export const SAFE_NAME = /^[a-z0-9._-]+$/i;
 

@@ -12,7 +12,7 @@ export const AFTER = {
     cast: LEAVE, use: LEAVE, ready: LEAVE, 'ready.go': LEAVE, 'zone.hit': LEAVE, 'mark.move': LEAVE,
     attack: (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
     surge: LEAVE, 'surge.pick': LEAVE, 'row.pick': LEAVE,
-    'hp.damage': LEAVE, 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
+    'hp.damage': (_c, r) => { var _a; return ((_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.concDue) === undefined || 'за этот урон ещё бросают спасбросок концентрации'; }, 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
     'conc.drop': LEAVE, 'act.end': LEAVE, 'act.leave': LEAVE, 'eff.add': LEAVE,
     'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
     'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,

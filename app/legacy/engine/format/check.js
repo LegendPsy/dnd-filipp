@@ -993,10 +993,10 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     if (!shape(r, path, a, ['id', 'cost'], ACT_FIELDS))
         return;
     if (a.held !== undefined && (!Array.isArray(a.held) || !a.held.length || !String(a.atk).endsWith('-weapon')))
@@ -1107,7 +1107,12 @@ function act(r, path, a, ctx) {
         r.add(path + '.reway', 'только true');
     if (a.reform !== undefined && a.reform !== true)
         r.add(path + '.reform', 'только true');
-    if (a.share !== undefined && !(typeof a.share === 'string' && a.roll && ((_a = a.eff) === null || _a === void 0 ? void 0 : _a.mods)))
+    if (a.revive !== undefined && !(typeof a.revive === 'string' && ((_a = a.eff) === null || _a === void 0 ? void 0 : _a.dur)))
+        r.add(path + '.revive', 'id умения, чьего погибшего призванного возвращают: вместе с eff.dur, через сколько он встаёт');
+    if (a.revive !== undefined)
+        ctx.later(() => { var _a, _b; if (!((_b = (_a = ctx.rules.acts.get(a.revive)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.summon))
+            r.add(path + '.revive', `умения призыва «${a.revive}» нет`); });
+    if (a.share !== undefined && !(typeof a.share === 'string' && a.roll && ((_b = a.eff) === null || _b === void 0 ? void 0 : _b.mods)))
         r.add(path + '.share', 'id заклинания, чьему призванному отдают хиты: вместе с roll и eff.mods');
     if (a.okOnly !== undefined && !(a.okOnly === true && a.when === 'half-save' && a.cost === 'auto'))
         r.add(path + '.okOnly', "только true, при when 'half-save' и cost 'auto'");
@@ -1120,7 +1125,7 @@ function act(r, path, a, ctx) {
             r.add(path + '.redo.pick', 'только true');
     }
     if (a.twice !== undefined) {
-        if (!((_b = a.eff) === null || _b === void 0 ? void 0 : _b.rows))
+        if (!((_c = a.eff) === null || _c === void 0 ? void 0 : _c.rows))
             r.add(path + '.twice', 'только у умения с таблицей (eff.rows)');
         ctx.later(() => { if (!ctx.rules.features.get(a.twice))
             r.add(path + '.twice', `умения «${a.twice}» нет`); });
@@ -1225,7 +1230,7 @@ function act(r, path, a, ctx) {
         r.add(path, 'у реакции должно быть when: на что она');
     if (a.when !== undefined)
         trigger(r, path + '.when', a.when);
-    if (a.till !== undefined && !(isInt(a.till) && a.till >= 1 && a.till < 20 && a.till >= ((_c = a.at) !== null && _c !== void 0 ? _c : 1)))
+    if (a.till !== undefined && !(isInt(a.till) && a.till >= 1 && a.till < 20 && a.till >= ((_d = a.at) !== null && _d !== void 0 ? _d : 1)))
         r.add(path + '.till', 'последний уровень умения: 1–19, не раньше at');
     if (a.at !== undefined && !(isInt(a.at) && a.at >= 1 && a.at <= 20))
         r.add(path + '.at', 'уровень 1–20');
@@ -1264,7 +1269,7 @@ function act(r, path, a, ctx) {
     if (a.recharge !== undefined && !(isInt(a.recharge) && a.recharge >= 2 && a.recharge <= 6))
         r.add(path + '.recharge', 'перезарядка: 2–6');
     if (a.table !== undefined) {
-        const top = a.roll === '1d(die)' && a.pay ? ['', '12'] : /^1d(\d+)$/.exec(String((_d = a.roll) !== null && _d !== void 0 ? _d : ''));
+        const top = a.roll === '1d(die)' && a.pay ? ['', '12'] : /^1d(\d+)$/.exec(String((_e = a.roll) !== null && _e !== void 0 ? _e : ''));
         if (!top)
             r.add(path + '.table', 'таблица — только вместе с roll одной костью (1d100, 1d12…)');
         else if (!Array.isArray(a.table) || !a.table.length)
@@ -1287,7 +1292,7 @@ function act(r, path, a, ctx) {
                 r.add(path + '.table', `таблица должна кончаться на ${top[1]}`);
         }
     }
-    if (((_e = a.eff) === null || _e === void 0 ? void 0 : _e.rows) && !(a.table || []).every((x) => (a.eff.acts || []).some((y) => y.id === x[3])))
+    if (((_f = a.eff) === null || _f === void 0 ? void 0 : _f.rows) && !(a.table || []).every((x) => (a.eff.acts || []).some((y) => y.id === x[3])))
         r.add(path + '.eff.rows', 'у каждой строки table — действие из eff.acts');
     if (a.multi !== undefined) {
         for (const m of a.multi)
@@ -1329,7 +1334,7 @@ function act(r, path, a, ctx) {
         r.add(path + '.swap', 'swap — только у заряда next');
     if (a.upTo !== undefined && shape(r, path + '.upTo', a.upTo, ['n', 'ask'], [])) {
         num(r, path + '.upTo.n', a.upTo.n, ctx);
-        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_m = (_k = (_g = (_f = a.thp) !== null && _f !== void 0 ? _f : a.heal) !== null && _g !== void 0 ? _g : (_j = (_h = a.dmg) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.d) !== null && _k !== void 0 ? _k : (_l = a.hurts) === null || _l === void 0 ? void 0 : _l.d) !== null && _m !== void 0 ? _m : ''))))
+        if (a.upTo.n === 0 || typeof a.upTo.ask !== 'string' || (a.roll !== 'n' && !/\bn\b/.test(String((_o = (_l = (_h = (_g = a.thp) !== null && _g !== void 0 ? _g : a.heal) !== null && _h !== void 0 ? _h : (_k = (_j = a.dmg) === null || _j === void 0 ? void 0 : _j[0]) === null || _k === void 0 ? void 0 : _k.d) !== null && _l !== void 0 ? _l : (_m = a.hurts) === null || _m === void 0 ? void 0 : _m.d) !== null && _o !== void 0 ? _o : ''))))
             r.add(path + '.upTo', "n — сколько можно назвать, ask — вопрос, и roll: 'n' или thp, heal, dmg, hurts от n");
     }
     tags(r, path, a.tags);

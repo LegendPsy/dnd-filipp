@@ -145,7 +145,7 @@ export function mountParty(app, ctx, link, lay) {
     let came = false;
     const sync = !link ? null : makePartySync({
         api: link.api, hero: link.hero, live: link.live, kv,
-        own: () => { var _a; return (link.readonly || !met ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
+        own: () => { var _a; return (link.readonly || !met || lay.waits() ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
         seen: () => seen(),
         kept(p, t) { party = p; at = t; if (met)
             pics === null || pics === void 0 ? void 0 : pics.meet(p); },

@@ -11,6 +11,7 @@ import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
+import { savedLook, wearLook } from './skin.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
@@ -148,9 +149,11 @@ export async function openSheet(root, id, party) {
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },
+            ...(tab ? {} : { was: s.journal }),
         });
         return sheet;
     }
+    await wearLook(savedLook(s.id));
     if (s.mode === null && !s.readonly) {
         const card = askCard(root, s, 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.');
         const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');

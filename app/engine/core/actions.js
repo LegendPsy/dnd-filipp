@@ -15,7 +15,7 @@ import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
-import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from './summons.js';
+import { summonEnd, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
@@ -3476,6 +3476,7 @@ export function use(c, cmd, redo = false) {
   if (raw.form) formPick(c, raw, view, body);
   // призыв: кого и сколько — до оплаты (нет выбора — отказ need, ничего не потрачено)
   const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: opts.slot ?? 0 }, raw.id) : null;
+  if (raw.revive) reviveCheck(c, raw);
   // кость щита эффекта («Бастион закона»): тратится из запаса эффекта
   const pool = view?.from ? (st.act || []).find((/** @type {any} */ a) => a.id === view.from) : null;
   if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
@@ -3753,6 +3754,8 @@ export function use(c, cmd, redo = false) {
   for (const x of [{ raw }, ...also]) {
     const r = x.raw;
     if (!r.eff || (stood && r === raw)) continue;
+    // погибший встаёт через минуту: в бою её отсчитывают ходы, вне боя она проходит сразу
+    if (r.revive && !c.fight) { revived(c, r.revive); continue; }
     // кость уже легла к брошенной атаке: ждать следующей нечего
     if (r.ride && !rideOpts) continue;
     // временные хиты этого умения не взяты (есть не меньше от другого): и держать нечего

@@ -473,7 +473,7 @@
 {"k":"sub:hunter/hunter-multiattack","b":"phb","p":93,"ok":"9a835e4d99","m":"ЕЧУТР"}
 {"k":"sub:hunter/superior-hunters-defense","b":"phb","p":93,"w":["спасбросок dex не в данных"],"ok":"931dff7ec9","m":"ЕЧУТР"}
 {"k":"sub:beast-master","b":"phb","p":93,"ok":"7257ece17b","m":"ЕЧУТР"}
-{"k":"sub:beast-master/beast-master-companion","b":"phb","p":93,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"49a9fa23d4","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"sub:beast-master/beast-master-companion","b":"phb","p":93,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"2ece716731","m":"ЕЧУТР","n":"оживление возвращает погибшего через минуту с полными хитами (TCE)"}
 {"k":"sub:beast-master/exceptional-training","b":"phb","p":93,"s":["в книге bonus, у нас без кнопки"],"ok":"6037378cc7","m":"ЕЧУТР"}
 {"k":"sub:beast-master/bestial-fury","b":"phb","p":93,"ok":"25e0a3caef","m":"ЕЧУТР"}
 {"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"a7c87da4dd","m":"ЕЧУТР"}
@@ -746,7 +746,7 @@
 {"k":"sub:battle-smith/battle-smith-tools","b":"tce","p":18,"ok":"58f41e8ce6","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/battle-ready","b":"tce","p":18,"ok":"30fb403189","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/battle-smith-spells","b":"tce","p":18,"ok":"4afa8d861c","m":"ЕЧУТР"}
-{"k":"sub:battle-smith/steel-defender","b":"tce","p":18,"w":["кости 2d6 только словами","состояние incapacitated только словами"],"ok":"339928be66","m":"ЕЧУТР"}
+{"k":"sub:battle-smith/steel-defender","b":"tce","p":18,"w":["кости 2d6 только словами","состояние incapacitated только словами"],"ok":"c847c4988b","m":"ЕЧУТР","n":"оживление возвращает погибшего через минуту с полными хитами (TCE)"}
 {"k":"sub:battle-smith/battle-smith-extra-attack","b":"tce","p":18,"ok":"9b3997832f","m":"ЕЧУТР"}
 {"k":"sub:battle-smith/arcane-jolt","b":"tce","p":18,"ok":"1c3a5e4510","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:battle-smith/improved-defender","b":"tce","p":18,"w":["кости 4d6 только словами"],"ok":"b69e6aedda","m":"ЕЧУТР","n":"шаг 9, заново"}

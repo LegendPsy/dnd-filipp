@@ -48,7 +48,7 @@ export const CATALOG = [
   { code: 'ПЛ-18', n: 'Плитка «Держу»', parts: { 'ft-now': 'tabs/fight.js' } },
   { code: 'ПЛ-22', n: 'Карточка соратника', parts: { 'party-m': 'party-mates.js' } },
   { code: 'ПЛ-23', n: 'Плитка круга ячейки', parts: { 'slot-tile': 'tabs/fight.js' } }, // на карточке заклинания с броском и в вопросе «Чем наложить»
-  { code: 'ПЛ-24', n: 'Полоса «0 хитов»', parts: { 'ft-down': 'tabs/fight.js' } },
+  { code: 'ПЛ-24', n: 'Полоса «бросьте сейчас»: 0 хитов, концентрация', parts: { 'ft-down': 'tabs/fight.js' } },
   { code: 'ПЛ-27', n: 'Сосуд гения в карточке', parts: { 'vessel-b': 'tabs/vessel.js' } },
   { code: 'ПЛ-28', n: 'Вид сосуда в выборе', parts: { 'vessel-look': 'tabs/vessel.js' } },
   { code: 'ПЛ-29', n: 'Кто в сосуде', parts: { 'vessel-seat': 'tabs/vessel.js' } },
@@ -59,6 +59,8 @@ export const CATALOG = [
   { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
   { code: 'ПЛ-35', n: 'Дверь раздела', parts: { 'lr-door': 'door.js' } }, // «Обучение» и «Настройки»: знак, имя, что за дверью
   { code: 'ПЛ-36', n: 'Обмен единиц и ячеек', parts: { 'sb-field': 'tabs/swap-board.js', 'sb-row': 'tabs/swap-board.js' } }, // «Чародейство»: лунки со звёздами и круги с кристаллами, одно перетаскивают в другое
+  { code: 'ПЛ-37', n: 'Раздел оформления', parts: { 'dr-cat': 'dress.js' } }, // «Настройки» → «Оформление»: что менять, щит, сердце, буквы…
+  { code: 'ПЛ-38', n: 'Вариант оформления', parts: { 'dr-opt': 'dress.js' } }, // там же: картинка части из этого скина и имя
 
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внизу шторки

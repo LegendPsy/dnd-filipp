@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { APP_DIR, listAppFiles, fileHash, versionOf } from '../../tools/files.js';
+import { APP_DIR, listAppFiles, fileHash, onDemand, versionOf } from '../../tools/files.js';
 import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
 import { allTests, split, jobs, docsOnly, SLICES, REST, LIVE } from '../../tools/test-part.js';
@@ -17,6 +17,17 @@ test('на телефон не уходят проверки, инструмен
     /^(tests|tools|node_modules)\/|\.md$|^package|^tsconfig|\.d\.ts$|sw-src\.js$|\.git(keep|ignore)$/.test(p)
   );
   assert.deepEqual(leaked, []);
+});
+
+test('скины, кроме «Огранки», заранее на телефон не качаются, но сервис-воркер о них знает', () => {
+  const res = build(), sw = res.outputs['sw.js'];
+  /** @param {string} name @returns {string[]} */
+  const list = (name) => Object.keys(JSON.parse(sw.match(new RegExp(`const ${name} = (\\{[^}]*\\});`))?.[1] || '{}'));
+  const always = list('FILES'), later = list('LATER');
+  for (const p of ['skins/base/skin.css', 'skins/cut/skin.css', 'engine/ui/skin.js']) assert.ok(always.includes(p), p);
+  for (const p of ['skins/wizard/skin.css', 'skins/wizard/img/shield.webp', 'skins/classes/fonts/old-standard-tt-700-cy.woff2']) assert.ok(later.includes(p), p);
+  assert.deepEqual(always.filter(onDemand), []);
+  assert.deepEqual([...always, ...later].sort(), Object.keys(res.files).sort());
 });
 
 test('каждый файл из штампа есть, у каждого файла есть отпечаток', () => {

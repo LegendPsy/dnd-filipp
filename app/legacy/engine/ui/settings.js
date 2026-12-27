@@ -13,6 +13,7 @@ import { diceWay, setDiceWay } from './dice-way.js';
 import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
+import { dressDoor } from './dress.js';
 import { shareLink, copyCode } from './hero-link.js';
 export function saveWords(st, phone = true) {
     if (!phone)
@@ -88,7 +89,7 @@ export function settingsSheet(ctx) {
                 sendNow(save, st);
             }
             const hero = doorBtn({ id: 'hero', ic: facePic(who.portrait, who.name || ''), n: 'Ваш герой', s }, () => heroPage(ctx));
-            box.append(doorGrid([hero], ' is-own'), doorGrid([
+            box.append(doorGrid([hero], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
                 wayDoor(ctx, 'rolls', 'rolls', 'Кубики', ROLLS),
                 wayDoor(ctx, 'look', 'about', 'Вид листа', () => LOOKS(ctx)),
             ], ' is-now'), softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));
