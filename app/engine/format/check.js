@@ -509,7 +509,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero', 'healFull'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
     // prop — только оружие с этим свойством (вливания); as — каким словом item: отмечено это оружие (pact — оружие договора)
@@ -546,6 +546,8 @@ function effect(r, path, e, ctx) {
     if (e.on.free !== undefined && !(e.on.free === true && e.gives)) r.add(path + '.on.free', 'только true и вместе с gives');
   }
   // suit — эффект на надетом доспехе: снят — молчит, надели другой — кончился (Мистический доспех)
+  // healFull — любое лечение целей этого заклинания идёт по максимуму (Маяк надежды): герою это даёт heal.mine.max, о других спросят
+  if (e.healFull !== undefined && !(e.healFull === true && (e.mods || []).some((/** @type {any} */ m) => m.k === 'heal.mine.max'))) r.add(path + '.healFull', 'только true и вместе с heal.mine.max');
   if (e.suit !== undefined && e.suit !== true) r.add(path + '.suit', 'только true');
   if (e.gives !== undefined) ctx.needItem(r, path + '.gives', e.gives);
   if (e.from !== undefined && e.from !== 'next-turn') r.add(path + '.from', "только 'next-turn'");
@@ -720,7 +722,7 @@ function doPart(r, path, o, ctx) {
     if (!Array.isArray(o.dmg) || !o.dmg.length) r.add(path + '.dmg', 'ждал список частей урона');
     else o.dmg.forEach((/** @type {any} */ d, /** @type {number} */ i) => {
       const p = `${path}.dmg[${i}]`;
-      if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt'])) return;
+      if (!shape(r, p, d, ['d', 't'], ['apart', 'half', 'crit', 'up', 'both', 'hurt', 'miss'])) return;
       num(r, p + '.d', d.d, ctx);
       // урон критического попадания целиком, вместо двойных костей
       if (d.up !== undefined && d.up !== true) r.add(p + '.up', 'только true: часть, которая появляется со старшей ячейки');
@@ -729,6 +731,8 @@ function doPart(r, path, o, ctx) {
       if (d.hurt !== undefined) num(r, p + '.hurt', d.hurt, ctx);
       if (d.apart !== undefined && d.apart !== true && d.apart !== 'other') r.add(p + '.apart', 'true или other');
       if (d.both !== undefined && !(isInt(d.both) && d.both > 1 && d.both <= 20 && d.apart === 'other')) r.add(p + '.both', "уровень класса 2–20, только при apart 'other'");
+      // часть, которая достаётся и при промахе (Ледяной кинжал: холод вокруг цели)
+      if (d.miss !== undefined && !(d.miss === true && o.atk)) r.add(p + '.miss', 'только true и только вместе с atk');
       if (d.half !== undefined && d.half !== true) r.add(p + '.half', 'только true');
       if (d.t === 'roll') { if (!o.hook) r.add(p, 'вид урона «roll» решает hook, а его нет'); return; }
       if (d.t === 'none') return; // потеря хитов без вида урона: кровь, которую пьёт кровопийца, адская рана
@@ -1280,7 +1284,7 @@ function base(r, path, o, want = {}) {
   if (o.fx !== undefined && !ID.test(o.fx)) r.add(path + '.fx', 'id эффекта');
 }
 
-const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies'];
+const FEATURE_FIELDS = [...BASE, 'lvl', 'grp', 'pre', 'mods', 'res', 'acts', 'spells', 'choose', 'modes', 'asi', 'steps', 'implies', 'hook', 'again', 'table', 'where', 'sole', 'rest', 'copies', 'lifts'];
 
 /**
  * Умение, черта, вариант, состояние.
@@ -1330,6 +1334,11 @@ function feature(r, path, f, ctx, want = {}) {
   if (f.again !== undefined && f.again !== true) r.add(path + '.again', 'только true');
   // rest — после продолжительного отдыха можно сменить одно из выбранного этим выбором (Формулы заговоров)
   if (f.rest !== undefined && shape(r, path + '.rest', f.rest, ['swap'], [])) ctx.later(() => { if (!ctx.rules.choices.has(f.rest.swap)) r.add(path + '.rest.swap', `выбора «${f.rest.swap}» нет`); });
+  // lifts — какие умения или действия это умение улучшает: их карточки скажут об улучшении сами (engine/ui/lifts.js)
+  if (f.lifts !== undefined) {
+    if (!Array.isArray(f.lifts) || !f.lifts.length) r.add(path + '.lifts', 'ждал непустой список id');
+    else ctx.later(() => { for (const id of f.lifts) if (!ctx.rules.features.has(id) && !ctx.rules.acts.has(id)) r.add(path + '.lifts', `умения «${id}» нет`); });
+  }
   // copies — книга ритуалов: в неё переписывают найденное (core/book.js)
   if (f.copies !== undefined && shape(r, path + '.copies', f.copies, ['key', 'lists', 'by'], ['ab'])) {
     oneOf(r, path + '.copies.by', f.copies.by, ['cls', 'lvl'], 'чей уровень');
@@ -1624,7 +1633,9 @@ const ON_GO = ['heal', 'cure', 'revive'];
 /** @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function onMeRec(r, path, o, ctx) {
   if (o?.skip === true) { shape(r, path, o, ['skip'], []); return; }
-  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep', 'whom'])) return;
+  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep', 'whom', 'mine'])) return;
+  // mine — вариант из eff.pick называет наложивший в миг накладывания, хотя у заклинания есть и свой эффект (Сглаз)
+  if (o.mine !== undefined && !(o.mine === true && o.eff?.pick)) r.add(path + '.mine', 'только true и вместе с eff.pick');
   if (!(typeof o.note === 'string' && o.note.length > 5)) r.add(path + '.note', 'что это делает с вами, словами');
   if ([o.eff, o.cond, o.go, o.keep].filter((x) => x !== undefined).length > 1) r.add(path, 'eff, cond, go и keep вместе нельзя');
   if (o.go !== undefined && !ON_GO.includes(o.go)) r.add(path + '.go', `go: ${ON_GO.join(', ')}`);

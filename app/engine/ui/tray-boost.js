@@ -33,6 +33,7 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
+import { liftText } from './lifts.js';
 import { workRow } from './rows.js';
 
 /**
@@ -231,7 +232,7 @@ export function boostModel(rules, spec) {
         res: res ? { id: a.res || a.id, r: res } : undefined,
         cost,
         back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-        text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+        text: t ? [liftText({ sheet: sh, rules }, a), t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
         pre: [v.cmd],
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
@@ -371,7 +372,7 @@ export function boostModel(rules, spec) {
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const t = view ? actText(view) : undefined;
     const n = (view?.src?.kind === 'item' ? view.src.n : def?.n) || o.n;
-    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
+    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [liftText({ sheet: sh, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
     after.push(c.length ? `${n} (${c.join(', ')})` : n);
   }
   // кость «потрачу сам» можно прибавить и после броска, пока мастер не объявил итог (Вдохновение барда, Указание)
@@ -738,7 +739,7 @@ function spellDmgModel(rules, spec, q, sh0) {
       const def = rules.acts?.get?.(o.id)?.a;
       const view = (sh1.acts || []).find((/** @type {any} */ a) => a.id === o.id);
       const t = view ? actText(view) : undefined;
-      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
+      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [liftText({ sheet: sh1, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
     }
   }
   items.push(...inspDmg(sh0, spec, r0));
@@ -1141,7 +1142,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
       key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
       cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
       ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
@@ -1219,7 +1220,7 @@ function spendItem(ctx, o) {
   const tx = view ? actText(view) : undefined;
   return {
     key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
-    text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
+    text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
     cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
     tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
   };
@@ -1244,7 +1245,7 @@ export function attackItems(ctx, ev) {
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };

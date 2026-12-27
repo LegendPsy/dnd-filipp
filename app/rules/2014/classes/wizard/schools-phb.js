@@ -106,7 +106,7 @@ export const schoolOfDivination = {
       }],
     },
     // Три к20 для Знамения вместо двух (формула ресурса portent)
-    { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', note: 'знамений три' },
+    { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', lifts: ['portent'], note: 'знамений три' },
   ],
 };
 

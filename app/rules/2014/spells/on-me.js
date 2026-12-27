@@ -168,7 +168,7 @@ export const onMe = {
   // ——— эффект на вас: цифры листа меняются сами ———
   'protection-from-evil-and-good': { note: 'аберрации, небожители, элементали, феи, исчадия и нежить атакуют вас с помехой и не могут очаровать, испугать или вселиться в вас', eff: { conc: true, mods: [{ k: 'dis.attacked', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }, { k: 'cimm.charmed', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }, { k: 'cimm.frightened', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }] } },
   'silvery-barbs': { note: 'преимущество на одну атаку, проверку или спасбросок в течение минуты', whom: 'Кому преимущество?', eff: { dur: '1 min', once: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.skill' }, { k: 'adv.save' }] } },
-  hex: { note: 'помеха на проверки одной характеристики, которую выбрал колдун; его попадания по вам +1к6 некротической энергией', eff: { conc: true, pick: [
+  hex: { mine: true, note: 'помеха на проверки одной характеристики, которую выбрал колдун; его попадания по вам +1к6 некротической энергией', eff: { conc: true, ask: 'помеха на проверки какой характеристики?', pick: [
     { id: 'str', n: 'Сила', mods: [{ k: 'dis.check-str' }] }, { id: 'dex', n: 'Ловкость', mods: [{ k: 'dis.check-dex' }] },
     { id: 'con', n: 'Телосложение', mods: [{ k: 'dis.check-con' }] }, { id: 'int', n: 'Интеллект', mods: [{ k: 'dis.check-int' }] },
     { id: 'wis', n: 'Мудрость', mods: [{ k: 'dis.check-wis' }] }, { id: 'cha', n: 'Харизма', mods: [{ k: 'dis.check-cha' }] },

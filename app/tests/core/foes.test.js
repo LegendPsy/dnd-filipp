@@ -126,7 +126,7 @@ test('запись героя: отметка только на цель из с
 test('Сглаз: целей нет — цель появляется сама; несколько — команда спрашивает на кого', () => {
   const w = hexblade();
   // ни одной цели: одно нажатие — и Сглаз уже на «Враг 1»
-  const one = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex' }]);
+  const one = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { way: 'str' } }]);
   assert.deepEqual(one.hero.state.foes, [{ id: 'f1', n: 'Враг 1' }]);
   const hex = one.hero.state.act.find((/** @type {any} */ a) => a.id === 'hex');
   assert.equal(hex.opts.foe, 'f1');
@@ -137,16 +137,16 @@ test('Сглаз: целей нет — цель появляется сама; 
   assert.equal(hex.left, '8 h');
   // две цели — спросит, «новая» тоже в списке
   const two = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }]).hero;
-  const no = refuse(two, { t: 'cast', spell: 'hex' });
+  const no = refuse(two, { t: 'cast', spell: 'hex', opts: { way: 'str' } });
   assert.equal(no.code, 'need');
   assert.deepEqual(no.need.from, ['f1', 'f2', 'new']);
-  const onNew = run(two, [{ t: 'cast', spell: 'hex', opts: { foe: 'new' } }]).hero;
+  const onNew = run(two, [{ t: 'cast', spell: 'hex', opts: { foe: 'new', way: 'str' } }]).hero;
   assert.equal(onNew.state.act.find((/** @type {any} */ a) => a.id === 'hex').opts.foe, 'f3');
 });
 
 test('«ты попал» по цели Сглаза: +1к6 некротикой само; по другой цели — нет; цель не названа — вопросом', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1' } }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1', way: 'str' } }]).hero;
   const hit1 = find(offers(h, { t: 'my-hit', with: 'longsword', foe: 'f1' }, rules), 'hex-hit');
   assert.ok(hit1, 'по отмеченной цели добавка есть');
   assert.equal(hit1.auto, true);
@@ -174,7 +174,7 @@ test('«ты попал» по цели Сглаза: +1к6 некротикой
 
 test('перенос Сглаза: только когда у цели 0 хитов, в следующий свой ход, бонусным действием', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1' } }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1', way: 'str' } }]).hero;
   // цель жива — переносить рано, ведёт к «цель упала»
   const early = refuse(h, { t: 'mark.move', id: 'hex', foe: 'f2' });
   assert.equal(early.code, 'foe-up');
@@ -204,7 +204,7 @@ test('перенос Сглаза: только когда у цели 0 хит�
 
 test('концентрация: потерял — Сглаз ушёл с цели; вне боя цель без метки уходит, в бою остаётся до конца боя', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex' }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { way: 'str' } }]).hero;
   const drop = run(h, [{ t: 'conc.drop' }]).hero;
   assert.equal((drop.state.act || []).some((/** @type {any} */ a) => a.id === 'hex'), false);
   assert.deepEqual(drop.state.foes, [{ id: 'f1', n: 'Враг 1' }], 'в бою цель остаётся');
@@ -213,7 +213,7 @@ test('концентрация: потерял — Сглаз ушёл с цел
   const hurt = run(h, [{ t: 'hp.damage', n: 5, type: 'slash' }], [2]).hero;
   assert.equal((hurt.state.act || []).some((/** @type {any} */ a) => a.id === 'hex'), false);
   // вне боя: Сглаз до боя, потом концентрация прервана — цель уходит сама
-  const calm = run(w, [{ t: 'cast', spell: 'hex' }]).hero;
+  const calm = run(w, [{ t: 'cast', spell: 'hex', opts: { way: 'str' } }]).hero;
   assert.deepEqual(calm.state.foes, [{ id: 'f1', n: 'Враг 1' }]);
   assert.equal(calm.state.act.find((/** @type {any} */ a) => a.id === 'hex').left, '8 h');
   assert.equal(run(calm, [{ t: 'conc.drop' }]).hero.state.foes, undefined);

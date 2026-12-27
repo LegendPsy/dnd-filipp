@@ -75,7 +75,7 @@ export const swords = {
     { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
     {
       // Росчерк можно делать к6 вместо траты вдохновения.
-      id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
+      id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish", lifts: ['blade-flourish'],
       acts: [
         { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon & paid:attack', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], eff: { id: 'masters-defensive-flourish', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] }, note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
         { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon & paid:attack', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
@@ -128,7 +128,7 @@ export const creation = {
     {
       // Давая кость вдохновения, создаёте частицу потенциала: проверка — бросить кость дважды и выбрать; атака — цель и выбранные в 5 футах
       // от неё спасбросок Телосложения или урон звуком, равный выпавшему; спасбросок — временные хиты: выпавшее + Харизма (не меньше 1).
-      id: 'mote-of-potential', n: 'Частица потенциала', en: 'Mote of Potential',
+      id: 'mote-of-potential', n: 'Частица потенциала', en: 'Mote of Potential', lifts: ['bardic-inspiration'],
       note: 'вместе с костью вдохновения: проверка — кость дважды, лучшая; атака — спасбросок Телосложения, звук = выпавшее; спасбросок — временные хиты выпавшее + Харизма',
     },
     {
@@ -148,7 +148,7 @@ export const creation = {
     {
       // Созидательное выступление создаёт сразу несколько предметов: Харизма (не меньше 2); только один максимального размера, остальные
       // Маленькие или Крошечные; ограничения по цене больше нет.
-      id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo',
+      id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo', lifts: ['performance-of-creation'],
       note: 'предметов за раз — Харизма (не меньше 2); один любого доступного размера, остальные Маленькие или Крошечные; цена без ограничения',
     },
   ],
@@ -167,7 +167,7 @@ export const eloquence = {
       acts: [{ id: 'unsettling-words', n: 'Тревожащие слова', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, roll: '1d(die)', note: 'выпавшее вычитается из следующего спасброска цели до начала вашего следующего хода' }],
     },
     // Кость вдохновения не помогла (бросок провален) — существо её сохраняет.
-    { id: 'unfailing-inspiration', n: 'Неисчерпаемое вдохновение', en: 'Unfailing Inspiration', note: 'проваленный с вашей костью бросок не тратит её' },
+    { id: 'unfailing-inspiration', n: 'Неисчерпаемое вдохновение', en: 'Unfailing Inspiration', lifts: ['bardic-inspiration'], note: 'проваленный с вашей костью бросок не тратит её' },
     {
       // Действием существа в 60 футах (Харизма, не меньше 1) понимают вас на час, на каком бы языке вы ни говорили.
       // Раз до продолжительного отдыха, ещё — любой ячейкой.
@@ -177,7 +177,7 @@ export const eloquence = {
     {
       // Реакцией: существо в 60 футах преуспело с вашей костью — другое существо (не вы) получает кость без траты вдохновения.
       // Харизма раз (не меньше 1) до продолжительного отдыха.
-      id: 'infectious-inspiration', n: 'Заразительное вдохновение', en: 'Infectious Inspiration',
+      id: 'infectious-inspiration', n: 'Заразительное вдохновение', en: 'Infectious Inspiration', lifts: ['bardic-inspiration'],
       acts: [{ id: 'infectious-inspiration', n: 'Заразительное вдохновение', cost: 'reaction', when: 'other-roll', use: { n: CHA1, on: 'long' }, range: 60, tgt: { n: 1 }, note: 'после успеха союзника с вашей костью вдохновения; новая кость другому существу, которое вас слышит' }],
     },
   ],
@@ -240,7 +240,7 @@ export const spirits = {
       acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'spirit-session-spell', pickMax: 'pb', note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
     },
     // Бросок по таблице дважды, выбрать; одинаковые — любой рассказ.
-    { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },
+    { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', lifts: ['tales-from-beyond'], note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },
   ],
 };
 

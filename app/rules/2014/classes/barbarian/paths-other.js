@@ -146,7 +146,7 @@ export const zealot = {
       id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',
       acts: [{ id: 'zealous-presence', n: 'Фанатичное присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, range: 60, tgt: { n: 10 }, note: 'другие существа, которые слышат вас: преимущество на атаки и спасброски до начала вашего следующего хода' }],
     },
-    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', mods: [{ k: 'zero.awake', if: RAGING }, { k: 'zero.hold', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
+    { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', lifts: ['rage'], mods: [{ k: 'zero.awake', if: RAGING }, { k: 'zero.hold', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
   ],
 };
 
@@ -275,7 +275,7 @@ export const wildMagic = {
       id: 'unstable-backlash', n: 'Нестабильная отдача', en: 'Unstable Backlash',
       acts: [{ id: 'unstable-backlash', n: 'Нестабильная отдача', cost: 'reaction', when: ['damage', 'fail-save'], if: RAGING, redo: { act: SURGE }, note: 'снова бросок по таблице; новая строка заменяет прежнюю' }],
     },
-    { id: 'controlled-surge', n: 'Контролируемый всплеск', en: 'Controlled Surge', note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
+    { id: 'controlled-surge', n: 'Контролируемый всплеск', en: 'Controlled Surge', lifts: ['barbarian-wild-surge'], note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
   ],
 };
 
@@ -296,7 +296,7 @@ export const giant = {
     },
     {
       // В Ярости: метательное оружие на Силе — + урон Ярости и при броске; досягаемость +5 футов; меньше Большого — Большой.
-      id: 'giants-havoc', n: 'Великанье разрушение', en: "Giant's Havoc",
+      id: 'giants-havoc', n: 'Великанье разрушение', en: "Giant's Havoc", lifts: ['rage'],
       mods: [
         { k: 'dmg.ranged-weapon', v: RAGE_DMG, if: `${RAGING} & weapon:thrown & ab:str` },
         { k: 'reach', v: 5, if: RAGING },
@@ -327,7 +327,7 @@ export const giant = {
       id: 'mighty-impel', n: 'Пробуждение мощи', en: 'Mighty Impel',
       acts: [{ id: 'mighty-impel', n: 'Пробуждение мощи', cost: 'bonus', if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: STR_DC }, note: 'существо в досягаемости (Среднее и меньше, с 14 уровня Большое) — в видимое свободное место в 30 футах; там не на чем стоять — падает и сбито с ног' }],
     },
-    { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Пробуждение мощи — Большие и меньше; Стихийный тесак 2к6' },
+    { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', lifts: ['mighty-impel', 'elemental-cleaver'], mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Пробуждение мощи — Большие и меньше; Стихийный тесак 2к6' },
   ],
 };
 

@@ -27,6 +27,7 @@ import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
+import { liftText } from './lifts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 import { tagEl, factBox } from './nums.js';
@@ -64,6 +65,9 @@ export function descOf(ctx, ref) {
   // откуда это (Алексей 2026-12-19: «что это? откуда? класс или подкласс? где я это выбирал?»): вид в подписи под
   // заголовком, цепочка родителей и когда получено — в начале описания (originNode)
   const o = originOfRef(ctx, ref);
+  const [k, a, b] = String(ref).split(':');
+  const better = k === 'act' ? liftText(ctx, (ctx?.sheet?.acts || []).find((/** @type {any} */ x) => x.id === a)) : k === 'cf' || k === 'own' ? liftText(ctx, { id: b }) : '';
+  if (better) d.text = `${better}\n${d.text}`;
   if (o) { d.origin = o; d.sub = o.kind; }
   return d;
 }

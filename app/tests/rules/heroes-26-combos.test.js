@@ -306,7 +306,7 @@ test('19, 20. Чародеи: Стихийный адепт, посох, Всп�
 
 test('21, 22. Колдуны: Сглаз на каждый луч, ячейки договора для чужих заклинаний и единиц чародейства', () => {
   const f = inFight('fiendlock');
-  const hex = go(f, cast('hex', { opts: { ab: 'str' } })).h;
+  const hex = go(f, cast('hex', { opts: { way: 'str' } })).h;
   const shot = go(hex, cast('eldritch-blast', { foe: 'f1' }), 15).h;
   const d = go(shot, { t: 'attack', with: 'eldritch-blast', mode: 'dmg', rays: [false, false, false, false], foe: 'f1' }, 1);
   assert.deepEqual(d.out.sum, { total: 28, by: { force: 24, necro: 4 } });
