@@ -310,8 +310,12 @@ export function runLesson(root, o) {
     live = true;
     sit('is-in');
     bar.classList.add('is-on');
-    while (!dead && mine === run) {
+    // просили нажать, а места больше нет (карточка улеглась, и «Читать целиком» уже ни к чему): шаг начинается заново,
+    // сам решает, нужен ли он ещё, и не держит игрока перед пустотой
+    for (let gone = 0; !dead && mine === run;) {
       if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) { next(); return; }
+      gone = step.act === 'tap' && !step.done && step.at && !(target?.isConnected && target.getBoundingClientRect().height) ? gone + 1 : 0;
+      if (gone > 5) { begin(); return; }
       await wait(80);
     }
   }

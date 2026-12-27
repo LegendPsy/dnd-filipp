@@ -9,7 +9,7 @@
 // отпечатком (например, сервер ещё не обновился) он не примет и попробует позже.
 import { writeFileSync, readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { APP_DIR, GENERATED, SAFE_NAME, listAppFiles, fileHash, versionOf, readAppFile } from './files.js';
+import { APP_DIR, GENERATED, SAFE_NAME, listAppFiles, onDemand, fileHash, versionOf, readAppFile } from './files.js';
 import { buildLegacy, legacyOnDisk } from './legacy.js';
 import { buildLoadmap, LOADMAP } from './loadmap.js';
 
@@ -30,11 +30,12 @@ export function build(dir = APP_DIR) {
   }
   /** @type {Record<string,string>} */
   const files = {};
-  let totalBytes = 0;
+  let totalBytes = 0, laterBytes = 0;
   for (const p of paths) {
     const bytes = readAppFile(p, dir);
     files[p] = fileHash(bytes);
-    totalBytes += bytes.length;
+    if (onDemand(p)) laterBytes += bytes.length;
+    else totalBytes += bytes.length;
   }
   const src = readFileSync(join(dir, SW_SRC), 'utf8');
   // Исходник сервис-воркера на телефон не скачивается, но входит в версию:
@@ -51,16 +52,20 @@ export function build(dir = APP_DIR) {
   totalBytes += Buffer.byteLength(loadmapJs);
 
   const sorted = Object.fromEntries(Object.keys(files).sort().map((k) => [k, files[k]]));
+  /** @param {(p: string) => boolean} need */
+  const list = (need) => JSON.stringify(Object.fromEntries(Object.entries(sorted).filter(([p]) => need(p))), null, 1);
   const swJs =
     NOTE +
     `// Исходник: ${SW_SRC}\n` +
     `const VERSION = '${version}';\n` +
-    `const FILES = ${JSON.stringify(sorted, null, 1)};\n\n` +
+    `const FILES = ${list((p) => !onDemand(p))};\n` +
+    `const LATER = ${list(onDemand)};\n\n` +
     src;
   return {
     version,
     files: sorted,
     totalBytes,
+    laterBytes,
     outputs: { 'engine/shell/version.js': versionJs, [LOADMAP]: loadmapJs, 'sw.js': swJs, ...legacy },
   };
 }

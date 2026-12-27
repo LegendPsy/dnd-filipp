@@ -1,0 +1,284 @@
+@font-face { font-family: 'Скин Варвар слово'; font-weight: 400 800; font-display: swap; size-adjust: 105%; src: url('../classes/fonts/podkova-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
+@font-face { font-family: 'Скин Варвар слово'; font-weight: 400 800; font-display: swap; size-adjust: 105%; src: url('../classes/fonts/podkova-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+@font-face { font-family: 'Скин Варвар число'; font-weight: 400 800; font-display: swap; size-adjust: 114%; src: url('../classes/fonts/podkova-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
+@font-face { font-family: 'Скин Варвар число'; font-weight: 400 800; font-display: swap; size-adjust: 114%; src: url('../classes/fonts/podkova-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+@font-face { font-family: 'Скин текст'; font-weight: 400; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-400-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
+@font-face { font-family: 'Скин текст'; font-weight: 400; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-400-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+@font-face { font-family: 'Скин текст'; font-weight: 500 600; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-500-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
+@font-face { font-family: 'Скин текст'; font-weight: 500 600; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-500-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+@font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
+@font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
+.lk-shield-barbarian {
+  --m-shield: url('../../skins/barbarian/img/shield.webp') center / 100% 100% no-repeat;
+  --c-shield: rgb(255, 244, 220);
+}
+.lk-heart-barbarian {
+  --m-heart-rim: url('../../skins/barbarian/img/heart-rim.webp') center / 100% 100% no-repeat;
+  --m-heart: url('../../skins/barbarian/img/heart.webp') center / 100% 100% no-repeat;
+  --m-heart-ic: url('../../skins/barbarian/img/heart.webp');
+  --start-light: inset 0 1px 0 rgba(255, 214, 196, .4), inset 0 -2px 3px rgba(31, 4, 7, .6), 0 2px 5px rgba(0, 0, 0, .45);
+  --m-start: linear-gradient(180deg, rgba(255, 190, 176, .2), transparent 30%), radial-gradient(110% 90% at 40% 20%, rgb(157, 37, 49), rgb(89, 13, 21) 80%);
+  --c-hp: url('../../skins/barbarian/img/blood.webp') 0 50% / auto 100%;
+}
+.lk-tiles-barbarian {
+  --num-ab-line: transparent;
+  --num-ab-bg: url('../../skins/barbarian/img/ab.webp') 0 0 / 600% 100% no-repeat border-box;
+  --c-ab-ink: rgb(40, 18, 8);
+  --c-ab-num: rgb(104, 8, 6);
+  --c-ab-mod: rgb(40, 18, 8);
+  --c-ab-soft: rgb(96, 58, 34);
+  --m-ab-mod: rgba(40, 18, 8, .085);
+  --c-ab-adv: rgb(16, 84, 34);
+  --c-ab-dis: rgb(142, 20, 14);
+  --ab-light: none;
+  --m-ab-on: linear-gradient(rgba(var(--l-gold-83), .30), rgba(var(--l-gold-83), .30)), var(--num-ab-bg);
+}
+.lk-sheet-barbarian {
+  --t-bark-46: 92, 85, 83;
+  --t-violet-45: 123, 71, 55;
+  --t-violet-51: 148, 86, 67;
+  --t-violet-52: 152, 90, 71;
+  --t-violet-72: 185, 156, 148;
+  --t-violet-76: 202, 169, 158;
+  --t-night-18: 25, 14, 11;
+  --t-night-21: 36, 21, 16;
+  --t-night-34: 83, 46, 35;
+  --t-night-39: 100, 57, 44;
+  --t-night-41: 108, 64, 50;
+  --t-deep-25: 51, 27, 19;
+  --l-sand-62: 143, 133, 130;
+  --l-bark-32: 56, 50, 49;
+  --l-bark-51: 111, 101, 98;
+  --l-violet-57: 170, 100, 78;
+  --l-violet-63: 165, 128, 117;
+  --l-violet-65: 169, 136, 125;
+  --l-night-23: 34, 19, 14;
+  --l-night-28: 49, 27, 21;
+  --s-night-11: 6, 3, 2;
+  --s-night-13: 8, 4, 3;
+  --s-night-13b: 8, 5, 4;
+  --s-night-14: 10, 5, 4;
+  --s-night-15: 12, 6, 5;
+  --s-night-16: 14, 7, 5;
+  --s-night-16b: 14, 8, 6;
+  --s-night-17: 17, 9, 7;
+  --s-night-18: 19, 11, 8;
+  --s-night-18b: 20, 11, 8;
+  --s-night-20: 25, 13, 10;
+  --s-night-21: 29, 16, 13;
+  --s-night-21b: 30, 17, 13;
+  --s-night-22: 32, 18, 14;
+  --s-night-22b: 33, 19, 14;
+  --s-night-23: 34, 19, 15;
+  --s-night-23b: 34, 18, 13;
+  --s-night-24: 37, 21, 16;
+  --s-night-24c: 39, 21, 16;
+  --s-night-24d: 38, 22, 17;
+  --s-night-25: 39, 22, 17;
+  --s-night-26: 44, 25, 19;
+  --s-night-26c: 43, 23, 17;
+  --s-night-26d: 43, 24, 19;
+  --s-night-27: 45, 26, 20;
+  --s-night-27c: 47, 27, 20;
+  --s-night-28: 49, 27, 21;
+  --s-night-29: 51, 29, 22;
+  --s-night-29b: 51, 29, 22;
+  --s-night-30: 55, 31, 24;
+  --s-night-33b: 66, 38, 30;
+  --s-night-34: 67, 37, 29;
+  --s-night-35: 72, 40, 30;
+  --s-night-39: 85, 48, 37;
+  --s-night-43: 98, 55, 42;
+  --g-tab: 17, 9, 7;
+  --g-night-13: 11, 6, 4;
+  --g-night-22: 39, 22, 17;
+  --m-heart-low: rgba(19, 11, 9, .80);
+  --p-soft: url('../../skins/barbarian/img/btn-stone.svg') 16 fill / 16px / 0 stretch;
+  --m-ward: url('../../skins/barbarian/img/ward.svg');
+  --row-light: inset 0 2px 1px rgba(255, 255, 255, .3), inset 0 -3px 2px rgba(13, 5, 2, .28);
+  --close-in: rgb(69, 38, 29);
+  --close-out: rgb(44, 24, 18);
+  --m-ring: radial-gradient(circle at 36% 28%, rgb(82, 74, 71), rgb(37, 21, 16) 74%);
+  --pic-edge: rgb(24, 13, 10);
+  --m-face: radial-gradient(circle at 38% 26%, rgb(107, 58, 44), rgb(50, 27, 20) 62%, rgb(31, 17, 13));
+  --num-bg: var(--m-grain), linear-gradient(180deg, rgb(65, 40, 32), rgb(45, 27, 22));
+  --m-field: rgba(20, 12, 10, .55);
+  --num-b-bg: linear-gradient(180deg, rgb(97, 82, 78), rgb(63, 55, 52) 48%, rgb(63, 37, 29));
+  --half-lo: rgb(63, 55, 53);
+  --tb-page: rgb(37, 23, 18);
+  --sign-rim: rgb(17, 9, 7);
+  --sign-stone-hi: rgb(78, 45, 35);
+  --sign-stone-lo: rgb(28, 15, 12);
+  --nest-hi: rgb(8, 4, 3);
+  --nest-mid: rgb(22, 12, 9);
+  --nest-lo: rgb(40, 22, 17);
+  --nest-tail: rgb(12, 6, 5);
+  --nest-edge: rgb(221, 195, 187);
+  --hp-track: linear-gradient(180deg, rgb(14, 9, 7), rgb(41, 25, 20));
+  --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(7, 3, 2, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(125, 70, 53), rgb(54, 30, 22) 52%, rgb(30, 16, 12) 82%);
+  --card-bg: var(--m-grain), linear-gradient(180deg, rgb(70, 41, 32), rgb(47, 28, 22));
+  --mono-bg: radial-gradient(circle at 38% 26%, rgb(107, 58, 44), rgb(50, 27, 20) 62%, rgb(31, 17, 13));
+  --c-bg: rgb(19, 12, 10);
+  --sheet-bg: radial-gradient(90% 40% at 50% 0%, rgb(35, 21, 17), transparent 70%), rgb(19, 12, 10);
+  --panel-fill: linear-gradient(180deg, rgb(46, 28, 23), rgb(36, 22, 18) 62%);
+  --drawer-bg: var(--m-grain), linear-gradient(180deg, rgb(52, 32, 26), rgb(38, 23, 19));
+}
+.lk-metal-barbarian {
+  --t-ink: 240, 230, 220;
+  --t-gold: 245, 215, 182;
+  --t-gold-61: 184, 114, 41;
+  --t-gold-62: 171, 122, 80;
+  --t-gold-75: 205, 166, 129;
+  --t-gold-78: 206, 178, 148;
+  --t-gold-79: 208, 183, 155;
+  --t-gold-79b: 210, 182, 151;
+  --t-gold-82: 228, 187, 146;
+  --t-gold-82b: 218, 189, 160;
+  --t-gold-82c: 255, 179, 115;
+  --t-gold-83: 234, 191, 145;
+  --t-gold-84: 242, 192, 143;
+  --t-gold-84b: 244, 194, 136;
+  --t-gold-87: 248, 203, 156;
+  --t-gold-87b: 248, 204, 153;
+  --t-gold-90: 255, 214, 174;
+  --t-gold-93: 255, 229, 200;
+  --t-gold-94: 255, 231, 205;
+  --t-on-accent: 45, 26, 9;
+  --t-level: 245, 215, 182;
+  --t-sand-68: 171, 149, 127;
+  --t-sand-82: 210, 194, 177;
+  --t-sand-88: 230, 212, 192;
+  --t-sand-90: 235, 219, 202;
+  --t-sand-91: 255, 217, 197;
+  --t-sand-92: 243, 227, 208;
+  --t-sand-93: 255, 225, 208;
+  --t-sand-93b: 241, 229, 217;
+  --t-sand-96: 252, 240, 227;
+  --t-sand-97: 255, 242, 227;
+  --t-sand-97b: 255, 242, 226;
+  --t-sand-97c: 255, 244, 233;
+  --t-bark-24: 44, 27, 13;
+  --t-bark-24b: 45, 26, 9;
+  --t-bark-24c: 43, 28, 17;
+  --t-bark-24d: 45, 25, 8;
+  --t-bark-28: 60, 35, 16;
+  --t-bark-29: 61, 39, 21;
+  --t-bark-33: 76, 46, 24;
+  --t-bark-35: 78, 53, 33;
+  --t-bark-39: 87, 65, 48;
+  --t-bark-42: 94, 73, 57;
+  --t-bark-48b: 125, 82, 49;
+  --t-bark-52: 128, 97, 69;
+  --l-ink: 240, 230, 220;
+  --l-gold: 245, 215, 182;
+  --l-gold-61: 186, 113, 37;
+  --l-gold-69: 191, 147, 103;
+  --l-gold-71: 199, 152, 109;
+  --l-gold-74: 205, 163, 125;
+  --l-gold-79: 210, 182, 151;
+  --l-gold-82: 237, 186, 133;
+  --l-gold-83: 234, 191, 145;
+  --l-gold-86: 255, 198, 144;
+  --l-gold-87: 248, 204, 153;
+  --l-gold-93: 255, 228, 196;
+  --l-gold-94: 255, 231, 205;
+  --l-gold-96: 255, 238, 217;
+  --l-sand-92: 243, 227, 208;
+  --l-sand-93: 249, 229, 206;
+  --l-sand-95: 255, 235, 214;
+  --l-sand-97: 255, 243, 230;
+  --l-bark-38: 95, 58, 26;
+  --l-bark-39: 92, 62, 41;
+  --s-ink: 240, 230, 220;
+  --s-gold: 245, 215, 182;
+  --s-gold-60: 178, 113, 53;
+  --s-gold-76: 217, 168, 120;
+  --s-gold-77: 225, 166, 108;
+  --s-gold-77b: 222, 170, 118;
+  --s-gold-78: 221, 173, 125;
+  --s-gold-80: 235, 180, 117;
+  --s-gold-83: 234, 191, 145;
+  --s-gold-84: 236, 193, 148;
+  --s-gold-86: 255, 198, 144;
+  --s-gold-87: 255, 203, 147;
+  --s-gold-87b: 248, 204, 153;
+  --s-gold-90: 245, 218, 188;
+  --s-gold-91: 248, 219, 190;
+  --s-gold-95: 255, 236, 215;
+  --s-sand-89: 236, 215, 192;
+  --s-sand-95: 255, 237, 219;
+  --s-sand-95b: 255, 235, 214;
+  --s-sand-97: 255, 242, 227;
+  --s-bark-28: 62, 34, 12;
+  --s-bark-35: 83, 48, 21;
+  --s-bark-35b: 75, 53, 36;
+  --s-bark-35c: 75, 54, 38;
+  --s-bark-55: 146, 102, 61;
+  --g-ink: 240, 230, 220;
+  --g-gold: 245, 215, 182;
+  --g-gold-79: 211, 182, 149;
+  --g-gold-83: 242, 188, 134;
+  --g-gold-83b: 245, 188, 134;
+  --g-gold-85: 245, 197, 147;
+  --g-gold-86: 255, 198, 144;
+  --g-gold-90: 255, 214, 171;
+  --g-sand-97: 255, 243, 230;
+  --g-bark-30: 61, 40, 25;
+  --m-shield-mini: linear-gradient(90deg, rgb(255, 234, 210) 50%, rgb(219, 167, 116) 50%);
+  --p-gold: url('../../skins/barbarian/img/btn-gold.svg') 16 fill / 16px / 0 stretch;
+  --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 249, 240), rgb(243, 206, 166) 45%, rgb(185, 119, 61));
+  --m-cost-act: conic-gradient(rgb(243, 206, 166) 25%, rgb(166, 106, 53) 0 50%, rgb(211, 155, 103) 0 75%, rgb(255, 245, 231) 0);
+  --num-light: inset 0 1px 0 rgba(255, 245, 233, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
+  --half-light: inset 0 1px 0 rgba(255, 245, 233, .28), 0 1px 3px rgba(0, 0, 0, .45);
+  --close-rim: rgba(236, 198, 159, .6);
+  --close-lit: rgba(255, 239, 223, .2);
+  --ring-glow: inset 0 1.5px 1px rgba(255, 245, 231, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55);
+  --bar-ring: inset 0 0 0 1px rgba(219, 169, 121, .5), 0 1px 0 rgba(255, 255, 255, .06);
+  --panel-ring: inset 0 1px 0 rgba(255, 239, 220, .16), inset 0 0 0 1px rgba(var(--l-gold), .17);
+  --pic-rim: rgb(201, 151, 105);
+  --pic-lit: rgba(255, 245, 233, .14);
+  --m-bar: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 50%, rgba(97, 45, 0, .35)), linear-gradient(90deg, rgb(219, 161, 106), rgb(248, 218, 186));
+  --m-line-gold: linear-gradient(90deg, rgba(208, 77, 37, .95), rgba(173, 64, 31, .5) 55%, rgba(156, 58, 28, 0));
+  --m-level-gem: conic-gradient(from -45deg, rgb(250, 220, 186) 25%, rgb(173, 110, 55) 0 50%, rgb(211, 155, 103) 0 75%, rgb(255, 247, 236) 0);
+  --sign-hi: rgb(255, 245, 231);
+  --sign-mid: rgb(248, 218, 184);
+  --sign-lo: rgb(212, 151, 92);
+  --sign-ring-hi: rgb(255, 231, 205);
+  --sign-halo: rgb(255, 221, 183);
+  --sign-shade: rgb(146, 85, 32);
+  --sign-edge: rgb(255, 236, 214);
+  --sign-ring-mid: rgb(222, 170, 118);
+  --sign-ring-lo: rgb(131, 89, 51);
+  --card-shadow: inset 0 1px 0 rgba(255, 245, 233, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
+  --drawer-shadow: 0 -1px 0 rgba(226, 179, 133, .75), 0 -10px 30px rgba(0, 0, 0, .55);
+  --panel-glow: radial-gradient(110% 46% at 22% 0%, rgba(234, 151, 63, .085), transparent 70%);
+}
+.lk-grain-barbarian {
+  --m-grain: url('../../skins/barbarian/img/grain.webp') 0 0 / 192px;
+}
+.lk-sign-barbarian {
+  --panel-art: url('../../skins/barbarian/img/sign.webp') 50% calc(100% - 58px) / 264px no-repeat;
+}
+.lk-title-barbarian {
+  --f-title: 'Скин Варвар слово', Georgia, serif;
+  --f-text: 'Скин текст', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.lk-num-barbarian {
+  --f-num: 'Скин Варвар число', Georgia, serif;
+}
+.lk-slot-barbarian {
+  --t-violet-67: 28, 149, 220;
+  --t-violet-81: 150, 196, 222;
+  --t-violet-86: 166, 215, 244;
+  --t-violet-96: 232, 245, 252;
+  --t-violet-98: 244, 250, 254;
+  --l-violet-74: 109, 177, 216;
+  --l-violet-82: 155, 199, 225;
+  --s-violet-67: 28, 149, 220;
+  --m-slot: linear-gradient(135deg, rgb(236, 249, 247), rgb(148, 219, 212)) center / 44% 44% no-repeat, conic-gradient(from -45deg, rgb(179, 230, 224) 25%, rgb(61, 184, 171) 0 50%, rgb(38, 115, 107) 0 75%, rgb(125, 212, 203) 0);
+  --m-cost-rea: linear-gradient(135deg, rgb(162, 213, 243), rgb(39, 130, 183) 60%, rgb(42, 90, 117));
+  --rs-slot: rgb(127, 212, 204);
+}
+.lk-main-barbarian {
+  --p-main: url('../../skins/barbarian/img/btn-main.svg') 16 fill / 16px / 0 stretch;
+}

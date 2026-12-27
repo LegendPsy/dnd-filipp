@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SKINS, skinClass } from '../../engine/ui/skin.js';
+import { CLASS_SKINS, LOOK_PARTS, SKINS, cleanLook, coverClass, skinClass, wholeLook, wholeOf } from '../../engine/ui/skin.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 /** @param {string} dir @param {RegExp} re */
@@ -49,6 +49,17 @@ test('общие стили не знают имён обликов', () => {
   assert.deepEqual(files('engine', /\.css$/).filter((f) => /\.skin-(?!on\b)[a-z]/.test(bare(read(f)))), []);
 });
 
+test('стили, которые надевают картинку облика, лежат ровно в engine/ui/', () => {
+  // адрес картинки считается от файла, где имя надето: из подпапки он ведёт мимо, и материал пропадает молча
+  const pics = new Set(['cut', ...CLASS_SKINS].flatMap((n) => [...read(`skins/${n}/skin.css`).matchAll(/(--[\w-]+):\s*([^;]*)/g)].filter((m) => /url\(\s*['"]?\.\.\//.test(m[2])).map((m) => m[1])));
+  /** @type {string[]} */ const bad = [];
+  for (const f of files('engine', /\.css$/)) {
+    if (/^engine\/ui\/[^/]+$/.test(f)) continue;
+    for (const m of read(f).matchAll(/var\((--[\w-]+)/g)) if (pics.has(m[1])) bad.push(`${f} ${m[1]}`);
+  }
+  assert.deepEqual([...new Set(bad)], [], 'перенеси файл стилей в engine/ui/');
+});
+
 test('облик: только имена, без правил и размеров', () => {
   const t = bare(read(BASE)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
   assert.deepEqual(rules.map((m) => m[1].trim()), [':root, .skin-cut', '.skin-cut']);
@@ -70,6 +81,44 @@ test('облик подключён везде, и его картинки на 
   const pics = [...new Set([...read(BASE).matchAll(/(--[\w-]+)\s*:[^;]*url\('\.\./g)].map((m) => m[1]))];
   assert.ok(pics.length > 5);
   for (const f of files('engine', /\.css$/)) if (!/^engine\/ui\/[^/]+$/.test(f)) assert.deepEqual(pics.filter((n) => read(f).includes(`var(${n}`)), [], `${f}: картинка облика`);
+});
+
+test('скин класса: только имена «Огранки» и свой шрифт, картинки на месте', () => {
+  const base = bare(read(BASE)), known = new Set([...base.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  for (const s of CLASS_SKINS) {
+    const f = `skins/${s}/skin.css`, t = bare(read(f)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    // у каждой части свой класс: из файла можно взять один щит или одно сердце
+    assert.deepEqual([...new Set(rules.map((m) => m[1].trim()))], ['@font-face', ...LOOK_PARTS.map((p) => `.lk-${p}-${s}`)], f);
+    const names = rules.filter((m) => m[1].trim() !== '@font-face').flatMap((m) => m[2].split(';').map((d) => d.split(':')[0].trim()).filter(Boolean));
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
+    assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: такого имени в «Огранке» нет`);
+    // шрифт считается от самого файла, картинка от engine/ui/*.css, где имя надето
+    for (const [, u] of read(f).matchAll(/url\('([^'#]+)'\)/g)) assert.ok(existsSync(join(APP, /\.woff2$/.test(u) ? `skins/${s}` : 'engine/ui', u)), `${f}: ${u}`);
+  }
+});
+
+test('каждое имя облика принадлежит одной части: части разных скинов не спорят', () => {
+  /** Чьё имя: у всех скинов ответ один. @type {Map<string, string>} */ const own = new Map();
+  /** @type {string[]} */ const bad = [];
+  for (const s of CLASS_SKINS) {
+    for (const [, p, inner] of bare(read(`skins/${s}/skin.css`)).matchAll(/\.lk-(\w+)-\w+\s*\{([^{}]*)\}/g)) {
+      for (const [, n] of inner.matchAll(/(--[\w-]+)\s*:/g)) {
+        if ((own.get(n) ?? p) !== p) bad.push(`${n}: ${own.get(n)} и ${p} (${s})`);
+        own.set(n, p);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(own.size > 200);
+});
+
+test('вид собирается из частей, чужие имена становятся «Огранкой»', () => {
+  assert.equal(coverClass(wholeLook()), 'skin-cut');
+  assert.equal(coverClass({ ...wholeLook(), shield: 'wizard', heart: 'cleric' }), 'skin-cut lk-shield-wizard lk-heart-cleric');
+  assert.deepEqual(cleanLook({ shield: 'bard', heart: '../x', что: 1 }), { ...wholeLook(), shield: 'bard' });
+  assert.deepEqual(cleanLook(null), wholeLook());
+  assert.equal(wholeOf(wholeLook('monk')), 'monk');
+  assert.equal(wholeOf({ ...wholeLook('monk'), num: 'cut' }), '');
 });
 
 test('у каждого имени есть значение, и каждое имя нужно', () => {

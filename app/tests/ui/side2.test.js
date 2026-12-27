@@ -265,7 +265,8 @@ test('порядок бросков выбирается в «Настройка
 });
 
 // Алексей 2026-12-26: «мы заменяем, мы не добавляем второй вариант», и «вот этот отблеск на них косой, его убери»
-test('вид один, «Огранка»: выбора в «Настройках» нет, прежний выбор на телефоне ничего не меняет', async () => {
+// и 2026-12-27: вид собирают из частей в «Оформлении» (dress.test.js), а «Стекла» в приложении по-прежнему нет
+test('пока ничего не выбрали, вид «Огранка»; прежний выбор «Стекла» на телефоне ничего не меняет', async () => {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
   await ctx.addInitScript(() => { localStorage.setItem('app-skin', 'glass'); localStorage.setItem('app-look', 'glass'); });
   const page = await ctx.newPage();
@@ -278,7 +279,8 @@ test('вид один, «Огранка»: выбора в «Настройка�
   assert.deepEqual(tiles.filter((t) => (t.match(/[\d.]+deg/g) || []).some((d) => parseFloat(d) % 90)), [], 'косого отблеска на плитках нет');
   await page.click('.hero-top .ft-gear');
   await drawerStill(page, '.set-home');
-  assert.doesNotMatch(await page.locator('.drawer.is-in').innerText(), /Вид приложения|Стекло|Огранка/);
+  assert.doesNotMatch(await page.locator('.drawer.is-in').innerText(), /Вид приложения|Стекло/);
+  assert.match(await page.innerText('.lr-door[data-door="dress"]'), /Сейчас: Огранка/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

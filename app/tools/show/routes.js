@@ -250,6 +250,7 @@ export async function gather(o = {}) {
     async 'настройки'(ord) {
       const p = await newPage(null);
       await stand(p, 'tab=char'); await tap(p, '.hero-top .ft-gear', 350); await snap(p, 'Настройки', ord);
+      await tap(p, '.lr-door[data-door="dress"]', 1200); await snap(p, 'Оформление', ord); await tap(p, '.drawer.is-in:not(.is-behind) .drawer-up', 400);
       await tap(p, '.lr-door[data-door="hero"]', 350); await tap(p, '.set-who', 350); await snap(p, 'Имя и портрет', ord);
       await p.context().close();
     },
