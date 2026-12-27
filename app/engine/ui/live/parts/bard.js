@@ -5,10 +5,11 @@
 // ОЧАРОВАНИЕ
 //  мантия вдохновения — плитка крутнулась, и из неё веером развернулась тяжёлая шёлковая мантия: она проходит кругом по соседям;
 //    на ком прошла, у того остаётся золотая кромка, и он делает шаг вперёд. Ткань оборачивается вокруг плитки и втягивается.
-//  чарующее выступление — бархатный занавес падает перед плиткой, снизу зажигается рампа, занавес расходится: плитка кланяется, а
-//    соседи поворачиваются к ней, качаются в такт и придвигаются. Занавес уходит вверх.
-//  мантия величия (держим) — плитка поднялась, под ней легла складками длинная мантия с горностаем; соседи по одному кланяются до
-//    земли и не встают, пока мантию не втянет в знак.
+//  чарующее выступление — вокруг темнеет, тепло светит только на плитку; из неё выходит шёлковая лента и чертит широкую медленную
+//    восьмёрку. Соседи поворачиваются за кончиком ленты, все разом, и незаметно придвигаются. Лента замерла над плиткой, все тянутся к
+//    ней; ушла в плитку, и чары отпустили.
+//  мантия величия (держим) — плитка медленно взошла над листом, горностай обнял её плечи; с них упала тяжёлая мантия, лист вздрогнул,
+//    подол растёкся почти во всю ширину, и от него волной все кланяются до земли. Не встают, пока мантию не втянет в знак.
 //  нерушимое величие — из-за края листа летит клинок. Чем ближе, тем тяжелее ему: встал в ладони от плитки, дрожит, опустил остриё
 //    и ушёл назад ни с чем. Плитка не шелохнулась.
 // МЕЧИ
@@ -21,21 +22,22 @@
 // СОТВОРЕНИЕ
 //  исполнение творения — над плиткой натянулись пять струн, их тронули; дрожа, они гнутся в очертания сундука, он наливается деревом
 //    снизу вверх, падает с весом и уходит в плитку.
-//  оживляющее исполнение — из плитки выскочил табурет; отбивая чечётку, перебегает по плиткам (каждая проседает), кланяется и прыгает
-//    во вкладку «Призванные».
+//  оживляющее исполнение — из плитки вырос табурет и стоит, обычный; песня золотой пылью сошлась на нём, он приподнял ногу, другую,
+//    потянулся и пошёл: присел, шагнул, встал всем весом (плитка под ним просела), постоял. Поклонился и прыгнул во вкладку «Призванные».
 // КРАСНОРЕЧИЕ
 //  тревожные слова (после броска) — из плитки по щелям выползает строка скорописи, забирается под соседнюю и расшатывает ей опору: та
 //    качается на ребре, пока строка не выдернулась.
 //  всеобщая речь — к трём слушателям от плитки тянутся голоса, у каждого свой зубчатый узор; по дороге все распрямляются в одну и ту
 //    же ровную волну. Дошло: слушатель кивает.
 // ДУХИ (все духи из одного бледного вещества, но каждый делает своё)
-//  спиритический сеанс — по углам плитки загораются четыре свечи, планшетка ползёт от буквы к букве и замирает; порыв, огни легли и
-//    погасли, остался дымок.
+//  спиритический сеанс — по углам плитки одна за другой загораются четыре свечи; планшетка медленно ползёт по доске, стоит на каждой
+//    букве: Д, У, Х. Задрожала; порыв, огни легли и погасли, остался дымок.
 //  истории с того света (после броска) — над плиткой книга сама листает страницы, всё медленнее, остановилась; из разворота встал дух,
 //    говорит и уходит вниз, в плитку: теперь эта история её.
 //  1 об умном животном — прилетела сова, села, повернула голову полным кругом и накрыла плитку крыльями.
 //  3 о возлюбленных друзьях (после броска) — длинный полосатый шарф обежал две плитки и стянул их плечом к плечу; обеим тепло.
-//  4 о беглеце — из-за края по листу шарит луч фонаря; за миг до него плитка нырнула в люк, выглянула возле другой, луч ушёл, она дома.
+//  4 о беглеце — из-за края по листу медленно идёт луч фонаря. Плитка заметила его, под ней открылся люк, съехала вниз, створка
+//    закрылась. Луч встал на пустом месте, пошарил и ушёл. Створка приоткрылась, плитка выглянула: никого, вылезла.
 //  5 о мстителе — из-за края в плитку бьёт камень, и тут же призрачный меч по его следу: камень летит назад двумя половинами.
 //  6 о путешественнике (после броска) — из плитки разворачивается дорога с верстовыми столбами; плитка в шляпе и с посохом шагает по
 //    ней вразвалку и возвращается, дорога скатывается следом.
@@ -49,7 +51,8 @@ import { coat, foe, round, some } from '../holds/first.js';
 import { card, other } from '../ways.js';
 import { sword } from './cantrips-draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { at, candle, DARK, drape, ghost, hood, ink, owl, planchette, poly, post, rapier, shard, shroud, SOUL, stool, TAU, tome } from './bard-draw.js';
+import { glide } from './sorcerer-craft.js';
+import { at, candle, DARK, drape, ghost, hood, ink, owl, planchette, poly, post, rapier, shard, shroud, SOUL, stool, tail, TAU, tome, train } from './bard-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -115,51 +118,55 @@ export const inspirationMantle = timed((w) => {
 
 /** @type {Way} */
 export const enthralling = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, up = above(w, 46 * k), T0 = me.t - up, B = me.t + me.h + 9 * k, W = me.w * .64 + 8, DROP = 230, OPEN = [430, 720], RISE = [1180, 1400], look = some(w, 5);
-  let fell = false;
-  return { ms: 1440, begin() {
-    // поклон: вперёд, до пола, и второй раз в сторону
-    S.move(me.el, [{ transform: 'none' }, { transform: 'perspective(260px) rotateX(-34deg) translateY(4px)', offset: .3 }, { transform: 'perspective(260px) rotateX(-34deg) translateY(4px)', offset: .42 }, { transform: 'rotate(-4deg)', offset: .64 }, { transform: 'rotate(3deg)', offset: .82 }, { transform: 'none' }], { delay: 680, duration: 560, easing: 'ease-in-out' });
-    for (const [i, p] of look.entries()) { // лица повернулись, качаются вместе, всё ближе
-      const d = Math.hypot(me.x - p.x, me.y - p.y) || 1, sx = Math.sign(me.x - p.x) * (Math.abs(me.x - p.x) > 20 ? 1 : 0), T = 520 + i * 40;
-      ride(w, p.el, T, 1430, (t) => { const q = both(part(t, T, T + 220)) * (1 - both(part(t, 1240, 1430))), near = 13 * both(part(t, T, 1200)); return { transform: `translate(${((me.x - p.x) / d * near * q).toFixed(1)}px, ${((me.y - p.y) / d * near * q).toFixed(1)}px) perspective(420px) rotateY(${(sx * 20 * q).toFixed(1)}deg) rotate(${(Math.sin((t - 520) / 300 * TAU) * 2.6 * q).toFixed(2)}deg)` }; }, 40);
+  const { S, F, lo, hi: g, me, view: v, k } = w, GO = 260, UP = 1950, FALL = 2500, IN = 3040, END = 3280;
+  // лента чертит вокруг плитки широкую медленную восьмёрку и замирает над ней
+  const A = Math.min(v.w * .36, 190 * k), B = Math.min(v.h * .24, 74 * k), cx = clamp(me.x, v.l + A + 10, v.l + v.w - A - 10), cy = clamp(me.y, v.t + B + 26 * k, v.t + v.h - B - 26 * k), top = Math.max(v.t + 16 * k, me.t - 54 * k), dir = me.x < v.x ? 1 : -1;
+  const way = glide([[me.x, me.y], ...Array.from({ length: 8 }, (_, i) => { const a = (i + .7) / 8 * TAU; return /** @type {[number, number]} */ ([cx + dir * A * Math.sin(a), cy - B * Math.sin(a * 2)]); }), [me.x - dir * 34 * k, top + 8 * k], [me.x, top], [me.x, me.y]]), TOP = 10 / 11, LONG = .36;
+  const head = (/** @type {number} */ t) => (t < FALL ? TOP * (1 - Math.cos(part(t, GO, UP) * Math.PI)) / 2 : mix(TOP, 1, inn(part(t, FALL, IN), 1.6))), tail = (/** @type {number} */ t) => mix(Math.max(0, head(Math.min(t, FALL)) - LONG), 1, both(part(t, FALL + 60, IN)));
+  /** Шёлк: у самого кончика идёт по пути, дальше его ведёт волной и тянет вниз. @param {number} u @param {number} h @param {number} t */
+  const silk = (u, h, t) => { const [x, y] = way(u), z = clamp((h - u) / LONG); return [x + Math.sin(u * 30 - t / 260) * 7 * k * z, y + Math.cos(u * 23 - t / 310) * 6 * k * z + 16 * k * z * z]; };
+  return { ms: END, begin() {
+    ride(w, me.el, 0, END, (t) => { const q = both(part(t, 60, 520)) * (1 - both(part(t, FALL + 160, END))), [x] = way(head(t)), a = clamp((x - me.x) / A, -1, 1), h = Math.sin(part(t, IN - 90, END - 20) * Math.PI); return { transform: `translate(${(4 * a * q).toFixed(1)}px, ${(-5 * q + 4 * h).toFixed(1)}px) rotate(${(3 * a * q).toFixed(2)}deg) scale(${(1 + .07 * q + .02 * h).toFixed(3)})`, filter: `brightness(${(1 + .2 * q + .15 * h).toFixed(2)})`, zIndex: 5 }; }, 90);
+    for (const p of w.list) { // лица поворачиваются за кончиком ленты и придвигаются
+      if (p.el === me.el) continue; const d = Math.hypot(me.x - p.x, me.y - p.y) || 1, T = 330 + Math.min(420, d * 1.1);
+      ride(w, p.el, T, END, (t) => { const q = both(part(t, T, T + 420)) * (1 - both(part(t, FALL + 130, END - 30))), [x, y] = way(head(t)), a = clamp((x - p.x) / 170, -1, 1), b = clamp((y - p.y) / 170, -1, 1), near = 9 * both(part(t, 900, UP + 100)); return { transform: `translate(${(((me.x - p.x) / d * near + a * 4) * q).toFixed(1)}px, ${(((me.y - p.y) / d * near + b * 4) * q).toFixed(1)}px) perspective(380px) rotateY(${(a * 24 * q).toFixed(1)}deg) rotateX(${(-b * 20 * q).toFixed(1)}deg)`, filter: 'none' }; }, 84);
     }
   }, step(t) {
-    const d = inn(part(t, 0, DROP), 1.7) * (1 - inn(over(t, RISE), 1.4)), o = both(over(t, OPEN)), y1 = mix(T0, B, d), sway = Math.sin(part(t, DROP, 520) * Math.PI * 2) * 5 * (1 - o), lit = part(t, 330, 460) * (1 - part(t, 1130, 1300));
-    if (d > .01) {
-      for (const m of [-1, 1]) { // половинки собираются к краям и висят по бокам
-        const X = me.x + m * W, inner = me.x + m * mix(-1, W * .8, o), low = me.x + m * mix(-1, W * .93, o) + sway; const a = [inner, T0], b = [X, T0], c = [X + m * 3, y1], e = [low, y1];
-        drape(g, .../** @type {[number[], number[], number[], number[]]} */ (m < 0 ? [b, a, e, c] : [a, b, c, e]), 5, { t: t / 160 * (1 - o), wave: 3 * k, body: '#8e1f3a', dark: 'rgba(52, 6, 26, .55)', light: 'rgba(240, 112, 122, .45)', hem: '#e4ae4b', hemW: 4 * k });
-      }
-      // карниз с фестонами
-      const H = 10 * k * Math.min(1, d * 3); g.beginPath(); g.moveTo(me.x - W - 6, T0 - H * .7); g.lineTo(me.x + W + 6, T0 - H * .7); for (let i = 6; i > 0; i--) { const x1 = me.x - W - 6 + (W * 2 + 12) * i / 6, x0 = x1 - (W * 2 + 12) / 6; g.quadraticCurveTo((x0 + x1) / 2, T0 + H * 1.7, x0, T0 + H * .2); } g.closePath(); ink(g, '#b43350', 1.8); g.strokeStyle = '#e4ae4b'; g.lineWidth = 2; g.stroke();
-    }
-    if (!fell && t >= DROP) { fell = true; dust(w, me.x, B, me.w, 12); shove(S, { x: me.x, y: B }, { push: 6, far: 100, list: rest(w) }); }
-    if (lit > 0) { // рампа: пять ламп снизу, свет ложится на того, кто кланяется
-      for (let i = 0; i < 5; i++) { const x = me.x + (i / 4 - .5) * me.w * .86, z = clamp(lit * 2 - i * .2); if (z <= 0) continue; const l = lo.createLinearGradient(0, B, 0, me.t - up * .8); l.addColorStop(0, `rgba(255, 222, 150, ${.5 * z})`); l.addColorStop(1, 'rgba(255, 222, 150, 0)'); lo.fillStyle = l; poly(lo, [[x - 5, B], [x + 5, B], [x + 24 * k, me.t - up * .8], [x - 24 * k, me.t - up * .8]], true); lo.fill(); F.light(g, x, B, 15 * k, .8 * z, '255, 226, 160'); g.beginPath(); g.ellipse(x, B + 2, 6 * k, 4 * k, 0, Math.PI, 0); ink(g, '#ffe9b4', 1.3); }
-      if (o > .6 && often(.12)) F.spark(me.x + rnd(-W, W), me.t - up * .5, rnd(-20, 20), rnd(10, 60), 'gold', { life: rnd(.3, .6), fall: 60 });
-    }
+    const dim = both(part(t, 0, 480)) * (1 - both(part(t, FALL, END - 60))), h = head(t), e = tail(t);
+    if (dim > .01) { const R = Math.hypot(v.w, v.h) * .75, l = lo.createRadialGradient(me.x, me.y, me.w * .3, me.x, me.y, R); l.addColorStop(0, 'rgba(18, 8, 26, 0)'); l.addColorStop(.42, `rgba(18, 8, 26, ${.34 * dim})`); l.addColorStop(1, `rgba(18, 8, 26, ${.56 * dim})`); lo.fillStyle = l; lo.fillRect(v.l, v.t, v.w, v.h); F.light(lo, me.x, me.y, me.w * .95, .3 * dim, '255, 206, 150'); }
+    if (h - e < .004) return;
+    const N = 64, W = 11 * k, P = Array.from({ length: N + 1 }, (_, i) => { const u = mix(e, h, i / N), [x, y] = silk(u, h, t); return { x, y, a: Math.cos(u * 34 - t / 420), b: Math.sin(i / N * Math.PI * .94 + .16) }; });
+    const L = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)], X = b.x - a.x, Y = b.y - a.y, d = Math.hypot(X, Y) || 1, z = W * p.b * (Math.abs(p.a) < .2 ? .2 * Math.sign(p.a || 1) : p.a); return [p.x - Y / d * z, p.y + X / d * z, p.x + Y / d * z, p.y - X / d * z, p.a]; });
+    // лицо и изнанка шёлка: где лента повернулась, видна другая сторона
+    g.lineJoin = 'round'; for (let i = 0; i < N; i++) { const a = L[i], b = L[i + 1], face = (a[4] + b[4]) / 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[2], b[3]); g.lineTo(a[2], a[3]); g.closePath(); g.fillStyle = g.strokeStyle = face > 0 ? `rgb(${Math.round(196 + 52 * face)}, ${Math.round(44 + 60 * face)}, ${Math.round(82 + 44 * face)})` : `rgb(${Math.round(150 + 30 * face)}, ${Math.round(34 + 12 * face)}, ${Math.round(66 + 14 * face)})`; g.lineWidth = .8; g.fill(); g.stroke(); }
+    for (const j of [0, 2]) { g.beginPath(); for (const a of L) g.lineTo(a[j], a[j + 1]); g.strokeStyle = '#f3c668'; g.lineWidth = 1.8 * k; g.stroke(); }
+    const [x, y] = silk(h, h, t); if (h < 1) { F.light(g, x, y, 24 * k, .5, '255, 214, 150'); if (often(.35)) F.spark(x, y, rnd(-26, 26), rnd(-16, 30), 'gold', { life: rnd(.4, .8), fall: 40, len: .004 }); }
   } };
 });
 
 /** @type {Scene} */
 export const majesty = timed((w) => {
-  const { S, F, lo, me, view: v, k } = w, FALL = [190, 520], ms = 1120, H = clamp(v.t + v.h - me.t - me.h - 6, 38, 96 * k), court = some(w, 6).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
-  let laid = false;
+  const { S, F, hi: g, me, view: v, k } = w, RISE = [60, 620], FALL = [420, 980], LAY = [900, 1420], ms = 2350, UP = Math.min(Math.max(0, me.t - v.t - 16 * k), 34 * k), H = clamp(v.t + v.h - me.t - me.h + UP - 10, 74 * k, 190 * k), court = w.list.filter((p) => p.el !== me.el).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)), half = Math.min(v.w * .47, me.w * 1.18);
+  let laid = false; const lift = (/** @type {number} */ t, /** @type {number} */ o) => both(over(t, RISE)) * (1 - both(part(o, 60, 420)));
   return { ms, begin() {
-    ride(w, me.el, 0, ms + 260, (t) => { const q = out(part(t, 40, 330), 1.8) * (1 - both(part(t, ms, ms + 240))); return { transform: `translateY(${(-9 * q).toFixed(1)}px) scale(${(1 + .06 * q).toFixed(3)})`, filter: `brightness(${(1 + .22 * q).toFixed(2)})` }; }, 30);
-    court.forEach((p, i) => { const T = 420 + i * 95; ride(w, p.el, T, ms + 330, (t) => { const q = both(part(t, T, T + 170)) * (1 - both(part(t, ms + 60, ms + 330))); return { transform: `translateY(${(5 * q).toFixed(1)}px) perspective(300px) rotateX(${(-46 * q).toFixed(1)}deg) scale(${(1 - .04 * q).toFixed(3)})`, filter: `brightness(${(1 - .22 * q).toFixed(2)})` }; }, 26); });
+    ride(w, me.el, 0, ms + 440, (t) => { const q = lift(t, t - ms); return { transform: `translateY(${(-UP * q).toFixed(1)}px) scale(${(1 + .13 * q).toFixed(3)})`, filter: `brightness(${(1 + .2 * q).toFixed(2)})`, zIndex: 6 }; }, 70);
+    // кланяются волной, ближние первыми, и не встают
+    court.forEach((p) => { const T = LAY[0] + 60 + Math.min(560, Math.hypot(p.x - me.x, p.y - me.y) * 1.5); ride(w, p.el, T, ms + 460, (t) => { const q = both(part(t, T, T + 380)) * (1 - both(part(t, ms + 120, ms + 460))); return { transform: `translateY(${(6 * q).toFixed(1)}px) perspective(320px) rotateX(${(-50 * q).toFixed(1)}deg) scale(${(1 - .05 * q).toFixed(3)})`, filter: `brightness(${(1 - .3 * q).toFixed(2)})` }; }, 50); });
   }, step(t, o) {
-    const q = out(over(t, FALL), 1.6); if (q <= 0) return;
-    const up = 9 * out(part(t, 40, 330), 1.8), y0 = me.t + me.h - up + 1, y1 = y0 + H * q, W0 = me.w * .46, W1 = me.w * mix(.5, .78, q), P = (/** @type {number} */ x, /** @type {number} */ y) => { const [a, b] = w.pull(x, y, o); return [a, b]; };
-    if (w.pull(me.x, y1, o)[2] >= 1) return;
-    const z = 1 - w.pull(me.x, y1, o)[2]; lo.save(); lo.globalAlpha = Math.min(1, z * 3);
-    drape(lo, P(me.x - W0, y0), P(me.x + W0, y0), P(me.x + W1, y1), P(me.x - W1, y1), 7, { t: 1.2, wave: 4 * k * z, body: '#59306f', dark: 'rgba(30, 10, 48, .55)', light: 'rgba(196, 140, 220, .4)', hem: '#e4ae4b', hemW: 6 * k * z });
-    // горностаевый ворот лёг на плечи: белый с чёрными хвостиками
-    const N = 9; for (let i = 0; i < N; i++) { const [x, y] = P(me.x + (i / (N - 1) * 2 - 1) * W0, y0 + 3 * k); lo.beginPath(); lo.ellipse(x, y, me.w * .066 * z + 1, 9 * k * z, 0, 0, TAU); ink(lo, '#fbf5ea', 1.4); if (i % 2) { lo.beginPath(); lo.ellipse(x, y + 1, 1.6 * k * z, 4.4 * k * z, 0, 0, TAU); lo.fillStyle = '#2b2130'; lo.fill(); } }
-    lo.restore();
-    if (!laid && t >= FALL[1]) { laid = true; dust(w, me.x, y1, W1 * 2, 14); shove(S, { x: me.x, y: y1 }, { push: 5, far: 90, list: rest(w, ...court) }); }
-    if (o < 0 && often(.3)) F.spark(me.x + rnd(-W1, W1), y1, rnd(-20, 20), rnd(-70, -20), 'gold', { fall: -10, life: rnd(.3, .6) });
+    const d = inn(over(t, FALL), 1.7), wide = both(over(t, LAY)), q = lift(t, o), s = 1 + .13 * q, X = me.x, W = me.w * s, T = me.y - UP * q - me.h * s / 2, B = T + me.h * s, P = (/** @type {number} */ x, /** @type {number} */ y) => { const [a, b] = w.pull(x, y, o); return [a, b]; }, z = 1 - w.pull(X, B + H * .6, o)[2]; if (z <= .02 || d <= 0) return;
+    // тяжёлое полотно упало с плеч вниз, потом подол медленно растёкся по листу
+    const y1 = B + H * d * .86, W0 = W * .5, W1 = mix(W * .55, half, wide); g.save(); g.globalAlpha = Math.min(1, z * 3);
+    train(g, P, { x: X, y0: B - 4, y1, w0: W0, w1: W1, bow: H * .14 * wide * d, n: 8, t: 1.2 + Math.sin(t / 900) * .35, wave: mix(1.5, 3.4, wide) * k * z, k, z });
+    // горностаевый воротник обнял плитку сверху и с боков: сплошной мех, край пушистый, хвостики редкие
+    const c = both(part(t, 180, 620)); if (c > .02) {
+      const n = 46, D = 3.5 * k, ring = Array.from({ length: n + 1 }, (_, i) => { const L = B - T + D, all = L * 2 + W + D * 2, d1 = i / n * all; const [x, y, nx, ny] = d1 < L ? [X - W / 2 - D, B + 3 * k - d1, -1, 0] : d1 < L + W + D * 2 ? [X - W / 2 - D + d1 - L, T - D, 0, -1] : [X + W / 2 + D, T - D + d1 - L - W - D * 2, 1, 0]; return { p: P(x, y), nx, ny }; }), r = 7.4 * k * z * c;
+      for (const [grow, col] of /** @type {[number, string][]} */ ([[1.6, 'rgba(60, 34, 58, .85)'], [0, '#f7efe2'], [-2.6, '#ffffff']])) { g.beginPath(); ring.forEach(({ p: [x, y], nx, ny }, i) => { const f = r * (.92 + .16 * ((i * 7 % 5) / 4)) + grow; if (f <= 0) return; g.moveTo(x + nx + f, y + ny); g.arc(x + nx, y + ny, f, 0, TAU); }); g.fillStyle = col; g.fill(); }
+      ring.forEach(({ p: [x, y] }, i) => { if (i % 5 === 3) tail(g, x, y, 8.5 * k * z * c, (i % 2 ? .25 : -.2)); });
+    }
+    g.restore();
+    if (!laid && t >= FALL[1]) { laid = true; dust(w, X, y1, W * 1.5, 22); S.move(me.el, [{ composite: 'add', transform: 'none' }, { composite: 'add', transform: 'translateY(4px)', offset: .3 }, { composite: 'add', transform: 'none' }], { duration: 320, easing: 'ease-out' }); shove(S, { x: X, y: y1 }, { push: 13, far: 190, ms: 420, list: rest(w) }); }
+    if (wide > 0 && wide < 1 && often(.7)) for (const e of [-1, 1]) F.puff('dust', X + e * W1, y1, e * rnd(20, 90), rnd(-24, 4), 4 * k, rnd(10, 18) * k, rnd(.3, .5), { a: .6 });
+    if (o < 0 && t > LAY[1] && often(.16)) F.spark(X + rnd(-W1, W1), y1, rnd(-10, 10), rnd(-46, -16), 'gold', { fall: -8, life: rnd(.5, .9), len: .004 });
   } };
 });
 
@@ -288,24 +295,28 @@ export const creation = timed((w) => {
 
 /** @type {Way} */
 export const animating = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, s = 27 * k, tab = S.app.querySelector('.tab[data-tab="summon"]'), goal = tab && tab.getClientRects().length ? S.at(tab) : null;
+  const { S, F, hi: g, me, view: v, k } = w, s = 30 * k, tab = S.app.querySelector('.tab[data-tab="summon"]'), goal = tab && tab.getClientRects().length ? S.at(tab) : null;
   // дорога по верхам плиток: та, что ближе к вкладке, последняя
-  const near = w.list.filter((p) => p.el !== me.el && card(p) && p.t - v.t > s * 2.2), a = near.sort((x, y) => Math.abs(Math.hypot(x.x - me.x, x.y - me.y) - 130) - Math.abs(Math.hypot(y.x - me.x, y.y - me.y) - 130))[0], b = near.filter((p) => p !== a).sort((x, y) => Math.abs(Math.hypot(x.x - (a?.x || me.x), x.y - (a?.y || me.y)) - 120) - Math.abs(Math.hypot(y.x - (a?.x || me.x), y.y - (a?.y || me.y)) - 120))[0];
-  const stops = [me, a, b].filter(Boolean).map((p) => ({ p: /** @type {Tile} */ (p), x: /** @type {Tile} */ (p).x, y: /** @type {Tile} */ (p).t + 1 })), BIRTH = 200, HOP = 170, DANCE = 190, start = (/** @type {number} */ i) => BIRTH + i * (HOP + DANCE), BOW = start(stops.length - 1) + DANCE, JUMP = BOW + 200, END = JUMP + 300, last = stops[stops.length - 1], done = new Set();
+  const near = w.list.filter((p) => p.el !== me.el && card(p) && p.t - v.t > s * 2.2), a = near.sort((x, y) => Math.abs(Math.hypot(x.x - me.x, x.y - me.y) - 120) - Math.abs(Math.hypot(y.x - me.x, y.y - me.y) - 120))[0], b = near.filter((p) => p !== a).sort((x, y) => Math.abs(Math.hypot(x.x - (a?.x || me.x), x.y - (a?.y || me.y)) - 120) - Math.abs(Math.hypot(y.x - (a?.x || me.x), y.y - (a?.y || me.y)) - 120))[0];
+  const stops = [me, a, b].filter(Boolean).map((p) => ({ p: /** @type {Tile} */ (p), x: /** @type {Tile} */ (p).x, y: /** @type {Tile} */ (p).t + 1 })), RISE = [80, 560], WAKE = [860, 1240], HOP = 430, REST = 230, start = (/** @type {number} */ i) => WAKE[1] + 60 + i * (HOP + REST), n = stops.length - 1, BOW = start(n), JUMP = BOW + 420, END = JUMP + 460, last = stops[n], done = new Set();
   const once = (/** @type {string} */ id, /** @type {() => void} */ f) => { if (!done.has(id)) { done.add(id); f(); } };
-  return { ms: END + 160, begin() { S.move(me.el, [{ transform: 'none' }, { transform: 'rotate(-2deg)', offset: .3 }, { transform: 'rotate(2.4deg)', offset: .6 }, { transform: 'none' }], { duration: BIRTH, easing: 'linear' }); }, step(t) {
-    if (t < 70 || t >= END) { if (t >= END) once('in', () => { if (!tab || !goal) return; press(S, tab, 1.4); burst(w, goal.x, goal.t + 14, 18, 'gold', 220); }); return; }
-    let x = me.x, y = me.t, z = 1, lean = 0; /** @type {number[]} */ let lift = [0, 0, 0];
-    if (t < BIRTH) { const q = part(t, 70, BIRTH); y += s * .6 * (1 - q) - Math.sin(q * Math.PI) * 24 * k; z = out(q); lift = [.6, .6, .6]; } else if (t < BOW) {
-      const i = Math.min(stops.length - 1, Math.floor((t - BIRTH) / (HOP + DANCE))), u = t - start(i), c = stops[i], n = stops[i + 1];
-      if (u < DANCE || !n) { // чечётка: ноги по очереди, плитка под каждой ударом проседает
-        x = c.x; y = c.y; const f = Math.floor(u / 32); lift = [0, 1, 2].map((j) => (f % 3 === j ? Math.sin(u / 32 % 1 * Math.PI) : 0)); lean = Math.sin(u / 32 * 1.6) * .3; y -= Math.abs(Math.sin(u / 64 * Math.PI)) * 4 * k;
-        once(`d${i}-${Math.floor(u / 64)}`, () => { tug(S, c.p.el, 0, 4.5, 110, (f % 2 ? 1 : -1) * 1.4); dust(w, x, c.y, s, 3); });
-      } else { const q = part(u, DANCE, DANCE + HOP), dir = Math.sign(n.x - c.x || 1); x = mix(c.x, n.x, q); y = mix(c.y, n.y, q) - Math.sin(q * Math.PI) * 46 * k; lift = [.8, .3, .8]; lean = dir * .8 * Math.sin(q * Math.PI); }
-    } else if (t < JUMP) { x = last.x; y = last.y; lean = 1.25 * Math.sin(part(t, BOW, JUMP) * Math.PI) * (last.x < v.x ? 1 : -1); } else {
-      const q = part(t, JUMP, END); if (goal) { x = mix(last.x, goal.x, q); y = mix(last.y, goal.t + goal.h * .5, inn(q, 1.7)) - Math.sin(q * Math.PI) * 74 * k; z = mix(1, .55, q); lean = q * 5; } else { y = last.y + s * 2 * inn(q); z = 1 - q; } lift = [.8, .4, .8]; }
-    if (z > .05) at(g, x, y, 0, z, z, () => { if (t >= JUMP) { g.translate(0, -s * .5); g.rotate(lean); g.translate(0, s * .5); stool(g, s, lift, 0); } else stool(g, s, lift, lean); });
-    if (often(.35)) F.spark(x + rnd(-s, s), y - s * rnd(.2, 1.3), rnd(-40, 40), rnd(-60, 20), 'gold', { life: rnd(.2, .4) });
+  /** Встал на плитку: она просела под весом и медленно вернулась. @param {Tile} p @param {number} x */
+  const land = (p, x) => { S.move(p.el, [{ transform: 'none' }, { transform: `translateY(6px) rotate(${((x - p.x) / p.w * 3).toFixed(2)}deg) scale(1.01, .94)`, offset: .28 }, { transform: 'translateY(-1.5px)', offset: .66 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); dust(w, x, p.t, s * 1.8, 8); };
+  return { ms: END + 240, begin() { ride(w, me.el, 0, RISE[1] + 100, (t) => ({ transform: `translateY(${(5 * Math.sin(part(t, 0, RISE[1] + 100) * Math.PI)).toFixed(1)}px)`, filter: `brightness(${(1 + .35 * Math.sin(part(t, 0, RISE[1] + 100) * Math.PI)).toFixed(2)})` }), 24); }, step(t) {
+    if (t < RISE[0] || t >= END) { if (t >= END) once('in', () => { if (!tab || !goal) return; press(S, tab, 1.2); burst(w, goal.x, goal.t + 14, 16, 'gold', 190); }); return; }
+    let x = me.x, y = me.t + 1, z = 1, sq = 0, lean = 0, turn = 0; /** @type {number[]} */ let lift = [0, 0, 0];
+    if (t < RISE[1]) z = both(over(t, RISE)); // вырос из плитки: стоит, обычный табурет
+    else if (t < WAKE[1]) { // песня дошла: приподнял одну ногу, потом другую, потянулся
+      const q = part(t, WAKE[0], WAKE[1]); lift = [.55 * Math.sin(part(q, 0, .5) * Math.PI), 0, .55 * Math.sin(part(q, .42, .92) * Math.PI)]; lean = .2 * Math.sin(q * TAU); sq = -.1 * Math.sin(q * Math.PI);
+    } else if (t < BOW) { const i = Math.min(n, Math.floor((t - start(0)) / (HOP + REST) + 1e-6)), u = Math.max(0, t - start(Math.max(0, i))), c = stops[Math.max(0, i)], e = stops[Math.max(0, i) + 1];
+      if (t < start(0) || !e) { x = (e && t < start(0) ? stops[0] : c).x; y = (e && t < start(0) ? stops[0] : c).y; sq = .16 * both(part(t, WAKE[1], start(0))); } else { // присел, шагнул по дуге, встал всем весом
+        const q = part(u, 0, HOP), f = both(q) * .5 + q * .5, dir = Math.sign(e.x - c.x) || 1; x = mix(c.x, e.x, f); y = mix(c.y, e.y, f) - Math.sin(q * Math.PI) * 40 * k; const hang = Math.sin(q * Math.PI); lift = dir > 0 ? [.2 * hang, .5 * hang, .8 * hang] : [.8 * hang, .5 * hang, .2 * hang]; lean = dir * .4 * hang;
+        if (u >= HOP) { x = e.x; y = e.y; const r = part(u, HOP, HOP + REST); sq = .2 * Math.sin(Math.min(1, r * 1.5) * Math.PI) * (1 - r * .5); once('l' + i, () => land(e.p, e.x)); }
+      }
+    } else if (t < JUMP) { x = last.x; y = last.y; const q = part(t, BOW, JUMP); lean = 1.05 * Math.sin(Math.min(1, q * 1.25) * Math.PI) * (last.x < v.x ? 1 : -1); sq = .18 * part(q, .8, 1); } // поклон
+    else { const q = part(t, JUMP, END); if (goal) { x = mix(last.x, goal.x, q); y = mix(last.y, goal.t + goal.h * .6, inn(q, 1.8)) - Math.sin(q * Math.PI) * 60 * k; z = mix(1, .5, q); turn = q * 1.6 * (Math.sign(goal.x - last.x) || 1); } else { y = last.y + s * .3 * q; z = 1 - both(q); } lift = [.4, .2, .4]; }
+    if (z > .04) at(g, x, y, 0, z * (1 + sq * .6), z * (1 - sq), () => { if (turn) { g.translate(0, -s * .5); g.rotate(turn); g.translate(0, s * .5); } stool(g, s, lift, lean); });
+    if (t > RISE[0] && t < WAKE[1] && often(.4)) { const a = rnd(0, TAU), r = s * rnd(1.2, 2.2); F.dot('s', x + Math.cos(a) * r, y - s * .6 + Math.sin(a) * r, -Math.cos(a) * r * 1.5, -Math.sin(a) * r * 1.5, { ramp: [[.4, '#fff6d8'], [1, '#e9b650']], r: rnd(.7, 1.5), life: rnd(.4, .6) }); }
   } };
 });
 
@@ -360,30 +371,30 @@ export const universal = timed((w) => {
 
 /** @type {Way} */
 export const session = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, R = above(w, 62 * k), WORD = [...'АДОСУХ'], X = clamp(me.x, v.l + 84 * k, v.l + v.w - 84 * k), y0 = me.t - R * .62, spot = (/** @type {number} */ i) => { const q = i / 5 * 2 - 1; return [X + q * 74 * k, y0 + q * q * 13 * k]; };
-  const path = [2, 4, 1, 3], MOVE = (/** @type {number} */ i) => 330 + i * 150, GUST = 980, END = 1420, h = 25 * k, wax = [[me.l + 9, me.t + 2, 60], [me.l + me.w - 9, me.t + 2, 130], [me.l + me.w - 9, me.t + me.h + h * .5, 200], [me.l + 9, me.t + me.h + h * .5, 270]].map(([x, y, T], i) => ({ x, y, T, i, lit: false, out: false }));
+  const { S, F, hi: g, me, view: v, k } = w, R = above(w, 86 * k), WORD = [...'АДОСУХ'], X = clamp(me.x, v.l + 84 * k, v.l + v.w - 84 * k), y0 = me.t - R * .76, spot = (/** @type {number} */ i) => { const q = i / 5 * 2 - 1; return [X + q * 74 * k, y0 + q * q * 13 * k]; };
+  // планшетка не торопится: доползла, постояла на букве, поползла дальше. Вышло «дух»
+  const path = [1, 4, 5], SLIDE = 330, MOVE = (/** @type {number} */ i) => 1040 + i * 560, HERE = MOVE(2) + SLIDE, GUST = HERE + 420, END = GUST + 760, h = 25 * k, wax = [[me.l + 9, me.t + 2, 120], [me.l + me.w - 9, me.t + 2, 320], [me.l + me.w - 9, me.t + me.h + h * .5, 520], [me.l + 9, me.t + me.h + h * .5, 720]].map(([x, y, T], i) => ({ x, y, T, i, lit: false, out: false }));
   let still = false;
   return { ms: END, begin() { press(S, me.el, .35); }, step(t) {
-    const show = part(t, 150, 330) * (1 - part(t, GUST + 60, GUST + 260)), wind = Math.sin(part(t, GUST - 60, GUST + 160) * Math.PI);
-    // буквы на доске и планшетка: ползёт, встаёт, ползёт дальше
+    const show = both(part(t, 640, 960)) * (1 - part(t, GUST + 160, GUST + 460)), wind = Math.sin(part(t, GUST - 80, GUST + 380) * Math.PI);
     if (show > 0) {
       // доска лежит на столе под буквами
       const T = y0 - 15 * k, Q = 92 * k; g.globalAlpha = show; g.beginPath(); g.moveTo(X - Q, T + 9 * k); g.quadraticCurveTo(X, T - 9 * k, X + Q, T + 9 * k); g.lineTo(X + Q * .95, T + 54 * k); g.quadraticCurveTo(X, T + 45 * k, X - Q * .95, T + 54 * k); g.closePath(); ink(g, '#6d452b', 2); g.strokeStyle = 'rgba(232, 184, 120, .5)'; g.lineWidth = 1.4; for (const z of [.2, .84]) { g.beginPath(); g.moveTo(X - Q * .93, T + 9 * k + z * 44 * k); g.quadraticCurveTo(X, T - 7 * k + z * 44 * k, X + Q * .93, T + 9 * k + z * 44 * k); g.stroke(); }
-      let j = 0; while (j < 3 && t >= MOVE(j + 1)) j++; const f = both(part(t, MOVE(j), MOVE(j) + 95)), A = spot(j ? path[j - 1] : 0), B = spot(path[j]), px = mix(A[0], B[0], f), py = mix(A[1], B[1], f) + 9 * k + (t > MOVE(3) + 120 ? Math.sin(t / 13) * 1.2 : 0);
+      let j = 0; while (j < 2 && t >= MOVE(j + 1)) j++; const f = both(part(t, MOVE(j), MOVE(j) + SLIDE)), A = spot(j ? path[j - 1] : 2), B = spot(path[j]), px = mix(A[0], B[0], f), py = mix(A[1], B[1], f) + 9 * k + (t > HERE + 60 ? Math.sin(t / 24) * .9 * part(t, HERE + 60, HERE + 200) : 0);
       g.globalAlpha = show; g.font = `700 ${(19 * k).toFixed(1)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-      WORD.forEach((ch, i) => { const [x, y] = spot(i), on = path.slice(0, j + (f > .9 ? 1 : 0)).includes(i); g.strokeStyle = DARK; g.lineWidth = 4; g.strokeText(ch, x, y); g.fillStyle = on ? '#fff3c4' : '#b99b63'; g.fillText(ch, x, y); if (on) F.light(g, x, y, 17 * k, .45 * show, '255, 226, 150'); });
-      at(g, px, py + 9 * k, (B[0] - A[0]) / 300 * (1 - f), 1, 1, () => planchette(g, 17 * k)); g.globalAlpha = 1;
-      if (f > 0 && f < 1 && often(.5)) F.puff('dust', px, py + 18 * k, rnd(-20, 20), rnd(-10, 10), 3 * k, 7 * k, .25, { a: .5 });
+      WORD.forEach((ch, i) => { const [x, y] = spot(i), n = path.indexOf(i), on = n < 0 ? 0 : part(t, MOVE(n) + SLIDE - 40, MOVE(n) + SLIDE + 120); g.strokeStyle = DARK; g.lineWidth = 4; g.strokeText(ch, x, y); g.fillStyle = '#b99b63'; g.fillText(ch, x, y); if (on > 0) { g.globalAlpha = show * on; g.fillStyle = '#fff3c4'; g.fillText(ch, x, y); g.globalAlpha = show; F.light(g, x, y, 17 * k, .5 * show * on, '255, 226, 150'); } });
+      at(g, px, py + 9 * k, (B[0] - A[0]) / 420 * Math.sin(f * Math.PI), 1, 1, () => planchette(g, 17 * k)); g.globalAlpha = 1;
+      if (f > 0 && f < 1 && often(.35)) F.puff('dust', px, py + 18 * k, rnd(-20, 20), rnd(-10, 10), 3 * k, 7 * k, .35, { a: .45 });
     }
-    if (!still && t >= MOVE(3) + 110) { still = true; tug(S, me.el, 0, 2.4, 200); for (const p of some(w, 4)) tug(S, p.el, rnd(-3, 3), 2, 240, rnd(-1.4, 1.4)); }
+    if (!still && t >= HERE + 80) { still = true; tug(S, me.el, 0, 2.4, 380); for (const p of some(w, 4)) tug(S, p.el, rnd(-2, 2), 2, 460, rnd(-1.1, 1.1)); }
     for (const c of wax) {
-      const q = out(part(t, c.T - 60, c.T + 60), 1.8) * (1 - inn(part(t, 1240, END - 20))), dead = GUST + c.i * 26; if (q <= 0) continue;
-      const fire = out(part(t, c.T + 40, c.T + 130)) * (1 - part(t, dead, dead + 70)) * (.94 + .06 * Math.sin(t / 47 + c.i)); g.globalAlpha = Math.min(1, q * 2); at(g, c.x, c.y, 0, 1, q, () => candle(g, h, fire, wind * 1.5 + Math.sin(t / 90 + c.i) * .1)); g.globalAlpha = 1;
+      const q = out(part(t, c.T - 60, c.T + 180), 1.8) * (1 - inn(part(t, GUST + 520, END - 20))), dead = GUST + 40 + c.i * 60; if (q <= 0) continue;
+      const fire = both(part(t, c.T + 130, c.T + 360)) * (1 - part(t, dead, dead + 130)) * (.94 + .06 * Math.sin(t / 110 + c.i)); g.globalAlpha = Math.min(1, q * 2); at(g, c.x, c.y, 0, 1, q, () => candle(g, h, fire, wind * 1.5 + Math.sin(t / 210 + c.i) * .1)); g.globalAlpha = 1;
       if (fire > 0) F.light(g, c.x, c.y - h, 30 * k, .5 * fire, '255, 190, 104');
-      if (!c.lit && t >= c.T + 50) { c.lit = true; for (let i = 0; i < 5; i++) F.spark(c.x, c.y - h, rnd(-50, 50), rnd(-90, 0), 'fire', { life: rnd(.15, .3) }); }
-      if (t > dead + 50 && t < 1330 && often(.5)) F.puff('dust', c.x + rnd(-1, 1), c.y - h * .75, wind * 60 + rnd(-6, 6), rnd(-56, -30), 2.4 * k, rnd(7, 12) * k, rnd(.35, .6), { a: .6 });
+      if (!c.lit && t >= c.T + 150) { c.lit = true; for (let i = 0; i < 5; i++) F.spark(c.x, c.y - h, rnd(-40, 40), rnd(-80, 0), 'fire', { life: rnd(.2, .4) }); }
+      if (t > dead + 80 && t < END - 260 && often(.4)) F.puff('dust', c.x + rnd(-1, 1), c.y - h * .75, wind * 50 + rnd(-6, 6), rnd(-46, -24), 2.4 * k, rnd(7, 12) * k, rnd(.5, .8), { a: .6 });
     }
-    if (wind > 0) for (let i = 0; i < 4; i++) { const q = part(t, GUST - 70 + i * 24, GUST + 130 + i * 24), y = me.t - R * .5 + i * (R + me.h) * .3; if (q <= 0 || q >= 1) continue; g.strokeStyle = `rgba(214, 246, 242, ${.55 * Math.sin(q * Math.PI)})`; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(me.l - 50 + q * me.w, y); g.quadraticCurveTo(me.l + q * me.w * 1.1, y - 7, me.l + 40 + q * me.w * 1.3, y + 3); g.stroke(); }
+    if (wind > 0) for (let i = 0; i < 4; i++) { const q = part(t, GUST - 80 + i * 50, GUST + 300 + i * 50), y = me.t - R * .5 + i * (R + me.h) * .3; if (q <= 0 || q >= 1) continue; g.strokeStyle = `rgba(214, 246, 242, ${.5 * Math.sin(q * Math.PI)})`; g.lineWidth = 2 * k; g.beginPath(); g.moveTo(me.l - 50 + q * me.w, y); g.quadraticCurveTo(me.l + q * me.w * 1.1, y - 7, me.l + 40 + q * me.w * 1.3, y + 3); g.stroke(); }
   } };
 });
 
@@ -442,21 +453,32 @@ export const taleFriends = timed((w) => {
 
 /** @type {Way} */
 export const taleRunaway = timed((w) => {
-  const { S, lo, hi: g, F, me, view: v, k } = w, p = roomy(w, 30 * k, 150), ox = v.l - 40, oy = Math.min(0, v.t) - 260, A = Math.atan2(me.y - oy, me.x - ox), DUCK = [330, 440], PASS = 560, POP = [620, 720], HIDE = [960, 1040], HOME = 1160, END = 1400, R = Math.hypot(v.w, v.h) * 1.3 + 260;
-  // фонарь далеко за верхним краем, откуда он светит, не видно; луч тает, обрыва на листе нет
-  // луч идёт сверху вниз по листу, медлит на пустом месте и уходит
-  const beam = (/** @type {number} */ t) => A + mix(-.55, 0, both(part(t, 0, PASS - 60))) + .06 * Math.sin(part(t, PASS - 60, 900) * Math.PI * 3) + 1.1 * inn(part(t, 900, 1250), 1.5), wide = .13;
-  /** @type {HTMLElement | undefined} */ let n; /** @type {HTMLElement | undefined} */ let twin; let show = () => {}, up = false;
-  return { ms: END, begin() { [n, twin] = ghosts(w, me, 2); if (twin) twin.style.visibility = 'hidden'; if (n) show = S.hide(me.el); }, step(t) {
-    const near = part(t, 200, DUCK[0]); // заметила: дрожит, ныряет
-    if (n && !up) { const q = inn(over(t, DUCK), 1.7), b = out(part(t, HOME, HOME + 90), 2); if (t < HOME) n.style.transform = `translate(${(Math.sin(t / 14) * 1.7 * near * (1 - q)).toFixed(1)}px, ${(-6 * Math.sin(part(t, DUCK[0] - 70, DUCK[1]) * Math.PI) + q * me.h * .42).toFixed(1)}px) scale(${mix(1, .9, q).toFixed(3)}, ${Math.max(.01, 1 - q).toFixed(3)})`; else n.style.transform = `translateY(${((1 - b) * me.h * .42).toFixed(1)}px) scale(${mix(.9, 1, b).toFixed(3)}, ${Math.max(.01, b).toFixed(3)})`; n.style.visibility = t > DUCK[1] && t < HOME ? 'hidden' : ''; if (t >= HOME + 90) { up = true; n.remove(); show(); S.move(me.el, [{ transform: 'translateY(-8px) scale(1.03)' }, { transform: 'translateY(2px) scale(1.01, .96)', offset: .5 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' }); dust(w, me.x, me.t + me.h, me.w, 8); } }
-    // люк: створка откинулась, внутри лестница
-    const o = out(part(t, 250, 340), 1.8) * (1 - inn(part(t, 500, 560), 1.6)) + out(part(t, HOME - 90, HOME - 10), 1.8) * (1 - inn(part(t, HOME + 60, HOME + 170), 1.5)); if (!up || o > 0) { const W = me.w * .94, H = me.h * .86; if (o > .02 || t > 440 && t < HOME) { lo.beginPath(); lo.roundRect(me.x - W / 2, me.y - H / 2, W, H, 8); ink(lo, o > .02 ? '#122a33' : '#7d5a3e', 2.4, '#5fa9b0'); if (o > .02) { lo.lineCap = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[6 * k, DARK], [3.4 * k, '#c08a55']])) { lo.strokeStyle = c; lo.lineWidth = lw; lo.beginPath(); for (const m of [-1, 1]) { lo.moveTo(me.x + m * 15 * k, me.y - H * .44); lo.lineTo(me.x + m * 11 * k, me.y + H * .44); } for (let i = 0; i < 4; i++) { const y = me.y + H * (-.32 + i * .21), x = (14.4 - i * .9) * k; lo.moveTo(me.x - x, y); lo.lineTo(me.x + x, y); } lo.stroke(); } } else { lo.strokeStyle = 'rgba(40, 24, 16, .6)'; lo.lineWidth = 1.6; for (let i = 1; i < 6; i++) { const x = me.x - W / 2 + W * i / 6; lo.beginPath(); lo.moveTo(x, me.y - H / 2 + 2); lo.lineTo(x, me.y + H / 2 - 2); lo.stroke(); } lo.beginPath(); lo.arc(me.x + W * .4, me.y, 4 * k, 0, TAU); lo.strokeStyle = '#e4ae4b'; lo.lineWidth = 2; lo.stroke(); } } }
-    // выглядывает из-за другой плитки
-    if (twin && p.el !== me.el) { const q = out(over(t, POP), 1.8) * (1 - inn(over(t, HIDE), 1.6)), peek = Math.sin(part(t, 740, 940) * Math.PI * 2) * 5, z = .62; twin.style.visibility = q > .01 ? 'visible' : 'hidden'; const rise = Math.min(26 * k, me.h * .5) * q; twin.style.transform = `translate(${(p.x - me.x + peek).toFixed(1)}px, ${(p.t - me.y + me.h * z * .5 - rise).toFixed(1)}px) scale(${z}) rotate(${(peek * .8).toFixed(1)}deg)`; twin.style.clipPath = `inset(0 0 ${clamp(100 - rise / (me.h * z) * 100, 0, 100).toFixed(1)}% 0)`; }
-    const a = beam(t), al = part(t, 0, 90) * (1 - part(t, 1130, 1260)); if (al > 0) { // луч фонаря: сердцевина ярче, края мягче
-      for (const [m, op] of [[1.35, .12], [1, .2], [.55, .2]]) { const l = g.createRadialGradient(ox, oy, 0, ox, oy, R); l.addColorStop(0, `rgba(255, 240, 190, ${op * al * 1.5})`); l.addColorStop(.6, `rgba(255, 240, 190, ${op * al * .8})`); l.addColorStop(1, 'rgba(255, 240, 190, 0)'); g.fillStyle = l; g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, a - wide * m, a + wide * m); g.closePath(); g.fill(); }
-      if (often(.5)) { const d = rnd(.35, .8) * R, b = a + rnd(-wide, wide); F.dot('s', ox + Math.cos(b) * d, oy + Math.sin(b) * d, rnd(-10, 10), rnd(-14, 6), { ramp: [[.5, '#fffbe8'], [1, '#f1d999']], r: rnd(.5, 1.1), life: rnd(.25, .5) }); }
+  const { S, lo, hi: g, F, me, view: v, k } = w, ox = v.l + v.w * (me.x > v.x ? .1 : .9), oy = Math.min(0, v.t) - 300, A = Math.atan2(me.y - oy, me.x - ox), side = me.x > v.x ? 1 : -1, SEE = 700, OPEN = [780, 980], DIVE = [960, 1220], SHUT = [1220, 1360], HERE = 1500, GO = 2140, PEEK = [2420, 2640], OUT = [2940, 3160], END = 3560, R = Math.hypot(v.w, v.h) * 1.3 + 300, wide = .12;
+  // фонарь далеко за верхним краем: луч медленно идёт по листу, встаёт на пустом месте, шарит чуть вправо и влево и уходит дальше
+  const from = side > 0 ? Math.atan2(v.t + v.h * .5 - oy, v.l + v.w + 60 - ox) - A - .16 : Math.atan2(v.t + v.h * .5 - oy, v.l - 60 - ox) - A + .16;
+  const beam = (/** @type {number} */ t) => A + from * (1 - both(part(t, -160, HERE)) * 1) + side * .05 * Math.sin(part(t, HERE, GO) * TAU) + side * 1.1 * inn(part(t, GO, GO + 800), 1.7), W = me.w * .98, H = me.h * .92;
+  /** @type {HTMLElement | undefined} */ let n; let show = () => {}, home = false, lid1 = false;
+  /** Насколько плитка ушла в люк. @param {number} t */
+  const deep = (t) => (t < PEEK[0] ? inn(over(t, DIVE), 1.7) : mix(mix(1, .56, both(over(t, PEEK))), 0, out(over(t, OUT), 2)));
+  return { ms: END, begin() { [n] = ghosts(w, me); if (n) show = S.hide(me.el); }, step(t) {
+    const near = both(part(t, SEE - 260, SEE)) * (1 - part(t, DIVE[0], DIVE[1])), d = deep(t), a = beam(t), al = both(part(t, 0, 200)) * (1 - part(t, GO + 520, GO + 800));
+    // люк открывается прямо под плиткой: видна лестница вниз
+    const o = both(over(t, OPEN)) * (1 - both(over(t, SHUT))) + both(part(t, PEEK[0] - 160, PEEK[0] + 40)) * (1 - both(part(t, OUT[1] + 40, OUT[1] + 260))); if (t > OPEN[0] && t < OUT[1] + 260) {
+      const born = part(t, OPEN[0], OPEN[0] + 80) * (1 - part(t, OUT[1] + 160, OUT[1] + 260)); lo.save(); lo.globalAlpha = born; lo.beginPath(); lo.roundRect(me.x - W / 2, me.y - H / 2, W, H, 8); ink(lo, '#122a33', 2.4, '#5fa9b0'); lo.clip();
+      lo.lineCap = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[6 * k, DARK], [3.4 * k, '#c08a55']])) { lo.strokeStyle = c; lo.lineWidth = lw; lo.beginPath(); for (const m of [-1, 1]) { lo.moveTo(me.x + m * 15 * k, me.y - H * .5); lo.lineTo(me.x + m * 11 * k, me.y + H * .5); } for (let i = 0; i < 4; i++) { const y = me.y + H * (-.32 + i * .21), x = (14.4 - i * .9) * k; lo.moveTo(me.x - x, y); lo.lineTo(me.x + x, y); } lo.stroke(); }
+      // створка из досок выезжает из-под нижнего края и закрывает дыру
+      const y0 = me.y - H / 2 + H * o; if (o < 1) { lo.beginPath(); lo.rect(me.x - W / 2, y0, W, H); ink(lo, '#8a6242', 2.4, '#3a2418'); lo.strokeStyle = 'rgba(40, 24, 16, .65)'; lo.lineWidth = 1.6; for (let i = 1; i < 6; i++) { const x = me.x - W / 2 + W * i / 6; lo.beginPath(); lo.moveTo(x, y0 + 2); lo.lineTo(x, y0 + H); lo.stroke(); } lo.beginPath(); lo.arc(me.x, y0 + 9 * k, 4.4 * k, 0, TAU); lo.strokeStyle = '#e4ae4b'; lo.lineWidth = 2.2; lo.stroke(); }
+      lo.restore();
+    }
+    if (n && !home) { // заметила свет, вжалась, съехала вниз; потом выглянула наполовину и только тогда вылезла
+      const look = Math.sin(part(t, PEEK[1], OUT[0] - 40) * TAU) * 6, up = 5 * Math.sin(part(t, DIVE[0] - 120, DIVE[0] + 60) * Math.PI) + 11 * Math.sin(over(t, OUT) * Math.PI); n.style.transform = `translate(${(Math.sin(t / 34) * 1.3 * near + look).toFixed(1)}px, ${(-up + d * me.h).toFixed(1)}px) scale(${mix(1, .95, d).toFixed(3)}) rotate(${(look * .35).toFixed(2)}deg)`;
+      n.style.clipPath = d > .01 ? `inset(-20px -20px ${(clamp((d * me.h - up) / me.h) * 100).toFixed(1)}% -20px)` : 'none'; n.style.visibility = d > .985 ? 'hidden' : '';
+      if (t >= OUT[1] + 40) { home = true; n.remove(); show(); S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(3px) scale(1.02, .93)', offset: .3 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); dust(w, me.x, me.t + me.h, me.w, 10); }
+    }
+    if (!lid1 && t >= SHUT[1]) { lid1 = true; dust(w, me.x, me.y - H * .3, me.w, 8); shove(S, me, { push: 4, far: 80, list: rest(w) }); }
+    if (al > 0) { // сердцевина луча ярче, края мягче; где он прошёл, плитки светлеют
+      for (const [m, op] of Array.from({ length: 16 }, (_, i) => [1.7 - i * .1, .027])) { const l = g.createRadialGradient(ox, oy, 0, ox, oy, R); l.addColorStop(0, `rgba(255, 240, 190, ${op * al * 1.6})`); l.addColorStop(.6, `rgba(255, 240, 190, ${op * al})`); l.addColorStop(1, 'rgba(255, 240, 190, 0)'); g.fillStyle = l; g.beginPath(); g.moveTo(ox, oy); g.arc(ox, oy, R, a - wide * m, a + wide * m); g.closePath(); g.fill(); }
+      if (often(.4)) { const z = rnd(.35, .8) * R, b = a + rnd(-wide, wide); F.dot('s', ox + Math.cos(b) * z, oy + Math.sin(b) * z, rnd(-10, 10), rnd(-14, 6), { ramp: [[.5, '#fffbe8'], [1, '#f1d999']], r: rnd(.5, 1.1), life: rnd(.4, .7) }); }
     }
   } };
 });
@@ -523,9 +545,9 @@ export const talePhantom = timed((w) => {
 export const HOLDS = { 'mantle-of-majesty': majesty };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'mantle-of-inspiration': [inspirationMantle, 1330], 'enthralling-performance': [enthralling, 1500], 'unbreakable-majesty': [unbreakable, 1420],
+  'mantle-of-inspiration': [inspirationMantle, 1330], 'enthralling-performance': [enthralling, 3340], 'unbreakable-majesty': [unbreakable, 1420],
   'blade-flourish': [bladeFlourish, 1440], 'cutting-words': [cuttingWords, 1440], 'shadow-lore': [shadowLore, 1470],
-  'performance-of-creation': [creation, 1460], 'animating-performance': [animating, 1900], 'unsettling-words': [unsettling, 1430], 'universal-speech': [universal, 1400],
-  'spirit-session': [session, 1480], 'tales-from-beyond': [beyond, 1520],
-  'tale-1': [taleBeast, 1500], 'tale-3': [taleFriends, 1500], 'tale-4': [taleRunaway, 1460], 'tale-5': [taleAvenger, 1300], 'tale-6': [taleTraveler, 1540], 'tale-8': [talePhantom, 1480],
+  'performance-of-creation': [creation, 1460], 'animating-performance': [animating, 3800], 'unsettling-words': [unsettling, 1430], 'universal-speech': [universal, 1400],
+  'spirit-session': [session, 3730], 'tales-from-beyond': [beyond, 1520],
+  'tale-1': [taleBeast, 1500], 'tale-3': [taleFriends, 1500], 'tale-4': [taleRunaway, 3620], 'tale-5': [taleAvenger, 1300], 'tale-6': [taleTraveler, 1540], 'tale-8': [talePhantom, 1480],
 };
