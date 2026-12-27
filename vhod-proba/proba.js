@@ -16,6 +16,7 @@ const place = navigator.standalone === true || matchMedia('(display-mode: standa
 /** Айфон может перенести память Safari в новый значок: чужую удачу за свою не считать. */
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.place === place ? s : {}; } catch { return {}; } };
 const save = (s) => localStorage.setItem(KEY, JSON.stringify({ ...s, place }));
+const fromIcon = place === 'safari' && location.search === '?so-znachka';
 const random = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Что написал Google о вошедшем: средняя часть ответа. Подпись здесь не проверяется, в приложении её проверит сервер. */
@@ -29,7 +30,7 @@ function comeBack() {
   if (location.hash.length < 2) return '';
   const back = new URLSearchParams(location.hash.slice(1));
   if (!back.has('state')) return '';
-  history.replaceState(null, '', HERE); // ответ не должен остаться в адресе
+  history.replaceState(null, '', location.pathname + location.search); // ответ не должен остаться в адресе
   const s = load(), from = back.get('state').split('.')[0];
   if (back.get('state') !== s.state) {
     return from !== place
@@ -49,7 +50,7 @@ function comeBack() {
 }
 
 function show(trouble) {
-  const s = load(), icon = place === 'icon';
+  const s = load(), icon = place === 'icon', sent = fromIcon || s.fromIcon;
   $('where').textContent = icon ? 'Открыто со значка' : 'Открыто в браузере';
   const lost = !trouble && s.state ? 'Прошлая попытка не вернулась сюда. Если не ты её отменил, пришли снимок этого экрана.' : '';
   $('text').textContent = trouble || lost || (s.name ? `Вернулись туда же, откуда входили, за ${s.sec}\u00a0с.` : 'Нажми кнопку, выбери свой аккаунт Google и посмотри, вернёшься ли сюда же.');
@@ -67,15 +68,21 @@ function show(trouble) {
   $('go').textContent = s.name ? 'Войти ещё раз' : 'Войти через Google';
   $('go').hidden = !CLIENT;
   if (!CLIENT) $('text').textContent = 'Кнопка входа появится, когда мы подключим Google.';
+  $('safari').hidden = !CLIENT || !icon;
   $('wipe').hidden = !s.name && !s.state;
-  $('next').textContent = !s.name || trouble || lost ? '' : !s.kept ? 'Дальше: закрой это окно совсем и открой снова.'
+  $('next').textContent = trouble || lost ? '' : !s.name ? (sent ? 'Ты в Safari. Войди здесь: Google должен узнать тебя без пароля.' : '')
+    : sent ? 'Получилось. Пришли снимок этого экрана.' : !s.kept ? 'Дальше: закрой это окно совсем и открой снова.'
     : icon ? 'Всё. Пришли снимок этого экрана.'
       : 'Дальше: «Поделиться», потом «На экран „Домой“», и открой пробу со значка.';
 }
 
+// Второй путь: со значка в настоящий Safari, где человек обычно уже вошёл в Google.
+// Обычная ссылка со значка открывает маленькое окошко внутри, поэтому у адреса особое начало x-safari-.
+$('safari').href = `x-safari-${HERE}?so-znachka`;
+
 $('go').addEventListener('click', () => {
   const state = `${place}.${random()}`, nonce = random();
-  save({ ...load(), state, nonce, at: Date.now() });
+  save({ ...load(), state, nonce, at: Date.now(), ...(fromIcon ? { fromIcon } : {}) });
   location.assign(`${GOOGLE}?${new URLSearchParams({
     client_id: CLIENT, redirect_uri: HERE, response_type: 'id_token', scope: 'openid email profile', state, nonce, prompt: 'select_account',
   })}`);
