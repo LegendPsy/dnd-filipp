@@ -27,6 +27,7 @@
 
 import { both, inn, mix, out, part, press, rnd, warm } from '../kit.js';
 import { foe, round, some } from '../holds/first.js';
+import { calm } from './calm.js';
 import { often, timed, times } from './circle1-draw.js';
 import { spear } from './ranger-draw.js';
 import { cards, dust, go, hump, near, on, roomy, tone } from './spells3a-kit.js';
@@ -263,11 +264,18 @@ export const twilightSanctuary = timed((w) => {
 // Второе число — полная длина сцены в мс.
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'eyes-of-the-grave': [eyesOfTheGrave, 2300], 'path-to-the-grave': [pathToTheGrave, 2100], 'sentinel-at-deaths-door': [sentinel, 1620], 'keeper-of-souls': [keeperOfSouls, 1960],
-  'orders-demand': [ordersDemand, 1800], 'orders-wrath': [ordersWrath, 1540],
-  'emboldening-bond': [emboldeningBond, 1720], 'protective-bond': [protectiveBond, 1880],
-  'eyes-of-night': [eyesOfNight, 2240], 'vigilant-blessing': [vigilantBlessing, 2140], 'twilight-sanctuary': [twilightSanctuary, 2280],
+  'eyes-of-the-grave': calm(eyesOfTheGrave, 2300, 1.3, [[1500, 1780, 2]]),
+  'path-to-the-grave': calm(pathToTheGrave, 2100, 1.4),
+  'sentinel-at-deaths-door': calm(sentinel, 1620, 1.6, [[400, 520, 1], [700, 1150, 2.2]]),
+  'keeper-of-souls': calm(keeperOfSouls, 1960, 1.4, [[1180, 1290, 2]]),
+  'orders-demand': calm(ordersDemand, 1800, 1.5, [[1250, 1420, 2.2]]),
+  'orders-wrath': calm(ordersWrath, 1540, 1.7, [[300, 540, 1.1], [600, 1130, 2]]),
+  'emboldening-bond': calm(emboldeningBond, 1720, 1.5, [[800, 1240, 2]]),
+  'protective-bond': calm(protectiveBond, 1880, 1.5, [[720, 860, 1]]),
+  'eyes-of-night': calm(eyesOfNight, 2240, 1.3, [[1400, 2000, 1.5]]),
+  'vigilant-blessing': calm(vigilantBlessing, 2140, 1.35, [[1080, 1270, 1.1], [1290, 1820, 1.6]]),
+  'twilight-sanctuary': calm(twilightSanctuary, 2280, 1.3, [[1000, 1560, 1.6]]),
   ...mage.WAYS,
   // отмечено на самом заклинании: молоток стучит раньше него
-  'mm-embodiment-of-the-law': [embodiment, 560],
+  'mm-embodiment-of-the-law': calm(embodiment, 560, 1.35),
 };

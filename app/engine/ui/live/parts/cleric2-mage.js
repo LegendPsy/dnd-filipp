@@ -19,6 +19,7 @@
 
 import { both, inn, mix, out, part, press, rnd } from '../kit.js';
 import { foe, round } from '../holds/first.js';
+import { calm } from './calm.js';
 import { often, timed, times } from './circle1-draw.js';
 import { cards, dust, go, hump, on, roomy } from './spells3a-kit.js';
 import { d20, jolt, spring } from './fighter-draw.js';
@@ -221,6 +222,13 @@ export const malleableIllusions = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'projected-ward': [projectedWard, 1560], 'minor-conjuration': [minorConjuration, 2080], 'portent-self': [portentSelf, 2100], portent: [portentOther, 1960], 'the-third-eye': [thirdEye, 2240],
-  'hypnotic-gaze': [hypnoticGaze, 2520], 'hypnotic-gaze-hold': [gazeHold, 1560], 'instinctive-charm': [instinctiveCharm, 1640], 'alter-memories': [alterMemories, 2620], 'malleable-illusions': [malleableIllusions, 2240],
+  'projected-ward': calm(projectedWard, 1560, 1.7, [[860, 1010, 1.1], [1010, 1200, 2.2]]),
+  'minor-conjuration': calm(minorConjuration, 2080, 1.35, [[1300, 1720, 1.7]]),
+  'portent-self': calm(portentSelf, 2100, 1.35, [[1500, 1820, 1.8]]), portent: calm(portentOther, 1960, 1.4, [[1340, 1660, 1.9]]),
+  'the-third-eye': calm(thirdEye, 2240, 1.3, [[900, 1720, 1.5]]),
+  'hypnotic-gaze': calm(hypnoticGaze, 2520, 1.25),
+  'hypnotic-gaze-hold': calm(gazeHold, 1560, 1.65, [[1000, 1260, 2.2]]),
+  'instinctive-charm': calm(instinctiveCharm, 1640, 1.7, [[180, 420, 1.3], [740, 800, 1.1]]),
+  'alter-memories': calm(alterMemories, 2620, 1.25, [[1660, 2160, 1.5]]),
+  'malleable-illusions': calm(malleableIllusions, 2240, 1.3, [[1080, 1900, 1.5]]),
 };
