@@ -1,11 +1,12 @@
-// ЗНАК ЗВЕРЯ ИЗ СВЕТЯЩЕЙСЯ ЛИНИИ, ПРОБА (ждёт слова Алексея, не вливать). Приём старого листа Арадии, 2026-12-27: «ты там рисовал
-// животных как-то очень символично… какими-то узорами, схемами… прикольные».
+// ЗНАК ЗВЕРЯ ИЗ СВЕТЯЩЕЙСЯ ЛИНИИ. Проба одобрена Алексеем 2026-12-27: «Это прям очень круто… все, что относится к друидовским
+// призывам животных, менянием обликов всевозможных, делаем вот в таком стиле… для каждого зверя… свою».
 //
 // ЧЕМ ОН ДЕРЖИТСЯ
 //  • Зверь — это знак, простой силуэт, а не портрет: одна линия, внутри почти прозрачно, лист сквозь него виден.
 //  • Линия рисуется на глазах, где перо свернуло, там загорается звезда; потом звёзды внутри связываются в созвездие.
 //  • Нарисованный, знак оживает по-своему: рычит, машет крыльями, встаёт на дыбы. Гнутся сами точки линии, поэтому швов нет.
 //  • Линию даёт край плитки: он распускается, как нитка из вязанья, и нитка идёт рисовать.
+// Кто из существ каким знаком рисуется и как движется: star-kin.js и gaits.js. Здесь только сам знак: силуэт, глаза и как он гнётся.
 import { both, clamp, mix, out, part, rnd } from './kit.js';
 import { coat } from './holds/first.js';
 import { often } from './parts/circle1-draw.js';
@@ -13,71 +14,116 @@ import { LINES } from './star-lines.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
-/** Как знак изогнут: open пасть 0…1, flap крылья −1…1 (вверх…вниз), nod голова в радианах. @typedef {{open?: number, flap?: number, nod?: number}} Bend */
-/** Где и какой он сейчас: x, y — середина; z — во сколько раз крупнее; a — видимость; line, fill, link, sky — сколько нарисовано линии, заливки, созвездия, зажглось звёзд. @typedef {Bend & {x: number, y: number, z?: number, sx?: number, sy?: number, turn?: number, a?: number, line?: number, fill?: number, link?: number, sky?: number, eyes?: number}} Pose */
-/** @typedef {{rgb: string, stars: P[], links: [number, number][], eyes?: P[], bend?: (x: number, y: number, b: Bend, line: number) => P}} Sign */
+/** Как знак изогнут: open пасть (клешни, жало) 0…1, flap крылья −1…1 (вверх…вниз), nod голова в радианах, run шаг ног 0…1, coil волна по телу 0…1, ph фаза шага и волны в радианах.
+ * @typedef {{open?: number, flap?: number, nod?: number, run?: number, coil?: number, ph?: number}} Bend */
+/** Где и какой он сейчас: x, y — середина; z — во сколько раз крупнее; a — видимость; line, fill, link, sky — сколько нарисовано линии, заливки, созвездия, зажглось звёзд; crack — насколько линия треснула.
+ * @typedef {Bend & {x: number, y: number, z?: number, sx?: number, sy?: number, turn?: number, a?: number, line?: number, fill?: number, link?: number, sky?: number, eyes?: number, crack?: number}} Pose */
+/** @typedef {(x: number, y: number, b: Bend, line: number) => P} Warp */
+/** left — в силуэте смотрит влево; eyes — глаза: номера контуров или точки; bend — что у него гнётся. @typedef {{rgb?: string, left?: boolean, eyes?: (number | P)[], bend?: Warp}} Sign */
 
 /** @param {number} a @param {number} b @param {number} x */
 const ease = (a, b, x) => both(part(x, a, b));
 /** Повернуть точку вокруг сустава. @param {number} x @param {number} y @param {number} cx @param {number} cy @param {number} a @returns {P} */
 const spin = (x, y, cx, cy, a) => { const c = Math.cos(a), s = Math.sin(a), dx = x - cx, dy = y - cy; return [cx + dx * c - dy * s, cy + dx * s + dy * c]; };
-/** Пасть закрыта (0) или раскрыта (1): низ морды сжимается к верхней губе. @param {number} top @param {number} low @param {number} half @param {number} shut */
-const muzzle = (top, low, half, shut) => (/** @type {number} */ x, /** @type {number} */ y, /** @type {Bend} */ { open = 0 }) => /** @type {P} */ ([x + (x - 255) * .1 * open * ease(top, low, y) * (1 - ease(half * .7, half * 1.4, Math.abs(x - 255))), y > top ? y + (y - top) * mix(-shut, .16, open) * (1 - ease(half * .8, half * 1.6, Math.abs(x - 255))) : y]);
+
+// ——— ЧТО У ЗНАКА ГНЁТСЯ ———
+/** Пасть анфас закрыта (0) или раскрыта (1): низ морды сжимается к верхней губе. @param {number} top @param {number} low @param {number} half @param {number} shut @returns {Warp} */
+const muzzle = (top, low, half, shut) => (x, y, { open = 0 }) => [x + (x - 255) * .1 * open * ease(top, low, y) * (1 - ease(half * .7, half * 1.4, Math.abs(x - 255))), y > top ? y + (y - top) * mix(-shut, .16, open) * (1 - ease(half * .8, half * 1.6, Math.abs(x - 255))) : y];
+/** Пасть сбоку: сустав в (hx, hy), линия рта уходит от него с наклоном tilt; dir −1 — морда влево. @param {number} hx @param {number} hy @param {number} [tilt] @param {number} [dir] @param {number} [wide] @returns {Warp} */
+const jaw = (hx, hy, tilt = 0, dir = 1, wide = .2) => (x, y, { open = 0 }) => { const w = ease(0, 90, (x - hx) * dir), low = y > hy + (x - hx) * tilt; return w ? spin(x, y, hx, hy, dir * w * (low ? mix(-.07, wide, open) : mix(.03, -wide * .7, open))) : [x, y]; };
+/** Крылья анфас: машут вокруг плеч. @param {number} [cx] @param {number} [arm] плечо от середины @param {number} [cy] @param {number} [low] ниже этого уже хвост @param {number} [pow] @returns {Warp} */
+const wings = (cx = 256, arm = 74, cy = 215, low = 330, pow = .62) => (x, y, { flap = 0 }) => { const s = x < cx ? -1 : 1, w = ease(arm - 8, arm + 96, Math.abs(x - cx)) * (1 - ease(low, low + 50, y)); return w ? spin(x, y, cx + s * arm, cy, s * flap * pow * w) : [x, y]; };
+/** Крылья в стороны, тело посередине: концы ходят вверх и вниз. @param {number} cx @param {number} W @param {number} [A] @returns {Warp} */
+const arch = (cx, W, A = 90) => (x, y, { flap = 0 }) => [x, y + flap * A * Math.min(1.4, ((x - cx) / W) ** 2)];
+/** Ноги шагают: ниже y0 каждая качается в свой черёд. @param {number} y0 @param {number} y1 @param {number} [A] @param {number} [step] через сколько точек следующая нога @returns {Warp} */
+const legs = (y0, y1, A = 34, step = 130) => (x, y, { run = 0, ph = 0 }) => [x + run * A * Math.sin(ph + x / step * Math.PI) * ease(y0, y1, y), y];
+/** Голова кивает вокруг шеи: доля поворота where(x, y). @param {number} cx @param {number} cy @param {(x: number, y: number) => number} where @returns {Warp} */
+const nods = (cx, cy, where) => (x, y, { nod = 0 }) => { const w = where(x, y); return w ? spin(x, y, cx, cy, nod * w) : [x, y]; };
+/** Волна бежит по телу: up — тело стоит (качает вбок), иначе лежит (качает вверх и вниз); from…to — откуда докуда она растёт. @param {boolean} up @param {number} from @param {number} to @param {number} [A] @param {number} [len] @returns {Warp} */
+const wave = (up, from, to, A = 20, len = 70) => (x, y, { coil = 0, ph = 0 }) => { const v = up ? y : x, d = coil * A * Math.sin(v / len - ph) * (from === to ? 1 : clamp((v - from) / (to - from))); return up ? [x + d, y] : [x, y + d]; };
+/** Поворачиваются отдельные контуры, вокруг своей точки каждый: [номер, x, y, на сколько при open = 1]. @param {[number, number, number, number][]} l @returns {Warp} */
+const parts = (l) => (x, y, { open = 0 }, line) => { const p = l.find((q) => q[0] === line); return p ? spin(x, y, p[1], p[2], p[3] * open) : [x, y]; };
+/** Несколько изгибов подряд. @param {...Warp} l @returns {Warp} */
+const many = (...l) => (x, y, b, line) => { let p = /** @type {P} */ ([x, y]); for (const f of l) p = f(p[0], p[1], b, line); return p; };
+/** Выше y. @param {number} a @param {number} b */
+const upper = (a, b) => (/** @type {number} */ _x, /** @type {number} */ y) => 1 - ease(a, b, y);
+/** Правее x. @param {number} a @param {number} b */
+const ahead = (a, b) => (/** @type {number} */ x) => ease(a, b, x);
 
 /** @type {Record<string, Sign>} */
 export const SIGNS = {
-  'bear-face': { rgb: '240, 222, 190', eyes: [[195, 206], [316, 206]], stars: [[62, 46], [152, 82], [250, 61], [360, 82], [446, 46], [195, 206], [316, 206], [255, 268], [55, 335], [455, 335], [160, 420], [350, 420], [255, 464]], links: [[0, 5], [4, 6], [5, 7], [6, 7], [0, 2], [2, 4], [5, 8], [6, 9], [8, 12], [9, 12]], bend: (x, y, b, line) => (line ? muzzle(306, 440, 110, .74) : muzzle(330, 450, 175, .1))(x, y, b) },
-  'eagle-emblem': {
-    rgb: '190, 222, 255', stars: [[34, 22], [18, 150], [48, 225], [182, 109], [330, 110], [482, 22], [494, 150], [464, 225], [248, 165], [325, 182], [256, 300], [150, 425], [364, 425], [190, 485], [340, 485]], links: [[0, 3], [1, 3], [2, 10], [5, 4], [6, 4], [7, 10], [3, 8], [4, 8], [8, 9], [8, 10], [10, 11], [10, 12], [10, 13], [10, 14]],
-    bend: (x, y, { flap = 0 }) => { const s = x < 256 ? -1 : 1, w = ease(66, 170, Math.abs(x - 256)) * (1 - ease(330, 380, y)); return w ? spin(x, y, 256 + s * 74, 215, s * flap * .62 * w) : [x, y]; },
-  },
-  pegasus: {
-    rgb: '255, 226, 160', eyes: [[409, 117]], stars: [[18, 74], [59, 204], [102, 296], [142, 385], [250, 462], [322, 300], [229, 175], [320, 78], [432, 50], [409, 117], [492, 220], [345, 165], [384, 320], [276, 464]], links: [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 6], [6, 7], [7, 9], [8, 9], [9, 10], [9, 11], [11, 12], [12, 13]],
-    bend: (x, y, { flap = 0, nod = 0 }, line) => { if (line === 1) return spin(x, y, 300, 350, -flap * .55 * (1 - ease(220, 335, x))); const w = 1 - ease(150, 330, y); return w ? spin(x, y, 330, 270, nod * w) : [x, y]; },
-  },
-  'tiger-head': { rgb: '172, 236, 150', eyes: [[177, 229], [335, 229]], stars: [[88, 27], [165, 62], [256, 142], [340, 62], [424, 27], [177, 229], [335, 229], [255, 350], [52, 130], [460, 130], [22, 365], [488, 365], [130, 446], [385, 446], [255, 470]], links: [[0, 2], [4, 2], [2, 5], [2, 6], [5, 7], [6, 7], [0, 8], [4, 9], [8, 10], [9, 11], [5, 12], [6, 13], [7, 14]], bend: muzzle(352, 470, 120, .2) },
-  'wolf-head': {
-    rgb: '200, 222, 248', eyes: [[297, 171]], stars: [[172, 40], [212, 128], [340, 147], [495, 137], [297, 171], [440, 288], [205, 335], [34, 157], [17, 272], [17, 381], [86, 474], [208, 481], [240, 349]], links: [[0, 4], [1, 4], [2, 4], [2, 3], [4, 6], [6, 5], [6, 7], [6, 8], [6, 9], [6, 10], [12, 11], [6, 12]],
-    bend: (x, y, { open = 0 }) => { const low = ease(226, 246, y) * ease(250, 380, x), up = (1 - ease(200, 222, y)) * ease(250, 380, x); return low ? spin(x, y, 300, 262, mix(-.09, .2, open) * low) : up ? spin(x, y, 300, 200, -.14 * open * up) : [x, y]; },
-  },
-  'deer-head': { rgb: '255, 216, 150', eyes: [[218, 358], [327, 358]], stars: [[178, 27], [75, 45], [195, 215], [178, 243], [372, 27], [452, 45], [358, 215], [358, 243], [45, 238], [466, 239], [218, 358], [327, 358], [255, 486]], links: [[0, 2], [1, 3], [4, 6], [5, 7], [2, 10], [6, 11], [8, 10], [9, 11], [10, 12], [11, 12]] },
-  owl: { rgb: '222, 200, 255', eyes: [[170, 142], [350, 142]], stars: [[70, 18], [140, 46], [255, 20], [370, 46], [444, 18], [170, 142], [350, 142], [258, 252], [70, 262], [443, 262], [255, 330], [160, 490], [360, 490]], links: [[0, 5], [4, 6], [5, 7], [6, 7], [2, 7], [5, 8], [6, 9], [7, 10], [8, 11], [9, 12], [10, 11], [10, 12]] },
-  feline: { rgb: '160, 234, 220', eyes: [[452, 152]], stars: [[307, 66], [225, 104], [100, 66], [52, 140], [85, 215], [250, 178], [335, 183], [425, 80], [493, 172], [385, 272], [440, 446], [250, 446], [205, 446], [28, 446], [160, 302]], links: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [6, 9], [9, 10], [9, 11], [4, 14], [14, 12], [4, 13]] },
+  // первые восемь — из пробы, одобрены
+  'bear-face': { rgb: '240, 222, 190', eyes: [[195, 206], [316, 206]], bend: (x, y, b, line) => (line === 1 ? muzzle(306, 440, 110, .74) : muzzle(330, 450, 175, .1))(x, y, b, line) },
+  'eagle-emblem': { rgb: '190, 222, 255', bend: wings() },
+  pegasus: { rgb: '255, 226, 160', eyes: [[409, 117]], bend: many((x, y, { flap = 0 }, line) => (line ? [x, y] : spin(x, y, 300, 350, -flap * .55 * (1 - ease(220, 335, x)))), (x, y, { nod = 0 }, line) => { const w = line ? 1 - ease(150, 330, y) : 0; return w ? spin(x, y, 330, 270, nod * w) : [x, y]; }) },
+  'tiger-head': { rgb: '172, 236, 150', eyes: [[177, 229], [335, 229]], bend: muzzle(352, 470, 120, .2) },
+  'wolf-head': { rgb: '200, 222, 248', eyes: [[297, 171]], bend: (x, y, { open = 0 }) => { const low = ease(226, 246, y) * ease(250, 380, x), up = (1 - ease(200, 222, y)) * ease(250, 380, x); return low ? spin(x, y, 300, 262, mix(-.09, .2, open) * low) : up ? spin(x, y, 300, 200, -.14 * open * up) : [x, y]; } },
+  'deer-head': { rgb: '255, 216, 150', eyes: [[218, 358], [327, 358]] },
+  owl: { rgb: '222, 200, 255', eyes: [[170, 142], [350, 142]] },
+  feline: { rgb: '160, 234, 220', eyes: [[452, 152]], bend: many(legs(260, 440, 40, 150), nods(360, 190, ahead(330, 420))) },
+  // звери с пастью
+  badger: { eyes: [3, 4] }, 'bear-head': { eyes: [2], bend: jaw(300, 345, -.03) }, 'polar-bear': { eyes: [3, 4], bend: legs(300, 430, 30) }, 'hyena-head': { eyes: [5, 6], bend: muzzle(400, 480, 90, .1) }, 'fox-head': { eyes: [1, 2] }, fox: { bend: nods(280, 220, upper(150, 240)) }, lion: { eyes: [2], bend: jaw(330, 325, -.12) }, 'saber-toothed-cat-head': { eyes: [4], bend: jaw(235, 290, -.05, 1, .16) },
+  dog: { left: true, eyes: [1], bend: many(legs(330, 470, 34), nods(170, 230, (x) => 1 - ease(130, 230, x))) }, 'sitting-dog': { bend: (x, y, { nod = 0, open = 0 }, line) => (line === 1 ? spin(x, y, 270, 150, nod - .3 * open) : [x, y]) }, leopard: { left: true, eyes: [4], bend: many(legs(370, 480, 34), nods(150, 260, (x) => 1 - ease(110, 200, x))) }, cat: { eyes: [2, 3], bend: nods(330, 230, upper(200, 250)) }, 'hollow-cat': { eyes: [3], bend: nods(140, 250, upper(190, 270)) },
+  // копыта и тяжёлые
+  bison: { eyes: [3], bend: many(legs(310, 410, 30), nods(330, 210, ahead(300, 390))) }, boar: { eyes: [3], bend: many(legs(320, 460, 30), nods(280, 260, ahead(270, 350))) }, stegosaurus: { eyes: [[457, 293]], bend: many(legs(350, 440, 30), nods(400, 300, ahead(380, 480))) }, ankylosaurus: { eyes: [[452, 294]], bend: many(legs(345, 420, 30), nods(410, 300, ahead(390, 480))) }, parasaurolophus: { left: true, eyes: [1], bend: many(legs(330, 480, 26), nods(400, 200, upper(150, 240))) }, 'buffalo-head': { eyes: [4] }, camel: { eyes: [2], bend: many(legs(290, 470, 30, 100), nods(340, 200, ahead(320, 400))) },
+  cow: { bend: many(legs(290, 400, 26, 110), nods(350, 170, ahead(340, 420))) }, ox: { left: true, eyes: [1], bend: many(legs(380, 480, 24, 110), nods(150, 230, (x) => 1 - ease(110, 210, x))) }, 'water-buffalo': { left: true, eyes: [2], bend: many(legs(350, 470, 24, 110), nods(160, 190, (x) => 1 - ease(110, 200, x))) }, zebra: { left: true, eyes: [7], bend: many(legs(360, 480, 34), nods(170, 200, upper(110, 200))) }, horse: { left: true, eyes: [4], bend: many(legs(330, 470, 44), nods(150, 190, upper(120, 200))) }, 'horse-head': { eyes: [9], bend: many(nods(200, 400, upper(200, 420)), jaw(330, 330, .3, 1, .06)) }, donkey: { eyes: [2], bend: nods(160, 380, ahead(120, 280)) },
+  deer: { bend: many(legs(290, 470, 40), nods(330, 200, upper(140, 210))) }, 'stag-head': {}, goat: { eyes: [7], bend: nods(200, 330, ahead(150, 300)) }, 'ram-profile': { eyes: [8], bend: nods(230, 430, upper(330, 440)) }, sheep: { eyes: [7], bend: legs(320, 440, 22, 90) }, pig: { eyes: [6], bend: legs(320, 400, 22, 110) }, elephant: { eyes: [6], bend: many(legs(290, 430, 24, 120), nods(270, 170, ahead(250, 330))) }, mammoth: { eyes: [6], bend: many(legs(290, 440, 24, 120), nods(300, 150, ahead(290, 370))) }, 'rhinoceros-horn': { eyes: [3], bend: nods(60, 260, ahead(60, 220)) }, unicorn: { eyes: [5], bend: nods(140, 420, upper(230, 430)) },
+  // мелкие
+  rat: { eyes: [3], bend: nods(230, 160, upper(110, 180)) }, mouse: { bend: many(nods(330, 330, ahead(300, 360)), wave(true, 230, 0, 26, 60)) }, skunk: { left: true, eyes: [4], bend: many(legs(390, 470, 24, 110), nods(150, 280, (x) => 1 - ease(100, 190, x))) }, hamster: { eyes: [4, 5] }, rabbit: { eyes: [4], bend: nods(320, 220, (x, y) => upper(170, 230)(x, y) * ahead(150, 240)(x)) }, sloth: { eyes: [4] },
+  gorilla: { bend: many(legs(330, 460, 26, 150), nods(330, 130, ahead(320, 370))) }, monkey: { eyes: [4, 5] },
+  // птицы и летучие
+  'barn-owl': { bend: nods(150, 220, upper(180, 250)) }, 'eagle-head': { eyes: [1], bend: jaw(330, 170, 0, 1, .1) }, 'hawk-emblem': { eyes: [5], bend: wings(250, 70, 230, 310, .5) }, 'egyptian-bird': { eyes: [5], bend: many(nods(340, 130, upper(100, 160)), arch(380, 420, -40)) }, vulture: { eyes: [1], bend: nods(320, 180, upper(130, 220)) }, raven: { eyes: [2], bend: nods(200, 150, upper(110, 200)) }, crow: { eyes: [1], bend: many(nods(330, 170, upper(120, 200)), legs(310, 400, 20, 80)) }, 'crow-dive': { bend: (x, y, { flap = 0 }) => { const d = (x + y - 500) * .7071, q = Math.min(1.3, ((x - y) / 300) ** 2); void d; return [x + flap * 34 * q, y + flap * 34 * q]; } },
+  dove: { eyes: [2], bend: (x, y, { flap = 0 }, line) => (line === 1 ? spin(x, y, 290, 170, -flap * .5) : x < 170 && y < 380 ? spin(x, y, 250, 330, -flap * .3 * (1 - ease(90, 200, x))) : [x, y]) }, goose: { eyes: [4], bend: nods(330, 240, upper(150, 270)) }, swan: { eyes: [2], bend: nods(320, 260, (x, y) => upper(150, 260)(x, y) * ahead(260, 300)(x)) }, 'kiwi-bird': { eyes: [3], bend: many(nods(330, 180, ahead(320, 380)), legs(390, 470, 24, 80)) }, rooster: { eyes: [4], bend: nods(300, 260, (x, y) => upper(220, 290)(x, y) * ahead(250, 300)(x)) }, peacock: {},
+  bat: { bend: wings(256, 40, 190, 420, .5) }, 'evil-bat': { bend: wings(256, 40, 130, 420, .34) }, pterodactylus: { bend: arch(270, 240, 80) }, wyvern: { bend: wings(256, 60, 230, 380, .3) }, 'griffin-symbol': { eyes: [2], bend: (x, y, { flap = 0 }, line) => (line === 1 || (x < 240 && y < 250) ? spin(x, y, 210, 270, -flap * .3 * (line === 1 ? 1 : 1 - ease(150, 250, y))) : [x, y]) },
+  bee: { eyes: [2], bend: (x, y, { flap = 0 }) => { const w = (1 - ease(200, 262, y)) * (1 - ease(290, 330, x)); return w ? spin(x, y, 290, 260, flap * .35 * w) : [x, y]; } }, dragonfly: { bend: parts([[1, 250, 270, .3], [2, 250, 230, -.3], [3, 250, 230, -.3], [4, 250, 270, .3]]) }, fly: { eyes: [8, 9], bend: (x, y, { flap = 0 }, line) => (line === 0 || line === 1 ? spin(x, y, 256, 190, (x < 256 ? 1 : -1) * .2 * (1 + flap)) : [x, y]) }, mosquito: { bend: (x, y, { flap = 0 }) => { const w = 1 - ease(110, 190, y); return w ? spin(x, y, 230, 180, flap * .3 * w) : [x, y]; } }, 'scarab-beetle': { bend: legs(0, 1, 8, 60) },
+  // чешуя, раковины, лапки
+  snake: { eyes: [1], bend: wave(true, 0, 0, 16, 70) }, 'snake-spiral': { eyes: [1], bend: many(nods(380, 70, (x, y) => ahead(330, 400)(x) * upper(110, 150)(x, y)), wave(true, 0, 0, 8, 60)) }, rattlesnake: { eyes: [7], bend: many(nods(330, 290, (x, y) => upper(230, 300)(x, y) * (1 - ease(360, 400, x))), (x, y, { coil = 0, ph = 0 }) => (x > 390 && y < 340 ? [x + coil * 9 * Math.sin(ph * 5) * (1 - ease(160, 340, y)), y] : [x, y])) }, 'sand-snake': { eyes: [1], bend: wave(true, 0, 0, 18, 80) }, eel: { eyes: [4], bend: wave(true, 0, 0, 18, 80) },
+  'sea-serpent': { eyes: [1], bend: many(jaw(300, 170, .7, 1, .22), nods(140, 330, upper(200, 380))) }, 'sea-dragon': { eyes: [1], bend: nods(260, 170, (x, y) => ahead(230, 300)(x) * upper(200, 250)(x, y)) }, 'croc-jaws': { bend: jaw(110, 240, .06, 1, .16) }, gecko: { bend: many(wave(true, 0, 0, 16, 90), legs(0, 1, 8, 90)) }, 'chameleon-glyph': { eyes: [5], bend: nods(180, 240, upper(210, 260)) }, tortoise: { eyes: [14], bend: many(legs(350, 390, 20, 120), (x, y, { nod = 0 }) => (x > 385 ? [x - 60 * Math.max(0, nod), y] : [x, y])) }, turtle: { bend: (x, y, { flap = 0 }) => { const s = x < 256 ? -1 : 1, w = ease(110, 190, Math.abs(x - 256)); return w ? spin(x, y, 256 + s * 110, 230, s * flap * .4 * w) : [x, y]; } },
+  frog: { eyes: [4, 5] }, toad: { eyes: [1], bend: jaw(330, 230, -.1, 1, .05) }, snail: { bend: nods(420, 330, (x, y) => ahead(360, 420)(x) * upper(200, 330)(x, y)) }, caterpillar: { bend: wave(false, 0, 0, 16, 50) }, centipede: { bend: wave(true, 0, 0, 12, 40) }, crab: { eyes: [3, 4], bend: parts([[1, 60, 330, -.16], [2, 450, 330, .16]]) }, lobster: { eyes: [1, 2], bend: (x, y, { open = 0 }) => { const s = x < 235 ? -1 : 1, w = 1 - ease(190, 260, y); return w && Math.abs(x - 235) > 70 ? spin(x, y, 235 + s * 100, 250, s * .22 * open * w) : [x, y]; } }, shrimp: { eyes: [11], bend: wave(true, 200, 480, 22, 90) }, scorpion: { bend: (x, y, { open = 0 }) => { const w = 1 - ease(190, 250, y - (x < 120 ? 60 : 0)); return w ? spin(x, y, 110, 220, .3 * open * w) : [x, y]; } },
+  'spider-alt': { eyes: [12, 13], bend: legs(0, 1, 10, 60) }, 'angular-spider': { eyes: [9, 10], bend: legs(0, 1, 10, 60) }, 'hanging-spider': { eyes: [1, 2], bend: legs(0, 1, 10, 60) },
+  // вода
+  dolphin: { eyes: [1], bend: wave(true, 200, 500, 34, 110) }, 'reef-shark': { eyes: [1], bend: wave(false, 330, 0, 34, 80) }, 'shark-jaws': { bend: (x, y, { open = 0 }) => [x + (x - 255) * .1 * open * ease(150, 330, y), y + (y > 300 && Math.abs(x - 255) < 150 ? 1 : 0) * 26 * (open - .4)] }, 'sperm-whale': { eyes: [1], bend: wave(false, 260, 0, 34, 90) }, seal: { eyes: [2], bend: many(nods(330, 330, upper(200, 340)), wave(false, 150, 0, 24, 70)) }, piranha: { eyes: [], bend: many(jaw(280, 320, 0, 1, .14), wave(false, 150, 0, 24, 60)) }, flatfish: { eyes: [5], bend: wave(false, 220, 0, 22, 60) }, 'tropical-fish': { eyes: [5], bend: wave(false, 220, 0, 24, 60) }, seahorse: { eyes: [3], bend: wave(true, 150, 480, 18, 70) }, octopus: { eyes: [1, 2], bend: (x, y, { coil = 0, ph = 0 }) => { const d = Math.hypot(x - 230, y - 240), w = ease(110, 230, d) * coil * 16; return [x + w * Math.sin(d / 40 - ph), y + w * Math.cos(d / 46 - ph)]; } }, 'walrus-head': { eyes: [7, 8] },
+  // ящеры
+  'dinosaur-rex': { eyes: [1], bend: many(jaw(215, 270, -.02, 1, .16), nods(110, 400, upper(330, 420))) }, 't-rex': { left: true, eyes: [1], bend: many(legs(390, 470, 30, 140), nods(160, 230, upper(170, 260))) }, velociraptor: { eyes: [4], bend: many(nods(340, 200, (x, y) => ahead(320, 370)(x) * upper(190, 240)(x, y)), legs(330, 440, 40, 160)) }, 'triceratops-head': { eyes: [5], bend: nods(80, 430, ahead(60, 220)) }, diplodocus: { bend: many(legs(340, 460, 26, 120), nods(370, 280, upper(170, 320))) },
 };
 
-/** @typedef {{lines: {p: P[], L: number[]}[], box: {x: number, y: number, w: number, h: number}, len: number}} Shape */
+/** @typedef {{lines: {p: P[], L: number[]}[], box: {x: number, y: number, w: number, h: number}, len: number, stars: P[], links: [number, number][]}} Shape */
 /** @type {Map<string, Shape>} */
 const SHAPES = new Map();
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+/** Числа из записи star-lines.js: по два знака на число, начало отсчёта −100. @param {string} s @returns {P[]} */
+const unpack = (s) => Array.from({ length: s.length / 4 }, (_, i) => { const n = (/** @type {number} */ j) => AZ.indexOf(s[i * 4 + j]) * 64 + AZ.indexOf(s[i * 4 + j + 1]) - 100; return /** @type {P} */ ([n(0), n(2)]); });
 /** Контуры точками через каждые 12: чтобы гнулись плавно. @param {string} id @returns {Shape} */
 function shape(id) {
   const has = SHAPES.get(id); if (has) return has;
   let l = 1e9, t = 1e9, r = 0, b = 0, len = 0;
-  const lines = LINES[id].split('|').map((s) => {
-    const n = s.split(' ').map(Number), raw = /** @type {P[]} */ ([]), p = /** @type {P[]} */ ([]), L = [0];
-    for (let i = 0; i < n.length; i += 2) raw.push([n[i], n[i + 1]]); raw.push(raw[0]);
+  const [body, sky, web] = LINES[id].split(';'), lines = body.split('|').map((s) => {
+    const raw = unpack(s), p = /** @type {P[]} */ ([]), L = [0];
+    raw.push(raw[0]);
     raw.forEach(([x, y], i) => { l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); if (!i) { p.push([x, y]); return; } const [u, v] = raw[i - 1], d = Math.hypot(x - u, y - v), m = Math.max(1, Math.round(d / 12)); for (let j = 1; j <= m; j++) { p.push([mix(u, x, j / m), mix(v, y, j / m)]); L.push(L[L.length - 1] + d / m); } });
     len += L[L.length - 1]; return { p, L };
   });
-  const out = { lines, box: { x: (l + r) / 2, y: (t + b) / 2, w: r - l, h: b - t }, len }; SHAPES.set(id, out); return out;
+  const out = { lines, box: { x: (l + r) / 2, y: (t + b) / 2, w: r - l, h: b - t }, len, stars: unpack(sky), links: Array.from({ length: web.length / 2 }, (_, i) => /** @type {[number, number]} */ ([AZ.indexOf(web[i * 2]), AZ.indexOf(web[i * 2 + 1])])) }; SHAPES.set(id, out); return out;
 }
 
 /** Звезда с четырьмя лучами. @param {G} g @param {number} x @param {number} y @param {number} r @param {number} a */
 export function ray(g, x, y, r, a) { if (a <= 0 || r <= .2) return; g.save(); g.globalAlpha *= a; g.translate(x, y); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? r * .13 : i % 4 ? r * .62 : r, c = i * Math.PI / 4; g.lineTo(Math.sin(c) * R, -Math.cos(c) * R); } g.closePath(); g.fill(); g.restore(); }
 
-/** Знак зверя: size — рост большей стороны в точках, f = −1 — смотрит влево. @param {string} id @param {number} size @param {{f?: number, rgb?: string, k?: number}} [o] */
-export function sign(id, size, { f = 1, rgb, k = 1 } = {}) {
-  const S = SIGNS[id], { lines, box } = shape(id), s = size / Math.max(box.w, box.h), C = rgb || S.rgb, still = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([x, y]), warp = S.bend || still;
+/** Знак зверя: size — рост большей стороны в точках, f = −1 — смотрит влево, как бы ни был нарисован сам силуэт. @param {string} id @param {number} size @param {{f?: number, rgb?: string, k?: number}} [o] */
+export function sign(id, size, { f: look = 1, rgb, k = 1 } = {}) {
+  const f = SIGNS[id]?.left ? -look : look;
+  const S = SIGNS[id] || {}, { lines, box, stars, links } = shape(id), s = size / Math.max(box.w, box.h), C = rgb || S.rgb || '226, 236, 250', eyes = (S.eyes || []).map((e) => { if (Array.isArray(e)) return e; const p = lines[e]?.p; return /** @type {P} */ (p ? [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length] : [0, 0]); }), still = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([x, y]), warp = S.bend || still;
   /** Точка знака на листе. @param {P} p @param {Pose} o @param {number} [line] @returns {P} */
   const at = ([x, y], o, line = 0) => { const [u, v] = warp(x, y, o, line), a = (u - box.x) * s * f * (o.z ?? 1) * (o.sx ?? 1), b = (v - box.y) * s * (o.z ?? 1) * (o.sy ?? 1), c = Math.cos((o.turn || 0) * f), d = Math.sin((o.turn || 0) * f); return [o.x + a * c - b * d, o.y + a * d + b * c]; };
   /** Чей это контур: звёзды крыла едут вместе с крылом. @param {P} p */
   const own = ([x, y]) => { let best = 1e9, n = 1; lines.forEach((l, i) => { for (const q of l.p) { const d = Math.hypot(q[0] - x, q[1] - y); if (d < best) { best = d; n = i; } } }); return n; };
-  const homes = S.stars.map(own), W = box.w * s, H = box.h * s;
+  const homes = stars.map(own), W = box.w * s, H = box.h * s;
   // звезда загорается, когда до неё дошло перо: какая доля линии к этому мигу нарисована
-  const when = S.stars.map(([x, y], n) => { const { p, L } = lines[homes[n]]; let best = 1e9, q = 0; p.forEach((v, i) => { const d = Math.hypot(v[0] - x, v[1] - y); if (d < best) { best = d; q = L[i] / L[L.length - 1]; } }); return best > 26 ? .9 : homes[n] ? .3 + .7 * q : q; });
+  const when = stars.map(([x, y], n) => { const { p, L } = lines[homes[n]]; let best = 1e9, q = 0; p.forEach((v, i) => { const d = Math.hypot(v[0] - x, v[1] - y); if (d < best) { best = d; q = L[i] / L[L.length - 1]; } }); return best > 26 ? .9 : homes[n] ? .3 + .7 * q : q; });
   return {
     id, W, H, rgb: C, at,
     /** Звёзды на листе. @param {Pose} o */
-    stars: (o) => S.stars.map((p, i) => at(p, o, homes[i])),
+    stars: (o) => stars.map((p, i) => at(p, o, homes[i])),
     /** Место на линии, где сейчас перо самого длинного контура. @param {number} q @param {Pose} o */
     tip(q, o) { const { p, L } = lines[0], d = q * L[L.length - 1], i = Math.max(0, L.findIndex((v) => v >= d)); return at(p[i], o, 0); },
     /** Крошки вдоль всей линии. @param {number} n @param {Pose} o @returns {P[]} */
@@ -89,11 +135,14 @@ export function sign(id, size, { f = 1, rgb, k = 1 } = {}) {
       g.save(); g.globalAlpha *= a; g.lineJoin = g.lineCap = 'round';
       if (fill > 0) { const y0 = o.y - H / 2 * z, d = g.createLinearGradient(0, y0, 0, y0 + H * z); d.addColorStop(0, `rgba(${C}, ${.25 * fill})`); d.addColorStop(.5, `rgba(${C}, ${.13 * fill})`); d.addColorStop(1, `rgba(${C}, ${.04 * fill})`); g.beginPath(); for (const l of pts) { l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); } g.fillStyle = d; g.fill('evenodd'); }
       const path = () => { g.beginPath(); pts.forEach((l, i) => { const { L } = lines[i], q = line >= 1 ? 1 : clamp((line - (i ? .3 : 0)) / (i ? .7 : 1)), d = q * L[L.length - 1]; if (q <= 0) return; for (let j = 0; j < l.length; j++) { if (L[j] > d) { const u = (d - L[j - 1]) / (L[j] - L[j - 1]); g.lineTo(mix(l[j - 1][0], l[j][0], u), mix(l[j - 1][1], l[j][1], u)); break; } if (j) g.lineTo(l[j][0], l[j][1]); else g.moveTo(l[j][0], l[j][1]); } }); };
-      const u = k * (.55 + .45 * z); coat(g, path, [[11 * u, `rgba(${C}, .1)`], [5.4 * u, `rgba(${C}, .26)`], [1.9 * u, 'rgba(250, 253, 255, .96)']]);
-      const st = S.stars.map((p, i) => at(p, o, homes[i]));
-      if (link > 0) { g.beginPath(); S.links.forEach(([p, q], i) => { const v = clamp(link * S.links.length - i); if (v <= 0) return; const [x, y] = st[p], [X, Y] = st[q]; g.moveTo(x, y); g.lineTo(mix(x, X, v), mix(y, Y, v)); }); g.strokeStyle = `rgba(${C}, .8)`; g.lineWidth = 1.2 * u; g.stroke(); }
+      const u = k * (.55 + .45 * z), c = o.crack || 0;
+      // треснула: линия рвётся на куски, просветы растут
+      if (c > 0) { const d = Math.max(4, 22 - 14 * c) * u; g.setLineDash([d, d * c * 1.5]); g.lineCap = 'butt'; }
+      coat(g, path, [[11 * u, `rgba(${C}, .1)`], [5.4 * u, `rgba(${C}, .26)`], [1.9 * u, 'rgba(250, 253, 255, .96)']]); g.setLineDash([]);
+      const st = stars.map((p, i) => at(p, o, homes[i]));
+      if (link > 0) { g.beginPath(); links.forEach(([p, q], i) => { const v = clamp(link * links.length - i); if (v <= 0) return; const [x, y] = st[p], [X, Y] = st[q]; g.moveTo(x, y); g.lineTo(mix(x, X, v), mix(y, Y, v)); }); g.strokeStyle = `rgba(${C}, .8)`; g.lineWidth = 1.2 * u; g.stroke(); }
       st.forEach(([x, y], i) => { const u0 = (sky * 1.12 - when[i]) / .12, v = clamp(u0 * 3), fresh = Math.sin(clamp(u0) * Math.PI); if (v <= 0) return; const R = (2.1 + (i % 3 ? 0 : .9)) * u; g.fillStyle = `rgba(${C}, .3)`; g.beginPath(); g.arc(x, y, R * 2.3, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, R * (.7 + .3 * v), 0, 7); g.fill(); ray(g, x, y, (i % 3 ? 7 : 11) * u + 13 * u * fresh, .55 + .45 * fresh); });
-      if (o.eyes && S.eyes) for (const p of S.eyes) { const [x, y] = at(p, o, own(p)); ray(g, x, y, 30 * u * o.eyes, o.eyes); }
+      if (o.eyes) for (const p of eyes) { const [x, y] = at(p, o, own(p)); ray(g, x, y, 30 * u * o.eyes, o.eyes); }
       g.restore();
     },
   };
