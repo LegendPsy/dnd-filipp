@@ -29,10 +29,18 @@ float spruce(vec2 p,float w,out float id){id=0.;if(w<.02)return 0.;p/=1.15;vec2 
 // палатка у костра: двускатная, чуть повёрнута; камни вокруг огня
 float tent(vec2 p){p-=CAMP.xz+vec2(-2.75,.9);p=mat2(.93,.36,-.36,.93)*p;float a=1.32-abs(p.x)*1.30-.10*p.y*p.y*step(abs(p.y),1.);return abs(p.y)<1.15?a:0.;}
 float hearth(vec2 p){p-=CAMP.xz;float r=length(p);return .24*smoothstep(.26,.10,abs(r-.86))*smoothstep(.30,.55,n(vec2(atan(p.y,p.x)*3.2+20.,3.)));}
+// ПИК СЛЕВА. Острый рог, который выточили льды: четыре грани сходятся в вершину, между ними рёбра, по граням идут жёлобы. g: 0 на вершине, 1 у подножия.
+float horn(vec2 p,float oct,out float g){vec2 c=CAMP.x<-8.?vec2(-128.,150.):vec2(-47.,160.);p-=c;g=9.;if(dot(p,p)>22000.)return 0.;
+ vec2 w=p+7.*(vec2(n(p*.045+2.),n(p*.045+9.))-.5)*smoothstep(0.,16.,length(p)),f=vec2(.86,-.51);float m=dot(w,f),a=dot(w,vec2(-.80,-.60));
+ if(a>m){m=a;f=vec2(-.80,-.60);}a=dot(w,vec2(.55,.83));if(a>m){m=a;f=vec2(.55,.83);}a=dot(w,vec2(-.62,.78));if(a>m){m=a;f=vec2(-.62,.78);}
+ g=m/54.;float u=max(1.-g,0.),x=dot(w,vec2(f.y,-f.x));
+ // жёлоб бежит вниз по грани и книзу расходится; мелкие жёлобы внутри крупных
+ float cut=0.,k=.5,v=.085;for(int i=0;i<5;i++){if(float(i)>=oct-1.)break;cut+=k*(1.-abs(2.*n(vec2(x*v+f.x*9.+float(i)*3.7,m*v*.16+f.y*5.))-1.));k*=.52;v*=2.1;}
+ return 62.*(.42*u+.58*u*u)+(13.*(cut-.55)+5.*(ridge(p*.04+4.,min(oct,4.))-.45))*smoothstep(0.,.18,g)*smoothstep(0.,.35,u);}
 float land(vec2 p,float oct){float s=shore(p),y;if(s<0.)return max(s*.35,-2.);
  y=.12*s+.5*smoothstep(0.,3.,s)*n(p*.35)+smoothstep(.1,1.2,s)*(.30*fb3(p*1.3)+.34*smoothstep(.62,.86,n(p*1.15+4.))*smoothstep(40.,24.,p.y))+1.6*smoothstep(4.,30.,s)*fb3(p*.09);
  float far=smoothstep(14.,120.,s)*smoothstep(26.,95.,p.y+abs(p.x)*.45);
- if(far>.001){float v=smoothstep(0.,62.,abs(p.x-13.-.05*p.y));float m=ridge(p*.0125+SEED,oct);y+=far*(3.+(13.+27.*v)*pow(m,1.25)+smoothstep(140.,250.,p.y)*(8.+44.*m));}return y;}
+ if(far>.001){float g,hy=horn(p,oct,g),v=smoothstep(0.,62.,abs(p.x-13.-.05*p.y));float m=ridge(p*.0125+SEED,oct)*mix(.42,1.,smoothstep(.5,1.9,g));y+=far*(3.+hy+(13.+27.*v)*pow(m,1.25)+smoothstep(140.,250.,p.y)*(8.+44.*m));}return y;}
 float top(vec2 p,out float tree){float y=land(p,7.);if(p.y<32.){float c=tent(p);y=c>0.?max(y,CAMP.y-.12+c):y+hearth(p);}float s=shore(p),w=s>1.?woods(p,s,y):0.,id;tree=spruce(p,w,id);return y+tree;}
 `;
 
@@ -55,7 +63,7 @@ vec4 look(vec2 p){vec2 uv=vec2(p.x/R.x,1.-p.y/R.y);vec4 D=texture2D(DT,uv);vec3 
  float s=shore(q.xz),g=land(q.xz,5.),w=woods(q.xz,s,g);spruce(q.xz,w,id);float tree=smoothstep(.1,.35,k);
  // порода, трава у воды, снег на пологом
  vec3 C=mix(vec3(.115,.115,.125),vec3(.21,.20,.20),fb(q.xz*.3+q.y*.6));C=mix(C,vec3(.10,.13,.07),smoothstep(.7,.9,N.y)*smoothstep(20.,8.,q.y));C=mix(C,vec3(.24,.22,.18),smoothstep(1.,.1,s)*.7);
- float sn=smoothstep(17.,31.,q.y+9.*(fb(q.xz*.12)-.5))*smoothstep(.40,.66,N.y+.10*(n(q.xz*.8)-.5));C=mix(C,vec3(.80,.86,.95),sn*(1.-tree));
+ float sn=smoothstep(17.,31.,q.y+9.*(fb(q.xz*.12)-.5))*smoothstep(.36,.60,N.y+.06*(n(q.xz*.8)-.5));C=mix(C,vec3(.80,.86,.95),sn*(1.-tree));
  C=mix(C,mix(vec3(.022,.045,.035),vec3(.055,.085,.05),id)*(.55+.6*clamp(k/2.6,0.,1.)),tree);C=mix(C,vec3(.55,.62,.70),tree*smoothstep(13.,24.,q.y)*.35*smoothstep(.3,1.,k));
  if(q.z<32.&&tent(q.xz)>.02){C=vec3(.42,.33,.23)*(.8+.25*n(q.xz*vec2(3.,9.)));tree=0.;}
  vec3 L=normalize(MOONDIR);

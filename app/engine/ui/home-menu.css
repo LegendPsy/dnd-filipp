@@ -1,16 +1,18 @@
 /* ГЛАВНОЕ МЕНЮ (engine/ui/home/menu.js). Кнопки, строки и кружок лица общие (kit.css), здесь только места и тень под словами. */
 .hm { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(rgb(var(--s-night-13)), rgb(var(--s-night-20)) 60%, rgb(var(--s-night-13))); color: var(--c-ink); }
-.hm-land { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hm-land { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .4s ease-out; }
+.hm-land.is-on { opacity: 1; }
+img.hm-land { pointer-events: none; }
 .hm-top { position: absolute; inset: calc(var(--safe-t, env(safe-area-inset-top, 0px)) + 18px) 0 auto; pointer-events: none; }
 .hm-title { margin: 0; font: 700 clamp(27px, 8vw, 36px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; letter-spacing: .01em; color: rgb(var(--t-sand-96)); text-shadow: 0 1px 2px rgba(var(--g-black), .7), 0 2px 18px rgba(var(--g-black), .6); }
 .hm-low { position: absolute; inset: auto 0 0; display: grid; gap: 10px; padding: 0 0 calc(var(--safe-b, env(safe-area-inset-bottom, 0px)) + 14px); pointer-events: none; }
 .hm-low > * { pointer-events: auto; min-width: 0; }
-.hm-strip { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 26px; scroll-padding: 0 26px; touch-action: pan-x; }
-.hm-strip::-webkit-scrollbar { display: none; }
-.hm-strip[hidden] { display: none; }
-html:root body .hm-strip > .hm-card { flex: 0 0 100%; scroll-snap-align: start; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; border-radius: 16px; border-color: rgba(var(--l-gold), .55);
+.hm-strip { display: grid; overflow: hidden; padding: 4px 26px; touch-action: pan-y; }
+.hm-strip[hidden], .hm-acts[hidden] { display: none; }
+.hm-slot { grid-area: 1 / 1; min-width: 0; display: grid; will-change: transform; }
+html:root body .hm-slot > .hm-card { width: 100%; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; border-radius: 16px; border-color: rgba(var(--l-gold), .55);
   background: linear-gradient(rgba(var(--s-night-26), .93), rgba(var(--s-night-18), .95)); box-shadow: inset 0 1px 0 rgba(var(--l-sand-95), .22), 0 10px 26px rgba(var(--g-black), .5); transition: opacity .25s ease-out, transform .32s cubic-bezier(.34, 1.56, .64, 1); }
-html:root body .hm-strip > .hm-card.is-far { opacity: .62; }
+html:root body .hm-slot.is-far > .hm-card { opacity: .62; }
 .hm-card.is-down { transform: scale(.97); transition: transform .06s ease-out; }
 .hm-card .face { width: 54px; height: 54px; }
 .hm-card .pk-row-t { gap: 4px; }

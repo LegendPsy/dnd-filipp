@@ -4,6 +4,8 @@
 //   пока человек смотрит и не трогает, долина живёт 15 кадров в секунду; листает или тронул воду: сколько даёт экран;
 //   REST мс без касаний: ветер стихает, костёр догорает до углей, вода встаёт, и кадры не рисуются совсем;
 //   страница спрятана или закрыта окном (pause): не рисуется ничего.
+//
+// НЕДОСТРОЕННОГО НЕ ПОКАЗЫВАЕМ: пока долина строится, холст невидим; появляется он сразу готовым (onReady).
 import { sign } from '../live/star-sign.js';
 import { CLASS_STARS } from './class-stars.js';
 import { landOf, moonOf } from './land.js';
@@ -15,7 +17,7 @@ const rnd = (/** @type {number} */ a, /** @type {number} */ b) => a + Math.rando
 
 /**
  * @param {HTMLElement} box куда положить долину
- * @param {{heroes: string[], at?: number, reduce?: boolean, quick?: boolean}} o heroes — классы героев по порядку; at — кто в зените; quick — без восхода луны
+ * @param {{heroes: string[], at?: number, reduce?: boolean, hurry?: boolean, onStep?: (v: number) => void, onReady?: () => void}} o heroes — классы героев по порядку; at — кто в зените; hurry — экран ещё закрыт загрузкой, строить быстрее; onReady — готовая долина на экране (или её не будет)
  */
 export function skyOver(box, o) {
   const cv = document.createElement('canvas');
@@ -23,9 +25,10 @@ export function skyOver(box, o) {
   const L = landOf(cv);
   if (!L) return null;
   box.prepend(cv);
-  let heroes = o.heroes, at = o.at || 0, spin = at, W = 40, t = rnd(5, 60), last = 0, life = 1, gust = .3, touched = performance.now(), raf = 0, timer = 0, off = false, land = 0, wake = o.quick ? .7 : 0, nextStar = performance.now() + rnd(6000, 11000), shut = 0;
+  let heroes = o.heroes, at = o.at || 0, spin = at, W = 40, t = rnd(5, 60), last = 0, life = 1, gust = .3, touched = performance.now(), raf = 0, timer = 0, off = false, all = 0, shown = false, nextStar = performance.now() + rnd(6000, 11000), shut = 0;
   const moon = moonOf();
   /** @type {{x: number, z: number, t: number, a: number}[]} */ let rings = [];
+  /** @type {((b: Blob | null) => void) | null} */ let snap = null;
   /** @type {{x: number, y: number, vx: number, vy: number, t: number, ms: number, sink?: boolean} | null} */ let star = null;
   const stat = { frames: 0, ms: 0, built: 0, from: performance.now() };
 
@@ -34,7 +37,7 @@ export function skyOver(box, o) {
   /** @typedef {typeof slots[0]} Slot */
   /** Поставить героя на своё место на небе. @param {number} n @param {boolean} [birth] знак рисуется на глазах */
   const place = (n, birth) => {
-    const s = slots[((n % 2) + 2) % 2], cls = heroes[n] || '';
+    const s = slots[((n % 2) + 2) % 2], m = heroes.length, cls = m ? heroes[((n % m) + m) % m] : ''; // небо крутится по кругу, как карточки
     if (s.n === n && s.cls === cls && !birth) return;
     s.n = n; s.cls = cls; s.still = false; s.dim = 1; s.act = 0; s.next = performance.now() + rnd(3500, 6000);
     s.born = birth ? performance.now() : 0;
@@ -67,12 +70,14 @@ export function skyOver(box, o) {
   const frame = (/** @type {number} */ now) => {
     raf = 0;
     if (off) return;
-    if (L.dead) { cv.remove(); return; }
+    if (L.dead) { cv.remove(); o.onReady?.(); return; }
     if (!L.ready()) { raf = requestAnimationFrame(frame); return; }
+    if (L.left) {
+      const a = performance.now(); all = Math.max(all, L.left);
+      if (L.build(o.hurry && !stat.built ? 6 : 3)) stat.built = Math.round(now - stat.from);
+      stat.ms += performance.now() - a; o.onStep?.(1 - L.left / all); raf = requestAnimationFrame(frame); return;
+    }
     const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
-    if (L.left) { const a = performance.now(); if (L.build(o.quick ? 6 : 4)) stat.built = Math.round(now - stat.from); stat.ms += performance.now() - a; }
-    else land = Math.min(1, land + dt * 1.5);
-    if (land) wake = Math.min(1, wake + dt * .55);
     const idle = now - touched, want = idle < REST ? 1 : 0;
     life = want ? Math.min(1, life + dt * .9) : Math.max(0, life - dt * .16);
     const k = soft(life);
@@ -82,23 +87,25 @@ export function skyOver(box, o) {
     gust += (push * k * .85 - gust) * Math.min(1, dt * 1.1); W += dt * (.25 + 2.2 * gust) * k;
     // небо идёт за пальцем, а доворачивает с весом
     const gap = at - spin; spin += Math.abs(gap) < .0006 ? gap : gap * Math.min(1, dt * 13);
-    const near = Math.round(spin); for (const n of [near, spin > near ? near + 1 : near - 1]) if (n >= 0 && n < heroes.length) place(n);
+    const near = Math.round(spin); for (const n of [near, spin > near ? near + 1 : near - 1]) if (heroes.length > 1 || n === near) place(n);
     const fast = Math.abs(gap) > .0006;
     let busy = false;
     for (const s of slots) { if (s.n === near && !s.act && !s.born && s.z && now > s.next && life > .9 && !fast) { s.act = now; s.still = false; } busy = paint(s, now) || busy; s.dim = shut ? Math.max(0, 1 - (now - shut) / 380) : 1; }
     // падающая звезда, редко
-    if (!star && !shut && now > nextStar && life > .9 && land >= 1) { const d = Math.random() < .5 ? -1 : 1; star = { x: S.KP[0] - d * rnd(.1, .5), y: rnd(.6, .78), vx: d * rnd(.7, 1), vy: -rnd(.28, .5), t: now, ms: rnd(520, 800) }; nextStar = now + rnd(16000, 32000); }
+    if (!star && !shut && now > nextStar && life > .9) { const d = Math.random() < .5 ? -1 : 1; star = { x: S.KP[0] - d * rnd(.1, .5), y: rnd(.6, .78), vx: d * rnd(.7, 1), vy: -rnd(.28, .5), t: now, ms: rnd(520, 800) }; nextStar = now + rnd(16000, 32000); }
     let STAR = [0, 0, 0], STARV = [1, 0];
     if (star) { const u = (now - star.t) / star.ms; if (u >= 1) { if (star.sink) ring(L.hor + (L.wide ? .30 : .36) * L.foc, 1.7, innerWidth / 2 + star.x * L.foc); star = null; } else { const v = star.sink ? u * u : u; STAR = [star.x + star.vx * star.ms / 1000 * v, star.y + star.vy * star.ms / 1000 * v, star.sink ? .6 + .7 * u : Math.sin(Math.PI * Math.sqrt(u))]; STARV = [star.vx, star.vy]; } }
     rings = rings.filter((r) => now - r.t < 4200);
     const RING = new Float32Array(16); rings.slice(-4).forEach((r, i) => { const a = (now - r.t) / 1000; RING.set([r.x, r.z, a * 2.3, r.a * Math.exp(-a * .95) * Math.min(1, a * 6)], i * 4); });
     const a = performance.now();
-    L.draw({ t: t % 600, W, GUST: gust, WAKE: soft(wake), FIRE: (.16 + .84 * k) * soft(land * 1.4), SPIN: spin * STEP, KA: slots.map((s) => s.n * STEP), KI: slots.map((s) => (s.z ? s.dim * (s.born ? 1 : soft(wake * 1.5)) : 0)), KC0: rgb(slots[0].cls), KC1: rgb(slots[1].cls), ...S,
-      PHASE: moon, RING, STAR, STARV, LAND: soft(land), CLR: [S.KP[0], .75] });
+    L.draw({ t: t % 600, W, GUST: gust, WAKE: 1, FIRE: .16 + .84 * k, SPIN: spin * STEP, KA: slots.map((s) => s.n * STEP), KI: slots.map((s) => (s.z ? s.dim : 0)), KC0: rgb(slots[0].cls), KC1: rgb(slots[1].cls), ...S,
+      PHASE: moon, RING, STAR, STARV, LAND: 1, CLR: [S.KP[0], .75] });
     stat.ms += performance.now() - a; stat.frames++;
-    if (o.reduce && land >= 1 && wake >= 1 && !fast && !busy) return; // «Уменьшение движения»: стоит готовая картина
+    if (snap) { const f = snap; snap = null; cv.toBlob(f, 'image/jpeg', .86); }
+    if (!shown) { shown = true; cv.classList.add('is-on'); o.onReady?.(); }
+    if (o.reduce && !fast && !busy) return; // «Уменьшение движения»: стоит готовая картина
     if (!life && !fast && !busy && !rings.length) { last = 0; return; } // всё замерло: рисовать нечего
-    if (fast || star || rings.length || L.left || land < 1 || wake < 1 || (idle < 500)) raf = requestAnimationFrame(frame);
+    if (fast || star || rings.length || idle < 500) raf = requestAnimationFrame(frame);
     else timer = window.setTimeout(() => { raf = requestAnimationFrame(frame); }, (busy ? 33 : SLOW) - 6);
   };
   const go = () => { clearTimeout(timer); if (!raf && !off) raf = requestAnimationFrame(frame); };
@@ -116,7 +123,7 @@ export function skyOver(box, o) {
     drag = performance.now(); ring(e.clientY, .9, e.clientX);
   };
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', down);
-  const size = () => { L.size(innerWidth, innerHeight, devicePixelRatio || 1); S = spot(); land = 0; if (wake < .7 && o.quick) wake = .7; poke(); };
+  const size = () => { L.size(innerWidth, innerHeight, devicePixelRatio || 1); S = spot(); all = 0; shown = false; cv.classList.remove('is-on'); poke(); };
   let late = 0; const resize = () => { clearTimeout(late); late = window.setTimeout(size, 180); };
   const seen = () => { off = document.hidden; last = 0; if (off) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else poke(); };
   addEventListener('resize', resize); document.addEventListener('visibilitychange', seen);
@@ -133,6 +140,8 @@ export function skyOver(box, o) {
     back() { shut = 0; for (const s of slots) s.still = false; poke(); },
     /** Закрыли окном сверху. @param {boolean} v */
     pause(v) { off = v || document.hidden; last = 0; if (off) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else poke(); },
+    /** Готовый кадр картинкой, для снимка (still.js). @returns {Promise<Blob | null>} */
+    shot() { return new Promise((ok) => { if (off || !shown) { ok(null); return; } snap = ok; go(); }); },
     get asleep() { return !life; },
     /** Уснуть сейчас, не дожидаясь (показ и проверки). */
     doze() { touched = performance.now() - REST; },

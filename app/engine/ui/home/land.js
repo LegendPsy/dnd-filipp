@@ -14,6 +14,8 @@ import { HEAD, DEPTH, LIGHT, PINES, LIVE } from './land-src.js';
 
 const TAIL = '\nvoid main(){vec2 p=gl_FragCoord.xy/Q;p.y=R.y-p.y;gl_FragColor=look(p);}';
 const STRIPS = 10;
+/** Метка этой долины: поменялись программы, прежние снимки (still.js) не подходят. */
+export const LOOK = [...HEAD + DEPTH + LIGHT + PINES + LIVE].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7).toString(36);
 /** Костёр: где стоит на мысу. */
 const CAMP = { tall: [-3.7, .66, 21], wide: [-11, .66, 23] };
 
