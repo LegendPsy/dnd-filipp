@@ -12,6 +12,7 @@ import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
+import { savedLook, wearLook } from './skin.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
@@ -115,6 +116,8 @@ export async function openSheet(root, id, party) {
     return sheet;
   }
 
+  // вид, который игрок собрал этому герою («Оформление»): лист открывается уже в нём
+  await wearLook(savedLook(s.id));
   if (s.mode === null && !s.readonly) {
     root.replaceChildren();
     root.classList.add('is-sheet');

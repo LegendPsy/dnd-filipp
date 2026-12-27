@@ -1,0 +1,111 @@
+// «ОФОРМЛЕНИЕ» («Настройки»): игрок собирает вид из частей разных скинов (Алексей 2026-12-27).
+//  — выбранное сразу надето на весь лист, а не только на образец, и переживает перезагрузку;
+//  — части не мешают друг другу: сменили сердце, щит остался прежним;
+//  — нажимаемое не меньше 44, слова целые; назад ведёт туда, откуда пришли.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { launch, waitReady, watchErrors } from '../helpers/browser.js';
+import { startServer } from '../helpers/server.js';
+import { PHONES } from '../helpers/phones.js';
+import { LOOK_PARTS } from '../../engine/ui/skin.js';
+
+/** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
+/** @type {import('playwright').Browser} */ let browser;
+before(async () => { [server, browser] = await Promise.all([startServer(), launch()]); });
+after(async () => { await browser?.close(); await server?.close(); });
+
+/** @param {any} options */
+async function open(options) {
+  const ctx = await browser.newContext({ ...options, serviceWorkers: 'block' });
+  const page = await ctx.newPage(), errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await waitReady(page);
+  return { ctx, page, errors };
+}
+/** @param {import('playwright').Page} page */
+async function toDress(page) {
+  await page.click('.hero-top .ft-gear');
+  await page.click('.lr-door[data-door="dress"]');
+  await page.waitForSelector('.dr-opt');
+  await page.waitForTimeout(500); // окно доехало
+}
+/** @param {import('playwright').Page} page @param {string} part @param {string} v */
+async function pick(page, part, v) {
+  await page.click(`.dr-cat[data-part="${part}"]`);
+  await page.click(`.dr-opt[data-v="${v}"]`);
+  await page.waitForSelector(`.dr-opt[data-v="${v}"].is-on`);
+}
+/** Что надето на лист: классы частей. @param {import('playwright').Page} page */
+const worn = (page) => page.evaluate(() => [...(document.querySelector('.sheet')?.classList || [])].filter((c) => c.startsWith('lk-')).sort());
+
+test('каждая часть надевается на лист сама по себе и помнится после перезагрузки', async () => {
+  const { ctx, page, errors } = await open(PHONES[1].options);
+  await toDress(page);
+  assert.deepEqual(await worn(page), [], 'сначала «Огранка»');
+  /** @type {Record<string, string>} */
+  const mix = { shield: 'cleric', heart: 'warlock', tiles: 'druid', sheet: 'wizard', metal: 'barbarian', grain: 'ranger', sign: 'bard', title: 'monk', num: 'rogue', slot: 'paladin', main: 'sorcerer' };
+  assert.deepEqual(Object.keys(mix), [...LOOK_PARTS]);
+  const need = [];
+  for (const [p, v] of Object.entries(mix)) {
+    await pick(page, p, v);
+    need.push(`lk-${p}-${v}`);
+    assert.deepEqual(await worn(page), [...need].sort(), `${p}: остальное не сдвинулось`);
+  }
+  // настоящий щит в шапке листа и страница под часами, а не только образец
+  assert.match(await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector('.sheet-pane .vit-ac'))).backgroundImage), /cleric\/img\/shield/);
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('lk-sheet-wizard')));
+  await page.click('.drawer.is-in:not(.is-behind) .drawer-up');
+  assert.match(await page.innerText('.lr-door[data-door="dress"]'), /собрано своё/);
+
+  await page.reload();
+  await waitReady(page);
+  assert.deepEqual(await worn(page), [...need].sort(), 'после перезагрузки тот же вид');
+  // готовый вид надевает всё сразу, «Огранка» снимает всё
+  await toDress(page);
+  await pick(page, 'all', 'bard');
+  assert.deepEqual(await worn(page), LOOK_PARTS.map((p) => `lk-${p}-bard`).sort());
+  await pick(page, 'all', 'cut');
+  assert.deepEqual(await worn(page), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('быстро нажали два варианта подряд: надет последний', async () => {
+  const { ctx, page, errors } = await open(PHONES[1].options);
+  await toDress(page);
+  await page.evaluate(() => { for (const v of ['bard', 'monk', 'druid']) /** @type {HTMLElement} */ (document.querySelector(`.dr-opt[data-v="${v}"]`)).click(); });
+  await page.waitForSelector('.dr-opt[data-v="druid"].is-on');
+  await page.waitForTimeout(600);
+  assert.deepEqual(await worn(page), LOOK_PARTS.map((p) => `lk-${p}-druid`).sort());
+  assert.equal(await page.locator('.dr-opt.is-on').count(), 1);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+for (const ph of PHONES) {
+  test(`разделы и варианты помещаются: ${ph.name}`, async () => {
+    const { ctx, page, errors } = await open(ph.options);
+    await toDress(page);
+    const parts = /** @type {string[]} */ (await page.locator('.dr-cat').evaluateAll((l) => l.map((b) => /** @type {HTMLElement} */ (b).dataset.part)));
+    for (const p of parts) {
+      await page.click(`.dr-cat[data-part="${p}"]`);
+      const bad = await page.evaluate(() => {
+        /** @type {string[]} */ const out = [];
+        const win = /** @type {Element} */ (document.querySelector('.dr-body')).getBoundingClientRect();
+        for (const b of document.querySelectorAll('.dr-cat, .dr-opt')) {
+          const r = b.getBoundingClientRect(), t = /** @type {HTMLElement} */ (b.querySelector('.dr-cat-n, .dr-opt-n')), say = t.textContent || '';
+          if (r.height < 44 || r.width < 44) out.push(`${say}: ${Math.round(r.width)}×${Math.round(r.height)}`);
+          if (r.left < win.left - 1 || r.right > win.right + 1) out.push(`${say}: вышла за окно`);
+          if (t.getBoundingClientRect().width > r.width || b.scrollWidth > b.clientWidth + 1) out.push(`${say}: слово не вошло`);
+          if (parseFloat(getComputedStyle(t).fontSize) < 11) out.push(`${say}: мелко`);
+        }
+        const list = /** @type {Element} */ (document.querySelector('.dr-list'));
+        if (list.clientHeight < 130) out.push(`вариантов видно на ${list.clientHeight} точек`);
+        return out;
+      });
+      assert.deepEqual(bad, [], p);
+    }
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

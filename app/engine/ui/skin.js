@@ -2,7 +2,13 @@
 // engine/ui/cover.css по классу skin-on, поэтому облик не двигает и не ломает окна.
 // Базовый облик один, «Огранка» (Алексей 2026-12-26: «огранка это будет базовый»). На нём стоят скины классов
 // (Алексей 2026-12-26: «Сделай такие скины для каждого класса»): в их файлах только то, что отличается от «Огранки».
-// Скин грузится, только когда его надели: один файл и свои картинки. Как сделать ещё один: skins/README.md.
+//
+// СКИН РАЗЛОЖЕН НА ЧАСТИ (Алексей 2026-12-27: «игрок сам себе создаст интерфейс из вариантов скинов, то есть сам выберет
+// какой будет щит кд… сердечко, цвет, шрифт, плитки, материал»). В файле скина у каждой части свой класс:
+// .lk-shield-wizard, .lk-heart-wizard… Надеть щит волшебника и сердце жреца значит поставить листу два этих класса.
+// Часть «Огранки» классом не ставится: это то, что лежит под всеми.
+// Файл скина грузится, только когда из него что-то взяли. Как сделать ещё один: skins/README.md.
+// Окно, где части выбирают, — dress.js («Настройки» → «Оформление»).
 
 import { warmPics } from '../body/gl/pics.js';
 
@@ -12,42 +18,109 @@ export const SKINS = /** @type {const} */ (['cut']);
 /** Скины классов: имя = имя класса в ядре. */
 export const CLASS_SKINS = /** @type {const} */ (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer']);
 
-/** Какой скин класса надет; пусто — «Огранка». */
-let worn = '';
-
-/** Классы облика для корня окна. */
-export function skinClass() { return 'skin-on skin-cut' + (worn ? ` skin-${worn}` : ''); }
-
-/** Какой скин надет сейчас. */
-export const skinNow = () => worn;
+/** Из чего складывается вид. Каждое имя облика принадлежит ровно одной части (держит skin-clean.test.js). */
+export const LOOK_PARTS = /** @type {const} */ (['shield', 'heart', 'tiles', 'sheet', 'metal', 'grain', 'sign', 'title', 'num', 'slot', 'main']);
 
 /**
- * Надеть скин класса (пусто или незнакомое имя — снять, останется «Огранка»). Ждёт, пока придут файл скина и его картинки,
- * и меняет обложку сразу на всём: на странице целиком (полоса под часами телефона) и на каждом открытом окне.
- * @param {string} [name]
+ * Собранный вид: у каждой части имя скина, из которого она взята ('cut' — «Огранка»).
+ * @typedef {Record<typeof LOOK_PARTS[number], string>} Look
  */
-export async function wearSkin(name = '') {
-  const next = /** @type {readonly string[]} */ (CLASS_SKINS).includes(name) ? name : '';
+
+/** Чужое или незнакомое имя скина — это «Огранка». @param {unknown} v */
+const clean = (v) => (/** @type {readonly unknown[]} */ (CLASS_SKINS).includes(v) ? String(v) : SKINS[0]);
+
+/** Вид целиком из одного скина. @param {string} [name] @returns {Look} */
+export const wholeLook = (name = '') => /** @type {Look} */ (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(name)])));
+
+/** Вид из чего угодно: чего нет, то от «Огранки». @param {any} v @returns {Look} */
+export const cleanLook = (v) => /** @type {Look} */ (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(v?.[p])])));
+
+/** Из одного ли скина весь вид: его имя, а если собран из разных — пусто. @param {Look} look */
+export const wholeOf = (look) => (LOOK_PARTS.every((p) => look[p] === look.shield) ? look.shield : '');
+
+/** Что надето сейчас. @type {Look} */
+let worn = wholeLook();
+
+/** Классы частей. @param {Look} look */
+const partClasses = (look) => LOOK_PARTS.filter((p) => look[p] !== SKINS[0]).map((p) => `lk-${p}-${look[p]}`);
+
+/**
+ * Обложка для одной детали: она рисуется в этом виде, даже если на листе надет другой (образцы в «Оформлении»).
+ * @param {Look} look
+ */
+export const coverClass = (look) => ['skin-cut', ...partClasses(look)].join(' ');
+
+/** Классы облика для корня окна. */
+export function skinClass() { return 'skin-on ' + coverClass(worn); }
+
+/** Какой вид надет сейчас. */
+export const lookNow = () => ({ ...worn });
+
+/** Подключить файлы скинов, если их ещё нет. @param {Iterable<string>} names */
+export async function loadSkins(names) {
   const all = /** @type {HTMLLinkElement[]} */ ([...document.querySelectorAll('link[href*="/cut/skin.css"], link[data-skin]')]);
-  if (next && !all.some((l) => l.dataset.skin === next)) {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    l.href = new URL(`../${next}/skin.css`, all[0]?.href || document.baseURI).href;
-    l.dataset.skin = next;
-    await new Promise((done) => { l.onload = l.onerror = done; document.head.append(l); });
-    // картинки заранее, чтобы скин наделся целиком, а не по кускам; дольше трёх секунд не ждём
-    await Promise.race([warmPics(), new Promise((r) => { setTimeout(r, 3000); })]);
+  await Promise.all([...new Set(names)].filter((n) => n !== SKINS[0]).map((n) => {
+    const l = all.find((x) => x.dataset.skin === n) || document.createElement('link');
+    if (l.isConnected && l.dataset.ready) return null;
+    const done = new Promise((ok) => { l.addEventListener('load', ok); l.addEventListener('error', ok); });
+    if (!l.isConnected) {
+      l.rel = 'stylesheet';
+      l.href = new URL(`../${n}/skin.css`, all[0]?.href || document.baseURI).href;
+      l.dataset.skin = n;
+      document.head.append(l);
+    }
+    return done.then(() => { l.dataset.ready = '1'; });
+  }));
+}
+
+/** Какой вид просили последним: пока грузился один, могли нажать другой. */
+let asked = 0;
+
+/**
+ * Надеть вид. Ждёт, пока придут файлы скинов и их картинки, и меняет обложку сразу на всём: на странице целиком
+ * (полоса под часами телефона) и на каждом открытом окне.
+ * @param {any} look
+ */
+export async function wearLook(look) {
+  const next = cleanLook(look), turn = ++asked, names = Object.values(next);
+  if (names.some((n) => n !== SKINS[0])) {
+    await loadSkins(names);
+    // картинки заранее, чтобы вид наделся целиком, а не по кускам; дольше трёх секунд не ждём
+    await Promise.race([warmPics(coverClass(next)), new Promise((r) => { setTimeout(r, 3000); })]);
   }
-  const was = worn;
+  if (turn !== asked) return;
+  const off = partClasses(worn), on = partClasses(next);
   worn = next;
   for (const e of [document.documentElement, ...document.querySelectorAll('.skin-on')]) {
-    if (was) e.classList.remove(`skin-${was}`);
-    if (next) e.classList.add(`skin-${next}`);
+    e.classList.remove(...off);
+    e.classList.add(...on);
   }
   // полосу под часами Safari и Chrome красят по этой записи страницы, а не по стилям
   const bar = /** @type {HTMLMetaElement | null} */ (document.querySelector('meta[name="theme-color"]'));
   if (bar) {
     bar.dataset.own ??= bar.content; // краска самой страницы: вернётся вместе с «Огранкой»
-    bar.content = (next && getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim()) || bar.dataset.own;
+    bar.content = (next.sheet !== SKINS[0] && getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim()) || bar.dataset.own;
   }
+}
+
+/** Надеть скин класса целиком (пусто или незнакомое имя — останется «Огранка»). @param {string} [name] */
+export const wearSkin = (name = '') => wearLook(wholeLook(name));
+
+// ── что собрал игрок ──
+// Помнит это устройство, у каждого героя своё: волшебник и жрец на одном телефоне выглядят по-разному.
+
+/** @param {string} id */
+const key = (id) => `app-dress:${id}`;
+
+/** Вид этого героя; ещё не выбирали — «Огранка». @param {string} [id] @returns {Look} */
+export function savedLook(id = '') {
+  try { return cleanLook(JSON.parse(globalThis.localStorage?.getItem(key(id)) || 'null')); } catch { return wholeLook(); }
+}
+
+/** Запомнить вид героя на устройстве. @param {string} id @param {Look} look */
+export function saveLook(id, look) {
+  try {
+    if (wholeOf(look) === SKINS[0]) globalThis.localStorage?.removeItem(key(id));
+    else globalThis.localStorage?.setItem(key(id), JSON.stringify(look));
+  } catch { /* хранилище закрыто: вид живёт, пока открыт лист */ }
 }
