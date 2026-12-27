@@ -19,6 +19,7 @@ import { deedBtn } from './buttons.js';
 import { signed } from './words.js';
 import { ABILITIES, ABILITY_NAMES, CLASS_IDS } from '../format/dict.js';
 import { heroTop } from './tabs/top.js';
+import { warmPics } from '../body/gl/pics.js';
 import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, wearLook, wholeLook, wholeOf } from './skin.js';
 
 /** Имя скина словами. @param {string} v */
@@ -161,15 +162,32 @@ export function dressSheet(ctx, after = () => {}) {
       const pick = async (/** @type {string} */ v) => {
         look = part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v };
         for (const b of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.dr-opt'))) setPicked(b, isOn(b.dataset.v || ''));
+        const mine = look;
+        if (!(await wearLook(mine, true))) {
+          // скина ещё нет на телефоне, а интернета нет: остаётся прежний вид, строка сверху говорит, что сделать
+          look = lookNow();
+          fill();
+          return;
+        }
+        if (mine !== look) return;
         saveLook(heroId(ctx), look);
-        await wearLook(look);
+        if (away.isConnected) fill();
         // буквы сменились: имена на листе подгоняются под своё место заново (parts.js fitLabels)
         dispatchEvent(new Event('resize'));
         after();
       };
+      const away = el('p', 'set-say dr-away', 'Бледные ещё не на телефоне. Включите интернет и нажмите на нужный.');
+      /** Пришёл ли вариант на телефон: нет — он бледный. @param {HTMLElement} b @param {string} v */
+      const check = async (b, v) => {
+        const parts = part.id === 'all' ? ['shield', 'heart', 'tiles'] : [part.id];
+        const own = { ...wholeLook(), ...Object.fromEntries(parts.map((p) => [p, v])) };
+        if (await loadSkins([v]) && await warmPics(coverClass(own)) || !b.isConnected) return;
+        b.classList.add('is-away');
+        if (!away.isConnected) list.querySelector('.dr-grid')?.before(away);
+      };
       const fill = () => {
         for (const b of tabs) setPicked(b, b.dataset.part === part.id);
-        const grid = el('div', 'dr-grid');
+        const grid = el('div', 'dr-grid'), opts = /** @type {[HTMLElement, string][]} */ ([]);
         grid.dataset.stay = '';
         grid.style.setProperty('--n', String(part.cols));
         grid.append(...(part.vals || ALL).map((v) => {
@@ -180,11 +198,13 @@ export function dressSheet(ctx, after = () => {}) {
           b.append(pic, el('span', 'dr-opt-n', (part.name || nameOfSkin)(v)));
           b.dataset.v = v;
           setPicked(b, isOn(v));
+          if (v !== 'cut') opts.push([b, v]);
           return b;
         }));
         list.replaceChildren(partHead(part.t, { s: true }), el('p', 'set-say', part.s), grid);
         list.scrollTop = 0;
         edgeFade(list);
+        for (const [b, v] of opts) check(b, v);
       };
       top.append(demo(ctx), cats);
       box.append(top, list);

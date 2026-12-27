@@ -56,21 +56,27 @@ export function skinClass() { return 'skin-on ' + coverClass(worn); }
 /** Какой вид надет сейчас. */
 export const lookNow = () => ({ ...worn });
 
-/** Подключить файлы скинов, если их ещё нет. @param {Iterable<string>} names */
+/**
+ * Подключить файлы скинов, если их ещё нет.
+ * @param {Iterable<string>} names
+ * @returns {Promise<boolean>} все ли пришли
+ */
 export async function loadSkins(names) {
   const all = /** @type {HTMLLinkElement[]} */ ([...document.querySelectorAll('link[href*="/cut/skin.css"], link[data-skin]')]);
-  await Promise.all([...new Set(names)].filter((n) => n !== SKINS[0]).map((n) => {
+  const came = await Promise.all([...new Set(names)].filter((n) => n !== SKINS[0]).map((n) => {
     const l = all.find((x) => x.dataset.skin === n) || document.createElement('link');
-    if (l.isConnected && l.dataset.ready) return null;
-    const done = new Promise((ok) => { l.addEventListener('load', ok); l.addEventListener('error', ok); });
+    if (l.isConnected && l.dataset.ready) return true;
+    const done = new Promise((ok) => { l.addEventListener('load', () => ok(true)); l.addEventListener('error', () => ok(false)); });
     if (!l.isConnected) {
       l.rel = 'stylesheet';
       l.href = new URL(`../${n}/skin.css`, all[0]?.href || document.baseURI).href;
       l.dataset.skin = n;
       document.head.append(l);
     }
-    return done.then(() => { l.dataset.ready = '1'; });
+    // не пришёл (нет интернета): убрать, чтобы в следующий раз попросить снова
+    return done.then((ok) => { if (ok) l.dataset.ready = '1'; else l.remove(); return ok; });
   }));
+  return came.every(Boolean);
 }
 
 /** Какой вид просили последним: пока грузился один, могли нажать другой. */
@@ -80,15 +86,18 @@ let asked = 0;
  * Надеть вид. Ждёт, пока придут файлы скинов и их картинки, и меняет обложку сразу на всём: на странице целиком
  * (полоса под часами телефона) и на каждом открытом окне.
  * @param {any} look
+ * @param {boolean} [must] только целиком: не хватило файла (нет интернета) — остаётся прежний вид
+ * @returns {Promise<boolean>} надет ли
  */
-export async function wearLook(look) {
+export async function wearLook(look, must = false) {
   const next = cleanLook(look), turn = ++asked, names = Object.values(next);
   if (names.some((n) => n !== SKINS[0])) {
-    await loadSkins(names);
-    // картинки заранее, чтобы вид наделся целиком, а не по кускам; дольше трёх секунд не ждём
-    await Promise.race([warmPics(coverClass(next)), new Promise((r) => { setTimeout(r, 3000); })]);
+    // картинки заранее, чтобы вид наделся целиком, а не по кускам; дольше трёх секунд не ждём: остальное ляжет само
+    const come = loadSkins(names).then(async (ok) => await warmPics(coverClass(next)) && ok);
+    const ok = await Promise.race([come, new Promise((r) => { setTimeout(r, 3000, true); })]);
+    if (must && !ok && turn === asked) return false;
   }
-  if (turn !== asked) return;
+  if (turn !== asked) return true;
   const off = partClasses(worn), on = partClasses(next);
   worn = next;
   for (const e of [document.documentElement, ...document.querySelectorAll('.skin-on')]) {
@@ -101,6 +110,7 @@ export async function wearLook(look) {
     bar.dataset.own ??= bar.content; // краска самой страницы: вернётся вместе с «Огранкой»
     bar.content = (next.sheet !== SKINS[0] && getComputedStyle(document.documentElement).getPropertyValue('--c-bg').trim()) || bar.dataset.own;
   }
+  return true;
 }
 
 /** Надеть скин класса целиком (пусто или незнакомое имя — останется «Огранка»). @param {string} [name] */

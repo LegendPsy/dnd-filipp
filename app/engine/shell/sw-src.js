@@ -9,11 +9,13 @@
 //    чтобы ничего не менялось посреди игры. Если же открыта только главная (нет героя ?h= и создания ?make=),
 //    новая версия включается сразу и главная сама перезагружается: старая копия не висит на экране
 //    (так было у Алексея 2026-12-12: старая сборка без кнопок, а новая лежала и ждала).
+//    Скины из списка LATER заранее не качаются: их файлы приходят, когда скин надели или рассматривают в «Оформлении»,
+//    и с этого мига лежат на телефоне. Новая версия обновляет вместе со всеми те из них, что на телефоне уже есть.
 // 3. Включение: удаляет только СВОИ старые хранилища (имена начинаются с «app-»).
 // 4. Открытие: файлы отдаются с телефона. Стенд (stand/) берётся «сначала из сети»,
 //    чтобы на проверке было видно самое свежее.
 //
-// VERSION и FILES дописывает сверху tools/stamp.js.
+// VERSION, FILES и LATER дописывает сверху tools/stamp.js.
 
 /** @type {ServiceWorkerGlobalScope} */
 const sw = /** @type {any} */ (self);
@@ -94,13 +96,13 @@ sw.addEventListener('fetch', (event) => {
 });
 
 /**
- * Скачивает всю версию целиком.
+ * Скачивает всю версию целиком: общие файлы и те скины, что на этом телефоне уже есть.
  */
 async function precache() {
   // Начинаем с чистого хранилища: прошлую неудачную попытку не доверяем.
   await caches.delete(CACHE);
   const cache = await caches.open(CACHE);
-  const paths = Object.keys(FILES);
+  const paths = [...Object.keys(FILES), ...(await ownLater())];
   const BATCH = 8;
   try {
     for (let i = 0; i < paths.length; i += BATCH) {
@@ -116,12 +118,22 @@ async function precache() {
   }
 }
 
+/** Файлы скинов, которые лежат в прежней версии на телефоне: игрок их надевал. */
+async function ownLater() {
+  /** @type {Set<string>} */ const own = new Set();
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(PREFIX) || name === CACHE) continue;
+    for (const r of await (await caches.open(name)).keys()) own.add(r.url.slice(SCOPE.length));
+  }
+  return Object.keys(LATER).filter((p) => own.has(p));
+}
+
 /**
  * @param {Cache} cache
  * @param {string} path
  */
 async function fetchOne(cache, path) {
-  const want = FILES[path];
+  const want = FILES[path] || LATER[path];
   const url = SCOPE + path;
   const old = await findOld(url, want);
   if (old) {
@@ -175,6 +187,12 @@ async function answer(event) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(SCOPE + path);
   if (hit) return hit;
+  // Файл скина понадобился впервые: берём из сети и оставляем на телефоне. Не вышло (сервер уже новее, нет места) —
+  // ниже он придёт прямо из сети, просто не запомнится.
+  if (LATER[path]) {
+    const got = await fetchOne(cache, path).then(() => cache.match(SCOPE + path)).catch(() => null);
+    if (got) return got;
+  }
   // Неизвестный адрес внутри приложения при открытии страницы → главная приложения.
   if (req.mode === 'navigate') {
     const home = await cache.match(SCOPE + 'index.html');

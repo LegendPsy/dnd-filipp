@@ -118,3 +118,23 @@ for (const ph of PHONES) {
     await ctx.close();
   });
 }
+
+test('без интернета: чего нет на телефоне, то бледное, вид не ломается; интернет вернулся — надевается', async () => {
+  const { ctx, page } = await open(PHONES[0].options);
+  // на телефоне есть всё, кроме волшебника
+  await ctx.route(/skins\/wizard\//, (r) => r.abort());
+  await toDress(page);
+  await page.waitForSelector('.dr-opt[data-v="wizard"].is-away');
+  assert.equal(await page.locator('.dr-opt.is-away').count(), 1);
+  await pick(page, 'shield', 'cleric');
+  await page.click('.dr-opt[data-v="wizard"]');
+  await page.waitForSelector('.dr-opt[data-v="cleric"].is-on');
+  assert.deepEqual(await worn(page), ['lk-shield-cleric'], 'остался прежний щит');
+  assert.match(await page.innerText('.dr-away'), /Включите интернет/);
+  assert.ok(await page.evaluate(() => { const r = /** @type {Element} */ (document.querySelector('.dr-away')).getBoundingClientRect(), l = /** @type {Element} */ (document.querySelector('.dr-list')).getBoundingClientRect(); return r.top >= l.top && r.bottom <= l.bottom; }), 'подсказка на виду');
+  await ctx.unroute(/skins\/wizard\//);
+  await page.click('.dr-opt[data-v="wizard"]');
+  await page.waitForFunction(() => document.documentElement.classList.contains('lk-shield-wizard'));
+  await page.waitForFunction(() => !document.querySelector('.is-away, .dr-away'));
+  await ctx.close();
+});

@@ -52,6 +52,9 @@ html:root body .dr-opt {
   border: 1px solid transparent; border-radius: 12px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink-soft);
 }
 html:root body .dr-opt.is-on { border-color: var(--c-accent); background: var(--m-card-on); color: var(--c-ink); }
+/* скина ещё нет на телефоне, а интернета нет (dress.js check) */
+.dr-opt.is-away .dr-p { opacity: .22; }
+.dr-away { color: var(--c-ink); }
 .dr-opt-n { font: 500 12.5px/1.15 var(--f-text); text-align: center; overflow-wrap: anywhere; }
 
 /* ── картинки частей ── */
