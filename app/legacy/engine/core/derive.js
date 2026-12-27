@@ -131,7 +131,7 @@ export function derive(hero, rulesIn, opt = {}) {
         return near ? (x.rec.acts || []).filter((a) => near.includes(a.id)) : [];
     };
     const onSelf = (rec, a) => {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c, _d, _e, _f;
         if (((_a = a === null || a === void 0 ? void 0 : a.opts) === null || _a === void 0 ? void 0 : _a.self) === true)
             return true;
         if (((_b = a === null || a === void 0 ? void 0 : a.opts) === null || _b === void 0 ? void 0 : _b.self) === false)
@@ -140,7 +140,9 @@ export function derive(hero, rulesIn, opt = {}) {
             return false;
         if (((_c = rec.eff) === null || _c === void 0 ? void 0 : _c.foe) || ((_d = rec.eff) === null || _d === void 0 ? void 0 : _d.caster))
             return true;
-        if (rec.range === 'self' || ((_e = rec.tgt) === null || _e === void 0 ? void 0 : _e.self) === 'only')
+        if ((_e = rec.eff) === null || _e === void 0 ? void 0 : _e.them)
+            return false;
+        if (rec.range === 'self' || ((_f = rec.tgt) === null || _f === void 0 ? void 0 : _f.self) === 'only')
             return true;
         return !(rec.tgt || rec.area || rec.save || rec.atk);
     };

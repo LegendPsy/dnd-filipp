@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/store/party-sync.js
 import { makeRetry } from './retry.js';
-import { PARTY_KEY } from './party.js';
+import { PARTY_KEY, LOST_KEY } from './party.js';
 export const CARD_MS = 400;
 export const GAP_MS = 400;
 export const RING_MS = 120;
@@ -15,6 +15,7 @@ export function makePartySync(o) {
     const clearTimer = (_b = o.clearTimer) !== null && _b !== void 0 ? _b : ((t) => clearTimeout(t));
     const now = (_c = o.now) !== null && _c !== void 0 ? _c : (() => Date.now());
     let party;
+    let lost = null;
     let at = 0;
     let last = 0;
     const have = () => party;
@@ -35,12 +36,14 @@ export function makePartySync(o) {
             party = was.party;
             at = was.at || 0;
         }
+        lost = JSON.parse((kv === null || kv === void 0 ? void 0 : kv.getItem(LOST_KEY(hero))) || 'null');
     }
     catch (_e) { }
-    function keep(p) {
+    function keep(p, own = false) {
         var _a, _b;
         if ((party === null || party === void 0 ? void 0 : party.code) !== (p === null || p === void 0 ? void 0 : p.code))
             heard = 0;
+        lost = p || own ? null : party ? { name: party.name, code: party.code } : lost;
         party = p;
         at = last = now();
         if (!off)
@@ -50,6 +53,10 @@ export function makePartySync(o) {
                 kv === null || kv === void 0 ? void 0 : kv.setItem(PARTY_KEY(hero), JSON.stringify({ party: p, at }));
             else
                 kv === null || kv === void 0 ? void 0 : kv.removeItem(PARTY_KEY(hero));
+            if (lost)
+                kv === null || kv === void 0 ? void 0 : kv.setItem(LOST_KEY(hero), JSON.stringify(lost));
+            else
+                kv === null || kv === void 0 ? void 0 : kv.removeItem(LOST_KEY(hero));
         }
         catch (_c) { }
         (_b = o.kept) === null || _b === void 0 ? void 0 : _b.call(o, p, at);
@@ -185,8 +192,9 @@ export function makePartySync(o) {
     return {
         get party() { return party; },
         get at() { return at; },
+        get lost() { return lost; },
         take,
-        forget: () => keep(null),
+        forget: () => keep(null, true),
         ask,
         touch() {
             if (running)

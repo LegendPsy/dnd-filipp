@@ -6,7 +6,7 @@ import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
-import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, moveAnchor, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
@@ -92,6 +92,33 @@ export function createDrawer(host) {
     layer.addEventListener('click', () => { tapped = { page: top(), hero: owner === null || owner === void 0 ? void 0 : owner.hero, at: Date.now() }; }, true);
     const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === (owner === null || owner === void 0 ? void 0 : owner.hero) && Date.now() - tapped.at < STEP_MS;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+    let wideWas = innerWidth, highWas = innerHeight;
+    const again = () => {
+        if (!open)
+            return;
+        moveAnchor(layer, card);
+        for (const p of pages)
+            if (p.place)
+                p.place = { full: p.place.full, side: '', top: NaN };
+        layout();
+    };
+    addEventListener('resize', () => {
+        var _a;
+        const same = wideWas === innerWidth;
+        if (same && highWas === innerHeight)
+            return;
+        wideWas = innerWidth;
+        highWas = innerHeight;
+        if (!open || !layer.isConnected)
+            return;
+        if (same && layer.contains(document.activeElement) && ((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.matches('input, textarea'))) {
+            layout();
+            return;
+        }
+        again();
+        for (const ms of [60, 320])
+            setTimeout(again, ms);
+    });
     layer.addEventListener('place', () => layout());
     const mkPage = () => {
         const sec = document.createElement('section');
@@ -311,6 +338,7 @@ export function createDrawer(host) {
         litTile(null);
         open = false;
         layer.classList.remove('is-open');
+        const gone = pages.map((p) => { var _a; return (_a = p.spec) === null || _a === void 0 ? void 0 : _a.gone; }).filter(Boolean);
         for (const p of pages)
             drop(p);
         pages.length = 0;
@@ -319,6 +347,8 @@ export function createDrawer(host) {
             layer.hidden = true;
             clearSpot(layer);
         } }, LEAVE_MS + 80);
+        for (const f of gone)
+            f === null || f === void 0 ? void 0 : f();
     }
     dim.addEventListener('click', hide);
     const freshen = (p) => {

@@ -12,6 +12,7 @@ import { sureAsk } from './ask-box.js';
 import { actsOf } from './drawer.js';
 import { dressFacts } from './cards.js';
 import { can } from './live/kit.js';
+import { hidden } from './covers.js';
 import { SCENES, mateRow } from './live/mates.js';
 import { CONDITIONS } from '../format/dict.js';
 import { seeOf, isHidden } from '../core/see.js';
@@ -28,12 +29,15 @@ export function since(at) {
     return today ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 }
 const isDown = (c) => !!c.hp && c.hp[1] > 0 && c.hp[0] <= 0;
+const bodyHp = (c) => c.fhp || c.hp;
 function kindOf(a, b) {
-    const same = a.hp && b.hp && a.form === b.form && a.hp[1] === b.hp[1];
-    if (same && b.hp[0] < a.hp[0])
-        return 'hurt';
-    if (same && b.hp[0] > a.hp[0])
-        return 'heal';
+    const x = bodyHp(a), y = bodyHp(b);
+    if (x && y && a.form === b.form && !a.fhp === !b.fhp && x[1] === y[1]) {
+        if (y[0] < x[0])
+            return 'hurt';
+        if (y[0] > x[0])
+            return 'heal';
+    }
     if (a.hp && b.hp && (b.cond || []).includes(CONDITIONS.poisoned) && !(a.cond || []).includes(CONDITIONS.poisoned))
         return 'sick';
     return '';
@@ -45,11 +49,14 @@ export function mountMates(o) {
     const keyOf = (m) => { var _a, _b; return (_a = m.seat) !== null && _a !== void 0 ? _a : `i${(_b = o.party()) === null || _b === void 0 ? void 0 : _b.members.indexOf(m)}`; };
     const others = () => { var _a; return (((_a = o.party()) === null || _a === void 0 ? void 0 : _a.members) || []).filter((m) => !m.me); };
     const mate = (key) => others().find((m) => keyOf(m) === key);
-    function hpLine([cur, max, temp]) {
+    function hpLine(c) {
+        const [cur, max, temp] = (bodyHp(c));
         const box = el('div', 'party-hp'), fill = el('i', 'party-hp-f'), v = el('div', 'party-hp-v');
         fill.style.width = `${max ? Math.max(0, Math.min(1, cur / max)) * 100 : 0}%`;
         box.append(fill);
         v.append(el('b', '', String(cur)), el('small', '', ` из ${max}${temp ? `, временные ${temp}` : ''}`));
+        if (c.fhp)
+            return [box, v, el('div', 'party-hp-v party-hp-own', `свои ${c.hp[0]} из ${c.hp[1]}`)];
         return [box, v];
     }
     function tagsOf(c, tap = true) {
@@ -91,7 +98,7 @@ export function mountMates(o) {
         const t = el('div', 'party-m-t');
         t.append(el('div', 'party-m-n', c.n || 'Герой'), el('div', 'party-m-s', who(c)));
         if (c.hp)
-            t.append(...hpLine(c.hp));
+            t.append(...hpLine(c));
         const tags = tagsOf(c, !!x.tap);
         if (tags)
             t.append(tags);
@@ -116,9 +123,10 @@ export function mountMates(o) {
     function draw(body) {
         const sec = el('section', 'party-sec party-team'), list = others(), keep = new Map(shown);
         shown.clear();
-        const wait = playing || next(keep);
-        for (const m of list)
-            shown.set(keyOf(m), (wait && keep.get(keyOf(m))) || m.card || {});
+        for (const m of list) {
+            const a = keep.get(keyOf(m)), b = m.card || {};
+            shown.set(keyOf(m), a && waits(a, b) ? a : b);
+        }
         if (list.length || o.readonly)
             sec.append(partHead('Соратники'));
         for (const m of list)
@@ -131,17 +139,15 @@ export function mountMates(o) {
         }
         body.append(sec);
     }
-    function next(was = shown) {
-        if (!can())
+    const waits = (a, b) => can() && !!SCENES[kindOf(a, b)];
+    function next() {
+        const all = others().filter((m) => { const a = shown.get(keyOf(m)); return a && waits(a, m.card || {}); });
+        const m = all.find((x) => open(keyOf(x))) || all[0];
+        if (!m)
             return null;
-        for (const m of others()) {
-            const key = keyOf(m), a = was.get(key), b = m.card || {}, kind = a ? kindOf(a, b) : '';
-            if (!SCENES[kind])
-                continue;
-            return { kind, seat: key, a: a.hp, b: b.hp, n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
-                turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down }) };
-        }
-        return null;
+        const key = keyOf(m), a = shown.get(key), b = m.card || {}, kind = kindOf(a, b);
+        return { kind, seat: key, a: bodyHp(a), b: bodyHp(b), n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
+            turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down, ...(b.fhp ? { fhp: b.fhp } : {}) }) };
     }
     function put(key, part) {
         var _a;
@@ -150,11 +156,7 @@ export function mountMates(o) {
         if (m)
             (_a = mateRow(app, key)) === null || _a === void 0 ? void 0 : _a.replaceWith(mateEl(m));
     }
-    const clear = () => {
-        var _a;
-        return !!((_a = app.querySelector('.party-tab')) === null || _a === void 0 ? void 0 : _a.getClientRects().length)
-            && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .r2-layer, .party-layer):not([hidden]), .app-notice:not(.is-off), .live-fx');
-    };
+    const open = (key) => { const r = mateRow(app, key); return !!(r === null || r === void 0 ? void 0 : r.getClientRects().length) && !hidden(app, r); };
     const inView = (key) => {
         var _a;
         const r = (_a = mateRow(app, key)) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect(), box = app.getBoundingClientRect();
@@ -168,7 +170,7 @@ export function mountMates(o) {
             row = 0;
             return 'none';
         }
-        if (!clear())
+        if (!open(e.seat) || app.querySelector('.live-fx'))
             return 'wait';
         if (row >= IN_ROW || !inView(e.seat)) {
             row = 0;
@@ -217,7 +219,7 @@ export function mountMates(o) {
                         say(box, `Нет связи с ${since(m.off)}. Показано, что было тогда.`);
                     const top = el('div', 'party-m-t party-top');
                     if (c.hp)
-                        top.append(...hpLine(c.hp));
+                        top.append(...hpLine(c));
                     const tags = tagsOf(c);
                     if (tags)
                         top.append(tags);
@@ -234,7 +236,7 @@ export function mountMates(o) {
                         var _a;
                         return sureAsk(out, {
                             title: 'Убрать из партии?', sub: c.n, yes: 'Убрать',
-                            text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться можно по коду ${showCode(((_a = o.party()) === null || _a === void 0 ? void 0 : _a.code) || '')}.`,
+                            text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться он сможет по коду ${showCode(((_a = o.party()) === null || _a === void 0 ? void 0 : _a.code) || '')}. Чтобы не смог, нажмите потом «Код» и «Новый код партии».`,
                             run: async () => {
                                 const why = await o.drop(seat);
                                 if (why)

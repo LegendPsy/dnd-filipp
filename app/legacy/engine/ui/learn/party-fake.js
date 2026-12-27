@@ -61,6 +61,16 @@ export function fakePartyServer(o = {}) {
         if (old)
             bump(old.code, true);
     };
+    const was = new Map();
+    const nowCode = (c) => { while (was.has(c))
+        c = (was.get(c)); return c; };
+    const newCode = () => {
+        let c = '';
+        do {
+            c = Array.from({ length: 6 }, () => ABC[Math.floor(Math.random() * 31)]).join('');
+        } while (parties.has(c) || was.has(c));
+        return c;
+    };
     const fns = {
         app_party_mine: ({ p_hero, p_card, p_code, p_rev, p_ver }) => {
             if (!ok(p_hero) || !members.has(p_hero))
@@ -80,10 +90,7 @@ export function fakePartyServer(o = {}) {
         app_party_make: ({ p_hero, p_card, p_name }) => {
             if (!ok(p_hero))
                 return { no: 'hero' };
-            let code = '';
-            do {
-                code = Array.from({ length: 6 }, () => ABC[Math.floor(Math.random() * 31)]).join('');
-            } while (parties.has(code));
+            const code = newCode();
             parties.set(code, { code, name: String(p_name || '').trim().slice(0, 40), money: {}, stock: [], log: [], rev: 1, ch: newCh() });
             enter(p_hero, code, p_card);
             note(code, p_hero, 'партия собрана');
@@ -122,10 +129,28 @@ export function fakePartyServer(o = {}) {
             const x = team(me.code).find(([id, m]) => m.seat === p_seat && id !== p_hero);
             if (x) {
                 members.delete(x[0]);
-                note(me.code, p_hero, `${((_a = x[1].card) === null || _a === void 0 ? void 0 : _a.n) || 'Герой'}: больше не в партии`);
+                note(me.code, p_hero, `${((_a = x[1].card) === null || _a === void 0 ? void 0 : _a.n) || 'Герой'} больше не в партии`);
                 bump(me.code, true);
             }
             return state(me.code, p_hero);
+        },
+        app_party_recode: ({ p_hero, p_code }) => {
+            const me = members.get(p_hero);
+            if (!ok(p_hero) || !me)
+                return null;
+            if (p_code !== me.code)
+                return state(me.code, p_hero);
+            const p = parties.get(p_code), code = newCode();
+            parties.delete(p_code);
+            was.set(p_code, code);
+            p.code = code;
+            parties.set(code, p);
+            for (const m of members.values())
+                if (m.code === p_code)
+                    m.code = code;
+            note(code, p_hero, 'новый код партии, прежний больше не пускает');
+            bump(code);
+            return state(code, p_hero);
         },
         app_party_pic: ({ p_hero, p_pic, p_mark }) => {
             const m = members.get(p_hero);
@@ -160,7 +185,7 @@ export function fakePartyServer(o = {}) {
     };
     const change = (p_hero, p_ch) => {
         const m = members.get(p_hero);
-        if (!ok(p_hero) || !m || (p_ch.party && p_ch.party !== m.code))
+        if (!ok(p_hero) || !m || (p_ch.party && nowCode(p_ch.party) !== m.code))
             return { no: 'party' };
         const p = parties.get(m.code);
         const money = { ...p.money };

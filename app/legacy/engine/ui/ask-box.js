@@ -26,7 +26,7 @@ export function sureAsk(from, o) {
     for (const t of (o.text || '').split('\n').filter(Boolean))
         body.append(el('p', 'drawer-text', t));
     body.hidden = !body.childNodes.length;
-    return notice(from, { title: o.title, sub: o.sub, body, yes: o.yes, no: o.no || 'Оставить', onYes: o.run });
+    return notice(from, { title: o.title, sub: o.sub, body, yes: o.yes, no: o.no || 'Оставить', onYes: o.run, onNo: o.stop });
 }
 export function notice(from, o) {
     var _a, _b, _c;
@@ -90,6 +90,11 @@ export function notice(from, o) {
     });
     host.append(layer);
     placeAsk(layer, card);
+    const turned = () => { if (layer.isConnected)
+        placeAsk(layer, card);
+    else
+        removeEventListener('resize', turned); };
+    addEventListener('resize', turned);
     requestAnimationFrame(() => layer.classList.add('is-on'));
     return card;
 }

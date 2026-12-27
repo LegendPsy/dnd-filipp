@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/rows.js
-import { el, btn } from './tabs/parts.js';
+import { el, btn } from './dom.js';
 function words(n, s) {
     const t = el('span', 'pk-row-t');
     const b = el('b', '');

@@ -29,12 +29,12 @@ function land(S, seat, name) {
 }
 const knock = (S, n, k) => S.move(n, [{ transform: 'none' }, { transform: `translate(${-9 * k}px, ${3 * k}px) rotate(${-.7 * k}deg)`, offset: .16 },
     { transform: `translate(${4 * k}px, ${-1.5 * k}px) rotate(${.25 * k}deg)`, offset: .46 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
-function shake(S, seat, y, k) {
+function shake(S, seat, c, k) {
     for (const n of (S.app.querySelectorAll(ROWS))) {
         if (n.dataset.seat === seat)
             continue;
-        const d = S.at(n).y - y, f = k * Math.exp(-Math.abs(d) / 150);
-        S.move(n, [{ transform: 'none' }, { transform: `translateY(${Math.sign(d) * f}px)`, offset: .25 }, { transform: 'none' }], { duration: 280, delay: Math.abs(d) / 6 });
+        const p = S.at(n), dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, f = k * Math.exp(-d / 150);
+        S.move(n, [{ transform: 'none' }, { transform: `translate(${dx / d * f}px, ${dy / d * f}px)`, offset: .25 }, { transform: 'none' }], { duration: 280, delay: d / 6 });
     }
 }
 function glass(r) {
@@ -98,7 +98,7 @@ export const SCENES = {
                 hit = true;
                 h.put(1);
                 knock(S, h.r, force);
-                shake(S, e.seat, h.p.y, 5 * force);
+                shake(S, e.seat, S.at(h.r), 5 * force);
                 split();
             }
             const fade = 1 - part(t, HIT + 520, HIT + 760);

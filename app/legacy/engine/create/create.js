@@ -20,6 +20,7 @@ class Sink {
         this.errs.push(`${p}: ${m}`);
     }
 }
+export const MAX_LVL = D.XP_LEVELS.length;
 export function creator(bundle, opt = {}) {
     var _a;
     const rules = makeRules(bundle);
@@ -385,7 +386,7 @@ export function creator(bundle, opt = {}) {
         };
     };
     const questions = (dr) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
         const qs = [];
         const push = (q) => qs.push({ done: q.value !== undefined && q.value !== null && q.value !== '', ...q });
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
@@ -407,6 +408,10 @@ export function creator(bundle, opt = {}) {
             });
         }
         push({
+            id: 'level', step: hasCamps ? 'world' : 'class', kind: 'level', title: 'Начальный уровень', ask: 'С какого уровня начинаете?', n: 1, value: (_b = dr.lvl) !== null && _b !== void 0 ? _b : 1, rec: null, need: true,
+            options: Array.from({ length: MAX_LVL }, (_, i) => ({ id: String(i + 1), n: String(i + 1), ok: true })),
+        });
+        push({
             id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
             options: [...rules.classes.values()].filter((c) => inCamp(dr, c)).map((c) => ({ id: c.id, n: c.n, ok: allowed(dr, c) })),
         });
@@ -422,13 +427,13 @@ export function creator(bundle, opt = {}) {
             id: 'race', step: 'race', kind: 'race', title: 'Раса', n: 1, value: dr.race, rec: null, need: true,
             options: [...rules.races.values()].filter((r) => inCamp(dr, r, undefined, r.id)).map((r) => noFeat({ id: r.id, n: r.n, ok: allowed(dr, r) }, r)),
         });
-        if ((_b = race === null || race === void 0 ? void 0 : race.subs) === null || _b === void 0 ? void 0 : _b.length) {
+        if ((_c = race === null || race === void 0 ? void 0 : race.subs) === null || _c === void 0 ? void 0 : _c.length) {
             push({
                 id: 'race-sub', step: 'race', kind: 'race-sub', title: 'Разновидность', n: 1, value: dr.rsub, rec: null, need: true,
                 options: race.subs.filter((s) => inCamp(dr, s, race.book, race.id)).map((s) => ({ id: s.id, n: s.n, ok: allowed(dr, s, race.book) })),
             });
         }
-        const rsub = (_c = race === null || race === void 0 ? void 0 : race.subs) === null || _c === void 0 ? void 0 : _c.find((s) => s.id === dr.rsub);
+        const rsub = (_d = race === null || race === void 0 ? void 0 : race.subs) === null || _d === void 0 ? void 0 : _d.find((s) => s.id === dr.rsub);
         for (const f of [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])]) {
             if (!f.asi)
                 continue;
@@ -459,7 +464,7 @@ export function creator(bundle, opt = {}) {
                 done: !prob, todo: prob || undefined, about: dr.gen === 'roll' && !dr.rolls ? 'Бросьте кубики.' : undefined,
             });
         }
-        const qbg = (_d = quick[dr.cls || '']) === null || _d === void 0 ? void 0 : _d.bg;
+        const qbg = (_e = quick[dr.cls || '']) === null || _e === void 0 ? void 0 : _e.bg;
         push({
             id: 'bg', step: 'past', kind: 'bg', title: 'Предыстория', n: 1, value: dr.bg,
             rec: qbg && rules.backgrounds.has(qbg) && allowed(dr, rules.backgrounds.get(qbg)) ? qbg : null, need: true,
@@ -478,7 +483,7 @@ export function creator(bundle, opt = {}) {
             const n = Math.min(p.max, p.options.length);
             if (n < 1)
                 continue;
-            const v = asList((_e = dr.prep) === null || _e === void 0 ? void 0 : _e[p.cls]);
+            const v = asList((_f = dr.prep) === null || _f === void 0 ? void 0 : _f[p.cls]);
             push({
                 id: `prep:${p.cls}`, step: 'magic', kind: 'pick', title: 'Заклинания на первый день', n, value: v.length ? v : undefined,
                 rec: prepAdvice(p, n), need: true, done: v.length === n,
@@ -501,15 +506,15 @@ export function creator(bundle, opt = {}) {
             if (dr.gear.mode === 'kit') {
                 if (bg === null || bg === void 0 ? void 0 : bg.kit) {
                     const v = dr.gear.pick['gear:kit'];
-                    const q0 = (_f = quick[dr.cls || '']) === null || _f === void 0 ? void 0 : _f.bg;
+                    const q0 = (_g = quick[dr.cls || '']) === null || _g === void 0 ? void 0 : _g.bg;
                     const from = kits(dr);
                     push({
                         id: 'gear:kit', step: 'gear', kind: 'bg', title: 'Снаряжение какой предыстории', n: 1, value: v,
-                        rec: from.some((g) => g.id === q0) ? q0 : (_h = (_g = from[0]) === null || _g === void 0 ? void 0 : _g.id) !== null && _h !== void 0 ? _h : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
+                        rec: from.some((g) => g.id === q0) ? q0 : (_j = (_h = from[0]) === null || _h === void 0 ? void 0 : _h.id) !== null && _j !== void 0 ? _j : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
                     });
                 }
                 const shut = shutGear(dr);
-                for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_j = kitOf(dr)) === null || _j === void 0 ? void 0 : _j.equip) || []]])) {
+                for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_k = kitOf(dr)) === null || _k === void 0 ? void 0 : _k.equip) || []]])) {
                     for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                         const v = dr.gear.pick[g.id];
                         push({
@@ -776,6 +781,13 @@ export function creator(bundle, opt = {}) {
         const dr = structuredClone(d0);
         const none = value === null || value === undefined || value === '';
         switch (id) {
+            case 'level': {
+                const n = Number(value);
+                if (!Number.isInteger(n) || n < 1 || n > MAX_LVL)
+                    throw new Error(`уровня «${value}» не бывает`);
+                dr.lvl = n;
+                break;
+            }
             case 'camp': {
                 if (!none && !((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(value)))
                     throw new Error(`мира «${value}» нет в правилах`);

@@ -167,7 +167,7 @@ function pay(c, list, o) {
             n = (_h = o.opts.n) !== null && _h !== void 0 ? _h : (typeof p.max === 'string' && max === ((_j = p.min) !== null && _j !== void 0 ? _j : 1) ? max : undefined);
             const cir = p.gain && p.max === 9;
             if (!Number.isInteger(n))
-                c.no('need', cir ? 'Какого круга заклинание?' : p.gain ? 'Сколько положить?' : 'Сколько потратить?', { need: { field: 'n', n: cir ? 'Круг заклинания' : p.gain ? 'Сколько положить' : 'Сколько потратить', from: range((_k = p.min) !== null && _k !== void 0 ? _k : 1, max !== null && max !== void 0 ? max : 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
+                c.no('need', cir ? 'Какого круга заклинание?' : p.gain ? 'Сколько положить?' : 'Сколько потратить?', { need: { field: 'n', n: cir ? 'Круг заклинания' : p.gain ? 'Сколько положить' : 'Сколько потратить', ...(p.gain ? {} : { pay: true }), from: range((_k = p.min) !== null && _k !== void 0 ? _k : 1, max !== null && max !== void 0 ? max : 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
             if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max))
                 c.no('bad', `${cir ? 'Круг' : p.gain ? 'Можно положить' : 'Можно потратить'} от ${(_l = p.min) !== null && _l !== void 0 ? _l : 1} до ${max}`);
             if (p.step && n % p.step)
@@ -3387,7 +3387,7 @@ export function use(c, cmd, redo = false) {
     if (pool && !raw.pay && /\(n\)/.test(String((_6 = raw.roll) !== null && _6 !== void 0 ? _6 : ''))) {
         const left = (_8 = (_7 = pool.opts) === null || _7 === void 0 ? void 0 : _7.n) !== null && _8 !== void 0 ? _8 : 0;
         if (!Number.isInteger(opts.n))
-            c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', from: range(1, left) } });
+            c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', pay: true, from: range(1, left) } });
         if (opts.n < 1 || opts.n > left)
             c.no('bad', `В щите осталось костей: ${left}`);
     }

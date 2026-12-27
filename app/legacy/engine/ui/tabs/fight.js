@@ -273,7 +273,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
         ctx.redraw();
         const now = (_a = ctx.ui.shown) === null || _a === void 0 ? void 0 : _a[k];
         if (list && add && now !== undefined && list.length > now) {
-            ctx.play({ t: 'undo' });
+            if (r.step)
+                ctx.play({ t: 'undo' });
             ctx.redraw();
             pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку в поле, и «${add.n}» встанет на её место.`, add.key);
             return;

@@ -10,6 +10,9 @@ import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
 import { stepBtn, goldBtn, softBtn } from '../kit.js';
 import { signed, plural } from '../words.js';
+import { raised, pack } from '../../create/raise.js';
+import { heroCard as cardOf } from './hero-card.js';
+import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
 import { numTile } from '../nums.js';
@@ -30,12 +33,14 @@ const BOOK_ORDER = Object.keys(D.BOOKS);
 const bookRank = (b) => (b === 'phb' ? -1 : b && BOOK_ORDER.includes(b) ? BOOK_ORDER.indexOf(b) : 999);
 const bookName = (b) => { var _a; return (b && ((_a = (D.BOOKS)[b]) === null || _a === void 0 ? void 0 : _a.n)) || ''; };
 export function mountCreate(root, opts) {
-    var _a, _b;
+    var _a, _b, _c;
     enablePress(document);
     const c = creator(opts.rules, { quick: opts.quick || {} });
     const rules = c.rules;
     let d = ((_a = opts.saved) === null || _a === void 0 ? void 0 : _a.d) && opts.saved.d.v === 1 ? opts.saved.d : c.start();
     let cur = ((_b = opts.saved) === null || _b === void 0 ? void 0 : _b.cur) || '';
+    let up = ((_c = opts.saved) === null || _c === void 0 ? void 0 : _c.up) || null;
+    const aim = () => { var _a; return (_a = d.lvl) !== null && _a !== void 0 ? _a : 1; };
     let swapA = null;
     const search = {};
     const scrollAt = {};
@@ -65,7 +70,7 @@ export function mountCreate(root, opts) {
     fit();
     const drawer = createDrawer(app);
     const list = () => c.questions(d).filter((q) => q.need || q.kind === 'portrait');
-    const save = () => { var _a; return (_a = opts.onSave) === null || _a === void 0 ? void 0 : _a.call(opts, { d, cur }); };
+    const save = () => { var _a; return (_a = opts.onSave) === null || _a === void 0 ? void 0 : _a.call(opts, { d, cur, ...(up ? { up } : {}) }); };
     const put = (id, v) => {
         d = c.answer(d, id, v);
         save();
@@ -103,6 +108,8 @@ export function mountCreate(root, opts) {
         page2.replaceChildren();
         if (wide() && q)
             page2.append(partHead('Ваш герой'), d.cls || d.race ? heroCard(st, qs) : el('p', 'mk-hint', 'Здесь соберётся всё, что вы выберете: класс, род, числа.'));
+        else if (wide() && !stops.length && aim() > 1)
+            page2.append(partHead(`Создаём героя ${aim()} уровня`), plan(aim(), begunAt() + 1, 'дальше'));
         if (q && fresh && fresh.id === q.id) {
             fresh.mark(q);
             drawFoot(qs, q, st);
@@ -147,6 +154,7 @@ export function mountCreate(root, opts) {
             title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
             run: () => {
                 d = c.start();
+                up = null;
                 cur = '';
                 fresh = null;
                 save();
@@ -162,10 +170,11 @@ export function mountCreate(root, opts) {
         top.append(reset);
         head.append(row, top);
         if (!q) {
-            head.append(stepHead('Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : 'Всё готово'));
+            const more = aim() > 1 && !stops.length;
+            head.append(stepHead(more ? 'Начало пути готово' : 'Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : more ? `Создаём героя ${aim()} уровня` : 'Всё готово'));
             return;
         }
-        head.append(stepHead(((_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.q), [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
+        head.append(stepHead(q.ask || ((_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.q), [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
         if (q.about)
             head.append(el('p', 'mk-about', q.about));
     }
@@ -181,6 +190,8 @@ export function mountCreate(root, opts) {
             return 'Выберите вещь';
         if (q.kind === 'text')
             return 'Имя героя';
+        if (q.kind === 'level')
+            return '';
         if (q.kind === 'yesno')
             return q.title;
         return q.title;
@@ -212,7 +223,7 @@ export function mountCreate(root, opts) {
                 return;
             go(k >= 0 && k + 1 < after.length ? after[k + 1].id : 'done');
         }, 'mk-next');
-        next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : 'Создать героя';
+        next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : aim() > 1 && !stops.length ? `Дальше: ${Math.min(aim(), begunAt() + 1)} уровень` : 'Создать героя';
         next.disabled = q ? q.need && !q.done : !!stops.length;
         const row = el('div', 'mk-btns');
         row.append(back, next);
@@ -224,12 +235,48 @@ export function mountCreate(root, opts) {
             draw();
             return;
         }
-        const no = opts.onDone(hero);
+        if (aim() > 1) {
+            raise(hero);
+            return;
+        }
+        tell(opts.onDone(hero));
+    }
+    function tell(no) {
         const todo = foot.querySelector('.mk-todo');
         if (no && todo)
             todo.textContent = no;
     }
+    function begunAt() {
+        const { hero } = up ? c.finish(d) : { hero: null };
+        return hero ? raised(hero, up, rules, aim()).build.lv.length : 1;
+    }
+    function raise(base) {
+        cur = 'raise';
+        const back = () => {
+            cur = 'done';
+            root.replaceChildren(app);
+            save();
+            fit();
+            draw();
+        };
+        drawer.hide();
+        mountRaise(root, {
+            hero: raised(base, up, rules, aim()), rules, aim: aim(), begun: up === null || up === void 0 ? void 0 : up.begun,
+            onStep: (hero, begun) => { up = { ...pack(base, hero), begun }; save(); },
+            onMenu: opts.onMenu,
+            onBack: back,
+            onDone: (hero) => {
+                const no = opts.onDone(hero);
+                if (no) {
+                    back();
+                    tell(no);
+                }
+            },
+        });
+    }
     function drawQuestion(q) {
+        if (q.kind === 'level')
+            return drawLevel(q);
         if (q.kind === 'scores')
             return drawScores(q);
         if (q.kind === 'plus')
@@ -381,6 +428,24 @@ export function mountCreate(root, opts) {
             ? 'Прибавки уже расставлены. Чтобы поставить сюда, сначала снимите прибавку с другой характеристики.'
             : `Уже выбрано ${q.n}. Чтобы взять другой, сначала нажмите на выбранный и снимите его.`;
     }
+    function drawLevel(q) {
+        const box = el('div', 'mk-scores');
+        const grid = el('div', 'mk-lvls');
+        for (const o of q.options) {
+            const b = numTile({ n: '', v: o.n }, () => put(q.id, o.id), 'mk-lv');
+            b.dataset.lvl = o.id;
+            b.setAttribute('aria-label', `${o.n} уровень`);
+            setPicked(b, String(q.value) === o.id);
+            grid.append(b);
+        }
+        const n = q.value;
+        box.append(grid, sayCard({ n: `${n} уровень`, s: n === 1 ? 'Самое начало. Так начинают новую игру.'
+                : `Создадите героя как обычно и сразу возьмёте ${upTo(n)}.` }));
+        if (n > 1)
+            box.append(el('p', 'mk-hint', 'Какой уровень брать, скажет мастер. Вещи и золото сверх обычных тоже от него.'));
+        body.append(box);
+    }
+    const upTo = (n) => (n === 2 ? '2 уровень' : `уровни со 2 по ${n}`);
     function drawScores(q) {
         var _a, _b, _c;
         const sheet = c.preview(d);
@@ -567,25 +632,16 @@ export function mountCreate(root, opts) {
         body.append(box);
     }
     function heroCard(st, qs = null) {
-        var _a, _b, _c;
+        var _a;
         const sheet = c.preview(d, { full: st.ready });
-        const card = el('div', 'mk-card');
         const race = rules.races.get(d.race);
         const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === d.rsub);
         const cls = rules.classes.get(d.cls);
         const sub = rules.subclasses.get(d.sub);
         const bg = rules.backgrounds.get(d.bg);
-        card.append(el('h2', 'mk-card-n', d.name || 'Без имени'));
-        card.append(el('p', 'mk-card-s', [cls && `${cls.n}, 1 уровень`, sub === null || sub === void 0 ? void 0 : sub.n, rsub ? `${race.n}, ${rsub.n}` : race === null || race === void 0 ? void 0 : race.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ')));
-        if (sheet && d.cls && (!qs || qs.some((x) => x.kind === 'scores' && x.done))) {
-            const abs = el('div', 'mk-card-abs');
-            for (const a of D.ABILITIES) {
-                abs.append(numTile({ n: D.ABILITY_NAMES[(a)], v: String(sheet.scores[a]), mod: signed(sheet.mod[a]), ab: true }, null));
-            }
-            card.append(abs);
-            card.append(el('p', 'mk-card-s', `Хиты ${sheet.hp.max} · Класс доспеха ${sheet.ac} · Скорость ${(_c = (_b = sheet.speed) === null || _b === void 0 ? void 0 : _b.walk) !== null && _c !== void 0 ? _c : 30} футов`));
-        }
-        return card;
+        const ready = d.cls && (!qs || qs.some((x) => x.kind === 'scores' && x.done));
+        return cardOf({ name: d.name, sheet: ready ? sheet : null,
+            sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub === null || sub === void 0 ? void 0 : sub.n, rsub ? `${race.n}, ${rsub.n}` : race === null || race === void 0 ? void 0 : race.n, bg === null || bg === void 0 ? void 0 : bg.n].filter(Boolean).join(' · ') });
     }
     function drawDone(st) {
         var _a;
@@ -600,11 +656,18 @@ export function mountCreate(root, opts) {
             }
             box.append(todo);
         }
-        else
-            box.append(el('p', 'mk-hint', 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));
+        else {
+            box.append(el('p', 'mk-hint', aim() > 1 ? `Герой ещё не закончен: осталось взять ${upTo(aim())}. Любой шаг можно открыть сверху и поменять.`
+                : 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));
+        }
         body.append(box);
     }
+    const on = cur === 'raise' ? c.finish(d) : null;
+    if (cur === 'raise')
+        cur = 'done';
     draw();
+    if ((on === null || on === void 0 ? void 0 : on.hero) && !on.problems.length && aim() > 1)
+        raise(on.hero);
     addEventListener('resize', () => { if (app.isConnected && fit()) {
         drawer.hide();
         fresh = null;
