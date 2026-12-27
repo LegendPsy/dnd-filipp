@@ -657,6 +657,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (from?.tools) for (const x of list) tools.add(x);
   }
   for (const x of Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : []) skillProf.add(x);
+  for (const x of Array.isArray(b.picks?.['dup-tool']) ? b.picks['dup-tool'] : []) tools.add(x);
   for (const g of b.gain || []) {
     if (g.kind === 'skill') skillProf.add(g.id);
     if (g.kind === 'lang') langs.add(g.id);

@@ -23,6 +23,7 @@ import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { grown } from './grown.js';
+import { uselessOf } from './useless.js';
 
 /** Отчёт пробного прохода формата: ошибки нужны, только чтобы понять, годится ли вариант. */
 class Sink {
@@ -325,32 +326,7 @@ export function leveler(rules) {
    * не владеет (ядро её не посчитает). id варианта → почему.
    * @param {any} hero @param {LevelDraft} dr @param {any} d @param {any[]} cands @returns {Map<string, string>}
    */
-  const useless = (hero, dr, d, cands) => {
-    const f = d.from;
-    /** @type {Map<string, string>} */
-    const no = new Map();
-    const sh = after(hero, without(dr, d.id)) || before(hero);
-    for (const c of cands) {
-      if (f.skills && (sh.skills?.[c.id]?.prof ?? 0) >= 1) no.set(c.id, 'уже владеете');
-      else if (f.langs && sh.langs?.includes(c.id)) no.set(c.id, 'уже знаете');
-      else if (f.tools && sh.prof?.tools?.includes(c.id)) no.set(c.id, 'уже владеете');
-      else if (f.dmg && sh.defense?.res?.includes(c.id)) no.set(c.id, 'уже есть');
-      else if (f.opts) {
-        const mods = f.opts.find((/** @type {any} */ o) => o.id === c.id)?.mods || [];
-        for (const m of mods) {
-          const sk = /^skill\.exp\.([a-z]+)$/.exec(m.k)?.[1];
-          if (sk && (sh.skills?.[sk]?.prof ?? 0) < 1) no.set(c.id, 'сначала нужно владение');
-          else if (sk && sh.skills[sk].prof >= 2) no.set(c.id, 'уже удвоен');
-          const tl = /^tool\.exp\.([a-z-]+)$/.exec(m.k)?.[1];
-          if (tl && !sh.prof?.tools?.includes(tl)) no.set(c.id, 'сначала нужно владение');
-          else if (tl && sh.prof?.toolsExp?.includes(tl)) no.set(c.id, 'уже удвоен');
-          const pr = /^skill\.prof\.([a-z]+)$/.exec(m.k)?.[1];
-          if (pr && mods.length === 1 && (sh.skills?.[pr]?.prof ?? 0) >= 1) no.set(c.id, 'уже владеете');
-        }
-      }
-    }
-    return no;
-  };
+  const useless = (hero, dr, d, cands) => uselessOf(d.from, cands, after(hero, without(dr, d.id)) || before(hero));
 
   /**
    * Вариант задаёт свой вопрос, а отвечать на него нечем («Меткие заклинания» по списку барда: заговоров с броском атаки

@@ -6,6 +6,7 @@
 //   let d = c.start({ books: 'all', house: {} });
 //   c.questions(d)            → вопросы по порядку шагов, у каждого варианты, совет, ответ
 //   d = c.answer(d, 'class', 'sorcerer')
+//   d = c.advise(d, 'scores')  → ответ советом: сменится класс или раса, совет пересчитается (ответ игрока — никогда)
 //   d = c.roll(d)             → бросок 4к6 ×6 (один раз; переиграть нельзя)
 //   c.status(d)               → шаги (мир и девять шагов героя): пропущен, готов, что осталось
 //   c.finish(d)               → { hero, problems } — запись для store.createHero
@@ -20,6 +21,7 @@ import { campaignOf, campAllows } from './campaign.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
+import { uselessOf, wantsProf, NEED_PROF } from './useless.js';
 
 /** Какое оружие советовать из «любого»: по пользе новичку, одноручное раньше. */
 const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
@@ -48,8 +50,9 @@ class Sink {
  *   gen: string|null, base: Record<string, number>|null, rolls: Array<{dice:number[], drop:number, total:number}>|null,
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
- *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>
- * }} Draft
+ *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>,
+ *   adv?: Record<string, 0|1>
+ * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок
  */
 
 /**
@@ -77,13 +80,31 @@ export function creator(bundle, opt = {}) {
     addChoices(f.choose, by[owner.kind] || 'class');
   });
 
-  /** На каком шаге спрашивать выбор. @param {any} d Due */
-  const stepOf = (d) => {
+  /**
+   * На каком шаге спрашивать выбор. Выбор внутри выбора (руна у черты) спрашивают там же, где сам выбор: иначе вопрос
+   * появлялся на шаге, который игрок уже прошёл.
+   * @param {any} d Due @param {any[]} all все выборы черновика @returns {import('./steps.js').StepId}
+   */
+  const stepOf = (d, all) => {
     const f = d.from || {};
     if (f.spells) return 'magic';
-    if (f.skills || f.langs || f.tools) return 'skills';
+    if (f.skills || f.langs || f.tools || wantsProf(f)) return 'skills';
     if (d.cls && d.id === `${d.cls}-skills`) return 'skills';
+    const up = d.up && all.find((x) => x.id === d.up);
+    if (up) return stepOf(up, all);
     return choices.get(d.id)?.step || (d.cls ? 'class' : 'race');
+  };
+  /** Выборы по порядку, вложенные сразу за своим. @param {any[]} all */
+  const nested = (all) => {
+    /** @type {any[]} */
+    const out = [];
+    /** @param {any} d */
+    const add = (d) => {
+      out.push(d);
+      for (const x of all) if (x.up === d.id && x.lv === d.lv) add(x);
+    };
+    for (const d of all) if (!d.up) add(d);
+    return out;
   };
   /** @param {any} d Due */
   const titleOf = (d) => {
@@ -132,73 +153,53 @@ export function creator(bundle, opt = {}) {
     return hero;
   };
 
-  /** Выборы формата: при создании (раса, предыстория) и на 1 уровне класса. @param {Draft} dr */
+  /** Выборы формата одним списком: lv 0 — при создании (раса, предыстория), 1 — на 1 уровне класса. @param {any[][]} plan @returns {any[]} */
+  const duesOf = (plan) => [0, 1].flatMap((lv) => (plan[lv] || []).map((d) => ({ ...d, lv })));
+  /** @param {Draft} dr */
   const dues = (dr) => {
-    const plan = heroPlan(heroOf(dr), rules);
-    return {
-      d0: /** @type {any[]} */ (plan[0] || []).map((d) => ({ ...d, lv: 0 })),
-      d1: /** @type {any[]} */ (plan[1] || []).map((d) => ({ ...d, lv: 1 })),
-    };
+    const all = duesOf(heroPlan(heroOf(dr), rules));
+    return { d0: all.filter((d) => !d.lv), d1: all.filter((d) => d.lv) };
   };
 
-  // ——— навыки, которые уже есть ———
+  // ——— чем герой уже владеет ———
+  /** Род владения: выбор, умение, что говорить, ключ замены повтора. */
+  const KINDS = /** @type {const} */ ({
+    skill: { from: 'skills', mod: /^skill\.prof\.([a-z]+)$/, dup: 'dup-skill' },
+    tool: { from: 'tools', mod: /^prof\.tool\.([a-z-]+)$/, dup: 'dup-tool' },
+    lang: { from: 'langs', mod: /^lang\.([a-z-]+)$/, dup: '' },
+  });
+  /** @param {any} d Due @param {keyof typeof KINDS} kind */
+  const isKind = (d, kind) => !!d.from?.[KINDS[kind].from] || (kind === 'skill' && d.cls && d.id === `${d.cls}-skills`);
   /**
-   * Откуда у героя навыки (без ответа на вопрос skip): навык → источник словами.
-   * @param {Draft} dr @param {string} [skip]
+   * Откуда у героя владения и языки (без ответа на вопрос skip): id → источник словами. Источники те же, что у самого
+   * формата: класс, предыстория, раса и всё, что дали умения и черты.
+   * @param {Draft} dr @param {keyof typeof KINDS} kind @param {string} [skip]
    */
-  const skillsHad = (dr, skip) => {
-    /** @type {Map<string, string>} */
-    const had = new Map();
-    /** @type {string[]} */
-    const all = [];
-    const race = dr.race ? rules.races.get(dr.race) : null;
-    const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
-    const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-    for (const s of bg?.skills || []) {
-      all.push(s);
-      had.set(s, `даёт предыстория «${bg.n}»`);
-    }
-    for (const f of [...(race?.feats || []), ...(rsub?.feats || [])]) {
-      for (const m of f.mods || []) {
-        const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
-        if (sk && !m.if) {
-          all.push(sk[1]);
-          had.set(sk[1], `даёт «${f.n}»`);
-        }
-      }
-    }
-    const { d0, d1 } = dues(dr);
-    for (const d of [...d0, ...d1]) {
-      const isSkill = d.from?.skills || (d.cls && d.id === `${d.cls}-skills`);
-      if (!isSkill) continue;
-      const v = (d.lv ? dr.picks1 : dr.picks0)[d.id];
-      for (const x of v === undefined ? [] : Array.isArray(v) ? v : [v]) {
-        all.push(x);
-        if (d.id !== skip) had.set(x, `уже выбран: «${titleOf(d)}»`);
-      }
-    }
-    for (const x of Array.isArray(dr.picks0['dup-skill']) ? dr.picks0['dup-skill'] : []) if (skip !== 'dup-skill') had.set(x, 'уже выбран взамен повтора');
-    return { had, dups: all.length - new Set(all).size };
-  };
-
-  /**
-   * Какие языки герой уже знает (без ответа на вопрос skip): язык → откуда словами.
-   * @param {Draft} dr @param {string} [skip]
-   */
-  const langsHad = (dr, skip) => {
+  const hadOf = (dr, kind, skip) => {
+    const K = KINDS[kind];
     /** @type {Map<string, string>} */
     const had = new Map();
     const race = dr.race ? rules.races.get(dr.race) : null;
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === dr.rsub);
     const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-    for (const l of raceLangs(race, rsub)) had.set(l, `уже знаете: ${race.n}`);
-    for (const l of bg?.langs || []) had.set(l, `уже знаете: ${bg.n}`);
-    const { d0, d1 } = dues(dr);
-    for (const d of [...d0, ...d1]) {
-      if (!d.from?.langs || d.id === skip) continue;
+    const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+    const w = walkHero(heroOf(dr), rules, new Sink());
+    if (kind === 'lang') for (const l of raceLangs(race, rsub)) had.set(l, `уже знаете: ${race.n}`);
+    if (kind === 'tool') for (const x of cls?.prof?.tools || []) had.set(x, `даёт класс «${cls.n}»`);
+    for (const x of bg?.[K.from] || []) had.set(x, kind === 'lang' ? `уже знаете: ${bg.n}` : `даёт предыстория «${bg.n}»`);
+    for (const o of w.owned) {
+      if (skip && o.ch === skip) continue;
+      for (const m of o.f.mods || []) {
+        const x = K.mod.exec(m.k);
+        if (x && !m.if) had.set(x[1], `даёт «${o.f.n}»`);
+      }
+    }
+    for (const d of duesOf(w.plan)) {
+      if (d.id === skip || !isKind(d, kind)) continue;
       for (const x of asList((d.lv ? dr.picks1 : dr.picks0)[d.id])) had.set(x, `уже выбран: «${titleOf(d)}»`);
     }
-    return had;
+    if (K.dup && skip !== K.dup) for (const x of asList(dr.picks0[K.dup])) had.set(x, 'уже выбран взамен повтора');
+    return { had, dups: kind === 'lang' ? 0 : w.dups[kind] };
   };
 
   // ——— варианты выбора ———
@@ -302,12 +303,14 @@ export function creator(bundle, opt = {}) {
    * Совет для выбора формата.
    * @param {Draft} dr @param {any} d @param {Option[]} opts
    */
-  const advise = (dr, d, opts) => {
+  const adviceFor = (dr, d, opts) => {
     const f = d.from;
     const ok = opts.filter((o) => o.ok);
     if (f.spells) {
-      const want = quick[d.cls || '']?.spells || [];
-      const pick = ok.filter((o) => want.includes(o.id)).map((o) => o.id);
+      const own = quick[d.cls || ''];
+      const want = [...(own?.spells || []), ...(own?.more || [])];
+      // сначала то, чего у героя ещё нет (заговор «Свет» Домен света даёт сам)
+      const pick = want.filter((/** @type {string} */ id) => ok.some((o) => o.id === id && !o.why));
       return pick.length >= d.n ? store(d, pick.slice(0, d.n)) : null;
     }
     if (f.skills || (d.cls && d.id === `${d.cls}-skills`)) {
@@ -320,36 +323,97 @@ export function creator(bundle, opt = {}) {
       });
       return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
     }
+    if (wantsProf(f)) {
+      const order = abOrder(dr), want = quick[dr.cls || '']?.skills || [];
+      /** @param {Option} o */
+      const skill = (o) => /^skill\.exp\.(.+)$/.exec(f.opts.find((/** @type {any} */ x) => x.id === o.id)?.mods?.[0]?.k)?.[1] || '';
+      /** @param {Option} o */
+      const rank = (o) => (want.includes(skill(o)) ? want.indexOf(skill(o)) : 100 + (order.indexOf(D.SKILLS[skill(o)]?.ab) + 7) % 7);
+      return ok.length >= d.n ? store(d, [...ok].sort((a, b) => rank(a) - rank(b)).slice(0, d.n).map((o) => o.id)) : null;
+    }
     if (f.langs || f.tools) return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
     if ((f.feats || f.opts?.length === 1) && ok.length === 1) return ok[0].id; // черта названа прямо — выбирать не из чего
     return null; // кто ты (происхождение, стиль, вид урона) — решает игрок
   };
 
-  /**
-   * Вопрос по выбору формата.
-   * @param {Draft} dr @param {any} d @returns {Question}
-   */
-  const dueQuestion = (dr, d) => {
+  /** Заклинания, которые у героя есть и без ответа на выбор d: id → его характеристика заклинаний. @param {Draft} dr @param {any} d */
+  const knownSpells = (dr, d) => {
+    /** @type {Map<string, string|undefined>} */
+    const out = new Map();
+    for (const s of sheetWithout(dr, d)?.spells || []) out.set(s.id, s.ab);
+    return out;
+  };
+  /** Лист черновика без ответа на выбор d (черновик неполный и лист не посчитался — null). @param {Draft} dr @param {any} d @returns {any} */
+  const sheetWithout = (dr, d) => {
+    const key = d.lv ? 'picks1' : 'picks0';
+    const { [d.id]: _own, ...rest } = dr[key];
+    try {
+      return derive(heroOf({ ...dr, [key]: rest }), rules);
+    } catch {
+      return null;
+    }
+  };
+
+  /** Кандидаты, которые правила разрешают и которые не заводят в тупик. @param {Draft} dr @param {any} d */
+  const fitting = (dr, d) => {
     const cands = candidates(dr, d);
     const bad = rejected(dr, d, cands);
-    const isSkill = d.from?.skills || (d.cls && d.id === `${d.cls}-skills`);
-    const had = isSkill ? skillsHad(dr, d.id).had : d.from?.langs ? langsHad(dr, d.id) : new Map();
+    return cands.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+  };
+  /**
+   * Вариант задаёт свой вопрос, а отвечать на него нечем: черта из книги, которой в этом мире нет.
+   * @param {Draft} dr @param {any} d @param {string} id
+   */
+  const deadEnd = (dr, d, id) => {
+    const f = d.from;
+    const rec = f.opts ? f.opts.find((/** @type {any} */ o) => o.id === id) : f.grp ? rules.options.get(id) : f.feats ? rules.feats.get(id) : null;
+    return (rec?.choose || []).some((/** @type {any} */ c) => c.from?.feats && !candidates(dr, { ...d, from: c.from }).length);
+  };
+  /**
+   * Что выбрать нельзя и почему: этим герой уже владеет, это уже знает, компетентность без владения. Заклинание закрыто,
+   * когда такое же с той же характеристикой уже есть: второе место ничего не даст.
+   * @param {Draft} dr @param {any} d @param {Array<{id: string}>} cands @returns {Map<string, string>}
+   */
+  const blocked = (dr, d, cands) => {
+    for (const kind of /** @type {Array<keyof typeof KINDS>} */ (Object.keys(KINDS))) if (isKind(d, kind)) return hadOf(dr, kind, d.id).had;
+    const f = d.from || {};
+    if (f.spells) {
+      const know = knownSpells(dr, d);
+      const own = rules.choices.get(d.id)?.c.ab;
+      const ab = D.ABILITIES.includes(own) ? own : d.cls ? castOf(rules, d.cls, dr.sub || undefined)?.ab : undefined;
+      return new Map(cands.filter((c) => ab && know.get(c.id) === ab).map((c) => [c.id, 'у вас уже есть']));
+    }
+    if (!f.dmg && !f.opts?.some((/** @type {any} */ o) => o.mods?.some((/** @type {any} */ m) => /^(skill|tool)\./.test(m.k)))) return new Map();
+    const sh = sheetWithout(dr, d);
+    return sh ? uselessOf(f, cands, sh) : new Map();
+  };
+
+  /**
+   * Вопрос по выбору формата.
+   * @param {Draft} dr @param {any} d @param {any[]} all все выборы черновика @returns {Question}
+   */
+  const dueQuestion = (dr, d, all) => {
     // то, что правила не разрешают (не тот список, книга выключена), не показываем вовсе
-    const opts = cands.filter((c) => !bad.has(c.id)).map((c) => {
+    const cands = fitting(dr, d);
+    const why = blocked(dr, d, cands);
+    // свободных не хватает (нужны два языка из трёх, а два герой знает): повтор книга не запрещает, выбирать есть из чего
+    const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
+    const know = d.from?.spells ? knownSpells(dr, d) : null;
+    const opts = cands.map((c) => {
       /** @type {Option} */
       const o = { ...c, ok: true };
-      if (had.has(c.id)) {
-        o.ok = false;
-        o.why = /** @type {string} */ (had.get(c.id));
-      }
+      if (why.has(c.id)) {
+        o.ok = lack;
+        o.why = /** @type {string} */ (why.get(c.id));
+      } else if (know?.has(c.id)) o.why = 'у вас уже есть';
       return o;
     });
     const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
     const value = d.from?.feats ? featId(raw) : raw;
     const have = asList(value).length;
     return {
-      id: d.id, step: stepOf(d), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
-      rec: advise(dr, d, opts), need: true, done: have === d.n,
+      id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
+      rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
       todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
     };
   };
@@ -373,6 +437,27 @@ export function creator(bundle, opt = {}) {
     };
   };
 
+  /**
+   * Одно и то же владение пришло дважды (PHB, гл. 4): вместо повтора берут любое другое того же рода.
+   * @param {Draft} dr @param {'skill'|'tool'} kind @returns {Question|null}
+   */
+  const dupQuestion = (dr, kind) => {
+    const id = KINDS[kind].dup;
+    const { had, dups } = hadOf(dr, kind, id);
+    if (dups < 1) return null;
+    const v = dr.picks0[id];
+    const order = abOrder(dr);
+    const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : candidates(dr, { from: { tools: 'any' } });
+    const options = all.map((/** @type {{id: string, n: string}} */ o) => ({ ...o, ok: !had.has(o.id), why: had.get(o.id) }));
+    const ok = options.filter((/** @type {Option} */ o) => o.ok);
+    if (kind === 'skill') ok.sort((/** @type {Option} */ a, /** @type {Option} */ b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
+    return {
+      id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: kind === 'skill' ? 'Навык взамен повторного' : 'Инструмент взамен повторного', n: dups, value: v,
+      rec: ok.slice(0, dups).map((/** @type {Option} */ o) => o.id), need: true, options, done: asList(v).length === dups,
+      about: `${kind === 'skill' ? 'Один и тот же навык пришёл' : 'Владение одним и тем же инструментом пришло'} дважды. По правилам вместо повтора берут любой другой.`,
+    };
+  };
+
   // ——— вопросы ———
   /** Все вопросы черновика в порядке шагов. @param {Draft} dr @returns {Question[]} */
   const questions = (dr) => {
@@ -384,8 +469,9 @@ export function creator(bundle, opt = {}) {
     const race = dr.race ? rules.races.get(dr.race) : null;
     const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
     const { d0, d1 } = dues(dr);
-    const pickQs = [...d0, ...d1].flatMap((d) => {
-      const q = dueQuestion(dr, d);
+    const all = nested([...d0, ...d1]);
+    const pickQs = all.flatMap((d) => {
+      const q = dueQuestion(dr, d, all);
       const half = d.from?.feats ? halfFeatQuestion(dr, d, q.step) : null;
       return half ? [q, half] : [q];
     });
@@ -464,19 +550,13 @@ export function creator(bundle, opt = {}) {
     });
     qs.push(...picksOf('past'));
     // 6 умения
-    qs.push(...picksOf('skills'));
-    const { had, dups } = skillsHad(dr, 'dup-skill');
-    if (dups > 0) {
-      const v = dr.picks0['dup-skill'];
-      const order = abOrder(dr);
-      const opts = Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n, ok: !had.has(s), why: had.get(s) }));
-      const recList = opts.filter((o) => o.ok).sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab)).slice(0, dups).map((o) => o.id);
-      push({
-        id: 'dup-skill', step: 'skills', kind: 'pick', from: { skills: 'any' }, title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
-        options: opts, done: asList(v).length === dups,
-        about: 'Один и тот же навык пришёл дважды. По правилам вместо повтора берут любой другой.',
-      });
+    // компетентность — после всего, чем герой владеет: удвоить можно только своё
+    qs.push(...picksOf('skills').filter((q) => !wantsProf(q.from)));
+    for (const kind of /** @type {Array<'skill'|'tool'>} */ (['skill', 'tool'])) {
+      const q = dupQuestion(dr, kind);
+      if (q) push(q);
     }
+    qs.push(...picksOf('skills').filter((q) => wantsProf(q.from)));
     // 7 магия
     qs.push(...picksOf('magic'));
     // заклинания на первый день у готовящих классов (жрец, друид, волшебник, изобретатель): иначе новый герой
@@ -515,12 +595,14 @@ export function creator(bundle, opt = {}) {
             rec: from.some((g) => g.id === q0) ? q0 : from[0]?.id ?? null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
           });
         }
+        const shut = shutGear(dr);
         for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
           for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
             const v = dr.gear.pick[g.id];
             push({
               id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
-              value: v, rec: gearRec(g), need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+              value: v, rec: gearRec({ ...g, options: g.options.filter((o) => !shut.has(`${g.id}=${o.id}`)) }), need: true,
+              options: g.options.map((o) => ({ ...o, ok: !shut.has(`${g.id}=${o.id}`), why: shut.get(`${g.id}=${o.id}`) })),
               todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
             });
           }
@@ -534,11 +616,40 @@ export function creator(bundle, opt = {}) {
       }
     }
     // 9 имя
-    push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
+    push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [], todo: dr.name ? undefined : 'Напишите имя.' });
     push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
 
     for (const q of qs) if (!q.done && !q.todo && q.need) q.todo = q.n > 1 && q.kind !== 'scores' ? `Выберите ${q.n}.` : 'Выберите ответ.';
     return qs;
+  };
+
+  /** Чем герой владеет: класс вместе с доменом, расой и чертой. @param {Draft} dr @returns {{armor: string[], weapons: string[]}} */
+  const profsOf = (dr) => {
+    try {
+      return derive(heroOf(dr), rules).prof;
+    } catch {
+      return (dr.cls && rules.classes.get(dr.cls)?.prof) || { armor: [], weapons: [] };
+    }
+  };
+  /**
+   * Варианты набора класса, которые книга даёт только владеющим («кольчуга, если владеете»): «вопрос=вариант» → почему закрыт.
+   * @param {Draft} dr @returns {Map<string, string>}
+   */
+  const shutGear = (dr) => {
+    /** @type {Map<string, string>} */
+    const out = new Map();
+    const p = profsOf(dr);
+    ((dr.cls && rules.classes.get(dr.cls)?.equip) || []).flat().forEach((/** @type {any} */ e, /** @type {number} */ i) => {
+      (e.or || []).forEach((/** @type {any[]} */ alt, /** @type {number} */ j) => {
+        for (const x of alt) {
+          const it = x.id ? rules.items.get(x.id) : null;
+          const no = it?.cat === 'armor' ? !p.armor.includes(it.armor?.cat) : it?.cat === 'shield' ? !p.armor.includes('shield')
+            : it?.cat === 'weapon' ? !p.weapons.includes(it.weapon.cat) && !p.weapons.includes(it.id) : false;
+          if (no) out.set(`gear:cls:${i}=${j}`, 'вы этим не владеете');
+        }
+      });
+    });
+    return out;
   };
 
   /** Совет для «любое оружие»: одноручное, которое идёт со щитом (иначе первым по алфавиту выходила алебарда). @param {any} g */
@@ -571,7 +682,7 @@ export function creator(bundle, opt = {}) {
   const start = (o = {}) => ({
     v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && rules.campaigns?.has(o.camp) ? o.camp : null,
     cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
-    picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {},
+    picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
   });
 
   /** Ответ выбора, которого в мире героя нет (черта, заклинание, вариант группы). @param {Draft} dr @param {any} d Due @param {any} id */
@@ -584,14 +695,14 @@ export function creator(bundle, opt = {}) {
 
   /**
    * Убрать ответы, которые после изменения больше не нужны или больше не годятся.
-   * @param {Draft} dr
+   * @param {Draft} dr @param {string} [just] вопрос, на который только что ответили: его слово последнее
    */
-  const prune = (dr) => {
+  const prune = (dr, just) => {
     for (let pass = 0; pass < 3; pass++) {
       const { d0, d1 } = dues(dr);
       let changed = false;
       for (const [picks, list, extra] of /** @type {Array<[Record<string, any>, any[], string[]]>} */ ([
-        [dr.picks0, d0, raceAsiIds(dr).concat(skillsHad(dr).dups > 0 ? ['dup-skill'] : [])],
+        [dr.picks0, d0, raceAsiIds(dr).concat('dup-skill', 'dup-tool')],
         [dr.picks1, d1, []],
       ])) {
         for (const key of Object.keys(picks)) {
@@ -618,6 +729,10 @@ export function creator(bundle, opt = {}) {
           }
           const bad = rejected(dr, d, asList(picks[key]).map((id) => ({ id })));
           for (const x of asList(picks[key])) if (hiddenPick(dr, d, x)) bad.add(x);
+          // сменился домен, раса или навык: компетентность без владения и заклинание, которое герой теперь знает и так
+          if (d.id !== just && (wantsProf(d.from) || d.from?.spells)) {
+            for (const [x, why] of blocked(dr, d, asList(picks[key]).map((id) => ({ id })))) if (d.from.spells || why === NEED_PROF) bad.add(x);
+          }
           const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
           if (keep.length !== asList(picks[key]).length) {
             changed = true;
@@ -626,11 +741,26 @@ export function creator(bundle, opt = {}) {
           }
         }
       }
+      // замены повторов: столько, сколько повторов, и только то, чего у героя теперь нет из другого места
+      for (const kind of /** @type {Array<'skill'|'tool'>} */ (['skill', 'tool'])) {
+        const id = KINDS[kind].dup;
+        if (dr.picks0[id] === undefined) continue;
+        const { had, dups } = hadOf(dr, kind, id);
+        const keep = asList(dr.picks0[id]).filter((x) => !had.has(x)).slice(0, dups);
+        if (keep.length === asList(dr.picks0[id]).length) continue;
+        changed = true;
+        if (keep.length) dr.picks0[id] = keep;
+        else delete dr.picks0[id];
+      }
       if (!changed) break;
     }
     // снаряжение: ответы на вопросы, которых больше нет
     const cls = dr.cls ? rules.classes.get(dr.cls) : null;
     const live = new Set();
+    for (const key of shutGear(dr).keys()) {
+      const [id, j] = key.split('=');
+      if (dr.gear.pick[id] === j) for (const k of Object.keys(dr.gear.pick)) if (k === id || k.startsWith(`${id}.`)) delete dr.gear.pick[k];
+    }
     if (dr.bg && rules.backgrounds.get(dr.bg)?.kit && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit'])) live.add('gear:kit');
     else delete dr.gear.pick['gear:kit'];
     for (const [src, list] of /** @type {Array<[string, any[]]>} */ ([['cls', cls?.equip || []], ['bg', kitOf(dr)?.equip || []]])) {
@@ -671,12 +801,63 @@ export function creator(bundle, opt = {}) {
     return [...(race?.feats || []), ...(rsub?.feats || [])].filter((f) => f.asi).map((f) => f.id);
   };
 
+  /** Ответ, который сейчас лежит в черновике (нет ответа — undefined). @param {Draft} dr @param {string} id */
+  const given = (dr, id) => {
+    const fid = id.startsWith('plus:') ? id.slice(5) : '';
+    /** @type {any} */
+    let v;
+    if (fid) {
+      v = dr.picks0[fid] ?? dr.picks1[fid];
+      if (rules.feats.has(featId(v) || '')) v = v?.ab;
+    } else if (id === 'scores') v = dr.base;
+    else if (id === 'gear-mode') v = dr.gear.mode;
+    else if (id.startsWith('gear:')) v = dr.gear.pick[id];
+    else if (id.startsWith('prep:')) v = dr.prep?.[id.slice(5)];
+    else if (id === 'bg' || id === 'gen' || id === 'camp') v = dr[id];
+    else v = dr.picks0[id] ?? dr.picks1[id];
+    return v ?? undefined;
+  };
+
+  /** После этих ответов прежние советы могут уже не подходить: герой стал другим. */
+  const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+
   /**
    * Ответить на вопрос. Возвращает новый черновик (старый не меняется).
-   * @param {Draft} d0 @param {string} id @param {any} value
+   * @param {Draft} d0 @param {string} id @param {any} value @param {0|1} [by] 1 — отвечает совет, а не игрок
    * @returns {Draft}
    */
-  const answer = (d0, id, value) => {
+  const answer = (d0, id, value, by = 0) => {
+    let dr = put(d0, id, value);
+    const adv = /** @type {Record<string, 0|1>} */ (dr.adv = { ...(dr.adv || {}), [id]: by });
+    // ответ ушёл сам вместе со своим вопросом: на новый вопрос снова отвечает совет
+    for (const k of Object.keys(adv)) if (k !== id && given(d0, k) !== undefined && given(dr, k) === undefined) delete adv[k];
+    if (!WHO.has(id)) return dr;
+    // то, что поставил совет, а не игрок, остаётся советом: варвар не получает характеристики волшебника
+    for (const k of Object.keys(adv).filter((x) => adv[x] && x !== id)) {
+      const q = questions(dr).find((x) => x.id === k);
+      if (!q || same(q.rec, q.value) || (q.kind === 'scores' && !q.rec)) continue;
+      dr = put(dr, k, q.rec);
+      if (dr.adv && given(dr, k) === undefined) delete dr.adv[k];
+    }
+    return dr;
+  };
+  /** @param {any} a @param {any} b */
+  const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+  /** @param {any} v */
+  const sorted = (v) => (Array.isArray(v) ? [...v].sort() : v && typeof v === 'object' ? Object.entries(v).sort() : v ?? null);
+
+  /**
+   * Поставить совет ответом, если игрок к вопросу ещё не прикасался (убрал сам — второй раз не ставим).
+   * @param {Draft} d0 @param {string} id @returns {Draft}
+   */
+  const advise = (d0, id) => {
+    if (d0.adv?.[id] !== undefined || given(d0, id) !== undefined) return d0;
+    const q = questions(d0).find((x) => x.id === id);
+    return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
+  };
+
+  /** Записать ответ и убрать то, что после него не годится. @param {Draft} d0 @param {string} id @param {any} value @returns {Draft} */
+  const put = (d0, id, value) => {
     const dr = structuredClone(d0);
     const none = value === null || value === undefined || value === '';
     switch (id) {
@@ -760,7 +941,7 @@ export function creator(bundle, opt = {}) {
           dr.prep = { ...(dr.prep || {}) };
           if (none || !list.length) delete dr.prep[cls];
           else dr.prep[cls] = list;
-        } else if (id === 'dup-skill') {
+        } else if (id === 'dup-skill' || id === 'dup-tool') {
           if (none) delete dr.picks0[id];
           else dr.picks0[id] = asList(value);
         } else {
@@ -776,7 +957,7 @@ export function creator(bundle, opt = {}) {
           } else picks[id] = store(d, asList(value));
         }
     }
-    return prune(dr);
+    return prune(dr, id);
   };
 
   /**
@@ -790,7 +971,10 @@ export function creator(bundle, opt = {}) {
     if (what === 'scores') {
       if (!dr.rolls) {
         dr.rolls = rollSix(src);
-        if (dr.gen === 'roll') dr.base = null;
+        if (dr.gen === 'roll') {
+          dr.base = null;
+          if (dr.adv) delete dr.adv.scores;
+        }
       }
       return dr;
     }
@@ -828,6 +1012,7 @@ export function creator(bundle, opt = {}) {
     const hero = heroOf(dr, true);
     const cls = rules.classes.get(/** @type {string} */ (dr.cls));
     const bg = kitOf(dr);
+    const profs = profsOf(dr);
     // вещи и деньги
     /** @type {any[]} */
     const items = [];
@@ -841,15 +1026,14 @@ export function creator(bundle, opt = {}) {
           const b = { uid: `g${items.length + 1}`, ...it };
           if (b.n === 1) delete b.n;
           const rec = b.id ? rules.items.get(b.id) : null;
-          const prof = cls.prof?.armor || [];
-          if (rec?.cat === 'armor' && prof.includes(rec.armor?.cat) && !items.some((x) => x.eq === 'armor')) b.eq = 'armor';
-          if (rec?.cat === 'shield' && prof.includes('shield') && !items.some((x) => x.eq === 'shield')) b.eq = 'shield';
+          if (rec?.cat === 'armor' && profs.armor.includes(rec.armor?.cat) && !items.some((x) => x.eq === 'armor')) b.eq = 'armor';
+          if (rec?.cat === 'shield' && profs.armor.includes('shield') && !items.some((x) => x.eq === 'shield')) b.eq = 'shield';
           items.push(b);
         }
       }
       for (const [k, v] of Object.entries(parseMoney(bg?.gold))) money[k] = (money[k] || 0) + v;
     }
-    handsFor(items, rules, cls);
+    handsFor(items, rules, cls, profs);
     hero.bag = { items, money };
     const sheet = derive(hero, rules);
     hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
@@ -862,6 +1046,27 @@ export function creator(bundle, opt = {}) {
     }
     if (Object.keys(prep).length) hero.state.prep = prep;
     return { hero, problems: checkHero(hero, rules) };
+  };
+
+  /**
+   * Что мешает создать героя: вопросы без ответа, а когда ответы есть все — вопросы, чьи ответы не приняла проверка формата.
+   * Пусто — герой создастся. Экрану итога: кнопка не должна молчать.
+   * @param {Draft} dr @returns {Question[]}
+   */
+  const stops = (dr) => {
+    const qs = questions(dr);
+    const left = qs.filter((q) => q.need && !q.done);
+    if (left.length) return left;
+    const { problems } = finish(dr);
+    /** @type {Array<[RegExp, string]>} */
+    const by = [[/^build\.lv\[0\]\.sub/, 'sub'], [/^build\.sub/, 'race-sub'], [/^build\.race/, 'race'], [/^build\.bg/, 'bg'], [/^build\.(base|gen)/, 'scores'],
+      [/^hero\.who/, 'name'], [/^(bag|state)/, 'gear-mode']];
+    const ids = new Set(problems.map((p) => {
+      const pick = /\.picks\.([^:.[]+)/.exec(p)?.[1];
+      return (pick && qs.find((q) => q.id === pick || q.id === `plus:${pick}`)?.id) || by.find(([re]) => re.test(p))?.[1] || 'class';
+    }));
+    const bad = qs.filter((q) => ids.has(q.id));
+    return bad.length || !problems.length ? bad : qs.filter((q) => q.id === 'class');
   };
 
   /**
@@ -882,5 +1087,5 @@ export function creator(bundle, opt = {}) {
     }
   };
 
-  return { rules, start, questions, answer, roll, status, finish, preview };
+  return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
 }
