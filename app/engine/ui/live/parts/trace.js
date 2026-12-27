@@ -49,14 +49,21 @@ function shape(g, kind) {
   for (const [X, Y, w, h] of toes) { g.moveTo(X + w, Y); g.ellipse(X, Y, w, h, X * .4, 0, TAU); }
   if (kind !== 'cat') for (const [X, Y, , h] of toes) { const cy = Y - h - (big ? .26 : .14), cx = X * 1.12; g.moveTo(cx - .05, cy + .12); g.quadraticCurveTo(cx, cy - .14, cx + .05, cy + .12); }
 }
-/** Вмятина: q — сколько ещё видно; rgb — чем светится, если гость из света. @param {G} g @param {Foot} kind @param {number} x @param {number} y @param {number} r @param {number} a @param {number} q @param {string} [rgb] */
-export function dent(g, kind, x, y, r, a, q, rgb) {
-  if (q <= 0) return;
-  g.save(); g.translate(x, y); g.rotate(a); g.scale(r, r); g.globalAlpha = q;
-  if (rgb) { g.save(); g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 9 * Math.min(2, devicePixelRatio || 1); shape(g, kind); g.fillStyle = `rgba(${rgb}, .5)`; g.fill(); g.restore(); } else { shape(g, kind); g.fillStyle = 'rgba(10, 7, 15, .34)'; g.fill(); }
+/** @type {Map<string, HTMLCanvasElement>} */
+const PRINTS = new Map();
+/** @param {G} g @param {Foot} kind @param {number} dpr @param {string} [rgb] */
+function print(g, kind, dpr, rgb) {
+  if (rgb) { g.save(); g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 9 * dpr; shape(g, kind); g.fillStyle = `rgba(${rgb}, .5)`; g.fill(); g.restore(); } else { shape(g, kind); g.fillStyle = 'rgba(10, 7, 15, .34)'; g.fill(); }
   g.save(); shape(g, kind); g.clip(); g.lineWidth = .2; g.strokeStyle = rgb ? 'rgba(14, 9, 22, .5)' : 'rgba(5, 3, 9, .62)'; g.translate(0, -.05); shape(g, kind); g.stroke(); g.restore();
   g.translate(0, .045); shape(g, kind); g.lineWidth = .05; g.strokeStyle = rgb ? `rgba(${rgb}, 1)` : 'rgba(255, 232, 196, .72)'; g.stroke();
-  g.restore();
+}
+/** Вмятина: q — сколько ещё видно; rgb — чем светится, если гость из света. @param {G} g @param {Foot} kind @param {number} x @param {number} y @param {number} r @param {number} a @param {number} q @param {string} [rgb] */
+export function dent(g, kind, x, y, r, a, q, rgb) {
+  if (q <= 0 || r <= 0) return;
+  // один и тот же след рисуется раз и дальше ложится готовым: светящихся на листе бывает два десятка
+  const dpr = Math.min(3, devicePixelRatio || 1), key = `${kind}|${r.toFixed(1)}|${dpr}|${rgb || ''}`, half = r * 1.6 + 14; let c = PRINTS.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 2 * dpr); const o = /** @type {G} */ (c.getContext('2d')); o.scale(dpr, dpr); o.translate(half, half); o.scale(r, r); print(o, kind, dpr, rgb); if (PRINTS.size > 60) PRINTS.clear(); PRINTS.set(key, c); }
+  g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = q; g.drawImage(c, -half, -half, half * 2, half * 2); g.restore();
 }
 
 /** @param {World} w */
@@ -147,15 +154,16 @@ export function visit(w) {
     stand(T, end, deep = 1, p = me) { V.push(p, T, end - T + 160, (_, u) => { const q = both(part(u, 0, 140)) * (1 - both(part(u, end - T, end - T + 160))); return { y: (6 * deep + Math.sin(u / 210) * .9) * q * k, sx: .02 * q * deep, sy: -.06 * q * deep }; }); },
     /** Две передние лапы разом: удар, вмятины глубже. @param {Foot} kind @param {number} T @param {{p?: Tile, pow?: number, stay?: number, rgb?: string, ramp?: string, r?: number}} [o] */
     slam(kind, T, { p = me, pow = 1, stay = 560, rgb, ramp = 'gold', r = 1.12 } = {}) { V.push(p, T - 260, 260, (q) => ({ y: -5 * Math.sin(q * Math.PI) * k })); for (const s of [-1, 1]) V.step(kind, p, s * .52, 0, s * .12, T, stay, { r, deep: 1.1 * pow, rgb }); V.jump(T, p, 1.05 * pow); V.at(T, () => { for (const s of [-1, 1]) { V.dust(p.x + s * p.w * .27, p.t + p.h, 80 * k, 14); V.burst(p.x + s * p.w * .27, p.t + p.h * .7, Math.round(18 * pow), ramp, 320); } }); },
-    /** Собрать сцену. @param {number} ms @returns {import('../holds/world.js').Play} */
-    play(ms) {
+    /** Собрать сцену; tail — цвет искр, что собираются с плитки в знак сосредоточения (держится заклинание). @param {number} ms @param {string} [tail] @returns {import('../holds/world.js').Play} */
+    play(ms, tail) {
       return { ms, begin() {
         for (const [el, l] of forces) {
           const a = Math.min(...l.map((m) => m.T)), b = Math.min(ms, Math.max(...l.map((m) => m.T + m.ms))), n = Math.ceil((b - a) / 18), p = /** @type {Tile} */ ({ el }); if (n < 1) continue; let lit = false;
           const kf = Array.from({ length: n }, (_, i) => { const q = pose(p, a + (b - a) * i / n); lit ||= !!(q.b || q.c); return { q, f: { transform: `${q.rx ? 'perspective(420px) ' : ''}translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) rotate(${q.r.toFixed(2)}deg)${q.rx ? ` rotateX(${q.rx.toFixed(1)}deg)` : ''} scale(${(1 + q.sx).toFixed(3)}, ${(1 + q.sy).toFixed(3)})` } }; });
           S.move(el, [...kf.map(({ q, f }) => (lit ? { ...f, filter: `brightness(${Math.max(0, 1 + q.b).toFixed(2)}) saturate(${Math.max(0, 1 + q.c).toFixed(2)})` } : f)), { transform: 'none', ...(lit ? { filter: 'none' } : {}) }], { delay: a, duration: b - a, easing: 'linear' });
         }
-      }, step(t) {
+      }, step(t, o) {
+        if (tail && o > 0 && o < 260) for (let i = times(1.8); i--;) { const a = rnd(0, TAU), x = clamp(Math.cos(a) * 1.5, -1, 1) * me.w / 2, y = clamp(Math.sin(a) * 1.5, -1, 1) * me.h / 2; F.dot('s', me.x + x, me.y + y, x * rnd(.4, 1.4), y * rnd(.6, 2), { ramp: [[.4, '#ffffff'], [1, `rgb(${tail})`]], r: rnd(1, 2.2) * k, life: .5, fall: 0, drag: 4, to: { x: w.c.x, y: w.c.y, k: 70 } }); }
         const now = later.filter((e) => t >= e.T); if (now.length) { later = later.filter((e) => t < e.T); for (const e of now) e.f(); }
         for (const m of marks) if (t >= m.T && t < m.end + 420) V.on(m.p, t, () => dent(hi, m.kind, m.x, m.y, m.r, m.a, part(t, m.T, m.T + 40) * (1 - both(part(t, m.end - 120, m.end + 300))), m.rgb));
         for (const s of shows) if (t >= s.a && t < s.b) { hi.globalAlpha = lo.globalAlpha = 1; s.f((t - s.a) / (s.b - s.a), t); }
