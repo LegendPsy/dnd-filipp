@@ -14,7 +14,7 @@
 //
 // В словах «браузер», а не Safari или Chrome: входить можно из любого (Алексей 2026-12-27).
 
-import { el } from './tabs/parts.js';
+import { el } from './dom.js';
 import { goldBtn, goldLink, softBtn, riskBtn } from './buttons.js';
 import { partHead } from './heads.js';
 import { pickRow } from './rows.js';
