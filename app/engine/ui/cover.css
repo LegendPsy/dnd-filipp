@@ -90,9 +90,15 @@
 .skin-on .tab-ic { width: clamp(20px, 6.2vw, 26px); height: clamp(20px, 6.2vw, 26px); }
 
 /* ── Страница: окно вкладки на стеклянной панели ── */
-.skin-on > .sheet-pane { margin: 0 8px; border: 0 solid transparent; border-image: var(--p-pane); border-radius: 18px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
+.skin-on > .sheet-pane { margin: 0 8px; border: 0 solid transparent; border-image: var(--p-pane); border-radius: 18px; background: var(--pane-foot), var(--panel-bg); box-shadow: var(--panel-ring); }
+/* нижний край листа, если его рисует скин: два отрезка, между ними проём открытой вкладки (--tab-a и --tab-b ставит
+   tabbar2.js; пока вкладки нет, отрезки сходятся). 28 точек у края занимает угол листа, 14 у проёма плечо вкладки */
+.skin-on > .sheet-pane { --pane-foot: var(--m-foot) 28px 100% / calc(var(--tab-a, 50% + 14px) - 42px) 3px no-repeat, var(--m-foot) calc(100% - 28px) 100% / calc(100% - (var(--tab-b, 50% - 14px)) - 42px) 3px no-repeat; }
+.skin-on[data-tab-edit] > .sheet-pane { --tab-a: 50% + 14px !important; --tab-b: 50% - 14px !important; }
+.skin-on[data-tab-edge='l']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-l); }
+.skin-on[data-tab-edge='r']:not([data-tab-edit]) > .sheet-pane { border-image: var(--p-pane-r); }
 /* рисунок скина на пустом месте «Персонажа»: ниже плиток, выше нижнего ряда знаков; под плотными рядами других вкладок его нет */
-.skin-on > .sheet-pane[data-tab='char'] { background: var(--panel-art), var(--panel-bg); }
+.skin-on > .sheet-pane[data-tab='char'] { background: var(--pane-foot), var(--panel-art), var(--panel-bg); }
 
 /* ── «Персонаж» ── */
 .skin-on .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }
@@ -117,6 +123,11 @@
 /* отмена и «?» — как в листах Филиппа и Арадии: латунное кольцо, золотая стрелка; нечего отменять — бледнеет */
 .skin-on .ft-head .ft-undo, .skin-on .hero-top .ft-undo, .skin-on .ft-head .ft-help, .skin-on .hero-top .ft-help, .skin-on .hero-top .ft-gear { border-radius: 50%; background: var(--m-ring); border: 1.5px solid rgb(var(--l-gold-82)); box-shadow: var(--ring-glow); color: rgb(var(--t-gold-87)) !important; }
 .skin-on .ft-head .ft-help b, .skin-on .hero-top .ft-help b { color: rgb(var(--t-gold-87)); font: 700 17px/1 var(--f-num); }
+/* скин с нарисованными кнопками: круг, обод и знак одной картинкой */
+.skin-on :is(.ft-head, .hero-top) .ft-undo { border-image: var(--p-btn-undo); }
+.skin-on :is(.ft-head, .hero-top) .ft-help { border-image: var(--p-btn-help); }
+.skin-on .hero-top .ft-gear { border-image: var(--p-btn-gear); }
+.skin-on :is(.ft-head, .hero-top) :is(.ft-undo, .ft-help, .ft-gear) > * { opacity: var(--vec-btn); }
 .skin-on .ft-head .ft-undo.is-quiet, .skin-on .hero-top .ft-undo.is-quiet { opacity: .3; box-shadow: none; }
 .skin-on .fight .ft-turn, .skin-on .fight .ft-help { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 12px; }
 .skin-on .fight .ft-turn.is-idle .ft-turn-n { color: var(--c-accent); }
@@ -226,7 +237,39 @@
 .skin-on .tabbar .tab[data-tab='party'] { --art-tab: var(--art-tab-party); }
 .skin-on .tabbar .tab[data-tab='summon'] { --art-tab: var(--art-tab-summon); }
 html:root .sheet.skin-on .tabbar .tab.tab.tab .tab-ic { background-image: var(--art-tab); background-position: center; background-size: contain; background-repeat: no-repeat; background-origin: border-box; }
+.skin-on .tabbar .tab[data-tab='magic'] { --art-tab: var(--art-tab-magic); }
 .skin-on .tabbar .tab-ic > * { opacity: var(--vec-tab); }
+/* малый значок оборота: тот же рисунок, что у этого раздела на своей вкладке */
+.skin-on .tab-rev[data-icon='tab-char'] { --art-tab: var(--art-tab-char); }
+.skin-on .tab-rev[data-icon='tab-talk'] { --art-tab: var(--art-tab-talk); }
+.skin-on .tab-rev[data-icon='tab-bag'] { --art-tab: var(--art-tab-bag); }
+.skin-on .tab-rev[data-icon='tab-gear'] { --art-tab: var(--art-tab-gear); }
+html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 92% no-repeat, var(--tb-coin); }
+.skin-on .tab-rev > * { opacity: var(--vec-tab); }
+/* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
+.skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
+.skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
+.skin-on svg[data-ic='about'] { --art-ic: var(--art-ic-page); }
+.skin-on svg[data-ic='act-search'] { --art-ic: var(--art-ic-search); }
+.skin-on .lr-door-ic > svg[data-ic='tab-fight'] { --art-ic: var(--art-tab-fight); }
+.skin-on .lr-door-ic > svg[data-ic='tab-magic'] { --art-ic: var(--art-tab-magic); }
+.skin-on .lr-door-ic > svg[data-ic='rest-long'] { --art-ic: var(--art-moon); }
+.skin-on svg[data-cls='barbarian'] { --art-ic: var(--art-cls-barbarian); }
+.skin-on svg[data-cls='bard'] { --art-ic: var(--art-cls-bard); }
+.skin-on svg[data-cls='cleric'] { --art-ic: var(--art-cls-cleric); }
+.skin-on svg[data-cls='druid'] { --art-ic: var(--art-cls-druid); }
+.skin-on svg[data-cls='fighter'] { --art-ic: var(--art-cls-fighter); }
+.skin-on svg[data-cls='monk'] { --art-ic: var(--art-cls-monk); }
+.skin-on svg[data-cls='paladin'] { --art-ic: var(--art-cls-paladin); }
+.skin-on svg[data-cls='ranger'] { --art-ic: var(--art-cls-ranger); }
+.skin-on svg[data-cls='rogue'] { --art-ic: var(--art-cls-rogue); }
+.skin-on svg[data-cls='sorcerer'] { --art-ic: var(--art-cls-sorcerer); }
+.skin-on svg[data-cls='warlock'] { --art-ic: var(--art-cls-warlock); }
+.skin-on svg[data-cls='wizard'] { --art-ic: var(--art-cls-wizard); }
+.skin-on svg[data-cls='artificer'] { --art-ic: var(--art-cls-artificer); }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
+.skin-on .ft-fan svg { width: var(--cls-fan); height: var(--cls-fan); }
 .skin-on .tabbar .tab:not(.is-on) .tab-ic { filter: var(--tab-rest); }
 :is(.skin-on .fight .ft-gem[data-gem='action'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-action)) { background: var(--art-gem-action) center / 84% no-repeat, var(--coin-bg); }
 :is(.skin-on .fight .ft-gem[data-gem='bonus'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-bonus)) { background: var(--art-gem-bonus) center / 84% no-repeat, var(--coin-bg); }

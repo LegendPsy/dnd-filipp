@@ -25,6 +25,7 @@ import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
 import { sureAsk } from './ask-box.js';
+import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
 
 /** Монеты казны по старшинству. */
@@ -94,6 +95,8 @@ export function mountParty(app, ctx, link, lay) {
   panel.append(el('i', 'party-spine'), ovBody);
   /** Куда рисуем: шторка (стенд, ?right=party) или вкладка «Партия» внизу листа (Алексей 2026-12-13). */
   let body = ovBody;
+  /** Тающий край вкладки, как у остальных листов: проверить заново. @type {(() => void) | null} */
+  let melt = null;
   let inTab = false;
   /** Вкладка «Партия» сейчас на экране. */
   const tabOn = () => inTab && body.isConnected;
@@ -291,6 +294,7 @@ export function mountParty(app, ctx, link, lay) {
     pane.append(box);
     body = box;
     inTab = true;
+    melt = edgeMelt(box);
     note = '';
     if (!eyed) mates.reset();
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
@@ -403,6 +407,11 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   function draw() {
+    drawAll();
+    if (inTab) melt?.();
+  }
+
+  function drawAll() {
     drawn = onScreen = looks();
     follow();
     body.replaceChildren();

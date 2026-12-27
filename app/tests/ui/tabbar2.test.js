@@ -169,3 +169,23 @@ test('перестановка: вкладка легла на первое ме
   assert.deepEqual(now.tabs.map((t) => Math.round(t.box.l)), was.tabs.map((t) => Math.round(t.box.l)));
   await ctx.close();
 });
+
+test('проём в нижнем крае листа стоит ровно над открытой вкладкой; у крайней угол листа прямой', async () => {
+  const ctx = await browser.newContext(PHONES[0].options);
+  const page = await ctx.newPage();
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char&skin=carnival');
+  await waitReady(page);
+  for (const [id, edge] of [['char', 'l'], ['fight', ''], ['bag', ''], ['party', 'r']]) {
+    if (id !== 'char') await page.locator(`.tabbar .tab[data-tab="${id}"]`).tap();
+    await page.waitForFunction((t) => document.querySelector('.tabbar .tab.is-on')?.getAttribute('data-tab') === t, id);
+    const x = await page.evaluate(() => {
+      const app = /** @type {HTMLElement} */ (document.querySelector('.sheet')), pane = /** @type {HTMLElement} */ (app.querySelector(':scope > .sheet-pane'));
+      const p = pane.getBoundingClientRect(), t = /** @type {Element} */ (document.querySelector('.tabbar .tab.is-on')).getBoundingClientRect();
+      const at = (/** @type {string} */ n) => p.left + parseFloat(pane.style.getPropertyValue(n)) / 100 * p.width;
+      return { a: at('--tab-a') - t.left, b: at('--tab-b') - t.right, edge: app.dataset.tabEdge || '', low: getComputedStyle(pane).borderBottomLeftRadius };
+    });
+    assert.ok(Math.abs(x.a) < 1 && Math.abs(x.b) < 1, `${id}: проём над вкладкой, разница ${x.a} и ${x.b}`);
+    assert.equal(x.edge, edge, `${id}: край`);
+  }
+  await ctx.close();
+});
