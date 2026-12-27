@@ -190,7 +190,7 @@ test('Повелитель зверей: спутник книги игрока 
   const hero = at('beast-master', 5, TCE).hero;
   // оживить можно только погибшего (как он встаёт: tests/core/not-lost.test.js); ячейка впустую не уходит
   const r = apply(hero, { t: 'use', act: 'primal-companion-revive', opts: { slot: 1 } }, rules);
-  assert.match(r.no?.n, /Оживлять некого/);
+  assert.match(r.no?.n || '', /Оживлять некого/);
 });
 
 test('Сумрачный охотник: + Мудрость к инициативе, тёмное зрение 60, Железный разум — спасброски Мудрости', () => {
