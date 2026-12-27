@@ -8,23 +8,23 @@ export const ready = (...l) => { const g = /** @type {CanvasRenderingContext2D} 
 
 /**
  * Капля и лужа под ней: одна жидкость. B до десяти комков [x, y, полуширина, полувысота]; K вязкость: на каком расстоянии комки слипаются;
- * GLOW разгорелась изнутри 0–1; TOP линия, ниже которой жидкость лежит на плитке плоско.
+ * GLOW разгорелась изнутри 0–1; BAD 1 яд вместо чистой воды; TOP линия, ниже которой жидкость лежит на плитке плоско.
  */
-export const DROP = `uniform vec4 B[10]; uniform float K; uniform float GLOW; uniform float t; uniform float AL;
+export const DROP = `uniform vec4 B[10]; uniform float K; uniform float GLOW; uniform float t; uniform float AL; uniform float BAD;
 float sm(float a,float b,float k){float q=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,q)-k*q*(1.-q);}
 float el(vec2 p,vec4 b){if(b.z<.5||b.w<.5)return 999.;vec2 q=(p-b.xy)/b.zw;float l=length(q);if(l<1.)return (l*l-1.)*.5*min(b.z,b.w);return l*(l-1.)/length(q/b.zw);}
 float F(vec2 p){float d=999.;for(int i=0;i<10;i++)d=sm(d,el(p,B[i]),K);return d;}
 vec4 look(vec2 p){float d=F(p);if(d>26.)return vec4(0.);float W=15.;vec2 e=vec2(.8,0.);vec2 g=vec2(F(p+e.xy)-F(p-e.xy),F(p+e.yx)-F(p-e.yx))/1.6;
  // снаружи только отсвет на листе
- float halo=exp(-max(d,0.)*.16)*(.1+.42*GLOW);vec3 gold=vec3(1.,.77,.36),sea=vec3(.30,.86,.88);vec3 hc=mix(sea,gold,GLOW);if(d>1.)return vec4(hc*halo*AL,halo*.8*AL);
+ float halo=exp(-max(d,0.)*.16)*(.1+.42*GLOW);vec3 gold=vec3(1.,.77,.36),sea=mix(vec3(.30,.86,.88),vec3(.62,.86,.20),BAD);vec3 hc=mix(sea,gold,GLOW);if(d>1.)return vec4(hc*halo*AL,halo*.8*AL);
  float u=clamp(1.+d/W,0.,1.),z=sqrt(max(0.,1.-u*u));vec3 N=normalize(vec3(g*u,z+.05));
  // внутри: сквозь толщу видно, как ходит свет, преломлённый её кривизной
  vec2 q=p*.03-N.xy*.24*(1.+N.z);float a=fb(q+vec2(t*.22,-t*.31)),b=fb(q*1.7+vec2(a*2.2,-t*.18)+9.);float vein=pow(1.-abs(2.*b-1.),5.);
- vec3 c=mix(vec3(.015,.09,.15),vec3(.05,.36,.44),smoothstep(.25,.75,a));c=mix(c,vec3(.13,.62,.66),smoothstep(.5,.85,b)*.7);c+=gold*vein*(.28+.9*GLOW);
+ vec3 c=mix(mix(vec3(.015,.09,.15),vec3(.06,.10,.01),BAD),mix(vec3(.05,.36,.44),vec3(.25,.42,.05),BAD),smoothstep(.25,.75,a));c=mix(c,mix(vec3(.13,.62,.66),vec3(.55,.72,.12),BAD),smoothstep(.5,.85,b)*.7);c+=mix(gold,vec3(.75,.95,.3),BAD*(1.-GLOW))*vein*(.28+.9*GLOW);
  c=mix(c,vec3(1.,.83,.46)*(.55+.75*b),GLOW*(.22+.5*z));
  // свет входит сверху слева и собирается внизу справа, как в стеклянном шаре
- vec3 L=normalize(vec3(-.5,-.72,.52));float back=pow(max(dot(N.xy,normalize(vec2(.55,.8))),0.),2.2)*z;c+=mix(vec3(.35,.95,.95),vec3(1.,.9,.6),GLOW)*back*1.15;
- float fr=pow(1.-N.z,3.);c+=mix(vec3(.45,.85,.95),gold,GLOW*.7)*fr*.62;vec3 H=normalize(L+vec3(0.,0.,1.));float sp=pow(max(dot(N,H),0.),90.),wn=smoothstep(.955,.985,dot(N,H));c+=vec3(1.)*(sp*.9+wn*.55);c+=vec3(.8,.95,1.)*.14*smoothstep(.1,.9,-N.y)*fr;
+ vec3 L=normalize(vec3(-.5,-.72,.52));float back=pow(max(dot(N.xy,normalize(vec2(.55,.8))),0.),2.2)*z;c+=mix(mix(vec3(.35,.95,.95),vec3(.72,.95,.3),BAD),vec3(1.,.9,.6),GLOW)*back*1.15;
+ float fr=pow(1.-N.z,3.);c+=mix(mix(vec3(.45,.85,.95),vec3(.7,.92,.35),BAD),gold,GLOW*.7)*fr*.62;vec3 H=normalize(L+vec3(0.,0.,1.));float sp=pow(max(dot(N,H),0.),90.),wn=smoothstep(.955,.985,dot(N,H));c+=vec3(1.)*(sp*.9+wn*.55);c+=vec3(.8,.95,1.)*.14*smoothstep(.1,.9,-N.y)*fr;
  float al=smoothstep(1.,-1.2,d)*mix(.86,.96,fr)*AL;return vec4(clamp(c,0.,1.)*al+hc*halo*AL*(1.-al),al+halo*.8*AL*(1.-al));}`;
 
 /** Маленькое солнце под кубиками. r радиус, PW сила, OUT лучи: 0 собраны, 1 распущены. Чистый свет, тёмного в нём нет. */
