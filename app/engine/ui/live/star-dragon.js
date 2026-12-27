@@ -4,14 +4,14 @@
 // Рисунок (app/art/beasts/drake.webp) натянут на сетку, у сетки есть кости: челюсть, голова, крыло. Кость поворачивается, и рисунок
 // гнётся вместе с ней, без швов. Точки ниже в точках самой картинки, 500 на 300.
 import { part, clamp, mix, rnd, inn, both } from './kit.js';
-import { often, times } from './parts/circle1-draw.js';
+import { times } from './parts/circle1-draw.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
 /** Кость: p — сустав, t — конец, r — толщина того, что гнётся вместе с ней; soft — какая доля длины уходит на сгиб. @typedef {{p: P, t: P, r: number, soft: number}} Bone */
 
-/** Где плечо: за него дракона ставят. Где пасть. */
-const FOOT = /** @type {P} */ ([330, 200]), MOUTH = /** @type {P} */ ([456, 104]), BOX = [16, 4, 488, 206];
+/** Где плечо: за него дракона ставят. Глотка: отсюда рождается выдох. Куда смотрит раскрытая пасть: середина между челюстями, в радианах вниз. */
+const FOOT = /** @type {P} */ ([330, 200]), MOUTH = /** @type {P} */ ([436, 96]), GAZE = .5, BOX = [16, 4, 488, 206];
 /** @type {Record<'jaw' | 'head' | 'wing', Bone>} */
 const BONES = { jaw: { p: [404, 86], t: [446, 140], r: 26, soft: .3 }, head: { p: [352, 84], t: [482, 78], r: 80, soft: .5 }, wing: { p: [246, 104], t: [40, 60], r: 110, soft: .9 } };
 /** Свет дракона по виду урона. @type {Record<string, string>} */
@@ -74,8 +74,26 @@ export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0
 }
 /** Точка рисунка на листе (без изгиба костей). @param {P} p @param {number} x @param {number} y @param {number} s @param {number} [f] @param {number} [turn] @returns {P} */
 const spot = ([px, py], x, y, s, f = 1, turn = 0) => { const a = (px - FOOT[0]) * s, b = (py - FOOT[1]) * s, c = Math.cos(turn), d = Math.sin(turn); return [x + f * (a * c - b * d), y + a * d + b * c]; };
-/** Где пасть. @param {number} x @param {number} y @param {number} s @param {number} [f] @param {number} [turn] */
-export const maw = (x, y, s, f, turn) => spot(MOUTH, x, y, s, f, turn);
+/** Где глотка; head — тот же поворот головы, что дан рисунку. @param {number} x @param {number} y @param {number} s @param {number} [f] @param {number} [turn] @param {number} [head] */
+export const maw = (x, y, s, f, turn, head = 0) => { const [px, py] = BONES.head.p, a = MOUTH[0] - px, b = MOUTH[1] - py, c = Math.cos(head), d = Math.sin(head); return spot([px + a * c - b * d, py + a * d + b * c], x, y, s, f, turn); };
+/** Куда дует раскрытая пасть, угол на листе. @param {number} f @param {number} turn @param {number} head */
+const blows = (f, turn, head) => { const a = GAZE + turn + head; return Math.atan2(Math.sin(a), f * Math.cos(a)); };
+/**
+ * Выдох прямо из глотки и ровно туда, куда смотрит пасть: у зубов узкий и яркий, дальше расходится. Углом и местом правит только голова,
+ * сам он вбок не дует. Алексей 2026-12-27: «огонь не из пасти, не соответствует логике».
+ * @param {{light: Function, puff: Function, spark: Function}} F @param {G} g верхний холст @param {string} m стихия @param {string} rgb
+ * @param {{x: number, y: number, a: number, q: number, z: number, far: number, n: number, rnd: (a: number, b: number) => number, big?: number}} o a — куда, q — сила 0…1, z — рост дракона, far — докуда достаёт, n — клубов в этом кадре
+ */
+export function gust(F, g, m, rgb, { x, y, a, q, z, far, n, rnd, big = 1 }) {
+  const hot = m === 'fire' || m === 'elec', L = Math.min(far * .8, 150 * z) * q, c = Math.cos(a), d = Math.sin(a);
+  F.light(g, x + c * 14 * z, y + d * 14 * z, 46 * z, .55 * q, rgb);
+  // сердцевина держится за глотку и дрожит
+  g.save(); g.translate(x, y); g.rotate(a); if (hot) g.globalCompositeOperation = 'lighter';
+  for (const [w, r, l] of /** @type {[number, string, number][]} */ ([[.27, rgb, .5], [.17, rgb, .7], [.08, '255, 255, 255', .75]])) { const e = L * (.86 + rnd(0, .16)), h = e * w, t = g.createLinearGradient(0, 0, e, 0); t.addColorStop(0, `rgba(${r}, ${l * q})`); t.addColorStop(.45, `rgba(${r}, ${l * q * .5})`); t.addColorStop(1, `rgba(${r}, 0)`); g.fillStyle = t; g.beginPath(); g.moveTo(0, -3 * z); g.quadraticCurveTo(e * .4, -h * .55, e, -h); g.quadraticCurveTo(e * 1.12, 0, e, h); g.quadraticCurveTo(e * .4, h * .55, 0, 3 * z); g.closePath(); g.fill(); }
+  g.restore();
+  for (let i = n; i--;) { const b = a + rnd(-1, 1) * rnd(.02, .22), life = rnd(.22, .42), v = far / life * 1.6; F.puff(m, x + c * 6 * z, y + d * 6 * z, Math.cos(b) * v, Math.sin(b) * v, 5 * z, rnd(22, 44) * big, life, { add: hot, lo: i % 3 === 0, drag: 1.4 }); }
+  if (rnd(0, 1) < .8 * q) { const b = a + rnd(-.16, .16), v = rnd(500, 1000); F.spark(x, y, Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.2, .45), fall: 90 }); }
+}
 /** Звёзды, из которых он собран: n мест на листе, каждый раз одни и те же. @param {number} n @param {number} x @param {number} y @param {number} s @param {number} [f] @returns {P[]} */
 export function starsOf(n, x, y, s, f = 1) {
   const i = wakeDragon(), l = i?.complete && i.naturalWidth ? net(i).stars : /** @type {P[]} */ ([MOUTH, FOOT]);
@@ -87,19 +105,19 @@ export function starsOf(n, x, y, s, f = 1) {
  * @param {import('../roll-fx/forms.js').Cast} c @param {{m: string, rgb?: string, mid: (l: any[]) => {x: number, y: number}, rnd: (a: number, b: number) => number}} o
  */
 export function dragonBreath(c, { m, rgb = STAR[m] || STAR.fire, mid, rnd }) {
-  const { S, dice, from } = c, p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, z = clamp(S.w * .0015, .56, .78), bx = clamp(from.x - f * 96 * z, 150 * z, S.w - 150 * z), by = Math.min(from.y - 8, S.h - 24), hot = m === 'fire' || m === 'elec';
+  const { S, dice, from } = c, p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, z = clamp(S.w * .0015, .56, .78), bx = clamp(from.x - f * 30 * z, 130 * z, S.w - 130 * z), by = Math.min(from.y - 34 * z, S.h - 60 * z);
+  // взлетает к кубикам всем телом: шея и голова довернуты так, чтобы пасть смотрела на них; за бегущей горстью голова идёт с запозданием
+  let R = -1.1;
   let end = -1; c.on.push((h) => { end = S.now; S.hop(h.x, h.y, 1.2); S.tray?.thud?.(.7); });
   S.run((t, dt) => {
     if (end < 0 && t > 3400) return false;
-    const u = end < 0 ? 0 : S.now - end, up = 1 - (1 - part(t, 0, 240)) ** 2, off = part(u, 330, 760) ** 1.6; if (off >= 1) return false;
-    const jaw = ease(part(t, 90, 260)) * (1 - ease(part(u, 260, 400))), p = mid(dice), shake = jaw * Math.sin(t / 10), y = by + (1 - up) * 190 * z + off * 260 * z, at = maw(bx, y, z, f), dx = p.x - at[0], dy = p.y - at[1], D = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
-    S.light(S.lo, bx + f * 60 * z, y - 90 * z, 210 * z, .3 * up * (1 - off), rgb);
-    starDragon(S.hi, bx + shake, y, z, { rgb, f, a: up * (1 - part(off, .5, 1)), turn: clamp(-Math.atan2(-dy, Math.abs(dx)) * .3, -.4, .2), jaw: jaw + .07 * shake, head: -.12 * jaw + .02 * shake, wing: .16 * Math.sin(t / 130) });
-    if (jaw > .3) {
-      S.light(S.lo, at[0], at[1], 110, .5 * jaw, rgb);
-      for (let i = Math.ceil(170 * dt * jaw); i--;) { const b = a + rnd(-1, 1) * rnd(0, .28), life = rnd(.24, .42), v = D / life * 1.35; S.puff(m, at[0], at[1], Math.cos(b) * v, Math.sin(b) * v, 7, rnd(22, 44) * clamp(D / 260, .6, 1.2), life, { add: hot, lo: i % 3 === 0, drag: 1.4 }); }
-      for (let i = Math.ceil(60 * dt * jaw); i--;) { const b = a + rnd(-.2, .2), v = rnd(500, 1000); S.spark(at[0], at[1], Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.2, .45), fall: 90 }); }
-    }
+    const u = end < 0 ? 0 : S.now - end, up = 1 - (1 - part(t, 0, 240)) ** 2, off = part(u, 480, 960) ** 1.6; if (off >= 1) return false;
+    const jaw = ease(part(t, 40, 170)) * (1 - ease(part(u, 320, 480))), p = mid(dice), shake = jaw * Math.sin(t / 10), turn = R * .68, head = clamp(R * .32, -.5, .3) + .02 * shake, kick = 7 * z * jaw;
+    const y = by + (1 - up) * 230 * z + off * 330 * z, [X, Y] = maw(bx, y, z, f, turn, head), want = clamp(Math.atan2(p.y - Y, (p.x - X) * f) - GAZE, -2.2, .3), a = blows(f, turn, head), D = Math.hypot(p.x - X, p.y - Y) || 1, dx = -Math.cos(a) * kick, dy = -Math.sin(a) * kick;
+    R += (want - R) * (1 - Math.exp(-dt * (t < 140 ? 40 : 16)));
+    S.light(S.lo, bx, y - 90 * z, 210 * z, .3 * up * (1 - off), rgb);
+    starDragon(S.hi, bx + dx, y + dy, z, { rgb, f, a: up * (1 - part(off, .5, 1)), turn, jaw: jaw + .07 * shake, head, wing: .16 * Math.sin(t / 130) });
+    if (jaw > .3) { S.light(S.lo, X, Y, 110, .5 * jaw, rgb); gust(S, S.hi, m, rgb, { x: X + dx, y: Y + dy, a, q: jaw, z, far: Math.max(D * 1.1, 150), n: Math.ceil(170 * dt * jaw), rnd, big: clamp(D / 260, .6, 1.2) }); }
     return undefined;
   });
 }
@@ -113,16 +131,20 @@ export function dragonBreath(c, { m, rgb = STAR[m] || STAR.fire, mid, rnd }) {
 export function dragonRise(w, V, { m = 'fire', rgb = STAR[m] || STAR.gold, T = 0, breath = true, home = false } = {}) {
   const { F, lo, hi: g, me, view: v, k } = w, pic = me.h > me.w * .6, // зовут прямо из портрета: созвездие встаёт под ним и потом уходит в него
     s = clamp(v.w * .0015, .44, .8), f = me.x > v.x ? -1 : 1, W = 250 * s, H = 105 * s, cx = clamp(me.x, v.l + W, v.l + v.w - W), above = me.t - v.t > H * 2 + 10, cy = above ? me.t - H - 8 * k : Math.min(v.t + v.h - H, me.t + me.h + H + 14 * k);
-  const x = cx + f * 80 * s, y = cy + 95 * s, FLY = T + 260, LINES = T + 1000, WING = T + 1400, BLOW = T + 1850, GO = T + (breath ? 2560 : 2200), END = GO + 560, hot = m === 'fire' || m === 'elec', to = home || pic || !V.goal ? { x: me.x, y: me.y } : { x: V.goal.p.x, y: V.goal.p.y };
+  const x = cx + f * 80 * s, y = cy + 95 * s, FLY = T + 260, LINES = T + 1000, WING = T + 1400, BLOW = T + 1850, GO = T + (breath ? 2560 : 2200), END = GO + 560, to = home || pic || !V.goal ? { x: me.x, y: me.y } : { x: V.goal.p.x, y: V.goal.p.y };
   /** @type {{x: number, y: number, x0: number, y0: number, T: number, r: number, c: number}[]} */ let sky = [];
   V.push(me, T, 420, (q) => ({ sx: -.04 * Math.sin(q * Math.PI), sy: -.1 * Math.sin(q * Math.PI), b: .5 * Math.sin(q * Math.PI) }));
   V.at(T + 240, () => { sky = starsOf(64, x, y, s, f).map(([X, Y], i) => ({ x: X, y: Y, x0: me.x + rnd(-.42, .42) * me.w, y0: me.t + rnd(.1, .8) * me.h, T: FLY + (i * 37 % 64) * 7, r: rnd(1.1, 2.6) * k, c: rnd(0, 7) })); V.wave(T + 260, me, 7, [me]); });
   V.show(FLY, LINES + 700, (_, t) => { for (const p of sky) { const q = 1 - (1 - part(t, p.T, p.T + 420)) ** 2.4, a = Math.min(1, q * 5) * (1 - part(t, LINES + 250, LINES + 700)) * (.75 + .25 * Math.sin(t / 90 + p.c)); if (a <= 0) continue; const X = mix(p.x0, p.x, q), Y = mix(p.y0, p.y, q) - Math.sin(q * Math.PI) * 30 * k; g.globalAlpha = a; F.light(g, X, Y, p.r * 5, .5 * a, rgb); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, p.r, 0, 7); g.fill(); } g.globalAlpha = 1; });
   V.show(LINES, END, (_, t) => {
-    const born = both(part(t, LINES, LINES + 420)), go = inn(part(t, GO, END), 1.7), z = mix(s, s * .12, go), jaw = breath ? both(part(t, BLOW - 160, BLOW)) * (1 - both(part(t, BLOW + 430, BLOW + 600))) : 0, X = mix(x, to.x, go), Y = mix(y, to.y, go) - Math.sin(part(t, GO, END) * Math.PI) * 40 * k, sh = jaw * Math.sin(t / 11);
+    const born = both(part(t, LINES, LINES + 420)), go = inn(part(t, GO, END), 1.7), z = mix(s, s * .12, go), jaw = breath ? both(part(t, BLOW - 160, BLOW)) * (1 - both(part(t, BLOW + 480, BLOW + 640))) : 0, sh = jaw * Math.sin(t / 11);
+    // набрал воздух: голова ушла назад и вверх. Выдох ведёт голова, сверху вниз, а отдача толкает его назад
+    const gulp = breath ? both(part(t, BLOW - 520, BLOW - 140)) * (1 - both(part(t, BLOW - 80, BLOW + 120))) : 0, sweep = both(part(t, BLOW - 60, BLOW + 520)), head = -.34 * gulp + jaw * mix(-.5, -.16, sweep) + .05 * Math.sin(t / 300) * (1 - jaw), turn = .5 * go - .1 * gulp - .16 * jaw, dir = blows(f, turn, head), kick = 9 * k * jaw;
+    const X = mix(x, to.x, go) - Math.cos(dir) * kick, Y = mix(y, to.y, go) - Math.sin(part(t, GO, END) * Math.PI) * 40 * k - Math.sin(dir) * kick, [mx, my] = maw(X, Y, z, f, turn, head);
     F.light(lo, X - f * 60 * z, Y - 90 * z, 250 * z, .32 * born, rgb);
-    starDragon(g, X + sh, Y, z, { rgb, f, a: born * (1 - part(go, .8, 1)), turn: .5 * go, jaw: jaw + .06 * sh, head: -.14 * jaw + .06 * Math.sin(t / 300), wing: .05 * Math.sin(t / 260) + .42 * Math.sin(part(t, WING, WING + 420) * Math.PI * 2) + .3 * Math.sin(part(t, GO - 60, GO + 300) * Math.PI) });
-    if (jaw > .4) { const [a, b] = maw(X, Y, z, f, 0); F.light(g, a, b, 40 * k, .5 * jaw, rgb); for (let i = times(3); i--;) F.puff(m, a, b, f * rnd(150, 360), rnd(-130, -10), 4 * k, rnd(13, 25) * k, rnd(.32, .56), { add: hot, a: .9 }); if (often(1)) F.spark(a, b, f * rnd(200, 460), rnd(-160, 0), hot ? 'fire' : 'ice', { life: rnd(.25, .5), ramp: [[.4, '#ffffff'], [1, `rgb(${rgb})`]] }); }
+    if (gulp > .15) for (let i = times(2 * gulp); i--;) { const b = dir + rnd(-.7, .7), r = rnd(50, 120) * k, l = rnd(.16, .3); F.spark(mx + Math.cos(b) * r, my + Math.sin(b) * r, -Math.cos(b) * r / l, -Math.sin(b) * r / l, 'gold', { life: l, ramp: [[.4, '#ffffff'], [1, `rgb(${rgb})`]] }); }
+    starDragon(g, X, Y, z, { rgb, f, a: born * (1 - part(go, .8, 1)), turn, jaw: jaw + .06 * sh, head, wing: .05 * Math.sin(t / 260) + .42 * Math.sin(part(t, WING, WING + 420) * Math.PI * 2) + .3 * Math.sin(part(t, GO - 60, GO + 300) * Math.PI) });
+    if (jaw > .3) gust(F, g, m, rgb, { x: mx, y: my, a: dir, q: jaw, z, far: 170 * k, n: times(3.2 * jaw), rnd, big: .7 * k });
   });
   V.wave(WING + 120, { x: cx, y: cy }, 13, [], 150);
   if (breath) V.roar(BLOW, 480, .35, { x: cx, y: cy });

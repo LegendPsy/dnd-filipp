@@ -3,8 +3,7 @@
 //
 // СЦЕНАРИИ (причина, носитель, контакт, материал, последствие, возврат)
 // ДРУИД
-//  дикий спутник — плитка отряхивается, как мокрый зверь; с неё слетает лесная роса, и капли собираются в того, кого позвали: он
-//    бежит по плиткам (каждая проседает), оставляя светлые следы лап, и прыгает во вкладку «Призванные».
+//  дикий спутник — знаком: beast-calls.js
 // КРУГ СНОВ
 //  очаг лунного света и тени — на плитке без дыма разгорается серебряный огонь; соседи придвигаются к нему и затихают; снизу по бокам
 //    поднимаются ветви и смыкаются над ними шатром, свет наружу больше не выходит. Шатёр складывается в плитку.
@@ -34,14 +33,16 @@
 //    встаёт из него на огненных крыльях. На ней остался зелёный росток.
 // Лечение в облике, бальзам, ореол спор и прижигающее пламя играют в окне броска: druid-rolls.js.
 
+import { bearSign, hawkSign } from './signs.js';
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
-import { foe, some } from '../holds/first.js';
+import { foe } from '../holds/first.js';
 import { card, other } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { bearSpirit, faithfulPack, hawkHelp, hawkSpirit, unicornSpirit } from './beasts1.js';
+import { hawkHelp, unicornSpirit } from './beasts1.js';
+import { faithfulCall, wildFriend } from './beast-calls.js';
 import { visit } from './trace.js';
-import { at, bough, creature, flame, hash, ink, poly, pop, print, puffball, shroom, sprout, TAU, thread, wildfire } from './druid-draw.js';
+import { at, bough, flame, hash, ink, poly, pop, puffball, shroom, sprout, TAU, thread, wildfire } from './druid-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -60,8 +61,6 @@ const ride = (w, el, T0, T1, f, n = 24) => w.S.move(el, [...Array.from({ length:
 const above = (w, need) => clamp(w.me.t - w.view.t - 4, need * .55, need);
 /** Соседи по удалению от плитки. @param {World} w @param {number} far @param {Tile[]} skip */
 const near = (w, far, ...skip) => w.list.filter((p) => p.el !== w.me.el && card(p) && !skip.some((s) => s.el === p.el)).map((p) => ({ p, d: Math.hypot(p.x - w.me.x, p.y - w.me.y) })).filter((x) => x.d < far).sort((a, b) => a.d - b.d);
-/** Контур плитки. @param {G} g @param {Tile} p @param {number} [d] */
-const frame = (g, p, d = 0) => { g.beginPath(); g.roundRect(p.l - d, p.t - d, p.w + d * 2, p.h + d * 2, 9 + d); };
 /** Рисовать так, будто это стоит за плитками ps: сами они вырезаны. @param {World} w @param {G} g @param {Tile[]} ps @param {() => void} f */
 const behind = (w, g, ps, f) => { const v = w.view; g.save(); g.beginPath(); g.rect(v.l - 60, v.t - 60, v.w + 120, v.h + 120); for (const p of ps) g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); f(); g.restore(); };
 /** Пыль из-под того, что встало на лист. @param {World} w @param {number} x @param {number} y @param {number} W @param {number} n */
@@ -70,8 +69,6 @@ const dust = (w, x, y, W, n) => { for (let i = n; i--;) { const s = i % 2 ? 1 : 
 const burst = (w, x, y, n, ramp, v, p) => { for (let i = n; i--;) { const a = rnd(0, TAU), s = rnd(.2, 1) * v; w.F.spark(x, y, Math.cos(a) * s, Math.sin(a) * s, ramp, { life: rnd(.2, .5), ...p }); } };
 /** Один раз за сцену. */
 const once = () => { const done = new Set(); return (/** @type {string} */ id, /** @type {() => void} */ f) => { if (!done.has(id)) { done.add(id); f(); } }; };
-/** Кусок ветви от a к b с прогибом h в сторону. @param {P} a @param {P} b @param {number} h @returns {(q: number) => P} */
-const bow = (a, b, h) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return (q) => [a[0] + dx * q + dy / L * h * Math.sin(q * Math.PI), a[1] + dy * q - dx / L * h * Math.sin(q * Math.PI)]; };
 /** Дорога от плитки к плитке по щелям, живая, без углов: вдоль просвета между рядами, потом к краю второй. s — номер нити: у каждой своя кривизна. @param {Tile} a @param {Tile} b @param {number} s @returns {(q: number) => P} */
 const crawl = (a, b, s) => {
   const j = hash(s * 7.3) - .5, m = s % 2 ? 1 : -1, down = b.y > a.y ? 1 : -1, side = b.x - a.x, gap = Math.abs(side) > b.w * .5 ? (side > 0 ? Math.max(b.l - 12, a.x) : Math.min(b.l + b.w + 12, a.x)) : (m > 0 ? b.l + b.w + 11 : b.l - 11), into = gap < b.x ? b.l + 2 : b.l + b.w - 2, under = gap > a.l + 6 && gap < a.l + a.w - 6;
@@ -101,30 +98,6 @@ function runner(w, { s, T0, hop, wait, arc, steps = 2 }) {
 const entered = (w, goal, ramp) => { if (!goal) return; press(w.S, goal.n, 1.4); burst(w, goal.p.x, goal.p.t + 12, 18, ramp, 210); };
 
 // ── ДРУИД ──
-
-/** @type {Way} */
-export const wildCompanion = timed((w) => {
-  const { S, F, hi: g, me, k } = w, id = String([w.opts?.creature].flat()[0] || 'cat'), draw = creature(id, 'fey'), s = 54 * k, SHAKE = [0, 380], FORM = [240, 560], run = runner(w, { s, T0: 640, hop: 190, wait: 90, arc: 46 * k }), Y = me.t - s * .5, do1 = once();
-  // капли росы: откуда слетели, как разлетелись и где им место в звере
-  const dew = Array.from({ length: Math.round(64 * w.f) }, (_, i) => { const q = hash(i), side = i % 4, x0 = side < 2 ? me.l + me.w * q : side === 2 ? me.l : me.l + me.w, y0 = side < 2 ? (side ? me.t : me.t + me.h) : me.t + me.h * q, a = Math.atan2(y0 - me.y, x0 - me.x) + rnd(-.5, .5), d = rnd(26, 86) * k, b = rnd(0, TAU), r = Math.sqrt(Math.random()) * s * .42; return { T: rnd(30, 260), x0, y0, x1: x0 + Math.cos(a) * d, y1: y0 + Math.sin(a) * d - 14 * k, x2: me.x + Math.cos(b) * r, y2: Y + Math.sin(b) * r, r: rnd(1.4, 3.4) * k }; });
-  const marks = /** @type {{x: number, y: number, a: number, t: number}[]} */ ([]);
-  return { ms: run.END + 170, begin() {
-    ride(w, me.el, SHAKE[0], SHAKE[1], (t) => { const q = over(t, SHAKE), z = Math.sin(q * Math.PI) ** .7; return { transform: `rotate(${(Math.sin(t / 15) * 4.6 * z).toFixed(2)}deg) scale(${(1 + .05 * z).toFixed(3)}, ${(1 - .06 * z).toFixed(3)})` }; }, 48);
-  }, step(t) {
-    for (const d of dew) { // роса: слетела дугой, повисла, собралась
-      if (t < d.T || t > FORM[1] + 60) continue; const q = out(part(t, d.T, d.T + 170), 2), z = both(part(t, FORM[0] + d.T * .3, FORM[1])), x = mix(mix(d.x0, d.x1, q), d.x2, z), y = mix(mix(d.y0, d.y1, q), d.y2, z); g.globalAlpha = 1 - part(t, FORM[1] - 40, FORM[1] + 60); g.fillStyle = '#eafff0'; g.beginPath(); g.arc(x, y, d.r, 0, TAU); g.fill(); g.fillStyle = 'rgba(128, 232, 176, .4)'; g.beginPath(); g.arc(x, y, d.r * 2.3, 0, TAU); g.fill(); g.globalAlpha = 1;
-    }
-    for (const m of marks) { const q = part(t, m.t, m.t + 620); if (q >= 1) continue; g.globalAlpha = 1 - inn(q); print(g, m.x, m.y, 10 * k, m.a, '#c8ffd4'); g.globalAlpha = 1; }
-    if (t > FORM[0] + 120 && t < run.END) {
-      const p = run.pos(Math.max(t, run.at(0))), born = both(part(t, FORM[0] + 120, FORM[1])), sq = t < run.JUMP && p.q === 0 ? Math.sin(part(p.u, 0, 90) * Math.PI) : 0, y = p.y - s * .5 * p.z * (1 - .2 * sq);
-      F.light(g, p.x, y, s * .85 * p.z, .32 * born, '160, 255, 190'); g.globalAlpha = born;
-      draw(g, p.x, y, s * p.z * (.8 + .2 * born), ['#ffffff', '#b6f5c0', '#46b089'], p.q ? -p.dir * (1 - 2 * p.q) * .32 : 0, 1 + .1 * sq, 1 - .18 * sq); g.globalAlpha = 1;
-      if (t > FORM[1] && often(.6)) F.spark(p.x + rnd(-s, s) * .4, y + rnd(-s, s) * .4, rnd(-30, 30), rnd(-30, 30), 'leaf', { life: rnd(.25, .5), fall: 40 });
-    }
-    run.stops.forEach((p, i) => { if (i && t >= run.at(i)) do1('s' + i, () => { tug(S, p.el, 0, 5, 190, i % 2 ? 1.6 : -1.6); const a = i % 2 ? .5 : -.4; for (const j of [-1, 1]) marks.push({ x: p.x + j * 11 * k, y: p.t + p.h * .42 + j * 5 * k, a, t }); }); });
-    if (t >= run.END) do1('in', () => entered(w, run.goal, 'leaf'));
-  } };
-});
 
 // ── КРУГ СНОВ ──
 const MOONFIRE = ['#3f6fd0', '#93c6ff', '#e4f3ff', '#ffffff'];
@@ -323,8 +296,8 @@ export const revival = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'wild-companion': [wildCompanion, 1900], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
-  'spirit-totem-bear': [bearSpirit, 3080], 'spirit-totem-hawk': [hawkSpirit, 2980], 'spirit-totem-unicorn': [unicornSpirit, 3340], 'spirit-totem-hawk-aid': [hawkHelp, 2380], 'faithful-summons': [faithfulPack, 3660],
+  'wild-companion': [wildFriend, 0], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
+  'spirit-totem-bear': [bearSign, 3640], 'spirit-totem-hawk': [hawkSign, 3440], 'spirit-totem-unicorn': [unicornSpirit, 3340], 'spirit-totem-hawk-aid': [hawkHelp, 2380], 'faithful-summons': [faithfulCall, 0],
   'symbiotic-entity': [symbiotic, 3340], 'fungal-infestation': [infestation, 3400], 'spreading-spores': [spreading, 1660],
   'summon-wildfire-spirit': [wildfireSpirit, 3400], 'blazing-revival': [revival, 2020],
 };

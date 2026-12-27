@@ -4,8 +4,8 @@
 // СЦЕНАРИИ
 //  посадить боб — боб падает в щель под плиткой и присыпан землёй. Тишина, потом три толчка снизу. Стебель пробивается, поднимает плитку на себе,
 //    по бокам разворачиваются два листа. Плитка постояла на стебле, он обмяк и опустил её на место.
-//  лить воду — на плитку встаёт графин, пробка выскакивает. Он наклоняется, струя падает на соседнюю плитку, вода расходится по ней и стекает с
-//    края занавесом. Плитка в воде качается. Графин выпрямился, вода ушла вниз.
+//  лить воду — на плитку встаёт графин, пробка выскакивает. Он наклоняется, струя дугой уходит из горлышка на плитку ниже, вода растекается по ней
+//    от места удара и срывается с нижнего края струйками. Плитку кренит туда, куда льют. Графин выпрямился, хвост струи долетел, вода сошла вниз.
 //  тянуть карту — из плитки встаёт колода. Верхняя карта поднялась, повернулась ребром и показала лицо: ту самую карту, что выпала. Пауза. От доброй
 //    плитку приподнимает теплом, от злой она проседает. Карта ложится в плитку.
 //  что дала карта — карта прилетает из-за края и шлёпается на плитку. Знак отрывается от бумаги, поднимается и вдавливается в плитку, как печать, а
@@ -63,24 +63,53 @@ export const bean = timed((w) => {
   } };
 });
 
+/** Как струя уходит из горлышка: скорость, тяжесть (точек в секунду) и куда она долетит с высоты dy. */
+const SPOUT = 120, FALL = 1250, LEAN = 1.86;
+const flight = (/** @type {number} */ dy, /** @type {number} */ k) => { const v = -Math.cos(LEAN) * SPOUT * k; return (-v + Math.sqrt(v * v + 2 * FALL * k * Math.max(1, dy))) / (FALL * k); };
 /** @type {Way} */
 export const pourWater = timed((w) => {
-  const { S, F, hi: g, lo, me, k } = w, H = 92 * k, low = cards(w).filter((q) => q.t > me.t + me.h * .5).sort((a, b) => Math.hypot(a.x - me.x, (a.y - me.y) * 1.2) - Math.hypot(b.x - me.x, (b.y - me.y) * 1.2))[0], p = low || beside(w), dir = me.x > w.view.x ? -1 : 1, y = stand(w, H), POP = 420, TIP = [560, 980], STOP = [2060, 2360], DOWN = [2360, 2620], END = 3100, do1 = once();
-  const bx = me.x + (me.w * .5 - 30 * k) * dir, a = (/** @type {number} */ t) => dir * 1.62 * both(part(t, ...TIP)) * (1 - both(part(t, ...STOP))), wet = (/** @type {number} */ t) => out(part(t, TIP[1] + 40, TIP[1] + 560), 2) * (1 - both(part(t, STOP[1], END - 120)));
-  return { ms: END, begin() { press(S, me.el, .5); go(w, me, 0, END, (t) => ({ y: 2 * k * stay(t, 100, 260, DOWN[0], DOWN[1]), r: dir * 1.4 * stay(t, TIP[0], TIP[1], STOP[0], STOP[1]) })); if (p.el !== me.el) go(w, p, TIP[1], END, (t) => { const q = wet(t); return { x: Math.sin(t / 210) * 4 * k * q, y: (3 + Math.sin(t / 150) * 2.6) * k * q, r: Math.sin(t / 240) * 2 * q }; }, 80); }, step(t) {
-    const q = wet(t), W = p.w / 2 + 12 * k;
-    // вода на плитке: слой, кромка пеной, с нижнего края занавес
-    if (q > .01) { const G = g, top = p.t - 3 * k + 2 * Math.sin(t / 130), low0 = p.t + p.h, fallH = 46 * k * q, X = W * q, ox = p.x + dir * p.w * .24 * (1 - q); G.save(); G.globalAlpha = Math.min(1, q * 1.4);
-      const body = () => { G.beginPath(); for (let i = 0; i <= 24; i++) { const u = i / 24 * 2 - 1; G.lineTo(ox + u * X, top + Math.sin(u * 9 + t / 95) * 2.2 * k + Math.abs(u) ** 6 * 6 * k); } for (let i = 24; i >= 0; i--) { const u = i / 24 * 2 - 1; G.lineTo(ox + u * X * .97, low0 + fallH * (.7 + .17 * Math.sin(u * 8 + t / 120) + .13 * Math.sin(u * 15 - t / 90)) * (1 - Math.abs(u) ** 5 * .6)); } G.closePath(); };
-      body(); const l = G.createLinearGradient(0, top, 0, low0 + fallH); l.addColorStop(0, 'rgba(158, 224, 246, .62)'); l.addColorStop(.35, 'rgba(66, 150, 200, .42)'); l.addColorStop(.75, 'rgba(120, 200, 232, .6)'); l.addColorStop(1, 'rgba(214, 244, 252, .12)'); G.fillStyle = l; G.fill(); G.strokeStyle = 'rgba(232, 250, 255, .75)'; G.lineWidth = 1.6 * k; G.stroke(); G.clip();
-      G.lineCap = 'round'; for (let i = 0; i < 9; i++) { const u = (i + .5) / 9 * 2 - 1, y1 = low0 - 6 * k + ((t * .19 + i * 23) % 40) * k; G.beginPath(); G.moveTo(ox + u * X * .92, y1); G.lineTo(ox + u * X * .92, y1 + 14 * k); G.strokeStyle = 'rgba(255, 255, 255, .6)'; G.lineWidth = 2.2 * k; G.stroke(); } G.restore(); }
-    const up = inout(t, 0, 260, DOWN[0], DOWN[1] + 60), an = a(t), fl = mix(.82, .82, 1); rise(g, w, bx, y, H * 1.3, up, () => at(g, 0, 0, 0, 1, 1, () => { g.translate(0, -H * .1); at(g, 0, -H * .28 * Math.abs(Math.sin(an)), an, 1, 1, () => carafe(g, H, fl, an, t, t >= POP ? 1 : 0)); }));
-    // пробка на цепочке не висит: выскочила, подпрыгнула и ждёт на плитке
-    if (t >= POP && t < DOWN[1]) { const s = (t - POP) / 1000, h = Math.max(0, 230 * k * s - 720 * k * s * s, .26 < s && s < .52 ? 40 * k * Math.sin((s - .32) / .2 * Math.PI) : 0), x = bx - dir * Math.min(1, s * 2.4) * 46 * k; g.globalAlpha = 1 - part(t, DOWN[0], DOWN[1]); stopper(g, H, x, y + 2 * k - h - (s < .32 ? (1 - s / .32) * H * .9 : 0)); g.globalAlpha = 1; }
-    // струя: толстая, гранёная светом, бьёт в плитку
-    const h0 = part(t, TIP[1] - 120, TIP[1] + 40), h1 = part(t, STOP[0] + 130, STOP[0] + 300); if (h0 > 0 && h1 < 1) { const mx = bx + dir * H * .92, my = y - H * .36, tx = mix(mx + dir * 18 * k, p.x + dir * p.w * .24, .5), ty = p.t + 6 * k, pt = (/** @type {number} */ u) => /** @type {P} */ ([mix(mx, tx, 1 - (1 - u) ** 1.9), mix(my, ty, u ** 1.8)]); g.lineCap = 'round'; g.lineJoin = 'round'; for (const [z, c] of /** @type {[number, string][]} */ ([[17, 'rgba(24, 70, 120, .8)'], [13.5, '#4ea9d6'], [8, '#8fdcf4'], [2.6, '#ffffff']])) { g.beginPath(); for (let i = 0; i <= 14; i++) { const u = mix(h1, h0, i / 14), [x, yy] = pt(u); g.lineTo(x + Math.sin(u * 10 - t / 38) * 1.6 * k - (z < 3 ? 3 * k : 0), yy); } g.strokeStyle = c; g.lineWidth = z * k; g.stroke(); } if (h0 >= 1 && h1 <= 0) { if (often(1.7)) F.spark(tx, ty, rnd(-190, 190), rnd(-190, -40), 'water', { life: rnd(.25, .5), fall: 700 }); if (often(.5)) F.puff('fog', tx + rnd(-10, 10), ty, rnd(-60, 60), rnd(-40, 0), 6 * k, 18 * k, .4, { a: .5 }); } }
-    if (q > .5 && often(1.1)) F.spark(p.x + rnd(-1, 1) * W * .9, p.t + p.h + 30 * k, rnd(-20, 20), rnd(60, 160), 'water', { life: rnd(.3, .6), fall: 500 });
-    do1('pop', t >= POP, () => { fan(w, bx, y - H, -Math.PI / 2, .8, 9, 200, 'water'); press(S, me.el, .3); }); do1('hit', t >= TIP[1] + 40, () => { thump(w, p, 7, me); }); void lo;
+  const { S, F, hi: g, me, view: v, k } = w, H = 84 * k, y = stand(w, H), C = H * .3, NECK = H * .7, UP = H * .34, POP = 420, TIP = [560, 1060], STOP = [2080, 2420], DOWN = [2420, 2680], END = 3200, do1 = once();
+  // куда лить: плитка, над которой струя окажется сама, без натяжки. Графин стоит на своей плитке и сдвигается по ней, пока вода не ляжет в цель
+  const drop = (/** @type {Tile} */ p) => flight(p.t + 4 * k - (y - C - UP - NECK * Math.cos(LEAN)), k), reach = (/** @type {Tile} */ p) => Math.sin(LEAN) * (NECK + SPOUT * k * drop(p));
+  const plan = cards(w).filter((p) => p.el !== me.el && p.t > me.t - me.h * .5).flatMap((p) => [-1, 1].map((dir) => { const bx = clamp(p.x - dir * p.w * .16 - dir * reach(p), me.l - 6 * k, me.l + me.w + 6 * k), x = bx + dir * reach(p), miss = Math.max(0, p.l + 14 * k - x, x - p.l - p.w + 14 * k); return { p, dir, bx, x, cost: miss * 9 + Math.abs(p.y - me.y) + (bx - H * .4 < v.l || bx + H * .4 > v.l + v.w ? 200 : 0) }; })).sort((a, b) => a.cost - b.cost)[0];
+  const p = plan?.p || me, dir = plan?.dir || 1, bx = plan?.bx ?? me.x, L = plan?.x ?? me.x, TL = drop(p) * 1000, ON = TIP[1] - 130, OFF = STOP[0] + 110, HIT = ON + TL, LAST = OFF + TL;
+  const tilt = (/** @type {number} */ t) => dir * LEAN * both(part(t, ...TIP)) * (1 - both(part(t, ...STOP)));
+  /** Где горлышко и куда смотрит. @param {number} t */
+  const mouth = (t) => { const a = tilt(t); return { a, x: bx + Math.sin(a) * NECK, y: y - C - UP * Math.min(1, Math.abs(a) / 1.2) - Math.cos(a) * NECK }; };
+  /** Вода, вылившаяся s секунд назад. @param {number} t @param {number} s */
+  const drip = (t, s) => { const m = mouth(t - s * 1000); return { x: m.x + Math.sin(m.a) * SPOUT * k * s, y: m.y - Math.cos(m.a) * SPOUT * k * s + FALL * k * s * s / 2, v: Math.hypot(SPOUT * k, FALL * k * s) }; };
+  const wide = (/** @type {number} */ t) => out(part(t, HIT, HIT + 620), 1.7), dry = (/** @type {number} */ t) => both(part(t, LAST, END - 60)), wet = (/** @type {number} */ t) => wide(t) * (1 - dry(t));
+  // с нижнего края вода уходит струйками: у каждой своё место и своя толщина, первой срывается та, что ближе к месту удара
+  const RUNS = Array.from({ length: 6 }, (_, i) => { const x = p.l + p.w * ((i + .5 + rnd(-.36, .36)) / 6); return { x, r: rnd(2.2, 4.4) * k, T: HIT + 230 + 520 * Math.abs(x - L) / p.w, z: rnd(0, 9) }; });
+  return { ms: END, begin() { press(S, me.el, .5); go(w, me, 0, END, (t) => ({ y: 2 * k * stay(t, 100, 260, DOWN[0], DOWN[1]), r: dir * 1.4 * stay(t, TIP[0], TIP[1], STOP[0], STOP[1]) })); if (p.el !== me.el) go(w, p, HIT, END, (t) => { const q = wet(t); return { y: (3 + Math.sin(t / 150) * 1.2) * k * q, r: (L - p.x) / p.w * 3 * q + .5 * q * Math.sin(t / 190) }; }, 80); }, step(t) {
+    const film = wide(t), gone = dry(t);
+    if (film > .01 && gone < 1) {
+      // плёнка воды лежит на самой плитке: растеклась от места удара и под конец сходит вниз
+      const l = mix(L, p.l, Math.min(1, film * 1.25)), r = mix(L, p.l + p.w, Math.min(1, film * 1.25)), top = mix(p.t, p.t + p.h, gone), rag = (/** @type {number} */ u) => Math.sin(u / 9 + t / 130) * 2 * k;
+      g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); g.globalAlpha = 1 - part(gone, .7, 1);
+      g.beginPath(); for (let i = 0; i <= 10; i++) g.lineTo(mix(l, r, i / 10), top + (gone > 0 ? 3 * k * Math.sin(i * 1.9 + t / 90) : 0)); for (let i = 0; i <= 8; i++) g.lineTo(r + rag(i * 7) * (film < .8 ? 1 : 0), mix(top, p.t + p.h, i / 8)); for (let i = 8; i >= 0; i--) g.lineTo(l + rag(i * 7 + 30) * (film < .8 ? 1 : 0), mix(top, p.t + p.h, i / 8)); g.closePath();
+      const c = g.createLinearGradient(0, p.t, 0, p.t + p.h); c.addColorStop(0, 'rgba(150, 218, 242, .5)'); c.addColorStop(.5, 'rgba(58, 142, 196, .44)'); c.addColorStop(1, 'rgba(122, 202, 234, .58)'); g.fillStyle = c; g.fill(); g.strokeStyle = 'rgba(232, 250, 255, .85)'; g.lineWidth = 1.8 * k; g.stroke(); g.clip();
+      // круги от струи
+      if (t < LAST + 300) for (let i = 0; i < 3; i++) { const q = ((t - HIT) / 620 + i / 3) % 1; g.beginPath(); g.ellipse(L, p.t + 7 * k, 78 * k * q, 24 * k * q, 0, 0, TAU); g.strokeStyle = `rgba(240, 252, 255, ${(.7 * (1 - q) * (1 - part(t, LAST, LAST + 300))).toFixed(3)})`; g.lineWidth = 2 * k * (1 - q * .5); g.stroke(); }
+      g.restore();
+    }
+    for (const q of RUNS) {
+      // струйка: набухла на краю, вытянулась, под конец рвётся на капли
+      const a = part(t, q.T, q.T + 380), z = part(t, LAST + 120 + q.z * 14, END - 40); if (a <= 0 || z >= 1) continue;
+      const y0 = p.t + p.h - 1, len = (14 + q.z * 5) * k * inn(a, 1.6), y1 = y0 + len * (1 + .12 * Math.sin(t / 95 + q.z)), b = mix(y0, y1 + 16 * k, inn(z, 1.4)); g.lineCap = 'round'; for (const [m, c] of /** @type {[number, string][]} */ ([[1.5, 'rgba(24, 70, 120, .55)'], [1, '#6fc3e6'], [.36, '#f2fcff']])) { g.beginPath(); g.moveTo(q.x, b); g.lineTo(q.x, Math.max(b + .1, y1)); g.strokeStyle = c; g.lineWidth = q.r * m; g.stroke(); }
+      if (a >= 1 && often(.16)) F.spark(q.x, y1, rnd(-6, 6), rnd(70, 130), 'water', { life: rnd(.25, .45), fall: 620 });
+    }
+    // графин: поднимается, наклоняется вокруг живота, вода внутри держит уровень
+    const m = mouth(t), up = inout(t, 0, 260, DOWN[0], DOWN[1] + 60); rise(g, w, bx, y, H * 1.45, up, () => at(g, 0, -C - UP * Math.min(1, Math.abs(m.a) / 1.2), m.a, 1, 1, () => { g.translate(0, C); carafe(g, H, .82, m.a, t, t >= POP ? 1 : 0); }));
+    // пробка выскочила, подпрыгнула и ждёт на плитке, с той стороны, куда не льют
+    if (t >= POP && t < DOWN[1]) { const s = (t - POP) / 1000, h = Math.max(0, 230 * k * s - 720 * k * s * s, .26 < s && s < .52 ? 40 * k * Math.sin((s - .32) / .2 * Math.PI) : 0), x = bx - dir * Math.min(1, s * 2.4) * 40 * k; g.globalAlpha = 1 - part(t, ...DOWN); stopper(g, H, x, y + 2 * k - h - (s < .32 ? (1 - s / .32) * H * .9 : 0)); g.globalAlpha = 1; }
+    // струя: каждая её точка вылетела из горлышка в свой миг, поэтому она всегда выходит из него и ложится туда, где течёт вода
+    const s0 = Math.max(0, (t - OFF) / 1000), s1 = Math.min(TL / 1000, (t - ON) / 1000); if (s1 > s0 && t > ON) {
+      const pts = Array.from({ length: 19 }, (_, i) => { const s = mix(s0, s1, i / 18), q = drip(t, s); return { x: q.x + Math.sin(s * 40 - t / 42) * 1.1 * k * part(s, 0, .12), y: Math.min(q.y, p.t + 6 * k), r: Math.max(.5, Math.sqrt(SPOUT * k / q.v)) * mix(1, .8, part(t, OFF - 120, OFF)) }; });
+      g.lineCap = 'round'; for (const [z, c, off] of /** @type {[number, string, number][]} */ ([[15.5, 'rgba(24, 70, 120, .8)', 0], [12, '#4ea9d6', 0], [7, '#8fdcf4', -.8], [2.2, '#ffffff', -2.4]])) { g.strokeStyle = c; for (let i = 1; i < pts.length; i++) { g.beginPath(); g.moveTo(pts[i - 1].x + off * k * dir, pts[i - 1].y); g.lineTo(pts[i].x + off * k * dir, pts[i].y); g.lineWidth = z * k * pts[i].r; g.stroke(); } }
+      if (t > HIT && t < LAST) { if (often(1.5)) F.spark(L, p.t + 4 * k, rnd(-170, 170), rnd(-180, -40), 'water', { life: rnd(.25, .5), fall: 700 }); if (often(.4)) F.puff('fog', L + rnd(-10, 10), p.t + 2 * k, rnd(-50, 50), rnd(-36, 0), 6 * k, 17 * k, .4, { a: .45 }); }
+    }
+    do1('pop', t >= POP, () => { fan(w, bx, y - H, -Math.PI / 2, .8, 9, 200, 'water'); press(S, me.el, .3); }); do1('hit', t >= HIT, () => { thump(w, p, 6, me); fan(w, L, p.t + 2 * k, -Math.PI / 2, 2.2, 16, 230, 'water'); });
   } };
 });
 
@@ -274,7 +303,7 @@ export const pythonBack = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'bag-of-beans-k1': [bean, 3000], 'decanter-of-endless-water-b1': [pourWater, 3100], 'deck-of-many-things-k1': [drawCard, 3060], 'deck-of-many-things-k2': [cardGift, 2980],
+  'bag-of-beans-k1': [bean, 3000], 'decanter-of-endless-water-b1': [pourWater, 3200], 'deck-of-many-things-k1': [drawCard, 3060], 'deck-of-many-things-k2': [cardGift, 2980],
   'horn-of-valhalla-silver-m1': [hornSilver, 3500], 'horn-of-valhalla-brass-m1': [hornBrass, 3500], 'horn-of-valhalla-bronze-m1': [hornBronze, 3500], 'horn-of-valhalla-iron-m1': [hornIron, 3600],
   'portable-hole-b1': [portableHole, 3080], 'ring-of-invisibility-b1': [vanish, 3120], 'ring-of-invisibility-b2': [reveal, 3000], 'sphere-of-annihilation-b1': [sphere, 3100], 'staff-of-the-python-k1': [pythonOut, 3300], 'staff-of-the-python-k2': [pythonBack, 3000],
 };

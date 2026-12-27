@@ -113,43 +113,6 @@ export const refill = timed((w) => {
   } };
 }, [[0, .6], [780, .5], [900, .3], [1080, .7], [1430, .55]]);
 
-// ── ЛЕЧИТ ИЛИ СНИМАЕТ БЕДУ ──
-
-const LINEN = /** @type {[number, string][]} */ ([[1, '#6f6350'], [.86, '#efe4cc'], [.5, '#fbf4e4']]);
-/** Полоса льняного бинта по точкам: край, полотно, строчки. @param {G} g @param {P[]} pts @param {number} W @param {string} [stain] @param {number} [q] */
-export function linen(g, pts, W, stain = '', q = 0) {
-  if (pts.length < 2) return; g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
-  for (const [z, c] of LINEN) { poly(g, pts); g.lineWidth = W * z; g.strokeStyle = c; g.stroke(); }
-  if (stain && q > 0) { poly(g, pts); g.lineWidth = W * .62 * q; g.strokeStyle = stain; g.stroke(); }
-  g.setLineDash([2, 4]); g.strokeStyle = 'rgba(150, 128, 92, .55)'; g.lineWidth = 1; poly(g, pts); g.stroke(); g.restore();
-}
-/** @type {Way} */
-export const bandage = timed((w) => {
-  const { S, F, hi: g, lo, me: p, view: v, k } = w, T = thingOf(w).tone, W = Math.min(p.h * .56, 29 * k), WR = [150, 280, 410, 540, 670], TIGHT = 720, SOAK = [760, 1030], OFF = [1070, 1360], n = 4, lean = p.h * .62, hw = p.w / 2, tight = once(), clean = once(), top = v.t - 30;
-  const cx = (/** @type {number} */ i) => p.x + (i - 1.5) * p.w * .235, spots = Array.from({ length: 5 }, (_, i) => ({ x: (hash(i + 3) - .5) * p.w * .66, y: (hash(i + 11) - .5) * p.h * .4, r: rnd(7, 13) * k }));
-  return { ms: 1480, begin() { go(w, p, 120, 1400, (t) => ({ sx: 1 - .06 * hump(t, TIGHT, TIGHT + 260), sy: 1 - .08 * hump(t, TIGHT, TIGHT + 260), r: 1.6 * WR.slice(0, 4).reduce((a, b, i) => a + (i % 2 ? -1 : 1) * hump(t, b, b + 160), 0), y: -4 * k * hump(t, OFF[0], OFF[1]) }), 70); }, step(t) {
-    const soak = both(part(t, SOAK[0], SOAK[1])), un = both(part(t, OFF[0], OFF[1])), pull = 3 * k * hump(t, TIGHT, TIGHT + 200);
-    // пятно беды: проступило на плитке и ушло в ткань
-    const ill = both(part(t, 0, 200)) * (1 - soak); if (ill > .01) { g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); for (const z of spots) { const l = g.createRadialGradient(p.x + z.x, p.y + z.y, 0, p.x + z.x, p.y + z.y, z.r * 1.7); l.addColorStop(0, `rgba(98, 60, 82, ${.8 * ill})`); l.addColorStop(.6, `rgba(98, 60, 82, ${.5 * ill})`); l.addColorStop(1, 'rgba(98, 60, 82, 0)'); g.fillStyle = l; g.fillRect(p.x + z.x - z.r * 2, p.y + z.y - z.r * 2, z.r * 4, z.r * 4); } g.restore(); }
-    for (let i = 0; i < n; i++) {
-      // виток: спереди наискось сверху вниз, сзади обратно наверх; разматывается с последнего
-      const on0 = part(t, WR[i], WR[i + 1]), off = clamp(un * n - (n - 1 - i)), a = clamp(on0 * 1.6), b = off, X = cx(i), pts = /** @type {P[]} */ ([[X - lean * .5 + pull, p.t - 5 * k], [X + lean * .5 - pull, p.t + p.h + 5 * k]]); if (a <= 0 || b >= 1) continue;
-      const cut = (/** @type {number} */ q) => /** @type {P} */ ([mix(pts[0][0], pts[1][0], q), mix(pts[0][1], pts[1][1], q)]), end = Math.min(a, 1 - b);
-      linen(g, run(5, cut, 0, Math.max(.05, end)), W, '#8a5a74', soak * .9);
-      if (on0 > .62 && b <= 0) w.gaps(lo, () => linen(lo, run(4, (q) => [mix(X + lean * .5, X + p.w * .235 - lean * .5, q), p.t + p.h + 5 * k + Math.sin(q * Math.PI) * 5 * k]), W * .7));
-    }
-    // хвост: из-за верхнего края к тому витку, который сейчас кладут; потом его тянут обратно
-    const lead = t < WR[4] ? Math.min(n - 1, Math.max(0, WR.findIndex((b, i) => t < WR[i + 1]))) : n - 1, inQ = out(part(t, 0, WR[0]), 1.6), gone = part(t, TIGHT, TIGHT + 90), tail = un > 0 ? 1 : 1 - gone; if (tail > 0 && un < 1) {
-      const li = un > 0 ? Math.max(0, n - 1 - Math.floor(un * n)) : lead, hx = cx(li) - lean * .5, hy = p.t - 5 * k, x0 = hx - (hy - top) * .4, sway = Math.sin(t / 70) * 9 * k; g.globalAlpha = tail;
-      const seg = run(14, (q) => /** @type {P} */ ([mix(x0, hx, q) + Math.sin(q * 5 + t / 80) * sway * (1 - q) * .6, mix(top, hy, q)]), 0, t < WR[0] ? inQ : 1); linen(g, seg, W * .8, '#8a5a74', un > 0 ? .9 : 0); g.globalAlpha = 1;
-    }
-    const up = part(t, OFF[1], OFF[1] + 110); if (up > 0 && up < 1) { const hy = mix(p.t - 5 * k, top - 40, inn(up, 1.4)); linen(g, run(6, (q) => [cx(0) - lean * .5 + Math.sin(q * 6) * 10 * k, mix(hy - 70 * k, hy, q)]), W * .8, '#8a5a74', .9); }
-    tight(t >= TIGHT, () => { dust(w, p.x, p.t + p.h, p.w * .4, 6); shove(S, p, { push: 5, far: 150 * w.f, ms: 260, skip: (e) => e === p.el }); });
-    clean(t >= OFF[1] - 60, () => { burst(w, p.x, p.y, 22, T.spark, 210, { fall: -60 }); for (let i = 5; i--;) F.puff(T.m, p.x + rnd(-hw, hw) * .8, p.y, rnd(-20, 20), rnd(-70, -30), 5 * k, rnd(14, 24) * k, rnd(.4, .7), { a: .4 }); });
-    const f = part(t, OFF[1] - 60, 1470); if (f > 0 && f < 1) { g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.fillStyle = fade(T.lite, .34 * (1 - f)); g.fill(); }
-  } };
-}, [[0, .55], [670, .5], [760, .3], [1030, .36], [1080, .55], [1480, .6]]);
-
 // ── КНИГА ИЛИ КАРТА РАСКРЫЛАСЬ ──
 
 /** @type {Way} */

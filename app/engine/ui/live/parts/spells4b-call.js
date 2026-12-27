@@ -1,7 +1,7 @@
 // СЦЕНЫ С ТЕМИ, КОГО ПОЗВАЛИ: демон, насекомые, конструкт, гончая, страж, скакун. 4 круг, половина вторая. Сценарии словами: spells4b.js.
 import { clamp, part, mix, inn, out, both, rnd, press, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
-import { foe, round, some } from '../holds/first.js';
+import { foe, round } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { at, hash, ink, pop, print, TAU } from './druid-draw.js';
 import { gale } from './spells1b-draw.js';
@@ -9,7 +9,7 @@ import { hound, line } from './spells2a-draw.js';
 import { coin } from './spells2c-draw.js';
 import { ember } from './spells3b-draw.js';
 import { behind, cards, dust, dye, go, hump, near, once, pic } from './spells3b-kit.js';
-import { bulwark, casket, centipede, chest, demon, golem, inky, mote, moteOf, mount, orb, REALM, run, scorpion, sentinel, spider, STUFF, talons, wasp, wash, whistle } from './spells4b-draw.js';
+import { bulwark, casket, chest, demon, golem, inky, mote, moteOf, orb, run, STUFF, talons, wash, whistle } from './spells4b-draw.js';
 import { lightBlade } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
@@ -81,32 +81,6 @@ export const greaterDemon = timed((w) => {
     }
     hit(t > HIT, () => { const x = me.x + dir * (me.w * .5 + d), y = seat - s * 1.1; for (let i = 0; i < 22; i++) F.spark(x, y, -dir * rnd(-40, 260), rnd(-240, 200), 'fire', { life: rnd(.3, .6) }); tug(S, foeT.el, dir * 9, 0, 280, dir * 2); });
     snap(t > CHAIN, () => { for (let i = 0; i < 16; i++) F.spark(me.x + rnd(-1, 1) * s, seat + rnd(-4, 10), rnd(-190, 190), rnd(-120, 60), 'rad', { life: rnd(.3, .5) }); press(S, me.el, .4); });
-  } };
-});
-
-/** @type {Record<string, {n: number, s: number, fly?: boolean}>} */
-const SWARM = { 'giant-centipede': { n: 10, s: 7.5 }, 'giant-spider': { n: 3, s: 42 }, 'giant-wasp': { n: 5, s: 40, fly: true }, 'giant-scorpion': { n: 1, s: 74 } };
-/** @type {Scene} */
-export const giantInsect = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, id = SWARM[who(w)[0]] ? who(w)[0] : 'giant-spider', { n: N, s: s0, fly } = SWARM[id], ms = 1660, s = s0 * k, GROW = [330, 560, 790], ARR = 1080, goals = some(w, N === 1 ? 1 : Math.min(N, 6)), grew = GROW.map(() => once()), came = once(), stung = once();
-  if (N === 1) goals[0] = foe(w, 150);
-  // дорога: из-под кромки плитки, петлёй по щелям, на соседа. Точка в доле пути u
-  const bugs = Array.from({ length: N }, (_, i) => { const p = goals[i % goals.length] || me, to = /** @type {P} */ ([p.x + (N > goals.length ? (hash(i) - .5) * p.w * .7 : 0), p.y + (N > goals.length ? (hash(i + 9) - .5) * p.h * .5 : 0)]), a = Math.atan2(to[1] - me.y, to[0] - me.x), [x0, y0] = round(me, ((a / TAU + .25) % 1 + 1) % 1, -6), bend = (i % 2 ? 1 : -1) * (26 + 30 * hash(i + 3)) * k; return { p, x0, y0, to, a, bend, at: 60 + i * (N > 5 ? 34 : 70) }; });
-  const spot = (/** @type {typeof bugs[0]} */ b, /** @type {number} */ u) => { const nx = -Math.sin(b.a), ny = Math.cos(b.a), m = Math.sin(u * Math.PI * 1.6) * b.bend * (1 - u); return /** @type {P} */ ([mix(b.x0, b.to[0], u) + nx * m, mix(b.y0, b.to[1], u) + ny * m]); };
-  const size = (/** @type {number} */ t) => .26 + GROW.reduce((q, T) => q + .2467 * pop(part(t, T, T + 170)), 0), way = (/** @type {typeof bugs[0]} */ b, /** @type {number} */ t) => { const u = part(t, b.at, ARR + b.at * .4); return u * .55 + .45 * both(u); };
-  return { ms, begin() {
-    go(w, me, 0, 940, (t) => ({ x: Math.sin(t / 19) * 1.8 * (1 - part(t, 260, 420)), r: Math.sin(t / 31) * 1.3 * (1 - part(t, 260, 420)), y: -5 * GROW.reduce((q, T) => q + hump(t, T, T + 130), 0) }), 56);
-    const heavy = fly ? 0 : N > 5 ? 2.4 : N > 1 ? 7 : 11; for (const p of new Set(bugs.map((b) => b.p))) { if (p === me) continue; const T = ARR - 130; go(w, p, T, ms + 260, (t) => ({ y: heavy * both(part(t, T, T + 130)) * (1 - both(part(t, ms, ms + 240))) + (fly ? Math.sin(t / 15) * 1.2 * part(t, T, T + 200) * (1 - part(t, ms - 40, ms + 80)) : 0), r: (hash(p.x) - .5) * (heavy ? 4 : 1.6) * both(part(t, T, T + 160)) * (1 - both(part(t, ms, ms + 240))) }), 50); }
-  }, step(t, o) {
-    const z0 = size(t);
-    for (const [i, b] of bugs.entries()) { if (t < b.at) continue; const u = way(b, t), [x, y] = spot(b, u), [x1, y1] = spot(b, Math.min(1, u + .02)), run1 = Math.hypot(b.to[0] - b.x0, b.to[1] - b.y0) * u, idle = u >= 1, [X, Y, q] = w.pull(x, y, o - i * 9); if (q >= 1) continue; const a = u > .97 ? Math.atan2(b.to[1] - spot(b, .95)[1], b.to[0] - spot(b, .95)[0]) + Math.sin(t / 170 + i) * .12 : Math.atan2(y1 - y, x1 - x), z = z0 * (1 - .85 * q), ph = run1 / (s * .16 * (id === 'giant-centipede' ? 2.4 : 1)) + (idle ? Math.sin(t / 90 + i) * .5 : 0);
-      if (id === 'giant-centipede') { const L = s * 9 * z, n = 13, D = Math.hypot(b.to[0] - b.x0, b.to[1] - b.y0) || 1; const pts = Array.from({ length: n }, (_, j) => { const back = u - j / (n - 1) * L / D, [px, py] = back >= 0 ? spot(b, back) : [b.x0 + Math.cos(b.a) * back * D, b.y0 + Math.sin(b.a) * back * D], m = Math.sin(t / 95 + j * .8 + i) * s * .3 * z * (.3 + j / n); return /** @type {P} */ ([mix(px - Math.sin(b.a) * m, w.c.x, q), mix(py + Math.cos(b.a) * m, w.c.y, q)]); }).filter(([px, py], j) => j < 3 || u - j / (n - 1) * L / D > -.02 || Math.hypot(px - b.x0, py - b.y0) < 4); if (pts.length > 2) centipede(g, pts, s * z, ph); continue; }
-      const lift = fly ? part(t, b.at, b.at + 200) * (12 + 5 * Math.sin(t / 110 + i * 2)) * k : 0; if (fly && o <= 0) { g.save(); g.globalAlpha = .22; g.fillStyle = '#0a0710'; at(g, X + 8 * k, Y + 12 * k, a, z, z, () => { g.beginPath(); g.ellipse(-s * .3, 0, s * .55, s * .16, 0, 0, TAU); g.fill(); }); g.restore(); }
-      at(g, X, Y - lift, a + q * 4, z, z, () => { if (id === 'giant-wasp') wasp(g, s, t + i * 60); else if (id === 'giant-scorpion') { const T = ARR + 240, tail = Math.sin(part(t, T, T + 240) * Math.PI) ** .7; scorpion(g, s, ph, tail, .5 + .5 * Math.sin(t / 60) * part(t, ARR, ARR + 60)); } else spider(g, s, ph); });
-    }
-    for (const [i, T] of GROW.entries()) grew[i](t > T, () => { for (const b of bugs.slice(0, 5)) { const [x, y] = spot(b, way(b, t)); for (let j = 0; j < (N > 3 ? 4 : 8); j++) { const a = rnd(0, TAU); F.puff('poi', x, y, Math.cos(a) * rnd(40, 130), Math.sin(a) * rnd(40, 130), 3 * k, rnd(9, 15) * k, rnd(.22, .4), { a: .5 }); } shove(S, { x, y }, { push: N > 5 ? 3 : 7, far: 90 * k, ms: 240, list: cards(w).filter((p) => !bugs.some((c) => c.p === p)).map((p) => p.el) }); } });
-    came(!fly && t > ARR, () => { for (const p of new Set(bugs.map((b) => b.p))) dust(w, p.x, p.t + p.h, p.w * .4, 5); });
-    stung(id === 'giant-scorpion' && t > ARR + 360, () => { const [b] = bugs, x = b.to[0] + Math.cos(b.a) * s * 1.1, y = b.to[1] + Math.sin(b.a) * s * 1.1; for (let i = 0; i < 14; i++) F.spark(x, y, rnd(-170, 170), rnd(-170, 170), 'poi', { life: rnd(.3, .5) }); });
   } };
 });
 
@@ -252,5 +226,3 @@ export const guardianOfFaith = timed((w) => {
     if (leave > 0 && leave < .8 && often(1.4)) F.spark(me.x + rnd(-.2, .2) * h, foot - rnd(0, .9) * h, rnd(-20, 20), rnd(-70, -10), 'rad', { life: rnd(.3, .6), fall: 0 });
   } };
 });
-
-const WINGED = new Set(['griffon', 'pegasus', 'peryton', 'dragonnel']), SPARKS = { celestial: 'rad', fey: 'heal', fiend: 'fire' };

@@ -20,12 +20,7 @@
 //    самые перья, от неё расходятся трещины.
 //  стоять против течения — из-за края летит топор; плитка отклоняется ровно настолько, чтобы принять его боком, топор высекает искру и
 //    уходит в соседнюю, застревает в ней, вываливается.
-//  взять спутника — из-за края по верху ряда бежит волк, плитки под лапами проседают; тормозит на нажатой, тычется в неё носом, она качается;
-//    спрыгивает за неё.
-//  призвать спутника — первозданный дух складывается из своей среды. Земля: камни и мох слетаются в медвежью голову, рык. Море: из плитки
-//    дугой выпрыгивает морской зверь и уходит обратно в воду. Небо: сверху падает орёл, берёт плитку когтями, приподнимает и ставит.
-//  вернуть спутника — на плитке лежит серый зверь; из неё по нему снизу вверх идёт тепло, шерсть наливается цветом, под лапами раскрываются
-//    цветы; он встал, отряхнулся и убежал домой, за плитку.
+//  взять, призвать и вернуть спутника — знаками: beast-calls.js
 //  угроза из засады — сверху на лист падает ночь, видны только звёзды и два глаза; глаза срываются с места к соседней плитке, три чёрных
 //    когтя, и они уже дома; ночь уходит вверх.
 //  охотничья ярость — бросок на соседнюю плитку, та увернулась; в тот же миг, не остановившись, разворот и второй бросок с другой стороны:
@@ -58,8 +53,9 @@ import { coat, foe, round } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { blade, jag, limb, trace } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { backToLife, companion, drakeOf, skyBeast } from './beasts1.js';
-import { axe, bear, BISON, blob, compass, DRAKE, dolphin, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap } from './ranger-draw.js';
+import { drakeCall } from './drake-signs.js';
+import { friendBack, primalCall, rangerFriend } from './beast-calls.js';
+import { axe, BISON, blob, compass, DRAKE, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap } from './ranger-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -312,37 +308,6 @@ export const standAgainst = timed((w) => {
 
 // ── ПОВЕЛИТЕЛЬ ЗВЕРЕЙ ──
 
-/** Куда бежать: зверь появляется из-за ближнего по ходу края. @param {World} w */
-const lane = (w) => { const { me, view: v } = w, f = me.x > v.x ? -1 : 1; return { f, x0: f > 0 ? v.l - 90 * w.k : v.l + v.w + 90 * w.k }; };
-
-/** @type {Way} */
-export const callPrimal = (w) => { const c = String(w.opts?.creature || ''); return (/sea/.test(c) ? primalSea : /sky/.test(c) ? skyBeast : primalLand)(w); };
-/** @type {Way} */
-const primalLand = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, s = 40 * k, IN = 660, ROAR = 780, CALM = 1080, END = 1460, y0 = me.t - s * .62 > v.t - 30 ? me.t - s * .56 : me.y + 4, moss = Array.from({ length: 26 }, () => ({ a: rnd(0, TAU), d: rnd(60, 150) * k, at: rnd(0, 380), r: rnd(2.4, 5) * k }));
-  let on = false;
-  return { ms: END - 40, begin() {
-    ride(w, me.el, 60, END, (t) => { const h = both(part(t, 60, IN)) * (1 - both(part(t, CALM + 60, END - 60))), r = hump(t, ROAR - 40, CALM), j = Math.sin(t / 11) * 2.4 * r; return { transform: `translate(${j.toFixed(1)}px, ${(5 * h).toFixed(1)}px) scale(${(1 + .02 * h).toFixed(3)}, ${(1 - .08 * h).toFixed(3)})` }; }, 60);
-  }, step(t) {
-    const q = out(part(t, 40, IN), 1.2) * (1 - inn(part(t, CALM + 40, END - 40), 1.6)), jaw = both(part(t, ROAR - 90, ROAR)) * (1 - both(part(t, CALM - 90, CALM + 40))), jr = jaw * Math.sin(t / 10) * 2;
-    for (const m of moss) { const z = part(t, m.at, m.at + 260); if (z <= 0 || z >= 1) continue; const e = inn(z, 1.6), x = me.x + Math.cos(m.a) * m.d * (1 - e), y = y0 + Math.sin(m.a) * m.d * (1 - e); g.beginPath(); g.ellipse(x, y, m.r, m.r * .62, m.a + t / 90, 0, TAU); ink(g, '#7fa348', 1); }
-    if (q > 0) bear(g, me.x + jr, y0 - 6 * k * jaw, s * (1 + .12 * jaw), q, jaw);
-    if (!on && t >= ROAR) { on = true; for (const p of w.list) { if (p.el === me.el) continue; const dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy) || 1, m = 13 * Math.exp(-d / (190 * k)); if (m < .8) continue; ride(w, p.el, ROAR + d * .3, CALM + 160 + d * .3, (u) => { const z = u - ROAR - d * .3, e = hump(z, 0, 380); return { transform: `translate(${(dx / d * m * e + Math.sin(z / 9) * m * .16 * e).toFixed(1)}px, ${(dy / d * m * e).toFixed(1)}px)` }; }, 26); } }
-    if (jaw > .5) for (let i = times(1.3); i--;) { const a = rnd(0, TAU); F.puff('snd', me.x + Math.cos(a) * 14 * k, y0 + s * .5, Math.cos(a) * rnd(150, 330), Math.sin(a) * rnd(60, 200), 7 * k, rnd(18, 30) * k, rnd(.25, .4), { a: .5 }); }
-  } };
-});
-/** @type {Way} */
-const primalSea = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, OUT = 330, IN = 1010, END = 1460, s = 38 * k, f = me.x > v.x ? -1 : 1, W = Math.min(me.w * .32, 60 * k), H = Math.min(150 * k, me.y - v.t + 30 * k), up = H > 74 * k ? 1 : -1, HH = Math.max(H, 90 * k), wet = ['#d6f3ff', '#3f9fb8', '#ffffff'];
-  let a = false, b = false;
-  const level = (/** @type {number} */ t) => both(part(t, 0, 200)) * (1 - both(part(t, IN + 150, END - 60)));
-  const splash = (/** @type {number} */ x, /** @type {number} */ n) => { for (let i = 0; i < n; i++) F.shard(x + rnd(-14, 14) * k, me.y, rnd(-190, 190), -up * rnd(60, 360), rnd(2, 5) * k, wet, { vz: rnd(40, 200), life: rnd(.4, .8) }); for (let i = 0; i < 9; i++) F.puff('water', x, me.y, rnd(-110, 110), -up * rnd(20, 170), 7 * k, rnd(16, 26) * k, rnd(.3, .5), { a: .75 }); shove(S, me, { push: 7, far: 100, list: rest(w) }); };
-  return { ms: END - 40, begin() { ride(w, me.el, 0, END, (t) => { const j = [OUT, IN].reduce((z, T) => z + (t > T ? Math.exp(-(t - T) / 130) * Math.sin((t - T) / 30) : 0), 0); return { transform: `translateY(${(up * j * 6 + 2 * level(t)).toFixed(1)}px) rotate(${(f * j * 3).toFixed(2)}deg)` }; }, 60); }, step(t) {
-    const q = level(t); if (q > 0) inside(g, me, () => { for (const [d, c] of /** @type {[number, string][]} */ ([[0, 'rgba(20, 74, 96, .9)'], [7, 'rgba(47, 127, 151, .85)'], [15, 'rgba(110, 200, 208, .55)']])) { g.beginPath(); g.moveTo(me.l, me.t + me.h); for (let i = 0; i <= 16; i++) { const X = me.l + me.w * i / 16; g.lineTo(X, me.t + me.h - me.h * .74 * q + d + Math.sin(i * .9 + t / 90 + d) * 3.4); } g.lineTo(me.l + me.w, me.t + me.h); g.closePath(); g.fillStyle = c; g.fill(); } });
-    const z = (t - OUT) / (IN - OUT); if (z > -.1 && z < 1.12) { const x = me.x + f * W * (z * 2 - 1), y = me.y - up * HH * (1 - (z * 2 - 1) ** 2) * .86, slope = Math.atan2(up * 4 * HH * .86 * (z * 2 - 1) / 2, f * W * 2); g.save(); g.beginPath(); g.rect(0, up > 0 ? -80 : me.y, S.w, up > 0 ? me.y + 80 : S.h); g.clip(); dolphin(g, x, y, s, slope, .28 * (up > 0 ? -1 : 1) * f, f); g.restore(); if (z > .05 && z < .95 && often(1.1)) F.shard(x + rnd(-20, 20), y + 10, rnd(-20, 20), 20, rnd(1.6, 3.2) * k, wet, { vz: 0, fall: 500, life: rnd(.3, .5) }); }
-    if (!a && t >= OUT - 10) { a = true; splash(me.x - f * W, 22); } if (!b && t >= IN) { b = true; splash(me.x + f * W, 34); }
-  } };
-});
 
 
 // ── СУМРАЧНЫЙ ОХОТНИК ──
@@ -656,12 +621,12 @@ export const HOLDS = { 'favored-foe': favoredFoe };
 export const WAYS = {
   tireless: [tireless, 1500], 'primeval-awareness': [primevalAwareness, 1600], 'hide-in-plain-sight': [hideInPlainSight, 1640], 'natures-veil': [naturesVeil, 1640], vanish: [vanish, 1600],
   'foe-slayer': [foeSlayer, 1300], 'foe-slayer-dmg': [foeSlayerDmg, 1340], 'stand-against-the-tide': [standAgainst, 1520],
-  'rangers-companion-call': [companion, 3300], 'primal-companion-call': [callPrimal, 3320], 'primal-companion-revive': [backToLife, 3600],
+  'rangers-companion-call': [rangerFriend, 0], 'primal-companion-call': [primalCall, 0], 'primal-companion-revive': [friendBack, 0],
   'dread-ambusher': [dreadAmbusher, 1520], 'stalkers-flurry': [stalkersFlurry, 1260], 'shadowy-dodge': [shadowyDodge, 1320],
   'detect-portal': [detectPortal, 1700], 'planar-warrior': [planarWarrior, 1410],
   'hunters-sense': [huntersSense, 1580], 'slayers-prey': [slayersPrey, 1410], 'magic-users-nemesis': [magesNemesis, 1440], 'beguiling-twist': [beguilingTwist, 1640],
   'gathered-swarm-push': [swarmPush, 1480], 'gathered-swarm-move': [swarmMove, 1560], 'gathered-swarm-cover': [swarmCover, 1460], 'writhing-tide': [writhingTide, 1840],
-  'drake-companion': [drakeOf(kindOf), 3560], 'reflexive-resistance': [reflexiveResistance, 1380],
+  'drake-companion': [drakeCall(kindOf), 0], 'reflexive-resistance': [reflexiveResistance, 1380],
 };
 /** Реакции из окна «Меня ранили». @type {Record<string, (S: Stage, o: {body: Spot, bar: Spot, el: HTMLElement}) => Guard>} */
 export const GUARDS = { 'spectral-defense': spectralDefense, 'swarming-dispersal': swarmingDispersal, 'reflexive-resistance': reflexiveGuard };

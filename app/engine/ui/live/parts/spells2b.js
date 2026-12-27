@@ -31,13 +31,13 @@ import { coat, foe, round, some } from '../holds/first.js';
 import { card } from '../ways.js';
 import { often, sole, timed, times } from './circle1-draw.js';
 import { at, hash, meadow, pop, sprout } from './druid-draw.js';
-import { dolphin, eagle, shaft, trap, wolf } from './ranger-draw.js';
+import { shaft, trap } from './ranger-draw.js';
 import { sheet } from './surge-draw.js';
-import { acorn, bow, chime, clay, clayFinger, CLAY, clod, dowser, fang, fir, ghostly, ratRun, rift, run, sprite, stay } from './spells2b-draw.js';
+import { bow, chime, clay, clayFinger, CLAY, clod, dowser, fang, fir, ratRun, rift, run, sprite, stay } from './spells2b-draw.js';
 import { flamingSphere } from './redo2.js';
 import * as self from './spells2b-self.js';
 import { lift, pose, rest, ride, sink } from './spells2b-self.js';
-import { spiritBeast } from './beasts2.js';
+import { spiritCall } from './beast-calls.js';
 import { calmHold } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -235,25 +235,6 @@ export const healingSpirit = timed((w) => {
   } };
 });
 
-/** @type {Scene} */
-export const summonBeast = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, kind = /water/.test(String([w.opts?.creature].flat()[0])) ? 'water' : /air/.test(String([w.opts?.creature].flat()[0])) ? 'air' : 'land', s = 24 * k, X = me.x, Y = me.t + me.h * .3 - s, HIT = 210, HIT2 = 430, CRACK = [500, 620], FORM = [560, 840], GO = 940, ms = 1290, goal = exit(w), size = 210 * k, soul = ghostly(size), dir = Math.sign(goal[0] - X) || 1, BY = clamp(Y - 34 * k, v.t + size * .3, v.t + v.h);
-  let n = 0, open = false, end = false;
-  return { ms, step(t) {
-    // жёлудь упал из-за края, подскочил, лёг и треснул
-    if (t < CRACK[1] + 220) { const y = t < HIT ? mix(v.t - 40 * k, Y, inn(part(t, 0, HIT), 1.7)) : t < HIT2 ? Y - Math.sin(part(t, HIT, HIT2) * Math.PI) * 44 * k : Y, sq = Math.max(1 - part(t, HIT, HIT + 70), t > HIT2 ? .5 * (1 - part(t, HIT2, HIT2 + 70)) : 0) * (t >= HIT ? 1 : 0), shake = t > HIT2 + 50 && t < CRACK[0] ? Math.sin(t / 9) * 2 : 0, fade = 1 - part(t, CRACK[1], CRACK[1] + 200); g.save(); g.translate(X + shake, y + s * .2 * sq); g.rotate(t < HIT2 ? (t - HIT2) / 130 : 0); g.scale(1 + .25 * sq, 1 - .25 * sq); g.globalAlpha = fade; acorn(g, s, out(part(t, CRACK[0], CRACK[1]), 1.8)); g.restore(); }
-    if (n < 2 && t >= [HIT, HIT2][n]) { S.move(me.el, [{ transform: 'none' }, { transform: `translateY(${n ? 3 : 6}px) scale(1, ${n ? .96 : .9})`, offset: .3 }, { transform: 'none' }], { duration: 170 }); if (!n) shove(S, me, { push: 7, far: 110, list: rest(w) }); for (let i = 0; i < (n ? 6 : 14); i++) F.puff('dust', X + rnd(-22, 22), Y + s, rnd(-120, 120), rnd(-50, 0), 4 * k, rnd(8, 15) * k, .35, { a: .7 }); n++; }
-    if (!open && t >= CRACK[0]) { open = true; for (let i = 0; i < 26; i++) F.spark(X, Y, rnd(-190, 190), rnd(-260, 40), i % 3 ? 'gold' : 'heal', { life: rnd(.3, .6) }); }
-    // дух: собрался из света и ушёл
-    const a = both(part(t, FORM[0], FORM[1])), q = part(t, GO, ms); if (a > 0 && q < 1) {
-      const z = mix(.25, 1, out(part(t, FORM[0], FORM[1]), 1.8)) * mix(1, .24, inn(q, 1.6)), e = inn(q, 1.3), x = mix(X, goal[0], both(q)), y = mix(mix(Y, BY, a), goal[1], e) - Math.sin(q * Math.PI) * 50 * k, rush = part(t, GO - 60, GO + 60);
-      soul(g, x, y, Math.min(1, a * 1.2) * .95, (c) => { c.scale(z, z); if (kind === 'air') { c.scale(dir, 1); eagle(c, 0, 0, 62 * k, Math.sin(t / 58), .2 + .5 * rush, 0); } else if (kind === 'land') wolf(c, 0, 26 * k, 62 * k, { f: dir, run: t / 52, gait: rush, head: -.3 * (1 - rush), wag: Math.sin(t / 60), jaw: t > 820 && t < 930 ? 1 : 0 }); else dolphin(c, 0, 0, 58 * k, (q > 0 ? mix(-.7, 1.1, q) : -.35) * dir, Math.sin(t / 70) * .5, dir); });
-      if (often(.9)) F.spark(x + rnd(-40, 40) * z * k, y + rnd(-26, 26) * z * k, rnd(-14, 14) - dir * 40 * q, rnd(-40, 10), 'heal', { life: rnd(.3, .6), fall: -20 });
-    }
-    if (!end && t >= ms) { end = true; const b = tabOf(w); if (b) press(S, b.n, 1.4); for (let i = 0; i < 18; i++) F.spark(goal[0], goal[1], rnd(-160, 160), rnd(-200, 30), 'heal', { life: rnd(.25, .5) }); }
-  } };
-});
-
 // ── СОСЕДИ ──
 
 /** @type {Scene} */
@@ -308,7 +289,7 @@ export const earthenGrasp = timed((w) => {
 /** @type {Record<string, Scene>} */
 export const HOLDS = {
   'shadow-blade': self.shadowBlade, 'spider-climb': self.spider, 'warp-sense': warpSense, 'pass-without-trace': traceless, 'spike-growth': spikeGrowth, skywrite,
-  barkskin: self.barkskin, 'heat-metal': heatMetal, silence, 'beast-sense': calmHold(self.beastSense, 1150, 1.7), 'healing-spirit': healingSpirit, 'summon-beast': (w) => (/water/.test(String(w.opts?.creature)) ? summonBeast : spiritBeast)(w), 'alter-self': self.alterSelf,
+  barkskin: self.barkskin, 'heat-metal': heatMetal, silence, 'beast-sense': calmHold(self.beastSense, 1150, 1.7), 'healing-spirit': healingSpirit, 'summon-beast': spiritCall, 'alter-self': self.alterSelf,
   blur: self.blur, 'calm-emotions': calm, 'dragons-breath': self.dragonBreath, 'enlarge-reduce': self.enlarge, 'flame-blade': self.flameBlade, 'flaming-sphere': flamingSphere,
   levitate: self.levitate, 'maximilians-earthen-grasp': earthenGrasp,
 };
