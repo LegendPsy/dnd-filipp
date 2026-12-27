@@ -26,7 +26,7 @@ const TILES = [
 ];
 const USE = '^Использовать';
 /** Нажать в правой шторке: умение, путь, кнопки окна, что поменять в герое. @type {[string, string, string[], any?][]} */
-const PRESS = [['wolf-takedown', 'totem-warrior', [USE]], ['raging-storm-desert', 'storm-herald', [USE], storm('storm-desert')], ['raging-storm-sea', 'storm-herald', [USE], storm('storm-sea')]];
+const PRESS = [['wolf-takedown', 'totem-warrior', [USE]], ['raging-storm-desert', 'storm-herald', [USE, '.drawer .drawer-close'], storm('storm-desert')], ['raging-storm-sea', 'storm-herald', [USE], storm('storm-sea')]];
 /** Отдельные проверки ниже: после безрассудной атаки, внутри удара. */
 const APART = ['reckless-abandon', 'bite-heal', 'ancestral-protectors'];
 
@@ -44,6 +44,7 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. @param {Page} page @param {string} re */
 async function tap(page, re) {
+  if (re[0] === '.') { await page.locator(`${re}:visible`).last().click(); return; }
   const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor();
   await ((await top.count()) ? top : any).last().click();

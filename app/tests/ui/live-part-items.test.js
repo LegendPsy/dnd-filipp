@@ -91,7 +91,7 @@ async function tap(page, re) { const b = page.locator(':is(.r3-card, .drawer-lay
 test('вещи по родам: вещь без рисунка просто срабатывает', async () => {
   const { ctx, page, errors } = await open(itemHero('heartstone'));
   await page.evaluate(() => { const w = /** @type {any} */ (window); w.drew = 0; new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n instanceof Element && n.matches('.live-fx')) w.drew++; }).observe(document.body, { childList: true, subtree: true }); });
-  await play(page, [{ t: 'use', act: 'heartstone-k1' }]); await page.waitForTimeout(700);
+  await play(page, [{ t: 'use', act: 'heartstone-k1', opts: { self: true } }]); await page.waitForTimeout(700);
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).drew), 0, 'на листе что-то сыграло');
   assert.deepEqual(errors, []); await ctx.close();
 });
