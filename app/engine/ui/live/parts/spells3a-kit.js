@@ -14,7 +14,7 @@ export const rest = (w, ...skip) => cards(w).filter((p) => !skip.some((s) => s.e
 /** Ближние плитки, от ближней к дальней. @param {World} w @param {{x: number, y: number, el?: HTMLElement}} c @param {number} n */
 export const near = (w, c, n) => cards(w).filter((p) => p.el !== c.el).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, n);
 /** @param {Pose} p */
-const css = ({ x = 0, y = 0, r = 0, sx = 1, sy = 1 }) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+export const css = ({ x = 0, y = 0, r = 0, sx = 1, sy = 1 }) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
 /** Плитка движется по формуле f от T0 до T1 и в конце дома. @param {World} w @param {Tile} p @param {number} T0 @param {number} T1 @param {(t: number) => Pose} f @param {number} [n] */
 export const go = (w, p, T0, T1, f, n = 36) => w.S.move(p.el, [...Array.from({ length: n }, (_, i) => ({ transform: css(f(mix(T0, T1, i / n))) })), { transform: 'none' }], { delay: T0, duration: T1 - T0, easing: 'linear' });
 /** Плитка меняет цвет: вошла, держится, вернулась. @param {World} w @param {Tile} p @param {number} T0 @param {number} T1 @param {string} f @param {number} [a] когда вошла, доля @param {number} [b] когда отпускает, доля */

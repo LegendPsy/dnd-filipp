@@ -9,7 +9,7 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { LIVE, alterNow, changeNow, formOf, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
+import { LIVE, alterNow, changeNow, formOf, giftNow, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { HOOK_ADD, HOOK_BACK, HOOK_LESS, HOOK_RE } from '../../engine/ui/live/item-kin.js';
 import { KIN_ACTS, itemKind, ownItem } from './items.js';
@@ -124,12 +124,13 @@ export function beatsOf(a, n, rules, spell = false) {
   else if (spell && rolls && a.eff?.hit) { /* играет бросок */ }
   else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
   // включается самим ударом (защитный росчерк): удар и показывает, что включилось
-  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : tileNow(ids)]);
+  // включается, вмешавшись в бросок (Магическое отражение: спасбросок): своя сцена у самих кубиков
+  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : HOOK_ADD.test(h) && giftNow(a.id) ? 'own' : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
   // атака без урона (облили маслом): попал, и рисунок играет на плитке, как у бросков без кубиков
   if (rolls) b.push(['roll', (a.atk || a.hit !== undefined) && list(a.dmg).length ? rollNow(ids) : rollOr(a.dmg)]);
   if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
-  if (a.thp) b.push(['temp', tileNow(ids)]);
+  if (a.thp) b.push(['temp', tileNow(ids) === 'own' ? 'own' : rollNow(ids)]); // своя плитка или свой рисунок у кубиков
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);
   // то, что умение делает не сразу: ранит в конце хода, лечит каждый ход, прибавляет хиты, пока держится
   if (list(a.later?.dmg).length) b.push(['later', rollOr(a.later.dmg)]);
@@ -142,7 +143,7 @@ export function beatsOf(a, n, rules, spell = false) {
   const told = !!a.roll && tileNow(ids) === 'own';
   if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) || tileNow(ids) === 'own' ? 'own' : 'none']);
-  if (HOOK_THING.test(h)) b.push(['thing', 'common']);
+  if (HOOK_THING.test(h)) b.push(['thing', tileNow(ids)]);
   if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
   if (a.alter || a.eff?.alter) b.push(['alter', alterNow(a.id, ids)]);
   if (!b.length || (a.cost === 'auto' && !b.some(([x]) => x === 'auto' || x === 'roll'))) b.push(a.cost === 'auto' ? ['auto', liveOf(a.id) ? 'own' : 'none'] : ['use', tileNow(ids)]);

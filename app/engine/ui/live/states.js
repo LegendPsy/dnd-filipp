@@ -20,6 +20,7 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
+import { drawn } from './summon.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** Сцена состояния: шаг по времени; вернуть, сколько длится до имени на кнопке. @typedef {{S: Stage, app: HTMLElement, pane: HTMLElement, sign: () => void, at: {x: number, y: number, l: number, t: number, w: number, h: number}}} Bag */
@@ -436,7 +437,9 @@ export const PLAY = {
 /** @type {import('./live.js').Effect} */
 export const condOn = {
   id: 'cond.on',
-  when: ({ a, b }) => {
+  // истощение или беду принесло дело со своей сценой («Вероятное будущее»): играет она
+  when: ({ a, b, cmds }) => {
+    if (drawn(cmds)) return null;
     if ((a.hero.state?.form?.id || '') !== (b.hero.state?.form?.id || '')) return null;
     const was = list(a), now = [...list(b)].filter((x) => !was.has(x));
     if (now.includes('unconscious')) return null; // без сознания — свой эффект, лист меняется весь (body.js, sleep)

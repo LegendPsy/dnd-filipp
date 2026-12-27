@@ -1302,13 +1302,13 @@ function afterKind(a) {
 /**
  * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
  * Навык или инструмент, которым герой уже владеет, не предлагается: владение на время ему ничего не даст.
- * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way
+ * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way @param {string} [field] где ответ: у умения, отмеченного на заклинании, свой (withWay)
  */
-export function wayOf(c, rec, way) {
+export function wayOf(c, rec, way, field = 'way') {
   const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => (m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof) || (m.k.startsWith('prof.tool.') && c.sheet().prof?.tools?.includes(m.k.slice(10))));
   const list = rec.eff.pick.filter((/** @type {any} */ w) => !has(w));
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
-    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field: 'way', n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
+    c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field, n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
   }
   return way;
 }
@@ -1612,6 +1612,8 @@ export function cast(c, cmd) {
       else if (al.k === 'dmg.max') maxDmg = true;
       else alters.push({ k: al.k, v: typeof al.v === 'string' && al.k !== 'no-conc' && al.k !== 'dmg.type' ? safeNum(c, al.v) : al.v, from: raw.id });
     }
+    // свойство на выбор («Сменить свойство камня») спрашиваем до оплаты; у самого заклинания может быть свой вариант, поле у ответов разное
+    if (raw.eff?.pick) wayOf(c, { n: raw.n, eff: raw.eff }, opts.withWay, 'withWay');
     withActs.push({ view, raw });
   }
   if (costDown && !metaActs.length) c.no('with-meta', 'Скидка — на метамагию: сначала выберите вариант метамагии');
@@ -1709,7 +1711,7 @@ export function cast(c, cmd) {
     if (raw.use) useWith(c, sh, raw, view, slot);
     pay(c, raw.pay, { owner: { cls: view.src?.cls }, item: view.item, opts: { slot }, name: raw.n ?? raw.id });
     c.emit('use', { act: raw.id });
-    if (raw.eff) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true } });
+    if (raw.eff) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur, opts: { self: true, ...(raw.eff.pick && { way: opts.withWay }) } });
   }
   // метамагия платит после проверки времени
   for (const { raw, view } of metaActs) {

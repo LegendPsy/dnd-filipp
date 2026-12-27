@@ -2039,7 +2039,8 @@ export function mountRoll2(app, opts = {}) {
     const born = cmd?.t === 'use' && (fx.grows(cmd.act) || fx.redoes(cmd.act)) && !calm();
     const ids = new Set(curRolls.map((e) => e.id));
     const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
-    if (!re.length) return false;
+    // прибавка своим числом, без кости и мимо самого броска («Всплеск мощи» под итогом урона): кубики лежат, рисунок играет на них
+    if (!re.length) { if (cmd?.t === 'use' && events.some((e) => e.t === 'roll') && !events.some((e) => e.dice?.length)) fx.gift(cmd.act, curGroups.at(-1) || []); return false; }
     const was = new Map(curRolls.map((e) => [e.id, e]));
     const rolls = curRolls.map((e) => re.find((x) => x.id === e.id) || e);
     moved = true;
@@ -2052,7 +2053,7 @@ export function mountRoll2(app, opts = {}) {
       const spots = drawSum(rolls, curGroups);
       if (spots.length) t3.place(spots);
       paint(rolls, curGroups);
-      fx.gift(because, curGroups[rolls.findIndex((e) => re.includes(e))] || []);
+      fx.gift(because || (cmd?.t === 'use' ? cmd.act : ''), curGroups[rolls.findIndex((e) => re.includes(e))] || []);
       return true;
     }
     // кость умения к итогу (Любимчик богов) — свой бросок: ложится у изменённого броска

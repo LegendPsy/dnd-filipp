@@ -25,8 +25,11 @@ import * as spells4a from './spells4a-rolls.js';
 import * as barbarian from './barbarian-rolls.js';
 import * as paladin from './paladin-rolls.js';
 import * as fighter from './fighter-rolls.js';
+import * as cleric2 from './cleric2-rolls.js';
 import * as cleric from './cleric-rolls.js';
 import * as maneuvers from './maneuvers-rolls.js';
+import * as artificer from './artificer-rolls.js';
+import * as wizard from './wizard-rolls.js';
 import * as monk from './monk-rolls.js';
 import * as items from './items-rolls.js';
 
@@ -59,8 +62,11 @@ export const PARTS = [
   barbarian,
   paladin,
   fighter,
+  cleric2,
   cleric,
   maneuvers,
+  artificer,
+  wizard,
   monk,
   items,
 ];

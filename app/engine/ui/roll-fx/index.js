@@ -96,8 +96,9 @@ export function mountRollFx(o) {
           for (const d of g) { S.die(d); fresh.add(d); }
           const of = (seen[e.of] = (seen[e.of] ?? -1) + 1);
           if (!plays(e)) return; // второе и третье усиление: кости падают обычными кубиками
-          // просто кость (щит предков, взмах хвостом) играет, только если рисунок сделан именно для неё
-          if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd' || (e.kind === 'die' && BOOK[e.of])) { cast(g, lineOf(e, o.rules, o.name?.(e) || '', o.active?.() || []), at, e, all[e.of], of); return; }
+          // просто кость (щит предков, взмах хвостом) и временные хиты (пушка-защитник) играют, только если рисунок сделан именно для них;
+          // лечение и временные хиты одним броском (улучшенный эликсир) рисует лечение
+          if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd' || (BOOK[e.of] && (e.kind === 'die' || (e.kind === 'thp' && all[e.of] === 1)))) { cast(g, lineOf(e, o.rules, o.name?.(e) || '', o.active?.() || []), at, e, all[e.of], of); return; }
           const own = g.map((d) => S.die(d)), l = mm ? {} : lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
           roll.leads.set(e, l.of);
           const deed = partDeed(S, { e, dice: own });
