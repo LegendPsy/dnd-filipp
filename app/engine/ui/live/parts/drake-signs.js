@@ -62,7 +62,7 @@ function matter(F, g, Z, m, k) {
 export const drakeCall = (kindOf) => timed((w) => {
   const V = visit(w), m = kindOf(w.opts), D = DRAKES[m] || DRAKES.fire, { F, hi: g, me, view: v, k } = w, f = me.x > v.x ? -1 : 1, size = clamp(Math.min(v.w * .5, v.h * .42), 150, 330) * D.big, Z = sign(D.sign, size, { f, rgb: STAR[m] || STAR.fire, k });
   // встаёт рядом с портретом, выдоху оставлено место перед пастью
-  const pic = me.h > me.w * .6, above = me.t - v.t > Z.H + 20, x = clamp(me.x + f * Z.W * .12, v.l + Z.W / 2 + 10, v.l + v.w - Z.W / 2 - 10), y = above ? me.t - Z.H / 2 - 8 : clamp(me.t + me.h + Z.H / 2 + 10 * k, v.t + Z.H / 2 + 10, v.t + v.h - Z.H / 2 - 8), to = pic || !V.goal ? { x: me.x, y: me.y } : V.goal.p;
+  const pic = me.h > me.w * .6, above = me.t - v.t > Z.H + 20, x = clamp(me.x + f * Z.W * .12, v.l + Z.W / 2 + 26, v.l + v.w - Z.W / 2 - 26), y = above ? me.t - Z.H / 2 - 8 : clamp(me.t + me.h + Z.H / 2 + 10 * k, v.t + Z.H / 2 + 10, v.t + v.h - Z.H / 2 - 8), to = pic || !V.goal ? { x: me.x, y: me.y } : V.goal.p;
   const T = 60, dt = 1060, DONE = T + 180 + dt, WAKE = DONE + 60, GULP = WAKE + 560, BLOW = GULP + 460, SHUT = BLOW + 640, GO = SHUT + 220, END = GO + 560, z1 = size / 340;
   const puffed = (/** @type {number} */ t) => both(part(t, GULP, BLOW - 80)) * (1 - both(part(t, BLOW - 60, BLOW + 90))), jawAt = (/** @type {number} */ t) => hold(t, BLOW - 90, BLOW + 60, SHUT, SHUT + 170);
   /** @param {number} t @returns {Pose} */
