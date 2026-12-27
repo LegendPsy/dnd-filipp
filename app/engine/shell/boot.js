@@ -1,11 +1,13 @@
 // Запуск приложения. Первое, что выполняется на телефоне.
 // 1. Если на телефоне уже ждёт скачанная новая версия, включаем её и перезапускаемся
 //    (до того, как что-то показали: игрок видит сразу новое, без уведомлений).
+//    Самое первое открытие: сначала скачиваем приложение целиком (whole.js).
 // 2. Узнаём по адресу, что открыть: главную, создание (?make=1), героя (?h=…) или тестового героя (?sample=…).
 // 3. Показываем экран.
 // 4. Следим за возвращениями в приложение и подтягиваем новую версию (fresh.js).
 import { VERSION } from './version.js';
 import { applyWaitingUpdate, registerWorker } from './update.js';
+import { wholeApp } from './whole.js';
 import { watchFresh } from './fresh.js';
 import { readRoute } from './route.js';
 import { keepFullHeight } from './viewport.js';
@@ -17,6 +19,8 @@ async function start() {
   if (await applyWaitingUpdate()) return; // страница сейчас перезагрузится
   // iOS на экране «Домой»: после клавиатуры страница остаётся ниже экрана — возвращаем полную высоту
   keepFullHeight(root);
+
+  await wholeApp(); // самое первое открытие: сначала всё приложение на телефон, потом показ
 
   const route = readRoute(location);
   /** Приглашение в партию едет дальше вместе с героем. */

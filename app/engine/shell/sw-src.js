@@ -5,6 +5,8 @@
 //    Хоть один не совпал или не скачался → установка не удалась, остаётся прежняя версия.
 //    Так никогда не бывает «половина файлов старая, половина новая».
 //    Файлы, которые не изменились, берутся из прежней версии на телефоне, а не качаются заново.
+//    Связь оборвалась → скачанное остаётся (у каждого файла свой отпечаток) и следующая попытка продолжает с того же места.
+//    Сколько уже есть, воркер говорит открытым страницам: по этому идёт полоса первого запуска (whole.js).
 // 2. Новая версия ждёт. Включается при следующем запуске приложения (это делает boot.js),
 //    чтобы ничего не менялось посреди игры. Если же открыта только главная (нет героя ?h= и создания ?make=),
 //    новая версия включается сразу и главная сама перезагружается: старая копия не висит на экране
@@ -99,23 +101,28 @@ sw.addEventListener('fetch', (event) => {
  * Скачивает всю версию целиком: общие файлы и те скины, что на этом телефоне уже есть.
  */
 async function precache() {
-  // Начинаем с чистого хранилища: прошлую неудачную попытку не доверяем.
-  await caches.delete(CACHE);
   const cache = await caches.open(CACHE);
   const paths = [...Object.keys(FILES), ...(await ownLater())];
-  const BATCH = 8;
-  try {
-    for (let i = 0; i < paths.length; i += BATCH) {
-      // Дожидаемся всех файлов пачки, даже если один уже не удался: иначе запоздалый
-      // файл ляжет в хранилище после того, как мы его удалили.
-      const results = await Promise.allSettled(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
-      const failed = results.find((r) => r.status === 'rejected');
-      if (failed) throw failed.reason;
+  let have = 0, said = 0, i = 0;
+  /** @type {any} */ let bad = null;
+  /** @param {string} [end] */
+  const say = async (end) => {
+    said = Date.now();
+    for (const c of await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ load: { have, all: paths.length, end } });
+  };
+  // Восемь файлов разом; первая неудача останавливает всех, но начатое дожидаемся.
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (!bad && i < paths.length) {
+      const p = paths[i++];
+      try { await fetchOne(cache, p); have++; } catch (err) { bad ||= err; }
+      if (Date.now() - said > 120) await say();
     }
-  } catch (err) {
-    await caches.delete(CACHE);
-    throw err;
-  }
+  }));
+  if (!bad) return;
+  // кончилось место: недокачанное только мешает
+  if (bad.name === 'QuotaExceededError') await caches.delete(CACHE);
+  await say(bad.net ? 'net' : 'bad');
+  throw bad;
 }
 
 /** Файлы скинов, которые лежат в прежней версии на телефоне: игрок их надевал. */
@@ -135,14 +142,19 @@ async function ownLater() {
 async function fetchOne(cache, path) {
   const want = FILES[path] || LATER[path];
   const url = SCOPE + path;
+  // уже лежит с прошлой, оборванной попытки
+  const mine = await cache.match(url);
+  if (mine && mine.headers.get(HASH_HEADER) === want) return;
   const old = await findOld(url, want);
   if (old) {
     await cache.put(url, old);
     return;
   }
-  const res = await fetch(url, { cache: 'reload' });
+  /** Связь оборвалась: до ответа или посреди файла. @param {any} err */
+  const cut = (err) => { throw Object.assign(new Error(`${path}: ${err.message}`), { net: true }); };
+  const res = await fetch(url, { cache: 'reload' }).catch(cut);
   if (!res.ok) throw new Error(`${path}: ответ ${res.status}`);
-  const buf = await res.arrayBuffer();
+  const buf = await res.arrayBuffer().catch(cut);
   const got = await hash(buf);
   if (got !== want) throw new Error(`${path}: отпечаток ${got}, ждали ${want} (сервер ещё не обновился?)`);
   // Только тип файла и отпечаток: заголовки сжатия и длины от сервера к уже распакованному телу не подходят.
