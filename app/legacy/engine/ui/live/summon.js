@@ -2,12 +2,21 @@
 // Исходник: engine/ui/live/summon.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
+import { kinOf } from './star-kin.js';
+import { sign } from './star-sign.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 export const list = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.sum) || []); };
 const isEcho = (x) => /echo/.test(x.id || '');
 const tabOf = (app) => (app.querySelector('.tab[data-tab="summon"]'));
+export const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
 export function glyph(rules, s) {
     var _a, _b, _c;
-    const d = [...beingGlyph(s.id || '', ((_c = (_b = (_a = rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, s.id)) === null || _c === void 0 ? void 0 : _c.type) || '').matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
+    const type = ((_c = (_b = (_a = rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, s.id)) === null || _c === void 0 ? void 0 : _c.type) || '', kin = kinOf(s.id || '');
+    if (kin && /^(beast|fey)?$/.test(type)) {
+        const Z = sign(kin.sign, 128, { rgb: kin.rgb }), W = Math.max(Z.W, Z.H);
+        return (g, x, y, w, a = 0, sx = 1, sy = 1) => Z.draw(g, { x, y, z: w / W * 1.25, turn: a, sx, sy, a: 1, eyes: .7 });
+    }
+    const d = [...beingGlyph(s.id || '', type).matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
     return (g, x, y, w, a = 0, sx = 1, sy = 1) => {
         g.save();
         g.translate(x, y);
@@ -31,7 +40,8 @@ export function glyph(rules, s) {
 }
 export const summonOn = {
     id: 'summon.on',
-    when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
+    when: ({ a, b, cmds }) => { if (drawn(cmds))
+        return null; const was = new Set(list(a).map((x) => x.uid)), now = list(b).filter((x) => !was.has(x.uid) && !isEcho(x)); return now.length ? { now, born: !list(a).length } : null; },
     post: ({ app, rules }, { now, born }) => {
         const tab = tabOf(app);
         if (!tab || !tab.getClientRects().length)
@@ -189,7 +199,8 @@ export const summonOff = {
 };
 export const echoOn = {
     id: 'summon.echo',
-    when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
+    when: ({ a, b, cmds }) => { if (drawn(cmds))
+        return null; const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
     post: ({ app }, { born }) => {
         const tab = tabOf(app), pic = seen(app, '.ch-pic');
         if (!tab || !pic || !tab.getClientRects().length)

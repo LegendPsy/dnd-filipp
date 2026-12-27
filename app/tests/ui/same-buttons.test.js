@@ -180,6 +180,7 @@ async function crawlAll() {
       const [hero, tab, side, depth] = WALK[nx++];
       const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
       ctx.setDefaultTimeout(10000);
+      ctx.setDefaultNavigationTimeout(30000); // открыть страницу — не нажать: с эффектами лист на слабой машине грузится дольше
       await ctx.addInitScript(still);
       const page = await ctx.newPage();
       const open = async () => {

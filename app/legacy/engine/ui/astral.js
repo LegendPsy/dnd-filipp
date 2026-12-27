@@ -11,13 +11,14 @@ export function astralNow(ctx) {
     const wake = on(WAKE), arms = wake || on(ARMS), face = wake || on(FACE);
     return { wake, arms, face, body: arms && face && monkLvl(ctx) >= 11 };
 }
+export const astralLive = (n) => (n.wake ? WAKE : n.arms ? ARMS : n.face ? FACE : '');
 export const partsN = (n) => (n.wake ? 'пробуждено' : listWords([n.arms ? 'руки' : '', n.face ? 'лик' : '', n.body ? 'торс' : ''].filter(Boolean)));
 export function astralTile(ctx, a) {
     var _a;
     if (a.id !== ARMS)
         return null;
-    const on = partsN(astralNow(ctx)), r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a.ki;
-    return { n: 'Астральное тело', gist: on || 'призвать', res: on || !r ? null : { id: 'ki', r, price: 1 }, pay: [], more: [], spent: false };
+    const now = astralNow(ctx), on = partsN(now), r = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a.ki, live = astralLive(now);
+    return { n: 'Астральное тело', gist: on || 'призвать', res: on || !r ? null : { id: 'ki', r, price: 1 }, pay: [], more: [], spent: false, ...(live && live !== ARMS ? { live: ('act'), mat: live } : {}) };
 }
 export function atkName(ctx, a) {
     var _a;

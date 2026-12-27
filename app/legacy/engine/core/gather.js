@@ -173,6 +173,7 @@ export function spendsOf(sh, rules, a) {
         }
         else if (p.hd !== undefined)
             out.push({ k: 'hd', n: Number(p.hd) || 1 });
+        else if (p.charges !== undefined && p.gain) { }
         else if (p.charges !== undefined)
             out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_k = (_j = (_h = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _h === void 0 ? void 0 : _h[a.item]) === null || _j === void 0 ? void 0 : _j.left) !== null && _k !== void 0 ? _k : null : null });
         else if (p.hp !== undefined)

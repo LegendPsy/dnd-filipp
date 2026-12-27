@@ -8,10 +8,15 @@ import { revive, shine } from './joy.js';
 const TAU = Math.PI * 2;
 const D20 = new Set(['attack', 'check', 'skill', 'save', 'init', 'death', 'conc', 'tool', 'd20']);
 export const FATE = {
-    land(S, { rolls, dice, leads, fresh, why }) {
+    land(S, { rolls, dice, leads, fresh, why, gifts }) {
         rolls.forEach((e, i) => {
-            if (!D20.has(e.kind))
+            var _a;
+            if (!D20.has(e.kind)) {
+                const d = (_a = dice[i]) === null || _a === void 0 ? void 0 : _a[0];
+                if (!i && d && why && (gifts === null || gifts === void 0 ? void 0 : gifts[why]) && !fresh.size)
+                    S.when(60, () => gifts[why](S, d));
                 return;
+            }
             const all = dice[i] || [], n = (e.dice || []).length, own = all.slice(0, n), plus = all.slice(n), on = own.find((_, k) => !e.dice[k].off) || own[0];
             if (!on)
                 return;
@@ -19,7 +24,9 @@ export const FATE = {
             let wait = 90;
             (e.plus || []).filter((p) => p.d).forEach((p, k) => { const d = plus[k]; if (!d || !fresh.has(d.die) || ((leads === null || leads === void 0 ? void 0 : leads.has(e)) && leads.get(e) !== String(p.of || '')))
                 return; S.when(wait, () => join(S, d, on, giftOf(String(p.of || ''), !!p.neg))); wait += 260; });
-            if (why && !now && !plus.some((d) => fresh.has(d.die))) {
+            if (why && !now && (gifts === null || gifts === void 0 ? void 0 : gifts[why]))
+                S.when(60, () => gifts[why](S, on));
+            else if (why && !now && !plus.some((d) => fresh.has(d.die))) {
                 const f = giftOf(why), src = ({ ...on, x: S.w / 2, y: S.h - 60 });
                 S.when(60, () => join(S, src, on, f));
             }

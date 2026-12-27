@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/things.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
+import { PART_WAYS } from './parts/index.js';
 export const items = (hero) => { var _a; return (((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []); };
 export const card = (app, uid) => seen(app, `.sheet-pane .ft-card[data-uid="${uid}"]`);
 const byClass = (list, c) => list.find((x) => x.n.classList.contains(c));
@@ -337,11 +338,13 @@ export const worn = {
 };
 export const gone = {
     id: 'things.gone',
-    when: ({ a, b }) => {
+    when: ({ a, b, cmds }) => {
         var _a, _b, _c, _d;
         if ((((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') !== (((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.id) || ''))
             return null;
         const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
+        if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'use' && PART_WAYS[c.act]))
+            return null;
         return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
     },
     pre: ({ app }, { uid }) => { const n = card(app, uid); return { parts: oldParts(app, PARTS), at: spots(app), pic: n && shot(n) }; },

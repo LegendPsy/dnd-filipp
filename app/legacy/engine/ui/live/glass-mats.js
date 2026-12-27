@@ -38,7 +38,7 @@ export const MATS = {
       vec2 p=vec2(u.x*(.9+q*.5)-t*(1.1+q*.8),u.y*(9.+q*6.));s+=smoothstep(.72,.98,n(vec2(p.x*1.3,floor(p.y)*3.7+q*9.)))*smoothstep(.5,.1,abs(fract(p.y)-.5))*(1.-q*.22);}
       c=mix(vec3(.16,.11,.04),vec3(.34,.23,.08),u.y)+s*vec3(1.,.78,.36);
       return c;`,
-        fast: true, veil: .36, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
+        fast: true, veil: .36, calm: true, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
     },
     'mirror-image': {
         gl: `vec3 c;
@@ -79,4 +79,6 @@ export const MATS = {
         fast: true, veil: .36, grain: { c: 6, f: 'shard', vx: 200, vy: -40, g: 90 },
     },
 };
-export const matOf = (id) => MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || MIST;
+const picked = new Map();
+export const pickMat = (id, way) => { picked.set(id, way); };
+export const matOf = (id) => MATS[`${id}.${picked.get(id)}`] || MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || (/^infuse-/.test(id) ? MATS['infuse-item'] : null) || MIST;

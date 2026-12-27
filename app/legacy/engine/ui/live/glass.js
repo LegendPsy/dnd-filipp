@@ -1,13 +1,15 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/glass.js
 import { can, clamp, part } from './kit.js';
-import { matOf } from './glass-mats.js';
+import { matOf, pickMat } from './glass-mats.js';
 const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow; uniform float veil;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
 float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.5,.866)),p.x);}
 `;
+const CALM = `
+vec3 mat(vec2 u){vec3 c=raw(u);float k=(.43-.06*veil)/(1.-veil),q=.7*k,y=sqrt(dot(c*c,vec3(.21,.72,.07)));return y>q?c*(q+(k-q)*(1.-exp((q-y)/(k-q))))/y:c;}`;
 const TAIL = `
 void main(){vec2 u=gl_FragCoord.xy/r.y;vec3 c=vec3(0.);
  if(soft>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=mat(u+vec2(float(i),float(j))*soft);c/=9.;}else c=mat(u);
@@ -51,7 +53,7 @@ function progOf(m) {
         return had;
     const p = g.createProgram(), sh = (k, s) => { const x = (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
     sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-    const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 mat(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${TAIL}`);
+    const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 ${m.calm ? 'raw' : 'mat'}(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${m.calm ? CALM : ''}${TAIL}`);
     g.bindAttribLocation(p, 0, 'a');
     g.linkProgram(p);
     const ok = g.getProgramParameter(p, g.LINK_STATUS);
@@ -119,6 +121,7 @@ function face(n, now) {
 const panes = typeof document === 'undefined' ? null : ((document.getElementsByClassName('lv-gl')));
 const ALIVE = 6;
 const LOOK = 300;
+let lit = 0;
 let raf = 0, nap = 0, quickAt = 0, slowAt = 0, looked = 0;
 const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 100); };
 function frame(now) {
@@ -145,21 +148,32 @@ function frame(now) {
         if (alive)
             next = Math.min(next, fast ? QUICK : SLOW);
     }
+    if (now < lit && document.querySelector('.sheet[data-live]'))
+        lit = Math.max(lit, now + 3000);
     if (list.length && can())
         rest(next);
-    else if (panes.length || calls.size)
+    else if (panes.length || calls.size || now < lit)
         rest(150);
 }
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
-function kick() { clearTimeout(nap); if (!raf && !dead)
+export function kick() { clearTimeout(nap); if (!raf && !dead)
     raf = requestAnimationFrame(frame); }
-export function pane(card, id) {
+export function pane(card, id, way) {
+    if (way)
+        pickMat(id, way);
     const n = (document.createElement('canvas'));
     n.className = 'lv-gl';
     n.mat = id;
     frost();
     card.prepend(n);
     kick();
+}
+export function pourNow(card) {
+    const n = (card.querySelector('.lv-gl')), now = performance.now();
+    if (!n || !fresh.has(n.mat || ''))
+        return;
+    fresh.set(n.mat || '', now - GROW);
+    n.done = face(n, now);
 }
 export function still(from, to) {
     const a = from.querySelectorAll('.lv-gl'), b = (to.querySelectorAll('.lv-gl'));
@@ -191,8 +205,11 @@ export function mountGlass(app) {
                     calls.delete(id);
                     if (quiet)
                         fresh.delete(id);
-                    else
+                    else {
                         fresh.set(id, 0);
+                        lit = performance.now() + 9000;
+                        kick();
+                    }
                 }
             for (const id of old)
                 if (!now.has(id)) {
@@ -203,7 +220,7 @@ export function mountGlass(app) {
         },
     };
 }
-const cardsOf = (app, id) => ([...app.querySelectorAll(`.ft-card[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
+const cardsOf = (app, id) => ([...app.querySelectorAll(`:is(.ft-card, .ps-bar)[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
 function open(card) {
     const r = card.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
     return !!t && card.contains(t);
