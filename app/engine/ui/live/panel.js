@@ -22,14 +22,14 @@
 //  5. ПЛАТА. Действие без следа: знак входит в плитку, она сжимается и выпускает силу вверх, в дело.
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
-import { OWN } from './panel-own.js';
+import { OWN, metaOwn, metaWay } from './panel-own.js';
 import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
 /** @typedef {{hero: any, sheet: any}} Face */
-/** @typedef {{kind: 'hold'|'wait'|'act'|'pay'|'back', id: string, from?: string, pool?: string, opts?: any}} Deed что случилось и с какой плиткой (pool — под каким именем плитка стоит на самом деле: действие вещи или общий запас); from — откуда ушла концентрация */
+/** @typedef {{kind: 'hold'|'wait'|'act'|'pay'|'back', id: string, from?: string, pool?: string, opts?: any, meta?: string}} Deed что случилось и с какой плиткой (pool — под каким именем плитка стоит на самом деле: действие вещи или общий запас); from — откуда ушла концентрация */
 
 /** Где ячейки и запасы стоят сами: заголовок в шторке, ряд ячеек на листе. */
 const HEAD = '.m2-gh, .tk-slot';
@@ -103,8 +103,15 @@ export const held = (f, id) => {
 /** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
 export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
 
-/** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
-export function deedOf(a, b, cmd) {
+/** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. @param {any} cmd @param {boolean} [dice] @returns {string} */
+export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && (cmd.meta || []).find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
+/** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
+export function deedOf(a, b, cmd, dice = false) {
+  const d = happened(a, b, cmd), meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
+  return d && meta ? { ...d, meta } : d;
+}
+/** @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
+function happened(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
   if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id) && (!cmd.added || x.id === cmd.act));
@@ -184,7 +191,7 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
   const c = seat ? { x: seat.x, y: seat.y } : { x: c0.x, y: c0.y }, k = seat ? 1.7 : size / 24, R = seat ? [15, 10, 4.5] : [8.5 * k, 4.5 * k, 1 * k];
   // что вздрагивает от колец и где сам знак
   const home = () => seat?.n() || tile, sign = () => (seat ? /** @type {HTMLElement | null} */ (seat.n()?.querySelector(seat.sign) || null) : markOf(tile) || has);
-  const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
+  const GEM = from ? 250 : 0, scene = metaWay(d.meta, sceneOf(d.id, rules));
   const cards = !scene ? [] : seat ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
   const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
   if (w) w.opts = d.opts;
@@ -250,7 +257,7 @@ export function rampOf(pip) {
 /** Знак вбивается слева и остаётся: ждёт броска или действует. @param {Play} p */
 function settle({ S, g, host, tile, h, d }) {
   const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
-  const own = OWN[d.id] || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+  const own = metaOwn(d.meta, OWN[d.id]) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
   const to = { x: box.l + 14, y: box.y };
   const fly = pip && twin(S, pip);
   if (fly && from) {
@@ -306,7 +313,7 @@ function undo({ S, host, tile, h }) {
 
 /** Сила вошла в плитку и ушла в дело. @param {Play} p */
 function pay({ S, g, host, tile, h, d }) {
-  const pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile), HIT = from ? 260 : 40, OUT = HIT + (from ? 130 : 30), ramp = rampOf(pip), own = OWN[d.id];
+  const pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile), HIT = from ? 260 : 40, OUT = HIT + (from ? 130 : 30), ramp = rampOf(pip), own = metaOwn(d.meta, OWN[d.id]);
   const lvl = tile.querySelector('.tk-lvl'), to = lvl ? S.at(lvl) : { x: box.x, y: box.y }, dx = to.x - (from?.x || 0), dy = to.y - (from?.y || 0);
   const fly = pip && twin(S, pip);
   S.hide(pip);
@@ -364,7 +371,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       end();
       const host = panel();
       if (!host || !can() || a.hero === b.hero) return;
-      const d = deedOf(a, b, cmd);
+      const d = deedOf(a, b, cmd, dice);
       if (!d) return;
       // бросок играет в своём окне. Начали держать с броском: знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
       const late = dice && !counts(cmd, rules);
