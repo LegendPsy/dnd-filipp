@@ -98,6 +98,7 @@ export {};
  *                              прежнюю (Всплеск дикости), stock — копятся, нажатая уходит (эликсиры алхимика)
  * @property {true} [temp]      временные хиты пропадают вместе с эффектом (Полное безрассудство); без end 'temp-out' эффект живёт и без них (Героизм)
  * @property {boolean} [grow]     вместе с максимумом хитов растут и текущие (Подмога)
+ * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
  * @property {Id} [tail]        дар из gifts.js, который остаётся, когда эффект кончился (вялость после Ускорения)
  * @property {true} [many]      разные варианты pick действуют вместе (карты колоды), а не сменяют друг друга
@@ -142,6 +143,7 @@ export {};
  * @property {string|string[]} t  вид урона; массив — на выбор; 'roll' — решает бросок (hook); 'weapon' — как у оружия
  * @property {Num} [hurt]        кость вместо d, если цель уже ранена (Погребальный звон)
  * @property {number} [both]     вместе с apart 'other': с этого уровня класса тот же урон получает и цель удара
+ * @property {true} [miss]       часть, которая достаётся и при промахе (холод Ледяного кинжала)
  * @property {true|'other'} [apart] у добавки после попадания: отдельный урон, не часть удара (Град шипов — цель и всё вокруг
  *                              со спасброском): на крите не удваивается и в сумму удара не входит; other — его получает
  *                              не цель удара, а другое существо (Широкий удар): хиты цели он не трогает
@@ -391,7 +393,7 @@ export {};
  * @typedef {Base & {
  *   lvl?: number, grp?: string, pre?: Prereq,
  *   mods?: Mod[], res?: Resource[], acts?: Act[], spells?: Grant[], choose?: Choice[], modes?: Mode[],
- *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string,
+ *   asi?: {from:string[], n:number, flex?:boolean}, steps?: Mod[][], implies?: string[], hook?: string, again?: boolean, sole?: string, lifts?: Id[],
  *   table?: Table,
  *   where?: Array<'fight'|'talk'|'road'>
  * }} Feature

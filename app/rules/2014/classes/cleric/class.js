@@ -90,7 +90,7 @@ export const cleric = {
     {
       // Нежить с показателем опасности не выше порога, провалившая спасбросок от Изгнания нежити, сразу уничтожена:
       // 1/2 с 5 уровня, 1 с 8, 2 с 11, 3 с 14, 4 с 17.
-      id: 'destroy-undead', n: 'Уничтожение нежити', en: 'Destroy Undead',
+      id: 'destroy-undead', n: 'Уничтожение нежити', en: 'Destroy Undead', lifts: ['turn-undead'],
       mods: [{ k: 'x.destroy_cr', v: 'step(clvl, 5:0.5, 8:1, 11:2, 14:3, 17:4)' }],
       note: 'порог показателя опасности — x.destroy_cr',
     },

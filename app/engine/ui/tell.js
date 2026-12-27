@@ -40,6 +40,7 @@ export const SAID = {
   'slot.as': { hold: true, say: (x) => `Действует как заклинание ${roman(x.v)} круга.` },
   'tgt.near': { hold: true, say: (x) => `Можно взять и вторую цель не дальше ${x.v} футов от первой.` },
   'caster.sees': { say: () => 'Вы видите сквозь эту тьму, остальные нет.' },
+  bead: { hold: true, say: (x) => `Заклинание ещё не сработало: оно в бусине на 1 час (КД 15, 1 хит). Кто держит бусину, выпустит его действием с вашей Сл и вашей атакой.` },
   'no-conc': { say: (x) => `Концентрация не нужна, длится ${span(String(x.v))}.` },
 };
 
@@ -66,6 +67,9 @@ export function tellOf(ctx, r, cmd = {}) {
     for (const a of list) { const s = SAID[a.k]; if (s) put(s.say({ v: a.v, rec, cast, cmd, far }), s.hold); }
     if (cast.two && !cast.twin) put(twoWords(cast.two));
   }
+  // кости брошены как обычно, а кому-то из целей положено наибольшее (Круг смертности, Маяк надежды)
+  const full = r.out?.healFull;
+  if (full) put(`Если лечите того, ${full.who.join(' или ')}, он получает сразу ${full.n} ${hits(full.n, false)}: кубики для него не считаются.`, true);
   const share = r.out?.share;
   if (share) {
     const w = (/** @type {number} */ n) => `${n} ${hits(n, share.thp)}`;

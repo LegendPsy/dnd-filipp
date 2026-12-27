@@ -43,7 +43,7 @@ export const warMagic = {
     { id: 'durable-magic', n: 'Стойкая магия', en: 'Durable Magic', mods: [{ k: 'ac', v: 2, if: 'conc' }, { k: 'save.all', v: 2, if: 'conc' }] },
     {
       // С Магическим отражением: до трёх видимых существ в 60 футах получают по половине уровня волшебника урона силовым полем
-      id: 'deflecting-shroud', n: 'Отражающий покров', en: 'Deflecting Shroud',
+      id: 'deflecting-shroud', n: 'Отражающий покров', en: 'Deflecting Shroud', lifts: ['arcane-deflection'],
       acts: [{ id: 'deflecting-shroud', n: 'Отражающий покров', cost: 'free', when: ['hit', 'fail-save'], range: 60, tgt: { n: 3 }, dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'вместе с Магическим отражением' }],
     },
   ],
@@ -94,7 +94,7 @@ export const bladesinging = {
       acts: [{ id: 'song-of-defense', n: 'Песнь защиты', cost: 'reaction', when: 'damage', if: 'act:bladesong', pay: [{ slot: 'any' }], less: '5 * slot', note: 'урон меньше на 5 × круг ячейки' }],
     },
     // Пока идёт Песнь клинка: + Интеллект (не меньше 1) к урону рукопашными атаками оружием
-    { id: 'song-of-victory', n: 'Песнь победы', en: 'Song of Victory', mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.int)', if: 'act:bladesong' }] },
+    { id: 'song-of-victory', n: 'Песнь победы', en: 'Song of Victory', lifts: ['bladesong'], mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.int)', if: 'act:bladesong' }] },
   ],
 };
 
@@ -184,7 +184,7 @@ export const chronurgyMagic = {
       // Заклинание ячейкой до 4 круга — сжать в серую бусину на час (КД 15, 1 хит); держащий её действием выпускает заклинание
       // с твоими Сл и бонусом атаки. Раз до короткого или продолжительного отдыха.
       id: 'arcane-abeyance', n: 'Сжатие магии', en: 'Arcane Abeyance',
-      acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', if: 'lvl:1 & !lvl:5', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
+      acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', if: 'lvl:1 & !lvl:5', use: { n: 1, on: 'short' }, hook: 'bead', alter: [{ k: 'bead' }], eff: { dur: '1 h' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
     },
     {
       // Реакцией на бросок атаки, проверку или спасбросок (свой или видимого существа в 60 футах): кубик не считается,

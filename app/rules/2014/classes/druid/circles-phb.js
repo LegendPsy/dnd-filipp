@@ -79,7 +79,7 @@ export const circleOfTheMoon = {
       ],
     },
     // Облик с ПО до 1 уже на 2 уровне; с 6 уровня — до уровня друида, делённого на 3 (вниз). Ограничения плавания и полёта прежние.
-    { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
+    { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', lifts: ['wild-shape'], mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
     // Атаки в облике зверя считаются магическими (против сопротивления и иммунитета к немагическим).
     { id: 'primal-strike', n: 'Первобытный удар', en: 'Primal Strike', mods: [{ k: 'atk.magic', if: 'form:wild' }] },
     {

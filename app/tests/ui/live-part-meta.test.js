@@ -19,7 +19,7 @@ const sorc = (mm, spell) => () => metaHero([mm, ...FILL.filter((x) => x !== mm).
 /** @param {string} mm @param {string} spell @param {number} slot @param {any} [opts] */
 const cast = (mm, spell, slot, opts) => ({ t: 'cast', spell, ...(slot ? { slot } : {}), meta: [mm], ...(opts ? { opts } : {}) });
 const HEX = ['maddening-hex', 'relentless-hex', 'cloak-of-flies', 'one-with-shadows', 'ghostly-gaze', 'tomb-of-levistus'];
-const other = { self: false }, cursed = [{ t: 'cast', spell: 'hex', slot: 5, opts: { ab: 'str' } }];
+const other = { self: false }, cursed = [{ t: 'cast', spell: 'hex', slot: 5, opts: { way: 'str' } }];
 
 /** Метамагия на плитке: какое заклинание. @type {[string, string, number, any?][]} */
 const MM = [['careful', 'web', 2], ['heightened', 'web', 2], ['distant', 'haste', 3, other], ['extended', 'haste', 3, other], ['quickened', 'haste', 3, other], ['subtle', 'invisibility', 2, other], ['twinned', 'invisibility', 2, other]];

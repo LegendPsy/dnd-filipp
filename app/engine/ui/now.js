@@ -10,7 +10,7 @@
 // Кнопок «Де/бафф» и «Состояния» здесь нет: они стоят на самом «Бое» (Алексей 2026-12-23).
 // Экран ничего не считает: что действует, лежит в hero.state, закончить — командой ядра.
 
-import { CONDITIONS, GIFTS } from '../format/dict.js';
+import { CONDITIONS, DAMAGE, GIFTS } from '../format/dict.js';
 import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { actText } from '../../texts/ru/describe.js';
@@ -18,7 +18,7 @@ import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
-import { actName, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
+import { actName, beadNow, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
@@ -27,7 +27,7 @@ import { vesselSheet } from './tabs/vessel.js';
 import { formNow, leaveSheet, leftText } from './form.js';
 import { spellGist, tileEl } from './tile.js';
 import { lineIcon } from './icons.js';
-import { span, SPAN_WORDS } from './words.js';
+import { roman, span, SPAN_WORDS } from './words.js';
 import { settle } from './picks.js';
 import { partHead } from './heads.js';
 import { markPlace } from './place.js';
@@ -78,12 +78,17 @@ function actItem(ctx, a) {
   const gift = other && a.gift ? /** @type {any} */ (GIFTS)[a.gift] : undefined;
   const rec = sp ? (other ? otherRec(sp) : sp) : gift || ctx.rules.acts?.get?.(a.id)?.a;
   const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
-  const way = other && a.opts?.way && sp ? onMeEff(sp).pick?.find((/** @type {any} */ w) => w.id === a.opts.way)?.n : '';
+  // что выбрано при накладывании: вариант или вид урона, и у своего заклинания тоже (ОЩ-18)
+  const picks = !sp ? rec?.eff?.pick : other ? onMeEff(sp).pick : sp.eff?.pick || onMeEff(sp)?.pick;
+  const way = picks?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.n || (typeof a.opts?.type === 'string' && !Array.isArray(a.opts.res) ? String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (a.opts.type)] || '').toLowerCase() : '');
+  // эффект лежит на враге (Глухота/слепота): его конец решает спасбросок, Сл нужна мастеру каждый ход
+  const them = !other && !!sp?.eff?.them && a.opts?.self !== true;
+  const dc = them && sp.save ? (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === sp.id)?.dc : undefined;
   const id = spell || a.gift || a.id;
   const k = sp ? onMeGroup(sp, false) : gift ? onMeGroup({ id: a.gift, ...gift }, true) : '';
   const words = effWords(rec?.eff);
   // чужое против вас — «Мешает»; своё, что лежит на враге (Сглаз, Клятва вражды), — «На других»
-  const grp = a.conc ? 'hold' : other ? (k === 'foe' ? 'bad' : 'good') : foe || rec?.eff?.foe ? 'them' : 'good';
+  const grp = a.conc ? 'hold' : other ? (k === 'foe' ? 'bad' : 'good') : foe || rec?.eff?.foe || them ? 'them' : 'good';
   // кость или число дара — в подписи, а не в имени: «Вдохновение барда», «+к8»
   const n = gift ? gift.n : actName(ctx, a);
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
@@ -93,12 +98,13 @@ function actItem(ctx, a) {
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
+  const bead = rec?.hook === 'bead' ? beadNow(ctx) : null;
   /** @type {NowItem} */
   const it = {
     key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', bead ? `в бусине «${bead.rec.n}», ${roman(bead.a.slot)} круг` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
@@ -110,6 +116,7 @@ function actItem(ctx, a) {
       },
     }],
   };
+  if (bead) it.acts.unshift({ n: 'Выпустить', run: bead.open });
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
   if (a.conc && st.conc?.id === a.id) {
     // урон уже записан, а спасбросок за него не брошен
