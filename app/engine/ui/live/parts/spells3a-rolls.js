@@ -7,15 +7,14 @@
 //    дыры лучами растут ледяные иглы. Дыра стягивается, иглы лопаются.
 //  голод из пустоты, щупальца — та же дыра, но из неё вслед кубикам хлещут щупальца: каждое догоняет свой, обвивает,
 //    стискивает, брызжет кислота, и щупальца втягиваются. Число открывается, когда поле уже чистое.
-//  метеор — камень падает из-за края вместе с кубиком, обгоняет его и бьёт в лист ровно там, где тот упал: корка колется,
-//    из неё выплёскивается огонь, лист трескается, глыбы катятся и гаснут.
+//  метеор — redo2-rolls.js.
 
 import { inn, mix, out, part, rnd } from '../kit.js';
-import { carry, eta, mid } from '../../roll-fx/forms.js';
-import { crack, limb } from '../../roll-fx/draw.js';
+import { carry, mid } from '../../roll-fx/forms.js';
+import { limb } from '../../roll-fx/draw.js';
 import { flame, hash, WILD } from './druid-draw.js';
 import { road } from './spells2a-draw.js';
-import { meteor } from './spells3a-beings.js';
+import { meteor } from './redo2-rolls.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {[number, number]} P */
@@ -83,26 +82,8 @@ export const FORMS = {
     });
   },
 
-  'spells3a-meteor'(c) {
-    const { S, from } = c, D = from.x > S.w / 2 ? -1 : 1, seed = rnd(0, 40); let hit = -1, X = 0, Y = 0, R = 26; carry(c, { trail: .5, hit: .9 });
-    // куда упадёт кубик, туда и метит камень; подходит сверху сбоку, из-за края поля
-    S.run((t, dt) => {
-      if (hit >= 0) return false; const e = eta(c); if (!e) return t < 2600; X = e.x; Y = e.y; R = Math.max(26, mid(c.dice).r * 1.25); const FLY = 230; if (e.ms > FLY) return undefined;
-      const q = inn(1 - e.ms / FLY, 1.25), far = Y + R * 4, x = X - D * far * .62 * (1 - q), y = Y - far * (1 - q), g = S.hi, a = Math.atan2(1, D * .62);
-      S.light(S.lo, X, Y, 70 * q + 10, .5 * q, '255, 130, 40'); S.light(g, x, y, R * 2.6, .7, '255, 140, 50'); g.save(); g.translate(x, y); g.save(); g.rotate(a + Math.PI / 2); flame(g, R * 1.15, R * 4.6, t, WILD); g.restore(); meteor(g, R, t / 110, seed); g.restore();
-      for (let i = Math.random() < 60 * dt ? 2 : 0; i--;) S.puff('fire', x + rnd(-R, R) * .6, y - R, -D * rnd(20, 60), rnd(-60, -10), 8, 24, rnd(.3, .55), { a: .7 });
-      return undefined;
-    });
-    c.on.push((f) => {
-      if (hit >= 0) return; hit = S.now; X = f.x; Y = f.y; S.hop(X, Y, 1.6); S.tray?.thud?.(.5); crack(S, X, Y, { n: 7, len: 62, ms: 900, w: 1.9, hot: '255, 130, 40' });
-      for (let i = 26; i--;) { const a = rnd(0, TAU), v = rnd(90, 420); S.spark(X, Y, Math.cos(a) * v, Math.sin(a) * v * .9, 'fire', { life: rnd(.3, .7) }); }
-      for (let i = 12; i--;) { const a = i / 12 * TAU + rnd(-.2, .2), v = rnd(90, 260); S.shard(X, Y, Math.cos(a) * v, Math.sin(a) * v * .8, rnd(3.4, 8), ['#7a3a22', '#3d1a18', '#ff9a34'], { vz: rnd(130, 330), life: rnd(.55, .95) }); }
-      for (let i = 14; i--;) { const a = rnd(0, TAU), v = rnd(60, 230); S.puff('fire', X + Math.cos(a) * 10, Y + Math.sin(a) * 10, Math.cos(a) * v, Math.sin(a) * v * .9, 14, 44, rnd(.3, .6), { a: .85 }); }
-      for (let i = 6; i--;) S.puff('dust', X + rnd(-20, 20), Y + rnd(-10, 10), rnd(-90, 90), rnd(-60, 0), 10, 34, rnd(.6, 1), { a: .45 });
-      const tongues = Array.from({ length: 6 }, (_, i) => ({ a: i / 6 * TAU + rnd(-.3, .3), h: rnd(34, 66), z: rnd(.6, 1) }));
-      S.run((t) => { if (t >= 720) return false; const g = S.hi, up = out(part(t, 0, 100), 1.8) * (1 - inn(part(t, 170, 620), 1.3)); S.light(S.lo, X, Y, 120, .6 * (1 - part(t, 0, 640)), '255, 120, 36'); if (up > .02) for (const p of tongues) { g.save(); g.translate(X + Math.cos(p.a) * R * 1.3 * p.z, Y + Math.sin(p.a) * R * p.z + 8); flame(g, 11 * (.5 + .5 * up), p.h * up, t + p.a * 90, WILD, Math.cos(p.a) * .3); g.restore(); } return undefined; });
-    });
-  },
+  'spells3a-meteor': meteor,
+
 };
 
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */

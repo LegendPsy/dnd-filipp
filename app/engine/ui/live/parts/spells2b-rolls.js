@@ -4,7 +4,7 @@
 //  теневой клинок — меч идёт сверху вниз через то место, куда падает кубик, за ним отстают две его же тени; удар приходится трижды:
 //    клинок, тень, вторая тень. Разрез светится холодным, из него сыплются осколки.
 //  горящий клинок — подсекает снизу вверх, навстречу кубику: дуга, по которой он прошёл, остаётся гореть и выгорает с хвоста.
-//  пылающий шар — катится за кубиками по листу, нагоняет их и подбрасывает, сам проходит насквозь и укатывается за край.
+//  пылающий шар — redo2-rolls.js.
 //  исцеляющий дух — прыгает за кубиком, приземляется на него, жмурится, встряхивает листом-зонтиком, с листа падают тёплые капли; спрыгнул.
 //  дыхание дракона — у руки поднимается голова из той стихии, которую выбрали, вдыхает и выдыхает вслед кубикам.
 //  земляная рука, сжать — кубик упал в раскрытую ладонь: пальцы складываются через него сверху, большой снизу; сжали раз, другой, рассыпались.
@@ -14,7 +14,8 @@ import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, FORMS as COMMON, mid } from '../../roll-fx/forms.js';
 import { limb } from '../../roll-fx/draw.js';
 import { at, pop, TAU } from './druid-draw.js';
-import { CLAY, clay, clod, fireBall, fireSword, maw, run, shadeSword, sprite } from './spells2b-draw.js';
+import { CLAY, clay, clod, fireSword, maw, run, shadeSword, sprite } from './spells2b-draw.js';
+import { sphere } from './redo2-rolls.js';
 import { dragonBreath } from '../star-dragon.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -69,21 +70,7 @@ export const FORMS = {
     });
   },
 
-  'spells2b-ball'(c) {
-    const { S, from } = c, r = clamp(S.w * .085, 28, 40), end = { t: -1, x: 0, y: 0, a: 0 }; carry(c, { trail: .6, hit: .6 });
-    c.on.push((f) => { end.t = S.now; end.x = f.x; end.y = f.y; end.a = Math.atan2(f.y - from.y, f.x - from.x); S.hop(f.x, f.y, .8); });
-    let hit = false;
-    S.run((t, dt) => {
-      if (end.t < 0 && t > 3000) return false; const u = end.t < 0 ? -1 : S.now - end.t, p = goal(c), a = u < 0 ? Math.atan2(p.y - from.y, p.x - from.x) : end.a, D = Math.hypot(p.x - from.x, p.y - from.y) || 1, C = Math.cos(a), N = Math.sin(a);
-      // шар катится по листу следом: нагоняет через 170 мс после удара кубика и проходит дальше
-      const s = u < 0 ? mix(-r * 3, D * .62, near(c, t) ** 1.15) : u < 170 ? mix(D * .62, D, u / 170) : D + (u - 170) * D * .38 / 170 * .95, x = from.x + C * s, y = from.y + N * s;
-      if (x < -r * 3 || x > S.w + r * 3 || y < -r * 3 || y > S.h + r * 3) if (u > 0) return false; if (u > 1500) return false;
-      if (!hit && u >= 150) { hit = true; S.tray?.thud?.(.8, C * .5, -N * .5); S.hop(x, y, 1.4); for (const d of c.dice) if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: rnd(18, 26), turn: rnd(-.6, .6), dx: C * 8 + rnd(-6, 6), dy: -N * 8 + rnd(-4, 4) }); for (let i = 34; i--;) { const b = a + rnd(-1.3, 1.3), v = rnd(100, 560); S.spark(x, y, Math.cos(b) * v, Math.sin(b) * v, 'fire', { life: rnd(.25, .7) }); } }
-      // дорожка огня за шаром догорает сама
-      for (let i = Math.ceil(80 * dt); i--;) S.puff('fire', x - C * r * rnd(.2, 1.2) + rnd(-r, r) * .5, y - N * r * rnd(.2, 1.2) + rnd(-r, r) * .5, rnd(-14, 14), -rnd(20, 60), 7, rnd(12, 20), rnd(.25, .5), { add: true, lo: true });
-      S.light(S.lo, x, y, r * 3.6, .5, '255, 140, 50'); fireBall(S.lo, x, y, r, s / r, C, N, t); return undefined;
-    });
-  },
+  'spells2b-ball': sphere,
 
   'spells2b-sprite'(c) {
     const { S, from } = c, s = clamp(S.w * .13, 44, 60), end = { t: -1 }; carry(c, { trail: .4, hit: .5 }); let on = false, shook = false; /** @type {any} */ let D = null;

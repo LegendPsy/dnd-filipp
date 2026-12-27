@@ -6,7 +6,8 @@
 //  неразрушимая жизнь — под ударом кубика лист порвался, как рана. С края на край перекидываются живые волокна и стягивают её, от концов
 //    к середине; сошлось, остался тёплый рубец, он остыл и пропал: лист опять цел.
 //  исцеляющий свет — каждый кубик несёт за собой ленту света и, упав, распускается солнцем: лучи-лепестки раскрылись и вошли в него.
-//  палящее возмездие — от удара из листа встают два крыла золотого огня, раскрываются и один раз бьют вниз; лист отбрасывает.
+//  палящее возмездие — под кубиками рождается маленькое солнце, распускает лучи и поднимает их; вобрало лучи, и волна чистого света уходит
+//    по всему листу за край. Грязного в сцене нет: ни дыма, ни трещин, ни тёмного огня.
 //  щупальце глубин — в листе открывается вода, из неё встаёт щупальце и бьёт сверху вместе с кубиками; брызги прихватывает льдом.
 //  щупальце: сдвинуть и ударить — щупальце уже здесь: режет лист, как воду, с двумя волнами по бокам, и хлещет поперёк.
 //  некротическая оболочка — кубики легли, и со всего листа к ним стягивает тлен, всё быстрее; миг тишины, и волна тлена рвёт наружу
@@ -19,7 +20,9 @@ import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { jag, limb } from '../../roll-fx/draw.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
 import { cut, ICE } from '../../roll-fx/matter.js';
+import { put } from '../lens.js';
 import { sword, tongue } from './cantrips-draw.js';
+import { SUN, WAVE, ready } from './redo3-lens.js';
 import { line, tentacle } from './warlock-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -135,19 +138,19 @@ export const FORMS = {
     });
   },
 
-  'warlock-rise'(c) { // лёг навзничь, и свет поднял его: из листа под кубиками бьёт столб, они всплывают в нём, огонь кольцом уходит прочь
-    const { S } = c, F0 = ['#c2500f', '#ffb02e', '#fff6c8']; carry(c, { trail: 1, hit: .5 }); c.on.push((f) => S.hop(f.x, f.y, .8)); let beat = false, up = false; const CRACK = 420, RISE = 900, RING = 1240, END = 2300, seams = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU + rnd(-.2, .2), L = rnd(56, 104); return jag(0, 0, Math.cos(a) * L, Math.sin(a) * L * .7, L * .3, 4); });
+  'warlock-rise'(c) { // лёг навзничь, и свет поднял его: под кубиками рождается солнце, они всплывают в нём; оно вобрало лучи, и волна света ушла по всему листу
+    const { S } = c; carry(c, { trail: 1, hit: .5 }); c.on.push((f) => S.hop(f.x, f.y, .8)); let beat = false, up = false, dim = false; const BORN = 420, LIFT = 380, DRAW = 1180, BURST = 1400, END = 2360; ready(SUN, WAVE);
     rig(c, END, ({ dt, s, X, Y, R }) => {
-      if (s < 0) return; const g = S.hi, lo = S.lo, W = clamp(R + 16, 44, 92), hot = part(s, 60, CRACK), col = out(part(s, CRACK, RISE), 2), a = 1 - inn(part(s, RING + 260, END), 1.4), H = Math.min(Y + 40, 380) * col;
-      // трещины света в листе под кубиками
-      if (hot > 0) { lo.save(); lo.translate(X, Y); lo.globalAlpha = a; lo.lineCap = lo.lineJoin = 'round'; for (const m of seams) for (const [w, q] of /** @type {[number, string][]} */ ([[8, 'rgba(255, 150, 50, .3)'], [3, '#ffc65a'], [1.2, '#fffbe6']])) { lo.beginPath(); const n = Math.max(2, Math.ceil(m.length * hot)); for (const [x, y] of m.slice(0, n)) lo.lineTo(x, y); lo.strokeStyle = q; lo.lineWidth = w; lo.stroke(); } lo.restore(); S.light(lo, X, Y, 90 + 90 * col, .7 * hot * a, '255, 190, 90'); }
-      // столб: плотный у листа, наверху редеет
-      if (col > 0) { g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'lighter'; for (const [w, q] of /** @type {[number, number][]} */ ([[1.25, .13], [.86, .17], [.42, .3]])) { const w0 = W * w * (.55 + .45 * col), l = g.createLinearGradient(0, Y + 14, 0, Y + 14 - H); l.addColorStop(0, `rgba(255, 214, 130, ${q * 1.6})`); l.addColorStop(.5, `rgba(255, 190, 90, ${q})`); l.addColorStop(1, 'rgba(255, 190, 90, 0)'); g.fillStyle = l; g.beginPath(); g.moveTo(X - w0, Y + 8); g.quadraticCurveTo(X, Y + 30 * w, X + w0, Y + 8); g.lineTo(X + w0 * 1.3, Y + 14 - H); g.lineTo(X - w0 * 1.3, Y + 14 - H); g.closePath(); g.fill(); } g.restore();
-        if (a > .1) for (let i = Math.ceil(70 * dt * a); i--;) { const x = X + rnd(-1, 1) * W; S.puff('rad', x, Y + rnd(-6, 12), rnd(-10, 10), -rnd(180, 420), 4, rnd(9, 17), rnd(.4, .7), { add: true }); if (i % 2) S.spark(x, Y, rnd(-12, 12), -rnd(260, 520), 'fire', { life: rnd(.4, .8), fall: -60 }); } }
-      if (!up && s >= CRACK + 40) { up = true; for (const d of c.dice) if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 54, turn: rnd(-.2, .2), dx: 0 }); }
-      // кольцо огня идёт по листу
-      if (!beat && s >= RING) { beat = true; S.tray?.thud?.(1); S.hop(X, Y, 1.6); for (let i = 64; i--;) { const b = i / 64 * TAU, v = rnd(260, 430); S.puff(i % 3 ? 'fire' : 'rad', X + Math.cos(b) * 34, Y + Math.sin(b) * 24, Math.cos(b) * v, Math.sin(b) * v * .7, 8, rnd(20, 36), rnd(.5, .9), { add: true, lo: true }); } }
-      const u = part(s, RING, RING + 620); if (u > 0 && u < 1) { const r = 34 + 190 * out(u, 1.6); for (let i = 0; i < 30; i++) { const b = i / 30 * TAU + i % 2 * .08, z = (1 - u) * (.7 + .3 * Math.sin(i * 2.4)); lo.save(); lo.translate(X + Math.cos(b) * r, Y + Math.sin(b) * r * .7); tongue(lo, 0, 4, 8 * z + 2, 34 * z + 4, Math.cos(b) * 10, F0); lo.restore(); } }
+      if (s < 0) return; const g = S.lo, T = c.S.now / 1000, y = Y - 10, draw = inn(part(s, DRAW, BURST), 1.8), gone = part(s, BURST, BURST + 190), r = clamp(R * .7, 30, 42) * out(part(s, 40, BORN + 160), 2.2) * (1 - .42 * draw) * (1 - inn(gone, 1.4)), pw = part(s, 40, 300) * (.84 + .05 * Math.sin(s / 170) + .5 * draw) * (1 - .3 * gone);
+      if (r > 3 && pw > .01) { const a = r * 5; g.save(); g.globalCompositeOperation = 'lighter'; if (!put(g, SUN, X - a / 2, y - a / 2, a, a, Math.min(1.6, 340 / a), { C: [a / 2, a / 2], r, PW: pw, OUT: out(part(s, 200, 900), 1.6) * (1 - draw), t: T })) S.light(g, X, y, r * 2.4, pw, '255, 226, 150'); g.restore(); S.light(g, X, y, r * 7, .3 * pw, '255, 214, 130'); }
+      // свет бьёт снизу: грани тёплые, тени на листе нет
+      const w = Math.min(1, pw); if (s < BURST + 260) for (const d of c.dice) S.tray?.skin?.(d.die, { a: [1, .9, .66], b: [1, .8, .42], p: 5, k: .34 * w, g: .3 * w, under: w }); else if (!dim) { dim = true; for (const d of c.dice) S.tray?.skin?.(d.die, null); }
+      if (!up && s >= LIFT) { up = true; for (const d of c.dice) if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 54, turn: rnd(-.2, .2), dx: 0 }); }
+      // пылинки света всплывают вместе с кубиками
+      if (s > LIFT && s < DRAW && Math.random() < 34 * dt) { const b = rnd(0, TAU), d = rnd(.3, 1.5) * r; S.spark(X + Math.cos(b) * d, Y + Math.sin(b) * d, rnd(-10, 10), -rnd(50, 130), 'rad', { life: rnd(.5, .9), fall: -40 }); }
+      if (!beat && s >= BURST) { beat = true; S.tray?.thud?.(1); S.hop(X, Y, 1.8); for (let i = 26; i--;) { const b = i / 26 * TAU + rnd(-.1, .1), v = rnd(220, 560); S.spark(X + Math.cos(b) * 30, Y + Math.sin(b) * 26, Math.cos(b) * v, Math.sin(b) * v * .85, 'rad', { life: rnd(.4, .8), fall: 60 }); } }
+      const u = part(s, BURST, END); if (u <= 0 || u >= 1) return;
+      const far = Math.hypot(Math.max(X, S.w - X), Math.max(Y, S.h - Y) / .85) + 190, rad = mix(24, far, u ** .82), h = S.hi; h.save(); h.globalCompositeOperation = 'lighter'; put(h, WAVE, 0, 0, S.w, S.h, Math.min(1, Math.sqrt(300000 / (S.w * S.h))), { C: [X, Y], RAD: rad, W: mix(60, 190, u), PW: 1 - .45 * u, SQ: .85, t: T }); h.restore();
     });
   },
 

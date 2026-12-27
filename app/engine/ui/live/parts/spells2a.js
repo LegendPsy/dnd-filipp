@@ -40,8 +40,8 @@
 //  колдовское озорство (держим) — фейский дракончик с крыльями бабочки: поменял две плитки местами, третью щекочет, на четвёртую льёт сироп.
 //  воображаемая сила (держим) — над соседней плиткой встаёт кобра, прозрачная, как мыльная плёнка: для той она настоящая, она жмётся и
 //    уворачивается. Остальные не замечают ничего.
-//  пиротехника — на плитке вспыхнуло пламя. Фейерверк: из него с хвостами уходят ракеты и рвутся цветными звёздами, соседи слепнут от вспышек. Дым:
-//    пламя сбили, и из него валит тёплый густой дым и растекается по листу.
+//  пиротехника — верхняя кромка плитки горит (redo2.js). Фейерверк: из огня уходят ракеты и рвутся цветными звёздами. Дым: огонь придушен, кромка
+//    дотлевает, со всей её длины валит дым и закрывает лист.
 //  видение невидимого — из плитки бросают горсть серебряной пудры, и она оседает на том, кто стоял посреди листа: человек. Он замер, понял и на
 //    цыпочках уходит, оставляя серебряные следы.
 // УДЕРЖАНИЕ ЛИЧНОСТИ и НЕВИДИМОСТЬ нарисованы и одобрены раньше (holds/body.js): здесь у них только материал.
@@ -50,6 +50,7 @@ import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { tug, gather } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
+import { blaze } from './redo2.js';
 import { often, timed, times } from './circle1-draw.js';
 import { at, beast, flame, hash, hawkFly, leaf, print, sprout } from './druid-draw.js';
 import { catEye, cobra, crown, dagger, devil, hound, key, lightBeast, lightOwl, line, link, mouse, note, padlock, pixieDragon, road, sneaker, stag, thorn, thought, twig, wisp } from './spells2a-draw.js';
@@ -644,16 +645,15 @@ export const pyrotechnics = (w) => (w.opts?.way === 'smoke' ? smokeScreen : fire
 const fireworks = timed((w) => {
   const { S, F, hi: g, lo, me, view: v, k } = w, LIT = 260, END = 1980, n = Math.min(9, 5 + Math.round((w.f - 1) * 1.6)), HUE = [['#ffffff', '#ff9a7a', '#e2402f', '255, 120, 90'], ['#ffffff', '#ffe08a', '#e2972f', '255, 214, 120'], ['#ffffff', '#9ff5c0', '#2fae6a', '130, 240, 170'], ['#ffffff', '#a9dcff', '#3f7fe8', '140, 196, 255'], ['#ffffff', '#ffa8e6', '#b341c4', '244, 150, 236']];
   const top = v.t + Math.min(v.h * .5, Math.max(90 * k, me.t - v.t)), all = Array.from({ length: n }, (_, i) => { const u = (i + .5) / n, at0 = LIT + 40 + i * 1000 / n, x = v.l + v.w * clamp(.12 + .76 * ((i * .618 + .3) % 1) + .04 * hash(i)), y = mix(v.t + 46 * k, top, hash(i * 3 + 1)); return { at: at0, boom: at0 + 260, x, y, c: HUE[i % 5], R: (52 + 34 * hash(i + 8)) * k, big: false, u, sh: i % 3 }; });
-  return { ms: END - 60, begin() {
+  return { ms: END - 60, end: END + 100, begin() {
     go(w, me, 0, LIT + 1000, (t) => { let y = 0; for (const r of all) y += 5 * Math.max(0, 1 - Math.abs(t - r.at - 20) / 50); return { y, x: Math.sin(t / 15) * .9 }; }, 60);
     // от вспышки соседи белеют и жмурятся
     for (const r of all) for (const p of cards(w)) { const d = Math.hypot(p.x - r.x, p.y - r.y); if (p.el === me.el || d > 150 * k) continue; const z = 1 - d / (150 * k); S.move(p.el, [{ filter: 'none' }, { filter: `brightness(${(1 + 1.5 * z).toFixed(2)}) saturate(.6)`, offset: .14 }, { filter: 'none' }], { delay: r.boom, duration: 300, easing: 'ease-out', composite: 'add' }); if (z > .45) S.move(p.el, [{ transform: 'none' }, { transform: `scale(1, ${(1 - .16 * z).toFixed(2)})`, offset: .3 }, { transform: 'none' }], { delay: r.boom, duration: 240 }); }
   }, step(t) {
-    if (t >= END) return; const h = out(part(t, 0, 200), 1.5) * (1 - inn(part(t, 1240, 1420), 1.5));
-    if (h > 0) { const b = me.t + me.h * .5; F.light(g, me.x, b - 12 * k, 78 * k, .5 * h, '255, 170, 80'); for (const [x, m, d] of [[-13, .66, 60], [12, .74, 140], [0, 1, 0]]) at(g, me.x + x * k, b + me.h * .2, 0, 1, 1, () => flame(g, 10 * k * m * h, 44 * k * m * h, t + d, ['#c2401a', '#f58a2c', '#ffd15c', '#fff6cf'], Math.sin((t + d) / 90) * 2)); }
+    if (t >= END) return; blaze(w, t, out(part(t, 0, 240), 1.5) * (1 - inn(part(t, 1300, 1640), 1.3)) * (1.12 - .42 * all.reduce((m, r) => Math.max(m, hump(t, r.at - 30, r.at + 150)), 0)));
     for (const r of all) {
       const q = part(t, r.at, r.boom); if (q <= 0) continue;
-      if (q < 1) { const P = (/** @type {number} */ u) => /** @type {P} */ ([mix(me.x, r.x, u) + Math.sin(u * 13 + r.at) * 5 * k * u * (1 - u) * 3, mix(me.y - 20 * k, r.y, out(u, 1.5))]), pts = Array.from({ length: 9 }, (_, i) => P(Math.max(0, out(q, 1.1) - .26 * (1 - i / 8)))); line(g, pts, [[6 * k, 'rgba(255, 170, 80, .25)'], [2 * k, '#ffe7b0']]); const [x, y] = pts[8]; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.8 * k, 0, TAU); g.fill(); for (let i = times(1.6); i--;) F.spark(x, y, rnd(-40, 40), rnd(20, 130), 'fire', { life: rnd(.2, .45) }); continue; }
+      if (q < 1) { const P = (/** @type {number} */ u) => /** @type {P} */ ([mix(clamp(mix(me.x, r.x, .35), me.l + 12, me.l + me.w - 12), r.x, u) + Math.sin(u * 13 + r.at) * 5 * k * u * (1 - u) * 3, mix(me.t - 4 * k, r.y, out(u, 1.5))]), pts = Array.from({ length: 9 }, (_, i) => P(Math.max(0, out(q, 1.1) - .26 * (1 - i / 8)))); line(g, pts, [[6 * k, 'rgba(255, 170, 80, .25)'], [2 * k, '#ffe7b0']]); const [x, y] = pts[8]; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, 2.8 * k, 0, TAU); g.fill(); for (let i = times(1.6); i--;) F.spark(x, y, rnd(-40, 40), rnd(20, 130), 'fire', { life: rnd(.2, .45) }); continue; }
       if (!r.big) { r.big = true; const N = 26; for (let i = 0; i < N; i++) { const a = i / N * TAU + rnd(-.06, .06), z = r.R * 5.4 * (r.sh === 1 ? (i % 2 ? 1 : .56) : r.sh === 2 ? .8 + .3 * Math.abs(Math.sin(a * 2.5)) : rnd(.86, 1.06)); F.dot('s', r.x, r.y, Math.cos(a) * z, Math.sin(a) * z, { ramp: [[.12, r.c[0]], [.55, r.c[1]], [1, r.c[2]]], r: rnd(1.1, 1.9) * Math.min(1.3, k), life: rnd(.5, .85), drag: 3.6, fall: 95, len: .034 }); } for (let i = 0; i < 9; i++) F.dot('s', r.x, r.y, rnd(-90, 90), rnd(-90, 90), { ramp: [[.4, '#ffffff'], [1, r.c[1]]], r: 1, life: rnd(.4, .7), drag: 2, fall: 60 }); }
       const z = 1 - part(t, r.boom, r.boom + 260); if (z > 0) { F.light(lo, r.x, r.y, r.R * 2.3, .6 * z, r.c[3]); F.light(g, r.x, r.y, r.R * .7 * (1 - z * .4), .9 * z, '255, 255, 255'); }
     }
@@ -661,27 +661,29 @@ const fireworks = timed((w) => {
 });
 /** @type {Way} */
 const smokeScreen = timed((w) => {
-  const { S, F, hi: g, lo, me, view: v, k } = w, POUR = 420, FULL = 1260, GO = 1340, END = 2080, R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
+  const { S, F, hi: g, lo, me, view: v, k } = w, POUR = 640, FULL = 1560, GO = 1760, END = 2560, hw = Math.min(me.w * .46, 130 * k), R = Math.max(Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)), 200);
   // клубы одного облака: стоят тесной сеткой, у каждого своё место; пока облако не доросло, дальние катятся по его краю
   const step = Math.max(66 * k, Math.sqrt(v.w * v.h / 110)), nx = Math.ceil(v.w / step) + 1, ny = Math.ceil(v.h / step) + 1, all = Array.from({ length: nx * ny }, (_, i) => { const x = v.l + (i % nx + .1 + .8 * hash(i) - .5) * step, y = v.t + (Math.floor(i / nx) + .1 + .8 * hash(i + 3) - .5) * step, d = Math.hypot(x - me.x, y - me.y); return { x, y, d, ux: (x - me.x) / (d || 1), uy: (y - me.y) / (d || 1), r: step * (1 + .42 * hash(i + 5)), w: hash(i + 9) - .5, s: hash(i + 13) }; }).sort((a, b) => b.d - a.d);
   // один клуб, нарисованный раз: тёплый, светлый сверху
   const pic = [0, 1, 2].map((n) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); for (let i = 0; i < 15; i++) { const a = hash(i + n * 20) * TAU, d = 34 * hash(i * 3 + n * 20) ** .6, r = 20 + 15 * hash(i * 7 + n), X = 64 + Math.cos(a) * d, Y = 66 + Math.sin(a) * d * .9, l = x.createRadialGradient(X - r * .25, Y - r * .4, 0, X, Y, r); const up = 1 - (Y - 30) / 90; l.addColorStop(0, `rgba(${Math.round(mix(116, 240, up))}, ${Math.round(mix(104, 228, up))}, ${Math.round(mix(100, 208, up))}, .62)`); l.addColorStop(.6, `rgba(${Math.round(mix(92, 208, up))}, ${Math.round(mix(82, 192, up))}, ${Math.round(mix(80, 172, up))}, .34)`); l.addColorStop(1, 'rgba(160, 144, 130, 0)'); x.fillStyle = l; x.fillRect(0, 0, 128, 128); } return c; });
   // облако собирается на своём маленьком холсте и ложится на лист одним куском: оно мягкое, а клубов под сотню, и каждый во весь размер рвёт кадр
   const Q = .36, M = step * 2.7, sky = document.createElement('canvas'), s2 = /** @type {CanvasRenderingContext2D} */ (sky.getContext('2d')); sky.width = Math.ceil((v.w + M * 2) * Q); sky.height = Math.ceil((v.h + M * 2) * Q);
-  let shut = false;
+  const jets = Array.from({ length: 13 }, (_, i) => ({ x: (hash(i * 5 + 2) - .5) * 1.9, d: hash(i + 31) - .5 })); let shut = false;
   return { ms: END - 60, begin() {
     go(w, me, 0, POUR + 300, (t) => ({ x: Math.sin(t / 15) * .9, sy: 1 - .2 * hump(t, POUR - 60, POUR + 130), sx: 1 + .05 * hump(t, POUR - 60, POUR + 130) }), 30);
     for (const p of cards(w)) if (p.el !== me.el) { const d = Math.hypot(p.x - me.x, p.y - me.y), T = POUR + d / R * (FULL - POUR) * .7, dx = (p.x - me.x) / (d || 1), dy = (p.y - me.y) / (d || 1); S.move(p.el, [{ transform: 'none' }, { transform: `translate(${(dx * 5).toFixed(1)}px, ${(dy * 5).toFixed(1)}px)`, offset: .3 }, { transform: 'none' }], { delay: T, duration: 420, easing: 'ease-in-out' }); }
   }, step(t) {
-    if (t >= END) return; const h = out(part(t, 0, 200), 1.5) * (1 - inn(part(t, POUR - 90, POUR), 1.6)), b = me.y + me.h * .2;
-    if (h > 0) { F.light(g, me.x, b - 24 * k, 78 * k, .5 * h, '255, 170, 80'); for (const [x, m, d] of [[-13, .66, 60], [12, .74, 140], [0, 1, 0]]) at(g, me.x + x * k, b, 0, 1, 1, () => flame(g, 10 * k * m * h, 44 * k * m * h, t + d, ['#c2401a', '#f58a2c', '#ffd15c', '#fff6cf'], Math.sin((t + d) / 90) * 2)); }
-    if (!shut && t >= POUR - 40) { shut = true; for (let i = 0; i < 20; i++) F.spark(me.x + rnd(-14, 14), b, rnd(-190, 190), rnd(-260, -20), 'fire'); }
+    if (t >= END) return; blaze(w, t, out(part(t, 0, 240), 1.5) * (1 - .8 * both(part(t, POUR - 200, POUR))) * (1 - part(t, POUR + 60, POUR + 420)));
+    // огонь придушили: кромка тлеет, и дым валит со всей её длины
+    if (t > POUR - 230 && t < POUR + 620) { if (often(.5)) F.spark(me.x + rnd(-hw, hw), me.t, rnd(-30, 30), rnd(-120, -40), 'fire', { life: rnd(.3, .6), fall: -30 }); }
+    for (const [i, c] of jets.entries()) { const u = part(t, POUR - 260 + i * 52, POUR + 420 + i * 52); if (u <= 0 || u >= 1) continue; const r = mix(9, 62, out(u, 1.4)) * k; lo.save(); lo.globalAlpha = Math.min(1, u * 7) * (1 - part(u, .7, 1)); lo.translate(me.x + c.x * hw + c.d * 40 * k * u, me.t + 2 - 118 * k * out(u, 1.25)); lo.rotate(c.d * u * 1.6 + i); lo.drawImage(pic[i % 3], -r, -r, r * 2, r * 2); lo.restore(); }
+    if (!shut && t >= POUR - 40) { shut = true; for (let i = 0; i < 26; i++) F.spark(me.x + rnd(-hw, hw), me.t, rnd(-190, 190), rnd(-260, -20), 'fire'); }
     if (t < POUR - 30) return;
     const front = R * part(t, POUR, FULL) ** .92; let any = false;
     s2.setTransform(1, 0, 0, 1, 0, 0); s2.clearRect(0, 0, sky.width, sky.height);
     for (const [i, c] of all.entries()) {
       const far = Math.min(c.d, front * (.82 + .3 * c.s)), z = front / Math.max(1, c.d), a = Math.min(1, z * 1.6), gone = both(part(t, GO + (1 - c.d / R) * 150 + c.s * 120, GO + 330 + (1 - c.d / R) * 120 + c.s * 130)); if (gone >= 1 || a <= .05) continue;
-      const roll = (1 - part(z, .8, 1.6)) * Math.sin(t / 110 + c.s * 9) * 7 * k, up = part(t, POUR, END), x = me.x + c.ux * far - c.uy * roll + c.w * 54 * k * Math.sin(t / 330 + c.s * 5), y = me.y - 16 * k * (1 - Math.min(1, z)) + c.uy * far + c.ux * roll - 70 * k * gone - (34 + 30 * c.s) * k * up, r = c.r * mix(.34, 1, Math.min(1, far / (120 * k))) * (1 + .4 * gone);
+      const roll = (1 - part(z, .8, 1.6)) * Math.sin(t / 110 + c.s * 9) * 7 * k, up = part(t, POUR, END), x = me.x + (hash(c.s * 91) - .5) * 2 * hw * (1 - Math.min(1, z)) + c.ux * far - c.uy * roll + c.w * 54 * k * Math.sin(t / 330 + c.s * 5), y = me.t + me.h * .5 * Math.min(1, z) - 10 * k * (1 - Math.min(1, z)) + c.uy * far + c.ux * roll - 70 * k * gone - (34 + 30 * c.s) * k * up, r = c.r * mix(.34, 1, Math.min(1, far / (120 * k))) * (1 + .4 * gone);
       const an = c.w * t / 420 + c.s * 6, co = Math.cos(an) * Q, si = Math.sin(an) * Q; any = true;
       s2.globalAlpha = a * (1 - gone); s2.setTransform(co, si, -si, co, (x - v.l + M) * Q, (y - v.t + M) * Q); s2.drawImage(pic[i % 3], -r * 1.25, -r * 1.25, r * 2.5, r * 2.5);
     }
@@ -721,5 +723,5 @@ export const HOLDS = {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'air-bubble': [airBubble, 2000], darkvision: [darkvision, 1900], 'lesser-restoration': [lesserRestoration, 1660], 'animal-messenger': [animalMessenger, 2000], 'locate-animals-or-plants': calm(locateAnimals, 2080, 1.5),
-  'blindness-deafness': [blindnessDeafness, 1820], knock: [knock, 2000], pyrotechnics: [pyrotechnics, 2240], 'see-invisibility': [seeInvisibility, 2400],
+  'blindness-deafness': [blindnessDeafness, 1820], knock: [knock, 2000], pyrotechnics: [pyrotechnics, 2720], 'see-invisibility': [seeInvisibility, 2400],
 };
