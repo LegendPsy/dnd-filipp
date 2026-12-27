@@ -29,7 +29,7 @@ html:root body .dr-cat {
 }
 html:root body .dr-cat.is-on { border-color: var(--c-accent); background: var(--m-card-on); color: var(--c-ink); }
 @media (max-width: 380px) { .dr-cats { gap: 4px 3px; } .dr-cat .dr-cat-n { font-size: 11px; letter-spacing: -.01em; } }
-.dr-cat-n { font: 600 11.5px/1 var(--f-text); white-space: nowrap; }
+.dr-cat-n { font: 600 11.5px/1 var(--f-text); white-space: nowrap; transform: scaleX(var(--cat-fit, 1)); }
 .dr-c { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font: 700 18px/1 var(--f-title); color: var(--c-accent); }
 .dr-c-num { font-family: var(--f-num); }
 .dr-c-shield { width: 22px; background: var(--m-shield); }

@@ -8,7 +8,7 @@
 //
 // Вариант нарисован настоящими именами своего скина (skin.js coverClass): поменяется скин — поменяется и картинка здесь.
 // НОВАЯ ЧАСТЬ — строка в PARTS, её класс в файлах скинов и рисунок .dr-p-<часть> в dress.css.
-import { el, btn } from './tabs/parts.js';
+import { el, btn, fitLabels } from './tabs/parts.js';
 import { edgeFade } from './cards.js';
 import { partHead } from './heads.js';
 import { doorBtn } from './door.js';
@@ -151,6 +151,8 @@ export function dressSheet(ctx, after = () => {}) {
         return b;
       });
       cats.append(...tabs);
+      // широкий шрифт телефона: слова на разделах становятся уже, а не мельче
+      fitLabels(cats, '.dr-cat-n', '--cat-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth);
 
       // что выбрано: отметка встаёт под пальцем сразу, а вид наденется, как только придут картинки
       let look = lookNow();

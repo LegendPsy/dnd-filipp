@@ -96,8 +96,12 @@ for (const ph of PHONES) {
     const { ctx, page, errors } = await open(ph.options);
     await toDress(page);
     const parts = /** @type {string[]} */ (await page.locator('.dr-cat').evaluateAll((l) => l.map((b) => /** @type {HTMLElement} */ (b).dataset.part)));
-    for (const p of parts) {
-      await page.click(`.dr-cat[data-part="${p}"]`);
+    for (const p of [...parts, 'wide']) {
+      // последний круг — с очень широким шрифтом телефона
+      if (p === 'wide') {
+        await page.addStyleTag({ content: '.skin-cut { --f-text: Verdana, "DejaVu Sans", sans-serif !important; }' });
+        await page.evaluate(() => { dispatchEvent(new Event('resize')); });
+      } else await page.click(`.dr-cat[data-part="${p}"]`);
       const bad = await page.evaluate(() => {
         /** @type {string[]} */ const out = [];
         const win = /** @type {Element} */ (document.querySelector('.dr-body')).getBoundingClientRect();
