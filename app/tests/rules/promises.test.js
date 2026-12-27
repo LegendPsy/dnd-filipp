@@ -259,3 +259,57 @@ test('умение нажато: обещанное записью видно в
   assert.ok(n > 400, `нажато ${n}`);
   assert.deepEqual([...new Set(bad)], []);
 });
+
+/** Герой подкласса на уровне. @param {string} sub @param {string} cls @param {number} lvl @returns {Any} */
+function heroAt(sub, cls, lvl) {
+  /** @type {Any} */
+  let h;
+  walk(sub, bundle, (/** @type {number} */ l, /** @type {Any} */ x) => { if (l === lvl) h = structuredClone(x); }, cls);
+  return h;
+}
+/** Слова мастеру после дела. @param {Any} hero @param {Any} cmd */
+const said = (hero, cmd) => {
+  const { r, c } = press(hero, cmd, rules);
+  assert.equal(r.no, undefined, r.no?.n);
+  return { r, words: tellOf({ hero: r.hero, rules, sheet: derive(r.hero, rules) }, r, c) };
+};
+
+test('урон с умением в придачу: Громовой удар и Неотвратимое разрушение сказаны, у другого урона молчат', () => {
+  const storm = heroAt('tempest-domain', 'cleric', 6);
+  assert.match(said(storm, { t: 'use', act: 'wrath-of-the-storm', opts: { type: 'elec' } }).words.lines.join(' '), /Громовой удар: .*оттолкнуть на 10 футов/);
+  assert.doesNotMatch(said(storm, { t: 'use', act: 'wrath-of-the-storm', opts: { type: 'snd' } }).words.lines.join(' '), /Громовой удар/);
+  const death = heroAt('death-domain', 'cleric', 6);
+  const spell = derive(death, rules).spells.map((/** @type {Any} */ x) => rules.spells.get(x.id)).find((/** @type {Any} */ x) => x?.lvl >= 1 && x.lvl <= 3 && x.atk && x.dmg?.[0]?.t === 'necro');
+  assert.ok(spell, 'у домена смерти есть некротический удар');
+  const cast = press(death, { t: 'cast', spell: spell.id, slot: spell.lvl }, rules);
+  const hit = said(cast.r.hero, { t: 'attack', with: spell.id, slot: spell.lvl, mode: 'dmg' });
+  assert.match(hit.words.lines.join(' '), /Неотвратимое разрушение: сопротивление этот урон не уменьшает \(некротическая энергия\)/);
+});
+
+test('Гравитационный колодец назван после заклинания на существо, а не на себя', () => {
+  const h = heroAt('graviturgy-magic', 'wizard', 6);
+  h.build.lv[0].picks['wizard-spellbook'] = ['magic-missile', 'burning-hands', 'mage-armor', 'shield', 'sleep', 'false-life'];
+  h.state.prep = { wizard: ['burning-hands', 'false-life'] };
+  assert.match(said(h, { t: 'cast', spell: 'burning-hands', slot: 1 }).words.lines.join(' '), /Гравитационный колодец: .*на 5 футов/);
+  assert.doesNotMatch(said(h, { t: 'cast', spell: 'false-life', slot: 1 }).words.lines.join(' '), /Гравитационный колодец/);
+});
+
+test('число без кубиков сказано, и окно его ждёт: «Отражающий покров»', () => {
+  const h = press(heroAt('war-magic', 'wizard', 14), { t: 'use', act: 'arcane-deflection' }, rules).r.hero;
+  assert.deepEqual(said(h, { t: 'use', act: 'deflecting-shroud' }).words, { lines: ['Назовите урон мастеру: 7 (силовое поле).'], hold: true });
+});
+
+test('Круг Пастыря лечит и призванных: одного — кого именно, всех — если они в ауре', () => {
+  let h = heroAt('circle-of-the-shepherd', 'druid', 10);
+  for (const c of [{ t: 'summon.add', via: 'conjure-animals', creature: 'wolf' }, { t: 'summon.add', via: 'conjure-animals', creature: 'wolf' }, { t: 'use', act: 'spirit-totem-unicorn' }]) h = press(h, c, rules).r.hero;
+  for (const s of h.state.sum) s.hp.cur = 2;
+  h.state.hp.cur = 10;
+  const ask = apply(h, { t: 'use', act: 'guardian-spirit' }, rules);
+  assert.deepEqual(Object.values(ask.no?.need?.words || {}), ['Волк 1: 2 из 15', 'Волк 2: 2 из 15']);
+  const one = said(h, { t: 'use', act: 'guardian-spirit', opts: { kin: ask.no?.need?.from[1] } });
+  assert.deepEqual([one.r.hero.state.sum.map((/** @type {Any} */ s) => s.hp.cur), one.words.lines], [[2, 7], ['Волк 2: +5 хитов.']]);
+  const all = said(h, { t: 'use', act: 'spirit-totem-unicorn-heal', opts: { self: true, kin: true } });
+  assert.deepEqual([all.r.hero.state.hp.cur, ...all.r.hero.state.sum.map((/** @type {Any} */ s) => s.hp.cur)], [20, 12, 12]);
+  const no = said(h, { t: 'use', act: 'spirit-totem-unicorn-heal', opts: { self: true, kin: false } });
+  assert.deepEqual(no.r.hero.state.sum.map((/** @type {Any} */ s) => s.hp.cur), [2, 2]);
+});

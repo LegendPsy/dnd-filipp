@@ -1,7 +1,7 @@
 {"k":"spell:acid-splash","b":"phb","p":211,"ok":"e916304594","m":"ЕЧУТР"}
 {"k":"spell:blade-ward","b":"phb","p":218,"ok":"f2390392af","m":"ЕЧУТР"}
 {"k":"spell:booming-blade","b":"tce","p":106,"w":["бросок атаки заклинанием не в данных"],"ok":"4bcae957d6","m":"ЕЧУТР"}
-{"k":"spell:chill-touch","b":"phb","p":221,"ok":"965a1a7c44","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"spell:chill-touch","b":"phb","p":221,"ok":"341c08a5c3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:control-flames","b":"xge","p":152,"s":["длительность: у нас special, в книге inst"],"ok":"73491a38c1","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:create-bonfire","b":"xge","p":152,"ok":"9ccb637e63","m":"ЕЧУТР"}
 {"k":"spell:dancing-lights","b":"phb","p":230,"s":["20 фт из книги нет"],"ok":"165dbafc52","m":"ЕЧУТР"}
@@ -67,7 +67,7 @@
 {"k":"spell:feather-fall","b":"phb","p":239,"ok":"11c0d7ded7","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:fog-cloud","b":"phb","p":243,"ok":"52f3a70ad7","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:grease","b":"phb","p":246,"ok":"ffb423de7e","m":"ЕЧУТР"}
-{"k":"spell:ice-knife","b":"xge","p":157,"ok":"e79927d068","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"spell:ice-knife","b":"xge","p":157,"ok":"cb8132c1b0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:inflict-wounds","b":"phb","p":253,"ok":"180545b8f5","m":"ЕЧУТР"}
 {"k":"spell:jump","b":"phb","p":254,"ok":"93304c6110","m":"ЕЧУТР"}
 {"k":"spell:mage-armor","b":"phb","p":256,"ok":"97650bd90a","m":"ЕЧУТР"}
@@ -88,7 +88,7 @@
 {"k":"spell:entangle","b":"phb","p":238,"ok":"a75edcc77f","m":"ЕЧУТР"}
 {"k":"spell:faerie-fire","b":"phb","p":239,"w":["состояние invisible только словами"],"ok":"fa0a6b427b","m":"ЕЧУТР"}
 {"k":"spell:hellish-rebuke","b":"phb","p":250,"ok":"216c5f4501","m":"ЕЧУТР"}
-{"k":"spell:hex","b":"phb","p":251,"ok":"313c28c2b1","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"spell:hex","b":"phb","p":251,"ok":"dc7b5dae47","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:hunters-mark","b":"phb","p":251,"ok":"a1acc9cf02","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:purify-food-and-drink","b":"phb","p":270,"ok":"8c97e1a210","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:searing-smite","b":"phb","p":274,"s":["5 фт из книги нет"],"ok":"c079565d1c","m":"ЕЧУТР"}
@@ -250,7 +250,7 @@
 {"k":"spell:nondetection","b":"phb","p":263,"ok":"3b449704a8","m":"ЕЧУТР"}
 {"k":"spell:revivify","b":"phb","p":272,"ok":"94147b9983","m":"ЕЧУТР"}
 {"k":"spell:aura-of-vitality","b":"phb","p":216,"ok":"a97aed6fb6","m":"ЕЧУТР"}
-{"k":"spell:beacon-of-hope","b":"phb","p":217,"ok":"acaf4b0cf7","m":"ЕЧУТР"}
+{"k":"spell:beacon-of-hope","b":"phb","p":217,"ok":"eebc54af2d","m":"ЕЧУТР"}
 {"k":"spell:speak-with-dead","b":"phb","p":277,"ok":"ecf92f89e2","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:spirit-guardians","b":"phb","p":278,"ok":"4e8d333505","m":"ЕЧУТР"}
 {"k":"spell:animate-dead","b":"phb","p":212,"ok":"3ba810d7fa","m":"ЕЧУТР"}
@@ -282,7 +282,7 @@
 {"k":"spell:wind-wall","b":"phb","p":288,"ok":"93aac1b446","m":"ЕЧУТР"}
 {"k":"spell:blinding-smite","b":"phb","p":219,"w":["состояние blinded только словами"],"ok":"90f47960a4","m":"ЕЧУТР"}
 {"k":"spell:conjure-barrage","b":"phb","p":225,"ok":"83deacc354","m":"ЕЧУТР"}
-{"k":"spell:lightning-arrow","b":"phb","p":255,"ok":"13fcca1136","m":"ЕЧУТР"}
+{"k":"spell:lightning-arrow","b":"phb","p":255,"ok":"a139574ae0","m":"ЕЧУТР"}
 {"k":"spell:speak-with-plants","b":"phb","p":277,"w":["состояние restrained только словами"],"ok":"4c473903f9","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:pulse-wave","b":"egw","p":188,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"ok":"e513142c1f","m":"ЕЧУТР"}
 {"k":"spell:linked-glyphs","b":"aitfr-avt","p":9,"ok":"a93e55f6a5","m":"ЕЧУТР"}

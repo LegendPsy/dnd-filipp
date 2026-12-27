@@ -429,7 +429,7 @@ test('умение с кубиком и заклинание без атаки: 
   o = await open({ hero: 'life', dice: 'mid' });
   n = await lands(o.page);
   await o.page.locator('.fight .ft-card[data-spell="cure-wounds"]').click();
-  assert.equal(await o.page.locator('.drawer .mode-sw').count(), 0, 'у лечения нет «Помехи» и «Преимущества»');
+  assert.equal(await o.page.locator('.drawer .mode-sw').filter({ hasText: 'Помеха' }).count(), 0, 'у лечения нет «Помехи» и «Преимущества»');
   await o.page.locator('.drawer .ft-flow .r3-go').click();
   await o.page.locator('.r2-layer.is-open.is-use').waitFor();
   await landed(o.page, n);

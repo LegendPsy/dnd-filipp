@@ -50,7 +50,7 @@ test('бусина: выпускают действием, круг ячейки
 });
 
 test('бусина: ячейка 5 круга, метамагия и нажатие самого умения не проходят', () => {
-  assert.equal(go(hero(), into('fireball', 5)).no.code, 'with-if');
+  assert.equal(go(hero(), into('fireball', 5)).no.code, 'bead-slot');
   const h = ok(ok(hero(), { t: 'fight.start' }).hero, { t: 'turn.start' }).hero;
   assert.equal(go(h, { ...into('fireball', 3), ready: 'дверь откроется' }).no.code, 'ready-meta');
   assert.equal(go(hero(), { t: 'use', act: 'arcane-abeyance' }).no.code, 'with-cast');

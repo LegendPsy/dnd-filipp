@@ -156,7 +156,7 @@ export const tempestDomain = {
       acts: [{ id: 'destructive-wrath', n: 'Разрушительный гнев', cost: 'free', when: 'my-dmg', if: 'type:elec|snd', pay: CHANNEL, hook: 'max-roll', note: 'урон электричеством или звуком по максимуму, без броска' }],
     },
     // нанося урон электричеством Большому или меньшему существу, можно оттолкнуть его на 10 футов
-    { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
+    { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', mods: [{ k: 'say.dmg', v: 'цель Большого размера или меньше можно оттолкнуть на 10 футов от себя', if: 'type:elec' }], note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
     divineStrike('tempest', 'snd'),
     // скорость полёта, равная скорости ходьбы, когда вы не под землёй и не в помещении
     { id: 'stormborn', n: 'Рождённый бурей', en: 'Stormborn', mods: [{ k: 'speed.fly', v: 'speed.walk', if: 'terrain:outdoors' }] },

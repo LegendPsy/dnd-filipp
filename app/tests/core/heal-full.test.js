@@ -61,7 +61,7 @@ test('Маяк надежды: спрашивает, среди целей ли 
   const plus = derive(h, rules).mod.wis + 3; // Ученик жизни: 2 + круг
   assert.equal(heal(go(lit, { ...CW, opts: { self: true } })).total, 8 + plus);
   assert.equal(heal(go(off, { ...CW, opts: { self: true } })).total, 1 + plus, 'герой не среди целей');
-  assert.equal(go(off, CW).no.need.words.full, 'Цель «Маяк надежды»');
+  assert.equal(go(off, CW).no.need.words.full, 'Кто под «Маяком»');
   assert.equal(heal(go(off, { ...CW, opts: { self: 'full' } })).total, 8 + plus);
   assert.equal(derive(off, rules).hints.some((/** @type {any} */ x) => x.k === 'adv.death'), false);
 });

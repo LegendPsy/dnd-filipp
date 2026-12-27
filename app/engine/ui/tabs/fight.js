@@ -2800,12 +2800,15 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   const win = inWin(flow);
   if (!win) flow.append(rollOut(roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   if (roll?.crit) {
-    flow.append(el('p', 'ft-note', win ? 'Кости урона бросаются дважды.' : '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
-    const c = deedBtn('Бросить урон крита', () => dmgStep(ctx, flow, a, base, true, true));
+    // урона у заклинания нет (Луч слабости): удваивать нечего, просто попали
+    const mute = a.kind === 'spell' && !ctx.rules.spells.get(a.with)?.dmg;
+    const dice = mute ? '' : 'Кости урона бросаются дважды.', word = mute ? 'Попал' : 'Бросить урон крита';
+    if (dice || !win) flow.append(el('p', 'ft-note', win ? dice : `20 на кубике: критическое попадание. ${dice}`.trim()));
+    const c = deedBtn(word, () => dmgStep(ctx, flow, a, base, true, true));
     flow.append(c);
     reveal(flow);
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В): кубики урона рука вносит в тот же лоток
-    ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
+    ctx.trayAsk?.([{ n: word, main: true, go: () => c.click() }]);
     return;
   }
   if (roll?.fumble) { if (!win) flow.append(el('p', 'ft-note', '1 на кубике: промах, что бы ни было.')); }
@@ -2849,7 +2852,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
       const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
       ctx.redraw();
       if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
-      if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+      if (!r.no && r.out.sum?.total) note = `Мимо, но урон всё равно есть: ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
       // урон, который случился и при промахе: на стекле итог ядра (половина), а не сумма всех кубиков; о тех, кто рядом, — строкой
       if (!r.no && (r.out.sum?.total || r.out.apart)) {
         ctx.trayTotal?.({ total: r.out.sum?.total || 0, apart: r.out.apart?.rolls });
@@ -3103,8 +3106,14 @@ export function spellLines(ctx, r, base, miss = false) {
   const kind = own.length ? dmgWord(own[0].tags?.[0]) : '';
   return [
     own.length ? [`Отдельно ${n} (${kind || 'урон'}).`, spellSave(ctx, rec, row, n, aroundWho({ size: 5 }, false))].join(' ') : miss ? '' : spellSave(ctx, rec, row, 0),
-    miss ? '' : afterTexts[rec.id]?.hit || '',
+    miss ? '' : hitWords(ctx, rec),
   ].filter(Boolean);
+}
+
+/** Что с целью после «Попал», своими словами заклинания; у спасброска в них названа и Сл. @param {any} ctx @param {any} rec */
+function hitWords(ctx, rec) {
+  const dc = (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === rec.id)?.dc;
+  return (afterTexts[rec.id]?.hit || '').replace(/спасбросок [А-Я][а-я]+/, (w) => (dc ? `${w}, Сл ${dc}` : w));
 }
 
 /** Итог урона: сумма и по видам; отдельный урон (Град шипов) отдельной строкой. @param {any} ctx @param {HTMLElement} flow @param {any} r @param {any} [base] чем били */
@@ -3131,6 +3140,7 @@ function dmgResult(ctx, flow, r, base = {}) {
   const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
   if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
   for (const t of [...spellLines(ctx, r, base), ...addLines(ctx, r)]) flow.append(el('p', 'ft-note', t));
+  tellTail(ctx, flow, r);
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
@@ -3454,6 +3464,7 @@ function raysDmg(ctx, flow, base, hits, way, twin) {
     }
     box.replaceChildren();
     if (fin) {
+      for (const p of parts.slice(0, 1)) tellTail(ctx, tally, p.r);
       if (!win) tally.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
       afterRolls(ctx, tally, dmgEvent(ctx, base, ids));
       useTail(ctx, flow, false);
@@ -3815,7 +3826,7 @@ function tellLine(ctx, r, cmd, words) {
 }
 
 /** После умения: что объявить мастеру, если есть что. @param {any} ctx @param {HTMLElement} box @param {any} r @param {any} [cmd] */
-function tellTail(ctx, box, r, cmd) {
+export function tellTail(ctx, box, r, cmd) {
   const { lines } = tellOf(ctx, r, cmd);
   if (lines.length) box.append(tellLine(ctx, r, cmd, lines.join(' ')));
 }
@@ -3975,7 +3986,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const hurt = (ctx.hero.state?.form?.hp?.cur ?? ctx.hero.state?.hp?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
     /** @type {boolean | 'full'} */
     let me = hurt;
-    const own = (/** @type {any} */ c) => (asks ? { ...c, opts: { ...(c.opts || {}), self: me } } : c);
+    const own = (/** @type {any} */ c) => (asks || (mode.self && c.opts?.self === undefined) ? { ...c, opts: { ...(c.opts || {}), self: asks ? me : true } } : c);
     const full = () => {
       const c1w = own(list[at].cmd);
       const c0 = addPair(picks ? withPicked(c1w, picks()) : c1w);

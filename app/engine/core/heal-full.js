@@ -33,8 +33,8 @@ export const topOfRoll = (e) => e.total + (e.dice || []).reduce((/** @type {numb
 /** Ответ «на максимум» = «другого» и метка full. @param {any} opts */
 export const fullOpts = (opts) => (opts.self === 'full' ? { ...opts, self: false, full: true } : opts);
 
-/** Третий ответ на вопрос «кого лечите»: одно слово, если причина одна. @param {any} c @param {any} full */
+/** Третий ответ на вопрос «кого лечите»: коротко, это половинка переключателя. @param {any} c @param {any} full */
 export function fullWord(c, full) {
   if (full.who.length !== 1) return 'На максимум';
-  return full.dying ? 'У кого 0 хитов' : `Цель «${c.rules.spells.get(full.lit[0]).n}»`;
+  return full.dying ? 'У кого 0 хитов' : 'Кто под «Маяком»';
 }
