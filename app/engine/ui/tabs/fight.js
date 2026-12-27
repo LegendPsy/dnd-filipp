@@ -59,6 +59,7 @@ import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBo
 
 import { icon, lineIcon } from '../icons.js';
 import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
+import { withArt } from '../sign-art.js';
 import { concSign, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
@@ -868,7 +869,7 @@ function hourglass() {
   svg.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
     + '<path d="M6 3h12M6 21h12"/><path d="M7.5 3c0 4.5 4.5 6 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 6-4.5 9s4.5 4.5 4.5 9"/></g>'
     + '<path fill="currentColor" d="M9.6 19.6c.6-1.9 1.6-2.8 2.4-3.3.8.5 1.8 1.4 2.4 3.3z"/>';
-  return svg;
+  return withArt(svg, 'sg-hour');
 }
 
 /** Отмена как в листах Филиппа и Арадии: круглая кнопка со стрелкой назад, одно нажатие возвращает последний шаг. @param {any} ctx */

@@ -185,7 +185,7 @@
   --t-violet-72: 199, 171, 185;
   --t-violet-76: 210, 187, 199;
   --m-ring: url('../../skins/carnival/img/ring.webp') center / 116% no-repeat;
-  --m-ward: url('../../skins/carnival/img/k-ward.webp') center / 100% 100% no-repeat;
+  --m-ward: url('../../skins/carnival/img/k-ward.webp');
 }
 .lk-metal-carnival {
   --t-ink: 237, 231, 219;
@@ -412,6 +412,8 @@
   --p-lamp1: url('../../skins/carnival/img/k-lamp1.webp') 0 fill / 0 / 4px;
   --p-i-must: url('../../skins/carnival/img/k-must.webp') 0 fill / 0 / 2px;
   --p-pr0: url('../../skins/carnival/img/k-pr0.webp') 0 fill / 0 / 2px;
+  --p-adv: url('../../skins/carnival/img/k-adv.webp') 0 fill / 0 / 2px 1px;
+  --p-dis: url('../../skins/carnival/img/k-dis.webp') 0 fill / 0 / 2px 1px;
   --p-pr1: url('../../skins/carnival/img/k-pr1.webp') 0 fill / 0 / 2px;
   --p-prh: url('../../skins/carnival/img/k-prh.webp') 0 fill / 0 / 2px;
   --p-sv0: url('../../skins/carnival/img/k-sv0.webp') 0 fill / 0 / 1px 1px 2px;
@@ -423,6 +425,9 @@
   --p-dp2: url('../../skins/carnival/img/k-dp2.webp') 0 fill / 0 / 4px;
   --p-go: url('../../skins/carnival/img/k-go.webp') 0 fill / 0 / 0 3px;
   --p-back: url('../../skins/carnival/img/k-back.webp') 0 fill / 0 / 0 3px;
+  --p-gem: url('../../skins/carnival/img/k-gem.webp') 0 fill / 0 / 1px;
+  --p-gem-off: url('../../skins/carnival/img/k-gem0.webp') 0 fill / 0 / 1px;
+  --p-face: url('../../skins/carnival/img/k-face.webp') 0 fill / 0 / 2px;
   --p-chev: url('../../skins/carnival/img/k-chev.webp') 0 fill / 0 / 4px;
   --art-pt1: url('../../skins/carnival/img/k-pt1.webp');
   --art-pt2: url('../../skins/carnival/img/k-pt2.webp');
@@ -444,7 +449,8 @@
   --art-gun-force: url('../../skins/carnival/img/gun-force.webp');
   --art-gun-ward: url('../../skins/carnival/img/gun-ward.webp');
   --art-stone: url('../../skins/carnival/img/stone.webp');
-  --art-flask: url('../../skins/carnival/img/flask.webp') center / contain no-repeat, radial-gradient(35% 25% at 45% 65%, var(--w, transparent) 92%, transparent);
+  --art-flask: url('../../skins/carnival/img/flask.webp');
+  --flask-in: 35% 25% at 45% 65%;
   --p-lvl: url('../../skins/carnival/img/lvl.webp') 17 17 fill / 5.6px 5.6px / 1px;
   --p-lvl-on: url('../../skins/carnival/img/lvl-on.webp') 17 17 fill / 5.6px 5.6px / 1px;
   --m-steps: url('../../skins/carnival/img/honey.webp') 0 50% / auto 100%;
