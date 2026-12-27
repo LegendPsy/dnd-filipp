@@ -7,12 +7,12 @@
 -- Только свои таблицы app_party*: таблицы героев (app_heroes) не меняем, только читаем.
 -- Вход только через функции app_party_* (security definer). Код героя (32 знака) соратникам не отдаётся никогда:
 -- им можно было бы переписать чужого героя. Соратник виден только своей карточкой.
--- Файл переживает повторный запуск и применяется целиком или никак (begin … commit). Сначала app-heroes.sql.
--- Владельцу отдаётся один файл из двух: node tools/sql/all.js.
+-- Файл переживает повторный запуск и применяется целиком или никак (begin … commit). Сначала app-limits.sql и app-heroes.sql.
+-- Владельцу отдаётся один файл из трёх: node tools/sql/all.js.
 --
 -- История: 2026-12-12 партия, казна, запасы; 2026-12-26 номер действия (одно действие выполняется один раз),
 --          2026-12-26 звонок «в партии новое» (app_ring в app-heroes.sql); 2026-12-26 место в партии (seat), маленькие портреты,
---          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся.
+--          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся; 2026-12-27 пределы.
 begin;
 
 create table if not exists public.app_parties (
@@ -62,6 +62,7 @@ create table if not exists public.app_party_ops (
   primary key (hero_id, op)
 );
 create index if not exists app_party_ops_at on public.app_party_ops(at);
+create index if not exists app_party_ops_hero on public.app_party_ops(hero_id, at);
 
 alter table public.app_parties enable row level security;
 alter table public.app_party_members enable row level security;
@@ -166,6 +167,7 @@ begin
   if v_code is null then return null; end if;
   v_card := case when p_card is null then v_was else public.app_party_card_ok(p_card) end;
   if v_card is distinct from v_was then
+    if not public.app_take('put', public.app_who(), pg_column_size(v_card)) then perform public.app_refuse('many'); end if;
     -- сначала партия, потом участник (так же, как в app_party_apply), и смотрим ещё раз: пока ждали, могла лечь другая
     perform 1 from public.app_parties where code = v_code for update;
     update public.app_party_members set card = v_card, ver = coalesce(p_ver, 0), seen_at = now()
@@ -185,12 +187,18 @@ begin
   return public.app_party_state(v_code, p_hero);
 end $$;
 
--- Собрать новую партию. Если герой уже в другой, он из неё выходит. Ответ: состояние или {no:'hero'}.
+-- Собрать новую партию. Если герой уже в другой, он из неё выходит. Ответ: состояние, {no:'hero'}, {no:'wait'} (слишком
+-- много партий подряд) или {no:'room'} (на сервере мало места).
 create or replace function public.app_party_make(p_hero text, p_card jsonb, p_name text default '')
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_abc text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; v_old text; i int;
+declare v_code text; v_abc text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; v_old text; i int; v_who text := public.app_who();
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'hero'); end if;
+  if v_who is not null then
+    if not public.app_take('put', v_who) then perform public.app_refuse('many'); end if;
+    if not public.app_room() then return jsonb_build_object('no', 'room'); end if;
+    if not public.app_take('make', v_who) or not public.app_take('hero-make', p_hero) then return jsonb_build_object('no', 'wait'); end if;
+  end if;
   loop
     v_code := '';
     for i in 1..6 loop v_code := v_code || substr(v_abc, 1 + floor(random() * 31)::int, 1); end loop;
@@ -209,12 +217,19 @@ begin
   return public.app_party_state(v_code, p_hero);
 end $$;
 
--- Войти в партию по коду. Ответ: состояние, {no:'code'} (нет такой), {no:'full'} (уже 8 героев), {no:'hero'}.
+-- Войти в партию по коду. Ответ: состояние, {no:'code'} (нет такой), {no:'full'} (уже 8 героев), {no:'hero'},
+-- {no:'wait'} — слишком много попыток за час: ответ один и тот же, верный код или нет.
 create or replace function public.app_party_join(p_hero text, p_code text, p_card jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text := upper(coalesce(p_code, '')); v_old text; v_n int;
+declare v_code text := upper(coalesce(p_code, '')); v_old text; v_n int; v_who text := public.app_who();
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'hero'); end if;
+  if not public.app_take('put', v_who) then perform public.app_refuse('many'); end if;
+  select code into v_old from public.app_party_members where hero_id = p_hero;
+  if v_who is not null and v_code ~ '^[2-9A-HJKMNP-Z]{6}$' and v_old is distinct from v_code
+     and (not public.app_take('join', v_who) or not public.app_take('hero-join', p_hero)) then
+    return jsonb_build_object('no', 'wait');
+  end if;
   if v_code !~ '^[2-9A-HJKMNP-Z]{6}$' or not exists (select 1 from public.app_parties where code = v_code for update) then
     return jsonb_build_object('no', 'code');
   end if;
@@ -278,6 +293,7 @@ begin
   end if;
   select code into v_code from public.app_party_members where hero_id = p_hero;
   if v_code is null then return false; end if;
+  if not public.app_take('put', public.app_who(), coalesce(length(p_pic), 0)) then perform public.app_refuse('many'); end if;
   perform 1 from public.app_parties where code = v_code for update;
   update public.app_party_members set pic = p_pic, pic_mark = case when p_pic is not null then p_mark end
    where hero_id = p_hero and code = v_code and pic_mark is distinct from (case when p_pic is not null then p_mark end);
@@ -332,7 +348,7 @@ begin
     select exists (select 1 from jsonb_array_elements(v_stock) x where x->>'k' = v_k) into v_found;
     if not v_found then
       v_s := jsonb_build_object('k', v_k, 'name', left(coalesce(p_ch->'stock'->>'name', v_k), 60), 'n', v_d);
-      if p_ch->'stock' ? 'id' then v_s := v_s || jsonb_build_object('id', p_ch->'stock'->'id'); end if;
+      if p_ch->'stock' ? 'id' then v_s := v_s || jsonb_build_object('id', left(p_ch->'stock'->>'id', 80)); end if;
       v_stock := v_stock || jsonb_build_array(v_s);
     end if;
     if exists (select 1 from jsonb_array_elements(v_stock) x where (x->>'n')::bigint < 0) then
@@ -362,6 +378,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_r jsonb; v_no text; v_code text;
 begin
   if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 4000 then raise exception 'bad change'; end if;
+  if not public.app_take('put', public.app_who(), pg_column_size(p_ch)) then perform public.app_refuse('many'); end if;
   if p_op is null then return public.app_party_apply(p_hero, p_ch); end if;
   if p_op !~ '^[0-9a-z]{16,40}$' then raise exception 'bad op'; end if;
   if not exists (select 1 from public.app_heroes where id = p_hero) then return jsonb_build_object('no', 'party'); end if;
@@ -377,6 +394,7 @@ begin
   v_r := public.app_party_apply(p_hero, p_ch);
   if v_r ? 'no' then update public.app_party_ops set refused = v_r->>'no' where hero_id = p_hero and op = p_op; end if;
   delete from public.app_party_ops where at < now() - interval '30 days';
+  delete from public.app_party_ops where hero_id = p_hero and op in (select op from public.app_party_ops where hero_id = p_hero order by at desc offset 3000);
   return v_r;
 end $$;
 

@@ -135,11 +135,11 @@ export async function openSheet(root, id, party) {
   let told = false;
   function tellLost() {
     if (!s || told) return;
-    const { phone, server } = s.status();
-    if (phone && server !== 'refused') return;
+    const { phone, server, limit } = s.status();
+    if (phone && server !== 'refused' && limit !== 'room') return; // «слишком часто» пройдёт само: об этом только «Настройки»
     if (!env.calm()) { setTimeout(tellLost, 400); return; }
     told = true;
-    root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', n: saveWords(server, phone) } } }));
+    root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit) } } }));
   }
 
   /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */

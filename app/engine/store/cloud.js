@@ -9,6 +9,8 @@
 // Сеть не обязательна: любая ошибка возвращается как {ok:false}, игра продолжается на телефоне.
 // firm: true — сервер ответил «так нельзя» (4xx): повторять то же самое бесполезно. Без firm (нет сети, 5xx, 429) стоит
 // попробовать позже (retry.js).
+// limit — отказ по пределу сервера (tools/sql/app-limits.sql): 'many' слишком часто, 'room' на сервере мало места (оба
+// пройдут позже сами), 'big' герой слишком большой (firm: поможет только сам игрок).
 //
 // Портрет (до 200 КБ) не ездит с каждым шагом: телефон шлёт его отпечаток, а картинку только если сервер ответил,
 // что такой у него нет. Сервер прежнего вида отпечатков не знает (404) — тогда шлём героя целиком, как раньше.
@@ -27,6 +29,17 @@ export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
 /** Стоит ли повторить тот же запрос позже. @param {number} status */
 const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
 
+/** Слово предела из ответа сервера. @param {any} res @returns {Promise<{limit?: Limit}>} */
+async function limitOf(res) {
+  if (res.status !== 429 && res.status !== 413) return {};
+  try {
+    const m = /^limit: (many|room|big)$/.exec((await res.json()).message);
+    return m ? { limit: /** @type {Limit} */ (m[1]) } : {};
+  } catch {
+    return {};
+  }
+}
+
 /** Отпечаток картинки, тот же, что считает сервер (app_pic_mark): sha256 текста. null — телефон считать не умеет. @param {string} text */
 export async function picMark(text) {
   try {
@@ -38,7 +51,8 @@ export async function picMark(text) {
 }
 
 /**
- * @typedef {{ok: false, why: string, status?: number, firm?: boolean}} Fail
+ * @typedef {'many' | 'room' | 'big'} Limit
+ * @typedef {{ok: false, why: string, status?: number, firm?: boolean, limit?: Limit}} Fail
  * @typedef {(fn: string, body: any) => Promise<{ok: true, data: any} | Fail>} Rpc
  *
  * @typedef {Object} Cloud
@@ -70,7 +84,7 @@ export function makeRpc(o = {}) {
         body: JSON.stringify(body),
         signal: ctl?.signal,
       });
-      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status) };
+      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await limitOf(res) };
       return { ok: true, data: await res.json() };
     } catch {
       return { ok: false, why: 'нет сети' };
