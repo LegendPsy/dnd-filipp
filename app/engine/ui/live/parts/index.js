@@ -25,11 +25,13 @@ import * as surgeB from './surge-b.js';
 import * as spells2b from './spells2b.js';
 import * as spells2a from './spells2a.js';
 import * as spells3a from './spells3a.js';
+import * as spells3b from './spells3b.js';
+import * as spells2c from './spells2c.js';
 import * as sorcerer from './sorcerer.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
  *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
-/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>, GUARDS?: Record<string, Guard>}} ScenePart */
+/** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>, GUARDS?: Record<string, Guard>, AFTER?: string[]}} ScenePart */
 /** @type {ScenePart[]} */
 export const PARTS = [
   first,
@@ -45,6 +47,8 @@ export const PARTS = [
   spells2b,
   spells2a,
   spells3a,
+  spells3b,
+  spells2c,
   sorcerer,
 ];
 
@@ -56,3 +60,5 @@ export const PART_WAYS = Object.assign({}, ...PARTS.map((p) => p.WAYS));
 export const PART_ROWS = Object.assign({}, ...PARTS.map((p) => p.ROWS));
 /** Реакция, что гасит урон (окно «Меня ранили»): сцена у полосы хитов, рана бьёт в неё (../body.js). @type {Record<string, Guard>} */
 export const PART_GUARDS = Object.assign({}, ...PARTS.map((p) => p.GUARDS));
+/** Заклинания, что бьют кубиками И ещё что-то делают с целью (кислота ест дальше, плеть держит): своя сцена играет, когда окно броска закрылось. */
+export const PART_AFTER = new Set(PARTS.flatMap((p) => p.AFTER || []));
