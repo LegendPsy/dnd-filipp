@@ -60,6 +60,8 @@ export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.
 const goesOn = (s) => !!(s.check || s.grant);
 /** Умение только даёт удар и само ничем не действует («Удар по метке»): снимать нечего, сцена ждёт исхода удара. @param {any} cmd @param {any} rules */
 export const lends = (cmd, rules) => { const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a; return !!(a && a.grant && !a.eff); };
+/** Промах снимает сцену, только если удар был один: у «Шквала ударов» впереди ещё удар, а ци уже потрачена. @param {any} cmd @param {any} rules */
+export const oneBlow = (cmd, rules) => lends(cmd, rules) && !(rules.acts.get(cmd.act).a.grant.n > 1);
 /** Умение сняли рукой: «Не вышло», «Закончить». @param {any[]} cmds @param {string} id */
 export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
@@ -407,7 +409,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (!me.h) me.h = holdParts(host, me.was, PARTS);
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
-        if ((strikes(cmd, rules) || (me.blow && lends(cmd, rules))) && !me.hit) { end(); return; }
+        if ((strikes(cmd, rules) || (me.blow && oneBlow(cmd, rules))) && !me.hit) { end(); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }

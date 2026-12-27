@@ -37,7 +37,7 @@ export const HOLD = new Set(scenes);
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
-  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'], [/^arcane-ward$/, 'magic.ward'],
+  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^mastery-of-death$/, 'body.mastery'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'], [/^arcane-ward$/, 'magic.ward'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
   [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
