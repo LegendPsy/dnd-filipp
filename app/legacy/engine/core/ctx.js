@@ -10,7 +10,7 @@ import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
-import { otherRec } from './onme.js';
+import { mineRec, otherRec } from './onme.js';
 export const LOG_MAX = 30;
 export class Refuse extends Error {
     constructor(code, n, more = {}) {
@@ -37,7 +37,7 @@ export function durText(s) {
 export function actRec(rules, a) {
     var _a;
     if (a.src === 'spell')
-        return rules.spells.get(a.id);
+        return mineRec(rules.spells.get(a.id), a);
     if (a.src === 'other')
         return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
     if (a.src === 'basic')
@@ -58,7 +58,9 @@ export class Ctx {
         this._subst = null;
         this.viaAct = null;
         this.acted = false;
+        this.deed = false;
         this.harm = false;
+        this.dealt = false;
         this.dawn = false;
         this.resHit = false;
         this.voidHit = null;
@@ -298,8 +300,11 @@ export class Ctx {
         }
         const out = [];
         let total = plan.k + (o.plus || 0);
-        if (o.kind === 'dmg' && !(o.of && ((_c = (_b = (_a = this.rules.acts.get(o.of)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only'))
+        if (o.kind === 'dmg' && !(o.of && ((_c = (_b = (_a = this.rules.acts.get(o.of)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.tgt) === null || _c === void 0 ? void 0 : _c.self) === 'only')) {
             this.harm = true;
+            if (!o.me)
+                this.dealt = true;
+        }
         for (const { n, d } of dice) {
             const sign = n < 0 ? -1 : 1;
             for (let i = 0; i < Math.abs(n); i++) {
@@ -346,6 +351,8 @@ export class Ctx {
                 if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action))
                     this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
             }
+            if (time === 'action')
+                this.deed = true;
             return;
         }
         const t = this.st.turn;
@@ -404,6 +411,8 @@ export class Ctx {
             u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
         if (time === 'action' || time === 'reaction')
             this.acted = true;
+        if (time === 'action')
+            this.deed = true;
         this.emit('cost', { what: time });
     }
 }

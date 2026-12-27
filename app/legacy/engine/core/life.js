@@ -416,7 +416,7 @@ function askTaken(c, sh, cmd, ctx) {
     return sh.hints.filter((h) => h.k === 'dmg.taken' && h.ask.length && fitsRoll(h, ctx) && hitFits(c, h, cmd));
 }
 function hurt(c, n, crit, hit = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const st = c.st;
     const hp = st.hp;
     const came = n;
@@ -450,11 +450,11 @@ function hurt(c, n, crit, hit = {}) {
         return;
     }
     const over = n - before;
-    const ward = (st.act || []).find((a) => { var _a, _b; return a.src === 'other' && a.spell && ((_b = (_a = c.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.on) === null || _b === void 0 ? void 0 : _b.keep); });
+    const ward = (st.act || []).find((a) => { var _a, _b, _c; return (a.src === 'other' ? a.spell : a.src === 'spell' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) === true) && ((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.on) === null || _c === void 0 ? void 0 : _c.keep); });
     if (ward) {
         hp.cur = 1;
         endAct(c, ward);
-        c.out.kept = ward.spell;
+        c.out.kept = (_f = ward.spell) !== null && _f !== void 0 ? _f : ward.id;
         c.dirty();
         return;
     }
@@ -464,12 +464,12 @@ function hurt(c, n, crit, hit = {}) {
     }
     const resOf = (a) => { var _a, _b; return (_a = a.res) !== null && _a !== void 0 ? _a : (_b = (a.pay || []).find((p) => typeof p.res === 'string')) === null || _b === void 0 ? void 0 : _b.res; };
     const found = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && resOf(a) && ((_b = (_a = c.sheet().res[resOf(a)]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
-    if (found && hit.ask && ((_g = (_f = c.rules.acts.get(found.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.noCrit))
+    if (found && hit.ask && ((_h = (_g = c.rules.acts.get(found.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.noCrit))
         askCrit(c);
     const keep = found ? { ...found, res: resOf(found) } : undefined;
-    if (keep && keep.save && !graveSave(c, keep, (_h = hit.taken) !== null && _h !== void 0 ? _h : n)) {
-        if (/\bused\b/.test(String((_l = (_k = (_j = c.rules.acts.get(keep.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.save) === null || _l === void 0 ? void 0 : _l.dc)))
-            st.res = { ...(st.res || {}), [keep.res]: (((_m = st.res) === null || _m === void 0 ? void 0 : _m[keep.res]) || 0) + 1 };
+    if (keep && keep.save && !graveSave(c, keep, (_j = hit.taken) !== null && _j !== void 0 ? _j : n)) {
+        if (/\bused\b/.test(String((_m = (_l = (_k = c.rules.acts.get(keep.id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.save) === null || _m === void 0 ? void 0 : _m.dc)))
+            st.res = { ...(st.res || {}), [keep.res]: (((_o = st.res) === null || _o === void 0 ? void 0 : _o[keep.res]) || 0) + 1 };
         hp.cur = 0;
         zero(c);
         return;
@@ -1058,32 +1058,80 @@ export function concDrop(c) {
     breakConc(c, 'drop');
 }
 export function endOn(c, trigger, keep, idle) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const clock = CLOCK.test(trigger);
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
             continue;
         if (keep && a.id === keep && a.src === 'spell')
             continue;
         const rec = actRec(c.rules, a);
-        if ([].concat((_b = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.condEnd) !== null && _b !== void 0 ? _b : []).includes((trigger)) && !((_c = a.opts) === null || _c === void 0 ? void 0 : _c.bare)) {
+        if (endByOf(a, rec).includes(trigger)) {
+            effEnd(c, a, trigger);
+            continue;
+        }
+        if (!clock && a.src === 'spell' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) === false)
+            continue;
+        if ([].concat((_c = (_b = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _b === void 0 ? void 0 : _b.condEnd) !== null && _c !== void 0 ? _c : []).includes((trigger)) && !((_d = a.opts) === null || _d === void 0 ? void 0 : _d.bare)) {
             a.opts = { ...(a.opts || {}), bare: true };
             c.dirty();
         }
-        if (!((_d = a.opts) === null || _d === void 0 ? void 0 : _d.shot) && (((_e = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _e === void 0 ? void 0 : _e.mods) || []).some((m) => m.once === 'attack' && trigger === 'attack')) {
+        if (!((_e = a.opts) === null || _e === void 0 ? void 0 : _e.shot) && (((_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.mods) || []).some((m) => m.once === 'attack' && trigger === 'attack')) {
             a.opts = { ...(a.opts || {}), shot: true };
             c.dirty();
         }
-        const end = (_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.end;
+        const end = (_g = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _g === void 0 ? void 0 : _g.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
         if (!list.includes(trigger))
             continue;
-        if (trigger === 'temp-out' && ((_g = a.opts) === null || _g === void 0 ? void 0 : _g.self) === false)
+        if (trigger === 'temp-out' && ((_h = a.opts) === null || _h === void 0 ? void 0 : _h.self) === false)
             continue;
-        if (a.conc)
-            breakConc(c, trigger);
-        else
-            endAct(c, a);
+        effEnd(c, a, trigger);
     }
+}
+const CLOCK = /^(turn|rest|mode|used)/;
+function effEnd(c, a, why) {
+    if (a.conc)
+        breakConc(c, why);
+    else
+        endAct(c, a);
+}
+const endByOf = (a, rec) => { var _a, _b; return (a.src === 'other' ? [] : [].concat((_b = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.endBy) !== null && _b !== void 0 ? _b : [])); };
+export const missEnds = (hero, rules, id) => (hero.state.act || []).find((x) => x.id === id && x.src === 'spell' && endByOf(x, actRec(rules, x)).includes('miss'));
+export function missEnd(c, id) {
+    const st = c.st, a = missEnds(c.h, c.rules, id);
+    if (!a)
+        return;
+    st.slip = structuredClone({ act: a, ...(a.conc ? { conc: st.conc } : {}) });
+    effEnd(c, a, 'miss');
+}
+export function hitBack(c, id) {
+    const st = c.st, was = st.slip;
+    if ((was === null || was === void 0 ? void 0 : was.act.id) !== id)
+        return;
+    delete st.slip;
+    c.dirty();
+    if ((st.act || []).some((x) => x.id === id) || (was.conc && st.conc))
+        return;
+    if (was.conc) {
+        st.conc = was.conc;
+        c.emit('conc.start', { id: was.conc.id });
+    }
+    st.act = [...(st.act || []), was.act];
+    c.emit('act.on', { id });
+}
+export function otherDeed(c, had, act) {
+    for (const a of [...(c.st.act || [])]) {
+        const rec = had.has(a) ? actRec(c.rules, a) : undefined;
+        if (!endByOf(a, rec).includes('other-action') || (rec.eff.acts || []).some((x) => x.id === act))
+            continue;
+        effEnd(c, a, 'other-action');
+    }
+}
+export function idleEnd(c, held) {
+    for (const a of [...(c.st.act || [])])
+        if (!held.includes(a.id) && endByOf(a, actRec(c.rules, a)).includes('turn-idle'))
+            effEnd(c, a, 'turn-idle');
 }
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {

@@ -546,7 +546,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
         if (e.weapon.prop !== undefined)
@@ -664,6 +664,8 @@ function effect(r, path, e, ctx) {
         r.add(path + '.conc', 'да/нет');
     if (e.end !== undefined)
         trigger(r, path + '.end', e.end);
+    if (e.endBy !== undefined)
+        trigger(r, path + '.endBy', e.endBy);
     if (e.mods !== undefined)
         mods(r, path + '.mods', e.mods, ctx);
     if (e.acts !== undefined)
@@ -2071,7 +2073,7 @@ function onMeRec(r, path, o, ctx) {
         shape(r, path, o, ['skip'], []);
         return;
     }
-    if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep']))
+    if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep', 'whom']))
         return;
     if (!(typeof o.note === 'string' && o.note.length > 5))
         r.add(path + '.note', 'что это делает с вами, словами');

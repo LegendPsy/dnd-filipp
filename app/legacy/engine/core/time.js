@@ -4,7 +4,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { chargesOf } from './mods.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, idleEnd, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { GIFTS, giftName } from './gifts.js';
 import { openPicks } from './repick.js';
@@ -229,7 +229,7 @@ export function secondWhy(c) {
     return '';
 }
 export function turnEnd(c, cmd = {}) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d;
     const st = c.st;
     if (!st.turn)
         c.no('none', 'Боя сейчас нет');
@@ -237,17 +237,19 @@ export function turnEnd(c, cmd = {}) {
         c.no('not-my-turn', 'Сейчас не ваш ход');
     rageTurnEnd(c, cmd);
     const round = st.turn.round;
-    st.turn = { ...st.turn, me: false, used: ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.reaction) ? { reaction: 1 } : {} };
+    idleEnd(c, ((_a = st.turn.used) === null || _a === void 0 ? void 0 : _a.held) || []);
+    st.turn = { ...st.turn, me: false, used: ((_b = st.turn.used) === null || _b === void 0 ? void 0 : _b.reaction) ? { reaction: 1 } : {} };
     delete st.turn.surp;
     delete st.rays;
     delete st.shot;
     delete st.blow;
     delete st.ride;
     delete st.emp;
+    delete st.slip;
     endOn(c, 'turn-end');
     recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])
-        if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > ((_c = (_b = a.opts) === null || _b === void 0 ? void 0 : _b.r) !== null && _c !== void 0 ? _c : -1)))
+        if (a.left === 'turn-end' || (a.left === 'next-turn-end' && round > ((_d = (_c = a.opts) === null || _c === void 0 ? void 0 : _c.r) !== null && _d !== void 0 ? _d : -1)))
             endAct(c, a);
     c.emit('turn', { phase: 'end', round: st.turn.round });
     summonsOnTurn(c, 'end');

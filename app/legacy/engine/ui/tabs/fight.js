@@ -26,7 +26,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { onlyFromAttack, withDamage } from '../../core/life.js';
+import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -2676,25 +2676,28 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         row.append(hit);
     }
     const miss = softBtn('Мимо', () => {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const foe = pickedFoe(ctx);
         const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
         const auto = missOffers.list.filter((x) => x.auto);
         let note = 'Мимо.';
-        if (auto.length) {
+        const slip = missEnds(ctx.hero, ctx.rules, base.with);
+        if (auto.length || slip) {
             const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
             ctx.redraw();
             if (!r.no && r.out.back)
                 note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
             if (!r.no && ((_a = r.out.sum) === null || _a === void 0 ? void 0 : _a.total))
                 note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+            if (!r.no && slip)
+                note += ` «${(_b = ctx.rules.spells.get(base.with)) === null || _b === void 0 ? void 0 : _b.n}» больше не держится.`;
         }
         flow.replaceChildren(el('p', 'ft-note', note));
         useMark(flow, false);
-        (_b = ctx.trayMean) === null || _b === void 0 ? void 0 : _b.call(ctx, 'Мимо');
+        (_c = ctx.trayMean) === null || _c === void 0 ? void 0 : _c.call(ctx, 'Мимо');
         const hookOf = (x) => { var _a, _b; return (_b = (_a = ctx.rules.acts.get(x.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook; };
         const again = roll && !afterMiss ? missOffers.list.filter((x) => { var _a, _b; return !x.auto && x.can && (hookOf(x) === 'reroll-fail' || hookOf(x) === 'new-attack' || (AFTER_ROLL.has(hookOf(x)) && ((_b = (_a = x.cmd) === null || _a === void 0 ? void 0 : _a.opts) === null || _b === void 0 ? void 0 : _b.roll) === roll.id)); }) : [];
-        const inTray = again.length > 0 && !!((_c = ctx.trayMore) === null || _c === void 0 ? void 0 : _c.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
+        const inTray = again.length > 0 && !!((_d = ctx.trayMore) === null || _d === void 0 ? void 0 : _d.call(ctx, roll.id, () => afterItems(ctx, roll.id, 'miss', { with: base.with, ...(foe ? { foe } : {}) }, () => {
             hitStep(ctx, flow, a, base, true);
         }), true));
         if (again.length && !inTray) {
