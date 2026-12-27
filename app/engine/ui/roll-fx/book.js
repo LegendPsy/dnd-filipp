@@ -71,6 +71,7 @@ export function lineOf(e, rules, name = '', active = []) {
   if (!line && phys) line = beast(name) || /** @type {any} */ (SPARKS)[m];
   if (!line) line = ['bolt'];
   const p = { ...(line[1] || {}) };
+  if (typeof act?.area === 'string') p.area = active.find((x) => x.startsWith(`area:${id}:`))?.split(':')[2] || '';
   if (typeof p.m === 'function') p.m = m === 'blunt' ? p.m(active) : '';
   if (p.m) m = p.m;
   return { form: line[0], m, p };

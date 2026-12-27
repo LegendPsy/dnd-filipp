@@ -2053,7 +2053,7 @@ export function mountRoll2(app, opts = {}) {
       const spots = drawSum(rolls, curGroups);
       if (spots.length) t3.place(spots);
       paint(rolls, curGroups);
-      fx.gift(because || (cmd?.t === 'use' ? cmd.act : ''), curGroups[rolls.findIndex((e) => re.includes(e))] || []);
+      fx.gift(because || (cmd?.t === 'use' ? cmd.act : ''), curGroups[rolls.findIndex((e) => re.includes(e))] || [], cmd?.opts);
       return true;
     }
     // кость умения к итогу (Любимчик богов) — свой бросок: ложится у изменённого броска
