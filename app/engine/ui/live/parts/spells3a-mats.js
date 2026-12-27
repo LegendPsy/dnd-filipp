@@ -78,9 +78,9 @@ export const MATS = {
   'protection-from-energy': {
     gl: `vec2 p=u-vec2(w*.5,.5);float x=max(abs(p.x)-(w*.5-.62),0.),d=length(vec2(x,p.y))-.3,a=u.x*1.25-t*.1+step(.5,u.y)*2.3,f=fb(vec2(u.x*2.4-t*.14,u.y*3.)+.8*fb(u*3.+t*.06)),k=mod(a+f*.9,5.);
       vec3 o=mix(vec3(.95,.4,.1),vec3(.55,.8,.95),smoothstep(.5,1.1,k));o=mix(o,vec3(.45,.75,.16),smoothstep(1.5,2.1,k));o=mix(o,vec3(.66,.5,1.),smoothstep(2.5,3.1,k));o=mix(o,vec3(.42,.5,.62),smoothstep(3.5,4.1,k));o=mix(o,vec3(.95,.4,.1),smoothstep(4.5,5.,k));
-      vec3 c=mix(mix(vec3(.05,.08,.12),vec3(.16,.22,.28),u.y+.3*fb(u*1.5)),o*(.35+1.1*smoothstep(.25,.75,f)),smoothstep(.0,.12,d));
+      vec3 c=mix(mix(vec3(.05,.08,.12),vec3(.16,.22,.28),u.y+.3*fb(u*1.5)),o*(.33+.92*smoothstep(.25,.75,f)),smoothstep(.0,.12,d));
       return c+smoothstep(.07,.0,abs(d))*vec3(.4,.42,.4)+smoothstep(.0,-.3,d)*vec3(.03,.05,.06);`,
-    veil: .57, grain: { c: 8, f: 'ember', vx: 150, vy: -70, g: 20 },
+    veil: .63, grain: { c: 8, f: 'ember', vx: 150, vy: -70, g: 20 },
   },
   // чужая вязь вползает угловатой, а выходит круглыми понятными буквами
   tongues: {
