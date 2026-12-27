@@ -103,6 +103,8 @@ for (const ph of PHONES) {
         await page.evaluate(() => { dispatchEvent(new Event('resize')); });
         await page.click('.dr-cat[data-part="shield"]');
       } else await page.click(`.dr-cat[data-part="${p}"]`);
+      // подписи подогнаны под место (parts.js fitLabels): на медленной машине это случается через кадр после нажатия
+      await page.waitForSelector('.dr-grid[data-fit="1"]');
       const bad = await page.evaluate(() => {
         /** @type {string[]} */ const out = [];
         const win = /** @type {Element} */ (document.querySelector('.dr-body')).getBoundingClientRect();
