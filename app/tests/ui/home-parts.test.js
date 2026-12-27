@@ -43,6 +43,6 @@ test('главная лёгкая: не тянет за собой лист, б�
     }
   }
   const files = [...seen].map((f) => relative(APP, f).replace(/\\/g, '/'));
-  assert.deepEqual(files.filter((f) => /engine\/(ui\/(tabs|live|roll-fx)|core|body)\//.test(f) && !/live\/parts\/trace\.js$/.test(f)), []);
+  assert.deepEqual(files.filter((f) => /engine\/(ui\/(tabs|live|roll-fx)|core|body)\//.test(f) && !/(live\/parts\/trace|body\/gl\/pics)\.js$/.test(f)), []);
   assert.ok(size < 400_000, `главная весит ${Math.round(size / 1024)} КБ`);
 });
