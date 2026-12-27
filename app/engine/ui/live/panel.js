@@ -39,9 +39,9 @@ const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (/** @type {Face} */ f) => /** @type {any[]} */ (f.hero.state?.act || []).filter((x) => x.src !== 'other');
 
-/** Заклинание с концентрацией, которое кубиками даёт ещё и временные хиты (Медвежья выносливость «Улучшения характеристики»): играет его сцена,
- * а не общее «прибавилось». @param {any} cmd @param {any} rules @returns {boolean} */
-export const holdsLife = (cmd, rules) => cmd?.t === 'cast' && !!HOLDS[cmd.spell] && !!rules.spells.get(cmd.spell)?.eff?.pick?.some((/** @type {any} */ x) => x.id === cmd.opts?.way && x.thp);
+/** Заклинание с концентрацией, которое даёт ещё и временные хиты: само («Боевое преображение») или выбранным вариантом (Медвежья выносливость «Улучшения
+ * характеристики»). Играет его сцена, а не общее «прибавилось». @param {any} cmd @param {any} rules @returns {boolean} */
+export const holdsLife = (cmd, rules) => { const s = cmd?.t === 'cast' && !!HOLDS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.thp || s.eff?.pick?.some((/** @type {any} */ x) => x.id === cmd.opts?.way && x.thp)); };
 
 /** Кубики этого дела считают, скольких или сколько (сон, псевдожизнь, острое словцо, облик ужаса), а не бьют: в окне броска у него рисунка нет, своя сцена
  * играет на плитке, когда окно закрылось. @param {any} cmd @param {any} rules */
