@@ -34,6 +34,7 @@
 //    встаёт из него на огненных крыльях. На ней остался зелёный росток.
 // Лечение в облике, бальзам, ореол спор и прижигающее пламя играют в окне броска: druid-rolls.js.
 
+import { bearSign, hawkSign } from './signs.js';
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
 import { foe, some } from '../holds/first.js';
@@ -324,7 +325,7 @@ export const revival = timed((w) => {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'wild-companion': [wildCompanion, 1900], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
-  'spirit-totem-bear': [bearSpirit, 3080], 'spirit-totem-hawk': [hawkSpirit, 2980], 'spirit-totem-unicorn': [unicornSpirit, 3340], 'spirit-totem-hawk-aid': [hawkHelp, 2380], 'faithful-summons': [faithfulPack, 3660],
+  'spirit-totem-bear': [bearSign, 3640], 'spirit-totem-hawk': [hawkSign, 3440], 'spirit-totem-unicorn': [unicornSpirit, 3340], 'spirit-totem-hawk-aid': [hawkHelp, 2380], 'faithful-summons': [faithfulPack, 3660],
   'symbiotic-entity': [symbiotic, 3340], 'fungal-infestation': [infestation, 3400], 'spreading-spores': [spreading, 1660],
   'summon-wildfire-spirit': [wildfireSpirit, 3400], 'blazing-revival': [revival, 2020],
 };

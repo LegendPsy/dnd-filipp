@@ -11,6 +11,7 @@
 //  поиск существа — кто-то удирает под плитками, те подскакивают; по щелям за ним катится красный клубок и оставляет нить; дальняя плитка
 //    приподнялась, из-под неё выглянул беглец, моргнул; нить натянулась.
 
+import { beastSign } from './signs.js';
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
 import { coat, foe } from '../holds/first.js';
@@ -88,7 +89,7 @@ function canopy(g, R, q, t) {
   for (let i = 0; i < 24; i++) { const a = Math.PI * (1 + hash(i)), r = R * q * Math.sqrt(hash(i + 40)) * .92, x = Math.cos(a) * r, y = Math.sin(a) * r * .6 + 2; at(g, x, y, hash(i + 9) * 6 + Math.sin(t / 150 + i) * .2, q, q, () => { g.beginPath(); g.moveTo(-R * .06, 0); g.quadraticCurveTo(0, -R * .05, R * .08, 0); g.quadraticCurveTo(0, R * .05, -R * .06, 0); ink(g, LEAF[i % 3], .9, LEAF[3]); }); }
 }
 /** Зверь или дерево, что выбрали, накладывая. @type {Scene} */
-export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : wildGuardian(w)));
+export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : beastSign(w)));
 /** @param {World} w @returns {import('../holds/world.js').Play} */
 function tree(w) {
   const { S, F, lo, hi: g, me, view: v, k } = w, room = me.t - v.t, UP = Math.min(44 * k, Math.max(10, room * .4)), RISE = [40, 420], OPEN = [330, 660], GRIP = [430, 760], SQ = 800, ms = 1200, OFF = ms + 330, R = 116 * k, bark = ['#241309', '#7a4a26', '#c28a50'], ps = w.list.filter((p) => p.el !== me.el && card(p) && p.y > me.t - 8 && Math.hypot(p.x - me.x, p.y - me.y) < 215 * k).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, 4);

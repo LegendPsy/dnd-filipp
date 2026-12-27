@@ -24,6 +24,7 @@
 //    щупальца, хватают их и трясут.
 //  малые метеоры (держим) — плитка раскалилась, из неё с хлопком вылетели шесть горящих камней и пошли вокруг неё, волоча хвосты.
 
+import { packSigns } from './signs.js';
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
 import { foe, round } from '../holds/first.js';
@@ -273,7 +274,7 @@ export const minuteMeteors = timed((w) => {
 
 /** @type {Record<string, Scene>} */
 export const HOLDS = {
-  'major-image': majorImage, clairvoyance, 'incite-greed': inciteGreed, 'summon-fey': calmHold(summonFey, 1720, 1.4), 'conjure-animals': packOfBeasts, 'stinking-cloud': stinkingCloud, 'wall-of-water': wallOfWater, 'wind-wall': windWall, 'hunger-of-hadar': calmHold(hungerOfHadar, 1780, 1.45), 'melfs-minute-meteors': minuteMeteors,
+  'major-image': majorImage, clairvoyance, 'incite-greed': inciteGreed, 'summon-fey': calmHold(summonFey, 1720, 1.4), 'conjure-animals': packSigns, 'stinking-cloud': stinkingCloud, 'wall-of-water': wallOfWater, 'wind-wall': windWall, 'hunger-of-hadar': calmHold(hungerOfHadar, 1780, 1.45), 'melfs-minute-meteors': minuteMeteors,
 };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = { sending: [sending, 2120], 'speak-with-plants': [speakWithPlants, 2240], 'plant-growth': [plantGrowth, 2160] };
