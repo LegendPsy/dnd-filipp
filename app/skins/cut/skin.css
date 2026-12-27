@@ -195,6 +195,9 @@
   /* ══ ПЛИТКИ, КНОПКИ, ВКЛАДКИ, ЦЕНА ХОДА, ЗАПАСЫ ══ */
   --k-glass: color-mix(in srgb, var(--c-ink) 6%, transparent);
   --k-glass-on: rgba(var(--s-gold), .13);
+  --k-soft-bg: var(--k-glass); --k-soft-line: var(--k-line); /* тихая кнопка под своей растяжимой картинкой --p-soft */
+  --p-soft-on: none; --k-soft-on-bg: var(--k-glass-on); --k-soft-on-line: rgba(var(--l-gold), .6); /* она же включённая («К бою», «Под рукой») */
+  --p-wait: none; /* главная, на которой написано, чего не хватает */
   --k-line: color-mix(in srgb, var(--c-ink) 20%, transparent);
   --k-jade-bg: linear-gradient(180deg, rgba(var(--s-green-69), .62), rgba(var(--s-green-49), .55));
   --k-jade-line: rgba(var(--l-green-84), .62);
@@ -340,4 +343,5 @@
   --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
   --go-ink: rgb(var(--t-bark-24c));
   --cond-on-bg: rgba(var(--s-gold), .12);
+  --drawer-flat: rgb(var(--s-night-22)); --m-stick: var(--drawer-bg); /* подложка под кнопкой, которая не уезжает при прокрутке окна: в цвет окна */
 }
