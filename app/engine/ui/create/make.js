@@ -32,6 +32,8 @@ import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
 import { wide, wideOf, setWide } from '../wide-mode.js';
+import { closeTop } from '../win-back.js';
+import { enterIsTabbed } from '../tabbed.js';
 
 /** Сколько вариантов, чтобы появился поиск по названию. */
 const SEARCH_FROM = 14;
@@ -668,7 +670,17 @@ export function mountCreate(root, opts) {
   if (cur === 'raise') cur = 'done';
   draw();
   if (on?.hero && !on.problems.length && aim() > 1) raise(on.hero);
-  addEventListener('resize', () => { if (app.isConnected && fit()) { drawer.hide(); fresh = null; draw(); } });
+  // клавиши: Enter ведёт дальше (в открытой карточке нажимает её кнопку), Esc закрывает карточку
+  addEventListener('keydown', (e) => {
+    if (!app.isConnected || e.defaultPrevented || e.repeat) return;
+    if (e.key === 'Escape') { if (closeTop(app)) e.preventDefault(); return; }
+    if (e.key !== 'Enter' || enterIsTabbed() || (e.target instanceof Element && e.target.matches('input, textarea'))) return;
+    const card = app.querySelector('.drawer-layer .drawer.is-in, .app-notice:not(.is-off)');
+    const b = /** @type {HTMLButtonElement[]} */ ([...(card || foot).querySelectorAll(card ? '.go:not(.go-soft)' : '.mk-next')]).find((x) => x.offsetParent && !x.disabled);
+    e.preventDefault();
+    b?.click();
+  });
+  addEventListener('resize', () => { if (app.isConnected && fit()) { fresh = null; draw(); } });
   return {
     get draft() { return d; },
     get cur() { return cur; },

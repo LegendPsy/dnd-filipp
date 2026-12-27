@@ -182,7 +182,7 @@ export function watchFresh(opt = {}) {
  * @returns {{ state: 'fresh' | 'old' | 'offline', text: string }}
  */
 export function freshText(mine, server) {
-  if (!server) return { state: 'offline', text: 'Нет связи с сервером. Открыта версия с телефона, проверю снова, когда появится интернет.' };
+  if (!server) return { state: 'offline', text: 'Нет связи с сервером. Открыта сохранённая версия, проверю снова, когда появится интернет.' };
   if (server.version !== mine) return { state: 'old', text: 'Есть новая версия. Загружаю…' };
   return { state: 'fresh', text: 'У вас последняя версия' + (server.at ? ', от ' + when(server.at) : '') + '.' };
 }

@@ -94,7 +94,7 @@ export const PARTS = {
   // третий набор в одиночку идёт 11 минут
   'live-own': ['tests/ui/live-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
-  wide: ['tests/ui/wide.test.js'],
+  wide: ['tests/ui/wide.test.js', 'tests/ui/wide-keys.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';

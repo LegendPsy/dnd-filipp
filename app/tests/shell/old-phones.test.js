@@ -251,6 +251,25 @@ test('совсем старый браузер (без модулей): вниз
   }
 });
 
+test('старый Chrome (83) без нынешних стилей: вместо пустого меню сказано обновить браузер', async () => {
+  const context = await browser.newContext({ ...galaxy().options, serviceWorkers: 'block' });
+  await context.addInitScript(() => {
+    const has = CSS.supports.bind(CSS);
+    CSS.supports = /** @type {any} */ ((/** @type {any[]} */ ...a) => (a[0] === 'inset' ? false : /** @type {any} */ (has)(...a)));
+  });
+  const page = await context.newPage();
+  /** @type {string[]} */
+  const code = [];
+  page.on('request', (r) => { if (/engine\/ui\/.*\.js/.test(r.url())) code.push(r.url()); });
+  try {
+    await page.goto(server.appUrl);
+    await page.waitForFunction(() => /Обновите Chrome/.test(document.body.innerText), null, { timeout: 10000 });
+    assert.deepEqual(code, [], 'код приложения качать незачем');
+  } finally {
+    await context.close();
+  }
+});
+
 test('плохая сеть: файл кода не скачался — страница сама перезагружается один раз и открывается', async () => {
   const context = await browser.newContext({ ...galaxy().options, serviceWorkers: 'block' });
   const page = await context.newPage();

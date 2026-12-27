@@ -121,6 +121,9 @@ export function hintAlts(t) {
   // кости без вида урона: вид остаётся в шторке («1к8 + 3 дробящий» → «1к8 + 3 урона» → «1к8 + 3»)
   const bare = s.replace(HINT_TYPES, '').replace(/\s+/g, ' ').replace(/\s+(·|\+)\s*$/, '').trim();
   if (bare !== s && /\d/.test(bare)) { if (!/·/.test(bare)) add(`${bare} урона`); add(bare); s = bare; }
+  // дело вещи с двоеточием: «взрыв посоха: 21–30 футов» → «взрыв 21–30 футов» → «21–30 футов», «ответный удар: до 10 футов» → «ответный удар»
+  const deed = /^([а-яё]+)( [а-яё ]+)?: (.+)$/.exec(s);
+  if (deed && !/^(преимущество|помеха|сопротивление|защита|иммунитет)$/.test(deed[1])) { if (/^\d/.test(deed[3])) { add(`${deed[1]} ${deed[3]}`); add(deed[3]); } else add(deed[1] + (deed[2] || '')); }
   const parts = s.split(' · ');
   for (let i = parts.length - 1; i > 0; i--) add(parts.slice(0, i).join(' · '));
   // что даёт вещь (item-gist.js): главное слово вместо пропавшей строки; ▲ — «лучше», как в примерке

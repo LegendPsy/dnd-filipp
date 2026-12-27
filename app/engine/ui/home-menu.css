@@ -23,8 +23,9 @@ html:root body .hm-slot.is-far > .hm-card { opacity: .62; }
 .hm-card .pk-row-t { gap: 4px; }
 .hm-card .pk-row-t > b { font: 700 20px/1.15 var(--f-home, Georgia), Georgia, serif; }
 .hm-card .pk-row-t > span { font-size: 14px; color: rgba(var(--t-sand-96), .82); }
-.hm-dots { display: flex; justify-content: center; gap: 7px; height: 6px; }
+.hm-dots { position: relative; cursor: pointer; display: flex; justify-content: center; gap: 7px; height: 6px; }
 .hm-dots:empty { display: none; }
+.hm-dots::after { content: ''; position: absolute; inset: -12px 0; }
 .hm-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--l-sand-95), .34); }
 .hm-dots i.is-on { background: rgb(var(--t-gold)); }
 .hm-acts { display: grid; padding: 0 16px; }
