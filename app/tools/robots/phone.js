@@ -19,7 +19,8 @@ const memory = () => {
 };
 
 /**
- * @param {{url: string, key: string, rules: any, hero: any, noLive?: boolean, kv?: any, saw?: (p: any) => void}} o
+ * @param {{url: string, key: string, rules: any, hero: any, noLive?: boolean, home?: string, kv?: any, saw?: (p: any) => void}} o
+ *   home — с какого адреса ходит телефон (дом партии: у сервера предел на адрес);
  *   noLive — канал звонков у этого телефона не открывается; saw — на экране «Партии» новое
  */
 export function makePhone(o) {
@@ -36,7 +37,7 @@ export function makePhone(o) {
     const fn = String(address).split('/').pop() || '';
     count.calls[fn] = (count.calls[fn] || 0) + 1;
     count.up += init.body.length;
-    const res = await fetch(address, init);
+    const res = await fetch(address, o.home ? { ...init, headers: { ...init.headers, 'cf-connecting-ip': o.home } } : init);
     const text = await res.text();
     count.down += text.length;
     if (net.off || net.lose > 0) {

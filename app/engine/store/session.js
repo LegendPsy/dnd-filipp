@@ -77,8 +77,9 @@ export const MODE_KEY = {
  * @property {() => Promise<void>} flush         отправить на сервер сейчас (сворачивание, появилась сеть)
  * @property {() => void} rest                   приложение свернули: сервер не дёргаем
  * @property {() => Promise<void>} wake          вернулись или появилась сеть: пробуем сразу
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status  где герой сохранён;
- *   phone: false — на устройстве кончилось место, последний шаг только в памяти; refused — сервер запись не принял
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: import('./cloud.js').Limit}} status  где герой
+ *   сохранён; phone: false — на устройстве кончилось место, последний шаг только в памяти; refused — сервер запись не принял;
+ *   limit — почему сервер её не взял, если дело в его пределах
  * @property {() => number} ver                  версия героя вместе с несохранёнными шагами: чем больше, тем новее
  * @property {(base: string) => string} link     ссылка для переноса на другое устройство
  * @property {() => void} close
@@ -192,6 +193,8 @@ function makeSession(id, j0, o, env) {
   let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: o.steps ?? (o.dirty ? 1 : 0) };
   let onPhone = true; // последняя запись на телефон удалась
   let refused = false; // сервер отказал именно этой записи: ждём следующей
+  /** Предел сервера, в который упёрлась последняя запись. @type {import('./cloud.js').Limit | undefined} */
+  let limit;
   let seq = 0; // номер записи на телефоне: ответ сервера на старую запись не снимает «ждёт сервера» с новой
   /** @type {any} */
   let timer = null;
@@ -331,6 +334,7 @@ function makeSession(id, j0, o, env) {
   /** Сервер не взял запись: попробуем позже или скажем игроку. @param {import('./cloud.js').Fail} r */
   function missed(r) {
     refused = !!r.firm;
+    limit = r.limit;
     if (refused) retry.ok();
     else retry.fail();
   }
@@ -367,6 +371,7 @@ function makeSession(id, j0, o, env) {
         }
         retry.ok();
         refused = false;
+        limit = undefined;
         saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
         writeSaved();
         tuned(r.ch);
@@ -473,6 +478,7 @@ function makeSession(id, j0, o, env) {
     return {
       phone: onPhone,
       server: /** @type {'same' | 'waiting' | 'refused' | 'none'} */ (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
+      ...(cloud && saved.dirty && limit ? { limit } : {}),
     };
   }
 

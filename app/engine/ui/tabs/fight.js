@@ -2300,6 +2300,8 @@ export function noLine(ctx, out, no, again) {
   GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
   // выбрать другое: записка закрывается, можно нажать другое или исправить ввод
   GO.again = ['Выбрать другое', () => close()];
+  // герой не сохранился (open.js, tellLost): что делать, сказано словами, выбирать здесь нечего
+  GO.unsaved = ['Понятно', () => close()];
   // «сначала включите „Ярость“»: кнопка открывает само это умение
   const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === no.go.slice(4)) : null;
   if (need) GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];
