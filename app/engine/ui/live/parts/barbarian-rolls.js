@@ -2,7 +2,8 @@
 //
 // СЦЕНАРИИ
 //  удар шипами доспеха — из-за края вылетает плечо в шипастом оплечнике и таранит кубик: тот отлетает, в листе три рваных прокола.
-//  натиск лося — резной лось галопом идёт через весь стол, рогами подбрасывает кубики, копыта вбивают в лист следы, и он ушёл за край.
+//  натиск лося — через весь стол галопом идут тяжёлые копыта, каждый скачок вбивает следы и трясёт лист; скачок под кубиками подбросил их,
+//    копыта ушли за край. Самого зверя не видно: ./trace.js.
 //  аура бури: море — под кубики заходит волна и ложится водой, в воду бьёт молния: разряды бегут по всей луже, кубики дёргает.
 //  щит предков — под кубиками встаёт огромный светлый щит предка. Сверху на него падает вражеский топор, щит звенит, топор отскочил.
 //  хвост — шипастый хвост хлещет из-за края через весь стол, концом втыкается под кубик и подбрасывает его.
@@ -12,7 +13,8 @@
 import { clamp, inn, mix, out, both, part, rnd } from '../kit.js';
 import { carry, mid } from '../../roll-fx/forms.js';
 import { crack, volt } from '../../roll-fx/draw.js';
-import { at, breaker, carvedElk, DARK, greataxe, hash, ink, KIN, line, pauldron, PELT, poly, run, spineTail, targe, TAU } from './barbarian-draw.js';
+import { dent } from './trace.js';
+import { at, breaker, DARK, greataxe, hash, ink, KIN, line, pauldron, PELT, poly, run, spineTail, targe, TAU } from './barbarian-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
@@ -56,16 +58,22 @@ export const FORMS = {
   },
 
   'barbarian-elk'(c) {
-    const { S } = c, RUN = [60, 980], H = 118, k = clamp(S.w / 402, 1, 1.25), h = H * k; /** @type {{x: number, y: number, t: number, a: number}[]} */ const tracks = []; let hoof = 0; carry(c, { trail: .4, hit: .7 });
-    const tossed = c.dice.map(() => false);
-    rig(c, 1500, ({ dt, s, X, Y, R }) => {
-      // приходит из-за левого края и проходит насквозь: рога у горсти на середине пути
-      const q = part(s, RUN[0], RUN[1]), wide = Math.min(S.w * .5, 420) + h * 1.6, x = X + mix(-wide, wide, q), y = Y + h * .42, r = s / 54, dip = both(part(q, .22, .42)) * (1 - both(part(q, .5, .66)));
-      for (const o of tracks) { const a = part(s, o.t, o.t + 40) * (1 - part(s, 1180, 1480)); if (a > 0) { S.lo.save(); S.lo.globalAlpha = a; for (const m of [-1, 1]) at(S.lo, o.x + m * 3.4 * k, o.y, m * .12, 1, 1, () => { S.lo.beginPath(); S.lo.ellipse(0, 0, 3 * k, 6.4 * k, 0, 0, TAU); S.lo.fillStyle = 'rgba(28, 20, 30, .6)'; S.lo.fill(); S.lo.strokeStyle = 'rgba(243, 228, 196, .7)'; S.lo.lineWidth = 1.4; S.lo.stroke(); }); S.lo.restore(); } }
-      if (q <= 0 || q >= 1) return; at(S.hi, x, y, 0, 1, 1, () => carvedElk(S.hi, h, { run: r, gait: .95, dip }));
-      if (Math.floor(r / Math.PI) !== hoof) { hoof = Math.floor(r / Math.PI); const fx = x + (hoof % 2 ? .4 : -.44) * h; tracks.push({ x: fx, y: y - 2, t: s, a: 0 }); S.hop(fx, y, .45); S.tray?.thud?.(.35); for (let i = 7; i--;) S.puff('dust', fx + rnd(-8, 8), y, rnd(-110, 0), rnd(-60, -8), 5, rnd(12, 20), rnd(.25, .5), { a: .7 }); }
-      if (Math.random() < 30 * dt) S.dot('s', x - h * .4, y - h * rnd(.3, .9), rnd(-160, -40), rnd(-60, 40), { ramp: [[.4, '#f3e4c4'], [1, '#8a5b38']], r: rnd(1, 2.2), life: .4, fall: 300 });
-      c.dice.forEach((d, i) => { if (!tossed[i] && x + h * .95 > d.x) { tossed[i] = true; S.hop(d.x, d.y, 1.1); S.tray?.thud?.(.8); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 34, turn: rnd(.3, .6), dx: 22 }); for (let j = 16; j--;) { const a = rnd(-1.7, .1), v = rnd(120, 460); S.dot('s', d.x, d.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: [[.4, '#f3e4c4'], [.7, '#c98a4e'], [1, '#6b3b1e']], r: rnd(1, 2.6), life: rnd(.3, .6), fall: 800 }); } } }); void R;
+    // четыре следа на скачок; третий скачок приходит под горсть
+    const { S } = c, k = clamp(S.w / 402, 1, 1.25), FIRST = 80, GAP = 235, N = 6, UNDER = 2, STEP = clamp(S.w * .27, 104, 150), END = 2300; carry(c, { trail: .4, hit: .7 });
+    /** @type {{x: number, y: number, a: number, t: number}[]} */ const prints = []; let n = 0;
+    const DUST = /** @type {import('../kit.js').Ramp} */ ([[.4, '#f3e4c4'], [.7, '#c98a4e'], [1, '#6b3b1e']]);
+    rig(c, END, ({ s, X, Y, R }) => {
+      for (const o of prints) dent(S.lo, 'split', o.x, o.y, 17 * k, o.a, part(s, o.t, o.t + 40) * (1 - both(part(s, END - 650 + (o.x - X) * .5, END - 250 + (o.x - X) * .5))), '222, 184, 128');
+      while (n < N * 2 && s >= FIRST + Math.floor(n / 2) * GAP + (n % 2) * 85) {
+        const i = Math.floor(n / 2), back = n % 2 === 0, x = X + (i - UNDER) * STEP + (back ? -26 : 20) * k, y = Y + 16 * k, hit = i === UNDER && !back; n++;
+        for (const m of [-1, 1]) prints.push({ x: x + m * 5 * k, y: y + m * (back ? 15 : 11) * k, a: Math.PI / 2 + m * .1, t: s });
+        S.hop(x, y, hit ? 1.6 : .9); S.tray?.thud?.(hit ? 1.2 : .6); for (let j = 9; j--;) S.puff('dust', x + rnd(-16, 10), y + rnd(-6, 16), rnd(-190, -20), rnd(-70, -8), 5, rnd(14, 26), rnd(.35, .65), { a: .7 });
+        for (let j = 8; j--;) S.dot('s', x, y, rnd(-260, 30), rnd(-220, -20), { ramp: DUST, r: rnd(1, 2.4), life: rnd(.25, .5), fall: 800 });
+        if (!hit) continue; for (const d of c.dice) { if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 46, turn: rnd(.4, .8), dx: 16 }); for (let j = 18; j--;) { const a = rnd(-2.2, -.4), v = rnd(140, 480); S.dot('s', d.x, d.y + d.r * .6, Math.cos(a) * v, Math.sin(a) * v, { ramp: DUST, r: rnd(1, 2.8), life: rnd(.35, .7), fall: 800 }); } }
+        crack(S, X, Y + R * .5, { n: 6, len: 66, ms: 900, w: 1.8 });
+      }
+      // за ним тянется пыль
+      const u = (s - FIRST) / GAP; if (u > 0 && u < N && Math.random() < .5) S.puff('dust', X + (u - UNDER) * STEP - rnd(30, 70) * k, Y + rnd(-6, 26) * k, -rnd(40, 150), rnd(-40, -6), 6, rnd(20, 34), rnd(.45, .8), { a: .5 });
     });
   },
 
