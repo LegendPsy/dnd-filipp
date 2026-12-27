@@ -201,7 +201,7 @@ export {};
  * @typedef {Object} Do
  * @property {Range} [range]
  * @property {Area|string} [area]
- * @property {{n?:Num, self?:boolean|'only'|'also', half?:true, many?:true, share?:true, ask?:string}} [tgt] кому: self — можно ли себе (also — себе всегда, и другим);
+ * @property {{n?:Num, self?:boolean|'only'|'also', half?:true, many?:true, share?:true, ask?:string, kin?:'one'|'all'}} [tgt] кому: self — можно ли себе (also — себе всегда, и другим);
  *   many — существам по выбору без счёта; share — heal или thp это общий запас, его делят, себе — сколько ответят (opts.mine); ask — свой вопрос «на кого»
  * @property {string} [atk]      dict.ATTACKS
  * @property {Num} [hit]         свой бонус атаки (существо, вещь)

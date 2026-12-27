@@ -15,7 +15,7 @@ import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
-import { summonEnd, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
+import { summonEnd, summonHeal, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
@@ -1983,6 +1983,14 @@ export function cast(c, cmd) {
   }
 
   if (group) foesApply(c, rec, group, rolls, spellCtx(rec, entry, slot));
+  // что объявить мастеру: умения к этому урону и к любому заклинанию на существо (Гравитационный колодец)
+  if (!ready) {
+    sayDmg(c, rolls, spellCtx(rec, entry, slot), { foe: !!group });
+    if (rec.atk || rec.save || (rec.tgt && rec.range !== 'self')) {
+      const own = sh.changes.get('say.spell', spellCtx(rec, entry, slot), sh.hpOk).map((/** @type {any} */ m) => ({ n: m.src.n, v: m.v }));
+      if (own.length) c.out.say = [...(c.out.say || []), ...own];
+    }
+  }
 
   // заклинание-удар (Громовой клинок, Клинок зелёного пламени): накладывание оплатило атаку оружием — она идёт без своей цены хода
   if (rec.grant && c.fight && !ready) {
@@ -2213,6 +2221,35 @@ function selfNeed(c, rec, owner, slot, field, twin = 0) {
   else if (rec.heal !== undefined) need.words = { true: 'Себя', false: 'Другого' };
   else if (helps(rec) && !rec.eff) need.words = { true: 'Мне', false: 'Другому' };
   return { need };
+}
+
+/**
+ * Что объявить мастеру вместе с этим уроном: умения со словами (say.dmg: Громовой удар) и урон, который не смягчается
+ * сопротивлением (ignore.res), если цель не отмечена на «Поле боя» — там его считает само ядро. Кладёт в out.say.
+ * @param {Ctx} c @param {string[]} ids броски @param {any} ctx какой это бросок @param {{own?: string, foe?: any}} [o] own — вид урона самого удара
+ */
+function sayDmg(c, ids, ctx, o = {}) {
+  const sh = c.sheet();
+  /** @type {any[]} */
+  const say = c.out.say || [];
+  const put = (/** @type {any} */ x) => { if (!say.some((y) => y.n === x.n && y.v === x.v && y.res === x.res)) say.push(x); };
+  for (const id of ids) {
+    const e = (c.h.log || []).find((/** @type {any} */ x) => x.id === id);
+    const t = e?.kind === 'dmg' && !e.me ? e.tags?.[0] ?? o.own : undefined;
+    if (!t) continue;
+    const at = { ...ctx, type: [t], with: e.of ?? ctx.with };
+    for (const m of sh.changes.get('say.dmg', at, sh.hpOk)) put({ n: m.src.n, v: m.v });
+    if (!o.foe) for (const m of sh.changes.get(`ignore.res.${t}`, at, sh.hpOk)) put({ n: m.src.n, res: t });
+  }
+  if (say.length) c.out.say = say;
+}
+
+/** Призванные на столе, которых может вылечить это дело (tgt.kin): 'one' — зверь или фея, 'all' — все. @param {Ctx} c @param {any} rec */
+function kinOf(c, rec) {
+  const all = /** @type {any[]} */ (c.sheet().sum);
+  // двух одинаковых волков различают по счёту
+  const named = all.map((s, i) => ({ ...s, n: all.filter((x) => x.n === s.n).length > 1 ? `${s.n} ${all.slice(0, i + 1).filter((x) => x.n === s.n).length}` : s.n }));
+  return named.filter((s) => (s.hp?.cur ?? 0) < (s.hp?.max ?? 0) && (rec.tgt.kin === 'all' || ['beast', 'fey'].includes(s.type)));
 }
 
 /**
@@ -3229,6 +3266,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit') {
   const hitRec = row.kind === 'spell' && ev === 'my-hit' ? c.rules.spells.get(row.with) : undefined;
   if (hitRec?.eff?.hit && foe && foe !== OTHER) addAct(c, { id: hitRec.id, src: 'spell', left: hitRec.eff.dur, opts: { foe } });
   c.out.dmg = ids;
+  sayDmg(c, ids, ctx, { own: wt, foe: foe && foe !== OTHER });
   if (adds.length) c.out.adds = adds;
   if (recolor) {
     for (const k of Object.keys(by)) delete by[k];
@@ -3648,6 +3686,15 @@ export function use(c, cmd, redo = false) {
     mayDo(c, () => use(c, { ...cmd, opts: { ...opts, self: false } }, redo));
     c.no('need', whomAsk(raw) || 'На кого?', need);
   }
+  // дух-тотем Пастыря лечит и призванных: одного — кого именно (один раненый — его), всех сразу — стоят ли они в ауре
+  const kins = raw.tgt?.kin ? kinOf(c, raw) : [];
+  if (opts.kin === undefined && raw.tgt?.kin === 'one' && kins.length > 1) {
+    c.no('need', 'Кто закончил ход в ауре духа?', { need: { field: 'kin', n: 'Кого лечит', from: kins.map((/** @type {any} */ s) => s.uid), words: Object.fromEntries(kins.map((/** @type {any} */ s) => [s.uid, `${s.n}: ${s.hp.cur} из ${s.hp.max}`])) } });
+  }
+  if (opts.kin === undefined && raw.tgt?.kin === 'all' && kins.length) {
+    c.no('need', 'Ваши призванные в ауре духа?', { need: { field: 'kin', n: 'Призванные', from: [true, false], words: { true: 'Лечить и их', false: 'Они не в ауре' } } });
+  }
+  const kinHeal = opts.kin === false ? [] : raw.tgt?.kin === 'one' ? kins.filter((/** @type {any} */ s) => kins.length === 1 || s.uid === opts.kin) : kins;
   // общий запас на всех (Сохранение жизни, Вдохновляющая кара): сколько из него себе — до оплаты
   const mine = raw.tgt?.share ? shareMine(c, raw, opts, topOf(c, raw.heal ?? raw.thp, owner), raw.heal !== undefined ? selfRoom(c, raw.healHalf) : Infinity, 'mine', (n) => use(c, { ...cmd, opts: { ...opts, mine: n } }, redo)) : undefined;
   // вариант нужен листу героя: наложил на другого (Управление тяжестью, эликсир превращения) — его лист ведут без нас
@@ -3828,6 +3875,11 @@ export function use(c, cmd, redo = false) {
     if (raw.tgt?.share) shareOut(c, raw, uAllies, e.total, mine);
     else if (uAllies.length) c.out.allyHeal = uAllies.map((id) => ({ ally: id, n: healAlly(c, id, raw.healAll ? Infinity : e.total) }));
     healTo(e, selfHeal ? c.out.healed ?? 0 : undefined, c.out.allyHeal);
+    if (kinHeal.length) {
+      const own = c.out.healed;
+      c.out.kin = kinHeal.map((/** @type {any} */ s) => { summonHeal(c, { uid: s.uid, n: e.total }); return { uid: s.uid, name: s.n, n: c.out.healed }; });
+      if (own === undefined) delete c.out.healed; else c.out.healed = own;
+    }
   }
   if (raw.thp && (!raw.thpBy || view?.thp)) {
     const e = c.dice(raw.thp, { kind: 'thp', of: raw.id, owner, more });
@@ -4015,6 +4067,7 @@ export function use(c, cmd, redo = false) {
   }
   if (raw.save && raw.tgt?.self !== 'only') c.harm = true;
   if (gun && raw.id === 'cannon-detonate') summonEnd(c, { uid: gun.uid });
+  sayDmg(c, rolls, {});
   // последним: умение само кладёт сюда итог, до которого дошло
   c.out.use = { act: raw.id, rolls, save: view?.save, also: also.length ? also.map((x) => x.raw.id) : undefined, ...(drawn ? { rows: drawn } : {}) };
   if (drawn?.length === 1 && raw.eff.rows === 'one') rowLand(c, drawn[0]);

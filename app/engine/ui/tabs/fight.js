@@ -3086,6 +3086,7 @@ function dmgResult(ctx, flow, r) {
   const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
   if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
   for (const t of addLines(ctx, r)) flow.append(el('p', 'ft-note', t));
+  tellTail(ctx, flow, r);
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
@@ -3402,6 +3403,7 @@ function raysDmg(ctx, flow, base, hits, way, twin) {
     }
     box.replaceChildren();
     if (fin) {
+      for (const p of parts.slice(0, 1)) tellTail(ctx, tally, p.r);
       if (!win) tally.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
       afterRolls(ctx, tally, dmgEvent(ctx, base, ids));
       useTail(ctx, flow, false);
@@ -3763,7 +3765,7 @@ function tellLine(ctx, r, cmd, words) {
 }
 
 /** После умения: что объявить мастеру, если есть что. @param {any} ctx @param {HTMLElement} box @param {any} r @param {any} [cmd] */
-function tellTail(ctx, box, r, cmd) {
+export function tellTail(ctx, box, r, cmd) {
   const { lines } = tellOf(ctx, r, cmd);
   if (lines.length) box.append(tellLine(ctx, r, cmd, lines.join(' ')));
 }
@@ -3922,7 +3924,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     const asks = whom?.need?.field === 'self' ? whom.need : null;
     const hurt = (ctx.hero.state?.form?.hp?.cur ?? ctx.hero.state?.hp?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
     let me = hurt;
-    const own = (/** @type {any} */ c) => (asks ? { ...c, opts: { ...(c.opts || {}), self: me } } : c);
+    const own = (/** @type {any} */ c) => (asks || (mode.self && c.opts?.self === undefined) ? { ...c, opts: { ...(c.opts || {}), self: asks ? me : true } } : c);
     const full = () => {
       const c1w = own(list[at].cmd);
       const c0 = addPair(picks ? withPicked(c1w, picks()) : c1w);

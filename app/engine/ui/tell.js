@@ -3,6 +3,7 @@
 // расчёт это знает, а человеку за столом нужны слова. Каждое изменение из dict.ALTERS либо читает само ядро
 // (CORE_READS: другие кости, другая цена), либо говорит словами отсюда (SAID). Нового вида без читателя не пустит
 // tests/rules/promises.test.js. Кто показывает: withWords, итог заклинания и умения (tabs/fight.js).
+import { DAMAGE } from '../format/dict.js';
 import { plural, roman, span } from './words.js';
 
 const ft = (/** @type {number} */ n) => `${n} ${plural(n, 'фут', 'фута', 'футов')}`;
@@ -66,6 +67,9 @@ export function tellOf(ctx, r, cmd = {}) {
     for (const a of list) { const s = SAID[a.k]; if (s) put(s.say({ v: a.v, rec, cast, cmd, far }), s.hold); }
     if (cast.two && !cast.twin) put(twoWords(cast.two));
   }
+  // умения, которым есть что сказать об этом уроне или заклинании: Громовой удар, Неотвратимое разрушение, Гравитационный колодец
+  for (const x of r.out?.say || []) put(`${x.n}: ${x.v || `сопротивление этот урон не уменьшает (${String(DAMAGE[/** @type {'fire'} */ (x.res)]).toLowerCase()})`}.`, !cast?.rolls?.length && !r.out?.dmg);
+  for (const x of r.out?.kin || []) put(`${x.name}: +${x.n} ${hits(x.n, false)}.`, true);
   const share = r.out?.share;
   if (share) {
     const w = (/** @type {number} */ n) => `${n} ${hits(n, share.thp)}`;
@@ -78,5 +82,8 @@ export function tellOf(ctx, r, cmd = {}) {
     if (def.healAll) put('Цель получает все свои хиты, скажите мастеру.', true);
     else if (rolls.length) put('Себе вы ничего не взяли: назовите мастеру, кому эти хиты.', rolls.every((e) => !e.dice?.length));
   }
+  // число без кубиков (половина уровня: «Отражающий покров»): окна броска нет, и без этих слов игрок его не увидит
+  const flat = [...(cast?.rolls || []), ...(r.out?.use?.rolls || [])].map((id) => (ctx.hero.log || []).find((/** @type {any} */ e) => e.id === id)).filter((e) => e?.kind === 'dmg' && !e.me && !e.dice?.length && e.total > 0);
+  if (flat.length && !r.out?.foes) put(`Назовите урон мастеру: ${flat.map((e) => `${e.total}${e.tags?.[0] ? ` (${String(DAMAGE[/** @type {'fire'} */ (e.tags[0])]).toLowerCase()})` : ''}`).join(', ')}.`, true);
   return { lines, hold };
 }

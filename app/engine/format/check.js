@@ -412,6 +412,8 @@ function mod(r, path, m, ctx) {
     const { op, slots } = rule;
     if (op === 'flag') {
       if (m.v !== undefined && typeof m.v !== 'boolean') r.add(path, `«${k}» — флаг, величина не нужна`);
+    } else if (op === 'text') {
+      if (typeof m.v !== 'string' || !/[а-яё]/i.test(m.v)) r.add(path, `«${k}»: ждал слова для игрока`);
     } else if (op === 'list') {
       if (typeof m.v !== 'string' || !(m.v in D.CLASS_IDS)) r.add(path, `«${k}»: ждал id класса, чей список добавить`);
     } else if (String(k).startsWith('back.')) {
@@ -693,7 +695,8 @@ const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg',
 function doPart(r, path, o, ctx) {
   if (o.range !== undefined) range(r, path + '.range', o.range);
   if (o.area !== undefined) area(r, path + '.area', o.area, ctx);
-  if (o.tgt !== undefined && shape(r, path + '.tgt', o.tgt, [], ['n', 'self', 'half', 'many', 'share', 'ask'])) {
+  if (o.tgt !== undefined && shape(r, path + '.tgt', o.tgt, [], ['n', 'self', 'half', 'many', 'share', 'ask', 'kin'])) {
+    if (o.tgt.kin !== undefined && (!['one', 'all'].includes(o.tgt.kin) || o.heal === undefined)) r.add(path + '.tgt.kin', 'one или all, вместе с heal');
     for (const k of ['many', 'share']) if (o.tgt[k] !== undefined && o.tgt[k] !== true) r.add(`${path}.tgt.${k}`, 'только true');
     if (o.tgt.share && ((o.heal === undefined) === (o.thp === undefined) || o.tgt.self !== true)) r.add(path + '.tgt.share', 'общий запас делят: вместе с heal или thp и self: true');
     if (o.tgt.ask !== undefined && !(typeof o.tgt.ask === 'string' && o.tgt.ask.endsWith('?'))) r.add(path + '.tgt.ask', 'вопрос «на кого» словами');

@@ -69,9 +69,9 @@
 {"k":"sub:circle-of-dreams/walker-in-dreams","b":"xge","p":22,"ok":"20b22c7a42","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd","b":"xge","p":23,"ok":"fef34e06d7","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/speech-of-the-woods","b":"xge","p":23,"ok":"e27e23fb09","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"sub:circle-of-the-shepherd/spirit-totem","b":"xge","p":23,"ok":"5fcc41e256","m":"ЕЧУТР"}
+{"k":"sub:circle-of-the-shepherd/spirit-totem","b":"xge","p":23,"ok":"21986f5592","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/mighty-summoner","b":"xge","p":23,"ok":"5d7658b5d3","m":"ЕЧУТР"}
-{"k":"sub:circle-of-the-shepherd/guardian-spirit","b":"xge","p":23,"ok":"ba9bdff480","m":"ЕЧУТР"}
+{"k":"sub:circle-of-the-shepherd/guardian-spirit","b":"xge","p":23,"ok":"b5142f9220","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/faithful-summons","b":"xge","p":23,"w":["состояние incapacitated только словами"],"ok":"14592896c0","m":"ЕЧУТР"}
 {"k":"sub:circle-of-spores","b":"tce","p":36,"ok":"ed4596e4bc","m":"ЕЧУТР"}
 {"k":"sub:circle-of-spores/circle-spells-spores","b":"tce","p":36,"ok":"9b495d160b","m":"ЕЧУТР"}
@@ -232,7 +232,7 @@
 {"k":"sub:chronurgy-magic/convergent-future","b":"egw","p":184,"w":["состояние exhaustion только словами"],"ok":"0fbffb29f4","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic","b":"egw","p":185,"ok":"22ebb124a4","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/adjust-density","b":"egw","p":185,"ok":"e575d5a1ee","m":"ЕЧУТР"}
-{"k":"sub:graviturgy-magic/gravity-well","b":"egw","p":185,"ok":"94665f57ce","m":"ЕЧУТР"}
+{"k":"sub:graviturgy-magic/gravity-well","b":"egw","p":185,"ok":"a1b7f4a505","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/violent-attraction","b":"egw","p":185,"ok":"2444f20f59","m":"ЕЧУТР"}
 {"k":"sub:graviturgy-magic/event-horizon","b":"egw","p":185,"ok":"3639039c2f","m":"ЕЧУТР"}
 {"k":"sub:knowledge-domain","b":"phb","p":59,"ok":"f8e23ecb8a","m":"ЕЧУТР"}
@@ -271,7 +271,7 @@
 {"k":"sub:tempest-domain/tempest-bonus-proficiencies","b":"phb","p":62,"ok":"c14640223a","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/wrath-of-the-storm","b":"phb","p":62,"ok":"0ca9b5e0fb","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/destructive-wrath","b":"phb","p":62,"ok":"320ff92b42","m":"ЕЧУТР"}
-{"k":"sub:tempest-domain/thunderbolt-strike","b":"phb","p":62,"ok":"1b27fb6a1b","m":"ЕЧУТР"}
+{"k":"sub:tempest-domain/thunderbolt-strike","b":"phb","p":62,"ok":"38457aa135","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/tempest-strike","b":"phb","p":62,"ok":"0829ca0ccd","m":"ЕЧУТР"}
 {"k":"sub:tempest-domain/stormborn","b":"phb","p":62,"ok":"aba27c9185","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain","b":"phb","p":62,"ok":"601b77e99b","m":"ЕЧУТР"}

@@ -72,6 +72,12 @@ export function vitList(ctx) {
           p.dataset.why = 'speed-armor';
           b.append(p);
         }
+        // скорость, которая есть не везде (Рождённый бурей: полёт вне помещений): ядро об условии не знает, здесь оно сказано словами
+        for (const h of s.hints || []) {
+          const k = /^speed\.(\w+)$/.exec(h.k)?.[1], where = (h.ask || []).map((/** @type {string} */ x) => SPEED_WHERE[x]).filter(Boolean);
+          const v = k && SPEED_N[k] && where.length ? s.valueOf(h) : 0;
+          if (v > 0) b.append(el('p', 'drawer-foot', `${SPEED_N[/** @type {string} */ (k)]} ${v} ${plural(v, 'фут', 'фута', 'футов')} ${where.join(', ')} (${h.src.n}).`));
+        }
         more?.(b);
       },
     }) },
@@ -222,7 +228,9 @@ const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}
 
 /** Скорости, кроме ходьбы (она плиткой под шапкой). */
 export const SPEED_N = /** @type {Record<string, string>} */ ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
-export const SPEED_TEXT = /** @type {Record<string, string>} */ ({
+export /** Где действует скорость с условием. @type {Record<string, string>} */
+const SPEED_WHERE = { 'terrain:outdoors': 'под открытым небом, не в помещении и не под землёй', 'terrain:water': 'в воде' };
+const SPEED_TEXT = /** @type {Record<string, string>} */ ({
   fly: 'Летаете с этой скоростью.',
   swim: 'Плывёте с этой скоростью, без лишней траты движения в воде.',
   climb: 'Лазаете с этой скоростью, без лишней траты движения.',
