@@ -1,8 +1,8 @@
 // БРОСКИ БАРДА (заход 1, порция 3.5). Общее устройство: ../../roll-fx/forms.js. Вещи и духи: bard-draw.js.
 //
 // СЦЕНАРИИ
-//  защитный росчерк — клинок ударил и не остановился: он обходит кубик кругом, ещё и ещё, круги стали смыкаются в клетку. За ней бард
-//    и стоит до своего хода.
+//  защитный росчерк — клинок ударил и не спеша обвёл кругом весь бросок, след стали сомкнулся. Из-за края прилетел чужой клинок, упёрся
+//    в круг, прогнул его и отлетел: внутрь не прошёл.
 //  режущий росчерк — один широкий замах через всё вокруг: дуга проходит по листу от края до края, всё, что рядом, подпрыгивает.
 //  подвижный росчерк — выпад в кубик, и он уезжает, оставляя две светлые борозды; следом три быстрых шага догоняют.
 //  2 о знаменитом дуэлянте — призрачная рапира: два обманных укола мимо, слева и справа, третий настоящий, насквозь.
@@ -14,6 +14,7 @@
 
 import { clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
+import { sword } from './cantrips-draw.js';
 import { arm, at, dragon, ink, paw, petal, poly, rapier, rose, SOUL, TAU, wing } from './bard-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -33,17 +34,21 @@ export const FORMS = {
   'bard-guard'(c) {
     const { S } = c; carry(c, { trail: .6 });
     c.on.push((f) => {
-      S.hop(f.x, f.y, .8); const a0 = Math.atan2(f.dir.y, f.dir.x), END = 540, turns = [[20, 190, 1, .62, -.35], [100, 280, -1, .8, .3], [190, 370, 1, .98, 0]]; // к числам урона клетка уже растаяла
-      let shut = false;
+      const b = S.tray?.inner?.() || { x0: 8, y0: 8, x1: S.w - 8, y1: S.h - 8 }, A = Math.min((b.x1 - b.x0) / 2 - 10, 430), B = (b.y1 - b.y0) / 2 - 10, X = clamp(f.x, b.x0 + A + 10, b.x1 - A - 10), Y = (b.y0 + b.y1) / 2, DRAW = [160, 1180], HIT = 1420, GONE = [1900, 2300], a0 = Math.atan2((f.y - Y) / B, (f.x - X) / A), IN = -2.3, L = 104;
+      /** Дорога клинка вокруг всего броска, углы скруглены; dent — насколько её прогнуло там, куда ударили. @param {number} a @param {number} dent */
+      const at1 = (a, dent) => { const C = Math.cos(a), N = Math.sin(a), z = 1 - dent * Math.exp(-((Math.atan2(Math.sin(a - IN), Math.cos(a - IN)) / .5) ** 2)); return [X + Math.sign(C) * Math.abs(C) ** .55 * A * z, Y + Math.sign(N) * Math.abs(N) ** .55 * B * z]; };
+      let shut = false, hit = false; S.hop(f.x, f.y, .8);
       S.run((t, dt) => {
-        if (t >= END) return false; const { x, y, r } = f.d, g = S.hi, a = 1 - inn(part(t, 420, END), 1.5), R = r * 1.9;
-        for (const [T0, T1, s, z, tilt] of turns) { // круг проведён и остаётся: из трёх встаёт клетка
-          const q = part(t, T0, T1); if (q <= 0) continue; const tight = mix(1.16, 1, out(part(t, 370, 410), 2)), Q = out(q, 1.4), b = a0 + s * Q * TAU;
-          g.save(); g.translate(x, y); g.rotate(tilt); g.lineCap = 'round'; for (const [w, col] of /** @type {[number, string][]} */ ([[6, 'rgba(23, 20, 31, .5)'], [3.6, '#9fb2d2'], [1.5, '#ffffff']])) { g.globalAlpha = a * (q >= 1 ? 1 : .85); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.ellipse(0, 0, R * tight, R * tight * z, 0, s > 0 ? a0 : b, s > 0 ? b : a0); g.stroke(); } g.globalAlpha = 1;
-          if (q < 1) { sweep(g, 0, 0, R * tight, b, s * 1.3, 17, z); const X = Math.cos(b) * R * tight, Y = Math.sin(b) * R * tight * z, A = Math.atan2(Math.cos(b) * s * z, -Math.sin(b) * s), l = R * 1.5; at(g, X - Math.cos(A) * l, Y - Math.sin(A) * l, A, 1, 1, () => rapier(g, l, 4)); } g.restore();
-          if (q < 1 && Math.random() < 60 * dt) S.spark(x + Math.cos(b) * R, y + Math.sin(b) * R * z, rnd(-90, 90), rnd(-90, 90), 'steel');
+        if (t >= GONE[1]) return false; const g = S.hi, q = part(t, DRAW[0], DRAW[1]), Q = q * .35 + (q * q * (3 - 2 * q)) * .65, e = a0 + Q * TAU, fade = 1 - part(t, GONE[0], GONE[1]), u = t - HIT, dent = u > 0 ? (u < 170 ? .1 * Math.sin(u / 170 * Math.PI / 2) : .1 * Math.exp(-(u - 170) / 120) * Math.cos((u - 170) / 46)) : 0;
+        if (q > 0) { // след стали остаётся: круг ведут один раз и не спеша
+          const N = 96; g.lineCap = g.lineJoin = 'round'; for (const [w, col] of /** @type {[number, string][]} */ ([[8, 'rgba(23, 20, 31, .42)'], [4.6, '#9fb2d2'], [1.9, '#ffffff']])) { g.globalAlpha = fade; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let i = 0; i <= N * Q; i++) { const [x, y] = at1(a0 + i / N * TAU, dent); g.lineTo(x, y); } if (q < 1) { const [x, y] = at1(e, dent); g.lineTo(x, y); } else g.closePath(); g.stroke(); } g.globalAlpha = 1;
         }
-        if (!shut && t >= 390) { shut = true; for (let i = 26; i--;) { const b = rnd(0, TAU); S.spark(x + Math.cos(b) * R, y + Math.sin(b) * R, Math.cos(b) * rnd(40, 200), Math.sin(b) * rnd(40, 200), 'steel', { life: rnd(.2, .45) }); } S.light(S.lo, x, y, R * 1.8, .5, '214, 228, 255'); }
+        if (q < 1) { const [x, y] = at1(e, 0), [x0, y0] = at1(e - .06, 0), r = Math.atan2(y - y0, x - x0), l = 92; g.globalAlpha = Math.min(1, t / 160); at(g, x - Math.cos(r) * l, y - Math.sin(r) * l, r, 1, 1, () => rapier(g, l, 5)); g.globalAlpha = 1; if (t > DRAW[0] && Math.random() < 50 * dt) S.spark(x, y, -Math.cos(r) * rnd(20, 160) + rnd(-40, 40), -Math.sin(r) * rnd(20, 160) + rnd(-40, 40), 'steel', { life: rnd(.25, .5) }); }
+        if (!shut && q >= 1) { shut = true; const [x, y] = at1(a0, 0); S.light(g, x, y, 60, .6, '226, 236, 255'); for (let i = 20; i--;) { const v = rnd(0, TAU); S.spark(x, y, Math.cos(v) * rnd(30, 210), Math.sin(v) * rnd(30, 210), 'steel', { life: rnd(.25, .55) }); } }
+        // чужой клинок из-за края сверху слева: упёрся в круг и отлетел, до кубика не достал
+        const [hx, hy] = at1(IN, Math.max(0, dent)); if (t > HIT - 320 && t < HIT + 760) { // упёрся, продавил, и его отбросило обратно за край
+          const v = part(t, HIT - 320, HIT), z = part(t, HIT + 170, HIT + 760), dx = -.66, dy = -.75, far = Math.max(hx / .66, hy / .75) + L + 40, d = z > 0 ? out(z, 1.5) * (L + 130) : far * (1 - v ** 1.4); at(g, hx + dx * d, hy + dy * d, Math.atan2(-dy, -dx) - out(z) * .9, 1, 1, () => { g.translate(-L, 0); sword(g, L, 6.4); }); }
+        if (!hit && t >= HIT) { hit = true; S.tray?.thud?.(.5, .4, .4); for (let i = 34; i--;) { const v = -2.42 + rnd(-1.3, 1.3), z = rnd(80, 420); S.spark(hx, hy, Math.cos(v) * z, Math.sin(v) * z, i % 3 ? 'steel' : 'force', { life: rnd(.25, .6), r: rnd(.7, 1.9) }); } }
         return undefined;
       });
     });
