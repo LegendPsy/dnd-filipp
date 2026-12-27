@@ -309,13 +309,15 @@
 /* главная: те же кнопки, что в приложении (buttons.js), во всю ширину столбца */
 html:root body :is(.home, .hm, .home-shelf) .go:is(.acc-go, .acc-copy, .acc-stop, .acc-pass, .acc-out, .acc-quit) { width: 100%; }
 .home-shelf-x { justify-self: end; }
-/* Строка версии и «Обновить» на главной (Алексей 2026-12-19): тихо, без мигания; кнопка от 44 точек */
-.home-fresh { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; margin-top: 4px; }
-.home-fresh-t { margin: 0; text-align: center; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
-.home-fresh[data-state="failed"] .home-fresh-t, .home-fresh[data-state="offline"] .home-fresh-t { color: var(--c-warn, rgb(var(--t-amber-80))); }
-.home-fresh-b.is-down { transform: scale(.96); transition: transform .06s ease-out; }
-.home-fresh-b { transition: transform .32s cubic-bezier(.34, 1.56, .64, 1); }
-.home-fresh-b:disabled { opacity: .45; }
+/* «Обновить» на главной (fresh-btn.js): две стрелки по кругу, крутятся, только пока идёт проверка */
+.fresh-b { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; color: rgba(var(--t-sand-96), .82); }
+.fresh-b svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 2px rgba(var(--g-black), .8)); }
+.fresh-b.is-spin svg { animation: fresh-turn .9s linear infinite; }
+.fresh-b.is-down { transform: scale(.92); transition: transform .06s ease-out; }
+@keyframes fresh-turn { to { transform: rotate(360deg); } }
+.fresh-t { margin: 0; text-align: center; font: 500 13px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink); }
+.fresh-t[hidden] { display: none; }
+.fresh-t:is([data-state="failed"], [data-state="offline"]) { color: var(--c-warn, rgb(var(--t-amber-80))); }
 .home-shelf { position: fixed; inset: 0; z-index: 30; }
 .home-shelf[hidden] { display: none; }
 .home-shelf-dim { position: absolute; inset: 0; background: rgba(var(--s-night-13b), .62); opacity: 0; transition: opacity .28s ease-out; }

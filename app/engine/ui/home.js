@@ -14,7 +14,7 @@ import { notHere } from '../store/mine.js';
 import { me } from '../store/account.js';
 import { mayPlay } from '../store/gate.js';
 import { classGlyph } from './class-signs.js';
-import { askFresh } from '../shell/fresh.js';
+import { freshBtn } from './fresh-btn.js';
 import { softBtn } from './buttons.js';
 import { partHead } from './heads.js';
 import { pickRow, workRow, facePic } from './rows.js';
@@ -51,7 +51,7 @@ export function mountHome(root, ctx) {
   const gone = !!ctx.code && !!kv && isGone(kv, ctx.code);
   if (gone) ctx = { ...ctx, note: 'Этого героя вы удалили. Вернуть его можно в «Настройках» (шестерёнка сверху), внизу, в «Удалённых».' };
   let may = mayPlay(kv), list = may ? menuHeroes(kv, ctx) : [], here = list[0]?.id || '';
-  const foot = freshPart(ctx.version);
+  const fresh = freshBtn();
   /** @type {ReturnType<typeof setShelf>} */ let shelf;
 
   return new Promise((onReady) => {
@@ -70,8 +70,8 @@ export function mountHome(root, ctx) {
       says.replaceChildren(...(ctx.route.party ? inviteWords(ctx.route.party, may) : []), ...(o.note ? [sayLine(o.note)] : []));
       shelf?.el.remove();
       shelf = setShelf(ctx, kv, { again: () => redo(true), onClosed: () => menu.sky?.pause(false) });
-      if (may) { shelf.body.append(foot); root.append(shelf.el); if (o.open) { menu.sky?.pause(true); shelf.open(false); } } else menu.low.append(foot);
-      if (kv) menu.acc.replaceChildren(accountPart({ kv, again: () => (ctx.held && mayPlay(kv) ? location.reload() : redo(shelf.el.classList.contains('is-open'))) }));
+      if (may) { shelf.body.append(versionLine(ctx.version)); root.append(shelf.el); if (o.open) { menu.sky?.pause(true); shelf.open(false); } }
+      menu.acc.replaceChildren(...(kv ? [accountPart({ kv, again: () => (ctx.held && mayPlay(kv) ? location.reload() : redo(shelf.el.classList.contains('is-open'))) })] : []), fresh.btn, fresh.say);
     };
     /** Вошли, пришли, пропали или вернулись герои: долина остаётся, меняется то, что вокруг. @param {boolean} open */
     const redo = (open) => {
@@ -121,33 +121,12 @@ const inviteWords = (code, may) => [
   ...(inBrowser() ? [sayLine('Пользуетесь приложением с экрана «Домой»? Откройте его там и впишите этот код на вкладке «Партия».')] : []),
 ];
 
-/**
- * Строка «какая версия» с кнопкой «Обновить» (Алексей 2026-12-19: часто открывалась старая).
- * Сама проверяет при показе главной; кнопка проверяет ещё раз и включает новую. Стоит внизу «Настроек», а пока не вошли, внизу меню.
- * @param {string} v какая сборка открыта
- */
-function freshPart(v) {
-  const row = document.createElement('div');
-  row.className = 'home-fresh';
-  const text = document.createElement('p');
-  text.className = 'home-fresh-t';
-  text.setAttribute('aria-live', 'polite');
-  const btn = softBtn('Обновить', () => run(), 'home-fresh-b');
-  btn.dataset.press = '';
+/** Какая сборка открыта: мелко, внизу «Настроек». Обновляет знак у входа (fresh-btn.js). @param {string} v */
+function versionLine(v) {
   const build = document.createElement('div');
   build.className = 'version';
   build.textContent = 'сборка ' + v;
-  row.append(text, btn, build);
-  /** @param {{ state: string, text: string }} s */
-  const show = (s) => {
-    row.dataset.state = s.state;
-    text.textContent = s.text;
-    btn.disabled = s.state === 'checking' || s.state === 'old';
-    btn.textContent = s.state === 'fresh' ? 'Проверить ещё раз' : 'Обновить';
-  };
-  const run = () => { askFresh(show).catch(() => show({ state: 'offline', text: 'Не вышло проверить. Нажмите «Обновить» ещё раз.' })); };
-  run();
-  return row;
+  return build;
 }
 
 /**
