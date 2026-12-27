@@ -22,6 +22,7 @@ import * as meta from './meta-mats.js';
 import * as spells4a from './spells4a-mats.js';
 import * as barbarian from './barbarian-mats.js';
 import * as paladin from './paladin-mats.js';
+import * as monk from './monk-mats.js';
 import * as fighter from './fighter-mats.js';
 import * as maneuvers from './maneuvers-mats.js';
 
@@ -50,6 +51,7 @@ export const PARTS = [
   spells4a,
   barbarian,
   paladin,
+  monk,
   fighter,
   maneuvers,
 ];
