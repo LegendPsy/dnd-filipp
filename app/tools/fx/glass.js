@@ -7,6 +7,8 @@ import { existsSync } from 'node:fs';
 const MATS = new URL('../../engine/ui/live/glass-mats.js', import.meta.url);
 /** @type {Set<string>} */
 const inCode = new Set(existsSync(MATS) ? Object.keys((await import(MATS.href)).MATS || {}) : []);
+/** Чей материал берёт плитка: у всех вливаний он один (matOf в glass-mats.js). @param {string} id */
+const matKey = (id) => (/^infuse-/.test(id) ? 'infuse-item' : id);
 /** Материалы одобрены, но ещё не в приложении (как wait.js). Влили — список видит их сам, отсюда убрать. */
 export const GLASS_WAIT = new Set(/** @type {string[]} */ ([]));
 
@@ -29,5 +31,5 @@ export function glassOf(a, spell = false) {
   if (!conc && !a.eff && !(spell && dur && dur !== 'inst')) return undefined;
   const end = conc ? 'conc' : dur === 'roll' ? 'roll' : /turn-end|(^|\s)1 round$/.test(dur) ? 'turn' : /\d (round|min|h|d)$/.test(dur) ? 'time' : dur === 'disp' ? 'stay' : 'when';
   const id = a.id.replace(/-(2022|2024)$/, '');
-  return { now: inCode.has(a.id) || inCode.has(id) ? 'own' : GLASS_WAIT.has(id) ? 'wait' : 'none', end };
+  return { now: inCode.has(a.id) || inCode.has(matKey(id)) ? 'own' : GLASS_WAIT.has(id) ? 'wait' : 'none', end };
 }

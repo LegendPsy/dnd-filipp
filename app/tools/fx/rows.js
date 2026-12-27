@@ -132,7 +132,7 @@ export function beatsOf(a, n, rules, spell = false) {
   if (a.multi) b.push(['roll', 'common']);
   if (rolls) b.push(['roll', a.atk || a.hit !== undefined ? rollNow(ids) : rollOr(a.dmg)]);
   if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
-  if (a.thp) b.push(['temp', tileNow(ids)]);
+  if (a.thp) b.push(['temp', tileNow(ids) === 'own' ? 'own' : rollNow(ids)]); // своя плитка или свой рисунок у кубиков
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);
   // то, что умение делает не сразу: ранит в конце хода, лечит каждый ход, прибавляет хиты, пока держится
   if (list(a.later?.dmg).length) b.push(['later', rollOr(a.later.dmg)]);
