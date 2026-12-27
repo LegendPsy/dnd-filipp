@@ -10,8 +10,7 @@
 //  спровоцированная жадность (держим) — из плитки поднялся огромный самоцвет. Соседи тянутся к нему, ползут рывками и отпихивают друг друга.
 //  разговор с растениями — вокруг плитки выросли цветы с лицами, повернулись к ней и болтают наперебой; один наклонился и шепчет, плитка
 //    подставила бок и кивает. Договорили и ушли в землю.
-//  рост растений — из-под каждой плитки разом полезла трава, листья и цветы, и весь лист зарос по пояс. Плитки в зарослях качаются. Потом
-//    всё ушло обратно в землю.
+//  рост растений — сценарий и сцена в redo2.js.
 //  призыв духа феи (держим) — вокруг плитки кольцом выскочили грибы, из света выпорхнула фея, облетела плитку и раскланялась. Наряд по нраву:
 //    яростная, весёлая или хитрая.
 //  призыв животных (держим) — из плитки вырывается стая зверей из света и несётся по щелям вокруг соседних; кого задели, тот подпрыгнул. Стая
@@ -30,11 +29,12 @@ import { foe, round } from '../holds/first.js';
 import { shot } from '../shot.js';
 import { limb } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { at, hash, leaf, meadow, pop, shroom, TAU } from './druid-draw.js';
+import { at, hash, leaf, pop, shroom, TAU } from './druid-draw.js';
 import { lightBeast, road, wisp } from './spells2a-draw.js';
 import { shaft } from './ranger-draw.js';
 import { cards, go, hump, near, pad, rest, tone } from './spells3a-kit.js';
 import { badEgg, chatFlower, envelope, fairy, feast, FEY, glassEye, jewel, meteor } from './spells3a-beings.js';
+import { plantGrowth } from './redo2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -128,31 +128,6 @@ export const speakWithPlants = timed((w) => {
       // слова цветка: пыльца из рта
       if (m > .45 && often(.24)) F.dot('d', f.x + lean * H, f.y - H, (me.x - f.x) * .5 + rnd(-30, 30), (me.y - f.y + H) * .7, { c: [['#fff6b0', '#ffe08a', '#d6dcff', '#ffc2b4'][f.kind], '#d9a23c'], r: rnd(1.2, 2.4) * k, life: rnd(.35, .6), drag: .6 }); }
    
-  } };
-});
-
-/** @type {Way} */
-export const plantGrowth = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, FULL = 760, OFF = 1420, END = 2060, R = Math.hypot(v.w, v.h), C = ['#2f6b2c', '#418a35', '#5aa842', '#79c454', '#255a30'];
-  // травинки и листья растут рядами: дальние ряды тоньше и темнее, ближние крупнее
-  const rows = Math.max(5, Math.round(v.h / (90 * k))), per = Math.round(15 * w.f), all = Array.from({ length: rows * per }, (_, i) => { const r = Math.floor(i / per), s = hash(i), x = v.l + (i % per + hash(i + 7)) / per * v.w, y = v.t + (r + 1) / rows * v.h + (hash(i + 11) - .3) * 22 * k, d = Math.hypot(x - me.x, y - me.y); return { i, x, y, s, d, h: (72 + 58 * hash(i + 3)) * k, bend: (hash(i + 9) - .5) * 1.1, kind: i % 9 === 4 ? 2 : i % 5 === 1 ? 1 : 0, at: 40 + d / R * 480 + s * 90, off: OFF + (1 - d / R) * 260 + s * 90 }; }).sort((a, b) => a.y - b.y);
-  // каждое растение нарисовано один раз на общем листке и дальше только гнётся и растёт: сотню живых контуров телефон не успевает
-  const Q = 1.4, field = pad(v.w, v.h, Q), TALL = 96 * k, DEEP = TALL + 26 * k, sheet = pad(760 * k, DEEP * 5, Q), album = /** @type {Map<string, {x: number, y: number, w: number}>} */ (new Map()); let free = 0, row = 0, drawn = -99;
-  const picture = (/** @type {typeof all[number]} */ a) => {
-    const turn = Math.round(a.bend * 1.8), key = `${a.kind}${a.kind === 2 ? a.i % 4 : a.i % 5}${turn}`, had = album.get(key); if (had) return had;
-    const WIDE = [40, 92, 62][a.kind] * k, d = sheet.g, sway = turn * .5, b = 6.6 * k, X = sway * TALL * .32, Y = -TALL; if (free + WIDE > 760 * k) { free = 0; row++; } const p = { x: free, y: row * DEEP, w: WIDE }; free += WIDE; album.set(key, p); d.setTransform(Q, 0, 0, Q, (p.x + WIDE / 2) * Q, (p.y + DEEP - 8 * k) * Q);
-    if (a.kind === 1) { d.strokeStyle = '#27512a'; d.lineWidth = 2.4 * k; d.lineCap = 'round'; d.beginPath(); d.moveTo(0, 0); d.quadraticCurveTo(0, Y * .5, X, Y * .8); d.stroke(); for (const [u, e] of [[.35, 1], [.55, -1], [.76, 1], [.8, -1]]) at(d, X * u * u, Y * .8 * u, e > 0 ? -.6 + sway * .4 : Math.PI + .6 + sway * .4, 1, 1, () => leaf(d, TALL * .4 * (1.15 - u * .5), C[(a.i + 2) % 5])); return p; }
-    d.beginPath(); d.moveTo(-b, 0); d.quadraticCurveTo(-b * .7, Y * .55, X, Y); d.quadraticCurveTo(b * .9, Y * .5, b, 0); d.closePath(); d.fillStyle = C[a.kind === 2 ? a.i % 4 : a.i % 5]; d.fill(); d.strokeStyle = 'rgba(16, 40, 22, .75)'; d.lineWidth = 1; d.stroke(); d.strokeStyle = 'rgba(200, 240, 140, .45)'; d.beginPath(); d.moveTo(-b * .1, 0); d.quadraticCurveTo(0, Y * .5, X, Y); d.stroke(); if (a.kind === 2) at(d, X, Y, sway * .6, 1, 1, () => meadow(d, 11 * k, a.i % 4, 1)); return p;
-  };
-  for (const a of all) picture(a); // весь листок сразу: дорисовывать его на ходу дорого
-  return { ms: END - 60, begin() { press(S, me.el, .6); for (const p of [me, ...cards(w)]) { const d = Math.hypot(p.x - me.x, p.y - me.y), T = 60 + d / R * 480, s = hash(p.x + p.y) * 9; go(w, p, T, END, (t) => { const z = both(part(t, T, T + 300)) * (1 - both(part(t, OFF + 100, END - 40))); return { y: -7 * k * hump(t, T, T + 320) + Math.sin(t / 210 + s) * 1.6 * z, r: (Math.sin(t / 240 + s) * 1.5 + (s % 2 - 1) * 1.6) * z }; }, 50); } }, step(t) {
-    if (t >= END) return; const f = field.g, due = t - drawn > 24; if (due) { drawn = t; f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, field.c.width, field.c.height); }
-    // заросли перерисовываются через кадр, на глаз это та же трава
-    if (due) for (const a of all) { const q = pop(part(t, a.at, a.at + 330)), z = q * (1 - inn(part(t, a.off, a.off + 300), 1.7)); if (z <= .02) continue; const m = z * a.h / TALL, p = picture(a);
-      f.setTransform(Q * m, 0, -Q * m * (.06 * Math.sin(t / 190 + a.x / 60) + .22 * (1 - q)), Q * m, (a.x - v.l) * Q, (a.y - v.t) * Q); f.drawImage(sheet.c, p.x * Q, p.y * Q, p.w * Q, DEEP * Q, -p.w / 2, 8 * k - DEEP, p.w, DEEP);
-      if (q > .02 && q < .4 && often(.12)) F.puff('dust', a.x, a.y, rnd(-40, 40), rnd(-50, 0), 4 * k, 11 * k, .35, { a: .6 }); }
-    g.drawImage(field.c, v.l, v.t, v.w, v.h);
-    if (t > FULL * .5 && t < OFF && often(.25 * w.f)) F.dot('d', v.l + rnd(0, v.w), v.t + rnd(.1, .9) * v.h, rnd(-20, 20), rnd(-46, -16), { c: ['#fbffc4', '#c8e07a'], r: rnd(1, 2) * k, life: rnd(.6, 1), drag: .3 });
   } };
 });
 
@@ -294,4 +269,4 @@ export const HOLDS = {
   'major-image': majorImage, clairvoyance, 'incite-greed': inciteGreed, 'summon-fey': summonFey, 'conjure-animals': conjureAnimals, 'stinking-cloud': stinkingCloud, 'wall-of-water': wallOfWater, 'wind-wall': windWall, 'hunger-of-hadar': hungerOfHadar, 'melfs-minute-meteors': minuteMeteors,
 };
 /** @type {Record<string, [Way, number]>} */
-export const WAYS = { sending: [sending, 2120], 'speak-with-plants': [speakWithPlants, 2240], 'plant-growth': [plantGrowth, 2160] };
+export const WAYS = { sending: [sending, 2120], 'speak-with-plants': [speakWithPlants, 2240], 'plant-growth': [plantGrowth, 3220] };

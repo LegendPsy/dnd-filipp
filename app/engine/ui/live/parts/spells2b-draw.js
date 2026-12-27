@@ -41,20 +41,6 @@ export function fireSword(g, L, b, t, q = 1) {
   g.beginPath(); g.roundRect(-b * 2.7, -b * .42, b * 2.7, b * .84, 2); ink(g, '#6b2f1c', 1.3); g.beginPath(); g.ellipse(0, 0, b * .42, b * 1.35, 0, 0, TAU); ink(g, '#f0a648', 1.4); g.beginPath(); g.arc(-b * 2.9, 0, b * .55, 0, TAU); ink(g, '#f0a648', 1.2);
 }
 
-/** Шар огня, который катится: пятна жара уходят за край и выходят с другого. spin — сколько прокатился, радиан; dx, dy — куда. @param {G} g @param {number} x @param {number} y @param {number} r @param {number} spin @param {number} dx @param {number} dy @param {number} t */
-export function fireBall(g, x, y, r, spin, dx, dy, t) {
-  const a = Math.atan2(dy + Math.hypot(dx, dy) * .45, dx); // пламя сбивает против хода, и само оно тянется вверх
-  g.save(); g.translate(x, y); g.lineJoin = 'round';
-  for (const [b, w, h, i] of [[-.7, .42, 1.35, 0], [.66, .46, 1.5, 1], [-.28, .56, 1.9, 3], [.2, .7, 2.2, 2]]) at(g, 0, 0, a - Math.PI / 2 + b, 1, 1, () => { g.translate(0, r * .35); flame(g, r * w, r * h, t + i * 170, WILD, Math.sin(t / 90 + i) * .2); });
-  g.beginPath(); g.arc(0, 0, r, 0, TAU); const l = g.createRadialGradient(-r * .25, -r * .3, r * .1, 0, 0, r); l.addColorStop(0, '#fff2bd'); l.addColorStop(.4, '#ffb23c'); l.addColorStop(.8, '#e2571c'); l.addColorStop(1, '#8f2410'); g.fillStyle = l; g.fill(); g.save(); g.clip();
-  g.rotate(a);
-  for (let i = 0; i < 9; i++) { // корка: тёмные острова едут по шару
-    const lat = (hash(i) - .5) * 1.9, lon = i * 2.4 + spin, z = Math.cos(lon) * Math.cos(lat); if (z < .05) continue;
-    const X = Math.sin(lon) * Math.cos(lat) * r, Y = Math.sin(lat) * r, s = r * mix(.16, .3, hash(i + 4)); g.beginPath(); for (let j = 0; j < 7; j++) { const b = j / 7 * TAU, q = s * mix(.7, 1.15, hash(i * 7 + j)); g.lineTo(X + Math.cos(b) * q * z, Y + Math.sin(b) * q); } g.closePath(); g.fillStyle = 'rgba(122, 30, 12, .82)'; g.fill(); g.strokeStyle = 'rgba(255, 224, 130, .85)'; g.lineWidth = r * .045; g.stroke();
-  }
-  g.restore(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.strokeStyle = 'rgba(82, 18, 10, .85)'; g.lineWidth = 1.5; g.stroke(); g.restore();
-}
-
 /** Лапа паука: бедро, колено над телом, стопа. @param {G} g @param {number} hx @param {number} hy @param {number} fx @param {number} fy @param {number} s @param {number} nx куда наружу @param {number} ny */
 export function spiderLeg(g, hx, hy, fx, fy, s, nx, ny) {
   const kx = mix(hx, fx, .46) + nx * s * .16, ky = mix(hy, fy, .46) + ny * s * .16 - s * .46;

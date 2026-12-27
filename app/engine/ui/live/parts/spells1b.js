@@ -11,7 +11,7 @@
 //  удар зефира (держим) — западный ветер обвивает плитку лентой, она крутится волчком и на остановке пускает три серпа воздуха; соседей кладёт, как траву.
 //    Сам удар: ветер с семенами одуванчика толкает плитку в спину, и она проносится по дуге мимо соседей и обратно.
 //  рывок (поспешное отступление) — плитка уже там, а позади застыли её отпечатки, один за другим; они догоняют её и влетают, щёлк, щёлк. Так же обратно.
-//  скольжение — ком жира шлёпается между соседями и растекается; те едут, перебирают боками, хлопаются плашмя, встают и опять падают. Жир стёк.
+//  скольжение, свадьба в «Церемонии» — нарисованы заново, сценарии в redo2.js.
 //  парящий диск — из-под плитки выплывает диск силы, подъезжает под соседнюю, поднимает её и с грузом ходит за нажатой хвостом, шаг в шаг.
 //    Отвёз обратно, поставил.
 //  приказ — изо рта плитки вылетают бронзовые буквы «ПАДАЙ», строятся над соседней и рушатся на неё; та падает плашмя и лежит, пока слово не рассыпалось.
@@ -50,10 +50,11 @@ import { pourNow } from '../glass.js';
 import { shot } from '../shot.js';
 import { often, plume, sole, timed, times } from './circle1-draw.js';
 import { at, beast, hash, leaf, pop } from './druid-draw.js';
+import { grease, WEDDING, wedding } from './redo2.js';
 import { sword } from './cantrips-draw.js';
 import { wolf } from './ranger-draw.js';
 import { candle } from './bard-draw.js';
-import { bell, bend, brazier, briar, bronze, dart, disk, flask, fluff, fury, gale, glass, lily, loaf, NATURE, NATURE_INK, quill, ring, rope, scroll, soft, spoon, stone, tag } from './spells1b-draw.js';
+import { bell, brazier, briar, bronze, dart, disk, flask, fluff, fury, gale, glass, lily, loaf, NATURE, NATURE_INK, quill, ring, rope, scroll, spoon, stone, tag } from './spells1b-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -279,36 +280,6 @@ export const instantDash = timed((w) => {
 // ── ЖИР, ДИСК, СЛОВО ──
 
 /** @type {Way} */
-export const grease = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, END = 2380, HIT = 520, near = some(w, 5).filter((p) => p.el !== me.el), mid = near.length ? near.reduce((a, p) => [a[0] + p.x / near.length, a[1] + p.y / near.length], [0, 0]) : [me.x, me.y - 90 * k], do1 = once();
-  const c = near.length ? [...near].sort((a, b) => Math.hypot(a.x - mid[0], a.y - mid[1]) - Math.hypot(b.x - mid[0], b.y - mid[1]))[0] : me, R = Math.min(180 * k, v.w * .5, v.h * .5), cx = clamp(c.x, v.l + R * .86, Math.max(v.l + R * .86, v.l + v.w - R * .86)), cy = clamp(c.y, v.t + R * .9, Math.max(v.t + R * .9, v.t + v.h - R * .9));
-  const all = cards(w).filter((p) => Math.hypot((p.x - cx), (p.y - cy) * 1.3) < R * .92).slice(0, 7);
-  /** Ноги едут: туда, сюда, всё шире; хлоп; встала; опять. @param {number} t @param {number} i @returns {Pose} */
-  const slip = (t, i) => {
-    const T = HIT + 60 + i * 55, s = i % 2 ? 1 : -1, FALL = T + 420, UP = FALL + 260, F2 = UP + 280, END2 = Math.min(END - 40, F2 + 420); if (t < T || t > END2) return {};
-    const a = part(t, T, FALL), b = part(t, UP, F2), z = Math.sin(a * 3.6 * Math.PI) * (.3 + a) * (1 - part(t, FALL, FALL + 40)) + Math.sin(b * 2.4 * Math.PI) * (.3 + b) * .8 * (1 - part(t, F2, F2 + 40)), flat = hold(t, FALL - 50, FALL + 10, FALL + 130, UP) + hold(t, F2 - 50, F2 + 10, F2 + 140, END2 - 20), jig = hump(t, FALL + 10, FALL + 110) + hump(t, F2 + 10, F2 + 110);
-    return { x: s * (17 * z + 9 * flat) * k, y: (11 * flat - 5 * jig) * k, r: s * (-9 * z + 5 * flat), sy: 1 - .3 * flat, sx: 1 + .07 * flat };
-  };
-  const rim = Array.from({ length: 30 }, (_, i) => 1 + .13 * Math.sin(i / 30 * TAU * 3 + 1) + .08 * Math.sin(i / 30 * TAU * 5 + 4) + .04 * Math.sin(i / 30 * TAU * 8)), spread = (/** @type {number} */ t) => pop(part(t, HIT, HIT + 420) * .8) / pop(.8) * (1 - .12 * inn(part(t, 1750, END)));
-  const pool = (/** @type {CanvasRenderingContext2D} */ z, /** @type {number} */ r, /** @type {number} */ dy) => soft(z, rim.map((q, i) => { const a = i / 30 * TAU; return [cx + Math.cos(a) * r * q, cy + dy + Math.sin(a) * r * q * .78]; }));
-  return { ms: END - 60, begin() {
-    go(w, me, 0, 460, (t) => ({ x: 0, y: 7 * hump(t, 0, 150) - 10 * hump(t, 130, 330), r: -5 * hump(t, 0, 160) + 6 * hump(t, 130, 330) }), 22);
-    all.forEach((p, i) => go(w, p, HIT + 60 + i * 55, END - 40, (t) => slip(t, i), 90));
-  }, step(t) {
-    if (t < HIT) { const q = part(t, 170, HIT), x = mix(me.x, cx, q), y = mix(me.t, cy, q) - Math.sin(q * Math.PI) * 90 * k, r = 19 * k; if (q > 0) at(g, x, y, t / 90, 1, 1, () => { soft(g, Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU, z = r * (1 + .2 * Math.sin(i * 2.3 + t / 60)); return [Math.cos(a) * z, Math.sin(a) * z]; })); const l = g.createRadialGradient(-r * .3, -r * .4, 1, 0, 0, r * 1.2); l.addColorStop(0, '#fff4c4'); l.addColorStop(.5, '#d8b95c'); l.addColorStop(1, '#7c6224'); g.fillStyle = l; g.fill(); g.strokeStyle = '#3a2c0e'; g.lineWidth = 1.6; g.stroke(); }); if (q > 0 && often(.3)) F.dot('d', x, y, rnd(-20, 20), rnd(0, 40), { c: ['#f6e29a', '#a98a3a'], r: rnd(1.6, 3) * k, fall: 500, life: .4 }); return; }
-    do1('hit', () => { shove(S, { x: cx, y: cy }, { push: 5, far: 120, list: rest(w, ...all) }); for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), z = rnd(80, 260); F.dot('d', cx, cy, Math.cos(a) * z, Math.sin(a) * z * .7 - 60, { c: ['#fff0b4', '#b3923c'], r: rnd(1.8, 4) * k, fall: 520, life: rnd(.3, .6) }); } });
-    const r = R * spread(t), al = 1 - part(t, 1950, END - 30); if (al <= 0) return;
-    // лужа под плитками: толща темнее, по верху ходит свет; уходя, рвётся на пятна
-    under(w, lo, (p) => { const i = all.indexOf(p); return i < 0 ? null : slip(t, i); }, () => { lo.globalAlpha = al; pool(lo, r, 4 * k); lo.fillStyle = 'rgba(44, 32, 8, .9)'; lo.fill(); pool(lo, r * .985, 0); const l = lo.createRadialGradient(cx - r * .3, cy - r * .4, r * .1, cx, cy, r * 1.15); l.addColorStop(0, 'rgba(224, 194, 104, .86)'); l.addColorStop(.55, 'rgba(170, 134, 52, .86)'); l.addColorStop(1, 'rgba(98, 74, 24, .94)'); lo.fillStyle = l; lo.fill(); lo.save(); lo.clip();
-      // блики короткие и кривые: свет ползёт по плёнке
-      lo.lineCap = 'round'; for (let i = 0; i < 13; i++) { const a = hash(i * 5) * TAU, z = r * (.2 + .7 * hash(i * 3 + 2)), x = cx + Math.cos(a) * z + Math.sin(t / 260 + i) * 9 * k, y = cy + Math.sin(a) * z * .78, L = r * (.12 + .2 * hash(i + 8)); lo.beginPath(); lo.moveTo(x - L, y + Math.sin(t / 150 + i) * 3 * k); lo.quadraticCurveTo(x, y - 9 * k - Math.sin(t / 190 + i * 2) * 4 * k, x + L, y + Math.cos(t / 170 + i) * 3 * k); lo.strokeStyle = i % 3 ? 'rgba(255, 230, 160, .38)' : 'rgba(255, 252, 228, .85)'; lo.lineWidth = (i % 3 ? 7 : 2.6) * k; lo.stroke(); }
-      for (let i = 0; i < 9; i++) { const a = hash(i) * TAU, z = r * (.25 + .6 * hash(i + 20)), x = cx + Math.cos(a) * z, y = cy + Math.sin(a) * z * .75, b = (3 + 6 * hash(i + 3)) * k * (1 + .12 * Math.sin(t / 120 + i)); lo.beginPath(); lo.arc(x, y, b, 0, TAU); lo.fillStyle = 'rgba(255, 238, 170, .22)'; lo.fill(); lo.lineWidth = 1.3; lo.strokeStyle = 'rgba(255, 246, 206, .8)'; lo.stroke(); lo.beginPath(); lo.arc(x - b * .35, y - b * .35, b * .22, 0, TAU); lo.fillStyle = '#fffbe6'; lo.fill(); }
-      lo.restore(); pool(lo, r * .985, 0); lo.strokeStyle = '#fff3c2'; lo.lineWidth = 2; lo.stroke(); lo.globalAlpha = 1; });
-    all.forEach((p, i) => { const T = HIT + 60 + i * 55 + 420, T2 = T + 540; for (const z of [T, T2]) if (t >= z) do1(i + '.' + z, () => { for (let j = 0; j < 9; j++) F.dot('d', p.x + rnd(-.5, .5) * p.w, p.t + p.h * .9, rnd(-170, 170), rnd(-190, -60), { c: ['#fff0b4', '#b3923c'], r: rnd(1.4, 3.2) * k, fall: 620, life: rnd(.25, .5) }); }); });
-  } };
-});
-
-/** @type {Way} */
 export const floatingDisk = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, p = other(w, 150), solo = p.el === me.el, END = 2460, r = Math.min(p.w * .54, 100 * k), OUT = 380, UNDER = 640, UP = 860, BACK = 1840, DOWN = 2080, do1 = once(), s = me.x < v.l + v.w / 2 ? 1 : -1;
   const walkR = Math.min(46 * k, v.w * .1), walk = (/** @type {number} */ t) => { const q = both(part(t, UP - 60, BACK)), a = q * TAU; return [s * (1 - Math.cos(a)) * walkR * .8, -Math.sin(a) * walkR * .7]; };
@@ -481,17 +452,6 @@ const RITES = {
       at(g, x, y, Math.PI / 2 - side * .62, 1, 1, () => { g.translate(-L * .9, 0); sword(g, L, 6.5 * k); }); T.forEach((z, i) => { if (t >= z) do1(i, () => { for (let j = 0; j < 14; j++) F.spark(pt(i)[0], pt(i)[1], rnd(-150, 150), rnd(-170, -20), 'gold', { fall: 280, life: rnd(.25, .5) }); }); });
     } };
   },
-  // свадьба: две плитки рядом, лента обвила обеих, кольца сцепились
-  wedding: (w, { do1 }) => {
-    const { S, F, hi: g, me, k, view: v } = w, p = other(w, me.h * 1.1), solo = p.el === me.el, mx = (me.x + p.x) / 2, my = (me.y + p.y) / 2, row = Math.abs(me.y - p.y) < me.h * .5, near = (/** @type {Tile} */ q) => { const s = row ? Math.sign(q.x - mx) * (q.w / 2 + 2) : 0, u = row ? 0 : Math.sign(q.y - my) * (q.h / 2 + 2); return { x: mx + s - q.x, y: my + u - q.y }; }, A = near(me), B = near(p), box = { l: mx - (row ? me.w : me.w / 2), r: mx + (row ? me.w : me.w / 2), t: my - (row ? me.h / 2 : me.h), b: my + (row ? me.h / 2 : me.h) };
-    const both1 = (/** @type {number} */ t, /** @type {{x: number, y: number}} */ d) => { const q = hold(t, 480, 760, 1740, 1980), s = Math.sin((t - 1300) / 90) * hold(t, 1300, 1400, 1650, 1740); return { x: solo ? 0 : d.x * q, y: solo ? 0 : d.y * q, r: s * 1.5 }; };
-    const pal = Array.from({ length: 22 }, (_, i) => ({ x: rnd(v.l, v.l + v.w), T: rnd(900, 1300), a: rnd(0, 6), v: rnd(.7, 1.2), i }));
-    return { move: (t) => both1(t, A), other: solo ? undefined : (t) => both1(t, B), step(t, o) {
-      const q = both(part(t, 740, 1120)), al = 1 - o; if (q > 0 && al > 0) { g.globalAlpha = al; const pts = /** @type {P[]} */ ([]), n = 46, y0 = (box.t + box.b) / 2; for (let i = 0; i <= n * q; i++) { const u = i / n; pts.push([mix(box.l - 14 * k, box.r + 14 * k, u), y0 + Math.sin(u * TAU * 1.5 + .4) * (box.b - box.t) * .33 + Math.sin(u * 20 + t / 70) * 1.6 * k]); } coat(g, () => bend(g, pts), [[14 * k, 'rgba(64, 12, 34, .85)'], [11 * k, '#e85d86'], [4 * k, '#ffd3df', -1.5 * k]]); g.globalAlpha = 1; }
-      const r = part(t, 1080, 1300), rr = 13 * k; if (r > 0 && al > 0) { g.globalAlpha = al; for (const s of [-1, 1]) at(g, mx + s * mix(90 * k, rr * .62, both(r)), my - Math.sin(r * Math.PI) * 40 * k, 0, 1, 1, () => ring(g, rr, s * (.4 + (1 - r) * 4))); g.globalAlpha = 1; } if (t >= 1300) do1('r', () => { shove(S, { x: mx, y: my }, { push: 6, far: 170, list: rest(w, p) }); for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), z = rnd(60, 240); F.spark(mx, my, Math.cos(a) * z, Math.sin(a) * z, 'gold', { r: rnd(.8, 1.7), fall: 120, life: rnd(.3, .6) }); } });
-      for (const f of pal) { const u = part(t, f.T, f.T + 1000 / f.v * .9); if (u <= 0 || u >= 1) continue; g.globalAlpha = (1 - inn(u, 4)) * al; at(g, f.x + Math.sin(u * 8 + f.a) * 18 * k, mix(v.t - 10, v.t + v.h * .8, u * f.v), u * 6 + f.a, 1, Math.abs(Math.cos(u * 9 + f.a)) * .7 + .3, () => { soft(g, [[0, -7 * k], [6 * k, -2 * k], [3 * k, 6 * k], [-3 * k, 6 * k], [-6 * k, -2 * k]]); g.fillStyle = f.i % 2 ? '#fff4f6' : '#ffc2d2'; g.fill(); g.strokeStyle = 'rgba(120, 50, 74, .7)'; g.lineWidth = 1; g.stroke(); }); g.globalAlpha = 1; }
-    } };
-  },
   // искупление: на спине камень; треснул, раскололся, плитка распрямилась
   atonement: (w, { do1 }) => {
     const { S, F, hi: g, me, k } = w, CR = 980, FALL = 1360, r = Math.min(34 * k, me.h * .7), y = me.t - r * .5;
@@ -520,9 +480,9 @@ const RITES = {
 };
 /** @type {Way} */
 export const ceremony = timed((w) => {
-  const { me, hi: g, k } = w, END = 2140, up = above(w, me, 80 * k), H = { do1: once(), base: up ? me.t + 3 : me.t + me.h * .92 }, p = other(w, me.h * 1.1), rite = (RITES[w.opts?.way] || RITES.dedication)(w, H);
-  return { ms: END - 60, begin() { go(w, me, 420, END - 60, rite.move, 60); if (rite.other && p.el !== me.el) go(w, p, 420, END - 60, rite.other, 60); }, step(t) {
-    const q = both(part(t, 40, 460)), a = 1 - part(t, END - 420, END - 60); if (w.opts?.way !== 'wedding') silver(w, g, me, q, a); if (t < 460) { const [x, y] = round(me, q, 5 * k); for (let i = times(2.4); i > 0; i--) w.F.dot('s', x + rnd(-6, 6), y - rnd(20, 44) * k, rnd(-10, 10), rnd(120, 220), { ramp: SILVER, r: rnd(.6, 1.3), life: rnd(.12, .22), len: .02 }); }
+  const { me, hi: g, k } = w, WED = w.opts?.way === 'wedding', END = WED ? WEDDING : 2140, up = above(w, me, 80 * k), H = { do1: once(), base: up ? me.t + 3 : me.t + me.h * .92 }, p = other(w, me.h * 1.1), rite = WED ? wedding(w) : (RITES[w.opts?.way] || RITES.dedication)(w, H);
+  return { ms: END - 60, end: END + 40, begin() { go(w, me, 420, END - 60, rite.move, 60); if (rite.other && p.el !== me.el) go(w, p, 420, END - 60, rite.other, 60); }, step(t) {
+    const q = both(part(t, 40, 460)), a = 1 - part(t, END - 420, END - 60); if (!WED) silver(w, g, me, q, a); if (t < 460) { const [x, y] = round(me, q, 5 * k); for (let i = times(2.4); i > 0; i--) w.F.dot('s', x + rnd(-6, 6), y - rnd(20, 44) * k, rnd(-10, 10), rnd(120, 220), { ramp: SILVER, r: rnd(.6, 1.3), life: rnd(.12, .22), len: .02 }); }
     rite.step(t, part(t, END - 400, END - 80));
   } };
 });
@@ -669,6 +629,6 @@ export const alarm = timed((w) => {
 export const HOLDS = { 'hail-of-thorns': thornArrow, 'zephyr-strike': zephyr, 'detect-evil-and-good': detectEvil, 'wrathful-smite': wrath, 'thunderous-smite': thunderIn, 'detect-poison-and-disease': detectPoison, 'beast-bond': beastBond };
 /** Дело → своя сцена и её время. @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'purify-food-and-drink': [purify, 1940], identify: [identify, 1960], 'find-familiar': [familiar, 2560], 'zephyr-strike-hit': [zephyrStep, 1340], 'expeditious-retreat-dash': [instantDash, 1290], grease: [grease, 2380], 'tensers-floating-disk': [floatingDisk, 2460],
-  command: [command, 1760], 'jims-magic-missile': [jims, 1980], ceremony: [ceremony, 2140], 'gift-of-alacrity': [alacrity, 1720], 'magnify-gravity': [gravity, 2040], 'distort-value': [price, 2140], 'illusory-script': [script, 3040], snare: [snare, 2520], alarm: [alarm, 2320],
+  'purify-food-and-drink': [purify, 1940], identify: [identify, 1960], 'find-familiar': [familiar, 2560], 'zephyr-strike-hit': [zephyrStep, 1340], 'expeditious-retreat-dash': [instantDash, 1290], grease: [grease, 3060], 'tensers-floating-disk': [floatingDisk, 2460],
+  command: [command, 1760], 'jims-magic-missile': [jims, 1980], ceremony: [ceremony, 3240], 'gift-of-alacrity': [alacrity, 1720], 'magnify-gravity': [gravity, 2040], 'distort-value': [price, 2140], 'illusory-script': [script, 3040], snare: [snare, 2520], alarm: [alarm, 2320],
 };

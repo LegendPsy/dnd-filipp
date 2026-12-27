@@ -10,8 +10,8 @@
 //    дальних плиток удирают тени.
 //  рассвет (держим) — ночь; от нижнего края сквозь щели поднимаются полосы зари, в лист бьёт столб солнца, длинные тени сгорают с конца.
 //  водоворот (держим) — щели заливает вода и закручивает лист: плитки несёт по кругу к воронке, они качаются, брызги с кромок.
-//  превращение камня. В грязь: щели раскисли, плитки тонут и кренятся, пузыри лопаются. Потолок: каменный край сверху размяк, провис, и
-//    комья шлёпаются на плитки и стекают. В камень: по жидкой грязи от плитки идёт серая волна, соседей хватает как стояли, камень лопнул.
+//  превращение камня. В грязь: щели раскисли, плитки тонут и кренятся, пузыри лопаются. Потолок: redo2.js.
+//    В камень: по жидкой грязи от плитки идёт серая волна, соседей хватает как стояли, камень лопнул.
 //  проход — в соседней плитке стена уходит вглубь рамками, в конце свет; туда убегает человечек. Арка закрылась, стена пожевала и
 //    выплюнула забытый сапог.
 //  создание штурвала звёздного корабля — над простым стулом переломился хрустальный жезл, стул стал троном с крыльями, в щелях понеслись звёзды, и
@@ -57,7 +57,7 @@ export const HOLDS = {
 };
 /** @type {Record<string, [import('../ways.js').Way, number]>} */
 export const WAYS = {
-  hallow: [hallow, 2700], 'transmute-rock': [transmuteRock, 2380], passwall: [passwall, 2440], 'create-spelljamming-helm': [spelljammingHelm, 2740], 'raise-dead': [raiseDead, 2940], reincarnate: [reincarnate, 3020],
+  hallow: [hallow, 2700], 'transmute-rock': [transmuteRock, 3200], passwall: [passwall, 2440], 'create-spelljamming-helm': [spelljammingHelm, 2740], 'raise-dead': [raiseDead, 2940], reincarnate: [reincarnate, 3020],
   'legend-lore': [legendLore, 2860], 'contact-other-plane': [contactPlane, 2720], 'contact-other-plane-mad': [contactMad, 2060], contagion: [contagion, 2560], 'rarys-telepathic-bond': [telepathicBond, 2700], commune: [commune, 2760],
   'temporal-shunt': [temporalShunt, 2440],
 };

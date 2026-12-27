@@ -21,7 +21,7 @@
 //    дельфин, кого позвали, и уходит во вкладку «Призванные».
 //  умиротворение — над соседними плитками красные каракули злости, плитки трясёт; каждую каракулю нажатая тянет за кончик, как
 //    нитку, та распускается, голубеет, и плитка затихает.
-//  пылающий шар — из плитки выкатывается огненный шар, катится по листу, таранит соседнюю и откатывается; за ним тлеет светлый след.
+//  пылающий шар — сценарий и сцена в redo2.js.
 //  земляная хватка — после броска: из-под соседней плитки лезет земляная рука, пальцы загибаются через край, сжали раз, другой,
 //    и рука осыпалась комьями.
 
@@ -33,7 +33,8 @@ import { often, sole, timed, times } from './circle1-draw.js';
 import { at, hash, meadow, pop, sprout } from './druid-draw.js';
 import { dolphin, eagle, shaft, trap, wolf } from './ranger-draw.js';
 import { sheet } from './surge-draw.js';
-import { acorn, bow, chime, clay, clayFinger, CLAY, clod, dowser, fang, fir, fireBall, ghostly, ratRun, rift, run, sprite, stay } from './spells2b-draw.js';
+import { acorn, bow, chime, clay, clayFinger, CLAY, clod, dowser, fang, fir, ghostly, ratRun, rift, run, sprite, stay } from './spells2b-draw.js';
+import { flamingSphere } from './redo2.js';
 import * as self from './spells2b-self.js';
 import { lift, pose, rest, ride, sink } from './spells2b-self.js';
 
@@ -270,24 +271,6 @@ export const calm = timed((w) => {
         if (q >= 1 && !n.off) { n.off = true; press(S, me.el, .2); for (let j = 0; j < 6; j++) F.spark(n.p.x + rnd(-.4, .4) * n.p.w, n.p.y, rnd(-20, 20), rnd(-40, -10), 'ice', { life: .5, fall: -10 }); }
       }
     }
-  } };
-});
-
-/** @type {Scene} */
-export const flamingSphere = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, p = foe(w, 150), R = Math.min(27 * k, 46), OUT = 220, HIT = 610, BACK = 1130, ms = 1150, dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy) || 1, solo = p.el === me.el, ux = solo ? 0 : dx / d, uy = solo ? -1 : dy / d, stop = solo ? 80 * k : Math.max(20, d - (Math.abs(ux) * p.w + Math.abs(uy) * p.h) * .5 - R * .8), sx = clamp(me.x + ux * stop, v.l + R, v.l + v.w - R) - me.x, sy = clamp(me.y + uy * stop, v.t + R, v.t + v.h - R) - me.y, bx = me.x + sx * .42 - uy * 34 * k, by = me.y + sy * .42 + ux * 34 * k;
-  /** Где шар. @param {number} t @returns {P} */
-  const pos = (t) => { if (t < HIT) { const q = inn(part(t, OUT, HIT), 1.7); return [me.x + sx * q, me.y + sy * q]; } const q = both(part(t, HIT + 40, BACK)); return bow([me.x + sx, me.y + sy], [mix(me.x + sx, bx, .5) - uy * 40 * k, mix(me.y + sy, by, .5) + ux * 40 * k], [bx, by], q); };
-  const trail = /** @type {{x: number, y: number, t: number}[]} */ ([]);
-  let hit = false, spin = 0, last = pos(0);
-  return { ms, begin() { ride(w, me.el, 0, OUT + 120, (t) => ({ transform: `scale(${(1 + .05 * Math.sin(part(t, 0, OUT + 120) * Math.PI)).toFixed(3)})` }), 10); }, step(t, o) {
-    const [x, y] = pos(t), vx = x - last[0], vy = y - last[1], run1 = Math.hypot(vx, vy); spin += run1 / R; last = [x, y]; if (run1 > .5 && (!trail.length || Math.hypot(x - trail[trail.length - 1].x, y - trail[trail.length - 1].y) > 8)) trail.push({ x, y, t });
-    // след: светлые угли, остывают
-    for (const [i, m] of trail.entries()) { const a = 1 - part(t, m.t + 60, m.t + 560); if (a <= 0) continue; lo.fillStyle = `rgba(255, ${Math.round(mix(120, 206, a))}, ${Math.round(mix(50, 130, a))}, ${.7 * a})`; for (let j = 0; j < 3; j++) { lo.beginPath(); lo.arc(m.x + (hash(i * 3 + j) - .5) * R * 1.3, m.y + (hash(i * 5 + j) - .5) * R * 1.3, mix(1.2, 3.4, hash(i + j * 7)) * k * a, 0, TAU); lo.fill(); } }
-    const come = pop(part(t, 40, OUT + 40)), [X, Y, z, e] = sink(w, o, x, y); if (come <= 0 || e >= 1) return; const sq = t >= HIT ? Math.sin(part(t, HIT, HIT + 110) * Math.PI) * .26 : 0, still = run1 < .4;
-    g.save(); g.translate(X, Y); g.rotate(Math.atan2(uy, ux)); g.scale(1 - sq, 1 + sq * .7); g.rotate(-Math.atan2(uy, ux)); fireBall(g, 0, 0, R * come * z, spin, still ? 0 : vx, still ? 1 : vy, t); g.restore();
-    if (often(1.3) && o < 0) F.spark(x + rnd(-1, 1) * R, y + rnd(-1, 1) * R, -vx * 14 + rnd(-30, 30), -vy * 14 + rnd(-80, -10), 'fire', { life: rnd(.25, .5), fall: -20 });
-    if (!hit && t >= HIT) { hit = true; if (!solo) { S.move(p.el, [{ transform: 'none' }, { transform: `translate(${(ux * 17).toFixed(1)}px, ${(uy * 15).toFixed(1)}px) rotate(${ux > 0 ? 4 : -4}deg)`, offset: .22 }, { transform: `translate(${(-ux * 4).toFixed(1)}px, ${(-uy * 4).toFixed(1)}px)`, offset: .6 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' }); shove(S, p, { push: 9, far: 120, list: rest(w, p) }); } const X1 = x + ux * R, Y1 = y + uy * R; for (let i = 0; i < 30; i++) { const a = Math.atan2(-uy, -ux) + rnd(-1.5, 1.5), q = rnd(70, 330); F.spark(X1, Y1, Math.cos(a) * q, Math.sin(a) * q, 'fire', { life: rnd(.25, .6) }); } for (let i = 0; i < 12; i++) F.puff('fire', X1, Y1, rnd(-110, 110), rnd(-120, 40), 6 * k, rnd(14, 24) * k, rnd(.25, .45), { add: true }); }
   } };
 });
 
