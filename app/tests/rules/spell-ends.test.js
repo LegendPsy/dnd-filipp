@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { mayBeSelf } from '../../engine/core/actions.js';
+import { rollActs } from '../../engine/core/gather.js';
 import { allSpellsSorcerer } from './meta-helpers.js';
 import { hero as anyHero, rules as kitRules } from './final-kit.js';
 
@@ -122,6 +123,13 @@ test('Искусная острота: преимущество себе лис�
   assert.equal(mine.log.at(-1).adv, 1);
   assert.ok(!on(mine, 'silvery-barbs'));
   assert.ok(!on(go(h, cast('silvery-barbs', 1, { self: false })), 'silvery-barbs'));
+});
+
+test('Реакция на чужое событие перед своим броском не предлагается (Искусная острота)', () => {
+  const h = go(hero, ...FIGHT);
+  const ids = rollActs(rules, derive(h, rules), h).map((x) => x.spell);
+  assert.ok(/** @type {any[]} */ (/** @type {any} */ (derive(h, rules)).spells).some((x) => x.id === 'silvery-barbs'), 'у героя она есть');
+  assert.ok(!ids.includes('silvery-barbs'));
 });
 
 test('Духовные стражи замедляют врагов, а не самого жреца', () => {

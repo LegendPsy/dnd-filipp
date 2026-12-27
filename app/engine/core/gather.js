@@ -325,6 +325,8 @@ export function rollActs(rules, sheet, hero) {
     if (!rec || !helpsOwnRoll(ownEff(rec))) continue;
     // «только на других» (Охраняющая связь: +1 к спасброскам получает тот, кого связали, а не заклинатель) — своему броску не помогает
     if (rec.tgt?.self === false) continue;
+    // реакция на своё событие (Искусная острота: чужой бросок удался) перед своим броском не накладывается: её предложит само событие
+    if (rec.time === 'reaction' && rec.when && !/** @type {string[]} */ ([]).concat(rec.when).some((w) => ROLL_WHEN.includes(w))) continue;
     seen.add(sp.id);
     // чем накладывается — из общего списка способов ядра (castWays), как на «Бое» и в правой шторке
     const way = selfWay(castWays(sheet, rules, rec.id));
@@ -339,7 +341,7 @@ export function rollActs(rules, sheet, hero) {
     if (a.left === 'roll' || out.some((x) => x.id === a.id || x.spell === a.id)) continue;
     const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? rules.spells?.get?.(a.spell || a.id) : undefined;
     const r = spell ? undefined : rules.acts?.get?.(a.id);
-    const eff = spell ? spell.eff : r?.a?.eff;
+    const eff = spell ? ownEff(spell) : r?.a?.eff;
     if (!helpsOwnRoll(eff)) continue;
     const n = spell?.n || (r?.owner?.kind === 'item' ? rules.items?.get?.(r.owner.id)?.n : r?.a?.n) || a.id;
     out.push({ id: a.id, n, kind: spell ? 'spell' : 'act', spell: spell?.id, when: 'к броску', now: true, item: r?.owner?.kind === 'item', on: true });
