@@ -78,16 +78,17 @@ function twenty(S, d) {
 }
 function one(S, d) {
     S.when(40, () => {
-        var _a, _b;
+        var _a, _b, _c, _d;
         if (d.die.state === 'rest')
             (_b = (_a = S.tray) === null || _a === void 0 ? void 0 : _a.bump) === null || _b === void 0 ? void 0 : _b.call(_a, d.die, { h: 2, turn: -.24, dur: .34, dx: -3 });
         S.run((t) => { var _a, _b, _c, _d; if (t > 900 || d.die.state === 'out') {
             (_b = (_a = S.tray) === null || _a === void 0 ? void 0 : _a.skin) === null || _b === void 0 ? void 0 : _b.call(_a, d.die, null);
             return false;
         } const q = Math.min(1, t / 60) * (1 - part(t, 480, 900)); (_d = (_c = S.tray) === null || _c === void 0 ? void 0 : _c.skin) === null || _d === void 0 ? void 0 : _d.call(_c, d.die, { a: [.3, .24, .24], b: [.55, .12, .08], p: 1, k: .55 * q, g: .5 * q }); return undefined; });
+        const bits = ((_d = (_c = S.tray) === null || _c === void 0 ? void 0 : _c.crumb) === null || _d === void 0 ? void 0 : _d.call(_c)) || ['#c9b4dc', '#6d5a86', ''];
         for (let i = 13; i--;) {
             const v = fan({ x: 0, y: 1 }, 2.2, 30, 170);
-            S.shard(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(0, d.r) * .7, v.x, v.y, rnd(1.6, 4), ['#c9b4dc', '#6d5a86', ''], { vz: rnd(60, 240) });
+            S.shard(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(0, d.r) * .7, v.x, v.y, rnd(1.6, 4), bits, { vz: rnd(60, 240) });
         }
         for (let i = 8; i--;)
             S.puff('dust', d.x + rnd(-d.r, d.r), d.y + d.r * .8, rnd(-90, 90), rnd(-20, 40), 7, rnd(18, 28), rnd(.4, .7), { lo: true, a: .7 });

@@ -18,6 +18,7 @@ import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { stepRow } from '../fields.js';
+import { gmFoot } from '../gm.js';
 
 /**
  * Окно «Заклинания»: сложность и атака заклинанием одного класса, из чего сложены. Открывает
@@ -248,7 +249,7 @@ export const SENSE_TEXT = /** @type {Record<string, string>} */ ({
 });
 
 /** Категории владений словами. */
-export const PROF_CAT = /** @type {Record<string, string>} */ ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
+export const PROF_CAT = Object.assign(/** @type {Record<string, string>} */ (Object.create(null)), { light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
 
 /**
  * Владения по группам: инструменты, оружие, доспехи (имена словами) и что значит владеть. Один список на оба вида вкладки.
@@ -293,6 +294,8 @@ export function profsSheet(ctx, kind) {
     body: (x) => {
       if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
       else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+      const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
+      if (gm) x.append(gm);
     },
   });
 }
