@@ -13,12 +13,12 @@ import { diceWay, setDiceWay } from './dice-way.js';
 import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
-export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
+import { shareLink, copyCode } from './hero-link.js';
 export function saveWords(st, phone = true) {
     if (!phone)
         return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
     if (st === 'same')
-        return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
+        return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
     if (st === 'waiting')
         return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
     if (st === 'refused')
@@ -144,44 +144,9 @@ function heroPage(ctx) {
 function movePart(box, save) {
     const tell = (t) => box.append(el('p', 'set-say', t));
     box.append(partHead('На другой телефон', { s: true }));
-    tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет.');
-    const link = save.link();
-    const share = softBtn('Отправить ссылку на героя', async () => {
-        var _a;
-        const nav = (globalThis.navigator);
-        if (nav === null || nav === void 0 ? void 0 : nav.share) {
-            try {
-                await nav.share({ title: 'Герой', url: link });
-                return;
-            }
-            catch (e) {
-                if (((_a = (e)) === null || _a === void 0 ? void 0 : _a.name) === 'AbortError')
-                    return;
-            }
-        }
-        const ok = await copy(link);
-        done(share, ok, 'Ссылка скопирована', 'Скопируйте ссылку ниже');
-        url.hidden = ok;
-    }, 'set-share');
-    const url = el('div', 'set-link', link);
-    url.hidden = true;
-    box.append(share, url);
+    tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет. Отправьте её себе, в заметки или сообщения: по ней герой вернётся и сюда, если пропадёт.');
+    box.append(...shareLink(save));
     tell('Или наберите этот код на главной другого телефона: «Открыть героя по ссылке или коду».');
-    const code = el('div', 'set-code', codeGroups(save.id));
-    code.setAttribute('aria-label', 'Код героя');
-    const cp = softBtn('Скопировать код', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'), 'set-copy');
-    box.append(code, cp);
+    box.append(...copyCode(save));
     tell('Играйте за раз с одного телефона. Меняли героя на двух сразу: останется тот, где играли, второй вариант сохранится на сервере, и его можно вернуть.');
-}
-async function copy(t) {
-    try {
-        await globalThis.navigator.clipboard.writeText(t);
-        return true;
-    }
-    catch (_a) {
-        return false;
-    }
-}
-function done(b, ok, yes, no) {
-    b.textContent = ok ? yes : no;
 }

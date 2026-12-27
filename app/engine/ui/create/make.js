@@ -6,7 +6,7 @@
 //     onMenu — кнопка «← В меню» на каждом шаге (черновик сохраняется перед выходом)
 //     saved  — {d, cur} из прошлого раза (черновик живёт на телефоне, перезагрузка ничего не теряет)
 //     onSave — вызывается после каждого ответа: {d, cur}
-//     onDone — готовая запись героя (problems пусто), её сохраняет store.createHero
+//     onDone — готовая запись героя (problems пусто), её сохраняет store.createHero; ответ строкой: не вышло, показать её
 
 import { skinClass } from '../skin.js';
 import * as D from '../../format/dict.js';
@@ -53,7 +53,7 @@ const bookName = (b) => (b && /** @type {Record<string, {n: string}>} */ (D.BOOK
 /**
  * @param {HTMLElement} root
  * @param {{ rules: any, quick?: any, saved?: {d: any, cur: string}|null, onSave?: (s: {d: any, cur: string}) => void, onMenu?: () => void,
- *           onDone: (hero: any) => void }} opts
+ *           onDone: (hero: any) => string | void }} opts
  */
 export function mountCreate(root, opts) {
   enablePress(document);
@@ -250,7 +250,9 @@ export function mountCreate(root, opts) {
   function finish() {
     const { hero, problems } = c.finish(d);
     if (problems.length || !hero) { draw(); return; }
-    opts.onDone(hero);
+    const no = opts.onDone(hero);
+    const todo = foot.querySelector('.mk-todo');
+    if (no && todo) todo.textContent = no;
   }
 
   // ——— вопрос ———
