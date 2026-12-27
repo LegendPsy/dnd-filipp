@@ -1402,7 +1402,11 @@ class Ctx {
         // выбор вида урона: подставляется каждый вид, который можно выбрать
         const lists = typeof from.dmg === 'string' ? this.expand(r, path, from.dmg) : [from.dmg];
         for (const l of lists) for (const d of Array.isArray(l) ? l : [l]) if (!vals.includes(d)) vals.push(d);
-      } else { r.add(path, `«${cid}» — подставлять можно только выбор с вариантами opts или вид урона`); return []; }
+      } else if (from.spells && !field) {
+        // выбранное заклинание (всплеск Искажённой метки: только к заклинанию самой метки): любое из круга выбора
+        const one = [...this.rules.spells.values()].find((/** @type {any} */ x) => (from.spells.lvl || [x.lvl]).includes(x.lvl));
+        if (one) vals.push(one.id); else return [];
+      } else { r.add(path, `«${cid}» — подставлять можно только выбор с вариантами opts, навык, заклинание или вид урона`); return []; }
       /** @type {any[]} */
       const next = [];
       for (const s of out) for (const val of vals) {
