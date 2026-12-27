@@ -636,6 +636,17 @@ export const HOUSE_RULES = {
   hp_avg: 'хиты при новом уровне только средние',
 };
 
+/** «Мастер разрешил» (build.gm): какие доспехи и какое оружие целиком. */
+export const GM_ARMOR = ['light', 'medium', 'heavy', 'shield'];
+export const GM_WEAPONS = ['simple', 'martial', 'firearm'];
+/** «Мастер разрешил»: числа листа, к которым мастер прибавляет; step — шаг кнопок, max — больше не бывает. @type {Record<string, {n: string, step: number, max: number}>} */
+export const GM_NUMS = {
+  'hp.max': { n: 'Хиты', step: 1, max: 300 },
+  ac: { n: 'Класс доспеха', step: 1, max: 20 },
+  init: { n: 'Инициатива', step: 1, max: 20 },
+  'speed.walk.add': { n: 'Скорость', step: 5, max: 120 },
+};
+
 /** Слова для vs:, target:, immune.<tag> и tags у записей. Новое слово добавлять строкой. @type {Record<string,string>} */
 export const TAGS = {
   charmed: 'очарование', frightened: 'испуг', poison: 'яд', disease: 'болезни', magic: 'магия', spell: 'заклинания',
@@ -992,6 +1003,10 @@ export const COMMANDS = {
   // флакон с полки ушёл к другу (выпьет он сам, ход героя не тратится); back — друг вернул
   'elixir.give': { n: 'отдать эликсир', f: { row: 'id', back: 'bool?' } },
   'house.set': { n: 'правило мастера', f: { opt: 'str?', rule: 'str?', on: 'bool' } },
+  // «Мастер разрешил» (core/gm.js): как мастер решил для этого героя. k — skill, save, armor, weapon, tool, lang: v 0 нет,
+  // 1 владеет, 2 компетентность; ab: v — какой должна стать характеристика; num (GM_NUMS): v — сколько прибавить
+  'gm.set': { n: 'решение мастера', f: { k: 'str', id: 'str', v: 'int' } },
+  'gm.reset': { n: 'вернуть всё по правилам', f: {} },
   // k — поле характера (ABOUT: traits, ideals, bonds, flaws), v — текст игрока; пустой текст стирает поле
   'who.about': { n: 'записать характер героя', f: { k: 'str', v: 'str' } },
   // имя и портрет после создания (проверка 2026-12-18): что передано, то меняется; portrait '' — убрать портрет

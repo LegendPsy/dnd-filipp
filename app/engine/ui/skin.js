@@ -16,7 +16,10 @@ import { warmPics } from '../body/gl/pics.js';
 export const SKINS = /** @type {const} */ (['cut']);
 
 /** Скины классов: имя = имя класса в ядре. */
-export const CLASS_SKINS = /** @type {const} */ (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer']);
+export const CLASS_SKINS = /** @type {const} */ (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer', 'carnival']);
+
+/** Виды, которые надеваются только целым комплектом (Алексей 2026-12-27: «карнавал надевается только комплектом целым сразу»). */
+export const WHOLE_SKINS = /** @type {readonly string[]} */ (['carnival']);
 
 /** Из чего складывается вид. Каждое имя облика принадлежит ровно одной части (держит skin-clean.test.js). */
 export const LOOK_PARTS = /** @type {const} */ (['shield', 'heart', 'tiles', 'sheet', 'metal', 'grain', 'sign', 'title', 'num', 'slot', 'main']);
@@ -32,8 +35,15 @@ const clean = (v) => (/** @type {readonly unknown[]} */ (CLASS_SKINS).includes(v
 /** Вид целиком из одного скина. @param {string} [name] @returns {Look} */
 export const wholeLook = (name = '') => /** @type {Look} */ (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(name)])));
 
-/** Вид из чего угодно: чего нет, то от «Огранки». @param {any} v @returns {Look} */
-export const cleanLook = (v) => /** @type {Look} */ (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(v?.[p])])));
+/**
+ * Вид из чего угодно: чего нет, то от «Огранки». Деталь вида, который надевается только целиком, среди чужих не остаётся.
+ * @param {any} v @returns {Look}
+ */
+export function cleanLook(v) {
+  const look = /** @type {Look} */ (Object.fromEntries(LOOK_PARTS.map((p) => [p, clean(v?.[p])])));
+  if (!wholeOf(look)) for (const p of LOOK_PARTS) if (WHOLE_SKINS.includes(look[p])) look[p] = SKINS[0];
+  return look;
+}
 
 /** Из одного ли скина весь вид: его имя, а если собран из разных — пусто. @param {Look} look */
 export const wholeOf = (look) => (LOOK_PARTS.every((p) => look[p] === look.shield) ? look.shield : '');
