@@ -1,6 +1,7 @@
 // ОБЩИЕ ПРИЁМЫ СЦЕН ИЗОБРЕТАТЕЛЯ (artificer.js, artificer-gifts.js): вещь встаёт из плитки, щелчок механизма, пар.
 import { inn, mix, out, part, rnd } from '../kit.js';
 import { fan, thump } from './fighter-kit.js';
+import { go as goReal, tone as toneReal } from './spells3a-kit.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -23,4 +24,24 @@ export const steam = (w, x, y, a, n, v = 120, r = 16) => { for (let i = n; i--;)
 export const buzz = (t, T, tau) => (t < T ? 0 : Math.sin(t * 1.9) * Math.exp(-(t - T) / tau));
 /** Все, на кого подействовало, устояли. @param {World} w */
 export const stood = (w) => { const l = w.opts?.saves; return Array.isArray(l) && l.length > 0 && l.every((/** @type {any} */ x) => x.ok); };
+
+// НЕ СПЕШИТЬ (Алексей 2026-12-27: «слишком быстро», «истерично», «не успеваю понять»). Сцена написана в своём времени, а идёт медленнее часов
+// и на главном почти замирает: глаз успевает увидеть, что случилось. Искры и пар при этом летят как в жизни.
+/** Время сцены у её мира, по нему же идут плитки: из сцены в часы и обратно. @type {WeakMap<World, {real: (t: number) => number, own: (r: number) => number}>} */
+const CLOCK = new WeakMap();
+/** Сколько мгновений сцены занимает остановка. */
+const LULL = 60;
+/** @typedef {(w: World) => import('../holds/world.js').Play} Way */
+/** Сцена со своей длиной для таблицы WAYS. @param {Way} make @param {number} ms сколько длится в своём времени @param {number} z во сколько раз медленнее @param {number} [at] где замереть @param {number} [stop] на сколько @returns {[Way, number]} */
+export function calm(make, ms, z, at = 0, stop = 0) {
+  const a = at * z, b = a + LULL * z + stop;
+  const real = (/** @type {number} */ t) => (!stop || t <= at ? t * z : t < at + LULL ? mix(a, b, (t - at) / LULL) : t * z + stop), own = (/** @type {number} */ r) => (!stop || r <= a ? r / z : r < b ? at + LULL * (r - a) / (b - a) : (r - stop) / z);
+  return [(w) => { CLOCK.set(w, { real, own }); const p = make(w); return { ...p, ms: real(p.ms), ...(p.step && { step: (/** @type {number} */ t, /** @type {any} */ o) => p.step?.(own(t), o) }) }; }, Math.round(real(ms))];
+}
+/** Когда по часам. @param {World} w @param {number} t */
+export const clock = (w, t) => CLOCK.get(w)?.real(t) ?? t;
+/** Плитка движется по формуле f, время сцены. Как go в spells3a-kit.js. @param {World} w @param {Tile} p @param {number} T0 @param {number} T1 @param {(t: number) => any} f @param {number} [n] */
+export const go = (w, p, T0, T1, f, n = 36) => { const c = CLOCK.get(w); goReal(w, p, clock(w, T0), clock(w, T1), (r) => f(c ? c.own(r) : r), Math.round(n * 1.4)); };
+/** Плитка меняет цвет. Как tone в spells3a-kit.js. @param {World} w @param {Tile} p @param {number} T0 @param {number} T1 @param {string} f @param {number} [a] @param {number} [b] */
+export const tone = (w, p, T0, T1, f, a, b) => toneReal(w, p, clock(w, T0), clock(w, T1), f, a, b);
 export { mix };

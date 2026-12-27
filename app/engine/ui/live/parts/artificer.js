@@ -27,19 +27,18 @@
 
 import { press } from '../kit.js';
 import { round as edge } from '../holds/first.js';
-import { sole, often, timed, times } from './circle1-draw.js';
-import { dust, go, hump, roomy, tone } from './spells3a-kit.js';
+import { often, timed, times } from './circle1-draw.js';
+import { dust, hump, roomy } from './spells3a-kit.js';
 import { jolt } from './fighter-draw.js';
 import { fan, hop01, over, thump } from './fighter-kit.js';
 import { at, both, bottle, BRASS, cable, clamp, COPPER, CURRENT, curve, driver, FILINGS, gear, ink, inn, IRON, maul, mix, out, part, piece, plug, poly, rivet, rnd, round, RUSTY, sheen, TAU, tongs, trumpet, tube, wrench } from './artificer-draw.js';
-import { buzz, click, inout, once, ratchet, rise, stand, steam } from './artificer-kit.js';
+import { buzz, calm, click, go, inout, once, ratchet, rise, stand, steam, tone } from './artificer-kit.js';
 import * as gifts from './artificer-gifts.js';
 
 /** @typedef {import('../ways.js').Way} Way */
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
 /** @typedef {[number, number]} P */
-void sole;
 
 // ── ЛЮБОЙ ИЗОБРЕТАТЕЛЬ ──
 
@@ -297,7 +296,7 @@ export const reviveCore = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'tinker-message': [recording, 1720], 'tinker-scent': [perfume, 1780], 'tinker-picture': [imprint, 1840], 'the-right-tool-for-the-job': [rightTool, 1880], 'soul-of-artifice': [borrowedGear, 1960],
-  'experimental-elixir': [alembic, 1960], 'defensive-field': [gyroField, 1600], 'steel-defender': [defender, 2620], 'steel-defender-revive': [reviveCore, 2580],
+  'tinker-message': calm(recording, 1720, 1.45, 1300, 250), 'tinker-scent': calm(perfume, 1780, 1.4, 1180, 350), 'tinker-picture': calm(imprint, 1840, 1.35, 1400, 500), 'the-right-tool-for-the-job': calm(rightTool, 1880, 1.4, 1285, 300), 'soul-of-artifice': calm(borrowedGear, 1960, 1.4, 1100, 300),
+  'experimental-elixir': calm(alembic, 1960, 1.35, 1490, 300), 'defensive-field': calm(gyroField, 1600, 1.65), 'steel-defender': calm(defender, 2620, 1.2, 1015, 200), 'steel-defender-revive': calm(reviveCore, 2580, 1.2, 1050, 200),
   ...gifts.WAYS,
 };

@@ -17,8 +17,8 @@
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, mid } from '../../roll-fx/forms.js';
 import { crack, jag, peal, volt } from '../../roll-fx/draw.js';
-import { at, bottle, BRASS, cable, cannon, clip, CURRENT, curve, emitter, gear, grindstone, ink, IRON, poly, ram, rivet, round, sheen, strut, TAU } from './artificer-draw.js';
-import { bump, burst, lies, rig } from './cleric-rolls.js';
+import { at, bottle, BRASS, cable, cannon, clip, CURRENT, curve, emitter, gear, grindstone, ink, IRON, poly, ram, rivet, round, strut, TAU } from './artificer-draw.js';
+import { bump, burst, lies, rig as rigAt } from './cleric-rolls.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
@@ -30,6 +30,10 @@ const flank = (S, X) => (X > S.w * .46 ? -1 : 1);
 const size = (r) => clamp(r * 1.05, 26, 42);
 /** Где горсть сейчас: брошенные врассыпную кубики потом съезжаются в строку, вещь держится их, а не места, куда они упали. @param {Cast} c */
 const herd = (c) => { const l = [...c.dice].sort((a, b) => a.x - b.x), p = mid(l), top = Math.min(...l.map((d) => d.y)) - p.r; return { ...p, l, top, R: Math.max(...l.map((d) => Math.hypot(d.x - p.x, d.y - p.y))) + p.r }; };
+/** Не спешить: до удара сцена идёт в ногу с летящим кубиком, а после него в полтора раза медленнее, чтобы глаз успел понять, что случилось. */
+const SLOW = 1.5;
+/** @type {typeof rigAt} */
+const rig = (c, END, draw) => rigAt(c, END * SLOW, (o) => draw({ ...o, s: o.s > 0 ? o.s / SLOW : o.s }));
 /** Сделать один раз. */
 const once = () => { const d = new Set(); return (/** @type {string|number} */ id, /** @type {boolean} */ now, /** @type {() => void} */ f) => { if (now && !d.has(id)) { d.add(id); f(); } }; };
 /** Пар. @param {Fx} S @param {number} x @param {number} y @param {number} a @param {number} n @param {number} v */
@@ -120,9 +124,9 @@ export const FORMS = {
     const { S } = c, do1 = once(), BITS = /** @type {{o: 'barrel'|'trail'|'wheel', vx: number, vy: number, w: number}[]} */ ([{ o: 'barrel', vx: 460, vy: -620, w: 9 }, { o: 'trail', vx: -540, vy: -330, w: -12 }, { o: 'wheel', vx: -230, vy: -720, w: 16 }]); carry(c, { trail: .2, hit: .5 });
     rig(c, 1250, ({ dt, s, X, Y, R, r }) => {
       const z = clamp(S.w * .15, 50, 74), gx = X, gy = Math.max(z + 14, Math.min(Y - R * .6 - z * .6, Y - r - z * .7)), q = part(s, -480, 0), sh = q * q * 6;
-      if (s < 0) { const up = out(part(s, -600, -480), 2); at(S.hi, gx + Math.sin(s * 1.9) * sh, gy + Math.cos(s * 2.3) * sh * .6 - (1 - up) * 240, 0, 1 + .1 * q, 1 + .1 * q, () => cannon(S.hi, z, 'bolt', { heat: q })); S.light(S.hi, gx, gy, z * 1.6 * q, .7 * q, '196, 184, 255'); if (Math.random() < 60 * q * dt) { const a = rnd(0, TAU); S.shard(gx + Math.cos(a) * z * .5, gy + Math.sin(a) * z * .2, Math.cos(a) * 240, -rnd(60, 260), 2.4, [BRASS[0], BRASS[2], '']); } }
+      if (s < 0) { const up = out(part(s, -600, -480), 2); at(S.hi, gx + Math.sin(s * 1.9) * sh, gy + Math.cos(s * 2.3) * sh * .6 - (1 - up) * 240, 0, 1 + .1 * q, 1 + .1 * q, () => cannon(S.hi, z, 'fire', { heat: q })); S.light(S.hi, gx, gy, z * 1.6 * q, .7 * q, '196, 184, 255'); if (Math.random() < 60 * q * dt) { const a = rnd(0, TAU); S.shard(gx + Math.cos(a) * z * .5, gy + Math.sin(a) * z * .2, Math.cos(a) * 240, -rnd(60, 260), 2.4, [BRASS[0], BRASS[2], '']); } }
       // куски летят по дуге за край
-      else for (const b of BITS) { const v = s / 1000, x = gx + b.vx * v, y = gy + b.vy * v + 900 * v * v; if (y > S.h + 160) continue; at(S.hi, x, y, b.w * v, 1, 1, () => cannon(S.hi, z, 'bolt', { heat: Math.max(0, 1 - v * 2), only: b.o })); if (b.o !== 'trail' && Math.random() < 40 * dt) S.puff('fog', x, y, rnd(-20, 20), -20, 5, 18, .5, { a: .5 }); }
+      else for (const b of BITS) { const v = s / 1000, x = gx + b.vx * v, y = gy + b.vy * v + 900 * v * v; if (y > S.h + 160) continue; at(S.hi, x, y, b.w * v, 1, 1, () => cannon(S.hi, z, 'fire', { heat: Math.max(0, 1 - v * 2), only: b.o })); if (b.o !== 'trail' && Math.random() < 40 * dt) S.puff('fog', x, y, rnd(-20, 20), -20, 5, 18, .5, { a: .5 }); }
       do1('boom', s >= 0, () => { S.hop(X, Y, 2.4); S.tray?.thud?.(1.4); bump(S, c.dice, 52, .7); peal(S, gx, gy, { R: 230, k: 1.5, n: 4, rgb: '196, 184, 255' }); crack(S, X, Y, { n: 9, len: 90, ms: 900, w: 2, rgb: '214, 204, 255' }); burst(S, gx, gy, 90, 0, Math.PI, 760, 'force'); burst(S, gx, gy, 40, 0, Math.PI, 640, 'steel'); for (let i = 12; i--;) { const a = rnd(0, TAU), v = rnd(80, 420); S.puff(i % 3 ? 'force' : 'fog', gx, gy, Math.cos(a) * v, Math.sin(a) * v * .7, 14, rnd(36, 70), rnd(.4, .8), { lo: i % 2 === 0, a: .8 }); } for (let i = 16; i--;) S.shard(gx, gy, rnd(-520, 520), rnd(-460, 260), rnd(2.4, 6), [BRASS[0], BRASS[2], BRASS[0]], { vz: rnd(120, 420) }); });
       if (s >= 0 && s < 200) S.light(S.lo, gx, gy, 260, .7 * (1 - s / 200), '214, 204, 255');
     });
@@ -180,8 +184,8 @@ export const BOOK = {
 export const GIFTS = {
   'magical-strength-boost'(S, d) {
     const X = d.x, Y = d.y, T = 300, UP = 420, OFF = 900, z = clamp(d.r * .5, 13, 20), do1 = once();
-    S.run((t) => {
-      if (t > 1300) return false; const q = t < T ? 1 - out(part(t, 0, T), 2) : inn(part(t, OFF, 1280), 1.6), press = part(t, UP, UP + 120) * (1 - part(t, OFF - 140, OFF));
+    S.run((now) => {
+      const t = now / SLOW; if (t > 1300) return false; const q = t < T ? 1 - out(part(t, 0, T), 2) : inn(part(t, OFF, 1280), 1.6), press = part(t, UP, UP + 120) * (1 - part(t, OFF - 140, OFF));
       for (const m of [-1, 1]) { const wall = (m < 0 ? 0 : S.w) + m * 40, fx = X + m * (d.r * (1.08 - .12 * press)) + m * q * (Math.abs(wall - X) + 60), a = /** @type {P} */ ([wall, Y + 74]), b = /** @type {P} */ ([fx + m * 7, Y + 7 - q * 10]); strut(S.hi, a, b, z, Math.min(Math.hypot(b[0] - a[0], b[1] - a[1]) * .62, 130)); at(S.hi, fx, b[1] - 3, 0, m, 1, () => { S.hi.beginPath(); S.hi.roundRect(0, -d.r * .52, 9, d.r * 1.04, 3); ink(S.hi, round(S.hi, -d.r * .5, d.r * .5, BRASS), 1.4, BRASS[3]); rivet(S.hi, 4.5, -d.r * .34, 2.4); rivet(S.hi, 4.5, d.r * .34, 2.4); }); }
       if (press > 0) S.light(S.lo, X, Y + 6, d.r * 2.6, .55 * press, '255, 206, 130');
       do1('touch', t >= T, () => { S.tray?.thud?.(.4); burst(S, X - d.r, Y, 10, Math.PI, 1, 220, 'steel'); burst(S, X + d.r, Y, 10, 0, 1, 220, 'steel'); });
@@ -192,8 +196,8 @@ export const GIFTS = {
   },
   'mind-sharpener'(S, d) {
     const T = 330, OFF = 820, m = flank(S, d.x), r = clamp(d.r * 1.15, 32, 48), do1 = once();
-    S.run((t, dt) => {
-      if (t > 1500) return false; const q = t < T ? 1 - out(part(t, 0, T), 1.7) : inn(part(t, OFF, OFF + 340), 1.6), x = d.x + m * (d.r * .92 + r) + m * q * (Math.abs((m < 0 ? 0 : S.w) - d.x) + 90), y = d.y - 8 - q * 26, on = t > T && t < OFF;
+    S.run((now, dt) => {
+      const t = now / SLOW; if (t > 1500) return false; const q = t < T ? 1 - out(part(t, 0, T), 1.7) : inn(part(t, OFF, OFF + 340), 1.6), x = d.x + m * (d.r * .92 + r) + m * q * (Math.abs((m < 0 ? 0 : S.w) - d.x) + 90), y = d.y - 8 - q * 26, on = t > T && t < OFF;
       if (q < 1) { cable(S.hi, [[x, y], [x + m * r * 2.4, y + r * .9]], 7, IRON); at(S.hi, x, y, 0, 1, 1, () => { S.hi.beginPath(); S.hi.arc(3, 4, r, 0, TAU); S.hi.fillStyle = 'rgba(12, 9, 18, .3)'; S.hi.fill(); grindstone(S.hi, r, -m * t / 46); }); gear(S.hi, 0, 8, 0); }
       // искры по касательной, кубик мелко дрожит
       if (on) { const cx = d.x + m * d.r * .9, cy = d.y - 6; for (let i = Math.floor(210 * dt + Math.random()); i--;) { const a = -Math.PI / 2 - m * rnd(-.1, .55), v = rnd(200, 620); S.spark(cx, cy, Math.cos(a) * v, Math.sin(a) * v, i % 4 ? 'steel' : 'gold', { life: rnd(.2, .55) }); } S.light(S.hi, cx, cy, 34, .6 + .2 * Math.sin(t), '255, 236, 190'); }
@@ -205,4 +209,3 @@ export const GIFTS = {
     });
   },
 };
-void sheen;

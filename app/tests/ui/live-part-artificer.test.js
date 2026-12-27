@@ -19,7 +19,7 @@ const INF = (/** @type {string[]} */ ...inf) => ({ inf });
 const first = (field, id) => [{ t: 'fight.pick', field, list: [`act:${id}`] }];
 const TILES = [
   ...['tinker-message', 'tinker-scent', 'tinker-picture'].map((id) => use(id, 'alchemist', {}, undefined, first('action', id))), use('defensive-field', 'armorer', { model: 'guardian' }),
-  use('steel-defender-revive', 'battle-smith', {}, { slot: 1 }), use('winding-path-step', 'battle-smith', INF('boots-of-the-winding-path'), undefined, first('class', 'winding-path-step')), use('radiant-weapon-light', 'battle-smith', INF('radiant-weapon'), undefined, first('bonus', 'radiant-weapon-light')),
+  use('steel-defender-revive', 'battle-smith', {}, { slot: 1 }), use('winding-path-step', 'battle-smith', INF('boots-of-the-winding-path'), undefined, first('cls', 'winding-path-step')), use('radiant-weapon-light', 'battle-smith', INF('radiant-weapon'), undefined, first('cls', 'radiant-weapon-light')),
 ];
 const USE = '^Использовать';
 /** Нажимают в правой шторке. @type {[string, string, any][]} */
