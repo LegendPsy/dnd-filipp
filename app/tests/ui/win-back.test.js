@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { walkLevel } from '../helpers/level.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -123,5 +124,54 @@ test('компьютер: Esc закрывает по одному, и снач�
   await page.waitForTimeout(400);
   assert.equal(await drawers(page), 0);
   assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('герой начинает не с 1 уровня: «назад» телефона ведёт по шагам уровня до самого создания, ничего не теряя', async () => {
+  const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  await ctx.routeWebSocket(/supabase\.co/, (w) => w.close());
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await page.goto(server.appUrl + '?make=1');
+  await waitReady(page);
+  for (let k = 0; k < 40; k++) {
+    const kind = await page.evaluate(() => /** @type {HTMLElement | null} */ (document.querySelector('.mk-body'))?.dataset.kind);
+    if (kind === 'done') break;
+    if (kind === 'level') await page.locator('.mk-lv[data-lvl="3"]').click();
+    if (kind === 'text') await page.locator('.mk-input').fill('Проба');
+    else if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
+    await page.locator('.mk-next').click();
+  }
+  await page.locator('.mk-next').click();
+  await page.locator('.lv-go').waitFor();
+  assert.equal((await walkLevel(page, { keep: true })).no, '');
+  await page.waitForTimeout(500);
+  const word = () => page.locator('.lv-title h2').innerText();
+  assert.equal(await word(), 'Итог: 2 уровень');
+  let steps = 0;
+  for (; steps < 4 && await page.locator('.lv').count(); steps++) await back(page);
+  assert.ok(steps > 1, 'не всё сразу, а по шагам');
+  assert.equal(await page.locator('.lv').count(), 0);
+  assert.equal(await page.locator('.mk-next').innerText(), 'Дальше: 2 уровень', 'вернулись в создание');
+  await page.locator('.mk-next').click();
+  assert.equal(await word(), 'Итог: 2 уровень', 'выборы на месте');
+  // дошли до конца: «назад» с листа не открывает пустое создание
+  for (const lvl of [2, 3]) {
+    await page.locator(`.lv[aria-label="${lvl} уровень"]`).waitFor();
+    await page.waitForFunction(() => !document.querySelector('.lv-layer.is-taking'));
+    assert.equal((await walkLevel(page, { keep: true })).no, '');
+    await page.locator('.lv-go').click();
+  }
+  await page.locator('.ask-open').click();
+  await page.locator('.tabbar .tab').first().waitFor();
+  await page.waitForTimeout(500);
+  await back(page);
+  await page.waitForTimeout(900);
+  assert.equal(new URL(page.url()).search, '', 'с листа уходят на главную');
+  assert.deepEqual(errors.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });
