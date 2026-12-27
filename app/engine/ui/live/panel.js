@@ -21,7 +21,7 @@
 //  4. ДЕЙСТВУЕТ. Тот же путь знака, а от удара плитка отвечает по-своему (panel-own.js).
 //  5. ПЛАТА. Действие без следа: знак входит в плитку, она сжимается и выпускает силу вверх, в дело.
 
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 
@@ -56,6 +56,9 @@ export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].ma
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
 /** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
 export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+
+/** Плитка видна, но край шторки её срезал. @param {HTMLElement} host @param {HTMLElement} n */
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
 
 /**
  * Копия детали на слое сцены: летит сама вещь, а не рисунок похожей. Плитка одета стилями своего места, поэтому с неё
@@ -261,20 +264,22 @@ export const SCENE = { hold, wait: settle, act: settle, back: undo, pay };
 
 /**
  * Режиссёр шторок. @param {HTMLElement} app
- * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any) => boolean, rules?: any, wide?: () => boolean}} o
+ * @param {{panels: () => HTMLElement[], busy: () => boolean, big: (a: Face, b: Face, cmd: any, host: HTMLElement) => boolean, rules?: any, wide?: () => boolean}} o
  *   panels — открытые шторки (на широком экране их стоит две сразу), busy — поверх неё ещё что-то стоит, big — у события большой эффект на листе, его и ждать
  */
 export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
-  /** @type {{d: Deed, host: HTMLElement, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
+  /** late — ждёт окна броска, on — уже играет. @type {{d: Deed, host: HTMLElement, late: boolean, on: boolean, was: Map<string, Element>, h: ReturnType<typeof holdParts> | null, after: (() => void)[]} | null} */
   let cur = null;
   // какую плитку нажали: в шторке или на листе. На широком экране они стоят рядом, и играет та, что под пальцем
   let inside = false;
   // плитки окон (выбор стихии, облика, цели) не в счёт: это тот же шаг дела, а нажали его раньше
   const PAGE = '.sheet-pane, .side-layer, .mg-layer';
-  /** Шторка нажатой плитки: на странице «Умения» широкого экрана рядом открыты обе. @type {HTMLElement | null} */
+  /** Шторка нажатой плитки: на компьютере по бокам стоят обе. @type {HTMLElement | null} */
   let mine = null;
+  /** Последняя нажатая плитка. Нажали что-то другое (снять усиление полоской режима): подвозить нечего. @type {HTMLElement | null} */
+  let last = null;
   const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
-  app.addEventListener('click', (e) => { const n = /** @type {Element} */ (e.target).closest?.('.ft-card'); if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
+  app.addEventListener('click', (e) => { const to = /** @type {Element} */ (e.target), n = /** @type {HTMLElement | null} */ (to.closest?.('.ft-card')); if (to.closest?.(PAGE)) last = n; if (n?.closest(PAGE)) { mine = panels().find((x) => x.contains(n)) || null; inside = !!mine; } }, true);
   const end = () => { const c = cur; if (!c) return; cur = null; c.h?.drop(); delete app.dataset.livePanel; for (const f of c.after) f(); };
   return {
     /** Событие досталось шторке: на листе его не повторять. */
@@ -283,16 +288,24 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     then(f) { if (cur) cur.after.push(f); else f(); },
     /** До перерисовки шторки. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} dice */
     take(a, b, cmd, dice) {
+      // окно броска ещё открыто, и в нём случилось следующее (урон «Ведьмина снаряда» после наложения): сцена ждёт дальше
+      if (cur?.late && !cur.on && b.hero.state?.conc?.id === cur.d.id) { cur.h?.drop(); cur.h = null; return; }
       end();
       const host = panel();
-      if (!host || !can() || dice || a.hero === b.hero) return;
+      if (!host || !can() || a.hero === b.hero) return;
       const d = deedOf(a, b, cmd);
       if (!d) return;
+      // бросок играет в своём окне. Начали держать с броском: знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
+      const late = dice;
+      if (late && !(d.kind === 'hold' && wide?.() && !nowRow(app))) return;
       const own = named(host, d, a, b, cmd);
-      if (!own || big(a, b, cmd)) return;
+      if (!own || big(a, b, cmd, host)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
-      if (wide?.() && (!inside || !inView(host, own))) return;
-      const me = cur = { d, host, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      if (wide?.() && !inside) return;
+      // на широком экране нажали плитку, срезанную краем: выехала целиком, на ней и играть
+      if (wide?.() && last && ['spell', 'act', 'atk'].every((k) => last?.dataset[k] === own.dataset[k]) && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
+      if (wide?.() && !inView(host, own)) return;
+      const me = cur = { d, host, late, on: /** @type {boolean} */ (false), was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {
@@ -304,6 +317,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (clear < 2) { requestAnimationFrame(tick); return; }
         const tile = tileFor(host, d.pool || d.id);
         if (!tile || !inView(host, tile)) { end(); return; }
+        me.on = true;
         const S = stage(app, { end });
         S.layer.classList.add('is-panel');
         // шторку перерисовали посреди сцены: плитка уже другая, играть не с кем

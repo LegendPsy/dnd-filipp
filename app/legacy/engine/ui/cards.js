@@ -5,6 +5,7 @@ const EDGE = 8;
 const GAP = 8;
 const MAX_W = 480;
 const GLANCE_MIN = 236;
+const BESIDE_MIN = 344;
 const CLIP_MIN = 112;
 const MORE_H = 4;
 const FACT_LONG = 38;
@@ -135,12 +136,12 @@ export function placeCard(layer, sec, body, more, st) {
     const safe = safeOf(layer);
     const topLim = safe.t + EDGE, botLim = vh - safe.b - EDGE;
     const room = Math.max(120, botLim - topLim);
-    const w = Math.min(vw - EDGE * 2, MAX_W);
+    let w = Math.min(vw - EDGE * 2, MAX_W);
     const a = st.anchor ? {
         l: st.anchor.l - L.left, r: st.anchor.r - L.left,
         t: Math.min(st.anchor.t - L.top, botLim + GAP), b: Math.max(st.anchor.b - L.top, topLim - GAP),
     } : null;
-    const x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
+    let x = a ? Math.max(EDGE, Math.min((a.l + a.r) / 2 - w / 2, vw - w - EDGE)) : (vw - w) / 2;
     const y = body.scrollTop;
     const was = sec.getBoundingClientRect();
     sec.style.setProperty('--cx', `${x}px`);
@@ -149,20 +150,29 @@ export function placeCard(layer, sec, body, more, st) {
     body.style.maxHeight = '';
     body.classList.remove('is-clip');
     more.hidden = true;
-    const hN = sec.offsetHeight;
-    const hBody = body.offsetHeight;
+    let hN = sec.offsetHeight;
+    let hBody = body.offsetHeight;
     const up = a ? a.t - GAP - topLim : 0;
     const down = a ? botLim - (a.b + GAP) : 0;
     const canClip = !st.full && readOnly(body);
     const fits = (space) => hN <= space || (canClip && space >= GLANCE_MIN && hBody - (hN - space) - MORE_H >= CLIP_MIN);
+    const beside = () => {
+        if (!a)
+            return '';
+        const l = a.l - GAP - EDGE, r = vw - a.r - GAP - EDGE;
+        return Math.max(l, r) < BESIDE_MIN ? '' : r >= l ? 'right' : 'left';
+    };
     let side = st.side;
-    if (st.full || !a || wide())
+    const apart = wide() === 'desk' ? !a || a.r < 0 || a.l > vw : !!wide();
+    if (st.full || !a || apart)
         side = 'free';
     else if (!side) {
         if (hN <= up)
             side = 'up';
         else if (hN <= down)
             side = 'down';
+        else if (wide() === 'desk' && beside())
+            side = beside();
         else if (fits(up) && up >= down)
             side = 'up';
         else if (fits(down))
@@ -172,8 +182,20 @@ export function placeCard(layer, sec, body, more, st) {
         else
             side = 'free';
     }
+    else if (side === 'left' || side === 'right') {
+        if (!beside())
+            side = 'free';
+    }
     else if (side !== 'free' && !fits(side === 'up' ? up : down))
         side = 'free';
+    if (a && (side === 'left' || side === 'right')) {
+        w = Math.min(MAX_W, (side === 'right' ? vw - a.r : a.l) - GAP - EDGE);
+        x = side === 'right' ? a.r + GAP : a.l - GAP - w;
+        sec.style.setProperty('--cx', `${x}px`);
+        sec.style.setProperty('--cw', `${w}px`);
+        hN = sec.offsetHeight;
+        hBody = body.offsetHeight;
+    }
     let top = 0;
     if (side === 'up' || side === 'down') {
         const space = side === 'up' ? up : down;

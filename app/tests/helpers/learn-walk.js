@@ -8,7 +8,7 @@ import { LESSONS } from '../../engine/ui/learn/plan.js';
 const STEP_MS = 20000;
 
 /** Уроки, которые на этом экране предлагает «Обучение». @param {'phone'|'tab'|'desk'} kind */
-export const lessonsFor = (kind) => LESSONS.filter((l) => !l.on || (l.on === 'phone' ? kind === 'phone' : l.on === 'hand' ? kind !== 'desk' : kind !== 'phone'));
+export const lessonsFor = (kind) => LESSONS.filter((l) => !l.on || (l.on === 'phone' ? kind === 'phone' : kind !== 'phone'));
 
 /** Что впишет игрок, который делает по-своему, вместо предложенного уроком. @type {Record<string, string>} */
 const OWN = { 11: '16', 12: '30', 9: '4', 8: '15', 6: '3', 'Факел': 'Кинжал', 'Своих не бросаю': 'Правда дороже золота', 'Трактирщик Орм': 'Старуха Мирта', 'луч': 'мол' };
@@ -56,7 +56,7 @@ export async function walkLesson(browser, appUrl, id, size, own = false) {
       if (same && tries >= 4) { bad.push(`шаг ${last} «${s.say}»: сделан, но урок не пошёл дальше`); break; }
       // рамка и полоса садятся на место: жмём, когда остановились
       let m = await page.evaluate(measure);
-      for (let k = 0; k < 30; k++) { await page.waitForTimeout(90); const n = await page.evaluate(measure); const calm = JSON.stringify(n) === JSON.stringify(m) && n.bar[1] >= 0 && n.bar[1] + n.bar[3] <= H + 1 && !n.covered; m = n; if (calm) break; }
+      for (let k = 0; k < 30; k++) { await page.waitForTimeout(90); const n = await page.evaluate(measure); const calm = JSON.stringify(n) === JSON.stringify(m) && n.bar[1] >= 0 && n.bar[1] + n.bar[3] <= H + 1 && !n.covered && !n.fly; m = n; if (calm) break; }
       if (m.step !== s.step) continue; // пока рамка садилась, прошлое нажатие дошло: шаг уже другой
       if (!same) {
         if (m.covered) bad.push(`шаг ${s.step} «${s.say}»: место закрыто другим окном`);
@@ -105,7 +105,7 @@ async function measure() {
     covered = [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5]].every(([a, b]) => { const e = document.elementFromPoint(r.x + r.width * a, r.y + r.height * b); return !e || !(t.contains(e) || e.contains(t)); });
   }
   const d = /** @type {HTMLElement | null} */ (document.querySelector('.learn'))?.dataset;
-  return { step: Number(d?.step || 0) + (d?.own ? 0.5 : 0), covered, target: t ? [/** @type {any} */ (window).LEARN.sign || t.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height].map(Math.round)) : null, point: on('.learn-point'), ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
+  return { step: Number(d?.step || 0) + (d?.own ? 0.5 : 0), covered, target: t ? [/** @type {any} */ (window).LEARN.sign || t.getBoundingClientRect()].flatMap((r) => [r.x, r.y, r.width, r.height].map(Math.round)) : null, point: on('.learn-point'), fly: !!document.querySelector('.learn-point')?.getAnimations().length, ring: on('.learn-ring'), look: on('.learn-look'), bar: box('.learn-bar') };
 }
 
 /** Чем ещё можно ответить на этот шаг: место, которое видно и ничем не закрыто (в странице). */

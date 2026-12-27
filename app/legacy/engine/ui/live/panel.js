@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/panel.js
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts, can } from './kit.js';
+import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN } from './panel-own.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 const HEAD = '.m2-gh, .tk-slot';
@@ -26,6 +26,7 @@ export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].ma
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act)))
     d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
 export const inView = (host, n) => { const r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
 export function twin(S, n) {
     const pic = n.matches('.ft-card') ? ghosts({ S }, { el: (n), ...S.at(n) })[0] : null;
     if (pic)
@@ -257,8 +258,10 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
     let inside = false;
     const PAGE = '.sheet-pane, .side-layer, .mg-layer';
     let mine = null;
+    let last = null;
     const panel = () => { const l = panels(); return mine && l.includes(mine) ? mine : l[0] || null; };
-    app.addEventListener('click', (e) => { var _a, _b; const n = (_b = (_a = (e.target)).closest) === null || _b === void 0 ? void 0 : _b.call(_a, '.ft-card'); if (n === null || n === void 0 ? void 0 : n.closest(PAGE)) {
+    app.addEventListener('click', (e) => { var _a, _b; const to = (e.target), n = ((_a = to.closest) === null || _a === void 0 ? void 0 : _a.call(to, '.ft-card')); if ((_b = to.closest) === null || _b === void 0 ? void 0 : _b.call(to, PAGE))
+        last = n; if (n === null || n === void 0 ? void 0 : n.closest(PAGE)) {
         mine = panels().find((x) => x.contains(n)) || null;
         inside = !!mine;
     } }, true);
@@ -272,19 +275,32 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         else
             f(); },
         take(a, b, cmd, dice) {
+            var _a, _b, _c;
+            if ((cur === null || cur === void 0 ? void 0 : cur.late) && !cur.on && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) === cur.d.id) {
+                (_c = cur.h) === null || _c === void 0 ? void 0 : _c.drop();
+                cur.h = null;
+                return;
+            }
             end();
             const host = panel();
-            if (!host || !can() || dice || a.hero === b.hero)
+            if (!host || !can() || a.hero === b.hero)
                 return;
             const d = deedOf(a, b, cmd);
             if (!d)
                 return;
+            const late = dice;
+            if (late && !(d.kind === 'hold' && (wide === null || wide === void 0 ? void 0 : wide()) && !nowRow(app)))
+                return;
             const own = named(host, d, a, b, cmd);
-            if (!own || big(a, b, cmd))
+            if (!own || big(a, b, cmd, host))
                 return;
-            if ((wide === null || wide === void 0 ? void 0 : wide()) && (!inside || !inView(host, own)))
+            if ((wide === null || wide === void 0 ? void 0 : wide()) && !inside)
                 return;
-            const me = cur = { d, host, was: oldParts(host, PARTS), h: (null), after: ([]) };
+            if ((wide === null || wide === void 0 ? void 0 : wide()) && last && ['spell', 'act', 'atk'].every((k) => (last === null || last === void 0 ? void 0 : last.dataset[k]) === own.dataset[k]) && cut(host, own))
+                own.scrollIntoView({ block: 'nearest' });
+            if ((wide === null || wide === void 0 ? void 0 : wide()) && !inView(host, own))
+                return;
+            const me = cur = { d, host, late, on: (false), was: oldParts(host, PARTS), h: (null), after: ([]) };
             app.dataset.livePanel = d.kind;
             let clear = 0;
             const tick = () => {
@@ -306,6 +322,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                     end();
                     return;
                 }
+                me.on = true;
                 const S = stage(app, { end });
                 S.layer.classList.add('is-panel');
                 const run = S.run;

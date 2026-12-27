@@ -69,7 +69,7 @@ export function world(S, { view, page, els, from, me, c }) {
  * на той, где лежит плитка, а не между страницами. @param {Stage} S @param {HTMLElement} tile @returns {Spot}
  */
 export function field(S, tile) {
-  const page = wide() && tile.closest('.sheet-pane, .side-layer');
+  const page = wide() && tile.closest('.sheet-pane, .side-layer, .w-right');
   return page ? S.at(page) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
 }
 

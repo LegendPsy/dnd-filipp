@@ -6,11 +6,11 @@
 //  ПЛАНШЕТ — КНИГА ИЗ ДВУХ СТРАНИЦ. Описание, вопрос и кубики ложатся на соседнюю страницу: нажал слева, открылось справа,
 //   и наоборот. Лист не закрывается, нажатая плитка обведена. Рядом лежат: «Бой» и броски, «Умения» и броски, «Персонаж» и
 //   «Отыгрыш», «Экипировка» и «Предметы». Стоя вкладки внизу, лёжа сбоку, под большим пальцем.
-//  КОМПЬЮТЕР — ВЕСЬ СТОЛ. Вкладки | герой и его броски | дело | «рука»: сюда ложатся описания, вопросы и кубики, а в покое
-//   здесь «Действует сейчас», «Запасы» и «Последние броски».
-//  Шторок нет: броски (side.js) и «Умения» (magic2.js) лежат страницами. Поэтому и «Бой» не прокручивается (Алексей
-//   2026-12-25: «чтобы вот эти поля всегда умещались… как в мобильной версии»): в полях то, что вошло, остальное — на
-//   вкладке «Умения», как на телефоне в правой шторке.
+//  КОМПЬЮТЕР — ОБЕ ШТОРКИ ВСЕГДА ПО БОКАМ (Алексей 2026-12-26: «всегда должны быть справа и слева. Все остальное меняется…
+//   в центральной»). Герой и его броски (side.js) | середина | поиск и «Умения и магия» (magic2.js). Середина живёт как
+//   телефон: в ней вкладки, вопросы и кубики, описание встаёт у нажатой плитки (cards.js).
+//  «Бой» нигде не прокручивается (Алексей 2026-12-25: «чтобы вот эти поля всегда умещались… как в мобильной версии»): в
+//   полях то, что вошло, остальное на вкладке «Умения», а на компьютере в правой шторке.
 //  Описание по наведению мыши нарочно не открывается: по пути к кнопке мышь меняла бы карточку.
 //
 // ДВИЖЕНИЕ (одно, только мышью). Причина: рука взяла вещь. Она отрывается от своего места (там остаётся бледный след) и
@@ -19,13 +19,9 @@
 import { el, btn } from './tabs/parts.js';
 import { magicSections, fitCells } from './magic2.js';
 import { tileEl } from './tile.js';
-import { partHead } from './heads.js';
 import { findBox } from './fields.js';
 import { markPlace } from './place.js';
 import { anchorNext } from './cards.js';
-import { nowSheet } from './now.js';
-import { historySheet } from './history.js';
-import { stocksSheet } from './tabs/character2.js';
 import { fightItems } from './tabs/fight.js';
 import { heroTop } from './tabs/top.js';
 import { placesOf } from './tabs/gear.js';
@@ -43,12 +39,6 @@ const HANDS = ['main', 'off', 'both', 'shield'];
 
 const fold = (/** @type {string} */ t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\u00ad/g, '');
 
-/** Окно рисует себя не шторкой, а сразу на странице. @param {any} ctx @param {(c: any) => void} open @param {HTMLElement} box */
-function inPlace(ctx, open, box) {
-  const show = (/** @type {any} */ spec) => { box.replaceChildren(); spec.body(box); };
-  open(Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show }) } }));
-}
-
 /**
  * @typedef {{id: string, mount: (pane: HTMLElement, ctx: any) => void, top?: (ctx: any) => any, head?: (ctx: any, o: any) => HTMLElement}} Tab
  * @param {HTMLElement} app корень листа @param {any} ctx
@@ -61,9 +51,10 @@ export function mountWide(app, ctx, o) {
   const { drawer } = ctx;
   const hero = el('div', 'w-hero');
   const p2 = el('div', 'sheet-pane w-p2');
-  const hand = el('aside', 'w-hand');
-  hand.setAttribute('aria-label', 'Что действует, запасы и последние броски');
-  for (const n of [hero, p2, hand]) n.hidden = true;
+  // правая сторона компьютера: правая шторка, которая всегда на месте. Сверху поиск, под ним сам лист (magic2.js)
+  const right = el('aside', 'w-right');
+  const leaf = el('div', 'w-magic');
+  for (const n of [hero, p2, right]) n.hidden = true;
   const by = (/** @type {string} */ id) => /** @type {Tab} */ (tabs.find((t) => t.id === id));
 
   // ——— на какую страницу ляжет описание ———
@@ -78,9 +69,10 @@ export function mountWide(app, ctx, o) {
   }, true);
 
   // ——— поиск умения (компьютер) ———
-  const found = markPlace(el('div', 'w-found ft-grid'), 'wide.found');
-  const look = findBox('Начните печатать название', () => search(), { label: 'Найти умение или заклинание', boxCls: 'w-find' });
+  const found = markPlace(el('div', 'w-found ft-grid ft-new'), 'wide.found');
+  const look = findBox('Найти умение или заклинание', () => search(), { label: 'Найти умение или заклинание', boxCls: 'w-find' });
   look.el.append(el('kbd', '', 'Enter'));
+  right.append(look.el, leaf);
 
   /** Всё, что герой может: плитки полей «Боя», потом остальное из «Умений и магии». @param {string} q */
   function hits(q) {
@@ -102,14 +94,12 @@ export function mountWide(app, ctx, o) {
   }
 
   function search() {
-    const box = pane.querySelector('.fight');
-    if (!box) return;
     const q = fold(look.inp.value.trim());
-    box.classList.toggle('is-find', !!q);
+    right.classList.toggle('is-find', !!q);
     if (!q) { found.remove(); return; }
     const list = hits(q);
-    found.replaceChildren(...(list.length ? list : [el('p', 'ft-empty', 'Такого у героя нет. Сотрите буквы, и «Бой» вернётся.')]));
-    box.querySelector('.ft-side')?.after(found);
+    found.replaceChildren(...(list.length ? list : [el('p', 'ft-empty', 'Такого у героя нет. Сотрите буквы, и вернётся всё.')]));
+    right.append(found);
     list[0]?.classList.add('w-hit');
     fitCells(found);
   }
@@ -123,25 +113,11 @@ export function mountWide(app, ctx, o) {
     t.mount(box, ctx);
   };
 
-  /** Постоянные части «руки» (компьютер). */
-  function drawHand() {
-    const at = hand.scrollTop;
-    hand.replaceChildren();
-    for (const [n, open] of /** @type {[string, (c: any) => void][]} */ ([['Действует сейчас', (c) => nowSheet(c)], ['Запасы', (c) => stocksSheet(c)], ['Последние броски', (c) => historySheet(c)]])) {
-      const s = el('section', 'w-part');
-      const b = el('div', 'drawer-body w-in');
-      s.append(partHead(n), b);
-      hand.append(s);
-      inPlace(ctx, open, b);
-    }
-    hand.scrollTop = at;
-  }
-
   /** Нарисовать открытую вкладку страницами. @param {Tab} t */
   function draw(t) {
     const M = wide();
     // на телефоне этих страниц в листе нет совсем
-    if (!hero.isConnected) pane.after(p2, hero, hand);
+    if (!hero.isConnected) pane.after(p2, hero, right);
     app.dataset.wide = M;
     if (!app.dataset.hand || M === 'desk') setHand('r');
     for (const [id, n] of Object.entries(BOTH)) {
@@ -156,9 +132,11 @@ export function mountWide(app, ctx, o) {
     // вещи слились с телом облика: сумки нет, об этом уже сказано на первой странице
     const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
     const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
-    const rolls = M === 'desk' ? t.id !== 'bag' || roomy || melted : !other;
+    // на компьютере обе шторки стоят по бокам на любой вкладке
+    const rolls = M === 'desk' || !other;
     app.dataset.rolls = rolls ? '1' : '0';
-    app.dataset.two = other ? '1' : '0';
+    // в обычном окне экипировка и сумка делят середину по высоте
+    app.dataset.two = !other ? '0' : M === 'desk' && !roomy ? 'v' : '1';
     p2.replaceChildren();
     hero.replaceChildren();
     p2.hidden = !other;
@@ -181,23 +159,17 @@ export function mountWide(app, ctx, o) {
     if (t.id === 'bag') ctx.ui.onHero = new Set([.../** @type {NodeListOf<HTMLElement>} */ (pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
     if (other) page(p2, by(other), false);
     side.dock(rolls);
-    hand.hidden = M !== 'desk';
+    right.hidden = M !== 'desk';
     if (M !== 'desk') return;
-    if (t.id === 'fight') {
-      // «Действует» на компьютере всегда на виду в «руке», его место в верхнем ряду у поиска
-      const row = pane.querySelector('.ft-top3');
-      row?.querySelector(ctx.hero.state?.turn ? '.ft-now.is-empty' : '.ft-now')?.remove();
-      row?.append(look.el);
-      search();
-    }
-    drawHand();
+    ctx.magicTab(leaf);
+    if (look.inp.value) search();
   }
 
   /** Лист снова телефонный: убрать страницы. */
   function off() {
     if (!app.dataset.wide) return;
     for (const k of ['wide', 'hand', 'rolls', 'two']) delete app.dataset[k];
-    for (const n of [hero, p2, hand]) { n.replaceChildren(); n.hidden = true; n.remove(); }
+    for (const n of [hero, p2, right]) { if (n !== right) n.replaceChildren(); n.hidden = true; n.remove(); }
     ctx.ui.onHero = null;
     side.dock(false);
     // подписи вкладок вернутся сами: лицо кнопки рисуется заново
@@ -321,7 +293,7 @@ export function mountWide(app, ctx, o) {
       return;
     }
     // начал печатать: буква сразу ложится в поиск
-    if (/^\p{L}$/u.test(e.key)) { drawer.hide(); if (o.tabOf() !== 'fight') o.setTab('fight'); look.inp.value = ''; look.inp.focus(); }
+    if (/^\p{L}$/u.test(e.key)) { look.inp.value = ''; look.inp.focus(); }
   });
 
   addEventListener('resize', () => {

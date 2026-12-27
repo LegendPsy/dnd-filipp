@@ -17,7 +17,8 @@ const MOVES = new Set(['swipe', 'drag', 'hold']);
 export function runLesson(root, o) {
     var _a;
     const { lesson } = o;
-    const steps = wide() ? lesson.steps.flatMap((s) => (s.wide === undefined ? [s] : s.wide ? [s.wide] : [])) : lesson.steps;
+    const big = (s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
+    const steps = wide() ? lesson.steps.flatMap((s) => { const w = big(s); return w === undefined ? [s] : w ? [w] : []; }) : lesson.steps;
     const hero = trialHero(lesson.hero);
     (_a = lesson.set) === null || _a === void 0 ? void 0 : _a.call(lesson, hero);
     let start = hero;
