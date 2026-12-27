@@ -207,7 +207,7 @@ test('удалить героя: уходит и с сервера, 30 дней 
   // открыли его адрес: сказано, где вернуть
   await page.goto(server.appUrl + '?h=' + id);
   await waitReady(page);
-  assert.match(await page.locator('.home-note').innerText(), /Этого героя вы удалили\. Вернуть его можно/);
+  assert.match(await page.locator('.hm-say').innerText(), /Этого героя вы удалили\. Вернуть его можно/);
   await page.locator('.home-back').click();
   await page.locator('.home-row:not(.is-test) .home-hero').waitFor();
   assert.equal(srv.rows.get(id)?.gone, false);

@@ -68,7 +68,7 @@ test('вошёл на телефоне и на компьютере: герои 
   await b.login();
   assert.deepEqual(await b.mine(), ['Филипп']);
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-desk.png') });
-  await b.page.locator('.home-row:not(.is-test) .home-hero').click();
+  await b.page.locator('.hm-card', { hasText: 'Филипп' }).click();
   await b.page.locator('.ask-go').click();
   assert.equal(await b.page.locator('.who-name').textContent(), 'Филипп');
   // удалил на телефоне
@@ -89,6 +89,7 @@ test('вошёл на телефоне и на компьютере: герои 
   await waitReady(b.page);
   await b.acc('in');
   assert.deepEqual(await b.mine(), []);
+  await b.shelf();
   assert.match(await b.page.locator('.home-gone').innerText(), /Филипп/);
   await b.page.locator('.home-back').click();
   await b.page.locator('.home-row:not(.is-test) .home-hero').waitFor();
@@ -146,7 +147,7 @@ test('чужого не видно: другой человек по адрес�
   await a.login();
   await b.page.goto(server.appUrl + '?h=' + id);
   await waitReady(b.page);
-  assert.match(await b.page.locator('.home-note').first().innerText(), /хранится в аккаунте\. Войдите через Google/);
+  assert.match(await b.page.locator('.hm-say').first().innerText(), /хранится в аккаунте\. Войдите через Google/);
   net.who = '';
   await b.page.locator('.acc-go').click();
   await b.acc('error');
@@ -157,7 +158,7 @@ test('чужого не видно: другой человек по адрес�
   assert.deepEqual(await b.mine(), []);
   await b.page.goto(server.appUrl + '?h=' + id);
   await waitReady(b.page);
-  assert.match(await b.page.locator('.home-note').first().innerText(), /в другом аккаунте Google/);
+  assert.match(await b.page.locator('.hm-say').first().innerText(), /в другом аккаунте Google/);
   // удалить аккаунт: вопрос, потом героев нет нигде; вошёл снова — вернулись
   await a.page.locator('.acc-me').click();
   await a.page.locator('.acc-quit').click();

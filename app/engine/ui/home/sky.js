@@ -3,7 +3,8 @@
 // ТЕПЛО. На листе плавная бесконечная анимация запрещена (docs/ПРАВИЛА-ЭФФЕКТОВ.md). На главной сделано так:
 //   пока человек смотрит и не трогает, долина живёт 15 кадров в секунду; листает или тронул воду: сколько даёт экран;
 //   REST мс без касаний: ветер стихает, костёр догорает до углей, вода встаёт, и кадры не рисуются совсем;
-//   страница спрятана или закрыта окном (pause): не рисуется ничего.
+//   страница спрятана или закрыта окном (pause): не рисуется ничего;
+//   устройство не успевает даже 15 кадров (нет видеокарты): долина замирает сразу, а листание остаётся.
 //
 // НЕГОТОВОГО НЕ ПОКАЗЫВАЕМ: пока картинка едет, холст невидим; появляется он сразу готовым (onReady).
 import { CLASS_STARS } from './class-stars.js';
@@ -11,7 +12,7 @@ import { moonOf } from './moon.js';
 import { paintOf } from './paint.js';
 import { logo } from './logo-sign.js';
 
-const PIC = 640, STEP = 1.15, SLOW = 1000 / 15, REST = 45000;
+const PIC = 640, STEP = 1.15, SLOW = 1000 / 15, REST = 45000, WEAK = 10;
 const clamp = (/** @type {number} */ v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const soft = (/** @type {number} */ v) => { const x = clamp(v); return x * x * (3 - 2 * x); };
 const rnd = (/** @type {number} */ a, /** @type {number} */ b) => a + Math.random() * (b - a);
@@ -26,7 +27,7 @@ export function skyOver(box, o) {
   const L = paintOf(cv, o.art);
   if (!L) return null;
   box.prepend(cv);
-  let heroes = o.heroes, at = o.at || 0, spin = at, W = 40, t = rnd(5, 60), last = 0, life = 1, gust = .3, touched = performance.now(), raf = 0, timer = 0, off = false, shown = false, nextStar = performance.now() + rnd(6000, 11000), shut = 0;
+  let heroes = o.heroes, at = o.at || 0, spin = at, W = 40, t = rnd(5, 60), last = 0, life = 1, gust = .3, touched = performance.now(), raf = 0, timer = 0, off = false, shown = false, nextStar = performance.now() + rnd(6000, 11000), shut = 0, slow = 0;
   const moon = moonOf();
   /** @type {{x: number, z: number, t: number, a: number}[]} */ let rings = [];
   /** @type {((b: Blob | null) => void) | null} */ let snap = null;
@@ -78,9 +79,10 @@ export function skyOver(box, o) {
     if (L.dead) { cv.remove(); o.onReady?.(); return; }
     if (!L.ready() || L.wait) { raf = requestAnimationFrame(frame); return; }
     if (!shown && heroes.length) { const n = Math.round(spin); place(n); if (slots.some((s) => s.n === n && s.logo?.wait)) { raf = requestAnimationFrame(frame); return; } }
+    if (shown && last && now - touched > 1500) slow = now - last > 170 ? slow + 1 : Math.max(0, slow - .25); // в покое между кадрами должно быть около 67 мс
     const dt = Math.min(.1, last ? (now - last) / 1000 : .016); last = now;
-    const idle = now - touched, want = idle < REST ? 1 : 0;
-    life = want ? Math.min(1, life + dt * .9) : Math.max(0, life - dt * .16);
+    const idle = now - touched, weak = slow >= WEAK, want = idle < REST && !weak ? 1 : 0;
+    life = want ? Math.min(1, life + dt * .9) : Math.max(0, life - dt * (weak ? 1 : .16));
     const k = soft(life);
     t += dt * (.12 + .88 * k);
     // ветер: то стихнет, то навалится

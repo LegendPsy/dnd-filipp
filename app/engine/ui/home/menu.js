@@ -53,7 +53,7 @@ export function homeMenu(root, o) {
     const n = locked ? 0 : heroes.length;
     strip.hidden = !n; run.fill(n, at);
     dots.replaceChildren(...(n > 1 && n < 15 ? heroes.map(() => el('i', '')) : []));
-    acts.hidden = locked;
+    acts.hidden = locked; acts.replaceChildren(); if (locked) return;
     acts.classList.toggle('is-draft', !!o.draft);
     const make = o.draft ? goldBtn('Продолжить создание героя', o.onMake, 'hm-make') : n ? addBtn('Создать героя', o.onMake, 'hm-make') : goldBtn('Создать героя', o.onMake, 'go-add hm-make');
     const all = softBtn('Все герои', o.onAll, 'hm-all');

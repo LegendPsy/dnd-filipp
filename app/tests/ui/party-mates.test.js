@@ -231,7 +231,7 @@ test('приглашение ссылкой: главная говорит, ку
   const page = await ctx.newPage();
   await page.goto(server.appUrl + '?party=K7M4PX');
   await waitReady(page);
-  assert.match(await page.locator('.home-invite').innerText(), /Вас зовут в партию K7M-4PX/);
+  assert.match(await page.locator('.hm-says').innerText(), /Вас зовут в партию K7M-4PX/);
   await page.screenshot({ path: join(OUT_DIR, 'party-invite-home.png') });
   // проверочные герои свёрнуты: важно, что их ссылка несёт приглашение с собой
   const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');

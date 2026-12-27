@@ -48,7 +48,7 @@ for (const phone of PHONES) {
       const l = await layout(page);
       assert.ok(l.scrollH <= l.h, `открытие ${i}: есть прокрутка по высоте (${l.scrollH} > ${l.h})`);
       assert.ok(l.scrollW <= l.w, `открытие ${i}: есть прокрутка вбок (${l.scrollW} > ${l.w})`);
-      assert.ok(l.hm-titleInside, `открытие ${i}: название вылезло за экран`);
+      assert.ok(l.titleInside, `открытие ${i}: название вылезло за экран`);
       assert.equal(l.version, 'сборка ' + VERSION);
     }
     await page.screenshot({ path: join(OUT_DIR, `shell-${phone.file}.png`) });

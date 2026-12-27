@@ -90,6 +90,9 @@ test('главная: создать героя, он сохранён и отк
   await waitReady(page);
   assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
   assert.equal(await page.locator('.home-hero').first().isVisible(), false, 'герои в шторке, пока её не открыли');
+  // он же стоит карточкой на самой главной, под своим созвездием
+  assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card b').textContent(), 'Мирра');
+  assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card').getAttribute('href'), new URL(heroUrl).search);
   await page.locator('.hm-all').click();
   await page.locator('.home-shelf.is-open').waitFor();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero b').first().textContent(), 'Мирра');
@@ -148,7 +151,7 @@ test('главная: создать героя, он сохранён и отк
   // героя с таким адресом нет ни здесь, ни на сервере: главная говорит, что сделать
   await page.goto(server.appUrl + '?h=' + '0'.repeat(32));
   await waitReady(page);
-  assert.match(await page.locator('.home-note').textContent() || '', /Откройте его ещё раз, когда будет интернет/);
+  assert.match(await page.locator('.hm-say').textContent() || '', /Откройте его ещё раз, когда будет интернет/);
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });
