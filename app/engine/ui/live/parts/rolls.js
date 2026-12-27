@@ -29,6 +29,7 @@ import * as cleric2 from './cleric2-rolls.js';
 import * as cleric from './cleric-rolls.js';
 import * as maneuvers from './maneuvers-rolls.js';
 import * as monk2 from './monk2-rolls.js';
+import * as artificer from './artificer-rolls.js';
 import * as wizard from './wizard-rolls.js';
 import * as monk from './monk-rolls.js';
 
@@ -65,6 +66,7 @@ export const PARTS = [
   cleric,
   maneuvers,
   monk2,
+  artificer,
   wizard,
   monk,
 ];

@@ -109,5 +109,5 @@ export const MATS = {
 const picked = new Map();
 /** @param {string} id @param {string} way */
 export const pickMat = (id, way) => { picked.set(id, way); };
-/** Материал умения. @param {string} id @returns {Mat} */
-export const matOf = (id) => MATS[`${id}.${picked.get(id)}`] || MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || MIST;
+/** Материал умения; у всех вливаний и копий он один, чертёж с током. @param {string} id @returns {Mat} */
+export const matOf = (id) => MATS[`${id}.${picked.get(id)}`] || MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || (/^infuse-/.test(id) ? MATS['infuse-item'] : null) || MIST;

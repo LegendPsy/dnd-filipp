@@ -5,8 +5,8 @@
 //    лунная шерсть, закрывает их и ложится: зверь зализал рану.
 //  бальзам Летнего двора — за кубиками по их дороге раскрываются луговые цветы; с кубиков стекает янтарный бальзам, растекается под
 //    ними и впитывается.
-//  ореол спор — вместе с кубиком летит дождевик и лопается об лист: споры садятся вокруг, на глазах прорастают грибами и тут же
-//    рассыпаются в пыль. При симбиотической сущности их вдвое больше и они крупнее.
+//  ореол спор — кубик летит в облаке светлых спор, они отстают и оседают следом; ударил, и облако разбросало по листу: споры на глазах
+//    прорастают грибами и тут же рассыпаются в пыль. При симбиотической сущности их вдвое больше и они крупнее.
 //  дух дикого огня — кубики несут горящее семя; упало, от него кругом расходится низкий огонь (десять футов вокруг), а в середине
 //    поднимается дух с рогами из ветвей и спрыгивает вниз, на лист: там его и встретим.
 //  пламя лечит — на листе свежий порез; огонёк бежит по нему, как по фитилю, за ним рана заварена светлым швом, на шве распускается цвет.
@@ -14,7 +14,7 @@
 
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
-import { at, flame, hash, honey, ink, meadow, poly, puffball, shroom, TAU, wildfire } from './druid-draw.js';
+import { at, flame, hash, honey, ink, meadow, poly, shroom, TAU, wildfire } from './druid-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {CanvasRenderingContext2D} G */
@@ -23,7 +23,7 @@ import { at, flame, hash, honey, ink, meadow, poly, puffball, shroom, TAU, wildf
 const now = (c) => mid(c.dice);
 /** Куда они упадут. @param {Cast} c */
 const goal = (c) => c.first || eta(c) || mid(c.dice);
-const LUNA = ['#eef4ff', '#a9bde8', '#6f86c4'], GHOST = ['#2f9c8f', '#7be0c4', '#dcfff0', '#ffffff'];
+const LUNA = ['#eef4ff', '#a9bde8', '#6f86c4'], GHOST = ['#2f9c8f', '#7be0c4', '#dcfff0', '#ffffff'], SPORE = /** @type {import('../kit.js').Ramp} */ ([[.3, '#fdffe0'], [.68, '#d3e68a'], [1, '#8ca658']]);
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
@@ -72,11 +72,17 @@ export const FORMS = {
 
   'druid-spores'(c) {
     const { S } = c, k = c.p.strong ? 1.35 : 1; carry(c, { trail: .15, hit: .25 });
-    S.run((t, dt) => { if (c.first || t > 3000) return false; const p = now(c); at(S.lo, p.x, p.y, 0, 1, 1, () => puffball(S.lo, p.r * 1.75 * k, t / 160, 0)); if (Math.random() < 34 * dt) S.puff('sick', p.x + rnd(-10, 10), p.y + rnd(-10, 10), 0, 0, 6, rnd(12, 20), .4, { a: .35 }); return undefined; });
+    // облако летит вместе с кубиком: споры отстают, оседают и гаснут, очертаний у него нет
+    S.run((t, dt) => {
+      if (c.first || t > 3000) return false;
+      for (const d of c.dice) { if (d.at < 1) continue; const v = Math.hypot(d.vx, d.vy) || 1; S.light(S.lo, d.x - d.vx / v * d.r * .5, d.y - d.vy / v * d.r * .5, d.r * 2.6 * k, .3, '206, 226, 140');
+        for (let i = Math.floor(95 * k * dt + Math.random()); i--;) { const a = rnd(0, TAU), z = d.r * Math.sqrt(Math.random()) * 1.15 * k; S.dot('s', d.x + Math.cos(a) * z, d.y + Math.sin(a) * z, d.vx * rnd(.1, .5) + rnd(-26, 26), d.vy * rnd(.1, .5) + rnd(-26, 26), { ramp: SPORE, r: rnd(.9, 2.3) * k, len: .002, fall: 26, drag: 2.6, lo: i % 3 > 0, life: rnd(.45, 1.1) }); }
+        if (Math.random() < 30 * dt) S.puff('sick', d.x + rnd(-10, 10), d.y + rnd(-10, 10), d.vx * .16, d.vy * .16, 8, rnd(20, 34) * k, rnd(.45, .75), { a: .26, lo: true }); }
+      return undefined;
+    });
     c.on.push((f) => {
       S.hop(f.x, f.y, .9 * k); S.tray?.thud?.(.35); const n = c.p.strong ? 17 : 9, END = 1000, caps = Array.from({ length: n }, (_, i) => { const a = i / n * TAU * (c.p.strong ? 2 : 1) + rnd(-.3, .3), ring = c.p.strong && i % 2 ? 1.72 : 1; return { x: Math.cos(a) * f.d.r * rnd(1.7, 2.6) * ring, y: Math.sin(a) * f.d.r * rnd(1.7, 2.1) * ring, h: rnd(25, 40) * k, T: 50 + (ring - 1) * 110 + rnd(0, 70), l: Math.cos(a) * .3, D: 350 + rnd(0, 130) + (ring - 1) * 60, on: false }; }).sort((a, b) => a.y - b.y);
-      for (let i = 8; i--;) { const a = i / 8 * TAU; S.shard(f.x, f.y, Math.cos(a) * rnd(120, 300) * k, Math.sin(a) * rnd(120, 300) * k, rnd(3, 7), ['#f3ead0', '#a8997c', '#ffffff'], { life: rnd(.35, .6) }); }
-      for (let i = Math.round(34 * k); i--;) { const a = rnd(0, TAU), v = rnd(60, 330) * k; S.spark(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 'leaf', { fall: 0, drag: 4, len: .002, r: rnd(1, 2.4), life: rnd(.4, .9) }); }
+      for (let i = Math.round(34 * k); i--;) { const a = rnd(0, TAU), v = rnd(60, 330) * k; S.dot('s', f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: SPORE, fall: 10, drag: 3.4, len: .002, r: rnd(1, 2.4), life: rnd(.5, 1.2) }); }
       for (let i = Math.round(9 * k); i--;) { const a = rnd(0, TAU), v = rnd(30, 170) * k; S.puff('sick', f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 14, rnd(34, 60) * k, rnd(.35, .6), { a: .42, lo: true }); }
       S.run((t) => {
         if (t >= END) return false; for (const m of caps) { const q = part(t, m.T, m.T + 190), d = part(t, m.D, m.D + 130); if (q <= 0) continue; if (d >= 1) { if (!m.on) { m.on = true; for (let i = 5; i--;) S.dot('s', f.d.x + m.x + rnd(-5, 5), f.d.y + m.y - rnd(4, m.h), rnd(-26, 26), rnd(-30, 20), { ramp: /** @type {any} */ ([[.6, '#d9cfe6'], [1, '#8f7fa6']]), r: rnd(.8, 1.7), len: .002, fall: 130, life: rnd(.25, .45) }); } continue; } S.lo.globalAlpha = 1 - inn(d); at(S.lo, f.d.x + m.x, f.d.y + m.y + 6, 0, 1, 1 - .5 * d, () => shroom(S.lo, m.h, q, m.l, ['#7a5a9c', '#d8f0a8', '#e6e0cf'], d)); S.lo.globalAlpha = 1; } return undefined;

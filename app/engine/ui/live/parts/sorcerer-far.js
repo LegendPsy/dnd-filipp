@@ -16,8 +16,9 @@
 //    коромысло встало ровно, намертво.
 //  бастион закона — вокруг плитки раскручиваются латунные обручи, их столько, сколько очков потрачено; один за другим встают на
 //    место со щелчком. Из-за края прилетел клинок и отскочил от обруча. Обручи сомкнулись в край плитки.
-//  медитация порядка — лист дрожит вразнобой; из плитки свесился маятник. Тик: плитки дёрнулись почти вместе. Тик: вместе. Тик: всё
-//    замерло ровно, как по линейке.
+//  медитация порядка — плитки медленно разъехались вкривь; из плитки свесился маятник, его отпустили с края. Качается как настоящий:
+//    внизу быстрее, на краю замирает, размах меньше. Прошёл внизу, и беспорядка стало на треть меньше; на третий раз всё встало ровно,
+//    под рядами прошла линейка света, маятник остановился.
 //  заводная кавалькада — всё вокруг покосилось; плитка провернулась, как ключ, и из неё в обе стороны посыпались заводные солдатики:
 //    бегут по плиткам, каждую стукают молоточком, и она встаёт ровно. Убегают за край.
 // ЛУНА (серебро)
@@ -27,7 +28,9 @@
 //    уходит в темноту внутри.
 //  полумесяц — из-за края слетает серебряный серп, подхватывает плитку, как люлька, раскачал, перенёс к дальней, качнул и привёз
 //    обратно; сам тает в её кромке.
-//  полнолуние играет на кубиках (sorcerer-rolls.js); лунный свет уже нарисован (fate.js), здесь ему только материал.
+//  лунный свет (нажат в правой шторке) — стемнело; из-за плитки медленно взошла луна, свет идёт от неё всё дальше, у плиток длинные
+//    тени, чем выше луна, тем они короче. Постояла и села обратно в плитку, рассвело. Нажат у строки «Луна» на листе: сцена в fate.js.
+//  полнолуние играет на кубиках (sorcerer-rolls.js).
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { ghosts } from '../holds/world.js';
 import { foe } from '../holds/first.js';
@@ -197,20 +200,22 @@ export const bastion = timed((w) => {
 
 /** @type {Way} */
 export const orderTrance = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, down = v.t + v.h - me.t - me.h > 70 * k, L = Math.min(118 * k, (down ? v.t + v.h - me.t - me.h : me.t - v.t) - 18 * k), y0 = down ? me.t + me.h - 2 : me.t + 2, sgn = down ? 1 : -1, TICK = [420, 700, 980], STOP = 1180, GONE = [1200, 1430], do1 = once(), MAX = .62;
-  // маятник: ход между тиками, на тике крайняя точка; на последнем встал отвесно
-  const ang = (/** @type {number} */ t) => { const u = (t - TICK[0]) / 280; return t > TICK[2] ? MAX * Math.cos(part(t, TICK[2], STOP) * Math.PI / 2) : MAX * Math.cos(u * Math.PI) * part(t, 120, 300); };
-  return { ms: 1440, begin() {
-    w.list.forEach((p, i) => { if (p.el === me.el) return; const s = hash(i) * 6, x0 = (hash(i + 9) - .5) * 9, y1 = (hash(i + 19) - .5) * 9, r0 = (hash(i + 29) - .5) * 9;
-      ride(w, p.el, 20, STOP + 160, (t) => { const mess = part(t, 20, 160) * [1, .42, .14, 0][TICK.filter((T) => t >= T).length], j = Math.sin(t / 34 + s) * mess; let tick = 0; for (const T of TICK) if (t >= T) tick += Math.exp(-(t - T) / 55); return { transform: pose(x0 * mess + j * 2, y1 * mess + Math.cos(t / 29 + s) * 2 * mess + 3.4 * tick, r0 * mess + j * 1.4), filter: t >= TICK[2] ? `brightness(${(1 + .3 * Math.exp(-(t - TICK[2]) / 130)).toFixed(2)})` : 'none' }; }, 84); });
-    ride(w, me.el, 20, STOP + 100, (t) => { let tick = 0; for (const T of TICK) if (t >= T) tick += Math.exp(-(t - T) / 60); return { transform: pose(0, -2 * tick * sgn, 0, 1 + .03 * tick), filter: `brightness(${(1 + .25 * tick).toFixed(2)})` }; }, 60);
+  const { S, F, lo, hi: g, me, view: v, k } = w, down = v.t + v.h - me.t - me.h > 70 * k, L = Math.min(124 * k, (down ? v.t + v.h - me.t - me.h : me.t - v.t) - 20 * k), y0 = down ? me.t + me.h - 2 : me.t + 2, sgn = down ? 1 : -1, OUT = [120, 560], T0 = 640, HALF = 640, TICK = [0, 1, 2].map((i) => T0 + HALF * (i + .5)), LAST = T0 + HALF * 3, STILL = LAST + HALF * .5 + 120, GONE = [STILL + 60, STILL + 380], END = GONE[1] + 60, do1 = once(), MAX = .66;
+  // настоящий маятник: отпустили с края, быстрее всего он внизу, на краю замирает, и каждый размах чуть меньше
+  const ang = (/** @type {number} */ t) => { const u = Math.max(0, t - T0) / HALF; return t > LAST ? -MAX * .62 * (1 - out(part(t, LAST, STILL), 1.6)) * Math.cos(part(t, LAST, STILL) * Math.PI * .5) : MAX * (1 - .127 * u) * Math.cos(u * Math.PI); };
+  /** Сколько беспорядка осталось: каждый проход маятника убирает треть, плитки доезжают плавно. @param {number} t */
+  const mess = (t) => both(part(t, 0, 420)) * (1 - TICK.reduce((n, T, i) => n + [.42, .34, .24][i] * out(part(t, T, T + 300), 2.4), 0));
+  return { ms: END, begin() {
+    w.list.forEach((p, i) => { if (p.el === me.el) return; const s = hash(i) * 6, x0 = (hash(i + 9) - .5) * 15, y1 = (hash(i + 19) - .5) * 13, r0 = (hash(i + 29) - .5) * 13;
+      ride(w, p.el, 0, STILL, (t) => { const m = mess(t), beat = TICK.reduce((n, T) => n + (t >= T ? Math.sin(part(t, T, T + 280) * Math.PI) : 0), 0); return { transform: pose((x0 + Math.sin(t / 330 + s) * 2) * m, (y1 + Math.cos(t / 290 + s) * 2) * m + 1.8 * beat, (r0 + Math.sin(t / 370 + s) * 1.2) * m), filter: `brightness(${(1 + (t > TICK[2] ? .26 : .1) * beat).toFixed(2)})` }; }, 84); });
+    ride(w, me.el, 0, STILL, (t) => { const beat = TICK.reduce((n, T) => n + (t >= T ? Math.sin(part(t, T, T + 260) * Math.PI) : 0), 0); return { transform: pose(0, -1.5 * beat * sgn, 0, 1 + .02 * beat), filter: `brightness(${(1 + .22 * beat).toFixed(2)})` }; }, 60);
   }, step(t) {
-    const o = spring(part(t, 40, 280)) * (1 - inn(over(t, GONE), 1.6)); if (o < .02) return; const a = ang(t), len = L * o, x = me.x + Math.sin(a) * len, y = y0 + Math.cos(a) * len * sgn;
-    // в один ряд: на последнем тике через лист проходит ровная линейка света
-    if (t > TICK[2]) { const q = part(t, TICK[2], TICK[2] + 380); g.strokeStyle = `rgba(255, 232, 160, ${.6 * (1 - q)})`; g.lineWidth = 1.4; for (const yy of new Set(w.list.map((p) => Math.round(p.t + p.h)))) { g.beginPath(); g.moveTo(mix(me.x, v.l, out(Math.min(1, q * 2))), yy + 2); g.lineTo(mix(me.x, v.l + v.w, out(Math.min(1, q * 2))), yy + 2); g.stroke(); } }
+    const o = both(over(t, OUT)) * (1 - both(over(t, GONE))); if (o < .02) return; const a = t < T0 ? MAX * both(part(t, OUT[0], T0 - 40)) : ang(t), len = L * o, x = me.x + Math.sin(a) * len, y = y0 + Math.cos(a) * len * sgn;
+    // всё встало в ряд: под каждым рядом проходит ровная линейка света
+    if (t > TICK[2]) { const q = part(t, TICK[2], TICK[2] + 760), e = both(Math.min(1, q * 1.6)); g.strokeStyle = `rgba(255, 232, 160, ${.7 * (1 - part(q, .55, 1))})`; g.lineWidth = 1.6; for (const yy of new Set(w.list.filter(card).map((p) => Math.round(p.t + p.h)))) { g.beginPath(); g.moveTo(mix(me.x, v.l + 4, e), yy + 2); g.lineTo(mix(me.x, v.l + v.w - 4, e), yy + 2); g.stroke(); } }
     behind(w, g, [me], () => { for (const [lw, c] of /** @type {[number, string][]} */ ([[6 * k, BRASS[3]], [3.2 * k, BRASS[1]], [1.1 * k, BRASS[0]]])) { g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round'; g.beginPath(); g.moveTo(me.x, y0 - 8 * sgn); g.lineTo(x, y); g.stroke(); } });
-    F.light(lo, x, y, 46 * k, .4 * o, '255, 214, 130'); at(g, x, y, -a * sgn, o, o, () => { g.beginPath(); g.arc(0, 0, 17 * k, 0, TAU); const l = g.createRadialGradient(-6 * k, -7 * k, 1, 0, 0, 18 * k); l.addColorStop(0, '#fffbe6'); l.addColorStop(.4, BRASS[1]); l.addColorStop(1, BRASS[2]); ink(g, l, 1.8, BRASS[3]); gear(g, 9.5 * k, 8, t < STOP ? -a * 2 : 0, [BRASS[0], BRASS[0], BRASS[1], BRASS[3]]); });
-    TICK.forEach((T, i) => { if (t >= T) do1('t' + i, () => burst(w, x, y, 6 + i * 6, 'steel', 120 + 60 * i)); });
+    F.light(lo, x, y, 50 * k, .4 * o, '255, 214, 130'); at(g, x, y, -a * sgn, o, o, () => { g.beginPath(); g.arc(0, 0, 19 * k, 0, TAU); const l = g.createRadialGradient(-7 * k, -8 * k, 1, 0, 0, 20 * k); l.addColorStop(0, '#fffbe6'); l.addColorStop(.4, BRASS[1]); l.addColorStop(1, BRASS[2]); ink(g, l, 1.8, BRASS[3]); gear(g, 10.5 * k, 8, -a * 1.4, [BRASS[0], BRASS[0], BRASS[1], BRASS[3]]); });
+    TICK.forEach((T, i) => { if (t >= T) do1('t' + i, () => burst(w, x, y, 6 + i * 5, 'steel', 90 + 40 * i)); });
   } };
 });
 
@@ -236,6 +241,28 @@ export const cavalcade = timed((w) => {
 });
 
 // ── ЛУНА ──
+
+/** Лунный свет, нажатый в правой шторке: на листе тот же свет играет у строки «Луна» (fate.js). @type {Way} */
+export const moonlight = timed((w) => {
+  const { F, lo, hi: g, me, view: v, k } = w, r = 27 * k, H = above(w, 104 * k), NIGHT = [0, 460], RISE = [260, 1500], SET = [2280, 2940], END = 3160, do1 = once(), far = Math.hypot(v.w, v.h), list = w.list;
+  /** Где луна: взошла из-за плитки и села обратно в неё. @param {number} t */
+  const high = (t) => both(over(t, RISE)) * (1 - both(over(t, SET)));
+  return { ms: END, begin() {
+    ride(w, me.el, 0, END - 20, (t) => { const q = both(part(t, 200, 700)) * (1 - both(part(t, SET[0], SET[1]))), h = Math.sin(part(t, SET[1] - 60, END - 20) * Math.PI); return { transform: pose(0, 3 * h, 0, 1 + .02 * q, 1 + .02 * q - .06 * h), filter: `brightness(${(1 + .12 * q + .5 * h).toFixed(2)})` }; }, 70);
+  }, step(t) {
+    const z = high(t), night = both(over(t, NIGHT)) * (1 - both(part(t, SET[0] + 200, END - 60))), x = me.x + mix(-.3, .12, both(part(t, RISE[0], SET[1]))) * me.w, y = me.t + r * 1.2 - (H + r * .1) * z, lit = both(part(t, RISE[0] + 160, RISE[1] + 160)) * (1 - both(part(t, SET[0] + 100, SET[1]))), R = far * .92 * lit;
+    if (night > .01) { // стемнело; луна взошла, и свет от неё идёт всё дальше
+      lo.fillStyle = `rgba(7, 9, 28, ${(.74 * night).toFixed(3)})`; lo.fillRect(v.l, v.t, v.w, v.h);
+      if (R > 6) { const m = lo.createRadialGradient(x, y, 0, x, y, R); m.addColorStop(0, 'rgba(0, 0, 0, 1)'); m.addColorStop(.6, 'rgba(0, 0, 0, .8)'); m.addColorStop(1, 'rgba(0, 0, 0, 0)'); lo.globalCompositeOperation = 'destination-out'; lo.fillStyle = m; lo.fillRect(v.l, v.t, v.w, v.h); lo.globalCompositeOperation = 'source-over'; F.light(lo, x, y, R * .85, .22 * lit, '206, 220, 255'); }
+      for (const p of list) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1, a = part(R * .8 - d, 0, 90) * night; if (a <= .02 || p.el === me.el) continue; // чем ниже луна, тем длиннее тени; край к луне светится
+        const l1 = mix(34, 13, z) * k * Math.min(1, .4 + d / 260), sx = dx / d * l1, sy = dy / d * l1; lo.save(); lo.beginPath(); lo.rect(v.l, v.t, v.w, v.h); for (const q of list) lo.roundRect(q.l, q.t, q.w, q.h, 9); lo.clip('evenodd'); lo.fillStyle = `rgba(3, 4, 16, ${(.15 * a).toFixed(3)})`; for (let i = 1; i <= 5; i++) { lo.beginPath(); lo.roundRect(p.l + sx * i / 5, p.t + sy * i / 5, p.w, p.h, 9); lo.fill(); } lo.restore();
+        lo.beginPath(); lo.roundRect(p.l + .8, p.t + .8, p.w - 1.6, p.h - 1.6, 8); const l = lo.createLinearGradient(p.x - dx / d * p.h, p.y - dy / d * p.h, p.x + dx / d * p.h * .3, p.y + dy / d * p.h * .3); l.addColorStop(0, `rgba(232, 240, 255, ${(.95 * a).toFixed(3)})`); l.addColorStop(1, 'rgba(232, 240, 255, 0)'); lo.strokeStyle = l; lo.lineWidth = 2; lo.stroke(); }
+    }
+    if (z > .005) behind(w, g, [me], () => { g.beginPath(); g.rect(v.l, v.t - 60, v.w, me.t + me.h * .5 - v.t + 60); g.clip(); F.light(g, x, y, r * 3.4, .55 * z, '206, 220, 255'); at(g, x, y, mix(-.2, .1, both(over(t, RISE))), 1, 1, () => moon(g, r, 0)); });
+    if (lit > .5 && often(.22 * w.f)) F.dot('s', rnd(v.l, v.l + v.w), rnd(v.t, v.t + v.h), rnd(-5, 5), rnd(5, 16), { ramp: [[.5, '#f4f8ff'], [1, '#a9bdea']], r: rnd(.5, 1.2), len: .002, fall: 0, life: rnd(.7, 1.2) });
+    if (t >= SET[1] - 60) do1('in', () => burst(w, me.x, me.t + 4, 16, 'ice', 110, { fall: 40, len: .004 }));
+  } };
+});
 
 /** @param {MoonGift} o @returns {Way} */
 const moonGift = (o) => timed((w) => {
@@ -292,6 +319,6 @@ export const crescentRide = timed((w) => {
 /** @type {Record<string, [Way, number]>} */
 export const FAR = {
   'telepathic-speech': [mindSpeech, 1540], 'revelation-sight': [eyeStalks, 1540], 'revelation-fly': [jellyFly, 1660], 'revelation-swim': [gillSwim, 1680], 'revelation-slick': [slickBody, 1660],
-  'restore-balance': [evenScales, 1450], 'bastion-of-law': [bastion, 1700], 'trance-of-order': [orderTrance, 1440], 'clockwork-cavalcade': [cavalcade, 1700],
-  'lunar-boons-full': [giftFull, 1360], 'lunar-boons-new': [giftNew, 1360], 'lunar-boons-crescent': [giftCrescent, 1360], 'lunar-phenomenon-new': [eclipse, 1400], 'lunar-phenomenon-crescent': [crescentRide, 1490],
+  'restore-balance': [evenScales, 1450], 'bastion-of-law': [bastion, 1700], 'trance-of-order': [orderTrance, 3460], 'clockwork-cavalcade': [cavalcade, 1700],
+  'lunar-empowerment-light': [moonlight, 3200], 'lunar-boons-full': [giftFull, 1360], 'lunar-boons-new': [giftNew, 1360], 'lunar-boons-crescent': [giftCrescent, 1360], 'lunar-phenomenon-new': [eclipse, 1400], 'lunar-phenomenon-crescent': [crescentRide, 1490],
 };

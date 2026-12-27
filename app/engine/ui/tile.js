@@ -35,7 +35,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
+import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -381,7 +381,7 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
-  const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') : '';
+  const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') || (insideNow(ctx, t.id) ? 'act' : '') : '';
   // вещь держит заклинание концентрацией: знак концентрации встаёт и на её плитку. from — чей знак ждёт слева: правая
   // шторка убирает запас с плитки в заголовок (t.res), а ждущий знак остаётся
   return live ? Object.assign(t, { live, mat: matId(ctx, x, t), way: wayNow(ctx, matId(ctx, x, t)), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
@@ -400,7 +400,7 @@ export function liveNow(ctx, id) {
 
 /** Чьё действие живёт на плитке: само умение, то, что оно дало и чему своей плитки нет (рассказанная история), или заклинание, которое оно накладывает.
  * @param {any} ctx @param {any} x @param {Tile} t */
-const matId = (ctx, x, t) => (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
+const matId = (ctx, x, t) => insideNow(ctx, t.id) || (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
   : (ctx.rules?.acts?.get?.(t.id)?.a.eff?.acts || []).find((/** @type {any} */ y) => y.eff?.with === t.id && liveNow(ctx, y.id))?.id || t.id);
 /** Какой вариант выбран у того, что действует (стихия тесака). @param {any} ctx @param {string} id @returns {string | undefined} */
 const wayNow = (ctx, id) => (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts?.way;

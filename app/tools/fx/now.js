@@ -39,7 +39,7 @@ const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
   [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^mastery-of-death$/, 'body.mastery'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'], [/^arcane-ward$/, 'magic.ward'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
-  [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
+  [/^infuse-(?!item$)/, 'maker.infuse'], [/^eldritch-cannon$/, 'gun.on'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
 ];
 /** @param {string} id */
@@ -65,7 +65,8 @@ export const giftNow = (id) => !!PART_GIFTS[id];
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   // не переброс, а новая атака: у неё своя сцена на плитке
-  if (PART_GIFTS[id] || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
+  // эликсир за ячейку: таблицу не бросают, варят нужный, сцена на полке
+  if (PART_GIFTS[id] || liveOf(id) === 'potion.brew' || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
   if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
   if (PART_GROW[id]) return 'own';
   const g = giftOf(id);

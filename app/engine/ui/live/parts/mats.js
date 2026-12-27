@@ -28,6 +28,7 @@ import * as cleric2 from './cleric2-mats.js';
 import * as cleric from './cleric-mats.js';
 import * as maneuvers from './maneuvers-mats.js';
 import * as monk2 from './monk2-mats.js';
+import * as artificer from './artificer-mats.js';
 import * as wizard from './wizard-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
@@ -61,6 +62,7 @@ export const PARTS = [
   cleric,
   maneuvers,
   monk2,
+  artificer,
   wizard,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
