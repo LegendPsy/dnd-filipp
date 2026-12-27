@@ -39,7 +39,7 @@ const saveOf = (s) => ({
 });
 
 /** Не вошёл, а герой только здесь. */
-const ENTER_WORDS = 'Чтобы он не потерялся вместе с телефоном и открывался на других, войдите через Google в главном меню.';
+const ENTER_WORDS = 'Чтобы он не потерялся вместе с устройством и открывался на других, войдите через Google в главном меню.';
 
 /** Карточка на весь экран: имя героя и слова под ним. @param {HTMLElement} root @param {import('../store/session.js').Session} s @param {string} words */
 function askCard(root, s, words) {

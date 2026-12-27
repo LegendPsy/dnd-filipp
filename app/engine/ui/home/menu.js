@@ -47,6 +47,11 @@ export function homeMenu(root, o) {
     return a;
   };
   const run = wheel(strip, { card, reduce, onMove: (v) => sky?.look(v), onTurn: (i) => { at = i; mark(); save(); o.onTurn?.(i); } });
+  // нажал на точку: приезжает её герой; точки мелкие, поэтому берётся ближайшая
+  dots.addEventListener('click', (e) => {
+    const far = [...dots.children].map((d) => { const r = d.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - e.clientX); });
+    if (far.length) run.go(far.indexOf(Math.min(...far)));
+  });
   const mark = () => [...dots.children].forEach((d, n) => d.classList.toggle('is-on', n === at));
 
   const fill = () => {

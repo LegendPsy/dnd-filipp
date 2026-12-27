@@ -588,7 +588,7 @@ export function whoSet(c, cmd) {
     const p = String(cmd.portrait);
     if (!p) delete who.portrait;
     else {
-      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выберите картинку с телефона');
+      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выберите картинку со своего устройства');
       if (p.length > PORTRAIT_MAX) c.no('long', 'Картинка слишком большая: выберите другую');
       who.portrait = p;
     }

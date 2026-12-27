@@ -142,11 +142,25 @@
   var root = new URL('../../', me.src).href; // папка app/
   document.documentElement.setAttribute('data-code', modern ? 'new' : 'legacy');
 
-  if (!('noModule' in document.createElement('script'))) {
-    // Совсем старый браузер (до 2017 года): модули он не умеет вообще.
+  // Вид листа стоит на `inset` (Chrome 87, iOS 14.5) и `:is()` (Chrome 88, iOS 14). Без них запасная копия кода запустится, но экран
+  // пуст или рассыпан, и играть нельзя (ТЛ-2): честнее сразу сказать, что делать.
+  var drawn = true;
+  try {
+    document.createDocumentFragment().querySelector(':is(a)');
+    drawn = CSS.supports('inset', '0');
+  } catch (e) {
+    drawn = false;
+  }
+  if (!drawn || !('noModule' in document.createElement('script'))) {
+    // Совсем старый браузер (до 2017 года) модулей не умеет вообще.
+    var old = 'Этот браузер слишком старый для приложения. ' + (/iPhone|iPad|iPod/.test(navigator.userAgent)
+      ? 'Обновите iPhone или iPad: «Настройки», «Основные», «Обновление ПО». Потом откройте ссылку снова.'
+      : 'Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.');
+    document.documentElement.setAttribute('data-old', old); // слова покажет экран загрузки (loader.js), а где его нет, сама страница
     var say = function () {
-      var box = document.getElementById('status') || document.getElementById('app') || document.body;
-      if (box) box.textContent = 'Этот браузер слишком старый для приложения. Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.';
+      var row = document.getElementById('status');
+      if (row) row.textContent = old;
+      else if (!document.getElementById('boot')) (document.getElementById('app') || document.body).textContent = old;
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', say);
     else say();
