@@ -19,9 +19,11 @@
 //    пробка, склянка прыгает в плитку, куб уходит.
 //  защитное поле — из-за плитки выходят три латунных кольца гироскопа, раскручиваются в сплошную оболочку. Из-за края прилетает камень и отскакивает.
 //    Кольца тормозят и тремя щелчками садятся в края плитки.
-//  стальной защитник — плитка выбрасывает части одну за другой, они с лязгом встают в пса на её краю. Загорелся глаз, он отряхнулся и прыгнул за край листа.
-//  оживить защитника — рядом с соседней лежит ржавый пёс. Кристалл ячейки падает ему в грудь, ток бежит по швам, ржавчина осыпается, он встаёт по суставу,
-//    гавкает паром дважды и убегает.
+//  (сами животные не рисуются нигде: защитника видно по весу, пару и следам)
+//  стальной защитник — плитка выбрасывает детали одну за другой, они сходятся над ней в сердечник. Три щелчка стянули его, внутри зажёгся ток,
+//    и он рухнул в плитку. Та просела, встряхнулась паром, и кто-то тяжёлый ушёл: стальные следы идут за край, соседние плитки проседают под шагами.
+//  оживить защитника — по соседней плитке рассыпаны ржавые детали. Кристалл ячейки падает в главную шестерню, ток разбегается к остальным, ржавчина
+//    слетает. Детали подскакивают и сходятся в сердечник, он падает в плитку, два коротких выдоха пара, и следы уходят за край.
 
 import { press } from '../kit.js';
 import { round as edge } from '../holds/first.js';
@@ -29,11 +31,12 @@ import { sole, often, timed, times } from './circle1-draw.js';
 import { cards, dust, go, hump, near, rest, roomy, tone } from './spells3a-kit.js';
 import { jolt } from './fighter-draw.js';
 import { fan, hop01, over, thump } from './fighter-kit.js';
-import { at, both, bottle, BRASS, cable, clamp, COPPER, CURRENT, curve, driver, FILINGS, gear, hound, ink, inn, IRON, maul, mix, out, part, plug, poly, rivet, rnd, round, sheen, TAU, tongs, trumpet, tube, wrench } from './artificer-draw.js';
+import { at, both, bottle, BRASS, cable, clamp, COPPER, CURRENT, curve, driver, FILINGS, gear, ink, inn, IRON, maul, mix, out, part, piece, plug, poly, rivet, rnd, round, RUSTY, sheen, TAU, tongs, trumpet, tube, wrench } from './artificer-draw.js';
 import { buzz, click, inout, once, ratchet, rise, stand, steam } from './artificer-kit.js';
 import * as gifts from './artificer-gifts.js';
 
 /** @typedef {import('../ways.js').Way} Way */
+/** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
 /** @typedef {[number, number]} P */
 void sole;
@@ -91,7 +94,7 @@ export function etching(g, W, H, c, lw) {
   for (let i = 0; i < 26; i++) { const x = -.94 + i * .072, y = hill(x), l = .16 + .34 * Math.abs(Math.sin(i * 1.7)); g.moveTo(x * W, (y + .1) * H); g.lineTo((x - .05) * W, Math.min(.86, y + .1 + l) * H); }
   for (const [x0, y0, x1, y1] of [[.22, -.12, .22, -.66], [.38, -.12, .38, -.66], [.19, -.66, .41, -.66], [.19, -.66, .3, -.95], [.41, -.66, .3, -.95], [.3, -.95, .3, -.82], [.27, -.3, .27, -.46], [.33, -.46, .27, -.46], [.33, -.3, .33, -.46], [.35, -.62, .35, -.16], [.365, -.6, .365, -.16]]) { g.moveTo(x0 * W, y0 * H); g.lineTo(x1 * W, y1 * H); }
   const r = H * .22, sx = -.52 * W, sy = -.42 * H; g.moveTo(sx + r, sy); g.arc(sx, sy, r, 0, TAU); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = i % 2 ? 1.5 : 1.8; g.moveTo(sx + Math.cos(a) * r * 1.25, sy + Math.sin(a) * r * 1.25); g.lineTo(sx + Math.cos(a) * r * q, sy + Math.sin(a) * r * q); }
-  for (const [x, y] of [[-.1, -.62], [.04, -.48], [.62, -.5], [.78, -.66]]) { g.moveTo((x - .05) * W, (y - .08) * H); g.quadraticCurveTo(x * W, (y - .1) * H, x * W, y * H); g.quadraticCurveTo(x * W, (y - .1) * H, (x + .05) * W, (y - .08) * H); }
+
   g.stroke();
 }
 /** @type {Way} */
@@ -232,40 +235,63 @@ export const gyroField = timed((w) => {
 
 // ── БОЕВОЙ КУЗНЕЦ ──
 
-/** Как пёс бежит: ноги накрест. @param {number} t */
-const gallop = (t) => { const a = Math.sin(t / 42), b = Math.sin(t / 42 + 1.1); return [a, b, a * .9, b * .9].map((v) => v * .9); };
+/** Сердечник: из каких деталей сложен и где каждая стоит, в долях его размера. @type {[Parameters<typeof piece>[1], number, number, number, number][]} */
+const CORE = [['gear', 0, 0, 0, .62], ['piston', -.62, .3, -.5, .6], ['cog', .56, -.36, 0, .62], ['pipe', .5, .5, .8, .52], ['spring', -.42, -.52, .6, .5], ['plate', 0, -.52, 0, .8], ['plate', 0, .52, Math.PI, .8]];
+/** Собранный сердечник: q — насколько стянут, lit — в середине зажёгся ток. @param {CanvasRenderingContext2D} g @param {number} s @param {number} q @param {number} lit @param {number} a */
+function core(g, s, q, lit, a) { CORE.forEach(([n, x, y, r, z]) => at(g, x * s * mix(1.25, .9, q), y * s * mix(1.25, .9, q), r, 1, 1, () => piece(g, n, z * s, null, n === 'gear' ? a : a * 1.4))); if (lit > 0) { g.beginPath(); g.arc(0, 0, s * .17, 0, TAU); g.fillStyle = `rgba(214, 246, 255, ${lit})`; g.fill(); } }
+/** Отпечаток стальной подошвы: четыре поперечных грунтозацепа. Идёт вверх, −y. @param {CanvasRenderingContext2D} g @param {number} s @param {number} a */
+function tread(g, s, a) {
+  const f = () => { g.beginPath(); g.roundRect(-s * .66, -s * .92, s * 1.32, s * .4, s * .14); g.roundRect(-s * .6, -s * .4, s * 1.2, s * .34, s * .1); g.roundRect(-s * .6, s * .06, s * 1.2, s * .34, s * .1); g.roundRect(-s * .5, s * .52, s, s * .4, s * .16); };
+  g.save(); g.translate(1, 1.4); f(); g.fillStyle = `rgba(255, 246, 226, ${.5 * a})`; g.fill(); g.restore(); f(); g.fillStyle = `rgba(16, 13, 24, ${.5 * a})`; g.fill(); g.strokeStyle = `rgba(214, 238, 250, ${.85 * a})`; g.lineWidth = Math.max(1, s * .09); g.stroke();
+}
+/** Кто-то тяжёлый уходит из плитки p за край листа: сам он не виден, видно, как проседают плитки и ложатся следы. @param {World} w @param {Tile} p @param {number} T0 @param {number} N шагов @param {number} STEP */
+function walkOff(w, p, T0, N, STEP) {
+  const { me, view: v, k } = w, dir = p.x > v.x + 4 ? -1 : 1, x0 = p.x + dir * p.w * .2, far = (dir > 0 ? v.l + v.w - x0 : x0 - v.l) + 40 * k, down = p.y > v.t + v.h * .55 ? -1 : 1, drift = Math.min(74 * k, v.h * .16);
+  const at1 = (/** @type {number} */ q) => /** @type {P} */ ([x0 + dir * far * q, p.y + down * drift * Math.sin(q * 2.2) + Math.sin(q * 9) * 6 * k]), do1 = once();
+  const steps = Array.from({ length: N }, (_, i) => { const q = (i + .6) / N, [x, y] = at1(q), [x1, y1] = at1(q + .02), a = Math.atan2(y1 - y, x1 - x), s = i % 2 ? 1 : -1; return { x: x - Math.sin(a) * s * 13 * k, y: y + Math.cos(a) * s * 13 * k, a, T: T0 + i * STEP }; });
+  return {
+    begin() { for (const c of w.list) { if (c.el === me.el || c.el === p.el) continue; const hits = steps.filter((f) => Math.abs(f.x - c.x) < c.w * .5 + 8 && Math.abs(f.y - c.y) < c.h * .5 + 8); if (hits.length) go(w, c, hits[0].T, hits[hits.length - 1].T + 320, (t) => { let y = 0, r = 0; for (const f of hits) { const j = jolt(t, f.T, 110, 34); y += 6 * j; r += clamp((f.x - c.x) / c.w * 2, -1, 1) * 2.6 * j; } return { y: y * k, r, sy: 1 - .008 * y }; }, 24); } },
+    /** @param {number} t @param {number} OFF когда следы гаснут @param {number} END */
+    step(t, OFF, END) { steps.forEach((f, i) => { if (t < f.T) return; const al = 1 - part(t, OFF + i * 26, END); if (al > 0) at(w.lo, f.x, f.y, f.a + Math.PI / 2, 1, 1, () => tread(w.lo, 11.500 * k, al)); do1(i, true, () => { dust(w, f.x, f.y, 13 * k, 6); fan(w, f.x, f.y, f.a + Math.PI, .8, 6, 210); if (i % 2 === 0) steam(w, f.x, f.y, -Math.PI / 2, 2, 90, 12); }); }); },
+  };
+}
 /** @type {Way} */
 export const defender = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, s = 34 * k, y = stand(w, s * 2.2), dir = me.x > v.x ? -1 : 1, ORDER = ['body', 'leg0', 'leg1', 'leg2', 'leg3', 'tail', 'head'], STEP = 105, FLY = 300, last = 60 + STEP * 6 + FLY, WAKE = last + 110, SHAKE = [WAKE + 140, WAKE + 480], RUN = SHAKE[1] + 60, out1 = RUN + 420, END = out1 + 40, do1 = once();
-  const from = Object.fromEntries(ORDER.map((n, i) => [n, { x: (i % 2 ? 1 : -1) * (20 + i * 9) * k, a: (i % 2 ? 1 : -1) * (2 + i * .4) }]));
-  return { ms: END, begin() { go(w, me, 0, END, (t) => { let h = 0; for (let i = 0; i < 7; i++) h += jolt(t, 60 + i * STEP, 60, 22) * .8 + jolt(t, 60 + i * STEP + FLY, 50, 22) * .55; return { y: 4 * h + 9 * hump(t, RUN, RUN + 130), sy: 1 - .03 * h }; }, 90); }, step(t) {
-    const eye = part(t, WAKE, WAKE + 90), sh = t > SHAKE[0] && t < SHAKE[1] ? Math.sin(t / 15) * hump(t, SHAKE[0], SHAKE[1]) : 0, q = part(t, RUN, out1), far = (dir > 0 ? v.l + v.w - me.x : me.x - v.l) + s * 3, crouch = hump(t, RUN - 90, RUN + 60);
-    if (q >= 1) return; const x = me.x + dir * far * inn(q, 1.25), yy = y - 58 * k * Math.sin(Math.min(1, q * 1.5) * Math.PI) + 60 * k * q * q;
-    // часть летит из плитки вверх, переворачивается и встаёт на место
-    at(g, x, yy, dir * (sh * .05 + (q > 0 ? mix(-.22, .16, q) : 0)), dir, 1, () => hound(g, s, { eye, legs: q > 0 ? gallop(t - RUN) : [0, 0, 0, 0], drop: .35 * crouch, head: sh * .5 + (eye < .3 ? .5 : 0) - .2 * hump(t, WAKE, WAKE + 200), tail: Math.sin(t / 60) * .4 * eye + sh, jaw: hump(t, RUN - 60, RUN + 200), piece: (n) => { const i = ORDER.indexOf(n), T = 60 + i * STEP, f = part(t, T, T + FLY); if (f <= 0) return null; if (f >= 1) return { x: 0, y: 0, a: 0 }; const o = from[n]; return { x: o.x * (1 - f) * Math.sin(f * Math.PI + .6), y: (1 - inn(f, 1.4)) * s * .8 - Math.sin(f * Math.PI) * 78 * k, a: o.a * (1 - out(f, 1.6)) }; } }));
-    ORDER.forEach((n, i) => { do1(n, t >= 60 + i * STEP, () => { steam(w, me.x + from[n].x * .3, y, -Math.PI / 2, 3, 110, 13); }); do1(n + '!', t >= 60 + i * STEP + FLY, () => click(w, me.x + dir * (n === 'head' ? s : n === 'tail' ? -s : (i - 2.5) * 14 * k), y - s * (n.startsWith('leg') ? .8 : 1.1), 9, 3 + (i === 6 ? 4 : 0))); });
-    do1('wake', t >= WAKE, () => { steam(w, me.x, y - s * 1.2, -Math.PI / 2, 12, 150, 20); for (let i = 16; i--;) F.spark(me.x + dir * s * .5, y - s, rnd(-190, 190), rnd(-190, 110), 'elec'); });
-    if (sh && often(.7)) F.dot('s', x + rnd(-1, 1) * s, yy - s * rnd(.8, 1.4), rnd(-160, 160), rnd(-120, 20), { ramp: FILINGS, r: rnd(.6, 1.4), life: rnd(.25, .5), fall: 500 });
-    do1('go', t >= RUN, () => { thump(w, me, 12); dust(w, me.x - dir * s * .7, y, 20 * k, 12); fan(w, me.x - dir * s * .6, y, Math.PI / 2 + dir * 1.2, .7, 18, 300); });
+  const { S, F, hi: g, me, k } = w, s = 30 * k, y0 = Math.max(me.t - s * 1.15, w.view.t + s * 1.7), STEP = 80, FLY = 280, last = 50 + STEP * 6 + FLY, TIGHT = [last + 20, last + 200], DROP = [TIGHT[1] + 60, TIGHT[1] + 170], HEAVE = DROP[1] + 130, RUN = HEAVE + 340, N = 9, OFF = RUN + 9 * 66, END = OFF + 330, do1 = once(), run = walkOff(w, me, RUN, N, 66);
+  const from = CORE.map((_, i) => ({ x: ((i * 37 % 100) / 100 - .5) * me.w * .8, a: (i % 2 ? 1 : -1) * (2.4 + i * .5) }));
+  return { ms: END, begin() { run.begin(); go(w, me, 0, END, (t) => { let h = 0; for (let i = 0; i < 7; i++) h += jolt(t, 50 + i * STEP, 60, 22) * .7; const d = jolt(t, DROP[1], 130, 40), sh = t > HEAVE && t < HEAVE + 260 ? Math.sin(t / 13) * hump(t, HEAVE, HEAVE + 260) : 0, out1 = jolt(t, RUN, 90, 30); return { x: sh * 4.5 * k, y: (3 * h + 13 * d + 7 * out1) * k, r: sh * 3, sy: 1 - .12 * d - .05 * out1, sx: 1 + .05 * d }; }, 90); }, step(t) {
+    const q = ratchet(t, TIGHT[0], TIGHT[1], 3), lit = part(t, TIGHT[1] - 20, TIGHT[1] + 50), f = inn(over(t, DROP), 2), a = t / 260 + q * 1.6;
+    // детали вылетают из плитки, кувыркаются и встают на место
+    if (t < last) CORE.forEach(([n, x, y, r, z], i) => { const T = 50 + i * STEP, e = part(t, T, T + FLY); if (e <= 0) return; const o = from[i], h = both(e); at(g, mix(me.x + o.x, me.x + x * s * 1.25, h), mix(me.y - 4, y0 + y * s * 1.25, out(e, 1.5)) - Math.sin(e * Math.PI) * 34 * k, r + o.a * (1 - out(e, 1.7)), 1, 1, () => piece(g, n, z * s, null, a)); });
+    else if (f < 1) { g.save(); if (f > 0) { g.beginPath(); g.rect(0, 0, S.w, me.y); g.clip(); } const Y = mix(y0 - 9 * k * hump(t, TIGHT[1], DROP[0] + 20), me.y + s * 1.2, f); if (lit > 0) F.light(g, me.x, Y, s * 2.4, .55 * lit, CURRENT); at(g, me.x, Y, 0, 1 + .06 * f, 1, () => core(g, s, q, lit, a)); g.restore(); }
+    CORE.forEach((_, i) => { do1('o' + i, t >= 50 + i * STEP, () => steam(w, me.x + from[i].x, me.t, -Math.PI / 2, 2, 100, 12)); do1('i' + i, t >= 50 + i * STEP + FLY, () => fan(w, me.x + CORE[i][1] * s, y0 + CORE[i][2] * s, -Math.PI / 2, 2.6, 8, 240)); });
+    for (let i = 0; i < 3; i++) do1('t' + i, t >= TIGHT[0] + i * 60 + 24, () => { fan(w, me.x, y0, 0, Math.PI, 10, 260); thump(w, me, 2.5); });
+    do1('lit', t >= TIGHT[1], () => { for (let i = 20; i--;) F.spark(me.x, y0, rnd(-240, 240), rnd(-240, 160), 'elec'); });
+    do1('drop', t >= DROP[1], () => { thump(w, me, 17); dust(w, me.x, me.t + me.h, me.w * .5, 16); fan(w, me.x, me.t, -Math.PI / 2, 1.3, 22, 340); press(S, me.el, .8); });
+    if (t > HEAVE && t < HEAVE + 240 && often(1)) { const d = Math.random() < .5 ? -1 : 1; steam(w, me.x + d * me.w * .5, me.y + me.h * .3, d < 0 ? Math.PI + .2 : -.2, 2, 190, 17); F.dot('s', me.x + d * me.w * .5, me.y, d * rnd(60, 240), rnd(-160, 20), { ramp: FILINGS, r: rnd(.6, 1.4), life: rnd(.25, .5), fall: 500 }); }
+    do1('go', t >= RUN, () => { thump(w, me, 10); }); if (t >= RUN) run.step(t, OFF, END);
   } };
 });
 
 /** @type {Way} */
-export const reviveHound = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = roomy(w, 70 * k, 120), s = 34 * k, y = stand(w, s * 2.3, p), dir = p.x > v.x ? -1 : 1, FALL = [170, 470], CUR = [470, 760], RISE = [760, 1130], BARK = [1260, 1460], RUN = 1680, END = 2110, do1 = once(), cx = p.x + dir * s * .52;
-  return { ms: END, begin() { press(S, me.el, .7); go(w, p, FALL[1], END, (t) => ({ y: 6 * jolt(t, FALL[1], 90, 26) + 3 * BARK.reduce((z, T) => z + jolt(t, T, 60, 24), 0) + 8 * hump(t, RUN, RUN + 140), sy: 1 - .04 * jolt(t, FALL[1], 90, 26) }), 60); }, step(t) {
-    const show = out(part(t, 0, 180), 2), got = ratchet(t, RISE[0], RISE[1], 4), rust = t < CUR[1] ? 1 : 0, eye = part(t, CUR[1] - 60, CUR[1] + 80), bark = Math.max(...BARK.map((T) => hump(t, T - 70, T + 130))), q = part(t, RUN, END - 20), far = (dir > 0 ? v.l + v.w - p.x : p.x - v.l) + s * 3, drop = (1 - got) + .35 * hump(t, RUN - 90, RUN + 60); if (q >= 1) return;
-    const x = p.x + dir * far * inn(q, 1.25), yy = y + (1 - show) * s * 1.6 - 50 * k * Math.sin(Math.min(1, q * 1.5) * Math.PI) + 60 * k * q * q;
-    g.save(); if (show < 1) { g.beginPath(); g.rect(0, 0, S.w, y + 2); g.clip(); } at(g, x, yy, dir * (q > 0 ? mix(-.2, .14, q) : buzz(t, FALL[1], 130) * .05), dir, 1, () => hound(g, s, { drop, rust, eye, head: mix(.75, 0, got) - .45 * bark, jaw: bark, tail: (1 - got) * -.7 + Math.sin(t / 45) * .5 * got, legs: q > 0 ? gallop(t - RUN) : [0, 0, 0, 0] })); g.restore();
-    // кристалл ячейки: из-за верхнего края прямо в грудь
-    const f = over(t, FALL), gy = yy - s * mix(.5, .5, 1); if (f > 0 && f < 1) { const Y = mix(Math.min(-30, w.view.t - 30), gy, inn(f, 1.7)); F.light(g, cx, Y, 40 * k, .6, CURRENT); at(g, cx, Y, t / 90, 1, 1, () => { poly(g, [[0, -13 * k], [9 * k, -4 * k], [6 * k, 12 * k], [-6 * k, 12 * k], [-9 * k, -4 * k]], true); ink(g, sheen(g, 12 * k, ['#f2feff', '#7fd8f2', '#2b7ea8']), 1.4, '#0f2c3e'); poly(g, [[0, -13 * k], [2 * k, -2 * k], [-6 * k, 12 * k], [-9 * k, -4 * k]], true); g.fillStyle = 'rgba(255, 255, 255, .45)'; g.fill(); }); if (often(1.1)) F.spark(cx, Y - 10 * k, rnd(-40, 40), rnd(-120, -30), 'mana', { life: .3, fall: 0 }); }
-    // ток идёт от груди по телу, ржавчина слетает следом
-    const c = over(t, CUR); if (c > 0 && c < 1) { F.light(g, cx, gy, (30 + 80 * c) * k, .7 * (1 - c), CURRENT); for (const z of [-1, 1]) for (let i = 0; i < 3; i++) { const a = z > 0 ? c * .6 : c * 1.7, x0 = cx - dir * s * a + rnd(-5, 5), y0 = gy + rnd(-.3, .34) * s; g.beginPath(); g.moveTo(x0, y0); for (let j = 0; j < 4; j++) g.lineTo(x0 + rnd(-13, 13) * k, y0 + (j - 1.5) * 9 * k); g.strokeStyle = 'rgba(214, 246, 255, .9)'; g.lineWidth = 1.7 * k; g.stroke(); } for (let i = times(2); i--;) F.shard(cx - dir * s * rnd(-.3, 1.7) * c, gy + rnd(-.3, .5) * s, rnd(-120, 120), rnd(-120, 0), rnd(1.6, 4) * k, ['#a8734f', '#5d3726', '']); }
-    do1('hit', t >= FALL[1], () => { thump(w, p, 11, me); fan(w, cx, gy, -Math.PI / 2, 1.8, 30, 420, 'mana'); });
-    do1('rust', t >= CUR[1], () => { for (let i = 38; i--;) F.shard(p.x + rnd(-1.1, 1.1) * s, gy + rnd(-.4, .5) * s, rnd(-240, 240), rnd(-220, 40), rnd(1.8, 4.6) * k, ['#b98a63', '#63402c', '']); steam(w, p.x, gy, -Math.PI / 2, 10, 130, 20); });
-    for (let i = 0; i < 4; i++) do1(i, t >= RISE[0] + i * 92 + 40, () => click(w, p.x + (i % 2 ? 1 : -1) * s * .6, y - s * .5, 8, 2));
-    BARK.forEach((T, i) => do1('b' + i, t >= T, () => { const X = p.x + dir * s * 1.75, Y = y - s * 1.6; steam(w, X, Y, dir > 0 ? -.2 : Math.PI + .2, 12, 260, 17); thump(w, { ...p, x: X, y: Y }, 7, p); }));
-    do1('go', t >= RUN, () => { thump(w, p, 10); dust(w, p.x - dir * s * .7, y, 20 * k, 12); });
+export const reviveCore = timed((w) => {
+  const { S, F, hi: g, me, k } = w, p = roomy(w, 70 * k, 120), s = 30 * k, FALL = [150, 430], CUR = [430, 700], SNAP = [700, 1040], DROP = [1120, 1230], PUFF = [1330, 1500], RUN = 1690, N = 9, OFF = RUN + 9 * 62, END = OFF + 330, do1 = once(), run = walkOff(w, p, RUN, N, 62), X = p.x, Y = p.y - 2 * k, up = Math.max(p.t - s * 1.05, w.view.t + s * 1.7);
+  // как лежат ржавые детали: рассыпаны по соседней плитке
+  const LIE = CORE.map((c, i) => ({ x: i ? ((i % 2 ? -1 : 1) * (.16 + .058 * i)) * p.w : 0, y: i ? ((i * 53 % 100) / 100 - .5) * p.h * .5 : 0, a: i * 1.9 }));
+  return { ms: END, begin() { press(S, me.el, .7); run.begin(); go(w, p, FALL[1], END, (t) => { const h = jolt(t, FALL[1], 90, 26), d = jolt(t, DROP[1], 130, 40), b = PUFF.reduce((z, T) => z + jolt(t, T, 90, 30), 0), o = jolt(t, RUN, 90, 30); return { y: (6 * h + 13 * d - 5 * b + 7 * o) * k, sy: 1 - .04 * h - .12 * d + .1 * b - .05 * o, sx: 1 + .04 * d + .03 * b }; }, 60); }, step(t) {
+    const show = part(t, 0, 160), c = over(t, CUR), a = Math.max(0, t - CUR[1]) / 230, f = inn(over(t, DROP), 2);
+    // детали лежат, ожили, по одной подскочили и сошлись над плиткой
+    if (t < DROP[0]) CORE.forEach(([n, x, y, r, z], i) => { const T = SNAP[0] + i * 34, q = part(t, T, T + 130), h = both(q), l = LIE[i], clean = c > (Math.hypot(l.x, l.y) / (p.w * .55)) * .8, sh = c > 0 && q <= 0 ? Math.sin(t / 6 + i) * 1.4 * c : 0; at(g, mix(X + l.x + sh, X + x * s * 1.1, h), mix(Y + l.y, up + y * s * 1.1, h) - Math.sin(q * Math.PI) * 16 * k, mix(l.a, r, h), show, show, () => piece(g, n, z * s, clean ? null : RUSTY, a)); });
+    else if (f < 1) { g.save(); if (f > 0) { g.beginPath(); g.rect(0, 0, S.w, p.y); g.clip(); } const yy = mix(up, p.y + s * 1.2, f); F.light(g, X, yy, s * 2.4, .55, CURRENT); at(g, X, yy, 0, 1, 1, () => core(g, s, part(t, DROP[0], DROP[0] + 30), 1, a)); g.restore(); }
+    // кристалл ячейки: из-за верхнего края в главную шестерню
+    const j = over(t, FALL); if (j > 0 && j < 1) { const yy = mix(Math.min(-30, w.view.t - 30), Y, inn(j, 1.7)); F.light(g, X, yy, 40 * k, .6, CURRENT); at(g, X, yy, t / 90, 1, 1, () => { poly(g, [[0, -13 * k], [9 * k, -4 * k], [6 * k, 12 * k], [-6 * k, 12 * k], [-9 * k, -4 * k]], true); ink(g, sheen(g, 12 * k, ['#f2feff', '#7fd8f2', '#2b7ea8']), 1.4, '#0f2c3e'); poly(g, [[0, -13 * k], [2 * k, -2 * k], [-6 * k, 12 * k], [-9 * k, -4 * k]], true); g.fillStyle = 'rgba(255, 255, 255, .45)'; g.fill(); }); if (often(1.1)) F.spark(X, yy - 10 * k, rnd(-40, 40), rnd(-120, -30), 'mana', { life: .3, fall: 0 }); }
+    // ток разбегается от неё к остальным, ржавчина слетает
+    if (c > 0 && c < 1) { F.light(g, X, Y, (30 + 80 * c) * k, .7 * (1 - c), CURRENT); g.lineCap = 'round'; for (const l of LIE.slice(1)) { const d = c * 1.4; g.beginPath(); g.moveTo(X, Y); for (let i = 1; i <= 4; i++) { const u = Math.min(1, d) * i / 4; g.lineTo(X + l.x * u + rnd(-5, 5) * k, Y + l.y * u + rnd(-5, 5) * k); } g.strokeStyle = `rgba(214, 246, 255, ${.9 * (1 - c * .6)})`; g.lineWidth = 1.7 * k; g.stroke(); } for (let i = times(2); i--;) { const l = LIE[1 + Math.floor(Math.random() * 6)]; F.shard(X + l.x, Y + l.y, rnd(-150, 150), rnd(-150, 0), rnd(1.6, 4) * k, ['#b98a63', '#63402c', '']); } }
+    do1('hit', t >= FALL[1], () => { thump(w, p, 11, me); fan(w, X, Y, -Math.PI / 2, 1.8, 30, 420, 'mana'); });
+    CORE.forEach((_, i) => do1('s' + i, t >= SNAP[0] + i * 34 + 130, () => { fan(w, X + CORE[i][1] * s, up + CORE[i][2] * s, -Math.PI / 2, 2.6, 8, 240); if (i % 2) thump(w, p, 2); }));
+    do1('drop', t >= DROP[1], () => { thump(w, p, 16); dust(w, X, p.t + p.h, p.w * .5, 16); });
+    PUFF.forEach((T, i) => do1('b' + i, t >= T, () => { for (const d of [-1, 1]) steam(w, X + d * p.w * .5, p.y, d < 0 ? Math.PI : 0, 9, 270, 18); thump(w, p, 8); }));
+    do1('go', t >= RUN, () => { thump(w, p, 10); }); if (t >= RUN) run.step(t, OFF, END);
   } };
 });
 void near; void cards; void rest;
@@ -273,6 +299,6 @@ void near; void cards; void rest;
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'tinker-message': [recording, 1720], 'tinker-scent': [perfume, 1780], 'tinker-picture': [imprint, 1840], 'the-right-tool-for-the-job': [rightTool, 1880], 'soul-of-artifice': [borrowedGear, 1960],
-  'experimental-elixir': [alembic, 1960], 'defensive-field': [gyroField, 1600], 'steel-defender': [defender, 2100], 'steel-defender-revive': [reviveHound, 2110],
+  'experimental-elixir': [alembic, 1960], 'defensive-field': [gyroField, 1600], 'steel-defender': [defender, 2620], 'steel-defender-revive': [reviveCore, 2580],
   ...gifts.WAYS,
 };

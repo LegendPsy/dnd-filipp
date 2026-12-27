@@ -43,21 +43,29 @@ export function cable(g, pts, w, c = COPPER) {
 export const curve = (a, b, c, d, n) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n, p = 1 - q; return /** @type {P} */ ([p * p * p * a[0] + 3 * p * p * q * b[0] + 3 * p * q * q * c[0] + q * q * q * d[0], p * p * p * a[1] + 3 * p * p * q * b[1] + 3 * p * q * q * c[1] + q * q * q * d[1]]); });
 
 /**
- * Кулак в механической перчатке, костяшки вперёд. s — половина высоты кулака, open — пальцы выпрямлены, lit — светится мембрана на тыле.
- * @param {G} g @param {number} s @param {{c?: string[], open?: number, lit?: number, rgb?: string, arm?: number}} [o]
+ * Таран перчатки: стальная гильза с обручами, впереди боёк с мембраной. Боёк смотрит вдоль x, его лицо в нуле. s — половина высоты.
+ * @param {G} g @param {number} s @param {{ext?: number, lit?: number, rgb?: string, fins?: boolean}} [o] ext — боёк выбит из гильзы, lit — мембрана светится, fins — стабилизаторы ракеты
  */
-export function fist(g, s, { c = IRON, open = 0, lit = 0, rgb = CURRENT, arm = 1.6 } = {}) {
-  const lw = Math.max(1, s * .07);
-  if (arm > 0) { tube(g, -s * (1.3 + arm), s * (arm + .4), s * 1.36, c, s * .2); for (let i = 0; i < arm * 1.6; i++) tube(g, -s * (1.62 + i * .6), s * .2, s * 1.56, BRASS, 2); }
-  // раструб и тыл ладони
-  poly(g, [[-s * 1.5, -s * .74], [-s * .95, -s * 1.02], [s * .2, -s * 1.02], [s * .34, 0], [s * .2, s * 1.02], [-s * .95, s * .96], [-s * 1.5, s * .74]], true); ink(g, sheen(g, s, c), lw, c[3]);
-  poly(g, [[-s * 1.02, -s * .84], [s * .08, -s * .84], [s * .1, -s * .62], [-s * 1.04, -s * .62]], true); g.fillStyle = 'rgba(255, 255, 255, .28)'; g.fill();
-  // четыре пальца: фаланга и сгиб
-  for (let i = 0; i < 4; i++) { const y = -s * .98 + i * s * .49, l = s * (.86 - Math.abs(i - 1.3) * .07 + open * .8); g.beginPath(); g.roundRect(s * .06, y, l, s * .47, s * .2); ink(g, round(g, y, y + s * .47, c), lw * .9, c[3]); g.beginPath(); g.roundRect(s * .14, y + s * .05, s * .34, s * .37, s * .1); ink(g, round(g, y, y + s * .47, BRASS), lw * .6, BRASS[3]); }
-  // большой палец прижат поверх
-  at(g, -s * .5, s * .62, -.5 - open * .8, 1, 1, () => { g.beginPath(); g.roundRect(-s * .12, -s * .24, s * 1.22, s * .46, s * .22); ink(g, round(g, -s * .24, s * .22, c), lw, c[3]); rivet(g, s * .16, 0, s * .1); });
-  // мембрана на тыле
-  g.beginPath(); g.arc(-s * .56, -s * .16, s * .4, 0, TAU); ink(g, sheen(g, s * .4, BRASS), lw * .8, BRASS[3]); g.beginPath(); g.arc(-s * .56, -s * .16, s * .27, 0, TAU); g.fillStyle = lit > .02 ? `rgba(${rgb}, ${.35 + .65 * lit})` : '#26303c'; g.fill(); if (lit > .5) { g.beginPath(); g.arc(-s * .56, -s * .16, s * .15, 0, TAU); g.fillStyle = '#ffffff'; g.fill(); }
+export function ram(g, s, { ext = 0, lit = 0, rgb = CURRENT, fins = false } = {}) {
+  const lw = Math.max(1, s * .07), b = -s * (.62 + ext), end = -s * (fins ? 2.2 : 4.6) - s * ext;
+  if (fins) for (const k of [-1, 1]) { poly(g, [[end + s * .9, k * s * .6], [end - s * .1, k * s * 1.25], [end - s * .25, k * s * .55]], true); ink(g, sheen(g, s, COPPER), lw, COPPER[3]); }
+  if (ext > 0) tube(g, b - s * .2, s * (ext + .4), s * .7, IRON, 2);
+  tube(g, end, b - end, s * 1.5, IRON, s * .22); for (let x = end + s * .3; x < b - s * .3; x += s * .72) tube(g, x, s * .2, s * 1.66, BRASS, 2);
+  // окошко на гильзе: видно, сколько набрал
+  g.beginPath(); g.roundRect(b - s * .98, -s * .3, s * .6, s * .6, s * .16); ink(g, lit > .02 ? `rgba(${rgb}, ${.35 + .65 * lit})` : '#26303c', lw, BRASS[3]);
+  // боёк: толстая плита с фаской и мембраной
+  poly(g, [[-s * .62, -s * .86], [-s * .16, -s * 1.04], [0, -s * .82], [0, s * .82], [-s * .16, s * 1.04], [-s * .62, s * .86]], true); ink(g, round(g, -s, s, IRON), lw, IRON[3]); tube(g, -s * .66, s * .16, s * 1.86, BRASS, 2);
+  g.beginPath(); g.ellipse(-s * .02, 0, s * .13, s * .62, 0, 0, TAU); ink(g, lit > .02 ? `rgba(${rgb}, ${.4 + .6 * lit})` : '#5b6a7a', lw, IRON[3]);
+}
+/** Ржавое железо. */
+export const RUSTY = ['#dba680', '#9c6140', '#5f3725', '#2a160d'];
+/** Деталь механизма. @param {G} g @param {'gear'|'cog'|'plate'|'piston'|'spring'|'pipe'} kind @param {number} s @param {string[] | null} [rust] @param {number} [a] угол шестерни */
+export function piece(g, kind, s, rust = null, a = 0) {
+  if (kind === 'gear') gear(g, s, 12, a, rust || BRASS); else if (kind === 'cog') gear(g, s * .62, 9, -a * 1.6, rust || COPPER, 4);
+  else if (kind === 'piston') at(g, -s * .9, 0, 0, 1, 1, () => piston(g, s * 1.1, s * .7, s * .46, rust || IRON));
+  else if (kind === 'pipe') { at(g, 0, 0, 0, 1, 1, () => { tube(g, -s, s * 2, s * .4, rust || COPPER, 2); for (const x of [-1, .72]) tube(g, x * s, s * .28, s * .62, rust || BRASS, 2); }); }
+  else if (kind === 'spring') { const p = /** @type {P[]} */ ([]); for (let i = 0; i <= 10; i++) p.push([-s + i * s * .2, (i % 2 ? 1 : -1) * s * .3]); cable(g, p, s * .17, rust || IRON); }
+  else { g.beginPath(); g.arc(0, s * .7, s * 1.5, -Math.PI / 2 - .72, -Math.PI / 2 + .72); g.arc(0, s * .7, s * .92, -Math.PI / 2 + .72, -Math.PI / 2 - .72, true); g.closePath(); ink(g, sheen(g, s, rust || IRON), Math.max(1, s * .08), (rust || IRON)[3]); for (const u of [-.5, 0, .5]) rivet(g, Math.sin(u) * s * 1.2, s * .7 - Math.cos(u) * s * 1.2, s * .1, rust || BRASS); }
 }
 
 /** Излучатель на предплечье: катушка и три зубца. on — сколько витков горит, spread — зубцы раздвинуты. @param {G} g @param {number} s @param {number} on @param {number} spread */
@@ -104,38 +112,6 @@ export function bottle(g, s, fill, col, a, t, cork = false) {
 /** Пробка. @param {G} g @param {number} k @param {number} x @param {number} y */
 export function plug(g, k, x, y) { g.beginPath(); g.roundRect(x - 3.6 * k, y - 3 * k, 7.2 * k, 6 * k, 1.4 * k); ink(g, '#b58656', 1.2 * k, '#4a3018'); }
 
-/**
- * Стальной защитник: пёс из листов и шарниров, смотрит вправо, лапы на нуле. s — половина длины туловища. part(name) сдвигает кусок: {x, y, a} или null, если его ещё нет.
- * @param {G} g @param {number} s @param {{legs?: number[], head?: number, jaw?: number, eye?: number, tail?: number, drop?: number, rust?: number, piece?: (name: string, i: number) => {x: number, y: number, a: number} | null}} [o]
- */
-export function hound(g, s, { legs = [0, 0, 0, 0], head = 0, jaw = 0, eye = 1, tail = 0, drop = 0, rust = 0, piece } = {}) {
-  const lw = Math.max(1, s * .05), M = rust > .5 ? ['#b98f6e', '#7d5843', '#4d342b', '#231713'] : IRON, Y = -s * (1.02 - drop * .5); let i = 0;
-  const put = (/** @type {string} */ name, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {() => void} */ f) => { const d = piece ? piece(name, i++) : { x: 0, y: 0, a: 0 }; if (d) at(g, x + d.x, y + d.y, a + d.a, 1, 1, f); };
-  const leg = (/** @type {number} */ k, /** @type {number} */ x, /** @type {boolean} */ far) => put('leg' + k, x, Y + s * .14, legs[k] * .8, () => {
-    const c = far ? [M[1], M[2], M[3], M[3]] : M, bend = drop * 1.1, kn = s * .44, hind = k % 2 ? 1 : -1;
-    at(g, 0, 0, Math.PI / 2 + hind * (.32 + bend), 1, 1, () => { g.beginPath(); g.moveTo(-s * .14, -s * .2); g.quadraticCurveTo(s * .3, -s * .24, kn, -s * .08); g.lineTo(kn, s * .08); g.quadraticCurveTo(s * .2, s * .22, -s * .14, s * .16); g.closePath(); ink(g, round(g, -s * .2, s * .2, c), lw, M[3]);
-      at(g, kn, 0, -hind * (.62 + bend * 1.8), 1, 1, () => { tube(g, 0, s * .5, s * .13, c, 2); at(g, s * .5, 0, -Math.PI / 2 + hind * (.3 + bend * .8), 1, 1, () => { g.beginPath(); g.roundRect(-s * .1, -s * .1, s * .3, s * .17, s * .05); ink(g, c[1], lw * .8, M[3]); }); });
-      at(g, kn, 0, 0, 1, 1, () => gear(g, s * .13, 8, 0, far ? [BRASS[1], BRASS[2], BRASS[3], BRASS[3]] : BRASS, 0)); });
-  });
-  leg(0, -s * .66, true); leg(1, s * .62, true);
-  put('tail', -s * .95, Y - s * .1, -2.5 + tail, () => { for (let j = 0; j < 4; j++) { g.translate(s * .17, 0); g.rotate(-.16); tube(g, -s * .13, s * .18, s * (.15 - j * .025), j % 2 ? BRASS : M, 2); } });
-  put('body', 0, Y, 0, () => {
-    g.beginPath(); g.moveTo(-s, -s * .16); g.quadraticCurveTo(-s * .6, -s * .4, 0, -s * .32); g.quadraticCurveTo(s * .6, -s * .44, s * .98, -s * .2); g.lineTo(s * .9, s * .3); g.quadraticCurveTo(s * .4, s * .42, 0, s * .22); g.quadraticCurveTo(-s * .5, s * .14, -s * .96, s * .2); g.closePath(); ink(g, round(g, -s * .4, s * .4, M), lw, M[3]);
-    for (const x of [-.5, -.18, .14]) { g.beginPath(); g.moveTo(s * x, -s * .33); g.quadraticCurveTo(s * (x + .1), 0, s * x, s * .21); g.strokeStyle = M[3]; g.lineWidth = lw * .8; g.stroke(); rivet(g, s * (x + .05), -s * .24, s * .035); }
-    g.beginPath(); g.moveTo(-s * .8, -s * .29); g.quadraticCurveTo(0, -s * .5, s * .8, -s * .36); g.strokeStyle = BRASS[3]; g.lineWidth = s * .13; g.lineCap = 'round'; g.stroke(); g.strokeStyle = BRASS[1]; g.lineWidth = s * .08; g.stroke();
-    at(g, s * .52, -s * .02, 0, 1, 1, () => { gear(g, s * .22, 10, eye * 1.2, BRASS, 0); g.beginPath(); for (let j = 0; j < 6; j++) g.lineTo(Math.cos(j * TAU / 6) * s * .12, Math.sin(j * TAU / 6) * s * .12); g.closePath(); ink(g, eye > .3 ? '#a6efff' : '#33424f', lw * .5, '#16222c'); });
-  });
-  leg(2, -s * .72, false); leg(3, s * .56, false);
-  put('head', s * .92, Y - s * .26, -.55 + head, () => {
-    tube(g, -s * .12, s * .44, s * .32, M, s * .1); tube(g, s * .12, s * .1, s * .37);
-    at(g, s * .4, -s * .04, .55, 1, 1, () => {
-      at(g, s * .04, s * .12, jaw * .55, 1, 1, () => { poly(g, [[-s * .08, -s * .02], [s * .5, -s * .02], [s * .46, s * .1], [0, s * .13]], true); ink(g, M[2], lw * .8, M[3]); });
-      for (const k of [0, 1]) { poly(g, [[-s * (.14 - k * .14), -s * .2], [-s * (.24 - k * .14), -s * .52], [s * (.06 + k * .1), -s * .24]], true); ink(g, k ? M[0] : M[2], lw * .8, M[3]); }
-      poly(g, [[-s * .26, -s * .14], [-s * .08, -s * .28], [s * .22, -s * .24], [s * .62, -s * .06], [s * .64, s * .1], [s * .1, s * .15], [-s * .2, s * .17]], true); ink(g, sheen(g, s * .4, M), lw, M[3]);
-      poly(g, [[s * .04, -s * .13], [s * .28, -s * .08], [s * .24, -s * .01], [s * .04, -s * .05]], true); g.fillStyle = eye > .05 ? `rgba(150, 240, 255, ${.3 + .7 * eye})` : '#141a21'; g.fill(); rivet(g, -s * .12, s * .03, s * .05); g.fillStyle = M[3]; g.beginPath(); g.arc(s * .59, -s * .01, s * .05, 0, TAU); g.fill();
-    });
-  });
-}
 
 /** Гаечный ключ. @param {G} g @param {number} L @param {number} b */
 export function wrench(g, L, b) { tube(g, 0, L * .8, b * .5, IRON, 2); tube(g, L * .16, L * .3, b * .62, COPPER, 2); g.beginPath(); g.arc(L * .88, 0, b, .55, TAU - .55); g.lineTo(L * .92, -b * .3); g.lineTo(L * .92, b * .3); g.closePath(); ink(g, sheen(g, b * 3, IRON), 1.4, IRON[3]); g.beginPath(); g.arc(0, 0, b * .55, 0, TAU); g.arc(0, 0, b * .24, 0, TAU, true); ink(g, IRON[1], 1.2, IRON[3]); }
