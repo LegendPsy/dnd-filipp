@@ -24,6 +24,7 @@ import * as barbarian from './barbarian-mats.js';
 import * as paladin from './paladin-mats.js';
 import * as monk from './monk-mats.js';
 import * as fighter from './fighter-mats.js';
+import * as cleric2 from './cleric2-mats.js';
 import * as cleric from './cleric-mats.js';
 import * as maneuvers from './maneuvers-mats.js';
 import * as wizard from './wizard-mats.js';
@@ -55,6 +56,7 @@ export const PARTS = [
   paladin,
   monk,
   fighter,
+  cleric2,
   cleric,
   maneuvers,
   wizard,

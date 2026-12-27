@@ -69,6 +69,12 @@ export const MATS = {
       float g=fract(s*.26-t*.055);c+=smoothstep(.09,.0,abs(g-.5))*vec3(.2,.22,.34);return c;`,
     veil: .42, grain: { c: 9, f: 'pane', vx: 170, vy: -110, g: 140 },
   },
+  // та же сила, но лежит под плиткой опорой: пласт на пласте, снизу вверх медленно идёт толчок
+  'arcane-deflection-save': {
+    gl: `float s=u.y*3.1+.16*u.x+.1*sin(u.x*1.7+1.),f=fract(s),i=floor(s);vec3 c=mix(vec3(.05,.06,.18),vec3(.16,.19,.44),h(vec2(i,7.))*.4+.6*f);float e=fract(u.x*.8+i*.43);c+=smoothstep(.09,.0,min(f,1.-f))*vec3(.3,.34,.62)+smoothstep(.03,.0,min(e,1.-e))*vec3(.14,.16,.32);
+      float g=fract(u.y*.5+t*.05);c+=smoothstep(.12,.0,abs(g-.5))*vec3(.16,.18,.3);return c;`,
+    veil: .42, grain: { c: 9, f: 'pane', vx: 60, vy: -170, g: 120 },
+  },
   // нотный стан идёт волной, на нём стоят и плывут ноты
   bladesong: {
     gl: `float v=.5+.1*sin(u.x*2.1-t*.42)+.03*sin(u.x*4.7+t*.3),y=u.y-v;vec3 c=mix(vec3(.03,.1,.16),vec3(.07,.2,.27),u.y+.2*sin(u.x-t*.1));
@@ -98,4 +104,3 @@ export const MATS = {
     veil: .4, grain: { c: 6, f: 'ember', vx: -160, vy: 30, g: 0 },
   },
 };
-MATS['arcane-deflection-save'] = MATS['arcane-deflection'];
