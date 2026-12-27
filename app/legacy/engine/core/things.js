@@ -57,7 +57,7 @@ export function baseFits(rules, rec, id) {
     return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 export function itemAdd(c, cmd) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -69,10 +69,12 @@ export function itemAdd(c, cmd) {
         it.id = cmd.id;
     else
         it.name = cmd.name;
+    if ((_a = cmd.note) === null || _a === void 0 ? void 0 : _a.trim())
+        it.note = cmd.note.trim();
     if (cmd.n && cmd.n > 1)
         it.n = cmd.n;
     if (cmd.comp !== undefined) {
-        if (!((_b = (_a = c.rules.spells.get(cmd.comp)) === null || _a === void 0 ? void 0 : _a.mat) === null || _b === void 0 ? void 0 : _b.gp))
+        if (!((_c = (_b = c.rules.spells.get(cmd.comp)) === null || _b === void 0 ? void 0 : _b.mat) === null || _c === void 0 ? void 0 : _c.gp))
             c.no('bad', 'У этого заклинания нет компонента с ценой');
         it.comp = cmd.comp;
     }
@@ -83,7 +85,7 @@ export function itemAdd(c, cmd) {
         it.base = cmd.base;
     }
     else if (cmd.id !== undefined) {
-        const of = (_d = (_c = c.rules.items.get(cmd.id)) === null || _c === void 0 ? void 0 : _c.base) === null || _d === void 0 ? void 0 : _d.of;
+        const of = (_e = (_d = c.rules.items.get(cmd.id)) === null || _d === void 0 ? void 0 : _d.base) === null || _e === void 0 ? void 0 : _e.of;
         if ((of === null || of === void 0 ? void 0 : of.length) === 1)
             it.base = of[0];
     }
@@ -92,8 +94,8 @@ export function itemAdd(c, cmd) {
     const rec0 = cmd.id !== undefined ? c.rules.items.get(cmd.id) : null;
     if (rec0 === null || rec0 === void 0 ? void 0 : rec0.sp)
         it.sp = rec0.sp;
-    const start = (_f = (_e = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _e === void 0 ? void 0 : _e.charges) === null || _f === void 0 ? void 0 : _f.start;
-    if (start !== undefined && Number.isInteger((_h = (_g = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _g === void 0 ? void 0 : _g.charges) === null || _h === void 0 ? void 0 : _h.max))
+    const start = (_g = (_f = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _f === void 0 ? void 0 : _f.charges) === null || _g === void 0 ? void 0 : _g.start;
+    if (start !== undefined && Number.isInteger((_j = (_h = rec0 === null || rec0 === void 0 ? void 0 : rec0.magic) === null || _h === void 0 ? void 0 : _h.charges) === null || _j === void 0 ? void 0 : _j.max))
         it.ch = rec0.magic.charges.max - start;
     if (cmd.price !== undefined) {
         if (!(cmd.price >= 0))
@@ -103,7 +105,7 @@ export function itemAdd(c, cmd) {
     readyInit(c);
     bag.items.push(it);
     c.emit('item.add', { uid });
-    if (it.id !== undefined && !it.hid && ((_j = curseOf(c.rules.items.get(it.id))) === null || _j === void 0 ? void 0 : _j.on) === 'carry')
+    if (it.id !== undefined && !it.hid && ((_k = curseOf(c.rules.items.get(it.id))) === null || _k === void 0 ? void 0 : _k.on) === 'carry')
         curseOn(c, it);
     c.out.uid = uid;
     c.dirty();

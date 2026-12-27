@@ -6,7 +6,7 @@ import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
-import { findExact } from './tabs/bag.js';
+import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
 import { inviteText } from '../store/party-code.js';
@@ -628,6 +628,8 @@ export function mountParty(app, ctx, link, lay) {
                 });
                 if (mine.length) {
                     box.append(partHead('Из своей сумки'));
+                    if (mine.some((it) => it.note))
+                        say(box, NOTE_STAYS);
                     box.append(pickList('party.bag', mine.map((it) => {
                         var _a, _b, _c;
                         const name = it.id !== undefined ? ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n) || it.id : it.name;
