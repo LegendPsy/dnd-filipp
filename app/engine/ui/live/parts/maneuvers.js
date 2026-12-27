@@ -47,8 +47,8 @@ export const commandersStrike = timed((w) => {
   const H = clamp(me.t - w.view.t + me.h * .4, 62 * k, 112 * k), UP = 230, POINT = 470, HIT = 760, HOME = 1080, DOWN = 1060, END = 1290, D = Math.hypot(q.x - p.x, q.y - p.y) || 1, X = (q.x - p.x) / D, Y = (q.y - p.y) / D, run = q.el === p.el ? 0 : D * .55; let up = false, hit = false, home = false, order = false;
   return { ms: END, begin() { press(S, me.el, .5); }, step(t) {
     const rise = out(part(t, 40, UP), 1.8), aim = out(part(t, POINT - 90, POINT + 40), 2.2) * (1 - both(part(t, HIT + 120, DOWN))), back = -.34 * hop01(t, [UP + 40, POINT - 40]), fall = inn(part(t, DOWN, END - 40), 1.5), a = m * (back + 1.02 * aim) + .04 * Math.sin(t / 90), y = me.t + 4 + (1 - rise + fall) * H * 1.3;
-    // древко выходит из верхнего края плитки: ниже края его закрывает она сама
-    if (rise > 0 && fall < 1) { g.save(); g.beginPath(); g.rect(w.view.l - 50, w.view.t - 50, w.view.w + 100, me.t + 5 - w.view.t + 50); g.clip(); at(g, me.x - m * me.w * .12, y, a, m, 1, () => banner(g, H, t, 1 - rise * (1 - .5 * fall))); g.restore(); }
+    // древко выходит из верхнего края плитки: пока поднимается, его низ закрывает она сама
+    if (rise > 0 && fall < 1) { g.save(); if (rise < 1 || fall > 0) { g.beginPath(); g.rect(w.view.l - 50, w.view.t - 50, w.view.w + 100, me.t + 5 - w.view.t + 50); g.clip(); } at(g, me.x - m * me.w * .12, y, a, m, 1, () => banner(g, H, t, 1 - rise * (1 - .5 * fall))); g.restore(); }
     if (!order && t >= POINT) { order = true; press(S, me.el, .7); for (let i = 16; i--;) F.puff('dust', me.x + m * H * .8, me.t - H * .3, m * rnd(60, 280), rnd(-40, 60), 5 * k, rnd(12, 22) * k, rnd(.25, .45), { a: .7 }); }
     if (!run) { if (order && !hit) { hit = true; tug(S, p.el, 0, -12 * k, 420, 2); } return; }
     if (!up && t >= POINT + 30) { up = true; b.up(); }

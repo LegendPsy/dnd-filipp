@@ -53,11 +53,12 @@ const heap = (l) => { const p = mid(l); let R = 0; for (const d of l) R = Math.m
 const bed = (S, l) => { const h = heap(l), at0 = l.map((d) => S.tray?.lie?.(d.die)), n = l.length; let ms = 0, X = 0, Y = 0; at0.forEach((b, i) => { ms = Math.max(ms, b ? b.ms : lies(l[i]) || l[i].die.state === 'move' ? 0 : 400); X += (b?.x ?? l[i].x) / n; Y += (b?.y ?? l[i].y) / n; }); return { ...h, ms, X, Y }; };
 /** Кадр сцены вокруг горсти. @param {Cast} c @param {number} END @param {(o: Beat) => boolean | void} draw */
 function rig(c, END, draw) {
-  let end = -1, rest = -1; c.on.push(() => { end = c.S.now; });
+  // легла и постояла: дальше кубики разводят по местам под итог, а вещи остаются там, где ударили
+  let end = -1, rest = -1, set = /** @type {P | null} */ (null); c.on.push(() => { end = c.S.now; });
   c.S.run((t, dt) => {
     if (end < 0 && t > 3000) return false; const h = heap(c.dice), e = end < 0 ? eta(c) : null, f = c.first || e || { x: h.X, y: h.Y }, s = end < 0 ? -1 : c.S.now - end, b0 = bed(c.S, c.dice), wait = end < 0 ? Math.max(1, b0.ms) : Math.max(0, b0.ms - 110);
-    if (rest < 0 && s >= 0 && !wait) rest = c.S.now; const z = rest < 0 ? Math.min(-1, -wait) : c.S.now - rest; if (s > END + 700 || z > END) return false;
-    return draw({ t, dt, s, z, fx: b0.X, fy: b0.Y, left: e?.ms ?? (end < 0 ? 999 : 0), hx: f.x, hy: f.y, ...h });
+    if (rest < 0 && s >= 0 && !wait) rest = c.S.now; const z = rest < 0 ? Math.min(-1, -wait) : c.S.now - rest; if (s > END + 700 || z > END) return false; if (!set && z >= 260) set = [b0.X, b0.Y];
+    return draw({ t, dt, s, z, fx: set ? set[0] : b0.X, fy: set ? set[1] : b0.Y, left: e?.ms ?? (end < 0 ? 999 : 0), hx: f.x, hy: f.y, ...h });
   });
 }
 /** Толкнуть лежащие кубики. @param {Fx} S @param {Seen[]} l @param {{h?: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number}} o */
@@ -139,11 +140,11 @@ export const FORMS = {
   'maneuvers-menace'(c) {
     const { S } = c, L = 168; let hit = false, back = 0; carry(c, { trail: .2, hit: .5 });
     rig(c, 900, ({ z, fx: hx, fy: hy, r }) => {
-      const s = z + 50, left = Math.max(0, -s), g = S.lo, UP = 760, y0 = Math.max(hy - r * .55, Math.min(hy + r * 1.3, 128)), D = s < 0 ? inn(clamp(left / 130), .9) * (y0 + L + 60) : inn(part(s, UP, UP + 220), 1.5) * (y0 + L + 60), sway = s < 0 ? 0 : .09 * jolt(s, 0, 150, 24);
+      const s = z + 50, left = Math.max(0, -s), g = S.lo, UP = 480, y0 = Math.max(hy - r * .55, Math.min(hy + r * 1.3, 128)), D = s < 0 ? inn(clamp(left / 130), .9) * (y0 + L + 60) : inn(part(s, UP, UP + 220), 1.5) * (y0 + L + 60), sway = s < 0 ? 0 : .09 * jolt(s, 0, 150, 24);
       if (left < 130 && s < UP + 220) { at(g, hx, y0 - D + (s >= 0 ? 16 : 0), Math.PI / 2 + sway, 1, 1, () => { g.translate(-L, 0); g.save(); g.beginPath(); g.rect(-90, -60, L + 90 - (s >= 0 && s < UP ? 16 : 0), 120); g.clip(); sword(g, L, 10); g.restore(); }); if (s < 0) wake(g, hx, y0 - D - L, Math.PI / 2, 200, .5); }
-      if (s < 0) return undefined; if (!hit) { hit = true; S.hop(hx, hy, 1.9); S.tray?.thud?.(1.5); crack(S, hx, y0 + 4, { n: 10, len: 130, ms: 900, w: 2.6 }); chips(S, hx, y0, 0, Math.PI, 20, 380, ['#efe6d6', '#8d8474', ''], 6); dust(S, hx, y0, 0, Math.PI, 16, 420, 34); }
+      if (s < 0) return undefined; if (!hit) { hit = true; S.hop(hx, hy, 1.9); S.tray?.thud?.(1.5); crack(S, hx, y0 + 4, { n: 10, len: 130, ms: 640, w: 2.6 }); chips(S, hx, y0, 0, Math.PI, 20, 380, ['#efe6d6', '#8d8474', ''], 6); dust(S, hx, y0, 0, Math.PI, 16, 420, 34); }
       // остальные кубики пятятся и дрожат
-      while (back < 4 && s >= 40 + back * 170) { for (const d of others(c)) { const a = Math.atan2(d.y - hy, d.x - hx); kick(S, [d], back ? { h: 2.4, dx: Math.cos(a) * 5, turn: back % 2 ? .2 : -.2, dur: .11 } : { h: 13, dx: Math.cos(a) * 44, dy: Math.sin(a) * 30, turn: .6 }); } if (!back) kick(S, c.dice, { h: 5, turn: .1 }); back++; }
+      while (back < 3 && s >= 40 + back * 150) { for (const d of others(c)) { const a = Math.atan2(d.y - hy, d.x - hx); kick(S, [d], back ? { h: 2.4, dx: Math.cos(a) * 5, turn: back % 2 ? .2 : -.2, dur: .11 } : { h: 13, dx: Math.cos(a) * 44, dy: Math.sin(a) * 30, turn: .6 }); } if (!back) kick(S, c.dice, { h: 5, turn: .1 }); back++; }
       return s < UP + 220 ? undefined : false;
     });
   },
@@ -289,7 +290,7 @@ export const FORMS = {
 
   'maneuvers-grasp'(c) {
     const seed = [0, 1, 2, 3].map(() => rnd(.85, 1.15)); magic(c, 880, ({ dt, s, x, y, a, k, X, Y, R }) => {
-      const { S } = c, split = part(s, 0, 170), curl = out(part(s, 40, 300), 1.6), wrap = out(part(s, 170, 440), 1.5), TIGHT = 460, off = part(s, 660, 860), g = S.hi; k.keep = false; if (!k.n) { k.n = 1; S.hop(x, y, .9); chips(S, x, y, a + Math.PI, .9, 14, 360, WOOD, 4.4); spray(S, x, y, a + Math.PI, .8, 16, 380, 'leaf'); }
+      const { S } = c, split = part(s, 0, 170), curl = out(part(s, 40, 300), 1.6), wrap = out(part(s, 170, 440), 1.5), TIGHT = 460, off = part(s, 580, 760), g = S.hi; k.keep = false; if (!k.n) { k.n = 1; S.hop(x, y, .9); chips(S, x, y, a + Math.PI, .9, 14, 360, WOOD, 4.4); spray(S, x, y, a + Math.PI, .8, 16, 380, 'leaf'); }
       // древко расщепилось: щепа загибается, зеленеет и ложится витком вокруг кубиков
       const root = /** @type {P} */ ([x, y]), RR = (R + 13) * (1 - .1 * out(part(s, TIGHT, TIGHT + 70), 2)) + 3 * jolt(s, TIGHT, 80, 16); for (let j = 0; j < 4; j++) { const m = j % 2 ? 1 : -1, L = (k.L * 1.1 + 40 * wrap) * seed[j], free = peel(L, curl * (.5 + j * .16) + split * .12, m, 22), C = Math.cos(a + Math.PI), N = Math.sin(a + Math.PI), b0 = Math.atan2(y - Y, x - X) + j * .28; const pts = free.map(([px, py], i) => { const u = i / 22, fx = root[0] + px * C - py * N, fy = root[1] + px * N + py * C, b = b0 + m * u * (2.5 + j * .5), rr = RR * (1 + .07 * (j - 1.5)), wx = X + Math.cos(b) * rr, wy = Y + Math.sin(b) * rr * .96, w = wrap * Math.min(1, u * 3); return /** @type {P} */ ([mix(fx, wx, w), mix(fy, wy, w)]); });
         const green = part(s, 60 + j * 20, 240 + j * 20); if (green < .5) { poly(g, pts); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#2a1b12'; g.lineWidth = 6; g.stroke(); g.strokeStyle = '#d9c48c'; g.lineWidth = 3.6; g.stroke(); } else bramble(j % 2 ? g : S.lo, pts, 9, 1 - off); }
@@ -322,10 +323,10 @@ export const FORMS = {
   'maneuvers-seek'(c) {
     const { S } = c; if (c.of) { carry(c, { trail: 0, hit: .3 }); return; } carry(c, { trail: 0, hit: .3 }); let hit = false; const L = 84;
     rig(c, 900, ({ s, dt }) => {
-      if (s < 0) return undefined; const w = S.w, T = 560, g = S.hi, all = heap(S.all), goal = S.all.reduce((a, b) => (Math.abs(b.x - w / 2) < Math.abs(a.x - w / 2) ? b : a)), { X, Y, r } = bed(S, [goal]), m = -room(S, X), up = Math.max(34, all.Y - all.R - 46), low = Math.min(S.h - 40, all.Y + all.R + 60);
+      if (s < 0) return undefined; const w = S.w, T = 420, g = S.hi, all = heap(S.all), goal = S.all.reduce((a, b) => (Math.abs(b.x - w / 2) < Math.abs(a.x - w / 2) ? b : a)), { X, Y, r } = bed(S, [goal]), m = -room(S, X), up = Math.max(34, all.Y - all.R - 46), low = Math.min(S.h - 40, all.Y + all.R + 60);
       // три пролёта: слева направо над кубиками, справа налево под ними, и сверху из-за края прямо в кость
       const legs = /** @type {[P, P, P][]} */ ([[[-20, up + 60], [w * .5, up - 46], [w + 150, up + 24]], [[w + 20, low + 10], [w * .5, low + 40], [-150, low - 40]], [[X + m * 120, -20], [X + m * 96, Y - r - 60], [X, Y]]]), n = Math.min(2, Math.floor(s / (T / 3))), q = s >= T ? 1 : (s / (T / 3)) % 1, u = n === 2 ? inn(q, 1.3) : q, pt = (/** @type {number} */ i, /** @type {number} */ v) => { const [a, m, b] = legs[i], k = 1 - v; return /** @type {P} */ ([a[0] * k * k + 2 * m[0] * k * v + b[0] * v * v, a[1] * k * k + 2 * m[1] * k * v + b[1] * v * v]); };
-      const [x, y] = pt(n, u), [x1, y1] = pt(n, Math.max(0, u - .02)), a = u < .02 ? Math.atan2(legs[n][1][1] - y, legs[n][1][0] - x) : Math.atan2(y - y1, x - x1), off = part(s, T + 220, T + 420);
+      const [x, y] = pt(n, u), [x1, y1] = pt(n, Math.max(0, u - .02)), a = u < .02 ? Math.atan2(legs[n][1][1] - y, legs[n][1][0] - x) : Math.atan2(y - y1, x - x1), off = part(s, T + 200, T + 360);
       for (let i = 0; i < 3; i++) { const e = s - (i + 1) * T / 3, to = i < n ? 1 : i === n ? u : 0, al = i < n ? 1 - part(e, 0, 240) : 1 - part(s, T, T + 160); if (to <= 0 || al <= 0) continue; S.lo.lineCap = 'round'; for (const [lw, col] of /** @type {[number, string][]} */ ([[9, '122, 99, 240'], [2.4, '236, 230, 255']])) { poly(S.lo, Array.from({ length: 19 }, (_, j) => pt(i, to * j / 18))); S.lo.strokeStyle = `rgba(${col}, ${(lw > 5 ? .28 : .7) * al})`; S.lo.lineWidth = lw * al; S.lo.stroke(); } }
       if (off < 1) { g.globalAlpha = 1 - off; const sh = hit ? Math.sin((s - T) / 12) * .16 * Math.exp(-(s - T) / 110) : 0; at(g, x, y, a + sh, 1, 1, () => arrow(g, L, 6, ['#cfc4ff', '#ffffff', '#9a86f2', '#6a54d8'])); g.globalAlpha = 1; } if (!hit && Math.random() < 90 * dt) S.spark(x, y, rnd(-40, 40), rnd(-40, 40), 'force', { fall: 0 });
       if (!hit && s >= T) { hit = true; S.hop(X, Y, 1.6); S.tray?.thud?.(.9); kick(S, [goal], { h: 18, dx: -m * 16, turn: .4 }); crack(S, X, Y, { n: 6, len: 70, ms: 480, rgb: '216, 208, 255', w: 2 }); spray(S, X, Y, 0, Math.PI, 50, 560, 'force', { fall: 0 }); } return s > T + 420 ? false : undefined;
