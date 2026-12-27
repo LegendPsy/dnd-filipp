@@ -779,7 +779,7 @@ export function mountSheet(root, opts) {
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
       // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
       const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */

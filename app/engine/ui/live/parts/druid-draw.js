@@ -235,12 +235,6 @@ export function shroom(g, h, grow, lean, c, sag = 0) {
     g.fillStyle = c[1]; for (const [X, Y, b] of [[-.45, -.32, .13], [.1, -.5, .16], [.52, -.22, .11]]) { g.beginPath(); g.ellipse(X * r, Y * r, b * r * 1.2, b * r * .85, X * .5, 0, TAU); g.fill(); }
   });
 }
-/** Полка трутовика: растёт из стенки вправо. @param {G} g @param {number} r @param {number} grow @param {string[]} c */
-export function shelf(g, r, grow, c) {
-  const z = pop(grow); if (z <= .03) return; const L = r * 1.15 * z, b = r * .85 * z;
-  g.beginPath(); g.moveTo(0, -b * .55); g.bezierCurveTo(L * .7, -b * .75, L * 1.15, -b * .1, L, b * .2); g.quadraticCurveTo(L * .5, b * .55, 0, b * .5); g.closePath(); ink(g, c[0], 1.4);
-  g.lineWidth = Math.max(1, r * .1); g.lineCap = 'round'; [c[1], c[2]].forEach((v, i) => { const q = .82 - i * .3; g.strokeStyle = v; g.beginPath(); g.moveTo(r * .06, -b * .5 * q); g.bezierCurveTo(L * .7 * q, -b * .72 * q, L * 1.1 * q, -b * .1, L * q, b * .16); g.stroke(); });
-}
 /** Дождевик: круглый гриб, полный спор. squash — сплющен. @param {G} g @param {number} r @param {number} a @param {number} squash */
 export function puffball(g, r, a, squash) {
   g.save(); g.scale(1 + squash * .3, 1 - squash * .35); g.rotate(a); const l = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); l.addColorStop(0, '#fbf6e4'); l.addColorStop(.65, '#d9ceb4'); l.addColorStop(1, '#9c8f86');
