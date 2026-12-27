@@ -28,15 +28,16 @@ const lies = (/** @type {Seen} */ d) => d.die.state === 'rest' || d.die.state ==
 const bump = (S, dice, h, turn = .14) => { for (const d of dice) if (lies(d)) S.tray?.bump?.(d.die, { h, turn: rnd(-turn, turn), dx: 0 }); };
 /**
  * Кадр сцены вокруг горсти: s — мс от мига, когда кубики приехали на место; до него отрицательное, пока летят (дальше −600 не считаем).
- * Место известно заранее (tray.lies): разрез, куст и копьё остаются в листе там, где встали, а не едут за кубиками.
+ * Место известно заранее (tray.lie): разрез, куст и копьё остаются в листе там, где встали, а не едут за кубиками.
  * @param {Cast} c @param {number} END @param {(o: {t: number, dt: number, s: number, X: number, Y: number, R: number, r: number, L: P[]}) => void} draw L — где лёг каждый
  */
 function rig(c, END, draw) {
+  const LEAN = 130; // последние мгновения кубик только доворачивается на месте
   const spot = { x: 0, y: 0, R: 0, r: 0, L: /** @type {P[]} */ ([]) }, tray = /** @type {any} */ (c.S.tray); let T0 = 0, seen = false;
   c.S.run((t, dt) => {
     if (!T0) {
-      const l = c.dice.map((d) => tray?.lies?.(d.die)).filter(Boolean), quiet = c.dice.every((d) => d.die.state !== 'fly' && d.die.state !== 'wait');
-      if (l.length === c.dice.length) { const w = Math.max(...l.map((/** @type {any} */ e) => e.ms)), p = mid(c.dice); let x = 0, y = 0; for (const e of l) { x += e.x / l.length; y += e.y / l.length; } spot.x = x; spot.y = y; spot.R = Math.max(...l.map((/** @type {any} */ e) => Math.hypot(e.x - x, e.y - y))) + p.r; spot.r = p.r; spot.L = l.map((/** @type {any} */ e) => [e.x, e.y]); seen = true; if (w <= 0) T0 = c.S.now; else { draw({ t, dt, s: -Math.min(600, w), X: x, Y: y, R: spot.R, r: p.r, L: spot.L }); return undefined; } } else if (quiet && t > 120) { const p = mid(c.dice); if (!seen) Object.assign(spot, { x: p.x, y: p.y, r: p.r, R: Math.max(...c.dice.map((d) => Math.hypot(d.x - p.x, d.y - p.y))) + p.r, L: c.dice.map((d) => [d.x, d.y]) }); T0 = c.S.now; } else return t > 3200 ? false : undefined;
+      const l = c.dice.map((d) => tray?.lie?.(d.die)).filter(Boolean), quiet = c.dice.every((d) => d.die.state !== 'fly' && d.die.state !== 'wait');
+      if (l.length === c.dice.length) { const w = Math.max(...l.map((/** @type {any} */ e) => e.ms)) - LEAN, p = mid(c.dice); let x = 0, y = 0; for (const e of l) { x += e.x / l.length; y += e.y / l.length; } spot.x = x; spot.y = y; spot.R = Math.max(...l.map((/** @type {any} */ e) => Math.hypot(e.x - x, e.y - y))) + p.r; spot.r = p.r; spot.L = l.map((/** @type {any} */ e) => [e.x, e.y]); seen = true; if (w <= 0) T0 = c.S.now; else { draw({ t, dt, s: -Math.min(600, w), X: x, Y: y, R: spot.R, r: p.r, L: spot.L }); return undefined; } } else if (quiet && t > 120) { const p = mid(c.dice); if (!seen) Object.assign(spot, { x: p.x, y: p.y, r: p.r, R: Math.max(...c.dice.map((d) => Math.hypot(d.x - p.x, d.y - p.y))) + p.r, L: c.dice.map((d) => [d.x, d.y]) }); T0 = c.S.now; } else return t > 3200 ? false : undefined;
     }
     const s = c.S.now - T0; if (s > END) return false;
     draw({ t, dt, s, X: spot.x, Y: spot.y, R: spot.R, r: spot.r, L: spot.L }); return undefined;

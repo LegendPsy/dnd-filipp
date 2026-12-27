@@ -598,7 +598,9 @@ function dmgModel(rules, spec, q, sh0) {
     const t = actText({ id: x.cmd?.act || x.id });
     // вопли ранят другого врага: сразу видно, кому урон
     const cry = wailWords(sh0, x.cmd?.act || x.id);
-    const what = [x.dmg?.length ? x.dmg.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    // костей на этом уровне ещё нет («Изгоняющая стрела» до 18): «+0» не пишем
+    const dice = (x.dmg || []).filter((/** @type {any} */ d) => String(d.d) !== '0');
+    const what = [dice.length ? dice.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
     items.push({
       key: 'add:' + x.id,
       n: x.n,
@@ -607,7 +609,7 @@ function dmgModel(rules, spec, q, sh0) {
       text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
-      ...(x.dmg?.length || cry ? {} : { mute: true }),
+      ...(dice.length || cry ? {} : { mute: true }),
       // платят безделушкой души: какой, отметит игрок
       ...(def.pay?.some((/** @type {any} */ p) => p.res === SOULS) ? { souls: { names: soulsOf(hero, sh0), src: sh0.res[SOULS]?.src } } : {}),
     });
