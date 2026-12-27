@@ -22,8 +22,10 @@ import * as sorcerer from './sorcerer-rolls.js';
 import * as rogue from './rogue-rolls.js';
 import * as meta from './meta-rolls.js';
 import * as spells4a from './spells4a-rolls.js';
+import * as paladin from './paladin-rolls.js';
 import * as fighter from './fighter-rolls.js';
 import * as cleric2 from './cleric2-rolls.js';
+import * as maneuvers from './maneuvers-rolls.js';
 
 /** Что метамагия делает с броском: кубики, откуда брошены, вещество удара, вид урона до «Преобразованного» и после. @typedef {(o: {S: import('../../roll-fx/stage.js').Fx, dice: import('../../roll-fx/stage.js').Seen[], from: {x: number, y: number}, m: string, was: string, to: string}) => void} Meta */
 /** @typedef {{META?: Record<string, Meta>, DEED?: string[], BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, REDO?: Record<string, Redo>, LESS?: string[], FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, GIFTS?: Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[]}) => (() => void) | void}} RollPart
@@ -51,8 +53,10 @@ export const PARTS = [
   rogue,
   meta,
   spells4a,
+  paladin,
   fighter,
   cleric2,
+  maneuvers,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const PART_BOOK = Object.assign({}, ...PARTS.map((p) => p.BOOK));
