@@ -389,6 +389,8 @@ export function deed(S, o) {
   if (!o.dice.length) return undefined; const by = [o.e.of, o.e.kind !== 'attack' && lately(1)?.act === 'man-ambush' ? 'man-ambush' : '', ...(o.e.plus || []).map((/** @type {any} */ p) => p.of)].find((k) => k && DEEDS[k]);
   return by ? DEEDS[by](S, o) : undefined;
 }
+/** Приёмы, у которых свой рисунок в deed: для списка эффектов (tools/fx-list.js). */
+export const DEED = Object.keys(DEEDS);
 /** Чьи кубики гасят урон со своим рисунком. */
 export const LESS = ['man-parry'];
 
