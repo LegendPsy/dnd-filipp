@@ -17,7 +17,7 @@ const bard = (/** @type {string} */ id) => knows(() => bardHero(8, 'lore'), 6, '
 const cast = (/** @type {string} */ spell, /** @type {any} */ more = {}) => ({ t: 'cast', spell, slot: 4, ...more });
 const opts = (/** @type {any} */ o) => ({ opts: o });
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
-const DRAWER = [['charm-monster', mage('charm-monster')], ['polymorph', mage('polymorph'), opts({ self: false })], ['banishment', mage('banishment')], ['locate-creature', mage('locate-creature')]];
+const DRAWER = [['charm-monster', mage('charm-monster')], ['polymorph', mage('polymorph'), opts({ self: false })], ['banishment', mage('banishment')], ['locate-creature', mage('locate-creature')], ['hallucinatory-terrain', mage('hallucinatory-terrain')], ['gate-seal', mage('gate-seal')]];
 const far = (/** @type {Record<string, any>} */ l) => Object.fromEntries(Object.entries(l).filter(([id]) => !DRAWER.some((x) => x[0] === id)));
 
 testPart({
@@ -30,7 +30,7 @@ testPart({
     ['dominate-beast', druid('dominate-beast'), 4], ['grasping-vine', druid('grasping-vine'), 4], ['guardian-of-nature', druid('guardian-of-nature'), 4, opts({ way: 'tree' })], ['conjure-woodland-beings', druid('conjure-woodland-beings'), 4, opts({ creature: 'satyr' })],
     ['compulsion', bard('compulsion'), 4],
   ],
-  uses: ['hallucinatory-terrain', 'gate-seal', 'vitriolic-sphere'].map((id) => [id, ['tile.deed', mage(id), 'fight', [], [cast(id)]]]),
+  uses: [['vitriolic-sphere', ['tile.deed', mage('vitriolic-sphere'), 'fight', [], [cast('vitriolic-sphere')]]]],
 });
 
 /** @type {[string, any, string][]} */
