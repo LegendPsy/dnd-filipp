@@ -82,7 +82,7 @@ for (const phone of PHONES) {
     assert.equal(empty.tiles, 0);
     assert.ok(!/\d{3}|найден/i.test(empty.text), `в пустом окне нет числа вещей: ${empty.text}`);
     // инструкция: что попросить у мастера, что вписать, что это значит для мастера, и куда идти с вещью не из книги
-    for (const re of [/Попросите мастера сказать точное название вещи из книги, слово в слово/, /целиком, буква в букву/, /Мастеру:/, /Мастер придумал её сам\?/]) assert.match(empty.text, re);
+    for (const re of [/Попросите мастера сказать точное название вещи из книги, слово в слово/, /целиком, буква в букву/, /Мастеру:/, /Её придумали вы или мастер\?/]) assert.match(empty.text, re);
     assert.equal(empty.wide, false, 'окно шире экрана');
     await page.screenshot({ path: join(OUT_DIR, `bag-add-${phone.name.replace(/\W+/g, '_')}.png`) });
 
@@ -109,11 +109,12 @@ for (const phone of PHONES) {
     await page.waitForSelector('.bg-pick-r[data-id="ring-of-protection"]');
     assert.equal(await page.inputValue('.bg-find'), name);
 
-    // название, которого в правилах нет: своей вещью, и поле снова пустое
+    // название, которого в правилах нет: находкой, и печатать его второй раз не надо
     await page.fill('.bg-find', 'Кольцо защит');
     await page.click('.bg-own .ft-card:has-text("Неизученная")');
-    assert.match(await page.textContent('.bg-own .drawer-foot') || '', /«Кольцо защит» в сумке: не изучено/);
-    assert.equal(await page.inputValue('.bg-find'), '');
+    await page.waitForFunction(() => document.querySelector('.drawer-title')?.textContent === 'Неизученная находка');
+    assert.equal(await page.inputValue('.drawer [name="n"]'), 'Кольцо защит', 'название перешло из поиска');
+    await page.click('.drawer .go:has-text("Положить в сумку")');
     await closedItself(page);
     await page.waitForSelector('.drawer-layer[hidden]', { state: 'attached' });
 
