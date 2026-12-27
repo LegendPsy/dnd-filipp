@@ -66,6 +66,7 @@ export const EVENT_ROWS = [
   as('hit-less', HP, 'Реакция уменьшила урон', ['hp.hit'], 'играет сама реакция: парировал, отклонил, увернулся', ['body.dodge']),
   as('immune-cond', HP, 'Состояние не подействовало: иммунитет', ['cond.on'], 'лист просто отвечает окном «не действует»'),
   has('ward', HP, 'Магическая защита приняла удар', ['hp.hit'], ['over.ward']), has('temp-hit', HP, 'Временные хиты приняли удар', ['hp.hit'], ['over.temp']),
+  has('saved', HP, 'Удар приняла вещь: урона нет или остался последний хит', ['hp.hit'], ['body.saved']),
   has('heal', HP, 'Вылечили', ['hp.heal'], ['body.heal']), has('temp', HP, 'Получили временные хиты', ['hp.temp'], ['body.temp']),
   has('zero', HP, 'Упали до 0 хитов', ['hp.zero'], ['body.zero']), has('rise', HP, 'Встали с 0 хитов', ['hp.heal'], ['body.rise']),
   has('stable', HP, 'Стабилизировали', ['death.stable'], ['life.stable']), has('dead', HP, 'Герой умер', ['death.dead'], ['life.dead']), has('revive', HP, 'Героя воскресили', ['hp.heal'], ['life.revive']),
