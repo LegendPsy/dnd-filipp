@@ -31,7 +31,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { onlyFromAttack, withDamage } from '../../core/life.js';
+import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -2795,11 +2795,14 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
     const auto = missOffers.list.filter((x) => x.auto);
     let note = 'Мимо.';
-    if (auto.length) {
+    // заклинание, которому нужно попадание (Ведьмин снаряд): держать нечего, ядро отпускает его само
+    const slip = missEnds(ctx.hero, ctx.rules, base.with);
+    if (auto.length || slip) {
       const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
       ctx.redraw();
       if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+      if (!r.no && slip) note += ` «${ctx.rules.spells.get(base.with)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
     useMark(flow, false);
