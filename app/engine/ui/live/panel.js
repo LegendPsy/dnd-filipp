@@ -92,13 +92,13 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
 /**
- * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали и какого он рода, помнит само существо,
+ * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали, какого он рода и что ему выбрали, помнит само существо,
  * а не заклинание: берём оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
  * @param {Face} f @param {string} id
  */
 export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
-  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }) } : o;
+  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
 /** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
 export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
