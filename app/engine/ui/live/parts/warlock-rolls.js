@@ -21,7 +21,7 @@ import { jag, limb } from '../../roll-fx/draw.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
 import { cut, ICE } from '../../roll-fx/matter.js';
 import { put } from '../lens.js';
-import { sword, tongue } from './cantrips-draw.js';
+import { sword } from './cantrips-draw.js';
 import { SUN, WAVE, ready } from './redo3-lens.js';
 import { line, tentacle } from './warlock-draw.js';
 
