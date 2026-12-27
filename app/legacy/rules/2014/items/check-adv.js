@@ -159,8 +159,8 @@ add('gavel-of-the-venn-rune', 'Дар правды', 'special', '8 часов р
 fix('ghost-lantern', 'b2', { n: undefined, spell: 'mage-hand', note: 'дух выходит из фонаря и вернётся, когда заклинание кончится. Если вы потеряли сознание в 10 футах от фонаря, дух сам вас стабилизирует' });
 {
     const id = 'gloves-of-soul-catching';
-    fix(id, 'a1', { eff: undefined, dmg: [{ d: '2d10', t: 'force' }], drain: 'all', note: 'попали безоружным ударом: ещё урон силовым полем, а вы восстанавливаете столько же хитов' });
-    add(id, 'Поймать душу: преимущество', 'free', 'тот же урон, но вместо лечения преимущество на один бросок до конца вашего следующего хода', { when: 'my-hit', if: 'atk:unarmed', dmg: [{ d: '2d10', t: 'force' }], eff: { dur: 'next-turn-end', once: true, spend: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.save' }] } });
+    fix(id, 'a1', { hitOne: id, eff: undefined, dmg: [{ d: '2d10', t: 'force' }], drain: 'all', note: 'попали безоружным ударом: ещё урон силовым полем, а вы восстанавливаете столько же хитов' });
+    add(id, 'Поймать душу: преимущество', 'free', 'тот же урон, но вместо лечения преимущество на один бросок до конца вашего следующего хода', { hitOne: id, when: 'my-hit', if: 'atk:unarmed', dmg: [{ d: '2d10', t: 'force' }], eff: { dur: 'next-turn-end', once: true, spend: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.save' }] } });
 }
 fix('gnomengarde-grenade', 'l1', {
     range: 120, area: { shape: 'sphere', size: 60 }, dmg: [{ d: '8d6', t: 'fire' }],

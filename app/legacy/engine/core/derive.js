@@ -1109,6 +1109,8 @@ export function derive(hero, rulesIn, opt = {}) {
     };
     const isKensei = (x) => { var _a, _b; return [(_a = x.rec) === null || _a === void 0 ? void 0 : _a.id, (_b = x.base) === null || _b === void 0 ? void 0 : _b.id].some((id) => !!id && flag(`monk.weapon.${id}`)); };
     const monkish = bag.byKey.has('x.martial');
+    if (heldWeapons.some((x) => x.weapon.range === 'melee' && isKensei(x)))
+        wield.add('kensei');
     const itemWords = (marked, x) => {
         const item = Object.fromEntries([...marked].map(([w, uid]) => [w, !!x && uid === x.it.uid]));
         if (monkish)

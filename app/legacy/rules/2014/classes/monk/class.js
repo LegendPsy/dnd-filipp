@@ -49,7 +49,7 @@ export const monk = {
         {
             id: 'martial-arts', n: 'Боевые искусства', en: 'Martial Arts',
             mods: [{ k: 'martial.die', v: 'col.martial', if: UNARMORED }, { k: 'x.martial', v: 'col.martial' }],
-            acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', afterAct: 'attack', if: `turn:own & ${UNARMORED}`, grant: { n: 1, only: 'unarmed' }, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
+            acts: [{ id: 'martial-arts-strike', n: 'Удар Боевых искусств', cost: 'bonus', afterAct: 'attack', afterBy: { if: ['atk:unarmed', 'item:monk'], n: 'после безоружного удара или удара оружием монаха действием «Атака»' }, if: `turn:own & ${UNARMORED}`, grant: { n: 1, only: 'unarmed' }, note: 'безоружный удар, если в этот ход было действие Атака безоружным ударом или оружием монаха' }],
         },
         {
             id: 'monk-tool', n: 'Инструмент монаха', en: 'Tool Proficiency',
@@ -78,13 +78,13 @@ export const monk = {
         {
             id: 'deflect-missiles', n: 'Отражение снарядов', en: 'Deflect Missiles',
             acts: [
-                { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', less: 'roll', note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
-                { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', pay: ki(1), atk: 'ranged-weapon', rng: [20, 60], dmg: [{ d: '1d(x.martial)', t: 'pierce' }], note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
+                { id: 'deflect-missiles', n: 'Отражение снарядов', cost: 'reaction', if: 'atk:ranged & atk:weapon', when: 'hit', roll: '1d10 + mod.dex + clvl', less: 'roll', eff: { dur: '1 round', end: ['turn-start', 'turn-end', 'incapacitated'], onZero: true }, note: 'только от дальнобойной атаки оружием; урон меньше на выпавшее' },
+                { id: 'deflect-missiles-throw', n: 'Бросок пойманного снаряда', cost: 'free', if: 'act:deflect-missiles', ends: 'deflect-missiles', pay: ki(1), atk: 'ranged-weapon', rng: [20, 60], dmg: [{ d: '1d(x.martial)', t: 'pierce' }], note: 'той же реакцией, если урон уменьшен до 0 и снаряд пойман; дальность 20/60, с владением, как оружие монаха' },
             ],
         },
         {
             id: 'ki-fueled-attack', n: 'Атака, наделённая ци', en: 'Ki-Fueled Attack', book: 'tce', opt: 'tce',
-            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', grant: { n: 1, only: 'monk' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
+            acts: [{ id: 'ki-fueled-attack', n: 'Атака, наделённая ци', cost: 'bonus', if: 'turn:own', afterAct: 'ki', grant: { n: 1, only: 'monk' }, note: 'если в этот ход частью действия потрачено хотя бы 1 ци; безоружный удар или оружие монаха' }],
         },
         { id: 'slow-fall', n: 'Медленное падение', en: 'Slow Fall', acts: [{ id: 'slow-fall', n: 'Медленное падение', cost: 'reaction', when: 'fall', roll: '5 * clvl', less: 'roll', note: 'урон от падения меньше на это число' }] },
         {

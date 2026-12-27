@@ -62,7 +62,7 @@ export const tce = [
                     id: 'poisoner-brew', dur: 'disp', end: 'used-up',
                     acts: [{
                             id: 'poisoner-coat', n: 'Нанести сильный яд', cost: 'bonus', use: { n: 'pb', on: 'never' }, tgt: { self: 'only' },
-                            eff: { id: 'poisoner-coat', dur: '1 min', acts: [{ id: 'poisoner-hit', n: 'Сильный яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc: 14 }, dmg: [{ d: '2d8', t: 'poi' }], cond: [{ id: 'poisoned', dur: 'next-turn-end' }], note: 'существо получило урон: провал — 2к8 ядом и отравлено до конца вашего следующего хода' }] },
+                            eff: { id: 'poisoner-coat', dur: '1 min', acts: [{ id: 'poisoner-hit', n: 'Сильный яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon & !atk:unarmed', save: { ab: 'con', dc: 14 }, dmg: [{ d: '2d8', t: 'poi' }], cond: [{ id: 'poisoned', dur: 'next-turn-end' }], note: 'существо получило урон: провал — 2к8 ядом и отравлено до конца вашего следующего хода' }] },
                             note: 'одна доза на оружие или боеприпас; держится минуту или до попадания',
                         }],
                 },

@@ -25,6 +25,7 @@ import { rageSaw } from './rage.js';
 import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
 import { drakeStrike } from './drake.js';
+import { inAttack } from './flow.js';
 import { shadeTake } from './shades.js';
 import { SOULS, soulCheck, soulDrop, soulTake } from './souls.js';
 const CHAOS = ['acid', 'cold', 'fire', 'force', 'elec', 'poi', 'psy', 'snd'];
@@ -2492,7 +2493,7 @@ function actAtkPay(c, row, cmd) {
     delete c.out.use;
 }
 export function attack(c, cmd) {
-    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8;
+    var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
     if (cmd.ray && cmd.count > 1) {
         const ids = [];
         for (let i = 0; i < cmd.count; i++) {
@@ -2507,6 +2508,8 @@ export function attack(c, cmd) {
     const mode = cmd.mode || 'hit';
     if (!['hit', 'dmg', 'crit', 'miss'].includes(mode))
         c.no('bad', 'Отметьте, чем кончилась атака: попал, крит или мимо');
+    if (mode !== 'hit')
+        c.struck();
     const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
     let row = form ? form.attacks.find((a) => a.with === cmd.with) : null;
     if (!row && ((_c = sh.shot) === null || _c === void 0 ? void 0 : _c.with) === cmd.with && (mode !== 'hit' || cmd.ray))
@@ -2583,6 +2586,7 @@ export function attack(c, cmd) {
         }
         const g = c.fight && !ray && row.kind !== 'spell' ? (_s = st.turn.used) === null || _s === void 0 ? void 0 : _s.grant : null;
         let gUsed = null;
+        let byAttack = false;
         if (cmd.opp || cmd.ready) {
             if (cmd.opp && cmd.ready)
                 c.no('bad', 'Атака либо провоцированная, либо подготовленная');
@@ -2654,6 +2658,7 @@ export function attack(c, cmd) {
                 }
                 if (row.twfMain)
                     st.turn.used.twf = true;
+                byAttack = true;
             }
         }
         if (c.fight && st.turn.me) {
@@ -2664,15 +2669,23 @@ export function attack(c, cmd) {
                 u.hitBy = gUsed.by;
             else
                 delete u.hitBy;
+            if (inAttack(u, gUsed, (_z = c.rules.acts.get(gUsed === null || gUsed === void 0 ? void 0 : gUsed.by)) === null || _z === void 0 ? void 0 : _z.a, byAttack)) {
+                u.hitIn = 'attack';
+                const k = `${row.uid || row.with}${cmd.throw ? '/throw' : ''}`;
+                if (!(u.atkWith || []).includes(k))
+                    u.atkWith = [...(u.atkWith || []), k];
+            }
+            else
+                delete u.hitIn;
         }
         if (row.kind === 'creature' && row.recharge)
             bodyRecharge(c, row);
-        const adv = [(_z = cmd.adv) !== null && _z !== void 0 ? _z : 0];
+        const adv = [(_0 = cmd.adv) !== null && _0 !== void 0 ? _0 : 0];
         if (cmd.insp)
             adv.push(inspAdv(c));
         const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(cmd.insp ? [{ d: adv[adv.length - 1], n: 'вдохновение' }] : [])];
         if (gUsed) {
-            const gn = ((_1 = (_0 = c.rules.acts.get(gUsed.by)) === null || _0 === void 0 ? void 0 : _0.a) === null || _1 === void 0 ? void 0 : _1.n) || gUsed.by;
+            const gn = ((_2 = (_1 = c.rules.acts.get(gUsed.by)) === null || _1 === void 0 ? void 0 : _1.a) === null || _2 === void 0 ? void 0 : _2.n) || gUsed.by;
             if (gUsed.adv) {
                 adv.push(1);
                 advBy.push({ d: 1, n: gn });
@@ -2701,7 +2714,7 @@ export function attack(c, cmd) {
         rageSaw(c, { atk: row.uid || row.with });
         c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
         delete st.ride;
-        const ride = (_2 = (st.act || []).find((x) => { var _b; return ((_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride) && !x.opts.shot; })) === null || _2 === void 0 ? void 0 : _2.opts.ride;
+        const ride = (_3 = (st.act || []).find((x) => { var _b; return ((_b = x.opts) === null || _b === void 0 ? void 0 : _b.ride) && !x.opts.shot; })) === null || _3 === void 0 ? void 0 : _3.opts.ride;
         if (ride && fitIf(ride.if, rowCtx(row)).ok)
             st.ride = { with: row.uid || row.with, ...ride };
         endOn(c, 'attack');
@@ -2727,7 +2740,7 @@ export function attack(c, cmd) {
             c.no('bad', 'Отметьте, какие лучи попали и какие из них критические');
         if (cmd.foes !== undefined && (!Array.isArray(cmd.foes) || cmd.foes.length !== cmd.rays.length))
             c.no('bad', 'Скажите про каждый луч, в кого он летит');
-        const from = (_3 = cmd.from) !== null && _3 !== void 0 ? _3 : 0;
+        const from = (_4 = cmd.from) !== null && _4 !== void 0 ? _4 : 0;
         if (!Number.isInteger(from) || from < 0)
             c.no('bad', 'Выберите луч, с которого бросать урон');
         const wasMax = maxDmgOn(c);
@@ -2778,7 +2791,7 @@ export function attack(c, cmd) {
         const rec = c.rules.spells.get(row.with);
         const shot = row === sh.shot;
         const entry = shot ? { id: row.with, ...row.own } : sh.spells.find((s) => s.id === row.with && s.cls === row.cls) || sh.spells.find((s) => s.id === row.with);
-        const slot = (_4 = cmd.slot) !== null && _4 !== void 0 ? _4 : (shot ? row.slot : rec.lvl);
+        const slot = (_5 = cmd.slot) !== null && _5 !== void 0 ? _5 : (shot ? row.slot : rec.lvl);
         const max = maxDmgOn(c);
         const more = [];
         const ri = (c).rayIdx || 0;
@@ -2793,19 +2806,19 @@ export function attack(c, cmd) {
                 c.no('none', 'Такого варианта метамагии у героя нет');
             return { view, raw };
         };
-        let swap = ((_5 = st.hue) === null || _5 === void 0 ? void 0 : _5.spell) === rec.id ? { from: st.hue.from, to: st.hue.to } : null;
+        let swap = ((_6 = st.hue) === null || _6 === void 0 ? void 0 : _6.spell) === rec.id ? { from: st.hue.from, to: st.hue.to } : null;
         if (meta.includes('transmuted')) {
             const { view, raw } = metaRaw('transmuted');
             if (raw.if && !castFits(c, raw.if, rec, spellHas(rec), rec.time, slot, entry))
-                c.no('meta-if', `«${raw.n || ((_6 = view.src) === null || _6 === void 0 ? void 0 : _6.n)}» к этому заклинанию не подходит`);
+                c.no('meta-if', `«${raw.n || ((_7 = view.src) === null || _7 === void 0 ? void 0 : _7.n)}» к этому заклинанию не подходит`);
             swap = transmuteOf(c, rec, (raw.alter || []).find((a) => a.k === 'dmg.type').v, cmd.to, { type: cmd.type });
             if (!ri) {
-                pay(c, raw.pay, { owner: { cls: (_7 = view.src) === null || _7 === void 0 ? void 0 : _7.cls }, opts: { slot }, name: raw.id });
+                pay(c, raw.pay, { owner: { cls: (_8 = view.src) === null || _8 === void 0 ? void 0 : _8.cls }, opts: { slot }, name: raw.id });
                 c.emit('use', { act: raw.id });
             }
             else {
                 const prev = [...(c.h.log || [])].reverse().find((x) => x.kind === 'dmg' && x.of === rec.id);
-                if (((_8 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _8 === void 0 ? void 0 : _8[0]) !== swap.to)
+                if (((_9 = prev === null || prev === void 0 ? void 0 : prev.tags) === null || _9 === void 0 ? void 0 : _9[0]) !== swap.to)
                     c.no('meta-paid', 'Преобразованное заклинание платится с первым лучом: бросьте урон первого луча с ним');
             }
             c.out.swap = swap;
@@ -3289,7 +3302,7 @@ export function use(c, cmd, redo = false) {
         c.no('as-attack', `«${name}» — это атака: бросьте к20 в её шторке атаки, урон — после «Попал»`, { go: 'attack' });
     if (view && view.ok === false) {
         const on = new Set((c.st.act || []).map((x) => x.id));
-        const first = String(raw.if).split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('act:')).flatMap((t) => t.slice(4).split('|')).find((id) => !on.has(id) && c.rules.acts.get(id));
+        const first = String(raw.if).split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('act:')).flatMap((t) => t.slice(4).split('|')).find((id) => { var _b, _c, _e; return !on.has(id) && c.rules.acts.get(id) && !((_e = (_c = (_b = c.rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.eff) === null || _e === void 0 ? void 0 : _e.onZero); });
         c.no('if', `«${name}» сейчас не подходит: ${ifText(c, raw.if)}`, { go: /(^|& *)mode:/.test(raw.if) ? 'mode.set' : first ? 'act:' + first : ifGo(c, raw.if) });
     }
     if (([]).concat((_m = raw.when) !== null && _m !== void 0 ? _m : []).flatMap((w) => w.split(',')).includes('zero') && !((_p = c.st.death) === null || _p === void 0 ? void 0 : _p.dead)) {
@@ -3339,6 +3352,7 @@ export function use(c, cmd, redo = false) {
     }
     if (raw.less !== undefined && !c.inDmg && !lessAlone(raw, view))
         c.no('in-damage', `«${name}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+    momentOk(c, raw, name, opts, sh);
     (_1 = hook === null || hook === void 0 ? void 0 : hook.check) === null || _1 === void 0 ? void 0 : _1.call(hook, c, raw, opts, view);
     for (const x of [raw, ...also.map((y) => y.raw)])
         overCheck(c, x);
@@ -3372,7 +3386,9 @@ export function use(c, cmd, redo = false) {
     if (thpMine)
         askSwap(c, opts.fresh);
     if (raw.afterAct && c.fight && st.turn.me && !didAct(st.turn.used, raw.afterAct === 'cantrip' && raw.afterAny !== undefined && c.num('clvl', owner) >= raw.afterAny ? 'any-spell' : raw.afterAct, (_12 = view === null || view === void 0 ? void 0 : view.src) === null || _12 === void 0 ? void 0 : _12.cls))
-        c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : raw.afterAct === 'attack-unarmed' ? 'когда все удары действия «Атака» сделаны руками. Сначала сделайте их' : raw.afterAct === 'cantrip' && !(raw.afterAny !== undefined && c.num('clvl', owner) >= raw.afterAny) ? 'после заговора, наложенного действием в этот же ход. Сначала наложите его' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct.startsWith('attack') ? 'attack' : 'cast' });
+        c.no('act-first', `«${name}» — ${raw.afterAct === 'meta' ? 'сразу после заклинания с метамагией. Сначала наложите его' : raw.afterAct === 'attack' ? 'после действия «Атака» в этот же ход. Сначала атакуйте' : raw.afterAct === 'dash' ? 'после действия «Рывок» в этот же ход. Сначала сделайте Рывок' : raw.afterAct === 'ki' ? 'если в этот ход вы потратили ци частью своего действия. Сначала потратьте' : raw.afterAct === 'attack-unarmed' ? 'когда все удары действия «Атака» сделаны руками. Сначала сделайте их' : raw.afterAct === 'cantrip' && !(raw.afterAny !== undefined && c.num('clvl', owner) >= raw.afterAny) ? 'после заговора, наложенного действием в этот же ход. Сначала наложите его' : 'после заклинания, наложенного действием в этот же ход. Сначала наложите его'}`, { go: raw.afterAct.startsWith('attack') || raw.afterAct === 'ki' ? 'attack' : raw.afterAct === 'dash' ? 'act:dash' : 'cast' });
+    if (raw.afterBy && c.fight && st.turn.me && !byFits(raw, st.turn.used, sh))
+        c.no('act-first', `«${name}» — ${raw.afterBy.n}`, { go: 'attack' });
     const who = ((_13 = raw.eff) === null || _13 === void 0 ? void 0 : _13.guests) ? guestsOf(c, raw, opts.who) : undefined;
     const uAllies = allyTargets(c, opts, raw, tgtCap(c, raw, owner, {}));
     const seat = ((_14 = raw.eff) === null || _14 === void 0 ? void 0 : _14.on) ? pickSeat(c, raw, opts) : undefined;
@@ -3462,6 +3478,13 @@ export function use(c, cmd, redo = false) {
         if (!g.n)
             delete st.turn.used.grant;
         swapped(st, raw.id);
+    }
+    if (c.fight && st.turn.me) {
+        const u = (st.turn.used = st.turn.used || {});
+        const kiSpent = [...(raw.pay || []), ...(alt ? raw.payAlt || [] : [])].some((p) => p.res === 'ki') && (cost === 'action' || (cost === 'free' && !u.hitBy));
+        const did = raw.id === 'dash' || raw.id === 'haste-dash' ? 'dash' : kiSpent ? 'ki' : undefined;
+        if (did && !(u.did || []).includes(did))
+            u.did = [...(u.did || []), did];
     }
     if (raw.turnOnce && c.fight)
         st.turn.used = { ...(st.turn.used || {}), once: [...(((_38 = st.turn.used) === null || _38 === void 0 ? void 0 : _38.once) || []), raw.turnOnce] };
@@ -3619,6 +3642,8 @@ export function use(c, cmd, redo = false) {
             continue;
         const was = (c.st.act || []).find((a) => a.id === r.id);
         if (r.eff.temp && c.out.kept !== undefined && !was)
+            continue;
+        if (r.eff.onZero)
             continue;
         if (r.eff.rows === 'one' && was)
             endAct(c, was);
@@ -3791,8 +3816,11 @@ function ownSpell(opts) {
     return Object.keys(out).length ? out : undefined;
 }
 function didAct(used, what, cls) {
+    var _b;
     if (what === 'attack')
-        return (used === null || used === void 0 ? void 0 : used.atk) !== undefined;
+        return (used === null || used === void 0 ? void 0 : used.atk) !== undefined || !!(used === null || used === void 0 ? void 0 : used.atkWith);
+    if (what === 'dash' || what === 'ki')
+        return !!((_b = used === null || used === void 0 ? void 0 : used.did) === null || _b === void 0 ? void 0 : _b.includes(what));
     if (what === 'attack-unarmed')
         return (used === null || used === void 0 ? void 0 : used.atk) === 0 && (used.hitWith || []).every((w) => w === 'unarmed');
     if (what === 'meta')
@@ -3800,6 +3828,36 @@ function didAct(used, what, cls) {
     if (what === 'cantrip' || what === 'any-spell')
         return ((used === null || used === void 0 ? void 0 : used.spells) || []).some((x) => x.time === 'action' && (what === 'any-spell' || x.lvl === 0));
     return ((used === null || used === void 0 ? void 0 : used.spells) || []).some((x) => x.time === 'action' && (!cls || !x.cls || x.cls === cls));
+}
+const BLOW = new Set(['attack', 'my-hit', 'crit', 'miss']);
+const EACH_TURN = new Set(['turn', 'each-turn']);
+function momentOk(c, raw, name, opts, sh) {
+    var _b, _c, _e, _f;
+    const when = ([]).concat((_b = raw.when) !== null && _b !== void 0 ? _b : []);
+    if (!c.fight || c.hit || c.moment || !when.length || raw.cost === 'reaction' || !when.every((w) => BLOW.has(w)))
+        return;
+    const lasts = (on) => !([]).concat(on !== null && on !== void 0 ? on : []).some((x) => EACH_TURN.has(x));
+    if (!(raw.use && lasts(raw.use.on)) && !(raw.pay || []).some((p) => { var _b; return !p.res || (!p.soft && lasts((_b = sh.res[p.res]) === null || _b === void 0 ? void 0 : _b.on)); }))
+        return;
+    const struck = !!((_c = c.st.turn.used) === null || _c === void 0 ? void 0 : _c.struck) || !!((_f = (_e = c.st.turn.used) === null || _e === void 0 ? void 0 : _e.hitWith) === null || _f === void 0 ? void 0 : _f.length);
+    if (raw.hook === 'add-to-roll' && opts.roll === undefined)
+        c.no('after-roll', `«${name}» прибавляется к броску атаки${struck ? ': нажмите его под итогом броска' : '. Сначала атакуйте'}`, { go: 'attack' });
+    if (struck || when.includes('attack'))
+        return;
+    c.no('after-hit', `«${name}» — ${when.includes('my-hit') ? 'когда вы попали' : when.includes('crit') ? 'когда вы попали критически' : 'когда вы промахнулись'}. Сначала атакуйте`, { go: 'attack' });
+}
+function byFits(raw, used, sh) {
+    const by = raw.afterBy;
+    const fits = (k) => {
+        const [id, thrown] = k.split('/');
+        const row = sh.attacks.find((a) => a.uid === id) || sh.attacks.find((a) => a.with === id);
+        if (!row)
+            return true;
+        const ctx = rowCtx(thrown && row.throw ? throwRow(row) : row);
+        return ([]).concat(by.if).some((w) => fitIf(w, ctx).ok);
+    };
+    const hits = (used === null || used === void 0 ? void 0 : used.atkWith) || [];
+    return by.all ? hits.every(fits) : hits.some(fits);
 }
 function rowOf(c, raw, row) {
     const from = raw.table.map((t) => t[3]);
@@ -4152,7 +4210,7 @@ function ifText(c, cond) {
     const armor = (_e = (_c = (_b = worn('armor')) === null || _b === void 0 ? void 0 : _b.armor) === null || _c === void 0 ? void 0 : _c.cat) !== null && _e !== void 0 ? _e : 'none';
     const met = (raw) => {
         const t = raw.trim(), neg = t.startsWith('!'), [k, v] = (neg ? t.slice(1) : t).split(':');
-        const ok = k === 'shield' ? !!worn('shield') : k === 'armor' ? v.split('|').some((x) => x === armor || (x === 'any' && armor !== 'none')) : undefined;
+        const ok = k === 'shield' ? !!worn('shield') : k === 'armor' ? v.split('|').some((x) => x === armor || (x === 'any' && armor !== 'none')) : k === 'turn' && c.st.turn && (v === 'own' || v === 'other') ? !!c.st.turn.me === (v === 'own') : undefined;
         return ok !== undefined && ok !== neg;
     };
     const list = cond.split(' & ').filter((raw) => ours(raw.trim().replace(/^!/, '').split(':')[0]));
@@ -4197,6 +4255,11 @@ function ifText(c, cond) {
             return neg ? 'нужна свободная концентрация' : 'только при концентрации';
         if (k === 'sum')
             return neg ? `пока рядом ${vals.map(nm).join(' или ')}, нельзя` : `сначала призовите: ${vals.map(nm).join(' или ')}`;
+        const zero = k === 'act' && !neg ? vals.find((id) => { var _b, _c, _e; return (_e = (_c = (_b = c.rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.eff) === null || _e === void 0 ? void 0 : _e.onZero; }) : undefined;
+        if (zero)
+            return `сначала уменьшите урон до 0 умением ${nm(zero)} в «Меня ранили»`;
+        if (k === 'paid' && vals.includes('attack'))
+            return neg ? 'только не ударом действия «Атака»' : 'только ударом действия «Атака», а не бонусным действием';
         if (k === 'act')
             return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
         if (k === 'paid')
@@ -4214,7 +4277,7 @@ function ifText(c, cond) {
         if (k === 'with')
             return `только этой вещью: ${vals.map(nm).join(' или ')}`;
         if (k === 'wield') {
-            const W = ({ melee: 'рукопашное оружие в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
+            const W = ({ melee: 'рукопашное оружие в руке', kensei: 'рукопашное оружие кэнсэя в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
             return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || nm(x)).join(' или ')}`;
         }
         return ((_g = D.IF[k]) === null || _g === void 0 ? void 0 : _g.n) || t;
@@ -4239,6 +4302,8 @@ function ifGo(c, cond) {
         }
         if (k === 'cond' && vals.some((x) => sh.cond.includes(x)) === neg)
             return 'cond';
+        if (k === 'act' && !neg && vals.some((id) => { var _b, _c, _e; return (_e = (_c = (_b = c.rules.acts.get(id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.eff) === null || _e === void 0 ? void 0 : _e.onZero; }))
+            return 'hp.damage';
         if (k === 'bag' && !neg && !(((_c = c.h.bag) === null || _c === void 0 ? void 0 : _c.items) || []).some((x) => vals.includes(x.id) || vals.includes(x.base)))
             return 'bag';
         if (k === 'form' && !!c.st.form === neg)

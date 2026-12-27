@@ -546,7 +546,7 @@ function uses(r, path, u, ctx) {
     recharge(r, path + '.on', u.on);
 }
 function effect(r, path, e, ctx) {
-    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit']))
+    if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero']))
         return;
     if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
         if (e.weapon.prop !== undefined)
@@ -613,6 +613,8 @@ function effect(r, path, e, ctx) {
             r.add(path + '.with', `эффекта «${e.with}» нет`); });
     if (e.exh !== undefined && !(isInt(e.exh) && e.exh > 0 && e.exh < 6))
         r.add(path + '.exh', 'целое 1–5');
+    if (e.onZero !== undefined && e.onZero !== true)
+        r.add(path + '.onZero', "только true, у умения с less: эффект ложится, когда урон стал 0");
     if (e.spend !== undefined && e.spend !== true)
         r.add(path + '.spend', 'только true');
     if (e.them !== undefined && e.them !== true)
@@ -993,7 +995,7 @@ function doPart(r, path, o, ctx) {
     if (o.hook !== undefined)
         oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
-const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 function act(r, path, a, ctx) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
@@ -1080,7 +1082,7 @@ function act(r, path, a, ctx) {
         if (a.check.dc !== undefined && a.check.vs !== undefined)
             r.add(path + '.check', 'либо Сл, либо проверка цели');
     }
-    if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], ['adv', 'dmg', 'plus'])) {
+    if (a.grant !== undefined && shape(r, path + '.grant', a.grant, ['n', 'only'], ['adv', 'dmg', 'plus', 'part'])) {
         if (!((isInt(a.grant.n) && a.grant.n > 0) || a.grant.n === 'n'))
             r.add(path + '.grant.n', 'сколько атак: целое больше 0 или n (решает игрок)');
         if (String(a.grant.only).startsWith('with:'))
@@ -1090,6 +1092,8 @@ function act(r, path, a, ctx) {
             oneOf(r, path + '.grant.only', a.grant.only, GRANT_ONLY, 'какими атаками');
         if (a.grant.plus !== undefined && (a.grant.plus !== true || !isInt(a.grant.n)))
             r.add(path + '.grant.plus', 'только true и с числом атак');
+        if (a.grant.part !== undefined && a.grant.part !== true)
+            r.add(path + '.grant.part', 'только true: этот удар — часть действия «Атака»');
         if (a.grant.adv !== undefined && a.grant.adv !== true)
             r.add(path + '.grant.adv', 'только true');
         if (a.grant.dmg !== undefined)
@@ -1155,8 +1159,16 @@ function act(r, path, a, ctx) {
     if (a.ends !== undefined)
         ctx.later(() => { var _a, _b, _c; if (!((_b = (_a = ctx.rules.acts.get(a.ends)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff) && !((_c = ctx.rules.spells.get(a.ends)) === null || _c === void 0 ? void 0 : _c.eff))
             r.add(path + '.ends', `умения с эффектом «${a.ends}» нет`); });
-    if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && a.grant))
-        r.add(path + '.afterAct', "'attack', 'spell' или 'cantrip' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака»), 'meta' у любого");
+    if (a.afterAct !== undefined && a.afterAct !== 'meta' && !(['attack', 'spell', 'cantrip', 'dash', 'ki'].includes(a.afterAct) && a.cost === 'bonus') && !(['attack', 'attack-unarmed'].includes(a.afterAct) && a.cost === 'free' && (a.grant || a.eff)))
+        r.add(path + '.afterAct', "'attack', 'spell', 'cantrip', 'dash' или 'ki' у бонусного действия, 'attack' или 'attack-unarmed' у бесплатного с grant (ещё один удар в действии «Атака») или с eff, 'meta' у любого");
+    if (a.afterBy !== undefined && shape(r, path + '.afterBy', a.afterBy, ['if', 'n'], ['all'])) {
+        if (a.afterAct !== 'attack')
+            r.add(path + '.afterBy', "только вместе с afterAct 'attack'");
+        for (const w of [].concat(a.afterBy.if))
+            cond(r, path + '.afterBy.if', w, ctx);
+        if (a.afterBy.all !== undefined && a.afterBy.all !== true)
+            r.add(path + '.afterBy.all', 'только true');
+    }
     if (a.afterAny !== undefined && !(isInt(a.afterAny) && a.afterAny >= 1 && a.afterAny <= 20 && a.afterAct === 'cantrip'))
         r.add(path + '.afterAny', "уровень 1–20 вместе с afterAct 'cantrip'");
     if (a.thpBy !== undefined) {

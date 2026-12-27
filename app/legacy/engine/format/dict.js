@@ -442,7 +442,7 @@ export const ROLLS = ['save', 'check', 'skill', 'attack', 'attacked', 'init', 'c
 export const IF = {
     armor: { kind: 'core', values: ['none', 'light', 'medium', 'heavy', 'any'], n: 'какой доспех надет' },
     shield: { kind: 'core', values: null, n: 'держит щит' },
-    wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none', 'finesse'], n: 'что в руках (dual — рукопашное оружие в каждой руке; finesse — фехтовальное, которым владеете, только у умений; или id оружия: wield:glaive)' },
+    wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none', 'finesse', 'kensei'], n: 'что в руках (dual — рукопашное оружие в каждой руке; kensei — рукопашное оружие кэнсэя, только у умений; finesse — фехтовальное, которым владеете, только у умений; или id оружия: wield:glaive)' },
     weapon: { kind: 'core', values: WEAPON_PROPS, n: 'свойство оружия этой атаки' },
     atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed', 'throw', 'improvised'], n: 'вид этой атаки (throw — метнули рукопашное оружие, improvised — оружием не по назначению)' },
     ab: { kind: 'core', values: [...ABILITIES], n: 'характеристика этого броска' },
@@ -456,7 +456,7 @@ export const IF = {
     prof: { kind: 'core', values: null, n: 'бросок с владением' },
     act: { kind: 'core', values: 'any', n: 'действует эффект (id)' },
     sum: { kind: 'core', values: 'any', n: 'рядом призванный (sum:echo): его вид или чем призван' },
-    paid: { kind: 'core', values: 'any', n: 'бьёт ударами, которые оплатило это умение (paid:flurry-of-blows)' },
+    paid: { kind: 'core', values: 'any', n: 'бьёт ударами, которые оплатило это умение (paid:flurry-of-blows); paid:attack — удар действием «Атака», а не второй рукой и не бонусным действием' },
     have: { kind: 'core', values: 'any', n: 'в запасе, который копят, есть хоть один (have:soul-trinkets)' },
     bag: { kind: 'core', values: 'any', n: 'эта вещь у героя с собой (bag:alchemists-supplies)' },
     cond: { kind: 'core', values: Object.keys(CONDITIONS), n: 'есть состояние' },

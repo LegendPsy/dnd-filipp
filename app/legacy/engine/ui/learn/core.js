@@ -1,12 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/core.js
-import { has, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
+import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
 import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
 import { wide } from '../wide-mode.js';
 const skill = (n) => has('.num-t.side-r', n);
 const reply = (n) => has('.drawer.is-in button', n);
+const CATCH = 14;
+const caught = (d) => Number(d.typed) <= CATCH;
 export const CORE = {
     barbarian: [
         { id: 'keep', n: 'Чтобы ярость не погасла', s: 'О чём лист спросит в конце хода', hero: 'barbarian', before: [...WAR, { t: 'use', act: 'rage' }],
@@ -64,7 +66,7 @@ export const CORE = {
                 toss('Бросайте', 'Сколько выпадет, на столько стрела слабее. Лист вычтет сам.'),
                 result('Столько урона вы сняли', 'Лист уже вычел это из стрелы.'),
                 ready(),
-                read('Стрела вас почти не задела', 'Поймали целиком? Её можно тут же метнуть обратно за очко ци.', heart),
+                read((d) => (caught(d) ? 'Стрела поймана' : 'Стрела задела слабее'), (d) => (caught(d) ? 'Её можно тут же метнуть обратно за очко ци.' : `Было ${d.typed}, лист вычел ${CATCH}. Снимется всё, значит поймали: такую стрелу можно метнуть обратно.`), (d) => (caught(d) ? tile('Бросок')() : q(heart))),
             ] },
     ],
     paladin: [

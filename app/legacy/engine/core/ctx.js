@@ -64,6 +64,7 @@ export class Ctx {
         this.voidHit = null;
         this.inDmg = false;
         this.viaReroll = false;
+        this.moment = false;
         this.lastOf = undefined;
         this.hit = null;
     }
@@ -140,11 +141,19 @@ export class Ctx {
         const last = log.length ? Number(String(log[log.length - 1].id).replace(/^r/, '')) || 0 : 0;
         return `r${last + 1}`;
     }
+    struck() {
+        if (!this.fight)
+            return;
+        const u = (this.st.turn.used = this.st.turn.used || {});
+        u.struck = true;
+    }
     logRoll(e) {
         e.id = this.nextRollId();
         if (this.now !== undefined && e.at === undefined)
             e.at = this.now;
         this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
+        if (e.kind === 'attack' || e.kind === 'dmg')
+            this.struck();
         this.emitRoll(e);
         return e;
     }

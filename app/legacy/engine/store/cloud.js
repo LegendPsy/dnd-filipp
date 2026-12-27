@@ -7,6 +7,17 @@ export const SERVER = {
 export const WAIT_MS = 8000;
 export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
 const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
+async function limitOf(res) {
+    if (res.status !== 429 && res.status !== 413)
+        return {};
+    try {
+        const m = /^limit: (many|room|big)$/.exec((await res.json()).message);
+        return m ? { limit: (m[1]) } : {};
+    }
+    catch (_a) {
+        return {};
+    }
+}
 export async function picMark(text) {
     try {
         const b = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -36,7 +47,7 @@ export function makeRpc(o = {}) {
                 signal: ctl === null || ctl === void 0 ? void 0 : ctl.signal,
             });
             if (!res.ok)
-                return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status) };
+                return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await limitOf(res) };
             return { ok: true, data: await res.json() };
         }
         catch (_b) {

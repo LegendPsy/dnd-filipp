@@ -15,9 +15,17 @@ import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
 import { shareLink, copyCode } from './hero-link.js';
-export function saveWords(st, phone = true) {
+const LIMIT = ({
+    many: 'Сохранено на этом устройстве. С вашего интернета сейчас слишком много записей, поэтому сервер взял паузу. Делать ничего не нужно: играйте дальше, герой уйдёт на сервер сам.',
+    room: 'Сохранено на этом устройстве. На сервере сейчас мало места, поэтому копии там пока нет. Играйте дальше, но не удаляйте приложение и скажите об этом тому, кто дал вам ссылку на него.',
+    big: 'Сохранено на этом устройстве, но для сервера герой слишком большой. Уменьшите портрет или сократите самые длинные записи на «Отыгрыше», и герой уйдёт на сервер.',
+});
+const LIMIT_SHORT = ({ many: 'Сервер взял паузу', room: 'На сервере мало места', big: 'Герой слишком большой для сервера' });
+export function saveWords(st, phone = true, limit) {
     if (!phone)
         return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
+    if (limit)
+        return LIMIT[limit];
     if (st === 'same')
         return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
     if (st === 'waiting')
@@ -26,17 +34,19 @@ export function saveWords(st, phone = true) {
         return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
     return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
-function saveShort(st, phone) {
+function saveShort(st, phone, limit) {
     if (!phone)
         return 'На устройстве нет места';
+    if (limit)
+        return LIMIT_SHORT[limit];
     return { same: 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
 }
 function statusLine(save, words, cls) {
     const line = el('span', cls);
     const paint = () => {
-        const { server: st, phone } = save.status();
+        const { server: st, phone, limit } = save.status();
         line.dataset.st = phone ? st : 'waiting';
-        line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone)));
+        line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit)));
     };
     paint();
     return { line, paint };

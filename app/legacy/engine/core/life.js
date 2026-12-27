@@ -354,7 +354,7 @@ function halved(c, sh, cmd) {
     return n;
 }
 function lessen(c, raw, n, o) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const { dice, ...rest } = o;
     c.inDmg = true;
     try {
@@ -372,6 +372,8 @@ function lessen(c, raw, n, o) {
     const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: (_c = (_b = c.sheet().acts.find((x) => x.id === raw.id)) === null || _b === void 0 ? void 0 : _b.src) === null || _c === void 0 ? void 0 : _c.cls }, { slot: (_d = o.slot) !== null && _d !== void 0 ? _d : 0 });
     const cut = Math.min(n, Math.max(0, v));
     c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+    if (((_e = raw.eff) === null || _e === void 0 ? void 0 : _e.onZero) && n > 0 && cut === n)
+        addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
     return cut;
 }
 const HIT_ASK = {
