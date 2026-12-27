@@ -8,7 +8,7 @@ import { openAt, play, face, fresh, playAll } from '../helpers/live.js';
 import { EVENTS, ROLLED } from '../helpers/live-common.js';
 import { MORE } from '../helpers/live-more.js';
 import { OWN } from '../helpers/live-own.js';
-import { rageHero, vesselHero, wardHero, echoHero } from '../helpers/feature-heroes.js';
+import { rageHero, vesselHero, wardHero } from '../helpers/feature-heroes.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
 import { DRUID14 } from '../../samples/druid14.js';
 import { SORC5 } from '../../samples/sorc5.js';
@@ -41,9 +41,9 @@ const PLAYS = [
   ['form.beast', druid, 'fight', [], [bear]],
   ['form.off', druid, 'fight', [bear], [{ t: 'form.leave' }]],
   ['form.stars', starry, 'fight', [], [{ t: 'use', act: 'starry-form-archer' }]],
-  ['summon.on', druid, 'fight', [], [wolves]],
+  // у «Призыва животных» и «Призвать эхо» свои сцены: общее «Призвали» проверяет зверь, поставленный рукой
+  ['summon.on', druid, 'fight', [], [{ t: 'summon.add', via: 'conjure-animals', creature: 'wolf' }]],
   ['summon.off', druid, 'summon', [wolves], [{ t: 'conc.drop' }]],
-  ['summon.echo', echoHero, 'fight', [], [{ t: 'use', act: 'manifest-echo' }]],
   ['tile.deed', sorc, 'fight', [], [{ t: 'use', act: 'tides-of-chaos' }]],
   ['magic.ward', () => wardHero(20), 'fight', [], [{ t: 'cast', spell: 'mage-armor', slot: 1, opts: { self: true } }]],
   ['magic.vesselIn', vesselHero, 'fight', [], [{ t: 'use', act: 'bottled-respite' }]],
@@ -73,8 +73,9 @@ test('каждому эффекту есть проверка', async () => {
   const { ctx, page } = await openAt(browser, server, lira(), 'fight');
   /** @type {string[]} */
   const all = await page.evaluate(async (u) => (await import(u)).EFFECTS.map((/** @type {any} */ e) => e.id), `${server.appUrl}engine/ui/live/index.js`);
-  // surge.row (строка волны) проверяет live-part-surge-a.test.js, body.dodge (уклонение) live-part-rogue.test.js, body.grave («Сила могилы») live-part-sorcerer.test.js
-  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', 'body.dodge', 'body.grave', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
+  // surge.row (строка волны) проверяет live-part-surge-a.test.js, body.dodge (уклонение) live-part-rogue.test.js, body.grave («Сила могилы») live-part-sorcerer.test.js;
+  // summon.echo уступил своей сцене «Призвать эхо» (live-part-fighter.test.js): прежний рисунок ждёт, что скажет Алексей, и уйдёт из кода
+  const have = new Set(PLAYS.map((x) => x[0]).concat('ties.undo', 'surge.row', 'body.dodge', 'body.grave', 'summon.echo', MORE.map((x) => x[0]), OWN.map((x) => x[0]), EVENTS.map((x) => x[0]), ROLLED));
   assert.ok(all.length > 30);
   assert.deepEqual(all.filter((id) => !have.has(id)), []);
   await ctx.close();

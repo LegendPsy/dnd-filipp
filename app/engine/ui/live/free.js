@@ -21,6 +21,7 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
 import { SIGN, list, head, wave, wash, asPicture, lid, fingers, rockOf, carve, rope1 } from './states.js';
+import { drawn } from './summon.js';
 
 /** @typedef {import('./states.js').Bag} Bag */
 
@@ -339,7 +340,8 @@ const gone = (/** @type {import('./live.js').News} */ { a, b }) => {
 /** @type {import('./live.js').Effect} */
 export const condOff = {
   id: 'cond.off',
-  when: (n) => { const id = gone(n); return id && PLAY[id] ? { id } : null; },
+  // беду снял тот, у кого своя сцена («Защищённый разум»): играет она
+  when: (n) => { const id = drawn(n.cmds) ? '' : gone(n); return id && PLAY[id] ? { id } : null; },
   pre: ({ app }) => oldParts(app, SIGN),
   post: ({ app }, { id }, was) => {
     const h = holdParts(app, was, SIGN);

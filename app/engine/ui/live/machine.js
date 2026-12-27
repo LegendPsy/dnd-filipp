@@ -11,7 +11,7 @@
 //  убрал — ствол заваливается и падает вниз, колесо укатывается прочь, вкладка сходится.
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, tabGap } from './kit.js';
-import { bolt } from './stones.js';
+import { bolt } from './bolt.js';
 import { list } from './summon.js';
 import { suit } from '../tabs/arcane-armor.js';
 import { gunPic } from '../tabs/cannon.js';

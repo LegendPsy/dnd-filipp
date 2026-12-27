@@ -222,7 +222,7 @@ export function mountGlass(app) {
 }
 
 /** Плитки этого умения на экране. @param {HTMLElement} app @param {string} id */
-const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`.ft-card[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
+const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`:is(.ft-card, .ps-bar)[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
 /** Плитку видно, а не закрыло окном и не увело за край. @param {HTMLElement} card */
 function open(card) {
   const r = card.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

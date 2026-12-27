@@ -63,7 +63,7 @@ import { at, beast, flame, hash, ink, poly, pop } from './druid-draw.js';
 import { fabric, rope } from './rogue-draw.js';
 import { sword } from './cantrips-draw.js';
 import { key, line, road } from './spells2a-draw.js';
-import { anvil, bolt, brand, coin, glowing, hatch, hole, hoof, hoop, horse, iron, lash, lips, lot, maul, nacre, nose, pearl, pouch, seam, speech, stuck, wash, word } from './spells2c-draw.js';
+import { anvil, bolt, brand, coin, glowing, hatch, hole, hoof, hoop, horse, iron, lash, lips, lot, maul, nacre, nose, pearl, pouch, seam, speech, stuck, wash, rune } from './spells2c-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -169,9 +169,9 @@ export const magicMouth = timed((w) => {
     tick(t); const q = pose(t), r = rise(t);
     on(g, p, q, () => { if (r > .02) { const l = g.createRadialGradient(0, 0, B * .2, 0, 0, B * 1.7); l.addColorStop(0, `rgba(196, 158, 108, ${.72 * r})`); l.addColorStop(.6, `rgba(150, 116, 76, ${.4 * r})`); l.addColorStop(1, 'rgba(150, 116, 76, 0)'); g.save(); g.beginPath(); g.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 9); g.clip(); g.fillStyle = l; g.fillRect(-p.w, -p.h, p.w * 2, p.h * 2); g.restore(); lips(g, B, open(t), r, chew(t)); } });
     // слова летят в рот и исчезают между губ
-    SAY.forEach((T, i) => { const u = part(t, T, T + FLY); if (u <= 0 || u >= 1) return; const e = u ** 1.15, x = mix(me.x + side * me.w * .3, p.x, e), y = mix(me.y, p.y, e) - Math.sin(e * Math.PI) * 44 * k, s = sz * (.5 + 1 * Math.min(1, u * 4)) * (1 - .62 * part(u, .72, 1)); at(g, x, y, Math.sin(u * 5 + i) * .16, 1, 1, () => word(g, i, s)); });
+    SAY.forEach((T, i) => { const u = part(t, T, T + FLY); if (u <= 0 || u >= 1) return; const e = u ** 1.15, x = mix(me.x + side * me.w * .3, p.x, e), y = mix(me.y, p.y, e) - Math.sin(e * Math.PI) * 44 * k, s = sz * (.5 + 1 * Math.min(1, u * 4)) * (1 - .62 * part(u, .72, 1)); at(g, x, y, Math.sin(u * 5 + i) * .16, 1, 1, () => rune(g, i, s)); });
     // те же слова тем же почерком, уже её голосом
-    for (const [i, o] of out3.entries()) { const u = part(t, o.T, o.T + 560); if (u <= 0 || u >= 1) continue; const e = out(u, 2), a = 1 - inn(part(u, .62, 1), 1.4); g.save(); g.globalAlpha = a; at(g, p.x + o.x * e, p.y + (q.y || 0) + o.y * e, o.x * .002, 1, 1, () => word(g, i, sz * (.4 + 1.05 * Math.min(1, u * 3.4)), '#f6e2ba', '#4a3520')); g.restore(); }
+    for (const [i, o] of out3.entries()) { const u = part(t, o.T, o.T + 560); if (u <= 0 || u >= 1) continue; const e = out(u, 2), a = 1 - inn(part(u, .62, 1), 1.4); g.save(); g.globalAlpha = a; at(g, p.x + o.x * e, p.y + (q.y || 0) + o.y * e, o.x * .002, 1, 1, () => rune(g, i, sz * (.4 + 1.05 * Math.min(1, u * 3.4)), '#f6e2ba', '#4a3520')); g.restore(); }
   } };
 });
 
@@ -204,7 +204,7 @@ export const giftOfGab = timed((w) => {
   const tape = (t) => (t < STOP ? t : t < BACK ? mix(STOP, 0, both(part(t, STOP + 90, BACK))) : 0);
   const flinch = (/** @type {number} */ s) => out(part(s, SHOCK - 60, SHOCK + 60), 2.4) * (1 - .35 * part(s, SHOCK + 60, STOP)), yell = (/** @type {number} */ s) => ({ sx: 1 + .07 * hump(s, 20, BLURT + 110), sy: 1 - .1 * hump(s, 20, BLURT + 110), y: 5 * hump(s, 20, BLURT + 110) * e });
   const bub = (/** @type {number} */ q, /** @type {number} */ spike, /** @type {number} */ t, /** @type {string[]} */ c, /** @type {number} */ i) => { if (q <= .02) return; const s = Math.min(1.12, q), x = mix(me.x, X, Math.min(1, q)), y = mix(me.y, Y, Math.min(1, q)); g.save(); g.translate(x, y); g.scale(s, s); // хвостик к той, кто сказала
-    g.beginPath(); g.moveTo(-9 * k + (me.x - X) * .4, e * H * .7); g.lineTo((me.x - X) * .8, e * (H + 11 * k)); g.lineTo(9 * k + (me.x - X) * .4, e * H * .7); g.closePath(); ink(g, c[1], 2, c[2]); speech(g, W, H, spike, t, c); if (spike) { for (const j of [-1, 0, 1]) at(g, j * W * .46, 0, Math.sin(j * 7) * .3, 1, 1, () => { line(g, j ? /** @type {P[]} */ ([[-8 * k, -8 * k], [2 * k, -1 * k], [-3 * k, 2 * k], [8 * k, 9 * k]]) : /** @type {P[]} */ (Array.from({ length: 16 }, (_, n) => [Math.cos(n * .82) * n * .62 * k, Math.sin(n * .82) * n * .62 * k])), [[4.4 * k, '#4a0a12'], [2.6 * k, '#fff2ea']]); }); } else for (const j of [-1, 0, 1]) at(g, j * W * .5, 0, 0, 1, 1, () => word(g, j + 1, H * .3, '#8a5a1a', 'rgba(255, 250, 230, .9)')); g.restore(); void i; };
+    g.beginPath(); g.moveTo(-9 * k + (me.x - X) * .4, e * H * .7); g.lineTo((me.x - X) * .8, e * (H + 11 * k)); g.lineTo(9 * k + (me.x - X) * .4, e * H * .7); g.closePath(); ink(g, c[1], 2, c[2]); speech(g, W, H, spike, t, c); if (spike) { for (const j of [-1, 0, 1]) at(g, j * W * .46, 0, Math.sin(j * 7) * .3, 1, 1, () => { line(g, j ? /** @type {P[]} */ ([[-8 * k, -8 * k], [2 * k, -1 * k], [-3 * k, 2 * k], [8 * k, 9 * k]]) : /** @type {P[]} */ (Array.from({ length: 16 }, (_, n) => [Math.cos(n * .82) * n * .62 * k, Math.sin(n * .82) * n * .62 * k])), [[4.4 * k, '#4a0a12'], [2.6 * k, '#fff2ea']]); }); } else for (const j of [-1, 0, 1]) at(g, j * W * .5, 0, 0, 1, 1, () => rune(g, j + 1, H * .3, '#8a5a1a', 'rgba(255, 250, 230, .9)')); g.restore(); void i; };
   const tick = beats([BLURT + 90, NEW + 120, NEW + 170], (i) => { if (!i) for (let j = 0; j < 12; j++) F.spark(X + rnd(-W, W), Y, rnd(-160, 160), rnd(-130, 130), 'blood', { life: rnd(.2, .4) }); else for (let j = 0; j < 10; j++) F.spark(X + rnd(-W, W), Y + rnd(-H, H), rnd(-60, 60), rnd(-90, 20), 'gold', { life: rnd(.3, .6), fall: 80 }); });
   return { ms: END - 60, begin() {
     go(w, me, 0, NEW + 260, (t) => { const s = tape(t), a = yell(s), b = hump(t, NEW - 60, NEW + 220); return { ...a, sy: (a.sy || 1) + .06 * b, y: (a.y || 0) - 4 * b }; }, 60);
@@ -257,7 +257,7 @@ export const zoneOfTruth = timed((w) => {
     });
     for (let i = times(.8 * w.f * a); i--;) { const x = v.l + rnd(0, v.w), y = v.t + rnd(0, v.h); if (Math.hypot(x - me.x, y - me.y) < rad) F.dot('s', x, y, rnd(-4, 4), rnd(-24, -8), { ramp: [[.5, '#ffffff'], [1, '#ffeec2']], r: rnd(.6, 1.3), life: rnd(.4, .9), fall: 0, drag: .2, lo: true }); }
     // сказанное: золотистое, на свету чернеет, потом его берут обратно
-    const u = part(t, LIE, LIE + 200), back = inn(part(t, SWALLOW, SWALLOW + 160), 1.7), z = out(u, 2) * (1 - back); if (z > .02) { const bad = part(t, DARKEN - 60, DARKEN + 90), X = p.x + s * p.w * .12, Y = p.t - 21 * k * z + 6 * (1 - z); g.save(); g.globalAlpha = Math.min(1, z * 2); at(g, X, Y + 5 * k * bad, s * .05 + .12 * bad * s, z, z, () => word(g, 1, 11 * k, bad > .5 ? '#1c1420' : '#ffe7a8', bad > .5 ? '#e8dcc4' : '#3a2410')); g.restore(); if (bad > 0 && back <= 0 && often(.5)) F.dot('s', X + rnd(-20, 20) * k, Y + 6 * k, rnd(-8, 8), rnd(10, 40), { ramp: [[1, '#2a2030']], r: rnd(.8, 1.6), life: .4, fall: 160 }); }
+    const u = part(t, LIE, LIE + 200), back = inn(part(t, SWALLOW, SWALLOW + 160), 1.7), z = out(u, 2) * (1 - back); if (z > .02) { const bad = part(t, DARKEN - 60, DARKEN + 90), X = p.x + s * p.w * .12, Y = p.t - 21 * k * z + 6 * (1 - z); g.save(); g.globalAlpha = Math.min(1, z * 2); at(g, X, Y + 5 * k * bad, s * .05 + .12 * bad * s, z, z, () => rune(g, 1, 11 * k, bad > .5 ? '#1c1420' : '#ffe7a8', bad > .5 ? '#e8dcc4' : '#3a2410')); g.restore(); if (bad > 0 && back <= 0 && often(.5)) F.dot('s', X + rnd(-20, 20) * k, Y + 6 * k, rnd(-8, 8), rnd(10, 40), { ramp: [[1, '#2a2030']], r: rnd(.8, 1.6), life: .4, fall: 160 }); }
     const n = len(t); if (n > 1) on(g, p, q2, () => at(g, s * (p.w / 2 - 2), p.h * .06, 0, s, 1, () => nose(g, n, r, pop(part(t, LEAF, LEAF + 170)) * (1 - part(t, SHRINK - 40, SHRINK + 40)))));
   } };
 });
