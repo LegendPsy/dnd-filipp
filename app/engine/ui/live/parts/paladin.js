@@ -7,11 +7,7 @@
 // ПАЛАДИН
 //  божественное чувство — из-за края на длинной цепи прилетает кадило, проносится над плиткой через весь лист и обратно; дым ложится на
 //    плитки, и три выдают себя: над одной дым встаёт золотыми крыльями, над другой багровыми рогами, с третьей бледно-зелёный стекает вниз.
-//  наложение рук, лечение — на плитке рваная рана; с двух сторон ложатся тёплые ладони, под ними рана стягивается от краёв к середине;
-//    ладони разошлись, плитка глубоко вздохнула. Лечишь другого: рана и ладони на соседней.
-//  наложение рук, болезнь или яд — плитка позеленела и дрожит; ладонь тянет из неё зелёные нити, сматывает в горсть и сжимает: зола.
-//  очищающее касание — плитку опутали ленты чужих письмён; мокрая ладонь проводит по ней, как по запотевшему стеклу: где прошла, там чисто,
-//    буквы стекают каплями; второй проход снимает остаток.
+//  наложение рук и очищающее касание — redo4.js.
 // КЛЯТВА ПРЕДАННОСТИ
 //  священное оружие — из плитки поднимается старый клинок в серой корке; солнце бежит по нему изнутри, корка лопается и осыпается, от
 //    голого света у соседей ложатся тени; один взмах, и меч уходит обратно.
@@ -36,7 +32,6 @@
 //    соседи стоят серые. Тени отпустили.
 
 import { mix, inn, out, both, part, rnd, clamp, press, shove } from '../kit.js';
-import { pourNow } from '../glass.js';
 import { tug } from '../holds/world.js';
 import { coat, foe, round, some } from '../holds/first.js';
 import { card, carry } from '../ways.js';
@@ -44,10 +39,10 @@ import { sword } from './cantrips-draw.js';
 import { often, timed, times } from './circle1-draw.js';
 import { at, ink, poly, TAU } from './bard-draw.js';
 import { bough, leaf } from './druid-draw.js';
-import { hand, runes } from './rogue-draw.js';
 import { ribbon } from './sorcerer-draw.js';
-import { behind, bladeWing, burst, censer, css, dust, free, gash, GOLD, headsman, helm, hill, hump, line, over, rest, ride, room, roseGlow, roseWindow, skull, stamp, throne, wash, wax, wreath } from './paladin-draw.js';
+import { behind, bladeWing, burst, censer, css, dust, free, headsman, helm, hill, hump, line, over, rest, ride, room, roseGlow, roseWindow, skull, stamp, throne, wash, wax, wreath } from './paladin-draw.js';
 import { OATHS } from './paladin-oaths.js';
+import { drawPoison, layHands, wipeClean } from './redo4.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -79,60 +74,6 @@ export const swingCenser = timed((w) => {
         : z.kind === 1 ? [p.x + m * (15 + Math.sin(u * 2.9) * 21 + j * 7) * k, p.t + 6 - H * u * (1.06 - j * .3) + Math.sin(t / 90 + u * 5 + m) * 2 * k]
           : [p.x + m * p.w * (.18 + j * .2) + Math.sin(u * 5 + t / 150 + j) * 6 * k, p.t + p.h * .42 + H * u * (1.15 - j * .3)])), (j ? 5 : 8) * k, z.rgb, .85 * a);
     }
-  } };
-});
-
-/** @type {Way} */
-export const layHands = timed((w) => {
-  const { S, F, hi: g, k } = w, p = w.opts?.self === false ? foe(w, 130) : w.me, s = Math.min(27 * k, p.h * .56), ON = 360, SEAL = [400, 960], OFF = 1010; let on = false, sigh = false;
-  return { ms: 1290, begin() {
-    if (p.el !== w.me.el) press(S, w.me.el, .5);
-    ride(w, p.el, 0, 1270, (t) => { const sick = 1 - part(t, SEAL[0], SEAL[1]), j = Math.sin(t / 19) * 1.7 * sick, b = hump(t, 980, 1270); return { transform: css(j, 2 * sick, -1.6 * sick, 1 - .03 * sick + .045 * b, 1 - .05 * sick + .08 * b), filter: `brightness(${(1 - .22 * sick + .25 * b).toFixed(2)}) saturate(${(1 - .4 * sick).toFixed(2)})` }; }, 44);
-  }, step(t) {
-    const open = out(part(t, 0, 110)) * (1 - both(part(t, SEAL[0], SEAL[1])));
-    // тепло под ладонями: рана светлеет и уходит с концов к середине
-    const heat = part(t, ON, 620) * (1 - part(t, 1080, 1280)), left = mix(1, .04, both(part(t, SEAL[0], SEAL[1]))); g.save(); g.beginPath(); g.rect(p.x - p.w * .46 * left, p.t, p.w * .92 * left, p.h); g.clip(); gash(g, p, mix(1, .7, heat) * Math.min(1, open * 3), ['#5a0f14', heat > .4 ? '#ff9a6a' : '#c3352f', heat > .4 ? '#fff0c4' : '#ff8a78']); g.restore();
-    F.light(g, p.x, p.y, p.w * .62, .55 * heat, '255, 206, 140');
-    const come = out(part(t, 30, ON), 2.2), go = inn(part(t, OFF, 1240), 1.6), al = part(t, 30, 130) * (1 - part(t, 1130, 1240));
-    if (al > 0) for (const m of [-1, 1]) { const x = p.x + m * mix(p.w * .5 + s * 2.6, Math.min(p.w * .27, s * 1.9), come * (1 - go)), y = p.y + (1 - come) * 26 * k + go * 14 * k + 2 * k * Math.sin(t / 150) * come; at(g, x, y, m > 0 ? Math.PI - .16 : .16, 1, m, () => hand(g, s, { c: GOLD, arm: .7, al, curl: .06 })); }
-    if (!on && t >= ON) { on = true; tug(S, p.el, 0, 4, 200); for (const m of [-1, 1]) burst(w, p.x + m * p.w * .27, p.y, 8, 'rad', 110); }
-    if (heat > .3 && t < 1000) for (let i = times(.9); i--;) F.spark(p.x + rnd(-.4, .4) * p.w * left, p.y + rnd(-.2, .2) * p.h, rnd(-20, 20), rnd(-90, -30), i % 2 ? 'heal' : 'rad', { fall: -30, life: rnd(.35, .7) });
-    if (!sigh && t >= 990) { sigh = true; for (let i = 14; i--;) F.puff('heal', p.x + rnd(-.45, .45) * p.w, p.t, rnd(-24, 24), rnd(-70, -20), 5 * k, rnd(12, 20) * k, rnd(.3, .5), { a: .4 }); }
-  } };
-});
-
-/** @type {Way} */
-export const drawPoison = timed((w) => {
-  const { S, F, hi: g, k, view: v } = w, p = w.opts?.self === false ? foe(w, 130) : w.me, s = Math.min(26 * k, p.h * .55), top = room(w, p, 74 * k), m = top.m, PULL = [330, 920], CRUSH = 1010, X = p.x + p.w * .06, near = (m < 0 ? p.t : p.t + p.h) - m * p.h * .2;
-  const roots = Array.from({ length: 7 }, (_, i) => ({ x: p.l + p.w * (.12 + .76 * i / 6), y: p.y + rnd(-.28, .28) * p.h, T: rnd(0, 130), ph: rnd(0, 6) })); let shut = false;
-  const spots = Array.from({ length: 8 }, () => ({ x: p.l + rnd(.08, .92) * p.w, y: p.t + rnd(.15, .85) * p.h, r: rnd(4, 9) * k, T: rnd(0, 380) }));
-  return { ms: 1270, begin() { ride(w, p.el, 0, 1240, (t) => { const ill = 1 - both(part(t, PULL[0], PULL[1])), j = Math.sin(t / 23) * 2 * ill; return { transform: css(j, 0, Math.sin(t / 41) * 1.3 * ill, 1, 1 + .05 * hump(t, 960, 1240)), filter: `sepia(${(.75 * ill).toFixed(2)}) hue-rotate(${(48 * ill).toFixed(0)}deg) saturate(${(1 + .5 * ill).toFixed(2)})` }; }, 44); }, step(t) {
-    for (const z of spots) { const q = part(t, 0, 120) * (1 - part(t, PULL[0] + z.T, PULL[0] + z.T + 160)); if (q <= 0) continue; g.beginPath(); g.ellipse(z.x, z.y, z.r * q, z.r * .8 * q, z.T, 0, TAU); ink(g, 'rgba(150, 190, 62, .85)', 1.2, 'rgba(60, 84, 20, .9)'); g.beginPath(); g.arc(z.x - z.r * .25 * q, z.y - z.r * .25 * q, z.r * .24 * q, 0, TAU); g.fillStyle = '#f0ffc0'; g.fill(); }
-    const come = out(part(t, 40, 300), 2), pull = both(part(t, PULL[0], PULL[1])), go = inn(part(t, 1100, 1260), 1.5), y = mix(near + m * 34 * k, mix(near, near + m * Math.min(top.h * .62, 46 * k), pull), come), al = part(t, 40, 140) * (1 - go), curl = t < CRUSH ? .32 + .22 * Math.sin(t / 60) * pull : mix(.5, 1, part(t, CRUSH, CRUSH + 60));
-    // нити яда: выдёргиваются с концом и наматываются на горсть
-    if (t > PULL[0] - 60 && t < CRUSH) for (const r of roots) { const q = out(part(t, PULL[0] - 60 + r.T, PULL[0] + 100 + r.T)), end = inn(part(t, PULL[0] + 160 + r.T, PULL[1] + 40), 1.4); if (q <= 0 || end >= 1) continue; const f = (/** @type {number} */ u) => /** @type {P} */ ([mix(r.x, X, u ** 1.3) + Math.sin(u * 9 + t / 55 + r.ph) * 5 * k * (1 - u), mix(r.y, y, u)]); ribbon(g, line(14, f, mix(1 - q, 1, end), 1), (u) => (1.1 + 2.6 * (1 - u)) * k); ink(g, '#a5c65a', 1.1, '#3f5a16'); }
-    const ball = part(t, PULL[0] + 60, PULL[1]) * (t < CRUSH ? 1 : 0); if (ball > 0) { g.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = s * .62 * ball * (1 + .16 * Math.sin(i * 2.7 + t / 70)); g.lineTo(X + Math.cos(a) * r, y + m * s * .1 + Math.sin(a) * r); } g.closePath(); ink(g, '#bfe06a', 1.5, '#3f5a16'); }
-    if (al > 0) at(g, X, y + m * s * .5, m < 0 ? Math.PI / 2 : -Math.PI / 2, 1, 1, () => { F.light(g, 0, 0, s * 2, .35 * al, '255, 206, 140'); hand(g, s, { c: GOLD, arm: .8, al, curl }); });
-    if (!shut && t >= CRUSH) { shut = true; tug(S, p.el, 0, m * 5, 240); for (let i = 22; i--;) F.puff('dust', X + rnd(-8, 8), y, rnd(-90, 90), rnd(-60, 90), 3 * k, rnd(7, 13) * k, rnd(.3, .6), { a: .7 }); burst(w, X, y, 14, 'poi', 170, { life: rnd(.2, .4) }); }
-    if (v && t < PULL[0] && often(.4)) F.puff('poi', p.x + rnd(-.4, .4) * p.w, p.t + 4, rnd(-14, 14), rnd(-40, -10), 3 * k, rnd(8, 13) * k, rnd(.4, .6), { a: .5 });
-  } };
-});
-
-/** @type {Way} */
-export const wipeClean = timed((w) => {
-  const { S, F, hi: g, me: p, k } = w, s = Math.min(26 * k, p.h * .54), A = [330, 680], B = [760, 1040], x0 = p.l - s * .6, x1 = p.l + p.w + s * .6, C = ['#3b1d5e', '#7b45b8', '#f3dcff'], bands = [[-.3, .62], [.18, -.5], [.62, .4]], pour = pourNow;
-  const X = (/** @type {number} */ t) => (t < A[1] ? mix(x0, x1, both(part(t, A[0], A[1]))) : mix(x1, x0, both(part(t, B[0], B[1]))));
-  /** @type {{x: number, y: number, T: number, v: number, c: string}[]} */ const drops = []; let last = x0, done = false;
-  return { ms: 1300, begin() { pour(p.el); ride(w, p.el, 0, 1280, (t) => { const tied = 1 - part(t, A[0], A[1]), q = hump(t, 1030, 1280); return { transform: css(Math.sin(t / 27) * 1.2 * tied, 0, 0, 1 - .035 * tied + .03 * q, 1 - .06 * tied + .06 * q), filter: `brightness(${(1 - .25 * tied + .3 * q).toFixed(2)})` }; }, 44); }, step(t) {
-    const x = X(t), first = t < A[1], bind = out(part(t, 0, 260)), left = first ? 1 : 1 - part(t, B[0], B[1]);
-    // письмена: первый проход снимает верхние ленты, на второй остаются бледные разводы
-    if (left > 0) { g.save(); g.beginPath(); const pad = 5 * k; if (first) g.rect(Math.max(x, p.l - pad), p.t - pad, p.l + p.w + pad - Math.max(x, p.l - pad), p.h + pad * 2); else g.rect(p.l - pad, p.t - pad, Math.max(0, x - p.l + pad), p.h + pad * 2); g.clip(); g.globalAlpha = first ? 1 : .34; bands.forEach(([u, tilt], i) => runes(g, line(12, (q) => /** @type {P} */ ([mix(p.l - pad, p.l + p.w + pad, q), p.y + (u - .16) * p.h * .8 + tilt * p.h * (q - .5) + Math.sin(q * 5 + t / 200 + i) * 2 * k]), i % 2 ? 1 - bind : 0, i % 2 ? 1 : bind), 11 * k, C, (i % 2 ? 1 : -1) * t / 26)); g.restore(); }
-    // мокрый след ладони
-    if (t > A[0] && t < B[1] + 160) { const wet = (1 - part(t, B[1], B[1] + 160)) * .5, a = first ? p.l : p.l, b = first ? clamp(x, p.l, p.l + p.w) : p.l + p.w; g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); g.globalAlpha = wet; for (let i = 0; i < 5; i++) { const y = p.t + p.h * (.14 + .18 * i); g.beginPath(); g.moveTo(a, y); for (let q = 1; q <= 8; q++) g.lineTo(mix(a, b, q / 8), y + Math.sin(q * 1.7 + i * 2) * 1.6 * k); g.strokeStyle = i % 2 ? '#d8f4ff' : '#9fdcf2'; g.lineWidth = (i % 2 ? 1.4 : 3) * k; g.stroke(); } g.restore(); }
-    if (t > A[0] && t < B[1] && Math.abs(x - last) > 7 * k && x > p.l && x < p.l + p.w) { last = x; drops.push({ x: x + rnd(-6, 6), y: p.t + rnd(.2, .8) * p.h, T: t, v: rnd(50, 120), c: Math.random() < (first ? .65 : .2) ? '#8a55c8' : '#b4e6fa' }); }
-    for (const d of drops) { const q = (t - d.T) / 1000, y = d.y + d.v * q + 260 * q * q, a = 1 - part(t, d.T + 330, d.T + 520); if (a <= 0) continue; g.globalAlpha = a; g.beginPath(); g.moveTo(d.x, y - 9 * k); g.quadraticCurveTo(d.x + 3.6 * k, y, d.x, y + 2.6 * k); g.quadraticCurveTo(d.x - 3.6 * k, y, d.x, y - 9 * k); g.fillStyle = d.c; g.fill(); g.globalAlpha = 1; }
-    const al = part(t, 180, 280) * (1 - part(t, B[1], B[1] + 120)); if (al > 0) { const lean = first ? .3 : -.3; at(g, x, p.y + 2 * k, -Math.PI / 2 + lean, 1, first ? 1 : -1, () => hand(g, s, { c: GOLD, arm: .8, al })); F.light(g, x, p.y, s * 1.8, .4 * al, '190, 236, 255'); if (x > p.l && x < p.l + p.w) for (let i = times(1.1); i--;) F.dot('d', x, p.y + rnd(-.5, .5) * p.h, rnd(-90, 90), rnd(-120, 40), { r: rnd(1, 2.3) * k, c: ['#eafcff', '#7cc4e2'], life: rnd(.3, .5), fall: 420 }); }
-    if (!done && t >= B[1]) { done = true; burst(w, p.x, p.y, 18, 'water', 200); }
   } };
 });
 
@@ -330,7 +271,7 @@ export const thornThrone = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'divine-sense': [swingCenser, 1520], 'lay-on-hands-heal': [layHands, 1310], 'lay-on-hands-cure': [drawPoison, 1290], 'cleansing-touch': [wipeClean, 1320],
+  'divine-sense': [swingCenser, 1520], 'lay-on-hands-heal': [layHands, 2950], 'lay-on-hands-cure': [drawPoison, 2870], 'cleansing-touch': [wipeClean, 2620],
   'sacred-weapon': [sunBlade, 1400], 'holy-nimbus': [roseLight, 1600], 'natures-wrath': [wildTendrils, 1380], 'elder-champion': [greatTree, 1800],
   'abjure-enemy': [threeSwords, 1420], 'vow-of-enmity': [waxOath, 1480], 'avenging-angel': [swordWings, 1780],
   'control-undead': [collarDead, 1600], 'dreadful-aspect': [emptyHelm, 1580], 'dread-lord': [thornThrone, 1840],

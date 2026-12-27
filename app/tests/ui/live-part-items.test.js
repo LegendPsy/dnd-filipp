@@ -9,7 +9,8 @@ import { openAt, play } from '../helpers/live.js';
 import { itemHero, KIN_SHOW, onFight } from '../helpers/item-hero.js';
 import { makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { KIN_ACTS, kinOf, learnKin } from '../../engine/ui/live/item-kin.js';
+import { FIT, fitOf } from '../../engine/ui/live/item-fit.js';
+import { KIN_ACTS, QUIET, learnKin, ownItem } from '../../engine/ui/live/item-kin.js';
 import { KINS } from '../../engine/ui/live/parts/items.js';
 import { MAT_KINS } from '../../engine/ui/live/parts/items-mats.js';
 import { PART_GUARDS, PART_WAYS } from '../../engine/ui/live/parts/index.js';
@@ -25,17 +26,34 @@ const ONE = {
   'механизм щёлкнул и пошёл': ['apparatus-of-kwalish', 'apparatus-of-kwalish-b1'], 'бросили или рассыпали': ['caltrops', 'caltrops-v1'], 'клинок отозвался': ['dawnbringer', 'dawnbringer-v1'],
   'порошок или склянка': ['basic-poison', 'basic-poison-use'], 'выпили, съели, намазали': ['antitoxin', 'antitoxin-use'], 'предмет сработал в руке': ['healers-kit', 'healers-kit-use'],
   'ткань и кожа взмахнули': ['cloak-of-billowing', 'cloak-of-billowing-b1'], 'случайность: карта, зуб, находка': ['mystery-key', 'mystery-key-l1'], 'наложила беду на врага': ['malice', 'malice-use'],
-  'включилась и держит защиту': ['animated-shield', 'animated-shield-b1'], 'камень или украшение зажглось': ['amber-runestone', 'amber-runestone-b1'], 'лечит или снимает беду': ['heartstone', 'heartstone-k1'],
+  'включилась и держит защиту': ['animated-shield', 'animated-shield-b1'], 'камень или украшение зажглось': ['amber-runestone', 'amber-runestone-b1'],
 };
 test('вещи по родам: у каждого рода есть рисунок и чем его показать', () => {
   assert.deepEqual(Object.keys(KIN_SHOW).sort(), Object.keys(KINS).sort());
   for (const [kin, l] of Object.entries(KIN_SHOW)) for (const [it, act] of l) { assert.ok(rules.items.get(it), it); assert.equal(KIN_ACTS.get(act), kin, `${act}: другой род`); }
 });
 
+test('вещи по родам: рисунок только у тех, кого вписали, и никто не вписан зря', () => {
+  // Алексей 2026-12-27: «на которых эффект не соответствует, просто убери. Они просто будут без эффектов»
+  const items = [...rules.acts].filter(([, x]) => x.owner?.kind === 'item').map(([id]) => id), lost = [], twice = [];
+  /** @type {Map<string, string>} */ const seen = new Map();
+  for (const [kin, words] of Object.entries(FIT)) for (const w of words.trim().split(/\s+/)) {
+    const re = new RegExp(`^${w.replaceAll('*', '.*')}$`), hit = items.filter((id) => re.test(id));
+    if (hit.length < (w.includes('*') ? 2 : 1)) lost.push(w);
+    for (const id of hit) { if (seen.has(id)) twice.push(id); seen.set(id, kin); }
+  }
+  assert.deepEqual(lost, [], 'такой вещи в правилах нет'); assert.deepEqual(twice, [], 'вписаны дважды');
+  assert.deepEqual([...seen.keys()].filter((id) => QUIET.has(id) || KIN_ACTS.get(id) !== seen.get(id)), []);
+  // те, что раньше попадали под чужой рисунок
+  for (const id of ['heartstone-k1', 'powered-armor-k3', 'moonblade-k1', 'camel-mount-out', 'backpack-parachute-r1']) assert.ok(QUIET.has(id), `${id}: должна молчать`);
+  // одно дело у разных вещей играет одинаково
+  for (const n of ['Перезарядить', 'Сменить ячейку', 'Сменить заклинание']) assert.equal(new Set([...rules.acts].filter(([id, x]) => x.owner?.kind === 'item' && x.a.n === n && !ownItem(rules.items.get(x.owner.id))).map(([id]) => fitOf(id))).size, 1, n);
+});
+
 test('вещи по родам: у каждой вещи рода есть свой рисунок', () => {
   /** @type {string[]} */ const bare = [], wrong = [];
   for (const [id, { a, owner }] of rules.acts) {
-    const it = owner?.kind === 'item' && rules.items.get(owner.id), kin = it && kinOf(it, a); if (!kin) continue;
+    const kin = owner?.kind === 'item' && KIN_ACTS.get(id); if (!kin) continue;
     if (!KINS[kin]) wrong.push(`${id}: ${kin}`);
     if (!(PART_WAYS[id] || PART_GUARDS[id] || PART_GIFTS[id] || PART_REDO[id] || PART_GROW[id] || PART_META[id] || BOOK[id] || changeNow(id, 're') === 'own')) bare.push(`${id} (${kin})`);
     if (BOOK[id] && !PART_FORMS[BOOK[id][0]] && !FORMS[BOOK[id][0]]) wrong.push(`${id}: нет формы ${BOOK[id][0]}`);
@@ -69,6 +87,14 @@ async function open(hero) {
 }
 /** @param {import('playwright').Page} page @param {string} re */
 async function tap(page, re) { const b = page.locator(':is(.r3-card, .drawer-layer) button:visible').filter({ hasText: new RegExp(re) }).last(); await b.waitFor({ timeout: 9000 }); await b.click(); }
+
+test('вещи по родам: вещь без рисунка просто срабатывает', async () => {
+  const { ctx, page, errors } = await open(itemHero('heartstone'));
+  await page.evaluate(() => { const w = /** @type {any} */ (window); w.drew = 0; new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n instanceof Element && n.matches('.live-fx')) w.drew++; }).observe(document.body, { childList: true, subtree: true }); });
+  await play(page, [{ t: 'use', act: 'heartstone-k1' }]); await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (window).drew), 0, 'на листе что-то сыграло');
+  assert.deepEqual(errors, []); await ctx.close();
+});
 
 test('вещи по родам: удар принимает вещь, а не герой', async () => {
   for (const [it, by, n, type, left] of /** @type {[string, string, number, string, number][]} */ ([['acid-absorbing-tattoo', 'acid-absorbing-tattoo-m1', 12, 'acid', 33], ['jesters-mask', 'jesters-mask-r1', 12, 'slash', 30]])) {

@@ -49,7 +49,7 @@ export const scene = ({ S, host, tile, c, opts }, make, ms) => {
   const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
   const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
   w.opts = opts;
-  // у одного дела бывают способы разной длины, а у каждого зверя своя походка: сцена, что знает свою длину, называет её сама
+  // длина 0 в таблице — у каждого зверя своя походка; у одного дела бывают и способы разной длины: сцена знает свою сама
   const play = make(w), end = play.end ?? (ms || play.ms);
   start(w, play, S.now);
   return (/** @type {number} */ t) => t < end;

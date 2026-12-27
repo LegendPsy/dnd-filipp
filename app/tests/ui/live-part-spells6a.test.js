@@ -47,7 +47,7 @@ testPart({
     ['investiture-of-wind', wiz('investiture-of-wind'), 6], ['arcane-gate', wiz('arcane-gate'), 6], ['mental-prison', wiz('mental-prison'), 6], ['move-earth', dru('move-earth'), 6], ['sunbeam', dru('sunbeam'), 6],
     ['tashas-otherworldly-guise', wiz('tashas-otherworldly-guise'), 6, paid({ way: 'upper' })], ['find-the-path', dru('find-the-path'), 6, paid()], ['fizbans-platinum-shield', wiz('fizbans-platinum-shield'), 6, paid({ self: true })],
     ['flesh-to-stone', wiz('flesh-to-stone'), 6], ['globe-of-invulnerability', wiz('globe-of-invulnerability'), 6], ['ottos-irresistible-dance', wiz('ottos-irresistible-dance'), 6],
-    ['conjure-fey', dru('conjure-fey'), 6, { opts: { creature: 'giant-owl' } }],
+    ['conjure-fey', dru('conjure-fey'), 6, { opts: { creature: 'dryad' } }],
     ['summon-fiend', wiz('summon-fiend'), 6, paid({ creature: 'fiendish-spirit-demon' })], ['wall-of-thorns', dru('wall-of-thorns'), 6],
   ],
   uses: [
