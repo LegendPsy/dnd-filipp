@@ -135,7 +135,7 @@
 {"k":"sub:samurai/fighting-spirit","b":"xge","p":31,"ok":"12d9e9757b","m":"ЕЧУТР"}
 {"k":"sub:samurai/elegant-courtier","b":"xge","p":31,"ok":"23d11317ae","m":"ЕЧУТР"}
 {"k":"sub:samurai/tireless-spirit","b":"xge","p":31,"ok":"74bad54cfa","m":"ЕЧУТР"}
-{"k":"sub:samurai/rapid-strike","b":"xge","p":31,"ok":"b1900575cf","m":"ЕЧУТР"}
+{"k":"sub:samurai/rapid-strike","b":"xge","p":31,"ok":"184a1e041e","m":"ЕЧУТР"}
 {"k":"sub:samurai/strength-before-death","b":"xge","p":31,"ok":"bb8e3eb429","m":"ЕЧУТР"}
 {"k":"sub:echo-knight","b":"egw","p":183,"ok":"258213dd9a","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/manifest-echo","b":"egw","p":183,"w":["30 фт только словами","состояние incapacitated только словами"],"ok":"470d400618","m":"ЕЧУТР"}
@@ -145,8 +145,8 @@
 {"k":"sub:echo-knight/reclaim-potential","b":"egw","p":183,"ok":"628496d441","m":"ЕЧУТР"}
 {"k":"sub:echo-knight/legion-of-one","b":"egw","p":183,"s":["в книге bonus, у нас без кнопки"],"ok":"3303335a5e","m":"ЕЧУТР"}
 {"k":"sub:psi-warrior","b":"tce","p":42,"ok":"15c12a1d05","m":"ЕЧУТР"}
-{"k":"sub:psi-warrior/psionic-power","b":"tce","p":42,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"10481dcb41","m":"ЕЧУТР"}
-{"k":"sub:psi-warrior/telekinetic-adept","b":"tce","p":42,"w":["состояние prone только словами"],"ok":"6c93bd7f8f","m":"ЕЧУТР"}
+{"k":"sub:psi-warrior/psionic-power","b":"tce","p":42,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"948bfde15e","m":"ЕЧУТР"}
+{"k":"sub:psi-warrior/telekinetic-adept","b":"tce","p":42,"w":["состояние prone только словами"],"ok":"7d236e0570","m":"ЕЧУТР"}
 {"k":"sub:psi-warrior/guarded-mind","b":"tce","p":42,"ok":"01748cfc42","m":"ЕЧУТР"}
 {"k":"sub:psi-warrior/bulwark-of-force","b":"tce","p":42,"ok":"0faa9eeb51","m":"ЕЧУТР"}
 {"k":"sub:psi-warrior/telekinetic-master","b":"tce","p":42,"ok":"e76076b878","m":"ЕЧУТР"}
@@ -489,7 +489,7 @@
 {"k":"sub:horizon-walker/detect-portal","b":"xge","p":42,"ok":"ddf9b79156","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/planar-warrior","b":"xge","p":42,"ok":"c3d1c9b82c","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/ethereal-step","b":"xge","p":42,"ok":"d5f9b97a8a","m":"ЕЧУТР"}
-{"k":"sub:horizon-walker/distant-strike","b":"xge","p":42,"ok":"61a8e22294","m":"ЕЧУТР"}
+{"k":"sub:horizon-walker/distant-strike","b":"xge","p":42,"ok":"7c421dbf1d","m":"ЕЧУТР"}
 {"k":"sub:horizon-walker/spectral-defense","b":"xge","p":42,"ok":"9e665579cc","m":"ЕЧУТР"}
 {"k":"sub:monster-slayer","b":"xge","p":43,"ok":"3ccb49d792","m":"ЕЧУТР"}
 {"k":"sub:monster-slayer/monster-slayer-magic","b":"xge","p":43,"ok":"fc9b73a095","m":"ЕЧУТР"}
@@ -499,7 +499,7 @@
 {"k":"sub:monster-slayer/magic-users-nemesis","b":"xge","p":43,"ok":"ec1de14b13","m":"ЕЧУТР"}
 {"k":"sub:monster-slayer/slayers-counter","b":"xge","p":43,"ok":"5e09fe4836","m":"ЕЧУТР"}
 {"k":"sub:fey-wanderer","b":"tce","p":58,"ok":"0b5caa230b","m":"ЕЧУТР"}
-{"k":"sub:fey-wanderer/dreadful-strikes","b":"tce","p":58,"s":["в книге есть предел применений, у нас его нет","раз за ход"],"w":["кости 1d4 только словами","кости 1d6 только словами"],"ok":"901180ec96","m":"ЕЧУТР"}
+{"k":"sub:fey-wanderer/dreadful-strikes","b":"tce","p":58,"s":["в книге есть предел применений, у нас его нет","раз за ход"],"w":["кости 1d4 только словами","кости 1d6 только словами"],"ok":"2c8f79a88c","m":"ЕЧУТР"}
 {"k":"sub:fey-wanderer/fey-wanderer-magic","b":"tce","p":58,"w":["кости 1d6 только словами"],"ok":"448d39a242","m":"ЕЧУТР"}
 {"k":"sub:fey-wanderer/otherworldly-glamour","b":"tce","p":58,"ok":"476d8d45d2","m":"ЕЧУТР"}
 {"k":"sub:fey-wanderer/beguiling-twist","b":"tce","p":58,"ok":"52fb436248","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -649,7 +649,7 @@
 {"k":"sub:way-of-the-drunken-master/intoxicated-frenzy","b":"xge","p":33,"ok":"31bca092d2","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei","b":"xge","p":34,"ok":"7dcb78ad57","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei/path-of-the-kensei","b":"xge","p":34,"s":["костей 1d4 из книги нет","состояние incapacitated из книги нет","в книге bonus, у нас без кнопки"],"ok":"c60d7f58d2","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-kensei/agile-parry","b":"xge","p":34,"ok":"052eaa3c72","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-kensei/agile-parry","b":"xge","p":34,"ok":"a8bd974f54","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei/kenseis-shot","b":"xge","p":34,"ok":"0b0cd5fcc3","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei/one-with-the-blade","b":"xge","p":34,"ok":"5fa80fff71","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei/sharpen-the-blade","b":"xge","p":34,"ok":"1a788a4f1b","m":"ЕЧУТР"}
@@ -695,9 +695,9 @@
 {"k":"sub:swords","b":"xge","p":15,"ok":"aad01dd023","m":"ЕЧУТР"}
 {"k":"sub:swords/swords-proficiencies","b":"xge","p":15,"ok":"025919f773","m":"ЕЧУТР"}
 {"k":"sub:swords/swords-fighting-style","b":"xge","p":15,"ok":"215cd16de2","m":"ЕЧУТР"}
-{"k":"sub:swords/blade-flourish","b":"xge","p":15,"w":["нет кнопки с ценой reaction"],"ok":"786ed9c123","m":"ЕЧУТР"}
+{"k":"sub:swords/blade-flourish","b":"xge","p":15,"w":["нет кнопки с ценой reaction"],"ok":"a00f9128ae","m":"ЕЧУТР"}
 {"k":"sub:swords/swords-extra-attack","b":"xge","p":15,"ok":"b491d5335c","m":"ЕЧУТР"}
-{"k":"sub:swords/masters-flourish","b":"xge","p":15,"ok":"e48c7e9733","m":"ЕЧУТР"}
+{"k":"sub:swords/masters-flourish","b":"xge","p":15,"ok":"91282e8fd7","m":"ЕЧУТР"}
 {"k":"sub:whispers","b":"xge","p":16,"ok":"1dc347cc05","m":"ЕЧУТР"}
 {"k":"sub:whispers/psychic-blades","b":"xge","p":16,"ok":"8b166f688f","m":"ЕЧУТР"}
 {"k":"sub:whispers/words-of-terror","b":"xge","p":16,"ok":"9702e6c072","m":"ЕЧУТР"}

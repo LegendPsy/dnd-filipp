@@ -111,6 +111,7 @@ export {};
  * @property {{move?:Time, at?:number, end?:'down', vul?:true}} [foe]  эффект лежит на одной цели боя (Сглаз, Клятва вражды): move — когда у цели 0 хитов,
  *                              метку переносят этой ценой хода; end 'down' — кончается, когда у цели 0 хитов (тред Б3);
  *                              vul — следующий попавший удар по ней с уязвимостью ко всему урону, и эффект кончился (Путь в могилу)
+ * @property {true} [onZero]    ложится, только если умение (less) сбило урон до 0: снаряд пойман (Отражение снарядов)
  * @property {Id[]} [over]  целое вместо частей (Пробуждение астрального тела): эти эффекты кончаются, а отдельно их больше не призвать
  * @property {'bonus'|'action'} [quit]  закончить раньше срока стоит хода (Призрачная походка: act.leave)
  * @property {{n:number, feat:Id}} [guests]  герой берёт с собой до n существ, когда у него есть умение feat (Сосуд гения: act.leave)
@@ -240,7 +241,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'meta', afterAny?: number, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -261,6 +262,10 @@ export {};
  *   eff.weapon.not: 'two-handed' — на такое оружие эффект не кладётся; summon.like — сила призыва растёт как у заклинания
  *   afterAct — бонусное действие только после действия «Атака» (attack) или заклинания своего класса действием (spell) в этот ход; cantrip — после заговора любого класса, а с уровня afterAny этого класса — после любого заклинания; meta — сразу после заклинания с метамагией (цена любая);
  *           у бесплатного с grant («ещё один удар в действии „Атака“»): attack — действие «Атака» уже идёт, attack-unarmed — все его удары сделаны, и все руками
+ *           dash — после действия «Рывок»; ki — если в этот ход потрачено ци частью действия
+ *   afterBy — вместе с afterAct 'attack': чем должны были бить действием «Атака» (if — слова об атаке, список — любое из них; all — такими все удары); n — отказ словами
+ *   grant.part — оплаченный удар сам и есть действие «Атака» (Ускорение): к нему подходит всё, что «в действии Атака» (paid:attack)
+ *   eff.onZero — у умения с less: эффект ложится, только если урон стал 0 (пойманный снаряд)
  *   thpBy — временные хиты есть, только если у героя есть это умение (эликсир с Восстанавливающими реагентами)
  *   thpOwn — временные хиты умения получает сам герой, а не цели (Теневые щупальца, Зов охоты)
  *   thpSwap — временные хиты заменяют прежние, даже если тех больше; берут себе в убыток только с согласия (Защитное поле)

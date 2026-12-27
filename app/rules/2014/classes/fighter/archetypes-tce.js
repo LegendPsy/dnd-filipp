@@ -19,7 +19,7 @@ export const psiWarrior = {
         // реакцией: ты или видимое существо в 30 футах получает урон — меньше на кость + Интеллект (не меньше 1)
         { id: 'protective-field', n: 'Защитное поле', cost: 'reaction', when: ['damage', 'ally-damage'], range: 30, pay: PSI, roll: 'max(1, 1d(die) + mod.int)', less: 'roll', note: 'урон меньше на выпавшее, не меньше чем на 1' },
         // раз в свой ход, попав по цели в 30 футах оружием: кость + Интеллект урона силовым полем
-        { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
+        { id: 'psionic-strike', n: 'Псионический удар', cost: 'free', if: 'atk:weapon & !atk:unarmed & turn:own', when: 'my-hit', pay: PSI, use: { n: 1, on: 'turn' }, dmg: [{ d: '1d(die) + mod.int', t: 'force' }], note: 'раз в свой ход; цель в 30 футах, урон оружием прошёл' },
         // действием: предмет до Большого размера или согласное существо (не ты) в 30 футах — на 30 футов; крошечный предмет — в руку или из руки
         { id: 'telekinetic-movement', n: 'Сдвинуть мыслью', cost: 'action', range: 30, use: { n: 1, on: 'short' }, payAlt: PSI, note: 'по горизонтали, вертикали или обоим; в свободное видимое место' },
         // бонусным действием вернуть одну потраченную кость; снова — после короткого или продолжительного отдыха
@@ -33,7 +33,7 @@ export const psiWarrior = {
         // бонусным действием до конца хода скорость полёта вдвое больше скорости ходьбы
         { id: 'psi-powered-leap', n: 'Псионический прыжок', cost: 'bonus', use: { n: 1, on: 'short' }, payAlt: PSI, eff: { id: 'psi-powered-leap', dur: 'special', end: 'turn-end', mods: [{ k: 'speed.fly', v: 'speed.walk * 2' }] } },
         // урон Псионическим ударом — спасбросок Силы, провал: сбита с ног или отброшена на 10 футов
-        { id: 'telekinetic-thrust', n: 'Телекинетический толчок', cost: 'free', if: 'atk:weapon & turn:own', when: 'my-hit', needs: 'psionic-strike', save: { ab: 'str', dc: PSI_DC }, note: 'вместе с Псионическим ударом; провал — сбить с ног или сдвинуть на 10 футов по горизонтали' },
+        { id: 'telekinetic-thrust', n: 'Телекинетический толчок', cost: 'free', if: 'atk:weapon & !atk:unarmed & turn:own', when: 'my-hit', needs: 'psionic-strike', save: { ab: 'str', dc: PSI_DC }, note: 'вместе с Псионическим ударом; провал — сбить с ног или сдвинуть на 10 футов по горизонтали' },
       ],
     },
     {

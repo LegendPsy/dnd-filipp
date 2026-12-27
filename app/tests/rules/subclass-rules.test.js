@@ -114,12 +114,13 @@ test('Ярость превыше смерти (XGE): в Ярости 0 хито
 // ——— бард ———
 
 test('Росчерк клинка (XGE): только один за ход, и за вдохновение, и мастерский', () => {
-  const h = run(hero('bard', 14, 'swords', { items: [['rapier', 'main']] }), FIGHT).hero;
+  // росчерк идёт к удару действия «Атака»: сначала сам удар
+  const h = run(hero('bard', 14, 'swords', { items: [['rapier', 'main']] }), [...FIGHT, { t: 'attack', with: 'rapier' }], [15]).hero;
   const hit = { t: 'my-hit', with: 'rapier' };
   assert.ok(offer(h, hit, 'slashing-flourish')?.can);
   const used = run(h, [{ t: 'attack', with: 'rapier', mode: 'dmg', add: [{ act: 'slashing-flourish' }] }], [4, 4]).hero;
   for (const id of ['defensive-flourish', 'slashing-flourish', 'masters-mobile-flourish']) assert.equal(offer(used, hit, id)?.can ?? false, false, id);
-  assert.ok(offer(run(used, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, hit, 'masters-mobile-flourish')?.can);
+  assert.ok(offer(run(used, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'attack', with: 'rapier' }], [15]).hero, hit, 'masters-mobile-flourish')?.can);
 });
 
 test('Несокрушимое величие (XGE): кончается, если бард недееспособен', () => {
@@ -263,15 +264,15 @@ test('Круг Звёзд (TCE): созвездие одно; с 10 уровня
 // ——— воин ———
 
 test('Мистический лучник (XGE): один выстрел в ход, из двух запасённых', () => {
-  const h = run(hero('fighter', 3, 'arcane-archer', { picks: { 'arcane-shots': ['bursting-arrow', 'shadow-arrow'] }, items: [['longbow', 'both']] }), FIGHT).hero;
+  const h = run(hero('fighter', 3, 'arcane-archer', { picks: { 'arcane-shots': ['bursting-arrow', 'shadow-arrow'] }, items: [['longbow', 'both']] }), [...FIGHT, { t: 'attack', with: 'w0' }], [15]).hero;
   const one = run(h, [{ t: 'use', act: 'shot-bursting-arrow' }]).hero;
   assert.ok(no(one, { t: 'use', act: 'shot-shadow-arrow' }));
-  assert.equal(no(run(one, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, { t: 'use', act: 'shot-shadow-arrow' }), undefined);
+  assert.equal(no(run(one, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'attack', with: 'w0' }], [15]).hero, { t: 'use', act: 'shot-shadow-arrow' }), undefined);
 });
 
 test('Псионический воин (TCE): Псионический удар раз в ход; Оплот силы — +2 к КД и спасброскам Ловкости; Защищённый разум снимает испуг', () => {
   const h = run(hero('fighter', 15, 'psi-warrior', { items: [['longsword', 'main']] }), FIGHT).hero;
-  const hit = run(h, [{ t: 'use', act: 'psionic-strike' }]).hero;
+  const hit = run(h, [{ t: 'attack', with: 'w0' }, { t: 'use', act: 'psionic-strike' }], [15]).hero;
   assert.ok(no(hit, { t: 'use', act: 'psionic-strike' }));
   const b = run(h, [{ t: 'use', act: 'bulwark-of-force', opts: { self: true } }]).hero;
   assert.equal(derive(b, rules).ac, derive(h, rules).ac + 2);
@@ -469,7 +470,7 @@ test('Внезапный удар (XGE): ещё одна атака бонусн
 });
 
 test('Мастер засад (XGE): преимущество на атаки по первой цели до начала следующего хода', () => {
-  const h = run(hero('rogue', 13, 'scout'), [...FIGHT, { t: 'use', act: 'ambush-master', opts: { foe: 'new' } }]).hero;
+  const h = run(hero('rogue', 13, 'scout'), [...FIGHT, { t: 'attack', with: 'unarmed' }, { t: 'use', act: 'ambush-master', opts: { foe: 'new' } }], [15]).hero;
   assert.ok(on(h, 'ambush-master') && no(h, { t: 'use', act: 'ambush-master', opts: { foe: 'new' } }));
   assert.ok(on(run(h, [{ t: 'turn.end' }]).hero, 'ambush-master'));
   assert.ok(!on(run(h, [{ t: 'turn.end' }, { t: 'turn.start' }]).hero, 'ambush-master'));
@@ -705,7 +706,7 @@ test('Боевая готовность и Магическая встряска
   assert.equal(row(m).ab, 'spell');
   const f = run(m, FIGHT).hero;
   assert.ok(offer(f, { t: 'my-hit', with: 'longsword' }, 'arcane-jolt-harm')?.can);
-  const one = run(f, [{ t: 'use', act: 'arcane-jolt-harm' }]).hero;
+  const one = run(f, [{ t: 'attack', with: 'w0' }, { t: 'use', act: 'arcane-jolt-harm' }], [15]).hero;
   assert.equal(no(one, { t: 'use', act: 'arcane-jolt-heal', opts: { self: true } })?.code, 'once');
 });
 
