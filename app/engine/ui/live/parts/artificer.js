@@ -55,7 +55,7 @@ export const recording = timed((w) => {
       at(g, dir * 26 * k, -66 * k, dir * A, dir, 1, () => trumpet(g, s, open, blow));
     });
     // волна: сжатый воздух идёт из рупора и гнёт сам себя
-    for (const T of SAY) { const q = part(t, T, T + 300); if (q <= 0 || q >= 1) continue; for (let j = 0; j < 3; j++) { const z = out(clamp(q * 1.25 - j * .1), 1.5), r = 26 * k + z * dist * .9, wide = .52 - .16 * z, a = Math.atan2(Y, X), n = 22; if (z <= 0) continue; g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, b = a + u * wide, rr = r + Math.sin(i * 1.5 + t / 24) * 3.4 * k * (1 - u * u); g.lineTo(mx + dir * 10 * k + Math.cos(b) * rr, my + Math.sin(b) * rr); } g.lineCap = 'round'; g.strokeStyle = `rgba(255, 236, 190, ${(.75 - j * .2) * (1 - q)})`; g.lineWidth = (4.4 - j) * k * (1 - .5 * q); g.stroke(); } }
+    for (const T of SAY) { const q = part(t, T, T + 300); if (q <= 0 || q >= 1) continue; for (let j = 0; j < 3; j++) { const z = out(clamp(q * 1.25 - j * .1), 1.5), r = 26 * k + z * Math.max(130 * k, dist * 1.15), wide = .62 - .2 * z, a = Math.atan2(Y, X), n = 54; if (z <= 0) continue; g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, b = a + u * wide, rr = r + Math.sin(i * .62 + t / 24) * 3.8 * k * (1 - u * u); g.lineTo(mx + dir * 10 * k + Math.cos(b) * rr, my + Math.sin(b) * rr); } g.lineCap = 'round'; g.strokeStyle = `rgba(255, 236, 190, ${(.75 - j * .2) * (1 - q)})`; g.lineWidth = (4.4 - j) * k * (1 - .5 * q); g.stroke(); } }
     for (let i = 0; i < 3; i++) { do1('o' + i, t >= 230 + i * 110, () => click(w, me.x + dir * 30 * k, my, 6, 2)); do1('s' + i, t >= SAY[i], () => { for (let j = 7; j--;) F.puff('dust', mx + dir * 20 * k, my + rnd(-14, 14) * k, X * rnd(90, 260), Y * rnd(90, 260) + rnd(-30, 30), 4 * k, rnd(9, 18) * k, rnd(.25, .5), { a: .6 }); thump(w, me, 4, p); }); }
     do1('in', t >= END - 60, () => { press(S, me.el, .7); thump(w, me, 5); });
   } };
@@ -213,7 +213,7 @@ export const gyroField = timed((w) => {
   const { S, F, hi: g, lo, me, view: v, k } = w, R = me.w * .5 + 24 * k, HIT = 930, STOP = [1140, 1420], END = 1600, do1 = once(), side = me.x > v.x ? -1 : 1, U = -.62, hx = me.x + side * R * .72, hy = me.y - R * .56, L = Math.min(620, Math.max(hy, 80) / .62 + 160);
   // угол копится: разгон, потом тормоз
   const ang = (/** @type {number} */ t) => { const a = part(t, 0, 700), b = over(t, STOP); return 1.1 * a * a * 5.2 + Math.max(0, Math.min(t, STOP[0]) - 700) / 700 * 11.4 + (STOP[1] - STOP[0]) / 700 * 5.7 * (1 - (1 - b) ** 2); };
-  const RING = [[0, 1, 1], [1.05, 1.17, .86], [2.1, .93, .74]];
+  const RING = [[0, 1, 1], [1.05, 1.09, .86], [2.1, .92, .74]];
   return { ms: END - 40, begin() { press(S, me.el, .4); go(w, me, HIT, STOP[0], (t) => ({ x: -side * 5 * jolt(t, HIT, 90, 26), y: 4 * jolt(t, HIT, 90, 26), r: -side * 1.6 * jolt(t, HIT, 90, 26) }), 24); }, step(t) {
     const born = out(part(t, 0, 260), 2.2), a = ang(t), home = RING.map((_, i) => inn(part(t, STOP[0] + 90 * i, STOP[0] + 100 + 90 * i), 2)), full = part(t, 480, 760) * (1 - part(t, STOP[0], STOP[1])), ry = R * .74;
     // раскрутились: воздух между кольцами стал оболочкой
