@@ -15,29 +15,33 @@ export const MATS = {
       return c+q*vec3(.52,.3,.78);`,
     veil: .42, grain: { c: 9, f: 'shard', vx: 190, vy: -60, g: 120 },
   },
-  // ВЗГЛЯД ДВУХ РАЗУМОВ: две радужки медленно находят друг на друга, там, где сошлись, видно обоих
+  // ВЗГЛЯД ДВУХ РАЗУМОВ: два глаза, свой и чужой, медленно глядят навстречу друг другу
   'gaze-of-two-minds': {
-    gl: `vec3 c=mix(vec3(.05,.03,.1),vec3(.13,.07,.2),fb(u*1.8));float s=.2*sin(t*.23);
-      for(int i=0;i<2;i++){float f=float(i)*2.-1.;vec2 p=u-vec2(w*.5+f*(.42+s),.5+.03*sin(t*.31+f));float d=length(p),a=atan(p.y,p.x);
-      float r=smoothstep(.47,.41,d)*smoothstep(.13,.18,d);vec3 k=f<0.?vec3(.5,.26,.78):vec3(.22,.56,.62);
-      c+=k*r*(.42+.22*sin(a*13.+f*t*.12)*smoothstep(.12,.4,d));c+=k*smoothstep(.04,.0,abs(d-.43))*.7;c*=1.-.72*smoothstep(.17,.1,d);}
+    gl: `vec3 c=mix(vec3(.06,.03,.11),vec3(.15,.08,.21),fb(u*1.8));float g=.5+.5*sin(t*.23);
+      for(int i=0;i<2;i++){float f=float(i)*2.-1.;vec2 p=u-vec2(w*.5+f*w*.25,.5);float l=.4*(1.-pow(min(abs(p.x)/.74,1.),2.)),m=smoothstep(.0,.05,l-abs(p.y));
+      vec3 k=f<0.?vec3(.56,.28,.84):vec3(.2,.6,.68);vec2 q=p-vec2(-f*(.05+.2*g),.03*sin(t*.31));float d=length(q),a=atan(q.y,q.x);
+      vec3 e=mix(vec3(.2,.17,.27),vec3(.08,.06,.12),abs(p.x)*1.3);e=mix(e,k*(.5+.2*sin(a*11.)*smoothstep(.12,.3,d)),smoothstep(.32,.28,d));e+=k*.5*smoothstep(.05,.0,abs(d-.29));e*=1.-.93*smoothstep(.14,.1,d);
+      e+=smoothstep(.07,.0,length(q-vec2(.08,.1)))*.6;c=mix(c,e,m);c+=k*.62*smoothstep(.055,.0,abs(l-abs(p.y)))*step(abs(p.x),.74);}
       return c;`,
     veil: .46, grain: { c: 8, f: 'puff', vx: 90, vy: -60, g: 0 },
   },
   // ЕДИНСТВО С ТЕНЯМИ: косые тени ложатся одна на другую, между ними едва тлеет остаток света
   'one-with-shadows': {
-    gl: `vec3 c=mix(vec3(.17,.14,.26),vec3(.09,.075,.16),u.y);
-      for(int i=0;i<4;i++){float f=float(i),x=mod(f*.71+t*.02*(1.+f*.4)*(mod(f,2.)*2.-1.)+w,w+.5)-.25,k=u.x-x+(u.y-.5)*(.5+.12*f);
-      c*=1.-.44*smoothstep(.26,.04,abs(k));}
-      c+=smoothstep(.12,.0,min(min(u.x,w-u.x),min(u.y,1.-u.y)))*vec3(.09,.075,.15);c+=fb(u*2.4+vec2(t*.03,0.))*.035;return c;`,
+    gl: `vec3 c=mix(vec3(.25,.21,.37),vec3(.13,.11,.22),u.y);c+=fb(u*2.4+vec2(t*.03,0.))*.05;
+      for(int i=0;i<4;i++){float f=float(i),x=mod(f*.71+t*.02*(1.+f*.4)*(mod(f,2.)*2.-1.)+w,w+.8)-.4,k=u.x-x+(u.y-.5)*(.5+.12*f);
+      c*=1.-.62*smoothstep(.27,.1,abs(k));}
+      c+=smoothstep(.12,.0,min(min(u.x,w-u.x),min(u.y,1.-u.y)))*vec3(.1,.085,.17);return c;`,
     veil: .4, grain: { c: 8, f: 'puff', vx: 60, vy: 30, g: 0 },
   },
-  // ПЛАЩ ИЗ МУХ: мутная зелень, в ней двумя слоями плавно кружит рой
+  // ПЛАЩ ИЗ МУХ: по мутной зелени плавно ползают мухи: сизые крылья, красные глаза
   'cloak-of-flies': {
-    gl: `vec3 c=mix(vec3(.055,.075,.03),vec3(.17,.2,.07),fb(u*1.5+vec2(t*.05,-t*.03)));
-      for(int j=0;j<2;j++){float L=float(j);vec2 q=u*(4.6+L*2.6)+vec2(t*.16*(1.-L*2.2),sin(t*.17+L*2.)*.5),g=floor(q),f=fract(q);
-      float a=h(g+L*9.)*6.28+t*(.35+.3*h(g+3.));vec2 p=f-.5-.2*vec2(cos(a),sin(a));float d=length(p*vec2(1.,1.35));
-      c=mix(c,vec3(.016,.022,.01),smoothstep(.24,.1,d)*.85*step(.24,h(g+5.)));c+=smoothstep(.07,.0,length(p+vec2(.05,.07)))*vec3(.16,.24,.06)*step(.24,h(g+5.));}
+    gl: `vec3 c=mix(vec3(.12,.15,.05),vec3(.27,.3,.1),fb(u*1.5+vec2(t*.04,-t*.03)));
+      for(int i=0;i<11;i++){float f=float(i),a=h(vec2(f,1.))*6.28+.5*sin(t*.22+f*2.),x=(f+.15+.7*h(vec2(f,2.)))/11.*w+.07*sin(t*.3+f*1.7);
+      vec2 p=u-vec2(x,.16+.68*h(vec2(f,3.))+.05*cos(t*.26+f*2.3));p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;vec2 q=vec2(p.x,abs(p.y));
+      float v=length((mat2(.9,-.44,.44,.9)*(q-vec2(-.07,.062)))/vec2(.11,.045));
+      c=mix(c,vec3(.5,.52,.44),smoothstep(1.25,.8,v)*.62);c+=smoothstep(.28,.0,abs(v-1.))*vec3(.13,.14,.12);
+      float b=min(length(p/vec2(.105,.05)),length((p-vec2(.1,0.))/vec2(.05,.045)));c=mix(c,vec3(.015,.02,.012),smoothstep(1.25,.85,b));
+      c+=smoothstep(.028,.0,length(q-vec2(.125,.03)))*vec3(.6,.12,.05);}
       return c;`,
     veil: .44, grain: { c: 11, f: 'puff', vx: 160, vy: -130, g: 0 },
   },
@@ -81,7 +85,7 @@ export const MATS = {
   // ЗАЩИТНЫЕ ОГНИ: шесть тёплых огней кружат строем вокруг плитки
   'barb-surge-6': {
     gl: `vec3 c=mix(vec3(.13,.05,.05),vec3(.2,.08,.06),fb(u*1.6));vec2 o=vec2(w*.5,.5);float g=abs(length((u-o)/vec2(w*.4,.3))-1.);c+=smoothstep(.12,.0,g)*vec3(.12,.07,.05);
-      for(int i=0;i<6;i++){float f=float(i),a=f*1.047+t*.22;vec2 p=u-o-vec2(cos(a)*w*.4,sin(a)*.3);float d=length(p);vec3 k=.62+.38*cos(f*1.05+vec3(0.,2.1,4.2));c+=exp(-d*d*60.)*k*.52+smoothstep(.07,.03,d)*k*.42;}
+      for(int i=0;i<6;i++){float f=float(i),a=f*1.047+t*.13;vec2 p=u-o-vec2(cos(a)*w*.4,sin(a)*.3);float d=length(p);vec3 k=.62+.38*cos(f*1.05+vec3(0.,2.1,4.2));c+=exp(-d*d*42.)*k*.55+smoothstep(.1,.0,d)*k*.42;}
       return c;`,
     veil: .46, grain: { c: 9, f: 'puff', vx: 110, vy: -110, g: 0 },
   },
