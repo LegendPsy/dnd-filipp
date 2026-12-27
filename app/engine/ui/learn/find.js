@@ -12,6 +12,14 @@ export function under(e) {
   const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   return !!t && !e.contains(t) && !t.contains(e) && !t.closest('.learn');
 }
+/** Место сейчас закрыто целиком: поверх него шторка, где ещё играет эффект. @param {Element} e */
+export function covered(e) {
+  const r = e.getBoundingClientRect();
+  return [0.2, 0.5, 0.8].every((k) => {
+    const t = document.elementsFromPoint(r.left + r.width * k, r.top + r.height / 2).find((x) => !x.closest('.learn'));
+    return !!t && !e.contains(t) && !t.contains(e);
+  });
+}
 /** Слова элемента без невидимых переносов. @param {Element} e */
 export const wordsOf = (e) => (e.textContent || '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim();
 /** @param {string} s @returns {HTMLElement | null} */

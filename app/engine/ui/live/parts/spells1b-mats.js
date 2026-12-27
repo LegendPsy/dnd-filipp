@@ -47,7 +47,7 @@ export const MATS = {
     gl: `vec3 c=mix(vec3(.05,.2,.18),vec3(.2,.42,.42),u.y);float g=.24+.07*sin(u.x*2.6-t*1.6)+.03*sin(u.x*7.-t*2.4);c=mix(c,mix(vec3(.04,.14,.07),vec3(.2,.38,.15),n(vec2(u.x*8.+(g-u.y)*5.,1.))),smoothstep(.03,-.03,u.y-g));
       for(int i=0;i<3;i++){float q=float(i),x=u.x-t*(.55+.12*q)+q*1.7,y=u.y-.5-.16*q+.1*sin(u.x*1.5+q*2.-t*.5),a=smoothstep(.25,.75,n(vec2(x*.8,q*5.)));c+=smoothstep(.085,.0,abs(y))*a*vec3(.42,.52,.48);}
       vec2 p=vec2(u.x-t*.5,u.y*1.+.07*sin(t+u.x*2.))*1.5;vec2 j=floor(p),f=fract(p)-.5;float r=h(j);f-=.2*vec2(sin(r*9.),cos(r*7.));return c+step(.55,r)*smoothstep(.11,.03,length(f))*vec3(.4,.44,.4);`,
-    veil: .53, fast: true, grain: { c: 8, f: 'dash', vx: 320, vy: -60, g: -20 },
+    veil: .53, calm: true, fast: true, grain: { c: 8, f: 'dash', vx: 320, vy: -60, g: -20 },
   },
   // ветер донёс: одуванчики стоят, пушинки одна за другой снимаются и уходят вбок
   'zephyr-strike-hit': {

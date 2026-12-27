@@ -27,6 +27,9 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
 float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.5,.866)),p.x);}
 `;
+/** Ярче, чем позволяют белые слова, вещество не светит: верх яркости плавно сжат, остальное не тронуто (Mat.calm). */
+const CALM = `
+vec3 mat(vec2 u){vec3 c=raw(u);float k=(.43-.06*veil)/(1.-veil),q=.7*k,y=sqrt(dot(c*c,vec3(.21,.72,.07)));return y>q?c*(q+(k-q)*(1.-exp((q-y)/(k-q))))/y:c;}`;
 const TAIL = `
 void main(){vec2 u=gl_FragCoord.xy/r.y;vec3 c=vec3(0.);
  if(soft>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=mat(u+vec2(float(i),float(j))*soft);c/=9.;}else c=mat(u);
@@ -74,7 +77,7 @@ function progOf(m) {
   if (had !== undefined) return had;
   const p = g.createProgram(), sh = (/** @type {number} */ k, /** @type {string} */ s) => { const x = /** @type {WebGLShader} */ (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
   sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-  const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 mat(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${TAIL}`);
+  const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 ${m.calm ? 'raw' : 'mat'}(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${m.calm ? CALM : ''}${TAIL}`);
   g.bindAttribLocation(p, 0, 'a');
   g.linkProgram(p);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);

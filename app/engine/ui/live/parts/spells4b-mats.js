@@ -36,7 +36,7 @@ export const MATS = {
     gl: `vec2 p=u-vec2(w*.5,.5);float o=.03+.025*sin(t*.5),s=sign(p.x),X=abs(p.x)-o*(1.2-u.y);vec3 c=vec3(.1,.05,.03);float r=X/(w*.5),g=.5+.5*sin(X*26.+p.y*2.*s),m=smoothstep(.0,.03,X);
       vec3 S=mix(vec3(.16,.34,.1),vec3(.62,.66,.16),smoothstep(.0,.7,fb(vec2(X*2.4,u.y*2.)+t*.02)))*(.62+.38*g);S+=exp(-pow((r-.32-.08*sin(t*.4))*7.,2.))*vec3(.3,.34,.18);S*=1.-.45*r*r;
       return mix(c,S,m);`,
-    veil: .54, grain: { c: 10, f: 'pane', vx: 70, vy: 60, g: 380 },
+    veil: .54, calm: true, grain: { c: 10, f: 'pane', vx: 70, vy: 60, g: 380 },
   },
   // чёрные щупальца под стеклом: толстые, с рядом присосок, медленно сжимаются
   'evards-black-tentacles': {

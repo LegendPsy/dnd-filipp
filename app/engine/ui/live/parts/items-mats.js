@@ -104,5 +104,5 @@ const made = new Map();
 /** Материал рода в веществе вещи. @param {string} kin @param {Tone} T @returns {Mat | undefined} */
 export function MAT_OF(kin, T) {
   const m = KIN[kin]; if (!m) return undefined; const k = `${kin} ${T.id}`, was = made.get(k); if (was) return was;
-  const mat = { gl: `vec3 D=${v3(T.deep, .62)},M=${v3(T.mid, .56)},L=${v3(T.lite, .8)};${m[0]}`, veil: m[1], grain: m[2] }; made.set(k, mat); return mat;
+  const mat = { gl: `vec3 D=${v3(T.deep, .62)},M=${v3(T.mid, .56)},L=${v3(T.lite, .8)};${m[0]}`, veil: m[1], calm: true, grain: m[2] }; made.set(k, mat); return mat;
 }

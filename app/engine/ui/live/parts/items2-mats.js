@@ -24,7 +24,7 @@ export const MATS = {
   // предметы: о стенку трётся щебень
   'cube-of-force-k2': { gl: cube('vec2 a=u*5.+vec2(t*.15,0.),j=floor(a),f=fract(a)-.5;float z=h(j);o=mix(vec3(.07,.07,.08),vec3(.42,.4,.4)*(.6+.5*z),smoothstep(.46,.3,length(f+vec2(z-.5,fract(z*31.)-.5)*.3)));', '.5,.58,.72'), veil: .42, grain: { c: 9, f: 'shard', vx: 130, vy: -70, g: 260 } },
   // живое: лозы ощупывают стенку
-  'cube-of-force-k3': { gl: cube('float a=sin((u.x+u.y)*7.+t*.4+2.*n(u*3.)),b=sin((u.x-u.y)*6.-t*.3);o=vec3(.03,.09,.04)+smoothstep(.5,.95,a)*vec3(.2,.4,.12)+smoothstep(.75,.98,b)*vec3(.24,.36,.1);', '.36,.66,.52'), veil: .4, grain: { c: 9, f: 'dash', vx: 90, vy: -60, g: 120 } },
+  'cube-of-force-k3': { gl: cube('float a=sin((u.x+u.y)*7.+t*.4+2.*n(u*3.)),b=sin((u.x-u.y)*6.-t*.3);o=vec3(.03,.09,.04)+smoothstep(.5,.95,a)*vec3(.2,.4,.12)+smoothstep(.75,.98,b)*vec3(.24,.36,.1);', '.36,.66,.52'), veil: .4, calm: true, grain: { c: 9, f: 'dash', vx: 90, vy: -60, g: 120 } },
   // заклинания: по желобу у стенки бегает чужая сила
   'cube-of-force-k4': { gl: cube('float a=atan(u.y-.5,(u.x-w*.5)/w),q=fract(a/6.2832-t*.045),z=smoothstep(.4,.8,q)*smoothstep(1.,.82,q);o=vec3(.08,.04,.14)+z*vec3(.55,.28,.72)*(.7+.3*n(u*6.));', '.5,.42,.86'), veil: .42, grain: { c: 9, f: 'ember', vx: 130, vy: -120, g: 0 } },
   // всё: за стенкой и огонь, и камни, и ветер
