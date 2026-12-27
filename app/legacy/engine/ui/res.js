@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/res.js
-import { ICON, GLYPH, COLORS } from './res-icons.js';
+import { ICON, COLORS } from './res-icons.js';
+import { glyphSvg, reliefAt } from './res-relief.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
@@ -58,22 +59,21 @@ const KEYS = Object.keys(ICON);
 const IDX = new Map(KEYS.map((k, i) => [k, i]));
 const made = new Set();
 let sheet = null;
+export const skinName = (key) => key.replace('*', 'any').replace('|', '_');
 function ruleFor(key) {
     const i = (IDX.get(key));
     if (made.has(i) || typeof document === 'undefined')
         return `rs-k${i}`;
     made.add(i);
     const [g, a, b] = ICON[key];
-    const body = GLYPH[g] || '';
-    const v = body[0] === '@' ? 512 : body[0] === '#' ? 256 : 24;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${v} ${v}">${v === 24 ? body : body.slice(1)}</svg>`;
     if (!sheet) {
         const st = document.createElement('style');
         st.id = 'rs-icons';
         document.head.append(st);
         sheet = st.sheet;
     }
-    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-m:url("data:image/svg+xml,${encodeURIComponent(svg)}");--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+    const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
+    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
     return `rs-k${i}`;
 }
 export function resLook(id = '', src) {

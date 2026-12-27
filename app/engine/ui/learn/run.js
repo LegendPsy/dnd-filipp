@@ -23,13 +23,15 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown, under, wordsOf } from './find.js';
+import { covered, shown, under, wordsOf } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
 
 /** @typedef {import('./steps.js').Step} Step @typedef {import('./steps.js').Lesson} Lesson */
 
+/** Сколько ждать, пока шторка доиграет эффект и откроет место шага: 140 проверок, около 10 секунд. */
+const COVER = 140;
 const wait = (/** @type {number} */ ms) => new Promise((r) => { setTimeout(r, ms); });
 /** Действия, которые продолжаются движением пальца: их события не режем и вне нужного места. */
 const MOVES = new Set(['swipe', 'drag', 'hold']);
@@ -282,7 +284,7 @@ export function runLesson(root, o) {
     bar.classList.remove('is-on');
     step = steps[i];
     /** @type {DOMRect | null} */ let was = null;
-    let still = 0, rolled = 0;
+    let still = 0, rolled = 0, hid = 0;
     for (let k = 0; ; k++) {
       if (dead || mine !== run) return;
       if (k > 5 && steps[i].skip?.(did)) { next(); return; }
@@ -297,7 +299,7 @@ export function runLesson(root, o) {
         if (still >= 2) {
           if (step.skip?.(did)) { next(); return; }
           const box = scrollBox(target);
-          if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else break;
+          if (box && r.height < box.clientHeight && (!inside(r, box.getBoundingClientRect()) || under(target)) && rolled < 2) { target.scrollIntoView({ block: 'center' }); rolled++; still = 0; was = null; } else if (!covered(target) || hid++ > COVER) break;
         }
       }
       await wait(70);
@@ -310,8 +312,12 @@ export function runLesson(root, o) {
     live = true;
     sit('is-in');
     bar.classList.add('is-on');
-    while (!dead && mine === run) {
+    // просили нажать, а места больше нет (карточка улеглась, и «Читать целиком» уже ни к чему): шаг начинается заново,
+    // сам решает, нужен ли он ещё, и не держит игрока перед пустотой
+    for (let gone = 0; !dead && mine === run;) {
       if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) { next(); return; }
+      gone = step.act === 'tap' && !step.done && step.at && !(target?.isConnected && target.getBoundingClientRect().height) ? gone + 1 : 0;
+      if (gone > 5) { begin(); return; }
       await wait(80);
     }
   }

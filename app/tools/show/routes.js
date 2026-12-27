@@ -91,7 +91,24 @@ export async function gather(o = {}) {
     await ctx.route(/supabase\.co/, (r) => r.abort());
     if (dice) await ctx.addInitScript(sameDice); else await ctx.addInitScript(still);
     if (hero) await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
-    return ctx.newPage();
+    const p = await ctx.newPage(), out = new Set();
+    p.on('request', (q) => out.add(q));
+    p.on('requestfinished', (q) => { out.delete(q); });
+    p.on('requestfailed', (q) => { out.delete(q); });
+    onWay.set(p, out);
+    return p;
+  };
+  /** Что страница ещё грузит. @type {WeakMap<Page, Set<import('playwright').Request>>} */
+  const onWay = new WeakMap();
+  /**
+   * Пауза после нажатия. Окно, которое грузится по нажатию («Обучение»), на медленной машине в неё не укладывалось,
+   * и обход считал, что ничего не открылось: ждём, пока файлы доедут. @param {Page} p @param {number} ms
+   */
+  const rest = async (p, ms) => {
+    await p.waitForTimeout(ms);
+    let late = false;
+    for (let k = 0; k < 150 && onWay.get(p)?.size; k++) { late = true; await p.waitForTimeout(40); }
+    if (late) await p.waitForTimeout(ms);
   };
   /** @param {Page} p @param {string} q */
   const stand = async (p, q) => { await p.goto(`${server.appUrl}stand/sheet/?${q}`); await waitReady(p); await p.waitForTimeout(80); };
@@ -106,7 +123,7 @@ export async function gather(o = {}) {
     return got;
   };
   /** @param {Page} p @param {string | import('playwright').Locator} l @param {number} [ms] */
-  const tap = async (p, l, ms = 250) => { const e = typeof l === 'string' ? p.locator(l).first() : l; await e.scrollIntoViewIfNeeded(); await e.tap(); await p.waitForTimeout(ms); };
+  const tap = async (p, l, ms = 250) => { const e = typeof l === 'string' ? p.locator(l).first() : l; await e.scrollIntoViewIfNeeded(); await e.tap(); await rest(p, ms); };
   const USE = '.drawer:not(.is-out) .use-btn:visible, .drawer:not(.is-out) .go:visible';
 
   /** @param {Walk} j @param {number} ord */
@@ -128,7 +145,7 @@ export async function gather(o = {}) {
       }, i);
       if (!p) return;
       await page.touchscreen.tap(p.x, p.y);
-      await page.waitForTimeout(130);
+      await rest(page, 130);
     };
     const now = () => page.evaluate(() => JSON.stringify(/** @type {any} */ (window).APP_SHEET.journal.hero) + (document.querySelector('.sheet')?.className || '') + [...document.querySelectorAll('.side-layer.is-open, .mg-layer.is-open')].map((e) => e.className + /** @type {HTMLElement} */ (e).innerText.length).join());
     // назад к чистому листу: закрыть окно крестиком; герой изменился или закрыть нечем — открыть лист заново
@@ -233,6 +250,7 @@ export async function gather(o = {}) {
     async 'настройки'(ord) {
       const p = await newPage(null);
       await stand(p, 'tab=char'); await tap(p, '.hero-top .ft-gear', 350); await snap(p, 'Настройки', ord);
+      await tap(p, '.lr-door[data-door="dress"]', 1200); await snap(p, 'Оформление', ord); await tap(p, '.drawer.is-in:not(.is-behind) .drawer-up', 400);
       await tap(p, '.lr-door[data-door="hero"]', 350); await tap(p, '.set-who', 350); await snap(p, 'Имя и портрет', ord);
       await p.context().close();
     },
@@ -323,7 +341,8 @@ export async function gather(o = {}) {
       const land = async (/** @type {() => Promise<any>} */ act) => {
         const n = await p.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
         await act();
-        await p.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 25000 });
+        // ждём, пока лягут, а не меряем скорость: на загруженной машине GitHub восемь кубиков без видеокарты катятся и 40 секунд
+        await p.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 60000 });
         await p.waitForTimeout(500);
       };
       await p.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click(); await snap(p, 'Лучи: карточка', ord);

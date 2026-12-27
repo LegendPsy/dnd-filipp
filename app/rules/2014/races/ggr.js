@@ -134,11 +134,11 @@ export const minotaur = {
     { id: 'horns', n: 'Рога', en: 'Horns', mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.type.pierce' }], note: 'безоружный удар рогами: колющий урон 1к6 + мод. Силы' },
     {
       id: 'goring-rush', n: 'Пронзающий натиск', en: 'Goring Rush',
-      acts: [{ id: 'goring-rush', cost: 'bonus', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'сразу после действия Рывок, если вы в этот ход переместились хотя бы на 20 футов: одна рукопашная атака рогами' }],
+      acts: [{ id: 'goring-rush', cost: 'bonus', afterAct: 'dash', atk: 'melee-weapon', hit: 'pb + mod.str', dmg: [{ d: '1d6 + mod.str', t: 'pierce' }], note: 'сразу после действия Рывок, если вы в этот ход переместились хотя бы на 20 футов: одна рукопашная атака рогами' }],
     },
     {
       id: 'hammering-horns', n: 'Сокрушительные рога', en: 'Hammering Horns',
-      acts: [{ id: 'hammering-horns', cost: 'bonus', afterAct: 'attack', when: 'my-hit', if: 'turn:own & atk:melee', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'сразу после попадания рукопашной атакой действия Атака по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
+      acts: [{ id: 'hammering-horns', cost: 'bonus', afterAct: 'attack', when: 'my-hit', if: 'turn:own & atk:melee & paid:attack', range: 5, save: { ab: 'str', dc: '8 + pb + mod.str', full: true }, note: 'сразу после попадания рукопашной атакой действия Атака по существу не больше чем на размер больше вас: оттолкнуть на 10 футов при провале спасброска Силы' }],
     },
   ],
   choose: [{ id: 'imposing-presence', n: 'Впечатляющий вид', from: { skills: ['intimidation', 'persuasion'] } }],

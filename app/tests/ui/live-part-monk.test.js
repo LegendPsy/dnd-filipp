@@ -104,11 +104,17 @@ test('умения монаха: лечение, струны и тление р
 });
 test('умения монаха: брошенный снаряд, ловкий удар и фокусировка рисуют в броске', async () => {
   for (const [id, sub, keys] of /** @type {[string, string, string[]][]} */ ([
-    ['deflect-missiles-throw', HAND, ['^Бросок пойманного', '^Бросить', '^Попал']], ['deft-strike', KENSEI, ['^Длинный меч', '^Бросить', '^Попал', '^Ловкий удар', '^Применить', '^Бросить']],
+    ['deflect-missiles-throw', HAND, ['^Бросить', '^Попал']], ['deft-strike', KENSEI, ['^Длинный меч', '^Бросить', '^Попал', '^Ловкий удар', '^Применить', '^Бросить']],
     ['focused-aim', HAND, ['^Удар без оружия', '^Бросить', '^Мимо', '^Фокусировка', '^Применить']],
   ])) {
     const { ctx, page, errors } = await open(monkHero(sub), PHONE);
-    await play(page, [{ t: 'fight.start' }, { t: 'turn.start' }]);
+    await play(page, [{ t: 'fight.start' }, ...(id === 'deflect-missiles-throw' ? [] : [{ t: 'turn.start' }])]);
+    // бросить обратно можно только пойманное: снаряд летел, и отражение сбило урон до нуля
+    if (id === 'deflect-missiles-throw') {
+      await play(page, [{ t: 'hp.damage', n: 5, type: 'pierce', dodge: true, by: 'deflect-missiles' }]);
+      await tap(page, '^Бросить'); await tap(page, '^Готово'); await page.locator('.r2-layer.is-open').waitFor({ state: 'detached' });
+      await drawer(page, id);
+    }
     for (const k of keys) await tap(page, k).catch((e) => assert.fail(`${id}, «${k}»: ${String(e.message).split('\n')[0]}`));
     await paints(page, id); await page.waitForTimeout(1500); assert.deepEqual(errors, [], id); await ctx.close();
   }

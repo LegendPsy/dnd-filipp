@@ -77,6 +77,8 @@ test('главная: создать героя, он сохранён и отк
   }
   assert.equal(await kindOf(page), 'done');
   await page.locator('.mk-next').click();
+  // герой записан: сначала предлагаем забрать ссылку на него, потом лист (tests/ui/hero-safe.test.js)
+  await page.locator('.ask-open').click();
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await waitReady(page);
   await page.locator('.who-name').waitFor();
@@ -128,7 +130,7 @@ test('главная: создать героя, он сохранён и отк
 
   // удаление в шторке только после вопроса; шторка остаётся открытой
   await page.locator('.home-row:not(.is-test) .home-del').first().click();
-  assert.match(await page.locator('.app-notice').innerText(), /Удалить/);
+  assert.match(await page.locator('.app-notice').innerText(), /Удалить[^]*только на этом устройстве, вернуть его будет нельзя/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1, 'первое нажатие ничего не удаляет');
   await page.locator('.app-notice .ask-yes').click();

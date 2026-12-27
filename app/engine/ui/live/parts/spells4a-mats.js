@@ -15,7 +15,7 @@ export const MATS = {
       float a=atan(p.y,p.x),r=length(p)*(1.25-.3*cos(a*6.+i));vec3 f=mod(i,3.)<1.?vec3(.78,.76,.68):mod(i,3.)<2.?vec3(.75,.25,.2):vec3(.28,.4,.78);
       c=mix(c,vec3(.06,.2,.07),smoothstep(.07,.03,abs(u.y-.82-.05*sin(u.x*2.4))));c=mix(c,f,smoothstep(.16,.11,r));c=mix(c,vec3(.85,.6,.15),smoothstep(.055,.03,length(p)));
       return c;`,
-    veil: .38, grain: { c: 8, f: 'puff', vx: 80, vy: 50, g: 60 },
+    veil: .38, calm: true, grain: { c: 8, f: 'puff', vx: 80, vy: 50, g: 60 },
   },
   // пол из досок перекосило: клетки плывут и не сходятся по швам
   confusion: {
@@ -117,7 +117,7 @@ export const MATS = {
       vec3 c=mix(vec3(.06,.08,.17),vec3(.17,.22,.37),fb(vec2(a*1.2,y*1.5)));c+=s*vec3(.2,.26,.36);
       float b=abs(p.y-.22*sin(p.x*4.+1.)-.1*sin(p.x*11.));c+=smoothstep(.1,.0,b)*vec3(.4,.55,.95)*(.7+.3*sin(t*.35))*smoothstep(1.1,.3,abs(p.x));
       return c;`,
-    veil: .4, grain: { c: 8, f: 'dash', vx: 190, vy: 40, g: 0 },
+    veil: .4, calm: true, grain: { c: 8, f: 'dash', vx: 190, vy: 40, g: 0 },
   },
   // камень кусок к куску; по нему медленно ходит боковой свет
   stoneskin: {

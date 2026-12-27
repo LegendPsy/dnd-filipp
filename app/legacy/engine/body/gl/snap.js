@@ -80,8 +80,9 @@ export function paintBox(ctx, cs, r, a) {
     const bi = urlOf(cs.borderImageSource);
     const sizes = splitTop(cs.backgroundSize);
     const spots = splitTop(cs.backgroundPosition);
+    const reps = splitTop(cs.backgroundRepeat);
     const layers = splitTop(cs.backgroundImage)
-        .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length] }))
+        .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length], rep: reps[i % reps.length] }))
         .filter((l) => /gradient\(/.test(l.css) || /^url\((["']?)(?!data:)/.test(l.css));
     const bw = parseFloat(cs.borderTopWidth) || 0;
     const bc = cs.borderTopColor;
@@ -110,14 +111,19 @@ export function paintBox(ctx, cs, r, a) {
         ctx.fillRect(r.left, r.top, r.width, r.height);
     }
     for (let i = layers.length - 1; i >= 0; i--) {
-        const { css, size, spot } = layers[i];
-        const q = place(r, bw, size, spot);
+        const { css, size, spot, rep } = layers[i];
         if (/^url/.test(css)) {
             const pic = picOf(urlOf(css));
-            if (pic)
+            if (!pic)
+                continue;
+            const q = place(r, bw, size, spot, pic);
+            if (/^repeat\b/.test(rep) && (q.width < r.width - 1 || q.height < r.height - 1))
+                tiled(ctx, pic, r, q);
+            else
                 ctx.drawImage(pic, q.left, q.top, q.width, q.height);
             continue;
         }
+        const q = place(r, bw, size, spot);
         const g = gradient(ctx, css, q);
         if (!g)
             continue;
@@ -158,18 +164,30 @@ function len(s, all) {
     return v;
 }
 const pair = (s) => { var _a, _b, _c, _d; const p = (_a = s.match(/calc\([^)]*\)|[^\s]+/g)) !== null && _a !== void 0 ? _a : []; return [(_b = p[0]) !== null && _b !== void 0 ? _b : '', (_d = (_c = p[1]) !== null && _c !== void 0 ? _c : p[0]) !== null && _d !== void 0 ? _d : '']; };
-function place(r, bw, size, spot) {
+export function place(r, bw, size, spot, pic) {
     if (!/\d/.test(size))
         return r;
     const W = r.width - 2 * bw;
     const H = r.height - 2 * bw;
     const [sw, sh] = pair(size);
     const [px, py] = pair(spot);
-    const width = /\d/.test(sw) ? len(sw, W) : W;
-    const height = /\d/.test(sh) ? len(sh, H) : H;
+    const k = (pic === null || pic === void 0 ? void 0 : pic.naturalWidth) && pic.naturalHeight ? pic.naturalHeight / pic.naturalWidth : 0;
+    const one = !/\s/.test(size.replace(/\([^)]*\)/g, ''));
+    const wide = /\d/.test(sw) ? len(sw, W) : 0;
+    const tall = /\d/.test(sh) && !(k && one) ? len(sh, H) : 0;
+    const width = wide || (k && tall ? tall / k : W);
+    const height = tall || (k && wide ? wide * k : H);
     const left = r.left + bw + len(px, W - width);
     const top = r.top + bw + len(py, H - height);
     return { left, top, width, height, right: left + width, bottom: top + height };
+}
+function tiled(ctx, pic, r, q) {
+    const p = q.width > 1 && q.height > 1 ? ctx.createPattern(pic, 'repeat') : null;
+    if (!p)
+        return;
+    p.setTransform(new DOMMatrix([q.width / pic.naturalWidth, 0, 0, q.height / pic.naturalHeight, q.left, q.top]));
+    ctx.fillStyle = p;
+    ctx.fillRect(r.left, r.top, r.width, r.height);
 }
 function stretch(ctx, pic, cs, r) {
     const s = parseFloat(cs.borderImageSlice) || 0;

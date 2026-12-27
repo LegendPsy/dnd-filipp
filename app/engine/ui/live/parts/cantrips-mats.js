@@ -53,7 +53,7 @@ export const MATS = {
       float d=length(u-vec2(x,y));vec3 k=.5+.5*cos(q*2.1+vec3(0.,2.1,4.2));
       c+=k*(smoothstep(.27,.17,d)*.42+smoothstep(.45,.1,d)*.18)+smoothstep(.1,.0,length(u-vec2(x-.07,y+.09)))*.25;}
       return c;`,
-    veil: .5, grain: { c: 8, f: 'puff', vx: 210, vy: -90, g: 60 },
+    veil: .5, calm: true, grain: { c: 8, f: 'puff', vx: 210, vy: -90, g: 60 },
   },
   // гул в клинке: стоячие волны от двух краёв складываются в узор
   'booming-blade': {
@@ -100,7 +100,7 @@ export const MATS = {
       c+=m*vec3(.62,.32,.07)+smoothstep(.75,.0,abs(x))*smoothstep(.75,.25,y)*m*vec3(.2,.32,.2);
       c+=smoothstep(.2,.0,length(vec2((u.x-w*.5)*.7,u.y-.02)))*vec3(.0,.08,.4);
       return c;`,
-    fast: true, veil: .5, grain: { c: 7, f: 'ember', vx: 90, vy: -230, g: -90 },
+    fast: true, veil: .5, calm: true, grain: { c: 7, f: 'ember', vx: 90, vy: -230, g: -90 },
   },
   // живое дерево: слои вокруг сучка, между ними течёт зелёный сок
   shillelagh: {
@@ -127,7 +127,7 @@ export const MATS = {
       for(int i=0;i<5;i++){float q=float(i),y=.5+.34*sin(u.x*(1.5+.23*q)+q*1.7+t*(.12+.03*q))*cos(u.x*.5-q);
       float d=abs(u.y-y);c+=smoothstep(.055,.0,d)*vec3(.36,.4,.6)*(.6+.4*sin(u.x*2.-t*.4+q))+smoothstep(.2,.0,d)*vec3(.07,.08,.16);}
       return c;`,
-    veil: .42, grain: { c: 6, f: 'dash', vx: 130, vy: -70, g: -20 },
+    veil: .42, calm: true, grain: { c: 6, f: 'dash', vx: 130, vy: -70, g: -20 },
   },
   // прогоревшие поленья: красные трещины жара внизу, языки сверху
   'create-bonfire': {
@@ -162,7 +162,7 @@ export const MATS = {
   // дракон: крылья медленно поднимаются, под ними гуляет звёздный ветер
   'starry-form-dragon': {
     gl: night('dragon', 'vec3(.14,.06,.24)', 'vec3(.85,.6,1.)', 'float z=fb(vec2(u.x*1.3+t*.1,u.y*2.6+sin(u.x*1.6+t*.4)*.35));c+=smoothstep(.48,.8,z)*vec3(.34,.16,.42);', 'p.y+=.07*sin(t*.7)*smoothstep(.1,.5,abs(p.x-.5));'),
-    veil: .46, grain: { c: 7, f: 'ember', vx: 190, vy: -110, g: -20 },
+    veil: .46, calm: true, grain: { c: 7, f: 'ember', vx: 190, vy: -110, g: -20 },
   },
   // друзья: розовая пудра, которая оседает мягкими складками
   friends: {

@@ -151,8 +151,8 @@ export const battleSmith = {
             id: 'steel-defender', n: 'Стальной защитник', en: 'Steel Defender',
             acts: [
                 { id: 'steel-defender', n: 'Создать стального защитника', cost: 'free', when: 'rest-long', summon: { creature: 'steel-defender', order: 'bonus' }, note: 'нужны инструменты кузнеца; прежний защитник гибнет; ходит сразу после вас, без приказа только Уклоняется' },
-                { id: 'steel-defender-command', n: 'Приказ защитнику', cost: 'bonus', note: 'защитник делает действие из своего блока или другое; без приказа — Уклонение (если вы недееспособны — любое)' },
-                { id: 'steel-defender-revive', n: 'Оживить защитника', cost: 'action', pay: [{ slot: 1 }], range: 5, note: 'умер не больше часа назад; нужны инструменты кузнеца; оживает через минуту с полными хитами' },
+                { id: 'steel-defender-command', n: 'Приказ защитнику', cost: 'bonus', if: 'sum:steel-defender', note: 'защитник делает действие из своего блока или другое; без приказа — Уклонение (если вы недееспособны — любое)' },
+                { id: 'steel-defender-revive', n: 'Оживить защитника', cost: 'action', pay: [{ slot: 1 }], range: 5, revive: 'steel-defender', eff: { dur: '1 min' }, note: 'умер не больше часа назад; нужны инструменты кузнеца; оживает через минуту с полными хитами' },
             ],
             note: '«Починка» лечит защитнику 2к6 хитов; защитник гибнет, если вы умерли',
         },

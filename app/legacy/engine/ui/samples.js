@@ -47,6 +47,8 @@ export async function makeSample(name, env) {
         return have;
     const { createHero } = await import('../store/session.js');
     const sess = createHero(await s.load(), env);
+    if (!sess)
+        return null;
     await sess.flush().catch(() => { });
     sess.close();
     try {

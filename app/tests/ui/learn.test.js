@@ -113,3 +113,39 @@ test('урок вписывания: негодное подсказывает, 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('просили нажать, а кнопка пропала сама: урок не держит игрока, шаг решается заново', async () => {
+  // так бывает с «Читать целиком»: карточка ещё укладывалась, урок попросил нажать, а кнопка оказалась не нужна
+  const { ctx, page, errors } = await sheet();
+  await page.evaluate(async (url) => {
+    const [{ runLesson }, { standRules }] = await Promise.all([import(url + 'engine/ui/learn/run.js'), import(url + 'stand/sheet/rules.js')]);
+    const gone = () => !!(/** @type {any} */ (window).GONE), ac = '.vit-ac';
+    /** @type {any} */ const lesson = { id: 'own', n: 'Проба', s: '', can: '', steps: [{ say: 'Нажмите щит', at: () => (gone() ? null : document.querySelector(ac)), act: 'tap', skip: gone }, { say: 'Дальше', at: '.vit-hp' }] };
+    runLesson(/** @type {HTMLElement} */ (document.getElementById('app')), { rules: standRules(), lesson, onEnd: () => {} });
+  }, server.appUrl);
+  await page.waitForSelector('.learn[data-step="1"] .learn-bar.is-on');
+  await page.evaluate(() => { /** @type {any} */ (window).GONE = true; /** @type {HTMLElement} */ (document.querySelector('.vit-ac')).style.display = 'none'; });
+  await page.waitForSelector('.learn[data-step="2"] .learn-bar.is-on', { timeout: 4000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('урок про «Оформление» переодевает лист, а после урока возвращается вид игрока', async () => {
+  const { ctx, page, errors } = await sheet();
+  /** @type {any} */ const way = await page.evaluate(async (url) => {
+    const [{ lendSettings }, { saveLook, wearSkin, wholeLook }] = await Promise.all([import(url + 'engine/ui/learn/own.js'), import(url + 'engine/ui/skin.js')]);
+    const now = () => [...document.documentElement.classList].find((c) => c.startsWith('lk-shield')) || 'cut';
+    await wearSkin('wizard');
+    const seen = [now()], give = lendSettings();
+    seen.push(now());
+    saveLook('', wholeLook('paladin'));
+    await wearSkin('paladin');
+    seen.push(now());
+    give();
+    return { seen, kept: localStorage.getItem('app-dress:') };
+  }, server.appUrl);
+  assert.deepEqual(way, { seen: ['lk-shield-wizard', 'lk-shield-wizard', 'lk-shield-paladin'], kept: null });
+  await page.waitForFunction(() => document.documentElement.classList.contains('lk-shield-wizard'));
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

@@ -6,7 +6,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -33,6 +33,7 @@ export function breakConc(c, why) {
   const gone = (st.act || []).filter((/** @type {any} */ a) => a.conc);
   st.act = (st.act || []).filter((/** @type {any} */ a) => !a.conc);
   st.conc = null;
+  delete st.concDue;
   c.emit('conc.break', { id: conc.id });
   for (const a of gone) c.emit('act.off', { id: a.id });
   formGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)]);
@@ -91,15 +92,33 @@ export function concCheck(c, dmg, cmd) {
   // «урон не прерывает концентрацию на таком заклинании» (Фокусированный вызов, Хватающие щупальца)
   const sp = c.rules.spells.get(st.conc.id);
   if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length) return;
-  concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
+  const dc = Math.max(10, Math.floor(dmg / 2));
+  // урон уже нанесён, а кубик ещё не брошен: спасбросок ждёт своей командой (conc.check {due}). Так закрытое окно броска
+  // или перезапуск приложения не уносит урон вместе с собой и не прощает спасбросок
+  if (cmd?.later) {
+    st.concDue = [...(st.concDue || []), dc];
+    c.out.concDue = dc;
+    c.dirty();
+    return;
+  }
+  concRoll(c, dc, cmd);
 }
 
 /**
  * conc.check {dc?}: мастер просит спасбросок концентрации без урона (PHB: «волна захлёстывает корабль» — Сл 10).
+ * due — бросить тот, что ждёт после урона (state.concDue): за каждый урон свой, сначала самый давний.
  * @param {Ctx} c @param {any} cmd
  */
 export function concAsk(c, cmd) {
   if (!c.st.conc) c.no('none', 'Концентрации сейчас нет: бросать нечего');
+  if (cmd.due) {
+    const [first, ...rest] = c.st.concDue || [];
+    if (first === undefined) c.no('none', 'Спасбросок концентрации уже брошен');
+    if (rest.length) c.st.concDue = rest;
+    else delete c.st.concDue;
+    concRoll(c, first, cmd);
+    return;
+  }
   const dc = cmd.dc ?? 10;
   if (!(Number.isInteger(dc) && dc >= 1)) c.no('bad', 'Сложность — целое число от 1');
   concRoll(c, dc, cmd);
@@ -178,7 +197,10 @@ export function concAfterRoll(c, e) {
 export function concTidy(c) {
   const st = c.st;
   dodgeTidy(c);
-  if (!st.conc) return;
+  if (!st.conc) {
+    delete st.concDue; // держать больше нечего: и спасбросок за прошлый урон не нужен
+    return;
+  }
   const sh = c.sheet();
   if (!sh.no?.conc) return;
   const spellId = st.conc.id === 'ready' ? (st.act || []).find((/** @type {any} */ a) => a.id === 'ready')?.opts?.spell : st.conc.id;
@@ -423,6 +445,8 @@ function lessen(c, raw, n, o) {
   const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: c.sheet().acts.find((/** @type {any} */ x) => x.id === raw.id)?.src?.cls }, { slot: o.slot ?? 0 });
   const cut = Math.min(n, Math.max(0, v));
   c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+  // урона не осталось: снаряд пойман, и его можно бросить обратно (Отражение снарядов)
+  if (raw.eff?.onZero && n > 0 && cut === n) addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
   return cut;
 }
 
@@ -519,12 +543,12 @@ function hurt(c, n, crit, hit = {}) {
     return;
   }
   const over = n - before;
-  // Защита от смерти, наложенная другим: вместо 0 остаётся 1 хит (и вместо мгновенной смерти), защита кончается
-  const ward = (st.act || []).find((/** @type {any} */ a) => a.src === 'other' && a.spell && c.rules.spells.get(a.spell)?.on?.keep);
+  // Защита от смерти, своя или наложенная другим: вместо 0 остаётся 1 хит (и вместо мгновенной смерти), защита кончается
+  const ward = (st.act || []).find((/** @type {any} */ a) => (a.src === 'other' ? a.spell : a.src === 'spell' && a.opts?.self === true) && actRec(c.rules, a)?.on?.keep);
   if (ward) {
     hp.cur = 1;
     endAct(c, ward);
-    c.out.kept = ward.spell;
+    c.out.kept = ward.spell ?? ward.id;
     c.dirty();
     return;
   }
@@ -1141,6 +1165,9 @@ export function endAct(c, a) {
   formGone(c, [a.id]);
   foesEffGone(c, [a]);
   copyOut(c, a.id);
+  // минута прошла: погибший встаёт (Оживить защитника, Вернуть спутника)
+  const back = a.src === 'act' && c.rules.acts.get(a.id)?.a?.revive;
+  if (back) revived(c, back);
   // хиты, которыми поделились с призванным, возвращаются (Создание гомункула)
   const share = c.rules.acts.get(a.id)?.a?.share;
   for (const s of share ? st.sum || [] : []) {
@@ -1211,12 +1238,16 @@ export function concDrop(c) {
  * @param {Set<string>} [idle] эффекты, чьё изменение к этому заклинанию не подошло: их не обрывать
  */
 export function endOn(c, trigger, keep, idle) {
+  const clock = CLOCK.test(trigger);
   for (const a of [...(c.st.act || [])]) {
     // изменение следующего заклинания, которое к этому заклинанию не подошло, остаётся ждать подходящего
     if (idle?.has(a.id)) continue;
     // только что наложенное заклинание само себя не обрывает (Невидимость на себя кончается на следующем заклинании, не на этом)
     if (keep && a.id === keep && a.src === 'spell') continue;
     const rec = actRec(c.rules, a);
+    if (endByOf(a, rec).includes(trigger)) { effEnd(c, a, trigger); continue; }
+    // заклинание лежит на другом: атаковал, упал или надел доспех герой, а не тот, на ком оно (Невидимость на союзнике)
+    if (!clock && a.src === 'spell' && a.opts?.self === false) continue;
     // само заклинание держится, а его состояние кончилось (Фальшивый двойник: вас снова видно, двойник остался)
     if ([].concat(rec?.eff?.condEnd ?? []).includes(/** @type {never} */ (trigger)) && !a.opts?.bare) {
       a.opts = { ...(a.opts || {}), bare: true };
@@ -1232,9 +1263,70 @@ export function endOn(c, trigger, keep, idle) {
     if (!list.includes(trigger)) continue;
     // временные хиты кончились у героя, а эффект лежит на союзнике: его хиты — его дело
     if (trigger === 'temp-out' && a.opts?.self === false) continue;
-    if (a.conc) breakConc(c, trigger);
-    else endAct(c, a);
+    effEnd(c, a, trigger);
   }
+}
+
+/** События времени: они общие для всех, на ком бы ни лежал эффект. Остальные — дела того, на ком он. */
+const CLOCK = /^(turn|rest|mode|used)/;
+
+/** Эффект кончился по событию. @param {Ctx} c @param {any} a @param {string} why */
+function effEnd(c, a, why) {
+  if (a.conc) breakConc(c, why);
+  else endAct(c, a);
+}
+
+/** Какие дела заклинателя обрывают его заклинание (eff.endBy). Наложил другой — это его дела, а не героя. @param {any} a @param {any} rec @returns {string[]} */
+const endByOf = (a, rec) => (a.src === 'other' ? [] : [].concat(rec?.eff?.endBy ?? []));
+
+/** Действующее заклинание id, которое кончится, если мастер скажет «Мимо»; его запись или undefined. @param {any} hero @param {any} rules @param {string} id */
+export const missEnds = (hero, rules, id) => (hero.state.act || []).find((/** @type {any} */ x) => x.id === id && x.src === 'spell' && endByOf(x, actRec(rules, x)).includes('miss'));
+
+/**
+ * Заклинание само промахнулось (сказал мастер): держать нечего (Ведьмин снаряд, Луч слабости). Что ушло, помнится:
+ * переброс или прибавка к тому же броску ещё могут сделать из промаха попадание (hitBack).
+ * @param {Ctx} c @param {string} id
+ */
+export function missEnd(c, id) {
+  const st = c.st, a = missEnds(c.h, c.rules, id);
+  if (!a) return;
+  st.slip = structuredClone({ act: a, ...(a.conc ? { conc: st.conc } : {}) });
+  effEnd(c, a, 'miss');
+}
+
+/** Промах стал попаданием (Ищущее заклинание, Удача): заклинание держится, как держалось. @param {Ctx} c @param {string} id */
+export function hitBack(c, id) {
+  const st = c.st, was = st.slip;
+  if (was?.act.id !== id) return;
+  delete st.slip;
+  c.dirty();
+  if ((st.act || []).some((/** @type {any} */ x) => x.id === id) || (was.conc && st.conc)) return;
+  if (was.conc) {
+    st.conc = was.conc;
+    c.emit('conc.start', { id: was.conc.id });
+  }
+  st.act = [...(st.act || []), was.act];
+  c.emit('act.on', { id });
+}
+
+/**
+ * Герой потратил действие не на заклинание, которое этого не терпит (Ведьмин снаряд, Обессиливание).
+ * @param {Ctx} c @param {Set<any>} had что действовало до команды: только что наложенное себя не обрывает @param {string} [act] какое умение сделано
+ */
+export function otherDeed(c, had, act) {
+  for (const a of [...(c.st.act || [])]) {
+    const rec = had.has(a) ? actRec(c.rules, a) : undefined;
+    if (!endByOf(a, rec).includes('other-action') || (rec.eff.acts || []).some((/** @type {any} */ x) => x.id === act)) continue;
+    effEnd(c, a, 'other-action');
+  }
+}
+
+/**
+ * Ход кончился, а действие на удержание в него не потратили (Корона безумия). В ход накладывания держать ещё не нужно.
+ * @param {Ctx} c @param {string[]} held что в этот ход наложили или удержали
+ */
+export function idleEnd(c, held) {
+  for (const a of [...(c.st.act || [])]) if (!held.includes(a.id) && endByOf(a, actRec(c.rules, a)).includes('turn-idle')) effEnd(c, a, 'turn-idle');
 }
 
 /** Самое длинное название своего эффекта и имени того, кто наложил. */

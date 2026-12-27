@@ -6,7 +6,8 @@ import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js'
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap, fromRoll, abilityFrom } from './roll-explain.js';
-import { NOW_MOD, effMods, helpsOwnRoll, ownEff, rollActs } from '../core/gather.js';
+import { NOW_MOD, effMods, helpsOwnRoll, rollActs } from '../core/gather.js';
+import { ownEff } from '../core/onme.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow, heroCtx, offSheet } from './form.js';
 import { abilityTexts, skillTexts, ROLLS_FOOT } from '../../texts/ru/rolls.js';

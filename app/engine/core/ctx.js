@@ -14,7 +14,7 @@ import { rollD20, rollDie, cryptoSource } from './dice.js';
 import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
-import { otherRec } from './onme.js';
+import { mineRec, otherRec } from './onme.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -58,7 +58,7 @@ export function durText(s) {
 
 /** Где лежит запись действующего эффекта: заклинание, умение, вещь, общее действие. @param {any} rules @param {any} a */
 export function actRec(rules, a) {
-  if (a.src === 'spell') return rules.spells.get(a.id);
+  if (a.src === 'spell') return mineRec(rules.spells.get(a.id), a);
   if (a.src === 'other') return a.spell ? otherRec(rules.spells.get(a.spell)) : a.gift ? giftRec(a, rules) : undefined;
   if (a.src === 'basic') return D.BASIC_ACTS.find((x) => x.id === a.id);
   return rules.acts.get(a.id)?.a;
@@ -92,8 +92,12 @@ export class Ctx {
     this.viaAct = null;
     /** команда потратила действие или реакцию: конец эффектов end 'acted' */
     this.acted = false;
+    /** команда потратила действие, в бою или вне его: конец эффектов endBy 'other-action' */
+    this.deed = false;
     /** команда нанесла урон или вынудила к спасброску: конец эффектов end 'harm' */
     this.harm = false;
+    /** команда нанесла урон другому: конец эффектов end 'my-dmg' */
+    this.dealt = false;
     // идёт самое начало хода героя: «следующий ход» того, что сейчас кончается, — этот
     this.dawn = false;
     /** реакцией взято сопротивление этому урону (hook res-dmg) */
@@ -104,6 +108,8 @@ export class Ctx {
     this.inDmg = false;
     /** Умение-переброс вызвано командой reroll (а не отдельной кнопкой): только так оно тратит цену. */
     this.viaReroll = false;
+    /** @type {boolean} событие (попал, промахнулся) назвал экран: умение не спрашивает, была ли атака */
+    this.moment = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
     /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, foe?: string}|null} */
@@ -203,11 +209,20 @@ export class Ctx {
     return `r${last + 1}`;
   }
 
+  /** В этот ход уже бросали атаку или урон: к ним идут умения «когда вы попали» и «когда промахнулись» (actions.momentOk). */
+  struck() {
+    if (!this.fight) return;
+    /** @type {any} */
+    const u = (this.st.turn.used = this.st.turn.used || {});
+    u.struck = true;
+  }
+
   /** Записать бросок в журнал героя и выдать событие roll. @param {any} e */
   logRoll(e) {
     e.id = this.nextRollId();
     if (this.now !== undefined && e.at === undefined) e.at = this.now;
     this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
+    if (e.kind === 'attack' || e.kind === 'dmg') this.struck();
     this.emitRoll(e);
     return e;
   }
@@ -361,7 +376,7 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
@@ -376,7 +391,10 @@ export class Ctx {
     /** @type {Array<{d:number, v:number, was?:number}>} */
     const out = [];
     let total = plan.k + (o.plus || 0);
-    if (o.kind === 'dmg' && !(o.of && this.rules.acts.get(o.of)?.a?.tgt?.self === 'only')) this.harm = true;
+    if (o.kind === 'dmg' && !(o.of && this.rules.acts.get(o.of)?.a?.tgt?.self === 'only')) {
+      this.harm = true;
+      if (!o.me) this.dealt = true;
+    }
     for (const { n, d } of dice) {
       const sign = n < 0 ? -1 : 1;
       for (let i = 0; i < Math.abs(n); i++) {
@@ -435,6 +453,7 @@ export class Ctx {
         if (shut && !o.quit) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: «${shut}». Закончите это в «Действует сейчас»`, { go: 'act.end' });
         if (!shut && (time === 'reaction' ? sh.no.reaction : sh.no.action)) this.no('incapacitated', `Сейчас нельзя ${time === 'reaction' ? 'реагировать' : 'действовать'}: ${condWhy(sh)}. Снимите состояние, когда оно закончится`, { go: 'cond' });
       }
+      if (time === 'action') this.deed = true;
       return;
     }
     const t = this.st.turn;
@@ -482,6 +501,7 @@ export class Ctx {
     }
     if (o.spell && t.me) u.spells = [...(u.spells || []), { ...(o.spell.id ? { id: o.spell.id } : {}), time: o.spell.time, lvl: o.spell.lvl, ...(o.spell.cls ? { cls: o.spell.cls } : {}) }];
     if (time === 'action' || time === 'reaction') this.acted = true;
+    if (time === 'action') this.deed = true;
     this.emit('cost', { what: time });
   }
 }

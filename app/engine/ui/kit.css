@@ -128,8 +128,18 @@ html:root body .num-t:disabled { opacity: .4; }
 .num-m { padding: 2px 6px; border-radius: 9px; background: rgba(var(--s-black), .28); font: 600 12.5px/1 var(--f-win-num, var(--f-num)); font-style: normal; color: var(--c-ink); }
 .num-s { font: 400 11.5px/1.2 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 /* шесть характеристик тёплые везде, где их видно: глаз узнаёт их по цвету */
-html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); }
-.num-t.is-ab > .num-l { color: var(--c-ink); }
+html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); box-shadow: var(--ab-light); }
+/* у скина плитка может быть светлой (бумага, кора): слово, число и добавка красятся своими именами */
+.num-t.is-ab > .num-l { color: var(--c-ab-ink); }
+.num-t.is-ab > .num-v { color: var(--c-ab-num); }
+.num-t.is-ab > .num-v > .num-m { background: var(--m-ab-mod); color: var(--c-ab-mod); }
+.num-t.is-ab :is(.num-was, .num-arr, .num-u, .num-s) { color: var(--c-ab-soft); }
+/* рисунок из шести кусков в ряд: соседние плитки не повторяют друг друга. У сплошной заливки сдвиг ничего не меняет */
+html:root body .num-t.is-ab:nth-child(6n+2) { background-position-x: 20%; }
+html:root body .num-t.is-ab:nth-child(6n+3) { background-position-x: 40%; }
+html:root body .num-t.is-ab:nth-child(6n+4) { background-position-x: 60%; }
+html:root body .num-t.is-ab:nth-child(6n+5) { background-position-x: 80%; }
+html:root body .num-t.is-ab:nth-child(6n) { background-position-x: 100%; }
 /* маленькая */
 /* верх окна числа (nums.js numTop): сама плитка и откуда она взялась */
 .num-top { display: grid; grid-template-columns: minmax(104px, 31%) minmax(0, 1fr); align-items: center; gap: 12px; margin: 2px 0 12px; }
@@ -140,9 +150,12 @@ html:root body .num-t.is-sm { padding: 4px 9px; }
 .num-t.is-sm > .num-v { font-size: 15px; }
 /* отмечено, выбрано */
 html:root body .num-t:is(.is-on, .is-rolled) { border-color: var(--c-accent); background: var(--m-tile-rolled); }
+html:root body .num-t.is-ab:is(.is-on, .is-rolled) { background: var(--m-ab-on); }
 /* сейчас сдвинуто состоянием или эффектом: цвет числа и стрелка (те же ▲ ▼ и цвета, что у преимущества и помехи) */
 .num-t.is-over > .num-v, .tag.is-over b, .p2-up { color: var(--mk-adv); }
 .num-t.is-under > .num-v, .tag.is-under b, .p2-down { color: var(--mk-dis); }
+.num-t.is-ab.is-over > .num-v { color: var(--c-ab-adv); }
+.num-t.is-ab.is-under > .num-v { color: var(--c-ab-dis); }
 .num-t.is-over > .num-v::before, .tag.is-over b::before { content: '▲'; font: 400 9px/1 var(--f-text); }
 .num-t.is-under > .num-v::before, .tag.is-under b::before { content: '▼'; font: 400 9px/1 var(--f-text); }
 .tag b::before { margin-right: 3px; vertical-align: 1px; }
@@ -166,7 +179,7 @@ html:root body .num-t.is-under { border-color: color-mix(in srgb, var(--mk-dis) 
 /* КНОПКА-ЧИСЛО в строке: слова слева, справа золотистое число; нажали — кубик полетел */
 html:root body .num-b {
   appearance: none; box-sizing: border-box; flex: none; min-width: 64px; height: 44px; min-height: 44px; margin: 0; padding: 0 10px; display: grid; place-items: center;
-  border: 1px solid rgba(var(--l-gold), .55); border-radius: 12px; background: var(--num-ab-bg); box-shadow: var(--num-light); color: var(--c-accent); font: 700 18px/1 var(--f-win-num, var(--f-num)); text-align: center;
+  border: 1px solid rgba(var(--l-gold), .55); border-radius: 12px; background: var(--num-b-bg); box-shadow: var(--num-light); color: var(--c-accent); font: 700 18px/1 var(--f-win-num, var(--f-num)); text-align: center;
 }
 
 .rolls { display: grid; gap: 6px; margin-top: 4px; }

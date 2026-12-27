@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SKINS, skinClass } from '../../engine/ui/skin.js';
+import { CLASS_SKINS, LOOK_PARTS, SKINS, cleanLook, coverClass, skinClass, wholeLook, wholeOf } from '../../engine/ui/skin.js';
 
 const APP = fileURLToPath(new URL('../../', import.meta.url));
 /** @param {string} dir @param {RegExp} re */
@@ -22,11 +22,13 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb)\(\s
 
 const BASE = `skins/${SKINS[0]}/skin.css`;
 /** Рисунки и эффекты: их краски часть картинки, а не обложки кнопок. Новый файл сюда — только если он рисует картинку. */
-const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/(insp-fx|insp-star|moon-sign|level-sign|level-fx|res-icons|side-tabs)\.js|ui\/tabs\/(fight|elixir)\.js)/;
+const DRAWN = /^engine\/(body\/|shell\/loader\.js|ui\/(live|roll-fx)\/|ui\/(insp-fx|level-fx|res-icons)\.js)/;
 
 test('в общих стилях нет вписанных цветов', () => {
   /** @type {string[]} */ const bad = [];
   for (const f of files('engine', /\.css$/)) {
+    // цветной рисунок прямо в стилях (кости псионики до 12-26) облик тоже не поменяет; чёрный — это маска
+    read(f).split('\n').forEach((l, i) => { if (/%23(?!0{3,6}\b)[0-9a-f]{3,8}\b/i.test(l)) bad.push(`${f}:${i + 1} краска в рисунке`); });
     bare(read(f)).split('\n').forEach((l, i) => {
       for (const d of l.split(/[;{}]/)) if (COLOR.test(d) && !/mask/.test(d)) bad.push(`${f}:${i + 1} ${d.trim().slice(0, 90)}`); // маска: чёрный там значит «видно»
     });
@@ -45,6 +47,17 @@ test('в коде экранов нет вписанных цветов, кро�
 
 test('общие стили не знают имён обликов', () => {
   assert.deepEqual(files('engine', /\.css$/).filter((f) => /\.skin-(?!on\b)[a-z]/.test(bare(read(f)))), []);
+});
+
+test('стили, которые надевают картинку облика, лежат ровно в engine/ui/', () => {
+  // адрес картинки считается от файла, где имя надето: из подпапки он ведёт мимо, и материал пропадает молча
+  const pics = new Set(['cut', ...CLASS_SKINS].flatMap((n) => [...read(`skins/${n}/skin.css`).matchAll(/(--[\w-]+):\s*([^;]*)/g)].filter((m) => /url\(\s*['"]?\.\.\//.test(m[2])).map((m) => m[1])));
+  /** @type {string[]} */ const bad = [];
+  for (const f of files('engine', /\.css$/)) {
+    if (/^engine\/ui\/[^/]+$/.test(f)) continue;
+    for (const m of read(f).matchAll(/var\((--[\w-]+)/g)) if (pics.has(m[1])) bad.push(`${f} ${m[1]}`);
+  }
+  assert.deepEqual([...new Set(bad)], [], 'перенеси файл стилей в engine/ui/');
 });
 
 test('облик: только имена, без правил и размеров', () => {
@@ -70,11 +83,49 @@ test('облик подключён везде, и его картинки на 
   for (const f of files('engine', /\.css$/)) if (!/^engine\/ui\/[^/]+$/.test(f)) assert.deepEqual(pics.filter((n) => read(f).includes(`var(${n}`)), [], `${f}: картинка облика`);
 });
 
+test('скин класса: только имена «Огранки» и свой шрифт, картинки на месте', () => {
+  const base = bare(read(BASE)), known = new Set([...base.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  for (const s of CLASS_SKINS) {
+    const f = `skins/${s}/skin.css`, t = bare(read(f)), rules = [...t.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+    // у каждой части свой класс: из файла можно взять один щит или одно сердце
+    assert.deepEqual([...new Set(rules.map((m) => m[1].trim()))], ['@font-face', ...LOOK_PARTS.map((p) => `.lk-${p}-${s}`)], f);
+    const names = rules.filter((m) => m[1].trim() !== '@font-face').flatMap((m) => m[2].split(';').map((d) => d.split(':')[0].trim()).filter(Boolean));
+    assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], `${f}: имя задано дважды`);
+    assert.deepEqual(names.filter((n) => !known.has(n)), [], `${f}: такого имени в «Огранке» нет`);
+    // шрифт считается от самого файла, картинка от engine/ui/*.css, где имя надето
+    for (const [, u] of read(f).matchAll(/url\('([^'#]+)'\)/g)) assert.ok(existsSync(join(APP, /\.woff2$/.test(u) ? `skins/${s}` : 'engine/ui', u)), `${f}: ${u}`);
+  }
+});
+
+test('каждое имя облика принадлежит одной части: части разных скинов не спорят', () => {
+  /** Чьё имя: у всех скинов ответ один. @type {Map<string, string>} */ const own = new Map();
+  /** @type {string[]} */ const bad = [];
+  for (const s of CLASS_SKINS) {
+    for (const [, p, inner] of bare(read(`skins/${s}/skin.css`)).matchAll(/\.lk-(\w+)-\w+\s*\{([^{}]*)\}/g)) {
+      for (const [, n] of inner.matchAll(/(--[\w-]+)\s*:/g)) {
+        if ((own.get(n) ?? p) !== p) bad.push(`${n}: ${own.get(n)} и ${p} (${s})`);
+        own.set(n, p);
+      }
+    }
+  }
+  assert.deepEqual(bad, []);
+  assert.ok(own.size > 200);
+});
+
+test('вид собирается из частей, чужие имена становятся «Огранкой»', () => {
+  assert.equal(coverClass(wholeLook()), 'skin-cut');
+  assert.equal(coverClass({ ...wholeLook(), shield: 'wizard', heart: 'cleric' }), 'skin-cut lk-shield-wizard lk-heart-cleric');
+  assert.deepEqual(cleanLook({ shield: 'bard', heart: '../x', что: 1 }), { ...wholeLook(), shield: 'bard' });
+  assert.deepEqual(cleanLook(null), wholeLook());
+  assert.equal(wholeOf(wholeLook('monk')), 'monk');
+  assert.equal(wholeOf({ ...wholeLook('monk'), num: 'cut' }), '');
+});
+
 test('у каждого имени есть значение, и каждое имя нужно', () => {
   const skin = read(BASE), has = new Set([...bare(skin).matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
   const code = files('engine', /\.(css|js)$/).map(read).join('\n') + read('skins/base/skin.css');
   const used = new Set([...(code + skin).matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   const base = read('skins/base/skin.css');
   assert.deepEqual([...used].filter((n) => /^--[tlsgmi]-[a-z]/.test(n) && !has.has(n) && !base.includes(n + ':')), [], 'имя без значения');
-  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n)), [], 'имя, которое никто не берёт');
+  assert.deepEqual([...has].filter((n) => !used.has(n) && !code.includes(n) && !/^--[mi]-res-/.test(n)), [], 'имя, которое никто не берёт'); // знаки запасов берут имя по запасу: res-icons.test.js
 });

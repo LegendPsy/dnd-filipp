@@ -1,0 +1,92 @@
+/* «ОФОРМЛЕНИЕ» (dress.js): живой образец, разделы и варианты картинками. Цветов здесь нет: каждая картинка берёт имена
+   того скина, чей класс на ней стоит (skin.js coverClass), поэтому вариант выглядит так же, как потом на листе.
+   Файл лежит ровно в engine/ui/: отсюда считается адрес картинки скина. */
+
+/* образец и разделы стоят на месте, листаются только варианты; окно всегда во весь рост, иначе на коротком разделе оно прыгало бы под пальцем */
+html:root .drawer-body.dr-body { display: flex; flex-direction: column; overflow: hidden; gap: 0; }
+.dr-top { flex: none; }
+.dr-list { --ft: 0px; --fb: 0px; flex: 1 1 100vh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -6px; padding: 0 6px 8px; }
+.dr-list.is-cut-top { --ft: 18px; }
+.dr-list.is-cut-end { --fb: 26px; }
+.dr-list:is(.is-cut-top, .is-cut-end) {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--ft), #000 calc(100% - var(--fb)), transparent 100%);
+}
+
+/* ── образец ── */
+.dr-demo { position: relative; padding: 8px 8px 9px; border-radius: 14px; background: var(--panel-bg); box-shadow: var(--panel-ring); overflow: hidden; }
+.dr-demo::before { content: ''; position: absolute; inset: 0; background: var(--panel-art); background-position: 50% 50%; background-size: 150px; opacity: .8; }
+.dr-demo > * { position: relative; }
+.dr-demo-r { display: grid; grid-template-columns: 1fr 1.36fr .98fr; gap: 5px; margin-top: 8px; }
+html:root body .dr-demo-r > * { width: 100%; min-width: 0; margin: 0; }
+html:root body .dr-demo-r > :last-child { align-self: center; }
+
+/* ── разделы: все двенадцать сразу на виду, два ряда ── */
+.dr-cats { display: grid; grid-template-columns: repeat(6, minmax(44px, auto)); gap: 5px 4px; margin: 8px 0 10px; }
+html:root body .dr-cat {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; min-height: 52px; padding: 5px 1px 6px;
+  border: 1px solid transparent; border-radius: 11px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink-soft);
+}
+html:root body .dr-cat.is-on { border-color: var(--c-accent); background: var(--m-card-on); color: var(--c-ink); }
+@media (max-width: 380px) { .dr-cats { gap: 4px 3px; } .dr-cat .dr-cat-n { font-size: 11px; letter-spacing: -.01em; } }
+.dr-cat-n { font: 600 11.5px/1 var(--f-text); white-space: nowrap; transform: scaleX(var(--cat-fit, 1)); }
+.dr-c { flex: none; display: grid; place-items: center; width: 26px; height: 26px; font: 700 18px/1 var(--f-title); color: var(--c-accent); }
+.dr-c-num { font-family: var(--f-num); }
+.dr-c-shield { width: 22px; background: var(--m-shield); }
+.dr-c-heart { width: 30px; height: 28px; background: var(--m-heart-rim), var(--m-heart); }
+.dr-c-tiles { border: 1px solid var(--num-ab-line); border-radius: 7px; background: var(--num-ab-bg); box-shadow: var(--ab-light); }
+.dr-c-sheet { border-radius: 50%; background: var(--card-bg); box-shadow: inset 0 0 0 1.5px currentColor; filter: brightness(1.9); }
+.dr-c-metal { width: 22px; height: 22px; margin: 2px; border-radius: 50%; background: linear-gradient(145deg, var(--sign-hi), var(--sign-mid) 38%, var(--sign-lo) 78%, var(--sign-ring-lo)); }
+.dr-c-grain { border-radius: 7px; background: var(--m-grain), var(--m-grain), var(--m-grain), var(--m-grain), var(--panel-fill); box-shadow: inset 0 0 0 1px currentColor; filter: brightness(1.7); }
+.dr-c-sign { border: 1px dashed currentColor; border-radius: 50%; background: var(--panel-art); background-position: 50% 50%; background-size: 24px; filter: brightness(2.6); }
+.dr-c-slot { width: 15px; height: 15px; margin: 5px 0 6px; border-radius: 3px; background: var(--m-slot); }
+.dr-c-main { width: 40px; height: 22px; margin: 2px 0; border: 11px solid transparent; border-image: var(--p-main); }
+.dr-c-all { position: relative; width: 34px; }
+.dr-c-all > .dr-p-shield { position: absolute; left: 0; top: 0; width: 20px; height: 24px; padding: 0; }
+.dr-c-all > .dr-p-heart { position: absolute; right: -1px; bottom: -2px; width: 21px; height: 20px; }
+
+/* ── варианты ── */
+.dr-grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 7px; margin-top: 8px; }
+html:root body .dr-opt {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; min-height: 72px; padding: 8px 3px;
+  border: 1px solid transparent; border-radius: 12px; background: var(--card-bg); box-shadow: var(--card-shadow); color: var(--c-ink-soft);
+}
+html:root body .dr-opt.is-on { border-color: var(--c-accent); background: var(--m-card-on); color: var(--c-ink); }
+/* скина ещё нет на телефоне, а интернета нет (dress.js check) */
+.dr-opt.is-away .dr-p { opacity: .22; }
+.dr-away { color: var(--c-ink); }
+/* длинное слово («Изобретатель») не рвётся: все подписи раздела становятся уже (dress.js fitLabels) */
+.dr-opt-n { width: calc(100% / var(--opt-fit, 1)); font: 500 12.5px/1.15 var(--f-text); text-align: center; transform: scaleX(var(--opt-fit, 1)); }
+
+/* ── картинки частей ── */
+.dr-p { flex: none; display: grid; place-items: center; }
+.dr-p b, .dr-p i { font-style: normal; }
+.dr-p-shield { width: 46px; height: 56px; padding-bottom: 3px; background: var(--m-shield); color: var(--c-shield); font: 700 20px/1 var(--f-num); }
+.dr-p-shield > b { text-shadow: 0 1px 2px rgba(var(--s-black), .9); }
+.dr-p-heart { width: 58px; height: 56px; background: var(--m-heart-rim), var(--m-heart); }
+.dr-p-tiles { grid-auto-flow: column; justify-content: center; gap: 5px; width: 100%; height: 44px; border: 1px solid var(--num-ab-line); border-radius: 11px; background: var(--num-ab-bg); box-shadow: var(--ab-light); font: 700 19px/1 var(--f-num); color: var(--c-ab-num); }
+.dr-p-tiles > i { padding: 2px 6px; border-radius: 9px; background: var(--m-ab-mod); font: 600 13px/1 var(--f-num); color: var(--c-ab-mod); }
+.dr-p-sheet { align-content: center; gap: 5px; width: 100%; height: 56px; padding: 8px; border-radius: 10px; background: var(--panel-bg); box-shadow: var(--panel-ring); filter: brightness(1.35); }
+.dr-p-sheet > i { width: 100%; height: 15px; border-radius: 5px; background: var(--card-bg); box-shadow: var(--card-shadow); }
+.dr-p-metal { grid-auto-flow: column; gap: 7px; height: 40px; font: 700 20px/1 var(--f-num); color: var(--c-accent); }
+.dr-p-metal > i { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(145deg, var(--sign-hi), var(--sign-mid) 38%, var(--sign-lo) 78%, var(--sign-ring-lo)); box-shadow: inset 0 0 0 1.5px var(--sign-ring-hi), 0 2px 4px rgba(var(--s-black), .5); }
+.dr-p-grain { width: 100%; height: 62px; border-radius: 9px; background: var(--m-grain), var(--m-grain), var(--m-grain), var(--m-grain), var(--panel-fill); filter: brightness(1.7); }
+.dr-p-sign { width: 62px; height: 62px; background: var(--panel-art); background-position: 50% 50%; background-size: contain; filter: brightness(3.6); }
+.dr-p-sign.is-none { width: 50px; height: 50px; margin: 6px; border: 1px dashed currentColor; border-radius: 50%; opacity: .5; filter: none; }
+.dr-p-title { width: 100%; height: 38px; font: 700 26px/1.1 var(--f-title); color: var(--c-ink); }
+.dr-p-num { grid-auto-flow: column; align-items: baseline; gap: 5px; height: 38px; font: 700 28px/1 var(--f-num); color: var(--c-ink); }
+.dr-p-num > i { font: 700 17px/1 var(--f-num); color: var(--c-accent); }
+.dr-p-slot { grid-auto-flow: column; gap: 5px; height: 34px; }
+.dr-p-slot > .pip { width: 14px; height: 14px; }
+.dr-p-main { width: 100%; height: 44px; border: 16px solid transparent; border-image: var(--p-main); font: 600 15px/0 var(--f-text); color: var(--k-jade-ink); }
+/* готовый вид: лист в миниатюре */
+.dr-p-all { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; width: 100%; padding: 8px 7px 9px; border-radius: 11px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
+.dr-p-all > .dr-p-shield { width: 34px; height: 41px; font-size: 15px; }
+.dr-p-all > .dr-p-heart { width: min(100%, 44px); height: 42px; background-size: 100% auto; background-position: 50% 50%; background-repeat: no-repeat; }
+.dr-p-all > .dr-p-tiles { grid-column: 1 / -1; height: 34px; border-radius: 9px; font-size: 16px; }
+.dr-p-all > .dr-p-tiles > i { font-size: 11.5px; }
+
+/* дверь в «Настройках» */
+.dr-door { position: relative; }
+.dr-door > .dr-p-shield { position: absolute; left: -2px; top: 0; width: 36px; height: 44px; font-size: 15px; }
+.dr-door > .dr-p-heart { position: absolute; right: -6px; bottom: -4px; width: 34px; height: 33px; }

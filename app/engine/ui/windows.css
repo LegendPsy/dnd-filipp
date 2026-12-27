@@ -46,6 +46,9 @@
 .hero-top .ch-who { appearance: none; border: 0; padding: 0 22px 0 0; text-align: left; min-width: 0; overflow: hidden; }
 .hero-top .ch-name { font: 700 calc(clamp(19px, 6vw, 25px) * var(--who-fit, 1))/1.15 var(--f-title); white-space: nowrap; }
 .hero-top .ch-name, .hero-top .ch-sub { width: max-content; max-width: none; }
+/* длинное имя — в две строки; не влезло и так — многоточие (подгоняет fitName, tabs/top.js) */
+.hero-top .ch-name.is-two { white-space: normal; line-height: 1.1; }
+.hero-top .ch-name.is-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .ch-sub { font: 400 max(11px, calc(clamp(9.5px, 2.8vw, 11.5px) * var(--who-fit, 1)))/1.2 var(--f-text); margin-top: 1px; white-space: nowrap; }
 /* хиты (Алексей 2026-12-13, вариант А и правка): тонкая полоса, крупное сердце справа и выше — рядом с именем;
    правый край полосы спрятан под серединой сердца. Имя между портретом и сердцем, под полосой уровень. */
@@ -452,7 +455,7 @@ html:root body .home-open-ok { margin-top: 8px; }
 .ft-new .ft-fields { --fpl: 8px; --fpr: 7px; --fg: 7px; gap: 8px; padding: 5px 0 0 9px; } /* промежутки взвешены против поля листа внизу: на айфоне 402×874 ни один ряд плиток не пропадает */
 /* плитки всех полей одной ширины и ровно друг под другом: промежуток между колонками = отступы двух полей, их рамки и щель между ними */
 .ft-new .ft-fields :is(.ft-grid, .k-acts) { column-gap: calc(var(--fpl) + var(--fpr) + var(--fg) + 2px); row-gap: 4px; }
-.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 11px var(--fpr) 5px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, transparent); }
+.ft-field { --fc: var(--cost-act); position: relative; flex: none; display: flex; flex-direction: column; min-width: 0; padding: 11px var(--fpr) 5px var(--fpl); border: 1px solid color-mix(in srgb, var(--fc) 42%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--fc) 6%, var(--m-field)); }
 .ft-field.is-bonus { --fc: var(--cost-bon); }
 .ft-field.is-reaction { --fc: var(--cost-rea); }
 .fight .ft-gem.ft-fcoin { position: absolute; left: -10px; top: -10px; width: 26px; z-index: 1; }

@@ -118,14 +118,22 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(255, 250, 226), rgb(240, 208, 146) 45%, rgb(176, 124, 58)); /* владение: точка и щиток */
   --m-dp-ok: var(--m-cost-act); --m-dp-fail: conic-gradient(rgb(238, 142, 98) 25%, rgb(142, 48, 32) 0 50%, rgb(196, 84, 58) 0 75%, rgb(255, 198, 168) 0); /* спасбросок от смерти: успех, провал */
   --m-slot: linear-gradient(135deg, rgb(232, 253, 255), rgb(112, 224, 244)) center / 46% 46% no-repeat, conic-gradient(from -45deg, rgb(170, 242, 255) 25%, rgb(52, 176, 206) 0 50%, rgb(20, 112, 146) 0 75%, rgb(98, 214, 236) 0); /* ячейка заклинаний */
-  --m-rs-sorc: conic-gradient(rgb(255, 150, 206) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 100, 168) 0 75%, rgb(255, 206, 232) 0); --m-rs-chaos: conic-gradient(rgb(255, 160, 210) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 104, 168) 0 75%, rgb(255, 208, 232) 0); --m-rs-pool: radial-gradient(circle at 34% 28%, rgb(255, 252, 240), rgb(222, 204, 172) 46%, rgb(142, 118, 84)); --m-rs-charge: conic-gradient(from -30deg, rgb(196, 248, 216) 60deg, rgb(122, 214, 166) 0 120deg, rgb(56, 146, 102) 0 180deg, rgb(38, 116, 80) 0 240deg, rgb(88, 184, 136) 0 300deg, rgb(158, 236, 192) 0); --m-rs-hd: linear-gradient(135deg, rgb(255, 158, 142), rgb(226, 74, 66) 45%, rgb(138, 24, 36)); /* запасы */
+  --m-res-relief: url('../../skins/cut/img/res-relief-872d54d6.webp'); /* объём всех знаков запасов: свет и тень поверх их цвета (делает tools/relief.js) */
+  /* кости псионики: горит, потрачена, уйдёт сейчас */
+  --i-psi-d6-on: url('../../skins/cut/img/psi-d6-on.svg'); --i-psi-d6-off: url('../../skins/cut/img/psi-d6-off.svg'); --i-psi-d6-go: url('../../skins/cut/img/psi-d6-go.svg');
+  --i-psi-d8-on: url('../../skins/cut/img/psi-d8-on.svg'); --i-psi-d8-off: url('../../skins/cut/img/psi-d8-off.svg'); --i-psi-d8-go: url('../../skins/cut/img/psi-d8-go.svg');
+  --i-psi-d10-on: url('../../skins/cut/img/psi-d10-on.svg'); --i-psi-d10-off: url('../../skins/cut/img/psi-d10-off.svg'); --i-psi-d10-go: url('../../skins/cut/img/psi-d10-go.svg');
+  --i-psi-d12-on: url('../../skins/cut/img/psi-d12-on.svg'); --i-psi-d12-off: url('../../skins/cut/img/psi-d12-off.svg'); --i-psi-d12-go: url('../../skins/cut/img/psi-d12-go.svg');
+  --m-res-sorcery-points: linear-gradient(315deg, rgb(255, 160, 212), rgb(255, 242, 250)) center / 24.2% 24.2% no-repeat, conic-gradient(rgb(222, 66, 150) 12.5%, rgb(255, 146, 204) 0 25%, rgb(168, 34, 108) 0 37.5%, rgb(186, 44, 122) 0 50%, rgb(244, 110, 182) 0 62.5%, rgb(204, 50, 134) 0 75%, rgb(255, 216, 238) 0 87.5%, rgb(255, 194, 228) 0); --m-rs-chaos: conic-gradient(rgb(255, 160, 210) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 104, 168) 0 75%, rgb(255, 208, 232) 0); --m-rs-pool: radial-gradient(circle at 34% 28%, rgb(255, 252, 240), rgb(222, 204, 172) 46%, rgb(142, 118, 84)); --m-rs-charge: conic-gradient(from -30deg, rgb(196, 248, 216) 60deg, rgb(122, 214, 166) 0 120deg, rgb(56, 146, 102) 0 180deg, rgb(38, 116, 80) 0 240deg, rgb(88, 184, 136) 0 300deg, rgb(158, 236, 192) 0); --m-rs-hd: linear-gradient(135deg, rgb(255, 158, 142), rgb(226, 74, 66) 45%, rgb(138, 24, 36)); /* запасы */
   --m-cost-act: conic-gradient(rgb(240, 208, 146) 25%, rgb(158, 110, 50) 0 50%, rgb(206, 158, 88) 0 75%, rgb(255, 246, 216) 0); --m-cost-bon: linear-gradient(90deg, rgb(255, 206, 150) 50%, rgb(196, 108, 40) 0); --m-cost-rea: linear-gradient(135deg, rgb(226, 194, 255), rgb(158, 84, 240) 60%, rgb(112, 46, 188)); /* знаки цены хода */
   --coin-light: inset 0 1px .5px rgba(255, 255, 255, .6), inset 0 -1.2px 1px rgba(0, 0, 0, .42), 0 1px 3px rgba(0, 0, 0, .6); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32); --half-light: inset 0 1px 0 rgba(255, 246, 222, .28), 0 1px 3px rgba(0, 0, 0, .45); --start-light: inset 0 1px 0 rgba(255, 250, 226, .6), inset 0 -1px 0 rgba(40, 20, 0, .5), 0 2px 5px rgba(0, 0, 0, .4); /* свет по кромке: монета хода, плитка числа, половинка, «Начать бой» */
   --m-start: linear-gradient(180deg, rgba(255, 240, 200, .3), rgba(214, 164, 88, .22) 46%, rgba(120, 78, 30, .34)); /* «Начать бой» */
-  --m-close: radial-gradient(circle at 50% 50%, transparent 0 14.6px, rgba(233, 200, 142, .6) 15.2px 15.8px, transparent 16.4px), radial-gradient(circle at calc(50% - 4px) calc(50% - 7px), rgba(255, 240, 214, .2), transparent 12px), radial-gradient(circle at 50% 50%, rgb(50, 43, 62) 0 10px, rgb(32, 27, 41) 15.4px, transparent 16px); /* крестик */
+  --close-rim: rgba(233, 200, 142, .6); --close-lit: rgba(255, 240, 214, .2); --close-in: rgb(50, 43, 62); --close-out: rgb(32, 27, 41);
+  --m-close: radial-gradient(circle at 50% 50%, transparent 0 14.6px, var(--close-rim) 15.2px 15.8px, transparent 16.4px), radial-gradient(circle at calc(50% - 4px) calc(50% - 7px), var(--close-lit), transparent 12px), radial-gradient(circle at 50% 50%, var(--close-in) 0 10px, var(--close-out) 15.4px, transparent 16px); /* крестик */
   --m-ring: radial-gradient(circle at 36% 28%, rgb(86, 72, 74), rgb(34, 28, 40) 74%); --ring-glow: inset 0 1.5px 1px rgba(255, 246, 216, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55); /* круглые кнопки шапки */
   --bar-ring: inset 0 0 0 1px rgba(214, 172, 104, .5), 0 1px 0 rgba(255, 255, 255, .06); --panel-ring: inset 0 1px 0 rgba(255, 240, 206, .16), inset 0 0 0 1px rgba(var(--l-gold), .17); /* кромка полосы хитов и листа */
-  --pic-ring: 0 0 0 1px rgb(20, 14, 22), 0 0 0 2.5px rgb(196, 154, 92), 0 0 0 3.2px rgb(20, 14, 22), inset 0 1px 0 rgba(255, 246, 222, .14); /* рамка портрета */
+  --pic-edge: rgb(20, 14, 22); --pic-rim: rgb(196, 154, 92); --pic-lit: rgba(255, 246, 222, .14);
+  --pic-ring: 0 0 0 1px var(--pic-edge), 0 0 0 2.5px var(--pic-rim), 0 0 0 3.2px var(--pic-edge), inset 0 1px 0 var(--pic-lit); /* рамка портрета */
   --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75); /* углубление: дно и тень кромки */
   --m-line: linear-gradient(90deg, rgba(var(--s-ink), .25), transparent); /* черта раздела */
   --m-money-gold: radial-gradient(closest-side, transparent 50%, rgba(104, 60, 8, .62) 56%, rgba(255, 244, 200, .5) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 240, 190), rgb(228, 178, 84) 45%, rgb(144, 92, 28)); /* золотая монета */
@@ -167,15 +175,20 @@
   --k-jade-line: rgba(var(--l-green-84), .62);
   --k-jade-ink: rgb(var(--t-green-99));
   --num-line: color-mix(in srgb, var(--c-ink) 17%, transparent);
-  --num-bg: linear-gradient(180deg, rgb(52, 45, 65), rgb(33, 28, 42));
+  --num-bg: var(--m-grain), linear-gradient(180deg, rgb(52, 45, 65), rgb(33, 28, 42));
   --num-ab-line: rgba(224, 184, 118, .62);
-  --num-ab-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44));
+  --num-ab-bg: var(--num-b-bg);
+  --c-ab-ink: var(--c-ink); --c-ab-num: var(--c-accent); --c-ab-mod: var(--c-ink); --c-ab-soft: var(--c-ink-soft); --m-ab-mod: rgba(var(--s-black), .28); /* характеристика: слово, число, добавка, тихая подпись и пластинка добавки */
+  --c-ab-adv: var(--mk-adv); --c-ab-dis: var(--mk-dis); --ab-light: var(--num-light); --m-ab-on: var(--m-tile-rolled); /* характеристика: выше обычного, ниже обычного, свет по кромке, выбранная */
+  --m-field: transparent; /* дно поля «Боя» под подкраской цены хода */
+  --panel-art: none; /* рисунок на пустом месте «Персонажа»; там, где плитки стоят плотно, его нет */
+  --num-b-bg: linear-gradient(180deg, rgb(98, 82, 74), rgb(66, 54, 52) 48%, rgb(50, 41, 44)); /* кнопка-число в строке */
   --st-line: rgba(var(--l-white), .2);
   --st-bg: linear-gradient(180deg, rgba(var(--s-white), .13), rgba(var(--s-white), .05));
   --half-line: rgba(var(--l-gold), .55);
-  --half-bg: linear-gradient(180deg, rgb(104, 86, 76), rgb(66, 54, 53));
+  --half-hi: rgb(104, 86, 76); --half-lo: rgb(66, 54, 53);
+  --half-bg: linear-gradient(180deg, var(--half-hi), var(--half-lo));
   --rs-slot: rgb(var(--t-sky-82));
-  --rs-sorc-1: rgb(232, 100, 168);
   --rs-pool: rgb(var(--t-sand-93b));
   --rs-insp: rgb(var(--t-violet-96));
   --cost-act: var(--c-gem, rgb(var(--t-gold)));
@@ -194,6 +207,14 @@
   --tb-coin: rgb(var(--s-night-30));
   --tb-coin-rim: rgba(var(--l-ink), .3);
 
+  /* ══ ЗОЛОТЫЕ ЗНАКИ: звезда вдохновения, луна отдыха, знак уровня (рисунки insp-star.js, moon-sign.js, level-sign.js) ══ */
+  --sign-hi: rgb(255, 246, 216); --sign-mid: rgb(246, 220, 163); --sign-lo: rgb(207, 154, 72); --sign-ring-hi: rgb(255, 233, 184); --sign-halo: rgb(255, 223, 154); --sign-rim: rgb(18, 13, 21); --sign-shade: rgb(138, 90, 30); --sign-edge: rgb(255, 238, 194); --sign-ring-mid: rgb(217, 173, 99); --sign-ring-lo: rgb(125, 92, 49); --sign-stone-hi: rgb(77, 58, 68); --sign-stone-lo: rgb(26, 21, 32);
+  --nest-hi: rgb(8, 6, 12); --nest-mid: rgb(21, 17, 28); --nest-lo: rgb(36, 30, 46); --nest-tail: rgb(12, 9, 17); --nest-edge: rgb(207, 195, 230); /* пустое гнездо звезды и луны, выдавлено в листе */
+  /* ══ РИСУНКИ ОКОН: росток «Лечение», оберег «Временные хиты», эликсиры ══ */
+  --art-lit: rgba(255, 255, 255, .38); --art-dim: rgba(26, 6, 20, .46); /* свет и тень на гранях камней рун и волшебных стрел */
+  --art-heal-halo: rgb(255, 230, 168); --art-heal-halo-lo: rgb(233, 213, 142); --art-heal-leaf-hi: rgb(228, 240, 194); --art-heal-leaf-lo: rgb(169, 201, 138); --art-heal-stem: rgb(217, 231, 184); --art-heal-leaf-rim: rgb(238, 246, 214); --art-heal-vein: rgb(244, 249, 228); --art-heal-dust: rgb(255, 243, 207);
+  --art-ward-halo: rgb(216, 236, 255); --art-ward-halo-lo: rgb(185, 214, 242); --art-ward-ring: rgb(220, 236, 255); --art-ward-core: rgb(230, 242, 255); --art-ward-core-rim: rgb(240, 247, 255); --art-ward-heart: rgb(246, 251, 255); --art-ward-dust: rgb(238, 246, 255);
+  --elixir-healing: rgb(229, 121, 107); --elixir-swiftness: rgb(232, 198, 92); --elixir-resilience: rgb(169, 180, 196); --elixir-boldness: rgb(232, 155, 82); --elixir-flight: rgb(143, 199, 238); --elixir-transformation: rgb(185, 155, 232);
   /* ══ ЗНАКИ: рисунок одним цветом, цвет даёт деталь ══ */
   --i-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 17'%3E%3Cpath d='M4.6 8.8 7.4 11.6 12.6 5.8' fill='none' stroke='%23241b12' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); /* галочка на кружке главного цвета */
   --i-it-sword: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 19l10-10M15 9l3.5-4.5L19 5l-4.5 3.5M7 14.5l2.5 2.5M4 20l2-2'/%3E%3C/svg%3E");
@@ -239,7 +260,7 @@
   --c-hp: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .03) 30%, rgba(60, 0, 10, .12) 52%, rgba(60, 0, 10, .42)), linear-gradient(90deg, rgb(150, 28, 40), rgb(196, 58, 54));
   --hp-track: linear-gradient(180deg, rgb(10, 7, 14), rgb(34, 28, 42));
   --coin-bg: radial-gradient(closest-side, transparent 72%, rgba(8, 4, 14, .7) 80%, transparent 90%), radial-gradient(circle at 34% 26%, rgb(108, 92, 132), rgb(48, 39, 62) 52%, rgb(28, 22, 38) 82%);
-  --card-bg: linear-gradient(180deg, rgb(56, 49, 70), rgb(36, 31, 46));
+  --card-bg: var(--m-grain), linear-gradient(180deg, rgb(56, 49, 70), rgb(36, 31, 46));
   --card-shadow: inset 0 1px 0 rgba(255, 246, 222, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --mono-bg: radial-gradient(circle at 38% 26%, rgb(92, 76, 122), rgb(44, 36, 58) 62%, rgb(28, 23, 38));
   --drawer-shadow: 0 -1px 0 rgba(222, 182, 116, .75), 0 -10px 30px rgba(0, 0, 0, .55);
@@ -269,7 +290,9 @@
   --f-win-text: var(--f-text);
   --f-win-num: var(--f-num);
   --sheet-bg: rgb(var(--s-night-18));
-  --panel-bg: radial-gradient(120% 60% at 50% 0%, rgba(var(--s-gold), .06), transparent 60%), linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23)) 60%);
+  --m-grain: none; /* материал: тихая поверхность листа, окон, карточек и плиток; у «Огранки» гладко */
+  --panel-glow: radial-gradient(120% 60% at 50% 0%, rgba(var(--s-gold), .06), transparent 60%); --panel-fill: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-23)) 60%);
+  --panel-bg: var(--m-grain), var(--panel-glow), var(--panel-fill);
   --ab-bg: var(--card-bg);
   --icon-filter: none;
   --coin-ring: inset 0 0 0 1px rgba(var(--l-gold), .45), inset 0 1px 0 rgba(var(--l-sand-97), .14);
@@ -281,7 +304,7 @@
   --rest-ink: var(--c-ink);
   --tab-bg: transparent;
   --dim: rgba(var(--s-night-11), .62);
-  --drawer-bg: linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-21)));
+  --drawer-bg: var(--m-grain), linear-gradient(180deg, rgb(var(--s-night-26)), rgb(var(--s-night-21)));
   --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
   --go-ink: rgb(var(--t-bark-24c));
   --cond-on-bg: rgba(var(--s-gold), .12);

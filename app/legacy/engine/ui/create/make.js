@@ -30,13 +30,12 @@ const BOOK_ORDER = Object.keys(D.BOOKS);
 const bookRank = (b) => (b === 'phb' ? -1 : b && BOOK_ORDER.includes(b) ? BOOK_ORDER.indexOf(b) : 999);
 const bookName = (b) => { var _a; return (b && ((_a = (D.BOOKS)[b]) === null || _a === void 0 ? void 0 : _a.n)) || ''; };
 export function mountCreate(root, opts) {
-    var _a, _b, _c;
+    var _a, _b;
     enablePress(document);
     const c = creator(opts.rules, { quick: opts.quick || {} });
     const rules = c.rules;
     let d = ((_a = opts.saved) === null || _a === void 0 ? void 0 : _a.d) && opts.saved.d.v === 1 ? opts.saved.d : c.start();
     let cur = ((_b = opts.saved) === null || _b === void 0 ? void 0 : _b.cur) || '';
-    const advised = new Set(Object.keys(((_c = opts.saved) === null || _c === void 0 ? void 0 : _c.d) ? { ...d.picks0, ...d.picks1 } : {}));
     let swapA = null;
     const search = {};
     const scrollAt = {};
@@ -69,20 +68,8 @@ export function mountCreate(root, opts) {
     const save = () => { var _a; return (_a = opts.onSave) === null || _a === void 0 ? void 0 : _a.call(opts, { d, cur }); };
     const put = (id, v) => {
         d = c.answer(d, id, v);
-        advised.add(id);
         save();
         draw();
-    };
-    const autoAdvise = (q) => {
-        if (advised.has(q.id))
-            return;
-        advised.add(q.id);
-        const empty = q.value === undefined || q.value === null || q.value === '' || (Array.isArray(q.value) && !q.value.length);
-        if (!empty || q.rec === null || q.rec === undefined)
-            return;
-        if (q.kind === 'gold')
-            return;
-        d = c.answer(d, q.id, q.rec);
     };
     const go = (id) => {
         if (cur && body.querySelector('.mk-list'))
@@ -96,21 +83,22 @@ export function mountCreate(root, opts) {
     let fresh = null;
     const idOf = (v) => (v === true ? 'yes' : v === false ? 'no' : v === null || v === undefined ? '' : String(v));
     const chosenOf = (q) => (Array.isArray(q.value) ? q.value : [q.value]).map(idOf).filter(Boolean);
+    let stops = [];
     function draw() {
         let qs = list();
         if (cur !== 'done' && !qs.some((q) => q.id === cur))
             cur = (qs.find((q) => !q.done) || qs[0]).id;
         if (cur !== 'done') {
-            const q0 = (qs.find((q) => q.id === cur));
-            const before = JSON.stringify(d);
-            autoAdvise(q0);
-            if (JSON.stringify(d) !== before) {
+            const next = c.advise(d, cur);
+            if (next !== d) {
+                d = next;
                 save();
                 qs = list();
             }
         }
         const q = cur === 'done' ? null : (qs.find((x) => x.id === cur));
         const st = c.status(d);
+        stops = q ? [] : c.stops(d);
         drawHead(qs, q, st);
         page2.replaceChildren();
         if (wide() && q)
@@ -159,7 +147,6 @@ export function mountCreate(root, opts) {
             title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
             run: () => {
                 d = c.start();
-                advised.clear();
                 cur = '';
                 fresh = null;
                 save();
@@ -175,7 +162,7 @@ export function mountCreate(root, opts) {
         top.append(reset);
         head.append(row, top);
         if (!q) {
-            head.append(stepHead('Ваш герой', 'Всё готово'));
+            head.append(stepHead('Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : 'Всё готово'));
             return;
         }
         head.append(stepHead(((_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.q), [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
@@ -226,7 +213,7 @@ export function mountCreate(root, opts) {
             go(k >= 0 && k + 1 < after.length ? after[k + 1].id : 'done');
         }, 'mk-next');
         next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : 'Создать героя';
-        next.disabled = q ? q.need && !q.done : !st.ready;
+        next.disabled = q ? q.need && !q.done : !!stops.length;
         const row = el('div', 'mk-btns');
         row.append(back, next);
         foot.append(todo, row);
@@ -237,7 +224,10 @@ export function mountCreate(root, opts) {
             draw();
             return;
         }
-        opts.onDone(hero);
+        const no = opts.onDone(hero);
+        const todo = foot.querySelector('.mk-todo');
+        if (no && todo)
+            todo.textContent = no;
     }
     function drawQuestion(q) {
         if (q.kind === 'scores')
@@ -343,6 +333,7 @@ export function mountCreate(root, opts) {
             }
         }
         listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
+        const stopWords = (o) => (!o.ok ? `Сейчас нельзя: ${o.why}.` : o.why && q.kind === 'pick' ? `${cap(o.why)}.` : '');
         const mark = (now) => {
             var _a;
             const have = chosenOf(now);
@@ -355,8 +346,8 @@ export function mountCreate(root, opts) {
                 const about = el('section', 'mk-about2');
                 if (x) {
                     about.append(stepHead(nameOf(x.o), whereOf(x.a)));
-                    if (!x.o.ok)
-                        about.append(el('p', 'mk-stop', `Сейчас нельзя: ${x.o.why}.`));
+                    if (stopWords(x.o))
+                        about.append(el('p', 'mk-stop', stopWords(x.o)));
                     aboutText(about, x.a);
                     if (!long && !x.a.s && q.kind === 'gen' && x.o.why)
                         about.append(el('p', 'mk-hint', x.o.why));
@@ -369,7 +360,7 @@ export function mountCreate(root, opts) {
                 return;
             }
             say.replaceChildren(!x ? sayCard({ hint: 'Нажмите на вариант: здесь будет сказано, что он даёт.' })
-                : sayCard({ n: nameOf(x.o), s: [x.o.ok ? '' : `Сейчас нельзя: ${x.o.why}.`, x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
+                : sayCard({ n: nameOf(x.o), s: [stopWords(x.o), x.a.s || (q.kind === 'gen' ? x.o.why : '')].filter(Boolean).join(' '), onTap: long ? () => showAbout(x.o, x.a) : null }));
         };
         mark(q);
         fresh = { id: q.id, mark };
@@ -391,11 +382,11 @@ export function mountCreate(root, opts) {
             : `Уже выбрано ${q.n}. Чтобы взять другой, сначала нажмите на выбранный и снимите его.`;
     }
     function drawScores(q) {
-        var _a;
+        var _a, _b, _c;
         const sheet = c.preview(d);
         const box = el('div', 'mk-scores');
         if (d.gen === 'roll' && !d.rolls) {
-            const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); advised.delete('scores'); save(); draw(); }, 'mk-big');
+            const r = deedBtn('Бросить кубики', () => { d = c.roll(d, 'scores'); save(); draw(); }, 'mk-big');
             box.append(el('p', 'mk-hint', 'Шесть раз по четыре к6, младший кубик откладывается. Бросок один, переиграть нельзя.'), r);
             body.append(box);
             return;
@@ -422,6 +413,7 @@ export function mountCreate(root, opts) {
         }
         else
             box.append(el('p', 'mk-hint', 'Числа, которые назвал мастер: от 3 до 20.'));
+        const bonus = manual ? c.preview({ ...d, base: null }) : null;
         const grid = el('div', 'mk-abs' + (buy || manual ? ' is-steps' : ''));
         for (const a of D.ABILITIES) {
             const v = base[a];
@@ -430,7 +422,8 @@ export function mountCreate(root, opts) {
             const abN = D.ABILITY_NAMES[(a)];
             const num = el('b', 'num-n mk-ab-v', v === undefined ? '—' : String(v));
             const mod = typeof fin === 'number' && v !== undefined ? signed(Math.floor((fin - 10) / 2)) : '';
-            const race = plus ? `${signed(plus)} от расы: ${fin}` : '';
+            const lost = manual && typeof v === 'number' && typeof fin === 'number' && v + ((_c = (_b = bonus === null || bonus === void 0 ? void 0 : bonus.scores) === null || _b === void 0 ? void 0 : _b[a]) !== null && _c !== void 0 ? _c : 10) - 10 > fin;
+            const race = lost ? `${fin} это предел` : plus ? `${signed(plus)} от расы: ${fin}` : '';
             let tile;
             if (buy || manual) {
                 const lo = buy ? 8 : 3, hi = buy ? 15 : 20;
@@ -539,7 +532,7 @@ export function mountCreate(root, opts) {
             const nq = list().find((x) => x.id === 'name');
             const nx = (foot.querySelector('.mk-next'));
             nx.disabled = !(nq === null || nq === void 0 ? void 0 : nq.done);
-            (foot.querySelector('.mk-todo')).textContent = (nq === null || nq === void 0 ? void 0 : nq.done) ? '' : 'Напиши имя.';
+            (foot.querySelector('.mk-todo')).textContent = (nq === null || nq === void 0 ? void 0 : nq.todo) || '';
         });
         inp.addEventListener('keydown', (e) => { if (e.key === 'Enter')
             (foot.querySelector('.mk-next')).click(); });
@@ -599,12 +592,11 @@ export function mountCreate(root, opts) {
         const box = el('div', 'mk-done');
         const card = heroCard(st);
         box.append(card);
-        if (!st.ready) {
-            const left = list().filter((q) => q.need && !q.done);
-            box.append(el('p', 'mk-hint', 'Осталось ответить:'));
+        if (stops.length) {
+            box.append(el('p', 'mk-hint', st.ready ? 'Эти ответы не подходят друг к другу, поменяйте их:' : 'Осталось ответить:'));
             const todo = el('div', 'mk-left');
-            for (const q of left) {
-                todo.append(softBtn(`${(_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.n}: ${subTitle(q)}`, () => go(q.id), 'mk-plain'));
+            for (const q of stops) {
+                todo.append(softBtn([(_a = STEPS.find((s) => s.id === q.step)) === null || _a === void 0 ? void 0 : _a.n, q.kind === 'text' ? '' : subTitle(q)].filter(Boolean).join(': '), () => go(q.id), 'mk-plain'));
             }
             box.append(todo);
         }

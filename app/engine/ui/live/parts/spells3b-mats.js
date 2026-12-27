@@ -32,7 +32,7 @@ export const MATS = {
     gl: `vec2 p=u*vec2(1.,1.5)+vec2(t*.05,0.);float a=fb(p*1.5+.7*fb(p*2.6-t*.03)),b=fb(p*3.+4.);vec3 c=mix(vec3(.05,.06,.12),vec3(.34,.39,.52),smoothstep(.25,.8,a*.8+b*.3));
       for(int i=0;i<2;i++){float q=float(i),k=.5+.5*sin(t*.5+q*2.7);vec2 o=vec2(w*(.28+.44*q)+.2*sin(t*.13+q*3.),.45);c+=exp(-dot(u-o,u-o)*5.)*k*k*(.3+a)*vec3(.4,.56,.95);}
       return c*mix(.75,1.1,u.y);`,
-    veil: .46, grain: { c: 9, f: 'puff', vx: 130, vy: -20, g: 60 },
+    veil: .46, calm: true, grain: { c: 9, f: 'puff', vx: 130, vy: -20, g: 60 },
   },
   // молния, которую держат на месте: ствол гудит, ветки шарят вокруг
   'lightning-arrow': {
@@ -53,7 +53,7 @@ export const MATS = {
   'wall-of-sand': {
     gl: `vec2 p=vec2(u.x*1.1-t*.55,u.y*3.4+u.x*.35);float a=fb(p*1.4),b=n(vec2(u.x*3.-t*1.6,u.y*17.)),g=h(floor(vec2(u.x*46.-t*30.,u.y*46.)));vec3 c=mix(vec3(.36,.24,.13),vec3(.86,.67,.4),smoothstep(.2,.8,a*.75+b*.35));
       c*=.88+.2*b;c+=(g-.5)*.05;return c*mix(.7,1.06,smoothstep(0.,.7,u.y));`,
-    veil: .5, fast: true, grain: { c: 5, f: 'puff', vx: 260, vy: 20, g: 120 },
+    veil: .5, calm: true, fast: true, grain: { c: 5, f: 'puff', vx: 260, vy: 20, g: 120 },
   },
   // клинок, по которому разом текут все пять стихий
   'elemental-weapon': {
@@ -124,7 +124,7 @@ export const MATS = {
     gl: `vec2 o=vec2(w*.5,.5);float d=length((u-o)*vec2(.55,1.));vec3 c=mix(vec3(.3,.36,.1),vec3(.05,.14,.07),smoothstep(.0,.75,d+.2*fb(u*2.+t*.04)));c+=exp(-d*4.)*(.2+.07*sin(t*.7))*vec3(.9,.95,.4);
       for(int i=0;i<9;i++){float q=float(i),a=q*2.4+t*(.09+.02*mod(q,3.)),R=.2+.09*q;vec2 p=u-o-vec2(cos(a)*R*1.25,sin(a)*R*.5+.04*sin(t*.5+q*2.));float l=length(p),k=.75+.25*sin(t*.7+q*2.3);c+=exp(-l*14.)*k*vec3(.46,.68,.2)+smoothstep(.035,.01,l)*k*vec3(.55,.5,.3);}
       return c;`,
-    veil: .48, grain: { c: 7, f: 'ember', vx: 60, vy: -120, g: -40 },
+    veil: .48, calm: true, grain: { c: 7, f: 'ember', vx: 60, vy: -120, g: -40 },
   },
   // ночное море, и по нему неспешно ходит луч маяка
   'beacon-of-hope': {
@@ -145,7 +145,7 @@ export const MATS = {
       float i=floor(g*7.),f=fract(g*7.)-.5,H=.16+.09*i+.05*sin(t*.5-i*.7);c=mix(c,mix(vec3(.5,.32,.08),vec3(.95,.72,.28),u.y/H),smoothstep(.34,.3,abs(f))*smoothstep(H+.01,H-.01,u.y));
       float y=.26+.56*g+.055*sin(g*15.+t*.35),d=abs(u.y-y)*.85;c=mix(c,vec3(.14,.08,.02),smoothstep(.075,.05,d)*step(g,.93));c=mix(c,vec3(1.,.9,.56),smoothstep(.045,.025,d)*step(g,.93));
       vec2 p=u-vec2(w*.93,.26+.52+.055*sin(13.95+t*.35));float a=max(abs(p.y-p.x*.35)*1.1+p.x*.9,-p.x-.13)-.09;return mix(c,vec3(1.,.9,.56),smoothstep(.015,-.015,a));`,
-    veil: .55, grain: { c: 7, f: 'pane', vx: 150, vy: -170, g: 60 },
+    veil: .55, calm: true, grain: { c: 7, f: 'pane', vx: 150, vy: -170, g: 60 },
   },
   // сжатая пружина: витки дрожат от того, что в них накопилось
   'motivational-speech-anger': {

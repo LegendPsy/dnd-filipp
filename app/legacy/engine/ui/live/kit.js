@@ -185,16 +185,15 @@ export const press = (S, n, k = 1) => S.move(n, [{ transform: `scale(${1 - .14 *
 export const warm = (S, n, delay = 0) => S.move(n, [{ filter: 'brightness(1)' }, { filter: 'brightness(1.75) sepia(.3)', offset: .12 }, { filter: 'brightness(1.25) sepia(.12)', offset: .45 }, { filter: 'brightness(1)' }], { duration: 760, delay, easing: 'ease-out' });
 const onSheet = (app, q) => ([...app.querySelectorAll(q)]).filter((n) => { const l = n.closest('.drawer-layer, .side-layer, .mg-layer, .party-layer, .app-notice'); return !l || l.contains(app); });
 export const seen = (app, q) => onSheet(app, q).find((n) => n.getClientRects().length) || null;
-export const NOW = '.ft-now, .w-hand .nw';
-export const nowRow = (app) => seen(app, '.ft-now') || seen(app, '.w-hand .nw-pane[data-grp="hold"]:not(.is-off) .nw-h') || seen(app, '.w-hand .nw-pane:not(.is-off) .nw-h') || seen(app, NOW);
+export const NOW = '.ft-now';
+export const nowRow = (app) => seen(app, NOW);
 const keyOf = (n, i) => { const d = (n).dataset || {}; return `${n.classList[0]}|${d.k || d.act || d.spell || d.atk || d.item || d.basic || d.lvl || d.res || `#${i}`}`; };
 const faceOf = (n) => n.outerHTML.replace(/<canvas class="lv-gl"[^>]*><\/canvas>/g, '').replace(/ (style|data-(fit|mk))="[^"]*"/g, '').replace(/(id="|#)[a-z]+\d+/g, '');
-const partsOf = (app, q) => onSheet(app, q).filter((n) => { const box = n.closest('.w-hand .nw'); return !box || box === n || !box.matches(q); });
 export function oldParts(app, q) {
     var _a;
     const nth = {};
     const m = new Map();
-    for (const n of partsOf(app, q)) {
+    for (const n of onSheet(app, q)) {
         const c = n.classList[0];
         nth[c] = ((_a = nth[c]) !== null && _a !== void 0 ? _a : -1) + 1;
         if (n.getClientRects().length)
@@ -207,7 +206,7 @@ export function holdParts(app, was, q) {
     const each = (f) => {
         var _a;
         const nth = {};
-        for (const n of partsOf(app, q)) {
+        for (const n of onSheet(app, q)) {
             const c = n.classList[0];
             nth[c] = ((_a = nth[c]) !== null && _a !== void 0 ? _a : -1) + 1;
             f(n, keyOf(n, nth[c]));

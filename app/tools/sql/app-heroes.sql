@@ -3,9 +3,10 @@
 --
 -- Файл целиком описывает то, что должно быть на сервере, и переживает повторный запуск: лишнего не создаёт,
 -- уже переведённых героев второй раз не трогает. Применяется целиком или никак (begin … commit).
--- Владельцу отдаётся один файл из двух (app-heroes + app-party): node tools/sql/all.js.
+-- Сначала app-limits.sql. Владельцу отдаётся один файл из трёх (app-limits + app-heroes + app-party): node tools/sql/all.js.
 --
--- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26).
+-- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26),
+--          пределы (2026-12-27).
 begin;
 
 -- ── звонок «есть новое» ──
@@ -95,6 +96,27 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     p_data)
 $$;
 
+-- История героя: не больше 300 записей, 3 МБ и 8 портретов. Первая запись каждого дня (60 дней) уходит последней: сколько бы
+-- раз героя ни переписали сегодня, вчерашний и прошлые дни остаются. p_mark — портрет, который у героя сейчас.
+create or replace function public.app_history_trim(p_id text, p_mark text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_old text[];
+begin
+  delete from public.app_hero_history where hero_id = p_id and n in (
+    select n from (
+      select n, row_number() over w as r, sum(size) over w as s from (
+        select n, pg_column_size(data) as size, saved_at > now() - interval '60 days' and n = min(n) over (partition by date_trunc('day', saved_at)) as first
+        from public.app_hero_history where hero_id = p_id) a
+      window w as (order by first desc, n desc)) b
+    where r > 300 or s > 3000000);
+  select array_agg(mark) into v_old from (
+    select mark from public.app_hero_pics where hero_id = p_id order by (mark is not distinct from p_mark) desc, saved_at desc offset 8) x;
+  if v_old is not null then
+    update public.app_hero_history set pic = null where hero_id = p_id and pic = any (v_old);
+    delete from public.app_hero_pics where hero_id = p_id and mark = any (v_old);
+  end if;
+end $$;
+
 -- ── перевод того, что уже лежит: портреты героев и истории уходят в app_hero_pics ──
 -- На время перевода запись закрыта (доли секунды): сохранение, пришедшее в этот миг, подождёт и ляжет следом.
 lock table public.app_heroes, public.app_hero_history in share row exclusive mode;
@@ -140,20 +162,24 @@ create trigger app_hero_ring after update of rev on public.app_heroes
 -- Портрет: лежит в p_data (старые телефоны, новая картинка) — сервер сам вынимает его в app_hero_pics;
 -- p_pic — отпечаток вместо картинки: «портрет прежний». Такого у сервера нет → {no: 'pic'}, НИЧЕГО не записано,
 -- телефон шлёт героя ещё раз, с картинкой.
+-- Пределы (app-limits.sql): портрет до 500 000 знаков, остальной герой до 200 000 байт, новые герои и новое место на сервере —
+-- по счёту с одного адреса. Отказ ничего не меняет; код ошибки и слово — app_refuse.
 -- Прежнюю функцию без p_pic убираем: две функции с одним именем сервер не смог бы различить. Старые телефоны
 -- вызывают новую так же, как прежнюю.
 drop function if exists public.app_hero_save(text, jsonb, bigint);
 create or replace function public.app_hero_save(p_id text, p_data jsonb, p_base bigint default 0, p_pic text default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_cur bigint; v_old jsonb; v_oldpic text; v_last timestamptz; v_rev bigint; v_fmt int; v_conf boolean := false;
-  v_face text; v_mark text; v_data jsonb; v_ch text;
+  v_face text; v_mark text; v_data jsonb; v_ch text; v_who text := public.app_who(); v_grow bigint := 0; v_time boolean := false; v_room boolean;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
-  if p_data is null or jsonb_typeof(p_data) <> 'object' or pg_column_size(p_data) > 500000 then raise exception 'bad data'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' then raise exception 'bad data'; end if;
   if coalesce(p_data->>'fmt', '') !~ '^[0-9]{1,4}$' then raise exception 'bad fmt'; end if;
   v_fmt := (p_data->>'fmt')::int;
   v_face := public.app_pic_in(p_data);
   v_data := case when v_face is null then p_data else p_data #- '{who,portrait}' end;
+  if length(v_face) > 500000 or pg_column_size(v_data) > 200000 then perform public.app_refuse('big'); end if;
+  if not public.app_take('put', v_who, pg_column_size(p_data)) then perform public.app_refuse('many'); end if;
   v_mark := case when v_face is null then p_pic else public.app_pic_mark(v_face) end;
 
   select rev, data, pic into v_cur, v_old, v_oldpic from public.app_heroes where id = p_id for update;
@@ -161,6 +187,24 @@ begin
      and not exists (select 1 from public.app_hero_pics where hero_id = p_id and mark = v_mark) then
     return jsonb_build_object('no', 'pic');
   end if;
+
+  -- что останется лежать: новый герой, новая картинка, строка истории. Места мало — старое бережём, нового не берём
+  v_room := v_who is null or public.app_room();
+  if v_cur is null then
+    if not public.app_take('new', v_who) then perform public.app_refuse('many'); end if;
+    v_grow := pg_column_size(v_data);
+  else
+    if coalesce(p_base, 0) <> v_cur then v_grow := pg_column_size(v_old); end if;
+    select max(saved_at) into v_last from public.app_hero_history where hero_id = p_id and why not in ('conflict', 'deleted');
+    v_time := v_room and (v_last is null or v_last < now() - interval '5 minutes');
+  end if;
+  if v_face is not null and not exists (select 1 from public.app_hero_pics where hero_id = p_id and mark = v_mark) then
+    v_grow := v_grow + length(v_face);
+    if not v_room then perform public.app_refuse('room'); end if;
+  end if;
+  if not v_room and (v_cur is null or pg_column_size(v_data) > 60000) then perform public.app_refuse('room'); end if;
+  if v_grow > 0 and not public.app_take('grow', v_who, v_grow) then perform public.app_refuse('many'); end if;
+  if v_time then v_time := public.app_take('grow', v_who, pg_column_size(v_data)); end if;
 
   if v_cur is null then
     insert into public.app_heroes(id, data, fmt, pic) values (p_id, v_data, v_fmt, v_mark) returning ch into v_ch;
@@ -180,12 +224,10 @@ begin
   if v_cur is null then
     insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, 1, v_data, 'new', v_mark);
   else
-    select max(saved_at) into v_last from public.app_hero_history where hero_id = p_id and why not in ('conflict', 'deleted');
-    if v_last is null or v_last < now() - interval '5 minutes' then
+    if v_time then
       insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'time', v_mark);
     end if;
-    delete from public.app_hero_history where hero_id = p_id and n not in
-      (select n from public.app_hero_history where hero_id = p_id order by n desc limit 300);
+    if v_time or v_conf then perform public.app_history_trim(p_id, v_mark); end if;
     -- картинка, которой нет ни у героя, ни в его истории, больше не нужна
     delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
       and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
@@ -225,6 +267,7 @@ end $$;
 revoke all on function public.app_new_ch() from public, anon, authenticated;
 revoke all on function public.app_ring(text, bigint) from public, anon, authenticated;
 revoke all on function public.app_hero_rang() from public, anon, authenticated;
+revoke all on function public.app_history_trim(text, text) from public, anon, authenticated;
 revoke all on function public.app_pic_mark(text) from public, anon, authenticated;
 revoke all on function public.app_pic_in(jsonb) from public, anon, authenticated;
 revoke all on function public.app_hero_full(text, jsonb, text) from public, anon, authenticated;

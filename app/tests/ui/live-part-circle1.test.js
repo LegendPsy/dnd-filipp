@@ -21,7 +21,7 @@ const USES = [
   ['absorb-elements', sorc('absorb-elements'), [cast('absorb-elements', { opts: { type: 'fire' } })]],
   ['longstrider', druid('longstrider'), [cast('longstrider', me)]],
   ['feather-fall', sorc('feather-fall'), [cast('feather-fall')]],
-  ['silvery-barbs', sorc('silvery-barbs'), [cast('silvery-barbs')]],
+  ['silvery-barbs', sorc('silvery-barbs'), [cast('silvery-barbs', { opts: { self: true } })]],
   ['sleep', sorc('sleep'), [cast('sleep')]],
   ['color-spray', sorc('color-spray'), [cast('color-spray')]],
   ['false-life', sorc('false-life'), [cast('false-life')]],

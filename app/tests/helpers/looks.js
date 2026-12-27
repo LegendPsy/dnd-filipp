@@ -109,7 +109,14 @@ export async function crawl(page, open, o) {
   const { where, depth = 2, per = 3, wins = new Set() } = o;
   const recs = [];
   const press = async (i) => {
-    const p = await page.evaluate(readButtons, { tap: i });
+    let p = await page.evaluate(readButtons, { tap: i });
+    // окно ещё выезжает или подгоняет подписи: палец ждёт, пока кнопка встанет, иначе на медленной машине попадает в соседнюю
+    for (let k = 0; p && k < 12; k++) {
+      const was = p;
+      await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
+      p = await page.evaluate(readButtons, { tap: i });
+      if (p && Math.abs(p.x - was.x) < 1 && Math.abs(p.y - was.y) < 1) break;
+    }
     if (!p) return false;
     await page.touchscreen.tap(p.x, p.y);
     await page.waitForTimeout(140);

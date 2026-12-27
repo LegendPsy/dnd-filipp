@@ -402,10 +402,13 @@ export function apply(hero, cmd, rulesIn, env = {}) {
   const run = RUN[cmd.t];
   if (!run) return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет`, go: 'again' } };
   const c = new Ctx(hero, rules, env);
+  const had = new Set(c.st.act || []);
   try {
     run(c, cmd);
+    if (c.deed) life.otherDeed(c, had, cmd.act);
     // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
     if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
+    if (c.dealt && !cmd.t.startsWith('sum')) life.endOn(c, 'my-dmg', cmd.spell);
     // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
     if (c.acted) {
       const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));

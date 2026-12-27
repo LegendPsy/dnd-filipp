@@ -159,7 +159,7 @@ export function offers(hero, ev, rulesIn) {
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
         else {
-            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
+            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
         }
         if (raw.hook === 'drake-strike' && opts.type && o.dmg)
             o.dmg = o.dmg.map((d) => ({ ...d, t: opts.type }));
@@ -167,7 +167,7 @@ export function offers(hero, ev, rulesIn) {
             opts.alt = true;
             o.pay = (_h = o.need.words) === null || _h === void 0 ? void 0 : _h.true;
             delete o.need;
-            judge(o, dry((c) => use(c, { t: 'use', act: view.id, opts })));
+            judge(o, dry((c) => { c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
         }
         const optsOut = Object.keys(opts).length ? { opts } : {};
         o.cmd = ev.t === 'my-hit' || ev.t === 'miss' ? { act: view.id, ...optsOut } : { t: 'use', act: view.id, ...optsOut };

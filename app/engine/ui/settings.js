@@ -1,6 +1,6 @@
 // «НАСТРОЙКИ» (шестерёнка на портрете). Алексей 2026-12-26: «всё ещё продолжают добавляться всякие штучки… очень громоздко
-// и грязно… какими-то разделами». Поэтому окно — три двери, как в «Обучении»: «Герой» (имя, портрет, сохранение, другой
-// телефон), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
+// и грязно… какими-то разделами». Поэтому окно — двери, как в «Обучении»: «Ваш герой» (имя, портрет, сохранение, другой
+// телефон), «Оформление» (dress.js), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
 //
 // НОВЫЙ ВЫБОР сюда — строка в ROLLS или LOOKS: заголовок, половинки с маленьким рисунком и одна строка о том, что будет.
 // Сначала спросить себя, нужен ли он здесь: выбор про одно умение живёт на карточке этого умения (как к20 дикой магии).
@@ -18,14 +18,19 @@ import { diceWay, setDiceWay } from './dice-way.js';
 import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
+import { dressDoor } from './dress.js';
+import { shareLink, copyCode } from './hero-link.js';
+
+/** @typedef {import('../store/cloud.js').Limit} Limit */
 
 /**
  * Где сохранён герой и как перенести его на другой телефон (шаг 4 доделки, 2026-12-18).
  * @typedef {Object} SaveInfo
  * @property {string} id                 код героя (он же ключ на сервере)
  * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: Limit}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
+ * @property {() => void} [kept]         игрок забрал ссылку или код себе: больше не предлагать
  */
 
 /**
@@ -33,31 +38,38 @@ import { wayPic } from './settings-pics.js';
  * @typedef {{cls: string, n: string, short: string, opts: [any, string, string][], now: () => any, set: (v: any) => void}} Way
  */
 
-/** Код героя группами по четыре знака: так его легче прочитать и набрать. @param {string} id */
-export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
+/** Сервер не взял запись из-за своих пределов: что случилось и что сделать. */
+const LIMIT = /** @type {Record<Limit, string>} */ ({
+  many: 'Сохранено на этом устройстве. С вашего интернета сейчас слишком много записей, поэтому сервер взял паузу. Делать ничего не нужно: играйте дальше, герой уйдёт на сервер сам.',
+  room: 'Сохранено на этом устройстве. На сервере сейчас мало места, поэтому копии там пока нет. Играйте дальше, но не удаляйте приложение и скажите об этом тому, кто дал вам ссылку на него.',
+  big: 'Сохранено на этом устройстве, но для сервера герой слишком большой. Уменьшите портрет или сократите самые длинные записи на «Отыгрыше», и герой уйдёт на сервер.',
+});
+const LIMIT_SHORT = /** @type {Record<Limit, string>} */ ({ many: 'Сервер взял паузу', room: 'На сервере мало места', big: 'Герой слишком большой для сервера' });
 
-/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место */
-export function saveWords(st, phone = true) {
+/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место @param {Limit} [limit] */
+export function saveWords(st, phone = true, limit) {
   if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
-  if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
+  if (limit) return LIMIT[limit];
+  if (st === 'same') return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
   if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
   if (st === 'refused') return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
-/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone */
-function saveShort(st, phone) {
+/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone @param {Limit} [limit] */
+function saveShort(st, phone, limit) {
   if (!phone) return 'На устройстве нет места';
+  if (limit) return LIMIT_SHORT[limit];
   return { same: 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
 }
 
-/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean) => string} words @param {string} cls */
+/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean, limit?: Limit) => string} words @param {string} cls */
 function statusLine(save, words, cls) {
   const line = el('span', cls);
   const paint = () => {
-    const { server: st, phone } = save.status();
+    const { server: st, phone, limit } = save.status();
     line.dataset.st = phone ? st : 'waiting';
-    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone)));
+    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit)));
   };
   paint();
   return { line, paint };
@@ -107,7 +119,7 @@ function nowLines(ways) {
   return f;
 }
 
-/** Само окно: три двери и выход в начальное меню. @param {any} ctx */
+/** Само окно: двери и выход в начальное меню. @param {any} ctx */
 export function settingsSheet(ctx) {
   ctx.drawer.show({
     title: 'Настройки',
@@ -121,7 +133,7 @@ export function settingsSheet(ctx) {
         sendNow(save, st);
       }
       const hero = doorBtn({ id: 'hero', ic: facePic(who.portrait, who.name || ''), n: 'Ваш герой', s }, () => heroPage(ctx));
-      box.append(doorGrid([hero], ' is-own'), doorGrid([
+      box.append(doorGrid([hero], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
         wayDoor(ctx, 'rolls', 'rolls', 'Кубики', ROLLS),
         wayDoor(ctx, 'look', 'about', 'Вид листа', () => LOOKS(ctx)),
       ], ' is-now'), softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));
@@ -183,44 +195,9 @@ function heroPage(ctx) {
 function movePart(box, save) {
   const tell = (/** @type {string} */ t) => box.append(el('p', 'set-say', t));
   box.append(partHead('На другой телефон', { s: true }));
-  tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет.');
-  const link = save.link();
-  const share = softBtn('Отправить ссылку на героя', async () => {
-    const nav = /** @type {any} */ (globalThis.navigator);
-    if (nav?.share) {
-      try {
-        await nav.share({ title: 'Герой', url: link });
-        return;
-      } catch (e) {
-        if (/** @type {any} */ (e)?.name === 'AbortError') return; // передумали отправлять
-      }
-    }
-    const ok = await copy(link);
-    done(share, ok, 'Ссылка скопирована', 'Скопируйте ссылку ниже');
-    url.hidden = ok; // сама ссылка нужна глазу, только когда её не вышло скопировать
-  }, 'set-share');
-  const url = el('div', 'set-link', link);
-  url.hidden = true;
-  box.append(share, url);
+  tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет. Отправьте её себе, в заметки или сообщения: по ней герой вернётся и сюда, если пропадёт.');
+  box.append(...shareLink(save));
   tell('Или наберите этот код на главной другого телефона: «Открыть героя по ссылке или коду».');
-  const code = el('div', 'set-code', codeGroups(save.id));
-  code.setAttribute('aria-label', 'Код героя');
-  const cp = softBtn('Скопировать код', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'), 'set-copy');
-  box.append(code, cp);
+  box.append(...copyCode(save));
   tell('Играйте за раз с одного телефона. Меняли героя на двух сразу: останется тот, где играли, второй вариант сохранится на сервере, и его можно вернуть.');
-}
-
-/** Скопировать текст. @param {string} t @returns {Promise<boolean>} */
-async function copy(t) {
-  try {
-    await globalThis.navigator.clipboard.writeText(t);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Ответ на нажатие прямо на кнопке (без всплывающих уведомлений), до закрытия шторки. @param {HTMLElement} b @param {boolean} ok @param {string} yes @param {string} no */
-function done(b, ok, yes, no) {
-  b.textContent = ok ? yes : no;
 }

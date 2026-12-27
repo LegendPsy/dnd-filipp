@@ -18,7 +18,7 @@ import { seeSet } from '../core/see.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
 import { mountMagic2 } from './magic2.js';
-import { mountRoll2 } from './roll2.js';
+import { mountRoll2, quitCard } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
 import { historySheet, historyName } from './history.js';
 import { enablePress } from './press.js';
@@ -26,7 +26,7 @@ import { mountCharacter2 } from './tabs/character2.js';
 import { mountTalk2 } from './tabs/talk2.js';
 import { mountBag2 } from './tabs/bag2.js';
 import { mountGear2 } from './tabs/gear2.js';
-import { mountFight, toggleFight, fightTop, surgeOpen } from './tabs/fight.js';
+import { mountFight, toggleFight, fightTop, surgeOpen, openCmd } from './tabs/fight.js';
 import { surgeWay } from './surge-way.js';
 import { heroTop } from './tabs/top.js';
 import { settingsSheet } from './settings.js';
@@ -42,6 +42,7 @@ import { bodyThings } from './form.js';
 import { mountBar2, flipBody, flipRev } from './tabbar2.js';
 import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
+import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
 import { bleeds, mountPanelLive } from './live/panel.js';
 import { addedTo, rider } from './live/deed.js';
@@ -90,7 +91,7 @@ import { wide } from './wide-mode.js';
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
  * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
- * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
+ * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
  * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
@@ -151,10 +152,11 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./settings.js').SaveInfo,
  *           born?: boolean, learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
- *           party?: Parameters<typeof mountParty>[2], right?: string }} opts  onHome — «Выйти в начальное меню» в шторке
+ *           party?: Parameters<typeof mountParty>[2], right?: string, was?: import('../core/journal.js').Journal }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
- *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка)
+ *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка);
+ *   was — запись героя с прошлого открытия, вместе с прошлыми шагами: спросить о незаконченном применении
  */
 export function mountSheet(root, opts) {
   enablePress(document);
@@ -232,11 +234,25 @@ export function mountSheet(root, opts) {
    */
   let hush = false;
   let late = false;
+  /**
+   * НЕ БРОШЕНО — НЕ ЗАПИСАНО. Ядро бросает первым, а кубик на экране ждёт кнопки «Бросить» сколько угодно. Герой уходит
+   * в память телефона, на сервер и друзьям только с лёгшим кубиком: закрыли приложение раньше — броска не было.
+   */
+  let owed = false;
+  const keep = () => {
+    owed = hush;
+    if (hush) return;
+    opts.onStep?.(j);
+    party?.touch();
+    queueMicrotask(noteUse); // шаги карточки к этому времени нарисованы: видно, ждёт ли она ещё чего-то
+  };
   /** @param {boolean} on @param {boolean} use */
   function quiet(on, use) {
     hush = on;
     app.classList.toggle('is-rolling', on && !use);
     // лист рисуется следом за итогом, а не в одном кадре с ним: кубик лёг без запинки
+    // кубик лёг (или окно ушло): записать то, что вышло. Отмена броска в этом же шаге успевает вернуть героя
+    if (!on && owed) queueMicrotask(() => { if (owed) keep(); });
     if (!on && late) requestAnimationFrame(() => setTimeout(() => { if (late && !hush) draw(); }));
   }
   // Бросок идёт прямо на лист (roll2.js); окно создаётся при первом своём броске или заранее, строкой ниже.
@@ -267,8 +283,20 @@ export function mountSheet(root, opts) {
   const useInfo = new WeakMap();
   /** Узел шагов, названный последним: в окне со многими делами (атаки существа, свойства вещи) его называют в миг нажатия. @type {HTMLElement | null} */
   let useLast = null;
-  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number} | null} */
+  /** Применение, которое идёт сейчас: узел шагов и лист до его первой команды (для «Отменить всё»). @type {{flow: HTMLElement, base: any, steps: any[], adv0?: number, cmd: any} | null} */
   let useRun = null;
+  /**
+   * Начатое применение помнит телефон (store/unfinished.js): закроется приложение посреди него — лист спросит, что делать.
+   * Запись идёт вровень с сохранённым героем, поэтому пока кубик не лёг, она прежняя.
+   */
+  function noteUse() {
+    if (!left || hush) return;
+    const u = useRun;
+    if (!u || u.base === j || !u.flow.hasAttribute('data-pend')) { left.clear(); return; }
+    left.note(j, u.base.hero, { n: useInfo.get(u.flow)?.name || '', cmd: u.cmd, adv: u.adv0 || 0, facts: [...(sess ? memoOf(sess) : memo) || []], rolls: [...sess?.ids.keys() || []] });
+  }
+  /** Шаги карточки дошли до конца или пошли дальше (data-pend). */
+  const useSee = new MutationObserver(noteUse);
   // ВОЛНА ПОСЛЕ ЗАКЛИНАНИЯ («Спросить», «Летит сам»): заклинание сначала доигрывают до конца, со всеми его бросками и
   // вопросами. Окон на экране не осталось — тогда вопрос или к20. Заклинание отменили — и волны нет.
   /** @type {{k: string, n: number} | null} */
@@ -346,6 +374,7 @@ export function mountSheet(root, opts) {
     roll2?.endUse();
     if (what !== 'hide') return;
     useRun = null;
+    noteUse();
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
     if (usedCard) magicOff();
     usedCard = false;
@@ -363,6 +392,8 @@ export function mountSheet(root, opts) {
   if (!modeKv) { try { modeKv = globalThis.localStorage; } catch { modeKv = null; } }
   // «Просто посмотреть»: нажатия не сохраняются, начатый уровень тоже
   const growKv = opts.party?.readonly ? null : modeKv;
+  /** Память о незаконченном применении; в просмотре и на стенде её нет. */
+  const left = growKv && opts.save?.id ? makeUnfinished(growKv, opts.save.id) : null;
   let coins = (() => { try { return modeKv?.getItem(COINS_KEY) !== '0'; } catch { return true; } })();
   /** На какой кнопке сейчас живёт вкладка. @param {string} id */
   // на планшете и компьютере обе стороны монетки лежат рядом: одна кнопка, переворачивать нечего
@@ -532,7 +563,11 @@ export function mountSheet(root, opts) {
       }
       if (!r.no) {
         // первая команда из карточки с шагами начинает применение: «Отменить всё» вернёт лист сюда
-        if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0 };
+        if (flowEl && USE_CMDS.has(cmd.t) && useRun?.flow !== flowEl) {
+          useRun = { flow: flowEl, base: before, steps: stepsBefore, adv0, cmd };
+          useSee.disconnect();
+          useSee.observe(flowEl, { attributes: true, attributeFilter: ['data-pend'] });
+        }
         if (hasDice(r.events)) diceN++;
         const leave = card ? leaveAfter(cmd, r, hasDice(r.events), card, holdWhy) : 'окна нет';
         if (leave === LEAVE) {
@@ -550,8 +585,6 @@ export function mountSheet(root, opts) {
         panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
-        opts.onStep?.(j);
-        party?.touch();
         magic?.refresh();
         const win = rollWin();
         if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {
@@ -579,6 +612,7 @@ export function mountSheet(root, opts) {
           win.show(r.events || [], spec, cancelRoll, same && hasDice(r.events), flowEl && useRun?.flow === flowEl && hasDice(r.events) ? useSpecOf(flowEl) : undefined);
           moreByDefault(r.events || []);
         }
+        keep();
         app.dispatchEvent(new CustomEvent('app-played', { detail: { cmd, leave } }));
       } else {
         noN++;
@@ -641,7 +675,7 @@ export function mountSheet(root, opts) {
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
     level: (from = null) => levelNow().open(from),
-    levelKeep: (entry) => levelNow().keep(entry),
+    levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
     openMagic: () => { if (wide() === 'desk') magicNow().find('spells'); else if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
@@ -685,6 +719,7 @@ export function mountSheet(root, opts) {
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
     busy: () => !!roll2?.isOpen || finger || typing(),
     touched,
+    waits: () => owed,
     adopt(j2, cmds) {
       const before = { hero: j.hero, sheet };
       j = j2;
@@ -713,8 +748,7 @@ export function mountSheet(root, opts) {
   ctx.partySee = (/** @type {any} */ ch) => {
     j = seeSet(j, ch);
     for (const x of /** @type {any[]} */ ([useRun, pending, sess])) if (x) for (const k of ['base', 'after']) if (x[k]) x[k] = seeSet(x[k], ch);
-    opts.onStep?.(j);
-    party.touch();
+    keep();
   };
   ctx.partyGive = () => party.give();
   ctx.partyMates = () => party.mates();
@@ -1156,8 +1190,7 @@ export function mountSheet(root, opts) {
       steps = u.steps;
       sheet = derive(j.hero, rules);
       advAuto(u.adv0 ?? adv);
-      opts.onStep?.(j);
-      party?.touch();
+      keep();
       magic?.refresh();
     }
     const undone = u ? useInfo.get(u.flow)?.undone : undefined;
@@ -1171,6 +1204,7 @@ export function mountSheet(root, opts) {
    */
   function useDone() {
     useRun = null;
+    noteUse();
     leaveAll();
   }
 
@@ -1185,8 +1219,7 @@ export function mountSheet(root, opts) {
     steps = s.steps;
     sheet = derive(j.hero, rules);
     advAuto(s.adv0 ?? adv);
-    opts.onStep?.(j);
-    party?.touch();
+    keep();
     magic?.refresh();
     if (s.onRedo) s.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true, back: true });
     else { drawer.hide(); draw(); }
@@ -1210,8 +1243,7 @@ export function mountSheet(root, opts) {
     steps = p.steps;
     sheet = derive(j.hero, rules);
     advAuto(p.adv0 ?? adv);
-    opts.onStep?.(j);
-    party?.touch();
+    keep();
     magic?.refresh();
     if (p.onRedo) p.onRedo({ no: { n: 'Бросок отменён' }, events: [], out: {}, cancelled: true });
     else { drawer.hide(); draw(); }
@@ -1291,11 +1323,10 @@ export function mountSheet(root, opts) {
     sheet = derive(j.hero, rules);
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
-    opts.onStep?.(j);
-    party?.touch();
     magic?.refresh();
     if (pending) pending.after = j;
     rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
+    keep();
     moreByDefault(r.events || []);
     if (spec.onRedo) spec.onRedo(r);
     else draw();
@@ -1308,6 +1339,33 @@ export function mountSheet(root, opts) {
    */
   const calm = () => !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
 
+  /**
+   * Приложение закрылось посреди применения: тот же вопрос, что при закрытии крестиком. «Продолжить» открывает карточку
+   * с начала: лист как до применения, а кубики, что уже лежали, лягут теми же числами.
+   * @param {import('../store/unfinished.js').Left & {base: import('../core/journal.js').Journal}} x
+   */
+  function askLeft(x) {
+    const ask = document.createElement('div');
+    ask.className = 'app-notice is-mid is-on';
+    const back = () => {
+      ask.remove();
+      memo = new Map(x.facts);
+      j = caught(x.base);
+      steps = [];
+      sheet = derive(j.hero, rules);
+      advAuto(x.adv);
+      keep();
+      magic.refresh();
+      draw();
+    };
+    ask.append(quitCard(`Приложение закрылось, пока шло «${x.n}». Что сделать?`, ['Продолжить', 'Откроется с начала, но кубики, что уже выпали, лягут теми же числами'], {
+      stay: () => { back(); openCmd(ctx, x.cmd); },
+      undo: back,
+      drop: () => { ask.remove(); left?.clear(); },
+    }));
+    app.append(ask);
+  }
+
   /** Героя сменили с другого устройства: та же вкладка, тот же лист, новые числа. @param {import('../core/journal.js').Journal} j2 */
   function swap(j2) {
     if (j2.hero === j.hero) return;
@@ -1318,6 +1376,7 @@ export function mountSheet(root, opts) {
     memo = null;
     sess = null;
     useRun = null;
+    left?.clear();
     usedCard = false;
     sheet = derive(j.hero, rules);
     if (!app.isConnected) return; // поверх идёт урок: лист покажет нового героя, когда вернётся
@@ -1340,6 +1399,8 @@ export function mountSheet(root, opts) {
   draw();
   if (opts.born) live.play(born);
   party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
+  const was = opts.was && left?.read(opts.was);
+  if (was) askLeft(was);
   return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 

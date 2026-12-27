@@ -6,7 +6,7 @@
 // свой портрет маленьким медальоном рядом со своими хитами под полосой (угол портрета занят «?»).
 
 import { signed } from '../words.js';
-import { el, btn, say, heroPic, fitLabels } from './parts.js';
+import { el, btn, say, heroPic, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
@@ -84,11 +84,34 @@ export function sheetTop(ctx, v) {
   }
   if (v.mark) { v.mark.classList.add('top-mark'); right.append(v.mark); }
   top.append(pic, right);
-  // имя целиком между портретом и сердцем, строка под полосой целиком: не влезают — чуть уменьшаются
+  // имя между портретом и сердцем, строка под полосой целиком: не влезают — чуть уменьшаются, а длинное имя встаёт в две строки
   const heart = () => (/** @type {HTMLElement | null} */ (right.querySelector('.hp-seal'))?.offsetWidth || 0) + (top.classList.contains('has-ward') ? 50 : 0);
-  fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+  keepFit(right, '.ch-name', () => fitName(right, right.clientWidth - heart() - 8));
   fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
   return top;
+}
+
+/** Имя в одну строку не мельче этого, иначе в две; в двух строках — от TWO до LEAST точек, дальше многоточие. */
+const ONE = 16, TWO = 16, LEAST = 11;
+/** Имя героя под своё место. @param {HTMLElement} right @param {number} room сколько места, в точках */
+function fitName(right, room) {
+  const n = /** @type {HTMLElement} */ (right.querySelector('.ch-name'));
+  n.classList.remove('is-two', 'is-cut');
+  n.style.width = '';
+  right.style.removeProperty('--who-fit');
+  const full = parseFloat(getComputedStyle(n).fontSize);
+  const put = (/** @type {number} */ px) => right.style.setProperty('--who-fit', String(Math.floor(px / full * 1000) / 1000));
+  if (n.scrollWidth <= room) return;
+  const px = full * room / n.scrollWidth;
+  if (px >= ONE) { put(px); return; }
+  n.classList.add('is-two');
+  n.style.width = `${room}px`;
+  for (let p = TWO; p >= LEAST; p -= .5) {
+    put(p);
+    if (n.scrollWidth <= room + 1 && n.scrollHeight <= p * 2.2 + 2) return;
+  }
+  right.style.setProperty('--who-fit', String(LEAST / full));
+  n.classList.add('is-cut');
 }
 
 /**
@@ -131,7 +154,7 @@ export function heroTop(ctx, o = {}) {
   let hint = null;
   if (s.hp.cur <= 0) {
     hint = el('span', 'hp-hint');
-    hint.append(deathPips(s.death), ' спасбросок от смерти');
+    hint.append(deathPips(s.death), ` ${ZERO_HINT[zeroState(s)]}`);
   }
   return wardHeart(ctx, sheetTop(ctx, {
     pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
@@ -176,6 +199,15 @@ function hpPlate(hp) {
   return b;
 }
 
+/**
+ * Что с героем на нуле хитов. Спрашивают здесь все: шапка, окно «Хиты» и «Бой» (раньше шапка и окно смотрели только на
+ * число хитов и звали погибшего бросать спасбросок).
+ * @param {any} s лист @returns {'dead' | 'stable' | 'awake' | 'dying' | ''} '' — хиты есть
+ */
+export const zeroState = (s) => (s.death?.dead ? 'dead' : (s.hp?.cur ?? 1) > 0 ? '' : s.death?.stable ? 'stable' : s.flags?.zeroAwake ? 'awake' : 'dying');
+/** Слова под полосой хитов. @type {Record<string, string>} */
+const ZERO_HINT = { dead: 'герой погиб', stable: 'вы стабильны', awake: 'спасбросок от смерти', dying: 'спасбросок от смерти' };
+
 /** Ромбы спасбросков от смерти: три успеха, три провала. @param {{ok:number, fail:number}} d */
 export function deathPips(d) {
   const p = el('span', 'ft-death');
@@ -202,7 +234,7 @@ function topHelp(ctx) {
       say(box, 'Шапка одинаковая на каждой вкладке.');
       say(box, 'Сердце с полосой — ваши хиты. Нажмите на сердце или на полосу, чтобы записать урон, лечение или временные хиты. Лист сам проверит концентрацию и спасброски от смерти.');
       say(box, `Щит на углу портрета — класс доспеха ${ctx.sheet.ac}. Нажмите, чтобы узнать, из чего он сложен и что у вас может его поднять: заклинания, укрытие, щит, умения.`);
-      say(box, 'Шестерёнка на левом верхнем углу открывает настройки. Там три двери: ваш герой (имя, портрет, сохранение, другой телефон), кубики и вид листа. Внизу выход в начальное меню.');
+      say(box, 'Шестерёнка на левом верхнем углу открывает настройки. Там ваш герой (имя, портрет, сохранение, другой телефон), оформление (щит, сердце, цвета, буквы), кубики и вид листа. Внизу выход в начальное меню.');
       say(box, 'Стрелка «↶» на левом нижнем углу одним нажатием возвращает последний шаг. Выпавшее на кубиках не отменяется: кубик честный.');
       say(box, `Имя и уровень открывают «Путь героя»: раса, класс и что дал каждый уровень (сейчас ${ctx.sheet.lvl}, бонус мастерства ${signed(ctx.sheet.pb)}). Золотой плюс рядом с уровнем на «Персонаже» берёт следующий.`);
     },

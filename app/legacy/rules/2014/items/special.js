@@ -62,7 +62,7 @@ const strike = (id, n, die, t, max, o = {}) => {
     const cond = [o.melee === false ? '' : 'atk:melee', o.weapon ? 'atk:weapon' : '', o.any ? '' : `with:${id}`].filter(Boolean).join(' & ');
     for (let c = 1; c <= max; c++) {
         const word = max === 1 ? n : `${n}: ${c} ${c === 1 ? 'заряд' : c < 5 ? 'заряда' : 'зарядов'}`;
-        put(id, { id: aid(id), n: word, cost: 'free', when: 'my-hit', ...(cond ? { if: cond } : {}), pay: [{ charges: c }], dmg: [{ d: `${Number(k) * c}d${d}`, t }], ...(o.note ? { note: o.note } : {}) }, o.when);
+        put(id, { id: aid(id), n: word, cost: 'free', when: 'my-hit', ...(cond ? { if: cond } : {}), pay: [{ charges: c }], ...(max > 1 ? { hitOne: id } : {}), dmg: [{ d: `${Number(k) * c}d${d}`, t }], ...(o.note ? { note: o.note } : {}) }, o.when);
     }
 };
 strike('staff-of-power', 'Удар силы', '1d6', 'force', 1);

@@ -185,7 +185,7 @@ export function createDrawer(host) {
     const drop = (p) => {
         ro === null || ro === void 0 ? void 0 : ro.unobserve(p.sec);
         const sec = p.sec;
-        const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open;
+        const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open && getComputedStyle(sec).visibility !== 'hidden';
         if (!seen) {
             sec.remove();
             return;

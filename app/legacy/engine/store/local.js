@@ -5,6 +5,8 @@ export const KEY = {
     prev: (id) => 'app-hero-prev:' + id,
     list: 'app-heroes',
     grow: (id) => 'app-grow:' + id,
+    use: (id) => 'app-use:' + id,
+    kept: (id) => 'app-kept:' + id,
 };
 function parse(s) {
     if (s == null)
@@ -17,6 +19,70 @@ function parse(s) {
         return null;
     }
 }
+function pack(rec) {
+    var _a, _b;
+    const own = (_b = (_a = rec.hero) === null || _a === void 0 ? void 0 : _a.who) === null || _b === void 0 ? void 0 : _b.portrait;
+    const pics = [];
+    const past = rec.past.map((h) => {
+        var _a;
+        const p = (_a = h === null || h === void 0 ? void 0 : h.who) === null || _a === void 0 ? void 0 : _a.portrait;
+        if (typeof p !== 'string' || !p)
+            return h;
+        let same = p === own ? 0 : pics.indexOf(p) + 1;
+        if (!same && p !== own)
+            same = pics.push(p);
+        return { ...h, who: { ...h.who, portrait: { same } } };
+    });
+    return { ...rec, past, ...(pics.length ? { pics } : {}) };
+}
+function unpack(rec) {
+    var _a;
+    if (!Array.isArray(rec.past))
+        return [];
+    const pics = [(_a = rec.hero.who) === null || _a === void 0 ? void 0 : _a.portrait, ...(Array.isArray(rec.pics) ? rec.pics : [])];
+    return rec.past.map((h) => {
+        var _a, _b;
+        const same = (_b = (_a = h === null || h === void 0 ? void 0 : h.who) === null || _a === void 0 ? void 0 : _a.portrait) === null || _b === void 0 ? void 0 : _b.same;
+        if (same === undefined)
+            return h;
+        const { portrait, ...who } = h.who;
+        return { ...h, who: typeof pics[same] === 'string' ? { ...who, portrait: pics[same] } : who };
+    });
+}
+const slim = (rec) => {
+    const { pics, ...r } = rec;
+    return JSON.stringify({ ...r, past: [], ...(rec.nums ? { nums: [] } : {}) });
+};
+function trySet(kv, k, v) {
+    try {
+        kv.setItem(k, v);
+        return true;
+    }
+    catch (_a) {
+        return false;
+    }
+}
+export function putRoom(kv, k, v, id = '') {
+    var _a;
+    if (trySet(kv, k, v))
+        return true;
+    const others = listLocal(kv).map((x) => x.id).filter((x) => x !== id).reverse();
+    for (const x of others) {
+        const rec = parse(safeGet(kv, KEY.hero(x)));
+        if (((_a = rec === null || rec === void 0 ? void 0 : rec.past) === null || _a === void 0 ? void 0 : _a.length) && trySet(kv, KEY.hero(x), slim(rec)) && trySet(kv, k, v))
+            return true;
+    }
+    for (const x of others) {
+        if (safeGet(kv, KEY.prev(x)) == null || !parse(safeGet(kv, KEY.hero(x))))
+            continue;
+        kv.removeItem(KEY.prev(x));
+        if (trySet(kv, k, v))
+            return true;
+    }
+    return false;
+}
+export const isKept = (kv, id) => safeGet(kv, KEY.kept(id)) != null;
+export const setKept = (kv, id) => void trySet(kv, KEY.kept(id), '1');
 export function readLocal(kv, id) {
     const main = parse(safeGet(kv, KEY.hero(id)));
     const rec = main || parse(safeGet(kv, KEY.prev(id)));
@@ -24,7 +90,7 @@ export function readLocal(kv, id) {
         return null;
     return {
         hero: rec.hero,
-        past: Array.isArray(rec.past) ? rec.past : [],
+        past: unpack(rec),
         rev: Number.isInteger(rec.rev) ? rec.rev : 0,
         dirty: main ? !!rec.dirty : true,
         at: Number(rec.at) || 0,
@@ -43,34 +109,19 @@ function safeGet(kv, k) {
     }
 }
 export function writeLocal(kv, id, rec) {
-    const old = safeGet(kv, KEY.hero(id));
-    if (old && parse(old)) {
-        try {
-            kv.setItem(KEY.prev(id), old);
-        }
-        catch (_a) {
-            try {
-                kv.removeItem(KEY.prev(id));
-            }
-            catch (_b) { }
-        }
-    }
-    try {
-        kv.setItem(KEY.hero(id), JSON.stringify(rec));
-        listTouch(kv, id, rec.hero, rec.at);
+    const was = parse(safeGet(kv, KEY.hero(id)));
+    if (was && !trySet(kv, KEY.prev(id), slim(was)))
+        kv.removeItem(KEY.prev(id));
+    const put = (text) => putRoom(kv, KEY.hero(id), text, id) && listTouch(kv, id, rec.hero, rec.at);
+    if (put(JSON.stringify(pack(rec))))
         return { ok: true };
-    }
-    catch (_c) {
-        try {
-            kv.removeItem(KEY.prev(id));
-            kv.setItem(KEY.hero(id), JSON.stringify({ ...rec, past: [], ...(rec.nums ? { nums: [] } : {}) }));
-            listTouch(kv, id, rec.hero, rec.at);
-            return { ok: true, trimmed: true };
-        }
-        catch (_d) {
-            return { ok: false };
-        }
-    }
+    if (was)
+        kv.removeItem(KEY.prev(id));
+    if (put(slim(rec)))
+        return { ok: true, trimmed: true };
+    if (!listLocal(kv).some((x) => x.id === id))
+        kv.removeItem(KEY.hero(id));
+    return { ok: false };
 }
 export function listLocal(kv) {
     try {
@@ -82,7 +133,7 @@ export function listLocal(kv) {
     }
 }
 export function removeLocal(kv, id) {
-    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id)]) {
+    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.kept(id)]) {
         try {
             kv.removeItem(k);
         }
@@ -96,10 +147,7 @@ export function removeLocal(kv, id) {
 function listTouch(kv, id, hero, at) {
     var _a;
     const name = String(((_a = hero === null || hero === void 0 ? void 0 : hero.who) === null || _a === void 0 ? void 0 : _a.name) || '');
-    const list = listLocal(kv).filter((x) => x.id !== id);
+    const all = listLocal(kv), list = all.filter((x) => x.id !== id);
     list.unshift({ id, name, at });
-    try {
-        kv.setItem(KEY.list, JSON.stringify(list));
-    }
-    catch (_b) { }
+    return putRoom(kv, KEY.list, JSON.stringify(list), id) || list.length === all.length;
 }
