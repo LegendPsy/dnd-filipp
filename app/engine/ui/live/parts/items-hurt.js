@@ -40,7 +40,7 @@ export const saved = {
       const S = stage(app, { end: () => h.put(1) }), pad = document.createElement('canvas');
       pad.className = 'r2-fx'; S.layer.prepend(pad);
       const F = fxStage(S.layer, () => pad, () => null), g = S.g, k = clamp(S.w / 402, 1, 1.35); F.run(() => false); S.back(() => F.clear());
-      const bar = S.at(h.bar), body = S.at(h.b), f = S.at(h.fill), T = TONES[type] || TONES.steel, aim = { x: bar.x, y: bar.t + bar.h * .3 }, A = Math.atan2(.8, .62), C = Math.cos(A), N = Math.sin(A), far = Math.min(aim.x / C, aim.y / N) + 70 * k;
+      const bar = S.at(h.bar), body = S.at(h.b), f = S.at(h.fill), T = TONES[type] || TONES.steel, aim = { x: bar.x, y: bar.t + bar.h * .3 }, A = Math.atan2(aim.y, aim.x), C = Math.cos(A), N = Math.sin(A), far = Math.hypot(aim.x, aim.y) + 60 * k; // из самого угла листа
       const G = plateGuard(thing, STAY)(S, { body, bar, el: h.b }), H = Math.max(30 * k, bar.h + 18 * k), n = Math.max(3, Math.round(bar.w / 46)); let hit = false, prev = far; /** @type {any[]} */ let list = [];
       S.run((t, dt) => {
         G.step(g, t, HIT);
@@ -53,7 +53,7 @@ export const saved = {
           hit = true; shove(S, { x: aim.x, y: bar.t }, { push: 9, far: 170 * k, ms: 320, skip: (e) => e === h.b });
           S.move(h.b, [{ transform: 'none' }, { transform: `translateY(${4 * k}px)`, offset: .16 }, { transform: `translateY(${-1.5 * k}px)`, offset: .5 }, { transform: 'none' }], { duration: 360, easing: 'ease-out' });
           for (let i = 18; i--;) F.puff(T.m, aim.x + rnd(-.3, .3) * bar.w, aim.y - H * .3, rnd(-230, 230), rnd(-90, 10), 6 * k, rnd(15, 28) * k, rnd(.3, .55), { a: .8 }); for (let i = 34; i--;) F.spark(aim.x + rnd(-20, 20), aim.y - H * .3, rnd(-320, 320), rnd(-330, -20), T.spark, { life: rnd(.2, .55) });
-          if (last) { h.put(1); const m = Math.max(3, Math.round(f.w / 26)); list = Array.from({ length: m }, (_, i) => { const w = f.w / m; return { pts: [[-w / 2 + rnd(-3, 3), -f.h / 2], [w / 2, -f.h / 2 + rnd(0, 3)], [w / 2 + rnd(-4, 2), f.h / 2], [-w / 2, f.h / 2 - rnd(0, 3)]], x: f.l + w * (i + .5), y: f.t + f.h / 2, vx: rnd(-60, 90), vy: rnd(-260, -80), a: 0, w: rnd(-5, 5), c: getComputedStyle(h.b).getPropertyValue('--fx-hp-hi').trim() || '#c94f4a' }; }); }
+          if (last) { h.put(1); const m = Math.max(3, Math.round(f.w / 26)); list = Array.from({ length: m }, (_, i) => { const w = f.w / m; return { pts: [[-w / 2 + rnd(-3, 3), -f.h / 2], [w / 2, -f.h / 2 + rnd(0, 3)], [w / 2 + rnd(-4, 2), f.h / 2], [-w / 2, f.h / 2 - rnd(0, 3)]], x: f.l + w * (i + .5), y: f.t + f.h / 2, vx: rnd(-60, 90), vy: rnd(-260, -80), a: 0, w: rnd(-5, 5), c: '#cf4a42' }; }); }
         }
         if (list.length) fallChips(g, list, dt, 1 - part(s, 460, 760));
         if (s >= 0 && s < STAY) { // растёкся по швам между пластинами и ушёл в них

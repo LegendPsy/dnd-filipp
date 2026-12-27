@@ -2,18 +2,20 @@
 // Кому какой рисунок: ROLL_OF внизу, раздаёт learnKin (../item-kin.js).
 //
 // СЦЕНАРИИ
-//  бросили, склянка — влетает из-за края листа вместе с кубиками, кувыркаясь, и лопается там, где они ударили. Лужа ползёт из-под кубиков
-//    неровными языками, вещество в ней работает (огонь горит, кислота парит), потом она мелеет и впитывается.
+//  бросили, склянка — влетает из-за края листа вслед за кубиками, кувыркаясь, и лопается о них. Лужа расходится из-под
+//    кубиков, вокруг неё капли, вещество в ней работает (огонь горит, кислота парит), потом она мелеет и впитывается.
 //  бросили, бомба — падает рядом с кубиками, подпрыгивает, фитиль догорает. Пауза. Взрыв: кубики подбрасывает, лист вздрагивает, дым
 //    расходится и редеет.
-//  бросили, оружие — щит, топор или молот влетает вращаясь, бьёт в кубики и от удара уходит дугой обратно, откуда прилетел.
+//  бросили, оружие — щит, топор или молот влетает вращаясь, бьёт в улёгшиеся кубики, взмывает, зависает на миг и дугой уходит
+//    обратно, откуда прилетел.
 //  выпили — кубик падает в налитое зелье: круги, качка. Три глотка: зелье каждый раз убывает в кубик, и он теплеет.
-//  лечит — льняная лента прилетает из-за края, обходит кубик, ещё виток, затягивается; сквозь неё проступает тепло; лента ложится и тает.
+//  лечит — через лист катится скатка бинта, проходит под кубиками (каждый подпрыгивает), за ней ложится льняное полотно и натягивается.
+//    Сквозь него проступает тепло, кубики теплеют, и полотно соскальзывает за край.
 //  вмешалась в бросок — по листу к лежащему кубику катится тяжёлая бусина из вещества вещи, бьёт его в бок и сама уходит в него: кубик
 //    вздрогнул, налился её цветом и остыл.
 
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
-import { carry, eta, mid } from '../../roll-fx/forms.js';
+import { carry, mid } from '../../roll-fx/forms.js';
 import { strikeOf } from '../../roll-fx/change.js';
 import { bead, bombshell, vial } from './items-things.js';
 import { at, ink, poly, TAU, wash } from './spells5a-draw.js';
@@ -24,6 +26,8 @@ import { at, ink, poly, TAU, wash } from './spells5a-draw.js';
 /** @typedef {import('./items-tone.js').Tone} Tone */
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
+/** Полотно натянулось: короткая дрожь. @param {number} s @param {number} T */
+const jolt2 = (s, T) => (s < T ? 0 : Math.exp(-(s - T) / 110) * Math.cos((s - T) / 26));
 const lies = (/** @type {Seen} */ d) => d.die.state === 'rest' || d.die.state === 'done';
 const kick = (/** @type {Fx} */ S, /** @type {Seen} */ d, /** @type {any} */ o) => { if (d.die.state === 'rest') S.tray?.bump?.(d.die, o); };
 const fade = (/** @type {string} */ rgb, /** @type {number} */ a) => `rgba(${rgb}, ${a.toFixed(3)})`;
@@ -35,17 +39,30 @@ const warm = (S, d, T, q) => { if (lies(d)) S.tray?.skin?.(d.die, q > .01 ? { a:
 const nest = (c) => { const l = c.dice.map((d) => { const e = c.S.tray?.lie?.(d.die); return { ...d, x: e?.x ?? d.x, y: e?.y ?? d.y }; }), m = mid(l); let far = 0; for (const d of l) far = Math.max(far, Math.hypot(d.x - m.x, d.y - m.y)); return { ...m, R: far + m.r }; };
 /** Плавный замкнутый край через середины отрезков. @param {G} g @param {P[]} p */
 function smooth(g, p) { g.beginPath(); const n = p.length; g.moveTo((p[n - 1][0] + p[0][0]) / 2, (p[n - 1][1] + p[0][1]) / 2); for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); } g.closePath(); }
-/** Лужа: толща, край и блик сверху слева. @param {G} g @param {number} x @param {number} y @param {P[]} p @param {Tone} T @param {number} a */
+/** Край лужи: плавный, ни одного зубца. @param {number} seed @param {number} a */
+const shore = (seed, a) => 1 + .1 * Math.sin(a * 2 + seed) + .07 * Math.sin(a * 3 + seed * 2.3) + .045 * Math.sin(a * 5 - seed * 1.7);
+/** Низ листа под кубиками занят итогом: лужа туда не заходит. @param {number} a @param {number} d */
+const low = (a, d) => Math.sin(a) * d * (Math.sin(a) > 0 ? .6 : .9);
+/** Лужа: в середине тонкая, к краю толще; блик сверху слева, капли вокруг. @param {G} g @param {number} x @param {number} y @param {P[]} p @param {Tone} T @param {number} a */
 function puddle(g, x, y, p, T, a) {
   const pts = /** @type {P[]} */ (p.map(([u, v]) => [x + u, y + v])), R = Math.max(...p.map(([u, v]) => Math.hypot(u, v)));
-  g.save(); g.globalAlpha = a; smooth(g, pts); const l = g.createRadialGradient(x - R * .25, y - R * .3, R * .1, x, y, R * 1.05); l.addColorStop(0, T.lite); l.addColorStop(.35, T.mid); l.addColorStop(1, T.deep); g.fillStyle = l; g.fill();
-  g.clip(); g.lineJoin = 'round'; g.strokeStyle = 'rgba(12, 8, 20, .34)'; g.lineWidth = 7; g.translate(-2, -3); smooth(g, pts); g.stroke(); g.translate(5, 7); g.strokeStyle = 'rgba(255, 255, 255, .5)'; g.lineWidth = 3; smooth(g, pts); g.stroke(); g.restore();
+  g.save(); g.globalAlpha = a; smooth(g, pts); const l = g.createRadialGradient(x, y, R * .15, x, y, R * 1.02); l.addColorStop(0, `${T.mid}66`); l.addColorStop(.6, `${T.mid}a6`); l.addColorStop(.88, `${T.mid}e6`); l.addColorStop(1, T.deep); g.fillStyle = l; g.fill();
+  g.clip(); g.lineJoin = 'round'; g.translate(2.5, 4); g.strokeStyle = `${T.lite}d9`; g.lineWidth = 2.6; smooth(g, pts); g.stroke(); g.translate(-5, -8); g.strokeStyle = 'rgba(12, 8, 20, .3)'; g.lineWidth = 5; smooth(g, pts); g.stroke(); g.restore();
+  g.save(); g.globalAlpha = a * .7; g.strokeStyle = T.lite; g.lineCap = 'round'; g.lineWidth = Math.max(1.5, R * .05); g.beginPath(); g.ellipse(x, y, R * .76, R * .62, 0, Math.PI * 1.08, Math.PI * 1.36); g.stroke(); g.beginPath(); g.ellipse(x, y, R * .76, R * .62, 0, Math.PI * 1.42, Math.PI * 1.46); g.stroke(); g.restore();
 }
-/** Предмет летит из-за левого верхнего края туда, где ударят кубики: u от 0 до 1. @param {Cast} c @param {(g: G, x: number, y: number, u: number, t: number) => void} draw @param {() => P | null} [to] */
-function fling(c, draw, to) {
-  const { S } = c, from = /** @type {P} */ ([-70, Math.max(-60, S.h * .08 - 80)]);
-  S.run((t) => { if (c.first) return false; const e = eta(c), u = e ? clamp(t / Math.max(1, t + e.ms)) : t > 3000 ? 2 : 1; if (u > 1) return false; const p = to?.() || e || mid(c.dice), [x, y] = Array.isArray(p) ? p : [p.x, p.y]; draw(S.hi, mix(from[0], x, u), mix(from[1], y, u) - Math.sin(Math.PI * u) * 60, u, t); return undefined; });
+/** Сколько ещё до того, как улягутся все кубики горсти; не летят и не лежат — null. @param {Cast} c */
+const rest = (c) => { let ms = 0; for (const d of c.dice) { const e = c.S.tray?.lie?.(d.die); if (!e) return null; ms = Math.max(ms, e.ms); } return ms; };
+/** Предмет прилетает из-за края вслед за кубиками и бьёт, когда они улеглись: spot — куда. @param {Cast} c @param {(g: G, x: number, y: number, u: number, t: number) => void} draw @param {() => P} spot @param {(x: number, y: number) => void} hit */
+function chase(c, draw, spot, hit) {
+  const { S } = c; let T0 = -1, T1 = -1;
+  S.run((t) => {
+    if (T1 < 0) { const ms = rest(c); if (ms === null) return t > 4000 ? false : undefined; T1 = t + ms + 120; T0 = Math.max(t, T1 - 620); }
+    if (t < T0) return undefined; const u = part(t, T0, T1), [x, y] = spot(); if (u >= 1) { hit(x, y); return false; }
+    const q = inn(u, 1.15); draw(S.hi, mix(-70, x, u), mix(Math.min(-60, y - 330), y, q) - Math.sin(Math.PI * u) * 40, u, t); return undefined;
+  });
 }
+/** Все кубики улеглись. @param {Cast} c @param {(n: ReturnType<typeof nest>) => void} f */
+const settled = (c, f) => c.S.run((t) => { const ms = rest(c); if (ms === null || ms > 90) return t > 5000 ? false : undefined; f(nest(c)); return false; });
 /** Оружие в полёте: диск щита, топор или молот. Середина в нуле. @param {G} g @param {string} shape @param {number} s @param {Tone} T */
 function arm(g, shape, s, T) {
   const steel = wash(g, -s, -s, s, s, ['#ffffff', '#b9c5d4', '#5c6779']);
@@ -54,26 +71,36 @@ function arm(g, shape, s, T) {
   if (shape === 'hammer') { g.beginPath(); g.roundRect(-s * .62, -s * 1.12, s * 1.24, s * .62, s * .1); ink(g, steel, 2); g.fillStyle = T.mid; for (const m of [-1, 1]) g.fillRect(m * s * .42 - s * .05, -s * 1.06, s * .1, s * .5); return; }
   for (const m of [-1, 1]) { g.save(); g.scale(m, 1); g.beginPath(); g.moveTo(s * .06, -s * .86); g.quadraticCurveTo(s * .4, -s * .86, s * .66, -s * 1.16); g.quadraticCurveTo(s * .98, -s * .6, s * .66, -s * .04); g.quadraticCurveTo(s * .4, -s * .36, s * .06, -s * .36); g.closePath(); ink(g, steel, 1.8); g.restore(); }
 }
-/** Лента: полотно вдоль точек, со швом. @param {G} g @param {P[]} p @param {number} w @param {string[]} col */
-function band(g, p, w, col) { if (p.length < 2) return; g.lineJoin = 'round'; g.lineCap = 'butt'; for (const [k, c] of /** @type {[number, string][]} */ ([[w + 3, '#2a221c'], [w, col[1]], [w * .55, col[0]]])) { g.strokeStyle = c; g.lineWidth = k; poly(g, p); g.stroke(); } }
+/** Льняной бинт на листе от x0 до x1: полотно, кромки, стежок посередине и мягкие заломы. @param {G} g @param {number} x0 @param {number} x1 @param {number} y @param {number} h @param {(x: number) => number} sag */
+function linen(g, x0, x1, y, h, sag) {
+  if (x1 - x0 < 2) return; const n = Math.max(2, Math.ceil((x1 - x0) / 12)), xs = Array.from({ length: n + 1 }, (_, i) => mix(x0, x1, i / n)), edge = (/** @type {number} */ m) => xs.map((x) => /** @type {P} */ ([x, y + m * h / 2 + sag(x)]));
+  poly(g, [...edge(-1), ...edge(1).reverse()], true); ink(g, wash(g, 0, y - h / 2, 0, y + h / 2, ['#fbf4e4', '#e6d9bd', '#b7a582']), 1.8); g.save(); g.clip();
+  for (let x = Math.floor(x0 / 23) * 23; x < x1; x += 23) { const k = Math.sin(x * 1.7) * 6; g.fillStyle = 'rgba(92, 74, 48, .13)'; poly(g, [[x, y - h], [x + 6, y - h], [x + 6 + k, y + h], [x + k, y + h]], true); g.fill(); }
+  g.strokeStyle = 'rgba(120, 96, 62, .5)'; g.lineWidth = 1.3; g.setLineDash([5, 4]); for (const m of [-.74, .74]) { poly(g, edge(m)); g.stroke(); } g.setLineDash([]); g.restore();
+}
+/** Скатка бинта с торца: витки видно. @param {G} g @param {number} r @param {number} a @param {number} h */
+function rollOf(g, r, a, h) {
+  g.beginPath(); g.roundRect(-r, -h / 2, r * 2, h, r * .55); ink(g, wash(g, -r, 0, r, 0, ['#d8c8a6', '#fdf7ea', '#cdbb97', '#8f7d5d']), 1.8);
+  g.strokeStyle = 'rgba(120, 96, 62, .55)'; g.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const x = Math.cos(a + i * TAU / 4) * r; if (Math.sin(a + i * TAU / 4) < 0) continue; g.beginPath(); g.moveTo(x, -h / 2 + 2); g.lineTo(x, h / 2 - 2); g.stroke(); }
+}
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
   'items-flask'(c) {
-    const { S } = c, T = /** @type {Tone} */ (c.p.tone), LAST = 2500; carry(c, { trail: .25, hit: .45 }); let end = -1, x = 0, y = 0, R = 60;
-    const lobes = Array.from({ length: 16 }, (_, i) => ({ a: i / 16 * TAU + rnd(-.1, .1), l: rnd(.72, 1.02) * (i % 4 === 1 ? 1.28 : 1), T: rnd(0, 160) }));
-    fling(c, (g, X, Y, u, t) => { S.light(g, X, Y, 52, .28, T.rgb); at(g, X, Y, u * 8.6, 1, 1, () => vial(g, 24, T, Math.sin(t / 50))); if (Math.random() < .35) S.spark(X, Y, rnd(-30, 10), rnd(-20, 40), T.spark, { life: rnd(.15, .3) }); });
-    c.on.push((f) => {
-      end = S.now; const n = nest(c); x = n.x; y = n.y; R = Math.min(n.R + 34, S.w * .3); S.hop(f.x, f.y, 1.1); S.tray?.thud?.(.7);
-      for (let i = 20; i--;) { const a = rnd(0, TAU), v = rnd(70, 330); S.shard(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, rnd(2.5, 6.5), ['rgba(240, 249, 255, .95)', 'rgba(150, 188, 212, .85)', '#ffffff'], { vz: rnd(150, 420), life: rnd(.6, 1.1) }); }
-      for (let i = 34; i--;) { const a = rnd(0, TAU), v = rnd(60, 340); S.dot('d', f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, { c: [T.lite, T.mid], r: rnd(1.4, 5), vz: rnd(120, 420), life: rnd(.5, 1) }); }
+    const { S } = c, T = /** @type {Tone} */ (c.p.tone), LAST = 2600, seed = rnd(0, 9); carry(c, { trail: 0, hit: .2 }); let end = -1, x = 0, y = 0, R = 60;
+    const spray = Array.from({ length: 9 }, (_, i) => ({ a: i / 9 * TAU + rnd(-.3, .3), d: rnd(1.18, 1.62), r: rnd(3, 8), T: rnd(60, 200) }));
+    chase(c, (g, X, Y, u, t) => { S.light(g, X, Y, 52, .28, T.rgb); at(g, X, Y, u * 8.6, 1, 1, () => vial(g, 24, T, Math.sin(t / 50))); if (Math.random() < .35) S.spark(X, Y, rnd(-30, 10), rnd(-20, 40), T.spark, { life: rnd(.15, .3) }); }, () => { const n = nest(c); return [n.x, n.y]; }, (X, Y) => {
+      end = S.now; x = X; y = Y; R = Math.min(nest(c).R + 20, S.w * .25); S.hop(x, y, 1.1); S.tray?.thud?.(.8); for (const d of c.dice) kick(S, d, { h: 12, turn: rnd(-.16, .16), dx: 0 });
+      for (let i = 22; i--;) { const a = rnd(0, TAU), v = rnd(70, 330); S.shard(x, y, Math.cos(a) * v, Math.sin(a) * v, rnd(2.5, 6.5), ['rgba(240, 249, 255, .95)', 'rgba(150, 188, 212, .85)', '#ffffff'], { vz: rnd(150, 420), life: rnd(.7, 1.2) }); }
+      for (let i = 34; i--;) { const a = rnd(0, TAU), v = rnd(60, 340); S.dot('d', x, y, Math.cos(a) * v, Math.sin(a) * v, { c: [T.lite, T.mid], r: rnd(1.4, 5), vz: rnd(120, 420), life: rnd(.5, 1) }); }
     });
     S.run((t, dt) => {
-      if (end < 0) return t > 3500 ? false : undefined; const s = S.now - end; if (s > LAST) return false;
-      const dry = both(part(s, 1500, LAST)), pts = lobes.map((l) => { const q = out(part(s, l.T * .3, 420 + l.T * 2), 2), d = R * l.l * q * (1 - dry * .45) + Math.sin(s / 170 + l.a * 3) * 1.6 * (1 - dry); return /** @type {P} */ ([Math.cos(l.a) * d, Math.sin(l.a) * d * .82]); });
-      S.light(S.lo, x, y, R * 1.9, .3 * (1 - dry), T.rgb); puddle(S.lo, x, y, pts, T, .92 * (1 - dry));
-      const work = (1 - dry) * Math.min(1, s / 260); for (let i = Math.floor((T.id === 'fire' ? 46 : 20) * work * dt + Math.random()); i--;) { const a = rnd(0, TAU), d = R * Math.sqrt(Math.random()) * .9; S.puff(T.m, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, rnd(-12, 12), rnd(-90, -34), 7, rnd(15, 30), rnd(.45, .85), { a: .55, lo: d < R * .55 }); }
-      if (Math.random() < 14 * work * dt) S.dot('d', x + rnd(-.7, .7) * R, y + rnd(-.5, .5) * R, rnd(-16, 16), rnd(-10, 10), { c: [T.lite, T.mid], r: rnd(1.5, 3), vz: rnd(90, 190), life: rnd(.35, .6) });
+      if (end < 0) return t > 5000 ? false : undefined; const s = S.now - end; if (s > LAST) return false; const g = S.lo;
+      const dry = both(part(s, 1600, LAST)), q = out(part(s, 0, 380), 2.2), r = R * q * (1 - .4 * dry), pts = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, d = r * (shore(seed, a) + .012 * Math.sin(s / 150 + a * 4)); return /** @type {P} */ ([Math.cos(a) * d, low(a, d)]); });
+      S.light(g, x, y, R * 1.9, .26 * (1 - dry), T.rgb); puddle(g, x, y, pts, T, 1 - dry);
+      for (const b of spray) { const k = out(part(s, b.T, b.T + 160)) * (1 - both(part(s, 1300 + b.T, 1900 + b.T))); if (k <= .02) continue; const X = x + Math.cos(b.a) * R * b.d, Y = y + low(b.a, R * b.d); g.beginPath(); g.ellipse(X, Y, b.r * k, b.r * k * .82, 0, 0, TAU); g.fillStyle = T.mid; g.fill(); g.beginPath(); g.arc(X - b.r * .3 * k, Y - b.r * .3 * k, b.r * .26 * k, 0, TAU); g.fillStyle = T.lite; g.fill(); }
+      const work = (1 - dry) * Math.min(1, s / 260); for (let i = Math.floor((T.id === 'fire' ? 46 : 18) * work * dt + Math.random()); i--;) { const a = rnd(0, TAU), d = r * Math.sqrt(Math.random()) * .9; S.puff(T.m, x + Math.cos(a) * d, y + Math.sin(a) * d * .8, rnd(-12, 12), rnd(-90, -34), 7, rnd(15, 30), rnd(.45, .85), { a: .55, lo: d < R * .55 }); }
+      if (Math.random() < 14 * work * dt) S.dot('d', x + rnd(-.7, .7) * r, y + rnd(-.5, .5) * r, rnd(-16, 16), rnd(-10, 10), { c: [T.lite, T.mid], r: rnd(1.5, 3), vz: rnd(90, 190), life: rnd(.35, .6) });
       return undefined;
     });
   },
@@ -82,10 +109,9 @@ export const FORMS = {
     const { S } = c, T = /** @type {Tone} */ (c.p.tone), FUSE = 760, LAST = 2500; carry(c, { trail: 0, hit: .25 }); let end = -1, x = 0, y = 0, R = 50, boom = false, hops = 0;
     const spot = () => { const n = nest(c); return /** @type {P} */ ([Math.max(34, n.x - n.R - 26), n.y + n.r * .5]); };
     const fuse = (/** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ a, /** @type {number} */ dt, /** @type {number} */ k) => { const fx = X + Math.cos(a) * 13 + Math.sin(a) * 34, fy = Y + Math.sin(a) * 13 - Math.cos(a) * 34; S.light(S.hi, fx, fy, 26 * k, .85, '255, 226, 150'); for (let i = Math.floor(70 * dt * k + Math.random()); i--;) S.spark(fx, fy, rnd(-90, 90), rnd(-150, 20), 'gold', { life: rnd(.15, .35) }); };
-    fling(c, (g, X, Y, u) => { const a = u * 7.4 - 7.4; at(g, X, Y, a, 1, 1, () => bombshell(g, 25, T)); fuse(X, Y, a, .016, 1); }, spot);
-    c.on.push(() => { end = S.now; const n = nest(c); [x, y] = spot(); R = n.R; S.hop(x, y, .8); S.tray?.thud?.(.5); });
+    chase(c, (g, X, Y, u) => { const a = u * 7.4 - 7.4; at(g, X, Y, a, 1, 1, () => bombshell(g, 25, T)); fuse(X, Y, a, .016, 1); }, spot, (X, Y) => { end = S.now; x = X; y = Y; R = nest(c).R; S.hop(x, y, .8); S.tray?.thud?.(.6); });
     S.run((t, dt) => {
-      if (end < 0) return t > 3500 ? false : undefined; const s = S.now - end; if (s > LAST) return false; const g = S.hi;
+      if (end < 0) return t > 5000 ? false : undefined; const s = S.now - end; if (s > LAST) return false; const g = S.hi;
       if (s < FUSE) {
         // тяжёлая: два коротких подскока, перекатилась и замерла, фитиль дотлевает
         const h = s < 200 ? Math.sin(s / 200 * Math.PI) * 22 : s < 320 ? Math.sin((s - 200) / 120 * Math.PI) * 7 : 0, a = .3 * out(part(s, 0, 420)), sw = 1 + .1 * inn(part(s, FUSE - 200, FUSE), 2);
@@ -101,37 +127,36 @@ export const FORMS = {
       }
       const b = s - FUSE; S.light(S.lo, x, y, 210, .75 * Math.exp(-b / 190), T.rgb);
       // воздух: светлый вал катится по листу от взрыва, за ним пыль
-      const q = out(part(b, 0, 460), 1.8), a = 1 - part(b, 120, 460); if (a > 0) { S.lo.strokeStyle = fade('255, 250, 236', .75 * a); S.lo.lineWidth = 12 * a + 1; S.lo.beginPath(); S.lo.ellipse(x, y, 24 + 210 * q, (24 + 210 * q) * .84, 0, 0, TAU); S.lo.stroke(); }
+      const q = out(part(b, 0, 460), 1.8), a = 1 - part(b, 120, 460); if (a > 0) { S.lo.strokeStyle = fade('255, 244, 224', .4 * a); S.lo.lineWidth = 20 * a + 2; S.lo.beginPath(); S.lo.ellipse(x, y, 24 + 210 * q, (24 + 210 * q) * .84, 0, 0, TAU); S.lo.stroke(); }
       for (let i = Math.floor(26 * dt * (1 - part(b, 0, 900)) + Math.random()); i--;) S.puff('dust', x + rnd(-1, 1) * (40 + R * .5), y + rnd(-.8, .8) * 44, rnd(-24, 24), rnd(-46, -14), 14, rnd(28, 50), rnd(.6, 1.05), { a: .42 });
       return undefined;
     });
   },
 
   'items-hurl'(c) {
-    const { S } = c, T = /** @type {Tone} */ (c.p.tone), s = c.p.shape === 'disc' ? 32 : 36, LAST = 980; carry(c, { trail: .2, hit: 1 }); let end = -1, x = 0, y = 0;
+    const { S } = c, T = /** @type {Tone} */ (c.p.tone), s = c.p.shape === 'disc' ? 32 : 36, LAST = 1500; carry(c, { trail: 0, hit: .3 }); let end = -1, x = 0, y = 0;
     const show = (/** @type {G} */ g, /** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ a, /** @type {number} */ m) => { for (const [k, al] of [[.5, .16], [.25, .3], [0, 1]]) at(g, X, Y, a - m * k, 1, 1, () => { g.globalAlpha = al; arm(g, c.p.shape, s, T); }); g.globalAlpha = 1; };
-    fling(c, (g, X, Y, u, t) => { S.light(g, X, Y, 60, .2, T.rgb); show(g, X, Y, t * .02, 1); });
-    c.on.push((f) => { end = S.now; x = f.x; y = f.y; S.hop(x, y, 1.3); S.tray?.thud?.(1); S.when(130, () => { for (const d of c.dice) kick(S, d, { h: 16, turn: .16, dx: 6 }); }); for (let i = 30; i--;) { const a = rnd(-.9, 1.7), v = rnd(90, 460); S.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? 'steel' : T.spark, { life: rnd(.2, .55) }); } });
+    chase(c, (g, X, Y, u, t) => { S.light(g, X, Y, 60, .2, T.rgb); show(g, X, Y, t * .017, 1); }, () => { const n = nest(c); return [n.x - n.r * .7, n.y - n.r * .5]; }, (X, Y) => { end = S.now; x = X; y = Y; S.hop(x, y, 1.3); S.tray?.thud?.(1); for (const d of c.dice) kick(S, d, { h: 22, turn: .24, dx: 8 }); for (let i = 30; i--;) { const a = rnd(-.9, 1.7), v = rnd(90, 460); S.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? 'steel' : T.spark, { life: rnd(.2, .55) }); } });
     S.run((t) => {
-      if (end < 0) return t > 3500 ? false : undefined; const z = S.now - end, u = part(z, 70, LAST); if (u >= 1) return false;
+      if (end < 0) return t > 5000 ? false : undefined; const z = S.now - end, u = part(z, 60, LAST); if (u >= 1) return false;
       // отскочил вверх, завис на миг в верхней точке и ушёл назад за тот же край
-      const q = u < .45 ? .45 * out(u / .45, 1.6) : .45 + .55 * inn((u - .45) / .55, 1.7), X = (1 - q) ** 2 * x + 2 * q * (1 - q) * (x + 90) + q * q * -90, Y = (1 - q) ** 2 * y + 2 * q * (1 - q) * (y - 330) + q * q * (y - 210);
-      show(S.hi, X, Y, -z * .017, -1); return undefined;
+      const q = u < .45 ? .45 * out(u / .45, 1.6) : .45 + .55 * inn((u - .45) / .55, 1.7), X = (1 - q) ** 2 * x + 2 * q * (1 - q) * (x + 210) + q * q * -90, Y = (1 - q) ** 2 * y + 2 * q * (1 - q) * (y - 130) + q * q * (y - 120);
+      show(S.hi, X, Y, -z * .013, -1); return undefined;
     });
   },
 
   'items-drink'(c) {
-    const { S } = c, T = /** @type {Tone} */ (c.p.tone), SIP = [820, 1180, 1540], LAST = 2300; carry(c, { trail: .5, hit: .4 }); let end = -1, x = 0, y = 0, R = 60, sip = 0;
-    c.on.push((f) => { end = S.now; const n = nest(c); x = n.x; y = n.y; R = Math.min(n.R + 26, S.w * .28); S.hop(f.x, f.y, .8); for (let i = 30; i--;) { const a = rnd(0, TAU), v = rnd(60, 260); S.dot('d', f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, { c: [T.lite, T.mid], r: rnd(1.4, 4.6), vz: rnd(160, 470), life: rnd(.5, 1) }); } });
+    const { S } = c, T = /** @type {Tone} */ (c.p.tone), SIP = [820, 1180, 1540], LAST = 2300, seed = rnd(0, 9); carry(c, { trail: .5, hit: .3 }); let end = -1, x = 0, y = 0, R = 60, sip = 0;
+    settled(c, (n) => { end = S.now; x = n.x; y = n.y; R = Math.min(n.R + 20, S.w * .25); S.hop(x, y, .8); for (let i = 30; i--;) { const a = rnd(0, TAU), v = rnd(60, 260); S.dot('d', x, y, Math.cos(a) * v, Math.sin(a) * v, { c: [T.lite, T.mid], r: rnd(1.4, 4.6), vz: rnd(160, 470), life: rnd(.5, 1) }); } });
     S.run((t, dt) => {
-      if (end < 0) return t > 3500 ? false : undefined; const s = S.now - end; if (s > LAST) { for (const d of c.dice) warm(S, d, T, 0); return false; } const g = S.lo;
+      if (end < 0) return t > 5000 ? false : undefined; const s = S.now - end; if (s > LAST) { for (const d of c.dice) warm(S, d, T, 0); return false; } const g = S.lo;
       let full = out(part(s, 0, 340), 2); for (const [i, b] of SIP.entries()) full -= [.26, .3, .44][i] * both(part(s, b, b + 260));
       const r = R * Math.max(0, full), sw = Math.sin(s / 95) * 5 * Math.exp(-s / 700) + SIP.reduce((a, b) => a + (s > b ? Math.sin((s - b) / 48) * 3.4 * Math.exp(-(s - b) / 150) : 0), 0);
       if (r > 3) {
-        const pts = Array.from({ length: 22 }, (_, i) => { const a = i / 22 * TAU; return /** @type {P} */ ([Math.cos(a) * (r + Math.sin(a * 3 + s / 210) * 2.4 + Math.cos(a) * sw), Math.sin(a) * (r + Math.sin(a * 2 - s / 260) * 2.4 - Math.cos(a) * sw) * .86]); });
+        const pts = Array.from({ length: 36 }, (_, i) => { const a = i / 36 * TAU, z = r * (1 + (shore(seed, a) - 1) * .6); return /** @type {P} */ ([Math.cos(a) * (z + Math.sin(a * 3 + s / 210) * 1.6 + Math.cos(a) * sw), low(a, z + Math.sin(a * 2 - s / 260) * 1.6 - Math.cos(a) * sw)]); });
         S.light(g, x, y, r * 1.7, .3, T.rgb); puddle(g, x, y, pts, T, .95);
         // круги от упавшего кубика и пузырьки
-        for (const k of [0, 170, 340]) { const u = part(s, 40 + k, 760 + k), q = mix(R * .3, r * .95, out(u)); if (u <= 0 || u >= 1 || q > r) continue; g.strokeStyle = fade('255, 255, 255', .55 * (1 - u)); g.lineWidth = 2.4 * (1 - u) + .6; g.beginPath(); g.ellipse(x, y, q, q * .86, 0, 0, TAU); g.stroke(); }
+        for (const k of [0, 170, 340]) { const u = part(s, 40 + k, 760 + k), q = mix(R * .3, r * .95, out(u)); if (u <= 0 || u >= 1 || q > r) continue; g.strokeStyle = fade('255, 255, 255', .55 * (1 - u)); g.lineWidth = 2.4 * (1 - u) + .6; g.beginPath(); g.ellipse(x, y, q, q * .88, 0, Math.PI, TAU); g.ellipse(x, y, q, q * .58, 0, 0, Math.PI); g.stroke(); }
         if (Math.random() < 20 * dt) S.dot('d', x + rnd(-.6, .6) * r, y + rnd(-.5, .5) * r, 0, 0, { c: [T.lite, T.mid], r: rnd(1.4, 3), vz: rnd(60, 130), life: rnd(.25, .45), lo: true });
       }
       while (sip < 3 && s >= SIP[sip]) { sip++; for (const d of c.dice) kick(S, d, { h: 5 + sip * 3, turn: .05, dx: 0 }); for (let i = 16; i--;) { const a = rnd(0, TAU), p = S.spark(x + Math.cos(a) * r, y + Math.sin(a) * r * .86, 0, 0, T.spark, { life: .45, fall: 0, len: .03 }); p.to = { x, y, k: 80 }; } }
@@ -141,24 +166,22 @@ export const FORMS = {
   },
 
   'items-mend'(c) {
-    const { S } = c, T = /** @type {Tone} */ (c.p.tone), COME = 260, WRAP = 1180, TIE = 1360, OFF = 1980, LAST = 2550; carry(c, { trail: .15, hit: .25 }); let end = -1, tied = false; const seed = c.dice.map(() => rnd(-.3, .3));
-    c.on.push(() => { end = S.now; });
+    const { S } = c, T = /** @type {Tone} */ (c.p.tone), COME = 380, OVER = 1180, WARM = 1280, PULL = 2050, LAST = 2650; carry(c, { trail: .15, hit: .2 }); let end = -1, y = 0, h = 60;
+    const past = new Set();
+    settled(c, () => { end = S.now; });
     S.run((t, dt) => {
-      if (end < 0) return t > 3500 ? false : undefined; const s = S.now - end; if (s > LAST) { for (const d of c.dice) warm(S, d, T, 0); return false; }
-      c.dice.forEach((d, i) => {
-        // путь ленты: из-за левого верхнего края, дугой к кубику и два витка вокруг него; второй виток шире, ложится поверх края первого
-        const tight = inn(part(s, WRAP, TIE), 1.6), loose = both(part(s, OFF, LAST)), w = clamp(d.r * .42, 8, 13), a0 = -2.5 + seed[i], IN = .42, N = 74, head = both(part(s, COME - 200, WRAP)), tail = .94 * both(part(s, COME + 420, WRAP + 80)) * IN;
-        const spot = (/** @type {number} */ u) => {
-          if (u < IN) { const q = u / IN, R = d.r * 1.8, x1 = d.x + Math.cos(a0) * R, y1 = d.y + Math.sin(a0) * R; return /** @type {P} */ ([mix(-50 - i * 20, x1, q) + Math.sin(q * 6 + s / 160) * 7 * (1 - q), mix(d.y - 250, y1, q) + Math.sin(q * Math.PI) * 46 + Math.cos(q * 7 + s / 140) * 6 * (1 - q)]); }
-          const q = (u - IN) / (1 - IN), a = a0 + q * TAU * 1.9, R = d.r * (mix(1.8, 1.5, part(q, 0, .3)) - .22 * tight + .2 * part(q, .45, 1) + .5 * loose) + 2 * Math.sin(a * 3 + s / 110) * (1 - tight); return /** @type {P} */ ([d.x + Math.cos(a) * R, d.y + Math.sin(a) * R * .93]);
-        };
-        const lo = tail, hi = head, pts = /** @type {P[]} */ ([]); for (let j = 0; j <= N; j++) { const u = j / N; if (u >= lo && u <= hi) pts.push(spot(u)); } if (hi > lo) pts.push(spot(hi));
-        const g = S.hi, glow = part(s, TIE, TIE + 260) * (1 - loose); if (glow > 0) S.light(S.lo, d.x, d.y, d.r * 3.4, .5 * glow, T.rgb);
-        g.save(); g.globalAlpha = 1 - loose; band(g, pts, w * (1 - .3 * loose), ['#f7efdc', '#d3c4a4']);
-        if (glow > 0) { g.globalAlpha = .5 * glow; g.strokeStyle = T.mid; g.lineWidth = w * .5; g.lineJoin = 'round'; poly(g, pts); g.stroke(); } g.restore();
-        warm(S, d, T, .8 * glow); if (loose > 0 && Math.random() < 40 * dt) { const a = rnd(0, TAU); S.spark(d.x + Math.cos(a) * d.r * 1.6, d.y + Math.sin(a) * d.r * 1.5, rnd(-20, 20), rnd(-60, -20), T.spark, { life: rnd(.3, .6), fall: -30 }); }
-      });
-      if (!tied && s >= TIE - 20) { tied = true; S.tray?.thud?.(.35); for (const d of c.dice) { kick(S, d, { h: 9, turn: .09, dx: 0 }); S.hop(d.x, d.y, .5); for (let i = 14; i--;) { const a = rnd(0, TAU); S.puff('dust', d.x + Math.cos(a) * d.r * 1.4, d.y + Math.sin(a) * d.r * 1.3, Math.cos(a) * rnd(20, 90), Math.sin(a) * rnd(20, 90), 4, rnd(9, 16), rnd(.3, .55), { a: .4, lo: true }); } } }
+      if (end < 0) return t > 5000 ? false : undefined; const s = S.now - end; if (s > LAST) { for (const d of c.dice) warm(S, d, T, 0); return false; } if (s < COME) return undefined;
+      const m = mid(c.dice), g = S.lo; if (!y || s < COME + 90) { y = m.y; h = m.r * 2.5; }
+      // скатка катится через весь лист, за ней ложится полотно; натянулось, а потом скатка сдёргивает его за край
+      const r = 13, pull = inn(part(s, PULL, LAST), 1.7), head = mix(-r * 2, S.w + r * 3, both(part(s, COME, OVER))), tail = mix(-10, S.w + 30, pull), tight = jolt2(s, OVER), heat = both(part(s, WARM, WARM + 330)) * (1 - both(part(s, PULL - 60, PULL + 320)));
+      linen(g, tail, Math.min(head, S.w + 20), y, h * (1 + .05 * tight), (x) => Math.sin(x / 38 + s / 170) * 2.6 * (1 - part(s, OVER - 120, OVER)) + Math.sin(x / 21) * tight * 3);
+      if (head < S.w + r * 2) { g.fillStyle = 'rgba(16, 10, 24, .28)'; g.beginPath(); g.ellipse(head + 5, y + 5, r * 1.2, h * .56, 0, 0, TAU); g.fill(); at(g, head, y, 0, 1, 1, () => rollOf(g, r, head / r, h + 5)); }
+      for (const d of c.dice) {
+        if (!past.has(d) && head > d.x - d.r * .4) { past.add(d); kick(S, d, { h: 17, turn: .08, dx: 3 }); S.hop(d.x, d.y, .4); for (let i = 5; i--;) S.puff('dust', d.x + rnd(-14, 14), y + rnd(-.4, .4) * h, rnd(10, 70), rnd(-30, 6), 4, rnd(9, 15), rnd(.3, .5), { a: .4, lo: true }); }
+        // тепло проступает сквозь полотно под каждым кубиком
+        if (heat > 0) { const l = g.createRadialGradient(d.x, d.y, 0, d.x, d.y, d.r * 2.7); l.addColorStop(0, fade(T.rgb, .95 * heat)); l.addColorStop(.45, fade(T.rgb, .5 * heat)); l.addColorStop(1, fade(T.rgb, 0)); g.save(); g.beginPath(); g.rect(tail, y - h / 2, S.w, h); g.clip(); g.fillStyle = l; g.fillRect(d.x - d.r * 3, y - h, d.r * 6, h * 2); g.restore(); }
+        warm(S, d, T, .85 * heat); if (heat > .3 && Math.random() < 16 * dt) S.spark(d.x + rnd(-1, 1) * d.r * 1.4, d.y + rnd(-.6, .6) * d.r, rnd(-14, 14), rnd(-70, -30), T.spark, { life: rnd(.4, .8), fall: -40 });
+      }
       return undefined;
     });
   },
