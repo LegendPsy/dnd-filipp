@@ -71,12 +71,12 @@ export const HOLDS = { 'minor-alchemy': schools.minorAlchemy, 'adjust-density': 
 
 /** @type {Record<string, [import('../ways.js').Way, number]>} */
 export const WAYS = {
-  'illusory-self': [schools.illusorySelf, 1360], 'illusory-reality': [schools.illusoryReality, 1870],
-  'grim-harvest': [schools.grimHarvest, 1250], 'command-undead': [schools.commandUndead, 1730],
-  'transmuters-stone': [schools.transmutersStone, 1550], 'mm-transmuters-stone': [schools.transmutersStone, 1550], 'master-transmuter': [schools.greatChange, 1810], 'master-transmuter-panacea': [schools.panacea, 1570], 'master-transmuter-life': [schools.lifeBack, 1770], 'master-transmuter-youth': [schools.youthBack, 2030],
-  'arcane-deflection': [orders.deflection, 1250], bladesong: [orders.bladesong, 1730],
-  'wizardly-quill': [orders.wizardlyQuill, 1790], 'awakened-ritual': [orders.awakenedRitual, 1510], 'manifest-mind': [orders.manifestMind, 1870], 'manifest-mind-cast': [orders.mindCast, 1300], 'mm-manifest-mind-cast': [orders.mindCast, 1300], 'master-scrivener': [orders.masterScrivener, 1930],
-  'chronal-shift': [dunamis.otherRoll, 1650], 'momentary-stasis': [dunamis.stasis, 1800], 'arcane-abeyance': [dunamis.abeyance, 1770], 'convergent-future': [dunamis.convergent, 1970],
+  'illusory-self': [schools.illusorySelf, 2810], 'illusory-reality': [schools.illusoryReality, 3280],
+  'grim-harvest': [schools.grimHarvest, 2530], 'command-undead': [schools.commandUndead, 3360],
+  'transmuters-stone': [schools.transmutersStone, 2590], 'mm-transmuters-stone': [schools.transmutersStone, 2590], 'master-transmuter': [schools.greatChange, 3040], 'master-transmuter-panacea': [schools.panacea, 2910], 'master-transmuter-life': [schools.lifeBack, 3110], 'master-transmuter-youth': [schools.youthBack, 3260],
+  'arcane-deflection': [orders.deflection, 2190], bladesong: [orders.bladesong, 2960],
+  'wizardly-quill': [orders.wizardlyQuill, 3060], 'awakened-ritual': [orders.awakenedRitual, 2770], 'manifest-mind': [orders.manifestMind, 3360], 'manifest-mind-cast': [orders.mindCast, 2160], 'mm-manifest-mind-cast': [orders.mindCast, 2160], 'master-scrivener': [orders.masterScrivener, 3210],
+  'chronal-shift': [dunamis.otherRoll, 2960], 'momentary-stasis': [dunamis.stasis, 3030], 'arcane-abeyance': [dunamis.abeyance, 2990], 'convergent-future': [dunamis.convergent, 3260],
 };
 /** Реакция из окна «Меня ранили». @type {Record<string, any>} */
 export const GUARDS = { 'song-of-defense': orders.songGuard };

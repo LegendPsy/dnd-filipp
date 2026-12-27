@@ -4,7 +4,8 @@ import { foe, round } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { sword } from './cantrips-draw.js';
 import { mace } from './fighter-draw.js';
-import { cards, dust, go, hump, on, rest, roomy, tone } from './spells3a-kit.js';
+import { cards, dust, hump, on, rest, roomy } from './spells3a-kit.js';
+import { go, slow, tone } from './wizard-pace.js';
 import { fan, lift, thump } from './fighter-kit.js';
 import { aged, at, carved, DARK, dreamCask, dropper, ear, flat, hash, husk, ink, line, mold, realCask, RUBY, shaft, poly, sickle, span, stone, TAU, tether, TINT } from './wizard-draw.js';
 
@@ -23,7 +24,7 @@ export const away = (x, y, a, L) => Math.min(Math.sin(a) > .05 ? y / Math.sin(a)
 // ── ИЛЛЮЗИЯ ──
 
 /** @type {Way} */
-export const illusorySelf = timed((w) => {
+export const illusorySelf = timed(slow('illusorySelf', (w) => {
   const { F, hi: g, me, k } = w, p = foe(w, 118), b = lift(w, me), HIT = 270, OUT1 = 420, PEEK = span([600, 740]), LOOK = 930, HOME = 1190, W = me.w, H = me.h, dir = Math.sign(p.x - me.x) || 1, L = Math.min(140 * k, 190), cut = once(), fell = once(), home = once();
   // разрез наискось: верхняя половина и нижняя, в долях плитки
   const UP = /** @type {P[]} */ ([[-.5, -.5], [.5, -.5], [.5, .3], [.12, .06], [-.16, -.1], [-.5, -.24]]), LOW = /** @type {P[]} */ ([[-.5, .5], [.5, .5], [.5, .3], [.12, .06], [-.16, -.1], [-.5, -.24]]);
@@ -44,10 +45,10 @@ export const illusorySelf = timed((w) => {
     cut(t >= HIT, () => { for (let i = 34; i--;) { const u = rnd(-.5, .5); F.shard(me.x + u * W, me.y + u * H * .54, rnd(-70, 190), rnd(-210, 30), rnd(2, 5) * k, ['#e3c190', '#9b6b3d', '']); } for (let i = 12; i--;) F.puff('dust', me.x + rnd(-.5, .5) * W, me.y, rnd(-60, 90), rnd(-70, 0), 4 * k, rnd(9, 17) * k, rnd(.3, .5), { a: .6 }); });
     fell(t >= 700, () => dust(w, me.x, me.t + H, W * .6, 16)); home(t >= HOME, () => { b.down(.8); thump(w, me, 7); });
   } };
-});
+}));
 
 /** @type {Way} */
-export const illusoryReality = timed((w) => {
+export const illusoryReality = timed(slow('illusoryReality', (w) => {
   const { S, F, hi: g, me, k, view: v } = w, high = me.t - v.t > 66 * k, s = Math.min(88 * k, high ? me.t - v.t : 96 * k), base = high ? me.t + 5 : me.t + me.h - 2, DRAW = 220, P1 = span([250, 520]), FILL = span([560, 900]), DROP = 990, P2 = span([1080, 1240]), SINK = span([1430, 1660]), hit = once(), knock = once(), rip = once(), a = .62, C = Math.cos(a), N = Math.sin(a), cy = base - s * .55, far = away(me.x, cy, a, 20);
   const lift1 = (/** @type {number} */ t) => 13 * k * (1 - inn(part(t, FILL[1], DROP), 2)) + 2 * Math.sin(t / 130) * (t < FILL[0] ? 1 : 0);
   const rock = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r) => at(g, x, y, r, 1, 1, () => { g.beginPath(); for (let i = 0; i < 7; i++) { const z = i / 7 * TAU; g.lineTo(Math.cos(z) * 7.5 * k * (.8 + .35 * hash(i)), Math.sin(z) * 7.5 * k * (.8 + .35 * hash(i + 9))); } g.closePath(); ink(g, '#a7a096', 1.8); g.beginPath(); g.arc(-2 * k, -2.5 * k, 2.6 * k, 0, TAU); g.fillStyle = '#d8d2c6'; g.fill(); });
@@ -64,12 +65,12 @@ export const illusoryReality = timed((w) => {
     hit(t >= DROP, () => { thump(w, me, 13); dust(w, me.x, base, s * .5, 18); }); knock(t >= P2[1], () => { shove(S, { x: me.x, y: cy }, { push: 5, far: 90, list: rest(w) }); for (let i = 14; i--;) F.shard(me.x - s * .4, cy - 6, rnd(-240, -20), rnd(-190, 40), rnd(2, 4.4) * k, ['#e0a963', '#8d5528', '']); });
     if (sunk > 0 && sunk < 1 && often(.8)) F.puff('dust', me.x + rnd(-.4, .4) * s, base, rnd(-70, 70), rnd(-30, 0), 4 * k, rnd(9, 15) * k, .35, { a: .6 });
   } };
-});
+}));
 
 // ── НЕКРОМАНТИЯ ──
 
 /** @type {Way} */
-export const grimHarvest = timed((w) => {
+export const grimHarvest = timed(slow('grimHarvest', (w) => {
   const { S, F, hi: g, me, k } = w, p = roomy(w, 34 * k, 135), GROW = 260, OUT = span([120, 430]), CUT = span([430, 590]), BACK = span([590, 860]), END = 1180, dir = Math.sign(p.x - me.x) || 1, r = 30 * k, H = 44 * k, n = 9, y0 = p.t + 5, cut = once(), home = once();
   const ears = Array.from({ length: n }, (_, i) => { const u = (i + .5) / n, x = p.l + p.w * (.07 + .86 * u); return { x, z: H * (.78 + .3 * hash(i + 2)), lean: (hash(i + 30) - .5) * .7, T: mix(...CUT, dir > 0 ? u : 1 - u) }; });
   // серп летит, вертясь: вышел из нажатой, прошёл по корню всего ряда, вернулся со снопом
@@ -88,10 +89,10 @@ export const grimHarvest = timed((w) => {
     home(t >= BACK[1], () => { press(S, me.el, .6); thump(w, me, 7, p); for (let i = 46; i--;) { const [X, Y, nx, ny] = round(me, rnd(0, 1), 26 * k); F.dot('s', X + nx * rnd(0, 26), Y + ny * rnd(0, 26), -nx * 190, -ny * 150, { ramp: [[.4, '#f1ffc9'], [1, '#a6dc5e']], r: rnd(1.1, 2.4), life: rnd(.2, .34), len: .03, drag: .4 }); } });
     const lit = t < BACK[1] ? 0 : 1 - part(t, BACK[1] + 60, END); if (lit > 0) { g.beginPath(); g.roundRect(me.l, me.t, me.w, me.h, 9); g.strokeStyle = `rgba(214, 255, 150, ${lit})`; g.lineWidth = 3.4 * k; g.stroke(); }
   } };
-});
+}));
 
 /** @type {Way} */
-export const commandUndead = timed((w) => {
+export const commandUndead = timed(slow('commandUndead', (w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 150), b = lift(w, p), D = Math.hypot(me.x - p.x, me.y - p.y) || 1, X = (me.x - p.x) / D, Y = (me.y - p.y) / D, room = Math.max(12, Math.min(58 * k, D - Math.abs(X) * me.w * .8 - Math.abs(Y) * me.h - 6)), dir = Math.sign(X) || 1, STEP = [210, 400, 590], GRIP = 720, TURN = span([800, 960]), BOW = span([1010, 1300]), HOME = span([1330, 1640]), got = once(), end = once(), steps = STEP.map(() => once());
   const walk = (/** @type {number} */ t) => { let d = 0, h = 0, r = 0; STEP.forEach((T, i) => { d += out(part(t, T - 130, T), 2) / 3; h += hump(t, T - 130, T); r += (i % 2 ? -1 : 1) * 7 * hump(t, T - 150, T + 110); }); return { d, h, r }; };
   /** Шатается к нам, замер, вытянулся, поклонился, строевым шагом ушёл назад. @param {number} t */ const pose = (t) => { const { d, h, r } = walk(t), stiff = both(part(t, GRIP, GRIP + 70)), bow = hump(t, ...BOW), q = part(t, ...HOME), z = d * room * (1 - both(q)), hop = q > 0 && q < 1 ? Math.abs(Math.sin(q * Math.PI * 3)) * 5 : 0; return { x: X * z + (t > GRIP ? 0 : Math.sin(t / 23) * .8), y: Y * z - h * 7 * k - hop + bow * 9 * k, r: (r + 6 * dir * (1 - part(t, 0, 90) * 0) * part(t, 60, 200)) * (1 - stiff) + 9 * ring(t, GRIP, 60, 15) * dir + dir * 13 * bow, sx: 1 - .02 * stiff * (1 - q), sy: 1 + .05 * stiff * (1 - part(t, BOW[0], BOW[0] + 60)) - .12 * bow }; };
@@ -108,12 +109,12 @@ export const commandUndead = timed((w) => {
     got(t >= GRIP, () => { for (const m of [-1, 1]) { const [x, y] = knot(m); for (let i = 12; i--;) F.spark(x, y, rnd(-170, 170), rnd(-170, 80), 'leaf', { life: rnd(.2, .45) }); } });
     end(t >= HOME[1], () => { b.down(.3); });
   } };
-});
+}));
 
 // ── ПРЕОБРАЗОВАНИЕ ──
 
 /** Удержание: плитка трижды становится другим веществом. @type {import('../holds/world.js').Scene} */
-export const minorAlchemy = timed((w) => {
+export const minorAlchemy = timed(slow('minorAlchemy', (w) => {
   const { S, F, hi: g, me, k } = w, b = lift(w, me), KIND = /** @type {const} */ (['wood', 'stone', 'silver']), DRIP = [330, 760, 1190], FALL = 90, END = 1640, L = 64 * k, B = 7.5 * k, tip = me.t - 13 * k, TOP = -20, COL = ['#d99a55', '#b9b4aa', '#eef4ff'], hits = DRIP.map(() => once()), home = once();
   /** @type {Record<string, HTMLCanvasElement>} */ const made = {}; const tex = (/** @type {'wood' | 'stone' | 'silver'} */ id) => (b.img ? (made[id] ||= carved(b.img.own, me.w, me.h, id)) : null);
   const X = (/** @type {number} */ t) => me.x + me.w * mix(-.26, .26, clamp((t - DRIP[0]) / (DRIP[2] - DRIP[0])) ** 1) * 1;
@@ -135,10 +136,10 @@ export const minorAlchemy = timed((w) => {
     DRIP.forEach((T, i) => { if (t >= T && t < T + FALL) { const y = mix(Math.max(tip, 8), me.y, inn(part(t, T, T + FALL), 1.6)), r = 4 * k; g.beginPath(); g.moveTo(X(T), y - r * 2.4); g.quadraticCurveTo(X(T) + r * 1.5, y + r * .5, X(T), y + r); g.quadraticCurveTo(X(T) - r * 1.5, y + r * .5, X(T), y - r * 2.4); ink(g, COL[i], 1.5); }
       hits[i](t >= T + FALL + (i === 1 ? 170 : 0), () => { const x = X(T); if (i === 0) for (let j = 16; j--;) F.shard(x, me.y, rnd(-190, 190), rnd(-230, 0), rnd(2, 4.6) * k, ['#d99a55', '#7a4520', '']); if (i === 1) { thump(w, me, 16); dust(w, me.x, me.t + me.h, me.w * .55, 20); } if (i === 2) { for (let j = 30; j--;) { const [a, c, nx, ny] = round(me, rnd(0, 1), 1); F.spark(a, c, nx * rnd(60, 260), ny * rnd(60, 260), 'snd', { life: rnd(.2, .5), fall: 0 }); } shove(S, me, { push: 5, far: 170, list: rest(w) }); } }); });
   } };
-});
+}));
 
 /** Новое свойство камня. @type {Way} */
-export const transmutersStone = timed((w) => {
+export const transmutersStone = timed(slow('transmutersStone', (w) => {
   const { S, F, hi: g, lo, me, k, view: v } = w, kind = String(w.opts?.withWay || w.opts?.way || 'dark'), c = TINT[kind] || TINT.dark, r = 19 * k, ROLL = span([40, 300]), CRACK = 430, DO = 620, END = 1260, SINK = span([END, END + 220]), open = once(), hit = once(), done = once(), RGB = { dark: '150, 226, 255', acid: '183, 226, 60', cold: '166, 216, 255', fire: '255, 154, 50', elec: '143, 184, 255', snd: '214, 224, 236' }[kind] || '255, 230, 190', a = .8, C = Math.cos(a), N = Math.sin(a), far = away(me.x, me.y, a, 60 * k), el = !['dark', 'speed', 'con'].includes(kind), HIT = DO + 190;
   const place = (/** @type {number} */ t) => { if (t < ROLL[1]) { const q = out(part(t, ...ROLL), 1.7); return { x: me.l + me.w * mix(-.02, .5, q), y: me.y, a: (1 - q) * -7 }; } if (kind === 'speed' && t > DO - 60 && t < END - 40) { const q = part(t, DO - 60, END - 40), z = both(q) * 3, [x, y] = round(me, z % 1, 4 * k), m = Math.min(1, Math.sin(q * Math.PI) * 4); return { x: mix(me.x, x, m), y: mix(me.y, y, m), a: q * 60 }; } return { x: me.x + (el ? C * 5 * ring(t, HIT, 80, 18) : 0), y: me.y + (el ? N * 4 * ring(t, HIT, 80, 18) : 0), a: 0 }; };
   return { ms: SINK[1] + 60, begin() { press(S, me.el, .3); if (kind === 'dark') for (const p of cards(w)) tone(w, p, DO - 80, END, 'brightness(.34) saturate(.5)', .2, .8); go(w, me, DO - 80, SINK[1] + 60, (t) => { if (kind === 'speed') { const q = part(t, DO - 60, END - 40); return { x: Math.cos(both(q) * 3 * TAU) * 3 * Math.sin(q * Math.PI), y: Math.sin(both(q) * 3 * TAU) * 3 * Math.sin(q * Math.PI) }; } return { x: C * 7 * ring(t, HIT, 90, 26), y: N * (kind === 'con' ? 9 : 5) * ring(t, HIT, 90, 26) + 4 * ring(t, SINK[1], 60, 20) }; }, 60); }, step(t) {
@@ -155,13 +156,13 @@ export const transmutersStone = timed((w) => {
     hit((el || kind === 'con') && t >= HIT, () => { thump(w, me, kind === 'con' ? 12 : 8); if (kind === 'con') fan(w, me.x, me.y - r, -Math.PI / 2, 1.3, 26, 420); });
     done(t >= SINK[1], () => { for (let i = 16; i--;) { const [X, Y, nx, ny] = round(me, rnd(0, 1), 1); F.dot('s', X, Y, nx * rnd(40, 190), ny * rnd(40, 190), { ramp: [[.4, '#ffffff'], [1, c[1]]], r: rnd(.9, 2), life: rnd(.2, .4), len: .03 }); } });
   } };
-});
+}));
 
 /** Камень над плиткой раскололся в красную пыль. @param {World} w @param {number} x @param {number} y @param {number} n */
 const burst = ({ F, k }, x, y, n) => { for (let i = n; i--;) { const b = rnd(0, TAU), z = rnd(40, 260); F.shard(x, y, Math.cos(b) * z, Math.sin(b) * z - 60, rnd(2, 5) * k, [RUBY[1], RUBY[2], RUBY[0]]); F.dot('s', x, y, Math.cos(b) * z * .8, Math.sin(b) * z * .8, { ramp: [[.3, '#ffffff'], [1, RUBY[1]]], r: rnd(1, 2.4), life: rnd(.25, .5), len: .03 }); } };
 
 /** Большое превращение: форма, литьё, золото. @type {Way} */
-export const greatChange = timed((w) => {
+export const greatChange = timed(slow('greatChange', (w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 125), b = lift(w, p), r = 14 * k, FLY = span([40, 330]), SHUT = 520, OPEN = 1150, COOL = span([1420, 1740]), END = 1800, top = p.t - 16 * k, broke = once(), shut = once(), open = once(), home = once(); /** @type {HTMLCanvasElement | null} */ let gold = null; const reach1 = Math.max(p.w * .5 + 40, 120 * k);
   return { ms: END, begin() { press(S, me.el, .6); if (p.el !== me.el) go(w, me, 0, FLY[1], (t) => ({ y: 4 * ring(t, 20, 70, 22) }), 16); b.up(); }, step(t) {
     const sh = t > SHUT && t < OPEN ? Math.sin(t / 11) * 2.2 * k * hump(t, SHUT, OPEN) : 0, q = { x: sh, y: 5 * ring(t, SHUT, 80, 24) + 5 * ring(t, OPEN + 60, 90, 26), r: sh * .3 }, cool = both(part(t, ...COOL));
@@ -175,12 +176,12 @@ export const greatChange = timed((w) => {
     shut(t >= SHUT, () => { thump(w, p, 14, me); dust(w, p.x, p.t + p.h + 12, p.w * .5, 16); }); open(t >= OPEN, () => { thump(w, p, 9, me); for (let i = 34; i--;) { const m = i % 2 ? 1 : -1; F.shard(p.x + m * rnd(20, 60) * k, p.y + rnd(-.6, .6) * p.h, m * rnd(40, 260), rnd(-190, 40), rnd(3, 7) * k, ['#c58e6c', '#7a4634', '']); } for (let i = 24; i--;) { const [X, Y, nx, ny] = round(p, rnd(0, 1), 1); F.spark(X, Y, nx * rnd(60, 280), ny * rnd(60, 280), 'gold', {}); } });
     home(t >= COOL[1] + 20, () => b.down(.4));
   } };
-});
+}));
 /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} r @param {number} a @param {number} [lit] */
 const stoneAt = (g, x, y, r, a, lit = 0) => at(g, x, y, 0, 1, 1, () => stone(g, r, a, RUBY, lit));
 
 /** Панацея: камень растворился, рубиновое лекарство вытеснило всю дрянь. @type {Way} */
-export const panacea = timed((w) => {
+export const panacea = timed(slow('panacea', (w) => {
   const { S, F, hi: g, me, k } = w, p = w.opts?.self === false ? foe(w, 120) : me, r = 14 * k, PLOP = 300, FILL = span([360, 960]), GOLD = 1040, SOAK = span([1160, 1480]), END = 1560, sideA = p.el === me.el ? 0 : 1, plop = once(), full = once(), X0 = p.l, Y0 = p.t, W = p.w, H = p.h, y0 = Math.max(12, p.t - 60 * k), thorn = Array.from({ length: 9 }, (_, i) => ({ q: (i + hash(i)) / 9, T: mix(420, 900, hash(i + 5)) }));
   const lvl = (/** @type {number} */ t) => both(part(t, ...FILL)), wave = (/** @type {number} */ x, /** @type {number} */ t) => Math.sin(x * .07 + t / 70) * 3 * k * (1 - part(t, FILL[1] - 100, FILL[1])) + Math.sin(x * .13 - t / 50) * 1.4 * k;
   return { ms: END, begin() { press(S, me.el, .3); go(w, p, 0, END, (t) => ({ x: Math.sin(t / 34) * 1.6 * hump(t, FILL[0], FILL[1]), y: 7 * ring(t, PLOP, 80, 26) - 7 * hump(t, FILL[1], GOLD + 150), sx: 1 + .03 * hump(t, FILL[1], GOLD + 160), sy: 1 - .08 * Math.max(0, ring(t, PLOP, 70, 26)) + .1 * hump(t, FILL[1], GOLD + 160) }), 70); }, step(t) {
@@ -199,10 +200,10 @@ export const panacea = timed((w) => {
     plop(t >= PLOP, () => { thump(w, p, 8, me); for (let i = 26; i--;) { const m = i % 2 ? 1 : -1; F.shard(p.x + m * rnd(2, 12) * k, p.y, m * rnd(20, 150), rnd(-330, -90), rnd(2, 5) * k, [RUBY[1], RUBY[2], RUBY[0]]); } });
     full(t >= GOLD, () => { thump(w, p, 7, me); for (let i = 50; i--;) { const [x, y, nx, ny] = round(p, rnd(0, 1), 1); F.spark(x, y, nx * rnd(60, 300), ny * rnd(60, 260) - 40, i % 3 ? 'gold' : 'heal', { life: rnd(.3, .65), fall: -50 }); } });
   } };
-});
+}));
 
 /** Возвращение жизни: ушедшую вытягивают нитью из глубины. @type {Way} */
-export const lifeBack = timed((w) => {
+export const lifeBack = timed(slow('lifeBack', (w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 130), b = lift(w, p), r = 15 * k, UP = 150, LINE = span([260, 470]), PULL = [[540, 760], [830, 1040], [1110, 1290]], LAND = 1430, END = 1760, dir = Math.sign(p.x - me.x) || 1, hx = p.x, hy = Math.max(18, p.t - 34 * k), deep = [1, .72, .42, 0], tugs = PULL.map(() => once()), land = once();
   const dep = (/** @type {number} */ t) => PULL.reduce((d, [a, z], i) => (t < a ? d : mix(deep[i], deep[i + 1], out(part(t, a, z), 2.2))), 1) * 1; const fall = (/** @type {number} */ t) => Math.min(1, inn(part(t, 0, 200), 2)) * dep(t);
   return { ms: END, begin() { b.up(); go(w, me, UP, END, (t) => { const s = PULL.reduce((x, [a, z]) => x + hump(t, a - 40, z), 0); return { x: dir * -9 * k * s, y: -2 * s, r: -dir * 4 * s }; }, 70); }, step(t) {
@@ -216,10 +217,10 @@ export const lifeBack = timed((w) => {
     PULL.forEach(([a], i) => tugs[i](t >= a, () => { shove(S, me, { push: 6 + i * 2, far: 100, list: rest(w, p) }); dust(w, me.x - dir * me.w * .3, me.t + me.h, me.w * .3, 8); for (let j = 8; j--;) F.shard(p.x + rnd(-.5, .5) * p.w, p.t, rnd(-40, 40), rnd(-30, 80), rnd(2, 4) * k, ['#8c7a72', '#51464a', '']); }));
     land(t >= LAND, () => { b.down(.9); thump(w, p, 13, me); dust(w, p.x, p.t + p.h, p.w * .55, 18); for (let i = 12; i--;) F.puff('fog', p.x + rnd(-10, 10), p.y, rnd(-70, 70), rnd(-160, -50), 5 * k, rnd(16, 28) * k, rnd(.45, .7), { a: .6 }); for (let i = 26; i--;) { const [x, y, nx, ny] = round(p, rnd(0, 1), 1); F.spark(x, y, nx * rnd(40, 220), ny * rnd(40, 220), 'heal', {}); } });
   } };
-});
+}));
 
 /** Возвращение молодости: камень катают по старой плитке, как утюг, и он весь на это уходит. @type {Way} */
-export const youthBack = timed((w) => {
+export const youthBack = timed(slow('youthBack', (w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 122), b = lift(w, p), r = 17 * k, IN = 260, PASS = [[300, 560], [620, 860], [920, 1130]], PLAY = 1160, GROW = span([1660, 1900]), bump = PASS.map(() => once()), home = once(), hop = [once(), once(), once()]; /** @type {HTMLCanvasElement | null} */ let old = null;
   // три прохода: верх, низ, середина; что прошёл, то молодое
   const lane = [-.3, .3, 0], young = (/** @type {number} */ t) => out(part(t, PASS[2][1] - 40, PLAY + 40), 2) * (1 - both(part(t, ...GROW)));
@@ -234,4 +235,4 @@ export const youthBack = timed((w) => {
     [1, 2, 3].forEach((n, i) => hop[i](t >= mix(PLAY, GROW[0], n / 3), () => { const x = p.x + [26, -22, 0][i] * k; shove(S, { x, y: p.y }, { push: 5, far: 80, list: rest(w, p, me) }); for (let j = 9; j--;) F.spark(x + rnd(-.3, .3) * p.w, p.y + p.h * .36, rnd(-110, 110), rnd(-130, -20), 'gold', {}); }));
     home(t >= GROW[1], () => b.down(.6));
   } };
-});
+}));

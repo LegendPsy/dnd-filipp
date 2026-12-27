@@ -4,7 +4,8 @@ import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { foe, round } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { d20 } from './fighter-draw.js';
-import { dust, go, hump, near, on, rest, roomy, tone } from './spells3a-kit.js';
+import { dust, hump, near, on, rest, roomy } from './spells3a-kit.js';
+import { go, slow, tone } from './wizard-pace.js';
 import { lift, thump } from './fighter-kit.js';
 import { away, once, ring } from './wizard-schools.js';
 import { at, frame, hash, HOUR, ink, line, span, TAU } from './wizard-draw.js';
@@ -22,7 +23,7 @@ const pebble = (g, x, y, r, a, seed, c = '#b3aa9c') => at(g, x, y, a, 1, 1, () =
 // ── ВРЕМЯ ──
 
 /** Хроно-сдвиг: чужой кубик укатился назад по своему же следу и бросается заново. @type {Way} */
-export const otherRoll = timed((w) => {
+export const otherRoll = timed(slow('otherRoll', (w) => {
   const { S, F, hi: g, me, k, view: v } = w, p = roomy(w, 24 * k, 125), r = 20 * k, ONE = span([60, 400]), SEE = 560, BACK = span([600, 900]), TWO = span([980, 1330]), END = 1640, wave = once(), stop = [once(), once()], dir = p.x < v.x ? 1 : -1, fit = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([clamp(x, v.l + r + 6, v.l + v.w - r - 6), clamp(y, v.t + r + 6, v.t + v.h - r - 6)]);
   const low = p.y < v.y ? 1 : -1, A = fit(p.x + dir * 118 * k, p.y + low * 62 * k), B = fit(p.x - dir * 18 * k, p.y + low * 112 * k);
   /** Кубик катится от плитки в точку E тремя прыжками. @param {P} E @param {number} q */ const roll = (E, q) => { const u = out(q, 1.6), h = Math.abs(Math.sin(u * Math.PI * 2.5)) * (1 - u) * 44 * k; return { x: mix(p.x, E[0], u), y: mix(p.y, E[1], u) - h, a: (1 - u) * -9 * dir }; };
@@ -40,10 +41,10 @@ export const otherRoll = timed((w) => {
     wave(t >= SEE, () => shove(S, me, { push: 5, far: 260, list: rest(w, p) }));
     [ONE[1], TWO[1]].forEach((T, i) => stop[i](t >= T, () => { const e = i ? B : A; shove(S, { x: e[0], y: e[1] }, { push: i ? 9 : 6, far: 110, list: rest(w, p, me) }); if (i) for (let j = 26; j--;) { const z = rnd(0, TAU), s = rnd(60, 300); F.spark(e[0], e[1], Math.cos(z) * s, Math.sin(z) * s, 'snd', { life: rnd(.2, .5), fall: 0 }); } dust(w, e[0], e[1] + r * .7, r, 6); }));
   } };
-});
+}));
 
 /** Стазис: бросок, застывший в воздухе рядом отпечатков. @type {Way} */
-export const stasis = timed((w) => {
+export const stasis = timed(slow('stasis', (w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 165), b = lift(w, p), m = lift(w, me), D = Math.hypot(me.x - p.x, me.y - p.y) || 1, X = (me.x - p.x) / D, Y = (me.y - p.y) / D, dir = Math.sign(X) || 1, JUMP = span([70, 400]), CUT = .62, STEP = span([560, 760]), KNOCK = 1140, LAND = 1290, HOME = span([1420, 1700]), n = 7, side = Math.abs(Y) > .5 ? /** @type {P} */ ([(me.x < w.view.x ? 1 : -1) * me.w * .34, 0]) : /** @type {P} */ ([0, (me.y < w.view.y ? 1 : -1) * (me.h * .9)]), lock = once(), crack = once(), land = once(), home = once(), bits = Array.from({ length: 11 }, (_, i) => ({ u: hash(i) * .55, e: (hash(i + 20) - .5) * 1.1, r: (2 + 3.4 * hash(i + 40)) * k, i }));
   /** Бросок: где плитка на доле пути u. @param {number} u @returns {Required<Pose>} */ const leap = (u) => ({ x: X * D * u, y: Y * D * u - Math.sin(u * Math.PI) * 34 * k, r: dir * (-6 + 26 * u) * Math.min(1, u * 5), sx: 1, sy: 1 });
   const uOf = (/** @type {number} */ t) => (t < KNOCK ? CUT * inn(part(t, ...JUMP), 1.5) : t < LAND ? mix(CUT, 1, inn(part(t, KNOCK + 20, LAND), 1.6)) : 1 - both(part(t, ...HOME)));
@@ -63,10 +64,10 @@ export const stasis = timed((w) => {
     land(t >= LAND, () => { shove(S, me, { push: 13, far: 130, list: rest(w, p, me) }); dust(w, me.x, me.t + me.h, me.w * .5, 16); }); home(t >= HOME[1], () => { b.down(.4); });
     if (t >= HOME[1] + 40) m.down(.3);
   } };
-});
+}));
 
 /** Сжатие магии: буйное заклинание сдавили в серую бусину. @type {Way} */
-export const abeyance = timed((w) => {
+export const abeyance = timed(slow('abeyance', (w) => {
   const { S, F, hi: g, me, k, view: v } = w, R = Math.min(84 * k, v.w * .4), GROW = 330, SQ = span([420, 860]), DROP = span([900, 1010]), ROLL = span([1010, 1420]), SINK = span([1470, 1620]), END = 1700, r = 8.5 * k, cy = clamp(me.y - 8 * k, v.t + R * .75, v.t + v.h - R * .75), pop = once(), tick = [once(), once(), once()], gulp = once(), HUE = ['255, 140, 50', '110, 200, 255', '200, 120, 255', '150, 240, 120', '255, 220, 110'];
   // бусина скачет и катится; плитка кренится под ней
   const roll = (/** @type {number} */ t) => { const u = part(t, ...ROLL), x = me.w * .34 * Math.sin(u * Math.PI * 2) * (1 - u * .5), h = u < .5 ? Math.abs(Math.cos(u * Math.PI * 5)) * (1 - u * 2) * 26 * k : 0; return { x, y: -h, lean: x / me.w * 22 }; };
@@ -81,10 +82,10 @@ export const abeyance = timed((w) => {
     [0, .2, .4].forEach((u, i) => tick[i](t >= ROLL[0] + u * (ROLL[1] - ROLL[0]), () => { if (!i) thump(w, me, 9); for (let j = 9 - i * 3; j--;) F.spark(me.x + roll(t).x, me.y, rnd(-130, 130), rnd(-150, -20), 'steel', { life: .25 }); }));
     gulp(t >= SINK[1], () => { for (let i = 18; i--;) { const [x, y, nx, ny] = round(me, rnd(0, 1), 1); F.spark(x, y, nx * rnd(40, 170), ny * rnd(40, 170), 'snd', { fall: 0 }); } });
   } };
-});
+}));
 
 /** Вероятное будущее: из всех исходов оставлен один, ровно впритык. @type {Way} */
-export const convergent = timed((w) => {
+export const convergent = timed(slow('convergent', (w) => {
   const { S, F, hi: g, me, k, view: v } = w, r = 15 * k, high = me.t - v.t > r * 2.6, floor = high ? me.t : me.y + r * .6, dir = me.x < v.x ? 1 : -1, SPLIT = span([120, 620]), PICK = span([700, 960]), SWAY = 1420, SAG = span([1000, 1500]), END = 1960, lip = me.x + dir * (me.w / 2 - r * .12), start = me.x - dir * (me.w / 2 - r);
   // исходы: недокатился, недокатился чуть, РОВНО, перелетел, перелетел далеко
   const FATE = [.34, .56, .76, 1, 1.24, 1.5, 1.86], TRUE = 3, chosen = once(), sag = once(), n1 = ['4', '7', '9', '12', '15', '18', '20'];
@@ -103,12 +104,14 @@ export const convergent = timed((w) => {
     // цена: силы вышли паром, плитка осела
     if (t > SAG[0] && t < SAG[1] && often(.8)) { const [x, y, nx, ny] = round(me, rnd(0, 1), 1); F.puff('fog', x, y, nx * 34, ny * 24 - 30, 4 * k, rnd(10, 18) * k, rnd(.45, .7), { a: .5 }); } sag(t >= SAG[1], () => { dust(w, me.x, me.t + me.h, me.w * .5, 10); shove(S, me, { push: 4, far: 80, list: rest(w) }); });
   } };
-});
+}));
 
 // ── ТЯЖЕСТЬ ──
 
+/** Легче? @param {any} w */
+const light = (w) => String(w.opts?.way || w.opts?.pick || 'heavy') === 'light';
 /** Управление тяжестью: легче или тяжелее. @type {Scene} */
-export const density = timed((w) => (String(w.opts?.way || w.opts?.pick || 'heavy') === 'light' ? lighter(w) : heavier(w)));
+export const density = timed(slow((w) => (light(w) ? 'lighter' : 'heavier'), (w) => (light(w) ? lighter(w) : heavier(w))));
 /** Легче: плитка всплыла пером, всё вокруг неё тоже потеряло вес. @type {Scene} */
 const lighter = (w) => {
   const { S, F, hi: g, me, k, view: v } = w, p = w.opts?.self ? me : roomy(w, 66 * k, 120), b = lift(w, p), T0 = 120, TOP = 640, POKE = 860, MS = 1420, H = Math.min(58 * k, Math.max(26 * k, p.t - v.t - 6 * k)), dir = p.x < v.x ? 1 : -1, poke = once(), soft = once(), crumb = Array.from({ length: 24 }, (_, i) => ({ x: (hash(i) - .5) * 1.25, y: .55 + hash(i + 7) * .7, z: .5 + hash(i + 13), i })), DOWN = 470;
@@ -146,7 +149,7 @@ const heavier = (w) => {
 };
 
 /** Горизонт событий: плитка погасла, свет вокруг неё закрутился в кольцо, соседние тянет внутрь и не пускает. @type {Scene} */
-export const horizon = timed((w) => {
+export const horizon = timed(slow('horizon', (w) => {
   const { S, F, hi: g, me, k, view: v } = w, DARK1 = span([80, 380]), MS = 1720, OFF = 420, end = MS + OFF, l = near(w, me, 14).map((q, i) => ({ q, i, X: me.x - q.x, Y: me.y - q.y, D: Math.hypot(me.x - q.x, me.y - q.y) || 1 })), gulp = once(), out1 = once(), HOT = ['255, 246, 220', '255, 196, 110', '255, 128, 60', '196, 60, 50'];
   const grip = (/** @type {number} */ t) => (t < MS ? both(part(t, 220, 900)) : Math.exp(-(t - MS) / 95) * Math.cos((t - MS) / 48)), strand = Array.from({ length: 13 }, (_, i) => ({ d: (3 + i * 2.5) * k, v: 1.5 / (1 + i * .22), a: hash(i) * 1, L: .34 + .3 * hash(i + 4), c: Math.min(3, Math.floor(i / 3.4)), w: (3.6 - i * .16) * k }));
   const comet = Array.from({ length: 7 }, (_, i) => ({ a: i / 7 * TAU + hash(i) * .7, T: 260 + i * 130 }));
@@ -169,4 +172,4 @@ export const horizon = timed((w) => {
     if (t > 300 && o < 0) for (let i = times(1.8 * w.f); i--;) { const a = rnd(0, 1), [x, y, nx, ny] = round(me, a, rnd(50, 120) * k); F.dot('s', x, y, -nx * 210 - ny * 170, -ny * 210 + nx * 170, { ramp: [[.4, '#fff3d6'], [1, '#ff9a4a']], r: rnd(.8, 2), life: rnd(.25, .45), len: .05, drag: .3 }); }
     gulp(t >= DARK1[1], () => { shove(S, me, { push: -7, far: 200, list: rest(w, ...l.map((x) => x.q)) }); }); out1(o >= 0, () => { for (let i = 18; i--;) { const [x, y] = round(me, i / 18, 14 * k); F.spark(x, y, (w.c.x - x) * 2, (w.c.y - y) * 2, 'gold', { fall: 0, life: .3 }); } });
   } };
-});
+}));
