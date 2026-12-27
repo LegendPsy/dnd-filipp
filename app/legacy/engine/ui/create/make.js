@@ -237,7 +237,10 @@ export function mountCreate(root, opts) {
             draw();
             return;
         }
-        opts.onDone(hero);
+        const no = opts.onDone(hero);
+        const todo = foot.querySelector('.mk-todo');
+        if (no && todo)
+            todo.textContent = no;
     }
     function drawQuestion(q) {
         if (q.kind === 'scores')

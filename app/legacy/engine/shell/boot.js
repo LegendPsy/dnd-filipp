@@ -14,11 +14,15 @@ async function start() {
     keepFullHeight(root);
     const route = readRoute(location);
     const party = route.party ? '&party=' + route.party : '';
+    let full = false;
     if (route.sample) {
-        const [{ makeSample }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
+        const [{ makeSample, SAMPLES }, { makeCloud }] = await Promise.all([import('../ui/samples.js'), import('../store/cloud.js')]);
         const id = await makeSample(route.sample, { kv: localStorage, tab: sessionStorage, cloud: makeCloud() });
-        location.replace(id ? '?h=' + id + party : location.pathname);
-        return;
+        if (id) {
+            location.replace('?h=' + id + party);
+            return;
+        }
+        full = route.sample in SAMPLES;
     }
     if (route.make) {
         const { openMake } = await import('../ui/open.js');
@@ -36,7 +40,7 @@ async function start() {
     }
     else {
         const { mountHome } = await import('../ui/home.js');
-        mountHome(root, { version: VERSION, route });
+        mountHome(root, { version: VERSION, route, ...(full ? { note: 'Этот герой не открылся: на устройстве кончилось место. Уберите ненужных героев и попробуйте ещё раз.' } : {}) });
     }
     document.documentElement.dataset.ready = '1';
     registerWorker();

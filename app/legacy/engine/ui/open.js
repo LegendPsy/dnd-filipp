@@ -4,6 +4,7 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
+import { putRoom, isKept, setKept } from '../store/local.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
@@ -14,37 +15,72 @@ import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
+import { shareLink } from './hero-link.js';
+import { saveWords } from './settings.js';
+import { refit, PIC_HEAVY } from './portrait.js';
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+const LINK_WORDS = 'Отправьте ссылку на него себе, в заметки или сообщения: по ней он вернётся, если телефон потеряется или браузер сотрёт свою память.';
+const saveOf = (s) => ({
+    id: s.id,
+    link: () => s.link(location.origin + location.pathname),
+    status: () => s.status(),
+    flush: () => s.flush(),
+    kept: () => setKept(localStorage, s.id),
+});
+function askCard(root, s, words) {
+    var _a;
+    root.replaceChildren();
+    root.classList.add('is-sheet');
+    const box = el('div', 'sheet ask'), card = el('div', 'ask-card');
+    card.append(el('h1', 'ask-q', ((_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), el('p', 'ask-s', words));
+    box.append(card);
+    root.append(box);
+    return card;
+}
 export function openMake(root, party) {
     let saved = null;
     try {
         saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
     }
     catch (_a) { }
+    const keep = (x) => {
+        var _a;
+        if (putRoom(localStorage, DRAFT_KEY, JSON.stringify(x)))
+            return 'весь';
+        if (((_a = x.d) === null || _a === void 0 ? void 0 : _a.portrait) && putRoom(localStorage, DRAFT_KEY, JSON.stringify({ ...x, d: { ...x.d, portrait: null } })))
+            return 'без портрета';
+        return '';
+    };
+    let kept = 'весь';
     mountCreate(root, {
         rules: rules2014(),
         quick,
         saved,
-        onSave: (s) => {
-            try {
-                localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
-            }
-            catch (_a) { }
-        },
+        onSave: (x) => { kept = keep(x); },
         onMenu: () => location.assign(location.pathname),
         onDone: (hero) => {
             const s = createHero(hero, envOf());
-            s.flush().catch(() => { });
+            if (!s) {
+                return 'На этом устройстве кончилось место, герой не записан. ' + (kept
+                    ? `Ваши ответы целы${kept === 'весь' ? '' : ', только портрет придётся выбрать ещё раз'}: нажмите «В меню», уберите ненужных героев и вернитесь.`
+                    : 'Не закрывайте эту страницу: уберите ненужных героев на главной с другой вкладки и нажмите ещё раз.');
+            }
             try {
                 localStorage.removeItem(DRAFT_KEY);
             }
             catch (_a) { }
-            location.replace('?h=' + s.id + (party ? '&party=' + party : ''));
+            const to = '?h=' + s.id + (party ? '&party=' + party : '');
+            history.replaceState(null, '', to);
+            const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
+            card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
+                s.flush().catch(() => { });
+                location.replace(to);
+            }, 'ask-open'));
+            return '';
         },
     });
 }
 export async function openSheet(root, id, party) {
-    var _a;
     const rules = makeRules(rules2014());
     const live = makeLive();
     let sheet = null;
@@ -60,6 +96,9 @@ export async function openSheet(root, id, party) {
     const s = await openHero(id, env);
     if (!s)
         return false;
+    if (s.from === 'server')
+        setKept(localStorage, id);
+    await lighten(s);
     bindPage(s, window);
     bindPage(live, window);
     if (document.visibilityState === 'hidden')
@@ -77,6 +116,21 @@ export async function openSheet(root, id, party) {
         }
         return post || undefined;
     }
+    let told = false;
+    function tellLost() {
+        var _a;
+        if (!s || told)
+            return;
+        const { phone, server } = s.status();
+        if (phone && server !== 'refused')
+            return;
+        if (!env.calm()) {
+            setTimeout(tellLost, 400);
+            return;
+        }
+        told = true;
+        (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', n: saveWords(server, phone) } } }));
+    }
     function show(tab) {
         if (!s)
             return null;
@@ -87,15 +141,10 @@ export async function openSheet(root, id, party) {
         if (s.mode === 'play' || s.readonly)
             party = null;
         sheet = mountSheet(root, {
-            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
+            hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
             party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
                 ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
-            save: {
-                id: s.id,
-                link: () => s.link(location.origin + location.pathname),
-                status: () => s.status(),
-                flush: () => s.flush(),
-            },
+            save: saveOf(s),
             onHome: () => {
                 s.flush().catch(() => { }).finally(() => location.assign(location.pathname));
             },
@@ -103,18 +152,23 @@ export async function openSheet(root, id, party) {
         return sheet;
     }
     if (s.mode === null && !s.readonly) {
-        root.replaceChildren();
-        root.classList.add('is-sheet');
-        const box = el('div', 'sheet ask');
-        const card = el('div', 'ask-card');
-        card.append(el('h1', 'ask-q', ((_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'), el('p', 'ask-s', 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.'));
+        const card = askCard(root, s, 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.');
         const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
         const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
         card.append(play, look);
-        box.append(card);
-        root.append(box);
+        if (!isKept(localStorage, id))
+            card.append(el('p', 'ask-s', 'Героя ещё не сохранили у себя. ' + LINK_WORDS), ...shareLink(saveOf(s)));
     }
     else
         show();
     return true;
+}
+async function lighten(s) {
+    var _a;
+    const pic = (_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
+    if (typeof pic !== 'string' || pic.length <= PIC_HEAVY)
+        return;
+    const less = await refit(pic, 384);
+    if (less && less.length < pic.length)
+        s.face(less);
 }

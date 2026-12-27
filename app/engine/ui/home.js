@@ -40,6 +40,9 @@ export function codeFrom(text) {
   return /^[0-9a-f]{32}$/i.test(bare) ? bare.toLowerCase() : null;
 }
 
+/** Код героя группами по четыре знака: так его легче прочитать и набрать. @param {string} id */
+export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
+
 /**
  * «3 уровень · Варвар», при нескольких классах «5 уровень · Варвар 3, Жрец 2».
  * @param {any} hero @returns {string}
@@ -174,8 +177,8 @@ function freshRow() {
 }
 
 /**
- * Строка героя: медальон, имя, «уровень · класс»; del — удалить с телефона и сервера (крестик, второе нажатие удаляет).
- * @param {{href: string, name: string, line: string, face?: string, cls: string, test?: boolean, del?: () => Promise<void>}} o
+ * Строка героя: медальон, имя, «уровень · класс»; del — убрать с этого устройства (крестик, потом вопрос), text — что при этом будет.
+ * @param {{href: string, name: string, line: string, face?: string, cls: string, test?: boolean, del?: () => Promise<void>, text?: string}} o
  */
 function heroRow(o) {
   const row = document.createElement('div');
@@ -191,12 +194,18 @@ function heroRow(o) {
     del.dataset.press = '';
     const go = o.del;
     del.addEventListener('click', () => sureAsk(del, {
-      title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого устройства, вернуть его будет нельзя.', yes: 'Удалить',
+      title: 'Удалить героя?', sub: o.name, text: o.text, yes: 'Удалить',
       run: () => { del.disabled = true; go(); },
     }));
     row.append(del);
   }
   return row;
+}
+
+/** Что будет, если убрать героя: на сервере он остаётся, и вернёт его код. @param {string} id @param {import('../store/local.js').Saved | null} rec */
+function goneWords(id, rec) {
+  if (!rec?.rev) return 'Он есть только на этом устройстве, вернуть его будет нельзя.';
+  return `Он пропадёт только с этого устройства. ${rec.dirty ? 'На сервере останется всё, кроме последних шагов' : 'На сервере он останется'}, вернуть его можно по коду:\n${codeGroups(id)}`;
 }
 
 /** Заголовок части шторки с тонкой золотой чертой. @param {string} text */
@@ -238,8 +247,8 @@ function readyShelf(root, ctx, kv) {
 
   const again = () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
   const erase = async (/** @type {string} */ id) => {
-    const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
-    await deleteHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage, cloud: makeCloud() });
+    const { deleteHero } = await import('../store/session.js');
+    deleteHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage });
   };
   const del = (/** @type {string} */ id) => async () => { await erase(id); again(); };
   /** Крестик тестового героя: стереть копию, если она есть, и больше его не предлагать. */
@@ -253,10 +262,10 @@ function readyShelf(root, ctx, kv) {
    * @param {{id: string, name?: string}} h @param {string} [test]
    */
   const saved = (h, test) => {
-    const hero = readLocal(/** @type {any} */ (kv), h.id)?.hero;
+    const rec = readLocal(/** @type {any} */ (kv), h.id), hero = rec?.hero;
     return heroRow({
       href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
-      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
+      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id), text: goneWords(h.id, rec),
     });
   };
 
@@ -279,7 +288,7 @@ function readyShelf(root, ctx, kv) {
     for (const [k, s] of tests) {
       const id = sampleId(k, kv);
       const h = id && heroes.find((x) => x.id === id);
-      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
+      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k), text: 'Он пропадёт из списка на этом устройстве.' }));
     }
   }
   body.append(openBox(ctx.code, partyOf(ctx)));

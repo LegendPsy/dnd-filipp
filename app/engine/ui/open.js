@@ -1,11 +1,13 @@
 // Создание и лист героя внутри приложения: правила 2014, сохранение на телефоне и копия на сервере (engine/store).
-//   openMake(root)        — экраны создания; «Создать героя» сохраняет героя и открывает его лист (?h=<код>)
+//   openMake(root)        — экраны создания; «Создать героя» сохраняет героя, предлагает забрать ссылку на него и открывает
+//                           его лист (?h=<код>). Не записался (кончилось место) — говорим, черновик цел
 //   openSheet(root, id)   — лист героя; если игрок ещё не выбрал «Играю / Смотрю», сначала этот вопрос
 
 import { rules2014 } from '../../rules/2014/index.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
+import { putRoom, isKept, setKept } from '../store/local.js';
 import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
@@ -16,9 +18,35 @@ import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
+import { shareLink } from './hero-link.js';
+import { saveWords } from './settings.js';
+import { refit, PIC_HEAVY } from './portrait.js';
 
 /** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+
+/** Зачем ссылка: одни слова после создания и на вопросе «Играете или смотрите». */
+const LINK_WORDS = 'Отправьте ссылку на него себе, в заметки или сообщения: по ней он вернётся, если телефон потеряется или браузер сотрёт свою память.';
+
+/** Герой для «Настроек» и кнопки со ссылкой: код, ссылка, где сохранён. @param {import('../store/session.js').Session} s @returns {import('./settings.js').SaveInfo} */
+const saveOf = (s) => ({
+  id: s.id,
+  link: () => s.link(location.origin + location.pathname),
+  status: () => s.status(),
+  flush: () => s.flush(),
+  kept: () => setKept(localStorage, s.id),
+});
+
+/** Карточка на весь экран: имя героя и слова под ним. @param {HTMLElement} root @param {import('../store/session.js').Session} s @param {string} words */
+function askCard(root, s, words) {
+  root.replaceChildren();
+  root.classList.add('is-sheet');
+  const box = el('div', 'sheet ask'), card = el('div', 'ask-card');
+  card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', words));
+  box.append(card);
+  root.append(box);
+  return card;
+}
 
 /** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
 export function openMake(root, party) {
@@ -27,23 +55,38 @@ export function openMake(root, party) {
   try {
     saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
   } catch {}
+  /** Черновик на телефон; места мало — без портрета, его легко выбрать ещё раз. @param {{d: any, cur: string}} x @returns {'весь' | 'без портрета' | ''} */
+  const keep = (x) => {
+    if (putRoom(localStorage, DRAFT_KEY, JSON.stringify(x))) return 'весь';
+    if (x.d?.portrait && putRoom(localStorage, DRAFT_KEY, JSON.stringify({ ...x, d: { ...x.d, portrait: null } }))) return 'без портрета';
+    return ''; // черновик живёт, только пока открыта страница
+  };
+  /** @type {ReturnType<typeof keep>} */
+  let kept = 'весь';
   mountCreate(root, {
     rules: rules2014(),
     quick,
     saved,
-    onSave: (s) => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(s));
-      } catch { /* место кончилось: черновик живёт в памяти */ }
-    },
+    onSave: (x) => { kept = keep(x); },
     onMenu: () => location.assign(location.pathname),
     onDone: (hero) => {
       const s = createHero(hero, envOf());
-      s.flush().catch(() => {});
+      if (!s) {
+        return 'На этом устройстве кончилось место, герой не записан. ' + (kept
+          ? `Ваши ответы целы${kept === 'весь' ? '' : ', только портрет придётся выбрать ещё раз'}: нажмите «В меню», уберите ненужных героев и вернитесь.`
+          : 'Не закрывайте эту страницу: уберите ненужных героев на главной с другой вкладки и нажмите ещё раз.');
+      }
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
-      location.replace('?h=' + s.id + (party ? '&party=' + party : ''));
+      const to = '?h=' + s.id + (party ? '&party=' + party : '');
+      history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
+      const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
+      card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
+        s.flush().catch(() => {});
+        location.replace(to);
+      }, 'ask-open'));
+      return '';
     },
   });
 }
@@ -67,6 +110,8 @@ export async function openSheet(root, id, party) {
   const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   const s = await openHero(id, env);
   if (!s) return false;
+  if (s.from === 'server') setKept(localStorage, id); // открыли по ссылке или коду: они у игрока уже есть
+  await lighten(s);
   bindPage(s, window);
   bindPage(live, window);
   if (document.visibilityState === 'hidden') live.rest();
@@ -85,6 +130,17 @@ export async function openSheet(root, id, party) {
     return post || undefined;
   }
 
+  /** Шаг не записывается: говорим один раз, той же запиской, что и любой отказ (refuse.js), когда на листе спокойно. */
+  let told = false;
+  function tellLost() {
+    if (!s || told) return;
+    const { phone, server } = s.status();
+    if (phone && server !== 'refused') return;
+    if (!env.calm()) { setTimeout(tellLost, 400); return; }
+    told = true;
+    root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', n: saveWords(server, phone) } } }));
+  }
+
   /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */
   function show(tab) {
     if (!s) return null;
@@ -96,17 +152,12 @@ export async function openSheet(root, id, party) {
     if (s.mode === 'play' || s.readonly) party = null;
     sheet = mountSheet(root, {
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
-      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); },
+      hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
         ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
       // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
-      save: {
-        id: s.id,
-        link: () => s.link(location.origin + location.pathname),
-        status: () => s.status(),
-        flush: () => s.flush(),
-      },
+      save: saveOf(s),
       onHome: () => {
         // копия на сервер уходит сейчас, потом главная
         s.flush().catch(() => {}).finally(() => location.assign(location.pathname));
@@ -118,16 +169,19 @@ export async function openSheet(root, id, party) {
   }
 
   if (s.mode === null && !s.readonly) {
-    root.replaceChildren();
-    root.classList.add('is-sheet');
-    const box = el('div', 'sheet ask');
-    const card = el('div', 'ask-card');
-    card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.'));
+    const card = askCard(root, s, 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.');
     const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
     const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
     card.append(play, look);
-    box.append(card);
-    root.append(box);
+    if (!isKept(localStorage, id)) card.append(el('p', 'ask-s', 'Героя ещё не сохранили у себя. ' + LINK_WORDS), ...shareLink(saveOf(s)));
   } else show();
   return true;
+}
+
+/** Портрет, который сервер не берёт (сделан прежней версией на айфоне), становится легче, и герой наконец уходит на сервер. @param {import('../store/session.js').Session} s */
+async function lighten(s) {
+  const pic = s.journal.hero.who?.portrait;
+  if (typeof pic !== 'string' || pic.length <= PIC_HEAVY) return;
+  const less = await refit(pic, 384);
+  if (less && less.length < pic.length) s.face(less);
 }

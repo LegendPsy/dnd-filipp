@@ -18,6 +18,7 @@ import { diceWay, setDiceWay } from './dice-way.js';
 import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
+import { shareLink, copyCode } from './hero-link.js';
 
 /**
  * Где сохранён герой и как перенести его на другой телефон (шаг 4 доделки, 2026-12-18).
@@ -26,6 +27,7 @@ import { wayPic } from './settings-pics.js';
  * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
  * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
+ * @property {() => void} [kept]         игрок забрал ссылку или код себе: больше не предлагать
  */
 
 /**
@@ -33,13 +35,10 @@ import { wayPic } from './settings-pics.js';
  * @typedef {{cls: string, n: string, short: string, opts: [any, string, string][], now: () => any, set: (v: any) => void}} Way
  */
 
-/** Код героя группами по четыре знака: так его легче прочитать и набрать. @param {string} id */
-export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
-
 /** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место */
 export function saveWords(st, phone = true) {
   if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
-  if (st === 'same') return 'Сохранено на сервере. Герой не потеряется, даже если с телефоном или компьютером что-то случится.';
+  if (st === 'same') return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
   if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
   if (st === 'refused') return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
@@ -183,44 +182,9 @@ function heroPage(ctx) {
 function movePart(box, save) {
   const tell = (/** @type {string} */ t) => box.append(el('p', 'set-say', t));
   box.append(partHead('На другой телефон', { s: true }));
-  tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет.');
-  const link = save.link();
-  const share = softBtn('Отправить ссылку на героя', async () => {
-    const nav = /** @type {any} */ (globalThis.navigator);
-    if (nav?.share) {
-      try {
-        await nav.share({ title: 'Герой', url: link });
-        return;
-      } catch (e) {
-        if (/** @type {any} */ (e)?.name === 'AbortError') return; // передумали отправлять
-      }
-    }
-    const ok = await copy(link);
-    done(share, ok, 'Ссылка скопирована', 'Скопируйте ссылку ниже');
-    url.hidden = ok; // сама ссылка нужна глазу, только когда её не вышло скопировать
-  }, 'set-share');
-  const url = el('div', 'set-link', link);
-  url.hidden = true;
-  box.append(share, url);
+  tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет. Отправьте её себе, в заметки или сообщения: по ней герой вернётся и сюда, если пропадёт.');
+  box.append(...shareLink(save));
   tell('Или наберите этот код на главной другого телефона: «Открыть героя по ссылке или коду».');
-  const code = el('div', 'set-code', codeGroups(save.id));
-  code.setAttribute('aria-label', 'Код героя');
-  const cp = softBtn('Скопировать код', async () => done(cp, await copy(save.id), 'Код скопирован', 'Перепишите код выше'), 'set-copy');
-  box.append(code, cp);
+  box.append(...copyCode(save));
   tell('Играйте за раз с одного телефона. Меняли героя на двух сразу: останется тот, где играли, второй вариант сохранится на сервере, и его можно вернуть.');
-}
-
-/** Скопировать текст. @param {string} t @returns {Promise<boolean>} */
-async function copy(t) {
-  try {
-    await globalThis.navigator.clipboard.writeText(t);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Ответ на нажатие прямо на кнопке (без всплывающих уведомлений), до закрытия шторки. @param {HTMLElement} b @param {boolean} ok @param {string} yes @param {string} no */
-function done(b, ok, yes, no) {
-  b.textContent = ok ? yes : no;
 }
