@@ -1630,7 +1630,10 @@ export function cast(c, cmd) {
   // эффект на цели боя (Сглаз, Метка охотника): на кого — сразу, до оплаты; целей нет — новая одним нажатием
   const foe = !ready && rec.eff?.foe ? pickFoe(c, opts.foe) : undefined;
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
-  const cap = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+  // «Удвоенное заклинание» — вторая цель: на одну больше у лечения, усиления и спасброска, у атаки — второй бросок (ниже)
+  const twin = metaActs.reduce((n, { raw }) => n + (raw.alter || []).reduce((/** @type {number} */ s, /** @type {any} */ al) => s + (al.k === 'target' ? Number(al.v) || 0 : 0), 0), 0);
+  const cap0 = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+  const cap = twin ? (cap0 ?? 1) + twin : cap0;
   const allies = ready ? [] : allyTargets(c, opts, rec, cap);
   // спасбросок по целям боя (Порча, Удержание личности, Огненный шар): кто спасся — до оплаты, ответ мастера
   const group = ready ? null : foesPlan(c, rec, opts, cap ?? (rec.area ? 20 : 1), entry?.dc);
@@ -1647,7 +1650,7 @@ export function cast(c, cmd) {
   // эффект на выбранную цель, которой может быть и сам заклинатель (Доспехи мага, Ускорение, Благословение): на себя или
   // нет — спросить до оплаты; без ответа эффект считался бы наложенным на другого, и цифры героя не менялись бы
   // из вещи или умения (Посох защиты) ответ ложится в opts.spell той команды; подготовленное — в саму команду
-  if (!surge && !ready && opts.self === undefined && !entry?.self && !allies.length && mayBeSelf(rec, true)) c.no('need', rec.on?.whom || 'На кого накладываете?', selfNeed(c, rec, owner, slot, c.viaAct && !c.viaAct.held ? 'spell.self' : 'self'));
+  if (!surge && !ready && opts.self === undefined && !entry?.self && !allies.length && mayBeSelf(rec, true)) c.no('need', rec.on?.whom || 'На кого накладываете?', selfNeed(c, rec, owner, slot, c.viaAct && !c.viaAct.held ? 'spell.self' : 'self', twin));
   // «кончается, если наденет доспех» (Доспехи мага): на того, кто уже в доспехе, не ложится, ячейка не тратится
   if (!surge && !ready && (opts.self === true || entry?.self) && [].concat(rec.eff?.end ?? []).includes(/** @type {never} */ ('don-armor')) && (c.h.bag?.items || []).some((/** @type {any} */ x) => x.eq === 'armor')) c.no('armor', `«${rec.n}» ложится только на того, кто без доспеха. Снимите доспех или наложите на другого`, { go: 'item.off' });
   const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
@@ -1836,15 +1839,17 @@ export function cast(c, cmd) {
     const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
       { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.critSpell ?? 20, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
-    if (cmd.one && rep > 1) {
-      st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
+    // «Удвоенное заклинание»: по второй цели — своя атака и свой урон, идёт теми же шагами, что второй луч
+    const shots = rep + twin;
+    if (cmd.one && shots > 1) {
+      st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(twin ? { twin: true } : {}) };
     } else {
       // слово мастера (цель сбита с ног…) — ко всем лучам; вдохновение — преимущество одному броску, первому лучу
       // (как Везунчик и Знамение, включённые до броска: их тратит первый к20); условия из лотка — ко всем
       const insp = cmd.insp ? inspAdv(c) : 0;
-      for (let i = 0; i < rep; i++) {
+      for (let i = 0; i < shots; i++) {
         // состояние цели и «следующая атака по ней» — каждый луч смотрит заново: одноразовое достаётся только первому
-        const f = cmd.foe !== undefined ? foeSides(c, row, cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
+        const f = cmd.foe !== undefined ? foeSides(c, row, twin && i ? OTHER : cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
         const adv = [cmd.adv ?? 0, ...(i === 0 && insp ? [insp] : []), ...f.adv];
         const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : []), ...f.advBy];
         const e = c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes });
@@ -1992,6 +1997,7 @@ export function cast(c, cmd) {
   if (auto.length) out.auto = auto;
   if (rec.grant && !ready) out.grant = { n: rec.grant.n, only: rec.grant.only };
   if (st.rays) out.rays = st.rays.n;
+  if (twin) out.twin = true;
   if (maxDmg) out.max = true;
   // волна дикой магии: мастер может попросить к20 (заклинание чародея 1 круга и выше, раз в ход)
   if (!surge && rec.lvl >= 1 && entry?.cls === 'sorcerer' && sh.hooks?.['wild-surge'] && !(c.fight && st.turn?.used?.surge)) out.surgeAsk = true;
@@ -2175,9 +2181,10 @@ export function mayBeSelf(rec, spell) {
 /**
  * Вопрос «на кого»: одна цель — «На себя / На другое существо», несколько — «Вы среди целей / Только другие».
  * @param {Ctx} c @param {any} rec @param {any} owner @param {number} slot @param {string} field куда ответ
+ * @param {number} [twin] ещё целей от «Удвоенного заклинания»
  */
-function selfNeed(c, rec, owner, slot, field) {
-  const n = rec.tgt?.n === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
+function selfNeed(c, rec, owner, slot, field, twin = 0) {
+  const n = twin ? 1 + twin : rec.tgt?.n === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
   /** @type {any} */
   const need = { field, n: 'На кого', from: [true, false] };
   if (rec.on?.whom) need.words = { true: 'Мне', false: 'Другому' };
@@ -2593,8 +2600,10 @@ export function attack(c, cmd) {
   // оставшиеся лучи вместе: каждый — свой бросок, своё преимущество умения тратится на первом
   if (cmd.ray && cmd.count > 1) {
     const ids = [];
+    // две цели «Удвоенного заклинания» всегда разные: отмеченный враг — только первая
+    const { twin } = c.st.rays || {};
     for (let i = 0; i < cmd.count; i++) {
-      attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp });
+      attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp, ...(twin && i && cmd.foe !== undefined ? { foe: OTHER } : {}) });
       ids.push(c.out.attack?.roll);
     }
     c.out.rayRolls = ids;

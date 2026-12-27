@@ -55,7 +55,8 @@ const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death'
  * @property {number | null} sel какого луча касаются, когда их бросили вместе
  * @property {number} word слово мастера у прошлого луча: преимущество или помеха остаются следующему
  * @property {boolean} dead применение закрывают: лучу, что ещё не брошен, спрашивать нечего
- * @property {(k: number) => string} name @property {(k: number) => any[]} items что можно сделать с лежащим лучом
+ * @property {boolean} [twin] это не лучи, а две цели «Удвоенного заклинания»: слова про цель
+ * @property {(i: number) => string} one что бросают, для кнопки: «луч 2», «по цели 2» @property {(k: number) => string} name @property {(k: number) => any[]} items что можно сделать с лежащим лучом
  * @property {() => boolean} any @property {(k: number) => boolean} closed мастер уже ответил
  * @property {(i: number) => {done: boolean, now: boolean, miss?: boolean, t: string}} mark отметка на дорожке
  * @property {(k: number) => any} roll бросок луча @property {() => number} at про какой луч сейчас карточка (по счёту заклинания)
@@ -284,7 +285,7 @@ export function mountRoll2(app, opts = {}) {
       if (!open || turn !== t0 || !said || curRolls[0]?.kind !== 'attack') return;
       const m0 = res.querySelector('.r2-mean');
       if (m0) m0.textContent = `Мастер сказал: ${said}`;
-      if (moreFn && moreFn !== fn0 && !rayHit()) { drawLanded(); return; }
+      if (moreFn && moreFn !== fn0) { drawLanded(); return; }
       zone.replaceChildren();
       tools = [];
       drawTaps();
@@ -656,7 +657,7 @@ export function mountRoll2(app, opts = {}) {
     if (st === 'cancel' && idle && R && rayHit()) {
       const left = R.n - R.cur;
       xB.hidden = false;
-      foot.append(throwBtn(`луч ${R.cur + 1}`));
+      foot.append(throwBtn(R.one(R.cur)));
       if (left > 1) foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Оба вместе' : 'Все вместе') : left === 2 ? 'Оба вместе' : 'Все вместе', () => {
         if (!idle || landed) return;
         const r = opts.boost?.apply(cur, { cmd: { count: left } });
@@ -703,8 +704,8 @@ export function mountRoll2(app, opts = {}) {
       trackKey = 'lots';
       track.hidden = false;
       const say = `${Math.min(R.n, R.at() + 1)} из ${R.n}`;
-      track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', 'луч'));
-      track.setAttribute('aria-label', `Луч ${say}`);
+      track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', R.twin ? 'цель' : 'луч'));
+      track.setAttribute('aria-label', `${R.twin ? 'Цель' : 'Луч'} ${say}`);
       return;
     }
     const key = 'rays' + R.n;
@@ -730,7 +731,7 @@ export function mountRoll2(app, opts = {}) {
       segs[i]?.classList.toggle('is-on', x.done);
       if (x.t) say.push(`${i + 1}: ${x.t}`);
     });
-    track.setAttribute('aria-label', `Лучи по порядку. ${say.join(', ')}`);
+    track.setAttribute('aria-label', `${R.twin ? 'Цели' : 'Лучи'} по порядку. ${say.join(', ')}`);
   }
 
   /** Дорожка шагов рядом с плиткой: где мы в применении. Та же деталь, что в повышении уровня (steps.js), только не нажимается. */
@@ -1086,7 +1087,7 @@ export function mountRoll2(app, opts = {}) {
     panel.classList.toggle('is-each', many);
     if (many) rayMarks(R);
     if (many && R.sel === null) {
-      zone.append(el('p', 'ray-back', 'Ошиблись с ответом? Коснитесь кубика этого луча'));
+      zone.append(el('p', 'ray-back', `Ошиблись с ответом? Коснитесь кубика ${R.twin ? 'этой цели' : 'этого луча'}`));
       paint(curRolls, curGroups);
       drawTaps();
       return;
