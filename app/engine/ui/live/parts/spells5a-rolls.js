@@ -13,7 +13,7 @@ import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
 import { sprout } from './druid-draw.js';
 import { clod } from './spells2b-draw.js';
-import { word } from './spells2c-draw.js';
+import { rune } from './spells2c-draw.js';
 import { PSY } from './spells5a-kit.js';
 import { TAU, hash, line, run, seal } from './spells5a-draw.js';
 
@@ -80,7 +80,7 @@ export const FORMS = {
         for (const g of [S.lo]) { g.save(); g.globalAlpha = a; g.translate(m.x, m.y); g.scale(1, .92); seal(g, R * out(part(t, 0, 200), 1.6), 0, part(t, 40, 200), hot); g.restore(); }
         while (n < 2 && t >= LASH[n] + 90) { for (const d of c.dice) S.hop(d.x, d.y, 1.15); const s = n ? -1 : 1; for (let i = 26; i--;) S.spark(m.x + rnd(-R, R) * .7, m.y + rnd(-14, 14), s * rnd(40, 330), rnd(-220, 80), i % 3 ? 'fire' : 'psy', { life: rnd(.25, .6) }); n++; }
         // строка приказа: слова на раскалённой ленте, хлещет слева, потом справа
-        LASH.forEach((b, i) => { const q = part(t, b - 130, b + 90), off = part(t, b + 90, b + 330); if (q <= 0 || off >= 1) return; const s = i ? -1 : 1, g = S.hi, D = Math.max(210, S.w * .62), x0 = m.x - s * D, y0 = m.y - 170 - 30 * i, far = R * .9, tip = out(q, 2.2); const pts = run(26, (u) => { const v = u * tip, curl = (1 - q) * Math.sin(v * 7 + 1) * 60 * v, X = mix(x0, m.x + s * far, v), Y = mix(y0, m.y, inn(v, .8)) - Math.sin(v * Math.PI) * 44 + curl + Math.sin(u * 12 - t / 28) * 9 * off; return /** @type {P} */ ([X, Y]); }); g.save(); g.globalAlpha = 1 - off; line(g, pts, [[21, '#3a060e'], [16, '#c22a2c'], [11, '#ff7a3a']]); for (let j = 2; j < 25; j += 5) { const [x, y] = pts[j], [x2, y2] = pts[j + 1]; g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x) + (s < 0 ? Math.PI : 0)); word(g, j, 5.4, '#fff6d0', '#a01a1e'); g.restore(); } g.restore(); });
+        LASH.forEach((b, i) => { const q = part(t, b - 130, b + 90), off = part(t, b + 90, b + 330); if (q <= 0 || off >= 1) return; const s = i ? -1 : 1, g = S.hi, D = Math.max(210, S.w * .62), x0 = m.x - s * D, y0 = m.y - 170 - 30 * i, far = R * .9, tip = out(q, 2.2); const pts = run(26, (u) => { const v = u * tip, curl = (1 - q) * Math.sin(v * 7 + 1) * 60 * v, X = mix(x0, m.x + s * far, v), Y = mix(y0, m.y, inn(v, .8)) - Math.sin(v * Math.PI) * 44 + curl + Math.sin(u * 12 - t / 28) * 9 * off; return /** @type {P} */ ([X, Y]); }); g.save(); g.globalAlpha = 1 - off; line(g, pts, [[21, '#3a060e'], [16, '#c22a2c'], [11, '#ff7a3a']]); for (let j = 2; j < 25; j += 5) { const [x, y] = pts[j], [x2, y2] = pts[j + 1]; g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x) + (s < 0 ? Math.PI : 0)); rune(g, j, 5.4, '#fff6d0', '#a01a1e'); g.restore(); } g.restore(); });
         return undefined;
       });
     });
