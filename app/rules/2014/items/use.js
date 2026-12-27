@@ -41,7 +41,7 @@ const PROTECT = { aberrations: 'аберраций', beasts: 'зверей', cel
 
 /** Яд на оружие: следующее попадание добавляет урон и спасбросок цели. @param {string} id @param {number} dc @param {string} d @param {string} when */
 const coat = (id, dc, d, half = false, when = '1 min') => act(id, 'Нанести на оружие', {
-  eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc, ...(half ? { half: true } : {}) }, dmg: [{ d, t: 'poi' }] }] },
+  eff: { dur: when, acts: [{ id: `${id}-hit`, n: 'Яд на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon & !atk:unarmed', save: { ab: 'con', dc, ...(half ? { half: true } : {}) }, dmg: [{ d, t: 'poi' }] }] },
 });
 
 /** Боеприпас +N: заряжаете им дальнобойное оружие, следующая атака получает +N к броску и к урону. @param {string} id @param {number} n */
@@ -176,7 +176,7 @@ put('serpent-venom', coat('serpent-venom', 11, '3d6', true));
 put('wyvern-poison', coat('wyvern-poison', 15, '7d6', true));
 put('purple-worm-poison', coat('purple-worm-poison', 19, '12d6', true));
 put('drow-poison', act('drow-poison', 'Нанести на оружие', {
-  eff: { dur: '1 min', acts: [{ id: 'drow-poison-hit', n: 'Яд дроу на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon', save: { ab: 'con', dc: 13 }, note: 'провал: отравлен на час; провал на 5 и больше — ещё и без сознания, пока отравлен, проснётся от урона или если его растрясти действием' }] },
+  eff: { dur: '1 min', acts: [{ id: 'drow-poison-hit', n: 'Яд дроу на оружии', cost: 'auto', when: 'my-hit', next: true, if: 'atk:weapon & !atk:unarmed', save: { ab: 'con', dc: 13 }, note: 'провал: отравлен на час; провал на 5 и больше — ещё и без сознания, пока отравлен, проснётся от урона или если его растрясти действием' }] },
 }));
 put('oil-of-taggit', act('oil-of-taggit', 'Применить', { note: 'на кожу (Сл 13, Телосложение): провал — отравлен на 24 часа и без сознания, проснётся от урона' }));
 put('essence-of-ether', act('essence-of-ether', 'Применить', { note: 'вдохнули (Сл 15, Телосложение): провал — отравлен на 8 часов и без сознания, проснётся от урона или если его растрясти' }));

@@ -21,12 +21,14 @@ import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
 import { shareLink, copyCode } from './hero-link.js';
 
+/** @typedef {import('../store/cloud.js').Limit} Limit */
+
 /**
  * Где сохранён герой и как перенести его на другой телефон (шаг 4 доделки, 2026-12-18).
  * @typedef {Object} SaveInfo
  * @property {string} id                 код героя (он же ключ на сервере)
  * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none'}} status
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: Limit}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
  * @property {() => void} [kept]         игрок забрал ссылку или код себе: больше не предлагать
  */
@@ -36,28 +38,38 @@ import { shareLink, copyCode } from './hero-link.js';
  * @typedef {{cls: string, n: string, short: string, opts: [any, string, string][], now: () => any, set: (v: any) => void}} Way
  */
 
-/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место */
-export function saveWords(st, phone = true) {
+/** Сервер не взял запись из-за своих пределов: что случилось и что сделать. */
+const LIMIT = /** @type {Record<Limit, string>} */ ({
+  many: 'Сохранено на этом устройстве. С вашего интернета сейчас слишком много записей, поэтому сервер взял паузу. Делать ничего не нужно: играйте дальше, герой уйдёт на сервер сам.',
+  room: 'Сохранено на этом устройстве. На сервере сейчас мало места, поэтому копии там пока нет. Играйте дальше, но не удаляйте приложение и скажите об этом тому, кто дал вам ссылку на него.',
+  big: 'Сохранено на этом устройстве, но для сервера герой слишком большой. Уменьшите портрет или сократите самые длинные записи на «Отыгрыше», и герой уйдёт на сервер.',
+});
+const LIMIT_SHORT = /** @type {Record<Limit, string>} */ ({ many: 'Сервер взял паузу', room: 'На сервере мало места', big: 'Герой слишком большой для сервера' });
+
+/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место @param {Limit} [limit] */
+export function saveWords(st, phone = true, limit) {
   if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
+  if (limit) return LIMIT[limit];
   if (st === 'same') return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
   if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
   if (st === 'refused') return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
-/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone */
-function saveShort(st, phone) {
+/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone @param {Limit} [limit] */
+function saveShort(st, phone, limit) {
   if (!phone) return 'На устройстве нет места';
+  if (limit) return LIMIT_SHORT[limit];
   return { same: 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
 }
 
-/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean) => string} words @param {string} cls */
+/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean, limit?: Limit) => string} words @param {string} cls */
 function statusLine(save, words, cls) {
   const line = el('span', cls);
   const paint = () => {
-    const { server: st, phone } = save.status();
+    const { server: st, phone, limit } = save.status();
     line.dataset.st = phone ? st : 'waiting';
-    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone)));
+    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit)));
   };
   paint();
   return { line, paint };

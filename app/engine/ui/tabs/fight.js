@@ -1701,6 +1701,18 @@ function halfWords(raw, roll = '') {
   return 'сопротивление этому урону';
 }
 
+/**
+ * Урон сбит до 0, и это открыло атаку (eff.onZero: «Отражение снарядов» поймало снаряд): плитка этой атаки и хватает ли на неё запаса.
+ * @param {any} ctx @param {string} [id] чем сбили урон
+ */
+function thrownBack(ctx, id) {
+  const raw = (/** @type {string} */ x) => ctx.rules.acts.get(x)?.a;
+  if (!id || !raw(id)?.eff?.onZero) return null;
+  const a = ctx.sheet.acts.find((/** @type {any} */ x) => x.row && x.ok !== false && raw(x.id)?.ends === id);
+  if (!a) return null;
+  return { id: a.id, kind: 'act', n: a.n, can: (raw(a.id).pay || []).every((/** @type {any} */ p) => !p.res || (ctx.sheet.res[p.res]?.left ?? 0) >= (p.n ?? 1)) };
+}
+
 /** @param {any} ctx @param {HTMLElement} box @param {boolean} [done] урон уже записан: «до урона» не показываем */
 function hurtPart(ctx, box, done) {
   // реакции «по вам попали» (до урона): Щит, Парирование… — только если у героя такие есть
@@ -1848,10 +1860,14 @@ function hurtPart(ctx, box, done) {
     function shown(r) {
       const sh = ctx.sheet;
       const wd = r.out.ward;
+      /** @type {any[]} пойманное можно тут же бросить обратно */
+      const caught = [];
       const parts = [!wd?.took ? `Получено ${r.out.taken ?? n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
       for (const x of r.out.less || []) {
         const name = x.n || rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
-        parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
+        const back = x.cut >= x.from ? thrownBack(ctx, x.act) : null;
+        parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.${back ? ' Снаряд пойман.' : ''}` : `«${name}»: урон меньше на ${x.cut}.`);
+        if (back?.can) caught.push(back);
       }
       // постоянный вычет черты (без act) не прячет слова об уклонении
       if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
@@ -1869,6 +1885,7 @@ function hurtPart(ctx, box, done) {
       // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
       const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
       after.list = after.list.filter((/** @type {any} */ o) => !halves(o.id));
+      after.list.push(...caught);
       // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
       if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
       if (plain && !waits && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
@@ -2350,6 +2367,8 @@ export function noLine(ctx, out, no, again) {
   GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
   // выбрать другое: записка закрывается, можно нажать другое или исправить ввод
   GO.again = ['Выбрать другое', () => close()];
+  // герой не сохранился (open.js, tellLost): что делать, сказано словами, выбирать здесь нечего
+  GO.unsaved = ['Понятно', () => close()];
   // «сначала включите „Ярость“»: кнопка открывает само это умение
   const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === no.go.slice(4)) : null;
   if (need) GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];

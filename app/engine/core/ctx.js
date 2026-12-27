@@ -104,6 +104,8 @@ export class Ctx {
     this.inDmg = false;
     /** Умение-переброс вызвано командой reroll (а не отдельной кнопкой): только так оно тратит цену. */
     this.viaReroll = false;
+    /** @type {boolean} событие (попал, промахнулся) назвал экран: умение не спрашивает, была ли атака */
+    this.moment = false;
     /** Вещь, у которой сейчас потрачен последний заряд: бросок к20 после действия (И4б). @type {string|undefined} */
     this.lastOf = undefined;
     /** Добавка после попадания (attack {add}): кости урона удваиваются на крите, урон «как у оружия» — вид оружия. @type {{crit: boolean, t?: string, die?: number|string, foe?: string}|null} */
@@ -203,11 +205,20 @@ export class Ctx {
     return `r${last + 1}`;
   }
 
+  /** В этот ход уже бросали атаку или урон: к ним идут умения «когда вы попали» и «когда промахнулись» (actions.momentOk). */
+  struck() {
+    if (!this.fight) return;
+    /** @type {any} */
+    const u = (this.st.turn.used = this.st.turn.used || {});
+    u.struck = true;
+  }
+
   /** Записать бросок в журнал героя и выдать событие roll. @param {any} e */
   logRoll(e) {
     e.id = this.nextRollId();
     if (this.now !== undefined && e.at === undefined) e.at = this.now;
     this.h.log = [...(this.h.log || []), e].slice(-LOG_MAX);
+    if (e.kind === 'attack' || e.kind === 'dmg') this.struck();
     this.emitRoll(e);
     return e;
   }

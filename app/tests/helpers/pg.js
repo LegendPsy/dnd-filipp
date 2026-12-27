@@ -90,13 +90,16 @@ export async function startPg() {
         fails: async (text) => (await run(db, text)).err,
         /** Строки ответа. @param {string} query @returns {Promise<any[]>} */
         rows: async (query) => JSON.parse((await go(`select coalesce(json_agg(t), '[]') from (${query}) t`)) || '[]'),
-        /** Вызов, как его делает приложение: от имени anon, по именам параметров. Ответы — как у makeRpc. @param {string} fn @param {any} body */
-        rpc: async (fn, body) => {
+        /** Вызов, как его делает приложение: от имени anon, по именам параметров. Ответы — как у makeRpc.
+         * ip — с какого адреса ('' — адреса не видно); без ip запрос не из интернета, и пределов нет. @param {string} fn @param {any} body @param {string} [ip] */
+        rpc: async (fn, body, ip) => {
           const lit = (/** @type {any} */ v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? String(v)
             : Array.isArray(v) ? `array[${v.map((x) => `'${String(x).replace(/'/g, "''")}'`).join(', ')}]::text[]` // список строк: так же его понимает и PostgREST
             : `'${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'${typeof v === 'object' ? '::jsonb' : ''}`);
-          const r = await run(db, `set role anon; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
+          const r = await run(db, `${ip === undefined ? '' : `set request.headers = '${JSON.stringify(ip ? { 'cf-connecting-ip': ip } : {})}'; `}set role anon; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
           if (r.ok) return { ok: true, data: r.out ? JSON.parse(r.out) : null };
+          const limit = /ERROR:\s+limit: (many|room|big)/.exec(r.err)?.[1];
+          if (limit) return { ok: false, why: 'предел', status: limit === 'big' ? 413 : 429, firm: limit === 'big', limit, err: r.err };
           const status = /function .* does not exist/.test(r.err) ? 404 : /permission denied/.test(r.err) ? 401 : 400;
           return { ok: false, why: `сервер ответил ${status}`, status, err: r.err };
         },

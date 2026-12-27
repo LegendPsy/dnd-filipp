@@ -71,7 +71,7 @@ test('приёмы: выпавшее идёт к КД само. Уход в дв
 test('Защитный взмах барда мечей (XGE 15): кость и к урону, и к КД до начала следующего хода', () => {
   const h = hero('bard', 3, 'swords', { items: [['longsword', 'main']] });
   const ac = D(h).ac;
-  const a = run(run(h, FIGHT), [use('defensive-flourish', { uid: 'w0' })], [4]);
+  const a = run(run(h, [...FIGHT, { t: 'attack', with: 'w0' }], [15]), [use('defensive-flourish', { uid: 'w0' })], [4]);
   assert.equal(D(a).ac, ac + 4);
 });
 

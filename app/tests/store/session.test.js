@@ -472,6 +472,24 @@ test('сервер отказал насовсем (4xx): не долбим, с�
   assert.equal(s.status().server, 'same');
 });
 
+test('предел сервера: слово в статусе, повтор сам; герой на телефоне цел, после записи слово уходит', async () => {
+  const cloud = memCloud();
+  const d = device(cloud);
+  const s = createHero(heroA(), d);
+  await s.ready;
+  const save = cloud.api.save;
+  let asked = 0;
+  cloud.api.save = async () => { asked++; return { ok: false, why: 'сервер ответил 429', status: 429, firm: false, limit: 'many' }; };
+  hit(s, 1);
+  for (let i = 0; i < 3; i++) { d.time.tick(60_000); await settle(); }
+  assert.ok(asked > 1);
+  assert.deepEqual(s.status(), { phone: true, server: 'waiting', limit: 'many' });
+  cloud.api.save = save;
+  d.time.tick(5 * 60_000);
+  await settle();
+  assert.deepEqual(s.status(), { phone: true, server: 'same' });
+});
+
 test('открыли без сервера, а на телефоне ждёт несохранённое: пробуем сами', async () => {
   const cloud = memCloud();
   const d = device(cloud);
