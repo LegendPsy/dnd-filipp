@@ -37,7 +37,7 @@ const DRAWER = [
   ['evards-black-tentacles', mag('evards-black-tentacles'), [cast('evards-black-tentacles')]], ['arcane-eye', mag('arcane-eye'), [cast('arcane-eye')]], ['otilukes-resilient-sphere', mag('otilukes-resilient-sphere'), [cast('otilukes-resilient-sphere')]],
   ['mordenkainens-private-sanctum', mag('mordenkainens-private-sanctum'), [cast('mordenkainens-private-sanctum')]], ['galders-speedy-courier', mag('galders-speedy-courier'), [cast('galders-speedy-courier', gm())]],
   ['stone-shape', mag('stone-shape'), [cast('stone-shape')]], ['fabricate', mag('fabricate'), [cast('fabricate')]], ['leomunds-secret-chest', mag('leomunds-secret-chest'), [cast('leomunds-secret-chest', gm())]],
-  ['death-ward', pri('death-ward'), [cast('death-ward')]], ['divination', pri('divination'), [cast('divination', gm())]], ['find-greater-steed', pal('find-greater-steed'), [cast('find-greater-steed', { opts: { creature: 'pegasus', as: 'celestial' } })]],
+  ['death-ward', pri('death-ward'), [cast('death-ward', { opts: { self: true } })]], ['divination', pri('divination'), [cast('divination', gm())]], ['find-greater-steed', pal('find-greater-steed'), [cast('find-greater-steed', { opts: { creature: 'pegasus', as: 'celestial' } })]],
 ];
 const far = (/** @type {Record<string, any>} */ l) => Object.fromEntries(Object.entries(l).filter(([id]) => !DRAWER.some((x) => x[0] === id)));
 
