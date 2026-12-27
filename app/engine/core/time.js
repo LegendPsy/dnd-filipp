@@ -9,7 +9,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { chargesOf } from './mods.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, idleEnd, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { GIFTS, giftName } from './gifts.js';
 import { openPicks } from './repick.js';
@@ -245,6 +245,7 @@ export function turnEnd(c, cmd = {}) {
   if (!st.turn.me) c.no('not-my-turn', 'Сейчас не ваш ход');
   rageTurnEnd(c, cmd);
   const round = st.turn.round;
+  idleEnd(c, st.turn.used?.held || []);
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть
   delete st.rays; // лучи, которые не бросили, сгорают вместе с ходом
@@ -252,6 +253,7 @@ export function turnEnd(c, cmd = {}) {
   delete st.blow;
   delete st.ride;
   delete st.emp;
+  delete st.slip;
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);

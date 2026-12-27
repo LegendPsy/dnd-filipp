@@ -13,7 +13,7 @@ import { slotOwn, ritualOf, quickRitual, QUICK_RITUAL } from './ritual.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
 import { AFTER_ROLL } from './offers.js';
-import { onMeEff } from './onme.js';
+import { ownEff } from './onme.js';
 
 /**
  * Способ наложить заклинание.
@@ -264,15 +264,6 @@ export const effMods = (eff) => /** @type {any[]} */ ([...(eff?.mods || []), ...
 export function helpsOwnRoll(eff) {
   if (!eff || eff.them || eff.hit || eff.foe) return false;
   return effMods(eff).some((m) => typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String(m.v ?? '').trim().startsWith('-'));
-}
-
-/**
- * Что заклинание делает с самим заклинателем: его eff, а если он записан «для того, на кого наложили»
- * (Бесследное передвижение: +10 к Скрытности в поле on) — тот эффект; ядро (derive) берёт его так же.
- * @param {any} rec
- */
-export function ownEff(rec) {
-  return rec?.eff || (rec?.on?.eff ? onMeEff(rec) : undefined);
 }
 
 /** Способ, которым заклинание накладывается на себя по нажатию: сначала бесплатное, потом ячейка (самая дешёвая), договор, за единицы. @param {import('../core/gather.js').CastWay[]} ways */

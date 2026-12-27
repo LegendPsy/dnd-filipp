@@ -507,7 +507,7 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit'])) return;
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine'])) {
     // prop — только оружие с этим свойством (вливания); as — каким словом item: отмечено это оружие (pact — оружие договора)
@@ -593,6 +593,7 @@ function effect(r, path, e, ctx) {
   }
   if (e.conc !== undefined && typeof e.conc !== 'boolean') r.add(path + '.conc', 'да/нет');
   if (e.end !== undefined) trigger(r, path + '.end', e.end);
+  if (e.endBy !== undefined) trigger(r, path + '.endBy', e.endBy);
   if (e.mods !== undefined) mods(r, path + '.mods', e.mods, ctx);
   if (e.acts !== undefined) actList(r, path + '.acts', e.acts, ctx);
   for (const c of e.cond || []) oneOf(r, path + '.cond', c, D.CONDITIONS, 'состояние');
@@ -1607,7 +1608,7 @@ const ON_GO = ['heal', 'cure', 'revive'];
 /** @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function onMeRec(r, path, o, ctx) {
   if (o?.skip === true) { shape(r, path, o, ['skip'], []); return; }
-  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep'])) return;
+  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep', 'whom'])) return;
   if (!(typeof o.note === 'string' && o.note.length > 5)) r.add(path + '.note', 'что это делает с вами, словами');
   if ([o.eff, o.cond, o.go, o.keep].filter((x) => x !== undefined).length > 1) r.add(path, 'eff, cond, go и keep вместе нельзя');
   if (o.go !== undefined && !ON_GO.includes(o.go)) r.add(path + '.go', `go: ${ON_GO.join(', ')}`);

@@ -1241,7 +1241,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
@@ -1392,6 +1392,8 @@ function state(r, hero, rules, w) {
   if (s.wait !== undefined && (!isObj(s.wait) || Object.values(s.wait).some((x) => !isInt(x) || x < 1))) r.add('state.wait', 'ждал {умение: отдыхов}');
   // вид урона, который сменили при накладывании заклинания с атакой: ждёт броска урона (Пробуждённая книга)
   if (s.hue !== undefined && (!isObj(s.hue) || [s.hue.spell, s.hue.from, s.hue.to].some((x) => typeof x !== 'string' || !x))) r.add('state.hue', 'ждал {spell, from, to}');
+  // заклинание, которое кончилось на промахе: бросок ещё могут сделать попаданием (life.hitBack)
+  if (s.slip !== undefined && !(isObj(s.slip) && isObj(s.slip.act) && typeof s.slip.act.id === 'string' && (s.slip.conc === undefined || isObj(s.slip.conc)))) r.add('state.slip', 'ждал {act, conc}');
   if (s.rays !== undefined) {
     const y = s.rays;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n) r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
