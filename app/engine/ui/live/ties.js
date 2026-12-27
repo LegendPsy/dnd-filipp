@@ -50,7 +50,7 @@ export const focusOn = {
  */
 export function pressed(app, ids) {
   // пока карточка броска уходит, лист под ней нажатий не слышит, и точка достаётся самому приложению: плитку это не закрывает
-  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`).concat(`.sheet-pane .ft-card[data-does~="${CSS.escape(x)}"]`)).join(', ');
   const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && (n.contains(top) || top === app); };
   return q ? /** @type {HTMLElement | null} */ ([...app.querySelectorAll(q)].find(open) || null) : null;
 }

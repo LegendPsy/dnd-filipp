@@ -24,6 +24,8 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN, metaOwn, metaWay } from './panel-own.js';
 import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
+import { KIN_ACTS } from './item-kin.js';
+import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
@@ -128,8 +130,8 @@ function happened(a, b, cmd) {
   return null;
 }
 
-/** Плитка этого дела в шторке. @param {HTMLElement} host @param {string} id */
-export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
+/** Плитка этого дела в шторке; у вещи на «Экипировке» и в «Предметах» — плитка самой вещи. @param {HTMLElement} host @param {string} id */
+export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) || seen(host, `.ft-card[data-does~="${CSS.escape(id)}"]`) : null);
 /** Под каким именем плитка дела стоит на самом деле: заклинание из вещи — под именем её действия, общий запас — под своим. @param {HTMLElement} host @param {Deed} d @param {Face} a @param {Face} b @param {any} cmd */
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(host, a, b); return tileFor(host, d.pool || d.id); };
 /** Плитка видна целиком: под прокруткой играть нечего. Низ шторки занят закладками, поэтому край берётся у самой прокрутки. @param {HTMLElement} host @param {HTMLElement | null} n */
@@ -388,14 +390,14 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (!own || big(a, b, cmd, host)) return;
       // дело с одним нажатием (преимущество после «Энтропийной защиты») уводит и свою плитку: играет плитка умения, которое его дало, а нет
       // её здесь — строка «Действует» на листе
-      if (gone(b, cmd) && !giver(host, rules, cmd.act) && nowRow(app)) return;
+      if (gone(b, cmd) && !KIN_ACTS.has(cmd.act) && !giver(host, rules, cmd.act) && nowRow(app)) return;
       // на широком экране колонка стоит всегда: плитка в ней прокручена с глаз или нажали не её — событие играет на листе, он не закрыт
       if (wide?.() && !inside) return;
       // на широком экране нажали плитку, срезанную краем: выехала целиком, на ней и играть
       const pressed = !!last && ['spell', 'act', 'atk'].every((k) => last?.dataset[k] === own.dataset[k]);
       if (wide?.() && pressed && cut(host, own)) own.scrollIntoView({ block: 'nearest' });
       if (wide?.() && !inView(host, own)) return;
-      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), hit: false, blow: false, was: oldParts(host, PARTS), h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
+      const me = cur = { d, cmd, host, late, on: /** @type {boolean} */ (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: /** @type {ReturnType<typeof holdParts> | null} */ (null), after: /** @type {(() => void)[]} */ ([]) };
       app.dataset.livePanel = d.kind;
       let clear = 0;
       const tick = () => {
@@ -406,7 +408,10 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
         if ((strikes(cmd, rules) || (me.blow && oneBlow(cmd, rules))) && !me.hit) { end(); return; }
-        const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
+        // последнюю вещь израсходовали: её плитки уже нет, и сцену доигрывает прежняя
+        const back = me.left && !tileFor(host, cmd.act) ? put(host, me.left) : null;
+        if (back) me.after.unshift(back.drop);
+        const tile = back?.n || tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }
         me.on = true;

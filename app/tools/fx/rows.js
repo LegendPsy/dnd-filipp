@@ -11,7 +11,8 @@ import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
 import { LIVE, alterNow, changeNow, formOf, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
-import { itemKind, ownItem } from './items.js';
+import { HOOK_ADD, HOOK_BACK, HOOK_LESS, HOOK_RE } from '../../engine/ui/live/item-kin.js';
+import { KIN_ACTS, itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
@@ -66,10 +67,6 @@ const GUARD_MOD = /^(dmg\.taken|res|imm|cimm|immune|conc\.keep|zero|death\.stabl
 /** Запас, который возвращается сам в начале боя. */
 const BACK_MOD = /^back\..*init-empty$/;
 
-const HOOK_RE = /^(reroll-fail|reroll-die|reroll-dmg|max-roll|lucky|roll-pass|roll-twenty|new-attack|portent)$/;
-const HOOK_ADD = /^(add-to-roll|add-die|extra-dmg|spell-bombardment|drake-strike|maneuver)$/;
-const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
-const HOOK_BACK = /^(regain|regain-one|regain-slot|regain-points|recover-slots|refuel-slot|divination-slot|harness-divine-power|item-slot|charge-slot|pact-one|pact-restore|grim-harvest|flexible-casting|action-surge|extra-action)$/;
 const HOOK_THING = /^(give|table-item|reload|book-take|swap-prep|pick-spell|kin)$/;
 
 /** О чём рисунок: коротко, для того, кто будет рисовать. @param {any} a */
@@ -164,6 +161,9 @@ const row = (r) => {
   return { ...r, st: (st === 'part' || st === 'todo') && WAIT.has(id) ? 'wait' : st };
 };
 
+/** У рода вещей рисунок играет на плитке и отвечает за всё, что случилось; бросок, переброс и защита рисуются отдельно. @param {string} id @param {Beat[]} beats @returns {Beat[]} */
+const kinBeats = (id, beats) => (KIN_ACTS.has(id) ? beats.map(([b, s]) => [b, /^(roll|change|less)$/.test(b) ? s : 'own']) : beats);
+
 /** Умения записи строками. @param {any} rec @param {string} key @param {string} sec @param {string} grp @param {string} src @param {any} rules @returns {Row[]} */
 function actRows(rec, key, sec, grp, src, rules) {
   return actsOf(rec).filter((a) => a.cost || a.when || a.hook || a.dmg || a.eff || a.note).map((a) => {
@@ -174,7 +174,7 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (a.store) return row({ ...common, beats: [], need: 'event', why: 'играет эффект того заклинания, которое вложено в вещь' });
     const same = ACTS_COMMON.find(([re]) => re.test(n));
     if (same) return row({ ...common, about: `итог тот же, что у «${same[1]}», способ свой`, beats: [['use', tileNow([a.id]) === 'own' ? 'own' : same[2]]], need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
-    const beats = beatsOf(a, n, rules), blind = unseen(a);
+    const beats = kinBeats(a.id, beatsOf(a, n, rules)), blind = unseen(a);
     if (blind) return row({ ...common, beats: [], need: 'no', why: blind });
     // нарисованное и одобренное не трогаем
     const drawn = beats.every(([, s]) => s === 'own') || WAIT.has(a.id);
@@ -185,7 +185,7 @@ function actRows(rec, key, sec, grp, src, rules) {
     if (sec === 'spell') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: key, glass: glassOf(a) });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
     // вещи: особенным свой рисунок, остальным один на род дела (items.js)
-    const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n, beats.map(([b]) => b));
+    const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n);
     if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}`, glass: glassOf(a) });
     if (!kin) return row({ ...common, about: aboutOf(a), beats, need: 'event', why: 'урон этого вида рисует окно броска' });
     return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}`, glass: glassOf(a) });

@@ -45,7 +45,7 @@ const tilePath = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Spot} */
 const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < p.w) return [p.l + d, p.t]; d -= p.w; if (d < p.h) return [p.l + p.w, p.t + d]; d -= p.h; if (d < p.w) return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
 
 /** Сцена заклинания (holds/) без колец внимания: держать нечего. @param {At} a @param {import('./holds/world.js').Scene} make @param {number} ms */
-const scene = ({ S, host, tile, c, opts }, make, ms) => {
+export const scene = ({ S, host, tile, c, opts }, make, ms) => {
   const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
   const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
   w.opts = opts;

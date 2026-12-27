@@ -49,6 +49,7 @@ import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
+import { learnKin } from './live/item-kin.js';
 import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
@@ -763,6 +764,7 @@ export function mountSheet(root, opts) {
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
+  learnKin(rules); // у вещей рисунок один на род дела: какой вещи какой, видно из правил
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
