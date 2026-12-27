@@ -24,6 +24,7 @@ import * as barbarian from './barbarian-mats.js';
 import * as paladin from './paladin-mats.js';
 import * as monk from './monk-mats.js';
 import * as fighter from './fighter-mats.js';
+import * as cleric from './cleric-mats.js';
 import * as maneuvers from './maneuvers-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
@@ -53,6 +54,7 @@ export const PARTS = [
   paladin,
   monk,
   fighter,
+  cleric,
   maneuvers,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
