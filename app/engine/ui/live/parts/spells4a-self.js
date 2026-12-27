@@ -11,17 +11,19 @@
 //  поиск существа — кто-то удирает под плитками, те подскакивают; по щелям за ним катится красный клубок и оставляет нить; дальняя плитка
 //    приподнялась, из-под неё выглянул беглец, моргнул; нить натянулась.
 
+import { beastSign } from './signs.js';
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { tug } from '../holds/world.js';
-import { coat, foe } from '../holds/first.js';
+import { coat } from '../holds/first.js';
 import { card } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { pop, shag } from './druid-draw.js';
+import { pop } from './druid-draw.js';
 import { ribbon } from './sorcerer-draw.js';
-import { on } from './spells4a-kit.js';
 import { lift, pose, rest, ride } from './spells2b-self.js';
-import { at, bow, clew, hash, ink, line, lurker, paw, poly, run, TAU } from './spells4a-draw.js';
-import { wildGuardian } from './beasts2.js';
+import { at, bow, clew, hash, ink, line, lurker, poly, run, TAU } from './spells4a-draw.js';
+
+/** Листва: свет, цвет, тень, край. */
+const LEAF = ['#cdea7c', '#6fb244', '#3a7a34', '#17351a'];
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -81,14 +83,13 @@ export const unseen = timed((w) => {
   } };
 });
 
-const BEAR = { hi: '#f0b878', mid: '#9c5a2c', low: '#5a2f18', edge: '#22100a' }, LEAF = ['#cdea7c', '#6fb244', '#3a7a34', '#17351a'];
 /** Крона: куча листьев, раскрывается от середины. @param {CanvasRenderingContext2D} g @param {number} R @param {number} q @param {number} t */
 function canopy(g, R, q, t) {
   const n = 30; for (const [z, dy, c] of /** @type {[number, number, string][]} */ ([[1, 7, LEAF[3]], [1, 0, LEAF[2]], [.76, -4, LEAF[1]], [.42, -9, LEAF[0]]])) { g.beginPath(); for (let i = 0; i < n; i++) { const a = Math.PI * (1 + i / (n - 1)), b = a + Math.PI / (n - 1), r = R * z * q * (1 + .08 * Math.sin(i * 2.4)), r2 = R * z * q * (1.13 + .05 * Math.sin(t / 170 + i * 1.3)), X = Math.cos(a) * r, Y = Math.sin(a) * r * .62 + dy; if (!i) g.moveTo(X, Y); g.quadraticCurveTo(Math.cos((a + b) / 2) * r2 * 1.06, Math.sin((a + b) / 2) * r2 * .7 + dy, Math.cos(b) * r, Math.sin(b) * r * .62 + dy); } for (let i = 0; i < 9; i++) { const x = mix(R * z * q, -R * z * q, (i + .5) / 9); g.quadraticCurveTo(x + R * .06, dy + R * .17 * q * z, x - R * z * q / 9, dy + Math.sin(i * 3) * 3); } g.closePath(); ink(g, c, z === 1 && dy ? 0 : 1.3, LEAF[3]); }
   for (let i = 0; i < 24; i++) { const a = Math.PI * (1 + hash(i)), r = R * q * Math.sqrt(hash(i + 40)) * .92, x = Math.cos(a) * r, y = Math.sin(a) * r * .6 + 2; at(g, x, y, hash(i + 9) * 6 + Math.sin(t / 150 + i) * .2, q, q, () => { g.beginPath(); g.moveTo(-R * .06, 0); g.quadraticCurveTo(0, -R * .05, R * .08, 0); g.quadraticCurveTo(0, R * .05, -R * .06, 0); ink(g, LEAF[i % 3], .9, LEAF[3]); }); }
 }
 /** Зверь или дерево, что выбрали, накладывая. @type {Scene} */
-export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : wildGuardian(w)));
+export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : beastSign(w)));
 /** @param {World} w @returns {import('../holds/world.js').Play} */
 function tree(w) {
   const { S, F, lo, hi: g, me, view: v, k } = w, room = me.t - v.t, UP = Math.min(44 * k, Math.max(10, room * .4)), RISE = [40, 420], OPEN = [330, 660], GRIP = [430, 760], SQ = 800, ms = 1200, OFF = ms + 330, R = 116 * k, bark = ['#241309', '#7a4a26', '#c28a50'], ps = w.list.filter((p) => p.el !== me.el && card(p) && p.y > me.t - 8 && Math.hypot(p.x - me.x, p.y - me.y) < 215 * k).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, 4);
