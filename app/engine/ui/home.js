@@ -1,6 +1,6 @@
 // Главная: живая долина с созвездием героя (home/menu.js, Алексей 2026-12-27), здесь то, что в неё кладётся: чьи герои, черновик
 // создания, приглашение в партию, вход и строка версии.
-// «Все герои» выезжают шторкой снизу: «Мои герои» и «Тестовые» строками с медальоном (портрет или знак класса), уровнем и
+// «Все герои» выезжают шторкой снизу: «Мои герои» и копии тестовых, если они есть, строками с медальоном (портрет или знак класса), уровнем и
 // подклассом, крестик спрашивает и удаляет; «Удалённые» 30 дней с кнопкой «Вернуть» (store/gone.js). Вход через Google и аккаунт (account.js): с ним герои одни и те же на всех устройствах.
 // Ссылки и кода героя для людей больше нет (Алексей 2026-12-27: «эту функцию убираем»).
 // Создание открывается адресом ?make=1, герой — ?h=<код> (engine/shell/route.js).
@@ -9,7 +9,7 @@ import './skin.js'; // ставит имя облика на страницу: �
 import { listLocal, mineList, readLocal } from '../store/local.js';
 import { listGone, daysLeft, goesFromServer, dropHero, backHero, sendGone, isGone, GONE_DAYS } from '../store/gone.js';
 import { enablePress } from './press.js';
-import { SAMPLES, sampleId, sampleGone, hideSample, showSample, heroCloud } from './samples.js';
+import { SAMPLES, sampleId, heroCloud } from './samples.js';
 import { notHere } from '../store/mine.js';
 import { me } from '../store/account.js';
 import { mayPlay } from '../store/gate.js';
@@ -197,7 +197,7 @@ const NOT_BACK = {
 const part = (text) => partHead(text);
 
 /**
- * Шторка «Все герои»: свои герои устройства и аккаунта, из другого аккаунта, тестовые (сохранённая копия или кнопка «создать копию»), удалённые.
+ * Шторка «Все герои»: свои герои устройства и аккаунта, из другого аккаунта, копии тестовых (без копии тестовых не предлагаем), удалённые.
  * @param {Ctx} ctx @param {Storage | undefined} kv @param {{again: () => void, onClosed: () => void}} o again — герои поменялись
  */
 function allShelf(ctx, kv, { again, onClosed }) {
@@ -208,28 +208,22 @@ function allShelf(ctx, kv, { again, onClosed }) {
     const hero = readLocal(/** @type {Storage} */ (kv), id)?.hero;
     dropHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage }, { line: heroLine(hero), cls: mainClass(hero), ...(test ? { test } : {}) });
   };
-  const del = (/** @type {string} */ id) => async () => { erase(id); again(); };
-  /** Крестик тестового героя: стереть копию, если она есть, и больше его не предлагать. */
-  const drop = (/** @type {string} */ k, /** @type {string | undefined} */ id = undefined) => async () => {
-    hideSample(k, /** @type {Storage} */ (kv));
-    if (id) erase(id, k);
-    again();
-  };
+  const del = (/** @type {string} */ id, /** @type {string | undefined} */ test = undefined) => async () => { erase(id, test); again(); };
   /**
-   * Строка героя телефона по его коду. test — имя тестового героя: удалённый уходит и из «Тестовых».
+   * Строка героя телефона по его коду. test — имя тестового героя, если это его копия.
    * @param {{id: string, name?: string}} h @param {string} [test]
    */
   const saved = (h, test) => {
     const rec = readLocal(/** @type {any} */ (kv), h.id), hero = rec?.hero;
     return heroRow({
       href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || hero?.who?.name || NO_NAME, line: heroLine(hero),
-      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id), text: goneWords(h.id, /** @type {Storage} */ (kv)),
+      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: del(h.id, test), text: goneWords(h.id, /** @type {Storage} */ (kv)),
     });
   };
 
   const { heroes, strange } = kv ? whose(kv) : { heroes: [], strange: [] };
   // копии тестовых героев живут среди героев телефона, но показываются в «Тестовых»
-  const tests = Object.entries(SAMPLES).filter(([k]) => !kv || !sampleGone(k, kv) || sampleId(k, kv));
+  const tests = kv ? Object.keys(SAMPLES).flatMap((k) => heroes.filter((h) => h.id === sampleId(k, kv)).map((h) => saved(h, k))) : [];
   const mine = menuHeroes(kv, ctx);
   if (mine.length) {
     // героя, которого на устройстве ещё нет, удалить отсюда нельзя: сначала он должен открыться
@@ -246,14 +240,7 @@ function allShelf(ctx, kv, { again, onClosed }) {
     p.textContent = 'Эти герои открывались здесь, но они в другом аккаунте Google. Чтобы играть ими, войдите в него.';
     body.append(part('Из другого аккаунта'), p, ...strange.map((h) => saved(h)));
   }
-  if (tests.length && kv) {
-    body.append(part('Тестовые'));
-    for (const [k, s] of tests) {
-      const id = sampleId(k, kv);
-      const h = id && heroes.find((x) => x.id === id);
-      body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k), text: 'Он пропадёт из списка на этом устройстве.' }));
-    }
-  }
+  if (tests.length) body.append(part('Тестовые'), ...tests);
   const gone = document.createElement('div');
   gone.className = 'home-gone';
   /** «Удалённые»: кого ещё можно вернуть. @param {boolean} [tried] сервер уже спрашивали: кто не ушёл, тот ждёт связи */
@@ -266,7 +253,6 @@ function allShelf(ctx, kv, { again, onClosed }) {
         b.disabled = true;
         const r = await backHero(x.id, goneEnv());
         if (r.ok) {
-          if (x.test) showSample(x.test, /** @type {Storage} */ (kv));
           again();
           return;
         }

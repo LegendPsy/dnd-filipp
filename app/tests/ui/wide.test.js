@@ -228,10 +228,10 @@ test('главная и создание героя на широком экра
     else assert.ok(low.width <= 560 && Math.abs(low.x + low.width / 2 - w / 2) < 2, 'на планшете стоя меню посередине и не растянуто');
     assert.ok(title.y + title.height <= low.y + 1, 'название не лежит на кнопках');
     await page.click('.hm-all');
-    await page.locator('.home-hero').first().waitFor();
+    await page.locator('.home-shelf.is-open').waitFor();
     // со своим героем: карточка видна целиком, меню её не обрезает
     await ctx.route(/supabase\.co/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-    await page.locator('.home-row.is-test .home-hero').first().click();
+    await page.goto(server.appUrl + '?sample=wiz20');
     await page.waitForURL(/\?h=/);
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('app-sample:')) localStorage.removeItem(k); });
     await page.goto(server.appUrl);
