@@ -105,3 +105,29 @@ test('волшебник 20 уровня на ширине айфона: шап�
     await page.close();
   }
 });
+
+test('длинное имя: не мельче 11 точек, в две строки, шапка той же высоты (ПГ-14)', async () => {
+  for (const vp of [{ width: 390, height: 844 }, { width: 320, height: 568 }, { width: 1440, height: 900 }]) {
+    /** @type {number[]} */
+    const tops = [];
+    for (const name of ['Мирра', 'Александр-Максимилиан Громовержец Третий', 'Достопочтенныйгромовержецоченьдлинноеимя']) {
+      const page = await (await browser.newContext({ viewport: vp, reducedMotion: 'reduce' })).newPage();
+      const errors = watchErrors(page);
+      await page.goto(server.appUrl + 'stand/sheet/?hero=druid&tab=char');
+      await waitReady(page);
+      await page.evaluate((n) => { const { ctx } = /** @type {any} */ (globalThis).APP_SHEET; ctx.hero.who.name = n; ctx.redraw(); }, name);
+      await page.waitForFunction((n) => document.querySelector('.hero-top .ch-name')?.textContent === n, name);
+      await page.waitForTimeout(300);
+      const at = `${vp.width}, ${name}`;
+      const px = await page.locator('.hero-top .ch-name').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+      assert.ok(px >= 10.99, `${at}: ${px} точек`);
+      const n = await box(page, '.hero-top .ch-name'), heart = await box(page, '.hero-top .hp-seal'), bar = await box(page, '.hero-top .hp-bar');
+      assert.ok(n.x + n.width <= heart.x + 1, `${at}: имя под сердцем`);
+      assert.ok(n.y >= 0 && n.y + n.height <= bar.y + 1, `${at}: имя на полосе хитов`);
+      tops.push((await box(page, '.hero-top')).height);
+      assert.deepEqual(errors, []);
+      await page.context().close();
+    }
+    assert.equal(new Set(tops).size, 1, `${vp.width}: высота шапки ${tops}`);
+  }
+});

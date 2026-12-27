@@ -11,12 +11,14 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
-import { bolt } from './stones.js';
+import { bolt } from './bolt.js';
 import { OWN, dusk, glow, spot, tileOfItem } from './pen.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {{x: number, y: number}} Dot */
 const SELF = /^barb-surge-[24567]$/;
+/** Начинаются сами, без кнопки; кто бросает по таблице. */
+const AUTO = /^barb-surge-[567]$/, THROW = /^(barbarian-wild-surge|unstable-backlash)$/;
 const wildBar = (/** @type {HTMLElement} */ app) => seen(app, '.ps-bar.is-wild');
 /** @type {import('./kit.js').Ramp} */
 const LEAF = [[.6, '#8fcf78'], [1, '#4f8a48']];
@@ -165,9 +167,11 @@ const PLAY = {
 /** @type {Effect} */
 export const surge = {
   id: 'wild.surge',
-  when: ({ cmds, app }) => {
+  when: ({ b, cmds, app }) => {
     const c = cmds.find((x) => (x.t === 'row.pick' && SELF.test(x.row || '')) || (x.t === 'use' && /^barb-surge-[24]$/.test(x.act || '')));
-    return c && wildBar(app) ? { row: c.t === 'use' ? c.act : c.row, uid: c.opts?.uid } : null;
+    // выпала одна строка, и лист взял её сам: выбирать не из чего, а исход тот же (до 14 уровня так всегда)
+    const got = !c && cmds.some((x) => x.t === 'use' && THROW.test(x.act || '')) && b.hero.state?.act?.find((/** @type {any} */ x) => x.id === 'barbarian-wild-surge')?.opts?.rows, one = got?.length === 1 && AUTO.test(got[0]) ? got[0] : '';
+    return (c || one) && wildBar(app) ? { row: one || (c.t === 'use' ? c.act : c.row), uid: c?.opts?.uid } : null;
   },
   pre: ({ app }) => oldParts(app, OWN),
   post: ({ app }, d, was) => {

@@ -71,7 +71,7 @@ export async function playAll(browser, server, plays) {
     assert.deepEqual(end, await fresh(page), `${n}: доиграл — лист не тот`);
 
     // «Отменить» играет своё; нажатие посреди него убирает остаток сразу
-    if (['form.beast', 'form.off'].includes(id)) {
+    if (['form.beast', 'form.off', 'form.else', 'form.elseOff'].includes(id)) {
       // чужое тело: лист переворачивается обратно сам
       assert.equal(await play(page, [{ t: 'undo' }]), '', n);
       await page.locator('.sheet-pane[data-turn]').first().waitFor({ state: 'attached' });

@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/top.js
 import { signed } from '../words.js';
-import { el, btn, say, heroPic, fitLabels } from './parts.js';
+import { el, btn, say, heroPic, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
@@ -55,9 +55,34 @@ export function sheetTop(ctx, v) {
     }
     top.append(pic, right);
     const heart = () => { var _a; return (((_a = (right.querySelector('.hp-seal'))) === null || _a === void 0 ? void 0 : _a.offsetWidth) || 0) + (top.classList.contains('has-ward') ? 50 : 0); };
-    fitLabels(right, '.ch-name', '--who-fit', () => right.clientWidth - heart() - 6);
+    keepFit(right, '.ch-name', () => fitName(right, right.clientWidth - heart() - 8));
     fitLabels(right, '.ch-sub', '--sub-fit', () => right.clientWidth - heart() * .55);
     return top;
+}
+const ONE = 16, TWO = 16, LEAST = 11;
+function fitName(right, room) {
+    const n = (right.querySelector('.ch-name'));
+    n.classList.remove('is-two', 'is-cut');
+    n.style.width = '';
+    right.style.removeProperty('--who-fit');
+    const full = parseFloat(getComputedStyle(n).fontSize);
+    const put = (px) => right.style.setProperty('--who-fit', String(Math.floor(px / full * 1000) / 1000));
+    if (n.scrollWidth <= room)
+        return;
+    const px = full * room / n.scrollWidth;
+    if (px >= ONE) {
+        put(px);
+        return;
+    }
+    n.classList.add('is-two');
+    n.style.width = `${room}px`;
+    for (let p = TWO; p >= LEAST; p -= .5) {
+        put(p);
+        if (n.scrollWidth <= room + 1 && n.scrollHeight <= p * 2.2 + 2)
+            return;
+    }
+    right.style.setProperty('--who-fit', String(LEAST / full));
+    n.classList.add('is-cut');
 }
 export function heroTop(ctx, o = {}) {
     var _a, _b;
@@ -89,7 +114,7 @@ export function heroTop(ctx, o = {}) {
     let hint = null;
     if (s.hp.cur <= 0) {
         hint = el('span', 'hp-hint');
-        hint.append(deathPips(s.death), ' спасбросок от смерти');
+        hint.append(deathPips(s.death), ` ${ZERO_HINT[zeroState(s)]}`);
     }
     return wardHeart(ctx, sheetTop(ctx, {
         pic: heroPic(ctx), n: name, say: `${name}, ${s.lvl} уровень: открыть «Путь героя»`, onName: () => ctx.grow(), sub: lvlLine(ctx),
@@ -125,6 +150,8 @@ function hpPlate(hp) {
         b.append(hp.hint);
     return b;
 }
+export const zeroState = (s) => { var _a, _b, _c, _d, _e; return (((_a = s.death) === null || _a === void 0 ? void 0 : _a.dead) ? 'dead' : ((_c = (_b = s.hp) === null || _b === void 0 ? void 0 : _b.cur) !== null && _c !== void 0 ? _c : 1) > 0 ? '' : ((_d = s.death) === null || _d === void 0 ? void 0 : _d.stable) ? 'stable' : ((_e = s.flags) === null || _e === void 0 ? void 0 : _e.zeroAwake) ? 'awake' : 'dying'); };
+const ZERO_HINT = { dead: 'герой погиб', stable: 'вы стабильны', awake: 'спасбросок от смерти', dying: 'спасбросок от смерти' };
 export function deathPips(d) {
     const p = el('span', 'ft-death');
     for (let i = 0; i < 3; i++) {

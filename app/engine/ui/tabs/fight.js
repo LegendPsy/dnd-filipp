@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
@@ -71,12 +72,12 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
 import { pickRow, workRow } from '../rows.js';
-import { deathPips } from './top.js';
+import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
 import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
@@ -177,11 +178,12 @@ export function turnKey(ctx) {
 function downRow(ctx) {
   if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
-  const [t, sub] = d.dead
+  const z = zeroState(ctx.sheet);
+  const [t, sub] = z === 'dead'
     ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
-    : d.stable
+    : z === 'stable'
       ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
-      : ctx.sheet.flags?.zeroAwake ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
+      : z === 'awake' ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
       : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
   return strip(t, sub, deathPips(d), () => hpSheet(ctx, 'death'));
 }
@@ -1586,13 +1588,16 @@ export function hpSheet(ctx, mode, st = {}) {
   const s = ctx.sheet;
   const hp = s.hp;
   const byWard = mode === 'hurt' && wardUp(ctx);
+  const dead = zeroState(s) === 'dead';
   ctx.drawer.show({
-    title: byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
+    title: dead ? 'Герой погиб' : byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
     body: (box) => {
       /** @type {[string, string][]} */
       const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
       if (hp.cur <= 0) modes.unshift(['death', 'При смерти']);
-      box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+      // погибшего не ранят и не лечат: остаётся один лист, выбирать не из чего
+      if (dead) { modes.length = 1; mode = 'death'; }
+      else box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
       const due = concDueRow(ctx, (r) => hpSheet(ctx, mode, { ...st, note: [st.note, r.out?.conc && concWords(ctx, r.out.conc)].filter(Boolean).join(' ') }));
       if (due) box.append(due);
       if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
@@ -1605,6 +1610,7 @@ export function hpSheet(ctx, mode, st = {}) {
       // все части на миг кладутся в одну ячейку сетки, ячейка встаёт по самой высокой; эту высоту запоминаем,
       // лишние части убираем. Всё — до того, как шторку видно (она ещё за краем или уже открыта с прошлой вкладкой).
       const stack = el('div', 'hp-stack');
+      box.classList.add('is-hp');
       for (const k of [mode, ...modes.map((x) => x[0]).filter((x) => x !== mode)]) {
         const pane = el('div', 'hp-pane');
         pane.dataset.mode = k;
@@ -1994,10 +2000,44 @@ const TEMP_ART = `
   <circle cx="125" cy="31" r=".8"/><circle cx="125" cy="89" r=".8"/><circle cx="75" cy="89" r=".8"/><circle cx="75" cy="31" r=".8"/>
 </g>`;
 
+/** Волна дикой магии 91–92 у погибшего. */
+const SECOND_CHANCE = '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».';
+/** Герой погиб: вернуть его может мастер, а ошибку нажатия — «Отменить». @param {any} ctx @param {HTMLElement} box */
+function deadPart(ctx, box) {
+  box.append(deathPips(ctx.sheet.death));
+  say(box, 'Спасброски и лечение уже не помогут. Вернуть героя может только мастер.');
+  // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
+  if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, SECOND_CHANCE);
+  const out = el('p', 'ft-note');
+  // сколько хитов вернулось, говорит мастер; по умолчанию 1
+  const { lab, inp } = numField('Хитов после возвращения');
+  inp.min = '1'; inp.value = '1';
+  const up = deedBtn('Меня воскресил мастер', () => {
+    const n = Math.max(1, Math.floor(Number(inp.value) || 1));
+    const r = ctx.play({ t: 'death.revive', n });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} ${plural(ctx.sheet.hp.cur, 'хит', 'хита', 'хитов')}. Спасброски от смерти сброшены.` });
+  });
+  box.append(lab, up);
+  if (ctx.canUndo) {
+    box.append(softBtn('Ошибка: отменить последний шаг', () => {
+      const r = ctx.play({ t: 'undo' });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: `Последний шаг отменён. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` });
+    }));
+  }
+  box.append(out);
+}
+
 /** При смерти: ромбы, спасбросок, стабилизация. */
 function deathPart(ctx, box) {
+  const z = zeroState(ctx.sheet);
+  if (z === 'dead') { deadPart(ctx, box); return; }
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
   box.append(deathPips(d));
+  if (z === 'stable') { say(box, 'Вы стабильны: спасброски от смерти больше не нужны. Очнётесь, когда вылечат, или через 1к4 часа с 1 хитом. Если снова ранят, спасброски начнутся заново.'); return; }
   say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
   const out = el('p', 'ft-note');
   const roll = deedBtn('Спасбросок от смерти', () => {
@@ -2020,21 +2060,6 @@ function deathPart(ctx, box) {
     hpSheet(ctx, 'death', { note: 'Вы стабильны: спасброски больше не нужны. Через 1к4 часа очнётесь с 1 хитом, если раньше не вылечат.' });
   });
   box.append(roll, stab);
-  // Мёртвого героя возвращает только мастер: говорит число хитов, по умолчанию 1
-  if (d.dead) {
-    // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
-    if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».');
-    const { lab, inp } = numField('Хитов после возвращения');
-    inp.min = '1'; inp.value = '1';
-    const up = softBtn('Меня воскресил мастер', () => {
-      const n = Math.max(1, Math.floor(Number(inp.value) || 1));
-      const r = ctx.play({ t: 'death.revive', n });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw();
-      hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} хит. Спасброски от смерти сброшены.` });
-    });
-    box.append(lab, up);
-  }
   box.append(out);
 }
 
@@ -3561,6 +3586,8 @@ function castEvents(ctx, r) {
   return out;
 }
 
+/** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
+const pressedAt = new WeakMap();
 /**
  * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
  * и само поправляет хиты целей и героя; строка «было → стало». Нельзя — что сделать (и кнопка туда, где это решается).
@@ -3571,14 +3598,15 @@ export function afterRolls(ctx, box, ev) {
   const sec = el('div', 'ft-offers ft-after');
   sec.dataset.after = ev.t;
   box.append(sec);
-  /** @type {Set<string>} уже нажатые здесь: второй раз к тому же броску их не показываем */
-  const used = new Set();
+  // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
+  const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
+  pressedAt.set(ctx, { key, used });
   /** @param {string} [note] */
   const draw = (note) => {
     sec.replaceChildren();
     if (note) sec.append(el('p', 'ft-note ft-after-done', note));
     // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
-    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !used.has(x.id) && x.no?.code !== 'max');
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max');
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
@@ -3606,14 +3634,15 @@ export function afterRolls(ctx, box, ev) {
   };
   /** @param {any} cmd @param {any} x @param {HTMLElement} out */
   const send = (cmd, x, out) => {
+    used.add(x.id);
     const r = ctx.play(cmd);
     if (r.no) {
+      used.delete(x.id);
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out)); return; }
       noLine(ctx, out, r.no, () => draw());
       return;
     }
     ctx.redraw();
-    used.add(x.id);
     // крупное число итога над подсказками — новое
     const a = r.out?.after;
     const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));
@@ -3668,11 +3697,10 @@ export function withList(ctx, rec) {
   for (const v of ctx.sheet.acts || []) {
     if (seen.has(v.id)) continue;
     const raw = ctx.rules.acts.get(v.id)?.a;
-    if (!raw?.alter) continue;
+    if (!onSpell(v.id, raw)) continue;
     const meta = v.id.startsWith('mm-');
-    if (!meta && !/** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) continue;
     // Усиленное заклинание решают по выпавшим костям: его предлагает окно броска под уроном, здесь выбирали бы вслепую
-    if (raw.alter.some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
+    if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
     seen.add(v.id);
     const key = meta ? v.id.slice(3) : v.id;
     const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
@@ -3689,6 +3717,10 @@ export function withList(ctx, rec) {
   }
   return list;
 }
+
+/** Включают на самом заклинании: меняет его (метамагия, Перегрузка) или берёт своё от подходящего («Сопротивление стихии предка»: от заклинания
+ * своей стихии). Своей плитки у умения нет, живёт только в этом окне (spot: 'window', «Заклинание из места разума»): тоже здесь. @param {string} id @param {any} raw */
+const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if) || raw.spot === 'window') && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
 
 /** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
 const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');
@@ -4283,7 +4315,7 @@ export function actSheet(ctx, a, note, done, me) {
       }
       if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
-      if (def.alter && (a.id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(def.when || []).includes('cast'))) {
+      if (onSpell(a.id, def)) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
         return;
       }
@@ -4619,7 +4651,8 @@ function readyNow(ctx) {
 function actsBtn(ctx) {
   const rd = readyNow(ctx);
   const b = footBtn('ft-basic', lineIcon('act-dash'), 'Общие действия', () => basicSheet(ctx), rd ? 'Подготовлено' : '');
-  if (rd) b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`);
+  // подготовленное ждёт: кнопка горит материалом подготовки до вашего хода
+  if (rd) { b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`); b.classList.add('is-lv'); pane(b, 'ready'); }
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   return b;
 }
@@ -4720,7 +4753,7 @@ function costLegend() {
 function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
   const c = cost === 'attack' ? 'action' : cost;
-  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c) });
+  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), live: basicLive(ctx, a.id) });
 }
 
 /** Раскрытое действие: описание и кнопка. @param {any} ctx @param {any} a @param {boolean} on */
@@ -4807,7 +4840,8 @@ function basicRolls(ctx, a, body, out) {
       }
       const used = ctx.play(cmd);
       if (used.no) { shown(used); return; }
-      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...(ctx.adv ? { adv: ctx.adv } : {}) };
+      // метка дела: по ней окно броска рисует само действие (засада, первая помощь)
+      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
       const r = ctx.play(cmd, (r2) => shown(r2));
       ctx.redraw();
       shown(r);

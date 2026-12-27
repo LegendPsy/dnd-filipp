@@ -10,6 +10,7 @@ import { campaignOf, campAllows } from './campaign.js';
 import { GEN, rollSix, poolOf, spread, buySuggest, scoresProblem } from './scores.js';
 import { gearQuestions, gearItems, parseMoney, rollGold as rollGoldDice, handsFor } from './equip.js';
 import { prepPlan } from './prep.js';
+import { uselessOf, wantsProf, NEED_PROF } from './useless.js';
 const GEAR_PREF = ['longsword', 'warhammer', 'rapier', 'mace', 'spear', 'handaxe', 'shortsword', 'quarterstaff', 'light-crossbow'];
 class Sink {
     constructor() {
@@ -40,16 +41,32 @@ export function creator(bundle, opt = {}) {
         const by = { race: 'race', bg: 'past', class: 'class', subclass: 'source' };
         addChoices(f.choose, by[owner.kind] || 'class');
     });
-    const stepOf = (d) => {
+    const stepOf = (d, all) => {
         var _a;
         const f = d.from || {};
         if (f.spells)
             return 'magic';
-        if (f.skills || f.langs || f.tools)
+        if (f.skills || f.langs || f.tools || wantsProf(f))
             return 'skills';
         if (d.cls && d.id === `${d.cls}-skills`)
             return 'skills';
+        const up = d.up && all.find((x) => x.id === d.up);
+        if (up)
+            return stepOf(up, all);
         return ((_a = choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.step) || (d.cls ? 'class' : 'race');
+    };
+    const nested = (all) => {
+        const out = [];
+        const add = (d) => {
+            out.push(d);
+            for (const x of all)
+                if (x.up === d.id && x.lv === d.lv)
+                    add(x);
+        };
+        for (const d of all)
+            if (!d.up)
+                add(d);
+        return out;
     };
     const titleOf = (d) => {
         var _a;
@@ -97,68 +114,53 @@ export function creator(bundle, opt = {}) {
             hero.camp = dr.camp;
         return hero;
     };
+    const duesOf = (plan) => [0, 1].flatMap((lv) => (plan[lv] || []).map((d) => ({ ...d, lv })));
     const dues = (dr) => {
-        const plan = heroPlan(heroOf(dr), rules);
-        return {
-            d0: (plan[0] || []).map((d) => ({ ...d, lv: 0 })),
-            d1: (plan[1] || []).map((d) => ({ ...d, lv: 1 })),
-        };
+        const all = duesOf(heroPlan(heroOf(dr), rules));
+        return { d0: all.filter((d) => !d.lv), d1: all.filter((d) => d.lv) };
     };
-    const skillsHad = (dr, skip) => {
+    const KINDS = ({
+        skill: { from: 'skills', mod: /^skill\.prof\.([a-z]+)$/, dup: 'dup-skill' },
+        tool: { from: 'tools', mod: /^prof\.tool\.([a-z-]+)$/, dup: 'dup-tool' },
+        lang: { from: 'langs', mod: /^lang\.([a-z-]+)$/, dup: '' },
+    });
+    const isKind = (d, kind) => { var _a; return !!((_a = d.from) === null || _a === void 0 ? void 0 : _a[KINDS[kind].from]) || (kind === 'skill' && d.cls && d.id === `${d.cls}-skills`); };
+    const hadOf = (dr, kind, skip) => {
         var _a, _b;
+        const K = KINDS[kind];
         const had = new Map();
-        const all = [];
         const race = dr.race ? rules.races.get(dr.race) : null;
         const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-        for (const s of (bg === null || bg === void 0 ? void 0 : bg.skills) || []) {
-            all.push(s);
-            had.set(s, `даёт предыстория «${bg.n}»`);
-        }
-        for (const f of [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])]) {
-            for (const m of f.mods || []) {
-                const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
-                if (sk && !m.if) {
-                    all.push(sk[1]);
-                    had.set(sk[1], `даёт «${f.n}»`);
-                }
-            }
-        }
-        const { d0, d1 } = dues(dr);
-        for (const d of [...d0, ...d1]) {
-            const isSkill = ((_b = d.from) === null || _b === void 0 ? void 0 : _b.skills) || (d.cls && d.id === `${d.cls}-skills`);
-            if (!isSkill)
+        const cls = dr.cls ? rules.classes.get(dr.cls) : null;
+        const w = walkHero(heroOf(dr), rules, new Sink());
+        if (kind === 'lang')
+            for (const l of raceLangs(race, rsub))
+                had.set(l, `уже знаете: ${race.n}`);
+        if (kind === 'tool')
+            for (const x of ((_b = cls === null || cls === void 0 ? void 0 : cls.prof) === null || _b === void 0 ? void 0 : _b.tools) || [])
+                had.set(x, `даёт класс «${cls.n}»`);
+        for (const x of (bg === null || bg === void 0 ? void 0 : bg[K.from]) || [])
+            had.set(x, kind === 'lang' ? `уже знаете: ${bg.n}` : `даёт предыстория «${bg.n}»`);
+        for (const o of w.owned) {
+            if (skip && o.ch === skip)
                 continue;
-            const v = (d.lv ? dr.picks1 : dr.picks0)[d.id];
-            for (const x of v === undefined ? [] : Array.isArray(v) ? v : [v]) {
-                all.push(x);
-                if (d.id !== skip)
-                    had.set(x, `уже выбран: «${titleOf(d)}»`);
+            for (const m of o.f.mods || []) {
+                const x = K.mod.exec(m.k);
+                if (x && !m.if)
+                    had.set(x[1], `даёт «${o.f.n}»`);
             }
         }
-        for (const x of Array.isArray(dr.picks0['dup-skill']) ? dr.picks0['dup-skill'] : [])
-            if (skip !== 'dup-skill')
-                had.set(x, 'уже выбран взамен повтора');
-        return { had, dups: all.length - new Set(all).size };
-    };
-    const langsHad = (dr, skip) => {
-        var _a, _b;
-        const had = new Map();
-        const race = dr.race ? rules.races.get(dr.race) : null;
-        const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
-        const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
-        for (const l of raceLangs(race, rsub))
-            had.set(l, `уже знаете: ${race.n}`);
-        for (const l of (bg === null || bg === void 0 ? void 0 : bg.langs) || [])
-            had.set(l, `уже знаете: ${bg.n}`);
-        const { d0, d1 } = dues(dr);
-        for (const d of [...d0, ...d1]) {
-            if (!((_b = d.from) === null || _b === void 0 ? void 0 : _b.langs) || d.id === skip)
+        for (const d of duesOf(w.plan)) {
+            if (d.id === skip || !isKind(d, kind))
                 continue;
             for (const x of asList((d.lv ? dr.picks1 : dr.picks0)[d.id]))
                 had.set(x, `уже выбран: «${titleOf(d)}»`);
         }
-        return had;
+        if (K.dup && skip !== K.dup)
+            for (const x of asList(dr.picks0[K.dup]))
+                had.set(x, 'уже выбран взамен повтора');
+        return { had, dups: kind === 'lang' ? 0 : w.dups[kind] };
     };
     const kitOf = (dr) => {
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
@@ -246,18 +248,19 @@ export function creator(bundle, opt = {}) {
                 first.push(a);
         return first;
     };
-    const advise = (dr, d, opts) => {
+    const adviceFor = (dr, d, opts) => {
         var _a, _b, _c;
         const f = d.from;
         const ok = opts.filter((o) => o.ok);
         if (f.spells) {
-            const want = ((_a = quick[d.cls || '']) === null || _a === void 0 ? void 0 : _a.spells) || [];
-            const pick = ok.filter((o) => want.includes(o.id)).map((o) => o.id);
+            const own = quick[d.cls || ''];
+            const want = [...((own === null || own === void 0 ? void 0 : own.spells) || []), ...((own === null || own === void 0 ? void 0 : own.more) || [])];
+            const pick = want.filter((id) => ok.some((o) => o.id === id && !o.why));
             return pick.length >= d.n ? store(d, pick.slice(0, d.n)) : null;
         }
         if (f.skills || (d.cls && d.id === `${d.cls}-skills`)) {
             const order = abOrder(dr);
-            const want = ((_b = quick[d.cls || '']) === null || _b === void 0 ? void 0 : _b.skills) || [];
+            const want = ((_a = quick[d.cls || '']) === null || _a === void 0 ? void 0 : _a.skills) || [];
             const sorted = [...ok].sort((a, b) => {
                 var _a, _b;
                 const wa = want.includes(a.id) ? 0 : 1, wb = want.includes(b.id) ? 0 : 1;
@@ -267,32 +270,84 @@ export function creator(bundle, opt = {}) {
             });
             return sorted.length >= d.n ? store(d, sorted.slice(0, d.n).map((o) => o.id)) : null;
         }
+        if (wantsProf(f)) {
+            const order = abOrder(dr), want = ((_b = quick[dr.cls || '']) === null || _b === void 0 ? void 0 : _b.skills) || [];
+            const skill = (o) => { var _a, _b, _c, _d; return ((_d = /^skill\.exp\.(.+)$/.exec((_c = (_b = (_a = f.opts.find((x) => x.id === o.id)) === null || _a === void 0 ? void 0 : _a.mods) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.k)) === null || _d === void 0 ? void 0 : _d[1]) || ''; };
+            const rank = (o) => { var _a; return (want.includes(skill(o)) ? want.indexOf(skill(o)) : 100 + (order.indexOf((_a = D.SKILLS[skill(o)]) === null || _a === void 0 ? void 0 : _a.ab) + 7) % 7); };
+            return ok.length >= d.n ? store(d, [...ok].sort((a, b) => rank(a) - rank(b)).slice(0, d.n).map((o) => o.id)) : null;
+        }
         if (f.langs || f.tools)
             return ok.length >= d.n ? store(d, ok.slice(0, d.n).map((o) => o.id)) : null;
         if ((f.feats || ((_c = f.opts) === null || _c === void 0 ? void 0 : _c.length) === 1) && ok.length === 1)
             return ok[0].id;
         return null;
     };
-    const dueQuestion = (dr, d) => {
-        var _a, _b, _c;
+    const knownSpells = (dr, d) => {
+        var _a;
+        const out = new Map();
+        for (const s of ((_a = sheetWithout(dr, d)) === null || _a === void 0 ? void 0 : _a.spells) || [])
+            out.set(s.id, s.ab);
+        return out;
+    };
+    const sheetWithout = (dr, d) => {
+        const key = d.lv ? 'picks1' : 'picks0';
+        const { [d.id]: _own, ...rest } = dr[key];
+        try {
+            return derive(heroOf({ ...dr, [key]: rest }), rules);
+        }
+        catch (_a) {
+            return null;
+        }
+    };
+    const fitting = (dr, d) => {
         const cands = candidates(dr, d);
         const bad = rejected(dr, d, cands);
-        const isSkill = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.skills) || (d.cls && d.id === `${d.cls}-skills`);
-        const had = isSkill ? skillsHad(dr, d.id).had : ((_b = d.from) === null || _b === void 0 ? void 0 : _b.langs) ? langsHad(dr, d.id) : new Map();
-        const opts = cands.filter((c) => !bad.has(c.id)).map((c) => {
+        return cands.filter((c) => !bad.has(c.id) && !deadEnd(dr, d, c.id));
+    };
+    const deadEnd = (dr, d, id) => {
+        const f = d.from;
+        const rec = f.opts ? f.opts.find((o) => o.id === id) : f.grp ? rules.options.get(id) : f.feats ? rules.feats.get(id) : null;
+        return ((rec === null || rec === void 0 ? void 0 : rec.choose) || []).some((c) => { var _a; return ((_a = c.from) === null || _a === void 0 ? void 0 : _a.feats) && !candidates(dr, { ...d, from: c.from }).length; });
+    };
+    const blocked = (dr, d, cands) => {
+        var _a, _b, _c;
+        for (const kind of (Object.keys(KINDS)))
+            if (isKind(d, kind))
+                return hadOf(dr, kind, d.id).had;
+        const f = d.from || {};
+        if (f.spells) {
+            const know = knownSpells(dr, d);
+            const own = (_a = rules.choices.get(d.id)) === null || _a === void 0 ? void 0 : _a.c.ab;
+            const ab = D.ABILITIES.includes(own) ? own : d.cls ? (_b = castOf(rules, d.cls, dr.sub || undefined)) === null || _b === void 0 ? void 0 : _b.ab : undefined;
+            return new Map(cands.filter((c) => ab && know.get(c.id) === ab).map((c) => [c.id, 'у вас уже есть']));
+        }
+        if (!f.dmg && !((_c = f.opts) === null || _c === void 0 ? void 0 : _c.some((o) => { var _a; return (_a = o.mods) === null || _a === void 0 ? void 0 : _a.some((m) => /^(skill|tool)\./.test(m.k)); })))
+            return new Map();
+        const sh = sheetWithout(dr, d);
+        return sh ? uselessOf(f, cands, sh) : new Map();
+    };
+    const dueQuestion = (dr, d, all) => {
+        var _a, _b;
+        const cands = fitting(dr, d);
+        const why = blocked(dr, d, cands);
+        const lack = cands.filter((c) => !why.has(c.id)).length < d.n && !wantsProf(d.from);
+        const know = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.spells) ? knownSpells(dr, d) : null;
+        const opts = cands.map((c) => {
             const o = { ...c, ok: true };
-            if (had.has(c.id)) {
-                o.ok = false;
-                o.why = (had.get(c.id));
+            if (why.has(c.id)) {
+                o.ok = lack;
+                o.why = (why.get(c.id));
             }
+            else if (know === null || know === void 0 ? void 0 : know.has(c.id))
+                o.why = 'у вас уже есть';
             return o;
         });
         const raw = (d.lv ? dr.picks1 : dr.picks0)[d.id];
-        const value = ((_c = d.from) === null || _c === void 0 ? void 0 : _c.feats) ? featId(raw) : raw;
+        const value = ((_b = d.from) === null || _b === void 0 ? void 0 : _b.feats) ? featId(raw) : raw;
         const have = asList(value).length;
         return {
-            id: d.id, step: stepOf(d), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
-            rec: advise(dr, d, opts), need: true, done: have === d.n,
+            id: d.id, step: stepOf(d, all), kind: 'pick', from: d.from, title: titleOf(d), n: d.n, options: opts, value,
+            rec: adviceFor(dr, d, opts), need: true, done: have === d.n,
             todo: have === d.n ? undefined : d.n - have === 1 ? 'Выберите ещё один вариант.' : `Выберите ещё ${d.n - have}.`,
         };
     };
@@ -311,6 +366,24 @@ export function creator(bundle, opt = {}) {
             done: !!v && Object.keys(v).length === f.asi.n,
         };
     };
+    const dupQuestion = (dr, kind) => {
+        const id = KINDS[kind].dup;
+        const { had, dups } = hadOf(dr, kind, id);
+        if (dups < 1)
+            return null;
+        const v = dr.picks0[id];
+        const order = abOrder(dr);
+        const all = kind === 'skill' ? Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n })) : candidates(dr, { from: { tools: 'any' } });
+        const options = all.map((o) => ({ ...o, ok: !had.has(o.id), why: had.get(o.id) }));
+        const ok = options.filter((o) => o.ok);
+        if (kind === 'skill')
+            ok.sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab));
+        return {
+            id, step: 'skills', kind: 'pick', from: { [KINDS[kind].from]: 'any' }, title: kind === 'skill' ? 'Навык взамен повторного' : 'Инструмент взамен повторного', n: dups, value: v,
+            rec: ok.slice(0, dups).map((o) => o.id), need: true, options, done: asList(v).length === dups,
+            about: `${kind === 'skill' ? 'Один и тот же навык пришёл' : 'Владение одним и тем же инструментом пришло'} дважды. По правилам вместо повтора берут любой другой.`,
+        };
+    };
     const questions = (dr) => {
         var _a, _b, _c, _d, _e, _f, _g, _h, _j;
         const qs = [];
@@ -319,9 +392,10 @@ export function creator(bundle, opt = {}) {
         const race = dr.race ? rules.races.get(dr.race) : null;
         const bg = dr.bg ? rules.backgrounds.get(dr.bg) : null;
         const { d0, d1 } = dues(dr);
-        const pickQs = [...d0, ...d1].flatMap((d) => {
+        const all = nested([...d0, ...d1]);
+        const pickQs = all.flatMap((d) => {
             var _a;
-            const q = dueQuestion(dr, d);
+            const q = dueQuestion(dr, d, all);
             const half = ((_a = d.from) === null || _a === void 0 ? void 0 : _a.feats) ? halfFeatQuestion(dr, d, q.step) : null;
             return half ? [q, half] : [q];
         });
@@ -392,19 +466,13 @@ export function creator(bundle, opt = {}) {
             options: [...rules.backgrounds.values()].filter((g) => inCamp(dr, g)).map((g) => noFeat({ id: g.id, n: g.n, ok: allowed(dr, g) }, g)),
         });
         qs.push(...picksOf('past'));
-        qs.push(...picksOf('skills'));
-        const { had, dups } = skillsHad(dr, 'dup-skill');
-        if (dups > 0) {
-            const v = dr.picks0['dup-skill'];
-            const order = abOrder(dr);
-            const opts = Object.keys(D.SKILLS).map((s) => ({ id: s, n: D.SKILLS[s].n, ok: !had.has(s), why: had.get(s) }));
-            const recList = opts.filter((o) => o.ok).sort((a, b) => order.indexOf(D.SKILLS[a.id].ab) - order.indexOf(D.SKILLS[b.id].ab)).slice(0, dups).map((o) => o.id);
-            push({
-                id: 'dup-skill', step: 'skills', kind: 'pick', from: { skills: 'any' }, title: 'Навык взамен повторного', n: dups, value: v, rec: recList, need: true,
-                options: opts, done: asList(v).length === dups,
-                about: 'Один и тот же навык пришёл дважды. По правилам вместо повтора берут любой другой.',
-            });
+        qs.push(...picksOf('skills').filter((q) => !wantsProf(q.from)));
+        for (const kind of (['skill', 'tool'])) {
+            const q = dupQuestion(dr, kind);
+            if (q)
+                push(q);
         }
+        qs.push(...picksOf('skills').filter((q) => wantsProf(q.from)));
         qs.push(...picksOf('magic'));
         for (const p of prepPlans(dr)) {
             const n = Math.min(p.max, p.options.length);
@@ -440,12 +508,14 @@ export function creator(bundle, opt = {}) {
                         rec: from.some((g) => g.id === q0) ? q0 : (_h = (_g = from[0]) === null || _g === void 0 ? void 0 : _g.id) !== null && _h !== void 0 ? _h : null, need: true, options: from.map((g) => ({ id: g.id, n: g.n, ok: true })),
                     });
                 }
+                const shut = shutGear(dr);
                 for (const [src, list] of ([['cls', cls.equip || []], ['bg', ((_j = kitOf(dr)) === null || _j === void 0 ? void 0 : _j.equip) || []]])) {
                     for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                         const v = dr.gear.pick[g.id];
                         push({
                             id: g.id, step: 'gear', kind: g.kind === 'or' ? 'gear-or' : 'gear-any', title: g.kind === 'or' ? 'Что из этого' : 'Какую вещь', n: 1,
-                            value: v, rec: gearRec(g), need: true, options: g.options.map((o) => ({ ...o, ok: true })),
+                            value: v, rec: gearRec({ ...g, options: g.options.filter((o) => !shut.has(`${g.id}=${o.id}`)) }), need: true,
+                            options: g.options.map((o) => ({ ...o, ok: !shut.has(`${g.id}=${o.id}`), why: shut.get(`${g.id}=${o.id}`) })),
                             todo: g.options.length ? undefined : 'Таких вещей пока нет в правилах приложения.',
                         });
                     }
@@ -458,12 +528,39 @@ export function creator(bundle, opt = {}) {
                 });
             }
         }
-        push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [] });
+        push({ id: 'name', step: 'name', kind: 'text', title: 'Имя', n: 1, value: dr.name, rec: null, need: true, options: [], todo: dr.name ? undefined : 'Напишите имя.' });
         push({ id: 'portrait', step: 'name', kind: 'portrait', title: 'Портрет', n: 1, value: dr.portrait, rec: null, need: false, options: [] });
         for (const q of qs)
             if (!q.done && !q.todo && q.need)
                 q.todo = q.n > 1 && q.kind !== 'scores' ? `Выберите ${q.n}.` : 'Выберите ответ.';
         return qs;
+    };
+    const profsOf = (dr) => {
+        var _a;
+        try {
+            return derive(heroOf(dr), rules).prof;
+        }
+        catch (_b) {
+            return (dr.cls && ((_a = rules.classes.get(dr.cls)) === null || _a === void 0 ? void 0 : _a.prof)) || { armor: [], weapons: [] };
+        }
+    };
+    const shutGear = (dr) => {
+        var _a;
+        const out = new Map();
+        const p = profsOf(dr);
+        ((dr.cls && ((_a = rules.classes.get(dr.cls)) === null || _a === void 0 ? void 0 : _a.equip)) || []).flat().forEach((e, i) => {
+            (e.or || []).forEach((alt, j) => {
+                var _a;
+                for (const x of alt) {
+                    const it = x.id ? rules.items.get(x.id) : null;
+                    const no = (it === null || it === void 0 ? void 0 : it.cat) === 'armor' ? !p.armor.includes((_a = it.armor) === null || _a === void 0 ? void 0 : _a.cat) : (it === null || it === void 0 ? void 0 : it.cat) === 'shield' ? !p.armor.includes('shield')
+                        : (it === null || it === void 0 ? void 0 : it.cat) === 'weapon' ? !p.weapons.includes(it.weapon.cat) && !p.weapons.includes(it.id) : false;
+                    if (no)
+                        out.set(`gear:cls:${i}=${j}`, 'вы этим не владеете');
+                }
+            });
+        });
+        return out;
     };
     const gearRec = (g) => {
         var _a;
@@ -496,7 +593,7 @@ export function creator(bundle, opt = {}) {
         return ({
             v: 1, books: o.books || 'all', house: o.house || {}, camp: o.camp && ((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.has(o.camp)) ? o.camp : null,
             cls: null, sub: null, race: null, rsub: null, bg: null, gen: null, base: null, rolls: null,
-            picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {},
+            picks0: {}, picks1: {}, gear: { mode: null, pick: {}, gold: null }, name: '', portrait: null, prep: {}, adv: {},
         });
     };
     const hiddenPick = (dr, d, id) => {
@@ -506,13 +603,13 @@ export function creator(bundle, opt = {}) {
         const rec = f.feats ? rules.feats.get(id) : f.spells ? rules.spells.get(id) : f.grp ? rules.options.get(id) : null;
         return !!rec && !inCamp(dr, rec);
     };
-    const prune = (dr) => {
-        var _a, _b, _c;
+    const prune = (dr, just) => {
+        var _a, _b, _c, _d;
         for (let pass = 0; pass < 3; pass++) {
             const { d0, d1 } = dues(dr);
             let changed = false;
             for (const [picks, list, extra] of ([
-                [dr.picks0, d0, raceAsiIds(dr).concat(skillsHad(dr).dups > 0 ? ['dup-skill'] : [])],
+                [dr.picks0, d0, raceAsiIds(dr).concat('dup-skill', 'dup-tool')],
                 [dr.picks1, d1, []],
             ])) {
                 for (const key of Object.keys(picks)) {
@@ -541,6 +638,11 @@ export function creator(bundle, opt = {}) {
                     for (const x of asList(picks[key]))
                         if (hiddenPick(dr, d, x))
                             bad.add(x);
+                    if (d.id !== just && (wantsProf(d.from) || ((_b = d.from) === null || _b === void 0 ? void 0 : _b.spells))) {
+                        for (const [x, why] of blocked(dr, d, asList(picks[key]).map((id) => ({ id }))))
+                            if (d.from.spells || why === NEED_PROF)
+                                bad.add(x);
+                    }
                     const keep = asList(picks[key]).filter((x) => !bad.has(x)).slice(0, d.n);
                     if (keep.length !== asList(picks[key]).length) {
                         changed = true;
@@ -551,16 +653,37 @@ export function creator(bundle, opt = {}) {
                     }
                 }
             }
+            for (const kind of (['skill', 'tool'])) {
+                const id = KINDS[kind].dup;
+                if (dr.picks0[id] === undefined)
+                    continue;
+                const { had, dups } = hadOf(dr, kind, id);
+                const keep = asList(dr.picks0[id]).filter((x) => !had.has(x)).slice(0, dups);
+                if (keep.length === asList(dr.picks0[id]).length)
+                    continue;
+                changed = true;
+                if (keep.length)
+                    dr.picks0[id] = keep;
+                else
+                    delete dr.picks0[id];
+            }
             if (!changed)
                 break;
         }
         const cls = dr.cls ? rules.classes.get(dr.cls) : null;
         const live = new Set();
-        if (dr.bg && ((_b = rules.backgrounds.get(dr.bg)) === null || _b === void 0 ? void 0 : _b.kit) && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit']))
+        for (const key of shutGear(dr).keys()) {
+            const [id, j] = key.split('=');
+            if (dr.gear.pick[id] === j)
+                for (const k of Object.keys(dr.gear.pick))
+                    if (k === id || k.startsWith(`${id}.`))
+                        delete dr.gear.pick[k];
+        }
+        if (dr.bg && ((_c = rules.backgrounds.get(dr.bg)) === null || _c === void 0 ? void 0 : _c.kit) && kits(dr).some((g) => g.id === dr.gear.pick['gear:kit']))
             live.add('gear:kit');
         else
             delete dr.gear.pick['gear:kit'];
-        for (const [src, list] of ([['cls', (cls === null || cls === void 0 ? void 0 : cls.equip) || []], ['bg', ((_c = kitOf(dr)) === null || _c === void 0 ? void 0 : _c.equip) || []]])) {
+        for (const [src, list] of ([['cls', (cls === null || cls === void 0 ? void 0 : cls.equip) || []], ['bg', ((_d = kitOf(dr)) === null || _d === void 0 ? void 0 : _d.equip) || []]])) {
             for (const g of gearQuestions(src, list, dr.gear.pick, rules)) {
                 if (dr.gear.pick[g.id] !== undefined && !g.options.some((o) => o.id === String(dr.gear.pick[g.id])))
                     delete dr.gear.pick[g.id];
@@ -597,7 +720,58 @@ export function creator(bundle, opt = {}) {
         const rsub = (_a = race === null || race === void 0 ? void 0 : race.subs) === null || _a === void 0 ? void 0 : _a.find((s) => s.id === dr.rsub);
         return [...((race === null || race === void 0 ? void 0 : race.feats) || []), ...((rsub === null || rsub === void 0 ? void 0 : rsub.feats) || [])].filter((f) => f.asi).map((f) => f.id);
     };
-    const answer = (d0, id, value) => {
+    const given = (dr, id) => {
+        var _a, _b, _c;
+        const fid = id.startsWith('plus:') ? id.slice(5) : '';
+        let v;
+        if (fid) {
+            v = (_a = dr.picks0[fid]) !== null && _a !== void 0 ? _a : dr.picks1[fid];
+            if (rules.feats.has(featId(v) || ''))
+                v = v === null || v === void 0 ? void 0 : v.ab;
+        }
+        else if (id === 'scores')
+            v = dr.base;
+        else if (id === 'gear-mode')
+            v = dr.gear.mode;
+        else if (id.startsWith('gear:'))
+            v = dr.gear.pick[id];
+        else if (id.startsWith('prep:'))
+            v = (_b = dr.prep) === null || _b === void 0 ? void 0 : _b[id.slice(5)];
+        else if (id === 'bg' || id === 'gen' || id === 'camp')
+            v = dr[id];
+        else
+            v = (_c = dr.picks0[id]) !== null && _c !== void 0 ? _c : dr.picks1[id];
+        return v !== null && v !== void 0 ? v : undefined;
+    };
+    const WHO = new Set(['camp', 'class', 'sub', 'race', 'race-sub', 'bg']);
+    const answer = (d0, id, value, by = 0) => {
+        let dr = put(d0, id, value);
+        const adv = (dr.adv = { ...(dr.adv || {}), [id]: by });
+        for (const k of Object.keys(adv))
+            if (k !== id && given(d0, k) !== undefined && given(dr, k) === undefined)
+                delete adv[k];
+        if (!WHO.has(id))
+            return dr;
+        for (const k of Object.keys(adv).filter((x) => adv[x] && x !== id)) {
+            const q = questions(dr).find((x) => x.id === k);
+            if (!q || same(q.rec, q.value) || (q.kind === 'scores' && !q.rec))
+                continue;
+            dr = put(dr, k, q.rec);
+            if (dr.adv && given(dr, k) === undefined)
+                delete dr.adv[k];
+        }
+        return dr;
+    };
+    const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+    const sorted = (v) => (Array.isArray(v) ? [...v].sort() : v && typeof v === 'object' ? Object.entries(v).sort() : v !== null && v !== void 0 ? v : null);
+    const advise = (d0, id) => {
+        var _a;
+        if (((_a = d0.adv) === null || _a === void 0 ? void 0 : _a[id]) !== undefined || given(d0, id) !== undefined)
+            return d0;
+        const q = questions(d0).find((x) => x.id === id);
+        return !q || q.kind === 'gold' || q.rec === null || q.rec === undefined ? d0 : answer(d0, id, q.rec, 1);
+    };
+    const put = (d0, id, value) => {
         var _a, _b, _c;
         const dr = structuredClone(d0);
         const none = value === null || value === undefined || value === '';
@@ -719,7 +893,7 @@ export function creator(bundle, opt = {}) {
                     else
                         dr.prep[cls] = list;
                 }
-                else if (id === 'dup-skill') {
+                else if (id === 'dup-skill' || id === 'dup-tool') {
                     if (none)
                         delete dr.picks0[id];
                     else
@@ -741,15 +915,18 @@ export function creator(bundle, opt = {}) {
                         picks[id] = store(d, asList(value));
                 }
         }
-        return prune(dr);
+        return prune(dr, id);
     };
     const roll = (d0, what = 'scores', src = cryptoSource) => {
         const dr = structuredClone(d0);
         if (what === 'scores') {
             if (!dr.rolls) {
                 dr.rolls = rollSix(src);
-                if (dr.gen === 'roll')
+                if (dr.gen === 'roll') {
                     dr.base = null;
+                    if (dr.adv)
+                        delete dr.adv.scores;
+                }
             }
             return dr;
         }
@@ -773,7 +950,7 @@ export function creator(bundle, opt = {}) {
         return { steps, next, ready: !next };
     };
     const finish = (dr) => {
-        var _a, _b, _c;
+        var _a, _b;
         const st = status(dr);
         if (!st.ready) {
             const qs = questions(dr).filter((q) => q.need && !q.done);
@@ -782,6 +959,7 @@ export function creator(bundle, opt = {}) {
         const hero = heroOf(dr, true);
         const cls = rules.classes.get((dr.cls));
         const bg = kitOf(dr);
+        const profs = profsOf(dr);
         const items = [];
         const money = {};
         if (dr.gear.mode === 'gold')
@@ -793,10 +971,9 @@ export function creator(bundle, opt = {}) {
                     if (b.n === 1)
                         delete b.n;
                     const rec = b.id ? rules.items.get(b.id) : null;
-                    const prof = ((_a = cls.prof) === null || _a === void 0 ? void 0 : _a.armor) || [];
-                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'armor' && prof.includes((_b = rec.armor) === null || _b === void 0 ? void 0 : _b.cat) && !items.some((x) => x.eq === 'armor'))
+                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'armor' && profs.armor.includes((_a = rec.armor) === null || _a === void 0 ? void 0 : _a.cat) && !items.some((x) => x.eq === 'armor'))
                         b.eq = 'armor';
-                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && prof.includes('shield') && !items.some((x) => x.eq === 'shield'))
+                    if ((rec === null || rec === void 0 ? void 0 : rec.cat) === 'shield' && profs.armor.includes('shield') && !items.some((x) => x.eq === 'shield'))
                         b.eq = 'shield';
                     items.push(b);
                 }
@@ -804,20 +981,36 @@ export function creator(bundle, opt = {}) {
             for (const [k, v] of Object.entries(parseMoney(bg === null || bg === void 0 ? void 0 : bg.gold)))
                 money[k] = (money[k] || 0) + v;
         }
-        handsFor(items, rules, cls);
+        handsFor(items, rules, cls, profs);
         hero.bag = { items, money };
         const sheet = derive(hero, rules);
         hero.state = { hp: { cur: sheet.hp.max, temp: 0 } };
         const prep = {};
         for (const p of prepPlans(dr)) {
             const ok = new Set(p.options.map((o) => o.id));
-            const v = asList((_c = dr.prep) === null || _c === void 0 ? void 0 : _c[p.cls]).filter((x) => ok.has(x)).slice(0, p.max);
+            const v = asList((_b = dr.prep) === null || _b === void 0 ? void 0 : _b[p.cls]).filter((x) => ok.has(x)).slice(0, p.max);
             if (v.length)
                 prep[p.cls] = v;
         }
         if (Object.keys(prep).length)
             hero.state.prep = prep;
         return { hero, problems: checkHero(hero, rules) };
+    };
+    const stops = (dr) => {
+        const qs = questions(dr);
+        const left = qs.filter((q) => q.need && !q.done);
+        if (left.length)
+            return left;
+        const { problems } = finish(dr);
+        const by = [[/^build\.lv\[0\]\.sub/, 'sub'], [/^build\.sub/, 'race-sub'], [/^build\.race/, 'race'], [/^build\.bg/, 'bg'], [/^build\.(base|gen)/, 'scores'],
+            [/^hero\.who/, 'name'], [/^(bag|state)/, 'gear-mode']];
+        const ids = new Set(problems.map((p) => {
+            var _a, _b, _c;
+            const pick = (_a = /\.picks\.([^:.[]+)/.exec(p)) === null || _a === void 0 ? void 0 : _a[1];
+            return (pick && ((_b = qs.find((q) => q.id === pick || q.id === `plus:${pick}`)) === null || _b === void 0 ? void 0 : _b.id)) || ((_c = by.find(([re]) => re.test(p))) === null || _c === void 0 ? void 0 : _c[1]) || 'class';
+        }));
+        const bad = qs.filter((q) => ids.has(q.id));
+        return bad.length || !problems.length ? bad : qs.filter((q) => q.id === 'class');
     };
     const preview = (dr, o = {}) => {
         try {
@@ -832,5 +1025,5 @@ export function creator(bundle, opt = {}) {
             return null;
         }
     };
-    return { rules, start, questions, answer, roll, status, finish, preview };
+    return { rules, start, questions, answer, advise, roll, status, stops, finish, preview };
 }

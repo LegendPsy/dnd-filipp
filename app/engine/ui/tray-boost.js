@@ -105,6 +105,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {any[]} [pre]     команды до броска (умение тратится)
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
  * @property {number} [dir]    1 — даёт преимущество, −1 — помеху (переключатель «Мастер сказал» горит по нему)
+ * @property {boolean} [mute]  кубиков и чисел не прибавляет (Раздирание разума): его сцена играет на листе, когда окно закрылось
  * @property {boolean} [hide]  служебный пункт (снять включённое заранее «на следующий бросок»): карточкой не рисуется
  * @property {string} [ask]    вопрос игроку «Против: яд?» — прибавка с условием, которое знает только он (patch.yes); рисуется строкой «Да / Нет»
  * @property {string} [from]   у вопроса: чьё это (Мантия архимага)
@@ -588,7 +589,7 @@ function dmgModel(rules, spec, q, sh0) {
   const nope = [];
   const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
   const done = new Set(adds0.map((/** @type {any} */ c) => JSON.stringify(c)));
-  for (const x of o.list) {
+  for (const x of o.list.flatMap((/** @type {any} */ v) => byType(v, rules))) {
     if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
     if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
     const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
@@ -597,7 +598,9 @@ function dmgModel(rules, spec, q, sh0) {
     const t = actText({ id: x.cmd?.act || x.id });
     // вопли ранят другого врага: сразу видно, кому урон
     const cry = wailWords(sh0, x.cmd?.act || x.id);
-    const what = [x.dmg?.length ? x.dmg.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
+    // костей на этом уровне ещё нет («Изгоняющая стрела» до 18): «+0» не пишем
+    const dice = (x.dmg || []).filter((/** @type {any} */ d) => String(d.d) !== '0');
+    const what = [dice.length ? dice.map((/** @type {any} */ d) => `+${String(d.d).replace(/^1d/, 'к').replace(/(\d+)d/, '$1к')} ${dmgW(d.t)}`.trim()).join(', ') : '', x.save ? 'цель делает спасбросок' : ''].filter(Boolean).join(' · ');
     items.push({
       key: 'add:' + x.id,
       n: x.n,
@@ -605,6 +608,8 @@ function dmgModel(rules, spec, q, sh0) {
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
       text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
+      // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
+      ...(dice.length || cry ? {} : { mute: true }),
       // платят безделушкой души: какой, отметит игрок
       ...(def.pay?.some((/** @type {any} */ p) => p.res === SOULS) ? { souls: { names: soulsOf(hero, sh0), src: sh0.res[SOULS]?.src } } : {}),
     });
@@ -622,6 +627,17 @@ function dmgModel(rules, spec, q, sh0) {
   }
   items.push(...inspDmg(sh0, spec, r0));
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
+}
+
+/**
+ * Добавка к урону, чей вид выбирает игрок («Божественный удар» домена Природы: холод, огонь или электричество): каждый вид
+ * своим пунктом. Вид уже назван или он один — пункт один.
+ * @param {any} x пункт из offers @param {any} rules @returns {any[]}
+ */
+function byType(x, rules) {
+  const kinds = x.can && x.cmd?.act && !x.cmd.opts?.type ? (rules.acts?.get?.(x.cmd.act)?.a?.dmg || []).find((/** @type {any} */ d) => Array.isArray(d.t))?.t : null;
+  if (!kinds || x.auto || (x.dmg || []).some((/** @type {any} */ d) => typeof d.t === 'string')) return [x];
+  return kinds.map((/** @type {string} */ t) => ({ ...x, id: `${x.id}:${t}`, n: `${x.n}: ${dmgW(t)}`, dmg: x.dmg?.map((/** @type {any} */ d) => ({ ...d, t })), cmd: { ...x.cmd, opts: { ...x.cmd.opts, type: t } } }));
 }
 
 /** Изменения заклинания, которые меняют его бросок урона: перебросить кости (Усиленное), урон по максимуму (Перегрузка),

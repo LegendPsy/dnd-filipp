@@ -51,6 +51,9 @@ function askCard(root, s, words) {
   return card;
 }
 
+/** Герой, чей лист ещё ни разу не открывали: на нём один раз сыграет «Герой готов». */
+const BORN_KEY = 'app-hero-born';
+
 /** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
 export function openMake(root, party) {
   /** @type {{d: any, cur: string} | null} */
@@ -81,6 +84,7 @@ export function openMake(root, party) {
       }
       try {
         localStorage.removeItem(DRAFT_KEY);
+        localStorage.setItem(BORN_KEY, s.id); // лист откроется впервые: «Герой готов» (live/born.js)
       } catch {}
       const to = '?h=' + s.id + (party ? '&party=' + party : '');
       history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
@@ -176,9 +180,12 @@ export async function openSheet(root, id, party) {
     // приглашение спрашивает один раз: перезагрузка страницы его не повторит
     const invite = party || undefined;
     if (party) history.replaceState(null, '', '?h=' + s.id);
+    let born = false;
+    try { born = localStorage.getItem(BORN_KEY) === s.id; if (born) localStorage.removeItem(BORN_KEY); } catch {}
     // в просмотре войти нельзя: приглашение ждёт, пока выберут «Играю на сессии»
     if (s.mode === 'play' || s.readonly) party = null;
     sheet = mountSheet(root, {
+      ...(born ? { born } : {}),
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
       hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем

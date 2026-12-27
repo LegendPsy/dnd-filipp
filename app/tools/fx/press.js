@@ -1,6 +1,7 @@
 // СВЕРКА НАЖАТИЕМ. Список собран чтением правил, а здесь он проверяется с другой стороны: берём живых героев всех
 // подклассов, нажимаем каждое умение, накладываем каждое заклинание, берём в руки каждую вещь и смотрим, что изменилось.
 // Изменилось, а в списке про это ничего нет — значит, пропущено.
+import { QUIET } from './items.js';
 import { derive } from '../../engine/core/derive.js';
 import { apply } from '../../engine/core/apply.js';
 import { COMMANDS } from '../../engine/format/dict.js';
@@ -51,6 +52,8 @@ export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
     // свиток заклинания: дальше играет само заклинание, его строка своя
     if (mine.some((x) => /прочитали свиток/.test(x.draw || ''))) return;
     if (mine.every((x) => x.need === 'event')) return;
+    // вещь, которой ни один рисунок не идёт: играть нечему
+    if (QUIET.has(id)) return;
     const beats = mine.flatMap((x) => x.beats.map(([b]) => b));
     // дело действует, и его плитка включена — у строки должен стоять материал под стеклом
     const st = r.hero.state, lit = st.conc?.id === id || (st.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other');

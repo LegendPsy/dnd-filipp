@@ -26,7 +26,7 @@ const suited = (ctx) => !!onAct(ctx, SUIT) && !(ctx.sheet.idle || []).includes(S
 export function armorBar(ctx) {
   if (!actOf(ctx, SUIT) || !hasFeat(ctx, SUIT)) return [];
   const m = model(ctx), on = suited(ctx), st = !on ? 'не на вас' : m ? AM[m].n : 'модель не выбрана';
-  return [stripBar('Мистический доспех', [el('span', 'as-st' + (on ? ' is-on' : ''), st)], () => armorSheet(ctx), { cls: 'is-soul', pic: suit(m || 'guardian', on, 'is-mini'), say: `Мистический доспех: ${low(st)}. Открыть` })];
+  return [stripBar('Мистический доспех', [el('span', 'as-st' + (on ? ' is-on' : ''), st)], () => armorSheet(ctx), { cls: 'is-soul', mat: on ? SUIT : '', pic: suit(m || 'guardian', on, 'is-mini'), say: `Мистический доспех: ${low(st)}. Открыть` })];
 }
 
 /** Окно доспеха. @param {any} ctx @param {string} [look] какую модель смотрим */

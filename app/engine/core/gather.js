@@ -234,6 +234,7 @@ export function spendsOf(sh, rules, a) {
       const min = p.slot === 'any' ? 1 : Number(p.slot) || 1;
       out.push({ k: 'slot', min, ok: ((p.own ? sh?.slots : sh?.slotsPay ?? sh?.slots) || []).some((/** @type {any} */ s) => s.lvl >= min && s.left > 0) });
     } else if (p.hd !== undefined) out.push({ k: 'hd', n: Number(p.hd) || 1 });
+    else if (p.charges !== undefined && p.gain) { /* вещь заряды получает (сменили ячейку, снарядили магазин): это не трата */ }
     else if (p.charges !== undefined) out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? sh?.charges?.[a.item]?.left ?? null : null });
     else if (p.hp !== undefined) out.push({ k: 'hp' });
     else if (p.item !== undefined) out.push({ k: 'item', n: num(p.item, 1) ?? 1 });
