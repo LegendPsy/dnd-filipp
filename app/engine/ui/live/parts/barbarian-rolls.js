@@ -1,0 +1,147 @@
+// БРОСКИ ВАРВАРА (заход 3, порция 5.4). Общее устройство: ../../roll-fx/forms.js. Вещи и звери: barbarian-draw.js.
+//
+// СЦЕНАРИИ
+//  удар шипами доспеха — из-за края вылетает плечо в шипастом оплечнике и таранит кубик: тот отлетает, в листе три рваных прокола.
+//  натиск лося — резной лось галопом идёт через весь стол, рогами подбрасывает кубики, копыта вбивают в лист следы, и он ушёл за край.
+//  аура бури: море — под кубики заходит волна и ложится водой, в воду бьёт молния: разряды бегут по всей луже, кубики дёргает.
+//  щит предков — под кубиками встаёт огромный светлый щит предка. Сверху на него падает вражеский топор, щит звенит, топор отскочил.
+//  хвост — шипастый хвост хлещет из-за края через весь стол, концом втыкается под кубик и подбрасывает его.
+//  взмах хвостом — в кубик летит чужой меч; хвост отбил его плашмя, и меч, вертясь, улетел прочь.
+//  заразная ярость — вокруг кубиков следы укуса, из каждого по листу ползут чёрно-красные жилы. Кубики трясёт, жилы высыхают.
+
+import { clamp, inn, mix, out, both, part, rnd } from '../kit.js';
+import { carry, mid } from '../../roll-fx/forms.js';
+import { crack, volt } from '../../roll-fx/draw.js';
+import { at, breaker, carvedElk, DARK, greataxe, hash, ink, KIN, line, pauldron, PELT, poly, run, spineTail, targe, TAU } from './barbarian-draw.js';
+
+/** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
+/** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
+/** @typedef {[number, number]} P */
+/** @typedef {CanvasRenderingContext2D} G */
+
+/** Подбросить лежащие кубики. @param {Cast} c @param {number} h @param {number} [dx] @param {number} [turn] */
+const bump = (c, h, dx = 0, turn = .14) => { for (const d of c.dice) if (d.die.state === 'rest') c.S.tray?.bump?.(d.die, { h, turn: rnd(-turn, turn), dx }); };
+/**
+ * Кадр сцены вокруг горсти: s — мс от первого удара, X, Y — где горсть, R — её размах, r — величина кубика. beats — дела по часам.
+ * @param {Cast} c @param {number} END @param {(o: {t: number, dt: number, s: number, X: number, Y: number, R: number, r: number}) => void} draw @param {[number, (X: number, Y: number, R: number) => void][]} [beats]
+ */
+function rig(c, END, draw, beats = []) {
+  let end = -1, n = 0; c.on.push(() => { end = c.S.now; });
+  c.S.run((t, dt) => {
+    if (end < 0) return t < 3000;
+    const s = c.S.now - end; if (s > END) return false;
+    const p = mid(c.dice); let R = 0; for (const d of c.dice) R = Math.max(R, Math.hypot(d.x - p.x, d.y - p.y) + d.r);
+    while (n < beats.length && s >= beats[n][0]) beats[n++][1](p.x, p.y, R);
+    draw({ t, dt, s, X: p.x, Y: p.y, R, r: p.r }); return undefined;
+  });
+}
+/** Рваная дыра в листе: светлая вздыбленная кромка, внутри неглубоко. @param {G} g @param {number} x @param {number} y @param {number} r @param {number} seed */
+const hole = (g, x, y, r, seed) => { for (const [k, c] of /** @type {[number, string][]} */ ([[1.5, '#cfd6e2'], [1, '#2b2434']])) { g.beginPath(); for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, z = r * k * mix(.72, 1.15, hash(seed + i * 1.3)); g.lineTo(x + Math.cos(a) * z, y + Math.sin(a) * z * .82); } g.closePath(); g.fillStyle = c; g.fill(); } };
+/** Хвост от корня к концу дугой: bend — куда и насколько выгнут. @param {P} a @param {P} b @param {number} bend @param {number} t @returns {P[]} */
+const whip = (a, b, bend, t) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return run(26, (u) => { const w = Math.sin(u * Math.PI) * bend + Math.sin(u * 8 + t / 70) * 4 * u * (1 - u) * 4; return [mix(a[0], b[0], u) - dy / L * w, mix(a[1], b[1], u) + dx / L * w]; }); };
+/** Простой меч: остриё в нуле, рукоять назад. @param {G} g @param {number} L */
+const sword = (g, L) => { const w = L * .06; poly(g, [[0, 0], [-L * .13, -w], [-L * .74, -w], [-L * .74, w], [-L * .13, w]], true); ink(g, '#b9c4d3', 1.7, '#1d222c'); poly(g, [[-L * .02, 0], [-L * .14, -w * .8], [-L * .74, -w * .8], [-L * .74, -w * .1]], true); g.fillStyle = '#f2f6fb'; g.fill(); g.beginPath(); g.roundRect(-L * .78, -w * 3, L * .05, w * 6, 2); ink(g, '#c08a3e', 1.6, '#24140a'); g.beginPath(); g.roundRect(-L * .96, -w * .7, L * .18, w * 1.4, 2); ink(g, '#5a3420', 1.4, '#1a0d07'); g.beginPath(); g.arc(-L * .97, 0, w * 1.1, 0, TAU); ink(g, '#c08a3e', 1.4, '#24140a'); };
+
+/** @type {Record<string, (c: Cast) => void>} */
+export const FORMS = {
+  'barbarian-spikes'(c) {
+    const { S } = c, HIT = 400, A = -.32, C = Math.cos(A), N = Math.sin(A); /** @type {P[]} */ let holes = []; carry(c, { trail: .3, hit: .4 });
+    rig(c, 1180, ({ s, X, Y, r }) => {
+      const z = r * 1.25, go = inn(part(s, 150, HIT), 1.7), back = both(part(s, HIT + 90, HIT + 420)), D = (1 - go) * (X + 160) + back * (X + 160) + r * .9 - z * .5 * hold(s, HIT), x = X - C * D, y = Y - N * D;
+      const heal = both(part(s, 830, 1150)); if (heal < 1) { S.lo.save(); S.lo.globalAlpha = 1 - heal; holes.forEach(([u, v], i) => hole(S.lo, u, v, r * .2 * (1 - heal * .6), i * 20)); S.lo.restore(); }
+      if (s > 150 && back < 1) { at(S.hi, x, y, A, 1, 1, () => { limbSleeve(S.hi, z); pauldron(S.hi, z, 1); }); if (go > .2 && go < 1) for (let i = 2; i--;) S.dot('s', x - C * z + rnd(-6, 6), y + rnd(-1, 1) * z, -C * 90, 0, { ramp: [[.5, '#ffffff'], [1, '#8d97a8']], r: rnd(.8, 1.8), life: .2, fall: 0 }); }
+    }, [[HIT, (X, Y, R) => { S.hop(X, Y, 1.5); S.tray?.thud?.(1); bump(c, 22, 26, .5); holes = [-1, 0, 1].map((i) => [X - C * R * .55 - N * i * R * .42, Y - N * R * .55 + C * i * R * .42]); crack(S, X - C * R * .4, Y, { n: 5, len: 62, ms: 520, dir: A, spread: 1.5, rgb: '214, 222, 236', w: 2 }); for (let i = 26; i--;) { const b = A + rnd(-.9, .9), v = rnd(120, 520); S.spark(X - C * R * .5, Y, Math.cos(b) * v, Math.sin(b) * v - 60, 'steel', { life: rnd(.2, .5) }); } }]]);
+  },
+
+  'barbarian-elk'(c) {
+    const { S } = c, RUN = [60, 980], H = 118, k = clamp(S.w / 402, 1, 1.25), h = H * k; /** @type {{x: number, y: number, t: number, a: number}[]} */ const tracks = []; let hoof = 0; carry(c, { trail: .4, hit: .7 });
+    const tossed = c.dice.map(() => false);
+    rig(c, 1500, ({ dt, s, X, Y, R }) => {
+      // приходит из-за левого края и проходит насквозь: рога у горсти на середине пути
+      const q = part(s, RUN[0], RUN[1]), wide = Math.min(S.w * .5, 420) + h * 1.6, x = X + mix(-wide, wide, q), y = Y + h * .42, r = s / 54, dip = both(part(q, .22, .42)) * (1 - both(part(q, .5, .66)));
+      for (const o of tracks) { const a = part(s, o.t, o.t + 40) * (1 - part(s, 1180, 1480)); if (a > 0) { S.lo.save(); S.lo.globalAlpha = a; for (const m of [-1, 1]) at(S.lo, o.x + m * 3.4 * k, o.y, m * .12, 1, 1, () => { S.lo.beginPath(); S.lo.ellipse(0, 0, 3 * k, 6.4 * k, 0, 0, TAU); S.lo.fillStyle = 'rgba(28, 20, 30, .6)'; S.lo.fill(); S.lo.strokeStyle = 'rgba(243, 228, 196, .7)'; S.lo.lineWidth = 1.4; S.lo.stroke(); }); S.lo.restore(); } }
+      if (q <= 0 || q >= 1) return; at(S.hi, x, y, 0, 1, 1, () => carvedElk(S.hi, h, { run: r, gait: .95, dip }));
+      if (Math.floor(r / Math.PI) !== hoof) { hoof = Math.floor(r / Math.PI); const fx = x + (hoof % 2 ? .4 : -.44) * h; tracks.push({ x: fx, y: y - 2, t: s, a: 0 }); S.hop(fx, y, .45); S.tray?.thud?.(.35); for (let i = 7; i--;) S.puff('dust', fx + rnd(-8, 8), y, rnd(-110, 0), rnd(-60, -8), 5, rnd(12, 20), rnd(.25, .5), { a: .7 }); }
+      if (Math.random() < 30 * dt) S.dot('s', x - h * .4, y - h * rnd(.3, .9), rnd(-160, -40), rnd(-60, 40), { ramp: [[.4, '#f3e4c4'], [1, '#8a5b38']], r: rnd(1, 2.2), life: .4, fall: 300 });
+      c.dice.forEach((d, i) => { if (!tossed[i] && x + h * .95 > d.x) { tossed[i] = true; S.hop(d.x, d.y, 1.1); S.tray?.thud?.(.8); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 34, turn: rnd(.3, .6), dx: 22 }); for (let j = 16; j--;) { const a = rnd(-1.7, .1), v = rnd(120, 460); S.dot('s', d.x, d.y, Math.cos(a) * v, Math.sin(a) * v, { ramp: [[.4, '#f3e4c4'], [.7, '#c98a4e'], [1, '#6b3b1e']], r: rnd(1, 2.6), life: rnd(.3, .6), fall: 800 }); } } }); void R;
+    });
+  },
+
+  'barbarian-sea'(c) {
+    const { S } = c, IN = [20, 380], BOLT = 470; /** @type {{pts: P[], n: number}[]} */ let nets = []; let flick = 0; carry(c, { trail: .8, hit: .6 }); c.on.push((f) => { S.hop(f.x, f.y, .9); });
+    const FOAM = /** @type {import('../kit.js').Ramp} */ ([[.4, '#ffffff'], [1, '#6fc3e2']]);
+    rig(c, 1400, ({ t, dt, s, X, Y, R }) => {
+      const L = clamp(R * 1.9, 96, 210), H = clamp(R * 1.1, 62, 104), q = inn(part(s, IN[0], IN[1]), 1.15), dry = both(part(s, 980, 1380)), wet = out(part(s, IN[1] - 120, IN[1] + 160), 1.5) * (1 - .5 * dry), g = S.lo;
+      // лужа под кубиками: край неровный, по воде рябь
+      if (wet > .02 && dry < 1) { g.save(); g.globalAlpha = 1 - dry; g.beginPath(); for (let i = 0; i <= 30; i++) { const a = i / 30 * TAU, z = L * wet * (1 + .13 * Math.sin(a * 3 + 1) + .07 * Math.sin(a * 5 + t / 160)); g.lineTo(X + Math.cos(a) * z, Y + 8 + Math.sin(a) * z * .6); } g.closePath(); const l = g.createRadialGradient(X, Y, 6, X, Y, L * 1.1); l.addColorStop(0, 'rgba(92, 184, 226, .85)'); l.addColorStop(1, 'rgba(24, 92, 142, .8)'); ink(g, l, 2.4, '#dff7ff'); g.clip(); g.strokeStyle = 'rgba(214, 244, 255, .55)'; g.lineWidth = 1.8; for (let i = -4; i <= 4; i++) { g.beginPath(); for (let j = 0; j <= 14; j++) g.lineTo(X - L * 1.2 + j / 14 * L * 2.4, Y + 8 + i * L * .13 + Math.sin(j * .9 + i * 2 + t / 100) * 4); g.stroke(); } g.restore(); }
+      const z = 1 - inn(part(s, IN[1] - 40, IN[1] + 200), 1.2); if (z > .03) { const x = mix(-H * 2, X, q); g.save(); g.globalAlpha = Math.min(1, z * 1.6); at(g, x, Y + H * .55, 0, 1, z, () => breaker(g, H * 1.8, H, clamp(part(s, IN[0] + 90, IN[1])), t)); g.restore(); for (let i = 3; i--;) S.dot('s', x + rnd(-.2, .8) * H, Y - H * rnd(.1, .6) * z, rnd(20, 240), rnd(-160, 40), { ramp: FOAM, r: rnd(1, 2.6), life: rnd(.25, .5), fall: 700 }); }
+      // молния: из-за края в воду, дальше по воде к краям лужи
+      const b = part(s, BOLT - 20, BOLT) * (1 - part(s, BOLT + 130, BOLT + 230)), net = part(s, BOLT, BOLT + 60) * (1 - part(s, BOLT + 420, BOLT + 560));
+      if (s >= flick) { flick = s + 45; const wob = (/** @type {P} */ a, /** @type {P} */ e, /** @type {number} */ amp) => run(11, (u) => { const m = Math.sin(u * Math.PI) * amp; return [mix(a[0], e[0], u) + rnd(-m, m), mix(a[1], e[1], u) + rnd(-m, m)]; }); nets = [{ pts: wob([X - 190, -50], [X - R * .2, Y - R * .2], 34), n: 0 }, ...Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU + rnd(-.3, .3); return { pts: wob([X, Y], [X + Math.cos(a) * L * rnd(.6, 1), Y + 8 + Math.sin(a) * L * .56], 13), n: 1 }; })]; }
+      for (const o of nets) if (o.n ? net > .02 : b > .02) volt(o.n ? S.lo : S.hi, o.pts, o.n ? 1.5 : 3, o.n ? net * .9 : b); if (net > .1) S.light(S.lo, X, Y, L * 1.2, .3 * net, '150, 200, 255');
+      if (net > .2 && Math.random() < 16 * dt) bump(c, 6, 0, .1);
+    }, [[IN[1], (X, Y, R) => { S.tray?.thud?.(.5); bump(c, 9, 12); for (let i = 26; i--;) S.dot('s', X + rnd(-1, 1) * R, Y + R * .4, rnd(-200, 260), rnd(-260, -30), { ramp: FOAM, r: rnd(1, 3), life: rnd(.3, .6), fall: 800 }); }], [BOLT, (X, Y) => { S.hop(X, Y, 1.5); S.tray?.thud?.(1); bump(c, 24, 0, .4); for (let i = 34; i--;) { const a = rnd(0, TAU), v = rnd(120, 560); S.spark(X, Y, Math.cos(a) * v, Math.sin(a) * v * .8, 'elec', { life: rnd(.2, .5) }); } }]]);
+  },
+
+  'barbarian-shield'(c) {
+    const { S } = c, UP = [40, 330], HIT = 560, OFF = [1060, 1420], GOLD = /** @type {import('../kit.js').Ramp} */ ([[.4, '#fffbe8'], [1, '#c9963c']]); carry(c, { trail: .4, hit: .5 });
+    rig(c, 1440, ({ t, dt, s, X, Y, R }) => {
+      const r = clamp(R * 1.45, 74, 170), q = out(part(s, UP[0], UP[1]), 2), off = both(part(s, OFF[0], OFF[1])), al = Math.min(1, q * 1.6) * (1 - off), j = s > HIT ? Math.exp(-(s - HIT) / 170) * Math.sin((s - HIT) / 21) : 0, g = S.lo; if (al <= .01) return;
+      S.light(g, X, Y, r * 1.7, .3 * al, '255, 220, 150');
+      // щит предка встаёт из-под кубиков: сначала ребром, потом лицом
+      g.save(); g.globalAlpha = al * .95; at(g, X + 5 * j, Y + 4 * Math.abs(j) - 20 * off, .06 * j, mix(.12, 1, q) * (1 + .02 * j), 1, () => { targe(g, r, [KIN.mid, KIN.low, KIN.low, KIN.hi]); g.strokeStyle = KIN.hi; g.lineWidth = r * .035; g.lineCap = 'round'; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.beginPath(); g.moveTo(Math.cos(a) * r * .42, Math.sin(a) * r * .42); g.quadraticCurveTo(Math.cos(a + .32) * r * .6, Math.sin(a + .32) * r * .6, Math.cos(a) * r * .78, Math.sin(a) * r * .78); g.stroke(); } }); g.restore();
+      // звон: гладкие дуги расходятся по щиту от места удара
+      const ring = part(s, HIT, HIT + 360); if (ring > 0 && ring < 1) for (let i = 0; i < 3; i++) { const u = clamp(ring * 1.4 - i * .18); if (u <= 0 || u >= 1) continue; S.hi.save(); S.hi.globalAlpha = Math.sin(u * Math.PI) * .8; S.hi.beginPath(); S.hi.arc(X + r * .45, Y - r * .72, r * (.2 + u * 1.1), Math.PI * .45, Math.PI * 1.15); S.hi.strokeStyle = '#fff1c4'; S.hi.lineWidth = 3 * (1 - u) + .8; S.hi.lineCap = 'round'; S.hi.stroke(); S.hi.restore(); }
+      // чужой топор: сверху справа, из-за края; ударился и отлетел
+      const f = part(s, HIT - 230, HIT), b = part(s, HIT, HIT + 430), hx = X + r * .45, hy = Y - r * .72, L = r * .92; if (f > 0 && b < 1) { const D = (1 - inn(f, 1.5)) * (hy + 180), x = hx + D * .6 + 190 * b, y = hy - D - Math.sin(b * 2.2) * 120 + 90 * b * b, a = mix(2.9, 2.0, f) - 7 * b; S.hi.save(); S.hi.globalAlpha = 1 - inn(b, 3); at(S.hi, x, y, a, 1, 1, () => { S.hi.translate(-L, -L * .26); greataxe(S.hi, L, L * .28, ['#e4ddd2', '#7d746c', '#3c3733']); }); S.hi.restore(); }
+      if (off > 0 && Math.random() < 60 * dt) { const a = rnd(0, TAU), z = r * rnd(.2, 1); S.dot('s', X + Math.cos(a) * z, Y + Math.sin(a) * z - 20 * off, rnd(-20, 20), rnd(-110, -40), { ramp: GOLD, r: rnd(.8, 2.2), life: rnd(.4, .8), fall: -60 }); } void t;
+    }, [[HIT, (X, Y, R) => { const r = clamp(R * 1.45, 74, 170), x = X + r * .45, y = Y - r * .72; S.hop(x, y, 1.4); S.tray?.thud?.(1); bump(c, 18, -6); for (let i = 34; i--;) { const a = rnd(-Math.PI, .3), v = rnd(90, 500); S.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? 'gold' : 'steel', { life: rnd(.2, .55) }); } }]]);
+  },
+
+  'barbarian-tail'(c) {
+    const { S } = c, HIT = 420; carry(c, { trail: .3, hit: .4 });
+    rig(c, 1150, ({ s, t, X, Y, R, r }) => {
+      const root = /** @type {P} */ ([X + S.w * .3 + 60, S.h + 60]), wind = both(part(s, 0, 240)), lash = inn(part(s, 250, HIT), 1.6), back = both(part(s, HIT + 170, HIT + 560)), stuck = hold(s, HIT);
+      // конец: из-за нижнего края вверх, замах вправо, хлёст к кубику слева направо снизу
+      const tx = X + r * .5, ty = Y + r * .75, w0 = /** @type {P} */ ([X + S.w * .32, Y - 30]), tip = /** @type {P} */ ([mix(mix(root[0], w0[0], wind), tx, lash), mix(mix(root[1], w0[1], wind), ty, lash)]), e = /** @type {P} */ ([mix(tip[0], root[0], back), mix(tip[1], root[1] + 40, back)]);
+      if (s < HIT + 560 && s > 10) spineTail(S.hi, whip(root, e, mix(-46, 74, lash) * (1 - back * .5) + 10 * stuck * Math.sin(s / 16), t), clamp(r * .5, 12, 22), 1);
+      if (lash > .1 && lash < 1) for (let i = 3; i--;) S.dot('s', e[0] + rnd(-6, 6), e[1] + rnd(-6, 6), 0, 0, { ramp: [[.5, '#f0e2cc'], [1, '#6b4a30']], r: rnd(.8, 2), life: .18, fall: 0 });
+      const h = part(s, HIT, HIT + 40) * (1 - both(part(s, 860, 1140))); if (h > .02) { S.lo.save(); S.lo.globalAlpha = h; hole(S.lo, tx - 2, ty, r * .24, 5); S.lo.restore(); }
+    }, [[HIT, (X, Y, R) => { S.hop(X, Y, 1.5); S.tray?.thud?.(1); bump(c, 30, -20, .6); crack(S, X + R * .3, Y + R * .5, { n: 6, len: 66, ms: 520, dir: Math.PI * .9, spread: 2.2, rgb: '240, 226, 204', w: 2 }); for (let i = 26; i--;) { const a = Math.PI + rnd(-.8, 1.2), v = rnd(110, 480); S.dot('s', X + R * .3, Y + R * .5, Math.cos(a) * v, Math.sin(a) * v - 60, { ramp: [[.4, '#fff3dc'], [1, '#7a5636']], r: rnd(1, 2.6), life: rnd(.25, .55), fall: 700 }); } }]]);
+  },
+
+  'barbarian-swipe'(c) {
+    const { S } = c, HIT = 470; carry(c, { trail: .3, hit: .4 });
+    rig(c, 1200, ({ s, t, X, Y, r }) => {
+      const root = /** @type {P} */ ([X - S.w * .3 - 60, S.h + 60]), mx = X - r * 1.25, my = Y - r * 1.5, up = both(part(s, 30, 300)), sw = inn(part(s, 320, HIT), 1.6), thru = out(part(s, HIT, HIT + 150)), back = both(part(s, HIT + 200, HIT + 580));
+      const a0 = /** @type {P} */ ([X - S.w * .3, Y + 60]), p1 = /** @type {P} */ ([mix(mix(root[0], a0[0], up), mx, sw) + 74 * thru, mix(mix(root[1], a0[1], up), my, sw) - 46 * thru]), e = /** @type {P} */ ([mix(p1[0], root[0], back), mix(p1[1], root[1] + 40, back)]);
+      // меч летит в кубик сверху слева, из-за края; от хвоста, вертясь, прочь
+      const f = inn(part(s, 170, HIT), 1.25), b = (s - HIT) / 1000, L = clamp(r * 3.1, 92, 150), A = .98, D = (1 - f) * (my + 260); if (s > 170 && s < HIT + 620) { const x = s < HIT ? mx + 8 - Math.cos(A) * D : mx + 8 + 300 * b, y = s < HIT ? my + 8 - Math.sin(A) * D : my - 640 * b + 700 * b * b; S.hi.save(); S.hi.globalAlpha = 1 - part(s, HIT + 480, HIT + 620); at(S.hi, x, y, s < HIT ? A : A - 15 * b, 1, 1, () => { if (s >= HIT) S.hi.translate(L * .5, 0); sword(S.hi, L); }); S.hi.restore(); }
+      if (s > 30 && s < HIT + 580) spineTail(S.hi, whip(root, e, mix(40, -62, sw) * (1 - back * .5) - 20 * thru * (1 - back), t), clamp(r * .5, 12, 22), -1);
+    }, [[HIT, (X, Y, R) => { const x = X - R * .8, y = Y - R; S.hop(x, y, 1.2); S.tray?.thud?.(.7); bump(c, 12, 5); for (let i = 34; i--;) { const a = -.9 + rnd(-1, 1), v = rnd(120, 560); S.spark(x, y, Math.cos(a) * v, Math.sin(a) * v, i % 3 ? 'steel' : 'gold', { life: rnd(.2, .5) }); } }]]);
+  },
+
+  'barbarian-rabid'(c) {
+    const { S } = c, SNAP = 330, DRY = [1000, 1400], N = 9; carry(c, { trail: .6, hit: .5 }); let quake = 0;
+    /** Жилы: от каждого прокола ветвятся наружу. @type {{q: number, up: boolean, pts: P[], w: number, d: number}[]} */
+    const veins = []; for (let i = 0; i < N * 2; i++) { const up = i < N, q = (i % N + .5) / N, a0 = up ? mix(-Math.PI * .92, -Math.PI * .08, q) : mix(Math.PI * .92, Math.PI * .08, q); let a = a0, x = 0, y = 0; const pts = /** @type {P[]} */ ([[0, 0]]), n = 7 + Math.floor(rnd(0, 5)); for (let j = 0; j < n; j++) { a += rnd(-.55, .55); a = mix(a, a0, .3); x += Math.cos(a) * 15; y += Math.sin(a) * 13; pts.push([x, y]); if (j > 1 && Math.random() < .42) { const b = a + (Math.random() < .5 ? -.8 : .8), sub = /** @type {P[]} */ ([[x, y]]); let u = x, v = y; for (let k = 0; k < 3; k++) { u += Math.cos(b + rnd(-.4, .4)) * 11; v += Math.sin(b + rnd(-.4, .4)) * 10; sub.push([u, v]); } veins.push({ q, up, pts: sub, w: 2, d: .35 + j / n * .5 }); } } veins.push({ q, up, pts, w: 3.6, d: 0 }); }
+    rig(c, 1420, ({ s, t, X, Y, R, r }) => {
+      const E = R * 1.25, sp = (/** @type {number} */ q, /** @type {boolean} */ up) => { const a = up ? mix(-Math.PI * .92, -Math.PI * .08, q) : mix(Math.PI * .92, Math.PI * .08, q); return /** @type {P} */ ([X + Math.cos(a) * E, Y + Math.sin(a) * E * .86]); }, dry = both(part(s, ...(/** @type {P} */ (DRY)))), g = S.lo;
+      // челюсти: призрачные ряды зубов сходятся и пробивают лист
+      const j = inn(part(s, 150, SNAP), 1.8), open = part(s, 60, 190), gone = part(s, SNAP + 60, SNAP + 190); if (open > 0 && gone < 1) { S.hi.save(); S.hi.globalAlpha = open * (1 - gone); for (const up of [true, false]) { const m = up ? -1 : 1, lift = (1 - j) * r * 1.6 * m; for (let i = 0; i < N; i++) { const [x, y] = sp((i + .5) / N, up), L = r * (i % 4 === 1 || i === N - 2 ? .82 : .55); at(S.hi, x, y + lift, 0, 1, m, () => { S.hi.beginPath(); S.hi.moveTo(-r * .16, L); S.hi.quadraticCurveTo(-r * .12, L * .3, 0, 0); S.hi.quadraticCurveTo(r * .12, L * .3, r * .16, L); S.hi.closePath(); ink(S.hi, PELT.bone, 1.6, PELT.edge); }); } } S.hi.restore(); }
+      if (s < SNAP) return; g.save(); g.globalAlpha = 1 - inn(dry, 2); const beat = 1 + .22 * Math.sin(t / 70) * (1 - dry);
+      for (const [k, col] of /** @type {[number, string][]} */ ([[1.9, 'rgba(255, 90, 80, .5)'], [1, '#3a0610']])) for (const o of veins) { const q = part(s, SNAP + o.d * 420, SNAP + o.d * 420 + 420) * (1 - .6 * dry); if (q <= 0) continue; const [x, y] = sp(o.q, o.up), n = Math.max(2, Math.ceil(q * o.pts.length)), z = clamp(R / 44, .8, 1.5); for (let i = 1; i < n; i++) { const [a, b] = o.pts[i - 1], [u, v] = o.pts[i]; g.lineCap = 'round'; g.strokeStyle = col; g.lineWidth = o.w * k * beat * (1 - .7 * i / o.pts.length); g.beginPath(); g.moveTo(x + a * z, y + b * z); g.lineTo(x + u * z, y + v * z); g.stroke(); } }
+      for (const up of [true, false]) for (let i = 0; i < N; i++) { const [x, y] = sp((i + .5) / N, up); g.beginPath(); g.ellipse(x, y, r * .13, r * .17, 0, 0, TAU); ink(g, '#5a0a14', 1.8, '#ff9a8a'); } g.restore();
+      if (s >= quake && s < DRY[0]) { quake = s + 105; bump(c, 5 + 4 * part(s, SNAP, DRY[0]), 0, .22); }
+    }, [[SNAP, (X, Y, R) => { S.hop(X, Y, 1.4); S.tray?.thud?.(.9); quake = SNAP + 200; bump(c, 16, 0, .3); for (let i = 26; i--;) { const a = rnd(0, TAU), v = rnd(90, 380); S.spark(X + Math.cos(a) * R, Y + Math.sin(a) * R * .8, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? 'blood' : 'psy', { life: rnd(.25, .55) }); } }]]);
+  },
+};
+/** Миг удержания сразу после удара. @param {number} s @param {number} T */
+function hold(s, T) { return s < T ? 0 : Math.exp(-(s - T) / 80); }
+/** Рука и плечо за оплечником: кожа рукава уходит за край. @param {G} g @param {number} z */
+function limbSleeve(g, z) { line(g, [[-z * 5, z * .5], [-z * .6, 0]], [[z * 1.5, DARK], [z * 1.34, '#5a3a26'], [z * .7, '#7d5538']]); g.strokeStyle = '#8d97a8'; g.lineWidth = z * .12; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(-z * (1.1 + i * .55), -z * .62 + i * z * .05); g.lineTo(-z * (1.1 + i * .55), z * .72 + i * z * .05); g.stroke(); } }
+
+/** @type {Record<string, import('../../roll-fx/book.js').Line>} */
+export const BOOK = {
+  'armor-spikes': ['barbarian-spikes'], 'elk-trample': ['barbarian-elk'], 'storm-aura-sea': ['barbarian-sea'], 'spirit-shield': ['barbarian-shield'], tail: ['barbarian-tail'], 'tail-swipe': ['barbarian-swipe'], 'infectious-fury': ['barbarian-rabid'],
+};

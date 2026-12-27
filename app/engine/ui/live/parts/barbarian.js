@@ -1,5 +1,5 @@
-// ВАРВАР (заход 3, порция 5.4): класс, берсерк, тотемный воин, бушующий в бою, предок-хранитель. Буревестник, фанатик, зверь и великан:
-// barbarian-wild.js. Вещи и существа: barbarian-draw.js, материалы: barbarian-mats.js, броски: barbarian-rolls.js, непреклонная ярость:
+// ВАРВАР (заход 3, порция 5.4): класс, берсерк, тотемный воин, бушующий в бою, предок-хранитель. Буревестник и фанатик:
+// barbarian-wild.js, зверь и великан: barbarian-beast.js. Вещи и существа: barbarian-draw.js, материалы: barbarian-mats.js, броски: barbarian-rolls.js, непреклонная ярость:
 // barbarian-hurt.js. «Ярость» нарисована раньше, и эти умения играют поверх неё: своего огня у них нет.
 //
 // СЦЕНАРИИ (причина, носитель, контакт, материал, последствие, возврат)
@@ -27,8 +27,9 @@ import { foe } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { above, around, beats, cards, dust, go, hump, next, on, twin } from './spells5a-kit.js';
 import { shaft, smooth } from './ranger-draw.js';
-import { at, berserker, carvedWing, carvedWolf, chain, fist, forebear, greataxe, hash, ink, pop, run, targe, TAU, thorn, WOOD } from './barbarian-draw.js';
+import { at, berserker, carvedWing, carvedWolf, chain, fist, forebear, greataxe, hash, ink, pop, run, targe, TAU, thorn } from './barbarian-draw.js';
 import * as wild from './barbarian-wild.js';
+import * as beast from './barbarian-beast.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -107,7 +108,7 @@ export const frenzy = timed((w) => {
         if (t > TAUT) on(g, me, q, () => { g.beginPath(); g.roundRect(-me.w / 2 - 2, -me.h / 2 - 2, me.w + 4, me.h + 4, 10); g.save(); g.clip(); chain(g, c.s ? run(8, (u) => [c.at[0] - c.s * me.w * .34 * u, c.at[1] + (c.s < 0 ? -1 : 1) * me.h * .9 * u]) : run(8, (u) => [me.w * .12 * u, -me.h * .5 + me.h * u]), r); g.restore(); });
       } else if (gone < 330) { // лопнула: дальний конец хлещет за край, ближний слетает
         const u = gone / 330, e = inn(u, 1.3); chain(g, run(18, (z) => { const s = mix(e, 1, z), wave = Math.sin(z * 9 - gone / 22) * 26 * k * (1 - z) * (1 - u * .4); return [mix(x, c.to[0], s) + nx * wave, mix(y, c.to[1], s) + ny * wave]; }), r);
-        g.save(); g.globalAlpha = 1 - inn(u, 2); chain(g, run(5, (z) => [x + Math.cos(a) * z * 24 * k - Math.cos(a) * 40 * u * k, y + Math.sin(a) * z * 24 * k + 110 * u * u * k - 40 * u * k + z * 20 * u * k]), r); g.restore(); void D;
+        g.save(); g.globalAlpha = 1 - inn(u, 2); chain(g, run(5, (z) => [x + Math.cos(a) * z * 24 * k - Math.cos(a) * 40 * u * k, y + Math.sin(a) * z * 24 * k + 110 * u * u * k - 40 * u * k + z * 20 * u * k]), r); g.restore();
       }
     }
     if (t > SNAP[2] && t < END - 120 && often(.5)) F.puff('fog', me.x + (q.x || 0) + rnd(-.4, .4) * me.w, me.t + (q.y || 0), rnd(-40, 40), rnd(-90, -30), 5 * k, rnd(12, 20) * k, rnd(.3, .5), { a: .45 });
@@ -167,8 +168,8 @@ export const eagleDash = timed((w) => {
 export const wolfTakedown = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, p = foe(w, 130), s = clamp(p.h * 1.05, 56 * k, 80 * k), roomL = p.l - v.l, roomR = v.l + v.w - p.l - p.w, m = Math.max(roomL, roomR) < s ? (p.x >= me.x ? 1 : -1) : (p.x >= me.x ? roomL >= s : roomR < s) ? 1 : -1, OUT = 60, BITE = 390, SHAKE = 760, FLAT = 900, PAW = 1010, LEAVE = 1290, END = 1620;
   // волк стоит сбоку от соседней и держит её нижний ближний угол; если сбоку тесно, заходит на неё снизу
-  const bx = clamp(p.x - m * (p.w * .5 + s * .42), v.l + s * .9, v.l + v.w - s * .9), by = clamp(p.t + p.h + s * .16, v.t + s * 1.5, v.t + v.h - 4), home = /** @type {P} */ ([me.x, me.t + me.h * .7]), mouth = /** @type {P} */ ([bx + m * s * 1.2, by - s * .62]);
-  void mouth; const tick = beats([OUT, BITE, FLAT, PAW, LEAVE + 250], (i) => {
+  const bx = clamp(p.x - m * (p.w * .5 + s * .42), v.l + s * .9, v.l + v.w - s * .9), by = clamp(p.t + p.h + s * .16, v.t + s * 1.5, v.t + v.h - 4), home = /** @type {P} */ ([me.x, me.t + me.h * .7]);
+  const tick = beats([OUT, BITE, FLAT, PAW, LEAVE + 250], (i) => {
     if (!i) { for (let j = 14; j--;) F.dot('s', me.x + rnd(-.3, .3) * me.w, me.t + 6, rnd(-120, 120), rnd(-240, -40), { ramp: CHIP, r: rnd(1, 2.6) * k, life: rnd(.3, .6), fall: 800 }); tug(S, me.el, -m * 4, 7, 260); }
     if (i === 1) { for (let j = 12; j--;) F.dot('s', p.x - m * p.w * .45, p.t + p.h * .8, rnd(-160, 160), rnd(-190, 30), { ramp: CHIP, r: rnd(1, 2.4) * k, life: .4, fall: 800 }); }
     if (i === 2) { shove(S, p, { push: 13, far: 190, list: rest(w, p) }); dust(w, p.x, p.t + p.h, p.w * .6, 20); }
@@ -188,7 +189,6 @@ export const wolfTakedown = timed((w) => {
     if (b > .75 && often(.9)) F.dot('s', x + rnd(-.4, .4) * s, y - rnd(.2, .8) * s, rnd(-90, 90), rnd(-120, 40), { ramp: CHIP, r: rnd(1, 2.4) * k, life: .45, fall: 700 });
   } };
 });
-void WOOD;
 
 // ── БУШУЮЩИЙ В БОЮ ──
 
@@ -270,4 +270,5 @@ export const WAYS = {
   'battlerager-charge': [battleCharge, 1470],
   'ancestral-protectors': [protectors, 1580],
   ...wild.WAYS,
+  ...beast.WAYS,
 };
