@@ -214,10 +214,11 @@ export function talonPaw(g, s, spread, L, t) {
 }
 /** Хвост по точкам: позвонки сужаются, по хребту шипы, на конце костяной кинжал. @param {G} g @param {P[]} pts @param {number} w @param {number} [side] с какой стороны хребет */
 export function spineTail(g, pts, w, side = 1) {
-  const n = pts.length - 1, W = (/** @type {number} */ i) => w * (1 - .72 * i / n);
+  const n = pts.length - 1, W = (/** @type {number} */ i) => w * (1 - .66 * i / n);
   const dir = (/** @type {number} */ i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
-  for (let i = 1; i < n; i += 2) { const a = dir(i) + side * -1.2, [x, y] = pts[i]; at(g, x, y, a, 1, 1, () => { g.beginPath(); g.moveTo(W(i) * .2, -W(i) * .34); g.lineTo(W(i) * 1.15, W(i) * .1 * side); g.lineTo(W(i) * .2, W(i) * .34); g.closePath(); ink(g, PELT.bone, 1.2, PELT.edge); }); }
-  const e = pts[n], a = dir(n); at(g, e[0], e[1], a, 1, 1, () => { g.beginPath(); g.moveTo(-w * .2, -w * .42); g.quadraticCurveTo(w * .8, -w * .5, w * 1.8, 0); g.quadraticCurveTo(w * .8, w * .5, -w * .2, w * .42); g.closePath(); ink(g, PELT.bone, 1.6, PELT.edge); g.strokeStyle = 'rgba(120, 80, 50, .7)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, 0); g.lineTo(w * 1.3, 0); g.stroke(); });
+  for (let i = 1; i < n; i += 2) { const a = dir(i) + side * -1.2, [x, y] = pts[i]; at(g, x, y, a, 1, 1, () => { g.beginPath(); g.moveTo(W(i) * .2, -W(i) * .34); g.lineTo(W(i) * 1.5, W(i) * .12 * side); g.lineTo(W(i) * .2, W(i) * .34); g.closePath(); ink(g, PELT.bone, 1.2, PELT.edge); }); }
+  // на конце веер костяных шипов: два вбок и один прямо
+  const e = pts[n], a = dir(n); for (const [q, L, z] of /** @type {[number, number, number][]} */ ([[-.95, 1, .2], [.95, 1, .2], [-.42, 1.2, .22], [.42, 1.2, .22], [0, 1.35, .24]])) at(g, e[0], e[1], a + q, 1, 1, () => { g.beginPath(); g.moveTo(-w * .1, -w * z); g.quadraticCurveTo(w * L * .55, -w * z * .8, w * L, 0); g.quadraticCurveTo(w * L * .55, w * z * .8, -w * .1, w * z); g.closePath(); ink(g, PELT.bone, 1.4, PELT.edge); });
   for (const [k, c] of /** @type {[number, string][]} */ ([[1.16, PELT.edge], [1, PELT.low], [.7, PELT.mid], [.24, PELT.hi]])) { g.strokeStyle = c; g.lineCap = 'round'; for (let i = 1; i <= n; i++) { g.lineWidth = Math.max(.6, W(i) * k); g.beginPath(); g.moveTo(...pts[i - 1]); g.lineTo(...pts[i]); g.stroke(); } }
   g.strokeStyle = 'rgba(30, 18, 12, .55)'; for (let i = 1; i < n; i++) { const b = dir(i) + Math.PI / 2, r = W(i) * .46, [x, y] = pts[i]; g.lineWidth = 1.3; g.beginPath(); g.moveTo(x - Math.cos(b) * r, y - Math.sin(b) * r); g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); g.stroke(); }
 }

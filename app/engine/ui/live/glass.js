@@ -16,7 +16,7 @@
 // Телефон не дал WebGL: неподвижный цвет (glass.css). «Меньше движения» в телефоне: вещество стоит, сдувания нет.
 
 import { can, clamp, part } from './kit.js';
-import { matOf } from './glass-mats.js';
+import { matOf, pickMat } from './glass-mats.js';
 
 /** @typedef {import('./glass-mats.js').Mat} Mat */
 /** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
@@ -167,8 +167,9 @@ function frame(now) {
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
 export function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
-/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id */
-export function pane(card, id) {
+/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id @param {string} [way] выбранный вариант (стихия): вещество бывает своё у каждого */
+export function pane(card, id, way) {
+  if (way) pickMat(id, way);
   const n = /** @type {Pane} */ (document.createElement('canvas'));
   n.className = 'lv-gl';
   n.mat = id;
