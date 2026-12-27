@@ -143,6 +143,7 @@
   --p-btn-gear: none; --p-btn-help: none; --p-btn-undo: none; --vec-btn: 1; /* круглые кнопки портрета целиком */
   --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
   --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
+  --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком */
   --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
   --slot-form: 2.5px; /* скругление ячейки */
   /* окно броска: рисунок над столом, табличка под числом и краска числа */

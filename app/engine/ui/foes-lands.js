@@ -3,6 +3,7 @@
 // преимущество и двойное мастерство считает ядро (условия target:favored-enemy, terrain:favored).
 import { listWords } from './words.js';
 import { LANGS } from '../format/dict.js';
+import { artAttr } from './sign-art.js';
 
 /** Местность: где вы (словами) и знак. @type {Record<string, [string, string]>} */
 const LAND = {
@@ -17,7 +18,7 @@ const LAND = {
 };
 /** Где вы: «в лесу». @param {string} k */
 export const landIn = (k) => LAND[k][0];
-export const landGlyph = (/** @type {string} */ k) => `<svg class="ln" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAND[k][1]}</svg>`;
+export const landGlyph = (/** @type {string} */ k) => `<svg${artAttr(`land-${k}`)} class="ln" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAND[k][1]}</svg>`;
 
 const ENEMY = 'favored-enemy-', TERRAIN = 'favored-terrain-';
 /** Со строчной, кроме имён собственных. @param {string} s */

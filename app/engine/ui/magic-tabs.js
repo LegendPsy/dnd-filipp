@@ -2,6 +2,7 @@
 // Цена хода — монетой, как монеты хода на «Бое» (ромб действие, треугольник бонусное, молния реакция, кольцо свободно);
 // заклинания — ячейками-квадратиками; остальное — простыми линейными знаками. Подпись листа остаётся в aria-label.
 import { el } from './tabs/parts.js';
+import { artAttr } from './sign-art.js';
 
 /** @type {Record<string, string>} линейные знаки (viewBox 0 0 24 24, рисуются currentColor) */
 const LINES = {
@@ -30,6 +31,6 @@ export function tabIcon(key) {
     return s;
   }
   const w = el('span', 'mg-ic');
-  w.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${LINES[key] || LINES.none}</svg>`;
+  w.innerHTML = `<svg${artAttr(`mt-${LINES[key] ? key : 'none'}`)} viewBox="0 0 24 24" aria-hidden="true">${LINES[key] || LINES.none}</svg>`;
   return w;
 }

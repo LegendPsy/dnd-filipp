@@ -171,27 +171,27 @@
 .skin-on .side::before, .skin-on .side-spine { background: none; }
 
 /* Значки облика «Стекло»: линии кодом (SVG в адресе data:), красятся цветом через маску. Создано скриптом из списка в треде 2026-12-12. */
-.skin-on .it-sword { -webkit-mask-image: var(--i-it-sword); mask-image: var(--i-it-sword); }
-.skin-on .it-bow { -webkit-mask-image: var(--i-it-bow); mask-image: var(--i-it-bow); }
-.skin-on .it-armor { -webkit-mask-image: var(--i-it-armor); mask-image: var(--i-it-armor); }
-.skin-on .it-shield { -webkit-mask-image: var(--i-it-shield); mask-image: var(--i-it-shield); }
-.skin-on .it-ammo { -webkit-mask-image: var(--i-it-ammo); mask-image: var(--i-it-ammo); }
-.skin-on .it-potion { -webkit-mask-image: var(--i-it-potion); mask-image: var(--i-it-potion); }
-.skin-on .it-focus { -webkit-mask-image: var(--i-it-focus); mask-image: var(--i-it-focus); }
-.skin-on .it-tool { -webkit-mask-image: var(--i-it-tool); mask-image: var(--i-it-tool); }
-.skin-on .it-pack { -webkit-mask-image: var(--i-it-pack); mask-image: var(--i-it-pack); }
-.skin-on .it-chest { -webkit-mask-image: var(--i-it-chest); mask-image: var(--i-it-chest); }
-.skin-on .it-gem { -webkit-mask-image: var(--i-it-gem); mask-image: var(--i-it-gem); }
-.skin-on .it-art { -webkit-mask-image: var(--i-it-art); mask-image: var(--i-it-art); }
-.skin-on .it-trinket { -webkit-mask-image: var(--i-it-trinket); mask-image: var(--i-it-trinket); }
-.skin-on .it-wondrous { -webkit-mask-image: var(--i-it-wondrous); mask-image: var(--i-it-wondrous); }
-.skin-on .it-rod { -webkit-mask-image: var(--i-it-rod); mask-image: var(--i-it-rod); }
-.skin-on .it-wand { -webkit-mask-image: var(--i-it-wand); mask-image: var(--i-it-wand); }
-.skin-on .it-ring { -webkit-mask-image: var(--i-it-ring); mask-image: var(--i-it-ring); }
-.skin-on .it-staff { -webkit-mask-image: var(--i-it-staff); mask-image: var(--i-it-staff); }
-.skin-on .it-scroll { -webkit-mask-image: var(--i-it-scroll); mask-image: var(--i-it-scroll); }
-.skin-on .it-clothes { -webkit-mask-image: var(--i-it-clothes); mask-image: var(--i-it-clothes); }
-.skin-on .it-gear { -webkit-mask-image: var(--i-it-gear); mask-image: var(--i-it-gear); }
+.skin-on .it-sword { --ic-m: var(--i-it-sword); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-bow { --ic-m: var(--i-it-bow); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-armor { --ic-m: var(--i-it-armor); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-shield { --ic-m: var(--i-it-shield); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-ammo { --ic-m: var(--i-it-ammo); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-potion { --ic-m: var(--i-it-potion); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-focus { --ic-m: var(--i-it-focus); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-tool { --ic-m: var(--i-it-tool); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-pack { --ic-m: var(--i-it-pack); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-chest { --ic-m: var(--i-it-chest); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-gem { --ic-m: var(--i-it-gem); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-art { --ic-m: var(--i-it-art); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-trinket { --ic-m: var(--i-it-trinket); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-wondrous { --ic-m: var(--i-it-wondrous); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-rod { --ic-m: var(--i-it-rod); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-wand { --ic-m: var(--i-it-wand); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-ring { --ic-m: var(--i-it-ring); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-staff { --ic-m: var(--i-it-staff); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-scroll { --ic-m: var(--i-it-scroll); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-clothes { --ic-m: var(--i-it-clothes); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
+.skin-on .it-gear { --ic-m: var(--i-it-gear); -webkit-mask-image: var(--ic-m); mask-image: var(--ic-m); }
 .skin-on .pl-head { -webkit-mask-image: var(--i-pl-head); mask-image: var(--i-pl-head); }
 .skin-on .pl-neck { -webkit-mask-image: var(--i-pl-neck); mask-image: var(--i-pl-neck); }
 .skin-on .pl-armor { -webkit-mask-image: var(--i-pl-armor); mask-image: var(--i-pl-armor); }
@@ -246,6 +246,17 @@ html:root .sheet.skin-on .tabbar .tab.tab.tab .tab-ic { background-image: var(--
 .skin-on .tab-rev[data-icon='tab-gear'] { --art-tab: var(--art-tab-gear); }
 html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 92% no-repeat, var(--tb-coin); }
 .skin-on .tab-rev > * { opacity: var(--vec-tab); }
+/* ── ВСЕ ЗНАКИ РИСУНКОМ (sign-art.js): у знака есть картинка скина (data-art) и клетка на ней (--sg-x, --sg-y).
+   Скин без картинок оставляет рисунок кода. ── */
+.skin-on [data-art] { background-repeat: no-repeat; background-position: var(--sg-x) var(--sg-y); }
+.skin-on svg[data-art='signs'], .skin-on .bg-ic[data-art='signs'] { background-image: var(--art-signs); background-size: 1600% 1600%; }
+.skin-on svg[data-art='figures'] { background-image: var(--art-figures); background-size: 1000% 1000%; }
+.skin-on svg[data-art] > * { opacity: var(--vec-art); }
+/* знак вещи красится маской: у нарисованного маски нет, иначе она обрежет рисунок по линиям кода */
+.skin-on .bg-ic[data-art] { background-color: var(--art-tint, var(--c-icon)); -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }
+/* знаки запасов: та же клетка вместо маски и двух цветов */
+.skin-on .pip.rs.rs-ic.rs-art { background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
+  -webkit-mask: var(--art-mask, var(--rs-m) center / contain no-repeat); mask: var(--art-mask, var(--rs-m) center / contain no-repeat); }
 /* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }

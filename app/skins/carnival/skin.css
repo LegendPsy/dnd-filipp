@@ -326,6 +326,13 @@
   --go-gold-light: 0 0 0 transparent;
   --panel-ring: 0 0 0 transparent;
   --pic-ring: 0 4px 12px rgba(0, 0, 0, .5);
+  --art-signs: url('../../skins/carnival/img/signs.webp');
+  --art-figures: url('../../skins/carnival/img/figures.webp');
+  --art-res: url('../../skins/carnival/img/res.webp');
+  --vec-art: 0;
+  --art-tint: transparent;
+  --art-mask: none;
+  --art-rest: none;
   --art-star: url('../../skins/carnival/img/star.webp');
   --art-nest: url('../../skins/carnival/img/nest.webp');
   --art-moon: url('../../skins/carnival/img/moon.webp');
