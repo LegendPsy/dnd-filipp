@@ -38,7 +38,7 @@ export function lips(g, w, open, out, chew, c = ['#5e4a34', '#b8946a', '#f0d9b0'
   g.restore();
 }
 /** Слово росчерком: у каждого i свой почерк, всё из одной линии. s — высота буквы. @param {G} g @param {number} i @param {number} s @param {string} [c] @param {string} [edge] */
-export function word(g, i, s, c = '#fff0c4', edge = '#3a2410') {
+export function rune(g, i, s, c = '#fff0c4', edge = '#3a2410') {
   const W = [2.6, 3.4, 2.2][i % 3] * s, pts = /** @type {P[]} */ (Array.from({ length: 34 }, (_, j) => { const q = j / 33; return [(q - .5) * W + Math.sin(q * [19, 26, 15][i % 3]) * s * .34, Math.cos(q * [19, 26, 15][i % 3] + i) * s * (.34 + .2 * Math.sin(q * 9 + i * 2))]; }));
   line(g, pts, [[s * .3 + 2.4, edge], [s * .3, c]]);
 }
