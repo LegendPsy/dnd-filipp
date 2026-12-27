@@ -383,7 +383,7 @@ export const leafGale = (w) => {
 // ── ОСВЕТИТЬ ──
 
 /** Тени соседей: прочь от огня. @param {World} w @param {number} x @param {number} y @param {number} len @param {number} a @param {number} far */
-function shades(w, x, y, len, a, far) {
+export function shades(w, x, y, len, a, far) {
   const g = w.lo; g.fillStyle = `rgba(10, 7, 14, ${a})`;
   for (const p of w.list) { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1; if (p.el === w.me.el || d > far) continue; const X = dx / d * len, Y = dy / d * len; g.beginPath(); g.roundRect(p.l + X, p.t + Y, p.w, p.h, 9); g.roundRect(p.l, p.t, p.w, p.h, 9); g.fill('evenodd'); }
 }
