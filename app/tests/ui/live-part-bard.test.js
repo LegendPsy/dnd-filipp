@@ -10,7 +10,7 @@ import * as scenes from '../../engine/ui/live/parts/bard.js';
 import * as mats from '../../engine/ui/live/parts/bard-mats.js';
 import { BOOK, FORMS } from '../../engine/ui/live/parts/bard-rolls.js';
 
-const TALE = 'tales-from-beyond', self = { opts: { self: true } }, other = { opts: { self: false } };
+const TALE = 'tales-from-beyond', self = { opts: { self: true } };
 /** @param {string} sub */
 const bard = (sub) => () => bardHero(14, sub);
 /** Историю уже выбрал кубик. @param {number} n */
@@ -25,10 +25,10 @@ testPart({
   name: 'умения барда', mats, jobs: 5,
   scenes: { WAYS: { 'mantle-of-majesty': [scenes.HOLDS['mantle-of-majesty'], 0], ...Object.fromEntries(Object.entries(scenes.WAYS).filter(([id]) => !DEEP.includes(id))) } },
   uses: [
-    use('mantle-of-majesty', bard('glamour'), {}, 'ties.focus'), use('mantle-of-inspiration', bard('glamour'), other), use('unbreakable-majesty', bard('glamour')),
+    use('mantle-of-majesty', bard('glamour'), {}, 'ties.focus'), use('mantle-of-inspiration', bard('glamour'), { opts: { self: false } }), use('unbreakable-majesty', bard('glamour')),
     use('blade-flourish', bard('swords')), use('cutting-words', bard('lore')), use('shadow-lore', bard('whispers')),
     use('performance-of-creation', bard('creation')), use('animating-performance', bard('creation')), use('unsettling-words', bard('eloquence')), use('universal-speech', bard('eloquence')),
-    use(TALE, bard('spirits')), use('tale-1', told(1), self), use('tale-3', told(3), other), use('tale-4', told(4)), use('tale-5', told(5), self), use('tale-6', told(6), self), use('tale-8', told(8), self),
+    use(TALE, bard('spirits')), use('tale-1', told(1), self), use('tale-3', told(3), { opts: { self: false } }), use('tale-4', told(4)), use('tale-5', told(5), self), use('tale-6', told(6), self), use('tale-8', told(8), self),
   ],
 });
 

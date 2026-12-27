@@ -31,10 +31,10 @@ testPart({
 
 /** Рисунки у кубиков: чей рисунок, герой, что было до, что нажать: «>имя» плитка в правой шторке, «^слово» кнопка сверху, или команда. @type {[string, string, any[], any[]][]} */
 const AT_DICE = [
-  ['feats-meal', 'chef-meal', [], ['>chef-meal', '^Бросить', '^Готово']], ['feats-gems', 'telekinetic-reprisal', [], ['>telekinetic-reprisal', '^Бросить', '^Готово']],
+  ['feats-meal', 'chef-meal', [], ['>chef-meal', '^Выбрать, на кого', '^Только другие', '^Готово']], ['feats-gems', 'telekinetic-reprisal', [], ['>telekinetic-reprisal', '^Бросить', '^Готово']],
   ['feats-surge', 'aberrant-surge', [], ['>aberrant-surge', '^Бросить', '^Готово']], ['feats-ignite', 'searing-ignition', [], ['>searing-ignition', '^Бросить', '^Готово']],
   ['feats-rime', 'frigid-retaliation', [], ['>frigid-retaliation', '^Бросить', '^Готово']], ['feats-boulder', 'stone-throw', [], ['^Чуткость', '^Бросить', '^Попал', '^Готово']],
-  ['feats-order', 'commanding-rally', [], ['>commanding-rally', '^Бросить', '^Готово']], ['feats-rose', 'bolstering-rally', [], ['>bolstering-rally', '^Бросить', '^Готово']],
+  ['feats-order', 'commanding-rally', [], ['>commanding-rally', '^Бросить', '^Готово']], ['feats-rose', 'bolstering-rally', [], ['>bolstering-rally', '^Выбрать, на кого', '^Другому', '^Готово']],
   ['feats-lifeblood', 'life-channel', [], [use('life-channel', { n: 3 }), '^Бросить', '^Готово']],
   ['feats-thrust', 'precise-strike-hit', [use('precise-strike-aim')], ['^Длинный меч', '^Бросить', '^Попал', '^Точный удар', '^Применить', '^Бросить', '^Готово']],
   ['feats-stasis', 'stasis-strike', [], ['^Длинный меч', '^Бросить', '^Попал', '^Сделать', '^Готово']], ['feats-avarice', 'grasp-of-avarice', [], ['^Длинный меч', '^Бросить', '^Попал', '^Сделать', '^Готово']],

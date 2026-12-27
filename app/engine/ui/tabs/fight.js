@@ -3994,7 +3994,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     // окна броска нет (не завелось): лучи идут прежними шагами в шторке, с выбором «по одному / все сразу»
     if (many && !ctx.useOn?.()) return false;
     // лечение бросается прямо с карточки, поэтому «кого лечите» отвечают здесь же. Раненому герою сначала предлагаем его самого
-    const whom = rec.heal && !mode.self ? askOf(ctx, list[0].cmd) : null;
+    const whom = rec.heal && !mode.self ? ctx.peek([list[0].cmd]).no : null;
     const asks = whom?.need?.field === 'self' ? whom.need : null;
     const hurt = (ctx.hero.state?.form?.hp?.cur ?? ctx.hero.state?.hp?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
     /** @type {boolean | 'full'} */
@@ -4026,7 +4026,7 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     if (!draw()) return false;
     if (asks) {
       const w = asks.words || {};
-      whomRow = modeSwitch(asks.from.map((/** @type {any} */ v) => ({ v, n: w[v] || (v ? 'Себя' : 'Другого') })), me, (v) => { me = v; draw(); }, { label: whom?.no.n || 'Кого лечите?', key: 'whom' });
+      whomRow = modeSwitch(asks.from.map((/** @type {any} */ v) => ({ v, n: w[v] || (v ? 'Себя' : 'Другого') })), me, (v) => { me = v; draw(); }, { label: whom?.n || 'Кого лечите?', key: 'whom' });
       wrap.append(whomRow);
     }
     if (list.length > 1) {

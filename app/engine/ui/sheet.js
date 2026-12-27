@@ -649,7 +649,7 @@ export function mountSheet(root, opts) {
       if (!st?.turn && !st?.sum?.length) return r;
       const calm = { ...j, hero: { ...j.hero, state: { ...st, turn: undefined, ...(st.sum ? { sum: st.sum.map((/** @type {any} */ x) => ({ ...x, used: undefined })) } : {}) } } };
       const free = peekFrom(calm, cmds, on);
-      return free.no ? r : free;
+      return free.no && !free.no.need ? r : free;
     },
     /** Бросок прямо с карточки: она остаётся в руке, рука её опускает. @param {HTMLElement} from @param {any[]} on @param {number} k @param {() => void} fire */
     throwFrom(from, on, k, fire) {
