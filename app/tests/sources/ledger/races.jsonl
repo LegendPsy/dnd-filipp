@@ -9,7 +9,7 @@
 {"k":"race:elf/drow","b":"phb","p":24,"ok":"9ec26f9651","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf/sea","b":"mtf","p":62,"ok":"c5750793c4","m":"ЕЧУТР"}
 {"k":"race:elf/shadar-kai","b":"mtf","p":62,"ok":"e7af242136","m":"ЕЧУТР"}
-{"k":"race:elf/eladrin","b":"mtf","p":61,"alt":["dmg"],"ok":"e31bc0beab","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:elf/eladrin","b":"mtf","p":61,"alt":["dmg"],"ok":"74aa1ba5c2","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf/mark-of-shadow","b":"erlw","p":49,"ok":"e7fa836510","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf/pallid","b":"egw","p":21,"ok":"3400d26e59","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf/avariel","b":"phb","pair":0,"ok":"6a583f0c8b","m":"ЕЧУТР"}
@@ -101,7 +101,7 @@
 {"k":"race:shifter/wildhunt","b":"erlw","p":34,"s":["состояние incapacitated из книги нет"],"ok":"b0bd4ca715","m":"ЕЧУТР"}
 {"k":"race:fairy","b":"wbtw","p":12,"alt":["mpmm"],"ok":"f58a35e493","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:harengon","b":"wbtw","p":13,"alt":["mpmm"],"w":["спасбросок dex не в данных"],"ok":"4413b7aa00","m":"ЕЧУТР"}
-{"k":"race:dhampir","b":"vrgr","p":16,"ok":"b5c1606dc7","m":"ЕЧУТР"}
+{"k":"race:dhampir","b":"vrgr","p":16,"ok":"581cb834ff","m":"ЕЧУТР"}
 {"k":"race:hexblood","b":"vrgr","p":18,"ok":"2cae566180","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:reborn","b":"vrgr","p":20,"s":["состояние poisoned из книги нет"],"ok":"d5d010bc7a","m":"ЕЧУТР"}
 {"k":"race:owlin","b":"scc","p":29,"ok":"3c7521a9b9","m":"ЕЧУТР"}
@@ -125,7 +125,7 @@
 {"k":"race:changeling-2022","b":"mpmm","p":10,"alt":["erlw"],"ok":"5ebf99814a","m":"ЕЧУТР"}
 {"k":"race:deep-gnome-2022","b":"mpmm","p":11,"ok":"7fbf4eb88c","m":"ЕЧУТР"}
 {"k":"race:duergar-2022","b":"mpmm","p":12,"alt":["mtf"],"w":["состояние poisoned только словами"],"ok":"e4048d1465","m":"ЕЧУТР"}
-{"k":"race:eladrin-2022","b":"mpmm","p":13,"alt":["dmg","mtf"],"ok":"366b8d9790","m":"ЕЧУТР"}
+{"k":"race:eladrin-2022","b":"mpmm","p":13,"alt":["dmg","mtf"],"ok":"3320818e06","m":"ЕЧУТР"}
 {"k":"race:firbolg-2022","b":"mpmm","p":15,"alt":["vgm"],"ok":"3fe8fdb2da","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:genasi-2022","b":"mpmm","p":16,"alt":["eepc"],"ok":"9aa19e9ec0","m":"ЕЧУТР"}
 {"k":"race:genasi-2022/air","b":"mpmm","p":16,"alt":["eepc"],"w":["состояние incapacitated только словами"],"ok":"98eea9fb63","m":"ЕЧУТР"}

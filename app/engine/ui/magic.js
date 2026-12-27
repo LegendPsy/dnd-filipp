@@ -36,8 +36,25 @@ const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|a
  */
 function selfWork(rules, f) {
   const o = rules.options.get(f.id);
-  if (!o || o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
+  if (!o) return !!ownPick(rules, f);
+  if (o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
   return !o.spells?.length || !!o.mods?.length;
+}
+
+/** Выбор, который и так виден на листе: владения, прибавки к характеристикам, оружие кэнсэя. */
+const SEEN = /^(prof|exp|asi|save\.prof|monk\.weapon|atk\.magic)/;
+
+/**
+ * Вариант, записанный прямо в выборе (усиление симика, предок-дракон, тотем): имя с тем, что выбирали («Дракон-предок: Белый»),
+ * и слова о нём. Размер, характеристика и навык сюда не идут: их видно в числах. @param {any} rules @param {any} f
+ */
+function ownPick(rules, f) {
+  const c = rules.choices.get(f.ch)?.c;
+  const o = c?.from?.opts?.find((/** @type {any} */ x) => x.id === f.id);
+  if (!o || o.acts?.length || o.data?.at) return null;
+  if (!(o.mods || []).some((/** @type {any} */ m) => !SEEN.test(m.k)) && !o.note && !(o.data?.dmg && (o.data.area || o.data.save || /дракон/i.test(c.n)))) return null;
+  const n = /\s/.test(o.n) || /^Какое умение/.test(c.n) ? o.n : `${c.n.replace(/, \d+ уровень$/, '')}: ${o.n}`;
+  return { ...f, n, ...(o.note ? { note: o.note } : {}) };
 }
 
 /** Значок шестерёнки (настройка): здесь и на портрете шапки героя. */
@@ -146,7 +163,8 @@ export function magicOf(ctx) {
   }
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f))));
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+    .map((/** @type {any} */ f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),

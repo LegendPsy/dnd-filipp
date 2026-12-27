@@ -608,7 +608,7 @@ function dmgModel(rules, spec, q, sh0) {
     items.push({
       key: 'add:' + x.id,
       n: x.n,
-      what: cry?.what || what || 'добавка к урону',
+      what: cry?.what || what || addWord(def, x),
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
       text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? t.f || t.s : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
@@ -1178,6 +1178,9 @@ export function takeItems(ctx, roll) {
   });
   return out;
 }
+
+/** Добавка, которая к кубикам ничего не прибавляет: что она даёт на самом деле. @param {any} def @param {any} x */
+const addWord = (def, x) => (def.grant ? 'ещё одна атака' : def.thp !== undefined ? 'временные хиты вам' : def.heal !== undefined || def.drain ? 'хиты вам' : def.hook === 'contest' ? 'попытка захвата' : x.save ? 'цель делает спасбросок' : 'добавка к попаданию');
 
 /** Что сделать на шаге выбора кубиков. @param {number} max */
 const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);

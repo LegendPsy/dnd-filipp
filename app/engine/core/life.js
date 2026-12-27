@@ -5,7 +5,7 @@
 
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
 import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
@@ -588,6 +588,7 @@ function hurt(c, n, crit, hit = {}) {
     c.emit('res.spend', { res: keep.res, n: 1 });
     c.emit('use', { act: keep.id });
     c.out.kept = keep.id;
+    didNote(c, { id: keep.id }, c.sheet());
     c.dirty();
     return;
   }

@@ -33,7 +33,8 @@ import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
-import { beadAct, twoBy } from '../../core/actions.js';
+import { beadAct, twoBy, withOf } from '../../core/actions.js';
+import { onEdge } from '../../core/ctx.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
@@ -1910,6 +1911,8 @@ function hurtPart(ctx, box, done) {
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
       else if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after'));
       else if ((r.out.taken ?? n) < (wd ? wd.rest : n)) parts.push('Часть урона поглотили временные хиты.');
+      // упал бы, но умение оставило 1 хит (Непоколебимая стойкость, Дух Гундрена): молча это выглядит ошибкой листа
+      if (typeof r.out.kept === 'string') parts.push(`«${ctx.rules.spells.get(r.out.kept)?.n || rawOf(r.out.kept)?.n || sh.acts.find((/** @type {any} */ a) => a.id === r.out.kept)?.src?.n}»: вместо 0 у вас остался 1 хит.`);
       if (r.out.hardy) parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
@@ -1920,6 +1923,7 @@ function hurtPart(ctx, box, done) {
       const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
       after.list = after.list.filter((/** @type {any} */ o) => !halves(o.id));
       after.list.push(...caught);
+      if (typeof r.out.kept === 'string') after.list.push(...offers(ctx.hero, { t: 'kept' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
       // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
       if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
       if (plain && !waits && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
@@ -2936,8 +2940,9 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         flow.append(b, no);
       }
     }
+    edgeTiles(ctx, flow);
     if (!base.opp && !base.ready) twfNext(ctx, flow, a);
-    useTail(ctx, flow, !auto.length && !missPart && !again.length);
+    useTail(ctx, flow, !auto.length && !missPart && !again.length && !flow.querySelector('[data-more]'));
   });
   row.append(miss);
   flow.append(row);
@@ -3003,6 +3008,7 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
       dmgResult(ctx, flow, r, base);
       if (r.out.chaos?.leap) flow.append(leapAsk(ctx, flow, a, base));
       afterRolls(ctx, flow, dmgEvent(ctx, base, r.out.dmg));
+      edgeTiles(ctx, flow);
       if (!base.opp && !base.ready) twfNext(ctx, flow, a);
       useTail(ctx, flow, false);
     };
@@ -3111,9 +3117,11 @@ function addLines(ctx, r) {
     const own = (x.rolls || []).filter((/** @type {string} */ id) => apart.has(id));
     // прибавка без кубиков (Пожиратель жизни): у кубиков её не видно, а в «Всего» она уже есть — сказать, откуда
     const flat = (x.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg' && !e.dice?.length && e.total && !apart.has(e.id));
-    if (!x.save && !own.length && !x.said && !flat.length) continue;
     const view = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === x.act);
     const def = ctx.rules.acts.get(x.act)?.a || view || {};
+    // у следующего удара есть своя пометка без спасброска (Изгоняющая кара: 50 хитов или меньше — изгнана)
+    const noted = !!def.next && !!def.note;
+    if (!x.save && !own.length && !x.said && !flat.length && !noted) continue;
     const spell = ctx.rules.spells.get(view?.src?.id) || ctx.rules.spells.get(String(x.act).replace(/-hit$/, ''));
     const n = own.reduce((/** @type {number} */ k, /** @type {string} */ id) => k + (logOf(ctx, id)?.total || 0), 0);
     const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
@@ -3121,7 +3129,7 @@ function addLines(ctx, r) {
     const twice = def.double && x.save && r.out.sum?.total;
     if (flat.length) {
       out.push(`${def.n || view?.n || 'Добавка'}: ещё ${flat.map((/** @type {any} */ e) => `${e.total} (${dmgWord(e.tags?.[0]) || 'урон'})`).join(' и ')}, уже в сумме.`);
-      if (!x.save && !own.length && !x.said) continue;
+      if (!x.save && !own.length && !x.said && !noted) continue;
     }
     out.push([
       `${def.n || view?.n || spell?.n || 'Добавка'}.`,
@@ -3129,8 +3137,8 @@ function addLines(ctx, r) {
       own.length ? (own.some((/** @type {string} */ id) => both.has(id)) ? `Второму существу тоже ${n} (${kind || 'урон'}).` : `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.`) : '',
       // отдельный урон — тем, кто рядом: спасбросок бросают они и от него одного, а не от всей добавки (Стрела-молния, ОЩ-11)
       x.save ? own.length && def.area ? saveWords(ctx, { save: x.save }, undefined, { dmg: n, who: aroundWho(def.area, (def.dmg || []).some((/** @type {any} */ d) => d.apart === 'other')) })
-        : twice ? saveWords(ctx, { save: { ...x.save, half: true } }, undefined, { dmg: twice * 2 })
-          : saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
+        : twice ? saveWords(ctx, { id: x.act, save: { ...x.save, half: true } }, undefined, { dmg: twice * 2 })
+          : saveWords(ctx, { id: x.act, save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
       twice ? '' : noteLine(def.note || spell?.note),
     ].filter(Boolean).join(' '));
   }
@@ -3214,6 +3222,9 @@ function dmgResult(ctx, flow, r, base = {}) {
   for (const t of [...spellLines(ctx, r, base), ...addLines(ctx, r)]) flow.append(el('p', 'ft-note', t));
   if (r.out.double?.foe && !r.out.hurt?.down) flow.append(twiceAsk(ctx, r.out.double, sum.total));
   tellTail(ctx, flow, r);
+  // добавка оплатила ещё один удар (Мастер большого оружия после крита): чем бить — тут же, после «Готово» о нём уже не вспомнят
+  const more = r.out.grant || (r.out.adds || []).map((/** @type {any} */ x) => ctx.rules.acts.get(x.act)?.a?.grant).find(Boolean);
+  if (more) grantAtks(ctx, flow, more);
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
@@ -3738,6 +3749,41 @@ function castEvents(ctx, r) {
   return out;
 }
 
+/**
+ * Умения, которые открыло только что сделанное: «вместе с ним» (did:), «выпало 1 или 20», «вы наложили заклинание».
+ * Те же плитки, что везде; окно ждёт, пока на них смотрят (hold) — иначе игрок о них не узнает.
+ * @param {any} ctx @param {HTMLElement} box @param {any[]} list предложения ядра или [{id, kind: 'act'}] @param {string} title @param {boolean} [hold]
+ * @returns {boolean} показано ли что-нибудь
+ */
+function nextTiles(ctx, box, list, title, hold = true) {
+  if (!list.length) return false;
+  const h = el('h3', 'ft-h3', title);
+  box.append(hold ? moreMark(h, 'сделанное открыло ещё одно умение') : h);
+  offerTiles(ctx, box, list);
+  return true;
+}
+
+/** Что можно вместе с умением, которое сейчас сделали (Фейский шаг: лето, Сплачивающий крик): условие did: стало верным. @param {any} ctx @param {any} a */
+const withActs = (ctx, a) => (ctx.sheet.acts || []).filter((/** @type {any} */ v) => v.ok !== false && v.cost !== 'auto' && withOf(ctx.rules.acts.get(v.id)?.a).includes(a.id)).map((/** @type {any} */ v) => ({ id: v.id, kind: 'act', can: true }));
+
+/** На к20 последней своей атаки 1 или 20 (Хаотическая вспышка): плитка в окне удара. @param {any} ctx @param {HTMLElement} box */
+function edgeTiles(ctx, box) {
+  const roll = (ctx.hero.log || []).findLast((/** @type {any} */ e) => e.kind === 'attack' && !e.sum);
+  if (onEdge(roll)) nextTiles(ctx, box, offers(ctx.hero, { t: 'edge' }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto), 'На к20 выпало 1 или 20');
+}
+
+/**
+ * После заклинания: умения «вы наложили заклинание» (Искажённая метка, Эксперт прорицания). Только те, чьё условие ядро
+ * проверило само: «вы применили метамагию» оно не знает, такие живут своей плиткой. Есть кубики — окно и так стоит;
+ * нет — ждёт ради бесплатных умений, их пропустить обиднее. @param {any} ctx @param {HTMLElement} box @param {any} c out.cast
+ */
+function castTiles(ctx, box, c) {
+  if (!c?.spell || c.ready || c.bead) return;
+  const list = offers(ctx.hero, { t: 'cast', spell: c.spell, ...(c.slot ? { slot: c.slot } : {}) }, ctx.rules).list
+    .filter((/** @type {any} */ x) => x.kind === 'act' && x.can && !x.auto && ctx.rules.acts.get(x.id)?.a?.if && !onSpell(x.id, ctx.rules.acts.get(x.id)?.a));
+  nextTiles(ctx, box, list, 'К этому заклинанию можно', list.some((/** @type {any} */ x) => x.cost === 'free'));
+}
+
 /** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
 const pressedAt = new WeakMap();
 /**
@@ -3753,12 +3799,15 @@ export function afterRolls(ctx, box, ev) {
   // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
   const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
   pressedAt.set(ctx, { key, used });
+  // «или — или» на одно попадание (Укус вампира: хиты либо прилив сил): взяли одно, второго уже нет
+  const oneOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a?.hitOne;
+  const ones = () => [...used].map(oneOf).filter(Boolean);
   /** @param {string} [note] */
   const draw = (note) => {
     sec.replaceChildren();
     if (note) sec.append(el('p', 'ft-note ft-after-done', note));
     // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
-    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max');
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max' && !ones().includes(oneOf(x.id)));
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
@@ -3832,7 +3881,7 @@ function afterWords(ctx, x, r, cmd) {
   } else {
     const heal = (r.out?.use?.rolls || []).map((/** @type {string} */ id) => logOf(ctx, id)).find((/** @type {any} */ e) => e?.kind === 'heal');
     if (heal) p.push(cmd.opts?.self ? `${x.n}: вам ${r.out.healed ?? heal.total} хитов.` : `${x.n}: лечение ${heal.total}. Назовите, кого лечите.`);
-    else p.push(`${x.n}: готово.`);
+    else p.push(r.out?.healed ? `${x.n}: вам ${r.out.healed} ${plural(r.out.healed, 'хит', 'хита', 'хитов')}.` : `${x.n}: готово.`);
   }
   return p.join(' ');
 }
@@ -4005,7 +4054,10 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
       if (r1.out?.ask) { wrap.replaceChildren(); askThen(ctx, out, r1.out.ask, done); return; }
       done(r1, cmd, again);
       // под итогом урона или лечения — умения, которые меняют этот бросок (Разрушительный гнев, Усиленное лечение)
-      if (!mode.prep) for (const ev of castEvents(ctx, r1)) afterRolls(ctx, box, ev);
+      if (!mode.prep) {
+        for (const ev of castEvents(ctx, r1)) afterRolls(ctx, box, ev);
+        castTiles(ctx, box, r1.out?.cast);
+      }
     };
     // заклинание вещью (посох, палочка): ядру — кнопка вещи, опции заклинания внутри.
     // В лотке к броску заклинания применили что-то до броска (вдохновение, Везунчик, Усиленное заклинание) — заклинание
@@ -4696,17 +4748,28 @@ export function saveWords(ctx, a, done, o = {}) {
   const head = `${W.who} спасбросок ${ab}${dc != null ? `, Сл ${dc}` : ', Сл считается в момент действия'}.`;
   const dmg = o.dmg ?? [...(done?.out?.use?.rolls || []), ...(done?.out?.cast?.rolls || [])].map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ e) => e?.kind === 'dmg' && !e.me).reduce((/** @type {number} */ n, /** @type {any} */ e) => n + e.total, 0);
   // full — урон проходит и при успехе, спасбросок решает только остальное (Дрожащая ладонь: провал — 0 хитов)
-  const fail = s.fail ? ` ${W.bad} — ${s.fail}.` : '';
+  const bad = s.fail || condFail(ctx.rules.acts.get(a.id)?.a);
+  const fail = bad ? ` ${W.bad} — ${bad}.` : '';
   const ok = s.ok ? ` ${Ok} — ${s.ok}.` : '';
   if (!dmg) return head + (s.half ? ' При успехе урон вдвое меньше.' : '') + fail + ok + ' Назовите Сл мастеру.';
   // both — провал добавляет к урону, а не заменяет его (Раскалённый металл)
-  if (s.full && s.both) return `${head} ${W.bad} — ${dmg} урона и ${s.fail}. ${Ok} — ${s.ok || `${dmg} урона`}.`;
+  if (s.full && bad && (s.both || !s.fail)) return `${head} ${W.bad} — ${dmg} урона и ${bad}. ${Ok} — ${s.ok || `${dmg} урона`}.`;
   if (s.full) return s.fail ? `${head}${fail} ${Ok} — ${dmg} урона.` : `${head} Урон ${dmg} проходит в любом случае, спасбросок решает остальное.`;
-  return `${head} ${W.bad} — ${dmg} урона${s.fail ? ` и ${s.fail}` : ''}, ${W.ok} — ${s.ok || (s.half ? Math.floor(dmg / 2) : 0)}.`;
+  return `${head} ${W.bad} — ${dmg} урона${bad ? ` и ${bad}` : ''}, ${W.ok} — ${s.ok || (s.half ? Math.floor(dmg / 2) : 0)}.`;
 }
 
 /** Состояние словом о цели: «отравлена». @type {Record<string, string>} */
 const COND_FAIL = { blinded: 'ослеплена', charmed: 'очарована', deafened: 'оглохла', frightened: 'испугана', grappled: 'схвачена', incapacitated: 'недееспособна', paralyzed: 'парализована', petrified: 'окаменела', poisoned: 'отравлена', prone: 'падает ничком', restrained: 'опутана', stunned: 'ошеломлена', unconscious: 'без сознания', exhaustion: 'степень истощения' };
+
+/** На сколько состояние, если не до его снятия. @type {Record<string, string>} */
+const COND_FOR = { 'next-turn-end': ' до конца вашего следующего хода', '1 round': ' до начала вашего следующего хода', '1 min': ' на минуту', '1 h': ' на час' };
+
+/** Что с провалившим, по состояниям умения («Холмовой удар»: падает ничком); пометка умения уже говорит о провале — молчим. @param {any} def */
+function condFail(def) {
+  if (!def?.cond?.length || /провал|спасается/i.test(def.note || '')) return '';
+  const l = def.cond.map((/** @type {any} */ c) => COND_FAIL[c.id] && COND_FAIL[c.id] + (COND_FOR[c.dur] || '')).filter(Boolean);
+  return l.join(' и ');
+}
 
 /**
  * Спасбросок заклинания словами после броска (ОЩ-15): Сл, урон при провале и успехе и вторая половина заклинания — помеха,
@@ -4742,8 +4805,8 @@ function actAfter(ctx, box, a, r) {
     return true;
   }
   const g = r.out?.grant || (!ctx.hero.state?.turn && def?.grant);
-  if (!g) return false;
-  return grantAtks(ctx, box, g);
+  const paid = !!g && grantAtks(ctx, box, g);
+  return nextTiles(ctx, box, withActs(ctx, a), 'Вместе с этим можно') || paid;
 }
 
 /**

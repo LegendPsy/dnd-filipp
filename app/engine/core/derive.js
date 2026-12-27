@@ -1790,6 +1790,11 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // ——— пассивные чувства (сюда нужны режимы бросков, поэтому лист собирается сначала) ———
+  // запасом вещи платит чужое умение («Лекарь» и комплект целителя): запас зовут вещью, а не её кнопкой «Стабилизировать»
+  for (const a of acts) for (const p of a.pay || []) {
+    const r = typeof p.res === 'string' ? res[p.res] : undefined;
+    if (r?.src?.kind === 'item' && a.src?.kind !== 'item' && r.src.n) r.n = r.src.n;
+  }
   const sheet = {
     id: hero.id,
     name: hero.who?.name,

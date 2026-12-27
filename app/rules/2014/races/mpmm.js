@@ -144,7 +144,7 @@ export const trance = (p) => ({
 });
 const keenSenses = same(elf, 'keen-senses');
 const FEY_DC = '8 + pb + mod.$eladrin-22-ab.ab';
-const seasonAct = (/** @type {string} */ way, /** @type {string} */ n, /** @type {any} */ x) => ({ id: `fey-step-2022-${way}`, n: `Фейский шаг: ${n}`, cost: 'free', at: 3, way, ...x });
+const seasonAct = (/** @type {string} */ way, /** @type {string} */ n, /** @type {any} */ x) => ({ id: `fey-step-2022-${way}`, n: `Фейский шаг: ${n}`, cost: 'free', if: 'did:fey-step-2022', at: 3, way, ...x });
 
 const eladrin22 = race('eladrin', 'Эладрин', 'Eladrin', 13, {
   kin: ['elf'],

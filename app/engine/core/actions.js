@@ -4079,6 +4079,8 @@ export function use(c, cmd, redo = false) {
     let t = typeOf(d, k);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;
+    // к уже брошенному урону заклинания (Разъярённая мелкота): вид урона — его же
+    if (t === 'weapon' && !c.hit && opts.rolls) t = rollsOf(c, opts).find((/** @type {any} */ x) => x.kind === 'dmg')?.tags?.[0] ?? t;
     // отдельный урон (Град шипов вокруг цели) на крите не удваивается
     const cr = c.hit?.crit || crits[i];
     // своя формула крита (Клинок разрушения: 12к12) вместо двойных костей
@@ -4350,13 +4352,13 @@ function byFits(raw, used, sh) {
 }
 
 /** id умений, вместе с которыми это применяют (слова did: условия). @param {any} raw @returns {string[]} */
-const withOf = (raw) => String(raw?.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('did:')).flatMap((t) => t.slice(4).split('|'));
+export const withOf = (raw) => String(raw?.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('did:')).flatMap((t) => t.slice(4).split('|'));
 
 /**
  * «Вместе со Вторым дыханием»: умение применили — то, что идёт вместе с ним, стало можно, один раз (state.did). Само такое
  * умение повод забирает. Повод уходит с концом хода и с отдыхом (time.js). @param {Ctx} c @param {any} raw @param {any} sh
  */
-function didNote(c, raw, sh) {
+export function didNote(c, raw, sh) {
   const st = c.st;
   const took = withOf(raw);
   const left = (st.did || []).filter((/** @type {string} */ id) => !took.includes(id) && id !== raw.id);

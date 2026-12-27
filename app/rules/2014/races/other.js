@@ -266,8 +266,8 @@ export const dhampir = {
       mods: [{ k: 'adv.attack', if: 'hp:half & with:vampiric-bite' }],
       acts: [
         { id: 'vampiric-bite', cost: 'action', atk: 'melee-weapon', hit: 'pb + mod.con', dmg: [{ d: '1d4 + mod.con', t: 'pierce' }], note: 'укус клыками — простое рукопашное оружие, одна из атак действия Атака; преимущество при хитах не больше половины' },
-        { id: 'vampiric-bite-drain', n: 'Укус вампира: подпитка', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', hitOne: 'vampiric-bite', use: { n: 'pb', on: 'long' }, drain: 'last', note: 'цель не конструкт и не нежить, урон укуса уже брошен: восстановите столько же хитов' },
-        { id: 'vampiric-bite-power', n: 'Укус вампира: прилив сил', cost: 'free', when: 'my-hit', if: 'with:vampiric-bite', hitOne: 'vampiric-bite', pay: [{ res: 'vampiric-bite-drain' }], tgt: { self: 'only' },
+        { id: 'vampiric-bite-drain', n: 'Укус вампира: подпитка', cost: 'free', when: 'my-dmg', if: 'with:vampiric-bite', hitOne: 'vampiric-bite', use: { n: 'pb', on: 'long' }, drain: 'last', note: 'цель не конструкт и не нежить, урон укуса уже брошен: восстановите столько же хитов' },
+        { id: 'vampiric-bite-power', n: 'Укус вампира: прилив сил', cost: 'free', when: 'my-dmg', if: 'with:vampiric-bite', hitOne: 'vampiric-bite', pay: [{ res: 'vampiric-bite-drain' }], tgt: { self: 'only' },
           eff: { id: 'vampiric-bite-power', dur: 'disp', end: 'used-up', acts: [{ id: 'vampiric-bite-add', n: 'Прилив сил', cost: 'free', when: ['miss', 'check', 'fail-check'], use: { n: 1, on: 'never' }, hook: 'add-to-roll', roll: 'n', upTo: { n: '8 + mod.con', ask: 'Сколько урона нанёс укус?' }, note: 'ваша следующая проверка характеристики или атака: к броску прибавляется урон того укуса' }] },
           note: 'вместо хитов: бонус к следующей проверке характеристики или броску атаки, равный урону укуса' },
       ],

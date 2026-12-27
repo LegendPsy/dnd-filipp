@@ -229,6 +229,13 @@ export class Ctx {
     return e;
   }
 
+  /** Имена умений «выпало 1 или 20 на к20 атаки или спасброска» к этому броску. @param {any} e @returns {string|undefined} */
+  edgeActs(e) {
+    if (e.sum || !onEdge(e)) return undefined;
+    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ ('edge')));
+    return list.map((/** @type {any} */ v) => this.rules.acts.get(v.id)?.a?.n || v.src?.n).join(', ') || undefined;
+  }
+
   /** @param {any} e @param {boolean} [re] */
   emitRoll(e, re) {
     this.emit('roll', {
@@ -243,6 +250,8 @@ export class Ctx {
       ...(e.word !== undefined ? { word: e.word } : {}),
       // кому этот урон, когда не цели удара (actions.js whomOf)
       whom: e.whom ? { ...e.whom } : undefined,
+      // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
+      edge: this.edgeActs(e),
     });
   }
 
@@ -545,6 +554,9 @@ function whyOf(info, o) {
   if (no.length) out.no = no;
   return Object.keys(out).length ? out : undefined;
 }
+
+/** Атака или спасбросок, где на к20 лежит 1 или 20. @param {any} e бросок из журнала */
+export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e?.kind) && (e.nat === 1 || e.nat === 20);
 
 /** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
 export function d20Total(e) {

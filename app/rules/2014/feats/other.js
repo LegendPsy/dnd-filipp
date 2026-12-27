@@ -97,7 +97,7 @@ export const other = [
       spellPick('aberrant-dragonmark-spell', 'Заклинание чародея 1 круга', { lists: ['sorcerer'], lvl: [1] }, { ab: 'con', use: 'short' }),
     ],
     acts: [
-      { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете меткой заклинание 1 круга: чётное — столько временных хитов вам, нечётное — столько урона силовым полем случайному существу в 30 футах' },
+      { id: 'aberrant-surge', n: 'Искажённая метка: всплеск', cost: 'free', when: 'cast', if: 'lvl:1 & spell:$aberrant-dragonmark-spell', pay: [{ hd: 1 }], tgt: { self: 'only' }, roll: '1d(die)', hook: 'aberrant-surge', note: 'накладываете меткой заклинание 1 круга: чётное — столько временных хитов вам, нечётное — столько урона силовым полем случайному существу в 30 футах' },
       { id: 'aberrant-surge-back', n: 'Искажённая метка: никого рядом', cost: 'free', tgt: { self: 'only' }, upTo: { n: 12, ask: 'Сколько выпало на кости хитов?' }, hurts: { d: 'n', t: 'force' }, note: 'на всплеске выпало нечётное, а в 30 футах никого: урон силовым полем получаете вы' },
     ],
     note: 'нельзя, если у вас уже есть метка дракона; накладывая заклинание 1 круга меткой, можно потратить кость хитов: чётное — столько временных хитов, нечётное — столько урона силовым полем случайному существу в 30 футах (никого — вам); у метки есть изъян (таблица к8)' },
@@ -284,7 +284,7 @@ export const other = [
     acts: [pbUses('grasp-of-avarice', 'free', { when: 'my-dmg', turnOnce: 'grasp-of-avarice', range: 60, dmg: [{ d: '1d6 + pb', t: 'necro' }], drain: 'all', note: 'раз в ход, раня существо, которое вы видите; вы восстанавливаете столько хитов, сколько некротического урона нанесли' })] },
   { id: 'cohort-of-chaos', n: 'Когорта Хаоса', en: 'Cohort of Chaos', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-chaotic'] }, asi: half(...AB6),
     acts: [{
-      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
+      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', when: 'edge', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
       table: FLARES.map((a, i) => [i + 1, i + 1, a.n, a.id]),
       eff: { id: 'chaotic-flare', dur: 'next-turn-end', rows: 'one', acts: FLARES },
       note: 'на к20 своей атаки или своего спасброска выпало 1 или 20; пока вспышка действует, новой не будет',
