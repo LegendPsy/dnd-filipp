@@ -3,10 +3,11 @@
 --
 -- Файл целиком описывает то, что должно быть на сервере, и переживает повторный запуск: лишнего не создаёт,
 -- уже переведённых героев второй раз не трогает. Применяется целиком или никак (begin … commit).
--- Сначала app-limits.sql. Владельцу отдаётся один файл из трёх (app-limits + app-heroes + app-party): node tools/sql/all.js.
+-- Сначала app-limits.sql и app-account.sql. Владельцу отдаётся один файл из четырёх (они + app-heroes + app-party): node tools/sql/all.js.
 --
 -- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26),
---          пределы (2026-12-27), удалённый герой: 30 дней можно вернуть, потом стирается (2026-12-27).
+--          пределы (2026-12-27), удалённый герой: 30 дней можно вернуть, потом стирается (2026-12-27),
+--          хозяин героя (2026-12-27).
 begin;
 
 -- ── звонок «есть новое» ──
@@ -40,7 +41,7 @@ create table if not exists public.app_heroes (
   data       jsonb not null,             -- герой БЕЗ портрета (портрет в app_hero_pics)
   fmt        int not null default 1,
   rev        bigint not null default 1,
-  owner      uuid,                       -- место под владельца (вход во второй волне), пока пусто
+  owner      uuid,                       -- хозяин (app_people), null — ещё никто не вошёл с этим героем
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -48,6 +49,7 @@ alter table public.app_heroes add column if not exists deleted_at timestamptz;
 alter table public.app_heroes add column if not exists pic text;          -- отпечаток портрета, null — портрета нет
 alter table public.app_heroes add column if not exists ch text not null default public.app_new_ch();  -- канал героя: его слушают устройства хозяина
 
+create index if not exists app_heroes_owner on public.app_heroes(owner) where owner is not null;
 create index if not exists app_heroes_gone on public.app_heroes(deleted_at) where deleted_at is not null;
 
 create table if not exists public.app_hero_history (
@@ -128,11 +130,16 @@ $$;
 
 -- Стереть тех, чей срок вышел. Своих часов у бесплатного сервера нет: зовут app_hero_save (не чаще раза в 5 минут на героя) и
 -- app_hero_delete. Занятого другим запросом пропускаем, сотрётся в следующий раз; сломалось — сохранение всё равно проходит.
+-- От героя хозяина остаётся номер (app_gone_ids): другим его устройствам надо ответить «удалён», а не «не знаю».
 create or replace function public.app_hero_sweep()
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  delete from public.app_heroes where id in (
-    select id from public.app_heroes where deleted_at is not null and public.app_gone_over(deleted_at) order by deleted_at limit 20 for update skip locked);
+  with x as (
+    delete from public.app_heroes where id in (
+      select id from public.app_heroes where deleted_at is not null and public.app_gone_over(deleted_at) order by deleted_at limit 20 for update skip locked)
+    returning id, owner)
+  insert into public.app_gone_ids(id, owner) select id, owner from x where owner is not null on conflict do nothing;
+  perform public.app_people_sweep();
 exception when others then null;
 end $$;
 
@@ -181,6 +188,8 @@ create trigger app_hero_ring after update of rev on public.app_heroes
 -- Портрет: лежит в p_data (старые телефоны, новая картинка) — сервер сам вынимает его в app_hero_pics;
 -- p_pic — отпечаток вместо картинки: «портрет прежний». Такого у сервера нет → {no: 'pic'}, НИЧЕГО не записано,
 -- телефон шлёт героя ещё раз, с картинкой.
+-- Хозяин (app-account.sql): вошедший, который пишет героя без хозяина, им становится; чужому отказ. Герой хозяина удалён —
+-- запись ложится в него, но он остаётся удалённым, в ответе gone: true. Стёрт насовсем — {gone: true, over: true}, не записано.
 -- Пределы (app-limits.sql): портрет до 500 000 знаков, остальной герой до 200 000 байт, новые герои и новое место на сервере —
 -- по счёту с одного адреса. Отказ ничего не меняет; код ошибки и слово — app_refuse.
 -- Прежнюю функцию без p_pic убираем: две функции с одним именем сервер не смог бы различить. Старые телефоны
@@ -190,6 +199,7 @@ create or replace function public.app_hero_save(p_id text, p_data jsonb, p_base 
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_cur bigint; v_old jsonb; v_oldpic text; v_last timestamptz; v_rev bigint; v_fmt int; v_conf boolean := false;
   v_face text; v_mark text; v_data jsonb; v_ch text; v_who text := public.app_who(); v_grow bigint := 0; v_time boolean := false; v_room boolean;
+  v_me uuid; v_owner uuid; v_gone timestamptz;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
   if p_data is null or jsonb_typeof(p_data) <> 'object' then raise exception 'bad data'; end if;
@@ -201,7 +211,12 @@ begin
   if not public.app_take('put', v_who, pg_column_size(p_data)) then perform public.app_refuse('many'); end if;
   v_mark := case when v_face is null then p_pic else public.app_pic_mark(v_face) end;
 
-  select rev, data, pic into v_cur, v_old, v_oldpic from public.app_heroes where id = p_id for update;
+  v_me := public.app_me();
+  select rev, data, pic, owner, deleted_at into v_cur, v_old, v_oldpic, v_owner, v_gone from public.app_heroes where id = p_id for update;
+  if v_cur is null then select owner into v_owner from public.app_gone_ids where id = p_id; end if;
+  perform public.app_owner_check(v_owner, v_me);
+  if v_cur is null and v_owner is not null then return jsonb_build_object('gone', true, 'over', true); end if;
+  if v_owner is null then v_gone := null; end if; -- герой без хозяина оживает, как и раньше, когда им сыграли
   if v_face is null and v_mark is not null
      and not exists (select 1 from public.app_hero_pics where hero_id = p_id and mark = v_mark) then
     return jsonb_build_object('no', 'pic');
@@ -226,7 +241,7 @@ begin
   if v_time then v_time := public.app_take('grow', v_who, pg_column_size(v_data)); end if;
 
   if v_cur is null then
-    insert into public.app_heroes(id, data, fmt, pic) values (p_id, v_data, v_fmt, v_mark) returning ch into v_ch;
+    insert into public.app_heroes(id, data, fmt, pic, owner) values (p_id, v_data, v_fmt, v_mark, v_me) returning ch into v_ch;
     v_rev := 1;
   else
     if coalesce(p_base, 0) <> v_cur then
@@ -234,7 +249,8 @@ begin
       insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_cur, v_old, 'conflict', v_oldpic);
     end if;
     v_rev := v_cur + 1;
-    update public.app_heroes set data = v_data, fmt = v_fmt, pic = v_mark, rev = v_rev, updated_at = now(), deleted_at = null where id = p_id returning ch into v_ch;
+    update public.app_heroes set data = v_data, fmt = v_fmt, pic = v_mark, rev = v_rev, updated_at = now(), deleted_at = v_gone, owner = coalesce(owner, v_me)
+      where id = p_id returning ch into v_ch;
   end if;
   if v_face is not null then
     insert into public.app_hero_pics(hero_id, mark, pic) values (p_id, v_mark, v_face) on conflict do nothing;
@@ -252,38 +268,49 @@ begin
     delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
       and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
   end if;
-  return jsonb_build_object('rev', v_rev, 'conflict', v_conf, 'ch', v_ch);
+  return jsonb_build_object('rev', v_rev, 'conflict', v_conf, 'ch', v_ch) || case when v_gone is null then '{}'::jsonb else '{"gone": true}'::jsonb end;
 end $$;
 
 -- Прочитать героя: {rev, data, updated_at, ch} или null, если такого нет. Портрет на месте.
+-- Хозяину удалённого: {gone: true, rev}, стёртого насовсем: {gone: true, over: true}. Чужому отказ (app-account.sql).
 -- p_rev — версия, которая уже есть у телефона: новее нет → {same: true, rev, ch} без героя.
 -- p_pic — отпечаток портрета, который у телефона уже есть: портрет тот же → герой без картинки и pic вместо неё.
 -- Прежнюю функцию с одним параметром убираем (две с одним именем сервер не различит); старые телефоны зовут новую так же.
 drop function if exists public.app_hero_load(text);
 create or replace function public.app_hero_load(p_id text, p_rev bigint default null, p_pic text default null)
-returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('rev', rev, 'ch', ch) || case
-    when rev = p_rev then jsonb_build_object('same', true)
-    when pic = p_pic then jsonb_build_object('data', data, 'pic', pic, 'updated_at', updated_at)
-    else jsonb_build_object('data', public.app_hero_full(id, data, pic), 'updated_at', updated_at) end
-  from public.app_heroes where id = p_id and deleted_at is null
-$$;
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := public.app_me(); v_h public.app_heroes; v_owner uuid;
+begin
+  select * into v_h from public.app_heroes where id = p_id;
+  if v_h.id is null then select owner into v_owner from public.app_gone_ids where id = p_id; else v_owner := v_h.owner; end if;
+  perform public.app_owner_check(v_owner, v_me);
+  if v_h.id is null then return case when v_owner is not null then '{"gone": true, "over": true}'::jsonb end; end if;
+  if v_h.deleted_at is not null then return case when v_owner is not null then jsonb_build_object('gone', true, 'rev', v_h.rev) end; end if;
+  return jsonb_build_object('rev', v_h.rev, 'ch', v_h.ch) || case
+    when v_h.rev = p_rev then jsonb_build_object('same', true)
+    when v_h.pic = p_pic then jsonb_build_object('data', v_h.data, 'pic', v_h.pic, 'updated_at', v_h.updated_at)
+    else jsonb_build_object('data', public.app_hero_full(v_h.id, v_h.data, v_h.pic), 'updated_at', v_h.updated_at) end;
+end $$;
 
 -- Удалить героя: запись помечается deleted_at и больше не отдаётся, копия уходит в историю (why = deleted). 30 дней его можно
 -- вернуть, потом он стирается насовсем (app_hero_sweep).
--- Если другое устройство ещё играет этим героем и сохраняет его, герой возвращается сам (deleted_at снимается).
+-- Другие устройства хозяина услышат звонок, спросят и узнают, что героя нет. Герой без хозяина возвращается сам, если другое
+-- устройство ещё играет им и сохраняет его (deleted_at снимается).
 -- true — был и помечен удалённым, false — такого нет (или уже удалён).
 create or replace function public.app_hero_delete(p_id text)
 returns boolean language plpgsql security definer set search_path = '' as $$
-declare v_rev bigint; v_data jsonb; v_pic text;
+declare v_rev bigint; v_data jsonb; v_pic text; v_ch text; v_me uuid;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
   if not public.app_take('put', public.app_who()) then perform public.app_refuse('many'); end if;
-  update public.app_heroes set deleted_at = now() where id = p_id and deleted_at is null returning rev, data, pic into v_rev, v_data, v_pic;
+  v_me := public.app_me();
+  perform public.app_owner_check(owner, v_me) from public.app_heroes where id = p_id;
+  update public.app_heroes set deleted_at = now(), owner = coalesce(owner, v_me) where id = p_id and deleted_at is null returning rev, data, pic, ch into v_rev, v_data, v_pic, v_ch;
   if v_rev is null then return false; end if;
   insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'deleted', v_pic);
   perform public.app_history_trim(p_id, v_pic);
   perform public.app_hero_sweep();
+  perform public.app_ring(v_ch, v_rev + 1);
   return true;
 end $$;
 
@@ -291,9 +318,14 @@ end $$;
 -- такого героя нет. Его уже вернули (другое устройство сыграло) — просто отдаём.
 create or replace function public.app_hero_back(p_id text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_me uuid;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
   if not public.app_take('put', public.app_who()) then perform public.app_refuse('many'); end if;
+  v_me := public.app_me();
+  perform public.app_owner_check(owner, v_me) from (
+    select owner from public.app_heroes where id = p_id union all select owner from public.app_gone_ids where id = p_id) x;
+  delete from public.app_gone_ids where id = p_id; -- стёрт насовсем, а на телефоне осталась копия: она вернётся как новый герой
   update public.app_heroes set deleted_at = null where id = p_id and deleted_at is not null and not public.app_gone_over(deleted_at);
   return public.app_hero_load(p_id);
 end $$;

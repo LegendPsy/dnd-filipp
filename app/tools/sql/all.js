@@ -1,11 +1,11 @@
-// Один файл для SQL-редактора Supabase из трёх: пределы + герои + партия, одним куском «целиком или никак».
+// Один файл для SQL-редактора Supabase из четырёх: пределы + аккаунты + герои + партия, одним куском «целиком или никак».
 //   node tools/sql/all.js > сервер.sql
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** Весь сервер приложения одним запуском. */
 export function serverSql() {
-  const parts = ['app-limits.sql', 'app-heroes.sql', 'app-party.sql'].map((f) => {
+  const parts = ['app-limits.sql', 'app-account.sql', 'app-heroes.sql', 'app-party.sql'].map((f) => {
     const s = readFileSync(new URL(f, import.meta.url), 'utf8');
     const own = s.replace(/^begin;$/m, '').replace(/^commit;$/m, '');
     if (own.length !== s.length - 'begin;commit;'.length) throw new Error(`${f}: ждал ровно один begin и один commit`);

@@ -1,7 +1,8 @@
 // Файлы сервера (tools/sql) на настоящем Postgres: пустая база, база с прежней схемой и героями, запуск дважды подряд,
 // права, портреты отдельно, номер действия с общим, звонки «есть новое». Прежние схемы лежат рядом: before/1 — до портретов
 // отдельно, before/2 — до звонков, before/3 — до мест в партии и маленьких портретов,
-// before/4 — до пределов, before/5 — до нового кода партии и возврата героев (с неё переходит живой сервер). Сами пределы: limits.test.js.
+// before/4 — до пределов, before/5 — до нового кода партии и возврата героев,
+// before/6 — до аккаунтов (с неё переходит живой сервер). Аккаунты: account.test.js. Сами пределы: limits.test.js.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -11,8 +12,8 @@ import { serverSql, DONE } from '../../tools/sql/all.js';
 import { makeCloud } from '../../engine/store/cloud.js';
 import { makeParty } from '../../engine/store/party.js';
 
-const schema = (/** @type {number} */ n) => [...(n > 4 ? ['app-limits.sql'] : []), 'app-heroes.sql', 'app-party.sql'].map((f) => readFileSync(new URL(`./before/${n}/${f}`, import.meta.url), 'utf8')).join('\n');
-const old = schema(1), now2 = schema(2), now3 = schema(3), now4 = schema(4), now5 = schema(5);
+const schema = (/** @type {number} */ n) => [...(n > 4 ? ['app-limits.sql'] : []), ...(n > 6 ? ['app-account.sql'] : []), 'app-heroes.sql', 'app-party.sql'].map((f) => readFileSync(new URL(`./before/${n}/${f}`, import.meta.url), 'utf8')).join('\n');
+const old = schema(1), now2 = schema(2), now3 = schema(3), now4 = schema(4), now5 = schema(5), now6 = schema(6);
 const A = 'a'.repeat(32), B = 'b'.repeat(32), C = 'c'.repeat(32), D = 'd'.repeat(32);
 const pic = (/** @type {string} */ c, n = 200_000) => 'data:image/webp;base64,' + c.repeat(n);
 const mark = (/** @type {string} */ p) => createHash('sha256').update(p).digest('hex');
@@ -89,7 +90,7 @@ test('живая база (портреты уже отдельно): герои
   assert.deepEqual(await b.rows('select 1 from realtime.messages'), [], 'перевод никому не звонит');
 });
 
-for (const [was4, from] of [['со звонками', now3], ['до пределов', now4], ['сейчас, до нового кода партии', now5]]) test(`живая база ${was4}: всё то же до знака, у каждого своё место, и второй запуск его не меняет`, { skip: noPg }, async () => {
+for (const [was4, from] of [['со звонками', now3], ['до пределов', now4], ['до нового кода партии', now5], ['сейчас, до аккаунтов', now6]]) test(`живая база ${was4}: всё то же до знака, у каждого своё место, и второй запуск его не меняет`, { skip: noPg }, async () => {
   const { b, code } = await lived(from);
   await b.rpc('app_party_join', { p_hero: B, p_code: code, p_card: { n: 'Арадия' } });
   const was = await all(b, true), chs = await b.rows('select ch from app_parties');
@@ -113,12 +114,16 @@ test('сбой посреди файла: на сервере всё как бы
   assert.equal((await b.rpc('app_party_change', { p_hero: A, p_ch: { money: { gp: 1 } } })).data.state.money.gp, 101, 'прежние функции работают');
 });
 
-test('права: anon зовёт только тринадцать функций, таблиц не видит; ночная копия видит все', { skip: noPg }, async () => {
-  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b, (await lived(now3)).b, (await lived(now4)).b, (await lived(now5)).b]) {
+test('права: anon зовёт только пятнадцать функций, вошедший ещё две, таблиц не видит; ночная копия видит все', { skip: noPg }, async () => {
+  for (const b of [await fresh(), (await lived()).b, (await lived(now2)).b, (await lived(now3)).b, (await lived(now4)).b, (await lived(now5)).b, (await lived(now6)).b]) {
     await b.run(serverSql());
     const f = await b.rows(`select p.oid::regprocedure::text as f from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') order by 1`);
-    assert.deepEqual(f.map((x) => x.f), ['app_hero_back(text)', 'app_hero_delete(text)', 'app_hero_load(text,bigint,text)', 'app_hero_save(text,jsonb,bigint,text)', 'app_party_change(text,jsonb,text)',
+    assert.deepEqual(f.map((x) => x.f), ['app_door_put(text,text,text)', 'app_door_take(text)', 'app_hero_back(text)', 'app_hero_delete(text)', 'app_hero_load(text,bigint,text)', 'app_hero_save(text,jsonb,bigint,text)', 'app_party_change(text,jsonb,text)',
       'app_party_drop(text,text)', 'app_party_join(text,text,jsonb)', 'app_party_leave(text)', 'app_party_make(text,jsonb,text)', 'app_party_mine(text,jsonb,text,bigint,bigint)', 'app_party_pic(text,text,text)', 'app_party_pics(text,text[])', 'app_party_recode(text,text)']);
+    const own = await b.rows(`select p.oid::regprocedure::text as f from pg_proc p where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute') and not has_function_privilege('anon', p.oid, 'execute') order by 1`);
+    assert.deepEqual(own.map((x) => x.f), ['app_account_delete()', 'app_mine(text[],text[])']);
+    assert.match(await b.fails('set role anon; select * from app_in.doors'), /permission denied/);
+    assert.match(await b.fails('set role authenticated; select * from app_in.doors'), /permission denied/);
     const t = await b.rows(`select c.relname, c.relrowsecurity as rls from pg_class c where relnamespace = 'public'::regnamespace and relkind = 'r'
       and (not relrowsecurity or has_table_privilege('anon', c.oid, 'select, insert, update, delete') or has_table_privilege('authenticated', c.oid, 'select, insert, update, delete'))`);
     assert.deepEqual(t, []);
@@ -315,14 +320,14 @@ test('звонок: только когда соратникам есть что
   assert.deepEqual(await rings(), [ring(ch, rev + 2)]);
 });
 
-test('звонок героя: сохранили — в свой канал; удалили — узнаёт партия', { skip: noPg }, async () => {
+test('звонок героя: сохранили и удалили — в свой канал; удалили — узнаёт и партия', { skip: noPg }, async () => {
   const { b, rings, party } = await trio();
   const own = (await b.rows(`select ch from app_heroes where id = '${B}'`))[0].ch;
   assert.equal((await b.rpc('app_hero_save', { p_id: B, p_data: hero('Б'), p_base: 1 })).data.ch, own);
   assert.deepEqual(await rings(), [ring(own, 2)]);
   const { ch, rev } = await party();
   await b.rpc('app_hero_delete', { p_id: B });
-  assert.deepEqual(await rings(), [ring(ch, rev + 1)]);
+  assert.deepEqual(await rings(), [ring(ch, rev + 1), ring(own, 3)]);
 });
 
 test('вышел из партии: остальные узнают и слушают новый канал, у вышедшего остался прежний, мёртвый', { skip: noPg }, async () => {
@@ -498,7 +503,7 @@ test('СД-11: удалённого возвращает кнопка, цели�
   assert.equal((await b.rpc('app_hero_delete', { p_id: B })).data, true);
   assert.equal((await b.rpc('app_hero_delete', { p_id: B })).data, false);
   assert.equal((await mine(A)).members.length, 2);
-  assert.equal((await rings()).length, 1);
+  assert.equal((await rings()).length, 2, 'партия и другие устройства героя, по разу');
   for (let i = 0; i < 2; i++) {
     const r = (await b.rpc('app_hero_back', { p_id: B })).data;
     assert.deepEqual([r.data, r.rev], [h, 2]);
