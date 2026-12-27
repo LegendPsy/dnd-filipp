@@ -51,9 +51,8 @@ export const counts = (cmd, rules) => {
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
   return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
-/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). У касания без урона («Заражение») про попадание
- * говорит мастер, в окне одно «Готово»: сцена играет, когда его закрыли. @param {any} cmd @param {any} rules */
-export const strikes = (cmd, rules) => { const s = cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && rules.spells.get(cmd.spell); return !!(s && s.atk && s.dmg); };
+/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела) или после «Попал» (касание без урона, «Заражение»). @param {any} cmd @param {any} rules */
+export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
 /** Удар попал: бросили урон, а не нажали «Мимо». @param {any} cmd */
 export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
 /** Дело продолжается в том же окне: проверка против цели или удар, который оно дало. Сцена ждёт конца, а не пропадает от следующего кубика.

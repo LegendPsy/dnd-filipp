@@ -20,7 +20,7 @@ export const MATS = {
   // заря: полосы цвета и столб солнца, который понемногу идёт вдоль горизонта
   dawn: {
     gl: `float y=u.y+.05*fb(vec2(u.x*1.6-t*.03,3.));vec3 c=mix(vec3(.86,.5,.2),vec3(.66,.2,.3),smoothstep(.1,.42,y));c=mix(c,vec3(.24,.12,.36),smoothstep(.38,.74,y));c=mix(c,vec3(.08,.07,.22),smoothstep(.7,1.,y));
-      float X=w*(.5+.3*sin(t*.16)),d=abs(u.x-X);c+=smoothstep(.2,.12,d)*vec3(.3,.22,.1)+exp(-d*4.5)*vec3(.32,.2,.08);c+=smoothstep(.03,.0,abs(d-.16))*vec3(.3,.26,.16);return min(c,vec3(.95,.84,.6));`,
+      float X=w*(.5+.3*sin(t*.12)),d=abs(u.x-X);c+=smoothstep(.22,.1,d)*vec3(.3,.22,.1)+exp(-d*4.5)*vec3(.32,.2,.08);c+=smoothstep(.05,.0,abs(d-.16))*vec3(.3,.26,.16);return min(c,vec3(.95,.84,.6));`,
     veil: .56, grain: { c: 7, f: 'ember', vx: 30, vy: -170, g: -20 },
   },
   // воронка: витки воды сходятся к тёмной середине
@@ -45,9 +45,9 @@ export const MATS = {
   },
   // серебряное кольцо на тёмном, по нему идёт насечка
   'dispel-evil-and-good': {
-    gl: `vec2 p=(u-vec2(w*.5,.5))/vec2(w*.44,.4);float r=length(p),a=atan(p.y,p.x);vec3 c=mix(vec3(.07,.09,.17),vec3(.03,.03,.08),smoothstep(0.,1.2,r))+.05*fb(u*3.+t*.05);float d=abs(r-.95);c=mix(c,mix(vec3(.34,.4,.54),vec3(.88,.92,1.),.5+.5*sin(a*1.+t*.35)),smoothstep(.1,.05,d));
+    gl: `vec2 p=(u-vec2(w*.5,.5))/vec2(w*.44,.4);float r=length(p),a=atan(p.y,p.x);vec3 c=mix(vec3(.07,.09,.17),vec3(.03,.03,.08),smoothstep(0.,1.2,r))+.05*fb(u*3.+t*.05);float d=abs(r-.95);c=mix(c,mix(vec3(.34,.4,.54),vec3(.78,.84,.96),.5+.5*sin(a*1.+t*.35)),smoothstep(.1,.05,d));
       float g=abs(fract(a*3.1831+t*.02)-.5);c=mix(c,vec3(.12,.15,.26),smoothstep(.12,.05,g)*smoothstep(.07,.04,d));c+=exp(-d*7.)*vec3(.16,.2,.32);c+=exp(-r*3.)*vec3(.12,.15,.24);return c;`,
-    veil: .5, grain: { c: 6, f: 'ember', vx: 150, vy: -40, g: 60 },
+    veil: .62, grain: { c: 6, f: 'ember', vx: 150, vy: -40, g: 60 },
   },
   // дух стихии под стеклом: четыре стихии медленно сменяют друг друга в одном теле
   'conjure-elemental': {
@@ -75,8 +75,8 @@ export const MATS = {
   'bigbys-hand': {
     gl: `vec3 c=mix(vec3(.07,.04,.18),vec3(.19,.13,.42),fb(u*1.8+t*.04));vec2 p=(u-vec2(w*.5,.06))*vec2(1.,1.);float d=length((p-vec2(0.,.24))*vec2(.86,1.))-.25;
       for(int i=0;i<4;i++){float q=float(i),x=(q-1.5)*.135,L=.36+.06*(1.5-abs(q-1.3))+.05*sin(t*.7-q*.8);vec2 z=p-vec2(x+(q-1.5)*.06*p.y,.38);z.y-=clamp(z.y,0.,L);d=min(d,length(z)-.062);}
-      vec2 z=p-vec2(-.24,.2);float a=.85+.08*sin(t*.5);z=mat2(cos(a),sin(a),-sin(a),cos(a))*z;z.y-=clamp(z.y,0.,.27);d=min(d,length(z)-.068);c=mix(c,mix(vec3(.4,.32,.86),vec3(.84,.8,1.),clamp(p.y*1.15,0.,1.)),smoothstep(.02,-.02,d));c+=exp(-max(d,0.)*8.)*vec3(.24,.18,.5);c+=smoothstep(.03,.0,abs(d))*vec3(.2,.2,.24);return c;`,
-    veil: .5, grain: { c: 9, f: 'pane', vx: 90, vy: -70, g: 40 },
+      vec2 z=p-vec2(-.24,.2);float a=.85+.08*sin(t*.5);z=mat2(cos(a),sin(a),-sin(a),cos(a))*z;z.y-=clamp(z.y,0.,.27);d=min(d,length(z)-.068);c=mix(c,mix(vec3(.4,.32,.86),vec3(.76,.7,.98),clamp(p.y*1.15,0.,1.)),smoothstep(.02,-.02,d));c+=exp(-max(d,0.)*8.)*vec3(.24,.18,.5);c+=smoothstep(.03,.0,abs(d))*vec3(.2,.2,.24);return c;`,
+    veil: .6, grain: { c: 9, f: 'pane', vx: 90, vy: -70, g: 40 },
   },
   // крылья во всю плитку, перья дышат
   'summon-celestial': {
@@ -86,10 +86,10 @@ export const MATS = {
   },
   // кинолента памяти медленно едет, один кадр зашит нитками
   'modify-memory': {
-    gl: `float x=u.x*.95-t*.05,i=floor(x),f=fract(x)-.5;vec3 c=vec3(.09,.05,.12);float s=mod(i,3.);vec3 A=s<.5?vec3(.5,.26,.2):s<1.5?vec3(.2,.3,.52):vec3(.24,.46,.38),Z=s<.5?vec3(.86,.6,.32):s<1.5?vec3(.6,.68,.86):vec3(.9,.8,.48);
-      float m=smoothstep(.02,-.01,max(abs(f)-.45,abs(u.y-.5)-.34));vec3 k=mix(A*.7,Z*.9,smoothstep(.2,.8,u.y+.2*fb(vec2(f*3.+i*7.,u.y*3.))));float o=length((vec2(f,u.y)-vec2(.1*sin(i*3.),.56))*vec2(.9,1.))-.13;k=mix(k,Z*1.05,smoothstep(.03,-.03,o));k=mix(k,A*.3,smoothstep(.02,-.02,u.y-.32-.07*sin(f*9.+i)));c=mix(c,k,m);
-      float h1=smoothstep(.02,-.01,max(abs(fract(x*6.)-.5)-.2,abs(abs(u.y-.5)-.43)-.03));c=mix(c,vec3(.62,.54,.46),h1);float z=abs(abs(f)-.5);if(s>1.5||mod(i-1.,3.)>1.5)c=mix(c,vec3(1.,.82,.42),smoothstep(.02,.0,abs(fract(u.y*6.+(f>0.?f-.5:f+.5)*3.)-.5)-.16)*smoothstep(.09,.06,z)*step(abs(u.y-.5),.36));return c;`,
-    veil: .52, grain: { c: 9, f: 'pane', vx: 120, vy: 10, g: 140 },
+    gl: `float x=u.x*.95-t*.025,i=floor(x),f=fract(x)-.5;vec3 c=vec3(.09,.05,.12);float s=mod(i,3.);vec3 A=s<.5?vec3(.5,.26,.2):s<1.5?vec3(.2,.3,.52):vec3(.24,.46,.38),Z=s<.5?vec3(.86,.6,.32):s<1.5?vec3(.6,.68,.86):vec3(.9,.8,.48);
+      float m=smoothstep(.03,-.02,max(abs(f)-.45,abs(u.y-.5)-.34));vec3 k=mix(A*.7,Z*.9,smoothstep(.2,.8,u.y+.2*fb(vec2(f*3.+i*7.,u.y*3.))));float o=length((vec2(f,u.y)-vec2(.1*sin(i*3.),.56))*vec2(.9,1.))-.13;k=mix(k,Z*1.05,smoothstep(.03,-.03,o));k=mix(k,A*.3,smoothstep(.04,-.04,u.y-.32-.07*sin(f*9.+i)));c=mix(c,k,m);
+      float h1=smoothstep(.1,-.06,max(abs(fract(x*6.)-.5)-.2,abs(abs(u.y-.5)-.43)-.03));c=mix(c,vec3(.5,.43,.37),h1);float z=abs(abs(f)-.5);if((s>1.5&&f>0.)||(s<.5&&f<0.))c=mix(c,vec3(1.,.82,.42),smoothstep(.14,.0,abs(fract(u.y*6.+(f>0.?f-.5:f+.5)*3.)-.5)-.16)*smoothstep(.09,.06,z)*step(abs(u.y-.5),.36));return c;`,
+    veil: .56, grain: { c: 9, f: 'pane', vx: 120, vy: 10, g: 140 },
   },
   // оперения в колчане покачиваются
   'swift-quiver': {
@@ -101,9 +101,9 @@ export const MATS = {
   // клинок света с крыльями вместо гарды, вокруг лучи
   'holy-weapon': {
     gl: `vec2 p=u-vec2(w*.2,.5);float a=atan(p.y,p.x-.1),R=.5+.5*sin(a*14.+t*.22);vec3 c=mix(vec3(.12,.08,.04),vec3(.34,.24,.1),exp(-length(p*vec2(.5,1.))*1.2));c+=R*exp(-length(p)*1.4)*vec3(.24,.17,.07);
-      float L=w*.72,B=.085*smoothstep(L,L-.2,p.x)*step(0.,p.x),d=abs(p.y)-B;c=mix(c,mix(vec3(.8,.6,.28),vec3(1.,.95,.78),smoothstep(.0,.07,B-abs(p.y))),smoothstep(.02,-.015,d)*step(0.,p.x)*step(p.x,L));c+=exp(-max(d,0.)*9.)*smoothstep(L+.2,L-.1,p.x)*smoothstep(-.1,.05,p.x)*vec3(.34,.25,.1);
+      float L=w*.72,B=.085*smoothstep(L,L-.2,p.x)*step(0.,p.x),d=abs(p.y)-B;c=mix(c,mix(vec3(.8,.6,.28),vec3(.96,.88,.68),smoothstep(.0,.07,B-abs(p.y))),smoothstep(.02,-.015,d)*step(0.,p.x)*step(p.x,L));c+=exp(-max(d,0.)*9.)*smoothstep(L+.2,L-.1,p.x)*smoothstep(-.1,.05,p.x)*vec3(.34,.25,.1);
       float y=abs(p.y),W=smoothstep(.02,-.02,abs(p.x+.02+.35*y*y-.02*sin(t*.7))-.085*smoothstep(.42,.05,y))*step(y,.42);c=mix(c,mix(vec3(.62,.4,.14),vec3(.98,.84,.5),.5+.5*sin(y*46.)),W);c=mix(c,vec3(.4,.2,.1),smoothstep(.02,.0,max(abs(p.y)-.045,abs(p.x+.17)-.12)));return c;`,
-    veil: .56, grain: { c: 7, f: 'ember', vx: 190, vy: -70, g: 20 },
+    veil: .68, grain: { c: 7, f: 'ember', vx: 190, vy: -70, g: 20 },
   },
   // щель в звёздную пустоту: края держатся, внутри что-то тянет пыль к середине
   'banishing-smite': {
@@ -148,10 +148,10 @@ export const MATS = {
   },
   // нити сходятся в один узел, по всем разом идёт одна мысль
   'rarys-telepathic-bond': {
-    gl: `vec2 p=u-vec2(w*.5,.5);float r=length(p*vec2(.7,1.));vec3 c=mix(vec3(.12,.08,.22),vec3(.05,.04,.11),smoothstep(0.,1.,r));float P=fract(t*.13)*1.5;
-      for(int i=0;i<8;i++){float q=float(i),a=q*.7854+.22,s=sin(a),k=cos(a);vec2 d=vec2(k*1.5,s);d/=length(d);float L=dot(p,d),z=abs(dot(p,vec2(-d.y,d.x))-.05*sin(L*4.+t*.4+q))*1.;vec3 K=.62+.38*cos(vec3(0.,2.1,4.2)+q*.7854);float m=step(0.,L);c+=smoothstep(.035,.008,z)*m*K*.72+exp(-z*16.)*m*K*.16;c+=exp(-pow((L-P)*7.,2.)-z*z*190.)*m*smoothstep(1.5,1.,P)*vec3(.8,.78,.7);}
-      c=mix(c,vec3(.94,.88,1.),smoothstep(.11,.08,r));c+=exp(-r*6.)*vec3(.2,.17,.28);return c;`,
-    veil: .52, grain: { c: 7, f: 'dash', vx: 150, vy: 0, g: 0 },
+    gl: `vec2 p=u-vec2(w*.5,.5);float r=length(p*vec2(.7,1.));vec3 c=mix(vec3(.12,.08,.22),vec3(.05,.04,.11),smoothstep(0.,1.,r));float P=fract(t*.08)*1.5;
+      for(int i=0;i<8;i++){float q=float(i),a=q*.7854+.22,s=sin(a),k=cos(a);vec2 d=vec2(k*1.5,s);d/=length(d);float L=dot(p,d),z=abs(dot(p,vec2(-d.y,d.x))-.05*sin(L*4.+t*.3+q))*1.;vec3 K=.62+.38*cos(vec3(0.,2.1,4.2)+q*.7854);float m=step(0.,L);c+=smoothstep(.035,.008,z)*m*K*.72+exp(-z*16.)*m*K*.16;c+=exp(-pow((L-P)*5.,2.)-z*z*190.)*m*smoothstep(1.5,1.,P)*vec3(.6,.58,.52);}
+      c=mix(c,vec3(.84,.78,.94),smoothstep(.12,.07,r));c+=exp(-r*6.)*vec3(.2,.17,.28);return c;`,
+    veil: .56, grain: { c: 7, f: 'dash', vx: 150, vy: 0, g: 0 },
   },
   // дым кадила идёт полосами, сверху медленно светлеет
   commune: {
@@ -167,7 +167,7 @@ export const MATS = {
   // стрелки идут по кругу, а место между ними пустое
   'temporal-shunt': {
     gl: `vec2 p=u-vec2(w*.5,.5);float r=length(p),a=atan(p.x,p.y);vec3 c=mix(vec3(.05,.08,.18),vec3(.11,.17,.33),fb(u*2.+t*.03));c+=smoothstep(.02,.0,abs(r-.42))*vec3(.4,.54,.8);float k=abs(fract(a*1.90986+.5)-.5)/1.90986*r;c+=smoothstep(.02,.008,k)*smoothstep(.02,.0,abs(r-.36)-.035)*vec3(.5,.62,.86);
-      for(int i=0;i<2;i++){float q=float(i),A=t*(.34-.26*q)+q*2.,L=.33-.11*q;vec2 z=vec2(p.x*cos(A)-p.y*sin(A),p.x*sin(A)+p.y*cos(A));z.y-=clamp(z.y,0.,L);c=mix(c,vec3(.88,.94,1.),smoothstep(.03+.012*q,.014+.012*q,length(z)));}
+      for(int i=0;i<2;i++){float q=float(i),A=t*(.2-.14*q)+q*2.,L=.33-.11*q;vec2 z=vec2(p.x*cos(A)-p.y*sin(A),p.x*sin(A)+p.y*cos(A));z.y-=clamp(z.y,0.,L);c=mix(c,vec3(.88,.94,1.),smoothstep(.038+.012*q,.006+.012*q,length(z)));}
       for(int i=1;i<5;i++){float q=float(i),x=abs(p.x)-.42-q*.2-.02*sin(t*.4+q);c+=smoothstep(.02,.0,abs(x))*smoothstep(.45,.3,abs(p.y))*(.42-.08*q)*vec3(.4,.55,.9);}return c;`,
     veil: .46, grain: { c: 7, f: 'pane', vx: -160, vy: 0, g: 0 },
   },
