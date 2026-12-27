@@ -32,6 +32,7 @@ import * as artificer from './artificer-mats.js';
 import * as wizard from './wizard-mats.js';
 import * as feats from './feats-mats.js';
 import * as spells6a from './spells6a-mats.js';
+import * as spells78 from './spells78-mats.js';
 import * as races from './races-mats.js';
 import * as items2 from './items2-mats.js';
 
@@ -70,6 +71,7 @@ export const PARTS = [
   wizard,
   feats,
   spells6a,
+  spells78,
   races,
   items2,
 ];
