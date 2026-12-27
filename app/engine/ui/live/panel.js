@@ -52,8 +52,9 @@ export const counts = (cmd, rules) => {
   // выверенная стрела бьёт и дальше ждёт единицы, гравитация бьёт и держит на месте: сперва удар в окне, потом сцена на плитке. Реакция и выбор (поглощение стихий, пламя в руке) — свои случаи
   if (s && cmd.t === 'cast' && s.dmg && s.time !== 'reaction' && ((s.eff && !s.eff.pick) || s.on?.eff)) return true;
   // встречная проверка (толчок щитом, захват): кубик меряется с чужим, а толкает сама плитка
+  // мастерят, а кубик говорит, сколько штук вышло (дротики людоящера): сцена после окна
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
-  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || s.hook === 'contest' || goesOn(s));
+  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || s.hook === 'contest' || /d\d/.test(s.give?.n || '') || goesOn(s));
 };
 /** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела) или после «Попал» (касание без урона, «Заражение»). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;

@@ -57,11 +57,12 @@ const beast = (n) => (/укус|пасть|клюв|клык/i.test(n) ? ['bite'
 export function lineOf(e, rules, name = '', active = []) {
   const id = String(e.of || ''), sp = rules?.spells?.get?.(id), act = rules?.acts?.get?.(id)?.a;
   let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((/** @type {string} */ t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
-  const base = id.replace(/-(2022|2024)$/, '');
+  /** То же умение в другом издании рисуется так же. @param {string} x */
+  const plain = (x) => x.replace(/-(2022|2024)$/, ''), base = plain(id);
   // безоружный удар бьёт тем, что дало кость: когтями «Драконьей шкуры», а не кулаком
-  const own = id === 'unarmed' ? active.find((x) => x.startsWith('body:'))?.slice(5) : '';
+  const own = id === 'unarmed' ? active.find((x) => x.startsWith('body:'))?.slice(5) || '' : '';
   /** @type {Line | null} */
-  let line = (own && BOOK[own]) || BOOK[id] || BOOK[base] || null;
+  let line = (own && (BOOK[own] || BOOK[plain(own)])) || BOOK[id] || BOOK[base] || null;
   const phys = m === 'slash' || m === 'pierce' || m === 'blunt';
   if (!line && m === 'heal') line = ['mend'];
   if (!line && /^cons-|potion/.test(id)) line = ['splash'];
@@ -71,6 +72,7 @@ export function lineOf(e, rules, name = '', active = []) {
   if (!line && phys) line = beast(name) || /** @type {any} */ (SPARKS)[m];
   if (!line) line = ['bolt'];
   const p = { ...(line[1] || {}) };
+  if (typeof act?.area === 'string') p.area = active.find((x) => x.startsWith(`area:${id}:`))?.split(':')[2] || '';
   if (typeof p.m === 'function') p.m = m === 'blunt' ? p.m(active) : '';
   if (p.m) m = p.m;
   return { form: line[0], m, p };

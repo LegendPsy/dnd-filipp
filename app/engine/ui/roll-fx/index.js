@@ -147,8 +147,8 @@ export function mountRollFx(o) {
       const own = roll?.gift, d = groups[0]?.[Math.max(0, (rolls[0]?.dice || []).findIndex((/** @type {any} */ x) => !x.off))]; roll = null;
       if (own && d) S.when(260, () => PART_GIFTS[own](S, S.die(d)));
     },
-    /** Число прибавили без кости, кубики лежат как лежали: свой рисунок умения бьёт в первый кубик изменённого броска. @param {string} why @param {any[]} group */
-    gift(why, group) { const f = PART_GIFTS[why], d = group.find((x) => x.shape?.id === 'd20') || group[0]; if (f && d && !off()) safe(() => f(S, S.die(d)), undefined); },
+    /** Число прибавили без кости, кубики лежат как лежали: свой рисунок умения бьёт в первый кубик изменённого броска. @param {string} why @param {any[]} group @param {any} [opts] что выбрали в деле */
+    gift(why, group, opts) { const f = PART_GIFTS[why], d = group.find((x) => x.shape?.id === 'd20') || group[0]; if (f && d && !off()) safe(() => f(S, S.die(d), opts), undefined); },
     /** К лежащему броску добавились кубики. @param {any[]} got */
     more(got) { for (const d of got) { fresh.add(d); if (!off()) S.die(d); } const f = born; born = null; if (f && !off()) safe(() => f(got.map((d) => S.die(d))), undefined); },
     /** Есть ли у умения такой рисунок. @param {string} act */

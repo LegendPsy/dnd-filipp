@@ -35,10 +35,11 @@ import * as monk from './monk-rolls.js';
 import * as items from './items-rolls.js';
 import * as feats from './feats-rolls.js';
 import * as spells6a from './spells6a-rolls.js';
+import * as races from './races-rolls.js';
 import * as items2 from './items2-rolls.js';
 
 /** Что метамагия делает с броском: кубики, откуда брошены, вещество удара, вид урона до «Преобразованного» и после. @typedef {(o: {S: import('../../roll-fx/stage.js').Fx, dice: import('../../roll-fx/stage.js').Seen[], from: {x: number, y: number}, m: string, was: string, to: string}) => void} Meta */
-/** @typedef {{META?: Record<string, Meta>, DEED?: string[], BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, REDO?: Record<string, Redo>, LESS?: string[], FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, GIFTS?: Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[], hurt?: string}) => (() => void) | void}} RollPart
+/** @typedef {{META?: Record<string, Meta>, DEED?: string[], BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, REDO?: Record<string, Redo>, LESS?: string[], FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, GIFTS?: Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen, opts?: any) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[], hurt?: string}) => (() => void) | void}} RollPart
  *   deed — у броска к20 есть своё дело (захват, засада): сцена вокруг самого кубика; узнаёт свой бросок сама и возвращает, что сделать, когда кубик ударил о лист */
 /** @type {RollPart[]} */
 export const PARTS = [
@@ -76,6 +77,7 @@ export const PARTS = [
   items,
   feats,
   spells6a,
+  races,
   items2,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
@@ -90,7 +92,7 @@ export const PART_GROW = Object.assign({}, ...PARTS.map((p) => p.GROW));
 export const PART_REDO = Object.assign({}, ...PARTS.map((p) => p.REDO));
 /** Умения, чьи кубики гасят урон со своим рисунком (сцена в deed). @type {string[]} */
 export const PART_LESS = PARTS.flatMap((p) => p.LESS || []);
-/** Прибавка числом, без своей кости: имя умения → что прилетает к лежащему к20. @type {Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen) => void>} */
+/** Прибавка числом, без своей кости: имя умения → что прилетает к лежащему к20. @type {Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen, opts?: any) => void>} */
 export const PART_GIFTS = Object.assign({}, ...PARTS.map((p) => p.GIFTS));
 /** Метамагия у броска: играет вместе с рисунком самого удара и меняет его. @type {Record<string, Meta>} */
 export const PART_META = Object.assign({}, ...PARTS.map((p) => p.META));
