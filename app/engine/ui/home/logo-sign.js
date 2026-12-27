@@ -20,7 +20,7 @@ export function logo(cls, src, size, { rgb }) {
     /** @param {CanvasRenderingContext2D} g @param {{line: number, u: number, n: number}} o u — миллисекунды приветствия, −1 = покой; n — который раз */
     draw(g, { line, u, n }) {
       if (!pic.t) return;
-      const going = u >= 0; S.draw(pic.t, rgb, going ? act.pose(u, n) : act.pose(act.ms, n - 1), line);
+      const going = u >= 0; S.draw(pic, rgb, going ? act.pose(u, n) : act.pose(act.ms, n - 1), line);
       g.drawImage(S.cv, 0, 0);
       if (!going || !act.dust) return;
       g.save(); g.globalCompositeOperation = 'lighter'; const d = spark();
