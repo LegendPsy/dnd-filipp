@@ -209,14 +209,28 @@ function roll(S, d, T, hit) {
   });
 }
 
+/**
+ * Вещь усилила заклинание: к улёгшимся кубикам по очереди катятся бусины вещества, каждая бьёт свой кубик. Больше трёх не катится.
+ * @param {Tone} T @returns {(o: {S: Fx, dice: Seen[]}) => void}
+ */
+const boost = (T) => ({ S, dice }) => settled(/** @type {Cast} */ (/** @type {unknown} */ ({ S, dice })), () => {
+  const l = dice.toSorted((a, b) => b.x - a.x).slice(0, 3); let n = 0;
+  S.run((t) => {
+    if (t < n * 260) return undefined;
+    const d = l[n++], e = S.tray?.lie?.(d.die); roll(S, { ...d, x: e?.x ?? d.x, y: e?.y ?? d.y }, T, (b) => kick(S, d, { h: 14, turn: .2, dx: Math.cos(b) * 8 }));
+    return n < l.length ? undefined : false;
+  });
+});
+
 /** Чем бросают: по названию. @param {any} thing */
 const missile = (thing) => { const s = `${thing.act} ${thing.n}`; return /карт/i.test(s) ? 'card' : /щит/i.test(s) ? 'disc' : /молот/i.test(s) ? 'hammer' : /топор|лезви|секир/i.test(s) ? 'axe' : /бомб|гранат|динамит|шашк|снаряд|взрывн|бочон|бусин/i.test(s) ? 'bomb' : 'flask'; };
-/** Рисунок бросков рода. @param {string} kin @param {any} thing @returns {{book?: import('../../roll-fx/book.js').Line, redo?: any, gift?: any, grow?: any}} */
+/** Рисунок бросков рода. @param {string} kin @param {any} thing @returns {{book?: import('../../roll-fx/book.js').Line, redo?: any, gift?: any, grow?: any, meta?: any}} */
 export function ROLL_OF(kin, thing) {
   const { a, tone, id } = thing, h = a.hook || '';
   if (h === 'add-to-roll' && a.when && JSON.stringify(a.dice || a.add || a.roll || a).match(/\dd\d|"d\d/)) return { grow: (/** @type {Fx} */ S, /** @type {Seen[]} */ l, /** @type {(d?: Seen) => void} */ go) => { const d = l.find((x) => x.die.shape?.id === 'd20') || l[0]; if (!d) { go(); return; } roll(S, d, tone, () => { kick(S, d, { h: 12, turn: .1, dx: 0 }); go(d); }); } };
   if (h === 'roll-pass' || h === 'add-to-roll') return { gift: (/** @type {Fx} */ S, /** @type {Seen} */ d) => roll(S, d, tone, (b) => kick(S, d, { h: 16, turn: .22, dx: Math.cos(b) * 8 })) };
   if (/^(reroll-fail|reroll-die|reroll-dmg|lucky)$/.test(h) && strikeOf(id) === 'flick') return { redo: (/** @type {Fx} */ S, /** @type {any} */ r, /** @type {any} */ go) => { const d = r.dice[0]; roll(S, d, tone, (b) => go({ a: b, k: 1.1 })); } };
+  if (kin === 'усилила заклинание') return { meta: boost(tone) };
   if (!a.dmg && !a.heal && !a.healHalf) return {};
   if (kin === 'прочитали свиток, он рассыпался') return { book: ['rain', { size: 1.7, small: 26, bits: tone.id, m: tone.id }] };
   if (kin === 'бросили или рассыпали') { const k = missile(thing); return { book: k === 'card' ? ['cards'] : k === 'flask' || k === 'bomb' ? [`items-${k}`, { tone }] : ['items-hurl', { tone, shape: k }] }; }

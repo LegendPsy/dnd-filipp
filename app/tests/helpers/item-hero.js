@@ -1,5 +1,9 @@
 // Герой с вещью: для проверок рисунков «Вещи по родам» и для страницы захода 4. Вещь сама встаёт туда, где работает: в руку, на тело, в сумку.
 import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
+import { apply } from '../../engine/core/apply.js';
+import { derive } from '../../engine/core/derive.js';
+import { fightPlaces } from '../../engine/core/places.js';
 
 /** Подкласс и уровень, на котором его выбирают. @type {Record<string, [string, number]>} */
 const SUB = { wizard: ['school-of-evocation', 2], bard: ['lore', 3], cleric: ['life-domain', 1], sorcerer: ['draconic-bloodline', 1], warlock: ['fiend', 1], monk: ['way-of-the-open-hand', 3], druid: ['circle-of-the-moon', 2], fighter: ['champion', 3], paladin: ['oath-of-devotion', 3], artificer: ['alchemist', 3] };
@@ -17,16 +21,16 @@ function slot(it) {
 }
 
 /**
- * @param {string | string[]} ids вещи @param {{cls?: string, n?: number, name?: string, state?: any, count?: number, align?: string, more?: any[]}} [o]
- *   cls — кто настроен, n — уровень, count — сколько штук, more — что ещё лежит в сумке @returns {any}
+ * @param {string | string[]} ids вещи @param {{cls?: string, n?: number, name?: string, state?: any, count?: number, align?: string, more?: any[], used?: number, prep?: any}} [o]
+ *   cls — кто настроен, n — уровень, count — сколько штук, used — сколько зарядов уже потрачено, more — что ещё лежит в сумке @returns {any}
  */
-export function itemHero(ids, { cls = 'fighter', n = 11, name = 'Искатель', state = {}, count = 1, align = 'ng', more = [] } = {}) {
+export function itemHero(ids, { cls = 'fighter', n = 11, name = 'Искатель', state = {}, count = 1, align = 'ng', more = [], used = 0, prep = null } = {}) {
   const [sub, at] = SUB[cls];
-  const items = [ids].flat().map((id, i) => { const it = itemOf(id), eq = it && slot(it), charges = it?.magic?.charges; return { uid: `t${i + 1}`, id, ...(count > 1 ? { n: count } : {}), ...(eq ? { eq, rdy: true } : {}), ...(it?.magic?.attune ? { att: true } : {}), ...(charges ? {} : {}) }; });
+  const items = [ids].flat().map((id, i) => { const it = itemOf(id), eq = it && slot(it), charges = it?.charges || it?.magic?.charges; return { uid: `t${i + 1}`, id, ...(count > 1 ? { n: count } : {}), ...(eq ? { eq, rdy: true } : {}), ...(it?.magic?.attune ? { att: true } : {}), ...(charges && used ? { ch: used } : {}) }; });
   return {
     fmt: 1, edition: '2014', books: 'all', house: { opt: { tce: true, feats: true } }, id: `f-item-${[ids].flat()[0]}`, who: { name, align },
     build: { gen: 'array', base: { str: 14, dex: 14, con: 14, int: 14, wis: 14, cha: 14 }, race: 'human', bg: 'acolyte', picks: {}, lv: Array.from({ length: n }, (_, i) => ({ cls, hp: i ? 'avg' : 'max', ...(i === at - 1 ? { sub } : {}) })) },
-    state: { hp: { cur: 52, temp: 0 }, ...state },
+    state: { hp: { cur: 52, temp: 0 }, ...(prep ? { prep } : {}), ...state },
     bag: { items: [...items, { uid: 'z1', id: 'dagger', rdy: true, n: 3 }, { uid: 'z2', id: 'torch', n: 4 }, ...more] },
   };
 }
@@ -58,7 +62,18 @@ export const KIN_SHOW = {
   'инструмент зазвучал волной': [['chime-of-opening', 'chime-of-opening-l1'], ['horn-of-silent-alarm', 'horn-of-silent-alarm-p1'], ['bell-branch', 'bell-branch-p1', 'druid']],
   'особое зрение': [['gem-of-seeing', 'gem-of-seeing-p1'], ['red-dragon-mask', 'red-dragon-mask-sight'], ['powered-armor', 'powered-armor-k6']],
   'посох или жезл ударил светом': [['staff-of-flowers', 'staff-of-flowers-p1'], ['staff-of-the-magi', 'staff-of-the-magi-r1', 'wizard'], ['immovable-rod', 'immovable-rod-b1'], ['spindle-of-fate', 'spindle-of-fate-p1']],
-  'невидимость': [['cloak-of-invisibility', 'cloak-of-invisibility-l1'], ['faerie-dust', 'faerie-dust-hide']],
+  'невидимость': [['cloak-of-invisibility', 'cloak-of-invisibility-l1'], ['blade-of-broken-mirrors-exalted', 'blade-of-broken-mirrors-exalted-k2'], ['starshot-crossbow', 'starshot-rogue']],
   'особый удар оружием': [['fate-cutter-shears', 'fate-cutter-shears-k1'], ['lash-of-shadows-awakened', 'lash-of-shadows-awakened-k3'], ['ruinous-flail', 'ruinous-flail-k1']],
   'прочитали свиток, он рассыпался': [['scroll-of-protection-from-undead', 'scroll-of-protection-from-undead-use'], ['scroll-of-protection-from-fey', 'scroll-of-protection-from-fey-use'], ['scroll-of-the-comet', 'scroll-of-the-comet-use']],
 };
+
+/** Поставить дело вещи первой плиткой своего поля на «Бое», как это сделал бы игрок. @param {any} h @param {string} act дело вещи или `spell:имя` @returns {any} */
+export function onFight(h, act) {
+  const rules = makeRules(rules2014()), pl = /** @type {any} */ (fightPlaces(h, derive(h, rules), rules)), key = act.includes(':') ? act : `act:${act}`;
+  for (const [k, f] of [['action', 'action'], ['bonus', 'bonus'], ['reaction', 'reaction'], ['cls', 'class']]) {
+    const x = pl[k].all.find((/** @type {any} */ y) => y.key === key || (y.also || []).includes(key)); if (!x) continue;
+    const list = [x.key, ...(pl[k].auto || pl[k].tiles || pl[k].list || pl[k].all).map((/** @type {any} */ y) => y.key).filter((/** @type {string} */ y) => y !== x.key)].slice(0, 6);
+    for (const field of [f, k]) { const r = apply(h, { t: 'fight.pick', field, list }, rules, {}); if (!r.no) return r.hero; }
+  }
+  throw new Error(`${act}: на «Бое» такой плитки нет`);
+}

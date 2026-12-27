@@ -12,7 +12,7 @@ import { MATS } from './glass-mats.js';
 import { OWN, scene } from './panel-own.js';
 import { PART_GUARDS, PART_WAYS } from './parts/index.js';
 import { BOOK } from '../roll-fx/book.js';
-import { PART_GIFTS, PART_GROW, PART_REDO } from './parts/rolls.js';
+import { PART_GIFTS, PART_GROW, PART_META, PART_REDO } from './parts/rolls.js';
 import { KINS } from './parts/items.js';
 import { SAVERS } from './parts/items-hurt.js';
 import { MAT_OF } from './parts/items-mats.js';
@@ -107,11 +107,15 @@ export function learnKin(rules) {
       PART_WAYS[id] = [way, ms];
       OWN[id] = { still: true, ms, go: (x) => scene(x, way, ms) };
     }
-    if (draw.guard && (a.less || HOOK_LESS.test(a.hook || ''))) { PART_GUARDS[id] ||= draw.guard(thing); SAVERS.set(id, thing); }
+    // урон меньше умеет не только род «вещь защитила»: маска уносит героя прочь из-под удара
+    const guard = draw.guard || KINS['вещь защитила'].guard;
+    if (guard && (a.less || HOOK_LESS.test(a.hook || ''))) { PART_GUARDS[id] ||= guard(thing); SAVERS.set(id, thing); }
     const mat = a.eff || a.conc ? MAT_OF(kin, thing.tone) : undefined; if (mat) MATS[id] ||= mat;
     const r = ROLL_OF(kin, thing);
     if (r.book) BOOK[id] ||= r.book;
     if (r.redo) PART_REDO[id] ||= r.redo;
+    // вещь меняет само заклинание: выбрана в его окне и играет, как метамагия, на плитке заклинания или у его кубиков
+    if (r.meta) { PART_META[id] ||= r.meta; if (draw.tile) PART_WAYS[`mm-${id}`] ||= PART_WAYS[id]; }
     if (r.gift) PART_GIFTS[id] ||= r.gift;
     if (r.grow) PART_GROW[id] ||= r.grow;
   }

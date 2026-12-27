@@ -9,6 +9,7 @@ import { hpOf } from './body.js';
 import { SCENE, bleeds, counts, deedOf, gone, landed, named, oneBlow, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
+import { PART_META } from './parts/rolls.js';
 import { KIN_ACTS } from './item-kin.js';
 import { put, stay } from './stay.js';
 
@@ -25,7 +26,7 @@ export const addedTo = (item, spec) => { const c = item?.mute && item.patch?.add
 export const rider = (cmd, dice, rules) => {
   const s = cmd.t === 'cast' && rules.spells.get(cmd.spell);
   if (!s || s.conc || (PART_WAYS[cmd.spell] && (!dice || counts(cmd, rules)))) return null;
-  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x]);
+  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x] && !(dice && PART_META[x])); // вещь, что бьёт бусинами в сами кубики, на плитке второй раз не играет
   return id ? { t: 'use', act: id, with: cmd.spell, opts: { type: s.dmg?.[0]?.t }, added: true } : null;
 };
 

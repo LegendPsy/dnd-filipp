@@ -126,7 +126,8 @@ export function beatsOf(a, n, rules, spell = false) {
   // включается самим ударом (защитный росчерк): удар и показывает, что включилось
   else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
-  if (rolls) b.push(['roll', a.atk || a.hit !== undefined ? rollNow(ids) : rollOr(a.dmg)]);
+  // атака без урона (облили маслом): попал, и рисунок играет на плитке, как у бросков без кубиков
+  if (rolls) b.push(['roll', (a.atk || a.hit !== undefined) && list(a.dmg).length ? rollNow(ids) : rollOr(a.dmg)]);
   if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
   if (a.thp) b.push(['temp', tileNow(ids)]);
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);

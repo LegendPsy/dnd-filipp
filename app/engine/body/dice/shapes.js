@@ -118,22 +118,22 @@ function octa() {
 }
 
 /**
- * Пятиугольный трапецоэдр (к10). Кольца вершин на высоте ±h, острия на ±H.
- * Чтобы грани-«воздушные змеи» были плоскими, H = h · (1 + cos 36°) / (1 − cos 36°).
+ * Пятиугольный трапецоэдр (к10), а при другом n кубик на 2n граней. Кольца вершин на высоте ±h, острия на ±H.
+ * Чтобы грани-«воздушные змеи» были плоскими, H = h · (1 + cos 180°/n) / (1 − cos 180°/n).
  * @returns {V3[]}
  */
-function trapezo() {
-  const c36 = Math.cos(Math.PI / 5);
-  const h = 0.105;
-  const H = (h * (1 + c36)) / (1 - c36);
+function trapezo(n = 5) {
+  const cos = Math.cos(Math.PI / n);
+  const h = n === 5 ? 0.105 : (0.994 * (1 - cos)) / (1 + cos);
+  const H = (h * (1 + cos)) / (1 - cos);
   /** @type {V3[]} */
   const v = [
     [0, 0, H],
     [0, 0, -H],
   ];
-  for (let k = 0; k < 5; k++) {
-    const a = (k * 2 * Math.PI) / 5;
-    const b = a + Math.PI / 5;
+  for (let k = 0; k < n; k++) {
+    const a = (k * 2 * Math.PI) / n;
+    const b = a + Math.PI / n;
     v.push([Math.cos(a), Math.sin(a), h]);
     v.push([Math.cos(b), Math.sin(b), -h]);
   }
@@ -456,6 +456,15 @@ export const SHAPES = {
   d10u: withCol(build({ id: 'd10u', v: trapezo(), size: 1.0, kI: 0.26, label: 0.95, up: toApex, shift: -0.25, text: (x) => String(x - 1) })),
 };
 
+/**
+ * Кубики колод карт («Колода чудес» 22 карты, «Колода иллюзий» 34): такие бывают и в жизни, это к10, у которого граней больше.
+ * Нужны редко, поэтому строятся при первом броске. @type {Record<number, () => Shape>}
+ */
+const RARE = {
+  22: () => withCol(build({ id: 'd22', v: trapezo(11), size: 1.12, kI: 0.26, label: 0.95, up: toApex, shift: -0.6 })),
+  34: () => withCol(build({ id: 'd34', v: trapezo(17), size: 1.2, kI: 0.26, label: 0.95, up: toApex, shift: -0.6 })),
+};
+
 /** Сколько граней у кубика каждого вида (для проверок и ядра). */
 export const SIDES = { d3: 3, d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20 };
 
@@ -464,7 +473,7 @@ export const SIDES = { d3: 3, d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20 };
  * @param {number} sides
  */
 export function shapeFor(sides) {
-  const s = SHAPES['d' + sides];
+  const s = SHAPES['d' + sides] || (RARE[sides] && (SHAPES['d' + sides] = RARE[sides]()));
   if (!s) throw new Error(`Нет кубика к${sides}`);
   return s;
 }
