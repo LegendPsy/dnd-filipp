@@ -74,9 +74,9 @@ export const MATS = {
   },
   // круг вызова лежит под стеклом: два обода и знаки между ними идут по кругу
   'minor-conjuration': {
-    gl: `vec2 p=(u-vec2(w*.5,.5))*vec2(.62,1.);float r=length(p),a=atan(p.y,p.x)+t*.07;vec3 c=mix(vec3(.1,.3,.23),vec3(.02,.07,.07),smoothstep(.0,.8,r));c*=.85+.25*fb(u*2.+t*.03);
+    gl: `vec2 p=(u-vec2(w*.5,.5))*vec2(.62,1.);float r=length(p),a=atan(p.y,p.x)+t*.03;vec3 c=mix(vec3(.1,.3,.23),vec3(.02,.07,.07),smoothstep(.0,.8,r));c*=.85+.25*fb(u*2.+t*.03);
       float k=smoothstep(.02,.006,abs(r-.46))+.8*smoothstep(.014,.004,abs(r-.29));float z=a/6.2832*13.,i=floor(z);vec2 f=vec2(fract(z)-.5,(r-.375)/.085);float s=step(abs(f.y),1.);
-      float o=h(vec2(i,2.)),l=min(abs(f.x-.2*f.y*(o-.5)*2.),abs(f.y-(o-.5))*.32+step(.26,abs(f.x)));k+=s*smoothstep(.09,.03,l)*.8;c+=k*vec3(.26,.6,.46);c+=smoothstep(.24,.0,r)*vec3(.1,.2,.15)*(.8+.2*sin(t*.7));
+      float o=h(vec2(i,2.)),l=min(abs(f.x-.2*f.y*(o-.5)*2.),abs(f.y-(o-.5))*.32+step(.26,abs(f.x)));k+=s*smoothstep(.12,.02,l)*.8;c+=k*vec3(.26,.6,.46);c+=smoothstep(.24,.0,r)*vec3(.1,.2,.15)*(.8+.2*sin(t*.7));
       return c;`,
     veil: .42, grain: { c: 7, f: 'ember', vx: 80, vy: -90, g: -20 },
   },
