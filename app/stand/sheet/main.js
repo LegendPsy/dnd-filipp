@@ -21,8 +21,6 @@ import { fakeSockets } from './fake-socket.js';
 const root = /** @type {HTMLElement} */ (document.getElementById('app'));
 const q = new URLSearchParams(location.search);
 const tab = q.get('tab') || undefined;
-// ?skin=wizard — скин класса поверх «Огранки»; без него — вид, собранный на стенде в «Оформлении»
-await wearLook(q.has('skin') ? wholeLook(q.get('skin') || '') : savedLook());
 // ?hero=druid — друидка с призванными (вкладка «Призванные»); ranger, paladin, familiar — спутник, скакун, фамильяр;
 // drake, echo — Наездник на дрейке и Рыцарь эха; wiz20 — тестовый волшебник 20 уровня (samples/); art20 — тестовый изобретатель 20 уровня; иначе тестовый чародей
 const HEROES = /** @type {Record<string, any>} */ ({ druid: DRUID, ranger: RANGER, paladin: PALADIN, familiar: FAMILIAR, wizard: WIZARD, drake: DRAKE, echo: ECHO, wiz20: WIZ20, art20: ART20 });
@@ -195,8 +193,11 @@ const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'v
 const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
 // «Обучение» по «?», как в приложении; после урока лист возвращается с тем же героем
 const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: /** @type {any} */ (window).APP_SHEET.journal, tab: t }) });
-show();
-document.documentElement.dataset.ready = '1';
+// ?skin=wizard — скин класса поверх «Огранки»; без него — вид, собранный на стенде в «Оформлении». Лист открывается уже в нём
+wearLook(q.has('skin') ? wholeLook(q.get('skin') || '') : savedLook()).then(() => {
+  show();
+  document.documentElement.dataset.ready = '1';
+});
 
 /** Большая сумка (тред «Предметы», 2026-12-18): волшебник 20 уровня с 37 вещами, под рукой два зелья, свиток и болты. */
 function hoard() {
