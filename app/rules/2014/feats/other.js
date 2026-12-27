@@ -284,7 +284,7 @@ export const other = [
     acts: [pbUses('grasp-of-avarice', 'free', { when: 'my-dmg', turnOnce: 'grasp-of-avarice', range: 60, dmg: [{ d: '1d6 + pb', t: 'necro' }], drain: 'all', note: 'раз в ход, раня существо, которое вы видите; вы восстанавливаете столько хитов, сколько некротического урона нанесли' })] },
   { id: 'cohort-of-chaos', n: 'Когорта Хаоса', en: 'Cohort of Chaos', book: 'sato', page: 10, pre: { lvl: 4, has: ['scion-chaotic'] }, asi: half(...AB6),
     acts: [{
-      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', when: 'edge', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
+      id: 'chaotic-flare', n: 'Хаотическая вспышка', cost: 'free', when: 'edge', spot: 'door', if: '!act:chaotic-flare', tgt: { self: 'only' }, roll: '1d4',
       table: FLARES.map((a, i) => [i + 1, i + 1, a.n, a.id]),
       eff: { id: 'chaotic-flare', dur: 'next-turn-end', rows: 'one', acts: FLARES },
       note: 'на к20 своей атаки или своего спасброска выпало 1 или 20; пока вспышка действует, новой не будет',

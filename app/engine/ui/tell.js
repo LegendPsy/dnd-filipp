@@ -89,6 +89,6 @@ export function tellOf(ctx, r, cmd = {}) {
   }
   // число без кубиков (половина уровня: «Отражающий покров»): окна броска нет, и без этих слов игрок его не увидит
   const flat = [...(cast?.rolls || []), ...(r.out?.use?.rolls || [])].map((id) => (ctx.hero.log || []).find((/** @type {any} */ e) => e.id === id)).filter((e) => e?.kind === 'dmg' && !e.me && !e.dice?.length && e.total > 0);
-  if (flat.length && !r.out?.foes) put(`Назовите урон мастеру: ${flat.map((e) => `${e.total}${e.tags?.[0] ? ` (${String(DAMAGE[/** @type {'fire'} */ (e.tags[0])]).toLowerCase()})` : ''}`).join(', ')}.`, true);
+  if (flat.length && !r.out?.foes) put(`Назовите урон мастеру: ${flat.map((e) => `${e.total}${e.tags?.[0] in DAMAGE ? ` (${DAMAGE[/** @type {'fire'} */ (e.tags[0])].toLowerCase()})` : ''}`).join(', ')}.`, true);
   return { lines, hold };
 }

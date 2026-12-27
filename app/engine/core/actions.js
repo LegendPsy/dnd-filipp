@@ -26,7 +26,7 @@ import { recharge } from './time.js';
 import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { fullFor, fullOpts, fullWord, rollsHeal, topOfRoll } from './heal-full.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
-import { otherRec } from './onme.js';
+import { onSelf, otherRec, ownEff } from './onme.js';
 import { rageSaw } from './rage.js';
 import { actPick } from './repick.js';
 import { wardCheck, wardOnCast, wardTakes } from './ward.js';
@@ -2265,7 +2265,8 @@ function selfNeed(c, rec, owner, slot, field, twin = 0, spell = true) {
   const n = twin ? 1 + twin : rec.tgt?.n === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
   /** @type {any} */
   const need = { field, n: 'На кого', from: [true, false] };
-  if (rec.on?.whom) need.words = { true: 'Мне', false: 'Другому' };
+  if (rec.endSpell) need.words = { true: 'С себя', false: 'С другого' };
+  else if (rec.on?.whom) need.words = { true: 'Мне', false: 'Другому' };
   else if (n !== 1 || rec.tgt?.many) need.words = { true: 'Вы среди целей', false: 'Только другие' };
   else if (rec.heal !== undefined) {
     need.words = { true: 'Себя', false: 'Другого' };
@@ -2343,8 +2344,8 @@ function healWho(c, e, full, all) {
   return (id) => (full?.allies.has(id) ? top : e.total);
 }
 
-/** Даёт хиты, временные хиты или снимает недуг. @param {any} rec */
-export const helps = (rec) => rec?.heal !== undefined || rec?.thp !== undefined || rec?.cure !== undefined;
+/** Даёт хиты, временные хиты, снимает недуг или чужое заклинание. @param {any} rec */
+export const helps = (rec) => rec?.heal !== undefined || rec?.thp !== undefined || rec?.cure !== undefined || !!rec?.endSpell;
 
 /** Слова вопроса «на кого». @param {any} rec @returns {string|undefined} */
 const whomAsk = (rec) => rec.on?.whom || rec.tgt?.ask || (rec.heal !== undefined ? 'Кого лечите?' : rec.eff ? undefined : rec.thp !== undefined ? 'Кому временные хиты?' : rec.cure ? 'Кому помогаете?' : undefined);
@@ -3712,7 +3713,7 @@ export function use(c, cmd, redo = false) {
   if (cmd.mode === 'dmg') { blowDmg(c, cmd); return; }
   const sh = c.sheet();
   const st = c.st;
-  const opts = fullOpts(cmd.opts || {});
+  let opts = fullOpts(cmd.opts || {});
   const view = sh.acts.find((/** @type {any} */ a) => a.id === cmd.act);
   const basic = view ? null : D.BASIC_ACTS.find((x) => x.id === cmd.act);
   if (sh.body && !view) {
@@ -3817,6 +3818,13 @@ export function use(c, cmd, redo = false) {
   }
 
   // cureOne — снимает что-то одно на выбор (Прикосновение целителя)
+  // endSpell — кончает одно заклинание на цели (Очищающее касание): какое на герое — до оплаты; на герое пусто — снимают с другого
+  const spellsOn = raw.endSpell ? spellsOnMe(c) : [];
+  if (raw.endSpell && !spellsOn.length) {
+    if (opts.self) c.no('none', 'На вас нет заклинания, которое можно снять. Выберите другого');
+    opts = { ...opts, self: false };
+  }
+  const lifted = opts.self && raw.endSpell ? spellPick(c, spellsOn, opts) : undefined;
   const cureKeys = !raw.cure || !opts.self ? undefined : raw.cureOne ? cureOne(c, raw, opts) : cureWhat(c, raw, opts);
   // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
   const foe = raw.eff?.foe || raw.sameFoe ? pickFoe(c, opts.foe) : undefined;
@@ -4106,6 +4114,10 @@ export function use(c, cmd, redo = false) {
   if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;
   if (raw.roll && !byStep && !drawn) rolls.push(c.dice(raw.roll, { kind: 'die', of: raw.id, owner, more }).id);
+  if (lifted) {
+    lifted.end();
+    c.out.say = [...(c.out.say || []), { n: 'Закончилось', v: lifted.n }];
+  } else if (raw.endSpell) c.out.say = [...(c.out.say || []), { n: 'Скажите мастеру', v: 'на цели заканчивается одно заклинание, какое — выбираете вы' }];
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
   if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, (raw.cureOne && cureOne(c, raw, opts, id)) || raw.cure) }));
   // «на себя или на другого» (Наложение рук): снял с другого — своё остаётся
@@ -4669,6 +4681,24 @@ function cureWhat(c, raw, opts) {
   if (!want.length || want.some((k) => !all.includes(k))) c.no('none', 'Этого на герое уже нет. Отметьте, что снять');
   if (step && opts.n !== want.length * step) c.no('bad', `Каждый яд и каждая болезнь стоят ${step} из запаса: нужно ${want.length * step}`);
   return want;
+}
+
+/** Заклинания, которые сейчас на герое, и состояния (их тоже мог наложить враг). @param {Ctx} c @returns {{key:string, n:string, end:()=>any}[]} */
+function spellsOnMe(c) {
+  const st = c.st;
+  // своё заклинание — только лёгшее на самого героя (Сглаз лежит на враге, Огненная стена — на поле); чужое — записанное вручную
+  const mine = (/** @type {any} */ a) => { const r = c.rules.spells.get(a.id); return !!ownEff(r) && !ownEff(r).foe && !ownEff(r).caster && onSelf(r, a); };
+  const acts = (st.act || []).filter((/** @type {any} */ a) => (a.src === 'spell' ? mine(a) : a.src === 'other' && !a.gift));
+  return [
+    ...acts.map((/** @type {any} */ a) => ({ key: a.id, n: c.rules.spells.get(a.src === 'spell' ? a.id : a.spell)?.n || a.n || a.id, end: () => (a.conc ? breakConc(c, 'drop') : endAct(c, a)) })),
+    ...cureList(st, Object.keys(D.CONDITIONS)).filter((/** @type {any} */ x) => x.id !== 'exhaustion' && !['prone', 'grappled'].includes(x.id)).map((/** @type {any} */ x) => ({ key: x.key, n: `Состояние от заклинания: ${x.n}`, end: () => cureConds(c, [x.id], [x.key]) })),
+  ];
+}
+
+/** Какое из заклинаний на герое закончить: одно — оно само, несколько — вопрос. @param {Ctx} c @param {any[]} list @param {any} opts */
+function spellPick(c, list, opts) {
+  const one = list.length === 1 ? list[0] : list.find((x) => x.key === opts.what);
+  return one || c.no('need', 'Какое заклинание закончить?', { need: { field: 'what', n: 'Что снять', from: list.map((x) => x.key), words: Object.fromEntries(list.map((x) => [x.key, x.n])) } });
 }
 
 /**

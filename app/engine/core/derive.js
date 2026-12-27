@@ -16,7 +16,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
-import { otherRec, ownEff } from './onme.js';
+import { onSelf, otherRec, ownEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
@@ -209,22 +209,6 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // ——— действующие эффекты: на ком они ———
-  /**
-   * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
-   * (нет цели, области, спасброска, атаки) или его дальность «на себя». opts.self в state.act решает явно.
-   * @param {any} rec @param {any} a
-   */
-  const onSelf = (rec, a) => {
-    if (a?.opts?.self === true) return true;
-    if (a?.opts?.self === false) return false;
-    if (!rec) return false;
-    // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
-    if (rec.eff?.foe || rec.eff?.caster) return true;
-    // эффект на чужих (Разящее око: сон, паника) заклинателя не касается, хоть дальность и «на себя»
-    if (rec.eff?.them) return false;
-    if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
-    return !(rec.tgt || rec.area || rec.save || rec.atk);
-  };
   /** Найти действие (Act) героя по id: у умений, вещей и внутри эффектов. */
   /** @type {Map<string, {a:any, owner:Owner}>} */
   const myActs = new Map();
