@@ -25,7 +25,7 @@ const TILES = [
   use('hound-of-ill-omen', 'shadow-magic'), use('shadow-walk', 'shadow-magic'), use('umbral-form', 'shadow-magic'),
   use('storm-guide-rain', STORM), use('storm-guide-wind', STORM), use('wind-soul', STORM),
   use('telepathic-speech', MIND), use('revelation-sight', MIND), use('revelation-fly', MIND), use('revelation-swim', MIND),
-  use('bastion-of-law', CLOCK, { n: 4, self: true }), use('trance-of-order', CLOCK), use('clockwork-cavalcade', CLOCK),
+  use('bastion-of-law', CLOCK, { n: 4, self: true }), use('trance-of-order', CLOCK), use('clockwork-cavalcade', CLOCK, { self: false }),
 ];
 const USE = '^Использовать';
 /** Нажать в правой шторке: плитка, исток, кнопки окна, фаза луны. @type {[string, string, string[], string?][]} */

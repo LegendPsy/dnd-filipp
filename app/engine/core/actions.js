@@ -1339,7 +1339,7 @@ function sideRec(rec, w) {
  * Эффект на цели без концентрации (Глухота/слепота на минуту): если врагов на «Поле боя» нет, помнить о нём некому, кроме листа.
  * Короткое (до конца хода) не держим: кончится раньше, чем его откроют. @param {any} dur
  */
-const themHeld = (dur) => dur === 'special' || (durSecs(dur) ?? 0) >= 60;
+const themHeld = (dur) => dur === 'special' || dur === 'disp' || (durSecs(dur) ?? 0) >= 60;
 
 /**
  * Вариант выбирают у самого заклинания, а не у того, на ком эффект (Власть над водами: потоп или водоворот; Символ: какой знак):
@@ -1356,7 +1356,7 @@ function sidePick(rec) {
 }
 
 /** Особые механики заклинаний, которые ядро умеет: вид урона по броску (Снаряд хаоса), Поглощение стихий. */
-const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements']);
+const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements', 'contingency']);
 
 // ——— заклинание ———
 
@@ -1400,8 +1400,9 @@ export function cast(c, cmd) {
   const sh = c.sheet();
   const opts = fullOpts(cmd.opts || {});
   // «Сжатие магии»: заклинание не срабатывает, а ложится в бусину. Сейчас ячейка, время и компоненты; цели и броски при выпуске (castHeld)
-  const bead = c.viaAct ? undefined : (opts.with || []).find((/** @type {string} */ id) => rules.acts.get(id)?.a?.hook === 'bead');
-  if (bead) {
+  // «Условие»: второе заклинание откладывают так же, только держит его само «Условие» (c.hold)
+  const bead = c.hold ? 'contingency' : c.viaAct ? undefined : (opts.with || []).find((/** @type {string} */ id) => rules.acts.get(id)?.a?.hook === 'bead');
+  if (bead && !c.hold) {
     if (ready || (cmd.meta || []).length || opts.with.length > 1) c.no('bead-meta', 'В бусину убирают заклинание без метамагии и других добавок: снимите их');
     if (['ritual', 'res', 'alt'].includes(cmd.via)) c.no('bead-slot', 'В бусину убирают только заклинание, наложенное ячейкой: выберите ячейку');
   }
@@ -1709,7 +1710,7 @@ export function cast(c, cmd) {
     takeAttack(c);
     swapped(st, 'cantrip-attack');
     st.turn.used.spells = [...(st.turn.used.spells || []), { id: rec.id, time, lvl: 0, ...(entry?.cls ? { cls: entry.cls } : {}) }];
-  } else if (!c.viaAct && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry?.cls } });
+  } else if (!c.viaAct && !c.hold && (via !== 'ritual' || cmd.quick)) c.spend(time, { spell: { id: rec.id, lvl: rec.lvl, time, cls: entry?.cls } });
 
   // компонент с ценой: вещь должна быть в сумке; золото не списывается (правило мастера и книга),
   // вещь тратится, только если заклинание её расходует
@@ -1725,7 +1726,7 @@ export function cast(c, cmd) {
     const uid = opts.comp ?? items.find((/** @type {any} */ x) => x.comp === rec.id)?.uid;
     if (uid === undefined) {
       const { fit, rest } = compFor(rec, items, c.rules);
-      c.no('need', `Нужен компонент: ${rec.mat.what || 'вещь'} не дешевле ${rec.mat.gp} зм`, { need: { field: 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, spell: rec.id, from: [...fit, 'gm'], rest }, go: 'bag' });
+      c.no('need', `Нужен компонент: ${rec.mat.what || 'вещь'} не дешевле ${rec.mat.gp} зм`, { need: { field: c.hold ? 'innerComp' : 'comp', n: `Компонент не дешевле ${rec.mat.gp} зм`, spell: rec.id, from: [...fit, 'gm'], rest }, go: 'bag' });
     }
     const it = items.find((/** @type {any} */ x) => x.uid === uid);
     if (!it && uid !== 'gm') c.no('no-comp', `Компонента стоимостью ${rec.mat.gp} зм в сумке нет. Добавьте его в сумку`, { go: 'item.add' });
@@ -1764,6 +1765,8 @@ export function cast(c, cmd) {
   }
   if (via === 'alt') pay(c, entry.payAlt, { owner, opts: { slot }, name: rec.id });
 
+  const inner = rec.hook === 'contingency' ? innerSpell(c, opts) : null;
+
   // подготовлено: ячейка потрачена, заклинание держится концентрацией (прежняя прерывается) до начала следующего хода
   if (ready) {
     startConc(c, 'ready', slot || undefined);
@@ -1772,6 +1775,10 @@ export function cast(c, cmd) {
     return;
   }
   // в бусине: энергию держит она, а не концентрация героя
+  if (c.hold) {
+    c.hold.got = { spell: rec.id, slot, ...(entry?.cls ? { cls: entry.cls } : {}) };
+    return;
+  }
   if (bead) {
     if (st.conc && longCast(rec, { ...cmd, via })) breakConc(c, 'new');
     addAct(c, { id: bead, src: 'act', left: rules.acts.get(bead)?.a.eff.dur, slot, opts: { self: true, spell: rec.id, ...(entry?.cls ? { cls: entry.cls } : {}) } });
@@ -1833,6 +1840,7 @@ export function cast(c, cmd) {
     if ((rec.eff?.from || rec.eff?.acts?.some((/** @type {any} */ x) => x.first === 'cast')) && c.fight) /** @type {any} */ (o2).r = st.turn.round;
     // кнопки со своим счётом на одно накладывание (Малые метеоры: шесть): наложено заново — счёт заново
     for (const x of rec.eff?.acts || []) if (x.use?.on === 'never' && st.res?.[x.id]) { st.res = { ...st.res }; delete st.res[x.id]; }
+    if (inner) Object.assign(o2, inner);
     if (rec.eff?.types) /** @type {any} */ (o2).type = opts.type;
     if (pickT) /** @type {any} */ (o2).type = opts.type;
     // область с видом урона на выбор (Духовные стражи): вид выбирают при накладывании, потом урон области — им
@@ -2047,7 +2055,7 @@ export function cast(c, cmd) {
   if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
-  const out = { spell: rec.id, slot, via, rolls, alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
+  const out = { spell: rec.id, slot, via, rolls, ...(inner ? { inner } : {}), alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
   if (auto.length) out.auto = auto;
   if (rec.grant && !wait) out.grant = { n: rec.grant.n, only: rec.grant.only };
   if (st.rays) out.rays = st.rays.n;
@@ -2696,8 +2704,41 @@ export function readyGo(c) {
   c.out.ready = { k: a.opts?.k, when: a.opts?.when, done: true };
 }
 
-/** Бусина «Сжатия магии» (запись state.act, в opts заклинание) или null. @param {any} rules @param {any} st */
-export const beadAct = (rules, st) => (st?.act || []).find((/** @type {any} */ a) => a.src === 'act' && rules.acts.get(a.id)?.a?.hook === 'bead' && a.opts?.spell) || null;
+/**
+ * «Условие» (PHB): вместе с ним творят второе заклинание до 5 круга, действием и на себя; ячейки тратятся обе. Какое и при каком
+ * условии, спрашиваем до оплаты; ячейка второго самая младшая подходящая. Само второе проходит cast (компоненты, ячейка) и ждёт в «Условии».
+ * @param {Ctx} c @param {any} opts @returns {{spell: string, slot: number, when: string, cls?: string}}
+ */
+function innerSpell(c, opts) {
+  const when = String(opts.when ?? '').trim();
+  if (!when) c.no('when', 'Напишите, при каком условии сработает второе заклинание: например, «у меня 0 хитов»');
+  c.dirty();
+  const sh = c.sheet();
+  /** @param {any} r */
+  const free = (r) => (sh.slots || []).find((/** @type {any} */ x) => x.lvl >= r.lvl && x.left > 0)?.lvl;
+  const from = [...new Set(sh.spells.filter((/** @type {any} */ s) => s.how !== 'book' && s.prep !== false).map((/** @type {any} */ s) => s.id))].filter((id) => {
+    const r = c.rules.spells.get(id);
+    return r && r.lvl >= 1 && r.lvl <= 5 && r.time === 'action' && (r.range === 'self' || (r.tgt && r.tgt.self !== false && !r.save && !r.atk)) && free(r);
+  });
+  if (!from.length) c.no('no-inner', 'Второго заклинания нет: нужно подготовленное на себя, до V круга, действием, и свободная ячейка для него');
+  if (!from.includes(opts.inner)) c.no('need', 'Какое заклинание сработает при условии?', { need: { field: 'inner', n: 'Второе заклинание', from, spells: true, words: Object.fromEntries(from.map((id) => [id, c.rules.spells.get(id).n])) } });
+  const hold = /** @type {any} */ ({});
+  c.hold = hold;
+  try {
+    cast(c, { t: 'cast', spell: opts.inner, slot: free(c.rules.spells.get(opts.inner)), opts: { ...(opts.innerComp !== undefined ? { comp: opts.innerComp } : {}) } });
+  } finally {
+    c.hold = null;
+  }
+  c.dirty();
+  return { ...hold.got, when };
+}
+
+/**
+ * Заклинание, которое ждёт своего часа в бусине «Сжатия магии» или в «Условии» (запись state.act, в opts заклинание), или null.
+ * @param {any} rules @param {any} st @param {string} [spell] какое именно
+ */
+export const beadAct = (rules, st, spell) => (st?.act || []).find((/** @type {any} */ a) => a.opts?.spell && (spell === undefined || a.opts.spell === spell)
+  && ((a.src === 'act' && rules.acts.get(a.id)?.a?.hook === 'bead') || (a.src === 'spell' && rules.spells.get(a.id)?.hook === 'contingency'))) || null;
 
 /**
  * cast {spell, held: true, bead?, opts}: выпустить подготовленное заклинание реакцией; bead — заклинание из бусины, действием. Ячейка уже потрачена, круг — тот же;
@@ -2708,20 +2749,21 @@ export const beadAct = (rules, st) => (st?.act || []).find((/** @type {any} */ a
 function castHeld(c, cmd) {
   const st = c.st;
   const inBead = !!cmd.bead;
-  const a = inBead ? beadAct(c.rules, st) : readyAct(c);
+  const a = inBead ? beadAct(c.rules, st, cmd.spell) : readyAct(c);
   const rec = c.rules.spells.get(cmd.spell);
   if (!rec) c.no('unknown', 'Такого заклинания нет в правилах');
-  if (inBead && a?.opts?.spell !== rec.id) c.no('no-bead', `«${rec.n}» не в бусине. Уберите его туда, когда накладываете ячейкой: отметьте «Сжатие магии»`);
+  if (inBead && !a) c.no('no-bead', `«${rec.n}» нигде не ждёт: его уже выпустили или время вышло. Наложите его обычно`);
+  const own = inBead && a.src === 'spell'; // «Условие»: срабатывает само, хода не тратит, ложится на героя
   if (!inBead && (!a || a.opts?.k !== 'spell' || a.opts.spell !== rec.id)) c.no('no-ready', `«${rec.n}» не подготовлено. Подготовьте его в свой ход: «Общие действия» → «Подготовка»`);
   if (cmd.ready !== undefined || cmd.slot !== undefined || (cmd.meta || []).length) c.no('bad', `${inBead ? 'Заклинание из бусины' : 'Подготовленное заклинание'} выпускают как есть: ячейка уже потрачена`);
   alive(c);
-  if (c.fight) c.spend(inBead ? 'action' : 'reaction');
+  if (c.fight && !own) c.spend(inBead ? 'action' : 'reaction');
   st.act = (st.act || []).filter((/** @type {any} */ x) => x !== a);
   if (!inBead && st.conc?.id === 'ready') st.conc = null;
   c.emit('act.off', { id: a.id });
-  c.viaAct = { slot: a.slot ?? rec.lvl, cls: a.opts.cls, held: true };
+  c.viaAct = { slot: a.opts.slot ?? a.slot ?? rec.lvl, cls: a.opts.cls, held: true };
   try {
-    cast(c, { ...cmd, held: undefined, bead: undefined });
+    cast(c, { ...cmd, held: undefined, bead: undefined, ...(own ? { opts: { self: true, ...(cmd.opts || {}) } } : {}) });
   } finally {
     c.viaAct = null;
   }

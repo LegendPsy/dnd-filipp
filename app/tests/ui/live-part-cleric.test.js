@@ -16,7 +16,7 @@ const use = (id, dom, opts, n = 10) => [id, ['tile.deed', () => clericHero(dom, 
 const FAIL = { saves: { f1: 'fail' } };
 const TILES = [
   use('harness-divine-power', 'life', { slot: 1 }), use('divine-intervention-sure', 'life', undefined, 20), use('knowledge-of-the-ages', 'knowledge', { way: 'arcana' }),
-  use('read-thoughts', 'knowledge', FAIL), use('preserve-life', 'life'), use('charm-animals-and-plants', 'nature', FAIL), use('blessing-of-the-trickster', 'trickery'),
+  use('read-thoughts', 'knowledge', FAIL), use('preserve-life', 'life', { self: false }), use('charm-animals-and-plants', 'nature', FAIL), use('blessing-of-the-trickster', 'trickery'),
   use('cloak-of-shadows', 'trickery'), use('arcane-abjuration', 'arcana', FAIL), use('blessing-of-the-forge', 'forge', { uid: 'c1' }),
   use('blessing-of-the-forge-armor', 'forge', { self: true }), use('artisans-blessing', 'forge'),
 ];

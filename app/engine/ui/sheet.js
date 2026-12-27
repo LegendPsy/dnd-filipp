@@ -384,6 +384,7 @@ export function mountSheet(root, opts) {
     if (what !== 'hide') return;
     useRun = null;
     noteUse();
+    payTurn();
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
     if (usedCard) magicOff();
     usedCard = false;
@@ -833,6 +834,9 @@ export function mountSheet(root, opts) {
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
   let lookShown;
+  /** Облик сменился посреди броска (Драконоподобное превращение: само наложение ещё и дышит): лист перевернётся, когда окно броска уйдёт. */
+  let turnOwed = false;
+  const payTurn = () => { if (turnOwed) requestAnimationFrame(() => { if (turnOwed && !useRun) draw(); }); };
 
   const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
   let shownSet = '';
@@ -843,9 +847,10 @@ export function mountSheet(root, opts) {
     late = false;
     const look = sheet.look?.key || '';
     const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-    const turn = lookShown !== undefined && lookShown !== look && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
+    turnOwed = !!useRun && !!roll2?.isOpen && lookShown !== undefined && lookShown !== look;
+    const turn = lookShown !== undefined && lookShown !== look && !turnOwed && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
-    lookShown = look;
+    if (!turnOwed) lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party', 'magic'].includes(tabNow());
     if (own) head.replaceChildren();
@@ -899,7 +904,7 @@ export function mountSheet(root, opts) {
       if (t.mount) t.mount(pane, ctx);
       else drawSoon(pane, t.n);
     }
-    if (turn || fx?.look) {
+    if (turn || (fx?.look && !turnOwed)) {
       // сначала закрываются все окна: переворачивается чистый лист
       drawer.hide();
       side.close();
@@ -1215,6 +1220,7 @@ export function mountSheet(root, opts) {
     useRun = null;
     noteUse();
     leaveAll();
+    payTurn();
   }
 
   function backRoll() {

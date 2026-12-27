@@ -55,3 +55,27 @@ test('бусина: ячейка 5 круга, метамагия и нажат�
   assert.equal(go(h, { ...into('fireball', 3), ready: 'дверь откроется' }).no.code, 'ready-meta');
   assert.equal(go(hero(), { t: 'use', act: 'arcane-abeyance' }).no.code, 'with-cast');
 });
+
+test('Условие: второе заклинание платит свою ячейку и ждёт условия; сработало, легло на героя без траты хода', () => {
+  const h = hero();
+  h.build.lv[5].picks['wizard-spellbook'] = ['contingency', 'stoneskin'];
+  h.state.prep.wizard = ['contingency', 'haste', 'fireball', 'mirror-image'];
+  const C = { t: 'cast', spell: 'contingency', slot: 6, opts: { comp: 'gm' } };
+  assert.equal(go(h, C).no.code, 'when');
+  const W = { ...C, opts: { comp: 'gm', when: 'у меня 0 хитов' } };
+  const ask = go(h, W).no;
+  assert.equal(ask.need.field, 'inner');
+  assert.ok(ask.need.from.includes('haste') && ask.need.from.includes('mirror-image') && !ask.need.from.includes('fireball'));
+  const r = ok(h, { ...W, opts: { ...W.opts, inner: 'haste' } }), sh = derive(r.hero, rules), was = derive(h, rules);
+  const left = (/** @type {any} */ s, /** @type {number} */ l) => s.slots.find((/** @type {any} */ x) => x.lvl === l).left;
+  assert.deepEqual([left(sh, 6), left(sh, 3)], [left(was, 6) - 1, left(was, 3) - 1]);
+  const a = r.hero.state.act.find((/** @type {any} */ x) => x.id === 'contingency');
+  assert.deepEqual([a.opts.spell, a.opts.slot, a.opts.when, a.left], ['haste', 3, 'у меня 0 хитов', '10 d']);
+  assert.equal(r.hero.state.conc ?? null, null);
+  assert.match(tellOf({ hero: r.hero, rules, sheet: sh }, r, W).lines.join(' '), /«Ускорение» ждёт условия: у меня 0 хитов/);
+  const f = ok(ok(r.hero, { t: 'fight.start' }).hero, { t: 'turn.start' }).hero;
+  const go1 = ok(f, { t: 'cast', spell: 'haste', held: true, bead: true });
+  assert.equal(go1.hero.state.conc.id, 'haste');
+  assert.ok(!go1.hero.state.turn.used?.action);
+  assert.ok(!go1.hero.state.act.some((/** @type {any} */ x) => x.id === 'contingency'));
+});
