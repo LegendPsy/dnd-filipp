@@ -38,6 +38,17 @@ export function blade(g, L, kind, coat, t, a = 1, fat = .19) {
 /** Глыба: 0 камень, 1 лава, 2 лёд, 3 земля. Середина в x, y. @param {G} g @param {number} x @param {number} y @param {number} r @param {number} K @param {number[]} turn @param {number} [S] @param {number} [t] */
 export const chunk = (g, x, y, r, K, turn, S = 3, t = 0) => put(g, CHUNK, x - r, y - r, r * 2, r * 2, fine(), { S, A: turn, K, t: t / 1000 });
 
+/**
+ * Ком, что катится: считается заново раз в четыре кадра, а между ними поворачивается готовым. Десяток комьев на экране иначе греет телефон.
+ * @param {G} g @param {any} c сам ком, здесь лежит его рисунок @param {number} x @param {number} y @param {number} r @param {number} K @param {number[]} turn последнее число: поворот по кругу @param {number} S @param {number} t
+ */
+export function rolling(g, c, x, y, r, K, turn, S, t) {
+  const q = fine(), D = Math.ceil(r * 2 * q);
+  if (!c.pic) { c.pic = document.createElement('canvas'); c.pic.width = c.pic.height = D; c.g = c.pic.getContext('2d'); c.n = Math.floor(S * 7) % 4; }
+  if (c.a === undefined || c.n++ % 4 === 0) { c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.clearRect(0, 0, D, D); c.g.setTransform(q, 0, 0, q, 0, 0); if (!chunk(c.g, r, r, r, K, turn, S, t)) return; c.a = turn[2]; }
+  g.save(); g.translate(x, y); g.rotate(c.a - turn[2]); g.drawImage(c.pic, -r, -r, r * 2, r * 2); g.restore();
+}
+
 /** Светлое облако и грозовое: тень, свет. @type {Record<string, [number[], number[]]>} */
 export const SKY = { white: [[.42, .48, .64], [.97, .98, 1]], storm: [[.09, .12, .2], [.55, .63, .77]] };
 /** Облако шириной w и высотой h, середина в x, y. @param {G} g @param {number} x @param {number} y @param {number} w @param {number} h @param {number} t мс @param {any} [o] sky, RAD, HOLE, SPIN, S, AL, HIT, q */
