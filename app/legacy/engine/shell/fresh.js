@@ -147,7 +147,7 @@ export function watchFresh(opt = {}) {
 }
 export function freshText(mine, server) {
     if (!server)
-        return { state: 'offline', text: 'Нет связи с сервером. Открыта версия с телефона, проверю снова, когда появится интернет.' };
+        return { state: 'offline', text: 'Нет связи с сервером. Открыта сохранённая версия, проверю снова, когда появится интернет.' };
     if (server.version !== mine)
         return { state: 'old', text: 'Есть новая версия. Загружаю…' };
     return { state: 'fresh', text: 'У вас последняя версия' + (server.at ? ', от ' + when(server.at) : '') + '.' };
@@ -182,7 +182,7 @@ export async function askFresh(show) {
         show({ state: 'old', text: 'Новая версия скачана. Открываю…' });
         await new Promise((r) => setTimeout(r, 4000));
     }
-    show({ state: 'failed', text: 'Новая версия ещё выкладывается на сервер. Нажмите «Обновить» через минуту.' });
+    show({ state: 'failed', text: 'Новая версия ещё выкладывается на сервер. Нажмите на стрелки через минуту.' });
 }
 function safeSession(fn) {
     try {

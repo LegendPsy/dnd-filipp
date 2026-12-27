@@ -55,10 +55,10 @@ test('главная: пустая, поле кода, ошибка кода —
   await page.goto(server.appUrl);
   assert.equal(await waitReady(page), '1');
   await scan(page, 'главная пустая', bad);
-  await page.locator('.hm-all').tap();
+  await page.locator('.hm .ft-gear').tap();
   await page.locator('.home-shelf.is-open').waitFor();
   await page.waitForTimeout(400);
-  await scan(page, 'главная, шторка «Все герои»', bad);
+  await scan(page, 'главная, шторка «Настройки»', bad);
   assert.deepEqual([...bad.values()], []);
   await ctx.close();
 });

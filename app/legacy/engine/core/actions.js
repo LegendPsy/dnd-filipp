@@ -1642,7 +1642,9 @@ export function cast(c, cmd) {
     if (rec.comp.includes('V') && !noComp.includes('V') && sh.no.speech)
         c.no('speech', 'Заклинанию нужен голос, а герой сейчас не может говорить');
     const foe = !ready && ((_12 = rec.eff) === null || _12 === void 0 ? void 0 : _12.foe) ? pickFoe(c, opts.foe) : undefined;
-    const cap = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+    const twin = metaActs.reduce((n, { raw }) => n + (raw.alter || []).reduce((s, al) => s + (al.k === 'target' ? Number(al.v) || 0 : 0), 0), 0);
+    const cap0 = twoCap(sh, rec, entry, slot, tgtCap(c, rec, owner, { slot }));
+    const cap = twin ? (cap0 !== null && cap0 !== void 0 ? cap0 : 1) + twin : cap0;
     const allies = ready ? [] : allyTargets(c, opts, rec, cap);
     const group = ready ? null : foesPlan(c, rec, opts, cap !== null && cap !== void 0 ? cap : (rec.area ? 20 : 1), entry === null || entry === void 0 ? void 0 : entry.dc);
     const sumPlan = rec.summon && !ready ? summonPlan(c, rec.summon, opts, owner, { slot }, rec.id) : null;
@@ -1653,7 +1655,7 @@ export function cast(c, cmd) {
     if (!rec.form && !surge && !c.viaAct && !ready && rec.range !== 'self' && opts.self === undefined && (((_13 = rec.eff) === null || _13 === void 0 ? void 0 : _13.pick) || (!rec.eff && ((_15 = (_14 = rec.on) === null || _14 === void 0 ? void 0 : _14.eff) === null || _15 === void 0 ? void 0 : _15.pick))) && !((_16 = rec.eff) === null || _16 === void 0 ? void 0 : _16.them) && !((_17 = rec.eff) === null || _17 === void 0 ? void 0 : _17.caster))
         c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
     if (!surge && !ready && opts.self === undefined && !(entry === null || entry === void 0 ? void 0 : entry.self) && !allies.length && mayBeSelf(rec, true))
-        c.no('need', ((_18 = rec.on) === null || _18 === void 0 ? void 0 : _18.whom) || 'На кого накладываете?', selfNeed(c, rec, owner, slot, c.viaAct && !c.viaAct.held ? 'spell.self' : 'self'));
+        c.no('need', ((_18 = rec.on) === null || _18 === void 0 ? void 0 : _18.whom) || 'На кого накладываете?', selfNeed(c, rec, owner, slot, c.viaAct && !c.viaAct.held ? 'spell.self' : 'self', twin));
     if (!surge && !ready && (opts.self === true || (entry === null || entry === void 0 ? void 0 : entry.self)) && [].concat((_20 = (_19 = rec.eff) === null || _19 === void 0 ? void 0 : _19.end) !== null && _20 !== void 0 ? _20 : []).includes(('don-armor')) && (((_21 = c.h.bag) === null || _21 === void 0 ? void 0 : _21.items) || []).some((x) => x.eq === 'armor'))
         c.no('armor', `«${rec.n}» ложится только на того, кто без доспеха. Снимите доспех или наложите на другого`, { go: 'item.off' });
     const formSelf = !!rec.form && !surge && !ready && (rec.range === 'self' || opts.self === true);
@@ -1838,13 +1840,14 @@ export function cast(c, cmd) {
         const fixedRow = (entry === null || entry === void 0 ? void 0 : entry.fixed) && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: (_76 = sh.critSpell) !== null && _76 !== void 0 ? _76 : 20, lvl: rec.lvl, fixed: true } : null;
         const row = fixedRow || sh.attacks.find((a) => a.kind === 'spell' && a.with === rec.id) ||
             { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: (_77 = sh.critSpell) !== null && _77 !== void 0 ? _77 : 20, cls: entry === null || entry === void 0 ? void 0 : entry.cls, lvl: rec.lvl };
-        if (cmd.one && rep > 1) {
-            st.rays = { spell: rec.id, left: rep, n: rep, ...(slot ? { slot } : {}) };
+        const shots = rep + twin;
+        if (cmd.one && shots > 1) {
+            st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(twin ? { twin: true } : {}) };
         }
         else {
             const insp = cmd.insp ? inspAdv(c) : 0;
-            for (let i = 0; i < rep; i++) {
-                const f = cmd.foe !== undefined ? foeSides(c, row, cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
+            for (let i = 0; i < shots; i++) {
+                const f = cmd.foe !== undefined ? foeSides(c, row, twin && i ? OTHER : cmd.foe) : { adv: [], advBy: [], q: row, used: [] };
                 const adv = [(_78 = cmd.adv) !== null && _78 !== void 0 ? _78 : 0, ...(i === 0 && insp ? [insp] : []), ...f.adv];
                 const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : []), ...f.advBy];
                 const e = c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes });
@@ -1987,6 +1990,8 @@ export function cast(c, cmd) {
         out.grant = { n: rec.grant.n, only: rec.grant.only };
     if (st.rays)
         out.rays = st.rays.n;
+    if (twin)
+        out.twin = true;
     if (maxDmg)
         out.max = true;
     if (!surge && rec.lvl >= 1 && (entry === null || entry === void 0 ? void 0 : entry.cls) === 'sorcerer' && ((_103 = sh.hooks) === null || _103 === void 0 ? void 0 : _103['wild-surge']) && !(c.fight && ((_105 = (_104 = st.turn) === null || _104 === void 0 ? void 0 : _104.used) === null || _105 === void 0 ? void 0 : _105.surge)))
@@ -2131,9 +2136,9 @@ export function mayBeSelf(rec, spell) {
         return false;
     return spell ? rec.tgt.self !== false && rec.tgt.self !== 'only' : rec.tgt.self === true;
 }
-function selfNeed(c, rec, owner, slot, field) {
+function selfNeed(c, rec, owner, slot, field, twin = 0) {
     var _b, _c;
-    const n = ((_b = rec.tgt) === null || _b === void 0 ? void 0 : _b.n) === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
+    const n = twin ? 1 + twin : ((_b = rec.tgt) === null || _b === void 0 ? void 0 : _b.n) === undefined ? 1 : twinCount(c, rec.tgt.n, slot, owner);
     const need = { field, n: 'На кого', from: [true, false] };
     if ((_c = rec.on) === null || _c === void 0 ? void 0 : _c.whom)
         need.words = { true: 'Мне', false: 'Другому' };
@@ -2508,8 +2513,9 @@ export function attack(c, cmd) {
     var _b, _c, _e, _f, _g, _h, _j, _k, _l, _m, _p, _q, _r, _s, _t, _u, _v, _y, _z, _0, _1, _2, _3, _4, _5, _6, _7, _8, _9;
     if (cmd.ray && cmd.count > 1) {
         const ids = [];
+        const { twin } = c.st.rays || {};
         for (let i = 0; i < cmd.count; i++) {
-            attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp });
+            attack(c, { ...cmd, count: undefined, insp: i ? undefined : cmd.insp, ...(twin && i && cmd.foe !== undefined ? { foe: OTHER } : {}) });
             ids.push((_b = c.out.attack) === null || _b === void 0 ? void 0 : _b.roll);
         }
         c.out.rayRolls = ids;

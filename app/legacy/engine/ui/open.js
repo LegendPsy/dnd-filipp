@@ -30,7 +30,7 @@ const saveOf = (s) => ({
     status: () => s.status(),
     flush: () => s.flush(),
 });
-const ENTER_WORDS = 'Чтобы он не потерялся вместе с телефоном и открывался на других, войдите через Google в главном меню.';
+const ENTER_WORDS = 'Чтобы он не потерялся вместе с устройством и открывался на других, войдите через Google в главном меню.';
 function askCard(root, s, words) {
     var _a;
     root.replaceChildren();

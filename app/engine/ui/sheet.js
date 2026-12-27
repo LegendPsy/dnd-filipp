@@ -17,7 +17,7 @@ import { mountParty } from './party.js';
 import { seeSet } from '../core/see.js';
 import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
-import { gearIcon } from './magic.js';
+import { gearIcon } from './gear.js';
 import { mountMagic2 } from './magic2.js';
 import { mountRoll2, quitCard } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';

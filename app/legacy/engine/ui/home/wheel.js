@@ -55,6 +55,8 @@ export function wheel(strip, o) {
         raf = requestAnimationFrame(run); };
     const drop = () => { held = false; speed = Math.max(-14, Math.min(14, speed)); to(Math.round(v + Math.max(-4, Math.min(4, speed * .16)))); };
     const grab = (el, wide, ok) => {
+        if (el !== strip)
+            el.addEventListener('wheel', notch, { passive: false });
         let id = -1, x0 = 0, v0 = 0, px = 0, pt = 0, moved = false;
         el.addEventListener('pointerdown', (e) => { if (n < 2 || id >= 0 || e.button || (ok && !ok(e)))
             return; id = e.pointerId; x0 = px = e.clientX; pt = e.timeStamp; moved = false; });
@@ -108,6 +110,21 @@ export function wheel(strip, o) {
         if (s && s.k !== near)
             to(s.k);
     }, true);
+    let sum = 0, turnAt = 0;
+    const notch = (e) => {
+        if (n < 2 || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
+            return;
+        e.preventDefault();
+        if (e.timeStamp - turnAt > 400)
+            sum = 0;
+        sum += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+        if (Math.abs(sum) < 40 || e.timeStamp - turnAt < 160)
+            return;
+        turnAt = e.timeStamp;
+        to(Math.round(goal) + Math.sign(sum));
+        sum = 0;
+    };
+    strip.addEventListener('wheel', notch, { passive: false });
     strip.addEventListener('wheel', (e) => {
         const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
         if (!d || n < 2)
@@ -136,6 +153,9 @@ export function wheel(strip, o) {
     wide.observe(strip);
     return {
         grab,
+        go(i) { const k = Math.round(goal); let d = mod(i - k, n); if (d > n / 2)
+            d -= n; if (d)
+            to(k + d); },
         fill(count, i) {
             cancelAnimationFrame(raf);
             raf = 0;

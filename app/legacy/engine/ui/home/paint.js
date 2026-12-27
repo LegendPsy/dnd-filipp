@@ -28,7 +28,7 @@ vec4 look(vec2 p){vec2 q=vec2(p.x-R.x*.5,HOR-p.y)/FOC;vec2 v=(p-BOX.xy)/BOX.zw;v
  // туман лежит на дальней воде и у леса, его гонит ветер
  float lay=exp(-pow((q.y+.012)/(q.y>0.?.060:.045),2.));if(lay>.01){float m=fb3(vec2(q.x*6.+W*.050,q.y*30.-W*.01))*.6+fb3(vec2(q.x*15.+W*.085,q.y*55.+4.))*.4;m=smoothstep(.36,.70,m)*lay*(1.-.9*near);c=mix(c,vec3(.17,.23,.32)*moonI+kc*.03+FC*.10*exp(-abs(p.x-cs.x)/40.),m*.62);}
  vec2 hz=(p-cs)/fh;c+=FC*.045*exp(-dot(hz,hz)*.05)+FC*.11*exp(-dot(hz,hz)*.42)+flame(p,cs,fh,flick)+sparks(p,cs,fh,FIRE);
- float dk=max(smoothstep(DUSK.x,DUSK.y,p.y),.82*smoothstep(DUSK.z,DUSK.w,p.x));c*=1.-.93*dk;
+ float dk=max(smoothstep(DUSK.x,DUSK.y,p.y),.66*smoothstep(DUSK.z,DUSK.w,p.x));c*=1.-.93*dk;
  c=1.-exp(-c*1.75);c=pow(max(c,0.),vec3(.86));c+=(h(p*Q+fract(t)*61.)-.5)/255.;return vec4(c*WAKE,1.);}`;
 export function paintOf(cv, art) {
     const gl = cv.getContext('webgl', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
@@ -118,7 +118,7 @@ export function paintOf(cv, art) {
             const ph = box[3], top = wide ? h * .05 : Math.max(66, h * .088), low = hor - ph * (wide ? .175 : .200), x = wide ? Math.min(box[0] + box[2] * .565, w - side - h * .17) : w * .60;
             const size = Math.min(low - top, wide ? 340 : w * .56);
             return { KP: [(x - w / 2) / foc, (hor - (top + low) / 2) / foc, size / .72 / foc, 0], MOON: [(w * (wide ? .13 : .135) - w / 2) / foc, (hor - h * (wide ? .13 : .135)) / foc, wide ? .036 : .034],
-                DUSK: wide ? [h * .92, h * 1.15, w - side - 90, w - side + 60] : [h * .62, h * .84, 1e5, 1e5 + 1] };
+                DUSK: wide ? [h * .92, h * 1.15, w - side - 90, w - side + 60] : [h * .80, h * 1.35, 1e5, 1e5 + 1] };
         },
         draw(args) {
             if (lost || !pic || !wet)
