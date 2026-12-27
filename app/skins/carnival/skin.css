@@ -113,6 +113,17 @@
   --nest-edge: rgb(169, 207, 212);
   --m-heart-low: rgba(6, 20, 26, .80);
   --hp-track: linear-gradient(180deg, rgb(20, 6, 16), rgb(48, 18, 36));
+  --die-mat: 1;
+  --art-roll: url('../../skins/carnival/img/bunting.webp');
+  --p-total: url('../../skins/carnival/img/ab-6.webp') 0 28% fill / 0 26px / 6px 28px 5px;
+  --c-total: rgb(122, 12, 48);
+  --c-total-crit: rgb(150, 84, 0);
+  --c-total-fumble: rgb(60, 14, 20);
+  --m-roll-light: radial-gradient(closest-side, rgba(255, 196, 104, .30), rgba(255, 170, 84, .10) 55%, transparent);
+  --die-lit: rgb(22, 132, 108);
+  --die-ink: rgb(255, 243, 212);
+  --die-rim: rgb(236, 184, 96);
+  --die-font: 700 64px 'Скин Карнавал число', Georgia, serif;
   --c-bg: rgb(22, 38, 50);
   --sheet-bg: url('../../skins/carnival/img/bg.webp') 50% 0 / cover no-repeat, rgb(9, 28, 33);
   --panel-fill: linear-gradient(180deg, rgba(24, 20, 38, .16), rgba(8, 30, 36, .52) 16%, rgba(6, 28, 33, .62) 45%, rgba(5, 25, 30, .34) 82%, rgba(5, 25, 30, .5));

@@ -142,6 +142,18 @@
   --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
   --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
   --slot-form: 2.5px; /* скругление ячейки */
+  /* окно броска: рисунок над столом, табличка под числом и краска числа */
+  --art-roll: none;
+  --p-total: none;
+  --c-total: rgb(var(--t-sand-96));
+  --c-total-crit: rgb(var(--t-gold-87b));
+  --c-total-fumble: rgb(var(--t-red-75));
+  /* кубики: рисунок камня (0 — аметист, 1 — стекло со светлячками), краска, цифры, металл рёбер, буквы граней */
+  --die-mat: 0;
+  --die-lit: rgb(128, 106, 172);
+  --die-ink: rgb(255, 232, 178);
+  --die-rim: rgb(245, 222, 171);
+  --die-font: 700 64px Georgia, serif;
   --mono-ink: .55;
   --demo-sign: '';
   --go-light: inset 0 1px 0 rgba(var(--l-green-97), .3); --go-gold-light: inset 0 1px 0 rgba(var(--l-white), .55); /* свет по кромке главной и золотой кнопки */

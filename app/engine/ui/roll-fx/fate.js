@@ -57,7 +57,8 @@ function one(S, d) {
   S.when(40, () => {
     if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 2, turn: -.24, dur: .34, dx: -3 });
     S.run((t) => { if (t > 900 || d.die.state === 'out') { S.tray?.skin?.(d.die, null); return false; } const q = Math.min(1, t / 60) * (1 - part(t, 480, 900)); S.tray?.skin?.(d.die, { a: [.3, .24, .24], b: [.55, .12, .08], p: 1, k: .55 * q, g: .5 * q }); return undefined; });
-    for (let i = 13; i--;) { const v = fan({ x: 0, y: 1 }, 2.2, 30, 170); S.shard(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(0, d.r) * .7, v.x, v.y, rnd(1.6, 4), ['#c9b4dc', '#6d5a86', ''], { vz: rnd(60, 240) }); }
+    const bits = S.tray?.crumb?.() || ['#c9b4dc', '#6d5a86', '']; // крошится то, из чего кубик
+    for (let i = 13; i--;) { const v = fan({ x: 0, y: 1 }, 2.2, 30, 170); S.shard(d.x + rnd(-d.r, d.r) * .7, d.y + rnd(0, d.r) * .7, v.x, v.y, rnd(1.6, 4), bits, { vz: rnd(60, 240) }); }
     for (let i = 8; i--;) S.puff('dust', d.x + rnd(-d.r, d.r), d.y + d.r * .8, rnd(-90, 90), rnd(-20, 40), 7, rnd(18, 28), rnd(.4, .7), { lo: true, a: .7 });
     crack(S, d.x, d.y + d.r * .5, { n: 5, len: d.r * 1.5, ms: 760, rgb: '226, 120, 108', w: 1.2 });
   });
