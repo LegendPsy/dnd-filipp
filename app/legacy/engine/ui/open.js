@@ -4,9 +4,8 @@ import { rules2014 } from '../../rules/2014/index.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
-import { putRoom, readLocal } from '../store/local.js';
-import { me } from '../store/account.js';
-import { dropHere, isGone, sendGone } from '../store/gone.js';
+import { putRoom, isKept, setKept } from '../store/local.js';
+import { makeCloud } from '../store/cloud.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
@@ -17,19 +16,18 @@ import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
-import { heroCloud, isSample } from './samples.js';
-import { heroLine, mainClass } from './hero-words.js';
-import { sureAsk } from './ask-box.js';
+import { shareLink } from './hero-link.js';
 import { saveWords } from './settings.js';
 import { refit, PIC_HEAVY } from './portrait.js';
-const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
+const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+const LINK_WORDS = 'Отправьте ссылку на него себе, в заметки или сообщения: по ней он вернётся, если телефон потеряется или браузер сотрёт свою память.';
 const saveOf = (s) => ({
     id: s.id,
-    account: () => !!me(localStorage),
+    link: () => s.link(location.origin + location.pathname),
     status: () => s.status(),
     flush: () => s.flush(),
+    kept: () => setKept(localStorage, s.id),
 });
-const ENTER_WORDS = 'Чтобы он не потерялся вместе с телефоном и открывался на других, войдите через Google в главном меню.';
 function askCard(root, s, words) {
     var _a;
     root.replaceChildren();
@@ -74,8 +72,8 @@ export function openMake(root, party) {
             catch (_a) { }
             const to = '?h=' + s.id + (party ? '&party=' + party : '');
             history.replaceState(null, '', to);
-            const card = askCard(root, s, me(localStorage) ? 'Герой записан в ваш аккаунт: он появится на всех ваших устройствах.' : 'Герой записан на этом устройстве. ' + ENTER_WORDS);
-            card.append(goldBtn('Открыть лист героя', () => {
+            const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
+            card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
                 s.flush().catch(() => { });
                 location.replace(to);
             }, 'ask-open'));
@@ -84,8 +82,6 @@ export function openMake(root, party) {
     });
 }
 export async function openSheet(root, id, party) {
-    if (isGone(localStorage, id))
-        return false;
     const rules = makeRules(rules2014());
     const live = makeLive();
     let sheet = null;
@@ -96,16 +92,14 @@ export async function openSheet(root, id, party) {
             show();
         else
             sheet.swap(s.journal);
-    }), { live, calm: () => learn.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (own) => { refused = own; } });
-    let refused = false;
+    }), { live, calm: () => learn.busy || !sheet || sheet.calm() });
     const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
     const s = await openHero(id, env);
     if (!s)
-        return refused;
+        return false;
+    if (s.from === 'server')
+        setKept(localStorage, id);
     await lighten(s);
-    const tellGone = () => { void sendGone(env); };
-    tellGone();
-    window.addEventListener('online', tellGone);
     bindPage(s, window);
     bindPage(live, window);
     if (document.visibilityState === 'hidden')
@@ -128,7 +122,7 @@ export async function openSheet(root, id, party) {
         var _a;
         if (!s || told)
             return;
-        const { phone, server, limit, own } = s.status();
+        const { phone, server, limit } = s.status();
         if (phone && server !== 'refused' && limit !== 'room')
             return;
         if (!env.calm()) {
@@ -136,30 +130,7 @@ export async function openSheet(root, id, party) {
             return;
         }
         told = true;
-        (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
-    }
-    function askBack() {
-        var _a;
-        if (!s)
-            return;
-        const at = root.querySelector('.hero-top, .ask-card');
-        if (!at || !env.calm()) {
-            setTimeout(askBack, 400);
-            return;
-        }
-        sureAsk((at), {
-            title: 'Вернуть героя?', sub: (_a = s.journal.hero.who) === null || _a === void 0 ? void 0 : _a.name, yes: 'Вернуть', no: 'В меню',
-            text: 'Его удалили на другом вашем устройстве. Вернуть можно и потом: 30 дней он лежит в меню, в «Удалённых».',
-            run: async () => { if (!(await s.back()))
-                setTimeout(askBack, 3000); },
-            stop: () => {
-                var _a;
-                const hero = (_a = readLocal(localStorage, id)) === null || _a === void 0 ? void 0 : _a.hero;
-                s.close();
-                dropHere(id, { kv: localStorage, tab: sessionStorage }, { line: heroLine(hero), cls: mainClass(hero) });
-                location.assign(location.pathname);
-            },
-        });
+        (_a = root.querySelector('.sheet')) === null || _a === void 0 ? void 0 : _a.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit) } } }));
     }
     function show(tab) {
         if (!s)
@@ -188,8 +159,8 @@ export async function openSheet(root, id, party) {
         const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
         const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
         card.append(play, look);
-        if (!me(localStorage) && s.from !== 'server' && !isSample(id, localStorage))
-            card.append(el('p', 'ask-s', 'Герой пока только на этом устройстве. ' + ENTER_WORDS));
+        if (!isKept(localStorage, id))
+            card.append(el('p', 'ask-s', 'Героя ещё не сохранили у себя. ' + LINK_WORDS), ...shareLink(saveOf(s)));
     }
     else
         show();

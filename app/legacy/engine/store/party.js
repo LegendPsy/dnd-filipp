@@ -144,7 +144,6 @@ export function makeParty(o = {}) {
             return r.ok ? { ok: true, left: r.data === true } : r;
         },
         drop: async (hero, seat) => only(hero) || call('app_party_drop', { p_hero: hero, p_seat: seat }),
-        recode: async (hero, was) => only(hero) || call('app_party_recode', { p_hero: hero, p_code: was }),
         pic: (hero, pic, mark) => rpc('app_party_pic', { p_hero: hero, p_pic: pic, p_mark: mark }),
         pics: (hero, want) => rpc('app_party_pics', { p_hero: hero, p_want: want }),
         change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),

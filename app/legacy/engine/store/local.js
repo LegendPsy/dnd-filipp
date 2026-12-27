@@ -6,13 +6,7 @@ export const KEY = {
     list: 'app-heroes',
     grow: (id) => 'app-grow:' + id,
     use: (id) => 'app-use:' + id,
-    gone: 'app-gone',
-    mine: 'app-mine',
-    goneHero: (id) => 'app-gone-hero:' + id,
-};
-export const MODE_KEY = {
-    play: (id) => 'app-play:' + id,
-    tab: (id) => 'app-mode:' + id,
+    kept: (id) => 'app-kept:' + id,
 };
 function parse(s) {
     if (s == null)
@@ -85,35 +79,10 @@ export function putRoom(kv, k, v, id = '') {
         if (trySet(kv, k, v))
             return true;
     }
-    for (const x of goneIds(kv)) {
-        if (k === KEY.goneHero(x) || safeGet(kv, KEY.goneHero(x)) == null)
-            continue;
-        kv.removeItem(KEY.goneHero(x));
-        if (trySet(kv, k, v))
-            return true;
-    }
     return false;
 }
-function goneIds(kv) {
-    try {
-        const v = JSON.parse(safeGet(kv, KEY.gone) || '[]');
-        return Array.isArray(v) ? v.map((x) => x === null || x === void 0 ? void 0 : x.id).filter(Boolean).reverse() : [];
-    }
-    catch (_a) {
-        return [];
-    }
-}
-export function mineList(kv) {
-    try {
-        const v = JSON.parse(safeGet(kv, KEY.mine) || 'null');
-        if (Array.isArray(v === null || v === void 0 ? void 0 : v.heroes))
-            return { heroes: v.heroes, other: Array.isArray(v.other) ? v.other : [] };
-    }
-    catch (_a) { }
-    return { heroes: [], other: [] };
-}
-export const isOwn = (kv, id, rec) => !!rec && !mineList(kv).other.includes(id) && (rec.own || rec.past.length > 0 || !rec.rev || safeGet(kv, MODE_KEY.play(id)) != null);
-export const newerBox = (box) => (box ? { box: { ...box, led: [] }, ...(box.num ? { num: box.num, nums: ([]) } : {}) } : {});
+export const isKept = (kv, id) => safeGet(kv, KEY.kept(id)) != null;
+export const setKept = (kv, id) => void trySet(kv, KEY.kept(id), '1');
 export function readLocal(kv, id) {
     const main = parse(safeGet(kv, KEY.hero(id)));
     const rec = main || parse(safeGet(kv, KEY.prev(id)));
@@ -125,8 +94,6 @@ export function readLocal(kv, id) {
         rev: Number.isInteger(rec.rev) ? rec.rev : 0,
         dirty: main ? !!rec.dirty : true,
         at: Number(rec.at) || 0,
-        ...(rec.own ? { own: true } : {}),
-        ...(rec.back ? { back: true } : {}),
         ...(Number.isInteger(rec.steps) ? { steps: rec.steps } : {}),
         ...(rec.box && Array.isArray(rec.box.wait) && Array.isArray(rec.box.led) ? { box: rec.box } : {}),
         ...(Number.isInteger(rec.num) ? { num: rec.num } : {}),
@@ -166,7 +133,7 @@ export function listLocal(kv) {
     }
 }
 export function removeLocal(kv, id) {
-    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id)]) {
+    for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.kept(id)]) {
         try {
             kv.removeItem(k);
         }
