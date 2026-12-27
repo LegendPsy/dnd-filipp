@@ -95,7 +95,7 @@ test('удары этих заклинаний рисуются своей фо�
 test('сцена знает, кого позвали, а отданные хиты — дело заклинания, не рана', () => {
   const h = mag('summon-shadowspawn')(), cmd = cast('summon-shadowspawn', gm('shadow-spirit-fear')), after = /** @type {any} */ (apply(h, cmd, rules, {})).hero;
   const face = (/** @type {any} */ hero) => /** @type {any} */ ({ hero, sheet: derive(hero, rules), tab: 'fight' });
-  assert.equal(deedOf(face(h), face(after), cmd)?.opts?.creature, 'shadow-spirit-fear');
+  assert.deepEqual(deedOf(face(h), face(after), cmd)?.opts?.creature, ['shadow-spirit-fear']);
   assert.equal(bleeds(cast('life-transference'), rules), true);
   assert.equal(bleeds(cast('slow'), rules), false);
 });

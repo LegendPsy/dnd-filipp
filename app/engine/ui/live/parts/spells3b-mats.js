@@ -209,10 +209,10 @@ export const MATS = {
   },
   // кружка-слуга неторопливо ходит туда-сюда и моргает
   'tiny-servant': {
-    gl: `vec3 c=mix(vec3(.2,.11,.06),vec3(.36,.22,.12),fb(vec2(u.x*2.,u.y*9.)));c=mix(c,c*.55,smoothstep(.02,.0,abs(u.y-.17)));float P=t*.032,X=w*(.5+.34*sin(P)),S=clamp(cos(P)*3.,-1.,1.),st=t*.55,bob=.018*abs(sin(st));
+    gl: `vec3 c=mix(vec3(.2,.11,.06),vec3(.36,.22,.12),fb(vec2(u.x*2.,u.y*9.)));c=mix(c,c*.55,smoothstep(.02,.0,abs(u.y-.17)));float P=t*.024,X=w*(.5+.34*sin(P)),S=clamp(cos(P)*2.2,-1.,1.),st=t*.42,bob=.018*abs(sin(st));
       vec2 p=vec2((u.x-X),u.y-.2-bob);for(int j=0;j<2;j++){float s=float(j)*2.-1.;vec2 q=p-vec2(s*.08+.05*sin(st+s*1.57),-.02+bob);c=mix(c,vec3(.12,.07,.05),smoothstep(.05,.035,length(q*vec2(.7,1.3))));}
-      vec2 b=p-vec2(0.,.33);float d=max(abs(b.x)-.2,abs(b.y)-.25),hn=abs(length(b-vec2(-S*.22,-.01))-.1)-.028;c=mix(c,vec3(.1,.06,.04),smoothstep(.03,.01,min(d,hn)));c=mix(c,vec3(.6,.4,.2),smoothstep(.01,-.01,hn));c=mix(c,mix(vec3(.5,.31,.14),vec3(.88,.62,.34),smoothstep(-.2,.12,b.x*-1.)),smoothstep(.035,-.035,d));c=mix(c,vec3(.55,.6,.68),step(d,0.)*(smoothstep(.03,.02,abs(b.y+.17))+smoothstep(.03,.02,abs(b.y-.15))));c=mix(c,vec3(.96,.93,.84),smoothstep(.02,.0,length((b-vec2(0.,.27))*vec2(.55,1.4))-.1));
-      float k=smoothstep(-1.2,-.2,sin(t*.3));for(int j=0;j<2;j++){float s=float(j)*2.-1.;vec2 e=b-vec2(s*.075+S*.02,.0);c=mix(c,vec3(.9,.87,.8),smoothstep(.025,-.025,length(e*vec2(1.,.85/max(k,.15)))-.055));c=mix(c,vec3(.08,.05,.08),smoothstep(.03,-.02,length(e-vec2(S*.02,0.))-.024)*k);}
+      vec2 b=p-vec2(0.,.33);float d=max(abs(b.x)-.2,abs(b.y)-.25),hn=abs(length(b-vec2(-S*.22,-.01))-.1)-.028;c=mix(c,vec3(.1,.06,.04),smoothstep(.03,.01,min(d,hn)));c=mix(c,vec3(.6,.4,.2),smoothstep(.02,-.02,hn));c=mix(c,mix(vec3(.5,.31,.14),vec3(.88,.62,.34),smoothstep(-.2,.12,b.x*-1.)),smoothstep(.035,-.035,d));c=mix(c,vec3(.55,.6,.68),smoothstep(.02,-.03,d)*(smoothstep(.05,.0,abs(b.y+.17))+smoothstep(.05,.0,abs(b.y-.15))));c=mix(c,vec3(.96,.93,.84),smoothstep(.04,-.02,length((b-vec2(0.,.27))*vec2(.55,1.4))-.1));
+      float k=smoothstep(-1.2,-.2,sin(t*.22));for(int j=0;j<2;j++){float s=float(j)*2.-1.;vec2 e=b-vec2(s*.075+S*.02,.0);c=mix(c,vec3(.9,.87,.8),smoothstep(.025,-.025,length(e*vec2(1.,.85/max(k,.15)))-.055));c=mix(c,vec3(.08,.05,.08),smoothstep(.03,-.02,length(e-vec2(S*.02,0.))-.024)*k);}
       return c;`,
     veil: .48, grain: { c: 7, f: 'shard', vx: 50, vy: 0, g: 420 },
   },
