@@ -30,7 +30,7 @@ export const MATS = {
   },
   // ветер: длинные слои воздуха идут вбок, один быстрее другого
   'control-winds': {
-    gl: `vec3 c=mix(vec3(.1,.17,.24),vec3(.24,.36,.46),u.y);float s=0.;for(int i=0;i<4;i++){float q=float(i),y=.16+.23*q+.07*sin(u.x*1.7-t*(.4+.1*q)+q*2.),d=abs(u.y-y),v=n(vec2(u.x*1.1-t*(.5+.14*q),q*9.));s+=smoothstep(.075,.0,d)*smoothstep(.32,.8,v);}
+    gl: `vec3 c=mix(vec3(.1,.17,.24),vec3(.24,.36,.46),u.y);float s=0.;for(int i=0;i<4;i++){float q=float(i),y=.16+.23*q+.07*sin(u.x*1.7-t*(.4+.1*q)+q*2.),d=abs(u.y-y),v=n(vec2(u.x*1.1-t*(.4+.12*q),q*9.));s+=smoothstep(.1,.0,d)*smoothstep(.32,.8,v);}
       return c+s*vec3(.42,.52,.58)+.1*fb(vec2(u.x*2.-t*.5,u.y*4.));`,
     veil: .48, grain: { c: 9, f: 'dash', vx: 260, vy: -20, g: 0 },
   },
@@ -43,7 +43,7 @@ export const MATS = {
   },
   // жила: по чёрному ходят красные глотки, от края к середине
   enervation: {
-    gl: `vec3 c=mix(vec3(.04,.02,.06),vec3(.14,.08,.17),fb(u*2.+vec2(0.,t*.03)));for(int i=0;i<3;i++){float q=float(i),y=.22+.28*q+.09*sin(u.x*2.1+q*2.4+t*.1),k=fract(u.x*.42+q*.37+t*.075),f=exp(-pow((k-.5)*9.,2.)),d=abs(u.y-y),R=.035+.05*f;
+    gl: `vec3 c=mix(vec3(.04,.02,.06),vec3(.14,.08,.17),fb(u*2.+vec2(0.,t*.03)));for(int i=0;i<3;i++){float q=float(i),y=.22+.28*q+.09*sin(u.x*2.1+q*2.4+t*.1),k=fract(u.x*.42+q*.37+t*.06),f=exp(-pow((k-.5)*9.,2.)),d=abs(u.y-y),R=.035+.05*f;
       c=mix(c,vec3(.02,.01,.03),smoothstep(R+.05,R,d));c=mix(c,mix(vec3(.26,.14,.34),vec3(.86,.14,.2),f),smoothstep(R,R-.03,d));c+=smoothstep(.02,.0,abs(d-R*.3))*step(u.y,y+R)*vec3(.16,.1,.14);c+=f*exp(-d*13.)*vec3(.34,.03,.06);}
       return c;`,
     veil: .46, grain: { c: 9, f: 'ember', vx: -60, vy: 0, g: 60 },
@@ -56,14 +56,14 @@ export const MATS = {
   },
   // хитин и мельтешение: спинки ползут, каждая в свою сторону
   'insect-plague': {
-    gl: `vec3 c=mix(vec3(.09,.1,.03),vec3(.24,.26,.09),fb(u*3.));for(int i=0;i<3;i++){float q=float(i);vec2 g=u*(4.+q*1.3)+vec2(t*(.1+.05*q)*(mod(q,2.)*2.-1.),t*.06*q+q*3.),k=floor(g),p=fract(g)-.5;float a=h(k+q)*6.28+.5*sin(t*.5+h(k)*9.);p+=.18*vec2(h(k+5.)-.5,h(k+9.)-.5);p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float d=length(p*vec2(1.,2.1));
-      float e=smoothstep(.34,.28,d);c=mix(c,vec3(.05,.06,.02),smoothstep(.42,.3,d)*.7);c=mix(c,mix(vec3(.3,.34,.1),vec3(.66,.7,.26),smoothstep(.16,-.1,p.y+.05))*(1.-.55*smoothstep(.03,.0,abs(p.y))),e);}
+    gl: `vec3 c=mix(vec3(.09,.1,.03),vec3(.24,.26,.09),fb(u*3.));for(int i=0;i<3;i++){float q=float(i);vec2 g=u*(4.+q*1.3)+vec2(t*(.055+.03*q)*(mod(q,2.)*2.-1.),t*.03*q+q*3.),k=floor(g),p=fract(g)-.5;float a=h(k+q)*6.28+.5*sin(t*.32+h(k)*9.);p+=.18*vec2(h(k+5.)-.5,h(k+9.)-.5);p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float d=length(p*vec2(1.,2.1));
+      float e=smoothstep(.34,.28,d);c=mix(c,vec3(.05,.06,.02),smoothstep(.42,.3,d)*.7);c=mix(c,mix(vec3(.3,.34,.1),vec3(.56,.6,.22),smoothstep(.16,-.1,p.y+.05))*(1.-.55*smoothstep(.03,.0,abs(p.y))),e);}
       return c;`,
     veil: .53, grain: { c: 7, f: 'dash', vx: 120, vy: -60, g: 60 },
   },
   // мячи: дуги золотых следов одна в одной, ни одной сбитой
   'skill-empowerment': {
-    gl: `vec3 c=mix(vec3(.2,.1,.06),vec3(.42,.25,.1),fb(u*1.6));for(int i=0;i<5;i++){float q=float(i),s=fract(t*.075+q*.2),x=w*(.12+.76*abs(s*2.-1.)),z=fract(s*2.),y=.14+3.*z*(1.-z)*.92;vec2 p=u-vec2(x,y);float d=length(p);vec3 K=q<.5?vec3(1.,.5,.36):q<1.5?vec3(.4,.72,1.):q<2.5?vec3(.42,.88,.5):q<3.5?vec3(.8,.5,1.):vec3(1.,.72,.3);c=mix(c,K*(1.-.9*d*3.),smoothstep(.11,.09,d));c+=exp(-d*9.)*K*.16;}
+    gl: `vec3 c=mix(vec3(.2,.1,.06),vec3(.42,.25,.1),fb(u*1.6));for(int i=0;i<5;i++){float q=float(i),s=fract(t*.018+q*.2),x=w*(.12+.76*abs(s*2.-1.)),z=fract(s*2.),y=.14+3.*z*(1.-z)*.92;vec2 p=u-vec2(x,y);float d=length(p);vec3 K=q<.5?vec3(1.,.5,.36):q<1.5?vec3(.4,.72,1.):q<2.5?vec3(.42,.88,.5):q<3.5?vec3(.8,.5,1.):vec3(1.,.72,.3);c=mix(c,K*(1.-.9*d*3.),smoothstep(.17,.03,d));c+=exp(-d*9.)*K*.16;}
       float X=(u.x/w-.5)/.38,A=.14+2.76*.25*(1.-X*X);c+=smoothstep(.03,.0,abs(u.y-A))*step(abs(X),1.)*vec3(.3,.22,.09);return c;`,
     veil: .49, grain: { c: 9, f: 'puff', vx: 30, vy: -90, g: 380 },
   },
@@ -116,7 +116,7 @@ export const MATS = {
   },
   // радужка оглядывается: влево, вправо, зрачок дышит
   'mislead-senses': {
-    gl: `vec2 o=vec2(w*.62+.24*sin(t*.33),.5+.05*sin(t*.5)),p=u-o;float d=length(p),a=atan(p.y,p.x),r=.15+.02*sin(t*.6);vec3 c=mix(vec3(.13,.08,.24),vec3(.25,.17,.42),fb(u*2.));float I=smoothstep(.44,.41,d);vec3 K=mix(vec3(.72,.52,1.),vec3(.3,.16,.62),smoothstep(r,.42,d))*(.72+.42*n(vec2(a*7.,d*4.)));c=mix(c,K,I);c=mix(c,vec3(.03,.02,.08),smoothstep(r+.02,r-.02,d));c*=1.-.5*smoothstep(.04,.0,abs(d-.43));vec2 l=p-vec2(-.1,.13);c+=smoothstep(.06,.03,length(l))*vec3(.7,.7,.8);return c;`,
+    gl: `vec2 o=vec2(w*.62+.24*sin(t*.2),.5+.05*sin(t*.3)),p=u-o;float d=length(p),a=atan(p.y,p.x),r=.15+.02*sin(t*.6);vec3 c=mix(vec3(.13,.08,.24),vec3(.25,.17,.42),fb(u*2.));float I=smoothstep(.44,.41,d);vec3 K=mix(vec3(.72,.52,1.),vec3(.3,.16,.62),smoothstep(r,.42,d))*(.72+.42*n(vec2(a*7.,d*4.)));c=mix(c,K,I);c=mix(c,vec3(.03,.02,.08),smoothstep(r+.03,r-.03,d));c*=1.-.5*smoothstep(.04,.0,abs(d-.43));vec2 l=p-vec2(-.1,.13);c+=smoothstep(.08,.02,length(l))*vec3(.7,.7,.8);return c;`,
     veil: .52, grain: { c: 9, f: 'ember', vx: 60, vy: -20, g: 60 },
   },
   // камешки листа висят и покачиваются, каждый сам
@@ -157,7 +157,7 @@ export const MATS = {
   // листва, а в ней двое глаз: смотрят, моргают
   awaken: {
     gl: `vec3 c=vec3(.05,.13,.06);for(int i=0;i<3;i++){float q=float(i);vec2 g=u*vec2(3.4+q*.7,4.4+q*.8)+vec2(q*2.7+.05*sin(t*.4+q),q*1.9),k=floor(g),p=fract(g)-.5;float a=h(k+q)*6.28+.12*sin(t*.5+h(k)*8.);p=mat2(cos(a),-sin(a),sin(a),cos(a))*p;float l=abs(p.y)-.24*(1.-4.*p.x*p.x);c=mix(c,vec3(.03,.08,.04),smoothstep(.06,.0,l)*.7);c=mix(c,mix(vec3(.16,.36,.13),vec3(.46,.7,.27),h(k+4.))*(1.-.4*smoothstep(.03,.0,abs(p.y)))*(.7+.15*q),smoothstep(.0,-.03,l));}
-      float o=1.-.94*smoothstep(.94,1.,sin(t*.42));for(int i=0;i<2;i++){float m=float(i)*2.-1.;vec2 p=(u-vec2(w*.68+m*.17,.55))*vec2(1.,1./o);float d=length(p*vec2(1.15,.9));c=mix(c,vec3(.04,.08,.04),smoothstep(.15,.13,d));c=mix(c,vec3(.93,.92,.78),smoothstep(.125,.11,d));vec2 e=p-vec2(.04*sin(t*.3),0.);c=mix(c,vec3(.09,.07,.12),smoothstep(.06,.05,length(e)));}return c;`,
+      for(int i=0;i<2;i++){float m=float(i)*2.-1.;vec2 p=(u-vec2(w*.68+m*.17,.55));float d=length(p*vec2(1.15,.9));c=mix(c,vec3(.04,.08,.04),smoothstep(.15,.13,d));c=mix(c,vec3(.93,.92,.78),smoothstep(.125,.11,d));vec2 e=p-vec2(.035*sin(t*.22),0.);c=mix(c,vec3(.09,.07,.12),smoothstep(.07,.04,length(e)));}return c;`,
     veil: .52, grain: { c: 9, f: 'dash', vx: 90, vy: 20, g: 160 },
   },
   // тень на гончарном круге: вертится, а с одного бока уже золото
