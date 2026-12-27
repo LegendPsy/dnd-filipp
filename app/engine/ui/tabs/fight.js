@@ -359,7 +359,7 @@ function pickSheet(ctx, k, note, want, fav = false) {
     const now = ctx.ui.shown?.[k];
     if (list && add && now !== undefined && list.length > now) {
       // на этом телефоне столько не видно: шаг назад, плитка ждёт места
-      ctx.play({ t: 'undo' });
+      if (r.step) ctx.play({ t: 'undo' });
       ctx.redraw();
       pickSheet(ctx, k, `На «Бое» здесь видно только ${now}. Нажмите на плитку в поле, и «${add.n}» встанет на её место.`, add.key);
       return;

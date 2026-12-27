@@ -6,6 +6,10 @@
 // поэтому отмена переживает перезагрузку. Журнал бросков героя (hero.log) при отмене не откатывается:
 // что выпало, то выпало (кубик честный).
 //
+// Бросок, после которого на листе всё как было (навык, инициатива, урон заклинания), шагом не бывает: «↶» возвращает
+// последнее, что изменило героя, а не молча глотает нажатия на прошлые броски (ЛМ-4). Был ли шаг, говорит step в ответе
+// play: кто отменяет свою же команду, сначала смотрит на него, иначе отменит чужое.
+//
 // Перекладывания с партией (казна, запасы) шагами не бывают и «↶» не отменяются: монеты уже у всех. num говорит, сколько
 // их учтено в герое, nums — сколько было учтено в каждом прошлом; догоняет вернувшегося героя engine/store/post.js.
 
@@ -33,6 +37,16 @@ function bare(hero) {
   return rest;
 }
 
+/** Одно и то же содержимое; нет поля и поле без значения — одно и то же. @param {any} a @param {any} b @returns {boolean} */
+function same(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  for (const k in a) if (!same(a[k], b[k])) return false;
+  for (const k in b) if (b[k] !== undefined && a[k] === undefined) return false;
+  return true;
+}
+
 /** Номера для каждого из past; у шагов до первого перекладывания их нет — ноль. @param {Journal} j @returns {number[]} */
 export const numsOf = (j) => [...Array(j.past.length).fill(0), ...(j.nums || [])].slice(-j.past.length || Infinity);
 
@@ -41,20 +55,24 @@ export const numsOf = (j) => [...Array(j.past.length).fill(0), ...(j.nums || [])
  * env.join — продолжение того же шага (экран сам решает, что нажатие не новое): прошлый герой не пишется.
  * @param {Journal} j @param {any} cmd @param {any} rules
  * @param {{src?: import('./dice.js').Source32, join?: boolean, now?: number}} [env]
- * @returns {{journal: Journal, events: any[], out: Record<string, any>, no?: any}}
+ * @returns {{journal: Journal, events: any[], out: Record<string, any>, step?: boolean, no?: any}} step — в журнале появился шаг
  */
 export function play(j, cmd, rules, env = {}) {
   if (cmd?.t === 'undo') {
     if (!j.past.length) return { journal: j, events: [], out: {}, no: { code: 'empty', n: 'Отменять нечего' } };
-    const prev = j.past[j.past.length - 1];
-    const hero = { ...structuredClone(prev), ...(j.hero.log ? { log: j.hero.log } : {}) };
+    // записи, сделанные до этого правила, хранят и пустые шаги: они проходятся одним нажатием
+    const now = bare(j.hero);
+    let at = j.past.length - 1;
+    while (at > 0 && same(j.past[at], now)) at--;
+    const hero = { ...structuredClone(j.past[at]), ...(j.hero.log ? { log: j.hero.log } : {}) };
     const n = numsOf(j);
-    return { journal: { hero, past: j.past.slice(0, -1), ...(j.num ? { num: n[n.length - 1], nums: n.slice(0, -1) } : {}) }, events: [{ t: 'undo' }], out: {} };
+    return { journal: { hero, past: j.past.slice(0, at), ...(j.num ? { num: n[at], nums: n.slice(0, at) } : {}) }, events: [{ t: 'undo' }], out: {} };
   }
   const r = apply(j.hero, cmd, rules, env);
   if (r.no) return { journal: j, events: [], out: r.out, no: r.no };
-  const joined = env.join && j.past.length;
-  const past = joined ? j.past : [...j.past, bare(j.hero)].slice(-UNDO_MAX);
-  const nums = j.num ? { num: j.num, nums: joined ? numsOf(j) : [...numsOf(j), j.num].slice(-UNDO_MAX) } : {};
-  return { journal: { hero: r.hero, past, ...nums }, events: r.events, out: r.out };
+  const was = bare(j.hero);
+  const step = !(env.join && j.past.length) && !same(was, bare(r.hero));
+  const past = step ? [...j.past, was].slice(-UNDO_MAX) : j.past;
+  const nums = j.num ? { num: j.num, nums: step ? [...numsOf(j), j.num].slice(-UNDO_MAX) : numsOf(j) } : {};
+  return { journal: { hero: r.hero, past, ...nums }, events: r.events, out: r.out, step };
 }

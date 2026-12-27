@@ -1107,6 +1107,8 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 .ray-sum .is-miss b { font: 500 16px/1.6 var(--f-win-text, var(--f-text)); opacity: .8; }
 /* и карточка под стеклом молчит: слова гаснут вместе с тем, как опускается стекло */
 .sheet.is-rolling > .drawer-layer .drawer > * { opacity: 0; visibility: hidden; transition: opacity .1s ease, visibility 0s .1s; }
+/* плашка итога в левой шторке: на компьютере шторка открыта и во время броска, и число стояло в ней раньше кубика */
+.sheet.is-rolling .side-float { visibility: hidden; }
 .r2-dock .ft-flow { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; }
 .r2-dock .ft-flow > * { margin: 0; }
 .r2-dock .ft-flow > :first-child { margin-top: 6px; }

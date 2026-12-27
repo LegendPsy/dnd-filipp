@@ -21,7 +21,7 @@ import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
-import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, moveAnchor, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
@@ -149,6 +149,24 @@ export function createDrawer(host) {
   /** Страницу открыло нажатие в этой карточке, и с героем оно ничего не сделало: это шаг вглубь, а не итог дела. */
   const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === owner?.hero && Date.now() - tapped.at < STEP_MS;
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+  // повернули телефон или сузили окно: карточка встаёт у своей плитки на новом месте (ЛМ-1). Лист под ней раскладывается
+  // заново не сразу, поэтому место проверяется ещё раз, когда он улёгся. Клавиатура меняет только высоту: карточку, в которой
+  // пишут, она не переставляет
+  let wideWas = innerWidth;
+  const again = () => {
+    if (!open) return;
+    moveAnchor(layer, card);
+    for (const p of pages) if (p.place) p.place = { full: p.place.full, side: '', top: NaN };
+    layout();
+  };
+  addEventListener('resize', () => {
+    const same = wideWas === innerWidth;
+    wideWas = innerWidth;
+    if (!open || !layer.isConnected) return;
+    if (same && layer.contains(document.activeElement) && document.activeElement?.matches('input, textarea')) { layout(); return; }
+    again();
+    for (const ms of [60, 320]) setTimeout(again, ms);
+  });
   // край экрана занял урок (learn/run.js): карточка встаёт рядом с его полосой
   layer.addEventListener('place', () => layout());
 

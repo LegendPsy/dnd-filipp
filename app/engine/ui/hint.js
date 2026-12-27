@@ -122,6 +122,7 @@ export function showHint(host, at, d) {
   tail.setAttribute('aria-hidden', 'true');
   node.append(tail);
   host.append(node);
+  node.addEventListener('away', closeHint); // «назад» телефона (win-back.js)
 
   // где встать: над строкой слова, если там есть место, иначе под ней; по ширине — у слова, но в пределах экрана
   const H = host.getBoundingClientRect();
@@ -156,7 +157,7 @@ export function showHint(host, at, d) {
     if (Math.abs(q.top - was.top) > 2 || Math.abs(q.left - was.left) > 2) closeHint();
   };
   /** @param {KeyboardEvent} e */
-  const onKey = (e) => { if (e.key === 'Escape') closeHint(); };
+  const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); closeHint(); } }; // один Esc закрывает одно: окно под подсказкой остаётся
   const doc = host.ownerDocument;
   doc.addEventListener('pointerdown', onDown, true);
   doc.addEventListener('scroll', onScroll, true);

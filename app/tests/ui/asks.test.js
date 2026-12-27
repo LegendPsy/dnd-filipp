@@ -2,6 +2,7 @@
 //  — «Нужен компонент»: вся сумка не вываливается; подходящего нет — купить, положить или мастер разрешил;
 //    чужая вещь — только через свёрнутую строку и кнопку с её именем (что тратится, проверяет tests/core/apply.test.js);
 //  — «Сколько потратить?» из сотни: число набирают шагами;
+//  — просто число («Сколько костей хитов у существа?», НС-1): слов о трате и о хитах героя нет;
 //  — больше двенадцати слов (Знание веков: навыки): список с поиском, а не стена кнопок.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -87,6 +88,27 @@ test('«Сколько потратить?» из ста: шаги вместо 
   assert.equal(Number.parseInt(await n(), 10), was + 11);
   await page.locator('.hands .go-soft', { hasText: 'Отдать весь запас' }).click();
   assert.match(await page.locator('.drawer .use-btn:visible').innerText(), /Вылечить на 100/);
+  assert.deepEqual(errors, []);
+  await done();
+});
+
+test('просто число: «Лекарь» спрашивает, сколько костей хитов у раненого, и не говорит о трате и о хитах героя', async () => {
+  const h = hero('fighter', 4, null, { items: [['healers-kit']] });
+  h.build.gain = [{ kind: 'feat', id: 'healer', picks: {} }];
+  h.state.hp.cur = 5;
+  const { page, errors, done } = await open('tab=fight', h);
+  await openRight(page);
+  await page.locator('.mg2 .ft-card', { hasText: 'Лекарь: подлечить' }).first().click();
+  await page.locator('.drawer.is-in .use-btn').first().click();
+  for (let i = 0; i < 6 && !await page.locator('.nq-n').count(); i++) {
+    await page.waitForTimeout(400);
+    if (!await page.locator('.nq-n').count()) await page.locator('.app-notice.is-on .go:not(.ask-no)').first().click();
+  }
+  const card = page.locator('.app-notice-card');
+  assert.match(await card.innerText(), /Сколько всего костей хитов/);
+  assert.doesNotMatch(await card.innerText(), /не хватает|Всё:|Потратить/);
+  assert.equal(await page.locator('.nq-n').innerText(), '1', 'счёт с наименьшего, а не с недостающих хитов героя');
+  assert.equal(await page.locator('.cq-main').innerText(), 'Дальше');
   assert.deepEqual(errors, []);
   await done();
 });

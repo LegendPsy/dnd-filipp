@@ -15,6 +15,7 @@ import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { savedLook, wearLook } from './skin.js';
+import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
@@ -81,11 +82,12 @@ export function openMake(root, party) {
         localStorage.removeItem(DRAFT_KEY);
       } catch {}
       const to = '?h=' + s.id + (party ? '&party=' + party : '');
-      history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
+      history.replaceState(history.state, '', to); // страницу перезагрузят — откроется уже герой
       const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
       card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
         s.flush().catch(() => {});
-        location.replace(to);
+        // записи окон создания остались бы под листом, и «назад» с него открывал бы пустое создание
+        toBase().then(() => location.replace(to));
       }, 'ask-open'));
       return '';
     },
@@ -148,7 +150,7 @@ export async function openSheet(root, id, party) {
     const { hero, num } = s.journal;
     // приглашение спрашивает один раз: перезагрузка страницы его не повторит
     const invite = party || undefined;
-    if (party) history.replaceState(null, '', '?h=' + s.id);
+    if (party) history.replaceState(history.state, '', '?h=' + s.id);
     // в просмотре войти нельзя: приглашение ждёт, пока выберут «Играю на сессии»
     if (s.mode === 'play' || s.readonly) party = null;
     sheet = mountSheet(root, {

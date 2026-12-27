@@ -205,7 +205,7 @@ function pay(c, list, o) {
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида; Увядание и цветение: от круга)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, { slot: o.slot ?? 0 });
       n = o.opts.n ?? (typeof p.max === 'string' && max === (p.min ?? 1) ? max : undefined);
-      if (!Number.isInteger(n)) c.no('need', p.gain ? 'Какого круга заклинание?' : 'Сколько потратить?', { need: { field: 'n', n: p.gain ? 'Круг заклинания' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
+      if (!Number.isInteger(n)) c.no('need', p.gain ? 'Какого круга заклинание?' : 'Сколько потратить?', { need: { field: 'n', n: p.gain ? 'Круг заклинания' : 'Сколько потратить', ...(p.gain ? {} : { pay: true }), from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
       if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${p.gain ? 'Круг' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
       // по 5 за каждую болезнь или яд («Наложение рук»)
       if (p.step && n % p.step) c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
@@ -3469,7 +3469,7 @@ export function use(c, cmd, redo = false) {
   const pool = view?.from ? (st.act || []).find((/** @type {any} */ a) => a.id === view.from) : null;
   if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
     const left = pool.opts?.n ?? 0;
-    if (!Number.isInteger(opts.n)) c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', from: range(1, left) } });
+    if (!Number.isInteger(opts.n)) c.no('need', 'Сколько костей щита потратить?', { need: { field: 'n', n: 'Сколько костей', pay: true, from: range(1, left) } });
     if (opts.n < 1 || opts.n > left) c.no('bad', `В щите осталось костей: ${left}`);
   }
 

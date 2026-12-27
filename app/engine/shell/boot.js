@@ -9,6 +9,7 @@ import { applyWaitingUpdate, registerWorker } from './update.js';
 import { watchFresh } from './fresh.js';
 import { readRoute } from './route.js';
 import { keepFullHeight } from './viewport.js';
+import { mountWinBack } from '../ui/win-back.js';
 
 async function start() {
   const root = document.getElementById('app');
@@ -17,6 +18,7 @@ async function start() {
   if (await applyWaitingUpdate()) return; // страница сейчас перезагрузится
   // iOS на экране «Домой»: после клавиатуры страница остаётся ниже экрана — возвращаем полную высоту
   keepFullHeight(root);
+  mountWinBack(); // «назад» телефона закрывает окно, а не лист
 
   const route = readRoute(location);
   /** Приглашение в партию едет дальше вместе с героем. */
