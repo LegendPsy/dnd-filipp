@@ -100,21 +100,7 @@ function paintEl(ctx, el, alpha, skip, top = false) {
   if (!hidden) paintBox(ctx, cs, r, a);
   if (!hidden && el instanceof HTMLCanvasElement && el.width && el.height) paintCanvas(ctx, el, cs, r, a);
   if (!hidden && el instanceof HTMLImageElement) paintPhoto(ctx, el, cs, r, a);
-  // лицо героя лежит под рамкой портрета, рамка под кнопками
-  const face = el.classList.contains('ch-pic') ? /** @type {HTMLElement | null} */ (el.querySelector(':scope > .ch-face')) : null;
-  if (face) paintEl(ctx, face, a, skip);
-  if (el.classList.contains('ch-pic')) {
-    const f = getComputedStyle(el, '::before');
-    const pic = f.content !== 'none' && /^url/.test(f.borderImageSource) && picOf(urlOf(f.borderImageSource));
-    if (pic) {
-      ctx.save();
-      ctx.globalAlpha = a;
-      stretch(ctx, pic, f, r);
-      ctx.restore();
-    }
-  }
   for (const n of el.childNodes) {
-    if (n === face && face) continue;
     if (n.nodeType === Node.TEXT_NODE) {
       if (!hidden) paintText(ctx, /** @type {Text} */ (n), cs, a);
     } else if (n instanceof HTMLElement) paintEl(ctx, n, a, skip);

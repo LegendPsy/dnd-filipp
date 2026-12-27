@@ -275,6 +275,7 @@
   --panel-glow: linear-gradient(transparent, transparent);
   --half-hi: rgb(128, 48, 82);
   --mono-ink: .8;
+  --pic-low: .2em;
   --p-pic: url('../../skins/carnival/img/pic.webp') 0 fill / 0 / 5px 7px;
   --p-line: url('../../skins/carnival/img/line.webp') 0 0 0 120 fill / 0 0 0 40px / 10px 0 8px;
   --m-line-gold: none;

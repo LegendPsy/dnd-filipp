@@ -208,9 +208,10 @@
 .skin-on .hero-top .hp-seal { background: var(--m-heart-rim), linear-gradient(to top, var(--m-heart-full) var(--hp-fill, 100%), var(--m-heart-low) var(--hp-fill, 100%)), var(--m-heart); }
 
 /* ── Рисунки скина: рамка портрета и знаки. У «Огранки» их нет, знаки рисует код. ── */
-.skin-on .ch-pic { isolation: isolate; }
-.skin-on .ch-pic > .ch-face { z-index: -1; }
-.skin-on .ch-pic::before { content: ''; position: absolute; inset: 0; border: 0 solid transparent; border-image: var(--p-pic); pointer-events: none; }
+.ch-frame { position: absolute; inset: 0; pointer-events: none; }
+/* рамка с навесом сверху: буква имени и знак существа опускаются из-под него */
+.skin-on .ch-pic > :is(.ch-mono, .sm2-face) { translate: 0 var(--pic-low); }
+.skin-on .ch-frame { border: 0 solid transparent; border-image: var(--p-pic); }
 .skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
 .skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }

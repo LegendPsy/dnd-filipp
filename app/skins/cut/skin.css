@@ -137,7 +137,7 @@
   --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75); /* углубление: дно и тень кромки */
   /* НАРИСОВАННЫЕ ДЕТАЛИ: скин с готовыми рисунками кладёт их поверх, у «Огранки» их нет. --p-*: рамка-картинка (border-image, места не занимает), --art-*: рисунок знака, --vec-*: 0 прячет знак, нарисованный кодом */
   --p-ab-1: none; --p-ab-2: none; --p-ab-3: none; --p-ab-4: none; --p-ab-5: none; --p-ab-6: none; --ab-on-look: none; /* шесть характеристик; вид выбранной */
-  --p-pane: none; --p-win: none; --p-pic: none; --p-line: none; /* лист, окно снизу, портрет, черта заголовка */
+  --p-pane: none; --p-win: none; --p-pic: none; --pic-low: 0em; --p-line: none; /* лист, окно снизу, портрет, черта заголовка */
   --art-star: none; --art-nest: none; --art-moon: none; --art-level: none; --vec-sign: 1; /* звезда вдохновения, её гнездо, луна, знак уровня */
   --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
   --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
