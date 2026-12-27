@@ -22,10 +22,9 @@
 //  верный призыв — плитка рухнула плашмя и погасла; с четырёх сторон из-за края несутся четыре зверя, встают вокруг неё спиной к ней,
 //    распихав соседей, толкают её носами, и она поднимается. Звери уходят во вкладку «Призванные».
 // КРУГ СПОР
-//  симбиотическая сущность — из-под плитки по щелям ползут белые нити; по её бокам один за другим вырастают трутовики, как доспех;
-//    она вздохнула всем телом и выдохнула споры. Нити втянулись.
-//  грибное заражение — соседняя плитка упала и посерела; нить доползла до неё, проросли грибы, и она рывками встаёт, как кукла, делает
-//    три шага вкривь; тот, кто в ней поселился, вылезает и ковыляет во вкладку «Призванные».
+//  симбиотическая сущность — на самой плитке прорастают грибы: по верхнему краю, сперва крупные, потом мелочь; под ними она
+//    чуть просела. Вздохнула вместе с ними, замерла на полном вдохе и медленно выдохнула: из-под каждой шляпки посыпались светлые
+//    споры. Грибы ушли в плитку: теперь они внутри неё.
 //  распространение спор — плитка выбросила дождевик; он лопнул вдалеке, и споры встали кубом над плитками; пыль осела на их верхние
 //    кромки. Куб потянуло обратно в плитку: он теперь её.
 // КРУГ ДИКОГО ОГНЯ
@@ -40,7 +39,7 @@ import { tug } from '../holds/world.js';
 import { coat, foe, some } from '../holds/first.js';
 import { card, other } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
-import { at, bear, bearPaw, beast, bough, creature, flame, hash, hawkFly, hawkSit, ink, myco, poly, pop, print, puffball, shag, shelf, shroom, sprout, TAU, thread, unicorn, wildfire } from './druid-draw.js';
+import { at, bear, bearPaw, beast, bough, creature, flame, hash, hawkFly, hawkSit, ink, myco, poly, pop, print, puffball, shag, shroom, sprout, TAU, thread, unicorn, wildfire } from './druid-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -307,23 +306,31 @@ export const faithful = timed((w) => {
 });
 
 // ── КРУГ СПОР ──
-const SHELF = ['#a5633a', '#f2c98a', '#f4e8cf'], CAP = ['#7d5aa6', '#e7d0fa', '#e9e2d0'];
+const CAP = ['#7d5aa6', '#e7d0fa', '#e9e2d0'];
 
 /** @type {Way} */
 export const symbiotic = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, GROW = [40, 460], BACK = [1080, 1430], BREATH = [760, 1020], web = near(w, 420 * k).slice(0, 7).map(({ p }, i) => ({ f: crawl(me, p, i + 1), T: i * 24, s: i * 7 + 1, w: (i % 2 ? 1.5 : 2.2) * k })), do1 = once();
-  // полки трутовика по бокам, сверху короткие: снизу вверх, как растут по стволу
-  const shelves = /** @type {{x: number, y: number, a: number, r: number, m: number, T: number}[]} */ ([]); for (const m of [-1, 1]) for (let i = 0; i < 4; i++) shelves.push({ x: me.x + m * (me.w * .5 + 1), y: me.t + me.h * (.92 - i * .27), a: 0, r: Math.min((17 - i * 2 + (i % 2) * 3) * k, Math.max(8, (m > 0 ? w.view.l + w.view.w - me.l - me.w : me.l - w.view.l) * .85)), m, T: 330 + i * 62 + (m > 0 ? 30 : 0) });
-  for (let i = 0; i < 5; i++) shelves.push({ x: me.l + me.w * (.16 + i * .17), y: me.t + 3, a: -Math.PI / 2, r: (13 + (i % 2) * 6) * k, m: 1, T: 520 + i * 30 });
-  return { ms: 1480, begin() {
-    ride(w, me.el, 300, 1460, (t) => { const b = swell(t, BREATH[0] - 160, BREATH[0], BREATH[0] + 40, BREATH[1]), q = swell(t, 320, 560, 1100, 1400), out1 = Math.sin(part(t, BREATH[0] + 40, BREATH[1] + 120) * Math.PI); return { transform: `scale(${(1 + .035 * q + .055 * b - .03 * out1).toFixed(3)}, ${(1 + .05 * q + .16 * b - .08 * out1).toFixed(3)})`, filter: `brightness(${(1 + .12 * b).toFixed(2)})` }; }, 50);
+  const { S, F, hi: g, me, k } = w, D = Math.max(0, 74 * k - me.t), up = D ? 58 * k : above(w, 58 * k), IN = [1420, 1900], OFF = [2420, 2860], SINK = [2860, 3180], END = 3300, do1 = once();
+  // грибы встают прямо на плитке: по всему верхнему краю, каждый в свой час, от крупного к мелким
+  const n = clamp(Math.round(me.w / (22 * k)), 5, 12), caps = Array.from({ length: n }, (_, i) => { const u = (i + .5 + (hash(i + 3) - .5) * .7) / n, big = hash(i * 3 + 5); return { x: me.l + me.w * (.04 + .92 * u), y: me.t + 3 * k, a: (u - .5) * .55 + (hash(i + 21) - .5) * .3, h: Math.min(up, mix(19, 50, big ** 1.4) * k), T: (D ? 380 : 160) + (1 - big) * (D ? 620 : 760) + hash(i + 40) * 120, s: i }; });
+  caps.sort((a, b) => b.h - a.h);
+  /** У верхнего края экрана грибам негде расти: строка «Действует» сначала опускается, а в конце возвращается. @param {number} t */
+  const down = (t) => D * both(part(t, 40, 480)) * (1 - both(part(t, SINK[0] + 120, END - 20)));
+  /** Один вздох на всех: набрали воздуха, замерли, выдохнули. @param {number} t */
+  const breath = (t) => both(over(t, IN)) * (1 - both(over(t, OFF)));
+  return { ms: END, begin() {
+    ride(w, me.el, 60, END - 20, (t) => { const load = both(part(t, 160, 1200)) * (1 - both(over(t, SINK))), b = breath(t), h = Math.sin(part(t, SINK[1] - 80, END - 20) * Math.PI); return { transform: `translateY(${(down(t) + 4 * load - 3 * b + 3 * h).toFixed(1)}px) scale(${(1 + .045 * b).toFixed(3)}, ${(1 - .03 * load + .13 * b - .05 * h).toFixed(3)})`, filter: `brightness(${(1 + .22 * b + .15 * h).toFixed(2)})`, zIndex: 5 }; }, 90);
   }, step(t) {
-    const q = over(t, GROW), b = both(over(t, BACK));
-    w.gaps(lo, () => { for (const n of web) { const z = both(part(t, GROW[0] + n.T, GROW[1] + n.T)) * (1 - b); if (z > .01) thread(lo, n.f, z, n.w, n.s, Math.min(1, z * 4)); } });
-    if (q > 0) for (const s of shelves) { const z = part(t, s.T, s.T + 210) * (1 - both(part(t, 1140, 1400))), swellUp = 1 + .16 * swell(t, BREATH[0] - 120, BREATH[0], BREATH[0] + 40, BREATH[1]); if (z > 0) at(g, s.x, s.y, s.a, s.m * swellUp, swellUp, () => shelf(g, s.r, z, SHELF)); }
-    if (t > BREATH[0] + 20 && t < BREATH[1]) for (let i = times(3.2 * w.f); i--;) { const a = rnd(0, TAU), x = me.x + Math.cos(a) * me.w * .55, y = me.y + Math.sin(a) * me.h * .7, u = rnd(60, 230); F.spark(x, y, Math.cos(a) * u, Math.sin(a) * u - 30, 'leaf', { fall: -20, life: rnd(.5, .95), drag: 3.4, len: .003, r: rnd(.9, 2) }); if (i % 3 === 0) F.puff('sick', x, y, Math.cos(a) * u * .7, Math.sin(a) * u * .7 - 20, 7 * k, rnd(18, 32) * k, rnd(.4, .7), { a: .3 }); }
-    if (t >= BREATH[0] + 30) do1('puff', () => shove(S, me, { push: 7, far: 130, list: rest(w) }));
-    if (t < 60 && often(.4)) F.puff('dust', me.x + rnd(-.5, .5) * me.w, me.t + me.h, rnd(-20, 20), rnd(4, 20), 3, 9 * k, .3, { a: .5 });
+    const b = breath(t), gone = both(over(t, SINK)), load = both(part(t, 160, 1200)) * (1 - gone), dy = down(t), out1 = part(t, OFF[0], OFF[0] + 320);
+    if (b > 0) F.light(g, me.x, me.t + dy, me.w * .75, .34 * b, '214, 240, 150');
+    for (const c of caps) {
+      const z = part(t, c.T, c.T + 420) * (1 - gone); if (z <= 0) continue; const sway = Math.sin(t / 420 + c.s) * .05 * (1 - gone), swellUp = 1 + .2 * b + .05 * Math.sin(part(t, OFF[0], OFF[1]) * Math.PI);
+      at(g, c.x, c.y + dy + 4 * load - 6 * b, c.a * .55 + sway, swellUp, swellUp, () => shroom(g, c.h, z, c.a * .5, CAP));
+      do1('up' + c.s, () => { for (let i = 4; i--;) F.puff('dust', c.x, c.y + dy, rnd(-26, 26), rnd(-30, 0), 2 * k, rnd(6, 10) * k, rnd(.3, .5), { a: .5 }); });
+      if (out1 > 0 && out1 < 1) for (let i = times(.34); i--;) { // выдох: споры сыплются из-под каждой шляпки и плывут прочь
+        const X = c.x + Math.sin(c.a) * c.h * 1.1 + rnd(-.4, .4) * c.h, Y = c.y + dy - Math.cos(c.a) * c.h * .95, a = Math.atan2(Y - me.y - dy, X - me.x) + rnd(-.5, .5), z1 = rnd(40, 170) * Math.sqrt(w.f); F.dot('s', X, Y, Math.cos(a) * z1, Math.sin(a) * z1 * .8 - 14, { ramp: [[.35, '#fbffd8'], [.7, '#d5ea8c'], [1, '#8fae58']], r: rnd(1, 2.3), len: .003, fall: 14, drag: 1.9, life: rnd(.8, 1.5) }); if (i % 2 === 0 && often(.5)) F.puff('sick', X, Y, Math.cos(a) * z1 * .6, Math.sin(a) * z1 * .5 - 10, 5 * k, rnd(16, 28) * k, rnd(.6, 1), { a: .26 }); }
+    }
+    if (t >= OFF[0] + 40) do1('puff', () => shove(S, me, { push: 6, far: 130, ms: 460, list: rest(w) }));
   } };
 });
 
@@ -436,6 +443,6 @@ export const revival = timed((w) => {
 export const WAYS = {
   'wild-companion': [wildCompanion, 1900], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
   'spirit-totem-bear': [totemBear, 1640], 'spirit-totem-hawk': [totemHawk, 1880], 'spirit-totem-unicorn': [totemUnicorn, 1640], 'spirit-totem-hawk-aid': [hawkAid, 1300], 'faithful-summons': [faithful, 2000],
-  'symbiotic-entity': [symbiotic, 1600], 'fungal-infestation': [infestation, 2240], 'spreading-spores': [spreading, 1660],
+  'symbiotic-entity': [symbiotic, 3340], 'fungal-infestation': [infestation, 2240], 'spreading-spores': [spreading, 1660],
   'summon-wildfire-spirit': [wildfireSpirit, 2160], 'blazing-revival': [revival, 2020],
 };
