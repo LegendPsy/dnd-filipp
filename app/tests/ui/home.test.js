@@ -130,7 +130,7 @@ test('главная: создать героя, он сохранён и отк
 
   // удаление в шторке только после вопроса; шторка остаётся открытой
   await page.locator('.home-row:not(.is-test) .home-del').first().click();
-  assert.match(await page.locator('.app-notice').innerText(), /Удалить[^]*только на этом устройстве, вернуть его будет нельзя/);
+  assert.match(await page.locator('.app-notice').innerText(), /Удалить[^]*30 дней его можно вернуть здесь же, внизу списка, потом он сотрётся насовсем/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1, 'первое нажатие ничего не удаляет');
   await page.locator('.app-notice .ask-yes').click();

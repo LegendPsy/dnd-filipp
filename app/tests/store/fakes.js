@@ -26,6 +26,8 @@ export function memKV(o = {}) {
 export function memCloud() {
   /** @type {Map<string, {rev: number, data: any}>} */
   const rows = new Map();
+  /** Удалённые, которых ещё можно вернуть. @type {typeof rows} */
+  const gone = new Map();
   /** @type {{id: string, rev: number, data: any, why: string}[]} */
   const history = [];
   const st = { online: true, calls: 0, saves: 0 };
@@ -42,6 +44,7 @@ export function memCloud() {
   };
   return {
     rows,
+    gone,
     history,
     st,
     ch,
@@ -61,7 +64,8 @@ export function memCloud() {
         await gate();
         if (!st.online) return { ok: false, why: 'нет сети' };
         st.saves++;
-        const row = rows.get(id);
+        const row = rows.get(id) ?? gone.get(id);
+        gone.delete(id);
         const data = JSON.parse(JSON.stringify(hero));
         if (!row) {
           rows.set(id, { rev: 1, data });
@@ -89,7 +93,18 @@ export function memCloud() {
         if (!row) return { ok: true, found: false };
         history.push({ id, rev: row.rev, data: row.data, why: 'deleted' });
         rows.delete(id);
+        gone.set(id, row);
         return { ok: true, found: true };
+      },
+      async back(id) {
+        st.calls++;
+        await gate();
+        if (!st.online) return { ok: false, why: 'нет сети' };
+        const row = gone.get(id) ?? rows.get(id);
+        if (!row) return { ok: true, found: false };
+        gone.delete(id);
+        rows.set(id, row);
+        return { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)), ch: ch(id) };
       },
     },
   };

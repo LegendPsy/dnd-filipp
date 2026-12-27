@@ -1,5 +1,5 @@
 // Герой не теряется (тестирование 2026-12-27, находки СД-1, СД-2, СД-3, СД-5): тяжёлые портреты с айфона, место на телефоне
-// кончилось, крестик у героя, взятого по ссылке, ссылка на героя предлагается сама. Сервер в проверке отключён или подделан.
+// кончилось, крестик и возврат удалённого, ссылка на героя предлагается сама. Сервер в проверке отключён или подделан.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
@@ -158,27 +158,107 @@ test('ссылка: вопрос «Играете или смотрите» пр
   await ctx.close();
 });
 
-test('крестик: герой с сервера уходит только с этого устройства, сказано, как вернуть; сервер не просим удалять', async () => {
-  const { ctx, page, asked, errors } = await iphone();
+/** Сервер героев понарошку, как app_hero_*: on — есть ли сеть. @param {import('playwright').BrowserContext} ctx */
+async function heroServer(ctx) {
+  /** @type {Map<string, {rev: number, data: any, gone?: boolean}>} */ const rows = new Map();
+  const st = { on: true, rows, asked: /** @type {string[]} */ ([]) };
+  /** @type {Record<string, (b: any) => any>} */
+  const fns = {
+    app_hero_save: ({ p_id, p_data, p_pic }) => {
+      if (p_pic) return { no: 'pic' };
+      const rev = (rows.get(p_id)?.rev || 0) + 1;
+      rows.set(p_id, { rev, data: p_data });
+      return { rev, conflict: false };
+    },
+    app_hero_load: ({ p_id }) => { const r = rows.get(p_id); return r && !r.gone ? { rev: r.rev, data: r.data } : null; },
+    app_hero_delete: ({ p_id }) => { const r = rows.get(p_id); if (!r || r.gone) return false; r.gone = true; return true; },
+    app_hero_back: ({ p_id }) => { const r = rows.get(p_id); if (!r) return null; r.gone = false; return { rev: r.rev, data: r.data }; },
+  };
+  await ctx.route(/supabase\.co/, (r) => {
+    const fn = r.request().url().split('/rpc/')[1] || '';
+    st.asked.push(fn);
+    if (!st.on || !fns[fn]) return r.abort();
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(fns[fn](r.request().postDataJSON())) });
+  });
+  return st;
+}
+
+test('удалить героя: уходит и с сервера, 30 дней возвращается кнопкой; без связи удаление ждёт её', async () => {
+  const { ctx, page, errors } = await iphone();
+  const srv = await heroServer(ctx);
+  await page.goto(server.appUrl + '?sample=sorc5');
+  await page.waitForURL(/\?h=/);
+  await page.locator('.ask, .who-name').first().waitFor();
+  const id = new URL(page.url()).searchParams.get('h') || '';
+  await page.evaluate(() => localStorage.removeItem('app-sample:sorc5')); // обычный свой герой
+  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.home-ready').click(); };
+  const cross = async () => {
+    await page.locator('.home-row:not(.is-test) .home-del').click();
+    const words = await page.locator('.app-notice').innerText();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(OUT_DIR, 'safe-del.png') });
+    await page.locator('.app-notice .ask-yes').click();
+    await page.locator('.home-row:not(.is-test) .home-hero').waitFor({ state: 'detached' });
+    return words;
+  };
+  await shelf();
+  assert.equal(await page.locator('.home-gone').isVisible(), false, 'удалённых нет: раздела нет');
+  assert.match(await cross(), /Он удалится и с сервера\. 30 дней его можно вернуть/);
+  await page.waitForFunction((x) => JSON.parse(localStorage.getItem('app-gone') || '[]').some((/** @type {any} */ y) => y.id === x && y.sent), id);
+  assert.equal(srv.rows.get(id)?.gone, true);
+  assert.match(await page.locator('.home-gone').innerText(), /Удалённые[^]*Тестовый чародей[^]*5 уровень · Чародей[^]*Можно вернуть ещё 30 дней\.\s*Вернуть/i);
+  await page.locator('.home-gone').scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(OUT_DIR, 'safe-gone.png') });
+  // открыли его ссылку: сказано, где вернуть, поле кода не нужно
+  await page.goto(server.appUrl + '?h=' + id);
+  await waitReady(page);
+  assert.match(await page.locator('.home-note').innerText(), /Этого героя вы удалили\. Вернуть его можно/);
+  await page.locator('.home-back').click();
+  await page.locator('.home-row:not(.is-test) .home-hero').waitFor();
+  assert.equal(srv.rows.get(id)?.gone, false);
+  assert.equal(await page.locator('.home-gone').isVisible(), false);
+  // без связи
+  srv.on = false;
+  await shelf();
+  await cross();
+  await page.locator('.home-gone', { hasText: 'С сервера удалится, когда появится интернет' }).waitFor({ timeout: 10_000 });
+  assert.equal(srv.rows.get(id)?.gone, false);
+  srv.on = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.locator('.home-gone', { hasNotText: 'когда появится интернет' }).waitFor();
+  assert.equal(srv.rows.get(id)?.gone, true);
+  // вернуть без связи нельзя: сказано, что сделать, строка на месте
+  srv.on = false;
+  await page.locator('.home-back').click();
+  await page.locator('.home-gone', { hasText: 'Нет связи с сервером' }).waitFor({ timeout: 10_000 });
+  assert.equal(await page.locator('.home-back').isEnabled(), true);
+  assert.deepEqual(errors(), []);
+  await ctx.close();
+});
+
+test('крестик у чужого героя, которого только смотрели: уходит с этого устройства, сервер не просим удалять; вернуть можно', async () => {
+  const { ctx, page, errors } = await iphone();
+  const srv = await heroServer(ctx);
   await page.goto(server.appUrl + '?sample=sorc5');
   await page.waitForURL(/\?h=/);
   await waitReady(page);
   await page.evaluate(() => {
-    const k = Object.keys(localStorage).find((x) => x.startsWith('app-hero:')) || '', rec = JSON.parse(localStorage.getItem(k) || '');
-    localStorage.setItem(k, JSON.stringify({ ...rec, rev: 3, dirty: false }));
-    localStorage.removeItem('app-sample:sorc5'); // обычный герой, открытый по ссылке
+    const k = Object.keys(localStorage).find((x) => x.startsWith('app-hero:')) || '', { own, ...rec } = JSON.parse(localStorage.getItem(k) || '');
+    localStorage.setItem(k, JSON.stringify({ ...rec, rev: 1, dirty: false }));
+    for (const x of Object.keys(localStorage)) if (/^app-(sample|play):/.test(x)) localStorage.removeItem(x);
   });
   await page.goto(server.appUrl);
   await waitReady(page);
   await page.locator('.home-ready').click();
   await page.locator('.home-row:not(.is-test) .home-del').click();
-  assert.match(await page.locator('.app-notice').innerText(), /только с этого устройства[^]*На сервере он останется[^]*([0-9a-f]{4} ){7}[0-9a-f]{4}/);
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: join(OUT_DIR, 'safe-del.png') });
+  assert.match(await page.locator('.app-notice').innerText(), /только с этого устройства, на сервере останется[^]*([0-9a-f]{4} ){7}[0-9a-f]{4}/);
   await page.locator('.app-notice .ask-yes').click();
   await page.locator('.home-row:not(.is-test) .home-hero').waitFor({ state: 'detached' });
   assert.equal((await heroes(page)).length, 0);
-  assert.ok(!asked.includes('app_hero_delete'), asked.join());
+  await page.locator('.home-back').click();
+  await page.locator('.home-row:not(.is-test) .home-hero').waitFor();
+  assert.ok(!srv.asked.includes('app_hero_delete'), srv.asked.join());
   assert.deepEqual(errors(), []);
   await ctx.close();
 });

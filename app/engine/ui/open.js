@@ -9,6 +9,7 @@ import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
 import { putRoom, isKept, setKept } from '../store/local.js';
 import { makeCloud } from '../store/cloud.js';
+import { isGone, sendGone } from '../store/gone.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
@@ -100,9 +101,10 @@ export function openMake(root, party) {
 
 /**
  * @param {HTMLElement} root @param {string} id @param {string | null} [party] код из ссылки-приглашения: лист спросит, войти ли в партию
- * @returns {Promise<boolean>} false — героя нет ни на телефоне, ни на сервере
+ * @returns {Promise<boolean>} false — героя нет ни на телефоне, ни на сервере (или его здесь удалили и ещё не вернули)
  */
 export async function openSheet(root, id, party) {
+  if (isGone(localStorage, id)) return false;
   const rules = makeRules(rules2014());
   /** Сервер звонит «есть новое»: одна связь на открытого героя, в ней линии партии (ui/party.js) и героя (session.js). */
   const live = makeLive();
@@ -119,6 +121,10 @@ export async function openSheet(root, id, party) {
   if (!s) return false;
   if (s.from === 'server') setKept(localStorage, id); // открыли по ссылке или коду: они у игрока уже есть
   await lighten(s);
+  // удалённые без связи: сервер узнаёт о них и отсюда, на главную заходят редко
+  const tellGone = () => { void sendGone(env); };
+  tellGone();
+  window.addEventListener('online', tellGone);
   bindPage(s, window);
   bindPage(live, window);
   if (document.visibilityState === 'hidden') live.rest();

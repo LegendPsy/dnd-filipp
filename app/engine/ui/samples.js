@@ -17,7 +17,7 @@ export const SAMPLES = /** @type {Record<string, {n: string, name: string, line:
 /** Ключ на телефоне: какой код получила копия тестового героя. @param {string} name */
 const keyOf = (name) => 'app-sample:' + name;
 
-/** Ключ на телефоне: тестового героя удалили крестиком, в списке его больше нет (вернуть — адресом ?sample=<имя>). */
+/** Ключ на телефоне: тестового героя удалили крестиком, в списке его больше нет (вернуть — кнопкой в «Удалённых» или адресом ?sample=<имя>). */
 const goneKey = (/** @type {string} */ name) => 'app-sample-gone:' + name;
 
 /** @param {string} name @param {Storage} kv */
@@ -33,6 +33,13 @@ export function sampleGone(name, kv) {
 export function hideSample(name, kv) {
   try {
     kv.setItem(goneKey(name), '1');
+  } catch {}
+}
+
+/** Удалённого тестового героя вернули: он снова в списке «Тестовые». @param {string} name @param {Storage} kv */
+export function showSample(name, kv) {
+  try {
+    kv.removeItem(goneKey(name));
   } catch {}
 }
 

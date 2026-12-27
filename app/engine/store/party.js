@@ -1,6 +1,6 @@
 // @ts-check
 // Партия на сервере (правая шторка «Партия», 2026-12-12): несколько героев разных игроков, общая казна и запасы.
-// Схема и функции сервера: tools/sql/app-party.sql (app_party_mine / make / join / leave / change / drop / pic / pics).
+// Схема и функции сервера: tools/sql/app-party.sql (app_party_mine / make / join / leave / change / drop / recode / pic / pics).
 //
 // Партию находят по коду из 6 знаков (без похожих 0/O, 1/I/L). Код героя (32 знака) соратникам не уходит:
 // сервер отдаёт только карточки (cardOf: что игрок открыл) и место участника в партии (seat). Когда спрашивать новое и
@@ -199,6 +199,8 @@ export function makeParty(o = {}) {
     },
     /** Убрать соратника из партии; его герой цел. @param {string} hero @param {string} seat */
     drop: async (hero, seat) => only(hero) || call('app_party_drop', { p_hero: hero, p_seat: seat }),
+    /** Новый код партии: прежний больше не пускает. was — код, который видел игрок: он уже другой — ничего не меняется. @param {string} hero @param {string} was */
+    recode: async (hero, was) => only(hero) || call('app_party_recode', { p_hero: hero, p_code: was }),
     /** Свой маленький портрет для соратников; null — портрета нет. @param {string} hero @param {string | null} pic @param {string | null} mark */
     pic: (hero, pic, mark) => rpc('app_party_pic', { p_hero: hero, p_pic: pic, p_mark: mark }),
     /** Маленькие портреты соратников: отпечаток → картинка. @param {string} hero @param {string[]} want */

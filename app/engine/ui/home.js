@@ -1,18 +1,20 @@
 // Главная: эмблема и две кнопки — «Создать героя» (или «Продолжить создание», если черновик уже есть) и «Готовые герои».
 // «Готовые герои» (вариант А, Алексей 2026-12-19) выезжают шторкой снизу: «Мои герои» и «Тестовые» строками
-// с медальоном (портрет или знак класса), уровнем и подклассом, крестик удаляет со второго нажатия; внизу шторки
-// «Открыть героя по ссылке или коду» (перенос с другого телефона).
+// с медальоном (портрет или знак класса), уровнем и подклассом, крестик спрашивает и удаляет; «Удалённые» 30 дней с кнопкой
+// «Вернуть» (store/gone.js); внизу шторки «Открыть героя по ссылке или коду» (перенос с другого телефона).
 // Создание открывается адресом ?make=1, герой — ?h=<код> (engine/shell/route.js).
 
 import './skin.js'; // ставит имя облика на страницу: главной нужны его краски
 import { listLocal, readLocal } from '../store/local.js';
+import { listGone, daysLeft, goesFromServer, dropHero, backHero, sendGone, isGone, GONE_DAYS } from '../store/gone.js';
 import { enablePress } from './press.js';
-import { SAMPLES, sampleId, sampleGone, hideSample } from './samples.js';
+import { SAMPLES, sampleId, sampleGone, hideSample, showSample } from './samples.js';
 import { classGlyph } from './class-signs.js';
 import { askFresh } from '../shell/fresh.js';
 import { goldLink, goldBtn, softBtn, closeBtn } from './buttons.js';
 import { partHead } from './heads.js';
-import { pickRow, facePic } from './rows.js';
+import { pickRow, workRow, facePic } from './rows.js';
+import { plural } from './words.js';
 import { textField } from './fields.js';
 import { sureAsk } from './ask-box.js';
 import { wideOf } from './wide-mode.js';
@@ -101,6 +103,9 @@ export function mountHome(root, ctx) {
   title.textContent = 'Дневник героев';
   col.append(title, emblem);
   if (ctx.route.party) col.append(inviteCard(ctx.route.party));
+  // открыли по ссылке героя, которого сами удалили: код верный, искать его не надо
+  const gone = !!ctx.code && !!kv && isGone(kv, ctx.code);
+  if (gone) ctx = { ...ctx, code: undefined, shelf: true, note: 'Этого героя вы удалили. Вернуть его можно в «Готовых героях», внизу, в «Удалённых».' };
   if (ctx.note) {
     const n = document.createElement('p');
     n.className = 'home-note';
@@ -202,11 +207,22 @@ function heroRow(o) {
   return row;
 }
 
-/** Что будет, если убрать героя: на сервере он остаётся, и вернёт его код. @param {string} id @param {import('../store/local.js').Saved | null} rec */
-function goneWords(id, rec) {
-  if (!rec?.rev) return 'Он есть только на этом устройстве, вернуть его будет нельзя.';
-  return `Он пропадёт только с этого устройства. ${rec.dirty ? 'На сервере останется всё, кроме последних шагов' : 'На сервере он останется'}, вернуть его можно по коду:\n${codeGroups(id)}`;
+/**
+ * Что будет, если удалить героя. Свой уходит и с сервера; чужой, которого только смотрели, — лишь с этого устройства (store/gone.js).
+ * @param {string} id @param {Storage} kv
+ */
+function goneWords(id, kv) {
+  if (goesFromServer(kv, id)) return `${readLocal(kv, id)?.rev ? 'Он удалится и с сервера. ' : ''}${GONE_DAYS} дней его можно вернуть здесь же, внизу списка, потом он сотрётся насовсем.`;
+  return `Он пропадёт только с этого устройства, на сервере останется. Вернуть его можно внизу списка, а через ${GONE_DAYS} дней только по коду:\n${codeGroups(id)}`;
 }
+
+/** Почему не вернулся, и что сделать. */
+const NOT_BACK = {
+  net: 'Нет связи с сервером. Попробуйте, когда появится интернет.',
+  gone: 'На сервере его уже нет.',
+  room: 'На устройстве кончилось место. Уберите ненужных героев и попробуйте ещё раз.',
+  old: 'Сервер ещё не обновлён. Попробуйте позже.',
+};
 
 /** Заголовок части шторки с тонкой золотой чертой. @param {string} text */
 const part = (text) => partHead(text);
@@ -246,26 +262,28 @@ function readyShelf(root, ctx, kv) {
   body.className = 'home-shelf-body';
 
   const again = () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
-  const erase = async (/** @type {string} */ id) => {
-    const { deleteHero } = await import('../store/session.js');
-    deleteHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage });
+  /** Сервер нужен только тем, у кого есть удалённые. */
+  const goneEnv = async () => ({ kv: /** @type {Storage} */ (kv), cloud: (await import('../store/cloud.js')).makeCloud() });
+  const erase = (/** @type {string} */ id, /** @type {string | undefined} */ test = undefined) => {
+    const hero = readLocal(/** @type {Storage} */ (kv), id)?.hero;
+    dropHero(id, { kv: /** @type {Storage} */ (kv), tab: sessionStorage }, { line: heroLine(hero), cls: mainClass(hero), ...(test ? { test } : {}) });
   };
-  const del = (/** @type {string} */ id) => async () => { await erase(id); again(); };
+  const del = (/** @type {string} */ id) => async () => { erase(id); again(); };
   /** Крестик тестового героя: стереть копию, если она есть, и больше его не предлагать. */
   const drop = (/** @type {string} */ k, /** @type {string | undefined} */ id = undefined) => async () => {
     hideSample(k, /** @type {Storage} */ (kv));
-    if (id) await erase(id);
+    if (id) erase(id, k);
     again();
   };
   /**
-   * Строка героя телефона по его коду. test — имя тестового героя: удалённый из списка уходит насовсем.
+   * Строка героя телефона по его коду. test — имя тестового героя: удалённый уходит и из «Тестовых».
    * @param {{id: string, name?: string}} h @param {string} [test]
    */
   const saved = (h, test) => {
     const rec = readLocal(/** @type {any} */ (kv), h.id), hero = rec?.hero;
     return heroRow({
       href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || hero?.who?.name || 'Герой без имени', line: heroLine(hero),
-      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id), text: goneWords(h.id, rec),
+      face: hero?.who?.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id), text: goneWords(h.id, /** @type {Storage} */ (kv)),
     });
   };
 
@@ -291,7 +309,42 @@ function readyShelf(root, ctx, kv) {
       body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k), text: 'Он пропадёт из списка на этом устройстве.' }));
     }
   }
-  body.append(openBox(ctx.code, partyOf(ctx)));
+  const gone = document.createElement('div');
+  gone.className = 'home-gone';
+  /** «Удалённые»: кого ещё можно вернуть. @param {boolean} [tried] сервер уже спрашивали: кто не ушёл, тот ждёт связи */
+  const drawGone = (tried = false) => {
+    const env = { kv: /** @type {Storage} */ (kv) }, list = kv ? listGone(env) : [];
+    gone.hidden = !list.length;
+    gone.replaceChildren(...(list.length ? [part('Удалённые')] : []), ...list.map((x) => {
+      const n = daysLeft(x, Date.now());
+      const b = softBtn('Вернуть', async () => {
+        b.disabled = true;
+        const r = await backHero(x.id, await goneEnv());
+        if (r.ok) {
+          if (x.test) showSample(x.test, /** @type {Storage} */ (kv));
+          again();
+          return;
+        }
+        b.disabled = false;
+        when.textContent = NOT_BACK[r.why];
+      }, 'home-back');
+      b.dataset.press = '';
+      b.setAttribute('aria-label', `Вернуть героя ${x.name}`.trim());
+      const when = document.createElement('span');
+      when.textContent = `Можно вернуть ещё ${n} ${plural(n, 'день', 'дня', 'дней')}.${tried && x.own && !x.sent ? ' С сервера удалится, когда появится интернет.' : ''}`;
+      return workRow(x.name || 'Герой без имени', [...(x.line ? [x.line] : []), when], [b]);
+    }));
+  };
+  /** Сервер узнаёт об удалённых: сейчас и когда появится сеть. */
+  const tellGone = async () => {
+    if (!kv || !listGone({ kv }).some((x) => x.own && !x.sent)) return;
+    await sendGone(await goneEnv());
+    if (gone.isConnected && !gone.querySelector('.home-back:disabled')) drawGone(true);
+  };
+  drawGone();
+  void tellGone();
+  window.addEventListener('online', () => { if (gone.isConnected) void tellGone(); });
+  body.append(gone, openBox(ctx.code, partyOf(ctx)));
   box.append(head, body);
   wrap.append(dim, box);
 

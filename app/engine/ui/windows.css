@@ -339,6 +339,9 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-shelf-t { margin: 0; font: 700 22px/1.15 Georgia, 'Noto Serif', serif; color: var(--c-ink); }
 .home-shelf-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 0 16px calc(20px + var(--safe-b, 0px)); display: flex; flex-direction: column; gap: 8px; }
 .home-shelf-empty { margin: 0 2px 4px; color: var(--c-ink-soft); font: 500 14px/1.35 var(--f-text); }
+.home-gone { display: flex; flex-direction: column; gap: 8px; }
+.home-gone[hidden] { display: none; }
+html:root body .home-gone .go { width: auto; }
 .home-shelf .home-open { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
