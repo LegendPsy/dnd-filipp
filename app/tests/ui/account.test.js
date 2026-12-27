@@ -66,6 +66,7 @@ test('вошёл на телефоне и на компьютере: герои 
   await b.home();
   assert.deepEqual(await b.mine(), []);
   await b.login();
+  await b.page.locator('.hm-card', { hasText: 'Филипп' }).waitFor(); // герой едет с сервера
   assert.deepEqual(await b.mine(), ['Филипп']);
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-desk.png') });
   await b.page.locator('.hm-card', { hasText: 'Филипп' }).click();
@@ -183,14 +184,21 @@ test('со значка айфона: ссылка в браузер, одно �
   const go = icon.page.locator('a.acc-go');
   await go.waitFor();
   const href = await go.getAttribute('href') || '';
-  assert.match(href, /^x-safari-http.*\/\?door=[0-9a-f]{64}$/);
+  assert.match(href, /^x-safari-http.*\/vhod-proba\/\?door=[0-9a-f]{64}$/);
   await icon.page.evaluate(() => document.querySelector('.acc-go')?.addEventListener('click', (e) => e.preventDefault())); // браузера айфона здесь нет
   await go.click();
   await icon.acc('wait');
   const n = await icon.page.locator('.acc-n').textContent();
   await icon.page.screenshot({ path: join(OUT_DIR, 'acc-wait.png') });
+  // в браузере уже лежит своя копия приложения, может быть старая: странице входа она мешать не должна
+  await web.home();
+  await web.page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  const asked = /** @type {string[]} */ ([]);
+  web.page.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await web.page.goto(href.replace('x-safari-', ''));
   await waitReady(web.page);
+  assert.equal(await web.page.evaluate(() => !!navigator.serviceWorker.controller), false, 'копия приложения страницей входа не управляет');
+  assert.ok(asked.length < 40 && !asked.some((u) => /boot\.js|sheet\.js|data\//.test(u)), 'страница входа лёгкая: ' + asked.join(' '));
   assert.equal(await web.page.locator('.acc-n').textContent(), n);
   await web.page.screenshot({ path: join(OUT_DIR, 'acc-door.png') });
   await web.page.locator('.acc-go').click();
@@ -199,6 +207,13 @@ test('со значка айфона: ссылка в браузер, одно �
   await web.page.screenshot({ path: join(OUT_DIR, 'acc-done.png') });
   await icon.acc('in');
   assert.equal(await web.page.evaluate(() => localStorage.getItem('app-account')), null, 'вошло приложение, а не браузер');
+  // по ссылке из прежней сборки — туда же; без ключа — слова, что делать
+  await web.page.goto(server.appUrl + '?door=' + 'a'.repeat(64));
+  await web.page.waitForURL(/vhod-proba\/\?door=a{64}$/);
+  await web.acc('door');
+  await web.page.goto(server.appUrl.replace(/app\/$/, 'vhod-proba/'));
+  await web.acc('lost');
+  await web.page.screenshot({ path: join(OUT_DIR, 'acc-lost.png') });
   for (const p of [icon.page, web.page]) for (const t of await p.locator('body').allInnerTexts()) assert.doesNotMatch(t, /Safari|Chrome/);
   assert.deepEqual([...icon.errors(), ...web.errors()], []);
   await icon.ctx.close();
