@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Проба входа</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#15131b">
+  <!-- Как у приложения: значок на экране «Домой» открывает своё окно без панелей Safari -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Проба входа">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="icon" href="icon-180.png">
+  <link rel="stylesheet" href="proba.css">
+</head>
+<body>
+  <main>
+    <p class="where" id="where"></p>
+    <h1 id="title">Проба входа</h1>
+    <p id="text"></p>
+    <button id="go" type="button">Войти через Google</button>
+    <ol id="checks"></ol>
+    <p class="next" id="next"></p>
+    <button id="wipe" class="quiet" type="button">Стереть следы пробы</button>
+    <p class="small">Эта страница только проверяет вход. Имя остаётся на этом телефоне, никуда не отправляется. Героев и приложение она не трогает.</p>
+  </main>
+  <script type="module" src="proba.js"></script>
+</body>
+</html>
