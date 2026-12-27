@@ -67,7 +67,7 @@ export function leadDmg(rolls, spec, once = () => false) {
  * @param {any} spec @param {(id: string) => boolean} has есть ли у неё рисунок @returns {string} её id или пусто
  */
 export const leadMeta = (spec, has) => {
-  const cast = (spec?.cmd?.meta || []).find(has); if (cast) return cast;
+  const cast = [...(spec?.cmd?.meta || []), ...(spec?.cmd?.opts?.with || [])].find(has); if (cast) return cast;
   const first = chosen(spec)[0] || [];
-  return first[0] === 'meta' && has(first[1]) ? first[1] : '';
+  return (first[0] === 'meta' || first[0] === 'with') && has(first[1]) ? first[1] : '';
 };

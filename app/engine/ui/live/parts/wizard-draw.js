@@ -30,7 +30,7 @@ export function line(g, pts, coat) { if (pts.length < 2) return; g.lineCap = g.l
 /** Расписной щит декорации: лицом (снимок плитки) или изнанкой (картон с рейками). q — кусок в долях плитки. @param {G} g @param {CanvasImageSource} img @param {number} w @param {number} h @param {P[]} q @param {boolean} back */
 export function flat(g, img, w, h, q, back) {
   g.save(); poly(g, q.map(([x, y]) => /** @type {P} */ ([x * w, y * h])), true); g.lineJoin = 'round'; g.strokeStyle = '#6b4a2b'; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#d9b27c'; g.lineWidth = 2; g.stroke(); g.clip();
-  if (!back) g.drawImage(img, -w / 2, -h / 2, w, h);
+  if (!back) { g.fillStyle = '#5a4a80'; g.fillRect(-w / 2, -h / 2, w, h); g.globalAlpha *= .8; g.drawImage(img, -w / 2, -h / 2, w, h); g.globalAlpha /= .8; }
   else {
     g.fillStyle = '#c39a66'; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = 'rgba(94, 62, 32, .3)'; g.lineWidth = 1.2; for (let x = -w / 2; x < w / 2; x += 5) { g.beginPath(); g.moveTo(x, -h / 2); g.lineTo(x, h / 2); g.stroke(); }
     for (const [x0, y0, x1, y1] of [[-.5, -.36, .5, -.36], [-.5, .36, .5, .36], [-.3, -.5, -.3, .5], [.3, -.5, .3, .5], [-.3, .36, .3, -.36]]) for (const [lw, c] of /** @type {[number, string][]} */ ([[8, '#4a2f1a'], [5.4, '#9b6b3d'], [1.4, '#c99a63']])) { g.beginPath(); g.moveTo(x0 * w, y0 * h); g.lineTo(x1 * w, y1 * h); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); }
@@ -167,10 +167,17 @@ export function mindBook(g, s, flap, look, blink, al = 1) {
   for (const m of [-1, 1]) at(g, m * s * .24, -s * .06, 0, 1, Math.max(.08, 1 - blink), () => { g.beginPath(); g.ellipse(0, 0, s * .17, s * .2, 0, 0, TAU); ink(g, '#fffbe6', 1.4, PAGE[3]); g.beginPath(); g.arc(look * s * .06, 0, s * .09, 0, TAU); g.fillStyle = PAGE[4]; g.fill(); g.beginPath(); g.arc(look * s * .06, 0, s * .045, 0, TAU); g.fillStyle = '#2a1408'; g.fill(); });
   g.restore();
 }
+/** Двенадцать букв: каждая из штрихов, штрих это начало и дуги (опора, конец). */
+const GLYPH = [
+  [[-.4, -.9, -.4, 0, -.4, .9], [-.4, -.1, .5, -.6, .5, .1, .5, .8, -.1, .8]], [[.5, -.8, -.7, -1, -.5, 0, -.4, .9, .5, .7], [-.5, 0, 0, 0, .3, -.1]], [[0, -.9, -.7, -.2, 0, 0, .7, .3, 0, .9], [-.5, -.5, 0, -.8, .5, -.5]],
+  [[-.5, -.8, 0, -.2, .5, -.8], [0, -.45, 0, .3, 0, .9], [-.3, .4, 0, .3, .3, .4]], [[-.5, .8, -.3, -1.2, 0, -.7, .3, -1.2, .5, .8]], [[.45, -.7, -.6, -1, -.4, -.2, -.1, .3, .4, .1, .6, 1, -.5, .8]],
+  [[-.5, -.8, 0, -.9, .5, -.8], [.1, -.8, -.6, .3, .1, .8, .5, .8, .5, .4]], [[0, -.9, .8, 0, 0, .9, -.8, 0, 0, -.9], [-.1, 0, 0, 0, .1, 0]], [[-.4, -.9, -.6, .8, .1, .7, .7, .6, .3, -.9], [.3, .2, .5, .5, .6, .9]],
+  [[-.5, -.4, 0, -1.3, .4, -.5, .5, .1, -.3, .1], [-.3, .1, .2, .3, .5, .9]], [[-.5, .9, -.2, 0, .5, -.9], [-.5, -.6, 0, 0, .5, .6]], [[.4, -.9, -.6, -.7, -.1, -.1, .3, .4, -.4, .9], [.1, -.1, .4, -.2, .5, -.3]],
+];
 /** Буква несуществующего письма, нуль в середине. @param {G} g @param {number} i @param {number} s @param {string} c @param {string} [edge] */
 export function letter(g, i, s, c, edge) {
-  const f = (/** @type {number} */ n) => hash(i * 17 + n), P0 = /** @type {P[]} */ ([[-.5, -.8 + .5 * f(1)], [-.1 + .4 * f(2), -.9], [.5, -.3 + .5 * f(3)], [-.2 + .5 * f(4), .1], [-.5 + f(5), .85]]); g.lineCap = g.lineJoin = 'round';
-  for (const [w, k] of /** @type {[number, string | undefined][]} */ ([[s * .52, edge], [s * .27, c]])) if (k) { g.beginPath(); g.moveTo(P0[0][0] * s, P0[0][1] * s); g.quadraticCurveTo(P0[1][0] * s, P0[1][1] * s, P0[2][0] * s, P0[2][1] * s); g.quadraticCurveTo(P0[3][0] * s, P0[3][1] * s, P0[4][0] * s, P0[4][1] * s); if (f(6) > .5) { g.moveTo(-s * .45, s * .15); g.lineTo(s * .4, s * .05); } g.strokeStyle = k; g.lineWidth = w; g.stroke(); }
+  g.lineCap = g.lineJoin = 'round'; const L = GLYPH[Math.abs(Math.round(i * 5 + (i >> 3))) % GLYPH.length];
+  for (const [w, k] of /** @type {[number, string | undefined][]} */ ([[s * .52, edge], [s * .27, c]])) if (k) { g.beginPath(); for (const st of L) { g.moveTo(st[0] * s, st[1] * s); for (let n = 2; n < st.length; n += 4) g.quadraticCurveTo(st[n] * s, st[n + 1] * s, st[n + 2] * s, st[n + 3] * s); } g.strokeStyle = k; g.lineWidth = w; g.stroke(); }
 }
 /** Вырванная страница, середина в нуле; q — сколько букв с неё ушло. @param {G} g @param {number} s @param {number} seed @param {number} q */
 export function leafOf(g, s, seed, q) {

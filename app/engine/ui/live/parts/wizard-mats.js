@@ -75,12 +75,12 @@ export const MATS = {
       for(int i=-2;i<3;i++)c+=smoothstep(.024,.006,abs(y-float(i)*.115))*vec3(.22,.38,.42);
       for(int i=0;i<4;i++){float q=float(i),x=fract(q*.27+t*.022)*(w+.4)-.2;float yy=.5+.1*sin(x*2.1-t*.42)+.03*sin(x*4.7+t*.3)+(mod(q*2.,5.)-2.)*.115;vec2 p=u-vec2(x,yy);p=mat2(.94,.34,-.34,.94)*p;c=mix(c,vec3(.78,.7,.46),smoothstep(.075,.055,length(p*vec2(.8,1.15))));c=mix(c,vec3(.78,.7,.46),step(abs(u.x-x-.058),.011)*step(.0,u.y-yy)*step(u.y-yy,.4));}
       return c;`,
-    veil: .44, grain: { c: 8, f: 'dash', vx: 190, vy: -60, g: 40 },
+    veil: .44, fast: true, grain: { c: 8, f: 'dash', vx: 190, vy: -60, g: 40 },
   },
   // призрачная бумага, на ней сами пишутся и тают строки
   'manifest-mind': {
-    gl: `vec3 c=mix(vec3(.09,.2,.22),vec3(.18,.33,.33),fb(u*2.2+vec2(0.,t*.03)));float r=u.y*5.5-.35,i=floor(r),f=fract(r),z=fract(t*.045+h(vec2(i,4.))),e=w*(.12+1.1*min(1.,z*1.7)),m=smoothstep(1.,.82,z);
-      float x=u.x*7.5,g=n(vec2(x*1.6,i*9.)),l=smoothstep(.13,.05,abs(f-.5+.24*sin(x*2.3+i*4.)*step(.25,g)))*step(.3,n(vec2(floor(x*.7),i*3.)))*step(.1,u.x);c+=l*step(u.x,e)*m*vec3(.42,.36,.2);c+=smoothstep(.06,.0,length(vec2(u.x-e,(f-.5)*.18)))*m*step(z,.6)*vec3(.4,.32,.14);return c;`,
+    gl: `vec3 c=mix(vec3(.09,.2,.22),vec3(.18,.33,.33),fb(u*2.2+vec2(0.,t*.03)));float r=u.y*5.5-.35,i=floor(r),f=fract(r),z=fract(t*.02+h(vec2(i,4.))),e=w*(.12+1.1*min(1.,z*1.7)),m=smoothstep(1.,.82,z);
+      float x=u.x*7.5,g=n(vec2(x*1.6,i*9.)),l=smoothstep(.13,.05,abs(f-.5+.24*sin(x*2.3+i*4.)*step(.25,g)))*step(.3,n(vec2(floor(x*.7),i*3.)))*step(.1,u.x);c+=l*smoothstep(e+.02,e-.3,u.x)*m*vec3(.42,.36,.2);return c;`,
     veil: .42, grain: { c: 8, f: 'pane', vx: 80, vy: -120, g: 20 },
   },
   // тяжесть: пласты листа прогнулись, крупинки медленно ползут к низу прогиба

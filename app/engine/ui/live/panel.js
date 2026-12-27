@@ -105,8 +105,8 @@ export const held = (f, id) => {
 /** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
 export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
 
-/** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. @param {any} cmd @param {boolean} [dice] @returns {string} */
-export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && (cmd.meta || []).find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
+/** Метамагия или умение, отмеченное в окне заклинания, без кубиков: первое, у которого есть рисунок (`mm-имя` в WAYS). @param {any} cmd @param {boolean} [dice] @returns {string} */
+export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.meta || []), ...(cmd.opts?.with || [])].find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
   const d = happened(a, b, cmd), meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
