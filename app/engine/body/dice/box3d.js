@@ -164,7 +164,7 @@ const HEFT = {
  * @property {{b: number[], i: number[], tb: number[], ti: number[], on: boolean}|null} [col]  свой цвет кубика и цифр (tone): сейчас и к чему идёт
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
  * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
- * @property {{a: number[], b: number[], k: number, g: number, p: number} | null} [skin] вещество заклинания на гранях (skin)
+ * @property {{a: number[], b: number[], k: number, g: number, p: number, under?: number} | null} [skin] вещество заклинания на гранях (skin); under 0–1: под кубиком горит свет, тени нет
  * @property {{t: number, dur: number, h: number, dx: number, dy: number, turn: number, spin: number} | null} [bump] подпрыгнул на месте и лёг той же гранью (bump)
  * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
@@ -173,7 +173,7 @@ const HEFT = {
 
 /** Куда целить бросок: середина поля итога и его полуоси, css px холста. @typedef {{sx: number, sy: number, rx: number, ry: number}} Aim */
 
-/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], resolve: (d: Die3[]) => void}} Flight3 */
+/** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], still?: number[], resolve: (d: Die3[]) => void}} Flight3 */
 
 /** Камень кубика: краска и цифры 0–255, металл рёбер, рисунок. @typedef {{lit: number[], ink: number[], rim: number[], mat: number, font: string}} DieLook */
 /** @type {DieLook} */
@@ -2217,8 +2217,8 @@ export function createTray3d(canvas, opts = {}) {
     const sb = shadowBox();
     if (sb) {
       gl.uniform1i(U.uMode, 4);
-      // кубик сам светит (огонь, молния): тени под ним почти нет
-      const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
+      // кубик сам светит (огонь, молния) или светло под ним (under): тени почти нет
+      const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, d.skin.under || 0, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
       gl.uniform1f(U.uShade, (opts.shade ?? 0.5) * (1 - 0.85 * glow));
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(sb.x, sb.y, sb.w, sb.h);
@@ -2423,8 +2423,8 @@ export function createTray3d(canvas, opts = {}) {
     drop,
     /** Вещество заклинания на кубике: a — корка, b — жар, k и g — сколько того и другого (0…1), p — рисунок; null — чистый. @param {Die3} d @param {Die3['skin']} v */
     skin(d, v) { if (!d.skin && !v) return; d.skin = v; wake(); },
-    /** Лежащий кубик подбросило ударом, и он лёг той же гранью. @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number}} o */
-    bump(d, o) { if (d.state !== 'rest') return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
+    /** Лежащий кубик подбросило ударом, и он лёг той же гранью. early — можно и тому, что вот-вот уляжется (за столько мс). @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number, early?: number}} o */
+    bump(d, o) { if (d.state !== 'rest' && !(o.early && (this.lie(d)?.ms ?? 1e4) <= o.early)) return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
     tone,
     dress,
     /** Краски осколков одетого кубика: светлая грань, тёмная, блик. Прежний камень без одежды: null. */
@@ -2452,6 +2452,24 @@ export function createTray3d(canvas, opts = {}) {
       if (!im) return null;
       const [x, y] = worldToScreen([im.x, im.y, 0]);
       return { ms: ((im.t - fl.t) / (opts.speed ?? 1)) * 1000, x, y };
+    },
+    /**
+     * Где кубик ляжет (css px холста) и сколько мс до того, как он там уляжется; лежит — 0. Бросок ещё ждёт остальных кубиков,
+     * а этот уже лежит: приёму, что толкает лежащую кость, незачем ждать последнего. Неизвестно — null. @param {Die3} d
+     */
+    lie(d) {
+      const fl = d.fl, p = fl && (fl.plan || fl.planner?.plan);
+      if (d.state === 'rest') { const [x, y] = worldToScreen([d.x, d.y, d.z]); return { ms: 0, x, y }; }
+      if (!p || d.fi === undefined || !(d.state === 'wait' || d.state === 'fly')) return null;
+      const last = p.sim.frames - 1, end = Array.from(poseAt(p, d.fi, last)).slice(0, 12);
+      if (fl.still === undefined) fl.still = [];
+      if (fl.still[d.fi] === undefined) {
+        let f = last;
+        for (; f > 0; f--) { const o = poseAt(p, d.fi, f); if (Math.hypot(o[0] - end[0], o[1] - end[1], o[2] - end[2]) > 4 || end.some((v, i) => i > 2 && Math.abs(o[i] - v) > .16)) break; }
+        fl.still[d.fi] = f / FPS;
+      }
+      const [x, y] = worldToScreen([end[0], end[1], end[2]]);
+      return { ms: Math.max(0, (fl.still[d.fi] - fl.t) / (opts.speed ?? 1)) * 1000, x, y };
     },
     /** Толчок листа от удара заклинания (кубики и всё, что на листе, вздрагивают вместе). @param {number} k сила 0…2 @param {number} [x] @param {number} [y] куда толкнуло */
     thud(k, x = 0, y = 0) { jolt.vz -= 1500 * k; jolt.vx += x * 260 * k; jolt.vy += y * 260 * k; jolt.on = true; wake(); },

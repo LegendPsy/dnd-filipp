@@ -15,13 +15,25 @@ import { warmPuffs } from '../roll-fx/tex.js';
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
  * @typedef {{a: Shot, b: Shot, cmds: any[], dice?: boolean, tap?: string, app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними, dice — среди них был бросок, tap — имя плитки листа, с которой всё началось
- * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
+ * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, keep?: boolean, own?: (n: News, d: any) => boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
  *   post: (n: News, d: any, was: any) => {go: () => void, drop?: () => void} | null}} Effect
  *   undo — играет только на «Отменить», остальные на нём молчат
  *   more — повторы, пока окно открыто, складываются в один раз
- *   look — эффект сам показывает смену облика, переворот листа не нужен
+ *   keep — ждёт дальше, даже если в открытом окне случилось ещё что-то без своего рисунка
+ *     (то же самое, если when ответил { keep: true }: проверка и удар того же дела)
+ *   own — случившееся следом и есть продолжение ждущего дела (бросок потратил одноразовое умение): других рисунков не искать
+ *   look — эффект сам показывает смену облика, переворот листа не нужен; то же у одного случая: flat в том, что вернул when
  * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
  */
+
+/** Эффект взял смену облика на себя: лист не переворачивают, а окна поверх него закрываются. flat — только когда облик и правда сменился: иначе
+ * закрылось бы окно, где ещё спрашивают («Попал» или «Мимо» у «Ведьмина снаряда»). @param {Effect} e @param {News} n @param {any} d */
+const closes = (e, n, d) => !!e.look || (!!d.flat && n.a.sheet.look?.key !== n.b.sheet.look?.key);
+
+/** Последние команды игрока, новая первая. @type {any[]} */
+let last = [];
+/** Что сделали n команд назад (0 — только что): броску видно, что было прямо перед ним. @param {number} n */
+export const lately = (n) => last[n];
 
 /**
  * @param {HTMLElement} app @param {{free: () => boolean, rules: any, effects: Effect[]}} o
@@ -64,7 +76,16 @@ export function mountLive(app, { free, rules, effects }) {
 
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
-    did(cmd, rolled) { cmds.push(cmd); dice ||= !!rolled; },
+    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd); dice ||= !!rolled; },
+    /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
+    play(e) {
+      if (!shown || !can()) return;
+      drop();
+      const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+      wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
+      app.dataset.live = e.id;
+      start(wait);
+    },
     /**
      * Перед перерисовкой: что случилось с прошлой.
      * @param {Shot} next @param {boolean} [own] событие играет в открытой шторке (panel.js), на листе его не повторять @returns {{look: boolean, id: string, after: () => void} | null}
@@ -85,7 +106,8 @@ export function mountLive(app, { free, rules, effects }) {
       const prev = /** @type {Wait | null} */ (wait);
       drop();
       const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
-      for (const e of effects) {
+      const goes = !back && !!prev?.d?.keep && !!prev.e.own?.(n, prev.d);
+      if (!goes) for (const e of effects) {
         if (back !== !!e.undo) continue;
         const d0 = e.when(n);
         if (!d0) continue;
@@ -93,7 +115,12 @@ export function mountLive(app, { free, rules, effects }) {
         const sum = e.more && prev?.e === e && e.when({ ...n, a: prev.n.a });
         if (sum) n.a = /** @type {Wait} */ (prev).n.a;
         const d = sum || d0, was = sum ? /** @type {Wait} */ (prev).was : e.pre?.(n, d);
-        return { look: !!e.look, id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
+        return { look: closes(e, n, d), id: e.id, after: () => { const act = e.post(n, d, was); if (!act) return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
+      }
+      // окно ещё открыто, и в нём случилось то, у чего своего рисунка нет (урон «Ведьмина снаряда» после наложения): прежнее ждёт дальше
+      if ((prev?.e.keep || prev?.d?.keep) && prev && !back) {
+        const m = { ...n, a: prev.n.a, cmds: [...prev.n.cmds, ...list], tap: prev.n.tap }, d = prev.e.when(m);
+        if (d) return { look: closes(prev.e, m, d), id: prev.e.id, after: () => { const act = prev.e.post(m, d, prev.was); if (!act) return; wait = { ...prev, n: m, d, act }; app.dataset.live = prev.e.id; start(wait); } };
       }
       return null;
     },

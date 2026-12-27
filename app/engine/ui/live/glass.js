@@ -16,7 +16,7 @@
 // Телефон не дал WebGL: неподвижный цвет (glass.css). «Меньше движения» в телефоне: вещество стоит, сдувания нет.
 
 import { can, clamp, part } from './kit.js';
-import { matOf } from './glass-mats.js';
+import { matOf, pickMat } from './glass-mats.js';
 
 /** @typedef {import('./glass-mats.js').Mat} Mat */
 /** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
@@ -27,6 +27,9 @@ float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
 float hexd(vec2 p){p=abs(p);return max(dot(p,vec2(.5,.866)),p.x);}
 `;
+/** Ярче, чем позволяют белые слова, вещество не светит: верх яркости плавно сжат, остальное не тронуто (Mat.calm). */
+const CALM = `
+vec3 mat(vec2 u){vec3 c=raw(u);float k=(.43-.06*veil)/(1.-veil),q=.7*k,y=sqrt(dot(c*c,vec3(.21,.72,.07)));return y>q?c*(q+(k-q)*(1.-exp((q-y)/(k-q))))/y:c;}`;
 const TAIL = `
 void main(){vec2 u=gl_FragCoord.xy/r.y;vec3 c=vec3(0.);
  if(soft>0.){for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=mat(u+vec2(float(i),float(j))*soft);c/=9.;}else c=mat(u);
@@ -74,7 +77,7 @@ function progOf(m) {
   if (had !== undefined) return had;
   const p = g.createProgram(), sh = (/** @type {number} */ k, /** @type {string} */ s) => { const x = /** @type {WebGLShader} */ (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
   sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-  const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 mat(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${TAIL}`);
+  const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 ${m.calm ? 'raw' : 'mat'}(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${m.calm ? CALM : ''}${TAIL}`);
   g.bindAttribLocation(p, 0, 'a');
   g.linkProgram(p);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);
@@ -136,6 +139,8 @@ const panes = typeof document === 'undefined' ? null : /** @type {HTMLCollection
 const ALIVE = 6;
 /** Как часто смотреть, не закрыло ли плитку окном: под окном вещество стоит. */
 const LOOK = 300;
+/** До какого мига ждать новое вещество: сцена держит прежний вид плитки, холста на листе ещё нет, и уснуть сейчас значит не показать его. */
+let lit = 0;
 let raf = 0, nap = 0, quickAt = 0, slowAt = 0, looked = 0;
 /** Наливается прямо сейчас: дорисовать до конца, где бы плитка ни была. @param {Pane} n @param {number} now */
 const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 100); };
@@ -154,23 +159,34 @@ function frame(now) {
     if (!n.done || (alive && (fast ? quick : slow))) n.done = face(n, now);
     if (alive) next = Math.min(next, fast ? QUICK : SLOW);
   }
+  // эффект ждёт, пока закроют окно броска (live.js), сколько бы его ни держали открытым
+  if (now < lit && document.querySelector('.sheet[data-live]')) lit = Math.max(lit, now + 3000);
   // стоп-кадр: рисовать дальше нечего, новая плитка разбудит сама
   if (list.length && can()) rest(next);
   // ни одной на виду (закрыта вкладка, открыта другая): проверять изредка
-  else if (panes.length || calls.size) rest(150);
+  else if (panes.length || calls.size || now < lit) rest(150);
 }
 /** Проснуться к нужному кадру экрана, а до него не работать вовсе. @param {number} ms */
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
-function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
+export function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
-/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id */
-export function pane(card, id) {
+/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id @param {string} [way] выбранный вариант (стихия): вещество бывает своё у каждого */
+export function pane(card, id, way) {
+  if (way) pickMat(id, way);
   const n = /** @type {Pane} */ (document.createElement('canvas'));
   n.className = 'lv-gl';
   n.mat = id;
   frost();
   card.prepend(n);
   kick();
+}
+
+/** Плитка сейчас улетит снимком: пока вещество наливается, на снимке одна чёрная подложка. Налить сразу, снимок возьмёт готовое. @param {Element} card */
+export function pourNow(card) {
+  const n = /** @type {Pane | null} */ (card.querySelector('.lv-gl')), now = performance.now();
+  if (!n || !fresh.has(n.mat || '')) return;
+  fresh.set(n.mat || '', now - GROW);
+  n.done = face(n, now);
 }
 
 /** Слепок листа (cloneNode) холсты копирует пустыми: перенести в него вещество стоп-кадром. @param {Element} from @param {Element} to */
@@ -202,14 +218,14 @@ export function mountGlass(app) {
       const now = litOf(hero), old = was;
       was = now;
       if (!old || !can()) return;
-      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else fresh.set(id, 0); }
+      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else { fresh.set(id, 0); lit = performance.now() + 9000; kick(); } }
       for (const id of old) if (!now.has(id)) { fresh.delete(id); if (!quiet) blow(app, id); }
     },
   };
 }
 
 /** Плитки этого умения на экране. @param {HTMLElement} app @param {string} id */
-const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`.ft-card[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
+const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`:is(.ft-card, .ps-bar)[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
 /** Плитку видно, а не закрыло окном и не увело за край. @param {HTMLElement} card */
 function open(card) {
   const r = card.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

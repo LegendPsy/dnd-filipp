@@ -8,10 +8,11 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown, under, wordsOf } from './find.js';
+import { covered, shown, under, wordsOf } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
+const COVER = 140;
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const MOVES = new Set(['swipe', 'drag', 'hold']);
 export function runLesson(root, o) {
@@ -259,7 +260,7 @@ export function runLesson(root, o) {
         bar.classList.remove('is-on');
         step = steps[i];
         let was = null;
-        let still = 0, rolled = 0;
+        let still = 0, rolled = 0, hid = 0;
         for (let k = 0;; k++) {
             if (dead || mine !== run)
                 return;
@@ -290,7 +291,7 @@ export function runLesson(root, o) {
                         still = 0;
                         was = null;
                     }
-                    else
+                    else if (!covered(target) || hid++ > COVER)
                         break;
                 }
             }

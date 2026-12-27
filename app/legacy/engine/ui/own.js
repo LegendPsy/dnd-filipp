@@ -26,6 +26,12 @@ const FACE = {
     'mantle-of-whispers-capture': { n: 'Чужая тень', gist: shadeGist },
 };
 export const isDoor = (id) => Object.hasOwn(FACE, id);
+const INSIDE = { 'infuse-item': /^infuse-(?!item$)/, 'experimental-elixir': /^elixir-/ };
+export function insideNow(ctx, id) {
+    var _a, _b;
+    const re = Object.hasOwn(INSIDE, id) ? INSIDE[id] : null;
+    return re ? ((_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((y) => re.test(y.id) && y.src !== 'other').at(-1)) === null || _b === void 0 ? void 0 : _b.id) || '' : '';
+}
 export function ownTile(ctx, a) {
     const f = isDoor(a.id) ? FACE[a.id] : null;
     return f && { n: f.n, gist: f.gist(ctx), res: null, pay: [], also: [], more: [], race: undefined, spent: false };

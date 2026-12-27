@@ -2,15 +2,24 @@
 // Исходник: engine/ui/live/ties.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
-import { hold } from './panel.js';
+import { GIFTS } from '../../format/gifts.js';
+import { HOLDS } from './parts/index.js';
+import { hold, held, metaIn, placeOf } from './panel.js';
 import { wide } from '../wide-mode.js';
 const SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || ''; };
 export const focusOn = {
     id: 'ties.focus',
-    when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b) } : null),
+    keep: true,
+    when: ({ a, b, cmds, dice }) => {
+        var _a;
+        if (!conc(b) || conc(a) === conc(b))
+            return null;
+        const cast = [...(cmds || [])].reverse().find((c) => c.t === 'cast' && !c.off), way = (_a = cast === null || cast === void 0 ? void 0 : cast.opts) === null || _a === void 0 ? void 0 : _a.withWay, o = held(b, conc(b));
+        return { id: conc(b), opts: way ? { ...o, withWay: way } : o, meta: metaIn(cast, dice), flat: !!HOLDS[conc(b)] };
+    },
     pre: ({ app }) => oldParts(app, SPENT),
-    post: ({ app, rules, cmds, tap }, { id }, was) => {
+    post: ({ app, rules, cmds, tap }, { id, opts, meta }, was) => {
         var _a;
         const now = nowRow(app), line = !!(now === null || now === void 0 ? void 0 : now.matches('.ft-now')), own = (_a = now === null || now === void 0 ? void 0 : now.querySelector('.ft-conc-g')) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect(), o = app.getBoundingClientRect();
         const tileOf = () => pressed(app, [id, ...cmds.map((x) => x.act)]) || pressed(app, [tap || '']);
@@ -34,13 +43,13 @@ export const focusOn = {
                 }
                 const S = stage(app, { end: h.drop }), row = () => nowRow(app), n = row(), p = n && S.at(n), host = (tile.closest('.sheet-pane') || seen(app, '.sheet-pane'));
                 const at = !p ? null : !line && (own === null || own === void 0 ? void 0 : own.width) ? { x: own.x - o.x + own.width / 2, y: own.y - o.y + own.height / 2 } : { x: p.l + 18, y: p.y };
-                hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
+                hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id, opts, meta }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
             } };
     },
 };
 export function pressed(app, ids) {
-    const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
-    const open = (n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && n.contains(top); };
+    const q = ids.filter(Boolean).map((x) => `${placeOf(x, '.sheet-pane ')}, .sheet-pane .ft-card[data-does~="${CSS.escape(x)}"]`).join(', ');
+    const open = (n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && (n.contains(top) || top === app); };
     return q ? ([...app.querySelectorAll(q)].find(open) || null) : null;
 }
 export const focusOff = {
@@ -150,9 +159,10 @@ export function ring(g, foe, x, y, w, a, spin) {
     }
     g.globalAlpha = 1;
 }
+const foeOf = (x, rules) => { const g = (GIFTS)[x.gift]; return g ? onMeGroup({ ...g, id: x.gift }, true) === 'foe' : !!x.spell && onMeGroup({ ...rules.spells[x.spell], id: x.spell }, false) === 'foe'; };
 export const laid = {
     id: 'ties.laid',
-    when: ({ a, b, rules }) => { const was = new Set(others(a).map((x) => x.id)), x = others(b).find((y) => !was.has(y.id)); return x ? { foe: !!x.spell && onMeGroup({ ...rules.spells[x.spell], id: x.spell }, false) === 'foe' } : null; },
+    when: ({ a, b, rules }) => { const was = new Set(others(a).map((x) => x.id)), x = others(b).find((y) => !was.has(y.id)); return x ? { foe: foeOf(x, rules) } : null; },
     pre: ({ app }) => oldParts(app, `${NOW}, .vit-ac`),
     post: ({ app }, { foe }, was) => {
         const h = holdParts(app, was, `${NOW}, .vit-ac`);

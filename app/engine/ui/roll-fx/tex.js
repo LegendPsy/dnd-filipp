@@ -101,7 +101,7 @@ function sheet(key, w, h, fill) {
 }
 /** Клубы вещества: по столбцам кадры, по строкам разные клубы. @param {string} m */
 export const puffs = (m) => sheet(`p-${m}`, PUFF * FRAMES, PUFF * SEEDS, (o) => {
-  const b = puffBody(), r = HEAT[m];
+  const b = puffBody(), r = HEAT[m] || HEAT.dust;
   for (let i = 0; i < b.length; i++) dye(r, b[i], o, i * 4);
 });
 /** @param {CanvasRenderingContext2D} g @param {string} m @param {number} seed @param {number} q доля жизни @param {number} x @param {number} y @param {number} r @param {number} rot */
@@ -117,7 +117,7 @@ export function puff(g, m, seed, q, x, y, r, rot) {
 export const BEAM_W = 512, BEAM_H = 64;
 /** Луч: длинные струи вдоль, рваный край; по длине повторяется. @param {string} m */
 export const beam = (m) => sheet(`b-${m}`, BEAM_W, BEAM_H, (o) => {
-  const r = HEAT[m];
+  const r = HEAT[m] || HEAT.snd; // у стали и камня своего света нет: линия колющего урона идёт полосой воздуха
   for (let y = 0; y < BEAM_H; y++) for (let x = 0; x < BEAM_W; x++) {
     const u = x / 32, v = (y / BEAM_H - .5) * 2; // 16 крупных клеток шума на длину, мелких 32: шов не виден
     const w = .46 + (noise(u * 2, v * .6 + 4, 2) - .5) * .5 + (noise(u * 2 + v * 1.5, v * 2 + 14, 5) - .5) * .34;

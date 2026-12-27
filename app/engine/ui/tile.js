@@ -35,7 +35,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
+import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
@@ -361,8 +361,8 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @typedef {{kind: 'spell'|'act'|'atk'|'basic'|'feat'|'sum'|'item'|'ware'|'being'|'opt'|'sign'|'free', id: string, n: string, lvl: number, cost: string, gist: string,
  *   res: {id: string, r: any, price?: number, per?: string, from?: boolean} | null, pay?: ReturnType<typeof tilePay>, spent: boolean,
  *   flag?: string, auto?: boolean, q?: number, race?: string, more?: string[], conc?: boolean, also?: ReturnType<typeof tilePay>,
- *   ic?: string, glyph?: string, sign?: string, dmg?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', left?: string, mat?: string, says?: boolean, from?: Tile['res']}} Tile
- *   live, left, mat — действует прямо сейчас: как, сколько ещё (слова вместо смысла), чей материал под стеклом;
+ *   ic?: string, glyph?: string, sign?: string, dmg?: string, att?: boolean, worn?: boolean, hid?: boolean, bad?: boolean, live?: 'hold'|'wait'|'act'|'', left?: string, mat?: string, way?: string, says?: boolean, from?: Tile['res']}} Tile
+ *   live, left, mat, way — действует прямо сейчас: как, сколько ещё (слова вместо смысла), чей материал под стеклом и какой его вариант выбран;
  *   flag — метка на враге (foe-mark.js): слова, что она даёт; на плитке флажок
  *   also — траты, которых на этой плитке не видно (их место занял остаток зарядов вещи), но описание о них говорит;
  *   у плитки вещи (kind 'item'): ic — общий значок её вида (один на все мечи, один на все зелья), att — на вещь настроились,
@@ -381,10 +381,10 @@ export const spendsSelf = (a) => (a.pay || []).some((/** @type {any} */ p) => p.
  * @returns {Tile}
  */
 export function tileOf(ctx, x) {
-  const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') : '';
+  const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (x.act?.spell ? liveNow(ctx, x.act.spell) : '') || (insideNow(ctx, t.id) ? 'act' : '') : '';
   // вещь держит заклинание концентрацией: знак концентрации встаёт и на её плитку. from — чей знак ждёт слева: правая
   // шторка убирает запас с плитки в заголовок (t.res), а ждущий знак остаётся
-  return live ? Object.assign(t, { live, mat: matId(ctx, x, t), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+  return live ? Object.assign(t, { live, mat: matId(ctx, x, t), way: wayNow(ctx, matId(ctx, x, t)), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
 }
 
 /**
@@ -398,8 +398,12 @@ export function liveNow(ctx, id) {
   return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
 }
 
-/** Чьё действие живёт на плитке: само умение или заклинание, которое оно накладывает. @param {any} ctx @param {any} x @param {Tile} t */
-const matId = (ctx, x, t) => (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell : t.id);
+/** Чьё действие живёт на плитке: само умение, то, что оно дало и чему своей плитки нет (рассказанная история), или заклинание, которое оно накладывает.
+ * @param {any} ctx @param {any} x @param {Tile} t */
+const matId = (ctx, x, t) => insideNow(ctx, t.id) || (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
+  : (ctx.rules?.acts?.get?.(t.id)?.a.eff?.acts || []).find((/** @type {any} */ y) => y.eff?.with === t.id && liveNow(ctx, y.id))?.id || t.id);
+/** Какой вариант выбран у того, что действует (стихия тесака). @param {any} ctx @param {string} id @returns {string | undefined} */
+const wayNow = (ctx, id) => { const o = (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts; return o?.way ?? o?.type; };
 /** Сколько ещё действует, словами плитки; у метки, сосуда гения и своих окон (own.js) своё слово важнее. @param {any} ctx @param {string} id */
 const leftNow = (ctx, id) => leftSay((ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.left, !!ctx.hero.state?.turn);
 
@@ -775,7 +779,7 @@ export function tileEl(t, onTap, o = {}) {
   b.append(n, h);
   if (t.spent && !o.lit) b.classList.add('is-spent');
   // материал умения под матовым стеклом, пока оно действует (live/glass.js)
-  if (t.live) { b.classList.add('is-lv'); pane(b, t.mat || t.id); }
+  if (t.live) { b.classList.add('is-lv'); pane(b, t.mat || t.id, t.way); }
   return b;
 }
 
@@ -792,22 +796,25 @@ export const tile = (ctx, x, onTap, o) => tileEl(tileOf(ctx, x), onTap, x.kind =
  * Плитка со значком: общее действие, чужой эффект, укрытие. Та же главная плитка, значок слева (выбор Алексея 2026-12-24,
  * «А. Как главная»). Обёртка нужна окнам: на ней висит, что это за дело (data-basic, data-onme) и польза оно или вред.
  * @param {string} ic имя значка lineIcon @param {string} n @param {() => void} onTap
- * @param {{sub?: string, cost?: string, spent?: boolean}} [o] sub — слово под именем
+ * @param {{sub?: string, cost?: string, spent?: boolean, live?: string}} [o] sub — слово под именем
  */
 export function signTile(ic, n, onTap, o = {}) {
   const card = el('div', 'ft-bact k-act ft-new');
-  card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));
+  card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic, live: o.live ? 'act' : '', mat: o.live }, onTap, { cls: 'ft-bact-h' }));
   return card;
 }
+
+/** Общее действие держится (уклонение, укрытие, подготовка): чем горит его плитка; '' — не горит. @param {any} ctx @param {string} id */
+export const basicLive = (ctx, id) => (ctx.hero.state?.act?.some((/** @type {any} */ x) => x.src !== 'other' && x.id === id) ? id : '');
 
 /**
  * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
  * @param {{id: string, n: string}} a @param {() => void} onTap
- * @param {{cost?: string, spent?: boolean}} [o] cost: action, attack (вместо атаки), reaction, free
+ * @param {{cost?: string, spent?: boolean, live?: string}} [o] cost: action, attack (вместо атаки), reaction, free; live — действует, под стеклом этот материал
  */
 export function actTile(a, onTap, o = {}) {
   const cost = o.cost || 'action';
-  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent });
+  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
   card.dataset.basic = a.id;
   card.dataset.cost = cost;
   return card;

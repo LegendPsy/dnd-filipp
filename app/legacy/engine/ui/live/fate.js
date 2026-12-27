@@ -1,12 +1,14 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/fate.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
-import { SKY, spark, starOf } from './form.js';
+import { starOf } from './form.js';
+import { SKY, spark } from './sky.js';
 import { mote } from './magic.js';
 import { OWN, arc, barOf, began, dusk, inside, spot, spotIn, trace, used } from './pen.js';
 const NOW = '.ft-now';
 const dieOf = (app, v) => { const b = barOf(app, '.ow-d20'), n = [...((b === null || b === void 0 ? void 0 : b.querySelectorAll('.ow-d20')) || [])].find((x) => { var _a; return ((_a = x.querySelector('text')) === null || _a === void 0 ? void 0 : _a.textContent) === String(v); }); return b && n ? { bar: b, n: (n), at: inside(b, n) } : null; };
 const waitsFor = (h) => { var _a, _b, _c; return (_c = (_b = (((_a = h.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((x) => x.id === 'portent-self')) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.v; };
+const omenBar = (app) => barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
 const omenWas = (app, v) => { const d = dieOf(app, v); return { parts: oldParts(app, OWN), at: (d === null || d === void 0 ? void 0 : d.at) || null, pen: d ? trace(d.n) : null }; };
 function ghosts(S, pen, way, n, alpha) {
     for (let i = 0; i <= n; i++) {
@@ -19,10 +21,10 @@ function ghosts(S, pen, way, n, alpha) {
 }
 export const omenMine = {
     id: 'fate.mine',
-    when: ({ a, b }) => { const v = waitsFor(b.hero); return v && v !== waitsFor(a.hero) ? { v } : null; },
+    when: ({ a, b, app }) => { const v = waitsFor(b.hero); return v && v !== waitsFor(a.hero) && omenBar(app) ? { v } : null; },
     pre: ({ app }, { v }) => omenWas(app, v),
     post: ({ app }, _d, was) => {
-        const bar = barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
+        const bar = omenBar(app);
         if (!was.pen || !bar)
             return null;
         const h = holdParts(app, was.parts, OWN);
@@ -71,10 +73,10 @@ export const omenMine = {
 };
 export const omenYours = {
     id: 'fate.yours',
-    when: (n) => { var _a; const c = used(n, /^portent$/); return ((_a = c === null || c === void 0 ? void 0 : c.opts) === null || _a === void 0 ? void 0 : _a.v) ? { v: c.opts.v } : null; },
+    when: (n) => { var _a; const c = used(n, /^portent$/); return ((_a = c === null || c === void 0 ? void 0 : c.opts) === null || _a === void 0 ? void 0 : _a.v) && omenBar(n.app) ? { v: c.opts.v } : null; },
     pre: ({ app }, { v }) => omenWas(app, v),
     post: ({ app }, _d, was) => {
-        const bar = barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
+        const bar = omenBar(app);
         if (!was.pen || !bar)
             return null;
         const h = holdParts(app, was.parts, OWN);
@@ -206,7 +208,7 @@ export const moonTurn = {
     when: ({ a, b }) => { var _a, _b, _c, _e; const x = phaseOf(a.hero), y = phaseOf(b.hero); return y && x !== y && y in PHASE ? { x, y, paid: (((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b['sorcery-points']) || 0) > (((_e = (_c = a.hero.state) === null || _c === void 0 ? void 0 : _c.res) === null || _e === void 0 ? void 0 : _e['sorcery-points']) || 0) } : null; },
     pre: ({ app }) => oldParts(app, OWN),
     post: ({ app }, { x, y, paid }, was) => {
-        const bar = seen(app, '.ps-bar.is-moon'), at = inside(bar, bar === null || bar === void 0 ? void 0 : bar.querySelector('.ow-moon'));
+        const line = seen(app, '.ps-bar.is-moon'), bar = line || ([...app.querySelectorAll('.mg-layer .ft-card[data-act="lunar-empowerment-light"]')]).find((n) => n.getClientRects().length), at = line ? inside(line, line.querySelector('.ow-moon')) : bar && { dx: bar.offsetWidth / 2, dy: -6, w: 44, h: 44 };
         if (!bar || !at)
             return null;
         const h = holdParts(app, was, OWN), pic = () => (bar.querySelector('.ow-moon'));
@@ -263,12 +265,12 @@ export const moonLight = {
     when: (n) => began(n, /^lunar-empowerment-light$/),
     pre: ({ app }) => oldParts(app, OWN),
     post: ({ app }, _d, was) => {
-        const bar = seen(app, '.ps-bar.is-moon'), at = inside(bar, bar === null || bar === void 0 ? void 0 : bar.querySelector('.ow-moon'));
+        const line = seen(app, '.ps-bar.is-moon'), bar = line || ([...app.querySelectorAll('.mg-layer .ft-card[data-act="lunar-empowerment-light"]')]).find((n) => n.getClientRects().length), at = line ? inside(line, line.querySelector('.ow-moon')) : bar && { dx: bar.offsetWidth / 2, dy: -6, w: 44, h: 44 };
         if (!bar || !at)
             return null;
         const h = holdParts(app, was, OWN);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, c = spotIn(S, bar, at), now = seen(app, NOW), z = spot(S, now, S.w * .7, 130), far = Math.hypot(S.w, S.h);
+                const S = stage(app, { end: h.drop }), g = S.g, c = spotIn(S, bar, at), now = seen(app, NOW) || bar, z = spot(S, now, S.w * .7, 130), far = Math.hypot(S.w, S.h);
                 const boxes = tiles(app).filter((n) => n !== bar && n.matches('.ft-card, .ft-now, .ft-basic, .ft-start, .ft-slotbar')).map((n) => S.at(n)), DARK = 200, WIDE = 820, HOLD = 1080, SINK = 1420;
                 let got = false;
                 S.run((t) => {

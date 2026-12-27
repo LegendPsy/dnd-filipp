@@ -17,15 +17,18 @@ export function astralNow(ctx) {
   return { wake, arms, face, body: arms && face && monkLvl(ctx) >= 11 };
 }
 
+/** Чей материал живёт в плитке и в полосе: одна на три умения, показывает старшее. @param {ReturnType<typeof astralNow>} n */
+export const astralLive = (n) => (n.wake ? WAKE : n.arms ? ARMS : n.face ? FACE : '');
+
 /** Части словами: «руки и лик»; ничего нет — пусто. @param {ReturnType<typeof astralNow>} n */
 export const partsN = (n) => (n.wake ? 'пробуждено' : listWords([n.arms ? 'руки' : '', n.face ? 'лик' : '', n.body ? 'торс' : ''].filter(Boolean)));
 
 /** Плитка умения (правая шторка, «Закрепить»): одно астральное тело вместо трёх. @param {any} ctx @param {any} a @returns {Partial<import('./tile.js').Tile> | null} */
 export function astralTile(ctx, a) {
   if (a.id !== ARMS) return null;
-  const on = partsN(astralNow(ctx)), r = ctx.sheet.res?.ki;
+  const now = astralNow(ctx), on = partsN(now), r = ctx.sheet.res?.ki, live = astralLive(now);
   // пока ничего не призвано, цена на виду: 1 ци за часть
-  return { n: 'Астральное тело', gist: on || 'призвать', res: on || !r ? null : { id: 'ki', r, price: 1 }, pay: [], more: [], spent: false };
+  return { n: 'Астральное тело', gist: on || 'призвать', res: on || !r ? null : { id: 'ki', r, price: 1 }, pay: [], more: [], spent: false, ...(live && live !== ARMS ? { live: /** @type {'act'} */ ('act'), mat: live } : {}) };
 }
 
 /** Имя атаки: пока есть астральные руки, безоружный удар бьёт ими. @param {any} ctx @param {any} a строка sheet.attacks */

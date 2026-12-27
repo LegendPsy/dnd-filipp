@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/states.js
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
+import { drawn } from './summon.js';
 export const SIGN = '.foot-cond, .ft-now';
 export const list = (s) => { var _a; const c = (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.cond) || []).map((x) => x.id); return new Set(c); };
 export const head = ({ S, app }) => { const n = seen(app, '.ch-pic'); return n ? S.at(n) : { x: 70, y: 55, w: 110, h: 96, l: 15, t: 7 }; };
@@ -158,7 +159,7 @@ export function rope1(g, x0, y0, mx, my, x1, y1, a = 1) {
     line(3, 'rgba(255, 236, 200, .4)', [4, 7], 3);
     g.restore();
 }
-const PLAY = {
+export const PLAY = {
     blinded(b) {
         const { S, at } = b, g = S.g;
         return (t) => {
@@ -632,8 +633,10 @@ const PLAY = {
 };
 export const condOn = {
     id: 'cond.on',
-    when: ({ a, b }) => {
+    when: ({ a, b, cmds }) => {
         var _a, _b, _c, _e, _f, _g;
+        if (drawn(cmds))
+            return null;
         if ((((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') !== (((_e = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _e === void 0 ? void 0 : _e.id) || ''))
             return null;
         const was = list(a), now = [...list(b)].filter((x) => !was.has(x));

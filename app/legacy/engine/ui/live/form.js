@@ -2,6 +2,9 @@
 // Исходник: engine/ui/live/form.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, seen } from './kit.js';
 import { shot, cover, place } from './shot.js';
+import { SKY, spark } from './sky.js';
+import { kinOf } from './star-kin.js';
+import { comeAs, leaveAs } from './form-signs.js';
 const bodyOf = (s) => { var _a; return ((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) || null; };
 const typeOf = (rules, f) => { var _a, _b, _c; return ((_c = (_b = (_a = rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, f === null || f === void 0 ? void 0 : f.id)) === null || _c === void 0 ? void 0 : _c.type) || ''; };
 const furry = (rules, f) => !!f && !/elemental|ooze|plant|construct|undead/.test(typeOf(rules, f));
@@ -31,10 +34,13 @@ export const beastOn = {
     look: true,
     when: ({ a, b, rules }) => !bodyOf(a) && furry(rules, bodyOf(b)),
     pre: ({ app }) => shot((app.querySelector('.sheet-pane'))),
-    post: ({ app }, _d, s) => {
+    post: ({ app, b }, _d, s) => {
+        var _a;
         if (!s)
             return null;
-        const off = cover(app, s);
+        const off = cover(app, s), id = (_a = bodyOf(b)) === null || _a === void 0 ? void 0 : _a.id;
+        if (kinOf(id))
+            return { drop: off, go: () => comeAs(app, s, id, off) };
         return { drop: off, go: () => {
                 const S = stage(app, { end: off }), g = S.g, p = place(app, s);
                 off();
@@ -158,10 +164,13 @@ export const beastOff = {
     look: true,
     when: ({ a, b, rules }) => furry(rules, bodyOf(a)) && !bodyOf(b),
     pre: ({ app }) => shot((app.querySelector('.sheet-pane'))),
-    post: ({ app }, _d, s) => {
+    post: ({ app, a }, _d, s) => {
+        var _a;
         if (!s)
             return null;
-        const off = cover(app, s);
+        const off = cover(app, s), id = (_a = bodyOf(a)) === null || _a === void 0 ? void 0 : _a.id;
+        if (kinOf(id))
+            return { drop: off, go: () => leaveAs(app, s, id, off) };
         return { drop: off, go: () => {
                 const S = stage(app, { end: off }), g = S.g, p = place(app, s);
                 off();
@@ -214,21 +223,7 @@ export const beastOff = {
             } };
     },
 };
-export const SKY = ({
-    archer: { p: [[34, 14], [36, 30], [22, 40], [48, 36], [66, 33], [34, 54], [24, 76], [17, 94], [44, 74], [50, 94], [62, 10], [76, 22], [80, 36], [74, 52], [58, 62], [92, 35]], l: [[0, 1], [1, 2], [1, 3], [3, 4], [2, 3], [1, 5], [5, 6], [6, 7], [5, 8], [8, 9], [10, 11], [11, 12], [12, 13], [13, 14], [10, 2], [14, 2], [4, 12], [12, 15]] },
-    chalice: { p: [[18, 14], [38, 20], [62, 20], [82, 14], [76, 38], [62, 54], [50, 58], [38, 54], [24, 38], [50, 78], [32, 92], [50, 88], [68, 92]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 0], [6, 9], [9, 11], [11, 10], [11, 12]] },
-    dragon: { p: [[14, 30], [26, 22], [36, 30], [46, 42], [38, 8], [60, 12], [78, 4], [70, 26], [90, 24], [60, 50], [56, 66], [68, 78], [84, 74], [92, 60], [40, 58], [34, 72], [20, 26]], l: [[0, 16], [16, 1], [1, 2], [0, 2], [2, 3], [3, 4], [4, 5], [5, 6], [5, 7], [6, 8], [7, 8], [7, 3], [3, 9], [9, 10], [10, 11], [11, 12], [12, 13], [3, 14], [14, 15]] },
-});
 export const starOf = (s) => { var _a; return (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).map((x) => { var _a; return (_a = String(x.id).match(/^starry-form-(\w+)$/)) === null || _a === void 0 ? void 0 : _a[1]; }).find(Boolean) || ''; };
-export function spark(g, x, y, r) {
-    g.beginPath();
-    for (let i = 0; i < 8; i++) {
-        const a = i * Math.PI / 4 - Math.PI / 2, R = i % 2 ? r * .26 : r;
-        g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R);
-    }
-    g.closePath();
-    g.fill();
-}
 export const starsOn = {
     id: 'form.stars',
     look: true,

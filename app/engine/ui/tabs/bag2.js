@@ -112,6 +112,8 @@ export function mountBag2(pane, ctx) {
       for (const it of s.items) {
         const b = tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' });
         b.dataset.uid = it.uid;
+        // дела этой вещи: её сцена играет на этой же плитке (live/panel.js, tileFor)
+        if (!it.hid) b.dataset.does = (ctx.rules.items.get(it.id)?.acts || []).map((/** @type {any} */ a) => a.id).join(' ');
         // не изученную находку под рукой не держат: что это, ещё неизвестно
         if (!it.hid) holdPinItem(b, ctx, it.uid, () => moveTo(ctx, it.uid));
         grid.append(b);

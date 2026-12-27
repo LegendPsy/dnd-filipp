@@ -12,6 +12,8 @@ import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, openTab } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
 import { FIXTURE } from '../../stand/sheet/fixture.js';
+import { SORC5 } from '../../samples/sorc5.js';
+import { knows } from '../helpers/live-part.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -224,6 +226,25 @@ test('короткий отдых: кости хитов бросаются в �
   assert.match(await result(page), /Всего[\s\S]*Столько хитов вернулось/);
   assert.ok((await hp()) > 5);
   await press(page, 'Готово');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+// Живая сцена заклинания, которое держат вниманием, закрывала окно броска, как только лёг к20: ответить было негде, и урона не бросали (найдено 2026-12-27)
+for (const spell of ['witch-bolt', 'vampiric-touch']) test(`${spell}: концентрация и своя сцена — окно ждёт ответа «Попал» и урона, сцена играет после него`, async () => {
+  const { ctx, page, errors } = await open('auto', { hero: knows(() => SORC5, 0, 'sorcerer-spells', [spell, 'shield'])() });
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.open());
+  const tile = page.locator(`.mg-layer .ft-card[data-spell="${spell}"]:visible`).first();
+  await tile.evaluate((x) => x.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(500);
+  await tile.click();
+  await rolls(page, 'auto', 'попадание', () => page.locator('.drawer .go:visible', { hasText: 'Бросить' }).last().click());
+  await page.waitForTimeout(900);
+  assert.deepEqual(await foot(page), ['Попал', 'Мимо'], 'кубик лёг, а спросить забыли');
+  assert.equal(await page.locator('.live-fx').count(), 0, 'сцена началась раньше ответа');
+  await rolls(page, 'auto', 'урон', () => press(page, 'Попал'));
+  await press(page, 'Готово');
+  await page.locator('.live-fx').first().waitFor({ state: 'attached' });
   assert.deepEqual(errors, []);
   await ctx.close();
 });
