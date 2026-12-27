@@ -575,6 +575,8 @@ html:root body .is-now > .lr-door { min-height: 128px; }
   padding: calc(var(--safe-t, 0px) + 10px) 10px 10px; background: rgba(var(--s-night-13), 0); transition: background .22s ease-out; }
 .app-notice.is-on { background: rgba(var(--s-night-13), .45); }
 .app-notice.is-off { background: rgba(var(--s-night-13), 0); transition-duration: .18s; }
+/* вопрос на весь лист, не у кнопки: «Применение не закончено» после перезапуска (sheet.js askLeft) */
+.app-notice.is-mid { align-items: center; padding: 20px; }
 .app-notice-card { box-sizing: border-box; width: 100%; max-width: 440px; display: grid; gap: 8px; padding: 14px 14px 12px;
   border: 1px solid var(--c-line-strong); border-radius: 16px; background: rgb(var(--s-night-24d)); box-shadow: 0 14px 34px rgba(var(--g-black), .55);
   transform: translateY(calc(-100% - 40px)); }

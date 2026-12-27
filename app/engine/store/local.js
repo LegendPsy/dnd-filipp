@@ -10,6 +10,7 @@
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
 //   app-kept:<id>       ссылку или код героя игрок уже забрал себе: больше не предлагаем
 //   app-grow:<id>       начатый и не законченный новый уровень (окно engine/ui/level.js): выборы не теряются
+//   app-use:<id>        начатое и не законченное применение (unfinished.js): лист спросит о нём при открытии
 //
 // МЕСТО НА ТЕЛЕФОНЕ КОНЧАЕТСЯ (около 5 млн знаков на весь сайт, у айфона вдвое меньше). Поэтому:
 //   портрет в записи один: в прошлых шагах вместо картинки стоит {same: N}, 0 — та же, что у героя, 1, 2… — из pics;
@@ -38,6 +39,7 @@ export const KEY = {
   prev: (/** @type {string} */ id) => 'app-hero-prev:' + id,
   list: 'app-heroes',
   grow: (/** @type {string} */ id) => 'app-grow:' + id,
+  use: (/** @type {string} */ id) => 'app-use:' + id,
   kept: (/** @type {string} */ id) => 'app-kept:' + id,
 };
 
@@ -188,7 +190,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.kept(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.kept(id)]) {
     try {
       kv.removeItem(k);
     } catch {}

@@ -123,7 +123,7 @@ export const beastMaster = {
                   summon: { creature: ['beast-of-the-land', 'beast-of-the-sea', 'beast-of-the-sky'], kind: 'companion', group: 'ranger-companion', turn: 'my-turn', order: 'bonus', atks: FURY },
                   note: 'после продолжительного отдыха можно взять другого; ходит в ваш ход; без приказа — Уклонение; приказ бонусным действием — любое его действие; вместо одной вашей атаки — его Атака',
                 },
-                { id: 'primal-companion-revive', n: 'Вернуть спутника', cost: 'action', range: 'touch', pay: [{ slot: 1 }], note: 'зверь погиб не больше часа назад; оживает через минуту со всеми хитами' },
+                { id: 'primal-companion-revive', n: 'Вернуть спутника', cost: 'action', range: 'touch', pay: [{ slot: 1 }], revive: 'primal-companion-call', eff: { dur: '1 min' }, note: 'зверь погиб не больше часа назад; оживает через минуту со всеми хитами' },
               ],
               note: 'Земной зверь, Морской зверь или Небесный зверь; после продолжительного отдыха можно призвать другого',
             },
