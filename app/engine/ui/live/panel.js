@@ -49,7 +49,7 @@ export const counts = (cmd, rules) => {
   // выверенная стрела бьёт и дальше ждёт единицы, гравитация бьёт и держит на месте: сперва удар в окне, потом сцена на плитке. Реакция и выбор (поглощение стихий, пламя в руке) — свои случаи
   if (s && cmd.t === 'cast' && s.dmg && s.time !== 'reaction' && ((s.eff && !s.eff.pick) || s.on?.eff)) return true;
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
-  return !!s && !!(s.roll || s.thp || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
+  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
 /** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
@@ -100,6 +100,8 @@ export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
   return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }) } : o;
 };
+/** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
+export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
 
 /** Что случилось: одно, самое важное. @param {Face} a @param {Face} b @param {any} cmd @returns {Deed | null} */
 export function deedOf(a, b, cmd) {
