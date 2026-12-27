@@ -26,6 +26,7 @@ import * as barbarian from './barbarian-rolls.js';
 import * as paladin from './paladin-rolls.js';
 import * as fighter from './fighter-rolls.js';
 import * as cleric2 from './cleric2-rolls.js';
+import * as cleric from './cleric-rolls.js';
 import * as maneuvers from './maneuvers-rolls.js';
 
 /** Что метамагия делает с броском: кубики, откуда брошены, вещество удара, вид урона до «Преобразованного» и после. @typedef {(o: {S: import('../../roll-fx/stage.js').Fx, dice: import('../../roll-fx/stage.js').Seen[], from: {x: number, y: number}, m: string, was: string, to: string}) => void} Meta */
@@ -58,6 +59,7 @@ export const PARTS = [
   paladin,
   fighter,
   cleric2,
+  cleric,
   maneuvers,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */

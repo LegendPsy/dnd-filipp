@@ -589,7 +589,7 @@ function dmgModel(rules, spec, q, sh0) {
   const nope = [];
   const sh1 = r0.no ? sh0 : derive(r0.journal.hero, rules);
   const done = new Set(adds0.map((/** @type {any} */ c) => JSON.stringify(c)));
-  for (const x of o.list) {
+  for (const x of o.list.flatMap((/** @type {any} */ v) => byType(v, rules))) {
     if (x.auto || onKeys.has('add:' + x.id) || done.has(JSON.stringify(x.cmd))) continue;
     if (!x.can) { if (x.no?.n) nope.push({ n: x.n, no: x.no.n }); continue; }
     const r1 = play(spec.base, { ...cur, add: [...adds0, x.cmd] }, rules, {});
@@ -627,6 +627,17 @@ function dmgModel(rules, spec, q, sh0) {
   }
   items.push(...inspDmg(sh0, spec, r0));
   return { kind: 'dmg', q, items, asks: [], no: new Set(), on: spec.on, adv: 0, eff: 0, by: [], armed: [], active: [], activeSrc: [], after: [], afterInfo: [], rules, sheet: sh0, lines, why, nope, wName, crit };
+}
+
+/**
+ * Добавка к урону, чей вид выбирает игрок («Божественный удар» домена Природы: холод, огонь или электричество): каждый вид
+ * своим пунктом. Вид уже назван или он один — пункт один.
+ * @param {any} x пункт из offers @param {any} rules @returns {any[]}
+ */
+function byType(x, rules) {
+  const kinds = x.can && x.cmd?.act && !x.cmd.opts?.type ? (rules.acts?.get?.(x.cmd.act)?.a?.dmg || []).find((/** @type {any} */ d) => Array.isArray(d.t))?.t : null;
+  if (!kinds || x.auto || (x.dmg || []).some((/** @type {any} */ d) => typeof d.t === 'string')) return [x];
+  return kinds.map((/** @type {string} */ t) => ({ ...x, id: `${x.id}:${t}`, n: `${x.n}: ${dmgW(t)}`, dmg: x.dmg?.map((/** @type {any} */ d) => ({ ...d, t })), cmd: { ...x.cmd, opts: { ...x.cmd.opts, type: t } } }));
 }
 
 /** Изменения заклинания, которые меняют его бросок урона: перебросить кости (Усиленное), урон по максимуму (Перегрузка),
