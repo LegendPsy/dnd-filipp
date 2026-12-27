@@ -17,7 +17,7 @@ import { SORC5 } from '../../samples/sorc5.js';
 import { DRUID14 } from '../../samples/druid14.js';
 import { ART20 } from '../../samples/art20.js';
 import { SAMPLES } from '../../engine/ui/samples.js';
-import { heroLine, mainClass } from '../../engine/ui/home.js';
+import { heroLine, mainClass } from '../../engine/ui/hero-words.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;

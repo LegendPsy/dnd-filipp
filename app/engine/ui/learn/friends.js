@@ -24,4 +24,4 @@ export function trialParty(kind) {
   return { api: makeParty({ rpc: server.rpc }), hero: ME, readonly: false, kv };
 }
 /** Сохранение для урока о переносе: показать блок, но никуда ничего не отправлять. @returns {import('../settings.js').SaveInfo} */
-export const trialSave = () => ({ id: ME, link: () => `${location.origin}${location.pathname}?h=${ME}`, status: () => ({ phone: true, server: 'same' }), flush: async () => {} });
+export const trialSave = () => ({ id: ME, account: () => true, status: () => ({ phone: true, server: 'same' }), flush: async () => {} });

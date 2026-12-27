@@ -3,14 +3,16 @@
 // вход только через функции app_hero_save / load / delete / back (схема: tools/sql/app-heroes.sql).
 // Таблицы старых листов (heroes, hero_history) приложение не читает и не пишет.
 //
-// Ключ публичный (publishable): он только открывает две функции. Героя находит его код (32 знака),
-// поэтому код героя = ссылка для переноса на другое устройство.
+// Ключ публичный (publishable): он только открывает функции. Героя вошедшего человека сервер отдаёт только ему (account.js,
+// tools/sql/app-account.sql); героя, с которым ещё никто не вошёл, находит его код (32 знака).
 //
 // Сеть не обязательна: любая ошибка возвращается как {ok:false}, игра продолжается на телефоне.
 // firm: true — сервер ответил «так нельзя» (4xx): повторять то же самое бесполезно. Без firm (нет сети, 5xx, 429) стоит
 // попробовать позже (retry.js).
 // limit — отказ по пределу сервера (tools/sql/app-limits.sql): 'many' слишком часто, 'room' на сервере мало места (оба
 // пройдут позже сами), 'big' герой слишком большой (firm: поможет только сам игрок).
+// own — отказ не хозяину: 'sign' у героя есть хозяин, а вы не вошли, 'other' это герой другого человека, 'left' аккаунт удалён.
+// gone — ответ хозяину: героя удалили (это не «не знаю такого»); over — срок вышел, на сервере его больше нет.
 //
 // Портрет (до 200 КБ) не ездит с каждым шагом: телефон шлёт его отпечаток, а картинку только если сервер ответил,
 // что такой у него нет. Сервер прежнего вида отпечатков не знает (404) — тогда шлём героя целиком, как раньше.
@@ -29,12 +31,12 @@ export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
 /** Стоит ли повторить тот же запрос позже. @param {number} status */
 const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
 
-/** Слово предела из ответа сервера. @param {any} res @returns {Promise<{limit?: Limit}>} */
-async function limitOf(res) {
-  if (res.status !== 429 && res.status !== 413) return {};
+/** Слово отказа из ответа сервера: предел или «не хозяин». @param {any} res @returns {Promise<{limit?: Limit, own?: Own}>} */
+async function wordOf(res) {
+  if (![403, 413, 429].includes(res.status)) return {};
   try {
-    const m = /^limit: (many|room|big)$/.exec((await res.json()).message);
-    return m ? { limit: /** @type {Limit} */ (m[1]) } : {};
+    const m = /^(limit|owner): (many|room|big|sign|other|left)$/.exec((await res.json()).message);
+    return !m ? {} : m[1] === 'limit' ? { limit: /** @type {Limit} */ (m[2]) } : { own: /** @type {Own} */ (m[2]) };
   } catch {
     return {};
   }
@@ -52,17 +54,25 @@ export async function picMark(text) {
 
 /**
  * @typedef {'many' | 'room' | 'big'} Limit
- * @typedef {{ok: false, why: string, status?: number, firm?: boolean, limit?: Limit}} Fail
- * @typedef {(fn: string, body: any) => Promise<{ok: true, data: any} | Fail>} Rpc
+ * @typedef {'sign' | 'other' | 'left'} Own
+ * @typedef {{ok: false, why: string, status?: number, firm?: boolean, limit?: Limit, own?: Own}} Fail
+ * @typedef {(fn: string, body: any, token?: string) => Promise<{ok: true, data: any} | Fail>} Rpc  token — ключ вошедшего
+ * @typedef {{ok: true, found: false, gone?: boolean, over?: boolean}} None  такого героя нет; gone — хозяин его удалил
+ *
+ * @typedef {{id: string, rev: number, at: number, n: string, cls: string[], gone: number}} Mine  герой из аккаунта: имя, классы
+ *   по уровням; gone — когда удалён (мс), 0 — живой
  *
  * @typedef {Object} Cloud
- * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string} | Fail>} save
- *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js)
- * @property {(id: string, have?: {rev: number, hero: any}) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
+ * @property {(id: string, hero: any, base: number) => Promise<{ok: true, rev: number, conflict: boolean, ch?: string, gone?: boolean, over?: boolean} | Fail>} save
+ *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js); gone — записано, но герой удалён; over — не записано
+ * @property {(id: string, have?: {rev: number, hero: any}) => Promise<None | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
  *   have — что уже есть на телефоне: новее нет → same: true и без героя; портрет прежний → сервер его не шлёт
  * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить: 30 дней можно вернуть, потом сервер стирает героя
- * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any, ch?: string} | Fail>} [back]  вернуть
+ * @property {(id: string) => Promise<None | {ok: true, found: true, rev: number, hero: any, ch?: string} | Fail>} [back]  вернуть
  *   удалённого; found: false — срок вышел
+ * @property {(claim: string[], have: string[]) => Promise<{ok: true, heroes: Mine[], over: string[], other: string[]} | Fail>} [mine]  мои
+ *   герои: claim — забрать в аккаунт, have — кто лежит на устройстве (о них over и other)
+ * @property {() => Promise<{ok: true} | Fail>} [quit]  удалить аккаунт со всеми героями
  */
 
 /**
@@ -74,7 +84,7 @@ export function makeRpc(o = {}) {
   const url = o.url ?? SERVER.url;
   const key = o.key ?? SERVER.key;
   const wait = o.wait ?? WAIT_MS;
-  return async function rpc(fn, body) {
+  return async function rpc(fn, body, token) {
     const f = o.fetch ?? globalThis.fetch;
     if (!f) return { ok: false, why: 'нет сети' };
     const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -82,11 +92,11 @@ export function makeRpc(o = {}) {
     try {
       const res = await f(`${url}/rest/v1/rpc/${fn}`, {
         method: 'POST',
-        headers: { apikey: key, 'Content-Type': 'application/json' },
+        headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify(body),
         signal: ctl?.signal,
       });
-      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await limitOf(res) };
+      if (!res.ok) return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await wordOf(res) };
       return { ok: true, data: await res.json() };
     } catch {
       return { ok: false, why: 'нет сети' };
@@ -133,7 +143,7 @@ export function makeCloud(o = {}) {
   /** Герой из ответа сервера (app_hero_load, app_hero_back). @param {Awaited<ReturnType<Rpc>>} r */
   function heroIn(r) {
     if (!r.ok) return r;
-    if (!r.data) return /** @type {{ok: true, found: false}} */ ({ ok: true, found: false });
+    if (!r.data || r.data.gone) return /** @type {None} */ ({ ok: true, found: false, ...(r.data ? { gone: true, over: !!r.data.over } : {}) });
     const rev = Number(r.data.rev);
     const ch = r.data.ch ? { ch: r.data.ch } : {};
     if (Number.isInteger(rev) && r.data.same) return /** @type {const} */ ({ ok: true, found: true, rev, hero: null, same: true, ...ch });
@@ -146,9 +156,10 @@ export function makeCloud(o = {}) {
       if (!cloudId(id)) return { ok: false, why: 'герой только на телефоне', firm: true };
       const r = await light(id, hero, base) ?? await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
       if (!r.ok) return r;
+      if (r.data?.over) return { ok: true, rev: base || 0, conflict: false, gone: true, over: true };
       const rev = Number(r.data?.rev);
       if (!Number.isInteger(rev)) return { ok: false, why: 'непонятный ответ сервера' };
-      return { ok: true, rev, conflict: !!r.data?.conflict, ...(r.data?.ch ? { ch: r.data.ch } : {}) };
+      return { ok: true, rev, conflict: !!r.data?.conflict, ...(r.data?.ch ? { ch: r.data.ch } : {}), ...(r.data?.gone ? { gone: true } : {}) };
     },
     async load(id, have) {
       if (!cloudId(id)) return { ok: true, found: false };
@@ -170,6 +181,19 @@ export function makeCloud(o = {}) {
     },
     async back(id) {
       return cloudId(id) ? heroIn(await rpc('app_hero_back', { p_id: id })) : { ok: true, found: false };
+    },
+    async mine(claim, have) {
+      const r = await rpc('app_mine', { p_claim: claim.filter(cloudId), p_have: have.filter(cloudId) });
+      if (!r.ok) return r;
+      if (!Array.isArray(r.data?.heroes)) return { ok: false, why: 'непонятный ответ сервера' };
+      const heroes = r.data.heroes.map((/** @type {any} */ h) => ({
+        id: h.id, rev: Number(h.rev), at: Date.parse(h.at) || 0, n: String(h.n || ''), cls: Array.isArray(h.cls) ? h.cls : [], gone: h.gone ? Date.parse(h.gone) || 1 : 0,
+      }));
+      return { ok: true, heroes, over: r.data.over || [], other: r.data.other || [] };
+    },
+    async quit() {
+      const r = await rpc('app_account_delete', {});
+      return r.ok ? { ok: true } : r;
     },
   };
 }

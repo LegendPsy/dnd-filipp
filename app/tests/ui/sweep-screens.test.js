@@ -59,13 +59,6 @@ test('главная: пустая, поле кода, ошибка кода —
   await page.locator('.home-shelf.is-open').waitFor();
   await page.waitForTimeout(400);
   await scan(page, 'главная, шторка «Готовые герои»', bad);
-  await page.locator('.home-open-go').tap();
-  await page.locator('input').first().waitFor();
-  await scan(page, 'главная, поле кода', bad);
-  await page.locator('input').first().fill('абракадабра');
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(300);
-  await scan(page, 'главная, неверный код', bad);
   assert.deepEqual([...bad.values()], []);
   await ctx.close();
 });

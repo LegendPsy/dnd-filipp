@@ -501,8 +501,6 @@ html:root body .is-now > .lr-door { min-height: 128px; }
 .sheet .set-way .mode-sw { margin-bottom: 6px; }
 .sheet .set-way > .set-say { min-height: 35px; }
 .sheet .set-say { margin: 0; font: 400 13.5px/1.3 var(--f-text); color: var(--c-ink-soft); }
-.sheet .set-link { font: 400 13px/1.35 var(--f-text); color: var(--c-ink-soft); word-break: break-all; user-select: all; -webkit-user-select: all; }
-.sheet .set-code { padding: 10px 8px; border: 1px dashed rgba(var(--l-sand-95), .35); border-radius: 12px; font: 600 18px/1.4 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; text-align: center; color: var(--c-ink); user-select: all; -webkit-user-select: all; }
 
 /* ── «Бой» (C3): ход, цели, хиты, атаки, заклинания и умения, действия боя — всё на одном экране ── */
 .fight { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }

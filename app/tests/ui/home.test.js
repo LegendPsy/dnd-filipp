@@ -77,7 +77,7 @@ test('главная: создать героя, он сохранён и отк
   }
   assert.equal(await kindOf(page), 'done');
   await page.locator('.mk-next').click();
-  // герой записан: сначала предлагаем забрать ссылку на него, потом лист (tests/ui/hero-safe.test.js)
+  // герой записан: сначала сказано, где он хранится, потом лист (tests/ui/hero-safe.test.js)
   await page.locator('.ask-open').click();
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await waitReady(page);
@@ -116,11 +116,9 @@ test('главная: создать героя, он сохранён и отк
   await page.screenshot({ path: join(OUT_DIR, 'home-settings.png') });
   assert.match(await page.locator('.set-short').textContent() || '', /Ждёт интернета/);
   await page.click('.lr-door[data-door="hero"]');
-  // за дверью героя видно, где сохранён герой, и код для переноса на другой телефон (сервер отключён: ждёт сети)
+  // за дверью героя видно, где он сохранён (сервер отключён: ждёт сети); ссылки и кода героя больше нет
   assert.match(await page.locator('.set-status').textContent() || '', /уйдёт само/);
-  const code = (await page.locator('.set-code').textContent() || '').replace(/ /g, '');
-  assert.equal(code, new URL(heroUrl).searchParams.get('h'));
-  assert.match(await page.locator('.set-link').textContent() || '', new RegExp('\\?h=' + code + '$'));
+  assert.equal(await page.locator('.drawer.is-in', { hasText: /ссылк|код /i }).count(), 0);
   await page.locator('.drawer.is-in:not(.is-behind) .drawer-up').click();
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
@@ -147,25 +145,10 @@ test('главная: создать героя, он сохранён и отк
   await waitReady(page);
   assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
 
-  // нет героя с таким кодом: главная говорит, что сделать, поле кода открыто с ним
+  // героя с таким адресом нет ни здесь, ни на сервере: главная говорит, что сделать
   await page.goto(server.appUrl + '?h=' + '0'.repeat(32));
   await waitReady(page);
-  assert.match(await page.locator('.home-note').textContent() || '', /Проверьте код/);
-  assert.equal(await page.locator('.home-open-in').inputValue(), '0'.repeat(32));
-
-  // «Открыть героя по ссылке или коду»: неверный код — подсказка, код группами — открывает героя
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  assert.equal(await page.locator('.home-open-in').isVisible(), false);
-  await page.locator('.home-ready').click();
-  await page.locator('.home-open-go').click();
-  await page.locator('.home-open-in').fill('12345');
-  await page.locator('.home-open-ok').click();
-  assert.match(await page.locator('.home-open-hint').textContent() || '', /32 знака/);
-  await page.screenshot({ path: join(OUT_DIR, 'home-open-code.png') });
-  await page.locator('.home-open-in').fill('abcd ef01 2345 6789 abcd ef01 2345 6789');
-  await page.locator('.home-open-ok').click();
-  await page.waitForURL(/\?h=abcdef0123456789abcdef0123456789$/);
+  assert.match(await page.locator('.home-note').textContent() || '', /Откройте его ещё раз, когда будет интернет/);
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });

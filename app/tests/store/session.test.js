@@ -8,7 +8,7 @@ import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
 import { createHero as newHero, openHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
-import { readLocal, writeLocal, listLocal, putRoom, setKept, KEY } from '../../engine/store/local.js';
+import { readLocal, writeLocal, listLocal, putRoom, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
 import { makeLive } from '../../engine/store/live.js';
 import { fakeSockets } from '../../stand/sheet/fake-socket.js';
@@ -159,14 +159,13 @@ test('режим: «Играю и оставляю то, что на экран�
   assert.equal(s1?.mode, null);
 });
 
-test('перенос ссылкой: на новом телефоне героя нет → берём с сервера', async () => {
+test('на новом телефоне героя нет → берём с сервера', async () => {
   const cloud = memCloud();
   const a = device(cloud);
   const s = createHero(heroA(), a);
   await s.ready;
   hit(s, 2);
   await s.flush();
-  assert.equal(s.link('https://x/app/'), `https://x/app/?h=${s.id}`);
   const b = device(cloud);
   const t = await openHero(s.id, b);
   assert.ok(t);

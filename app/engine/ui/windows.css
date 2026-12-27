@@ -302,17 +302,9 @@
 /* крестик удаления отодвинут от имени (2026-12-18): случайно не нажать вместо героя */
 .home-row { display: flex; gap: 10px; align-items: center; }
 .home-del { flex: none; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(var(--l-sand-95), .22); background: none; color: var(--c-ink-soft); font: 600 13px/1 var(--f-home, Georgia), Georgia, serif; }
-/* «Открыть героя по ссылке или коду» (перенос с другого телефона) */
-.home-open { width: 100%; }
-.home-open-form { display: flex; flex-direction: column; gap: 6px; }
-.home-open-form[hidden], .home-open-go[hidden] { display: none; }
-.home-open-l { display: flex; flex-direction: column; gap: 6px; font: 500 14px/1.3 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
-.home-open-hint { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-warn, rgb(var(--t-amber-80))); }
-.home-open-hint:empty { display: none; }
-/* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые», поле кода */
+/* «Готовые герои» шторкой снизу (вариант А, Алексей 2026-12-19): кнопка на главной, «Мои герои», «Тестовые». Та же шторка у окна аккаунта (home-sheet.js) */
 /* главная: те же кнопки, что в приложении (buttons.js), во всю ширину столбца */
-html:root body :is(.home, .home-shelf) .go:is(.home-go, .home-ready, .home-open-go, .home-open-ok) { width: 100%; }
-html:root body .home-open-ok { margin-top: 8px; }
+html:root body :is(.home, .home-shelf) .go:is(.home-go, .home-ready, .acc-go, .acc-copy, .acc-stop, .acc-out, .acc-quit) { width: 100%; }
 .home-shelf-x { justify-self: end; }
 .home-go.is-new::before { content: '+'; font: 600 20px/1 var(--f-text); }
 .home-ready.is-down { transform: scale(.96); transition: transform .06s ease-out; }
@@ -339,19 +331,27 @@ html:root body .home-open-ok { margin-top: 8px; }
 .home-gone { display: flex; flex-direction: column; gap: 8px; }
 .home-gone[hidden] { display: none; }
 html:root body .home-gone .go { width: auto; }
-.home-shelf .home-open { margin-top: 10px; }
+/* вход и аккаунт (account.js): кнопка и строка под ней, число для сверки, окно «Ваш аккаунт» */
+.acc { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.acc-t { margin: 0; font: 500 14px/1.35 var(--f-home, 'Alegreya Sans'), var(--f-text), sans-serif; color: var(--c-ink-soft); }
+.home .acc-t { text-align: center; }
+.acc-t.is-bad { color: var(--c-warn, rgb(var(--t-amber-80))); }
+.acc-t[hidden] { display: none; }
+.acc-n { font: 700 56px/1 var(--f-num, Georgia), Georgia, serif; color: var(--c-ink); text-align: center; letter-spacing: .04em; }
+.acc-who { font: 700 18px/1.2 var(--f-text), sans-serif; color: var(--c-ink); overflow-wrap: anywhere; }
+.home-shelf-body > .part-h { margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .home-shelf-box, .home-shelf-dim { transition: none; } }
 .home-del::before { content: '×'; font: 400 24px/1 Georgia, serif; }
 /* планшет и компьютер (wide-mode.js): слева начало, справа сразу лежит список героев */
 @media (min-width: 700px) and (min-height: 480px) {
-  .panel:has(> .home-shelf) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .panel:has(> .home-shelf:not(.is-over)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .panel > .home { justify-self: center; }
-  .panel:has(> .home-shelf) > .version { right: 50%; }
-  .home-shelf, .home-shelf[hidden] { display: block; position: relative; inset: auto; z-index: 0; place-self: stretch; min-width: 0; min-height: 0; }
-  .home-shelf-dim, .home-shelf-grab, .home-shelf-x, html:root body .home > .home-ready { display: none; }
-  .home-shelf .home-shelf-box { inset: 0 0 0 auto; width: 100%; max-height: none; transform: none; border-radius: 18px; box-shadow: inset 1px 0 rgba(var(--l-ink), .12); }
-  .home-shelf-head { padding: 22px 28px 6px; touch-action: auto; }
-  .home-shelf-body { padding: 0 28px 28px; }
+  .panel:has(> .home-shelf:not(.is-over)) > .version { right: 50%; }
+  .home-shelf:not(.is-over), .home-shelf:not(.is-over)[hidden] { display: block; position: relative; inset: auto; z-index: 0; place-self: stretch; min-width: 0; min-height: 0; }
+  .home-shelf:not(.is-over) :is(.home-shelf-dim, .home-shelf-grab, .home-shelf-x), html:root body .home > .home-ready { display: none; }
+  .home-shelf:not(.is-over) .home-shelf-box { inset: 0 0 0 auto; width: 100%; max-height: none; transform: none; border-radius: 18px; box-shadow: inset 1px 0 rgba(var(--l-ink), .12); }
+  .home-shelf:not(.is-over) .home-shelf-head { padding: 22px 28px 6px; touch-action: auto; }
+  .home-shelf:not(.is-over) .home-shelf-body { padding: 0 28px 28px; }
 }
 /* ── левая шторка «Все броски»: лист бумаги, правый край — кожаный корешок дневника, по углам бронза.
    В облике зверя — тёмная шторка облика со следами когтей, чтобы было видно, что броски звериные. ── */

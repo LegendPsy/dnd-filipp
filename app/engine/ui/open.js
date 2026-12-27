@@ -1,15 +1,15 @@
 // Создание и лист героя внутри приложения: правила 2014, сохранение на телефоне и копия на сервере (engine/store).
-//   openMake(root)        — экраны создания; «Создать героя» сохраняет героя, предлагает забрать ссылку на него и открывает
-//                           его лист (?h=<код>). Не записался (кончилось место) — говорим, черновик цел
+//   openMake(root)        — экраны создания; «Создать героя» сохраняет героя и открывает его лист (?h=<код>).
+//                           Не записался (кончилось место) — говорим, черновик цел
 //   openSheet(root, id)   — лист героя; если игрок ещё не выбрал «Играю / Смотрю», сначала этот вопрос
 
 import { rules2014 } from '../../rules/2014/index.js';
 import { quick } from '../../rules/2014/create/quick.js';
 import { makeRules } from '../format/check.js';
 import { createHero, openHero, bindPage } from '../store/session.js';
-import { putRoom, isKept, setKept } from '../store/local.js';
-import { makeCloud } from '../store/cloud.js';
-import { isGone, sendGone } from '../store/gone.js';
+import { putRoom, readLocal } from '../store/local.js';
+import { me } from '../store/account.js';
+import { dropHere, isGone, sendGone } from '../store/gone.js';
 import { makeParty } from '../store/party.js';
 import { makePost } from '../store/post.js';
 import { makeLive } from '../store/live.js';
@@ -20,24 +20,25 @@ import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
 import { goldBtn, softBtn } from './buttons.js';
-import { shareLink } from './hero-link.js';
+import { heroCloud, isSample } from './samples.js';
+import { heroLine, mainClass } from './hero-words.js';
+import { sureAsk } from './ask-box.js';
 import { saveWords } from './settings.js';
 import { refit, PIC_HEAVY } from './portrait.js';
 
 /** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
-const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: makeCloud(), onChange });
+const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
 
-/** Зачем ссылка: одни слова после создания и на вопросе «Играете или смотрите». */
-const LINK_WORDS = 'Отправьте ссылку на него себе, в заметки или сообщения: по ней он вернётся, если телефон потеряется или браузер сотрёт свою память.';
-
-/** Герой для «Настроек» и кнопки со ссылкой: код, ссылка, где сохранён. @param {import('../store/session.js').Session} s @returns {import('./settings.js').SaveInfo} */
+/** Герой для «Настроек»: где сохранён. @param {import('../store/session.js').Session} s @returns {import('./settings.js').SaveInfo} */
 const saveOf = (s) => ({
   id: s.id,
-  link: () => s.link(location.origin + location.pathname),
+  account: () => !!me(localStorage),
   status: () => s.status(),
   flush: () => s.flush(),
-  kept: () => setKept(localStorage, s.id),
 });
+
+/** Не вошёл, а герой только здесь. */
+const ENTER_WORDS = 'Чтобы он не потерялся вместе с телефоном и открывался на других, войдите через Google в главном меню.';
 
 /** Карточка на весь экран: имя героя и слова под ним. @param {HTMLElement} root @param {import('../store/session.js').Session} s @param {string} words */
 function askCard(root, s, words) {
@@ -83,8 +84,8 @@ export function openMake(root, party) {
       } catch {}
       const to = '?h=' + s.id + (party ? '&party=' + party : '');
       history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
-      const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
-      card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
+      const card = askCard(root, s, me(localStorage) ? 'Герой записан в ваш аккаунт: он появится на всех ваших устройствах.' : 'Герой записан на этом устройстве. ' + ENTER_WORDS);
+      card.append(goldBtn('Открыть лист героя', () => {
         s.flush().catch(() => {});
         location.replace(to);
       }, 'ask-open'));
@@ -95,7 +96,8 @@ export function openMake(root, party) {
 
 /**
  * @param {HTMLElement} root @param {string} id @param {string | null} [party] код из ссылки-приглашения: лист спросит, войти ли в партию
- * @returns {Promise<boolean>} false — героя нет ни на телефоне, ни на сервере (или его здесь удалили и ещё не вернули)
+ * @returns {Promise<boolean | import('../store/cloud.js').Own>} false — героя нет ни на телефоне, ни на сервере (или его здесь
+ *   удалили и ещё не вернули); 'sign' — он в аккаунте, а здесь не вошли; 'other' — в чужом
  */
 export async function openSheet(root, id, party) {
   if (isGone(localStorage, id)) return false;
@@ -109,11 +111,12 @@ export async function openSheet(root, id, party) {
     if (!s || !sheet || learn.busy) return;
     if (s.readonly) show(); // герой из более новой версии приложения: лист открывается заново, только смотреть
     else sheet.swap(s.journal);
-  }), { live, calm: () => learn.busy || !sheet || sheet.calm() });
+  }), { live, calm: () => learn.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
+  /** @type {import('../store/cloud.js').Own | false} */
+  let refused = false;
   const learn = makeLearn(root, { rules, show: (tab) => show(tab) });
   const s = await openHero(id, env);
-  if (!s) return false;
-  if (s.from === 'server') setKept(localStorage, id); // открыли по ссылке или коду: они у игрока уже есть
+  if (!s) return refused;
   await lighten(s);
   // удалённые без связи: сервер узнаёт о них и отсюда, на главную заходят редко
   const tellGone = () => { void sendGone(env); };
@@ -141,11 +144,29 @@ export async function openSheet(root, id, party) {
   let told = false;
   function tellLost() {
     if (!s || told) return;
-    const { phone, server, limit } = s.status();
+    const { phone, server, limit, own } = s.status();
     if (phone && server !== 'refused' && limit !== 'room') return; // «слишком часто» пройдёт само: об этом только «Настройки»
     if (!env.calm()) { setTimeout(tellLost, 400); return; }
     told = true;
-    root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit) } } }));
+    root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
+  }
+
+  /** Героя удалили на другом устройстве: спросить, когда на листе спокойно. Уйти в меню можно и так, шаги отсюда не теряются. */
+  function askBack() {
+    if (!s) return;
+    const at = root.querySelector('.hero-top, .ask-card');
+    if (!at || !env.calm()) { setTimeout(askBack, 400); return; }
+    sureAsk(/** @type {HTMLElement} */ (at), {
+      title: 'Вернуть героя?', sub: s.journal.hero.who?.name, yes: 'Вернуть', no: 'В меню',
+      text: 'Его удалили на другом вашем устройстве. Вернуть можно и потом: 30 дней он лежит в меню, в «Удалённых».',
+      run: async () => { if (!(await s.back())) setTimeout(askBack, 3000); },
+      stop: () => {
+        const hero = readLocal(localStorage, id)?.hero;
+        s.close();
+        dropHere(id, { kv: localStorage, tab: sessionStorage }, { line: heroLine(hero), cls: mainClass(hero) });
+        location.assign(location.pathname);
+      },
+    });
   }
 
   /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */
@@ -163,7 +184,7 @@ export async function openSheet(root, id, party) {
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
         ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
-      // «Настройки» → «Перенос на другой телефон»: ссылка и код героя, сохранён ли он на сервере
+      // «Настройки» → дверь героя: сохранён ли он на сервере
       save: saveOf(s),
       onHome: () => {
         // копия на сервер уходит сейчас, потом главная
@@ -182,7 +203,7 @@ export async function openSheet(root, id, party) {
     const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
     const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
     card.append(play, look);
-    if (!isKept(localStorage, id)) card.append(el('p', 'ask-s', 'Героя ещё не сохранили у себя. ' + LINK_WORDS), ...shareLink(saveOf(s)));
+    if (!me(localStorage) && s.from !== 'server' && !isSample(id, localStorage)) card.append(el('p', 'ask-s', 'Герой пока только на этом устройстве. ' + ENTER_WORDS));
   } else show();
   return true;
 }

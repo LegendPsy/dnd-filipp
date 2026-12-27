@@ -22,8 +22,11 @@ export function memKV(o = {}) {
   };
 }
 
-/** Сервер в памяти, ведёт себя как app_hero_save / app_hero_load. ch(id) — канал героя, rings — кто слышит звонки. */
-export function memCloud() {
+/**
+ * Сервер в памяти, ведёт себя как app_hero_save / app_hero_load. ch(id) — канал героя, rings — кто слышит звонки.
+ * @param {{account?: boolean}} [o] account — все спрашивают от имени одного хозяина (app-account.sql): удалённый сам не оживает
+ */
+export function memCloud(o = {}) {
   /** @type {Map<string, {rev: number, data: any}>} */
   const rows = new Map();
   /** Удалённые, которых ещё можно вернуть. @type {typeof rows} */
@@ -31,6 +34,8 @@ export function memCloud() {
   /** @type {{id: string, rev: number, data: any, why: string}[]} */
   const history = [];
   const st = { online: true, calls: 0, saves: 0 };
+  /** Стёртые насовсем; герои другого человека; когда удалён. */
+  const over = new Set(), foreign = new Set(), when = new Map();
   /** @type {(() => void)[]} */
   const held = [];
   let hold = false;
@@ -47,6 +52,8 @@ export function memCloud() {
     gone,
     history,
     st,
+    over,
+    foreign,
     ch,
     rings,
     /** задержать ответы сервера, пока не вызовут release() */
@@ -64,9 +71,16 @@ export function memCloud() {
         await gate();
         if (!st.online) return { ok: false, why: 'нет сети' };
         st.saves++;
+        if (foreign.has(id)) return { ok: false, why: 'сервер ответил 403', status: 403, firm: true, own: 'other' };
+        if (over.has(id)) return { ok: true, rev: base || 0, conflict: false, gone: true, over: true };
         const row = rows.get(id) ?? gone.get(id);
-        gone.delete(id);
         const data = JSON.parse(JSON.stringify(hero));
+        if (o.account && gone.has(id)) {
+          const rev = /** @type {any} */ (row).rev + 1;
+          gone.set(id, { rev, data });
+          return { ok: true, rev, conflict: false, ch: ch(id), gone: true };
+        }
+        gone.delete(id);
         if (!row) {
           rows.set(id, { rev: 1, data });
           history.push({ id, rev: 1, data, why: 'new' });
@@ -82,6 +96,7 @@ export function memCloud() {
         await gate();
         if (!st.online) return { ok: false, why: 'нет сети' };
         const row = rows.get(id);
+        if (o.account && !row && (gone.has(id) || over.has(id))) return { ok: true, found: false, gone: true, over: over.has(id) };
         if (row && row.rev === have?.rev) return { ok: true, found: true, rev: row.rev, hero: null, same: true, ch: ch(id) };
         return row ? { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)), ch: ch(id) } : { ok: true, found: false };
       },
@@ -94,6 +109,8 @@ export function memCloud() {
         history.push({ id, rev: row.rev, data: row.data, why: 'deleted' });
         rows.delete(id);
         gone.set(id, row);
+        when.set(id, 5_000_000);
+        for (const f of rings) f(ch(id), row.rev + 1);
         return { ok: true, found: true };
       },
       async back(id) {
@@ -101,10 +118,27 @@ export function memCloud() {
         await gate();
         if (!st.online) return { ok: false, why: 'нет сети' };
         const row = gone.get(id) ?? rows.get(id);
+        over.delete(id);
         if (!row) return { ok: true, found: false };
         gone.delete(id);
         rows.set(id, row);
         return { ok: true, found: true, rev: row.rev, hero: JSON.parse(JSON.stringify(row.data)), ch: ch(id) };
+      },
+      async mine(claim, have) {
+        st.calls++;
+        await gate();
+        if (!st.online) return { ok: false, why: 'нет сети' };
+        const list = (/** @type {typeof rows} */ m, /** @type {boolean} */ dead) => [...m].map(([id, r]) => ({
+          id, rev: r.rev, at: r.rev, n: r.data.who?.name || '', cls: (r.data.build?.lv || []).map((/** @type {any} */ l) => l.cls), gone: dead ? when.get(id) || 1 : 0,
+        }));
+        return { ok: true, heroes: [...list(rows, false), ...list(gone, true)], over: have.filter((id) => over.has(id)), other: have.filter((id) => foreign.has(id)) };
+      },
+      async quit() {
+        st.calls++;
+        if (!st.online) return { ok: false, why: 'нет сети' };
+        for (const [id, r] of rows) { gone.set(id, r); when.set(id, 5_000_000); }
+        rows.clear();
+        return { ok: true };
       },
     },
   };

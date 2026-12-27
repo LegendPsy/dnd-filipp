@@ -3,7 +3,11 @@
 // дальше он живёт в списке героев: уровень, отдых, вещи сохраняются. Повторное нажатие открывает ту же копию,
 // пока её не удалили. Данные героев лежат в samples/ и грузятся только по нажатию.
 
+// В аккаунт они не идут: у каждого устройства свои копии (heroCloud).
+
 import { listLocal } from '../store/local.js';
+import { makeCloud } from '../store/cloud.js';
+import { signedRpc } from '../store/account.js';
 
 /** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Готовые герои», главный класс (значок), загрузка. */
 export const SAMPLES = /** @type {Record<string, {n: string, name: string, line: string, cls: string, load: () => Promise<any>}>} */ ({
@@ -55,6 +59,28 @@ export function sampleId(name, kv) {
   } catch {}
   if (!id) return null;
   return listLocal(/** @type {any} */ (kv)).some((h) => h.id === id) ? id : null;
+}
+
+/** Копия ли это тестового героя. @param {string} id @param {Storage} kv */
+export function isSample(id, kv) {
+  try {
+    return Object.keys(SAMPLES).some((k) => kv.getItem(keyOf(k)) === id);
+  } catch {
+    return false;
+  }
+}
+
+/** Сервер героев: своих сохраняем и берём от имени вошедшего, тестовых без имени. @param {Storage} kv @returns {import('../store/cloud.js').Cloud} */
+export function heroCloud(kv) {
+  const mine = makeCloud({ rpc: signedRpc({ kv }) }), plain = makeCloud();
+  const of = (/** @type {string} */ id) => (isSample(id, kv) ? plain : mine);
+  return {
+    ...mine,
+    save: (id, hero, base) => of(id).save(id, hero, base),
+    load: (id, have) => of(id).load(id, have),
+    remove: (id) => /** @type {any} */ (of(id)).remove(id),
+    back: (id) => /** @type {any} */ (of(id)).back(id),
+  };
 }
 
 /**

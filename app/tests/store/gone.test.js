@@ -7,7 +7,7 @@ import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
 import { createHero, openHero, PUSH_MS } from '../../engine/store/session.js';
-import { readLocal, writeLocal, listLocal, setKept, KEY } from '../../engine/store/local.js';
+import { readLocal, writeLocal, listLocal, KEY } from '../../engine/store/local.js';
 import { listGone, dropHero, backHero, sendGone, daysLeft, goesFromServer, isGone } from '../../engine/store/gone.js';
 import { memKV, memCloud, manualTime, settle } from './fakes.js';
 
@@ -119,7 +119,6 @@ test('СД-2: чужого героя, которого только смотр�
   hit(t, 1);
   t.close();
   b.kv.setItem(KEY.grow(id), '{}');
-  setKept(b.kv, id);
   assert.equal(goesFromServer(b.kv, id), false);
   const calls = cloud.st.calls;
   dropHero(id, b);

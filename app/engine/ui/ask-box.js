@@ -31,13 +31,13 @@ export function askActs(o) {
 /**
  * «Точно?»: дело, которое не хочется сделать случайно. Встаёт у нажатой кнопки поверх открытого окна.
  * @param {HTMLElement} from нажатая кнопка
- * @param {{title: string, sub?: string, text?: string, yes: string, no?: string, run: () => void}} o
+ * @param {{title: string, sub?: string, text?: string, yes: string, no?: string, run: () => void, stop?: () => void}} o  stop — что сделать, если отказались
  */
 export function sureAsk(from, o) {
   const body = el('div', 'ask-t');
   for (const t of (o.text || '').split('\n').filter(Boolean)) body.append(el('p', 'drawer-text', t));
   body.hidden = !body.childNodes.length;
-  return notice(from, { title: o.title, sub: o.sub, body, yes: o.yes, no: o.no || 'Оставить', onYes: o.run });
+  return notice(from, { title: o.title, sub: o.sub, body, yes: o.yes, no: o.no || 'Оставить', onYes: o.run, onNo: o.stop });
 }
 
 /**

@@ -1,6 +1,5 @@
 // «НАСТРОЙКИ» (шестерёнка на портрете). Алексей 2026-12-26: «всё ещё продолжают добавляться всякие штучки… очень громоздко
-// и грязно… какими-то разделами». Поэтому окно — двери, как в «Обучении»: «Ваш герой» (имя, портрет, сохранение, другой
-// телефон), «Оформление» (dress.js), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
+// и грязно… какими-то разделами». Поэтому окно — двери, как в «Обучении»: «Ваш герой» (имя, портрет, сохранение), «Оформление» (dress.js), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
 //
 // НОВЫЙ ВЫБОР сюда — строка в ROLLS или LOOKS: заголовок, половинки с маленьким рисунком и одна строка о том, что будет.
 // Сначала спросить себя, нужен ли он здесь: выбор про одно умение живёт на карточке этого умения (как к20 дикой магии).
@@ -19,18 +18,16 @@ import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
-import { shareLink, copyCode } from './hero-link.js';
 
-/** @typedef {import('../store/cloud.js').Limit} Limit */
+/** @typedef {import('../store/cloud.js').Limit} Limit @typedef {import('../store/cloud.js').Own} Own */
 
 /**
- * Где сохранён герой и как перенести его на другой телефон (шаг 4 доделки, 2026-12-18).
+ * Где сохранён герой.
  * @typedef {Object} SaveInfo
- * @property {string} id                 код героя (он же ключ на сервере)
- * @property {() => string} link         ссылка, которая открывает героя на другом телефоне
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: Limit}} status
+ * @property {string} id                 код героя
+ * @property {() => boolean} account     вошли ли через Google
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: Limit, own?: Own}} status
  * @property {() => Promise<void>} flush отправить на сервер сейчас
- * @property {() => void} [kept]         игрок забрал ссылку или код себе: больше не предлагать
  */
 
 /**
@@ -46,30 +43,43 @@ const LIMIT = /** @type {Record<Limit, string>} */ ({
 });
 const LIMIT_SHORT = /** @type {Record<Limit, string>} */ ({ many: 'Сервер взял паузу', room: 'На сервере мало места', big: 'Герой слишком большой для сервера' });
 
-/** Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве кончилось место @param {Limit} [limit] */
-export function saveWords(st, phone = true, limit) {
+/** Сервер не взял запись, потому что герой в аккаунте, а здесь не тот человек. */
+const OWN = /** @type {Record<Own, string>} */ ({
+  sign: 'Сохранено на этом устройстве. Этот герой в аккаунте Google: войдите в главном меню, и он снова будет уходить на сервер сам.',
+  other: 'Сохранено на этом устройстве. Этот герой в другом аккаунте Google, поэтому на сервер ваши шаги не уходят.',
+  left: 'Сохранено на этом устройстве. Аккаунт, в котором жил этот герой, удалён. Передумали? Войдите через Google снова.',
+});
+const OWN_SHORT = /** @type {Record<Own, string>} */ ({ sign: 'Войдите через Google', other: 'Герой другого аккаунта', left: 'Аккаунт удалён' });
+
+/**
+ * Что сказать о сохранении. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} [phone] false — на устройстве
+ *   кончилось место @param {Limit} [limit] @param {Own} [own] @param {boolean} [account] вошли через Google
+ */
+export function saveWords(st, phone = true, limit, own, account = false) {
   if (!phone) return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
   if (limit) return LIMIT[limit];
-  if (st === 'same') return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
+  if (own) return OWN[own];
+  if (st === 'same') return account ? 'Сохранено в вашем аккаунте. На другом телефоне или компьютере войдите в него, и герой появится сам.' : 'Сохранено на сервере. Чтобы герой открывался и на других устройствах и не потерялся вместе с этим, войдите через Google в главном меню.';
   if (st === 'waiting') return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
   if (st === 'refused') return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
   return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
 
-/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone @param {Limit} [limit] */
-function saveShort(st, phone, limit) {
+/** То же одной короткой строкой, для двери. @param {'same' | 'waiting' | 'refused' | 'none'} st @param {boolean} phone @param {Limit} [limit] @param {Own} [own] @param {boolean} [account] */
+function saveShort(st, phone, limit, own, account) {
   if (!phone) return 'На устройстве нет места';
   if (limit) return LIMIT_SHORT[limit];
-  return { same: 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
+  if (own) return OWN_SHORT[own];
+  return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
 }
 
-/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean, limit?: Limit) => string} words @param {string} cls */
+/** Строка о сохранении с цветной точкой. @param {SaveInfo} save @param {(st: any, phone: boolean, limit?: Limit, own?: Own, account?: boolean) => string} words @param {string} cls */
 function statusLine(save, words, cls) {
   const line = el('span', cls);
   const paint = () => {
-    const { server: st, phone, limit } = save.status();
-    line.dataset.st = phone ? st : 'waiting';
-    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit)));
+    const { server: st, phone, limit, own } = save.status();
+    line.dataset.st = phone && !own ? st : 'waiting';
+    line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit, own, save.account())));
   };
   paint();
   return { line, paint };
@@ -173,7 +183,7 @@ function setBlock(w, after) {
   return wrap;
 }
 
-/** За дверью героя: имя и портрет, где он сохранён, как открыть его на другом телефоне. @param {any} ctx */
+/** За дверью героя: имя и портрет, где он сохранён. @param {any} ctx */
 function heroPage(ctx) {
   ctx.drawer.push({
     title: 'Ваш герой',
@@ -185,19 +195,7 @@ function heroPage(ctx) {
       const wrap = el('div', 'set-save'), st = statusLine(save, saveWords, 'set-status');
       wrap.append(partHead('Сохранение', { s: true }), st.line);
       sendNow(save, st);
-      if (save.status().server !== 'none') movePart(wrap, save);
       box.append(wrap);
     },
   });
-}
-
-/** Перенос на другой телефон: ссылка и код. @param {HTMLElement} box @param {SaveInfo} save */
-function movePart(box, save) {
-  const tell = (/** @type {string} */ t) => box.append(el('p', 'set-say', t));
-  box.append(partHead('На другой телефон', { s: true }));
-  tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет. Отправьте её себе, в заметки или сообщения: по ней герой вернётся и сюда, если пропадёт.');
-  box.append(...shareLink(save));
-  tell('Или наберите этот код на главной другого телефона: «Открыть героя по ссылке или коду».');
-  box.append(...copyCode(save));
-  tell('Играйте за раз с одного телефона. Меняли героя на двух сразу: останется тот, где играли, второй вариант сохранится на сервере, и его можно вернуть.');
 }

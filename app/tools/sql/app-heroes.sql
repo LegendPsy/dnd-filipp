@@ -305,7 +305,7 @@ begin
   if not public.app_take('put', public.app_who()) then perform public.app_refuse('many'); end if;
   v_me := public.app_me();
   perform public.app_owner_check(owner, v_me) from public.app_heroes where id = p_id;
-  update public.app_heroes set deleted_at = now(), owner = coalesce(owner, v_me) where id = p_id and deleted_at is null returning rev, data, pic, ch into v_rev, v_data, v_pic, v_ch;
+  update public.app_heroes set deleted_at = now() where id = p_id and deleted_at is null returning rev, data, pic, ch into v_rev, v_data, v_pic, v_ch;
   if v_rev is null then return false; end if;
   insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'deleted', v_pic);
   perform public.app_history_trim(p_id, v_pic);

@@ -73,7 +73,7 @@ const fill = (page) => page.evaluate(() => {
   for (let n = 1 << 21; n >= 1;) try { localStorage.setItem('чужое', s + 'x'.repeat(n)); s += 'x'.repeat(n); } catch { n >>= 1; }
 });
 
-test('айфон, портрет-фотография: два героя подряд записаны, портрет лёгкий, после создания предложена ссылка', async () => {
+test('айфон, портрет-фотография: два героя подряд записаны, портрет лёгкий, после создания сказано, как его не потерять', async () => {
   const { ctx, page, errors } = await iphone();
   await create(page, 'Первый');
   await page.locator('.mk-next').click();
@@ -81,9 +81,7 @@ test('айфон, портрет-фотография: два героя под�
   await page.screenshot({ path: join(OUT_DIR, 'safe-made.png') });
   const id = new URL(page.url()).searchParams.get('h') || '';
   assert.match(id, /^[0-9a-f]{32}$/, 'страницу перезагрузят: откроется уже герой');
-  await page.locator('.set-share').click();
-  assert.equal(await page.locator('.set-share').textContent(), 'Ссылка скопирована');
-  assert.match(await page.evaluate(() => /** @type {any} */ (window).__copied), new RegExp('\\?h=' + id + '$'));
+  assert.match(await page.locator('.ask-s').innerText(), /войдите через Google в главном меню/);
   await page.locator('.ask-open').click();
   await page.locator('.who-name').waitFor();
   const [one] = await heroes(page);
@@ -124,13 +122,13 @@ test('места на телефоне нет совсем: герой не за
   await ctx.close();
 });
 
-test('ссылка: вопрос «Играете или смотрите» предлагает её, пока не забрали; тяжёлый портрет прежней версии ужимается сам', async () => {
+test('вопрос «Играете или смотрите» напоминает войти, пока не вошли; тяжёлый портрет прежней версии ужимается сам', async () => {
   const { ctx, page, errors } = await iphone();
   await create(page, 'Старый');
   await page.locator('.mk-next').click();
   await page.locator('.ask-open').click();
   await page.locator('.who-name').waitFor();
-  // герой прежней версии: портрет, который сервер не берёт, ссылку не забирали, играли давно
+  // герой прежней версии: портрет, который сервер не берёт, играли давно
   await page.evaluate(() => {
     const k = Object.keys(localStorage).find((x) => x.startsWith('app-hero:')) || '', rec = JSON.parse(localStorage.getItem(k) || '');
     const cv = document.createElement('canvas'), g = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
@@ -149,11 +147,7 @@ test('ссылка: вопрос «Играете или смотрите» пр
   await page.locator('.ask-go').waitFor();
   await page.screenshot({ path: join(OUT_DIR, 'safe-ask.png') });
   assert.ok((await heroes(page))[0].hero.who.portrait.length <= PIC_MAX);
-  await page.locator('.set-share').click();
-  await page.reload();
-  await waitReady(page);
-  await page.locator('.ask-go').waitFor();
-  assert.equal(await page.locator('.set-share').count(), 0, 'забрали: больше не предлагаем');
+  assert.match(await page.locator('.ask-card').innerText(), /Герой пока только на этом устройстве/);
   assert.deepEqual(errors(), []);
   await ctx.close();
 });
@@ -210,7 +204,7 @@ test('удалить героя: уходит и с сервера, 30 дней 
   await page.locator('.home-gone').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(OUT_DIR, 'safe-gone.png') });
-  // открыли его ссылку: сказано, где вернуть, поле кода не нужно
+  // открыли его адрес: сказано, где вернуть
   await page.goto(server.appUrl + '?h=' + id);
   await waitReady(page);
   assert.match(await page.locator('.home-note').innerText(), /Этого героя вы удалили\. Вернуть его можно/);
@@ -252,7 +246,7 @@ test('крестик у чужого героя, которого только �
   await waitReady(page);
   await page.locator('.home-ready').click();
   await page.locator('.home-row:not(.is-test) .home-del').click();
-  assert.match(await page.locator('.app-notice').innerText(), /только с этого устройства, на сервере останется[^]*([0-9a-f]{4} ){7}[0-9a-f]{4}/);
+  assert.match(await page.locator('.app-notice').innerText(), /только с этого устройства, на сервере останется\. 30 дней его можно вернуть внизу списка/);
   await page.locator('.app-notice .ask-yes').click();
   await page.locator('.home-row:not(.is-test) .home-hero').waitFor({ state: 'detached' });
   assert.equal((await heroes(page)).length, 0);

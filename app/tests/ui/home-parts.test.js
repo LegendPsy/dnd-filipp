@@ -1,30 +1,15 @@
-// Главная без браузера: код героя из ссылки или набранного кода, строка «уровень · класс», названия классов как в правилах.
+// Главная без браузера: строка «уровень · класс», названия классов как в правилах.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { codeFrom, codeGroups, heroLine, CLASS_N } from '../../engine/ui/home.js';
+import { heroLine, CLASS_N } from '../../engine/ui/hero-words.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { saveWords } from '../../engine/ui/settings.js';
 
-const ID = '0123456789abcdef0123456789abcdef';
-
-test('код героя: ссылка целиком, код с пробелами и чёрточками, заглавные буквы', () => {
-  assert.equal(codeFrom(`https://legendpsy.github.io/dnd-filipp/app/?h=${ID}`), ID);
-  assert.equal(codeFrom(`  Вот герой: https://x.y/app/?h=${ID.toUpperCase()}  `), ID);
-  assert.equal(codeFrom(codeGroups(ID)), ID);
-  assert.equal(codeFrom('0123-4567-89AB-CDEF-0123-4567-89ab-cdef'), ID);
-  assert.equal(codeFrom(ID.slice(0, 31)), null, 'не хватает знака');
-  assert.equal(codeFrom(ID + '0'), null, 'лишний знак');
-  assert.equal(codeFrom('привет'), null);
-  assert.equal(codeFrom(''), null);
-});
-
-test('код группами по четыре знака', () => {
-  assert.equal(codeGroups(ID), '0123 4567 89ab cdef 0123 4567 89ab cdef');
-});
-
 test('слова о сохранении для всех трёх случаев', () => {
   for (const st of /** @type {const} */ (['same', 'waiting', 'none'])) assert.ok(saveWords(st).length > 20);
-  assert.match(saveWords('same'), /на сервере/);
+  assert.match(saveWords('same'), /войдите через Google/);
+  assert.match(saveWords('same', true, undefined, undefined, true), /в вашем аккаунте/);
+  for (const own of /** @type {const} */ (['sign', 'other', 'left'])) assert.match(saveWords('refused', true, undefined, own), /^Сохранено на этом устройстве/);
   assert.match(saveWords('waiting'), /интернет/);
 });
 

@@ -9,6 +9,8 @@
 // Сети нет → герой ждёт в копии на телефоне, и сервер узнаёт об удалении, когда связь появится (sendGone). Копия уходит с телефона,
 // только когда на сервере есть всё, что было в ней: вернуть можно всегда, и последний шаг не теряется.
 //
+// Герой аккаунта, удалённый на другом устройстве, попадает сюда же (tookAway, зовёт mine.js).
+//
 // Ключи: app-gone — список [{id, name, line, cls, at, own, sent, rev, test}], новые сверху; app-gone-hero:<id> — копия (запись local.js
 // без прошлых шагов).
 
@@ -122,6 +124,42 @@ export function dropHero(id, env, o = {}) {
   if (env.tab) write(env.tab, MODE_KEY.tab(id), null);
 }
 
+/**
+ * Героя аккаунта удалили на другом устройстве: здесь он тоже уходит в «Удалённые». keep — на сервере есть не всё, что здесь: копия
+ * остаётся. @param {Env} env @param {string} id @param {{name?: string, at: number, rev: number, keep?: boolean, line?: string, cls?: string}} o
+ * @returns {boolean} изменилось ли что-нибудь
+ */
+export function tookAway({ kv }, id, o) {
+  const rec = readLocal(kv, id), { keep, ...x } = o;
+  if (!rec && listed(kv, id)) return false;
+  if (rec) {
+    const { past, nums, ...copy } = rec;
+    if (keep && !write(kv, KEY.goneHero(id), { ...copy, past: [] })) return false; // некуда положить копию: герой пока остаётся здесь
+    removeLocal(kv, id);
+    write(kv, MODE_KEY.play(id), null);
+  }
+  const name = String(rec?.hero.who?.name || o.name || '');
+  return write(kv, KEY.gone, [{ ...x, id, name, own: true, sent: true }, ...all(kv).filter((y) => y.id !== id)].sort((a, b) => b.at - a.at));
+}
+
+/**
+ * Открытый герой удалён на другом устройстве, и его решили не возвращать: сервер об удалении знает, копия остаётся, если он видел
+ * не всё. @param {string} id @param {Env} env @param {{line?: string, cls?: string}} [o]
+ */
+export function dropHere(id, env, o = {}) {
+  const rec = readLocal(env.kv, id);
+  tookAway(env, id, { at: now(env), rev: rec?.rev || 0, keep: !!rec && (rec.dirty || !!rec.box?.wait?.length), ...o });
+  if (env.tab) write(env.tab, MODE_KEY.tab(id), null);
+}
+
+/** Героя вернули на другом устройстве: здесь он больше не удалённый. @param {KV} kv @param {string} id */
+export const unGone = (kv, id) => patch(kv, id, null);
+
+/** Вышли из аккаунта: удалённые, о которых сервер знает, уходят с устройства вместе с героями. @param {KV} kv */
+export function dropAccount(kv) {
+  for (const x of all(kv)) if (x.own && x.sent && !x.test) patch(kv, x.id, null);
+}
+
 /** @type {Promise<void> | null} */
 let sending = null;
 
@@ -174,8 +212,9 @@ export async function backHero(id, env) {
   };
   const rec = read(kv, KEY.goneHero(id));
   if (rec?.hero) {
-    // копия уйдёт на сервер при первом же открытии (dirty) и снимет там пометку «удалён», даже если связи сейчас нет
-    const r = put({ ...rec, dirty: true, ...(rec.num ? { nums: [] } : {}) });
+    // копия уйдёт на сервер при первом же открытии (dirty). Пометку «удалён» снимает только app_hero_back: зовём сейчас,
+    // а дошло ли, проверит первое сохранение (back, session.js и mine.js)
+    const r = put({ ...rec, dirty: true, ...(x?.rev ? { back: true } : {}), ...(rec.num ? { nums: [] } : {}) });
     if (r.ok && x?.rev) void cloud?.back?.(id);
     return r;
   }
