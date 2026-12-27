@@ -70,7 +70,8 @@ const PHONE = {}, DESK = { viewport: { width: 1366, height: 800 }, isMobile: fal
 async function tap(page, re, say) {
   const has = { hasText: new RegExp(re) }, thrown = await page.locator('.r2-layer.r3.is-open').count(), top = page.locator(`:is(${thrown ? '.r3-card' : '.r3-card, .drawer-layer'}) :is(button, .ft-card):visible`).filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await (thrown ? top : any).first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say}: нет кнопки ${re}`));
-  await ((await top.count()) ? top : any).last().click();
+  // карточка броска перерисовывается: пропала на миг, значит ждать её, а не жать такую же плитку в шторке под столом
+  await (thrown || await top.count() ? top : any).last().click();
 }
 /** Плитка в правой шторке. @param {Page} page @param {string} id */
 async function side(page, id) {
