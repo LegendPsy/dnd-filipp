@@ -35,6 +35,8 @@ import { lightBeast, road, wisp } from './spells2a-draw.js';
 import { shaft } from './ranger-draw.js';
 import { cards, go, hump, near, pad, rest, tone } from './spells3a-kit.js';
 import { badEgg, chatFlower, envelope, fairy, feast, FEY, glassEye, jewel, meteor } from './spells3a-beings.js';
+import { packOfBeasts } from './beasts2.js';
+import { calmHold, glint, tide } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -166,26 +168,12 @@ export const summonFey = timed((w) => {
     for (const m of ring) { const q = part(t, m.at, m.at + 260) * (1 - inn(part(o, 0, 240))); if (q <= .02) continue; const cx = m.front ? g : lo; at(cx, m.x, m.y, 0, 1, 1, () => shroom(cx, m.h, q, m.lean + .06 * Math.sin(t / 140 + m.x), CAP)); if (t > m.at && t < m.at + 40 && often(.8)) F.puff('dust', m.x, m.y, rnd(-50, 50), -20, 3 * k, 8 * k, .3, { a: .6 }); }
     if (t < OUT) { if (t > 220) for (let i = times(2); i--;) { const m = ring[Math.floor(rnd(0, N))]; F.spark(m.x, m.y - m.h, (me.x - m.x) * 3, (me.y - m.y + m.h) * 3, mood === 'fuming' ? 'fire' : mood === 'tricksy' ? 'heal' : 'pink', { fall: 0, life: .3 }); } return; }
     if (!born) { born = true; for (let i = 0; i < 30; i++) { const a = rnd(0, TAU); F.spark(me.x, me.y, Math.cos(a) * rnd(60, 320), Math.sin(a) * rnd(60, 260), mood === 'fuming' ? 'fire' : 'pink', { fall: 90, life: rnd(.25, .5) }); } for (let i = 0; i < 6; i++) F.puff(mood === 'fuming' ? 'fire' : mood === 'tricksy' ? 'fey' : 'psy', me.x + rnd(-20, 20), me.y, rnd(-90, 90), rnd(-120, -20), 8 * k, 24 * k, .45, { a: .7, add: true }); }
-    const [ax] = way(both(part(t + 30, OUT, BOW - 60))), bob = Math.sin(t / 110) * 4 * k * part(t, BOW - 200, BOW), [x, y, u] = w.pull(px, py + bob, o); if (u >= 1) return; const dir = t < BOW - 80 ? (ax >= px ? 1 : -1) : me.x > v.x ? -1 : 1, z = out(part(t, OUT, OUT + 170)) * (1 - .8 * u);
-    at(g, x, y, t < BOW - 60 ? clamp((ax - px) * .05, -.4, .4) : 0, z, z, () => fairy(g, s, dir, t / 26, hump(t, BOW, BOW + 330), 1 - part(t, BOW - 120, BOW) + .8 * part(t, BOW + 320, BOW + 420), c));
+    const [ax] = way(both(part(t + 30, OUT, BOW - 60))), bob = Math.sin(t / 110) * 4 * k * part(t, BOW - 200, BOW), [x, y, u] = w.pull(px, py + bob, o); if (u >= 1) return; const z = out(part(t, OUT, OUT + 170)) * (1 - .8 * u);
+    at(g, x, y, t < BOW - 60 ? clamp((ax - px) * .05, -.4, .4) : 0, z, z, () => { g.translate(0, 16 * k * hump(t, BOW, BOW + 330)); glint(g, s, t, c, c[3]); });
     for (let i = times(1.3); i--;) F.spark(x + rnd(-8, 8) * k, y + s * .3, rnd(-26, 26), rnd(10, 70), mood === 'fuming' ? 'fire' : mood === 'tricksy' ? 'mana' : 'pink', { fall: 60, life: rnd(.35, .7), drag: 1 });
   } };
 });
 
-/** @type {Scene} */
-export const conjureAnimals = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, OUT = 130, HOME = 1230, ms = 1560, s = 36 * k, C = [['#f6ffe4', '#a8e07c', '#4f9a56'], ['#fffbe4', '#ffd98a', '#c8923e'], ['#eef8ff', '#a9d4f0', '#5488b4']], kinds = ['fox', 'cat', 'bull', 'fox', 'cat', 'fox', 'bull', 'cat'];
-  // по щелям вокруг соседних и обратно
-  const by = near(w, me, 8), far = [...by].sort((a, b) => Math.hypot(b.x - me.x, b.y - me.y) - Math.hypot(a.x - me.x, a.y - me.y)).slice(0, 4), box = { l: Math.min(me.l, ...far.map((p) => p.l)) - 6 * k, r: Math.max(me.l + me.w, ...far.map((p) => p.l + p.w)) + 6 * k, t: Math.min(me.t, ...far.map((p) => p.t)) - 5 * k, b: Math.max(me.t + me.h, ...far.map((p) => p.t + p.h)) + 5 * k }, base = me.t + me.h + (v.t + v.h - me.t - me.h > 30 ? s * .55 : 0), up = me.t - box.t > box.b - me.t - me.h, fy = up ? box.t : box.b + s * .3;
-  const way = road([[me.x, me.y + me.h * .3], [me.x + me.w * .5, me.t + me.h + s * .1], [box.r - 10 * k, mix(me.y, fy, .5)], [box.r - 34 * k, fy], [v.x, fy + s * .15], [box.l + 34 * k, fy], [box.l + 10 * k, mix(me.y, fy, .5)], [me.x, base]]), all = kinds.map((kind, i) => ({ kind, i, lag: i * 52, dy: (hash(i) - .5) * 18 * k, z: mix(.82, 1.15, hash(i + 4)) * (kind === 'bull' ? 1.15 : 1), x1: clamp(me.x + (i - 3.5) * me.w * .185, v.l + s * .7, v.l + v.w - s * .7), c: C[i % 3] })); const hit = new Set();
-  return { ms, begin() { go(w, me, 0, OUT + 460, (t) => ({ y: 4 * hump(t, 0, OUT) - 2 * Math.abs(Math.sin(t / 26)) * part(t, OUT, OUT + 60) * (1 - part(t, OUT + 330, OUT + 450)), sy: 1 - .07 * hump(t, 0, OUT) }), 30); }, step(t, o) {
-    const show = all.map((a) => { const q = part(t - a.lag, OUT, HOME - 90), e = q * .75 + both(q) * .25, st = both(part(q, .9, 1)), [x, y] = way(e), [x2] = way(Math.min(1, e + .012)); return { a, q, x: mix(x, a.x1, st), y: mix(y + a.dy, base + (a.i % 2) * 6 * k, st), dir: q < 1 ? (x2 >= x - .01 ? 1 : -1) : a.x1 < me.x ? 1 : -1, st }; }).sort((a, b) => a.y - b.y);
-    for (const { a, q, x: X, y: Y, dir, st } of show) { if (q <= 0) continue; const [x, y, u] = w.pull(X, Y, o - a.i * 14); if (u >= 1) continue; const run = 1 - st, ph = t / 40 + a.i, z = s * a.z * out(part(q, 0, .06)) * (1 - .7 * u), hopY = Math.abs(Math.sin(ph / 2)) * 5 * k * run;
-      F.light(lo, x, y - z * .5, z * 1.3, .22, a.i % 3 === 1 ? '255, 214, 130' : a.i % 3 ? '150, 210, 255' : '170, 240, 130');
-      at(g, x, y - hopY, dir * .07 * Math.sin(ph) * run, 1, 1, () => lightBeast(g, a.kind, z, dir, ph, run * .9 + .06, a.c));
-      if (run > .5) { if (often(.3)) F.spark(x - dir * z * .5, y - 3, -dir * rnd(20, 90), rnd(-60, 0), 'heal', { life: rnd(.2, .4), fall: 120 }); if (often(.12)) F.puff('dust', x - dir * z * .3, y, -dir * rnd(10, 50), rnd(-30, 0), 3 * k, 9 * k, .3, { a: .5 }); for (const p of cards(w)) if (!hit.has(p.el) && Math.abs(p.x - x) < p.w * .5 + 6 && y > p.t - 4 && y - z * .5 < p.t + p.h) { hit.add(p.el); S.move(p.el, [{ transform: 'none' }, { transform: `translate(${dir * 5}px, -8px) rotate(${dir * 3}deg)`, offset: .3 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); } } }
-  } };
-});
 
 // ── ОБЛАКО, СТЕНЫ, ПУСТОТА ──
 
@@ -257,22 +245,16 @@ export const windWall = timed((w) => {
 /** @type {Scene} */
 export const hungerOfHadar = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, p = foe(w, 145), R = Math.min(168 * k, v.w * .46, v.h * .36), cx = clamp(p.x, v.l + R * .7, v.l + v.w - R * .7), cy = clamp(p.y, v.t + R * .72, v.t + v.h - R * .72), OPEN = 480, GRAB = 720, ms = 1780, N = 46, inside = [p, ...cards(w).filter((c) => c.el !== p.el && Math.hypot(c.x - cx, c.y - cy) < R * .95)], prey = inside.slice(0, 3);
-  const edge = (/** @type {number} */ i, /** @type {number} */ t, /** @type {number} */ q) => { const a = i / N * TAU, z = R * q * (1 + .1 * Math.sin(a * 3 + 1.2 + t / 900) + .06 * Math.sin(a * 5 + 4 - t / 700) + (hash(i) - .5) * .13 + .025 * Math.sin(t / 160 + i * 1.7)); return /** @type {P} */ ([Math.cos(a) * z, Math.sin(a) * z * .84]); }, arms = prey.flatMap((c, i) => (i ? [i % 2 ? 1 : -1] : [-1, 1]).map((e, j) => ({ c, e, i, j, s: hash(i * 7 + j * 3 + 2), at: GRAB - 240 + i * 90 + j * 60 })));
-  const grip = (/** @type {number} */ i, /** @type {number} */ t) => part(t, GRAB + i * 90, GRAB + 70 + i * 90) * (1 - part(t, ms - 20, ms + 130)), pose = (/** @type {number} */ i, /** @type {number} */ t) => { const z = grip(i, t); return { x: Math.sin(t / 31 + i * 2) * 5 * z, y: 5 * z + Math.cos(t / 43 + i) * 3 * z, r: Math.sin(t / 37 + i) * 3.4 * z }; };
+  const edge = (/** @type {number} */ i, /** @type {number} */ t, /** @type {number} */ q) => { const a = i / N * TAU, z = R * q * (1 + .1 * Math.sin(a * 3 + 1.2 + t / 900) + .06 * Math.sin(a * 5 + 4 - t / 700) + (hash(i) - .5) * .13 + .025 * Math.sin(t / 160 + i * 1.7)); return /** @type {P} */ ([Math.cos(a) * z, Math.sin(a) * z * .84]); };
+  const grip = (/** @type {number} */ i, /** @type {number} */ t) => part(t, GRAB + i * 90, GRAB + 70 + i * 90) * (1 - part(t, ms - 20, ms + 130)), pose = (/** @type {number} */ i, /** @type {number} */ t) => { const z = grip(i, t); return { x: Math.sin(t / 31 + i * 2) * 5 * z, y: 8 * z + Math.cos(t / 43 + i) * 3 * z, r: Math.sin(t / 37 + i) * 3.4 * z }; };
   return { ms, begin() { tug(S, me.el, (p.x - me.x) * .05, (p.y - me.y) * .05, 260); inside.forEach((c, i) => { tone(w, c, 160 + i * 25, ms + 430, 'brightness(.3) saturate(.5) hue-rotate(20deg)', .16, .8); if (i < 3) go(w, c, GRAB + i * 90, ms + 160, (t) => pose(i, t), 80); }); }, step(t, o) {
     const q = out(part(t, 30, OPEN), 2.4) * (1 - inn(part(o, 40, 420), 1.5)), [X, Y] = w.pull(cx, cy, o - 60); if (q <= 0) return; const pts = Array.from({ length: N }, (_, i) => edge(i, t, q)), path = (/** @type {number} */ z) => { lo.beginPath(); for (const [x, y] of pts) lo.lineTo(X + x * z, Y + y * z); lo.closePath(); };
     lo.save(); lo.beginPath(); lo.rect(v.l, v.t, v.w, v.h); lo.clip(); path(1.07); lo.fillStyle = 'rgba(120, 176, 226, .3)'; lo.fill(); path(1); lo.save(); lo.clip(); lo.beginPath(); lo.rect(v.l, v.t, v.w, v.h); for (const c of inside) lo.roundRect(c.l, c.t, c.w, c.h, 9); const l = lo.createRadialGradient(X, Y, R * .1 * q, X, Y, R * 1.05 * q + .1); l.addColorStop(0, 'rgba(3, 2, 8, .93)'); l.addColorStop(.72, 'rgba(8, 7, 22, .9)'); l.addColorStop(1, 'rgba(26, 34, 70, .86)'); lo.fillStyle = l; lo.fill('evenodd'); lo.fillStyle = 'rgba(8, 8, 24, .3)'; for (const c of inside) lo.fillRect(c.l, c.t, c.w, c.h); lo.restore();
     // иней по рваному краю: иглы внутрь и наружу
     lo.lineCap = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[4.4 * k, 'rgba(110, 170, 226, .75)'], [1.7 * k, '#f2fbff']])) { path(1); lo.strokeStyle = c; lo.lineWidth = lw; lo.stroke(); } for (let i = 0; i < N * 2; i++) { const [x, y] = pts[Math.floor(i / 2)], a = Math.atan2(y, x) + (hash(i) - .5) * 1.5 + (i % 3 ? 0 : Math.PI), L = (5 + 11 * hash(i + 4)) * k * q; lo.strokeStyle = i % 2 ? 'rgba(214, 240, 255, .9)' : 'rgba(150, 200, 240, .8)'; lo.lineWidth = 1.2; lo.beginPath(); lo.moveTo(X + x, Y + y); lo.lineTo(X + x + Math.cos(a) * L, Y + y + Math.sin(a) * L); lo.stroke(); } lo.restore();
     if (t < OPEN && often(1)) { const [x, y] = pts[Math.floor(rnd(0, N))]; F.puff('cold', X + x, Y + y, x * .4, y * .4 - 20, 5 * k, 18 * k, rnd(.3, .6), { a: .5 }); }
-    // щупальца лезут из темноты, обвивают плитку сверху
-    for (const a of arms) {
-      const z = out(part(t, a.at, a.at + 300), 1.6) * (1 - part(o, 0, 220)); if (z <= .04) continue; const P0 = pose(a.i, t), x = a.c.x + (P0.x || 0), y = a.c.y + (P0.y || 0), g0 = grip(a.i, t), W = a.c.w / 2, H = a.c.h / 2, e = a.e, sw = (/** @type {number} */ n) => Math.sin(t / 95 + n * 1.3 + a.s * 9) * 6 * k * (1 - .6 * g0);
-      // снизу из темноты, вокруг бока, через верх и поперёк плитки, кончик ищет, за что ухватиться
-      const rx = x + e * (W * .25 + 30 * k * a.s), ry = y + H + (52 + 24 * a.s) * k, rd = Math.max(1, Math.hypot(rx - cx, (ry - cy) / .84) / (R * .74)), bx = cx + (rx - cx) / rd, by = cy + (ry - cy) / rd, way = road([[bx, by], [x + e * (W + 24 * k) + sw(1), y + H + 20 * k], [x + e * (W + 13 * k) + sw(2), y - H * .4], [x + e * W * mix(.72, .45, a.s), y - H - 13 * k + sw(3) * .5], [x + e * W * .1, y - H * .1 + (1 - g0) * -26 * k], [x - e * W * .34, y + H * .5 + (1 - g0) * -40 * k + sw(4)], [x - e * W * .52, y + H * (1.1 - .7 * (1 - g0)) + sw(5) * .6]]);
-      const pt = Array.from({ length: Math.max(3, Math.round(26 * z)) }, (_, i) => way(i / 26)), wd = 17 * k; limb(g, pt, wd + 3.4, ['#14122a', '#14122a']); limb(g, pt, wd, ['#8d8fb4', '#eceeff', '']); for (let i = 2; i < pt.length - 3; i++) { const [ax, ay] = pt[i - 1], [bx, by] = pt[i + 1], l2 = Math.hypot(bx - ax, by - ay) || 1, h = wd * .5 * (1 - i / pt.length) ** .7; if (h < 1.6) continue; g.beginPath(); g.arc(pt[i][0] - (by - ay) / l2 * h * .45 * e, pt[i][1] + (bx - ax) / l2 * h * .45 * e, h * .3, 0, TAU); g.fillStyle = '#e3bcd2'; g.fill(); }
-      for (const m of [1, .8, .55]) F.light(g, bx, by, 27 * k * m, .95, '6, 6, 18');
-    }
+    // темнота сама накатывает на плитку, дважды, как прилив, и тянет её вниз; сходя, оставляет иней
+    prey.forEach((c, i) => { const z = clamp(part(t, GRAB - 200 + i * 90, GRAB + 160 + i * 90) * .7 + .55 * both(part(t, GRAB + 420 + i * 90, GRAB + 760 + i * 90))) * (1 - both(part(o, 0, 260))), P0 = pose(i, t); g.save(); g.translate(c.x + (P0.x || 0), c.y + (P0.y || 0)); g.rotate((P0.r || 0) * Math.PI / 180); tide(g, c.w, c.h, z, t + i * 700, k); g.restore(); if (z > .3 && often(.25)) F.spark(c.x + rnd(-.5, .5) * c.w, c.y, rnd(-20, 20), rnd(-60, -10), 'ice', { life: rnd(.3, .6), fall: 80 }); });
     if (o < 0 && often(.3)) F.dot('d', cx + rnd(-.7, .7) * R, cy + rnd(-.5, .5) * R, 0, rnd(20, 70), { c: ['#c8d0f4', '#6a719e'], r: rnd(1, 2.2) * k, life: rnd(.3, .6), fall: 200 });
   } };
 });
@@ -291,7 +273,7 @@ export const minuteMeteors = timed((w) => {
 
 /** @type {Record<string, Scene>} */
 export const HOLDS = {
-  'major-image': majorImage, clairvoyance, 'incite-greed': inciteGreed, 'summon-fey': summonFey, 'conjure-animals': conjureAnimals, 'stinking-cloud': stinkingCloud, 'wall-of-water': wallOfWater, 'wind-wall': windWall, 'hunger-of-hadar': hungerOfHadar, 'melfs-minute-meteors': minuteMeteors,
+  'major-image': majorImage, clairvoyance, 'incite-greed': inciteGreed, 'summon-fey': calmHold(summonFey, 1720, 1.4), 'conjure-animals': packOfBeasts, 'stinking-cloud': stinkingCloud, 'wall-of-water': wallOfWater, 'wind-wall': windWall, 'hunger-of-hadar': calmHold(hungerOfHadar, 1780, 1.45), 'melfs-minute-meteors': minuteMeteors,
 };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = { sending: [sending, 2120], 'speak-with-plants': [speakWithPlants, 2240], 'plant-growth': [plantGrowth, 2160] };

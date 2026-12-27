@@ -47,9 +47,11 @@
 //  изготовление — рощица на плитке разошлась на доски, и они одна за другой легли подвесным мостом к соседней плитке.
 //  тайный сундук — сундук проглотил соседа и растаял в эфире, осталась крошечная копия. По ней постучали пальцем, сундук грохнулся
 //    обратно и выплюнул плитку.
-import { arcaneEye, blackTentacles, faithfulHound, giantInsect, greaterDemon, greaterSteed, guardianOfFaith, minorElementals, speedyCourier, summonConstruct } from './spells4b-call.js';
+import { arcaneEye, blackTentacles, faithfulHound, giantInsect, greaterDemon, guardianOfFaith, minorElementals, speedyCourier, summonConstruct } from './spells4b-call.js';
 import { auraOfLife, auraOfPurity, controlWater, fireShield, phantasmalKiller, privateSanctum, resilientSphere, shadowOfMoil, staggeringSmite } from './spells4b-field.js';
 import { deathWard, divination, fabricate, secretChest, stoneShape } from './spells4b-craft.js';
+import { greatSteed } from './beasts2.js';
+import { calm } from './calm.js';
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
 export const HOLDS = {
@@ -62,5 +64,5 @@ export const HOLDS = {
 export const WAYS = {
   'stone-shape': [stoneShape, 2320], 'galders-speedy-courier': [speedyCourier, 2260], 'death-ward': [deathWard, 2340], 'fire-shield': [fireShield, 2320],
   divination: [divination, 2360], fabricate: [fabricate, 2420], 'leomunds-secret-chest': [secretChest, 2440], 'mordenkainens-faithful-hound': [faithfulHound, 2360],
-  'mordenkainens-private-sanctum': [privateSanctum, 2320], 'guardian-of-faith': [guardianOfFaith, 2320], 'find-greater-steed': [greaterSteed, 2300],
+  'mordenkainens-private-sanctum': [privateSanctum, 2320], 'guardian-of-faith': calm(guardianOfFaith, 2320, 1.35), 'find-greater-steed': [greatSteed, 3700],
 };

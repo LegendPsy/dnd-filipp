@@ -31,13 +31,13 @@
 //  душа ветра — ветер подхватил плитку и соседних с ней; они поднялись, прошли хороводом полный круг и сели, каждая на своё место.
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { ghosts, tug } from '../holds/world.js';
-import { foe, round } from '../holds/first.js';
+import { round } from '../holds/first.js';
 import { card, carry } from '../ways.js';
 import { jag } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { beast } from './druid-draw.js';
+import { omenHound } from './beasts1.js';
 import { claw, drop, gust, halo, KIN, line, murk, scales, spring, twister } from './sorcerer-draw.js';
-import { above, at, behind, beyond, burst, crawl, dust, entered, faraway, glide, hash, near, once, over, pose, rest, ride, rift, rim, rival, swell, tabOf, TAU } from './sorcerer-craft.js';
+import { above, at, behind, beyond, burst, crawl, dust, faraway, glide, hash, near, once, over, pose, rest, ride, rift, rim, rival, swell, TAU } from './sorcerer-craft.js';
 import { FAR } from './sorcerer-far.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -133,28 +133,6 @@ export const unearthly = timed((w) => {
 
 // ── ТЕНЬ ──
 
-/** @type {Way} */
-export const omenHound = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, s = 66 * k, wolf = beast('dire-wolf'), p = foe(w, 130 * k), goal = tabOf(w), POOL = [0, 330], RISE = [230, 620], LEAP = [760, 1010], WAIT = 1210, JUMP = [WAIT, WAIT + 320], HUE = ['#cdbcff', '#6b50b4', '#2a1d4a'], do1 = once(), d1 = Math.sign(p.x - me.x) || 1, gx = goal ? goal.p.x : p.x, gy = goal ? goal.p.t + goal.p.h * .55 : p.t + s, d2 = Math.sign(gx - p.x) || d1;
-  return { ms: JUMP[1] + 120, begin() {
-    S.move(me.el, [{ transform: 'none', filter: 'none' }, { transform: 'translateY(3px)', filter: 'brightness(.55)', offset: .3 }, { transform: 'translateY(3px)', filter: 'brightness(.55)', offset: .8 }, { transform: 'none', filter: 'none' }], { duration: LEAP[0] + 120, easing: 'ease-in-out' });
-    if (p.el !== me.el) ride(w, p.el, LEAP[1] - 20, JUMP[0] + 260, (t) => { const q = swell(t, LEAP[1] - 20, LEAP[1] + 50, JUMP[0], JUMP[0] + 220); return { transform: pose(Math.sin(t / 12) * 1.6 * q, 7 * q, d1 * 3 * q, 1 - .07 * q), filter: `brightness(${(1 - .35 * q).toFixed(2)})` }; }, 34);
-  }, step(t) {
-    // лужа: тень плитки вытекла к нам и легла волной
-    const pool = out(over(t, POOL), 2) * (1 - both(part(t, LEAP[0], LEAP[1]))), W = me.w * .72 * pool, base = me.t + me.h * .72;
-    if (pool > .02) { const pts = (/** @type {number} */ z) => { g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 1 + .08 * Math.sin(a * 5 + t / 150) + .05 * Math.sin(a * 3 - t / 210); g.lineTo(me.x + Math.cos(a) * W * r * z, base + Math.sin(a) * 20 * k * pool * r * z); } g.closePath(); }; pts(1.06); g.fillStyle = 'rgba(166, 139, 232, .75)'; g.fill(); pts(1); g.fillStyle = '#1a1229'; g.fill(); pts(.7); g.fillStyle = '#120c1d'; g.fill(); }
-    const up = spring(over(t, RISE));
-    if (up > 0 && t < JUMP[1]) {
-      const a = over(t, LEAP), b = over(t, JUMP), sit = Math.sin(part(t, LEAP[0] - 110, LEAP[0]) * Math.PI * .5) * (t < LEAP[0] ? 1 : 0) + Math.sin(part(t, LEAP[1], LEAP[1] + 120) * Math.PI) + Math.sin(part(t, JUMP[0] - 100, JUMP[0]) * Math.PI * .5) * (t < JUMP[0] ? 1 : 0);
-      const x = b > 0 ? mix(p.x, gx, b) : mix(me.x, p.x, a), y = b > 0 ? mix(p.t + p.h * .3, gy, inn(b, 1.7)) - Math.sin(b * Math.PI) * 46 * k : mix(base, p.t + p.h * .3, a) - Math.sin(a * Math.PI) * 44 * k, z = b > 0 && goal ? mix(1, .5, inn(b)) : 1 - (goal ? 0 : b), dir = b > 0 ? d2 : d1;
-      F.light(lo, x, y - s * .4 * z, s * .95 * z, .4, '150, 110, 240'); g.save(); if (t < LEAP[0]) { g.beginPath(); g.rect(me.x - s * 2, base - s * 2, s * 4, s * 2); g.clip(); }
-      const run = (a > 0 && a < 1) || b > 0 ? 1 : 0; at(g, x, y + (1 - up) * s * 1.15, 0, z * (1 + .1 * sit), z * (1 - .16 * sit), () => wolf(g, 0, 0, s, HUE, dir, t / 60, run, run ? -dir * .28 * Math.cos((b || a) * Math.PI) : 0)); g.restore();
-      if (often(a > 0 && a < 1 || b > 0 ? 1.6 : .5)) F.puff('necro', x - dir * rnd(.1, .5) * s * z, y - rnd(.1, .7) * s * z, -dir * rnd(10, 60), rnd(-30, 10), 4 * k, rnd(9, 17) * k * z, rnd(.25, .5), { a: .7, lo: true });
-    }
-    if (t >= LEAP[1]) do1('bite', () => { dust(w, p.x, p.t + p.h * .4, p.w, 8); burst(w, p.x, p.t + 6, 12, 'necro', 200); });
-    if (t >= JUMP[1]) do1('in', () => entered(w, goal, 'necro'));
-  } };
-});
 
 /** @type {Way} */
 export const shadowWalk = timed((w) => {
@@ -310,7 +288,7 @@ export const HOLDS = { 'draconic-presence-awe': aweAura, 'draconic-presence-fear
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'elemental-affinity-res': [kinHide, 1500], 'unearthly-recovery': [unearthly, 1260],
-  'hound-of-ill-omen': [omenHound, 1650], 'shadow-walk': [shadowWalk, 1560], 'umbral-form': [umbral, 1580],
+  'hound-of-ill-omen': [omenHound, 3400], 'shadow-walk': [shadowWalk, 1560], 'umbral-form': [umbral, 1580],
   'tempestuous-magic': [tempest, 1320], 'storm-guide-rain': [rainStop, 1600], 'storm-guide-wind': [windTurn, 1480], 'storms-fury': [stormFury, 1330], 'wind-soul': [windSoul, 1540],
   ...FAR,
 };
