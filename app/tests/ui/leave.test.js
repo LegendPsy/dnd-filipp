@@ -144,6 +144,35 @@ test('с кубиками: окно броска закрылось, и ушло
   } finally { await b.close(); }
 });
 
+// Алексей 2026-12-27: «после бросков будто пытается разыграться эффект закрытия окошка… из-за этого происходит грязь».
+// Карточка под броском спрятана (roll2.css, has-roll3), а щель её схлопывания рисуется рядом со слоем и была видна.
+test('после броска уходит только окно броска: створок и щели спрятанной карточки на листе нет', async () => {
+  const b = await launch({ tray: true });
+  try {
+    for (const way of ['fade', 'run']) {
+      const { ctx, page, errors } = await sheet(`tab=fight&dice=${way}`, b);
+      await openRight(page);
+      await page.locator('.mg2 .ft-card[data-spell="fireball"]').first().evaluate((x) => /** @type {HTMLElement} */ (x).click());
+      await page.locator('.drawer.is-in .r3-go').click();
+      const done = page.locator('.r2-foot .r2-btn:enabled', { hasText: 'Готово' });
+      await done.waitFor({ timeout: 30000 });
+      assert.equal(await page.locator('.drawer-layer > .drawer').count(), 1, 'карточка ждёт под броском');
+      await page.evaluate(() => {
+        const seen = /** @type {any} */ (globalThis).SEEN = /** @type {string[]} */ ([]);
+        new MutationObserver((ms) => {
+          for (const m of ms) for (const n of [...m.addedNodes, m.target]) if (n instanceof Element && n.matches('.card-plop, .drawer.is-out')) seen.push(n.className);
+        }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+      });
+      await done.click();
+      await rollGone(page);
+      await closedItself(page);
+      assert.deepEqual(await page.evaluate(() => /** @type {any} */ (globalThis).SEEN), [], way);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+    }
+  } finally { await b.close(); }
+});
+
 // ОБХОД: на каждом экране открываем всё, нажимаем всё, отвечаем на вопросы (tests/helpers/leave-walk.js). Нажатие изменило
 // героя, и правило сказало «уходит», — окна на экране нет. Стоит оно в одном случае: в нём есть, что ответить (moreMark, вопрос).
 // Ничего не выбравшее новое окно попадается здесь. Нажимать больше похожих кнопок: LEAVE_ALL=1.
