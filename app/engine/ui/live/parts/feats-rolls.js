@@ -39,6 +39,8 @@ const wideOf = (S) => clamp(S.w / 390, .9, 1.35);
  * подходит (lead мс), поэтому пустого ожидания нет. fx, fy — где кости сейчас. @param {Cast} c @param {number} END @param {number} lead @param {(o: import('./maneuvers-rolls.js').Beat) => boolean | void} draw
  */
 const act = (c, END, lead, draw) => { const ms = laid(c.S) - lead; rig(c, END + ms + 40, (o) => { const z = o.z - ms; return z < 0 ? undefined : z > END ? false : draw({ ...o, z, fx: o.X, fy: o.Y }); }); };
+/** Куда расти от кубика, чтобы не лечь на число под ним: вверх и в стороны. @param {number} u 0…1 */
+const aside = (u) => .42 - u * (Math.PI + .84);
 /** Краски живой струи: тень, свет, ореол. */
 const FLUX = { blood: { CA: [.5, .02, .08], CB: [1, .3, .26], GLO: [.9, .12, .1] }, soul: { CA: [.04, .2, .16], CB: [.56, .98, .72], GLO: [.2, .8, .5] }, gold: { CA: [.5, .2, .02], CB: [1, .76, .3], GLO: [1, .62, .16] } };
 /** Через сколько мс после того, как кости легли, рука закончит их раскладывать. @param {Fx} S */
@@ -146,7 +148,7 @@ export const FORMS = {
   },
 
   'feats-surge'(c) {
-    const { S } = c, one = once(), k = wideOf(S), N = 9, GROW = 620; let even = true; carry(c, { trail: .3, hit: .35 }); const L = Array.from({ length: N }, (_, i) => root((i + rnd(.2, .8)) / N * TAU, rnd(110, 175) * k, .55));
+    const { S } = c, one = once(), k = wideOf(S), N = 9, GROW = 620; let even = true; carry(c, { trail: .3, hit: .35 }); const L = Array.from({ length: N }, (_, i) => root(aside((i + rnd(.2, .8)) / N), rnd(110, 175) * k, .55));
     act(c, 1650, 0, ({ z, dt, fx, fy, R, r }) => {
       one('v', true, () => { even = (c.dice[0]?.die.value || 0) % 2 === 0; }); const g = S.lo, q = both(part(z, 0, GROW)), pull = both(part(z, 900, 1500)), whip = part(z, 840, 1060), a = even ? 1 - part(z, 1300, 1600) : 1 - part(z, 1000, 1500), beat = 1 + .16 * Math.sin(z / 90);
       g.save(); g.translate(fx, fy); if (!even && whip > 0) g.scale(1 + .4 * out(whip, 2), 1 + .4 * out(whip, 2));
@@ -283,11 +285,11 @@ export const FORMS = {
     act(c, 2300, 420, ({ z, dt, fx, fy, R, r }) => {
       const g = S.lo;
       // чужая сила тянется к кубику с боков и сверху и втягивается в него
-      for (const p of L) { const hd = both(part(z, p.d, p.d + 560)) * 1.12, tl = inn(part(z, p.d + 420, GULP), 1.5) * 1.15; if (hd > 0 && tl < 1.15) at(g, fx, fy, p.a - Math.PI / 2, 1, 1, () => put(g, FLOW, -65 * k, 0, 130 * k, p.D, 1.25, { t: z / 1000 + p.d, SX: [p.s, 1 - p.s, 0, 0], N: 2, HD: hd, TL: tl, BK: 0, ...FLUX.soul })); }
+      for (const p of L) { const hd = both(part(z, p.d, p.d + 560)) * 1.12, tl = inn(part(z, p.d + 420, GULP), 1.5) * 1.15; if (hd > 0 && tl < 1.15) at(g, fx, fy, p.a - Math.PI / 2, 1, 1, () => put(g, FLOW, -65 * k, 0, 130 * k, p.D, .8, { t: z / 1000 + p.d, SX: [p.s, 1 - p.s, 0, 0], N: 2, HD: hd, TL: tl, BK: 0, ...FLUX.soul })); }
       S.light(g, fx, fy, R + 70 * k, .55 * hold(z, 300, 900, GULP, 1500), '110, 220, 150'); one('gulp', z > GULP, () => { S.hop(fx, fy, 1.2); S.tray?.thud?.(.6); kick(S, c.dice, { h: 15, turn: -.2 }); });
       // и стекает вниз, к герою, уже жидким золотом: по бокам от числа
       const hd = both(part(z, GULP + 40, GULP + 640)) * 1.12, tl = both(part(z, GULP + 640, 2250)) * 1.2, y0 = fy + r * .7, W = 270 * k, D = Math.max(200, S.h - y0);
-      if (hd > 0 && tl < 1.2) put(g, FLOW, fx - W / 2, y0, W, D, 1.4, { t: z / 1000, SX: [.14, .86, 0, 0], N: 2, HD: hd, TL: tl, BK: 1, ...FLUX.gold });
+      if (hd > 0 && tl < 1.2) put(g, FLOW, fx - W / 2, y0, W, D, .7, { t: z / 1000, SX: [.14, .86, 0, 0], N: 2, HD: hd, TL: tl, BK: 1, ...FLUX.gold });
       if (z > GULP && z < GULP + 420) for (let i = often(26, dt); i--;) S.dot('d', fx + rnd(-r, r) * .5, y0, rnd(-90, 90), rnd(-60, 40), { c: ['#fff0b8', '#d9921c'], r: rnd(1.4, 3), life: .5, fall: 620 });
       S.light(g, fx, S.h, 180 * k, .45 * hold(z, GULP + 420, GULP + 700, 1950, 2250), '255, 200, 90'); return undefined;
     });
@@ -295,7 +297,7 @@ export const FORMS = {
 };
 
 /** @type {Record<string, (S: Fx, o: {e: any, dice: Seen[], hurt?: string}) => (() => void) | void>} */
-const DEEDS = {
+export const DEEDS = {
   'protective-ward'(S, { dice }) {
     let on = -1, m = 0; const one = once(), HIT = 560, k = wideOf(S); /** @type {ReturnType<typeof heap> | null} */ let p = null;
     S.run((t, dt) => {
@@ -310,7 +312,7 @@ const DEEDS = {
     });
   },
   'soothe-pain'(S, { dice }) {
-    let on = -1; const one = once(), k = wideOf(S), N = 8; /** @type {ReturnType<typeof heap> | null} */ let p = null; const L = Array.from({ length: N }, (_, i) => ({ w: root((i + rnd(.15, .85)) / N * TAU, rnd(86, 138) * k, .5), T: 640 + i * 95 })).sort(() => rnd(-1, 1)); L.forEach((l, i) => { l.T = 640 + i * 95; });
+    let on = -1; const one = once(), k = wideOf(S), N = 8; /** @type {ReturnType<typeof heap> | null} */ let p = null; const L = Array.from({ length: N }, (_, i) => ({ w: root(aside((i + rnd(.15, .85)) / N), rnd(86, 138) * k, .5), T: 640 + i * 95 })).sort(() => rnd(-1, 1)); L.forEach((l, i) => { l.T = 640 + i * 95; });
     S.run((t, dt) => {
       if (on < 0) { const b = bed(S, dice); if (b.ms > 60) return t > 4000 ? false : undefined; on = S.now + laid(S); } if (S.now < on) return undefined; p ||= heap(dice); const s = S.now - on; if (s > 1950 || !p) return false; const { X, Y, R } = p, g = S.lo, q = out(part(s, 0, 360), 2);
       L.forEach((c, i) => {
@@ -329,6 +331,8 @@ const DEEDS = {
 export function deed(S, o) { return o.dice.length && Object.hasOwn(DEEDS, o.e.of) ? DEEDS[o.e.of](S, o) : undefined; }
 /** Чьи кубики гасят урон со своим рисунком. */
 export const LESS = Object.keys(DEEDS);
+/** Рисунок есть, но играет он у кубика, а не на плитке: так его видит список эффектов. */
+export const DEED = ['aberrant-surge', 'commanding-rally'];
 
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = {

@@ -3,10 +3,10 @@
 // (действует). Конец у всех один и тот же ветер, но сдувает он вещество этого материала. Придумывать всё три сразу.
 import { existsSync } from 'node:fs';
 
-/** Материалы, которые есть в коде: имена в MATS. Файла может ещё не быть. */
+/** Материалы, которые есть в коде: имена в MATS, у материала с видами («имя.огонь») и само имя. Файла может ещё не быть. */
 const MATS = new URL('../../engine/ui/live/glass-mats.js', import.meta.url);
 /** @type {Set<string>} */
-const inCode = new Set(existsSync(MATS) ? Object.keys((await import(MATS.href)).MATS || {}) : []);
+const inCode = new Set(existsSync(MATS) ? Object.keys((await import(MATS.href)).MATS || {}).flatMap((k) => [k, k.split('.')[0]]) : []);
 /** Чей материал берёт плитка: у всех вливаний он один (matOf в glass-mats.js). @param {string} id */
 const matKey = (id) => (/^infuse-/.test(id) ? 'infuse-item' : id);
 /** Материалы одобрены, но ещё не в приложении (как wait.js). Влили — список видит их сам, отсюда убрать. */

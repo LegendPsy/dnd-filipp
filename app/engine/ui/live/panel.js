@@ -71,12 +71,12 @@ export const oneBlow = (cmd, rules) => lends(cmd, rules) && !(rules.acts.get(cmd
 /** Умение сняли рукой: «Не вышло», «Закончить». @param {any[]} cmds @param {string} id */
 export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
- * проверку) тратит сам её бросок: это сделано, а не отменено. @param {any} cmd @param {any} rules @param {Face} b @param {any[]} next что случилось следом */
+ * проверку) тратит сам её бросок: это сделано, а не отменено. Проверка, что ничего не включает (взлом портала), ждёт своего броска так же. @param {any} cmd @param {any} rules @param {Face} b @param {any[]} next что случилось следом */
 export const waits = (cmd, rules, b, next) => {
   // несколько лучей подряд в одном окне (выверенная стрела): сцена ждёт последнего
   if (cmd?.t === 'cast') return !!rules.spells.get(cmd.spell)?.rep && counts(cmd, rules) && acts(b).some((x) => x.id === cmd.spell);
   const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
-  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || bare(a) || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
+  return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || bare(a) || (!!a.check && !a.eff) || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
 };
 /** Одноразовое умение потратил бросок этого шага («Отменить всё» возвращает лист без единой команды, это не трата). @param {Face} a @param {Face} b @param {any[]} cmds @param {string} id */
 export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);

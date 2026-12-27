@@ -314,15 +314,15 @@ const chaoticFlare = timed((w) => {
 
 /** @type {Way} */
 const howlingWinds = timed((w) => {
-  const { S, F, me, view: v, k, f } = w, GUST = [420, 1120, 1820], LONG = 520, END = 2900, one = once(), R = Math.min(330 * k, Math.hypot(v.w, v.h) * .5);
+  const { S, F, me, view: v, k, f } = w, GUST = [420, 1480], LONG = 760, END = 2900, one = once(), R = Math.min(330 * k, Math.hypot(v.w, v.h) * .5);
   return { ms: END, begin() {
-    go(w, me, 60, GUST[2] + LONG, (t) => { const g = GUST.reduce((a, T) => a + hump(t, T - 240, T), 0), b = GUST.reduce((a, T) => a + hump(t, T, T + LONG), 0); return { sx: 1 - .05 * g + .03 * b, sy: 1 - .09 * g + .04 * b, x: 1.4 * Math.sin(t / 19) * b, r: .7 * Math.sin(t / 27) * b }; }, 90);
+    go(w, me, 60, GUST[1] + LONG, (t) => { const g = GUST.reduce((a, T) => a + hump(t, T - 240, T), 0), b = GUST.reduce((a, T) => a + hump(t, T, T + LONG), 0); return { sx: 1 - .05 * g + .03 * b, sy: 1 - .09 * g + .04 * b, x: 1.4 * Math.sin(t / 19) * b, r: .7 * Math.sin(t / 27) * b }; }, 90);
     for (const p of cards(w)) { const dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, A = 15 * k * Math.exp(-D / (210 * k)) + 3, lag = D / k * .55, ph = rnd(0, 6); go(w, p, 300, END, (t) => { let h = 0; for (const T of GUST) h += hold(t, T + lag, T + lag + 130, T + lag + LONG * .6, T + lag + LONG + 200); h = Math.min(1.15, h); return { x: dx / D * A * h + Math.sin(t / 23 + ph) * 1.1 * h, y: dy / D * A * h * .8, r: h * (dx > 0 ? 1 : -1) * (1.6 + Math.sin(t / 31 + ph)) }; }, 90); }
   }, step(t) {
     GUST.forEach((T, i) => {
-      one(i, t >= T, () => spray(F, me.x, me.y, 0, Math.PI, 26, 520 * k, 'snd', { fall: 0, len: .01 })); const u = t - T, q = out(part(u, 0, 820), 1.5); if (u < 0 || u > 820) return;
+      one(i, t >= T, () => spray(F, me.x, me.y, 0, Math.PI, 26, 520 * k, 'snd', { fall: 0, len: .01 })); const u = t - T, q = out(part(u, 0, 1300), 1.5); if (u < 0 || u > 1300) return;
       // кольцо пыльного ветра расходится от плитки, закручиваясь; каждый порыв в свою сторону
-      const D = R * 1.9 * q + me.w * .5; cloud(w.lo, me.x, me.y, D * 2, D * 1.7, t, { sky: [[.38, .34, .3], [.92, .88, .8]], RAD: .98, HOLE: .2 + .5 * q, SPIN: (i % 2 ? -1 : 1) * (1.6 + u / 420), S: i * 3 + 2, AL: .85 * Math.min(1, u / 90) * (1 - inn(q, 2.4)), q: .45 });
+      const D = R * 1.9 * q + me.w * .5; cloud(w.lo, me.x, me.y, D * 2, D * 1.7, t, { sky: [[.38, .34, .3], [.92, .88, .8]], RAD: .98, HOLE: .2 + .5 * q, SPIN: (i % 2 ? -1 : 1) * (1.6 + u / 420), S: i * 3 + 2, AL: .62 * Math.min(1, u / 140) * (1 - inn(q, 2.4)), q: .45 });
       for (let n = times(3 * (1 - q) * Math.min(1.7, f)); n--;) { const a = rnd(0, TAU), c = Math.cos(a), d = Math.sin(a), V = rnd(.8, 1.3) * R * 2.2, tw = (i % 2 ? -1 : 1) * V * .5; F.spark(me.x + c * D * .5, me.y + d * D * .45, c * V - d * tw, d * V + c * tw, 'snd', { fall: 0, life: rnd(.25, .5), len: .03, r: rnd(.5, 1.1) }); }
     });
   } };
