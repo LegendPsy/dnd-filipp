@@ -11,7 +11,7 @@ import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js'
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap, fromRoll, abilityFrom } from './roll-explain.js';
-import { NOW_MOD, effMods, helpsOwnRoll, rollActs } from '../core/gather.js';
+import { effMods, helpsOwnRoll, rollActs } from '../core/gather.js';
 import { ownEff } from '../core/onme.js';
 /** @typedef {import('../core/gather.js').RollAct} RollAct */
 export { effMods, helpsOwnRoll, ownEff, rollActs };
@@ -21,6 +21,7 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
+import { effWords } from './eff-words.js';
 import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
@@ -48,45 +49,17 @@ function spellCost(a) {
   return [up, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
 }
 
-const AB_GEN = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
-/** Что изменение делает с броском — словами. @param {any} m */
-function modWords(m) {
-  const k = String(m.k);
-  const ab = (/** @type {string} */ x) => AB_GEN[x] ? ` ${AB_GEN[x]}` : '';
-  const v = String(m.v ?? '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к');
-  let r;
-  if ((r = /^adv\.(d20|check|save|skill|init|death)[.-]?(.*)$/.exec(k))) {
-    const what = { d20: 'следующий бросок к20', check: 'проверки', save: 'спасброски', skill: 'проверки навыка', init: 'инициативу', death: 'спасброски от смерти' }[r[1]];
-    return `преимущество на ${what}${ab(r[2])}`;
-  }
-  if (/^luck\./.test(k)) return 'ещё один к20, берётся наибольший';
-  if (/^fate\./.test(k)) return 'к20 заменяется числом знамения';
-  if (/^roll\.min\./.test(k)) return `на к20 не меньше ${m.v}`;
-  if (/^total\.min\./.test(k)) return 'итог не меньше значения характеристики';
-  if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k))) return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
-  if (/^skill\.prof\./.test(k)) return 'владение навыком';
-  if (/^skill\.exp\./.test(k)) return 'двойной бонус мастерства к навыку';
-  if (/^skill\./.test(k)) return `+${v} к навыку`;
-  if (k === 'init') return `+${v} к инициативе`;
-  if ((r = /^ab\.([a-z]+)\.min$/.exec(k))) return `${({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' })[r[1]] || r[1]} не меньше ${m.v}`;
-  if ((r = /^ab\.([a-z]+)$/.exec(k))) return `+${m.v} к${ab(r[1])}`;
-  return '';
-}
-
 /** Описание усиления одной строкой: заметка правил или слова по эффекту. @param {any} ctx @param {RollAct} a */
 function boostText(ctx, a) {
   if (a.kind === 'portent') return 'Число знамения выбрано и ждёт: оно встанет вместо к20 вашей следующей атаки, проверки или спасброска. Отключите, и оно вернётся.';
   if (!a.now) return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
   const rec = a.spell ? ctx.rules.spells.get(a.spell) : ctx.rules.acts?.get?.(a.id)?.a;
-  const words = [...new Set(effMods(rec?.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))].join('; ');
+  const words = effWords(rec?.eff).join('; ');
   const note = a.spell ? '' : rec?.note || '';
   const price = a.kind === 'spell' ? spellPrice(a) : '';
   const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
   return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
-
-/** Изменения броска словами, без повторов: общие слова для плитки (tile.js) и описания. @param {any} eff */
-export const effWords = (eff) => [...new Set(effMods(eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
 
 /**
  * Подключить шторку к листу (слой; жест — swipe.js). Возвращает {open, close, get isOpen}.

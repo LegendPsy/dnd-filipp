@@ -448,7 +448,7 @@ function mods(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} c @param {Ctx} ctx */
 function cost(r, path, c, ctx) {
-  if (!shape(r, path, c, [], ['res', 'slot', 'own', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain'])) return;
+  if (!shape(r, path, c, [], ['res', 'slot', 'own', 'hp', 'hd', 'charges', 'item', 'gp', 'n', 'min', 'max', 'at', 'soft', 'step', 'also', 'keep', 'gain', 'lvl'])) return;
   const kinds = ['res', 'slot', 'hp', 'hd', 'charges', 'item', 'gp'].filter((k) => c[k] !== undefined);
   if (kinds.length !== 1) r.add(path, 'цена: ровно одно из res, slot, hp, hd, charges, item, gp');
   if (c.gp !== undefined && !(isInt(c.gp) && c.gp > 0)) r.add(path + '.gp', 'сколько золотых уходит из кошелька: целое от 1');
@@ -466,6 +466,7 @@ function cost(r, path, c, ctx) {
   if (c.item !== undefined && !(isInt(c.item) && c.item >= 1)) r.add(path + '.item', 'сколько штук расходуется: целое от 1');
   for (const k of ['hp', 'charges', 'n']) if (c[k] !== undefined && c[k] !== 'n') num(r, `${path}.${k}`, c[k], ctx);
   if (c.hd !== undefined && c.hd !== 'n' && !(isInt(c.hd) && c.hd > 0)) r.add(path, "кости хитов числом или 'n': сколько решит игрок");
+  if (c.lvl !== undefined && !(c.lvl === true && (c.hd === 'n' || c.n === 'n'))) r.add(path + '.lvl', "только true и только при 'n': столько, каков круг заклинания");
   if (c.own !== undefined && !(c.own === true && c.slot !== undefined)) r.add(path + '.own', 'только true и только у ячейки');
   if (c.soft !== undefined && !(c.soft === true && c.res !== undefined)) r.add(path + '.soft', 'только true и только у ресурса');
   if (c.keep !== undefined && !(c.keep === true && typeof c.res === 'string')) r.add(path + '.keep', 'только true и только у ресурса');

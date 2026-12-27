@@ -215,7 +215,7 @@ export const other = [
   },
   ...[
     ['black', 'Адепт Чёрных одежд', 'Adept of the Black Robes', 31, 'nuitari', ['enchantment', 'necromancy'],
-      { id: 'life-channel', cost: 'free', when: 'cast-dmg', if: 'has:save', range: 60, pay: [{ hd: 'n', min: 1, max: 9 }], hook: 'extra-dmg', dmg: [{ d: '(n)d(die)', t: 'weapon' }], note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: потратьте кости хитов числом, равным кругу заклинания, — выпавшая сумма прибавляется к урону' }],
+      { id: 'life-channel', cost: 'free', when: 'cast-dmg', if: 'has:save & lvl:1', range: 60, pay: [{ hd: 'n', min: 1, max: 9, lvl: true }], hook: 'extra-dmg', dmg: [{ d: '(n)d(die)', t: 'weapon' }], note: 'существо, которое вы видите, провалило спасбросок от вашего заклинания с уроном: кости хитов (столько, каков круг заклинания) прибавляются к его урону' }],
     ['red', 'Адепт Красных одежд', 'Adept of the Red Robes', 32, 'lunitari', ['illusion', 'transmutation'],
       pbUses('magical-balance', 'free', { when: ['miss', 'fail-check'], hook: 'roll-twenty', to: 10, note: 'на к20 атаки или проверки выпало 9 или меньше: считать выпавшее 10' })],
     ['white', 'Адепт Белых одежд', 'Adept of the White Robes', 32, 'solinari', ['abjuration', 'divination'],

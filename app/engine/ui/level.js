@@ -29,7 +29,7 @@ import { leveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
-import { pickText, featureText } from '../../texts/ru/describe.js';
+import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
@@ -456,7 +456,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (q.kind === 'sub') { subSheet(oid); return; }
     if (!t?.f && hasDesc(ctx, ref)) { descSheet(ctx, ref); return; }
     if (hasDesc(ctx, ref) && !ref.startsWith('opt:')) { descSheet(ctx, ref); return; }
-    if (t) ctx.drawer.show({ title: optN(q, oid), sub: q.title, body: (/** @type {HTMLElement} */ x) => { for (const line of [t.s, t.f]) if (line) sayMarked(x, line); } });
+    if (t) ctx.drawer.show({ title: optN(q, oid), sub: q.title, body: (/** @type {HTMLElement} */ x) => { for (const line of sayLines(t)) sayMarked(x, line); } });
   }
   /** Имя варианта. @param {Question} q @param {string} oid */
   const optN = (q, oid) => (q.kind === 'sub' ? ctx.rules.subclasses.get(oid)?.n : L.nameOf(q.kind === 'asi' ? { feats: 'any' } : q.data?.from, oid)) || oid;
@@ -604,7 +604,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     ctx.drawer.show({
       title: rec?.n || sid, sub: ctx.rules.classes.get(rec?.cls)?.sub.n || '',
       body: (/** @type {HTMLElement} */ x) => {
-        for (const line of [t?.s, t?.f]) if (line) sayMarked(x, line);
+        for (const line of sayLines(t)) sayMarked(x, line);
         x.append(partHead('Что даст по уровням'));
         const list = rowList();
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);

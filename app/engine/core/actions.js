@@ -206,7 +206,8 @@ function pay(c, list, o) {
     if (amt === 'n') {
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида; Увядание и цветение: от круга)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, { slot: o.slot ?? 0 });
-      n = o.opts.n ?? (typeof p.max === 'string' && max === (p.min ?? 1) ? max : undefined);
+      // lvl: сколько — не выбор игрока, а круг заклинания, к которому умение (Канал жизни: кости хитов по кругу)
+      n = (p.lvl ? o.opts.lvl : undefined) ?? o.opts.n ?? (typeof p.max === 'string' && max === (p.min ?? 1) ? max : undefined);
       // посох магов глотает заклинание, арбалет берёт болты в магазин: круг спрашиваем только у первого
       const cir = p.gain && p.max === 9;
       if (!Number.isInteger(n)) c.no('need', cir ? 'Какого круга заклинание?' : p.gain ? 'Сколько положить?' : 'Сколько потратить?', { need: { field: 'n', n: cir ? 'Круг заклинания' : p.gain ? 'Сколько положить' : 'Сколько потратить', ...(p.gain ? {} : { pay: true }), from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
@@ -1233,6 +1234,8 @@ export const HOOK_RUN = {
   'extra-dmg': {
     check(c, a, opts) {
       if (c.fight && (c.st.turn.used?.once || []).includes(a.id)) c.no('once', `«${a.n || a.id}» — раз в ход. В этот ход уже было`);
+      // вне боя ходов нет, но к одному урону — всё равно один раз
+      if (rollsOf(c, opts).some((x) => (x.adds || []).includes(a.id))) c.no('once', `«${a.n || a.id}» уже прибавлено к этому урону`);
       const foes = [...new Set(rollsOf(c, opts).flatMap((x) => (x.to?.foes || []).map((/** @type {any} */ f) => f.id)))].filter((id) => foesOf(c.st).some((f) => f.id === id && !f.down));
       if (opts.foe === undefined && foes.length > 1) c.no('need', 'По какой цели?', { need: { field: 'foe', n: 'Цель', from: foes } });
       if (opts.foe === undefined && foes.length === 1) opts.foe = foes[0];
@@ -1245,6 +1248,7 @@ export const HOOK_RUN = {
         const u = (c.st.turn.used = c.st.turn.used || {});
         u.once = [...(u.once || []), a.id];
       }
+      for (const x of rollsOf(c, opts)) x.adds = [...(x.adds || []), a.id];
       const log = c.h.log || [];
       const mine = log.slice(/** @type {any} */ (c).afterMark ?? 0).filter((/** @type {any} */ x) => x.of === a.id && x.kind === 'dmg');
       /** @type {Record<string, number>} */
@@ -3316,6 +3320,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   const others = new Set();
   /** @type {Set<string>} */
   const halves = new Set();
+  /** урон, который решает спасбросок цели (яд на клинке): 'none' — при успехе его нет, 'half' — половина @type {Record<string, 'none'|'half'>} */
+  const late = {};
   let swap = false;
   /** весь урон удара становится этого вида (Планарный воин: силовым полем) @type {string|undefined} */
   let recolor;
@@ -3353,8 +3359,12 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     delete c.out.spent;
     // кости урона по частям: часть apart — отдельно, half — в сумму половина
     const dmgRolls = u.rolls.filter((/** @type {string} */ id) => (c.h.log || []).find((/** @type {any} */ e) => e.id === id)?.kind === 'dmg');
+    // попадание проходит точно, а этот урон — только если цель провалит спасбросок: в итог удара он не идёт, его называют отдельно
+    // (у Стрелы-молнии спасбросок решает урон вокруг цели, у площади — урон тех, кто рядом: там всё сказано частью apart)
+    const bySave = raw.save && !raw.save.full && !raw.area && !(raw.dmg || []).some((/** @type {any} */ d) => d.apart === 'other');
     dmgRolls.forEach((/** @type {string} */ id, /** @type {number} */ i) => {
       const part = (raw.dmg || [])[i] || {};
+      if (bySave) late[id] = raw.save.half ? 'half' : 'none';
       if (part.apart) {
         // both — с этого уровня класса тот же урон получает и цель удара (Друг смерти)
         const both = part.both !== undefined && (sh.levels[view.src?.cls ?? ''] ?? 0) >= part.both;
@@ -3364,6 +3374,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
         } else apart.push(id);
         if (part.apart === 'other') others.add(id);
       }
+      else if (late[id]) apart.push(id);
       else {
         ids.push(id);
         if (part.half) halves.add(id);
@@ -3420,8 +3431,10 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   // заклинание с эффектом «при попадании» (Направляющий снаряд): эффект ложится на цель только сейчас
   const hitRec = row.kind === 'spell' && ev === 'my-hit' ? c.rules.spells.get(row.with) : undefined;
   if (hitRec?.eff?.hit && foe && foe !== OTHER) addAct(c, { id: hitRec.id, src: 'spell', left: hitRec.eff.dur, opts: { foe } });
-  c.out.dmg = ids;
-  sayDmg(c, ids, ctx, { own: wt, foe: foe && foe !== OTHER });
+  // умения под броском (переброс, «по максимуму») видят и этот урон
+  const seen = [...ids, ...apart.filter((id) => late[id])];
+  c.out.dmg = seen;
+  sayDmg(c, seen, ctx, { own: wt, foe: foe && foe !== OTHER });
   if (adds.length) c.out.adds = adds;
   if (recolor) {
     for (const k of Object.keys(by)) delete by[k];
@@ -3431,6 +3444,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   // провал удваивает весь урон удара (Смертельный удар): удвоить цели с хитами — «Провалила» после урона (foe.hurt again)
   const twice = total > 0 && adds.find((x) => c.rules.acts.get(x.act)?.a?.double);
   if (twice) c.out.double = { act: twice.act, by: { ...by }, ...(foe && foe !== OTHER ? { foe } : {}) };
+  // броски, от которых в итог идёт половина (Стрела-молния мимо): без этого после переброса кости итог не пересчитать (after.js)
+  if (halves.size) c.out.half = [...halves];
   if (apart.length) {
     /** @type {Record<string, number>} */
     const aby = {};
@@ -3442,7 +3457,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
       aby[t] = (aby[t] || 0) + e.total;
       atotal += e.total;
     }
-    c.out.apart = { rolls: apart, total: atotal, by: aby };
+    c.out.apart = { rolls: apart, total: atotal, by: aby, ...(Object.keys(late).length ? { late } : {}) };
   }
   // цель боя с хитами (Поле боя): урон удара отнимается сам, с её сопротивлениями; отдельный урон (Град шипов) — тоже по ней
   const near = apart.filter((id) => !others.has(id));
@@ -4087,8 +4102,8 @@ export function use(c, cmd, redo = false) {
     let t = typeOf(d, k);
     // добавка после попадания: урон «как у оружия» — вид урона этой атаки; на крите кости удваиваются (PHB гл. 9)
     if (t === 'weapon' && c.hit?.t) t = c.hit.t;
-    // к уже брошенному урону заклинания (Разъярённая мелкота): вид урона — его же
-    if (t === 'weapon' && !c.hit && opts.rolls) t = rollsOf(c, opts).find((/** @type {any} */ x) => x.kind === 'dmg')?.tags?.[0] ?? t;
+    // к уже брошенному урону заклинания (Разъярённая мелкота, Канал жизни): вид урона — его же
+    if (t === 'weapon' && ((!c.hit && opts.rolls) || raw.hook === 'extra-dmg')) t = rollsOf(c, opts).find((/** @type {any} */ x) => x.kind === 'dmg')?.tags?.[0] ?? t;
     // отдельный урон (Град шипов вокруг цели) на крите не удваивается
     const cr = c.hit?.crit || crits[i];
     // своя формула крита (Клинок разрушения: 12к12) вместо двойных костей

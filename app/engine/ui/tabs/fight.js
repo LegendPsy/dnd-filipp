@@ -3098,6 +3098,20 @@ function leapAsk(ctx, flow, a, base) {
 /** Прибавки к урону по отмеченной цели, у которых нет кубика (Проклятие: + бонус мастерства), словами. @param {any} ctx @param {any} r */
 const plusWords = (ctx, r) => (r.out.plus || []).map((/** @type {any} */ x) => `ещё ${x.n} · ${ctx.rules.acts.get(x.from)?.a?.n || ctx.rules.spells.get(x.from)?.n || 'по отмеченной цели'}`).join(', ');
 
+/**
+ * Урон, который решает спасбросок цели (яд на клинке), словами под итогом удара: в сам итог он не входит.
+ * @param {any} ctx @param {any} r @returns {string}
+ */
+function lateWords(ctx, r) {
+  const late = r.out.apart?.late || {};
+  return Object.keys(late).map((id) => {
+    const e = logOf(ctx, id);
+    if (!e?.total) return '';
+    const kind = dmgWord(e.tags?.[0]);
+    return `ещё ${e.total}${kind ? ` (${kind})` : ''}, если цель провалит спасбросок${late[id] === 'half' ? `, иначе ${Math.floor(e.total / 2)}` : ''}`;
+  }).filter(Boolean).join('; ');
+}
+
 /** Заметка умения предложением: «Провал — сбита с ног.» @param {string|undefined} note */
 const noteLine = (note) => (note ? `${note.charAt(0).toUpperCase()}${note.slice(1)}${/[.!?]$/.test(note) ? '' : '.'}` : '');
 
@@ -3215,12 +3229,14 @@ function dmgResult(ctx, flow, r, base = {}) {
   // в окне применения сумма и виды урона стоят на стекле у кубиков; ни одного кубика — число встаёт туда само
   if (!win) flow.append(rollOut(sum.total, rolls.map((e) => e.id), byWords(sum.by)));
   else if (!rolls.some((e) => e.dice?.length)) ctx.trayFlat?.(sum.total, `Назовите урон мастеру${kindsOf(sum.by)}`, rolls[0]);
-  else ctx.trayTotal?.({ total: sum.total, apart: r.out.apart?.rolls, plus: plusWords(ctx, r) });
+  else ctx.trayTotal?.({ total: sum.total, apart: r.out.apart?.rolls, plus: plusWords(ctx, r), late: lateWords(ctx, r) });
   // Снаряд хаоса: вид урона — по одной из двух к8, какой из двух, выбирает игрок
   const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
   if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
   for (const t of [...spellLines(ctx, r, base), ...addLines(ctx, r)]) flow.append(el('p', 'ft-note', t));
   if (r.out.double?.foe && !r.out.hurt?.down) flow.append(twiceAsk(ctx, r.out.double, sum.total));
+  // цель записана на «Поле боя»: с её хитов снято всё сразу, а этот урон ещё может не пройти
+  if (Object.keys(r.out.apart?.late || {}).some((id) => logOf(ctx, id)?.to?.foes?.length)) flow.append(el('p', 'ft-note', 'Хиты цели на «Поле боя» уже уменьшены и на этот урон. Если она спаслась, верните их там: «Вылечился».'));
   tellTail(ctx, flow, r);
   // добавка оплатила ещё один удар (Мастер большого оружия после крита): чем бить — тут же, после «Готово» о нём уже не вспомнят
   const more = r.out.grant || (r.out.adds || []).map((/** @type {any} */ x) => ctx.rules.acts.get(x.act)?.a?.grant).find(Boolean);
@@ -3784,7 +3800,7 @@ function castTiles(ctx, box, c) {
   nextTiles(ctx, box, list, 'К этому заклинанию можно', list.some((/** @type {any} */ x) => x.cost === 'free'));
 }
 
-/** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
+/** Нажатое под последним броском и как показать, что вышло. @type {WeakMap<any, {key: string, used: Set<string>, draw?: (note?: string) => void}>} */
 const pressedAt = new WeakMap();
 /**
  * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
@@ -3798,7 +3814,9 @@ export function afterRolls(ctx, box, ev) {
   box.append(sec);
   // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
   const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
-  pressedAt.set(ctx, { key, used });
+  /** @type {{key: string, used: Set<string>, draw?: (note?: string) => void}} */
+  const mine = { key, used };
+  pressedAt.set(ctx, mine);
   // «или — или» на одно попадание (Укус вампира: хиты либо прилив сил): взяли одно, второго уже нет
   const oneOf = (/** @type {string} */ id) => ctx.rules.acts.get(id)?.a?.hitOne;
   const ones = () => [...used].map(oneOf).filter(Boolean);
@@ -3852,8 +3870,11 @@ export function afterRolls(ctx, box, ev) {
     const a = r.out?.after;
     const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));
     if (big && a?.total !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || '')) big.textContent = String(Number(big.textContent) + a.total - a.was);
-    draw(afterWords(ctx, x, r, cmd));
+    // итог под кубиками собран заново с новым числом, вместе с этим списком: что вышло, говорит новый список
+    const top = pressedAt.get(ctx);
+    (top && top.key === key && top.draw || draw)(afterWords(ctx, x, r, cmd));
   };
+  mine.draw = draw;
   draw();
 }
 

@@ -22,7 +22,7 @@ import { softBtn } from './kit.js';
 import { actName, beadNow, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
-import { effWords } from './side.js';
+import { effSays, effWords, saidIn } from './eff-words.js';
 import { VESSEL } from '../core/vessel.js';
 import { vesselSheet } from './tabs/vessel.js';
 import { formNow, leaveSheet, leftText } from './form.js';
@@ -70,6 +70,26 @@ function cameWords(ctx, id) {
 /** Облик снимают одним делом везде: то же окно с последствиями, что у знака в шапке. @param {any} ctx */
 const takeOff = (ctx) => ({ n: 'Снять облик', run: () => leaveSheet(ctx) });
 
+/**
+ * Что даёт своё умение: слова правил и всё, что эффект меняет на листе, а словами не сказано (навык, КД, запреты). Раньше
+ * общие слова вытесняли текст умения, и половина обещанного пропадала (ОЩ-44).
+ * @param {any} ctx @param {any} a запись state.act @param {any} rec
+ */
+function giveWords(ctx, a, rec) {
+  const own = [...(ctx.sheet.changes?.all || []), ...(ctx.sheet.changes?.hints || [])].filter((/** @type {any} */ e) => e.src?.id === a.id);
+  // «res.$предок» и формулы лист уже решил для этого героя
+  const eff = rec?.eff && { ...rec.eff, mods: (rec.eff.mods || []).flatMap((/** @type {any} */ m) => (!String(m.k).includes('$') ? [m] : own.filter((/** @type {any} */ e) => e.k.startsWith(String(m.k).split('$')[0])).map((/** @type {any} */ e) => ({ k: e.k, if: m.if, v: m.v })))) };
+  const val = (/** @type {any} */ m) => {
+    if (typeof m.v === 'number' || /^-?\d*d?\d+$/.test(String(m.v))) return m.v;
+    const e = own.find((/** @type {any} */ x) => x.k === m.k);
+    const n = e && !/d/.test(String(e.v).replace(/mod|cond/g, '')) ? ctx.sheet.valueOf(e) : undefined;
+    return Number.isFinite(n) ? n : m.v;
+  };
+  const note = rec?.note || '';
+  const more = effSays(eff, { way: a.opts?.way, val }).filter((w) => !saidIn(w, note)).join('; ');
+  return [note, more].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
+}
+
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
 function actItem(ctx, a) {
   const st = ctx.hero.state || {};
@@ -101,7 +121,7 @@ function actItem(ctx, a) {
     : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
-      : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
+      : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {

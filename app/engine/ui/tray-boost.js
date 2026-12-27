@@ -17,7 +17,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
-import { actText } from '../../texts/ru/describe.js';
+import { actText, sayLines } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
@@ -232,7 +232,7 @@ export function boostModel(rules, spec) {
         res: res ? { id: a.res || a.id, r: res } : undefined,
         cost,
         back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-        text: t ? [liftText({ sheet: sh, rules }, a), t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+        text: t ? [liftText({ sheet: sh, rules }, a), ...sayLines(t)].filter(Boolean).join('\n') : (def.note || ''),
         pre: [v.cmd],
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
@@ -610,7 +610,7 @@ function dmgModel(rules, spec, q, sh0) {
       n: x.n,
       what: cry?.what || what || addWord(def, x),
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
-      text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? t.f || t.s : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
+      text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),
@@ -682,7 +682,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
     what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-    text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+    text: t ? sayLines(t).join('\n') : def.note || '',
     osrc: view.src,
     patch,
     ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),

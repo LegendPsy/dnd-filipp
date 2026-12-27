@@ -199,7 +199,7 @@ export const shifter = {
       id: 'wildhunt', n: 'Дикий охотник', en: 'Wildhunt', asi: { wis: 2, dex: 1 },
       feats: [
         skills('wildhunt-natural-tracker', 'Следопыт от природы', 'Natural Tracker', ['survival']),
-        shifting('wildhunt', [{ k: 'adv.check-wis' }], 'проверки Мудрости с преимуществом; существа в 30 футах не могут атаковать вас с преимуществом, пока вы дееспособны'),
+        shifting('wildhunt', [{ k: 'adv.check-wis' }, { k: 'noadv.attacked', if: '!cond:incapacitated' }], 'проверки Мудрости с преимуществом; существа в 30 футах не могут атаковать вас с преимуществом, пока вы дееспособны'),
       ],
     },
   ],
