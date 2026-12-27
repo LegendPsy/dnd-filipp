@@ -48,6 +48,8 @@ export function fxStage(layer, cube, tray) {
   let acts = [];
   /** @type {{at: number, f: () => void}[]} */
   let later = [];
+  /** @type {{f: (lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, t: number, dt: number) => boolean | void, t0: number}[]} */
+  let post = [];
   /** @type {Dot[]} */
   let dots = [];
   /** @type {Map<any, Seen>} */
@@ -86,7 +88,9 @@ export function fxStage(layer, cube, tray) {
     if (my !== gen) return;
     acts = left.concat(acts);
     S.dots(dt);
-    if (acts.length || later.length || dots.length || [...seen.values()].some((d) => d.die.state === 'fly' || d.die.state === 'wait')) dirty = true;
+    post = post.filter((a) => { for (const g of [gl, gh]) { g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; } return a.f(gl, gh, S.now - a.t0, dt) !== false; });
+    if (my !== gen) return;
+    if (acts.length || later.length || dots.length || post.length || [...seen.values()].some((d) => d.die.state === 'fly' || d.die.state === 'wait')) dirty = true;
     else { dirty = false; seen.clear(); }
   };
   /** Кадр кубиков только что нарисован: рисуем следом, пока их видно на холсте. @param {number} now */
@@ -128,6 +132,8 @@ export function fxStage(layer, cube, tray) {
     },
     /** Часть сцены: f(мс от начала, доля секунды), false — кончилась. @param {(t: number, dt: number) => boolean | void} f */
     run(f) { dirty = true; size(); acts.push({ f, t0: S.now }); wake(); },
+    /** Поверх готового кадра: что сделать с уже нарисованным ударом (метамагия обводит им своих, прячет, снимает с него скорлупу). @param {(lo: CanvasRenderingContext2D, hi: CanvasRenderingContext2D, t: number, dt: number) => boolean | void} f */
+    after(f) { dirty = true; size(); post.push({ f, t0: S.now }); wake(); },
     /** @param {number} ms @param {() => void} f */
     when(ms, f) { dirty = true; later.push({ at: S.now + ms, f }); wake(); },
     /** @param {string} kind @param {number} x @param {number} y @param {number} vx @param {number} vy @param {Partial<Dot>} [p] */
@@ -239,7 +245,7 @@ export function fxStage(layer, cube, tray) {
     /** Убрать всё сразу: окно закрыли или начали новый бросок. */
     clear() {
       gen++;
-      acts = []; later = []; dots = []; seen.clear(); S.stuck = null; dirty = false;
+      acts = []; later = []; dots = []; post = []; seen.clear(); S.stuck = null; dirty = false;
       cancelAnimationFrame(raf); raf = 0;
       for (const [g, c] of /** @type {const} */ ([[gl, lo], [gh, hi]])) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
     },

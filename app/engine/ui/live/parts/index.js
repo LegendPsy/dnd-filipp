@@ -29,6 +29,7 @@ import * as spells1b from './spells1b.js';
 import * as spells3b from './spells3b.js';
 import * as spells2c from './spells2c.js';
 import * as sorcerer from './sorcerer.js';
+import * as meta from './meta.js';
 import * as spells4a from './spells4a.js';
 import * as fighter from './fighter.js';
 import * as maneuvers from './maneuvers.js';
@@ -55,6 +56,7 @@ export const PARTS = [
   spells3b,
   spells2c,
   sorcerer,
+  meta,
   spells4a,
   fighter,
   maneuvers,

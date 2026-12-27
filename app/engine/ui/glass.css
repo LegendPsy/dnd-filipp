@@ -2,11 +2,11 @@
    лежит всё, что на плитке было: круг, концентрация, имя, ресурс. Под именем сколько ещё действует. */
 html:root body .ft-card.is-lv { isolation: isolate; opacity: 1; filter: none; background: rgb(var(--s-night-18)); box-shadow: inset 0 0 0 1px rgba(var(--l-white), .14); }
 html:root body .ft-card.is-lv > .ft-card-n { opacity: 1; filter: none; }
-.ft-card.lv-gone { isolation: isolate; }
+.ft-card.lv-gone, .ps-bar.lv-gone { isolation: isolate; position: relative; }
 .lv-gl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: 5px; pointer-events: none; }
 .lv-sky { position: fixed; z-index: 40; pointer-events: none; }
 /* толщина стекла по краю, верхняя кромка ловит свет; стекло неподвижно */
-:is(.ft-card, .foot-b).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
+:is(.ft-card, .foot-b, .ps-bar).is-lv::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 5px; pointer-events: none;
   background: radial-gradient(17px var(--lv-lh, 16px) at 13.5px 50%, var(--lv-l, transparent) 55%, transparent), radial-gradient(12px var(--lv-rh, 12px) at calc(100% - 10.5px) 50%, var(--lv-r, transparent) 40%, transparent), linear-gradient(rgba(var(--s-white), .13), rgba(var(--s-white), .02) 38%, transparent 60%), var(--lv-frost, none) 0 0 / 48px 48px;
   box-shadow: inset 0 1px 0 rgba(var(--l-white), .34), inset 0 0 0 1px rgba(var(--l-white), .1), inset 0 -2px 4px rgba(var(--g-black), .45), inset 0 3px 6px rgba(var(--g-black), .3); }
 html:root body .ft-card.is-lv .ft-card-nm { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .7); }
@@ -23,5 +23,9 @@ html:root body .ft-card.is-lv .ft-card-h.is-thin { font-weight: 400; }
 html:root body .foot-b.is-lv { position: relative; isolation: isolate; opacity: 1; background: rgb(var(--s-night-18)); }
 .foot-b.is-lv > .lv-gl, .foot-b.is-lv::after { border-radius: 999px; }
 html:root body .foot-b.is-lv :is(.foot-n, .foot-on, .foot-more, .foot-ic) { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .8); }
+/* полоса на «Бое», пока её дело длится (всплеск варвара): то же стекло во всю полосу */
+html:root body .ps-bar.is-lv { position: relative; isolation: isolate; background: rgb(var(--s-night-18)); }
+.ps-bar > .lv-gl, .ps-bar.is-lv::after { border-radius: 9px; }
+html:root body .ps-bar.is-lv :is(.ps-bar-n, .as-st, .ps-bar-g) { color: rgb(var(--t-white)); text-shadow: 0 0 2px rgba(var(--g-black), .8); }
 /* телефон не дал рисовать: вещество неподвижное */
 [data-nogl] .lv-gl { background: linear-gradient(120deg, rgb(var(--s-green-49)), rgb(var(--s-night-18))); }
