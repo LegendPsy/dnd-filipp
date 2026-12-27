@@ -28,6 +28,9 @@ export async function press(page, tile, steps) {
     const got = await page.evaluate((steps) => {
       const top = [...document.querySelectorAll('.app-notice:not(.is-off), .r2-layer:not([hidden]), .drawer-layer:not([hidden])')].filter((n) => n.getClientRects().length);
       const btns = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.sheet button')]).filter((n) => { const r = n.getBoundingClientRect(); return !n.disabled && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+      // окно ждёт, пока слова назовут мастеру (число без кубиков): «Использовать» уже погасла, игрок закрывает его крестиком
+      const x = document.querySelector('.drawer-layer:not([hidden]) [data-more="эти слова говорят мастеру"]') && btns.find((n) => n.matches('.drawer-close'));
+      if (x) { const r = x.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
       for (const s of steps) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s.replace('1:', '')) && !x.closest('.sheet-pane .ft-card[data-tile], .mg-layer .ft-card:is([data-act], [data-spell])') && (s[1] !== ':' || !x.closest('.mg-layer'))); if (n) { const r = n.getBoundingClientRect(); return { s, x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
       const w = /** @type {any} */ (window); if (w.SEEN.some((/** @type {string} */ x) => x !== 'кубики') && !document.querySelector('.live-fx')) return { done: true };
       return { open: top.length };
