@@ -7,7 +7,7 @@
 //  коварство облачного великана — полосу съедает облако, удар проходит сквозь него и оставляет рваную дыру; облако относит в сторону, и
 //    полоса выходит из него уже с другого края.
 
-import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
+import { both, clamp, mix, out, part, rnd } from '../kit.js';
 import { fxStage } from '../../roll-fx/stage.js';
 import { put } from '../lens.js';
 import { TONES } from './items-tone.js';
