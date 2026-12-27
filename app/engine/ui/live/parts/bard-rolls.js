@@ -14,8 +14,9 @@
 
 import { clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
+import { dragonBreath } from '../star-dragon.js';
 import { sword } from './cantrips-draw.js';
-import { arm, at, dragon, ink, paw, petal, poly, rapier, rose, SOUL, TAU, wing } from './bard-draw.js';
+import { arm, at, ink, paw, petal, poly, rapier, rose, SOUL, TAU, wing } from './bard-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {CanvasRenderingContext2D} G */
@@ -135,17 +136,7 @@ export const FORMS = {
     });
   },
 
-  'bard-dragon'(c) {
-    const { S, from } = c; carry(c, { trail: .8, hit: 1 }); let end = -1, X = 0, Y = 0; c.on.push((f) => { end = S.now; X = f.x; Y = f.y; S.hop(X, Y, 1.4); S.tray?.thud?.(.8); });
-    S.run((t, dt) => {
-      const g = S.hi; if (end < 0) { if (t > 3000) return false; const p = mid(c.dice); X = p.x; Y = p.y; } const s = end < 0 ? 0 : S.now - end; if (s > 900) return false;
-      const a = Math.atan2(Y - from.y, X - from.x), C = Math.cos(a), N = Math.sin(a), up = out(part(t, 0, 130), 1.6), off = inn(part(s, 430, 860), 1.3), Z = 92, stand = Math.max(26, Math.hypot(X - from.x, Y - from.y) - 330), hx = from.x + C * mix(-90, stand, up) - C * off * 60, hy = from.y + N * mix(-90, stand, up) - N * off * 60, roar = part(t, 60, 170) * (1 - part(s, 330, 480)), D = Math.max(60, Math.hypot(X - hx, Y - hy) - Z);
-      const mx = hx + C * Z * .8, my = hy + N * Z * .8; if (roar > .2) for (let i = Math.ceil(260 * dt * roar); i--;) { const b = a + (Math.random() + Math.random() - 1) * .4, life = rnd(.3, .46), v = D / life * rnd(.9, 1.45); S.puff('fire', mx + Math.cos(b) * 8, my + Math.sin(b) * 8, Math.cos(b) * v, Math.sin(b) * v, 9, rnd(30, 52), life, { add: true, drag: .6 }); if (i % 4 === 0) S.spark(mx, my, Math.cos(b) * v * 1.2, Math.sin(b) * v * 1.2, 'fire', { life: rnd(.25, .5) }); }
-      S.light(S.lo, X, Y, 150, .5 * roar, '255, 150, 60');
-      g.globalAlpha = up * (1 - off); at(g, hx, hy, a, 1, C < 0 ? -1 : 1, () => dragon(g, Z * mix(.5, 1, up), roar)); g.globalAlpha = 1; if (Math.random() < 40 * dt * (1 - off)) S.puff('fog', hx - C * rnd(40, 110), hy - N * rnd(40, 110), rnd(-30, 30), rnd(-30, 30), 8, rnd(18, 32), rnd(.3, .6), { a: .4 });
-      return undefined;
-    });
-  },
+  'bard-dragon'(c) { carry(c, { trail: .8, hit: 1 }); dragonBreath(c, { m: 'fire', mid, rnd }); },
 
   'bard-angel'(c) {
     const { S } = c; carry(c, { trail: .6, hit: .6 });

@@ -11,12 +11,12 @@
 //  угроза из засады: атака из темноты — за кубиком несутся два жёлтых глаза, он упал, и по нему прошли три чёрных когтя.
 //  охотничья ярость: новая атака сразу после промаха — за летящим к20 гонится его чёрная тень, и там, куда он упал, крест-накрест два когтя.
 
-import { clamp, inn, mix, out, both, part, rnd } from '../kit.js';
+import { mix, out, both, part, rnd } from '../kit.js';
 import { lately } from '../live.js';
+import { dragonBreath } from '../star-dragon.js';
 import { blade } from '../../roll-fx/draw.js';
 import { carry, mid } from '../../roll-fx/forms.js';
-import { MATTER } from '../../roll-fx/matter.js';
-import { DRAKE, drake, shaft } from './ranger-draw.js';
+import { shaft } from './ranger-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
@@ -25,22 +25,7 @@ import { DRAKE, drake, shaft } from './ranger-draw.js';
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
-  'ranger-breath'(c) {
-    const { S, m, dice, from } = c, C = DRAKE[m] || DRAKE.fire, s = clamp(S.w * .18, 56, 86), gas = m === 'fire' || m === 'elec', p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, X = clamp(from.x - f * s * 1.1, s * 1.5, S.w - s * 1.5), Y = Math.min(from.y + 4, S.h - 8);
-    carry(c, { trail: .5, hit: .75 }); let end = -1, mouth = /** @type {P} */ ([X, Y]); c.on.push((h) => { end = S.now; S.hop(h.x, h.y, 1.2); S.tray?.thud?.(.7); });
-    S.run((t, dt) => {
-      if (end < 0 && t > 3000) return false;
-      const u = end < 0 ? 0 : S.now - end, up = out(part(t, 0, 110), 2), off = inn(part(u, 330, 560), 1.8), jaw = Math.min(1, part(t, 30, 120)) * (1 - both(part(u, 230, 320))); if (off >= 1) return false;
-      const p = mid(dice), shake = jaw * Math.sin(t / 9) * 1.2;
-      mouth = drake(S.hi, X + shake, Y + (1 - up) * s * 1.2 + off * s * 2, s, C, { f, wing: .35 + .5 * jaw + .1 * Math.sin(t / 40), jaw, look: clamp((mouth[1] - p.y) / Math.max(60, Math.abs(p.x - mouth[0]) + 60), -.2, 1.1), wag: t / 120 });
-      if (jaw > .3) { // струя: частицы рождаются по времени и долетают ровно до кубиков
-        const dx = p.x - mouth[0], dy = p.y - mouth[1], D = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx); S.light(S.lo, mouth[0], mouth[1], s * 1.3, .55 * jaw, MATTER[m]?.rgb || '255, 220, 170');
-        for (let i = Math.ceil(190 * dt * jaw); i--;) { const b = a + rnd(-1, 1) * rnd(0, .3), life = rnd(.22, .4), v = D / life * 1.35; S.puff(m, mouth[0], mouth[1], Math.cos(b) * v, Math.sin(b) * v, s * .1, rnd(20, 40) * clamp(D / 260, .6, 1.2), life, { add: gas, lo: i % 3 === 0, drag: 1.4 }); }
-        for (let i = Math.ceil(60 * dt * jaw); i--;) { const b = a + rnd(-.2, .2), v = rnd(500, 1000); S.spark(mouth[0], mouth[1], Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.2, .45), fall: 90 }); }
-      }
-      return undefined;
-    });
-  },
+  'ranger-breath'(c) { carry(c, { trail: .5, hit: .75 }); dragonBreath(c, { m: c.m, mid, rnd }); },
 };
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = { 'drakes-breath': ['ranger-breath', { m: (/** @type {string[]} */ on) => on.map((x) => x.match(/^drake\d+-(\w+)$/)?.[1]).find(Boolean) || 'fire' }] };
