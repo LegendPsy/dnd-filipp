@@ -286,3 +286,16 @@ test('плохая сеть: файл кода не скачался — стр�
     await context.close();
   }
 });
+
+test('андроид: Chrome не кладёт на вкладки свою полосу «Добавить на главный экран»', async () => {
+  const context = await browser.newContext({ ...galaxy().options, serviceWorkers: 'block' });
+  const page = await context.newPage();
+  try {
+    await page.goto(server.appUrl);
+    await waitReady(page);
+    const shown = await page.evaluate(() => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true })));
+    assert.equal(shown, false, 'полоса появится и закроет вкладки');
+  } finally {
+    await context.close();
+  }
+});

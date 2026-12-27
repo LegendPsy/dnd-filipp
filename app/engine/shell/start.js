@@ -14,6 +14,10 @@
   var me = document.currentScript;
   var main = me && me.getAttribute('data-main');
 
+  // Chrome на андроиде сам кладёт поверх вкладок полосу «Добавить на главный экран» (ТЛ-3). Слушаем раньше всего остального:
+  // событие приходит, когда приложение ещё скачивается. Поставить значок можно, как и прежде, из меню Chrome.
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); });
+
   // ---------- 1. Недостающие функции ----------
   function put(obj, name, fn) {
     if (obj && !(name in obj)) Object.defineProperty(obj, name, { value: fn, writable: true, configurable: true });

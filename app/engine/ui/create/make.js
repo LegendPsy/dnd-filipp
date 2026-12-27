@@ -392,6 +392,8 @@ export function mountCreate(root, opts) {
       inp.addEventListener('input', () => { search[q.id] = inp.value; });
       if (search[q.id]) { inp.value = search[q.id]; inp.dispatchEvent(new Event('input')); }
     }
+    // выбрал из найденного: клавиатура уходит, под списком снова слова о выборе и «Дальше» (айфон сам её не убирает)
+    listEl.addEventListener('click', () => { if (document.activeElement === inp) inp?.blur(); });
     listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
 
     /** Почему нельзя или что герой и так это знает. @param {any} o */
@@ -681,6 +683,19 @@ export function mountCreate(root, opts) {
     b?.click();
   });
   addEventListener('resize', () => { if (app.isConnected && fit()) { fresh = null; draw(); } });
+  // Клавиатура открыта ради поиска: на маленьком телефоне карточка и «Назад», «Дальше» закрывали найденное (ТЛ-4). Пока она
+  // поднята, их нет, а уходят и возвращаются они только вместе с ней, не под пальцем. Клавиатуру выдаёт высота: окно той же
+  // ширины стало сильно ниже (полоса адреса занимает меньше).
+  const vv = window.visualViewport;
+  let tall = 0, broad = 0;
+  const keys = () => {
+    if (!vv || !app.isConnected) return;
+    if (Math.abs(vv.width - broad) > 1) { broad = vv.width; tall = 0; }
+    tall = Math.max(tall, vv.height);
+    app.classList.toggle('is-finding', tall - vv.height > 120 && !!document.activeElement?.matches('.mk-opts > .fld-find input'));
+  };
+  keys();
+  vv?.addEventListener('resize', keys);
   return {
     get draft() { return d; },
     get cur() { return cur; },
