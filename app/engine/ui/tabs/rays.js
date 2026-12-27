@@ -4,24 +4,35 @@
 // Попал — сразу урон этого луча, потом следующий. «Бросить все вместе» — оставшиеся разом: ответ мастера по каждому,
 // урон попавших одним броском; кубика луча касаются, чтобы увидеть, что с ним ещё можно сделать.
 // Преимущество не складывается, поэтому «Поток хаоса» и подобное тратится на один луч, а не теряется вместе со всеми.
+// Тем же путём идёт «Удвоенное заклинание» с броском атаки (twin): две цели, по каждой своя атака и свой урон.
 // Живёт только в окне применения (roll2.js, RAYS). Окна нет (не завелась сцена кубиков) — прежний raysStep в fight.js.
 import { offers } from '../../core/offers.js';
 import { el } from './parts.js';
 import { deedBtn, softBtn } from '../buttons.js';
 import { throwCard } from '../throw-card.js';
-import { attackItems } from '../tray-boost.js';
+import { attackItems, afterItems } from '../tray-boost.js';
+import { missEnds } from '../../core/life.js';
 import { RAYS } from '../roll2.js';
 import { markSwitch } from './mark.js';
-import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe } from './fight.js';
+import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe, otherFoe } from './fight.js';
 
 /**
  * @param {any} ctx @param {HTMLElement} flow узел шагов применения
  * @param {{with: string, slot?: number}} base @param {number} n сколько лучей
  * @param {string} [ww] чем усилено заклинание (метамагия): слова под первым вопросом
+ * @param {boolean} [twin] это не лучи, а две цели «Удвоенного заклинания»
  */
-export function raysNew(ctx, flow, base, n, ww) {
+export function raysNew(ctx, flow, base, n, ww, twin = false) {
+  /** Как это назвать: у лучей «луч 2», у двух целей «по цели 2» (номера с единицы). */
+  const W = twin ? {
+    name: (/** @type {number} */ k) => `Цель ${k}`, one: (/** @type {number} */ k) => `по цели ${k}`, next: (/** @type {number} */ k) => `цель ${k}`, aim: (/** @type {number} */ k) => `Кто цель ${k}`,
+    dmg: (/** @type {number[]} */ l) => (l.length > 1 ? 'Бросить урон обеим целям' : `Бросить урон цели ${l[0] + 1}`), none: 'Мимо обеих целей.',
+  } : {
+    name: (/** @type {number} */ k) => `Луч ${k}`, one: (/** @type {number} */ k) => `луч ${k}`, next: (/** @type {number} */ k) => `луч ${k}`, aim: (/** @type {number} */ k) => `В кого луч ${k}`,
+    dmg: (/** @type {number[]} */ l) => (l.length > 1 ? `Бросить урон ${l.length} лучей` : `Бросить урон луча ${l[0] + 1}`), none: 'Все лучи мимо.',
+  };
   // в окне применения вопрос о волне ждёт конца применения (useTail)
-  /** Брошенные лучи: номер броска, что сказал мастер, урон, в кого летел. @type {{id: string, said?: boolean, dmg?: any, foe?: string}[]} */
+  /** Брошенные лучи: номер броска, что сказал мастер, урон, в кого летел; miss — ждём, перебросят ли промах (yes) или уже решили (done). @type {{id: string, said?: boolean, dmg?: any, foe?: string, miss?: 'yes' | 'done'}[]} */
   const rays = [];
   /** сейчас бросают луч at; first — с какого луча начат этот бросок (вместе или один) */
   let at = 0;
@@ -30,16 +41,29 @@ export function raysNew(ctx, flow, base, n, ww) {
   /** сколько лучей уже нанесли урон: добавки «раз за заклинание» достаются первому (attack from) */
   let dealt = 0;
   let over = false;
+  /** Вид урона на выбор (Цветной шарик) выбирают один раз на заклинание. @type {string | undefined} */
+  let hue;
   const rollOf = (/** @type {number} */ i) => logOf(ctx, rays[i]?.id);
   const isHit = (/** @type {number} */ i) => !!rollOf(i)?.crit || (!rollOf(i)?.fumble && rays[i]?.said === true);
   const open = (/** @type {number} */ i) => !rollOf(i)?.crit && !rollOf(i)?.fumble && rays[i].said === undefined;
   /** Что можно сделать с лежащим лучом, пока мастер не ответил (и с единицей тоже: Везунчик, вдохновение). @param {number} i */
-  const items = (i) => (rays[i] && rays[i].said === undefined && !rollOf(i)?.crit
-    ? attackItems(ctx, { t: 'attack', with: base.with, roll: rays[i].id, ...(rays[i].foe ? { foe: rays[i].foe } : {}) }).map((it) => ({ ...it, key: `${it.key}@${i}` })) : []);
+  const items = (i) => {
+    const x = rays[i];
+    if (!x || rollOf(i)?.crit) return [];
+    const foe = x.foe ? { foe: x.foe } : {};
+    const name = (/** @type {any[]} */ l) => l.map((it) => ({ ...it, key: `${it.key}@${i}` }));
+    if (x.miss === 'yes') return name(missItems(i));
+    if (x.said !== undefined) return [];
+    // брошены вместе: отдельной остановки после «Мимо» нет, поэтому переброс промаха («Ищущее заклинание») стоит здесь же
+    const re = rays.length - first > 1 && x.miss !== 'done' ? missItems(i).filter((it) => it.cmd?.t === 'reroll') : [];
+    return name([...attackItems(ctx, { t: 'attack', with: base.with, roll: x.id, ...foe }), ...re]);
+  };
+  /** Что можно после промаха этим лучом: переброс к20, прибавка к броску. @param {number} i */
+  const missItems = (i) => afterItems(ctx, rays[i].id, 'miss', { with: base.with, ...(rays[i].foe ? { foe: rays[i].foe } : {}) });
   /** @type {import('../roll2.js').RayTrack} */
   const R = {
-    n, cur: 0, sel: null, word: ctx.adv || 0, dead: false,
-    name: (k) => `Луч ${first + k + 1}`,
+    n, twin, one: (i) => W.one(i + 1), cur: 0, sel: null, word: ctx.adv || 0, dead: false,
+    name: (k) => W.name(first + k + 1),
     items: (k) => items(first + k),
     any: () => rays.slice(first).some((_, k) => items(first + k).length > 0),
     closed: (k) => rays[first + k]?.said !== undefined,
@@ -90,10 +114,13 @@ export function raysNew(ctx, flow, base, n, ww) {
       ctx.redraw();
       // «Отменить бросок» с кубиком в руке: луч снова ждёт
       if (r2.cancelled) { hold(i); return; }
+      // промах перебросили или к нему прибавили: мастер отвечает заново, второй раз не предлагаем
+      const redone = rays.find((x) => x.miss === 'yes');
+      if (redone) { redone.miss = 'done'; redone.said = undefined; }
       const ids = r2.out?.rayRolls || (r2.out?.attack?.roll ? [r2.out.attack.roll] : null);
       if (ids) {
         rays.length = i;
-        for (const id of ids) rays.push({ id, foe });
+        ids.forEach((/** @type {string} */ id, /** @type {number} */ k) => rays.push({ id, foe: twin && k ? otherFoe(ctx, foe) : foe }));
       }
       ask();
     });
@@ -103,13 +130,17 @@ export function raysNew(ctx, flow, base, n, ww) {
     ask();
   }
 
+  /** Вторая цель «Удвоенного заклинания» другая: метка первой сама не остаётся. */
+  const aimNext = () => { if (twin && rays[0]?.foe) ctx.ui.foe = otherFoe(ctx, rays[0].foe); };
+
   /** Дальше луч i: отмечены враги — сначала спросить, в кого он летит. @param {number} i */
   function next(i) {
     flow.replaceChildren();
     useMark(flow, true, 0);
+    aimNext();
     foeRow(ctx, flow, { with: base.with });
     if (!flow.childElementCount) { hold(i); return; }
-    flow.append(deedBtn(`Дальше: луч ${i + 1}`, () => hold(i)), out);
+    flow.append(deedBtn(`Дальше: ${W.next(i + 1)}`, () => hold(i)), out);
   }
 
   /** Луч лёг: что сказал мастер. 20 и 1 решают сами. */
@@ -125,9 +156,21 @@ export function raysNew(ctx, flow, base, n, ww) {
       flow.append(el('p', 'ft-note', 'Критическое попадание. Кости урона бросаются дважды.'), deedBtn('Бросить урон крита', () => { rays[i].said = true; dmg([i]); }));
       return;
     }
-    const miss = () => { rays[i].said = false; if (last) finish(); else next(i + 1); };
+    const on = () => { rays[i].miss = 'done'; if (last) finish(); else next(i + 1); };
+    const miss = () => {
+      rays[i].said = false;
+      // промах ещё можно перебросить («Ищущее заклинание»): сначала предложить, потом идти дальше
+      if (rays[i].miss === undefined && missItems(i).length) {
+        rays[i].miss = 'yes';
+        flow.replaceChildren(out, el('p', 'ft-note', 'Мимо. Этот бросок ещё можно изменить.'), deedBtn(last ? 'Оставить мимо: закончить' : `Оставить мимо. Дальше ${W.next(i + 2)}`, on));
+        useMark(flow, true, 0);
+        ctx.trayMore?.(rays[i].id, () => [], true);
+        return;
+      }
+      on();
+    };
     if (roll?.fumble) {
-      flow.append(el('p', 'ft-note', 'Единица на кубике: промах.'), deedBtn(last ? 'Мимо: закончить' : `Мимо. Дальше луч ${i + 2}`, miss));
+      flow.append(el('p', 'ft-note', 'Единица на кубике: промах.'), deedBtn(last ? 'Мимо: закончить' : `Мимо. Дальше ${W.next(i + 2)}`, miss));
       return;
     }
     const row = el('div', 'ft-two');
@@ -161,13 +204,13 @@ export function raysNew(ctx, flow, base, n, ww) {
       if (R.sel === null) {
         const hits = list.filter(isHit);
         row.classList.remove('ft-two');
-        row.append(hits.length ? deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => { close(); at = n; dmg(hits); }) : deedBtn('Все мимо: закончить', () => { close(); finish(); }));
+        row.append(hits.length ? deedBtn(W.dmg(hits), () => { close(); at = n; dmg(hits); }) : deedBtn('Все мимо: закончить', () => { close(); finish(); }));
         flow.append(row, out);
         return;
       }
       const i = first + R.sel;
       const roll = rollOf(i);
-      const foe = markSwitch(ctx, { with: base.with }, rays[i].foe, (/** @type {string} */ v) => { rays[i].foe = v; }, `В кого луч ${i + 1}`);
+      const foe = markSwitch(ctx, { with: base.with }, rays[i].foe, (/** @type {string} */ v) => { rays[i].foe = v; }, W.aim(i + 1));
       if (foe && !roll?.crit) flow.append(foe);
       const fresh = () => performance.now() - turned < 260;
       const step = () => {
@@ -205,11 +248,12 @@ export function raysNew(ctx, flow, base, n, ww) {
     const got = (/** @type {any} */ r) => {
       const xs = r.out.rays || [];
       xs.forEach((/** @type {any} */ x, /** @type {number} */ k) => { rays[hits[k]].dmg = x; });
-      if (hits.length > 1) ctx.trayNames?.(Object.fromEntries(xs.flatMap((/** @type {any} */ x, /** @type {number} */ k) => (x.rolls || []).map((/** @type {string} */ id) => [id, `Луч ${hits[k] + 1}`]))));
+      if (hits.length > 1) ctx.trayNames?.(Object.fromEntries(xs.flatMap((/** @type {any} */ x, /** @type {number} */ k) => (x.rolls || []).map((/** @type {string} */ id) => [id, W.name(hits[k] + 1)]))));
       ctx.redraw();
       if (last) { finish(); return; }
       flow.replaceChildren(out);
       useMark(flow, true, 1);
+      aimNext();
       foeRow(ctx, flow, { with: base.with });
       const i = at + 1;
       {
@@ -217,12 +261,12 @@ export function raysNew(ctx, flow, base, n, ww) {
         const T = throwCard(ctx, {
           adv: { get: () => R.word, set: (/** @type {number} */ v) => { R.word = v; } },
           cmds: () => { const foe = pickedFoe(ctx); return [{ t: 'attack', ...base, ray: true, ...(R.word ? { adv: R.word } : {}), ...(foe ? { foe } : {}) }]; },
-          word: () => `луч ${i + 1}`, fire: () => hold(i),
+          word: () => W.one(i + 1), fire: () => hold(i),
           ...(n - i > 1 ? { all: { n: n - i === 2 ? 'Оба вместе' : 'Все вместе', fire: () => { hold(i); ctx.throwAll(); } } } : {}),
         });
-        if (T.draw()) { const box = el('div', 'r3-next'); box.append(el('b', '', `Следующий: луч ${i + 1}`), T.zone, T.row); flow.append(box); return; }
+        if (T.draw()) { const box = el('div', 'r3-next'); box.append(el('b', '', twin ? `Следующая: цель ${i + 1}` : `Следующий: луч ${i + 1}`), T.zone, T.row); flow.append(box); return; }
       }
-      flow.append(deedBtn(`Дальше: луч ${at + 2}`, () => hold(at + 1)));
+      flow.append(deedBtn(`Дальше: ${W.next(at + 2)}`, () => hold(at + 1)));
     };
     /** Кнопка урона: бросок отменили или ядро отказало. */
     const again = () => {
@@ -231,12 +275,12 @@ export function raysNew(ctx, flow, base, n, ww) {
       dealt = from;
       flow.replaceChildren(out);
       useMark(flow, true, 1);
-      flow.append(deedBtn(hits.length > 1 ? `Бросить урон ${hits.length} лучей` : `Бросить урон луча ${hits[0] + 1}`, () => dmg(hits)));
+      flow.append(deedBtn(W.dmg(hits), () => dmg(hits)));
     };
     const send = (/** @type {any} */ c) => {
       const r = ctx.play(c, (/** @type {any} */ r2) => {
         if (R.dead) return;
-        if (r2.cancelled) { ctx.redraw(); again(); return; }
+        if (r2.cancelled) { if (!from) hue = undefined; ctx.redraw(); again(); return; }
         if (r2.out?.rays) got(r2);
       });
       if (r.no) {
@@ -246,9 +290,10 @@ export function raysNew(ctx, flow, base, n, ww) {
         return;
       }
       dealt = from + hits.length;
+      hue = c.type;
       got(r);
     };
-    send({ t: 'attack', ...base, mode: 'dmg', rays: hits.map((i) => !!rollOf(i)?.crit), ...(from ? { from } : {}), ...(foes[0] ? { foe: foes[0] } : {}), ...(foes.some((f) => f !== foes[0]) ? { foes } : {}) });
+    send({ t: 'attack', ...base, mode: 'dmg', ...(hue ? { type: hue } : {}), rays: hits.map((i) => !!rollOf(i)?.crit), ...(from ? { from } : {}), ...(foes[0] ? { foe: foes[0] } : {}), ...(foes.some((f) => f !== foes[0]) ? { foes } : {}) });
   }
 
   /** Все лучи кончились: урон по лучам и всего. */
@@ -258,7 +303,9 @@ export function raysNew(ctx, flow, base, n, ww) {
     useMark(flow, false, 1);
     const hit = rays.filter((x) => x.dmg);
     if (!hit.length) {
-      flow.append(el('p', 'ft-note', 'Все лучи мимо.'));
+      // заклинание, которому нужно попадание (Ведьмин снаряд): держать нечего
+      if (missEnds(ctx.hero, ctx.rules, base.with)) { ctx.play({ t: 'attack', ...base, mode: 'miss' }); ctx.redraw(); }
+      flow.append(el('p', 'ft-note', W.none));
       ctx.trayMean?.('Мимо');
       ctx.trayMore?.(rays[rays.length - 1].id, () => []);
     } else {
@@ -266,10 +313,10 @@ export function raysNew(ctx, flow, base, n, ww) {
       const sum = el('div', 'ray-sum');
       rays.forEach((x, i) => {
         const c = el('span', x.dmg ? '' : 'is-miss');
-        c.append(el('small', '', `Луч ${i + 1}`), el('b', '', x.dmg ? String(x.dmg.total) : 'мимо'));
+        c.append(el('small', '', W.name(i + 1)), el('b', '', x.dmg ? String(x.dmg.total) : 'мимо'));
         sum.append(c);
       });
-      flow.append(sum, el('p', 'ft-note', hit.length > 1 ? `Всего за заклинание ${total}. Если цели разные, назовите мастеру урон каждого луча.` : `Назовите мастеру урон: ${total}.`));
+      flow.append(sum, el('p', 'ft-note', hit.length > 1 ? twin ? 'Назовите мастеру урон каждой цели: у каждой свой.' : `Всего за заклинание ${total}. Если цели разные, назовите мастеру урон каждого луча.` : `Назовите мастеру урон: ${total}.`));
       const tail = el('div', '');
       flow.append(tail);
       afterRolls(ctx, tail, dmgEvent(ctx, base, hit.flatMap((x) => x.dmg.rolls || [])));

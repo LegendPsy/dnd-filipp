@@ -45,7 +45,10 @@ export function runLesson(root, o) {
   const { lesson } = o;
   // на планшете и компьютере шторок нет: шаг со шторкой заменён своим
   const big = (/** @type {import('./steps.js').Step} */ s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
-  const steps = wide() ? lesson.steps.flatMap((s) => { const w = big(s); return w === undefined ? [s] : w ? [w] : []; }) : lesson.steps;
+  /** Шаги для нынешнего вида листа; from — номер шага в самом уроке. */
+  const plan = () => lesson.steps.flatMap((s, from) => { const w = wide() ? big(s) : undefined; return w === null ? [] : [{ s: w || s, from }]; });
+  let list = plan(), seenAs = wide();
+  let steps = list.map((x) => x.s);
   const hero = trialHero(lesson.hero);
   lesson.set?.(hero);
   let start = hero;
@@ -152,10 +155,22 @@ export function runLesson(root, o) {
     return true;
   };
   let held = '0|0';
+  /** Повернули планшет или сузили окно: у листа другой вид, а у шагов другие слова и места. Урок стоит на том же шаге. */
+  const turned = () => {
+    seenAs = wide();
+    if (i >= list.length) return;
+    const from = list[i].from, was = steps[i];
+    list = plan();
+    steps = list.map((x) => x.s);
+    const at = list.findIndex((x) => x.from >= from);
+    i = at < 0 ? steps.length : at;
+    if (i >= steps.length) over(); else if (steps[i] !== was) begin();
+  };
   const place = () => {
     if (dead) return;
     if (!root.isConnected || !layer.isConnected) { stop(); return; }
     requestAnimationFrame(place);
+    if (seenAs !== wide()) turned();
     if (target && !target.isConnected) target = find(step) || target;
     const vv = window.visualViewport;
     const top = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;

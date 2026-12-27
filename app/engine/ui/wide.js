@@ -29,6 +29,7 @@ import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
 import { closeTop } from './win-back.js';
+import { enterIsTabbed } from './tabbed.js';
 
 /** Имена вкладок, под которыми лежат сразу обе стороны монетки. @type {Record<string, string>} */
 const BOTH = { char: 'Герой', bag: 'Вещи' };
@@ -159,11 +160,37 @@ export function mountWide(app, ctx, o) {
     // вещь лежит в одном месте: что на герое, в сумке рядом не повторяется
     if (t.id === 'bag') ctx.ui.onHero = new Set([.../** @type {NodeListOf<HTMLElement>} */ (pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
     if (other) page(p2, by(other), false);
+    halve();
     side.dock(rolls);
     right.hidden = M !== 'desk';
     if (M !== 'desk') return;
     ctx.magicTab(leaf);
     if (look.inp.value) search();
+  }
+
+  /**
+   * «Вещи» в обычном окне: экипировка сверху, сумка снизу, поровну. Окно невысокое, и чего-то одного больше (ШЭ-9): место
+   * берётся у того, у кого оно пустует, а сумке остаётся хотя бы столько, чтобы были видны все её закладки.
+   */
+  function halve() {
+    app.style.removeProperty('--split');
+    if (app.dataset.two !== 'v') return;
+    const up = /** @type {HTMLElement | null} */ (pane.querySelector('.g2-body')), low = /** @type {HTMLElement | null} */ (p2.querySelector('.b2-list'));
+    if (!up || !low) return;
+    /** Высота страницы, если показать её список целиком. @param {HTMLElement} box @param {HTMLElement} list */
+    const whole = (box, list) => { const last = /** @type {HTMLElement | null} */ (list.lastElementChild?.matches('.melt-sign') ? list.lastElementChild.previousElementSibling : list.lastElementChild); return box.offsetHeight - list.clientHeight + (last ? last.offsetTop - (last.offsetParent === list ? 0 : list.offsetTop) + last.offsetHeight + 14 : 0); };
+    const all = app.clientHeight, half = all / 2, g = 8;
+    const top = whole(pane, up), bot = whole(p2, low), mine = half - g * 1.5;
+    let cut = half;
+    if (top > mine && bot < mine) cut = Math.min(all - g * 1.5 - bot, top + g * 1.5);
+    else if (bot > mine && top < mine) cut = Math.max(top + g * 1.5, all - g * 1.5 - bot);
+    const tabs = /** @type {HTMLElement[]} */ ([...p2.querySelectorAll('.side-tabs > .side-t')]);
+    if (tabs.length) {
+      const nav = /** @type {HTMLElement} */ (tabs[0].parentElement), leaf = /** @type {HTMLElement} */ (nav.parentElement);
+      const least = leaf.getBoundingClientRect().top - p2.getBoundingClientRect().top + 17 + 20 + tabs.length * 44 + 10;
+      cut = Math.min(cut, all - g * 1.5 - least);
+    }
+    if (Math.abs(cut - half) > 1) app.style.setProperty('--split', `${Math.round(cut)}px`);
   }
 
   /** Лист снова телефонный: убрать страницы. */
@@ -172,6 +199,7 @@ export function mountWide(app, ctx, o) {
     for (const k of ['wide', 'hand', 'rolls', 'two']) delete app.dataset[k];
     for (const n of [hero, p2, right]) { if (n !== right) n.replaceChildren(); n.hidden = true; n.remove(); }
     ctx.ui.onHero = null;
+    app.style.removeProperty('--split');
     side.dock(false);
     // подписи вкладок вернутся сами: лицо кнопки рисуется заново
     for (const id of Object.keys(BOTH)) delete tabBtns[id].dataset.face;
@@ -206,11 +234,11 @@ export function mountWide(app, ctx, o) {
     const spot = /** @type {HTMLElement | undefined} */ (document.elementsFromPoint(e.clientX, e.clientY).find((n) => n.matches(to))) || null;
     if (spot === drag.spot) return;
     drag.spot?.classList.remove('w-over');
-    spot?.classList.add('w-over');
+    if (spot && ways(spot, drag.c.dataset.uid || '').ok) spot.classList.add('w-over');
     drag.spot = spot;
   });
-  /** Вещь положили. @param {HTMLElement} spot @param {string} uid @returns {boolean} легла ли */
-  function put(spot, uid) {
+  /** Чем вещь ложится на это место: все способы и первый, который удастся. @param {HTMLElement} spot @param {string} uid */
+  function ways(spot, uid) {
     /** @type {any[]} */
     let cmds;
     if (spot === p2) cmds = [{ t: 'item.off', uid }, { t: 'item.ready', uid, on: false }];
@@ -224,9 +252,13 @@ export function mountWide(app, ctx, o) {
         : (spot.dataset.hand === 'off' ? ['off', 'shield', 'both', 'main'] : ['main', 'both', 'off', 'shield']).filter((s) => can.includes(s));
       cmds = list.map((slot) => ({ t: 'item.wear', uid, slot }));
     }
+    // примеряем на копии: место светится, только если вещь на него ляжет, и отказ покажется один раз и только настоящий
+    return { cmds, ok: cmds.find((c) => !apply(ctx.hero, c, ctx.rules).no) };
+  }
+  /** Вещь положили. @param {HTMLElement} spot @param {string} uid @returns {boolean} легла ли */
+  function put(spot, uid) {
+    const { cmds, ok } = ways(spot, uid);
     if (!cmds.length) return false;
-    // сперва примеряем на копии: отказ покажется один раз и только настоящий
-    const ok = cmds.find((c) => !apply(ctx.hero, c, ctx.rules).no);
     if (!ok) { if (spot !== p2) ctx.play(cmds[0]); return false; }
     ctx.play(ok);
     return true;
@@ -250,29 +282,48 @@ export function mountWide(app, ctx, o) {
   addEventListener('pointerup', () => drop(true));
   addEventListener('pointercancel', () => drop(false));
 
-  // ——— клавиатура (компьютер) ———
+  // ——— клавиатура ———
+  // Esc, Enter, цифры и Ctrl+Z работают в любом окне: то же окно с увеличением страницы или айпад с клавиатурой уже
+  // «компьютера» (ШЭ-5). Поиск печатью только там, где есть само поле поиска.
   /** Видимая главная кнопка окна. @param {string} sel */
   const mainBtn = (sel) => /** @type {HTMLButtonElement[]} */ ([...app.querySelectorAll(sel)]).find((b) => b.offsetParent && !b.disabled);
   addEventListener('keydown', (e) => {
-    if (wide() !== 'desk' || !app.isConnected || e.defaultPrevented) return;
-    const at = document.activeElement;
+    if (!app.isConnected || e.defaultPrevented) return;
+    // поле могло само ответить на Enter и отпустить фокус: клавиша всё равно была его
+    const at = e.target instanceof HTMLInputElement ? e.target : document.activeElement;
     const typing = at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement;
     if (e.key === 'Escape') {
       e.preventDefault();
+      // в поиске набрано слово: сначала стирается оно
+      if (at instanceof HTMLInputElement && at !== look.inp && at.type === 'search' && at.value) { at.value = ''; at.dispatchEvent(new Event('input', { bubbles: true })); return; }
       if (!closeTop(app)) clearFind();
       return;
     }
     if (e.key === 'Enter') {
-      if (e.repeat || (typing && at !== look.inp)) return;
-      // кнопка, выбранная клавишей Tab, нажимается сама
-      if (at instanceof HTMLButtonElement && at.matches(':focus-visible')) return;
+      // число вписано («Сколько урона»): Enter записывает его главной кнопкой окна
+      if (e.repeat || (typing && at !== look.inp && !(wide() && at.matches('.ft-num > .fld-num')))) return;
+      // кнопка, выбранная клавишей Tab, нажимается сама; следующий Enter уже для окна, которое она открыла
+      if (enterIsTabbed()) return;
       if (at === look.inp) {
         const f = /** @type {HTMLElement | null} */ (found.isConnected ? found.querySelector('.w-hit') : null);
         if (f) { e.preventDefault(); look.inp.blur(); anchorNext(f); f.click(); }
         return;
       }
-      const main = mainBtn(rolling() ? '.r2-layer .go:not(.go-soft)' : '.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer .drawer.is-in .go:not(.go-soft)');
+      // последний шаг броска: главной кнопки нет, осталось «Готово» (ШЭ-2)
+      const main = rolling() ? mainBtn('.r2-layer .go:not(.go-soft)') || mainBtn('.r2-layer .r2-done')
+        : mainBtn('.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer .drawer.is-in .go:not(.go-soft)');
       if (main) { e.preventDefault(); main.click(); }
+      return;
+    }
+    // стрелки ходят по найденному
+    if (at === look.inp && found.isConnected && /^Arrow(Up|Down)$/.test(e.key)) {
+      const list = /** @type {HTMLElement[]} */ ([...found.querySelectorAll('.ft-card')]), i = list.findIndex((x) => x.classList.contains('w-hit'));
+      const to = list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+      e.preventDefault();
+      if (!to) return;
+      list[i]?.classList.remove('w-hit');
+      to.classList.add('w-hit');
+      to.scrollIntoView({ block: 'nearest' });
       return;
     }
     if (typing || ctx.raise) return; // героя ещё нет: ни вкладок, ни отмены шага, ни поиска по листу
@@ -282,7 +333,7 @@ export function mountWide(app, ctx, o) {
       if (ctx.canUndo && !ctx.play({ t: 'undo' }).no) { drawer.hide(); ctx.redraw(); }
       return;
     }
-    if (e.ctrlKey || e.metaKey || e.altKey || rolling() || asks().length) return;
+    if (!wide() || e.ctrlKey || e.metaKey || e.altKey || rolling() || asks().length) return;
     const d = /^Digit([1-9])$/.exec(e.code);
     if (d) {
       const b = /** @type {HTMLElement[]} */ ([...bar.querySelectorAll('.tab')]).filter((x) => !x.hidden)[Number(d[1]) - 1];
@@ -290,7 +341,7 @@ export function mountWide(app, ctx, o) {
       return;
     }
     // начал печатать: буква сразу ложится в поиск
-    if (/^\p{L}$/u.test(e.key)) { look.inp.value = ''; look.inp.focus(); }
+    if (wide() === 'desk' && /^\p{L}$/u.test(e.key)) { look.inp.value = ''; look.inp.focus(); }
   });
 
   addEventListener('resize', () => {
@@ -300,7 +351,7 @@ export function mountWide(app, ctx, o) {
     if (was && !m && innerWidth >= 700 && document.activeElement instanceof HTMLElement && document.activeElement.matches('input, textarea')) return;
     if (!was && !m) return;
     setWide(m);
-    if (was !== m) drawer.hide();
+    // открытая карточка, а с ней бросок, вопрос и урок остаются: новое место у плитки карточка находит сама (drawer.js)
     o.redraw();
   });
   return { draw, off };

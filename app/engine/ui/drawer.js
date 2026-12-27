@@ -132,6 +132,7 @@ export function createDrawer(host) {
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
   const pages = [];
   let open = false;
+  let openedAt = 0;
   let hideTimer = 0;
   /** Лист, к которому привязана шторка (bind): справке нужны его правила. @type {any} */
   let owner = null;
@@ -387,6 +388,7 @@ export function createDrawer(host) {
     clearTimeout(hideTimer);
     layer.hidden = false;
     open = true;
+    openedAt = Date.now();
     requestAnimationFrame(() => requestAnimationFrame(() => { if (open) layer.classList.add('is-open'); }));
   };
 
@@ -404,7 +406,8 @@ export function createDrawer(host) {
     hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, LEAVE_MS + 80);
     for (const f of gone) f?.();
   }
-  dim.addEventListener('click', hide);
+  // двойной щелчок по плитке: второе нажатие приходит уже в затемнение, но это всё ещё «открыть» (ШЭ-12)
+  dim.addEventListener('click', (e) => { if (e.detail < 2 || Date.now() - openedAt > 600) hide(); });
 
   /**
    * Вернулись на страницу, а герой с тех пор другой: нарисовать её заново, прокрутку оставить. Набранное в полях

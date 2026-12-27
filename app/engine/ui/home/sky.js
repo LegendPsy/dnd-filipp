@@ -134,6 +134,8 @@ export function skyOver(box, o) {
 
   return {
     el: cv, stat, poke,
+    /** Тронули меню над водой. @param {number} x @param {number} y */
+    touch(x, y) { poke(); ring(y, .9, x); },
     /** Листают: какой герой сейчас в зените, можно дробно. @param {number} v */
     look(v) { if (v === at) return; at = v; poke(); },
     /** Пришли другие герои (вошли в аккаунт, создали): их звёзды сходятся в знак. @param {string[]} list @param {number} i @param {boolean} [birth] */

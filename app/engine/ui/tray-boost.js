@@ -146,7 +146,7 @@ export function withOn(cmd, on) {
 }
 
 /** Бросок не луч заклинания. */
-const NO_RAY = { ray: false, twice: '', both: false, kept: false };
+const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
 
 /**
  * Список для лотка.
@@ -155,7 +155,7 @@ const NO_RAY = { ray: false, twice: '', both: false, kept: false };
  *   rolled — виды бросков, что выпали (у заклинания по ним видно, атака это или урон)
  *   ray — луч заклинания: twice — почему второе преимущество не предложено, both — преимущество и помеха гасят друг друга,
  *   kept — слово мастера осталось от прошлого луча (ставит окно)
- * @returns {{ray: boolean, twice: string, both: boolean, kept: boolean, q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
+ * @returns {{ray: boolean, twin: boolean, twice: string, both: boolean, kept: boolean, q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
@@ -419,7 +419,7 @@ export function boostModel(rules, spec) {
       if (y) { info2.push(y); afterL.push(y.n); }
     }
   }
-  return { ray, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+  return { ray, twin: ray && !!spec.base.hero.state?.rays?.twin, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
@@ -867,9 +867,9 @@ export function drawBoost(zone, m, act) {
     const no = act.mode(v, { drop, end });
     if (no) say(no);
   });
-  zone.append(el('p', 'tb-mode-l', m.ray ? 'Мастер сказал про этот луч' : 'Мастер сказал'), mode);
+  zone.append(el('p', 'tb-mode-l', m.ray ? (m.twin ? 'Мастер сказал про эту цель' : 'Мастер сказал про этот луч') : 'Мастер сказал'), mode);
   if (m.ray) {
-    if (m.kept) zone.append(el('p', 'tb-calm ray-kept', 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
+    if (m.kept) zone.append(el('p', 'tb-calm ray-kept', m.twin ? 'Осталось от прошлой цели. К этой не относится? Нажмите ещё раз, чтобы снять.' : 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
     if (m.both) zone.append(el('p', 'ray-say', 'Преимущество и помеха гасят друг друга: обычный бросок'));
     else if (m.twice) zone.append(el('p', 'tb-calm', m.twice));
   }
