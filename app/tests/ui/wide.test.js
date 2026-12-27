@@ -266,3 +266,30 @@ test('справка на широком экране говорит о том, 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('компьютер: пока идёт бросок или берут уровень, шторки, шапка и вкладки погашены; закончили — всё снова отвечает', async () => {
+  const own = await launch({ tray: true, hold: true });
+  const page = await own.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/');
+  await waitReady(page);
+  const sides = ['.side-layer', '.w-hero', '.w-right', '.tabbar'];
+  /** Дождаться, пока соседи погаснут (или снова загорятся). @param {boolean} on */
+  const light = (on) => page.waitForFunction(([l, on]) => /** @type {string[]} */ (l).every((q) => { const o = Number(getComputedStyle(/** @type {Element} */ (document.querySelector('.sheet > ' + q))).opacity); return on ? o === 1 : o < .6; }), /** @type {const} */ ([sides, on]), { timeout: 5000 });
+  const roll = page.locator('.side-r', { hasText: 'Скрытность' });
+  await light(true);
+  await roll.click();
+  await light(false);
+  assert.equal(await page.evaluate(() => getComputedStyle(/** @type {Element} */ (document.querySelector('.side-float'))).visibility), 'hidden', 'числа до броска не видно');
+  await page.locator('.r2-x').click();
+  await light(true);
+  await page.locator('.lv-plus').click();
+  await light(false);
+  await page.waitForTimeout(500); // окно раскрылось
+  await page.locator('.lv-x').click();
+  await light(true);
+  await roll.click({ timeout: 3000 }); // лист после окна уровня живой
+  await page.locator('.r2-layer.is-open').waitFor();
+  assert.deepEqual(errors, []);
+  await own.close();
+});

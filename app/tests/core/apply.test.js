@@ -549,6 +549,29 @@ test('отмена: шаг назад, журнал бросков остаёт�
   assert.equal(b.journal.past.length, 1);
 });
 
+test('отмена: бросок без последствий шагом не бывает, «↶» сразу возвращает последнее, что изменило лист', () => {
+  let j = journal(H().B);
+  const hp = play(j, { t: 'hp.damage', n: 9 }, rules, { src: seq([20, 20]) });
+  assert.equal(hp.step, true);
+  j = hp.journal;
+  const rolls = j.hero.log.length; // спасбросок концентрации от урона
+  for (const [ab, skill] of [['cha', 'persuasion'], ['dex', 'stealth'], ['wis', 'perception']]) {
+    const r = play(j, { t: 'roll.check', ab, skill }, rules, { src: seq([7]) });
+    assert.equal(r.step, false, skill);
+    j = r.journal;
+  }
+  assert.equal(j.past.length, 1);
+  assert.equal(j.hero.log.length, rolls + 3, 'сами броски в журнале есть');
+  const u = play(j, { t: 'undo' }, rules).journal;
+  assert.deepEqual(u.hero.state.hp, H().B.state.hp, 'хиты вернулись с первого нажатия');
+  assert.equal(u.hero.log.length, rolls + 3);
+  // запись со старыми пустыми шагами: одно нажатие проходит их все
+  const { log, ...now } = j.hero;
+  const old = { ...j, past: [...j.past, now, now, now] };
+  const v = play(old, { t: 'undo' }, rules).journal;
+  assert.deepEqual([v.past.length, v.hero.state.hp], [0, H().B.state.hp]);
+});
+
 test('плохая команда и неизвестное — отказ без изменений', () => {
   assert.equal(refused(H().A, { t: 'hp.damage' }).code, 'bad');
   assert.equal(refused(H().A, { t: 'cast', spell: 'wish' }).code, 'unknown');

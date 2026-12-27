@@ -574,8 +574,8 @@ export function mountSheet(root, opts) {
           if (hasDice(r.events)) usedCard = true; else closeUsed();
         }
         j = r.journal;
-        if (cmd.t === 'undo') steps = steps.slice(0, -1);
-        else steps = [...steps, cmd].slice(-j.past.length);
+        if (cmd.t === 'undo') steps = steps.slice(0, Math.max(0, steps.length - (before.past.length - j.past.length)));
+        else if (r.step) steps = [...steps, cmd].slice(-j.past.length);
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
@@ -1293,10 +1293,13 @@ export function mountSheet(root, opts) {
     const now = Date.now();
     let jj = spec.base;
     const pre = on.flatMap((/** @type {any} */ x) => x.pre || []);
+    /** Команды, что изменили героя: только они шаги журнала. @type {any[]} */
+    const did = [];
     for (const p of pre) {
       const rr = play(jj, p, rules, { now });
       if (rr.no) return rr;
       jj = rr.journal;
+      if (rr.step) did.push(p);
     }
     // добавки к урону, ответы «Да», метамагия складываются, а не перекрывают друг друга
     if (change.cmd) spec = { ...spec, cmd: { ...spec.cmd, ...change.cmd } };
@@ -1319,7 +1322,7 @@ export function mountSheet(root, opts) {
       if (pending) pending.made = put.made;
     }
     j = r.journal;
-    steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
+    steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
     sheet = derive(j.hero, rules);
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }

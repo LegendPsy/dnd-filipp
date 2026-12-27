@@ -27,13 +27,13 @@ function mark(hero) {
   return `${s.length}:${h}`;
 }
 
-/** Каким по счёту с конца лежит в прошлых шагах герой, с которого началось применение; 0 — его там нет. @param {Journal} j @param {any} base */
+/** Каким по счёту с конца лежит в прошлых шагах герой, с которого началось применение; 0 — это нынешний: атака вне боя ничего не потратила, и шага нет; −1 — его там нет. @param {Journal} j @param {any} base */
 function backTo(j, base) {
   for (let i = j.past.length - 1; i >= 0; i--) {
     const p = j.past[i];
     if (p.state === base.state && p.bag === base.bag && p.build === base.build) return j.past.length - i;
   }
-  return 0;
+  return mark(j.hero) === mark(base) ? 0 : -1;
 }
 
 /** @param {import('./local.js').KV} kv @param {string} id код героя */
@@ -50,7 +50,7 @@ export function makeUnfinished(kv, id) {
     /** @param {Journal} j лист сейчас @param {any} base герой до применения @param {Left} left */
     note(j, base, left) {
       const back = backTo(j, base);
-      if (!back) { clear(); return; }
+      if (back < 0) { clear(); return; }
       has = true;
       // нет места: останется, как было раньше, без вопроса
       try { kv.setItem(key, JSON.stringify({ ...left, back, mark: mark(j.hero) })); } catch { clear(); }
@@ -59,12 +59,12 @@ export function makeUnfinished(kv, id) {
     read(j) {
       try {
         const x = JSON.parse(kv.getItem(key) || 'null');
-        const at = j.past.length - x?.back;
-        if (!x || !(x.back > 0) || !j.past[at] || x.mark !== mark(j.hero)) { clear(); return null; }
-        const num = numsOf(j)[at];
+        const at = j.past.length - x?.back, from = x?.back === 0 ? j.hero : j.past[at];
+        if (!x || !(x.back >= 0) || !from || x.mark !== mark(j.hero)) { clear(); return null; }
+        const num = x.back ? numsOf(j)[at] : j.num;
         // броски применения уходят из журнала: их кубики лягут снова теми же числами
         const log = (j.hero.log || []).filter((/** @type {any} */ e) => !x.rolls.includes(e.id));
-        return { ...x, base: { hero: { ...structuredClone(j.past[at]), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
+        return { ...x, base: { hero: { ...structuredClone(from), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
       } catch {
         clear();
         return null;
