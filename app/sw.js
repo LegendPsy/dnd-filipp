@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '7804c4d2dcd3';
+const VERSION = '50ec0ca44017';
 const FILES = {
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
@@ -118,11 +118,11 @@ const FILES = {
  "engine/shell/boot.js": "b83870ee9b938d74",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
  "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "d5e38ac55911a7c7",
+ "engine/shell/loadmap.js": "ab036be00db3b916",
  "engine/shell/route.js": "4ee367c7ca296f46",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "5c0f6ac9e2ad14cb",
+ "engine/shell/version.js": "3c638a9d8d41c63e",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/store/cloud.js": "73cb2f1cf17f787d",
  "engine/store/live.js": "614f520280ee0b0a",
@@ -153,7 +153,7 @@ const FILES = {
  "engine/ui/desc.js": "b23b828159d46b16",
  "engine/ui/dice-way.js": "b58183f235fa3a30",
  "engine/ui/door.js": "8e8aa76805814d58",
- "engine/ui/drawer.js": "5592a28cc82f4221",
+ "engine/ui/drawer.js": "8f127471fd239eb4",
  "engine/ui/feature.css": "461a1b5876c0f18b",
  "engine/ui/fields.js": "6bfe5fad31e8b45b",
  "engine/ui/fix.js": "33c880bfca89ec43",
