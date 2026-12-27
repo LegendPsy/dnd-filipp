@@ -21,20 +21,18 @@ export function newHeroId() {
 export function createHero(hero, env) {
     const id = newHeroId();
     const h = { ...structuredClone(hero), id };
-    return makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+    const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+    if (s.status().phone)
+        return s;
+    s.close();
+    put(env.kv, MODE_KEY.play(id), null);
+    return null;
 }
-export async function deleteHero(id, env) {
-    var _a;
+export function deleteHero(id, env) {
     removeLocal(env.kv, id);
     put(env.kv, MODE_KEY.play(id), null);
     if (env.tab)
         put(env.tab, MODE_KEY.tab(id), null);
-    if (!((_a = env.cloud) === null || _a === void 0 ? void 0 : _a.remove) || !cloudId(id))
-        return { server: 'none' };
-    const r = await env.cloud.remove(id);
-    if (!r.ok)
-        return { server: 'failed' };
-    return { server: r.found ? 'deleted' : 'not-found' };
 }
 export async function openHero(id, env) {
     const local = readLocal(env.kv, id);
@@ -100,6 +98,7 @@ function makeSession(id, j0, o, env) {
     let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: (_c = o.steps) !== null && _c !== void 0 ? _c : (o.dirty ? 1 : 0) };
     let onPhone = true;
     let refused = false;
+    let limit;
     let seq = 0;
     let timer = null;
     let pushing = null;
@@ -120,6 +119,7 @@ function makeSession(id, j0, o, env) {
         commit,
         choose,
         box: () => saved.box,
+        face,
         flush,
         rest() {
             awake = false;
@@ -162,7 +162,7 @@ function makeSession(id, j0, o, env) {
         });
         (_e = env.live) === null || _e === void 0 ? void 0 : _e.tune('hero', ch);
     }
-    s.ready = cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
+    s.ready = o.from === 'new' && !onPhone ? Promise.resolve() : cloud && !o.readonly && !o.fresh ? meetServer() : saved.dirty && cloud && !o.readonly ? flush() : Promise.resolve();
     function commit(j, box) {
         if (s.mode !== 'play' || s.readonly) {
             if (box)
@@ -185,6 +185,19 @@ function makeSession(id, j0, o, env) {
         if (saved.dirty)
             later();
         return true;
+    }
+    function face(pic) {
+        var _a;
+        const old = (_a = saved.journal.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
+        if (s.readonly || !old || old === pic)
+            return;
+        const put1 = (h) => { var _a; return (((_a = h.who) === null || _a === void 0 ? void 0 : _a.portrait) === old ? { ...h, who: { ...h.who, portrait: pic } } : h); };
+        const put = (j) => ({ ...j, hero: put1(j.hero), past: j.past.map(put1) });
+        const same = s.journal === saved.journal;
+        saved = { ...saved, journal: put(saved.journal), dirty: true, steps: saved.steps + 1 };
+        s.journal = same ? saved.journal : put(s.journal);
+        writeSaved();
+        later();
     }
     function choose(m, opt = {}) {
         if (s.readonly)
@@ -219,6 +232,7 @@ function makeSession(id, j0, o, env) {
     }
     function missed(r) {
         refused = !!r.firm;
+        limit = r.limit;
         if (refused)
             retry.ok();
         else
@@ -259,6 +273,7 @@ function makeSession(id, j0, o, env) {
                 }
                 retry.ok();
                 refused = false;
+                limit = undefined;
                 saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
                 writeSaved();
                 tuned(r.ch);
@@ -374,6 +389,7 @@ function makeSession(id, j0, o, env) {
         return {
             phone: onPhone,
             server: (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
+            ...(cloud && saved.dirty && limit ? { limit } : {}),
         };
     }
     return s;

@@ -27,7 +27,7 @@ export const PLAN = [
 export const LESSONS = [...PLAN.flatMap((t) => t.lessons), ...Object.values(CLASS).flatMap((c) => [...c.lessons, ...(c.subs || [])])];
 export const lessonOf = (id) => LESSONS.find((l) => l.id === id) || null;
 export const CLASSES = Object.keys(CLASS);
-export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : l.on === 'hand' ? wide() !== 'desk' : !!wide());
+export const fits = (l) => !l.on || (l.on === 'phone' ? !wide() : !!wide());
 const DOORS = [
     { id: 'fight', n: 'Бой и броски', s: 'ударить, защититься, выжить', ic: 'tab-fight', topics: { rolls: 'Броски', fight: 'Ход', hp: 'Раны', state: 'На мне' } },
     { id: 'sheet', n: 'Понимать лист', s: 'жесты, цвета, значки', ic: 'act-search', topics: { first: 'Начало', signs: 'Подсказки', app: 'Под себя' } },

@@ -28,7 +28,7 @@ import { VESSEL } from '../core/vessel.js';
 import { powerTile } from './power.js';
 import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
-import { isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
+import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
@@ -314,8 +314,8 @@ export function actGist(ctx, a) {
 export const spendsSelf = (a) => (a.pay || []).some((p) => p.item !== undefined);
 export function tileOf(ctx, x) {
     var _a;
-    const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) ? liveNow(ctx, x.act.spell) : '') : '';
-    return live ? Object.assign(t, { live, mat: matId(ctx, x, t), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
+    const t = tileSay(ctx, x), live = x.kind === 'spell' ? liveNow(ctx, t.id) : x.kind === 'act' ? liveNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) ? liveNow(ctx, x.act.spell) : '') || (insideNow(ctx, t.id) ? 'act' : '') : '';
+    return live ? Object.assign(t, { live, mat: matId(ctx, x, t), way: wayNow(ctx, matId(ctx, x, t)), left: t.flag || t.says || t.id === VESSEL ? undefined : leftNow(ctx, matId(ctx, x, t)), from: t.res || (x.kind === 'act' && x.head ? tileSay(ctx, { ...x, head: undefined }).res : null) }, live === 'hold' ? { conc: true } : {}) : t;
 }
 export function liveNow(ctx, id) {
     var _a, _b;
@@ -325,7 +325,12 @@ export function liveNow(ctx, id) {
     const a = (st.act || []).find((y) => y.id === id && y.src !== 'other');
     return !a ? '' : a.left === 'roll' ? 'wait' : 'act';
 }
-const matId = (ctx, x, t) => { var _a; return (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell : t.id); };
+const matId = (ctx, x, t) => {
+    var _a, _b, _c, _d, _e, _f, _g;
+    return insideNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
+        : ((_g = (((_f = (_e = (_d = (_c = (_b = ctx.rules) === null || _b === void 0 ? void 0 : _b.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, t.id)) === null || _e === void 0 ? void 0 : _e.a.eff) === null || _f === void 0 ? void 0 : _f.acts) || []).find((y) => { var _a; return ((_a = y.eff) === null || _a === void 0 ? void 0 : _a.with) === t.id && liveNow(ctx, y.id); })) === null || _g === void 0 ? void 0 : _g.id) || t.id);
+};
+const wayNow = (ctx, id) => { var _a, _b, _c; const o = (_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.opts; return (_c = o === null || o === void 0 ? void 0 : o.way) !== null && _c !== void 0 ? _c : o === null || o === void 0 ? void 0 : o.type; };
 const leftNow = (ctx, id) => { var _a, _b, _c; return leftSay((_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.left, !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn)); };
 function tileSay(ctx, x) {
     const t = tileWhat(ctx, x);
@@ -680,7 +685,7 @@ export function tileEl(t, onTap, o = {}) {
         b.classList.add('is-spent');
     if (t.live) {
         b.classList.add('is-lv');
-        pane(b, t.mat || t.id);
+        pane(b, t.mat || t.id, t.way);
     }
     return b;
 }
@@ -688,12 +693,13 @@ const ON_STATE = ['rage', 'echo-avatar'];
 export const tile = (ctx, x, onTap, o) => { var _a, _b, _c; return tileEl(tileOf(ctx, x), onTap, x.kind === 'act' && ON_STATE.includes((_a = x.act) === null || _a === void 0 ? void 0 : _a.id) && ((_c = (_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.act) === null || _c === void 0 ? void 0 : _c.some((e) => e.id === x.act.id)) ? { ...o, state: 'действует', lit: true } : o); };
 export function signTile(ic, n, onTap, o = {}) {
     const card = el('div', 'ft-bact k-act ft-new');
-    card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic }, onTap, { cls: 'ft-bact-h' }));
+    card.append(tileEl({ kind: 'sign', id: ic, n, lvl: 0, cost: o.cost || '', gist: o.sub || '', res: null, spent: !!o.spent, sign: ic, live: o.live ? 'act' : '', mat: o.live }, onTap, { cls: 'ft-bact-h' }));
     return card;
 }
+export const basicLive = (ctx, id) => { var _a, _b; return (((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) === null || _b === void 0 ? void 0 : _b.some((x) => x.src !== 'other' && x.id === id)) ? id : ''); };
 export function actTile(a, onTap, o = {}) {
     const cost = o.cost || 'action';
-    const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent });
+    const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
     card.dataset.basic = a.id;
     card.dataset.cost = cost;
     return card;

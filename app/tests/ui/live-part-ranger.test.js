@@ -15,6 +15,8 @@ import * as scenes from '../../engine/ui/live/parts/ranger.js';
 import * as mats from '../../engine/ui/live/parts/ranger-mats.js';
 
 const T = { tasha: true }, E = { tasha: true, n: 20 };
+/** Что случилось раньше: вернуть можно только погибшего спутника. @type {Record<string, any[]>} */
+const BEFORE = { 'primal-companion-revive': [{ t: 'use', act: 'primal-companion-call', opts: { creature: 'beast-of-the-sky' } }, (/** @type {any} */ h) => ({ t: 'summon.hurt', uid: h.state.sum[0].uid, n: 200 })] };
 /** Дело, архетип, какой герой. @typedef {[string, string, any?]} Row */
 /** Плитка стоит на «Бое». @type {Row[]} */
 const TILES = [
@@ -56,7 +58,7 @@ for (const [where, size, wide] of PLACES) test(`умения следопыта,
     const bad = /** @type {string[]} */ ([]);
     await Promise.all([0, 1, 2].map(async (k) => {
       for (const [id, sub, who, onFight] of all.filter((_, i) => i % 3 === k)) {
-        const { ctx, page, errors } = await openAt(browser, server, past(rangerHero(sub, who), [], id), !onFight && wide ? 'magic' : 'fight&roll=auto', size);
+        const { ctx, page, errors } = await openAt(browser, server, past(rangerHero(sub, who), BEFORE[id] || [], id), !onFight && wide ? 'magic' : 'fight&roll=auto', size);
         if (!onFight) await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
         const seen = await press(page, page.locator(`${onFight ? '.sheet-pane' : '.is-open'} .ft-card[data-act="${id}"]`).first(), STEPS).catch((e) => [String(e).slice(0, 200)]);
         if (!seen.some((x) => (ROLLED.includes(id) ? x === 'кубики' : x === 'шторка' || x === 'tile.deed' || x === 'ties.focus'))) bad.push(`${id}: ${seen.join(', ') || 'тишина'}`);

@@ -1,0 +1,276 @@
+// СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
+// Исходник: engine/ui/live/parts/artificer-draw.js
+import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
+import { at, ink, poly, TAU } from './bard-draw.js';
+export const BRASS = ['#fff0c2', '#d9a650', '#8f5d26', '#3d2712'], IRON = ['#e8eef4', '#98a5b4', '#505c6b', '#1d232c'], COPPER = ['#ffd9b8', '#cf7a48', '#7e3f22', '#351a10'];
+export const FILINGS = ([[.3, '#fff0c8'], [.7, '#d9a856'], [1, '#7d5a2c']]);
+export const CURRENT = '120, 214, 255';
+export { at, both, clamp, ink, inn, mix, out, part, poly, rnd, TAU };
+export const round = (g, y0, y1, c) => { const l = g.createLinearGradient(0, y0, 0, y1); l.addColorStop(0, c[1]); l.addColorStop(.24, c[0]); l.addColorStop(.5, c[1]); l.addColorStop(1, c[2]); return l; };
+export const sheen = (g, s, c) => { const l = g.createLinearGradient(-s, -s, s, s); l.addColorStop(0, c[0]); l.addColorStop(.42, c[1]); l.addColorStop(1, c[2]); return l; };
+export function tube(g, x, w, h, c = BRASS, r = 2) { g.beginPath(); g.roundRect(x, -h / 2, w, h, Math.min(r, h / 2, w / 2)); ink(g, round(g, -h / 2, h / 2, c), Math.max(.9, h * .07), c[3]); }
+export function rivet(g, x, y, r, c = BRASS) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = c[3]; g.fill(); g.beginPath(); g.arc(x - r * .12, y - r * .16, r * .72, 0, TAU); g.fillStyle = c[0]; g.fill(); }
+export function gear(g, r, n, a, c = BRASS, arms = 5) {
+    if (r < 1)
+        return;
+    g.save();
+    g.rotate(a);
+    g.beginPath();
+    const s = TAU / n;
+    for (let i = 0; i < n; i++)
+        for (const [q, k] of [[-.32, .84], [-.19, 1], [.19, 1], [.32, .84]])
+            g.lineTo(Math.cos((i + q) * s) * r * k, Math.sin((i + q) * s) * r * k);
+    g.closePath();
+    for (let i = 0; i < arms; i++) {
+        const b = TAU / arms, a0 = i * b + .2, a1 = (i + 1) * b - .2;
+        g.moveTo(Math.cos(a0) * r * .34, Math.sin(a0) * r * .34);
+        g.arc(0, 0, r * .66, a0, a1);
+        g.arc(0, 0, r * .34, a1, a0, true);
+        g.closePath();
+    }
+    g.fillStyle = sheen(g, r, c);
+    g.fill('evenodd');
+    g.strokeStyle = c[3];
+    g.lineWidth = Math.max(.8, r * .06);
+    g.lineJoin = 'round';
+    g.stroke();
+    g.restore();
+    rivet(g, 0, 0, r * .17, c);
+}
+export function piston(g, L, ext, b, c = IRON) { tube(g, L * .4, L * .6 + ext, b * .52, IRON, 1); tube(g, 0, L, b, c); for (const x of [L * .08, L * .86])
+    tube(g, x, L * .1, b * 1.26, BRASS, 1.5); }
+export function strut(g, a, b, w, L) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), l = Math.min(L || d * .6, d); at(g, a[0], a[1], Math.atan2(b[1] - a[1], b[0] - a[0]), 1, 1, () => { piston(g, l, Math.max(0, d - l), w); }); }
+export function cable(g, pts, w, c = COPPER) {
+    g.lineCap = g.lineJoin = 'round';
+    for (const [k, col] of ([[1.5, c[3]], [1.05, c[2]], [.7, c[1]], [.22, c[0]]])) {
+        poly(g, pts);
+        g.strokeStyle = col;
+        g.lineWidth = w * k;
+        g.stroke();
+    }
+}
+export const curve = (a, b, c, d, n) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n, p = 1 - q; return ([p * p * p * a[0] + 3 * p * p * q * b[0] + 3 * p * q * q * c[0] + q * q * q * d[0], p * p * p * a[1] + 3 * p * p * q * b[1] + 3 * p * q * q * c[1] + q * q * q * d[1]]); });
+export function ram(g, s, { ext = 0, lit = 0, rgb = CURRENT, fins = false } = {}) {
+    const lw = Math.max(1, s * .07), b = -s * (.62 + ext), end = -s * (fins ? 2.2 : 4.6) - s * ext;
+    if (fins)
+        for (const k of [-1, 1]) {
+            poly(g, [[end + s * .9, k * s * .6], [end - s * .1, k * s * 1.25], [end - s * .25, k * s * .55]], true);
+            ink(g, sheen(g, s, COPPER), lw, COPPER[3]);
+        }
+    if (ext > 0)
+        tube(g, b - s * .2, s * (ext + .4), s * .7, IRON, 2);
+    tube(g, end, b - end, s * 1.5, IRON, s * .22);
+    for (let x = end + s * .3; x < b - s * .3; x += s * .72)
+        tube(g, x, s * .2, s * 1.66, BRASS, 2);
+    g.beginPath();
+    g.roundRect(b - s * .98, -s * .3, s * .6, s * .6, s * .16);
+    ink(g, lit > .02 ? `rgba(${rgb}, ${.35 + .65 * lit})` : '#26303c', lw, BRASS[3]);
+    poly(g, [[-s * .62, -s * .86], [-s * .16, -s * 1.04], [0, -s * .82], [0, s * .82], [-s * .16, s * 1.04], [-s * .62, s * .86]], true);
+    ink(g, round(g, -s, s, IRON), lw, IRON[3]);
+    tube(g, -s * .66, s * .16, s * 1.86, BRASS, 2);
+    g.beginPath();
+    g.ellipse(-s * .02, 0, s * .13, s * .62, 0, 0, TAU);
+    ink(g, lit > .02 ? `rgba(${rgb}, ${.4 + .6 * lit})` : '#5b6a7a', lw, IRON[3]);
+}
+export const RUSTY = ['#dba680', '#9c6140', '#5f3725', '#2a160d'];
+export function piece(g, kind, s, rust = null, a = 0) {
+    if (kind === 'gear')
+        gear(g, s, 12, a, rust || BRASS);
+    else if (kind === 'cog')
+        gear(g, s * .62, 9, -a * 1.6, rust || COPPER, 4);
+    else if (kind === 'piston')
+        at(g, -s * .9, 0, 0, 1, 1, () => piston(g, s * 1.1, s * .7, s * .46, rust || IRON));
+    else if (kind === 'pipe') {
+        at(g, 0, 0, 0, 1, 1, () => { tube(g, -s, s * 2, s * .4, rust || COPPER, 2); for (const x of [-1, .72])
+            tube(g, x * s, s * .28, s * .62, rust || BRASS, 2); });
+    }
+    else if (kind === 'spring') {
+        const p = ([]);
+        for (let i = 0; i <= 10; i++)
+            p.push([-s + i * s * .2, (i % 2 ? 1 : -1) * s * .3]);
+        cable(g, p, s * .17, rust || IRON);
+    }
+    else {
+        g.beginPath();
+        g.arc(0, s * .7, s * 1.5, -Math.PI / 2 - .72, -Math.PI / 2 + .72);
+        g.arc(0, s * .7, s * .92, -Math.PI / 2 + .72, -Math.PI / 2 - .72, true);
+        g.closePath();
+        ink(g, sheen(g, s, rust || IRON), Math.max(1, s * .08), (rust || IRON)[3]);
+        for (const u of [-.5, 0, .5])
+            rivet(g, Math.sin(u) * s * 1.2, s * .7 - Math.cos(u) * s * 1.2, s * .1, rust || BRASS);
+    }
+}
+export function emitter(g, s, on, spread) {
+    tube(g, -s * 4.6, s * 2.5, s * 1.7, IRON, s * .3);
+    tube(g, -s * 4.3, s * .3, s * 1.95);
+    tube(g, -s * 2.5, s * .34, s * 1.95);
+    tube(g, -s * 2.16, s * 2.1, s * 1.02, COPPER, 2);
+    for (let i = 0; i < 6; i++) {
+        const q = clamp(on * 6 - i), x = -s * (2 - i * .33);
+        g.beginPath();
+        g.ellipse(x, 0, s * .15, s * .72, 0, 0, TAU);
+        g.strokeStyle = COPPER[3];
+        g.lineWidth = s * .24;
+        g.stroke();
+        g.strokeStyle = q > 0 ? `rgba(${Math.round(mix(207, 226, q))}, ${Math.round(mix(122, 246, q))}, ${Math.round(mix(72, 255, q))}, 1)` : COPPER[1];
+        g.lineWidth = s * .15;
+        g.stroke();
+    }
+    for (const k of [-1, 0, 1])
+        at(g, 0, k * s * .5, k * spread * .5, 1, 1, () => { poly(g, [[-s * .2, -s * .17], [s * .8, -s * .15], [s * 1.55, -k * s * .3], [s * .8, s * .15], [-s * .2, s * .17]], true); ink(g, round(g, -s * .2, s * .2, IRON), Math.max(1, s * .08), IRON[3]); });
+    tube(g, -s * .2, s * .34, s * 1.6);
+}
+export function cannon(g, s, kind, { roll = 0, back = 0, heat = 0, pull = 0, open = 0, tilt = 0, only = '' } = {}) {
+    const lw = Math.max(1, s * .035), is = (k) => !only || only === k;
+    if (is('trail')) {
+        poly(g, [[-s * .3, s * .2], [-s * .98, s * .62], [-s * .9, s * .72], [-s * .1, s * .36]], true);
+        ink(g, sheen(g, s * .5, ['#b98a5a', '#7c5230', '#4d2f1a']), lw, '#2a180d');
+    }
+    at(g, 0, 0, tilt, 1, 1, () => {
+        g.save();
+        g.translate(-back * s * .3, 0);
+        if (is('barrel')) {
+            if (kind === 'bolt') {
+                for (const k of [-1, 1]) {
+                    g.beginPath();
+                    g.moveTo(s * .52, k * s * .12);
+                    g.quadraticCurveTo(s * (.5 - pull * .1), k * s * .6, s * (.34 - pull * .24), k * s * .78);
+                    g.lineCap = 'round';
+                    g.strokeStyle = IRON[3];
+                    g.lineWidth = s * .13;
+                    g.stroke();
+                    g.strokeStyle = IRON[1];
+                    g.lineWidth = s * .08;
+                    g.stroke();
+                }
+                poly(g, [[s * (.34 - pull * .24), -s * .78], [s * (.34 - pull * .74), 0], [s * (.34 - pull * .24), s * .78]]);
+                g.strokeStyle = '#efe6d2';
+                g.lineWidth = s * .03;
+                g.stroke();
+            }
+            poly(g, [[-s * .74, -s * .2], [s * .46, -s * .16], [s * .72, kind === 'fire' ? -s * .3 : -s * .2], [s * .78, kind === 'fire' ? -s * .3 : -s * .2], [s * .78, kind === 'fire' ? s * .3 : s * .2], [s * .72, kind === 'fire' ? s * .3 : s * .2], [s * .46, s * .16], [-s * .74, s * .2], [-s * .9, s * .1], [-s * .9, -s * .1]], true);
+            ink(g, round(g, -s * .26, s * .26, BRASS), lw, BRASS[3]);
+            if (heat > .02) {
+                const l = g.createLinearGradient(-s * .2, 0, s * .78, 0);
+                l.addColorStop(0, 'rgba(255, 120, 40, 0)');
+                l.addColorStop(1, `rgba(255, 150, 70, ${.75 * heat})`);
+                g.fillStyle = l;
+                g.fillRect(-s * .2, -s * .24, s * .98, s * .48);
+            }
+            for (const x of [-.6, -.1, .36])
+                tube(g, s * x, s * .09, s * .5, IRON, 1.5);
+            rivet(g, -s * .92, 0, s * .1, IRON);
+            if (kind === 'fire') {
+                at(g, -s * .28, -s * .34, 0, 1, 1, () => tube(g, -s * .26, s * .5, s * .26, COPPER, s * .12));
+                cable(g, [[-s * .02, -s * .34], [s * .2, -s * .36], [s * .3, -s * .18]], s * .05);
+            }
+            if (kind === 'ward')
+                for (const k of [-1, 1])
+                    for (const [m, z] of [[.62, 1], [.3, .8]])
+                        at(g, s * .7, k * s * .1, k * open * m * 1.5, 1, 1, () => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * .2, k * s * .24 * z, s * .56 * z, k * s * .08); g.quadraticCurveTo(s * .3, -k * s * .04, 0, 0); ink(g, sheen(g, s * .3, IRON), lw * .8, IRON[3]); });
+        }
+        g.restore();
+    });
+    if (is('wheel'))
+        at(g, -s * .16, s * .44, roll, 1, 1, () => { const r = s * .34; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.arc(0, 0, r * .74, 0, TAU, true); ink(g, sheen(g, r, ['#c79a68', '#8a5d38', '#50321d']), lw, '#2a180d'); for (let i = 0; i < 6; i++)
+            at(g, 0, 0, i * TAU / 6, 1, 1, () => tube(g, r * .1, r * .7, r * .13, ['#c79a68', '#8a5d38', '#50321d', '#2a180d'], 1)); rivet(g, 0, 0, r * .22); });
+}
+export function bottle(g, s, fill, col, a, t, cork = false) {
+    const k = s / 40, body = () => { g.beginPath(); g.moveTo(-3.5 * k, -15 * k); g.lineTo(3.5 * k, -15 * k); g.lineTo(3.5 * k, -7.5 * k); g.lineTo(11.200 * k, 8.900 * k); g.quadraticCurveTo(13.500 * k, 15.500 * k, 7 * k, 15.500 * k); g.lineTo(-7 * k, 15.500 * k); g.quadraticCurveTo(-13.500 * k, 15.500 * k, -11.200 * k, 8.900 * k); g.lineTo(-3.5 * k, -7.5 * k); g.closePath(); };
+    body();
+    g.fillStyle = 'rgba(222, 238, 246, .16)';
+    g.fill();
+    if (fill > .01) {
+        g.save();
+        body();
+        g.clip();
+        g.rotate(-a);
+        const h = mix(17, 13, Math.abs(Math.sin(a))) * k, y = h - fill * h * 1.7 + 4 * k * Math.cos(a), n = 10;
+        g.beginPath();
+        g.moveTo(-s, s);
+        for (let i = 0; i <= n; i++)
+            g.lineTo(-s + 2 * s * i / n, y + Math.sin(i * 1.4 + t / 90) * k * .7);
+        g.lineTo(s, s);
+        g.closePath();
+        g.fillStyle = col;
+        g.fill();
+        g.fillStyle = 'rgba(255, 255, 255, .35)';
+        g.fillRect(-s, y - k * .2, s * 2, k * 1.1);
+        g.restore();
+    }
+    body();
+    g.strokeStyle = 'rgba(18, 16, 28, .75)';
+    g.lineWidth = 3.2 * k;
+    g.lineJoin = 'round';
+    g.stroke();
+    g.strokeStyle = '#e4eef4';
+    g.lineWidth = 1.6 * k;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-4.500 * k, -2 * k);
+    g.lineTo(-8.500 * k, 7.500 * k);
+    g.strokeStyle = 'rgba(255, 255, 255, .75)';
+    g.lineCap = 'round';
+    g.lineWidth = 1.5 * k;
+    g.stroke();
+    g.beginPath();
+    g.roundRect(-5 * k, -17 * k, 10 * k, 3.4 * k, 1.2 * k);
+    ink(g, '#dfeaf0', k, '#2b3644');
+    if (cork)
+        plug(g, k, 0, -19.5 * k);
+}
+export function plug(g, k, x, y) { g.beginPath(); g.roundRect(x - 3.6 * k, y - 3 * k, 7.2 * k, 6 * k, 1.4 * k); ink(g, '#b58656', 1.2 * k, '#4a3018'); }
+export function wrench(g, L, b) { tube(g, 0, L * .8, b * .5, IRON, 2); tube(g, L * .16, L * .3, b * .62, COPPER, 2); g.beginPath(); g.arc(L * .88, 0, b, .55, TAU - .55); g.lineTo(L * .92, -b * .3); g.lineTo(L * .92, b * .3); g.closePath(); ink(g, sheen(g, b * 3, IRON), 1.4, IRON[3]); g.beginPath(); g.arc(0, 0, b * .55, 0, TAU); g.arc(0, 0, b * .24, 0, TAU, true); ink(g, IRON[1], 1.2, IRON[3]); }
+export function maul(g, L, b) { tube(g, 0, L, b * .42, ['#d8ab78', '#a2703f', '#6d4524', '#2e1a0c'], 2); g.beginPath(); g.roundRect(L * .78, -b, L * .26, b * 2, 3); ink(g, sheen(g, b * 2, IRON), 1.4, IRON[3]); poly(g, [[L * .8, -b], [L * 1.02, -b], [L * .91, -b * 1.7]], true); ink(g, IRON[0], 1.2, IRON[3]); }
+export function driver(g, L, b) { tube(g, L * .4, L * .56, b * .24, IRON, 1); poly(g, [[L * .92, -b * .24], [L * 1.04, -b * .1], [L * 1.04, b * .1], [L * .92, b * .24]], true); ink(g, IRON[0], 1, IRON[3]); g.beginPath(); g.roundRect(0, -b * .55, L * .42, b * 1.1, b * .4); ink(g, round(g, -b * .55, b * .55, ['#ffb7a0', '#c9483a', '#7a211d', '#30100e']), 1.3, '#30100e'); tube(g, L * .38, L * .07, b * .8); }
+export function tongs(g, L, b, a) { for (const k of [-1, 1])
+    at(g, L * .6, 0, k * a, 1, k, () => { g.beginPath(); g.moveTo(-L * .6, b * .75); g.quadraticCurveTo(-L * .3, b * .9, 0, b * .2); g.lineTo(0, -b * .2); g.quadraticCurveTo(L * .2, -b * .75, L * .42, -b * .12); g.lineTo(L * .42, b * .05); g.quadraticCurveTo(L * .16, -b * .1, L * .06, b * .3); g.quadraticCurveTo(-L * .3, b * 1.5, -L * .6, b * 1.2); g.closePath(); ink(g, sheen(g, b * 2, k > 0 ? IRON : COPPER), 1.3, IRON[3]); }); rivet(g, L * .6, 0, b * .3); }
+export function clip(g, s, open, lit) { for (const k of [-1, 1])
+    at(g, 0, 0, k * open * .5, 1, k, () => { g.beginPath(); g.moveTo(-s * 1.3, s * .5); g.lineTo(-s * .2, s * .34); g.lineTo(s * 1.2, s * .3); for (let i = 0; i < 6; i++)
+        g.lineTo(s * (1.2 - i * .2), i % 2 ? s * .22 : s * .02); g.lineTo(0, 0); g.lineTo(-s * 1.3, s * .16); g.closePath(); ink(g, round(g, 0, s * .5, COPPER), Math.max(1, s * .08), COPPER[3]); }); gear(g, s * .3, 8, 0, BRASS, 0); if (lit > 0) {
+    g.beginPath();
+    g.arc(0, 0, s * .14, 0, TAU);
+    g.fillStyle = `rgba(230, 248, 255, ${lit})`;
+    g.fill();
+} }
+export function grindstone(g, r, a) { g.beginPath(); g.arc(0, 0, r, 0, TAU); ink(g, sheen(g, r, ['#e6e0d6', '#a59c90', '#5d564f']), Math.max(1.4, r * .05), '#26221f'); g.save(); g.rotate(a); for (let i = 0; i < 15; i++) {
+    const b = i * 2.4, z = r * (.38 + (i * 37 % 10) / 10 * .5);
+    g.beginPath();
+    g.arc(0, 0, z, b, b + .26);
+    g.strokeStyle = i % 2 ? 'rgba(255, 255, 255, .4)' : 'rgba(50, 42, 38, .45)';
+    g.lineWidth = r * .05;
+    g.lineCap = 'round';
+    g.stroke();
+} gear(g, r * .32, 8, 0, BRASS, 4); g.restore(); }
+export function trumpet(g, s, q, blow) {
+    const R = s * mix(.22, 1, q) * (1 + blow * .13), N = 7;
+    g.beginPath();
+    g.moveTo(-s * 1.3, -s * .1);
+    g.quadraticCurveTo(-s * .3, -s * .16, 0, -R * .94);
+    g.lineTo(0, R * .94);
+    g.quadraticCurveTo(-s * .3, s * .16, -s * 1.3, s * .1);
+    g.closePath();
+    ink(g, round(g, -R, R, BRASS), Math.max(1.2, s * .05), BRASS[3]);
+    for (let i = 1; i < 4; i++)
+        for (const k of [-1, 1]) {
+            g.beginPath();
+            g.moveTo(-s * 1.2, 0);
+            g.quadraticCurveTo(-s * .3, k * s * .05 * i, 0, k * R * .3 * i);
+            g.strokeStyle = 'rgba(80, 48, 16, .5)';
+            g.lineWidth = 1;
+            g.stroke();
+        }
+    for (let i = 0; i < N; i++) {
+        const a = (i / (N - 1) - .5) * 2, y = a * R * .94, w = R * .36;
+        g.beginPath();
+        g.moveTo(-s * .02, y - w * .5);
+        g.quadraticCurveTo(s * .3, y - w * .7 + a * s * .2 * q, s * (.34 - Math.abs(a) * .1 * q), y + a * s * .22 * q);
+        g.quadraticCurveTo(s * .3, y + w * .7 + a * s * .2 * q, -s * .02, y + w * .5);
+        g.closePath();
+        ink(g, i % 2 ? BRASS[0] : BRASS[1], Math.max(1, s * .04), BRASS[3]);
+    }
+    g.beginPath();
+    g.ellipse(0, 0, R * .16, R * .72, 0, 0, TAU);
+    g.fillStyle = 'rgba(46, 26, 10, .75)';
+    g.fill();
+}

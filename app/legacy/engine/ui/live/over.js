@@ -137,7 +137,7 @@ export const laidOff = {
 export const actOff = {
     id: 'over.act',
     when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
-    pre: ({ app }, d) => { const n = seen(app, '.ft-now') || seen(app, `.w-hand .nw [data-now="act:${CSS.escape(d.id)}"]`) || nowRow(app), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
+    pre: ({ app }, d) => { const n = nowRow(app), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
     post: ({ app, a, b }, d, was) => {
         const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;
         return { drop: h.drop, go: () => {
@@ -175,7 +175,8 @@ const wardHp = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null |
 const wardLeft = (app) => { var _a; const b = seen(app, '.ward-seal'); return b && !b.classList.contains('is-empty') ? parseFloat(((_a = b.querySelector('b')) === null || _a === void 0 ? void 0 : _a.textContent) || '0') : 0; };
 export const wardHit = {
     id: 'over.ward',
-    when: ({ a, b, app }) => { var _a, _b, _c, _e; const d = wardHp(b) - wardHp(a), left = wardLeft(app); return d > 0 && left ? { k: Math.min(1, d / left), broke: d >= left, hurt: (((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.hp) === null || _b === void 0 ? void 0 : _b.cur) || 0) < (((_e = (_c = a.hero.state) === null || _c === void 0 ? void 0 : _c.hp) === null || _e === void 0 ? void 0 : _e.cur) || 0) } : null; },
+    when: ({ a, b, app, cmds }) => { var _a, _b, _c, _e; if (cmds.some((c) => c.t === 'use' && c.act === 'projected-ward'))
+        return null; const d = wardHp(b) - wardHp(a), left = wardLeft(app); return d > 0 && left ? { k: Math.min(1, d / left), broke: d >= left, hurt: (((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.hp) === null || _b === void 0 ? void 0 : _b.cur) || 0) < (((_e = (_c = a.hero.state) === null || _c === void 0 ? void 0 : _c.hp) === null || _e === void 0 ? void 0 : _e.cur) || 0) } : null; },
     pre: ({ app }) => { const n = seen(app, '.ward-seal'), o = app.getBoundingClientRect(), r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(); return { parts: oldParts(app, '.ward-seal'), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null, hp: hpLook(app) }; },
     post: ({ app }, { k, broke, hurt }, was) => {
         const h = holdParts(app, was.parts, '.ward-seal'), hp = hurt ? hpHold(app, was.hp) : null;

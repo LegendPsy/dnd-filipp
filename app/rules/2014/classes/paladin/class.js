@@ -68,11 +68,11 @@ export const paladin = {
     },
     {
       // Попали по существу рукопашной атакой оружием — можно потратить ячейку: +2к8 излучением за ячейку 1 круга, +1к8 за каждый круг выше,
-      // не больше 5к8; по нежити и исчадию ещё +1к8 (не больше 6к8).
+      // не больше 5к8; по нежити и исчадию ещё +1к8 (не больше 6к8). На одно попадание кара одна (hitOne).
       id: 'divine-smite', n: 'Божественная кара', en: 'Divine Smite',
       acts: [
-        { id: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
-        { id: 'divine-smite-undead', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed & target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
+        { id: 'divine-smite', hitOne: 'divine-smite', n: 'Божественная кара', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 1)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по существу' },
+        { id: 'divine-smite-undead', hitOne: 'divine-smite', n: 'Божественная кара по нежити или исчадию', cost: 'free', when: 'my-hit', if: 'atk:melee & atk:weapon & !atk:unarmed & target:undead|fiend', pay: [{ slot: 1 }], dmg: [{ d: '(min(slot, 4) + 2)d8', t: 'rad' }], note: 'после попадания рукопашной атакой оружием по нежити или исчадию' },
       ],
     },
     {

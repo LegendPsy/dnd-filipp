@@ -164,7 +164,7 @@ export const other = [
   },
   { id: 'ember-of-the-fire-giant', n: 'Пылкость огненного великана', en: 'Ember of the Fire Giant', book: 'bgg', page: 17, pre: { lvl: 4, has: ['giant-strike-fire'] }, asi: half('str', 'con', 'wis'),
     mods: [{ k: 'res.fire' }],
-    acts: [pbUses('searing-ignition', 'free', { turnOnce: 'searing-ignition', area: { shape: 'sphere', size: 15 }, save: { ab: 'dex', dc: giantDc('ember-of-the-fire-giant'), half: true }, dmg: [{ d: '1d8 + pb', t: 'fire' }], cond: [{ id: 'blinded', dur: '1 round' }], note: 'вместо одной атаки действия Атака, не чаще раза в ход; существа по выбору; ослепление — только при провале' })] },
+    acts: [pbUses('searing-ignition', 'action', { instead: 'attack', turnOnce: 'searing-ignition', area: { shape: 'sphere', size: 15 }, save: { ab: 'dex', dc: giantDc('ember-of-the-fire-giant'), half: true }, dmg: [{ d: '1d8 + pb', t: 'fire' }], cond: [{ id: 'blinded', dur: '1 round' }], note: 'вместо одной атаки действия Атака, не чаще раза в ход; существа по выбору; ослепление — только при провале' })] },
   { id: 'fury-of-the-frost-giant', n: 'Неистовство ледяного великана', en: 'Fury of the Frost Giant', book: 'bgg', page: 17, pre: { lvl: 4, has: ['giant-strike-frost'] }, asi: half('str', 'con', 'wis'),
     mods: [{ k: 'res.cold' }],
     acts: [pbUses('frigid-retaliation', 'reaction', { when: 'hit', range: 30, save: { ab: 'con', dc: giantDc('fury-of-the-frost-giant') }, dmg: [{ d: '1d8 + pb', t: 'cold' }], note: 'сразу после попадания по вам с уроном от существа, которое вы видите; при провале ещё скорость 0 до конца его следующего хода' })] },

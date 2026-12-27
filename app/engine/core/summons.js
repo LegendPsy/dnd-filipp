@@ -303,6 +303,8 @@ export function putSummons(c, o) {
   if (o.fresh && (o.max ?? 1) > 1) for (const s of same.slice(0, Math.max(0, same.length + (o.n ?? 1) - /** @type {number} */ (o.max)))) dropOne(c, s.uid, 'gone');
   else if (o.fresh) summonsGone(c, [o.via]);
   if (o.group) for (const s of [...(st.sum || [])]) if (s.group === o.group) dropOne(c, s.uid, 'gone');
+  // на место погибшего пришёл новый: прежнего уже не вернуть
+  for (const [via, s] of Object.entries(st.fallen || {})) if (via === o.via || (o.group && /** @type {any} */ (s).group === o.group)) forget(c, via);
   st.sum = st.sum || [];
   /** @type {any} */
   const proto = { id: x.id, via: o.via };
@@ -474,9 +476,56 @@ export function summonEnd(c, cmd) {
   for (const o of gone) dropOne(c, o.uid, 'gone');
 }
 
+/** Кого поднимает умение act.revive: запись призванного, каким он встанет снова (без хода, приказов, состояний и потраченного). */
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'add', 'hitAdd', 'dmgAdd'];
+
+/** Погибшего можно вернуть (Оживить защитника, Вернуть спутника): час лист помнит, кто это был. @param {Ctx} c @param {any} s */
+function fell(c, s) {
+  if (!c.sheet().acts.some((/** @type {any} */ a) => c.rules.acts.get(a.id)?.a?.revive === s.via)) return;
+  c.st.fallen = { ...(c.st.fallen || {}), [s.via]: { ...Object.fromEntries(BODY.filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), left: '1 h' } };
+}
+
+/** Погибшего больше не вернуть: прошёл час или на его место пришёл новый. @param {Ctx} c @param {string} via */
+function forget(c, via) {
+  if (!c.st.fallen?.[via]) return;
+  const { [via]: _, ...rest } = c.st.fallen;
+  if (Object.keys(rest).length) c.st.fallen = rest;
+  else delete c.st.fallen;
+  c.st.act = (c.st.act || []).filter((/** @type {any} */ a) => c.rules.acts.get(a.id)?.a?.revive !== via);
+  c.dirty();
+}
+
+/**
+ * Можно ли поднять погибшего (act.revive): спрашивается до оплаты, чтобы ячейка не ушла ни на что.
+ * @param {Ctx} c @param {any} raw умение
+ */
+export function reviveCheck(c, raw) {
+  const via = raw.revive;
+  const live = (c.st.sum || []).find((/** @type {any} */ s) => s.via === via);
+  if (live) c.no('alive', `«${c.rules.creatures.get(live.id)?.n}» жив: оживлять некого`, { go: 'summon' });
+  const s = c.st.fallen?.[via];
+  if (!s) c.no('none', `Оживлять некого: оживить можно погибшего не больше часа назад. Новый появится кнопкой «${c.rules.acts.get(via)?.a?.n}»`);
+  if ((c.st.act || []).some((/** @type {any} */ a) => a.id === raw.id)) c.no('already', `«${c.rules.creatures.get(s.id)?.n}» уже оживает: встанет через минуту`);
+}
+
+/** Погибший встал: тот же самый, со всеми хитами. @param {Ctx} c @param {string} via */
+export function revived(c, via) {
+  const f = c.st.fallen?.[via];
+  if (!f) return;
+  const { left: _, ...body } = f;
+  forget(c, via);
+  const s = { uid: newUid((c.st.sum || []).map((/** @type {any} */ x) => x.uid)), ...body, hp: { cur: 1, temp: 0 } };
+  s.hp.cur = hpMaxOf(c, s);
+  c.st.sum = [...(c.st.sum || []), s];
+  c.emit('summon.in', { uid: s.uid, creature: s.id });
+  c.out.uids = [s.uid];
+  c.dirty();
+}
+
 /** Убрать одного призванного. @param {Ctx} c @param {string} uid @param {string} why */
 function dropOne(c, uid, why) {
   const st = c.st, was = (st.sum || []).find((/** @type {any} */ s) => s.uid === uid);
+  if (was) fell(c, was);
   st.sum = (st.sum || []).filter((/** @type {any} */ s) => s.uid !== uid);
   if (!st.sum.length) delete st.sum;
   c.emit('summon.out', { uid, why });
@@ -593,6 +642,11 @@ function stayTime(c, stay, left, via) {
 
 /** Прошло время: оставшиеся без заклинания (free) уходят по своему сроку. @param {Ctx} c @param {number} secs */
 export function summonsTick(c, secs) {
+  for (const [via, s] of Object.entries(c.st.fallen || {})) {
+    const left = durSecs(/** @type {any} */ (s).left) ?? 0;
+    if (left - secs > 0) c.st.fallen[via] = { .../** @type {any} */ (s), left: durText(left - secs) };
+    else forget(c, via);
+  }
   for (const s of [...(c.st.sum || [])]) {
     // срок власти кончился: существо остаётся, но больше не слушается (Восставший труп, Планарные узы)
     if (s.ctrl !== undefined) {

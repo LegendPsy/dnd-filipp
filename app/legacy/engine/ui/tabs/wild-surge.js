@@ -38,7 +38,7 @@ export function surgeBar(ctx) {
     if (!hasFeat(ctx, SURGE) || (!l.length && !surgeWaits(ctx)))
         return [];
     const word = l.length > 1 ? 'выберите один' : l.length ? nameOfRow(ctx, l[0]) : 'бросьте к8';
-    return [stripBar('Всплеск', [el('span', 'as-st is-on', word)], () => surgeSheet(ctx), { cls: 'is-wild', say: `Всплеск дикости: ${word}. Открыть` })];
+    return [stripBar('Всплеск', [el('span', 'as-st is-on', word)], () => surgeSheet(ctx), { cls: 'is-wild', mat: l.length ? (l.length === 1 && onAct(ctx, l[0]) ? l[0] : SURGE) : '', say: `Всплеск дикости: ${word}. Открыть` })];
 }
 export function surgeSheet(ctx) {
     const l = drawn(ctx);

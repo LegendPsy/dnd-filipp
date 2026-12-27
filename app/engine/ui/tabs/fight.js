@@ -32,7 +32,7 @@ import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
-import { onlyFromAttack, withDamage } from '../../core/life.js';
+import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
 import { secondWhy as secondWhyCore } from '../../core/time.js';
@@ -77,7 +77,7 @@ import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
 import { pickRow, workRow } from '../rows.js';
-import { deathPips } from './top.js';
+import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
 import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
@@ -126,6 +126,8 @@ export function mountFight(pane, ctx) {
   // углу своего поля), внизу умения класса и расы. Всё, что умеет герой, по смыслу — в правой шторке.
   const main = el('div', 'ft-main');
   main.append(topRow(ctx));
+  const due = concDueRow(ctx);
+  if (due) main.append(due);
   const down = downRow(ctx);
   if (down) { main.append(down); if (!ctx.sheet.flags?.zeroAwake) box.classList.add('is-down'); }
   // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
@@ -176,17 +178,45 @@ export function turnKey(ctx) {
 function downRow(ctx) {
   if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
-  const b = btn('ft-down', () => hpSheet(ctx, 'death'));
-  const tx = el('span', 'ft-down-tx');
-  const [t, sub] = d.dead
+  const z = zeroState(ctx.sheet);
+  const [t, sub] = z === 'dead'
     ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
-    : d.stable
+    : z === 'stable'
       ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
-      : ctx.sheet.flags?.zeroAwake ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
+      : z === 'awake' ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
       : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+  return strip(t, sub, deathPips(d), () => hpSheet(ctx, 'death'));
+}
+
+/** Полоса «бросьте сейчас»: что ждёт кубика и знак справа. @param {string} t @param {string} sub @param {Element} sign @param {() => void} go */
+function strip(t, sub, sign, go) {
+  const b = btn('ft-down', go);
+  const tx = el('span', 'ft-down-tx');
   tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
-  b.append(tx, deathPips(d));
+  b.append(tx, sign);
   return b;
+}
+
+/**
+ * Урон записан, а спасбросок концентрации за него ещё не брошен (закрыли окно броска, перезапустили приложение):
+ * полоса стоит, пока не бросят. За каждый урон свой спасбросок, сначала самый давний.
+ * @param {any} ctx @param {(r: any) => void} [then] итог броска; без него лист просто перерисуется @returns {HTMLElement | null}
+ */
+function concDueRow(ctx, then) {
+  const due = ctx.hero.state?.concDue || [];
+  if (!due.length || !ctx.hero.state?.conc) return null;
+  const sub = `Сл ${due[0]}${due.length > 1 ? `, потом ещё ${due.length - 1}` : ''}. Нажмите, чтобы бросить`;
+  const go = () => {
+    const done = (/** @type {any} */ r) => { ctx.redraw(); then?.(r); };
+    done(ctx.play({ t: 'conc.check', due: true }, done));
+  };
+  return strip('Бросьте спасбросок концентрации', sub, concRings(), go);
+}
+
+/** Чем кончился спасбросок концентрации: по броску в журнале, после Везунчика или «считать успехом» он уже другой. @param {any} ctx @param {any} c out.conc ядра */
+export function concWords(ctx, c) {
+  const e = logOf(ctx, c.roll);
+  return `Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`;
 }
 
 /** Подписи полей. @type {Record<string, string>} */
@@ -984,6 +1014,7 @@ function stepName(ctx, cmd) {
     case 'turn.start': return ctx.hero.state?.turn?.round === 1 ? 'начало боя' : 'начало хода';
     case 'fight.end': return 'конец боя';
     case 'roll.death': return 'спасбросок от смерти';
+    case 'conc.check': return 'спасбросок концентрации';
     case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
     case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
     case 'summon.attack': return `${cmd.mode === 'dmg' || cmd.mode === 'crit' ? 'урон' : 'атака'}: ${sumName(ctx, cmd.uid)}`;
@@ -1557,13 +1588,18 @@ export function hpSheet(ctx, mode, st = {}) {
   const s = ctx.sheet;
   const hp = s.hp;
   const byWard = mode === 'hurt' && wardUp(ctx);
+  const dead = zeroState(s) === 'dead';
   ctx.drawer.show({
-    title: byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
+    title: dead ? 'Герой погиб' : byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
     body: (box) => {
       /** @type {[string, string][]} */
       const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
       if (hp.cur <= 0) modes.unshift(['death', 'При смерти']);
-      box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+      // погибшего не ранят и не лечат: остаётся один лист, выбирать не из чего
+      if (dead) { modes.length = 1; mode = 'death'; }
+      else box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+      const due = concDueRow(ctx, (r) => hpSheet(ctx, mode, { ...st, note: [st.note, r.out?.conc && concWords(ctx, r.out.conc)].filter(Boolean).join(' ') }));
+      if (due) box.append(due);
       if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
       // «что можно сейчас» — только то, что можно сделать (Алексей 2026-12-13: «если что-то можешь сделать»)
       if (st.after) {
@@ -1671,6 +1707,18 @@ function halfWords(raw, roll = '') {
   return 'сопротивление этому урону';
 }
 
+/**
+ * Урон сбит до 0, и это открыло атаку (eff.onZero: «Отражение снарядов» поймало снаряд): плитка этой атаки и хватает ли на неё запаса.
+ * @param {any} ctx @param {string} [id] чем сбили урон
+ */
+function thrownBack(ctx, id) {
+  const raw = (/** @type {string} */ x) => ctx.rules.acts.get(x)?.a;
+  if (!id || !raw(id)?.eff?.onZero) return null;
+  const a = ctx.sheet.acts.find((/** @type {any} */ x) => x.row && x.ok !== false && raw(x.id)?.ends === id);
+  if (!a) return null;
+  return { id: a.id, kind: 'act', n: a.n, can: (raw(a.id).pay || []).every((/** @type {any} */ p) => !p.res || (ctx.sheet.res[p.res]?.left ?? 0) >= (p.n ?? 1)) };
+}
+
 /** @param {any} ctx @param {HTMLElement} box @param {boolean} [done] урон уже записан: «до урона» не показываем */
 function hurtPart(ctx, box, done) {
   // реакции «по вам попали» (до урона): Щит, Парирование… — только если у героя такие есть
@@ -1773,12 +1821,15 @@ function hurtPart(ctx, box, done) {
   const send = (extra = {}) => {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите, сколько урона назвал мастер.'; inp.focus(); return; }
-    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
-    // спасбросок концентрации лежит в лотке: к нему применили что-то до броска или после (вдохновение, Везунчик) — итог
-    // в окне тот же, что в лотке; «Отменить бросок» вернул героя до урона — окно снова ждёт урон
+    const cmd = { t: 'hp.damage', n, later: true, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
+    // урон и спасбросок концентрации — два дела. Урон записан сразу: мастер его назвал, кубик тут ни при чём.
+    // Спасбросок летит следом своей командой: закрыли его крестиком — урон остался, а спасбросок ждёт полосой «бросьте»
     /** @type {any} */
     let first;
+    /** Чем кончился спасбросок концентрации (out.conc). @type {any} */
+    let conc;
     let closed = false;
+    const dice = (/** @type {any} */ x) => (x.events || []).some((/** @type {any} */ e) => e.t === 'roll' && e.dice?.length);
     const r = ctx.play(cmd, (r2) => {
       if (r2.cancelled) { if (!closed) hpSheet(ctx, 'hurt'); else ctx.redraw(); return; }
       if (r2.no) return;
@@ -1786,6 +1837,7 @@ function hurtPart(ctx, box, done) {
       if (r2.out?.taken !== undefined) first = r2;
       ctx.redraw();
       if (!closed) shown(first);
+      askConc(r2);
     });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, ...(c2.opts ? { opts: c2.opts } : {}), ...(r.no.need.field in c2 ? { [r.no.need.field]: c2[r.no.need.field] } : {}) })); return; }
@@ -1795,14 +1847,33 @@ function hurtPart(ctx, box, done) {
     first = r;
     ctx.redraw();
     shown(r);
+    askConc(r);
+    /** Спасбросок концентрации за этот урон: сразу, а если урон уменьшали кубиком — кнопкой под его числом. @param {any} r */
+    function askConc(r) {
+      if (r.out?.concDue === undefined) return;
+      const go = () => concDone(ctx.play({ t: 'conc.check', due: true }, concDone));
+      if (dice(r) && ctx.useOn()) ctx.trayAsk([{ n: `Спасбросок концентрации, Сл ${r.out.concDue}`, main: true, go }]);
+      else go();
+    }
+    /** @param {any} r */
+    function concDone(r) {
+      if (r.out?.conc) conc = r.out.conc;
+      if (r.no) conc = undefined;
+      ctx.redraw();
+      if (!closed || r.cancelled) { closed = false; shown(first); }
+    }
     /** @param {any} r */
     function shown(r) {
       const sh = ctx.sheet;
       const wd = r.out.ward;
+      /** @type {any[]} пойманное можно тут же бросить обратно */
+      const caught = [];
       const parts = [!wd?.took ? `Получено ${r.out.taken ?? n}.` : r.out.taken ? `Защита приняла ${wd.took}, вам досталось ${r.out.taken}.` : `Защита приняла весь урон: ${wd.took}.`];
       for (const x of r.out.less || []) {
         const name = x.n || rawOf(x.act)?.n || sh.acts.find((/** @type {any} */ a) => a.id === x.act)?.n || '';
-        parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.` : `«${name}»: урон меньше на ${x.cut}.`);
+        const back = x.cut >= x.from ? thrownBack(ctx, x.act) : null;
+        parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.${back ? ' Снаряд пойман.' : ''}` : `«${name}»: урон меньше на ${x.cut}.`);
+        if (back?.can) caught.push(back);
       }
       // постоянный вычет черты (без act) не прячет слова об уклонении
       if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
@@ -1815,15 +1886,15 @@ function hurtPart(ctx, box, done) {
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
       const plain = parts.length === 1;
-      // удержана ли — по самому броску в журнале: после Везунчика или «считать успехом» он уже другой
-      const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
-      if (r.out.conc) parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).`);
+      if (conc) parts.push(concWords(ctx, conc));
+      const waits = !conc && !!ctx.hero.state?.concDue?.length;
       // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
       const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
       after.list = after.list.filter((/** @type {any} */ o) => !halves(o.id));
+      after.list.push(...caught);
       // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
       if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
-      if (plain && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
+      if (plain && !waits && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
       hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     }
   };
@@ -1890,49 +1961,83 @@ function hpArt(mode) {
 /** Росток: стебель дугой, пять листьев с прожилкой, тёплое сияние за ним и несколько светлых пылинок. */
 const HEAL_ART = `
 <defs>
-  <radialGradient id="hpGlowH" cx="50%" cy="58%" r="50%"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".34"/><stop offset=".55" stop-color="#e9d58e" stop-opacity=".1"/><stop offset="1" stop-color="#e9d58e" stop-opacity="0"/></radialGradient>
-  <linearGradient id="hpLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e4f0c2"/><stop offset="1" stop-color="#a9c98a"/></linearGradient>
+  <radialGradient id="hpGlowH" cx="50%" cy="58%" r="50%"><stop offset="0" stop-color="var(--art-heal-halo)" stop-opacity=".34"/><stop offset=".55" stop-color="var(--art-heal-halo-lo)" stop-opacity=".1"/><stop offset="1" stop-color="var(--art-heal-halo-lo)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="hpLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--art-heal-leaf-hi)"/><stop offset="1" stop-color="var(--art-heal-leaf-lo)"/></linearGradient>
 </defs>
 <ellipse cx="100" cy="70" rx="92" ry="52" fill="url(#hpGlowH)"/>
-<g fill="none" stroke="#d9e7b8" stroke-linecap="round" stroke-opacity=".55">
+<g fill="none" stroke="var(--art-heal-stem)" stroke-linecap="round" stroke-opacity=".55">
   <path d="M100 116 C 99 96, 96 80, 101 62 S 106 34, 100 18" stroke-width="2.2"/>
 </g>
-<g fill="url(#hpLeaf)" fill-opacity=".42" stroke="#eef6d6" stroke-opacity=".5" stroke-width=".8">
+<g fill="url(#hpLeaf)" fill-opacity=".42" stroke="var(--art-heal-leaf-rim)" stroke-opacity=".5" stroke-width=".8">
   <path d="M100 92 C 86 92, 72 84, 66 72 C 80 70, 94 78, 100 92 Z"/>
   <path d="M101 80 C 114 80, 128 72, 134 60 C 120 58, 106 66, 101 80 Z"/>
   <path d="M101 62 C 90 60, 80 52, 77 42 C 89 42, 98 50, 101 62 Z"/>
   <path d="M102 48 C 112 46, 120 38, 122 29 C 112 29, 104 37, 102 48 Z"/>
   <path d="M100 19 C 95 14, 95 7, 100 2 C 105 7, 105 14, 100 19 Z"/>
 </g>
-<g stroke="#f4f9e4" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round">
+<g stroke="var(--art-heal-vein)" stroke-opacity=".45" stroke-width=".7" stroke-linecap="round">
   <path d="M98 89 L 72 73"/><path d="M103 78 L 128 61"/><path d="M99 60 L 81 44"/><path d="M104 46 L 119 31"/>
 </g>
-<g fill="#fff3cf" fill-opacity=".55">
+<g fill="var(--art-heal-dust)" fill-opacity=".55">
   <circle cx="62" cy="40" r="1.4"/><circle cx="142" cy="44" r="1.1"/><circle cx="128" cy="18" r="1"/><circle cx="74" cy="22" r="0.9"/><circle cx="150" cy="80" r="1.2"/><circle cx="52" cy="86" r="1"/>
 </g>`;
 
 /** Оберег: три тонких кольца вокруг светлого ядра, руны-штрихи по среднему кольцу, мягкое голубое сияние. */
 const TEMP_ART = `
 <defs>
-  <radialGradient id="hpGlowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8ecff" stop-opacity=".22"/><stop offset=".6" stop-color="#b9d6f2" stop-opacity=".06"/><stop offset="1" stop-color="#b9d6f2" stop-opacity="0"/></radialGradient>
+  <radialGradient id="hpGlowT" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="var(--art-ward-halo)" stop-opacity=".22"/><stop offset=".6" stop-color="var(--art-ward-halo-lo)" stop-opacity=".06"/><stop offset="1" stop-color="var(--art-ward-halo-lo)" stop-opacity="0"/></radialGradient>
 </defs>
 <ellipse cx="100" cy="60" rx="80" ry="54" fill="url(#hpGlowT)"/>
-<g fill="none" stroke="#dcecff" stroke-linecap="round">
+<g fill="none" stroke="var(--art-ward-ring)" stroke-linecap="round">
   <circle cx="100" cy="60" r="46" stroke-opacity=".12" stroke-width=".8"/>
   <circle cx="100" cy="60" r="35" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="7 6"/>
   <circle cx="100" cy="60" r="24" stroke-opacity=".3" stroke-width="1"/>
 </g>
-<path d="M100 45 C 109 48, 113 49, 113 55 C 113 64, 107 70, 100 74 C 93 70, 87 64, 87 55 C 87 49, 91 48, 100 45 Z" fill="#e6f2ff" fill-opacity=".14" stroke="#f0f7ff" stroke-opacity=".38" stroke-width=".9"/>
-<path d="M100 51 C 104 55, 106 59, 100 68 C 94 59, 96 55, 100 51 Z" fill="#f6fbff" fill-opacity=".22"/>
-<g fill="#eef6ff" fill-opacity=".35">
+<path d="M100 45 C 109 48, 113 49, 113 55 C 113 64, 107 70, 100 74 C 93 70, 87 64, 87 55 C 87 49, 91 48, 100 45 Z" fill="var(--art-ward-core)" fill-opacity=".14" stroke="var(--art-ward-core-rim)" stroke-opacity=".38" stroke-width=".9"/>
+<path d="M100 51 C 104 55, 106 59, 100 68 C 94 59, 96 55, 100 51 Z" fill="var(--art-ward-heart)" fill-opacity=".22"/>
+<g fill="var(--art-ward-dust)" fill-opacity=".35">
   <circle cx="100" cy="14" r="1.1"/><circle cx="146" cy="60" r="1.1"/><circle cx="100" cy="106" r="1.1"/><circle cx="54" cy="60" r="1.1"/>
   <circle cx="125" cy="31" r=".8"/><circle cx="125" cy="89" r=".8"/><circle cx="75" cy="89" r=".8"/><circle cx="75" cy="31" r=".8"/>
 </g>`;
 
+/** Волна дикой магии 91–92 у погибшего. */
+const SECOND_CHANCE = '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».';
+/** Герой погиб: вернуть его может мастер, а ошибку нажатия — «Отменить». @param {any} ctx @param {HTMLElement} box */
+function deadPart(ctx, box) {
+  box.append(deathPips(ctx.sheet.death));
+  say(box, 'Спасброски и лечение уже не помогут. Вернуть героя может только мастер.');
+  // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
+  if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, SECOND_CHANCE);
+  const out = el('p', 'ft-note');
+  // сколько хитов вернулось, говорит мастер; по умолчанию 1
+  const { lab, inp } = numField('Хитов после возвращения');
+  inp.min = '1'; inp.value = '1';
+  const up = deedBtn('Меня воскресил мастер', () => {
+    const n = Math.max(1, Math.floor(Number(inp.value) || 1));
+    const r = ctx.play({ t: 'death.revive', n });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} ${plural(ctx.sheet.hp.cur, 'хит', 'хита', 'хитов')}. Спасброски от смерти сброшены.` });
+  });
+  box.append(lab, up);
+  if (ctx.canUndo) {
+    box.append(softBtn('Ошибка: отменить последний шаг', () => {
+      const r = ctx.play({ t: 'undo' });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: `Последний шаг отменён. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` });
+    }));
+  }
+  box.append(out);
+}
+
 /** При смерти: ромбы, спасбросок, стабилизация. */
 function deathPart(ctx, box) {
+  const z = zeroState(ctx.sheet);
+  if (z === 'dead') { deadPart(ctx, box); return; }
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
   box.append(deathPips(d));
+  if (z === 'stable') { say(box, 'Вы стабильны: спасброски от смерти больше не нужны. Очнётесь, когда вылечат, или через 1к4 часа с 1 хитом. Если снова ранят, спасброски начнутся заново.'); return; }
   say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
   const out = el('p', 'ft-note');
   const roll = deedBtn('Спасбросок от смерти', () => {
@@ -1955,21 +2060,6 @@ function deathPart(ctx, box) {
     hpSheet(ctx, 'death', { note: 'Вы стабильны: спасброски больше не нужны. Через 1к4 часа очнётесь с 1 хитом, если раньше не вылечат.' });
   });
   box.append(roll, stab);
-  // Мёртвого героя возвращает только мастер: говорит число хитов, по умолчанию 1
-  if (d.dead) {
-    // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
-    if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».');
-    const { lab, inp } = numField('Хитов после возвращения');
-    inp.min = '1'; inp.value = '1';
-    const up = softBtn('Меня воскресил мастер', () => {
-      const n = Math.max(1, Math.floor(Number(inp.value) || 1));
-      const r = ctx.play({ t: 'death.revive', n });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw();
-      hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} хит. Спасброски от смерти сброшены.` });
-    });
-    box.append(lab, up);
-  }
   box.append(out);
 }
 
@@ -2302,6 +2392,8 @@ export function noLine(ctx, out, no, again) {
   GO.undo = ctx.canUndo ? ['Отменить последний шаг', () => step({ t: 'undo' })] : ['Выбрать другое', () => close()];
   // выбрать другое: записка закрывается, можно нажать другое или исправить ввод
   GO.again = ['Выбрать другое', () => close()];
+  // герой не сохранился (open.js, tellLost): что делать, сказано словами, выбирать здесь нечего
+  GO.unsaved = ['Понятно', () => close()];
   // «сначала включите „Ярость“»: кнопка открывает само это умение
   const need = typeof no.go === 'string' && no.go.startsWith('act:') ? (ctx.sheet.acts || []).find((/** @type {any} */ x) => x.id === no.go.slice(4)) : null;
   if (need) GO[no.go] = [`Открыть «${actN(need)}»`, () => actSheet(ctx, need)];
@@ -2728,11 +2820,14 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     const missOffers = offers(ctx.hero, { t: 'miss', with: base.with, ...(roll ? { roll: roll.id } : {}), ...(foe ? { foe } : {}) }, ctx.rules);
     const auto = missOffers.list.filter((x) => x.auto);
     let note = 'Мимо.';
-    if (auto.length) {
+    // заклинание, которому нужно попадание (Ведьмин снаряд): держать нечего, ядро отпускает его само
+    const slip = missEnds(ctx.hero, ctx.rules, base.with);
+    if (auto.length || slip) {
       const r = ctx.play({ t: 'attack', ...base, mode: 'miss', ...(foe ? { foe } : {}) });
       ctx.redraw();
       if (!r.no && r.out.back) note = 'Мимо. Не помогло, поэтому кость осталась у вас.';
       if (!r.no && r.out.sum?.total) note = `Мимо, но ${auto.map((x) => x.n).join(', ')}: урон ${r.out.sum.total} (${byWords(r.out.sum.by)}).`;
+      if (!r.no && slip) note += ` «${ctx.rules.spells.get(base.with)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note));
     useMark(flow, false);
@@ -5042,14 +5137,14 @@ const EMPTY_FIELD = 37;
 /**
  * Открыть закреплённое наверху листа (идея 1): шторку атаки, заклинания или умения, как с карточки «Боя».
  * Возвращает false, если такого у героя сейчас нет (заклинание забыто, умение ушло с уровнем).
- * @param {any} ctx @param {{k: string, id: string}} p
+ * @param {any} ctx @param {{k: string, id: string}} p @param {any} [mode] какая это атака: провоцированная, второй рукой…
  */
-export function openPinned(ctx, p) {
+export function openPinned(ctx, p, mode) {
   const s = ctx.sheet;
   if (p.k === 'atk') {
     const a = s.attacks.find((/** @type {any} */ x) => (x.uid || x.with) === p.id);
     if (!a) return false;
-    atkSheet(ctx, a);
+    atkSheet(ctx, a, mode);
     return true;
   }
   if (p.k === 'spell') {
@@ -5057,7 +5152,7 @@ export function openPinned(ctx, p) {
     const sp = s.spells.find((/** @type {any} */ x) => x.id === p.id);
     if (!rec || !sp) return false;
     const a = s.attacks.find((/** @type {any} */ x) => x.kind === 'spell' && x.with === p.id);
-    if (a) atkSheet(ctx, a); else spellSheet(ctx, { rec, sp });
+    if (a) atkSheet(ctx, a, mode); else spellSheet(ctx, { rec, sp }, mode);
     return true;
   }
   if (p.k === 'act') {
@@ -5074,3 +5169,13 @@ export const actLabel = (a) => actN(a);
 
 // раскладка мест переехала в engine/ui/place.js; старые имена остаются для окон и проверок
 export { fitPlaces, hintAlts, fitHints };
+
+/** Открыть карточку, с которой началось применение cmd (его не закончили и вернулись к началу); такой нет — вкладку, где она живёт. @param {any} ctx @param {any} cmd */
+export function openCmd(ctx, cmd) {
+  ctx.go(cmd.t.startsWith('summon.') ? 'summon' : cmd.item ? 'bag' : 'fight');
+  const mode = Object.fromEntries(['opp', 'off', 'ready', 'held'].filter((k) => cmd[k]).map((k) => [k, true]));
+  if (cmd.throw) (ctx.ui.how ||= {})[cmd.with] = 'throw';
+  if (cmd.t === 'attack') return openPinned(ctx, { k: 'atk', id: cmd.with }, mode) || openPinned(ctx, { k: 'spell', id: cmd.with }, mode);
+  if (cmd.t === 'cast' && !cmd.item) return openPinned(ctx, { k: 'spell', id: cmd.spell }, mode);
+  return cmd.t === 'use' && openPinned(ctx, { k: 'act', id: cmd.act });
+}

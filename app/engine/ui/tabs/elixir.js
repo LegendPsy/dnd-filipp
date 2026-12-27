@@ -11,9 +11,9 @@ import { el, useBtn, softBtn, svg, p, note, foot, head, win, go, pickGrid, row, 
 
 /** Эликсиры: имя, что даёт, цвет в склянке. @type {Record<string, {n: string, s: string, c: string}>} */
 const EL = {
-  'elixir-healing': { n: 'Лечение', s: 'хиты: 2к4 и ваш Интеллект', c: '#e5796b' }, 'elixir-swiftness': { n: 'Быстрота', s: 'скорость +10 на час', c: '#e8c65c' },
-  'elixir-resilience': { n: 'Стойкость', s: 'доспех +1 на 10 минут', c: '#a9b4c4' }, 'elixir-boldness': { n: 'Смелость', s: 'к4 к атакам и спасброскам, минута', c: '#e89b52' },
-  'elixir-flight': { n: 'Полёт', s: 'летает на 10 футов, 10 минут', c: '#8fc7ee' }, 'elixir-transformation': { n: 'Превращение', s: 'меняет тело, 10 минут', c: '#b99be8' },
+  'elixir-healing': { n: 'Лечение', s: 'хиты: 2к4 и ваш Интеллект', c: 'var(--elixir-healing)' }, 'elixir-swiftness': { n: 'Быстрота', s: 'скорость +10 на час', c: 'var(--elixir-swiftness)' },
+  'elixir-resilience': { n: 'Стойкость', s: 'доспех +1 на 10 минут', c: 'var(--elixir-resilience)' }, 'elixir-boldness': { n: 'Смелость', s: 'к4 к атакам и спасброскам, минута', c: 'var(--elixir-boldness)' },
+  'elixir-flight': { n: 'Полёт', s: 'летает на 10 футов, 10 минут', c: 'var(--elixir-flight)' }, 'elixir-transformation': { n: 'Превращение', s: 'меняет тело, 10 минут', c: 'var(--elixir-transformation)' },
 };
 const SLOT = 'experimental-elixir-slot';
 

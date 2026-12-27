@@ -4,7 +4,7 @@ import { stripBar } from '../kit.js';
 import { fixPart, resFixes } from '../fix.js';
 import { el, svg, p, note, foot, head, win, acts, actOf, strikeBtn } from './own-kit.js';
 const SHOTS = 'arcane-shot', CURVE = 'curving-shot';
-const arrow = (st = '') => svg('ow-arrow' + (st ? ' ' + st : ''), '0 0 44 14', '<path class="s" d="M8 7h28"/><path class="h" d="M43 7l-10-4.5 2.5 4.5-2.5 4.5z"/><path class="f" d="M1 2.5h7L12 7l-4 4.5H1L4.5 7z"/>');
+const arrow = (st = '') => svg('ow-arrow' + (st ? ' ' + st : ''), '0 0 44 14', '<path class="s" d="M8 7h28"/><path class="h" d="M43 7l-10-4.5 2.5 4.5-2.5 4.5z"/><path class="f" d="M1 2.5h7L12 7l-4 4.5H1L4.5 7z"/><path class="ow-lit" d="M43 7l-10-4.5 2.5 4.5zM1 2.5h7L12 7H4.5zM8 6h26v.8H8z"/><path class="ow-dim" d="M43 7l-10 4.5 2.5-4.5zM1 11.5h7L12 7H4.5z"/>');
 function arrows(r, cls = '') {
     const s = el('span', 'ow-arrows' + (cls ? ' ' + cls : ''));
     for (let i = 0; i < r.max; i++)

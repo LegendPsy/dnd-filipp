@@ -15,11 +15,13 @@ import { BOOK, FORMS, GIFTS } from '../../engine/ui/live/parts/artificer-rolls.j
 /** Плитка есть на «Бое», кубиков нет. @param {string} id @param {string} sub @param {any} [h] @param {any} [opts] @param {any[]} [set] что сделано до проверки @returns {[string, import('../helpers/live.js').Play]} */
 const use = (id, sub, h, opts, set = []) => [id, ['tile.deed', () => artificerHero(sub, h), 'fight', set, [{ t: 'use', act: id, ...(opts ? { opts } : {}) }]]];
 const INF = (/** @type {string[]} */ ...inf) => ({ inf });
+/** Защитника собрали, и он погиб: оживлять можно только погибшего. */
+const FALLEN = [{ t: 'use', act: 'steel-defender' }, (/** @type {any} */ h) => ({ t: 'summon.hurt', uid: h.state.sum[0].uid, n: 200 })];
 /** Поставить плитку на «Бой» первой. @param {string} field @param {string} id */
 const first = (field, id) => [{ t: 'fight.pick', field, list: [`act:${id}`] }];
 const TILES = [
   ...['tinker-message', 'tinker-scent', 'tinker-picture'].map((id) => use(id, 'alchemist', {}, undefined, first('action', id))), use('defensive-field', 'armorer', { model: 'guardian' }),
-  use('steel-defender-revive', 'battle-smith', {}, { slot: 1 }), use('winding-path-step', 'battle-smith', INF('boots-of-the-winding-path'), undefined, first('cls', 'winding-path-step')), use('radiant-weapon-light', 'battle-smith', INF('radiant-weapon'), undefined, first('cls', 'radiant-weapon-light')),
+  use('steel-defender-revive', 'battle-smith', {}, { slot: 1 }, FALLEN), use('winding-path-step', 'battle-smith', INF('boots-of-the-winding-path'), undefined, first('cls', 'winding-path-step')), use('radiant-weapon-light', 'battle-smith', INF('radiant-weapon'), undefined, first('cls', 'radiant-weapon-light')),
 ];
 const USE = '^Использовать';
 /** Нажимают в правой шторке. @type {[string, string, any][]} */

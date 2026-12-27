@@ -103,6 +103,31 @@ test('назад и снова вперёд: отмена вторым нажа�
   await ctx.close();
 });
 
+test('отменил три уровня подряд: каждый берётся снова с прежними выборами (ПГ-7)', async () => {
+  const hero = grownHero(leveler(C.rules), /** @type {any} */ (C.rules.subclasses.get('school-of-evocation')), 7);
+  const { ctx, page, errors } = await path(hero);
+  for (let n = 7; n > 4; n--) {
+    await page.locator('.pt-down').click();
+    await page.locator('.ask-yes').click();
+    await page.locator('.pt-note', { hasText: `${n} уровень отменён` }).waitFor();
+  }
+  assert.equal((await heroNow(page)).build.lv.length, 4);
+  // начал править 5 уровень и закрыл: 6 и 7 от этого не теряются
+  await page.locator('.pt-acts .lv-go').click();
+  await page.locator('.lv-layer.is-open .lv-page').waitFor();
+  await page.locator('.lv-x').click();
+  await page.locator('.lv-layer').waitFor({ state: 'hidden' });
+  for (let n = 5; n <= 7; n++) {
+    await page.locator('.pt-acts .lv-go').click();
+    await page.locator('.lv-layer.is-open .lv-page').waitFor();
+    assert.equal((await walkLevel(page)).no, '');
+    assert.deepEqual((await heroNow(page)).build.lv[n - 1], hero.build.lv[n - 1], `${n} уровень вернулся точь-в-точь`);
+    if (n < 7) { await page.locator('.hero-top .who-name').click(); await page.locator('.drawer-title', { hasText: 'Путь героя' }).waitFor(); }
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('подготовил заклинания до отказа: уровень всё равно отменяется, карточка говорит, что вернётся с ним, и оно возвращается', async () => {
   const hero = grownHero(leveler(C.rules), /** @type {any} */ (C.rules.subclasses.get('life-domain')), 5);
   const plan = prepPlan(hero, C.rules)[0];

@@ -15,7 +15,7 @@ export const MATS = {
   'circle-of-power': {
     gl: `vec2 p=(u-vec2(w*.5,.5))/vec2(w*.46,.43);float r=length(p),a=atan(p.y,p.x);vec3 c=mix(vec3(.24,.16,.05),vec3(.08,.05,.11),smoothstep(.1,1.1,r));c+=exp(-r*2.2)*(.16+.05*sin(t*.6))*vec3(1.,.8,.4);
       float z=abs(fract((a+t*.03)*2.2282)-.5),T=smoothstep(.05,-.03,abs(r-.98)-.07-.13*smoothstep(.3,.0,z)*step(.98,r));c=mix(c,mix(vec3(.6,.4,.12),vec3(1.,.86,.5),.5+.5*sin(a*2.-t*.4)),T);c+=exp(-abs(r-.98)*9.)*vec3(.26,.18,.06);return c;`,
-    veil: .52, grain: { c: 7, f: 'ember', vx: 40, vy: -110, g: 20 },
+    veil: .52, calm: true, grain: { c: 7, f: 'ember', vx: 40, vy: -110, g: 20 },
   },
   // заря: полосы цвета и столб солнца, который понемногу идёт вдоль горизонта
   dawn: {
@@ -117,7 +117,7 @@ export const MATS = {
     gl: `vec2 g=u*3.1,s=vec2(1.,1.732),a=mod(g,s)-s*.5,b=mod(g-s*.5,s)-s*.5,q=dot(a,a)<dot(b,b)?a:b,id=g-q;float e=smoothstep(.34,.5,hexd(q));vec3 c=mix(vec3(.07,.06,.15),vec3(.15,.13,.29),fb(u*1.6));
       for(int i=0;i<3;i++){float k=float(i),ph=t*.16+k*.333,f=fract(ph),j=floor(ph)+k*7.;vec2 o=vec2(w*(.12+.76*h(vec2(j,3.))),.15+.7*h(vec2(j,8.)));float r=length(id/3.1-o),z=sin(f*3.1416),v=exp(-pow((r-f*1.25)*3.4,2.))*z;c+=v*(e*vec3(.66,.6,.86)+(1.-e)*vec3(.17,.14,.3))+exp(-r*5.)*z*(1.-f)*vec3(.24,.2,.4);}
       return c+e*vec3(.05,.045,.09);`,
-    veil: .5, grain: { c: 9, f: 'hex', vx: 170, vy: -50, g: 60 },
+    veil: .5, calm: true, grain: { c: 9, f: 'hex', vx: 170, vy: -50, g: 60 },
   },
   // дым в рамке, в нём проступают башни
   'legend-lore': {
@@ -151,7 +151,7 @@ export const MATS = {
     gl: `vec2 p=u-vec2(w*.5,.5);float r=length(p*vec2(.7,1.));vec3 c=mix(vec3(.12,.08,.22),vec3(.05,.04,.11),smoothstep(0.,1.,r));float P=fract(t*.08)*1.5;
       for(int i=0;i<8;i++){float q=float(i),a=q*.7854+.22,s=sin(a),k=cos(a);vec2 d=vec2(k*1.5,s);d/=length(d);float L=dot(p,d),z=abs(dot(p,vec2(-d.y,d.x))-.05*sin(L*4.+t*.3+q))*1.;vec3 K=.62+.38*cos(vec3(0.,2.1,4.2)+q*.7854);float m=step(0.,L);c+=smoothstep(.035,.008,z)*m*K*.72+exp(-z*16.)*m*K*.16;c+=exp(-pow((L-P)*5.,2.)-z*z*190.)*m*smoothstep(1.5,1.,P)*vec3(.6,.58,.52);}
       c=mix(c,vec3(.84,.78,.94),smoothstep(.12,.07,r));c+=exp(-r*6.)*vec3(.2,.17,.28);return c;`,
-    veil: .56, grain: { c: 7, f: 'dash', vx: 150, vy: 0, g: 0 },
+    veil: .56, calm: true, grain: { c: 7, f: 'dash', vx: 150, vy: 0, g: 0 },
   },
   // дым кадила идёт полосами, сверху медленно светлеет
   commune: {

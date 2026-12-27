@@ -122,8 +122,9 @@ export function paintBox(ctx, cs, r, a) {
   const bi = urlOf(cs.borderImageSource);
   const sizes = splitTop(cs.backgroundSize);
   const spots = splitTop(cs.backgroundPosition);
+  const reps = splitTop(cs.backgroundRepeat);
   const layers = splitTop(cs.backgroundImage)
-    .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length] }))
+    .map((css, i) => ({ css, size: sizes[i % sizes.length], spot: spots[i % spots.length], rep: reps[i % reps.length] }))
     .filter((l) => /gradient\(/.test(l.css) || /^url\((["']?)(?!data:)/.test(l.css));
   const bw = parseFloat(cs.borderTopWidth) || 0;
   const bc = cs.borderTopColor;
@@ -152,13 +153,16 @@ export function paintBox(ctx, cs, r, a) {
   }
   // слои фона: первый в CSS — верхний
   for (let i = layers.length - 1; i >= 0; i--) {
-    const { css, size, spot } = layers[i];
-    const q = place(r, bw, size, spot);
+    const { css, size, spot, rep } = layers[i];
     if (/^url/.test(css)) {
       const pic = picOf(urlOf(css));
-      if (pic) ctx.drawImage(pic, q.left, q.top, q.width, q.height);
+      if (!pic) continue;
+      const q = place(r, bw, size, spot, pic);
+      if (/^repeat\b/.test(rep) && (q.width < r.width - 1 || q.height < r.height - 1)) tiled(ctx, pic, r, q);
+      else ctx.drawImage(pic, q.left, q.top, q.width, q.height);
       continue;
     }
+    const q = place(r, bw, size, spot);
     const g = gradient(ctx, css, q);
     if (!g) continue;
     ctx.fillStyle = g;
@@ -203,20 +207,36 @@ function len(s, all) {
 const pair = (s) => { const p = s.match(/calc\([^)]*\)|[^\s]+/g) ?? []; return [p[0] ?? '', p[1] ?? p[0] ?? '']; };
 
 /**
- * Куда ложится слой фона: размер не задан — вся коробка. @param {Rect} r @param {number} bw рамка
- * @param {string} size @param {string} spot @returns {Rect}
+ * Куда ложится слой фона: размер не задан — вся коробка; задана одна сторона картинки — вторая по её же пропорциям.
+ * @param {Rect} r @param {number} bw рамка @param {string} size @param {string} spot @param {HTMLImageElement} [pic] @returns {Rect}
  */
-function place(r, bw, size, spot) {
+export function place(r, bw, size, spot, pic) {
   if (!/\d/.test(size)) return r;
   const W = r.width - 2 * bw;
   const H = r.height - 2 * bw;
   const [sw, sh] = pair(size);
   const [px, py] = pair(spot);
-  const width = /\d/.test(sw) ? len(sw, W) : W;
-  const height = /\d/.test(sh) ? len(sh, H) : H;
+  const k = pic?.naturalWidth && pic.naturalHeight ? pic.naturalHeight / pic.naturalWidth : 0;
+  const one = !/\s/.test(size.replace(/\([^)]*\)/g, '')); // «264px»: вторая сторона auto
+  const wide = /\d/.test(sw) ? len(sw, W) : 0;
+  const tall = /\d/.test(sh) && !(k && one) ? len(sh, H) : 0;
+  const width = wide || (k && tall ? tall / k : W);
+  const height = tall || (k && wide ? wide * k : H);
   const left = r.left + bw + len(px, W - width);
   const top = r.top + bw + len(py, H - height);
   return { left, top, width, height, right: left + width, bottom: top + height };
+}
+
+/**
+ * Повторяющаяся картинка (зерно материала): плитками от своего места по всей коробке.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} pic @param {Rect} r @param {Rect} q первая плитка
+ */
+function tiled(ctx, pic, r, q) {
+  const p = q.width > 1 && q.height > 1 ? ctx.createPattern(pic, 'repeat') : null;
+  if (!p) return;
+  p.setTransform(new DOMMatrix([q.width / pic.naturalWidth, 0, 0, q.height / pic.naturalHeight, q.left, q.top]));
+  ctx.fillStyle = p;
+  ctx.fillRect(r.left, r.top, r.width, r.height);
 }
 
 /**

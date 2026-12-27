@@ -1779,7 +1779,7 @@ export function createTray3d(canvas, opts = {}) {
         const sb = shadowBox();
         if (sb) {
             gl.uniform1i(U.uMode, 4);
-            const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
+            const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, d.skin.under || 0, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
             gl.uniform1f(U.uShade, ((_a = opts.shade) !== null && _a !== void 0 ? _a : 0.5) * (1 - 0.85 * glow));
             gl.enable(gl.SCISSOR_TEST);
             gl.scissor(sb.x, sb.y, sb.w, sb.h);
@@ -1962,7 +1962,7 @@ export function createTray3d(canvas, opts = {}) {
         drop,
         skin(d, v) { if (!d.skin && !v)
             return; d.skin = v; wake(); },
-        bump(d, o) { if (d.state !== 'rest')
+        bump(d, o) { var _a, _b; if (d.state !== 'rest' && !(o.early && ((_b = (_a = this.lie(d)) === null || _a === void 0 ? void 0 : _a.ms) !== null && _b !== void 0 ? _b : 1e4) <= o.early))
             return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
         tone,
         scale,
@@ -1983,6 +1983,30 @@ export function createTray3d(canvas, opts = {}) {
                 return null;
             const [x, y] = worldToScreen([im.x, im.y, 0]);
             return { ms: ((im.t - fl.t) / ((_c = opts.speed) !== null && _c !== void 0 ? _c : 1)) * 1000, x, y };
+        },
+        lie(d) {
+            var _a, _b;
+            const fl = d.fl, p = fl && (fl.plan || ((_a = fl.planner) === null || _a === void 0 ? void 0 : _a.plan));
+            if (d.state === 'rest') {
+                const [x, y] = worldToScreen([d.x, d.y, d.z]);
+                return { ms: 0, x, y };
+            }
+            if (!p || d.fi === undefined || !(d.state === 'wait' || d.state === 'fly'))
+                return null;
+            const last = p.sim.frames - 1, end = Array.from(poseAt(p, d.fi, last)).slice(0, 12);
+            if (fl.still === undefined)
+                fl.still = [];
+            if (fl.still[d.fi] === undefined) {
+                let f = last;
+                for (; f > 0; f--) {
+                    const o = poseAt(p, d.fi, f);
+                    if (Math.hypot(o[0] - end[0], o[1] - end[1], o[2] - end[2]) > 4 || end.some((v, i) => i > 2 && Math.abs(o[i] - v) > .16))
+                        break;
+                }
+                fl.still[d.fi] = f / FPS;
+            }
+            const [x, y] = worldToScreen([end[0], end[1], end[2]]);
+            return { ms: Math.max(0, (fl.still[d.fi] - fl.t) / ((_b = opts.speed) !== null && _b !== void 0 ? _b : 1)) * 1000, x, y };
         },
         thud(k, x = 0, y = 0) { jolt.vz -= 1500 * k; jolt.vx += x * 260 * k; jolt.vy += y * 260 * k; jolt.on = true; wake(); },
         inner() {
@@ -2122,6 +2146,8 @@ function inkSheet() {
     for (const s of Object.values(SHAPES))
         for (const l of s.labels)
             texts.add(l.text + (l.mark ? '_' : ''));
+    for (let i = 21; i <= 34; i++)
+        texts.add(String(i));
     const list = [...texts];
     const C = INK_CELL;
     const cols = 8;

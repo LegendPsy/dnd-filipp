@@ -90,3 +90,14 @@ test('портрет: шлём отпечаток sha256 вместо карти
   }
   assert.deepEqual(JSON.parse(calls[1].init.body), { p_id: ID, p_data: h, p_base: 1 });
 });
+
+test('предел сервера: слово из ответа, «слишком часто» и «мало места» повторяются сами, «слишком большой» — нет', async () => {
+  const no = async (/** @type {number} */ status, /** @type {any} */ body) => {
+    const { ok, limit, firm } = /** @type {any} */ (await makeCloud({ fetch: fakeFetch(() => json(body, status)).f }).save(ID, { fmt: 1 }, 0));
+    return [ok, limit, firm];
+  };
+  assert.deepEqual(await no(429, { code: 'PT429', message: 'limit: many' }), [false, 'many', false]);
+  assert.deepEqual(await no(429, { code: 'PT429', message: 'limit: room' }), [false, 'room', false]);
+  assert.deepEqual(await no(413, { code: 'PT413', message: 'limit: big' }), [false, 'big', true]);
+  assert.deepEqual(await no(429, { message: 'другое' }), [false, undefined, false]);
+});

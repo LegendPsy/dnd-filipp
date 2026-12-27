@@ -2,6 +2,9 @@
 // Исходник: engine/ui/live/live.js
 import { can, playing } from './kit.js';
 import { warmPuffs } from '../roll-fx/tex.js';
+const closes = (e, n, d) => { var _a, _b; return !!e.look || (!!d.flat && ((_a = n.a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = n.b.sheet.look) === null || _b === void 0 ? void 0 : _b.key)); };
+let last = [];
+export const lately = (n) => last[n];
 export function mountLive(app, { free, rules, effects }) {
     let shown = null;
     let cmds = [], dice = false, tap = '';
@@ -50,9 +53,18 @@ export function mountLive(app, { free, rules, effects }) {
         requestAnimationFrame(tick);
     };
     return {
-        did(cmd, rolled) { cmds.push(cmd); dice || (dice = !!rolled); },
+        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd); dice || (dice = !!rolled); },
+        play(e) {
+            if (!shown || !can())
+                return;
+            drop();
+            const n = { a: shown, b: shown, cmds: [], tap: '', app, rules };
+            wait = { e, n, d: true, was: undefined, act: e.post(n, true, undefined) };
+            app.dataset.live = e.id;
+            start(wait);
+        },
         take(next, own = false) {
-            var _a;
+            var _a, _b, _c, _d, _e;
             const a = shown, list = cmds, rolled = dice;
             dice = false;
             shown = next;
@@ -76,18 +88,26 @@ export function mountLive(app, { free, rules, effects }) {
             const prev = (wait);
             drop();
             const n = { a, b: next, cmds: list, dice: rolled, tap, app, rules }, back = list.some((c) => c.t === 'undo');
-            for (const e of effects) {
-                if (back !== !!e.undo)
-                    continue;
-                const d0 = e.when(n);
-                if (!d0)
-                    continue;
-                const sum = e.more && (prev === null || prev === void 0 ? void 0 : prev.e) === e && e.when({ ...n, a: prev.n.a });
-                if (sum)
-                    n.a = (prev).n.a;
-                const d = sum || d0, was = sum ? (prev).was : (_a = e.pre) === null || _a === void 0 ? void 0 : _a.call(e, n, d);
-                return { look: !!e.look, id: e.id, after: () => { const act = e.post(n, d, was); if (!act)
-                        return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
+            const goes = !back && !!((_a = prev === null || prev === void 0 ? void 0 : prev.d) === null || _a === void 0 ? void 0 : _a.keep) && !!((_c = (_b = prev.e).own) === null || _c === void 0 ? void 0 : _c.call(_b, n, prev.d));
+            if (!goes)
+                for (const e of effects) {
+                    if (back !== !!e.undo)
+                        continue;
+                    const d0 = e.when(n);
+                    if (!d0)
+                        continue;
+                    const sum = e.more && (prev === null || prev === void 0 ? void 0 : prev.e) === e && e.when({ ...n, a: prev.n.a });
+                    if (sum)
+                        n.a = (prev).n.a;
+                    const d = sum || d0, was = sum ? (prev).was : (_d = e.pre) === null || _d === void 0 ? void 0 : _d.call(e, n, d);
+                    return { look: closes(e, n, d), id: e.id, after: () => { const act = e.post(n, d, was); if (!act)
+                            return; wait = { e, n, d, was, act }; app.dataset.live = e.id; start(wait); } };
+                }
+            if (((prev === null || prev === void 0 ? void 0 : prev.e.keep) || ((_e = prev === null || prev === void 0 ? void 0 : prev.d) === null || _e === void 0 ? void 0 : _e.keep)) && prev && !back) {
+                const m = { ...n, a: prev.n.a, cmds: [...prev.n.cmds, ...list], tap: prev.n.tap }, d = prev.e.when(m);
+                if (d)
+                    return { look: closes(prev.e, m, d), id: prev.e.id, after: () => { const act = prev.e.post(m, d, prev.was); if (!act)
+                            return; wait = { ...prev, n: m, d, act }; app.dataset.live = prev.e.id; start(wait); } };
             }
             return null;
         },

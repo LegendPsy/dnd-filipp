@@ -123,7 +123,7 @@ test('Лекарь: лечит из набора целителя, без наб
 });
 
 test('Налётчик: с разбега к попаданию прибавляется 5', () => {
-  const h = run(feat('charger', { items: [['longsword', 'main']] }), [...FIGHT, use('charger-rush')]);
+  const h = run(feat('charger', { items: [['longsword', 'main']] }), [...FIGHT, use('dash'), use('charger-rush')]);
   assert.deepEqual(h.state.turn.used.grant.dmg.d, [{ d: '5', t: 'weapon' }]);
   const r = run(h, [{ t: 'attack', with: 'w0' }, { t: 'attack', with: 'w0', mode: 'dmg' }], [15, 4]);
   assert.ok(r.log.some((/** @type {any} */ e) => e.kind === 'dmg'));

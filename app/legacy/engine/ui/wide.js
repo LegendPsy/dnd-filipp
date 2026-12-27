@@ -3,13 +3,9 @@
 import { el, btn } from './tabs/parts.js';
 import { magicSections, fitCells } from './magic2.js';
 import { tileEl } from './tile.js';
-import { partHead } from './heads.js';
 import { findBox } from './fields.js';
 import { markPlace } from './place.js';
 import { anchorNext } from './cards.js';
-import { nowSheet } from './now.js';
-import { historySheet } from './history.js';
-import { stocksSheet } from './tabs/character2.js';
 import { fightItems } from './tabs/fight.js';
 import { heroTop } from './tabs/top.js';
 import { placesOf } from './tabs/gear.js';
@@ -21,19 +17,15 @@ const NEXT = { char: 'talk', bag: 'bag' };
 const ROOMY = 1720;
 const HANDS = ['main', 'off', 'both', 'shield'];
 const fold = (t) => t.toLowerCase().replace(/ё/g, 'е').replace(/\u00ad/g, '');
-function inPlace(ctx, open, box) {
-    const show = (spec) => { box.replaceChildren(); spec.body(box); };
-    open(Object.create(ctx, { drawer: { value: Object.assign(Object.create(ctx.drawer), { show }) } }));
-}
 export function mountWide(app, ctx, o) {
     setWide(wideOf(innerWidth, innerHeight));
     const { pane, bar, side, tabs, tabBtns } = o;
     const { drawer } = ctx;
     const hero = el('div', 'w-hero');
     const p2 = el('div', 'sheet-pane w-p2');
-    const hand = el('aside', 'w-hand');
-    hand.setAttribute('aria-label', 'Что действует, запасы и последние броски');
-    for (const n of [hero, p2, hand])
+    const right = el('aside', 'w-right');
+    const leaf = el('div', 'w-magic');
+    for (const n of [hero, p2, right])
         n.hidden = true;
     const by = (id) => (tabs.find((t) => t.id === id));
     const setHand = (s) => { app.dataset.hand = s; };
@@ -46,9 +38,10 @@ export function mountWide(app, ctx, o) {
             return;
         setHand(e.clientX > pane.getBoundingClientRect().right + 4 ? 'l' : 'r');
     }, true);
-    const found = markPlace(el('div', 'w-found ft-grid'), 'wide.found');
-    const look = findBox('Начните печатать название', () => search(), { label: 'Найти умение или заклинание', boxCls: 'w-find' });
+    const found = markPlace(el('div', 'w-found ft-grid ft-new'), 'wide.found');
+    const look = findBox('Найти умение или заклинание', () => search(), { label: 'Найти умение или заклинание', boxCls: 'w-find' });
     look.el.append(el('kbd', '', 'Enter'));
+    right.append(look.el, leaf);
     function hits(q) {
         const had = new Set();
         const out = [];
@@ -72,20 +65,17 @@ export function mountWide(app, ctx, o) {
         return out.sort((a, b) => first(a) - first(b));
     }
     function search() {
-        var _a, _b;
-        const box = pane.querySelector('.fight');
-        if (!box)
-            return;
+        var _a;
         const q = fold(look.inp.value.trim());
-        box.classList.toggle('is-find', !!q);
+        right.classList.toggle('is-find', !!q);
         if (!q) {
             found.remove();
             return;
         }
         const list = hits(q);
-        found.replaceChildren(...(list.length ? list : [el('p', 'ft-empty', 'Такого у героя нет. Сотрите буквы, и «Бой» вернётся.')]));
-        (_a = box.querySelector('.ft-side')) === null || _a === void 0 ? void 0 : _a.after(found);
-        (_b = list[0]) === null || _b === void 0 ? void 0 : _b.classList.add('w-hit');
+        found.replaceChildren(...(list.length ? list : [el('p', 'ft-empty', 'Такого у героя нет. Сотрите буквы, и вернётся всё.')]));
+        right.append(found);
+        (_a = list[0]) === null || _a === void 0 ? void 0 : _a.classList.add('w-hit');
         fitCells(found);
     }
     const clearFind = () => { if (look.inp.value) {
@@ -98,23 +88,11 @@ export function mountWide(app, ctx, o) {
             box.append((t.head || heroTop)(ctx, t.top(ctx)));
         t.mount(box, ctx);
     };
-    function drawHand() {
-        const at = hand.scrollTop;
-        hand.replaceChildren();
-        for (const [n, open] of ([['Действует сейчас', (c) => nowSheet(c)], ['Запасы', (c) => stocksSheet(c)], ['Последние броски', (c) => historySheet(c)]])) {
-            const s = el('section', 'w-part');
-            const b = el('div', 'drawer-body w-in');
-            s.append(partHead(n), b);
-            hand.append(s);
-            inPlace(ctx, open, b);
-        }
-        hand.scrollTop = at;
-    }
     function draw(t) {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c;
         const M = wide();
         if (!hero.isConnected)
-            pane.after(p2, hero, hand);
+            pane.after(p2, hero, right);
         app.dataset.wide = M;
         if (!app.dataset.hand || M === 'desk')
             setHand('r');
@@ -128,9 +106,9 @@ export function mountWide(app, ctx, o) {
         const roomy = M === 'desk' && app.clientWidth >= ROOMY;
         const melted = t.id === 'bag' && ctx.sheet.form && !ctx.sheet.shows.gear && !ctx.sheet.shows.worn;
         const other = NEXT[t.id] && !melted && !(t.id === 'char' && M === 'desk' && !roomy) ? NEXT[t.id] : '';
-        const rolls = M === 'desk' ? t.id !== 'bag' || roomy || melted : !other;
+        const rolls = M === 'desk' || !other;
         app.dataset.rolls = rolls ? '1' : '0';
-        app.dataset.two = other ? '1' : '0';
+        app.dataset.two = !other ? '0' : M === 'desk' && !roomy ? 'v' : '1';
         p2.replaceChildren();
         hero.replaceChildren();
         p2.hidden = !other;
@@ -158,24 +136,21 @@ export function mountWide(app, ctx, o) {
         if (other)
             page(p2, by(other), false);
         side.dock(rolls);
-        hand.hidden = M !== 'desk';
+        right.hidden = M !== 'desk';
         if (M !== 'desk')
             return;
-        if (t.id === 'fight') {
-            const row = pane.querySelector('.ft-top3');
-            (_e = row === null || row === void 0 ? void 0 : row.querySelector(((_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.turn) ? '.ft-now.is-empty' : '.ft-now')) === null || _e === void 0 ? void 0 : _e.remove();
-            row === null || row === void 0 ? void 0 : row.append(look.el);
+        ctx.magicTab(leaf);
+        if (look.inp.value)
             search();
-        }
-        drawHand();
     }
     function off() {
         if (!app.dataset.wide)
             return;
         for (const k of ['wide', 'hand', 'rolls', 'two'])
             delete app.dataset[k];
-        for (const n of [hero, p2, hand]) {
-            n.replaceChildren();
+        for (const n of [hero, p2, right]) {
+            if (n !== right)
+                n.replaceChildren();
             n.hidden = true;
             n.remove();
         }
@@ -335,9 +310,6 @@ export function mountWide(app, ctx, o) {
             return;
         }
         if (/^\p{L}$/u.test(e.key)) {
-            drawer.hide();
-            if (o.tabOf() !== 'fight')
-                o.setTab('fight');
             look.inp.value = '';
             look.inp.focus();
         }

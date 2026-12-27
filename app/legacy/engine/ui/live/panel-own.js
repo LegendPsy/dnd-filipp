@@ -11,11 +11,14 @@ const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < 
     return [p.l + d, p.t]; d -= p.w; if (d < p.h)
     return [p.l + p.w, p.t + d]; d -= p.h; if (d < p.w)
     return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
-const scene = ({ S, host, tile, c }, make, ms) => {
+export const scene = ({ S, host, tile, c, opts }, make, ms) => {
+    var _a;
     const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
     const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
-    start(w, make(w), S.now);
-    return (t) => t < ms;
+    w.opts = opts;
+    const play = make(w), end = (_a = play.end) !== null && _a !== void 0 ? _a : (ms || play.ms);
+    start(w, play, S.now);
+    return (t) => t < end;
 };
 export const OWN = {
     any: { go({ S, g, tile, p, c }) {
@@ -438,15 +441,6 @@ export const OWN = {
                 return t < 780;
             };
         } },
-    'ghost-walk': { still: true, go(a) {
-            var _a;
-            const { S, tile, p } = a, o = ((_a = near(a, 130)[0]) === null || _a === void 0 ? void 0 : _a.q) || { x: p.x, y: p.y - p.h }, x = o.x - p.x, y = o.y - p.y;
-            S.move(tile, [{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'none', opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .2 }, { transform: `translate(${x * .85}px, ${y * .85}px)`, opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .55 }, { transform: 'none', opacity: .5, filter: 'blur(.6px) brightness(1.4)', offset: .88 }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 940, easing: 'ease-in-out' });
-            return (t) => { if (t < 800 && Math.random() < .5) {
-                const q = S.at(tile);
-                S.crumb(rnd(q.l, q.l + q.w), q.t + q.h, rnd(-10, 10), rnd(10, 50), { ramp: RAMP.ice, fall: 10, r: rnd(.4, 1), life: .45 });
-            } return t < 940; };
-        } },
     'boots-of-speed-b1': { still: true, go({ S, tile, p }) {
             const w = Math.max(24, p.w * .14), at = [130, 300];
             S.move(tile, [{ transform: 'none' }, { transform: 'scale(.965, 1.05)', offset: .12 }, { transform: 'none', offset: .2 }, { transform: 'scale(.965, 1.05)', offset: .3 }, { transform: 'none', offset: .38 }, { transform: `translateX(${-w * .4}px) skewX(5deg)`, offset: .46, easing: 'cubic-bezier(.6, 0, 1, .5)' }, { transform: `translateX(${w * 1.6}px) skewX(-14deg)`, offset: .62 }, { transform: `translateX(${-w * .16}px)`, offset: .85 }, { transform: 'none' }], { duration: 1000, easing: 'ease-out' });
@@ -633,4 +627,44 @@ export const OWN = {
 };
 OWN['potion-of-heroism-use'] = OWN['potion-of-flying-use'] = OWN['potion-of-invisibility-use'] = OWN['potion-of-fire-resistance-use'] = OWN.potion;
 for (const [id, [make, ms]] of Object.entries({ ...WAYS, ...PART_WAYS }))
-    OWN[id] = { still: true, go: (a) => scene(a, make, ms) };
+    OWN[id] = { still: true, ms, go: (a) => scene(a, make, ms) };
+const metaOf = (meta) => (meta ? PART_WAYS[`mm-${meta}`] : null);
+export const metaWay = (meta, next) => {
+    const x = metaOf(meta);
+    if (!x)
+        return next;
+    const [make, MS] = x;
+    return (w) => {
+        const b = next ? next(w) : null, add = b ? b.ms : 300;
+        w.next = add;
+        const a = make(w);
+        let on = false;
+        return { ms: MS + add, begin: a.begin, step(t, out) { var _a; a.step(t, t - MS - add); if (b && t >= MS) {
+                if (!on) {
+                    on = true;
+                    (_a = b.begin) === null || _a === void 0 ? void 0 : _a.call(b);
+                }
+                b.step(t - MS, out);
+            } } };
+    };
+};
+export const metaOwn = (meta, next) => {
+    const x = metaOf(meta);
+    if (!x)
+        return next;
+    const [make, MS] = x, add = next ? next.ms || 900 : 300;
+    return { still: true, ms: MS + add, go(a) {
+            const run = scene(a, (w) => { w.next = add; return make(w); }, MS + add);
+            let more, on = false;
+            return (t) => {
+                const go = run(t);
+                if (t < MS)
+                    return true;
+                if (!on) {
+                    on = true;
+                    more = next === null || next === void 0 ? void 0 : next.go({ ...a, p: a.S.at(a.tile) });
+                }
+                return (more ? more(t - MS) !== false : false) || go;
+            };
+        } };
+};

@@ -31,8 +31,12 @@ export function swapBoard(ctx, out) {
   rh.append(el('span', '', 'Ячейки'), el('small', '', 'цена'));
   left.append(lh, field);
   right.append(rh, list);
-  mid.append(svg('sb-pic', '0 0 64 96', '<path class="a is-to" d="M6 27C16 7 42 5 51 20l6-4-1 19-17-6 6-4C38 15 21 17 14 31z"/><path class="a is-fro" d="M58 69C48 89 22 91 13 76l-6 4 1-19 17 6-6 4c7 10 24 8 31-6z"/>'
-      + '<path class="st" d="M20 37l2.900 8.100L31 48l-8.100 2.900L20 59l-2.900-8.100L9 48l8.100-2.900z"/><rect class="gm" x="36" y="41" width="14" height="14" rx="3.500"/>'));
+  const res = () => ctx.sheet.res[SP];
+  // между стрелками лежат сами знаки листа, не их копия: сменится звезда или ячейка в облике, сменится и тут
+  const pic = el('div', 'sb-pic');
+  pic.append(svg('', '0 0 64 96', '<path class="a is-to" d="M6 27C16 7 42 5 51 20l6-4-1 19-17-6 6-4C38 15 21 17 14 31z"/><path class="a is-fro" d="M58 69C48 89 22 91 13 76l-6 4 1-19 17 6-6 4c7 10 24 8 31-6z"/>'),
+    pip(SP, res()), el('i', 'pip pip-gem rs rs-slot'));
+  mid.append(pic);
   low.append(say);
   board.append(left, mid, right, low);
 
@@ -40,7 +44,6 @@ export function swapBoard(ctx, out) {
   /** @type {Map<number, {b: HTMLElement, nests: HTMLElement[], cost: number, left: number, max: number}>} */ let rows = new Map();
   /** Что отмечено нажатием: 'pt' или круг ячейки. @type {'pt' | number | null} */ let picked = null;
   let busy = false, mine = false, eaten = false;
-  const res = () => ctx.sheet.res[SP];
 
   const nest = (/** @type {Element} */ p, /** @type {boolean} */ full) => { const n = el('span', 'sb-nest'); n.append(p); n.classList.toggle('is-off', !full); return n; };
   function draw() {

@@ -49,7 +49,7 @@ async function party(no) {
     /** Устройство игрока: seen — какой шаг каждого соратника на нём уже видели. */
     const device = () => {
       const seen = new Map();
-      const d = { seen, rev: 0, phone: makePhone({ url: URL_, key: KEY, rules, hero, noLive: bot.closed, saw: (p) => saw(bot, d, p) }) };
+      const d = { seen, rev: 0, phone: makePhone({ url: URL_, key: KEY, rules, hero, home: `10.0.0.${no}`, noLive: bot.closed, saw: (p) => saw(bot, d, p) }) };
       return d;
     };
     bot.now = device();

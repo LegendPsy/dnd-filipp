@@ -8,7 +8,15 @@
 //                       box (очередь действий с общим партии, post.js) и её номера num, nums: всё ОДНОЙ записью с героем
 //   app-hero-prev:<id>  прошлая удачная запись: если основная испортилась, герой берётся отсюда
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
-//   app-grow:<id>       начатый и не законченный новый уровень (окно engine/ui/level.js): выборы не теряются
+//   app-kept:<id>       ссылку или код героя игрок уже забрал себе: больше не предлагаем
+//   app-grow:<id>       начатые и не законченные уровни, у каждого свой черновик (окно engine/ui/level.js); выборы отменённых
+//                       уровней лежат не здесь, а в самом герое (prefs.back)
+//   app-use:<id>        начатое и не законченное применение (unfinished.js): лист спросит о нём при открытии
+//
+// МЕСТО НА ТЕЛЕФОНЕ КОНЧАЕТСЯ (около 5 млн знаков на весь сайт, у айфона вдвое меньше). Поэтому:
+//   портрет в записи один: в прошлых шагах вместо картинки стоит {same: N}, 0 — та же, что у героя, 1, 2… — из pics;
+//   запасная запись хранит героя без прошлых шагов;
+//   не влезло — место отдают другие герои: сначала их шаги отмены, потом их запасные записи (putRoom). Сами герои никогда.
 //
 // Хранилище передаётся снаружи (window.localStorage или подделка в проверках).
 
@@ -32,6 +40,8 @@ export const KEY = {
   prev: (/** @type {string} */ id) => 'app-hero-prev:' + id,
   list: 'app-heroes',
   grow: (/** @type {string} */ id) => 'app-grow:' + id,
+  use: (/** @type {string} */ id) => 'app-use:' + id,
+  kept: (/** @type {string} */ id) => 'app-kept:' + id,
 };
 
 /** @param {string | null} s */
@@ -45,6 +55,75 @@ function parse(s) {
   }
 }
 
+/** Запись для телефона: одинаковые портреты прошлых шагов лежат один раз. @param {Saved} rec */
+function pack(rec) {
+  const own = rec.hero?.who?.portrait;
+  /** @type {string[]} */
+  const pics = [];
+  const past = rec.past.map((h) => {
+    const p = h?.who?.portrait;
+    if (typeof p !== 'string' || !p) return h;
+    let same = p === own ? 0 : pics.indexOf(p) + 1;
+    if (!same && p !== own) same = pics.push(p);
+    return { ...h, who: { ...h.who, portrait: { same } } };
+  });
+  return { ...rec, past, ...(pics.length ? { pics } : {}) };
+}
+
+/** Прошлые шаги с портретами на месте. @param {any} rec @returns {any[]} */
+function unpack(rec) {
+  if (!Array.isArray(rec.past)) return [];
+  const pics = [rec.hero.who?.portrait, ...(Array.isArray(rec.pics) ? rec.pics : [])];
+  return rec.past.map((/** @type {any} */ h) => {
+    const same = h?.who?.portrait?.same;
+    if (same === undefined) return h;
+    const { portrait, ...who } = h.who;
+    return { ...h, who: typeof pics[same] === 'string' ? { ...who, portrait: pics[same] } : who };
+  });
+}
+
+/** Та же запись без шагов отмены. @param {any} rec */
+const slim = (rec) => {
+  const { pics, ...r } = rec;
+  return JSON.stringify({ ...r, past: [], ...(rec.nums ? { nums: [] } : {}) });
+};
+
+/** @param {KV} kv @param {string} k @param {string} v */
+function trySet(kv, k, v) {
+  try {
+    kv.setItem(k, v);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Записать, а если места нет — освободить его понемногу за счёт других героев (давно не открытые первыми) и повторить.
+ * Сами герои целы: уходят только их шаги отмены, потом запасные записи (и то, если основная читается).
+ * @param {KV} kv @param {string} k @param {string} v @param {string} [id] чей это ключ: его записи не трогаем
+ * @returns {boolean}
+ */
+export function putRoom(kv, k, v, id = '') {
+  if (trySet(kv, k, v)) return true;
+  const others = listLocal(kv).map((x) => x.id).filter((x) => x !== id).reverse();
+  for (const x of others) {
+    const rec = parse(safeGet(kv, KEY.hero(x)));
+    if (rec?.past?.length && trySet(kv, KEY.hero(x), slim(rec)) && trySet(kv, k, v)) return true;
+  }
+  for (const x of others) {
+    if (safeGet(kv, KEY.prev(x)) == null || !parse(safeGet(kv, KEY.hero(x)))) continue;
+    kv.removeItem(KEY.prev(x));
+    if (trySet(kv, k, v)) return true;
+  }
+  return false;
+}
+
+/** Забрал ли игрок ссылку или код героя себе. @param {KV} kv @param {string} id */
+export const isKept = (kv, id) => safeGet(kv, KEY.kept(id)) != null;
+/** @param {KV} kv @param {string} id */
+export const setKept = (kv, id) => void trySet(kv, KEY.kept(id), '1');
+
 /**
  * Прочитать героя с телефона. Основная запись испорчена → прошлая удачная.
  * @param {KV} kv @param {string} id
@@ -56,7 +135,7 @@ export function readLocal(kv, id) {
   if (!rec) return null;
   return {
     hero: rec.hero,
-    past: Array.isArray(rec.past) ? rec.past : [],
+    past: unpack(rec),
     rev: Number.isInteger(rec.rev) ? rec.rev : 0,
     dirty: main ? !!rec.dirty : true, // взяли запасную: сервер мог не видеть её, отправим ещё раз
     at: Number(rec.at) || 0,
@@ -77,36 +156,21 @@ function safeGet(kv, k) {
 }
 
 /**
- * Записать героя на телефон. Прежняя запись сначала становится запасной.
- * Места не хватило → пишем без прошлых шагов отмены (сам герой и очередь партии важнее отмены).
+ * Записать героя на телефон. Прежняя запись сначала становится запасной (без шагов отмены).
+ * Места не хватило → его отдают другие герои (putRoom), потом свои запасная и прошлые шаги (герой и очередь партии важнее).
+ * Герой, которого нет в списке, для игрока потерян: не вписался в список — значит, не записался.
  * @param {KV} kv @param {string} id @param {Saved} rec
  * @returns {{ok: boolean, trimmed?: boolean}} ok=false — не записалось совсем (герой остаётся в памяти)
  */
 export function writeLocal(kv, id, rec) {
-  const old = safeGet(kv, KEY.hero(id));
-  if (old && parse(old)) {
-    try {
-      kv.setItem(KEY.prev(id), old);
-    } catch {
-      try {
-        kv.removeItem(KEY.prev(id));
-      } catch {}
-    }
-  }
-  try {
-    kv.setItem(KEY.hero(id), JSON.stringify(rec));
-    listTouch(kv, id, rec.hero, rec.at);
-    return { ok: true };
-  } catch {
-    try {
-      kv.removeItem(KEY.prev(id));
-      kv.setItem(KEY.hero(id), JSON.stringify({ ...rec, past: [], ...(rec.nums ? { nums: [] } : {}) }));
-      listTouch(kv, id, rec.hero, rec.at);
-      return { ok: true, trimmed: true };
-    } catch {
-      return { ok: false };
-    }
-  }
+  const was = parse(safeGet(kv, KEY.hero(id)));
+  if (was && !trySet(kv, KEY.prev(id), slim(was))) kv.removeItem(KEY.prev(id));
+  const put = (/** @type {string} */ text) => putRoom(kv, KEY.hero(id), text, id) && listTouch(kv, id, rec.hero, rec.at);
+  if (put(JSON.stringify(pack(rec)))) return { ok: true };
+  if (was) kv.removeItem(KEY.prev(id)); // основная не читается — запасная последняя, её не трогаем
+  if (put(slim(rec))) return { ok: true, trimmed: true };
+  if (!listLocal(kv).some((x) => x.id === id)) kv.removeItem(KEY.hero(id));
+  return { ok: false };
 }
 
 /**
@@ -127,7 +191,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.kept(id)]) {
     try {
       kv.removeItem(k);
     } catch {}
@@ -137,12 +201,10 @@ export function removeLocal(kv, id) {
   } catch {}
 }
 
-/** @param {KV} kv @param {string} id @param {any} hero @param {number} at */
+/** @param {KV} kv @param {string} id @param {any} hero @param {number} at @returns {boolean} герой в списке */
 function listTouch(kv, id, hero, at) {
   const name = String(hero?.who?.name || '');
-  const list = listLocal(kv).filter((x) => x.id !== id);
+  const all = listLocal(kv), list = all.filter((x) => x.id !== id);
   list.unshift({ id, name, at });
-  try {
-    kv.setItem(KEY.list, JSON.stringify(list));
-  } catch {}
+  return putRoom(kv, KEY.list, JSON.stringify(list), id) || list.length === all.length; // был в списке и остался
 }

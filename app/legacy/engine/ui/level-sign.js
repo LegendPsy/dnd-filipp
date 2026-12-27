@@ -5,24 +5,24 @@ const NS = 'http://www.w3.org/2000/svg';
 const CX = 24, CY = 27.5;
 let made = 0;
 const defs = (id) => `<defs>`
-    + `<linearGradient id="lg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d8"/><stop offset=".45" stop-color="#f6dca3"/><stop offset="1" stop-color="#cf9a48"/></linearGradient>`
-    + `<linearGradient id="lr${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9b8"/><stop offset=".5" stop-color="#d9ad63"/><stop offset="1" stop-color="#7d5c31"/></linearGradient>`
-    + `<linearGradient id="lb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4d3a44"/><stop offset="1" stop-color="#1a1520"/></linearGradient></defs>`;
+    + `<linearGradient id="lg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sign-hi)"/><stop offset=".45" stop-color="var(--sign-mid)"/><stop offset="1" stop-color="var(--sign-lo)"/></linearGradient>`
+    + `<linearGradient id="lr${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sign-ring-hi)"/><stop offset=".5" stop-color="var(--sign-ring-mid)"/><stop offset="1" stop-color="var(--sign-ring-lo)"/></linearGradient>`
+    + `<linearGradient id="lb${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sign-stone-hi)"/><stop offset="1" stop-color="var(--sign-stone-lo)"/></linearGradient></defs>`;
 const stone = (id) => {
     const d = `M${CX} ${CY - 20}L${CX + 20.5} ${CY}L${CX} ${CY + 20}L${CX - 20.5} ${CY}Z`;
     return `<path class="lv-m-b" d="${d}" fill="url(#lb${id})" stroke="url(#lr${id})" stroke-width="1.7"/>`
-        + `<path class="lv-m-g" d="${d}" fill="url(#lg${id})" stroke="#7d5c31" stroke-width="1"/>`;
+        + `<path class="lv-m-g" d="${d}" fill="url(#lg${id})" stroke="var(--sign-ring-lo)" stroke-width="1"/>`;
 };
 const plus = (id) => {
     const a = 12.4, t = 2.5, s = 2.8;
     const p = [[0, -a], [t, -a + s], [t, -t], [a - s, -t], [a, 0], [a - s, t], [t, t], [t, a - s], [0, a], [-t, a - s], [-t, t], [-a + s, t], [-a, 0], [-a + s, -t], [-t, -t], [-t, -a + s]];
     const d = 'M' + p.map(([x, y]) => `${+(CX + x).toFixed(2)} ${+(CY + y).toFixed(2)}`).join('L') + 'Z';
     const dark = `M${CX} ${CY - a}L${CX + t} ${CY - a + s}V${CY - t}H${CX + a - s}L${CX + a} ${CY}H${CX}Z M${CX} ${CY}H${CX - a}L${CX - a + s} ${CY + t}H${CX - t}V${CY + a - s}L${CX} ${CY + a}Z`;
-    return `<g class="lv-m-plus"><path d="${d}" fill="#120d15" stroke="#120d15" stroke-width="2.4" stroke-linejoin="round" opacity=".55"/><path d="${d}" fill="url(#lg${id})"/><path d="${dark}" fill="#8a5a1e" opacity=".36"/></g>`;
+    return `<g class="lv-m-plus"><path d="${d}" fill="var(--sign-rim)" stroke="var(--sign-rim)" stroke-width="2.4" stroke-linejoin="round" opacity=".55"/><path d="${d}" fill="url(#lg${id})"/><path d="${dark}" fill="var(--sign-shade)" opacity=".36"/></g>`;
 };
 const crown = (id) => {
     const d = `M${CX - 10.5} 12.5L${CX} 2.2L${CX + 10.5} 12.5`;
-    return `<g class="lv-m-up"><path d="${d}" fill="none" stroke="#120d15" stroke-width="4.8" opacity=".5"/><path d="${d}" fill="none" stroke="url(#lg${id})" stroke-width="2.8"/></g>`;
+    return `<g class="lv-m-up"><path d="${d}" fill="none" stroke="var(--sign-rim)" stroke-width="4.8" opacity=".5"/><path d="${d}" fill="none" stroke="url(#lg${id})" stroke-width="2.8"/></g>`;
 };
 function draw(inner, cls) {
     const svg = document.createElementNS(NS, 'svg');

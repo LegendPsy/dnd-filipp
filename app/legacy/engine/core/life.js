@@ -3,7 +3,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -21,6 +21,7 @@ export function breakConc(c, why) {
     const gone = (st.act || []).filter((a) => a.conc);
     st.act = (st.act || []).filter((a) => !a.conc);
     st.conc = null;
+    delete st.concDue;
     c.emit('conc.break', { id: conc.id });
     for (const a of gone)
         c.emit('act.off', { id: a.id });
@@ -65,12 +66,30 @@ export function concCheck(c, dmg, cmd) {
     const sp = c.rules.spells.get(st.conc.id);
     if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length)
         return;
-    concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
+    const dc = Math.max(10, Math.floor(dmg / 2));
+    if (cmd === null || cmd === void 0 ? void 0 : cmd.later) {
+        st.concDue = [...(st.concDue || []), dc];
+        c.out.concDue = dc;
+        c.dirty();
+        return;
+    }
+    concRoll(c, dc, cmd);
 }
 export function concAsk(c, cmd) {
     var _a;
     if (!c.st.conc)
         c.no('none', 'Концентрации сейчас нет: бросать нечего');
+    if (cmd.due) {
+        const [first, ...rest] = c.st.concDue || [];
+        if (first === undefined)
+            c.no('none', 'Спасбросок концентрации уже брошен');
+        if (rest.length)
+            c.st.concDue = rest;
+        else
+            delete c.st.concDue;
+        concRoll(c, first, cmd);
+        return;
+    }
     const dc = (_a = cmd.dc) !== null && _a !== void 0 ? _a : 10;
     if (!(Number.isInteger(dc) && dc >= 1))
         c.no('bad', 'Сложность — целое число от 1');
@@ -136,8 +155,10 @@ export function concTidy(c) {
     var _a, _b, _c;
     const st = c.st;
     dodgeTidy(c);
-    if (!st.conc)
+    if (!st.conc) {
+        delete st.concDue;
         return;
+    }
     const sh = c.sheet();
     if (!((_a = sh.no) === null || _a === void 0 ? void 0 : _a.conc))
         return;
@@ -333,7 +354,7 @@ function halved(c, sh, cmd) {
     return n;
 }
 function lessen(c, raw, n, o) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c, _d, _e;
     const { dice, ...rest } = o;
     c.inDmg = true;
     try {
@@ -351,6 +372,8 @@ function lessen(c, raw, n, o) {
     const v = raw.less === 'all' ? n : raw.less === 'roll' ? rolled.total : c.num(raw.less, { cls: (_c = (_b = c.sheet().acts.find((x) => x.id === raw.id)) === null || _b === void 0 ? void 0 : _b.src) === null || _c === void 0 ? void 0 : _c.cls }, { slot: (_d = o.slot) !== null && _d !== void 0 ? _d : 0 });
     const cut = Math.min(n, Math.max(0, v));
     c.out.less = [...(c.out.less || []), { act: raw.id, v, cut, from: n }];
+    if (((_e = raw.eff) === null || _e === void 0 ? void 0 : _e.onZero) && n > 0 && cut === n)
+        addAct(c, { id: raw.id, src: 'act', left: raw.eff.dur });
     return cut;
 }
 const HIT_ASK = {
@@ -393,7 +416,7 @@ function askTaken(c, sh, cmd, ctx) {
     return sh.hints.filter((h) => h.k === 'dmg.taken' && h.ask.length && fitsRoll(h, ctx) && hitFits(c, h, cmd));
 }
 function hurt(c, n, crit, hit = {}) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o;
     const st = c.st;
     const hp = st.hp;
     const came = n;
@@ -427,11 +450,11 @@ function hurt(c, n, crit, hit = {}) {
         return;
     }
     const over = n - before;
-    const ward = (st.act || []).find((a) => { var _a, _b; return a.src === 'other' && a.spell && ((_b = (_a = c.rules.spells.get(a.spell)) === null || _a === void 0 ? void 0 : _a.on) === null || _b === void 0 ? void 0 : _b.keep); });
+    const ward = (st.act || []).find((a) => { var _a, _b, _c; return (a.src === 'other' ? a.spell : a.src === 'spell' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) === true) && ((_c = (_b = actRec(c.rules, a)) === null || _b === void 0 ? void 0 : _b.on) === null || _c === void 0 ? void 0 : _c.keep); });
     if (ward) {
         hp.cur = 1;
         endAct(c, ward);
-        c.out.kept = ward.spell;
+        c.out.kept = (_f = ward.spell) !== null && _f !== void 0 ? _f : ward.id;
         c.dirty();
         return;
     }
@@ -441,12 +464,12 @@ function hurt(c, n, crit, hit = {}) {
     }
     const resOf = (a) => { var _a, _b; return (_a = a.res) !== null && _a !== void 0 ? _a : (_b = (a.pay || []).find((p) => typeof p.res === 'string')) === null || _b === void 0 ? void 0 : _b.res; };
     const found = c.sheet().acts.find((a) => { var _a, _b; return a.hook === 'relentless' && a.ok !== false && resOf(a) && ((_b = (_a = c.sheet().res[resOf(a)]) === null || _a === void 0 ? void 0 : _a.left) !== null && _b !== void 0 ? _b : 0) > 0 && keepOk(c, a, crit, hit.type); });
-    if (found && hit.ask && ((_g = (_f = c.rules.acts.get(found.id)) === null || _f === void 0 ? void 0 : _f.a) === null || _g === void 0 ? void 0 : _g.noCrit))
+    if (found && hit.ask && ((_h = (_g = c.rules.acts.get(found.id)) === null || _g === void 0 ? void 0 : _g.a) === null || _h === void 0 ? void 0 : _h.noCrit))
         askCrit(c);
     const keep = found ? { ...found, res: resOf(found) } : undefined;
-    if (keep && keep.save && !graveSave(c, keep, (_h = hit.taken) !== null && _h !== void 0 ? _h : n)) {
-        if (/\bused\b/.test(String((_l = (_k = (_j = c.rules.acts.get(keep.id)) === null || _j === void 0 ? void 0 : _j.a) === null || _k === void 0 ? void 0 : _k.save) === null || _l === void 0 ? void 0 : _l.dc)))
-            st.res = { ...(st.res || {}), [keep.res]: (((_m = st.res) === null || _m === void 0 ? void 0 : _m[keep.res]) || 0) + 1 };
+    if (keep && keep.save && !graveSave(c, keep, (_j = hit.taken) !== null && _j !== void 0 ? _j : n)) {
+        if (/\bused\b/.test(String((_m = (_l = (_k = c.rules.acts.get(keep.id)) === null || _k === void 0 ? void 0 : _k.a) === null || _l === void 0 ? void 0 : _l.save) === null || _m === void 0 ? void 0 : _m.dc)))
+            st.res = { ...(st.res || {}), [keep.res]: (((_o = st.res) === null || _o === void 0 ? void 0 : _o[keep.res]) || 0) + 1 };
         hp.cur = 0;
         zero(c);
         return;
@@ -959,7 +982,7 @@ function hpFit(c, gone) {
         c.st.hp.cur = Math.min(c.st.hp.cur, c.sheet().hp.max);
 }
 export function endAct(c, a) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const st = c.st;
     if (!(st.act || []).includes(a))
         return;
@@ -971,7 +994,10 @@ export function endAct(c, a) {
     formGone(c, [a.id]);
     foesEffGone(c, [a]);
     copyOut(c, a.id);
-    const share = (_c = (_b = c.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.share;
+    const back = a.src === 'act' && ((_c = (_b = c.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.revive);
+    if (back)
+        revived(c, back);
+    const share = (_e = (_d = c.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.share;
     for (const s of share ? st.sum || [] : []) {
         if (s.via !== share || !s.plus)
             continue;
@@ -980,15 +1006,15 @@ export function endAct(c, a) {
     }
     c.dirty();
     for (const x of [...(st.act || [])])
-        if (st.act.includes(x) && ((_e = (_d = actRec(c.rules, x)) === null || _d === void 0 ? void 0 : _d.eff) === null || _e === void 0 ? void 0 : _e.with) === a.id)
+        if (st.act.includes(x) && ((_g = (_f = actRec(c.rules, x)) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.with) === a.id)
             endAct(c, x);
     effOver(c, a);
     hpFit(c, [a]);
-    const exh = (_g = (_f = actRec(c.rules, a)) === null || _f === void 0 ? void 0 : _f.eff) === null || _g === void 0 ? void 0 : _g.exh;
-    if (exh && !((_h = st.death) === null || _h === void 0 ? void 0 : _h.dead))
+    const exh = (_j = (_h = actRec(c.rules, a)) === null || _h === void 0 ? void 0 : _h.eff) === null || _j === void 0 ? void 0 : _j.exh;
+    if (exh && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead))
         exhTo(c, (st.exh || 0) + exh);
-    if (((_j = st.hp) === null || _j === void 0 ? void 0 : _j.cur) === 0 && !st.form && !((_k = st.death) === null || _k === void 0 ? void 0 : _k.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
-        if (((_m = (_l = st.death) === null || _l === void 0 ? void 0 : _l.fail) !== null && _m !== void 0 ? _m : 0) >= 3)
+    if (((_l = st.hp) === null || _l === void 0 ? void 0 : _l.cur) === 0 && !st.form && !((_m = st.death) === null || _m === void 0 ? void 0 : _m.dead) && !(st.cond || []).some((x) => x.id === 'unconscious') && !c.sheet().flags.zeroAwake) {
+        if (((_p = (_o = st.death) === null || _o === void 0 ? void 0 : _o.fail) !== null && _p !== void 0 ? _p : 0) >= 3)
             die(c, 'fails');
         else
             faint(c);
@@ -1032,32 +1058,80 @@ export function concDrop(c) {
     breakConc(c, 'drop');
 }
 export function endOn(c, trigger, keep, idle) {
-    var _a, _b, _c, _d, _e, _f, _g;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const clock = CLOCK.test(trigger);
     for (const a of [...(c.st.act || [])]) {
         if (idle === null || idle === void 0 ? void 0 : idle.has(a.id))
             continue;
         if (keep && a.id === keep && a.src === 'spell')
             continue;
         const rec = actRec(c.rules, a);
-        if ([].concat((_b = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.condEnd) !== null && _b !== void 0 ? _b : []).includes((trigger)) && !((_c = a.opts) === null || _c === void 0 ? void 0 : _c.bare)) {
+        if (endByOf(a, rec).includes(trigger)) {
+            effEnd(c, a, trigger);
+            continue;
+        }
+        if (!clock && a.src === 'spell' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) === false)
+            continue;
+        if ([].concat((_c = (_b = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _b === void 0 ? void 0 : _b.condEnd) !== null && _c !== void 0 ? _c : []).includes((trigger)) && !((_d = a.opts) === null || _d === void 0 ? void 0 : _d.bare)) {
             a.opts = { ...(a.opts || {}), bare: true };
             c.dirty();
         }
-        if (!((_d = a.opts) === null || _d === void 0 ? void 0 : _d.shot) && (((_e = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _e === void 0 ? void 0 : _e.mods) || []).some((m) => m.once === 'attack' && trigger === 'attack')) {
+        if (!((_e = a.opts) === null || _e === void 0 ? void 0 : _e.shot) && (((_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.mods) || []).some((m) => m.once === 'attack' && trigger === 'attack')) {
             a.opts = { ...(a.opts || {}), shot: true };
             c.dirty();
         }
-        const end = (_f = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _f === void 0 ? void 0 : _f.end;
+        const end = (_g = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _g === void 0 ? void 0 : _g.end;
         const list = Array.isArray(end) ? end : end ? [end] : [];
         if (!list.includes(trigger))
             continue;
-        if (trigger === 'temp-out' && ((_g = a.opts) === null || _g === void 0 ? void 0 : _g.self) === false)
+        if (trigger === 'temp-out' && ((_h = a.opts) === null || _h === void 0 ? void 0 : _h.self) === false)
             continue;
-        if (a.conc)
-            breakConc(c, trigger);
-        else
-            endAct(c, a);
+        effEnd(c, a, trigger);
     }
+}
+const CLOCK = /^(turn|rest|mode|used)/;
+function effEnd(c, a, why) {
+    if (a.conc)
+        breakConc(c, why);
+    else
+        endAct(c, a);
+}
+const endByOf = (a, rec) => { var _a, _b; return (a.src === 'other' ? [] : [].concat((_b = (_a = rec === null || rec === void 0 ? void 0 : rec.eff) === null || _a === void 0 ? void 0 : _a.endBy) !== null && _b !== void 0 ? _b : [])); };
+export const missEnds = (hero, rules, id) => (hero.state.act || []).find((x) => x.id === id && x.src === 'spell' && endByOf(x, actRec(rules, x)).includes('miss'));
+export function missEnd(c, id) {
+    const st = c.st, a = missEnds(c.h, c.rules, id);
+    if (!a)
+        return;
+    st.slip = structuredClone({ act: a, ...(a.conc ? { conc: st.conc } : {}) });
+    effEnd(c, a, 'miss');
+}
+export function hitBack(c, id) {
+    const st = c.st, was = st.slip;
+    if ((was === null || was === void 0 ? void 0 : was.act.id) !== id)
+        return;
+    delete st.slip;
+    c.dirty();
+    if ((st.act || []).some((x) => x.id === id) || (was.conc && st.conc))
+        return;
+    if (was.conc) {
+        st.conc = was.conc;
+        c.emit('conc.start', { id: was.conc.id });
+    }
+    st.act = [...(st.act || []), was.act];
+    c.emit('act.on', { id });
+}
+export function otherDeed(c, had, act) {
+    for (const a of [...(c.st.act || [])]) {
+        const rec = had.has(a) ? actRec(c.rules, a) : undefined;
+        if (!endByOf(a, rec).includes('other-action') || (rec.eff.acts || []).some((x) => x.id === act))
+            continue;
+        effEnd(c, a, 'other-action');
+    }
+}
+export function idleEnd(c, held) {
+    for (const a of [...(c.st.act || [])])
+        if (!held.includes(a.id) && endByOf(a, actRec(c.rules, a)).includes('turn-idle'))
+            effEnd(c, a, 'turn-idle');
 }
 const EFF_N_MAX = 60;
 export function effAdd(c, cmd) {

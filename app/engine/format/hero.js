@@ -65,6 +65,23 @@ export function spellSlots(rules, levels, subs = {}) {
 }
 
 /**
+ * До какого круга доступен выбор «круг, на который есть ячейки» (Choice.from.spells.lvl 'slot'). Заклинания класса учат по
+ * самому классу, как будто он единственный; черта смотрит на ячейки героя («Картомант»: у барда 1 / плута 4 они есть, хотя
+ * черту взял плут), вместе с ячейками договора.
+ * @param {Rules} rules @param {{id: string, cls?: string}} d выбор @param {Record<string, number>} levels @param {Record<string, string>} subs
+ * @param {number} [k] уровень класса, на котором выбирают (по умолчанию — нынешний)
+ * @returns {number}
+ */
+export function slotTop(rules, d, levels, subs, k) {
+  if (rules.choices.get(d.id)?.owner?.kind === 'feat') {
+    const pact = Object.entries(levels).filter(([id]) => castOf(rules, id, subs[id])?.slots === 'pact').map(([id, n]) => maxSpellLvl(castOf(rules, id, subs[id]), rules.classes.get(id), n));
+    return Math.max(spellSlots(rules, levels, subs).length, ...pact);
+  }
+  const cls = d.cls || '';
+  return maxSpellLvl(castOf(rules, cls, subs[cls]), rules.classes.get(cls), k ?? levels[cls] ?? 0);
+}
+
+/**
  * Книга заклинаний класса (волшебник): что выбрано в неё на уровнях (Choice.how 'book'), что дало умение
  * (Grant.how 'book', с уровня at) и что переписано в игре (state.book[cls]). Без повторов, по порядку.
  * @param {{owned:Owned[], picked:Map<string,string[]>, levels:Record<string,number>}} w @param {string} cls @param {any} [state]
@@ -199,7 +216,8 @@ export function alwaysPrepared(w, cls) {
 
 /**
  * Что выбрать на одном уровне героя.
- * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean}} Due
+ * up — выбор, чей ответ задал этот вопрос (черта → её руна): спрашивают их подряд, на одном шаге.
+ * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean, up?:string}} Due
  */
 
 /**
@@ -317,6 +335,7 @@ function copyWalk(w) {
     plan: w.plan.map((q) => q.map((d) => ({ ...d }))),
     gswap: new Map([...w.gswap].map(([k, v]) => [k, new Map(v)])),
     lvl: w.lvl,
+    dups: { ...w.dups },
   };
 }
 
@@ -351,6 +370,8 @@ function walkRaw(hero, rules, r) {
   const plan = [];
   /** @type {string[]} */
   const skillSrc = [];
+  /** Владения инструментами из всех источников, с повторами. @type {string[]} */
+  const toolSrc = [];
   /** @type {Map<string, Map<string, string>>} */
   const gswap = new Map();
   let charLvl = 0;
@@ -432,12 +453,14 @@ function walkRaw(hero, rules, r) {
     const ways = [].concat(rules.choices.get(id)?.c.swap ?? []);
     return ways.includes(/** @type {never} */ ('long')) || ways.includes(/** @type {never} */ ('act')) ? v : undefined;
   };
-  /** Старший круг ячеек героя на нынешнем уровне (выбор после отдыха делают сейчас, а не на уровне, где он появился). @param {string|undefined} cls */
-  const dayMax = (cls) => {
-    const list = Array.isArray(b.lv) ? b.lv : [];
-    const k = list.filter((/** @type {any} */ e) => e?.cls === cls).length;
-    const own = list.find((/** @type {any} */ e) => e?.cls === cls && e.sub)?.sub;
-    return maxSpellLvl(castOf(rules, cls || '', own), cls ? rules.classes.get(cls) : null, k);
+  /** Старший доступный круг на нынешнем уровне (выбор после отдыха делают сейчас, а не на уровне, где он появился). @param {any} d */
+  const dayMax = (d) => {
+    /** @type {Record<string, number>} */
+    const lv = {};
+    /** @type {Record<string, string>} */
+    const own = {};
+    for (const e of Array.isArray(b.lv) ? b.lv : []) if (e?.cls) { lv[e.cls] = (lv[e.cls] || 0) + 1; if (e.sub) own[e.cls] = e.sub; }
+    return slotTop(rules, d, lv, own);
   };
   /** Записанное в книгу на всех уровнях, и на тех, что позже этого выбора. @returns {string[]} */
   const laterBook = () => (Array.isArray(b.lv) ? b.lv : []).flatMap((/** @type {any} */ e) =>
@@ -454,7 +477,7 @@ function walkRaw(hero, rules, r) {
     const mod = (/** @type {string} */ k) => others.some((o) => (o.f.mods || []).some((/** @type {any} */ m) => m.k === k && !m.if));
     const chose = (/** @type {string} */ from) => [...picked].some(([id, l]) => l.includes(what) && (rules.choices.get(id)?.c.from?.[from] || (from === 'skills' && id.endsWith('-skills'))));
     if (kind === 'skill') return skillSrc.includes(what) || mod(`skill.prof.${what}`) || !!(isObj(b.picks) && [].concat(b.picks['dup-skill'] ?? []).includes(/** @type {never} */ (what)));
-    if (kind === 'tool') return mod(`prof.tool.${what}`) || chose('tools') || !!rules.backgrounds.get(b.bg)?.tools?.includes(what) || classTools().includes(what);
+    if (kind === 'tool') return mod(`prof.tool.${what}`) || !!(isObj(b.picks) && [].concat(b.picks['dup-tool'] ?? []).includes(/** @type {never} */ (what))) || chose('tools') || !!rules.backgrounds.get(b.bg)?.tools?.includes(what) || classTools().includes(what);
     if (kind === 'lang') return mod(`lang.${what}`) || chose('langs') || raceLangs(race, sub).includes(what) || !!rules.backgrounds.get(b.bg)?.langs?.includes?.(what);
     if (kind === 'save') {
       const first = rules.classes.get(b.lv?.[0]?.cls);
@@ -488,6 +511,11 @@ function walkRaw(hero, rules, r) {
     return k === k0 ? c.count ?? 1 : 0;
   };
 
+  /**
+   * Предыстория героя или её умение, взятое в «Свою предысторию»: черту, которую это умение даёт, получают вместе с ним
+   * («Удар великанов» у монаха). @param {string} id
+   */
+  const ofBg = (id) => b.bg === id || (rules.backgrounds.get(id)?.feats || []).some((/** @type {any} */ f) => owned.some((o) => o.kind === 'option' && o.id === f.id));
   /** Требование черты или мультикласса. @param {any} p */
   const meets = (p) => {
     if (!p) return true;
@@ -496,7 +524,7 @@ function walkRaw(hero, rules, r) {
     if (p.race && ![b.race, ...(rules.races.get(b.race)?.kin || [])].some((r) => p.race.includes(r))) return false;
     if (p.sub && !p.sub.includes(b.sub)) return false;
     if (p.size && !p.size.includes(rules.races.get(b.race)?.size)) return false;
-    if (p.bg && !p.bg.includes(b.bg)) return false;
+    if (p.bg && !p.bg.some(ofBg)) return false;
     if (p.cls && !p.cls.some((/** @type {string} */ c) => levels[c] > 0)) return false;
     if (p.lvl && Math.max(1, charLvl) < p.lvl) return false;
     if (p.has && !p.has.some((/** @type {string} */ id) => feats.includes(id) || owned.some((o) => o.id === id))) return false;
@@ -573,6 +601,7 @@ function walkRaw(hero, rules, r) {
     }
     picked.set(d.id, [...had, ...list]);
     if (f.skills) skillSrc.push(...list);
+    if (f.tools) toolSrc.push(...list);
     return recs;
   };
 
@@ -646,7 +675,7 @@ function walkRaw(hero, rules, r) {
       if (Array.isArray(lv) && !lv.includes(s.lvl)) return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
       // 'slot' — круги 1 … доступный; 'slot+0' — то же или заговор (Магические тайны барда)
       if (lv === 'slot' || lv === 'slot+0') {
-        const max = d.day ? dayMax(d.cls) : maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+        const max = d.day ? dayMax(d) : slotTop(rules, d, levels, subs, d.k);
         const low = lv === 'slot+0' ? 0 : 1;
         if (s.lvl < low || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны ${low ? '' : 'заговоры и '}круги 1–${max}`);
       }
@@ -777,7 +806,7 @@ function walkRaw(hero, rules, r) {
           // черта названа вместе с её выбором (Астральный бродяга — только жрец): остаётся один вариант
           const set = d.from.set?.[c.id];
           const from = set ? { ...c.from, opts: c.from.opts.filter((/** @type {any} */ o) => o.id === set) } : c.from;
-          if (n > 0) queue.push({ id: c.id, n, from, cls: at.cls, k: at.k, ...(c.late ? { late: true } : {}) });
+          if (n > 0) queue.push({ id: c.id, n, from, cls: at.cls, k: at.k, up: d.id, ...(c.late ? { late: true } : {}) });
         }
       }
     }
@@ -797,6 +826,7 @@ function walkRaw(hero, rules, r) {
   else {
     useRec('build.bg', bg);
     skillSrc.push(...bg.skills);
+    toolSrc.push(...(bg.tools || []));
   }
 
   /** @type {Record<string, number>} */
@@ -812,9 +842,9 @@ function walkRaw(hero, rules, r) {
     const want = Object.values(raceAsi).filter((v) => v > 0).sort().join(',');
     const got = Object.values(picks0.origin || {}).sort().join(',');
     if (want !== got) r.add('build.picks.origin', `прибавки расы переносятся как есть: ${want}, а тут ${got}`);
-    addScores('build.picks.origin', picks0.origin);
+    addScores('build.picks.origin', picks0.origin, 20, true);
     addScores('build.race', Object.fromEntries(Object.entries(raceAsi).filter(([, v]) => v < 0)));
-  } else addScores('build.race', raceAsi);
+  } else addScores('build.race', raceAsi, 20, true); // мастер назвал 20: прибавка расы упирается в предел, это не ошибка
 
   /** @type {Owned[]} */
   const raceOwned = [];
@@ -838,7 +868,7 @@ function walkRaw(hero, rules, r) {
     // flex: вместо n по +1 можно одну характеристику на +2 и другую на +1 («Котёл Таши» и книги после него)
     const flex = !!o.f.asi.flex && keys.length === 2 && keys.map((k) => a[k]).sort().join() === '1,2';
     if (!fromOk || !(plain || flex)) r.add(`build.picks.${o.f.id}`, o.f.asi.flex ? `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')} или +2 к одной и +1 к другой` : `+1 к ${o.f.asi.n} из ${o.f.asi.from.join(', ')}`);
-    else addScores(`build.picks.${o.f.id}`, a);
+    else addScores(`build.picks.${o.f.id}`, a, 20, true);
   }
   preLater = [];
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
@@ -1033,32 +1063,46 @@ function walkRaw(hero, rules, r) {
       else skillSrc.push(g.id);
     } else if (g.kind === 'tool') {
       if (rules.items.get(g.id)?.cat !== 'tool') r.add(p, `инструмента «${g.id}» нет`);
+      else toolSrc.push(g.id);
     } else r.add(p, `вид подарка «${g.kind}»: feat, ab, spell, lang, skill, tool`);
   }
 
-  // одно и то же владение навыком из двух источников: можно взять другой навык (PHB, гл. 4)
+  // одно и то же владение (навык или инструмент) из двух источников: можно взять другое того же рода (PHB, гл. 4)
+  toolSrc.push(...classTools());
   for (const o of owned) {
-    if (o.kind === 'race' || o.kind === 'bg') continue;
     for (const m of o.f.mods || []) {
+      if (m.if) continue;
+      const tl = /^prof\.tool\.([a-z-]+)$/.exec(m.k);
+      if (tl) toolSrc.push(tl[1]);
       const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
-      if (sk && !m.if) skillSrc.push(sk[1]);
+      if (sk && o.kind !== 'race' && o.kind !== 'bg') skillSrc.push(sk[1]); // навыки расы посчитаны при создании
     }
   }
-  const uniq = new Set(skillSrc);
-  const dups = skillSrc.length - uniq.size;
-  if (picks0['dup-skill'] !== undefined) {
-    used0.add('dup-skill');
-    const list = Array.isArray(picks0['dup-skill']) ? picks0['dup-skill'] : [];
-    if (list.length > dups) r.add('build.picks.dup-skill', `повторов владения навыками ${dups}, а замен ${list.length}`);
+  /**
+   * Замены повторов. @param {string} key @param {string[]} src @param {string} what @param {string} n @param {(x: string) => boolean} known
+   */
+  const swaps = (key, src, what, n, known) => {
+    const uniq = new Set(src);
+    const dups = src.length - uniq.size;
+    if (picks0[key] === undefined) return dups;
+    used0.add(key);
+    const list = Array.isArray(picks0[key]) ? picks0[key] : [];
+    if (list.length > dups) r.add(`build.picks.${key}`, `повторов владения ${what} ${dups}, а замен ${list.length}`);
     for (const x of list) {
-      if (!(x in D.SKILLS)) r.add('build.picks.dup-skill', `навыка «${x}» нет`);
-      else if (uniq.has(x)) r.add('build.picks.dup-skill', `«${x}» уже есть — замена должна быть новым навыком`);
+      if (!known(x)) r.add(`build.picks.${key}`, `${n} «${x}» нет`);
+      else if (uniq.has(x)) r.add(`build.picks.${key}`, `«${x}» уже есть — замена должна быть новой`);
       uniq.add(x);
     }
-  }
+    return dups;
+  };
+  /** Сколько владений пришло дважды: их меняют на другие. */
+  const dups = {
+    skill: swaps('dup-skill', skillSrc, 'навыками', 'навыка', (x) => x in D.SKILLS),
+    tool: swaps('dup-tool', toolSrc, 'инструментами', 'инструмента', (x) => rules.items.get(x)?.cat === 'tool'),
+  };
   for (const key of Object.keys(picks0)) if (!used0.has(key)) r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
 
-  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl };
+  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups };
 }
 
 /**
@@ -1241,9 +1285,11 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
+  // спасброски концентрации, которые ждут броска: сложность за каждый урон (life.concCheck)
+  if (s.concDue !== undefined && !(s.conc && Array.isArray(s.concDue) && s.concDue.length && s.concDue.every((/** @type {any} */ x) => isInt(x) && x >= 1))) r.add('state.concDue', 'ждал список сложностей, пока держится концентрация');
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
   if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
@@ -1392,6 +1438,8 @@ function state(r, hero, rules, w) {
   if (s.wait !== undefined && (!isObj(s.wait) || Object.values(s.wait).some((x) => !isInt(x) || x < 1))) r.add('state.wait', 'ждал {умение: отдыхов}');
   // вид урона, который сменили при накладывании заклинания с атакой: ждёт броска урона (Пробуждённая книга)
   if (s.hue !== undefined && (!isObj(s.hue) || [s.hue.spell, s.hue.from, s.hue.to].some((x) => typeof x !== 'string' || !x))) r.add('state.hue', 'ждал {spell, from, to}');
+  // заклинание, которое кончилось на промахе: бросок ещё могут сделать попаданием (life.hitBack)
+  if (s.slip !== undefined && !(isObj(s.slip) && isObj(s.slip.act) && typeof s.slip.act.id === 'string' && (s.slip.conc === undefined || isObj(s.slip.conc)))) r.add('state.slip', 'ждал {act, conc}');
   if (s.rays !== undefined) {
     const y = s.rays;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.left) || !Number.isInteger(y.n) || y.left < 1 || y.left > y.n) r.add('state.rays', 'ждал {spell, left, n}: лучи заклинания, которые ещё не бросили');
@@ -1527,6 +1575,12 @@ function state(r, hero, rules, w) {
     if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes(rules.acts?.get(x.via)?.owner?.kind)) r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
     if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left))) r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
     hpOk(p + '.hp', x.hp);
+  }
+  // погибшие, которых умение ещё может вернуть (Оживить защитника): чем призван → каким он был, left — сколько ещё можно
+  for (const [via, f] of Object.entries(s.fallen || {})) {
+    const p = `state.fallen.${via}`;
+    if (!isObj(f) || !rules.creatures.has(f.id) || f.via !== via) r.add(p, 'ждал погибшего призванного: {id, via, left}');
+    else if (!/^\d+ (round|min|h)$/.test(String(f.left))) r.add(p + '.left', 'срок: «1 h»');
   }
   // бросок призыва ждёт выбора существа (Призыв низших демонов): via → {d выпало, cr, n, slot?, cls?}
   for (const [via, g] of Object.entries(s.sumRoll || {})) {

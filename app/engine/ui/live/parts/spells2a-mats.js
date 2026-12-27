@@ -95,7 +95,7 @@ export const MATS = {
       for(int i=0;i<3;i++){float q=float(i),v=n(vec2(abs(fract(a+q*.31-t*(.34+.07*q))-.5)*14.,q*7.+d*1.6)),R=.72+.2*q+.05*sin(a*12.57+q*2.);s+=smoothstep(.13,.0,abs(d-R))*smoothstep(.3,.75,v);}
       vec3 c=mix(vec3(.12,.2,.24),vec3(.05,.1,.15),smoothstep(.3,1.,d));c+=smoothstep(.5,.7,d)*.05*fb(vec2(a*20.-t*2.,d*4.));
       return c+s*vec3(.5,.66,.7);`,
-    veil: .46, fast: true, grain: { c: 8, f: 'dash', vx: 260, vy: -110, g: 10 },
+    veil: .46, calm: true, fast: true, grain: { c: 8, f: 'dash', vx: 260, vy: -110, g: 10 },
   },
   // лоза ведёт: от рогатки круги уходят по земле, и под ней теплеет закопанное золото
   'locate-object': {
@@ -156,7 +156,7 @@ export const MATS = {
       for(int i=0;i<2;i++){float q=float(i),A=u.x*2.3-t*.36+q*3.1416,y=.5+.27*sin(A),z=cos(A)*.5+.5,d=abs(u.y-y)/sqrt(1.+.38*cos(A)*cos(A)),W=.05+.06*z;
       vec3 k=mix(vec3(.6,.42,1.),vec3(.36,.8,1.),q);c=mix(c,k*(.28+.5*z),smoothstep(W+.02,W-.03,d)*(.55+.45*z));c+=exp(-d*8.)*k*.16+smoothstep(.05,.0,d)*z*.16;}
       return c;`,
-    veil: .46, grain: { c: 7, f: 'ember', vx: 220, vy: -130, g: 30 },
+    veil: .46, calm: true, grain: { c: 7, f: 'ember', vx: 220, vy: -130, g: 30 },
   },
   // игла сидит в разуме: извилины вокруг неё стянуты и вздрагивают
   'mind-spike': {
@@ -173,7 +173,7 @@ export const MATS = {
       for(int j=1;j>-2;j--){float y=r+float(j),i=floor(g.x+.5*mod(y,2.)),f=g.x+.5*mod(y,2.)-i-.5;vec2 p=vec2(f,g.y-y-.75);float d=length(p*vec2(1.,.82));
       if(d<.62&&p.y<.35){float q=t*.32+i*.7+y*1.1;vec3 A=.5+.42*cos(vec3(4.4,.4,2.3)+q+u.x*.6);c=mix(A*.5+vec3(.02,.12,.1),A*.95+vec3(.05,.12,.1),clamp(.5-p.y*.8,0.,1.));c*=1.-.6*smoothstep(.46,.6,d);c+=smoothstep(.1,.0,abs(d-.42))*step(p.y,0.)*.12;}}
       return c;`,
-    veil: .5, grain: { c: 7, f: 'pane', vx: 130, vy: -120, g: 90 },
+    veil: .5, calm: true, grain: { c: 7, f: 'pane', vx: 130, vy: -120, g: 90 },
   },
   // змея, которой нет: крупная чешуя проступает из лилового марева и снова тает
   'phantasmal-force': {

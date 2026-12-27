@@ -138,3 +138,41 @@ test('новая версия приходит целиком, битая не �
   assert.deepEqual(errors, [], 'ошибки на странице');
   await context.close();
 });
+
+test('скин приходит на телефон, когда его надели: дальше он есть без интернета и обновляется вместе с приложением', async () => {
+  server = await startServer({ root: ROOT });
+  const wizard = 'skins/wizard/skin.css', shield = 'skins/wizard/img/shield.webp';
+  deploy();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await waitWorker(page);
+  /** Что из скинов классов лежит на телефоне. */
+  const own = () => page.evaluate(async () => {
+    /** @type {string[]} */ const out = [];
+    for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) if (/skins\/(?!base|cut|fonts)/.test(r.url)) out.push(r.url.replace(/^.*\/app\//, ''));
+    return [...new Set(out)].sort();
+  });
+  /** @param {string} p */
+  const take = (p) => page.evaluate((u) => fetch(u).then((r) => (r.ok ? r.text() : ''), () => ''), server.appUrl + p);
+  assert.deepEqual(await own(), [], 'скины скачались заранее');
+
+  assert.ok(await take(wizard));
+  assert.ok(await take(shield));
+  assert.deepEqual(await own(), [shield, wizard]);
+
+  // новая версия: свой скин обновился, чужих не прибавилось
+  appendFileSync(join(COPY, wizard), '\n/* новый волшебник */\n');
+  const v = deploy();
+  await page.evaluate(() => { navigator.serviceWorker.getRegistration().then((reg) => reg?.update()).catch(() => {}); });
+  await page.waitForFunction((x) => document.querySelector('.version')?.textContent === 'сборка ' + x, v, { timeout: 20000 });
+  await page.waitForFunction(() => caches.keys().then((l) => l.filter((n) => n.startsWith('app-')).length === 1));
+  assert.deepEqual(await own(), [shield, wizard]);
+
+  await server.close();
+  assert.match(await take(wizard), /новый волшебник/, 'без интернета надетый скин должен быть на телефоне');
+  assert.ok(await take(shield));
+  assert.equal(await take('skins/bard/skin.css'), '');
+  await context.close();
+});

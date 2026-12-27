@@ -30,7 +30,7 @@ export const MATS = {
       for(int i=0;i<3;i++){float q=float(i);vec2 p=u-vec2(mod(q*1.13+.4+t*.05*(1.-q*.4)+w,w+.4)-.2,.5+.26*sin(t*.19+q*2.1));c+=exp(-dot(p,p)*26.)*vec3(.42,.72,.42);}
       for(int i=0;i<5;i++){float q=float(i),x=(q+.5)/5.*w+.12*sin(q*4.1),b=.1+.05*h(vec2(q,2.)),k=abs(u.x-x-.1*sin(u.y*3.+q*2.));c=mix(c,vec3(.015,.025,.035),smoothstep(b+.05,b-.02,k));c+=smoothstep(.05,.0,abs(k-b))*vec3(.05,.1,.09);}
       return c;`,
-    veil: .4, grain: { c: 8, f: 'puff', vx: -60, vy: -90, g: -16 },
+    veil: .4, calm: true, grain: { c: 8, f: 'puff', vx: -60, vy: -90, g: -16 },
   },
   // ЭНТРОПИЙНАЯ ЗАЩИТА: линии пространства загнуты и не сходятся, цвет ползёт, как жир на воде
   'entropic-ward': {
@@ -122,6 +122,6 @@ export const MATS = {
       vec2 a=(u-vec2(w*.32,.86))*vec2(.55,1.6),b=(u-vec2(X,Y))*vec2(.6,1.35);c=mix(c,vec3(.16,.17,.19),smoothstep(.3,.24,length(a)));
       float k=clamp((u.y-Y)/(.86-Y),0.,1.),x=mix(X,w*.32,k)+.07*sin(k*8.-t*.7)*sin(k*3.14);c+=smoothstep(.055,.0,abs(u.x-x))*step(Y,u.y)*step(u.y,.86)*vec3(.55,.7,.72);
       float d=length(b);c+=smoothstep(.31,.2,d)*vec3(.36,.56,.52)+exp(-d*d*9.)*vec3(.1,.2,.18);return c;`,
-    veil: .58, grain: { c: 9, f: 'puff', vx: 30, vy: -160, g: -50 },
+    veil: .58, calm: true, grain: { c: 9, f: 'puff', vx: 30, vy: -160, g: -50 },
   },
 };

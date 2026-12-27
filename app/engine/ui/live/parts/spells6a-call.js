@@ -69,13 +69,15 @@ function fang(g, x, y, r, h, a, hot) {
   g.restore();
 }
 
-/** Дьявол: крылатый череп завис, метнул пламя вниз по листу, плитка там вздрогнула и тлеет (других нет, значит в свою). @param {World} w @param {string} id @param {number} from */
+/** Дьявол: рогатая личина с бородой клином усмехнулась, откинулась и метнула пламя вниз по листу, плитка там вздрогнула и тлеет (других нет, значит в свою). @param {World} w @param {string} id @param {number} from */
 function devil(w, id, from) {
-  const { F, lo, hi, k, view: v } = w, { V, L, END } = herd(w, [id], { from, dt: 860, ramp: 'fire', size: sizeOf(w, 1.5) * .9 }), { Q, go } = L[0], CALL = go - Q.G.call - 40, OUT = CALL + 600, HIT = OUT + 300, one = once(), R = 120 * k;
+  const { F, lo, hi, k, view: v } = w, { V, L, END } = herd(w, [id], { from, dt: 860, ramp: 'fire', size: sizeOf(w, 1.5) * .86 }), { Q, go } = L[0], CALL = go - Q.G.call - 40, OUT = CALL + 600, HIT = OUT + 300, one = once(), R = 120 * k;
   const p = V.all.filter((q) => q.y > Q.y + Q.Z.H * .55 && q.y < v.t + v.h - 20 * k).sort((a, b) => Math.abs(V.dist(a) - 260 * k) - Math.abs(V.dist(b) - 260 * k))[0] || w.me;
-  const X0 = Q.x, Y0 = Q.y + Q.Z.H * .34, side = p.x < X0 ? -1 : 1, way = (/** @type {number} */ q) => ({ x: mix(X0, p.x, q) + side * Math.sin(q * Math.PI) * 26 * k, y: mix(Y0, p.y, q ** 1.25) });
+  const X0 = Q.x, Y0 = Q.y + Q.Z.H * .3, side = p.x < X0 ? -1 : 1, way = (/** @type {number} */ q) => ({ x: mix(X0, p.x, q) + side * Math.sin(q * Math.PI) * 26 * k, y: mix(Y0, p.y, q ** 1.25) });
   V.show(OUT - 170, OUT, (q) => { const o = Q.pose(OUT); F.light(hi, o.x, Y0, 46 * k * q, .9 * q, '255, 150, 60'); if (often(.9)) F.spark(o.x + rnd(-40, 40) * k, Y0 + rnd(-30, 40) * k, 0, 0, 'fire', { life: .2 }); });
   V.show(OUT, HIT, (_, t) => { const q = inn(part(t, OUT, HIT), 1.3), c = way(q), b = way(Math.max(0, q - .02)), a = Math.atan2(c.y - b.y, c.x - b.x) || Math.PI / 2; F.light(lo, c.x, c.y, 90 * k, .7, '255, 130, 50'); F.light(hi, c.x, c.y, 38 * k, 1, '255, 214, 140'); F.light(hi, c.x, c.y, 16 * k, 1, '255, 250, 226'); for (let i = 5; i--;) { const e = way(Math.max(0, q - rnd(0, .16))); F.puff('fire', e.x + rnd(-9, 9) * k, e.y + rnd(-9, 9) * k, -Math.cos(a) * rnd(20, 150) * k, -Math.sin(a) * rnd(20, 150) * k, rnd(8, 15) * k, rnd(16, 34) * k, rnd(.22, .45), { a: .7 }); } spray(F, c.x, c.y, a + Math.PI, .7, times(1.6), 260 * k, 'fire'); });
+  // уходит росчерком: за ним стелется огонь
+  V.show(go + 260, Q.end, (_, t) => { const b = Q.pose(t - 150), z = b.z ?? 1; for (let i = times(2.2); i--;) F.puff('fire', b.x + rnd(-.2, .2) * Q.Z.W * z, b.y + rnd(-.3, .1) * Q.Z.H * z, rnd(-20, 20) * k, -rnd(20, 70) * k, 8 * k, rnd(16, 34) * k * mix(.45, 1, z), rnd(.2, .4), { a: .5 }); });
   V.push(p, HIT, 620, (_, u) => ({ x: side * 9 * k * ring(u, 150, 46), y: 13 * k * ring(u, 140, 46), r: side * 3 * ring(u, 160, 50) })); V.wave(HIT, p, 15, [p], 150);
   V.show(HIT, go + 900, (_, t) => { one('hit', true, () => { spray(F, p.x, p.y, -Math.PI / 2, Math.PI, 40, 380 * k, 'fire'); smoke(F, 'fire', p.x, p.y, 0, Math.PI, 14, 210 * k, 26 * k, { a: .85 }); chips(F, p.x, p.y, 9, 260 * k, ['#5b463c', '#ff8a34'], 3.4 * k); }); const heat = part(t, HIT, HIT + 90) * (1 - both(part(t, HIT + 420, go + 900))); w.gaps(lo, () => put(lo, SCORCH, p.x - R, p.y - R, R * 2, R * 2, 1, { C: [R, R], RAD: R * .8 * out(part(t, HIT, HIT + 260)), HEAT: 1.2 * heat, S: 9, t: t / 1000 })); F.light(lo, p.x, p.y, R, .5 * heat, '255, 120, 50'); });
   return { V, END: Math.max(END + 260, go + 900), GO: go };

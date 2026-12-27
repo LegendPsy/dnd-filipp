@@ -141,7 +141,7 @@ export const onMe = {
     'flesh-to-stone': { note: 'вы опутаны камнем; три провала Телосложения — окаменение, три успеха — заклинание кончилось', cond: [{ id: 'restrained' }] },
     'mental-prison': { note: 'вы в иллюзорной клетке: опутаны; выйти из неё — 10к10 психической энергии', cond: [{ id: 'restrained' }] },
     'protection-from-evil-and-good': { note: 'аберрации, небожители, элементали, феи, исчадия и нежить атакуют вас с помехой и не могут очаровать, испугать или вселиться в вас', eff: { conc: true, mods: [{ k: 'dis.attacked', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }, { k: 'cimm.charmed', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }, { k: 'cimm.frightened', if: 'target:aberration|celestial|elemental|fey|fiend|undead' }] } },
-    'silvery-barbs': { note: 'преимущество на одну атаку, проверку или спасбросок в течение минуты', eff: { dur: '1 min', once: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.skill' }, { k: 'adv.save' }] } },
+    'silvery-barbs': { note: 'преимущество на одну атаку, проверку или спасбросок в течение минуты', whom: 'Кому преимущество?', eff: { dur: '1 min', once: true, mods: [{ k: 'adv.attack' }, { k: 'adv.check' }, { k: 'adv.skill' }, { k: 'adv.save' }] } },
     hex: { note: 'помеха на проверки одной характеристики, которую выбрал колдун; его попадания по вам +1к6 некротической энергией', eff: { conc: true, pick: [
                 { id: 'str', n: 'Сила', mods: [{ k: 'dis.check-str' }] }, { id: 'dex', n: 'Ловкость', mods: [{ k: 'dis.check-dex' }] },
                 { id: 'con', n: 'Телосложение', mods: [{ k: 'dis.check-con' }] }, { id: 'int', n: 'Интеллект', mods: [{ k: 'dis.check-int' }] },
@@ -149,7 +149,7 @@ export const onMe = {
             ] } },
     'hunters-mark': { note: 'охотник легче вас выслеживает, его попадания оружием по вам +1к6 урона' },
     command: { note: 'в свой следующий ход вы выполняете приказ одним словом', eff: { dur: '1 round' } },
-    sanctuary: { note: 'кто нацеливается на вас атакой или вредным заклинанием, сначала делает спасбросок Мудрости; сами атакуете или вредите — заклинание кончается', eff: { end: ['attack', 'cast-foe'] } },
+    sanctuary: { note: 'кто нацеливается на вас атакой или вредным заклинанием, сначала делает спасбросок Мудрости; сами атакуете или вредите — заклинание кончается', eff: { end: ['attack', 'cast-foe', 'my-dmg'] } },
     'compelled-duel': { note: 'атаки по всем, кроме заклинателя, с помехой; отойти от него дальше 30 футов — спасбросок Мудрости', eff: { conc: true, mods: [{ k: 'dis.attack', if: 'target:not-caster' }] } },
     'air-bubble': { note: 'дышите под водой и в безвоздушье', eff: { mods: [{ k: 'breathe.water' }] } },
     'blindness-deafness': { note: 'вы ослеплены или оглохли (выбрал заклинатель); спасбросок Телосложения в конце каждого хода', eff: { pick: [{ id: 'blind', n: 'Слепота', cond: ['blinded'] }, { id: 'deaf', n: 'Глухота', cond: ['deafened'] }] } },

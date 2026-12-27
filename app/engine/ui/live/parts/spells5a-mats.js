@@ -134,7 +134,7 @@ export const MATS = {
   'teleportation-circle': {
     gl: `vec2 p=u-vec2(w*.6,.5);float d=length(p),a=atan(p.y,p.x),o=smoothstep(.4,.38,d);vec3 c=mix(vec3(.1,.11,.17),vec3(.2,.2,.29),fb(u*4.));vec3 S=mix(vec3(.62,.72,.8),vec3(.15,.4,.68),smoothstep(-.35,.3,p.y));S=mix(S,vec3(.86,.9,.96),smoothstep(.5,.72,fb(vec2(p.x*2.-t*.05,p.y*3.)+3.))*.85);c=mix(c,S,o);float b=.6+.4*n(vec2(a*12.,d*30.));
       c+=(smoothstep(.022,.0,abs(d-.41))+smoothstep(.016,.0,abs(d-.62)))*b*vec3(.66,.7,.8);float s=abs(fract(a*1.91+t*.02)-.5);c+=smoothstep(.12,.05,s)*smoothstep(.055,.03,abs(d-.515))*b*vec3(.5,.54,.64);return c;`,
-    veil: .53, grain: { c: 9, f: 'puff', vx: 70, vy: 20, g: 90 },
+    veil: .53, calm: true, grain: { c: 9, f: 'puff', vx: 70, vy: 20, g: 90 },
   },
   // сон: месяц стоит, облака плывут под ним, звёзды дышат
   dream: {

@@ -49,7 +49,7 @@ export const horizonWalker = {
         },
         {
             id: 'distant-strike', n: 'Далёкий удар', en: 'Distant Strike',
-            acts: [{ id: 'distant-strike', n: 'Далёкий удар: ещё атака', cost: 'free', if: 'turn:own', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'если действием Атака вы атаковали двух разных существ — ещё одна атака по третьему; перед каждой атакой телепорт до 10 футов' }],
+            acts: [{ id: 'distant-strike', n: 'Далёкий удар: ещё атака', cost: 'free', if: 'turn:own', afterAct: 'attack', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'если действием Атака вы атаковали двух разных существ — ещё одна атака по третьему; перед каждой атакой телепорт до 10 футов' }],
             note: 'действием Атака: перед каждой атакой телепорт до 10 футов в видимое место; атаковали двух разных — ещё одна атака по третьему существу',
         },
         {
@@ -97,7 +97,7 @@ export const feyWanderer = {
     feats: [
         {
             id: 'dreadful-strikes', n: 'Ужасающие удары', en: 'Dreadful Strikes',
-            acts: [{ id: 'dreadful-strikes', n: 'Ужасающие удары', cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: [{ d: '1d(step(clvl, 3:4, 11:6))', t: 'psy' }], note: 'попадание оружием; одно существо получает этот урон не чаще раза в ход' }],
+            acts: [{ id: 'dreadful-strikes', n: 'Ужасающие удары', cost: 'free', if: 'atk:weapon & !atk:unarmed', when: 'my-hit', dmg: [{ d: '1d(step(clvl, 3:4, 11:6))', t: 'psy' }], note: 'попадание оружием; одно существо получает этот урон не чаще раза в ход' }],
         },
         {
             id: 'fey-wanderer-magic', n: 'Магия странника фей', en: 'Fey Wanderer Magic',

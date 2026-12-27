@@ -110,6 +110,22 @@ const el = (tag, cls, text) => {
  */
 
 /**
+ * «Применение не закончено»: один и тот же вопрос, когда его закрывают крестиком и когда приложение закрылось само
+ * (sheet.js askLeft). @param {string} text что случилось @param {string | [string, string]} stay как назвать «Продолжить»
+ * @param {{stay: () => void, undo?: () => void, drop: () => void}} on
+ */
+export function quitCard(text, stay, on) {
+  const card = el('div', 'r2-quit-card');
+  card.setAttribute('role', 'alertdialog');
+  card.setAttribute('aria-label', 'Применение не закончено');
+  const tap = (/** @type {() => void} */ f) => (/** @type {Event} */ e) => { e.stopPropagation(); f(); };
+  card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', text), deedBtn(stay, tap(on.stay), 'r2-quit-b r2-quit-stay'));
+  if (on.undo) card.append(softBtn(['Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами'], tap(on.undo), 'r2-quit-b r2-quit-undo'));
+  card.append(softBtn(['Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет'], tap(on.drop), 'r2-quit-b r2-quit-drop'));
+  return card;
+}
+
+/**
  * Сцена кубиков, созданная на этой странице последней, и её холст. Лист собирают заново, когда герой пришёл новее
  * с сервера: у нового листа своё окно бросков и своя сцена, а прежняя, чей холст убран со страницы, закрывается.
  * @type {{t3: ReturnType<typeof createTray3d>, cv: HTMLCanvasElement} | null}
@@ -801,14 +817,8 @@ export function mountRoll2(app, opts = {}) {
   /** Крестик, пока применение не закончено: окно не закрывается молча — сначала вопрос, что сделать. */
   function quitAsk() {
     if (!use || !open) return;
-    const card = el('div', 'r2-quit-card');
-    card.setAttribute('role', 'alertdialog');
-    card.setAttribute('aria-label', 'Применение не закончено');
-    card.append(el('b', 'r2-quit-t', 'Применение не закончено'), el('p', 'r2-quit-p', `Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`));
-    card.append(button(true, 'r2-quit-b r2-quit-stay', 'Продолжить применение', () => { quit.hidden = true; }));
-    if (use.undo) card.append(button(false, 'r2-quit-b r2-quit-undo', ['Отменить всё', 'Как будто не нажимали: потраченное вернётся, кубики лягут теми же числами'], () => useEnd('undo')));
-    card.append(button(false, 'r2-quit-b r2-quit-drop', ['Оборвать здесь', 'Потраченное не вернётся, остальное брошено не будет'], () => useEnd('drop')));
-    quit.replaceChildren(card);
+    quit.replaceChildren(quitCard(`Вы закрываете «${use.name}», не дойдя до конца. Что сделать?`, 'Продолжить применение',
+      { stay: () => { quit.hidden = true; }, undo: use.undo && (() => useEnd('undo')), drop: () => useEnd('drop') }));
     quit.hidden = false;
   }
   // название в шаге или на плитке нажали: описание открывается здесь же, в панели, а не карточкой под окном

@@ -8,16 +8,18 @@ import { fightPlaces } from '../../core/places.js';
 import { mountSheet } from '../sheet.js';
 import { wide } from '../wide-mode.js';
 import { trialHero } from './heroes.js';
-import { shown, under, wordsOf } from './find.js';
+import { covered, shown, under, wordsOf } from './find.js';
 import { markDone } from './seen.js';
 import { lendSettings } from './own.js';
 import { trialParty, trialSave } from './friends.js';
+const COVER = 140;
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const MOVES = new Set(['swipe', 'drag', 'hold']);
 export function runLesson(root, o) {
     var _a;
     const { lesson } = o;
-    const steps = wide() ? lesson.steps.flatMap((s) => (s.wide === undefined ? [s] : s.wide ? [s.wide] : [])) : lesson.steps;
+    const big = (s) => (wide() === 'desk' && s.desk !== undefined ? s.desk : s.wide);
+    const steps = wide() ? lesson.steps.flatMap((s) => { const w = big(s); return w === undefined ? [s] : w ? [w] : []; }) : lesson.steps;
     const hero = trialHero(lesson.hero);
     (_a = lesson.set) === null || _a === void 0 ? void 0 : _a.call(lesson, hero);
     let start = hero;
@@ -258,7 +260,7 @@ export function runLesson(root, o) {
         bar.classList.remove('is-on');
         step = steps[i];
         let was = null;
-        let still = 0, rolled = 0;
+        let still = 0, rolled = 0, hid = 0;
         for (let k = 0;; k++) {
             if (dead || mine !== run)
                 return;
@@ -289,7 +291,7 @@ export function runLesson(root, o) {
                         still = 0;
                         was = null;
                     }
-                    else
+                    else if (!covered(target) || hid++ > COVER)
                         break;
                 }
             }
@@ -308,9 +310,14 @@ export function runLesson(root, o) {
         live = true;
         sit('is-in');
         bar.classList.add('is-on');
-        while (!dead && mine === run) {
+        for (let gone = 0; !dead && mine === run;) {
             if (step.act && (step.act === 'type' ? written() : step.done ? step.done() : tapped)) {
                 next();
+                return;
+            }
+            gone = step.act === 'tap' && !step.done && step.at && !((target === null || target === void 0 ? void 0 : target.isConnected) && target.getBoundingClientRect().height) ? gone + 1 : 0;
+            if (gone > 5) {
+                begin();
                 return;
             }
             await wait(80);

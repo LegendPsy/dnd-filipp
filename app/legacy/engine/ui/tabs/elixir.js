@@ -3,13 +3,14 @@
 import { SHELF } from '../../core/artificer.js';
 import { stripBar } from '../kit.js';
 import { modeSwitch } from '../modes.js';
+import { insideNow } from '../own.js';
 import { roman, signed } from '../words.js';
 import { fixPart, resFixes } from '../fix.js';
 import { el, useBtn, softBtn, svg, p, note, foot, head, win, go, pickGrid, row, rows, slotMark, onAct, hasFeat, low, relabel } from './own-kit.js';
 const EL = {
-    'elixir-healing': { n: 'Лечение', s: 'хиты: 2к4 и ваш Интеллект', c: '#e5796b' }, 'elixir-swiftness': { n: 'Быстрота', s: 'скорость +10 на час', c: '#e8c65c' },
-    'elixir-resilience': { n: 'Стойкость', s: 'доспех +1 на 10 минут', c: '#a9b4c4' }, 'elixir-boldness': { n: 'Смелость', s: 'к4 к атакам и спасброскам, минута', c: '#e89b52' },
-    'elixir-flight': { n: 'Полёт', s: 'летает на 10 футов, 10 минут', c: '#8fc7ee' }, 'elixir-transformation': { n: 'Превращение', s: 'меняет тело, 10 минут', c: '#b99be8' },
+    'elixir-healing': { n: 'Лечение', s: 'хиты: 2к4 и ваш Интеллект', c: 'var(--elixir-healing)' }, 'elixir-swiftness': { n: 'Быстрота', s: 'скорость +10 на час', c: 'var(--elixir-swiftness)' },
+    'elixir-resilience': { n: 'Стойкость', s: 'доспех +1 на 10 минут', c: 'var(--elixir-resilience)' }, 'elixir-boldness': { n: 'Смелость', s: 'к4 к атакам и спасброскам, минута', c: 'var(--elixir-boldness)' },
+    'elixir-flight': { n: 'Полёт', s: 'летает на 10 футов, 10 минут', c: 'var(--elixir-flight)' }, 'elixir-transformation': { n: 'Превращение', s: 'меняет тело, 10 минут', c: 'var(--elixir-transformation)' },
 };
 const SLOT = 'experimental-elixir-slot';
 export function flask(id, cls = '') {
@@ -34,7 +35,7 @@ export function elixBar(ctx) {
         return [];
     const l = piles(shelf(ctx)), s = el('span', 'ow-flasks');
     s.append(...(l.length ? l.map(([id, n]) => pile(id, n)) : [el('span', 'as-st', r.left ? 'пора варить' : 'полка пуста')]));
-    return [stripBar('Эликсиры', [s], () => elixSheet(ctx), { cls: 'is-soul', say: `Эликсиры: ${l.map(([x, n]) => EL[x].n + (n > 1 ? ` ${n}` : '')).join(', ') || 'нет'}. Открыть` })];
+    return [stripBar('Эликсиры', [s], () => elixSheet(ctx), { cls: 'is-soul', mat: insideNow(ctx, SHELF) || (onAct(ctx, SHELF) ? SHELF : ''), say: `Эликсиры: ${l.map(([x, n]) => EL[x].n + (n > 1 ? ` ${n}` : '')).join(', ') || 'нет'}. Открыть` })];
 }
 export function elixSheet(ctx, o = {}) {
     const r = ctx.sheet.res[SHELF], l = shelf(ctx), again = () => elixSheet(ctx, o);

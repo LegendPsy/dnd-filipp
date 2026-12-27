@@ -8,7 +8,7 @@ import { Report } from '../format/check.js';
 import { cast } from './actions.js';
 import { endOn } from './life.js';
 import { attunedCount } from './derive.js';
-import { fitLevel, giveBack, levelState, putAside } from './level-fit.js';
+import { asideEntry, fitLevel, giveBack, levelState, putAside } from './level-fit.js';
 import { fightPrefs } from './places.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
@@ -685,6 +685,9 @@ export function grownRoll(hero, lvl, cls, d) {
     const g = (_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.grow;
     if (g && g.lvl === lvl && g.cls === cls && g.d === d)
         return g.v;
+    const was = asideEntry(hero, lvl);
+    if (was && was.cls === cls && Number.isInteger(was.hp) && was.hp >= 1 && was.hp <= d)
+        return was.hp;
     const log = hero.log || [];
     for (let i = log.length - 1; i >= 0; i--)
         if (log[i].kind === 'lvhp' && log[i].of === `level-${lvl}-${cls}`)
@@ -746,7 +749,7 @@ export function levelDown(c) {
     const st = c.st;
     st.hp.cur = Math.min(after, Math.max(Math.min(st.hp.cur, 1), st.hp.cur - (before - after)));
     fitLevel(c);
-    putAside(c, was, lvl, before - after);
+    putAside(c, was, lvl, before - after, gone);
     c.emit('level', { to: b.lv.length, cls: gone.cls });
 }
 export function payGold(c, gp) {

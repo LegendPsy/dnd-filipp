@@ -16,7 +16,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
-import { otherRec, onMeEff } from './onme.js';
+import { otherRec, ownEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
@@ -283,7 +283,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (sp?.eff?.id) actIds.add(sp.eff.id);
       // у заклинания нет своего эффекта заклинателя, но есть эффект цели (Защита от зла и добра, Защита от энергии,
       // Свобода перемещения): наложил на себя — эффект цели на самом герое
-      const eff = sp?.eff || (sp?.on?.eff ? onMeEff(sp) : undefined);
+      const eff = ownEff(sp);
       const owner = /** @type {Owner} */ ({ kind: 'spell', id: sp?.id, n: sp?.n, slot: a.slot ?? sp?.lvl, cls: a.opts?.cls, ...extraOwn(eff, a) });
       // «преимущество в ваш следующий ход» (Меткий удар): в ход, когда наложено, ещё не действует
       const early = eff?.from === 'next-turn' && st.turn?.me && a.opts?.r === st.turn.round;
@@ -659,6 +659,7 @@ export function derive(hero, rulesIn, opt = {}) {
     if (from?.tools) for (const x of list) tools.add(x);
   }
   for (const x of Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : []) skillProf.add(x);
+  for (const x of Array.isArray(b.picks?.['dup-tool']) ? b.picks['dup-tool'] : []) tools.add(x);
   for (const g of b.gain || []) {
     if (g.kind === 'skill') skillProf.add(g.id);
     if (g.kind === 'lang') langs.add(g.id);
@@ -1182,6 +1183,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Выбранное оружие кэнсэя: слово item:kensei решается само. @param {any} x */
   const isKensei = (x) => [x.rec?.id, x.base?.id].some((id) => !!id && flag(`monk.weapon.${id}`));
   const monkish = bag.byKey.has('x.martial');
+  // «держа рукопашное оружие кэнсэя» (Ловкое парирование): только у умений, как и finesse
+  if (heldWeapons.some((/** @type {any} */ x) => x.weapon.range === 'melee' && isKensei(x))) wield.add('kensei');
   /**
    * Слова item: об этом оружии, которые ядро знает само: оружие договора, выбранное кэнсэем, оружие монаха. Без x — безоружный удар.
    * @param {Map<string, string>} marked @param {any} [x]

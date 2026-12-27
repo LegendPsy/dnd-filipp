@@ -27,6 +27,7 @@ export function codeFrom(text) {
     const bare = t.replace(/[\s\-–—_.]/g, '');
     return /^[0-9a-f]{32}$/i.test(bare) ? bare.toLowerCase() : null;
 }
+export const codeGroups = (id) => (id.match(/.{1,4}/g) || []).join(' ');
 export function heroLine(hero) {
     var _a;
     const lv = Array.isArray((_a = hero === null || hero === void 0 ? void 0 : hero.build) === null || _a === void 0 ? void 0 : _a.lv) ? hero.build.lv : [];
@@ -146,12 +147,17 @@ function heroRow(o) {
         del.dataset.press = '';
         const go = o.del;
         del.addEventListener('click', () => sureAsk(del, {
-            title: 'Удалить героя?', sub: o.name, text: 'Герой пропадёт с этого устройства, вернуть его будет нельзя.', yes: 'Удалить',
+            title: 'Удалить героя?', sub: o.name, text: o.text, yes: 'Удалить',
             run: () => { del.disabled = true; go(); },
         }));
         row.append(del);
     }
     return row;
+}
+function goneWords(id, rec) {
+    if (!(rec === null || rec === void 0 ? void 0 : rec.rev))
+        return 'Он есть только на этом устройстве, вернуть его будет нельзя.';
+    return `Он пропадёт только с этого устройства. ${rec.dirty ? 'На сервере останется всё, кроме последних шагов' : 'На сервере он останется'}, вернуть его можно по коду:\n${codeGroups(id)}`;
 }
 const part = (text) => partHead(text);
 function readyShelf(root, ctx, kv) {
@@ -182,8 +188,8 @@ function readyShelf(root, ctx, kv) {
     body.className = 'home-shelf-body';
     const again = () => mountHome(root, { ...ctx, code: undefined, note: undefined, shelf: true });
     const erase = async (id) => {
-        const [{ deleteHero }, { makeCloud }] = await Promise.all([import('../store/session.js'), import('../store/cloud.js')]);
-        await deleteHero(id, { kv: (kv), tab: sessionStorage, cloud: makeCloud() });
+        const { deleteHero } = await import('../store/session.js');
+        deleteHero(id, { kv: (kv), tab: sessionStorage });
     };
     const del = (id) => async () => { await erase(id); again(); };
     const drop = (k, id = undefined) => async () => {
@@ -193,11 +199,11 @@ function readyShelf(root, ctx, kv) {
         again();
     };
     const saved = (h, test) => {
-        var _a, _b, _c;
-        const hero = (_a = readLocal((kv), h.id)) === null || _a === void 0 ? void 0 : _a.hero;
+        var _a, _b;
+        const rec = readLocal((kv), h.id), hero = rec === null || rec === void 0 ? void 0 : rec.hero;
         return heroRow({
-            href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || ((_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.name) || 'Герой без имени', line: heroLine(hero),
-            face: (_c = hero === null || hero === void 0 ? void 0 : hero.who) === null || _c === void 0 ? void 0 : _c.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id),
+            href: '?h=' + encodeURIComponent(h.id) + partyOf(ctx), name: h.name || ((_a = hero === null || hero === void 0 ? void 0 : hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой без имени', line: heroLine(hero),
+            face: (_b = hero === null || hero === void 0 ? void 0 : hero.who) === null || _b === void 0 ? void 0 : _b.portrait, cls: mainClass(hero), test: !!test, del: test ? drop(test, h.id) : del(h.id), text: goneWords(h.id, rec),
         });
     };
     const heroes = kv ? listLocal((kv)) : [];
@@ -220,7 +226,7 @@ function readyShelf(root, ctx, kv) {
         for (const [k, s] of tests) {
             const id = sampleId(k, kv);
             const h = id && heroes.find((x) => x.id === id);
-            body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k) }));
+            body.append(h ? saved(h, k) : heroRow({ href: '?sample=' + k + partyOf(ctx), name: s.name, line: s.line, cls: s.cls, test: true, del: drop(k), text: 'Он пропадёт из списка на этом устройстве.' }));
         }
     }
     body.append(openBox(ctx.code, partyOf(ctx)));

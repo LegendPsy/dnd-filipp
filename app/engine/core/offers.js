@@ -204,7 +204,7 @@ export function offers(hero, ev, rulesIn) {
       o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
     } else {
       // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
-      judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; return use(c, { t: 'use', act: view.id, opts }); }));
+      judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
     }
     // вид урона умение нашло само (Наполненные удары: сущность дрейка)
     if (raw.hook === 'drake-strike' && opts.type && o.dmg) o.dmg = o.dmg.map((/** @type {any} */ d) => ({ ...d, t: opts.type }));
@@ -213,7 +213,7 @@ export function offers(hero, ev, rulesIn) {
       opts.alt = true;
       o.pay = o.need.words?.true;
       delete o.need;
-      judge(o, dry((c) => use(c, { t: 'use', act: view.id, opts })));
+      judge(o, dry((c) => { c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
     }
     const optsOut = Object.keys(opts).length ? { opts } : {};
     // после своего попадания или промаха — запись для attack {add}, иначе — команда use

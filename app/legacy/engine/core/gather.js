@@ -5,7 +5,7 @@ import { slotOwn, ritualOf, quickRitual, QUICK_RITUAL } from './ritual.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
 import { AFTER_ROLL } from './offers.js';
-import { onMeEff } from './onme.js';
+import { ownEff } from './onme.js';
 function fromName(sh, entry) {
     var _a, _b, _c;
     const by = String(entry.by || '');
@@ -173,6 +173,7 @@ export function spendsOf(sh, rules, a) {
         }
         else if (p.hd !== undefined)
             out.push({ k: 'hd', n: Number(p.hd) || 1 });
+        else if (p.charges !== undefined && p.gain) { }
         else if (p.charges !== undefined)
             out.push({ k: 'charges', n: num(p.charges, 1), left: a.item ? (_k = (_j = (_h = sh === null || sh === void 0 ? void 0 : sh.charges) === null || _h === void 0 ? void 0 : _h[a.item]) === null || _j === void 0 ? void 0 : _j.left) !== null && _k !== void 0 ? _k : null : null });
         else if (p.hp !== undefined)
@@ -196,10 +197,6 @@ export function helpsOwnRoll(eff) {
     if (!eff || eff.them || eff.hit || eff.foe)
         return false;
     return effMods(eff).some((m) => { var _a; return typeof m.k === 'string' && NOW_MOD.test(m.k) && !NOT_NOW.test(m.k) && !String((_a = m.v) !== null && _a !== void 0 ? _a : '').trim().startsWith('-'); });
-}
-export function ownEff(rec) {
-    var _a;
-    return (rec === null || rec === void 0 ? void 0 : rec.eff) || (((_a = rec === null || rec === void 0 ? void 0 : rec.on) === null || _a === void 0 ? void 0 : _a.eff) ? onMeEff(rec) : undefined);
 }
 const selfWay = (ways) => {
     const rank = ({ free: 0, res: 1, slot: 2, pact: 3, alt: 4 });
@@ -239,6 +236,8 @@ export function rollActs(rules, sheet, hero) {
             continue;
         if (((_p = rec.tgt) === null || _p === void 0 ? void 0 : _p.self) === false)
             continue;
+        if (rec.time === 'reaction' && rec.when && !([]).concat(rec.when).some((w) => ROLL_WHEN.includes(w)))
+            continue;
         seen.add(sp.id);
         const way = selfWay(castWays(sheet, rules, rec.id));
         const cmd = way ? { ...way.cmd, opts: { self: true } } : { t: 'cast', spell: rec.id, opts: { self: true } };
@@ -251,7 +250,7 @@ export function rollActs(rules, sheet, hero) {
             continue;
         const spell = a.src === 'spell' || (a.src === 'other' && a.spell) ? (_s = (_r = rules.spells) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, a.spell || a.id) : undefined;
         const r = spell ? undefined : (_u = (_t = rules.acts) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, a.id);
-        const eff = spell ? spell.eff : (_v = r === null || r === void 0 ? void 0 : r.a) === null || _v === void 0 ? void 0 : _v.eff;
+        const eff = spell ? ownEff(spell) : (_v = r === null || r === void 0 ? void 0 : r.a) === null || _v === void 0 ? void 0 : _v.eff;
         if (!helpsOwnRoll(eff))
             continue;
         const n = (spell === null || spell === void 0 ? void 0 : spell.n) || (((_w = r === null || r === void 0 ? void 0 : r.owner) === null || _w === void 0 ? void 0 : _w.kind) === 'item' ? (_z = (_y = (_x = rules.items) === null || _x === void 0 ? void 0 : _x.get) === null || _y === void 0 ? void 0 : _y.call(_x, r.owner.id)) === null || _z === void 0 ? void 0 : _z.n : (_0 = r === null || r === void 0 ? void 0 : r.a) === null || _0 === void 0 ? void 0 : _0.n) || a.id;

@@ -9,7 +9,7 @@ import { actRec, durSecs, durText } from './ctx.js';
 import { chargesOf } from './mods.js';
 import { walkHero, alwaysPrepared } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { breakConc, endAct, endOn, formOff, healBy, steady, tempBy } from './life.js';
+import { breakConc, endAct, endOn, formOff, healBy, idleEnd, steady, tempBy } from './life.js';
 import { surgeTurn } from './surge.js';
 import { GIFTS, giftName } from './gifts.js';
 import { openPicks } from './repick.js';
@@ -152,6 +152,8 @@ export function fightEnd(c) {
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end' || a.left === 'turn-end') endAct(c, a);
+  // бой кончился: минута, за которую встаёт погибший, проходит вместе с ним
+  for (const a of [...(c.st.act || [])]) if (c.rules.acts.get(a.id)?.a?.revive) endAct(c, a);
   foesAfterFight(c); // цели без отметок уходят вместе с боем
   summonsOnTurn(c, 'over');
   c.emit('turn', { phase: 'over' });
@@ -245,6 +247,7 @@ export function turnEnd(c, cmd = {}) {
   if (!st.turn.me) c.no('not-my-turn', 'Сейчас не ваш ход');
   rageTurnEnd(c, cmd);
   const round = st.turn.round;
+  idleEnd(c, st.turn.used?.held || []);
   st.turn = { ...st.turn, me: false, used: st.turn.used?.reaction ? { reaction: 1 } : {} };
   delete st.turn.surp; // первый ход прошёл: внезапность кончилась, реакция снова есть
   delete st.rays; // лучи, которые не бросили, сгорают вместе с ходом
@@ -252,6 +255,7 @@ export function turnEnd(c, cmd = {}) {
   delete st.blow;
   delete st.ride;
   delete st.emp;
+  delete st.slip;
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);

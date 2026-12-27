@@ -53,7 +53,7 @@ export function sampleId(name, kv) {
 /**
  * Сохранить копию тестового героя (или найти прежнюю) и вернуть её код.
  * @param {string} name @param {{kv: Storage, tab?: Storage, cloud?: any}} env
- * @returns {Promise<string | null>} null — такого тестового героя нет
+ * @returns {Promise<string | null>} null — такого тестового героя нет или на телефоне кончилось место
  */
 export async function makeSample(name, env) {
   const s = SAMPLES[name];
@@ -65,6 +65,7 @@ export async function makeSample(name, env) {
   if (have) return have;
   const { createHero } = await import('../store/session.js');
   const sess = createHero(await s.load(), env);
+  if (!sess) return null;
   await sess.flush().catch(() => {});
   sess.close();
   try {

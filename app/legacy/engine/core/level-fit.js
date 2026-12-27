@@ -158,10 +158,10 @@ export function levelState(c) {
         att: (((_a = c.h.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((it) => it.att).map((it) => it.uid),
     };
 }
-export function putAside(c, was, lvl, hp) {
+export function putAside(c, was, lvl, hp, entry) {
     var _a, _b, _c;
     const now = levelState(c);
-    const rec = { lvl };
+    const rec = { lvl, entry };
     if (was.hp - hp !== now.hp)
         rec.hp = [was.hp, now.hp];
     for (const k of PARTS)
@@ -176,8 +176,9 @@ export function putAside(c, was, lvl, hp) {
     if (off.length)
         rec.att = off;
     const rest = (((_c = c.h.prefs) === null || _c === void 0 ? void 0 : _c.back) || []).filter((x) => x.lvl > lvl);
-    keepBack(c, Object.keys(rec).length > 1 ? [rec, ...rest] : rest);
+    keepBack(c, [rec, ...rest]);
 }
+export const asideEntry = (hero, lvl) => { var _a, _b; return ((_b = (((_a = hero.prefs) === null || _a === void 0 ? void 0 : _a.back) || []).find((x) => x.lvl === lvl)) === null || _b === void 0 ? void 0 : _b.entry) || null; };
 export function giveBack(c, hp) {
     var _a, _b, _c, _d, _e;
     const all = (_a = c.h.prefs) === null || _a === void 0 ? void 0 : _a.back;

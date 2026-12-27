@@ -367,10 +367,15 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     if (!run)
         return { hero, events: [], out: {}, no: { code: 'later', n: `Команду «${cmd.t}» ядро ещё не умеет`, go: 'again' } };
     const c = new Ctx(hero, rules, env);
+    const had = new Set(c.st.act || []);
     try {
         run(c, cmd);
+        if (c.deed)
+            life.otherDeed(c, had, cmd.act);
         if (c.harm && !cmd.t.startsWith('sum'))
             life.endOn(c, 'harm');
+        if (c.dealt && !cmd.t.startsWith('sum'))
+            life.endOn(c, 'my-dmg', cmd.spell);
         if (c.acted) {
             const was = new Set((hero.state.act || []).map((a) => a.id));
             life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((a) => a.id).filter((id) => !was.has(id) || id === cmd.act)));

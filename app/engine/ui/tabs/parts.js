@@ -269,8 +269,7 @@ export function scrollNear(e) {
  * @returns {() => void} пересчитать заново (набор подписей сменился)
  */
 export function fitLabels(box, sel, name, room) {
-  const fit = () => {
-    if (!box.isConnected) { removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); return; }
+  return keepFit(box, sel, () => {
     box.style.removeProperty(name);
     let k = 1;
     for (const n of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll(sel))) {
@@ -279,6 +278,18 @@ export function fitLabels(box, sel, name, room) {
       if (n.scrollWidth > r) k = Math.min(k, r / n.scrollWidth);
     }
     if (k < 1) box.style.setProperty(name, String(Math.floor(k * 100) / 100));
+  });
+}
+
+/**
+ * Подгонка размера под место: сразу, с настоящим шрифтом, при повороте экрана — и пока набор стоит на экране.
+ * @param {HTMLElement} box набор @param {string} sel подписи внутри (по первой грузится шрифт) @param {() => void} make сама подгонка
+ * @returns {() => void} пересчитать заново
+ */
+export function keepFit(box, sel, make) {
+  const fit = () => {
+    if (!box.isConnected) { removeEventListener('resize', fit); document.fonts?.removeEventListener?.('loadingdone', fit); return; }
+    make();
   };
   requestAnimationFrame(fit);
   const done = () => { fit(); box.dataset.fit = '1'; };

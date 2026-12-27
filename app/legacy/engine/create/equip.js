@@ -127,9 +127,9 @@ const avgDice = (d) => {
     const m = /^(\d+)d(\d+)/.exec(d || '');
     return m ? (+m[1] * (+m[2] + 1)) / 2 : 0;
 };
-export function handsFor(items, rules, cls) {
-    var _a, _b, _c;
-    const profs = ((_a = cls === null || cls === void 0 ? void 0 : cls.prof) === null || _a === void 0 ? void 0 : _a.weapons) || [];
+export function handsFor(items, rules, cls, prof = cls === null || cls === void 0 ? void 0 : cls.prof) {
+    var _a, _b;
+    const profs = (prof === null || prof === void 0 ? void 0 : prof.weapons) || [];
     const shield = items.some((x) => x.eq === 'shield');
     const recOf = (it) => (it.id ? rules.items.get(it.id) : null);
     const can = (w) => profs.includes(w.weapon.cat) || profs.includes(w.id);
@@ -154,7 +154,7 @@ export function handsFor(items, rules, cls) {
     };
     take(main.it, two(main) ? 'both' : 'main');
     const light = (x) => (x.rec.weapon.props || []).includes('light') && x.rec.weapon.range === 'melee';
-    const castsNow = !!(cls === null || cls === void 0 ? void 0 : cls.cast) && ((_b = cls.cast.from) !== null && _b !== void 0 ? _b : 1) <= 1;
+    const castsNow = !!(cls === null || cls === void 0 ? void 0 : cls.cast) && ((_a = cls.cast.from) !== null && _a !== void 0 ? _a : 1) <= 1;
     if (!shield && !castsNow && !two(main) && light(main) && can(main.rec)) {
         const off = items.map((it) => ({ it, rec: recOf(it) }))
             .filter((x) => { var _a; return x.it.eq === undefined && ((_a = x.rec) === null || _a === void 0 ? void 0 : _a.cat) === 'weapon' && x.rec.weapon && light(x) && can(x.rec); })
@@ -163,7 +163,7 @@ export function handsFor(items, rules, cls) {
             take(off.it, 'off');
     }
     for (const x of items)
-        if (x.eq === undefined && (((_c = recOf(x)) === null || _c === void 0 ? void 0 : _c.cat) === 'weapon' || isUse(rules, x)))
+        if (x.eq === undefined && (((_b = recOf(x)) === null || _b === void 0 ? void 0 : _b.cat) === 'weapon' || isUse(rules, x)))
             x.rdy = true;
     return items;
 }

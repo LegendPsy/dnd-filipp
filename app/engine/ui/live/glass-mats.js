@@ -14,7 +14,7 @@
 import { PART_MATS } from './parts/mats.js';
 
 /** @typedef {{c: number, f: 'hex'|'shard'|'dash'|'pane'|'ember'|'puff', vx: number, vy: number, g: number}} Grain */
-/** @typedef {{gl: string, veil: number, grain: Grain, fast?: boolean}} Mat */
+/** calm: самые яркие места приглушены настолько, чтобы белые слова читались всегда (glass.js). @typedef {{gl: string, veil: number, grain: Grain, fast?: boolean, calm?: boolean}} Mat */
 
 /** @type {Mat} */
 export const MIST = {
@@ -59,7 +59,7 @@ export const MATS = {
       vec2 p=vec2(u.x*(.9+q*.5)-t*(1.1+q*.8),u.y*(9.+q*6.));s+=smoothstep(.72,.98,n(vec2(p.x*1.3,floor(p.y)*3.7+q*9.)))*smoothstep(.5,.1,abs(fract(p.y)-.5))*(1.-q*.22);}
       c=mix(vec3(.16,.11,.04),vec3(.34,.23,.08),u.y)+s*vec3(1.,.78,.36);
       return c;`,
-    fast: true, veil: .36, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
+    fast: true, veil: .36, calm: true, grain: { c: 7, f: 'dash', vx: 330, vy: -8, g: 0 },
   },
   // три двойника-силуэта сходятся и расходятся
   'mirror-image': {

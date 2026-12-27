@@ -12,6 +12,14 @@ export function onMeEff(sp) {
 export function otherRec(sp) {
     return sp ? { ...sp, eff: onMeEff(sp) } : undefined;
 }
+export function ownEff(sp) {
+    var _a;
+    return (sp === null || sp === void 0 ? void 0 : sp.eff) || (((_a = sp === null || sp === void 0 ? void 0 : sp.on) === null || _a === void 0 ? void 0 : _a.eff) && !sp.save ? onMeEff(sp) : undefined);
+}
+export function mineRec(sp, a) {
+    var _a, _b;
+    return sp && !sp.eff && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) === true && (ownEff(sp) || ((_b = sp.on) === null || _b === void 0 ? void 0 : _b.keep)) ? otherRec(sp) : sp;
+}
 export function onMeOk(sp) {
     var _a;
     if (!sp || ((_a = sp.on) === null || _a === void 0 ? void 0 : _a.skip))

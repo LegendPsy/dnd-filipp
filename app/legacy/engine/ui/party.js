@@ -28,6 +28,8 @@ const NO = ({
     code: 'Партии с таким кодом нет. Проверьте шесть знаков у того, кто собрал партию.',
     full: `В этой партии уже ${PARTY_MAX} героев, больше не помещается.`,
     hero: 'Герой ещё не сохранён на сервере. Подключитесь к интернету и откройте «Партию» ещё раз.',
+    wait: 'Слишком много попыток подряд. Подождите час и попробуйте ещё раз: игра идёт как обычно, герой сохраняется.',
+    room: 'На сервере сейчас мало места, и новые партии он не берёт. Скажите об этом тому, кто дал вам ссылку на приложение.',
     party: 'Вы уже не в этой партии. Войдите снова по коду.',
     money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
     stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
@@ -145,7 +147,7 @@ export function mountParty(app, ctx, link, lay) {
     let came = false;
     const sync = !link ? null : makePartySync({
         api: link.api, hero: link.hero, live: link.live, kv,
-        own: () => { var _a; return (link.readonly || !met ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
+        own: () => { var _a; return (link.readonly || !met || lay.waits() ? null : { card: card(), ver: (_a = link.ver) === null || _a === void 0 ? void 0 : _a.call(link) }); },
         seen: () => seen(),
         kept(p, t) { party = p; at = t; if (met)
             pics === null || pics === void 0 ? void 0 : pics.meet(p); },
