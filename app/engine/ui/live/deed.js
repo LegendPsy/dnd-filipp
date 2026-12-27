@@ -9,6 +9,9 @@ import { hpOf } from './body.js';
 import { SCENE, bleeds, counts, deedOf, giver, gone, landed, named, oneBlow, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
+import { PART_META } from './parts/rolls.js';
+import { KIN_ACTS } from './item-kin.js';
+import { put, stay } from './stay.js';
 
 /** Свой рисунок у дела есть. @param {any} cmd */
 const mine = (cmd) => !!PART_WAYS[cmd.spell || cmd.act];
@@ -23,7 +26,7 @@ export const addedTo = (item, spec) => { const c = item?.mute && item.patch?.add
 export const rider = (cmd, dice, rules) => {
   const s = cmd.t === 'cast' && rules.spells.get(cmd.spell);
   if (!s || s.conc || (PART_WAYS[cmd.spell] && (!dice || counts(cmd, rules)))) return null;
-  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x]);
+  const id = (cmd.opts?.with || []).find((/** @type {string} */ x) => PART_WAYS[x] && !(dice && PART_META[x])); // вещь, что бьёт бусинами в сами кубики, на плитке второй раз не играет
   return id ? { t: 'use', act: id, with: cmd.spell, opts: { type: s.dmg?.[0]?.t }, added: true } : null;
 };
 
@@ -57,18 +60,23 @@ export const deed = {
     return by ? { d: { ...d, pool: by }, flat } : null;
   },
   own: ({ a, b, cmds }, { d }) => spent(a, b, cmds, d.id),
-  pre: ({ app }) => oldParts(app, PARTS),
+  pre: ({ app, b, cmds }, { d }) => {
+    const cmd = [...cmds].reverse().find((c) => c.t === 'use' && !c.off), host = cmd && gone(b, cmd) && KIN_ACTS.has(cmd.act) ? seen(app, '.sheet-pane') : null;
+    return { parts: oldParts(app, PARTS), left: host && stay(host, tileFor(host, cmd.act)) };
+  },
   post: ({ app, rules, cmds }, { d }, was) => {
-    const h = holdParts(app, was, PARTS);
-    return { drop: h.drop, go: () => {
+    const pane = was.left && seen(app, '.sheet-pane');
+    // последнюю вещь израсходовали: её плитка доигрывает сцену и уходит вместе с ней
+    const back = pane && !tileFor(pane, d.id) ? put(pane, was.left) : null, h = holdParts(app, was.parts, PARTS), off = () => { h.drop(); back?.drop(); };
+    return { drop: off, go: () => {
       // «Мимо»: урона не бросали, и на плитке ничего не случилось
-      if (cmds.some((c) => strikes(c, rules) || (oneBlow(c, rules) && cmds.some((x) => x.t === 'attack'))) && !cmds.some(landed)) { h.drop(); return; }
-      const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = host && tileFor(host, id);
+      if (cmds.some((c) => strikes(c, rules) || (oneBlow(c, rules) && cmds.some((x) => x.t === 'attack'))) && !cmds.some(landed)) { off(); return; }
+      const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = back?.n || (host && tileFor(host, id));
       // призванный уже на листе (дрейк: приложение само открыло «Призванных»): сцена играет в его портрете;
       // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит
       const tile = own || (host && PART_WAYS[d.id] ? seen(app, '.sm2-pic') || nowRow(app) : null);
-      if (!host || !tile || (own && !pressed(app, [id]))) { h.drop(); return; }
-      const S = stage(app, { end: h.drop }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
+      if (!host || !tile || (own && !pressed(app, [id]))) { off(); return; }
+      const S = stage(app, { end: off }), now = h.list.find((x) => x.n.matches('.ft-now')), turn = now?.turn;
       // строка «Действует» меняется в тот же миг, что и плитка
       if (now && turn) now.turn = () => { if (!now.on) { turn(); press(S, now.n, .5); warm(S, now.n); } };
       SCENE[/** @type {'act' | 'wait' | 'pay'} */ (d.kind)]({ S, g: S.g, host, tile, h, d, rules });

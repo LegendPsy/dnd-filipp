@@ -34,7 +34,9 @@
 //    и на других не смотрит.
 //  элегантный манёвр (после проверки) — сверху упал золочёный шнур; плитка пролетает на нём над всем листом, проворачивается в дальней
 //    точке и сходит точно на своё место, соседи пригибаются.
-// ФАНТОМ (у него уже нарисованы шёпот мёртвых и призрачная походка: здесь им только материал)
+// ФАНТОМ (шёпот мёртвых нарисован раньше, здесь ему только материал)
+//  призрачная походка — плитка выцвела, потеряла вес и всплыла, на её месте остался холодный контур; плывёт широкой дугой сквозь чужие
+//    плитки, низ у неё тает туманом. Сквозь кого прошла, тот бледнеет и вздрагивает. Вернулась в контур, цвет налился, стала тяжёлой.
 //  забрать душу — безделушка на плитке открылась и вдохнула: из соседней вытянуло душу, та обмякла; крышка захлопнулась, внутри бьётся свет.
 //  вопрос духу — безделушка раскрылась, над ней встал дух; плитка тянется к нему, он шепчет, слова туманом опускаются в неё; безделушка
 //    треснула, дух свободен и уходит вверх.
@@ -55,6 +57,7 @@ import { card, carry, other } from '../ways.js';
 import { sword } from './cantrips-draw.js';
 import { often, timed, times } from './circle1-draw.js';
 import { at, poly, TAU } from './bard-draw.js';
+import { glide } from './sorcerer-craft.js';
 import { crossbow, fabric, gemstone, HAND, hand, knight, lens, locket, mask, mindblade, PSI, rope, runes, SOULS, tape, wisp } from './rogue-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -511,6 +514,33 @@ export const tornMind = timed((w) => {
   } };
 });
 
+/** Плывёт сама плитка, а не снимок: снимок не гаснет снизу туманом. @type {Way} */
+export const ghostWalk = timed((w) => {
+  const { S, F, lo, hi: g, me, view: v, k } = w, FADE = [0, 520], GO = [420, 2720], FULL = [2680, 3080], END = 3300;
+  // дорога: петля через три чужие плитки, туда и обратно без углов
+  const ring = some(w, 3).filter((p) => p.el !== me.el), cx = ring.reduce((n, p) => n + p.x, me.x) / (ring.length + 1), cy = ring.reduce((n, p) => n + p.y, me.y) / (ring.length + 1), way = ring.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx)), a0 = Math.atan2(me.y - cy, me.x - cx), turn = (/** @type {Tile} */ p) => { const d = Math.atan2(p.y - cy, p.x - cx) - a0; return ((d % TAU) + TAU) % TAU; };
+  const inside = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {[number, number]} */ ([clamp(x, v.l + me.w * .3, v.l + v.w - me.w * .3), clamp(y, v.t + me.h * .5, v.t + v.h - me.h * .4)]), road = glide([[me.x, me.y], ...way.sort((a, b) => turn(a) - turn(b)).map((p) => inside(p.x, p.y)), [me.x, me.y]]);
+  const go = (/** @type {number} */ t) => { const q = over(t, GO); return q * .45 + both(q) * .55; }, spot = (/** @type {number} */ t) => road(go(t)), ghostly = (/** @type {number} */ t) => both(over(t, FADE)) * (1 - both(over(t, FULL)));
+  // когда призрак проходит сквозь каждую
+  const met = w.list.filter((p) => p.el !== me.el).map((p) => { let T = 0, best = 9e9; for (let t = GO[0]; t < GO[1]; t += 30) { const [x, y] = spot(t), d = Math.hypot(x - p.x, (y - p.y) * 1.6); if (d < best) { best = d; T = t; } } return { p, T, d: best }; }).filter((x) => x.d < me.w * .62);
+  return { ms: END, begin() {
+    ride(w, me.el, 0, END - 10, (t) => { const z = ghostly(t), [x, y] = spot(t), [x1] = spot(Math.min(GO[1], t + 40)), h = Math.sin(part(t, FULL[1] - 60, END - 10) * Math.PI), rise = 7 * z + Math.sin(t / 300) * 3 * z, hem = `linear-gradient(to bottom, #000 ${(100 - 62 * z).toFixed(0)}%, rgba(0, 0, 0, ${(1 - .94 * z).toFixed(2)}) 100%)`; return { transform: `translate(${(x - me.x).toFixed(1)}px, ${(y - me.y - rise + 3 * h).toFixed(1)}px) rotate(${(clamp((x1 - x) * .5, -7, 7) * z).toFixed(2)}deg) scale(${(1 + .05 * z).toFixed(3)}, ${(1 + .05 * z - .07 * h).toFixed(3)})`, opacity: (1 - .34 * z).toFixed(3), filter: `saturate(${(1 - .85 * z).toFixed(2)}) brightness(${(1 + .75 * z + .2 * h).toFixed(2)})`, maskImage: hem, webkitMaskImage: hem, zIndex: 6 }; }, 110);
+    for (const { p, T } of met) S.move(p.el, [{ transform: 'none', filter: 'none' }, { transform: 'scale(.975)', filter: 'brightness(1.12) saturate(.35)', offset: .28 }, { transform: 'translate(-2px, 0) rotate(-1deg) scale(.985)', filter: 'brightness(1.35) saturate(.1)', offset: .46 }, { transform: 'translate(2px, 0) rotate(.9deg) scale(.99)', filter: 'brightness(1.25) saturate(.3)', offset: .58 }, { transform: 'translate(-1px, 0)', filter: 'brightness(1.1) saturate(.65)', offset: .72 }, { transform: 'none', filter: 'none' }], { delay: Math.max(0, T - 330), duration: 860, easing: 'ease-in-out' });
+  }, step(t) {
+    const z = ghostly(t), [x, y] = spot(t), [x0, y0] = spot(Math.max(GO[0], t - 50)), away = Math.hypot(x - me.x, y - me.y);
+    // пустое место ждёт: холодный контур
+    const empty = clamp(away / 40) * z; if (empty > .02) { lo.globalAlpha = empty; lo.setLineDash([7, 8]); lo.lineDashOffset = -t / 60; lo.beginPath(); lo.roundRect(me.l + 1, me.t + 1, me.w - 2, me.h - 2, 9); lo.strokeStyle = 'rgba(178, 232, 236, .75)'; lo.lineWidth = 1.6; lo.stroke(); lo.setLineDash([]); lo.globalAlpha = 1; }
+    if (z <= .02) return;
+    // низ тает: туман стелется следом
+    for (let i = times(.9 * Math.sqrt(w.f)); i--;) F.puff('fog', x + rnd(-.46, .46) * me.w, y + me.h * rnd(.2, .5), (x0 - x) * 4 + rnd(-12, 12), (y0 - y) * 4 + rnd(2, 22), 5 * k, rnd(20, 34) * k, rnd(.7, 1.3), { a: .2 * z });
+    if (often(.5)) F.dot('s', x + rnd(-.5, .5) * me.w, y + rnd(-.3, .5) * me.h, (x0 - x) * 3 + rnd(-10, 10), rnd(-26, 4), { ramp: SOULS_RAMP, r: rnd(.6, 1.5), len: .003, fall: -8, life: rnd(.6, 1.1) });
+    F.light(lo, x, y, me.w * .72, .26 * z, '176, 236, 240');
+    for (const { p, T } of met) { // внутри чужой плитки видно, что сквозь неё кто-то идёт
+      const q = Math.sin(part(t, T - 330, T + 420) * Math.PI); if (q <= 0) continue; g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); F.light(g, x, y, me.w * .6, .34 * q, '200, 246, 248'); g.restore(); g.beginPath(); g.roundRect(p.l + .8, p.t + .8, p.w - 1.6, p.h - 1.6, 8); g.strokeStyle = `rgba(206, 246, 248, ${(.8 * q).toFixed(3)})`; g.lineWidth = 1.7; g.stroke(); }
+  } };
+});
+const SOULS_RAMP = /** @type {import('../kit.js').Ramp} */ ([[.35, '#ffffff'], [.7, '#bfeef0'], [1, '#6fb2bd']]);
+
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'cunning-disengage': [cloakLeft, 1210], 'cunning-hide': [tiptoe, 1390], 'steady-aim': [heldBreath, 1250], 'fast-hands': [lightFingers, 1140],
@@ -519,6 +549,6 @@ export const WAYS = {
   'master-of-tactics': [knightMove, 1500], 'insightful-manipulator': [takeMeasure, 1260], misdirection: [revolvingDoor, 1330],
   skirmisher: [tumble, 1530], 'ambush-master': [snare, 1440], 'sudden-strike': [ricochet, 1180],
   panache: [gauntlet, 1390], 'elegant-maneuver': [chandelierSwing, 1450],
-  'soul-trinket': [soulCatch, 1320], 'soul-trinket-question': [lastWords, 1440],
+  'ghost-walk': [ghostWalk, 3340], 'soul-trinket': [soulCatch, 1320], 'soul-trinket-question': [lastWords, 1440],
   'psychic-whispers': [headVoice, 1340], 'psionic-recover': [pieceTogether, 1380], 'psychic-teleportation': [throughBlade, 1360], 'psychic-veil': [facetVeil, 1410], 'rend-mind': [tornMind, 1380],
 };

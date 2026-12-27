@@ -18,7 +18,7 @@ const rogue = (sub, state) => () => rogueHero(17, sub, state);
 const use = (id, sub) => [id, ['tile.deed', rogue(sub), 'fight', [], [{ t: 'use', act: id }]]];
 const TILES = [
   use('cunning-disengage', 'thief'), use('cunning-hide', 'thief'), use('steady-aim', 'thief'), use('fast-hands', 'thief'), use('versatile-trickster', 'arcane-trickster'),
-  use('eye-for-detail', 'inquisitive'), use('unerring-eye', 'inquisitive'), use('master-of-tactics', 'mastermind'), use('psychic-veil', 'soulknife'),
+  use('eye-for-detail', 'inquisitive'), use('unerring-eye', 'inquisitive'), use('master-of-tactics', 'mastermind'), use('psychic-veil', 'soulknife'), use('ghost-walk', 'phantom'),
 ];
 const USE = '^Использовать';
 /** Нажать в правой шторке: умение, архетип, кнопки окна. @type {[string, string, string[], any?][]} */

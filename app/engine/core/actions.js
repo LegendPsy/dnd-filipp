@@ -205,8 +205,10 @@ function pay(c, list, o) {
       // предел может быть формулой («Бальзам Летнего двора»: не больше половины уровня друида; Увядание и цветение: от круга)
       const max = p.max === undefined ? undefined : c.num(p.max, o.owner, { slot: o.slot ?? 0 });
       n = o.opts.n ?? (typeof p.max === 'string' && max === (p.min ?? 1) ? max : undefined);
-      if (!Number.isInteger(n)) c.no('need', p.gain ? 'Какого круга заклинание?' : 'Сколько потратить?', { need: { field: 'n', n: p.gain ? 'Круг заклинания' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
-      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${p.gain ? 'Круг' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
+      // посох магов глотает заклинание, арбалет берёт болты в магазин: круг спрашиваем только у первого
+      const cir = p.gain && p.max === 9;
+      if (!Number.isInteger(n)) c.no('need', cir ? 'Какого круга заклинание?' : p.gain ? 'Сколько положить?' : 'Сколько потратить?', { need: { field: 'n', n: cir ? 'Круг заклинания' : p.gain ? 'Сколько положить' : 'Сколько потратить', from: range(p.min ?? 1, max ?? 20).filter((v) => !p.step || (v % p.step === 0 && v <= 12 * p.step)) } });
+      if ((p.min !== undefined && n < p.min) || (max !== undefined && n > max)) c.no('bad', `${cir ? 'Круг' : p.gain ? 'Можно положить' : 'Можно потратить'} от ${p.min ?? 1} до ${max}`);
       // по 5 за каждую болезнь или яд («Наложение рук»)
       if (p.step && n % p.step) c.no('bad', `Тратится по ${p.step}: ${p.step}, ${2 * p.step}, ${3 * p.step} и так далее`);
       paid.n = n;

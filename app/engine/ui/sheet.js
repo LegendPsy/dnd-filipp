@@ -49,6 +49,7 @@ import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
+import { learnKin } from './live/item-kin.js';
 import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
@@ -763,6 +764,7 @@ export function mountSheet(root, opts) {
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
+  learnKin(rules); // у вещей рисунок один на род дела: какой вещи какой, видно из правил
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
@@ -779,7 +781,7 @@ export function mountSheet(root, opts) {
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
       // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
       const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */

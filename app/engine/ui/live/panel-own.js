@@ -45,7 +45,7 @@ const tilePath = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Spot} */
 const edge = (p, q) => { let d = (((q % 1) + 1) % 1) * 2 * (p.w + p.h); if (d < p.w) return [p.l + d, p.t]; d -= p.w; if (d < p.h) return [p.l + p.w, p.t + d]; d -= p.h; if (d < p.w) return [p.l + p.w - d, p.t + p.h]; return [p.l, p.t + p.h - (d - p.w)]; };
 
 /** Сцена заклинания (holds/) без колец внимания: держать нечего. @param {At} a @param {import('./holds/world.js').Scene} make @param {number} ms */
-const scene = ({ S, host, tile, c, opts }, make, ms) => {
+export const scene = ({ S, host, tile, c, opts }, make, ms) => {
   const own = host.matches('.sheet-pane'), body = tile.closest('.mg2-body, .side-body'), cards = own ? tiles(S.app) : /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
   const w = world(S, { view: own ? field(S, tile) : S.at(host), page: body && S.at(body), els: cards, from: tile, me: tile, c });
   w.opts = opts;
@@ -237,11 +237,6 @@ export const OWN = {
       if (!shut && t >= 380) { shut = true; press(S, tile, .4); S.light(p.x, p.t - 17, 50, .8); for (let i = 0; i < 14; i++) S.crumb(p.x, p.t - 17, rnd(-120, 120), rnd(-60, 90), { r: rnd(.4, 1.1), life: rnd(.25, .5), fall: 300 }); }
       return t < 780;
     };
-  } },
-  'ghost-walk': { still: true, go(a) {
-    const { S, tile, p } = a, o = near(a, 130)[0]?.q || { x: p.x, y: p.y - p.h }, x = o.x - p.x, y = o.y - p.y;
-    S.move(tile, [{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'none', opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .2 }, { transform: `translate(${x * .85}px, ${y * .85}px)`, opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .55 }, { transform: 'none', opacity: .5, filter: 'blur(.6px) brightness(1.4)', offset: .88 }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 940, easing: 'ease-in-out' });
-    return (t) => { if (t < 800 && Math.random() < .5) { const q = S.at(tile); S.crumb(rnd(q.l, q.l + q.w), q.t + q.h, rnd(-10, 10), rnd(10, 50), { ramp: RAMP.ice, fall: 10, r: rnd(.4, 1), life: .45 }); } return t < 940; };
   } },
   'boots-of-speed-b1': { still: true, go({ S, tile, p }) {
     const w = Math.max(24, p.w * .14), at = [130, 300];

@@ -8,6 +8,9 @@ import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
 import { PART_GUARDS, PART_ROWS, PART_WAYS } from '../../engine/ui/live/parts/index.js';
 import { DODGE } from '../../engine/ui/live/parts/rogue-hurt.js';
+import { learnKin } from '../../engine/ui/live/item-kin.js';
+import { rules2014 } from '../../rules/2014/index.js';
+import { makeRules } from '../../engine/format/check.js';
 import { PART_DEED, PART_GIFTS, PART_GROW, PART_LESS, PART_META, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
@@ -16,6 +19,9 @@ const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
 const scenes = existsSync(HOLDS) ? (await import(HOLDS.href)).SCENES || [] : [];
 
 /** @typedef {'own'|'common'|'none'} Now свой рисунок, общий на всех, ничего */
+
+// у вещей рисунок один на род дела: какой вещи какой, видно из правил
+learnKin(makeRules(rules2014()));
 
 /** Имена всех эффектов листа. */
 export const LIVE = new Set(EFFECTS.map((e) => e.id));
