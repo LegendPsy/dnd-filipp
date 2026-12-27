@@ -6,7 +6,7 @@
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
 import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
-import { hpMaxOf, propsOf, summonsAsleep, summonsDead, summonsGone } from './summons.js';
+import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
@@ -33,6 +33,7 @@ export function breakConc(c, why) {
   const gone = (st.act || []).filter((/** @type {any} */ a) => a.conc);
   st.act = (st.act || []).filter((/** @type {any} */ a) => !a.conc);
   st.conc = null;
+  delete st.concDue;
   c.emit('conc.break', { id: conc.id });
   for (const a of gone) c.emit('act.off', { id: a.id });
   formGone(c, [conc.id, ...gone.map((/** @type {any} */ a) => a.id)]);
@@ -91,15 +92,33 @@ export function concCheck(c, dmg, cmd) {
   // «урон не прерывает концентрацию на таком заклинании» (Фокусированный вызов, Хватающие щупальца)
   const sp = c.rules.spells.get(st.conc.id);
   if (sp && c.sheet().changes.get('conc.keep', { spell: true, spellId: sp.id, school: sp.school }, c.sheet().hpOk).length) return;
-  concRoll(c, Math.max(10, Math.floor(dmg / 2)), cmd);
+  const dc = Math.max(10, Math.floor(dmg / 2));
+  // урон уже нанесён, а кубик ещё не брошен: спасбросок ждёт своей командой (conc.check {due}). Так закрытое окно броска
+  // или перезапуск приложения не уносит урон вместе с собой и не прощает спасбросок
+  if (cmd?.later) {
+    st.concDue = [...(st.concDue || []), dc];
+    c.out.concDue = dc;
+    c.dirty();
+    return;
+  }
+  concRoll(c, dc, cmd);
 }
 
 /**
  * conc.check {dc?}: мастер просит спасбросок концентрации без урона (PHB: «волна захлёстывает корабль» — Сл 10).
+ * due — бросить тот, что ждёт после урона (state.concDue): за каждый урон свой, сначала самый давний.
  * @param {Ctx} c @param {any} cmd
  */
 export function concAsk(c, cmd) {
   if (!c.st.conc) c.no('none', 'Концентрации сейчас нет: бросать нечего');
+  if (cmd.due) {
+    const [first, ...rest] = c.st.concDue || [];
+    if (first === undefined) c.no('none', 'Спасбросок концентрации уже брошен');
+    if (rest.length) c.st.concDue = rest;
+    else delete c.st.concDue;
+    concRoll(c, first, cmd);
+    return;
+  }
   const dc = cmd.dc ?? 10;
   if (!(Number.isInteger(dc) && dc >= 1)) c.no('bad', 'Сложность — целое число от 1');
   concRoll(c, dc, cmd);
@@ -178,7 +197,10 @@ export function concAfterRoll(c, e) {
 export function concTidy(c) {
   const st = c.st;
   dodgeTidy(c);
-  if (!st.conc) return;
+  if (!st.conc) {
+    delete st.concDue; // держать больше нечего: и спасбросок за прошлый урон не нужен
+    return;
+  }
   const sh = c.sheet();
   if (!sh.no?.conc) return;
   const spellId = st.conc.id === 'ready' ? (st.act || []).find((/** @type {any} */ a) => a.id === 'ready')?.opts?.spell : st.conc.id;
@@ -1141,6 +1163,9 @@ export function endAct(c, a) {
   formGone(c, [a.id]);
   foesEffGone(c, [a]);
   copyOut(c, a.id);
+  // минута прошла: погибший встаёт (Оживить защитника, Вернуть спутника)
+  const back = a.src === 'act' && c.rules.acts.get(a.id)?.a?.revive;
+  if (back) revived(c, back);
   // хиты, которыми поделились с призванным, возвращаются (Создание гомункула)
   const share = c.rules.acts.get(a.id)?.a?.share;
   for (const s of share ? st.sum || [] : []) {

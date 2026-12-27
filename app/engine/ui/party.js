@@ -79,7 +79,7 @@ const hhmm = (at) => new Date(at).toLocaleTimeString('ru-RU', { hour: '2-digit',
  *   post — очередь действий, которая лежит с героем на телефоне; без неё (стенд, урок) очередь живёт в памяти;
  *   live — звонки сервера «есть новое»; ver — версия героя (у игрока может быть два устройства); ready — герой сверен с сервером;
  *   invite — код из ссылки-приглашения: спросить, войти ли; flush — сохранить героя на сервере сейчас
- * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист
+ * @param {{journal: () => import('../store/post.js').Journal, busy: () => boolean, touched: () => boolean, waits: () => boolean, adopt: (j: import('../store/post.js').Journal, cmds: any[]) => void}} lay  сам лист; waits — кубик ещё не лёг: что вышло, друзьям рано
  */
 export function mountParty(app, ctx, link, lay) {
   const layer = el('div', 'party-layer');
@@ -188,7 +188,7 @@ export function mountParty(app, ctx, link, lay) {
   /** Когда спросить новое и когда отдать свою карточку. */
   const sync = !link ? null : makePartySync({
     api: link.api, hero: link.hero, live: link.live, kv,
-    own: () => (link.readonly || !met ? null : { card: card(), ver: link.ver?.() }),
+    own: () => (link.readonly || !met || lay.waits() ? null : { card: card(), ver: link.ver?.() }),
     seen: () => seen(),
     kept(p, t) { party = p; at = t; if (met) pics?.meet(p); },
     show(r) {

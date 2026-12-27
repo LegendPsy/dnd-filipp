@@ -152,6 +152,8 @@ export function fightEnd(c) {
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end' || a.left === 'turn-end') endAct(c, a);
+  // бой кончился: минута, за которую встаёт погибший, проходит вместе с ним
+  for (const a of [...(c.st.act || [])]) if (c.rules.acts.get(a.id)?.a?.revive) endAct(c, a);
   foesAfterFight(c); // цели без отметок уходят вместе с боем
   summonsOnTurn(c, 'over');
   c.emit('turn', { phase: 'over' });

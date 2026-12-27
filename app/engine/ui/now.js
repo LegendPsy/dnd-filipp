@@ -18,7 +18,7 @@ import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
-import { actName, concRings, giftShort, leftWords, logOf, onMeTagShort, zoneRow } from './tabs/fight.js';
+import { actName, concRings, concWords, giftShort, leftWords, onMeTagShort, zoneRow } from './tabs/fight.js';
 import { EXH_STEPS } from './tabs/character.js';
 import { actRef, descLink } from './desc.js';
 import { effWords } from './side.js';
@@ -111,14 +111,18 @@ function actItem(ctx, a) {
     }],
   };
   // мастер просит спасбросок концентрации без урона (волна, землетрясение): Сл 10
-  if (a.conc && st.conc?.id === a.id) it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
+  if (a.conc && st.conc?.id === a.id) {
+    // урон уже записан, а спасбросок за него не брошен
+    if (st.concDue?.length) it.acts.push({ n: 'Бросить спасбросок за урон', run: (tell) => concCheck(ctx, tell, true) });
+    it.acts.push({ n: 'Мастер просит спасбросок', run: (tell) => concCheck(ctx, tell) });
+  }
   // своя область с уроном (Лунный луч, Духовные стражи): существо вошло в неё или начало там ход
   if (a.src === 'spell' && sp?.zone) it.zone = sp;
   return it;
 }
 
-/** Спасбросок концентрации по слову мастера. @param {any} ctx @param {(t: string) => void} tell */
-function concCheck(ctx, tell) {
+/** Спасбросок концентрации по слову мастера; due — тот, что ждёт за записанный урон. @param {any} ctx @param {(t: string) => void} tell @param {boolean} [due] */
+function concCheck(ctx, tell, due) {
   /** @type {any} */
   let first;
   // итог — по броску в журнале: в лотке к нему могли применить вдохновение, Везунчик, «считать успехом»
@@ -126,11 +130,9 @@ function concCheck(ctx, tell) {
     if (r.cancelled) { tell(''); return; }
     if (r.no) { tell(r.no.n); return; }
     if (r.out?.conc) first = r;
-    const c = first.out.conc;
-    const e = logOf(ctx, c.roll);
-    tell(`Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`);
+    tell(concWords(ctx, first.out.conc));
   };
-  done(ctx.play({ t: 'conc.check' }, done));
+  done(ctx.play({ t: 'conc.check', ...(due ? { due } : {}) }, done));
 }
 
 /** Состояние на герое. @param {any} ctx @param {any} c @returns {NowItem} */

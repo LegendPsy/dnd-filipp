@@ -1241,9 +1241,11 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
+  // спасброски концентрации, которые ждут броска: сложность за каждый урон (life.concCheck)
+  if (s.concDue !== undefined && !(s.conc && Array.isArray(s.concDue) && s.concDue.length && s.concDue.every((/** @type {any} */ x) => isInt(x) && x >= 1))) r.add('state.concDue', 'ждал список сложностей, пока держится концентрация');
   // на ком умения уже были и до отдыха больше не действуют (Act.sameFoe): {id умения: [имена целей]}
   if (s.met !== undefined && (!isObj(s.met) || Object.values(s.met).some((v) => !Array.isArray(v) || !v.length || v.some((x) => typeof x !== 'string' || !x)))) r.add('state.met', 'ждал {умение: [имена целей]}');
   // заранее брошенные кости умений (Знамение): {id умения: [числа к20]}
@@ -1529,6 +1531,12 @@ function state(r, hero, rules, w) {
     if (!acts.has(x.via) && !rules.spells.has(x.via) && !['item', 'spell'].includes(rules.acts?.get(x.via)?.owner?.kind)) r.add(p + '.via', `«${x.via}» — у героя нет такого умения или заклинания`);
     if (x.left !== undefined && !/^\d+ (round|min|h)$/.test(String(x.left))) r.add(p + '.left', 'срок: «3 round», «10 min», «1 h»');
     hpOk(p + '.hp', x.hp);
+  }
+  // погибшие, которых умение ещё может вернуть (Оживить защитника): чем призван → каким он был, left — сколько ещё можно
+  for (const [via, f] of Object.entries(s.fallen || {})) {
+    const p = `state.fallen.${via}`;
+    if (!isObj(f) || !rules.creatures.has(f.id) || f.via !== via) r.add(p, 'ждал погибшего призванного: {id, via, left}');
+    else if (!/^\d+ (round|min|h)$/.test(String(f.left))) r.add(p + '.left', 'срок: «1 h»');
   }
   // бросок призыва ждёт выбора существа (Призыв низших демонов): via → {d выпало, cr, n, slot?, cls?}
   for (const [via, g] of Object.entries(s.sumRoll || {})) {

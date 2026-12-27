@@ -125,6 +125,8 @@ export function mountFight(pane, ctx) {
   // углу своего поля), внизу умения класса и расы. Всё, что умеет герой, по смыслу — в правой шторке.
   const main = el('div', 'ft-main');
   main.append(topRow(ctx));
+  const due = concDueRow(ctx);
+  if (due) main.append(due);
   const down = downRow(ctx);
   if (down) { main.append(down); if (!ctx.sheet.flags?.zeroAwake) box.classList.add('is-down'); }
   // «Любимого» на «Бое» нет (Алексей 2026-12-20: звёздочку и строку убрать целиком, место отдано полю)
@@ -175,17 +177,44 @@ export function turnKey(ctx) {
 function downRow(ctx) {
   if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
-  const b = btn('ft-down', () => hpSheet(ctx, 'death'));
-  const tx = el('span', 'ft-down-tx');
   const [t, sub] = d.dead
     ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
     : d.stable
       ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
       : ctx.sheet.flags?.zeroAwake ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
       : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+  return strip(t, sub, deathPips(d), () => hpSheet(ctx, 'death'));
+}
+
+/** Полоса «бросьте сейчас»: что ждёт кубика и знак справа. @param {string} t @param {string} sub @param {Element} sign @param {() => void} go */
+function strip(t, sub, sign, go) {
+  const b = btn('ft-down', go);
+  const tx = el('span', 'ft-down-tx');
   tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
-  b.append(tx, deathPips(d));
+  b.append(tx, sign);
   return b;
+}
+
+/**
+ * Урон записан, а спасбросок концентрации за него ещё не брошен (закрыли окно броска, перезапустили приложение):
+ * полоса стоит, пока не бросят. За каждый урон свой спасбросок, сначала самый давний.
+ * @param {any} ctx @param {(r: any) => void} [then] итог броска; без него лист просто перерисуется @returns {HTMLElement | null}
+ */
+function concDueRow(ctx, then) {
+  const due = ctx.hero.state?.concDue || [];
+  if (!due.length || !ctx.hero.state?.conc) return null;
+  const sub = `Сл ${due[0]}${due.length > 1 ? `, потом ещё ${due.length - 1}` : ''}. Нажмите, чтобы бросить`;
+  const go = () => {
+    const done = (/** @type {any} */ r) => { ctx.redraw(); then?.(r); };
+    done(ctx.play({ t: 'conc.check', due: true }, done));
+  };
+  return strip('Бросьте спасбросок концентрации', sub, concRings(), go);
+}
+
+/** Чем кончился спасбросок концентрации: по броску в журнале, после Везунчика или «считать успехом» он уже другой. @param {any} ctx @param {any} c out.conc ядра */
+export function concWords(ctx, c) {
+  const e = logOf(ctx, c.roll);
+  return `Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${e?.total ?? ''}, нужно ${c.dc}).`;
 }
 
 /** Подписи полей. @type {Record<string, string>} */
@@ -983,6 +1012,7 @@ function stepName(ctx, cmd) {
     case 'turn.start': return ctx.hero.state?.turn?.round === 1 ? 'начало боя' : 'начало хода';
     case 'fight.end': return 'конец боя';
     case 'roll.death': return 'спасбросок от смерти';
+    case 'conc.check': return 'спасбросок концентрации';
     case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
     case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
     case 'summon.attack': return `${cmd.mode === 'dmg' || cmd.mode === 'crit' ? 'урон' : 'атака'}: ${sumName(ctx, cmd.uid)}`;
@@ -1563,6 +1593,8 @@ export function hpSheet(ctx, mode, st = {}) {
       const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
       if (hp.cur <= 0) modes.unshift(['death', 'При смерти']);
       box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+      const due = concDueRow(ctx, (r) => hpSheet(ctx, mode, { ...st, note: [st.note, r.out?.conc && concWords(ctx, r.out.conc)].filter(Boolean).join(' ') }));
+      if (due) box.append(due);
       if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
       // «что можно сейчас» — только то, что можно сделать (Алексей 2026-12-13: «если что-то можешь сделать»)
       if (st.after) {
@@ -1771,12 +1803,15 @@ function hurtPart(ctx, box, done) {
   const send = (extra = {}) => {
     const n = Number(inp.value);
     if (!Number.isInteger(n) || n <= 0) { out.textContent = 'Впишите, сколько урона назвал мастер.'; inp.focus(); return; }
-    const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
-    // спасбросок концентрации лежит в лотке: к нему применили что-то до броска или после (вдохновение, Везунчик) — итог
-    // в окне тот же, что в лотке; «Отменить бросок» вернул героя до урона — окно снова ждёт урон
+    const cmd = { t: 'hp.damage', n, later: true, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
+    // урон и спасбросок концентрации — два дела. Урон записан сразу: мастер его назвал, кубик тут ни при чём.
+    // Спасбросок летит следом своей командой: закрыли его крестиком — урон остался, а спасбросок ждёт полосой «бросьте»
     /** @type {any} */
     let first;
+    /** Чем кончился спасбросок концентрации (out.conc). @type {any} */
+    let conc;
     let closed = false;
+    const dice = (/** @type {any} */ x) => (x.events || []).some((/** @type {any} */ e) => e.t === 'roll' && e.dice?.length);
     const r = ctx.play(cmd, (r2) => {
       if (r2.cancelled) { if (!closed) hpSheet(ctx, 'hurt'); else ctx.redraw(); return; }
       if (r2.no) return;
@@ -1784,6 +1819,7 @@ function hurtPart(ctx, box, done) {
       if (r2.out?.taken !== undefined) first = r2;
       ctx.redraw();
       if (!closed) shown(first);
+      askConc(r2);
     });
     if (r.no) {
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c2) => send({ ...extra, ...(c2.opts ? { opts: c2.opts } : {}), ...(r.no.need.field in c2 ? { [r.no.need.field]: c2[r.no.need.field] } : {}) })); return; }
@@ -1793,6 +1829,21 @@ function hurtPart(ctx, box, done) {
     first = r;
     ctx.redraw();
     shown(r);
+    askConc(r);
+    /** Спасбросок концентрации за этот урон: сразу, а если урон уменьшали кубиком — кнопкой под его числом. @param {any} r */
+    function askConc(r) {
+      if (r.out?.concDue === undefined) return;
+      const go = () => concDone(ctx.play({ t: 'conc.check', due: true }, concDone));
+      if (dice(r) && ctx.useOn()) ctx.trayAsk([{ n: `Спасбросок концентрации, Сл ${r.out.concDue}`, main: true, go }]);
+      else go();
+    }
+    /** @param {any} r */
+    function concDone(r) {
+      if (r.out?.conc) conc = r.out.conc;
+      if (r.no) conc = undefined;
+      ctx.redraw();
+      if (!closed || r.cancelled) { closed = false; shown(first); }
+    }
     /** @param {any} r */
     function shown(r) {
       const sh = ctx.sheet;
@@ -1813,15 +1864,14 @@ function hurtPart(ctx, box, done) {
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
       const plain = parts.length === 1;
-      // удержана ли — по самому броску в журнале: после Везунчика или «считать успехом» он уже другой
-      const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
-      if (r.out.conc) parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${ce?.total ?? ''}, нужно ${r.out.conc.dc}).`);
+      if (conc) parts.push(concWords(ctx, conc));
+      const waits = !conc && !!ctx.hero.state?.concDue?.length;
       // на нуле объяснение спасбросков от смерти уже в самой вкладке «При смерти» — второй раз не пишем
       const after = offers(ctx.hero, { t: 'damage', n: r.out.taken ?? n, ...(type ? { type } : {}) }, ctx.rules);
       after.list = after.list.filter((/** @type {any} */ o) => !halves(o.id));
       // хиты на нуле: Сила перед смертью, Некротическая оболочка, Пылающее возрождение (само — уже сработало)
       if (sh.hp.cur <= 0) after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto));
-      if (plain && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
+      if (plain && !waits && sh.hp.cur > 0 && !after.list.some((/** @type {any} */ o) => o.can)) { closed = true; ctx.drawer.hide(); return; }
       hpSheet(ctx, sh.hp.cur > 0 ? 'hurt' : 'death', { note: parts.join(' '), after: after.list.length ? { list: after.list, title: 'Можно ответить сейчас' } : undefined });
     }
   };
@@ -5034,14 +5084,14 @@ const EMPTY_FIELD = 37;
 /**
  * Открыть закреплённое наверху листа (идея 1): шторку атаки, заклинания или умения, как с карточки «Боя».
  * Возвращает false, если такого у героя сейчас нет (заклинание забыто, умение ушло с уровнем).
- * @param {any} ctx @param {{k: string, id: string}} p
+ * @param {any} ctx @param {{k: string, id: string}} p @param {any} [mode] какая это атака: провоцированная, второй рукой…
  */
-export function openPinned(ctx, p) {
+export function openPinned(ctx, p, mode) {
   const s = ctx.sheet;
   if (p.k === 'atk') {
     const a = s.attacks.find((/** @type {any} */ x) => (x.uid || x.with) === p.id);
     if (!a) return false;
-    atkSheet(ctx, a);
+    atkSheet(ctx, a, mode);
     return true;
   }
   if (p.k === 'spell') {
@@ -5049,7 +5099,7 @@ export function openPinned(ctx, p) {
     const sp = s.spells.find((/** @type {any} */ x) => x.id === p.id);
     if (!rec || !sp) return false;
     const a = s.attacks.find((/** @type {any} */ x) => x.kind === 'spell' && x.with === p.id);
-    if (a) atkSheet(ctx, a); else spellSheet(ctx, { rec, sp });
+    if (a) atkSheet(ctx, a, mode); else spellSheet(ctx, { rec, sp }, mode);
     return true;
   }
   if (p.k === 'act') {
@@ -5066,3 +5116,13 @@ export const actLabel = (a) => actN(a);
 
 // раскладка мест переехала в engine/ui/place.js; старые имена остаются для окон и проверок
 export { fitPlaces, hintAlts, fitHints };
+
+/** Открыть карточку, с которой началось применение cmd (его не закончили и вернулись к началу); такой нет — вкладку, где она живёт. @param {any} ctx @param {any} cmd */
+export function openCmd(ctx, cmd) {
+  ctx.go(cmd.t.startsWith('summon.') ? 'summon' : cmd.item ? 'bag' : 'fight');
+  const mode = Object.fromEntries(['opp', 'off', 'ready', 'held'].filter((k) => cmd[k]).map((k) => [k, true]));
+  if (cmd.throw) (ctx.ui.how ||= {})[cmd.with] = 'throw';
+  if (cmd.t === 'attack') return openPinned(ctx, { k: 'atk', id: cmd.with }, mode) || openPinned(ctx, { k: 'spell', id: cmd.with }, mode);
+  if (cmd.t === 'cast' && !cmd.item) return openPinned(ctx, { k: 'spell', id: cmd.spell }, mode);
+  return cmd.t === 'use' && openPinned(ctx, { k: 'act', id: cmd.act });
+}
