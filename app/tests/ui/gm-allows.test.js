@@ -17,6 +17,15 @@ after(async () => { await browser?.close(); await server?.close(); });
 
 const bard = () => newHero('bard', { sub: 'college-of-lore', race: 'human', name: 'Проба' });
 
+/** Верхнее окно, уже выехавшее. */
+const top = '.drawer.is-in:not(.is-behind)';
+
+/** Дождаться окна, в котором есть sel: не «появилось», а «выехало и встало», на медленной машине это разные кадры. @param {import('playwright').Page} page @param {string} sel */
+const stands = (page, sel) => page.waitForFunction(([t, x]) => {
+  const d = document.querySelector(t);
+  return !!d?.querySelector(x) && !d.getAnimations().some((a) => a.playState === 'running');
+}, [top, sel]);
+
 /** @param {any} options @param {any} [hero] */
 async function open(options, hero = bard()) {
   const ctx = await browser.newContext({ ...options, serviceWorkers: 'block', reducedMotion: 'reduce' });
@@ -27,20 +36,18 @@ async function open(options, hero = bard()) {
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   await page.click('.lr-door[data-door="gm"]');
-  await page.waitForSelector('.pk-row[data-gm]');
+  await stands(page, '.pk-row[data-gm]');
   return { ctx, page, errors };
 }
-const top = '.drawer.is-in:not(.is-behind)';
 /** @param {import('playwright').Page} page @param {string} p */
 async function part(page, p) {
   await page.click(`${top} .pk-row[data-gm="${p}"]`);
-  await page.waitForFunction((t) => !document.querySelector(`${t} .pk-row[data-gm]`), top);
-  await page.waitForTimeout(350); // окно доехало
+  await stands(page, p === 'ab' ? '.pk-row[data-id]' : '.ft-card[data-id]');
 }
-/** @param {import('playwright').Page} page */
-async function back(page) {
+/** Назад: к разделам или в «Настройки». @param {import('playwright').Page} page @param {string} [to] */
+async function back(page, to = '.pk-row[data-gm]') {
   await page.click(`${top} .drawer-up`);
-  await page.waitForTimeout(350);
+  await stands(page, to);
 }
 /** @param {import('playwright').Page} page @param {string} id */
 const tile = (page, id) => page.locator(`${top} .ft-card[data-id="${id}"]`);
@@ -85,15 +92,15 @@ test('разрешили и забрали: плитка, раздел и две
   await back(page);
   assert.match(await say(page, 'ab'), /Прибавил: Сила \+2\s+Убавил: Хиты −1/);
 
-  await back(page);
+  await back(page, '.lr-door');
   assert.match(await page.innerText('.lr-door[data-door="gm"]'), /5 отличий от правил/);
   await page.click('.lr-door[data-door="gm"]');
-  await page.waitForTimeout(350);
+  await stands(page, '.pk-row[data-gm]');
   await page.click(`${top} .bg-drop`);
   await page.click('.app-notice .ask-yes');
   await page.waitForFunction(() => !/** @type {any} */ (globalThis).APP_SHEET.journal.hero.build.gm);
   assert.equal((await page.innerText(top)).match(/По правилам/g)?.length, 7);
-  await back(page);
+  await back(page, '.lr-door');
   assert.match(await page.innerText('.lr-door[data-door="gm"]'), /Сейчас всё по правилам/);
   assert.deepEqual(errors, []);
   await ctx.close();
@@ -139,7 +146,7 @@ test('оружие целиком и по одному, своё названи�
   await page.waitForFunction((t) => /мастер разрешил/.test(document.querySelector(`${t} .ft-card[data-id="thieves-tools"]`)?.textContent || ''), top);
   assert.deepEqual((await now(page)).map((/** @type {any} */ g) => g.id), ['whip', 'Колёсная лира', 'thieves-tools']);
   await page.click(`${top} .drawer-close`);
-  await page.waitForTimeout(400);
+  await page.waitForSelector(top, { state: 'detached' });
 
   // лист: окно владений называет решение мастера
   await page.locator('.num-t', { hasText: 'Инструменты' }).first().click();
