@@ -15,7 +15,7 @@ export const BOOK = {
   'flame-strike': ['column', { w: 40, held: 320 }], 'fire-storm': ['rain', { size: 1.15, small: 34, bits: 'fire' }], 'incendiary-cloud': ['cloud', { pow: 1.2 }], 'meteor-swarm': ['rain', { size: 1.7, small: 40, bits: 'blunt', m: 'fire' }],
   // холод
   frostbite: ['freeze'], 'ray-of-frost': ['ray', { w: 8 }], 'ice-knife': ['knife'], 'frost-fingers': ['cone', { wide: .6 }], 'rimes-binding-ice': ['cone', { wide: .5, bind: 1 }], 'snillocs-snowball-swarm': ['rain', { size: .9, small: 40, bits: 'cold' }],
-  'cone-of-cold': ['cone', { wide: .5, pow: 1.4 }], 'ice-storm': ['rain', { size: 1.1, small: 60, bits: 'cold', m: 'cold' }], 'otilukes-freezing-sphere': ['burst', { r: 170 }], 'wall-of-ice': ['wall'],
+  'cone-of-cold': ['cone', { wide: .5, pow: 1.4 }], 'ice-storm': ['rain', { size: 1.1, small: 60, bits: 'cold', m: 'cold' }],
   // молния
   'shocking-grasp': ['touch'], 'lightning-lure': ['whip', { pull: 1 }], 'witch-bolt': ['tether'], 'lightning-bolt': ['line'], 'call-lightning': ['strike'], 'chain-lightning': ['chain'],
   // кислота, яд
@@ -23,20 +23,20 @@ export const BOOK = {
   // звук, удар
   thunderclap: ['burst', { r: 90 }], thunderwave: ['wave'], shatter: ['burst', { r: 120 }], 'thunder-step': ['burst', { r: 130 }], 'storm-of-vengeance': ['strike', { m: 'snd' }], 'destructive-wave': ['wave'],
   catapult: ['big'], 'earth-tremor': ['quake'], 'maximilians-earthen-grasp': ['grip', { c: ['#8a7762', '#d8c6a8', '#3a2f26'] }], 'tidal-wave': ['wave', { m: 'water' }], tsunami: ['wave', { m: 'water', pow: 1.4 }], 'erupting-earth': ['quake', { up: 1 }], 'wind-wall': ['twist', { flat: 1 }], 'conjure-barrage': ['volley', { cone: 1 }], 'conjure-volley': ['volley'], 'evards-black-tentacles': ['grip'],
-  'storm-sphere': ['twist'], maelstrom: ['twist', { m: 'water' }], whirlwind: ['twist', { pow: 1.4 }],
+  'storm-sphere': ['twist'], maelstrom: ['twist', { m: 'water' }],
   // силовое
-  'sword-burst': ['blades'], 'eldritch-blast': ['ray', { w: 8 }], 'magic-missile': ['dart'], 'jims-magic-missile': ['dart'], 'magnify-gravity': ['sink'], 'spray-of-cards': ['cards'], 'spiritual-weapon': ['saber'], 'pulse-wave': ['wave'], 'gravity-sinkhole': ['sink', { pow: 1.3 }], 'steel-wind-strike': ['saber', { fast: 1 }], disintegrate: ['ray', { w: 15, m: 'acid', core: '226, 255, 196', dust: 1 }], 'gravity-fissure': ['line', { w: 26 }], 'draconic-transformation': ['cone', { pow: 1.3 }], 'mordenkainens-sword': ['saber', { big: 1 }], 'dark-star': ['sink', { pow: 1.6 }], 'blade-of-disaster': ['saber', { big: 1, rift: 1 }],
+  'sword-burst': ['blades'], 'eldritch-blast': ['ray', { w: 8 }], 'magic-missile': ['dart'], 'jims-magic-missile': ['dart'], 'magnify-gravity': ['sink'], 'spray-of-cards': ['cards'], 'spiritual-weapon': ['saber'], 'pulse-wave': ['wave'], 'gravity-sinkhole': ['sink', { pow: 1.3 }], 'steel-wind-strike': ['saber', { fast: 1 }], disintegrate: ['ray', { w: 15, m: 'acid', core: '226, 255, 196', dust: 1 }], 'mordenkainens-sword': ['saber', { big: 1 }], 'dark-star': ['sink', { pow: 1.6 }], 'blade-of-disaster': ['saber', { big: 1, rift: 1 }],
   // некротика
-  'chill-touch': ['hand'], 'toll-the-dead': ['bell'], 'sapping-sting': ['sink', { pow: .7, small: 1 }], 'arms-of-hadar': ['grip'], 'inflict-wounds': ['touch'], 'vampiric-touch': ['touch', { drain: 1 }], blight: ['wither'], 'wither-and-bloom': ['wither', { bloom: 1 }], 'negative-energy-flood': ['ray', { w: 15 }], 'circle-of-death': ['burst', { r: 190 }], harm: ['wither', { pow: 1.2 }], 'finger-of-death': ['ray', { w: 7 }], 'abi-dalzims-horrid-wilting': ['wither', { pow: 1.3, dry: 1 }], 'time-ravage': ['wither', { pow: 1.4, dry: 1 }],
+  'chill-touch': ['hand'], 'toll-the-dead': ['bell'], 'sapping-sting': ['sink', { pow: .7, small: 1 }], 'arms-of-hadar': ['grip'], 'inflict-wounds': ['touch'], 'vampiric-touch': ['touch', { drain: 1 }], blight: ['wither'], 'wither-and-bloom': ['wither', { bloom: 1 }], 'negative-energy-flood': ['ray', { w: 15 }], 'circle-of-death': ['burst', { r: 190 }], harm: ['wither', { pow: 1.2 }], 'abi-dalzims-horrid-wilting': ['wither', { pow: 1.3, dry: 1 }], 'time-ravage': ['wither', { pow: 1.4, dry: 1 }],
   // излучение
-  'sacred-flame': ['column', { w: 20, held: 200 }], 'word-of-radiance': ['burst', { r: 100 }], moonbeam: ['column', { w: 40, held: 620, boom: 0, ink: 'moon' }], 'spirit-guardians': ['spirits'], 'sickening-radiance': ['cloud', { ink: 'sick' }], 'wall-of-light': ['wall'], dawn: ['column', { w: 70, held: 560 }], forbiddance: ['burst', { r: 140 }], sunburst: ['burst', { r: 210 }],
+  'sacred-flame': ['column', { w: 20, held: 200 }], 'word-of-radiance': ['burst', { r: 100 }], moonbeam: ['column', { w: 40, held: 620, boom: 0, ink: 'moon' }], 'spirit-guardians': ['spirits'], 'sickening-radiance': ['cloud', { ink: 'sick' }], 'wall-of-light': ['wall'], dawn: ['column', { w: 70, held: 560 }], sunburst: ['burst', { r: 210 }],
   // разум
   'mind-sliver': ['mind', { needle: 1 }], 'vicious-mockery': ['mind', { mock: 1 }], 'dissonant-whispers': ['mind', { whisper: 1 }], 'mind-spike': ['mind', { needle: 1, pow: 1.1 }], 'tashas-mind-whip': ['whip', { m: 'psy' }], antagonize: ['mind'], 'raulothims-psychic-lance': ['ray', { w: 9 }], 'synaptic-static': ['burst', { r: 140 }], feeblemind: ['mind', { crack: 1 }], 'maddening-darkness': ['cloud'], 'psychic-scream': ['burst', { r: 200 }],
   // клинки, шипы, рой
-  'thorn-whip': ['whip'], 'spike-growth': ['spikes'], 'cloud-of-daggers': ['swarm', { kind: 'blade', n: 16 }], 'insect-plague': ['swarm', { kind: 'fly', n: 60 }], 'blade-barrier': ['wall'],
+  'thorn-whip': ['whip'], 'spike-growth': ['spikes'], 'cloud-of-daggers': ['swarm', { kind: 'blade', n: 16 }], 'insect-plague': ['swarm', { kind: 'fly', n: 60 }], 
   'chaos-bolt': ['bolt', { chaos: 1 }], 'chromatic-orb': ['orb'],
   // лечение
-  'cure-wounds': ['mend'], 'healing-word': ['mend', { word: 1 }], 'prayer-of-healing': ['mend', { many: 1 }], 'mass-healing-word': ['mend', { word: 1, many: 1 }], 'mass-cure-wounds': ['mend', { many: 1 }], heal: ['mend', { big: 1 }], 'mass-heal': ['mend', { big: 1, many: 1 }], regenerate: ['mend', { knit: 1 }],
+  'cure-wounds': ['mend'], 'healing-word': ['mend', { word: 1 }], 'prayer-of-healing': ['mend', { many: 1 }], 'mass-healing-word': ['mend', { word: 1, many: 1 }], 'mass-cure-wounds': ['mend', { many: 1 }], heal: ['mend', { big: 1 }], 'mass-heal': ['mend', { big: 1, many: 1 }],
   // прибавки к попаданию
   'hunters-mark-hit': ['mark'], 'favored-foe-hit': ['mark'], 'slayers-prey-hit': ['mark'], 'hex-hit': ['curse'], 'hexblades-curse': ['curse'], 'sneak-attack': ['bleed'], 'sudden-strike-sneak': ['bleed'], 'divine-smite': ['smite'], 'divine-smite-undead': ['smite'], 'improved-divine-smite': ['smite', { pow: .8 }], 'colossus-slayer': ['bleed'], 'dread-ambusher': ['bleed'], 'psionic-strike': ['burst', { r: 60 }], 'divine-fury': ['smite', { pow: .8 }], 'orcish-fury-die': ['blunt'], 'gathered-swarm-bite': ['swarm', { kind: 'fly', n: 30 }], 'genies-wrath': ['twist', { small: 1 }], 'giants-might-hit': ['fist', { pow: 1.3 }],
   // оружие и тело

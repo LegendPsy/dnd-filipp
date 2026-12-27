@@ -50,6 +50,7 @@ import * as spells78 from './spells78.js';
 import * as races from './races.js';
 import * as races2 from './races2.js';
 import * as items2 from './items2.js';
+import * as spells67 from './spells67.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement, type?: string}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
  *   ms — на сколько раньше раны начать, end — сколько жить после удара; type — вид урона, если он известен; step: t — мс от начала сцены, hit — когда рана ударит */
@@ -94,6 +95,7 @@ export const PARTS = [
   races,
   races2,
   items2,
+  spells67,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
