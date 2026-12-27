@@ -15,7 +15,7 @@ import { wheel } from './wheel.js';
 
 /**
  * @param {HTMLElement} root
- * @param {{heroes: Hero[], at?: number, account?: Element, locked?: boolean, art?: import('./paint.js').Art, etch?: Record<string, import('./etch-sign.js').Etch>, onStep?: (v: number) => void, onReady?: () => void, onMake: () => void, onAll: () => void, onOpen?: (h: Hero, e: MouseEvent) => void, onTurn?: (i: number) => void}} o
+ * @param {{heroes: Hero[], at?: number, account?: Element, locked?: boolean, art?: import('./paint.js').Art, etch?: Record<string, import('./etch-sign.js').Etch>, logos?: Record<string, string>, onStep?: (v: number) => void, onReady?: () => void, onMake: () => void, onAll: () => void, onOpen?: (h: Hero, e: MouseEvent) => void, onTurn?: (i: number) => void}} o
  */
 export function homeMenu(root, o) {
   const el = (/** @type {string} */ t, /** @type {string} */ c, /** @type {string} */ x = '') => { const e = document.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
@@ -56,7 +56,7 @@ export function homeMenu(root, o) {
   if (o.account) acc.replaceChildren(o.account);
 
   // чей снимок: размер экрана, созвездие, сама долина
-  const key = () => [LOOK, o.art ? 'art' : '', o.etch ? 'etch' : '', innerWidth, innerHeight, signs()[at] || ''].join('-');
+  const key = () => [LOOK, o.art ? 'art' : '', o.logos ? 'logo' : o.etch ? 'etch' : '', innerWidth, innerHeight, signs()[at] || ''].join('-');
   let keep = 0, gone = false, open = false;
   const ready = () => { if (open || gone) return; open = true; clearTimeout(late); o.onReady?.(); };
   const late = setTimeout(ready, 15000); // видеокарта задумалась: меню работает и без долины
@@ -65,7 +65,7 @@ export function homeMenu(root, o) {
   const start = async () => {
     const still = await stillOf(key()); if (gone) return;
     if (still) { still.className = 'hm-land is-on'; box.prepend(still); ready(); }
-    sky = skyOver(box, { heroes: signs(), at, art: o.art, etch: o.etch, reduce, hurry: !still, onStep: o.onStep, onReady() { ready(); save(); if (still) setTimeout(() => still.remove(), 500); } });
+    sky = skyOver(box, { heroes: signs(), at, art: o.art, etch: o.etch, logos: o.logos, reduce, hurry: !still, onStep: o.onStep, onReady() { ready(); save(); if (still) setTimeout(() => still.remove(), 500); } });
     if (!sky) { box.classList.toggle('is-plain', !still); ready(); return; }
     if (still) box.prepend(still); // снимок под живой долиной
     // небо листают пальцем так же, как карточки
