@@ -11,6 +11,9 @@ import * as surgeA from './surge-a-rolls.js';
 import * as bard from './bard-rolls.js';
 import * as spells2b from './spells2b-rolls.js';
 import * as spells2a from './spells2a-rolls.js';
+import * as spells3a from './spells3a-rolls.js';
+import * as spells1b from './spells1b-rolls.js';
+import * as spells3b from './spells3b-rolls.js';
 import * as spells2c from './spells2c-rolls.js';
 import * as spells5a from './spells5a-rolls.js';
 import * as sorcerer from './sorcerer-rolls.js';
@@ -30,6 +33,9 @@ export const PARTS = [
   bard,
   spells2b,
   spells2a,
+  spells3a,
+  spells1b,
+  spells3b,
   spells2c,
   spells5a,
   sorcerer,

@@ -34,10 +34,10 @@ const PRESS = [
   ['revelation-slick', MIND, [USE]], // на «Бое» ей места не хватает
   ['lunar-phenomenon-new', MOON, ['^Бросить урон', '^Готово'], 'new'],
 ];
-/** Отмечают на заклинании: заклинание, круг, метамагия; отдельная проверка ниже. @type {[string, string, string, string[], string?][]} */
+/** Отмечают на заклинании, у которого своей сцены нет (со своей сценой играет она): заклинание, круг, метамагия; отдельная проверка ниже. @type {[string, string, string, string[], string?][]} */
 const RIDE = [
   ['elemental-affinity-res', DRAGON, 'fireball', ['[data-with="elemental-affinity-res"]', '^Бросить урон', '^Готово']],
-  ['lunar-boons-full', MOON, 'dispel-magic', [USE, '[data-with="quickened"]', '[data-with="lunar-boons-full"]', '.slot-tile'], 'full'],
+  ['lunar-boons-full', MOON, 'death-ward', [USE, '[data-with="quickened"]', '[data-with="lunar-boons-full"]', '.slot-tile'], 'full'],
   ['lunar-boons-new', MOON, 'blight', ['[data-with="quickened"]', '[data-with="lunar-boons-new"]', '^Бросить урон', '^Готово'], 'new'],
   ['lunar-boons-crescent', MOON, 'erupting-earth', ['[data-with="quickened"]', '[data-with="lunar-boons-crescent"]', '^Бросить урон', '^Готово'], 'crescent'],
 ];
