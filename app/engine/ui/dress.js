@@ -207,6 +207,7 @@ export function dressSheet(ctx, after = () => {}) {
         list.replaceChildren(partHead(part.t, { s: true }), el('p', 'set-say', part.s), grid);
         list.scrollTop = 0;
         edgeFade(list);
+        fitLabels(grid, '.dr-opt-n', '--opt-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);
         for (const [b, v] of opts) check(b, v);
       };
       top.append(demo(ctx), cats);

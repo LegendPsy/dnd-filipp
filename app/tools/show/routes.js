@@ -341,7 +341,8 @@ export async function gather(o = {}) {
       const land = async (/** @type {() => Promise<any>} */ act) => {
         const n = await p.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
         await act();
-        await p.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 25000 });
+        // ждём, пока лягут, а не меряем скорость: на загруженной машине GitHub восемь кубиков без видеокарты катятся и 40 секунд
+        await p.waitForFunction((was) => { const w = /** @type {any} */ (window); return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown'); }, n, { timeout: 60000 });
         await p.waitForTimeout(500);
       };
       await p.locator('.ft-fields .ft-card[data-atk="scorching-ray"]').click(); await snap(p, 'Лучи: карточка', ord);
