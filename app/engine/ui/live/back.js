@@ -120,7 +120,8 @@ const START = 340, SPREAD = 260, GRIP = 170, COUNT = 300, HOLD = 520, COOL = 105
 /** @type {import('./live.js').Effect} */
 export const back = {
   id: 'ties.undo', undo: true, look: true,
-  when: ({ a, b }) => a.tab === b.tab && alien(a) === alien(b),
+  // here: отменили в самом окне и видят всё там же (обмен монет): окно не закрываем
+  when: ({ a, b, cmds }) => !cmds.some((/** @type {any} */ c) => c.here) && a.tab === b.tab && alien(a) === alien(b),
   pre: ({ app }) => {
     const pane = /** @type {HTMLElement | null} */ (app.querySelector('.sheet-pane')), s = pane && shot(pane);
     if (!pane || !s) return null;
