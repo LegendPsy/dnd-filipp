@@ -1,0 +1,33 @@
+/* ГЛАВНОЕ МЕНЮ (engine/ui/home/menu.js). Кнопки, строки и кружок лица общие (kit.css), здесь только места и тень под словами. */
+.hm { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(rgb(var(--s-night-13)), rgb(var(--s-night-20)) 60%, rgb(var(--s-night-13))); color: var(--c-ink); }
+.hm-land { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.hm-top { position: absolute; inset: calc(var(--safe-t, env(safe-area-inset-top, 0px)) + 18px) 0 auto; pointer-events: none; }
+.hm-title { margin: 0; font: 700 clamp(27px, 8vw, 36px)/1.1 var(--f-home, Georgia), Georgia, serif; text-align: center; letter-spacing: .01em; color: rgb(var(--t-sand-96)); text-shadow: 0 1px 2px rgba(var(--g-black), .7), 0 2px 18px rgba(var(--g-black), .6); }
+.hm-low { position: absolute; inset: auto 0 0; display: grid; gap: 10px; padding: 0 0 calc(var(--safe-b, env(safe-area-inset-bottom, 0px)) + 14px); pointer-events: none; }
+.hm-low > * { pointer-events: auto; min-width: 0; }
+.hm-strip { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 26px; scroll-padding: 0 26px; touch-action: pan-x; }
+.hm-strip::-webkit-scrollbar { display: none; }
+.hm-strip[hidden] { display: none; }
+html:root body .hm-strip > .hm-card { flex: 0 0 100%; scroll-snap-align: start; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; border-radius: 16px; border-color: rgba(var(--l-gold), .55);
+  background: linear-gradient(rgba(var(--s-night-26), .93), rgba(var(--s-night-18), .95)); box-shadow: inset 0 1px 0 rgba(var(--l-sand-95), .22), 0 10px 26px rgba(var(--g-black), .5); transition: opacity .25s ease-out, transform .32s cubic-bezier(.34, 1.56, .64, 1); }
+html:root body .hm-strip > .hm-card.is-far { opacity: .62; }
+.hm-card.is-down { transform: scale(.97); transition: transform .06s ease-out; }
+.hm-card .face { width: 54px; height: 54px; }
+.hm-card .pk-row-t { gap: 4px; }
+.hm-card .pk-row-t > b { font: 700 20px/1.15 var(--f-home, Georgia), Georgia, serif; }
+.hm-card .pk-row-t > span { font-size: 14px; }
+.hm-dots { display: flex; justify-content: center; gap: 7px; height: 6px; }
+.hm-dots:empty { display: none; }
+.hm-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--l-sand-95), .34); }
+.hm-dots i.is-on { background: rgb(var(--t-gold)); }
+.hm-acts { display: flex; gap: 10px; padding: 0 16px; }
+html:root body .hm-acts > .go { flex: 1 1 0; width: auto; padding-inline: 8px; white-space: nowrap; }
+.hm-acc { padding: 0 16px; }
+.hm-acc:empty { display: none; }
+/* планшет и компьютер: долина шире, а меню стоит столбцом у правого края */
+@media (min-width: 700px) and (orientation: landscape) {
+  .hm-acts, .hm-acc { padding-inline: 8px; }
+  .hm-low { inset: 0 0 0 auto; width: min(460px, 42vw); align-content: center; padding: 24px 18px; }
+  .hm-top { inset: 0 0 calc(50% + 124px) auto; width: min(460px, 42vw); display: grid; align-items: end; }
+  .hm-title { font-size: clamp(32px, 3.4vw, 46px); }
+}
