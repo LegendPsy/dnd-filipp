@@ -67,7 +67,7 @@ export const changeNow = (id, how) => {
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
 /** Урон меньше: сцена у полосы хитов (у уклонения она одна на всех, parts/rogue-hurt.js) или вокруг самих кубиков. @param {string} id @returns {Now} */
-export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') ? 'own' : 'none');
+export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') || liveOf(id || '') ? 'own' : 'none');
 /** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
 export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */

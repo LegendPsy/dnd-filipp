@@ -22,10 +22,10 @@ export const MATS = {
   },
   // рывок орла: перья маховых лежат внахлёст, по ним бежит ветер
   'eagle-dash': {
-    gl: `float r=u.x*1.5-u.y*.55+.05*sin(t*.6+u.y*2.),i=floor(r),f=fract(r),y=u.y-.1-.12*h(vec2(i,3.));
+    gl: `float r=u.x*1.5-u.y*.55+.03*sin(t*.35+u.y*2.),i=floor(r),f=fract(r),y=u.y-.1-.12*h(vec2(i,3.));
       float shaft=smoothstep(.06,.02,abs(f-.42)),bar=.5+.5*sin(y*9.+f*2.4+h(vec2(i,1.))*3.),w0=.5+.5*sin(t*.7-r*1.1);
-      vec3 c=mix(vec3(.13,.075,.035),vec3(.36,.22,.1),smoothstep(0.,.75,f));c=mix(c,c*vec3(.55,.5,.5),bar*.7);
-      c+=smoothstep(.72,.98,f)*vec3(.3,.23,.13)*(.6+.4*w0);c+=shaft*vec3(.34,.28,.18);c*=.86+.22*w0;
+      vec3 c=mix(vec3(.13,.075,.035),vec3(.36,.22,.1),smoothstep(0.,.75,f)*smoothstep(1.,.9,f));c=mix(c,c*vec3(.55,.5,.5),bar*.7);
+      c+=smoothstep(.66,.86,f)*smoothstep(1.,.88,f)*vec3(.4,.3,.17)*(.6+.4*w0);c+=shaft*vec3(.34,.28,.18);c*=.86+.22*w0;
       return c;`,
     veil: .44, grain: { c: 8, f: 'dash', vx: 320, vy: -60, g: 60 },
   },
@@ -39,7 +39,7 @@ export const MATS = {
   },
   // рывок бушующего: земля летит назад, в ней прочерчены борозды от шипов
   'battlerager-charge': {
-    gl: `float s=t*.3;vec2 p=vec2(u.x*1.1+s,u.y);float g=0.;for(int i=0;i<3;i++){float q=float(i),y=.2+q*.3+.05*sin(p.x*1.6+q*2.);float d=u.y-y;g=max(g,smoothstep(.07,.015,abs(d)));}
+    gl: `float s=t*.3;vec2 p=vec2(u.x*1.1+s*.75,u.y);float g=0.;for(int i=0;i<3;i++){float q=float(i),y=.2+q*.3+.05*sin(p.x*1.6+q*2.);float d=u.y-y;g=max(g,smoothstep(.07,.015,abs(d)));}
       float r=fb(vec2(p.x*2.2,u.y*3.2));vec3 c=mix(vec3(.15,.085,.045),vec3(.52,.33,.18),smoothstep(.25,.75,r));c=mix(c,vec3(.055,.03,.025),g*.85);
       c+=smoothstep(.62,.8,n(vec2(p.x*5.,u.y*7.)))*vec3(.16,.13,.1)*(1.-g);
       return c;`,
@@ -66,9 +66,9 @@ export const MATS = {
   },
   // форма зверя, хвост: чешуйчатые кольца переползают друг за другом
   'beast-tail': {
-    gl: `float y=u.y+.13*sin(u.x*1.5+t*.32),r=y*1.5,i=floor(r),f=fract(r)-.5;float s=mod(i,2.)*2.-1.,x=u.x*1.5+s*t*.09,v=f*2.+1.;
-      vec2 q=vec2(fract(x+.5*mod(floor(v),2.))-.5,fract(v)-.5);float sc=smoothstep(.52,.34,length(q*vec2(1.,.95)+vec2(.08*s,0.))),rd=sqrt(max(0.,1.-f*f*4.));
-      vec3 c=mix(vec3(.08,.045,.03),vec3(.46,.3,.18),sc*.7+.3*h(vec2(floor(x),i)));c*=.28+.8*rd;c+=smoothstep(.93,1.,rd)*vec3(.09,.07,.04);
+    gl: `float y=u.y+.13*sin(u.x*1.5+t*.2),r=y*1.5,i=floor(r),f=fract(r)-.5;float s=mod(i,2.)*2.-1.,x=u.x*1.5+s*t*.06,v=f*2.+1.;
+      vec2 q=vec2(fract(x+.5*mod(floor(v),2.))-.5,fract(v)-.5);float sc=smoothstep(.475,.27,length(q*vec2(1.,.98))),rd=sqrt(max(0.,1.-f*f*4.));
+      vec3 c=mix(vec3(.08,.045,.03),vec3(.46,.3,.18),sc*(.75+.25*h(vec2(floor(x),i))));c*=.28+.8*rd;c+=smoothstep(.93,1.,rd)*vec3(.09,.07,.04);
       return c;`,
     veil: .44, grain: { c: 8, f: 'pane', vx: 170, vy: -70, g: 260 },
   },
@@ -78,5 +78,5 @@ export const MATS = {
   'elemental-cleaver.cold': { gl: blade('vec2 j=vec2(u.x*2.4+u.y*1.6,u.y*3.1-u.x*1.2),ij=floor(j);float l=h(ij),rim=smoothstep(.36,.5,max(abs(fract(j.x)-.5),abs(fract(j.y)-.5)));z=.5+.5*sin(t*.6+l*6.3);vec3 k=mix(vec3(.12,.27,.42),vec3(.34,.56,.7),l*.7+z*.25)+rim*vec3(.16,.2,.2);'), veil: .46, grain: { c: 8, f: 'shard', vx: 160, vy: -50, g: 210 } },
   'elemental-cleaver.acid': { gl: blade('float b=0.;for(int i=0;i<6;i++){float q=float(i),r=.05+.05*h(vec2(q,4.));vec2 o=vec2(w*(.1+.16*q)+.05*sin(t*.4+q),.5+.2*sin((w*(.1+.16*q))*1.25+.4)+.09*sin(t*.55+q*2.1));float e=length(u-o);b=max(b,smoothstep(r,r-.03,e)*(.45+.55*smoothstep(r-.06,r,e)));}vec3 k=mix(vec3(.13,.3,.04),vec3(.36,.56,.1),z)+b*vec3(.22,.28,.08);'), veil: .46, grain: { c: 7, f: 'puff', vx: 120, vy: -60, g: 200 } },
   'elemental-cleaver.snd': { gl: blade('float a=.5+.5*sin(length(u-vec2(-.4,.5))*15.-t*1.3);vec3 k=mix(vec3(.16,.13,.34),vec3(.5,.45,.72),a*a);'), veil: .46, grain: { c: 7, f: 'pane', vx: 240, vy: -30, g: 40 } },
-  'elemental-cleaver.elec': { gl: blade('float y=(n(vec2(u.x*5.+floor(t*2.2)*7.3,1.))-.5)*.34,y1=(n(vec2(u.x*5.+floor(t*2.2+1.)*7.3,1.))-.5)*.34;y=mix(y,y1,smoothstep(0.,1.,fract(t*2.2)));vec3 k=vec3(.09,.15,.36)+smoothstep(.085,.0,abs(e-y))*vec3(.42,.52,.52);'), veil: .46, grain: { c: 7, f: 'dash', vx: 300, vy: -60, g: 40 } },
+  'elemental-cleaver.elec': { gl: blade('float y=(n(vec2(u.x*5.,1.+t*.07))-.5)*.36,y1=(n(vec2(u.x*6.+9.,4.-t*.06))-.5)*.34,a=.5+.5*sin(u.x*2.6-t*1.3);vec3 k=vec3(.09,.15,.36)+(smoothstep(.1,.0,abs(e-y))*(.35+.65*a)+smoothstep(.07,.0,abs(e-y1))*(.7-.6*a))*vec3(.42,.52,.52);'), veil: .46, grain: { c: 7, f: 'dash', vx: 300, vy: -60, g: 40 } },
 };

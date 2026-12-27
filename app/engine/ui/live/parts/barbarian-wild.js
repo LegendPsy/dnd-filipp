@@ -38,6 +38,20 @@ const rest = (w, ...skip) => cards(w).filter((n) => !skip.some((s) => s.el === n
 
 // ── БУРЕВЕСТНИК ──
 
+/** Клуб песка: рваный, с просветами, без круглого края. Рисуется один раз. @type {HTMLCanvasElement[]} */
+const clouds = [];
+/** @param {number} i @returns {HTMLCanvasElement} */
+function sandCloud(i) {
+  if (clouds[i]) return clouds[i];
+  const N = 96, c = document.createElement('canvas'), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); c.width = c.height = N; const d = g.createImageData(N, N);
+  const cell = (/** @type {number} */ x, /** @type {number} */ y) => hash(x * 7.13 + y * 31.7 + i * 101), noise = (/** @type {number} */ x, /** @type {number} */ y) => { const X = Math.floor(x), Y = Math.floor(y), u = both(x - X), v = both(y - Y); return mix(mix(cell(X, Y), cell(X + 1, Y), u), mix(cell(X, Y + 1), cell(X + 1, Y + 1), u), v); };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const n = noise(x / 22, y / 22) * .5 + noise(x / 11 + 9, y / 11) * .3 + noise(x / 5, y / 5 + 5) * .2, r = Math.hypot(x - N / 2, y - N / 2) / (N / 2), a = clamp((n * 1.5 + .28 - r * 1.15) * 2.1) * (1 - part(r, .8, 1)), l = clamp((n - .3) * 2.2), j = (y * N + x) * 4;
+    d.data[j] = mix(176, 246, l); d.data[j + 1] = mix(106, 196, l); d.data[j + 2] = mix(50, 122, l); d.data[j + 3] = a * 215;
+  }
+  g.putImageData(d, 0, 0); return (clouds[i] = c);
+}
+
 /** @type {Way} */
 export const desertAura = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, T = twin(w, me), BLOW = 230, DIE = 900, END = 1430, L = me.x - v.l + 80, R = v.l + v.w - me.x + 80, far = (/** @type {number} */ s) => (s < 0 ? L : R);
@@ -54,15 +68,15 @@ export const desertAura = timed((w) => {
     if (a > 0) for (const s of [-1, 1]) {
       const X = front(t, s), gx = X - s * 96 * k, l = lo.createRadialGradient(0, 0, 0, 0, 0, 1); l.addColorStop(0, `rgba(226, 150, 78, ${.5 * a})`); l.addColorStop(.5, `rgba(200, 122, 58, ${.26 * a})`); l.addColorStop(1, 'rgba(180, 104, 48, 0)');
       lo.save(); lo.translate(gx, me.y); lo.scale(150 * k, h * mix(.4, 1.1, part(t, BLOW, 560))); lo.fillStyle = l; lo.fillRect(-1, -1, 2, 2); lo.restore();
-      for (const [i, o] of lobes.entries()) { const y = me.y + (o.q - .5) * 2 * h * mix(.3, 1, part(t, BLOW, 560)), d = (1 - (Math.abs(y - me.y) / h) ** 2), x = X - s * (o.d + (1 - d) * 46 * k), r = o.r * mix(.6, 1.1, part(t, BLOW, 500)) * (1 + .1 * Math.sin(t / 60 + o.f)); if (d <= 0) continue; const u = o.d / (74 * k), c = lo.createRadialGradient(x + s * r * .35, y - r * .3, r * .1, x, y, r * 1.35); c.addColorStop(0, `rgba(255, ${i % 3 ? 206 : 226}, 148, ${a * mix(.85, .3, u)})`); c.addColorStop(.55, `rgba(214, 144, 74, ${a * mix(.62, .2, u)})`); c.addColorStop(1, 'rgba(150, 84, 38, 0)'); lo.fillStyle = c; lo.beginPath(); lo.arc(x, y, r * 1.35, 0, TAU); lo.fill(); }
+      for (const [i, o] of lobes.entries()) { const y = me.y + (o.q - .5) * 2 * h * mix(.3, 1, part(t, BLOW, 560)), d = (1 - (Math.abs(y - me.y) / h) ** 2), x = X - s * (o.d + (1 - d) * 46 * k), r = o.r * mix(.6, 1.1, part(t, BLOW, 500)) * (1 + .1 * Math.sin(t / 60 + o.f)); if (d <= 0) continue; const u = o.d / (74 * k), z = r * 2.1; lo.save(); lo.globalAlpha = a * d ** .3 * mix(.95, .4, u); lo.translate(x, y); lo.rotate(o.f + s * t / 700); lo.drawImage(sandCloud(i % 3), -z, -z, z * 2, z * 2); lo.restore(); }
       for (let j = times(5 * a); j--;) F.dot('s', X - s * rnd(-10, 120) * k, me.y + rnd(-1, 1) * h * .9, s * rnd(260, 620), rnd(-60, 60), { ramp: SAND, r: rnd(.7, 2) * k, life: rnd(.15, .4), fall: 40, len: .05 });
     }
     // сугробы у наветренного бока: тлеют сверху, потом осыпаются
     for (const [i, { p, s, T0 }] of near.entries()) {
-      const up = out(part(t, T0 + 20, T0 + 330)), fall = inn(part(t, DIE + (i % 4) * 40, END - 130 + (i % 4) * 25), 1.4), H = p.h * mix(.62, .82, hash(i)) * up * (1 - fall), W = p.w * mix(.3, .4, hash(i + 3)) * (.5 + .5 * up) * (1 + .35 * fall); if (H < 1.5) continue;
-      const x = p.x - s * p.w * .5 + s * 3 + s * 6 * k * (1 - part(t, DIE - 80, DIE + 260)), y = p.t + p.h + 2; g.save(); g.globalAlpha = 1 - inn(fall, 3); g.translate(x, y); g.scale(s, 1); g.beginPath(); g.moveTo(-W * .5, 0); g.quadraticCurveTo(-W * .12, -H * .1, -1, -H); g.quadraticCurveTo(W * .16, -H * .34, W, 0); g.closePath();
-      const l = g.createLinearGradient(0, -H, 0, 0); l.addColorStop(0, '#ffd890'); l.addColorStop(.4, '#dd9c50'); l.addColorStop(1, '#a5672f'); ink(g, l, 1.6, '#4b2812'); g.strokeStyle = 'rgba(90, 48, 18, .5)'; g.lineWidth = 1.1; for (let j = 1; j < 4; j++) { g.beginPath(); g.moveTo(W * (.02 + j * .02), -H * (.84 - j * .22)); g.quadraticCurveTo(W * .2, -H * (.4 - j * .1), W * (.36 + j * .13), -H * .06); g.stroke(); }
-      const hot = (1 - part(t, DIE - 200, DIE + 60)) * up; if (hot > .02) { g.globalAlpha *= hot; g.strokeStyle = '#ff7a2c'; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(-W * .1, -H * .3); g.quadraticCurveTo(-W * .04, -H * .7, -1, -H); g.quadraticCurveTo(W * .12, -H * .45, W * .42, -H * .16); g.stroke(); } g.restore();
+      const up = out(part(t, T0 + 20, T0 + 330)), fall = inn(part(t, DIE + (i % 4) * 40, END - 130 + (i % 4) * 25), 1.4), H = p.h * mix(.4, .56, hash(i)) * up * (1 - fall), W = p.w * mix(.42, .54, hash(i + 3)) * (.5 + .5 * up) * (1 + .35 * fall); if (H < 1.5) continue;
+      const x = p.x - s * p.w * .5 + s * 3 + s * 6 * k * (1 - part(t, DIE - 80, DIE + 260)), y = p.t + p.h + 2; g.save(); g.globalAlpha = 1 - inn(fall, 3); g.translate(x, y); g.scale(s, 1); g.beginPath(); g.moveTo(-W * .42, 0); g.bezierCurveTo(-W * .2, -H * .04, -W * .14, -H * .94, W * .03, -H); g.bezierCurveTo(W * .2, -H * 1.02, W * .34, -H * .2, W, 0); g.closePath();
+      const l = g.createLinearGradient(0, -H, 0, 0); l.addColorStop(0, '#ffd890'); l.addColorStop(.4, '#dd9c50'); l.addColorStop(1, '#a5672f'); ink(g, l, 1.6, '#4b2812'); g.strokeStyle = 'rgba(90, 48, 18, .5)'; g.lineWidth = 1.1; for (let j = 1; j < 4; j++) { g.beginPath(); g.moveTo(-W * .04, -H * (.86 - j * .2)); g.quadraticCurveTo(W * .14, -H * (.8 - j * .2), W * (.3 + j * .12), -H * (.3 - j * .07)); g.stroke(); }
+      const hot = (1 - part(t, DIE - 200, DIE + 60)) * up; if (hot > .02) { g.globalAlpha *= hot; g.strokeStyle = '#ff7a2c'; g.lineWidth = 2.4 * k; g.beginPath(); g.moveTo(-W * .13, -H * .62); g.quadraticCurveTo(-W * .07, -H * .98, W * .03, -H); g.quadraticCurveTo(W * .16, -H * .98, W * .3, -H * .56); g.stroke(); } g.restore();
       if (up < 1 && often(.5)) F.dot('s', x - s * rnd(20, 60) * k, y - rnd(0, 1) * p.h, s * rnd(90, 260), rnd(0, 80), { ramp: SAND, r: rnd(.8, 1.8) * k, life: .22, fall: 200 });
       if (fall > 0 && fall < .8 && often(.4)) F.dot('s', x + s * rnd(0, .6) * W, y - H * .4, s * rnd(-20, 30), rnd(0, 40), { ramp: SAND, r: rnd(.7, 1.6) * k, life: .3, fall: 500 });
     }
