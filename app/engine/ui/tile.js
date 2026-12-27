@@ -403,7 +403,7 @@ export function liveNow(ctx, id) {
 const matId = (ctx, x, t) => insideNow(ctx, t.id) || (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
   : (ctx.rules?.acts?.get?.(t.id)?.a.eff?.acts || []).find((/** @type {any} */ y) => y.eff?.with === t.id && liveNow(ctx, y.id))?.id || t.id);
 /** Какой вариант выбран у того, что действует (стихия тесака). @param {any} ctx @param {string} id @returns {string | undefined} */
-const wayNow = (ctx, id) => (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts?.way;
+const wayNow = (ctx, id) => { const o = (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts; return o?.way ?? o?.type; };
 /** Сколько ещё действует, словами плитки; у метки, сосуда гения и своих окон (own.js) своё слово важнее. @param {any} ctx @param {string} id */
 const leftNow = (ctx, id) => leftSay((ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.left, !!ctx.hero.state?.turn);
 

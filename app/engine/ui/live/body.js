@@ -63,10 +63,10 @@ const slosh = (s, k) => Math.exp(-s / 190) * Math.sin(s / 42) * k;
 const guardOf = (cmds) => cmds.findLast((c) => c.t === 'hp.damage' && c.dodge && PART_GUARDS[c.by])?.by || '';
 /**
  * Реакция встаёт у полосы хитов раньше раны: рана начинается позже на ms и бьёт уже в неё. Часы у раны свои, она о защите не знает.
- * @param {Stage} S @param {import('./parts/index.js').Guard | undefined} make @param {NonNullable<ReturnType<typeof hpHold>>} h
+ * @param {Stage} S @param {import('./parts/index.js').Guard | undefined} make @param {NonNullable<ReturnType<typeof hpHold>>} h @param {string} [type] чем ранят
  */
-function shield(S, make, h) {
-  const G = make?.(S, { body: S.at(h.b), bar: S.at(h.bar), el: h.b }), late = G?.ms || 0; let hit = 70;
+function shield(S, make, h, type) {
+  const G = make?.(S, { body: S.at(h.b), bar: S.at(h.bar), el: h.b, type }), late = G?.ms || 0; let hit = 70;
   return { ...S, get now() { return S.now - late; }, get live() { return S.live; }, at0: (/** @type {number} */ ms) => { hit = ms; }, when: (/** @type {number} */ ms, /** @type {() => void} */ f) => S.when(ms + late, f),
     run: (/** @type {(t: number, dt: number) => boolean | void} */ step) => S.run((t, dt) => { const more = t >= late ? step(t - late, dt) !== false : true; if (G && t < late + hit + G.end) { G.step(S.g, t, late + hit); return true; } return more; }) };
 }
@@ -81,7 +81,7 @@ export const hurt = {
     if (!h) return null;
     h.put(0);
     return { drop: () => h.put(1), go: () => {
-      const S = shield(stage(app, { end: () => h.put(1) }), PART_GUARDS[by], h); if (!k) { h.put(1); S.run(() => false); return; }
+      const S = shield(stage(app, { end: () => h.put(1) }), PART_GUARDS[by], h, type); if (!k) { h.put(1); S.run(() => false); return; }
       const g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
       const whole = S.at(h.fill).w / Math.max(.01, h.a.fill / 100), end = b.l + b.w - 6;
       const x0 = Math.min(end - 8, b.l + whole * h.z.fill / 100), x1 = Math.max(x0 + 9, Math.min(end, b.l + whole * h.a.fill / 100));

@@ -33,6 +33,7 @@ import * as artificer from './artificer-rolls.js';
 import * as wizard from './wizard-rolls.js';
 import * as monk from './monk-rolls.js';
 import * as items from './items-rolls.js';
+import * as feats from './feats-rolls.js';
 
 /** Что метамагия делает с броском: кубики, откуда брошены, вещество удара, вид урона до «Преобразованного» и после. @typedef {(o: {S: import('../../roll-fx/stage.js').Fx, dice: import('../../roll-fx/stage.js').Seen[], from: {x: number, y: number}, m: string, was: string, to: string}) => void} Meta */
 /** @typedef {{META?: Record<string, Meta>, DEED?: string[], BOOK?: Record<string, import('../../roll-fx/book.js').Line>, GROW?: Record<string, any>, REDO?: Record<string, Redo>, LESS?: string[], FORMS?: Record<string, (c: import('../../roll-fx/forms.js').Cast) => void>, GIFTS?: Record<string, (S: import('../../roll-fx/stage.js').Fx, d: import('../../roll-fx/stage.js').Seen) => void>, deed?: (S: import('../../roll-fx/stage.js').Fx, o: {e: any, dice: import('../../roll-fx/stage.js').Seen[], hurt?: string}) => (() => void) | void}} RollPart
@@ -71,6 +72,7 @@ export const PARTS = [
   wizard,
   monk,
   items,
+  feats,
 ];
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const PART_BOOK = Object.assign({}, ...PARTS.map((p) => p.BOOK));

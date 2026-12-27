@@ -44,9 +44,10 @@ import * as monk2 from './monk2.js';
 import * as artificer from './artificer.js';
 import * as wizard from './wizard.js';
 import * as monk from './monk.js';
+import * as feats from './feats.js';
 
-/** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
- *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
+/** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement, type?: string}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
+ *   ms — на сколько раньше раны начать, end — сколько жить после удара; type — вид урона, если он известен; step: t — мс от начала сцены, hit — когда рана ударит */
 /** @typedef {{HOLDS?: Record<string, import('../holds/world.js').Scene>, WAYS?: Record<string, [import('../ways.js').Way, number]>, ROWS?: Record<string, import('../surge.js').Row>, GUARDS?: Record<string, Guard>, AFTER?: string[]}} ScenePart */
 /** @type {ScenePart[]} */
 export const PARTS = [
@@ -82,6 +83,7 @@ export const PARTS = [
   artificer,
   wizard,
   monk,
+  feats,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
