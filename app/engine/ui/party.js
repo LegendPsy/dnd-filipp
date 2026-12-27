@@ -24,6 +24,7 @@ import { stepNode, stepMark } from './steps.js';
 import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
+import { sentSec, gotNotice, itemName, manyOf } from './hand-over.js';
 import { sureAsk } from './ask-box.js';
 import { actsOf } from './drawer.js';
 
@@ -43,6 +44,8 @@ const NO = /** @type {Record<string, string>} */ ({
   party: 'Вы уже не в этой партии.',
   money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
   stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
+  mail: 'Вещь уже у друга. Попросите отдать её обратно.',
+  mate: 'Этого героя в партии уже нет.',
   many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
   bad: 'Сервер такое действие не принял. Обновите приложение и попробуйте ещё раз.',
   old: 'Связи не было больше месяца. Сверьте общее с друзьями и сделайте заново.',
@@ -192,7 +195,7 @@ export function mountParty(app, ctx, link, lay) {
     api: link.api, hero: link.hero, live: link.live, kv,
     own: () => (link.readonly || !met || lay.waits() ? null : { card: card(), ver: link.ver?.() }),
     seen: () => seen(),
-    kept(p, t) { party = p; at = t; if (met) pics?.meet(p); },
+    kept(p, t) { party = p; at = t; if (met) pics?.meet(p); queueMicrotask(receive); },
     show(r) {
       netWords(r, true);
       if (came && r.ok) { came = false; mates.reset(); }
@@ -236,7 +239,7 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
-  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.mail, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
     party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
   let drawn = '', common = '';
   /** То же, что drawn, но помнит нарисованное, и когда чьё-то событие ещё ждёт. */
@@ -358,6 +361,41 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /**
+   * Передать вещь другу: она уходит из сумки и ждёт его на сервере (hand-over.js). В «Что менялось» не пишется: это дело двоих.
+   * @param {any} it @param {number} n @param {import('../store/party.js').Member} m @param {() => void} then
+   */
+  const send = (it, n, m, then) => act('give', {
+    key: `hand:${it.uid}:${m.seat}`, n: `${manyOf(itemName(ctx, it), n)}, герою ${m.card?.n || ''}`.trim(),
+    ch: { hand: { to: m.seat, it: structuredClone(it), n } },
+    lose: { out: { uid: it.uid, ...(it.id !== undefined ? { id: it.id } : { name: it.name }), n } }, back: { back: { it: structuredClone(it), n } },
+  }, then);
+  /** Ещё не получено: вернуть себе. @param {import('../store/party.js').Mail} x */
+  const unsend = (x) => act('take', { key: `mail:${x.id}`, n: `вернуть себе «${itemName(ctx, x.it)}»`, ch: { fetch: x.id }, own: { got: { it: x.it, n: x.n } } });
+
+  /** Друзья прислали вещи: они сами ложатся в сумку, по одной, каждая один раз (post.js). */
+  function receive() {
+    if (!link || link.readonly || !met || !party?.mail) return;
+    const me = party.members.find((m) => m.me)?.seat;
+    for (const x of party.mail) {
+      if (x.to !== me || x.got || post.has(`mail:${x.id}`)) continue;
+      const r = post.take({ key: `mail:${x.id}`, n: itemName(ctx, x.it), from: x.byN, ch: { fetch: x.id, party: party.code }, own: { got: { it: x.it, n: x.n } } });
+      // друг успел забрать назад: говорить не о чем
+      if (!r.no) r.done.then((end) => { if (end === 'no') post.seen(); });
+    }
+  }
+  /** @type {any} */
+  let bell = null;
+  /** Окошко «вам передали»: поверх любого экрана, но не поверх броска, вопроса и открытого окна. */
+  function ringBell() {
+    if (bell != null) clearTimeout(bell);
+    bell = null;
+    const list = post.got();
+    if (!list.length || !app.isConnected) return;
+    if (lay.busy() || app.querySelector('.app-notice, .drawer-layer:not([hidden])')) { bell = setTimeout(ringBell, HOLD_MS); return; }
+    gotNotice(app, ctx, list, () => post.gotSeen());
+  }
+
+  /**
    * Отдать вещь из своей сумки в общие запасы (карточка вещи, «Ещё»).
    * @param {any} it @param {number} n @param {() => void} then @returns {Promise<string>} '' или почему не вышло
    */
@@ -429,10 +467,22 @@ export function mountParty(app, ctx, link, lay) {
     if (party === undefined) return;
     if (alone() && !link.readonly) drawWay();
     if (!party) return;
+    // пока вещь в пути, её можно вернуть: это видно сразу, выше соратников
+    const mailed = sent();
+    if (mailed?.way) body.append(mailed.sec);
     mates.draw(body);
+    if (mailed && !mailed.way) body.append(mailed.sec);
     drawMoney();
     drawStock();
     drawLog();
+  }
+
+  /** Что вы передали друзьям: в пути — всё, полученное — за сутки и не больше трёх. */
+  function sent() {
+    const me = party?.members.find((m) => m.me)?.seat;
+    const mine = (party?.mail || []).filter((x) => x.by === me).reverse();
+    const list = [...mine.filter((x) => !x.got), ...mine.filter((x) => x.got && Date.now() - Date.parse(x.at) < 864e5).slice(0, 3)];
+    return list.length ? { way: list.some((x) => !x.got), sec: sentSec(ctx, list, (x) => post.has(`mail:${x.id}`), link?.readonly ? null : unsend) } : null;
   }
 
   /** Соратников ещё нет: партии нет или в ней один свой герой. */
@@ -791,14 +841,17 @@ export function mountParty(app, ctx, link, lay) {
   const ready = () => {
     if (!link || link.readonly) return;
     if (link.invite) invited(link.invite);
-    post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); },
+    post.attach({ rules: ctx.rules, busy: lay.busy, adopt: lay.adopt, changed: () => { if (!busy) paint(); ringBell(); },
       answer: (r) => { take(r); if (r.ok) note = ''; } });
+    receive();
+    ringBell();
   };
 
   return { ready, post,
     /** Есть ли кому показывать: партия есть, и игрок не просто смотрит. */
     get shows() { return !!party && !!link && !link.readonly; },
-    give: () => (party && link && !link.readonly ? give : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
+    /** Кому и как отдать вещь (окно «Кому отдать»); null — партии нет или просто смотрят. */
+    hand: () => (party && link && !link.readonly ? { mates: party.members.filter((m) => !m.me && m.seat), face: (/** @type {any} */ m) => pics?.of(m), send, stock: give } : null), eyes, open: show, close, get isOpen() { return open; }, panel, dim, prep, unprep, touch, get party() { return party; }, mountTab,
     /** Имена соратников без самого героя (Сосуд гения: кого взять с собой). */
     mates: () => (party?.members || []).filter((m) => !m.me && m.card?.n).map((m) => String(m.card.n)) };
 }

@@ -20,7 +20,7 @@ const WINDOWS = [
   { sel: '.learn', off: ['.learn-x'] },
   { sel: '.card-hint:not(.is-out)', off: (w) => w.dispatchEvent(new Event('away')) },
   // «Приложение закрылось, пока шло…» закрыть нельзя, только ответить: «назад» отвечает безопасное «Продолжить»
-  { sel: '.app-notice:not(.is-off)', off: ['.ask-no', '.r2-quit-stay'] },
+  { sel: '.app-notice:not(.is-off)', off: ['.ask-no', '.r2-quit-stay', '.ask-yes:only-child'] },
   { sel: '.r2-quit:not([hidden])', off: ['.r2-quit-stay'] },
   // с запасом: «назад» посреди применения открывает вопрос, следующее закрывает его, а новых записей между ними не добавить
   { sel: '.r2-layer:not([hidden]):not(.is-leaving)', off: ['.tray-zone .up-line', '.r2-x'], n: () => 5 },

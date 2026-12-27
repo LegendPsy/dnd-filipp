@@ -26,7 +26,8 @@ import { makeRetry } from './retry.js';
  * @typedef {{m: Record<string, number>}
  *   | {in: {id?: string, name?: string, n?: number}}
  *   | {out: {uid: string, id?: string, name?: string, n: number}}
- *   | {back: {it: any, n: number}}} Move   m — монеты (+ герою); in — новая вещь; out — вещь ушла; back — та же вещь вернулась
+ *   | {back: {it: any, n: number}}
+ *   | {got: {it: any, n: number}}} Move   got — вещь от друга; m — монеты (+ герою); in — новая вещь; out — вещь ушла; back — та же вещь вернулась
  *
  * @typedef {Object} Intent
  * @property {string} op              номер действия
@@ -36,9 +37,11 @@ import { makeRetry } from './retry.js';
  * @property {string} n               словами для игрока
  * @property {number} at              когда нажали
  * @property {Move} [own]             взять: что придёт герою; положить: что вернётся, если сервер откажет
+ * @property {string} [from]          вещь от друга: чьё имя сказать, когда она ляжет в сумку
  * @property {string} [res]           ответ сервера, если герой его ещё не получил: 'yes' или причина отказа
  *
- * @typedef {{wait: Intent[], led: {n: number, move: Move}[], num: number, said?: {n: string, no: string, kind: string}}} Box
+ * @typedef {{wait: Intent[], led: {n: number, move: Move}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
+ * @typedef {{by: string, it: any, n: number, uid: string}} Got  вещь пришла от друга, а игрок ещё не нажал «Понятно»
  *   wait — очередь; led — перекладывания для догоняющего героя; num — номер последнего; said — отказ, который игрок ещё не видел
  *
  * @typedef {import('../core/journal.js').Journal} Journal
@@ -61,7 +64,7 @@ const same = (a, b) => (a.id !== undefined || b.id !== undefined ? a.id === b.id
 /**
  * Перенести на героя. То, что приходит, приходит всегда (ядро отказало — кладём сами: монеты уже сняты с казны).
  * @param {any} hero @param {Move} move @param {any} rules
- * @returns {{hero: any, cmds: any[], no?: undefined} | {no: {n: string}}}
+ * @returns {{hero: any, cmds: any[], uid?: string, no?: undefined} | {no: {n: string}}}
  */
 export function moveOn(hero, move, rules) {
   const by = (/** @type {any} */ cmd) => {
@@ -97,6 +100,20 @@ export function moveOn(hero, move, rules) {
   if ('in' in move) {
     const r = by({ t: 'item.add', ...move.in });
     return r.no ? raw((bag) => put(bag, { ...move.in })) : r;
+  }
+  if ('got' in move) {
+    // чужая вещь ложится отдельно и целиком: описание, заряды, «не изучено»; надетость и место у прежнего хозяина остались там
+    const { eq, att, in: inside, rdy, n: _, uid: was, ...it } = structuredClone(move.got.it);
+    const n = move.got.n;
+    const flat = (/** @type {any} */ x) => { const { uid: u, n: k, rdy: r, in: b, ...rest } = x; return JSON.stringify(Object.entries(rest).sort()); };
+    let uid = '';
+    const r = raw((bag) => {
+      const pile = bag.items.find((/** @type {any} */ x) => x.eq === undefined && flat(x) === flat(it));
+      if (pile) pile.n = (pile.n ?? 1) + n;
+      else put(bag, { ...it, uid: 'i1', ...(n > 1 ? { n } : {}) });
+      uid = (pile || bag.items.at(-1)).uid;
+    });
+    return { ...r, uid };
   }
   if ('back' in move) {
     return raw((bag) => {
@@ -185,8 +202,8 @@ export function makePost(o) {
     asks.delete(op);
   };
 
-  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @returns {{n: string} | null} почему нельзя */
-  function write(b, move) {
+  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {string} [from] вещь от друга: чья @returns {{n: string} | null} почему нельзя */
+  function write(b, move, from) {
     const now0 = store.journal();
     const up = catchUp(now0, box(), host?.rules);
     let j = up.no ? now0 : up.journal;
@@ -201,6 +218,8 @@ export function makePost(o) {
       // перекладывания, которые есть уже во всех прошлых шагах, помнить незачем
       const need = Math.min(num, .../** @type {number[]} */ (j.nums));
       b = { ...b, num, led: [...b.led, { n: num, move }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
+      // окошко «вам передали» помнится вместе с вещью: закрыли приложение — оно придёт при следующем открытии
+      if (from && 'got' in move) b = { ...b, got: [...(b.got || []), { by: from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
     }
     if (!store.write(j, b)) return FULL;
     if (j !== now0) host?.adopt(j, cmds);
@@ -232,7 +251,7 @@ export function makePost(o) {
     if (move && host?.busy()) return false;
     const b = box();
     const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move)) return false;
+    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.from)) return false;
     tell(x.op, yes ? 'yes' : 'no');
     host?.changed();
     return true;
@@ -303,7 +322,7 @@ export function makePost(o) {
       host = h;
       void flush();
     },
-    /** Взять из общего себе. @param {{ch: any, own: Move, key: string, n: string}} x */
+    /** Взять из общего себе. @param {{ch: any, own: Move, key: string, n: string, from?: string}} x */
     take: (x) => begin({ kind: 'take', ...x }, null),
     /** Положить своё в общее; back — что вернуть, если откажут. @param {{ch: any, lose: Move, back: Move, key: string, n: string}} x */
     give: ({ lose, back, ...x }) => begin({ kind: 'give', ...x, own: back }, lose),
@@ -318,6 +337,12 @@ export function makePost(o) {
     seen() {
       const { said, ...b } = box();
       if (said) store.write(store.journal(), b);
+    },
+    /** Вещи от друзей, о которых игрок ещё не нажал «Понятно»; gotSeen — нажал. */
+    got: () => box().got || [],
+    gotSeen() {
+      const { got, ...b } = box();
+      if (got) store.write(store.journal(), b);
     },
     /** Герой после отмены догоняет партию. @param {Journal} j */
     catchUp: (j) => catchUp(j, store.box(), host?.rules),
