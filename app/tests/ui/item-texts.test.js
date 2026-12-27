@@ -89,6 +89,7 @@ test('тексты вещей: находка без текста до изуч�
   await page.click('.b2-add');
   await page.fill('.bg-find', 'Странные очки');
   await page.click('.bg-own .ft-card:has-text("Неизученная")');
+  await page.click('.drawer .go:has-text("Положить в сумку")');
   await closedItself(page);
   await page.locator('.b2-it', { hasText: 'Странные очки' }).first().click();
   await page.waitForSelector('.bg-study');

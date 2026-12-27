@@ -10,7 +10,7 @@ export function wakeDragon() {
     var _a;
     if (!img && typeof Image === 'function') {
         img = new Image();
-        img.src = new URL('../../../art/beasts/drake.webp', (globalThis).ART_FROM || import.meta.url).href;
+        img.src = new URL('../../../art/beasts/drake.webp', (globalThis).ART_FROM || import.meta.url.replace('/legacy/', '/')).href;
         (_a = img.decode) === null || _a === void 0 ? void 0 : _a.call(img).catch(() => { });
     }
     return img;

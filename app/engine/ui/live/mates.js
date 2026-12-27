@@ -62,7 +62,7 @@ export const SCENES = {
         hit = true;
         h.put(1);
         knock(S, h.r, force);
-        shake(S, e.seat, h.p.y, 5 * force);
+        shake(S, e.seat, S.at(h.r), 5 * force);
         split();
       }
       const fade = 1 - part(t, HIT + 520, HIT + 760);

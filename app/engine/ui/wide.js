@@ -28,6 +28,7 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
+import { closeTop } from './win-back.js';
 
 /** Имена вкладок, под которыми лежат сразу обе стороны монетки. @type {Record<string, string>} */
 const BOTH = { char: 'Герой', bag: 'Вещи' };
@@ -257,12 +258,8 @@ export function mountWide(app, ctx, o) {
     const at = document.activeElement;
     const typing = at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement;
     if (e.key === 'Escape') {
-      const ask = asks().pop();
       e.preventDefault();
-      if (ask) ask.click();
-      else if (rolling()) /** @type {HTMLElement | null} */ (app.querySelector(':scope > .r2-layer .r2-x'))?.click();
-      else if (drawer.open) drawer.back();
-      else clearFind();
+      if (!closeTop(app)) clearFind();
       return;
     }
     if (e.key === 'Enter') {
@@ -278,7 +275,7 @@ export function mountWide(app, ctx, o) {
       if (main) { e.preventDefault(); main.click(); }
       return;
     }
-    if (typing) return;
+    if (typing || ctx.raise) return; // героя ещё нет: ни вкладок, ни отмены шага, ни поиска по листу
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') {
       if (rolling()) return;
       e.preventDefault();

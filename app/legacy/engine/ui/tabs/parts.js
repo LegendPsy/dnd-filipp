@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/parts.js
+import { el, btn } from '../dom.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
@@ -13,20 +14,7 @@ import { deedBtn, linkBtn } from '../buttons.js';
 import { tagEl, rollRow, numTop } from '../nums.js';
 import { tile, wayTile } from '../tile.js';
 import { tray, settle } from '../picks.js';
-export function el(tag, cls, text) {
-    const e = document.createElement(tag);
-    if (cls)
-        e.className = cls;
-    if (text !== undefined)
-        e.textContent = text;
-    return e;
-}
-export function btn(cls, onTap) {
-    const b = (el('button', cls));
-    b.type = 'button';
-    b.addEventListener('click', onTap);
-    return b;
-}
+export { el, btn };
 export function useBtn(onTap, o = {}) {
     const b = deedBtn('', onTap, 'use-btn');
     b.append(el('span', 'use-btn-t', o.label || 'Использовать'));

@@ -348,6 +348,22 @@ function stands(layer, st) {
         st.el = twin;
     return !!twin;
 }
+export function moveAnchor(layer, st) {
+    st.side = '';
+    st.top = NaN;
+    let el = st.el;
+    if (!el)
+        return;
+    if (!el.isConnected) {
+        const was = el;
+        const like = was.classList[0] ? [...layer.ownerDocument.getElementsByClassName(was.classList[0])] : [];
+        el = like.find((n) => !layer.contains(n) && n.tagName === was.tagName && n.textContent === was.textContent && n.getClientRects().length) || null;
+        if (el)
+            st.el = el;
+    }
+    const b = el && restBox(el), L = layer.getBoundingClientRect();
+    st.anchor = b && b.r - b.l >= 1 && b.b > L.top && b.t < L.bottom ? b : null;
+}
 export function clearSpot(layer) {
     var _a;
     (_a = layer.querySelector(':scope > .card-spot')) === null || _a === void 0 ? void 0 : _a.remove();

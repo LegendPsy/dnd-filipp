@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/store/session.js
-import { readLocal, writeLocal, removeLocal } from './local.js';
+import { readLocal, writeLocal, isOwn, newerBox, MODE_KEY } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { makeRetry } from './retry.js';
@@ -10,10 +10,7 @@ export const PLAY_MS = 3 * 60 * 60 * 1000;
 export const CALM_MS = 400;
 export const ASK_MS = 60000;
 const STEPS = 1000000;
-export const MODE_KEY = {
-    play: (id) => 'app-play:' + id,
-    tab: (id) => 'app-mode:' + id,
-};
+export { MODE_KEY };
 export function newHeroId() {
     const b = globalThis.crypto.getRandomValues(new Uint8Array(16));
     return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -21,20 +18,15 @@ export function newHeroId() {
 export function createHero(hero, env) {
     const id = newHeroId();
     const h = { ...structuredClone(hero), id };
-    const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+    const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play', own: true }, env);
     if (s.status().phone)
         return s;
     s.close();
     put(env.kv, MODE_KEY.play(id), null);
     return null;
 }
-export function deleteHero(id, env) {
-    removeLocal(env.kv, id);
-    put(env.kv, MODE_KEY.play(id), null);
-    if (env.tab)
-        put(env.tab, MODE_KEY.tab(id), null);
-}
 export async function openHero(id, env) {
+    var _a;
     const local = readLocal(env.kv, id);
     if (local) {
         const up = upgrade(local.hero);
@@ -42,13 +34,15 @@ export async function openHero(id, env) {
             return null;
         const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
         const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
-            from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id),
+            from: 'phone', box: local.box, back: local.back, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id), own: isOwn(env.kv, id, local),
         }, env);
         return s;
     }
     if (!env.cloud || !cloudId(id))
         return null;
     const r = await env.cloud.load(id);
+    if (!r.ok && r.own)
+        (_a = env.onRefuse) === null || _a === void 0 ? void 0 : _a.call(env, r.own);
     if (!r.ok || !r.found)
         return null;
     const up = upgrade(r.hero);
@@ -96,9 +90,13 @@ function makeSession(id, j0, o, env) {
     const clrT = (_b = env.clearTimer) !== null && _b !== void 0 ? _b : ((t) => clearTimeout(t));
     const cloud = env.cloud && cloudId(id) ? env.cloud : null;
     let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: (_c = o.steps) !== null && _c !== void 0 ? _c : (o.dirty ? 1 : 0) };
+    let own = !!o.own;
+    let lost = false;
+    let back = !!o.back;
     let onPhone = true;
     let refused = false;
     let limit;
+    let whose;
     let seq = 0;
     let timer = null;
     let pushing = null;
@@ -134,7 +132,21 @@ function makeSession(id, j0, o, env) {
         },
         status,
         ver: () => saved.rev * STEPS + Math.min(saved.steps, STEPS - 1),
-        link: (base) => `${base}?h=${id}`,
+        gone: false,
+        async back() {
+            if (!(cloud === null || cloud === void 0 ? void 0 : cloud.back))
+                return false;
+            const r = await cloud.back(id);
+            if (!r.ok)
+                return false;
+            s.gone = false;
+            if (!r.found)
+                saved = { ...saved, rev: 0 };
+            saved = { ...saved, dirty: true };
+            writeSaved();
+            await flush();
+            return true;
+        },
         close() {
             closed = true;
             if (timer != null)
@@ -172,6 +184,7 @@ function makeSession(id, j0, o, env) {
             return true;
         }
         const was = saved, had = onPhone;
+        own = true;
         const moved = j.hero !== saved.journal.hero;
         const step = moved || !box;
         saved = { ...saved, journal: j, dirty: saved.dirty || step, steps: saved.steps + (step ? 1 : 0), ...(box ? { box } : {}) };
@@ -211,6 +224,8 @@ function makeSession(id, j0, o, env) {
         const wasView = s.mode !== 'play';
         s.mode = 'play';
         rememberPlay();
+        if (lost)
+            found();
         if (wasView && s.viewChanged && opt.keep) {
             s.viewChanged = false;
             commit(s.journal);
@@ -220,19 +235,26 @@ function makeSession(id, j0, o, env) {
             s.journal = saved.journal;
         }
     }
+    function found() {
+        lost = false;
+        saved = { ...saved, dirty: true };
+        writeSaved();
+        later();
+    }
     function rememberPlay() {
         put(env.kv, MODE_KEY.play(id), JSON.stringify({ t: now(env) }));
     }
     function writeSaved() {
         seq++;
         const { hero, past, num, nums } = saved.journal;
-        onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
+        onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env), ...(own ? { own } : {}), ...(back ? { back } : {}),
             ...(saved.steps ? { steps: saved.steps } : {}), ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
         return onPhone;
     }
     function missed(r) {
         refused = !!r.firm;
         limit = r.limit;
+        whose = r.own;
         if (refused)
             retry.ok();
         else
@@ -265,6 +287,15 @@ function makeSession(id, j0, o, env) {
             do {
                 again = false;
                 const mine = seq, sent = saved.steps;
+                if (back && cloud.back) {
+                    const b = await cloud.back(id);
+                    if (b.ok || b.firm)
+                        back = false;
+                    else {
+                        missed(b);
+                        break;
+                    }
+                }
                 const r = await cloud.save(id, saved.journal.hero, saved.rev);
                 if (!r.ok) {
                     if (!closed)
@@ -272,8 +303,13 @@ function makeSession(id, j0, o, env) {
                     break;
                 }
                 retry.ok();
+                lost = false;
                 refused = false;
-                limit = undefined;
+                limit = whose = undefined;
+                if (r.gone)
+                    fell();
+                if (r.over)
+                    break;
                 saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
                 writeSaved();
                 tuned(r.ch);
@@ -284,6 +320,13 @@ function makeSession(id, j0, o, env) {
             pushing = null;
         });
         return pushing;
+    }
+    function fell() {
+        var _a;
+        if (s.gone || closed)
+            return;
+        s.gone = true;
+        (_a = env.onGone) === null || _a === void 0 ? void 0 : _a.call(env, s);
     }
     function tuned(to) {
         var _a;
@@ -299,14 +342,19 @@ function makeSession(id, j0, o, env) {
         if (!r.ok) {
             unsure = !r.firm;
             if ((saved.dirty || unsure) && !closed)
-                missed({ ...r, firm: false });
+                missed({ ...r, firm: !!r.own });
+            return;
+        }
+        if (!r.found && r.gone && !back) {
+            fell();
             return;
         }
         if (r.found)
             tuned(r.ch);
         if (!r.found || r.same || r.rev <= saved.rev) {
-            if (!r.found)
-                saved = { ...saved, rev: 0, dirty: true };
+            lost = !r.found;
+            if (lost && s.mode === 'play')
+                found();
             if (saved.dirty)
                 await flush();
             return;
@@ -353,6 +401,12 @@ function makeSession(id, j0, o, env) {
                 }
                 if (!saved.dirty)
                     retry.ok();
+                if (!r.found && r.gone && !back) {
+                    fell();
+                    return;
+                }
+                if (!r.found)
+                    lost = true;
                 if (!r.found || r.same || r.rev <= saved.rev)
                     continue;
                 tuned(r.ch);
@@ -375,8 +429,8 @@ function makeSession(id, j0, o, env) {
             s.readonly = true;
             s.mode = 'view';
         }
-        const box = saved.box ? { ...saved.box, led: [] } : undefined;
-        const fresh = { ...startJournal(up.hero), ...((box === null || box === void 0 ? void 0 : box.num) ? { num: box.num, nums: [] } : {}) };
+        const { box, ...num } = newerBox(saved.box);
+        const fresh = { ...startJournal(up.hero), ...num };
         const shown = s.journal === saved.journal;
         saved = { journal: fresh, rev: r.rev, dirty: false, box, steps: 0 };
         if (!up.newer)
@@ -390,6 +444,7 @@ function makeSession(id, j0, o, env) {
             phone: onPhone,
             server: (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
             ...(cloud && saved.dirty && limit ? { limit } : {}),
+            ...(cloud && whose ? { own: whose } : {}),
         };
     }
     return s;

@@ -62,6 +62,8 @@ html:root body .party-in-code:not(:placeholder-shown) { font: var(--w-num) 18px/
 .party-hp-v { font: 400 12.5px/1.2 var(--f-text); color: var(--c-ink-soft); }
 .party-hp-v b { font: var(--w-num) 15px/1 var(--f-num); color: var(--c-ink); }
 .party-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+/* длинное имя переносится внутри метки, а не выходит за карточку */
+html:root body .party-tag.party-tag { max-width: 100%; white-space: normal; }
 .party-top { margin: 2px 0 6px; }
 .party-as { margin: 12px 0 10px; }
 .party-m-at { font: 400 11.5px/1.2 var(--f-text); color: var(--c-ink-soft); }

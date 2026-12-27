@@ -12,6 +12,7 @@
 //
 // Что считается «загрузилось»:
 //  1. пришли все файлы кода страницы (полоса: килобайты из карты loadmap.js);
+//     Самое первое открытие: сперва всё приложение целиком ложится на телефон (whole.js, шаг whole);
 //  2. страница поставила <html data-ready="1"> (её код отработал);
 //  3. закончились шаги, которые страница заявила сама, пока запускалась:
 //       var step = window.appLoading && appLoading.step('Готовлю эффекты');
@@ -31,6 +32,7 @@
   var fill = null;     // заполненная часть полосы
   var line = null;     // строка под полосой
   var again = null;    // кнопка «Загрузить снова»
+  var onAgain = null;  // шаг встал и сам знает, как продолжить
   var steps = [];      // шаги, заявленные страницей
   var finished = false;
   var failed = false;
@@ -70,13 +72,18 @@
     var codePart = codeDone ? 1 : code && code.all ? code.have / code.all : 0;
     var stepPart = 0;
     var open = null;
+    var whole = null;
     for (var i = 0; i < steps.length; i++) {
+      if (steps[i].whole) { whole = steps[i]; continue; }
       stepPart += steps[i].v;
       if (!open && steps[i].v < 1) open = steps[i];
     }
-    stepPart = steps.length ? stepPart / steps.length : ready === '1' ? 1 : 0;
+    var few = steps.length - (whole ? 1 : 0);
+    stepPart = few ? stepPart / few : ready === '1' ? 1 : 0;
     // код это почти вся загрузка; остальное — запуск и шаги страницы
     var p = codePart * 0.85 + stepPart * 0.15;
+    // всё приложение сразу: полоса про него, а запуск это последний кусочек
+    if (whole) p = whole.v * 0.92 + p * 0.08;
     if (ready === '1' && !open) p = 1;
     if (p < shown) p = shown; // назад полоса не ходит
     if (p > shown) {
@@ -86,7 +93,11 @@
       box.setAttribute('aria-valuenow', String(Math.round(p * 100)));
       hideSlow();
     }
-    if (!codeDone) {
+    if (whole && whole.v < 1) {
+      line.textContent = whole.v > 0 ? whole.label + ': ' + Math.floor(whole.v * 100) + '%' : whole.label + '…';
+    } else if (whole && ready !== '1') {
+      line.textContent = 'Запускаю…';
+    } else if (!codeDone) {
       line.textContent = code && code.all
         ? 'Загружаю приложение: ' + kb(code.have) + ' из ' + kb(code.all) + ' КБ'
         : 'Загружаю приложение…';
@@ -123,6 +134,7 @@
     again.hidden = false;
   }
   function slow() {
+    clearTimeout(slowTimer);
     if (finished || failed || !box) return;
     if (Date.now() - lastMove < 14000) { slowTimer = setTimeout(slow, 2000); return; }
     box.setAttribute('data-state', 'slow');
@@ -211,7 +223,7 @@
     fill = box.querySelector('.boot-fill');
     line = box.querySelector('.boot-line');
     again = box.querySelector('.boot-again');
-    again.addEventListener('click', function () { location.reload(); });
+    again.addEventListener('click', function () { if (onAgain) onAgain(); else location.reload(); });
 
     if (!('noModule' in document.createElement('script'))) {
       // совсем старый браузер: модули не умеет, приложение не запустится
@@ -235,9 +247,10 @@
    * Шаг запуска, которого экран загрузки должен дождаться (например, сборка эффектов WebGL).
    * Заявлять, пока страница запускается (до data-ready="1").
    * @param {string} label что показать под полосой, например «Готовлю эффекты»
+   * @param {{whole?: boolean}} [o] whole — это загрузка всего приложения: полоса идёт по ней
    */
-  function step(label) {
-    var s = { label: label, v: 0 };
+  function step(label, o) {
+    var s = { label: label, v: 0, whole: !!(o && o.whole) };
     steps.push(s);
     var api = {
       set: function (v) {
@@ -245,6 +258,20 @@
         if (v > s.v) { s.v = v; update(); }
       },
       done: function () { api.set(1); },
+      /** Встали: сказать почему и дать кнопку. go — что сделать по нажатию. */
+      halt: function (why, name, go) {
+        if (finished || !box) { go(); return; }
+        failed = true; onAgain = go;
+        box.setAttribute('data-state', 'error');
+        line.textContent = why; again.textContent = name; again.hidden = false;
+        box.querySelector('.boot-hint').hidden = true;
+      },
+      resume: function () {
+        if (!onAgain) return;
+        failed = false; onAgain = null; lastMove = Date.now();
+        box.removeAttribute('data-state'); again.textContent = 'Загрузить снова'; again.hidden = true;
+        slowTimer = setTimeout(slow, 2000); update();
+      },
     };
     update();
     return api;

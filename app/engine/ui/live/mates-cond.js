@@ -172,7 +172,7 @@ export const COND_SCENES = {
     if (way.kf) S.move(r, way.kf, { duration: T });
     for (const [ms, k] of way.beats || []) {
       S.when(ms, () => {
-        shake(S, e.seat, p.y, k);
+        shake(S, e.seat, p, k);
         if (way.dust) for (let i = 0; i < 34; i++) S.crumb(rnd(p.l, p.l + p.w), p.t + p.h - 2, rnd(-150, 150), rnd(-120, -20), { ramp: way.dust.map((c, j) => [(j + 1) / 3, c]), fall: 360, r: rnd(.7, 2.1), life: rnd(.4, .9), len: 0 });
       });
     }
@@ -229,7 +229,7 @@ export const COND_SCENES = {
       if (t >= TURN && !done) {
         done = true;
         pushed(S, o.turn);
-        shake(S, e.seat, p.y, 3);
+        shake(S, e.seat, p, 3);
       }
       const now = mateRow(app, e.seat), q = part(t, CRACK + 40, END - 60);
       if (now && q > 0 && q < 1) { // стало легко: снизу вверх прошёл свет

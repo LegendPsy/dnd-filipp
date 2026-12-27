@@ -902,7 +902,8 @@ export const COMMANDS = {
   'turn.end': { n: 'ход окончен', f: { rage: 'bool?' } },
   'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
   // comp — id заклинания, для которого вещь служит компонентом с ценой (заклинание само найдёт её в сумке)
-  'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
+  // note — описание своей вещи или находки словами игрока
+  'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', note: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
   // находки (этап И2): how — rest (короткий отдых), spell («Опознание»), taste (пригубить зелье), detect («Обнаружение магии»: только волшебная или нет)
   'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?', rest: 'bool?', hd: 'int?', by: 'str?', via: 'str?', slot: 'int?', comp: 'str?' } },
   // какое заклинание записано на свитке (расходники, И8): круг заклинания должен быть кругом свитка

@@ -42,7 +42,7 @@ class Sink {
  * @typedef {{id: string, n: string, ok: boolean, why?: string}} Option
  * @typedef {{
  *   id: string, step: import('./steps.js').StepId, kind: string, title: string, n: number,
- *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string, about?: string, flex?: boolean, from?: any
+ *   options: Option[], value: any, rec: any, need: boolean, done: boolean, ask?: string, todo?: string, about?: string, flex?: boolean, from?: any
  * }} Question
  * @typedef {{
  *   v: 1, books: 'all'|string[], house: any, camp?: string|null,
@@ -51,9 +51,12 @@ class Sink {
  *   picks0: Record<string, any>, picks1: Record<string, any>,
  *   gear: {mode: 'kit'|'gold'|null, pick: Record<string, any>, gold: {dice:number[], gp:number}|null},
  *   name: string, portrait: string|null, vibe?: boolean|null, prep?: Record<string, string[]>,
- *   adv?: Record<string, 0|1>
- * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок
+ *   adv?: Record<string, 0|1>, lvl?: number
+ * }} Draft adv — чей ответ: 1 поставил совет, 0 дал (или убрал) сам игрок; lvl — с какого уровня начинает (нет — с 1)
  */
+
+/** Последний уровень героя. */
+export const MAX_LVL = D.XP_LEVELS.length;
 
 /**
  * @param {any} bundle правила (RulesBundle) @param {{quick?: Record<string, any>}} [opt]
@@ -485,6 +488,11 @@ export function creator(bundle, opt = {}) {
         options: [...rules.campaigns.values()].map((c) => ({ id: c.id, n: c.n, ok: true })),
       });
     }
+    // с какого уровня: обычно с первого, поэтому ответ уже стоит; остальные уровни берутся после создания (raise.js)
+    push({
+      id: 'level', step: hasCamps ? 'world' : 'class', kind: 'level', title: 'Начальный уровень', ask: 'С какого уровня начинаете?', n: 1, value: dr.lvl ?? 1, rec: null, need: true,
+      options: Array.from({ length: MAX_LVL }, (_, i) => ({ id: String(i + 1), n: String(i + 1), ok: true })),
+    });
     // 1 класс
     push({
       id: 'class', step: 'class', kind: 'class', title: 'Класс', n: 1, value: dr.cls, rec: null, need: true,
@@ -861,6 +869,12 @@ export function creator(bundle, opt = {}) {
     const dr = structuredClone(d0);
     const none = value === null || value === undefined || value === '';
     switch (id) {
+      case 'level': {
+        const n = Number(value);
+        if (!Number.isInteger(n) || n < 1 || n > MAX_LVL) throw new Error(`уровня «${value}» не бывает`);
+        dr.lvl = n;
+        break;
+      }
       case 'camp': {
         if (!none && !rules.campaigns?.has(value)) throw new Error(`мира «${value}» нет в правилах`);
         dr.camp = none ? null : value;

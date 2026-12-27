@@ -102,6 +102,35 @@ test('«Партии не показывать»: вещи нет ни в спи
   assert.equal(actKey(j.hero.state.act[0], rules), 'item:potion-of-speed');
 });
 
+test('спрятанная вещь не выдаёт себя языком: ни одна из всех, что его дают; эффект тоже', () => {
+  const plain = { ...open(start(), { things: true, me: true }).hero }, own = card(plain).langs;
+  let n = 0;
+  for (const it of rules.items.values()) {
+    if (!/"(k":")?lang/.test(JSON.stringify(it))) continue;
+    const h = structuredClone(plain);
+    h.bag.items.push({ uid: 'z1', id: it.id, eq: 'ring2', att: true });
+    if (derive(h, rules).langs.length === own.length) continue;
+    n++;
+    assert.ok(card(h).langs.length > own.length, `${it.n}: открытая вещь видна и языком`);
+    assert.deepEqual(card({ ...h, prefs: { ...h.prefs, hide: [itemKey(it)] } }).langs, own, `${it.n}: «Партии не показывать»`);
+    assert.deepEqual(card({ ...h, prefs: { see: { me: true } } }).langs, own, `${it.n}: «Вещи и деньги» закрыты`);
+  }
+  assert.ok(n > 10, `вещей с языком ${n}`);
+});
+
+test('в облике видно хиты облика и свои; облик спрятан вместе с вещью — видно только свои', () => {
+  const h = fighter();
+  h.build.lv = lv('druid', 6).map((x, i) => (i === 1 ? { ...x, sub: 'circle-of-the-moon' } : x));
+  let j = go(start(h), { t: 'use', act: 'wild-shape', opts: { creature: 'brown-bear' } });
+  const max = derive(j.hero, rules).form.hp.max;
+  j = go(j, { t: 'hp.damage', n: 10 });
+  const c = card(j.hero);
+  assert.deepEqual([c.fhp, c.hp[0], c.form], [[max - 10, max, 0], 30, rules.creatures.get('brown-bear').n]);
+  assert.equal('fhp' in card(open(j, { fight: false }).hero), false);
+  const via = j.hero.state.form.via;
+  assert.equal('fhp' in card(seeSet(j, { hide: { [`act:${via}`]: true } }).hero), false);
+});
+
 test('выбор не ход игры: «↶» его не возвращает; герой с ним проходит проверку формата', () => {
   let j = go(open(start(), { things: true }), { t: 'hp.damage', n: 5 });
   j = seeSet(j, { see: { things: false }, hide: { 'act:bless': true } });

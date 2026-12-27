@@ -3,6 +3,12 @@
 // их отдаёт лишь маленький сервер проверок (tools/static-server.js) по прежним адресам app/stand/…,
 // код стендов (stand/**/*.js) лежит на месте. Тестовые герои для телефона: engine/ui/samples.js.
 
+import { readFileSync } from 'node:fs';
+
+/** Виды приложения строками, как в index.html: создание героя открывает и окно уровня, и лист, свой список отставал бы. */
+const APP_CSS = [...readFileSync(new URL('../index.html', import.meta.url), 'utf8').matchAll(/<link rel="stylesheet" href="([^"]+)">/g)]
+  .map((m) => `  <link rel="stylesheet" href="../../${m[1]}">`).join('\n');
+
 /** Путь страницы от app/ → её текст. */
 export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   "stand/index.html": `<!doctype html>
@@ -220,17 +226,7 @@ export const STAND_PAGES = /** @type {Record<string, string>} */ ({
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
   <meta name="theme-color" content="#121016">
   <title>Стенд создания героя</title>
-  <link rel="stylesheet" href="../../skins/base/skin.css">
-  <link rel="stylesheet" href="../../engine/ui/sheet.css">
-  <link rel="stylesheet" href="../../engine/ui/windows.css">
-  <link rel="stylesheet" href="../../engine/ui/cards.css">
-  <link rel="stylesheet" href="../../engine/ui/modes.css">
-  <link rel="stylesheet" href="../../skins/cut/skin.css">
-  <link rel="stylesheet" href="../../engine/ui/cover.css">
-  <link rel="stylesheet" href="../../engine/ui/bag2.css">
-  <link rel="stylesheet" href="../../engine/ui/picks.css">
-  <link rel="stylesheet" href="../../engine/ui/make.css">
-  <link rel="stylesheet" href="../../engine/ui/kit.css">
+${APP_CSS}
   <script src="../../engine/shell/loadmap.js"></script>
   <script src="../../engine/shell/loader.js"></script>
   <script src="../../engine/shell/start.js" data-main="stand/create/main.js"></script>

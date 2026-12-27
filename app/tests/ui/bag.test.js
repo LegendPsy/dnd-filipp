@@ -148,6 +148,7 @@ test('инвентарь: находка «не изучено», опознан
   await page.click('.b2-add');
   await page.fill('.bg-find', 'Серебряное кольцо из шкатулки');
   await page.click('.bg-own .ft-card:has-text("Неизученная")');
+  await page.click('.drawer .go:has-text("Положить в сумку")');
   await closedItself(page);
   const row = page.locator('.b2-it', { hasText: 'Серебряное кольцо из шкатулки' });
   assert.match(await row.textContent() || '', /не изучено/);

@@ -27,6 +27,8 @@ const first = (who, id) => () => {
 /** Герой, доросший до нужного уровня: у него есть ячейка пятого круга. @param {any} hero @param {number} n */
 const grown = (hero, n) => { const h = structuredClone(hero); while (h.build.lv.length < n) h.build.lv.push({ cls: h.build.lv[0].cls, hp: 'avg', picks: {} }); return h; };
 const wiz = (/** @type {string} */ id) => first(ready(omenHero(10), 'wizard', [id]), id);
+/** Безумие бьёт на 6к6, а у прорицателя проверок 30 хитов: редкий бросок валил его в ноль, и вместо сцены играло падение. */
+const tough = first(() => { const h = ready(omenHero(10), 'wizard', ['contact-other-plane'])(); h.state.hp = { cur: 60, temp: 0 }; return h; }, 'contact-other-plane');
 const pri = (/** @type {string} */ id) => first(ready(grown(channelHero(), 10), 'cleric', [id]), id);
 const dru = (/** @type {string} */ id) => first(ready(starDruid(10), 'druid', [id]), id);
 const pal = (/** @type {string} */ id) => first(ready(grown(handsHero(), 17), 'paladin', [id]), id);
@@ -40,7 +42,7 @@ const deals = (/** @type {string} */ way) => cast('transmute-rock', { opts: { wa
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any[], any[]?][]} */
 const DRAWER = [
   ['hallow', pri('hallow'), [cast('hallow', paid)]], ['passwall', wiz('passwall'), [cast('passwall')]], ['raise-dead', pri('raise-dead'), [cast('raise-dead', paid)]], ['reincarnate', dru('reincarnate'), [cast('reincarnate', paid)]],
-  ['create-spelljamming-helm', wiz('create-spelljamming-helm'), [cast('create-spelljamming-helm', paid)]], ['legend-lore', wiz('legend-lore'), [cast('legend-lore', paid)]], ['contact-other-plane', wiz('contact-other-plane'), [cast('contact-other-plane')]], ['contact-other-plane-mad', wiz('contact-other-plane'), [{ t: 'use', act: 'contact-other-plane-mad' }], [cast('contact-other-plane')]],
+  ['create-spelljamming-helm', wiz('create-spelljamming-helm'), [cast('create-spelljamming-helm', paid)]], ['legend-lore', wiz('legend-lore'), [cast('legend-lore', paid)]], ['contact-other-plane', wiz('contact-other-plane'), [cast('contact-other-plane')]], ['contact-other-plane-mad', tough, [{ t: 'use', act: 'contact-other-plane-mad' }], [cast('contact-other-plane')]],
   ['modify-memory', wiz('modify-memory'), [cast('modify-memory')]], ['rarys-telepathic-bond', wiz('rarys-telepathic-bond'), [cast('rarys-telepathic-bond')]], ['commune', pri('commune'), [cast('commune')]],
 ];
 const far = (/** @type {Record<string, any>} */ l) => Object.fromEntries(Object.entries(l).filter(([id]) => !DRAWER.some((x) => x[0] === id) && !scenes.AFTER.includes(id)));

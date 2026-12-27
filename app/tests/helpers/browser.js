@@ -14,12 +14,14 @@ mkdirSync(OUT_DIR, { recursive: true });
  * APP_TRAY_STAY остался безвредным флагом старых проверок, проверка ухода — launch({ tray: true, leave: true }).
  * До броска окно ждёт кнопки «Бросить» (Алексей 2026-12-24). Проверкам, которые смотрят на итог, её жмёт сама страница,
  * как только кнопка появилась; что до нажатия кубика нет, смотрит tests/ui/roll-idle.test.js — launch({ tray: true, hold: true }).
- * @param {{tray?: boolean, leave?: boolean, hold?: boolean}} [o]
+ * Самое первое открытие приложения ждёт, пока оно целиком ляжет на телефон (engine/shell/whole.js); проверкам экранов это лишние секунды
+ * на каждый чистый браузер, поэтому ожидание выключено (APP_LOAD_LATER). С ним, как у человека: launch({ whole: true }).
+ * @param {{tray?: boolean, leave?: boolean, hold?: boolean, whole?: boolean}} [o]
  */
 export async function launch(o = {}) {
   // настоящий сервер для проверок не существует: ни запросов, ни канала звонков (WebSocket не ловится через route)
   const b = await chromium.launch({ args: ['--host-resolver-rules=MAP *.supabase.co ~NOTFOUND'] });
-  if (o.tray && o.hold) return b;
+  if (o.tray && o.hold && o.whole) return b;
   const off = o.tray
     ? () => {
       const press = () => {
@@ -32,7 +34,8 @@ export async function launch(o = {}) {
   const ctx = b.newContext.bind(b);
   b.newContext = async (opts) => {
     const c = await ctx(opts);
-    await c.addInitScript(off);
+    if (!(o.tray && o.hold)) await c.addInitScript(off);
+    if (!o.whole) await c.addInitScript(() => { /** @type {any} */ (globalThis).APP_LOAD_LATER = true; });
     return c;
   };
   b.newPage = async (opts) => {

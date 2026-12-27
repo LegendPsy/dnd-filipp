@@ -270,7 +270,7 @@ test('приглашение ссылкой: главная говорит, ку
   const page = await ctx.newPage();
   await page.goto(server.appUrl + '?party=K7M4PX');
   await waitReady(page);
-  assert.match(await page.locator('.home-invite').innerText(), /Вас зовут в партию K7M-4PX/);
+  assert.match(await page.locator('.hm-says').innerText(), /Вас зовут в партию K7M-4PX/);
   await page.screenshot({ path: join(OUT_DIR, 'party-invite-home.png') });
   // проверочные герои свёрнуты: важно, что их ссылка несёт приглашение с собой
   const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
@@ -293,4 +293,42 @@ test('приглашение ссылкой: главная говорит, ку
   await page.waitForTimeout(800);
   assert.equal(await page.locator('.party-ask').count(), 0);
   await ctx.close();
+});
+
+test('друг в облике зверя: видно хиты облика и свои; ранили облик — удар по ним; вышел из облика — это не рана', async () => {
+  const { page, done } = await open('tab=party');
+  await ready(page);
+  await friend(page, { cond: [], conc: undefined, form: 'Бурый медведь', fhp: [34, 34, 0] });
+  await page.waitForFunction(() => /^34 из 34 свои 21 из 38$/.test([...document.querySelectorAll('.party-m')[0].querySelectorAll('.party-hp-v')].map((x) => x.textContent).join(' ')));
+  await friend(page, { fhp: [1, 34, 0] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '1' && !document.querySelector('.live-fx'), null, { timeout: 4000 });
+  await ivela(page).click();
+  await still(page);
+  assert.match((await page.locator('.drawer').first().innerText()).replace(/\s+/g, ' '), /1 из 34 свои 21 из 38/);
+  await page.locator('.drawer-close').click();
+  await friend(page, { form: undefined, fhp: undefined });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '21');
+  assert.equal(await page.locator('.live-fx').count(), 0);
+  await done();
+});
+
+test('вас убрали из партии: сказано, из какой и по какому коду вернуться; вошли снова — строки нет', async () => {
+  const { page, done } = await open('tab=party');
+  await ready(page);
+  await page.evaluate(async (me) => {
+    const s = /** @type {any} */ (window).partyServer;
+    await s.rpc('app_party_drop', { p_hero: 'a'.repeat(32), p_seat: s.members.get(me).seat });
+  }, ME);
+  const line = page.locator('.party-gone');
+  await line.waitFor({ timeout: 4000 });
+  assert.equal(await line.innerText(), 'Вас больше нет в партии «Ночные странники». Вернуться можно по коду K7M-4PX.');
+  await still(page);
+  await page.screenshot({ path: join(OUT_DIR, 'party-gone.png') });
+  await page.locator('.mode-sw-b', { hasText: 'Меня позвали' }).click();
+  await page.locator('.party-in-code').fill('K7M-4PX');
+  await page.locator('.party-go', { hasText: 'Войти' }).click();
+  await page.locator('.party-m').first().waitFor();
+  assert.equal(await line.count(), 0);
+  await done();
 });

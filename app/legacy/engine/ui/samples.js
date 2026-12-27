@@ -1,6 +1,8 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/samples.js
 import { listLocal } from '../store/local.js';
+import { makeCloud } from '../store/cloud.js';
+import { signedRpc } from '../store/account.js';
 export const SAMPLES = ({
     wiz20: { n: 'Тестовый волшебник 20 уровня', name: 'Тестовый волшебник', line: '20 уровень · Волшебник', cls: 'wizard', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
     art20: { n: 'Тестовый изобретатель 20 уровня', name: 'Тестовый изобретатель', line: '20 уровень · Изобретатель', cls: 'artificer', load: async () => (await import('../../samples/art20.js')).ART20 },
@@ -24,6 +26,12 @@ export function hideSample(name, kv) {
     }
     catch (_a) { }
 }
+export function showSample(name, kv) {
+    try {
+        kv.removeItem(goneKey(name));
+    }
+    catch (_a) { }
+}
 export function sampleId(name, kv) {
     let id = null;
     try {
@@ -33,6 +41,25 @@ export function sampleId(name, kv) {
     if (!id)
         return null;
     return listLocal((kv)).some((h) => h.id === id) ? id : null;
+}
+export function isSample(id, kv) {
+    try {
+        return Object.keys(SAMPLES).some((k) => kv.getItem(keyOf(k)) === id);
+    }
+    catch (_a) {
+        return false;
+    }
+}
+export function heroCloud(kv) {
+    const mine = makeCloud({ rpc: signedRpc({ kv }) }), plain = makeCloud();
+    const of = (id) => (isSample(id, kv) ? plain : mine);
+    return {
+        ...mine,
+        save: (id, hero, base) => of(id).save(id, hero, base),
+        load: (id, have) => of(id).load(id, have),
+        remove: (id) => (of(id)).remove(id),
+        back: (id) => (of(id)).back(id),
+    };
 }
 export async function makeSample(name, env) {
     const s = SAMPLES[name];

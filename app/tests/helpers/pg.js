@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync, chownSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 const ROOT = '/usr/lib/postgresql';
 const bin = existsSync(ROOT) ? readdirSync(ROOT).sort((a, b) => Number(b) - Number(a)).map((v) => join(ROOT, v, 'bin')).find((d) => existsSync(join(d, 'initdb'))) : undefined;
@@ -23,6 +24,15 @@ const SUPABASE = `
   alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
   alter default privileges in schema public grant select on tables to dnd_backup;
   alter default privileges in schema public grant select on sequences to dnd_backup;`;
+
+/** Вход Supabase (схема auth) понарошку: только то, на что смотрит app-account.sql. Кто спрашивает, говорит request.jwt.claims. */
+const AUTH = `
+  create schema auth; grant usage on schema auth to anon, authenticated, service_role;
+  create table auth.users (id uuid primary key, email text);
+  create table auth.identities (user_id uuid references auth.users(id) on delete cascade, provider text, provider_id text);
+  create table auth.sessions (id uuid primary key, user_id uuid references auth.users(id) on delete cascade, created_at timestamptz default now());
+  create function auth.jwt() returns jsonb language sql stable as 'select nullif(current_setting(''request.jwt.claims'', true), '''')::jsonb';
+  create function auth.uid() returns uuid language sql stable as 'select (auth.jwt()->>''sub'')::uuid';`;
 
 /** Звонки Supabase (Realtime) понарошку: те же имена, что у настоящих, но никуда не звонят — ложатся в таблицу. */
 const REALTIME = `
@@ -82,24 +92,36 @@ export async function startPg() {
         return r.out;
       };
       await go(SUPABASE.split(';').slice(4).join(';'));
+      await go(AUTH);
       if (o.realtime !== false) await go(REALTIME);
       return {
         /** Выполнить; ошибка сервера бросается. */
         run: go,
         /** Выполнить и вернуть ошибку словами ('' — вышло). @param {string} text */
         fails: async (text) => (await run(db, text)).err,
+        /** Человек вошёл через Google: новый вход у того же google (номер в Google) — тот же человек. @param {string} google @param {string} id */
+        login: async (google, id) => {
+          const session = randomUUID();
+          await go(`insert into auth.users(id, email) values ('${id}', '${google}@example.test') on conflict do nothing;
+            insert into auth.identities(user_id, provider, provider_id) select '${id}', 'google', '${google}' where not exists (select 1 from auth.identities where user_id = '${id}');
+            insert into auth.sessions(id, user_id, created_at) values ('${session}', '${id}', clock_timestamp());`);
+          return { sub: id, session_id: session };
+        },
         /** Строки ответа. @param {string} query @returns {Promise<any[]>} */
         rows: async (query) => JSON.parse((await go(`select coalesce(json_agg(t), '[]') from (${query}) t`)) || '[]'),
         /** Вызов, как его делает приложение: от имени anon, по именам параметров. Ответы — как у makeRpc.
-         * ip — с какого адреса ('' — адреса не видно); без ip запрос не из интернета, и пределов нет. @param {string} fn @param {any} body @param {string} [ip] */
-        rpc: async (fn, body, ip) => {
+         * ip — с какого адреса ('' — адреса не видно); без ip запрос не из интернета, и пределов нет.
+         * me — вошедший человек (login). @param {string} fn @param {any} body @param {string} [ip] @param {{sub: string, session_id: string}} [me] */
+        rpc: async (fn, body, ip, me) => {
           const lit = (/** @type {any} */ v) => (v === null || v === undefined ? 'null' : typeof v === 'number' ? String(v)
             : Array.isArray(v) ? `array[${v.map((x) => `'${String(x).replace(/'/g, "''")}'`).join(', ')}]::text[]` // список строк: так же его понимает и PostgREST
             : `'${String(typeof v === 'object' ? JSON.stringify(v) : v).replace(/'/g, "''")}'${typeof v === 'object' ? '::jsonb' : ''}`);
-          const r = await run(db, `${ip === undefined ? '' : `set request.headers = '${JSON.stringify(ip ? { 'cf-connecting-ip': ip } : {})}'; `}set role anon; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
+          const r = await run(db, `${ip === undefined ? '' : `set request.headers = '${JSON.stringify(ip ? { 'cf-connecting-ip': ip } : {})}'; `}${me ? `set request.jwt.claims = '${JSON.stringify(me)}'; set role authenticated` : 'set role anon'}; select to_jsonb(public.${fn}(${Object.entries(body).map(([k, v]) => `${k} => ${lit(v)}`).join(', ')}))`);
           if (r.ok) return { ok: true, data: r.out ? JSON.parse(r.out) : null };
           const limit = /ERROR:\s+limit: (many|room|big)/.exec(r.err)?.[1];
           if (limit) return { ok: false, why: 'предел', status: limit === 'big' ? 413 : 429, firm: limit === 'big', limit, err: r.err };
+          const own = /ERROR:\s+owner: (sign|other|left)/.exec(r.err)?.[1];
+          if (own) return { ok: false, why: 'не хозяин', status: 403, firm: true, own, err: r.err };
           const status = /function .* does not exist/.test(r.err) ? 404 : /permission denied/.test(r.err) ? 401 : 400;
           return { ok: false, why: `сервер ответил ${status}`, status, err: r.err };
         },

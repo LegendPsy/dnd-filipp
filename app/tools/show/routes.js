@@ -87,6 +87,7 @@ export async function gather(o = {}) {
   const newPage = async (hero, dice) => {
     const ctx = await (dice ? dicey : calm).newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     ctx.setDefaultTimeout(9000);
+    ctx.setDefaultNavigationTimeout(30000); // открыть страницу — не нажать: слабая машина GitHub грузит сотни модулей дольше 9 с
     await ctx.addInitScript(`globalThis.__measure = ${measure}`);
     await ctx.route(/supabase\.co/, (r) => r.abort());
     if (dice) await ctx.addInitScript(sameDice); else await ctx.addInitScript(still);
@@ -210,10 +211,9 @@ export async function gather(o = {}) {
     async 'главная'(ord) {
       const p = await newPage(null);
       await p.goto(server.appUrl); await waitReady(p); await snap(p, 'Главная', ord, 'home');
-      await tap(p, '.home-ready', 450); await snap(p, 'Готовые герои', ord, 'shelf');
-      await tap(p, '.home-open-go', 350); await p.locator('input').first().fill('абракадабра'); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await snap(p, 'Открыть по коду', ord);
+      await tap(p, '.hm-all', 450); await snap(p, 'Все герои', ord, 'shelf');
       await p.goto(server.appUrl + '?sample=sorc5'); await waitReady(p).catch(() => {}); await p.waitForTimeout(900); await p.goto(server.appUrl); await waitReady(p);
-      await tap(p, '.home-ready', 450); await snap(p, 'Мои герои', ord);
+      await tap(p, '.hm-all', 450); await snap(p, 'Мои герои', ord);
       const del = p.locator('.home-row:not(.is-test) .home-del').first();
       if (await del.count()) { await tap(p, del, 350); await snap(p, 'Удалить героя', ord); }
       await p.context().close();
@@ -225,7 +225,7 @@ export async function gather(o = {}) {
       for (let k = 0; k < 60; k++) {
         const kind = await p.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mk-body'))?.dataset.kind || '');
         if (!kind) break;
-        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, seen.size === 1 ? 'create' : ''); }
+        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, kind === 'class' ? 'create' : ''); }
         if (kind === 'class') await p.locator('.mk-opt[data-id="wizard"]').click(); else if (kind === 'text') await p.locator('.mk-input').fill('Мирра');
         for (let j = 0; j < 8 && await p.locator('.mk-next').isDisabled(); j++) await p.locator('.mk-opt:not(.is-off):not(.is-on), .mk-scores button:not([disabled])').first().click();
         if (!seen.has(kind)) { await snap(p, 'Создание героя', ord); seen.add(kind); }

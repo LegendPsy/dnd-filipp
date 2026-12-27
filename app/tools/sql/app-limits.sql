@@ -1,6 +1,6 @@
 -- Пределы сервера: сколько можно записать за час и за день с одного адреса, каким большим бывает герой и когда новое
--- больше не берём, чтобы у нынешних героев всегда было место. Проект Supabase «dnd-heroes». Применяется ПЕРВЫМ из трёх:
--- app-limits, app-heroes, app-party (node tools/sql/all.js).
+-- больше не берём, чтобы у нынешних героев всегда было место. Проект Supabase «dnd-heroes». Применяется ПЕРВЫМ из четырёх:
+-- app-limits, app-account, app-heroes, app-party (node tools/sql/all.js).
 --
 -- Живой вечер шести игроков за одним Wi-Fi (для сервера это один адрес) в пределы не упирается, запас в разы.
 -- Все числа — в app_limit_of и app_room_mb, больше нигде.
@@ -9,7 +9,7 @@
 -- 'limit: big' (герой слишком большой). Первые два с кодом 429: и прежние приложения попробуют ещё раз сами.
 -- Герой в это время цел на телефоне.
 --
--- История: 2026-12-27 пределы.
+-- История: 2026-12-27 пределы, новый код партии.
 begin;
 
 -- Счётчики. who — отпечаток адреса (сам адрес не хранится; соль каждый день новая) или код героя. Живут два дня.
@@ -28,7 +28,7 @@ revoke all on public.app_limits from public, anon, authenticated;
 
 -- Сами пределы. n — раз, size — байт; null — не считаем.
 --   put  — любая запись;  grow — то, что остаётся лежать (новый герой, новый портрет, строка истории);
---   new  — новые герои;   join — попытки войти в партию;   make — новые партии.
+--   new  — новые герои;   join — попытки войти в партию;   make — новые партии;   door — вход в браузере для значка;   hero-code — новый код своей партии.
 create or replace function public.app_limit_of(p_what text)
 returns table (per text, n bigint, size bigint) language sql immutable set search_path = '' as $$
   select v.per, v.n, v.size from (values
@@ -40,8 +40,10 @@ returns table (per text, n bigint, size bigint) language sql immutable set searc
     ('join', 'hour', 60,            null),
     ('join', 'day',  200,           null),
     ('make', 'hour', 30,            null),
+    ('door', 'hour', 120,           null),
     ('hero-join', 'hour', 20,       null),
-    ('hero-make', 'hour', 10,       null)) as v(what, per, n, size)
+    ('hero-make', 'hour', 10,       null),
+    ('hero-code', 'hour', 10,       null)) as v(what, per, n, size)
   where v.what = p_what
 $$;
 

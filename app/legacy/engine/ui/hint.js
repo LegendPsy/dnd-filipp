@@ -94,6 +94,7 @@ export function showHint(host, at, d) {
     tail.setAttribute('aria-hidden', 'true');
     node.append(tail);
     host.append(node);
+    node.addEventListener('away', closeHint);
     const H = host.getBoundingClientRect();
     const p = tapPoint();
     const rects = [...at.getClientRects()];
@@ -124,8 +125,10 @@ export function showHint(host, at, d) {
         if (Math.abs(q.top - was.top) > 2 || Math.abs(q.left - was.left) > 2)
             closeHint();
     };
-    const onKey = (e) => { if (e.key === 'Escape')
-        closeHint(); };
+    const onKey = (e) => { if (e.key === 'Escape') {
+        e.preventDefault();
+        closeHint();
+    } };
     const doc = host.ownerDocument;
     doc.addEventListener('pointerdown', onDown, true);
     doc.addEventListener('scroll', onScroll, true);

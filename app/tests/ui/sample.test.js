@@ -17,7 +17,7 @@ import { SORC5 } from '../../samples/sorc5.js';
 import { DRUID14 } from '../../samples/druid14.js';
 import { ART20 } from '../../samples/art20.js';
 import { SAMPLES } from '../../engine/ui/samples.js';
-import { heroLine, mainClass } from '../../engine/ui/home.js';
+import { heroLine, mainClass } from '../../engine/ui/hero-words.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -90,7 +90,7 @@ test('тестовый изобретатель: 20 уровень, провер
   assert.equal(ART20.bag.items.filter((/** @type {any} */ x) => x.att).length, 6);
 });
 
-test('окно «Готовые герои»: строка тестового героя совпадает с его копией (уровень, класс, значок)', async () => {
+test('окно «Все герои»: строка тестового героя совпадает с его копией (уровень, класс, значок)', async () => {
   for (const [k, s] of Object.entries(SAMPLES)) {
     const h = await s.load();
     assert.equal(s.line, heroLine(h), k);
@@ -114,9 +114,9 @@ test('главная: кнопка тестового волшебника со�
   const errors = watchErrors(page);
   await page.goto(server.appUrl);
   await waitReady(page);
-  // тестовые герои в шторке «Готовые герои», раздел «Тестовые»
+  // тестовые герои в шторке «Все герои», раздел «Тестовые»
   assert.equal(await page.locator('.home-row.is-test').first().isVisible(), false);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   await page.locator('.home-row.is-test .home-hero', { hasText: 'Тестовый волшебник' }).click();
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await waitReady(page);
@@ -127,7 +127,7 @@ test('главная: кнопка тестового волшебника со�
 
   await page.goto(server.appUrl);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   // сохранённая копия стоит в «Тестовых» с крестиком, своих героев нет
   const wiz = page.locator('.home-row.is-test', { hasText: 'Тестовый волшебник' });
   assert.equal(await wiz.locator('.pk-row-t > span').textContent(), '20 уровень · Волшебник');
@@ -141,7 +141,7 @@ test('главная: кнопка тестового волшебника со�
   assert.equal(new URL(page.url()).searchParams.get('h'), id);
   await page.goto(server.appUrl);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   // удалить: вопрос, «Удалить» — героя в списке больше нет, и после нового захода тоже
   const names = () => page.locator('.home-row.is-test .home-hero b').allTextContents();
   const drop = async (/** @type {string} */ name) => {
@@ -153,14 +153,14 @@ test('главная: кнопка тестового волшебника со�
   await drop('Тембель'); // копии у него не было: раньше крестика не было вовсе, а стёртая копия возвращала строку
   await page.goto(server.appUrl);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   assert.deepEqual(await names(), ['Тестовый изобретатель', 'Тестовый друид', 'Тестовый чародей']);
   // адрес ?sample=<имя> возвращает удалённого, если он снова нужен
   await page.goto(server.appUrl + '?sample=wiz20');
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await page.goto(server.appUrl);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   assert.equal((await names())[0], 'Тестовый волшебник');
   // сервер в проверке отключён: его отказы не ошибки листа
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);

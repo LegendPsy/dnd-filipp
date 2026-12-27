@@ -134,6 +134,11 @@ test('создание: покупка очками, бросок один ра�
   assert.deepEqual(await page.locator('.mk-list .part-h-n').allTextContents(), ['Миры', 'Приключения']);
   await next(page);
 
+  // второй — с какого уровня: стоит 1, менять незачем (выше первого: raise.test.js)
+  assert.equal(await kindOf(page), 'level');
+  assert.equal(await page.locator('.mk-lv.is-on').innerText(), '1');
+  await next(page);
+
   // слова под списком: нажатие открывает описание класса и умения 1 уровня
   await page.locator('.mk-opt[data-id="sorcerer"]').click();
   await page.locator('.mk-say .pk-say').click();
