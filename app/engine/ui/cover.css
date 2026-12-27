@@ -91,6 +91,8 @@
 
 /* ── Страница: окно вкладки на стеклянной панели ── */
 .skin-on > .sheet-pane { margin: 0 8px; border-radius: 18px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
+/* рисунок скина на пустом месте «Персонажа»: ниже плиток, выше нижнего ряда знаков; под плотными рядами других вкладок его нет */
+.skin-on > .sheet-pane[data-tab='char'] { background: var(--panel-art), var(--panel-bg); }
 
 /* ── «Персонаж» ── */
 .skin-on .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }

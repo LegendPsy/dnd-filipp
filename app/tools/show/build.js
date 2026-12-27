@@ -1,6 +1,7 @@
 // ВИТРИНА: собрать страницу со всеми элементами приложения. `npm run show` обходит настоящее приложение и складывает
 // готовую папку tests/out/show (в git не попадает): так витрина всегда показывает то, что в коде сейчас, а не старую копию.
 // Стили берутся те же, что у приложения, поэтому смена облика видна сразу на всех деталях.
+import { CLASS_SKINS } from '../../engine/ui/skin.js';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,8 +87,10 @@ export function asPhone(t) {
 export function dress(dir, rules) {
   // порядок стилей берётся из самого приложения: переставили там — переставится и здесь
   const files = [...readFileSync(join(APP, 'index.html'), 'utf8').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => m[1]);
+  // скины классов приложение подключает на ходу, когда из них что-то берут (skin.js loadSkins): образцы «Оформления» нарисованы ими
+  files.push(...CLASS_SKINS.map((s) => `skins/${s}/skin.css`));
   let all = '', green = '';
-  for (const f of files) { const t = css(f, dir); all += `/* ${f} */\n${t}\n`; green += /skins\/(base|cut)\//.test(f) ? loud(t) : t; }
+  for (const f of files) { const t = css(f, dir); all += `/* ${f} */\n${t}\n`; green += /^skins\//.test(f) ? loud(t) : t; }
   all += rules.join('\n'); green += rules.join('\n');
   writeFileSync(join(dir, 'app.css'), asPhone(all));
   writeFileSync(join(dir, 'loud.css'), asPhone(green));

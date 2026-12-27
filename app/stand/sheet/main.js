@@ -14,6 +14,7 @@ import { ART20 } from '../../samples/art20.js';
 import { makeParty } from '../../engine/store/party.js';
 import { makeLearn } from '../../engine/ui/learn/host.js';
 import { fakePartyServer } from '../../engine/ui/learn/party-fake.js';
+import { savedLook, wearLook, wholeLook } from '../../engine/ui/skin.js';
 import { makeLive } from '../../engine/store/live.js';
 import { fakeSockets } from './fake-socket.js';
 
@@ -192,8 +193,11 @@ const party = { api: makeParty({ rpc: fake.rpc }), hero: ME, readonly: pq === 'v
 const show = (/** @type {any} */ more = {}) => (/** @type {any} */ (window).APP_SHEET = mountSheet(root, { hero: structuredClone(hero), rules: standRules(), tab, party, learn, ...more, archive: q.has('archive'), right: q.get('right') || 'magic' }));
 // «Обучение» по «?», как в приложении; после урока лист возвращается с тем же героем
 const learn = makeLearn(root, { rules: standRules(), show: (t) => show({ journal: /** @type {any} */ (window).APP_SHEET.journal, tab: t }) });
-show();
-document.documentElement.dataset.ready = '1';
+// ?skin=wizard — скин класса поверх «Огранки»; без него — вид, собранный на стенде в «Оформлении». Лист открывается уже в нём
+wearLook(q.has('skin') ? wholeLook(q.get('skin') || '') : savedLook()).then(() => {
+  show();
+  document.documentElement.dataset.ready = '1';
+});
 
 /** Большая сумка (тред «Предметы», 2026-12-18): волшебник 20 уровня с 37 вещами, под рукой два зелья, свиток и болты. */
 function hoard() {

@@ -72,6 +72,7 @@ node tools/phones/phone.js start iphone,android   виртуальные айф�
 - Стенд (`stand/`) сервис-воркер берёт «сначала из сети», чтобы на проверке было видно свежее.
 - **Штамп в PR не коммитится.** Файлы `sw.js`, `engine/shell/version.js`, `engine/shell/loadmap.js` и `legacy/` собирает сама проверка PR (шаг «Собрать штамп версии») и, после вливания в `main`, workflow `.github/workflows/stamp.yml` отдельным коммитом. Конфликтов из-за штампа между PR больше нет. Локально для тестов можно выполнить `npm run stamp`, но перед коммитом вернуть эти файлы: `git checkout origin/main -- app/sw.js app/engine/shell/version.js app/engine/shell/loadmap.js app/legacy`. Если конфликт всё же случился в этих файлах, возьми сторону `main` и не запускай stamp перед коммитом.
 - Что скачивается на телефон: всё в `app/`, кроме `tests/`, `tools/`, `legacy/`, `node_modules/`, `*.md`, `package*.json`, `tsconfig*`, `*.d.ts`, `.git*`.
+- Скины (`skins/`, кроме `base`, `cut`, `fonts`) заранее не качаются: их файлы приходят, когда скин надели или рассматривают в «Оформлении», и после этого лежат на телефоне и обновляются вместе с приложением (`onDemand` в `tools/files.js`, список `LATER` в `sw.js`).
 
 ## Старые телефоны
 

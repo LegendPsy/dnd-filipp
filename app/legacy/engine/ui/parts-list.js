@@ -46,6 +46,8 @@ export const CATALOG = [
     { code: 'ПЛ-34', n: 'Призыв дрейка на вкладке', parts: { 'drake-call': 'tabs/drake.js' } },
     { code: 'ПЛ-35', n: 'Дверь раздела', parts: { 'lr-door': 'door.js' } },
     { code: 'ПЛ-36', n: 'Обмен единиц и ячеек', parts: { 'sb-field': 'tabs/swap-board.js', 'sb-row': 'tabs/swap-board.js' } },
+    { code: 'ПЛ-37', n: 'Раздел оформления', parts: { 'dr-cat': 'dress.js' } },
+    { code: 'ПЛ-38', n: 'Вариант оформления', parts: { 'dr-opt': 'dress.js' } },
     { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } },
     { code: 'ВК-2', n: 'Половинки', parts: { 'mode-sw': 'modes.js', 'mode-sw-b': 'modes.js', 'lv-jump-q': 'level.js' } },
     { code: 'ВК-6', n: 'Отбор по цвету действия', parts: { 'mg-coin': ['magic2.js', 'magic-tabs.js'] } },
