@@ -32,7 +32,7 @@ async function open(options, hero = bard()) {
   ctx.setDefaultTimeout(8000);
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
   const page = await ctx.newPage(), errors = watchErrors(page);
-  await page.goto(server.appUrl + 'stand/sheet/?tab=char');
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char', { timeout: 30_000 }); // слабая машина GitHub открывает страницу и по 10 секунд
   await waitReady(page);
   await page.click('.hero-top .ft-gear');
   await page.click('.lr-door[data-door="gm"]');
