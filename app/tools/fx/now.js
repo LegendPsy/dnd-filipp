@@ -51,7 +51,8 @@ export const tileNow = (ids) => (ids.some((i) => TILE.has(i) || TILE.has(base(i)
 export const holdNow = (ids) => (ids.some((i) => HOLD.has(i) || TILE.has(i) || TILE.has(base(i))) ? 'own' : 'common');
 /** Бросок урона или лечения. @param {string[]} ids @returns {Now} */
 export const rollNow = (ids) => {
-  if (ids.some((i) => BOOK[i] || BOOK[base(i)])) return 'own';
+  // урон числом, без своей кости (Касание смерти): рисунок прилетает к лежащему кубику
+  if (ids.some((i) => BOOK[i] || BOOK[base(i)] || PART_GIFTS[i])) return 'own';
   // остальным рисунок собирается по виду урона и области: у огня огонь, но форма общая
   return 'common';
 };

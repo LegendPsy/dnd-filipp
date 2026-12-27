@@ -26,8 +26,13 @@ test('одно дело нарисовано в одном месте', () => {
   for (const [id, l] of Object.entries(PART_BOOK)) assert.ok(PART_FORMS[l[0]] || FORMS[l[0]], `${id}: нет формы ${l[0]}`);
 });
 
+/** Одно умение, записанное у двух классов под двумя именами: рисунок обязан быть одним. @type {Record<string, string>} */
+const SAME = { 'paladin-harness-divine-power': 'harness-divine-power' };
+
 test('рисунок взаймы не берут: у каждого дела своя сцена', () => {
-  const holds = Object.values(HOLDS), ways = PARTS.flatMap((p) => Object.values(p.WAYS || {}).map((x) => x[0]));
+  const all = Object.assign({}, ...PARTS.map((p) => p.WAYS || {}));
+  for (const [a, b] of Object.entries(SAME)) assert.equal(all[a][0], all[b][0], `${a}: то же умение нарисовано иначе`);
+  const holds = Object.values(HOLDS), ways = PARTS.flatMap((p) => Object.entries(p.WAYS || {}).filter(([id]) => !SAME[id]).map(([, x]) => x[0]));
   assert.equal(new Set(holds).size, holds.length);
   assert.equal(new Set([...ways, ...Object.values(WAYS).map((x) => x[0])]).size, ways.length + Object.keys(WAYS).length);
   for (const id of keys(PARTS, 'WAYS')) assert.ok(OWN[id], `${id}: шторка сцену не видит`);
