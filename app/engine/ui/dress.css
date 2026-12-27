@@ -15,7 +15,7 @@ html:root .drawer-body.dr-body { display: flex; flex-direction: column; overflow
 
 /* ── образец ── */
 .dr-demo { position: relative; padding: 8px 8px 9px; border-radius: 14px; background: var(--panel-bg); box-shadow: var(--panel-ring); overflow: hidden; }
-.dr-demo::before { content: ''; position: absolute; inset: 0; background: var(--panel-art); background-position: 50% 50%; background-size: 150px; opacity: .8; }
+.dr-demo::before { content: var(--demo-sign); position: absolute; inset: 0; background: var(--panel-art); background-position: 50% 50%; background-size: 150px; opacity: .8; }
 .dr-demo > * { position: relative; }
 .dr-demo-r { display: grid; grid-template-columns: 1fr 1.36fr .98fr; gap: 5px; margin-top: 8px; }
 html:root body .dr-demo-r > * { width: 100%; min-width: 0; margin: 0; }
@@ -34,7 +34,7 @@ html:root body .dr-cat.is-on { border-color: var(--c-accent); background: var(--
 .dr-c-num { font-family: var(--f-num); }
 .dr-c-shield { width: 22px; background: var(--m-shield); }
 .dr-c-heart { width: 30px; height: 28px; background: var(--m-heart-rim), var(--m-heart); }
-.dr-c-tiles { border: 1px solid var(--num-ab-line); border-radius: 7px; background: var(--num-ab-bg); box-shadow: var(--ab-light); }
+.dr-c-tiles { border: 1px solid var(--num-ab-line); border-radius: 7px; background: var(--num-ab-bg); box-shadow: var(--ab-light); border-image: var(--p-ab-1); }
 .dr-c-sheet { border-radius: 50%; background: var(--card-bg); box-shadow: inset 0 0 0 1.5px currentColor; filter: brightness(1.9); }
 .dr-c-metal { width: 22px; height: 22px; margin: 2px; border-radius: 50%; background: linear-gradient(145deg, var(--sign-hi), var(--sign-mid) 38%, var(--sign-lo) 78%, var(--sign-ring-lo)); }
 .dr-c-grain { border-radius: 7px; background: var(--m-grain), var(--m-grain), var(--m-grain), var(--m-grain), var(--panel-fill); box-shadow: inset 0 0 0 1px currentColor; filter: brightness(1.7); }
@@ -64,7 +64,7 @@ html:root body .dr-opt.is-on { border-color: var(--c-accent); background: var(--
 .dr-p-shield { width: 46px; height: 56px; padding-bottom: 3px; background: var(--m-shield); color: var(--c-shield); font: 700 20px/1 var(--f-num); }
 .dr-p-shield > b { text-shadow: 0 1px 2px rgba(var(--s-black), .9); }
 .dr-p-heart { width: 58px; height: 56px; background: var(--m-heart-rim), var(--m-heart); }
-.dr-p-tiles { grid-auto-flow: column; justify-content: center; gap: 5px; width: 100%; height: 44px; border: 1px solid var(--num-ab-line); border-radius: 11px; background: var(--num-ab-bg); box-shadow: var(--ab-light); font: 700 19px/1 var(--f-num); color: var(--c-ab-num); }
+.dr-p-tiles { grid-auto-flow: column; justify-content: center; gap: 5px; width: 100%; height: 44px; border: 1px solid var(--num-ab-line); border-radius: 11px; border-image: var(--p-ab-1); background: var(--num-ab-bg); box-shadow: var(--ab-light); font: 700 19px/1 var(--f-num); color: var(--c-ab-num); }
 .dr-p-tiles > i { padding: 2px 6px; border-radius: 9px; background: var(--m-ab-mod); font: 600 13px/1 var(--f-num); color: var(--c-ab-mod); }
 .dr-p-sheet { align-content: center; gap: 5px; width: 100%; height: 56px; padding: 8px; border-radius: 10px; background: var(--panel-bg); box-shadow: var(--panel-ring); filter: brightness(1.35); }
 .dr-p-sheet > i { width: 100%; height: 15px; border-radius: 5px; background: var(--card-bg); box-shadow: var(--card-shadow); }

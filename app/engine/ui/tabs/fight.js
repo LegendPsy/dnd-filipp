@@ -1754,6 +1754,9 @@ function hurtPart(ctx, box, done) {
   const onMe = (/** @type {any} */ a) => !a.from || (ctx.hero.state.act || []).find((/** @type {any} */ x) => x.id === a.from)?.opts?.self !== false;
   const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0));
   const halfSave = ctx.sheet.acts.some((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
+  // «Увёртливость» и щит: Ловкость, половина или ноль. Одна «Круг силы»: любой спасбросок от магии, успех убирает урон, провал весь
+  const halfActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
+  const calmBy = halfActs.length && halfActs.every((/** @type {any} */ a) => rawOf(a.id)?.okOnly) ? rawOf(halfActs[0].id).n : '';
   // только то, что можно сделать сейчас (Алексей 2026-12-13): нет ячейки или реакции — строки нет
   hit.list = hit.list.filter((/** @type {any} */ o) => o.can && (!halves(o.id) || /** @type {string[]} */ ([]).concat(rawOf(o.id)?.when).includes('other-roll')));
   if (hit.list.length && !done) {
@@ -1803,15 +1806,17 @@ function hurtPart(ctx, box, done) {
     // одна строка-переключатель, а «Удался / Провален» открываются по нажатию
     const row = el('div', 'ft-half-b');
     row.hidden = true;
-    const ask = manySwitch([{ v: 'half', n: 'Урон от эффекта со спасброском Ловкости «на половину»' }], (_, open) => {
+    const ask = manySwitch([{ v: 'half', n: calmBy ? 'Урон от магии со спасброском «на половину»' : 'Урон от эффекта со спасброском Ловкости «на половину»' }], (_, open) => {
       row.hidden = !open;
       if (!open) { dex = undefined; mark(); }
     }, { label: 'Урон от эффекта со спасброском', hide: true, key: 'half' });
-    dexSw = modeSwitch([{ v: 'ok', n: 'Спасбросок удался' }, { v: 'fail', n: 'Спасбросок провален' }], dex, (k) => { dex = k; if (dex) dodge = undefined; mark(); }, { label: 'Спасбросок Ловкости', hide: true, off: true, key: 'dex' });
+    dexSw = modeSwitch([{ v: 'ok', n: 'Спасбросок удался' }, { v: 'fail', n: 'Спасбросок провален' }], dex, (k) => { dex = k; if (dex) dodge = undefined; mark(); }, { label: calmBy ? 'Спасбросок' : 'Спасбросок Ловкости', hide: true, off: true, key: 'dex' });
     row.append(dexSw);
     box.append(ask, row);
     const hint = el('p', 'drawer-text');
-    hint.textContent = 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.';
+    hint.textContent = calmBy ? `Впишите полный урон, который назвал мастер. ${calmBy}: спасбросок удался, урона нет; провален, проходит весь.`
+      : halfActs.some((/** @type {any} */ a) => rawOf(a.id)?.okOnly) ? 'Впишите полный урон, который назвал мастер. Успех убирает его совсем. При провале от Ловкости Увёртливость оставит половину.'
+        : 'Впишите полный урон, который назвал мастер: Увёртливость сама оставит половину или ноль.';
     row.append(hint);
   }
   if (dodgeActs.length) {
@@ -2216,7 +2221,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
     return;
   }
   // компонент с ценой: только подходящее из сумки, остальное за отдельной строкой (engine/ui/asks.js)
-  if (f === 'comp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
+  if (f === 'comp' || f === 'innerComp') { compAsk(ctx, out, no.need, (v) => retry(v === undefined ? cmd : withField(cmd, f, v))); return; }
   if (no.need.dmg || allDmg(no.need.from || []) || no.need.spells || isLongWords(no.need)) { wordsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (isLongNum(no.need)) { numAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
   if (f === 'slots' && no.need.sum) { slotsAsk(ctx, out, no, (v) => retry(withField(cmd, f, v))); return; }
@@ -3789,7 +3794,7 @@ export function withList(ctx, rec) {
     } catch {
       continue;
     }
-    if (no && ['meta-if', 'meta-atk', 'with-if', 'none'].includes(no.code)) continue;
+    if (no && ['meta-if', 'meta-atk', 'with-if', 'bead-slot', 'none'].includes(no.code)) continue;
     const p = (raw.pay || []).find((/** @type {any} */ x) => x.res === 'sorcery-points');
     const cost = p ? (typeof p.n === 'number' ? `${p.n} ${plural(p.n, 'единица', 'единицы', 'единиц')}` : 'единица за круг') : raw.hook === 'overchannel' && ctx.sheet.res[v.id] && ctx.sheet.res[v.id].left <= 0 ? 'ранит вас' : '';
     list.push({ id: key, n: raw.n || v.src?.n || v.id, cost, meta });
@@ -3889,6 +3894,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   let pair = false;
   if (pairBy) pre.append(el('p', 'drawer-foot act-two', twoWords(pairBy.src?.n || 'Умение')));
   if (pairBy && rec.atk && ctx.useOn?.()) pre.append(modeSwitch([{ v: false, n: 'Одна цель' }, { v: true, n: 'Две цели' }], false, (v) => { pair = v; }, { label: 'Сколько целей', hide: true, key: 'two' }));
+  // «Условие»: словами, когда сработает второе заклинание; лист помнит их и напомнит в «Действует сейчас»
+  const when = rec.hook === 'contingency' && !mode.held ? textField({ hint: 'Например: у меня 0 хитов', max: 120, label: 'Когда сработает второе заклинание', value: '' }) : null;
+  if (when) pre.append(el('p', 'drawer-foot', 'Когда сработает второе заклинание? Само заклинание выберете на следующем шаге.'), when);
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
   const picks = mode.held ? null : withChips(ctx, pre, rec);
   // всё, что выбирают до наложения, живёт только в окошке: в шторке одна кнопка «Использовать»
@@ -3902,7 +3910,8 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
   let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
   const addPair = (/** @type {any} */ c) => (pair ? { ...c, opts: { ...(c.opts || {}), two: true } } : c);
   const send = (/** @type {any} */ c1) => {
-    const cx = addPair(picks ? withPicked(c1, picks()) : c1);
+    const cy = addPair(picks ? withPicked(c1, picks()) : c1);
+    const cx = when ? { ...cy, opts: { ...(cy.opts || {}), when: when.value } } : cy;
     const c0 = { ...cx, ...more?.(cx), ...(mode.prep ? { ready: mode.prep } : {}) };
     if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); })) return;
 
@@ -3944,7 +3953,11 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     finish(r);
   };
   /** выбор в окошке «Чем наложить»: следующий вопрос — тем же окошком, иначе оно уезжает @param {any} cmd */
-  const choose = (cmd) => { if (card) card.run(() => send(cmd)); else send(cmd); };
+  const choose = (cmd) => {
+    // без условия дальше идти незачем: окно остаётся, строка над полем зовёт его вписать
+    if (when && !when.value.trim()) { if (when.previousElementSibling) when.previousElementSibling.textContent = 'Сначала напишите, когда сработает второе заклинание. Потом выберите ячейку.'; when.focus(); return; }
+    if (card) card.run(() => send(cmd)); else send(cmd);
+  };
   if (!mode.held && !mode.prep && !inWin(box) && throwSpell()) return;
   /** Заклинание с броском: круг, метамагия и усиления выбирают прямо на карточке, кнопка говорит, что полетит. */
   function throwSpell() {
@@ -4235,7 +4248,7 @@ function spendOf(ctx, a) {
 }
 
 /** Откуда выпускают заклинание. @param {any} mode */
-const heldWord = (mode) => (mode.bead ? 'заклинание из бусины' : 'подготовленное заклинание');
+const heldWord = (mode) => (mode.own ? 'ждало условия' : mode.bead ? 'заклинание из бусины' : 'подготовленное заклинание');
 
 /** Шторка заклинания без атаки: основа, текст, наложить. */
 export function spellSheet(ctx, x, mode = {}) {
@@ -4250,7 +4263,7 @@ export function spellSheet(ctx, x, mode = {}) {
   const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual') ? `ритуал, ${minsWords(ritualMins(rec))}` : '';
   if (rite) f.time = rite;
   ctx.drawer.push({
-    title: rec.n, sub: [mode.held ? heldWord(mode) : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? COST_WORDS[mode.bead ? 'action' : 'reaction'] : rite || COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+    title: rec.n, sub: [mode.held ? heldWord(mode) : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? (mode.own ? '' : COST_WORDS[mode.bead ? 'action' : 'reaction']) : rite || COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     // знаки плитки словами (подготовленное уже оплачено: его знаки траты здесь были бы неправдой)
     marks: mode.held ? [] : marksOf(ctx, mode.book ? { kind: 'book', rec } : { kind: 'spell', rec, sp, srcs: x.srcs }),
     body: (box) => {
@@ -4388,7 +4401,8 @@ export function actSheet(ctx, a, note, done, me, did) {
       // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
       const top = actsOf(box);
       // заклинание уже в бусине: здесь его выпускают
-      const bead = !done && def.hook === 'bead' ? beadNow(ctx) : null;
+      const inIt = !done && def.hook === 'bead' && (ctx.hero.state.act || []).find((/** @type {any} */ x) => x.id === a.id)?.opts?.spell;
+      const bead = inIt ? beadNow(ctx, inIt) : null;
       if (bead) {
         const card = el('div', 'ft-ready');
         card.append(el('b', '', `В бусине: «${bead.rec.n}»`), el('span', '', `${roman(bead.a.slot)} круг, ${leftWords(bead.a.left)}`), deedBtn('Выпустить', bead.open));
@@ -5139,11 +5153,11 @@ function heldSheet(ctx, rec, mode) {
   if (atk) atkSheet(ctx, atk, mode); else spellSheet(ctx, { rec, sp }, mode);
 }
 
-/** Заклинание в бусине «Сжатия магии»: что в ней и как выпустить; бусины нет — null. @param {any} ctx */
-export function beadNow(ctx) {
-  const a = beadAct(ctx.rules, ctx.hero.state);
+/** Заклинание в бусине «Сжатия магии» или в «Условии»: что ждёт и как выпустить; нет такого — null. @param {any} ctx @param {string} [spell] */
+export function beadNow(ctx, spell) {
+  const a = beadAct(ctx.rules, ctx.hero.state, spell);
   const rec = a && ctx.rules.spells.get(a.opts.spell);
-  return rec ? { a, rec, open: () => heldSheet(ctx, rec, { held: true, bead: true }) } : null;
+  return rec ? { a, rec, slot: a.opts.slot ?? a.slot, when: a.opts.when || '', open: () => heldSheet(ctx, rec, { held: true, bead: true, ...(a.src === 'spell' ? { own: true } : {}) }) } : null;
 }
 
 /** Подготовленное ждёт условия: что и когда, «Сработало», «Отменить». @param {any} ctx @param {any} rd */

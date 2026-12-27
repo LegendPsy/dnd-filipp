@@ -511,6 +511,14 @@ export const HOUSE_RULES = {
     feet: 'расстояния в футах',
     hp_avg: 'хиты при новом уровне только средние',
 };
+export const GM_ARMOR = ['light', 'medium', 'heavy', 'shield'];
+export const GM_WEAPONS = ['simple', 'martial', 'firearm'];
+export const GM_NUMS = {
+    'hp.max': { n: 'Хиты', step: 1, max: 300 },
+    ac: { n: 'Класс доспеха', step: 1, max: 20 },
+    init: { n: 'Инициатива', step: 1, max: 20 },
+    'speed.walk.add': { n: 'Скорость', step: 5, max: 120 },
+};
 export const TAGS = {
     charmed: 'очарование', frightened: 'испуг', poison: 'яд', disease: 'болезни', magic: 'магия', spell: 'заклинания',
     'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
@@ -772,6 +780,8 @@ export const COMMANDS = {
     'store.set': { n: 'заклинание в хранящем предмете', f: { spell: 'id?', uid: 'str?' } },
     'elixir.give': { n: 'отдать эликсир', f: { row: 'id', back: 'bool?' } },
     'house.set': { n: 'правило мастера', f: { opt: 'str?', rule: 'str?', on: 'bool' } },
+    'gm.set': { n: 'решение мастера', f: { k: 'str', id: 'str', v: 'int' } },
+    'gm.reset': { n: 'вернуть всё по правилам', f: {} },
     'who.about': { n: 'записать характер героя', f: { k: 'str', v: 'str' } },
     'who.set': { n: 'имя или портрет героя', f: { name: 'str?', portrait: 'str?' } },
     'note.set': { n: 'своя запись игрока', f: { id: 'str?', cat: 'str', n: 'str', text: 'str', old: 'bool?' } },

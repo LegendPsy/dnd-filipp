@@ -394,20 +394,30 @@ export function modeRow(ctx, redo, o = {}) {
 }
 
 /**
+ * Место портрета в шапке: лицо, на нём рамка скина (.ch-frame, у «Огранки» пустая). Щит и круглые кнопки кладут следом,
+ * поэтому они сверху сами, без слоёв: отдельный слой отрезал бы кнопкам невидимый запас под палец.
+ * @param {Element} face @param {string} [cls]
+ */
+export function picBox(face, cls = '') {
+  const pic = el('div', 'ch-pic' + cls);
+  pic.append(face, el('i', 'ch-frame'));
+  return pic;
+}
+
+/**
  * Портрет героя для шапки страницы: картинка игрока (who.portrait) или первая буква имени тушью.
  * Отдельный слой: на «Персонаже» на его угол ложится щит класса доспеха.
  * @param {any} ctx
  */
 export function heroPic(ctx) {
-  const pic = el('div', 'ch-pic');
   const face = ctx.hero.who?.portrait;
   if (face) {
     const img = /** @type {HTMLImageElement} */ (el('img', 'ch-face'));
     img.src = face;
     img.alt = '';
-    pic.append(img);
-  } else pic.append(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
-  return pic;
+    return picBox(img);
+  }
+  return picBox(el('span', 'ch-mono', (ctx.hero.who?.name || '?').trim().charAt(0).toUpperCase()));
 }
 
 /**

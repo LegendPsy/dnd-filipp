@@ -175,11 +175,16 @@ const HEFT = {
 
 /** @typedef {{planner: Planner, plan: Plan|null, dice: Die3[], t: number, pre: boolean, vis?: boolean, imp: number, dust: number[], still?: number[], resolve: (d: Die3[]) => void}} Flight3 */
 
+/** Камень кубика: краска и цифры 0–255, металл рёбер, рисунок. @typedef {{lit: number[], ink: number[], rim: number[], mat: number, font: string}} DieLook */
+/** @type {DieLook} */
+const PLAIN = { lit: DEFAULT_PALETTE.lit, ink: DEFAULT_PALETTE.ink, rim: [245, 222, 171], mat: 0, font: DEFAULT_PALETTE.font };
+
 /**
  * @param {HTMLCanvasElement} canvas
  * @param {TrayOpts} [opts]
  */
 export function createTray3d(canvas, opts = {}) {
+  let look = PLAIN;
   const gl = /** @type {WebGL2RenderingContext} */ (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
   if (!gl) throw new Error('Нет WebGL2');
   const rand = opts.rand ?? Math.random;
@@ -217,6 +222,7 @@ export function createTray3d(canvas, opts = {}) {
   uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
+  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло)
   uniform float uTexel; uniform float uShade; uniform highp sampler2D uDepth; uniform float uSoft; uniform float uInkA;
   out vec4 o;
   float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -237,6 +243,36 @@ export function createTray3d(canvas, opts = {}) {
     else if (uSk.z < 4.5) { w = 0.45; base = uSkA * (0.4 + 0.7 * lit); float a = ns(p * 1.5 + vec3(t * 2.7, -t * 1.9, t)); float r = 1.0 - abs(2.0 * a - 1.0); g *= smoothstep(0.90, 0.995, r) * 1.3 + smoothstep(0.75, 0.97, r) * 0.22 + edge * 0.3; }
     else { w = 0.7; base = mix(col, uSkA * (0.55 + 0.6 * lit), 0.85); g *= 0.35 + edge * 0.9 + 0.25 * n; }
     return mix(col, base, w * k) + uSkB * g;
+  }
+  // болотное стекло («Карнавал»): туман и светлячки ВНУТРИ кубика, поэтому при вращении они смещаются за гранью, а не
+  // едут вместе с ней; рёбра и уголки из латуни. Сами собой не мигают: всё движение от вращения кубика.
+  vec3 bog(vec3 N, vec3 V, vec3 Hv, float d, float sh, out float metal){
+    vec3 Vo = normalize(transpose(uNM) * V);
+    vec3 q = vO - Vo * 0.42;
+    float fog = ns(q * 2.1 + 1.7) * 0.6 + ns(q * 4.6 + 5.2) * 0.4;
+    float lum = dot(uBase, vec3(0.3, 0.6, 0.1));
+    vec3 col = uBase * mix(mix(0.30, 0.80, smoothstep(0.34, 0.5, lum)), 1.35, smoothstep(0.36, 0.80, fog));
+    // к середине грани стекло толще и темнее: там стоит цифра
+    if (lum < 0.4) col *= 1.0 - 0.46 * smoothstep(0.06, 0.24, vE);
+    col *= 0.55 + 0.55 * d * mix(0.4, 1.0, sh);
+    vec3 P[5] = vec3[5](vec3(0.30, 0.22, 0.18), vec3(-0.34, 0.10, -0.24), vec3(0.06, -0.40, 0.20), vec3(-0.12, 0.26, 0.40), vec3(0.20, -0.08, -0.42));
+    float g = 0.0;
+    for (int i = 0; i < 5; i++) { vec3 a = P[i] - vO; float s = length(cross(a, Vo)); g += (exp(-s * s * 420.0) * 0.9 + exp(-s * s * 40.0) * 0.22) * step(0.0, -dot(a, Vo)); }
+    col += vec3(1.0, 0.84, 0.42) * g * 0.75;
+    col += vec3(0.8, 1.0, 0.92) * (pow(max(dot(N, Hv), 0.0), 70.0) * 0.5 * sh + pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.16);
+    // латунь: выпуклое ребро, тонкая нитка внутри грани, уголки с бусиной
+    float fw = fwidth(vE) + 1e-4, L = vUv.y;
+    float c = min(length(vec2(vUv.x, vE)), length(vec2(L - vUv.x, vE)));
+    float R = min(0.2, L * 0.24), rim = 0.042;
+    float side = 1.0 - smoothstep(rim - fw, rim + fw, vE);
+    float cap = 1.0 - smoothstep(R - fw, R + fw, c + 0.035 * sin(atan(vE, abs(vUv.x - step(L * 0.5, vUv.x) * L)) * 6.0));
+    float line = (1.0 - smoothstep(0.006, 0.006 + fw * 1.4, abs(vE - 0.080))) * 0.75;
+    float round_ = mix(sqrt(max(0.0, 1.0 - pow(vE / rim - 0.35, 2.0) * 1.2)), 0.72 + 0.28 * sin(c / R * 9.0), cap * (1.0 - side));
+    metal = max(max(side, cap), line);
+    vec3 br = uRim.rgb * (0.24 + 0.74 * d * mix(0.45, 1.0, sh)) * (0.58 + 0.5 * round_) + vec3(1.0, 0.92, 0.7) * pow(max(dot(N, Hv), 0.0), 26.0) * 0.30 * sh;
+    // металл лежит на стекле: по его краю тонкая тень
+    col *= 1.0 - 0.45 * (1.0 - smoothstep(rim, rim + 0.03, vE)) - 0.4 * (1.0 - smoothstep(R, R + 0.035, c));
+    return mix(max(col, 0.0), br, metal);
   }
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
@@ -282,6 +318,7 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
+      if (uRim.w > 0.5) col = bog(N, V, Hv, d, sh, edge);
       if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
@@ -340,7 +377,7 @@ export function createTray3d(canvas, opts = {}) {
     gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
     gl.bindVertexArray(null);
     const sprog = link(gl, SVS, SFS);
-    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
+    const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk', 'uRim']);
     const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
     // тень: карта глубины от лампы
     const shTex = /** @type {WebGLTexture} */ (gl.createTexture());
@@ -397,9 +434,13 @@ export function createTray3d(canvas, opts = {}) {
         const q = s.v[f.vi[(i + 1) % f.vi.length]];
         // насколько далеко от внешнего ребра (для тонких светлых рёбер)
         const ed = Math.hypot(...cross3(sub3(q, p), sub3(c, p))) / Math.hypot(...sub3(q, p));
-        pushV(b, c, f.n, [0, 0], ed);
-        pushV(b, p, f.n, [0, 0], 0);
-        pushV(b, q, f.n, [0, 0], 0);
+        // место вдоль ребра и его длина: по ним у скина находятся уголки (bog)
+        const e = sub3(q, p);
+        const L = Math.hypot(...e);
+        const k = sub3(c, p);
+        pushV(b, c, f.n, [(k[0] * e[0] + k[1] * e[1] + k[2] * e[2]) / L, L], ed);
+        pushV(b, p, f.n, [0, L], 0);
+        pushV(b, q, f.n, [L, L], 0);
       }
     }
     const l = [];
@@ -432,16 +473,33 @@ export function createTray3d(canvas, opts = {}) {
     return m;
   }
 
+  /**
+   * Камень кубика из скина: краска, цифры, металл рёбер, рисунок (0 — аметист, 1 — болотное стекло) и буквы граней.
+   * Меняется между бросками; буквы к этому времени уже загружены (roll2.js).
+   * @param {DieLook} [v]  пусто — как в «Огранке»
+   */
+  function dress(v) {
+    const was = look.font;
+    look = { ...PLAIN, ...v };
+    for (const d of dice) d.col = null;
+    if (look.font !== was) {
+      gl.deleteTexture(atlas.tex);
+      gl.deleteFramebuffer(atlas.fb);
+      atlas = buildAtlas();
+    }
+    wake();
+  }
+
   /** Цифры в видеокарте: картинка из inkSheet() вместе с её уменьшенными копиями. */
   function buildAtlas() {
-    const ink = inkSheet();
+    const ink = inkSheet(look.font);
     return { tex: inkTex(gl, ink), fb: gl.createFramebuffer(), cells: ink.cells, half: INK_CELL / 4, ok: ink.ok };
   }
 
   /** Лежат ли цифры в видеокарте на самом деле: читаем оттуда клетку с восьмёркой (уменьшенную, 48 × 48). */
   function inkThere() {
     const c = /** @type {{u0: number, v0: number}} */ (atlas.cells.get('8'));
-    const ink = inkSheet();
+    const ink = inkSheet(look.font);
     const n = INK_CELL / 4;
     const px = new Uint8Array(n * n * 4);
     gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
@@ -1226,7 +1284,7 @@ export function createTray3d(canvas, opts = {}) {
    * @param {Die3} d @param {''|'gold'|'red'|'dim'} name
    */
   function tone(d, name) {
-    const pal = DEFAULT_PALETTE;
+    const pal = look;
     const lit = [pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255];
     const ink = [pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255];
     const T3 = /** @type {Record<string, {b: number[], i: number[]}>} */ ({
@@ -2169,7 +2227,8 @@ export function createTray3d(canvas, opts = {}) {
     }
     // кубики
     gl.uniform1i(U.uMode, 1);
-    const pal = DEFAULT_PALETTE;
+    const pal = look;
+    gl.uniform4f(U.uRim, look.rim[0] / 255, look.rim[1] / 255, look.rim[2] / 255, look.mat);
     gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
     for (const d of dice) {
       if (d.state === 'wait') continue; // ещё не в лотке: полёт подбирается
@@ -2367,6 +2426,13 @@ export function createTray3d(canvas, opts = {}) {
     /** Лежащий кубик подбросило ударом, и он лёг той же гранью. early — можно и тому, что вот-вот уляжется (за столько мс). @param {Die3} d @param {{h: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number, early?: number}} o */
     bump(d, o) { if (d.state !== 'rest' && !(o.early && (this.lie(d)?.ms ?? 1e4) <= o.early)) return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
     tone,
+    dress,
+    /** Краски осколков одетого кубика: светлая грань, тёмная, блик. Прежний камень без одежды: null. */
+    crumb() {
+      if (!look.mat) return null;
+      const mixed = (/** @type {number[]} */ to, /** @type {number} */ k) => `rgb(${look.lit.map((v, i) => Math.round(v + (to[i] - v) * k)).join(', ')})`;
+      return [mixed([255, 255, 255], .45), mixed([0, 0, 0], .45), ''];
+    },
     scale,
     /** Радиус кубика, когда их на листе столько (css px): по нему окно заранее готовит место. @param {number} count */
     sizeFor: baseR,
@@ -2562,7 +2628,7 @@ function mesh(gl, data, old) {
 /** Клетка одной цифры, px (шрифт 128 px = два «64-пикселя» draw.js). */
 const INK_CELL = 192;
 /** @typedef {{w: number, h: number, levels: Uint8Array[], cells: Map<string, {u0: number, v0: number, u1: number, v1: number}>, ok: boolean}} Ink */
-/** @type {Ink | null} */
+/** @type {Ink & {font: string} | null} */
 let inkKept = null;
 
 /**
@@ -2570,10 +2636,11 @@ let inkKept = null;
  * Рисуется один раз на страницу и хранится. Раньше картинку рисовали заново при каждом возврате видеокарты и отдавали
  * ей прямо с холста; на айфоне холст в этот миг сам живёт в видеокарте и может отдать пустоту — тогда кубики
  * оставались без цифр до перезагрузки страницы. Пустая картинка не запоминается: следующий бросок нарисует её снова.
+ * @param {string} font чем писать: «700 64px …»
  * @returns {Ink}
  */
-function inkSheet() {
-  if (inkKept) return inkKept;
+function inkSheet(font) {
+  if (inkKept?.font === font) return inkKept;
   const texts = new Set();
   for (const s of Object.values(SHAPES)) for (const l of s.labels) texts.add(l.text + (l.mark ? '_' : ''));
   // кубики колод карт (к22, к34) строятся при первом броске, а картинка цифр одна на страницу: их числа кладём сразу
@@ -2589,10 +2656,12 @@ function inkSheet() {
   // willReadFrequently: холст в обычной памяти, а не в видеокарте. Холста может не быть совсем (памяти нет)
   const ctx = cv.getContext('2d', { willReadFrequently: true });
   if (ctx) {
-    ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
+    ctx.font = font.replace('64px', '128px');
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
   }
   /** @type {Ink['cells']} */
   const cells = new Map();
@@ -2600,7 +2669,13 @@ function inkSheet() {
     const cx = (i % cols) * C + C / 2;
     const cy = Math.floor(i / cols) * C + C / 2;
     const mark = k.endsWith('_');
-    ctx?.fillText(mark ? k.slice(0, -1) : k, cx, cy);
+    const word = mark ? k.slice(0, -1) : k;
+    // у букв скина цифры бывают разного роста: каждую ставим серединой в середину клетки
+    const m = font === DEFAULT_PALETTE.font ? null : ctx?.measureText(word);
+    const y = m ? cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - 2 : cy;
+    ctx?.fillText(word, cx, y);
+    // буквы вида тоньше прежних: на кубике в палец шириной цифре нужен вес
+    if (m) ctx?.strokeText(word, cx, y);
     if (mark) ctx?.fillRect(cx - 30, cy + 60, 60, 10);
     cells.set(k, { u0: (cx - C / 2) / w, v0: (cy - C / 2) / h, u1: (cx + C / 2) / w, v1: (cy + C / 2) / h });
   });
@@ -2635,7 +2710,7 @@ function inkSheet() {
     a = na;
     b = nb;
   }
-  const ink = { w, h, levels, cells, ok };
+  const ink = { w, h, levels, cells, ok, font };
   if (ok) inkKept = ink;
   return ink;
 }

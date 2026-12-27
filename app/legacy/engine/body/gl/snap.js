@@ -30,9 +30,18 @@ export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1
             e.style.transform = t;
     }
 }
+export function awayFace(el) {
+    const face = el.closest('.ft-face');
+    if (!(face === null || face === void 0 ? void 0 : face.parentElement))
+        return false;
+    const turned = new DOMMatrix(getComputedStyle(face.parentElement).transform).multiply(new DOMMatrix(getComputedStyle(face).transform)).m33 < 0;
+    return turned && getComputedStyle(face).backfaceVisibility === 'hidden';
+}
 function paintEl(ctx, el, alpha, skip, top = false) {
     var _a;
     if (!top && skip && skip(el))
+        return;
+    if (awayFace(el))
         return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none')
@@ -53,6 +62,8 @@ function paintEl(ctx, el, alpha, skip, top = false) {
         paintBox(ctx, cs, r, a);
     if (!hidden && el instanceof HTMLCanvasElement && el.width && el.height)
         paintCanvas(ctx, el, cs, r, a);
+    if (!hidden && el instanceof HTMLImageElement)
+        paintPhoto(ctx, el, cs, r, a);
     for (const n of el.childNodes) {
         if (n.nodeType === Node.TEXT_NODE) {
             if (!hidden)
@@ -71,6 +82,23 @@ function paintCanvas(ctx, el, cs, r, a) {
     rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
     ctx.clip();
     ctx.drawImage(el, r.left, r.top, r.width, r.height);
+    ctx.restore();
+}
+function paintPhoto(ctx, el, cs, r, a) {
+    const W = el.naturalWidth;
+    const H = el.naturalHeight;
+    if (!el.complete || !W || !H || !(/^(data|blob):/.test(el.currentSrc) || el.currentSrc.startsWith(location.origin)))
+        return;
+    const k = cs.objectFit === 'cover' ? Math.max(r.width / W, r.height / H) : 0;
+    const w = k ? r.width / k : W;
+    const h = k ? r.height / k : H;
+    const spot = pair(cs.objectPosition);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.beginPath();
+    rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
+    ctx.clip();
+    ctx.drawImage(el, len(spot[0], W - w), len(spot[1], H - h), w, h, r.left, r.top, r.width, r.height);
     ctx.restore();
 }
 export function paintBox(ctx, cs, r, a) {
@@ -158,17 +186,24 @@ export function paintBox(ctx, cs, r, a) {
     ctx.restore();
 }
 function len(s, all) {
+    var _a;
+    const c = (_a = s.match(/^clamp\((.*)\)$/)) === null || _a === void 0 ? void 0 : _a[1].split(',').map((v) => len(v, all));
+    if (c)
+        return Math.max(c[0], Math.min(c[1], c[2]));
     let v = 0;
     for (const m of s.matchAll(/([+-]?)\s*([\d.]+)(%|px)/g))
         v += (m[1] === '-' ? -1 : 1) * (m[3] === '%' ? (parseFloat(m[2]) / 100) * all : parseFloat(m[2]));
     return v;
 }
-const pair = (s) => { var _a, _b, _c, _d; const p = (_a = s.match(/calc\([^)]*\)|[^\s]+/g)) !== null && _a !== void 0 ? _a : []; return [(_b = p[0]) !== null && _b !== void 0 ? _b : '', (_d = (_c = p[1]) !== null && _c !== void 0 ? _c : p[0]) !== null && _d !== void 0 ? _d : '']; };
+const pair = (s) => { var _a, _b, _c, _d; const p = (_a = s.match(/(?:calc|clamp)\([^)]*\)|[^\s]+/g)) !== null && _a !== void 0 ? _a : []; return [(_b = p[0]) !== null && _b !== void 0 ? _b : '', (_d = (_c = p[1]) !== null && _c !== void 0 ? _c : p[0]) !== null && _d !== void 0 ? _d : '']; };
 export function place(r, bw, size, spot, pic) {
-    if (!/\d/.test(size))
-        return r;
     const W = r.width - 2 * bw;
     const H = r.height - 2 * bw;
+    const fit = (pic === null || pic === void 0 ? void 0 : pic.naturalWidth) && /^(cover|contain)$/.test(size) ? (size === 'cover' ? Math.max : Math.min)(W / pic.naturalWidth, H / pic.naturalHeight) : 0;
+    if (fit && pic)
+        size = `${pic.naturalWidth * fit}px ${pic.naturalHeight * fit}px`;
+    if (!/\d/.test(size))
+        return r;
     const [sw, sh] = pair(size);
     const [px, py] = pair(spot);
     const k = (pic === null || pic === void 0 ? void 0 : pic.naturalWidth) && pic.naturalHeight ? pic.naturalHeight / pic.naturalWidth : 0;
@@ -189,22 +224,36 @@ function tiled(ctx, pic, r, q) {
     ctx.fillStyle = p;
     ctx.fillRect(r.left, r.top, r.width, r.height);
 }
+function sides(s, unit) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    const n = [...s.matchAll(/([\d.]+)(px)?/g)].map((m) => parseFloat(m[1]) * (m[2] ? 1 : unit));
+    return [(_a = n[0]) !== null && _a !== void 0 ? _a : 0, (_c = (_b = n[1]) !== null && _b !== void 0 ? _b : n[0]) !== null && _c !== void 0 ? _c : 0, (_e = (_d = n[2]) !== null && _d !== void 0 ? _d : n[0]) !== null && _e !== void 0 ? _e : 0, (_h = (_g = (_f = n[3]) !== null && _f !== void 0 ? _f : n[1]) !== null && _g !== void 0 ? _g : n[0]) !== null && _h !== void 0 ? _h : 0];
+}
 function stretch(ctx, pic, cs, r) {
-    const s = parseFloat(cs.borderImageSlice) || 0;
-    const w = Math.min(/px/.test(cs.borderImageWidth) ? parseFloat(cs.borderImageWidth) : parseFloat(cs.borderTopWidth) || 0, r.width / 2, r.height / 2);
-    if (!s || !w)
-        return;
-    const from = (all) => [0, s, all - s, all];
-    const X = from(pic.naturalWidth);
-    const Y = from(pic.naturalHeight);
-    const x = [r.left, r.left + w, r.right - w, r.right];
-    const y = [r.top, r.top + w, r.bottom - w, r.bottom];
+    const bw = parseFloat(cs.borderTopWidth) || 0;
+    const fill = /fill/.test(cs.borderImageSlice);
+    const s = sides(cs.borderImageSlice, 1);
+    const o = sides(cs.borderImageOutset, bw);
+    const w = sides(cs.borderImageWidth, bw);
+    const L = r.left - o[3];
+    const T = r.top - o[0];
+    const R = r.right + o[1];
+    const B = r.bottom + o[2];
+    const k = Math.min(1, (R - L) / (w[1] + w[3] || 1), (B - T) / (w[0] + w[2] || 1));
+    const W = pic.naturalWidth;
+    const H = pic.naturalHeight;
+    const X = [0, s[3], W - s[1], W];
+    const Y = [0, s[0], H - s[2], H];
+    const x = [L, L + w[3] * k, R - w[1] * k, R];
+    const y = [T, T + w[0] * k, B - w[2] * k, B];
     for (let j = 0; j < 3; j++) {
         for (let i = 0; i < 3; i++) {
-            if (i === 1 && j === 1 && !/fill/.test(cs.borderImageSlice))
+            if (i === 1 && j === 1 && !fill)
                 continue;
-            if (x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0)
-                ctx.drawImage(pic, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
+            const sw = X[i + 1] - X[i];
+            const sh = Y[j + 1] - Y[j];
+            if (sw > 0 && sh > 0 && x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0)
+                ctx.drawImage(pic, X[i], Y[j], sw, sh, x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
         }
     }
 }

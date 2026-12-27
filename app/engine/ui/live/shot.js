@@ -2,7 +2,7 @@
 // Текст, рамки и цвета рисует snapBody (движок тел, body/gl/snap.js); значки, маски и вырезанные фигуры он не умеет, они
 // дорисовываются одним общим SVG. Снимок только показывают, точки из него не читают.
 
-import { snapBody, paintBox, place as layerAt } from '../../body/gl/snap.js';
+import { snapBody, paintBox, awayFace, place as layerAt } from '../../body/gl/snap.js';
 import { picOf, urlOf } from '../../body/gl/pics.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -74,7 +74,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
   for (const n of [...(cut ? [pane] : []), ...pane.querySelectorAll('*')]) {
     if (n.closest('svg') !== (n.tagName === 'svg' ? n : null) || !n.getClientRects().length) continue;
     const cs = getComputedStyle(n);
-    if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+    if (cs.visibility === 'hidden' || cs.opacity === '0' || awayFace(n)) continue;
     const b = n.getBoundingClientRect();
     /** @type {SVGElement | null} */
     let one = null;
@@ -82,6 +82,8 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
       const a = getComputedStyle(n, '::after'), pic = a.content !== 'none' && /^url/.test(a.backgroundImage) && picOf(urlOf(a.backgroundImage));
       if (pic) late.push(() => { const g = pen(); g.globalAlpha = fade(n, pane); g.drawImage(pic, b.left, b.top, b.width, b.height); g.globalAlpha = 1; });
     }
+    // знак скина (звезда вдохновения, луна отдыха) лежит под своим svg
+    if (n.tagName === 'svg' && /^url/.test(cs.backgroundImage)) { const g = pen(); paintBox(g, cs, b, fade(n, pane)); }
     if (n.tagName === 'svg') {
       one = /** @type {SVGElement} */ (n.cloneNode(true));
       const from = [n, ...n.querySelectorAll('*')], to = [one, ...one.querySelectorAll('*')];

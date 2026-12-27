@@ -135,6 +135,28 @@
   --pic-edge: rgb(20, 14, 22); --pic-rim: rgb(196, 154, 92); --pic-lit: rgba(255, 246, 222, .14);
   --pic-ring: 0 0 0 1px var(--pic-edge), 0 0 0 2.5px var(--pic-rim), 0 0 0 3.2px var(--pic-edge), inset 0 1px 0 var(--pic-lit); /* рамка портрета */
   --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75); /* углубление: дно и тень кромки */
+  /* НАРИСОВАННЫЕ ДЕТАЛИ: скин с готовыми рисунками кладёт их поверх, у «Огранки» их нет. --p-*: рамка-картинка (border-image, места не занимает), --art-*: рисунок знака, --vec-*: 0 прячет знак, нарисованный кодом */
+  --p-ab-1: none; --p-ab-2: none; --p-ab-3: none; --p-ab-4: none; --p-ab-5: none; --p-ab-6: none; --ab-on-look: none; /* шесть характеристик; вид выбранной */
+  --p-pane: none; --p-win: none; --p-pic: none; --pic-low: 0em; --p-line: none; /* лист, окно снизу, портрет, черта заголовка */
+  --art-star: none; --art-nest: none; --art-moon: none; --art-level: none; --vec-sign: 1; /* звезда вдохновения, её гнездо, луна, знак уровня */
+  --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
+  --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
+  --slot-form: 2.5px; /* скругление ячейки */
+  /* окно броска: рисунок над столом, табличка под числом и краска числа */
+  --art-roll: none;
+  --p-total: none;
+  --c-total: rgb(var(--t-sand-96));
+  --c-total-crit: rgb(var(--t-gold-87b));
+  --c-total-fumble: rgb(var(--t-red-75));
+  /* кубики: рисунок камня (0 — аметист, 1 — стекло со светлячками), краска, цифры, металл рёбер, буквы граней */
+  --die-mat: 0;
+  --die-lit: rgb(128, 106, 172);
+  --die-ink: rgb(255, 232, 178);
+  --die-rim: rgb(245, 222, 171);
+  --die-font: 700 64px Georgia, serif;
+  --mono-ink: .55;
+  --demo-sign: '';
+  --go-light: inset 0 1px 0 rgba(var(--l-green-97), .3); --go-gold-light: inset 0 1px 0 rgba(var(--l-white), .55); /* свет по кромке главной и золотой кнопки */
   --m-line: linear-gradient(90deg, rgba(var(--s-ink), .25), transparent); /* черта раздела */
   --m-money-gold: radial-gradient(closest-side, transparent 50%, rgba(104, 60, 8, .62) 56%, rgba(255, 244, 200, .5) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 240, 190), rgb(228, 178, 84) 45%, rgb(144, 92, 28)); /* золотая монета */
   --m-money-silver: radial-gradient(closest-side, transparent 50%, rgba(52, 58, 72, .6) 56%, rgba(255, 255, 255, .55) 66%, transparent 74%), radial-gradient(circle at 34% 28%, rgb(255, 255, 255), rgb(188, 194, 206) 45%, rgb(98, 106, 122)); /* серебряная */

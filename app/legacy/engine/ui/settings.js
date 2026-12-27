@@ -14,6 +14,7 @@ import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
+import { gmDoor } from './gm.js';
 const LIMIT = ({
     many: 'Сохранено на этом устройстве. С вашего интернета сейчас слишком много записей, поэтому сервер взял паузу. Делать ничего не нужно: играйте дальше, герой уйдёт на сервер сам.',
     room: 'Сохранено на этом устройстве. На сервере сейчас мало места, поэтому копии там пока нет. Играйте дальше, но не удаляйте приложение и скажите об этом тому, кто дал вам ссылку на него.',
@@ -108,7 +109,7 @@ export function settingsSheet(ctx) {
                 sendNow(save, st);
             }
             const hero = doorBtn({ id: 'hero', ic: facePic(who.portrait, who.name || ''), n: 'Ваш герой', s }, () => heroPage(ctx));
-            box.append(doorGrid([hero], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
+            box.append(doorGrid([hero], ' is-own'), doorGrid([gmDoor(ctx)], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
                 wayDoor(ctx, 'rolls', 'rolls', 'Кубики', ROLLS),
                 wayDoor(ctx, 'look', 'about', 'Вид листа', () => LOOKS(ctx)),
             ], ' is-now'), softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));
