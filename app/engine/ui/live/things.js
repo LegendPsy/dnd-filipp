@@ -13,6 +13,7 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
+import { PART_WAYS } from './parts/index.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {ReturnType<typeof holdParts>['list'][number]} Part */
@@ -277,9 +278,11 @@ export const worn = {
 /** Сняли, выбросили, продали. @type {import('./live.js').Effect} */
 export const gone = {
   id: 'things.gone',
-  when: ({ a, b }) => {
+  when: ({ a, b, cmds }) => {
     if ((a.hero.state?.form?.id || '') !== (b.hero.state?.form?.id || '')) return null;
     const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
+    // последнюю вещь бросили, выпили, прочитали: играет сцена самого дела (parts/items.js), а не «выбросили»
+    if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'use' && PART_WAYS[c.act])) return null;
     return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
   },
   pre: ({ app }, { uid }) => { const n = card(app, uid); return { parts: oldParts(app, PARTS), at: spots(app), pic: n && shot(n) }; },

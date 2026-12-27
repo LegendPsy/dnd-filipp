@@ -26,8 +26,15 @@ test('одно дело нарисовано в одном месте', () => {
   for (const [id, l] of Object.entries(PART_BOOK)) assert.ok(PART_FORMS[l[0]] || FORMS[l[0]], `${id}: нет формы ${l[0]}`);
 });
 
+/** Одно умение под двумя именами (у двух классов; нажато само и отмечено в окне заклинания): рисунок обязан быть одним. @type {Record<string, string>} */
+const SAME = { 'mm-manifest-mind-cast': 'manifest-mind-cast', 'mm-transmuters-stone': 'transmuters-stone', 'paladin-harness-divine-power': 'harness-divine-power', 'cunning-artisan-ammo': 'cunning-artisan',
+  // раса из новой книги умеет то же самое: сцена одна на оба издания
+  ...Object.fromEntries(['blessing-of-the-raven-queen', 'fey-step', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'].map((id) => [`${id}-2022`, id])) };
+
 test('рисунок взаймы не берут: у каждого дела своя сцена', () => {
-  const holds = Object.values(HOLDS), ways = PARTS.flatMap((p) => Object.values(p.WAYS || {}).map((x) => x[0]));
+  const all = Object.assign({}, ...PARTS.map((p) => p.WAYS || {}));
+  for (const [a, b] of Object.entries(SAME)) assert.equal(all[a][0], all[b][0], `${a}: то же умение нарисовано иначе`);
+  const holds = Object.values(HOLDS), ways = PARTS.flatMap((p) => Object.entries(p.WAYS || {}).filter(([id]) => !SAME[id]).map(([, x]) => x[0]));
   assert.equal(new Set(holds).size, holds.length);
   assert.equal(new Set([...ways, ...Object.values(WAYS).map((x) => x[0])]).size, ways.length + Object.keys(WAYS).length);
   for (const id of keys(PARTS, 'WAYS')) assert.ok(OWN[id], `${id}: шторка сцену не видит`);

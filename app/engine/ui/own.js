@@ -40,6 +40,14 @@ const FACE = {
 /** Этой плиткой открывают окно механики. @param {string} id умение */
 export const isDoor = (id) => Object.hasOwn(FACE, id);
 
+/** Плитка-дверь живёт не только своим действием, а и тем, что лежит в её окне: вливания в вещах, выпитый эликсир. @type {Record<string, RegExp>} */
+const INSIDE = { 'infuse-item': /^infuse-(?!item$)/, 'experimental-elixir': /^elixir-/ };
+/** Что из окна этой плитки действует последним: его материал и под стеклом. Нет ничего — пусто. @param {any} ctx @param {string} id @returns {string} */
+export function insideNow(ctx, id) {
+  const re = Object.hasOwn(INSIDE, id) ? INSIDE[id] : null;
+  return re ? (ctx.hero.state?.act || []).filter((/** @type {any} */ y) => re.test(y.id) && y.src !== 'other').at(-1)?.id || '' : '';
+}
+
 /** Плитка входа в своё окно: сколько чего осталось, рассказывает само окно. @param {any} ctx @param {any} a @returns {Partial<import('./tile.js').Tile> | null} */
 export function ownTile(ctx, a) {
   const f = isDoor(a.id) ? FACE[a.id] : null;

@@ -91,6 +91,8 @@ export const PARTS = {
   'learn-own': ['tests/ui/learn-own.test.js'],
   // самый долгий набор живых эффектов: 59 сцен на трёх экранах (~14 минут, 2026-12-26), остальные ниже, в LIVE
   'live-more': ['tests/ui/live-more.test.js'],
+  // третий набор в одиночку идёт 11 минут
+  'live-own': ['tests/ui/live-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
   wide: ['tests/ui/wide.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
@@ -105,10 +107,11 @@ const REST_JOBS = 3;
  * (иначе за двадцать частей «rest» перестал бы укладываться в 25 минут, 2026-12-26). Станет долго: прибавить машину.
  * Три (и свой набор 'live-more') с 2026-12-26: каждый эффект играется ещё на планшете и компьютере,
  * на двух машинах вышло больше 25 минут.
+ * Четырнадцать с 2026-12-27: общая работа над эффектами влита (46 файлов вместо 11), вместе это около трёх часов проверок.
  */
 export const LIVE = 'live';
 const LIVE_FILE = /^tests\/ui\/live[^/]*\.test\.js$/;
-const LIVE_JOBS = 3;
+const LIVE_JOBS = 14;
 
 /**
  * Долгая часть, где почти всё время в нескольких проверках одного файла (`file`), делится ПО НАЗВАНИЯМ проверок.

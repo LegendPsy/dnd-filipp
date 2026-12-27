@@ -5,6 +5,7 @@
 // Экран ничего не считает: ядро решает, можно ли, сколько стоит и что сделать (no.n, no.go, need), а после события
 // говорит, что можно сейчас (offers): Щит после «по вам попали», Адское возмездие после урона, кары после попадания.
 
+import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
@@ -71,7 +72,7 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -1609,6 +1610,7 @@ export function hpSheet(ctx, mode, st = {}) {
       // все части на миг кладутся в одну ячейку сетки, ячейка встаёт по самой высокой; эту высоту запоминаем,
       // лишние части убираем. Всё — до того, как шторку видно (она ещё за краем или уже открыта с прошлой вкладкой).
       const stack = el('div', 'hp-stack');
+      box.classList.add('is-hp');
       for (const k of [mode, ...modes.map((x) => x[0]).filter((x) => x !== mode)]) {
         const pane = el('div', 'hp-pane');
         pane.dataset.mode = k;
@@ -3584,6 +3586,8 @@ function castEvents(ctx, r) {
   return out;
 }
 
+/** Нажатое под последним броском. @type {WeakMap<any, {key: string, used: Set<string>}>} */
+const pressedAt = new WeakMap();
 /**
  * Под итогом броска урона или лечения: умения, которые меняют этот бросок, кнопкой. Нажал — ядро тратит ресурс, меняет бросок
  * и само поправляет хиты целей и героя; строка «было → стало». Нельзя — что сделать (и кнопка туда, где это решается).
@@ -3594,14 +3598,15 @@ export function afterRolls(ctx, box, ev) {
   const sec = el('div', 'ft-offers ft-after');
   sec.dataset.after = ev.t;
   box.append(sec);
-  /** @type {Set<string>} уже нажатые здесь: второй раз к тому же броску их не показываем */
-  const used = new Set();
+  // уже нажатые к этому броску: второй раз их не показываем, даже когда низ окна собран заново (кубик упал ещё раз)
+  const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : /** @type {Set<string>} */ (new Set());
+  pressedAt.set(ctx, { key, used });
   /** @param {string} [note] */
   const draw = (note) => {
     sec.replaceChildren();
     if (note) sec.append(el('p', 'ft-note ft-after-done', note));
     // «и так наибольший» и уже нажатое здесь — менять нечего, не показываем
-    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !used.has(x.id) && x.no?.code !== 'max');
+    const list = offers(ctx.hero, ev, ctx.rules).list.filter((/** @type {any} */ x) => !x.auto && !(used.has(x.id) && !x.can) && x.no?.code !== 'max');
     if (!list.length) return;
     sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
     for (const x of list) {
@@ -3629,14 +3634,15 @@ export function afterRolls(ctx, box, ev) {
   };
   /** @param {any} cmd @param {any} x @param {HTMLElement} out */
   const send = (cmd, x, out) => {
+    used.add(x.id);
     const r = ctx.play(cmd);
     if (r.no) {
+      used.delete(x.id);
       if (r.no.need) { askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out)); return; }
       noLine(ctx, out, r.no, () => draw());
       return;
     }
     ctx.redraw();
-    used.add(x.id);
     // крупное число итога над подсказками — новое
     const a = r.out?.after;
     const big = /** @type {HTMLElement|null} */ (box.querySelector('.tot-v'));
@@ -3691,11 +3697,10 @@ export function withList(ctx, rec) {
   for (const v of ctx.sheet.acts || []) {
     if (seen.has(v.id)) continue;
     const raw = ctx.rules.acts.get(v.id)?.a;
-    if (!raw?.alter) continue;
+    if (!onSpell(v.id, raw)) continue;
     const meta = v.id.startsWith('mm-');
-    if (!meta && !/** @type {string[]} */ ([]).concat(raw.when || []).includes('cast')) continue;
     // Усиленное заклинание решают по выпавшим костям: его предлагает окно броска под уроном, здесь выбирали бы вслепую
-    if (raw.alter.some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
+    if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
     seen.add(v.id);
     const key = meta ? v.id.slice(3) : v.id;
     const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
@@ -3712,6 +3717,10 @@ export function withList(ctx, rec) {
   }
   return list;
 }
+
+/** Включают на самом заклинании: меняет его (метамагия, Перегрузка) или берёт своё от подходящего («Сопротивление стихии предка»: от заклинания
+ * своей стихии). Своей плитки у умения нет, живёт только в этом окне (spot: 'window', «Заклинание из места разума»): тоже здесь. @param {string} id @param {any} raw */
+const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if) || raw.spot === 'window') && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
 
 /** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
 const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');
@@ -4306,7 +4315,7 @@ export function actSheet(ctx, a, note, done, me) {
       }
       if (def.check) { actChecks(ctx, host, a, a.check || def.check, send, out); return; }
       // меняет само заклинание (метамагия, Перегрузка): кнопка здесь ничего бы не изменила — выбирается на заклинании
-      if (def.alter && (a.id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(def.when || []).includes('cast'))) {
+      if (onSpell(a.id, def)) {
         box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
         return;
       }
@@ -4642,7 +4651,8 @@ function readyNow(ctx) {
 function actsBtn(ctx) {
   const rd = readyNow(ctx);
   const b = footBtn('ft-basic', lineIcon('act-dash'), 'Общие действия', () => basicSheet(ctx), rd ? 'Подготовлено' : '');
-  if (rd) b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`);
+  // подготовленное ждёт: кнопка горит материалом подготовки до вашего хода
+  if (rd) { b.setAttribute('aria-label', `Общие действия. Подготовлено: ${rd.opts?.when || ''}`); b.classList.add('is-lv'); pane(b, 'ready'); }
   if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction')) b.classList.add('is-spent');
   return b;
 }
@@ -4743,7 +4753,7 @@ function costLegend() {
 function basicTile(ctx, a) {
   const cost = BASIC_COST[a.id] || 'action';
   const c = cost === 'attack' ? 'action' : cost;
-  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c) });
+  return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), live: basicLive(ctx, a.id) });
 }
 
 /** Раскрытое действие: описание и кнопка. @param {any} ctx @param {any} a @param {boolean} on */
@@ -4830,7 +4840,8 @@ function basicRolls(ctx, a, body, out) {
       }
       const used = ctx.play(cmd);
       if (used.no) { shown(used); return; }
-      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, ...(ctx.adv ? { adv: ctx.adv } : {}) };
+      // метка дела: по ней окно броска рисует само действие (засада, первая помощь)
+      cmd = { t: 'roll.check', ab: /** @type {any} */ (SKILLS)[id]?.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
       const r = ctx.play(cmd, (r2) => shown(r2));
       ctx.redraw();
       shown(r);
