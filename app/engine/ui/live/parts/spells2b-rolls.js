@@ -15,6 +15,7 @@ import { carry, eta, FORMS as COMMON, mid } from '../../roll-fx/forms.js';
 import { limb } from '../../roll-fx/draw.js';
 import { at, pop, TAU } from './druid-draw.js';
 import { CLAY, clay, clod, fireBall, fireSword, maw, run, shadeSword, sprite } from './spells2b-draw.js';
+import { dragonBreath } from '../star-dragon.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {[number, number]} P */
@@ -111,20 +112,7 @@ export const FORMS = {
     });
   },
 
-  'spells2b-breath'(c) {
-    const { S, from, dice } = c, m = HEAD[c.m] ? c.m : 'fire', s = clamp(S.w * .19, 64, 92), f = goal(c), a = Math.atan2(f.y - from.y || -1, f.x - from.x), hx = from.x - Math.cos(a) * s * .3, hy = Math.min(from.y, S.h - s * 1.5) - Math.sin(a) * s * .3; let end = -1; c.on.push(() => { end = S.now; });
-    c.from = { x: hx + Math.cos(a) * s * .8, y: hy + Math.sin(a) * s * .8 }; c.p.wide ??= .42; let blown = false;
-    S.run((t, dt) => {
-      if (end < 0 && t > 3000) return false; const u = end < 0 ? 0 : S.now - end, up = out(part(t, 0, 120), 2), off = inn(part(u, 260, 520), 1.7); if (off >= 1) return false;
-      // выдыхает, когда кубики уже перед пастью, а не под ней
-      const p = mid(dice), to = goal(c), b = to.y > hy - s ? a : Math.atan2(to.y - hy, to.x - hx); if (!blown && (c.first || p.y < c.from.y - 12 || near(c, t) > .55)) { blown = true; c.from = { x: hx + Math.cos(b) * s * .8, y: hy + Math.sin(b) * s * .8 }; COMMON.cone(c); }
-      const jaw = part(t, 20, 110) * (1 - both(part(u, 150, 260))), sh = jaw * Math.sin(t / 9) * 1.4, z = up * (1 - off * .5), g = S.hi, flip = Math.cos(b) < 0 ? -1 : 1;
-      S.light(S.lo, hx, hy, s * 2, .5 * z, RGB[m]); g.globalAlpha = up * (1 - off);
-      at(g, hx - Math.cos(b) * (1 - up + off) * s + sh, hy - Math.sin(b) * (1 - up + off) * s, b, z, z * flip, () => maw(g, s, jaw, HEAD[m])); g.globalAlpha = 1;
-      if (off > 0 && Math.random() < 22 * dt) S.puff(m, hx + (rnd(-1, 1) + rnd(-1, 1)) * s * .4, hy + (rnd(-1, 1) + rnd(-1, 1)) * s * .5, rnd(-20, 20), -rnd(10, 50), 6, 16, .4, { a: .5 });
-      return undefined;
-    });
-  },
+  'spells2b-breath'(c) { carry(c, { trail: .5, hit: .75 }); dragonBreath(c, { m: HEAD[c.m] ? c.m : 'fire', mid, rnd }); },
 
   'spells2b-crush'(c) {
     const { S } = c; carry(c, { trail: .3, hit: .5 });

@@ -34,6 +34,7 @@ import { lightBeast, road, wisp } from './spells2a-draw.js';
 import { eye } from './warlock-draw.js';
 import { cards, dust, go, hump, near, pad, rest, tone } from './spells3a-kit.js';
 import { catBall, housefly, sign } from './spells3a-draw.js';
+import { catNap } from './beasts2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -290,27 +291,10 @@ export const tongues = timed((w) => {
   } };
 });
 
-/** @type {Way} */
-export const catnap = timed((w) => {
-  const { F, lo, hi: g, me, view: v, k } = w, COME = 420, CURL = 640, WAKE = 1560, OFF = 1720, END = 2240, dir = me.x > v.x ? -1 : 1, s = Math.min(50 * k, me.h * 1.15), base = me.t + me.h * .16, x1 = me.x + dir * me.w * .08, far = (dir > 0 ? x1 - v.l : v.l + v.w - x1) + 70 * k, pals = near(w, me, 2), C = ['#e4deff', '#a196ea', '#6d64b4'];
-  const breath = (/** @type {number} */ t) => Math.sin((t - CURL) / 135), nap = (/** @type {number} */ t) => both(part(t, CURL - 140, CURL + 80)) * (1 - both(part(t, WAKE - 60, WAKE + 60)));
-  const dark = (/** @type {number} */ t) => .5 * both(part(t, 0, 330)) * (1 - both(part(t, OFF, OFF + 330)));
-  return { ms: END - 60, begin() {
-    for (const [i, p] of [me, ...pals].entries()) go(w, p, COME, END, (t) => { const n = nap(t), b = breath(t - i * 45), T = OFF + 150 + i * 60, j = part(t, T, T + 230); return { y: 3 * n + 1.6 * b * n - (i ? 13 : 9) * k * Math.sin(j * Math.PI), sy: 1 - .07 * n + .035 * b * n + .05 * Math.sin(j * Math.PI) - .07 * hump(t, T + 215, T + 310), sx: 1 + .015 * n + .012 * b * n, r: (i ? (i % 2 ? 2.6 : -2.6) * n : 0) + (i ? 0 : dir * 1.3 * hump(t, COME - 30, COME + 140)) + (j > 0 && j < 1 ? Math.sin(j * TAU) * 3 : 0), x: i ? 0 : Math.sin(t / 9) * .45 * n }; }, 110);
-    for (const p of cards(w)) if (!pals.includes(p)) tone(w, p, 0, OFF + 330, 'brightness(.62) saturate(.7)', .16, .84);
-  }, step(t) {
-    if (t >= END) return; const d = dark(t);
-    if (d > 0) { lo.fillStyle = `rgba(20, 16, 54, ${d})`; w.gaps(lo, () => lo.fillRect(v.l, v.t, v.w, v.h)); F.light(lo, me.x, me.y, me.w * .95, d * .7, '160, 150, 255'); }
-    // пришла, запрыгнула, два раза обернулась, легла
-    if (t < CURL) { const q = part(t, 60, COME - 90), jump = part(t, COME - 110, COME), X = x1 - dir * mix(far, me.w * .5, q) * (1 - jump * .92), Y = mix(me.t + me.h + 6 * k, base, both(jump)) - 20 * k * Math.sin(jump * Math.PI), spin = part(t, COME, CURL - 40), f = Math.cos(spin * TAU * 1.5), face = Math.abs(f) < .16 ? .16 * (Math.sign(f) || 1) : f; at(g, X, Y, 0, spin > 0 ? face : 1, 1 - .3 * part(t, CURL - 90, CURL), () => lightBeast(g, 'cat', s * .8, dir, t / 52, .8 * (1 - spin * .6), C)); }
-    else if (t < WAKE + 70) { const q = out(part(t, CURL, CURL + 110)); at(g, x1, base + s * .1 + 3 * nap(t) + 1.6 * breath(t) * nap(t), 0, dir * mix(.8, 1, q), mix(1.15, 1, q), () => catBall(g, s * .84, breath(t), hump(t, 1080, 1170) - hump(t, 1240, 1310), part(t, WAKE - 90, WAKE))); if (nap(t) > .5 && often(.05)) F.puff('fey', x1 + dir * s * .5, base - s * .4, dir * rnd(6, 20), rnd(-34, -16), 3 * k, 9 * k, rnd(.5, .8), { a: .35 }); }
-    else { const st = part(t, WAKE + 70, OFF), q = inn(part(t, OFF, OFF + 380), 1.25), hop = part(t, OFF, OFF + 130), X = x1 + dir * q * ((dir > 0 ? v.l + v.w - x1 : x1 - v.l) + 80 * k), Y = mix(base, me.t + me.h + 6 * k, hop) - 13 * k * Math.sin(hop * Math.PI); if (q < 1) at(g, X, Y, dir * .16 * Math.sin(st * Math.PI), 1 + .24 * Math.sin(st * Math.PI), 1 - .18 * Math.sin(st * Math.PI), () => lightBeast(g, 'cat', s * .8, dir, t / 50, q > 0 ? .95 : .12, C)); }
-  } };
-});
 
 /** @type {Record<string, Scene>} */
 export const HOLDS = { 'protection-from-energy': protectionFromEnergy, 'gaseous-form': gaseousForm, 'ashardalons-stride': ashardalonsStride };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  nondetection: [nondetection, 2260], 'feign-death': [feignDeath, 2380], blink: [blink, 1780], 'haste-dash': [hasteDash, 1400], 'water-breathing': [waterBreathing, 2080], 'water-walk': [waterWalk, 2080], tongues: [tongues, 2060], catnap: [catnap, 2340],
+  nondetection: [nondetection, 2260], 'feign-death': [feignDeath, 2380], blink: [blink, 1780], 'haste-dash': [hasteDash, 1400], 'water-breathing': [waterBreathing, 2080], 'water-walk': [waterWalk, 2080], tongues: [tongues, 2060], catnap: [catNap, 3800],
 };

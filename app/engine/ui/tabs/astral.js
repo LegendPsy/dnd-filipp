@@ -14,7 +14,7 @@ import { actsOf } from '../drawer.js';
 import { listWords, signed } from '../words.js';
 import { SKILLS } from '../../format/dict.js';
 import { ASTRAL } from '../../core/places.js';
-import { ARMS, FACE, WAKE, astralNow, figure, hasAstral, monkLvl, partsN } from '../astral.js';
+import { ARMS, FACE, WAKE, astralLive, astralNow, figure, hasAstral, monkLvl, partsN } from '../astral.js';
 import { atkCard, hpSheet, noLine } from './fight.js';
 import { row as line } from './own-kit.js';
 
@@ -25,7 +25,7 @@ export function astralBars(ctx) {
   if (!hasAstral(ctx)) return [];
   const n = astralNow(ctx), on = partsN(n), pic = el('i', 'as-mini');
   pic.innerHTML = figure(n);
-  return [stripBar('Астральное тело', [el('span', 'as-st' + (on ? ' is-on' : ''), on || 'не призвано')], () => astralSheet(ctx), { say: `Астральное тело: ${on || 'не призвано'}. Открыть`, cls: 'is-ast', pic })];
+  return [stripBar('Астральное тело', [el('span', 'as-st' + (on ? ' is-on' : ''), on || 'не призвано')], () => astralSheet(ctx), { say: `Астральное тело: ${on || 'не призвано'}. Открыть`, cls: 'is-ast', act: ARMS, mat: astralLive(n), pic })];
 }
 
 /** Своё окно вместо обычной карточки умения. @param {any} ctx @param {any} a @returns {boolean} открыто ли */

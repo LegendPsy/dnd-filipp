@@ -41,7 +41,7 @@ import { card, other } from '../ways.js';
 import { jag, limb, volt } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
 import { sword, tongue } from './cantrips-draw.js';
-import { antlers, bloom, bone, chain, eye, gem, genie, hexblade, line, moth, partial, skull, specter, starHand, vein } from './warlock-draw.js';
+import { antlers, bloom, bone, chain, eye, gem, hexblade, line, moth, partial, skull, specter, starHand, vein } from './warlock-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -228,18 +228,21 @@ export const entropicStrike = timed((w) => {
 
 /** @type {Way} */
 export const createThrall = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = foe(w, 135), TOUCH = 330, ROOT = 580, FREE = 1150, END = 1380, up = 62 * k, s = Math.sign(p.x - me.x) || 1, x0 = me.x + s * me.w * .2, y0 = me.t + 3, x1 = p.x - s * p.w * .12, y1 = p.t + 2, roots = [-1.25, -.6, 0, .6, 1.25].map((a, i) => vein(x1, y1, Math.PI / 2 + a, (i % 2 ? .62 : .85) * p.w * (Math.abs(a) > 1 ? .55 : .36), 6));
-  // кукла повторяет кукловода: одни и те же движения
-  const act = (/** @type {number} */ t) => { const q = part(t, ROOT, FREE), z = Math.sin(q * Math.PI) ** .4; return `translate(${(Math.sin(q * TAU * 1.5) * 9 * z).toFixed(1)}px, ${(-Math.abs(Math.sin(q * TAU * 1.5)) * 5 * z).toFixed(1)}px) rotate(${(Math.sin(q * TAU * 1.5) * 6 * z).toFixed(2)}deg)`; };
-  let on = false;
-  return { ms: END - 40, begin() { for (const el of new Set([me.el, p.el])) ride(w, el, ROOT, FREE, (t) => ({ transform: act(t) }), 44); }, step(t) {
-    const go = both(part(t, 30, TOUCH)), back = inn(part(t, FREE, END - 40), 1.5); if (back >= 1) return;
-    const sway = t > ROOT && t < FREE ? Math.sin(part(t, ROOT, FREE) * TAU * 1.5) * 9 : 0, at = (/** @type {number} */ q) => /** @type {P} */ ([mix(x0, x1, q) + sway + Math.sin(q * 11 - t / 90) * 5 * k * Math.sin(q * Math.PI), mix(y0, y1, q) - Math.sin(q * Math.PI) * up]);
-    limb(g, line(26, at, go * (1 - back)), 13 * k, ['#6b4a9e', '#d3b4ff', '#1b1030']);
-    // приказы бегут по нити узелками света
-    if (t > TOUCH && t < FREE) for (let i = 0; i < 4; i++) { const q = ((t - TOUCH) / 420 + i / 4) % 1, [x, y] = at(q); F.light(g, x, y, 11 * k, .8, '146, 255, 220'); g.fillStyle = '#e6fff6'; g.beginPath(); g.arc(x, y, 2.3 * k, 0, TAU); g.fill(); }
-    if (!on && t >= TOUCH) { on = true; if (p.el !== me.el) S.move(p.el, [{ transform: 'none' }, { transform: 'translateY(6px) scale(.97, .9)', offset: .2 }, { transform: 'translateY(-3px)', offset: .5 }, { transform: 'none' }], { duration: 230, easing: 'ease-out' }); for (let i = 0; i < 12; i++) F.spark(x1, y1, rnd(-110, 110), rnd(-120, 20), 'force', { life: rnd(.2, .4) }); }
-    const grow = out(part(t, TOUCH, ROOT), 1.5) * (1 - part(t, FREE - 60, FREE + 110)); if (grow > 0) { g.save(); g.translate(sway, 0); g.save(); clipTile(g, p); for (const r of roots) { g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[4.6, 'rgba(27, 16, 48, .75)'], [2.4, '#a878ea'], [.9, '#e6fff6']])) { partial(g, r, grow); g.strokeStyle = c; g.lineWidth = lw * k; g.stroke(); } } g.restore(); g.restore(); }
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 135), DOWN = 620, TIE = [560, 980], PULL = 1080, PLAY = [1240, 2420], END = 3000, W = Math.min(p.w * .36, 62 * k), up = clamp(p.t - v.t - 14 * k, 46 * k, 92 * k), y0 = p.t - up, knot = [[-1, -.5], [1, -.5], [-1, .5], [1, .5]].map(([x, y], i) => ({ x: x * p.w * .44, y: y * p.h * .8, bx: x * W * (i < 2 ? .96 : .5), T: TIE[0] + i * 90 })); let on = false;
+  // крестовина качается, плитка повторяет за ней чуть позже; нажатая плитка делает то же самое
+  const sway = (/** @type {number} */ t) => { const q = part(t, PLAY[0], PLAY[1]), z = Math.sin(q * Math.PI) ** .5; return { r: 9 * z * Math.sin(q * TAU * 1.5), x: 11 * k * z * Math.sin(q * TAU * 1.5), y: -7 * k * z * Math.abs(Math.sin(q * TAU * 1.5)) }; }, lift = (/** @type {number} */ t) => both(part(t, PULL, PULL + 200)) * (1 - both(part(t, PLAY[1], PLAY[1] + 260)));
+  const doll = (/** @type {number} */ t) => { const s = sway(t - 70), q = lift(t); return { x: s.x, y: s.y - 7 * k * q + 5 * Math.sin(part(t, PLAY[1] + 200, PLAY[1] + 420) * Math.PI), r: s.r * .8 }; };
+  return { ms: END - 40, begin() { for (const el of new Set([me.el, p.el])) ride(w, el, PULL, END - 100, (t) => { const d = doll(t), a = el === p.el ? 1 : .45; return { transform: `translate(${(d.x * a).toFixed(1)}px, ${(d.y * a).toFixed(1)}px) rotate(${(d.r * a).toFixed(2)}deg)` }; }, 80); }, step(t) {
+    const come = out(part(t, 0, DOWN), 2), go = inn(part(t, PLAY[1] + 180, END - 60), 1.8), a = Math.min(1, come * 2) * (1 - go), s = sway(t), X = p.x + s.x, Y = y0 - (1 - come) * 60 * k - go * 50 * k + s.y * .6 - 3 * k * lift(t), c = Math.cos(s.r * Math.PI / 180), n = Math.sin(s.r * Math.PI / 180), d = doll(t), dc = Math.cos(d.r * Math.PI / 180), dn = Math.sin(d.r * Math.PI / 180); if (a <= 0) return;
+    g.save(); g.globalAlpha = a; g.lineCap = 'round';
+    for (const [i, o] of knot.entries()) { // нить упала из крестовины, нашла угол, завязалась; натянулась, когда потянули
+      const q = both(part(t, o.T, o.T + 260)), x0 = X + o.bx * c, y1 = Y + o.bx * n + (i < 2 ? 0 : 3 * k), tx = p.x + d.x + o.x * dc - o.y * .5 * dn, ty = p.y + d.y + o.x * dn + o.y * .5 * dc, x = mix(x0, tx, q), y = mix(y1 + 10 * k, ty, q), slack = 13 * k * (1 - both(part(t, PULL - 90, PULL + 30))) + 24 * k * go; if (t < o.T) continue;
+      for (const [lw, col] of /** @type {[number, string][]} */ ([[3, 'rgba(60, 34, 98, .7)'], [1.2, '#e2ccff']])) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y1); g.quadraticCurveTo((x0 + x) / 2 + (i % 2 ? 1 : -1) * slack, (y1 + y) / 2 + slack * .6, x, y); g.stroke(); }
+      if (q >= 1) { F.light(g, x, y, 9 * k, .5, '211, 180, 255'); g.fillStyle = '#f0e4ff'; g.beginPath(); g.arc(x, y, 2.4 * k, 0, TAU); g.fill(); }
+    }
+    g.translate(X, Y); g.rotate(s.r * Math.PI / 180); for (const [b, L, y] of [[-.42, W * .62, 1], [0, W, 0]]) { g.save(); g.translate(0, y * k); g.rotate(b); for (const [lw, col] of /** @type {[number, string][]} */ ([[8.4, '#1b1030'], [5.4, '#7a5336'], [1.6, 'rgba(255, 226, 184, .55)']])) { g.strokeStyle = col; g.lineWidth = lw * k; g.beginPath(); g.moveTo(-L, lw < 2 ? -1.6 * k : 0); g.lineTo(L, lw < 2 ? -1.6 * k : 0); g.stroke(); } g.restore(); }
+    g.restore();
+    if (!on && t >= PULL) { on = true; shove(S, p, { push: 5, far: 90, list: rest(w, p) }); for (let i = 12; i--;) F.spark(p.x + rnd(-.5, .5) * p.w, p.t, rnd(-90, 90), rnd(-120, 10), 'force', { life: rnd(.3, .6) }); }
   } };
 });
 
@@ -352,20 +355,20 @@ function wish(w, x, y, i, z, t) {
 }
 /** @type {Way} */
 export const limitedWish = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, RISE = 380, NOD = 560, SHOW = 640, SNAP = 1090, END = 1420, room = clamp((me.t - v.t + me.h * .3) / 118, .72, 1) * k, s = 24 * room, dir = me.x > v.x ? -1 : 1;
-  let snap = false;
-  return { ms: END - 40, begin() { ride(w, me.el, 0, END - 60, (t) => ({ transform: `scale(${(1 + .03 * Math.sin(t / 70) * part(t, 0, 120) * (1 - part(t, SNAP, END - 60))).toFixed(3)}, ${(1 - .05 * hump(t, 0, 200)).toFixed(3)})` }), 30); }, step(t) {
-    const up = out(part(t, 30, RISE), 1.6) * (1 - inn(part(t, SNAP + 90, END - 60), 1.7)); if (up <= .01) return;
-    const bx = me.x + Math.sin(t / 170) * 5 * k * up, by = me.y - (me.h * .5 + 24 * room) * up, y0 = me.y;
-    // дымный хвост от плитки до пояса
-    const at = (/** @type {number} */ q) => mix(me.x, bx, q) + Math.sin(q * 5 - t / 90) * 11 * k * Math.sin(q * Math.PI), wide = (/** @type {number} */ q) => mix(Math.min(me.w * .26, 40 * k), s * .32, q ** .6);
-    g.beginPath(); for (let i = 0; i <= 14; i++) { const q = i / 14; g.lineTo(at(q) - wide(q) * up, mix(y0, by, q)); } for (let i = 14; i >= 0; i--) { const q = i / 14; g.lineTo(at(q) + wide(q) * up, mix(y0, by, q)); } g.closePath(); const l = g.createLinearGradient(0, y0, 0, by); l.addColorStop(0, 'rgba(143, 224, 222, 0)'); l.addColorStop(.4, '#58bcc8'); l.addColorStop(1, '#2f8299'); g.fillStyle = l; g.fill();
-    for (let i = times(1.2 * up); i--;) { const q = rnd(0, .8); F.puff('fey', at(q) + rnd(-1, 1) * wide(q), mix(y0, by, q), rnd(-30, 30), rnd(-40, 0), 5 * k, rnd(9, 15) * k, rnd(.25, .45), { a: .45 }); }
-    const fold = 1 - both(part(t, NOD, SHOW)) * (1 - both(part(t, SNAP + 40, SNAP + 150)));
-    g.save(); g.translate(bx, by); g.scale(up * dir, up); const [hx, hy] = genie(g, 0, 0, s, fold, hump(t, RISE - 40, NOD + 40)); g.restore();
-    const X = bx + hx * up * dir, Y = by + hy * up - s * .3, u = (t - SHOW) / 150, i = Math.floor(u); if (u >= 0 && i < 3) wish(w, X, Y, i, Math.sin(clamp(u - i) * Math.PI) ** .45, t);
-    if (!snap && t >= SNAP) { snap = true; for (let j = 0; j < 40; j++) { const a = rnd(0, TAU), z = rnd(80, 420); F.spark(X, Y, Math.cos(a) * z, Math.sin(a) * z, 'gold', { life: rnd(.3, .7), fall: 220, r: rnd(.7, 1.8) }); } for (const p of w.list) S.move(p.el, [{ filter: 'none' }, { filter: 'brightness(1.4) sepia(.3)', offset: .25 }, { filter: 'none' }], { duration: 340, delay: Math.hypot(p.x - X, p.y - Y) / v.w * 170, easing: 'ease-out' }); shove(S, { x: X, y: Y }, { push: 7, far: 170, list: rest(w) }); }
-    const b = part(t, SNAP, SNAP + 180); if (b > 0 && b < 1) F.light(g, X, Y, 80 * k * out(b), .8 * (1 - b), '255, 222, 140');
+  const { S, F, lo, hi: g, me, view: v, k } = w, RISE = 720, SHOW = 860, EACH = 460, SNAP = SHOW + EACH * 3 + 120, END = SNAP + 720, H = clamp(me.t - v.t + me.h * .3, 78 * k, 124 * k); let snap = false;
+  // дым стоит столбом и сверху раздаётся клубами; у каждого клуба своё место и свой ход
+  const puffs = Array.from({ length: 15 }, (_, i) => ({ a: i / 15 * TAU + rnd(-.2, .2), d: rnd(.35, 1), r: rnd(15, 25) * k, s: rnd(0, TAU) }));
+  return { ms: END - 40, begin() { ride(w, me.el, 0, END - 60, (t) => ({ transform: `scale(${(1 + .025 * Math.sin(t / 130) * part(t, 0, 200) * (1 - part(t, SNAP, END - 60))).toFixed(3)}, ${(1 - .06 * hump(t, 0, 320)).toFixed(3)})` }), 40); }, step(t) {
+    const up = out(part(t, 30, RISE), 1.6) * (1 - inn(part(t, SNAP + 160, END - 60), 1.7)); if (up <= .01) return;
+    const bx = me.x + Math.sin(t / 340) * 6 * k * up, by = me.y - H * up, head = both(part(t, RISE * .55, RISE + 120)) * (1 - both(part(t, SNAP + 120, SNAP + 420))), Z = 40 * k * head;
+    const at = (/** @type {number} */ q) => mix(me.x, bx, q) + Math.sin(q * 5 - t / 170) * 9 * k * Math.sin(q * Math.PI), wide = (/** @type {number} */ q) => mix(Math.min(me.w * .26, 40 * k), 9 * k, q ** .5) + 9 * k * inn(q, 5) * head;
+    g.beginPath(); for (let i = 0; i <= 18; i++) { const q = i / 18; g.lineTo(at(q) - wide(q) * up, mix(me.y, by, q)); } for (let i = 18; i >= 0; i--) { const q = i / 18; g.lineTo(at(q) + wide(q) * up, mix(me.y, by, q)); } g.closePath(); const l = g.createLinearGradient(0, me.y, 0, by); l.addColorStop(0, 'rgba(143, 224, 222, 0)'); l.addColorStop(.35, 'rgba(110, 206, 212, .75)'); l.addColorStop(1, 'rgba(60, 146, 168, .9)'); g.fillStyle = l; g.fill();
+    for (let i = times(1.1 * up); i--;) { const q = rnd(0, .9); F.puff('fey', at(q) + rnd(-1, 1) * wide(q), mix(me.y, by, q), rnd(-24, 24), rnd(-46, -8), 5 * k, rnd(10, 17) * k, rnd(.35, .6), { a: .45 }); }
+    // клуб дыма: сзади темнее, спереди светлее, в середине просвет для того, что загадано
+    if (head > .02) { F.light(lo, bx, by, Z * 2.6, .3 * head, '143, 224, 222'); for (const [dy, c] of /** @type {[number, string][]} */ ([[5, 'rgba(38, 104, 126, .8)'], [0, 'rgba(76, 168, 184, .72)'], [-4, 'rgba(164, 228, 226, .34)']])) for (const p of puffs) { const a = p.a + t / 2600, R = Z * p.d, r = p.r * head * (1 + .08 * Math.sin(t / 260 + p.s)), x = bx + Math.cos(a) * R * 1.12, y = by - 6 * k + Math.sin(a) * R * .74 + dy * k, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(.55, c.replace(/[\d.]+\)$/, (z) => `${parseFloat(z) * .6})`)); q.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } }
+    const u = (t - SHOW) / EACH, i = Math.floor(u); if (u >= 0 && i < 3) wish(w, bx, by, i, Math.sin(clamp(u - i) * Math.PI) ** .45 * 1.15, t * .6);
+    if (!snap && t >= SNAP) { snap = true; for (let j = 0; j < 44; j++) { const a = rnd(0, TAU), z = rnd(80, 420); F.spark(bx, by, Math.cos(a) * z, Math.sin(a) * z, 'gold', { life: rnd(.4, .9), fall: 200, r: rnd(.7, 1.8) }); } for (const p of w.list) S.move(p.el, [{ filter: 'none' }, { filter: 'brightness(1.4) sepia(.3)', offset: .25 }, { filter: 'none' }], { duration: 480, delay: Math.hypot(p.x - bx, p.y - by) / v.w * 340, easing: 'ease-out' }); shove(S, { x: bx, y: by }, { push: 7, far: 170, list: rest(w) }); }
+    const b = part(t, SNAP, SNAP + 300); if (b > 0 && b < 1) F.light(g, bx, by, 92 * k * out(b), .8 * (1 - b), '255, 222, 140');
   } };
 });
 
@@ -429,7 +432,7 @@ export const HOLDS = { 'dark-delirium': darkDelirium, 'spirit-projection': spiri
 export const WAYS = {
   'eldritch-master': [eldritchMaster, 1480],
   'fey-presence': [feyPresence, 1460], 'misty-escape': [mistyEscape, 1440], 'beguiling-defenses': [beguilingDefenses, 1400],
-  'entropic-ward': [entropicWard, 1440], 'entropic-ward-strike': [entropicStrike, 1360], 'create-thrall': [createThrall, 1460],
+  'entropic-ward': [entropicWard, 1440], 'entropic-ward-strike': [entropicStrike, 1360], 'create-thrall': [createThrall, 3080],
   'hexblades-curse': [hexbladesCurse, 1400], 'hex-warrior': [hexWarrior, 1360], 'accursed-specter': [accursedSpecter, 1480],
-  'fathomless-plunge': [fathomlessPlunge, 1560], 'limited-wish': [limitedWish, 1520], 'form-of-dread': [formOfDread, 1440], 'form-of-dread-fear': [dreadFear, 1060],
+  'fathomless-plunge': [fathomlessPlunge, 1560], 'limited-wish': [limitedWish, 3160], 'form-of-dread': [formOfDread, 1440], 'form-of-dread-fear': [dreadFear, 1060],
 };

@@ -12,8 +12,7 @@
 //    раз: отъехала, сжалась и побледнела. Он хмыкнул и ушёл за плитку, а соседняя ещё дрожит.
 //  рывок орла — у плитки по бокам со стуком раскладываются резные крашеные крылья. Два взмаха, и она идёт петлёй по листу. Кто рядом,
 //    бьёт ей вслед и каждый раз хватает пустоту. Вернулась, крылья сложились.
-//  хватка волка — из-за плитки выпрыгивает резной волк, ловит соседнюю за угол и мотает; та теряет опору и ложится плашмя. Волк ставит на
-//    неё лапу, потом прыжком уходит домой, и она поднимается.
+//  хватка волка — ./beasts3.js: зверя не видно, видно, что он делает.
 //  полное безрассудство — плитка трижды бьётся лбом о лист и хохочет: от каждого удара из неё наружу выходят кованые шипы. После третьего
 //    она вся в броне; летевший в неё камень разбился о шипы.
 //  рывок (налёт) — плитка сжалась в колесо, обросла шипами и катится через лист: за ней остаётся дорожка проколов, соседи подпрыгивают.
@@ -27,7 +26,8 @@ import { foe } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { above, around, beats, cards, dust, go, hump, next, on, twin } from './spells5a-kit.js';
 import { shaft, smooth } from './ranger-draw.js';
-import { at, berserker, carvedWing, carvedWolf, chain, fist, forebear, greataxe, hash, ink, pop, run, targe, TAU, thorn } from './barbarian-draw.js';
+import { at, berserker, carvedWing, chain, fist, forebear, greataxe, hash, ink, pop, run, targe, TAU, thorn } from './barbarian-draw.js';
+import { wolfTakedown } from './beasts3.js';
 import * as wild from './barbarian-wild.js';
 import * as beast from './barbarian-beast.js';
 
@@ -164,32 +164,6 @@ export const eagleDash = timed((w) => {
   } };
 });
 
-/** @type {Way} */
-export const wolfTakedown = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, p = foe(w, 130), s = clamp(p.h * 1.05, 56 * k, 80 * k), roomL = p.l - v.l, roomR = v.l + v.w - p.l - p.w, m = Math.max(roomL, roomR) < s ? (p.x >= me.x ? 1 : -1) : (p.x >= me.x ? roomL >= s : roomR < s) ? 1 : -1, OUT = 60, BITE = 390, SHAKE = 760, FLAT = 900, PAW = 1010, LEAVE = 1290, END = 1620;
-  // волк стоит сбоку от соседней и держит её нижний ближний угол; если сбоку тесно, заходит на неё снизу
-  const bx = clamp(p.x - m * (p.w * .5 + s * .42), v.l + s * .9, v.l + v.w - s * .9), by = clamp(p.t + p.h + s * .16, v.t + s * 1.5, v.t + v.h - 4), home = /** @type {P} */ ([me.x, me.t + me.h * .7]);
-  const tick = beats([OUT, BITE, FLAT, PAW, LEAVE + 250], (i) => {
-    if (!i) { for (let j = 14; j--;) F.dot('s', me.x + rnd(-.3, .3) * me.w, me.t + 6, rnd(-120, 120), rnd(-240, -40), { ramp: CHIP, r: rnd(1, 2.6) * k, life: rnd(.3, .6), fall: 800 }); tug(S, me.el, -m * 4, 7, 260); }
-    if (i === 1) { for (let j = 12; j--;) F.dot('s', p.x - m * p.w * .45, p.t + p.h * .8, rnd(-160, 160), rnd(-190, 30), { ramp: CHIP, r: rnd(1, 2.4) * k, life: .4, fall: 800 }); }
-    if (i === 2) { shove(S, p, { push: 13, far: 190, list: rest(w, p) }); dust(w, p.x, p.t + p.h, p.w * .6, 20); }
-    if (i === 3) { dust(w, p.x - m * p.w * .2, p.t + p.h * .8, p.w * .2, 5); }
-    if (i === 4) { press(S, me.el, .5); }
-  });
-  return { ms: END - 40, begin() {
-    if (p.el !== me.el) S.move(p.el, [...Array.from({ length: 80 }, (_, i) => { const t = mix(BITE, END, i / 80), sh = t < SHAKE ? Math.sin((t - BITE) / 34) * (1 - .3 * part(t, BITE, SHAKE)) : 0, yank = part(t, SHAKE, FLAT), f = inn(yank, 1.6) * (1 - pop(part(t, LEAVE + 60, END - 30))), pr = hump(t, PAW, PAW + 130) + (t > PAW + 100 && t < LEAVE ? .5 : 0); return { transform: `perspective(420px) translate(${(sh * 9 * k - m * 16 * k * hump(t, SHAKE - 20, FLAT + 60) - m * 8 * k * f).toFixed(1)}px, ${(p.h * .2 * f + 3 * pr * f).toFixed(1)}px) rotate(${(sh * 5 + m * 4 * f).toFixed(2)}deg) rotateX(${(62 * f).toFixed(1)}deg)` }; }), { transform: 'none' }], { delay: BITE, duration: END - BITE, easing: 'linear' });
-  }, step(t) {
-    tick(t); const c = part(t, OUT, BITE), b = part(t, LEAVE, LEAVE + 260); if (c <= 0 || b >= 1) return;
-    const x = mix(mix(home[0], bx, c), home[0], b), y = mix(mix(home[1], by, c), home[1], b) - Math.sin(c * Math.PI) * 62 * k - Math.sin(b * Math.PI) * 54 * k, f = b > 0 ? -m : m, z = Math.min(1, .35 + c * 1.6) * (1 - .55 * inn(b, 2)), sh = t > BITE && t < SHAKE ? Math.sin((t - BITE) / 34) : 0, fly = (c < 1 ? Math.sin(c * Math.PI) : 0) + Math.sin(b * Math.PI), al = Math.min(1, c * 5) * (1 - part(b, .82, 1));
-    // тень прыжка в щелях
-    if (fly > .05) w.gaps(lo, () => { lo.fillStyle = `rgba(8, 5, 12, ${.3 * fly})`; lo.beginPath(); lo.ellipse(x, y + 50 * k * fly, s * .8, s * .16, 0, 0, TAU); lo.fill(); });
-    const jaw = c < 1 ? hump(c, .1, 1.3) : t < FLAT ? .28 : .3 + .22 * Math.abs(Math.sin(t / 90)), stand = part(t, FLAT, PAW), drag = part(t, SHAKE, FLAT) * (1 - part(t, FLAT, PAW));
-    g.save(); g.globalAlpha = al; at(g, x + sh * 7 * k * m - m * 10 * k * drag, y, (fly && c < 1 ? mix(-.5, .3, c) * f : 0) + sh * .05, f * z, z, () => carvedWolf(g, s, { run: fly ? .9 : sh * .6 + 1.2 * stand, gait: fly ? 1 : .12 + .5 * stand * (b > 0 ? 0 : 1), jaw, head: c < 1 ? .15 : mix(-.75, .1, stand) + sh * .16 - .3 * drag, lean: drag * -.16 })); g.restore();
-    if (c < 1 && often(.4)) F.dot('s', x - f * s * .5, y - s * .5, -f * rnd(20, 90), rnd(-30, 50), { ramp: CHIP, r: rnd(.8, 1.8) * k, life: .4, fall: 400 });
-    if (b > .75 && often(.9)) F.dot('s', x + rnd(-.4, .4) * s, y - rnd(.2, .8) * s, rnd(-90, 90), rnd(-120, 40), { ramp: CHIP, r: rnd(1, 2.4) * k, life: .45, fall: 700 });
-  } };
-});
-
 // ── БУШУЮЩИЙ В БОЮ ──
 
 const STEEL = ['#ffffff', '#a4afc0', '#454d5c'];
@@ -265,7 +239,7 @@ export const WAYS = {
   frenzy: [frenzy, 1350],
   'intimidating-presence': [intimidate, 1580],
   'eagle-dash': [eagleDash, 1620],
-  'wolf-takedown': [wolfTakedown, 1640],
+  'wolf-takedown': [wolfTakedown, 3600],
   'reckless-abandon': [recklessAbandon, 1450],
   'battlerager-charge': [battleCharge, 1470],
   'ancestral-protectors': [protectors, 1580],

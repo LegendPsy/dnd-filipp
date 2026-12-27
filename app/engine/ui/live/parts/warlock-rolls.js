@@ -135,16 +135,19 @@ export const FORMS = {
     });
   },
 
-  'warlock-wings'(c) {
-    const { S } = c, F0 = ['#c2500f', '#ffb02e', '#fff6c8']; carry(c, { trail: 1, hit: .7 }); c.on.push((f) => S.hop(f.x, f.y, 1)); let beat = false;
-    const UP = 330, HOLD = 470, DOWN = 640, END = 1050;
-    rig(c, END, ({ t, dt, s, X, Y, r }) => {
-      if (s < 0) return; const g = S.hi, open = out(part(s, 0, UP), 1.7), flap = inn(part(s, HOLD, DOWN), 1.8) - .35 * part(s, DOWN, END), a = 1 - inn(part(s, DOWN + 60, END), 1.3), B = Math.min(152, S.w * .36); if (a <= 0) return; S.light(S.lo, X, Y - 20, 170 * open, .6 * a, '255, 180, 70');
-      g.save(); g.globalAlpha = a; for (const side of [-1, 1]) for (let i = 0; i < 9; i++) { // маховые перья длиннее, у плеча короче
-        const u = i / 8, base = mix(.22, 1.62, u) + flap * mix(.35, 1.05, u), L = B * (.5 + .5 * Math.sin((.16 + u * .72) * Math.PI)) * open * (1 + .05 * Math.sin(t / 45 + i * 1.9)), arm = B * .42 * open * u, ax = X + side * (r * .5 + Math.sin(mix(.5, 1.3, flap)) * arm), ay = Y - r * .2 - Math.cos(mix(.5, 1.3, flap)) * arm * .8;
-        g.save(); g.translate(ax, ay); g.rotate(side * base); tongue(g, 0, 4, mix(7, 12, Math.sin(u * Math.PI)), L, -side * L * .16, F0); g.restore(); } g.restore();
-      if (Math.random() < 90 * dt * a) S.puff('rad', X + rnd(-1, 1) * B * .8 * open, Y - rnd(0, B * .6), rnd(-20, 20), rnd(-120, -30), 5, rnd(11, 19), rnd(.25, .5), { add: true });
-      if (!beat && s >= DOWN - 40) { beat = true; S.tray?.thud?.(1); S.hop(X, Y, 1.5); for (let i = 46; i--;) { const b = i / 46 * TAU, v = rnd(190, 470); S.puff(i % 3 ? 'fire' : 'rad', X + Math.cos(b) * 26, Y + Math.sin(b) * 18, Math.cos(b) * v, Math.sin(b) * v * .7, 8, rnd(18, 32), rnd(.25, .5), { add: true, lo: true }); } }
+  'warlock-rise'(c) { // лёг навзничь, и свет поднял его: из листа под кубиками бьёт столб, они всплывают в нём, огонь кольцом уходит прочь
+    const { S } = c, F0 = ['#c2500f', '#ffb02e', '#fff6c8']; carry(c, { trail: 1, hit: .5 }); c.on.push((f) => S.hop(f.x, f.y, .8)); let beat = false, up = false; const CRACK = 420, RISE = 900, RING = 1240, END = 2300, seams = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * TAU + rnd(-.2, .2), L = rnd(56, 104); return jag(0, 0, Math.cos(a) * L, Math.sin(a) * L * .7, L * .3, 4); });
+    rig(c, END, ({ dt, s, X, Y, R }) => {
+      if (s < 0) return; const g = S.hi, lo = S.lo, W = clamp(R + 16, 44, 92), hot = part(s, 60, CRACK), col = out(part(s, CRACK, RISE), 2), a = 1 - inn(part(s, RING + 260, END), 1.4), H = Math.min(Y + 40, 380) * col;
+      // трещины света в листе под кубиками
+      if (hot > 0) { lo.save(); lo.translate(X, Y); lo.globalAlpha = a; lo.lineCap = lo.lineJoin = 'round'; for (const m of seams) for (const [w, q] of /** @type {[number, string][]} */ ([[8, 'rgba(255, 150, 50, .3)'], [3, '#ffc65a'], [1.2, '#fffbe6']])) { lo.beginPath(); const n = Math.max(2, Math.ceil(m.length * hot)); for (const [x, y] of m.slice(0, n)) lo.lineTo(x, y); lo.strokeStyle = q; lo.lineWidth = w; lo.stroke(); } lo.restore(); S.light(lo, X, Y, 90 + 90 * col, .7 * hot * a, '255, 190, 90'); }
+      // столб: плотный у листа, наверху редеет
+      if (col > 0) { g.save(); g.globalAlpha = a; g.globalCompositeOperation = 'lighter'; for (const [w, q] of /** @type {[number, number][]} */ ([[1.25, .13], [.86, .17], [.42, .3]])) { const w0 = W * w * (.55 + .45 * col), l = g.createLinearGradient(0, Y + 14, 0, Y + 14 - H); l.addColorStop(0, `rgba(255, 214, 130, ${q * 1.6})`); l.addColorStop(.5, `rgba(255, 190, 90, ${q})`); l.addColorStop(1, 'rgba(255, 190, 90, 0)'); g.fillStyle = l; g.beginPath(); g.moveTo(X - w0, Y + 8); g.quadraticCurveTo(X, Y + 30 * w, X + w0, Y + 8); g.lineTo(X + w0 * 1.3, Y + 14 - H); g.lineTo(X - w0 * 1.3, Y + 14 - H); g.closePath(); g.fill(); } g.restore();
+        if (a > .1) for (let i = Math.ceil(70 * dt * a); i--;) { const x = X + rnd(-1, 1) * W; S.puff('rad', x, Y + rnd(-6, 12), rnd(-10, 10), -rnd(180, 420), 4, rnd(9, 17), rnd(.4, .7), { add: true }); if (i % 2) S.spark(x, Y, rnd(-12, 12), -rnd(260, 520), 'fire', { life: rnd(.4, .8), fall: -60 }); } }
+      if (!up && s >= CRACK + 40) { up = true; for (const d of c.dice) if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 54, turn: rnd(-.2, .2), dx: 0 }); }
+      // кольцо огня идёт по листу
+      if (!beat && s >= RING) { beat = true; S.tray?.thud?.(1); S.hop(X, Y, 1.6); for (let i = 64; i--;) { const b = i / 64 * TAU, v = rnd(260, 430); S.puff(i % 3 ? 'fire' : 'rad', X + Math.cos(b) * 34, Y + Math.sin(b) * 24, Math.cos(b) * v, Math.sin(b) * v * .7, 8, rnd(20, 36), rnd(.5, .9), { add: true, lo: true }); } }
+      const u = part(s, RING, RING + 620); if (u > 0 && u < 1) { const r = 34 + 190 * out(u, 1.6); for (let i = 0; i < 30; i++) { const b = i / 30 * TAU + i % 2 * .08, z = (1 - u) * (.7 + .3 * Math.sin(i * 2.4)); lo.save(); lo.translate(X + Math.cos(b) * r, Y + Math.sin(b) * r * .7); tongue(lo, 0, 4, 8 * z + 2, 34 * z + 4, Math.cos(b) * 10, F0); lo.restore(); } }
     });
   },
 
@@ -251,5 +254,5 @@ export const deed = (S, o) => (o.dice.length ? DEEDS[o.e.of]?.(S, o) : undefined
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
 export const BOOK = {
   'hurl-through-hell': ['warlock-hell'], 'defy-death': ['warlock-scythe'], 'defy-death-spare': ['warlock-scythe'], 'indestructible-life': ['warlock-mend'],
-  'healing-light': ['warlock-sun'], 'searing-vengeance': ['warlock-wings'], 'tentacle-of-the-deeps': ['warlock-tentacle'], 'tentacle-strike': ['warlock-lash'], 'necrotic-husk': ['warlock-husk'],
+  'healing-light': ['warlock-sun'], 'searing-vengeance': ['warlock-rise'], 'tentacle-of-the-deeps': ['warlock-tentacle'], 'tentacle-strike': ['warlock-lash'], 'necrotic-husk': ['warlock-husk'],
 };

@@ -52,7 +52,8 @@ import { card, other } from '../ways.js';
 import { sword } from './cantrips-draw.js';
 import { often, timed, times } from './circle1-draw.js';
 import { glide } from './sorcerer-craft.js';
-import { at, candle, DARK, drape, ghost, hood, ink, owl, planchette, poly, post, rapier, shard, shroud, SOUL, stool, tail, TAU, tome, train } from './bard-draw.js';
+import { wiseBeast } from './beasts1.js';
+import { at, candle, DARK, ghost, hood, ink, planchette, poly, post, rapier, shard, shroud, SOUL, stool, tail, TAU, tome, train } from './bard-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -415,18 +416,6 @@ export const beyond = timed((w) => {
   } };
 });
 
-/** @type {Way} */
-export const taleBeast = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, r = Math.min(26 * k, above(w, 88 * k) / 3.1), LAND = 330, TURN = [430, 900], HUG = [900, 1050], OFF = [1230, 1430], dir = me.x > v.x ? 1 : -1, sx = v.l + (dir > 0 ? -60 : v.w + 60), sy = me.t - 170 * k; let sat = false, hug = false;
-  return { ms: OFF[1] + 20, begin() { S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(6px)', offset: .3 }, { transform: 'translateY(2px)' }], { delay: LAND, duration: 240, easing: 'ease-out' }); }, step(t) {
-    if (t >= OFF[1]) return; const f = out(part(t, 0, LAND), 1.5), x = mix(sx, me.x, f), y = mix(sy, me.t + 2, f) + Math.sin(f * Math.PI) * 26 * k, fly = t < LAND ? .62 + .38 * Math.sin(t / 26) : 0, hugQ = both(over(t, HUG)), a = 1 - inn(over(t, OFF), 1.4);
-    if (!sat && t >= LAND) { sat = true; dust(w, me.x, me.t, r * 2, 8); }
-    if (!hug && t >= HUG[1]) { hug = true; S.move(me.el, [{ transform: 'translateY(2px) scale(.96, .93)' }, { transform: 'scale(1.02, 1.03)', offset: .6 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' }); shove(S, me, { push: 5, far: 90, list: rest(w) }); }
-    // голова пошла кругом: лицо ушло за край и вернулось с другой стороны
-    g.save(); g.globalAlpha = a; at(g, x, y, (1 - f) * dir * -.35, 1, 1, () => owl(g, r, both(over(t, TURN)), Math.max(fly, hugQ), t > 960 && t < 1040 ? 1 : 0, mix(r * 2.3, Math.max(r * 2, me.w * .56), hugQ))); g.restore();
-    if (t < LAND && often(.6)) F.puff('fog', x, y - r, rnd(-20, 20), rnd(-20, 20), 4 * k, rnd(8, 14) * k, rnd(.25, .45), { a: .4 }); if (t > OFF[0]) for (let i = times(1.4); i--;) F.dot('s', me.x + rnd(-.55, .55) * me.w, me.t + rnd(-r * 2.4, r * 1.4), rnd(-20, 20), rnd(-70, -10), { ramp: MIST, r: rnd(.6, 1.4), life: rnd(.25, .5) });
-  } };
-});
 
 /** @type {Way} */
 export const taleFriends = timed((w) => {
@@ -549,5 +538,5 @@ export const WAYS = {
   'blade-flourish': [bladeFlourish, 1440], 'cutting-words': [cuttingWords, 1440], 'shadow-lore': [shadowLore, 1470],
   'performance-of-creation': [creation, 1460], 'animating-performance': [animating, 3800], 'unsettling-words': [unsettling, 1430], 'universal-speech': [universal, 1400],
   'spirit-session': [session, 3730], 'tales-from-beyond': [beyond, 1520],
-  'tale-1': [taleBeast, 1500], 'tale-3': [taleFriends, 1500], 'tale-4': [taleRunaway, 3620], 'tale-5': [taleAvenger, 1300], 'tale-6': [taleTraveler, 1540], 'tale-8': [talePhantom, 1480],
+  'tale-1': [wiseBeast, 3580], 'tale-3': [taleFriends, 1500], 'tale-4': [taleRunaway, 3620], 'tale-5': [taleAvenger, 1300], 'tale-6': [taleTraveler, 1540], 'tale-8': [talePhantom, 1480],
 };

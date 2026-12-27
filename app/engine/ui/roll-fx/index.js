@@ -76,9 +76,9 @@ export function mountRollFx(o) {
     warm() { if (!off()) warmTex(['fire']); },
 
     /**
-     * Бросили. @param {any[]} rolls @param {any[][]} groups кубики по броскам @param {{sx: number, sy: number}} from @param {any} spec что применено к броску
+     * Бросили. @param {any[]} rolls @param {any[][]} groups кубики по броскам @param {{sx: number, sy: number}} from @param {any} spec что применено к броску @param {any[]} [events] что случилось с героем вместе с броском: по урону видно его вид
      */
-    fly(rolls, groups, from, spec) {
+    fly(rolls, groups, from, spec, events) {
       if (off()) return;
       safe(() => {
         casts = [];
@@ -101,7 +101,7 @@ export function mountRollFx(o) {
           if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd' || (BOOK[e.of] && (e.kind === 'die' || (e.kind === 'thp' && all[e.of] === 1)))) { cast(g, lineOf(e, o.rules, o.name?.(e) || '', o.active?.() || []), at, e, all[e.of], of); return; }
           const own = g.map((d) => S.die(d)), l = mm ? {} : lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
           roll.leads.set(e, l.of);
-          const deed = partDeed(S, { e, dice: own });
+          const deed = partDeed(S, { e, dice: own, hurt: events?.find((/** @type {any} */ x) => x.t === 'hp.hit')?.type });
           if (w?.hit || deed || mm) d20s.push({ dice: own, hit: (...a) => { w?.hit?.(...a); deed?.(); } });
         });
         if (mm) PART_META[mm]({ S, dice: rolls.flatMap((e, i) => (plays(e) ? (groups[i] || []).map((d) => S.die(d)) : [])), from: at, m: casts[0]?.m || '', was: baseOf(spec, o.rules), to: spec?.cmd?.opts?.to || '' });

@@ -1,8 +1,7 @@
 // ЖРЕЦ, ЧАСТЬ ПЕРВАЯ: домены природы, обмана, магии, кузни. Остальное и закон части: cleric.js. Таблицы собирает cleric.js.
 //
 // СЦЕНАРИИ
-//  очарование животных и растений — по верхним краям соседних плиток волной поднимаются травы и цветы и все клонятся к нажатой.
-//    С двух сторон к ней выходят олень и кабан, сверху слетает сова; звери кланяются и прячутся за плитку.
+//  очарование животных и растений — ./beasts3.js.
 //  ослабление стихий (за другого) — от нажатой к соседней по щели ползёт стебель, над соседней раскрывается лопух. В него бьют огонь,
 //    лёд и разряд: лист прогибается, половина скатилась, половина капнула на плитку уже слабой. Лист сложился и ушёл.
 //  ослабление стихий (ранили вас) — у полосы хитов встают пять листьев внахлёст. Удар: листья прогнулись, верхние сорвало,
@@ -22,11 +21,12 @@
 //  благословение ремесленника — в плитку сыплются монеты и тонут: внутри поднимается жидкий металл. Плитка наклонилась, струя
 //    льётся в пустой воздух и наполняет невидимую форму: подсвечник. Остыл, звякнул о лист, прыгнул в плитку.
 import { both, clamp, inn, mix, out, part, press, rnd, shove, warm } from '../kit.js';
-import { above, behind, beyond, burst, crawl, dust, glide, near, once, pose, rest, ride, rim, rival, swell } from './sorcerer-craft.js';
+import { above, behind, beyond, burst, crawl, dust, glide, near, once, pose, rest, ride, rim, rival } from './sorcerer-craft.js';
 import { spring, ribbon as band } from './sorcerer-draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { beast, creature, meadow, print } from './druid-draw.js';
+import { print } from './druid-draw.js';
 import { hand } from './rogue-draw.js';
+import { charm } from './beasts3.js';
 import { coin } from './spells2c-draw.js';
 import { stone } from './spells1b-draw.js';
 import { shaft } from './ranger-draw.js';
@@ -42,28 +42,6 @@ import { at, burdock, candelabra, hammer, hash, ink, poly, rivet, seal, TAU, was
 /** @typedef {[number, number]} P */
 
 // ── ПРИРОДА ──
-
-/** @type {Way} */
-const charm = timed((w) => {
-  const { S, F, lo, hi: g, me, k, view: v } = w, BOW = 860, HIDE = 1340, END = 1720, done = once(), s = 48 * k, foot = Math.min(me.t + me.h + 12 * k, v.t + v.h - 4), deer = beast('deer'), boar = beast('boar'), owl = creature('owl');
-  const flora = near(w, 330 * k * Math.sqrt(w.f)).slice(0, 26).flatMap(({ p, d }, i) => Array.from({ length: p.w > 220 * k ? 5 : 3 }, (_, j) => { const n = i * 7 + j; return { x: p.l + p.w * (.12 + .76 * (j + .5 * hash(n)) / (p.w > 220 * k ? 4.4 : 2.4)), y: p.t + 2, h: (15 + 14 * hash(n + 3)) * k, T: 60 + d / k * 1.35 / Math.sqrt(w.f) + 60 * hash(n + 5), kind: n % 4, d: Math.sign(me.x - p.x) || 1, r: (5 + 3 * hash(n + 8)) * k, sway: hash(n) * 6 }; })).filter((f) => Math.abs(f.x - me.x) > me.w * .5 || f.y < me.t - 6 || f.y > me.t + me.h + 4);
-  const L = clamp(me.l - 14 * k, v.l + 34 * k, me.x - 20 * k), R = clamp(me.l + me.w + 14 * k, me.x + 20 * k, v.l + v.w - 34 * k);
-  const walk = (/** @type {number} */ t, /** @type {number} */ from, /** @type {number} */ to, /** @type {number} */ T) => { const q = part(t, T, T + 620), h = both(part(t, HIDE, END - 80)); return { x: mix(mix(from, to, out(q, 1.5)), me.x + (to - me.x) * .25, h), y: mix(foot, me.t + me.h - 2, both(part(t, HIDE, HIDE + 130))), run: q < 1 ? 1 - q * .6 : h > 0 && h < 1 ? .7 : 0, bow: swell(t, BOW, BOW + 130, HIDE - 170, HIDE - 40), q }; };
-  return { ms: END + 80, begin() { press(S, me.el, .5); }, step(t) {
-    const away = both(part(t, HIDE, END));
-    for (const f of flora) { const q = spring(part(t, f.T, f.T + 260)) * (1 - away); if (q <= .03) continue; const lean = f.d * (.12 + .55 * both(part(t, f.T + 160, f.T + 560)) + .06 * Math.sin(t / 210 + f.sway)), x1 = f.x + Math.sin(lean) * f.h * q, y1 = f.y - Math.cos(lean) * f.h * q; lo.strokeStyle = '#1f4a22'; lo.lineCap = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[3.6, '#1c3d1d'], [1.9, '#7cc24f']])) { lo.strokeStyle = c; lo.lineWidth = lw * k; lo.beginPath(); lo.moveTo(f.x, f.y); lo.quadraticCurveTo(f.x, f.y - f.h * .6 * q, x1, y1); lo.stroke(); } at(g, x1, y1, lean, 1, 1, () => meadow(g, f.r, f.kind, part(t, f.T + 140, f.T + 420) * (1 - away))); if (q > .9 && often(.004)) F.spark(x1, y1, f.d * rnd(20, 70), rnd(-40, 0), 'gold', { fall: 10, life: rnd(.6, 1.1) }); }
-    const zoo = () => {
-      const a = walk(t, v.l - 70 * k, L, 200), b = walk(t, v.l + v.w + 70 * k, R, 330);
-      if (t < END - 60) { deer(g, a.x, a.y, s * 1.12, ['#ffe6bd', '#c98f55', '#7a4a25'], a.x < me.x + 1 && t < HIDE ? 1 : 1, t / 62, a.run, a.bow * .34); boar(g, b.x, b.y, s * .95, ['#d8b592', '#8a5f45', '#4b3027'], -1, t / 55, b.run, -b.bow * .3); }
-      // сова: слетела, села на верхний край, поклонилась, спряталась
-      const u = part(t, 430, 900), y0 = me.t - s * .4, x = mix(me.x + 150 * k, me.x, out(u, 1.6)), y = mix(v.t - 60 * k, y0, out(u, 2)) + Math.sin(u * 9) * 5 * k * (1 - u) + s * 1.05 * inn(part(t, HIDE - 60, HIDE + 220), 1.6); if (u > 0 && t < HIDE + 230) { const flap = u < 1 ? Math.abs(Math.sin(t / 44)) : 0; owl(g, x, y, s * .86, ['#fff2d4', '#b98e63', '#6a4a35'], .12 * Math.sin(t / 200) * u, 1 + .3 * flap, 1 - .14 * flap - .16 * swell(t, BOW + 60, BOW + 180, HIDE - 260, HIDE - 100)); }
-    };
-    if (t < HIDE + 60) { g.save(); if (t > HIDE - 60) behind(w, g, [me], zoo); else zoo(); g.restore(); } else behind(w, g, [me], zoo);
-    if (t < 900 && t > 220 && often(.4)) F.puff('dust', walk(t, v.l - 70 * k, L, 200).x - 14 * k, foot, -30, -20, 3, 9 * k, .3, { a: .6 });
-    if (t >= BOW) done('bow', () => { S.move(me.el, [{ transform: 'none' }, { transform: 'translateY(3px) scale(1.02)', offset: .4 }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }); for (let i = 18; i--;) F.spark(me.x + rnd(-.5, .5) * me.w, me.t, rnd(-50, 50), rnd(-90, -20), 'leaf', { fall: 50, life: rnd(.5, 1) }); });
-    if (t >= HIDE + 190) done('hide', () => S.move(me.el, [{ transform: 'none' }, { transform: 'translateX(3px) rotate(.8deg)', offset: .25 }, { transform: 'translateX(-3px) rotate(-.8deg)', offset: .55 }, { transform: 'none' }], { duration: 320 }));
-  } };
-});
 
 const LUMPS = [['fire', ['#ffe08a', '#f07a26', '#7a220c']], ['cold', ['#ffffff', '#9ccdf4', '#2c5688']], ['elec', ['#ffffff', '#a9c4ff', '#3346a8']]];
 /** @type {Way} */
@@ -238,7 +216,7 @@ const artisan = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const DOMAINS = {
-  'charm-animals-and-plants': [charm, 1820], 'dampen-elements': [dampen, 1620], 'blessing-of-the-trickster': [trickster, 1670], 'cloak-of-shadows': [cloak, 1720],
+  'charm-animals-and-plants': [charm, 3700], 'dampen-elements': [dampen, 1620], 'blessing-of-the-trickster': [trickster, 1670], 'cloak-of-shadows': [cloak, 1720],
   'arcane-abjuration': [abjure, 1640], 'blessing-of-the-forge': [forgeBlade, 1580], 'blessing-of-the-forge-armor': [forgeArmor, 1640], 'artisans-blessing': [artisan, 2020],
 };
 /** @type {Record<string, import('../holds/world.js').Scene>} */

@@ -27,6 +27,7 @@ import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
 import { KIN_ACTS } from './item-kin.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
+import { ASTRAL } from '../../core/places.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {{x: number, y: number, l: number, t: number, w: number, h: number}} Spot */
@@ -135,8 +136,10 @@ function happened(a, b, cmd) {
   return null;
 }
 
+/** Где стоит это дело: своя плитка, полоса умения на «Бое»; у трёх частей астрального тела место одно на всех. @param {string} id @param {string} [at] */
+export const placeOf = (id, at = '') => [id, ...(ASTRAL.includes(id) && id !== ASTRAL[0] ? [ASTRAL[0]] : [])].flatMap((x) => [...['spell', 'act', 'atk'].map((k) => `${at}.ft-card[data-${k}="${CSS.escape(x)}"]`), `${at}.ps-bar[data-act="${CSS.escape(x)}"]`]).join(', ');
 /** Плитка этого дела в шторке; у вещи на «Экипировке» и в «Предметах» — плитка самой вещи. @param {HTMLElement} host @param {string} id */
-export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) || seen(host, `.ft-card[data-does~="${CSS.escape(id)}"]`) : null);
+export const tileFor = (host, id) => (id ? seen(host, placeOf(id)) || seen(host, `.ft-card[data-does~="${CSS.escape(id)}"]`) : null);
 /** Под каким именем плитка дела стоит на самом деле: заклинание из вещи — под именем её действия, общий запас — под своим. @param {HTMLElement} host @param {Deed} d @param {Face} a @param {Face} b @param {any} cmd */
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(host, a, b); return tileFor(host, d.pool || d.id); };
 /** Плитка видна целиком: под прокруткой играть нечего. Низ шторки занят закладками, поэтому край берётся у самой прокрутки. @param {HTMLElement} host @param {HTMLElement | null} n */
