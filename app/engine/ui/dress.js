@@ -24,13 +24,13 @@ import { warmPics } from '../body/gl/pics.js';
 import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, wearLook, wholeLook, wholeOf } from './skin.js';
 
 /** Имя скина словами. @param {string} v */
-const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : CLASS_IDS[v]);
+const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : v === 'carnival' ? 'Карнавал' : CLASS_IDS[v]);
 const ALL = ['cut', ...CLASS_SKINS];
 
 /** Знак внизу «Персонажа»: свой у каждого класса. @type {Record<string, string>} */
 const SIGNS = {
   cut: 'Без знака', barbarian: 'Топор', bard: 'Лира', cleric: 'Символ веры', druid: 'Дубовый лист', fighter: 'Мечи', monk: 'Кулак', paladin: 'Щит и солнце',
-  ranger: 'Лук', rogue: 'Кинжал', sorcerer: 'Круг чародея', warlock: 'Око', wizard: 'Посох', artificer: 'Шестерни',
+  ranger: 'Лук', rogue: 'Кинжал', sorcerer: 'Круг чародея', warlock: 'Око', wizard: 'Посох', artificer: 'Шестерни', carnival: 'Фонарики',
 };
 
 /**
@@ -43,6 +43,7 @@ const METALS = {
   barbarian: ['Медь', ['barbarian', 'ranger']],
   fighter: ['Бледная бронза', ['fighter', 'monk', 'rogue']],
   warlock: ['Зелёная патина', ['warlock']],
+  carnival: ['Латунь и лозы', ['carnival']],
 };
 
 /**

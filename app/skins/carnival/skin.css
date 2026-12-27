@@ -129,12 +129,12 @@
   --half-hi: rgb(128, 48, 82);
   --half-lo: rgb(80, 24, 52);
   --m-field: rgba(6, 24, 29, .62);
-  --p-soft: url('../../skins/carnival/img/btn-soft.webp') 62 fill / 21px / 0 5px stretch;
+  --p-soft: url('../../skins/carnival/img/btn-soft.webp') 62 fill / 21px 15px / 0 6px stretch;
   --m-roll: linear-gradient(180deg, rgba(20, 5, 16, .1), rgba(16, 4, 14, .5)), url('../../skins/carnival/img/velvet.webp') 50% 0 / 186px;
   --coin-bg: radial-gradient(circle at 34% 26%, rgb(140, 44, 86), rgb(74, 18, 46) 55%, rgb(38, 8, 26) 86%);
   --mono-bg: radial-gradient(circle at 38% 26%, rgb(140, 44, 86), rgb(74, 18, 46) 62%, rgb(38, 8, 26));
-  --t-violet-72: 193, 162, 178;
-  --t-violet-76: 204, 178, 191;
+  --t-violet-72: 199, 171, 185;
+  --t-violet-76: 210, 187, 199;
   --panel-art: url('../../skins/carnival/img/bunting.webp') 50% calc(100% - 62px) / auto clamp(0px, (100% - 640px) * 99, 57px) no-repeat;
 }
 .lk-metal-carnival {
@@ -263,10 +263,11 @@
   --sign-ring-lo: rgb(118, 94, 56);
   --card-shadow: inset 0 1px 0 rgba(253, 246, 231, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --drawer-shadow: 0 -1px 0 rgba(214, 184, 129, .75), 0 -10px 30px rgba(0, 0, 0, .55);
+  --mono-ink: .8;
   --p-pic: url('../../skins/carnival/img/pic.webp') 0 fill / 0 / 5px 7px;
   --p-line: url('../../skins/carnival/img/line.webp') 0 0 0 120 fill / 0 0 0 40px / 10px 0 8px;
   --m-line-gold: none;
-  --p-gold: url('../../skins/carnival/img/btn-gold.webp') 62 fill / 21px / 0 5px stretch;
+  --p-gold: url('../../skins/carnival/img/btn-gold.webp') 62 fill / 21px 15px / 0 6px stretch;
   --m-main-gold: none;
   --go-gold-light: 0 0 0 transparent;
   --m-ring: url('../../skins/carnival/img/ring.webp') center / 116% no-repeat;
@@ -295,6 +296,9 @@
   --m-money-copper: url('../../skins/carnival/img/coin-cp.webp') center / 100% no-repeat;
   --m-money-platinum: url('../../skins/carnival/img/coin-pp.webp') center / 100% no-repeat;
 }
+.lk-sign-carnival {
+  --demo-sign: none;
+}
 .lk-title-carnival {
   --f-title: 'Скин Карнавал слово', Georgia, serif;
   --f-text: 'Скин текст', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -317,7 +321,7 @@
   --rs-slot: rgb(146, 240, 200);
 }
 .lk-main-carnival {
-  --p-main: url('../../skins/carnival/img/btn-main.webp') 62 fill / 21px / 0 5px stretch;
+  --p-main: url('../../skins/carnival/img/btn-main.webp') 62 fill / 21px 15px / 0 6px stretch;
   --k-jade-bg: none;
   --k-jade-line: transparent;
   --go-light: 0 0 0 transparent;

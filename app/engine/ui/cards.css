@@ -214,7 +214,7 @@ html:root .drawer-body:not(.is-clip):is(.is-cut-top, .is-cut-end) {
    раскрывается от неё вверх; уходит створками, как карточка ── */
 html:root .app-notice[data-at] { align-items: flex-end; padding-bottom: var(--nb, 10px); }
 html:root .app-notice[data-at] .app-notice-card {
-  max-height: 100%; border-radius: 18px; border: var(--frame-strong);
+  max-height: 100%; border-radius: 18px; border: var(--frame-strong); border-image: var(--p-win);
   transform: translateY(12px); clip-path: inset(100% -60px -60px -60px); transition: none;
 }
 html:root .app-notice[data-at].is-on .app-notice-card {

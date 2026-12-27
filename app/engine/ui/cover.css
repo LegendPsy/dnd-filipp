@@ -97,7 +97,7 @@
 /* ── «Персонаж» ── */
 .skin-on .char .abs { --fs-skl: clamp(10.5px, 2.95vw, 12px); }
 .skin-on .ch-pic { border-radius: 12px; background: var(--card-bg); box-shadow: var(--pic-ring); }
-.skin-on .ch-mono { color: rgba(var(--t-gold), .55); font-family: var(--f-title); }
+.skin-on .ch-mono { color: rgba(var(--t-gold), var(--mono-ink)); font-family: var(--f-title); }
 .skin-on .char > .vit .tile { background: var(--card-bg); }
 .skin-on .char .ab { background: var(--card-bg); box-shadow: var(--card-shadow); border-radius: 10px; }
 .skin-on .char .ab-sk { border-left: 1px solid var(--c-line); }
@@ -208,12 +208,14 @@
 .skin-on .hero-top .hp-seal { background: var(--m-heart-rim), linear-gradient(to top, var(--m-heart-full) var(--hp-fill, 100%), var(--m-heart-low) var(--hp-fill, 100%)), var(--m-heart); }
 
 /* ── Рисунки скина: рамка портрета и знаки. У «Огранки» их нет, знаки рисует код. ── */
+.skin-on .ch-pic { isolation: isolate; }
+.skin-on .ch-pic > .ch-face { z-index: -1; }
 .skin-on .ch-pic::before { content: ''; position: absolute; inset: 0; border: 0 solid transparent; border-image: var(--p-pic); pointer-events: none; }
 .skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
 .skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
-.skin-on .hero-top .lv-plus .lv-m { background: var(--art-level) center / contain no-repeat; }
-.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m) > * { opacity: var(--vec-sign); }
+.skin-on :is(.hero-top .lv-plus, .lv-go) .lv-m { background: var(--art-level) center / contain no-repeat; }
+.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m, .lv-go .lv-m) > :not(.lv-m-g) { opacity: var(--vec-sign); }
 .skin-on .tabbar .tab[data-tab='char'] { --art-tab: var(--art-tab-char); }
 .skin-on .tabbar .tab[data-tab='talk'] { --art-tab: var(--art-tab-talk); }
 .skin-on .tabbar .tab[data-tab='fight'] { --art-tab: var(--art-tab-fight); }

@@ -67,6 +67,14 @@ export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1
   }
 }
 
+/** Сторона монетки, которая сейчас отвёрнута от игрока: на экране её нет. Берёт и ui/live/shot.js. @param {Element} el */
+export function awayFace(el) {
+  const face = el.closest('.ft-face');
+  if (!face?.parentElement) return false;
+  const turned = new DOMMatrix(getComputedStyle(face.parentElement).transform).multiply(new DOMMatrix(getComputedStyle(face).transform)).m33 < 0;
+  return turned && getComputedStyle(face).backfaceVisibility === 'hidden';
+}
+
 /**
  * Элемент и всё внутри: коробка, потом надписи и дети по порядку.
  * @param {CanvasRenderingContext2D} ctx @param {HTMLElement} el @param {number} alpha
@@ -74,6 +82,7 @@ export function snapBody(b, scale = Math.min(3, globalThis.devicePixelRatio || 1
  */
 function paintEl(ctx, el, alpha, skip, top = false) {
   if (!top && skip && skip(el)) return;
+  if (awayFace(el)) return;
   const cs = getComputedStyle(el);
   if (cs.display === 'none') return;
   const a = alpha * (parseFloat(cs.opacity) || 0);
@@ -90,7 +99,22 @@ function paintEl(ctx, el, alpha, skip, top = false) {
   }
   if (!hidden) paintBox(ctx, cs, r, a);
   if (!hidden && el instanceof HTMLCanvasElement && el.width && el.height) paintCanvas(ctx, el, cs, r, a);
+  if (!hidden && el instanceof HTMLImageElement) paintPhoto(ctx, el, cs, r, a);
+  // лицо героя лежит под рамкой портрета, рамка под кнопками
+  const face = el.classList.contains('ch-pic') ? /** @type {HTMLElement | null} */ (el.querySelector(':scope > .ch-face')) : null;
+  if (face) paintEl(ctx, face, a, skip);
+  if (el.classList.contains('ch-pic')) {
+    const f = getComputedStyle(el, '::before');
+    const pic = f.content !== 'none' && /^url/.test(f.borderImageSource) && picOf(urlOf(f.borderImageSource));
+    if (pic) {
+      ctx.save();
+      ctx.globalAlpha = a;
+      stretch(ctx, pic, f, r);
+      ctx.restore();
+    }
+  }
   for (const n of el.childNodes) {
+    if (n === face && face) continue;
     if (n.nodeType === Node.TEXT_NODE) {
       if (!hidden) paintText(ctx, /** @type {Text} */ (n), cs, a);
     } else if (n instanceof HTMLElement) paintEl(ctx, n, a, skip);
@@ -109,6 +133,27 @@ function paintCanvas(ctx, el, cs, r, a) {
   rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
   ctx.clip();
   ctx.drawImage(el, r.left, r.top, r.width, r.height);
+  ctx.restore();
+}
+
+/**
+ * Портрет героя: как object-fit: cover. Чужой адрес пропускаем: после него холст не отдать видеокарте.
+ * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} el @param {CSSStyleDeclaration} cs @param {DOMRect} r @param {number} a
+ */
+function paintPhoto(ctx, el, cs, r, a) {
+  const W = el.naturalWidth;
+  const H = el.naturalHeight;
+  if (!el.complete || !W || !H || !(/^(data|blob):/.test(el.currentSrc) || el.currentSrc.startsWith(location.origin))) return;
+  const k = cs.objectFit === 'cover' ? Math.max(r.width / W, r.height / H) : 0;
+  const w = k ? r.width / k : W;
+  const h = k ? r.height / k : H;
+  const spot = pair(cs.objectPosition);
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.beginPath();
+  rr(ctx, r.left, r.top, r.width, r.height, Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2));
+  ctx.clip();
+  ctx.drawImage(el, len(spot[0], W - w), len(spot[1], H - h), w, h, r.left, r.top, r.width, r.height);
   ctx.restore();
 }
 
@@ -213,9 +258,11 @@ const pair = (s) => { const p = s.match(/(?:calc|clamp)\([^)]*\)|[^\s]+/g) ?? []
  * @param {Rect} r @param {number} bw рамка @param {string} size @param {string} spot @param {HTMLImageElement} [pic] @returns {Rect}
  */
 export function place(r, bw, size, spot, pic) {
-  if (!/\d/.test(size)) return r;
   const W = r.width - 2 * bw;
   const H = r.height - 2 * bw;
+  const fit = pic?.naturalWidth && /^(cover|contain)$/.test(size) ? (size === 'cover' ? Math.max : Math.min)(W / pic.naturalWidth, H / pic.naturalHeight) : 0;
+  if (fit && pic) size = `${pic.naturalWidth * fit}px ${pic.naturalHeight * fit}px`;
+  if (!/\d/.test(size)) return r;
   const [sw, sh] = pair(size);
   const [px, py] = pair(spot);
   const k = pic?.naturalWidth && pic.naturalHeight ? pic.naturalHeight / pic.naturalWidth : 0;
@@ -249,10 +296,10 @@ function sides(s, unit) {
 
 /**
  * Растяжимая картинка (border-image): углы целые, стороны и середина тянутся; может выходить за край детали.
- * Углов нет (срез 0 fill) — картинка целиком на всю деталь. Берёт и ui/live/shot.js.
+ * Углов нет (срез 0 fill) — картинка целиком на всю деталь.
  * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} pic @param {CSSStyleDeclaration} cs @param {Rect} r
  */
-export function stretch(ctx, pic, cs, r) {
+function stretch(ctx, pic, cs, r) {
   const bw = parseFloat(cs.borderTopWidth) || 0;
   const fill = /fill/.test(cs.borderImageSlice);
   const s = sides(cs.borderImageSlice, 1);
