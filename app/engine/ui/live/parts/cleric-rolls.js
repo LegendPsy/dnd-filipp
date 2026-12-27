@@ -23,15 +23,15 @@ import { at, boneFinger, censer, hash, scythe, sprig, standard, stiletto, TAU, t
 /** @typedef {import('../../roll-fx/stage.js').Fx} Fx */
 /** @typedef {import('../../roll-fx/stage.js').Seen} Seen */
 /** @typedef {[number, number]} P */
-const lies = (/** @type {Seen} */ d) => d.die.state === 'rest' || d.die.state === 'done';
+export const lies = (/** @type {Seen} */ d) => d.die.state === 'rest' || d.die.state === 'done';
 /** Подбросить лежащие кубики. @param {Fx} S @param {Seen[]} dice @param {number} h @param {number} [turn] */
-const bump = (S, dice, h, turn = .14) => { for (const d of dice) if (lies(d)) S.tray?.bump?.(d.die, { h, turn: rnd(-turn, turn), dx: 0 }); };
+export const bump = (S, dice, h, turn = .14) => { for (const d of dice) if (lies(d)) S.tray?.bump?.(d.die, { h, turn: rnd(-turn, turn), dx: 0 }); };
 /**
  * Кадр сцены вокруг горсти: s — мс от мига, когда кубики приехали на место; до него отрицательное, пока летят (дальше −600 не считаем).
  * Место известно заранее (tray.lie): разрез, куст и копьё остаются в листе там, где встали, а не едут за кубиками.
  * @param {Cast} c @param {number} END @param {(o: {t: number, dt: number, s: number, X: number, Y: number, R: number, r: number, L: P[]}) => void} draw L — где лёг каждый
  */
-function rig(c, END, draw) {
+export function rig(c, END, draw) {
   const LEAN = 130; // последние мгновения кубик только доворачивается на месте
   const spot = { x: 0, y: 0, R: 0, r: 0, L: /** @type {P[]} */ ([]) }, tray = /** @type {any} */ (c.S.tray); let T0 = 0, seen = false;
   c.S.run((t, dt) => {
@@ -44,7 +44,7 @@ function rig(c, END, draw) {
   });
 }
 /** Искры веером. @param {Fx} S @param {number} x @param {number} y @param {number} n @param {number} a @param {number} wide @param {number} v1 @param {string} c @param {any} [p] */
-const burst = (S, x, y, n, a, wide, v1, c, p) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), v = rnd(60, v1); S.spark(x, y, Math.cos(b) * v, Math.sin(b) * v, c, p); } };
+export const burst = (S, x, y, n, a, wide, v1, c, p) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), v = rnd(60, v1); S.spark(x, y, Math.cos(b) * v, Math.sin(b) * v, c, p); } };
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {

@@ -37,9 +37,9 @@ export const HOLD = new Set(scenes);
 /** Умения, которые узнаёт по имени эффект листа: полёт, ярость, эликсир… Имя → эффект. @type {[RegExp, string][]} */
 const BY_ACT = [
   [/^(points-to-slot|slot-to-points)$/, 'window'], // играет в окне обмена, под пальцем (tabs/swap-board.js)
-  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^mastery-of-death$/, 'body.mastery'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'],
+  [/^portent$/, 'fate.yours'], [/^strength-of-the-grave$/, 'body.grave'], [/^relentless-rage$/, 'body.relentless'], [/^mastery-of-death$/, 'body.mastery'], [/^ancestral-protectors$/, 'kin.guard'], [/^lunar-empowerment-light$/, 'fate.light'], [/^cosmic-omen/, 'fate.sign'], [/^arcane-armor$/, 'suit.on'], [/^arcane-ward$/, 'magic.ward'],
   [/^(stone|hill|cloud|storm|frost)-rune$/, 'rune.wake'], [/^elixir-(swiftness|resilience|boldness|flight|transformation)$/, 'potion.drink'], [/^experimental-elixir-slot$/, 'potion.brew'],
-  [/^infuse-(?!item$)/, 'maker.infuse'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
+  [/^infuse-(?!item$)/, 'maker.infuse'], [/^eldritch-cannon$/, 'gun.on'], [/^barb-surge-[24567]$/, 'wild.surge'], [/^mantle-of-whispers-capture$/, 'shade.catch'], [/^mantle-of-whispers$/, 'shade.wear'],
   [/^(dodge|dash|disengage|help|ready|cover-half|cover-three)$/, 'basic'],
 ];
 /** @param {string} id */
@@ -57,20 +57,23 @@ export const rollNow = (ids) => {
   return 'common';
 };
 /** Метамагия, которая живёт только на кубиках: у «Преобразованного» свой рисунок в полёте, «Усиленное» перебрасывает лёгшие. @param {string} id */
-const metaRoll = (id) => /^mm-/.test(id || '') && (!!PART_META[id.slice(3)] || strikeOf(id.slice(3)) !== 'flick');
+const metaRoll = (id) => !!PART_META[id] || !!PART_WAYS[`mm-${id}`] || /^mm-/.test(id || '') && (!!PART_META[id.slice(3)] || strikeOf(id.slice(3)) !== 'flick');
 /** Меняет то, что уже наложено или брошено: свой рисунок на плитке или на самом кубике. @param {string} id @param {string[]} ids @returns {Now} */
-export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] || metaRoll(id) ? 'own' : 'none');
+export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] || PART_GIFTS[id] || metaRoll(id) ? 'own' : 'none');
+/** Своя сцена прибавки, прилетает к лежащему кубику. @param {string} id */
+export const giftNow = (id) => !!PART_GIFTS[id];
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   // не переброс, а новая атака: у неё своя сцена на плитке
-  if (PART_GIFTS[id] || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
+  // эликсир за ячейку: таблицу не бросают, варят нужный, сцена на полке
+  if (PART_GIFTS[id] || liveOf(id) === 'potion.brew' || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
   if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
   if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
 /** Урон меньше: сцена у полосы хитов (у уклонения она одна на всех, parts/rogue-hurt.js) или вокруг самих кубиков. @param {string} id @returns {Now} */
-export const lessNow = (id) => (PART_GUARDS[id] || PART_LESS.includes(id) || DODGE.test(id || '') || liveOf(id || '') ? 'own' : 'none');
+export const lessNow = (id) => (PART_GUARDS[id] || PART_WAYS[id] || PART_LESS.includes(id) || DODGE.test(id || '') || liveOf(id || '') ? 'own' : 'none');
 /** Строка таблицы волны: герой меняется своей сценой (live/surge.js). @param {string} id @returns {Now | ''} */
 export const waveNow = (id) => (PART_ROWS[id] ? 'own' : '');
 /** Какая форма у броска существа или оружия. @param {string} id @param {string} name @param {string} t @param {any} rules */
