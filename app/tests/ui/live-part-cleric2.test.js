@@ -31,7 +31,7 @@ const PRESS = [
   ['portent-self', 'portent-self', W('divination', { state: OMENS }), ['^17', '^Поставить'], 'char'], ['portent', 'portent-self', W('divination', { state: OMENS }), ['Чужой', '^4', '^Отдать'], 'char'],
 ];
 /** Отдельные проверки ниже. */
-const APART = ['embodiment-of-the-law', 'orders-wrath', 'mm-embodiment-of-the-law', 'hypnotic-gaze-hold'];
+const APART = ['orders-wrath', 'mm-embodiment-of-the-law', 'hypnotic-gaze-hold'];
 
 testPart({ name: 'жрец-2 и волшебник', mats, jobs: 4, scenes: { WAYS: Object.fromEntries(TILES.map(([id]) => [id, scenes.WAYS[id]])) }, uses: TILES });
 

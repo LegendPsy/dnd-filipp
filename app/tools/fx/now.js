@@ -56,7 +56,7 @@ export const rollNow = (ids) => {
   return 'common';
 };
 /** Метамагия, которая живёт только на кубиках: у «Преобразованного» свой рисунок в полёте, «Усиленное» перебрасывает лёгшие. @param {string} id */
-const metaRoll = (id) => !!PART_META[id] || /^mm-/.test(id || '') && (!!PART_META[id.slice(3)] || strikeOf(id.slice(3)) !== 'flick');
+const metaRoll = (id) => !!PART_META[id] || !!PART_WAYS[`mm-${id}`] || /^mm-/.test(id || '') && (!!PART_META[id.slice(3)] || strikeOf(id.slice(3)) !== 'flick');
 /** Меняет то, что уже наложено или брошено: свой рисунок на плитке или на самом кубике. @param {string} id @param {string[]} ids @returns {Now} */
 export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] || metaRoll(id) ? 'own' : 'none');
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */

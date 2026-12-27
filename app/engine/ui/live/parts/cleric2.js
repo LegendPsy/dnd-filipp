@@ -249,7 +249,7 @@ export const twilightSanctuary = timed((w) => {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'eyes-of-the-grave': [eyesOfTheGrave, 2300], 'path-to-the-grave': [pathToTheGrave, 2100], 'sentinel-at-deaths-door': [sentinel, 1620], 'keeper-of-souls': [keeperOfSouls, 1960],
-  'orders-demand': [ordersDemand, 1800], 'embodiment-of-the-law': [embodiment, 960], 'orders-wrath': [ordersWrath, 1540],
+  'orders-demand': [ordersDemand, 1800], 'orders-wrath': [ordersWrath, 1540],
   'emboldening-bond': [emboldeningBond, 1720], 'protective-bond': [protectiveBond, 1880],
   'eyes-of-night': [eyesOfNight, 2240], 'vigilant-blessing': [vigilantBlessing, 2140], 'twilight-sanctuary': [twilightSanctuary, 2280],
   ...mage.WAYS,
