@@ -58,8 +58,10 @@ export function lineOf(e, rules, name = '', active = []) {
   const id = String(e.of || ''), sp = rules?.spells?.get?.(id), act = rules?.acts?.get?.(id)?.a;
   let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((/** @type {string} */ t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
   const base = id.replace(/-(2022|2024)$/, '');
+  // безоружный удар бьёт тем, что дало кость: когтями «Драконьей шкуры», а не кулаком
+  const own = id === 'unarmed' ? active.find((x) => x.startsWith('body:'))?.slice(5) : '';
   /** @type {Line | null} */
-  let line = BOOK[id] || BOOK[base] || null;
+  let line = (own && BOOK[own]) || BOOK[id] || BOOK[base] || null;
   const phys = m === 'slash' || m === 'pierce' || m === 'blunt';
   if (!line && m === 'heal') line = ['mend'];
   if (!line && /^cons-|potion/.test(id)) line = ['splash'];

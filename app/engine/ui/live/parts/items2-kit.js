@@ -1,5 +1,6 @@
 // ОБЩИЕ ПРИЁМЫ СЦЕН «ОСОБЕННЫЕ ВЕЩИ И ПЕРВЫЕ ЧЕРТЫ» (items2*.js, заход 4, порция 6.3): соседи по сторонам, удар, след, свет.
-import { both, inn, out, part, rnd } from '../kit.js';
+import { both, inn, out, rnd } from '../kit.js';
+import { part } from './items2-draw.js';
 import { cards, near } from './spells3a-kit.js';
 import { fan, thump } from './fighter-kit.js';
 import { jolt } from './fighter-draw.js';

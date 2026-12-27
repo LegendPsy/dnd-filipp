@@ -191,10 +191,12 @@ export function mountSheet(root, opts) {
     if (!n) return base;
     return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
   };
+  /** Чем герой бьёт без оружия, если не кулаком: черта или раса, что дала кость. */
+  const fists = () => /** @type {any[]} */ (sheet.changes.get('unarmed.die', undefined, sheet.hpOk)).filter((x) => x.src?.id).sort((a, b) => b.v - a.v).slice(0, 1).map((x) => `body:${x.src.id}`);
   /** @type {NonNullable<Parameters<typeof mountRoll2>[1]>} */
   const rollOpts = {
     history: () => historySheet(ctx),
-    active: () => [...(ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')), ...(ctx.hero?.state?.sum || []).flatMap((/** @type {any} */ s) => Object.values(s.pick || {}).map(String))],
+    active: () => [...(ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')), ...(ctx.hero?.state?.sum || []).flatMap((/** @type {any} */ s) => Object.values(s.pick || {}).map(String)), ...fists()],
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => {

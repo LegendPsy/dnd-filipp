@@ -1,11 +1,13 @@
 // ВЕЩИ «ОСОБЕННЫХ ВЕЩЕЙ И ПЕРВЫХ ЧЕРТ» (items2*.js): мечи, клинок света, куб, ковёр, рог, графин, карты, монеты, лоза, ткань и камень.
 // Каждая рисуется в своих осях вокруг нуля, размер дают снаружи.
-import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
+import { both, clamp, inn, mix, out, part as span, rnd } from '../kit.js';
 import { at, DARK, ink, poly, TAU } from './bard-draw.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
-export { at, both, clamp, DARK, ink, inn, mix, out, part, poly, rnd, TAU };
+/** Доля пути между двумя мигами; промежуток можно дать парой: part(t, ...ВЗМАХ). @type {(t: number, ...ab: number[]) => number} */
+export const part = (t, a, b) => span(t, a, b);
+export { at, both, clamp, DARK, ink, inn, mix, out, poly, rnd, TAU };
 
 /** Металл: блик, тело, тень, край. @type {Record<string, string[]>} */
 export const METAL = {
@@ -159,7 +161,7 @@ export function blaze(g, a, b, h, t, c = ['214, 62, 22', '255, 146, 36', '255, 2
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 2 || h < 1) return; const n = Math.max(10, Math.round(L / 2.6)); g.save();
   for (const [k, al, col, v] of /** @type {[number, number, string, number][]} */ ([[1.25, .72, c[0], 0], [.86, .85, c[1], 2.1], [.4, .92, c[2], 4.4]])) {
     g.beginPath(); for (let i = 0; i <= n; i++) { const u = i / n; g.lineTo(mix(a[0], b[0], u), mix(a[1], b[1], u) + h * .16 * k * Math.sin(u * Math.PI)); }
-    for (let i = n; i >= 0; i--) { const u = i / n, s = u * L, e = Math.sin(u * Math.PI) ** .45, q = .5 + .28 * Math.sin(s / 7.3 + t / 88 + v) + .22 * Math.sin(s / 3.9 - t / 61 + v * 2), y = h * k * e * (.24 + q ** 1.7), lean = Math.sin(t / 130 + s / 30) * h * .16 * q; g.lineTo(mix(a[0], b[0], u) + lean * k, mix(a[1], b[1], u) - y); }
+    for (let i = n; i >= 0; i--) { const u = i / n, s = u * L, e = Math.sin(u * Math.PI) ** .45, q = .5 + .28 * Math.sin(s / 11 + t / 88 + v) + .22 * Math.sin(s / 6.2 - t / 61 + v * 2), y = h * k * e * (.3 + .6 * q ** 1.4), lean = Math.sin(t / 130 + s / 30) * h * .16 * q; g.lineTo(mix(a[0], b[0], u) + lean * k, mix(a[1], b[1], u) - y); }
     g.closePath(); g.fillStyle = `rgba(${col}, ${al})`; g.fill();
   }
   g.restore();
@@ -170,3 +172,21 @@ export function pieces(L, b, n) {
   for (let i = 0; i < n; i++) { const [a, c] = cut[i], [d, e] = cut[i + 1], m = Math.sin(i * 3.1) * b * .3; l.push([[a, -h(a)], [d, -h(d)], [(d + e) / 2, m], [(a + c) / 2, Math.sin((i - 1) * 3.1) * b * .3 * (i ? 1 : 0)]], [[(a + c) / 2, Math.sin((i - 1) * 3.1) * b * .3 * (i ? 1 : 0)], [(d + e) / 2, m], [e, h(e)], [c, h(c)]]); }
   return l;
 }
+
+// ── ЩИТ, РЕМЕНЬ, ЗНАМЯ ──
+
+/** Большой щит сбоку: выпуклой стороной вдоль x, высота H, середина в нуле. @param {G} g @param {number} H @param {number} b толщина @param {number} [hot] край раскалён */
+export function bulwark(g, H, b, hot = 0) {
+  const h = H / 2; g.lineCap = 'round'; for (const y of [-h * .42, h * .42]) { g.beginPath(); g.moveTo(-b * .2, y); g.lineTo(-b * 1.5, y * .5); g.strokeStyle = DARK; g.lineWidth = b * .62; g.stroke(); g.strokeStyle = '#7a5030'; g.lineWidth = b * .36; g.stroke(); }
+  g.beginPath(); g.moveTo(-b * .5, -h); g.quadraticCurveTo(b * 1.9, 0, -b * .5, h); g.lineTo(-b * 1.35, h * .97); g.quadraticCurveTo(b * .7, 0, -b * 1.35, -h * .97); g.closePath(); const l = g.createLinearGradient(-b, 0, b, 0); l.addColorStop(0, '#5a3820'); l.addColorStop(.5, '#a8713f'); l.addColorStop(1, '#d9a468'); ink(g, l, 1.7, '#2a170c');
+  for (const [w, c] of /** @type {[number, string][]} */ ([[.62, DARK], [.4, '#8f9bb0'], [.12, '#f2f6fb']])) { g.beginPath(); g.moveTo(-b * .5, -h); g.quadraticCurveTo(b * 1.9, 0, -b * .5, h); g.strokeStyle = c; g.lineWidth = b * w; g.stroke(); } if (hot > 0) { g.beginPath(); g.moveTo(-b * .3, -h * .8); g.quadraticCurveTo(b * 1.7, 0, -b * .3, h * .8); g.strokeStyle = `rgba(255, 120, 40, ${.85 * hot})`; g.lineWidth = b * .5; g.stroke(); g.strokeStyle = `rgba(255, 232, 170, ${.7 * hot})`; g.lineWidth = b * .16; g.stroke(); }
+  g.beginPath(); g.ellipse(b * .85, 0, b * .72, h * .2, 0, 0, TAU); ink(g, roundel(g, h * .2, METAL.steel), 1.6);
+}
+/** Кожаный ремень от x0 до x1 на высоте y, пряжка у bx. @param {G} g @param {number} x0 @param {number} x1 @param {number} y @param {number} b @param {number} bx @param {(x: number) => number} [sag] */
+export function strap(g, x0, x1, y, b, bx, sag = () => 0) {
+  if (x1 - x0 < 2) return; const n = 24, p = Array.from({ length: n + 1 }, (_, i) => { const x = mix(x0, x1, i / n); return /** @type {P} */ ([x, y + sag(x)]); }), up = p.map(([x, z]) => /** @type {P} */ ([x, z - b])), lo = p.map(([x, z]) => /** @type {P} */ ([x, z + b])).reverse();
+  poly(g, [...up, ...lo], true); const l = g.createLinearGradient(0, y - b, 0, y + b); l.addColorStop(0, '#b57a45'); l.addColorStop(.35, '#8f5a30'); l.addColorStop(1, '#4f2e18'); ink(g, l, 1.7, '#24130a'); g.setLineDash([b * .55, b * .5]); g.strokeStyle = 'rgba(255, 224, 176, .7)'; g.lineWidth = Math.max(1, b * .14); for (const s of [-.68, .68]) { poly(g, p.map(([x, z]) => /** @type {P} */ ([x, z + b * s]))); g.stroke(); } g.setLineDash([]);
+  if (bx > x0 + b && bx < x1 - b) { const z = y + sag(bx); for (const [w, c] of /** @type {[number, string][]} */ ([[.62, METAL.brass[3]], [.4, METAL.brass[1]], [.12, METAL.brass[0]]])) { g.beginPath(); g.roundRect(bx - b * 1.05, z - b * 1.45, b * 2.1, b * 2.9, b * .4); g.strokeStyle = c; g.lineWidth = b * w; g.stroke(); } g.beginPath(); g.moveTo(bx - b * 1.05, z); g.lineTo(bx + b * 1.15, z); g.strokeStyle = METAL.brass[3]; g.lineWidth = b * .46; g.stroke(); g.strokeStyle = METAL.brass[0]; g.lineWidth = b * .22; g.stroke(); }
+}
+/** Лучистый знак из восьми клиньев. @param {G} g @param {number} r @param {string} c */
+export function burst(g, r, c) { for (let i = 0; i < 8; i++) at(g, 0, 0, i * TAU / 8, 1, 1, () => { const R = i % 2 ? r * .74 : r; poly(g, [[R, 0], [r * .3, -r * .15], [r * .22, 0], [r * .3, r * .15]], true); g.fillStyle = c; g.fill(); }); g.beginPath(); g.arc(0, 0, r * .2, 0, TAU); g.fillStyle = c; g.fill(); }
