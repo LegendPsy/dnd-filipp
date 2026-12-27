@@ -229,7 +229,8 @@ test('главная и создание героя на широком экра
     assert.ok(await page.locator('.home-hero').first().isVisible());
     await page.goto(server.appUrl + 'stand/create/?new=1');
     await waitReady(page);
-    await page.click('.mk-next');
+    await page.click('.mk-next'); // мир
+    await page.click('.mk-next'); // с какого уровня
     await page.locator('.mk-opt', { hasText: 'Волшебник' }).click();
     assert.match(String(await page.textContent('.mk-side .mk-about2')), /Использование заклинаний/);
     assert.match(String(await page.textContent('.mk-side .mk-card')), /Волшебник, 1 уровень/);

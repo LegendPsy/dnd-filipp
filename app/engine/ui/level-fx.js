@@ -186,13 +186,9 @@ function gather(layer, head, { x0, x1, y, stop }) {
   });
 }
 
-/**
- * Уровень взят. Лист под окном уже новый; здесь только показано, как это случилось.
- * @param {{app: HTMLElement, layer: HTMLElement, win: HTMLElement, head: HTMLElement, lvl: number, plus: () => HTMLElement | null, grew: string[], done: () => void}} o
- */
-export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
+/** Золото пробегает по дорожке и бьёт в ромб нового уровня. Любое нажатие торопит. @param {HTMLElement} layer @param {HTMLElement} win @param {HTMLElement} head */
+async function strike(layer, win, head) {
   const to = /** @type {HTMLElement} */ (head.querySelector('.lv-to'));
-  if (!can()) { done(); warm(app, grew); return; }
   let skip = false;
   /** @type {() => void} */
   let hurry = () => {};
@@ -215,6 +211,36 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     to.animate([{ transform: 'none' }, { transform: 'translateX(7px) rotate(5deg)', offset: .22 }, { transform: 'translateX(-2px) rotate(-1.5deg)', offset: .6 }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
     win.animate([{ transform: 'none' }, { transform: 'translateX(2.5px)', offset: .25 }, { transform: 'translateX(-1px)', offset: .6 }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
   }
+  return { to, a, b, trash, rush, pause, skipped: () => skip, end: () => layer.removeEventListener('pointerdown', hurry, { capture: true }) };
+}
+
+/**
+ * Уровень взят, а за ним сразу следующий (герой начинает не с первого, create/raise.js): окно остаётся, взятый ромб
+ * едет на место прежнего, отсюда и пойдёт новая дорожка.
+ * @param {{layer: HTMLElement, win: HTMLElement, head: HTMLElement, last: boolean, done: () => void}} o last — следующего нет: ромб остаётся на месте
+ */
+export async function takeNext({ layer, win, head, last, done }) {
+  if (!can()) { done(); return; }
+  const { to, a, b, trash, pause, skipped, end } = await strike(layer, win, head);
+  await pause(last ? 620 : 380);
+  if (!last && !skipped()) {
+    head.querySelector('.lv-from')?.animate([{ opacity: .78 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    to.animate([{ transform: 'none' }, { transform: `translateX(${a.x - b.x}px) scale(${a.w / b.w})` }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    await pause(300);
+  }
+  end();
+  for (const x of trash) x.remove();
+  layer.classList.remove('is-taking');
+  done();
+}
+
+/**
+ * Уровень взят. Лист под окном уже новый; здесь только показано, как это случилось.
+ * @param {{app: HTMLElement, layer: HTMLElement, win: HTMLElement, head: HTMLElement, lvl: number, plus: () => HTMLElement | null, grew: string[], done: () => void}} o
+ */
+export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
+  if (!can()) { done(); warm(app, grew); return; }
+  const { to, trash, rush, pause, skipped, end } = await strike(layer, win, head);
   await pause(420);
 
   // оправа стягивается к шапке, взятый ромб летит туда же: на место знака, а если знака нет — числом на число
@@ -222,7 +248,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   const spot = /** @type {HTMLElement | null} */ (sign?.querySelector('.lv-m') || app.querySelector('.hero-top .who-lvl b'));
   const fly = el('span', 'lv-fly');
   fly.append(medal(lvl, { cls: 'is-won', up: true }));
-  if (spot && !skip) {
+  if (spot && !skipped()) {
     const abox = app.getBoundingClientRect();
     const p = mid(to, abox), q = mid(spot, abox);
     if (!sign) q.y -= LINE * p.w / 48;
@@ -244,9 +270,9 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
     await new Promise((r) => { shutFx({ layer, win, to: spot, still: false, done: () => { win.style.visibility = 'hidden'; r(undefined); }, ms: 312 }); rush.then(r); });
     await pause(16);
   }
-  layer.removeEventListener('pointerdown', hurry, { capture: true });
+  end();
   // камню без своего места лежать негде: он уходит в лист, число под ним остаётся
-  if (!sign && !skip && fly.isConnected) {
+  if (!sign && !skipped() && fly.isConnected) {
     trash.splice(trash.indexOf(fly), 1);
     fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = () => fly.remove();
   }
@@ -259,7 +285,7 @@ export async function takeFx({ app, layer, win, head, lvl, plus, grew, done }) {
   done();
   win.style.visibility = '';
   if (sign) sign.style.visibility = '';
-  if (skip) { warm(app, grew); return; }
+  if (skipped()) { warm(app, grew); return; }
 
   // лёг: плашка с именем и хитами просела, числа потеплели; ромб лежит числом вверх и переворачивается обратно плюсом
   const seat = /** @type {HTMLElement | null} */ (app.querySelector('.hero-top .ch-right'));

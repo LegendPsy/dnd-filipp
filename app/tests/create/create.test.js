@@ -49,13 +49,13 @@ function fill(d, own = {}) {
 /** @param {any} d @param {string} id */
 const q = (d, id) => C.questions(d).find((x) => x.id === id);
 
-test('мир и девять шагов героя; в начале спрашивают мир, класс, расу, способ, предысторию и имя', () => {
+test('мир и девять шагов героя; в начале спрашивают мир, уровень, класс, расу, способ, предысторию и имя', () => {
   assert.equal(STEPS.length, 10);
   assert.equal(STEPS[0].id, 'world');
   const d = C.start();
   const ids = C.questions(d).map((x) => x.id);
   // вопроса про вибрацию нет: вибрации в приложении нет (2026-12-12, проверка 2026-12-18)
-  assert.deepEqual(ids, ['camp', 'class', 'race', 'gen', 'bg', 'name', 'portrait']);
+  assert.deepEqual(ids, ['camp', 'level', 'class', 'race', 'gen', 'bg', 'name', 'portrait']);
   const st = C.status(d);
   assert.equal(st.ready, false);
   assert.equal(st.next?.id, 'camp');

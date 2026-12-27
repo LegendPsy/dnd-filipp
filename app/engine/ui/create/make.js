@@ -4,8 +4,8 @@
 //
 //   mountCreate(root, { rules, quick, saved, onSave, onMenu, onDone })
 //     onMenu — кнопка «← В меню» на каждом шаге (черновик сохраняется перед выходом)
-//     saved  — {d, cur} из прошлого раза (черновик живёт на телефоне, перезагрузка ничего не теряет)
-//     onSave — вызывается после каждого ответа: {d, cur}
+//     saved  — {d, cur, up} из прошлого раза (черновик живёт на телефоне, перезагрузка ничего не теряет); up — уровни выше первого
+//     onSave — вызывается после каждого ответа: {d, cur, up}
 //     onDone — готовая запись героя (problems пусто), её сохраняет store.createHero; ответ строкой: не вышло, показать её
 
 import { skinClass } from '../skin.js';
@@ -18,6 +18,9 @@ import { enablePress } from '../press.js';
 import { el, btn, sayMarked } from '../tabs/parts.js';
 import { stepBtn, goldBtn, softBtn } from '../kit.js';
 import { signed, plural } from '../words.js';
+import { raised, pack } from '../../create/raise.js';
+import { heroCard as cardOf } from './hero-card.js';
+import { mountRaise, plan } from './raise.js';
 import { shrink } from '../portrait.js';
 import { aboutOf, gistOf } from './about.js';
 import { numTile } from '../nums.js';
@@ -52,7 +55,12 @@ const bookName = (b) => (b && /** @type {Record<string, {n: string}>} */ (D.BOOK
 
 /**
  * @param {HTMLElement} root
- * @param {{ rules: any, quick?: any, saved?: {d: any, cur: string}|null, onSave?: (s: {d: any, cur: string}) => void, onMenu?: () => void,
+ * @typedef {{d: any, cur: string, up?: (import('../../create/raise.js').Raised & {begun: string}) | null}} Saved cur 'raise' — берут уровни выше первого
+ */
+
+/**
+ * @param {HTMLElement} root
+ * @param {{ rules: any, quick?: any, saved?: Saved | null, onSave?: (s: Saved) => void, onMenu?: () => void,
  *           onDone: (hero: any) => string | void }} opts
  */
 export function mountCreate(root, opts) {
@@ -64,6 +72,10 @@ export function mountCreate(root, opts) {
   let d = opts.saved?.d && opts.saved.d.v === 1 ? opts.saved.d : c.start();
   /** @type {string} id вопроса на экране или 'done' — итог */
   let cur = opts.saved?.cur || '';
+  /** Уровни выше первого: какие взяты, что начато. */
+  let up = opts.saved?.up || null;
+  /** С какого уровня начинает. */
+  const aim = () => d.lvl ?? 1;
   /** Характеристика, выбранная первой для обмена чисел. @type {string|null} */
   let swapA = null;
   /** Второе нажатие «Начать заново». */
@@ -95,7 +107,7 @@ export function mountCreate(root, opts) {
   /** Вопросы, которые показываются по одному (портрет необязателен, но спрашивается). */
   const list = () => c.questions(d).filter((q) => q.need || q.kind === 'portrait');
 
-  const save = () => opts.onSave?.({ d, cur });
+  const save = () => opts.onSave?.({ d, cur, ...(up ? { up } : {}) });
 
   /** Ответить и перерисовать. @param {string} id @param {any} v */
   const put = (id, v) => {
@@ -138,6 +150,7 @@ export function mountCreate(root, opts) {
     drawHead(qs, q, st);
     page2.replaceChildren();
     if (wide() && q) page2.append(partHead('Ваш герой'), d.cls || d.race ? heroCard(st, qs) : el('p', 'mk-hint', 'Здесь соберётся всё, что вы выберете: класс, род, числа.'));
+    else if (wide() && !stops.length && aim() > 1) page2.append(partHead(`Создаём героя ${aim()} уровня`), plan(aim(), begunAt() + 1, 'дальше'));
     if (q && fresh && fresh.id === q.id) { fresh.mark(q); drawFoot(qs, q, st); return; }
     fresh = null;
     body.replaceChildren();
@@ -174,6 +187,7 @@ export function mountCreate(root, opts) {
       title: 'Начать заново?', text: 'Всё, что вы уже выбрали, сотрётся.', yes: 'Стереть и начать',
       run: () => {
         d = c.start();
+        up = null;
         cur = '';
         fresh = null;
         save();
@@ -188,8 +202,12 @@ export function mountCreate(root, opts) {
     }
     top.append(reset);
     head.append(row, top);
-    if (!q) { head.append(stepHead('Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : 'Всё готово')); return; }
-    head.append(stepHead(/** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q),
+    if (!q) {
+      const more = aim() > 1 && !stops.length;
+      head.append(stepHead(more ? 'Начало пути готово' : 'Ваш герой', stops.length ? `Осталось вопросов: ${stops.length}` : more ? `Создаём героя ${aim()} уровня` : 'Всё готово'));
+      return;
+    }
+    head.append(stepHead(q.ask || /** @type {string} */ (STEPS.find((s) => s.id === q.step)?.q),
       [`Шаг ${at + 1} из ${steps.length}`, subTitle(q), countText(q)].filter(Boolean).join(' · ')));
     if (q.about) head.append(el('p', 'mk-about', q.about));
   }
@@ -201,6 +219,7 @@ export function mountCreate(root, opts) {
     if (q.kind === 'gear-or') return 'Выберите одно из двух';
     if (q.kind === 'gear-any') return 'Выберите вещь';
     if (q.kind === 'text') return 'Имя героя';
+    if (q.kind === 'level') return ''; // всё сказано вопросом
     if (q.kind === 'yesno') return q.title;
     return q.title;
   }
@@ -229,7 +248,7 @@ export function mountCreate(root, opts) {
       if (fresh && fresh.need && !fresh.done) return;
       go(k >= 0 && k + 1 < after.length ? after[k + 1].id : 'done');
     }, 'mk-next');
-    next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : 'Создать героя';
+    next.textContent = q ? (q.kind === 'portrait' && !q.value ? 'Без портрета' : 'Дальше') : aim() > 1 && !stops.length ? `Дальше: ${Math.min(aim(), begunAt() + 1)} уровень` : 'Создать героя';
     next.disabled = q ? q.need && !q.done : !!stops.length;
     const row = el('div', 'mk-btns');
     row.append(back, next);
@@ -239,14 +258,48 @@ export function mountCreate(root, opts) {
   function finish() {
     const { hero, problems } = c.finish(d);
     if (problems.length || !hero) { draw(); return; }
-    const no = opts.onDone(hero);
+    if (aim() > 1) { raise(hero); return; }
+    tell(opts.onDone(hero));
+  }
+  /** Почему герой не записан. @param {string | void} no */
+  function tell(no) {
     const todo = foot.querySelector('.mk-todo');
     if (no && todo) todo.textContent = no;
+  }
+
+  // ——— герой начинает не с первого уровня ———
+  /** На каком уровне остановились. */
+  function begunAt() {
+    const { hero } = up ? c.finish(d) : { hero: null };
+    return hero ? raised(hero, up, rules, aim()).build.lv.length : 1;
+  }
+  /** Уровни со второго по выбранный: окно уровня на месте вопросов, потом снова сюда или герой готов. @param {any} base герой 1 уровня */
+  function raise(base) {
+    cur = 'raise';
+    const back = () => {
+      cur = 'done';
+      root.replaceChildren(app);
+      save();
+      fit();
+      draw();
+    };
+    drawer.hide();
+    mountRaise(root, {
+      hero: raised(base, up, rules, aim()), rules, aim: aim(), begun: up?.begun,
+      onStep: (hero, begun) => { up = { ...pack(base, hero), begun }; save(); },
+      onMenu: opts.onMenu,
+      onBack: back,
+      onDone: (hero) => {
+        const no = opts.onDone(hero);
+        if (no) { back(); tell(no); }
+      },
+    });
   }
 
   // ——— вопрос ———
   /** @param {any} q */
   function drawQuestion(q) {
+    if (q.kind === 'level') return drawLevel(q);
     if (q.kind === 'scores') return drawScores(q);
     if (q.kind === 'plus') return drawPlus(q);
     if (q.kind === 'gold') return drawGold(q);
@@ -384,6 +437,27 @@ export function mountCreate(root, opts) {
       ? 'Прибавки уже расставлены. Чтобы поставить сюда, сначала снимите прибавку с другой характеристики.'
       : `Уже выбрано ${q.n}. Чтобы взять другой, сначала нажмите на выбранный и снимите его.`;
   }
+
+  // ——— с какого уровня ———
+  /** Все двадцать на одном листе; первый уже стоит, поэтому новичок просто идёт дальше. @param {any} q */
+  function drawLevel(q) {
+    const box = el('div', 'mk-scores');
+    const grid = el('div', 'mk-lvls');
+    for (const o of q.options) {
+      const b = numTile({ n: '', v: o.n }, () => put(q.id, o.id), 'mk-lv');
+      b.dataset.lvl = o.id;
+      b.setAttribute('aria-label', `${o.n} уровень`);
+      setPicked(b, String(q.value) === o.id);
+      grid.append(b);
+    }
+    const n = q.value;
+    box.append(grid, sayCard({ n: `${n} уровень`, s: n === 1 ? 'Самое начало. Так начинают новую игру.'
+      : `Создадите героя как обычно и сразу возьмёте ${upTo(n)}.` }));
+    if (n > 1) box.append(el('p', 'mk-hint', 'Какой уровень брать, скажет мастер. Вещи и золото сверх обычных тоже от него.'));
+    body.append(box);
+  }
+  /** «2 уровень», «уровни со 2 по 7». @param {number} n */
+  const upTo = (n) => (n === 2 ? '2 уровень' : `уровни со 2 по ${n}`);
 
   // ——— характеристики ———
   /** @param {any} q */
@@ -559,24 +633,15 @@ export function mountCreate(root, opts) {
   function heroCard(st, qs = null) {
     // готовый герой с вещами: класс доспеха и хиты те же, что откроются в листе
     const sheet = c.preview(d, { full: st.ready });
-    const card = el('div', 'mk-card');
     const race = rules.races.get(d.race);
     const rsub = race?.subs?.find((/** @type {any} */ s) => s.id === d.rsub);
     const cls = rules.classes.get(d.cls);
     const sub = rules.subclasses.get(d.sub);
     const bg = rules.backgrounds.get(d.bg);
-    card.append(el('h2', 'mk-card-n', d.name || 'Без имени'));
-    card.append(el('p', 'mk-card-s', [cls && `${cls.n}, 1 уровень`, sub?.n, rsub ? `${race.n}, ${rsub.n}` : race?.n, bg?.n].filter(Boolean).join(' · ')));
     // пока числа не расставлены, в карточке только слова
-    if (sheet && d.cls && (!qs || qs.some((/** @type {any} */ x) => x.kind === 'scores' && x.done))) {
-      const abs = el('div', 'mk-card-abs');
-      for (const a of D.ABILITIES) {
-        abs.append(numTile({ n: D.ABILITY_NAMES[/** @type {keyof typeof D.ABILITY_NAMES} */ (a)], v: String(sheet.scores[a]), mod: signed(sheet.mod[a]), ab: true }, null));
-      }
-      card.append(abs);
-      card.append(el('p', 'mk-card-s', `Хиты ${sheet.hp.max} · Класс доспеха ${sheet.ac} · Скорость ${sheet.speed?.walk ?? 30} футов`));
-    }
-    return card;
+    const ready = d.cls && (!qs || qs.some((/** @type {any} */ x) => x.kind === 'scores' && x.done));
+    return cardOf({ name: d.name, sheet: ready ? sheet : null,
+      sub: [cls && `${cls.n}, ${aim() > 1 ? 'пока ' : ''}1 уровень`, sub?.n, rsub ? `${race.n}, ${rsub.n}` : race?.n, bg?.n].filter(Boolean).join(' · ') });
   }
 
   /** Итог: герой и что осталось ответить. @param {any} st */
@@ -591,11 +656,18 @@ export function mountCreate(root, opts) {
         todo.append(softBtn([STEPS.find((s) => s.id === q.step)?.n, q.kind === 'text' ? '' : subTitle(q)].filter(Boolean).join(': '), () => go(q.id), 'mk-plain'));
       }
       box.append(todo);
-    } else box.append(el('p', 'mk-hint', 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));
+    } else {
+      box.append(el('p', 'mk-hint', aim() > 1 ? `Герой ещё не закончен: осталось взять ${upTo(aim())}. Любой шаг можно открыть сверху и поменять.`
+        : 'Проверьте и нажмите «Создать героя». Любой шаг можно открыть сверху и поменять.'));
+    }
     body.append(box);
   }
 
+  // закрыли приложение посреди уровней: открываем там же
+  const on = cur === 'raise' ? c.finish(d) : null;
+  if (cur === 'raise') cur = 'done';
   draw();
+  if (on?.hero && !on.problems.length && aim() > 1) raise(on.hero);
   addEventListener('resize', () => { if (app.isConnected && fit()) { drawer.hide(); fresh = null; draw(); } });
   return {
     get draft() { return d; },

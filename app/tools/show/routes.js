@@ -225,7 +225,7 @@ export async function gather(o = {}) {
       for (let k = 0; k < 60; k++) {
         const kind = await p.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mk-body'))?.dataset.kind || '');
         if (!kind) break;
-        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, seen.size === 1 ? 'create' : ''); }
+        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, kind === 'class' ? 'create' : ''); }
         if (kind === 'class') await p.locator('.mk-opt[data-id="wizard"]').click(); else if (kind === 'text') await p.locator('.mk-input').fill('Мирра');
         for (let j = 0; j < 8 && await p.locator('.mk-next').isDisabled(); j++) await p.locator('.mk-opt:not(.is-off):not(.is-on), .mk-scores button:not([disabled])').first().click();
         if (!seen.has(kind)) { await snap(p, 'Создание героя', ord); seen.add(kind); }

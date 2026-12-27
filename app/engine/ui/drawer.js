@@ -27,11 +27,12 @@ import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
  *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
  *   stay — почему окно не уходит само после дела, для всех команд или по одной (правило — leave.js);
  *   end — это итог сделанного, а не следующий шаг: ждать в нём нечего, и оно уходит вместе со всеми;
+ *   gone — шторку закрыли совсем, чем угодно (не «Назад» и не следующая страница);
  *   sign — знак сразу за названием: чего стоит всё, что делают в этом окне (tile.js costSign);
  *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  */
@@ -396,10 +397,12 @@ export function createDrawer(host) {
     litTile(null);
     open = false;
     layer.classList.remove('is-open');
+    const gone = pages.map((p) => p.spec?.gone).filter(Boolean);
     for (const p of pages) drop(p);
     pages.length = 0;
     clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, LEAVE_MS + 80);
+    for (const f of gone) f?.();
   }
   dim.addEventListener('click', hide);
 
