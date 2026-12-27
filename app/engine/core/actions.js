@@ -555,6 +555,12 @@ export const HOOK_RUN = {
       c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
+  // временные хиты принимают сам урон, на который ответили (Гробница Левистуса): тоже вместе с ним
+  'soak-dmg': {
+    check(c, a) {
+      if (!c.inDmg) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите её там`, { go: 'hp.damage' });
+    },
+  },
   // сопротивление одному урону: себе — вместе с уроном; союзнику или дрейку («Рефлективное сопротивление») — кнопкой
   'res-dmg': {
     check(c, a) {
@@ -3194,6 +3200,9 @@ function missDmg(c, row, cmd) {
   return { ids, parts: { apart } };
 }
 
+/** Умение после удара без кубиков: ядру прибавить нечего, окно говорит его словами («Метка», «Мистический удар»). @param {any} raw */
+const saysOnly = (raw) => raw.cost === 'auto' && !raw.dmg && !raw.next && !raw.crit;
+
 /**
  * После попадания одним шагом (тред Б2): к урону атаки — добавки, которые выбрал игрок (attack {add: [{act, opts?}]}),
  * и те, что срабатывают сами (Улучшенная божественная кара). Каждая платит свою цену (ячейка, ресурс, «раз в ход»)
@@ -3219,6 +3228,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   const wt = Array.isArray(row.t) ? row.t[0] : row.t;
   /** @type {Array<{act: string, opts?: any, auto?: boolean}>} */
   const picked = [];
+  /** Умения без кубиков, которым нужен ответ мастера о цели. @type {any[]} */
+  const maybe = [];
   for (const x of add) {
     const a = typeof x === 'string' ? { act: x } : x;
     if (!a || typeof a.act !== 'string' || (a.opts !== undefined && (typeof a.opts !== 'object' || a.opts === null))) c.no('bad', 'Выберите добавку к попаданию из списка');
@@ -3236,12 +3247,18 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   for (const view of sh.acts) {
     const raw = c.rules.acts.get(view.id)?.a;
     // заряд «следующее попадание» срабатывает и без урона (Опутывающий удар — только спасбросок)
-    if (!raw || raw.cost !== 'auto' || !(raw.dmg || raw.next) || view.ok === false || !whenFits(raw, trig)) continue;
+    // «попадание — критическое» решено ещё до урона (autoCrit)
+    if (!raw || raw.cost !== 'auto' || raw.crit || view.ok === false || !whenFits(raw, trig)) continue;
     if (picked.some((p) => p.act === view.id)) continue;
+    // «раз в ход» уже было (Древние защитники): молчит
+    if (raw.use && sh.res[view.id]?.left === 0) continue;
     const cond = raw.if ? c.subst()(raw.if) : undefined;
     if (raw.if && typeof cond !== 'string') continue;
     const fit = fitIf(cond, ctx);
-    if (fit.ok && !fit.ask.length) picked.push({ act: view.id, auto: true });
+    if (!fit.ok) continue;
+    if (!fit.ask.length) picked.push({ act: view.id, auto: true });
+    // кубиков у умения нет, а подходит ли цель, знает только мастер: слова говорятся с «если» (Смертельный удар)
+    else if (saysOnly(raw) && !(fit.ask.includes('target:surprised') && (c.st.turn?.round ?? 1) > 1)) maybe.push({ act: view.id, rolls: [], said: true, ask: fit.ask, ...(view.save ? { save: view.save } : {}) });
   }
   /** @type {any[]} */
   const adds = [];
@@ -3309,8 +3326,9 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     });
     if (raw.swap) swap = true;
     if (raw.recolor) recolor = raw.recolor;
-    adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}), ...(spent ? { spent } : {}) });
+    adds.push({ act: p.act, rolls: u.rolls, ...(u.save ? { save: u.save } : {}), ...(p.auto ? { auto: true } : {}), ...(saysOnly(raw) ? { said: true } : {}), ...(spent ? { spent } : {}) });
   }
+  adds.push(...maybe);
   // прибавка оплаченной атаки (Ответный удар, Удар по метке): только если эта атака попала; на крите кости вдвое
   // то же с костью, заявленной до броска атаки (Финт, Атака с выпадом)
   for (const gd of [c.st.turn?.used?.gdmg, c.st.ride]) {
@@ -3365,6 +3383,9 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     by[recolor] = total;
   }
   c.out.sum = { total, by };
+  // провал удваивает весь урон удара (Смертельный удар): удвоить цели с хитами — «Провалила» после урона (foe.hurt again)
+  const twice = total > 0 && adds.find((x) => c.rules.acts.get(x.act)?.a?.double);
+  if (twice) c.out.double = { act: twice.act, by: { ...by }, ...(foe && foe !== OTHER ? { foe } : {}) };
   if (apart.length) {
     /** @type {Record<string, number>} */
     const aby = {};
@@ -3983,7 +4004,7 @@ export function use(c, cmd, redo = false) {
     rolls.push(e.id);
     // thpOwn — временные хиты берёт сам герой, хотя умение бьёт других или зовёт союзников (Теневые щупальца, Зов охоты)
     const took = mine === undefined ? e.total : Math.min(mine, e.total);
-    if (thpMine && opts.fresh !== false) tempBy(c, took, undefined, undefined, raw.thpSwap);
+    if (thpMine && opts.fresh !== false) tempBy(c, took, raw.eff?.temp ? raw.id : undefined, undefined, raw.thpSwap);
     if (raw.tgt?.share) shareOut(c, raw, uAllies, e.total, opts.fresh === false ? 0 : mine === undefined ? 0 : took);
     else if (!raw.thpOwn) for (const id of uAllies) tempAlly(c, id, e.total);
     // волна пушки-защитника даёт их и самой пушке (TCE): меньшие прежних не меняют

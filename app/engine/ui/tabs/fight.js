@@ -32,6 +32,7 @@ import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
+import { condsText } from '../../core/when.js';
 import { beadAct, twoBy } from '../../core/actions.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
@@ -1720,6 +1721,7 @@ function halfWords(raw, roll = '') {
   if (raw?.less === 'all') return 'урона нет';
   if (raw?.less !== undefined) return raw.less === 'roll' ? (roll && !/[(]/.test(roll) ? `урон меньше на ${dd(roll)}` : 'урон меньше на выпавшее') : 'урон меньше';
   if (raw?.hook === 'void-dmg') return raw.back === 'all' ? 'урона нет, хиты вернутся на столько же' : raw.back === 'half' ? 'урона нет, хиты вернутся на половину' : 'урона нет';
+  if (raw?.hook === 'soak-dmg') return 'сначала урон примут временные хиты';
   if (raw?.hook === 'half-dmg') return onlyFromAttack(raw) ? 'урон атаки вдвое' : 'урон вдвое';
   return 'сопротивление этому урону';
 }
@@ -1893,7 +1895,11 @@ function hurtPart(ctx, box, done) {
         if (back?.can) caught.push(back);
       }
       // постоянный вычет черты (без act) не прячет слова об уклонении
-      if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
+      // временные хиты встали до урона (Гробница Левистуса): сколько приняли и сколько осталось
+      if (r.out.soak) {
+        const left = ctx.hero.state.hp.temp || 0;
+        parts.push(`«${rawOf(r.out.soak.act)?.n}»: временные хиты приняли ${r.out.soak.thp - left}, осталось ${left}.`);
+      } else if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
       else if (dodge && rawOf(dodge)?.hook === 'void-dmg') parts.push(`${rawOf(dodge)?.n}: урона нет.${r.out.healed ? ` Хитов вернулось: ${r.out.healed}.` : ''}`);
       else if (dodge) parts.push(`${rawOf(dodge)?.n}: урон вдвое.`);
       else if (dex) { if ((r.out.taken ?? n) === 0) parts.push('Спасбросок удался: урона нет.'); }
@@ -2835,6 +2841,14 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
     // «Попал» сразу бросает урон, если добавить нечего (проверка 2026-12-18: 8 нажатий на атаку)
     const hit = deedBtn('Попал', () => dmgStep(ctx, flow, a, base, false, true));
     row.append(hit);
+    // «попадание по такой цели — критическое» (Ликвидация), а про цель знает только мастер: своя кнопка. С целью на «Поле боя» решает ядро
+    const foe = pickedFoe(ctx);
+    const sure = roll && (ctx.hero.state?.turn?.round ?? 1) <= 1 && offers(ctx.hero, { t: 'my-hit', with: base.with, ...(foe ? { foe } : {}) }, ctx.rules).list.find((x) => x.auto && x.ask?.length && ctx.rules.acts.get(x.id)?.a?.crit);
+    if (sure) {
+      const b = softBtn('Попал, это крит', () => dmgStep(ctx, flow, a, base, true, true));
+      b.dataset.crit = sure.id;
+      flow.append(el('p', 'ft-note', `${sure.n}: попадание критическое, если ${sure.ask?.join(', ')}.`), b);
+    }
   }
   const miss = softBtn('Мимо', () => {
     const foe = pickedFoe(ctx);
@@ -2858,7 +2872,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
         ctx.trayTotal?.({ total: r.out.sum?.total || 0, apart: r.out.apart?.rolls });
         around = [...spellLines(ctx, r, base, true), ...addLines(ctx, r)];
         if (!r.out.sum?.total) note = 'Мимо, но урон вокруг цели всё равно есть.';
-      }
+      } else if (!r.no) around = addLines(ctx, r);
       if (!r.no && slip) note += ` «${ctx.rules.spells.get(base.with)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
@@ -3074,19 +3088,23 @@ function addLines(ctx, r) {
   const out = [];
   for (const x of r.out.adds || []) {
     const own = (x.rolls || []).filter((/** @type {string} */ id) => apart.has(id));
-    if (!x.save && !own.length) continue;
+    if (!x.save && !own.length && !x.said) continue;
     const view = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.id === x.act);
     const def = ctx.rules.acts.get(x.act)?.a || view || {};
     const spell = ctx.rules.spells.get(view?.src?.id) || ctx.rules.spells.get(String(x.act).replace(/-hit$/, ''));
     const n = own.reduce((/** @type {number} */ k, /** @type {string} */ id) => k + (logOf(ctx, id)?.total || 0), 0);
     const kind = own.length ? dmgWord(logOf(ctx, own[0])?.tags?.[0]) : '';
+    // провал удваивает весь урон удара (Смертельный удар): назвать оба числа, а не «вдвое больше»
+    const twice = def.double && x.save && r.out.sum?.total;
     out.push([
       `${def.n || view?.n || spell?.n || 'Добавка'}.`,
+      x.ask?.length ? `Если ${condsText(x.ask).join(', ')}.` : '',
       own.length ? (own.some((/** @type {string} */ id) => both.has(id)) ? `Второму существу тоже ${n} (${kind || 'урон'}).` : `Отдельно ${n} (${kind || 'урон'}), в сумму удара не входит.`) : '',
       // отдельный урон — тем, кто рядом: спасбросок бросают они и от него одного, а не от всей добавки (Стрела-молния, ОЩ-11)
       x.save ? own.length && def.area ? saveWords(ctx, { save: x.save }, undefined, { dmg: n, who: aroundWho(def.area, (def.dmg || []).some((/** @type {any} */ d) => d.apart === 'other')) })
-        : saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
-      noteLine(def.note || spell?.note),
+        : twice ? saveWords(ctx, { save: { ...x.save, half: true } }, undefined, { dmg: twice * 2 })
+          : saveWords(ctx, { save: x.save }, { out: { use: { rolls: x.rolls, save: x.save } } }) : '',
+      twice ? '' : noteLine(def.note || spell?.note),
     ].filter(Boolean).join(' '));
   }
   return out;
@@ -3116,6 +3134,25 @@ function hitWords(ctx, rec) {
   return (afterTexts[rec.id]?.hit || '').replace(/спасбросок [А-Я][а-я]+/, (w) => (dc ? `${w}, Сл ${dc}` : w));
 }
 
+/**
+ * Цель с записанными хитами спасается от удвоения урона (Смертельный удар): сам урон с неё уже снят, «Провалила» снимает ещё столько же.
+ * @param {any} ctx @param {{by: Record<string, number>, foe: string}} d @param {number} total
+ */
+function twiceAsk(ctx, d, total) {
+  const row = el('div', 'ft-two');
+  const done = (/** @type {string} */ t) => row.replaceWith(el('p', 'ft-note', t));
+  row.append(
+    deedBtn(`Провалила: ${total * 2}`, () => {
+      const r = ctx.play({ t: 'foe.hurt', foe: d.foe, by: d.by, again: true });
+      if (r.no) { noLine(ctx, row, r.no, () => {}); return; }
+      ctx.redraw();
+      done(`Цель провалила спасбросок: урон ${total * 2}, снято ещё ${r.out.hurt?.n ?? total}.`);
+    }),
+    softBtn(`Устояла: ${total}`, () => done(`Цель устояла: урон остаётся ${total}.`)),
+  );
+  return row;
+}
+
 /** Итог урона: сумма и по видам; отдельный урон (Град шипов) отдельной строкой. @param {any} ctx @param {HTMLElement} flow @param {any} r @param {any} [base] чем били */
 function dmgResult(ctx, flow, r, base = {}) {
   flow.replaceChildren();
@@ -3140,6 +3177,7 @@ function dmgResult(ctx, flow, r, base = {}) {
   const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
   if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
   for (const t of [...spellLines(ctx, r, base), ...addLines(ctx, r)]) flow.append(el('p', 'ft-note', t));
+  if (r.out.double?.foe && !r.out.hurt?.down) flow.append(twiceAsk(ctx, r.out.double, sum.total));
   tellTail(ctx, flow, r);
   for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));

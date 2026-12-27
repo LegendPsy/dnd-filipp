@@ -34,7 +34,7 @@ export const battlerager = {
     {
       // Существо в 5 футах попало по вам рукопашной атакой — получает 3 колющего, если вы в Ярости, дееспособны и в шипастом доспехе.
       id: 'spiked-retribution', n: 'Шипованная расплата', en: 'Spiked Retribution',
-      acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated & gear:spiked-armor`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах' }],
+      acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'free', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated & gear:spiked-armor`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах' }],
     },
   ],
 };
@@ -231,7 +231,7 @@ const WILD_ACTS = [
   },
   {
     id: 'barb-surge-5', n: 'Магическое возмездие', cost: 'free', spot: 'window', first: 'only',
-    eff: row('barb-surge-5', { acts: [{ id: 'barb-surge-5-hit', n: 'Магическое возмездие: удар', cost: 'auto', when: 'hit', dmg: [{ d: '1d6', t: 'force' }], note: 'существо попало по вам атакой: оно получает 1к6 силовым полем' }] }),
+    eff: row('barb-surge-5', { acts: [{ id: 'barb-surge-5-hit', n: 'Магическое возмездие: удар', cost: 'free', when: 'hit', dmg: [{ d: '1d6', t: 'force' }], note: 'существо попало по вам атакой: оно получает 1к6 силовым полем' }] }),
     note: 'до конца Ярости каждый, кто попал по вам атакой, получает 1к6 урона силовым полем',
   },
   { id: 'barb-surge-6', n: 'Защитные огни', cost: 'free', spot: 'window', first: 'only', eff: row('barb-surge-6', { mods: [{ k: 'ac', v: 1 }] }), note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах от вас' },

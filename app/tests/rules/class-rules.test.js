@@ -227,9 +227,15 @@ test('воззвания: Гробница Левистуса — скорост
   /** @type {any} */
   const d = heroPlan(h, rules)[5].find((/** @type {any} */ x) => /invocation/.test(x.id));
   h.build.lv[4].picks[d.id] = ['tomb-of-levistus'];
-  const t = run(h, [...FIGHT, { t: 'use', act: 'tomb-of-levistus' }]);
+  // отвечают на сам урон: временные хиты принимают его (XGE), а в конце следующего хода тают вместе со льдом (ОЩ-26)
+  assert.equal(no(run(h, FIGHT).hero, { t: 'use', act: 'tomb-of-levistus' })?.code, 'in-damage');
+  const t = run(h, [...FIGHT, { t: 'hp.damage', n: 30, type: 'fire', dodge: true, by: 'tomb-of-levistus' }]);
   assert.equal(derive(t.hero, rules).speed.walk, 0);
-  assert.equal(t.hero.state.hp.temp, 50);
+  assert.equal(t.hero.state.hp.cur, h.state.hp.cur, 'рана вся досталась льду');
+  assert.equal(t.hero.state.hp.temp, 20, 'уязвимость к огню приходит со льдом, на этот урон не действует');
+  const melt = run(t.hero, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'turn.end' }]).hero;
+  assert.equal(melt.state.hp.temp, 0);
+  assert.ok(!(melt.state.act || []).some((/** @type {any} */ a) => a.id === 'tomb-of-levistus'));
   const k = rules.acts.get('rebuke-of-the-talisman')?.a;
   assert.deepEqual([].concat(k?.when), ['hit', 'ally-hit']);
 });

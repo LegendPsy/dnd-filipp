@@ -37,7 +37,7 @@ test('ключи изменений: без повторов, подстанов
   for (const [pat, op] of D.MODS) {
     assert.ok(!seen.has(pat), `повтор ${pat}`);
     seen.add(pat);
-    assert.ok(['add', 'max', 'min', 'mul', 'calc', 'flag', 'list'].includes(op), pat);
+    assert.ok(['add', 'max', 'min', 'mul', 'calc', 'flag', 'list', 'text'].includes(op), pat);
     for (const m of pat.matchAll(/<([a-z]+)>/g)) assert.ok(m[1] in D.MOD_SLOTS, `${pat}: нет подстановки ${m[1]}`);
   }
   assert.equal(modRule('save.dex')?.op, 'add');

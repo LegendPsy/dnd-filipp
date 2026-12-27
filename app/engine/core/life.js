@@ -324,8 +324,8 @@ export function damage(c, cmd) {
   if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious'))) concCheck(c, n, cmd);
 }
 
-/** Умения, которые отмечают вместе с уроном: урон вдвое, сопротивление ему или урона нет совсем. */
-export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
+/** Умения, которые отмечают вместе с уроном: урон вдвое, сопротивление ему, урона нет совсем или его примут временные хиты. */
+export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg', 'soak-dmg']);
 
 /**
  * Отмечают ли это умение вместе с уроном: делит его (HALVES) или уменьшает на число (less: Парирование, Отражение снарядов).
@@ -401,6 +401,17 @@ function halved(c, sh, cmd) {
     if (raw.if && cmd.type && !fitIf(String(c.subst()(raw.if)), { type: [cmd.type] }).ok) c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
     if (raw.less !== undefined) {
       n -= lessen(c, raw, n, cmd.opts || {});
+      continue;
+    }
+    // временные хиты умения встают до урона и принимают его (Гробница Левистуса): цена, запас и эффект — обычной командой use
+    if (raw.hook === 'soak-dmg') {
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id, opts: { fresh: true } });
+      } finally {
+        c.inDmg = false;
+      }
+      c.out.soak = { act: raw.id, thp: c.st.hp.temp };
       continue;
     }
     // «Растворение в рое» — столько раз, каков бонус мастерства

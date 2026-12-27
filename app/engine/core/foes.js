@@ -299,7 +299,7 @@ export function foeShift(c, id, d) {
   return out;
 }
 
-/** foe.hurt {foe, n?, type?, by?, half?}: урон по цели (заклинание со спасброском, чужой удар). @param {Ctx} c @param {any} cmd */
+/** foe.hurt {foe, n?, type?, by?, half?, again?}: урон по цели (заклинание со спасброском, чужой удар). @param {Ctx} c @param {any} cmd */
 export function foeHurt(c, cmd) {
   /** @type {Record<string, number>} */
   let by;
@@ -309,6 +309,14 @@ export function foeHurt(c, cmd) {
   } else {
     if (!Number.isInteger(cmd.n) || cmd.n < 0) c.no('bad', 'Урон — целое число не меньше 0');
     by = { [cmd.type || 'none']: cmd.n };
+  }
+  // удар удвоился, когда цель провалила спасбросок (Смертельный удар): сам урон уже снят, добавить разницу. Считается от
+  // целого числа: сопротивление делит удвоенный урон, а не две половины
+  if (cmd.again) {
+    const f = foeGet(c, cmd.foe);
+    const two = Object.fromEntries(Object.entries(by).map(([t, n]) => [t, n * 2]));
+    c.out.hurt = foeShift(c, f.id, hurtSum(f, two).n - hurtSum(f, by).n);
+    return;
   }
   hurtFoe(c, cmd.foe, by, { half: !!cmd.half });
 }
