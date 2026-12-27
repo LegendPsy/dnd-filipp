@@ -206,6 +206,12 @@ test('Проклятие на герое: помеха на проверки и 
   assert.equal(rollInfo(sh, { kind: 'save', ab: 'dex' }).adv, 0);
   const e = ok(hero(), { t: 'eff.add', spell: 'eyebite', way: 'panicked' }).hero;
   assert.ok(derive(e, rules).cond.includes('frightened'));
+  // а тот, кто сам накладывает, не засыпает и сосредоточение не теряет
+  const w = structuredClone(WIZ20);
+  if (!w.state.prep.wizard.includes('eyebite')) w.state.prep.wizard = ['eyebite', ...w.state.prep.wizard.slice(1)];
+  const me = ok(w, { t: 'cast', spell: 'eyebite', slot: 6, opts: { way: 'asleep' } }).hero;
+  assert.deepEqual(derive(me, rules).cond, []);
+  assert.equal(me.state.conc.id, 'eyebite');
 });
 
 test('Маяк надежды: преимущество на спасброски Мудрости и от смерти; Газообразная форма — Сила, Ловкость, Телосложение', () => {

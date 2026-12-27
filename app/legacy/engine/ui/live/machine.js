@@ -1,22 +1,28 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/machine.js
-import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, tabGap } from './kit.js';
-import { bolt } from './stones.js';
+import { stage, tiles, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, tabGap } from './kit.js';
+import { plate, readySteel } from './armor-steel.js';
+import { bolt } from './bolt.js';
 import { list } from './summon.js';
-import { suit } from '../tabs/arcane-armor.js';
 import { gunPic } from '../tabs/cannon.js';
 import { cannonKind } from '../../core/artificer.js';
 import { isCannon } from '../own.js';
 import { OWN, barOf, began, dusk, over, spot, trace } from './pen.js';
 const SUIT = /^arcane-armor$/, MODE = 'armor-model', GLOW = '130, 205, 255';
 const model = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.modes) === null || _b === void 0 ? void 0 : _b[MODE]) || 'guardian'; };
-const pair = (S, k) => ({ off: trace(suit(k, false, 'is-big'), S.layer), on: trace(suit(k, true, 'is-big'), S.layer) });
-const seat = (S) => { const pic = seen(S.app, '.ch-pic'), p = spot(S, pic, 74, 54); return { pic, p, c: { x: S.w / 2, y: S.h * .45 }, W: Math.min(176, S.w * .45) }; };
+const seat = (S) => { const pic = seen(S.app, '.ch-pic'); return { pic, p: spot(S, pic, 74, 54) }; };
+function cover(S, model, pic) {
+    var _a;
+    const l = tiles(S.app).filter((n) => n !== pic).map((n) => ({ n, p: S.at(n) })).filter(({ p }) => p.w > 14 && p.h > 14 && p.y > 0 && p.y < S.h && p.x > 0 && p.x < S.w), c = { x: S.w / 2, y: S.h * .46 };
+    const d = l.map(({ p }) => Math.hypot(p.x - c.x, p.y - c.y)), D = Math.max(1, ...d), heart = ((_a = l[d.indexOf(Math.min(...d))]) === null || _a === void 0 ? void 0 : _a.p) || c, e = l.map(({ p }) => Math.hypot(p.x - heart.x, p.y - heart.y)), E = Math.max(1, ...e);
+    readySteel();
+    return { l: l.map((x, i) => ({ ...x, s: plate(x.p, i, model, S), out: d[i] / D, far: e[i] / E, a: rnd(-1, 1), hit: false })), heart };
+}
+const between = (m, at, q) => ({ x: mix(at.x, m.p.x, q), y: mix(at.y, m.p.y, q) - Math.sin(q * Math.PI) * 26, o: { a: m.a * 1.6 * (1 - q), sx: mix(Math.min(.3, 34 / m.p.w), 1, q), z: Math.sin(q * Math.PI) * .7 } });
 const clang = (S, p, n, v) => { for (let i = 0; i < n; i++) {
     const a = rnd(0, 6.28);
     S.crumb(p.x, p.y, Math.cos(a) * rnd(v * .3, v), Math.sin(a) * rnd(v * .3, v), { ramp: RAMP.steel, r: rnd(.4, 1.3), life: rnd(.15, .4) });
 } };
-const onPane = (pen, p, c, W) => ({ x: c.x + (p.x - pen.w / 2) * W / pen.w, y: c.y + (p.y - pen.h / 2) * W / pen.w });
 const fresh = (S, was) => { const l = ([...S.app.querySelectorAll('.sheet-pane .ft-card[data-atk]')]).filter((n) => !was.has(`ft-card|${n.dataset.atk}`)), show = l.map((n) => S.hide(n)); return () => { show.forEach((f) => f()); for (const n of l) {
     press(S, n, .8);
     warm(S, n);
@@ -29,34 +35,49 @@ export const suitOn = {
     post: ({ app }, { k }, was) => {
         const h = holdParts(app, was, OWN);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, { off, on } = pair(S, k), z = seat(S), { c, p, W } = z, N = off.parts.length, FLY = 330, STEP = 74, SET = FLY + STEP * (N - 1), LIT = SET + 210, GO = LIT + 130, HIT = GO + 260;
-                const order = off.parts.map((q, i) => ({ i, y: q.c === 'l' ? -99 : q.y })).sort((a, b) => b.y - a.y).map((x) => x.i), rank = order.reduce((r, i, j) => { r[i] = j; return r; }, []);
-                const from = off.parts.map((q, i) => { const a = i * 2.4 + rnd(-.3, .3); return { dx: Math.cos(a) * 150, dy: Math.sin(a) * 190, a: rnd(-4, 4) }; }), set = off.parts.map(() => false);
-                const show = fresh(S, was);
-                let done = false;
+                const S = stage(app, { end: h.drop }), g = S.g, z = seat(S), { l } = cover(S, k, z.pic), FLY = 380, SPREAD = 720, SET = 60 + SPREAD + FLY, LIT = SET + 90, RUN = 360, GO = LIT + RUN + 560, HOME = 340, TAIL = 330, END = GO + TAIL + HOME;
+                const show = fresh(S, was), big = Math.max(S.w, S.h);
+                let on = false, done = false;
                 S.run((t) => {
-                    const f = inn(part(t, GO, HIT), 2), x = mix(c.x, p.x, f), y = mix(c.y, p.y, f) - Math.sin(f * Math.PI) * 18, w = mix(W, p.w * .42, f), lit = both(part(t, SET + 60, LIT));
-                    if (t >= HIT) {
+                    if (t >= END) {
                         if (!done) {
                             done = true;
-                            worn(S, z, h.drop, show);
+                            worn(S, z, () => { }, () => { });
                         }
-                        return t < HIT + 300;
+                        return t < END + 300;
                     }
-                    dusk(S, .42 * part(t, 0, 200) * (1 - f), '10, 12, 24');
-                    if (lit)
-                        S.light(x, y, w * 1.05, .5 * lit, GLOW);
-                    const each = (q, i) => { const s = part(t, rank[i] * STEP, rank[i] * STEP + FLY), e = 1 - inn(s, 2.2); if (s <= 0)
-                        return null; if (s >= 1 && !set[i]) {
-                        set[i] = true;
-                        const at = onPane(off, q, c, W);
-                        clang(S, at, 7, 200);
-                        shove(S, at, { push: 5, far: 130, ms: 190 });
-                    } return { dx: from[i].dx * e, dy: from[i].dy * e, a: from[i].a * e, alpha: Math.min(1, s * 4) }; };
-                    const j = t < SET + 60 ? Math.sin(t / 9) * .8 : 0;
-                    off.draw(g, x + j, y, w, { each });
-                    if (lit)
-                        on.draw(g, x, y, w, { alpha: lit, rim: false });
+                    dusk(S, .62 * part(t, 0, 420) * (1 - part(t, GO, END)), '8, 10, 20');
+                    if (!on && t >= SET + 40) {
+                        on = true;
+                        h.drop();
+                        show();
+                    }
+                    for (const m of l) {
+                        const at = 60 + (1 - m.p.y / S.h) * SPREAD * .8 + Math.abs(m.a) * SPREAD * .2, s = part(t, at, at + FLY), { p } = m;
+                        if (s <= 0)
+                            continue;
+                        const back = inn(part(t, GO + (1 - m.far) * TAIL, GO + (1 - m.far) * TAIL + HOME), 1.8), lx = part(t, LIT + m.far * RUN, LIT + m.far * RUN + 200), lit = both(lx) * (.72 + .5 * (1 - part(t, LIT + m.far * RUN + 120, LIT + m.far * RUN + 620)));
+                        if (back >= 1)
+                            continue;
+                        if (back > 0) {
+                            const q = between(m, z.p, 1 - back);
+                            m.s.draw(g, q.x, q.y, { ...q.o, lit });
+                            continue;
+                        }
+                        const e = 1 - inn(s, 2.1), dx = p.x - S.w / 2, dy = p.y - S.h * .46, n = Math.hypot(dx, dy) || 1, r = big * .62 + 90;
+                        if (s < 1) {
+                            m.s.draw(g, p.x + dx / n * r * e, p.y + dy / n * r * e, { a: m.a * 2.2 * e, sx: 1 + .8 * e, z: e });
+                            continue;
+                        }
+                        if (!m.hit) {
+                            m.hit = true;
+                            press(S, m.n, .4);
+                            for (const x of [-1, 1])
+                                clang(S, { x: p.x + x * p.w * .46, y: p.y + rnd(-.4, .4) * p.h }, 3, 220);
+                        }
+                        const j = Math.exp(-(t - at - FLY) / 70) * Math.cos((t - at - FLY) / 16);
+                        m.s.draw(g, p.x, p.y + 2.4 * j, { sx: 1 + .012 * j, lit });
+                    }
                 });
             } };
     },
@@ -68,27 +89,36 @@ export const suitOff = {
     post: ({ app }, { k }, was) => {
         const h = holdParts(app, was, OWN);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, { off, on } = pair(S, k), { pic, c, p, W } = seat(S), OUT = 330, DEAD = 560, END = 1330;
-                const fall = off.parts.map((q) => ({ go: DEAD + (1 - q.y / off.h) * 40 + rnd(0, 170), vx: (q.x - off.w / 2) * rnd(.6, 1.5) + rnd(-9, 9), a: rnd(-3.4, 3.4) }));
-                let fell = false;
-                S.when(0, () => S.move(pic, [{ transform: 'none' }, { transform: 'scale(.95)', offset: .3 }, { transform: 'none' }], { duration: 260 }));
-                S.when(130, () => h.drop());
+                const S = stage(app, { end: h.drop }), g = S.g, z = seat(S), { l } = cover(S, k, z.pic), OUT = 360, TAIL = 220, SET = OUT + TAIL, DIM = SET + 260, DEAD = DIM + 340, END = DEAD + 900;
+                const fall = l.map((m) => ({ go: DEAD + (1 - m.p.y / S.h) * 210 + rnd(0, 130), vx: rnd(-60, 60), a: rnd(-2.2, 2.2) }));
+                let on = false;
+                press(S, z.pic, .5);
                 S.run((t) => {
-                    const f = out(part(t, 0, OUT), 2.2), x = mix(p.x, c.x, f), y = mix(p.y, c.y, f), w = mix(p.w * .42, W, f), lit = (1 - part(t, OUT, DEAD)) * (t > OUT ? .7 + .3 * Math.sin(t / 13) : 1);
-                    dusk(S, .36 * f * (1 - part(t, DEAD + 200, END)), '10, 12, 24');
-                    S.light(x, y, w * 1.05, .45 * lit, GLOW);
-                    const each = (q, i) => { const s = Math.max(0, t - fall[i].go) / 1000; return { dx: fall[i].vx * s, dy: 640 * s * s * off.w / W * 1.1, a: fall[i].a * s }; };
-                    off.draw(g, x, y, w, { alpha: Math.min(1, t / 80), each });
-                    if (lit > 0 && t < DEAD)
-                        on.draw(g, x, y, w, { alpha: lit * Math.min(1, t / 80), rim: false });
-                    if (t >= DEAD && !fell) {
-                        fell = true;
-                        for (let i = 0; i < 20; i++)
-                            S.crumb(c.x + rnd(-W / 2, W / 2), c.y + rnd(-W / 2, W / 2), rnd(-60, 60), rnd(-60, 60), { ramp: RAMP.mana, fall: 200, r: rnd(.5, 1.3), life: rnd(.3, .6) });
+                    dusk(S, .56 * part(t, 0, 260) * (1 - part(t, DEAD + 120, DEAD + 560)), '8, 10, 20');
+                    if (!on && t >= SET) {
+                        on = true;
+                        h.drop();
                     }
+                    l.forEach((m, i) => {
+                        const q = out(part(t, m.far * TAIL, m.far * TAIL + OUT), 1.8), lit = .85 * (1 - both(part(t, DIM + (1 - m.far) * 200, DIM + (1 - m.far) * 200 + 170))), s = Math.max(0, t - fall[i].go) / 1000;
+                        if (q <= 0)
+                            return;
+                        if (q < 1) {
+                            const b = between(m, z.p, q);
+                            m.s.draw(g, b.x, b.y, { ...b.o, lit });
+                            return;
+                        }
+                        const y = m.p.y + 1500 * s * s;
+                        if (y < S.h + 80)
+                            m.s.draw(g, m.p.x + fall[i].vx * s, y, { a: fall[i].a * s, sx: 1, lit, z: Math.min(.8, s * 3) });
+                        if (s > 0 && !m.hit) {
+                            m.hit = true;
+                            press(S, m.n, -.25);
+                        }
+                    });
                     return t < END;
                 });
-                S.when(DEAD + 560, () => shove(S, { x: S.w / 2, y: S.h + 30 }, { push: 13, far: 260 }));
+                S.when(DEAD + 620, () => shove(S, { x: S.w / 2, y: S.h + 30 }, { push: 13, far: 260 }));
             } };
     },
 };
@@ -99,58 +129,57 @@ export const suitSwap = {
     post: ({ app }, { k0, k }, was) => {
         const h = holdParts(app, was, OWN);
         return { drop: h.drop, go: () => {
-                const S = stage(app, { end: h.drop }), g = S.g, A = pair(S, k0).on, B = pair(S, k).on, z = seat(S), { c, p, W } = z, OUT = 260, STEP = 60, FLIP = 230;
-                const turn = (pen) => pen.parts.map((q) => OUT - 40 + (q.c === 'l' ? 6 : q.y / pen.h * 6) * STEP), ta = turn(A), tb = turn(B).map((x) => x + FLIP * .5), SET = Math.max(...tb) + FLIP * .5, SHOW = SET + 40, HITS = SHOW + 210, GO = HITS + 190, SIT = GO + 250;
-                const fists = B.parts.map((q, i) => (q.c === 'f' ? i : -1)).filter((i) => i >= 0), loud = k === 'guardian';
+                const S = stage(app, { end: h.drop }), g = S.g, z = seat(S), A = cover(S, k0, z.pic), B = cover(S, k, z.pic), { heart } = A, OUT = 340, TAIL = 200, SET = OUT + TAIL + 160, FLIP = 300, WAVE = 520, HITS = SET + WAVE + FLIP + 160, GO = HITS + 620, HOME = 330, END = GO + 300 + HOME, loud = k === 'guardian';
                 const show = fresh(S, was);
-                let struck = false, done = false;
-                const click = tb.map(() => false);
+                let on = false, struck = false, done = false;
                 S.run((t) => {
-                    const q = out(part(t, 0, OUT), 2.2), f = inn(part(t, GO, SIT), 2), x = mix(mix(p.x, c.x, q), p.x, f), y = mix(mix(p.y, c.y, q), p.y, f), w = mix(mix(p.w * .42, W, q), p.w * .42, f);
-                    if (t >= SIT) {
+                    if (t >= END) {
                         if (!done) {
                             done = true;
-                            worn(S, z, h.drop, show);
+                            worn(S, z, () => { }, () => { });
                         }
-                        return t < SIT + 300;
+                        return t < END + 300;
                     }
-                    dusk(S, .42 * q * (1 - f), '10, 12, 24');
-                    S.light(x, y, w * 1.05, .42, GLOW);
-                    const kick = loud ? 0 : -9 * (1 - part(t, HITS, HITS + 180)) * (t >= HITS ? 1 : 0);
-                    A.draw(g, x, y, w, { alpha: Math.min(1, t / 80), each: (_, i) => { const s = part(t, ta[i], ta[i] + FLIP * .5); return s >= 1 ? null : { sx: Math.cos(s * 1.57) }; } });
-                    B.draw(g, x + kick, y, w, { each: (r, i) => {
-                            const s = part(t, tb[i], tb[i] + FLIP * .5);
-                            if (s <= 0)
-                                return null;
-                            if (s >= 1 && !click[i]) {
-                                click[i] = true;
-                                clang(S, onPane(B, r, c, W), 5, 170);
-                            }
-                            if (loud && fists.includes(i)) {
-                                const e = t < HITS ? inn(part(t, SHOW, HITS), 2.4) : 1 - both(part(t, HITS + 40, GO));
-                                return { sx: Math.sin(s * 1.57), dx: (B.w / 2 - r.x) * .8 * e, dy: -13 * e };
-                            }
-                            return { sx: Math.sin(s * 1.57) };
-                        } });
+                    dusk(S, .62 * part(t, 0, 260) * (1 - part(t, GO, END)), '8, 10, 20');
+                    if (!on && t >= OUT + TAIL) {
+                        on = true;
+                        h.drop();
+                        show();
+                    }
+                    const hit = Math.max(0, t - HITS);
+                    A.l.forEach((m, i) => {
+                        const q = out(part(t, m.far * TAIL, m.far * TAIL + OUT), 1.8), back = inn(part(t, GO + (1 - m.far) * 300, GO + (1 - m.far) * 300 + HOME), 1.8), f = part(t, SET + m.far * WAVE, SET + m.far * WAVE + FLIP), w = f < .5 ? m : B.l[i];
+                        if (q <= 0 || back >= 1)
+                            return;
+                        if (q < 1 || back > 0) {
+                            const b = between(m, z.p, q < 1 ? q : 1 - back);
+                            w.s.draw(g, b.x, b.y, { ...b.o, lit: .8 });
+                            return;
+                        }
+                        if (f >= 1 && !m.hit) {
+                            m.hit = true;
+                            clang(S, m.p, 4, 190);
+                            press(S, m.n, .3);
+                        }
+                        const T = hit - m.far * 220, k1 = T > 0 ? Math.exp(-T / 130) : 0, dx = m.p.x - heart.x, dy = m.p.y - heart.y, n = Math.hypot(dx, dy) || 1, push = loud ? 16 * k1 * Math.cos(T / 34) : 0;
+                        w.s.draw(g, m.p.x + dx / n * push, m.p.y + dy / n * push, { sx: 1 + .06 * Math.sin(f * Math.PI), sy: Math.max(.03, Math.abs(Math.cos(f * Math.PI))), z: Math.sin(f * Math.PI) * .6, lit: .72 * Math.abs(Math.cos(f * Math.PI)) + (loud ? .6 : .34) * k1 });
+                    });
                     if (t >= HITS && !struck) {
                         struck = true;
                         if (loud) {
-                            const e = { x: c.x, y: c.y + (50 - 13 - B.h / 2) * W / B.w };
-                            shove(S, e, { push: 24, far: 340, ms: 420 });
-                            clang(S, e, 46, 520);
+                            clang(S, heart, 40, 520);
+                            shove(S, heart, { push: 18, far: 340, ms: 420 });
                         }
                         else {
-                            const e = onPane(B, { x: 70, y: 26.5 }, c, W);
-                            clang(S, e, 18, 300);
-                            shove(S, { x: S.w, y: e.y }, { push: 14, far: 200 });
+                            clang(S, heart, 16, 300);
+                            shove(S, { x: S.w, y: heart.y }, { push: 12, far: 200 });
                         }
                     }
-                    if (t >= HITS && loud)
-                        S.light(c.x, c.y - 6, mix(60, 230, part(t, HITS, HITS + 240)), .7 * (1 - part(t, HITS, HITS + 260)), '214, 232, 255');
-                    if (t >= HITS && !loud && t < HITS + 110) {
-                        const e = onPane(B, { x: 70, y: 26.5 }, { x: c.x + kick, y: c.y }, W);
-                        bolt(g, e, { x: S.w + 30, y: e.y - 26 }, '#8fd0ff', 1.1);
-                        S.light(e.x, e.y, 70, .7, GLOW);
+                    if (hit > 0 && loud)
+                        S.light(heart.x, heart.y, mix(60, 300, part(hit, 0, 260)), .6 * (1 - part(hit, 0, 280)), '214, 232, 255');
+                    if (hit > 0 && !loud && hit < 130) {
+                        bolt(g, heart, { x: S.w + 30, y: heart.y - 60 }, '#8fd0ff', 1.2);
+                        S.light(heart.x, heart.y, 90, .7, GLOW);
                     }
                 });
             } };

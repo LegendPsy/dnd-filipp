@@ -23,6 +23,7 @@ export function fxStage(layer, cube, tray) {
     const gl = (lo.getContext('2d')), gh = (hi.getContext('2d'));
     let acts = [];
     let later = [];
+    let post = [];
     let dots = [];
     const seen = new Map();
     let raf = 0, last = 0, k = 1, dirty = false, gen = 0, inside = false;
@@ -85,7 +86,13 @@ export function fxStage(layer, cube, tray) {
             return;
         acts = left.concat(acts);
         S.dots(dt);
-        if (acts.length || later.length || dots.length || [...seen.values()].some((d) => d.die.state === 'fly' || d.die.state === 'wait'))
+        post = post.filter((a) => { for (const g of [gl, gh]) {
+            g.globalAlpha = 1;
+            g.globalCompositeOperation = 'source-over';
+        } return a.f(gl, gh, S.now - a.t0, dt) !== false; });
+        if (my !== gen)
+            return;
+        if (acts.length || later.length || dots.length || post.length || [...seen.values()].some((d) => d.die.state === 'fly' || d.die.state === 'wait'))
             dirty = true;
         else {
             dirty = false;
@@ -126,6 +133,8 @@ export function fxStage(layer, cube, tray) {
         w: 0, h: 0, now: 0, lo: gl, hi: gh, wake, cube, beat, hop: (_x, _y, _k) => { },
         get tray() { return tray(); },
         get busy() { return dirty; },
+        get all() { return [...seen.values()]; },
+        stuck: null,
         die(die) {
             var _a;
             let d = seen.get(die);
@@ -139,6 +148,7 @@ export function fxStage(layer, cube, tray) {
             return d;
         },
         run(f) { dirty = true; size(); acts.push({ f, t0: S.now }); wake(); },
+        after(f) { dirty = true; size(); post.push({ f, t0: S.now }); wake(); },
         when(ms, f) { dirty = true; later.push({ at: S.now + ms, f }); wake(); },
         dot(kind, x, y, vx, vy, p = {}) {
             if (dots.length > 520)
@@ -293,7 +303,9 @@ export function fxStage(layer, cube, tray) {
             acts = [];
             later = [];
             dots = [];
+            post = [];
             seen.clear();
+            S.stuck = null;
             dirty = false;
             cancelAnimationFrame(raf);
             raf = 0;

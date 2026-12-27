@@ -16,6 +16,7 @@ import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { savedLook, wearLook } from './skin.js';
+import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
 import { el, btn } from './tabs/parts.js';
@@ -56,12 +57,12 @@ const BORN_KEY = 'app-hero-born';
 
 /** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
 export function openMake(root, party) {
-  /** @type {{d: any, cur: string} | null} */
+  /** @type {import('./create/make.js').Saved | null} */
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
   } catch {}
-  /** Черновик на телефон; места мало — без портрета, его легко выбрать ещё раз. @param {{d: any, cur: string}} x @returns {'весь' | 'без портрета' | ''} */
+  /** Черновик на телефон; места мало — без портрета, его легко выбрать ещё раз. @param {import('./create/make.js').Saved} x @returns {'весь' | 'без портрета' | ''} */
   const keep = (x) => {
     if (putRoom(localStorage, DRAFT_KEY, JSON.stringify(x))) return 'весь';
     if (x.d?.portrait && putRoom(localStorage, DRAFT_KEY, JSON.stringify({ ...x, d: { ...x.d, portrait: null } }))) return 'без портрета';
@@ -87,11 +88,13 @@ export function openMake(root, party) {
         localStorage.setItem(BORN_KEY, s.id); // лист откроется впервые: «Герой готов» (live/born.js)
       } catch {}
       const to = '?h=' + s.id + (party ? '&party=' + party : '');
-      history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
-      const card = askCard(root, s, me(localStorage) ? 'Герой записан в ваш аккаунт: он появится на всех ваших устройствах.' : 'Герой записан на этом устройстве. ' + ENTER_WORDS);
+      history.replaceState(history.state, '', to); // страницу перезагрузят — откроется уже герой
+      const what = hero.build.lv.length > 1 ? `Герой ${hero.build.lv.length} уровня готов и записан` : 'Герой записан';
+      const card = askCard(root, s, what + (me(localStorage) ? ' в ваш аккаунт: он появится на всех ваших устройствах.' : ' на этом устройстве. ' + ENTER_WORDS));
       card.append(goldBtn('Открыть лист героя', () => {
         s.flush().catch(() => {});
-        location.replace(to);
+        // записи окон создания остались бы под листом, и «назад» с него открывал бы пустое создание
+        toBase().then(() => location.replace(to));
       }, 'ask-open'));
       return '';
     },
@@ -179,7 +182,7 @@ export async function openSheet(root, id, party) {
     const { hero, num } = s.journal;
     // приглашение спрашивает один раз: перезагрузка страницы его не повторит
     const invite = party || undefined;
-    if (party) history.replaceState(null, '', '?h=' + s.id);
+    if (party) history.replaceState(history.state, '', '?h=' + s.id);
     let born = false;
     try { born = localStorage.getItem(BORN_KEY) === s.id; if (born) localStorage.removeItem(BORN_KEY); } catch {}
     // в просмотре войти нельзя: приглашение ждёт, пока выберут «Играю на сессии»

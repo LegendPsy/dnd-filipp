@@ -42,10 +42,14 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
-import { mountPanelLive } from './live/panel.js';
+import { bleeds, mountPanelLive } from './live/panel.js';
+import { addedTo, rider } from './live/deed.js';
+import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
+import { learnKin } from './live/item-kin.js';
+import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
 const things = (id, mount) => (pane, ctx) => {
@@ -100,9 +104,11 @@ export function mountSheet(root, opts) {
             return base;
         return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
     };
+    const fists = () => (sheet.changes.get('unarmed.die', undefined, sheet.hpOk)).filter((x) => { var _a; return (_a = x.src) === null || _a === void 0 ? void 0 : _a.id; }).sort((a, b) => b.v - a.v).slice(0, 1).map((x) => `body:${x.src.id}`);
+    const shapes = () => (sheet.acts || []).filter((a) => { var _a, _b, _c; return ((_a = a.area) === null || _a === void 0 ? void 0 : _a.shape) && typeof ((_c = (_b = ctx.rules.acts.get(a.id)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.area) === 'string'; }).map((a) => `area:${a.id}:${a.area.shape}`);
     const rollOpts = {
         history: () => historySheet(ctx),
-        active: () => { var _a, _b; return (((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => String(a.id || a.of || '')); },
+        active: () => { var _a, _b, _c, _d; return [...(((_b = (_a = ctx.hero) === null || _a === void 0 ? void 0 : _a.state) === null || _b === void 0 ? void 0 : _b.act) || []).map((a) => String(a.id || a.of || '')), ...(((_d = (_c = ctx.hero) === null || _c === void 0 ? void 0 : _c.state) === null || _d === void 0 ? void 0 : _d.sum) || []).flatMap((s) => Object.values(s.pick || {}).map(String)), ...fists(), ...shapes()]; },
         back: () => backRoll(),
         done: () => {
             memo = null;
@@ -218,8 +224,9 @@ export function mountSheet(root, opts) {
     };
     const leaveAll = () => {
         drawer.hide();
-        panelLive.then(() => magic.close());
+        magicOff();
     };
+    const magicOff = () => panelLive.then(() => magic.close());
     const closeUsed = () => {
         const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
         const n = diceN, no = noN, was = new Set(drawer.pages);
@@ -251,7 +258,7 @@ export function mountSheet(root, opts) {
         useRun = null;
         noteUse();
         if (usedCard)
-            magic.close();
+            magicOff();
         usedCard = false;
     });
     const tabBtns = {};
@@ -452,8 +459,11 @@ export function mountSheet(root, opts) {
                 const sheetWas = sheet;
                 sheet = derive(j.hero, rules);
                 live.did(cmd, hasDice(r.events));
+                const rode = rider(cmd, hasDice(r.events), rules);
+                if (rode)
+                    live.did(rode);
                 glass.take(j.hero, cmd.t === 'undo');
-                panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+                panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
                 pipsLive(app, cmd);
                 if (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.surgeAsk) && surgeWay() !== 'self') {
                     const k = castKey(cmd);
@@ -462,7 +472,7 @@ export function mountSheet(root, opts) {
                 }
                 magic === null || magic === void 0 ? void 0 : magic.refresh();
                 const win = rollWin();
-                if (cmd.t !== 'undo' && win.again(r.events || [])) {
+                if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {
                     if (pending)
                         pending.after = j;
                     if (sess)
@@ -677,6 +687,7 @@ export function mountSheet(root, opts) {
         && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
     const over = turnOver(pane, free);
     warmPics();
+    learnKin(rules);
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     const glass = mountGlass(app);
     const panelLive = mountPanelLive(app, {
@@ -684,8 +695,11 @@ export function mountSheet(root, opts) {
         panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
         busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
         big: (a, b, cmd, host) => {
+            var _a, _b, _c, _d;
             const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-            return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
+            const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
+            const aside = !!wide() && !!cmd.spell && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) === cmd.spell;
+            return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && ((_c = a.sheet.look) === null || _c === void 0 ? void 0 : _c.key) !== ((_d = b.sheet.look) === null || _d === void 0 ? void 0 : _d.key) && !aside));
         },
     });
     let lookShown;
@@ -702,7 +716,7 @@ export function mountSheet(root, opts) {
         late = false;
         const look = ((_a = sheet.look) === null || _a === void 0 ? void 0 : _a.key) || '';
         const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-        const turn = lookShown !== undefined && lookShown !== look && !(fx === null || fx === void 0 ? void 0 : fx.look) ? over.take(look ? 1 : -1) : null;
+        const turn = lookShown !== undefined && lookShown !== look && !(fx === null || fx === void 0 ? void 0 : fx.look) && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
         if (!turn)
             over.settle();
         lookShown = look;
@@ -1102,6 +1116,7 @@ export function mountSheet(root, opts) {
         var _a;
         if (j !== spec.after)
             return { no: { n: 'Бросок уже ушёл' } };
+        const was = { hero: j.hero, sheet };
         let on = spec.on;
         if (change.add)
             on = [...on, change.add];
@@ -1150,6 +1165,11 @@ export function mountSheet(root, opts) {
         j = r.journal;
         steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
         sheet = derive(j.hero, rules);
+        const own = addedTo(change.add, spec);
+        if (own) {
+            live.did(own);
+            panelLive.take(was, { hero: j.hero, sheet }, own, false);
+        }
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (pending)
             pending.after = j;
@@ -1212,11 +1232,13 @@ export function mountSheet(root, opts) {
         return b;
     }
     draw();
+    if (opts.born)
+        live.play(born);
     party.ready();
     const was = opts.was && (left === null || left === void 0 ? void 0 : left.read(opts.was));
     if (was)
         askLeft(was);
-    return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
+    return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 function drawHead(head, hero, sheet, rules, onLevel) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;

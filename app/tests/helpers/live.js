@@ -42,6 +42,9 @@ export const play = (page, act) => page.evaluate((list) => {
   return /** @type {HTMLElement} */ (document.querySelector('.sheet')).dataset.live || '';
 }, act);
 
+/** Есть ли что отменять: дело, от которого на листе всё как было («Контрочарование»), шагом не бывает. @param {import('playwright').Page} page @returns {Promise<boolean>} */
+const canUndo = (page) => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.canUndo);
+
 /** Что видно на листе: слова, числа, спрятанное. @param {import('playwright').Page} page */
 export const face = (page) => page.evaluate(() => ({
   text: [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.sheet-pane, .tabbar, .w-right'))].map((x) => x.innerText.replace(/\u00ad/g, '').replace(/\s+/g, ' ')).join('|'),
@@ -59,7 +62,7 @@ export const fresh = async (page) => { await page.evaluate(() => /** @type {any}
 export async function playAll(browser, server, plays) {
   for (const [id, who, tab, set, doing] of plays) {
     const hero = past(who(), set, id), act = typeof doing === 'function' ? doing(hero) : doing, n = `${id} ${JSON.stringify(act)}`;
-    past(hero, act, n);
+    const bare = (/** @type {any} */ h) => JSON.stringify({ ...h, log: 0 }), step = bare(past(hero, act, n)) !== bare(hero);
     const { ctx, page, errors } = await openAt(browser, server, hero, tab);
     const was = await face(page);
     assert.equal(await play(page, act), id, `${n}: взялся не тот эффект`);
@@ -71,7 +74,10 @@ export async function playAll(browser, server, plays) {
     assert.deepEqual(end, await fresh(page), `${n}: доиграл — лист не тот`);
 
     // «Отменить» играет своё; нажатие посреди него убирает остаток сразу
-    if (['form.beast', 'form.off', 'form.else', 'form.elseOff'].includes(id)) {
+    assert.equal(await canUndo(page), step, `${n}: ${step ? 'изменило героя, а отменить нельзя' : 'ничего не изменило, а отмена это считает'}`);
+    if (!step) {
+      // отменять нечего
+    } else if (['form.beast', 'form.off', 'form.else', 'form.elseOff'].includes(id)) {
       // чужое тело: лист переворачивается обратно сам
       assert.equal(await play(page, [{ t: 'undo' }]), '', n);
       await page.locator('.sheet-pane[data-turn]').first().waitFor({ state: 'attached' });
@@ -108,7 +114,7 @@ const WIDE = [['land', 1180, 820], ['desk', 1440, 900]];
  */
 async function onWide(page, id, act, n) {
   for (const [mode, width, height] of WIDE) {
-    await play(page, [{ t: 'undo' }]);
+    if (await canUndo(page)) await play(page, [{ t: 'undo' }]);
     await page.setViewportSize({ width, height });
     await page.waitForSelector(`.sheet[data-wide="${mode}"]`);
     await still(page);

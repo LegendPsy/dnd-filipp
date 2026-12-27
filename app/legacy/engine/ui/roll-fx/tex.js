@@ -97,7 +97,7 @@ function sheet(key, w, h, fill) {
     return cv;
 }
 export const puffs = (m) => sheet(`p-${m}`, PUFF * FRAMES, PUFF * SEEDS, (o) => {
-    const b = puffBody(), r = HEAT[m];
+    const b = puffBody(), r = HEAT[m] || HEAT.dust;
     for (let i = 0; i < b.length; i++)
         dye(r, b[i], o, i * 4);
 });
@@ -111,7 +111,7 @@ export function puff(g, m, seed, q, x, y, r, rot) {
 }
 export const BEAM_W = 512, BEAM_H = 64;
 export const beam = (m) => sheet(`b-${m}`, BEAM_W, BEAM_H, (o) => {
-    const r = HEAT[m];
+    const r = HEAT[m] || HEAT.snd;
     for (let y = 0; y < BEAM_H; y++)
         for (let x = 0; x < BEAM_W; x++) {
             const u = x / 32, v = (y / BEAM_H - .5) * 2;

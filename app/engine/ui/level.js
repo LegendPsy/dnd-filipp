@@ -20,6 +20,9 @@
 // знака, лежит число вверх и переворачивается, как монета, снова плюсом. Числа, что выросли, на миг теплеют.
 // Любое нажатие пропускает всё это. Просят без движения — его нет.
 //
+// УРОВНИ ПОДРЯД. Герой начинает не с первого (create/raise.js): окно то же, но не закрывается, взял уровень — сразу
+// следующий; крестика нет, потому что листа под ним ещё нет, а «Назад» с первого шага ведёт к прошлому уровню.
+//
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
 import { leveler } from '../create/levelup.js';
@@ -40,7 +43,7 @@ import { descSheet, hasDesc, nameTag } from './desc.js';
 import { anchorNext } from './cards.js';
 import { medal, takeWords } from './level-sign.js';
 import { stepNode, stepSeg, stepIc, stepMark } from './steps.js';
-import { takeFx, openFx, shutFx, flyTo, nudge } from './level-fx.js';
+import { takeFx, takeNext, openFx, shutFx, flyTo, nudge } from './level-fx.js';
 import { gainCells, gainPower, gainTags, gainFeats, newCircle, effectChips, stepWords, optionRef } from './level-words.js';
 import { signed, spellFacts, roman } from './words.js';
 import { tagEl, numTile, stepNum } from './nums.js';
@@ -112,6 +115,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const dock = el('footer', 'lv-dock');
   win.append(head, name, body, dock);
   layer.append(win);
+  /** Герой ещё создаётся: уровни идут подряд. @type {import('./sheet.js').Raise | undefined} */
+  const raise = ctx.raise;
+  /** Соседняя страница широкого экрана: «Ваш герой». */
+  const beside = el('aside', 'lv-side');
+  if (raise) layer.append(beside);
   app.append(layer);
 
   let open = false;
@@ -222,6 +230,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     drawBody(dir);
     drawDock();
   }
+  /** «Ваш герой» рядом: с тем, что выбрано сейчас. */
+  function drawSide() {
+    if (!raise) return;
+    raise.side(beside, { sheet: L.after(hero(), dr) || ctx.sheet, lvl, ...(dr.hp === null ? { hp: ctx.sheet.hp.max } : {}),
+      sub: [clsName(), subName(), ctx.rules.races.get(hero().build.race)?.n].filter(Boolean).join(' · ') });
+  }
 
   let headKey = '';
   /** Дорожка: ромб прежнего уровня, узлы шагов, ромб нового. */
@@ -230,7 +244,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const k = `${lvl}|${dr.cls}|${path.map((s) => s.id).join()}`;
     if (k !== headKey) {
       headKey = k;
-      const x = closeBtn(() => close(), 'lv-x', 'Закрыть. Выборы сохранятся');
+      const x = raise ? '' : closeBtn(() => close(), 'lv-x', 'Закрыть. Выборы сохранятся');
       const way = el('nav', 'lv-way');
       way.setAttribute('aria-label', `Шаги ${lvl} уровня`);
       way.append(medal(lvl - 1, { cls: 'lv-from' }), stepSeg());
@@ -274,7 +288,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     /** @type {string | Node} */
     let p = '';
     const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !ctx.sheet.levels?.[dr.cls];
-    if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '');
+    if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
     else if (s.kind === 'class') p = 'Своего класса или нового';
     else if (s.kind === 'swap') p = s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
     else if (s.kind === 'sub') p = 'Выбор на всю игру: от него зависят умения';
@@ -287,6 +301,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       } else p = [clsName(), subName()].filter(Boolean).join(', ');
     }
     name.replaceChildren(stepHead(s.title, p));
+    // та же кнопка, что на каждом шаге создания
+    if (raise?.onMenu) name.append(softBtn('В меню', () => { if (!busy) { save(); raise.onMenu?.(); } }, 'mk-menu'));
   }
 
   /** @param {number} dir */
@@ -753,6 +769,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** @param {string} [words] вместо описания: почему не вышло и что сделать */
   function drawDock(words = '') {
     const s = now();
+    drawSide();
     dock.replaceChildren();
     dock.dataset.kind = s.kind;
     if (s.kind === 'new') hpDock();
@@ -779,6 +796,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const next = steps.slice(i + 1).find((x) => !x.done) || steps[i + 1];
     const back = steps[i - 1]?.id;
     if (back) row.append(softBtn('Назад', () => go(back), 'lv-back'));
+    else if (raise) row.append(softBtn('Назад', prev, 'lv-back'));
     const g = deedBtn('', () => {
       if (busy) return;
       if (!s.done) { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts')); return; }
@@ -1000,6 +1018,18 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (r.no) { drawDock(r.no.code === 'invalid' ? 'Ответы не сходятся с правилами. Нажмите «Выбрать всё заново».' : r.no.n); nudge(dock); return; }
     busy = true;
     open = false;
+    if (raise) {
+      const last = lvl >= raise.aim;
+      ctx.redraw();
+      takeNext({ layer, win, head, last, done: () => {
+        busy = false;
+        if (last) { raise.onDone(); return; }
+        begin();
+        open = true;
+        render(1);
+      } });
+      return;
+    }
     const plusNow = () => /** @type {HTMLElement | null} */ (app.querySelector('.lv-plus'));
     ctx.redraw();
     takeFx({
@@ -1019,20 +1049,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (hero().build.lv.length >= 20) { ctx.grow(); return; }
     card = !!src?.closest('.drawer-layer');
     ctx.drawer.hide();
-    lvl = need();
-    const own = Object.keys(ctx.sheet.levels || {});
-    const was = saved();
-    askCls = own.length > 1 || !!was?.cls;
-    const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
-    dr = L.start(hero(), was?.dr.cls || last || own[0], was?.dr);
-    steps = stepsNow();
-    at = was?.at && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
-    sure = '';
-    headKey = '';
-    const s = now();
-    look = answerOf(s)[0] || null;
-    byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
-    win.setAttribute('aria-label', `${lvl} уровень`);
+    begin();
     open = true;
     from = src;
     layer.hidden = false;
@@ -1041,8 +1058,41 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     openFx({ layer, win, from: src, still: still() });
     layer.classList.add('is-open');
   }
+  /** Черновик следующего уровня: начатый раньше или новый. */
+  function begin() {
+    lvl = need();
+    win.setAttribute('aria-label', `${lvl} уровень`);
+    const own = Object.keys(ctx.sheet.levels || {});
+    const was = saved();
+    askCls = own.length > 1 || !!was?.cls;
+    const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
+    dr = L.start(hero(), was?.dr.cls || last || own[0], was?.dr);
+    // хиты считают так же, как на прошлом уровне: «Среднее» выбирают один раз
+    const prior = hero().build.lv[hero().build.lv.length - 1];
+    if (raise && dr.hp === null && hero().build.lv.length > 1 && prior.hp === 'avg') dr = L.answer(hero(), dr, 'hp', 'avg');
+    steps = stepsNow();
+    at = was?.at && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
+    // уровень уже выбирали (вернулись к нему или поменяли ответ в создании): сразу его итог
+    if (raise && was && ready() && !at.startsWith('swap:')) at = home();
+    sure = '';
+    headKey = '';
+    const s = now();
+    look = answerOf(s)[0] || null;
+    byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
+  }
+  /** Уровни подряд, «Назад» с первого шага: прошлый уровень снова не взят и стоит на своём итоге; раньше второго — создание. */
+  function prev() {
+    if (!raise || busy) return;
+    if (lvl <= 2) { save(); raise.onBack(); return; }
+    open = false;
+    ctx.play({ t: 'level.down' });
+    ctx.redraw();
+    begin();
+    open = true;
+    render(-1);
+  }
   function close() {
-    if (!open || busy) return;
+    if (!open || busy || raise) return;
     save();
     open = false;
     ctx.drawer.hide();

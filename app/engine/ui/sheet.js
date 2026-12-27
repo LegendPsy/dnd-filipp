@@ -54,6 +54,13 @@ import { learnKin } from './live/item-kin.js';
 import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
+import { covered } from './covers.js';
+
+/**
+ * Герой ещё создаётся и начинает не с 1 уровня (ui/create/raise.js): уровни идут подряд до aim, листа на экране нет.
+ * @typedef {{aim: number, kv: Storage, onBack: () => void, onMenu?: () => void, onDone: () => void,
+ *   side: (box: HTMLElement, x: {sheet: any, hp?: number, lvl: number, sub: string}) => void}} Raise
+ */
 
 /**
  * @typedef {Object} SheetCtx
@@ -90,6 +97,7 @@ import { wide } from './wide-mode.js';
  * @property {boolean} canUndo
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
  * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
+ * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
@@ -152,10 +160,11 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./settings.js').SaveInfo,
  *           born?: boolean, learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
- *           party?: Parameters<typeof mountParty>[2], right?: string, was?: import('../core/journal.js').Journal }} opts  onHome — «Выйти в начальное меню» в шторке
+ *           party?: Parameters<typeof mountParty>[2], right?: string, was?: import('../core/journal.js').Journal, raise?: Raise }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
  *   archive — показать и архивные вкладки (стенд); party — связь с партией на сервере (правая шторка);
+ *   raise — герой ещё создаётся и берёт уровни подряд (create/raise.js): лист спрятан, на экране только окно уровня;
  *   was — запись героя с прошлого открытия, вместе с прошлыми шагами: спросить о незаконченном применении
  */
 export function mountSheet(root, opts) {
@@ -168,7 +177,7 @@ export function mountSheet(root, opts) {
   root.replaceChildren();
   root.classList.add('is-sheet');
   const app = document.createElement('div');
-  app.className = 'sheet ' + skinClass();
+  app.className = 'sheet ' + skinClass() + (opts.raise ? ' is-raise' : '');
 
   const head = document.createElement('header');
   head.className = 'sheet-head';
@@ -574,8 +583,8 @@ export function mountSheet(root, opts) {
           if (hasDice(r.events)) usedCard = true; else closeUsed();
         }
         j = r.journal;
-        if (cmd.t === 'undo') steps = steps.slice(0, -1);
-        else steps = [...steps, cmd].slice(-j.past.length);
+        if (cmd.t === 'undo') steps = steps.slice(0, Math.max(0, steps.length - (before.past.length - j.past.length)));
+        else if (r.step) steps = [...steps, cmd].slice(-j.past.length);
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
@@ -675,6 +684,7 @@ export function mountSheet(root, opts) {
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
     level: (from = null) => levelNow().open(from),
+    raise: opts.raise,
     levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
@@ -779,7 +789,7 @@ export function mountSheet(root, opts) {
   // окно нового уровня (level.js): строится при первой надобности; начатый уровень помнит устройство
   /** @type {ReturnType<typeof mountLevel> | null} */
   let level = null;
-  const levelNow = () => (level ||= mountLevel(app, ctx, { kv: growKv, id: opts.save?.id }));
+  const levelNow = () => (level ||= mountLevel(app, ctx, opts.raise ? { kv: opts.raise.kv, id: 'new' } : { kv: growKv, id: opts.save?.id }));
   // поверх карточки и окна уровня боковые шторки не открываются
   // на планшете и компьютере шторок нет: броски и умения лежат страницами
   mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!level?.isOpen; } } });
@@ -797,8 +807,7 @@ export function mountSheet(root, opts) {
 
   // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
   // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
-  const free = () => !roll2?.isOpen
-    && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
+  const free = () => !roll2?.isOpen && !covered(app);
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
@@ -1293,10 +1302,13 @@ export function mountSheet(root, opts) {
     const now = Date.now();
     let jj = spec.base;
     const pre = on.flatMap((/** @type {any} */ x) => x.pre || []);
+    /** Команды, что изменили героя: только они шаги журнала. @type {any[]} */
+    const did = [];
     for (const p of pre) {
       const rr = play(jj, p, rules, { now });
       if (rr.no) return rr;
       jj = rr.journal;
+      if (rr.step) did.push(p);
     }
     // добавки к урону, ответы «Да», метамагия складываются, а не перекрывают друг друга
     if (change.cmd) spec = { ...spec, cmd: { ...spec.cmd, ...change.cmd } };
@@ -1319,7 +1331,7 @@ export function mountSheet(root, opts) {
       if (pending) pending.made = put.made;
     }
     j = r.journal;
-    steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
+    steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
     sheet = derive(j.hero, rules);
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }

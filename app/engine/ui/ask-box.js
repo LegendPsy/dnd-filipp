@@ -109,6 +109,8 @@ export function notice(from, o) {
   host.append(layer);
   // вопрос встаёт у нажатой кнопки и раскрывается от неё (engine/ui/cards.js)
   placeAsk(layer, card);
+  const turned = () => { if (layer.isConnected) placeAsk(layer, card); else removeEventListener('resize', turned); };
+  addEventListener('resize', turned);
   requestAnimationFrame(() => layer.classList.add('is-on'));
   return card;
 }

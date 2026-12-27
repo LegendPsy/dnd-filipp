@@ -33,11 +33,20 @@ export function leadD20(e, spec, active) {
     }
     return {};
 }
-export function leadDmg(rolls, spec) {
-    var _a, _b;
+export const leadGift = (spec, has) => { var _a; return ((_a = chosen(spec)[0]) === null || _a === void 0 ? void 0 : _a.find(has)) || ''; };
+export function leadDmg(rolls, spec, once = () => false) {
+    var _a, _b, _c;
     const dmg = rolls.filter((e) => e.kind === 'dmg'), own = (_a = dmg[0]) === null || _a === void 0 ? void 0 : _a.of, more = [...new Set(dmg.map((e) => e.of).filter((of) => of !== own))];
     if (more.length < 2)
         return () => true;
-    const first = (_b = chosen(spec).map((names) => more.find((of) => names.includes(of))).find(Boolean)) !== null && _b !== void 0 ? _b : more[0];
+    const first = (_c = (_b = chosen(spec).map((names) => more.find((of) => names.includes(of))).find(Boolean)) !== null && _b !== void 0 ? _b : more.find(once)) !== null && _c !== void 0 ? _c : more[0];
     return (e) => e.kind !== 'dmg' || e.of === own || e.of === first;
 }
+export const leadMeta = (spec, has) => {
+    var _a, _b, _c;
+    const cast = [...(((_a = spec === null || spec === void 0 ? void 0 : spec.cmd) === null || _a === void 0 ? void 0 : _a.meta) || []), ...(((_c = (_b = spec === null || spec === void 0 ? void 0 : spec.cmd) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.with) || [])].find(has);
+    if (cast)
+        return cast;
+    const first = chosen(spec)[0] || [];
+    return /^(meta|with)$/.test(first[0]) && has(first[1]) ? first[1] : '';
+};

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/ways.js
+import { pourNow } from './glass.js';
 import { part, mix, inn, out, both, rnd, clamp, press, shove } from './kit.js';
 import { ghosts, tug } from './holds/world.js';
 const TAU = Math.PI * 2;
@@ -13,7 +14,7 @@ export function carry(w, hit, { pose, under, step, land, shade = 1 }) {
     const { S, lo, hi, me } = w, grow = Math.min(.42, 46 / me.h);
     let down = false, show = () => { };
     let n;
-    return { ms: hit + 160, begin() { n = ghosts(w, me)[0]; show = S.hide(me.el); }, step(t) {
+    return { ms: hit + 160, begin() { pourNow(me.el); n = ghosts(w, me)[0]; show = S.hide(me.el); }, step(t) {
             const p = ({ x: 0, y: 0, up: 0, r: 0, sx: 1, sy: 1, ...pose(t) }), z = 1 + grow * p.up;
             if (t < hit && n) {
                 n.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) rotate(${p.r.toFixed(2)}deg) scale(${(z * p.sx).toFixed(3)}, ${(z * p.sy).toFixed(3)})`;
@@ -702,7 +703,7 @@ export const leafGale = (w) => {
             }
         } };
 };
-function shades(w, x, y, len, a, far) {
+export function shades(w, x, y, len, a, far) {
     const g = w.lo;
     g.fillStyle = `rgba(10, 7, 14, ${a})`;
     for (const p of w.list) {

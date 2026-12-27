@@ -135,13 +135,17 @@ export const vesselIn = {
         const drop = () => { off(); pane.style.visibility = ''; };
         return { drop, go: () => {
                 const S = stage(app, { end: drop }), g = S.g, p = place(app, s);
-                off();
-                pane.style.visibility = 'hidden';
                 const pt = pot(S, look, false), c = { x: S.w / 2, y: S.h * .56 }, W = 170, mp = MOUTH[look] || MOUTH.lamp;
                 const m = { x: c.x + (mp[0] - 50) * W / 100, y: c.y + (mp[1] - 47) * W / 100 };
                 const COME = 200, PULL = 780, CLOSE = 960, DIVE = 1300;
-                let full = false;
+                let full = false, on = false;
+                pt.put(c.x, c.y, 0, 0, 0);
                 S.run((t) => {
+                    if (!on) {
+                        on = true;
+                        off();
+                        pane.style.visibility = 'hidden';
+                    }
                     if (t < PULL)
                         stream(g, s.canvas, p, m, part(t, COME, PULL), t);
                     const gulp = part(t, COME, PULL), wob = t > PULL ? Math.exp(-(t - PULL) / 90) * Math.sin((t - PULL) / 24) : 0;
@@ -181,16 +185,20 @@ export const vesselOut = {
         const drop = () => { off(); pane.style.visibility = ''; };
         return { drop, go: () => {
                 const S = stage(app, { end: drop }), g = S.g, p = place(app, s);
-                off();
-                pane.style.visibility = 'hidden';
                 const pt = pot(S, look, true), c = { x: S.w / 2, y: S.h * .56 }, W = 170, mp = MOUTH[look] || MOUTH.lamp;
                 const m = { x: c.x + (mp[0] - 50) * W / 100, y: c.y + (mp[1] - 47) * W / 100 };
                 const BACK = 280, RUB = 520, POUR = 1080;
                 const inner = document.createElement('canvas');
                 inner.width = s.canvas.width;
                 inner.height = s.canvas.height;
-                let popped = false;
+                let popped = false, on = false;
+                pt.put(c.x, c.y, 0, 0, 0);
                 S.run((t) => {
+                    if (!on) {
+                        on = true;
+                        off();
+                        pane.style.visibility = 'hidden';
+                    }
                     const b = both(part(t, 0, BACK));
                     if (b < 1) {
                         const k = mix(1, .16, b);

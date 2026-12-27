@@ -5,7 +5,7 @@
 //
 // ЭФФЕКТ НА КАРТОЧКЕ. На экране лежат прежние карточки (shown), сервер принёс новые. Разница превращается в событие: ранили,
 // вылечили, отравили. События играют по одному; каждое само меняет карточку на новую (turn), поэтому последний кадр равен листу.
-// Поверх «Партии» что-то открыто — событие ждёт. «Партия» не на экране — ничего не копится: открыли, и там уже новое.
+// Карточку что-то закрыло — ждёт её событие, и только её: остальные карточки сразу новые. «Партия» не на экране — ничего не копится: открыли, и там уже новое.
 // Новое событие: имя в kindOf, сцена в live/mates.js (SCENES). Без сцены карточка просто становится новой.
 
 import { el, say } from './tabs/parts.js';
@@ -20,6 +20,7 @@ import { sureAsk } from './ask-box.js';
 import { actsOf } from './drawer.js';
 import { dressFacts } from './cards.js';
 import { can } from './live/kit.js';
+import { hidden } from './covers.js';
 import { SCENES, mateRow } from './live/mates.js';
 import { CONDITIONS } from '../format/dict.js';
 import { seeOf, isHidden } from '../core/see.js';
@@ -44,12 +45,17 @@ export function since(at) {
 /** Лежит без сознания. @param {any} c карточка */
 const isDown = (c) => !!c.hp && c.hp[1] > 0 && c.hp[0] <= 0;
 
+/** Хиты того тела, в котором он сейчас: в облике ранят облик, а не его самого. @param {any} c @returns {number[] | undefined} */
+const bodyHp = (c) => c.fhp || c.hp;
+
 /** Что случилось с соратником между двумя карточками: имя сцены или ''. @param {any} a @param {any} b */
 function kindOf(a, b) {
   // облик или новый уровень меняют хиты без всякой раны; «Бой» открыли или закрыли — это вообще не событие
-  const same = a.hp && b.hp && a.form === b.form && a.hp[1] === b.hp[1];
-  if (same && b.hp[0] < a.hp[0]) return 'hurt';
-  if (same && b.hp[0] > a.hp[0]) return 'heal';
+  const x = bodyHp(a), y = bodyHp(b);
+  if (x && y && a.form === b.form && !a.fhp === !b.fhp && x[1] === y[1]) {
+    if (y[0] < x[0]) return 'hurt';
+    if (y[0] > x[0]) return 'heal';
+  }
   if (a.hp && b.hp && (b.cond || []).includes(CONDITIONS.poisoned) && !(a.cond || []).includes(CONDITIONS.poisoned)) return 'sick';
   return '';
 }
@@ -77,12 +83,14 @@ export function mountMates(o) {
 
   // ── карточка ──
 
-  /** Хиты: полоса и числа. @param {number[]} hp */
-  function hpLine([cur, max, temp]) {
+  /** Хиты: полоса и числа; в облике это хиты облика, а свои строкой под ними. @param {any} c */
+  function hpLine(c) {
+    const [cur, max, temp] = /** @type {number[]} */ (bodyHp(c));
     const box = el('div', 'party-hp'), fill = el('i', 'party-hp-f'), v = el('div', 'party-hp-v');
     fill.style.width = `${max ? Math.max(0, Math.min(1, cur / max)) * 100 : 0}%`;
     box.append(fill);
     v.append(el('b', '', String(cur)), el('small', '', ` из ${max}${temp ? `, временные ${temp}` : ''}`));
+    if (c.fhp) return [box, v, el('div', 'party-hp-v party-hp-own', `свои ${c.hp[0]} из ${c.hp[1]}`)];
     return [box, v];
   }
   /** Что с ним и что на нём; метка нажимается, если у неё есть правило. @param {any} c @param {boolean} [tap] */
@@ -118,7 +126,7 @@ export function mountMates(o) {
     }
     const t = el('div', 'party-m-t');
     t.append(el('div', 'party-m-n', c.n || 'Герой'), el('div', 'party-m-s', who(c)));
-    if (c.hp) t.append(...hpLine(c.hp));
+    if (c.hp) t.append(...hpLine(c));
     const tags = tagsOf(c, !!x.tap);
     if (tags) t.append(tags);
     if (x.off) t.append(el('div', 'party-m-at', x.off));
@@ -140,9 +148,11 @@ export function mountMates(o) {
   function draw(body) {
     const sec = el('section', 'party-sec party-team'), list = others(), keep = new Map(shown);
     shown.clear();
-    // событие ещё не сыграно — на карточке пока прежнее
-    const wait = playing || next(keep);
-    for (const m of list) shown.set(keyOf(m), (wait && keep.get(keyOf(m))) || m.card || {});
+    for (const m of list) {
+      const a = keep.get(keyOf(m)), b = m.card || {};
+      // его событие ещё не сыграно — на его карточке пока прежнее; чужое событие ему не помеха
+      shown.set(keyOf(m), a && waits(a, b) ? a : b);
+    }
     if (list.length || o.readonly) sec.append(partHead('Соратники'));
     for (const m of list) sec.append(mateEl(m));
     if (!list.length && o.readonly) sec.append(el('p', 'party-empty', 'Пока здесь только вы.'));
@@ -155,16 +165,17 @@ export function mountMates(o) {
 
   // ── очередь событий ──
 
-  /** Первое, что ещё не показано. @param {Map<string, any>} [was] @returns {(import('./live/mates.js').MateEvent & {turn: () => void}) | null} */
-  function next(was = shown) {
-    if (!can()) return null;
-    for (const m of others()) {
-      const key = keyOf(m), a = was.get(key), b = m.card || {}, kind = a ? kindOf(a, b) : '';
-      if (!SCENES[kind]) continue;
-      return { kind, seat: key, a: a.hp, b: b.hp, n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
-        turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down }) };
-    }
-    return null;
+  /** Случилось то, что ещё сыграют. @param {any} a на карточке сейчас @param {any} b пришло */
+  const waits = (a, b) => can() && !!SCENES[kindOf(a, b)];
+
+  /** Первое, что ещё не показано: сначала на карточках, которые ничто не закрывает. @returns {(import('./live/mates.js').MateEvent & {turn: () => void}) | null} */
+  function next() {
+    const all = others().filter((m) => { const a = shown.get(keyOf(m)); return a && waits(a, m.card || {}); });
+    const m = all.find((x) => open(keyOf(x))) || all[0];
+    if (!m) return null;
+    const key = keyOf(m), a = shown.get(key), b = m.card || {}, kind = kindOf(a, b);
+    return { kind, seat: key, a: bodyHp(a), b: bodyHp(b), n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
+      turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down, ...(b.fhp ? { fhp: b.fhp } : {}) }) };
   }
   /** На карточке новое. @param {string} key @param {any} part */
   function put(key, part) {
@@ -172,9 +183,8 @@ export function mountMates(o) {
     shown.set(key, { ...shown.get(key), ...part });
     if (m) mateRow(app, key)?.replaceWith(mateEl(m));
   }
-  /** «Партия» открыта, и её ничто не закрывает. */
-  const clear = () => !!app.querySelector('.party-tab')?.getClientRects().length
-    && !app.querySelector(':is(.drawer-layer, .side-layer, .mg-layer, .r2-layer, .party-layer):not([hidden]), .app-notice:not(.is-off), .live-fx');
+  /** Карточка на экране, и её ничто не закрывает. @param {string} key */
+  const open = (key) => { const r = mateRow(app, key); return !!r?.getClientRects().length && !hidden(app, r); };
   /** Карточка видна, а не прокручена за край. @param {string} key */
   const inView = (key) => {
     const r = mateRow(app, key)?.getBoundingClientRect(), box = app.getBoundingClientRect();
@@ -189,7 +199,7 @@ export function mountMates(o) {
     if (playing) return 'play';
     const e = next();
     if (!e) { row = 0; return 'none'; }
-    if (!clear()) return 'wait';
+    if (!open(e.seat) || app.querySelector('.live-fx')) return 'wait';
     if (row >= IN_ROW || !inView(e.seat)) { row = 0; shown.clear(); return 'none'; }
     row++;
     playing = true;
@@ -223,7 +233,7 @@ export function mountMates(o) {
         body: (/** @type {HTMLElement} */ box) => {
           if (m.off) say(box, `Нет связи с ${since(m.off)}. Показано, что было тогда.`);
           const top = el('div', 'party-m-t party-top');
-          if (c.hp) top.append(...hpLine(c.hp));
+          if (c.hp) top.append(...hpLine(c));
           const tags = tagsOf(c);
           if (tags) top.append(tags);
           if (top.childElementCount) box.append(top);

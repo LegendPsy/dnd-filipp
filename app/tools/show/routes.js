@@ -87,6 +87,7 @@ export async function gather(o = {}) {
   const newPage = async (hero, dice) => {
     const ctx = await (dice ? dicey : calm).newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     ctx.setDefaultTimeout(9000);
+    ctx.setDefaultNavigationTimeout(30000); // открыть страницу — не нажать: слабая машина GitHub грузит сотни модулей дольше 9 с
     await ctx.addInitScript(`globalThis.__measure = ${measure}`);
     await ctx.route(/supabase\.co/, (r) => r.abort());
     if (dice) await ctx.addInitScript(sameDice); else await ctx.addInitScript(still);
@@ -224,7 +225,7 @@ export async function gather(o = {}) {
       for (let k = 0; k < 60; k++) {
         const kind = await p.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.mk-body'))?.dataset.kind || '');
         if (!kind) break;
-        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, seen.size === 1 ? 'create' : ''); }
+        if (!seen.has(kind)) { await snap(p, 'Создание героя', ord, kind === 'class' ? 'create' : ''); }
         if (kind === 'class') await p.locator('.mk-opt[data-id="wizard"]').click(); else if (kind === 'text') await p.locator('.mk-input').fill('Мирра');
         for (let j = 0; j < 8 && await p.locator('.mk-next').isDisabled(); j++) await p.locator('.mk-opt:not(.is-off):not(.is-on), .mk-scores button:not([disabled])').first().click();
         if (!seen.has(kind)) { await snap(p, 'Создание героя', ord); seen.add(kind); }
