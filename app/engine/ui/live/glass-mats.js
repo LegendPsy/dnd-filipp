@@ -105,5 +105,9 @@ export const MATS = {
   },
 };
 
+/** Что выбрано у умения с вариантами (стихия тесака): материал варианта записан как «умение.вариант». @type {Map<string, string>} */
+const picked = new Map();
+/** @param {string} id @param {string} way */
+export const pickMat = (id, way) => { picked.set(id, way); };
 /** Материал умения. @param {string} id @returns {Mat} */
-export const matOf = (id) => MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || MIST;
+export const matOf = (id) => MATS[`${id}.${picked.get(id)}`] || MATS[id] || MATS[id.replace(/-20\d\d$/, '')] || MIST;
