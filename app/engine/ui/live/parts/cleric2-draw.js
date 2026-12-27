@@ -33,20 +33,18 @@ export const arcAt = (a, b, h, q) => [mix(a[0], b[0], q), mix(a[1], b[1], q) - M
 
 // ── УПОКОЕНИЕ ──
 
-/** Тот, кого не видно, пока на него не налип прах: череп, ключица, рёбра и рука. Рисуется один раз, потом с него берут крупинки. @param {number} s @param {boolean} flip */
-export function shade(s, flip) {
-  const c = document.createElement('canvas'), W = Math.ceil(s * 1.7), H = Math.ceil(s * 2); c.width = W; c.height = H; const g = /** @type {G} */ (c.getContext('2d', { willReadFrequently: true }));
-  g.translate(W / 2, s * .52); g.scale(flip ? -s / 100 : s / 100, s / 100); g.lineCap = g.lineJoin = 'round';
-  const bone = (/** @type {P[]} */ pts, /** @type {number} */ w) => { for (const [k, col] of /** @type {[number, string][]} */ ([[1, '#8d9390'], [.5, '#e2e6df']])) { poly(g, pts); g.strokeStyle = col; g.lineWidth = w * k; g.stroke(); } };
-  bone([[0, 34], [2, 66], [0, 100], [-3, 138]], 9);
-  for (let i = 0; i < 4; i++) { const y = 62 + i * 17, w = 34 - i * 4; for (const m of [-1, 1]) { g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(m * w * 1.15, y - 6, m * w, y + 15); g.strokeStyle = '#9aa09b'; g.lineWidth = 7; g.stroke(); g.strokeStyle = '#dfe3dc'; g.lineWidth = 3; g.stroke(); } }
-  bone([[-46, 54], [-12, 47], [12, 47], [46, 54]], 9); bone([[-46, 54], [-58, 92], [-40, 128]], 9); bone([[46, 54], [66, 78], [58, 40]], 9);
-  for (let i = 0; i < 4; i++) bone([[58, 40], [50 + i * 7, 22 - (i % 3) * 3], [47 + i * 9, 6 - (i % 3) * 4]], 4.6);
-  g.beginPath(); g.moveTo(-28, -4); g.bezierCurveTo(-34, -46, 34, -46, 28, -4); g.quadraticCurveTo(26, 10, 16, 12); g.lineTo(14, 27); g.quadraticCurveTo(0, 33, -14, 27); g.lineTo(-16, 12); g.quadraticCurveTo(-26, 10, -28, -4); g.closePath(); const l = g.createLinearGradient(-20, -36, 18, 30); l.addColorStop(0, '#f4f6ef'); l.addColorStop(1, '#8f9691'); g.fillStyle = l; g.fill();
-  g.globalCompositeOperation = 'destination-out'; for (const m of [-1, 1]) { g.beginPath(); g.ellipse(m * 12, -5, 7.6, 8.6, m * .2, 0, TAU); g.fill(); } poly(g, [[0, 3], [-4, 11], [4, 11]], true); g.fill(); g.lineWidth = 1.8; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 5, 16); g.lineTo(i * 5, 27); g.stroke(); }
-  const D = g.getImageData(0, 0, W, H).data; /** @type {{x: number, y: number, v: number, s: number}[]} */ const list = [], step = Math.max(2, s / 34);
-  for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) { const i = (Math.floor(y) * W + Math.floor(x)) * 4; if (D[i + 3] > 110) list.push({ x: x - W / 2, y: y - s * .52, v: D[i] / 255, s: same(x * 3.1 + y * 7.7) }); }
-  return { list, step, eyes: /** @type {P[]} */ ([[-.12 * s, -.05 * s], [.12 * s, -.05 * s]]) };
+/** Лежачий слой серого праха, вытянут вдоль x: гуще в середине, к краю редеет. Нуль рисунка — середина холста, z — точек холста на точку листа. @param {number} rx @param {number} ry */
+export function ash(rx, ry) {
+  const z = 2, c = document.createElement('canvas'); c.width = Math.ceil(rx * 2 * z); c.height = Math.ceil(ry * 2 * z); const g = /** @type {G} */ (c.getContext('2d')); g.setTransform(z, 0, 0, z, c.width / 2, c.height / 2);
+  // намело неровно: край ходит языками, к нему прах редеет до отдельных крупинок
+  const edge = (/** @type {number} */ a) => .74 + .1 * Math.sin(a * 3 + 1) + .08 * Math.sin(a * 5 + 2.6) + .05 * Math.sin(a * 9);
+  for (const [k, al] of [[1, .2], [.9, .28], [.78, .36], [.64, .42]]) { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = edge(a) * k; g.lineTo(Math.cos(a) * r * rx, Math.sin(a) * r * ry); } g.closePath(); g.fillStyle = `rgba(98, 105, 101, ${al})`; g.fill(); }
+  for (let i = 0, n = Math.round(rx * ry * .3); i < n; i++) { const a = same(i * 3.1) * TAU, u = same(i * 7.7 + 1) ** .6 * 1.28, r = u * edge(a), v = same(i * 1.9 + 5), s = .7 + 1.3 * same(i * 5.3 + 2); if (r > .97 || (u > .7 && same(i + 40) < (u - .7) * 1.9)) continue; g.fillStyle = v < .4 ? '#4b524f' : v < .74 ? '#7f8681' : v < .96 ? '#a3a9a2' : '#cfd3ca'; g.fillRect(Math.cos(a) * r * rx, Math.sin(a) * r * ry, s, s); }
+  return { c, g, rx, ry };
+}
+/** Ступня вдавилась в прах: вокруг валик, внутри чисто. Зовут, пока нога давит, каждый раз чуть глубже. @param {ReturnType<typeof ash>} a @param {number} x @param {number} y @param {number} s @param {number} m @param {number} q */
+export function tread(a, x, y, s, m, q) {
+  const g = a.g; g.save(); g.translate(x, y); if (q < .5) { g.save(); g.scale(1.16, 1.24); sole(g, s, m, '205, 210, 201', .5); g.restore(); } g.globalCompositeOperation = 'destination-out'; sole(g, s, m, '0, 0, 0', .62); g.restore();
 }
 /** Могильная плита на листе, вид чуть сверху: низ в нуле, up — насколько встала (0 — ребром, 1 — лежит всей гранью). @param {G} g @param {number} W @param {number} H @param {number} seed @param {number} [lit] */
 export function stone(g, W, H, seed, lit = 0) {
@@ -124,16 +122,18 @@ export function sole(g, s, m, rgb, al) {
 export const DIPPER = [[-2.7, -.62], [-1.75, -.72], [-.9, -.28], [0, 0], [.18, 1], [1.62, 1.02], [1.72, -.08]];
 /** Звезда о четырёх лучах. @param {G} g @param {number} x @param {number} y @param {number} r @param {string} [c] */
 export function star(g, x, y, r, c = '#ffffff') { if (r <= .2) return; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, R = i % 2 ? r * .26 : r; g.lineTo(x + Math.cos(a) * R, y + Math.sin(a) * R); } g.closePath(); g.fillStyle = c; g.fill(); }
-/** Журавлик из ночной бумаги, летит вправо: flap — взмах от -1 до 1, nod — клюёт носом, fold — сколько ещё не сложен (1 — просто квадрат). @param {G} g @param {number} s @param {number} flap @param {number} nod @param {number} [fold] */
-export function crane(g, s, flap, nod, fold = 0) {
-  const f = 1 - fold, m = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ X, /** @type {number} */ Y) => /** @type {P} */ ([mix(X, x, f) * s, mix(Y, y, f) * s]), face = (/** @type {P[]} */ pts, /** @type {string} */ c) => { poly(g, pts, true); ink(g, c, 1.5, NIGHT[3]); };
-  const hx = 1.02 + nod * .12, hy = -.72 + nod * .74, up = -1.15 * flap;
-  face([m(-.05, .1, 0, 0), m(-.55, up * .92 - .05, -.7, -.7), m(.3, -.05, .7, -.7)], NIGHT[2]); // дальнее крыло
-  face([m(-.2, .16, 0, 0), m(-1.25, -.5, -.7, .7), m(-.5, .28, -.7, -.7)], NIGHT[1]); // хвост
-  face([m(.2, .2, 0, 0), m(hx - .14, hy + .02, .7, .7), m(.42, .02, .7, -.7)], NIGHT[1]); face([m(hx - .16, hy, .7, .7), m(hx + .34, hy + .26, .7, .62), m(hx + .02, hy + .16, .62, .7)], NIGHT[0]); // шея и голова
-  face([m(-.55, .1, -.7, .7), m(0, .5, 0, 0), m(.55, .08, .7, .7), m(0, -.12, 0, 0)], NIGHT[2]); face([m(0, .5, 0, 0), m(.55, .08, .7, .7), m(0, -.12, 0, 0)], NIGHT[1]);
-  face([m(-.16, .02, 0, 0), m(.12, up, .7, -.7), m(.42, .06, .7, .7)], NIGHT[0]); poly(g, [m(-.16, .02, 0, 0), m(.12, up, .7, -.7), m(.1, .05, .35, 0)], true); g.fillStyle = NIGHT[1]; g.fill(); // ближнее крыло
-  if (f > .8) for (const [x, y, r] of [[.02, .22, .07], [-.24, .14, .045], [.24, .12, .04]]) star(g, x * s, y * s, r * s, '#e9efff');
+/** Сторожевой колокольчик: висит в нуле, r — радиус юбки, a — отклонение, b — где язычок. @param {G} g @param {number} r @param {number} a @param {number} b */
+export function bell(g, r, a, b) {
+  g.save(); g.rotate(a); g.beginPath(); g.arc(0, r * .3, r * .26, 0, TAU); g.strokeStyle = DARK; g.lineWidth = r * .3; g.stroke(); g.strokeStyle = BRASS[1]; g.lineWidth = r * .14; g.stroke();
+  g.save(); g.translate(0, r * .8); g.rotate(b); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, r * 1.5); g.strokeStyle = DARK; g.lineWidth = r * .2; g.stroke(); g.beginPath(); g.arc(0, r * 1.62, r * .25, 0, TAU); ink(g, BRASS[2], 1.4, DARK); g.restore();
+  const l = g.createLinearGradient(-r, 0, r, 0); l.addColorStop(0, BRASS[2]); l.addColorStop(.32, BRASS[0]); l.addColorStop(.55, BRASS[1]); l.addColorStop(1, BRASS[2]);
+  g.beginPath(); g.moveTo(-r, r * 2); g.bezierCurveTo(-r * .62, r * 1.7, -r * .74, r * .55, 0, r * .52); g.bezierCurveTo(r * .74, r * .55, r * .62, r * 1.7, r, r * 2); g.quadraticCurveTo(0, r * 2.3, -r, r * 2); g.closePath(); ink(g, l, 1.7, DARK);
+  g.beginPath(); g.moveTo(-r * .78, r * 1.72); g.quadraticCurveTo(0, r * 1.98, r * .78, r * 1.72); g.strokeStyle = BRASS[3]; g.lineWidth = 1.2; g.stroke(); star(g, 0, r * 1.22, r * .3, NIGHT[2]); g.restore();
+}
+/** Кручёный ночной шнур по точкам. @param {G} g @param {P[]} pts @param {number} w */
+export function cord(g, pts, w) {
+  g.lineCap = g.lineJoin = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[w + 2.6, NIGHT[3]], [w, NIGHT[1]]])) { poly(g, pts); g.strokeStyle = c; g.lineWidth = lw; g.stroke(); }
+  g.save(); g.lineCap = 'butt'; g.setLineDash([w * .9, w * 1.1]); poly(g, pts); g.strokeStyle = NIGHT[0]; g.lineWidth = w * .6; g.stroke(); g.restore();
 }
 /** Холмы, видные ночью как днём: всё в серебре. Рисуется в круге радиуса r. @param {G} g @param {number} r @param {number} seed */
 export function nightView(g, r, seed) {
@@ -176,14 +176,15 @@ export function shell(g, W, H, lit, al, wob = 0) {
 export function cracks(g, x, y, L, q, c, n = 7) {
   if (q <= 0) return; g.lineCap = g.lineJoin = 'round'; for (let i = 0; i < n; i++) { const a0 = i / n * TAU + same(i) * .6, l = L * (.55 + .5 * same(i + 9)), pts = /** @type {P[]} */ ([[x, y]]); let a = a0, d = 0; for (let j = 0; j < 4 && d < l * q; j++) { const s = Math.min(l / 4, l * q - d), p = pts[pts.length - 1]; a = a0 + (same(i * 7 + j) - .5) * 1.1; pts.push([p[0] + Math.cos(a) * s, p[1] + Math.sin(a) * s]); d += s; } poly(g, pts); g.strokeStyle = 'rgba(20, 34, 70, .5)'; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = c; g.lineWidth = 1.2; g.stroke(); }
 }
-/** Картина памяти: вечер, дом, двое у огня; other — вместо волшебника у огня сидит кот. @param {number} W @param {number} H @param {boolean} other */
+/** Картина памяти, W×H: вечер, дом и огонь. Справа голое сухое дерево, а в другой памяти оно в цвету. @param {number} W @param {number} H @param {boolean} other */
 export function memory(W, H, other) {
   const c = document.createElement('canvas'), z = 2; c.width = W * z; c.height = H * z; const g = /** @type {G} */ (c.getContext('2d')); g.scale(z * W / 96, z * H / 66);
-  const l = g.createLinearGradient(0, 0, 0, 44); l.addColorStop(0, '#41386e'); l.addColorStop(.6, '#c8688a'); l.addColorStop(1, '#f7b56f'); g.fillStyle = l; g.fillRect(0, 0, 96, 66); g.beginPath(); g.arc(76, 15, 6.5, 0, TAU); g.fillStyle = '#fff1c8'; g.fill(); g.beginPath(); g.moveTo(0, 40); g.quadraticCurveTo(24, 28, 50, 38); g.quadraticCurveTo(74, 30, 96, 40); g.lineTo(96, 66); g.lineTo(0, 66); g.fillStyle = '#4d6b52'; g.fill(); g.fillStyle = '#334a3f'; g.fillRect(0, 50, 96, 16);
+  const l = g.createLinearGradient(0, 0, 0, 44); l.addColorStop(0, '#41386e'); l.addColorStop(.6, '#c8688a'); l.addColorStop(1, '#f7b56f'); g.fillStyle = l; g.fillRect(0, 0, 96, 66); g.beginPath(); g.arc(54, 12, 6, 0, TAU); g.fillStyle = '#fff1c8'; g.fill(); g.beginPath(); g.moveTo(0, 40); g.quadraticCurveTo(24, 28, 50, 38); g.quadraticCurveTo(74, 30, 96, 40); g.lineTo(96, 66); g.lineTo(0, 66); g.fillStyle = '#4d6b52'; g.fill(); g.fillStyle = '#334a3f'; g.fillRect(0, 50, 96, 16);
   poly(g, [[6, 50], [6, 32], [18, 22], [30, 32], [30, 50]], true); ink(g, '#b97c55', 1, '#2a1c28'); poly(g, [[3, 33], [18, 19], [33, 33]], true); ink(g, '#7d3a40', 1, '#2a1c28'); g.fillStyle = '#ffd98a'; g.fillRect(14, 36, 8, 8);
-  // огонь и друг слева от него
-  poly(g, [[46, 58], [49, 46], [52, 51], [54, 43], [58, 58]], true); ink(g, '#ffb545', .8, '#7a2c14'); g.beginPath(); g.moveTo(34, 60); g.quadraticCurveTo(33, 45, 39, 44); g.quadraticCurveTo(45, 45, 44, 60); g.closePath(); ink(g, '#3f78a8', 1, '#1c1a30'); g.beginPath(); g.arc(39, 41, 4, 0, TAU); ink(g, '#f0c49c', 1, '#1c1a30');
-  if (other) { g.beginPath(); g.ellipse(70, 55, 7, 5.6, 0, 0, TAU); ink(g, '#e08a3c', 1, '#1c1a30'); g.beginPath(); g.arc(65, 49, 4.3, 0, TAU); ink(g, '#e08a3c', 1, '#1c1a30'); poly(g, [[61.4, 47], [61.6, 42.6], [64.4, 45]], true); ink(g, '#e08a3c', .8, '#1c1a30'); poly(g, [[66, 45], [68.8, 42.8], [68.8, 47]], true); ink(g, '#e08a3c', .8, '#1c1a30'); g.beginPath(); g.moveTo(76, 57); g.quadraticCurveTo(84, 54, 80, 46); g.strokeStyle = '#1c1a30'; g.lineWidth = 4; g.lineCap = 'round'; g.stroke(); g.strokeStyle = '#e08a3c'; g.lineWidth = 2.4; g.stroke(); g.fillStyle = '#1c1a30'; g.fillRect(63, 48, 1.2, 1.6); g.fillRect(66.4, 48, 1.2, 1.6); } else { g.beginPath(); g.moveTo(62, 61); g.quadraticCurveTo(61, 45, 69, 43); g.quadraticCurveTo(78, 45, 77, 61); g.closePath(); ink(g, '#6a3fa8', 1, '#1c1a30'); g.beginPath(); g.arc(69, 41, 4, 0, TAU); ink(g, '#f0c49c', 1, '#1c1a30'); poly(g, [[62.6, 40], [70.5, 26], [75.4, 40]], true); ink(g, '#6a3fa8', 1, '#1c1a30'); poly(g, [[66, 43], [69, 51], [72, 43]], true); ink(g, '#f4f1ea', .8, '#1c1a30'); g.beginPath(); g.moveTo(79, 34); g.lineTo(79, 61); g.strokeStyle = '#1c1a30'; g.lineWidth = 2.6; g.stroke(); g.strokeStyle = '#c79a5a'; g.lineWidth = 1.4; g.stroke(); g.beginPath(); g.arc(79, 32, 2.6, 0, TAU); ink(g, '#7fe0d0', .9, '#1c1a30'); }
+  poly(g, [[34, 60], [37, 48], [40, 53], [42, 45], [46, 60]], true); ink(g, '#ffb545', .8, '#7a2c14');
+  // дерево: ствол и сучья одни и те же
+  const bark = other ? '#5a3a38' : '#2c222c'; g.lineCap = 'round'; for (const [x0, y0, x1, y1, X, Y, w] of [[73, 62, 71, 50, 73, 40, 5], [73, 44, 66, 38, 58, 33, 2.8], [73, 42, 76, 33, 74, 24, 2.8], [73, 46, 82, 42, 88, 32, 2.8], [65, 37, 62, 32, 63, 27, 1.6], [83, 39, 82, 33, 83, 27, 1.6]]) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x1, y1, X, Y); g.strokeStyle = bark; g.lineWidth = w; g.stroke(); }
+  if (other) { for (const [col, dx, dy, k] of /** @type {[string, number, number, number][]} */ ([['#7c2f5c', 0, 1.4, 1.08], ['#e77fae', 0, 0, 1], ['#ffc4dc', -1.4, -1.8, .62]])) for (const [x, y, r] of [[60, 33, 6.4], [65, 27.5, 6.6], [74, 25.5, 7.4], [83, 28, 6.8], [88, 34, 6], [76, 34, 7], [68, 35, 6]]) { g.beginPath(); g.arc(x + dx, y + dy, r * k, 0, TAU); g.fillStyle = col; g.fill(); } for (let i = 0; i < 16; i++) { g.beginPath(); g.ellipse(55 + same(i) * 36, 57 + same(i + 9) * 7, 1.3, .8, 0, 0, TAU); g.fillStyle = i % 3 ? '#f39cc0' : '#ffd9e8'; g.fill(); } }
   return c;
 }
 /** Кусочек мозаики-складушки: путь клетки i, j из n×m, с замочками. Нуль в её середине. @param {G} g @param {number} i @param {number} j @param {number} n @param {number} m @param {number} w @param {number} h */
