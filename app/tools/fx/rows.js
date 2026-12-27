@@ -12,7 +12,7 @@ import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WO
 import { LIVE, alterNow, changeNow, formOf, giftNow, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { HOOK_ADD, HOOK_BACK, HOOK_LESS, HOOK_RE } from '../../engine/ui/live/item-kin.js';
-import { KIN_ACTS, itemKind, ownItem } from './items.js';
+import { KIN_ACTS, QUIET, fitOf, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
 import { ENDS, glassOf } from './glass.js';
 import { WAIT } from './wait.js';
@@ -186,9 +186,10 @@ function actRows(rec, key, sec, grp, src, rules) {
     // одно заклинание — один рисунок: наложили, ударили ещё раз, взорвалось
     if (sec === 'spell') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: key, glass: glassOf(a) });
     if (sec !== 'item') return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: wayKey(n, sec, grp, a), glass: glassOf(a) });
-    // вещи: особенным свой рисунок, остальным один на род дела (items.js)
-    const own = ownItem(rec), kin = own ? '' : itemKind(rec, a, n);
+    // вещи: особенным свой рисунок, остальным один на род дела и только тем, кому он идёт (items.js)
+    const own = ownItem(rec), kin = own ? '' : fitOf(a.id);
     if (own) return row({ ...common, about: aboutOf(a), beats, need: 'own', draw: `вещь:${own}`, glass: glassOf(a) });
+    if (!kin && QUIET.has(a.id) && !list(a.dmg).length) return row({ ...common, beats: [], need: 'no', why: 'ни один рисунок вещи не идёт: без эффекта' });
     if (!kin) return row({ ...common, about: aboutOf(a), beats, need: 'event', why: 'урон этого вида рисует окно броска' });
     return row({ ...common, about: aboutOf(a), beats, need: 'kin', draw: `род:${kin}`, glass: glassOf(a) });
   });

@@ -14,7 +14,6 @@ import { coat, foe } from '../holds/first.js';
 import { card } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
 import { hold, hump, visit, weigh } from './trace.js';
-import { dragonRise } from '../star-dragon.js';
 
 /** @typedef {import('../ways.js').Way} Way */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -38,8 +37,6 @@ export const unicornSpirit = timed((w) => {
 /** @type {Way} */
 export const hawkHelp = timed((w) => { const V = visit(w), p = foe(w, 140), d = p.x < w.view.x ? 1 : -1; V.push(w.me, 0, 420, (q) => ({ sy: -.06 * Math.sin(q * Math.PI), y: 3 * Math.sin(q * Math.PI) })); V.dive(520, p, -d * 90); V.grip(520, 1500, p, d); V.haul([660, 980], 1360, p, 30, d * 26 * w.k); V.push(p, 700, 800, (q) => ({ b: .3 * Math.sin(q * Math.PI) })); V.plumes(820, 4, p); return V.play(2300); });
 
-/** Дрейк: он живёт в «Призванных», а если зовут из его портрета, то в портрете. @param {(o: any) => string} kindOf @returns {Way} */
-export const drakeOf = (kindOf) => timed((w) => { const V = visit(w); return V.play(dragonRise(w, V, { m: kindOf(w.opts) })); });
 
 /** @type {Way} */
 export const wiseBeast = timed((w) => {

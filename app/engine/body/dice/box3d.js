@@ -164,7 +164,7 @@ const HEFT = {
  * @property {{b: number[], i: number[], tb: number[], ti: number[], on: boolean}|null} [col]  свой цвет кубика и цифр (tone): сейчас и к чему идёт
  * @property {number} [vs]            во сколько раз кубик пока виден крупнее или мельче своего размера (scale): идёт к 1
  * @property {number} [ink]  сколько краски на цифрах, 0…1; нет — вся (ждёт пальца в руке: 0)
- * @property {{a: number[], b: number[], k: number, g: number, p: number} | null} [skin] вещество заклинания на гранях (skin)
+ * @property {{a: number[], b: number[], k: number, g: number, p: number, under?: number} | null} [skin] вещество заклинания на гранях (skin); under 0–1: под кубиком горит свет, тени нет
  * @property {{t: number, dur: number, h: number, dx: number, dy: number, turn: number, spin: number} | null} [bump] подпрыгнул на месте и лёг той же гранью (bump)
  * @property {{t: number, a: number, v: number, top: number, turn: number, f: number}} [run]  убегает с листа (scatter)
  */
@@ -2159,8 +2159,8 @@ export function createTray3d(canvas, opts = {}) {
     const sb = shadowBox();
     if (sb) {
       gl.uniform1i(U.uMode, 4);
-      // кубик сам светит (огонь, молния): тени под ним почти нет
-      const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
+      // кубик сам светит (огонь, молния) или светло под ним (under): тени почти нет
+      const glow = dice.reduce((m, d) => (d.skin ? Math.max(m, d.skin.under || 0, Math.min(1, d.skin.g * (d.skin.b[0] + d.skin.b[1] + d.skin.b[2]) * 0.45)) : m), 0);
       gl.uniform1f(U.uShade, (opts.shade ?? 0.5) * (1 - 0.85 * glow));
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(sb.x, sb.y, sb.w, sb.h);

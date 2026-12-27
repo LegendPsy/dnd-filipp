@@ -9,8 +9,7 @@
 //  продлённое — вокруг лёгшего кубика стрелка света обходит круг и кладёт двенадцать песочных меток, время вышло; она идёт на второй круг.
 //  непреодолимое — на пути кубика встаёт щит: это стойкость цели. Первый удар его треснул, второй, тяжелее, вбил в лист и разбил.
 //  ускоренное — из руки раньше кубика срывается его светлый двойник, он уже ударил и ждёт, когда настоящий кубик влетит в него.
-//  неуловимое — кубики летят под полотном, их не видно, и удар скрыт до касания; от удара полотно сорвало и унесло вверх.
-//  удвоенное — в полёте кубик делится, как клетка, нити между половинами рвутся; оба бьют рядом, потом двойник возвращается в свой кубик.
+//  неуловимое, удвоенное — redo4-rolls.js.
 //  преобразованное — кубик летит в скорлупе прежней стихии, на полпути она трескается и осыпается, а под ней уже новая.
 
 //
@@ -30,7 +29,8 @@ import { carry, eta, mid } from '../../roll-fx/forms.js';
 import { MATTER } from '../../roll-fx/matter.js';
 import { lately } from '../live.js';
 import { curlway, ribbon, WILD } from './meta-rage.js';
-import { cloth, hash, ink, lay, poly, shield, thread, TAU } from './meta-draw.js';
+import { forked, unseen } from './redo4-rolls.js';
+import { hash, ink, lay, poly, shield, thread, TAU } from './meta-draw.js';
 
 /** @typedef {import('./rolls.js').Meta} Meta */
 /** @typedef {Parameters<Meta>[0]} Throw */
@@ -174,42 +174,8 @@ export const META = {
     });
   },
 
-  subtle(o) {
-    const { S, from } = o, k = size(o), goal = aim(o), at = { x: from.x, y: S.h + 60, w: 110 * k, h: 90 * k, vx: 0, vy: 0 };
-    S.after((lo, hi, t, dt) => {
-      const f = goal.now(t); if (t > 4600) return false;
-      if (f.hit < 0) {
-        for (const g of [lo, hi]) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.restore(); } // пока летит, силы не видно
-        const live = o.dice.filter((d) => d.at > 0), p = mid(live); if (!live.length) return undefined;
-        let w = 60 * k, h = 52 * k; for (const d of live) { w = Math.max(w, Math.abs(d.x - p.x) * 2 + d.r * 3.4); h = Math.max(h, Math.abs(d.y - p.y) * 2 + d.r * 3.4); }
-        const a = 1 - Math.exp(-dt * 26); const nx = mix(at.x, p.x, a), ny = mix(at.y, p.y, a); at.vx = (nx - at.x) / Math.max(.004, dt); at.vy = (ny - at.y) / Math.max(.004, dt); at.x = nx; at.y = ny; at.w = mix(at.w, Math.min(w, S.w * .95), a); at.h = mix(at.h, h, a);
-        hi.save(); hi.translate(at.x, at.y); hi.rotate(clamp(at.vx / 5200, -.3, .3)); cloth(hi, at.w * 1.1, at.h * 1.15, t * 1.5); hi.restore();
-        return undefined;
-      }
-      const q = part(f.hit, 0, 620), up = inn(q, 1.5); if (q >= 1) return false; // сорвало порывом: вздулось, закрутилось и ушло за верхний край
-      hi.save(); hi.translate(at.x + Math.sin(q * 5) * 70 * k + at.vx * .05 * q, mix(at.y, -at.h - 60, up) - Math.sin(q * Math.PI) * 14); hi.rotate(Math.sin(q * 6) * .5 + q * .9); hi.scale(1 + .1 * Math.sin(q * 9), 1 - .25 * Math.sin(q * 7)); cloth(hi, at.w * 1.1, at.h * 1.15, t * 2.6, .5 * out(q)); hi.restore();
-      return undefined;
-    });
-  },
-
-  twinned(o) {
-    const { S } = o, k = size(o), M = MATTER[o.m]; let snapped = false;
-    const pair = o.dice.slice(0, 6).map((d) => ({ d, dx: 0, dy: 0, hits: 0, rest: 0 })), side = o.dice.length && mid(o.dice).x > S.w * .5 ? -1 : 1, D = clamp(S.w * .21, 78, 130);
-    S.after((lo, hi, t) => {
-      const q = both(part(t, 90, 340)); if (q <= 0) return true; let more = false;
-      for (const m of pair) {
-        const { d } = m, still = d.die.state === 'rest' || d.die.state === 'done'; if (still && !m.rest) m.rest = t; const home = m.rest ? both(part(t, m.rest + 420, m.rest + 700)) : 0; if (home >= 1 || t > 5200 || d.die.state === 'out' || d.die.state === 'move') continue; more = true;
-        const e = q * (1 - home), s = d.x + side * D > S.w - d.r || d.x + side * D < d.r ? -side : side; m.dx = m.dx ? mix(m.dx, s * D * e, .3) : s * D * e; m.dy = -12 * k * e; const X = d.x + m.dx, Y = d.y + m.dy;
-        const n = q < 1 ? q : home > 0 ? 1 - home : 1; // нити тянутся, рвутся, а в конце снова сходятся
-        if (q < .9 || home > .3) for (const u of [-.55, 0, .55]) thread(lo, Array.from({ length: 13 }, (_, i) => { const v = i / 12; return /** @type {P} */ ([mix(d.x, X, v), mix(d.y, Y, v) + u * d.r * mix(1, .12, Math.sin(v * Math.PI) ** .7 * n)]); }), .9, clamp((1 - n) * 3.2));
-        const pic = shot(S, d, '255, 190, 226', .34); if (pic) { hi.save(); hi.globalAlpha = Math.min(1, q * 3) * (1 - home * .5); hi.beginPath(); hi.arc(X, Y, d.r * 1.2, 0, TAU); hi.clip(); for (let j = 0; j < 2; j++) hi.drawImage(pic.c, X - pic.R, Y - pic.R, pic.R * 2, pic.R * 2); hi.restore(); }
-        if (d.hits > m.hits && m.hits < 2) { m.hits = d.hits; const v = Math.hypot(d.vx, d.vy) || 1; if (M?.hit) M.hit(S, X, Y, .8, { x: d.vx / v, y: d.vy / v }, d, m.hits === 1); crumbs(o, X, Y, 12, 240 * k); S.hop(X, Y, .7); }
-        else if (flying(d) && M?.trail) { const x = d.x, y = d.y; d.x = X; d.y = Y; try { M.trail(S, d, 1 / 60, .7); } finally { d.x = x; d.y = y; } }
-      }
-      if (q >= .9 && !snapped) { snapped = true; for (const m of pair) crumbs(o, m.d.x + m.dx * .5, m.d.y, 8, 200); }
-      return more;
-    });
-  },
+  subtle: unseen,
+  twinned: forked,
 
   transmuted(o) {
     const { S } = o, k = size(o), goal = aim(o), old = MATTER[o.was], c = SHELL[o.was] || SHELL.force, now = MATTER[o.to], own = !o.m; let broke = -1;
