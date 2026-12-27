@@ -131,3 +131,43 @@ test('окно хитов: рисунок только на свободном �
   assert.ok(a.free > 54 && a.shown, JSON.stringify(a));
   await ctx.close();
 });
+
+test('погиб, стабилен, при смерти: шапка, окно «Хиты» и «Бой» говорят одно и то же (ПГ-8)', async () => {
+  const ctx = await browser.newContext(PHONES[3].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await openHp(page, 'life');
+  await page.locator('.drawer .drawer-close').click();
+  /** @param {any} cmd */
+  const play = async (cmd) => { await page.evaluate((c) => { const { ctx: x } = /** @type {any} */ (globalThis).APP_SHEET; x.play(c); x.redraw(); }, cmd); await page.waitForTimeout(150); };
+  const open = async () => { await page.locator('.vit-hp').first().click(); await page.waitForSelector('.drawer-layer.is-open'); await page.waitForTimeout(350); return page.locator('.drawer').innerText(); };
+  const shut = async () => { await page.locator('.drawer .drawer-close').click(); await page.waitForSelector('.drawer-layer', { state: 'hidden' }); };
+  const hint = () => page.locator('.hero-top .hp-hint').innerText();
+  const max = await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.ctx.sheet.hp.max);
+
+  await play({ t: 'hp.damage', n: max });
+  assert.match(await hint(), /спасбросок от смерти/);
+  assert.match(await open(), /Меня стабилизировали/);
+  await shut();
+  await play({ t: 'death.stable' });
+  assert.match(await hint(), /вы стабильны/);
+  const calm = await open();
+  assert.match(calm, /Вы стабильны/);
+  assert.equal(await page.locator('.drawer .hp-pane .go').count(), 0, 'бросать нечего');
+  await shut();
+
+  await play({ t: 'hp.damage', n: max * 3 });
+  assert.match(await hint(), /герой погиб/);
+  await page.locator('.ft-down', { hasText: 'Герой погиб' }).waitFor({ timeout: 3000 });
+  const dead = await open();
+  assert.match(dead, /Герой погиб/);
+  assert.doesNotMatch(dead, /Спасбросок от смерти|стабилизировали|Ранили|Вылечили/);
+  await page.screenshot({ path: join(OUT_DIR, 'hp-dead.png') });
+  await page.locator('.drawer', { hasText: 'Меня воскресил мастер' }).waitFor();
+  await page.locator('.drawer button', { hasText: 'отменить последний шаг' }).click();
+  await page.waitForTimeout(300);
+  assert.match(await page.locator('.drawer').innerText(), /Последний шаг отменён/);
+  await page.locator('.hero-top .hp-hint', { hasText: 'вы стабильны' }).waitFor({ timeout: 3000 });
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
