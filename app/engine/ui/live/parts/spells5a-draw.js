@@ -115,35 +115,6 @@ export function winder(g, s, turn) {
 
 // ── ПРИТВОРСТВО ──
 
-/** Створка ширмы: левый низ в нуле, вверх на h; skew — поворот к нам. @param {G} g @param {number} w @param {number} h @param {number} skew @param {number} i */
-export function leafScreen(g, w, h, skew, i) {
-  g.save(); g.transform(1, skew, 0, 1, 0, 0); g.beginPath(); g.rect(0, -h, w, h); ink(g, wash(g, 0, -h, w, 0, i % 2 ? ['#7b2f52', '#571b3a'] : ['#93406a', '#6b2548']), 2); g.strokeStyle = '#efc36a'; g.lineWidth = 2; g.strokeRect(3.5, -h + 3.5, w - 7, h - 7);
-  g.beginPath(); g.rect(5, -h + 5, w - 10, h - 10); g.clip(); // по шёлку вьётся ветка с цветами
-  line(g, run(10, (q) => [w * (.2 + .6 * q + .12 * Math.sin(q * 7 + i)), -h * mix(.1, .92, q)]), [[2.4, '#e9b86a']]); for (let j = 0; j < 4; j++) { const q = (j + .7) / 4.4, x = w * (.2 + .6 * q + .12 * Math.sin(q * 7 + i)), y = -h * mix(.1, .92, q); for (let n = 0; n < 5; n++) { const a = n / 5 * TAU; g.beginPath(); g.arc(x + Math.cos(a) * 3.2, y + Math.sin(a) * 3.2, 2.5, 0, TAU); g.fillStyle = '#ffd8e4'; g.fill(); } g.beginPath(); g.arc(x, y, 1.7, 0, TAU); g.fillStyle = '#f0b03c'; g.fill(); }
-  g.restore();
-}
-/** Наряд поверх плитки w на h (середина в нуле): что надели. @param {G} g @param {number} k @param {number} w @param {number} h @param {number} q надето 0…1 */
-export function outfit(g, k, w, h, q) {
-  const z = pop(q), H = Math.min(h * .8, w * .4), top = -h / 2; if (z <= .02) return;
-  const hat = (/** @type {() => void} */ f, x = 0, a = 0) => at(g, x, top + 3, a, z, z, f), face = (/** @type {() => void} */ f) => at(g, 0, 0, 0, z, z, f);
-  const eyes = (/** @type {number} */ gap = .16) => { for (const m of [-1, 1]) { g.beginPath(); g.ellipse(m * w * gap, -h * .12, H * .1, H * .13, 0, 0, TAU); ink(g, '#fff', 1.6); g.beginPath(); g.arc(m * w * gap + H * .02, -h * .1, H * .055, 0, TAU); g.fillStyle = DARK; g.fill(); } };
-  if (k === 0) { // волшебник: колпак со звёздами и борода
-    hat(() => { g.beginPath(); g.moveTo(-H * .5, 0); g.quadraticCurveTo(-H * .1, -H * .5, H * .22, -H * 1.12); g.quadraticCurveTo(H * .26, -H * .5, H * .5, 0); g.closePath(); ink(g, wash(g, -H * .5, 0, H * .5, 0, ['#7f8cff', '#4350b8', '#2a2f78']), 2); g.beginPath(); g.ellipse(0, 0, H * .78, H * .15, 0, 0, TAU); ink(g, '#4350b8', 2); g.fillStyle = '#ffe27a'; for (const [x, y, r] of [[-.12, -.3, .09], [.18, -.55, .07], [.16, -.18, .06]]) star(g, x * H, y * H, r * H); }, -w * .06, -.06);
-    face(() => { eyes(); g.beginPath(); g.moveTo(-w * .2, h * .04); g.quadraticCurveTo(-w * .22, h * .5, 0, h * .86); g.quadraticCurveTo(w * .22, h * .5, w * .2, h * .04); g.quadraticCurveTo(0, h * .22, -w * .2, h * .04); g.closePath(); ink(g, wash(g, 0, 0, 0, h * .8, ['#ffffff', '#c9d2e4']), 2); });
-  } else if (k === 1) { // щёголь: цилиндр, монокль, усы
-    hat(() => { g.beginPath(); g.rect(-H * .36, -H * .74, H * .72, H * .74); ink(g, wash(g, -H * .36, 0, H * .36, 0, ['#5a5468', '#2c2836', '#17141f']), 2); g.fillStyle = '#b8344a'; g.fillRect(-H * .35, -H * .2, H * .7, H * .14); g.beginPath(); g.ellipse(0, 0, H * .66, H * .12, 0, 0, TAU); ink(g, '#2c2836', 2); }, w * .05, .08);
-    face(() => { eyes(); g.beginPath(); g.arc(w * .16, -h * .12, H * .2, 0, TAU); g.strokeStyle = '#ffd97a'; g.lineWidth = 2.6; g.stroke(); line(g, run(8, (u) => [w * .16 + H * .2 + u * H * .2, -h * .12 + u * h * .5 + Math.sin(u * 3) * 4]), [[1.4, '#ffd97a']]); g.beginPath(); for (const m of [1, -1]) { g.moveTo(0, h * .14); g.quadraticCurveTo(m * w * .1, h * .04, m * w * .17, h * .22); g.quadraticCurveTo(m * w * .22, h * .3, m * w * .25, h * .1); g.quadraticCurveTo(m * w * .24, h * .46, m * w * .12, h * .38); g.quadraticCurveTo(m * w * .04, h * .34, 0, h * .14); } ink(g, '#3b2417', 1.6); });
-  } else if (k === 2) { // пират: треуголка, повязка
-    hat(() => { g.beginPath(); g.moveTo(-H * .95, -H * .1); g.quadraticCurveTo(-H * .5, -H * .78, 0, -H * .7); g.quadraticCurveTo(H * .5, -H * .78, H * .95, -H * .1); g.quadraticCurveTo(0, H * .18, -H * .95, -H * .1); g.closePath(); ink(g, '#2b2433', 2.2); g.strokeStyle = '#f0c258'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(-H * .88, -H * .12); g.quadraticCurveTo(0, H * .1, H * .88, -H * .12); g.stroke(); g.beginPath(); g.arc(0, -H * .4, H * .14, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.fillRect(-H * .08, -H * .32, H * .16, H * .1); g.fillStyle = '#2b2433'; for (const m of [-1, 1]) { g.beginPath(); g.arc(m * H * .055, -H * .41, H * .035, 0, TAU); g.fill(); } });
-    face(() => { eyes(); g.strokeStyle = '#17141f'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(-w * .4, -h * .42); g.lineTo(w * .4, h * .04); g.stroke(); g.beginPath(); g.ellipse(-w * .16, -h * .13, H * .2, H * .2, 0, 0, TAU); ink(g, '#2b2433', 2); g.strokeStyle = '#f8e6cf'; g.lineWidth = 3; g.beginPath(); g.moveTo(-w * .1, h * .24); g.quadraticCurveTo(w * .06, h * .36, w * .16, h * .16); g.stroke(); });
-  } else if (k === 3) { // королева: корона, румянец
-    hat(() => { g.beginPath(); g.moveTo(-H * .55, 0); g.lineTo(-H * .62, -H * .52); g.lineTo(-H * .3, -H * .26); g.lineTo(0, -H * .66); g.lineTo(H * .3, -H * .26); g.lineTo(H * .62, -H * .52); g.lineTo(H * .55, 0); g.closePath(); ink(g, wash(g, -H * .6, 0, H * .6, 0, ['#fff0a8', '#eab03e', '#a36a18']), 2); for (const [x, c] of /** @type {[number, string][]} */ ([[-.34, '#e0405a'], [0, '#4aa8e0'], [.34, '#e0405a']])) { g.beginPath(); g.arc(x * H, -H * .14, H * .08, 0, TAU); ink(g, c, 1.3); } });
-    face(() => { eyes(.15); for (const m of [-1, 1]) { g.beginPath(); g.ellipse(m * w * .28, h * .12, H * .16, H * .1, 0, 0, TAU); g.fillStyle = 'rgba(255, 128, 140, .8)'; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.8; for (const j of [-1, 0, 1]) { g.beginPath(); g.moveTo(m * w * .15 + j * 3, -h * .12 - H * .12); g.lineTo(m * w * .15 + j * 5.5, -h * .12 - H * .22); g.stroke(); } } g.beginPath(); g.moveTo(-H * .16, h * .22); g.quadraticCurveTo(-H * .06, h * .13, 0, h * .19); g.quadraticCurveTo(H * .06, h * .13, H * .16, h * .22); g.quadraticCurveTo(0, h * .38, -H * .16, h * .22); g.closePath(); ink(g, '#e0405a', 1.5); });
-  } else { // огр: рога и клыки
-    for (const m of [-1, 1]) at(g, m * w * .3, top + 2, m * .2, m * z, z, () => horn(g, H * .75, H * .17, H * .28));
-    face(() => { eyes(); g.strokeStyle = '#3b2417'; g.lineWidth = 4; g.beginPath(); g.moveTo(-w * .27, -h * .34); g.lineTo(-w * .07, -h * .22); g.moveTo(w * .27, -h * .34); g.lineTo(w * .07, -h * .22); g.stroke(); g.beginPath(); g.moveTo(-w * .2, h * .2); g.quadraticCurveTo(0, h * .1, w * .2, h * .2); g.lineWidth = 3; g.stroke(); for (const m of [-1, 1]) { g.beginPath(); g.moveTo(m * w * .16, h * .24); g.lineTo(m * w * .13, -h * .06); g.lineTo(m * w * .08, h * .2); g.closePath(); ink(g, '#fff4d8', 1.5); } });
-  }
-}
 /** Пятиконечная звезда. @param {G} g @param {number} x @param {number} y @param {number} r */
 export function star(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, d = i % 2 ? r * .45 : r; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } g.closePath(); g.fill(); }
 

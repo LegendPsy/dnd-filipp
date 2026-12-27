@@ -42,6 +42,7 @@ import * as made from './spells5a-made.js';
 import { dragonSpirit } from './beasts2.js';
 import { calm } from './calm.js';
 import { cuff, whirl } from './guests2.js';
+import * as real from './spells5a-real.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -283,8 +284,8 @@ export const HOLDS = {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'synaptic-static': [synapticStatic, 2000], geas: [geas, 2180], 'planar-binding': calm(planarBinding, 2200, 1.4), dream: [dream, 2260],
-  'teleportation-circle': [field.teleportationCircle, 2300], 'commune-with-nature': [field.communeWithNature, 2300], seeming: [field.seeming, 2300],
-  'greater-restoration': [made.greaterRestoration, 2000], awaken: [made.awaken, 2500], 'awaken-plant': [made.awakenPlant, 2200], creation: [made.creation, 2400], 'mislead-senses': [made.misleadSenses, 2100],
+  'teleportation-circle': [field.teleportationCircle, 2300], 'commune-with-nature': [real.communeWithNature, 3400], seeming: [real.seeming, 4000],
+  'greater-restoration': [real.greaterRestoration, 3200], awaken: [made.awaken, 2500], 'awaken-plant': [made.awakenPlant, 2200], creation: [made.creation, 2400], 'mislead-senses': [made.misleadSenses, 2100],
 };
 /** Бьют кубиками, а рисунок на плитке остаётся: сцена после окна броска. */
 export const AFTER = ['synaptic-static'];
