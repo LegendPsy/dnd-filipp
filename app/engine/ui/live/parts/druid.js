@@ -40,6 +40,7 @@ import { tug } from '../holds/world.js';
 import { coat, foe, some } from '../holds/first.js';
 import { card, other } from '../ways.js';
 import { often, timed, times } from './circle1-draw.js';
+import { TRY, bearA, bearB, hawkA, hawkB } from './beast-try.js';
 import { at, bear, bearPaw, beast, bough, creature, flame, hash, hawkFly, hawkSit, ink, myco, poly, pop, print, puffball, shag, shelf, shroom, sprout, TAU, thread, unicorn, wildfire } from './druid-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -48,27 +49,27 @@ import { at, bear, bearPaw, beast, bough, creature, flame, hash, hawkFly, hawkSi
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
 /** Доля пути внутри отрезка времени. @param {number} t @param {number[]} span */
-const over = (t, [a, b]) => part(t, a, b);
+export const over = (t, [a, b]) => part(t, a, b);
 /** Поднялось и опустилось: 0 → 1 на a…b, 1 → 0 на c…d. @param {number} t @param {number} a @param {number} b @param {number} c @param {number} d */
-const swell = (t, a, b, c, d) => both(part(t, a, b)) * (1 - both(part(t, c, d)));
+export const swell = (t, a, b, c, d) => both(part(t, a, b)) * (1 - both(part(t, c, d)));
 /** Остальные плитки. @param {World} w @param {Tile[]} skip */
-const rest = (w, ...skip) => w.list.filter((p) => p.el !== w.me.el && !skip.some((s) => s.el === p.el)).map((p) => p.el);
+export const rest = (w, ...skip) => w.list.filter((p) => p.el !== w.me.el && !skip.some((s) => s.el === p.el)).map((p) => p.el);
 /** Элемент едет по формуле f от T0 до T1; в конце он дома. @param {World} w @param {Element} el @param {number} T0 @param {number} T1 @param {(t: number) => Keyframe} f @param {number} [n] */
-const ride = (w, el, T0, T1, f, n = 24) => w.S.move(el, [...Array.from({ length: n }, (_, i) => f(mix(T0, T1, i / n))), { transform: 'none', filter: 'none' }], { delay: T0, duration: T1 - T0, easing: 'linear' });
+export const ride = (w, el, T0, T1, f, n = 24) => w.S.move(el, [...Array.from({ length: n }, (_, i) => f(mix(T0, T1, i / n))), { transform: 'none', filter: 'none' }], { delay: T0, duration: T1 - T0, easing: 'linear' });
 /** Сколько места над плиткой, но не больше need. @param {World} w @param {number} need */
-const above = (w, need) => clamp(w.me.t - w.view.t - 4, need * .55, need);
+export const above = (w, need) => clamp(w.me.t - w.view.t - 4, need * .55, need);
 /** Соседи по удалению от плитки. @param {World} w @param {number} far @param {Tile[]} skip */
-const near = (w, far, ...skip) => w.list.filter((p) => p.el !== w.me.el && card(p) && !skip.some((s) => s.el === p.el)).map((p) => ({ p, d: Math.hypot(p.x - w.me.x, p.y - w.me.y) })).filter((x) => x.d < far).sort((a, b) => a.d - b.d);
+export const near = (w, far, ...skip) => w.list.filter((p) => p.el !== w.me.el && card(p) && !skip.some((s) => s.el === p.el)).map((p) => ({ p, d: Math.hypot(p.x - w.me.x, p.y - w.me.y) })).filter((x) => x.d < far).sort((a, b) => a.d - b.d);
 /** Контур плитки. @param {G} g @param {Tile} p @param {number} [d] */
-const frame = (g, p, d = 0) => { g.beginPath(); g.roundRect(p.l - d, p.t - d, p.w + d * 2, p.h + d * 2, 9 + d); };
+export const frame = (g, p, d = 0) => { g.beginPath(); g.roundRect(p.l - d, p.t - d, p.w + d * 2, p.h + d * 2, 9 + d); };
 /** Рисовать так, будто это стоит за плитками ps: сами они вырезаны. @param {World} w @param {G} g @param {Tile[]} ps @param {() => void} f */
-const behind = (w, g, ps, f) => { const v = w.view; g.save(); g.beginPath(); g.rect(v.l - 60, v.t - 60, v.w + 120, v.h + 120); for (const p of ps) g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); f(); g.restore(); };
+export const behind = (w, g, ps, f) => { const v = w.view; g.save(); g.beginPath(); g.rect(v.l - 60, v.t - 60, v.w + 120, v.h + 120); for (const p of ps) g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); f(); g.restore(); };
 /** Пыль из-под того, что встало на лист. @param {World} w @param {number} x @param {number} y @param {number} W @param {number} n */
-const dust = (w, x, y, W, n) => { for (let i = n; i--;) { const s = i % 2 ? 1 : -1; w.F.puff('dust', x + s * W * rnd(.2, .5), y, s * rnd(30, 150), rnd(-40, 0), 4 * w.k, rnd(9, 17) * w.k, rnd(.25, .45), { a: .75 }); } };
+export const dust = (w, x, y, W, n) => { for (let i = n; i--;) { const s = i % 2 ? 1 : -1; w.F.puff('dust', x + s * W * rnd(.2, .5), y, s * rnd(30, 150), rnd(-40, 0), 4 * w.k, rnd(9, 17) * w.k, rnd(.25, .45), { a: .75 }); } };
 /** Крошки во все стороны. @param {World} w @param {number} x @param {number} y @param {number} n @param {string} ramp @param {number} v @param {any} [p] */
-const burst = (w, x, y, n, ramp, v, p) => { for (let i = n; i--;) { const a = rnd(0, TAU), s = rnd(.2, 1) * v; w.F.spark(x, y, Math.cos(a) * s, Math.sin(a) * s, ramp, { life: rnd(.2, .5), ...p }); } };
+export const burst = (w, x, y, n, ramp, v, p) => { for (let i = n; i--;) { const a = rnd(0, TAU), s = rnd(.2, 1) * v; w.F.spark(x, y, Math.cos(a) * s, Math.sin(a) * s, ramp, { life: rnd(.2, .5), ...p }); } };
 /** Один раз за сцену. */
-const once = () => { const done = new Set(); return (/** @type {string} */ id, /** @type {() => void} */ f) => { if (!done.has(id)) { done.add(id); f(); } }; };
+export const once = () => { const done = new Set(); return (/** @type {string} */ id, /** @type {() => void} */ f) => { if (!done.has(id)) { done.add(id); f(); } }; };
 /** Кусок ветви от a к b с прогибом h в сторону. @param {P} a @param {P} b @param {number} h @returns {(q: number) => P} */
 const bow = (a, b, h) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1; return (q) => [a[0] + dx * q + dy / L * h * Math.sin(q * Math.PI), a[1] + dy * q - dx / L * h * Math.sin(q * Math.PI)]; };
 /** Дорога от плитки к плитке по щелям, живая, без углов: вдоль просвета между рядами, потом к краю второй. s — номер нити: у каждой своя кривизна. @param {Tile} a @param {Tile} b @param {number} s @returns {(q: number) => P} */
@@ -79,7 +80,7 @@ const crawl = (a, b, s) => {
   return (q) => { const u = clamp(q, 0, .9999) * n, i = Math.floor(u), f = u - i, A = way[Math.max(0, i - 1)], B = way[i], C = way[i + 1], D = way[Math.min(n, i + 2)]; return /** @type {P} */ ([0, 1].map((k) => .5 * (2 * B[k] + (C[k] - A[k]) * f + (2 * A[k] - 5 * B[k] + 4 * C[k] - D[k]) * f * f + (3 * B[k] - A[k] - 3 * C[k] + D[k]) * f ** 3) + Math.sin(q * 19 + s + k) * 1.3)); };
 };
 /** Вкладка «Призванные», если она на виду. @param {World} w */
-const tabOf = (w) => { const n = /** @type {HTMLElement | null} */ (w.S.app.querySelector('.tab[data-tab="summon"]')); return n && n.getClientRects().length ? { n, p: w.S.at(n) } : null; };
+export const tabOf = (w) => { const n = /** @type {HTMLElement | null} */ (w.S.app.querySelector('.tab[data-tab="summon"]')); return n && n.getClientRects().length ? { n, p: w.S.at(n) } : null; };
 /**
  * Бегун по верхам плиток: вышел из своей, пробежал по соседям и прыгнул во вкладку. Вернёт, где он сейчас. @param {World} w
  * @param {{s: number, T0: number, hop: number, wait: number, arc: number, steps?: number}} o s рост; hop прыжок; wait стоит на плитке; arc высота прыжка
@@ -97,7 +98,7 @@ function runner(w, { s, T0, hop, wait, arc, steps = 2 }) {
     } };
 }
 /** Во вкладку прыгнули: она просела. @param {World} w @param {ReturnType<typeof tabOf>} goal @param {string} ramp */
-const entered = (w, goal, ramp) => { if (!goal) return; press(w.S, goal.n, 1.4); burst(w, goal.p.x, goal.p.t + 12, 18, ramp, 210); };
+export const entered = (w, goal, ramp) => { if (!goal) return; press(w.S, goal.n, 1.4); burst(w, goal.p.x, goal.p.t + 12, 18, ramp, 210); };
 
 // ── ДРУИД ──
 
@@ -435,7 +436,7 @@ export const revival = timed((w) => {
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'wild-companion': [wildCompanion, 1900], 'hearth-of-moonlight-and-shadow': [hearth, 1640], 'hidden-paths-other': [pathOther, 1640],
-  'spirit-totem-bear': [totemBear, 1640], 'spirit-totem-hawk': [totemHawk, 1880], 'spirit-totem-unicorn': [totemUnicorn, 1640], 'spirit-totem-hawk-aid': [hawkAid, 1300], 'faithful-summons': [faithful, 2000],
+  'spirit-totem-bear': [(w) => (TRY.v === 'a' ? bearA : bearB)(w), 3400], 'spirit-totem-hawk': [(w) => (TRY.v === 'a' ? hawkA : hawkB)(w), 3300], 'spirit-totem-unicorn': [totemUnicorn, 1640], 'spirit-totem-hawk-aid': [hawkAid, 1300], 'faithful-summons': [faithful, 2000],
   'symbiotic-entity': [symbiotic, 1600], 'fungal-infestation': [infestation, 2240], 'spreading-spores': [spreading, 1660],
   'summon-wildfire-spirit': [wildfireSpirit, 2160], 'blazing-revival': [revival, 2020],
 };

@@ -16,6 +16,8 @@ import { lately } from '../live.js';
 import { blade } from '../../roll-fx/draw.js';
 import { carry, mid } from '../../roll-fx/forms.js';
 import { MATTER } from '../../roll-fx/matter.js';
+import { alive, spot } from '../alive.js';
+import { TRY } from './beast-try.js';
 import { DRAKE, drake, shaft } from './ranger-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -28,6 +30,28 @@ export const FORMS = {
   'ranger-breath'(c) {
     const { S, m, dice, from } = c, C = DRAKE[m] || DRAKE.fire, s = clamp(S.w * .18, 56, 86), gas = m === 'fire' || m === 'elec', p0 = mid(dice), f = p0.x < from.x - 30 ? -1 : 1, X = clamp(from.x - f * s * 1.1, s * 1.5, S.w - s * 1.5), Y = Math.min(from.y + 4, S.h - 8);
     carry(c, { trail: .5, hit: .75 }); let end = -1, mouth = /** @type {P} */ ([X, Y]); c.on.push((h) => { end = S.now; S.hop(h.x, h.y, 1.2); S.tray?.thud?.(.7); });
+    // образцы: а — никого не видно, дышит из-за края стола; б — дракон из звёздных линий
+    if (TRY.v === 'a' || TRY.v === 'b') {
+      const rgb = { fire: '255, 150, 70', cold: '170, 220, 255', elec: '130, 170, 255', acid: '196, 240, 90', poi: '130, 214, 120' }[m] || '255, 150, 70', z = clamp(S.w * .0015, .56, .78), B = TRY.v === 'b', bx = clamp(from.x - f * 96 * z, 150 * z, S.w - 150 * z), by = Math.min(from.y - 8, S.h - 24), hot = m === 'fire' || m === 'elec';
+      S.run((t, dt) => {
+        if (end < 0 && t > 3400) return false;
+        const u = end < 0 ? 0 : S.now - end, up = out(part(t, 0, 240), 2), off = inn(part(u, B ? 330 : 700, B ? 760 : 1150), 1.6); if (off >= 1) return false;
+        const jaw = both(part(t, 90, 260)) * (1 - both(part(u, B ? 260 : 420, B ? 400 : 600))), p = mid(dice), shake = jaw * Math.sin(t / 10), y = by + (1 - up) * 190 * z + off * 260 * z, edge = Math.min(from.y, S.h) + 6;
+        const at = B ? spot('drake', [456, 104], bx, y, z, f) : /** @type {P} */ ([from.x, edge]), dx = p.x - at[0], dy = p.y - at[1], D = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx);
+        if (B) { S.light(S.lo, bx + f * 60 * z, y - 90 * z, 210 * z, .3 * up * (1 - off), rgb); alive(S.hi, 'drake', bx + shake, y, z, { f, look: rgb, glow: [rgb, 12], a: up * (1 - part(off, .5, 1)), turn: clamp(-Math.atan2(-dy, Math.abs(dx)) * .3, -.4, .2), bend: { jaw: -.42 * (1 - jaw) + .03 * shake, head: -.12 * jaw + .02 * shake, wing: .16 * Math.sin(t / 130) } }); alive(S.hi, 'drake', bx + shake, y, z, { f, look: '255, 255, 255', a: .5 * up * (1 - off), turn: clamp(-Math.atan2(-dy, Math.abs(dx)) * .3, -.4, .2), bend: { jaw: -.42 * (1 - jaw) + .03 * shake, head: -.12 * jaw + .02 * shake, wing: .16 * Math.sin(t / 130) } }); }
+        else { // горло за краем накалилось: свет из-под стола, жар дрожит, искры тянет к нему, потом выдох
+          const glow = up * (1 - part(u, 420, 900)); S.light(S.lo, at[0], edge + 26, 250, .6 * glow, rgb); S.light(S.hi, at[0], edge + 8, 120, .55 * glow * (.85 + .15 * Math.sin(t / 24)), rgb);
+          if (t < 170) for (let i = Math.ceil(160 * dt); i--;) { const b = rnd(-Math.PI, 0), r = rnd(60, 150); S.spark(at[0] + Math.cos(b) * r, edge + Math.sin(b) * r, -Math.cos(b) * r * 5, -Math.sin(b) * r * 5, m, { life: .18, fall: 0 }); }
+        }
+        if (jaw > .3 && (B || t > 170)) {
+          S.light(S.lo, at[0], at[1], 110, .5 * jaw, rgb);
+          for (let i = Math.ceil((B ? 170 : 230) * dt * jaw); i--;) { const b = a + rnd(-1, 1) * rnd(0, B ? .28 : .2), life = rnd(.24, .42), v = D / life * 1.35, o = B ? 0 : rnd(-22, 22); S.puff(m, at[0] - Math.sin(a) * o, at[1] + Math.cos(a) * o, Math.cos(b) * v, Math.sin(b) * v, B ? 7 : 12, rnd(22, 44) * clamp(D / 260, .6, 1.2), life, { add: hot, lo: i % 3 === 0, drag: 1.4 }); }
+          for (let i = Math.ceil(60 * dt * jaw); i--;) { const b = a + rnd(-.2, .2), v = rnd(500, 1000); S.spark(at[0], at[1], Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.2, .45), fall: 90 }); }
+        }
+        return undefined;
+      });
+      return;
+    }
     S.run((t, dt) => {
       if (end < 0 && t > 3000) return false;
       const u = end < 0 ? 0 : S.now - end, up = out(part(t, 0, 110), 2), off = inn(part(u, 330, 560), 1.8), jaw = Math.min(1, part(t, 30, 120)) * (1 - both(part(u, 230, 320))); if (off >= 1) return false;
