@@ -37,6 +37,7 @@ const AT_DICE = [
   ['races-kintsugi', WHO['healing-hands-2022'], ['>healing-hands-2022', '^Бросить', '^Готово']], ['races-spit', WHO['acid-spit'], ['>acid-spit', '^Бросить', '^Готово']],
   ['races-ambush', WHO['surprise-attack'], [...HIT, '^Внезапное нападение', '^Применить', '^Бросить', '^Готово']], ['races-ambush', WHO['surprise-attack-2022'], [...HIT, '^Внезапное нападение', '^Применить', '^Бросить', '^Готово']],
   ['fury-of-the-small', WHO['fury-of-the-small'], [...HIT, '^Разъярённая мелкота', '^Применить', '^Бросить', '^Готово']], ['fury-of-the-small-2022', WHO['fury-of-the-small-2022'], [...HIT, '^Разъярённая мелкота', '^Применить', '^Бросить', '^Готово']],
+  ...['cats-claws', 'cats-claws-2022', 'talons', 'talons-2022'].map((id) => /** @type {[string, () => any, string[]]} */ ([/^cat/.test(id) ? 'races-cat' : 'races-talons', WHO[id], ['^Удар без оружия', '^Бросить', '^Попал', '^Готово']])),
   ['saving-face', WHO['saving-face'], ['^Длинный меч', '^Бросить', '^Мимо', '^Сохранить лицо.*прибавить 3', '^Применить']],
   ['stones-endurance', WHO['stones-endurance'], ['>stones-endurance', ...HURT.slice(1)]], ['stones-endurance-2022', WHO['stones-endurance-2022'], ['>stones-endurance-2022', ...HURT.slice(1)]],
 ];

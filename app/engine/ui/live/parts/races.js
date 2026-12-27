@@ -11,8 +11,7 @@
 //    загорается знак стражи, клинок отскакивает. Потом обе возвращаются.
 //  заводная игрушка — в плитку входит ключ, три тугих оборота. Отпустили: ключ крутится назад, шестерни бегут, плитка, переваливаясь, обходит
 //    круг, шагает всё медленнее и встаёт на месте. Завод кончился.
-//  кошачье проворство — плитка обегает лист, отталкиваясь от соседних. Собралась, замерла, и тот же путь ещё раз, вдвое быстрее. Встала мягко,
-//    без единой пылинки.
+//  кошачье проворство — светящимся знаком, лежит в races-beasts.js.
 //  отход — плитку намылили. Соседи бросаются на неё с двух сторон, и она выскальзывает из их хватки, как мокрое мыло; они стукаются лбами.
 //  засада — плитка пригнулась, прокралась к соседней и скрылась за ней. Выглянула с одного края, спряталась; выглянула с другого.
 //  склонись, съёжься и умоляй — плитка кланяется до самого листа, раз, другой, третий. Соседи засмотрелись, нависли над ней, и одного сзади
@@ -25,11 +24,12 @@ import { put } from '../lens.js';
 import { foe, round } from '../holds/first.js';
 import { other } from '../ways.js';
 import { times, timed } from './circle1-draw.js';
-import { cards, dust, go, hump, near, rest, tone } from './spells3a-kit.js';
+import { cards, dust, go, hump, near, rest } from './spells3a-kit.js';
 import { twin } from './spells5a-kit.js';
 import { at, blade, drops, fine, hold, once, ring, seg, smoke, spray, TAU } from './feats-kit.js';
 import { FEATHER, GEAR, KEY, RELIEF, SHROOM, SOAP } from './races-lens.js';
 import { BODY } from './races-body.js';
+import { felineSign } from './races-beasts.js';
 
 /** @typedef {import('../ways.js').Way} Way */
 /** @typedef {import('../holds/world.js').World} World */
@@ -142,26 +142,6 @@ const clockwork = timed((w) => {
   } };
 });
 
-/** @type {Way} */
-const feline = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, tw = twin(w, me), N = 4, one = once(), all = near(w, me, 9), CR = [80, 420], R1 = [420, 1380], WAIT = 1860, R2 = [1860, 2360], END = 2820;
-  // четыре опоры вокруг: в разные стороны, чтобы отталкиваться
-  /** @type {Tile[]} */ const hops = []; for (let i = 0; i < N; i++) { const a = -Math.PI / 2 + (i + .5) * TAU / N * (me.x < v.x ? 1 : -1), l = all.filter((p) => !hops.includes(p)).sort((p, q) => Math.cos(Math.atan2(q.y - me.y, q.x - me.x) - a) * 90 - Math.hypot(q.x - me.x, q.y - me.y) * .3 - (Math.cos(Math.atan2(p.y - me.y, p.x - me.x) - a) * 90 - Math.hypot(p.x - me.x, p.y - me.y) * .3)); if (l[0]) hops.push(l[0]); }
-  const pts = /** @type {P[]} */ ([[0, 0], ...hops.map((p) => { const dx = p.x - me.x, dy = p.y - me.y, z = 1 - Math.min(.5, 24 * k / (Math.hypot(dx, dy) || 1)); return /** @type {P} */ ([clamp(dx * z, v.l + me.w * .42 - me.x, v.l + v.w - me.w * .42 - me.x), clamp(dy * z, v.t + me.h * .5 - me.y, v.t + v.h - me.h * .5 - me.y)]); }), [0, 0]]), M = pts.length - 1;
-  /** Доля пути: между опорами летит, на опоре на миг собирается. @param {number} t @param {number[]} ab */
-  const run = (t, ab) => { const u = seg(t, ab) * M, i = Math.min(M - 1, Math.floor(u)), f = u - i; return (i + mix(f, both(f), .75)) / M; };
-  const where = (/** @type {number} */ t) => (t < R1[0] ? 0 : t < WAIT ? run(t, R1) : run(t, R2) % 1);
-  return { ms: END, begin() {
-    tw.take(); for (const [j, p] of hops.entries()) for (const [i, ab] of [R1, R2].entries()) { const T = mix(ab[0], ab[1], (j + 1) / M), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1; S.move(p.el, [{ transform: 'none' }, { transform: `translate(${dx / D * 11 * k}px, ${dy / D * 11 * k}px) rotate(${j % 2 ? 3 : -3}deg) scale(.96)`, offset: .2 }, { transform: `translate(${-dx / D * 3 * k}px, ${-dy / D * 3 * k}px)`, offset: .55 }, { transform: 'none' }], { delay: T - 20, duration: i ? 260 : 380, easing: 'ease-out' }); }
-  }, step(t) {
-    if (!tw.away) return; const fast = t >= R2[0], ab = fast ? R2 : R1, q = where(t), [x, y] = road(pts, q), mv = t > ab[0] && t < ab[1], [x1, y1] = road(pts, Math.min(1, q + .02)), a = Math.atan2(y1 - y, x1 - x), f = mv ? Math.abs(Math.sin(q * M * Math.PI)) : 0, cr = hump(t, CR[0], CR[1] + 40) + hold(t, R1[1], R1[1] + 160, WAIT - 40, WAIT + 30), soft = ring(t - R2[1], 150, 90) * (t > R2[1] ? 1 : 0), shiver = fast ? 0 : hold(t, R1[1] + 200, R1[1] + 260, WAIT - 60, WAIT) * Math.sin(t / 16) * .8;
-    // след в воздухе: где только что была
-    if (mv && f > .2) for (let i = fast ? 5 : 3; i--;) { const [X, Y] = road(pts, Math.max(0, q - (i + 1) * (fast ? .026 : .013))); tw.draw(g, { x: X, y: Y, r: Math.cos(a) * 3 * f, sx: 1, sy: .94 }, (fast ? .2 : .13) * f * (1 - i / 6)); }
-    tw.draw(g, { x: x + shiver, y: y + 3 * k * cr, r: Math.cos(a) * 5 * f, sx: 1 + .05 * cr + .05 * f + .04 * soft, sy: 1 - .17 * cr - .05 * f - .1 * soft });
-    if (mv) for (let i = times(fast ? 2.4 : 1); i--;) F.dot('s', me.x + x + rnd(-.45, .45) * me.w, me.y + y + rnd(-.5, .5) * me.h, -Math.cos(a) * 60, -Math.sin(a) * 60, { ramp: [[.4, '#ffe9bd'], [1, '#c98a45']], r: rnd(.6, 1.3), fall: 0, len: .02, life: rnd(.16, .34) });
-    one('home', t >= END - 60, () => tw.put(.12));
-  } };
-});
 
 /** Самая близкая плитка с каждой стороны. @param {World} w @returns {Tile[]} */
 const jaws = (w) => { const { me } = w, l = near(w, me, 10), D = (/** @type {Tile} */ p) => Math.hypot(p.x - me.x, p.y - me.y), a = l[0]; if (!a) return []; const b = l.slice(1).sort((p, q) => ((p.x - me.x) * (a.x - me.x) + (p.y - me.y) * (a.y - me.y)) / D(p) - ((q.x - me.x) * (a.x - me.x) + (q.y - me.y) * (a.y - me.y)) / D(q) + (D(p) - D(q)) * .4)[0]; return b ? [a, b] : [a]; };
@@ -235,7 +215,7 @@ const charge = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 const OWN = {
-  'blessing-of-the-raven-queen': [ravenQueen, 3400], 'fey-step': [feyStep, 3500], 'vigilant-guardian': [guardian, 2940], 'tinker-toy': [clockwork, 3640], 'felines-agility': [feline, 2840],
+  'blessing-of-the-raven-queen': [ravenQueen, 3400], 'fey-step': [feyStep, 3500], 'vigilant-guardian': [guardian, 2940], 'tinker-toy': [clockwork, 3640], 'felines-agility': [felineSign, 4240],
   'nimble-disengage': [soapy, 2940], 'nimble-hide': [ambush, 3320], 'grovel-cower-and-beg': [grovel, 2980], aggressive: [charge, 3160], ...BODY,
 };
 /** Второе издание той же расы делает то же самое тем же рисунком. */

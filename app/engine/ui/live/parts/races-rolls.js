@@ -17,6 +17,7 @@ import { carry } from '../../roll-fx/forms.js';
 import { crack, jag, volt } from '../../roll-fx/draw.js';
 import { bed, chips, dust, heap, room, spray } from './maneuvers-rolls.js';
 import { FERN } from './feats-lens.js';
+import { CLAWS } from './races-beasts.js';
 import { act, aside, kick, laid, often, wideOf } from './feats-rolls.js';
 import { at, chunk, fine, hold, once, ring, seg, TAU } from './feats-kit.js';
 import { FANGS, GEL, LACE, RELIEF, SCUTUM, SEAM, SLAB } from './races-lens.js';
@@ -63,6 +64,7 @@ const BREATH = {
 
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
+  ...CLAWS,
   'races-breath'(c) {
     const { S } = c, B = BREATH[c.m] || BREATH.fire, cone = c.p.area ? c.p.area === 'cone' : !/^(acid|elec)$/.test(c.m), one = once(), k = wideOf(S), GO = 700, END = GO + 1860; let mx = 0, my = 0; carry(c, { trail: .1, hit: .15 });
     act(c, END, 640, ({ z, t, dt, fx, fy, R }) => {
@@ -177,4 +179,5 @@ export const LESS = Object.keys(DEEDS);
 /** @type {Record<string, Line>} */
 export const BOOK = {
   'breath-weapon': ['races-breath'], 'healing-hands-2022': ['races-kintsugi'], 'surprise-attack': ['races-ambush'], 'acid-spit': ['races-spit', { m: 'acid' }],
+  'cats-claws': ['races-cat'], talons: ['races-talons'],
 };
