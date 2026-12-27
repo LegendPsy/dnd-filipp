@@ -16,6 +16,8 @@ const place = navigator.standalone === true || matchMedia('(display-mode: standa
 /** Айфон может перенести память Safari в новый значок: чужую удачу за свою не считать. */
 const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s?.place === place ? s : {}; } catch { return {}; } };
 const save = (s) => localStorage.setItem(KEY, JSON.stringify({ ...s, place }));
+/** Айфон, открыто со значка: Google здесь открылся бы маленьким окошком, а в нём вход зависает. */
+const iosIcon = navigator.standalone === true;
 const fromIcon = place === 'safari' && location.search === '?so-znachka';
 const random = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -34,7 +36,7 @@ function comeBack() {
   const s = load(), from = back.get('state').split('.')[0];
   if (back.get('state') !== s.state) {
     return from !== place
-      ? `Входили ${from === 'icon' ? 'со значка' : 'в Safari'}, а вернулись ${place === 'icon' ? 'в окно значка' : 'в Safari'}. Это важный ответ: пришли снимок этого экрана.`
+      ? `Входили ${from === 'icon' ? 'со значка' : 'в браузере'}, а вернулись ${place === 'icon' ? 'в окно значка' : 'в браузер'}. Это важный ответ: пришли снимок этого экрана.`
       : 'Ответ пришёл на другую попытку. Нажми «Войти» ещё раз.';
   }
   const { nonce, at } = s;
@@ -52,8 +54,8 @@ function comeBack() {
 function show(trouble) {
   const s = load(), icon = place === 'icon', sent = fromIcon || s.fromIcon;
   $('where').textContent = icon ? 'Открыто со значка' : 'Открыто в браузере';
-  const lost = !trouble && s.state ? 'Прошлая попытка не вернулась сюда. Если не ты её отменил, пришли снимок этого экрана.' : '';
-  $('text').textContent = trouble || lost || (s.name ? `Вернулись туда же, откуда входили, за ${s.sec}\u00a0с.` : 'Нажми кнопку, выбери свой аккаунт Google и посмотри, вернёшься ли сюда же.');
+  const lost = !trouble && s.state && !iosIcon ? 'Прошлая попытка не вернулась сюда. Если не ты её отменил, пришли снимок этого экрана.' : '';
+  $('text').textContent = trouble || lost || (s.name ? `Вернулись туда же, откуда входили, за ${s.sec}\u00a0с.` : iosIcon ? 'Нажми кнопку: откроется браузер. Войди там через Google.' : 'Нажми кнопку, выбери свой аккаунт Google и посмотри, вернёшься ли сюда же.');
   $('title').textContent = trouble || lost ? 'Не получилось' : s.name ? `Вход получился, ${s.name}` : 'Проба входа';
   const rows = [
     [trouble || lost ? 'bad' : s.name ? 'ok' : '', icon ? 'Вход со значка' : 'Вход в браузере'],
@@ -65,20 +67,21 @@ function show(trouble) {
     li.append(mark, t);
     return li;
   }));
+  $('checks').hidden = iosIcon; // со значка входа больше нет, отмечать нечего
   $('go').textContent = s.name ? 'Войти ещё раз' : 'Войти через Google';
-  $('go').hidden = !CLIENT;
+  $('go').hidden = !CLIENT || iosIcon;
+  $('out').hidden = !CLIENT || !iosIcon;
   if (!CLIENT) $('text').textContent = 'Кнопка входа появится, когда мы подключим Google.';
-  $('safari').hidden = !CLIENT || !icon;
   $('wipe').hidden = !s.name && !s.state;
-  $('next').textContent = trouble || lost ? '' : !s.name ? (sent ? 'Ты в Safari. Войди здесь: Google должен узнать тебя без пароля.' : '')
+  $('next').textContent = trouble || lost ? '' : !s.name ? (sent ? 'Ты в браузере. Войди здесь: Google должен узнать тебя без пароля.' : '')
     : sent ? 'Получилось. Пришли снимок этого экрана.' : !s.kept ? 'Дальше: закрой это окно совсем и открой снова.'
     : icon ? 'Всё. Пришли снимок этого экрана.'
       : 'Дальше: «Поделиться», потом «На экран „Домой“», и открой пробу со значка.';
 }
 
-// Второй путь: со значка в настоящий Safari, где человек обычно уже вошёл в Google.
-// Обычная ссылка со значка открывает маленькое окошко внутри, поэтому у адреса особое начало x-safari-.
-$('safari').href = `x-safari-${HERE}?so-znachka`;
+// Со значка на айфоне вход идёт в браузере, где человек обычно уже вошёл в Google.
+// Обычная ссылка открывает маленькое окошко внутри, поэтому у адреса особое начало x-safari- (только для https).
+$('out').href = `x-safari-${HERE}?so-znachka`;
 
 $('go').addEventListener('click', () => {
   const state = `${place}.${random()}`, nonce = random();
