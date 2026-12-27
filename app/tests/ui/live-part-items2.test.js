@@ -39,7 +39,7 @@ const ROLLED = [
 ];
 /** Живут в правой шторке: дело, герой, что нажать. Только настоящие нажатия: на компьютере играет лишь нажатая плитка. @type {[string, () => any, string[]][]} */
 const DRAWER = [
-  ['defensive-duelist-parry', feat('defensive-duelist', RAPIER), []], ['inspiring-leader-speech', feat('inspiring-leader'), []], ['shield-master-evade', feat('shield-master'), []],
+  ['defensive-duelist-parry', feat('defensive-duelist', RAPIER), []], ['inspiring-leader-speech', feat('inspiring-leader'), ['^Выбрать, на кого', '^Вы среди целей']], ['shield-master-evade', feat('shield-master'), []],
   ['bountiful-luck', feat('bountiful-luck', { race: 'halfling' }), []], ['fade-away', feat('fade-away', { race: 'gnome' }), []], ['flames-of-phlegethos', feat('flames-of-phlegethos', { race: 'tiefling' }), []],
   ['tavern-brawler-grab', feat('tavern-brawler'), ['^Бросить', '^Готово']], ['deck-of-many-things-k2', inHand('deck-of-many-things'), ['^Выбрать вариант', '^Звезда: Сила']],
 ];
@@ -65,6 +65,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. @param {Page} page @param {string} re @param {string} [say] */
 async function tap(page, re, say = '') {
+  // «×»: слова для мастера держат окно открытым, закрывает его игрок
+  if (re === '×') { await page.locator('.drawer-layer.is-open .drawer-close').last().click(); return; }
   const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say} нет кнопки ${re}`));
   await ((await top.count()) ? top : any).last().click();
