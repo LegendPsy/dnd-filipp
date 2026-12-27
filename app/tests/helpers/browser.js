@@ -8,6 +8,12 @@ export const OUT_DIR = fileURLToPath(new URL('../out/', import.meta.url));
 mkdirSync(OUT_DIR, { recursive: true });
 
 /**
+ * Сколько ждать открытия страницы. Проверка ставит короткий срок нажатиям (setDefaultTimeout), а открыть страницу —
+ * не нажать: на слабой машине GitHub лист грузится дольше 5–9 секунд, и проверки падали, ничего ещё не проверив (2026-12-27).
+ */
+const OPEN_MS = 30_000;
+
+/**
  * Браузер проверок. Окно бросков («Бросок на листе», engine/ui/roll2.js) встаёт поверх листа после каждого броска;
  * проверки экранов жмут броски подряд, поэтому лоток в них выключен (APP_TRAY_OFF). Свои проверки лотка:
  * launch({ tray: true }). После броска лоток ждёт нажатия «Закрыть» или ответа (Алексей 2026-12-19);
@@ -32,6 +38,7 @@ export async function launch(o = {}) {
   const ctx = b.newContext.bind(b);
   b.newContext = async (opts) => {
     const c = await ctx(opts);
+    c.on('page', (p) => p.setDefaultNavigationTimeout(OPEN_MS));
     await c.addInitScript(off);
     return c;
   };
