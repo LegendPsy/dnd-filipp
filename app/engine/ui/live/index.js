@@ -21,8 +21,9 @@ import { deed, gift, rescue } from './deed.js';
 import { grave } from './parts/sorcerer-hurt.js';
 import { relentless } from './parts/barbarian-hurt.js';
 import { kin } from './parts/barbarian-auto.js';
+import { sentinel } from './parts/paladin-hurt.js';
 import { OWN_FX } from './own.js';
 import { uncanny } from './parts/rogue-hurt.js';
 import { surgeRow } from './surge.js';
 
-export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, uncanny, grave, relentless, gift, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, mark, kin, deed, back];
+export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, uncanny, grave, relentless, sentinel, gift, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, mark, kin, deed, back];
