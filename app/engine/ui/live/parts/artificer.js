@@ -28,7 +28,7 @@
 import { press } from '../kit.js';
 import { round as edge } from '../holds/first.js';
 import { sole, often, timed, times } from './circle1-draw.js';
-import { cards, dust, go, hump, near, rest, roomy, tone } from './spells3a-kit.js';
+import { dust, go, hump, roomy, tone } from './spells3a-kit.js';
 import { jolt } from './fighter-draw.js';
 import { fan, hop01, over, thump } from './fighter-kit.js';
 import { at, both, bottle, BRASS, cable, clamp, COPPER, CURRENT, curve, driver, FILINGS, gear, ink, inn, IRON, maul, mix, out, part, piece, plug, poly, rivet, rnd, round, RUSTY, sheen, TAU, tongs, trumpet, tube, wrench } from './artificer-draw.js';
@@ -294,7 +294,6 @@ export const reviveCore = timed((w) => {
     do1('go', t >= RUN, () => { thump(w, p, 10); }); if (t >= RUN) run.step(t, OFF, END);
   } };
 });
-void near; void cards; void rest;
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
