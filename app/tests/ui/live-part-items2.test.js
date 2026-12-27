@@ -37,11 +37,11 @@ const ROLLED = [
   ...['silver', 'brass', 'bronze', 'iron'].map((m) => /** @type {[string, () => any, string[]]} */ ([`horn-of-valhalla-${m}-m1`, inHand(`horn-of-valhalla-${m}`), ['^Бросить']])),
   ['charger-shove', feat('charger'), ['^Бросить'], { how: 'push' }], ['shield-master-shove', feat('shield-master'), ['^Бросить'], { how: 'push' }], ['grappler-pin', feat('grappler'), ['^Бросить']],
 ];
-/** Живут в правой шторке: дело, герой, что нажать, выбор (тогда дело начинает команда). @type {[string, () => any, string[], any?][]} */
+/** Живут в правой шторке: дело, герой, что нажать. Только настоящие нажатия: на компьютере играет лишь нажатая плитка. @type {[string, () => any, string[]][]} */
 const DRAWER = [
   ['defensive-duelist-parry', feat('defensive-duelist', RAPIER), []], ['inspiring-leader-speech', feat('inspiring-leader'), []], ['shield-master-evade', feat('shield-master'), []],
   ['bountiful-luck', feat('bountiful-luck', { race: 'halfling' }), []], ['fade-away', feat('fade-away', { race: 'gnome' }), []], ['flames-of-phlegethos', feat('flames-of-phlegethos', { race: 'tiefling' }), []],
-  ['tavern-brawler-grab', feat('tavern-brawler'), ['^Бросить', '^Готово']], ['deck-of-many-things-k2', inHand('deck-of-many-things'), [], { way: 'star-str' }],
+  ['tavern-brawler-grab', feat('tavern-brawler'), ['^Бросить', '^Готово']], ['deck-of-many-things-k2', inHand('deck-of-many-things'), ['^Выбрать вариант', '^Звезда: Сила']],
 ];
 /** Голову отсекают только после двадцатки: проверка ниже. */
 const APART = ['vorpal-sword-k1'];
@@ -99,15 +99,15 @@ for (const [say, o] of SCREENS) test(`особенные вещи и первы�
 
 for (const [say, o] of SCREENS) test(`первые черты: дела из правой шторки играют на ${say}`, async () => {
   await Promise.all([0, 1].map(async (j) => {
-    for (const [id, who, keys, opts] of DRAWER.filter((_, i) => i % 2 === j)) {
+    for (const [id, who, keys] of DRAWER.filter((_, i) => i % 2 === j)) {
       const { ctx, page, errors } = await open(who(), o);
       await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
       const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
       await tile.waitFor();
       await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(400);
-      if (opts) await play(page, [{ t: 'use', act: id, opts }]);
-      else { await tile.click(); for (const k of keys.length ? keys : ['^Использовать']) await tap(page, k, id); }
+      await tile.click();
+      for (const k of keys.length ? keys : ['^Использовать']) await tap(page, k, id);
       await plays(page, id);
       assert.deepEqual(errors, [], id);
       await ctx.close();
