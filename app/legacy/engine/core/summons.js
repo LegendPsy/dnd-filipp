@@ -212,6 +212,9 @@ export function putSummons(c, o) {
         for (const s of [...(st.sum || [])])
             if (s.group === o.group)
                 dropOne(c, s.uid, 'gone');
+    for (const [via, s] of Object.entries(st.fallen || {}))
+        if (via === o.via || (o.group && (s).group === o.group))
+            forget(c, via);
     st.sum = st.sum || [];
     const proto = { id: x.id, via: o.via };
     if (o.slot)
@@ -377,9 +380,55 @@ export function summonEnd(c, cmd) {
     for (const o of gone)
         dropOne(c, o.uid, 'gone');
 }
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'add', 'hitAdd', 'dmgAdd'];
+function fell(c, s) {
+    if (!c.sheet().acts.some((a) => { var _a, _b; return ((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.revive) === s.via; }))
+        return;
+    c.st.fallen = { ...(c.st.fallen || {}), [s.via]: { ...Object.fromEntries(BODY.filter((k) => s[k] !== undefined).map((k) => [k, s[k]])), left: '1 h' } };
+}
+function forget(c, via) {
+    var _a;
+    if (!((_a = c.st.fallen) === null || _a === void 0 ? void 0 : _a[via]))
+        return;
+    const { [via]: _, ...rest } = c.st.fallen;
+    if (Object.keys(rest).length)
+        c.st.fallen = rest;
+    else
+        delete c.st.fallen;
+    c.st.act = (c.st.act || []).filter((a) => { var _a, _b; return ((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.revive) !== via; });
+    c.dirty();
+}
+export function reviveCheck(c, raw) {
+    var _a, _b, _c, _d, _e;
+    const via = raw.revive;
+    const live = (c.st.sum || []).find((s) => s.via === via);
+    if (live)
+        c.no('alive', `«${(_a = c.rules.creatures.get(live.id)) === null || _a === void 0 ? void 0 : _a.n}» жив: оживлять некого`, { go: 'summon' });
+    const s = (_b = c.st.fallen) === null || _b === void 0 ? void 0 : _b[via];
+    if (!s)
+        c.no('none', `Оживлять некого: оживить можно погибшего не больше часа назад. Новый появится кнопкой «${(_d = (_c = c.rules.acts.get(via)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.n}»`);
+    if ((c.st.act || []).some((a) => a.id === raw.id))
+        c.no('already', `«${(_e = c.rules.creatures.get(s.id)) === null || _e === void 0 ? void 0 : _e.n}» уже оживает: встанет через минуту`);
+}
+export function revived(c, via) {
+    var _a;
+    const f = (_a = c.st.fallen) === null || _a === void 0 ? void 0 : _a[via];
+    if (!f)
+        return;
+    const { left: _, ...body } = f;
+    forget(c, via);
+    const s = { uid: newUid((c.st.sum || []).map((x) => x.uid)), ...body, hp: { cur: 1, temp: 0 } };
+    s.hp.cur = hpMaxOf(c, s);
+    c.st.sum = [...(c.st.sum || []), s];
+    c.emit('summon.in', { uid: s.uid, creature: s.id });
+    c.out.uids = [s.uid];
+    c.dirty();
+}
 function dropOne(c, uid, why) {
     var _a, _b, _c, _d, _e, _f, _g;
     const st = c.st, was = (st.sum || []).find((s) => s.uid === uid);
+    if (was)
+        fell(c, was);
     st.sum = (st.sum || []).filter((s) => s.uid !== uid);
     if (!st.sum.length)
         delete st.sum;
@@ -488,6 +537,14 @@ function stayTime(c, stay, left, via) {
     return n > 0 ? `${n} ${m[2]}` : undefined;
 }
 export function summonsTick(c, secs) {
+    var _a;
+    for (const [via, s] of Object.entries(c.st.fallen || {})) {
+        const left = (_a = durSecs((s).left)) !== null && _a !== void 0 ? _a : 0;
+        if (left - secs > 0)
+            c.st.fallen[via] = { ...(s), left: durText(left - secs) };
+        else
+            forget(c, via);
+    }
     for (const s of [...(c.st.sum || [])]) {
         if (s.ctrl !== undefined) {
             const left = durSecs(s.ctrl);

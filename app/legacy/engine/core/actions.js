@@ -10,7 +10,7 @@ import { actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
-import { summonEnd, summonPlan, summonCast, takeAttack, touchBy, isSwarm } from './summons.js';
+import { summonEnd, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
@@ -3348,6 +3348,8 @@ export function use(c, cmd, redo = false) {
     if (raw.form)
         formPick(c, raw, view, body);
     const sumPlan = raw.summon ? summonPlan(c, raw.summon, opts, owner, { slot: (_5 = opts.slot) !== null && _5 !== void 0 ? _5 : 0 }, raw.id) : null;
+    if (raw.revive)
+        reviveCheck(c, raw);
     const pool = (view === null || view === void 0 ? void 0 : view.from) ? (st.act || []).find((a) => a.id === view.from) : null;
     if (pool && !raw.pay && /\(n\)/.test(String((_6 = raw.roll) !== null && _6 !== void 0 ? _6 : ''))) {
         const left = (_8 = (_7 = pool.opts) === null || _7 === void 0 ? void 0 : _7.n) !== null && _8 !== void 0 ? _8 : 0;
@@ -3609,6 +3611,10 @@ export function use(c, cmd, redo = false) {
         const r = x.raw;
         if (!r.eff || (stood && r === raw))
             continue;
+        if (r.revive && !c.fight) {
+            revived(c, r.revive);
+            continue;
+        }
         if (r.ride && !rideOpts)
             continue;
         const was = (c.st.act || []).find((a) => a.id === r.id);

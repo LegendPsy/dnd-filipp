@@ -132,6 +132,7 @@ export function fightStart(c, cmd = {}) {
     c.emit('turn', { phase: 'fight', round: 0 });
 }
 export function fightEnd(c) {
+    var _a, _b;
     if (!c.st.turn)
         c.no('none', 'Боя сейчас нет');
     c.st.turn = null;
@@ -145,6 +146,9 @@ export function fightEnd(c) {
     endOn(c, 'turn-start');
     for (const a of [...(c.st.act || [])])
         if (a.left === 'next-turn-end' || a.left === 'turn-end')
+            endAct(c, a);
+    for (const a of [...(c.st.act || [])])
+        if ((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.revive)
             endAct(c, a);
     foesAfterFight(c);
     summonsOnTurn(c, 'over');

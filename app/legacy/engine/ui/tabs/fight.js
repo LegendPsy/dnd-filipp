@@ -106,6 +106,9 @@ export function mountFight(pane, ctx) {
     pane.append(box);
     const main = el('div', 'ft-main');
     main.append(topRow(ctx));
+    const due = concDueRow(ctx);
+    if (due)
+        main.append(due);
     const down = downRow(ctx);
     if (down) {
         main.append(down);
@@ -144,17 +147,37 @@ function downRow(ctx) {
     if (formNow(ctx) || ((_b = (_a = ctx.sheet.hp) === null || _a === void 0 ? void 0 : _a.cur) !== null && _b !== void 0 ? _b : 1) > 0)
         return null;
     const d = ctx.sheet.death || { ok: 0, fail: 0 };
-    const b = btn('ft-down', () => hpSheet(ctx, 'death'));
-    const tx = el('span', 'ft-down-tx');
     const [t, sub] = d.dead
         ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
         : d.stable
             ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
             : ((_c = ctx.sheet.flags) === null || _c === void 0 ? void 0 : _c.zeroAwake) ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
                 : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
+    return strip(t, sub, deathPips(d), () => hpSheet(ctx, 'death'));
+}
+function strip(t, sub, sign, go) {
+    const b = btn('ft-down', go);
+    const tx = el('span', 'ft-down-tx');
     tx.append(el('b', 'ft-down-t', t), el('span', 'ft-down-h', sub));
-    b.append(tx, deathPips(d));
+    b.append(tx, sign);
     return b;
+}
+function concDueRow(ctx, then) {
+    var _a, _b;
+    const due = ((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.concDue) || [];
+    if (!due.length || !((_b = ctx.hero.state) === null || _b === void 0 ? void 0 : _b.conc))
+        return null;
+    const sub = `Сл ${due[0]}${due.length > 1 ? `, потом ещё ${due.length - 1}` : ''}. Нажмите, чтобы бросить`;
+    const go = () => {
+        const done = (r) => { ctx.redraw(); then === null || then === void 0 ? void 0 : then(r); };
+        done(ctx.play({ t: 'conc.check', due: true }, done));
+    };
+    return strip('Бросьте спасбросок концентрации', sub, concRings(), go);
+}
+export function concWords(ctx, c) {
+    var _a;
+    const e = logOf(ctx, c.roll);
+    return `Концентрация ${(e ? e.ok : c.ok) ? 'удержана' : 'прервана'} (спасбросок ${(_a = e === null || e === void 0 ? void 0 : e.total) !== null && _a !== void 0 ? _a : ''}, нужно ${c.dc}).`;
 }
 const FIELD_WORDS = { action: 'Действием', bonus: 'Бонусным действием', reaction: 'Реакцией', cls: 'Класс и раса' };
 function fieldsOf(ctx) {
@@ -889,6 +912,7 @@ function stepName(ctx, cmd) {
         case 'turn.start': return ((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.round) === 1 ? 'начало боя' : 'начало хода';
         case 'fight.end': return 'конец боя';
         case 'roll.death': return 'спасбросок от смерти';
+        case 'conc.check': return 'спасбросок концентрации';
         case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
         case 'summon.heal': return `лечение ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
         case 'summon.attack': return `${cmd.mode === 'dmg' || cmd.mode === 'crit' ? 'урон' : 'атака'}: ${sumName(ctx, cmd.uid)}`;
@@ -1462,6 +1486,9 @@ export function hpSheet(ctx, mode, st = {}) {
             if (hp.cur <= 0)
                 modes.unshift(['death', 'При смерти']);
             box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+            const due = concDueRow(ctx, (r) => { var _a; return hpSheet(ctx, mode, { ...st, note: [st.note, ((_a = r.out) === null || _a === void 0 ? void 0 : _a.conc) && concWords(ctx, r.out.conc)].filter(Boolean).join(' ') }); });
+            if (due)
+                box.append(due);
             if (st.note) {
                 const p = el('p', 'ft-note');
                 defenseInto(ctx, p, st.note);
@@ -1674,9 +1701,11 @@ function hurtPart(ctx, box, done) {
             inp.focus();
             return;
         }
-        const cmd = { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
+        const cmd = { t: 'hp.damage', n, later: true, ...(type ? { type } : {}), ...(dex ? { dex } : {}), ...by(), ...extra };
         let first;
+        let conc;
         let closed = false;
+        const dice = (x) => (x.events || []).some((e) => { var _a; return e.t === 'roll' && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); });
         const r = ctx.play(cmd, (r2) => {
             var _a;
             if (r2.cancelled) {
@@ -1693,6 +1722,7 @@ function hurtPart(ctx, box, done) {
             ctx.redraw();
             if (!closed)
                 shown(first);
+            askConc(r2);
         });
         if (r.no) {
             if (r.no.need) {
@@ -1705,6 +1735,29 @@ function hurtPart(ctx, box, done) {
         first = r;
         ctx.redraw();
         shown(r);
+        askConc(r);
+        function askConc(r) {
+            var _a;
+            if (((_a = r.out) === null || _a === void 0 ? void 0 : _a.concDue) === undefined)
+                return;
+            const go = () => concDone(ctx.play({ t: 'conc.check', due: true }, concDone));
+            if (dice(r) && ctx.useOn())
+                ctx.trayAsk([{ n: `Спасбросок концентрации, Сл ${r.out.concDue}`, main: true, go }]);
+            else
+                go();
+        }
+        function concDone(r) {
+            var _a;
+            if ((_a = r.out) === null || _a === void 0 ? void 0 : _a.conc)
+                conc = r.out.conc;
+            if (r.no)
+                conc = undefined;
+            ctx.redraw();
+            if (!closed || r.cancelled) {
+                closed = false;
+                shown(first);
+            }
+        }
         function shown(r) {
             var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
             const sh = ctx.sheet;
@@ -1733,14 +1786,14 @@ function hurtPart(ctx, box, done) {
             if (r.out.hardy)
                 parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
             const plain = parts.length === 1;
-            const ce = r.out.conc ? logOf(ctx, r.out.conc.roll) : null;
-            if (r.out.conc)
-                parts.push((ce ? ce.ok : r.out.conc.ok) ? `Концентрация удержана (спасбросок ${(_k = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _k !== void 0 ? _k : ''}, нужно ${r.out.conc.dc}).` : `Концентрация прервана (спасбросок ${(_l = ce === null || ce === void 0 ? void 0 : ce.total) !== null && _l !== void 0 ? _l : ''}, нужно ${r.out.conc.dc}).`);
+            if (conc)
+                parts.push(concWords(ctx, conc));
+            const waits = !conc && !!((_l = (_k = ctx.hero.state) === null || _k === void 0 ? void 0 : _k.concDue) === null || _l === void 0 ? void 0 : _l.length);
             const after = offers(ctx.hero, { t: 'damage', n: (_m = r.out.taken) !== null && _m !== void 0 ? _m : n, ...(type ? { type } : {}) }, ctx.rules);
             after.list = after.list.filter((o) => !halves(o.id));
             if (sh.hp.cur <= 0)
                 after.list.push(...offers(ctx.hero, { t: 'zero' }, ctx.rules).list.filter((o) => !o.auto));
-            if (plain && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
+            if (plain && !waits && sh.hp.cur > 0 && !after.list.some((o) => o.can)) {
                 closed = true;
                 ctx.drawer.hide();
                 return;
@@ -4857,13 +4910,13 @@ export function fitFields(side, f, ui) {
     addEventListener('resize', fit);
 }
 const EMPTY_FIELD = 37;
-export function openPinned(ctx, p) {
+export function openPinned(ctx, p, mode) {
     const s = ctx.sheet;
     if (p.k === 'atk') {
         const a = s.attacks.find((x) => (x.uid || x.with) === p.id);
         if (!a)
             return false;
-        atkSheet(ctx, a);
+        atkSheet(ctx, a, mode);
         return true;
     }
     if (p.k === 'spell') {
@@ -4873,9 +4926,9 @@ export function openPinned(ctx, p) {
             return false;
         const a = s.attacks.find((x) => x.kind === 'spell' && x.with === p.id);
         if (a)
-            atkSheet(ctx, a);
+            atkSheet(ctx, a, mode);
         else
-            spellSheet(ctx, { rec, sp });
+            spellSheet(ctx, { rec, sp }, mode);
         return true;
     }
     if (p.k === 'act') {
@@ -4889,3 +4942,15 @@ export function openPinned(ctx, p) {
 }
 export const actLabel = (a) => actN(a);
 export { fitPlaces, hintAlts, fitHints };
+export function openCmd(ctx, cmd) {
+    var _a;
+    ctx.go(cmd.t.startsWith('summon.') ? 'summon' : cmd.item ? 'bag' : 'fight');
+    const mode = Object.fromEntries(['opp', 'off', 'ready', 'held'].filter((k) => cmd[k]).map((k) => [k, true]));
+    if (cmd.throw)
+        ((_a = ctx.ui).how || (_a.how = {}))[cmd.with] = 'throw';
+    if (cmd.t === 'attack')
+        return openPinned(ctx, { k: 'atk', id: cmd.with }, mode) || openPinned(ctx, { k: 'spell', id: cmd.with }, mode);
+    if (cmd.t === 'cast' && !cmd.item)
+        return openPinned(ctx, { k: 'spell', id: cmd.spell }, mode);
+    return cmd.t === 'use' && openPinned(ctx, { k: 'act', id: cmd.act });
+}
