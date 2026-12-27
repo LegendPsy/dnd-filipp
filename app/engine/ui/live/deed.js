@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, bleeds, counts, deedOf, gone, landed, lends, named, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
+import { giver, SCENE, bleeds, counts, deedOf, gone, landed, lends, named, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -44,7 +44,10 @@ export const deed = {
     // плитка ушла вместе с делом, а нажали её на странице «Умения», уже перерисованной: сцена всё равно играет, от строки «Действует»
     // дело сменило сам лист, а плитке на «Бое» места не хватило (четвёртое откровение плоти): шторка сцену уступила, играть ей тоже от строки
     if (named(pane, d, a, b, cmd) || gone(b, cmd) || flat) return { d, flat, keep };
-    return tap && tileFor(pane, tap) ? { d: { ...d, pool: tap }, flat } : null;
+    if (tap && tileFor(pane, tap)) return { d: { ...d, pool: tap }, flat };
+    // ход потрачен, и плитка дела ушла с «Боя» («Удержать взгляд»): играет плитка умения, которое его дало
+    const by = PART_WAYS[d.id] ? giver(pane, rules, d.id) : '';
+    return by ? { d: { ...d, pool: by }, flat } : null;
   },
   own: ({ a, b, cmds }, { d }) => spent(a, b, cmds, d.id),
   pre: ({ app }) => oldParts(app, PARTS),

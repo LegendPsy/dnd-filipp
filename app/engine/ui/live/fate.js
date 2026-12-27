@@ -36,6 +36,8 @@ const NOW = '.ft-now';
 const dieOf = (app, v) => { const b = barOf(app, '.ow-d20'), n = [...(b?.querySelectorAll('.ow-d20') || [])].find((x) => x.querySelector('text')?.textContent === String(v)); return b && n ? { bar: b, n: /** @type {SVGElement} */ (n), at: inside(b, n) } : null; };
 /** Ждёт ли число своего броска. @param {any} h */
 const waitsFor = (h) => (h.state?.act || []).find((/** @type {any} */ x) => x.id === 'portent-self')?.opts?.v;
+/** Полоса «Знамение» есть только на «Бое». Нажали плитку в шторке с другой вкладки: полосы нет, играет сама плитка (parts/cleric2-mage.js). @param {HTMLElement} app */
+const omenBar = (app) => barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
 /** @param {HTMLElement} app @param {number} v */
 const omenWas = (app, v) => { const d = dieOf(app, v); return { parts: oldParts(app, OWN), at: d?.at || null, pen: d ? trace(d.n) : null }; };
 
@@ -52,10 +54,10 @@ function ghosts(S, pen, way, n, alpha) {
 /** @type {Effect} */
 export const omenMine = {
   id: 'fate.mine',
-  when: ({ a, b }) => { const v = waitsFor(b.hero); return v && v !== waitsFor(a.hero) ? { v } : null; },
+  when: ({ a, b, app }) => { const v = waitsFor(b.hero); return v && v !== waitsFor(a.hero) && omenBar(app) ? { v } : null; },
   pre: ({ app }, { v }) => omenWas(app, v),
   post: ({ app }, _d, was) => {
-    const bar = barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
+    const bar = omenBar(app);
     if (!was.pen || !bar) return null;
     const h = holdParts(app, was.parts, OWN);
     return { drop: h.drop, go: () => {
@@ -85,10 +87,10 @@ export const omenMine = {
 /** @type {Effect} */
 export const omenYours = {
   id: 'fate.yours',
-  when: (n) => { const c = used(n, /^portent$/); return c?.opts?.v ? { v: c.opts.v } : null; },
+  when: (n) => { const c = used(n, /^portent$/); return c?.opts?.v && omenBar(n.app) ? { v: c.opts.v } : null; },
   pre: ({ app }, { v }) => omenWas(app, v),
   post: ({ app }, _d, was) => {
-    const bar = barOf(app, '.ow-dice') || seen(app, '.ps-bar.is-soul');
+    const bar = omenBar(app);
     if (!was.pen || !bar) return null;
     const h = holdParts(app, was.parts, OWN);
     return { drop: h.drop, go: () => {
