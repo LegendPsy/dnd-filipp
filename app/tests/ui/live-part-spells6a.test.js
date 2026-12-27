@@ -51,7 +51,7 @@ testPart({
     ['summon-fiend', wiz('summon-fiend'), 6, paid({ creature: 'fiendish-spirit-demon' })], ['wall-of-thorns', dru('wall-of-thorns'), 6],
   ],
   uses: [
-    ['heal', ['tile.deed', dru('heal'), 'fight', [], [cast('heal')]]], ['bones-of-the-earth', ['tile.deed', dru('bones-of-the-earth'), 'fight', [], [cast('bones-of-the-earth')]]], ['soul-cage', ['tile.deed', wiz('soul-cage'), 'fight', [], cage]],
+    ['heal', ['tile.deed', dru('heal'), 'fight', [], [cast('heal', { opts: { self: false } })]]], ['bones-of-the-earth', ['tile.deed', dru('bones-of-the-earth'), 'fight', [], [cast('bones-of-the-earth')]]], ['soul-cage', ['tile.deed', wiz('soul-cage'), 'fight', [], cage]],
     ['soul-cage-ask', ['tile.deed', wiz('soul-cage'), 'fight', cage, use('soul-cage-ask')]], ['soul-cage-skill', ['tile.deed', wiz('soul-cage'), 'fight', cage, use('soul-cage-skill')]], ['soul-cage-eyes', ['tile.deed', wiz('soul-cage'), 'fight', cage, use('soul-cage-eyes')]],
     ['wind-walk-cloud', ['tile.deed', dru('wind-walk'), 'fight', [cast('wind-walk')], use('wind-walk-cloud')]],
   ],
