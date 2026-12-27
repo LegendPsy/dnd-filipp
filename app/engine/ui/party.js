@@ -11,7 +11,7 @@ import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
-import { findExact } from './tabs/bag.js';
+import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
 import { inviteText } from '../store/party-code.js';
@@ -666,6 +666,7 @@ export function mountParty(app, ctx, link, lay) {
         });
         if (mine.length) {
           box.append(partHead('Из своей сумки'));
+          if (mine.some((/** @type {any} */ it) => it.note)) say(box, NOTE_STAYS);
           box.append(pickList('party.bag', mine.map((/** @type {any} */ it) => {
             const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
             const t = tileEl(tileOf(ctx, { kind: 'item', it }), () => mark(t, { n: name, run: () => { give(it, 1, paint); } }), { cls: 'party-pick-b' });

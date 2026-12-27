@@ -29,7 +29,8 @@ import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from '
 import { chargeBlock, itemSpells } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
-import { findBox, stepRow, textField, stepLine } from '../fields.js';
+import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
+import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
 import { itemKey } from '../../core/see.js';
@@ -750,6 +751,8 @@ function aboutPart(box, { ctx, it, rec }) {
     if (sp) say(box, `Компонент для заклинания «${sp.n}»: заклинание возьмёт его из сумки само. ${sp.mat.eat ? 'Заклинание его расходует.' : 'Заклинание его не тратит.'}`);
   }
   textBlock(box, it, rec, meanOf(ctx, it, rec));
+  // своими словами: описание, которое игрок дал вещи сам
+  if (it.note) say(box, it.note);
 }
 
 /** Из окна класса доспеха: надеть или взять щит, настроиться. Кнопка ложится в go. @param {HTMLElement} box @param {ItemParts} P @param {HTMLElement} go */
@@ -867,6 +870,9 @@ function dropPart(box, { ctx, it, uid, out }) {
   box.append(drop);
 }
 
+/** Запасы партии на сервере знают у вещи только название и число: описание туда не попадает, и об этом говорим до того, как отдать. */
+export const NOTE_STAYS = 'Описание вещи в запасы не перейдёт, только название.';
+
 /** Отдать в общие запасы партии (party.js give): герой в партии, вещь не надета и изучена. @param {HTMLElement} box @param {ItemParts} P */
 function givePart(box, { ctx, it, show, out }) {
   const give = ctx.partyGive?.();
@@ -875,7 +881,7 @@ function givePart(box, { ctx, it, show, out }) {
   const row = pickRow('Отдать в запасы партии', '', () => {
     const send = (/** @type {number} */ k) => give(it, k, () => { if (k < n) show(); else ctx.drawer.hide(); })
       .then((/** @type {string} */ why) => { if (why) out.textContent = why; });
-    const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: 'Взять оттуда сможет любой из партии.', yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
+    const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
     // вещей несколько: можно отдать одну
     if (n > 1) card.querySelector('.ask-yes')?.before(softBtn('Одну', () => card.run(() => send(1))));
   }, { go: true, cls: 'it-give' });
@@ -1352,8 +1358,8 @@ function exactFinder(ctx, place, onPick) {
 }
 
 /**
- * «ДОБАВИТЬ ВЕЩЬ»: одно поле. Ввели название из правил целиком — под полем плитка этой вещи (закон находки выше);
- * чего в правилах нет или что ещё не изучено — кладут кнопками под тем же названием.
+ * «ДОБАВИТЬ ВЕЩЬ»: два пути. Вещь из книги — название целиком, под полем её плитка (закон находки выше).
+ * Чего в книге нет — «Своя вещь» и «Неизученная»: поиск им не нужен, у них своё окно (ownSheet).
  * @param {any} ctx
  */
 export function addSheet(ctx) {
@@ -1362,28 +1368,59 @@ export function addSheet(ctx) {
     body: (box) => {
       const find = exactFinder(ctx, 'bag.found', (rec) => pickSheet(ctx, rec));
       const own = el('div', 'bg-own bg-own-add');
-      own.append(partHead('Вещи нет в книге'), el('p', 'fx-own', 'Мастер придумал её сам? Впишите любое название в то же поле и нажмите «Своя вещь».'));
-      const out = el('p', 'drawer-foot');
-      /** @param {{hid?: true}} more @param {string} said */
-      const put = (more, said) => {
-        const n = find.inp.value.trim();
-        if (!n) { out.textContent = 'Сначала впишите название в поле сверху.'; find.inp.focus(); return; }
-        const r = ctx.play({ t: 'item.add', name: n, ...more });
-        if (r.no) { out.textContent = r.no.n; return; }
-        out.textContent = `«${n}» ${said}`;
-        find.inp.value = '';
-        find.inp.dispatchEvent(new Event('input'));
-        ctx.redraw();
-      };
-      // две равные плитки: главное в окне — поле и плитка вещи
-      const mine = wayTile('Своя вещь', 'придумал мастер', () => put({}, 'в сумке.'));
+      own.append(partHead('Вещи нет в книге'), el('p', 'fx-own', 'Её придумали вы или мастер? Назовите и опишите её сами, искать не нужно.'));
+      // что уже вписали в поиск, переходит в название: второй раз не печатать
+      const mine = wayTile('Своя вещь', 'назову и опишу', () => ownSheet(ctx, find.inp.value.trim()));
       // находка: что это и сколько стоит, пока неизвестно
-      const secret = wayTile('Неизученная', 'что это, пока неясно', () => put({ hid: true }, 'в сумке: не изучено.'));
+      const secret = wayTile('Неизученная', 'что это, пока неясно', () => ownSheet(ctx, find.inp.value.trim(), true));
       const two = tray('bag.find.way', [mine, secret]);
       two.classList.add('fx-two');
       settle(two);
-      own.append(two, out);
+      own.append(two);
       box.append(find.el, own);
+    },
+  });
+}
+
+/**
+ * «СВОЯ ВЕЩЬ» (Алексей 2026-12-27: «я должен мочь сам создать вещь без поиска, которую я придумал»): название, описание
+ * своими словами, сколько штук. Неизученная находка — то же окно: пишут, как она выглядит. С правилами ничего не
+ * сличается, и окно не говорит, есть ли такая вещь в книге.
+ * @param {any} ctx @param {string} name что уже вписали в поиск @param {boolean} [hid] находка не изучена
+ */
+function ownSheet(ctx, name, hid = false) {
+  ctx.drawer.push({
+    title: hid ? 'Неизученная находка' : 'Своя вещь',
+    body: (/** @type {HTMLElement} */ box) => {
+      const form = el('div', 'tk-form rp-form');
+      const ni = textField({ name: 'n', max: 120, hint: hid ? 'Кольцо из шкатулки' : 'Серебряные иглы' });
+      const ta = textArea({ name: 'note', max: 2000, hint: hid ? 'Тусклый камень, внутри надпись' : 'Что это, как выглядит, что умеет' });
+      /** @param {string} n @param {HTMLElement} f */
+      const field = (n, f) => { const l = el('label', 'tk-field'); l.append(el('span', 'tk-field-n', n), f); return l; };
+      form.append(field('Название', ni), field(hid ? 'Как выглядит (можно не писать)' : 'Описание (можно не писать)', ta));
+      const key = hid ? 'item.hid' : 'item.own';
+      // в поиск вписали другое название: это уже другая вещь, прежнее недописанное к ней не относится
+      if (name && ctx.ui.drafts?.[key]?.n !== name) delete ctx.ui.drafts?.[key];
+      const draft = keepDraft(ctx, key, form, { n: name, note: '' }, () => ({ n: ni.value, note: ta.value }), (d) => { ni.value = d.n; ta.value = d.note; });
+      let n = 1;
+      const count = el('div');
+      const paint = () => {
+        const by = (/** @type {number} */ d) => stepBtn(d, () => { n += d; paint(); }, { off: n + d < 1, say: d < 0 ? 'Меньше' : 'Больше' });
+        count.replaceChildren(stepLine('Сколько штук', [by(-1), by(1)], num(n), 'bg-count'));
+      };
+      paint();
+      const out = el('p', 'drawer-foot');
+      const put = deedBtn('Положить в сумку', () => {
+        const nm = ni.value.trim();
+        if (!nm) { out.textContent = 'Напишите название.'; ni.focus(); return; }
+        const r = ctx.play({ t: 'item.add', name: nm, ...(ta.value.trim() ? { note: ta.value.trim() } : {}), ...(n > 1 ? { n } : {}), ...(hid ? { hid: true } : {}) });
+        if (r.no) { out.textContent = r.no.n; return; }
+        draft.drop();
+        ctx.redraw();
+      });
+      ni.addEventListener('input', () => { out.textContent = ''; });
+      form.append(count);
+      box.append(form, put, out);
     },
   });
 }

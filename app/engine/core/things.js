@@ -74,7 +74,7 @@ export function baseFits(rules, rec, id) {
   return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 
-/** item.add {id?, n?, name?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно). @param {Ctx} c @param {any} cmd */
+/** item.add {id?, n?, name?, note?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
   if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавьте её своей: с названием');
@@ -84,6 +84,7 @@ export function itemAdd(c, cmd) {
   const it = { uid };
   if (cmd.id !== undefined) it.id = cmd.id;
   else it.name = cmd.name;
+  if (cmd.note?.trim()) it.note = cmd.note.trim();
   if (cmd.n && cmd.n > 1) it.n = cmd.n;
   if (cmd.comp !== undefined) {
     if (!c.rules.spells.get(cmd.comp)?.mat?.gp) c.no('bad', 'У этого заклинания нет компонента с ценой');
