@@ -17,7 +17,7 @@ const FIGHT = [{ t: 'fight.start' }, { t: 'turn.start' }];
 /** Плитка в правой шторке и кнопки окна после неё. @type {[string, string[], any[]?][]} */
 const PRESS = [
   ['man-commanders-strike', ['^Бросить', '^Готово']], ['man-evasive-footwork', ['^Бросить', '^Готово']], ['man-rally', ['^Бросить', '^Готово']],
-  ['man-feinting-attack', ['^Использовать']], ['man-lunging-attack', ['^Использовать']], ['man-quick-toss', ['^Использовать'], FIGHT],
+  ['man-feinting-attack', ['^Использовать']], ['man-lunging-attack', ['^Использовать']], ['man-quick-toss', ['^К удару', '^Ручной топор', '^Бросить', '^Попал', '^Бросить', '^Готово'], FIGHT],
   ['man-bait-and-switch', ['^Выбрать, на кого', '^На себя', '^Готово']], ['shot-grasping-arrow', ['^Бросить', '^Готово']],
 ];
 /** Кость летит в чужой удар: оружие, что добавить. @type {[string, string, string][]} */
