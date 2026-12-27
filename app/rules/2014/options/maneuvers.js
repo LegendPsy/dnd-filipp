@@ -57,7 +57,7 @@ export const maneuvers = [
     cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'wis', dc: DC, full: true }, note: 'провал — до конца вашего следующего хода цель атакует других с помехой',
   }),
   man('lunging-attack', 'Атака с выпадом', 'Lunging Attack', {
-    cost: 'free', if: 'atk:melee & atk:weapon & turn:own', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
+    cost: 'free', if: 'atk:melee & atk:weapon & turn:own', when: 'attack', ride: true, dmg: DMG, eff: { id: 'lunging-attack', dur: '1 round', end: ['attack', 'turn-end'], mods: [{ k: 'reach', v: 5 }] }, note: 'досягаемость этой рукопашной атаки больше на 5 футов; кость к урону, если попали',
   }),
   man('maneuvering-attack', 'Манёвренная атака', 'Maneuvering Attack', {
     cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, note: 'союзник, который видит или слышит, реакцией проходит до половины скорости, не вызывая атак цели',

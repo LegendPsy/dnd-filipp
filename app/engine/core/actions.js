@@ -20,7 +20,7 @@ import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
 import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
-import { OTHER, foesOf, markOn, pickFoe, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
+import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
 import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
@@ -1654,6 +1654,8 @@ export function cast(c, cmd) {
   // на союзников (Поле боя): лечение, снятие состояний, усиление — их записи; целей не больше, чем у заклинания
   // «Удвоенное заклинание» — вторая цель: на одну больше у лечения, усиления и спасброска, у атаки — второй бросок (ниже)
   const twin = metaActs.reduce((n, { raw }) => n + (raw.alter || []).reduce((/** @type {number} */ s, /** @type {any} */ al) => s + (al.k === 'target' ? Number(al.v) || 0 : 0), 0), 0);
+  // метка на двоих: вторая цель называется тоже до оплаты
+  const foe2 = foe && twin ? pickOther(c, foe, opts.foe2) : undefined;
   const cap1 = tgtCap(c, rec, owner, { slot });
   // Жнец, «Лунный огонь», «Усиленное очарование»: заклинание на одну цель берёт и вторую в 5 футах от первой
   const two = twoBy(sh, rec, entry?.cls, slot, cap1);
@@ -1847,7 +1849,7 @@ export function cast(c, cmd) {
       if (!(typeof opts.type === 'string' && from.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from } });
       /** @type {any} */ (o2).type = opts.type;
     }
-    if (foe) markOn(c, rec.id, foe, o2);
+    if (foe) markOn(c, rec.id, foe, o2, foe2);
     if (allies.length) {
       /** @type {any} */ (o2).allies = allies;
       if (opts.self === undefined) /** @type {any} */ (o2).self = false;
@@ -3410,7 +3412,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     const mine = new Set([...ids, ...near]);
     const through = throughOf(sh, (c.h.log || []).filter((/** @type {any} */ x) => mine.has(x.id)), ctx, wt);
     // «Путь в могилу»: следующая попавшая атака — с уязвимостью ко всему её урону, и проклятие снято
-    const curse = (c.st.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe && actRec(c.rules, a)?.eff?.foe?.vul);
+    const curse = (c.st.act || []).filter((/** @type {any} */ a) => markedBy(a).includes(foe) && actRec(c.rules, a)?.eff?.foe?.vul);
     const how = { through, ...(curse.length ? { vul: true } : {}) };
     hurtFoe(c, foe, all, how);
     const thru = Object.keys(through);
@@ -4798,7 +4800,7 @@ function ifText(c, cond) {
     if (k === 'hp' && v === 'zero') return neg ? 'только пока хитов больше 0' : 'только при 0 хитов';
     if (k === 'with') return `только этой вещью: ${vals.map(nm).join(' или ')}`;
     if (k === 'wield') {
-      const W = /** @type {Record<string, string>} */ ({ melee: 'рукопашное оружие в руке', kensei: 'рукопашное оружие кэнсэя в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
+      const W = /** @type {Record<string, string>} */ ({ melee: 'рукопашное оружие в руке', guard: 'щит или оружие в руке', kensei: 'рукопашное оружие кэнсэя в руке', ranged: 'дальнобойное оружие в руке', one: 'оружие в одной руке', two: 'оружие двумя руками', dual: 'по рукопашному оружию в каждой руке', none: 'пустые руки' });
       return `${neg ? 'нужно не' : 'нужно'}: ${vals.map((x) => W[x] || nm(x)).join(' или ')}`;
     }
     return D.IF[k]?.n || t;

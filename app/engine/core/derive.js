@@ -167,6 +167,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const wield = new Set(heldWeapons.flatMap((/** @type {any} */ x) => [x.it.id, x.it.base].filter(Boolean)));
   if (!heldWeapons.length) wield.add('none');
   for (const x of heldWeapons) wield.add(x.weapon.range);
+  if (heldWeapons.length || shieldIt) wield.add('guard');
   if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'both')) wield.add('two');
   else if (heldWeapons.length === 1) wield.add('one');
   // по рукопашному оружию в каждой руке (Использование двух оружий: +1 КД)

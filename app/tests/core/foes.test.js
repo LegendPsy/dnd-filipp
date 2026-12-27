@@ -14,6 +14,7 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { offers } from '../../engine/core/offers.js';
 import { standInBundle, walk } from '../rules/helpers.js';
+import { testSorcerer } from '../rules/test-sorcerer.js';
 
 const bundle = standInBundle();
 const rules = makeRules(bundle);
@@ -313,4 +314,44 @@ test('Предпочтительный противник: отметка лож
   const no = refuse(next, { t: 'attack', with: 'longsword', mode: 'dmg', foe: 'f1', add: [{ act: 'favored-foe-hit' }] });
   assert.equal(no.code, 'not-this');
   assert.match(no.n, /Предпочтительный противник/);
+});
+
+// ——— «Удвоенное заклинание» на метке: она лежит на двоих ———
+
+/** Чародей 4 / колдун 1 со Сглазом и «Удвоенным заклинанием». */
+function twinHexer() {
+  const h = testSorcerer();
+  h.build.lv = [...h.build.lv.slice(0, 4), /** @type {any} */ ({ cls: 'warlock', sub: 'fiend', hp: 'avg', picks: { 'warlock-cantrips': ['chill-touch', 'blade-ward'], 'warlock-spells': ['hex', 'armor-of-agathys'] } })];
+  /** @type {any} */ (h.house.opt).multi = true;
+  h.state.hp.cur = 10;
+  assert.deepEqual(checkHero(h, rules), []);
+  return h;
+}
+
+test('Сглаз с «Удвоенным заклинанием» ложится на двух врагов: урон по обоим, перенос и запись на диске', () => {
+  const cast = { t: 'cast', spell: 'hex', slot: 1, meta: ['twinned'], opts: { way: 'str' } };
+  const h = run(twinHexer(), [{ t: 'fight.start' }, { t: 'turn.start' }, cast]).hero;
+  const hex = h.state.act.find((/** @type {any} */ a) => a.id === 'hex');
+  assert.deepEqual([hex.opts.foe, hex.opts.foe2], ['f1', 'f2']);
+  assert.equal(h.state.res['sorcery-points'], 1, 'одна единица за 1 круг');
+  assert.deepEqual(checkHero(h, rules), []);
+  for (const foe of ['f1', 'f2']) assert.ok(find(offers(h, { t: 'my-hit', with: 'dagger', foe }, rules), 'hex-hit'), `${foe}: +1к6`);
+  assert.equal(find(offers(run(h, [{ t: 'foe.add' }]).hero, { t: 'my-hit', with: 'dagger', foe: 'f3' }, rules), 'hex-hit'), undefined, 'по третьему — нет');
+
+  // второй упал: на нового переходит его половина, первый остаётся отмечен
+  const next = run(h, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'mark.move', id: 'hex', from: 'f2', foe: 'new', down: true }]).hero;
+  const moved = next.state.act.find((/** @type {any} */ a) => a.id === 'hex');
+  assert.deepEqual([moved.opts.foe, moved.opts.foe2], ['f1', 'f3']);
+  // оба под меткой: на того же второго перенести нельзя; после боя остаются только отмеченные
+  assert.equal(refuse(next, { t: 'mark.move', id: 'hex', from: 'f1', foe: 'f3', down: true }).code, 'same-turn');
+  assert.deepEqual(run(next, [{ t: 'fight.end' }]).hero.state.foes.map((/** @type {any} */ f) => f.id), ['f1', 'f3']);
+  assert.equal(run(next, [{ t: 'conc.drop' }]).hero.state.act?.some((/** @type {any} */ a) => a.id === 'hex') || false, false);
+
+  // врагов на поле больше двух: ядро спрашивает второго, на одного и того же дважды не кладёт
+  const many = run(twinHexer(), [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }]).hero;
+  assert.equal(refuse(many, { ...cast, opts: { way: 'str', foe: 'f1' } }).need.field, 'foe2');
+  assert.equal(refuse(many, { ...cast, opts: { way: 'str', foe: 'f1', foe2: 'f1' } }).code, 'same');
+  // без удвоения — один
+  const one = run(many, [{ ...cast, meta: undefined, opts: { way: 'str', foe: 'f1' } }]).hero;
+  assert.equal(one.state.act.find((/** @type {any} */ a) => a.id === 'hex').opts.foe2, undefined);
 });

@@ -551,6 +551,9 @@ const diceLine = (e) => {
   return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 
+/** Заметка умения предложением. @param {string|undefined} n */
+const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
+
 /**
  * Урон после попадания в лотке (Алексей 2026-12-19: «после того, как я нажимаю, что попал, тут же в этом же лотке всё
  * подготавливается под бросок урона: что кидается, почему, могу ли я что-то использовать»). Что кидается — из пробы ядра
@@ -607,7 +610,7 @@ function dmgModel(rules, spec, q, sh0) {
       n: x.n,
       what: cry?.what || what || 'добавка к урону',
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
-      text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+      text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? t.f || t.s : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),

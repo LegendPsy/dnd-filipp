@@ -563,7 +563,7 @@ export const ROLLS = ['save', 'check', 'skill', 'attack', 'attacked', 'init', 'c
 export const IF = {
   armor: { kind: 'core', values: ['none', 'light', 'medium', 'heavy', 'any'], n: 'какой доспех надет' },
   shield: { kind: 'core', values: null, n: 'держит щит' },
-  wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none', 'finesse', 'kensei'], n: 'что в руках (dual — рукопашное оружие в каждой руке; kensei — рукопашное оружие кэнсэя, только у умений; finesse — фехтовальное, которым владеете, только у умений; или id оружия: wield:glaive)' },
+  wield: { kind: 'core', values: ['melee', 'ranged', 'one', 'two', 'dual', 'none', 'finesse', 'kensei', 'guard'], n: 'что в руках (guard — щит или любое оружие; dual — рукопашное оружие в каждой руке; kensei — рукопашное оружие кэнсэя, только у умений; finesse — фехтовальное, которым владеете, только у умений; или id оружия: wield:glaive)' },
   weapon: { kind: 'core', values: WEAPON_PROPS, n: 'свойство оружия этой атаки' },
   atk: { kind: 'core', values: ['melee', 'ranged', 'weapon', 'spell', 'unarmed', 'throw', 'improvised'], n: 'вид этой атаки (throw — метнули рукопашное оружие, improvised — оружием не по назначению)' },
   ab: { kind: 'core', values: [...ABILITIES], n: 'характеристика этого броска' },
@@ -1063,7 +1063,7 @@ export const COMMANDS = {
   'foe.off': { n: 'цель ушла из боя', f: { foe: 'str' } },
   // id — действующий эффект на цели (Сглаз, Метка охотника); foe — новая цель или 'new'
   // down — прежняя цель упала: отметить это той же командой
-  'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str', down: 'bool?' } },
+  'mark.move': { n: 'перенести метку на новую цель', f: { id: 'id', foe: 'str', from: 'str?', down: 'bool?' } },
   // выйти из места, куда привело умение (Сосуд гения); who — выпустить только их
   // или закончить раньше срока то, что стоит хода (Призрачная походка)
   'act.leave': { n: 'выйти из сосуда или выпустить других; вернуться в тело', f: { id: 'id', who: 'list?' } },

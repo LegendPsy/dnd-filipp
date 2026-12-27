@@ -6,7 +6,7 @@ import { textField } from '../fields.js';
 import { modeSwitch } from '../modes.js';
 import { actsOf } from '../drawer.js';
 import { descSheet } from '../desc.js';
-import { flagSign, foeOf, foeName, marksNow, gainWords } from '../foe-mark.js';
+import { flagSign, foeOf, foesOn, foeName, marksNow, gainWords } from '../foe-mark.js';
 import { OTHER, moveCost } from '../../core/foes.js';
 import { actRec } from '../../core/ctx.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
@@ -26,7 +26,7 @@ export function markSwitch(ctx, a, now, set, label = 'По кому бьёте')
     const id = m.opts.foe, by = gainWords(ctx, a, id);
     if (!by || parts.some((p) => p.v === id)) continue;
     const n = foeName(foeOf(ctx, m));
-    parts.push({ v: id, n: n ? n[0].toUpperCase() + n.slice(1) : 'Отмеченный', by, ic: flagSign() });
+    parts.push({ v: id, n: n ? n[0].toUpperCase() + n.slice(1) : parts.length ? 'Второй' : 'Отмеченный', by, ic: flagSign() });
   }
   if (!parts.length) return null;
   parts.push({ v: OTHER, n: 'Другой', by: 'без метки' });
@@ -35,7 +35,7 @@ export function markSwitch(ctx, a, now, set, label = 'По кому бьёте')
 
 /** Карточка метки, которая стоит: на ком она, перенести, снять. @param {any} ctx @param {any} m запись state.act */
 export function markSheet(ctx, m) {
-  const spell = m.src === 'spell', rec = actRec(ctx.rules, m), f = foeOf(ctx, m), ref = `${spell ? 'spell' : 'act'}:${m.id}`;
+  const spell = m.src === 'spell', rec = actRec(ctx.rules, m), on = foesOn(ctx, m), f = on[0], ref = `${spell ? 'spell' : 'act'}:${m.id}`;
   const text = spell ? spellTexts[m.id] : actText(rec || m.id);
   ctx.drawer.push({
     title: rec?.n || m.id, stay: { 'foe.name': 'имя записывается само, когда из поля ушли' }, sub: m.conc ? 'метка стоит · концентрация' : 'метка стоит',
@@ -48,13 +48,15 @@ export function markSheet(ctx, m) {
         ctx.redraw();
         ctx.drawer.hide();
       };
-      const who = el('div', 'mark-who');
-      const name = textField({ hint: 'Кто это? Можно не писать', label: 'На ком метка', value: foeName(f), max: 24 });
-      name.enterKeyHint = 'done';
-      name.addEventListener('change', () => { const n = name.value.trim(); ctx.play({ t: 'foe.name', foe: f.id, n: n || 'Враг' }); ctx.redraw(); });
-      name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
-      who.append(flagSign(), name);
-      box.append(who);
+      for (const f of on) {
+        const who = el('div', 'mark-who');
+        const name = textField({ hint: 'Кто это? Можно не писать', label: on.length > 1 ? `На ком метка, ${f === on[0] ? 'первый' : 'второй'}` : 'На ком метка', value: foeName(f), max: 24 });
+        name.enterKeyHint = 'done';
+        name.addEventListener('change', () => { const n = name.value.trim(); ctx.play({ t: 'foe.name', foe: f.id, n: n || 'Враг' }); ctx.redraw(); });
+        name.addEventListener('keydown', (e) => { if (e.key === 'Enter') name.blur(); });
+        who.append(flagSign(), name);
+        box.append(who);
+      }
       sayMarked(box, text?.s || rec?.note || '');
       const reward = (ctx.sheet.acts || []).find((/** @type {any} */ a) => a.when === 'kill' && ctx.rules.acts.get(a.id)?.a?.ends === m.id);
       const gain = spell ? spellGist(ctx, rec) : '', move = moveCost(ctx.sheet, rec?.eff), kind = rec?.eff?.foe || {};
@@ -63,7 +65,9 @@ export function markSheet(ctx, m) {
       box.append(moreBtn(() => descSheet(ctx, ref), { away: true }));
       const bar = actsOf(box);
       // перенос: враг упал, и метка той же кнопкой переходит на нового (цена хода у неё своя)
-      if (move) bar.append(useBtn(() => run({ t: 'mark.move', id: m.id, foe: 'new', down: true }), { label: 'Враг упал: на другого', say: COST_WORDS[move] || '' }));
+      // метка на двоих: у каждого своя кнопка, она говорит, кто упал
+      const fell = (/** @type {any} */ x) => (on.length < 2 ? 'Враг упал: на другого' : `Упал ${foeName(x) || (x === on[0] ? 'первый' : 'второй')}: на другого`);
+      if (move) for (const x of on) bar.append(useBtn(() => run({ t: 'mark.move', id: m.id, from: x.id, foe: 'new', down: true }), { label: fell(x), say: COST_WORDS[move] || '' }));
       // за смерть отмеченного положена награда (Проклятие Ведьмовского клинка: хиты): берут её вместо переноса, метка кончается
       if (reward) {
         const label = 'Враг упал: вернуть хиты', take = () => run({ t: 'use', act: reward.id });

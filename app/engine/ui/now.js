@@ -14,6 +14,7 @@ import { CONDITIONS, DAMAGE, GIFTS } from '../format/dict.js';
 import { conditionTexts, condGist } from '../../texts/ru/features/conditions.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { actText } from '../../texts/ru/describe.js';
+import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
@@ -77,7 +78,7 @@ function actItem(ctx, a) {
   const sp = spell ? ctx.rules.spells.get(spell) : undefined;
   const gift = other && a.gift ? /** @type {any} */ (GIFTS)[a.gift] : undefined;
   const rec = sp ? (other ? otherRec(sp) : sp) : gift || ctx.rules.acts?.get?.(a.id)?.a;
-  const foe = a.opts?.foe ? (st.foes || []).find((/** @type {any} */ f) => f.id === a.opts.foe)?.n : '';
+  const foe = markedBy(a).map((x) => (st.foes || []).find((/** @type {any} */ f) => f.id === x)?.n).filter(Boolean).join(', ');
   // что выбрано при накладывании: вариант или вид урона, и у своего заклинания тоже (ОЩ-18)
   const picks = !sp ? rec?.eff?.pick : other ? onMeEff(sp).pick : sp.eff?.pick || onMeEff(sp)?.pick;
   const way = picks?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.n || (typeof a.opts?.type === 'string' && !Array.isArray(a.opts.res) ? String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (a.opts.type)] || '').toLowerCase() : '');

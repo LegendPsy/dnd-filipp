@@ -4,6 +4,7 @@
 // Карточка стоящей метки и выбор «по кому бьёте» — tabs/mark.js.
 import { el } from './tabs/parts.js';
 import { markGain } from '../core/offers.js';
+import { markedBy } from '../core/foes.js';
 import { actRec } from '../core/ctx.js';
 
 /** Флажок. @returns {HTMLElement} */
@@ -16,11 +17,14 @@ export function flagSign() {
 /** Враг, на котором стоит эффект. @param {any} ctx @param {any} a запись state.act */
 export const foeOf = (ctx, a) => (ctx.hero.state?.foes || []).find((/** @type {any} */ f) => f.id === a.opts?.foe);
 
+/** Все враги, на которых стоит эффект: метка с «Удвоенным заклинанием» лежит на двоих. @param {any} ctx @param {any} a @returns {any[]} */
+export const foesOn = (ctx, a) => markedBy(a).map((id) => (ctx.hero.state?.foes || []).find((/** @type {any} */ f) => f.id === id)).filter(Boolean);
+
 /** Имя, которое дал игрок; «Враг», «Враг 2» придумало приложение. @param {any} f */
 export const foeName = (f) => (!f?.n || /^Враг( \d+)?$/.test(f.n) ? '' : f.n);
 
-/** Метки героя, которые сейчас на живом враге. @param {any} ctx @returns {any[]} */
-export const marksNow = (ctx) => (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => { const f = a.opts?.foe && foeOf(ctx, a); return f && !f.down; });
+/** Метки героя, которые сейчас на живом враге: opts.foe — этот враг; метка на двоих — две записи. @param {any} ctx @returns {any[]} */
+export const marksNow = (ctx) => (ctx.hero.state?.act || []).flatMap((/** @type {any} */ a) => foesOn(ctx, a).filter((f) => !f.down).map((f) => ({ ...a, opts: { ...a.opts, foe: f.id } })));
 
 /**
  * Своя метка (умение или заклинание с выбранным врагом), если она стоит: и на том, кто уже упал, — её переносят.
@@ -30,7 +34,8 @@ export const markOf = (ctx, id) => (ctx.hero.state?.act || []).find((/** @type {
 
 /** Подпись плитки метки: на ком стоит. @param {any} ctx @param {any} a */
 export function markWho(ctx, a) {
-  const f = foeOf(ctx, a);
+  const on = foesOn(ctx, a), f = on[0];
+  if (on.length > 1) return on.some((x) => x.down) ? 'один враг упал' : on.every(foeName) ? `на: ${on.map(foeName).join(', ')}` : 'на двух врагах';
   return f?.down ? 'враг упал' : foeName(f) ? `на: ${foeName(f)}` : 'на враге';
 }
 

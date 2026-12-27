@@ -9,7 +9,7 @@ import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
 import { tellOf, twoWords } from '../tell.js';
 import { liftText } from '../lifts.js';
-import { moveCost } from '../../core/foes.js';
+import { markedBy, moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
 import { actGroup, BAR_POOLS } from '../../core/places.js';
@@ -1083,7 +1083,7 @@ export function otherFoe(ctx, was) {
 
 /** Метки героя на цели: имя эффекта и запись (для переноса). @param {any} ctx @param {string} foe */
 function marksOn(ctx, foe) {
-  return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe).map((/** @type {any} */ a) => {
+  return (ctx.hero.state?.act || []).filter((/** @type {any} */ a) => markedBy(a).includes(foe)).map((/** @type {any} */ a) => {
     const rec = a.src === 'spell' ? ctx.rules.spells.get(a.id) : ctx.rules.acts.get(a.id)?.a;
     const eff = rec?.eff;
     return { a, n: rec?.n || a.id, move: moveCost(ctx.sheet, eff), spent: a.opts?.spent };
@@ -1141,7 +1141,7 @@ function foeSheet(ctx, id, note, fresh) {
             const others = (ctx.hero.state?.foes || []).filter((/** @type {any} */ x) => !x.down && x.id !== f.id);
             for (const o of [...others, { id: 'new', n: 'новая цель' }]) {
               const b = softBtn(`на ${o.n}`, () => {
-                const r = ctx.play({ t: 'mark.move', id: m.a.id, foe: o.id });
+                const r = ctx.play({ t: 'mark.move', id: m.a.id, from: f.id, foe: o.id });
                 if (r.no) { again(r.no.n); return; }
                 const nf = o.id === 'new' ? r.out?.foe?.id || (ctx.hero.state?.foes || []).slice(-1)[0]?.id : o.id;
                 if (nf) ctx.ui.foe = nf;
@@ -2279,7 +2279,7 @@ export function pickLabel(need, of) {
   if (f === 'roll') return 'Выбрать бросок';
   if (f === 'slot' || f === 'slots') return 'Выбрать ячейку';
   if (f === 'self' || f.endsWith('.self')) return 'Выбрать, на кого';
-  if (f === 'foe' || f.startsWith('saves.')) return 'Выбрать цель';
+  if (f === 'foe' || f === 'foe2' || f.startsWith('saves.')) return 'Выбрать цель';
   if (f === 'scroll') return 'Выбрать заклинание';
   const n = String(need.n || 'вариант').split(/[:,(]/)[0].trim();
   const low = n[0].toLowerCase() + n.slice(1);
@@ -2350,7 +2350,7 @@ function needWord(ctx, f, v) {
   if (f === 'how') return v === 'prone' ? 'Сбить с ног' : v === 'push' ? 'Оттолкнуть на 5 футов' : String(v);
   if (v === true) return 'Да';
   if (v === false) return 'Нет';
-  if (f === 'foe') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
+  if (f === 'foe' || f === 'foe2') return v === 'new' ? 'Новая цель' : (ctx.hero.state?.foes || []).find((/** @type {any} */ x) => x.id === v)?.n || String(v);
   if (f === 'creature') return ctx.rules.creatures?.get?.(v)?.n || String(v);
   if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
   if (f === 'type' || f === 'to') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
@@ -2665,6 +2665,7 @@ export function atkSheet(ctx, a, mode = {}) {
         }
         if (rec) {
           const t = spellTexts[rec.id];
+          farLine(ctx, info, rec);
           if (t?.f) sayMarked(info, t.f); else if (t?.s) sayMarked(info, t.s);
           if (t?.up) sayMarked(info, t.up);
         }
@@ -3120,6 +3121,12 @@ function addLines(ctx, r) {
     ].filter(Boolean).join(' '));
   }
   return out;
+}
+
+/** Описание заклинания называет дальность книги, а у героя она другая (Таинственное копьё, Меткое заклинание): сказать до текста. @param {any} ctx @param {HTMLElement} box @param {any} rec */
+function farLine(ctx, box, rec) {
+  const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
+  if (typeof far === 'number' && far !== rec.range) box.append(el('p', 'drawer-foot', `Дальность у вас ${far} ${plural(far, 'фут', 'фута', 'футов')}, в описании ниже названа обычная.`));
 }
 
 /**
@@ -4311,6 +4318,7 @@ export function spellSheet(ctx, x, mode = {}) {
       box.append(factBox([['Время', f.time], ['Дальность', f.range], ['Длительность', f.dur], ['Компоненты', f.comp], ['Спасбросок', saveLine(rec, sp)],
         ['Когда', rec.when && [].concat(rec.when).map((/** @type {string} */ w) => TRIG_SHORT[w]).filter(Boolean).join(', ')]]));
       const t = spellTexts[rec.id];
+      farLine(ctx, box, rec);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
       if (mode.book) say(box, 'Сейчас его можно провести ритуалом прямо из книги. Чтобы накладывать ячейкой, подготовьте его после продолжительного отдыха.');

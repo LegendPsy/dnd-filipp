@@ -35,7 +35,7 @@ export const fightingStyles = [
   style('blind-fighting', 'Слепой бой', 'Blind Fighting', { mods: [{ k: 'sense.blindsight', v: 10 }] }, { book: 'tce', page: 41 }),
   // реакцией: по существу в 5 футах (не по тебе) попали — урон меньше на 1к10 + бонус мастерства; нужен щит или простое/воинское оружие
   style('interception', 'Перехват', 'Interception', {
-    acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
+    acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', if: 'wield:guard', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
   }, { book: 'tce', page: 41 }),
   // один приём Мастера боевых искусств и одна кость превосходства к6 (возвращается после короткого или продолжительного отдыха)
   style('superior-technique', 'Превосходящая техника', 'Superior Technique', {
