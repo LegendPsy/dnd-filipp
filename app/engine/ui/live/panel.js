@@ -51,8 +51,9 @@ export const counts = (cmd, rules) => {
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
   // выверенная стрела бьёт и дальше ждёт единицы, гравитация бьёт и держит на месте: сперва удар в окне, потом сцена на плитке. Реакция и выбор (поглощение стихий, пламя в руке) — свои случаи
   if (s && cmd.t === 'cast' && s.dmg && s.time !== 'reaction' && ((s.eff && !s.eff.pick) || s.on?.eff)) return true;
+  // встречная проверка (толчок щитом, захват): кубик меряется с чужим, а толкает сама плитка
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
-  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
+  return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || s.hook === 'contest' || goesOn(s));
 };
 /** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела) или после «Попал» (касание без урона, «Заражение»). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
@@ -129,7 +130,7 @@ function happened(a, b, cmd) {
   const was = a.hero.state?.conc?.id || '', now = b.hero.state?.conc?.id || '';
   if (now && now !== was) return { kind: 'hold', id: now, from: was, opts: held(b, now) };
   const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id) && (!cmd.added || x.id === cmd.act));
-  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : held(b, fresh.id) };
+  if (fresh) return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : cmd.act === fresh.id && fell(b, cmd)?.total !== undefined ? { total: fell(b, cmd).total, ...held(b, fresh.id) } : held(b, fresh.id) };
   const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
   if (gone && cmd.t === 'act.end') return { kind: 'back', id: gone.id };
   if (cmd.t === 'cast' || cmd.t === 'use') return { kind: 'pay', id: cmd.spell || cmd.act, opts: fell(b, cmd) };

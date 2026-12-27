@@ -74,7 +74,8 @@ export const changeNow = (id, how) => {
   // эликсир за ячейку: таблицу не бросают, варят нужный, сцена на полке
   if (PART_GIFTS[id] || liveOf(id) === 'potion.brew' || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
   if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
-  if (PART_GROW[id]) return 'own';
+  // своя кость со своим рисунком: чужой к20 выбивают вашим (Везунчик)
+  if (PART_GROW[id] || BOOK[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
