@@ -1,6 +1,6 @@
 // Общие умения классов, которые есть у каждого в этом классе, какой бы подкласс он ни выбрал.
 // Уроки подклассов: arms.js, casters.js, maker.js.
-import { has, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
+import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
 import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
@@ -70,7 +70,7 @@ export const CORE = {
         toss('Бросайте', 'Сколько выпадет, на столько стрела слабее. Лист вычтет сам.'),
         result('Столько урона вы сняли', 'Лист уже вычел это из стрелы.'),
         ready(),
-        read('Стрела вас почти не задела', 'Поймали целиком? Её можно тут же метнуть обратно за очко ци.', heart),
+        read('Стрела вас почти не задела', 'Поймали целиком? Её можно тут же метнуть обратно за очко ци.', () => reply('Бросок пойманного')() || q(heart)),
       ] },
   ],
   paladin: [
