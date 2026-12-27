@@ -32,7 +32,7 @@ testPart({
     ...['hold-monster', 'dominate-person', 'telekinesis', 'enervation', 'immolation', 'wall-of-light', 'cloudkill', 'far-step', 'mislead'].map((id) => /** @type {[string, () => any, number]} */ ([id, mage(id), 5])),
     ...['insect-plague', 'wrath-of-nature', 'wall-of-stone', 'tree-stride'].map((id) => /** @type {[string, () => any, number]} */ ([id, druid(id), 5])),
     ['control-winds', druid('control-winds'), 5, { opts: { way: 'updraft' } }], ['scrying', mage('scrying'), 5, gm], ['animate-objects', mage('animate-objects'), 5, { opts: { creature: 'animated-object-medium' } }],
-    ['skill-empowerment', mage('skill-empowerment'), 5, { opts: { skill: 'arcana', self: false } }], ['summon-draconic-spirit', mage('summon-draconic-spirit'), 5, { opts: { creature: 'draconic-spirit', comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'psy' } } }],
+    ['skill-empowerment', mage('skill-empowerment'), 5, { opts: { way: 'arcana', self: false } }], ['summon-draconic-spirit', mage('summon-draconic-spirit'), 5, { opts: { creature: 'draconic-spirit', comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'psy' } } }],
   ],
   uses: [
     ['mislead-senses', ['tile.deed', mage('mislead'), 'fight', [cast('mislead')], [{ t: 'use', act: 'mislead-senses' }]]],
