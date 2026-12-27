@@ -40,7 +40,7 @@ const NO = /** @type {Record<string, string>} */ ({
   hero: 'Герой ещё не сохранён на сервере. Подключитесь к интернету и откройте «Партию» ещё раз.',
   wait: 'Слишком много попыток подряд. Подождите час и попробуйте ещё раз: игра идёт как обычно, герой сохраняется.',
   room: 'На сервере сейчас мало места, и новые партии он не берёт. Скажите об этом тому, кто дал вам ссылку на приложение.',
-  party: 'Вы уже не в этой партии. Войдите снова по коду.',
+  party: 'Вы уже не в этой партии.',
   money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
   stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
   many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
@@ -236,9 +236,11 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
-  const looks = () => JSON.stringify([line(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
     party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
   let drawn = '', common = '';
+  /** То же, что drawn, но помнит нарисованное, и когда чьё-то событие ещё ждёт. */
+  let onScreen = '';
   /** @type {any} */
   let late = null;
   /** Общее, которое показывают открытые карточки «Казна» и «Запасы». */
@@ -269,8 +271,12 @@ export function mountParty(app, ctx, link, lay) {
     if (!body) return;
     // с другом что-то случилось: сначала это видно на его карточке, потом «Партия» рисуется заново целиком
     const now = mates.step();
-    if (now === 'wait') late = setTimeout(fresh, HOLD_MS);
-    if (now !== 'none') return;
+    if (now === 'play') return;
+    // его карточка закрыта: событие ждёт на ней одной, а всё остальное новое видно сразу
+    if (now === 'wait') {
+      late = setTimeout(fresh, HOLD_MS);
+      if (looks() === onScreen) return;
+    }
     draw();
     ctx.drawer.relight();
   }
@@ -390,8 +396,14 @@ export function mountParty(app, ctx, link, lay) {
     return note;
   }
 
+  /** Партии больше нет, а игрок из неё не выходил: что случилось и как вернуться. */
+  function gone() {
+    const x = party === null && sync?.lost;
+    return x ? `Вас больше нет в партии${x.name ? ` «${x.name}»` : ''}. Вернуться можно по коду ${showCode(x.code)}.` : '';
+  }
+
   function draw() {
-    drawn = looks();
+    drawn = onScreen = looks();
     follow();
     body.replaceChildren();
     const head = el('header', 'party-head');
@@ -409,6 +421,7 @@ export function mountParty(app, ctx, link, lay) {
       return;
     }
     if (line()) body.append(el('p', 'party-net', line()));
+    if (gone()) body.append(el('p', 'party-net party-gone', gone()));
     mail(body);
     if (link.readonly) body.append(el('p', 'party-net', party ? 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».' : 'Вы просто смотрите лист. Чтобы собрать партию или войти к друзьям, нажмите «Играю на сессии».'));
     if (link.readonly && link.play) body.append(deedBtn('Играю на сессии', link.play, 'party-play'));

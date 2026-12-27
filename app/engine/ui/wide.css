@@ -67,6 +67,11 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
 .sheet[data-wide='port'] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 
+/* ── «Партия»: соратники плитками, сколько входит в ряд, а не полосами во всю страницу; запасы той же мерой, что сумка ── */
+.sheet[data-wide] .party-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); }
+.sheet[data-wide] .party-team > :is(.part-h, .party-empty) { grid-column: 1 / -1; }
+.sheet[data-wide] .party-tab .party-things > .m2-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
 /* ── «Умения»: лист правой шторки, лежащий вкладкой ── */
 .w-magic { position: relative; flex: 1; min-height: 0; }
 .w-magic > .mg-layer.is-docked { position: absolute; inset: 0; z-index: 0; }

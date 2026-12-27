@@ -12,7 +12,7 @@
 //    старую поверх новой не кладёт, а телефон её и не шлёт.
 
 import { makeRetry } from './retry.js';
-import { PARTY_KEY } from './party.js';
+import { PARTY_KEY, LOST_KEY } from './party.js';
 
 /** Через сколько после шага уходит карточка (и не чаще). */
 export const CARD_MS = 400;
@@ -56,6 +56,8 @@ export function makePartySync(o) {
   const now = o.now ?? (() => Date.now());
   /** Партия, как её знает телефон; null — партии нет, undefined — ещё не знаем. @type {Party | null | undefined} */
   let party;
+  /** Партия, из которой героя убрали: сам он не выходил. Помнится, пока он не войдёт в какую-нибудь. @type {{name: string, code: string} | null} */
+  let lost = null;
   /** Когда она пришла с сервера. */
   let at = 0;
   /** То же, но только за это открытие: часы телефона могли перевести. */
@@ -78,17 +80,21 @@ export function makePartySync(o) {
   try {
     const was = JSON.parse(kv?.getItem(PARTY_KEY(hero)) || 'null');
     if (was?.party) { party = was.party; at = was.at || 0; }
+    lost = JSON.parse(kv?.getItem(LOST_KEY(hero)) || 'null');
   } catch { /* испорченная копия: спросим сервер */ }
 
-  /** @param {Party | null} p */
-  function keep(p) {
+  /** @param {Party | null} p @param {boolean} [own] партии нет, потому что герой вышел сам */
+  function keep(p, own = false) {
     if (party?.code !== p?.code) heard = 0;
+    lost = p || own ? null : party ? { name: party.name, code: party.code } : lost;
     party = p;
     at = last = now();
     if (!off) o.live?.tune('party', p?.ch);
     try {
       if (p) kv?.setItem(PARTY_KEY(hero), JSON.stringify({ party: p, at }));
       else kv?.removeItem(PARTY_KEY(hero));
+      if (lost) kv?.setItem(LOST_KEY(hero), JSON.stringify(lost));
+      else kv?.removeItem(LOST_KEY(hero));
     } catch { /* места нет: живём в памяти */ }
     o.kept?.(p, at);
   }
@@ -217,9 +223,10 @@ export function makePartySync(o) {
   return {
     get party() { return party; },
     get at() { return at; },
+    get lost() { return lost; },
     take,
     /** Герой вышел из партии. */
-    forget: () => keep(null),
+    forget: () => keep(null, true),
     ask,
     /** Свой герой изменился. */
     touch() {

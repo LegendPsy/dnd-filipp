@@ -46,7 +46,8 @@ export function cardOf(hero, sheet, rules) {
   if (see.fight) fightOn(card, hero, sheet, rules, see.things);
   if (see.things) thingsOn(card, hero, sheet, rules);
   if (see.me) {
-    if (sheet.langs?.length) card.langs = sheet.langs.slice(0, 12).map((/** @type {string} */ x) => /** @type {any} */ (LANGS)[x] || x);
+    const langs = langsOn(hero, sheet, rules, see);
+    if (langs.length) card.langs = langs.slice(0, 12).map((/** @type {string} */ x) => /** @type {any} */ (LANGS)[x] || x);
     if (hero.who?.look) card.look = short(hero.who.look, 400);
   }
   // не помещается: сначала уходит длинное и второстепенное, хиты и состояния остаются
@@ -77,7 +78,12 @@ function fightOn(card, hero, sheet, rules, things) {
   const acts = st.act || [];
   if (st.form) {
     const by = acts.find((/** @type {any} */ a) => a.id === st.form.via) || { id: st.form.via, src: rules.acts?.get?.(st.form.via)?.owner?.kind === 'item' ? 'item' : 'act' };
-    if (open(by)) card.form = short(rules.creatures?.get?.(st.form.id)?.n || st.form.id);
+    if (open(by)) {
+      card.form = short(rules.creatures?.get?.(st.form.id)?.n || st.form.id);
+      // ранят сейчас облик, а не самого героя: видно и его хиты, иначе друзьям не понять, кого лечить
+      const f = sheet.form?.hp;
+      if (f) card.fhp = [f.cur ?? 0, f.max ?? 0, f.temp || 0];
+    }
   }
   // держит концентрацией: видно, что именно (старые приложения читают это поле как «да»)
   const held = st.conc && acts.find((/** @type {any} */ a) => a.conc && a.id === st.conc.id);
@@ -88,13 +94,29 @@ function fightOn(card, hero, sheet, rules, things) {
   if (eff.length) card.eff = eff.slice(0, 12);
 }
 
+/**
+ * Лист без спрятанного: что вещь или эффект дают числом или языком, тоже не выдаёт их. Прятать нечего — тот же лист.
+ * @param {any} hero @param {any} sheet @param {any} rules @param {(it: any) => boolean} item какую вещь оставить @param {(a: any) => boolean} act какой эффект
+ */
+function without(hero, sheet, rules, item, act) {
+  const all = hero.bag?.items || [], acts = hero.state?.act || [];
+  const items = all.filter(item), own = acts.filter(act);
+  if (own.length === acts.length && !all.some((/** @type {any} */ it) => it.eq !== undefined && !items.includes(it))) return sheet;
+  return derive({ ...hero, bag: { ...hero.bag, items }, state: { ...hero.state, act: own } }, rules);
+}
+
+/** «О герое»: языки. Язык от вещи виден вместе с вещами, от эффекта — вместе с боем. @param {any} hero @param {any} sheet @param {any} rules @param {ReturnType<typeof seeOf>} see @returns {string[]} */
+function langsOn(hero, sheet, rules, see) {
+  if (!sheet.langs?.length) return [];
+  return without(hero, sheet, rules, (it) => see.things && !isHidden(hero, itemKey(it)),
+    (a) => (thingOf(a, rules) ? see.things : see.fight) && !isHidden(hero, actKey(a, rules))).langs || [];
+}
+
 /** «Вещи и деньги»: КД, что в руках и надето, кошелёк. @param {any} card @param {any} hero @param {any} sheet @param {any} rules */
 function thingsOn(card, hero, sheet, rules) {
   const all = hero.bag?.items || [], secret = all.filter((/** @type {any} */ it) => isHidden(hero, itemKey(it)));
-  const acts = hero.state?.act || [], own = acts.filter((/** @type {any} */ a) => !isHidden(hero, actKey(a, rules)));
   // спрятанное кольцо не выдаёт себя и числом: КД считается так, будто его нет
-  card.ac = (secret.some((/** @type {any} */ it) => it.eq !== undefined) || own.length < acts.length
-    ? derive({ ...hero, bag: { ...hero.bag, items: all.filter((/** @type {any} */ it) => !secret.includes(it)) }, state: { ...hero.state, act: own } }, rules) : sheet).ac ?? 10;
+  card.ac = without(hero, sheet, rules, (it) => !secret.includes(it), (a) => !isHidden(hero, actKey(a, rules))).ac ?? 10;
   const name = (/** @type {any} */ it) => short(it.hid ? 'Неизученная вещь' : (it.id !== undefined && rules.items?.get?.(it.id)?.n) || it.name || 'Вещь', 60);
   const list = (/** @type {(it: any) => boolean} */ f) => all.filter((/** @type {any} */ it) => !secret.includes(it) && f(it)).map(name).slice(0, 12);
   const hands = list((it) => HANDS.includes(it.eq) || (it.rdy && it.eq === undefined)), worn = list((it) => it.eq !== undefined && !HANDS.includes(it.eq));
@@ -188,3 +210,5 @@ export function makeParty(o = {}) {
 
 /** Ключ последней увиденной партии на телефоне. @param {string} hero */
 export const PARTY_KEY = (hero) => `app-party:${hero}`;
+/** Ключ партии, из которой героя убрали. @param {string} hero */
+export const LOST_KEY = (hero) => `app-party-lost:${hero}`;

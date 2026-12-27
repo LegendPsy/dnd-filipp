@@ -4,10 +4,13 @@
 //  — компьютер: обе шторки стоят по бокам на любой вкладке и не двигаются, описание не закрывает нажатую плитку;
 //  — компьютер: поиск с клавиатуры, Enter, Esc, цифры; вещь перетаскивается мышью и действие отменяется;
 //  — телефон боком остаётся телефоном; окно сузили — снова телефон, расширили — снова книга;
+//  — «Партия»: новое о друзьях видно сразу и раз за разом, соратники плитками, а не полосами;
 //  — главная и создание героя двумя страницами; в справке нет слов о жестах и монетках.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { launch, watchErrors, waitReady } from '../helpers/browser.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -266,3 +269,84 @@ test('справка на широком экране говорит о том, 
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+// ПТ-1 (2026-12-27): «Партия» ждала, пока закроются шторки, а на широком экране они не закрываются никогда, и хиты друзей застывали
+const PARTY = /** @type {const} */ ([['планшет стоя', 820, 1180], ['планшет лёжа', 1180, 820], ['ноутбук', 1366, 768], ['монитор', 1920, 1080]]);
+/** Друг у себя на телефоне стал другим. @param {import('playwright').Page} page @param {string} id @param {any} x */
+const friend = (page, id, x) => page.evaluate(async ([id, x]) => {
+  const s = /** @type {any} */ (window).partyServer;
+  await s.rpc('app_party_mine', { p_hero: id, p_card: { ...s.members.get(id).card, ...x } });
+}, /** @type {[string, any]} */ ([id, x]));
+/** Хиты на карточке друга стали такими. @param {import('playwright').Page} page @param {string} name @param {RegExp} hp @param {string} why */
+const mateHp = async (page, name, hp, why) => {
+  const row = page.locator('.party-m', { hasText: name }).first();
+  for (let i = 0; i < 40; i++) {
+    if (hp.test(await row.locator('.party-hp-v').innerText({ timeout: 1000 }).catch(() => ''))) return;
+    await page.waitForTimeout(100);
+  }
+  assert.fail(`${why}: ${name}, ${await row.locator('.party-hp-v').innerText()}`);
+};
+const [A, B] = ['a'.repeat(32), 'b'.repeat(32)];
+
+for (const [name, w, h] of PARTY) {
+  test(`«Партия», ${name}: друга ранят раз за разом, и новое видно у всех, даже когда рядом открыто окно`, async () => {
+    const { ctx, page, errors } = await open('stand/sheet/?tab=party', w, h);
+    await page.locator('.party-m').first().waitFor();
+    await page.waitForFunction(() => /** @type {any} */ (window).partyServer.rings.size > 0);
+    await page.waitForTimeout(300);
+    await friend(page, A, { hp: [9, 38, 0] });
+    await mateHp(page, 'Ивеля', /^9 /, 'первая рана');
+    await friend(page, A, { hp: [4, 38, 0] });
+    await friend(page, B, { hp: [44, 44, 9] });
+    await mateHp(page, 'Ивеля', /^4 /, 'вторая рана');
+    await mateHp(page, 'Брун', /временные 9/, 'временные хиты другого');
+    // открыто окно друга: карточки, которые оно не закрыло, не ждут его; закрытая не держит остальных
+    await page.locator('.party-m', { hasText: 'Ивеля' }).first().click();
+    await page.locator('.drawer.is-in').waitFor();
+    await friend(page, A, { hp: [2, 38, 0] });
+    await friend(page, B, { hp: [44, 44, 3] });
+    await mateHp(page, 'Брун', /временные 3/, 'рядом с открытым окном');
+    if (w < 1240) await mateHp(page, 'Ивеля', /^2 /, 'окно лежит на соседней странице');
+    await page.keyboard.press('Escape');
+    await mateHp(page, 'Ивеля', /^2 /, 'окно закрыли');
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}
+
+test('кто спрашивает, не закрыт ли лист шторкой, помнит про закреплённую: список один, engine/ui/covers.js', () => {
+  const dir = new URL('../../engine/ui/', import.meta.url).pathname;
+  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.js'));
+  assert.ok(files.length > 100);
+  const bad = files.flatMap((f) => readFileSync(join(dir, f), 'utf8').split('\n').map((l, i) => [l, `${f}:${i + 1}`])
+    .filter(([l]) => /\.(side|mg)-layer(?![\w-])/.test(l) && /hidden/.test(l) && !/is-docked/.test(l))
+    .map(([l, at]) => `${at} ${l.trim().slice(0, 140)}`));
+  assert.deepEqual(bad, []);
+});
+
+for (const [w, h, cols] of /** @type {const} */ ([[820, 1180, 1], [1180, 820, 2], [1366, 768, 2], [1920, 1080, 3], [2560, 1440, 3]])) {
+  test(`«Партия» из восьми, ${w}×${h}: соратники плитками, ничего не торчит${w >= 1920 ? ', всё видно без прокрутки' : ''}`, async () => {
+    const { ctx, page, errors } = await open('stand/sheet/?tab=party', w, h);
+    await page.locator('.party-m').first().waitFor();
+    await page.evaluate(async () => {
+      const s = /** @type {any} */ (window).partyServer;
+      for (let i = 1; i <= 4; i++) {
+        const id = String(i).repeat(32);
+        await s.rpc('app_party_make', { p_hero: id, p_card: {} });
+        s.members.set(id, { code: 'K7M4PX', card: { n: 'Гость ' + i, cls: 'Волшебник 11', race: 'Полурослик', lvl: 11, hp: [30, 40, 0], conc: 'Проклятие ведьмовского клинка', cond: ['Отравленный'] }, ver: 0, joined: 50 + i, seen: new Date().toISOString(), seat: 'g' + i });
+      }
+      await s.rpc('app_party_change', { p_hero: 'a'.repeat(32), p_ch: { money: { gp: 1 }, note: 'партия нашла' } });
+    });
+    await page.waitForFunction(() => document.querySelectorAll('.party-m').length === 7);
+    const r = await page.evaluate(() => {
+      const box = /** @type {HTMLElement} */ (document.querySelector('.party-tab')), list = [...box.querySelectorAll('.party-m')];
+      const out = list.flatMap((m) => { const a = m.getBoundingClientRect(); return [...m.querySelectorAll('*')].filter((n) => { const b = n.getBoundingClientRect(); return b.width && (b.right > a.right + 1 || b.left < a.left - 1); }).map((n) => `${m.querySelector('.party-m-n')?.textContent}: ${n.className} ${n.textContent}`); });
+      return { cols: new Set(list.map((m) => Math.round(m.getBoundingClientRect().left))).size, out, more: box.scrollHeight - box.clientHeight };
+    });
+    assert.ok(r.cols >= cols, `столбцов ${r.cols}`);
+    assert.deepEqual(r.out, []);
+    if (w >= 1920) assert.ok(r.more <= 1, `под прокруткой ${r.more}`);
+    assert.deepEqual(errors, []);
+    await ctx.close();
+  });
+}

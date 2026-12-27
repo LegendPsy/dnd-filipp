@@ -50,6 +50,7 @@ import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
+import { covered } from './covers.js';
 
 /**
  * @typedef {Object} SheetCtx
@@ -786,8 +787,7 @@ export function mountSheet(root, opts) {
 
   // облик принят или снят — лист переворачивается другой стороной (turn-over.js). Место одно на все выходы из облика: сам
   // снял, хиты существа кончились, вышло время, «отменить» — все они меняют sheet.look, а он сравнивается здесь
-  const free = () => !roll2?.isOpen
-    && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
+  const free = () => !roll2?.isOpen && !covered(app);
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
