@@ -72,7 +72,7 @@ export const HOLDS = { 'minor-alchemy': schools.minorAlchemy, 'adjust-density': 
 export const WAYS = {
   'illusory-self': [schools.illusorySelf, 1360], 'illusory-reality': [schools.illusoryReality, 1870],
   'grim-harvest': [schools.grimHarvest, 1250], 'command-undead': [schools.commandUndead, 1730],
-  'transmuters-stone': [schools.transmutersStone, 1550], 'master-transmuter': [schools.greatChange, 1810], 'master-transmuter-panacea': [schools.panacea, 1570], 'master-transmuter-life': [schools.lifeBack, 1770], 'master-transmuter-youth': [schools.youthBack, 2030],
+  'transmuters-stone': [schools.transmutersStone, 1550], 'mm-transmuters-stone': [schools.transmutersStone, 1550], 'master-transmuter': [schools.greatChange, 1810], 'master-transmuter-panacea': [schools.panacea, 1570], 'master-transmuter-life': [schools.lifeBack, 1770], 'master-transmuter-youth': [schools.youthBack, 2030],
   'arcane-deflection': [orders.deflection, 1250], bladesong: [orders.bladesong, 1730],
   'wizardly-quill': [orders.wizardlyQuill, 1790], 'awakened-ritual': [orders.awakenedRitual, 1510], 'manifest-mind': [orders.manifestMind, 1870], 'manifest-mind-cast': [orders.mindCast, 1300], 'mm-manifest-mind-cast': [orders.mindCast, 1300], 'master-scrivener': [orders.masterScrivener, 1930],
   'chronal-shift': [dunamis.otherRoll, 1650], 'momentary-stasis': [dunamis.stasis, 1800], 'arcane-abeyance': [dunamis.abeyance, 1770], 'convergent-future': [dunamis.convergent, 1970],

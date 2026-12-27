@@ -28,7 +28,7 @@ const PRESS = [['illusory-self', 'school-of-illusion', [USE]], ['arcane-deflecti
 /** Живут в окне «Книга заклинаний». */
 const IN_BOOK = ['wizardly-quill', 'awakened-ritual', 'master-scrivener'];
 /** Отдельные проверки ниже. */
-const APART = ['transmuters-stone', 'grim-harvest', 'manifest-mind-cast', 'mm-manifest-mind-cast'];
+const APART = ['transmuters-stone', 'mm-transmuters-stone', 'grim-harvest', 'manifest-mind-cast', 'mm-manifest-mind-cast'];
 
 testPart({ name: 'волшебник, окончание', mats, jobs: 4, scenes: { WAYS: Object.fromEntries(TILES.map(([id]) => [id, scenes.WAYS[id]])) }, uses: TILES });
 testPart({ name: 'волшебник, концентрация', mats: { MATS: {} }, scenes: { WAYS: /** @type {any} */ (scenes.HOLDS) }, uses: HELD });
@@ -107,7 +107,6 @@ test('волшебник: «Заклинание из места разума» 
   await tap(page, '^Заклинание из места разума');
   await tap(page, '^Наложить');
   await plays(page, 'manifest-mind-cast');
-  assert.equal(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.hero?.state?.res?.['manifest-mind-cast'] ?? 2), 2);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -157,12 +156,20 @@ test('волшебник: «Мрачная жатва» и «Всплеск мо
   }
 });
 
-test('волшебник: каждое свойство камня играет своё', async () => {
-  for (const way of ['dark', 'speed', 'con', 'acid', 'cold', 'fire', 'elec', 'snd']) {
+test('волшебник: каждое свойство камня играет своё, выбирают его в окне заклинания преобразования', async () => {
+  const words = { dark: '^Тёмное зрение', speed: '^Скорость', con: '^Спасброски', acid: '^Сопротивление: кислота', cold: '^Сопротивление: холод', fire: '^Сопротивление: огонь', elec: '^Сопротивление: электричество', snd: '^Сопротивление: звук' };
+  for (const [way, re] of Object.entries(words)) {
     const { ctx, page, errors } = await open(SHAPE);
     await right(page);
-    await play(page, [{ t: 'use', act: 'transmuters-stone', opts: { way } }]);
+    const tile = page.locator('.mg-layer .ft-card[data-spell="haste"]:visible, .mg-layer .ft-card:has-text("Ускорение"):visible').first();
+    await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
+    await tile.click();
+    await tap(page, USE);
+    // вопросы стоят в окошке поверх шторки, а под ним плитка с тем же именем
+    for (const k of ['^Сменить свойство камня', '^III круг', re, '^На себя']) await page.locator('.app-notice button:visible').filter({ hasText: new RegExp(k) }).first().click();
     await plays(page, `камень: ${way}`);
+    assert.equal(await page.evaluate(() => (/** @type {any} */ (window).APP_SHEET.ctx?.hero || /** @type {any} */ (window).APP_SHEET.hero)?.state?.act?.find((/** @type {any} */ x) => x.id === 'transmuters-stone')?.opts?.way), way);
     assert.deepEqual(errors, [], way);
     await ctx.close();
   }

@@ -21,7 +21,11 @@ const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 export const focusOn = {
   id: 'ties.focus',
   keep: true,
-  when: ({ a, b, cmds, dice }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b), opts: held(b, conc(b)), meta: metaIn([...(cmds || [])].reverse().find((/** @type {any} */ c) => c.t === 'cast' && !c.off), dice), flat: !!HOLDS[conc(b)] } : null),
+  when: ({ a, b, cmds, dice }) => {
+    if (!conc(b) || conc(a) === conc(b)) return null;
+    const cast = [...(cmds || [])].reverse().find((/** @type {any} */ c) => c.t === 'cast' && !c.off), way = cast?.opts?.withWay, o = held(b, conc(b));
+    return { id: conc(b), opts: way ? { ...o, withWay: way } : o, meta: metaIn(cast, dice), flat: !!HOLDS[conc(b)] };
+  },
   pre: ({ app }) => oldParts(app, SPENT),
   post: ({ app, rules, cmds, tap }, { id, opts, meta }, was) => {
     // в правой колонке место знака видно только с нового вида, пока его не придержали
