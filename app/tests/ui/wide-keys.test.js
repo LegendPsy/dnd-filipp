@@ -122,6 +122,14 @@ test('мышь и клавиши вместе: Enter после нажатия, 
   await roll(page).waitFor();
   await page.goto(server.appUrl + SHEET);
   await waitReady(page);
+  // Enter сразу за нажатием, пока карточка ещё выезжает: на медленной машине он терялся
+  await tile(page, 'Огненный снаряд').evaluate((el) => {
+    /** @type {HTMLElement} */ (el).click();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+  await roll(page).waitFor();
+  await page.goto(server.appUrl + SHEET);
+  await waitReady(page);
 
   await page.locator('.vit-hp').first().click();
   await card(page).first().waitFor();
