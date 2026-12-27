@@ -19,11 +19,8 @@
 //  притворство — вдоль рядов едут складные ширмы. Проехала ширма, а за ней все уже переодеты: волшебник, щёголь, пират, королева, огр. Поехала
 //    назад, и все снова как были.
 
-import { part, mix, inn, out, both, rnd, clamp, press, shove, RAMP } from '../kit.js';
-import { tug } from '../holds/world.js';
-import { foe, round } from '../holds/first.js';
+import { part, mix, inn, out, both, rnd, clamp, shove, RAMP } from '../kit.js';
 import { often, timed, times } from './circle1-draw.js';
-import { leaf } from './druid-draw.js';
 import { faraway } from './sorcerer-craft.js';
 import { gust } from './sorcerer-draw.js';
 import { LEAF, above, beats, cards, dust, fit, go, hump, twin } from './spells5a-kit.js';
@@ -92,12 +89,23 @@ export const wallOfLight = timed((w) => {
   } };
 });
 
+/**
+ * Где поставить стену высотой H: там, где она закроет меньше всего плиток (нажатую почти никогда), поближе к нажатой.
+ * @param {World} w @param {number} H @param {number} low сколько оставить под ней @returns {number}
+ */
+function spare(w, H, low) {
+  const { me, view: v } = w, all = cards(w), cost = (/** @type {number} */ y) => all.reduce((n, p) => n + Math.max(0, Math.min((p.t + p.h), y) - Math.max(p.t, y - H)) * (p.el === me.el ? 5 : 2), Math.min(Math.abs(y - me.t), Math.abs(y - H - (me.t + me.h))) * .25);
+  let best = v.t + H + 12, sum = Infinity;
+  for (let y = best; y < v.t + v.h - low; y += 4) { const c = cost(y); if (c < sum) { sum = c; best = y; } }
+  return best;
+}
+
 /** @type {Scene} */
 export const wallOfStone = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, n = 10, W = (v.w - 8) / n, H = clamp(W * 1.35, 58 * k, Math.min(118 * k, v.h * .2)), Y = clamp(slit(w, H * .9), v.t + H + 12, v.t + v.h - 24 * k), T = (/** @type {number} */ i) => 70 + i * 74, LAST = T(n - 1) + 150, d = 11 * k, left = me.x < v.x, order = Array.from({ length: n }, (_, i) => (left ? i : n - 1 - i)), low = cards(w).filter((p) => p.t > Y - 4).sort((a, b) => Math.abs(a.t - Y) * 2 + Math.abs(a.x - v.x) - Math.abs(b.t - Y) * 2 - Math.abs(b.x - v.x))[0], RAM = LAST + 60, HIT = RAM + 260, ms = HIT + 360;
+  const { S, F, hi: g, me, view: v, k } = w, n = 10, W = (v.w - 8) / n, H = clamp(W * 1.35, 58 * k, Math.min(118 * k, v.h * .2)), Y = spare(w, H, 24 * k), T = (/** @type {number} */ i) => 70 + i * 74, LAST = T(n - 1) + 150, d = 11 * k, left = me.x < v.x, order = Array.from({ length: n }, (_, i) => (left ? i : n - 1 - i)), others = cards(w).filter((p) => p.el !== me.el), off = (/** @type {Tile} */ p) => (p.t > Y - 4 ? p.t - Y : Y - H - (p.t + p.h)), low = others.filter((p) => p.t > Y - 4 || (p.t + p.h) < Y - H * .6).sort((a, b) => off(a) + (a.t > Y - 4 ? 0 : 200) + Math.abs(a.x - v.x) * .5 - off(b) - (b.t > Y - 4 ? 0 : 200) - Math.abs(b.x - v.x) * .5)[0], side = low && low.t < Y - 4 ? -1 : 1, foot = side > 0 ? Y + 4 : Y - H, RAM = LAST + 60, HIT = RAM + 260, ms = HIT + 360;
   const zig = (/** @type {number} */ i) => (i % 2 ? 6 : -6) * k, land = beats(order.map((_, i) => T(i) + 90), (i) => { const c = order[i], x = v.l + 4 + W * (c + .5), y = Y + zig(c); for (let j = 0; j < 7; j++) F.shard(x + rnd(-.5, .5) * W, y, rnd(-130, 130), rnd(-250, -60), rnd(2, 5) * k, ['#8c837b', '#c9c1b6', '#2f2a28'], { life: rnd(.35, .7) }); dust(w, x, y, W * .5, 5); shove(S, { x, y: y - H * .2 }, { push: 7, far: 110 * k, ms: 240 }); });
-  const ram = beats([HIT], () => { if (!low) return; const y = Y + 4; dust(w, low.x, y, low.w * .5, 14); for (let j = 0; j < 10; j++) F.shard(low.x + rnd(-20, 20), y - rnd(0, H * .4), rnd(-120, 120), rnd(-120, 40), rnd(1.6, 3.6) * k, ['#8c837b', '#c9c1b6', '#2f2a28'], { life: rnd(.3, .6) }); });
-  return { ms, begin() { go(w, me, 0, 250, (t) => ({ y: -8 * hump(t, 0, 110) + 6 * hump(t, 100, 250), sy: 1 - .08 * hump(t, 100, 250) })); if (low) { const run1 = clamp(low.t - Y - 4 * k, 5, 60 * k), back = 18 * k; go(w, low, RAM - 100, HIT + 420, (t) => { const wind = both(part(t, RAM - 100, RAM + 60)) * (1 - inn(part(t, RAM + 60, HIT), 1)), hit = inn(part(t, RAM + 60, HIT), 2.4), off = part(t, HIT, HIT + 420); return { y: t < HIT ? back * wind - run1 * hit : -run1 * (1 - out(off, 3)) + 11 * k * hump(off, 0, .8) , r: t < HIT ? 0 : 7 * Math.sin(off * 9) * (1 - off), sx: 1 + .07 * hump(t, HIT - 30, HIT + 110), sy: 1 - .14 * hump(t, HIT - 30, HIT + 110) }; }, 60); } }, step(t, o) {
+  const ram = beats([HIT], () => { if (!low) return; const y = foot; dust(w, low.x, y, low.w * .5, 14); for (let j = 0; j < 10; j++) F.shard(low.x + rnd(-20, 20), y - rnd(0, H * .4), rnd(-120, 120), rnd(-120, 40), rnd(1.6, 3.6) * k, ['#8c837b', '#c9c1b6', '#2f2a28'], { life: rnd(.3, .6) }); });
+  return { ms, begin() { go(w, me, 0, 250, (t) => ({ y: -8 * hump(t, 0, 110) + 6 * hump(t, 100, 250), sy: 1 - .08 * hump(t, 100, 250) })); if (low) { const run1 = side * clamp(side > 0 ? low.t - Y - 4 * k : Y - H * .94 - (low.t + low.h), 5, 60 * k), back = side * 18 * k; go(w, low, RAM - 100, HIT + 420, (t) => { const wind = both(part(t, RAM - 100, RAM + 60)) * (1 - inn(part(t, RAM + 60, HIT), 1)), hit = inn(part(t, RAM + 60, HIT), 2.4), off = part(t, HIT, HIT + 420); return { y: t < HIT ? back * wind - run1 * hit : -run1 * (1 - out(off, 3)) + side * 11 * k * hump(off, 0, .8), r: t < HIT ? 0 : 7 * Math.sin(off * 9) * (1 - off), sx: 1 + .07 * hump(t, HIT - 30, HIT + 110), sy: 1 - .14 * hump(t, HIT - 30, HIT + 110) }; }, 60); } }, step(t, o) {
     land(t); ram(t); order.slice().sort((a, b) => zig(a) - zig(b)).forEach((c) => {
       const i = order.indexOf(c), q = part(t, T(i), T(i) + 150); if (q <= 0) return; const h = H * mix(.88, 1.06, hash(c * 3)) * (1 - (1 - q) ** 3 * Math.cos(q * 6)), x = v.l + 4 + W * c, y = Y + zig(c), [a, b, z] = w.pull(x + W / 2, y, o - (n - 1 - i) * 13); if (z >= 1) return; const j = hump(t, HIT, HIT + 160) * (Math.abs(x + W / 2 - (low?.x || -999)) < W * 1.6 ? 1 : 0);
       at(g, a - W / 2 * (1 - z * .92), b - 3 * j, 0, 1 - z * .92, 1 - z * .92, () => slab(g, W + 1.5, h, d, c + 2));
@@ -109,8 +117,8 @@ export const wallOfStone = timed((w) => {
 /** @type {Scene} */
 export const cloudkill = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, POUR = 90, FULL = 980, ms = 1620, R = Math.max(150 * k, Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)) * .93), Q = .36, st = Math.max(52 * k, Math.sqrt(v.w * v.h / 150)), nx = Math.ceil(v.w / st) + 1, ny = Math.ceil(v.h / st) + 1, M = st * 2.7, s2 = pad((v.w + M * 2) * Q, (v.h + M * 2) * Q), sky = s2.canvas;
-  const all = Array.from({ length: nx * ny }, (_, i) => { const x = v.l + (i % nx + .1 + .8 * hash(i) - .5) * st, y = v.t + (Math.floor(i / nx) + .1 + .8 * hash(i + 3) - .5) * st, d = Math.hypot(x - me.x, y - me.y); return { x, y, d, ux: (x - me.x) / (d || 1), uy: (y - me.y) / (d || 1), r: st * (.95 + .4 * hash(i + 5)), w: hash(i + 9) - .5, s: hash(i + 13) }; }).sort((a, b) => b.d - a.d);
-  const pic = [0, 1, 2].map((n) => { const x = pad(128, 128); for (let i = 0; i < 15; i++) { const a = hash(i + n * 20 + 3) * TAU, d = 36 * hash(i * 3 + n * 20 + 1) ** .6, r = 18 + 15 * hash(i * 7 + n), X = 64 + Math.cos(a) * d, Y = 64 + Math.sin(a) * d * .8, up = 1 - (Y - 30) / 90, l = x.createRadialGradient(X - r * .25, Y - r * .4, 0, X, Y, r); l.addColorStop(0, `rgba(${Math.round(mix(74, 226, up))}, ${Math.round(mix(96, 236, up))}, ${Math.round(mix(20, 96, up))}, .66)`); l.addColorStop(.6, `rgba(${Math.round(mix(58, 176, up))}, ${Math.round(mix(82, 196, up))}, ${Math.round(mix(18, 54, up))}, .36)`); l.addColorStop(1, 'rgba(110, 140, 30, 0)'); x.fillStyle = l; x.fillRect(0, 0, 128, 128); } return x.canvas; });
+  const all = Array.from({ length: nx * ny }, (_, i) => { const x = v.l + (i % nx + .1 + .8 * hash(i) - .5) * st, y = v.t + (Math.floor(i / nx) + .1 + .8 * hash(i + 3) - .5) * st, d = Math.hypot(x - me.x, y - me.y); return { x, y, d, ux: (x - me.x) / (d || 1), uy: (y - me.y) / (d || 1), r: st * (1.1 + .5 * hash(i + 5)), w: hash(i + 9) - .5, s: hash(i + 13) }; }).sort((a, b) => b.d - a.d);
+  const pic = [0, 1, 2].map((n) => { const x = pad(128, 128); for (let i = 0; i < 22; i++) { const a = hash(i + n * 20 + 3) * TAU, d = 32 * hash(i * 3 + n * 20 + 1) ** .6, r = 22 + 16 * hash(i * 7 + n), X = 64 + Math.cos(a) * d, Y = 64 + Math.sin(a) * d * .8, up = 1 - (Y - 30) / 90, l = x.createRadialGradient(X - r * .25, Y - r * .4, 0, X, Y, r); l.addColorStop(0, `rgba(${Math.round(mix(62, 178, up))}, ${Math.round(mix(74, 182, up))}, ${Math.round(mix(30, 88, up))}, .3)`); l.addColorStop(.6, `rgba(${Math.round(mix(50, 142, up))}, ${Math.round(mix(62, 150, up))}, ${Math.round(mix(26, 60, up))}, .17)`); l.addColorStop(1, 'rgba(96, 112, 44, 0)'); x.fillStyle = l; x.fillRect(0, 0, 128, 128); } return x.canvas; });
   const when = (/** @type {Tile} */ p) => POUR + (FULL - POUR) * (Math.hypot(p.x - me.x, p.y - me.y) / R) ** 1.1;
   return { ms, begin() {
     go(w, me, 0, 480, (t) => ({ x: Math.sin(t / 15) * .9 * hump(t, 0, 480), sy: 1 - .09 * hump(t, 0, 200), sx: 1 + .04 * hump(t, 0, 200) }));
@@ -123,16 +131,16 @@ export const cloudkill = timed((w) => {
       const roll = (1 - part(z, .85, 1.5)) * 9 * k, x = me.x + c.ux * far + Math.sin(t / 150 + c.s * 9) * (roll + 5 * k) + c.w * 20 * k, y = me.y + c.uy * far + Math.cos(t / 130 + c.s * 9) * roll * .7 + 10 * k * part(t, FULL, ms), r = c.r * mix(.3, 1, Math.min(1, far / (110 * k))) * (1 + .14 * (1 - part(z, .9, 1.3))), an = c.w * t / 330 + c.s * 6 + far / (r * 1.6) * .5, co = Math.cos(an) * Q, si = Math.sin(an) * Q;
       s2.globalAlpha = a; s2.setTransform(co, si, -si, co, (x - v.l + M) * Q, (y - v.t + M) * Q); s2.drawImage(pic[i % 3], -r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
     }
-    if (!any) return; const z = o <= 0 ? 0 : inn(part(o, 0, 460), 1.8), K = 1 - z * .97, put = (/** @type {CanvasRenderingContext2D} */ q, /** @type {number} */ a) => { if (a <= .01) return; q.save(); q.globalAlpha = a; q.translate(w.c.x, w.c.y); q.rotate(z * 1.4); q.scale(K, K); q.translate(-w.c.x, -w.c.y); q.drawImage(sky, v.l - M, v.t - M, v.w + M * 2, v.h + M * 2); q.restore(); };
+    if (!any) return; const z = o <= 0 ? 0 : inn(part(o, 0, 460), 1.8), K = 1 - z * .97, put = (/** @type {CanvasRenderingContext2D} */ q, /** @type {number} */ a) => { if (a <= .01) return; q.save(); q.globalAlpha = a; q.translate(w.c.x, w.c.y); q.rotate(z * 1.4); q.scale(K, K); q.translate(-w.c.x, -w.c.y); q.beginPath(); q.rect(v.l, v.t, v.w, v.h); q.clip(); q.drawImage(sky, v.l - M, v.t - M, v.w + M * 2, v.h + M * 2); q.restore(); };
     // сперва накрывает плитки, потом стекает с них и стоит в щелях
-    const sink = both(part(t, FULL - 260, FULL + 260)); put(lo, 1); put(g, mix(.92, .44, sink) + .4 * z);
+    const sink = both(part(t, FULL - 260, FULL + 260)); w.gaps(lo, () => put(lo, 1)); if (z > 0) put(lo, Math.min(1, z * 5)); put(g, mix(.86, .36, sink) + .4 * z);
     if (o < 0 && often(.3)) { const a = Math.random() * TAU, d = Math.random() * front * .8; F.puff('poi', me.x + Math.cos(a) * d, me.y + Math.sin(a) * d, rnd(-14, 14), rnd(-34, -8), 4 * k, 14 * k, .6, { a: .45 }); }
   } };
 });
 
 /** @type {Scene} */
 export const treeStride = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, H = clamp(v.h * .23, 96 * k, 132 * k), far = faraway(w, Math.max(230 * k, Math.min(v.w * .6, 520))), T = twin(w, me), stand = (/** @type {Tile} */ p, /** @type {number} */ s) => fit(w, p.x + s * p.w * .28, p.t + p.h + 4 * k, H * .4, H * 1.1), sd = Math.sign(far.x - me.x) || (me.x < v.x ? 1 : -1), A = stand(me, sd), B = far.el === me.el ? fit(w, me.x + sd * 150 * k, me.t + me.h + 90 * k, H * .4, H * 1.1) : stand(far, -sd), GROW = [70, 330], EAT = [430, 600], RUN = [700, 960], SPIT = [1060, 1250], BITE = [1420, 1560], HOME = [1640, 1850], OUT = [1930, 2100], ms = 2140, D = Math.hypot(B[0] - A[0], B[1] - A[1]);
+  const { S, F, hi: g, me, view: v, k } = w, H = clamp(v.h * .23, 96 * k, 132 * k), far = faraway(w, Math.max(230 * k, Math.min(v.w * .6, 520))), T = twin(w, me), stand = (/** @type {Tile} */ p, /** @type {number} */ s) => fit(w, p.x + s * p.w * .28, p.t + p.h + 4 * k, H * .4, H * 1.1), sd = Math.sign(far.x - me.x) || (me.x < v.x ? 1 : -1), A = stand(me, sd), B = far.el === me.el ? fit(w, me.x + sd * 150 * k, me.t + me.h + 90 * k, H * .4, H * 1.1) : stand(far, -sd), GROW = [70, 330], EAT = [430, 600], RUN = [700, 960], SPIT = [1060, 1250], BITE = [1420, 1560], HOME = [1640, 1850], OUT = [1930, 2100], ms = 2140, D = Math.hypot(B[0] - A[0], B[1] - A[1]);
   const mouth = (/** @type {P} */ c) => /** @type {P} */ ([c[0], c[1] - H * .62 * .55]), Am = mouth(A), Bm = mouth(B), out1 = /** @type {P} */ ([clamp(B[0] - sd * H * .1, v.l + me.w / 2, v.l + v.w - me.w / 2), Math.min(B[1] - me.h * .1, v.t + v.h - me.h / 2 - 4)]);
   // корень под листом: идёт дугой, на нём бугор
   const root = run(30, (q) => [mix(A[0], B[0], q) + Math.sin(q * 9) * 7 * k * Math.sin(q * Math.PI), mix(A[1], B[1], q) + Math.sin(q * Math.PI) * Math.min(26 * k, D * .12) + Math.sin(q * 13) * 3 * k]);
@@ -145,13 +153,13 @@ export const treeStride = timed((w) => {
     if (pB[2] < 1) at(g, pB[0], pB[1], 0, 1 - pB[2] * .95, 1 - pB[2] * .95, () => oak(g, H, part(t, GROW[0] + 60, GROW[1] + 60), gulpB, open([SPIT, BITE]), t, .02 * Math.sin(t / 160) - sd * .1 * hump(t, SPIT[0] - 60, SPIT[0] + 140))); if (pA[2] < 1) at(g, pA[0], pA[1], 0, 1 - pA[2] * .95, 1 - pA[2] * .95, () => oak(g, H, part(t, ...(/** @type {P} */ (GROW))), gulpA, open([EAT, OUT]), t, .02 * Math.sin(t / 170) + sd * .1 * hump(t, OUT[0] - 60, OUT[0] + 140)));
     // сама плитка: в дупло, из дупла, постояла у дальнего дуба, обратно
     if (!T.away) return; const sit = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {number} */ r) => T.draw(g, { x: x - me.x, y: y - me.y, sx: z, sy: z, r }); if (t < EAT[1]) { const q = inn(part(t, ...(/** @type {P} */ (EAT))), 1.5); sit(mix(me.x, Am[0], q), mix(me.y, Am[1], q) - hump(t, EAT[0], EAT[1]) * 18 * k, 1 - .88 * q, sd * 14 * q); } else if (t >= SPIT[0] && t < BITE[1]) { const a = out(part(t, ...(/** @type {P} */ (SPIT))), 1.6), b = inn(part(t, ...(/** @type {P} */ (BITE))), 1.5), q = a - b; sit(mix(Bm[0], out1[0], q), mix(Bm[1], out1[1], q) - (hump(t, SPIT[0], SPIT[1]) + hump(t, BITE[0], BITE[1])) * 18 * k, mix(.12, 1, q), 14 * (1 - q) + 3 * Math.sin((t - SPIT[1]) / 60) * hump(t, SPIT[1], BITE[0])); } else if (t >= OUT[0]) { const q = out(part(t, ...(/** @type {P} */ (OUT))), 1.6); sit(mix(Am[0], me.x, q), mix(Am[1], me.y, q) - hump(t, OUT[0], OUT[1]) * 18 * k, mix(.12, 1, q), -14 * (1 - q)); }
-    void lo; void leaf; void S;
+   
   } };
 });
 
 /** @type {Scene} */
 export const farStep = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, T = twin(w, me), far = cards(w), inside = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([clamp(x, v.l + me.w / 2 + 4, v.l + v.w - me.w / 2 - 4), clamp(y, v.t + me.h / 2 + 4, v.t + v.h - me.h / 2 - 4)]), take = (/** @type {P[]} */ got) => far.slice().sort((a, b) => { const s = (/** @type {Tile} */ p) => Math.min(...got.map((c) => Math.hypot(p.x - c[0], p.y - c[1]))); return s(b) - s(a); })[0];
+  const { S, F, hi: g, me, view: v, k } = w, T = twin(w, me), far = cards(w), inside = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {P} */ ([clamp(x, v.l + me.w / 2 + 4, v.l + v.w - me.w / 2 - 4), clamp(y, v.t + me.h / 2 + 4, v.t + v.h - me.h / 2 - 4)]), take = (/** @type {P[]} */ got) => far.slice().sort((a, b) => { const s = (/** @type {Tile} */ p) => Math.min(...got.map((c) => Math.hypot(p.x - c[0], p.y - c[1]))); return s(b) - s(a); })[0];
   /** @type {P[]} */ const stops = [[me.x, me.y]]; while (stops.length < 3) { const n = take(stops); stops.push(n ? inside(n.x, n.y) : inside(me.x + (stops.length % 2 ? 120 : -120) * k, me.y + 80 * k * stops.length)); } stops.push([me.x, me.y]);
   const HOP = 390, WAIT = 110, T0 = (/** @type {number} */ i) => 110 + i * (HOP + WAIT), ms = T0(2) + HOP + 80;
   /** Передний край и задний: кто где. @param {number} i @param {number} t */
@@ -166,7 +174,7 @@ export const farStep = timed((w) => {
     // резинка: снимок режется поперёк хода, ломтики раздвинуты от заднего края к переднему, в середине лента тоньше
     const flat = Math.abs(dx) >= Math.abs(dy), N = 46, thin = 1 - .42 * Math.min(1, L / (240 * k)), side = flat ? ax : ay, W = me.w, H = me.h; g.save();
     for (let j = 0; j < N; j++) { const s0 = j / N, s1 = (j + 1) / N, u = side > 0 ? (s0 + s1) / 2 : 1 - (s0 + s1) / 2, cx = mix(e.b[0], e.f[0], u), cy = mix(e.b[1], e.f[1], u), z = mix(1, thin, Math.sin(u * Math.PI) ** .7); if (flat) { const x = cx + ((s0 + s1) / 2 - .5) * W, ww = W / N + Math.abs(dx) / N + 1; g.drawImage(pic, s0 * pic.width, 0, pic.width / N, pic.height, x - ww / 2, cy - H * z / 2, ww, H * z); } else { const y = cy + ((s0 + s1) / 2 - .5) * H, hh = H / N + Math.abs(dy) / N + 1; g.drawImage(pic, 0, s0 * pic.height, pic.width, pic.height / N, cx - W * z / 2, y - hh / 2, W * z, hh); } }
-    g.restore(); if (often(.9)) { const u = Math.random(); F.spark(mix(e.b[0], e.f[0], u), mix(e.b[1], e.f[1], u) + rnd(-.4, .4) * H, rnd(-40, 40), rnd(-40, 40), 'force', { life: .3 }); } void lo;
+    g.restore(); if (often(.9)) { const u = Math.random(); F.spark(mix(e.b[0], e.f[0], u), mix(e.b[1], e.f[1], u) + rnd(-.4, .4) * H, rnd(-40, 40), rnd(-40, 40), 'force', { life: .3 }); }
   } };
 });
 
@@ -175,7 +183,7 @@ const elsewhere = (R) => { const g = pad(R * 2, R * 2); g.translate(R, R); g.fil
 const CHALK = '#f4f7ff';
 /** @type {Way} */
 export const teleportationCircle = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, T = twin(w, me), R = Math.min(Math.hypot(me.w, me.h) / 2 + 24 * k, v.w * .47, v.h * .4), [X, Y] = [clamp(me.x, v.l + R + 4, v.l + v.w - R - 4), clamp(me.y, v.t + R + 4, v.t + v.h - R - 4)], r = R * .8, RING = [90, 450], SIGN = [450, 700], RING2 = [700, 860], OPEN = [900, 1040], FALL = [1040, 1300], UP = [1420, 1650], SHUT = [1660, 1790], END = 2180, n = 12, city = elsewhere(R);
+  const { S, F, hi: g, me, view: v, k } = w, T = twin(w, me), R = Math.min(Math.hypot(me.w, me.h) / 2 + 24 * k, v.w * .47, v.h * .4), [X, Y] = [clamp(me.x, v.l + R + 4, v.l + v.w - R - 4), clamp(me.y, v.t + R + 4, v.t + v.h - R - 4)], r = R * .8, RING = [90, 450], SIGN = [450, 700], RING2 = [700, 860], OPEN = [900, 1040], FALL = [1040, 1300], UP = [1420, 1650], SHUT = [1660, 1790], END = 2180, n = 12, city = elsewhere(R);
   const pen = (/** @type {number} */ a, /** @type {number} */ d) => /** @type {P} */ ([X + Math.cos(a) * d, Y + Math.sin(a) * d]), start = above(w, ...pen(-Math.PI / 2, R));
   // меловая линия крошится: рисуется короткими мазками разной толщины
   const ring = (/** @type {number} */ d, /** @type {number} */ q, /** @type {number} */ a) => { if (q <= 0 || a <= 0) return; const m = Math.ceil(64 * q); for (const [lw, c] of /** @type {[number, string][]} */ ([[2.4, 'rgba(24, 26, 48, .75)'], [0, CHALK]])) for (let i = 0; i < m; i++) { const a0 = -Math.PI / 2 + i / 64 * TAU, a1 = -Math.PI / 2 + Math.min(64 * q, i + 1.12) / 64 * TAU; g.globalAlpha = a; g.beginPath(); g.arc(X, Y, d + (hash(i) - .5) * 1.4, a0, a1); g.strokeStyle = c; g.lineWidth = mix(2.2, 4, hash(i * 3)) * k + lw; g.stroke(); } g.globalAlpha = 1; };
@@ -190,7 +198,7 @@ export const teleportationCircle = timed((w) => {
     // сам мелок
     if (t < RING2[1] + 130) { const q = t < SIGN[0] ? part(t, ...(/** @type {P} */ (RING))) : t < RING2[0] ? part(t, ...(/** @type {P} */ (SIGN))) : part(t, ...(/** @type {P} */ (RING2))), d = t < SIGN[0] ? R : t < RING2[0] ? (R + r) / 2 + Math.sin(t / 9) * 3 * k : r, c = pen(-Math.PI / 2 + q * TAU, d), i0 = out(part(t, 0, RING[0]), 1.5), o1 = inn(part(t, RING2[1], RING2[1] + 130), 1.6), x = mix(mix(start[0], c[0], i0), start[0], o1), y = mix(mix(start[1], c[1], i0), start[1], o1); at(g, x, y, Math.sin(t / 30) * .08, 1, 1, () => chalk(g, 30 * k)); if (i0 >= 1 && !o1 && often(.7)) F.dot('s', c[0], c[1], rnd(-30, 30), rnd(-10, 40), { ramp: RAMP.ice, r: rnd(.5, 1.2), life: .4, fall: 300 }); }
     if (wind > 0 && !blown) { blown = true; for (let i = 0; i < 90; i++) { const [x, y] = pen(rnd(0, TAU), rnd(r, R)); F.dot('s', x, y, rnd(60, 230), rnd(-70, 30), { ramp: [[.5, '#ffffff'], [1, '#a9b1cc']], r: rnd(.7, 1.8), life: rnd(.25, .5), fall: 20 }); } }
-    void lo;
+   
   } };
 });
 
@@ -198,7 +206,7 @@ export const teleportationCircle = timed((w) => {
 const deer = (g, s, ph) => { const l = Math.sin(ph) * s * .3; g.strokeStyle = '#4a2c16'; g.lineCap = 'round'; g.lineWidth = Math.max(1, s * .1); g.beginPath(); for (const [x, m] of [[-.34, 1], [-.26, -1], [.26, 1], [.34, -1]]) { g.moveTo(x * s, -s * .5); g.lineTo(x * s + l * m, 0); } g.moveTo(s * .34, -s * .66); g.lineTo(s * .54, -s * 1.02); g.moveTo(s * .56, -s * 1.08); g.lineTo(s * .44, -s * 1.42); g.moveTo(s * .52, -s * 1.26); g.lineTo(s * .7, -s * 1.42); g.stroke(); g.beginPath(); g.ellipse(0, -s * .6, s * .46, s * .2, -.05, 0, TAU); g.fillStyle = '#b87a42'; g.fill(); g.lineWidth = .9; g.stroke(); g.beginPath(); g.ellipse(s * .6, -s * 1.06, s * .16, s * .1, .3, 0, TAU); g.fill(); g.stroke(); };
 /** @type {Way} */
 export const communeWithNature = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, all = [me, ...cards(w)].slice().sort((a, b) => a.y - b.y), GROW = [90, 780], BACK = [1540, 2080], END = 2200, Z = Math.min(2, devicePixelRatio || 1), R = Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)) + 20;
+  const { F, hi: g, me, view: v, k } = w, all = [me, ...cards(w)].slice().sort((a, b) => a.y - b.y), GROW = [90, 780], BACK = [1540, 2080], END = 2200, Z = Math.min(2, devicePixelRatio || 1), R = Math.hypot(Math.max(me.x - v.l, v.l + v.w - me.x), Math.max(me.y - v.t, v.t + v.h - me.y)) + 20;
   // вся земля рисуется один раз на свой холст, дальше только открывается кругом
   /** @type {HTMLCanvasElement | undefined} */ let land;
   const draw = () => { const c = pad(v.w * Z, v.h * Z); c.scale(Z, Z); c.translate(-v.l, -v.t); c.fillStyle = '#6fae52'; c.fillRect(v.l, v.t, v.w, v.h); // луг
@@ -223,17 +231,16 @@ export const communeWithNature = timed((w) => {
 
 /** @type {Way} */
 export const seeming = timed((w) => {
-  const { S, F, hi: g, me, view: v, k, f } = w, all = [me, ...cards(w)], PASS = 620, BACK = 1360, END = 2160;
+  const { F, hi: g, me, view: v, k, f } = w, all = [me, ...cards(w)], PASS = 620, BACK = 1360, END = 2160;
   // ряды плиток, ближние к нажатой; у каждого своя ширма
   /** @type {{y: number, b: number, list: Tile[]}[]} */ const rows = []; for (const p of all.slice().sort((a, b) => a.y - b.y)) { const r = rows.find((q) => Math.abs(q.y - p.y) < p.h * .5); if (r) { r.list.push(p); r.b = Math.max(r.b, p.t + p.h); } else rows.push({ y: p.y, b: p.t + p.h, list: [p] }); }
   const near = rows.sort((a, b) => Math.abs(a.y - me.y) - Math.abs(b.y - me.y)).slice(0, Math.min(4, rows.length)).map((r, i) => { const hi0 = Math.max(...r.list.map((p) => p.h)), H = hi0 + 40 * k, wide = Math.max(...r.list.map((p) => p.w)) * 1.12, n = 4, l = Math.min(...r.list.map((p) => p.l)), e = Math.max(...r.list.map((p) => p.l + p.w)); return { ...r, H, n, pw: wide / n, W: wide, dir: i % 2 ? -1 : 1, T: 90 + i * 90, l: Math.max(v.l, l) - 8, e: Math.min(v.l + v.w, e) + 8 }; }), tail = PASS + 60 * (f - 1);
   const X = (/** @type {typeof near[0]} */ r, /** @type {number} */ t) => { const a = part(t, r.T, r.T + tail), b = part(t, BACK + r.T - 90, BACK + r.T - 90 + tail), from = r.dir > 0 ? v.l - r.W - 20 : v.l + v.w + 20, to = r.dir > 0 ? v.l + v.w + 20 : v.l - r.W - 20; return t < BACK ? mix(from, to, a) : mix(to, from, b); };
   // кто во что: по порядку, соседи не повторяются
-  const looks = new Map(all.map((p, i) => [p.el, (i + (i / 5 | 0)) % 5])); let nap = 0;
+  const looks = new Map(all.map((p, i) => [p.el, (i + (i / 5 | 0)) % 5]));
   return { ms: END - 60, begin() { for (const r of near) for (const p of r.list) { const at0 = (/** @type {number} */ a, /** @type {number} */ d) => a + tail * clamp(((d > 0 ? p.x - v.l + r.W : v.l + v.w - p.x + r.W * .5)) / (v.w + r.W)); const T0 = at0(r.T, r.dir), T1 = Math.max(T0 + 200, BACK + r.T); go(w, p, T0 + 60, T1, (t) => { const u = part(t, T0 + 60, T1); return { y: -5 * k * Math.abs(Math.sin(u * TAU)) * (1 - u), r: 3.4 * Math.sin(u * TAU * 1.5) * Math.sin(u * Math.PI) }; }, 34); } }, step(t) {
     for (const r of near) { const x = X(r, t), mid = x + r.W / 2, going = t < BACK ? r.dir : -r.dir;
       for (const p of r.list) { const passed = going > 0 ? mid > p.x : mid < p.x, dressed = t < BACK ? passed : !passed; if (!dressed || (t < r.T)) continue; const u = part(t, r.T + 200, r.T + 900), sw = Math.sin(t / 130 + p.x) * .02 * u; at(g, p.x, p.y, sw, 1, 1, () => { g.fillStyle = 'rgba(20, 12, 30, .3)'; outfit(g, looks.get(p.el) || 0, p.w, p.h, 1); }); }
       if (x > v.l + v.w || x + r.W < v.l) continue; const h = Math.min(r.H, r.b - v.t); for (let i = 0; i < r.n; i++) at(g, x + i * r.pw, r.b + 4 * k + (i % 2 ? 0 : 0), 0, 1, 1, () => leafScreen(g, r.pw + .6, h, (i % 2 ? -1 : 1) * .1, i)); if (often(.5)) F.puff('dust', x + (going > 0 ? 0 : r.W), r.b + 2, -going * rnd(10, 60), rnd(-14, 0), 3 * k, 9 * k, .3, { a: .5 }); }
-    nap = t; void nap; void S; void press; void foe; void round; void tug;
   } };
 });

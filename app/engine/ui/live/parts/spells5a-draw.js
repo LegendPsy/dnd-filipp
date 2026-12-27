@@ -33,15 +33,16 @@ export function snarl(g, w, h, open, a) {
   for (let i = 0; i < 7; i++) { const x = mix(-W * .82, W * .82, i / 6), y = Y - H * .5 + H * .4 * (1 - (x / W) ** 2); g.beginPath(); g.moveTo(x - W * .1, y); g.lineTo(x, y + H * mix(.55, .8, i % 2)); g.lineTo(x + W * .1, y); g.closePath(); g.fillStyle = '#fff6e0'; g.fill(); if (i % 2) { g.beginPath(); g.moveTo(x - W * .08, Y + H * .82); g.lineTo(x, Y + H * .3); g.lineTo(x + W * .08, Y + H * .82); g.closePath(); g.fill(); } }
   g.restore();
 }
-/** Ком янтаря вокруг плитки w на h: q — сколько натекло сверху 0…1. @param {G} g @param {number} w @param {number} h @param {number} q @param {number} t */
-export function amber(g, w, h, q, t) {
-  if (q <= .02) return; const N = 40, R = 13;
-  const pts = /** @type {P[]} */ (Array.from({ length: N }, (_, i) => { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a), m = R + 5 * Math.sin(i * 2.1) + 4 * hash(i + 3); return [Math.sign(c) * Math.abs(c) ** .5 * (w / 2 + m), Math.sign(s) * Math.abs(s) ** .5 * (h / 2 + m)]; }));
-  g.save(); if (q < 1) { const Y = mix(-h / 2 - R * 2, h / 2 + R * 2.4, q); g.beginPath(); g.moveTo(-w, -h * 2); g.lineTo(w, -h * 2); for (let i = 0; i <= 20; i++) { const x = mix(w, -w, i / 20); g.lineTo(x, Y + 10 * Math.sin(i * 1.9) + 8 * hash(i)); } g.closePath(); g.clip(); }
+/** Ком янтаря вокруг плитки w на h: q — сколько натекло сверху 0…1. @param {G} g @param {number} w @param {number} h @param {number} q */
+export function amber(g, w, h, q) {
+  if (q <= .02) return; const N = 80, R = 12;
+  // гладкий наплыв: округлый, снизу толще, с двумя-тремя волнами, без углов
+  const pts = /** @type {P[]} */ (Array.from({ length: N }, (_, i) => { const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a), m = R + 3.4 * Math.sin(a * 5 + 1) + 2.4 * Math.sin(a * 9) + 6 * Math.max(0, s); return [Math.sign(c) * Math.abs(c) ** .46 * (w / 2 + m), Math.sign(s) * Math.abs(s) ** .62 * (h / 2 + m)]; }));
+  g.save(); if (q < 1) { const Y = mix(-h / 2 - R * 2, h / 2 + R * 2.4, q); g.beginPath(); g.moveTo(-w, -h * 2); g.lineTo(w, -h * 2); for (let i = 0; i <= 20; i++) { const x = mix(w, -w, i / 20); g.lineTo(x, Y + 13 * Math.sin(i * .95) + 6 * Math.sin(i * 2.1 + 1)); } g.closePath(); g.clip(); }
   poly(g, pts, true); const l = g.createLinearGradient(-w * .4, -h, w * .4, h); l.addColorStop(0, 'rgba(255, 226, 128, .72)'); l.addColorStop(.45, 'rgba(244, 158, 40, .5)'); l.addColorStop(1, 'rgba(176, 82, 14, .74)'); g.fillStyle = l; g.fill(); g.strokeStyle = 'rgba(110, 50, 8, .9)'; g.lineWidth = 2; g.stroke();
-  g.clip(); g.strokeStyle = 'rgba(255, 244, 196, .85)'; g.lineWidth = 3; g.beginPath(); pts.slice(21, 32).forEach(([x, y]) => g.lineTo(x * .95, y * .86)); g.stroke();
+  g.clip(); g.strokeStyle = 'rgba(255, 244, 196, .85)'; g.lineWidth = 3; g.beginPath(); pts.slice(43, 63).forEach(([x, y]) => g.lineTo(x * .95, y * .86)); g.stroke();
   for (let i = 0; i < 9; i++) { const x = (hash(i * 3) - .5) * w * 1.05, y = (hash(i * 5 + 1) - .5) * h * 1.2, r = 1.4 + 3 * hash(i + 8); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = 'rgba(255, 236, 170, .35)'; g.fill(); g.strokeStyle = 'rgba(255, 250, 220, .8)'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 2.6, 4.7); g.stroke(); }
-  g.restore(); void t;
+  g.restore();
 }
 
 // ── НАБЛЮДЕНИЕ ──
@@ -90,7 +91,7 @@ const THINGS = [
 export const CASE = THINGS.length - 1;
 /** @param {G} g @param {number} k @param {number} s @param {number} t @param {number} legs 0…1 выросли ножки @param {number} step шаг в радианах */
 export function thing(g, k, s, t, legs, step) {
-  const up = s * .2 * legs; if (legs > .03) for (const m of [-1, 1]) { const u = Math.sin(step + (m > 0 ? 0 : Math.PI)), x = m * s * .17; limb(g, [[x, -up * 1.1], [x + u * s * .07, -up * .5 - Math.max(0, u) * s * .06], [x + u * s * .1 + s * .05, -Math.max(0, u) * s * .08]], s * .075, ['#3a2b4a', '#cfc0ff', DARK]); }
+  const up = s * .2 * legs; if (legs > .03) for (const m of [-1, 1]) { const u = Math.sin(step + (m > 0 ? 0 : Math.PI)), x = m * s * .17; limb(g, [[x, -up * 1.1], [x + u * s * .07, -up * .5 - Math.max(0, u) * s * .06], [x + u * s * .1 + s * .05, -Math.max(0, u) * s * .08]], s * .1, ['#8f6fe0', '#efe6ff', DARK]); }
   g.save(); g.translate(0, -up); THINGS[k % THINGS.length](g, s, t); g.restore();
 }
 
@@ -192,9 +193,14 @@ export function slab(g, w, h, d, seed) {
 
 /** Сургучная лужица и печать. hot 1 — жидкий, 0 — застыл; stamp 0…1 — оттиск. @param {G} g @param {number} r @param {number} hot @param {number} stamp @param {number} glow */
 export function seal(g, r, hot, stamp, glow) {
-  if (r < 1) return; const N = 22, edge = (/** @type {number} */ k) => { g.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * TAU, m = 1 + .1 * Math.sin(i * 2.4) + .1 * hash(i % N); const x = Math.cos(a) * r * m * k, y = Math.sin(a) * r * m * k; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
-  if (glow > .02) { const l = g.createRadialGradient(0, 0, r * .4, 0, 0, r * 2.4); l.addColorStop(0, `rgba(255, 110, 60, ${.7 * glow})`); l.addColorStop(1, 'rgba(255, 90, 40, 0)'); g.fillStyle = l; g.fillRect(-r * 2.4, -r * 2.4, r * 4.8, r * 4.8); }
-  edge(1); ink(g, wash(g, -r, -r, r, r, glow > .3 ? ['#fff0b0', '#ff7a3a', '#c22a1c'] : hot > .5 ? ['#ff8a70', '#d8323a', '#8a1420'] : ['#e8606a', '#b01e30', '#6a0c1a']), 2, '#3a060e');
+  if (r < 1) return;
+  // край натёк: мягкие языки разной ширины, ни одного угла
+  const N = 15, rim = Array.from({ length: N }, (_, i) => { const a = (i + .34 * (hash(i * 3) - .5)) / N * TAU, m = r * (i % 2 ? .9 + .06 * hash(i) : 1.02 + .13 * hash(i + 7)); return /** @type {P} */ ([Math.cos(a) * m, Math.sin(a) * m]); });
+  const half = (/** @type {number} */ i) => /** @type {P} */ ([(rim[i % N][0] + rim[(i + 1) % N][0]) / 2, (rim[i % N][1] + rim[(i + 1) % N][1]) / 2]);
+  if (glow > .02) { const l = g.createRadialGradient(0, 0, r * .8, 0, 0, r * 1.5); l.addColorStop(0, `rgba(255, 96, 50, ${.42 * glow})`); l.addColorStop(1, 'rgba(255, 80, 40, 0)'); g.fillStyle = l; g.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3); }
+  g.beginPath(); g.moveTo(...half(N - 1)); for (let i = 0; i < N; i++) g.quadraticCurveTo(...rim[i], ...half(i)); g.closePath();
+  ink(g, wash(g, -r, -r, r, r, hot > .5 ? ['#ff8a70', '#d8323a', '#8a1420'] : ['#e8606a', '#b01e30', '#6a0c1a']), 2, '#3a060e');
+  if (glow > .02) { g.save(); g.globalAlpha *= glow * .72; g.fillStyle = wash(g, -r, -r, r, r, ['#ffcf7a', '#ff6a34', '#b0221c']); g.fill(); g.restore(); }
   g.beginPath(); g.ellipse(-r * .42, -r * .52, r * .3, r * .13, -.6, 0, TAU); g.fillStyle = `rgba(255, 226, 216, ${.45 + .4 * hot})`; g.fill();
   if (stamp > .02) { g.save(); g.globalAlpha = stamp; const c = glow > .3 ? '#fffbe0' : '#ffb0a4', d = '#5a0814'; for (const [col, o] of /** @type {[string, number][]} */ ([[d, 1.4], [c, 0]])) { g.save(); g.translate(0, o); g.strokeStyle = g.fillStyle = col; g.lineWidth = r * .09; g.beginPath(); g.arc(0, 0, r * .68, 0, TAU); g.stroke(); // раскрытая ладонь: дал слово
     g.lineCap = 'round'; g.lineWidth = r * .15; for (const [x, y] of [[-.26, -.2], [-.1, -.42], [.08, -.42], [.24, -.24]]) { g.beginPath(); g.moveTo(x * r * .7, r * .1); g.lineTo(x * r, y * r); g.stroke(); } g.beginPath(); g.moveTo(r * .12, r * .26); g.lineTo(r * .4, r * .02); g.stroke(); g.beginPath(); g.ellipse(0, r * .2, r * .22, r * .2, 0, 0, TAU); g.fill(); g.restore(); } g.restore(); }
@@ -204,12 +210,50 @@ export function seal(g, r, hot, stamp, glow) {
 
 /** Чей это слуга: свет, тело, глубина, край. @type {Record<string, string[]>} */
 export const KINDS = { celestial: ['#fffbe8', '#ffe29a', '#c9973e', '#5a3a10'], elemental: ['#fff2c0', '#ff9a3c', '#b8361a', '#4a120a'], fey: ['#f4fff0', '#8fe0a4', '#2f8a62', '#0e3a2a'], fiend: ['#ffd9c8', '#d2514a', '#6d1a34', '#2a0814'] };
-/** Гость с другого плана, по пояс, снизу дым; рост s, низ в нуле. arms: −1 прижаты к груди, 1 занесены; bow — поклон 0…1. @param {G} g @param {number} s @param {string[]} c @param {number} arms @param {number} bow @param {number} t @param {number} cuffs 0…1 браслеты защёлкнуты */
-export function guest(g, s, c, arms, bow, t, cuffs) {
-  const l = g.createLinearGradient(0, -s, 0, 0); l.addColorStop(0, c[0]); l.addColorStop(.35, c[1]); l.addColorStop(.75, c[2]); l.addColorStop(1, 'rgba(60, 20, 40, 0)'); const w = (/** @type {number} */ q) => Math.sin(t / 110 + q * 6) * s * .03;
-  g.beginPath(); g.moveTo(-s * .1, 0); g.quadraticCurveTo(-s * .3 + w(1), -s * .22, -s * .2 + w(.5), -s * .4); g.quadraticCurveTo(-s * .4, -s * .6, -s * .32, -s * .68); g.lineTo(s * .32, -s * .68); g.quadraticCurveTo(s * .4, -s * .6, s * .2 + w(.7), -s * .4); g.quadraticCurveTo(s * .3 + w(0), -s * .22, s * .1, 0); g.closePath(); ink(g, l, 1.6, c[3]);
-  for (const m of [-1, 1]) { const u = (arms + 1) / 2, sh = /** @type {P} */ ([m * s * .32, -s * .62]), el = /** @type {P} */ ([m * s * mix(.44, .6, u), -s * mix(.4, .72, u)]), hd = /** @type {P} */ ([m * s * mix(.1, .56, u), -s * mix(.42, 1.06, u)]); limb(g, [sh, el, hd], s * .15, [c[2], c[1], c[3]]); g.beginPath(); g.arc(hd[0], hd[1], s * .1, 0, TAU); ink(g, c[1], 1.6, c[3]); if (cuffs > .02) { const x = mix(el[0], hd[0], .72), y = mix(el[1], hd[1], .72), a = Math.atan2(hd[1] - el[1], hd[0] - el[0]); at(g, x, y, a, 1, pop(cuffs), () => { g.beginPath(); g.roundRect(-s * .05, -s * .12, s * .1, s * .24, 3); ink(g, wash(g, 0, -s * .12, 0, s * .12, ['#f4feff', '#7fd6f4', '#2a7fb4']), 1.6, '#123a5a'); }); } }
-  at(g, 0, -s * .7, 0, 1, 1, () => { g.translate(0, s * .1 * bow); g.scale(1, 1 - .15 * bow); for (const m of [-1, 1]) at(g, m * s * .1, -s * .24, m * .35, m, 1, () => { g.beginPath(); g.moveTo(-s * .04, 0); g.quadraticCurveTo(s * .02, -s * .16, s * .12, -s * .2); g.quadraticCurveTo(s * .1, -s * .06, s * .05, s * .02); g.closePath(); ink(g, c[0], 1.5, c[3]); }); g.beginPath(); g.ellipse(0, -s * .12, s * .16, s * .19, 0, 0, TAU); ink(g, wash(g, 0, -s * .3, 0, 0, [c[0], c[1]]), 1.7, c[3]); const shut = bow > .5; for (const m of [-1, 1]) { g.beginPath(); if (shut) { g.arc(m * s * .06, -s * .12, s * .035, .2, Math.PI - .2); g.strokeStyle = c[3]; g.lineWidth = 2; g.stroke(); } else { g.moveTo(m * s * .02, -s * .11); g.lineTo(m * s * .11, -s * .17); g.lineTo(m * s * .1, -s * .1); g.closePath(); g.fillStyle = c[3]; g.fill(); } } g.beginPath(); if (shut) g.arc(0, -s * .04, s * .03, .2, Math.PI - .2); else g.ellipse(0, -s * .02, s * .05, s * .035, 0, 0, TAU); g.strokeStyle = c[3]; g.lineWidth = 2; g.stroke(); });
+/** @typedef {'celestial' | 'elemental' | 'fey' | 'fiend'} Kin */
+/** Крылья за спиной: перья, лепестки или перепонка; у элементаля вместо них висят камни. open 0…1. @param {G} g @param {number} s @param {string[]} c @param {Kin} kin @param {number} open @param {number} t */
+function wings(g, s, c, kin, open, t) {
+  for (const m of [-1, 1]) at(g, m * s * .12, -s * .62, 0, m, 1, () => {
+    const beat = Math.sin(t / 130) * .05 * open;
+    if (kin === 'celestial') for (let i = 6; i >= 0; i--) at(g, 0, 0, mix(.9 + i * .1, .1 + i * .3, open) + beat * i, 1, 1, () => { const L = s * (.74 - .055 * i), b = s * .07; g.beginPath(); g.moveTo(0, -b * .4); g.quadraticCurveTo(L * .6, -b * 1.5, L, 0); g.quadraticCurveTo(L * .7, b * 1.1, 0, b * .6); g.closePath(); ink(g, wash(g, 0, 0, L, 0, [c[1], '#fffdf2', '#ffffff']), 1.4, c[3]); });
+    else if (kin === 'fey') for (const [a, L, b] of [[.75, .5, .17], [-.35, .72, .24]]) at(g, 0, 0, mix(a + .9, a, open) + beat * 2, 1, 1, () => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(s * L * .3, -s * b * 1.5, s * L * 1.1, -s * b * 1.3, s * L, s * b * .1); g.bezierCurveTo(s * L * .9, s * b, s * L * .3, s * b * .8, 0, 0); g.closePath(); ink(g, wash(g, 0, 0, s * L, 0, ['#e9fff0', '#8ff0d2', '#c98cf0']), 1.5, c[3]); g.beginPath(); g.arc(s * L * .72, -s * b * .25, s * b * .26, 0, TAU); ink(g, '#fff3a8', 1.2, c[3]); });
+    else if (kin === 'fiend') at(g, 0, 0, mix(.75, 0, open) + beat * 3, 1, 1, () => { const top = /** @type {P} */ ([s * .42, -s * .5]), tips = [[.86, -.2], [.72, .16], [.42, .3]].map(([x, y]) => /** @type {P} */ ([x * s, y * s])); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * .16, -s * .4, ...top); g.quadraticCurveTo(s * .72, -s * .46, ...tips[0]); g.quadraticCurveTo(s * .68, -s * .02, ...tips[1]); g.quadraticCurveTo(s * .5, s * .1, ...tips[2]); g.quadraticCurveTo(s * .24, s * .08, 0, s * .16); g.closePath(); ink(g, wash(g, 0, 0, s * .8, 0, ['#4a1026', '#8f2438', '#5a1430']), 1.6, c[3]); g.strokeStyle = c[3]; g.lineWidth = 1.5; for (const [x, y] of tips) { g.beginPath(); g.moveTo(...top); g.quadraticCurveTo(x * .8, y - s * .12, x, y); g.stroke(); } });
+    else for (let i = 0; i < 3; i++) { const a = [-.5, .1, .6][i], d = s * mix(.3, [.58, .7, .56][i], open), r = s * [.09, .12, .07][i]; at(g, Math.cos(a) * d, Math.sin(a) * d + Math.sin(t / 170 + i * 2) * s * .03, t / 900 + i, 1, 1, () => { poly(g, run(6, (q) => { const u = q * TAU, z = r * (.78 + .4 * hash(i * 9 + Math.round(q * 7))); return [Math.cos(u) * z, Math.sin(u) * z]; }), true); ink(g, wash(g, -r, -r, r, r, ['#d8b48a', '#8a5a3a', '#3e2418']), 1.5, c[3]); }); }
+  });
+}
+/** Что на голове: нимб, рога, ветки или пламя. Середина макушки в нуле. @param {G} g @param {number} s @param {string[]} c @param {Kin} kin @param {number} t */
+function crest(g, s, c, kin, t) {
+  if (kin === 'celestial') { g.beginPath(); g.ellipse(0, -s * .1, s * .17, s * .05, 0, 0, TAU); g.strokeStyle = c[3]; g.lineWidth = s * .055; g.stroke(); g.strokeStyle = '#ffe98a'; g.lineWidth = s * .03; g.stroke(); return; }
+  if (kin === 'elemental') { for (let i = 0; i < 5; i++) { const x = (i - 2) * s * .062, h = s * (.2 - Math.abs(i - 2) * .045) * (1 + .16 * Math.sin(t / 60 + i * 2)); g.beginPath(); g.moveTo(x - s * .05, s * .05); g.quadraticCurveTo(x - s * .05, -h * .4, x + Math.sin(t / 90 + i) * s * .02, -h); g.quadraticCurveTo(x + s * .05, -h * .4, x + s * .05, s * .05); g.closePath(); ink(g, wash(g, 0, -h, 0, s * .05, ['#ffef9a', '#ff9a3c', c[1]]), 1.3, c[3]); } return; }
+  for (const m of [-1, 1]) if (kin === 'fiend') at(g, m * s * .1, s * .06, 0, m, 1, () => { ribbon(g, run(12, (q) => [s * (.02 + .17 * Math.sin(q * 2.5)), -s * .26 * q + s * .03 * Math.sin(q * 6)]), (q) => s * .045 * (1 - q * .92)); ink(g, wash(g, 0, 0, 0, -s * .26, ['#5a4238', '#e8d2a8', '#fff6dc']), 1.5, c[3]); });
+    else at(g, m * s * .08, s * .04, 0, m, 1, () => { line(g, [[0, 0], [s * .06, -s * .12], [s * .05, -s * .24]], [[s * .045, c[3]], [s * .022, '#b98a54']]); line(g, [[s * .055, -s * .11], [s * .15, -s * .19]], [[s * .04, c[3]], [s * .018, '#b98a54']]); for (const [x, y, a] of [[.05, -.24, -.6], [.15, -.19, .4], [.08, -.13, .9]]) at(g, x * s, y * s, a, 1, 1, () => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(s * .05, -s * .05, 0, -s * .1); g.quadraticCurveTo(-s * .05, -s * .05, 0, 0); ink(g, '#a8e05a', 1.1, c[3]); }); });
+}
+/** Гость с другого плана, по пояс, снизу дым; рост s, низ в нуле. arms: −1 прижаты к груди, 1 занесены; bow — поклон 0…1. @param {G} g @param {number} s @param {Kin} kin @param {number} arms @param {number} bow @param {number} t @param {number} cuffs 0…1 браслеты защёлкнуты */
+export function guest(g, s, kin, arms, bow, t, cuffs) {
+  const c = KINDS[kin], u = (arms + 1) / 2, sway = (/** @type {number} */ q) => Math.sin(t / 150 - q * 4) * s * .05 * q * q;
+  wings(g, s, c, kin, u, t);
+  // тело: плечи, талия и дымный хвост одним куском
+  ribbon(g, run(20, (q) => [sway(q), -s * .7 * (1 - q)]), (q) => s * (q < .1 ? mix(.15, .25, q / .1) : q < .42 ? mix(.25, .15, (q - .1) / .32) : q < .66 ? mix(.15, .19, (q - .42) / .24) : .19 * (1 - (q - .66) / .34) ** .8 + .004));
+  const l = g.createLinearGradient(0, -s * .72, 0, 0); l.addColorStop(0, c[1]); l.addColorStop(.5, c[2]); l.addColorStop(.8, c[2]); l.addColorStop(1, 'rgba(60, 20, 40, 0)'); ink(g, l, 1.6, c[3]);
+  g.strokeStyle = c[3]; g.lineWidth = 1.5; g.lineCap = 'round'; g.globalAlpha *= .55; g.beginPath(); g.moveTo(0, -s * .56); g.lineTo(0, -s * .36); g.moveTo(-s * .17, -s * .5); g.quadraticCurveTo(-s * .08, -s * .43, 0, -s * .49); g.quadraticCurveTo(s * .08, -s * .43, s * .17, -s * .5); g.stroke(); g.globalAlpha /= .55;
+  const head = () => at(g, 0, -s * .7 + s * .09 * bow, 0, 1, 1 - .12 * bow, () => {
+    g.beginPath(); g.moveTo(-s * .06, s * .06); g.lineTo(-s * .05, -s * .06); g.lineTo(s * .05, -s * .06); g.lineTo(s * .06, s * .06); g.closePath(); ink(g, c[2], 1.4, c[3]);
+    if (kin !== 'celestial') at(g, 0, -s * .27, 0, 1, 1, () => crest(g, s, c, kin, t));
+    g.beginPath(); g.moveTo(0, s * .01); g.bezierCurveTo(-s * .1, 0, -s * .14, -s * .08, -s * .135, -s * .17); g.bezierCurveTo(-s * .13, -s * .31, s * .13, -s * .31, s * .135, -s * .17); g.bezierCurveTo(s * .14, -s * .08, s * .1, 0, 0, s * .01); g.closePath(); ink(g, wash(g, 0, -s * .3, 0, 0, [c[0], c[1]]), 1.7, c[3]);
+    if (kin === 'celestial') at(g, 0, -s * .29, 0, 1, 1, () => crest(g, s, c, kin, t));
+    for (const m of [-1, 1]) { g.beginPath(); if (bow > .5) { g.arc(m * s * .062, -s * .15, s * .034, .2, Math.PI - .2); g.strokeStyle = c[3]; g.lineWidth = 2; g.stroke(); } else { g.moveTo(m * s * .02, -s * .125); g.quadraticCurveTo(m * s * .07, -s * .1, m * s * .105, -s * .175); g.closePath(); ink(g, '#ffffff', 1.4, c[3]); g.beginPath(); g.arc(m * s * .06, -s * .135, s * .013, 0, TAU); g.fillStyle = c[3]; g.fill(); g.beginPath(); g.moveTo(m * s * .012, -s * .145); g.lineTo(m * s * .115, -s * .205); g.lineWidth = 2.6; g.strokeStyle = c[3]; g.stroke(); } }
+    g.beginPath(); if (bow > .5) { g.arc(0, -s * .062, s * .03, .2, Math.PI - .2); g.strokeStyle = c[3]; g.lineWidth = 2; g.stroke(); } else { g.moveTo(-s * .055, -s * .045); g.quadraticCurveTo(0, -s * .1, s * .055, -s * .045); g.quadraticCurveTo(0, -s * .012, -s * .055, -s * .045); g.closePath(); ink(g, '#fff', 1.4, c[3]); g.beginPath(); g.moveTo(-s * .05, -s * .048); g.lineTo(s * .05, -s * .048); g.lineWidth = 1.2; g.stroke(); }
+  });
+  if (u > .5) head();
+  for (const m of [-1, 1]) {
+    const sh = /** @type {P} */ ([m * s * .22, -s * .6]), el = /** @type {P} */ ([m * s * mix(.34, .5, u), -s * mix(.36, .62, u)]), hd = /** @type {P} */ ([m * s * mix(.09, .46, u), -s * mix(.4, .98, u)]), q2 = (/** @type {number} */ q) => /** @type {P} */ (q < .5 ? [mix(sh[0], el[0], q * 2), mix(sh[1], el[1], q * 2)] : [mix(el[0], hd[0], q * 2 - 1), mix(el[1], hd[1], q * 2 - 1)]);
+    // рука одним куском: круглое плечо, локоть уже, предплечье снова толще
+    ribbon(g, run(20, q2), (q) => s * (.075 + .022 * Math.cos(q * TAU * 1.5) * (1 - q * .4) - .02 * q)); ink(g, wash(g, sh[0], sh[1], hd[0], hd[1], [c[2], c[1], c[1]]), 1.6, c[3]);
+    const a = Math.atan2(hd[1] - el[1], hd[0] - el[0]);
+    at(g, hd[0], hd[1], a, 1, m, () => { g.beginPath(); g.roundRect(-s * .05, -s * .07, s * .13, s * .14, s * .045); ink(g, wash(g, -s * .05, 0, s * .08, 0, [c[1], c[0]]), 1.6, c[3]); g.lineWidth = 1.2; g.beginPath(); for (const y of [-.035, 0, .035]) { g.moveTo(s * .035, s * y); g.lineTo(s * .075, s * y); } g.stroke(); });
+    if (cuffs > .02) at(g, mix(el[0], hd[0], .66), mix(el[1], hd[1], .66), a, 1, pop(cuffs), () => { g.beginPath(); g.roundRect(-s * .05, -s * .095, s * .1, s * .19, 3); ink(g, wash(g, 0, -s * .1, 0, s * .1, ['#f4feff', '#7fd6f4', '#2a7fb4']), 1.6, '#123a5a'); });
+  }
+  if (u <= .5) head();
 }
 /** Огранённый камень: r, a — поворот; c — свет, тело, глубина. @param {G} g @param {number} r @param {number} a @param {string[]} c */
 export function jewel(g, r, a, c) {
@@ -225,8 +269,12 @@ export function jewel(g, r, a, c) {
 export function oak(g, h, grow, gulp, mouth, t, lean = 0) {
   if (grow <= .02) return; const z = pop(grow), H = h * .62 * z, b = h * .13 * Math.sqrt(z), fat = (/** @type {number} */ q) => (gulp < 0 ? 0 : h * .085 * Math.exp(-(((q - gulp * .55) / .16) ** 2)));
   const X = (/** @type {number} */ q) => lean * h * q * q, wide = (/** @type {number} */ q) => b * (1 + .9 * (1 - q) ** 5 - .28 * q) + fat(q), L = run(14, (q) => [X(q) - wide(q), -H * q]), R = run(14, (q) => [X(q) + wide(q), -H * q]);
-  // крона сзади ствола
-  const top = X(1), crown = [[-.3, -.6, .24], [.3, -.62, .25], [0, -.58, .27], [-.2, -.82, .23], [.2, -.84, .23], [0, -.95, .2]]; for (const [k, col] of /** @type {[number, string][]} */ ([[1.09, '#173a22'], [1, '#3f8a45'], [.72, '#66b356'], [.36, '#a2dc78']])) for (const [i, [x, y, r]] of crown.entries()) { const q = pop(clamp(grow * 1.7 - .5 - i * .05)); if (q <= 0) continue; g.beginPath(); g.arc(top + x * h * z + (k < 1 ? -r * h * .16 * (1 - k) * 2 : 0) + Math.sin(t / 240 + i) * 1.4, y * h * z - (k < 1 ? r * h * .2 * (1 - k) * 2 : 0), r * h * k * q, 0, TAU); g.fillStyle = col; g.fill(); }
+  // крона сзади ствола: купы листвы, свет сверху слева, по краю зубчики листьев, без ровных кругов
+  const top = X(1), crown = [[-.32, -.6, .2], [.33, -.6, .2], [.02, -.6, .23], [-.2, -.78, .22], [.21, -.8, .21], [0, -.92, .19]], lobe = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ s) => { g.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, m = r * (1 + (i % 2 ? .1 : -.04) + .07 * hash(i % 26 + s * 9) + .03 * Math.sin(t / 210 + i)); g.lineTo(x + Math.cos(a) * m, y + Math.sin(a) * m * .92); } g.closePath(); g.fill(); };
+  const lay = crown.map(([x, y, r], i) => { const q = pop(clamp(grow * 1.7 - .5 - i * .05)); return { x: top + x * h * z + Math.sin(t / 240 + i) * 1.4, y: y * h * z, r: r * h * q, i }; }).filter((c) => c.r > 1);
+  g.fillStyle = '#14321f'; for (const c of lay) lobe(c.x, c.y, c.r + 2.6, c.i); g.fillStyle = '#2f6e3c'; for (const c of lay) lobe(c.x, c.y, c.r, c.i);
+  for (const c of lay) { g.fillStyle = '#4b9448'; lobe(c.x - c.r * .13, c.y - c.r * .17, c.r * .78, c.i + 7); g.fillStyle = '#6db556'; lobe(c.x - c.r * .24, c.y - c.r * .32, c.r * .5, c.i + 13); }
+  g.lineCap = 'round'; g.lineWidth = Math.max(1.3, h * .014); for (const c of lay) for (let j = 0; j < 7; j++) { const a = hash(c.i * 7 + j) * TAU, d = c.r * mix(.2, .8, hash(c.i * 5 + j * 3)), x = c.x + Math.cos(a) * d, y = c.y + Math.sin(a) * d, u = (y - c.y) / c.r; g.strokeStyle = u > .25 ? '#1f5230' : u > -.2 ? '#7fc562' : '#b4e487'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + h * .02, y + h * .012); g.stroke(); }
   poly(g, [...L, ...R.slice().reverse()], true); ink(g, wash(g, -b, 0, b, 0, ['#b98a5a', '#80552f', '#4d2f1a']), 2);
   g.strokeStyle = 'rgba(52, 30, 16, .7)'; g.lineWidth = 1.4; for (const m of [-.5, 0, .45]) { g.beginPath(); for (let i = 1; i < 12; i++) { const q = i / 14; g.lineTo(X(q) + wide(q) * m + Math.sin(i * 1.3 + m * 5) * 1.3, -H * q); } g.stroke(); }
   if (mouth > .02) { const y = -H * .55, W = b * .72 + b * .5 * mouth, V = h * .15 * mouth; g.beginPath(); g.ellipse(X(.55), y, W * .86, V, 0, 0, TAU); ink(g, '#2a170d', 2.6, '#c79a68'); }
@@ -254,7 +302,7 @@ export const MADE = {
   stone: { f: [[0, .3], [.08, .28], [.14, .12], [.3, .16], [.52, .38], [.7, .36], [.84, .16], [.93, .17], [1, .27]], c: ['#ffffff', '#cdd6e2', '#7d899c'], ring: [.52, .7], m: 'stone' },
   metal: { f: [[0, .3], [.06, .28], [.12, .08], [.4, .07], [.48, .14], [.58, .32], [.8, .36], [1, .4]], c: ['#fff6bc', '#efb63e', '#8f5a12'], ring: [.62, .9], m: 'metal' },
   gem: { f: [[0, .02], [.3, .24], [.62, .5], [.74, .5], [.86, .38], [1, .26]], c: ['#ffd8f0', '#e0387e', '#6d0f3e'], ring: [], m: 'gem' },
-  adamant: { f: [[0, .1], [.34, .09], [.4, .16], [.46, .34], [.58, .42], [.74, .42], [.88, .32], [.95, .16], [1, .04]], c: ['#e6f0ff', '#7288a8', '#2a3650'], ring: [.52, .66, .8], m: 'metal' },
+  adamant: { f: [[0, .47], [.07, .43], [.22, .32], [.5, .27], [.7, .25], [.81, .17], [.86, .06], [.93, .1], [1, .05]], c: ['#e6f0ff', '#7288a8', '#2a3650'], ring: [.1, .3, .66], m: 'metal' },
 };
 /** Сырая теневая глина на круге и то, во что она выросла. q 0 ком, 1 готовая вещь; real 0…1 — стала настоящей (снизу вверх); spin — поворот. Низ в нуле, рост s. @param {G} g @param {number} s @param {string} kind @param {number} q @param {number} real @param {number} spin */
 export function turned(g, s, kind, q, real, spin) {
@@ -285,7 +333,7 @@ export function bubble(g, w, h, t, look) {
 /** Насекомое-саранча: летит вдоль x. @param {G} g @param {number} r @param {number} flap */
 export function locust(g, r, flap) {
   g.fillStyle = `rgba(226, 238, 190, ${.35 + .3 * flap})`; for (const m of [-1, 1]) { g.beginPath(); g.ellipse(-r * .35, m * r * .5 * (0.5 + flap), r * .9, r * .34, m * .5, 0, TAU); g.fill(); }
-  g.beginPath(); g.ellipse(0, 0, r, r * .36, 0, 0, TAU); g.fillStyle = '#6d7a2a'; g.fill(); g.strokeStyle = '#23280e'; g.lineWidth = Math.max(.8, r * .2); g.stroke(); g.beginPath(); g.arc(r * .8, 0, r * .34, 0, TAU); g.fillStyle = '#c0d060'; g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(0, 0, r, r * .36, 0, 0, TAU); g.fillStyle = '#a7a23a'; g.fill(); g.strokeStyle = '#1b1d08'; g.lineWidth = Math.max(.8, r * .2); g.stroke(); g.beginPath(); g.arc(r * .8, 0, r * .34, 0, TAU); g.fillStyle = '#c0d060'; g.fill(); g.stroke();
 }
 /** Нерв: ветвь от точки, с шишками-синапсами. Возвращает точки: сначала ствол, потом отростки. @param {P} a @param {P} b @param {number} seed @returns {P[][]} */
 export function nerve(a, b, seed) {

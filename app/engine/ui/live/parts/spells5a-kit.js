@@ -34,6 +34,8 @@ export const next = (w, p) => cards(w).filter((n) => n.el !== p.el).sort((a, b) 
 export const dust = (w, x, y, b, n) => { for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1; w.F.puff('dust', x + s * b * rnd(.2, 1), y, s * rnd(40, 200), rnd(-50, 0), 5 * w.k, rnd(11, 20) * w.k, rnd(.25, .5), { a: .8 }); } };
 /** Из-за левого верхнего края поля: откуда прилетает брошенное. @param {World} w @param {number} x @param {number} y куда @param {number} [m] запас @returns {P} */
 export const above = ({ view: v }, x, y, m = 60) => { const d = Math.min(y - v.t, (x - v.l) * 1.6 + 60) + m; return [x - d * .55, y - d]; };
+/** Точка на краю плитки, ровно по длине края: доля обхода от верхнего левого угла по часовой, и куда от неё наружу. @param {Tile} p @param {number} q @param {number} [d] @returns {[number, number, number, number]} */
+export const around = (p, q, d = 0) => { const { w, h } = p; let s = (((q % 1) + 1) % 1) * 2 * (w + h); if (s < w) return [p.l + s, p.t - d, 0, -1]; s -= w; if (s < h) return [p.l + w + d, p.t + s, 1, 0]; s -= h; if (s < w) return [p.l + w - s, p.t + h + d, 0, 1]; s -= w; return [p.l - d, p.t + h - s, -1, 0]; };
 /** Один раз за сцену: f(i) для каждого часа из списка. @param {number[]} at @param {(i: number) => void} f */
 export const beats = (at, f) => { let n = 0; return (/** @type {number} */ t) => { while (n < at.length && t >= at[n]) f(n++); }; };
 /** Середина рисунка высотой up и полушириной half, чтобы он весь влез в поле. @param {World} w @param {number} x @param {number} y низ @param {number} half @param {number} up @returns {P} */

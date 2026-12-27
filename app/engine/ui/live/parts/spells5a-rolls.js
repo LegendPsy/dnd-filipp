@@ -9,7 +9,7 @@
 //  метнуть камень — лист вспучился, вырвался ком земли с камнем и травой, на лету догнал кубик и разбился о него; яма затянулась травой.
 //  «Синаптический разряд», «Нашествие насекомых», «Облако смерти», «Испепеление» и «Стена света» играют свои прежние рисунки из общей книги: Алексей их одобрил.
 
-import { both, inn, mix, out, part, rnd } from '../kit.js';
+import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
 import { sprout } from './druid-draw.js';
 import { clod } from './spells2b-draw.js';
@@ -76,7 +76,7 @@ export const FORMS = {
     c.on.push(() => {
       if (on) return; on = true; let n = 0;
       S.run((t) => {
-        if (t >= END) return false; const m = mid(c.dice), R = Math.max(62, Math.max(...c.dice.map((d) => Math.hypot(d.x - m.x, d.y - m.y))) + m.r * 1.5), a = 1 - inn(part(t, END - 300, END), 1.5), hot = Math.min(1, part(t, 60, 260)) * (.75 + .25 * Math.max(hump(t, LASH[0], LASH[0] + 240), hump(t, LASH[1], LASH[1] + 240)));
+        if (t >= END) return false; const m = mid(c.dice), R = clamp(Math.max(...c.dice.map((d) => Math.hypot(d.x - m.x, d.y - m.y))) + m.r, 62, 104), a = 1 - inn(part(t, END - 300, END), 1.5), hot = Math.min(1, part(t, 60, 260)) * (.75 + .25 * Math.max(hump(t, LASH[0], LASH[0] + 240), hump(t, LASH[1], LASH[1] + 240)));
         for (const g of [S.lo]) { g.save(); g.globalAlpha = a; g.translate(m.x, m.y); g.scale(1, .92); seal(g, R * out(part(t, 0, 200), 1.6), 0, part(t, 40, 200), hot); g.restore(); }
         while (n < 2 && t >= LASH[n] + 90) { for (const d of c.dice) S.hop(d.x, d.y, 1.15); const s = n ? -1 : 1; for (let i = 26; i--;) S.spark(m.x + rnd(-R, R) * .7, m.y + rnd(-14, 14), s * rnd(40, 330), rnd(-220, 80), i % 3 ? 'fire' : 'psy', { life: rnd(.25, .6) }); n++; }
         // строка приказа: слова на раскалённой ленте, хлещет слева, потом справа
