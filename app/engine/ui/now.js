@@ -99,13 +99,13 @@ function actItem(ctx, a) {
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : words.join('; ') || rec?.note || (a.src === 'act' ? actText(a.id)?.s : '') || '';
-  const bead = rec?.hook === 'bead' ? beadNow(ctx) : null;
+  const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {
     key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', bead ? `в бусине «${bead.rec.n}», ${roman(bead.a.slot)} круг` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',

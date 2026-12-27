@@ -70,7 +70,10 @@ async function finish(page, max = 45) {
     await page.waitForTimeout(300);
     const got = await page.evaluate(() => {
       const btns = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.sheet button')]).filter((n) => { const r = n.getBoundingClientRect(); return !n.disabled && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
-      for (const s of ['Попал', 'Готово', 'Бросить', 'Использовать']) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s)); if (n) { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
+      // дело сделано, окно ждёт, пока прочтут слова для мастера: эффект играет, когда его закроют
+      const read = document.querySelector('.drawer [data-more]') && btns.find((x) => x.classList.contains('drawer-close'));
+      if (read) { const r = read.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; }
+      for (const s of ['Попал', 'Готово', 'Бросить', 'Использовать', 'Выбрать, на кого', 'Другого']) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s)); if (n) { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
       return { open: [...document.querySelectorAll('.app-notice:not(.is-off), .r2-layer:not([hidden]), .drawer-layer:not([hidden])')].filter((n) => n.getClientRects().length).length };
     });
     if (got.x !== undefined && got.y !== undefined) { quiet = 0; await page.mouse.click(got.x, got.y); } else quiet = got.open ? 0 : quiet + 1;

@@ -66,6 +66,7 @@ export function tellOf(ctx, r, cmd = {}) {
     const list = [...(cast.alter || []), ...(cast.time ? [{ k: 'time', v: cast.time }] : []), ...(cast.dur ? [{ k: 'dur', v: cast.dur }] : [])];
     const far = ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far;
     for (const a of list) { const s = SAID[a.k]; if (s) put(s.say({ v: a.v, rec, cast, cmd, far }), s.hold); }
+    if (cast.inner) put(`«${ctx.rules.spells.get(cast.inner.spell)?.n}» ждёт условия: ${cast.inner.when}. На него ушла ячейка ${roman(cast.inner.slot)} круга. Скажите условие мастеру; когда оно случится, нажмите «Выпустить» в «Действует сейчас».`, true);
     if (cast.two && !cast.twin) put(twoWords(cast.two));
   }
   // кости брошены как обычно, а кому-то из целей положено наибольшее (Круг смертности, Маяк надежды)
