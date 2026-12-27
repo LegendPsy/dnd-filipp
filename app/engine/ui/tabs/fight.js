@@ -1574,6 +1574,7 @@ export function hpSheet(ctx, mode, st = {}) {
       // все части на миг кладутся в одну ячейку сетки, ячейка встаёт по самой высокой; эту высоту запоминаем,
       // лишние части убираем. Всё — до того, как шторку видно (она ещё за краем или уже открыта с прошлой вкладкой).
       const stack = el('div', 'hp-stack');
+      box.classList.add('is-hp');
       for (const k of [mode, ...modes.map((x) => x[0]).filter((x) => x !== mode)]) {
         const pane = el('div', 'hp-pane');
         pane.dataset.mode = k;
