@@ -150,7 +150,7 @@ test('каждое умение лечения на себя лечит само
   /** @type {Any[]} */
   const acts = [];
   for (const [id, { a, owner }] of /** @type {Iterable<[string, Any]>} */ (rules.acts)) {
-    if (owner.kind === 'creature' || !helps(a) || a.cost === 'auto') continue;
+    if (owner.kind === 'creature' || !helps(a) || a.cost === 'auto' || a.endSpell) continue; // endSpell: своя проверка ниже
     acts.push({ id: `t-${id}`, n: a.n, cost: 'free', ...(a.tgt ? { tgt: { ...a.tgt, ...(a.tgt.n !== undefined ? { n: 6 } : {}) } } : {}),
       ...(a.heal !== undefined ? { heal: '7' } : {}), ...(a.thp !== undefined ? { thp: '7' } : {}), ...(a.cure ? { cure: a.cure } : {}),
       ...(a.cureOne ? { cureOne: true } : {}), ...(a.thpOwn ? { thpOwn: true } : {}), ...(a.healHalf ? { healHalf: true } : {}), note: 'проба' });
@@ -312,4 +312,41 @@ test('Круг Пастыря лечит и призванных: одного �
   assert.deepEqual([all.r.hero.state.hp.cur, ...all.r.hero.state.sum.map((/** @type {Any} */ s) => s.hp.cur)], [20, 12, 12]);
   const no = said(h, { t: 'use', act: 'spirit-totem-unicorn-heal', opts: { self: true, kin: false } });
   assert.deepEqual(no.r.hero.state.sum.map((/** @type {Any} */ s) => s.hp.cur), [2, 2]);
+});
+
+test('Очищающее касание снимает заклинание и с самого героя: какое — на выбор, у другого — слова мастеру', () => {
+  let h = heroAt('oath-of-the-crown', 'paladin', 14);
+  // на герое пусто: спрашивать «на кого» не о чем
+  assert.match(said(h, { t: 'use', act: 'cleansing-touch' }).words.lines.join(' '), /заканчивается одно заклинание, какое — выбираете вы/);
+  for (const c of [{ t: 'eff.add', spell: 'faerie-fire' }, { t: 'cond.on', id: 'blinded', by: 'Слепота' }]) h = /** @type {Any} */ (apply(h, c, rules)).hero;
+  assert.equal(apply(h, { t: 'use', act: 'cleansing-touch' }, rules).no?.n, 'С кого снять заклинание?');
+  const ask = apply(h, { t: 'use', act: 'cleansing-touch', opts: { self: true } }, rules).no?.need;
+  assert.equal(ask?.from.length, 2);
+  const fire = said(h, { t: 'use', act: 'cleansing-touch', opts: { self: true, what: ask?.from[0] } });
+  assert.deepEqual([fire.r.hero.state.act.length, fire.r.hero.state.cond.length], [0, 1]);
+  const hold = said(h, { t: 'use', act: 'cleansing-touch', opts: { self: true, what: ask?.from[1] } });
+  assert.deepEqual([hold.r.hero.state.act.length, hold.r.hero.state.cond.length], [1, 0]);
+  const far = said(h, { t: 'use', act: 'cleansing-touch', opts: { self: false } });
+  assert.deepEqual([far.r.hero.state.act.length, far.r.hero.state.cond.length], [1, 1]);
+});
+
+test('пушка-защитник у своего героя даёт временные хиты ему и пушке', () => {
+  const h = press(heroAt('artillerist', 'artificer', 5), { t: 'use', act: 'eldritch-cannon', opts: { pick: { 'cannon-kind': 'cannon-protector' } } }, rules).r.hero;
+  assert.equal(apply(h, { t: 'use', act: 'cannon-protector' }, rules).no?.n, 'Кому временные хиты?');
+  const now = said(h, { t: 'use', act: 'cannon-protector', opts: { self: true } }).r.hero.state;
+  assert.ok(now.hp.temp > 0 && now.sum[0].hp.temp > 0, JSON.stringify([now.hp, now.sum[0].hp]));
+});
+
+test('урон числом без кубиков всегда назван словами', () => {
+  const sheet = derive(heroAt('champion', 'fighter', 5), rules), quiet = [];
+  let n = 0;
+  for (const [id, { a, owner }] of /** @type {Iterable<[string, Any]>} */ (rules.acts)) {
+    if (owner.kind === 'creature' || !a.dmg?.length || a.dmg.some((/** @type {Any} */ d) => /\dd|die/.test(String(d.d)))) continue;
+    n++;
+    const e = { id: 7, dice: [], total: 5, kind: 'dmg', tags: [a.dmg[0].t].flat() };
+    const words = tellOf({ hero: { state: {}, log: [e] }, rules, sheet }, /** @type {Any} */ ({ out: { use: { act: id, rolls: [7] } } }), { t: 'use', act: id });
+    if (!words.lines.some((x) => x.includes('5'))) quiet.push(id);
+  }
+  assert.ok(n > 5, `таких дел ${n}`);
+  assert.deepEqual(quiet, []);
 });

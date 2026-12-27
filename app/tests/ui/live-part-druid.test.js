@@ -59,7 +59,9 @@ for (const [mode, viewport] of /** @type {[string, {width: number, height: numbe
     const tile = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
     await tile.evaluate((n) => n.scrollIntoView({ block: 'center' }));
     await tile.click();
-    await page.locator(':is(button, .ft-card):visible').filter({ hasText: /^Использовать/ }).last().click();
+    // дух медведя сначала спрашивает, кому временные хиты; слова для мастера держат окно, его закрывают крестиком
+    for (const k of id === 'spirit-totem-bear' ? ['^Выбрать, на кого', '^Только другие'] : ['^Использовать']) await page.locator(':is(button, .ft-card):visible').filter({ hasText: new RegExp(k) }).last().click();
+    if (id === 'spirit-totem-bear') await page.locator('.drawer-layer.is-open .drawer-close').last().click();
     await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => assert.fail(`${id}, ${mode}: нажали, а эффект молчит`));
     await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 8000 });
     assert.deepEqual(errors, [], id);
