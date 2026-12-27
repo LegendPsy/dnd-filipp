@@ -159,15 +159,15 @@ export const FORMS = {
   'items2-butt'(c) {
     const { S } = c, do1 = once(), HIT = 140, AWAY = [700, 1250], END = 1500; let m = 0; carry(c, { trail: .15, hit: .35 });
     rig(c, END, ({ s, X, Y, r }) => {
-      if (!m) m = X > S.w / 2 ? -1 : 1; const g = S.hi, L = Math.max(230, S.w * .62), b = clamp(r * .17, 4.6, 7.4), q = part(s, -460, HIT), A1 = m > 0 ? Math.PI - .95 : .95, away = inn(part(s, ...AWAY), 1.4), back = out(part(s, HIT, HIT + 170), 2) * (1 - away), px = X + m * L * .52, py = Y - r * .7 - L * .5, turns = m * TAU * 1.25;
+      if (!m) m = X > S.w / 2 ? -1 : 1; const g = S.hi, L = Math.max(230, S.w * .62), b = clamp(r * .17, 4.6, 7.4), q = part(s, -460, HIT), A1 = m > 0 ? Math.PI - .95 : .95, away = inn(part(s, ...AWAY), 1.4), back = out(part(s, HIT, HIT + 170), 2) * (1 - away), turns = m * TAU * 1.25;
       // крутится вокруг своей середины; пята приходит в кубик сверху
-      const a = s < HIT ? A1 - turns * (1 - inn(q, .8)) : A1 + m * .26 * back + jolt(s, HIT, 90, 18) * .03 + m * away * 5, ox = m * (1 - out(q, 1.4)) * (S.w * .8) + m * away * S.w, oy = -(1 - out(q, 1.4)) * 120 - away * 130, mx = X + ox - Math.cos(A1) * L * .5 + m * 0, my = Y - r * .72 + oy - Math.sin(A1) * L * .5;
+      const a = s < HIT ? A1 - turns * (1 - inn(q, .8)) : A1 + m * .26 * back + jolt(s, HIT, 90, 18) * .03 + m * away * 5, ox = m * (1 - out(q, 1.4)) * (S.w * .8) + m * away * S.w, oy = -(1 - out(q, 1.4)) * 120 - away * 130, mx = X + ox - Math.cos(A1) * L * .5, my = Y - r * .72 + oy - Math.sin(A1) * L * .5;
       if (q > 0 && away < 1) at(g, mx, my, a, 1, 1, () => {
         g.beginPath(); g.roundRect(-L * .5, -b, L, b * 2, b); ink(g, roundel(g, b, ['#dcb07c', '#a87546', '#6a4322', '#2c190c']), 1.8); for (const u of [-.18, .02]) { g.beginPath(); g.roundRect(L * u, -b * 1.12, L * .12, b * 2.24, b * .4); ink(g, roundel(g, b, ['#8a4a3c', '#6a2f28', '#421a18', '#200c0c']), 1.2); }
         g.beginPath(); g.roundRect(L * .5 - b * 5.4, -b * 1.5, b * 5.8, b * 3, b * .8); ink(g, roundel(g, b * 1.5, METAL.iron), 1.8); g.beginPath(); g.arc(L * .5 + b * .5, 0, b * 1.15, -Math.PI / 2, Math.PI / 2); ink(g, METAL.iron[1], 1.6);
         poly(g, [[-L * .5 + b, -b], [-L * .5 - b * 5.5, 0], [-L * .5 + b, b]], true); ink(g, roundel(g, b, METAL.steel), 1.6);
       });
-      if (q > 0 && q < 1) { g.save(); g.lineCap = 'round'; for (let i = 0; i < 7; i++) { const z = a - m * (i + 1) * .1, h = L * .5; g.beginPath(); g.arc(mx, my, h, Math.min(z, z + m * .1), Math.max(z, z + m * .1)); g.strokeStyle = `rgba(255, 242, 220, ${.3 * (1 - i / 7)})`; g.lineWidth = b * 1.8 * (1 - i / 8); g.stroke(); } g.restore(); } void px; void py;
+      if (q > 0 && q < 1) { g.save(); g.lineCap = 'round'; for (let i = 0; i < 7; i++) { const z = a - m * (i + 1) * .1, h = L * .5; g.beginPath(); g.arc(mx, my, h, Math.min(z, z + m * .1), Math.max(z, z + m * .1)); g.strokeStyle = `rgba(255, 242, 220, ${.3 * (1 - i / 7)})`; g.lineWidth = b * 1.8 * (1 - i / 8); g.stroke(); } g.restore(); }
       do1('hit', s >= HIT, () => { S.hop(X, Y, 2); S.tray?.thud?.(1.5, 0, .3); kick(S, c.dice, { h: 30, dx: -m * 10, dy: 8, turn: -m * .45 }); crack(S, X, Y + r * .4, { n: 7, len: r * 2.2, ms: 620 }); dust(S, X, Y + r * .6, 0, Math.PI, 18, 380, 30); burst(S, X, Y - r * .6, 22, -Math.PI / 2, 1.4, 460, 'steel', { life: rnd(.2, .45) }); });
     });
   },
