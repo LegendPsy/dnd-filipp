@@ -65,6 +65,23 @@ export function spellSlots(rules, levels, subs = {}) {
 }
 
 /**
+ * До какого круга доступен выбор «круг, на который есть ячейки» (Choice.from.spells.lvl 'slot'). Заклинания класса учат по
+ * самому классу, как будто он единственный; черта смотрит на ячейки героя («Картомант»: у барда 1 / плута 4 они есть, хотя
+ * черту взял плут), вместе с ячейками договора.
+ * @param {Rules} rules @param {{id: string, cls?: string}} d выбор @param {Record<string, number>} levels @param {Record<string, string>} subs
+ * @param {number} [k] уровень класса, на котором выбирают (по умолчанию — нынешний)
+ * @returns {number}
+ */
+export function slotTop(rules, d, levels, subs, k) {
+  if (rules.choices.get(d.id)?.owner?.kind === 'feat') {
+    const pact = Object.entries(levels).filter(([id]) => castOf(rules, id, subs[id])?.slots === 'pact').map(([id, n]) => maxSpellLvl(castOf(rules, id, subs[id]), rules.classes.get(id), n));
+    return Math.max(spellSlots(rules, levels, subs).length, ...pact);
+  }
+  const cls = d.cls || '';
+  return maxSpellLvl(castOf(rules, cls, subs[cls]), rules.classes.get(cls), k ?? levels[cls] ?? 0);
+}
+
+/**
  * Книга заклинаний класса (волшебник): что выбрано в неё на уровнях (Choice.how 'book'), что дало умение
  * (Grant.how 'book', с уровня at) и что переписано в игре (state.book[cls]). Без повторов, по порядку.
  * @param {{owned:Owned[], picked:Map<string,string[]>, levels:Record<string,number>}} w @param {string} cls @param {any} [state]
@@ -432,12 +449,14 @@ function walkRaw(hero, rules, r) {
     const ways = [].concat(rules.choices.get(id)?.c.swap ?? []);
     return ways.includes(/** @type {never} */ ('long')) || ways.includes(/** @type {never} */ ('act')) ? v : undefined;
   };
-  /** Старший круг ячеек героя на нынешнем уровне (выбор после отдыха делают сейчас, а не на уровне, где он появился). @param {string|undefined} cls */
-  const dayMax = (cls) => {
-    const list = Array.isArray(b.lv) ? b.lv : [];
-    const k = list.filter((/** @type {any} */ e) => e?.cls === cls).length;
-    const own = list.find((/** @type {any} */ e) => e?.cls === cls && e.sub)?.sub;
-    return maxSpellLvl(castOf(rules, cls || '', own), cls ? rules.classes.get(cls) : null, k);
+  /** Старший доступный круг на нынешнем уровне (выбор после отдыха делают сейчас, а не на уровне, где он появился). @param {any} d */
+  const dayMax = (d) => {
+    /** @type {Record<string, number>} */
+    const lv = {};
+    /** @type {Record<string, string>} */
+    const own = {};
+    for (const e of Array.isArray(b.lv) ? b.lv : []) if (e?.cls) { lv[e.cls] = (lv[e.cls] || 0) + 1; if (e.sub) own[e.cls] = e.sub; }
+    return slotTop(rules, d, lv, own);
   };
   /** Записанное в книгу на всех уровнях, и на тех, что позже этого выбора. @returns {string[]} */
   const laterBook = () => (Array.isArray(b.lv) ? b.lv : []).flatMap((/** @type {any} */ e) =>
@@ -646,7 +665,7 @@ function walkRaw(hero, rules, r) {
       if (Array.isArray(lv) && !lv.includes(s.lvl)) return bad(`— круг ${s.lvl}, а нужен ${lv.join(' или ')}`);
       // 'slot' — круги 1 … доступный; 'slot+0' — то же или заговор (Магические тайны барда)
       if (lv === 'slot' || lv === 'slot+0') {
-        const max = d.day ? dayMax(d.cls) : maxSpellLvl(castOf(rules, d.cls || '', d.cls ? subs[d.cls] : undefined), d.cls ? rules.classes.get(d.cls) : null, d.k);
+        const max = d.day ? dayMax(d) : slotTop(rules, d, levels, subs, d.k);
         const low = lv === 'slot+0' ? 0 : 1;
         if (s.lvl < low || s.lvl > max) return bad(`— круг ${s.lvl}, а сейчас доступны ${low ? '' : 'заговоры и '}круги 1–${max}`);
       }

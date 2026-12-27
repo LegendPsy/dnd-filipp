@@ -76,7 +76,7 @@ import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
 import { pickRow, workRow } from '../rows.js';
-import { deathPips } from './top.js';
+import { deathPips, zeroState } from './top.js';
 import { askRage, furySay, rageOpen } from './rage.js';
 import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
@@ -177,11 +177,12 @@ export function turnKey(ctx) {
 function downRow(ctx) {
   if (formNow(ctx) || (ctx.sheet.hp?.cur ?? 1) > 0) return null;
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
-  const [t, sub] = d.dead
+  const z = zeroState(ctx.sheet);
+  const [t, sub] = z === 'dead'
     ? ['Герой погиб', 'Ошибка — нажмите «Отменить» на портрете']
-    : d.stable
+    : z === 'stable'
       ? ['0 хитов · вы стабильны', 'Бросать не нужно: очнётесь, когда вылечат, или через 1к4 часа']
-      : ctx.sheet.flags?.zeroAwake ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
+      : z === 'awake' ? ['0 хитов · Ярость держит вас на ногах', 'Вы действуете, но в свой ход бросаете спасбросок от смерти. Нажмите, чтобы бросить']
       : ['0 хитов · вы без сознания', 'В свой ход только спасбросок от смерти. Нажмите, чтобы бросить'];
   return strip(t, sub, deathPips(d), () => hpSheet(ctx, 'death'));
 }
@@ -1586,13 +1587,16 @@ export function hpSheet(ctx, mode, st = {}) {
   const s = ctx.sheet;
   const hp = s.hp;
   const byWard = mode === 'hurt' && wardUp(ctx);
+  const dead = zeroState(s) === 'dead';
   ctx.drawer.show({
-    title: byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
+    title: dead ? 'Герой погиб' : byWard ? 'Магическая защита' : 'Хиты', sub: byWard ? 'урон сначала берёт она' : `${hp.cur} из ${hp.max}${hp.temp ? `, временные ${hp.temp}` : ''}`,
     body: (box) => {
       /** @type {[string, string][]} */
       const modes = [['hurt', 'Ранили'], ['heal', 'Вылечили'], ['temp', 'Временные']];
       if (hp.cur <= 0) modes.unshift(['death', 'При смерти']);
-      box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
+      // погибшего не ранят и не лечат: остаётся один лист, выбирать не из чего
+      if (dead) { modes.length = 1; mode = 'death'; }
+      else box.append(modeSwitch(modes.map(([v, n]) => ({ v, n })), mode, (v) => hpSheet(ctx, v), { label: 'Что случилось', hide: true, key: 'hp' }));
       const due = concDueRow(ctx, (r) => hpSheet(ctx, mode, { ...st, note: [st.note, r.out?.conc && concWords(ctx, r.out.conc)].filter(Boolean).join(' ') }));
       if (due) box.append(due);
       if (st.note) { const p = el('p', 'ft-note'); defenseInto(ctx, p, st.note); box.append(p); }
@@ -1994,10 +1998,44 @@ const TEMP_ART = `
   <circle cx="125" cy="31" r=".8"/><circle cx="125" cy="89" r=".8"/><circle cx="75" cy="89" r=".8"/><circle cx="75" cy="31" r=".8"/>
 </g>`;
 
+/** Волна дикой магии 91–92 у погибшего. */
+const SECOND_CHANCE = '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».';
+/** Герой погиб: вернуть его может мастер, а ошибку нажатия — «Отменить». @param {any} ctx @param {HTMLElement} box */
+function deadPart(ctx, box) {
+  box.append(deathPips(ctx.sheet.death));
+  say(box, 'Спасброски и лечение уже не помогут. Вернуть героя может только мастер.');
+  // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
+  if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, SECOND_CHANCE);
+  const out = el('p', 'ft-note');
+  // сколько хитов вернулось, говорит мастер; по умолчанию 1
+  const { lab, inp } = numField('Хитов после возвращения');
+  inp.min = '1'; inp.value = '1';
+  const up = deedBtn('Меня воскресил мастер', () => {
+    const n = Math.max(1, Math.floor(Number(inp.value) || 1));
+    const r = ctx.play({ t: 'death.revive', n });
+    if (r.no) { out.textContent = r.no.n; return; }
+    ctx.redraw();
+    hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} ${plural(ctx.sheet.hp.cur, 'хит', 'хита', 'хитов')}. Спасброски от смерти сброшены.` });
+  });
+  box.append(lab, up);
+  if (ctx.canUndo) {
+    box.append(softBtn('Ошибка: отменить последний шаг', () => {
+      const r = ctx.play({ t: 'undo' });
+      if (r.no) { out.textContent = r.no.n; return; }
+      ctx.redraw();
+      hpSheet(ctx, ctx.sheet.hp.cur > 0 ? 'hurt' : 'death', { note: `Последний шаг отменён. Хиты: ${ctx.sheet.hp.cur} из ${ctx.sheet.hp.max}.` });
+    }));
+  }
+  box.append(out);
+}
+
 /** При смерти: ромбы, спасбросок, стабилизация. */
 function deathPart(ctx, box) {
+  const z = zeroState(ctx.sheet);
+  if (z === 'dead') { deadPart(ctx, box); return; }
   const d = ctx.sheet.death || { ok: 0, fail: 0 };
   box.append(deathPips(d));
+  if (z === 'stable') { say(box, 'Вы стабильны: спасброски от смерти больше не нужны. Очнётесь, когда вылечат, или через 1к4 часа с 1 хитом. Если снова ранят, спасброски начнутся заново.'); return; }
   say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
   const out = el('p', 'ft-note');
   const roll = deedBtn('Спасбросок от смерти', () => {
@@ -2020,21 +2058,6 @@ function deathPart(ctx, box) {
     hpSheet(ctx, 'death', { note: 'Вы стабильны: спасброски больше не нужны. Через 1к4 часа очнётесь с 1 хитом, если раньше не вылечат.' });
   });
   box.append(roll, stab);
-  // Мёртвого героя возвращает только мастер: говорит число хитов, по умолчанию 1
-  if (d.dead) {
-    // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
-    if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, '«Второй шанс» дикой магии ещё действует: вы сразу возвращаетесь к жизни в новом теле, как после «Реинкарнации». Спросите мастера, сколько у вас хитов, и нажмите «Меня воскресил мастер».');
-    const { lab, inp } = numField('Хитов после возвращения');
-    inp.min = '1'; inp.value = '1';
-    const up = softBtn('Меня воскресил мастер', () => {
-      const n = Math.max(1, Math.floor(Number(inp.value) || 1));
-      const r = ctx.play({ t: 'death.revive', n });
-      if (r.no) { out.textContent = r.no.n; return; }
-      ctx.redraw();
-      hpSheet(ctx, 'hurt', { note: `Мастер вернул вас: ${ctx.sheet.hp.cur} хит. Спасброски от смерти сброшены.` });
-    });
-    box.append(lab, up);
-  }
   box.append(out);
 }
 

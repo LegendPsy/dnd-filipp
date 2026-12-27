@@ -7,7 +7,9 @@ import { apply } from '../../engine/core/apply.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { derive } from '../../engine/core/derive.js';
 import { checkHero } from '../../engine/format/hero.js';
-import { C, newHero as make } from '../helpers/new-hero.js';
+import { asideEntry } from '../../engine/core/level-fit.js';
+import { gainCells } from '../../engine/ui/level-words.js';
+import { C, newHero as make, grownHero } from '../helpers/new-hero.js';
 
 const R = C.rules;
 const L = leveler(R);
@@ -278,4 +280,89 @@ test('Божественная душа: заклинание склонност
   dr = L.answer(s, dr, aff.id, { out: aff.from[0].id, in: 'spiritual-weapon' });
   s = take(s, fill(s, 'sorcerer', {}, dr));
   assert.ok(derive(s, R).spells.some((/** @type {any} */ x) => x.id === 'spiritual-weapon'));
+});
+
+test('отменил несколько уровней подряд: у каждого свои выборы и своя кость хитов (ПГ-7)', () => {
+  const s = /** @type {any} */ (R.subclasses.get('school-of-evocation'));
+  let h = grownHero(L, s, 7);
+  h.build.lv[5].hp = 2; h.build.lv[6].hp = 5; // два броска подряд
+  const was = h.build.lv.slice(3);
+  for (let i = 0; i < 4; i++) h = apply(h, { t: 'level.down' }, R, {}).hero;
+  assert.equal(h.build.lv.length, 3);
+  assert.deepEqual(checkHero(h, R), []);
+  for (const e of was) {
+    const lvl = h.build.lv.length + 1;
+    const dr = L.start(h, 'wizard', asideEntry(h, lvl));
+    if (typeof e.hp === 'number') {
+      assert.equal(dr.roll, e.hp, 'выпавшее помнит сам герой: кость не перебросить');
+      assert.equal(dr.own, undefined);
+      assert.equal(apply(h, { t: 'level.roll', cls: 'wizard' }, R, {}).no?.code, 'rolled');
+    }
+    const { entry, problems } = L.finish(h, dr);
+    assert.deepEqual(problems, [], `${lvl} уровень: всё уже выбрано`);
+    assert.deepEqual(entry, e);
+    h = apply(h, { t: 'level.up', entry }, R, {}).hero;
+  }
+  assert.equal(asideEntry(h, 8), null);
+  assert.equal(h.prefs?.back, undefined);
+});
+
+test('хиты уровня по частям: Телосложение выросло — прошлые уровни отдельно, а не «от умений» (ПГ-10)', () => {
+  const s = /** @type {any} */ (R.subclasses.get('champion'));
+  const h = grownHero(L, s, 7);
+  const con = derive(h, R).mod.con;
+  h.build.base.con += h.build.base.con % 2; // чётное: +2 точно поднимет модификатор
+  let dr = L.start(h, 'fighter');
+  dr = L.answer(h, dr, 'hp', 'avg');
+  const asi = /** @type {any} */ (L.questions(h, dr).find((q) => q.kind === 'asi'));
+  const c0 = derive(h, R).mod.con;
+  const up = L.answer(h, dr, asi.id, { ab: { con: 2 } });
+  assert.ok(c0 >= con);
+  assert.deepEqual(L.hpParts(h, up), { got: 6, con: c0 + 1, past: 7, more: 0 });
+  assert.deepEqual(L.hpParts(h, L.answer(h, dr, asi.id, { ab: { str: 2 } })), { got: 6, con: c0, past: 0, more: 0 });
+  // Крепкий: +2 за каждый уровень, это уже от черты
+  const f = apply(h, { t: 'house.set', opt: 'feats', on: true }, R, {}).hero;
+  assert.deepEqual(L.hpParts(f, L.answer(f, dr, asi.id, { feat: 'tough' })), { got: 6, con: c0, past: 0, more: 16 });
+  // части всегда складываются в то, что покажет лист
+  const g = /** @type {any} */ (L.diff(h, up)), p = /** @type {any} */ (L.hpParts(h, up));
+  assert.equal(p.got + p.con + p.past + p.more, g.hp.to - g.hp.from);
+});
+
+test('«Станет больше» только растёт: жрец 20 уровня не теряет «Божественное вмешательство» (ПГ-11)', () => {
+  const s = /** @type {any} */ (R.subclasses.get('life-domain'));
+  const h = grownHero(L, s, 19);
+  const g = /** @type {any} */ (L.diff(h, L.start(h, 'cleric')));
+  assert.ok(g.feats.some((/** @type {any} */ f) => f.id === 'divine-intervention-improvement'), 'улучшение названо умением');
+  assert.deepEqual(gainCells(R, g).filter((c) => !c.up), []);
+});
+
+test('«Картомант» смотрит на ячейки героя, а не класса, который растёт (ПГ-13)', () => {
+  /** @param {string} first @param {string} second @param {number} n */
+  const two = (first, second, n) => {
+    let h = make(first);
+    h.house = { ...h.house, opt: { ...h.house?.opt, feats: true, multi: true } };
+    Object.assign(h.build.base, { str: 15, dex: 15, con: 14, int: 14, wis: 14, cha: 15 });
+    for (let i = 0; i < n; i++) h = take(h, fill(h, second));
+    return h;
+  };
+  /** Заклинания карты по списку класса cls. @param {any} h @param {string} grow @param {string} cls */
+  const card = (h, grow, cls) => {
+    let dr = L.answer(h, L.start(h, grow), 'hp', 'avg');
+    const asi = /** @type {any} */ (L.questions(h, dr).find((q) => q.kind === 'asi'));
+    dr = L.answer(h, dr, asi.id, { feat: 'cartomancer' });
+    const list = /** @type {any} */ (L.questions(h, dr).find((q) => q.id === 'cartomancer-ace'));
+    assert.ok(list.options.find((/** @type {any} */ o) => o.id === `cartomancer-${cls}`)?.ok, `список есть: ${cls}`);
+    dr = L.answer(h, dr, 'cartomancer-ace', `cartomancer-${cls}`);
+    const q = /** @type {any} */ (L.questions(h, dr).find((x) => x.id === `cartomancer-${cls}-spell`));
+    dr = L.answer(h, dr, q.id, q.options[0].id);
+    const { entry, problems } = L.finish(h, dr);
+    assert.deepEqual(problems, []);
+    const up = apply(h, { t: 'level.up', entry }, R, {});
+    assert.equal(up.no, undefined);
+    assert.deepEqual(checkHero(up.hero, R).filter((e) => !e.startsWith('build.base:')), []);
+    return [...new Set(q.options.map((/** @type {any} */ o) => o.lvl))];
+  };
+  assert.deepEqual(card(two('bard', 'rogue', 3), 'rogue', 'bard'), [1]);
+  // ячейки договора тоже ячейки
+  assert.deepEqual(card(two('warlock', 'fighter', 3), 'fighter', 'warlock'), [1]);
 });

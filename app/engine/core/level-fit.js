@@ -151,12 +151,14 @@ export function levelState(c) {
 
 /**
  * Уровень lvl отменён: что из состояния пришлось убрать — отложить до того, как его возьмут снова.
+ * Сама запись уровня (класс, хиты, выборы) откладывается всегда: у каждого отменённого уровня своя.
  * @param {Ctx} c @param {ReturnType<typeof levelState>} was @param {number} lvl @param {number} hp сколько хитов ушло с уровнем
+ * @param {any} entry запись отменённого уровня
  */
-export function putAside(c, was, lvl, hp) {
+export function putAside(c, was, lvl, hp, entry) {
   const now = levelState(c);
   /** @type {any} */
-  const rec = { lvl };
+  const rec = { lvl, entry };
   // раненый герой: хитов меньше, чем уходит с уровнем, и вычесть их целиком нельзя
   if (was.hp - hp !== now.hp) rec.hp = [was.hp, now.hp];
   for (const k of PARTS) if (!same(was.parts[k], now.parts[k])) (rec.parts ||= {})[k] = [was.parts[k] ?? null, now.parts[k] ?? null];
@@ -167,8 +169,14 @@ export function putAside(c, was, lvl, hp) {
   const off = was.att.filter((/** @type {string} */ uid) => !now.att.includes(uid));
   if (off.length) rec.att = off;
   const rest = (c.h.prefs?.back || []).filter((/** @type {any} */ x) => x.lvl > lvl);
-  keepBack(c, Object.keys(rec).length > 1 ? [rec, ...rest] : rest);
+  keepBack(c, [rec, ...rest]);
 }
+
+/**
+ * Запись отменённого уровня lvl, если его отменили и ещё не взяли снова: прежние выборы и хиты.
+ * @param {any} hero @param {number} lvl @returns {any | null}
+ */
+export const asideEntry = (hero, lvl) => (hero.prefs?.back || []).find((/** @type {any} */ x) => x.lvl === lvl)?.entry || null;
 
 /**
  * Уровень взяли снова: вернуть отложенное, если с тех пор это место не трогали. Лишнее потом уберёт fitLevel.
