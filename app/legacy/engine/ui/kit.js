@@ -7,9 +7,16 @@ import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
+import { pane } from './live/glass.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 export function stripBar(name, state, open, o) {
-    const b = btn('ps-bar' + (o.cls ? ' ' + o.cls : ''), open);
+    const b = btn('ps-bar' + (o.cls ? ' ' + o.cls : '') + (o.mat ? ' is-lv' : ''), open);
+    if (o.mat) {
+        b.dataset.mat = o.mat;
+        pane(b, o.mat);
+    }
+    if (o.act)
+        b.dataset.act = o.act;
     b.setAttribute('aria-label', o.say);
     if (o.pic)
         b.append(o.pic);

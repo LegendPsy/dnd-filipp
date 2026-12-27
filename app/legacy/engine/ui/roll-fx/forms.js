@@ -767,9 +767,12 @@ export const FORMS = {
         carry(c, { trail: 0, hit: m === 'pierce' ? .8 : 1 });
         let hx = 0, hy = 0, a = -1.57, t1 = -1, sent = false;
         const L = c.p.len || 92, seed = c.of;
-        c.on.push((f) => { hx = f.x; hy = f.y; t1 = 0; S.hop(f.x, f.y, .8); });
+        let own = null;
+        c.on.push((f) => { hx = f.x; hy = f.y; t1 = 0; S.hop(f.x, f.y, .8); S.stuck = own = { x: hx, y: hy, a, L: L * .82, on: S.now, keep: true }; });
         S.run((t, dt) => {
             const g = S.hi;
+            if (own && !own.keep)
+                return false;
             if (t1 < 0) {
                 const e = eta(c);
                 if (!e)

@@ -38,6 +38,7 @@ function askCard(root, s, words) {
     root.append(box);
     return card;
 }
+const BORN_KEY = 'app-hero-born';
 export function openMake(root, party) {
     let saved = null;
     try {
@@ -68,6 +69,7 @@ export function openMake(root, party) {
             }
             try {
                 localStorage.removeItem(DRAFT_KEY);
+                localStorage.setItem(BORN_KEY, s.id);
             }
             catch (_a) { }
             const to = '?h=' + s.id + (party ? '&party=' + party : '');
@@ -139,9 +141,17 @@ export async function openSheet(root, id, party) {
         const invite = party || undefined;
         if (party)
             history.replaceState(null, '', '?h=' + s.id);
+        let born = false;
+        try {
+            born = localStorage.getItem(BORN_KEY) === s.id;
+            if (born)
+                localStorage.removeItem(BORN_KEY);
+        }
+        catch (_a) { }
         if (s.mode === 'play' || s.readonly)
             party = null;
         sheet = mountSheet(root, {
+            ...(born ? { born } : {}),
             hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
             party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
                 ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },

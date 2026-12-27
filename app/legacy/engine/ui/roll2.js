@@ -1296,7 +1296,11 @@ export function mountRoll2(app, opts = {}) {
                 kick(undefined);
                 return;
             }
-            await3(my, () => s.toss({ ...go, keep: true, power: 0, made }), done, bare);
+            const birth = (d) => { if (my === turn && open)
+                await3(my, () => s.toss({ ...go, ...(d ? { from: { sx: d.x, sy: d.y } } : {}), keep: true, power: d ? .15 : 0, made }), done, bare); };
+            if (why && lying.length && !calm() && fx.grow(why, lying, birth))
+                return;
+            birth(undefined);
         }
     }
     const take = (n, what) => {
@@ -1513,7 +1517,7 @@ export function mountRoll2(app, opts = {}) {
         power = 0;
         const from = fromPoint();
         const parts = unitsOf(rolls).map((us) => us.reduce((n, u) => n + (u.sides === 100 ? 2 : 1), 0));
-        const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur); };
+        const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur, evs); };
         if (rollWay() === 'self' && !solo) {
             take(dice.length);
             if (same)
@@ -1880,25 +1884,32 @@ export function mountRoll2(app, opts = {}) {
             drawLanded();
         return true;
     }
-    function again(events) {
+    function again(events, cmd) {
         if (!open || !landed || !t3)
             return false;
+        const born = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && (fx.grows(cmd.act) || fx.redoes(cmd.act)) && !calm();
         const ids = new Set(curRolls.map((e) => e.id));
         const re = events.filter((e) => e.t === 'roll' && e.re && ids.has(e.id));
-        if (!re.length)
+        if (!re.length) {
+            if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && events.some((e) => e.t === 'roll') && !events.some((e) => { var _a; return (_a = e.dice) === null || _a === void 0 ? void 0 : _a.length; }))
+                fx.gift(cmd.act, curGroups.at(-1) || []);
             return false;
+        }
         const was = new Map(curRolls.map((e) => [e.id, e]));
         const rolls = curRolls.map((e) => re.find((x) => x.id === e.id) || e);
         moved = true;
         evs = events;
         hideNums(rolls);
-        if (!moreThrow) {
+        if (born)
+            because = cmd.act;
+        if (!moreThrow && !born) {
             curRolls = rolls;
             drawLanded();
             const spots = drawSum(rolls, curGroups);
             if (spots.length)
                 t3.place(spots);
             paint(rolls, curGroups);
+            fx.gift(because || ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' ? cmd.act : ''), curGroups[rolls.findIndex((e) => re.includes(e))] || [], cmd === null || cmd === void 0 ? void 0 : cmd.opts);
             return true;
         }
         const own = events.filter((e) => { var _a; return e.t === 'roll' && !e.re && ((_a = e.dice) === null || _a === void 0 ? void 0 : _a.length); }).flatMap((e) => e.dice.map((d) => ({ sides: d.d, value: Math.abs(d.v) })));

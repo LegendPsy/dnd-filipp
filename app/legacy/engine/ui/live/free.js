@@ -3,6 +3,7 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot, place } from './shot.js';
 import { SIGN, list, head, wave, wash, asPicture, lid, fingers, rockOf, carve, rope1 } from './states.js';
+import { drawn } from './summon.js';
 function star(g, x, y, r, a, o) {
     g.save();
     g.translate(x, y);
@@ -23,7 +24,7 @@ function star(g, x, y, r, a, o) {
     g.restore();
 }
 const inside = ({ S, at }, f) => { S.g.save(); S.g.beginPath(); S.g.roundRect(at.l, at.t, at.w, at.h, 18); S.g.clip(); f(); S.g.restore(); };
-const PLAY = {
+export const PLAY = {
     blinded(b) {
         const { S, at } = b, END = 1240, GO = 760;
         S.when(GO, () => shove(S, { x: at.l + at.w / 2, y: at.t + at.h * .53 }, { push: 6, far: 420, speed: 2 }));
@@ -550,7 +551,7 @@ const gone = ({ a, b }) => {
 };
 export const condOff = {
     id: 'cond.off',
-    when: (n) => { const id = gone(n); return id && PLAY[id] ? { id } : null; },
+    when: (n) => { const id = drawn(n.cmds) ? '' : gone(n); return id && PLAY[id] ? { id } : null; },
     pre: ({ app }) => oldParts(app, SIGN),
     post: ({ app }, { id }, was) => {
         const h = holdParts(app, was, SIGN);

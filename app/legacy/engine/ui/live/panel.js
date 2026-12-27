@@ -1,32 +1,96 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/panel.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
-import { OWN } from './panel-own.js';
+import { OWN, metaOwn, metaWay } from './panel-own.js';
+import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
+import { KIN_ACTS, QUIET } from './item-kin.js';
+import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
+import { ASTRAL } from '../../core/places.js';
 const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (f) => { var _a; return (((_a = f.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src !== 'other'); };
-const poolOf = (a, b) => { var _a, _b; const A = ((_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.res) || {}, B = ((_b = b.hero.state) === null || _b === void 0 ? void 0 : _b.res) || {}; return Object.keys(B).find((k) => (B[k] || 0) > (A[k] || 0)) || ''; };
-export function deedOf(a, b, cmd) {
-    var _a, _b, _c, _d;
+export const holdsLife = (cmd, rules) => { var _a, _b, _c; return (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !!HOLDS[cmd.spell] && !!((_c = (_b = (_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.pick) === null || _c === void 0 ? void 0 : _c.some((x) => { var _a; return x.id === ((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.way) && x.thp; })); };
+export const counts = (cmd, rules) => {
+    var _a, _b, _c, _d, _e;
+    if (holdsLife(cmd, rules) || ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && PART_AFTER.has(cmd.spell)))
+        return true;
+    const id = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? cmd.spell : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : (_a = rules.acts.get(id)) === null || _a === void 0 ? void 0 : _a.a);
+    if (s && cmd.t === 'cast' && s.dmg && s.time !== 'reaction' && ((s.eff && !s.eff.pick) || ((_b = s.on) === null || _b === void 0 ? void 0 : _b.eff)))
+        return true;
+    return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && ((_c = s.eff) === null || _c === void 0 ? void 0 : _c.dur) === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(((_d = s.use) === null || _d === void 0 ? void 0 : _d.rests) || '') || s.hook === 'contest' || /d\d/.test(((_e = s.give) === null || _e === void 0 ? void 0 : _e.n) || '') || goesOn(s));
+};
+export const strikes = (cmd, rules) => { var _a; return (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && PART_AFTER.has(cmd.spell) && !!((_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.atk); };
+export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
+const goesOn = (s) => !!(s.check || s.grant || bare(s));
+const bare = (s) => !!s.atk && ![s.dmg || []].flat().length;
+export const lends = (cmd, rules) => { var _a; const a = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && PART_WAYS[cmd.act] && ((_a = rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a); return !!(a && a.grant && !a.eff); };
+export const oneBlow = (cmd, rules) => lends(cmd, rules) && !(rules.acts.get(cmd.act).a.grant.n > 1);
+export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
+export const waits = (cmd, rules, b, next) => {
+    var _a, _b, _c;
+    if ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast')
+        return !!((_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.rep) && counts(cmd, rules) && acts(b).some((x) => x.id === cmd.spell);
+    const a = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && PART_WAYS[cmd.act] && ((_b = rules.acts.get(cmd.act)) === null || _b === void 0 ? void 0 : _b.a);
+    return !!a && goesOn(a) && !quit(next, cmd.act) && (!!((_c = a.eff) === null || _c === void 0 ? void 0 : _c.once) || bare(a) || (!!a.check && !a.eff) || lends(cmd, rules) || acts(b).some((x) => x.id === cmd.act));
+};
+export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
+const gives = (x) => { var _a; return (((_a = x === null || x === void 0 ? void 0 : x.a.eff) === null || _a === void 0 ? void 0 : _a.acts) || []).map((y) => y.id); };
+export const giver = (host, rules, id) => {
+    for (const [k, x] of (rules === null || rules === void 0 ? void 0 : rules.acts) || [])
+        if (k !== id && gives(x).includes(id) && tileFor(host, k))
+            return k;
+    for (const [k, a] of (rules === null || rules === void 0 ? void 0 : rules.spells) || [])
+        if (gives({ a }).includes(id) && tileFor(host, k))
+            return k;
+    return '';
+};
+export const standIn = (host, rules, id, own = id) => {
+    var _a;
+    if (tileFor(host, own))
+        return own;
+    return giver(host, rules, id) || gives((_a = rules === null || rules === void 0 ? void 0 : rules.acts) === null || _a === void 0 ? void 0 : _a.get(id)).find((k) => tileFor(host, k)) || own;
+};
+const poolOf = (host, a, b) => { var _a, _b; const A = ((_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.res) || {}, B = ((_b = b.hero.state) === null || _b === void 0 ? void 0 : _b.res) || {}, all = Object.keys(B).filter((k) => (B[k] || 0) > (A[k] || 0)); return all.find((k) => tileFor(host, k)) || all[0] || ''; };
+export const gone = (b, cmd) => { var _a; return cmd.t === 'use' && !!PART_WAYS[cmd.act] && !((_a = b.sheet.acts) === null || _a === void 0 ? void 0 : _a.some((x) => x.id === cmd.act)); };
+export const held = (f, id) => {
+    var _a, _b;
+    const o = (_a = acts(f).find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.opts, who = (((_b = f.hero.state) === null || _b === void 0 ? void 0 : _b.sum) || []).filter((x) => x.via === id);
+    return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
+};
+export const bleeds = (cmd, rules) => { var _a, _b, _c; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' ? !!PART_WAYS[cmd.spell] && !!((_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.hurts) : (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'use' && !!PART_WAYS[cmd.act] && !!((_c = (_b = rules.acts.get(cmd.act)) === null || _b === void 0 ? void 0 : _b.a) === null || _c === void 0 ? void 0 : _c.hurts)); };
+export const metaIn = (cmd, dice) => { var _a; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !dice && [...(cmd.meta || []), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])].find((m) => PART_WAYS[`mm-${m}`])) || ''; };
+export function deedOf(a, b, cmd, dice = false) {
+    var _a;
+    const d = happened(a, b, cmd);
+    if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act))))
+        return null;
+    const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
+    const way = (_a = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _a === void 0 ? void 0 : _a.withWay;
+    return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d;
+}
+const fell = (b, cmd) => { var _a, _b; const e = cmd.t === 'use' && ((_a = b.hero.log) === null || _a === void 0 ? void 0 : _a.findLast((x) => x.of === cmd.act && x.kind === 'die')); return e ? { ...cmd.opts, total: e.total, lv: (((_b = b.hero.build) === null || _b === void 0 ? void 0 : _b.lv) || []).map((x) => x.cls) } : cmd.opts; };
+function happened(a, b, cmd) {
+    var _a, _b, _c, _d, _e;
     const was = ((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || '', now = ((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.conc) === null || _d === void 0 ? void 0 : _d.id) || '';
     if (now && now !== was)
-        return { kind: 'hold', id: now, from: was };
-    const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id));
+        return { kind: 'hold', id: now, from: was, opts: held(b, now) };
+    const A = acts(a), B = acts(b), fresh = B.find((x) => !A.some((y) => y.id === x.id) && (!cmd.added || x.id === cmd.act));
     if (fresh)
-        return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id };
+        return { kind: fresh.left === 'roll' ? 'wait' : 'act', id: fresh.id, opts: cmd.added ? { ...cmd.opts, ...fresh.opts } : cmd.act === fresh.id && ((_e = fell(b, cmd)) === null || _e === void 0 ? void 0 : _e.total) !== undefined ? { total: fell(b, cmd).total, ...held(b, fresh.id) } : held(b, fresh.id) };
     const gone = A.find((x) => x.left === 'roll' && !B.some((y) => y.id === x.id));
     if (gone && cmd.t === 'act.end')
         return { kind: 'back', id: gone.id };
     if (cmd.t === 'cast' || cmd.t === 'use')
-        return { kind: 'pay', id: cmd.spell || cmd.act };
+        return { kind: 'pay', id: cmd.spell || cmd.act, opts: fell(b, cmd) };
     return null;
 }
-export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
+export const placeOf = (id, at = '') => [id, ...(ASTRAL.includes(id) && id !== ASTRAL[0] ? [ASTRAL[0]] : [])].flatMap((x) => [...['spell', 'act', 'atk'].map((k) => `${at}.ft-card[data-${k}="${CSS.escape(x)}"]`), `${at}.ps-bar[data-act="${CSS.escape(x)}"]`]).join(', ');
+export const tileFor = (host, id) => (id ? seen(host, placeOf(id)) || seen(host, `.ft-card[data-does~="${CSS.escape(id)}"]`) : null);
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act)))
-    d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
-export const inView = (host, n) => { const r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
-const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(); return !inView(host, n) && r.bottom > v.top && r.top < v.bottom; };
+    d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(host, a, b); return tileFor(host, d.pool || d.id); };
+export const inView = (host, n) => { var _a, _b; const r = n === null || n === void 0 ? void 0 : n.getBoundingClientRect(), v = host.getBoundingClientRect(), low = (_b = (_a = n === null || n === void 0 ? void 0 : n.closest('.mg2-body, .side-body')) === null || _a === void 0 ? void 0 : _a.getBoundingClientRect().bottom) !== null && _b !== void 0 ? _b : v.bottom; return !!r && r.top >= v.top - 4 && r.bottom <= Math.min(v.bottom, low) + 4; };
+const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(), h = r.height * 2; return !inView(host, n) && r.bottom > v.top - h && r.top < v.bottom + h; };
 export function twin(S, n) {
     const pic = n.matches('.ft-card') ? ghosts({ S }, { el: (n), ...S.at(n) })[0] : null;
     if (pic)
@@ -77,9 +141,12 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
     const was = (tile.querySelector('.ft-conc')), size = lvl ? 16 : 20, c0 = was ? S.at(was) : { x: box.l + 14, y: box.y };
     const c = seat ? { x: seat.x, y: seat.y } : { x: c0.x, y: c0.y }, k = seat ? 1.7 : size / 24, R = seat ? [15, 10, 4.5] : [8.5 * k, 4.5 * k, 1 * k];
     const home = () => (seat === null || seat === void 0 ? void 0 : seat.n()) || tile, sign = () => { var _a; return (seat ? (((_a = seat.n()) === null || _a === void 0 ? void 0 : _a.querySelector(seat.sign)) || null) : markOf(tile) || has); };
-    const GEM = from ? 250 : 0, scene = sceneOf(d.id, rules);
+    const GEM = from ? 250 : 0, scene = metaWay(d.meta, sceneOf(d.id, rules));
     const cards = !scene ? [] : seat ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
-    const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c }), play = scene && w ? scene(w) : null;
+    const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
+    if (w)
+        w.opts = d.opts;
+    const play = scene && w ? scene(w) : null;
     const wait = play ? play.ms - 60 : 0;
     const GO = (a ? GEM : Math.max(0, GEM - 110)) + (wait ? wait + (from ? 110 : 0) : 0), LOCK = a ? [GO + 420, GO + 500, GO + 590] : [GO + 330, GO + 420, GO + 530], END = Math.max(LOCK[2] + 330, play && w ? start(w, play, GEM) : 0);
     const fly = pip && twin(S, pip);
@@ -156,7 +223,7 @@ export function rampOf(pip) {
 }
 function settle({ S, g, host, tile, h, d }) {
     const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
-    const own = OWN[d.id] || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+    const own = metaOwn(d.meta, OWN[d.id]) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
     const to = { x: box.l + 14, y: box.y };
     const fly = pip && twin(S, pip);
     if (fly && from) {
@@ -184,7 +251,7 @@ function settle({ S, g, host, tile, h, d }) {
                     const f = rnd(-Math.PI, .4), s = rnd(50, 210);
                     S.crumb(c.x, c.y, Math.cos(f) * s, Math.sin(f) * s, { ramp, r: rnd(.5, 1.3), life: rnd(.25, .5) });
                 }
-            more = own === null || own === void 0 ? void 0 : own.go({ S, g, host, tile, p: S.at(tile), c, ramp });
+            more = own === null || own === void 0 ? void 0 : own.go({ S, g, host, tile, p: S.at(tile), c, ramp, opts: d.opts });
         }
         const on = hit && more ? more(t - HIT) : false;
         return t < HIT + 340 || on !== false;
@@ -221,7 +288,7 @@ function undo({ S, host, tile, h }) {
     });
 }
 function pay({ S, g, host, tile, h, d }) {
-    const pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile), HIT = from ? 260 : 40, OUT = HIT + (from ? 130 : 30), ramp = rampOf(pip), own = OWN[d.id];
+    const pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile), HIT = from ? 260 : 40, OUT = HIT + (from ? 130 : 30), ramp = rampOf(pip), own = metaOwn(d.meta, OWN[d.id]);
     const lvl = tile.querySelector('.tk-lvl'), to = lvl ? S.at(lvl) : { x: box.x, y: box.y }, dx = to.x - ((from === null || from === void 0 ? void 0 : from.x) || 0), dy = to.y - ((from === null || from === void 0 ? void 0 : from.y) || 0);
     const fly = pip && twin(S, pip);
     S.hide(pip);
@@ -240,7 +307,7 @@ function pay({ S, g, host, tile, h, d }) {
         if (!gone && t >= OUT) {
             gone = true;
             const p = S.at(tile);
-            more = own === null || own === void 0 ? void 0 : own.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp });
+            more = own === null || own === void 0 ? void 0 : own.go({ S, g, host, tile, p, c: { ...p, ...to }, ramp, opts: d.opts });
             if (!own) {
                 jolt(S, host, box, tile);
                 warm(S, tile);
@@ -270,14 +337,30 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         f(); };
     return {
         get owns() { return !!cur; },
+        get holds() { return (cur === null || cur === void 0 ? void 0 : cur.d.kind) === 'hold'; },
         then(f) { if (cur)
             cur.after.push(f);
         else
             f(); },
         take(a, b, cmd, dice) {
-            var _a, _b, _c;
-            if ((cur === null || cur === void 0 ? void 0 : cur.late) && !cur.on && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) === cur.d.id) {
-                (_c = cur.h) === null || _c === void 0 ? void 0 : _c.drop();
+            var _a, _b, _c, _d, _e;
+            if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) {
+                if (cmd.t === 'attack') {
+                    cur.blow = true;
+                    cur.hit = landed(cmd);
+                }
+                (_a = cur.h) === null || _a === void 0 ? void 0 : _a.drop();
+                cur.h = null;
+                return;
+            }
+            if (cur && !cur.on && strikes(cur.cmd, rules) && cmd.t === 'attack') {
+                cur.hit = landed(cmd);
+                (_b = cur.h) === null || _b === void 0 ? void 0 : _b.drop();
+                cur.h = null;
+                return;
+            }
+            if ((cur === null || cur === void 0 ? void 0 : cur.late) && !cur.on && ((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.conc) === null || _d === void 0 ? void 0 : _d.id) === cur.d.id) {
+                (_e = cur.h) === null || _e === void 0 ? void 0 : _e.drop();
                 cur.h = null;
                 return;
             }
@@ -285,22 +368,30 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
             const host = panel();
             if (!host || !can() || a.hero === b.hero)
                 return;
-            const d = deedOf(a, b, cmd);
+            const d = deedOf(a, b, cmd, dice);
             if (!d)
                 return;
-            const late = dice;
+            const late = dice && !counts(cmd, rules);
             if (late && !(d.kind === 'hold' && (wide === null || wide === void 0 ? void 0 : wide()) && !nowRow(app)))
                 return;
-            const own = named(host, d, a, b, cmd);
+            let own = named(host, d, a, b, cmd);
+            const by = !own && last && host.contains(last) && PART_WAYS[d.id] ? last.dataset.act || last.dataset.spell || '' : '';
+            if (by)
+                own = tileFor(host, d.pool = by);
+            if (cmd.added && !(own && inView(host, own)) && tileFor(host, cmd.with))
+                own = tileFor(host, d.pool = cmd.with);
             if (!own || big(a, b, cmd, host))
+                return;
+            if (gone(b, cmd) && !KIN_ACTS.has(cmd.act) && !giver(host, rules, cmd.act) && nowRow(app))
                 return;
             if ((wide === null || wide === void 0 ? void 0 : wide()) && !inside)
                 return;
-            if ((wide === null || wide === void 0 ? void 0 : wide()) && last && ['spell', 'act', 'atk'].every((k) => (last === null || last === void 0 ? void 0 : last.dataset[k]) === own.dataset[k]) && cut(host, own))
+            const pressed = !!last && ['spell', 'act', 'atk'].every((k) => (last === null || last === void 0 ? void 0 : last.dataset[k]) === own.dataset[k]);
+            if ((wide === null || wide === void 0 ? void 0 : wide()) && pressed && cut(host, own))
                 own.scrollIntoView({ block: 'nearest' });
             if ((wide === null || wide === void 0 ? void 0 : wide()) && !inView(host, own))
                 return;
-            const me = cur = { d, host, late, on: (false), was: oldParts(host, PARTS), h: (null), after: ([]) };
+            const me = cur = { d, cmd, host, late, on: (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: (null), after: ([]) };
             app.dataset.livePanel = d.kind;
             let clear = 0;
             const tick = () => {
@@ -317,7 +408,16 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                     requestAnimationFrame(tick);
                     return;
                 }
-                const tile = tileFor(host, d.pool || d.id);
+                if ((strikes(cmd, rules) || (me.blow && oneBlow(cmd, rules))) && !me.hit) {
+                    end();
+                    return;
+                }
+                const back = me.left && !tileFor(host, cmd.act) ? put(host, me.left) : null;
+                if (back)
+                    me.after.unshift(back.drop);
+                const tile = (back === null || back === void 0 ? void 0 : back.n) || tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
+                if (tile && pressed && cut(host, tile))
+                    tile.scrollIntoView({ block: 'nearest' });
                 if (!tile || !inView(host, tile)) {
                     end();
                     return;
