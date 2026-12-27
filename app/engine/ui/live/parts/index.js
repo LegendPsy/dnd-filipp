@@ -30,6 +30,7 @@ import * as spells3b from './spells3b.js';
 import * as spells2c from './spells2c.js';
 import * as sorcerer from './sorcerer.js';
 import * as meta from './meta.js';
+import * as spells4a from './spells4a.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
  *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
@@ -54,6 +55,7 @@ export const PARTS = [
   spells2c,
   sorcerer,
   meta,
+  spells4a,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
