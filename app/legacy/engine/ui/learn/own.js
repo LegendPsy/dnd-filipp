@@ -5,9 +5,11 @@ import { sideWay, setSideWay } from '../side-way.js';
 import { diceWay, setDiceWay } from '../dice-way.js';
 import { surgeWay, setSurgeWay } from '../surge-way.js';
 import { COINS_KEY } from '../sheet.js';
-const KEYS = ['tab-order', COINS_KEY, 'app-roll-way', 'app-side-way', 'app-dice-way', 'app-surge-way'];
+import { lookNow, wearLook } from '../skin.js';
+const KEYS = ['tab-order', COINS_KEY, 'app-roll-way', 'app-side-way', 'app-dice-way', 'app-surge-way', 'app-dress:'];
 export function lendSettings() {
     const ways = { roll: rollWay(), side: sideWay(), dice: diceWay(), surge: surgeWay() };
+    const dress = lookNow();
     let kept = [];
     const kv = (f) => { try {
         f();
@@ -30,6 +32,7 @@ export function lendSettings() {
         setSideWay(ways.side);
         setDiceWay(ways.dice);
         setSurgeWay(ways.surge);
+        wearLook(dress);
         kv(() => { for (const [k, v] of kept)
             if (v === null)
                 localStorage.removeItem(k);
