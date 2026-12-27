@@ -403,4 +403,4 @@ export const BOOK = {
   'shot-piercing-arrow': ['maneuvers-pierce'], 'shot-seeking-arrow': ['maneuvers-seek'], 'shot-shadow-arrow': ['maneuvers-gloom'],
 };
 /** Кадр вокруг горсти и мелочи: нужны и другим частям. */
-export { chips, dust, heap, kick, lies, others, rig, room, spray };
+export { lies };

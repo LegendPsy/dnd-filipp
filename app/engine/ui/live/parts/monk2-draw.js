@@ -48,15 +48,14 @@ export function thread(g, p, from, q, w, t, al = 1) {
   line(g, l, [[w * 3, `rgba(90, 214, 200, ${.24 * al})`], [w * 1.4, `rgba(143, 232, 220, ${.8 * al})`], [w * .5, `rgba(255, 253, 236, ${al})`]]);
   for (let i = 3; i < n; i += 5) { if (i / n < from || i / n > q) continue; const z = .75 + .25 * Math.sin(t / 90 - i); g.beginPath(); g.arc(p[i][0], p[i][1], w * 1.35 * z, 0, TAU); g.fillStyle = `rgba(255, 246, 206, ${al})`; g.fill(); }
 }
-/** Подушечки ладони, как на вдавленном следе: x вдоль пальцев, большой со стороны y < 0. Доли размера: место, полуоси, поворот. */
-const PADS = [[-.34, -.2, .24, .2, .5], [-.36, .2, .25, .19, -.3], [.06, -.24, .15, .15, 0], [.1, 0, .15, .14, 0], [.07, .23, .15, .13, 0],
-  [.38, -.36, .1, .085, -.2], [.62, -.43, .1, .08, -.2], [.44, -.12, .11, .085, -.05], [.72, -.14, .11, .085, -.05], [.42, .12, .1, .085, .08], [.68, .15, .1, .08, .08], [.33, .36, .09, .075, .25], [.52, .43, .085, .07, .25],
-  [-.1, -.52, .13, .095, -.9], [.06, -.72, .11, .085, -.9]];
-/** След ладони: лист вдавлен под каждой подушечкой, вмятина светится нефритом. s — размер, a — куда пальцы, m — зеркало, deep — насколько вдавлено. @param {G} g @param {number} x @param {number} y @param {number} s @param {number} a @param {number} m @param {number} deep @param {number} al */
-export function palm(g, x, y, s, a, m, deep, al) {
-  if (al <= .01) return; at(g, x, y, a, 1, m, () => { g.globalAlpha *= al;
-    const l = g.createRadialGradient(0, 0, s * .1, 0, 0, s * 1.15); l.addColorStop(0, 'rgba(90, 214, 200, .34)'); l.addColorStop(1, 'rgba(90, 214, 200, 0)'); g.fillStyle = l; g.beginPath(); g.arc(0, 0, s * 1.15, 0, TAU); g.fill();
-    for (const [u, v, rx, ry, b] of PADS) { g.beginPath(); g.ellipse(u * s, v * s, rx * s * deep, ry * s * deep, b, 0, TAU); g.fillStyle = 'rgba(63, 159, 180, .72)'; g.fill(); g.lineWidth = Math.max(1.2, s * .03); g.strokeStyle = 'rgba(28, 74, 124, .9)'; g.stroke(); g.beginPath(); g.ellipse(u * s, v * s, rx * s * deep * .84, ry * s * deep * .84, b, .25, 2.3); g.strokeStyle = 'rgba(234, 255, 248, .95)'; g.stroke(); } });
+/** Нефритовая печать: ци ударила в лист и вдавила в него круг с лотосом. s — размер, a — поворот, deep — насколько вдавлено. Верхняя стенка вмятины в тени, нижняя на свету. @param {G} g @param {number} x @param {number} y @param {number} s @param {number} a @param {number} deep @param {number} al */
+export function seal(g, x, y, s, a, deep, al) {
+  if (al <= .01) return; at(g, x, y, 0, 1, 1, () => { g.globalAlpha *= al; const R = s * .62 * mix(1.25, 1, deep);
+    const l = g.createRadialGradient(0, 0, R * .1, 0, 0, R * 1.7); l.addColorStop(0, 'rgba(90, 214, 200, .36)'); l.addColorStop(.55, 'rgba(90, 214, 200, .2)'); l.addColorStop(1, 'rgba(90, 214, 200, 0)'); g.fillStyle = l; g.beginPath(); g.arc(0, 0, R * 1.7, 0, TAU); g.fill();
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fillStyle = `rgba(10, 34, 52, ${.5 * deep})`; g.fill();
+    const ring = (/** @type {number} */ r, /** @type {number} */ w) => { g.lineWidth = w; g.strokeStyle = 'rgba(6, 18, 34, .85)'; g.beginPath(); g.arc(0, 0, r, Math.PI * 1.02, Math.PI * 1.98); g.stroke(); g.strokeStyle = 'rgba(190, 250, 236, .9)'; g.beginPath(); g.arc(0, 0, r, .06, Math.PI - .06); g.stroke(); g.lineWidth = w * .5; g.strokeStyle = 'rgba(120, 224, 208, .75)'; g.beginPath(); g.arc(0, 0, r - w * .8, 0, TAU); g.stroke(); };
+    ring(R, Math.max(2, s * .055)); for (let i = 0; i < 8; i++) { g.save(); g.rotate(a + i / 8 * TAU); g.beginPath(); g.moveTo(R * .26, 0); g.quadraticCurveTo(R * .5, -R * .27, R * .84, 0); g.quadraticCurveTo(R * .5, R * .27, R * .26, 0); g.fillStyle = 'rgba(63, 159, 180, .6)'; g.fill(); g.lineWidth = Math.max(1.1, s * .024); g.strokeStyle = 'rgba(200, 252, 240, .92)'; g.stroke(); g.restore(); }
+    g.beginPath(); g.arc(0, 0, R * .15, 0, TAU); g.fillStyle = 'rgba(234, 255, 248, .95)'; g.fill(); });
 }
 /** Лепесток из нефритового света: основание в нуле, вершина на L вдоль x. ci — ци по средней жилке. @param {G} g @param {number} L @param {number} W @param {number} ci @param {number} t */
 export function petal(g, L, W, ci, t) {

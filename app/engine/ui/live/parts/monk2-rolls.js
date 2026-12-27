@@ -11,19 +11,20 @@
 //    проступает тёплая сеть, синяк уходит; иглы вылетают разом.
 //  рука абсолютного милосердия — кубики упали на саван и подскакивают: раз, другой, лист под ними проседает, как грудь под ладонью.
 //    Вдох: саван вздымается вместе с кубиками. Ткань срывает рывком, под ней тепло.
-//  руки астрального тела — из-за двух краёв бегут нити ци, и там, куда они пришли, лист продавливают две невидимые ладони. Остались следы.
-//  усиленные руки — четыре нити, по одной на костяшку, вбивают кость в лист, потом ещё раз с другой стороны. Остаётся оттиск костяшек.
+//  руки астрального тела — из-за двух краёв бегут нити ци, и там, куда они пришли, в лист вдавливаются две нефритовые печати с лотосом.
+//    Лист между ними прогнулся и отдал, печати гаснут.
+//  усиленные руки — четыре нити ци вбивают кость в лист, потом ещё раз с другой стороны, сильнее. Под костью остаётся продавленный круг.
 //  отражение энергии — чужой заряд летит сверху; две створки сжатого света ловят его над кубиками и давят, пока он не погаснет.
-//  дыхание дракона — выдох идёт конусом из-за нижнего края и сам несёт кубики; они легли, и он обтекает их, как река камни.
+//  дыхание дракона — выдох клубами стихии идёт конусом из-за нижнего края и сам несёт кубики; они легли, и он обходит их с двух сторон.
 //  усиленное дыхание — кто-то огромный за углом вдохнул: пыль, искры и сами кубики тянет туда. Потом стена стихии от края до края.
 //  воздушный кулак — кулака не видно: видны линии сжатого воздуха, что его обтекают, и пыль. Он сдвигает кубики и рассыпается ветром.
 //  водяной кнут — струя воды догоняет кубики, обвивает, натягивается и дёргает к себе; узел распадается каплями.
-//  ожог огненной змеи — два огненных жала падают сверху, входят в кость с двух сторон и сгорают в ней; два прокола остывают.
+//  ожог огненной змеи — два жгута пламени хлещут сверху слева, один за другим, и целиком уходят в кость; лист под ней тлеет и остывает.
 
-import { eta, carry } from '../../roll-fx/forms.js';
+import { carry } from '../../roll-fx/forms.js';
 import { crack } from '../../roll-fx/draw.js';
 import { both, clamp, inn, mix, out, rnd } from '../kit.js';
-import { at, curve, hash, lens, line, needle, palm, poly, run, stream, TAU, thread, TINT, torrent } from './monk2-draw.js';
+import { at, curve, hash, lens, line, needle, poly, run, seal, stream, TAU, thread, TINT, torrent } from './monk2-draw.js';
 import { over } from './paladin-draw.js';
 import { chips, dust, heap, kick, lies, rig, spray } from './maneuvers-rolls.js';
 
@@ -39,6 +40,10 @@ const big = (S) => clamp(S.w / 390, .85, 1.35);
 const bite = (p, a, b) => { const n = p.length - 1, i = Math.floor(clamp(a) * n), j = Math.ceil(clamp(b) * n); return p.slice(i, j + 1); };
 const GOLD = '255, 214, 120';
 /** Клубы стихии. @type {Record<string, string>} */
+const RGB = { fire: '255, 140, 50', cold: '170, 220, 250', elec: '130, 160, 255', acid: '180, 220, 60', poi: '120, 190, 110' };
+/** Клуб стихии с крошкой: огонь горит, мороз несёт лёд, кислота капли, яд туман. @param {Fx} S @param {string} el @param {number} x @param {number} y @param {number} a куда @param {number} v @param {number} r0 @param {number} r1 @param {number} life @param {number} [drag] */
+const gust = (S, el, x, y, a, v, r0, r1, life, drag = 1.1) => { const C = Math.cos(a), N = Math.sin(a), h = Math.random(); if (el === 'elec') { if (h < .7) S.spark(x, y, C * v, N * v, 'elec', { life, fall: 0, drag: 1 }); else S.puff('fog', x, y, C * v * .7, N * v * .7, r0, r1, life, { lo: true, a: .3, drag: 1.2 }); return; }
+  if (h < .62) S.puff(PUFF[el], x, y, C * v, N * v, r0, r1, life, { lo: true, a: el === 'fire' ? .95 : .8, drag }); else if (el === 'cold' && h < .78) S.shard(x, y, C * v, N * v, rnd(2, 6), ['#ffffff', '#9fd4ee', '#e8f8ff'], { life, fall: 0 }); else if (el === 'acid' && h < .8) S.dot('d', x, y, C * v, N * v, { c: ['#f7ffc0', '#a8d432'], r: rnd(1.6, 4), life, fall: 240, drag: 1 }); else S.spark(x, y, C * v, N * v, el, { life: life * .8, fall: el === 'fire' ? -60 : 0, drag: 1 }); };
 const PUFF = { fire: 'fire', cold: 'cold', poi: 'poi', acid: 'acid' };
 
 /** @type {Record<string, (c: Cast) => void>} */
@@ -128,13 +133,13 @@ export const FORMS = {
 
   'monk2-arms'(c) {
     const { S } = c, k = big(S); let hit = false, ax = 0, ay = 0, AR = 0, T = 1e9; carry(c, { trail: .6, hit: .5 });
-    rig(c, 700, ({ t, s, z, hx, hy, fx, fy, r, R }) => {
+    rig(c, 960, ({ t, s, z, hx, hy, fx, fy, r, R }) => {
       if (s < 0) return undefined; if (T > 1e8 && z >= -170) T = s + 90; if (T > 1e8) return undefined; if (!hit) { ax = fx || hx; ay = fy || hy; AR = Math.max(R, r * 1.6); }
-      // ци бежит из-за обоих краёв листа, и там, куда она пришла, лист продавливают две ладони, которых не видно
-      const sz = Math.min(58 * k, S.w * .15), D = Math.min(AR + sz * 1.05, S.w / 2 - sz * .78), cx = clamp(ax, D + sz * .7, S.w - D - sz * .7), go = out(part(s, T - 200, T), 1.3), off = part(s, T + 260, T + 640), deep = over(part(s, T, T + 90)), y = ay - 6 * k;
+      // ци бежит из-за обоих краёв листа, и там, куда она пришла, в лист вдавливаются две печати с лотосом
+      const sz = Math.min(58 * k, S.w * .15), D = Math.min(AR + sz * 1.05, S.w / 2 - sz * .78), cx = clamp(ax, D + sz * .7, S.w - D - sz * .7), go = out(part(s, T - 200, T), 1.3), off = part(s, T + 520, T + 920), deep = over(part(s, T, T + 90)), y = ay - 6 * k;
       for (const m of [-1, 1]) { const x = cx + m * D, x0 = m < 0 ? -30 : S.w + 30;
         for (let i = 0; i < 5; i++) { const u = (i - 2) / 2, p = curve([[x0, y - 150 * k + u * 70 * k], [mix(x0, x, .5), y - 120 * k + u * 40 * k + Math.sin(t / 80 + i) * 4], [x + m * sz * .5, y + u * sz * .5 - sz * .5], [x, y + u * sz * .34]], 8); thread(S.lo, p, part(s, T, T + 190), go, (2.6 - Math.abs(u)) * k, t); }
-        palm(S.lo, x, y, sz * mix(1.5, 1, deep), -Math.PI / 2 + m * .22, m, deep, Math.min(1, part(s, T, T + 30)) * (1 - inn(off, 1.4))); }
+        seal(S.lo, x, y, sz * 1.1, m * .2, deep, Math.min(1, part(s, T, T + 30)) * (1 - inn(off, 1.4))); }
       if (!hit && s >= T) { hit = true; ax = cx; S.hop(ax, ay, 2); S.tray?.thud?.(1.2); kick(S, c.dice, { h: 22, turn: rnd(-.2, .2) }); for (const m of [-1, 1]) { const x = ax + m * D; crack(S, x, y, { n: 6, len: 58 * k, ms: 620, rgb: '190, 244, 232', w: 1.8 }); spray(S, x, y, -Math.PI / 2, 1.6, 30, 440, 'force'); for (const a of [0, Math.PI]) dust(S, x + Math.cos(a) * sz * .6, y + sz * .3, a, .7, 6, 240, 24); } }
       // лист между ладонями прогнулся и отдал
       if (s > T) { const q0 = part(s, T, T + 420); for (let i = 0; i < 3; i++) { const q = clamp(q0 * 1.5 - i * .2); if (q <= 0 || q >= 1) continue; S.lo.beginPath(); S.lo.ellipse(ax, y, D * mix(.95, .25, q), D * .5 * mix(.95, .25, q), 0, 0, TAU); S.lo.strokeStyle = `rgba(180, 240, 232, ${.6 * (1 - q)})`; S.lo.lineWidth = 2.6 * (1 - q) + .6; S.lo.stroke(); } } return undefined;
@@ -142,45 +147,47 @@ export const FORMS = {
   },
 
   'monk2-fists'(c) {
-    const { S } = c, k = big(S), T1 = 160, T2 = 330; let n = 0; const marks = /** @type {{x: number, y: number, a: number, t: number}[]} */ ([]); carry(c, { trail: .5, hit: .35 });
-    rig(c, 640, ({ t, s, fx, fy, r }) => {
+    const { S } = c, k = big(S), T1 = 180, T2 = 440; let n = 0; const marks = /** @type {{x: number, y: number, a: number, t: number}[]} */ ([]); carry(c, { trail: .5, hit: .35 });
+    rig(c, 940, ({ t, s, fx, fy, r }) => {
       if (s < 0) return undefined; const sz = 54 * k;
-      // по нити ци на каждую костяшку: четыре несутся рядом, бьют в кость, второй раз с другой стороны
+      // четыре нити ци несутся рядом, бьют в кость, второй раз с другой стороны
       for (const [i, m, T, a] of /** @type {[number, number, number, number][]} */ ([[0, -1, T1, .5], [1, 1, T2, Math.PI - .62]])) { const C = Math.cos(a), N = Math.sin(a), q = inn(part(s, T - 170, T), 1.6), far = 420 * k; if (s > T - 170 && s < T + 130) for (let j = 0; j < 4; j++) { const o = (j - 1.5) * sz * .3, p = run(24, (u) => { const d = r * .7 + far * (1 - u), w = Math.sin(u * 5 + j + t / 70) * 5 * k * (1 - u); return /** @type {P} */ ([fx - C * d - N * (o * mix(1.7, 1, u) + w), fy - N * d + C * (o * mix(1.7, 1, u) + w)]); }); thread(S.lo, p, Math.max(q - .5, part(s, T, T + 130)), q, (i ? 3.4 : 2.7) * k, t); }
         if (n === i && s >= T) { n++; marks.push({ x: fx - C * r * .2, y: fy - N * r * .2, a, t: s }); S.hop(fx, fy, i ? 1.9 : 1.2); S.tray?.thud?.(i ? 1.1 : .7); kick(S, c.dice, { h: i ? 17 : 8, dx: C * 7, dy: N * 4, turn: m * .14 }); spray(S, fx + C * r, fy + N * r, a, .9, i ? 40 : 22, i ? 520 : 360, 'force'); crack(S, fx, fy, { n: i ? 8 : 5, len: (i ? 78 : 50) * k, ms: 560, rgb: '190, 244, 232', w: 1.8 }); } }
-      // оттиск костяшек вокруг кости: лист продавлен и расходится
-      for (const q of marks) { const z = part(s, q.t + 120, q.t + 640), d = over(part(s, q.t, q.t + 80)); if (z >= 1) continue; at(S.lo, q.x, q.y, q.a, 1, 1, () => { const g = S.lo; g.globalAlpha *= 1 - z; for (const e of [-1, 1]) for (let i = 0; i < 4; i++) { const y = (i - 1.5) * sz * .33, x = e * (r * 1.05 + 6 * k + z * 9) - Math.abs(i - 1.5) * 3 * e; g.beginPath(); g.ellipse(x, y, sz * .1 * d, sz * .14 * d, 0, 0, TAU); g.fillStyle = 'rgba(63, 159, 180, .7)'; g.fill(); g.strokeStyle = 'rgba(28, 74, 124, .9)'; g.lineWidth = 1.6; g.stroke(); g.beginPath(); g.ellipse(x, y, sz * .08 * d, sz * .12 * d, 0, .3, 2.4); g.strokeStyle = '#eafff8'; g.stroke(); } }); } return undefined;
+      // под костью лист продавлен кругом: первый удар мельче, второй шире и глубже
+      marks.forEach((q, i) => { const z = part(s, q.t + 220, q.t + 760), d = over(part(s, q.t, q.t + 90)), g = S.lo, R = (r * (i ? 1.75 : 1.3) + z * 8 * k) * mix(1.3, 1, d); if (z >= 1) return; g.save(); g.globalAlpha *= 1 - z; const l = g.createRadialGradient(q.x, q.y, R * .5, q.x, q.y, R * 1.35); l.addColorStop(0, 'rgba(90, 214, 200, .05)'); l.addColorStop(.7, 'rgba(90, 214, 200, .34)'); l.addColorStop(1, 'rgba(90, 214, 200, 0)'); g.fillStyle = l; g.beginPath(); g.arc(q.x, q.y, R * 1.35, 0, TAU); g.fill(); g.lineWidth = (i ? 4.4 : 3) * k; g.strokeStyle = 'rgba(6, 18, 34, .9)'; g.beginPath(); g.arc(q.x, q.y, R, Math.PI, TAU); g.stroke(); g.strokeStyle = 'rgba(200, 252, 240, .92)'; g.beginPath(); g.arc(q.x, q.y, R, .05, Math.PI - .05); g.stroke(); g.restore(); }); return undefined;
     });
   },
 
   'monk2-breath'(c) {
-    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, T = 470, n = 9; let ax = 0, ay = 0, hit = false, more = 0, a0 = -Math.PI / 2, R0 = 0; carry(c, { trail: .5, hit: .55 }); const lanes = Array.from({ length: n }, (_, i) => ({ v: (i - (n - 1) / 2) / ((n - 1) / 2), w: rnd(.8, 1.25), s: rnd(0, 40) }));
-    rig(c, 900, ({ t, dt, s, X, Y, fx, fy, r, R }) => {
+    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, T = 620, n = 5; let ax = 0, ay = 0, hit = false, more = 0, a0 = -Math.PI / 2, R0 = 0; carry(c, { trail: .5, hit: .55 }); const lanes = Array.from({ length: n }, (_, i) => ({ v: (i - (n - 1) / 2) / ((n - 1) / 2), w: rnd(.8, 1.25), s: rnd(0, 40) }));
+    rig(c, 1100, ({ t, dt, s, X, Y, fx, fy, r, R }) => {
       if (!ax) ax = clamp(c.from.x, S.w * .3, S.w * .7); if (!hit) { ay = S.h + 60 * k; R0 = Math.max(R, r) + 16 * k; }
       // выдох идёт снизу, из-за края, и сам несёт кубики; легли, и он обтекает их, как поток камни
       const tx = s < 0 ? X : fx, ty = s < 0 ? Y : fy, L = Math.hypot(tx - ax, ty - ay), a = Math.atan2(ty - ay, tx - ax); if (s < 80) a0 = a; const far = L + 230 * k + fy * .4, head = s < 0 ? L - r * .4 : mix(L, far, out(part(s, 0, 210), 1.3)), tail = inn(part(s, T - 130, T + 170), 1.3) * far; if (s > T + 520) return false;
-      if (tail < head - 20) for (const l of lanes) { const q = Math.abs(l.v), end = head * (1 - .14 * q * q) + Math.sin(t / 45 + l.s) * 9 * k; if (end - tail < 30) continue; const p = run(26, (u) => { const D = mix(tail, end, u), w = l.v * D * .3 + Math.sin(D / 60 - t / 70 + l.s) * 5 * k, b = s < 0 ? 0 : R0 * Math.exp(-(((D - L) / (R0 * 1.15)) ** 2)), o = Math.sign(l.v || .02) * Math.hypot(w, b * mix(1.05, .7, q)); return /** @type {P} */ ([ax + Math.cos(a0) * D - Math.sin(a0) * o, ay + Math.sin(a0) * D + Math.cos(a0) * o]); });
-        const thin = 1 - .5 * part(s, T - 160, T + 160); torrent(S.lo, p, (u) => l.w * thin * mix(22, 46, mix(tail, end, u) / far) * k * Math.min(1, u * 7 + .15, (1 - u) * 4 + .06), el, t + l.s * 20, l.s); }
-      // клубы по кромке выдоха
-      if (s < T) { more += 90 * dt; while (more > 1) { more--; const v = rnd(-.32, .32), D = rnd(.5, 1) * head, x = ax + Math.cos(a0 + v) * D, y = ay + Math.sin(a0 + v) * D, w = rnd(180, 420); if (Math.random() < .5) S.puff(PUFF[el] || 'fog', x, y, Math.cos(a0 + v) * w, Math.sin(a0 + v) * w, 9 * k, 28 * k, rnd(.2, .42), { lo: true, a: .55 }); else S.spark(x, y, Math.cos(a0 + v) * w, Math.sin(a0 + v) * w, el, { life: rnd(.2, .45), fall: 0 }); } }
+      if (el === 'elec' && tail < head - 20) for (const l of lanes) { const q = Math.abs(l.v), end = head * (1 - .14 * q * q) + Math.sin(t / 45 + l.s) * 9 * k; if (end - tail < 30) continue; const p = run(26, (u) => { const D = mix(tail, end, u), w = l.v * D * .3 + Math.sin(D / 60 - t / 70 + l.s) * 5 * k, b = s < 0 ? 0 : R0 * Math.exp(-(((D - L) / (R0 * 1.15)) ** 2)), o = Math.sign(l.v || .02) * Math.hypot(w, b * mix(1.05, .7, q)); return /** @type {P} */ ([ax + Math.cos(a0) * D - Math.sin(a0) * o, ay + Math.sin(a0) * D + Math.cos(a0) * o]); });
+        torrent(S.lo, p, (u) => l.w * (1 - .5 * part(s, T - 160, T + 160)) * mix(22, 42, mix(tail, end, u) / far) * k * Math.min(1, u * 7 + .15, (1 - u) * 4 + .06), el, t + l.s * 20, l.s);
+      }
+      // жар или холод самого конуса: мягкий свет, ярче у истока
+      if (tail < head) { const g = S.lo, D = Math.min(head, S.h * .8), z = .6 * (1 - part(s, T - 200, T + 120)) * (el === 'elec' ? .5 : 1), l = g.createRadialGradient(ax, ay, 20 * k, ax, ay, D); l.addColorStop(0, `rgba(${RGB[el]}, ${.5 * z})`); l.addColorStop(.5, `rgba(${RGB[el]}, ${.16 * z})`); l.addColorStop(1, `rgba(${RGB[el]}, 0)`); g.save(); g.translate(ax, ay); g.rotate(a0); g.scale(1, .4); g.translate(-ax, -ay); g.fillStyle = l; g.beginPath(); g.arc(ax, ay, D, 0, TAU); g.fill(); g.restore(); }
+      // само дыхание: клубы стихии бьют конусом снизу, растут и рвутся; у лёгших кубиков остаётся просвет
+      if (s < T) { more += (s < 0 ? 330 : 280) * dt; const gap = s < 0 ? 0 : Math.atan(R0 / Math.max(L, 1)) * .8; while (more > 1) { more--; let v = (rnd(-1, 1) + rnd(-1, 1)) * .23; if (Math.abs(v) < gap) v = Math.sign(v || 1) * (gap + rnd(0, .12)); gust(S, el, ax + Math.cos(a0 + v) * 20 * k + rnd(-16, 16) * k, ay + Math.sin(a0 + v) * 20 * k, a0 + v, rnd(480, 1300) * k * Math.max(1, S.h / 860), rnd(7, 14) * k, rnd(40, 78) * k, rnd(.5, .95), .35); } }
       if (!hit && s >= 0) { hit = true; S.hop(fx, fy, 1.7); S.tray?.thud?.(1); kick(S, c.dice, { h: 15, dy: -7 * k, turn: rnd(-.2, .2) }); spray(S, fx, fy, a0, 1.1, 56, 620, el); }
       return undefined;
     });
   },
 
   'monk2-great'(c) {
-    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, col = TINT[el], IN = 260, OUT = 620, seed = rnd(0, 40), A0 = .84; let hit = false, far = 0, acc = 0, pulled = false; const X0 = -60 * k, Y0 = -60 * k; carry(c, { trail: .5, hit: .4 });
-    rig(c, 1050, ({ t, dt, s, fx, fy, r }) => {
+    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, col = TINT[el], IN = 380, OUT = 860, seed = rnd(0, 40), A0 = .84; let hit = false, far = 0, acc = 0, pulled = false; const X0 = -60 * k, Y0 = -60 * k; carry(c, { trail: .5, hit: .4 });
+    rig(c, 1300, ({ t, dt, s, fx, fy, r }) => {
       if (s < 0) return undefined; if (!far) far = Math.hypot(S.w, S.h * .8) + 160 * k; const g = S.lo, D0 = Math.hypot(fx - X0, fy - Y0);
       // вдох: с листа тянет всё лёгкое вверх, за угол, кубики ползут туда же
       if (s < IN) { const q = part(s, 0, IN); if (!pulled) { pulled = true; kick(S, c.dice, { h: 3, dx: -13 * k, dy: -9 * k, turn: -.1, dur: .3 }); } acc += 210 * q * dt; while (acc > 1) { acc--; const a = A0 + rnd(-.6, .6), D = rnd(.35, 1) * far * .75, x = X0 + Math.cos(a) * D, y = Y0 + Math.sin(a) * D, w = rnd(500, 1100); if (Math.random() < .35) S.puff('dust', x, y, -Math.cos(a) * w * .7, -Math.sin(a) * w * .7, 6 * k, 16 * k, rnd(.22, .4), { lo: true, a: .7, drag: 0 }); else S.spark(x, y, -Math.cos(a) * w, -Math.sin(a) * w, el, { life: rnd(.2, .4), fall: 0, drag: .1 }); }
         for (let i = 0; i < 9; i++) { const a = A0 + (i - 4) * .14 + Math.sin(i * 7 + seed) * .04, u = (q * 1.7 + hash(i + seed)) % 1, D = mix(far * .72, 90 * k, inn(u, 1.3)), Lw = 90 * k * (1 + u), p = run(10, (z) => { const d = D + Lw * z, b = a + Math.sin(d / 90 + i) * .03; return /** @type {P} */ ([X0 + Math.cos(b) * d, Y0 + Math.sin(b) * d]); }); line(g, p, [[2.4 * k, `rgba(210, 226, 240, ${.5 * q * Math.sin(u * Math.PI)})`]]); } return undefined; }
       // выдох: стена стихии от угла до угла
-      const q = both(part(s, IN, OUT)) * .75 + part(s, IN, OUT) * .25, R1 = far * q, W = mix(90, 270, q) * k, gone = part(s, OUT - 120, OUT + 60); if (gone < 1) { const arc = (/** @type {number} */ z, /** @type {number} */ j) => run(40, (u) => { const a = mix(A0 - 1.15, A0 + 1.15, u), d = Math.max(4, R1 + z * W + (hash(Math.floor(u * 40) * 3 + j * 17 + Math.floor(seed)) - .5) * W * .34 + Math.sin(u * 31 + t / 38 + j) * W * .09); return /** @type {P} */ ([X0 + Math.cos(a) * d, Y0 + Math.sin(a) * d]); });
-        g.save(); g.globalAlpha *= 1 - gone; [[0, -1, .34, 2], [-.1, -.8, .5, 1], [-.16, -.46, .6, 4], [-.2, -.32, .7, 0]].forEach(([a, b, al, i], j) => { poly(g, [...curve(arc(a, j), 2), ...curve(arc(b, j + 5), 2).reverse()], true); g.fillStyle = col[i]; const was = g.globalAlpha; g.globalAlpha = was * al; g.fill(); g.globalAlpha = was; }); g.restore();
-        // языки впереди стены
-        for (let i = 0; i < 11; i++) { const a = A0 + (i - 5) * .16 + Math.sin(i * 5 + seed) * .05, L = (70 + 90 * hash(i + seed)) * k, p = run(10, (u) => { const d = R1 - L * .8 + L * 1.5 * u; return /** @type {P} */ ([X0 + Math.cos(a + Math.sin(u * 3 + t / 60 + i) * .02) * d, Y0 + Math.sin(a) * d]); }); g.save(); g.globalAlpha *= 1 - gone; torrent(g, p, (u) => 34 * k * Math.sin(Math.min(1, u * 1.06) * Math.PI) ** .7, el, t, i); g.restore(); }
-        acc += 190 * dt; while (acc > 1) { acc--; const a = A0 + rnd(-.8, .8), w = rnd(420, 900), x = X0 + Math.cos(a) * R1, y = Y0 + Math.sin(a) * R1; if (Math.random() < .4) S.puff(PUFF[el] || 'fog', x, y, Math.cos(a) * w * .5, Math.sin(a) * w * .5, 14 * k, 44 * k, rnd(.25, .5), { lo: true, a: .6 }); else S.spark(x, y, Math.cos(a) * w, Math.sin(a) * w, el, { life: rnd(.2, .45), fall: 0 }); } }
+      const q = both(part(s, IN, OUT)) * .75 + part(s, IN, OUT) * .25, R1 = far * q, W = mix(90, 270, q) * k, gone = part(s, OUT - 120, OUT + 60); if (gone < 1) { const l = g.createRadialGradient(X0, Y0, Math.max(1, R1 - W * 1.25), X0, Y0, R1 + W * .6), z = 1 - gone; l.addColorStop(0, `rgba(${RGB[el]}, 0)`); l.addColorStop(.4, `rgba(${RGB[el]}, ${.16 * z})`); l.addColorStop(.66, `rgba(${RGB[el]}, ${.3 * z})`); l.addColorStop(.82, `rgba(${RGB[el]}, ${.14 * z})`); l.addColorStop(1, `rgba(${RGB[el]}, 0)`); g.fillStyle = l; g.fillRect(0, 0, S.w, S.h);
+        if (el === 'elec') for (let i = 0; i < 9; i++) { const a = A0 + (i - 4) * .19 + Math.sin(i * 5 + seed) * .05, L = (110 + 90 * hash(i + seed)) * k, p = run(10, (u) => { const d = R1 - L * .8 + L * 1.1 * u; return /** @type {P} */ ([X0 + Math.cos(a) * d, Y0 + Math.sin(a) * d]); }); torrent(g, p, () => 34 * k * z, el, t, i); }
+        // стену держат рваные клубы, что катятся по её кромке
+        if (s < OUT - 40) { acc += (el === 'elec' ? 190 : 430) * Math.min(2, S.w / 700 + .5) * dt; while (acc > 1) { acc--; const a = A0 + rnd(-.85, .85), D = R1 - W * rnd(0, .55) ** 1.4, x = X0 + Math.cos(a) * D, y = Y0 + Math.sin(a) * D; if (x > -60 && y > -60 && x < S.w + 60 && y < S.h + 60) gust(S, el, x, y, a, rnd(260, 760) * k, rnd(30, 48) * k, rnd(60, 104) * k, rnd(.3, .62)); } } }
       if (!hit && R1 >= D0 - r) { hit = true; S.hop(fx, fy, 1.9); S.tray?.thud?.(1.2); kick(S, c.dice, { h: 18, dx: 15 * k, dy: 9 * k, turn: .26 }); spray(S, fx, fy, A0, .9, 54, 640, el); } return undefined;
     });
   },
@@ -214,14 +221,15 @@ export const FORMS = {
   },
 
   'monk2-fangs'(c) {
-    const { S } = c, k = big(S), B = 250, OUT = 430; let hit = false, s0 = -1; carry(c, { trail: .8, hit: .45 });
-    rig(c, 740, ({ t, dt, s: now, z, fx, fy, r }) => {
-      if (now < 0) return undefined; if (s0 < 0 && z >= -200) s0 = now; if (s0 < 0) return undefined; const s = now - s0, g = S.hi, go = inn(part(s, 40, B), 1.7), off = part(s, OUT, OUT + 260), H = fy + 120 * k;
-      // два огненных жала: падают из-за верхнего края, сходятся и входят в кость с двух сторон
-      for (const m of [-1, 1]) { const ex = fx + m * r * .42, ey = fy - r * .3, L = mix(190, 118, go) * k, p = run(18, (u) => { const v = 1 - u, d = v * L * (1 - off) + (1 - go) * H; return /** @type {P} */ ([ex + m * (Math.sin(Math.min(1, d / (H * .55)) * 1.5) * 58 * k), ey - d]); }); if (off < 1 && s > 40) torrent(g, p, (u) => 25 * k * (1 - off * .6) * Math.min(1, u * 5 + .1) * Math.max(.05, 1 - u) ** .75, 'fire', t, m + 3);
-        if (s >= B) { const h = part(s, B, B + 620); if (h < 1) { S.light(S.lo, ex, ey, 34 * k * (1 - h * .4), .75 * (1 - h), '255, 130, 50'); S.lo.beginPath(); S.lo.ellipse(fx + m * (r + 9 * k), fy + 5 * k, 5 * k * (1 - h * .5), 8 * k * (1 - h * .5), m * .4, 0, TAU); S.lo.fillStyle = `rgba(255, 226, 150, ${.9 * (1 - h)})`; S.lo.fill(); S.lo.strokeStyle = `rgba(226, 84, 24, ${1 - h})`; S.lo.lineWidth = 2; S.lo.stroke(); } } }
-      if (!hit && s >= B) { hit = true; S.hop(fx, fy, 1.5); S.tray?.thud?.(.8); kick(S, c.dice, { h: 11, turn: .2 }); for (const m of [-1, 1]) spray(S, fx + m * r * .5, fy - r * .3, -Math.PI / 2 + m * .7, .8, 26, 430, 'fire'); }
-      if (off > 0 && off < 1 && Math.random() < 110 * dt) S.spark(fx + rnd(-1, 1) * r, fy - rnd(.4, 2.4) * r, rnd(-60, 60), rnd(-220, -50), 'fire', { fall: -60 }); return undefined;
+    const { S } = c, k = big(S), BITE = [270, 520], hot = (/** @type {number} */ s) => part(s, BITE[0], BITE[0] + 60) * (1 - part(s, 640, 960)); let n = 0, s0 = -1; carry(c, { trail: .8, hit: .45 });
+    rig(c, 1000, ({ t, s: now, z, fx, fy, r }) => {
+      if (now < 0) return undefined; if (s0 < 0 && z >= -200) s0 = now; if (s0 < 0) return undefined; const s = now - s0, g = S.hi;
+      // два жгута пламени хлещут из-за верхнего левого края, один за другим, и целиком уходят в кость
+      BITE.forEach((T, i) => { const A = i ? -1.95 : -2.72, C = Math.cos(A), N = Math.sin(A), far = Math.min(520 * k, 90 * k + Math.min(fx / Math.max(.05, -C), fy / Math.max(.05, -N))), head = inn(part(s, T - 240, T), 1.5), tail = inn(part(s, T + 40, T + 330), 1.3), bow = (i ? -1 : 1) * 58 * k; if (s < T - 240 || tail >= 1) return;
+        const p = run(30, (u) => { const q = mix(tail, head, u), d = (1 - q) * far + r * .25, w = bow * Math.sin(q * Math.PI) + Math.sin(q * 11 - t / 60) * 7 * k * (1 - q); return /** @type {P} */ ([fx + C * d - N * w, fy + N * d + C * w]); }); torrent(g, p, (u) => 27 * k * Math.min(1, u * 3 + .12) * mix(1, .16, u ** 1.4), 'fire', t, i + 3); if (Math.random() < .8) { const [x, y] = p[Math.floor(rnd(0, 29))]; S.spark(x, y, rnd(-70, 70), rnd(-150, -20), 'fire', { fall: -40 }); }
+      });
+      BITE.forEach((T, i) => { if (n !== i || s < T) return; n++; const A = i ? -1.95 : -2.72; S.hop(fx, fy, i ? 1.6 : 1.1); S.tray?.thud?.(i ? .9 : .6); kick(S, c.dice, { h: i ? 13 : 8, dx: -Math.cos(A) * 7, dy: -Math.sin(A) * 4, turn: i ? .2 : -.14 }); spray(S, fx, fy, A + Math.PI, 1.1, i ? 42 : 26, 460, 'fire'); crack(S, fx, fy, { n: i ? 7 : 5, len: (i ? 70 : 48) * k, ms: 700, rgb: '255, 150, 60', w: 1.8 }); });
+      if (n) S.light(S.lo, fx, fy, 78 * k, .7 * hot(s), '255, 130, 50'); return undefined;
     });
   },
 };
