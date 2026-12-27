@@ -15,13 +15,13 @@ export const wash = (g, x0, y0, x1, y1, c) => { const l = g.createLinearGradient
 
 // ── СИЛА И НИТЬ ──
 
-/** Дикая сила: световой жеребец. Голова на скаку, вместо тела длинная грива по пройденному пути. pts от хвоста к голове. */
-const steed = creature('riding-horse');
+// Дикая сила: световой жеребец. Голова на скаку, вместо тела длинная грива по пройденному пути. pts от хвоста к голове.
+/** @type {ReturnType<typeof creature> | null} */ let steed = null;
 /** @param {G} g @param {P[]} pts @param {number} r @param {number} t @param {number} [toss] вскинул голову */
 export function colt(g, pts, r, t, toss = 0) {
   if (pts.length < 3) return; const [x, y] = pts[pts.length - 1], [bx, by] = pts[Math.max(0, pts.length - 4)], a = Math.atan2(y - by, x - bx), f = Math.cos(a) < 0 ? -1 : 1;
   for (let m = 0; m < 5; m++) { const s = (m - 2) * .36, W = (/** @type {number} */ q) => r * (.12 + .3 * q) * Math.sin(Math.min(1, q * 1.15) * Math.PI) ** .6, L = /** @type {P[]} */ (pts.map(([X, Y], i) => { const q = i / (pts.length - 1), b = dirOf(pts, i), z = r * (s * (1.5 - q) + .3 * Math.sin(q * 9 - t / 70 + m * 1.9) * (1 - q * .7)); return [X - Math.sin(b) * z, Y + Math.cos(b) * z]; })); for (const [k, c] of /** @type {[number, string][]} */ ([[1.5, 'rgba(112, 58, 10, .5)'], [1, m % 2 ? '#ffe2a0' : '#f3ad43']])) { ribbon(g, L, (q) => W(q) * k); g.fillStyle = c; g.fill(); } }
-  steed(g, x, y, r * 3.3, ['#fffbe6', '#ffdc8c', '#e59a35'], f * toss * -.5 + (f > 0 ? a : a - Math.PI) * .55, f, 1, 'rgba(112, 58, 10, .9)');
+  (steed ||= creature('riding-horse'))(g, x, y, r * 3.3, ['#fffbe6', '#ffdc8c', '#e59a35'], f * toss * -.5 + (f > 0 ? a : a - Math.PI) * .55, f, 1, 'rgba(112, 58, 10, .9)');
 }
 /** Гранёный камень ячейки: вид спереди. @param {G} g @param {number} r @param {number} lit */
 export function gem(g, r, lit) {

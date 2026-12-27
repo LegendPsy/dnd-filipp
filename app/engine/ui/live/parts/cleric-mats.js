@@ -8,9 +8,9 @@ export const MATS = {
   // картотека: корешки карточек стоят рядами в глубину, ряд за рядом медленно переваливается вперёд
   'knowledge-of-the-ages': {
     gl: `vec3 c=vec3(.09,.055,.03);
-      for(int i=0;i<6;i++){float q=fract((float(i)+t*.11)/6.),y=mix(1.02,-.12,q);
-      float top=y+.05*sin(float(i)*4.1),x=u.x/w,tab=.16+.62*h(vec2(float(i),3.)),m=smoothstep(.0,.02,top-u.y),tb=smoothstep(.1,.085,abs(x-tab))*smoothstep(.0,.02,top+.13-u.y);
-      vec3 pap=mix(vec3(.4,.28,.15),vec3(.52,.42,.27),h(vec2(float(i),9.)))*mix(.42,1.,q);c=mix(c,pap*(.86+.2*n(u*9.+float(i)*7.)),max(m,tb));
+      for(int i=0;i<6;i++){float q=(float(i)+fract(t*.11))/6.,id=mod(float(i)-floor(t*.11),23.),y=mix(1.02,-.12,q);
+      float top=y,x=u.x/w,tab=.16+.62*h(vec2(id,3.)),m=smoothstep(.0,.02,top-u.y),tb=smoothstep(.1,.085,abs(x-tab))*smoothstep(.0,.02,top+.13-u.y);
+      vec3 pap=mix(vec3(.4,.28,.15),vec3(.52,.42,.27),h(vec2(id,9.)))*mix(.42,1.,q);c=mix(c,pap*(.86+.2*n(u*9.+id*7.)),max(m,tb));
       c-=smoothstep(.02,.0,abs(u.y-top+.075))*m*vec3(.16,.14,.12)*step(.1,x)*step(x,.9);c+=smoothstep(.018,.0,abs(u.y-top))*vec3(.14,.11,.07)*(1.-tb);}
       return c;`,
     veil: .5, grain: { c: 9, f: 'pane', vx: 70, vy: -120, g: 130 },
@@ -18,8 +18,8 @@ export const MATS = {
   // чужие мысли: строки быстрого почерка бегут в разные стороны, одна ближе, другие глубже
   'read-thoughts': {
     gl: `vec3 c=mix(vec3(.035,.05,.12),vec3(.09,.12,.25),fb(u*1.7+vec2(t*.04,0.)));
-      for(int i=0;i<5;i++){float q=float(i),s=mod(q,2.)<.5?1.:-1.,y=.12+q*.19,x=u.x*(3.2+q*.5)+s*t*(.26+.07*q)+q*11.,wd=smoothstep(.2,.34,n(vec2(x*.55,q*3.)));
-      float l=y+.034*sin(x*7.)*sin(x*2.3+q)+.02*sin(x*17.);c+=smoothstep(.04,.008,abs(u.y-l))*wd*mix(vec3(.2,.28,.52),vec3(.5,.62,.86),fract(q*.37+.2));}
+      for(int i=0;i<5;i++){float q=float(i),s=mod(q,2.)<.5?1.:-1.,y=.12+q*.19,x=u.x*(3.2+q*.5)+s*t*(.1+.026*q)+q*11.,wd=smoothstep(.2,.34,n(vec2(x*.55,q*3.)));
+      float z=n(vec2(x*4.3,q*5.)),l=y+.05*(z-.5)+(.008+.05*z*z)*sin(x*15.+4.*n(vec2(x*2.1,q+9.)));c+=smoothstep(.05,.004,abs(u.y-l))*wd*mix(vec3(.2,.28,.52),vec3(.5,.62,.86),fract(q*.37+.2));}
       return c;`,
     veil: .46, grain: { c: 10, f: 'dash', vx: 210, vy: -30, g: 0 },
   },
@@ -27,8 +27,8 @@ export const MATS = {
   'visions-of-the-past': {
     gl: `vec2 p=u-vec2(w*.5,.5);float e=length(p*vec2(1.5/w,1.25)),f=fb(u*1.5+vec2(0.,-t*.05));
       vec3 c=mix(vec3(.4,.3,.17),vec3(.17,.105,.055),smoothstep(.15,.95,e+.3*f-.12));c*=.88+.12*sin(u.x*1.1+t*.2);
-      for(int i=0;i<2;i++){float q=float(i);vec2 a=u*(5.+q*3.)+vec2(sin(t*.23+q)*.4,-t*(.32+.14*q)),j=floor(a),b=fract(a)-.5;float z=h(j+q*19.);c+=smoothstep(.17,.0,length(b-(z-.5)*.5))*step(.72,z)*vec3(.34,.26,.15);}
-      float sc=h(vec2(floor(u.x*22.),2.));c+=step(.95,sc)*vec3(.06,.05,.03);
+      for(int i=0;i<2;i++){float q=float(i);vec2 a=u*(5.+q*3.)+vec2(sin(t*.23+q)*.4,-t*(.32+.14*q)),j=floor(a),b=fract(a)-.5;float z=h(j+q*19.),z2=h(j*1.7+q*7.+3.);c+=smoothstep(.1+.1*z2,.0,length(b-(vec2(z2,fract(z*37.))-.5)*.66))*step(.8,z)*vec3(.32,.24,.14);}
+      float sc=floor(u.x*31.+4.);c+=step(.965,h(vec2(sc,2.)))*vec3(.035,.028,.018);
       return c;`,
     veil: .44, grain: { c: 11, f: 'puff', vx: 40, vy: -150, g: -60 },
   },

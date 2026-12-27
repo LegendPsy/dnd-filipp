@@ -83,12 +83,14 @@ const dampen = timed((w) => {
     if (t >= END - 20) done('end', () => { press(S, me.el, .6); if (!alone) warm(S, p.el); });
   } };
 });
+/** Клочки листа. @type {import('../kit.js').Ramp} */
+const LEAF = [[.4, '#d8ee9a'], [.8, '#8fb84e'], [1, '#5f8034']];
 /** @type {import('./index.js').Guard} */
 export function leafGuard(S, { body: b, bar }) {
   const k = Math.min(1.3, S.w / 402), N = 5, y = Math.max(b.t + b.h, bar.t + bar.h) + 6 * k, R = clamp((b.h + 16) * .78, 30, 74) * Math.min(1, k), torn = Array.from({ length: N }, (_, i) => (i === 1 || i === 3)); let hit = false;
   return { ms: 400, end: 760, step(g, t, T) {
     const u = t - T, d = u > 0 ? Math.exp(-u / 110) * Math.cos(u / 42) : 0;
-    if (!hit && u >= 0) { hit = true; for (let i = 0; i < 26; i++) S.crumb(b.x + rnd(-.42, .42) * b.w, b.y, rnd(-190, 190), rnd(-260, -20), { ramp: RAMP.leaf, r: rnd(.6, 1.7), life: rnd(.4, .8) }); }
+    if (!hit && u >= 0) { hit = true; for (let i = 0; i < 26; i++) S.crumb(b.x + rnd(-.42, .42) * b.w, b.y, rnd(-190, 190), rnd(-260, -20), { ramp: LEAF, r: rnd(.6, 1.7), life: rnd(.4, .8) }); }
     for (const back of [true, false]) for (let i = 0; i < N; i++) { if ((i % 2 === 1) !== back) continue; const x = b.l + b.w * (i + .5) / N, q = spring(part(t, 30 + Math.abs(i - 2) * 45, 300 + Math.abs(i - 2) * 45)), gone = torn[i] && u > 0 ? part(u, 0, 560) : 0, fold = inn(part(u, 380 + i * 30, 700), 1.6); if (q * (1 - fold) <= .02) continue; at(g, x + gone * (i - 2) * 46 * k, y + gone * gone * 60 * k - gone * 40 * k, (i - 2) * .13 + d * .24 + gone * (i - 2) * 1.7, b.w / N / R * .72, 1, () => { g.globalAlpha = 1 - inn(gone, 2); burdock(g, R, q * (1 - fold), Math.abs(d) * .8, back ? ['#8fc658', '#4f8a33', '#275423', '#c2e48e'] : undefined); g.globalAlpha = 1; }); }
   } };
 }
