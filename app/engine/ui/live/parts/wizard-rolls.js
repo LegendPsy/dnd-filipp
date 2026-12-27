@@ -71,8 +71,8 @@ export const META = {
     S.run((t) => {
       if (!side) { side = from.x < S.w * .5 ? 1 : -1; bx = side > 0 ? S.w - z * 1.15 : z * 1.15; }
       if (at0 < 0 && dice.some((d) => d.hits > 0)) { at0 = t; const d = dice.find((o) => o.hits > 0) || dice[0]; S.hop(d.x, d.y, 1.3); S.tray?.thud?.(.8); for (let i = 34; i--;) { const b = rnd(0, TAU), v = rnd(80, 460); S.spark(d.x, d.y, Math.cos(b) * v, Math.sin(b) * v, i % 3 ? 'gold' : 'mana', { life: rnd(.2, .5) }); } }
-      if (at0 < 0 && t > 4000) return false; const s = at0 < 0 ? -1 : t - at0; if (s > 640) return false;
-      const g = S.hi, m = mid(dice), come = out(part(t, 0, 240), 2), go = inn(part(s, 300, 600), 2), a = Math.atan2(m.y - by, m.x - bx), kick = s < 0 ? 0 : Math.exp(-s / 90), y = by - (1 - come + go) * (by + z) - Math.sin(a) * kick * 12;
+      if (at0 < 0 && t > 4000) return false; const s = at0 < 0 ? -1 : t - at0; if (s > 1300) return false;
+      const g = S.hi, m = mid(dice), come = out(part(t, 0, 240), 2), go = inn(part(s, 900, 1250), 2), a = Math.atan2(m.y - by, m.x - bx), kick = s < 0 ? 0 : Math.exp(-s / 90), y = by - (1 - come + go) * (by + z) - Math.sin(a) * kick * 12;
       // слова героя бегут к книге
       for (const i of say) { const q = part(t, 40 + i * 15, 270 + i * 15); if (q <= 0 || q >= 1) continue; const e = both(q); at(g, mix(from.x, bx, e) + Math.sin(q * Math.PI) * 30 * side, mix(Math.min(from.y, S.h - 20), by, e) + Math.sin(t / 50 + i) * 4, 0, 1, 1, () => letter(g, i + 3, 9, '#ffd98a', '#4a2c10')); }
       at(g, bx - Math.cos(a) * kick * 12, y, side * -.1 * kick, 1, 1, () => mindBook(g, z * (1 + .14 * part(t, 200, 330) * (s < 0 ? 1 : 1 - part(s, 0, 160))), t > 230 ? .5 + .25 * kick : .22 + .1 * Math.sin(t / 80), Math.cos(a) * 1.3));
@@ -86,20 +86,20 @@ export const META = {
 /** Прибавка без кости. @type {Record<string, (S: Fx, d: Seen) => void>} */
 export const GIFTS = {
   'power-surge'(S, d) {
-    const T = [170, 300, 430], BOOM = 500; let n = 0, boom = false; const a0 = [-2.5, -.45, -1.45];
+    const T = [320, 620, 920], BOOM = 1300; let n = 0, boom = false; const a0 = [-2.5, -.45, -1.45];
     S.run((t) => {
-      if (t > 1000) return false; const g = S.hi;
-      T.forEach((e, i) => { const u = part(t, e - 260, e); if (u <= 0 || u >= 1) return; const R = mix(190, d.r * 1.02, inn(u, 1.6)), a = a0[i] + (1 - inn(u, 1.3)) * -2.6, w = mix(34, 20, u), pts = (/** @type {number} */ s) => Array.from({ length: 13 }, (_, j) => { const z = j / 12, b = a + (z - .5) * 1.5, r = R + s * Math.sin(z * Math.PI) * w * .5; return /** @type {P} */ ([d.x + Math.cos(b) * r, d.y + Math.sin(b) * r]); }); g.globalAlpha = Math.min(1, u * 5); poly(g, [...pts(1), ...pts(-.55).reverse()], true); const l = g.createRadialGradient(d.x, d.y, Math.max(1, R - w), d.x, d.y, R + w); l.addColorStop(0, '#ffffff'); l.addColorStop(.5, '#a996ff'); l.addColorStop(1, '#5338c8'); ink(g, l, 2.4, '#1d1552'); g.globalAlpha = 1; if (i % 2 || t % 2 > 1) S.spark(d.x + Math.cos(a - .7) * R, d.y + Math.sin(a - .7) * R, rnd(-60, 60), rnd(-60, 60), 'force', { fall: 0, life: .25 }); });
+      if (t > 1950) return false; const g = S.hi;
+      T.forEach((e, i) => { const u = part(t, e - 320, e); if (u <= 0 || u >= 1) return; const R = mix(190, d.r * 1.02, inn(u, 1.6)), a = a0[i] + (1 - inn(u, 1.3)) * -2.6, w = mix(34, 20, u), pts = (/** @type {number} */ s) => Array.from({ length: 13 }, (_, j) => { const z = j / 12, b = a + (z - .5) * 1.5, r = R + s * Math.sin(z * Math.PI) * w * .5; return /** @type {P} */ ([d.x + Math.cos(b) * r, d.y + Math.sin(b) * r]); }); g.globalAlpha = Math.min(1, u * 5); poly(g, [...pts(1), ...pts(-.55).reverse()], true); const l = g.createRadialGradient(d.x, d.y, Math.max(1, R - w), d.x, d.y, R + w); l.addColorStop(0, '#ffffff'); l.addColorStop(.5, '#a996ff'); l.addColorStop(1, '#5338c8'); ink(g, l, 2.4, '#1d1552'); g.globalAlpha = 1; if (i % 2 || t % 2 > 1) S.spark(d.x + Math.cos(a - .7) * R, d.y + Math.sin(a - .7) * R, rnd(-60, 60), rnd(-60, 60), 'force', { fall: 0, life: .25 }); });
       while (n < 3 && t >= T[n]) { const b = a0[n], C = -Math.cos(b), N = -Math.sin(b); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 4 + n * 3, turn: .35, dx: C * 5, dy: -N * 5 }); S.hop(d.x, d.y, .5 + n * .25); S.tray?.thud?.(.3 + n * .15); for (let i = 14; i--;) { const z = b + rnd(-1.1, 1.1), v = rnd(60, 340); S.spark(d.x + Math.cos(b) * d.r, d.y + Math.sin(b) * d.r, Math.cos(z) * v, Math.sin(z) * v, 'force', { fall: 0, life: rnd(.2, .4) }); } n++; }
-      const lit = t < T[0] ? 0 : t < BOOM ? .2 + .5 * part(t, T[0], BOOM) : .8 * (1 - part(t, BOOM, 900)); if (lit > 0) S.light(S.lo, d.x, d.y, d.r * 3.6, lit, '150, 124, 255');
+      const lit = t < T[0] ? 0 : t < BOOM ? .2 + .5 * part(t, T[0], BOOM) : .8 * (1 - part(t, BOOM, 1900)); if (lit > 0) S.light(S.lo, d.x, d.y, d.r * 3.6, lit, '150, 124, 255');
       if (!boom && t >= BOOM) { boom = true; peal(S, d.x, d.y, { R: 170, k: 1.1, ms: 430, rgb: '190, 176, 255' }); S.hop(d.x, d.y, 1.6); S.tray?.thud?.(.95); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 18, turn: .9, dx: 0 }); for (let i = 56; i--;) { const z = rnd(0, TAU), v = rnd(120, 620); S.spark(d.x + Math.cos(z) * d.r, d.y + Math.sin(z) * d.r, Math.cos(z) * v, Math.sin(z) * v, 'force', { fall: 0, life: rnd(.25, .6) }); } }
       return undefined;
     });
   },
   'arcane-deflection-save'(S, d) {
-    const HIT = 230, OFF = span([430, 640]); let hit = false; const m = d.x > S.w * .5 ? 1 : -1, W = d.r * 2.5;
+    const HIT = 340, OFF = span([1000, 1320]); let hit = false; const m = d.x > S.w * .5 ? 1 : -1, W = d.r * 2.5;
     S.run((t) => {
-      if (t > 760) return false; const g = S.lo, q = inn(part(t, 0, HIT), 1.4), o = inn(part(t, ...OFF), 1.6), j = t < HIT ? 0 : Math.exp(-(t - HIT) / 90) * Math.cos((t - HIT) / 22), x = d.x + m * ((1 - q) * (S.w * .6 + W) + o * (S.w * .6 + W)), y = d.y + d.r * .5 - 9 * j, a = -m * (.16 + .22 * Math.max(0, j)), lit = t < HIT ? 0 : Math.exp(-(t - HIT) / 160);
+      if (t > 1420) return false; const g = S.lo, q = inn(part(t, 0, HIT), 1.4), o = inn(part(t, ...OFF), 1.6), j = t < HIT ? 0 : Math.exp(-(t - HIT) / 90) * Math.cos((t - HIT) / 22), x = d.x + m * ((1 - q) * (S.w * .6 + W) + o * (S.w * .6 + W)), y = d.y + d.r * .5 - 9 * j, a = -m * (.16 + .22 * Math.max(0, j)), lit = t < HIT ? 0 : Math.exp(-(t - HIT) / 160);
       at(g, x, y, a, 1, 1, () => { const p = /** @type {P[]} */ ([[-W * .62, -d.r * .52], [W * .52, -d.r * .62], [W * .64, d.r * .5], [-W * .52, d.r * .62]]); g.save(); g.translate(3, 7); poly(g, p, true); g.fillStyle = 'rgba(20, 22, 70, .75)'; g.fill(); g.restore(); poly(g, p, true); ink(g, wash(g, -W * .5, -d.r, W * .5, d.r, [`rgba(214, 222, 255, ${.7 + .3 * lit})`, 'rgba(104, 124, 236, .75)']), 2.6, '#1b2260'); g.lineCap = 'round'; for (let i = -2; i <= 2; i++) { const X = i * W * .2 * 1; g.beginPath(); g.moveTo(X - m * -7, -d.r * .3); g.lineTo(X + m * -7, 0); g.lineTo(X - m * -7, d.r * .3); g.strokeStyle = `rgba(255, 255, 255, ${.45 + .55 * lit})`; g.lineWidth = 3; g.stroke(); } });
       if (!hit && t >= HIT) { hit = true; if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 34, turn: -m * 1.1, dx: -m * 6 }); S.hop(d.x, d.y, 1.3); S.tray?.thud?.(.7, -m * .4, 0); for (let i = 36; i--;) { const z = -Math.PI / 2 + rnd(-1.4, 1.4), v = rnd(80, 480); S.spark(d.x + rnd(-.6, .6) * d.r, d.y + d.r * .5, Math.cos(z) * v, Math.sin(z) * v, i % 3 ? 'force' : 'steel', { life: rnd(.2, .5) }); } }
       return undefined;
@@ -110,7 +110,7 @@ export const GIFTS = {
 /** @type {Record<string, (S: Fx, o: {e: any, dice: Seen[]}) => (() => void) | void>} */
 const DEEDS = {
   'one-with-the-word'(S, { dice }) {
-    let on = 0, shut = false, burst = false; const HIT = 360, POP = 720, END = 1500, a = .86, C = Math.cos(a), N = Math.sin(a), page = Array.from({ length: 20 }, (_, i) => ({ i, a: -Math.PI / 2 + (i / 19 - .5) * 4.4 + rnd(-.1, .1), v: rnd(120, 300), s: rnd(11, 17), w: rnd(-5, 5), ph: rnd(0, 6) }));
+    let on = 0, shut = false, burst = false; const HIT = 520, POP = 1300, END = 2600, a = .86, C = Math.cos(a), N = Math.sin(a), page = Array.from({ length: 20 }, (_, i) => ({ i, a: -Math.PI / 2 + (i / 19 - .5) * 4.4 + rnd(-.1, .1), v: rnd(120, 300), s: rnd(11, 17), w: rnd(-5, 5), ph: rnd(0, 6) }));
     S.run((t, dt) => {
       if (!on) { if (dice.every(lies)) on = t || 1; else if (t > 4000) return false; } const s = on ? t - on : -1; if (s > END) return false; const m = mid(dice); let R = 0; for (const d of dice) R = Math.max(R, Math.abs(d.y - m.y) + d.r); const z = clamp(S.w * .17, 52, 78), x = m.x, y = Math.max(z * .85 + 6, m.y - R - z * .72), come = out(part(t, 0, 260), 2), far = Math.min(y / N, x / C) + 120, g = S.hi;
       if (s < POP) { const c = s < 0 ? 0 : inn(part(s, HIT - 90, HIT), 2), jar = s > HIT ? Math.sin(s / 13) * (.05 + .1 * part(s, HIT, POP)) : 0, sw = 1 + .16 * part(s, HIT, POP);
@@ -122,7 +122,7 @@ const DEEDS = {
       if (!shut && s >= HIT) { shut = true; S.hop(x, y, 1.5); S.tray?.thud?.(.9); for (const d of dice) if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 8, turn: rnd(-.12, .12), dx: 0 }); for (let i = 22; i--;) S.puff('dust', x + rnd(-1, 1) * z * .7, y + rnd(-.6, .6) * z, rnd(-160, 160), rnd(-90, 60), 5, rnd(12, 22), .4, { a: .6 }); }
       if (!burst && s >= POP) { burst = true; S.hop(x, y, 1.8); S.tray?.thud?.(.8); for (let i = 40; i--;) { const b = rnd(0, TAU), v = rnd(100, 560); S.spark(x, y, Math.cos(b) * v, Math.sin(b) * v, i % 2 ? 'mana' : 'gold', { life: rnd(.3, .7) }); } }
       // страницы: каждая планирует по-своему и теряет буквы
-      if (s >= POP) { const u = (s - POP) / 1000, al = 1 - part(s, END - 330, END); for (const p of page) { const k = (1 - Math.exp(-u * 3.2)) / 3.2, X = x + Math.cos(p.a) * p.v * k * 2.2 + Math.sin(u * 6 + p.ph) * 14 * u, Y = y + Math.sin(p.a) * p.v * k * 1.6 + 62 * u * u; if (Y > m.y - R * .4 && Math.abs(X - m.x) < R * 1.5 + 20) continue; g.globalAlpha = al; at(g, X, Y, p.w * u + Math.sin(u * 5 + p.ph) * .4, Math.cos(u * 4 + p.ph) * .5 + .62, 1, () => leafOf(g, p.s, p.i, part(u, .08, .5))); g.globalAlpha = 1; if (u < .5 && Math.random() < 9 * dt) S.dot('s', X, Y, rnd(-30, 30), rnd(20, 90), { ramp: [[.5, '#ffd98a'], [1, '#b0722c']], r: rnd(1.2, 2.2), life: rnd(.3, .6) }); } }
+      if (s >= POP) { const u = (s - POP) / 1000, al = 1 - part(s, END - 450, END); for (const p of page) { const k = (1 - Math.exp(-u * 3.2)) / 3.2, X = x + Math.cos(p.a) * p.v * k * 2.2 + Math.sin(u * 6 + p.ph) * 14 * u, Y = y + Math.sin(p.a) * p.v * k * 1.6 + 62 * u * u; if (Y > m.y - R * .4 && Math.abs(X - m.x) < R * 1.5 + 20) continue; g.globalAlpha = al; at(g, X, Y, p.w * u + Math.sin(u * 5 + p.ph) * .4, Math.cos(u * 4 + p.ph) * .5 + .62, 1, () => leafOf(g, p.s, p.i, part(u, .08, .5))); g.globalAlpha = 1; if (u < .5 && Math.random() < 9 * dt) S.dot('s', X, Y, rnd(-30, 30), rnd(20, 90), { ramp: [[.5, '#ffd98a'], [1, '#b0722c']], r: rnd(1.2, 2.2), life: rnd(.3, .6) }); } }
       return undefined;
     });
   },
