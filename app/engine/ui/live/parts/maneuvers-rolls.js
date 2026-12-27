@@ -48,11 +48,11 @@ import { at, bramble, cape, boot, clamp, eye, HAY, HAYS, inn, limp, mix, out, pa
 
 const lies = (/** @type {Seen} */ d) => d.die.state === 'rest' || d.die.state === 'done';
 /** @param {Seen[]} l */
-const heap = (l) => { const p = mid(l); let R = 0; for (const d of l) R = Math.max(R, Math.hypot(d.x - p.x, d.y - p.y) + d.r); return { X: p.x, Y: p.y, r: p.r, R }; };
+export const heap = (l) => { const p = mid(l); let R = 0; for (const d of l) R = Math.max(R, Math.hypot(d.x - p.x, d.y - p.y) + d.r); return { X: p.x, Y: p.y, r: p.r, R }; };
 /** Где горсть уляжется и сколько мс осталось. @param {Fx} S @param {Seen[]} l */
-const bed = (S, l) => { const h = heap(l), at0 = l.map((d) => S.tray?.lie?.(d.die)), n = l.length; let ms = 0, X = 0, Y = 0; at0.forEach((b, i) => { ms = Math.max(ms, b ? b.ms : lies(l[i]) || l[i].die.state === 'move' ? 0 : 400); X += (b?.x ?? l[i].x) / n; Y += (b?.y ?? l[i].y) / n; }); return { ...h, ms, X, Y }; };
+export const bed = (S, l) => { const h = heap(l), at0 = l.map((d) => S.tray?.lie?.(d.die)), n = l.length; let ms = 0, X = 0, Y = 0; at0.forEach((b, i) => { ms = Math.max(ms, b ? b.ms : lies(l[i]) || l[i].die.state === 'move' ? 0 : 400); X += (b?.x ?? l[i].x) / n; Y += (b?.y ?? l[i].y) / n; }); return { ...h, ms, X, Y }; };
 /** Кадр сцены вокруг горсти. @param {Cast} c @param {number} END @param {(o: Beat) => boolean | void} draw */
-function rig(c, END, draw) {
+export function rig(c, END, draw) {
   // легла и постояла: дальше кубики разводят по местам под итог, а вещи остаются там, где ударили
   let end = -1, rest = -1, set = /** @type {P | null} */ (null); c.on.push(() => { end = c.S.now; });
   c.S.run((t, dt) => {
@@ -62,18 +62,18 @@ function rig(c, END, draw) {
   });
 }
 /** Толкнуть лежащие кубики. @param {Fx} S @param {Seen[]} l @param {{h?: number, dx?: number, dy?: number, turn?: number, spin?: number, dur?: number, wait?: number}} o */
-const kick = (S, l, o) => { for (const d of l) S.tray?.bump?.(d.die, { h: 8, early: 260, ...o }); };
+export const kick = (S, l, o) => { for (const d of l) S.tray?.bump?.(d.die, { h: 8, early: 260, ...o }); };
 /** Остальные кубики этого броска: оружие и чужие прибавки. @param {Cast} c */
-const others = (c) => c.S.all.filter((d) => !c.dice.includes(d));
+export const others = (c) => c.S.all.filter((d) => !c.dice.includes(d));
 /** Искры веером. @param {Fx} S @param {number} x @param {number} y @param {number} a @param {number} wide @param {number} n @param {number} v @param {string} m @param {any} [o] */
-const spray = (S, x, y, a, wide, n, v, m, o) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.18, 1) * v; S.spark(x, y, Math.cos(b) * k, Math.sin(b) * k, m, { life: rnd(.2, .55), ...o }); } };
+export const spray = (S, x, y, a, wide, n, v, m, o) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.18, 1) * v; S.spark(x, y, Math.cos(b) * k, Math.sin(b) * k, m, { life: rnd(.2, .55), ...o }); } };
 /** Пыль. @param {Fx} S @param {number} x @param {number} y @param {number} a @param {number} wide @param {number} n @param {number} v @param {number} [r] */
-const dust = (S, x, y, a, wide, n, v, r = 22) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.25, 1) * v; S.puff('dust', x, y, Math.cos(b) * k, Math.sin(b) * k * .7, 6, r * rnd(.6, 1.2), rnd(.3, .6), { lo: true, a: .85, drag: 5 }); } };
+export const dust = (S, x, y, a, wide, n, v, r = 22) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.25, 1) * v; S.puff('dust', x, y, Math.cos(b) * k, Math.sin(b) * k * .7, 6, r * rnd(.6, 1.2), rnd(.3, .6), { lo: true, a: .85, drag: 5 }); } };
 /** Щепа. @param {Fx} S @param {number} x @param {number} y @param {number} a @param {number} wide @param {number} n @param {number} v @param {string[]} c @param {number} [r] */
-const chips = (S, x, y, a, wide, n, v, c, r = 5) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.3, 1) * v; S.shard(x, y, Math.cos(b) * k, Math.sin(b) * k, rnd(.4, 1) * r, c, {}); } };
+export const chips = (S, x, y, a, wide, n, v, c, r = 5) => { for (let i = n; i--;) { const b = a + rnd(-wide, wide), k = rnd(.3, 1) * v; S.shard(x, y, Math.cos(b) * k, Math.sin(b) * k, rnd(.4, 1) * r, c, {}); } };
 const WOOD = ['#e6cfa0', '#a5753f', ''], STEEL = ['#eef3fa', '#8f9bb0', ''];
 /** Где просторнее. @param {Fx} S @param {number} x */
-const room = (S, x) => (x > S.w / 2 ? -1 : 1);
+export const room = (S, x) => (x > S.w / 2 ? -1 : 1);
 /** Меч остриём в точке x, y, идёт вдоль a. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} a @param {number} L @param {number} [b] @param {number} [al] */
 const point = (g, x, y, a, L, b = 6, al = 1) => { if (al <= 0) return; g.save(); g.globalAlpha *= al; at(g, x, y, a, 1, 1, () => { g.translate(-L, 0); sword(g, L, b); }); g.restore(); };
 /** Полоса рассечённого воздуха за остриём. @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} a @param {number} L @param {number} al @param {string} [rgb] */

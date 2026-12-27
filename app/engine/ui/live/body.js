@@ -73,14 +73,16 @@ function shield(S, make, h) {
 /** @type {Effect} */
 export const hurt = {
   id: 'body.hurt',
-  when: ({ a, b, cmds }) => { const x = hpOf(a).cur, y = hpOf(b).cur; return same(a, b) && y < x && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x), type: woundType(cmds), by: guardOf(cmds) } : null; },
+  // реакция съела урон целиком («Песнь защиты»): раны нет, а защиту всё равно видно (k = 0)
+  when: ({ a, b, cmds }) => { const x = hpOf(a).cur, y = hpOf(b).cur, by = guardOf(cmds), all = !!by && y === x && hpOf(a).temp === hpOf(b).temp; return same(a, b) && (y < x || all) && y > 0 ? { k: (x - y) / Math.max(1, b.sheet.hp?.max || x), type: woundType(cmds), by } : null; },
   pre: ({ app }) => hpLook(app),
   post: ({ app }, { k, type, by }, was) => {
     const h = hpHold(app, was);
     if (!h) return null;
     h.put(0);
     return { drop: () => h.put(1), go: () => {
-      const S = shield(stage(app, { end: () => h.put(1) }), PART_GUARDS[by], h), g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
+      const S = shield(stage(app, { end: () => h.put(1) }), PART_GUARDS[by], h); if (!k) { h.put(1); S.run(() => false); return; }
+      const g = S.g, b = barAt(S, h), force = .7 + Math.min(1, k * 2.2) * .6;
       const whole = S.at(h.fill).w / Math.max(.01, h.a.fill / 100), end = b.l + b.w - 6;
       const x0 = Math.min(end - 8, b.l + whole * h.z.fill / 100), x1 = Math.max(x0 + 9, Math.min(end, b.l + whole * h.a.fill / 100));
       if (type) {

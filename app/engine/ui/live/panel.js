@@ -61,6 +61,8 @@ export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.
 const goesOn = (s) => !!(s.check || s.grant);
 /** Умение только даёт удар и само ничем не действует («Удар по метке»): снимать нечего, сцена ждёт исхода удара. @param {any} cmd @param {any} rules */
 export const lends = (cmd, rules) => { const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a; return !!(a && a.grant && !a.eff); };
+/** Промах снимает сцену, только если удар был один: у «Шквала ударов» впереди ещё удар, а ци уже потрачена. @param {any} cmd @param {any} rules */
+export const oneBlow = (cmd, rules) => lends(cmd, rules) && !(rules.acts.get(cmd.act).a.grant.n > 1);
 /** Умение сняли рукой: «Не вышло», «Закончить». @param {any[]} cmds @param {string} id */
 export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id === id);
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
@@ -76,7 +78,7 @@ export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && act
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
 /** Умение или заклинание (удар зефира), которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
-const giver = (host, rules, id) => {
+export const giver = (host, rules, id) => {
   for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k;
   for (const [k, a] of rules?.spells || []) if (gives({ a }).includes(id) && tileFor(host, k)) return k;
   return '';
@@ -106,12 +108,15 @@ export const held = (f, id) => {
 /** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
 export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
 
-/** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. @param {any} cmd @param {boolean} [dice] @returns {string} */
-export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && (cmd.meta || []).find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
+/** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. То же, если на самом заклинании отметили умение, которое меняет не урон, а само
+ * накладывание («Воплощение закона»). @param {any} cmd @param {boolean} [dice] @returns {string} */
+export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.meta || []), ...(cmd.opts?.with || [])].find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
   const d = happened(a, b, cmd), meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
-  return d && meta ? { ...d, meta } : d;
+  // что выбрали для умения, отмеченного на заклинании (свойство камня), держит не заклинание, а само умение: берём из команды
+  const way = cmd?.opts?.withWay;
+  return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d;
 }
 /** Что выпало на кубике самого дела («Божественное вмешательство»: ответили или нет): сцене нужен исход, иначе она соврёт. @param {Face} b @param {any} cmd */
 const fell = (b, cmd) => { const e = cmd.t === 'use' && b.hero.log?.findLast((/** @type {any} */ x) => x.of === cmd.act && x.kind === 'die'); return e ? { ...cmd.opts, total: e.total, lv: /** @type {any[]} */ (b.hero.build?.lv || []).map((x) => x.cls) } : cmd.opts; };
@@ -384,6 +389,9 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       const late = dice && !counts(cmd, rules);
       if (late && !(d.kind === 'hold' && wide?.() && !nowRow(app))) return;
       let own = named(host, d, a, b, cmd);
+      // своей плитки в шторке нет, а нажали ту, чьё это дело («Удержать взгляд» на «Гипнотическом взгляде», чужой бросок на «Знамении»)
+      const by = !own && last && host.contains(last) && PART_WAYS[d.id] ? last.dataset.act || last.dataset.spell || '' : '';
+      if (by) own = tileFor(host, d.pool = by);
       // отметили на заклинании, а своя плитка умения прокручена с глаз: играет плитка заклинания, её и нажимали
       if (cmd.added && !(own && inView(host, own)) && tileFor(host, cmd.with)) own = tileFor(host, d.pool = cmd.with);
       if (!own || big(a, b, cmd, host)) return;
@@ -406,7 +414,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         if (!me.h) me.h = holdParts(host, me.was, PARTS);
         clear = busy() ? 0 : clear + 1;
         if (clear < 2) { requestAnimationFrame(tick); return; }
-        if ((strikes(cmd, rules) || (me.blow && lends(cmd, rules))) && !me.hit) { end(); return; }
+        if ((strikes(cmd, rules) || (me.blow && oneBlow(cmd, rules))) && !me.hit) { end(); return; }
         const tile = tileFor(host, standIn(host, rules, d.id, d.pool || d.id));
         if (tile && pressed && cut(host, tile)) tile.scrollIntoView({ block: 'nearest' });
         if (!tile || !inView(host, tile)) { end(); return; }
