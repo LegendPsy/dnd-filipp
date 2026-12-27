@@ -78,6 +78,17 @@ for (const [say, o] of /** @type {[string, any][]} */ ([['телефоне', PHO
   }
 });
 
+test('умения паладина: наложение рук играет из своего окна, себе, другому и от яда', async () => {
+  for (const [say, keys] of /** @type {[string, string[]][]} */ ([['себе', ['^Вылечить себя']], ['другому', ['^Другого', '^Вылечить на']], ['яд другого', ['^Снять яд', '^Другого', '^Снять (яд|болезнь|у|за)(?!, болезнь$)']]])) {
+    const { ctx, page, errors } = await open(paladinHero(), PHONE);
+    await page.locator('.sheet-pane .ft-card[data-act="lay-on-hands"]:visible').first().click();
+    for (const k of keys) await tap(page, k);
+    await plays(page, `наложение рук, ${say}`);
+    assert.deepEqual(errors, [], say);
+    await ctx.close();
+  }
+});
+
 test('умения паладина: вдохновляющая кара сначала бросает, позолота льётся после окна', async () => {
   const { ctx, page, errors } = await open(paladinHero('oath-of-glory'), PHONE);
   await play(page, [{ t: 'use', act: 'inspiring-smite' }]);
