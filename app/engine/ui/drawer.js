@@ -151,8 +151,8 @@ export function createDrawer(host) {
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
   // повернули телефон или сузили окно: карточка встаёт у своей плитки на новом месте (ЛМ-1). Лист под ней раскладывается
   // заново не сразу, поэтому место проверяется ещё раз, когда он улёгся. Клавиатура меняет только высоту: карточку, в которой
-  // пишут, она не переставляет
-  let wideWas = innerWidth;
+  // пишут, она не переставляет. «Оформление» шлёт resize и само (dress.js: сменились буквы) — экран прежний, карточка стоит
+  let wideWas = innerWidth, highWas = innerHeight;
   const again = () => {
     if (!open) return;
     moveAnchor(layer, card);
@@ -161,7 +161,9 @@ export function createDrawer(host) {
   };
   addEventListener('resize', () => {
     const same = wideWas === innerWidth;
+    if (same && highWas === innerHeight) return;
     wideWas = innerWidth;
+    highWas = innerHeight;
     if (!open || !layer.isConnected) return;
     if (same && layer.contains(document.activeElement) && document.activeElement?.matches('input, textarea')) { layout(); return; }
     again();
