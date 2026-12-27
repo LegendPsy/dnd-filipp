@@ -3,15 +3,14 @@
 // СЦЕНАРИИ
 //  водоворот — там, где упал кубик, закручивается воронка: витки пены сходятся к нему и утягивают его под воду, потом вода опадает.
 //  тень Мойла — вокруг кубика встают языки тьмы с лиловой кромкой и смыкаются над ним, как пальцы.
-//  огненный щит кусается — под кубиком лежит щит с горящим ободом; удар, обод вспыхивает по кругу и отвечает пламенем навстречу тому,
-//    кто бил. У холодного щита это ледяные шипы.
-//  воображаемый убийца — тень кубика вытягивается в когтистую руку, и она сжимается вокруг него.
+//  огненный щит отвечает, воображаемый убийца — redo2-rolls.js.
 //  оглушающая кара — от удара кубик звенит: его контуры разъезжаются в стороны, дрожат и сходятся.
 //  Чёрные щупальца играют прежний рисунок (grip): Алексей его одобрил.
-import { clamp, inn, mix, out, part, rnd } from '../kit.js';
+import { inn, mix, out, part, rnd } from '../kit.js';
 import { carry } from '../../roll-fx/forms.js';
-import { at, flame, hash, ink, pop } from './druid-draw.js';
-import { bulwark, CHILL, GLOOM, murkFlame, run, talons, WARM } from './spells4b-draw.js';
+import { at, hash, pop } from './druid-draw.js';
+import { murkFlame, run } from './spells4b-draw.js';
+import { shield, rip } from './redo2-rolls.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 const TAU = Math.PI * 2;
@@ -39,28 +38,9 @@ export const FORMS = {
         return undefined; }); });
   },
 
-  'spells4b-shield'(c) {
-    const { S, m, from } = c, cold = m === 'cold', C = cold ? CHILL : WARM, END = 1150, rgb = cold ? '120, 196, 255' : '255, 150, 60'; carry(c, { trail: .5, hit: .5 });
-    first(c, (f) => { const R = 62, X = f.x, Y = f.y, a = Math.atan2(from.y - Y, from.x - X); let bit = false;
-      S.run((t) => { if (t >= END) return false; const g = S.lo, q = pop(part(t, 0, 200)), z = 1 - inn(part(t, 860, END), 1.5); if (z <= 0) return undefined; S.light(g, X, Y, R * 2.2, .5 * q * z, rgb);
-        g.save(); g.globalAlpha = z; at(g, X, Y + R * .1, 0, q, q * .82, () => { at(g, 0, R * 1.02, 0, 1, 1, () => { g.globalAlpha = z * .85; bulwark(g, R * 2); }); }); g.restore();
-        // обод разгорается от места удара в обе стороны, потом бросается на того, кто ударил
-        const lash = Math.sin(part(t, 300, 760) * Math.PI); for (let i = 0; i < 16; i++) { const b = i / 16 * TAU, d = Math.abs(Math.atan2(Math.sin(b - a), Math.cos(b - a))) / Math.PI, up = pop(part(t, 60 + d * 180, 220 + d * 180)) * z, h = R * (.42 + .22 * hash(i) + 1.25 * lash * Math.max(0, 1 - d * 2.6)) * up; if (h < 2) continue; const back = Math.sin(b) < 0, G = back ? S.lo : S.hi; at(G, X + Math.cos(b) * R * .84, Y + Math.sin(b) * R * .78, mix(clamp(Math.cos(b), -1, 1) * .7, Math.atan2(Math.cos(a), -Math.sin(a)), lash * Math.max(0, 1 - d * 2.6)), 1, 1, () => { flame(G, R * .15, h, t + i * 70, C, Math.sin(t / 80 + i) * .3); if (cold && i % 2) { G.beginPath(); G.moveTo(-R * .07, 0); G.lineTo(0, -h * 1.05); G.lineTo(R * .07, 0); G.closePath(); ink(G, 'rgba(240, 251, 255, .92)', 1, '#4f8fc4'); } }); }
-        if (!bit && t > 420) { bit = true; for (let i = 24; i--;) { const b = a + rnd(-.5, .5); if (cold && i % 2) S.shard(X + Math.cos(b) * R, Y + Math.sin(b) * R, Math.cos(b) * rnd(120, 420), Math.sin(b) * rnd(120, 420), rnd(3, 6), ['#ffffff', '#b4e6ff', '#5c9ed4']); else S.spark(X + Math.cos(b) * R, Y + Math.sin(b) * R, Math.cos(b) * rnd(120, 480), Math.sin(b) * rnd(120, 480), cold ? 'ice' : 'fire', { life: rnd(.3, .6) }); } }
-        return undefined; }); });
-  },
+  'spells4b-shield': shield,
 
-  'spells4b-dread'(c) {
-    const { S } = c, END = 1200; carry(c, { trail: .4, hit: .3 });
-    first(c, (f) => { let grip = false; const own = { x: f.d.x, y: f.d.y }; S.run((t) => { if (t >= END) return false; if (t < 700) { own.x = f.d.x; own.y = f.d.y; } // сжал и отпустил: дальше рука уходит вниз сама, а кубик едет к остальным
-      const { x, y } = own, r = f.d.r, up = out(part(t, 0, 300), 1.8), hold = inn(part(t, 330, 470), 2) * (1 - out(part(t, 690, 860), 2)), z = 1 - inn(part(t, 860, END), 1.5), g = S.lo; if (z <= 0) return undefined;
-      // рука растёт из-под кубика: ладонь под ним, когти смыкаются сверху
-      S.light(g, x, y, r * 3.4, .34 * z * up, '255, 90, 190'); const s = r * 1.5, Y = y + r * 1.5 + (1 - up * z) * r * 4;
-      g.save(); g.globalAlpha = Math.min(1, z * 1.4); at(g, x, Y, .06 * Math.sin(t / 70), 1, 1, () => { talons(g, s * up || .01, hold, 1, [GLOOM[1], GLOOM[0], GLOOM[2], '#e6d2ff'], 1 + t / 90); }); g.restore();
-      if (hold > .02) { g.save(); S.hi.save(); S.hi.globalAlpha = Math.min(1, z * 1.4); for (let i = 0; i < 4; i++) { const b = -Math.PI / 2 + (i - 1.5) * .62, bx = x + Math.cos(b) * r * 1.5, by = y + Math.sin(b) * r * 1.42, L = r * .95 * hold; at(S.hi, bx, by, b + Math.PI, 1, 1, () => { S.hi.beginPath(); S.hi.moveTo(-r * .2, -r * .2); S.hi.quadraticCurveTo(L * .7, -r * .22, L, r * .06); S.hi.quadraticCurveTo(L * .5, r * .16, -r * .2, r * .2); S.hi.closePath(); ink(S.hi, '#e6d2ff', 1.5, '#120c1e'); }); } S.hi.restore(); g.restore(); }
-      if (!grip && t > 460) { grip = true; S.hop(x, y, 1); for (let i = 24; i--;) { const a = rnd(0, TAU); S.spark(x + Math.cos(a) * r, y + Math.sin(a) * r, Math.cos(a) * rnd(60, 300), Math.sin(a) * rnd(60, 300), 'psy', { life: rnd(.3, .6) }); } }
-      return undefined; }); });
-  },
+  'spells4b-dread': rip,
 
   'spells4b-hum'(c) {
     const { S } = c, END = 1250, INK = ['255, 90, 190', '150, 110, 255', '255, 190, 236', '110, 150, 255']; carry(c, { trail: .5, hit: .6 });

@@ -26,8 +26,7 @@
 //    подтаскивает, он кланяется и уходит внутрь.
 //  бездонное погружение — под плиткой раскручивается водоворот, её и соседей (их пятеро) утягивает по спирали; вода сомкнулась, и
 //    каждого выбрасывает струёй на его место, мокрого.
-//  малое желание — из плитки дымом встаёт джинн, руки на груди, кивает; на ладони по очереди огонь, лёд, молния: любое заклинание;
-//    сжал ладонь, и желание сбылось золотой вспышкой; дым ушёл обратно.
+//  малое желание — redo3.js.
 //  облик ужаса — костлявые пальцы берутся за края плитки изнутри, из-за неё встаёт череп и раскрывает пасть; соседей отбрасывает.
 //    Испуг: тот же череп бросается на одну соседнюю, она сжимается.
 //  проекция духа (держим) — тело-плитка обмякло и посерело, из него выходит светлый двойник на серебряной нити, плывёт сквозь соседей.
@@ -38,8 +37,9 @@ import { shot } from '../shot.js';
 import { ghosts, tug, gather } from '../holds/world.js';
 import { coat, foe, round } from '../holds/first.js';
 import { card, other } from '../ways.js';
-import { jag, limb, volt } from '../../roll-fx/draw.js';
+import { jag, limb } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
+import { limitedWish } from './redo3.js';
 import { sword, tongue } from './cantrips-draw.js';
 import { antlers, bloom, bone, chain, eye, gem, hexblade, line, moth, partial, skull, specter, starHand, vein } from './warlock-draw.js';
 
@@ -343,35 +343,6 @@ export const fathomlessPlunge = timed((w) => {
   } };
 });
 
-// ── ГЕНИЙ ──
-
-/** Что просят: огонь, лёд, молния. @param {World} w @param {number} x @param {number} y @param {number} i @param {number} z @param {number} t */
-function wish(w, x, y, i, z, t) {
-  const { hi: g, F, k } = w; if (z <= .02) return; g.save(); g.translate(x, y); g.scale(z * 1.3, z * 1.3);
-  if (i === 0) { F.light(g, 0, -8 * k, 32 * k, .5, '255, 160, 70'); tongue(g, 0, 4 * k, 9 * k, 28 * k, Math.sin(t / 40) * 4, ['#d9531e', '#ff9a3c', '#fff0b0']); }
-  if (i === 1) { F.light(g, 0, -8 * k, 32 * k, .45, '170, 214, 255'); g.translate(0, -9 * k); g.rotate(t / 260); for (let j = 0; j < 6; j++) { g.save(); g.rotate(j / 6 * TAU); g.lineCap = 'round'; for (const [lw, c] of /** @type {[number, string][]} */ ([[4.4, '#24427a'], [2.2, '#e6f6ff']])) { g.strokeStyle = c; g.lineWidth = lw * k * .8; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -14 * k); g.moveTo(-4 * k, -12 * k); g.lineTo(0, -8 * k); g.lineTo(4 * k, -12 * k); g.stroke(); } g.restore(); } }
-  if (i === 2) { F.light(g, 0, -8 * k, 34 * k, .55, '150, 200, 255'); for (let j = 0; j < 4; j++) { const a = j / 4 * TAU + t / 120, r = 16 * k; volt(g, jag(0, -9 * k, Math.cos(a) * r, -9 * k + Math.sin(a) * r, 9 * k, 3), 1.4 * k, 1); } }
-  g.restore();
-}
-/** @type {Way} */
-export const limitedWish = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, RISE = 720, SHOW = 860, EACH = 460, SNAP = SHOW + EACH * 3 + 120, END = SNAP + 720, H = clamp(me.t - v.t + me.h * .3, 78 * k, 124 * k); let snap = false;
-  // дым стоит столбом и сверху раздаётся клубами; у каждого клуба своё место и свой ход
-  const puffs = Array.from({ length: 15 }, (_, i) => ({ a: i / 15 * TAU + rnd(-.2, .2), d: rnd(.35, 1), r: rnd(15, 25) * k, s: rnd(0, TAU) }));
-  return { ms: END - 40, begin() { ride(w, me.el, 0, END - 60, (t) => ({ transform: `scale(${(1 + .025 * Math.sin(t / 130) * part(t, 0, 200) * (1 - part(t, SNAP, END - 60))).toFixed(3)}, ${(1 - .06 * hump(t, 0, 320)).toFixed(3)})` }), 40); }, step(t) {
-    const up = out(part(t, 30, RISE), 1.6) * (1 - inn(part(t, SNAP + 160, END - 60), 1.7)); if (up <= .01) return;
-    const bx = me.x + Math.sin(t / 340) * 6 * k * up, by = me.y - H * up, head = both(part(t, RISE * .55, RISE + 120)) * (1 - both(part(t, SNAP + 120, SNAP + 420))), Z = 40 * k * head;
-    const at = (/** @type {number} */ q) => mix(me.x, bx, q) + Math.sin(q * 5 - t / 170) * 9 * k * Math.sin(q * Math.PI), wide = (/** @type {number} */ q) => mix(Math.min(me.w * .26, 40 * k), 9 * k, q ** .5) + 9 * k * inn(q, 5) * head;
-    g.beginPath(); for (let i = 0; i <= 18; i++) { const q = i / 18; g.lineTo(at(q) - wide(q) * up, mix(me.y, by, q)); } for (let i = 18; i >= 0; i--) { const q = i / 18; g.lineTo(at(q) + wide(q) * up, mix(me.y, by, q)); } g.closePath(); const l = g.createLinearGradient(0, me.y, 0, by); l.addColorStop(0, 'rgba(143, 224, 222, 0)'); l.addColorStop(.35, 'rgba(110, 206, 212, .75)'); l.addColorStop(1, 'rgba(60, 146, 168, .9)'); g.fillStyle = l; g.fill();
-    for (let i = times(1.1 * up); i--;) { const q = rnd(0, .9); F.puff('fey', at(q) + rnd(-1, 1) * wide(q), mix(me.y, by, q), rnd(-24, 24), rnd(-46, -8), 5 * k, rnd(10, 17) * k, rnd(.35, .6), { a: .45 }); }
-    // клуб дыма: сзади темнее, спереди светлее, в середине просвет для того, что загадано
-    if (head > .02) { F.light(lo, bx, by, Z * 2.6, .3 * head, '143, 224, 222'); for (const [dy, c] of /** @type {[number, string][]} */ ([[5, 'rgba(38, 104, 126, .8)'], [0, 'rgba(76, 168, 184, .72)'], [-4, 'rgba(164, 228, 226, .34)']])) for (const p of puffs) { const a = p.a + t / 2600, R = Z * p.d, r = p.r * head * (1 + .08 * Math.sin(t / 260 + p.s)), x = bx + Math.cos(a) * R * 1.12, y = by - 6 * k + Math.sin(a) * R * .74 + dy * k, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, c); q.addColorStop(.55, c.replace(/[\d.]+\)$/, (z) => `${parseFloat(z) * .6})`)); q.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } }
-    const u = (t - SHOW) / EACH, i = Math.floor(u); if (u >= 0 && i < 3) wish(w, bx, by, i, Math.sin(clamp(u - i) * Math.PI) ** .45 * 1.15, t * .6);
-    if (!snap && t >= SNAP) { snap = true; for (let j = 0; j < 44; j++) { const a = rnd(0, TAU), z = rnd(80, 420); F.spark(bx, by, Math.cos(a) * z, Math.sin(a) * z, 'gold', { life: rnd(.4, .9), fall: 200, r: rnd(.7, 1.8) }); } for (const p of w.list) S.move(p.el, [{ filter: 'none' }, { filter: 'brightness(1.4) sepia(.3)', offset: .25 }, { filter: 'none' }], { duration: 480, delay: Math.hypot(p.x - bx, p.y - by) / v.w * 340, easing: 'ease-out' }); shove(S, { x: bx, y: by }, { push: 7, far: 170, list: rest(w) }); }
-    const b = part(t, SNAP, SNAP + 300); if (b > 0 && b < 1) F.light(g, bx, by, 92 * k * out(b), .8 * (1 - b), '255, 222, 140');
-  } };
-});
-
 // ── НЕЖИТЬ ──
 
 /** @type {Way} */
@@ -434,5 +405,5 @@ export const WAYS = {
   'fey-presence': [feyPresence, 1460], 'misty-escape': [mistyEscape, 1440], 'beguiling-defenses': [beguilingDefenses, 1400],
   'entropic-ward': [entropicWard, 1440], 'entropic-ward-strike': [entropicStrike, 1360], 'create-thrall': [createThrall, 3080],
   'hexblades-curse': [hexbladesCurse, 1400], 'hex-warrior': [hexWarrior, 1360], 'accursed-specter': [accursedSpecter, 1480],
-  'fathomless-plunge': [fathomlessPlunge, 1560], 'limited-wish': [limitedWish, 3160], 'form-of-dread': [formOfDread, 1440], 'form-of-dread-fear': [dreadFear, 1060],
+  'fathomless-plunge': [fathomlessPlunge, 1560], 'limited-wish': [limitedWish, 3200], 'form-of-dread': [formOfDread, 1440], 'form-of-dread-fear': [dreadFear, 1060],
 };

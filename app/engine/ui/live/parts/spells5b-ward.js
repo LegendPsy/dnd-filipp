@@ -10,8 +10,9 @@ import { ember } from './spells3b-draw.js';
 import { moth } from './warlock-draw.js';
 import { shaft } from './ranger-draw.js';
 import { boot, helm, tunnel, wash } from './spells5b-draw.js';
-import { cards, css, dust, dye, go, hump, near, on, once, pic, rest } from './spells3b-kit.js';
-import { close, flood, gloom, reach, seat, suck, span } from './spells5b-kit.js';
+import { cards, dust, dye, go, hump, near, on, once, pic, rest } from './spells3b-kit.js';
+import { flood, gloom, reach, seat, suck, span } from './spells5b-kit.js';
+import { ceilingFalls } from './redo2.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -169,7 +170,7 @@ const toMud = timed((w) => {
   /** @param {Tile} p @param {number} t @returns {Pose} */
   const pose = (p, t) => { if (!card(p)) return {}; const T = wet(p), s = p.x + p.y * 3, dir = hash(s) < .5 ? -1 : 1, q = both(part(t, T, T + 620)) * (1 - both(part(t, OUT + 60, END - 60))), up = hump(t, OUT + 40, OUT + 260); return { y: 9 * q - 4 * up, x: dir * 4 * q, r: dir * (2.6 + 2.6 * hash(s + 1)) * q + 1.2 * Math.sin(t / 200 + s) * q, sx: 1 - .03 * q, sy: 1 - .03 * q }; };
   const plop = once();
-  return { ms: END - 60, begin() { for (const p of list) go(w, p, wet(p), END - 50, (t) => pose(p, t), 70); }, step(t) {
+  return { ms: END - 60, end: END + 60, begin() { for (const p of list) go(w, p, wet(p), END - 50, (t) => pose(p, t), 70); }, step(t) {
     if (t >= END) return; const front = out(span(t, SPREAD), 1.4), back = both(part(t, OUT, END - 90)), a = 1 - part(t, END - 220, END - 70); if (front <= 0 || a <= 0) return;
     flood(w, (p) => pose(p, t), (c) => mire(c, w, land, t, front * (1 - .82 * back), 0, a));
     plop(t > 80, () => { for (let i = 22; i--;) { const [x, y, nx, ny] = round(me, Math.random(), 0); F.dot('d', x, y, nx * me.w * rnd(2, 5), ny * me.h * rnd(2, 5) - 120, { c: [MUD[0], MUD[2]], r: rnd(2, 4.6) * k, life: rnd(.4, .7), fall: 700 }); } });
@@ -179,24 +180,11 @@ const toMud = timed((w) => {
   } };
 });
 /** @type {Way} */
-const ceilingFalls = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, END = 2260, aim = [me, ...cards(w).sort((a, b) => hash(a.x + a.y) - hash(b.x + b.y)).slice(0, Math.round(6 * w.f))], clods = aim.map((p, i) => ({ p, T: 620 + (i ? 60 + hash(i + 3) * 460 : 0), s: (20 + 15 * hash(i)) * k, dx: (hash(i + 5) - .5) * p.w * .4, i, hit: once() }));
-  return { ms: END - 60, begin() { for (const c of clods) { go(w, c.p, c.T, c.T + 420, (t) => ({ y: 13 * hump(t, c.T, c.T + 170) - 5 * hump(t, c.T + 170, c.T + 400), r: (hash(c.i) - .5) * 9 * hump(t, c.T, c.T + 330), sy: 1 - .1 * hump(t, c.T, c.T + 130) }), 24); } }, step(t) {
-    if (t >= END) return;
-    // каменный потолок над листом: трещины, потом он размякает, провисает и рвётся
-    const q = both(part(t, 0, 240)), sag = both(part(t, 330, 640)), up = both(part(t, 860, 1220)), H = 40 * k; if (up < 1) { lo.save(); const y0 = v.t - 6 - (H + 60 * k) * (1 - q) - (H + 60 * k) * up; const edge = (/** @type {CanvasRenderingContext2D} */ c, /** @type {number} */ d) => { c.beginPath(); c.moveTo(v.l - 4, y0 - 8); const n = Math.round(9 * w.f); c.lineTo(v.l - 4, y0 + H * .8 + d); for (let i = 0; i < n; i++) { const x1 = v.l + v.w * (i + 1) / n, xm = v.l + v.w * (i + .5) / n, z = H * (.7 + .45 * hash(i)) + d + sag * (14 + 34 * hash(i + 4)) * k * (1 - .6 * part(t, 640, 800)); c.quadraticCurveTo(xm, y0 + z * mix(1, 1.6, sag), x1, y0 + H * .72 + d); } c.lineTo(v.l + v.w + 4, y0 - 8); c.closePath(); }; edge(lo, 9); lo.fillStyle = 'rgba(6, 4, 8, .4)'; lo.fill(); edge(g, 0); ink(g, wash(g, 0, y0, 0, y0 + H * 1.6, sag > .5 ? [MUD[2], MUD[1], MUD[0]] : ['#4a4650', '#7a7684', '#a5a2ac']), 1.8, sag > .5 ? MUD[3] : '#26232c'); if (sag < 1) { g.save(); g.globalAlpha = 1 - sag; g.strokeStyle = '#2a2730'; g.lineWidth = 1.8; for (let i = 0; i < 12 * w.f; i++) { const x = v.l + v.w * (i + hash(i)) / (12 * w.f), z = part(t, 120 + i * 14, 300 + i * 14); g.beginPath(); g.moveTo(x, y0); g.lineTo(x + 9 * (hash(i + 2) - .5) * k, y0 + H * .4 * z); g.lineTo(x + 16 * (hash(i + 8) - .5) * k, y0 + H * .8 * z); g.stroke(); } g.restore(); } lo.restore(); }
-    for (const c of clods) { const u = inn(part(t, c.T - 260, c.T), 1.9), X = c.p.x + c.dx, Y = c.p.y - c.p.h * .1; if (u > 0 && u < 1) { const y = mix(v.t - 20 * k, Y, u), s = c.s; g.beginPath(); g.moveTo(X, y - s * (1.4 + u)); g.bezierCurveTo(X + s * .5, y - s * .7, X + s * .9, y - s * .3, X + s * .75, y + s * .2); g.quadraticCurveTo(X, y + s * .95, X - s * .75, y + s * .2); g.bezierCurveTo(X - s * .9, y - s * .3, X - s * .4, y - s * .7, X, y - s * (1.4 + u)); g.closePath(); ink(g, wash(g, X - s, y, X + s, y, [MUD[0], MUD[1], MUD[2]]), 1.6, MUD[3]); }
-      c.hit(t >= c.T, () => { shove(S, c.p, { push: 6, far: 80, list: rest(w, c.p) }); for (let i = 18; i--;) { const b = rnd(-Math.PI, 0); F.dot('d', X, Y, Math.cos(b) * rnd(60, 280), Math.sin(b) * rnd(60, 260), { c: [MUD[0], MUD[2]], r: rnd(1.8, 4.6) * k, life: rnd(.35, .7), fall: 820 }); } });
-      // лепёшка расползлась по плитке, с нижнего края тянутся капли и всё стекает вниз
-      const age = t - c.T; if (age > 0) { const r = c.s * 1.25 * out(part(age, 0, 130), 2), slip = inn(part(age, 380, 1150), 1.5), fade = 1 - part(t, END - 380, END - 60); if (fade <= 0) continue; g.save(); g.globalAlpha = fade; const y = Y + slip * (c.p.h * .5 + 34 * k); splat(g, X, y, r * (1 - .3 * slip), c.i); ink(g, wash(g, 0, y - r, 0, y + r, [MUD[0], MUD[1], MUD[2]]), 1.5, MUD[3]); for (let j = -1; j < 2; j++) { const L = (12 + 26 * hash(c.i * 3 + j + 2)) * k * part(age, 120, 620), x = X + j * r * .5; line(g, [[x, y + r * .3], [x, y + r * .4 + L]], [[7.4 * k, MUD[3]], [5 * k, MUD[1]]]); g.beginPath(); g.arc(x, y + r * .4 + L, 3.8 * k, 0, TAU); ink(g, MUD[0], 1.2, MUD[3]); } g.beginPath(); g.ellipse(X - r * .3, y - r * .28, r * .28, r * .1, -.3, 0, TAU); g.fillStyle = 'rgba(240, 214, 170, .6)'; g.fill(); g.restore(); } }
-  } };
-});
-/** @type {Way} */
 const toRock = timed((w) => {
   const { S, F, lo, me, k } = w, land = soil(w), END = 2240, R = reach(w, me) + 40, HARD = [560, 1080], CRACK = 1520, list = w.list.filter(card), froze = (/** @type {Tile} */ p) => HARD[0] + (HARD[1] - HARD[0]) * Math.hypot(p.x - me.x, p.y - me.y) / R / 1.1, crack = once();
   /** Плитки покачиваются в грязи, и каждую хватает там, где её застал камень. @param {Tile} p @param {number} t @returns {Pose} */
   const pose = (p, t) => { if (!card(p)) return {}; const T = froze(p), q = both(part(t, 40, 380)) * (1 - out(part(t, CRACK, CRACK + 260), 2)), s = p.x + p.y * 3, z = Math.min(t, T); const try1 = t > T + 90 && t < CRACK ? Math.sin(t / 15) * hump(t, T + 100, T + 420) : 0; return { x: Math.sin(z / 150 + s) * 5 * q + try1 * 1.8, y: 6 * q + Math.cos(z / 190 + s) * 3 * q, r: Math.sin(z / 210 + s) * 4.6 * q + try1 * .8 }; };
-  return { ms: END - 60, begin() { for (const p of list) { go(w, p, 40, CRACK + 300, (t) => pose(p, t), 110); const T = froze(p); S.move(p.el, [{ filter: 'none' }, { filter: 'grayscale(.75) brightness(.86)', offset: .2 }, { filter: 'grayscale(.75) brightness(.86)', offset: .85 }, { filter: 'none' }], { delay: T, duration: CRACK + 120 - T }); } }, step(t) {
+  return { ms: END - 60, end: END + 60, begin() { for (const p of list) { go(w, p, 40, CRACK + 300, (t) => pose(p, t), 110); const T = froze(p); S.move(p.el, [{ filter: 'none' }, { filter: 'grayscale(.75) brightness(.86)', offset: .2 }, { filter: 'grayscale(.75) brightness(.86)', offset: .85 }, { filter: 'none' }], { delay: T, duration: CRACK + 120 - T }); } }, step(t) {
     if (t >= END) return; const front = out(part(t, 0, 340), 1.3), set = span(t, HARD) * 1.06, fall = part(t, CRACK, CRACK + 340); if (fall < 1) flood(w, (p) => pose(p, t), (c) => mire(c, w, land, Math.min(t, HARD[1]), front, set, 1 - inn(fall, 1.4)));
     if (set > 0 && set < 1) for (let i = times(2 * w.f); i--;) { const a = rnd(0, TAU), r = R * set * 1.1, x = me.x + Math.cos(a) * r, y = me.y + Math.sin(a) * r; F.puff('dust', x, y, Math.cos(a) * 30, Math.sin(a) * 30, 3 * k, rnd(8, 14) * k, rnd(.2, .4), { a: .6, lo: true }); }
     // камень схватился: по нему идут трещины и он лопается вместе с криком плиток
