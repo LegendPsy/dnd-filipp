@@ -65,7 +65,7 @@ export function goFor(code, cmd, st = {}) {
         return t === 'form.leave' ? 'again' : 'form.take';
     if (t.startsWith('rest.') || t === 'time.pass' || t === 'res.set' || t === 'hd.set' || t === 'insp.set' || t === 'house.set' || t === 'mode.set' || t === 'pick.set' || t === 'prep.set')
         return 'char';
-    if (t.startsWith('level.'))
+    if (t.startsWith('level.') || t.startsWith('gm.'))
         return 'grow';
     if (t.startsWith('note.') || t.startsWith('who.'))
         return 'talk';

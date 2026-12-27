@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/shot.js
-import { snapBody, paintBox, place as layerAt } from '../../body/gl/snap.js';
+import { snapBody, paintBox, awayFace, place as layerAt } from '../../body/gl/snap.js';
 import { picOf, urlOf } from '../../body/gl/pics.js';
 const NS = 'http://www.w3.org/2000/svg';
 const COLOR = /rgba?\([^)]*\)/;
@@ -64,7 +64,7 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
         if (n.closest('svg') !== (n.tagName === 'svg' ? n : null) || !n.getClientRects().length)
             continue;
         const cs = getComputedStyle(n);
-        if (cs.visibility === 'hidden' || cs.opacity === '0')
+        if (cs.visibility === 'hidden' || cs.opacity === '0' || awayFace(n))
             continue;
         const b = n.getBoundingClientRect();
         let one = null;
@@ -72,6 +72,10 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             const a = getComputedStyle(n, '::after'), pic = a.content !== 'none' && /^url/.test(a.backgroundImage) && picOf(urlOf(a.backgroundImage));
             if (pic)
                 late.push(() => { const g = pen(); g.globalAlpha = fade(n, pane); g.drawImage(pic, b.left, b.top, b.width, b.height); g.globalAlpha = 1; });
+        }
+        if (n.tagName === 'svg' && /^url/.test(cs.backgroundImage)) {
+            const g = pen();
+            paintBox(g, cs, b, fade(n, pane));
         }
         if (n.tagName === 'svg') {
             one = (n.cloneNode(true));

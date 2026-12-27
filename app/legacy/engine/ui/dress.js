@@ -13,9 +13,10 @@ import { signed } from './words.js';
 import { ABILITIES, ABILITY_NAMES, CLASS_IDS } from '../format/dict.js';
 import { heroTop } from './tabs/top.js';
 import { warmPics } from '../body/gl/pics.js';
-import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, wearLook, wholeLook, wholeOf } from './skin.js';
-const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : CLASS_IDS[v]);
+import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, WHOLE_SKINS, wearLook, wholeLook, wholeOf } from './skin.js';
+const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : v === 'carnival' ? 'Карнавал' : CLASS_IDS[v]);
 const ALL = ['cut', ...CLASS_SKINS];
+const BY_PART = ALL.filter((v) => !WHOLE_SKINS.includes(v));
 const SIGNS = {
     cut: 'Без знака', barbarian: 'Топор', bard: 'Лира', cleric: 'Символ веры', druid: 'Дубовый лист', fighter: 'Мечи', monk: 'Кулак', paladin: 'Щит и солнце',
     ranger: 'Лук', rogue: 'Кинжал', sorcerer: 'Круг чародея', warlock: 'Око', wizard: 'Посох', artificer: 'Шестерни',
@@ -117,6 +118,15 @@ export function dressSheet(ctx, after = () => { }) {
             cats.append(...tabs);
             fitLabels(cats, '.dr-cat-n', '--cat-fit', (n) => (n.parentElement).clientWidth);
             let look = lookNow();
+            const set = () => { const v = wholeOf(look); return WHOLE_SKINS.includes(v) ? nameOfSkin(v) : ''; };
+            const base = () => (set() ? wholeLook() : look);
+            const say = el('p', 'set-say');
+            const tell = () => {
+                const s = set();
+                say.textContent = !s ? part.s
+                    : part.id === 'all' ? `«${s}» надевается только целым комплектом.`
+                        : `Сейчас «${s}», он бывает только целиком. Нажмёте вариант, и будет «Огранка» с этой деталью.`;
+            };
             const isOn = (v) => {
                 if (part.id === 'all')
                     return wholeOf(look) === v;
@@ -124,7 +134,8 @@ export function dressSheet(ctx, after = () => { }) {
                 return part.same ? part.same(v, now) : now === v;
             };
             const pick = async (v) => {
-                look = part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v };
+                look = part.id === 'all' ? wholeLook(v) : { ...base(), [part.id]: v };
+                tell();
                 for (const b of (list.querySelectorAll('.dr-opt')))
                     setPicked(b, isOn(b.dataset.v || ''));
                 const mine = look;
@@ -158,9 +169,9 @@ export function dressSheet(ctx, after = () => { }) {
                 const grid = el('div', 'dr-grid'), opts = ([]);
                 grid.dataset.stay = '';
                 grid.style.setProperty('--n', String(part.cols));
-                grid.append(...(part.vals || ALL).map((v) => {
+                grid.append(...(part.vals || (part.id === 'all' ? ALL : BY_PART)).map((v) => {
                     const b = btn('dr-opt', () => { pick(v); }), pic = partPic(ctx, part.id);
-                    pic.className += ' ' + coverClass(part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v });
+                    pic.className += ' ' + coverClass(part.id === 'all' ? wholeLook(v) : { ...base(), [part.id]: v });
                     if (part.id === 'sign' && v === 'cut')
                         pic.classList.add('is-none');
                     b.append(pic, el('span', 'dr-opt-n', (part.name || nameOfSkin)(v)));
@@ -170,7 +181,8 @@ export function dressSheet(ctx, after = () => { }) {
                         opts.push([b, v]);
                     return b;
                 }));
-                list.replaceChildren(partHead(part.t, { s: true }), el('p', 'set-say', part.s), grid);
+                tell();
+                list.replaceChildren(partHead(part.t, { s: true }), say, grid);
                 list.scrollTop = 0;
                 edgeFade(list);
                 fitLabels(grid, '.dr-opt-n', '--opt-fit', (n) => (n.parentElement).clientWidth - 4);

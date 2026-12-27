@@ -21,11 +21,13 @@ import { signed } from './words.js';
 import { ABILITIES, ABILITY_NAMES, CLASS_IDS } from '../format/dict.js';
 import { heroTop } from './tabs/top.js';
 import { warmPics } from '../body/gl/pics.js';
-import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, wearLook, wholeLook, wholeOf } from './skin.js';
+import { CLASS_SKINS, coverClass, loadSkins, lookNow, saveLook, WHOLE_SKINS, wearLook, wholeLook, wholeOf } from './skin.js';
 
 /** Имя скина словами. @param {string} v */
-const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : CLASS_IDS[v]);
+const nameOfSkin = (v) => (v === 'cut' ? 'Огранка' : v === 'carnival' ? 'Карнавал' : CLASS_IDS[v]);
 const ALL = ['cut', ...CLASS_SKINS];
+/** Из чего собирают по частям: виды, что надеваются только целиком, стоят лишь в «Готовых». */
+const BY_PART = ALL.filter((v) => !WHOLE_SKINS.includes(v));
 
 /** Знак внизу «Персонажа»: свой у каждого класса. @type {Record<string, string>} */
 const SIGNS = {
@@ -156,6 +158,18 @@ export function dressSheet(ctx, after = () => {}) {
 
       // что выбрано: отметка встаёт под пальцем сразу, а вид наденется, как только придут картинки
       let look = lookNow();
+      /** Надет вид, который бывает только целиком: его имя. */
+      const set = () => { const v = wholeOf(look); return WHOLE_SKINS.includes(v) ? nameOfSkin(v) : ''; };
+      /** К чему добавится выбранная деталь: целый комплект на части не делится, под деталью будет «Огранка». */
+      const base = () => (set() ? wholeLook() : look);
+      const say = el('p', 'set-say');
+      /** Строка под названием раздела. */
+      const tell = () => {
+        const s = set();
+        say.textContent = !s ? part.s
+          : part.id === 'all' ? `«${s}» надевается только целым комплектом.`
+            : `Сейчас «${s}», он бывает только целиком. Нажмёте вариант, и будет «Огранка» с этой деталью.`;
+      };
       /** Выбран ли этот вариант. @param {string} v */
       const isOn = (v) => {
         if (part.id === 'all') return wholeOf(look) === v;
@@ -163,7 +177,8 @@ export function dressSheet(ctx, after = () => {}) {
         return part.same ? part.same(v, now) : now === v;
       };
       const pick = async (/** @type {string} */ v) => {
-        look = part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v };
+        look = part.id === 'all' ? wholeLook(v) : { ...base(), [part.id]: v };
+        tell();
         for (const b of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.dr-opt'))) setPicked(b, isOn(b.dataset.v || ''));
         const mine = look;
         if (!(await wearLook(mine, true))) {
@@ -193,10 +208,10 @@ export function dressSheet(ctx, after = () => {}) {
         const grid = el('div', 'dr-grid'), opts = /** @type {[HTMLElement, string][]} */ ([]);
         grid.dataset.stay = '';
         grid.style.setProperty('--n', String(part.cols));
-        grid.append(...(part.vals || ALL).map((v) => {
+        grid.append(...(part.vals || (part.id === 'all' ? ALL : BY_PART)).map((v) => {
           const b = btn('dr-opt', () => { pick(v); }), pic = partPic(ctx, part.id);
           // вариант нарисован как на листе: всё нынешнее, и только эта часть своя
-          pic.className += ' ' + coverClass(part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v });
+          pic.className += ' ' + coverClass(part.id === 'all' ? wholeLook(v) : { ...base(), [part.id]: v });
           if (part.id === 'sign' && v === 'cut') pic.classList.add('is-none');
           b.append(pic, el('span', 'dr-opt-n', (part.name || nameOfSkin)(v)));
           b.dataset.v = v;
@@ -204,7 +219,8 @@ export function dressSheet(ctx, after = () => {}) {
           if (v !== 'cut') opts.push([b, v]);
           return b;
         }));
-        list.replaceChildren(partHead(part.t, { s: true }), el('p', 'set-say', part.s), grid);
+        tell();
+        list.replaceChildren(partHead(part.t, { s: true }), say, grid);
         list.scrollTop = 0;
         edgeFade(list);
         fitLabels(grid, '.dr-opt-n', '--opt-fit', (n) => /** @type {HTMLElement} */ (n.parentElement).clientWidth - 4);

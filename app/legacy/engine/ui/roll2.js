@@ -1118,8 +1118,10 @@ export function mountRoll2(app, opts = {}) {
             cv = fresh;
             warmed = false;
         }
-        if (t3 || broken)
+        if (t3 || broken) {
+            dressDice();
             return t3;
+        }
         if (lastScene && !lastScene.cv.isConnected)
             lastScene.t3.dispose();
         const still = calm();
@@ -1140,9 +1142,27 @@ export function mountRoll2(app, opts = {}) {
             return null;
         }
         lastScene = { t3, cv };
+        dieLook = '';
+        dressDice();
         (globalThis).APP_TRAY = t3;
         return t3;
     };
+    let dieLook = '';
+    function dressDice() {
+        const cs = getComputedStyle(layer), v = (n) => cs.getPropertyValue(n).trim();
+        const now = ['--die-mat', '--die-lit', '--die-ink', '--die-rim', '--die-font'].map(v), key = now.join('|');
+        if (!t3 || key === dieLook)
+            return;
+        dieLook = key;
+        if (!+now[0]) {
+            t3.dress();
+            return;
+        }
+        const rgb = (s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number), font = now[4];
+        const put = () => { if (dieLook === key)
+            t3 === null || t3 === void 0 ? void 0 : t3.dress({ lit: rgb(now[1]), ink: rgb(now[2]), rim: rgb(now[3]), mat: +now[0], font }); };
+        document.fonts.load(font, '0123456789').then(put, put);
+    }
     let because = '', shown = '';
     const fx = mountRollFx({ layer, cube: () => cv, tray: () => t3, rules: opts.rules, hop, calm, name: (e) => { var _a; return ((_a = opts.name) === null || _a === void 0 ? void 0 : _a.call(opts, e)) || ''; }, active: opts.active });
     let warmed = false;

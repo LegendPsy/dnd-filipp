@@ -1,5 +1,6 @@
 // «НАСТРОЙКИ» (шестерёнка на портрете). Алексей 2026-12-26: «всё ещё продолжают добавляться всякие штучки… очень громоздко
-// и грязно… какими-то разделами». Поэтому окно — двери, как в «Обучении»: «Ваш герой» (имя, портрет, сохранение), «Оформление» (dress.js), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
+// и грязно… какими-то разделами». Поэтому окно — двери, как в «Обучении»: «Ваш герой» (имя, портрет, сохранение),
+// «Мастер разрешил» (gm.js), «Оформление» (dress.js), «Кубики», «Вид листа». На двери сразу написано, что сейчас выбрано: открывать её, чтобы проверить, не нужно.
 //
 // НОВЫЙ ВЫБОР сюда — строка в ROLLS или LOOKS: заголовок, половинки с маленьким рисунком и одна строка о том, что будет.
 // Сначала спросить себя, нужен ли он здесь: выбор про одно умение живёт на карточке этого умения (как к20 дикой магии).
@@ -18,6 +19,7 @@ import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
+import { gmDoor } from './gm.js';
 
 /** @typedef {import('../store/cloud.js').Limit} Limit @typedef {import('../store/cloud.js').Own} Own */
 
@@ -143,7 +145,7 @@ export function settingsSheet(ctx) {
         sendNow(save, st);
       }
       const hero = doorBtn({ id: 'hero', ic: facePic(who.portrait, who.name || ''), n: 'Ваш герой', s }, () => heroPage(ctx));
-      box.append(doorGrid([hero], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
+      box.append(doorGrid([hero], ' is-own'), doorGrid([gmDoor(ctx)], ' is-own'), doorGrid([dressDoor(ctx)], ' is-own'), doorGrid([
         wayDoor(ctx, 'rolls', 'rolls', 'Кубики', ROLLS),
         wayDoor(ctx, 'look', 'about', 'Вид листа', () => LOOKS(ctx)),
       ], ' is-now'), softBtn('Выйти в начальное меню', () => ctx.home(), 'set-home'));

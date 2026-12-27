@@ -21,6 +21,7 @@ import { nameTag } from '../desc.js';
 import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
 import { textArea, textField, findBox } from '../fields.js';
+import { gmFoot } from '../gm.js';
 const WAY_ASK = {
     traits: ['По чему вас узнают за пять минут разговора: привычка, словечко, манера?', 'Что вы делаете, когда страшно или неловко?'],
     ideals: ['Во что вы верите так, что не отступите?', 'Ради чего рискнёте собой, а ради чего ни за что?'],
@@ -106,7 +107,12 @@ function langStrip(ctx) {
     const langs = (ctx.sheet.langs || []).map((id) => LANGS[id] || id);
     const { b, tags } = tagPlate(ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
         title: 'Языки', sub: langs.join(', '),
-        body: (x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
+        body: (x) => {
+            say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».');
+            const gm = gmFoot(ctx, 'lang');
+            if (gm)
+                x.append(gm);
+        },
     }), { cls: 'rl-langs' });
     for (const n of langs)
         tags.append(nameTag(n, 'p2-tag'));

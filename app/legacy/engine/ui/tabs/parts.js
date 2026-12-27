@@ -319,19 +319,21 @@ export function modeRow(ctx, redo, o = {}) {
         }
     return wrap;
 }
+export function picBox(face, cls = '') {
+    const pic = el('div', 'ch-pic' + cls);
+    pic.append(face, el('i', 'ch-frame'));
+    return pic;
+}
 export function heroPic(ctx) {
     var _a, _b;
-    const pic = el('div', 'ch-pic');
     const face = (_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.portrait;
     if (face) {
         const img = (el('img', 'ch-face'));
         img.src = face;
         img.alt = '';
-        pic.append(img);
+        return picBox(img);
     }
-    else
-        pic.append(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
-    return pic;
+    return picBox(el('span', 'ch-mono', (((_b = ctx.hero.who) === null || _b === void 0 ? void 0 : _b.name) || '?').trim().charAt(0).toUpperCase()));
 }
 export function soft(text) {
     const V = 'аеёиоуыэюя';

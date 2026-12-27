@@ -3,6 +3,7 @@
 import * as D from './dict.js';
 import { evaluate } from './formula.js';
 import { Report, isObj, isInt, shape, checkModList } from './check.js';
+import { gmBad, gmKey, gmTook } from './gm.js';
 export function classSlots(kind, k) {
     if (kind === 'full')
         return D.FULL_SLOTS[k - 1] || [];
@@ -236,6 +237,7 @@ function copyWalk(w) {
         gswap: new Map([...w.gswap].map(([k, v]) => [k, new Map(v)])),
         lvl: w.lvl,
         dups: { ...w.dups },
+        lost: [...w.lost],
     };
 }
 function walkRaw(hero, rules, r) {
@@ -263,6 +265,9 @@ function walkRaw(hero, rules, r) {
     const plan = [];
     const skillSrc = [];
     const toolSrc = [];
+    const said = new Map();
+    const gave = (key) => { var _a, _b; return ((_b = (_a = said.get(key)) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0) > 0; };
+    const took = (key, src) => gmTook(said.get(key), src);
     const gswap = new Map();
     let charLvl = 0;
     const swapGrant = (p, sw, cls, k) => {
@@ -359,28 +364,32 @@ function walkRaw(hero, rules, r) {
     };
     const laterBook = () => (Array.isArray(b.lv) ? b.lv : []).flatMap((e) => Object.entries(isObj(e === null || e === void 0 ? void 0 : e.picks) ? e.picks : {}).flatMap(([id, v]) => { var _a; return (((_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.how) === 'book' ? [].concat((v)) : []); }));
     const already = (have, f) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+        if (gave(have))
+            return true;
         const [kind, what] = have.split('.');
         const others = owned.filter((o) => o.f !== f);
-        const mod = (k) => others.some((o) => (o.f.mods || []).some((m) => m.k === k && !m.if));
-        const chose = (from) => [...picked].some(([id, l]) => { var _a, _b; return l.includes(what) && (((_b = (_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.from) === null || _b === void 0 ? void 0 : _b[from]) || (from === 'skills' && id.endsWith('-skills'))); });
+        const mod = (k) => others.some((o) => (o.f.mods || []).some((m) => m.k === k && !m.if) && !took(have, `${o.kind}:${o.f.id}`));
+        const chose = (from) => [...picked].some(([id, l]) => { var _a, _b; return l.includes(what) && (((_b = (_a = rules.choices.get(id)) === null || _a === void 0 ? void 0 : _a.c.from) === null || _b === void 0 ? void 0 : _b[from]) || (from === 'skills' && id.endsWith('-skills'))) && !took(have, `pick:${id}`); });
+        const dup = (key) => { var _a; return !!(isObj(b.picks) && [].concat((_a = b.picks[key]) !== null && _a !== void 0 ? _a : []).includes((what))) && !took(have, `pick:${key}`); };
+        const bgSrc = `bg:${b.bg}`;
         if (kind === 'skill')
-            return skillSrc.includes(what) || mod(`skill.prof.${what}`) || !!(isObj(b.picks) && [].concat((_a = b.picks['dup-skill']) !== null && _a !== void 0 ? _a : []).includes((what)));
+            return skillSrc.some(([x, src]) => x === what && !took(have, src)) || mod(`skill.prof.${what}`) || dup('dup-skill');
         if (kind === 'tool')
-            return mod(`prof.tool.${what}`) || !!(isObj(b.picks) && [].concat((_b = b.picks['dup-tool']) !== null && _b !== void 0 ? _b : []).includes((what))) || chose('tools') || !!((_d = (_c = rules.backgrounds.get(b.bg)) === null || _c === void 0 ? void 0 : _c.tools) === null || _d === void 0 ? void 0 : _d.includes(what)) || classTools().includes(what);
+            return mod(`prof.tool.${what}`) || dup('dup-tool') || chose('tools') || (!!((_b = (_a = rules.backgrounds.get(b.bg)) === null || _a === void 0 ? void 0 : _a.tools) === null || _b === void 0 ? void 0 : _b.includes(what)) && !took(have, bgSrc)) || classTools().some(([x, src]) => x === what && !took(have, src));
         if (kind === 'lang')
-            return mod(`lang.${what}`) || chose('langs') || raceLangs(race, sub).includes(what) || !!((_g = (_f = (_e = rules.backgrounds.get(b.bg)) === null || _e === void 0 ? void 0 : _e.langs) === null || _f === void 0 ? void 0 : _f.includes) === null || _g === void 0 ? void 0 : _g.call(_f, what));
+            return mod(`lang.${what}`) || chose('langs') || (raceLangs(race, sub).includes(what) && !took(have, `race:${b.race}`)) || (!!((_e = (_d = (_c = rules.backgrounds.get(b.bg)) === null || _c === void 0 ? void 0 : _c.langs) === null || _d === void 0 ? void 0 : _d.includes) === null || _e === void 0 ? void 0 : _e.call(_d, what)) && !took(have, bgSrc));
         if (kind === 'save') {
-            const first = rules.classes.get((_j = (_h = b.lv) === null || _h === void 0 ? void 0 : _h[0]) === null || _j === void 0 ? void 0 : _j.cls);
-            return !!((_k = first === null || first === void 0 ? void 0 : first.saves) === null || _k === void 0 ? void 0 : _k.includes(what)) || mod(`save.prof.${what}`)
-                || others.some((o) => (o.f.mods || []).some((m) => { var _a, _b; const x = (_a = /^save\.prof\.\$(.+)$/.exec(m.k)) === null || _a === void 0 ? void 0 : _a[1]; return x && !!((_b = picked.get(x)) === null || _b === void 0 ? void 0 : _b.includes(what)); }));
+            const one = (_g = (_f = b.lv) === null || _f === void 0 ? void 0 : _f[0]) === null || _g === void 0 ? void 0 : _g.cls;
+            return (!!((_j = (_h = rules.classes.get(one)) === null || _h === void 0 ? void 0 : _h.saves) === null || _j === void 0 ? void 0 : _j.includes(what)) && !took(have, `cls:${one}`)) || mod(`save.prof.${what}`)
+                || others.some((o) => (o.f.mods || []).some((m) => { var _a, _b; const x = (_a = /^save\.prof\.\$(.+)$/.exec(m.k)) === null || _a === void 0 ? void 0 : _a[1]; return x && !!((_b = picked.get(x)) === null || _b === void 0 ? void 0 : _b.includes(what)); }) && !took(have, `${o.kind}:${o.f.id}`));
         }
         return [...picked.values()].some((l) => l.includes(what)) || others.some((o) => (o.f.spells || []).some((g) => g.id === what && g.how !== 'list' && g.how !== 'book'));
     };
     const classTools = () => Object.keys(levels).flatMap((id) => {
         var _a, _b, _c, _d, _e;
         const c = rules.classes.get(id);
-        return (id === ((_b = (_a = b.lv) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.cls) ? (_c = c === null || c === void 0 ? void 0 : c.prof) === null || _c === void 0 ? void 0 : _c.tools : (_e = (_d = c === null || c === void 0 ? void 0 : c.multi) === null || _d === void 0 ? void 0 : _d.prof) === null || _e === void 0 ? void 0 : _e.tools) || [];
+        return ((id === ((_b = (_a = b.lv) === null || _a === void 0 ? void 0 : _a[0]) === null || _b === void 0 ? void 0 : _b.cls) ? (_c = c === null || c === void 0 ? void 0 : c.prof) === null || _c === void 0 ? void 0 : _c.tools : (_e = (_d = c === null || c === void 0 ? void 0 : c.multi) === null || _d === void 0 ? void 0 : _d.prof) === null || _e === void 0 ? void 0 : _e.tools) || []).map((x) => ([x, `cls:${id}`]));
     });
     const dueCount = (c, k, k0, appears, cls, f = null) => {
         var _a, _b, _c, _d, _e, _f;
@@ -461,15 +470,17 @@ function walkRaw(hero, rules, r) {
     }) || owned.some((o) => { var _a; return (_a = o.f.spells) === null || _a === void 0 ? void 0 : _a.length; });
     const hasProf = (p) => {
         var _a, _b, _c, _d, _e, _f;
+        if (gave(p))
+            return true;
         const [kind, what] = p.split('.');
         const first = (_c = (_b = (_a = hero.build) === null || _a === void 0 ? void 0 : _a.lv) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.cls;
         for (const id of Object.keys(levels)) {
             const c = rules.classes.get(id);
             const list = id === first ? (_d = c === null || c === void 0 ? void 0 : c.prof) === null || _d === void 0 ? void 0 : _d[kind === 'armor' ? 'armor' : kind === 'weapon' ? 'weapons' : 'tools'] : (_f = (_e = c === null || c === void 0 ? void 0 : c.multi) === null || _e === void 0 ? void 0 : _e.prof) === null || _f === void 0 ? void 0 : _f[kind === 'armor' ? 'armor' : kind === 'weapon' ? 'weapons' : 'tools'];
-            if (list === null || list === void 0 ? void 0 : list.includes(what))
+            if ((list === null || list === void 0 ? void 0 : list.includes(what)) && !took(p, `cls:${id}`))
                 return true;
         }
-        return owned.some((o) => { var _a; return (_a = o.f.mods) === null || _a === void 0 ? void 0 : _a.some((m) => m.k === `prof.${kind}.${what}`); });
+        return owned.some((o) => { var _a; return ((_a = o.f.mods) === null || _a === void 0 ? void 0 : _a.some((m) => m.k === `prof.${kind}.${what}`)) && !took(p, `${o.kind}:${o.f.id}`); });
     };
     const answer = (path, d, a) => {
         const f = d.from;
@@ -500,10 +511,12 @@ function walkRaw(hero, rules, r) {
                 recs.push(rec);
         }
         picked.set(d.id, [...had, ...list]);
-        if (f.skills)
-            skillSrc.push(...list);
-        if (f.tools)
-            toolSrc.push(...list);
+        for (const x of list) {
+            if (f.skills)
+                skillSrc.push([x, `pick:${d.id}`]);
+            if (f.tools)
+                toolSrc.push([x, `pick:${d.id}`]);
+        }
         return recs;
     };
     const validPick = (path, d, x) => {
@@ -686,7 +699,7 @@ function walkRaw(hero, rules, r) {
             }
             if (scores[k] + v > cap && !soft)
                 r.add(path, `${D.ABILITY_NAMES[k]} стала бы ${scores[k] + v}, а выше ${cap} нельзя`);
-            scores[k] = Math.min(cap, scores[k] + v);
+            scores[k] = Math.max(v > 0 ? scores[k] : -Infinity, Math.min(cap, scores[k] + v));
         }
     };
     const resolve = (path, queue, picks, at) => {
@@ -738,8 +751,10 @@ function walkRaw(hero, rules, r) {
         r.add('build.bg', `предыстории «${b.bg}» нет`);
     else {
         useRec('build.bg', bg);
-        skillSrc.push(...bg.skills);
-        toolSrc.push(...(bg.tools || []));
+        for (const x of bg.skills)
+            skillSrc.push([x, `bg:${b.bg}`]);
+        for (const x of bg.tools || [])
+            toolSrc.push([x, `bg:${b.bg}`]);
     }
     const raceAsi = { ...((race === null || race === void 0 ? void 0 : race.asi) || {}), ...((sub === null || sub === void 0 ? void 0 : sub.asi) || {}) };
     for (const [k, v] of Object.entries((sub === null || sub === void 0 ? void 0 : sub.asi) || {}))
@@ -795,9 +810,29 @@ function walkRaw(hero, rules, r) {
         for (const m of o.f.mods || []) {
             const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
             if (sk && !m.if)
-                skillSrc.push(sk[1]);
+                skillSrc.push([sk[1], `${o.kind}:${o.f.id}`]);
         }
     plan.push(q0);
+    const gmStep = (now) => {
+        var _a, _b;
+        for (const [j, g] of (Array.isArray(b.gm) ? b.gm : []).entries()) {
+            if (!now(g === null || g === void 0 ? void 0 : g.at))
+                continue;
+            const bad = gmBad(g, rules);
+            if (bad) {
+                r.add(`build.gm[${j}]`, bad);
+                continue;
+            }
+            if (preLater)
+                preLater = preLater.filter(([, f]) => !meets(f.pre));
+            const key = gmKey(g);
+            if (g.k === 'ab')
+                scores[g.id] = Math.max(1, Math.min(30, scores[g.id] + g.v - ((_b = (_a = said.get(key)) === null || _a === void 0 ? void 0 : _a.v) !== null && _b !== void 0 ? _b : 0)));
+            said.set(key, g);
+        }
+    };
+    if (b.gm !== undefined && !Array.isArray(b.gm))
+        r.add('build.gm', 'ждал список решений мастера');
     const lv = Array.isArray(b.lv) ? b.lv : [];
     if (!lv.length)
         r.add('build.lv', 'нет ни одного уровня');
@@ -965,8 +1000,10 @@ function walkRaw(hero, rules, r) {
         for (const key of Object.keys(picks))
             if (!used.has(key))
                 r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
+        gmStep((at) => at === charLvl);
     });
     flushPre();
+    gmStep((at) => !(at >= 1 && at <= lv.length));
     for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
         const p = `build.gain[${j}]`;
         if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks', 'ab']))
@@ -1016,13 +1053,13 @@ function walkRaw(hero, rules, r) {
             if (!(g.id in D.SKILLS))
                 r.add(p, `навыка «${g.id}» нет`);
             else
-                skillSrc.push(g.id);
+                skillSrc.push([g.id, 'gain']);
         }
         else if (g.kind === 'tool') {
             if (((_f = rules.items.get(g.id)) === null || _f === void 0 ? void 0 : _f.cat) !== 'tool')
                 r.add(p, `инструмента «${g.id}» нет`);
             else
-                toolSrc.push(g.id);
+                toolSrc.push([g.id, 'gain']);
         }
         else
             r.add(p, `вид подарка «${g.kind}»: feat, ab, spell, lang, skill, tool`);
@@ -1034,14 +1071,14 @@ function walkRaw(hero, rules, r) {
                 continue;
             const tl = /^prof\.tool\.([a-z-]+)$/.exec(m.k);
             if (tl)
-                toolSrc.push(tl[1]);
+                toolSrc.push([tl[1], `${o.kind}:${o.f.id}`]);
             const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
             if (sk && o.kind !== 'race' && o.kind !== 'bg')
-                skillSrc.push(sk[1]);
+                skillSrc.push([sk[1], `${o.kind}:${o.f.id}`]);
         }
     }
     const swaps = (key, src, what, n, known) => {
-        const uniq = new Set(src);
+        const uniq = new Set(src.map(([x]) => x));
         const dups = src.length - uniq.size;
         if (picks0[key] === undefined)
             return dups;
@@ -1065,7 +1102,8 @@ function walkRaw(hero, rules, r) {
     for (const key of Object.keys(picks0))
         if (!used0.has(key))
             r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
-    return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups };
+    const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
+    return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost };
 }
 export function featuresAt(rules, src, k) {
     const first = new Map();
@@ -1134,7 +1172,7 @@ export function checkHero(hero, rules) {
                 r.add('hero.house.rules', `домашнего правила «${k}» нет в dict.HOUSE_RULES`);
     }
     const b = hero.build;
-    if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain']))
+    if (!shape(r, 'build', b, ['gen', 'base', 'race', 'bg', 'picks', 'lv'], ['sub', 'gain', 'gm']))
         return r.errs;
     abilities(r, b);
     const w = walkHero(hero, rules, r);
