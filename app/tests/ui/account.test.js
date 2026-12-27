@@ -28,7 +28,7 @@ async function device(net, options = PHONES[1].options, o = {}) {
   const page = await ctx.newPage(), errors = watchErrors(page);
   const home = async () => { await page.goto(server.appUrl); await waitReady(page); };
   const acc = (/** @type {string} */ st) => page.locator(`.acc[data-st="${st}"]`).waitFor({ timeout: 10_000 });
-  const shelf = async () => { if (await page.locator('.home-ready').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.home-ready').click(); };
+  const shelf = async () => { if (await page.locator('.hm-all').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.hm-all').click(); };
   const mine = () => page.locator('.home-row:not(.is-test) .home-hero b').allTextContents();
   const login = async () => { await page.locator('.acc-go').click(); await acc('in'); };
   return { ctx, page, home, acc, shelf, mine, login, errors: () => errors.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e)) };
@@ -211,7 +211,7 @@ test('вход обязателен: без него нет ни героев, �
   const b = await device(net, { ...phone, storageState: kept }, { must: true });
   await b.home();
   await b.acc('none');
-  assert.equal(await b.page.locator('.home-go, .home-ready, .home-shelf').count(), 0);
+  assert.equal(await b.page.locator('.hm-make, .hm-all, .home-shelf').count(), 0);
   await b.page.locator('.acc-t', { hasText: 'На этом устройстве 1 герой. После входа он перейдёт в ваш аккаунт' }).waitFor();
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-must.png') });
   // шёл к герою: сначала вход, потом сразу его лист
@@ -235,7 +235,7 @@ test('нет интернета: приложение само предлага�
   await a.home();
   await a.acc('offline');
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-offline.png') });
-  assert.equal(await a.page.locator('.home-go').count(), 0);
+  assert.equal(await a.page.locator('.hm-make').count(), 0);
   await a.page.locator('.acc-pass').click();
   await a.acc('pass');
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-pass.png') });
@@ -252,7 +252,7 @@ test('нет интернета: приложение само предлага�
   assert.equal(await a.page.locator('.who-name').textContent(), 'Без сети');
   await a.home();
   await a.acc('none');
-  assert.equal(await a.page.locator('.home-go').count(), 0, 'снова просит войти');
+  assert.equal(await a.page.locator('.hm-make').count(), 0, 'снова просит войти');
   await a.login();
   await a.shelf();
   assert.deepEqual(await a.mine(), ['Без сети']);
@@ -283,10 +283,10 @@ test('Google молчит при живом интернете или вход �
   await icon.acc('wait');
   await icon.page.locator('.acc-stop').click();
   await icon.page.locator('.acc-pass').click();
-  await icon.page.locator('.home-go').waitFor();
+  await icon.page.locator('.hm-make').waitFor();
   await icon.acc('pass');
   await icon.page.waitForTimeout(500);
-  assert.equal(await icon.page.locator('.home-go').count(), 1, 'не выгоняем сразу же');
+  assert.equal(await icon.page.locator('.hm-make').count(), 1, 'не выгоняем сразу же');
   assert.equal(await icon.page.locator('.acc-go').count(), 1, 'войти можно в любой момент');
   assert.deepEqual([...a.errors(), ...icon.errors()], []);
   await a.ctx.close();

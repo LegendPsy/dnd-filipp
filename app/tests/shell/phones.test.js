@@ -24,13 +24,13 @@ after(async () => {
 const layout = (page) =>
   page.evaluate(() => {
     const el = document.scrollingElement || document.documentElement;
-    const emblem = document.querySelector('.emblem')?.getBoundingClientRect();
+    const title = document.querySelector('.hm-title')?.getBoundingClientRect();
     return {
       scrollH: el.scrollHeight,
       scrollW: el.scrollWidth,
       h: innerHeight,
       w: innerWidth,
-      emblemInside: !!emblem && emblem.top >= 0 && emblem.left >= 0 && emblem.bottom <= innerHeight && emblem.right <= innerWidth,
+      titleInside: !!title && title.top >= 0 && title.left >= 0 && title.bottom <= innerHeight && title.right <= innerWidth,
       version: document.querySelector('.version')?.textContent ?? '',
     };
   });
@@ -48,7 +48,7 @@ for (const phone of PHONES) {
       const l = await layout(page);
       assert.ok(l.scrollH <= l.h, `открытие ${i}: есть прокрутка по высоте (${l.scrollH} > ${l.h})`);
       assert.ok(l.scrollW <= l.w, `открытие ${i}: есть прокрутка вбок (${l.scrollW} > ${l.w})`);
-      assert.ok(l.emblemInside, `открытие ${i}: эмблема вылезла за экран`);
+      assert.ok(l.hm-titleInside, `открытие ${i}: название вылезло за экран`);
       assert.equal(l.version, 'сборка ' + VERSION);
     }
     await page.screenshot({ path: join(OUT_DIR, `shell-${phone.file}.png`) });

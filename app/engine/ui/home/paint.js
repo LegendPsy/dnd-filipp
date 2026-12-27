@@ -1,7 +1,7 @@
 // ДОЛИНА С КАРТИНКИ. Горы, лес, лагерь и берег нарисованы, а живёт всё, что в природе движется: небо и созвездие, облака и их тени на снегу,
 // рябь и круги на воде, туман, пламя и его отсвет. Картинка заменяет только неподвижное, поэтому строить нечего: долина готова сразу.
 // Небо у картинки прозрачное (альфа 0), где вода, говорит вторая маленькая картинка.
-import { HEAD, AIR } from './land-src.js';
+import { HEAD, AIR } from './air-src.js';
 
 /** Где на картинке горизонт, костёр и вода у мыса: доли её ширины и высоты. */
 const AT = { hor: .497, fire: [.4427, .5535], wet: .581, wide: 16 / 9 };
@@ -58,7 +58,7 @@ export function paintOf(cv, art) {
     if (src) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     return x;
   };
-  let w = 0, h = 0, q = 1, W = 0, H = 0, wide = false, hor = 0, foc = 1, box = [0, 0, 1, 1], lost = false, built = false, kind = '', left = 1;
+  let w = 0, h = 0, q = 1, W = 0, H = 0, wide = false, hor = 0, foc = 1, box = [0, 0, 1, 1], lost = false, built = false, kind = '', wait = true;
   /** @type {WebGLTexture | null} */ let pic = null; /** @type {WebGLTexture | null} */ let wet = null;
   const signs = [tex(null), tex(null)];
   /** @param {string} src */
@@ -71,7 +71,7 @@ export function paintOf(cv, art) {
       built = gl.getProgramParameter(prog, gl.LINK_STATUS); if (!built) { lost = true; if (!gl.isContextLost()) console.warn('Картинка не ожила:', gl.getShaderInfoLog(frag)); }
       return built;
     },
-    get wide() { return wide; }, get left() { return left; }, get dead() { return lost; }, get hor() { return hor; }, get foc() { return foc; },
+    get wide() { return wide; }, /** Картинка ещё едет. */ get wait() { return wait; }, get dead() { return lost; }, get hor() { return hor; }, get foc() { return foc; },
     /** @param {number} nw @param {number} nh @param {number} dpr */
     size(nw, nh, dpr) {
       w = nw; h = nh; q = Math.min(2, dpr); W = Math.round(w * q); H = Math.round(h * q);
@@ -80,10 +80,9 @@ export function paintOf(cv, art) {
       const ph = Math.max(h * .98, w / AT.wide * 1.02), pw = ph * AT.wide, mid = Math.max(w / 2 / pw, Math.min(1 - w / 2 / pw, wide ? .5 : .462));
       hor = h * .515; if (hor + ph * (1 - AT.hor) < h) hor = h - ph * (1 - AT.hor); foc = ph * .60; box = [w / 2 - mid * pw, hor - AT.hor * ph, pw, ph];
       const need = w / pw > .43 ? 'wide' : 'tall'; if (need === kind) return;
-      kind = need; left = 1;
-      Promise.all([load(art[need]), wet ? null : load(art.wet)]).then(([a, b]) => { if (kind !== need) return; gl.activeTexture(gl.TEXTURE0); if (pic) gl.deleteTexture(pic); pic = tex(a); if (b) wet = tex(b); left = 0; }, () => { lost = true; });
+      kind = need; wait = true;
+      Promise.all([load(art[need]), wet ? null : load(art.wet)]).then(([a, b]) => { if (kind !== need) return; gl.activeTexture(gl.TEXTURE0); if (pic) gl.deleteTexture(pic); pic = tex(a); if (b) wet = tex(b); wait = false; }, () => { lost = true; });
     },
-    build() { return !left; },
     /** @param {0 | 1} i @param {HTMLCanvasElement} c */
     sign(i, c) { gl.activeTexture(gl.TEXTURE0); gl.deleteTexture(signs[i]); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 1); signs[i] = tex(c, true); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0); },
     /** @param {number} x @param {number} y @returns {[number, number] | null} */

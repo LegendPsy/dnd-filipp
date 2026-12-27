@@ -38,7 +38,7 @@ async function start() {
     const { mayPlay } = await import('../store/gate.js');
     if (!mayPlay(localStorage)) {
       const { mountHome } = await import('../ui/home.js');
-      mountHome(root, { version: VERSION, route, held: true });
+      await mountHome(root, { version: VERSION, route, held: true });
       return started(false);
     }
   }
@@ -64,7 +64,7 @@ async function start() {
     const opened = await openSheet(root, route.heroId, route.party);
     if (opened !== true) {
       const { mountHome } = await import('../ui/home.js');
-      mountHome(root, {
+      await mountHome(root, {
         version: VERSION, route, code: route.heroId,
         note: opened === 'sign' ? 'Этот герой хранится в аккаунте. Войдите через Google, и он появится среди ваших.'
           : opened === 'other' ? 'Этот герой в другом аккаунте Google, открыть его может только хозяин.'
@@ -73,7 +73,7 @@ async function start() {
     }
   } else {
     const { mountHome } = await import('../ui/home.js');
-    mountHome(root, { version: VERSION, route, ...(full ? { note: 'Этот герой не открылся: на устройстве кончилось место. Уберите ненужных героев и попробуйте ещё раз.' } : {}) });
+    await mountHome(root, { version: VERSION, route, ...(full ? { note: 'Этот герой не открылся: на устройстве кончилось место. Уберите ненужных героев и попробуйте ещё раз.' } : {}) });
   }
 
   started(!!route.make);

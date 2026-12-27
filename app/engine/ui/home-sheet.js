@@ -1,19 +1,18 @@
-// ШТОРКА ГЛАВНОЙ: выезжает снизу, уходит вниз крестиком, нажатием мимо и жестом за шапку. Одна на «Готовых героев» (home.js) и окно
+// ШТОРКА ГЛАВНОЙ: выезжает снизу, уходит вниз крестиком, нажатием мимо и жестом за шапку. Одна на «Всех героев» (home.js) и окно
 // аккаунта (account.js). Вид — windows.css, «Главная».
 import { closeBtn } from './buttons.js';
 
 /**
  * @param {string} title
- * @param {{page?: boolean, over?: boolean, onClosed?: () => void}} [o] page — на большом экране не выезжает, а сразу лежит второй
- *   страницей; over — встаёт поверх и на большом экране
+ * @param {{over?: boolean, onClosed?: () => void}} [o] over — встаёт поверх другой шторки
  * @returns {{el: HTMLElement, body: HTMLElement, open: (slide: boolean) => void, close: () => void}}
  */
 export function homeSheet(title, o = {}) {
   const div = (/** @type {string} */ cls) => Object.assign(document.createElement('div'), { className: cls });
   const wrap = div('home-shelf' + (o.over ? ' is-over' : '')), dim = div('home-shelf-dim'), box = div('home-shelf-box');
   wrap.hidden = true;
-  box.setAttribute('role', o.page ? 'region' : 'dialog');
-  if (!o.page) box.setAttribute('aria-modal', 'true');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', title);
 
   const head = div('home-shelf-head'), body = div('home-shelf-body');

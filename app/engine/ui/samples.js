@@ -9,7 +9,7 @@ import { listLocal } from '../store/local.js';
 import { makeCloud } from '../store/cloud.js';
 import { signedRpc } from '../store/account.js';
 
-/** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Готовые герои», главный класс (значок), загрузка. */
+/** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Все герои», главный класс (значок), загрузка. */
 export const SAMPLES = /** @type {Record<string, {n: string, name: string, line: string, cls: string, load: () => Promise<any>}>} */ ({
   wiz20: { n: 'Тестовый волшебник 20 уровня', name: 'Тестовый волшебник', line: '20 уровень · Волшебник', cls: 'wizard', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
   art20: { n: 'Тестовый изобретатель 20 уровня', name: 'Тестовый изобретатель', line: '20 уровень · Изобретатель', cls: 'artificer', load: async () => (await import('../../samples/art20.js')).ART20 },

@@ -219,11 +219,13 @@ test('телефон боком остаётся телефоном; окно м
 test('главная и создание героя на широком экране: две страницы', async () => {
   for (const [w, h] of [[820, 1180], [1440, 900]]) {
     const { ctx, page, errors } = await open('', w, h);
-    await page.waitForSelector('.home-shelf-box');
-    const box = /** @type {any} */ (await page.locator('.home-shelf-box').boundingBox());
-    assert.ok(box.x >= w / 2 - 20 && box.width > w / 2 - 40, 'список героев лежит справа');
-    assert.equal(await page.isVisible('.home-ready'), false, 'кнопка «Готовые герои» не нужна');
-    assert.ok(await page.locator('.home-hero').first().isVisible());
+    const at = async (/** @type {string} */ q) => /** @type {any} */ (await page.locator(q).boundingBox());
+    const low = await at('.hm-low'), title = await at('.hm-title');
+    if (w > h) assert.ok(low.x > w / 2, 'меню стоит столбцом справа, долина открыта');
+    else assert.ok(low.width <= 560 && Math.abs(low.x + low.width / 2 - w / 2) < 2, 'на планшете стоя меню посередине и не растянуто');
+    assert.ok(title.y + title.height <= low.y + 1, 'название не лежит на кнопках');
+    await page.click('.hm-all');
+    await page.locator('.home-hero').first().waitFor();
     await page.goto(server.appUrl + 'stand/create/?new=1');
     await waitReady(page);
     await page.click('.mk-next');

@@ -109,10 +109,10 @@ test('места на телефоне нет совсем: герой не за
   assert.deepEqual(asked, []);
   await page.goto(server.appUrl);
   await waitReady(page);
-  assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
+  assert.equal(await page.locator('.hm-make').textContent(), 'Продолжить создание героя');
   // место освободили: тот же герой записывается
   await page.evaluate(() => localStorage.removeItem('чужое'));
-  await page.locator('.home-go').click();
+  await page.locator('.hm-make').click();
   await page.waitForURL(/make=1/);
   await waitReady(page);
   await page.locator('.mk-next').click();
@@ -185,7 +185,7 @@ test('удалить героя: уходит и с сервера, 30 дней 
   await page.locator('.ask, .who-name').first().waitFor();
   const id = new URL(page.url()).searchParams.get('h') || '';
   await page.evaluate(() => localStorage.removeItem('app-sample:sorc5')); // обычный свой герой
-  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.home-ready').click(); };
+  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.hm-all').click(); };
   const cross = async () => {
     await page.locator('.home-row:not(.is-test) .home-del').click();
     const words = await page.locator('.app-notice').innerText();
@@ -244,7 +244,7 @@ test('крестик у чужого героя, которого только �
   });
   await page.goto(server.appUrl);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   await page.locator('.home-row:not(.is-test) .home-del').click();
   assert.match(await page.locator('.app-notice').innerText(), /только с этого устройства, на сервере останется\. 30 дней его можно вернуть внизу списка/);
   await page.locator('.app-notice .ask-yes').click();
