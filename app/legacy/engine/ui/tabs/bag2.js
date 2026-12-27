@@ -57,6 +57,7 @@ export function mountBag2(pane, ctx) {
         return out;
     }
     function build() {
+        var _a;
         list.replaceChildren();
         secs = [];
         const q = VIEW.q.trim();
@@ -72,6 +73,8 @@ export function mountBag2(pane, ctx) {
             for (const it of s.items) {
                 const b = tileEl(tileOf(ctx, { kind: 'item', it }), () => itemSheet(ctx, it.uid), { cls: 'b2-it' });
                 b.dataset.uid = it.uid;
+                if (!it.hid)
+                    b.dataset.does = (((_a = ctx.rules.items.get(it.id)) === null || _a === void 0 ? void 0 : _a.acts) || []).map((a) => a.id).join(' ');
                 if (!it.hid)
                     holdPinItem(b, ctx, it.uid, () => moveTo(ctx, it.uid));
                 grid.append(b);

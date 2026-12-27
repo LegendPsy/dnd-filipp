@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/fight.js
+import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
@@ -65,7 +66,7 @@ import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
 import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
-import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, signTile, freeTile, wayTile, allDmg } from '../tile.js';
+import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
 import { partHead } from '../heads.js';
 import { findBox, textField } from '../fields.js';
@@ -1509,6 +1510,7 @@ export function hpSheet(ctx, mode, st = {}) {
                 }
             }
             const stack = el('div', 'hp-stack');
+            box.classList.add('is-hp');
             for (const k of [mode, ...modes.map((x) => x[0]).filter((x) => x !== mode)]) {
                 const pane = el('div', 'hp-pane');
                 pane.dataset.mode = k;
@@ -3436,6 +3438,7 @@ function castEvents(ctx, r) {
         out.push({ t: 'my-heal', rolls: heal, ...more });
     return out;
 }
+const pressedAt = new WeakMap();
 export function afterRolls(ctx, box, ev) {
     var _a;
     if (!((_a = ev.rolls) === null || _a === void 0 ? void 0 : _a.length))
@@ -3443,13 +3446,14 @@ export function afterRolls(ctx, box, ev) {
     const sec = el('div', 'ft-offers ft-after');
     sec.dataset.after = ev.t;
     box.append(sec);
-    const used = new Set();
+    const key = ev.rolls.join(), kept = pressedAt.get(ctx), used = kept && kept.key === key ? kept.used : (new Set());
+    pressedAt.set(ctx, { key, used });
     const draw = (note) => {
         var _a;
         sec.replaceChildren();
         if (note)
             sec.append(el('p', 'ft-note ft-after-done', note));
-        const list = offers(ctx.hero, ev, ctx.rules).list.filter((x) => { var _a; return !x.auto && !used.has(x.id) && ((_a = x.no) === null || _a === void 0 ? void 0 : _a.code) !== 'max'; });
+        const list = offers(ctx.hero, ev, ctx.rules).list.filter((x) => { var _a; return !x.auto && !(used.has(x.id) && !x.can) && ((_a = x.no) === null || _a === void 0 ? void 0 : _a.code) !== 'max'; });
         if (!list.length)
             return;
         sec.append(el('h3', 'ft-h3', ev.t === 'my-heal' ? 'К этому лечению можно' : 'К этому урону можно'));
@@ -3480,8 +3484,10 @@ export function afterRolls(ctx, box, ev) {
     };
     const send = (cmd, x, out) => {
         var _a;
+        used.add(x.id);
         const r = ctx.play(cmd);
         if (r.no) {
+            used.delete(x.id);
             if (r.no.need) {
                 askNeed(ctx, out, r.no, cmd, (c) => send(c, x, out));
                 return;
@@ -3490,7 +3496,6 @@ export function afterRolls(ctx, box, ev) {
             return;
         }
         ctx.redraw();
-        used.add(x.id);
         const a = (_a = r.out) === null || _a === void 0 ? void 0 : _a.after;
         const big = (box.querySelector('.tot-v'));
         if (big && (a === null || a === void 0 ? void 0 : a.total) !== undefined && ev.t === 'my-dmg' && /^\d+$/.test(big.textContent || ''))
@@ -3542,12 +3547,10 @@ export function withList(ctx, rec) {
         if (seen.has(v.id))
             continue;
         const raw = (_a = ctx.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a;
-        if (!(raw === null || raw === void 0 ? void 0 : raw.alter))
+        if (!onSpell(v.id, raw))
             continue;
         const meta = v.id.startsWith('mm-');
-        if (!meta && !([]).concat(raw.when || []).includes('cast'))
-            continue;
-        if (raw.alter.some((a) => a.k === 'dmg.reroll'))
+        if ((raw.alter || []).some((a) => a.k === 'dmg.reroll'))
             continue;
         seen.add(v.id);
         const key = meta ? v.id.slice(3) : v.id;
@@ -3567,6 +3570,7 @@ export function withList(ctx, rec) {
     }
     return list;
 }
+const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if) || raw.spot === 'window') && (id.startsWith('mm-') || ([]).concat(raw.when || []).includes('cast'));
 const saveDis = (r) => { var _a, _b; return ((((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.cast) === null || _b === void 0 ? void 0 : _b.alter) || []).some((a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : ''); };
 function withWords(ctx, r, cmd) {
     var _a, _b, _c, _d, _e, _f;
@@ -4181,7 +4185,7 @@ export function actSheet(ctx, a, note, done, me) {
                 actChecks(ctx, host, a, a.check || def.check, send, out);
                 return;
             }
-            if (def.alter && (a.id.startsWith('mm-') || ([]).concat(def.when || []).includes('cast'))) {
+            if (onSpell(a.id, def)) {
                 box.append(el('p', 'drawer-foot act-with', 'Отмечается на самом заклинании: откройте заклинание и включите это умение над кнопками «Наложить». Цена спишется вместе с заклинанием.'));
                 return;
             }
@@ -4488,8 +4492,11 @@ function actsBtn(ctx) {
     var _a;
     const rd = readyNow(ctx);
     const b = footBtn('ft-basic', lineIcon('act-dash'), 'Общие действия', () => basicSheet(ctx), rd ? 'Подготовлено' : '');
-    if (rd)
+    if (rd) {
         b.setAttribute('aria-label', `Общие действия. Подготовлено: ${((_a = rd.opts) === null || _a === void 0 ? void 0 : _a.when) || ''}`);
+        b.classList.add('is-lv');
+        pane(b, 'ready');
+    }
     if (!costOpen(ctx, 'action') && !costOpen(ctx, 'reaction'))
         b.classList.add('is-spent');
     return b;
@@ -4578,7 +4585,7 @@ function costLegend() {
 function basicTile(ctx, a) {
     const cost = BASIC_COST[a.id] || 'action';
     const c = cost === 'attack' ? 'action' : cost;
-    return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c) });
+    return actTile(a, () => basicSheet(ctx, undefined, a.id), { cost, spent: (c === 'action' || c === 'reaction') && !costOpen(ctx, c), live: basicLive(ctx, a.id) });
 }
 function basicRow(ctx, a, on, acts) {
     const card = el('div', 'ft-bact');
@@ -4672,7 +4679,7 @@ function basicRolls(ctx, a, body, out) {
                 shown(used);
                 return;
             }
-            cmd = { t: 'roll.check', ab: (_a = (SKILLS)[id]) === null || _a === void 0 ? void 0 : _a.ab, skill: id, ...(ctx.adv ? { adv: ctx.adv } : {}) };
+            cmd = { t: 'roll.check', ab: (_a = (SKILLS)[id]) === null || _a === void 0 ? void 0 : _a.ab, skill: id, tags: [a.id], ...(ctx.adv ? { adv: ctx.adv } : {}) };
             const r = ctx.play(cmd, (r2) => shown(r2));
             ctx.redraw();
             shown(r);
