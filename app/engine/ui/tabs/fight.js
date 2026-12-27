@@ -2286,10 +2286,21 @@ export function pickLabel(need, of) {
   return `Выбрать${/^(сколько|на кого|что)/.test(low) ? ',' : ''} ${low}`;
 }
 
+/**
+ * Чем можно ударить этой оплаченной атакой: тем, что в руках. Метательное выхватывают той же атакой («Быстрый бросок»),
+ * поэтому годится и то, что в сумке; в руках ничего подходящего — тоже: взять его можно, нападая.
+ * @param {any} ctx @param {{only: string}} g @returns {any[]}
+ */
+function grantRows(ctx, g) {
+  const fit = attackList(ctx).filter((/** @type {any} */ x) => x.kind !== 'spell' && !x.away && grantOk(g.only, x));
+  const now = fit.filter((/** @type {any} */ x) => held(ctx, x));
+  return g.only === 'thrown' || !now.length ? fit : now;
+}
+
 /** Умение оплатит атаку: выбирать, чем бить, или бить одним. @param {any} ctx @param {{only: string}|undefined} g */
 function grantLabel(ctx, g) {
   if (!g) return undefined;
-  const n = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x)).length;
+  const n = grantRows(ctx, g).length;
   return n > 1 ? 'Выбрать, чем бить' : n ? 'К удару' : undefined;
 }
 
@@ -2344,6 +2355,7 @@ function needWord(ctx, f, v) {
   if (f.startsWith('pick.')) return pickWord(ctx, f.slice(5), v);
   if (f === 'type' || f === 'to') return DAMAGE[/** @type {keyof typeof DAMAGE} */ (v)] || String(v);
   if (f === 'as') return CREATURE_TYPES[/** @type {keyof typeof CREATURE_TYPES} */ (v)] || String(v);
+  if (f === 'move') return v === 'fly' ? 'Полёт 40 футов' : 'Плавание 40 футов';
   if (f === 'slot') return `${roman(v)} круг`;
   if (f === 'skill') return SKILLS[/** @type {keyof typeof SKILLS} */ (v)]?.n || String(v);
   return String(v);
@@ -3743,6 +3755,10 @@ export function afterRolls(ctx, box, ev) {
         if (x.heal) {
           go('Себе', { ...x.cmd, opts: { ...(x.cmd.opts || {}), self: true } });
           go('Другому', x.cmd);
+        } else if (ctx.rules.acts.get(x.id)?.a?.check) {
+          // за умением стоит своя проверка (Удар с захватом: Атлетика и кость приёма): она в его окне
+          const act = (ctx.sheet.acts || []).find((/** @type {any} */ y) => y.id === x.id);
+          row.append(deedBtn('К проверке', () => actSheet(ctx, act)));
         } else go('Сделать', x.cmd);
         out.append(row);
       }
@@ -4713,7 +4729,7 @@ function paidSheet(ctx, title, note, fill) {
  * @param {any} ctx @param {HTMLElement} box @param {{n:number, only:string}} g @returns {boolean} показаны ли атаки
  */
 function grantAtks(ctx, box, g) {
-  const fit = attackList(ctx).filter((x) => held(ctx, x) && x.kind !== 'spell' && grantOk(g.only, x));
+  const fit = grantRows(ctx, g);
   if (!fit.length) return false;
   const n = ctx.hero.state?.turn?.used?.grant?.n ?? g.n;
   box.append(el('p', 'drawer-foot', n > 1 ? `Оплачено атак: ${n}. Выберите, чем бить:` : 'Атака оплачена. Выберите, чем бить:'));

@@ -27,7 +27,18 @@ import { originOfFeat } from './origin.js';
 import { factBox } from './nums.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
-const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|(.+-)?fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+
+/**
+ * Выбранное, что работает само (боевой стиль, воззвание, местность круга): игрок должен видеть, что взял. Само умение «выбора»
+ * по-прежнему не показываем (Алексей 2026-12-13). Метамагия и вливания живут в своих окнах, а то, что даёт только заклинание, стоит его плиткой.
+ * @param {any} rules @param {any} f
+ */
+function selfWork(rules, f) {
+  const o = rules.options.get(f.id);
+  if (!o || o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
+  return !o.spells?.length || !!o.mods?.length;
+}
 
 /** Значок шестерёнки (настройка): здесь и на портрете шапки героя. */
 export function gearIcon() {
@@ -135,7 +146,7 @@ export function magicOf(ctx) {
   }
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f))));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),

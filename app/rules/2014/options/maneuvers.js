@@ -103,7 +103,8 @@ export const maneuvers = [
     cost: 'free', ...CHECK, kinds: FACE, check: { skill: FACE }, note: 'прибавьте к проверке Харизмы (Запугивание, Выступление или Убеждение)',
   }, { book: 'tce', page: 42 }),
   man('grappling-strike', 'Удар с захватом', 'Grappling Strike', {
-    cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-hit', roll: DIE, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
+    // кость идёт не в урон, а к захвату: предлагается после урона, со своим броском Атлетики (ОЩ-31)
+    cost: 'bonus', if: 'atk:melee & turn:own', when: 'my-dmg', roll: DIE, check: { skill: 'athletics', vs: ['athletics', 'acrobatics'] }, note: 'сразу после попадания рукопашной атакой в свой ход: попытка захвата, кость к проверке Силы (Атлетика)',
   }, { book: 'tce', page: 42 }),
   man('quick-toss', 'Быстрый бросок', 'Quick Toss', {
     cost: 'bonus', grant: { n: 1, only: 'thrown', dmg: DMG }, note: 'метательным оружием, его можно выхватить этой же атакой; кость к урону, если попали',

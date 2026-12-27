@@ -3468,6 +3468,13 @@ function dieOf(row) {
   return m ? Number(m[1]) : undefined;
 }
 
+/** Подходит ли атака под оплаченные умением (grant.only). @param {string} only @param {any} a */
+export function grantOk(only, a) {
+  // то же, что grantFits; метательным — и оружием, которое можно метнуть (метнут при атаке)
+  if (only === 'thrown') return a.kind === 'weapon' && ((a.range === 'ranged' && (a.props || []).includes('thrown')) || (!!a.throw && !a.throw.impro));
+  return grantFits(only, a);
+}
+
 /** Подходит ли атака к оплаченным умением (grant.only). @param {string} only @param {any} row */
 export function grantFits(only, row) {
   // удар без оружия — тоже рукопашная атака оружием (PHB 2014, гл. 9, с исправлениями): Ответный удар кулаком можно
@@ -3842,6 +3849,10 @@ export function use(c, cmd, redo = false) {
   if (needDie && !c.hit?.die && !inHand) c.no('need-weapon', `«${name}» — к попаданию оружием. Возьмите оружие в «Экипировке»`, { go: 'item.wear' });
   // время хода; действие режима в том же бонусном действии, что и смена режима («Лунный феномен» при «Убывании и росте»)
   // атак оплачено столько, сколько назовёт игрок (Залп, Вихревая атака: по атаке на каждую цель) — до оплаты
+  // удар этим умением оплачен, а бить нечем (метательного оружия нет и в сумке): отказ до цены
+  if (raw.grant && c.fight && !st.form && !sh.attacks.some((/** @type {any} */ a) => a.kind !== 'spell' && grantOk(raw.grant.only, a))) {
+    c.no('need-weapon', raw.grant.only === 'thrown' ? `«${name}» — бросок метательным оружием, а у вас его нет ни в руках, ни в сумке. Добавьте его в «Предметах»` : `«${name}» — удар оружием, а у вас его нет. Добавьте его в «Предметах»`, { go: 'item.add' });
+  }
   if (raw.grant?.n === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
   // прибавку к броску называет игрок («Сохранить лицо»: по 1 за видимого союзника) — до оплаты
   const upTo = raw.upTo ? c.num(raw.upTo.n, owner) : 0;
@@ -3887,6 +3898,7 @@ export function use(c, cmd, redo = false) {
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
   didNote(c, raw, sh);
+  joinSay(c, raw, sh);
   if ((cost === 'bonus' || (cost === 'action' && raw.joins)) && c.fight && !joined && !also.length) st.turn.used = { ...(st.turn.used || {}), [byKey]: raw.id };
   if (gun && raw.id !== 'cannon-detonate' && c.fight) st.turn.used = { ...(st.turn.used || {}), guns: [...(st.turn.used?.guns || []), gun.uid] };
   if (flow && raw.within.take !== undefined) {
@@ -4220,7 +4232,7 @@ export function rowPick(c, cmd) {
 }
 
 /** Вопросы заклинания, на которые отвечают прямо умению вещи: вид урона, вариант, кого призвать и чем платить. */
-const SPELL_ASKS = ['type', 'way', 'creature', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp'];
+const SPELL_ASKS = ['type', 'way', 'creature', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp', 'move'];
 
 /**
  * Ответы самому заклинанию вещи: в opts.spell или рядом, как спросило заклинание (свиток «Оживления мёртвых» спрашивает,
@@ -4306,6 +4318,18 @@ function didNote(c, raw, sh) {
   const left = (st.did || []).filter((/** @type {string} */ id) => !took.includes(id) && id !== raw.id);
   if (sh.acts.some((/** @type {any} */ a) => withOf(c.rules.acts.get(a.id)?.a).includes(raw.id))) left.push(raw.id);
   if (left.length) st.did = left; else delete st.did;
+}
+
+/**
+ * Ярость началась — «Аура бури» срабатывает тут же, бонусное действие второй раз не нужно (act.joins в одну сторону):
+ * без этих слов игрок об ауре не узнает (ОЩ-23). @param {Ctx} c @param {any} raw @param {any} sh
+ */
+function joinSay(c, raw, sh) {
+  if (raw.joins || (c.fight && !c.st.turn.me)) return;
+  for (const view of sh.acts) {
+    const a = c.rules.acts.get(view.id)?.a;
+    if (a?.joins?.includes(raw.id) && joinsAt(a, sh, view)) c.out.say = [...(c.out.say || []), { n: a.n, v: 'срабатывает сразу, вместе с этим же бонусным действием: нажмите её плитку, второй раз оно не тратится' }];
+  }
 }
 
 /** Строка таблицы, которую называет сам игрок (эликсир за ячейку). @param {Ctx} c @param {any} raw @param {any} row @returns {string} */

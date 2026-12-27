@@ -3,7 +3,9 @@
 // в нём стоят у этого героя, решает ядро здесь, а не экран. Экран только рисует: имя, плитку, нажатие.
 // План: /mnt/project-files/движок/ПЛАН-ШАБЛОНОВ-ОКОН.md. Первым сюда переехал «Бой» (поля по цене хода и блок класса).
 
-import { grantFits } from './actions.js';
+import { grantOk } from './actions.js';
+
+export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
 import { fightSpell } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
@@ -73,13 +75,6 @@ export function heldWeapon(hero, a) {
   if (a.kind !== 'weapon') return true;
   const it = (hero.bag?.items || []).find((/** @type {any} */ x) => x.uid === a.uid);
   return !!it && ['main', 'off', 'both'].includes(it.eq);
-}
-
-/** Подходит ли атака под оплаченные умением (grant.only). @param {string} only @param {any} a */
-export function grantOk(only, a) {
-  // то же, что grantFits; метательным — и оружием, которое можно метнуть (метнут при атаке)
-  if (only === 'thrown') return a.kind === 'weapon' && ((a.range === 'ranged' && (a.props || []).includes('thrown')) || (!!a.throw && !a.throw.impro));
-  return grantFits(only, a);
 }
 
 /** Цена атаки: оружие — действие «Атака»; заклинание — время накладывания. @param {any} hero @param {any} rules @param {any} a */
