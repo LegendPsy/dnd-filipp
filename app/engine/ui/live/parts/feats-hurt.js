@@ -1,16 +1,20 @@
 // ЧЕРТЫ ГАСЯТ РАНУ (порция 6.4). Сцена у полосы хитов: начинается раньше раны, рана бьёт уже в неё (../body.js).
 //
 // СЦЕНАРИИ
-//  дар цветного дракона — сбоку летит струя того самого вещества, которым ранят. Из звёзд под полосой поднимается дракон, раскрывает пасть и
-//    втягивает половину струи в себя; до полосы доходит только остаток. Захлопнул пасть, погас.
+//  дар цветного дракона — под полосой хитов поднимается выпуклая чешуя, чешуйка за чешуйкой, от середины к краям. Сбоку бьёт струя того самого
+//    вещества, которым ранят: чешуя там прогибается и раскаляется, половина струи остаётся в ней, до полосы доходит тонкий остаток. Жар
+//    расходится по краям чешуек, гаснет, и чешуя ложится обратно.
 //  коварство облачного великана — полосу съедает облако, удар проходит сквозь него и оставляет рваную дыру; облако относит в сторону, и
 //    полоса выходит из него уже с другого края.
 
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { fxStage } from '../../roll-fx/stage.js';
-import { maw, starDragon, STAR, wakeDragon } from '../star-dragon.js';
+import { put } from '../lens.js';
 import { TONES } from './items-tone.js';
-import { cloud, hold, once, ring } from './feats-kit.js';
+import { cloud, fine, once } from './feats-kit.js';
+import { rgb3 } from './feats-lens.js';
+import { ready } from './redo3-lens.js';
+import { SCALES } from './redo5-lens.js';
 
 /** @typedef {import('./index.js').Guard} Guard */
 /** Частицы поверх листа: у защиты свой холст, у раны свой. @param {import('../kit.js').Stage} S */
@@ -20,21 +24,32 @@ function field(S) {
 }
 
 /** @type {Guard} */
-export const reactiveResistance = (S, { bar, body: b, type }) => {
-  wakeDragon(); const F = field(S), k = clamp(S.w / 402, 1, 1.35), kind = TONES[type || ''] ? /** @type {string} */ (type) : 'fire', T0 = TONES[kind], rgb = /** @type {any} */ (STAR)[kind] || STAR.fire, one = once(), hot = kind === 'fire' || kind === 'elec';
-  // дракон стоит под полосой, справа, и смотрит влево, навстречу струе
-  const s = clamp(b.w / 420, .5, .8), x = clamp(bar.l + bar.w * .8, 140 * s, S.w - 175 * s), y = b.t + b.h + 214 * s, m0 = maw(x, y, s, -1), src = { x: Math.max(-30, bar.l - 170 * k), y: b.t + b.h + 128 * k }, aim = { x: bar.l + bar.w * .3, y: bar.y };
-  return { ms: 1150, end: 900, step(g, t, HIT) {
-    const u = t - HIT, up = out(part(t, 60, 460), 2), off = both(part(u, 420, 880)), a = up * (1 - off), jaw = both(part(t, 420, 640)) * (1 - inn(part(u, 60, 200), 2)), drink = hold(t, 620, 800, HIT, HIT + 160), y1 = y + (1 - up) * 70 * k;
-    S.light(m0[0], m0[1], 150 * s, .32 * a, rgb);
-    starDragon(g, x, y1, s, { rgb, f: -1, a, jaw: jaw + .05 * Math.sin(t / 30) * drink, head: -.1 * jaw + .16 * ring(u, 130, 50) * (u > 0 ? 1 : 0), wing: .12 * Math.sin(t / 210) + .3 * (1 - up) });
-    if (t > 480 && u < 40) for (let i = 4; i--;) {
-      // половина в пасть, половина дальше, в полосу
-      const eat = i % 2 === 0, to = eat ? { x: m0[0], y: m0[1] } : aim, L = Math.hypot(to.x - src.x, to.y - src.y), life = rnd(.42, .56), V = L / life * 1.12, A = Math.atan2(to.y - src.y, to.x - src.x) + rnd(-.05, .05);
-      F.puff(T0.m, src.x + rnd(-8, 8), src.y + rnd(-8, 8), Math.cos(A) * V, Math.sin(A) * V, 8 * k, (eat ? rnd(7, 12) : rnd(15, 24)) * k, life, { a: .92, add: hot, drag: .25 });
-      if (Math.random() < .3) F.spark(src.x, src.y, Math.cos(A) * V, Math.sin(A) * V, T0.spark, { fall: 0, drag: .3, life });
+export const reactiveResistance = (S, { bar, type }) => {
+  ready(SCALES); const F = field(S), k = clamp(S.w / 402, 1, 1.35), kind = TONES[type || ''] ? /** @type {string} */ (type) : 'fire', T0 = TONES[kind], one = once(), hot = kind === 'fire' || kind === 'elec';
+  // чешуя стоит под полосой, струя приходит оттуда же, откуда рана: справа снизу
+  const RX = Math.min(S.w * .52, 230 * k), RAD = 112 * k, Z = 23 * k, x = clamp(bar.l + bar.w * .3, RX * .92, S.w - RX * .92), y = bar.t + bar.h + RAD * .98, H = { x: x + RX * .34, y: y + RAD * .2 }, src = { x: Math.min(S.w + 40, H.x + 330 * k), y: H.y + 150 * k }, aim = { x: bar.l + bar.w * .34, y: bar.y };
+  const w = RX * 2.1, h = RAD * 2.2, last = { t: 0 }, tint = { CD: rgb3(T0.deep), CM: rgb3(T0.mid), CL: rgb3(T0.lite) }, A0 = Math.atan2(H.y - src.y, H.x - src.x), FROM = 640, KNOCK = 860;
+  /** @param {{ x: number, y: number }} a @param {{ x: number, y: number }} b @param {number} n @param {number} r @param {number} life @param {number} dt */
+  const jet = (a, b, n, r, life, dt) => { for (let i = n; i--;) {
+    const L = Math.hypot(b.x - a.x, b.y - a.y), V = L / life * 1.12, A = Math.atan2(b.y - a.y, b.x - a.x) + rnd(-.05, .05);
+    const d = V * dt * i / n; // за кадр струя пролетает далеко: клубы ставятся вдоль пути, чтобы она не рвалась
+    F.puff(T0.m, a.x + Math.cos(A) * d + rnd(-6, 6), a.y + Math.sin(A) * d + rnd(-6, 6), Math.cos(A) * V, Math.sin(A) * V, 9 * k, r * rnd(.75, 1.2), life * rnd(.9, 1.1), { a: .92, add: hot, drag: .25 });
+    if (Math.random() < .3) F.spark(a.x, a.y, Math.cos(A) * V, Math.sin(A) * V, T0.spark, { fall: 0, drag: .3, life });
+  } };
+  return { ms: 1500, end: 1150, step(g, t, HIT) {
+    const dt = Math.min(.05, (t - last.t) / 1000); last.t = t;
+    const u = t - HIT, on = out(part(t, 40, 620), 1.6), off = both(part(u, 480, 1120)), press = part(t, KNOCK - 20, KNOCK + 90) * (1 - both(part(u, 20, 320))), heat = out(part(t, KNOCK - 20, HIT - 60), 1.5) * (1 - both(part(u, 120, 760)));
+    // удар толкает всю чешую назад, потом она возвращается
+    const push = 9 * k * press + (u > 0 ? 7 * k * Math.exp(-u / 120) * Math.sin(u / 44) : 0), X = x + Math.cos(A0) * push, Y = y + Math.sin(A0) * push;
+    S.light(X, Y, RAD * 1.5, .1 * on * (1 - off) + .34 * heat, T0.rgb);
+    put(g, SCALES, X - w / 2, Y - h / 2, w, h, fine(), { C: [w / 2, h / 2], RAD: [RX, RAD], Z, ON: on, OFF: off, H: [H.x - x + w / 2, H.y - y + h / 2], HEAT: heat * (1 + .08 * Math.sin(t / 90)), PRESS: press, t: t / 1000, ...tint });
+    if (t > FROM && t < HIT - 60) jet(src, H, 6, 24 * k, (KNOCK - FROM) / 1000, dt);
+    if (t > KNOCK && t < HIT) {
+      // о чешую струю разбрызгивает, а вверх к полосе пробирается тонкий остаток
+      for (let i = 2; i--;) { const c = A0 + Math.PI + rnd(-1.35, 1.35), v = rnd(60, 260) * k; F.puff(T0.m, H.x, H.y, Math.cos(c) * v, Math.sin(c) * v, 4 * k, rnd(6, 13) * k, rnd(.2, .42), { a: .8, add: hot, drag: 2 }); if (i) F.spark(H.x, H.y, Math.cos(c) * v * 1.3, Math.sin(c) * v * 1.3, T0.spark, { fall: 120, life: rnd(.25, .6) }); }
+      if (t > HIT - 330) jet({ x: H.x + RAD * .1, y: H.y - RAD * .3 }, aim, 2, 9 * k, .26, dt);
     }
-    one('shut', u >= 150, () => { for (let i = 22; i--;) { const c = rnd(-1.2, 1.2) + Math.PI; F.spark(m0[0], m0[1], Math.cos(c) * rnd(40, 250), Math.sin(c) * rnd(40, 250), T0.spark, { life: rnd(.25, .6), fall: 60 }); } });
+    one('sink', u >= 480, () => { for (let i = 18; i--;) { const c = rnd(0, 6.28), r = rnd(.4, .8); F.spark(X + Math.cos(c) * r * RX, Y + Math.sin(c) * r * RAD, Math.cos(c) * rnd(5, 40), rnd(-40, 10), T0.spark, { life: rnd(.3, .7), fall: 60 }); } });
   } };
 };
 
