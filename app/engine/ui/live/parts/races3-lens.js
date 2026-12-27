@@ -10,8 +10,8 @@ const LIT = 'vec4 lit(float l,float k){float a=clamp(abs(l)*k,0.,.62);return vec
 
 // ---------- Лист, продавленный тяжестью: пологая воронка вокруг C и складки, что тянутся к ней. DP глубина 0…1, RAD ширина ----------
 export const WELL = `uniform vec2 C; uniform float RAD; uniform float DP; uniform float SQ; ${LIT}
-float H(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD,a=atan(q.y,q.x);float w=exp(-r*r*2.6),band=smoothstep(.16,.42,r)*smoothstep(1.25,.5,r);float f=.5+.5*sin(a*7.+1.6*sin(a*2.+.7))+.35*sin(a*15.+2.+r*3.);return -DP*(w*RAD*.5+band*f*RAD*.034);}
-vec4 look(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD;if(r>1.3)return vec4(0.);float e=1.6,z=H(p);vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));vec3 L=${SUN};return lit(dot(N,L)-L.z,.95)*smoothstep(1.3,.8,r);}`;
+float H(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD,a=atan(q.y,q.x);float w=exp(-r*r*2.6),band=smoothstep(.16,.42,r)*smoothstep(1.25,.5,r);float f=.5+.5*sin(a*7.+1.6*sin(a*2.+.7))+.35*sin(a*15.+2.+r*3.);return -DP*(w*RAD*.5+band*f*RAD*.012);}
+vec4 look(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD;if(r>1.3)return vec4(0.);float e=1.6,z=H(p);vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));vec3 L=${SUN};vec4 c=lit(dot(N,L)-L.z,.8);if(c.r>.0)c*=.62;return c*smoothstep(1.3,.8,r);}`;
 
 // ---------- Плитка тяжелеет: её покрывает базальт, в трещинах медленно ходит драконья кровь. ON сколько накрыло от середины, HOT жар ----------
 export const INGOT = `${BOX}${VOR}uniform float ON; uniform float HOT; uniform float t; uniform float AL;
@@ -56,7 +56,7 @@ vec4 look(vec2 p){float d=bx(p)+5.*(fb(p*.09)-.5);if(d>1.)return vec4(0.);float 
 // ---------- Хитин с клетками краски: каждая раскрывается сама и берёт цвет листа. ON волна по плитке, SH цвет листа, FL клетки вздрогнули ----------
 export const CHROMO = `${BOX}${VOR}uniform float ON; uniform vec3 SH; uniform float FL; uniform float t; uniform float AL;
 vec4 look(vec2 p){float d=bx(p);if(d>0.)return vec4(0.);vec4 v=vo(p*.105,2.);vec2 cc=v.yz/.105,u=(cc-BX.xy)/BX.zw;float s=h(v.yz),q=smoothstep(0.,.2,ON*1.5-u.x*.62-.42*fb(cc*.03)-.14*s);if(q<=0.)return vec4(0.);float r=sqrt(v.w),op=clamp(q*1.35+FL*.35*sin(t*9.+s*20.),0.,1.);
- vec3 pg=s<.34?vec3(.62,.44,.14):s<.67?vec3(.36,.19,.10):vec3(.24,.36,.20);vec3 sheet=SH*(.86+.28*fb(p*.05))+.018*n(p*.8);vec3 c=mix(pg*(.55+.5*n(p*.3)),sheet,smoothstep(.35,1.,q));float dot_=smoothstep(.62*op+.12,.62*op-.02,r);c=mix(c*.72,c,dot_);
+ vec3 pg=s<.34?vec3(.62,.44,.14):s<.67?vec3(.36,.19,.10):vec3(.24,.36,.20);vec3 sheet=SH*(.98+.24*fb(p*.05))+.03*n(p*.8);vec3 c=mix(pg*(.55+.5*n(p*.3)),sheet,smoothstep(.35,1.,q));float dot_=smoothstep(.62*op+.12,.62*op-.02,r);c=mix(c*.72,c,dot_);
  // выпуклая бляшка: свет держится, пока цвет не сошёлся
  float ed=smoothstep(.0,.11,v.x);c*=mix(1.,.62+.38*ed,1.-.8*q);c+=(1.-q)*pow(max(0.,1.-r*1.7),2.)*.22;float a=smoothstep(0.,.3,q)*AL*smoothstep(0.,-1.2,d);return vec4(clamp(c,0.,1.)*a,a);}`;
 
@@ -150,3 +150,8 @@ vec4 look(vec2 p){float z=H(p);if(z<.25)return vec4(0.);float e=1.6;vec3 N=norma
 // ---------- Взрыв звёздного пороха: шар силы раздувается, замирает и схлопывается. FR радиус, PW сила, IN схлопывается ----------
 export const NOVA = `uniform vec2 C; uniform float FR; uniform float PW; uniform float IN; uniform float t;
 vec4 look(vec2 p){vec2 q=p-C;float r=length(q)/max(FR,1.);if(r>1.35)return vec4(0.);vec2 u=q/max(length(q),.01);float w=.10*(n(u*3.+t*1.3)-.5)+.05*(n(u*9.-t*2.)-.5),k=r-1.-w;float sh=exp(-abs(k)*mix(17.,9.,IN)),fil=pow(1.-abs(2.*fb(vec2(atan(q.y,q.x)*2.2,r*2.4-t*1.7*(1.-2.*IN)))-1.),4.)*smoothstep(1.02,.25,r),core=exp(-r*r*mix(5.,16.,IN));vec3 c=sh*vec3(.72,.62,1.)*1.1+fil*vec3(.52,.42,1.)*.95+core*vec3(.96,.93,1.)*1.1;vec2 g=q*.11;vec2 i=floor(g);float s=step(.86,h(i+2.))*smoothstep(.30,.0,length(fract(g)-.5))*smoothstep(1.1,.6,r);c+=s*vec3(.9,.92,1.);c*=PW;return vec4(clamp(c,0.,1.),clamp(max(c.b,c.r)*.8,0.,1.));}`;
+
+// ---------- Рябь от нескольких ударов по столу: волны бегут кругами и там, где встретились, складываются. S место удара, докуда дошла, высота; W ширина волны ----------
+export const RIPPLE = `uniform vec4 S[3]; uniform float W; ${LIT}
+float H(vec2 p){float z=0.;for(int i=0;i<3;i++){vec4 s=S[i];if(s.w<.02)continue;float d=length(p-s.xy),u=(d-s.z)/W;if(abs(u)>2.6)continue;z+=s.w*exp(-u*u*1.1)*cos(u*3.1)*smoothstep(0.,W*.8,d);}return z;}
+vec4 look(vec2 p){float e=1.4,z=H(p),l;if(abs(z)<.05)return vec4(0.);vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));l=dot(N,${SUN})-${SUN}.z;vec4 c=lit(l,1.5);c.rgb*=l>0.?vec3(1.,.84,.56):vec3(1.);float up=smoothstep(6.,22.,z);return c*smoothstep(.05,1.4,abs(z))+vec4(vec3(1.,.80,.44)*up*.5,up*.35);}`;

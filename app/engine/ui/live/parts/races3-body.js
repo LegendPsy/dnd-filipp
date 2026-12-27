@@ -214,12 +214,22 @@ const YEAR = { autumn, winter, spring, summer };
 /** @type {Way} */
 const season = (w) => (YEAR[w.opts?.way] || autumn)(w);
 
+/** Готовый кусочек шириной 2d. @param {number} d @param {(g: CanvasRenderingContext2D, d: number) => void} draw */
+const bit = (d, draw) => { const c = document.createElement('canvas'); c.width = c.height = Math.ceil(d * 4); const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); g.scale(2, 2); g.translate(d, d); draw(g, d); return c; };
+/** Ком снега: рыхлый, освещён сверху слева; каждый четвёртый льдинка. @param {number} d @param {number} i */
+const flake = (d, i) => bit(d, (g) => {
+  if (i === 3) { chunk(g, 0, 0, d * .5, 2, [i, i * 2, i * 3], i + 2); return; }
+  for (let n = 9; n--;) { const a = n * 2.4 + i, r = d * (.32 - .02 * n), x = Math.cos(a) * d * .055 * n, y = Math.sin(a) * d * .05 * n, G = g.createRadialGradient(x - r * .4, y - r * .5, 0, x, y, r); G.addColorStop(0, '#ffffff'); G.addColorStop(.6, '#d5e4f6'); G.addColorStop(1, 'rgba(142, 170, 210, 0)'); g.fillStyle = G; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+});
+/** Пятно солнца, что пробилось сквозь листву: круглое, с тёплым краем. @param {number} d */
+const sunny = (d) => bit(d / 2, (g, r) => { const G = g.createRadialGradient(0, 0, 0, 0, 0, r); G.addColorStop(0, 'rgba(255, 226, 150, .17)'); G.addColorStop(.52, 'rgba(255, 200, 96, .15)'); G.addColorStop(.7, 'rgba(255, 160, 50, .09)'); G.addColorStop(1, 'rgba(255, 130, 30, 0)'); g.fillStyle = G; g.fillRect(-r, -r, r * 2, r * 2); });
+
 /** Чем кружит плитку: готовые кусочки, их краска искр и свет. @type {Record<string, {bits: (k: number) => HTMLCanvasElement[], ramp: import('../kit.js').Ramp, rgb: string, rain: string}>} */
 const WHIRL = {
   autumn: { bits: (k) => leaves(8, k * .9), ramp: [[.5, '#ffd28a'], [1, '#c0602a']], rgb: '255, 170, 80', rain: 'dust' },
-  winter: { bits: (k) => [0, 1, 2, 3].map((i) => { const c = document.createElement('canvas'), d = (15 + i * 3) * k; c.width = c.height = Math.ceil(d * 2 * 2); const g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); g.scale(2, 2); chunk(g, d, d, d, 2, [i, i * 2, i * 3], i + 2); return c; }), ramp: [[.6, '#ffffff'], [1, '#a9c8f0']], rgb: '190, 220, 255', rain: 'cold' },
+  winter: { bits: (k) => [0, 1, 2, 3].map((i) => flake((8 + i * 3) * k, i)), ramp: [[.6, '#ffffff'], [1, '#a9c8f0']], rgb: '190, 220, 255', rain: 'cold' },
   spring: { bits: (k) => [0, 1, 2].flatMap((i) => blossom(i, 27 * k, 4).slice(1)), ramp: [[.5, '#ffeef2'], [1, '#f59ab4']], rgb: '255, 200, 214', rain: 'fog' },
-  summer: { bits: (k) => [0, 1, 2].map((i) => once1(STAR, (40 + 12 * i) * k, (40 + 12 * i) * k, { PW: 1, RG: 0, t: i })), ramp: [[.4, '#fffbe2'], [1, '#ffb63c']], rgb: '255, 208, 110', rain: 'fog' },
+  summer: { bits: (k) => [0, 1, 2].map((i) => sunny((26 + 12 * i) * k)), ramp: [[.4, '#fffbe2'], [1, '#ffb63c']], rgb: '255, 208, 110', rain: '' },
 };
 /** Фейский шаг, когда время года выбрано. @type {Way} */
 export const seasonStep = timed((w) => {
@@ -234,7 +244,7 @@ export const seasonStep = timed((w) => {
       if (warm) g.globalCompositeOperation = 'lighter'; lay(g, b.c, x, y, turn * .7 + b.a, warm ? 0 : u / 90 + b.f, b.s * (.4 + .6 * live), live); g.globalCompositeOperation = 'source-over'; if (Math.random() < .06) F.dot('s', x, y, rnd(-30, 30), rnd(-30, 30), { ramp: Y.ramp, r: rnd(.6, 1.6), life: rnd(.4, .9), fall: 40, len: .004 });
     }
     F.light(lo, me.x + dx * here, me.y + dy * here, me.w * .6, .34 * hold(u, 200, SPIN, SPIN + FLY, SPIN + FLY + DOWN), Y.rgb);
-    for (const o of J) { one('go' + o.t, t >= o.t + SPIN * .85, () => { for (let i = 9; i--;) F.puff(Y.rain, me.x + dx * o.a + rnd(-.5, .5) * me.w, me.y + dy * o.a + rnd(-.4, .4) * me.h, rnd(-60, 60), rnd(-60, 20), 6, rnd(16, 34) * k, rnd(.4, .7), { a: .5 }); }); one('in' + o.t, t >= o.t + SPIN + FLY + DOWN * .5, () => { dust(w, me.x + dx * o.b, me.y + dy * o.b + me.h * .45, me.w * .45, 8); shove(S, { ...me, x: me.x + dx * o.b, y: me.y + dy * o.b }, { push: 6, far: 120 * k, list: rest(w, p) }); }); }
+    for (const o of J) { one('go' + o.t, t >= o.t + SPIN * .85, () => { if (Y.rain) for (let i = 9; i--;) F.puff(/** @type {any} */ (Y.rain), me.x + dx * o.a + rnd(-.5, .5) * me.w, me.y + dy * o.a + rnd(-.4, .4) * me.h, rnd(-60, 60), rnd(-60, 20), 6, rnd(16, 34) * k, rnd(.4, .7), { a: .5 }); }); one('in' + o.t, t >= o.t + SPIN + FLY + DOWN * .5, () => { dust(w, me.x + dx * o.b, me.y + dy * o.b + me.h * .45, me.w * .45, 8); shove(S, { ...me, x: me.x + dx * o.b, y: me.y + dy * o.b }, { push: 6, far: 120 * k, list: rest(w, p) }); }); }
     one('home', t >= END - 20, () => tw.put(.2));
   } };
 });
