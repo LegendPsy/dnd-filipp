@@ -207,7 +207,8 @@ export const PARTS = '.b2-load, .vit-ac';
 /** Нашли: вещи стало больше. @type {import('./live.js').Effect} */
 export const found = {
   id: 'things.found', more: true,
-  when: ({ a, b, app }) => {
+  when: ({ a, b, app, cmds }) => {
+    if (cmds.some((c) => c.t === 'party.move')) return null; // от друга и обратно: своя сцена (hand.js)
     const was = new Map(items(a.hero).map((x) => [x.uid, x.n || 1])), now = items(b.hero).filter((x) => (x.n || 1) > (was.get(x.uid) || 0));
     return now.length && b.tab === 'bag' && seen(app, '.go-add, .b2-load') ? now : null;
   },

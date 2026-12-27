@@ -14,6 +14,7 @@ import { bindDesc, descSheet } from './desc.js';
 import { tipSheet } from './tips.js';
 import { mountSide } from './side.js';
 import { mountParty } from './party.js';
+import { moveCmd } from './hand-over.js';
 import { seeSet } from '../core/see.js';
 import { mountSwipe } from './swipe.js';
 import { gearIcon } from './magic.js';
@@ -729,8 +730,9 @@ export function mountSheet(root, opts) {
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
     busy: () => !!roll2?.isOpen || finger || typing(),
     touched,
+    play: (e) => live.play(e),
     waits: () => owed,
-    adopt(j2, cmds) {
+    adopt(j2, cmds, deal) {
       const before = { hero: j.hero, sheet };
       j = j2;
       sheet = derive(j.hero, rules);
@@ -739,6 +741,8 @@ export function mountSheet(root, opts) {
         live.did(cmd);
         panelLive.take(before, { hero: j.hero, sheet }, cmd, false);
       }
+      const way = deal && moveCmd(ctx, deal);
+      if (way) live.did(way);
       party.touch();
       magic?.refresh();
       draw();

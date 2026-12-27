@@ -41,6 +41,7 @@ import { makeRetry } from './retry.js';
  * @property {string} [res]           ответ сервера, если герой его ещё не получил: 'yes' или причина отказа
  *
  * @typedef {{wait: Intent[], led: {n: number, move: Move}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
+ * @typedef {{x: Omit<Intent, 'at'>, move: Move, uid?: string}} Deal
  * @typedef {{by: string, it: any, n: number, uid: string}} Got  вещь пришла от друга, а игрок ещё не нажал «Понятно»
  *   wait — очередь; led — перекладывания для догоняющего героя; num — номер последнего; said — отказ, который игрок ещё не видел
  *
@@ -167,7 +168,7 @@ const newOp = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(
  * @typedef {Object} Host  лист на экране
  * @property {any} rules
  * @property {() => boolean} busy   сейчас герой меняться не должен: идёт бросок, игрок печатает
- * @property {(j: Journal, cmds: any[]) => void} adopt  герой сменился: показать
+ * @property {(j: Journal, cmds: any[], deal?: Deal) => void} adopt  герой сменился: показать; deal — чем сменился: само действие, что перешло и куда легло
  * @property {(r: any) => void} answer  ответ сервера о партии
  * @property {() => void} changed   очередь изменилась
  *
@@ -202,27 +203,30 @@ export function makePost(o) {
     asks.delete(op);
   };
 
-  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {string} [from] вещь от друга: чья @returns {{n: string} | null} почему нельзя */
-  function write(b, move, from) {
+  /** Записать новую очередь, а с нею и героя, если к нему что-то перешло. @param {Box} b @param {Move | null} move @param {Omit<Intent, 'at'>} x само действие @returns {{n: string} | null} почему нельзя */
+  function write(b, move, x) {
     const now0 = store.journal();
     const up = catchUp(now0, box(), host?.rules);
     let j = up.no ? now0 : up.journal;
     /** @type {any[]} */
     let cmds = [];
+    /** @type {Deal | undefined} */
+    let deal;
     if (move) {
       const r = moveOn(j.hero, move, host?.rules);
       if (r.no) return r.no;
       cmds = r.cmds;
+      deal = { x, move, uid: r.uid };
       const num = b.num + 1;
       j = { ...j, hero: r.hero, num, nums: numsOf(j) };
       // перекладывания, которые есть уже во всех прошлых шагах, помнить незачем
       const need = Math.min(num, .../** @type {number[]} */ (j.nums));
       b = { ...b, num, led: [...b.led, { n: num, move }].filter((x) => x.n > need || x.n > num - LED_KEEP) };
       // окошко «вам передали» помнится вместе с вещью: закрыли приложение — оно придёт при следующем открытии
-      if (from && 'got' in move) b = { ...b, got: [...(b.got || []), { by: from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
+      if (x.from && 'got' in move) b = { ...b, got: [...(b.got || []), { by: x.from, it: move.got.it, n: move.got.n, uid: r.uid || '' }] };
     }
     if (!store.write(j, b)) return FULL;
-    if (j !== now0) host?.adopt(j, cmds);
+    if (j !== now0) host?.adopt(j, cmds, deal);
     return null;
   }
 
@@ -233,7 +237,7 @@ export function makePost(o) {
     if (b.wait.some((w) => w.key === x.key)) return { no: { n: 'Прошлое такое действие ещё ждёт связи. Оно дойдёт само' } };
     const op = newOp();
     const { said, ...rest } = b;
-    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose);
+    const no = write({ ...rest, wait: [...b.wait, { ...x, op, at: now() }] }, lose, { ...x, op });
     if (no) return { no };
     /** @type {Promise<'yes' | 'no' | 'wait'>} */
     const done = new Promise((ok) => asks.set(op, ok));
@@ -251,7 +255,7 @@ export function makePost(o) {
     if (move && host?.busy()) return false;
     const b = box();
     const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.from)) return false;
+    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x)) return false;
     tell(x.op, yes ? 'yes' : 'no');
     host?.changed();
     return true;

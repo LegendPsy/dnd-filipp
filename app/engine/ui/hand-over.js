@@ -16,6 +16,7 @@ import { num } from './words.js';
 import { loadOf } from '../core/load.js';
 import { NOTE_STAYS, itemSheet } from './tabs/bag.js';
 import { since } from './party-mates.js';
+import { awaits, handIn } from './live/hand.js';
 
 /** Название вещи, каким его видит владелец. @param {any} ctx @param {any} it */
 export const itemName = (ctx, it) => (it.hid ? it.found || it.name || 'Неизученная вещь' : (it.id !== undefined && ctx.rules.items?.get?.(it.id)?.n) || it.name || 'Вещь');
@@ -64,6 +65,21 @@ export function giveSheet(ctx, it, hand) {
   });
 }
 
+/** Плитка вещи отдельно от сумки: её двигает эффект. @param {any} ctx @param {any} it @param {number} n */
+export const loneTile = (ctx, it, n) => tileEl(tileOf(ctx, { kind: 'item', it: { ...it, n } }), () => {}, { cls: 'b2-it' });
+
+/**
+ * Вещь перешла через партию: что и куда, для эффекта (live/hand.js). Монеты и «взять себе» из запасов — нет.
+ * @param {any} ctx @param {import('../store/post.js').Deal} deal @returns {import('./live/hand.js').MoveCmd | null}
+ */
+export function moveCmd(ctx, { x, move, uid = '' }) {
+  const { ch } = x, make = (/** @type {'out' | 'in' | 'home'} */ way, /** @type {string} */ id, /** @type {any} */ it, /** @type {number} */ n) => ({ t: /** @type {const} */ ('party.move'), way, op: ch.fetch || x.op, seat: ch.hand?.to || '', stock: !!ch.stock, uid: id, it, n, tile: () => loneTile(ctx, it, n) });
+  if ('out' in move && x.own && 'back' in x.own) return make('out', move.out.uid, x.own.back.it, move.out.n);
+  if ('back' in move) return make('home', move.back.it.uid, move.back.it, move.back.n);
+  if ('got' in move) return make(x.from ? 'in' : 'home', uid, move.got.it, move.got.n);
+  return null;
+}
+
 /** Можно ли отдать вещь: не надета и не держит проклятием. @param {any} it */
 export const canGive = (it) => it.eq === undefined && !it.cu;
 
@@ -106,22 +122,29 @@ export function thingSheet(ctx, m, hand) {
 /**
  * Окошко «вам передали»: вещь уже в сумке, ответ один. Несколько вещей показывает разом.
  * @param {HTMLElement} app @param {any} ctx @param {import('../store/post.js').Got[]} list @param {() => void} seen игрок нажал «Понятно»
+ * @param {{seat: (by: string) => string, play: (e: import('./live/live.js').Effect) => void}} o  seat — место друга по имени; play — отдать эффект листу
  */
-export function gotNotice(app, ctx, list, seen) {
+export function gotNotice(app, ctx, list, seen, o) {
   const by = [...new Set(list.map((x) => x.by))];
   const body = el('div', 'hand-got');
   const grid = el('div', 'm2-grid');
+  /** @type {{uid: string, it: any, n: number, seat: string, el: HTMLElement}[]} */
+  const things = [];
   for (const x of list) {
     const mine = () => (ctx.hero.bag?.items || []).find((/** @type {any} */ y) => y.uid === x.uid);
-    grid.append(tileEl(tileOf(ctx, { kind: 'item', it: { ...x.it, n: x.n } }), () => { if (!mine()) return; card.run(seen); itemSheet(ctx, x.uid); }, { cls: 'b2-it' }));
+    const t = tileEl(tileOf(ctx, { kind: 'item', it: { ...x.it, n: x.n } }), () => { if (!mine()) return; way.leave(true); card.run(seen); itemSheet(ctx, x.uid); }, { cls: 'b2-it' });
+    grid.append(t);
+    things.push({ uid: x.uid, it: x.it, n: x.n, seat: o.seat(x.by), el: t });
   }
   body.append(grid);
   const lb = loadOf(ctx.hero, ctx.rules).lb, max = ctx.sheet.carry;
   say(body, 'Уже в вашей сумке. Нажмите на вещь, чтобы прочитать о ней.');
   if (max && lb > max) say(body, `Вы несёте ${num(Math.round(lb))} из ${num(max)} фунтов, это больше, чем можно. Выложите или отдайте лишнее.`);
   /** @type {any} */
-  const card = notice(app, { title: by.length === 1 ? `Вам передали: ${by[0]}` : 'Вам передали вещи', sub: by.length === 1 ? undefined : by.join(', '), body, no: '', yes: 'Понятно', onYes: seen });
+  const card = notice(app, { title: by.length === 1 ? `Вам передали: ${by[0]}` : 'Вам передали вещи', sub: by.length === 1 ? undefined : by.join(', '), body, no: '', yes: 'Понятно', onYes: () => { way.leave(); seen(); } });
   card.parentElement.classList.add('is-mid');
+  const way = handIn(app, ctx.rules, things, card);
+  o.play(way.effect);
   return card;
 }
 
@@ -133,10 +156,10 @@ export function sentSec(ctx, list, waits, back) {
   const sec = el('section', 'party-sec party-sent');
   sec.append(partHead('Вы передали'), rowList(list.map((x) => {
     const n = manyOf(itemName(ctx, x.it), x.n);
-    if (x.got) return pickRow(n, `${x.toN}: получено`, null, { cls: 'is-flat' });
-    if (waits(x)) return pickRow(n, 'Возвращается к вам', null, { cls: 'is-flat' });
     const b = softBtn('Вернуть', () => back?.(x), 'hand-back');
-    return workRow(n, `${x.toN}: ещё в пути`, back ? [b] : []);
+    const r = x.got ? pickRow(n, `${x.toN}: получено`, null, { cls: 'is-flat' }) : waits(x) ? pickRow(n, 'Возвращается к вам', null, { cls: 'is-flat' }) : workRow(n, `${x.toN}: ещё в пути`, back ? [b] : []);
+    awaits(r, x.id);
+    return r;
   })));
   return sec;
 }
