@@ -43,7 +43,7 @@ export const FOOD = solid(`
 export const SHROOM = solid(`
  float ln=(h(vec2(S,1.))-.5)*.34,H=.18+.2*h(vec2(S,2.));p.x-=ln*(p.y+.9);float r=length(p.xz);float st=max(r-.12-.07*smoothstep(-.4,-.95,p.y)-.02*n(vec2(atan(p.z,p.x)*3.,p.y*3.)),abs(p.y+.4)-.56);
  vec3 q=p-vec3(0.,H-.1,0.);float cap=length(q/vec3(.78,.56,.78))-1.;cap*=.5;float un=length((q+vec3(0.,.3,0.))/vec3(.72,.34,.72))-1.;cap=max(cap,-un*.33);cap=max(cap,-(q.y+.16));float ring=length(vec2(r-.17,(p.y+.18)*1.6))-.045;return min(U(st,ring,.06),cap)*.8;`, `
- float ln=(h(vec2(S,1.))-.5)*.34,H=.18+.2*h(vec2(S,2.));vec3 q=p;q.x-=ln*(q.y+.9);float y=q.y-H+.1;if(length(q.xz)>.26&&y>-.13&&N.y>-.2){vec3 a=K<.5?vec3(.78,.13,.12):K<1.5?vec3(.28,.4,.78):vec3(.62,.3,.72);vec3 c=mix(a*.7,a*1.15,fb(q.xz*3.+S));float sp=0.;for(int i=0;i<9;i++){float f=float(i),z=f*2.4+S,rr=.16+.55*sqrt(f/9.);sp=max(sp,smoothstep(.13,.08,length(q.xz-vec2(cos(z),sin(z))*rr)*(1.+.5*h(vec2(f,S)))));}return vec4(mix(c,vec3(1.,.96,.86),sp),.5);}
+ float ln=(h(vec2(S,1.))-.5)*.34,H=.18+.2*h(vec2(S,2.));vec3 q=p;q.x-=ln*(q.y+.9);float y=q.y-H+.1;if(length(q.xz)>.26&&y>-.13&&N.y>-.2){vec3 a=K<.5?vec3(.5,.21,.27):K<1.5?vec3(.2,.32,.42):vec3(.36,.22,.45);vec3 c=mix(a*.55,a*1.1,fb(q.xz*3.+S));float sp=0.;for(int i=0;i<9;i++){float f=float(i),z=f*2.4+S,rr=.16+.55*sqrt(f/9.);sp=max(sp,smoothstep(.13,.08,length(q.xz-vec2(cos(z),sin(z))*rr)*(1.+.5*h(vec2(f,S)))));}return vec4(mix(c,vec3(.98,.84,.92),sp*.85),.12);}
  if(y>-.16&&length(q.xz)>.2){float a=atan(q.z,q.x);return vec4(mix(vec3(.6,.9,.72),vec3(.95,1.,.86),.5+.5*sin(a*44.)),.0);}return vec4(vec3(.95,.9,.78)*(.8+.25*n(vec2(q.x*20.,q.y*4.))),.1);`, 60);
 
 // ---------- Клетка для души: K 0 дальние прутья и дно, 1 ближние прутья с дверцей ----------

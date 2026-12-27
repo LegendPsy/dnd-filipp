@@ -1,7 +1,9 @@
-// СЦЕНЫ «ЗАКЛИНАНИЯ 6 КРУГА, ПЕРВАЯ ПОЛОВИНА»: кто приходит на зов. Нежить и исчадие не нарисованы: видно, что они делают с листом (trace.js). Пир героев.
+// СЦЕНЫ «ЗАКЛИНАНИЯ 6 КРУГА, ПЕРВАЯ ПОЛОВИНА»: кто приходит на зов. Нежить и исчадие не нарисованы: видно, что они делают с листом (trace.js). Фея и зверь
+// приходят светящимся знаком (beast-calls.js). Пир героев.
 // Сценарии: в шапке spells6a.js, рисунки: spells6a-lens.js.
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { put } from '../lens.js';
+import { called, herd } from './beast-calls.js';
 import { often, timed, times } from './circle1-draw.js';
 import { cards, dust, go, rest } from './spells3a-kit.js';
 import { FIRE, SCORCH } from './redo2-lens.js';
@@ -9,8 +11,8 @@ import { seg } from './feats-kit.js';
 import { ready } from './redo2-rolls.js';
 import { visit } from './trace.js';
 import { cuff } from './guests2.js';
-import { at, bake, chips, crowd, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
-import { FOOD, LINEN, STRATA } from './spells6a-lens.js';
+import { at, bake, chips, crowd, hash, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
+import { FOOD, LINEN, SHROOM, STRATA } from './spells6a-lens.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -50,6 +52,31 @@ export const summonFiend = timed((w) => {
     const way = V.away(3), hops = [me, ...way]; hops.forEach((p, i) => { const T = RISE + 420 + i * 420; for (const m of [-1, 1]) V.step('claw', p, m * .32, 0, m * .1, T, 260, { rgb: '206, 150, 255', m: 'force' }); V.at(T + 300, () => { smoke(F, 'force', p.x, p.y, 0, Math.PI, 14, 170 * k, 28 * k, { a: .8 }); spray(F, p.x, p.y, 0, Math.PI, 12, 260 * k, 'psy', { fall: 0 }); }); last = T + 380; }); V.enter(last, 'psy'); last += 260;
   }
   return V.play(Math.max(last, 2800), RGB);
+});
+
+/** Призыв феи: круг грибов вырос вокруг плитки, замкнулся, и в нём нитка света рисует того, кого позвали. Ушёл, и грибы рассыпались спорами. @type {Scene} */
+export const conjureFey = timed((w) => {
+  const { S, F, lo, hi, k, me, view: v } = w, N = 13, SHUT = 700, rx = Math.min(me.w * .5 + 20 * k, v.w * .47), ry = me.h * .5 + 24 * k, cx = clamp(me.x, v.l + rx + 4, v.l + v.w - rx - 4), cy = me.y + 4 * k, one = once();
+  const { V, L, END } = herd(w, called(w, 'giant-owl').slice(0, 1), { from: SHUT - 60, dt: 900, ramp: 'pink' }), GO = L[0].go;
+  // грибы встают один за другим от нижнего края в обе стороны и сходятся наверху
+  const ring1 = Array.from({ length: N }, (_, i) => { const u = i / N, a = Math.PI / 2 + u * TAU, far = Math.min(u, 1 - u) * 2; return { i, x: cx + Math.cos(a) * rx, y: cy + Math.sin(a) * ry, h: (19 + 11 * hash(i + 3)) * k, T: 40 + far * 420, off: GO + 60 + far * 340, K: [0, 2, 1, 2, 0][i % 5], S: 1 + i % 3, front: Math.sin(a) > -.1 }; }).sort((a, b) => a.y - b.y);
+  /** @type {(HTMLCanvasElement | null)[]} */ let pics = [];
+  V.at(0, () => { pics = ring1.map((m) => bake('shroom', SHROOM, 72, 72, { K: m.K, S: m.S })); press(S, me.el, .5); });
+  V.push(me, SHUT - 80, 520, (_, u) => ({ y: 5 * k * ring(u, 110, 40), sy: -.07 * ring(u, 110, 40), b: .35 * Math.exp(-u / 200) }));
+  V.show(40, GO + 760, (_, t) => {
+    const glow = both(part(t, SHUT - 160, SHUT)) * (1 - both(part(t, GO, GO + 500))) * (.82 + .18 * Math.sin(t / 300)); F.light(lo, cx, cy, rx * 1.25, .5 * glow, '255, 176, 236');
+    // свет обежал круг и замкнулся
+    if (t > 420) { const q = both(part(t, 420, SHUT)); lo.save(); lo.globalAlpha = .85 * Math.max(glow, .7 * q * (1 - part(t, GO, GO + 300))); lo.lineCap = 'round'; for (const [W, c] of /** @type {[number, string][]} */ ([[9, 'rgba(236, 130, 220, .28)'], [2.2, 'rgba(255, 226, 250, .95)']])) { lo.lineWidth = W * k; lo.strokeStyle = c; lo.beginPath(); lo.ellipse(cx, cy, rx, ry, 0, Math.PI / 2 - Math.PI * q, Math.PI / 2 + Math.PI * q); lo.stroke(); } lo.restore(); }
+    for (const [j, m] of ring1.entries()) {
+      const u = t - m.T; if (u < 0 || t > m.off + 90) continue; const q = both(part(u, 0, 150)), z = q + .28 * ring(u - 150, 90, 38) * (u > 150 ? 1 : 0), gone = part(t, m.off, m.off + 90), sway = .05 * Math.sin(t / 260 + m.i) + .1 * ring(t - SHUT, 160, 50) * (t > SHUT ? 1 : 0), g = m.front ? hi : lo;
+      at(g, m.x, m.y + 4 * k, sway, 1 + .5 * gone + .12 * (1 - z), Math.max(.02, z * (1 + .5 * gone)), () => { g.translate(0, -m.h * .9); lay(g, pics[j], m.h * 2, m.h * 2, 1 - gone); });
+      one('up' + m.i, true, () => { chips(F, m.x, m.y, 4, 110 * k, EARTH, 2.6 * k); smoke(F, 'dust', m.x, m.y, -Math.PI / 2, 1.4, 2, 70 * k, 12 * k, { a: .45 }); });
+      one('off' + m.i, t >= m.off, () => { spray(F, m.x, m.y - m.h, -Math.PI / 2, 1.5, 8, 170 * k, 'pink', { fall: 30, life: rnd(.4, .7) }); smoke(F, 'fey', m.x, m.y - m.h, -Math.PI / 2, 1.2, 2, 80 * k, 15 * k, { a: .4 }); });
+      if (t > SHUT && t < m.off && often(.035)) F.spark(m.x + rnd(-.3, .3) * m.h, m.y - m.h * 1.3, rnd(-12, 12), rnd(-60, -24) * k, m.i % 2 ? 'pink' : 'heal', { fall: -14, life: rnd(.6, 1.1), drag: .6 });
+    }
+    one('shut', t >= SHUT, () => { spray(F, cx, cy, 0, Math.PI, 34, 330 * k, 'pink', { fall: 60 }); smoke(F, 'fey', cx, cy, 0, Math.PI, 8, 150 * k, 28 * k, { a: .5 }); shove(S, { x: cx, y: cy }, { push: 5, far: 170 * k, list: rest(w) }); });
+  });
+  return V.play(Math.max(END + 300, GO + 760));
 });
 
 /** @type {Way} */

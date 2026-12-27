@@ -4,6 +4,9 @@
 /** @typedef {import('../glass-mats.js').Mat} Mat */
 /** @type {Record<string, Mat>} */
 export const MATS = {
+  // поляна фей в сумерках: мох понизу, меж стволами дышит розовый свет, споры плывут вверх
+  'conjure-fey': { gl: `float y=u.y,f=fb(vec2(u.x*1.5+t*.03,y*1.7)),tr=smoothstep(.56,.8,n(vec2(u.x*3.1+.25*sin(y*2.5),2.)));vec3 c=mix(vec3(.07,.13,.13),vec3(.4,.19,.4),smoothstep(.25,.8,f)*smoothstep(1.05,.2,y));c*=1.-.6*tr;c=mix(c,vec3(.13,.25,.12)*(.6+.8*fb(u*9.)),smoothstep(.3,.08,y+.12*fb(vec2(u.x*3.,1.))));
+    for(int i=0;i<3;i++){float q=float(i),z=2.2+q*.9;vec2 p=vec2(u.x*z+.14*sin(t*.32+q*2.),y*z-t*(.05+.025*q)),k=floor(p),o=fract(p)-.5-.3*(vec2(h(k+q),h(k+q+5.))-.5);c+=smoothstep(.13,.0,length(o))*step(.5,h(k+q+9.))*(.55+.3*sin(t*.5+h(k)*6.3))*mix(vec3(.6,.34,.56),vec3(.4,.6,.4),step(.5,h(k+3.)));}return c;`, veil: .46, grain: { c: 7, f: 'puff', vx: 60, vy: 90, g: -30 } },
   // чернила, в глубине то сходятся, то расходятся складки вокруг тёмной середины
   eyebite: { gl: `vec2 p=u-vec2(w*.5,.5);p.x*=.6;float r=length(p),k=atan(p.y,p.x);vec2 q=vec2(k*1.1,r*2.6-t*.1);float f=fb(q*1.6+vec2(0.,fb(p*3.+t*.06)*1.4)),v=pow(1.-abs(2.*fb(vec2(k*3.2+sin(k*2.),r*1.4-t*.07))-1.),4.);vec3 c=mix(vec3(.03,.02,.06),vec3(.27,.12,.42),smoothstep(.2,.75,f)*smoothstep(.02,.5,r));
     c+=v*vec3(.26,.1,.36)*smoothstep(.1,.45,r);c*=.55+.6*smoothstep(.0,.42,r+.03*sin(t*.5));return c;`, veil: .4, grain: { c: 6, f: 'puff', vx: 90, vy: 30, g: 60 } },

@@ -9,11 +9,14 @@
 //  3. ЗВЁЗДНЫЙ ОБЛИК. Стемнело, на листе одна за другой зажигаются звёзды, от звезды к звезде бежит свет, и складывается
 //     созвездие: лучник, чаша или дракон. Созвездие целое — его свет расходится, и лист под ним уже новый. Созвездие
 //     уменьшается и садится на портрет: теперь это герой.
+//  У ЗВЕРЕЙ теперь свои сцены, знаком (form-signs.js); 1 и 2 остались телам без знака: дракон, великан, фея.
 // Остальные облики (стихия, великан, скрытые силы своего тела) пока переворачиваются монеткой.
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, seen } from './kit.js';
 import { shot, cover, place } from './shot.js';
 import { SKY, spark } from './sky.js';
+import { kinOf } from './star-kin.js';
+import { comeAs, leaveAs } from './form-signs.js';
 
 const bodyOf = (/** @type {import('./live.js').Shot} */ s) => s.hero.state?.form || null;
 const typeOf = (/** @type {any} */ rules, /** @type {any} */ f) => rules.creatures?.get?.(f?.id)?.type || '';
@@ -50,9 +53,11 @@ export const beastOn = {
   look: true,
   when: ({ a, b, rules }) => !bodyOf(a) && furry(rules, bodyOf(b)),
   pre: ({ app }) => shot(/** @type {HTMLElement} */ (app.querySelector('.sheet-pane'))),
-  post: ({ app }, _d, s) => {
+  post: ({ app, b }, _d, s) => {
     if (!s) return null;
-    const off = cover(app, s);
+    const off = cover(app, s), id = bodyOf(b)?.id;
+    // у зверя свой знак (form-signs.js); остальным телам — как раньше
+    if (kinOf(id)) return { drop: off, go: () => comeAs(app, s, id, off) };
     return { drop: off, go: () => {
       const S = stage(app, { end: off }), g = S.g, p = place(app, s);
       off();
@@ -157,9 +162,11 @@ export const beastOff = {
   look: true,
   when: ({ a, b, rules }) => furry(rules, bodyOf(a)) && !bodyOf(b),
   pre: ({ app }) => shot(/** @type {HTMLElement} */ (app.querySelector('.sheet-pane'))),
-  post: ({ app }, _d, s) => {
+  post: ({ app, a }, _d, s) => {
     if (!s) return null;
-    const off = cover(app, s);
+    const off = cover(app, s), id = bodyOf(a)?.id;
+    // у зверя свой знак (form-signs.js); остальным телам — как раньше
+    if (kinOf(id)) return { drop: off, go: () => leaveAs(app, s, id, off) };
     return { drop: off, go: () => {
       const S = stage(app, { end: off }), g = S.g, p = place(app, s);
       off();

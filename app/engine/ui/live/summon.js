@@ -12,6 +12,8 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, seen, tabGap } from './kit.js';
 import { beingGlyph } from '../being-signs.js';
+import { kinOf } from './star-kin.js';
+import { sign } from './star-sign.js';
 import { HOLDS, PART_WAYS } from './parts/index.js';
 
 export const list = (/** @type {import('./live.js').Shot} */ s) => /** @type {any[]} */ (s.hero.state?.sum || []);
@@ -21,8 +23,14 @@ const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null}
 /** У заклинания или умения своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
 export const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
 
-/** Знак существа для холста. @param {any} rules @param {any} s */
+/** Знак существа для холста: зверь — светящийся знак (star-sign.js), прочие — литой значок. @param {any} rules @param {any} s */
 export function glyph(rules, s) {
+  const kin = kinOf(s.id || '');
+  if (kin) {
+    const Z = sign(kin.sign, 128, { rgb: kin.rgb }), W = Math.max(Z.W, Z.H);
+    /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} [a] @param {number} [sx] @param {number} [sy] */
+    return (g, x, y, w, a = 0, sx = 1, sy = 1) => Z.draw(g, { x, y, z: w / W * 1.25, turn: a, sx, sy, a: 1, eyes: .7 });
+  }
   const d = [...beingGlyph(s.id || '', rules.creatures?.get?.(s.id)?.type || '').matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));
   /** @param {CanvasRenderingContext2D} g @param {number} x @param {number} y @param {number} w @param {number} [a] @param {number} [sx] @param {number} [sy] */
   return (g, x, y, w, a = 0, sx = 1, sy = 1) => {

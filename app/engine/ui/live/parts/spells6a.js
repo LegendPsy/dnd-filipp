@@ -34,6 +34,8 @@
 //    глаза души — душа улетела к дальней плитке, кружит над ней, а в нашей видно, что там.
 //  призыв духа исчадия — лист под плиткой раскалился и треснул, снизу бьют, на третий раз вырвался огонь. Демон бьёт лапами и ревёт; дьявол
 //    защёлкивает вокруг плитки четыре раскалённых звена и уходит чеканя шаг; юголот пропадает и появляется дальше.
+//  призыв феи — вокруг плитки один за другим встают грибы, свет обежал круг и замкнулся. Внутри нитка рисует светящийся знак того, кого позвали; он сделал
+//    своё и ушёл к «Призванным», а грибы рассыпались спорами.
 //  полное исцеление — плитка поникла, выцвела и вся в трещинах; снизу поднимается волна света и заваривает их; она поднялась, и дважды ударило сердце.
 //  пир героев — на плитку легла скатерть, на неё одно за другим встают хлеб, пирог, сыр, кубки, свечи. Съели, скатерть сдёрнули, всем тепло.
 //  стена шипов — от плитки в обе стороны растут толстые лозы с шипами, продевают плитки; те дёргаются и натыкаются.
@@ -42,14 +44,14 @@
 //    стать облаком — плитку одну сдуло за край листа, и она облетела его и вернулась с другой стороны.
 //  кости земли — плитка топнула, и из-под шести соседних ударили каменные столбы, подбросили и держат; потом ушли в землю.
 
-import { createUndead, heroesFeast, summonFiend } from './spells6a-call.js';
+import { conjureFey, createUndead, heroesFeast, summonFiend } from './spells6a-call.js';
 import { arcaneGate, bones, findPath, guards, moveEarth, scatter, sunbeam, thorns, viaPlants } from './spells6a-land.js';
 import { dance, eyebite, massSuggestion, prison, programmed, soulAsk, soulCage, soulEyes, soulSkill, toStone } from './spells6a-mind.js';
 import { cloudForm, flame, globe, guise, heal, ice, platinum, stone, trueSeeing, wind, windWalk } from './spells6a-self.js';
 
 /** Держатся сосредоточением: сцену втягивает знак «Держу». @type {Record<string, import('../holds/world.js').Scene>} */
 export const HOLDS = {
-  eyebite, 'investiture-of-flame': flame, 'investiture-of-ice': ice, 'investiture-of-stone': stone, 'investiture-of-wind': wind, 'arcane-gate': arcaneGate, 'mental-prison': prison,
+  'conjure-fey': conjureFey, eyebite, 'investiture-of-flame': flame, 'investiture-of-ice': ice, 'investiture-of-stone': stone, 'investiture-of-wind': wind, 'arcane-gate': arcaneGate, 'mental-prison': prison,
   'move-earth': moveEarth, sunbeam, 'tashas-otherworldly-guise': guise, 'find-the-path': findPath, 'fizbans-platinum-shield': platinum, 'flesh-to-stone': toStone,
   'globe-of-invulnerability': globe, 'ottos-irresistible-dance': dance, 'summon-fiend': summonFiend, 'wall-of-thorns': thorns,
 };

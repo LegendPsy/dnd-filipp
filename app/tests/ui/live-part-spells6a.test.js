@@ -45,8 +45,9 @@ testPart({
   casts: [
     ['eyebite', wiz('eyebite'), 6, { opts: { way: 'asleep' } }], ['investiture-of-flame', wiz('investiture-of-flame'), 6], ['investiture-of-ice', wiz('investiture-of-ice'), 6], ['investiture-of-stone', wiz('investiture-of-stone'), 6],
     ['investiture-of-wind', wiz('investiture-of-wind'), 6], ['arcane-gate', wiz('arcane-gate'), 6], ['mental-prison', wiz('mental-prison'), 6], ['move-earth', dru('move-earth'), 6], ['sunbeam', dru('sunbeam'), 6],
-    ['tashas-otherworldly-guise', wiz('tashas-otherworldly-guise'), 6, { opts: { way: 'upper' } }], ['find-the-path', dru('find-the-path'), 6, paid()], ['fizbans-platinum-shield', wiz('fizbans-platinum-shield'), 6, paid({ self: true })],
+    ['tashas-otherworldly-guise', wiz('tashas-otherworldly-guise'), 6, paid({ opts: { comp: 'gm', way: 'upper' } })], ['find-the-path', dru('find-the-path'), 6, paid()], ['fizbans-platinum-shield', wiz('fizbans-platinum-shield'), 6, paid({ self: true })],
     ['flesh-to-stone', wiz('flesh-to-stone'), 6], ['globe-of-invulnerability', wiz('globe-of-invulnerability'), 6], ['ottos-irresistible-dance', wiz('ottos-irresistible-dance'), 6],
+    ['conjure-fey', dru('conjure-fey'), 6, { creature: 'giant-owl' }],
     ['summon-fiend', wiz('summon-fiend'), 6, paid({ creature: 'fiendish-spirit-demon' })], ['wall-of-thorns', dru('wall-of-thorns'), 6],
   ],
   uses: [
