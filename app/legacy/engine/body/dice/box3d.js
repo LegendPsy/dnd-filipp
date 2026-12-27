@@ -2122,6 +2122,8 @@ function inkSheet() {
     for (const s of Object.values(SHAPES))
         for (const l of s.labels)
             texts.add(l.text + (l.mark ? '_' : ''));
+    for (let i = 21; i <= 34; i++)
+        texts.add(String(i));
     const list = [...texts];
     const C = INK_CELL;
     const cols = 8;
