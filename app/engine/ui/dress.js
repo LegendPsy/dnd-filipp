@@ -150,25 +150,26 @@ export function dressSheet(ctx, after = () => {}) {
       });
       cats.append(...tabs);
 
+      // что выбрано: отметка встаёт под пальцем сразу, а вид наденется, как только придут картинки
+      let look = lookNow();
       /** Выбран ли этот вариант. @param {string} v */
       const isOn = (v) => {
-        const look = lookNow();
         if (part.id === 'all') return wholeOf(look) === v;
         const now = look[/** @type {keyof typeof look} */ (part.id)];
         return part.same ? part.same(v, now) : now === v;
       };
       const pick = async (/** @type {string} */ v) => {
-        const look = part.id === 'all' ? wholeLook(v) : { ...lookNow(), [part.id]: v };
+        look = part.id === 'all' ? wholeLook(v) : { ...look, [part.id]: v };
+        for (const b of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.dr-opt'))) setPicked(b, isOn(b.dataset.v || ''));
         saveLook(heroId(ctx), look);
         await wearLook(look);
-        for (const b of /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('.dr-opt'))) setPicked(b, isOn(b.dataset.v || ''));
         // буквы сменились: имена на листе подгоняются под своё место заново (parts.js fitLabels)
         dispatchEvent(new Event('resize'));
         after();
       };
       const fill = () => {
         for (const b of tabs) setPicked(b, b.dataset.part === part.id);
-        const grid = el('div', 'dr-grid'), look = lookNow();
+        const grid = el('div', 'dr-grid');
         grid.dataset.stay = '';
         grid.style.setProperty('--n', String(part.cols));
         grid.append(...(part.vals || ALL).map((v) => {

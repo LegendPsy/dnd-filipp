@@ -62,7 +62,7 @@ html:root body .dr-opt.is-on { border-color: var(--c-accent); background: var(--
 .dr-p-heart { width: 58px; height: 56px; background: var(--m-heart-rim), var(--m-heart); }
 .dr-p-tiles { grid-auto-flow: column; justify-content: center; gap: 5px; width: 100%; height: 44px; border: 1px solid var(--num-ab-line); border-radius: 11px; background: var(--num-ab-bg); box-shadow: var(--ab-light); font: 700 19px/1 var(--f-num); color: var(--c-ab-num); }
 .dr-p-tiles > i { padding: 2px 6px; border-radius: 9px; background: var(--m-ab-mod); font: 600 13px/1 var(--f-num); color: var(--c-ab-mod); }
-.dr-p-sheet { align-content: center; gap: 5px; width: 100%; height: 56px; padding: 8px; border-radius: 10px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
+.dr-p-sheet { align-content: center; gap: 5px; width: 100%; height: 56px; padding: 8px; border-radius: 10px; background: var(--panel-bg); box-shadow: var(--panel-ring); filter: brightness(1.35); }
 .dr-p-sheet > i { width: 100%; height: 15px; border-radius: 5px; background: var(--card-bg); box-shadow: var(--card-shadow); }
 .dr-p-metal { grid-auto-flow: column; gap: 7px; height: 40px; font: 700 20px/1 var(--f-num); color: var(--c-accent); }
 .dr-p-metal > i { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(145deg, var(--sign-hi), var(--sign-mid) 38%, var(--sign-lo) 78%, var(--sign-ring-lo)); box-shadow: inset 0 0 0 1.5px var(--sign-ring-hi), 0 2px 4px rgba(var(--s-black), .5); }

@@ -34,6 +34,7 @@ async function pick(page, part, v) {
   await page.click(`.dr-cat[data-part="${part}"]`);
   await page.click(`.dr-opt[data-v="${v}"]`);
   await page.waitForSelector(`.dr-opt[data-v="${v}"].is-on`);
+  await page.waitForFunction(([p, k]) => { const c = document.documentElement.classList; return p === 'all' || k === 'cut' ? k !== 'cut' ? c.contains(`lk-shield-${k}`) : !/lk-shield/.test(c.value) : c.contains(`lk-${p}-${k}`); }, [part, v]);
 }
 /** Что надето на лист: классы частей. @param {import('playwright').Page} page */
 const worn = (page) => page.evaluate(() => [...(document.querySelector('.sheet')?.classList || [])].filter((c) => c.startsWith('lk-')).sort());
@@ -70,7 +71,7 @@ test('каждая часть надевается на лист сама по �
   await ctx.close();
 });
 
-test('быстро нажали два варианта подряд: надет последний', async () => {
+test('нажимали быстро: надет последний, выбранное в разных разделах не теряется', async () => {
   const { ctx, page, errors } = await open(PHONES[1].options);
   await toDress(page);
   await page.evaluate(() => { for (const v of ['bard', 'monk', 'druid']) /** @type {HTMLElement} */ (document.querySelector(`.dr-opt[data-v="${v}"]`)).click(); });
@@ -78,6 +79,14 @@ test('быстро нажали два варианта подряд: надет
   await page.waitForTimeout(600);
   assert.deepEqual(await worn(page), LOOK_PARTS.map((p) => `lk-${p}-druid`).sort());
   assert.equal(await page.locator('.dr-opt.is-on').count(), 1);
+  // щит и сразу сердце, не дожидаясь щита
+  await page.evaluate(() => {
+    const tap = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).click();
+    tap('.dr-cat[data-part="shield"]'); tap('.dr-opt[data-v="wizard"]'); tap('.dr-cat[data-part="heart"]'); tap('.dr-opt[data-v="cleric"]');
+  });
+  await page.waitForTimeout(600);
+  const now = await worn(page);
+  assert.ok(now.includes('lk-shield-wizard') && now.includes('lk-heart-cleric') && now.includes('lk-sheet-druid'), now.join(' '));
   assert.deepEqual(errors, []);
   await ctx.close();
 });
