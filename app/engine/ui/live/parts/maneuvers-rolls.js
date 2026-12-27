@@ -402,3 +402,5 @@ export const BOOK = {
   'shot-banishing-arrow': ['maneuvers-banish'], 'shot-beguiling-arrow': ['maneuvers-beguile'], 'shot-bursting-arrow': ['maneuvers-burst'], 'shot-enfeebling-arrow': ['maneuvers-wilt'], 'shot-grasping-arrow': ['maneuvers-grasp'],
   'shot-piercing-arrow': ['maneuvers-pierce'], 'shot-seeking-arrow': ['maneuvers-seek'], 'shot-shadow-arrow': ['maneuvers-gloom'],
 };
+/** Кадр вокруг горсти и мелочи: нужны и другим частям. */
+export { chips, dust, heap, kick, lies, others, rig, room, spray };

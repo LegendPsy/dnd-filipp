@@ -29,13 +29,14 @@ export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn,
 /**
  * Полоса своего умения на «Бое»: имя, что сейчас, «›»; нажатие открывает его окно (псионика, безделушки души,
  * астральное тело). Стоит над плитками «Умений класса и расы».
- * @param {string} name @param {Node[]} state что справа @param {() => void} open @param {{say: string, cls?: string, pic?: Node, mat?: string}} o
- *   mat — чей материал живёт под стеклом, пока дело длится;
+ * @param {string} name @param {Node[]} state что справа @param {() => void} open @param {{say: string, cls?: string, pic?: Node, mat?: string, act?: string}} o
+ *   mat — чей материал живёт под стеклом, пока дело длится; act — какое умение под ней: его сцена на «Бое» играет в самой полосе;
  *   say — вся полоса словами, для чтения с экрана; cls — чья (свой цвет рамки); pic — рисунок перед именем
  */
 export function stripBar(name, state, open, o) {
   const b = btn('ps-bar' + (o.cls ? ' ' + o.cls : '') + (o.mat ? ' is-lv' : ''), open);
   if (o.mat) { b.dataset.mat = o.mat; pane(b, o.mat); }
+  if (o.act) b.dataset.act = o.act;
   b.setAttribute('aria-label', o.say);
   if (o.pic) b.append(o.pic);
   b.append(el('span', 'ps-bar-n', name), ...state, el('span', 'ps-bar-g', '›'));

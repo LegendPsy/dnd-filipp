@@ -38,6 +38,7 @@ import * as barbarian from './barbarian.js';
 import * as paladin from './paladin.js';
 import * as fighter from './fighter.js';
 import * as maneuvers from './maneuvers.js';
+import * as monk2 from './monk2.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
  *   ms — на сколько раньше раны начать, end — сколько жить после удара; step: t — мс от начала сцены, hit — когда рана ударит */
@@ -70,6 +71,7 @@ export const PARTS = [
   paladin,
   fighter,
   maneuvers,
+  monk2,
 ];
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */

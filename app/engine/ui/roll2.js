@@ -1644,7 +1644,7 @@ export function mountRoll2(app, opts = {}) {
     const from = fromPoint();
     const parts = unitsOf(rolls).map((us) => us.reduce((n, u) => n + (u.sides === 100 ? 2 : 1), 0));
     /** @param {any[]} got кубики броска: эффект летит вместе с ними */
-    const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur); };
+    const made = (got) => { let n = 0; fx.fly(rolls, parts.map((c) => got.slice(n, (n += c))), from, cur, evs); };
     if (rollWay() === 'self' && !solo) {
       take(dice.length);
       if (same) hint.textContent = `Кубики те же, что до «Отменить»: лягут так же. Смахните или нажмите`;

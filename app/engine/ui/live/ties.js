@@ -11,7 +11,7 @@ import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, 
 import { onMeGroup } from '../onme-groups.js';
 import { GIFTS } from '../../format/gifts.js';
 import { HOLDS } from './parts/index.js';
-import { hold, held, metaIn } from './panel.js';
+import { hold, held, metaIn, placeOf } from './panel.js';
 import { wide } from '../wide-mode.js';
 
 const SPENT = `${NOW}, .ft-card, .tk-slot`;
@@ -50,7 +50,7 @@ export const focusOn = {
  */
 export function pressed(app, ids) {
   // пока карточка броска уходит, лист под ней нажатий не слышит, и точка достаётся самому приложению: плитку это не закрывает
-  const q = ids.filter(Boolean).flatMap((x) => ['spell', 'atk', 'act'].map((k) => `.sheet-pane .ft-card[data-${k}="${CSS.escape(x)}"]`)).join(', ');
+  const q = ids.filter(Boolean).map((x) => placeOf(x, '.sheet-pane ')).join(', ');
   const open = (/** @type {Element} */ n) => { const r = n.getBoundingClientRect(), top = r.width ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null; return !!top && (n.contains(top) || top === app); };
   return q ? /** @type {HTMLElement | null} */ ([...app.querySelectorAll(q)].find(open) || null) : null;
 }
