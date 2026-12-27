@@ -25,6 +25,7 @@ import * as surgeB from './surge-b.js';
 import * as spells2b from './spells2b.js';
 import * as spells2a from './spells2a.js';
 import * as spells2c from './spells2c.js';
+import * as spells5a from './spells5a.js';
 import * as sorcerer from './sorcerer.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
@@ -45,6 +46,7 @@ export const PARTS = [
   spells2b,
   spells2a,
   spells2c,
+  spells5a,
   sorcerer,
 ];
 
