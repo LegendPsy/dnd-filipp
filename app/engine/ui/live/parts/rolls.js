@@ -38,6 +38,7 @@ import * as spells6a from './spells6a-rolls.js';
 import * as spells78 from './spells78-rolls.js';
 import * as races from './races-rolls.js';
 import * as races2 from './races2-rolls.js';
+import * as races3 from './races3-rolls.js';
 import * as items2 from './items2-rolls.js';
 import * as spells67 from './spells67-rolls.js';
 
@@ -83,6 +84,7 @@ export const PARTS = [
   spells78,
   races,
   races2,
+  races3,
   items2,
   spells67,
 ];
