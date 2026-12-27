@@ -72,6 +72,8 @@ export function grown(a, b, o = {}) {
     const p = pair(x?.max, y?.max);
     const die = y?.die || x?.die ? pair(x?.die, y?.die) : undefined;
     if (!moved(p) && !(die && x && y && moved(die))) continue;
+    // запас не уменьшился, а сменился новым умением («Божественное вмешательство» жреца на 20 уровне срабатывает всегда)
+    if (x && !y) continue;
     res.push({ id, n: y?.n || y?.src?.n || x?.n || x?.src?.n || '', ...p, ...(die ? { die } : {}), fresh: !x, src: (y || x)?.src });
   }
 

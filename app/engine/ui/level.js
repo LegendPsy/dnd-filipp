@@ -23,6 +23,7 @@
 // Вид — level.css, знак — level-sign.js. Проверка: tests/ui/level.test.js.
 
 import { leveler } from '../create/levelup.js';
+import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
 import { pickText, featureText } from '../../texts/ru/describe.js';
@@ -143,19 +144,20 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
 
   // ——— память ———
   const saved = () => readBegun(key && kv ? kv.getItem(key) : mem, hero(), ctx.rules);
-  const save = () => {
-    const v = JSON.stringify({ lvl, dr, at, ...(askCls ? { cls: true } : {}) });
-    mem = v;
-    try { if (key) kv?.setItem(key, v); } catch { /* памяти нет: уровень помнится до закрытия приложения */ }
+  /** У каждого уровня свой черновик: начатый восьмой не пропадает, пока правят седьмой. @param {number} n @param {any} v черновик или null — забыть */
+  const write = (n, v) => {
+    const by = drafts(key && kv ? kv.getItem(key) : mem);
+    if (v) by[n] = v; else delete by[n];
+    mem = JSON.stringify({ by });
+    try { if (key) kv?.setItem(key, mem); } catch { /* памяти нет: уровень помнится до закрытия приложения */ }
   };
+  // взятый уровень память не стирает: нажали «Отменить» — плюс предложит продолжить с теми же ответами
+  const save = () => write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) });
   /**
-   * Отменённый уровень («Путь героя») становится начатым: его выборы уже стоят. Взятый уровень память тоже не стирает:
-   * нажали «Назад» — плюс предложит продолжить с теми же ответами. @param {any} entry запись уровня
+   * Уровень отменили в «Пути героя»: его выборы лежат в самой записи героя (core/level-fit.js, у каждого отменённого уровня
+   * свои), и окно начнёт с них. Черновик, что остался с прошлого раза, старше: его забываем.
    */
-  const keep = (entry) => {
-    mem = JSON.stringify({ lvl: need(), dr: entry, at: 'new' });
-    try { if (key) kv?.setItem(key, mem); } catch { /* памяти нет: помнится до закрытия приложения */ }
-  };
+  const undone = () => write(need(), null);
 
   // ——— шаги ———
   const questions = () => L.questions(hero(), dr);
@@ -734,7 +736,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function hpWords(g) {
     const s = el('span');
     if (!g || dr.hp === null) s.append('не выбраны');
-    else s.append(`${g.hp.from} → `, el('b', 'is-up', String(g.hp.to)), `: ${hpParts(g)}`);
+    else s.append(`${g.hp.from} → `, el('b', 'is-up', String(g.hp.to)), `: ${hpParts()}`);
     return s;
   }
   /** Ответ шага словами. @param {Step} s */
@@ -907,11 +909,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   // ——— хиты ———
   /** «+ 2 от Телосложения»; ноль не пишем. @param {number} v @param {string} w */
   const plusOf = (v, w) => (v ? `${v > 0 ? '+' : '−'} ${Math.abs(v)} ${w}` : '');
-  /** Из чего сложились хиты уровня: «4 + 2 от Телосложения + 1 от умений». @param {any} g */
-  function hpParts(g) {
-    const con = L.before(hero()).mod?.con ?? 0;
-    const got = dr.hp === 'avg' ? hpQ().options.find((o) => o.id === 'avg')?.v || 0 : Number(dr.hp);
-    return [String(got), plusOf(con, 'от Телосложения'), plusOf(g.hp.to - g.hp.from - got - con, 'от умений')].filter(Boolean).join(' ');
+  /** Из чего сложились хиты уровня: «4 + 2 от Телосложения + 1 от умений»; Телосложение выросло — «+ 7 за прошлые уровни». */
+  function hpParts() {
+    const p = L.hpParts(hero(), dr);
+    return p ? [String(p.got), plusOf(p.con, 'от Телосложения'), plusOf(p.past, 'за прошлые уровни'), plusOf(p.more, p.more < 0 ? 'из-за истощения' : 'от умений')].filter(Boolean).join(' ') : '';
   }
   function hpDock() {
     const q = hpQ();
@@ -920,7 +921,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const die = q.die || 0;
     const mean = q.options.find((o) => o.id === 'avg')?.v || 0;
     const only = !!hero().house?.rules?.hp_avg;
-    const con = L.before(hero()).mod?.con ?? 0;
+    const con = L.hpParts(hero(), dr)?.con ?? 0;
     const maxOf = (/** @type {any} */ v) => L.after(hero(), L.answer(hero(), { ...dr, roll: null }, 'hp', v))?.hp.max ?? 0;
     const line = el('div', 'lv-hp');
     const heart = lineIcon('', 'lv-hp-i');
@@ -929,7 +930,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const v = stepNum(String(g.hp.from), dr.hp === null ? '?' : String(g.hp.to));
     v.classList.add('lv-num');
     line.append(v);
-    if (dr.hp !== null) line.append(el('span', 'lv-hp-w lv-num', hpParts(g)));
+    if (dr.hp !== null) line.append(el('span', 'lv-hp-w lv-num', hpParts()));
     else line.append(el('span', 'lv-hp-w', [`к${die}`, plusOf(con, 'от Телосложения')].filter(Boolean).join(' ')));
     dock.append(line);
     if (only) { dock.append(sayCard({ hint: 'Мастер велел брать среднее. Это правило можно выключить в «Пути героя»: нажмите на имя героя.' })); return; }
@@ -1074,19 +1075,26 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     render();
   }
 
-  return { open: show, close, refresh, keep, begun: () => answered(saved()), get isOpen() { return open || busy; } };
+  return { open: show, close, refresh, undone, begun: () => answered(saved()), get isOpen() { return open || busy; } };
 }
 
+/** Черновики уровней из памяти устройства: номер уровня → черновик. До 2026-12-27 помнился один. @param {string | null | undefined} text @returns {Record<string, any>} */
+function drafts(text) {
+  try {
+    const v = JSON.parse(text || 'null');
+    return v?.by && typeof v.by === 'object' ? v.by : v?.lvl ? { [v.lvl]: v } : {};
+  } catch { return {}; }
+}
 /**
- * Начатый и не законченный уровень из памяти устройства: только если он всё ещё следующий у этого героя.
+ * Начатый и не законченный следующий уровень героя: черновик из памяти устройства, а нет его — выборы отменённого уровня.
  * @param {string | null | undefined} text @param {any} hero @param {any} rules
  * @returns {{lvl: number, dr: LevelDraft, at: string, cls?: boolean} | null}
  */
 function readBegun(text, hero, rules) {
-  try {
-    const v = JSON.parse(text || 'null');
-    return v && v.lvl === hero.build.lv.length + 1 && v.dr?.cls && rules.classes.has(v.dr.cls) ? v : null;
-  } catch { return null; }
+  const lvl = hero.build.lv.length + 1;
+  const back = asideEntry(hero, lvl);
+  const v = drafts(text)[lvl] || (back && { dr: back, at: 'new' });
+  return v?.dr?.cls && rules.classes.has(v.dr.cls) ? { ...v, lvl } : null;
 }
 /** Есть ли что продолжать: хоть один ответ уже дан. @param {ReturnType<typeof readBegun>} s */
 const answered = (s) => !!s && (s.dr.hp !== null || !!s.dr.sub || Object.keys(s.dr.picks || {}).length > 0);

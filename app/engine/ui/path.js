@@ -125,16 +125,15 @@ export function pathSheet(ctx, note, o = {}) {
   });
 }
 
-/** Отменить последний уровень: спросит. Выборы уходят в черновик, их не придётся вспоминать. @param {any} ctx @returns {HTMLElement} */
+/** Отменить последний уровень: спросит. Выборы остаются в записи героя (prefs.back), их не придётся вспоминать. @param {any} ctx @returns {HTMLElement} */
 function downBtn(ctx) {
   const was = ctx.sheet.lvl;
   const b = riskBtn(`Отменить ${was}`, () => sureAsk(b, {
     title: `Отменить ${was} уровень?`, text: 'Всё, что он дал, уйдёт. Ваши выборы сохранятся: возьмёте уровень снова, и они уже будут стоять.', yes: 'Отменить уровень',
     run: () => {
-      const last = ctx.hero.build.lv[ctx.hero.build.lv.length - 1];
       const r = ctx.play({ t: 'level.down' });
       if (r.no) { pathSheet(ctx, r.no.n); return; }
-      ctx.levelKeep?.(last);
+      ctx.levelUndone?.();
       ctx.redraw();
       pathSheet(ctx, `${was} уровень отменён. Ваши выборы сохранены: возьмите его снова, и они уже будут стоять.${asideWords(ctx, was)}`);
     },
