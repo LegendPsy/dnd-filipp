@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, counts, deedOf, gone, named, quit, spent, standIn, tileFor, waits } from './panel.js';
+import { SCENE, counts, deedOf, gone, landed, named, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -35,7 +35,8 @@ export const deed = {
     if (!pane || !d || !KINDS.includes(d.kind)) return null;
     // применили внутри удара: пока окно с кубиками открыто, ждёт; своей плитки на листе нет — играет оружие, которым ударили
     if (cmd.added) return named(pane, d, a, b, cmd) ? { d, keep: true } : tileFor(pane, cmd.with) ? { d: { ...d, pool: cmd.with }, keep: true } : null;
-    const keep = waits(cmd, rules, b, cmds);
+    // своя сцена у атаки: ждёт в том же окне, пока не бросят урон
+    const keep = strikes(cmd, rules) || waits(cmd, rules, b, cmds);
     // проверку проиграли: умение уже снято
     if (!keep && quit(cmds, cmd.act)) return null;
     // облик со своей сценой (облик ужаса): лист под ней не переворачивать. Только он: вместе с этим закрываются все окна, а проверке ещё ждать ответа
@@ -47,9 +48,11 @@ export const deed = {
   },
   own: ({ a, b, cmds }, { d }) => spent(a, b, cmds, d.id),
   pre: ({ app }) => oldParts(app, PARTS),
-  post: ({ app, rules }, { d }, was) => {
+  post: ({ app, rules, cmds }, { d }, was) => {
     const h = holdParts(app, was, PARTS);
     return { drop: h.drop, go: () => {
+      // «Мимо»: урона не бросали, и на плитке ничего не случилось
+      if (cmds.some((c) => strikes(c, rules)) && !cmds.some(landed)) { h.drop(); return; }
       const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = host && tileFor(host, id);
       // призванный уже на листе (дрейк: приложение само открыло «Призванных»): сцена играет в его портрете;
       // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит
