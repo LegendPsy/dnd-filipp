@@ -17,12 +17,13 @@
 
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits, offered } from '../format/hero.js';
-import { derive } from '../core/derive.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, offered } from '../format/hero.js';
+import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { grown } from './grown.js';
+import { uselessOf } from './useless.js';
 
 /** Отчёт пробного прохода формата: ошибки нужны, только чтобы понять, годится ли вариант. */
 class Sink {
@@ -260,8 +261,8 @@ export function leveler(rules) {
       const sp = f.spells;
       let lvls = Array.isArray(sp.lvl) ? sp.lvl : null;
       if (sp.lvl === 'slot' || sp.lvl === 'slot+0') {
-        const cls = d.cls || dr.cls;
-        const max = maxSpellLvl(castOf(R, cls, subOf(hero, dr, cls) || undefined), R.classes.get(cls), d.k);
+        const { w } = walk(hero, dr);
+        const max = slotTop(R, { id: d.id, cls: d.cls || dr.cls }, w.levels, w.subs, d.k);
         lvls = Array.from({ length: max }, (_, i) => i + 1);
         if (sp.lvl === 'slot+0') lvls.unshift(0);
       }
@@ -325,32 +326,7 @@ export function leveler(rules) {
    * не владеет (ядро её не посчитает). id варианта → почему.
    * @param {any} hero @param {LevelDraft} dr @param {any} d @param {any[]} cands @returns {Map<string, string>}
    */
-  const useless = (hero, dr, d, cands) => {
-    const f = d.from;
-    /** @type {Map<string, string>} */
-    const no = new Map();
-    const sh = after(hero, without(dr, d.id)) || before(hero);
-    for (const c of cands) {
-      if (f.skills && (sh.skills?.[c.id]?.prof ?? 0) >= 1) no.set(c.id, 'уже владеете');
-      else if (f.langs && sh.langs?.includes(c.id)) no.set(c.id, 'уже знаете');
-      else if (f.tools && sh.prof?.tools?.includes(c.id)) no.set(c.id, 'уже владеете');
-      else if (f.dmg && sh.defense?.res?.includes(c.id)) no.set(c.id, 'уже есть');
-      else if (f.opts) {
-        const mods = f.opts.find((/** @type {any} */ o) => o.id === c.id)?.mods || [];
-        for (const m of mods) {
-          const sk = /^skill\.exp\.([a-z]+)$/.exec(m.k)?.[1];
-          if (sk && (sh.skills?.[sk]?.prof ?? 0) < 1) no.set(c.id, 'сначала нужно владение');
-          else if (sk && sh.skills[sk].prof >= 2) no.set(c.id, 'уже удвоен');
-          const tl = /^tool\.exp\.([a-z-]+)$/.exec(m.k)?.[1];
-          if (tl && !sh.prof?.tools?.includes(tl)) no.set(c.id, 'сначала нужно владение');
-          else if (tl && sh.prof?.toolsExp?.includes(tl)) no.set(c.id, 'уже удвоен');
-          const pr = /^skill\.prof\.([a-z]+)$/.exec(m.k)?.[1];
-          if (pr && mods.length === 1 && (sh.skills?.[pr]?.prof ?? 0) >= 1) no.set(c.id, 'уже владеете');
-        }
-      }
-    }
-    return no;
-  };
+  const useless = (hero, dr, d, cands) => uselessOf(d.from, cands, after(hero, without(dr, d.id)) || before(hero));
 
   /**
    * Вариант задаёт свой вопрос, а отвечать на него нечем («Меткие заклинания» по списку барда: заговоров с броском атаки
@@ -747,6 +723,25 @@ export function leveler(rules) {
     const b = after(hero, dr);
     return b ? grown(before(hero), b, { rules: R, cls: dr.cls, k: nextK(hero, dr.cls), chosen: chosenSpells(hero, dr) }) : null;
   });
+  /** Модификатор Телосложения своего тела: в облике зверя хиты уровня всё равно свои. @param {any} hero @param {any} sheet лист этого героя */
+  const conOf = (hero, sheet) => (hero.state?.form ? derive({ ...hero, state: { ...hero.state, form: undefined } }, R) : sheet).mod?.con ?? 0;
+  /**
+   * Из чего складывается прибавка хитов уровня. got — кость; con — Телосложение за этот уровень; past — Телосложение выросло,
+   * и прошлые уровни прибавили задним числом; more — остальное: умения, черты, раса. Хиты не выбраны — как при среднем.
+   * @param {any} hero @param {LevelDraft} dr @returns {{got: number, con: number, past: number, more: number} | null}
+   */
+  const hpParts = (hero, dr) => {
+    const a = before(hero), b = after(hero, dr);
+    if (!b) return null;
+    const c0 = conOf(hero, a), c1 = conOf(withLevel(hero, dr), b);
+    /** Хиты одного уровня, как в листе (derive.js): хотя бы 1. @param {any} e @param {number} i @param {number} con */
+    const one = (e, i, con) => Math.max(1, bare(e, i) + con);
+    const bare = (/** @type {any} */ e, /** @type {number} */ i) => { const hd = R.classes.get(e.cls)?.hd ?? 0; return i === 0 ? hd : e.hp === 'avg' ? hdAvg(hd) : Number(e.hp) || 0; };
+    const lv = hero.build.lv, got = bare(entryOf(dr), lv.length);
+    const con = one(entryOf(dr), lv.length, c1) - got;
+    const past = lv.reduce((/** @type {number} */ s, /** @type {any} */ e, /** @type {number} */ i) => s + one(e, i, c1) - one(e, i, c0), 0);
+    return { got, con, past, more: b.hp.max - a.hp.max - got - con - past };
+  };
   /** Заклинания, выбранные в черновике рукой. @param {any} hero @param {LevelDraft} dr @returns {string[]} */
   const chosenSpells = (hero, dr) => [...Object.values(dr.picks).flatMap((v) => asList(v).filter((x) => typeof x === 'string')), ...Object.values(dr.swap).map((s) => s?.in)].filter((id) => R.spells.has(id));
 
@@ -800,5 +795,5 @@ export function leveler(rules) {
     }), raw: errs };
   });
 
-  return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, effect, before, after, finish, nameOf, nextK };
+  return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, nameOf, nextK };
 }

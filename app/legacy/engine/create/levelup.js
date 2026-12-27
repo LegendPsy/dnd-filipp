@@ -2,12 +2,13 @@
 // Исходник: engine/create/levelup.js
 import * as D from '../format/dict.js';
 import { makeRules } from '../format/check.js';
-import { walkHero, checkHero, castOf, maxSpellLvl, sharedSwap, grpFits, offered } from '../format/hero.js';
-import { derive } from '../core/derive.js';
+import { walkHero, checkHero, slotTop, sharedSwap, grpFits, offered } from '../format/hero.js';
+import { derive, hdAvg } from '../core/derive.js';
 import { grownRoll } from '../core/things.js';
 import { cryptoSource } from '../core/dice.js';
 import { campaignOf, campAllows } from './campaign.js';
 import { grown } from './grown.js';
+import { uselessOf } from './useless.js';
 class Sink {
     constructor() {
         this.errs = [];
@@ -201,8 +202,8 @@ export function leveler(rules) {
             const sp = f.spells;
             let lvls = Array.isArray(sp.lvl) ? sp.lvl : null;
             if (sp.lvl === 'slot' || sp.lvl === 'slot+0') {
-                const cls = d.cls || dr.cls;
-                const max = maxSpellLvl(castOf(R, cls, subOf(hero, dr, cls) || undefined), R.classes.get(cls), d.k);
+                const { w } = walk(hero, dr);
+                const max = slotTop(R, { id: d.id, cls: d.cls || dr.cls }, w.levels, w.subs, d.k);
                 lvls = Array.from({ length: max }, (_, i) => i + 1);
                 if (sp.lvl === 'slot+0')
                     lvls.unshift(0);
@@ -255,41 +256,7 @@ export function leveler(rules) {
         }
         return out;
     };
-    const useless = (hero, dr, d, cands) => {
-        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x;
-        const f = d.from;
-        const no = new Map();
-        const sh = after(hero, without(dr, d.id)) || before(hero);
-        for (const c of cands) {
-            if (f.skills && ((_c = (_b = (_a = sh.skills) === null || _a === void 0 ? void 0 : _a[c.id]) === null || _b === void 0 ? void 0 : _b.prof) !== null && _c !== void 0 ? _c : 0) >= 1)
-                no.set(c.id, 'уже владеете');
-            else if (f.langs && ((_d = sh.langs) === null || _d === void 0 ? void 0 : _d.includes(c.id)))
-                no.set(c.id, 'уже знаете');
-            else if (f.tools && ((_f = (_e = sh.prof) === null || _e === void 0 ? void 0 : _e.tools) === null || _f === void 0 ? void 0 : _f.includes(c.id)))
-                no.set(c.id, 'уже владеете');
-            else if (f.dmg && ((_h = (_g = sh.defense) === null || _g === void 0 ? void 0 : _g.res) === null || _h === void 0 ? void 0 : _h.includes(c.id)))
-                no.set(c.id, 'уже есть');
-            else if (f.opts) {
-                const mods = ((_j = f.opts.find((o) => o.id === c.id)) === null || _j === void 0 ? void 0 : _j.mods) || [];
-                for (const m of mods) {
-                    const sk = (_k = /^skill\.exp\.([a-z]+)$/.exec(m.k)) === null || _k === void 0 ? void 0 : _k[1];
-                    if (sk && ((_o = (_m = (_l = sh.skills) === null || _l === void 0 ? void 0 : _l[sk]) === null || _m === void 0 ? void 0 : _m.prof) !== null && _o !== void 0 ? _o : 0) < 1)
-                        no.set(c.id, 'сначала нужно владение');
-                    else if (sk && sh.skills[sk].prof >= 2)
-                        no.set(c.id, 'уже удвоен');
-                    const tl = (_p = /^tool\.exp\.([a-z-]+)$/.exec(m.k)) === null || _p === void 0 ? void 0 : _p[1];
-                    if (tl && !((_r = (_q = sh.prof) === null || _q === void 0 ? void 0 : _q.tools) === null || _r === void 0 ? void 0 : _r.includes(tl)))
-                        no.set(c.id, 'сначала нужно владение');
-                    else if (tl && ((_t = (_s = sh.prof) === null || _s === void 0 ? void 0 : _s.toolsExp) === null || _t === void 0 ? void 0 : _t.includes(tl)))
-                        no.set(c.id, 'уже удвоен');
-                    const pr = (_u = /^skill\.prof\.([a-z]+)$/.exec(m.k)) === null || _u === void 0 ? void 0 : _u[1];
-                    if (pr && mods.length === 1 && ((_x = (_w = (_v = sh.skills) === null || _v === void 0 ? void 0 : _v[pr]) === null || _w === void 0 ? void 0 : _w.prof) !== null && _x !== void 0 ? _x : 0) >= 1)
-                        no.set(c.id, 'уже владеете');
-                }
-            }
-        }
-        return no;
-    };
+    const useless = (hero, dr, d, cands) => uselessOf(d.from, cands, after(hero, without(dr, d.id)) || before(hero));
     const deadEnd = (hero, dr, d, id) => {
         const rec = d.from.opts ? d.from.opts.find((o) => o.id === id) : d.from.grp ? R.options.get(id) : d.from.feats ? R.feats.get(id) : null;
         return ((rec === null || rec === void 0 ? void 0 : rec.choose) || []).some((c) => {
@@ -677,6 +644,19 @@ export function leveler(rules) {
         const b = after(hero, dr);
         return b ? grown(before(hero), b, { rules: R, cls: dr.cls, k: nextK(hero, dr.cls), chosen: chosenSpells(hero, dr) }) : null;
     });
+    const conOf = (hero, sheet) => { var _a, _b, _c; return (_c = (_b = (((_a = hero.state) === null || _a === void 0 ? void 0 : _a.form) ? derive({ ...hero, state: { ...hero.state, form: undefined } }, R) : sheet).mod) === null || _b === void 0 ? void 0 : _b.con) !== null && _c !== void 0 ? _c : 0; };
+    const hpParts = (hero, dr) => {
+        const a = before(hero), b = after(hero, dr);
+        if (!b)
+            return null;
+        const c0 = conOf(hero, a), c1 = conOf(withLevel(hero, dr), b);
+        const one = (e, i, con) => Math.max(1, bare(e, i) + con);
+        const bare = (e, i) => { var _a, _b; const hd = (_b = (_a = R.classes.get(e.cls)) === null || _a === void 0 ? void 0 : _a.hd) !== null && _b !== void 0 ? _b : 0; return i === 0 ? hd : e.hp === 'avg' ? hdAvg(hd) : Number(e.hp) || 0; };
+        const lv = hero.build.lv, got = bare(entryOf(dr), lv.length);
+        const con = one(entryOf(dr), lv.length, c1) - got;
+        const past = lv.reduce((s, e, i) => s + one(e, i, c1) - one(e, i, c0), 0);
+        return { got, con, past, more: b.hp.max - a.hp.max - got - con - past };
+    };
     const chosenSpells = (hero, dr) => [...Object.values(dr.picks).flatMap((v) => asList(v).filter((x) => typeof x === 'string')), ...Object.values(dr.swap).map((s) => s === null || s === void 0 ? void 0 : s.in)].filter((id) => R.spells.has(id));
     const effect = (hero, dr, id, v) => keep(hero, `eff${id}=${JSON.stringify(v)}` + JSON.stringify(entryOf(dr)), () => {
         const a = after(hero, without(dr, id));
@@ -713,5 +693,5 @@ export function leveler(rules) {
                 return `${(q === null || q === void 0 ? void 0 : q.title) || 'Новый уровень'}: ответ не сходится с правилами, выберите другой`;
             }), raw: errs };
     });
-    return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, effect, before, after, finish, nameOf, nextK };
+    return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, nameOf, nextK };
 }

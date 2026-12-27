@@ -556,7 +556,7 @@ export function mountSheet(root, opts) {
         get canUndo() { return j.past.length > 0; },
         grow: (o) => pathSheet(ctx, '', o),
         level: (from = null) => levelNow().open(from),
-        levelKeep: (entry) => levelNow().keep(entry),
+        levelUndone: () => levelNow().undone(),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
         openMagic: () => { if (wide() === 'desk')
             magicNow().find('spells');

@@ -229,3 +229,34 @@ test('создание: покупка очками, бросок один ра�
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('создание: итог не говорит «Всё готово», пока не всё отвечено; имя просят написать', async () => {
+  const ctx = await browser.newContext(PHONES[0].options);
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(url + '?new=1');
+  assert.equal(await waitReady(page), '1');
+  // пройти всё, кроме имени, и открыть итог, как после возвращения к черновику
+  for (let k = 0; k < 40 && (await kindOf(page)) !== 'text'; k++) {
+    if (await page.locator('.mk-next').isDisabled()) await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
+    await next(page);
+  }
+  assert.equal(await page.locator('.mk-todo').textContent(), 'Напишите имя.');
+  await page.locator('.mk-input').fill('И');
+  assert.equal(await page.locator('.mk-todo').textContent(), '');
+  await page.locator('.mk-input').fill('');
+  assert.equal(await page.locator('.mk-todo').textContent(), 'Напишите имя.');
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('app-create-draft') || '{}');
+    localStorage.setItem('app-create-draft', JSON.stringify({ ...s, cur: 'done' }));
+  });
+  await page.goto(url);
+  assert.equal(await waitReady(page), '1');
+  assert.equal(await kindOf(page), 'done');
+  assert.doesNotMatch(await page.locator('.mk-head').innerText(), /Всё готово/);
+  assert.ok(await page.locator('.mk-next').isDisabled());
+  await page.locator('.mk-left button', { hasText: 'Имя' }).click();
+  assert.equal(await kindOf(page), 'text');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

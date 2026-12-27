@@ -91,7 +91,7 @@ import { wide } from './wide-mode.js';
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
  * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
- * @property {(entry: any) => void} levelKeep  отменённый уровень становится начатым: его выборы не теряются
+ * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
  * @property {() => void} home           выйти в начальное меню (шторка «Настройки»)
  * @property {import('./learn/host.js').Learn} [learn]  окно «Обучение» по «?»: начать урок; внутри урока его нет
  * @property {import('./settings.js').SaveInfo} [save]  где сохранён герой, ссылка и код переноса (шторка «Настройки»)
@@ -675,7 +675,7 @@ export function mountSheet(root, opts) {
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
     level: (from = null) => levelNow().open(from),
-    levelKeep: (entry) => levelNow().keep(entry),
+    levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
     // кнопка «Открыть заклинания» у отказа: правая шторка с магией (на стенде с «Партией» справа — вкладка «Бой»)
     openMagic: () => { if (wide() === 'desk') magicNow().find('spells'); else if (wide()) ctx.go('magic'); else if (opts.right === 'party') ctx.go('fight'); else magic.open(); },
