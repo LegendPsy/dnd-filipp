@@ -129,7 +129,7 @@ export const GROW = {
 /** Чем ударили: цвет комка и искры. @type {Record<string, [string, string, number]>} */
 const BLOW = { fire: ['255, 120, 50', 'fire', 1], cold: ['160, 214, 255', 'cold', 2], elec: ['130, 190, 255', 'elec', 0], acid: ['190, 230, 70', 'acid', 3], poi: ['140, 200, 70', 'poi', 3], necro: ['160, 130, 200', 'necro', 0], rad: ['255, 226, 140', 'rad', 1], psy: ['240, 130, 210', 'psy', 0], force: ['170, 150, 255', 'force', 0] };
 /** @type {Record<string, (S: Fx, o: {dice: Seen[], hurt?: string}) => ((x: number, y: number, k: number, dir: any, d: Seen, first: boolean) => void) | void>} */
-const DEEDS = {
+export const DEEDS = {
   'hadozee-dodge'(S, { dice, hurt }) {
     ready(SKIN, SCAR);
     let on = -1, m = 1, X = 0, Y = 0, R = 0; const one = once(), k = wideOf(S), HIT = 620, END = 2060, [rgb, ramp, K] = BLOW[hurt || ''] || ['232, 226, 214', 'steel', 0];

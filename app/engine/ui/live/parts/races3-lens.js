@@ -10,7 +10,7 @@ const LIT = 'vec4 lit(float l,float k){float a=clamp(abs(l)*k,0.,.62);return vec
 
 // ---------- Лист, продавленный тяжестью: пологая воронка вокруг C и складки, что тянутся к ней. DP глубина 0…1, RAD ширина ----------
 export const WELL = `uniform vec2 C; uniform float RAD; uniform float DP; uniform float SQ; ${LIT}
-float H(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD,a=atan(q.y,q.x);float w=exp(-r*r*2.6),band=smoothstep(.16,.42,r)*smoothstep(1.25,.5,r);float f=.5+.5*sin(a*7.+1.6*sin(a*2.+.7))+.35*sin(a*15.+2.+r*3.);return -DP*(w*RAD*.5+band*f*RAD*.012);}
+float H(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD,a=atan(q.y,q.x);float w=exp(-r*r*2.6),band=smoothstep(.16,.42,r)*smoothstep(1.25,.5,r);float f=.5+.5*sin(a*7.+1.6*sin(a*2.+.7))+.35*sin(a*15.+2.+r*3.);return -DP*(w*RAD*.5+band*f*RAD*.005);}
 vec4 look(vec2 p){vec2 q=p-C;q.y/=SQ;float r=length(q)/RAD;if(r>1.3)return vec4(0.);float e=1.6,z=H(p);vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));vec3 L=${SUN};vec4 c=lit(dot(N,L)-L.z,.8);if(c.r>.0)c*=.62;return c*smoothstep(1.3,.8,r);}`;
 
 // ---------- Плитка тяжелеет: её покрывает базальт, в трещинах медленно ходит драконья кровь. ON сколько накрыло от середины, HOT жар ----------
@@ -145,7 +145,9 @@ vec4 look(vec2 p){vec2 q=p-C;float u=dot(q,D),v=dot(q,vec2(-D.y,D.x));float fr=W
 // ---------- Бугор под листом едет, неся на себе плитку. C середина, D куда, LN полудлина, WD полуширина, HH высота ----------
 export const SWELL = `uniform vec2 C; uniform vec2 D; uniform float LN; uniform float WD; uniform float HH; ${LIT}
 float H(vec2 p){vec2 q=p-C;float u=dot(q,D)/LN,v=dot(q,vec2(-D.y,D.x))/WD;u+=.28*u*u*sign(u)*.0;float s=u>0.?u*1.5:u*.78;return HH*exp(-(s*s*1.7+v*v*1.5))*(1.+.05*sin(u*9.+v*2.));}
-vec4 look(vec2 p){float z=H(p);if(z<.25)return vec4(0.);float e=1.6;vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));vec3 L=${SUN};return lit(dot(N,L)-L.z,1.25)*smoothstep(.25,2.,z);}`;
+vec4 look(vec2 p){float z=H(p);if(z<.25)return vec4(0.);float e=1.6;vec3 N=normalize(vec3(-(H(p+vec2(e,0.))-z)/e,-(H(p+vec2(0.,e))-z)/e,1.));vec3 L=${SUN};float l=dot(N,L)-L.z;vec4 c=lit(l,1.35)*smoothstep(.25,2.,z);
+ // бугор порос травой: стебли лежат по ветру, на гребне светлее
+ vec2 q=p-C;float al=dot(q,D),pr=dot(q,vec2(-D.y,D.x)),bl=n(vec2(pr*.62+3.*n(vec2(al*.05,pr*.04)),al*.085)),tip=smoothstep(.45,.95,bl)*smoothstep(HH*.10,HH*.75,z);if(l>0.)c.rgb*=vec3(.74,.86,.52)*(.45+.9*bl);else c*=.75+.5*bl;float ga=tip*.62*(1.-c.a);return c+vec4(mix(vec3(.13,.21,.08),vec3(.60,.72,.30),clamp(.45+l*1.6,0.,1.))*ga,ga);}`;
 
 // ---------- Взрыв звёздного пороха: шар силы раздувается, замирает и схлопывается. FR радиус, PW сила, IN схлопывается ----------
 export const NOVA = `uniform vec2 C; uniform float FR; uniform float PW; uniform float IN; uniform float t;

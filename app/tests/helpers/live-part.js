@@ -113,7 +113,7 @@ export function testPart({ name, scenes = {}, mats, casts = [], uses = [], jobs 
     const rules = makeRules(rules2014());
     assert.deepEqual(Object.keys(scenes.HOLDS || {}).sort(), casts.map((x) => x[0]).sort());
     for (const [id] of casts) assert.ok(rules.spells.get(id)?.conc, `${id}: без концентрации, ему место в WAYS`);
-    assert.deepEqual(Object.keys(scenes.WAYS || {}).sort(), uses.map((x) => x[0]).sort());
+    assert.deepEqual(Object.keys(scenes.WAYS || {}).sort(), [...new Set(uses.map((x) => x[0]))].sort());
   });
   const plays = [...holdPlays(casts), ...uses.map((x) => x[1])], n = Math.min(jobs, plays.length);
   for (let i = 0; i < n; i++) test(`${name}: сцена играет, прерывается и не оставляет следов (${i + 1} из ${n})`, () => playAll(browser, server, plays.filter((_, k) => k % n === i)));
