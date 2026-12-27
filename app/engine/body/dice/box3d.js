@@ -2558,6 +2558,8 @@ function inkSheet() {
   if (inkKept) return inkKept;
   const texts = new Set();
   for (const s of Object.values(SHAPES)) for (const l of s.labels) texts.add(l.text + (l.mark ? '_' : ''));
+  // кубики колод карт (к22, к34) строятся при первом броске, а картинка цифр одна на страницу: их числа кладём сразу
+  for (let i = 21; i <= 34; i++) texts.add(String(i));
   const list = [...texts];
   const C = INK_CELL;
   const cols = 8;
