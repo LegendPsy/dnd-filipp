@@ -1,19 +1,21 @@
 // РИСУНКИ НА ВИДЕОКАРТЕ для заклинаний 8 и 9 круга, часть третья: слово, от которого умирают, и пять слоёв радужной стены, каждый своим веществом
 // (как это устроено: ../lens.js). Сцена слова: spells89-kill.js, удар слоя: spells89-layer.js.
-import { SHADE } from './spells89-lens.js';
 
-// ---------- Слово «смерть» на весь лист. DK темнота; LF свет жизни из C, тени плиток от него; WV волна слова из M; PL столб света (низ, верх, сила); CR трещины по листу ----------
-export const KNELL = `${SHADE}uniform vec2 C; uniform vec2 M; uniform float DK; uniform float LF; uniform vec3 CO; uniform vec2 WV; uniform vec3 PL; uniform float PW; uniform vec2 CR; uniform float t;
-float on_(vec2 p){float s=0.;for(int i=0;i<10;i++){vec4 b=T[i];if(b.z<1.)continue;vec2 e=abs(p-b.xy-b.zw*.5)-b.zw*.5;s=max(s,smoothstep(1.,-1.,max(e.x,e.y)));}return s;}
-vec4 look(vec2 p){vec2 q=p-C;float r=length(q),l=LF*shade(C,q,900.)/(1.+pow(r/(80.+80.*LF),1.6));float a=DK*(.68+.27*smoothstep(30.,380.,r))*(1.-.92*clamp(l*1.25,0.,1.));vec3 o=CO*l*.5;
+// ---------- Слово «смерть» на весь экран. DK темнота; LF свет жизни из C (AR полуразмер источника: оттого тени мягкие; FAR их длина), на гранях плиток T, что смотрят
+// на свет, блик; WV волна слова из M; PL столб света (низ, верх, сила); K, CR откуда и докуда трещины по листу ----------
+export const KNELL = `uniform vec4 T[16]; uniform vec2 C; uniform vec2 AR; uniform float FAR; uniform vec2 K; uniform vec2 M; uniform float DK; uniform float LF; uniform vec3 CO; uniform vec2 WV; uniform vec3 PL; uniform float PW; uniform vec2 CR; uniform float t;
+float sh(vec2 c,vec2 p){vec2 q=p-c;float L=length(q),s=1.;vec2 d=q/max(L,.001)+vec2(1e-4);for(int i=0;i<16;i++){vec4 r=T[i];if(r.z<1.)continue;vec2 a=(r.xy-c)/d,b=(r.xy+r.zw-c)/d,mn=min(a,b),mx=max(a,b);float n0=max(mn.x,mn.y),f0=min(mx.x,mx.y);if(n0<f0&&f0>0.&&n0>4.&&L>f0)s=min(s,mix(1.,smoothstep(0.,FAR,L-f0),smoothstep(0.,14.,f0-n0)));}return s;}
+vec4 look(vec2 p){vec2 q=p-C;float r=length(q);vec2 dr=q/max(r,.01);float m=1.,rim=0.;for(int i=0;i<16;i++){vec4 b=T[i];if(b.z<1.)continue;vec2 z=p-b.xy-b.zw*.5,e=abs(z)-b.zw*.5+9.;float d=length(max(e,0.))+min(max(e.x,e.y),0.)-9.;if(d>1.)continue;m=min(m,smoothstep(-1.,1.,d));vec2 nn=min(e.x,e.y)>0.?normalize(e)*sign(z):e.x>e.y?vec2(sign(z.x),0.):vec2(0.,sign(z.y));rim+=max(dot(nn,-dr),0.)*(smoothstep(-3.2,-.8,d)*.9+smoothstep(-13.,0.,d)*.22);}
+ vec3 o=vec3(0.);float a=DK*(.7+.24*smoothstep(40.,460.,r));
+ if(LF>.012){float l=LF/(1.+pow(r/(96.+64.*LF),2.1));if(l>.025){float s=(sh(C+AR*vec2(-.85,.4),p)+sh(C+AR*vec2(.1,-.8),p)+sh(C+AR*vec2(.85,.4),p))*.3333;l*=(.06+.94*s)*mix(1.,.55+.9*n3(vec3(dr*3.4,t*.8)),smoothstep(30.,190.,r)*.75);}a*=1.-.96*(1.-exp(-l*2.6));o=CO*l*(mix(.07,.15,m)+rim*1.2)+CO*LF*.2*exp(-r*r/(5200.+5200.*LF));o=1.-exp(-o*1.35);a=max(a,rim*l*.4);}
  // трещины: лучи от удара и осколки между ними; у края светлая грань, в глубине темно, пока горячо, светится
- if(CR.x>1.&&r<CR.x*1.1){float e=99.,sd=0.;for(int i=0;i<11;i++){float f=float(i),A=(f+.7*h(vec2(f,3.)))*.5712;vec2 d=vec2(cos(A),sin(A)*.8);float x=dot(q,d);if(x<=0.)continue;float ln=CR.x*(.45+.55*h(vec2(f,8.)));float y=q.x*d.y-q.y*d.x+(n(vec2(x*.028,f*7.))-.5)*54.*smoothstep(0.,110.,x)+(n(vec2(x*.12,f*3.+9.))-.5)*13.;float w=3.6*(1.-x/ln);if(w<=0.)continue;float k=abs(y)-w;if(k<e){e=k;sd=y;}}
+ vec2 kq=p-K;if(CR.x>1.&&length(kq)<CR.x*1.1){q=kq;float e=99.,sd=0.;for(int i=0;i<11;i++){float f=float(i),A=(f+.7*h(vec2(f,3.)))*.5712;vec2 d=vec2(cos(A),sin(A)*.8);float x=dot(q,d);if(x<=0.)continue;float ln=CR.x*(.45+.55*h(vec2(f,8.)));float y=q.x*d.y-q.y*d.x+(n(vec2(x*.028,f*7.))-.5)*54.*smoothstep(0.,110.,x)+(n(vec2(x*.12,f*3.+9.))-.5)*13.;float w=3.6*(1.-x/ln);if(w<=0.)continue;float k=abs(y)-w;if(k<e){e=k;sd=y;}}
   float an=atan(q.y*1.25,q.x);for(int j=0;j<3;j++){float f=float(j),R1=(.2+.21*f)*CR.x;float y=length(q*vec2(1.,1.25))-R1-(n(vec2(an*3.2+f*5.,f))-.5)*R1*.5-(n(vec2(an*11.,f+4.))-.5)*12.;float w=(2.2-.5*f)*smoothstep(.4,.6,n(vec2(an*2.+f*9.,f*3.+2.)))-.5;if(w<0.)continue;float k=abs(y)-w;if(k<e){e=k;sd=y;}}
-  float m=1.-on_(p),in_=smoothstep(.7,-.7,e)*m*CR.y,li=smoothstep(2.6,.4,e)*step(sd,0.)*m*CR.y*(1.-in_);o*=1.-in_;a=max(a,in_*.96);o+=vec3(.6,.62,.74)*li*.55;a=max(a,li*.5);}
+  float in_=smoothstep(.7,-.7,e)*m*CR.y,li=smoothstep(2.6,.4,e)*step(sd,0.)*m*CR.y*(1.-in_);o*=1.-in_;a=max(a,in_*.96);o+=vec3(.6,.62,.74)*li*.55;a=max(a,li*.5);q=p-C;}
  // столб: жизнь вырвало вверх
  float H=PL.x-p.y;if(PL.z>.01){float x=q.x+(n(vec2(H*.011-t*3.4,1.))-.5)*20.*min(1.,abs(H)/90.),w=PW*(1.-.42*smoothstep(0.,360.,H));float s1=n(vec2(x*.17,H*.012-t*6.)),s2=n(vec2(x*.52,H*.034-t*11.));float en=smoothstep(-16.,14.,H+24.*(s1-.5))*smoothstep(-70.,20.,p.y-PL.y+90.*(s1-.5));float g=x/w;float c0=exp(-g*g*g*g*1.1)*(.3+.85*s1+.45*s2),hz=exp(-abs(g)*1.25)*.4;float k=clamp((c0+hz)*en*PL.z,0.,1.4);o=o*(1.-min(k,1.))+mix(CO,vec3(1.,.97,.9),clamp(c0*.95,0.,1.))*min(k,1.);a=max(a*(1.-min(k,1.)*.5),min(k,1.)*.92);}
  // волна слова: чёрная, с холодной кромкой; за ней воздух ещё дрожит
- if(WV.y>.01){vec2 z=p-M;float R1=length(z),e=WV.x-R1+34.*(fb(z*.011+t*.4)-.5);float bd=step(0.,e)*exp(-e/62.)*WV.y,ed=(.42*exp(-abs(e+3.)*.3)+.5*exp(-abs(e+8.)*.075))*WV.y*(.6+.7*n(z*.03+t)),rp=step(0.,e)*exp(-e/80.)*pow(.5+.5*cos(e*.21),6.)*WV.y;o*=1.-bd*.9;a=max(a,bd*.95);o+=vec3(.7,.78,.96)*(ed*.85+rp*.16);a=max(a,ed*.75);}
+ if(WV.y>.01){vec2 z=p-M;float R1=length(z),e=WV.x-R1+34.*(fb(z*.011+t*.4)-.5);float bd=step(0.,e)*exp(-e/62.)*WV.y,ed=(.3*exp(-abs(e+3.)*.26)+.42*exp(-abs(e+14.)*.045))*WV.y*(.45+.8*n(z*.022+t)),rp=step(0.,e)*exp(-e/60.)*pow(.5+.5*cos(e*.12),4.)*WV.y;o*=1.-bd*.9;a=max(a,bd*.95);o+=vec3(.7,.78,.96)*(ed*.8+rp*.07);a=max(a,ed*.6);}
  return vec4(clamp(o,0.,1.),clamp(a,0.,.97));}`;
 
 // ---------- Плитка, из которой вышла жизнь: обуглилась снизу вверх, на границе последний свет, в трещинах остывает жар. FR докуда, HT жар ----------
