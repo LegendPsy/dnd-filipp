@@ -147,7 +147,7 @@ export const hypnoticGaze = timed((w) => {
 
 /** @type {Way} */
 export const gazeHold = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 150), side = p.x < me.x ? 1 : -1, OUT = [40, 260], DROP = 980, FREE = [1260, 1500], HOME = [960, 1160], END = 1560, L = 56 * k, r = 13 * k, low = me.y + me.h * .5 - 3, y0 = Math.min(low, v.t + v.h - L - r * 1.4), x0 = clamp(me.x, v.l + L, v.l + v.w - L);
+  const { S, F, hi: g, me, view: v, k } = w, p = foe(w, 150), side = p.x < me.x ? 1 : -1, OUT = [40, 260], DROP = 980, FREE = [1260, 1500], HOME = [960, 1160], END = 1560, L = 62 * k, r = 16 * k, low = me.y + me.h * .5 - 3, y0 = Math.min(low, v.t + v.h - L - r * 1.4), x0 = clamp(me.x, v.l + L, v.l + v.w - L);
   const swing = (/** @type {number} */ t) => Math.sin((t - 200) / 84) * part(t, 200, 380) * (1 - .75 * part(t, 700, HOME[1])); let limp = false;
   return { ms: END - 60, begin() { go(w, me, 0, HOME[1] + 200, (t) => ({ y: 4 * hump(t, OUT[0], OUT[1]) - 3 * hump(t, HOME[0], HOME[1] + 100), x: 1.6 * swing(t) }), 60); if (p.el !== me.el) go(w, p, 60, END, (t) => { const wake = part(t, 60, 200) * (1 - part(t, 330, 620)), s = swing(t - 60) * part(t, 380, 640) * (1 - part(t, DROP - 60, DROP + 60)), q = out(part(t, DROP, DROP + 180), 2) * (1 - both(over(t, FREE))), hold = part(t, 60, 100) * Math.max(1 - part(t, 60, 420), q); return { x: Math.sin(t / 26) * 4.5 * wake + 9 * k * s, y: -7 * wake + 7 * q + 2 * jolt(t, DROP + 180, 80, 30) * q, r: side * 7 * hold + Math.sin(t / 26) * 2 * wake + 6 * s, sy: 1 - .04 * q }; }, 90); }, step(t) {
     const q = out(over(t, OUT), 1.8) * (1 - inn(over(t, HOME), 1.6)), a = -.72 * swing(t), len = L * q, bx = x0 + Math.sin(-a) * len, by = y0 + Math.cos(a) * len;

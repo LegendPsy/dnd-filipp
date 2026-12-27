@@ -36,8 +36,10 @@ export const arcAt = (a, b, h, q) => [mix(a[0], b[0], q), mix(a[1], b[1], q) - M
 /** Лежачий слой серого праха, вытянут вдоль x: гуще в середине, к краю редеет. Нуль рисунка — середина холста, z — точек холста на точку листа. @param {number} rx @param {number} ry */
 export function ash(rx, ry) {
   const z = 2, c = document.createElement('canvas'); c.width = Math.ceil(rx * 2 * z); c.height = Math.ceil(ry * 2 * z); const g = /** @type {G} */ (c.getContext('2d')); g.setTransform(z, 0, 0, z, c.width / 2, c.height / 2);
-  g.save(); g.scale(rx, ry); const l = g.createRadialGradient(0, 0, .2, 0, 0, .98); l.addColorStop(0, 'rgba(112, 119, 115, .96)'); l.addColorStop(.62, 'rgba(104, 111, 107, .9)'); l.addColorStop(1, 'rgba(92, 99, 96, 0)'); g.fillStyle = l; g.fillRect(-1, -1, 2, 2); g.restore();
-  for (let i = 0, n = Math.round(rx * ry * .34); i < n; i++) { const a = same(i * 3.1) * TAU, r = same(i * 7.7 + 1) ** .55, v = same(i * 1.9 + 5), s = .8 + 1.5 * same(i * 5.3 + 2); if (r > .8 && same(i + 40) < (r - .8) * 4) continue; g.fillStyle = v < .3 ? '#4f5653' : v < .62 ? '#868d88' : v < .9 ? '#aab0a9' : '#d6dad1'; g.fillRect(Math.cos(a) * r * rx * .97, Math.sin(a) * r * ry * .97, s, s); }
+  // намело неровно: край ходит языками, к нему прах редеет до отдельных крупинок
+  const edge = (/** @type {number} */ a) => .74 + .1 * Math.sin(a * 3 + 1) + .08 * Math.sin(a * 5 + 2.6) + .05 * Math.sin(a * 9);
+  for (const [k, al] of [[1, .2], [.9, .28], [.78, .36], [.64, .42]]) { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, r = edge(a) * k; g.lineTo(Math.cos(a) * r * rx, Math.sin(a) * r * ry); } g.closePath(); g.fillStyle = `rgba(98, 105, 101, ${al})`; g.fill(); }
+  for (let i = 0, n = Math.round(rx * ry * .3); i < n; i++) { const a = same(i * 3.1) * TAU, u = same(i * 7.7 + 1) ** .6 * 1.28, r = u * edge(a), v = same(i * 1.9 + 5), s = .7 + 1.3 * same(i * 5.3 + 2); if (r > .97 || (u > .7 && same(i + 40) < (u - .7) * 1.9)) continue; g.fillStyle = v < .4 ? '#4b524f' : v < .74 ? '#7f8681' : v < .96 ? '#a3a9a2' : '#cfd3ca'; g.fillRect(Math.cos(a) * r * rx, Math.sin(a) * r * ry, s, s); }
   return { c, g, rx, ry };
 }
 /** Ступня вдавилась в прах: вокруг валик, внутри чисто. Зовут, пока нога давит, каждый раз чуть глубже. @param {ReturnType<typeof ash>} a @param {number} x @param {number} y @param {number} s @param {number} m @param {number} q */

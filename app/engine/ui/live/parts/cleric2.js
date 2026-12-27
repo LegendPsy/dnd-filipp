@@ -49,10 +49,12 @@ const above = (w, y, f) => { const g = w.hi; g.save(); g.beginPath(); g.rect(-50
 
 /** @type {Way} */
 export const eyesOfTheGrave = timed((w) => {
-  const { S, F, hi: g, me, view: v, k, f } = w, END = 2300, V = .52 * f, s = 11 * k, RX = 78 * k, RY = 42 * k, BACK = [1780, 2160];
+  const { S, F, hi: g, me, view: v, k, f } = w, END = 2300, V = .52 * f, s = 13 * k, RX = 96 * k, RY = 66 * k, BACK = [1780, 2160];
   // каждый идёт к нажатой: четыре шага и встал, обе ноги рядом. x — вдоль дороги
-  const walk = [[-54, -1], [-29, 1], [-4, -1], [23, 1], [31, -1]].map(([x, m], i) => ({ x: x * k, y: m * 10 * k, m: -m, T: 250 + i * 155 + (i > 3 ? 40 : 0) }));
-  const men = some(w, 2).map((p, i) => { const D = Math.hypot(p.x - me.x, p.y - me.y) || 1, a = Math.atan2(me.y - p.y, me.x - p.x), c = Math.abs(Math.cos(a)) * RX + Math.abs(Math.sin(a)) * RY; return { p, a, x: clamp(p.x, v.l + c, v.l + v.w - c), y: p.y, T: 60 + D / V + i * 60, bed: ash(RX, RY), deep: new Set() }; });
+  const walk = [[-56, -1], [-27, 1], [2, -1], [31, 1], [39, -1]].map(([x, m], i) => ({ x: x * k, y: m * 12 * k, m: -m, T: 250 + i * 155 + (i > 3 ? 40 : 0) }));
+  // двое порознь: облака праха не должны слипаться
+  const all = some(w, 24), one = all[0], two = all.find((p) => Math.hypot(p.x - one.x, p.y - one.y) > RY * 2.1 && Math.abs(p.x - one.x) > RY * 1.4);
+  const men = (two ? [one, two] : [one]).map((p, i) => { const D = Math.hypot(p.x - me.x, p.y - me.y) || 1, a = Math.atan2(me.y - p.y, me.x - p.x), c = Math.abs(Math.cos(a)) * RX + Math.abs(Math.sin(a)) * RY; return { p, a, x: clamp(p.x, v.l + c, v.l + v.w - c), y: p.y, T: 60 + D / V + i * 60, bed: ash(RX, RY), deep: new Set() }; });
   const dip = (/** @type {typeof men[0]} */ m, /** @type {number} */ t) => walk.reduce((q, n) => q + 3 * hump(t, m.T + n.T, m.T + n.T + 130), 0);
   return { ms: END - 150, begin() { press(S, me.el, .7); for (const m of men) go(w, m.p, m.T, m.T + 1300, (t) => ({ y: dip(m, t) }), 60); }, step(t) {
     const R = t * V; if (t < 900) for (let i = times(5 * f); i--;) { const a = rnd(0, TAU), r = R + rnd(-26, 8); F.puff('dust', me.x + Math.cos(a) * r, me.y + Math.sin(a) * r, Math.cos(a) * V * 700, Math.sin(a) * V * 700, 9 * k, rnd(20, 40) * k, rnd(.35, .7), { a: .55, lo: true }); }
@@ -221,7 +223,7 @@ export const eyesOfNight = timed((w) => {
 
 /** @type {Way} */
 export const vigilantBlessing = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = roomy(w, 40 * k, 160), D = Math.hypot(p.x - me.x, p.y - me.y) || 1, X = (p.x - me.x) / D, Y = (p.y - me.y) / D, dir = X < 0 ? -1 : 1, OUT = [80, 420], SLIDE = [440, 760], NOD = [700, 1080], TRIP = 1180, WAKE = 1270, IN = [1820, 2090], END = 2140, r = 12 * k, N = 18;
+  const { S, F, hi: g, me, k } = w, p = roomy(w, 40 * k, 160), D = Math.hypot(p.x - me.x, p.y - me.y) || 1, X = (p.x - me.x) / D, Y = (p.y - me.y) / D, dir = X < 0 ? -1 : 1, OUT = [80, 420], SLIDE = [440, 760], NOD = [700, 1080], TRIP = 1180, WAKE = 1270, IN = [1820, 2090], END = 2140, r = 14 * k, N = 18;
   // узел сидит на обращённых друг к другу краях; шнур не висит, а натянут
   const edge = (/** @type {Tile} */ q, /** @type {number} */ m) => { const u = Math.min(q.w * .5 / (Math.abs(X) || 1e-6), q.h * .5 / (Math.abs(Y) || 1e-6)) - 9; return /** @type {P} */ ([q.x + X * u * m, q.y + Y * u * m]); };
   const pose = (/** @type {number} */ t) => { const doze = both(over(t, NOD)) * (1 - part(t, WAKE, WAKE + 40)), j = hump(t, WAKE, WAKE + 330), land = jolt(t, WAKE + 330, 80, 26); return { x: dir * 5 * j, y: 5 * doze + (doze > 0 ? Math.sin(t / 150) * doze : 0) - 22 * k * j + 3 * Math.abs(land) + 2 * hump(t, OUT[1], OUT[1] + 120), r: dir * (2.4 * doze + 3 * j - 2 * land), sy: 1 - .035 * doze + .05 * j - .05 * Math.abs(land) }; };
