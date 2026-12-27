@@ -7,12 +7,12 @@ export const SERVER = {
 export const WAIT_MS = 8000;
 export const cloudId = (id) => /^[0-9a-f]{32}$/.test(id);
 const firmStatus = (status) => status >= 400 && status < 500 && ![408, 425, 429].includes(status);
-async function wordOf(res) {
-    if (![403, 413, 429].includes(res.status))
+async function limitOf(res) {
+    if (res.status !== 429 && res.status !== 413)
         return {};
     try {
-        const m = /^(limit|owner): (many|room|big|sign|other|left)$/.exec((await res.json()).message);
-        return !m ? {} : m[1] === 'limit' ? { limit: (m[2]) } : { own: (m[2]) };
+        const m = /^limit: (many|room|big)$/.exec((await res.json()).message);
+        return m ? { limit: (m[1]) } : {};
     }
     catch (_a) {
         return {};
@@ -32,7 +32,7 @@ export function makeRpc(o = {}) {
     const url = (_a = o.url) !== null && _a !== void 0 ? _a : SERVER.url;
     const key = (_b = o.key) !== null && _b !== void 0 ? _b : SERVER.key;
     const wait = (_c = o.wait) !== null && _c !== void 0 ? _c : WAIT_MS;
-    return async function rpc(fn, body, token) {
+    return async function rpc(fn, body) {
         var _a;
         const f = (_a = o.fetch) !== null && _a !== void 0 ? _a : globalThis.fetch;
         if (!f)
@@ -42,12 +42,12 @@ export function makeRpc(o = {}) {
         try {
             const res = await f(`${url}/rest/v1/rpc/${fn}`, {
                 method: 'POST',
-                headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+                headers: { apikey: key, 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
                 signal: ctl === null || ctl === void 0 ? void 0 : ctl.signal,
             });
             if (!res.ok)
-                return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await wordOf(res) };
+                return { ok: false, why: `сервер ответил ${res.status}`, status: res.status, firm: firmStatus(res.status), ...await limitOf(res) };
             return { ok: true, data: await res.json() };
         }
         catch (_b) {
@@ -87,33 +87,18 @@ export function makeCloud(o = {}) {
         }
         return r.ok && ((_a = r.data) === null || _a === void 0 ? void 0 : _a.no) === 'pic' ? null : r;
     }
-    function heroIn(r) {
-        if (!r.ok)
-            return r;
-        if (!r.data || r.data.gone)
-            return ({ ok: true, found: false, ...(r.data ? { gone: true, over: !!r.data.over } : {}) });
-        const rev = Number(r.data.rev);
-        const ch = r.data.ch ? { ch: r.data.ch } : {};
-        if (Number.isInteger(rev) && r.data.same)
-            return ({ ok: true, found: true, rev, hero: null, same: true, ...ch });
-        if (!Number.isInteger(rev) || !r.data.data)
-            return ({ ok: false, why: 'непонятный ответ сервера' });
-        return ({ ok: true, found: true, rev, hero: r.data.data, ...ch });
-    }
     return {
         async save(id, hero, base) {
-            var _a, _b, _c, _d, _e, _f;
+            var _a, _b, _c, _d;
             if (!cloudId(id))
                 return { ok: false, why: 'герой только на телефоне', firm: true };
             const r = (_a = await light(id, hero, base)) !== null && _a !== void 0 ? _a : await rpc('app_hero_save', { p_id: id, p_data: hero, p_base: base || 0 });
             if (!r.ok)
                 return r;
-            if ((_b = r.data) === null || _b === void 0 ? void 0 : _b.over)
-                return { ok: true, rev: base || 0, conflict: false, gone: true, over: true };
-            const rev = Number((_c = r.data) === null || _c === void 0 ? void 0 : _c.rev);
+            const rev = Number((_b = r.data) === null || _b === void 0 ? void 0 : _b.rev);
             if (!Number.isInteger(rev))
                 return { ok: false, why: 'непонятный ответ сервера' };
-            return { ok: true, rev, conflict: !!((_d = r.data) === null || _d === void 0 ? void 0 : _d.conflict), ...(((_e = r.data) === null || _e === void 0 ? void 0 : _e.ch) ? { ch: r.data.ch } : {}), ...(((_f = r.data) === null || _f === void 0 ? void 0 : _f.gone) ? { gone: true } : {}) };
+            return { ok: true, rev, conflict: !!((_c = r.data) === null || _c === void 0 ? void 0 : _c.conflict), ...(((_d = r.data) === null || _d === void 0 ? void 0 : _d.ch) ? { ch: r.data.ch } : {}) };
         },
         async load(id, have) {
             if (!cloudId(id))
@@ -125,8 +110,18 @@ export function makeCloud(o = {}) {
                 r = null;
             }
             r !== null && r !== void 0 ? r : (r = await rpc('app_hero_load', { p_id: id }));
-            const got = heroIn(r);
-            return got.ok && got.found && mark && r.ok && r.data.pic === mark ? { ...got, hero: { ...got.hero, who: { ...got.hero.who, portrait: have === null || have === void 0 ? void 0 : have.hero.who.portrait } } } : got;
+            if (!r.ok)
+                return r;
+            if (!r.data)
+                return { ok: true, found: false };
+            const rev = Number(r.data.rev);
+            const ch = r.data.ch ? { ch: r.data.ch } : {};
+            if (Number.isInteger(rev) && r.data.same)
+                return { ok: true, found: true, rev, hero: null, same: true, ...ch };
+            if (!Number.isInteger(rev) || !r.data.data)
+                return { ok: false, why: 'непонятный ответ сервера' };
+            const hero = r.data.data;
+            return { ok: true, found: true, rev, hero: mark && r.data.pic === mark ? { ...hero, who: { ...hero.who, portrait: have === null || have === void 0 ? void 0 : have.hero.who.portrait } } : hero, ...ch };
         },
         async remove(id) {
             if (!cloudId(id))
@@ -135,25 +130,6 @@ export function makeCloud(o = {}) {
             if (!r.ok)
                 return r;
             return { ok: true, found: r.data === true };
-        },
-        async back(id) {
-            return cloudId(id) ? heroIn(await rpc('app_hero_back', { p_id: id })) : { ok: true, found: false };
-        },
-        async mine(claim, have) {
-            var _a;
-            const r = await rpc('app_mine', { p_claim: claim.filter(cloudId), p_have: have.filter(cloudId) });
-            if (!r.ok)
-                return r;
-            if (!Array.isArray((_a = r.data) === null || _a === void 0 ? void 0 : _a.heroes))
-                return { ok: false, why: 'непонятный ответ сервера' };
-            const heroes = r.data.heroes.map((h) => ({
-                id: h.id, rev: Number(h.rev), at: Date.parse(h.at) || 0, n: String(h.n || ''), cls: Array.isArray(h.cls) ? h.cls : [], gone: h.gone ? Date.parse(h.gone) || 1 : 0,
-            }));
-            return { ok: true, heroes, over: r.data.over || [], other: r.data.other || [] };
-        },
-        async quit() {
-            const r = await rpc('app_account_delete', {});
-            return r.ok ? { ok: true } : r;
         },
     };
 }
