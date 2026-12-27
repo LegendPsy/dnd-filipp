@@ -61,3 +61,13 @@ export function leadDmg(rolls, spec, once = () => false) {
   const first = chosen(spec).map((names) => more.find((of) => names.includes(of))).find(Boolean) ?? more.find(once) ?? more[0];
   return (e) => e.kind !== 'dmg' || e.of === own || e.of === first;
 }
+
+/**
+ * Метамагия, выбранная первой: на плитке заклинания (она в самой команде) или в окне. «Усиленное» перебрасывает лежащие кубики, у него свой рисунок в change.js.
+ * @param {any} spec @param {(id: string) => boolean} has есть ли у неё рисунок @returns {string} её id или пусто
+ */
+export const leadMeta = (spec, has) => {
+  const cast = (spec?.cmd?.meta || []).find(has); if (cast) return cast;
+  const first = chosen(spec)[0] || [];
+  return first[0] === 'meta' && has(first[1]) ? first[1] : '';
+};

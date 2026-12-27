@@ -37,7 +37,7 @@ import { PART_WAYS } from './parts/index.js';
 
 /** @typedef {import('./panel.js').Spot} Spot */
 /** @typedef {{S: import('./kit.js').Stage, g: CanvasRenderingContext2D, host: HTMLElement, tile: HTMLElement, p: Spot, c: Spot, ramp: import('./kit.js').Ramp, opts?: any}} At */
-/** @typedef {{still?: boolean, go: (a: At) => ((t: number) => boolean | void) | void}} Own still — толчок от удара делает сама */
+/** @typedef {{still?: boolean, ms?: number, go: (a: At) => ((t: number) => boolean | void) | void}} Own still — толчок от удара делает сама */
 
 const near = (/** @type {At} */ { S, host, tile, p }, far = 120) => /** @type {HTMLElement[]} */ ([...host.querySelectorAll('.ft-card')]).filter((n) => n !== tile && n.getClientRects().length).map((n) => ({ n, q: S.at(n) })).map((x) => ({ ...x, d: Math.hypot(x.q.x - p.x, x.q.y - p.y) })).filter((x) => x.d < far + p.w / 2);
 const tilePath = (/** @type {CanvasRenderingContext2D} */ g, /** @type {Spot} */ p, r = 9) => { g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, r); };
@@ -331,4 +331,34 @@ export const OWN = {
 };
 OWN['potion-of-heroism-use'] = OWN['potion-of-flying-use'] = OWN['potion-of-invisibility-use'] = OWN['potion-of-fire-resistance-use'] = OWN.potion;
 // тот же итог, но свой способ: крылья дракона и крылья ангела это разные крылья (ways.js)
-for (const [id, [make, ms]] of Object.entries({ ...WAYS, ...PART_WAYS })) OWN[id] = { still: true, go: (a) => scene(a, make, ms) };
+for (const [id, [make, ms]] of Object.entries({ ...WAYS, ...PART_WAYS })) OWN[id] = { still: true, ms, go: (a) => scene(a, make, ms) };
+
+// МЕТАМАГИЯ. Сперва видно, что сделали с заклинанием (раздвоили, растянули, спрятали), потом на той же плитке играет само заклинание. Сцена метамагии
+// живёт до его конца: w.next — сколько оно продлится, и своё время она считает с самого начала.
+/** @param {string | undefined} meta */
+const metaOf = (meta) => (meta ? PART_WAYS[`mm-${meta}`] : null);
+/** Заклинание, которое держат. @param {string | undefined} meta @param {import('./holds/world.js').Scene | null} next @returns {import('./holds/world.js').Scene | null} */
+export const metaWay = (meta, next) => {
+  const x = metaOf(meta); if (!x) return next;
+  const [make, MS] = x;
+  return (w) => {
+    const b = next ? next(w) : null, add = b ? b.ms : 300; w.next = add;
+    const a = make(w); let on = false;
+    return { ms: MS + add, begin: a.begin, step(t, out) { a.step(t, t - MS - add); if (b && t >= MS) { if (!on) { on = true; b.begin?.(); } b.step(t - MS, out); } } };
+  };
+};
+/** Заклинание, которое сделало дело и кончилось. @param {string | undefined} meta @param {Own | undefined} next @returns {Own | undefined} */
+export const metaOwn = (meta, next) => {
+  const x = metaOf(meta); if (!x) return next;
+  const [make, MS] = x, add = next ? next.ms || 900 : 300;
+  return { still: true, ms: MS + add, go(a) {
+    const run = scene(a, (w) => { w.next = add; return make(w); }, MS + add);
+    /** @type {((t: number) => boolean | void) | void} */
+    let more, on = false;
+    return (t) => {
+      const go = run(t); if (t < MS) return true;
+      if (!on) { on = true; more = next?.go({ ...a, p: a.S.at(a.tile) }); }
+      return (more ? more(t - MS) !== false : false) || go;
+    };
+  } };
+};

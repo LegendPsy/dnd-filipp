@@ -11,13 +11,16 @@ import { lineOf } from './book.js';
 import { CHANGE } from './change.js';
 import { FATE } from './fate.js';
 import { FORMS } from './forms.js';
-import { PART_FORMS, PART_GIFTS, PART_GROW, PART_REDO, partDeed } from '../live/parts/rolls.js';
-import { leadD20, leadDmg, leadGift } from './lead.js';
+import { PART_FORMS, PART_GIFTS, PART_GROW, PART_META, PART_REDO, partDeed } from '../live/parts/rolls.js';
+import { leadD20, leadDmg, leadGift, leadMeta } from './lead.js';
 import { MATTER } from './matter.js';
 import { fxStage } from './stage.js';
 import { warmTex } from './tex.js';
 
 /** @typedef {import('./forms.js').Cast} Cast */
+
+/** Каким видом урона заклинание било до «Преобразованного». @param {any} spec @param {any} rules */
+const baseOf = (spec, rules) => { const c = spec?.cmd, s = rules?.spells?.get(c?.spell || c?.with), t = s?.dmg?.[0]?.t; return typeof t === 'string' ? t : ''; };
 
 /**
  * @param {{layer: HTMLElement, cube: () => HTMLCanvasElement, tray: () => any, rules: any, hop: (x: number, y: number, k: number) => void, calm: () => boolean, name?: (e: any) => string, active?: () => string[]}} o
@@ -81,8 +84,10 @@ export function mountRollFx(o) {
         casts = [];
         d20s = [];
         const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
-        const plays = leadDmg(rolls, spec, (of) => !!o.rules.acts?.get?.(of)?.a?.next);
-        roll = { leads: new Map(), gift: leadGift(spec, (id) => !!PART_GIFTS[id]) };
+        // метамагия выбрана первой: рисунок у броска её, остальные усиления только считаются
+        const mm = leadMeta(spec, (id) => !!PART_META[id]), own0 = rolls.find((e) => e.kind === 'dmg')?.of;
+        const plays = mm ? (/** @type {any} */ e) => e.kind !== 'dmg' || e.of === own0 : leadDmg(rolls, spec, (of) => !!o.rules.acts?.get?.(of)?.a?.next);
+        roll = { leads: new Map(), gift: mm ? '' : leadGift(spec, (id) => !!PART_GIFTS[id]) };
         /** @type {Record<string, number>} */
         const seen = {}, all = {};
         for (const e of rolls) all[e.of] = (all[e.of] || 0) + 1;
@@ -92,11 +97,12 @@ export function mountRollFx(o) {
           const of = (seen[e.of] = (seen[e.of] ?? -1) + 1);
           if (!plays(e)) return; // второе и третье усиление: кости падают обычными кубиками
           if (e.kind === 'dmg' || e.kind === 'heal' || e.kind === 'hd') { cast(g, lineOf(e, o.rules, o.name?.(e) || '', o.active?.() || []), at, e, all[e.of], of); return; }
-          const own = g.map((d) => S.die(d)), l = lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
+          const own = g.map((d) => S.die(d)), l = mm ? {} : lead(e, spec), w = CHANGE.thrown(S, { e, dice: own, way: l.way });
           roll.leads.set(e, l.of);
           const deed = partDeed(S, { e, dice: own });
-          if (w?.hit || deed) d20s.push({ dice: own, hit: (...a) => { w?.hit?.(...a); deed?.(); } });
+          if (w?.hit || deed || mm) d20s.push({ dice: own, hit: (...a) => { w?.hit?.(...a); deed?.(); } });
         });
+        if (mm) PART_META[mm]({ S, dice: rolls.flatMap((e, i) => (plays(e) ? (groups[i] || []).map((d) => S.die(d)) : [])), from: at, m: casts[0]?.m || '', was: baseOf(spec, o.rules), to: spec?.cmd?.opts?.to || '' });
       }, undefined);
     },
     /** Лучи: кубики каждого летят рядом, а сами лучи расходятся веером. @param {any[]} rolls @param {number[]} counts сколько кубиков у броска @param {any} spec @returns {{fan?: number[], spots?: number[][]}} */

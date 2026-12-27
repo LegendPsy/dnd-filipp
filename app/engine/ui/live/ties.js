@@ -11,7 +11,7 @@ import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, 
 import { onMeGroup } from '../onme-groups.js';
 import { GIFTS } from '../../format/gifts.js';
 import { HOLDS } from './parts/index.js';
-import { hold, held } from './panel.js';
+import { hold, held, metaIn } from './panel.js';
 import { wide } from '../wide-mode.js';
 
 const SPENT = `${NOW}, .ft-card, .tk-slot`;
@@ -21,9 +21,9 @@ const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
 export const focusOn = {
   id: 'ties.focus',
   keep: true,
-  when: ({ a, b }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b), opts: held(b, conc(b)), flat: !!HOLDS[conc(b)] } : null),
+  when: ({ a, b, cmds, dice }) => (conc(b) && conc(a) !== conc(b) ? { id: conc(b), opts: held(b, conc(b)), meta: metaIn([...(cmds || [])].reverse().find((/** @type {any} */ c) => c.t === 'cast' && !c.off), dice), flat: !!HOLDS[conc(b)] } : null),
   pre: ({ app }) => oldParts(app, SPENT),
-  post: ({ app, rules, cmds, tap }, { id, opts }, was) => {
+  post: ({ app, rules, cmds, tap }, { id, opts, meta }, was) => {
     // в правой колонке место знака видно только с нового вида, пока его не придержали
     const now = nowRow(app), line = !!now?.matches('.ft-now'), own = now?.querySelector('.ft-conc-g')?.getBoundingClientRect(), o = app.getBoundingClientRect();
     const tileOf = () => pressed(app, [id, ...cmds.map((/** @type {any} */ x) => x.act)]) || pressed(app, [tap || '']);
@@ -38,7 +38,7 @@ export const focusOn = {
       if (!tile) { h.drop(); return; }
       const S = stage(app, { end: h.drop }), row = () => nowRow(app), n = row(), p = n && S.at(n), host = /** @type {HTMLElement} */ (tile.closest('.sheet-pane') || seen(app, '.sheet-pane'));
       const at = !p ? null : !line && own?.width ? { x: own.x - o.x + own.width / 2, y: own.y - o.y + own.height / 2 } : { x: p.l + 18, y: p.y };
-      hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id, opts }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
+      hold({ S, g: S.g, host, tile, h, d: { kind: 'hold', id, opts, meta }, rules, seat: at && { n: row, ...at, sign: '.ft-conc-g' } });
     } };
   },
 };

@@ -26,7 +26,7 @@ import { tug } from '../holds/world.js';
 import { foe } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { entered, faraway, tabOf } from './sorcerer-craft.js';
-import { speech, word } from './spells2c-draw.js';
+import { speech, rune } from './spells2c-draw.js';
 import { LEAF, above, beats, cards, dust, fit, go, hump, roomy, twin } from './spells5a-kit.js';
 import { CASE, TAU, agate, at, ball, dragonFly, hash, jewel, line, medallion, orb, poly, pop, run, shrub, thing, treant, turned, watcher } from './spells5a-draw.js';
 
@@ -192,7 +192,7 @@ export const awaken = timed((w) => {
     tick(t); const r = 12 * k, roll = part(t, ...(/** @type {P} */ (ROLL))), z = pop(part(t, ...(/** @type {P} */ (GROW)))), shake = hump(t, ROLL[1] - 20, ROLL[1] + 170), x = X + pos(t), step = ph(t), walking = t > WALK && (t < SAY[0] + 60 || t > GO), hop = walking ? Math.abs(Math.sin(step)) * 4 * k : 0, say = pop(part(t, SAY[0], SAY[0] + 110)) * (1 - inn(part(t, SAY[1] - 70, SAY[1] + 40)));
     if (z > .02) at(g, x, Y - hop, Math.sin(t / 14) * .07 * shake + (walking ? Math.sin(step) * .07 : 0) + dir * .1 * part(t, GO, GO + 160), z * (1 + .05 * shake), z * (1 - .04 * shake), () => shrub(g, s, pop(part(t, EYES, EYES + 120)) * (1 - .95 * hump(t, EYES + 40, EYES + 130)), t < LOOK[1] ? Math.sin(part(t, ...(/** @type {P} */ (LOOK))) * TAU) : dir, pop(part(t, ...(/** @type {P} */ (OUT)))), walking ? step : 0, say > .1 ? .5 + .5 * Math.sin(t / 42) : 0, t));
     if (roll > 0 && roll < 1) { const a = mix(x0, X + dir * s * .1, out(roll, 1.5)), y = Y - r * .8 - Math.abs(Math.sin(roll * 9)) * 9 * k * (1 - roll) - s * .3 * part(roll, .86, 1); at(g, a, y, 0, 1 - .4 * part(roll, .9, 1), 1 - .4 * part(roll, .9, 1), () => agate(g, r, -dir * out(roll, 1.5) * Math.abs(x0 - X) / r)); }
-    if (say > .02) { const bw = 34 * k, bh = 21 * k, bx = clamp(x + dir * s * .3, v.l + bw + 6, v.l + v.w - bw - 6), by = Math.max(v.t + bh + 6, Y - s * 1.36 - bh * .4); at(g, bx, by, 0, say, say, () => { speech(g, bw, bh, 0, t, ['#ffffff', '#dcf4c8', '#1c3a22']); g.beginPath(); g.moveTo(-dir * bw * .5, bh * .8); g.lineTo(-dir * bw * .7, bh * 1.5); g.lineTo(-dir * bw * .15, bh * .92); g.closePath(); g.fillStyle = '#dcf4c8'; g.fill(); word(g, 0, bh * .55, '#2f7a3a', '#dcf4c8'); }); }
+    if (say > .02) { const bw = 34 * k, bh = 21 * k, bx = clamp(x + dir * s * .3, v.l + bw + 6, v.l + v.w - bw - 6), by = Math.max(v.t + bh + 6, Y - s * 1.36 - bh * .4); at(g, bx, by, 0, say, say, () => { speech(g, bw, bh, 0, t, ['#ffffff', '#dcf4c8', '#1c3a22']); g.beginPath(); g.moveTo(-dir * bw * .5, bh * .8); g.lineTo(-dir * bw * .7, bh * 1.5); g.lineTo(-dir * bw * .15, bh * .92); g.closePath(); g.fillStyle = '#dcf4c8'; g.fill(); rune(g, 0, bh * .55, '#2f7a3a', '#dcf4c8'); }); }
   } };
 });
 

@@ -8,7 +8,7 @@ import { EFFECTS } from '../../engine/ui/live/index.js';
 import { OWN } from '../../engine/ui/live/panel-own.js';
 import { PART_GUARDS, PART_ROWS, PART_WAYS } from '../../engine/ui/live/parts/index.js';
 import { DODGE } from '../../engine/ui/live/parts/rogue-hurt.js';
-import { PART_GIFTS, PART_GROW, PART_LESS, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
+import { PART_DEED, PART_GIFTS, PART_GROW, PART_LESS, PART_META, PART_REDO } from '../../engine/ui/live/parts/rolls.js';
 
 /** Свои сцены заклинаний с концентрацией (live/holds), когда они есть. */
 const HOLDS = new URL('../../engine/ui/live/holds/index.js', import.meta.url);
@@ -46,7 +46,7 @@ const BY_ACT = [
 export const liveOf = (id) => BY_ACT.find(([re]) => re.test(id))?.[1] || '';
 
 /** Нажали плитку: применил, действует. @param {string[]} ids @returns {Now} */
-export const tileNow = (ids) => (ids.some((i) => TILE.has(i) || TILE.has(base(i)) || liveOf(i)) ? 'own' : 'common');
+export const tileNow = (ids) => (ids.some((i) => TILE.has(i) || TILE.has(base(i)) || PART_DEED.includes(i) || liveOf(i)) ? 'own' : 'common');
 /** Держу. @param {string[]} ids @returns {Now} */
 export const holdNow = (ids) => (ids.some((i) => HOLD.has(i) || TILE.has(i) || TILE.has(base(i))) ? 'own' : 'common');
 /** Бросок урона или лечения. @param {string[]} ids @returns {Now} */
@@ -55,12 +55,14 @@ export const rollNow = (ids) => {
   // остальным рисунок собирается по виду урона и области: у огня огонь, но форма общая
   return 'common';
 };
+/** Метамагия, которая живёт только на кубиках: у «Преобразованного» свой рисунок в полёте, «Усиленное» перебрасывает лёгшие. @param {string} id */
+const metaRoll = (id) => /^mm-/.test(id || '') && (!!PART_META[id.slice(3)] || strikeOf(id.slice(3)) !== 'flick');
 /** Меняет то, что уже наложено или брошено: свой рисунок на плитке или на самом кубике. @param {string} id @param {string[]} ids @returns {Now} */
-export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] ? 'own' : 'none');
+export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] || metaRoll(id) ? 'own' : 'none');
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   // не переброс, а новая атака: у неё своя сцена на плитке
-  if (PART_GIFTS[id] || (how === 're' && PART_WAYS[id])) return 'own';
+  if (PART_GIFTS[id] || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
   if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
   if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
