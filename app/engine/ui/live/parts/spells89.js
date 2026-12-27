@@ -13,8 +13,7 @@
 //    пыль замерла. Оно сжалось обратно.
 //  разрыв реальности — лист треснул, как зеркало: ближние плитки разошлись осколками, в каждом осколке кусок не той плитки, а в щелях чужие миры. Осколки
 //    повернулись, встали на места, шов погас. Таблица: в плитке четыре чужих мира, выпавший раскрылся на всю плитку и сделал с ней своё.
-//  слово силы: смерть — всё затихло, плитка сказала. С другой плитки свет стёк вниз и погас, она посерела и упала навзничь всем весом. Тишина.
-//    Потом цвет вернулся снизу, и она встала.
+//  слово силы: смерть — на весь лист, сценарий в шапке spells89-kill.js.
 //  предвидение — сначала прозрачным отпечатком видно, как в плитку прилетит камень. Отпечаток растаял, плитка шагнула в сторону, и настоящий камень пролетел
 //    по той же дороге мимо.
 //  клинок разрушения — в воздухе раскрылась щель в форме лезвия, внутри далёкие звёзды. Она прошла сквозь плитку раз и второй накрест: четыре куска разошлись,
@@ -51,7 +50,8 @@
 
 import { astral, foresight, holyAura, invulnerability, telepathy } from './spells89-self.js';
 import { darkStar, fortress, gate, prismaticWall, ravenousVoid, stormOfVengeance, timeStop, wish } from './spells89-land.js';
-import { disasterBlade, imprisonment, killWord, massPolymorph, realityBreak, realityRoll, truePolymorph } from './spells89-other.js';
+import { disasterBlade, imprisonment, massPolymorph, realityBreak, realityRoll, truePolymorph } from './spells89-other.js';
+import { killWord } from './spells89-kill.js';
 import { healWord, massHeal, timeRavage, trueResurrection, weird } from './spells89-mind.js';
 
 /** Держатся сосредоточением: сцену втягивает знак «Держу». @type {Record<string, import('../holds/world.js').Scene>} */
@@ -62,7 +62,7 @@ export const HOLDS = {
 
 /** @type {Record<string, [import('../ways.js').Way, number]>} */
 export const WAYS = {
-  'mighty-fortress': [fortress, 4200], telepathy: [telepathy, 3900], 'reality-break-roll': [realityRoll, 3300], 'power-word-kill': [killWord, 3900], foresight: [foresight, 3700], 'time-stop': [timeStop, 4200], wish: [wish, 4300],
+  'mighty-fortress': [fortress, 4200], telepathy: [telepathy, 3900], 'reality-break-roll': [realityRoll, 3300], 'power-word-kill': [killWord, 5000], foresight: [foresight, 3700], 'time-stop': [timeStop, 4200], wish: [wish, 4300],
   'astral-projection': [astral, 4000], imprisonment: [imprisonment, 4100], 'power-word-heal': [healWord, 3500], 'true-resurrection': [trueResurrection, 4000], 'prismatic-wall': [prismaticWall, 4000], 'mass-heal': [massHeal, 3900], 'time-ravage': [timeRavage, 4100],
 };
 /** Удар и своя сцена после кубиков. */

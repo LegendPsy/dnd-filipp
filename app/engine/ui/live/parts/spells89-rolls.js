@@ -3,8 +3,7 @@
 // СЦЕНАРИИ
 //  клинок разрушения (сам удар и два удара бонусным действием): в воздухе раскрывается щель в пустоту, замахивается и проходит под кубиками; их подбрасывает
 //    и разводит в стороны от разреза, края щели гаснут позже. Второй удар идёт следом и режет другим наклоном.
-//  радужная стена, слой: сбоку надвигается светящаяся завеса одного цвета, того вида урона, что бросали; кубики проходят сквозь неё и выходят уже горящими,
-//    шипящими, под током, во льду.
+//  радужная стена, слой: spells89-layer.js.
 //  видение дальнего мира: стол под кубиками тонко вздувается, как плёнка, и за ней открывается живое чужое место; кубики качает на нём, потом плёнка стягивается.
 //  смертельный ужас, конец хода: тени кубиков вытягиваются вверх, встают над ними и нависают; кубики дрожат; тени разом падают в них.
 //  прожорливая пустота, раздавлен: между кубиками открывается точка без света; всё вокруг ползёт к ней, кубики сдвигает к середине и вдавливает в стол.
@@ -16,11 +15,11 @@ import { chips, room, spray } from './maneuvers-rolls.js';
 import { act, kick, often, wideOf } from './feats-rolls.js';
 import { ready } from './redo2-rolls.js';
 import { hold, once, ring } from './spells6a-kit.js';
+import { layer } from './spells89-layer.js';
 import { DREAD, MAW } from './spells89-lens.js';
 import { RIP, WORLDS } from './spells89-lens2.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
-const LAYER = { fire: '255, 96, 48', acid: '255, 168, 60', elec: '255, 228, 100', poi: '100, 230, 116', cold: '96, 184, 255' };
 /** Во сколько точек рисовать вещество на весь стол. @param {any} S @param {number} cap */
 const res = (S, cap) => Math.min(1, Math.sqrt(cap / Math.max(1, S.w * S.h)));
 
@@ -42,17 +41,7 @@ export const FORMS = {
     });
   },
 
-  'nine-layer'(c) {
-    const { S } = c, m = Object.hasOwn(LAYER, c.m) ? /** @type {keyof typeof LAYER} */ (c.m) : 'fire', rgb = LAYER[m], one = once(), LEAD = 760, END = 1900, k = wideOf(S); carry(c, { trail: .2, hit: .3 }); let s = 0;
-    act(c, LEAD + END, LEAD, ({ t, z, dt, fx, fy, R, r }) => {
-      if (!s) s = room(S, fx); const u = z - LEAD, al = hold(z, 0, 240, LEAD + 460, LEAD + 1040), X = fx + s * mix(R + S.w * .42, -R - S.w * .34, .5 * out(part(z, 0, LEAD), 1.5) + .5 * both(part(u, 0, 1000))), low = Math.max(...S.all.map((d) => d.y + d.r)) + 6, top = Math.max(0, fy - R - 190 * k);
-      // завеса: складки света, ближняя кромка ярче; тень кубиков ложится за неё
-      if (al > .01) { S.lo.save(); S.lo.globalCompositeOperation = 'lighter'; for (let i = 0; i < 9; i++) { const q = i / 8, w0 = (22 + 16 * Math.sin(t / 380 + i * 1.7)) * k, x = X + s * (q * 86 - 12) * k + Math.sin(t / 460 + i * 1.1) * 9 * k, G = S.lo.createLinearGradient(0, top, 0, low), a = (.34 - .24 * q) * al * (.75 + .25 * Math.sin(t / 240 + i * 2.3)); G.addColorStop(0, `rgba(${rgb}, 0)`); G.addColorStop(.45, `rgba(${rgb}, ${(a * .7).toFixed(3)})`); G.addColorStop(1, `rgba(${rgb}, ${a.toFixed(3)})`); S.lo.fillStyle = G; S.lo.beginPath(); S.lo.moveTo(x - w0 * .5, low); S.lo.bezierCurveTo(x - w0 * .2, mix(low, top, .4), x - w0 * 1.1, mix(low, top, .7), x - w0 * .4, top); S.lo.lineTo(x + w0 * .4, top); S.lo.bezierCurveTo(x + w0 * .1, mix(low, top, .7), x + w0 * 1.1, mix(low, top, .4), x + w0 * .5, low); S.lo.fill(); } const e = S.lo.createLinearGradient(0, top, 0, low); e.addColorStop(0, 'rgba(255, 255, 255, 0)'); e.addColorStop(1, `rgba(255, 255, 255, ${(.8 * al).toFixed(2)})`); S.lo.strokeStyle = e; S.lo.lineWidth = 1.6 * k; S.lo.beginPath(); for (let j = 0; j <= 10; j++) S.lo.lineTo(X + Math.sin(t / 460 + j * .6) * 6 * k, mix(low, top, j / 10)); S.lo.stroke(); S.lo.restore(); S.light(S.lo, X, low - 20, 120 * k, .7 * al, rgb); if (often(26, dt)) S.spark(X + rnd(-20, 60) * s, rnd(top, low), rnd(-20, 20), rnd(-60, -10), 'gold', { fall: 0, life: .5, ramp: [[.4, '#ffffff'], [1, `rgb(${rgb})`]] }); }
-      // каждый кубик отвечает, когда кромка дошла до него
-      S.all.forEach((d, i) => { const in_ = s > 0 ? X < d.x + 4 : X > d.x - 4; one(i, in_ && z > 60, () => { S.tray?.thud?.(.45); if (c.dice.includes(d)) kick(S, [d], { h: 9, dx: -s * 13, turn: -s * .14, dur: .45 }); spray(S, d.x, d.y, s > 0 ? Math.PI : 0, 1.2, 9, 380, m === 'cold' ? 'ice' : m); if (m === 'cold') chips(S, d.x, d.y, s > 0 ? Math.PI : 0, 1.4, 5, 300, ['#f1fbff', '#8fc2e4', '#ffffff'], 5); at.set(d, z); }); const T = at.get(d); if (T && z - T < 950) for (let n = often(16 * (1 - (z - T) / 950), dt); n--;) { const x = d.x + rnd(-1, 1) * r, y = d.y + rnd(-1, .4) * r; if (m === 'fire') S.puff('fire', x, y, rnd(-20, 20), rnd(-130, -60), 7, rnd(14, 24), rnd(.25, .45), { add: true, lo: true, a: .8 }); else if (m === 'elec') S.spark(x, y, rnd(-300, 300), rnd(-300, 300), 'elec', { fall: 0, life: .14 }); else S.puff(m === 'cold' ? 'fog' : m, x, y, rnd(-24, 24), m === 'cold' ? rnd(6, 26) : rnd(-46, -12), 6, rnd(16, 28), rnd(.5, .9), { a: .5, lo: true }); } });
-      return undefined;
-    }); const at = new Map();
-  },
+  'nine-layer': layer,
 
   'nine-vision'(c) {
     const { S } = c, one = once(), LEAD = 420, END = 2300, k = wideOf(S); ready(WORLDS); carry(c, { trail: .2, hit: .3 });

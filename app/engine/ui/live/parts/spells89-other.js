@@ -1,4 +1,4 @@
-// СЦЕНЫ «ЗАКЛИНАНИЯ 8 И 9 КРУГА»: что случается с другим, когда меняют или рвут саму вещь. Разрыв реальности и его таблица, слово «смерть», клинок-щель,
+// СЦЕНЫ «ЗАКЛИНАНИЯ 8 И 9 КРУГА»: что случается с другим, когда меняют или рвут саму вещь. Разрыв реальности и его таблица, клинок-щель,
 // превращения, заточение. Сценарии: в шапке spells89.js, рисунки: spells89-lens2.js.
 import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { put } from '../lens.js';
@@ -59,24 +59,6 @@ export const realityRoll = timed((w) => {
 });
 /** Плитку рвёт разломами на три куска. */
 const RIFTS = { /** @param {G} g @param {Tile} p @param {HTMLCanvasElement | undefined} pic @param {number} k @param {number} z @param {Pose} P */ draw(g, p, pic, k, z, P) { if (!pic) return; const X = [-.5, -.17, .2, .5]; for (let i = 0; i < 3; i++) on(g, p, { x: (P.x || 0) + (i - 1) * 13 * k * z, y: (P.y || 0) + (i === 1 ? -7 : 5) * k * z, r: (i - 1) * 4 * z }, () => { const a = X[i] * p.w, b = X[i + 1] * p.w, H = p.h / 2; g.beginPath(); g.moveTo(a + (i ? 7 : 0), -H); g.lineTo(b + (i < 2 ? 7 : 0), -H); if (i < 2) { g.lineTo(b - 5, -H * .2); g.lineTo(b + 5, H * .2); g.lineTo(b - 7, H); } else g.lineTo(b, H); g.lineTo(a - (i ? 7 : 0), H); if (i) { g.lineTo(a + 5, H * .2); g.lineTo(a - 5, -H * .2); } g.closePath(); g.clip(); g.drawImage(pic, -p.w / 2, -p.h / 2, p.w, p.h); }); } };
-
-/** @type {Way} */
-export const killWord = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, END = 3900, p = solid(w, 190 * k), solo = p.el === me.el, SAY = 620, HIT = 860, OUT = [900, 1500], FALL = [1560, 1800], RISE = [3020, 3420], one = once(), tw = twin(w, p), side = rest(w, p), d = Math.hypot(p.x - me.x, p.y - me.y) || 1, s = p.x > v.x ? -1 : 1;
-  return { ms: END, begin() {
-    if (!solo) tw.take(); for (const e of side) S.move(e, [{ filter: 'none' }, { filter: 'brightness(.55) saturate(.5)', offset: .16 }, { filter: 'brightness(.55) saturate(.5)', offset: .72 }, { filter: 'none' }], { duration: END });
-    go(w, me, 60, SAY + 520, (t) => { const u = ease(t, 60, SAY - 40) * (1 - part(t, SAY - 40, SAY + 30)), b = Math.max(0, ring(t - SAY, 150, 46)); return { sx: 1 - .08 * u + .08 * b, sy: 1 - .16 * u + .14 * b }; }, 50);
-    near(w, p, 6).forEach((q) => { if (q.el === me.el) return; const D = Math.hypot(q.x - p.x, q.y - p.y); go(w, q, FALL[1], FALL[1] + 420, (t) => ({ y: 8 * k * Math.exp(-D / (150 * k)) * -Math.sin(part(t, FALL[1], FALL[1] + 300) * Math.PI) }), 24); });
-  }, step(t) {
-    // жизнь стекает сверху вниз и уходит в лист: выше границы плитка уже серая
-    const e = part(t, OUT[0], OUT[1]), back = ease(t, RISE[0] - 260, RISE[0] + 200), gone = e * (1 - back), f = inn(part(t, FALL[0], FALL[1]), 2.4), u = out(part(t, RISE[0], RISE[1]), 2), q = f * (1 - u), P = { ...lying(p, q, s * 5), x: s * 6 * k * q }; if (t > FALL[1] && t < FALL[1] + 300) P.y = (P.y || 0) - 5 * k * Math.sin(part(t, FALL[1], FALL[1] + 200) * Math.PI);
-    if (tw.away) { tw.draw(g, P); if (gone > 0) on(g, p, P, () => { const y = -p.h / 2 + p.h * 1.1 * gone; g.beginPath(); g.roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 9); g.clip(); g.fillStyle = 'rgba(20, 19, 24, .74)'; g.fillRect(-p.w / 2, -p.h / 2, p.w, y + p.h / 2); if (gone < 1) { const l = g.createLinearGradient(0, y - 10, 0, y + 5); l.addColorStop(0, 'rgba(255, 236, 200, 0)'); l.addColorStop(.7, 'rgba(255, 226, 176, .85)'); l.addColorStop(1, 'rgba(255, 210, 150, 0)'); g.fillStyle = l; g.fillRect(-p.w / 2, y - 10, p.w, 15); } }); }
-    if (e > 0 && e < 1 && !solo) { const y = p.t + p.h * e; for (let i = times(2.6); i--;) F.dot('s', p.x + rnd(-.48, .48) * p.w, y, rnd(-6, 6), rnd(50, 130) * k, { ramp: [[.4, '#fff1cf'], [1, '#c98f4a']], r: rnd(.8, 1.8) * k, life: rnd(.3, .6), fall: 220 }); }
-    F.light(g, me.x, me.y, 46 * k, .8 * ease(t, 120, SAY) * (1 - part(t, SAY, SAY + 160)), '214, 206, 240'); F.light(lo, p.x, p.y, p.w * .7, .35 * hold(t, HIT, OUT[0] + 100, OUT[1] - 200, OUT[1]), '255, 220, 160');
-    one('say', t >= SAY, () => { for (let i = 18; i--;) F.puff('fog', me.x, me.y, (p.x - me.x) / d * rnd(100, 620) * k + rnd(-26, 26), (p.y - me.y) / d * rnd(100, 620) * k + rnd(-26, 26), 7 * k, rnd(14, 26) * k, rnd(.3, .6), { a: .35 }); });
-    one('fall', t >= FALL[1], () => { dust(w, p.x, p.t + p.h + 4, p.w * .75, 30); chips(F, p.x, p.t + p.h, 8, 160 * k, ['#8a8494', '#3f3a48', ''], 3 * k); }); one('up', t >= RISE[0], () => { spray(F, p.x, p.t + p.h, -Math.PI / 2, 1.2, 18, 170 * k, 'gold', { fall: 40 }); }); one('end', t >= RISE[1] + 60, () => tw.put(.5));
-  } };
-});
 
 /** @type {Scene} */
 export const disasterBlade = timed((w) => {
