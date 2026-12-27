@@ -226,6 +226,15 @@ test('главная и создание героя на широком экра
     assert.ok(title.y + title.height <= low.y + 1, 'название не лежит на кнопках');
     await page.click('.hm-all');
     await page.locator('.home-hero').first().waitFor();
+    // со своим героем: карточка видна целиком, меню её не обрезает
+    await page.locator('.home-row.is-test .home-hero').first().click();
+    await page.waitForURL(/\?h=/);
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('app-sample:')) localStorage.removeItem(k); });
+    await page.goto(server.appUrl);
+    await waitReady(page);
+    const card = await at('.hm-slot:not(.is-far) .hm-card'), menu = await at('.hm-low');
+    assert.ok(card.y >= menu.y - 1 && card.y + card.height <= menu.y + menu.height, 'карточка героя видна целиком');
+    assert.ok(await page.evaluate(() => { const l = /** @type {HTMLElement} */ (document.querySelector('.hm-low')); return l.scrollHeight <= l.clientHeight + 1; }), 'меню помещается без прокрутки');
     await page.goto(server.appUrl + 'stand/create/?new=1');
     await waitReady(page);
     await page.click('.mk-next');
