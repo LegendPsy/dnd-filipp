@@ -30,8 +30,8 @@ export const MATS = {
   },
   // ветер: длинные слои воздуха идут вбок, один быстрее другого
   'control-winds': {
-    gl: `vec3 c=mix(vec3(.1,.17,.24),vec3(.24,.36,.46),u.y);float s=0.;for(int i=0;i<4;i++){float q=float(i),y=.16+.23*q+.07*sin(u.x*1.7-t*(.4+.1*q)+q*2.),d=abs(u.y-y),v=n(vec2(u.x*1.1-t*(.4+.12*q),q*9.));s+=smoothstep(.1,.0,d)*smoothstep(.32,.8,v);}
-      return c+s*vec3(.42,.52,.58)+.1*fb(vec2(u.x*2.-t*.5,u.y*4.));`,
+    gl: `vec3 c=mix(vec3(.1,.17,.24),vec3(.24,.36,.46),u.y);float s=0.;for(int i=0;i<4;i++){float q=float(i),y=.16+.23*q+.07*sin(u.x*1.7-t*(.4+.1*q)+q*2.),d=abs(u.y-y),v=n(vec2(u.x*1.1-t*(.22+.07*q),q*9.));s+=smoothstep(.1,.0,d)*smoothstep(.28,.84,v);}
+      return c+s*vec3(.42,.52,.58)+.1*fb(vec2(u.x*2.-t*.3,u.y*4.));`,
     veil: .48, grain: { c: 9, f: 'dash', vx: 260, vy: -20, g: 0 },
   },
   // завод: латунные шестерни медленно цепляют друг друга
