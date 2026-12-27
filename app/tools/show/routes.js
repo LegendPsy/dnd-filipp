@@ -87,6 +87,7 @@ export async function gather(o = {}) {
   const newPage = async (hero, dice) => {
     const ctx = await (dice ? dicey : calm).newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     ctx.setDefaultTimeout(9000);
+    ctx.setDefaultNavigationTimeout(30000); // открыть страницу — не нажать: слабая машина GitHub грузит сотни модулей дольше 9 с
     await ctx.addInitScript(`globalThis.__measure = ${measure}`);
     await ctx.route(/supabase\.co/, (r) => r.abort());
     if (dice) await ctx.addInitScript(sameDice); else await ctx.addInitScript(still);
