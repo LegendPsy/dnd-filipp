@@ -22,6 +22,7 @@ import { skull } from './warlock-draw.js';
 import { exit, tabOf } from './spells4a-kit.js';
 import { rest, ride } from './spells2b-self.js';
 import { at, hash, ink, line, poly, run, TAU } from './spells4a-draw.js';
+import { dent } from './trace.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Scene} Scene */
@@ -192,17 +193,15 @@ export const woodland = timed((w) => {
   const { F, S, hi: g, me, view: v, k } = w, ids = who(w), n = clamp(ids.length || 4, 1, 8), GROW = [20, 420], PEEK = 430, GO = 830, STEP = 64, goal = exit(w), cards = w.list.filter(card), LEN = 430, ms = GO + LEN + (Math.min(n, 8) - 1) * STEP * .6;
   // деревца стоят на верхних краях плиток; где места над плиткой нет, не растут
   const spots = cards.flatMap((p, i) => [-.36, .3].map((u, j) => ({ x: p.x + u * p.w + (hash(i * 3 + j) - .5) * 14, y: p.t + 2, id: i * 2 + j, d: Math.hypot(p.x - me.x, p.y - me.y) }))).filter((s) => s.y - v.t > 44 * k && s.d < 330 * k * Math.min(1.5, w.f)).sort((a, b) => a.d - b.d).slice(0, Math.round(11 * Math.min(1.7, w.f))), list = (spots.length ? spots : [{ x: me.x, y: me.t + 2, id: 0, d: 0 }]).map((s) => ({ ...s, h: Math.min(mix(62, 92, hash(s.id + 4)) * k, s.y - v.t - 4), at: GROW[0] + s.d * .5 })).sort((a, b) => a.y - b.y);
-  /** @type {Record<string, ReturnType<typeof creature>>} */
-  const art = {}; const fey = Array.from({ length: n }, (_, i) => { const tr = list[Math.floor((i + .5) / n * list.length)]; return { i, tr, id: ids[i % Math.max(1, ids.length)] || 'satyr', side: hash(i + 2) > .5 ? 1 : -1, c: [['#fff0c0', '#e79a4c', '#9c4a24'], ['#e6ffd0', '#7cc46a', '#2f7a4c'], ['#ffe2f2', '#e07ab4', '#8a3a76'], ['#dff4ff', '#74b4e8', '#3a5cae']][i % 4], T: PEEK + i * 46, out: GO + i * STEP * .6 }; }); let end = 0;
+  const fey = Array.from({ length: n }, (_, i) => { const tr = list[Math.floor((i + .5) / n * list.length)]; return { i, tr, id: ids[i % Math.max(1, ids.length)] || 'satyr', side: hash(i + 2) > .5 ? 1 : -1, c: [['#fff0c0', '#e79a4c', '#9c4a24'], ['#e6ffd0', '#7cc46a', '#2f7a4c'], ['#ffe2f2', '#e07ab4', '#8a3a76'], ['#dff4ff', '#74b4e8', '#3a5cae']][i % 4], T: PEEK + i * 46, out: GO + i * STEP * .6 }; }); let end = 0;
   return { ms, begin() { press(S, me.el, .5); for (const p of cards) if (p.el !== me.el && list.some((s) => Math.abs(s.x - p.x) < p.w * .5 && Math.abs(s.y - p.t) < 4)) { const T = GROW[0] + Math.hypot(p.x - me.x, p.y - me.y) * .5; S.move(p.el, [{ transform: 'none' }, { transform: 'translateY(4px) scale(1, .95)', offset: .35 }, { transform: 'none' }], { delay: T + 80, duration: 240 }); } }, step(t) {
     const size = 44 * k; for (const s of list) {
-      for (const f of fey) if (f.tr === s) { // выглянул из-за ствола, спрятался, вышел
-        const a = out(part(t, f.T, f.T + 130), 2) * (1 - .8 * Math.sin(part(t, f.T + 170, f.T + 270) * Math.PI)); if (t < f.T || t >= f.out) continue; art[f.id] ||= creature(f.id, 'fey'); g.save(); g.beginPath(); if (f.side > 0) g.rect(s.x, s.y - 90 * k, 90 * k, 90 * k); else g.rect(s.x - 90 * k, s.y - 90 * k, 90 * k, 90 * k); g.clip(); art[f.id](g, s.x + f.side * mix(-16, 15, a) * k, s.y - size * .5, size, f.c, f.side * .16 * a, f.side, 1, '#24150b'); g.restore();
-      }
-      const q = clamp(pop(part(t, s.at, s.at + 260))) * (1 - inn(part(t, GO + 180 + hash(s.id) * 120, ms + 60), 1.5)); if (q > .02) at(g, s.x, s.y, 0, 1, 1, () => wood(g, s.h, q, s.id, t)); if (t >= s.at && t < s.at + 160 && often(.5)) F.dot('d', s.x, s.y, rnd(-70, 70), rnd(-140, -20), { c: ['#b08a58', '#54371f'], r: rnd(1.2, 2.6) * k, fall: 520, life: .4 });
+      let sh = 0; for (const f of fey) if (f.tr === s && t >= f.T && t < f.out + 60) { sh = Math.sin((t - f.T) / 24) * .16 * Math.exp(-((t - f.T) % 210) / 90); if (often(.35)) F.puff('dust', s.x + f.side * 10 * k, s.y - rnd(10, 50) * k, f.side * rnd(10, 60), rnd(-20, 20), 2 * k, 7 * k, .3, { a: .35 }); if (often(.4)) F.spark(s.x + rnd(-16, 16) * k, s.y - rnd(30, 70) * k, rnd(-50, 50), rnd(-20, 40), 'leaf', { life: .6, fall: 120 }); }
+      const q = clamp(pop(part(t, s.at, s.at + 260))) * (1 - inn(part(t, GO + 180 + hash(s.id) * 120, ms + 60), 1.5)); if (q > .02) at(g, s.x, s.y, sh, 1, 1, () => wood(g, s.h, q, s.id, t)); if (t >= s.at && t < s.at + 160 && often(.5)) F.dot('d', s.x, s.y, rnd(-70, 70), rnd(-140, -20), { c: ['#b08a58', '#54371f'], r: rnd(1.2, 2.6) * k, fall: 520, life: .4 });
     }
-    for (const f of fey) { // гуськом, вприпрыжку, к вкладке
-      const q = part(t, f.out, f.out + LEN); if (q <= 0 || q >= 1) continue; const x0 = f.tr.x + f.side * 15 * k, y0 = f.tr.y - size * .5, e = mix(q, inn(q, 1.4), .6), x = mix(x0, goal[0], e), y = mix(y0, goal[1], e) - Math.abs(Math.sin(q * Math.PI * 3)) * 24 * k * (1 - q * .5), d = Math.sign(goal[0] - x0) || 1, z = mix(1, .4, inn(q)); art[f.id] ||= creature(f.id, 'fey'); art[f.id](g, x, y, size * z, f.c, Math.sin(q * Math.PI * 6) * .16, d, 1, '#24150b'); if (often(.6)) F.spark(x, y + size * .4 * z, rnd(-20, 20), rnd(-30, 10), 'leaf', { life: .5, fall: 60 }); }
+    for (const f of fey) { // гуськом, вприпрыжку, к вкладке: на каждом скоке копытце
+      const q = part(t, f.out, f.out + LEN); if (q <= 0 || q >= 1) continue; const x0 = f.tr.x + f.side * 15 * k, y0 = f.tr.y, X = (/** @type {number} */ u) => mix(x0, goal[0], mix(u, inn(u, 1.4), .6)), Y = (/** @type {number} */ u) => mix(y0, goal[1], mix(u, inn(u, 1.4), .6)); for (let j = 0; j < 6; j++) { const u = (j + .4) / 6, z = part(q, u - .04, u) * (1 - part(q, u + .28, u + .5)); if (z <= 0) continue; const a = Math.atan2(Y(u + .05) - Y(u), X(u + .05) - X(u)) + Math.PI / 2; for (const e of [-1, 1]) dent(g, f.i % 3 === 1 ? 'bird' : 'split', X(u) + Math.cos(a) * e * 8 * k, Y(u) + Math.sin(a) * e * 8 * k + e * 3, 10 * k, a, z, ['255, 206, 130', '180, 250, 150', '255, 176, 220', '170, 220, 255'][f.i % 4]); }
+      if (often(.8)) F.spark(X(q), Y(q) - Math.abs(Math.sin(q * Math.PI * 6)) * 12 * k, rnd(-20, 20), rnd(-40, 10), 'leaf', { life: .5, fall: 60 }); }
     if (end < n && t >= fey[end].out + LEN - 20) { end++; if (end === 1 || end === n) arrive(w, goal, 'leaf'); }
     if (t < GROW[1] && often(.6)) F.spark(rnd(v.l, v.l + v.w), rnd(v.t, v.t + v.h), rnd(-20, 20), rnd(-30, 0), 'leaf', { life: .6, fall: 20 });
   } };

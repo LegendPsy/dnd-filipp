@@ -10,6 +10,7 @@ import { coin } from './spells2c-draw.js';
 import { ember } from './spells3b-draw.js';
 import { behind, cards, dust, dye, go, hump, near, once, pic } from './spells3b-kit.js';
 import { bulwark, casket, centipede, chest, demon, golem, inky, mote, moteOf, mount, orb, REALM, run, scorpion, sentinel, spider, STUFF, talons, wasp, wash, whistle } from './spells4b-draw.js';
+import { lightBlade } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -237,7 +238,9 @@ export const guardianOfFaith = timed((w) => {
     const u = inn(part(t, 0, FALL), 1.8), rise = both(part(t, RISE, RISE + 330)), leave = part(t, GO, END - 40), al = 1 - both(leave), blade = both(part(t, UP - 180, UP)) * (1 - inn(part(t, HIT - 90, HIT + 10), 2)) , chop = part(t, HIT - 90, HIT + 10), down = both(part(t, SHEATH - 200, SHEATH));
     F.light(lo, me.x, foot - h * .5, h * .95, .5 * rise * al, '255, 220, 130');
     if (rise > 0 && al > 0) { // встаёт из-за щита, просвечивает
-      g.save(); g.globalAlpha = .94 * al; g.beginPath(); g.rect(v.l - 60, v.t - 80, v.w + 120, foot - v.t + 80); g.clip(); g.translate(me.x, foot + h * .92 * (1 - rise) + h * .1 * inn(leave)); g.scale(dir, 1); const hold = chop > 0 && t < SHEATH - 200 ? mix(1, .32, inn(chop, 2)) : chop > 0 ? .32 * (1 - down) : blade; sentinel(g, h, hold, part(t, RISE + 260, RISE + 380), t); g.restore(); }
+      const hold = chop > 0 && t < SHEATH - 200 ? 1 - 1.52 * inn(chop, 2) : chop > 0 ? mix(-.52, -1, down) : mix(-1, 1, both(part(t, UP - 180, UP))), L = h * .74, ang = mix(1.3, -2, (hold + 1) / 2), hx = me.x + dir * h * .1, hy = foot - h * .8 + h * .5 * (1 - rise) - h * .03 * Math.sin(t / 260);
+      const col = lo.createLinearGradient(0, foot - h * 1.05, 0, foot); col.addColorStop(0, 'rgba(255, 226, 150, 0)'); col.addColorStop(.5, `rgba(255, 226, 150, ${.3 * rise * al})`); col.addColorStop(1, `rgba(255, 240, 200, ${.5 * rise * al})`); lo.fillStyle = col; lo.beginPath(); lo.moveTo(me.x - h * .16, foot); lo.lineTo(me.x - h * .3, foot - h * 1.05); lo.lineTo(me.x + h * .3, foot - h * 1.05); lo.lineTo(me.x + h * .16, foot); lo.closePath(); lo.fill();
+      g.save(); g.translate(hx, hy); g.scale(dir, 1); lightBlade(g, 0, 0, ang, L, '255, 214, 110', rise * al); g.restore(); }
     // щит: упал ребром на плитку, потом страж ставит его у ноги
     const put = both(part(t, RISE + 120, PLANT)); if (al > 0) at(g, me.x - dir * h * .27 * put, mix(v.t - 20, foot + 4, u) + (t < FALL ? -sh * .2 : 0), t < FALL ? -.3 * (1 - u) : -dir * .1 * put, (1 - .3 * put) * al, (1 - .3 * put - .08 * hump(t, FALL, FALL + 140)) * (1 - inn(leave)), () => bulwark(g, sh));
     // дуга удара
@@ -251,24 +254,3 @@ export const guardianOfFaith = timed((w) => {
 });
 
 const WINGED = new Set(['griffon', 'pegasus', 'peryton', 'dragonnel']), SPARKS = { celestial: 'rad', fey: 'heal', fiend: 'fire' };
-/** @type {Way} */
-export const greaterSteed = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, id = who(w)[0] || 'pegasus', wing = WINGED.has(id), as = /** @type {keyof typeof REALM} */ (REALM[w.opts?.as] ? w.opts.as : 'celestial'), c = REALM[as], spark = SPARKS[/** @type {keyof typeof SPARKS} */ (as)], rgb = as === 'fiend' ? '255, 90, 50' : as === 'fey' ? '130, 240, 180' : '255, 224, 140';
-  const s = Math.min(112 * k, v.h * .2, v.w * .3), foot = clamp(me.y + me.h * .4, v.t + s * (wing ? 1.5 : 1.25), v.t + v.h - 6), LAND = 700, BOW = 1000, CALL = 1370, GO = 1660, END = 2300, x0 = v.l - s * 1.6 - me.x, x1 = v.l + v.w + s * 1.6 - me.x, flaps = [120, 330, 540].map(() => once()), landed = once(), away = once(), met = new Set(); let step = 0;
-  const f0 = foot - v.t + s * .4;
-  const spot = (/** @type {number} */ t) => { if (t < LAND) { const u = part(t, 0, LAND); return wing ? [x0 * (1 - out(u, 1.5)), -f0 * (1 - u) ** 1.5 - 14 * k * Math.sin(u * Math.PI)] : [x0 * (1 - out(u, 1.35)), -Math.abs(Math.sin(u * Math.PI * 3)) * 26 * k * (1 - u * .5)]; } if (t < GO) return [0, 0]; const u = part(t, GO, END - 40); return wing ? [x1 * inn(u, 1.7), -s * 1.6 * inn(u, 1.4)] : [x1 * inn(u, 1.6), -Math.abs(Math.sin(u * Math.PI * 2)) * 24 * k]; };
-  return { ms: END - 60, begin() {
-    go(w, me, LAND - 20, GO + 260, (t) => ({ y: 13 * hump(t, LAND - 20, LAND + 180) + 5 * both(part(t, LAND, LAND + 200)) * (1 - both(part(t, GO, GO + 200))) + 6 * hump(t, GO - 60, GO + 120), sy: 1 - .06 * hump(t, LAND, LAND + 160) }), 80);
-  }, step(t) {
-    const [dx, dy] = spot(t), x = me.x + dx, y = foot + dy, moving = t < LAND || t > GO, air = wing && moving ? 1 : 0, run1 = Math.abs(dx) / (s * .4), nod = both(part(t, BOW, BOW + 170)) * (1 - both(part(t, BOW + 230, BOW + 340))), call = hump(t, CALL, CALL + 230), fold = wing ? (t < LAND ? 1 : t < GO ? Math.max(1 - both(part(t, LAND + 60, LAND + 260)), both(part(t, CALL - 20, CALL + 110))) : 1) : 0, flap = wing ? Math.sin(t / 62) * (moving ? 1 : .25 * fold) : 0;
-    if (x > v.l - s * 1.6 && x < v.l + v.w + s * 1.6) { F.light(lo, x, y - s * .6, s * 1.3, .3, rgb);
-      const lift = air * part(Math.abs(dx), 0, s * .8), rear = -.3 * call - (t > GO ? .2 * hump(t, GO, GO + 240) : 0) + (air ? (t < LAND ? .16 * (1 - part(t, LAND - 200, LAND)) : -.16) : 0);
-      at(g, x, y, rear, 1, 1 - .1 * hump(t, LAND, LAND + 150), () => mount(g, id, s, c, { ph: moving ? run1 : Math.sin(t / 170) * .1, gait: moving ? 1 - lift : 0, open: fold, flap, nod, tuck: lift, jaw: call })); }
-    // перья, искры или пепел сыплются с него и метут плитки
-    if (moving && often(wing ? .5 : .8)) { if (wing && id !== 'dragonnel') F.shard(x - s * rnd(-.2, .5), y - s * rnd(.7, 1.3), rnd(-70, 20), rnd(-10, 60), rnd(4, 7) * k, [c[0], c[1], '#fff'], { life: .9 }); else F.spark(x - rnd(0, .6) * s, y - rnd(0, .9) * s, -rnd(30, 140), rnd(-60, 40), spark, { life: rnd(.3, .6) }); }
-    for (const [i, T] of [120, 330, 540].entries()) flaps[i](wing && t > T, () => { shove(S, { x, y: y - s }, { push: 8 + i * 3, far: 200 * k, list: cards(w).map((p) => p.el) }); for (let j = 0; j < 8; j++) F.puff('fog', x + rnd(-1, 1) * s, y, rnd(-150, 150), rnd(30, 130), 4 * k, rnd(12, 20) * k, rnd(.25, .4), { a: .35 }); });
-    if (!wing && moving) { const n = Math.floor(run1 / 2.4); if (n !== step) { step = n; dust(w, x - s * .2, y, s * .4, id === 'rhinoceros' ? 8 : 5); } for (const p of cards(w)) if (!met.has(p) && Math.abs(p.x - x) < p.w * .4 && Math.abs(p.y - foot) < p.h * .8) { met.add(p); tug(S, p.el, 3, id === 'rhinoceros' ? 11 : 7, 260, id === 'rhinoceros' ? 3 : 1.5); } }
-    landed(t >= LAND, () => { thud(w, x, foot, s * .7, id === 'rhinoceros' ? 20 : 14); for (let i = 0; i < 18; i++) F.spark(x + rnd(-.6, .6) * s, foot, rnd(-240, 240), rnd(-190, -20), spark, { life: rnd(.3, .6) }); });
-    away(t >= GO + 30, () => { dust(w, x, foot, s * .6, 14); met.clear(); });
-  } };
-});

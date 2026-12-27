@@ -94,22 +94,6 @@ export const skillEmpowerment = timed((w) => {
 // чей дух: у цветных чешуя красная, у самоцветных лиловая и прозрачная, у металлических золотая
 /** @type {Record<string, string[]>} */
 const SPIRIT = { chromatic: ['#ffd9b8', '#ee5a3c', '#8f1f24', '#3a0a12'], gem: ['#ffffff', '#b59cff', '#5a3fc4', '#1d1250'], metallic: ['#fffbe0', '#f0c14a', '#a06a1c', '#3c2206'] };
-/** @type {Scene} */
-export const draconicSpirit = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k, f } = w, R = 33 * k, [X, y1] = fit(w, me.x, me.y + R, R * 1.4, R * 2.2), Y = y1 - R, LAND = 360, REST = 640, GLOW = [560, 860], LIFT = [860, 1180], FLY = 1180, ms = 1900, s0 = R * 1.36, SKIN = SPIRIT[w.opts?.pick?.['spirit-family']] || SPIRIT.gem, S1 = clamp(v.w * .36, 118 * k, 168 * k), [x0, y0] = above(w, X, Y);
-  // круг над листом: из медальона вверх и по дуге обратно
-  const rx = Math.min(v.w * .3, 200 * k * Math.min(1.6, f)), ry = Math.min(v.h * .22, 130 * k), sx = X < v.x ? 1 : -1, cx = clamp(X + sx * rx * .9, v.l + rx + S1 * .34, v.l + v.w - rx - S1 * .34), cy = clamp(Y - ry * .4, v.t + ry + 30 * k, v.t + v.h - ry - 30 * k), path = (/** @type {number} */ q) => { const a0 = Math.atan2((Y - cy) / ry, (X - cx) / rx), a = a0 + sx * q * TAU * .82, z = Math.min(1, q * 4), e = Math.hypot((X - cx) / rx, (Y - cy) / ry), m = mix(e, 1, both(z)); return /** @type {P} */ ([cx + Math.cos(a) * rx * m, cy + Math.sin(a) * ry * m]); };
-  const tick = beats([LAND, LAND + 170, FLY], (i) => { if (i < 2) { shove(S, { x: X, y: Y }, { push: 9 - i * 5, far: 170 }); dust(w, X, Y + R * .5, R, 10 - i * 5); } else { shove(S, { x: X, y: Y }, { push: 10, far: 230 }); for (let j = 0; j < 26; j++) { const a = rnd(0, TAU); F.spark(X + Math.cos(a) * R, Y + Math.sin(a) * R, Math.cos(a) * rnd(60, 230), Math.sin(a) * rnd(60, 230), 'mana', { life: rnd(.3, .6) }); } } });
-  return { ms, begin() { go(w, me, 0, 200, (t) => ({ y: 4 * hump(t, 0, 200) })); }, step(t, o) {
-    tick(t); const fly = part(t, 20, LAND), wob = part(t, LAND + 170, REST), flat = t < LAND ? Math.cos(t / 48) : t < REST ? mix(.72, 1, out(wob)) * (1 - .1 * Math.sin(t / 26) * (1 - wob)) : 1, hop = Math.abs(Math.sin(part(t, LAND, LAND + 170) * Math.PI)) * 20 * k, glow = part(t, ...(/** @type {P} */ (GLOW))), lift = part(t, ...(/** @type {P} */ (LIFT)));
-    const [mx, my, mz] = w.pull(X, Y, o - 60); if (t > 20 && mz < 1) at(g, t < LAND ? mix(x0, X, fly) : mx, t < LAND ? mix(y0, Y, inn(fly, 1.5)) : my - hop, t < REST ? Math.sin(t / 60) * .3 * (1 - wob) : 0, 1 - mz * .92, 1 - mz * .92, () => { medallion(g, R, flat); g.save(); g.scale(Math.max(.1, Math.abs(flat)), 1); g.translate(0, R * .1); g.globalAlpha = 1 - .72 * lift; dragonFly(g, s0, .1, 0, ['', '', '', glow > .02 ? `rgb(${Math.round(mix(76, 190, glow))}, ${Math.round(mix(42, 255, glow))}, ${Math.round(mix(16, 240, glow))})` : '#4c2a10'], 1); g.restore(); });
-    F.light(lo, X, Y, R * 2.6, .6 * glow * (1 - part(t, FLY, FLY + 300)), '120, 240, 222');
-    if (lift <= 0) return; const q = both(part(t, FLY, ms)) * .98, grown = part(t, LIFT[0] + 90, FLY + 160), live = part(t, LIFT[0] + 90, LIFT[1] + 40), [px, py] = q > 0 ? path(q) : [X, Y], [ax, ay] = path(q + .012), dir = q > 0 ? Math.atan2(ay - py, ax - px) + Math.PI / 2 : 0, turn = Math.min(1, q * 7), [x, y, z] = w.pull(px, py - (1 - part(q, 0, .2)) * 26 * k * out(lift), o); if (z >= 1) return; const sz = mix(s0, S1, both(grown)) * (1 - z * .92), flap = Math.sin(t / 78);
-    const a = o > 0 ? Math.atan2(w.c.y - y, w.c.x - x) + Math.PI / 2 : dir; let d = (o > 0 ? mix(dir, dir + Math.atan2(Math.sin(a - dir), Math.cos(a - dir)), Math.min(1, z * 6)) : Math.atan2(Math.sin(dir), Math.cos(dir)) * turn);
-    if (q > 0) w.gaps(lo, () => at(lo, x + 16 * k, y + 34 * k, d, 1, 1, () => { lo.globalAlpha = .3 * (1 - z); lo.fillStyle = '#05080c'; lo.beginPath(); lo.ellipse(0, 0, sz * .1, sz * .42, 0, 0, TAU); lo.ellipse(0, -sz * .04, sz * .5, sz * .13, 0, 0, TAU); lo.fill(); }));
-    at(g, x, y, d, 1, 1, () => { if (live < 1) { g.save(); g.globalAlpha = 1 - live; dragonFly(g, sz, flap * .4, t / 160, ['', '', '', SKIN[0]], 1); g.restore(); } if (live > 0) { g.save(); g.globalAlpha = live * .96; dragonFly(g, sz, flap, t / 130, SKIN); g.restore(); } }); if (q > .05 && often(.8)) F.dot('s', x + rnd(-.3, .3) * sz, y + rnd(-.2, .2) * sz, rnd(-20, 20), rnd(-10, 40), { ramp: [[.4, '#e8fff8'], [1, '#2a9aa0']], r: rnd(.8, 2), life: .6, fall: 40 });
-  } };
-});
 
 /**
  * Место у чужой плитки, где встать самому: не за краем экрана и не поверх неё.

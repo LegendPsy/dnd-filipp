@@ -53,15 +53,15 @@ let pad;
 /**
  * Нарисовать. x, y — куда встанет плечо; s — во сколько раз крупнее картинки; f = −1 — смотрит влево; a — видимость.
  * jaw — пасть закрыта (0) или раскрыта (1), head и wing — повороты в радианах.
- * @param {G} g @param {number} x @param {number} y @param {number} s @param {{rgb?: string, f?: number, a?: number, turn?: number, jaw?: number, head?: number, wing?: number}} [o]
+ * @param {G} g @param {number} x @param {number} y @param {number} s @param {{rgb?: string, f?: number, a?: number, turn?: number, jaw?: number, head?: number, wing?: number, cut?: boolean}} [o] cut — вырезан в металле, а не светится
  */
-export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0, jaw = 0, head = 0, wing = 0 } = {}) {
+export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0, jaw = 0, head = 0, wing = 0, cut = false } = {}) {
   const i = wakeDragon(); if (!i?.complete || !i.naturalWidth || a <= 0) return;
   const { pts, w, cells } = net(i), dpr = Math.min(2, devicePixelRatio || 1), K = dpr * s, M = 34, W = Math.ceil((500 + M * 2) * K), H = Math.ceil((300 + M * 2) * K), bones = Object.values(BONES), bend = [-.42 * (1 - jaw), head, wing];
   const to = pts.map(([X, Y], n) => { let u = X, v = Y; bones.forEach(({ p }, j) => { const z = bend[j] * w[j][n]; if (Math.abs(z) < .002) return; const c = Math.cos(z), d = Math.sin(z), dx = u - p[0], dy = v - p[1]; u = p[0] + dx * c - dy * d; v = p[1] + dx * d + dy * c; }); return [(u + M) * K, (v + M) * K]; });
   pad ||= document.createElement('canvas'); if (pad.width < W) pad.width = W; if (pad.height < H) pad.height = H;
   const c = /** @type {G} */ (pad.getContext('2d')); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height);
-  for (const src of [dyed(i, rgb), dyed(i, '255, 255, 255')]) {
+  for (const src of cut ? [dyed(i, rgb), dyed(i, rgb)] : [dyed(i, rgb), dyed(i, '255, 255, 255')]) {
     c.globalAlpha = src === DYED.get('255, 255, 255') ? .45 : 1;
     for (const [p, q, r] of cells) {
       const [x0, y0] = pts[p], [x1, y1] = pts[q], [x2, y2] = pts[r], [X0, Y0] = to[p], [X1, Y1] = to[q], [X2, Y2] = to[r], D = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0), mx = (X0 + X1 + X2) / 3, my = (Y0 + Y1 + Y2) / 3;
@@ -69,7 +69,7 @@ export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0
       c.save(); c.beginPath(); for (const [X, Y] of [[X0, Y0], [X1, Y1], [X2, Y2]]) { const l = Math.hypot(X - mx, Y - my) || 1; c.lineTo(X + (X - mx) / l * .9, Y + (Y - my) / l * .9); } c.closePath(); c.clip(); c.setTransform(A, B, C, E, X0 - A * x0 - C * y0, Y0 - B * x0 - E * y0); c.drawImage(src, 0, 0); c.restore();
     }
   }
-  g.save(); g.translate(x, y); g.rotate(turn * f); g.scale(f, 1); g.globalAlpha *= a; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = 12 * dpr;
+  g.save(); g.translate(x, y); g.rotate(turn * f); g.scale(f, 1); g.globalAlpha *= a; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = cut ? 0 : 12 * dpr;
   g.drawImage(pad, 0, 0, W, H, -(FOOT[0] + M) * s, -(FOOT[1] + M) * s, W / K * s, H / K * s); g.restore();
 }
 /** Точка рисунка на листе (без изгиба костей). @param {P} p @param {number} x @param {number} y @param {number} s @param {number} [f] @param {number} [turn] @returns {P} */

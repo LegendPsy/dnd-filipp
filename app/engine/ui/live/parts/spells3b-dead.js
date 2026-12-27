@@ -9,6 +9,7 @@ import { at, hash, ink, TAU } from './druid-draw.js';
 import { line, road } from './spells2a-draw.js';
 import { claw, ember, imp, MOOD, shade, skull, spook, undead } from './spells3b-draw.js';
 import { behind, cards, dust, dye, go, hump, near, once, rest, roomy } from './spells3b-kit.js';
+import { dent } from './trace.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -67,12 +68,15 @@ export const lesserDemons = timed((w) => {
     if (open > .01) { // разрыв: рваные края, внутри жар
       const edge = () => { g.beginPath(); for (const [x, y] of jag1) g.lineTo(me.x + x * (.3 + .7 * open), ry + y - H * (1 - (x / W * 2) ** 2)); for (const [x, y] of jag1.slice().reverse()) g.lineTo(me.x + x * (.3 + .7 * open), ry + y * .6 + H * (1 - (x / W * 2) ** 2)); g.closePath(); }; F.light(lo, me.x, ry, W * .9, .6 * open, '255, 90, 40');
       edge(); const l = g.createLinearGradient(0, ry - H, 0, ry + H); l.addColorStop(0, '#5a0d12'); l.addColorStop(.5, '#ff7a2c'); l.addColorStop(1, '#ffe28a'); ink(g, l, 2.6, '#2a070b'); edge(); g.strokeStyle = 'rgba(255, 176, 96, .9)'; g.lineWidth = 1.1; g.stroke(); if (often(.8)) F.puff('fire', me.x + rnd(-.4, .4) * W, ry, rnd(-10, 10), rnd(-90, -30), 3 * k, rnd(8, 14) * k, rnd(.2, .4), { a: .7, add: true });
-      const c = part(t, 60, 180) * (1 - part(t, TEAR - 40, TEAR + 70)); if (c > 0) for (const m of [-1, 1]) at(g, me.x + m * W * .5 * (.25 + .7 * open), ry + 3 * k, m * .9, c, c, () => { for (let i = -1; i < 2; i++) { g.beginPath(); g.moveTo(i * 6 * k - 3 * k, 8 * k); g.quadraticCurveTo(i * 7 * k - 2 * k, -8 * k, i * 5 * k + 1 * k, -17 * k); g.quadraticCurveTo(i * 7 * k + 5 * k, -4 * k, i * 6 * k + 3 * k, 8 * k); g.closePath(); ink(g, '#c23a34', 1.4); } }); }
+    }
     for (const [i, n] of team.entries()) { if (t < n.at) continue; const u = part(t, n.at, n.at + n.run), { p } = n, fx = p.x + n.side * p.w * .16, fy = p.t + 4 * k, after = Math.max(0, t - n.at - n.run), dir0 = Math.sign(fx - me.x) || n.side;
       // приземлился и носится по кромке плитки туда-сюда, скребёт её когтями
       const span = p.w * .3, walk = Math.sin(after / 210) * span * .5, x = mix(me.x, fx, both(u)) + walk, y = mix(ry, fy, u) - Math.sin(u * Math.PI) * 64 * k, dir = u < 1 ? dir0 : Math.cos(after / 210) >= 0 ? 1 : -1, [X, Y, q] = w.pull(x, y, o); if (q >= 1) continue; const z = mix(.45, 1, Math.min(1, u * 1.6)) * (1 - .8 * q) * (.88 + .2 * n.s);
       landed[i](u >= 1, () => { for (let j = 0; j < 9; j++) F.spark(fx, fy, rnd(-150, 150), rnd(-150, -10), 'fire'); }); scrape[i](after > 380, () => { for (let j = 0; j < 6; j++) F.spark(x, fy + 6 * k, dir * -rnd(30, 140), rnd(-60, 60), 'steel'); });
-      at(g, X, Y, u < 1 ? dir0 * (u - .5) * .9 : q * 6, z, z, () => imp(g, s, dir, u < 1 ? 1.2 : after / 42 + i, u < 1 ? 1 : Math.max(0, Math.sin(after / 70 + i)))); }
+      if (u < 1) { F.light(g, X, Y, 20 * k * z, .9, '255, 120, 50'); for (let j = times(2.6); j--;) F.puff(j % 2 ? 'fire' : 'necro', X + rnd(-7, 7) * k, Y + rnd(-7, 7) * k, -dir0 * rnd(10, 70), rnd(-30, 20), 4 * k, rnd(9, 15) * k, rnd(.2, .38), { a: .8 }); continue; }
+      // носится по плитке: след, ещё след, сверху дымок и искры
+      const steps = Math.floor(after / 105); for (let j = Math.max(0, steps - 6); j <= steps; j++) { const T = j * 105, wx = fx + Math.sin(T / 210) * span * .5, a = Math.cos(T / 210) >= 0 ? 1 : -1, e = j % 2 ? 1 : -1, [hx, hy, h] = w.pull(wx, p.y + e * 8 * k, o); dent(g, 'claw', hx, hy, 9.5 * k * (1 - .8 * h), a * Math.PI / 2, part(after, T, T + 30) * (1 - part(after, T + 380, T + 640)) * (1 - h), '255, 104, 50'); }
+      if (o < 0) { if (often(.5)) F.puff('necro', x, p.y - 6 * k, -dir * rnd(10, 50), rnd(-50, -16), 3 * k, rnd(8, 14) * k, rnd(.25, .45), { a: .5 }); if (often(.5)) F.spark(x, p.y + 6 * k, -dir * rnd(20, 120), rnd(-90, 0), 'fire', { life: rnd(.2, .4) }); } }
     ok(t > TEAR + 610, () => { for (let i = 0; i < 12; i++) F.spark(me.x + rnd(-.5, .5) * W, ry, rnd(-60, 60), rnd(-120, 20), 'fire'); });
   } };
 });
