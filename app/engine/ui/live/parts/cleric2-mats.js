@@ -6,12 +6,12 @@
 
 /** @type {Record<string, Mat>} */
 export const MATS = {
-  // серый прах медленно ложится, и в нём двое смотрят: бледные глаза, иногда прикрываются
+  // серый прах лежит, и по нему медленно, след за следом, кто-то проходит; старые следы заносит
   'eyes-of-the-grave': {
-    gl: `float f=fb(u*1.7+vec2(t*.035,t*.05)+fb(u*2.4-t*.03));vec3 c=mix(vec3(.05,.06,.06),vec3(.27,.29,.27),smoothstep(.25,.85,f));
-      for(int i=0;i<2;i++){float q=float(i);vec2 p=u-vec2(w*(.24+.5*q)+.03*sin(t*.21+q*2.),.56-.12*q);float o=.35+.65*smoothstep(-.75,-.2,sin(t*.37+q*2.4));
-      float a=length((p-vec2(-.13,0.))*vec2(1.,1./max(.25,o))),b=length((p-vec2(.13,0.))*vec2(1.,1./max(.25,o)));float e=smoothstep(.085,.02,min(a,b)),g=smoothstep(.34,.0,min(a,b));
-      c*=1.-.45*smoothstep(.42,.1,length(p*vec2(.9,1.)));c+=g*vec3(.1,.2,.14)*o+e*vec3(.5,.72,.56)*o;}
+    gl: `float f=fb(u*1.7+vec2(t*.02,t*.03));vec3 c=mix(vec3(.09,.1,.1),vec3(.31,.33,.31),smoothstep(.2,.85,f+.25*h(floor(u*46.))-.12));
+      for(int i=0;i<6;i++){float q=float(i);float a=fract(t*.045-q/6.);float o=smoothstep(0.,.12,a)*smoothstep(.85,.4,a);float m=mod(q,2.)*2.-1.;
+      vec2 p=u-vec2(w*(.1+.155*q),.52+.13*m-.05*q+.1);p=mat2(.97,-.24,.24,.97)*p;float d=min(length(p*vec2(1.,1.35)-vec2(.045,0.))-.075,length(p+vec2(.085,0.))-.052);
+      c+=vec3(.1,.11,.1)*o*smoothstep(.035,.0,abs(d-.012));c*=1.-.62*o*smoothstep(.012,-.02,d);}
       return c;`,
     veil: .4, grain: { c: 5, f: 'puff', vx: 60, vy: 10, g: 90 },
   },
@@ -48,13 +48,17 @@ export const MATS = {
       return c;`,
     veil: .42, grain: { c: 5, f: 'ember', vx: 90, vy: -60, g: 20 },
   },
-  // сложенная ночная бумага: грани со светом с одной стороны, по ним медленно ходит луч дозора
+  // ночь, через неё натянуты три шнура; на каждом чуть качается сторожевой колокольчик
   'vigilant-blessing': {
-    gl: `vec2 g=vec2(u.x*1.7+u.y*.85,u.y*1.7);vec2 i=floor(g),f=fract(g);float k=step(f.x,f.y),e=min(abs(f.x-f.y)*.7,min(min(f.x,1.-f.x),min(f.y,1.-f.y)));float l=.28+.5*h(i+k*13.);
-      l+=.24*sin(u.x*1.2-t*.42+k*1.6+i.y);vec3 c=mix(vec3(.05,.065,.19),vec3(.27,.35,.68),clamp(l,0.,1.));c*=.72+.28*smoothstep(.0,.035,e);c+=smoothstep(.022,.0,abs(e-.03))*vec3(.13,.16,.28);
-      vec2 s=u*4.4,j=floor(s);c+=step(.87,h(j+5.))*smoothstep(.11,.02,length(fract(s)-.5))*vec3(.42,.44,.5);
+    gl: `float f=fb(u*1.5+vec2(t*.03,0.));vec3 c=mix(vec3(.05,.065,.19),vec3(.17,.22,.46),smoothstep(.2,.9,f+.25*(1.-u.y)));
+      vec2 s=u*5.,j=floor(s);c+=step(.88,h(j+5.))*smoothstep(.1,.02,length(fract(s)-.5))*vec3(.4,.42,.5);
+      for(int i=0;i<3;i++){float q=float(i),x=u.x/w,k=w*(.2+.3*q);float y=.86-.27*q+(x-.5)*(.16*q-.14)-.05*sin(x*3.14);float d=abs(u.y-y);
+      c=mix(c,mix(vec3(.2,.27,.6),vec3(.45,.54,.86),smoothstep(-.3,.3,sin((u.x+u.y)*70.))),smoothstep(.016,.009,d));
+      float yk=.86-.27*q+(k/w-.5)*(.16*q-.14)-.05*sin(k/w*3.14),a=.16*sin(t*.5+q*2.1);vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*(u-vec2(k,yk));
+      float v=-p.y,r=.03+.045*smoothstep(.02,.17,v)+.02*smoothstep(.13,.17,v),b=max(abs(p.x)-r,max(.015-v,v-.17));
+      vec3 m=mix(vec3(.3,.2,.08),vec3(.66,.5,.24),smoothstep(.06,-.03,abs(p.x+.025)));c=mix(c,m,smoothstep(.008,-.006,b));}
       return c;`,
-    veil: .4, grain: { c: 9, f: 'pane', vx: 130, vy: -90, g: 40 },
+    veil: .4, grain: { c: 9, f: 'puff', vx: 90, vy: -40, g: 60 },
   },
   // последний свет: полоса заката внизу, выше лиловое, ещё выше первые звёзды; облака почти стоят
   'twilight-sanctuary': {

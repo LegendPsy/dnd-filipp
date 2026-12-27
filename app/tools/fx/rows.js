@@ -9,7 +9,7 @@
 // про что не решено, нужен ли эффект.
 import { AROUND } from '../../engine/core/offers.js';
 import { ACTS_COMMON, BEATS, EVENT_ROWS, LATER, ROLL_ROWS, SAME, SCREEN_ROWS, WORDS } from './tables.js';
-import { LIVE, alterNow, changeNow, formOf, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
+import { LIVE, alterNow, changeNow, formOf, giftNow, holdNow, lessNow, liveOf, rollNow, tileNow, waveNow } from './now.js';
 import { DEEDS } from '../../engine/ui/live/parts/common-rolls.js';
 import { itemKind, ownItem } from './items.js';
 import { BORROWED, beastKind } from './beasts.js';
@@ -127,7 +127,8 @@ export function beatsOf(a, n, rules, spell = false) {
   else if (spell && rolls && a.eff?.hit) { /* играет бросок */ }
   else if (star) { /* зажгли созвездие: лист уже перевернулся */ }
   // включается самим ударом (защитный росчерк): удар и показывает, что включилось
-  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : tileNow(ids)]);
+  // включается, вмешавшись в бросок (Магическое отражение: спасбросок): своя сцена у самих кубиков
+  else if (a.eff || (spell && a.dur !== 'inst')) b.push([a.cost === 'auto' ? 'auto' : 'on', rolls && list(a.when).includes('my-hit') && rollNow(ids) === 'own' ? 'own' : HOOK_ADD.test(h) && giftNow(a.id) ? 'own' : tileNow(ids)]);
   if (a.multi) b.push(['roll', 'common']);
   if (rolls) b.push(['roll', a.atk || a.hit !== undefined ? rollNow(ids) : rollOr(a.dmg)]);
   if (a.heal || a.healHalf || a.healMin) b.push(['heal', rollOr(a.heal)]);
@@ -144,7 +145,7 @@ export function beatsOf(a, n, rules, spell = false) {
   const told = !!a.roll && tileNow(ids) === 'own';
   if (HOOK_LESS.test(h) || a.less) b.push(['less', told ? 'own' : lessNow(a.id)]);
   if (HOOK_BACK.test(h) || a.regain) b.push(['back', liveOf(a.id) || /slot|recover/.test(h) || tileNow(ids) === 'own' ? 'own' : 'none']);
-  if (HOOK_THING.test(h)) b.push(['thing', 'common']);
+  if (HOOK_THING.test(h)) b.push(['thing', tileNow(ids)]);
   if (a.table) b.push(['table', told || liveOf(a.id) || /surge/.test(a.id) ? 'own' : 'none']);
   if (a.alter || a.eff?.alter) b.push(['alter', alterNow(a.id, ids)]);
   if (!b.length || (a.cost === 'auto' && !b.some(([x]) => x === 'auto' || x === 'roll'))) b.push(a.cost === 'auto' ? ['auto', liveOf(a.id) ? 'own' : 'none'] : ['use', tileNow(ids)]);
