@@ -72,13 +72,14 @@ const DEEDS = {
 /** Стрела, что ищет другую цель. @param {Fx} S @param {Seen} d */
 const curve = (S, d) => {
   let done = false; return () => {
-    if (done) return; done = true; const T = 520, X = d.x, Y = d.y, m = X > S.w * .5 ? -1 : 1, R = Math.min(120, S.w * .27), OUT = T + 330; let hit = false; const start = m > 0 ? -90 : S.w + 90;
-    const way = (/** @type {number} */ q) => { if (q < .36) { const u = q / .36; return /** @type {P} */ ([mix(start, X + m * R * .5, u), Y + mix(-60, -d.r * 1.5, u)]); } const u = (q - .36) / .64, b = -Math.PI / 2 + u * Math.PI * 1.06, k = inn(part(u, .72, 1), 1.5); return /** @type {P} */ ([mix(X + m * (R * .5 + Math.cos(b) * R * .8), X + m * d.r * .4, k), mix(Y - d.r * 1.5 + R * .78 + Math.sin(b) * R * .78, Y, k)]); };
+    if (done) return; done = true; const T = 520, m = d.x > S.w * .5 ? -1 : 1, R = Math.min(120, S.w * .27), OUT = T + 330; let hit = false; const start = m > 0 ? -90 : S.w + 90;
+    // кубик ещё докатывается: стрела идёт за ним, а не туда, где он был
+    const way = (/** @type {number} */ q) => { const X = d.x, Y = d.y; if (q < .36) { const u = q / .36; return /** @type {P} */ ([mix(start, X + m * R * .5, u), Y + mix(-60, -d.r * 1.5, u)]); } const u = (q - .36) / .64, b = -Math.PI / 2 + u * Math.PI * 1.06, k = inn(part(u, .72, 1), 1.5); return /** @type {P} */ ([mix(X + m * (R * .5 + Math.cos(b) * R * .8), X + m * d.r * .4, k), mix(Y - d.r * 1.5 + R * .78 + Math.sin(b) * R * .78, Y, k)]); };
     S.run((t, dt) => {
       if (t > OUT) return false; const g = S.hi, q = inn(clamp(t / T), 1.12), [x, y] = way(q), [x1, y1] = way(Math.max(0, q - .015)), a = Math.atan2(y - y1, x - x1), off = part(t, T + 150, OUT);
       if (t < T + 120) { const fade = 1 - part(t, T, T + 120); S.lo.lineCap = 'round'; for (const [w, col] of /** @type {[number, string][]} */ ([[12, '90, 180, 236'], [3, '214, 246, 255']])) for (let i = 0; i < 14; i++) { const u0 = Math.max(0, q - .34 * (1 - i / 14)), u1 = Math.max(0, q - .34 * (1 - (i + 1) / 14)); S.lo.beginPath(); S.lo.moveTo(...way(u0)); S.lo.lineTo(...way(u1)); S.lo.strokeStyle = `rgba(${col}, ${.5 * fade * i / 14})`; S.lo.lineWidth = w * i / 14; S.lo.stroke(); } if (Math.random() < 60 * dt && t < T) S.spark(x, y, rnd(-50, 50), rnd(-50, 50), 'mana', { fall: 0 }); }
       const sh = hit ? Math.sin((t - T) / 11) * .18 * Math.exp(-(t - T) / 100) : 0; g.globalAlpha = 1 - off; at(S.lo, x, y, a + sh, 1, 1, () => { S.lo.globalAlpha = 1 - off; arrow(S.lo, 86, 6.4); S.lo.globalAlpha = 1; }); g.globalAlpha = 1;
-      if (!hit && t >= T) { hit = true; S.hop(X, Y, 1.4); S.tray?.thud?.(.9); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 16, turn: m * -.3, dx: -m * 8 }); crack(S, X, Y, { n: 6, len: 70, ms: 480, dir: a, spread: 2, rgb: '200, 240, 255', w: 2 }); for (let i = 34; i--;) { const b = a + rnd(-1.1, 1.1), v = rnd(110, 520); S.spark(X, Y, Math.cos(b) * v, Math.sin(b) * v, i % 3 ? 'mana' : 'steel', { life: rnd(.2, .5) }); } }
+      if (!hit && t >= T) { hit = true; const X = d.x, Y = d.y; S.hop(X, Y, 1.4); S.tray?.thud?.(.9); if (d.die.state === 'rest') S.tray?.bump?.(d.die, { h: 16, turn: m * -.3, dx: -m * 8 }); crack(S, X, Y, { n: 6, len: 70, ms: 480, dir: a, spread: 2, rgb: '200, 240, 255', w: 2 }); for (let i = 34; i--;) { const b = a + rnd(-1.1, 1.1), v = rnd(110, 520); S.spark(X, Y, Math.cos(b) * v, Math.sin(b) * v, i % 3 ? 'mana' : 'steel', { life: rnd(.2, .5) }); } }
       return undefined;
     });
   };

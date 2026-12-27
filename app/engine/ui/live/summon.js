@@ -19,7 +19,7 @@ const isEcho = (/** @type {any} */ x) => /echo/.test(x.id || '');
 const tabOf = (/** @type {HTMLElement} */ app) => /** @type {HTMLElement | null} */ (app.querySelector('.tab[data-tab="summon"]'));
 
 /** У заклинания или умения своя сцена (parts/): играет она, существо второй раз не выпрыгивает (одно нажатие — один эффект). @param {any[]} cmds */
-const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
+export const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spell] || PART_WAYS[c.spell])) || (c.t === 'use' && !!PART_WAYS[c.act]));
 
 /** Знак существа для холста. @param {any} rules @param {any} s */
 export function glyph(rules, s) {
@@ -174,7 +174,7 @@ export const summonOff = {
 /** @type {import('./live.js').Effect} */
 export const echoOn = {
   id: 'summon.echo',
-  when: ({ a, b }) => { const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
+  when: ({ a, b, cmds }) => { if (drawn(cmds)) return null; const was = new Set(list(a).map((x) => x.uid)); return list(b).some((x) => !was.has(x.uid) && isEcho(x)) ? { born: !list(a).length } : null; },
   post: ({ app }, { born }) => {
     const tab = tabOf(app), pic = seen(app, '.ch-pic');
     if (!tab || !pic || !tab.getClientRects().length) return null;

@@ -174,7 +174,7 @@ export const unwavering = timed((w) => {
 
 /** @type {Way} */
 export const wardingManeuver = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = roomy(w, 60 * k, 140), a = .95, C = Math.cos(a), N = Math.sin(a), r = 27 * k, L = 134 * k, HIT = 360, SLIP = 600, GONE = 860, HOME = 940, dir = Math.sign(p.x - me.x) || 1; const tx = p.x, ty = p.t - 7 * k, far = reach(tx, ty, a, 90 * k); let hit = false, end = false;
+  const { S, F, hi: g, me, k } = w, p = roomy(w, 60 * k, 140), a = .95, C = Math.cos(a), N = Math.sin(a), r = 34 * k, L = 134 * k, HIT = 360, SLIP = 600, GONE = 860, HOME = 940, dir = Math.sign(p.x - me.x) || 1; const tx = p.x, ty = p.t - 7 * k, far = reach(tx, ty, a, 90 * k); let hit = false, end = false;
   // клинок лежит поперёк над соседней: гарда у нажатой, остриё за дальним краем, наклон отводит удар от обеих
   const gx = p.x - dir * L * .5, gy = p.t + 8 * k, ba = dir > 0 ? -.2 : Math.PI + .2, from = { x: me.x, y: me.y };
   return { ms: HOME + 60, begin() { go(w, me, 0, HOME + 60, (t) => { const q = both(part(t, 120, 260)) * (1 - both(part(t, GONE - 60, HOME))), j = jolt(t, HIT, 90, 20) * 5; return { x: clamp(p.x - me.x, -1, 1) * 9 * q, y: clamp(p.y - me.y, -1, 1) * 7 * q + j, r: dir * 3 * q }; }, 40); }, step(t) {

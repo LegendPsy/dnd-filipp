@@ -79,7 +79,7 @@ export function gem(g, r, al = 1) {
 /** Стоячая плита силы: высокий прямоугольник со срезанными углами. Низ в нуле. @param {G} g @param {number} W @param {number} H @param {number} [lit] @param {number} [al] */
 export function wall(g, W, H, lit = 0, al = 1) {
   if (al <= 0 || H <= 2) return; const c = Math.min(W * .2, H * .3), pts = (/** @type {number} */ d) => /** @type {P[]} */ ([[-W / 2 + d, 0], [-W / 2 + d, -H + c], [-W / 2 + c, -H + d], [W / 2 - c, -H + d], [W / 2 - d, -H + c], [W / 2 - d, 0]]);
-  g.save(); g.globalAlpha *= al; const l = g.createLinearGradient(-W / 2, -H, W / 2, 0); l.addColorStop(0, `rgba(226, 221, 255, ${.5 + .3 * lit})`); l.addColorStop(.4, `rgba(140, 124, 245, ${.26 + .3 * lit})`); l.addColorStop(1, `rgba(70, 54, 186, ${.46 + .2 * lit})`);
+  g.save(); g.globalAlpha *= al; const l = g.createLinearGradient(-W / 2, -H, W / 2, 0); l.addColorStop(0, `rgba(226, 221, 255, ${.36 + .4 * lit})`); l.addColorStop(.4, `rgba(140, 124, 245, ${.16 + .34 * lit})`); l.addColorStop(1, `rgba(70, 54, 186, ${.34 + .26 * lit})`);
   poly(g, pts(0), true); g.fillStyle = l; g.fill(); g.lineJoin = 'round'; g.strokeStyle = WILL[3]; g.lineWidth = 3; g.stroke(); g.strokeStyle = lit > .4 ? '#ffffff' : WILL[1]; g.lineWidth = 1.5 + lit; g.stroke();
   g.beginPath(); g.moveTo(-W * .3, -H * .12); g.lineTo(-W * .05, -H * .88); g.moveTo(-W * .16, -H * .12); g.lineTo(W * .04, -H * .7); g.strokeStyle = 'rgba(255, 255, 255, .38)'; g.lineWidth = 2; g.lineCap = 'round'; g.stroke(); g.restore();
 }
@@ -146,8 +146,13 @@ export function katana(g, L, b) {
 export function hoof(g, s) { g.lineCap = 'round'; for (const [w, c] of /** @type {[number, string][]} */ ([[.62, 'rgba(20, 14, 12, .5)'], [.34, 'rgba(226, 205, 168, .85)']])) { g.beginPath(); g.arc(0, 0, s, -2.3, 2.3); g.strokeStyle = c; g.lineWidth = s * w; g.stroke(); } }
 /** Меловая черта: рваная, с крошкой. @param {G} g @param {P[]} pts @param {number} w @param {number} al @param {boolean} [shut] */
 export function chalk(g, pts, w, al, shut = false) { if (al <= 0 || pts.length < 2) return; g.save(); g.globalAlpha *= al; g.lineCap = g.lineJoin = 'round'; poly(g, pts, shut); g.strokeStyle = 'rgba(246, 242, 232, .92)'; g.lineWidth = w; g.stroke(); g.setLineDash([w * .4, w * 2.3, w * .9, w * 3.1]); g.strokeStyle = 'rgba(120, 112, 104, .7)'; g.lineWidth = w * .5; g.stroke(); g.restore(); }
-/** Лента ткани по точкам: ширина w, тень понизу, свет поверху. @param {G} g @param {P[]} pts @param {number} w @param {string[]} c тело, тень, свет */
-export function cloth(g, pts, w, c) { if (pts.length < 2) return; g.save(); g.lineCap = 'butt'; g.lineJoin = 'round'; for (const [lw, col, dy] of /** @type {[number, string, number][]} */ ([[w + 3, DARK, 0], [w, c[0], 0], [w * .26, c[1], w * .34], [w * .16, c[2], -w * .3]])) { g.save(); g.translate(0, dy); poly(g, pts); g.strokeStyle = col; g.lineWidth = lw; g.stroke(); g.restore(); } g.restore(); }
+/** Лента ткани по точкам: плоская, шириной w, с кромкой и косыми складками. @param {G} g @param {P[]} pts @param {number} w @param {string[]} c тело, тень, свет */
+export function cloth(g, pts, w, c) {
+  if (pts.length < 2) return; const side = (/** @type {number} */ m) => pts.map((p, i) => { const q = pts[Math.min(pts.length - 1, i + 1)], o = pts[Math.max(0, i - 1)], a = Math.atan2(q[1] - o[1], q[0] - o[0]); return /** @type {P} */ ([p[0] - Math.sin(a) * w * m, p[1] + Math.cos(a) * w * m]); }), top = side(-.5), low = side(.5);
+  g.save(); poly(g, [...top, ...low.slice().reverse()], true); ink(g, c[0], 1.8, DARK); g.save(); g.clip(); g.lineCap = 'round';
+  for (let i = 1; i < pts.length; i += 3) { g.beginPath(); g.moveTo(...top[i]); const e = low[Math.min(pts.length - 1, i + 1)]; g.quadraticCurveTo(pts[i][0] + 2, pts[i][1], e[0], e[1]); g.strokeStyle = c[1]; g.lineWidth = w * .2; g.stroke(); }
+  g.restore(); poly(g, side(-.34)); g.strokeStyle = c[2]; g.lineWidth = Math.max(1, w * .08); g.stroke(); poly(g, side(.36)); g.strokeStyle = c[1]; g.lineWidth = w * .14; g.stroke(); g.restore();
+}
 /** Двадцатигранник плашмя с числом. @param {G} g @param {number} r @param {number} a @param {string} n @param {string[]} c свет, тело, тень, число */
 export function d20(g, r, a, n, c) {
   g.save(); g.rotate(a); const v = (/** @type {number} */ i, /** @type {number} */ R) => /** @type {P} */ ([Math.cos(i / 6 * TAU - Math.PI / 2) * R, Math.sin(i / 6 * TAU - Math.PI / 2) * R]), O = Array.from({ length: 6 }, (_, i) => v(i, r)), T = [0, 2, 4].map((i) => v(i, r * .6));
