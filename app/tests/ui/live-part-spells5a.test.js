@@ -21,7 +21,7 @@ const gm = { opts: { comp: 'gm' } };
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
   ['geas', druid('geas')], ['commune-with-nature', druid('commune-with-nature')], ['teleportation-circle', mage('teleportation-circle'), gm], ['dream', mage('dream')], ['seeming', mage('seeming')],
-  ['planar-binding', mage('planar-binding'), { opts: { creature: 'pegasus', comp: 'gm' } }], ['awaken', druid('awaken'), gm], ['creation', mage('creation'), { opts: { way: 'gem' } }], ['greater-restoration', druid('greater-restoration'), gm],
+  ['planar-binding', mage('planar-binding'), { opts: { creature: 'pegasus', comp: 'gm' } }], ['awaken', druid('awaken'), gm], ['creation', mage('creation'), { opts: { way: 'gem' } }], ['greater-restoration', druid('greater-restoration'), { opts: { comp: 'gm', self: false } }],
 ];
 const alone = (/** @type {string} */ id) => !DRAWER.some((x) => x[0] === id) && !scenes.AFTER.includes(id);
 
@@ -32,7 +32,7 @@ testPart({
     ...['hold-monster', 'dominate-person', 'telekinesis', 'enervation', 'immolation', 'wall-of-light', 'cloudkill', 'far-step', 'mislead'].map((id) => /** @type {[string, () => any, number]} */ ([id, mage(id), 5])),
     ...['insect-plague', 'wrath-of-nature', 'wall-of-stone', 'tree-stride'].map((id) => /** @type {[string, () => any, number]} */ ([id, druid(id), 5])),
     ['control-winds', druid('control-winds'), 5, { opts: { way: 'updraft' } }], ['scrying', mage('scrying'), 5, gm], ['animate-objects', mage('animate-objects'), 5, { opts: { creature: 'animated-object-medium' } }],
-    ['skill-empowerment', mage('skill-empowerment'), 5, { opts: { skill: 'arcana', self: false } }], ['summon-draconic-spirit', mage('summon-draconic-spirit'), 5, { opts: { creature: 'draconic-spirit', comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'psy' } } }],
+    ['skill-empowerment', mage('skill-empowerment'), 5, { opts: { way: 'arcana', self: false } }], ['summon-draconic-spirit', mage('summon-draconic-spirit'), 5, { opts: { creature: 'draconic-spirit', comp: 'gm', pick: { 'spirit-family': 'gem', 'spirit-share': 'psy' } } }],
   ],
   uses: [
     ['mislead-senses', ['tile.deed', mage('mislead'), 'fight', [cast('mislead')], [{ t: 'use', act: 'mislead-senses' }]]],

@@ -17,7 +17,7 @@ const cast = (/** @type {string} */ spell, /** @type {any} */ more = {}) => ({ t
 const way = (/** @type {string} */ w) => ({ opts: { way: w } });
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
-  ['air-bubble', sorc('air-bubble'), me], ['darkvision', sorc('darkvision'), me], ['lesser-restoration', druid('lesser-restoration')], ['earthbind', sorc('earthbind')], ['suggestion', sorc('suggestion')],
+  ['air-bubble', sorc('air-bubble'), me], ['darkvision', sorc('darkvision'), me], ['lesser-restoration', druid('lesser-restoration'), me], ['earthbind', sorc('earthbind')], ['suggestion', sorc('suggestion')],
   ['detect-thoughts', sorc('detect-thoughts')], ['locate-object', druid('locate-object')], ['animal-messenger', druid('animal-messenger')], ['locate-animals-or-plants', druid('locate-animals-or-plants')], ['knock', sorc('knock')],
   // шесть зверей «Улучшения характеристики»; у медвежьего ещё и кубики хитов
   ...['con', 'str', 'dex', 'cha', 'int', 'wis'].map((w) => /** @type {[string, () => any, any]} */ (['enhance-ability', sorc('enhance-ability'), { opts: { self: true, way: w } }])),

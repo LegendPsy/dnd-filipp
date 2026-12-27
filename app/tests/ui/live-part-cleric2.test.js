@@ -26,7 +26,7 @@ const TILES = [
 const USE = '^Использовать', LOW = { hp: { cur: 30, temp: 0 } };
 /** Нажать в правой шторке: умение, плитка, герой, кнопки окна, вкладка под шторкой. @type {[string, string, () => any, string[], string?][]} */
 const PRESS = [
-  ['sentinel-at-deaths-door', 'sentinel-at-deaths-door', D('grave'), [USE]], ['keeper-of-souls', 'keeper-of-souls', D('grave', { state: LOW }), ['^Выбрать, сколько', '^Дальше']], ['protective-bond', 'protective-bond', D('peace'), [USE]],
+  ['sentinel-at-deaths-door', 'sentinel-at-deaths-door', D('grave'), [USE]], ['keeper-of-souls', 'keeper-of-souls', D('grave', { state: LOW }), ['^Выбрать, на кого', '^Другого', '^Дальше']], ['protective-bond', 'protective-bond', D('peace'), [USE]],
   ['projected-ward', 'projected-ward', W('abjuration', { state: { res: { 'arcane-ward': 1, 'ward-hp': 0 } } }), ['+9', '^Укрыть']], ['instinctive-charm', 'instinctive-charm', W('enchantment'), ['^Выбрать цель', '^Провалила']], ['vigilant-blessing', 'vigilant-blessing', D('twilight'), ['^Выбрать, на кого', '^На другое']],
   ['portent-self', 'portent-self', W('divination', { state: OMENS }), ['^17', '^Поставить'], 'char'], ['portent', 'portent-self', W('divination', { state: OMENS }), ['Чужой', '^4', '^Отдать'], 'char'],
 ];

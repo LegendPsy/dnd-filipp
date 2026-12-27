@@ -24,7 +24,7 @@ const USE = '^Использовать';
 /** Нажимают в правой шторке: дело, домен, уровень, кнопки. У канала одна плитка на все его дела. @type {[string, string, number, string[]][]} */
 const PRESS = [
   ['warding-flare', 'light', 10, [USE]], ['improved-flare', 'light', 10, [USE]], ['dampen-elements', 'nature', 10, [USE]], ['visions-of-the-past', 'knowledge', 17, [USE]],
-  ['invoke-duplicity', 'trickery', 10, ['^Призыв двойника', USE]], ['preserve-life', 'life', 10, ['^Сохранение жизни', USE]],
+  ['invoke-duplicity', 'trickery', 10, ['^Призыв двойника', USE]], ['preserve-life', 'life', 10, ['^Сохранение жизни', '^Выбрать, на кого', '^Только другие']],
 ];
 /** Отдельно: вмешательство сначала бросает к100, а паладинское обуздание нажимают у паладина той же сценой. */
 const APART = ['divine-intervention', 'paladin-harness-divine-power'];
