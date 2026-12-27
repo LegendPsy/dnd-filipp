@@ -71,10 +71,13 @@ export function sickle(g, r) {
   g.beginPath(); g.arc(r * .42, -r * .02, r * .82, -2.3, 1.1); g.strokeStyle = '#d6ffb0'; g.lineWidth = 1.8; g.stroke();
   g.save(); g.translate(r * .72, r * .98); g.rotate(1.25); g.beginPath(); g.roundRect(-r * .1, -r * .13, r * .95, r * .26, r * .1); ink(g, '#5a4032', 1.7); g.strokeStyle = '#a5805a'; g.lineWidth = 1.3; for (const x of [.25, .42, .59]) { g.beginPath(); g.moveTo(r * x, -r * .12); g.lineTo(r * (x + .07), r * .12); g.stroke(); } g.restore();
 }
-/** Глаз мертвеца: угли в провале. @param {G} g @param {number} r @param {string} rgb @param {number} lit @param {number} [lid] веко 0…1 */
-export function deadEye(g, r, rgb, lit, lid = 0) {
-  g.save(); g.scale(1, 1 - lid * .92); g.beginPath(); g.ellipse(0, 0, r * 1.25, r, 0, 0, TAU); g.fillStyle = '#0c0a0f'; g.fill(); g.strokeStyle = 'rgba(12, 10, 15, .5)'; g.lineWidth = r * .4; g.stroke();
-  const l = g.createRadialGradient(0, 0, 0, 0, 0, r * 2.1); l.addColorStop(0, `rgba(${rgb}, ${lit})`); l.addColorStop(.35, `rgba(${rgb}, ${lit * .55})`); l.addColorStop(1, `rgba(${rgb}, 0)`); g.fillStyle = l; g.fillRect(-r * 2.1, -r * 2.1, r * 4.2, r * 4.2); g.beginPath(); g.arc(0, 0, r * .4, 0, TAU); g.fillStyle = `rgba(255, 255, 240, ${lit})`; g.fill(); g.restore();
+/** Узел поводка в нуле и обрывок нити: чужой, пока rgb красный. way — куда его относит, q — сколько обрывка цело 0…1. @param {G} g @param {number} r @param {string} rgb @param {number} lit @param {number} way @param {number} q */
+export function tether(g, r, rgb, lit, way, q) {
+  if (lit <= 0) return; g.save(); g.globalAlpha *= lit; const L = r * 6 * q;
+  if (L > 1) { const pts = /** @type {P[]} */ ([]); for (let i = 0; i <= 8; i++) { const u = i / 8; pts.push([way * L * u * u * .8 + Math.sin(u * 5 + way * 3) * r * .5 * u, L * u * (1 - .35 * Math.abs(way) * u)]); } line(g, pts, [[r * .95, 'rgba(12, 10, 15, .8)'], [r * .5, `rgb(${rgb})`]]); const [x, y] = pts[8]; for (const e of [.5, -.5]) line(g, [[x, y], [x + r * e, y + r * .8]], [[r * .25, `rgb(${rgb})`]]); }
+  const l = g.createRadialGradient(0, 0, 0, 0, 0, r * 2.2); l.addColorStop(0, `rgba(${rgb}, .6)`); l.addColorStop(1, `rgba(${rgb}, 0)`); g.fillStyle = l; g.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4);
+  for (const m of [-1, 1]) { g.beginPath(); g.ellipse(m * r * .28, 0, r * .8, r * .42, m * .6, 0, TAU); g.strokeStyle = '#0c0a0f'; g.lineWidth = r * .62; g.stroke(); g.strokeStyle = `rgb(${rgb})`; g.lineWidth = r * .32; g.stroke(); }
+  g.restore();
 }
 
 // ── ПРЕОБРАЗОВАНИЕ ──
@@ -159,12 +162,12 @@ export function note(g, s, kind) {
 
 /** Призрачная бумага: свет, тело, тень, край, чернила. */
 export const PAGE = ['#f6fffb', '#bfeee6', '#5fa8ab', '#143c46', '#f7a53c'];
-/** Живая книга: корешок в нуле, страницы машут, как крылья. s — полуширина, flap −1…1, look — куда смотрят глаза, blink 0…1, al. @param {G} g @param {number} s @param {number} flap @param {number} look @param {number} blink @param {number} [al] */
-export function mindBook(g, s, flap, look, blink, al = 1) {
+/** Живая книга: корешок в нуле, страницы машут, как крылья. s — полуширина, flap −1…1, look — куда она слушает: строки с той стороны разгораются, закладку относит прочь. al. @param {G} g @param {number} s @param {number} flap @param {number} look @param {number} [al] */
+export function mindBook(g, s, flap, look, al = 1) {
   if (al <= 0 || s < 1) return; g.save(); g.globalAlpha *= al; const l = g.createRadialGradient(0, 0, 0, 0, 0, s * 2.1); l.addColorStop(0, 'rgba(196, 255, 242, .5)'); l.addColorStop(1, 'rgba(120, 220, 214, 0)'); g.fillStyle = l; g.fillRect(-s * 2.1, -s * 2.1, s * 4.2, s * 4.2);
-  for (const m of [-1, 1]) for (let i = 2; i >= 0; i--) { const u = flap * (1 - i * .22), X = m * s * (1.02 - Math.abs(u) * .24 - i * .07), Y = -u * s * .72; g.beginPath(); g.moveTo(0, -s * .44); g.quadraticCurveTo(X * .5, -s * .6 + Y * .35, X, -s * .5 + Y); g.lineTo(X * .96, s * .4 + Y); g.quadraticCurveTo(X * .5, s * .3 + Y * .35, 0, s * .5); g.closePath(); ink(g, i ? (i > 1 ? PAGE[2] : PAGE[1]) : wash(g, 0, 0, X, Y, [PAGE[1], PAGE[0]]), 1.6, PAGE[3]); if (!i) { g.strokeStyle = 'rgba(20, 60, 70, .5)'; g.lineWidth = Math.max(1, s * .045); for (let j = 0; j < 4; j++) { const y = -s * .28 + j * s * .19; g.beginPath(); g.moveTo(X * .3, y + Y * .22); g.quadraticCurveTo(X * .55, y - s * .05 + Y * .4, X * (j % 2 ? .74 : .86), y - s * .02 + Y * .8); g.stroke(); } } }
+  for (const m of [-1, 1]) for (let i = 2; i >= 0; i--) { const u = flap * (1 - i * .22), X = m * s * (1.02 - Math.abs(u) * .24 - i * .07), Y = -u * s * .72; g.beginPath(); g.moveTo(0, -s * .44); g.quadraticCurveTo(X * .5, -s * .6 + Y * .35, X, -s * .5 + Y); g.lineTo(X * .96, s * .4 + Y); g.quadraticCurveTo(X * .5, s * .3 + Y * .35, 0, s * .5); g.closePath(); ink(g, i ? (i > 1 ? PAGE[2] : PAGE[1]) : wash(g, 0, 0, X, Y, [PAGE[1], PAGE[0]]), 1.6, PAGE[3]); if (!i) { const on = clamp(m * look), warm = `rgb(${[20, 60, 70].map((v, c) => Math.round(mix(v, [226, 112, 14][c], on))).join(', ')})`; g.strokeStyle = warm; g.lineWidth = Math.max(1, s * (.045 + .045 * on)); g.globalAlpha = al * (.5 + .5 * on); for (let j = 0; j < 4; j++) { const y = -s * .28 + j * s * .19; g.beginPath(); g.moveTo(X * .3, y + Y * .22); g.quadraticCurveTo(X * .55, y - s * .05 + Y * .4, X * (j % 2 ? .74 : .86), y - s * .02 + Y * .8); g.stroke(); } g.globalAlpha = al; } }
   g.beginPath(); g.roundRect(-s * .06, -s * .5, s * .12, s * 1.06, s * .05); ink(g, PAGE[2], 1.3, PAGE[3]);
-  for (const m of [-1, 1]) at(g, m * s * .24, -s * .06, 0, 1, Math.max(.08, 1 - blink), () => { g.beginPath(); g.ellipse(0, 0, s * .17, s * .2, 0, 0, TAU); ink(g, '#fffbe6', 1.4, PAGE[3]); g.beginPath(); g.arc(look * s * .06, 0, s * .09, 0, TAU); g.fillStyle = PAGE[4]; g.fill(); g.beginPath(); g.arc(look * s * .06, 0, s * .045, 0, TAU); g.fillStyle = '#2a1408'; g.fill(); });
+  const sw = -look * s * .3; g.beginPath(); g.moveTo(-s * .09, s * .42); g.quadraticCurveTo(-s * .09 + sw * .2, s * .8, sw - s * .1, s * 1.22); g.lineTo(sw + s * .01, s * 1.1); g.lineTo(sw + s * .12, s * 1.2); g.quadraticCurveTo(s * .1 + sw * .3, s * .8, s * .09, s * .42); g.closePath(); ink(g, PAGE[4], 1.3, '#5a2c08');
   g.restore();
 }
 /** Двенадцать букв: каждая из штрихов, штрих это начало и дуги (опора, конец). */
