@@ -14,9 +14,10 @@ import { mateRow, pushed, land, shake } from './mates-kit.js';
 /** @typedef {{l: number, t: number, w: number, h: number, x: number, y: number}} Box */
 /**
  * Одно состояние: ms — сколько длится до слова; kf — как движется карточка; from — вокруг чего; paint — свет и вещество поверх;
- * beats — тяжёлые мгновения [мс, сила]: соседи вздрагивают, летит пыль; two — карточка двоится, её рисует сама сцена.
+ * beats — тяжёлые мгновения [мс, сила]: соседи вздрагивают, летит пыль; pic — карточку рисует сама сцена, снимком.
  * @typedef {{ms: number, kf?: Keyframe[], from?: string, beats?: [number, number][], dust?: string[],
- *   paint?: (g: CanvasRenderingContext2D, p: Box, t: number, T: number) => void, two?: boolean}} Way
+ *   paint?: (g: CanvasRenderingContext2D, p: Box, t: number, T: number) => void,
+ *   pic?: (g: CanvasRenderingContext2D, cv: HTMLCanvasElement, p: Box, t: number, T: number) => void}} Way
  */
 
 const DUST = ['#e9dfcd', '#b8ab96', '#7d725f'];
@@ -81,7 +82,9 @@ const WAYS = {
   'Недееспособный': { ms: 1700, from: '14px 14px', kf: [REST, { transform: 'rotate(4.6deg)', offset: .22, easing: 'ease-in-out' }, { transform: 'rotate(1.6deg)', offset: .38, easing: 'ease-in-out' }, { transform: 'rotate(3.6deg)', offset: .54, easing: 'ease-in-out' }, { transform: 'rotate(2.8deg)', offset: .78, easing: 'ease-in-out' }, REST],
     paint: (g, p, t, T) => fill(g, p, `rgba(40, 42, 52, ${.3 * hold(t, T)})`) },
   // от карточки остаётся стеклянное очертание
-  'Невидимый': { ms: 1650, kf: [{ opacity: 1 }, { opacity: .1, offset: .3 }, { opacity: .1, offset: .72 }, { opacity: 1 }],
+  'Невидимый': { ms: 1650, 
+    // гаснет снимок, а не сама карточка: Safari оставлял на ней слова
+    pic(g, cv, p, t, T) { g.globalAlpha = 1 - .92 * both(part(t, 60, 500)) * (1 - both(part(t, T - 460, T - 40))); g.drawImage(cv, p.l, p.t, p.w, p.h); },
     paint(g, p, t, T) {
       const k = hold(t, T, 420, 420), x = p.l + p.w * part(t, 120, T - 200) * 1.3 - p.w * .15, l = g.createLinearGradient(x - 70, p.t, x + 70, p.t + p.h);
       l.addColorStop(0, `rgba(200, 226, 244, ${.16 * k})`);
@@ -112,7 +115,15 @@ const WAYS = {
   'Сбитый с ног': { ms: 1800, from: '50% 100%', beats: [[270, 8]], dust: DUST, kf: [REST, { transform: 'rotate(-3deg) translateY(-7px)', offset: .07, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { transform: 'scale(1.03, .34)', offset: .15, easing: 'ease-out' }, { transform: 'scale(1, .5)', offset: .23, easing: 'ease-in' },
     { transform: 'scale(1.02, .36)', offset: .3 }, { transform: 'scale(1.01, .38)', offset: .56, easing: 'ease-in-out' }, { transform: 'scale(1, .72)', offset: .74, easing: 'ease-in-out' }, { transform: 'scale(1, .66)', offset: .82, easing: 'ease-in-out' }, REST] },
   // удар в голову: карточка разошлась надвое и медленно сводится в одну
-  'Ошеломлённый': { ms: 1700, beats: [[40, 5]], two: true, paint: (g, p, t) => fill(g, p, `rgba(255, 246, 220, ${.34 * (1 - part(t, 30, 260)) * part(t, 0, 30)})`) },
+  'Ошеломлённый': { ms: 1700, beats: [[40, 5]],
+    pic(g, cv, p, t, T) {
+      const d = 20 * Math.exp(-t / 900) * (1 - both(part(t, T - 420, T - 40))), u = Math.sin(t / 210);
+      for (const [k, a] of [[1, 1], [-1, .5]]) {
+        g.globalAlpha = a;
+        g.drawImage(cv, p.l + k * d * (.55 + .45 * u), p.t + k * d * .3 * Math.cos(t / 260), p.w, p.h);
+      }
+    },
+    paint: (g, p, t) => fill(g, p, `rgba(255, 246, 220, ${.34 * (1 - part(t, 30, 260)) * part(t, 0, 30)})`) },
   // свет уходит сверху вниз, карточка оседает
   'Бессознательный': { ms: 1800, from: '50% 100%', beats: [[840, 4]], kf: [REST, { transform: 'rotate(.8deg)', offset: .18, easing: 'ease-in' }, { transform: 'translateY(8px) rotate(1.8deg) scale(1.01, .93)', offset: .47 }, { transform: 'translateY(5px) rotate(1.5deg) scale(1, .95)', offset: .56 }, { transform: 'translateY(5px) rotate(1.5deg) scale(1, .95)', offset: .8, easing: 'ease-in-out' }, REST],
     paint(g, p, t, T) {
@@ -156,7 +167,7 @@ export const COND_SCENES = {
     const name = e.n || '', way = WAYS[name] || WAYS[name.replace(/ \d+$/, '')] || WAYS['Недееспособный'];
     const S = stage(app, { end: o.done }), g = S.g, r = mateRow(app, e.seat);
     if (!r) { S.end(); return; }
-    const p = S.at(r), T = way.ms, pic = way.two ? shot(r) : null;
+    const p = S.at(r), T = way.ms, pic = way.pic ? shot(r) : null;
     if (way.from) { r.style.transformOrigin = way.from; S.back(() => { r.style.transformOrigin = ''; }); }
     if (way.kf) S.move(r, way.kf, { duration: T });
     for (const [ms, k] of way.beats || []) {
@@ -169,14 +180,7 @@ export const COND_SCENES = {
     if (pic) S.when(40, () => { show = S.hide(r); });
     S.run((t) => {
       if (t < T) {
-        if (pic && t > 45) { // две карточки качаются врозь и сводятся
-          const d = 20 * Math.exp(-t / 900) * (1 - both(part(t, T - 420, T - 40))), u = Math.sin(t / 210);
-          for (const [k, a] of [[1, 1], [-1, .5]]) {
-            g.globalAlpha = a;
-            g.drawImage(pic.canvas, p.l + k * d * (.55 + .45 * u), p.t + k * d * .3 * Math.cos(t / 260), p.w, p.h);
-          }
-          g.globalAlpha = 1;
-        }
+        if (pic && t > 45) { way.pic?.(g, pic.canvas, p, t, T); g.globalAlpha = 1; }
         if (way.paint) over(S, r, p, () => way.paint?.(g, p, t, T));
       } else if (!turned) {
         turned = true;
