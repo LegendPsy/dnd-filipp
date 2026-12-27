@@ -11,7 +11,7 @@
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
-import { bolt } from './stones.js';
+import { bolt } from './bolt.js';
 import { OWN, dusk, glow, spot, tileOfItem } from './pen.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
