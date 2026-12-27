@@ -1,7 +1,7 @@
 // МОНАХ: долгая смерть, пьяный мастер, кэнсэй (заход 3, порция 5.9). Класс и остальные пути: monk.js. Вещи: monk-draw.js.
 //
 // СЦЕНАРИИ
-//  час жатвы — между плитками по всему листу поднимаются бледные колосья. Проходит огромная коса: сперва слева направо поверху, потом
+//  час жатвы — между плитками по всему листу поднимаются спелые колосья. Проходит огромная коса: сперва слева направо поверху, потом
 //    обратно понизу. Плитки пригибаются под ней, колосья ложатся. Коса ушла за край, плитки ещё дрожат.
 //  техника пьяницы — плитку повело: завалилась, её мотнуло, на поясе болтается тыква с вином. Соседняя бросилась, а она как раз
 //    споткнулась мимо; крутанулась вокруг себя, повисла на одном углу… и не упала. Встала ровно.
@@ -36,11 +36,17 @@ function pose(K, t) {
 
 // ── ДОЛГАЯ СМЕРТЬ ──
 
+/** Пшеничный колос вдоль x, один раз на листке: зёрна ёлочкой в два ряда, над каждым ость. */
+function wheat() {
+  const c = document.createElement('canvas'), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')); c.width = 200; c.height = 84; g.translate(4, 42); g.lineCap = 'round';
+  for (let i = 0; i < 6; i++) for (const m of [-1, 1]) { const x = 8 + i * 17, y = m * (11 - i * 1.1), a = m * (.42 - i * .035); g.beginPath(); g.moveTo(x + 14, y + m * 5); g.quadraticCurveTo(x + 50, y + m * 14, x + 74 + i * 3, y + m * (20 - i * 2)); g.strokeStyle = 'rgba(226, 206, 150, .8)'; g.lineWidth = 2; g.stroke(); g.save(); g.translate(x + 9, y); g.rotate(a); g.beginPath(); g.moveTo(-13, 0); g.quadraticCurveTo(-2, -10, 15, 0); g.quadraticCurveTo(-2, 10, -13, 0); g.fillStyle = m > 0 ? '#cdb277' : '#efdfae'; g.fill(); g.strokeStyle = '#6d5730'; g.lineWidth = 2; g.stroke(); g.restore(); }
+  g.save(); g.translate(114, 0); g.beginPath(); g.moveTo(-13, 0); g.quadraticCurveTo(0, -9, 17, 0); g.quadraticCurveTo(0, 9, -13, 0); g.fillStyle = '#efdfae'; g.fill(); g.strokeStyle = '#6d5730'; g.lineWidth = 2; g.stroke(); g.restore(); return c;
+}
 /** @type {Way} */
 export const reaping = timed((w) => {
-  const { S, F, hi: g, lo, me, view: v, k } = w, GROW = [40, 420], PASS = [[470, 790], [900, 1220]], END = 1660, H = v.h * .66, half = v.t + v.h * .5;
+  const { S, F, hi: g, lo, me, view: v, k } = w, GROW = [40, 420], PASS = [[470, 790], [900, 1220]], END = 1660, H = v.h * .66, ear = wheat(), half = v.t + v.h * .5;
   // колосья растут только в просветах; ряды по высоте листа
-  const n = Math.round(clamp(v.w * v.h / 1900, 150, 420)), ears = Array.from({ length: n }, (_, i) => { const x = v.l + ((i * .61803) % 1) * v.w, y = v.t + 26 + (i + rnd(0, 1)) / n * (v.h - 20), top = y < half ? 0 : 1; return { x, y, h: rnd(17, 34) * k, z: rnd(-.2, .2), top, cut: 0, s: rnd(0, 6) }; });
+  const n = Math.round(clamp(v.w * v.h / 1900, 130, 380)), ears = Array.from({ length: n }, (_, i) => { const x = v.l + ((i * .61803) % 1) * v.w, y = v.t + 26 + (i + rnd(0, 1)) / n * (v.h - 20), top = y < half ? 0 : 1; return { x, y, h: rnd(27, 46) * k, z: rnd(-.2, .2), top, cut: 0, s: rnd(0, 6) }; });
   /** Где лезвие в этот проход. @param {number} i @param {number} t */ const blade = (i, t) => { const q = part(t, PASS[i][0], PASS[i][1]), e = mix(q, both(q), .5), m = i ? -1 : 1, W = H * .5; return { m, q, x: m > 0 ? mix(v.l - W, v.l + v.w + W, e) : mix(v.l + v.w + W, v.l - W, e), y: (i ? v.t + v.h - H * .46 : v.t + H * .46) + Math.sin(q * Math.PI) * 26 * k * (i ? -1 : 1) }; };
   const meet = (/** @type {number} */ i, /** @type {number} */ x) => { for (let t = PASS[i][0]; t < PASS[i][1]; t += 8) { const b = blade(i, t); if ((b.x - x) * b.m >= 0) return t; } return PASS[i][1]; };
   return { ms: END - 60, begin() {
@@ -50,10 +56,11 @@ export const reaping = timed((w) => {
     const fade = 1 - part(t, END - 260, END - 80); lo.lineCap = 'round'; if (fade > 0) w.gaps(lo, () => { for (const e of ears) {
       const q = spring(part(t, GROW[0] + (e.x - v.l) / v.w * 90, GROW[1] + (e.x - v.l) / v.w * 60)); if (q <= 0) continue; const b = blade(e.top, t); if (!e.cut && b.q > 0 && (b.x - e.x) * b.m >= 0) { e.cut = t; if (Math.random() < .4) F.dot('s', e.x, e.y - e.h, b.m * rnd(80, 260), rnd(-120, -20), { ramp: [[.5, '#f4f0dc'], [1, '#a9b89a']], r: rnd(.7, 1.6), life: rnd(.3, .6), fall: 380 }); }
       const f = e.cut ? out(part(t, e.cut, e.cut + 190), 2) : 0, wind = Math.sin(t / 190 + e.x * .03 + e.s) * .1, m = e.top ? -1 : 1, a = -Math.PI / 2 + e.z + wind + f * m * 1.5, h = e.h * q, stub = e.h * .24 * q;
-      const bx = e.x, by = e.y, ox = f ? bx + Math.cos(-Math.PI / 2 + e.z) * stub + m * 13 * k * f : bx, oy = f ? by - stub + stub * .8 * f : by, x1 = ox + Math.cos(a) * h * .8, y1 = oy + Math.sin(a) * h * .8, al = fade * (1 - .45 * f);
-      if (f) { lo.beginPath(); lo.moveTo(bx, by); lo.lineTo(bx + Math.cos(-Math.PI / 2 + e.z) * stub, by - stub); lo.strokeStyle = `rgba(186, 196, 160, ${al})`; lo.lineWidth = 1.5 * k; lo.stroke(); }
-      lo.beginPath(); lo.moveTo(ox, oy); lo.quadraticCurveTo(ox + Math.cos(a - .12) * h * .45, oy + Math.sin(a - .12) * h * .45, x1, y1); lo.strokeStyle = `rgba(186, 196, 160, ${.9 * al})`; lo.lineWidth = 1.5 * k; lo.stroke();
-      lo.beginPath(); lo.ellipse(x1 + Math.cos(a) * h * .16, y1 + Math.sin(a) * h * .16, h * .2, 2.5 * k, a, 0, TAU); lo.fillStyle = `rgba(240, 236, 210, ${al})`; lo.fill();
+      const bx = e.x, by = e.y, ox = f ? bx + Math.cos(-Math.PI / 2 + e.z) * stub + m * 13 * k * f : bx, oy = f ? by - stub + stub * .8 * f : by, x1 = ox + Math.cos(a) * h * .6, y1 = oy + Math.sin(a) * h * .6, al = fade * (1 - .45 * f);
+      if (f) { lo.beginPath(); lo.moveTo(bx, by); lo.lineTo(bx + Math.cos(-Math.PI / 2 + e.z) * stub, by - stub); lo.strokeStyle = `rgba(190, 168, 112, ${al})`; lo.lineWidth = 1.5 * k; lo.stroke(); }
+      lo.beginPath(); lo.moveTo(ox, oy); lo.quadraticCurveTo(ox + Math.cos(a - .12) * h * .45, oy + Math.sin(a - .12) * h * .45, x1, y1); lo.strokeStyle = `rgba(190, 168, 112, ${.9 * al})`; lo.lineWidth = 1.5 * k; lo.stroke();
+      if (e.z > 0) { const u = .3, lx = mix(ox, x1, u), ly = mix(oy, y1, u); lo.beginPath(); lo.moveTo(lx, ly); lo.quadraticCurveTo(lx + Math.cos(a + .9) * h * .2, ly + Math.sin(a + .9) * h * .2, lx + Math.cos(a + 1.5) * h * .34, ly + Math.sin(a + 1.5) * h * .34); lo.stroke(); }
+      const z = h * .62 / 200, c = Math.cos(a) * z, d = Math.sin(a) * z; lo.save(); lo.globalAlpha = al; lo.transform(c, d, -d, c, x1, y1); lo.drawImage(ear, -4, -42); lo.restore();
     } });
     PASS.forEach((T, i) => { if (t < T[0] || t > T[1]) return; const b = blade(i, t);
       for (let j = 1; j < 7; j++) { const o = blade(i, t - j * 9); if (Math.abs(b.x - o.x) < 3) continue; g.save(); g.translate(o.x, o.y); sickle(g, H, b.m, .15 - j * .02); g.restore(); if (j === 1) break; }
