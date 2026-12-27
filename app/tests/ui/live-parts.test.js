@@ -27,7 +27,9 @@ test('одно дело нарисовано в одном месте', () => {
 });
 
 /** Одно умение под двумя именами (у двух классов; нажато само и отмечено в окне заклинания): рисунок обязан быть одним. @type {Record<string, string>} */
-const SAME = { 'mm-manifest-mind-cast': 'manifest-mind-cast', 'mm-transmuters-stone': 'transmuters-stone', 'paladin-harness-divine-power': 'harness-divine-power' };
+const SAME = { 'mm-manifest-mind-cast': 'manifest-mind-cast', 'mm-transmuters-stone': 'transmuters-stone', 'paladin-harness-divine-power': 'harness-divine-power', 'cunning-artisan-ammo': 'cunning-artisan',
+  // раса из новой книги умеет то же самое: сцена одна на оба издания
+  ...Object.fromEntries(['blessing-of-the-raven-queen', 'fey-step', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'].map((id) => [`${id}-2022`, id])) };
 
 test('рисунок взаймы не берут: у каждого дела своя сцена', () => {
   const all = Object.assign({}, ...PARTS.map((p) => p.WAYS || {}));

@@ -45,6 +45,7 @@ import * as artificer from './artificer.js';
 import * as wizard from './wizard.js';
 import * as monk from './monk.js';
 import * as feats from './feats.js';
+import * as races from './races.js';
 import * as items2 from './items2.js';
 
 /** @typedef {(S: import('../kit.js').Stage, o: {body: import('../kit.js').Spot, bar: import('../kit.js').Spot, el: HTMLElement, type?: string}) => {ms: number, end: number, step: (g: CanvasRenderingContext2D, t: number, hit: number) => void}} Guard
@@ -85,6 +86,7 @@ export const PARTS = [
   wizard,
   monk,
   feats,
+  races,
   items2,
 ];
 

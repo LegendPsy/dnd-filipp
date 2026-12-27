@@ -193,10 +193,12 @@ export function mountSheet(root, opts) {
   };
   /** Чем герой бьёт без оружия, если не кулаком: черта или раса, что дала кость. */
   const fists = () => /** @type {any[]} */ (sheet.changes.get('unarmed.die', undefined, sheet.hpOk)).filter((x) => x.src?.id).sort((a, b) => b.v - a.v).slice(0, 1).map((x) => `body:${x.src.id}`);
+  /** Область дела, что зависит от выбора героя (дыхание: линия или конус по наследию): рисунку у кубиков. */
+  const shapes = () => (sheet.acts || []).filter((/** @type {any} */ a) => a.area?.shape && typeof ctx.rules.acts.get(a.id)?.a?.area === 'string').map((/** @type {any} */ a) => `area:${a.id}:${a.area.shape}`);
   /** @type {NonNullable<Parameters<typeof mountRoll2>[1]>} */
   const rollOpts = {
     history: () => historySheet(ctx),
-    active: () => [...(ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')), ...(ctx.hero?.state?.sum || []).flatMap((/** @type {any} */ s) => Object.values(s.pick || {}).map(String)), ...fists()],
+    active: () => [...(ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')), ...(ctx.hero?.state?.sum || []).flatMap((/** @type {any} */ s) => Object.values(s.pick || {}).map(String)), ...fists(), ...shapes()],
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => {
