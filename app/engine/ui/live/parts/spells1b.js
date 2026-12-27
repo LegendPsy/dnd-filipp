@@ -158,7 +158,7 @@ export const identify = timed((w) => {
 /** @type {Scene} */
 export const detectEvil = timed((w) => {
   const { S, F, lo, hi: g, me, view: v, k } = w, ms = 1420, reach = Math.hypot(v.w, v.h) * .62, s = 62 * k, near = some(w, 5).filter((p) => p.el !== me.el).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
-  const R = (/** @type {number} */ t) => reach * out(part(t, 160, 900), 1.5), who = near.map((p, i) => { const d = Math.hypot(p.x - me.x, p.y - me.y), up = p.y <= me.y + 2; return { p, i: i % 5, on: 160 + 740 * (1 - (1 - Math.min(1, d / reach)) ** (1 / 1.5)), up, lean: clamp((p.x - me.x) / 190, -.6, .6) }; });
+  const R = (/** @type {number} */ t) => reach * out(part(t, 160, 900), 1.5), who = near.map((p, i) => { const d = Math.hypot(p.x - me.x, p.y - me.y), up = p.y <= me.y + 2; return { p, pic: /** @type {HTMLCanvasElement | undefined} */ (undefined), drawn: 0, i: i % 5, on: 160 + 740 * (1 - (1 - Math.min(1, d / reach)) ** (1 / 1.5)), up, lean: clamp((p.x - me.x) / 190, -.6, .6) }; });
   const flick = (/** @type {number} */ t) => 1 + .05 * Math.sin(t / 47) + .04 * Math.sin(t / 29);
   return { ms, begin() { go(w, me, 0, ms + 160, (t) => { const q = hold(t, 0, 180, ms, ms + 150); return { y: -5 * q, sx: 1 + .03 * q, sy: 1 + .05 * q }; }, 24); for (const x of who) go(w, x.p, x.on, x.on + 320, (t) => { const z = Math.sin((t - x.on) / 24) * (1 - part(t, x.on, x.on + 320)); return { x: z * 3, r: z * .8 }; }, 16); }, step(t, o) {
     const dim = o < 0 ? 1 : 1 - inn(part(o, 0, 330), 1.4); if (dim <= 0) return; const L = R(t) * dim * flick(t);
@@ -167,18 +167,17 @@ export const detectEvil = timed((w) => {
     const f = part(t, 60, 220) * dim; for (const [z, a] of [[1.05, .3], [.6, .6]]) F.light(g, me.x, me.t + 2, me.w * .5 * z, a * f, '255, 238, 180');
     if (o < 0 && t > 120 && often(.4)) F.dot('s', rnd(me.l, me.l + me.w), me.t, rnd(-20, 20), rnd(-90, -30), { ramp: GOLD, r: rnd(.6, 1.3), life: rnd(.3, .6), len: .01 });
     // тени: падают от света и показывают, кто это на самом деле
+    let left = 2;
     for (const x of who) {
       const q = pop(part(t, x.on, x.on + 260)) * (o < 0 ? 1 : 1 - inn(part(o, 20 + x.i * 24, 300 + x.i * 24), 1.6)); if (q <= .01) continue; const p = x.p, tall = (x.up ? 1 : -1) * (.94 + .1 * flick(t) + .03 * Math.sin(t / 90 + x.i)) * q;
       g.save(); g.beginPath(); g.rect(v.l, v.t, v.w, v.h); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); g.translate(p.x, x.up ? p.t + 6 : p.t + p.h - 6); g.transform(1, 0, x.lean * -.5 * (x.up ? 1 : -1), 1, 0, 0); g.scale(q, tall); const c = NATURE_INK[x.i];
-      const pic = shade(s * 2.4, (z) => NATURE[x.i](z, s, t), c); g.globalAlpha = .94; g.drawImage(pic, -pic.width / 4, -pic.height / 2 + 12, pic.width / 2, pic.height / 2); g.restore();
+      if (!x.pic || t - x.drawn > 48 && left-- > 0) { x.pic = shade(s * 2.4, (z) => NATURE[x.i](z, s, t), c, x.pic); x.drawn = t; } const pic = x.pic; g.globalAlpha = .94; g.drawImage(pic, -pic.width / 4, -pic.height / 2 + 12, pic.width / 2, pic.height / 2); g.restore();
     }
   } };
 });
-/** @type {HTMLCanvasElement | null} */
-let slate = null;
-/** Силуэт одним цветом с тёмной кромкой: сначала на свой холст, чтобы глазницы были сквозными. @param {number} s @param {(g: CanvasRenderingContext2D) => void} f @param {string} c */
-function shade(s, f, c) {
-  const n = Math.ceil(s * 2); slate ||= document.createElement('canvas'); if (slate.width !== n) slate.width = slate.height = n;
+/** Силуэт одним цветом с тёмной кромкой: сначала на свой холст, чтобы глазницы были сквозными. @param {number} s @param {(g: CanvasRenderingContext2D) => void} f @param {string} c @param {HTMLCanvasElement} [slate] */
+function shade(s, f, c, slate = document.createElement('canvas')) {
+  const n = Math.ceil(s * 2); if (slate.width !== n) slate.width = slate.height = n;
   const z = /** @type {CanvasRenderingContext2D} */ (slate.getContext('2d')); z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'source-over'; z.clearRect(0, 0, n, n); z.setTransform(2, 0, 0, 2, n / 2, n - 24); z.lineJoin = 'round'; const l = z.createLinearGradient(0, 4, 0, -s * .5); l.addColorStop(0, '#fff6d8'); l.addColorStop(.22, c); l.addColorStop(1, c + '8c'); z.fillStyle = z.strokeStyle = l; f(z);
   z.setTransform(1, 0, 0, 1, 0, 0); z.globalCompositeOperation = 'destination-over'; z.shadowColor = 'rgba(16, 10, 24, .9)'; z.shadowBlur = 5; z.drawImage(slate, 0, 0); z.shadowBlur = 0; z.globalCompositeOperation = 'source-over';
   return slate;
