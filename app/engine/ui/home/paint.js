@@ -92,7 +92,7 @@ export function paintOf(cv, art) {
       const ph = box[3], top = wide ? h * .05 : Math.max(66, h * .088), low = hor - ph * (wide ? .175 : .200), x = wide ? Math.min(box[0] + box[2] * .565, w - side - h * .17) : w * .60;
       const size = Math.min(low - top, wide ? 340 : w * .56);
       return { KP: [(x - w / 2) / foc, (hor - (top + low) / 2) / foc, size / .72 / foc, 0], MOON: [(w * (wide ? .13 : .135) - w / 2) / foc, (hor - h * (wide ? .13 : .135)) / foc, wide ? .036 : .034],
-        DUSK: wide ? [h * .92, h * 1.15, w - side - 90, w - side + 60] : [h * .62, h * .84, 1e5, 1e5 + 1] };
+        DUSK: globalThis.MV_DUSK && !wide ? [h * globalThis.MV_DUSK[0], h * globalThis.MV_DUSK[1], 1e5, 1e5 + 1] : wide ? [h * .92, h * 1.15, w - side - 90, w - side + 60] : [h * .62, h * .84, 1e5, 1e5 + 1] };
     },
     /** @param {Record<string, number | number[] | Float32Array>} args */
     draw(args) {
