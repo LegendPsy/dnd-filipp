@@ -49,8 +49,9 @@ function answer(want) {
 /**
  * Пройти окно до «Взять N уровень» и взять. each — после каждого нового листа и после каждого ответа (снять, проверить).
  * @param {import('playwright').Page} page
- * @param {{each?: (at: At, how: 'open'|'done') => Promise<void>, want?: Record<string, string[]>, stop?: string}} [o]
- *   want — что выбирать на шаге (id шага → id вариантов по порядку); stop — остановиться на этом шаге, не отвечая
+ * @param {{each?: (at: At, how: 'open'|'done') => Promise<void>, want?: Record<string, string[]>, stop?: string, keep?: boolean}} [o]
+ *   want — что выбирать на шаге (id шага → id вариантов по порядку); stop — остановиться на этом шаге, не отвечая;
+ *   keep — остановиться перед «Взять», не нажимая
  * @returns {Promise<{no: string, path: string[]}>} no — почему застряли (пусто — уровень взят или дошли до stop)
  */
 export async function walkLevel(page, o = {}) {
@@ -72,6 +73,7 @@ export async function walkLevel(page, o = {}) {
     }
     if (at.wait) { if (path.length > 50) return { no: `«${at.title}»: ходим по кругу`, path }; continue; }
     if (o.each) { await settled(page); await o.each(at, 'done'); }
+    if (o.keep && /^Взять/.test(at.go)) return { no: '', path };
     await page.locator('.lv-dock .lv-go').click();
     if (/^Взять/.test(at.go)) {
       await page.locator('.lv-layer').waitFor({ state: 'hidden' });

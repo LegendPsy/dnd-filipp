@@ -274,3 +274,23 @@ test('старый сервер (новых параметров не знает
   assert.equal(server.members.get(A)?.card.hp[0], 2);
   assert.deepEqual(asked.map((x) => x.length), [2, 3, 2, 2]);
 });
+
+test('убрали из партии — телефон помнит, из какой и какой код, и после перезапуска; вышел сам или вошёл снова — нет', async () => {
+  const { a, b, server, live4, phone } = await two();
+  const name = b.sync.party?.name, seat = a.sync.party?.members.find((m) => m.card.n === 'Б')?.seat;
+  a.sync.take(await a.api.drop(A, String(seat)), true);
+  await live4(1500);
+  assert.equal(b.sync.party, null);
+  assert.deepEqual(b.sync.lost, { name, code: 'K7M4PX' });
+  assert.equal(a.sync.lost, null);
+  const again = phone(B, 'Б', b.kv);
+  await again.sync.ask();
+  assert.deepEqual(again.sync.lost, { name, code: 'K7M4PX' });
+  again.sync.take(await again.api.join(B, 'K7M4PX', card('Б', 20)), true);
+  assert.equal(again.sync.party?.code, 'K7M4PX');
+  assert.equal(again.sync.lost, null);
+  await again.api.leave(B);
+  again.sync.forget();
+  await again.sync.ask();
+  assert.deepEqual([again.sync.party, again.sync.lost, server.members.has(B)], [null, null, false]);
+});

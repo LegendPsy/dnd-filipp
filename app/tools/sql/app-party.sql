@@ -12,7 +12,8 @@
 --
 -- История: 2026-12-12 партия, казна, запасы; 2026-12-26 номер действия (одно действие выполняется один раз),
 --          2026-12-26 звонок «в партии новое» (app_ring в app-heroes.sql); 2026-12-26 место в партии (seat), маленькие портреты,
---          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся; 2026-12-27 пределы.
+--          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся; 2026-12-27 пределы; 2026-12-27 новый код партии,
+--          удалённый герой не занимает места.
 begin;
 
 create table if not exists public.app_parties (
@@ -30,15 +31,25 @@ create table if not exists public.app_parties (
 -- сам звонит в канал партии (ch). Простой вопрос «есть ли новое» версию не меняет и не звонит, иначе телефоны будили бы
 -- друг друга по кругу. НОВОЙ ФУНКЦИИ: поменяла видимое — вызвать app_party_bump.
 alter table public.app_parties add column if not exists ch text not null default public.app_new_ch();
+-- Прежние коды партии: войти по ним нельзя, но действие, которое ждало связи у участника с прежним кодом, доходит, и другой
+-- партии такой код не достанется. Соратникам не отдаются.
+alter table public.app_parties add column if not exists was text[] not null default '{}';
 
 -- Герой состоит не больше чем в одной партии.
 create table if not exists public.app_party_members (
   hero_id   text primary key references public.app_heroes(id) on delete cascade,
-  code      text not null references public.app_parties(code) on delete cascade,
+  code      text not null references public.app_parties(code) on delete cascade on update cascade,
   card      jsonb not null default '{}'::jsonb,
   joined_at timestamptz not null default now(),
   seen_at   timestamptz not null default now()
 );
+-- Код партии меняется вместе со всеми её участниками (таблица на сервере заведена раньше, без on update).
+do $$ begin
+  if exists (select 1 from pg_constraint where conname = 'app_party_members_code_fkey' and conrelid = 'public.app_party_members'::regclass and confupdtype <> 'c') then
+    alter table public.app_party_members drop constraint app_party_members_code_fkey,
+      add constraint app_party_members_code_fkey foreign key (code) references public.app_parties(code) on delete cascade on update cascade;
+  end if;
+end $$;
 -- Какому герою карточка: версия сохранения и шаги после него (телефон: rev * 1000000 + шаги). У игрока два устройства, и второе
 -- отстаёт на пару секунд: его прежняя карточка не ложится поверх новой. Старые телефоны версии не шлют (0).
 alter table public.app_party_members add column if not exists ver bigint not null default 0;
@@ -75,6 +86,40 @@ revoke all on public.app_parties, public.app_party_members, public.app_party_ops
 create or replace function public.app_party_hero_ok(p_hero text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select p_hero ~ '^[0-9a-f]{32}$' and exists (select 1 from public.app_heroes where id = p_hero and deleted_at is null)
+$$;
+
+-- Партия героя под замком до конца запроса: её код или null. Код за это время могли сменить, а герой мог перейти в другую
+-- партию, поэтому после замка смотрим ещё раз. КАЖДАЯ ФУНКЦИЯ, которая меняет общее, берёт партию так, а не по коду,
+-- прочитанному раньше: иначе она промахнётся мимо партии с новым кодом.
+create or replace function public.app_party_lock(p_hero text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_code text; v_now text;
+begin
+  loop
+    select code into v_code from public.app_party_members where hero_id = p_hero;
+    if v_code is null then return null; end if;
+    perform 1 from public.app_parties where code = v_code for update;
+    select code into v_now from public.app_party_members where hero_id = p_hero;
+    if v_now is null or v_now = v_code then return v_now; end if;
+  end loop;
+end $$;
+
+-- Новый код: ни одной партии он не принадлежит и не принадлежал.
+create or replace function public.app_party_code()
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare v_code text; v_abc text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; i int;
+begin
+  loop
+    v_code := '';
+    for i in 1..6 loop v_code := v_code || substr(v_abc, 1 + floor(random() * 31)::int, 1); end loop;
+    if not exists (select 1 from public.app_parties where code = v_code or v_code = any (was)) then return v_code; end if;
+  end loop;
+end $$;
+
+-- Сколько героев в партии. Удалённый места не занимает: его никто не видит, а вернётся он, только если место есть.
+create or replace function public.app_party_size(p_code text)
+returns int language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.app_party_members m join public.app_heroes h on h.id = m.hero_id where m.code = p_code and h.deleted_at is null
 $$;
 
 -- Карточка героя: объект не больше 4 КБ, иначе пустая.
@@ -139,11 +184,18 @@ drop trigger if exists app_party_ring on public.app_parties;
 create trigger app_party_ring after update of rev on public.app_parties
   for each row when (old.rev is distinct from new.rev) execute function public.app_party_rang();
 
--- Героя удалили или он вернулся: у соратников он пропадает из списка или появляется снова.
+-- Героя удалили или он вернулся: у соратников он пропадает из списка или появляется снова. Пока его не было, партию набрали
+-- полную — он вернулся без партии.
 create or replace function public.app_party_hero_gone()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_code text := public.app_party_lock(new.id);
 begin
-  perform public.app_party_bump(code, new.deleted_at is not null) from public.app_party_members where hero_id = new.id;
+  if v_code is null then return null; end if;
+  if new.deleted_at is null and public.app_party_size(v_code) > 8 then
+    delete from public.app_party_members where hero_id = new.id;
+  else
+    perform public.app_party_bump(v_code, new.deleted_at is not null);
+  end if;
   return null;
 end $$;
 drop trigger if exists app_party_hero_gone on public.app_heroes;
@@ -160,7 +212,7 @@ create trigger app_party_hero_gone after update of deleted_at on public.app_hero
 drop function if exists public.app_party_mine(text, jsonb);
 create or replace function public.app_party_mine(p_hero text, p_card jsonb default null, p_code text default null, p_rev bigint default null, p_ver bigint default null)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_was jsonb; v_card jsonb; v_rev bigint;
+declare v_code text; v_was jsonb; v_card jsonb; v_rev bigint; v_r jsonb;
 begin
   if not public.app_party_hero_ok(p_hero) then return null; end if;
   select code, card into v_code, v_was from public.app_party_members where hero_id = p_hero;
@@ -169,7 +221,8 @@ begin
   if v_card is distinct from v_was then
     if not public.app_take('put', public.app_who(), pg_column_size(v_card)) then perform public.app_refuse('many'); end if;
     -- сначала партия, потом участник (так же, как в app_party_apply), и смотрим ещё раз: пока ждали, могла лечь другая
-    perform 1 from public.app_parties where code = v_code for update;
+    v_code := public.app_party_lock(p_hero);
+    if v_code is null then return null; end if;
     update public.app_party_members set card = v_card, ver = coalesce(p_ver, 0), seen_at = now()
      where hero_id = p_hero and code = v_code and card is distinct from v_card and (p_ver is null or p_ver >= ver);
     if found then perform public.app_party_bump(v_code); end if;
@@ -184,14 +237,19 @@ begin
         where m.code = v_code and h.deleted_at is null), '[]'::jsonb));
     end if;
   end if;
-  return public.app_party_state(v_code, p_hero);
+  v_r := public.app_party_state(v_code, p_hero);
+  if v_r is null then -- код сменили между двумя вопросами: партия та же, под новым
+    select code into v_code from public.app_party_members where hero_id = p_hero;
+    v_r := public.app_party_state(v_code, p_hero);
+  end if;
+  return v_r;
 end $$;
 
 -- Собрать новую партию. Если герой уже в другой, он из неё выходит. Ответ: состояние, {no:'hero'}, {no:'wait'} (слишком
 -- много партий подряд) или {no:'room'} (на сервере мало места).
 create or replace function public.app_party_make(p_hero text, p_card jsonb, p_name text default '')
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_abc text := '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; v_old text; i int; v_who text := public.app_who();
+declare v_code text; v_old text; v_who text := public.app_who();
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'hero'); end if;
   if v_who is not null then
@@ -199,13 +257,9 @@ begin
     if not public.app_room() then return jsonb_build_object('no', 'room'); end if;
     if not public.app_take('make', v_who) or not public.app_take('hero-make', p_hero) then return jsonb_build_object('no', 'wait'); end if;
   end if;
-  loop
-    v_code := '';
-    for i in 1..6 loop v_code := v_code || substr(v_abc, 1 + floor(random() * 31)::int, 1); end loop;
-    exit when not exists (select 1 from public.app_parties where code = v_code);
-  end loop;
+  v_code := public.app_party_code();
   insert into public.app_parties(code, name) values (v_code, left(btrim(coalesce(p_name, '')), 40));
-  select code into v_old from public.app_party_members where hero_id = p_hero;
+  v_old := public.app_party_lock(p_hero);
   if v_old is not null then
     perform public.app_party_note(v_old, p_hero, 'больше не в партии');
     perform public.app_party_bump(v_old, true);
@@ -221,7 +275,7 @@ end $$;
 -- {no:'wait'} — слишком много попыток за час: ответ один и тот же, верный код или нет.
 create or replace function public.app_party_join(p_hero text, p_code text, p_card jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text := upper(coalesce(p_code, '')); v_old text; v_n int; v_who text := public.app_who();
+declare v_code text := upper(coalesce(p_code, '')); v_old text; v_who text := public.app_who();
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'hero'); end if;
   if not public.app_take('put', v_who) then perform public.app_refuse('many'); end if;
@@ -233,10 +287,9 @@ begin
   if v_code !~ '^[2-9A-HJKMNP-Z]{6}$' or not exists (select 1 from public.app_parties where code = v_code for update) then
     return jsonb_build_object('no', 'code');
   end if;
-  select code into v_old from public.app_party_members where hero_id = p_hero;
+  v_old := public.app_party_lock(p_hero);
   if v_old = v_code then return public.app_party_mine(p_hero, p_card); end if;
-  select count(*) into v_n from public.app_party_members where code = v_code;
-  if v_n >= 8 then return jsonb_build_object('no', 'full'); end if;
+  if public.app_party_size(v_code) >= 8 then return jsonb_build_object('no', 'full'); end if;
   if v_old is not null then
     perform public.app_party_note(v_old, p_hero, 'больше не в партии');
     perform public.app_party_bump(v_old, true);
@@ -255,7 +308,7 @@ returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_code text;
 begin
   if p_hero is null or p_hero !~ '^[0-9a-f]{32}$' then return false; end if;
-  select code into v_code from public.app_party_members where hero_id = p_hero;
+  v_code := public.app_party_lock(p_hero);
   if v_code is null then return false; end if;
   perform public.app_party_note(v_code, p_hero, 'больше не в партии');
   delete from public.app_party_members where hero_id = p_hero;
@@ -263,22 +316,43 @@ begin
   return true;
 end $$;
 
--- Убрать из партии того, кто больше не играет: может любой соратник. p_seat — его место. Герой цел, вернуться можно кодом.
+-- Убрать из партии того, кто больше не играет: может любой соратник. p_seat — его место. Герой цел, вернуться можно кодом,
+-- пока его не сменили (app_party_recode).
 -- Места уже нет (убрал кто-то другой, вышел сам) — не ошибка. Ответ: состояние или null, если сам герой не в партии.
 create or replace function public.app_party_drop(p_hero text, p_seat text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_code text; v_who text;
 begin
   if not public.app_party_hero_ok(p_hero) then return null; end if;
-  select code into v_code from public.app_party_members where hero_id = p_hero;
+  v_code := public.app_party_lock(p_hero);
   if v_code is null then return null; end if;
-  perform 1 from public.app_parties where code = v_code for update;
   delete from public.app_party_members where code = v_code and seat = p_seat and hero_id <> p_hero returning coalesce(nullif(card->>'n', ''), 'Герой') into v_who;
   if found then
-    perform public.app_party_note(v_code, p_hero, left(v_who, 40) || ': больше не в партии');
+    perform public.app_party_note(v_code, p_hero, left(v_who, 40) || ' больше не в партии');
     perform public.app_party_bump(v_code, true);
   end if;
   return public.app_party_state(v_code, p_hero);
+end $$;
+
+-- Новый код партии: прежний больше не пускает (убрали игрока, а код он помнит). Может любой соратник. Кто в партии, остаётся в ней,
+-- казна и запасы те же. p_code — код, который игрок видел, когда решил его сменить: он уже другой (нажали двое, ответ потерялся
+-- в сети) — ничего не меняем. Ответ: состояние, {no:'wait', state} — слишком часто, null — герой не в партии.
+create or replace function public.app_party_recode(p_hero text, p_code text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare v_code text; v_new text; v_who text := public.app_who();
+begin
+  if not public.app_party_hero_ok(p_hero) then return null; end if;
+  if not public.app_take('put', v_who) then perform public.app_refuse('many'); end if;
+  v_code := public.app_party_lock(p_hero);
+  if v_code is null then return null; end if;
+  if p_code is distinct from v_code then return public.app_party_state(v_code, p_hero); end if;
+  if v_who is not null and not public.app_take('hero-code', p_hero) then
+    return jsonb_build_object('no', 'wait', 'state', public.app_party_state(v_code, p_hero));
+  end if;
+  v_new := public.app_party_code();
+  update public.app_parties set code = v_new, was = (v_code || was)[1:20], rev = rev + 1, updated_at = now() where code = v_code;
+  perform public.app_party_note(v_new, p_hero, 'новый код партии, прежний больше не пускает');
+  return public.app_party_state(v_new, p_hero);
 end $$;
 
 -- Свой маленький портрет для соратников. p_mark — отпечаток, его даёт телефон; p_pic пуст — портрета нет.
@@ -294,7 +368,7 @@ begin
   select code into v_code from public.app_party_members where hero_id = p_hero;
   if v_code is null then return false; end if;
   if not public.app_take('put', public.app_who(), coalesce(length(p_pic), 0)) then perform public.app_refuse('many'); end if;
-  perform 1 from public.app_parties where code = v_code for update;
+  v_code := public.app_party_lock(p_hero);
   update public.app_party_members set pic = p_pic, pic_mark = case when p_pic is not null then p_mark end
    where hero_id = p_hero and code = v_code and pic_mark is distinct from (case when p_pic is not null then p_mark end);
   if found then perform public.app_party_bump(v_code); end if;
@@ -310,18 +384,18 @@ returns jsonb language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Само изменение общего (снаружи не вызывается): p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d},
--- name?: 'Новое имя', note?: 'взял 1 зелье', party?: 'K7M4PX' — в какой партии это сделано}.
+-- name?: 'Новое имя', note?: 'взял 1 зелье', party?: 'K7M4PX' — в какой партии это сделано (годится и её прежний код)}.
 -- Всё изменение целиком или ничего. Монет и вещей не бывает меньше нуля: тогда ответ {no:'money'|'stock', state}.
 -- {no:'many', state} — больше не помещается. {no:'party'} — герой не в партии (или уже в другой).
 create or replace function public.app_party_apply(p_hero text, p_ch jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_code text; v_money jsonb; v_stock jsonb; v_k text; v_d bigint; v_have bigint; v_s jsonb; v_name text; v_found boolean := false;
+declare v_code text; v_was text[]; v_money jsonb; v_stock jsonb; v_k text; v_d bigint; v_have bigint; v_s jsonb; v_name text; v_found boolean := false;
 begin
   if not public.app_party_hero_ok(p_hero) then return jsonb_build_object('no', 'party'); end if;
-  select code into v_code from public.app_party_members where hero_id = p_hero;
+  v_code := public.app_party_lock(p_hero);
   if v_code is null then return jsonb_build_object('no', 'party'); end if;
-  if p_ch ? 'party' and p_ch->>'party' is distinct from v_code then return jsonb_build_object('no', 'party'); end if;
-  select money, stock into v_money, v_stock from public.app_parties where code = v_code for update;
+  select money, stock, v_code || was into v_money, v_stock, v_was from public.app_parties where code = v_code;
+  if p_ch ? 'party' and not coalesce(p_ch->>'party' = any (v_was), false) then return jsonb_build_object('no', 'party'); end if;
 
   -- монеты: каждое изменение прибавляется к тому, что есть
   if jsonb_typeof(p_ch->'money') = 'object' then
@@ -386,7 +460,7 @@ begin
   insert into public.app_party_ops(hero_id, op) values (p_hero, p_op) on conflict do nothing;
   if not found then
     select refused into v_no from public.app_party_ops where hero_id = p_hero and op = p_op;
-    select code into v_code from public.app_party_members where hero_id = p_hero;
+    v_code := public.app_party_lock(p_hero);
     return jsonb_build_object('dup', true, 'state', public.app_party_state(v_code, p_hero))
       || case when v_no is null then '{}'::jsonb else jsonb_build_object('no', v_no) end;
   end if;
@@ -398,8 +472,11 @@ begin
   return v_r;
 end $$;
 
--- снаружи видны только восемь функций для приложения
+-- снаружи видны только девять функций для приложения
 revoke all on function public.app_party_hero_ok(text) from public, anon, authenticated;
+revoke all on function public.app_party_lock(text) from public, anon, authenticated;
+revoke all on function public.app_party_code() from public, anon, authenticated;
+revoke all on function public.app_party_size(text) from public, anon, authenticated;
 revoke all on function public.app_party_card_ok(jsonb) from public, anon, authenticated;
 revoke all on function public.app_party_off(timestamptz) from public, anon, authenticated;
 revoke all on function public.app_party_state(text, text) from public, anon, authenticated;
@@ -412,6 +489,7 @@ revoke all on function public.app_party_make(text, jsonb, text) from public;
 revoke all on function public.app_party_join(text, text, jsonb) from public;
 revoke all on function public.app_party_leave(text) from public;
 revoke all on function public.app_party_drop(text, text) from public;
+revoke all on function public.app_party_recode(text, text) from public;
 revoke all on function public.app_party_pic(text, text, text) from public;
 revoke all on function public.app_party_pics(text, text[]) from public;
 revoke all on function public.app_party_apply(text, jsonb) from public, anon, authenticated;
@@ -421,6 +499,7 @@ grant execute on function public.app_party_make(text, jsonb, text) to anon, auth
 grant execute on function public.app_party_join(text, text, jsonb) to anon, authenticated;
 grant execute on function public.app_party_leave(text) to anon, authenticated;
 grant execute on function public.app_party_drop(text, text) to anon, authenticated;
+grant execute on function public.app_party_recode(text, text) to anon, authenticated;
 grant execute on function public.app_party_pic(text, text, text) to anon, authenticated;
 grant execute on function public.app_party_pics(text, text[]) to anon, authenticated;
 grant execute on function public.app_party_change(text, jsonb, text) to anon, authenticated;

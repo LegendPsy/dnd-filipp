@@ -9,7 +9,7 @@
 //    «Играю» помнится 3 часа после последнего шага игры; в той же вкладке выбор помнится до закрытия.
 // 4. Отмена: прошлые шаги (journal.past) хранятся на телефоне вместе с героем и переживают перезагрузку.
 //    На сервер уходит только сам герой: отмена принадлежит устройству, на котором играли.
-// 5. Перенос на другое устройство: ссылка …/app/?h=<код героя>. На новом телефоне героя ещё нет → берём с сервера.
+// 5. Героя на этом устройстве ещё нет (…/app/?h=<код героя>) → берём с сервера. Героя аккаунта сервер отдаёт только хозяину.
 // 6. Два устройства писали одного героя: побеждает то, где играли (телефон главный), прежняя запись сервера
 //    уходит в историю app_hero_history (why = conflict), ничего не теряется.
 //
@@ -19,10 +19,12 @@
 //    новое, если у него самого нет несохранённых шагов. Подменять героя под пальцем, во время броска или открытого вопроса
 //    нельзя: ждём, пока лист спокоен (env.calm). Несохранённые шаги есть у обоих — правило 6.
 // 9. Очередь действий с общим партии (box, post.js) пишется одной записью с героем и переживает всё, что переживает он.
+// 10. Героя удалили на другом устройстве: сервер отвечает gone. Шаги отсюда он принимает, но герой остаётся удалённым, пока игрок
+//    не скажет «Вернуть» (env.onGone, потом s.back). «Не знаю такого» — другое дело: сыграли — герой отдаётся целиком (lost).
 //
 // Экран (этап C) сам спрашивает режим, когда session.mode === null, и зовёт session.choose(…).
 
-import { readLocal, writeLocal, removeLocal } from './local.js';
+import { readLocal, writeLocal, isOwn, newerBox, MODE_KEY } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { makeRetry } from './retry.js';
@@ -39,10 +41,7 @@ export const ASK_MS = 60_000;
 /** Версия карточки для партии: сохранение героя и шаги после него (party-sync.js). */
 const STEPS = 1_000_000;
 
-export const MODE_KEY = {
-  play: (/** @type {string} */ id) => 'app-play:' + id,
-  tab: (/** @type {string} */ id) => 'app-mode:' + id,
-};
+export { MODE_KEY };
 
 /**
  * @typedef {import('./local.js').KV} KV
@@ -58,6 +57,8 @@ export const MODE_KEY = {
  * @property {(fn: () => void, ms: number) => any} [setTimer]
  * @property {(t: any) => void} [clearTimer]
  * @property {(s: Session) => void} [onChange]  герой на экране сменился сам (пришёл новее с сервера)
+ * @property {(s: Session) => void} [onGone]  героя удалили на другом устройстве: спросить, вернуть ли
+ * @property {(own: import('./cloud.js').Own) => void} [onRefuse]  героя здесь нет, а сервер его не отдал: он чужой или вы не вошли
  * @property {import('./live.js').Live} [live]  звонки сервера; без них героя сверяем только при открытии
  * @property {() => boolean} [calm]     можно ли сейчас сменить героя на экране: нет броска, вопроса, пальца на листе
  *
@@ -77,11 +78,12 @@ export const MODE_KEY = {
  * @property {() => Promise<void>} flush         отправить на сервер сейчас (сворачивание, появилась сеть)
  * @property {() => void} rest                   приложение свернули: сервер не дёргаем
  * @property {() => Promise<void>} wake          вернулись или появилась сеть: пробуем сразу
- * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: import('./cloud.js').Limit}} status  где герой
+ * @property {() => {phone: boolean, server: 'same' | 'waiting' | 'refused' | 'none', limit?: import('./cloud.js').Limit, own?: import('./cloud.js').Own}} status  где герой
  *   сохранён; phone: false — на устройстве кончилось место, последний шаг только в памяти; refused — сервер запись не принял;
- *   limit — почему сервер её не взял, если дело в его пределах
+ *   limit — почему сервер её не взял, если дело в его пределах; own — если дело в том, чей это герой
+ * @property {boolean} gone                      героя удалили на другом устройстве, и его ещё не вернули
+ * @property {() => Promise<boolean>} back       вернуть удалённого; false — сервер не ответил
  * @property {() => number} ver                  версия героя вместе с несохранёнными шагами: чем больше, тем новее
- * @property {(base: string) => string} link     ссылка для переноса на другое устройство
  * @property {() => void} close
  */
 
@@ -100,24 +102,11 @@ export function newHeroId() {
 export function createHero(hero, env) {
   const id = newHeroId();
   const h = { ...structuredClone(hero), id };
-  const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+  const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play', own: true }, env);
   if (s.status().phone) return s;
   s.close();
   put(env.kv, MODE_KEY.play(id), null);
   return null;
-}
-
-/**
- * Убрать героя с этого устройства. Сервер не трогаем: ссылка на героя бывает и у друга, который только посмотрел, и у нового
- * телефона хозяина, а кто из них хозяин, приложение не знает. Удаление на сервере отсюда стирало героя у всех (находка СД-2).
- * Герой возвращается по ссылке или коду. Удаление насовсем (cloud.remove) ждёт решения владельца приложения.
- * Открытую сессию сначала закрыть (s.close()), иначе следующий шаг запишет героя обратно.
- * @param {string} id @param {Env} env
- */
-export function deleteHero(id, env) {
-  removeLocal(env.kv, id);
-  put(env.kv, MODE_KEY.play(id), null);
-  if (env.tab) put(env.tab, MODE_KEY.tab(id), null);
 }
 
 /**
@@ -133,12 +122,13 @@ export async function openHero(id, env) {
     if (up.bad) return null;
     const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
     const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
-      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id),
+      from: 'phone', box: local.box, back: local.back, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id), own: isOwn(env.kv, id, local),
     }, env);
     return s;
   }
   if (!env.cloud || !cloudId(id)) return null;
   const r = await env.cloud.load(id);
+  if (!r.ok && r.own) env.onRefuse?.(r.own);
   if (!r.ok || !r.found) return null;
   const up = upgrade(r.hero);
   if (up.bad) return null;
@@ -180,7 +170,7 @@ const now = (env) => (env.now ? env.now() : Date.now());
 /**
  * @param {string} id @param {Journal} j0
  * @param {{from: Session['from'], rev: number, dirty: boolean, readonly?: boolean, mode: Mode | null, fresh?: boolean,
- *   box?: import('./post.js').Box, steps?: number, ch?: string}} o
+ *   box?: import('./post.js').Box, steps?: number, ch?: string, own?: boolean, back?: boolean}} o
  * @param {Env} env
  * @returns {Session}
  */
@@ -191,10 +181,19 @@ function makeSession(id, j0, o, env) {
 
   /** Что лежит на телефоне (игра). В просмотре экран может показывать другое. */
   let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: o.steps ?? (o.dirty ? 1 : 0) };
+  /** Свой герой: здесь его создали или им играли. */
+  let own = !!o.own;
+  /** Сервер такого героя не знает: его удалили на другом устройстве (или вернули сервер из копии). Просто открытый герой туда не
+   * возвращается, сыграли им — возвращается (находка СД-11). */
+  let lost = false;
+  /** Вернули из «Удалённых» без связи: сказать серверу до первого сохранения. */
+  let back = !!o.back;
   let onPhone = true; // последняя запись на телефон удалась
   let refused = false; // сервер отказал именно этой записи: ждём следующей
   /** Предел сервера, в который упёрлась последняя запись. @type {import('./cloud.js').Limit | undefined} */
   let limit;
+  /** Чей герой, если дело в этом. @type {import('./cloud.js').Own | undefined} */
+  let whose;
   let seq = 0; // номер записи на телефоне: ответ сервера на старую запись не снимает «ждёт сервера» с новой
   /** @type {any} */
   let timer = null;
@@ -236,7 +235,18 @@ function makeSession(id, j0, o, env) {
     },
     status,
     ver: () => saved.rev * STEPS + Math.min(saved.steps, STEPS - 1),
-    link: (base) => `${base}?h=${id}`,
+    gone: false,
+    async back() {
+      if (!cloud?.back) return false;
+      const r = await cloud.back(id);
+      if (!r.ok) return false;
+      s.gone = false;
+      if (!r.found) saved = { ...saved, rev: 0 }; // стёрт насовсем: сервер заведёт его заново
+      saved = { ...saved, dirty: true };
+      writeSaved();
+      await flush();
+      return true;
+    },
     close() {
       closed = true;
       if (timer != null) clrT(timer);
@@ -271,6 +281,7 @@ function makeSession(id, j0, o, env) {
       return true;
     }
     const was = saved, had = onPhone;
+    own = true;
     const moved = j.hero !== saved.journal.hero;
     const step = moved || !box;
     saved = { ...saved, journal: j, dirty: saved.dirty || step, steps: saved.steps + (step ? 1 : 0), ...(box ? { box } : {}) };
@@ -310,6 +321,7 @@ function makeSession(id, j0, o, env) {
     const wasView = s.mode !== 'play';
     s.mode = 'play';
     rememberPlay();
+    if (lost) found();
     if (wasView && s.viewChanged && opt.keep) {
       s.viewChanged = false;
       commit(s.journal);
@@ -319,6 +331,14 @@ function makeSession(id, j0, o, env) {
     }
   }
 
+  /** Героем играют здесь, а сервер его не знает: отдать целиком. */
+  function found() {
+    lost = false;
+    saved = { ...saved, dirty: true };
+    writeSaved();
+    later();
+  }
+
   function rememberPlay() {
     put(env.kv, MODE_KEY.play(id), JSON.stringify({ t: now(env) }));
   }
@@ -326,7 +346,7 @@ function makeSession(id, j0, o, env) {
   function writeSaved() {
     seq++;
     const { hero, past, num, nums } = saved.journal;
-    onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
+    onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env), ...(own ? { own } : {}), ...(back ? { back } : {}),
       ...(saved.steps ? { steps: saved.steps } : {}), ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
     return onPhone;
   }
@@ -335,6 +355,7 @@ function makeSession(id, j0, o, env) {
   function missed(r) {
     refused = !!r.firm;
     limit = r.limit;
+    whose = r.own;
     if (refused) retry.ok();
     else retry.fail();
   }
@@ -364,14 +385,25 @@ function makeSession(id, j0, o, env) {
       do {
         again = false;
         const mine = seq, sent = saved.steps;
+        if (back && cloud.back) {
+          const b = await cloud.back(id);
+          if (b.ok || b.firm) back = false;
+          else {
+            missed(b);
+            break;
+          }
+        }
         const r = await cloud.save(id, saved.journal.hero, saved.rev);
         if (!r.ok) { // остаётся «ждёт сервера»: уйдёт само, со следующим шагом или когда сеть появится
           if (!closed) missed(r);
           break;
         }
         retry.ok();
+        lost = false;
         refused = false;
-        limit = undefined;
+        limit = whose = undefined;
+        if (r.gone) fell();
+        if (r.over) break; // стёрт насовсем, шаги не записаны: ждём, вернут ли его
         saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
         writeSaved();
         tuned(r.ch);
@@ -381,6 +413,13 @@ function makeSession(id, j0, o, env) {
       pushing = null;
     });
     return pushing;
+  }
+
+  /** Героя удалили на другом устройстве: спросить один раз. */
+  function fell() {
+    if (s.gone || closed) return;
+    s.gone = true;
+    env.onGone?.(s);
   }
 
   /** @param {string | undefined} to имя канала из ответа сервера */
@@ -396,12 +435,17 @@ function makeSession(id, j0, o, env) {
     const r = await cloud.load(id, { rev: saved.rev, hero: saved.journal.hero });
     if (!r.ok) { // нет сети — играем с телефона, спросим ещё раз
       unsure = !r.firm;
-      if ((saved.dirty || unsure) && !closed) missed({ ...r, firm: false });
+      if ((saved.dirty || unsure) && !closed) missed({ ...r, firm: !!r.own });
+      return;
+    }
+    if (!r.found && r.gone && !back) {
+      fell();
       return;
     }
     if (r.found) tuned(r.ch);
     if (!r.found || r.same || r.rev <= saved.rev) {
-      if (!r.found) saved = { ...saved, rev: 0, dirty: true };
+      lost = !r.found;
+      if (lost && s.mode === 'play') found();
       if (saved.dirty) await flush();
       return;
     }
@@ -445,6 +489,11 @@ function makeSession(id, j0, o, env) {
         }
         if (!saved.dirty) retry.ok();
         // героя на сервере больше нет (удалили на другом устройстве): отсюда он не воскресает, пока не сыграют
+        if (!r.found && r.gone && !back) {
+          fell();
+          return;
+        }
+        if (!r.found) lost = true;
         if (!r.found || r.same || r.rev <= saved.rev) continue;
         tuned(r.ch);
         if (seq !== mine || (env.calm && !env.calm())) unsure = true; // пока ждали ответ, здесь начали играть
@@ -464,9 +513,9 @@ function makeSession(id, j0, o, env) {
       s.readonly = true;
       s.mode = 'view';
     }
-    // прошлых шагов у пришедшего героя нет, догонять партию ему не надо: всё перекладывание в нём уже есть
-    const box = saved.box ? { ...saved.box, led: [] } : undefined;
-    const fresh = { ...startJournal(up.hero), ...(box?.num ? { num: box.num, nums: [] } : {}) };
+    // прошлых шагов у пришедшего героя нет
+    const { box, ...num } = newerBox(saved.box);
+    const fresh = { ...startJournal(up.hero), ...num };
     const shown = s.journal === saved.journal;
     saved = { journal: fresh, rev: r.rev, dirty: false, box, steps: 0 };
     if (!up.newer) writeSaved();
@@ -479,6 +528,7 @@ function makeSession(id, j0, o, env) {
       phone: onPhone,
       server: /** @type {'same' | 'waiting' | 'refused' | 'none'} */ (!cloud ? 'none' : !saved.dirty ? 'same' : refused ? 'refused' : 'waiting'),
       ...(cloud && saved.dirty && limit ? { limit } : {}),
+      ...(cloud && whose ? { own: whose } : {}),
     };
   }
 

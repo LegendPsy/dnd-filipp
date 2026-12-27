@@ -21,17 +21,18 @@ import { markHead, markLive } from './marks.js';
 import { resPipsEl } from './res.js';
 import { tipSheet } from './tips.js';
 import { descSheet } from './desc.js';
-import { watchTaps, tapAnchor, cardState, placeCard, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
+import { watchTaps, tapAnchor, cardState, placeCard, moveAnchor, dressFacts, dressMarks, spotAnchor, clearSpot, growFrom, edgeFade } from './cards.js';
 import { wordHint, closeHint } from './hint.js';
 import { closeBtn, moreBtn } from './buttons.js';
 import { wide, litTile } from './wide-mode.js';
 
 /**
- * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
+ * @typedef {{ title: string, sub?: string, pips?: {id: string, r: any}|null, cls?: string, marks?: import('./tile.js').TileMark[], read?: boolean, now?: boolean, stay?: string | Record<string, true | string>, end?: boolean, sign?: Element | null, gone?: () => void, body: (box: HTMLElement) => void }} DrawerSpec  cls — свой класс карточки (например, описания над левой шторкой);
  *   marks — знаки плитки этой вещи словами (tile.js tileMarks): стоят строкой под шапкой;
  *   read — справка (правило, описание): прочитали по кругу А → Б → А — «Назад» ведёт к Б;
  *   stay — почему окно не уходит само после дела, для всех команд или по одной (правило — leave.js);
  *   end — это итог сделанного, а не следующий шаг: ждать в нём нечего, и оно уходит вместе со всеми;
+ *   gone — шторку закрыли совсем, чем угодно (не «Назад» и не следующая страница);
  *   sign — знак сразу за названием: чего стоит всё, что делают в этом окне (tile.js costSign);
  *   now — без выезда, сразу на своём месте: карточку кладут под окно, которое сейчас сойдёт (окно уровня, level.js)
  */
@@ -149,6 +150,26 @@ export function createDrawer(host) {
   /** Страницу открыло нажатие в этой карточке, и с героем оно ничего не сделало: это шаг вглубь, а не итог дела. */
   const isStep = () => !!tapped.page && tapped.page === top() && tapped.hero === owner?.hero && Date.now() - tapped.at < STEP_MS;
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => layout()) : null;
+  // повернули телефон или сузили окно: карточка встаёт у своей плитки на новом месте (ЛМ-1). Лист под ней раскладывается
+  // заново не сразу, поэтому место проверяется ещё раз, когда он улёгся. Клавиатура меняет только высоту: карточку, в которой
+  // пишут, она не переставляет. «Оформление» шлёт resize и само (dress.js: сменились буквы) — экран прежний, карточка стоит
+  let wideWas = innerWidth, highWas = innerHeight;
+  const again = () => {
+    if (!open) return;
+    moveAnchor(layer, card);
+    for (const p of pages) if (p.place) p.place = { full: p.place.full, side: '', top: NaN };
+    layout();
+  };
+  addEventListener('resize', () => {
+    const same = wideWas === innerWidth;
+    if (same && highWas === innerHeight) return;
+    wideWas = innerWidth;
+    highWas = innerHeight;
+    if (!open || !layer.isConnected) return;
+    if (same && layer.contains(document.activeElement) && document.activeElement?.matches('input, textarea')) { layout(); return; }
+    again();
+    for (const ms of [60, 320]) setTimeout(again, ms);
+  });
   // край экрана занял урок (learn/run.js): карточка встаёт рядом с его полосой
   layer.addEventListener('place', () => layout());
 
@@ -376,10 +397,12 @@ export function createDrawer(host) {
     litTile(null);
     open = false;
     layer.classList.remove('is-open');
+    const gone = pages.map((p) => p.spec?.gone).filter(Boolean);
     for (const p of pages) drop(p);
     pages.length = 0;
     clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => { if (!open) { layer.hidden = true; clearSpot(layer); } }, LEAVE_MS + 80);
+    for (const f of gone) f?.();
   }
   dim.addEventListener('click', hide);
 

@@ -3,9 +3,13 @@
 // дальше он живёт в списке героев: уровень, отдых, вещи сохраняются. Повторное нажатие открывает ту же копию,
 // пока её не удалили. Данные героев лежат в samples/ и грузятся только по нажатию.
 
-import { listLocal } from '../store/local.js';
+// В аккаунт они не идут: у каждого устройства свои копии (heroCloud).
 
-/** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Готовые герои», главный класс (значок), загрузка. */
+import { listLocal } from '../store/local.js';
+import { makeCloud } from '../store/cloud.js';
+import { signedRpc } from '../store/account.js';
+
+/** Имя → подпись кнопки (n), имя и строка «уровень · подкласс» для окна «Все герои», главный класс (значок), загрузка. */
 export const SAMPLES = /** @type {Record<string, {n: string, name: string, line: string, cls: string, load: () => Promise<any>}>} */ ({
   wiz20: { n: 'Тестовый волшебник 20 уровня', name: 'Тестовый волшебник', line: '20 уровень · Волшебник', cls: 'wizard', load: async () => (await import('../../samples/wiz20.js')).WIZ20 },
   art20: { n: 'Тестовый изобретатель 20 уровня', name: 'Тестовый изобретатель', line: '20 уровень · Изобретатель', cls: 'artificer', load: async () => (await import('../../samples/art20.js')).ART20 },
@@ -17,7 +21,7 @@ export const SAMPLES = /** @type {Record<string, {n: string, name: string, line:
 /** Ключ на телефоне: какой код получила копия тестового героя. @param {string} name */
 const keyOf = (name) => 'app-sample:' + name;
 
-/** Ключ на телефоне: тестового героя удалили крестиком, в списке его больше нет (вернуть — адресом ?sample=<имя>). */
+/** Ключ на телефоне: тестового героя удалили крестиком, в списке его больше нет (вернуть — кнопкой в «Удалённых» или адресом ?sample=<имя>). */
 const goneKey = (/** @type {string} */ name) => 'app-sample-gone:' + name;
 
 /** @param {string} name @param {Storage} kv */
@@ -36,6 +40,13 @@ export function hideSample(name, kv) {
   } catch {}
 }
 
+/** Удалённого тестового героя вернули: он снова в списке «Тестовые». @param {string} name @param {Storage} kv */
+export function showSample(name, kv) {
+  try {
+    kv.removeItem(goneKey(name));
+  } catch {}
+}
+
 /**
  * Код уже сохранённой копии тестового героя, если она ещё на телефоне.
  * @param {string} name @param {Storage} kv
@@ -48,6 +59,28 @@ export function sampleId(name, kv) {
   } catch {}
   if (!id) return null;
   return listLocal(/** @type {any} */ (kv)).some((h) => h.id === id) ? id : null;
+}
+
+/** Копия ли это тестового героя. @param {string} id @param {Storage} kv */
+export function isSample(id, kv) {
+  try {
+    return Object.keys(SAMPLES).some((k) => kv.getItem(keyOf(k)) === id);
+  } catch {
+    return false;
+  }
+}
+
+/** Сервер героев: своих сохраняем и берём от имени вошедшего, тестовых без имени. @param {Storage} kv @returns {import('../store/cloud.js').Cloud} */
+export function heroCloud(kv) {
+  const mine = makeCloud({ rpc: signedRpc({ kv }) }), plain = makeCloud();
+  const of = (/** @type {string} */ id) => (isSample(id, kv) ? plain : mine);
+  return {
+    ...mine,
+    save: (id, hero, base) => of(id).save(id, hero, base),
+    load: (id, have) => of(id).load(id, have),
+    remove: (id) => /** @type {any} */ (of(id)).remove(id),
+    back: (id) => /** @type {any} */ (of(id)).back(id),
+  };
 }
 
 /**

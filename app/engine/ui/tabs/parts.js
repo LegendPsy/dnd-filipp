@@ -1,4 +1,5 @@
 // Общие детали вкладок листа: элементы, шторка с бросками, текст с разметкой важного.
+import { el, btn } from '../dom.js';
 import { markInto, markText } from '../marks.js';
 import { signed } from '../words.js';
 import { offers, AFTER_ROLL } from '../../core/offers.js';
@@ -13,21 +14,7 @@ import { tagEl, rollRow, numTop } from '../nums.js';
 import { tile, wayTile } from '../tile.js';
 import { tray, settle } from '../picks.js';
 
-/** @param {string} tag @param {string} [cls] @param {string} [text] */
-export function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-/** @param {string} cls @param {(e: MouseEvent) => void} onTap */
-export function btn(cls, onTap) {
-  const b = /** @type {HTMLButtonElement} */ (el('button', cls));
-  b.type = 'button';
-  b.addEventListener('click', onTap);
-  return b;
-}
+export { el, btn };
 
 /**
  * КНОПКА ИСПОЛЬЗОВАНИЯ — одна на всё приложение (Алексей 2026-12-20: «везде кнопка использования разная —

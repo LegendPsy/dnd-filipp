@@ -7,8 +7,8 @@ import { makeRules } from '../../engine/format/check.js';
 import { play } from '../../engine/core/journal.js';
 import { paperRules } from '../format/paper/rules.js';
 import { paperHeroes } from '../format/paper/heroes.js';
-import { createHero as newHero, openHero, deleteHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
-import { readLocal, writeLocal, listLocal, putRoom, setKept, KEY } from '../../engine/store/local.js';
+import { createHero as newHero, openHero, bindPage, PUSH_MS, PLAY_MS, MODE_KEY } from '../../engine/store/session.js';
+import { readLocal, writeLocal, listLocal, putRoom, KEY } from '../../engine/store/local.js';
 import { upgrade, FMT } from '../../engine/store/migrate.js';
 import { makeLive } from '../../engine/store/live.js';
 import { fakeSockets } from '../../stand/sheet/fake-socket.js';
@@ -159,14 +159,13 @@ test('режим: «Играю и оставляю то, что на экран�
   assert.equal(s1?.mode, null);
 });
 
-test('перенос ссылкой: на новом телефоне героя нет → берём с сервера', async () => {
+test('на новом телефоне героя нет → берём с сервера', async () => {
   const cloud = memCloud();
   const a = device(cloud);
   const s = createHero(heroA(), a);
   await s.ready;
   hit(s, 2);
   await s.flush();
-  assert.equal(s.link('https://x/app/'), `https://x/app/?h=${s.id}`);
   const b = device(cloud);
   const t = await openHero(s.id, b);
   assert.ok(t);
@@ -280,32 +279,6 @@ test('формат: нынешний не трогаем, новее прило�
   assert.equal(s.mode, 'view');
   hit(s, 1);
   assert.equal(readLocal(d.kv, 'n1')?.hero.fmt, FMT + 1, 'запись новее не перезаписана');
-});
-
-test('СД-2: крестик убирает героя только с этого устройства, на сервере и у хозяина он цел, вернуть можно по коду', async () => {
-  const cloud = memCloud();
-  const a = device(cloud), b = device(cloud);
-  const s = createHero(heroA(), a);
-  await s.ready;
-  // друг открыл по ссылке, посмотрел и убрал у себя
-  const t = await openHero(s.id, b);
-  assert.ok(t);
-  t.close();
-  b.kv.setItem(KEY.grow(s.id), '{}'); // начатый новый уровень
-  setKept(b.kv, s.id);
-  const calls = cloud.st.calls;
-  deleteHero(s.id, b);
-  for (const k of [...b.kv.m.keys(), ...b.tab.m.keys()]) assert.ok(!k.includes(s.id), `остался ключ ${k}`);
-  assert.deepEqual(listLocal(b.kv), []);
-  b.time.tick(PUSH_MS * 2);
-  await settle();
-  assert.equal(cloud.st.calls, calls, 'сервер об этом не узнаёт');
-  assert.equal(cloud.rows.get(s.id)?.rev, 1);
-  hit(s, 2);
-  await s.flush();
-  assert.equal(s.status().server, 'same');
-  const again = await openHero(s.id, b);
-  assert.equal(again && hp(again), 9, 'по коду герой вернулся');
 });
 
 test('СД-1: портрет лежит в записи один раз, сколько бы шагов ни сыграли; отмена возвращает прежний портрет', async () => {

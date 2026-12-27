@@ -35,12 +35,12 @@ const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'h
 
 /** Почему не вышло — и что сделать. */
 const NO = /** @type {Record<string, string>} */ ({
-  code: 'Партии с таким кодом нет. Проверьте шесть знаков у того, кто собрал партию.',
+  code: 'Партии с таким кодом нет: он набран с ошибкой или его сменили. Спросите код у того, кто в партии.',
   full: `В этой партии уже ${PARTY_MAX} героев, больше не помещается.`,
   hero: 'Герой ещё не сохранён на сервере. Подключитесь к интернету и откройте «Партию» ещё раз.',
   wait: 'Слишком много попыток подряд. Подождите час и попробуйте ещё раз: игра идёт как обычно, герой сохраняется.',
   room: 'На сервере сейчас мало места, и новые партии он не берёт. Скажите об этом тому, кто дал вам ссылку на приложение.',
-  party: 'Вы уже не в этой партии. Войдите снова по коду.',
+  party: 'Вы уже не в этой партии.',
   money: 'В казне столько нет: кто-то уже взял. Числа обновлены.',
   stock: 'В запасах столько нет: кто-то уже взял. Числа обновлены.',
   many: 'В общем больше не помещается. Разберите запасы и попробуйте ещё раз.',
@@ -236,12 +236,14 @@ export function mountParty(app, ctx, link, lay) {
   }
 
   /** Что из партии сейчас видно словами и числами. Не изменилось — экран не трогаем. */
-  const looks = () => JSON.stringify([line(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
+  const looks = () => JSON.stringify([line(), gone(), !!party, party && [party.name, party.code, party.money, party.stock, party.log.slice(0, 6).map((l) => [l.who, l.what, ago(l.at)]),
     party.members.map((m) => (m.me ? 1 : [m.seat, m.card, m.off, m.pic]))]]);
   let drawn = '', common = '';
+  /** То же, что drawn, но помнит нарисованное, и когда чьё-то событие ещё ждёт. */
+  let onScreen = '';
   /** @type {any} */
   let late = null;
-  /** Общее, которое показывают открытые карточки «Казна» и «Запасы». */
+  /** Общее, которое показывают открытые карточки «Казна» и «Запасы»; у «Пригласить» это код. */
   const shared = () => JSON.stringify(party && [party.money, party.stock]);
 
   /** Нарисовано, но на карточке друга ещё прежнее: его событие сыграет следом. */
@@ -257,7 +259,7 @@ export function mountParty(app, ctx, link, lay) {
     late = null;
     if (busy) return; // шаг игрока идёт и сам всё перерисует
     const body = seen() && looks() !== drawn;
-    const card = !!redrawDrawer?.live && ctx.drawer.open && !!ctx.drawer.spec?.party && shared() !== common;
+    const card = !!redrawDrawer?.live && ctx.drawer.open && !!ctx.drawer.spec?.party && redrawDrawer.live() !== common;
     const mate = ctx.drawer.open && ctx.drawer.spec?.mate !== undefined;
     if (!body && !card && !mate) return;
     if (lay.busy() || lay.touched()) {
@@ -269,8 +271,12 @@ export function mountParty(app, ctx, link, lay) {
     if (!body) return;
     // с другом что-то случилось: сначала это видно на его карточке, потом «Партия» рисуется заново целиком
     const now = mates.step();
-    if (now === 'wait') late = setTimeout(fresh, HOLD_MS);
-    if (now !== 'none') return;
+    if (now === 'play') return;
+    // его карточка закрыта: событие ждёт на ней одной, а всё остальное новое видно сразу
+    if (now === 'wait') {
+      late = setTimeout(fresh, HOLD_MS);
+      if (looks() === onScreen) return;
+    }
     draw();
     ctx.drawer.relight();
   }
@@ -366,7 +372,7 @@ export function mountParty(app, ctx, link, lay) {
     }, then);
   };
 
-  /** @type {((() => void) & {live?: boolean}) | null} перерисовать открытую карточку «Партии» (казна, запасы): у неё в spec стоит party; live — показывает общее */
+  /** @type {((() => void) & {live?: () => string}) | null} перерисовать открытую карточку «Партии» (казна, запасы): у неё в spec стоит party; live — что из общего на ней видно */
   let redrawDrawer = null;
 
   /** Изменить только общее: нашли, потратили, новое имя. @param {string} key @param {string} n словами @param {import('../store/party.js').Change} ch @param {() => void} [then] */
@@ -390,8 +396,14 @@ export function mountParty(app, ctx, link, lay) {
     return note;
   }
 
+  /** Партии больше нет, а игрок из неё не выходил: что случилось и как вернуться. */
+  function gone() {
+    const x = party === null && sync?.lost;
+    return x ? `Вас больше нет в партии${x.name ? ` «${x.name}»` : ''}. Вернуться можно по коду ${showCode(x.code)}.` : '';
+  }
+
   function draw() {
-    drawn = looks();
+    drawn = onScreen = looks();
     follow();
     body.replaceChildren();
     const head = el('header', 'party-head');
@@ -409,6 +421,7 @@ export function mountParty(app, ctx, link, lay) {
       return;
     }
     if (line()) body.append(el('p', 'party-net', line()));
+    if (gone()) body.append(el('p', 'party-net party-gone', gone()));
     mail(body);
     if (link.readonly) body.append(el('p', 'party-net', party ? 'Вы просто смотрите лист. Менять казну и запасы можно, когда открыт режим «Играю на сессии».' : 'Вы просто смотрите лист. Чтобы собрать партию или войти к друзьям, нажмите «Играю на сессии».'));
     if (link.readonly && link.play) body.append(deedBtn('Играю на сессии', link.play, 'party-play'));
@@ -608,7 +621,7 @@ export function mountParty(app, ctx, link, lay) {
         box.append(rows);
       },
     });
-    redrawDrawer = Object.assign(paint, { live: true });
+    redrawDrawer = Object.assign(paint, { live: shared });
     note = '';
     paint();
   }
@@ -646,7 +659,7 @@ export function mountParty(app, ctx, link, lay) {
         },
       });
     };
-    redrawDrawer = Object.assign(paint, { live: true });
+    redrawDrawer = Object.assign(paint, { live: shared });
     note = '';
     paint();
   }
@@ -697,19 +710,41 @@ export function mountParty(app, ctx, link, lay) {
     paint();
   }
 
-  /** Пригласить: код крупно, поделиться, название, выйти из партии. */
+  /** Пригласить: код крупно, поделиться, новый код, название, выйти из партии. */
   function invite() {
     if (!party) return;
-    const p = party;
-    ctx.drawer.show({
+    let swapped = false;
+    const codeNow = () => party?.code || '';
+    const paint = () => ctx.drawer.show({
+      party: true,
       title: 'Пригласить в партию',
-      sub: p.name || 'Без названия',
+      sub: party?.name || 'Без названия',
       body: (box) => {
+        common = codeNow();
+        const p = party;
+        if (!p) return;
         const big = el('div', 'party-big', showCode(p.code));
         box.append(big);
-        say(box, 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: друг вписывает его на вкладке «Партия», «Меня позвали».');
+        say(box, swapped ? 'Код новый, прежний больше не пускает. Тем, кого вы звали, но кто ещё не вошёл, отправьте приглашение заново.'
+          : 'Отправьте друзьям ссылку: она откроет приложение и сама предложит войти в партию. Или назовите код вслух: друг вписывает его на вкладке «Партия», «Меня позвали».');
         box.append(shareBtn());
         if (link?.readonly) return;
+        say(box, 'Убрали кого-то из партии? Смените код, и по прежнему уже не войти.');
+        const swap = softBtn('Новый код партии', () => sureAsk(swap, {
+          title: 'Сменить код партии?', sub: showCode(p.code), yes: 'Сменить',
+          text: 'Прежний код и отправленные приглашения перестанут пускать. Те, кто уже в партии, в ней и останутся.',
+          run: async () => {
+            const r = await /** @type {any} */ (link).api.recode(/** @type {any} */ (link).hero, p.code);
+            if (!r.ok) { swap.textContent = r.status === 404 ? 'Сервер ещё не обновлён. Попробуйте позже.' : 'Нет связи с сервером. Попробуйте, когда появится интернет.'; return; }
+            if (r.no && r.party) { swap.textContent = NO[r.no] || NO.bad; return; }
+            take(r.party ? r : { ...r, no: 'party' });
+            if (seen()) draw();
+            swapped = true;
+            if (!r.party) ctx.drawer.hide();
+            else if (ctx.drawer.open && ctx.drawer.spec?.party) paint();
+          },
+        }), 'party-swap');
+        box.append(swap);
         box.append(partHead('Название партии'));
         const own = el('div', 'party-own ctl-row');
         const inp = textField({ value: p.name, max: 40, label: 'Название партии' });
@@ -717,7 +752,7 @@ export function mountParty(app, ctx, link, lay) {
         own.append(inp, save);
         box.append(own);
         const out = riskBtn('Выйти из партии', () => sureAsk(out, {
-          title: 'Выйти из партии?', sub: p.name || undefined, text: 'Герой уйдёт из партии. Вернуться можно тем же кодом.', yes: 'Выйти',
+          title: 'Выйти из партии?', sub: p.name || undefined, text: `Герой уйдёт из партии. Вернуться можно по коду ${showCode(p.code)}, пока его не сменили.`, yes: 'Выйти',
           run: async () => {
             const r = await /** @type {any} */ (link).api.leave(/** @type {any} */ (link).hero);
             if (!r.ok) { out.textContent = 'Нет связи с сервером. Попробуйте, когда появится интернет.'; return; }
@@ -729,6 +764,8 @@ export function mountParty(app, ctx, link, lay) {
         box.append(out);
       },
     });
+    redrawDrawer = Object.assign(paint, { live: codeNow });
+    paint();
   }
 
   /** Свой герой изменился: соратники увидят (party-sync.js). */
