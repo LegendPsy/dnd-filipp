@@ -50,8 +50,19 @@ function kindOf(a, b) {
   const same = a.hp && b.hp && a.form === b.form && a.hp[1] === b.hp[1];
   if (same && b.hp[0] < a.hp[0]) return 'hurt';
   if (same && b.hp[0] > a.hp[0]) return 'heal';
-  if (a.hp && b.hp && (b.cond || []).includes(CONDITIONS.poisoned) && !(a.cond || []).includes(CONDITIONS.poisoned)) return 'sick';
-  return '';
+  const [on] = condsOf(a, b);
+  if (on) return on === CONDITIONS.poisoned ? 'sick' : 'cond';
+  return condsOf(a, b)[1] ? 'uncond' : '';
+}
+
+/** Первое наложенное и первое прошедшее состояние; одно и то же истощение другой силы — одно событие. @param {any} a @param {any} b @returns {[string, string]} */
+function condsOf(a, b) {
+  if (!a.hp || !b.hp) return ['', '']; // «Бой» закрыт: состояний не видно, а не прошли
+  const was = a.cond || [], now = b.cond || [], base = (/** @type {string} */ x) => x.replace(/ \d+$/, '');
+  const power = (/** @type {string[]} */ l, /** @type {string} */ x) => Number(l.find((y) => base(y) === base(x))?.match(/\d+$/)?.[0] || 0);
+  const on = now.filter((/** @type {string} */ x) => !was.includes(x) && (!was.some((/** @type {string} */ y) => base(y) === base(x)) || power(now, x) > power(was, x)));
+  const off = was.filter((/** @type {string} */ x) => !now.includes(x) && (!now.some((/** @type {string} */ y) => base(y) === base(x)) || power(now, x) < power(was, x)));
+  return [on.includes(CONDITIONS.poisoned) ? CONDITIONS.poisoned : on[0] || '', off[0] || ''];
 }
 
 /**
@@ -155,14 +166,17 @@ export function mountMates(o) {
 
   // ── очередь событий ──
 
-  /** Первое, что ещё не показано. @param {Map<string, any>} [was] @returns {(import('./live/mates.js').MateEvent & {turn: () => void}) | null} */
+  /** Первое, что ещё не показано. @param {Map<string, any>} [was] @returns {(import('./live/mates-kit.js').MateEvent & {turn: () => void}) | null} */
   function next(was = shown) {
     if (!can()) return null;
     for (const m of others()) {
       const key = keyOf(m), a = was.get(key), b = m.card || {}, kind = a ? kindOf(a, b) : '';
       if (!SCENES[kind]) continue;
-      return { kind, seat: key, a: a.hp, b: b.hp, n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
-        turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down }) };
+      const [on, off] = condsOf(a, b);
+      if (kind === 'hurt' || kind === 'heal') return { kind, seat: key, a: a.hp, b: b.hp, turn: () => put(key, { hp: b.hp, down: b.down }) };
+      // наложенное прибавляется к тому, что было: прошедшее уйдёт своей сценой
+      const kept = (a.cond || []).filter((/** @type {string} */ x) => (b.cond || []).includes(x)), gone = (a.cond || []).filter((/** @type {string} */ x) => !kept.includes(x) && x.replace(/ \d+$/, '') !== on.replace(/ \d+$/, ''));
+      return { kind, seat: key, n: on || off, turn: () => put(key, { cond: on ? [...(b.cond || []), ...gone] : b.cond }) };
     }
     return null;
   }
@@ -201,6 +215,7 @@ export function mountMates(o) {
       clearTimeout(late);
       turn();
       playing = false;
+      if (!next()) row = 0; // показали всё: следующее событие начнёт новый ряд
       o.redraw();
     };
     const late = setTimeout(done, 5000);

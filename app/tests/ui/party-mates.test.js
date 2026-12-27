@@ -122,6 +122,36 @@ test('«Партии не показывать» в описании вещи: �
   await done();
 });
 
+test('друга вылечили, на него легло состояние и прошло: у каждого своя сцена, чужое состояние раньше времени не пропадает', async () => {
+  const { page, done } = await open('tab=party');
+  await ready(page);
+  const over = () => page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 6000 });
+  const words = (/** @type {string} */ has, /** @type {string} */ no) => page.waitForFunction(([has, no]) => {
+    const t = document.querySelector('.party-m')?.textContent || '';
+    return !document.querySelector('.live-fx') && (!has || t.includes(has)) && (!no || !t.includes(no));
+  }, [has, no], { timeout: 9000 });
+  await friend(page, { cond: [] });
+  await words('', 'Отравленный');
+  await friend(page, { hp: [30, 38, 0] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '30', null, { timeout: 4000 });
+  await over();
+  await friend(page, { cond: ['Опутанный'] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await words('Опутанный', '');
+  // одно легло, другое прошло: сначала слово ложится, прежнее ещё на месте и уходит своей сценой
+  await friend(page, { cond: ['Истощение 1'] });
+  await page.waitForFunction(() => /Истощение 1/.test(document.querySelector('.party-m')?.textContent || ''), null, { timeout: 5000 });
+  assert.match(await ivela(page).innerText(), /Опутанный/);
+  await words('Истощение 1', 'Опутанный');
+  // истощение сильнее: то же слово с другим числом, а не второе
+  await friend(page, { cond: ['Истощение 2'] });
+  await words('Истощение 2', 'Истощение 1');
+  const left = await ivela(page).evaluate((n) => [n.style.transformOrigin, n.style.visibility, n.getAnimations().length]);
+  assert.deepEqual(left, ['', '', 0]);
+  await done();
+});
+
 test('друга ранили и отравили: сцена играет на карточке, по одной; кончилась — карточка новая, следов сцены нет', async () => {
   const { page, done } = await open('tab=party');
   await ready(page);
