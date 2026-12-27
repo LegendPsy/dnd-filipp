@@ -2,7 +2,8 @@
 // Закон части (Алексей 2026-12-27: «Ты не умеешь рисовать… придумывать так чтобы без рисунков этих животных»): зверей, людей, лиц и рук
 // здесь нет. Вещь играет сама: её плитка гнётся, раскрывается, складывается, летит, а вокруг работает вещество этой вещи (w.thing.tone).
 import { clamp, mix, part, rnd } from '../kit.js';
-import { twin } from './spells5a-kit.js';
+import { go as move, twin } from './spells5a-kit.js';
+import { timed as base } from './circle1-draw.js';
 import { at, ink, TAU } from './spells5a-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -13,8 +14,32 @@ import { at, ink, TAU } from './spells5a-draw.js';
 /** @typedef {[number, number]} P */
 export { at, ink, TAU };
 export { hash, line, poly, run, wash } from './spells5a-draw.js';
-export { above, around, beats, cards, dust, go, hump, next, on, roomy, twin } from './spells5a-kit.js';
-export { often, timed, times } from './circle1-draw.js';
+export { above, around, beats, cards, dust, hump, next, on, roomy, twin } from './spells5a-kit.js';
+export { often, times } from './circle1-draw.js';
+
+/**
+ * ТЕМП. Алексей 2026-12-27: «слишком быстро, истерично, не успеваю понять». Сцена написана в своём времени, а играет медленнее: замах и
+ * главное тянутся, сам удар остаётся быстрым, иначе он без веса. Точки: [миг сцены, во сколько раз быстрее настоящего времени].
+ * @typedef {[number, number][]} Tempo
+ * @param {Tempo} pts @param {number} ms длина в своём времени @returns {{real: (s: number) => number, scene: (t: number) => number, ms: number}}
+ */
+export function clock(pts, ms) {
+  const D = 5, sum = [0], speed = (/** @type {number} */ s) => { let i = pts.findIndex(([x]) => x > s); if (i < 0) return pts[pts.length - 1][1]; if (!i) return pts[0][1]; const [a, va] = pts[i - 1], [b, vb] = pts[i]; return mix(va, vb, (s - a) / (b - a)); };
+  for (let s = 0; s < ms; s += D) sum.push(sum[sum.length - 1] + D / speed(s + D / 2));
+  const all = sum[sum.length - 1], end = (sum.length - 1) * D, last = speed(end);
+  return {
+    ms: all,
+    real(s) { if (s <= 0) return s; if (s >= end) return all + (s - end) / last; const i = Math.floor(s / D); return mix(sum[i], sum[i + 1], s / D - i); },
+    scene(t) { if (t <= 0) return t; if (t >= all) return end + (t - all) * last; let a = 0, b = sum.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (sum[m] <= t) a = m; else b = m; } return (a + (t - sum[a]) / (sum[b] - sum[a])) * D; },
+  };
+}
+/** Сцена со своим темпом: play.tempo у повадки или общий. @param {(w: World) => any} make @param {Tempo} [tempo] @returns {import('../ways.js').Way} */
+export const timed = (make, tempo = [[0, .5]]) => base((/** @type {any} */ w) => {
+  const p = make(w), c = clock(p.tempo || tempo, p.ms); w.clock = c;
+  return { ms: Math.round(c.ms), begin: () => p.begin?.(), step: (/** @type {number} */ t, /** @type {number} */ o) => p.step(c.scene(t), o) };
+});
+/** Плитка движется по формуле f от T0 до T1 (время сцены) и в конце дома. @param {World} w @param {Tile} p @param {number} T0 @param {number} T1 @param {(t: number) => import('./spells5a-kit.js').Pose} f @param {number} [n] */
+export const go = (w, p, T0, T1, f, n = 36) => { const c = /** @type {any} */ (w).clock; return c ? move(w, p, c.real(T0), c.real(T1), (t) => f(c.scene(t)), Math.round(n * 1.7)) : move(w, p, T0, T1, f, n); };
 
 /** Вещь этой сцены. @param {World} w @returns {Thing} */
 export const thingOf = (w) => /** @type {any} */ (w).thing;

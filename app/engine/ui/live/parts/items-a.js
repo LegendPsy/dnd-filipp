@@ -35,7 +35,7 @@ export const machine = timed((w) => {
     shut(t >= SHUT[1], () => { shove(S, p, { push: 7, far: 190 * w.f, ms: 240, skip: (e) => e === p.el }); for (const m of [-1, 1]) for (let i = 9; i--;) F.puff('fog', p.x + m * p.w / 2, p.y + rnd(-.3, .3) * p.h, m * rnd(80, 280), rnd(-40, 10), 4 * k, rnd(13, 24) * k, rnd(.35, .6), { a: .55 }); burst(w, p.x, p.t + 2, 10, 'steel', 170); });
     if (t >= SHUT[1] + 110) tw.put(.3);
   } };
-});
+}, [[0, .55], [380, .42], [900, .42], [1010, .3], [1080, .9], [1380, .8]]);
 
 // ── БРОСИЛИ ИЛИ РАССЫПАЛИ ──
 
@@ -68,7 +68,7 @@ export const toss = timed((w) => {
   const road = (/** @type {number} */ u) => /** @type {P} */ ([mix(p.x + dir * p.w * .2, land[0], u), (1 - u) ** 2 * (p.y - 8 * k) + 2 * u * (1 - u) * (top * 2 - (p.y + land[1]) / 2) + u * u * land[1]]);
   const few = Array.from({ length: Math.round(16 * Math.min(1.5, w.f)) }, (_, i) => ({ T: GO + i * 9, d: rnd(300, 390), x: q.x + rnd(-.62, .62) * q.w, y: q.t + rnd(.1, 1.25) * q.h, up: rnd(70, 150) * k, a: rnd(0, 6), v: rnd(-8, 8), s: rnd(5, 7.5) * k * (what === 'grain' ? .7 : 1), roll: rnd(-24, 24) * k, end: rnd(1130, 1330), hop: rnd(10, 20) * k, on: false }));
   const lobes = Array.from({ length: 9 }, (_, i) => ({ x: (i / 8 - .5) * q.w * .92, h: rnd(.25, 1) * (i % 2 ? 1 : .55), T: rnd(0, 120) }));
-  return { ms: kind === 'bomb' ? 1500 : 1400, begin() { tw.take(); }, step(t) {
+  return { tempo: kind === 'bomb' ? [[0, .5], [250, .6], [330, .85], [640, .85], [700, .3], [840, .3], [870, 1], [1000, .6], [1500, .6]] : undefined, ms: kind === 'bomb' ? 1500 : 1400, begin() { tw.take(); }, step(t) {
     const fly = part(t, GO, HIT), back = both(part(t, 0, 170)) * (1 - part(t, 170, 260)), fling = hump(t, 180, 460), [x, y] = road(kind === 'scatter' ? 0 : fly);
     if (kind === 'scatter') for (const b of few) {
       const u = part(t, b.T, b.T + b.d), z = t - b.T - b.d, gone = 1 - part(t, b.end - 160, b.end); if (u <= 0 || gone <= 0) continue;
@@ -91,7 +91,7 @@ export const toss = timed((w) => {
     if (kind === 'flask') hit(t >= HIT, () => { tug(S, q.el, dir * 9, 6, 340, dir * 3); for (let i = 15; i--;) F.shard(q.x, q.y, rnd(-260, 260), rnd(-240, 60), rnd(2.5, 6.5) * k, ['rgba(236, 248, 255, .95)', 'rgba(150, 190, 214, .8)', '#ffffff'], { life: rnd(.45, .8) }); drops(w, q.x, q.y, 26, T, 330); blow(w, q.x, q.y, 8, T.m, 150, 30 * k); shove(S, q, { push: 7, far: 170 * w.f, skip: (e) => e === p.el || e === q.el }); });
     if (kind === 'bomb') { hit(t >= HIT, () => { tug(S, q.el, 0, 5, 200, dir * 1.5); dust(w, q.x, q.t + q.h * .6, q.w * .2, 5); }); boom(t >= BOOM, () => { const X = land[0] + dir * 14 * k, Y = land[1]; shove(S, { x: X, y: Y }, { push: 24, far: 330 * w.f, ms: 420, skip: (e) => e === p.el }); blow(w, X, Y, 20, T.m, 330, 52 * k, { a: .85 }); blow(w, X, Y - 10 * k, 9, 'dust', 170, 46 * k, { a: .6 }); burst(w, X, Y, 60, T.spark, 640); for (let i = 16; i--;) F.shard(X, Y, rnd(-420, 420), rnd(-400, 140), rnd(3, 8) * k, ['#8a8494', '#4a4458', '#c9c2d4'], { life: rnd(.5, .9) }); }); if (t > BOOM) F.light(g, land[0], land[1], 190 * k, .75 * (1 - part(t, BOOM, BOOM + 300)), T.rgb); if (t > BOOM && t < BOOM + 380 && often(1.4)) F.puff('dust', land[0] + rnd(-30, 30) * k, land[1], rnd(-24, 24), rnd(-110, -50), 8 * k, rnd(24, 38) * k, rnd(.45, .7), { a: .5 }); }
   } };
-});
+}, [[0, .5], [250, .6], [330, .85], [640, .85], [760, .4], [1400, .5]]);
 
 // ── КЛИНОК ──
 
@@ -110,7 +110,7 @@ export const blade = timed((w) => {
 function draw(w) {
   const { S, F, hi: g, me: p, view: v, k } = w, T = thingOf(w).tone, tw = twin(w, p), m = side(w), room = m > 0 ? v.l + v.w - p.l - p.w : p.l - v.l, L = clamp(room * 1.02, 96 * k, 210 * k), b = clamp(p.h * .17, 6, 10 * k), OUT = [60, 300], RUN = [330, 620], CUT = [700, 850], IN = [1000, 1150], cut = once(), home = once();
   /** @type {number[][]} */ const trail = [];
-  return { ms: 1300, begin() { tw.take(); }, step(t) {
+  return { tempo: [[0, .5], [330, .4], [620, .36], [700, .9], [850, .9], [900, .45], [1000, .5], [1300, .7]], ms: 1300, begin() { tw.take(); }, step(t) {
     if (!tw.away) return; const long = out(part(t, OUT[0], OUT[1]), 2.4) * (1 - inn(part(t, IN[0], IN[1]), 2)), lit = both(part(t, RUN[0], RUN[1])) * (1 - part(t, IN[0], IN[1])), up = both(part(t, 420, CUT[0])), sw = part(t, CUT[0], CUT[1]), a = m * (-26 * up * (1 - out(sw, 2.2)) + 20 * out(sw, 2.2) * (1 - both(part(t, 900, IN[0])))), q = { x: m * -10 * k * hump(t, 60, 330) + m * 9 * k * hump(t, CUT[0], 960), y: -7 * k * up * (1 - part(t, 900, 1040)), r: a };
     const rad = a * Math.PI / 180, X = (/** @type {number} */ d) => p.x + q.x + Math.cos(rad) * m * d, Y = (/** @type {number} */ d) => p.y + q.y + Math.sin(rad) * m * d;
     if (sw > 0 && t < CUT[1]) trail.push([X(p.w / 2 + L), Y(p.w / 2 + L), X(p.w / 2 + L * .58), Y(p.w / 2 + L * .58)]);
@@ -127,10 +127,10 @@ function draw(w) {
 /** Тяжёлое: плитка взлетает и бьёт собой по листу. @param {World} w */
 function slam(w) {
   const { S, F, hi: g, lo, me: p, view: v, k } = w, T = thingOf(w).tone, tw = twin(w, p), UP = [40, 420], HIT = 620, hit = once(), H = clamp(p.t - v.t + p.h * .3, 34 * k, 86 * k), rays = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * TAU + rnd(-.2, .2), L = rnd(70, 150) * k; let x = 0, y = 0; return run(6, (q) => { x = Math.cos(a) * L * q; y = Math.sin(a) * L * .7 * q; return [x + rnd(-8, 8) * k * q, y + rnd(-7, 7) * k * q]; }); });
-  return { ms: 1250, begin() { tw.take(); }, step(t) {
+  return { tempo: [[0, .5], [420, .2], [500, .2], [540, 1], [700, 1], [800, .5], [1250, .55]], ms: 1250, begin() { tw.take(); }, step(t) {
     const up = both(part(t, UP[0], UP[1])) * (1 - inn(part(t, 500, HIT), 2.4)), s = 1 + .17 * up, squash = t > HIT ? .16 * Math.exp(-(t - HIT) / 90) * Math.cos((t - HIT) / 46) : 0;
     // трещины света из-под удара: между плитками, светлые, гаснут от концов к середине
-    if (t > HIT) { const q = out(part(t, HIT, HIT + 130), 2), f = 1 - both(part(t, 860, 1210)); w.gaps(lo, () => { for (const r of rays) { const pts = r.slice(0, Math.max(2, Math.ceil(r.length * q * mix(.35, 1, f)))).map(([x, y], i) => /** @type {P} */ ([p.x + x + Math.sign(x) * p.w * .42 * (i ? 1 : .4), p.y + y + Math.sign(y) * p.h * .3])); line(lo, pts, [[7 * k * f, fade(T.mid, .35)], [2.6 * k * f + .4, T.lite]]); } }); }
+    if (t > HIT) { const q = out(part(t, HIT, HIT + 130), 2), f = 1 - both(part(t, 860, 1210)); w.gaps(lo, () => { for (const r of rays) { const pts = r.slice(0, Math.max(2, Math.ceil(r.length * q * mix(.35, 1, f)))).map(([x, y], i) => /** @type {P} */ ([p.x + x + Math.sign(x) * p.w * .42 * (i ? 1 : .4), p.y + y + Math.sign(y) * p.h * .3])); for (let i = 1; i < pts.length; i++) { const z = 1 - (i - 1) / 6; line(lo, [pts[i - 1], pts[i]], [[5 * k * f * z, fade(T.mid, .5 * f)], [1.5 * k * f * z + .3, fade(T.lite, f)]]); } } }); }
     if (t < HIT && t > UP[0]) { F.light(g, p.x, p.y - H * up, p.w * .62 * s, .42 * up, T.rgb); for (let i = times(1.6); i--;) { const a = rnd(0, TAU), d = rnd(60, 120) * k; F.spark(p.x + Math.cos(a) * d, p.y - H * up + Math.sin(a) * d * .7, -Math.cos(a) * d * 3.2, -Math.sin(a) * d * 2.4, T.spark, { life: .26, fall: 0, drag: .5 }); } }
     if (tw.away) { tw.draw(g, { y: -H * up + 4 * k * jolt(t, HIT, 70, 18), r: -5 * hump(t, 60, 500), sx: s + squash, sy: s - squash * 1.4 }); if (t >= HIT + 380) tw.put(0); }
     hit(t >= HIT, () => { shove(S, p, { push: 24, far: 340 * w.f, ms: 460, skip: (e) => e === p.el }); dust(w, p.x, p.t + p.h, p.w * .5, 20); burst(w, p.x, p.y + p.h * .3, 44, T.spark, 520); blow(w, p.x, p.y + p.h * .3, 9, T.m, 220, 32 * k); });
@@ -139,7 +139,7 @@ function slam(w) {
 /** Стрела и пуля: плитку оттянули на тетиве и отпустили. @param {World} w */
 function shoot(w) {
   const { S, F, hi: g, me: p, view: v, k } = w, T = thingOf(w).tone, tw = twin(w, p), m = side(w), H = clamp(p.h * 1.15, 40 * k, 74 * k), PULL = [60, 520], GO = 640, loose = once(), xs = p.x - m * p.w * .5, far = m > 0 ? v.l + v.w + 60 : v.l - 60;
-  return { ms: 1250, begin() { tw.take(); }, step(t) {
+  return { tempo: [[0, .5], [520, .3], [630, .3], [640, 1], [800, 1], [900, .5], [1250, .6]], ms: 1250, begin() { tw.take(); }, step(t) {
     const pull = both(part(t, PULL[0], PULL[1])) * (t < GO ? 1 : 0), back = 42 * k * pull + (t > PULL[1] && t < GO ? Math.sin(t / 8) * .9 : 0), ring = t > GO ? Math.sin((t - GO) / 13) * 15 * k * Math.exp(-(t - GO) / 150) : 0, tx = t < GO ? -m * back : m * 26 * k * Math.exp(-(t - GO) / 90) * Math.cos((t - GO) / 60), al = part(t, 0, 90) * (1 - part(t, 1050, 1230));
     // дуга и тетива: держатся за середину плитки
     const bend = 13 * k * pull, arch = run(16, (q) => /** @type {P} */ ([xs + m * (Math.sin(q * Math.PI) * 26 - 6) * k - m * bend * (1 - Math.sin(q * Math.PI)), p.y - H + H * 2 * q])); g.globalAlpha = al; line(g, arch, [[7.5 * k, '#17141f'], [4.6 * k, '#8a5a30'], [1.6 * k, '#dba864']]);
@@ -158,12 +158,12 @@ function shoot(w) {
 export const pour = timed((w) => {
   const { S, F, hi: g, me: p, view: v, k } = w, T = thingOf(w).tone, s = wordsOf(w), how = /котёл|сварить|кипя|похлёб/i.test(s) ? 'boil' : /благовон|зажечь|дым|кадил/i.test(s) ? 'smoke' : /порош|пыль|прах|песок|соль|пудр|зерн/i.test(s) ? 'dry' : 'wet';
   const FALL = 210, STOP = 760, X = p.x - p.w * .12, top = v.t - 20, lob = Array.from({ length: 11 }, (_, i) => ({ u: i / 10, h: rnd(.3, 1) * (i % 2 ? 1 : .6), T: rnd(0, 160), r: rnd(.75, 1.2) })), bub = Array.from({ length: 22 }, () => ({ u: rnd(.04, .96), T: rnd(120, 900), r: rnd(2.5, 6.5) * k })), land = once(), shake = once(), drip = beats([700, 850, 1000], (i) => { const b = lob[1 + i * 3]; F.dot('d', p.l + p.w * b.u, p.t + p.h + 9 * k, rnd(-8, 8), 40, { c: [T.lite, T.mid], r: 3.6 * k, life: .6, fall: 720 }); });
-  if (how === 'smoke') return { ms: 1500, begin() { press(S, p.el, .3); }, step(t) { // край плитки тлеет, огонёк ползёт, дым густыми лентами вверх
+  if (how === 'smoke') return { tempo: [[0, .5]], ms: 1500, begin() { press(S, p.el, .3); }, step(t) { // край плитки тлеет, огонёк ползёт, дым густыми лентами вверх
     const q = part(t, 80, 1150), a = 1 - part(t, 1200, 1480), x = p.l + p.w * mix(.96, .06, q); if (q > 0 && a > 0) { line(g, [[x, p.t + 1], [p.l + p.w * .97, p.t + 1]], [[4.2 * k, fade('#d8d2c4', .85 * a)], [2 * k, fade('#8d867a', a)]]); if (q < 1) { F.light(g, x, p.t + 1, 24 * k, .9, '255, 170, 80'); bead(g, x, p.t + 1, 3.6 * k, { ...T, lite: '#fff3c0', mid: '#ff8a2c', deep: '#a02c0c' }); } }
     if (q > 0 && q < 1) for (let i = times(1.8); i--;) F.puff(i % 2 ? T.m : 'fog', x + rnd(-3, 3), p.t, Math.sin(t / 130) * 46 * k, rnd(-150, -80) * k, 4 * k, rnd(18, 34) * k, rnd(.6, 1), { a: .42 }); if (often(.4) && q < 1) F.spark(x, p.t, rnd(-30, 50), rnd(-90, -20), 'fire', { life: rnd(.2, .4), fall: -20 });
     for (const c of cards(w)) if (!hash(Math.round(c.x + c.y))) tug(S, c.el, 0, 0, 1);
   } };
-  if (how === 'boil') return { ms: 1500, begin() { S.move(p.el, [{ transform: 'none' }, ...Array.from({ length: 22 }, (_, i) => ({ transform: `translate(${(Math.sin(i * 2.3) * 1.6 * Math.sin(i / 22 * Math.PI)).toFixed(1)}px, ${(Math.cos(i * 3.1) * 1.8 * Math.sin(i / 22 * Math.PI)).toFixed(1)}px)` })), { transform: 'none' }], { duration: 1400 }); }, step(t) { // плитка сама котёл: варево поднялось, кипит и лезет через край шапкой
+  if (how === 'boil') return { tempo: [[0, .5]], ms: 1500, begin() { S.move(p.el, [{ transform: 'none' }, ...Array.from({ length: 22 }, (_, i) => ({ transform: `translate(${(Math.sin(i * 2.3) * 1.6 * Math.sin(i / 22 * Math.PI)).toFixed(1)}px, ${(Math.cos(i * 3.1) * 1.8 * Math.sin(i / 22 * Math.PI)).toFixed(1)}px)` })), { transform: 'none' }], { duration: 2800 }); }, step(t) { // плитка сама котёл: варево поднялось, кипит и лезет через край шапкой
     const up = out(part(t, 40, 420), 1.7) * (1 - both(part(t, 1120, 1470))), over = both(part(t, 520, 820)) * (1 - both(part(t, 1020, 1330))), y = p.t + p.h * (1 - up * .92); if (up <= .01) return; g.save(); g.beginPath(); g.roundRect(p.l + 1, p.t + 1, p.w - 2, p.h - 2, 9); g.clip(); g.beginPath(); g.moveTo(p.l, p.t + p.h); for (let i = 0; i <= 26; i++) g.lineTo(p.l + p.w * i / 26, y + Math.sin(i * .9 + t / 70) * 2.6 * k + Math.sin(i * 2.1 - t / 50) * 1.4 * k); g.lineTo(p.l + p.w, p.t + p.h); g.closePath(); g.fillStyle = wash(g, 0, y, 0, p.t + p.h, [fade(T.lite, .7), fade(T.mid, .72), fade(T.deep, .85)]); g.fill(); g.strokeStyle = T.lite; g.lineWidth = 1.6 * k; g.stroke();
     for (const b of bub) { const q = part(t, b.T, b.T + 330); if (q <= 0 || q >= 1) continue; const Y = mix(p.t + p.h, y, q); g.globalAlpha = q > .85 ? (1 - q) / .15 : 1; g.beginPath(); g.arc(p.l + p.w * b.u, Y, b.r * (.5 + .5 * q), 0, TAU); g.fillStyle = fade(T.lite, .35); g.fill(); g.strokeStyle = T.lite; g.lineWidth = 1.2; g.stroke(); } g.restore();
     if (over > .02) { g.beginPath(); for (let i = 0; i <= 12; i++) { const u = i / 12, r = (6 + 5 * hash(i)) * k * over * Math.sin(u * Math.PI) ** .4; const x = p.l + p.w * (.03 + .94 * u); g.moveTo(x + r, p.t - r * .3); g.arc(x, p.t - r * .3 + Math.sin(t / 90 + i) * k, Math.max(.1, r), 0, TAU); } g.fillStyle = fade(T.lite, .82); g.fill(); g.strokeStyle = fade(T.mid, .9); g.lineWidth = 1; g.stroke(); }
@@ -179,12 +179,16 @@ export const pour = timed((w) => {
     if (dry) { if (heap > .02) { const H = 17 * k * heap, B = p.w * .34 * heap + 6 * k; g.beginPath(); g.moveTo(X - B, y0 + 1); g.quadraticCurveTo(X - B * .35, y0 - H * .5, X, y0 - H); g.quadraticCurveTo(X + B * .35, y0 - H * .5, X + B, y0 + 1); g.closePath(); ink(g, wash(g, X - B, 0, X + B, 0, [T.lite, T.mid, T.deep]), 1.3, T.deep); for (let i = 0; i < 24; i++) { g.fillStyle = i % 2 ? T.lite : T.deep; g.fillRect(X + (hash(i) - .5) * B * 1.3 * (1 - hash(i + 3) * .8), y0 - H * .85 * hash(i + 3) * .9, 1.6, 1.6); } }
       shake(t >= 930, () => { for (let i = 34; i--;) { const m = i % 2 ? 1 : -1; F.puff(i % 3 ? T.m : 'dust', X + rnd(-.3, .3) * p.w, p.t, m * rnd(40, 260), rnd(-130, 10), 5 * k, rnd(16, 32) * k, rnd(.4, .8), { a: .55 }); } burst(w, X, p.t, 30, T.spark, 260); shove(S, p, { push: 4, far: 150 * w.f, skip: (e) => e === p.el }); }); return; }
     // густая плёнка накрывает плитку сверху вниз; кромка лобастая, потёки со своим весом
-    const cov = out(part(t, FALL, 860), 1.5), soak = both(part(t, 1080, 1430)); if (cov > .01 && soak < 1) { drip(t); g.save(); g.globalAlpha = 1 - soak; g.translate(0, sink); g.beginPath(); const x0 = mix(X, p.l - 2, out(part(t, FALL, 520))), x1 = mix(X, p.l + p.w + 2, out(part(t, FALL, 560))); g.moveTo(x0, p.t + 6); g.quadraticCurveTo(x0, p.t - 4 * k, x0 + 10, p.t - 4 * k); g.lineTo(x1 - 10, p.t - 4 * k); g.quadraticCurveTo(x1, p.t - 4 * k, x1, p.t + 6);
-      for (let i = 10; i >= 0; i--) { const b = lob[i], x = mix(x0, x1, b.u), r = (x1 - x0) / 20 * b.r, y = p.t + 6 + (p.h * (.5 + .62 * b.h) + 6 * k) * clamp(cov * 1.25 - b.T / 700); g.bezierCurveTo(x + r * 1.7, mix(p.t, y, .75), x + r, y + r * .3, x, y + r); g.bezierCurveTo(x - r, y + r * .3, x - r * 1.4, mix(p.t, y, .78), x - r * 1.9, mix(p.t, y, .72)); } g.closePath();
+    const cov = out(part(t, FALL, 860), 1.5), soak = both(part(t, 1080, 1430)); if (cov > .01 && soak < 1) { drip(t); g.save(); g.globalAlpha = 1 - soak; g.translate(0, sink); g.beginPath(); const x0 = mix(X, p.l, out(part(t, FALL, 520))), x1 = mix(X, p.l + p.w, out(part(t, FALL, 560))), W = x1 - x0, R = Math.min(9, W / 2);
+      g.moveTo(x0, p.t + R); g.quadraticCurveTo(x0, p.t - 2, x0 + R, p.t - 2); g.lineTo(x1 - R, p.t - 2); g.quadraticCurveTo(x1, p.t - 2, x1, p.t + R);
+      // низ: плёнка дошла до края плитки и собирается в круглые капли, у каждой свой вес
+      const base = p.t + (p.h - 1) * clamp(cov * 1.12), long = part(t, 430, 1080);
+      for (let i = 64; i >= 0; i--) { const u = i / 64, edge = Math.min(1, Math.min(u, 1 - u) * W / 9); let y = 0; for (const b of lob) { const d = Math.abs(u - .04 - b.u * .92) / (.034 * b.r); if (d < 1) y = Math.max(y, Math.sqrt(1 - d * d) ** .7 * (4 + 21 * b.h * out(clamp(long * 1.3 - b.T / 700), 1.4)) * k * cov); } g.lineTo(x0 + W * u, base - (1 - Math.sqrt(1 - (1 - edge) ** 2)) * 9 + y * edge); }
+      g.closePath();
       g.fillStyle = wash(g, 0, p.t, 0, p.t + p.h, [fade(T.lite, .62), fade(T.mid, .66), fade(T.deep, .72)]); g.fill(); g.strokeStyle = fade(T.deep, .9); g.lineWidth = 1.6; g.stroke(); g.strokeStyle = fade('#ffffff', .7); g.lineWidth = 2.2 * k; g.lineCap = 'round'; g.beginPath(); g.moveTo(mix(x0, x1, .1), p.t + 3); g.lineTo(mix(x0, x1, .1 + .5 * cov), p.t + 3); g.stroke(); g.restore(); if (soak > 0 && often(1)) F.puff(T.m, p.x + rnd(-.45, .45) * p.w, p.y, rnd(-10, 10), rnd(-50, -20), 4 * k, rnd(10, 18) * k, .4, { a: .4 }); }
     land(t >= FALL, () => { drops(w, X, p.t, 12, T, 190); });
   } };
-});
+}, [[0, .7], [210, .7], [300, .5], [1450, .5]]);
 
 // ── ВЫПИЛИ, СЪЕЛИ, НАМАЗАЛИ ──
 
@@ -196,7 +200,7 @@ export const drink = timed((w) => {
 function gulp(w) {
   const { S, F, hi: g, me: p, k } = w, T = thingOf(w).tone, tw = twin(w, p), FILL = [30, 330], G = [470, 640, 810], tip = Math.min(17, Math.asin(Math.min(1, 46 * k / (p.w / 2))) * 57.3), bub = Array.from({ length: 16 }, () => ({ u: rnd(.06, .94), T: rnd(80, 420), r: rnd(1.4, 3.6) * k })), done = once();
   const sip = beats(G, () => { for (let i = 4; i--;) F.puff(T.m, p.l + p.w * .06, p.t + rnd(0, 8), rnd(-50, -10), rnd(-60, -10), 3 * k, rnd(8, 14) * k, .35, { a: .45 }); });
-  return { ms: 1300, begin() { tw.take(); }, step(t) {
+  return { tempo: [[0, .45], [330, .4], [470, .45], [1300, .5]], ms: 1300, begin() { tw.take(); }, step(t) {
     sip(t); if (!tw.away) return; const lean = both(part(t, 330, 470)) * (1 - both(part(t, 900, 1040))), a = -tip * lean, level = out(part(t, FILL[0], FILL[1]), 1.7) - G.reduce((z, b) => z + .335 * both(part(t, b, b + 110)), 0), bob = G.reduce((z, b) => z + hump(t, b, b + 130), 0), breath = hump(t, 1020, 1290), warm = part(t, 900, 1220), q = { x: -5 * k * lean, y: -11 * k * lean + 3 * k * bob, r: a - 1.5 * bob, sx: 1 + .035 * breath, sy: 1 + .07 * breath };
     tw.draw(g, q); on(g, p, q, () => {
       g.save(); slab(g, p, -1); g.clip();
@@ -212,7 +216,7 @@ function gulp(w) {
 function eat(w) {
   const { F, hi: g, me: p, k } = w, T = thingOf(w).tone, tw = twin(w, p), B = [170, 420, 670], r = p.h * .46, m = side(w), bites = [[.5, -.26], [.5, .3], [.34, -.02]].map(([x, y]) => [x * p.w * m - (Math.abs(x) < .5 ? 0 : m * r * .2), y * p.h]), teeth = (/** @type {G} */ c, /** @type {number[]} */ [x, y], /** @type {number} */ R) => { for (let i = 0; i <= 26; i++) { const a = i / 26 * TAU, z = R * (1 - .1 * Math.abs(Math.sin(a * 3.5))); c.lineTo(x + Math.cos(a) * z, y + Math.sin(a) * z); } c.closePath(); };
   const chew = beats(B, (i) => { const [x, y] = bites[i]; for (let j = 18; j--;) F.dot('d', p.x + x, p.y + y, rnd(-150, 150), rnd(-190, 20), { c: [T.lite, T.mid], r: rnd(1.2, 3.4) * k, life: rnd(.35, .7), fall: 760 }); for (let j = 4; j--;) F.puff(T.m, p.x + x, p.y + y, rnd(-50, 50), rnd(-50, 0), 4 * k, 13 * k, .35, { a: .4 }); });
-  return { ms: 1300, begin() { tw.take(); }, step(t) {
+  return { tempo: [[0, .5], [1300, .45]], ms: 1300, begin() { tw.take(); }, step(t) {
     chew(t); if (!tw.away) return; const n = B.filter((b) => t >= b).length, back = both(part(t, 960, 1200)), jerk = B.reduce((z, b) => z + hump(t, b - 60, b + 140), 0), q = { x: m * 6 * k * jerk, r: m * 2.4 * jerk, sy: 1 - .04 * jerk + .05 * hump(t, 1080, 1290) };
     on(g, p, q, () => { g.save(); g.beginPath(); g.rect(-p.w, -p.h * 1.5, p.w * 2, p.h * 3); g.clip(); for (let i = 0; i < n; i++) { g.beginPath(); g.rect(-p.w, -p.h * 1.5, p.w * 2, p.h * 3); teeth(g, bites[i], r * (1 - back)); g.clip('evenodd'); } g.drawImage(/** @type {HTMLCanvasElement} */ (tw.pic), -p.w / 2, -p.h / 2, p.w, p.h); g.restore();
       // надкус: светлая сочная кромка
@@ -223,7 +227,7 @@ function eat(w) {
 /** Комок мази шлёпнулся и размазан широкими мазками; впитался. @param {World} w */
 function smear(w) {
   const { S, F, hi: g, me: p, view: v, k } = w, T = thingOf(w).tone, FALL = 200, ST = [[260, 520], [540, 800], [820, 1040]], ys = [-.24, .24, 0], b = p.h * .21, land = once();
-  return { ms: 1420, begin() { go(w, p, 0, 1300, (t) => { const i = ST.findIndex(([a, z]) => t >= a && t < z), u = i < 0 ? 0 : part(t, ST[i][0], ST[i][1]), m = i % 2 ? -1 : 1; return { x: i < 0 ? 0 : m * 5 * k * Math.sin(u * Math.PI), y: 5 * k * hump(t, FALL - 20, FALL + 120), r: i < 0 ? 0 : m * (u - .5) * 2.4 * Math.sin(u * Math.PI) }; }, 60); }, step(t) {
+  return { tempo: [[0, .8], [200, .7], [260, .5], [1420, .5]], ms: 1420, begin() { go(w, p, 0, 1300, (t) => { const i = ST.findIndex(([a, z]) => t >= a && t < z), u = i < 0 ? 0 : part(t, ST[i][0], ST[i][1]), m = i % 2 ? -1 : 1; return { x: i < 0 ? 0 : m * 5 * k * Math.sin(u * Math.PI), y: 5 * k * hump(t, FALL - 20, FALL + 120), r: i < 0 ? 0 : m * (u - .5) * 2.4 * Math.sin(u * Math.PI) }; }, 60); }, step(t) {
     const soak = both(part(t, 1100, 1410)); if (t < FALL) { const u = inn(part(t, 0, FALL), 1.6); bead(g, p.l + p.w * .16, mix(v.t - 30 * k, p.y + ys[0] * p.h, u), 11 * k, T); return; }
     g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); g.globalAlpha = 1 - soak;
     ST.forEach(([a, z], i) => { const u = both(part(t, a, z)); if (t < a && i) return; const m = i % 2 ? -1 : 1, x0 = m > 0 ? p.l + p.w * .1 : p.l + p.w * .9, x1 = mix(x0, m > 0 ? p.l + p.w * .92 : p.l + p.w * .08, u), y = p.y + ys[i] * p.h, dry = 1 - .35 * u; for (let j = -4; j <= 4; j++) { const off = j / 4 * b; g.strokeStyle = fade(j % 3 === 0 ? T.lite : j % 2 ? T.mid : T.deep, .55 * dry + .2); g.lineWidth = b / 3.1; g.lineCap = 'round'; g.beginPath(); for (let c = 0; c <= 10; c++) { const q = c / 10; g.lineTo(mix(x0, x1, q * (1 - .05 * hash(j + 9 + i))), y + off + Math.sin(q * 5 + j + i) * 1.5 * k); } g.stroke(); } if (u > 0 && u < 1) { bead(g, x1, y, b * 1.25 * mix(1, .7, u), T); } });
@@ -243,14 +247,14 @@ export const handle = timed((w) => {
     if (tw.away) { const s = 1 + .07 * up; tw.draw(g, { y: -5 * k * up, r: rot, sx: s, sy: s }); if (t >= 1180) tw.put(0); }
     clap(t >= BACK[1], () => { for (let i = 46; i--;) { const [x, y, nx, ny] = around(p, i / 46); F.spark(x, y, nx * rnd(60, 280) + rnd(-20, 20), ny * rnd(60, 240) + rnd(-20, 20), T.spark, { life: rnd(.25, .5), fall: 120 }); } for (let i = 14; i--;) { const [x, y, nx, ny] = around(p, i / 14); F.puff(T.m, x, y, nx * 120, ny * 100, 5 * k, rnd(14, 24) * k, rnd(.3, .5), { a: .5 }); } shove(S, p, { push: 13, far: 240 * w.f, ms: 340, skip: (e) => e === p.el }); });
   } };
-});
+}, [[0, .45], [710, .4], [830, .25], [880, .9], [1000, .9], [1250, .6]]);
 
 // ── ТКАНЬ И КОЖА ──
 
 /** @type {Way} */
 export const cloth = timed((w) => {
   const { S, F, hi: g, me: p, view: v, k } = w, T = thingOf(w).tone, tw = twin(w, p), m = side(w), crack = beats([420, 760], (i) => { const x = p.x + m * p.w * .5; burst(w, x, p.y, 10, T.spark, 190); shove(S, { x, y: p.y }, { push: 5 + 3 * i, far: 200 * w.f, ms: 320, skip: (e) => e === p.el }); });
-  return { ms: 1350, begin() { tw.take(); for (const q of cards(w)) S.move(q.el, [{ transform: 'none' }, { transform: `translateX(${m * 5}px) skewX(${-m * 2.4}deg)`, offset: .4 }, { transform: `translateX(${m * 2}px) skewX(${-m * 1}deg)`, offset: .7 }, { transform: 'none' }], { duration: 760, delay: 120 + Math.abs(q.x - (m > 0 ? v.l : v.l + v.w)) * .35, easing: 'ease-in-out' }); }, step(t) {
+  return { ms: 1350, begin() { tw.take(); for (const q of cards(w)) S.move(q.el, [{ transform: 'none' }, { transform: `translateX(${m * 5}px) skewX(${-m * 2.4}deg)`, offset: .4 }, { transform: `translateX(${m * 2}px) skewX(${-m * 1}deg)`, offset: .7 }, { transform: 'none' }], { duration: 1500, delay: 240 + Math.abs(q.x - (m > 0 ? v.l : v.l + v.w)) * .7, easing: 'ease-in-out' }); }, step(t) {
     crack(t); const x0 = m > 0 ? v.l - 40 : v.l + v.w + 40; gust(w, x0, p.y, m > 0 ? 0 : Math.PI, v.w * 1.25 + 80, p.h * 2.6, part(t, 40, 640), T.rgb, 11); gust(w, x0, p.y, m > 0 ? 0 : Math.PI, v.w * 1.25 + 80, p.h * 1.8, part(t, 400, 1000), T.rgb, 7); if (!tw.away) return;
     const air = both(part(t, 90, 330)) * (1 - both(part(t, 860, 1290))), fall = hump(t, 980, 1330);
     // один край держится, другой хлещет: волна бежит к свободному краю и растёт
@@ -259,7 +263,7 @@ export const cloth = timed((w) => {
     if (air > .03) { const x = p.x + m * p.w / 2, f = 6.4 - t / 62, y = p.y + Math.sin(f) * air * 21 * k - air * 13 * k; line(g, [[x, y - p.h * .46], [x + m * 3, y], [x, y + p.h * .46]], [[4 * k, fade(T.mid, .6 * air)], [1.6 * k, fade(T.lite, .95 * air)]]); for (let i = times(1.5 * air); i--;) F.spark(x, y + rnd(-.45, .45) * p.h, m * rnd(60, 260), rnd(-60, 60), T.spark, { life: rnd(.25, .5), fall: 40 }); if (often(.6 * air)) F.puff(T.m, x, y, m * rnd(60, 160), rnd(-30, 30), 4 * k, rnd(12, 20) * k, rnd(.3, .5), { a: .4 }); }
     if (t >= 1340) tw.put(0);
   } };
-});
+}, [[0, .5]]);
 
 // ── СЛУЧАЙНОСТЬ ──
 
@@ -276,7 +280,7 @@ export const chance = timed((w) => {
     show(t >= PICK + 150, () => { F.light(g, p.x, p.y, 60, .3, T.rgb); burst(w, p.x, p.y, 40, T.spark, 380); blow(w, p.x, p.y, 8, T.m, 170, 26 * k); shove(S, p, { push: 9, far: 220 * w.f, skip: (e) => e === p.el }); });
     if (t > PICK + 100) F.light(g, p.x, p.y, p.w * .7, .4 * hump(t, PICK + 100, PICK + 560), T.rgb); if (t >= 1510) tw.put(.3);
   } };
-});
+}, [[0, .5], [340, .55], [1000, .5], [1040, .3], [1250, .35], [1560, .5]]);
 
 // ── БЕДА НА ВРАГА ──
 
@@ -295,7 +299,7 @@ export const curse = timed((w) => {
       if (ill > .4 && often(.7)) F.puff(T.m, q.x + rnd(-.45, .45) * q.w, q.t + rnd(.3, 1) * q.h, rnd(-12, 12), rnd(-46, -14), 3 * k, rnd(10, 18) * k, rnd(.4, .6), { a: .42 }); if (t >= END - 60) tw.put(0); }
     crumb(t >= 1230, () => { for (const c of veins) for (let i = 3; i--;) { const [x, y] = c.pts[Math.floor(rnd(0, c.pts.length))]; F.dot('d', x, y, rnd(-70, 70), rnd(-110, 0), { c: ['#8a8490', T.deep], r: rnd(1, 2.4) * k, life: rnd(.3, .6), fall: 700 }); } });
   } };
-});
+}, [[0, .5], [110, .6], [360, .8], [460, .45], [1480, .5]]);
 
 // ── ВКЛЮЧИЛАСЬ И ДЕРЖИТ ЗАЩИТУ ──
 
@@ -314,4 +318,4 @@ export const shellUp = timed((w) => {
     hit(t >= HIT, () => { burst(w, hx, hy, 30, T.spark, 360); burst(w, hx, hy, 12, 'steel', 260); shove(S, { x: hx, y: hy }, { push: 9, far: 210 * w.f, skip: (e) => e === p.el }); });
     if (sink > 0) { g.save(); g.globalAlpha = .8 * hump(t, SINK[0], 1390); g.beginPath(); g.roundRect(p.l + 1, p.t + 1, p.w - 2, p.h - 2, 9); g.strokeStyle = T.lite; g.lineWidth = 2.4 * k; g.stroke(); g.restore(); }
   } };
-});
+}, [[0, .5], [470, .45], [700, .6], [760, 1], [860, .8], [950, .4], [1400, .5]]);
