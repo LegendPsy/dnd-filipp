@@ -1,9 +1,9 @@
 // Главная без браузера: код героя из ссылки или набранного кода, строка «уровень · класс», названия классов как в правилах.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { codeFrom, heroLine, CLASS_N } from '../../engine/ui/home.js';
+import { codeFrom, codeGroups, heroLine, CLASS_N } from '../../engine/ui/home.js';
 import { rules2014 } from '../../rules/2014/index.js';
-import { codeGroups, saveWords } from '../../engine/ui/settings.js';
+import { saveWords } from '../../engine/ui/settings.js';
 
 const ID = '0123456789abcdef0123456789abcdef';
 
