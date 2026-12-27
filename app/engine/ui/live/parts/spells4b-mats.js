@@ -110,7 +110,7 @@ export const MATS = {
     gl: `vec2 p=(u-vec2(w*.5,.5))*vec2(.62,1.);float r=length(p),k=fract(t*.24),B=exp(-pow((k-.14)*10.,2.))+.6*exp(-pow((k-.34)*9.,2.));vec3 c=mix(vec3(.2,.1,.04),vec3(.5,.31,.1),fb(u*2.+t*.02));
       vec2 q=p*vec2(1.6,1.5)+vec2(0.,.05);q.y-=.62*abs(q.x)*(1.-.5*abs(q.x));float H=length(q)-.34-.02*B;c+=exp(-max(H,0.)*5.)*(.16+.22*B)*vec3(1.,.66,.26);c=mix(c,mix(vec3(.86,.5,.16),vec3(1.,.88,.55),.35+.4*B+.3*u.y),smoothstep(.03,-.05,H));
       return c+smoothstep(.16,.0,abs(r-k*1.5))*smoothstep(1.,.3,k)*vec3(.16,.12,.05);`,
-    veil: .6, grain: { c: 7, f: 'ember', vx: 0, vy: 120, g: -60 },
+    veil: .63, grain: { c: 7, f: 'ember', vx: 0, vy: 120, g: -60 },
   },
   // чистая вода со светом, муть оседает и уходит вниз
   'aura-of-purity': {
