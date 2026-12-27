@@ -134,7 +134,10 @@ for (const [where, size] of PLACES) {
       await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
       const n = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
       await n.evaluate((x) => x.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(400); await watch(page); await n.click();
+      await page.waitForTimeout(400); await watch(page);
+      // «Гробница Левистуса» отвечает на урон: сама не нажимается, её берут в окне «Меня ранили»
+      if (id === 'tomb-of-levistus') { await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.close()); await page.waitForTimeout(900); await play(page, [{ t: 'hp.damage', n: 30, type: 'slash', dodge: true, by: id }]); }
+      else await n.click();
       const seen = await finish(page);
       if (!seen.some((x) => x === 'шторка' || x === 'tile.deed') || errors.length) bad.push(`${id}: ${seen.join(', ') || 'тишина'} ${errors.join('; ')}`);
       await ctx.close();

@@ -83,9 +83,13 @@ async function strike(page, weapon, n) { for (const k of [`^${weapon}`, '^Бро
 for (let i = 0; i < 3; i++) test(`приёмы и выстрелы: кость в ударе рисует и не роняет страницу (${i + 1} из 3)`, async () => {
   for (const [id, weapon, n] of HITS.filter((_, k) => k % 3 === i)) {
     const { ctx, page, errors } = await open(hero(id, {}), i === 1 ? DESK : PHONE);
-    await strike(page, weapon, n);
+    if (id === 'man-grappling-strike') {
+      // кость этого приёма идёт не в урон, а к захвату: после урона, своим броском Атлетики
+      await play(page, FIGHT);
+      for (const k of [`^${weapon}`, '^Бросить', '^Попал', '^Бросить', '^К проверке', '^Атлетика', '^Бросить']) await tap(page, k);
+    } else await strike(page, weapon, n);
     await page.locator('.r2-fx').first().waitFor({ state: 'attached', timeout: 7000 }).catch(() => assert.fail(`${id}: рисунка броска нет`));
-    await tap(page, '^Готово'); assert.deepEqual(errors, [], id); await ctx.close();
+    await tap(page, id === 'man-grappling-strike' ? '^Победил' : '^Готово'); assert.deepEqual(errors, [], id); await ctx.close();
   }
 });
 

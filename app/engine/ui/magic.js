@@ -41,8 +41,8 @@ function selfWork(rules, f) {
   return !o.spells?.length || !!o.mods?.length;
 }
 
-/** Выбор, который и так виден на листе: владения, прибавки к характеристикам, оружие кэнсэя. */
-const SEEN = /^(prof|exp|asi|save\.prof|monk\.weapon|atk\.magic)/;
+/** Выбор, который и так виден на листе: владения и компетентность, размер, языки, прибавки к характеристикам, оружие кэнсэя. */
+const SEEN = /^(prof|exp|asi|size$|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic)/;
 
 /**
  * Вариант, записанный прямо в выборе (усиление симика, предок-дракон, тотем): имя с тем, что выбирали («Дракон-предок: Белый»),

@@ -259,7 +259,7 @@ export function profGroups(ctx) {
   const s = ctx.sheet;
   const name = (/** @type {string} */ id) => PROF_CAT[id] || ctx.rules.items?.get?.(id)?.n || id;
   return [
-    ['Инструменты', (s.prof?.tools || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
+    ['Инструменты', (s.prof?.tools || []).map((/** @type {string} */ id) => name(id) + (s.prof?.toolsExp?.includes(id) ? ' (бонус мастерства вдвое)' : '')), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
     ['Оружие', (s.prof?.weapons || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
     ['Доспехи', (s.prof?.armor || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
   ];
