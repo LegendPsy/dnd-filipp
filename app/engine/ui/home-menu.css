@@ -1,6 +1,8 @@
 /* ГЛАВНОЕ МЕНЮ (engine/ui/home/menu.js). Кнопки, строки и кружок лица общие (kit.css), здесь места и вид
-   «словами»: на ночной картинке плит нет, иначе они её закрывают (Алексей 2026-12-27: «страшно не подходят по стилю и закрывают красоту»). */
-.hm { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(rgb(var(--s-night-13)), rgb(var(--s-night-20)) 60%, rgb(var(--s-night-13))); color: var(--c-ink); --hm-shade: 0 1px 2px rgba(var(--g-black), .85), 0 0 14px rgba(var(--g-night-13), .9); }
+   «КОСТЁР» (выбор Алексея 2026-12-28): свет костра снизу лежит на одной кнопке, на герое или на «Создать героя», остальное словами:
+   плиты закрывали картинку («страшно не подходят по стилю и закрывают красоту»). */
+.hm { position: fixed; inset: 0; overflow: hidden; background: linear-gradient(rgb(var(--s-night-13)), rgb(var(--s-night-20)) 60%, rgb(var(--s-night-13))); color: var(--c-ink); --hm-shade: 0 1px 2px rgba(var(--g-black), .85), 0 0 14px rgba(var(--g-night-13), .9);
+  --hm-fire: radial-gradient(120% 130% at 50% 118%, rgba(var(--s-amber-59), .4), rgba(var(--s-amber-40), .16) 46%, rgba(var(--s-night-13), .42) 78%); --hm-rim: inset 0 0 0 1px rgba(var(--l-gold-86), .5), inset 0 -1px 0 rgba(var(--l-gold-86), .5); }
 .hm-land { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; opacity: 0; transition: opacity .4s ease-out; }
 .hm-land.is-on { opacity: 1; }
 img.hm-land { pointer-events: none; }
@@ -15,8 +17,8 @@ img.hm-land { pointer-events: none; }
 .hm-says { display: grid; gap: 8px; margin: 0 16px; padding: 12px 16px; border-radius: 16px; border: 1px solid rgba(var(--l-gold), .3); background: linear-gradient(rgba(var(--s-night-26), .93), rgba(var(--s-night-18), .95)); }
 .hm-say { margin: 0; font: 500 15px/1.35 var(--f-text); color: var(--c-ink); }
 .hm-slot { grid-area: 1 / 1; min-width: 0; display: grid; will-change: transform; }
-html:root body .hm-slot > .hm-card { width: 100%; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; border: 0;
-  background: radial-gradient(58% 62% at 42% 50%, rgba(var(--s-night-13), .5), transparent); box-shadow: none; text-shadow: var(--hm-shade); transition: opacity .25s ease-out, transform .32s cubic-bezier(.34, 1.56, .64, 1); }
+html:root body .hm-slot > .hm-card { width: 100%; min-height: 78px; padding: 10px 18px 10px 12px; gap: 14px; border: 0; border-radius: 20px;
+  background: var(--hm-fire); box-shadow: var(--hm-rim); text-shadow: var(--hm-shade); transition: opacity .25s ease-out, transform .32s cubic-bezier(.34, 1.56, .64, 1); }
 html:root body .hm-slot.is-far > .hm-card { opacity: .62; }
 .hm-card.is-down { transform: scale(.97); transition: transform .06s ease-out; }
 .hm-card .face { width: 54px; height: 54px; }
@@ -29,15 +31,16 @@ html:root body .hm-slot.is-far > .hm-card { opacity: .62; }
 .hm-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(var(--l-sand-95), .34); }
 .hm-dots i.is-on { background: rgb(var(--t-gold)); }
 .hm-acts { display: grid; padding: 0 16px; }
-/* КНОПКИ СЛОВАМИ, и вход тоже: светлое слово прямо на картинке, нажимается вся строка */
+/* ПРОЧИЕ КНОПКИ СЛОВАМИ, и вход тоже: светлое слово прямо на картинке, нажимается вся строка */
 html:root body .hm .hm-low .go.go { width: 100%; min-height: 48px; padding: 6px 8px; border: 0; border-image: none; background: none; box-shadow: none; white-space: normal;
-  color: rgb(var(--t-sand-96)) !important; font: 400 19px/1.2 var(--f-home, Georgia), Georgia, serif !important; letter-spacing: .02em; text-shadow: var(--hm-shade); }
+  color: rgb(var(--t-sand-96)) !important; font: 500 16px/1.2 var(--f-text) !important; text-shadow: var(--hm-shade); }
 html:root body .hm .hm-low .go.go:active { color: rgb(var(--t-gold)) !important; text-shadow: var(--hm-shade), 0 0 20px rgba(var(--g-gold), .75); }
 html:root body .hm .hm-low .go.go:disabled { opacity: .6; }
-/* главное дело, пока героев нет или один начат: крупно, под ним золотая черта с искрой посередине */
-html:root body .hm .hm-low .go.go-gold.hm-make { min-height: 60px; padding-bottom: 12px; font-size: 29px !important; color: rgb(var(--t-sand-97)) !important;
-  background: radial-gradient(closest-side, rgba(var(--s-gold-91), .95), transparent) center bottom / 7px 7px no-repeat, linear-gradient(90deg, transparent, rgba(var(--s-gold-84), .8), transparent) center calc(100% - 3px) / 76% 1px no-repeat; }
-html:root body .hm .hm-low .is-draft > .go.hm-make { font-size: 22px !important; }
+/* главное дело, пока героев нет или один начат: огонь костра на нём */
+html:root body .hm .hm-low .go.go-gold.hm-make { min-height: 58px; margin-bottom: 6px; border-radius: 29px; font: 400 23px/1.2 var(--f-home, Georgia), Georgia, serif !important; color: rgb(var(--t-sand-97)) !important; background: var(--hm-fire); box-shadow: var(--hm-rim), 0 0 26px rgba(var(--s-amber-59), .16); }
+html:root body .hm .hm-low .is-draft > .go.hm-make { font-size: 20px !important; }
+/* герои есть: огонь уже на карточке, недоделанный герой назван золотым словом */
+html:root body .hm .hm-strip:not([hidden]) ~ .hm-acts > .go.go-gold.hm-make { min-height: 48px; margin: 0; background: none; box-shadow: none; font: 500 16px/1.2 var(--f-text) !important; color: rgb(var(--t-gold-87)) !important; }
 html:root body .hm .hm-low .acc-me { min-height: 52px; border: 0; background: none; box-shadow: none; text-shadow: var(--hm-shade); }
 /* «Настройки»: знак на небе в углу, без круга */
 html:root body .hm > .ft-gear { position: absolute; z-index: 1; top: calc(var(--safe-t, env(safe-area-inset-top, 0px)) + 12px); right: 6px; width: 48px; height: 48px; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: rgba(var(--t-sand-96), .8) !important; }
@@ -85,7 +88,6 @@ html:root body .hm .hm-low .acc > .acc-go { padding-inline: 44px; }
   .hm-card .face { width: 44px; height: 44px; }
   .hm-card .pk-row-t > b { font-size: 17px; }
   html:root body .hm .hm-low .go.go { min-height: 44px; }
-  html:root body .hm .hm-low .go.go-gold.hm-make { min-height: 50px; font-size: 24px !important; }
-  html:root body .hm .hm-low .is-draft > .go.hm-make { font-size: 20px !important; }
+  html:root body .hm .hm-low .go.go-gold.hm-make { min-height: 48px; font-size: 20px !important; }
   html:root body .hm > .ft-gear { top: 0; }
 }
