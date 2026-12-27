@@ -25,6 +25,9 @@ import { carry } from '../../roll-fx/forms.js';
 import { crack } from '../../roll-fx/draw.js';
 import { both, clamp, inn, mix, out, rnd } from '../kit.js';
 import { at, curve, hash, lens, line, needle, poly, run, seal, stream, TAU, thread, TINT, torrent } from './monk2-draw.js';
+import { put } from '../lens.js';
+import { ready } from './redo3-lens.js';
+import { STORM } from './redo4-lens.js';
 import { over } from './paladin-draw.js';
 import { chips, dust, heap, kick, lies, rig, spray } from './maneuvers-rolls.js';
 
@@ -42,7 +45,7 @@ const GOLD = '255, 214, 120';
 /** Клубы стихии. @type {Record<string, string>} */
 const RGB = { fire: '255, 140, 50', cold: '170, 220, 250', elec: '130, 160, 255', acid: '180, 220, 60', poi: '120, 190, 110' };
 /** Клуб стихии с крошкой: огонь горит, мороз несёт лёд, кислота капли, яд туман. @param {Fx} S @param {string} el @param {number} x @param {number} y @param {number} a куда @param {number} v @param {number} r0 @param {number} r1 @param {number} life @param {number} [drag] */
-const gust = (S, el, x, y, a, v, r0, r1, life, drag = 1.1) => { const C = Math.cos(a), N = Math.sin(a), h = Math.random(); if (el === 'elec') { if (h < .7) S.spark(x, y, C * v, N * v, 'elec', { life, fall: 0, drag: 1 }); else S.puff('fog', x, y, C * v * .7, N * v * .7, r0, r1, life, { lo: true, a: .3, drag: 1.2 }); return; }
+const gust = (S, el, x, y, a, v, r0, r1, life, drag = 1.1) => { const C = Math.cos(a), N = Math.sin(a), h = Math.random(); if (el === 'elec') { if (h < .5) S.spark(x, y, C * v, N * v, 'elec', { life, fall: 0, drag: 1 }); return; }
   if (h < .62) S.puff(PUFF[el], x, y, C * v, N * v, r0, r1, life, { lo: true, a: el === 'fire' ? .95 : .8, drag }); else if (el === 'cold' && h < .78) S.shard(x, y, C * v, N * v, rnd(2, 6), ['#ffffff', '#9fd4ee', '#e8f8ff'], { life, fall: 0 }); else if (el === 'acid' && h < .8) S.dot('d', x, y, C * v, N * v, { c: ['#f7ffc0', '#a8d432'], r: rnd(1.6, 4), life, fall: 240, drag: 1 }); else S.spark(x, y, C * v, N * v, el, { life: life * .8, fall: el === 'fire' ? -60 : 0, drag: 1 }); };
 const PUFF = { fire: 'fire', cold: 'cold', poi: 'poi', acid: 'acid' };
 
@@ -159,14 +162,12 @@ export const FORMS = {
   },
 
   'monk2-breath'(c) {
-    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, T = 620, n = 5; let ax = 0, ay = 0, hit = false, more = 0, a0 = -Math.PI / 2, R0 = 0; carry(c, { trail: .5, hit: .55 }); const lanes = Array.from({ length: n }, (_, i) => ({ v: (i - (n - 1) / 2) / ((n - 1) / 2), w: rnd(.8, 1.25), s: rnd(0, 40) }));
-    rig(c, 1100, ({ t, dt, s, X, Y, fx, fy, r, R }) => {
+    const { S } = c, k = big(S); if (!TINT[c.m]) c.m = 'fire'; const el = c.m, T = el === 'elec' ? 980 : 620; let ax = 0, ay = 0, hit = false, more = 0, a0 = -Math.PI / 2, R0 = 0; carry(c, { trail: .5, hit: .55 }); if (el === 'elec') ready(STORM);
+    rig(c, el === 'elec' ? 1460 : 1100, ({ t, dt, s, X, Y, fx, fy, r, R }) => {
       if (!ax) ax = clamp(c.from.x, S.w * .3, S.w * .7); if (!hit) { ay = S.h + 60 * k; R0 = Math.max(R, r) + 16 * k; }
       // выдох идёт снизу, из-за края, и сам несёт кубики; легли, и он обтекает их, как поток камни
       const tx = s < 0 ? X : fx, ty = s < 0 ? Y : fy, L = Math.hypot(tx - ax, ty - ay), a = Math.atan2(ty - ay, tx - ax); if (s < 80) a0 = a; const far = L + 230 * k + fy * .4, head = s < 0 ? L - r * .4 : mix(L, far, out(part(s, 0, 210), 1.3)), tail = inn(part(s, T - 130, T + 170), 1.3) * far; if (s > T + 520) return false;
-      if (el === 'elec' && tail < head - 20) for (const l of lanes) { const q = Math.abs(l.v), end = head * (1 - .14 * q * q) + Math.sin(t / 45 + l.s) * 9 * k; if (end - tail < 30) continue; const p = run(26, (u) => { const D = mix(tail, end, u), w = l.v * D * .3 + Math.sin(D / 60 - t / 70 + l.s) * 5 * k, b = s < 0 ? 0 : R0 * Math.exp(-(((D - L) / (R0 * 1.15)) ** 2)), o = Math.sign(l.v || .02) * Math.hypot(w, b * mix(1.05, .7, q)); return /** @type {P} */ ([ax + Math.cos(a0) * D - Math.sin(a0) * o, ay + Math.sin(a0) * D + Math.cos(a0) * o]); });
-        torrent(S.lo, p, (u) => l.w * (1 - .5 * part(s, T - 160, T + 160)) * mix(22, 42, mix(tail, end, u) / far) * k * Math.min(1, u * 7 + .15, (1 - u) * 4 + .06), el, t + l.s * 20, l.s);
-      }
+      if (el === 'elec' && tail < head - 20) { const g = S.lo; g.save(); g.globalCompositeOperation = 'lighter'; put(g, STORM, 0, 0, S.w, S.h, Math.min(1, Math.sqrt(260000 / (S.w * S.h))), { A: [ax, ay], AX: [Math.cos(a0), Math.sin(a0)], TG: [tx, ty], RD: s < 0 ? r * 1.4 : mix(r * 1.4, Math.min(R0 * .86, 74 * k), part(s, 0, 200)), HEAD: head, TAIL: tail, PW: part(t, 0, 90) * (1 - .6 * part(s, T - 160, T + 160)), t: t / 1000, K: k }); g.restore(); }
       // жар или холод самого конуса: мягкий свет, ярче у истока
       if (tail < head) { const g = S.lo, D = Math.min(head, S.h * .8), z = .6 * (1 - part(s, T - 200, T + 120)) * (el === 'elec' ? .5 : 1), l = g.createRadialGradient(ax, ay, 20 * k, ax, ay, D); l.addColorStop(0, `rgba(${RGB[el]}, ${.5 * z})`); l.addColorStop(.5, `rgba(${RGB[el]}, ${.16 * z})`); l.addColorStop(1, `rgba(${RGB[el]}, 0)`); g.save(); g.translate(ax, ay); g.rotate(a0); g.scale(1, .4); g.translate(-ax, -ay); g.fillStyle = l; g.beginPath(); g.arc(ax, ay, D, 0, TAU); g.fill(); g.restore(); }
       // само дыхание: клубы стихии бьют конусом снизу, растут и рвутся; у лёгших кубиков остаётся просвет
