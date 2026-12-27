@@ -28,11 +28,11 @@
 import { press } from '../kit.js';
 import { round as edge } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
-import { dust, hump, roomy } from './spells3a-kit.js';
+import { dust, go, hump, roomy, tone } from './spells3a-kit.js';
 import { jolt } from './fighter-draw.js';
 import { fan, hop01, over, thump } from './fighter-kit.js';
 import { at, both, bottle, BRASS, cable, clamp, COPPER, CURRENT, curve, driver, FILINGS, gear, ink, inn, IRON, maul, mix, out, part, piece, plug, poly, rivet, rnd, round, RUSTY, sheen, TAU, tongs, trumpet, tube, wrench } from './artificer-draw.js';
-import { buzz, calm, click, go, inout, once, ratchet, rise, stand, steam, tone } from './artificer-kit.js';
+import { buzz, click, inout, once, ratchet, rise, slow, stand, steam } from './artificer-kit.js';
 import * as gifts from './artificer-gifts.js';
 
 /** @typedef {import('../ways.js').Way} Way */
@@ -296,7 +296,7 @@ export const reviveCore = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'tinker-message': calm(recording, 1720, 1.45, 1300, 250), 'tinker-scent': calm(perfume, 1780, 1.4, 1180, 350), 'tinker-picture': calm(imprint, 1840, 1.35, 1400, 500), 'the-right-tool-for-the-job': calm(rightTool, 1880, 1.4, 1285, 300), 'soul-of-artifice': calm(borrowedGear, 1960, 1.4, 1100, 300),
-  'experimental-elixir': calm(alembic, 1960, 1.35, 1490, 300), 'defensive-field': calm(gyroField, 1600, 1.65), 'steel-defender': calm(defender, 2620, 1.2, 1015, 200), 'steel-defender-revive': calm(reviveCore, 2580, 1.2, 1050, 200),
+  'tinker-message': slow(recording, 1720, 1.45, 1300, 250), 'tinker-scent': slow(perfume, 1780, 1.4, 1180, 350), 'tinker-picture': slow(imprint, 1840, 1.35, 1400, 500), 'the-right-tool-for-the-job': slow(rightTool, 1880, 1.4, 1285, 300), 'soul-of-artifice': slow(borrowedGear, 1960, 1.4, 1100, 300),
+  'experimental-elixir': slow(alembic, 1960, 1.35, 1490, 300), 'defensive-field': slow(gyroField, 1600, 1.65), 'steel-defender': slow(defender, 2620, 1.2, 1015, 200), 'steel-defender-revive': slow(reviveCore, 2580, 1.2, 1050, 200),
   ...gifts.WAYS,
 };

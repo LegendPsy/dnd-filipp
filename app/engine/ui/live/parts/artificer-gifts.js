@@ -15,11 +15,11 @@ import { press } from '../kit.js';
 import { shades } from '../ways.js';
 import { often, sole, timed } from './circle1-draw.js';
 import { foe } from '../holds/first.js';
-import { dust, hump, on, roomy } from './spells3a-kit.js';
+import { dust, go, hump, on, roomy } from './spells3a-kit.js';
 import { jolt } from './fighter-draw.js';
 import { fan, lift, over, thump } from './fighter-kit.js';
 import { at, both, BRASS, clamp, gear, ink, inn, IRON, mix, out, part, poly, rivet, rnd, round, sheen, strut, TAU, tube } from './artificer-draw.js';
-import { calm, click, clock, go, inout, once, rise, stand, steam, stood } from './artificer-kit.js';
+import { click, inout, once, rise, slow, stand, steam, stood } from './artificer-kit.js';
 
 /** @typedef {import('../ways.js').Way} Way */
 /** @typedef {[number, number]} P */
@@ -101,7 +101,7 @@ export const flashPan = timed((w) => {
   return { ms: END, begin() { press(S, me.el, .4);
     if (p.el !== me.el) { go(w, p, 40, END, (t) => { const q = both(part(t, 60, FLASH - 60)), z = 1 - out(part(t, FLASH, FLASH + 130), 2), m = Math.min(46 * k, D * .3) * q * z; if (ok) { const a = part(t, FLASH - 60, FLASH) * (1 - both(part(t, 1100, 1400))); return { x: X / D * m, y: Y / D * m, r: -dir * 3 * a, sx: 1 - .55 * a }; } const s = part(t, FLASH, FLASH + 200) * (1 - part(t, 1400, END)); return { x: X / D * m + Math.sin((t - FLASH) / 118) * 15 * k * s + dir * 9 * k * s, y: Y / D * m + Math.sin((t - FLASH) / 83) * 5 * k * s, r: Math.sin((t - FLASH) / 118 + .6) * 6 * s }; }, 80);
       // засветило, потом слепая темнота
-      if (!ok) S.move(p.el, [{ filter: 'none' }, { filter: 'brightness(2.9) contrast(.8) sepia(.5)', offset: .01 }, { filter: 'brightness(2.3) contrast(.8) sepia(.5)', offset: .14 }, { filter: 'brightness(.42) grayscale(1) blur(1.6px)', offset: .3 }, { filter: 'brightness(.5) grayscale(1) blur(1.2px)', offset: .74 }, { filter: 'none' }], { delay: clock(w, FLASH), duration: clock(w, END) - clock(w, FLASH), easing: 'linear' }); }
+      if (!ok) S.move(p.el, [{ filter: 'none' }, { filter: 'brightness(2.9) contrast(.8) sepia(.5)', offset: .01 }, { filter: 'brightness(2.3) contrast(.8) sepia(.5)', offset: .14 }, { filter: 'brightness(.42) grayscale(1) blur(1.6px)', offset: .3 }, { filter: 'brightness(.5) grayscale(1) blur(1.2px)', offset: .74 }, { filter: 'none' }], { delay: FLASH, duration: END - FLASH, easing: 'linear' }); }
   }, step(t) {
     const up = inout(t, 0, 190, DOWN, DOWN + 190), hot = t < FLASH ? 0 : Math.exp(-(t - FLASH) / 120), cock = t < COCK ? -.9 * part(t, 180, COCK - 20) : -.9 + 1.65 * inn(part(t, COCK + 60, FLASH), 2.4);
     rise(g, w, me.x, y, H, up, () => {
@@ -150,5 +150,5 @@ export const springShield = timed((w) => {
 
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'magical-strength-stand': calm(braced, 1300, 1.7, 600, 400), 'winding-path-step': calm(windingPath, 1700, 1.5, 780, 200), 'radiant-weapon-light': calm(lanternBlade, 1620, 1.6, 960, 400), 'radiant-weapon-flash': calm(flashPan, 1700, 1.55, 375, 200), 'repulsion-shield-push': calm(springShield, 1500, 1.7, 730, 250),
+  'magical-strength-stand': slow(braced, 1300, 1.7, 600, 400), 'winding-path-step': slow(windingPath, 1700, 1.5, 780, 200), 'radiant-weapon-light': slow(lanternBlade, 1620, 1.6, 960, 400), 'radiant-weapon-flash': slow(flashPan, 1700, 1.55, 375, 200), 'repulsion-shield-push': slow(springShield, 1500, 1.7, 730, 250),
 };
