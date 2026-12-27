@@ -51,7 +51,7 @@ export const counts = (cmd, rules) => {
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
   return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
-/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела). @param {any} cmd @param {any} rules */
+/** Заклинание бьёт броском на попадание, а сцена у него своя, после урона (кислотная стрела) или после «Попал» (касание без урона, «Заражение»). @param {any} cmd @param {any} rules */
 export const strikes = (cmd, rules) => cmd?.t === 'cast' && PART_AFTER.has(cmd.spell) && !!rules.spells.get(cmd.spell)?.atk;
 /** Удар попал: бросили урон, а не нажали «Мимо». @param {any} cmd */
 export const landed = (cmd) => cmd.t === 'attack' && (cmd.mode === 'dmg' || cmd.mode === 'crit');
@@ -92,16 +92,16 @@ const poolOf = (a, b) => { const A = a.hero.state?.res || {}, B = b.hero.state?.
 export const gone = (b, cmd) => cmd.t === 'use' && !!PART_WAYS[cmd.act] && !b.sheet.acts?.some((/** @type {any} */ x) => x.id === cmd.act);
 
 /**
- * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали и какого он рода, помнит само существо,
+ * Что выбрали, когда начали держать (очаровать или испугать). Кого призвали, какого он рода и что ему выбрали, помнит само существо,
  * а не заклинание: берём оттуда, иначе вместо выбранной совы сцена покажет зверя по умолчанию.
  * @param {Face} f @param {string} id
  */
 export const held = (f, id) => {
   const o = acts(f).find((x) => x.id === id)?.opts, who = /** @type {any[]} */ (f.hero.state?.sum || []).filter((x) => x.via === id);
-  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }) } : o;
+  return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
-/** Заклинание само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
-export const bleeds = (cmd, rules) => cmd?.t === 'cast' && !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts;
+/** Заклинание или умение («Связь с иным планом»: провалил спасбросок) само отнимает хиты у того, кто его творит, и у него есть свой рисунок: играет он, а не рана. @param {any} cmd @param {any} rules */
+export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell] && !!rules.spells.get(cmd.spell)?.hurts : cmd?.t === 'use' && !!PART_WAYS[cmd.act] && !!rules.acts.get(cmd.act)?.a?.hurts);
 
 /** Метамагия на заклинании без кубиков: первая, у которой есть рисунок. @param {any} cmd @param {boolean} [dice] @returns {string} */
 export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && (cmd.meta || []).find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
@@ -126,8 +126,8 @@ function happened(a, b, cmd) {
 export const tileFor = (host, id) => (id ? seen(host, ['spell', 'act', 'atk'].map((k) => `.ft-card[data-${k}="${CSS.escape(id)}"]`).join(', ')) : null);
 /** Под каким именем плитка дела стоит на самом деле: заклинание из вещи — под именем её действия, общий запас — под своим. @param {HTMLElement} host @param {Deed} d @param {Face} a @param {Face} b @param {any} cmd */
 export const named = (host, d, a, b, cmd) => { if (!tileFor(host, d.id) || (cmd.act && tileFor(host, cmd.act))) d.pool = cmd.act && tileFor(host, cmd.act) ? cmd.act : poolOf(a, b); return tileFor(host, d.pool || d.id); };
-/** Плитка видна целиком: под прокруткой играть нечего. @param {HTMLElement} host @param {HTMLElement | null} n */
-export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(); return !!r && r.top >= v.top - 4 && r.bottom <= v.bottom + 4; };
+/** Плитка видна целиком: под прокруткой играть нечего. Низ шторки занят закладками, поэтому край берётся у самой прокрутки. @param {HTMLElement} host @param {HTMLElement | null} n */
+export const inView = (host, n) => { const r = n?.getBoundingClientRect(), v = host.getBoundingClientRect(), low = n?.closest('.mg2-body, .side-body')?.getBoundingClientRect().bottom ?? v.bottom; return !!r && r.top >= v.top - 4 && r.bottom <= Math.min(v.bottom, low) + 4; };
 
 /** Плитку срезал край шторки, или она сразу за ним, в двух своих ростах: нажатое дело прибавило строку выше и сдвинуло её. @param {HTMLElement} host @param {HTMLElement} n */
 const cut = (host, n) => { const r = n.getBoundingClientRect(), v = host.getBoundingClientRect(), h = r.height * 2; return !inView(host, n) && r.bottom > v.top - h && r.top < v.bottom + h; };

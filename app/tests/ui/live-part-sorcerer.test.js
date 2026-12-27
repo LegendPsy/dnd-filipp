@@ -37,7 +37,7 @@ const PRESS = [
 /** Отмечают на заклинании, у которого своей сцены нет (со своей сценой играет она): заклинание, круг, метамагия; отдельная проверка ниже. @type {[string, string, string, string[], string?][]} */
 const RIDE = [
   ['elemental-affinity-res', DRAGON, 'fireball', ['[data-with="elemental-affinity-res"]', '^Бросить урон', '^Готово']],
-  ['lunar-boons-full', MOON, 'death-ward', [USE, '[data-with="quickened"]', '[data-with="lunar-boons-full"]', '.slot-tile'], 'full'],
+  ['lunar-boons-full', MOON, 'true-seeing', [USE, '[data-with="quickened"]', '[data-with="lunar-boons-full"]', '.slot-tile', '^На другое существо', '^Мастер разрешил без него'], 'full'],
   ['lunar-boons-new', MOON, 'blight', ['[data-with="quickened"]', '[data-with="lunar-boons-new"]', '^Бросить урон', '^Готово'], 'new'],
   ['lunar-boons-crescent', MOON, 'erupting-earth', ['[data-with="quickened"]', '[data-with="lunar-boons-crescent"]', '^Бросить урон', '^Готово'], 'crescent'],
 ];
@@ -88,7 +88,7 @@ const red = knows(sorc(DRAGON), { 0: { 'draconic-ancestor': 'red' }, 4: { 'sorce
 /** @type {[string, () => any, string, string[]][]} */
 const JOBS = [
   ...PRESS.map(([id, sub, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sorc(sub, phase), `[data-act="${id}"]`, keys])),
-  ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : knows(sorc(sub, phase), { 4: { 'sorcerer-spells': ['erupting-earth'] }, 6: { 'sorcerer-spells': ['blight'] } }), `[data-spell="${spell}"]`, keys])),
+  ...RIDE.map(([id, sub, spell, keys, phase]) => /** @type {[string, () => any, string, string[]]} */ ([id, sub === DRAGON ? red : knows(sorc(sub, phase), { 4: { 'sorcerer-spells': ['erupting-earth'] }, 6: { 'sorcerer-spells': ['blight'] }, 12: { 'sorcerer-spells': ['true-seeing'] } }), `[data-spell="${spell}"]`, keys])),
   // сцена прежняя (live/fate.js), но на планшете рядом с «Умениями» нет строки «Луна», и она молчала
   ['lunar-empowerment-light', sorc(MOON, 'full'), '[data-act="lunar-empowerment-light"]', [USE]],
 ];
