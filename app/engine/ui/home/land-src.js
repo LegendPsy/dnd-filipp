@@ -87,12 +87,8 @@ vec4 look(vec2 p){float al=0.,rim=0.,dep=0.;for(int i=0;i<16;i++){vec4 b=T[i];if
   rim=mix(rim,light,a);dep=mix(dep,h(vec2(b.w,4.)),a);al=max(al,a);}
  vec3 c=mix(vec3(.006,.010,.018),vec3(.012,.020,.032),dep)+vec3(.10,.16,.26)*rim*.62;return vec4(sqrt(c)*al,al);}`;
 
-/**
- * Каждый кадр. Земля и её отражение уже посчитаны, здесь живое: небо, облака, туман, рябь, костёр, свет созвездия.
- * W — сколько прошёл ветер, t — время, GUST — порыв, WAKE — как далеко проснулся мир (0 темно, 1 всё видно), FIRE — сила костра.
- * SPIN — на сколько повёрнуто небо; K0 и K1 — созвездия и на каком повороте каждое стоит в зените; KC — цвет их света.
- */
-export const LIVE = `uniform sampler2D DT; uniform sampler2D MT; uniform sampler2D L0; uniform sampler2D L1; uniform sampler2D PT; uniform sampler2D K0; uniform sampler2D K1;
+/** Небо, облака, луна, созвездия, падающая звезда, пламя и искры: общее у построенной долины и у картинки (paint.js). */
+export const AIR = `uniform sampler2D K0; uniform sampler2D K1;
 uniform float t; uniform float W; uniform float GUST; uniform float WAKE; uniform float FIRE; uniform float SPIN; uniform vec2 KA; uniform vec2 KI; uniform vec3 KC0; uniform vec3 KC1; uniform vec4 KP;
 uniform vec3 MOON; uniform vec2 PHASE; uniform vec4 RING[4]; uniform vec3 STAR; uniform vec2 STARV; uniform float LAND; uniform vec4 DUSK; uniform vec2 CLR;
 vec2 turn(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}
@@ -129,6 +125,14 @@ vec3 flame(vec2 p,vec2 b,float H,float A){vec2 v=(p-b)/H;v.y=-v.y;if(abs(v.x)>1.
  float a=smoothstep(.0,.55,body)*smoothstep(-.10,.05,v.y)*smoothstep(1.5,1.1,v.y);vec3 c=mix(vec3(.95,.20,.03),vec3(1.,.60,.16),smoothstep(.1,.6,body));c=mix(c,vec3(1.,.90,.58),smoothstep(.5,1.05,body));
  return c*a*1.45*A;}
 vec3 sparks(vec2 p,vec2 b,float H,float A){vec3 c=vec3(0.);for(int i=0;i<7;i++){float f=float(i),T=1.7+1.6*h(vec2(f,3.)),k=t/T+h(vec2(f,9.)),u=fract(k),s=floor(k);float r=h(vec2(f,s));if(r>.30+.6*GUST+.25*A)continue;vec2 v=vec2((h(vec2(s,f+20.))-.5)*.5+(GUST*1.7+.15)*u*u+.16*sin(u*9.+f*2.)*u,-(.55+3.2*u*(1.-.25*u)));float d=length(p-b-v*H);c+=vec3(1.,.52,.16)*(1.-u)*exp(-d*d*.9)*1.3;}return c*A;}
+`;
+
+/**
+ * Каждый кадр. Земля и её отражение уже посчитаны, здесь живое: небо, облака, туман, рябь, костёр, свет созвездия.
+ * W — сколько прошёл ветер, t — время, GUST — порыв, WAKE — как далеко проснулся мир (0 темно, 1 всё видно), FIRE — сила костра.
+ * SPIN — на сколько повёрнуто небо; K0 и K1 — созвездия и на каком повороте каждое стоит в зените; KC — цвет их света.
+ */
+export const LIVE = AIR + `uniform sampler2D DT; uniform sampler2D MT; uniform sampler2D L0; uniform sampler2D L1; uniform sampler2D PT;
 vec4 look(vec2 p){vec2 uv=vec2(p.x/R.x,1.-p.y/R.y);vec4 D=texture2D(DT,uv);vec2 q=vec2((p.x-R.x*.5),(HOR-p.y))/FOC;vec3 d=normalize(vec3(q,1.));
  vec2 cs=vec2(R.x*.5+CAMP.x/CAMP.z*FOC,HOR+(EYE-CAMP.y)/CAMP.z*FOC);float fh=1.25/CAMP.z*FOC*mix(.40,1.,FIRE),mir=HOR+(EYE+CAMP.y)/CAMP.z*FOC;
  float flick=FIRE*(.80+.32*n(vec2(t*4.3,1.))+.14*n(vec2(t*11.,5.)));vec3 FC=vec3(1.75,.72,.20)*flick;

@@ -9,20 +9,25 @@
 import { sign } from '../live/star-sign.js';
 import { CLASS_STARS } from './class-stars.js';
 import { landOf, moonOf } from './land.js';
+import { paintOf } from './paint.js';
+import { etch } from './etch-sign.js';
 
 const PIC = 640, STEP = 1.15, SLOW = 1000 / 15, REST = 45000;
 const clamp = (/** @type {number} */ v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const soft = (/** @type {number} */ v) => { const x = clamp(v); return x * x * (3 - 2 * x); };
 const rnd = (/** @type {number} */ a, /** @type {number} */ b) => a + Math.random() * (b - a);
 
+/** Созвездие из гравюры: порыв качнул звёздную пыль, она осела. */
+const WIND = { ms: 3400, act: (/** @type {number} */ u) => ({ blow: Math.sin(Math.PI * Math.min(1, u / 3400)) ** 2 * Math.sin(u / 520), ph: u / 420 }) };
+
 /**
  * @param {HTMLElement} box куда положить долину
- * @param {{heroes: string[], at?: number, reduce?: boolean, hurry?: boolean, onStep?: (v: number) => void, onReady?: () => void}} o heroes — классы героев по порядку; at — кто в зените; hurry — экран ещё закрыт загрузкой, строить быстрее; onReady — готовая долина на экране (или её не будет)
+ * @param {{art?: import('./paint.js').Art, etch?: Record<string, import('./etch-sign.js').Etch>, heroes: string[], at?: number, reduce?: boolean, hurry?: boolean, onStep?: (v: number) => void, onReady?: () => void}} o heroes — классы героев по порядку; at — кто в зените; hurry — экран ещё закрыт загрузкой, строить быстрее; onReady — готовая долина на экране (или её не будет)
  */
 export function skyOver(box, o) {
   const cv = document.createElement('canvas');
   cv.className = 'hm-land'; cv.setAttribute('aria-hidden', 'true');
-  const L = landOf(cv);
+  const L = o.art ? paintOf(cv, o.art) : landOf(cv);
   if (!L) return null;
   box.prepend(cv);
   let heroes = o.heroes, at = o.at || 0, spin = at, W = 40, t = rnd(5, 60), last = 0, life = 1, gust = .3, touched = performance.now(), raf = 0, timer = 0, off = false, all = 0, shown = false, nextStar = performance.now() + rnd(6000, 11000), shut = 0;
@@ -41,13 +46,13 @@ export function skyOver(box, o) {
     if (s.n === n && s.cls === cls && !birth) return;
     s.n = n; s.cls = cls; s.still = false; s.dim = 1; s.act = 0; s.next = performance.now() + rnd(3500, 6000);
     s.born = birth ? performance.now() : 0;
-    s.z = cls && CLASS_STARS[cls] ? sign(CLASS_STARS[cls].id, PIC * .72, { rgb: CLASS_STARS[cls].rgb, k: 1.5 }) : null;
+    s.z = cls && CLASS_STARS[cls] ? o.etch ? /** @type {any} */ (etch(o.etch[cls], PIC * .72, { rgb: CLASS_STARS[cls].rgb })) : sign(CLASS_STARS[cls].id, PIC * .72, { rgb: CLASS_STARS[cls].rgb, k: 1.5 }) : null;
     if (!s.z) { s.g.clearRect(0, 0, PIC, PIC); L.sign(s.i, s.c); s.still = true; }
   };
   /** Перерисовать знак, если он сейчас двигается. @param {Slot} s @param {number} now @returns {boolean} движется ли */
   const paint = (s, now) => {
     if (!s.z) return false;
-    const D = CLASS_STARS[s.cls], b = s.born ? clamp((now - s.born - 250) / 1700) : 1, u = s.act ? now - s.act : -1;
+    const D = o.etch ? WIND : CLASS_STARS[s.cls], b = s.born ? clamp((now - s.born - 250) / 1700) : 1, u = s.act ? now - s.act : -1;
     if (u > D.ms) { s.act = 0; s.next = now + rnd(9000, 15000); s.still = false; }
     if (s.still && !s.act) return false;
     const p = s.act ? D.act(u) : {}, line = b < .5 ? 2 * b * b : 1 - 2 * (1 - b) ** 2, H = PIC * .72;
@@ -60,7 +65,8 @@ export function skyOver(box, o) {
 
   const rgb = (/** @type {string} */ cls) => (CLASS_STARS[cls] ? CLASS_STARS[cls].rgb.split(',').map((v) => (Number(v) / 255) ** 1.6) : [0, 0, 0]);
   const spot = () => {
-    const w = innerWidth, h = innerHeight, hor = L.hor, foc = L.foc, side = L.wide ? Math.min(460, w * .42) : 0;
+    const w = innerWidth, h = innerHeight; if ('spot' in L) return L.spot(w > h ? Math.min(460, w * .42) : 0);
+    const hor = L.hor, foc = L.foc, side = L.wide ? Math.min(460, w * .42) : 0;
     const top = L.wide ? h * .055 : Math.max(66, h * .09), low = hor - foc * (L.wide ? .33 : .275), size = Math.min(low - top + h * .012, (w - side) * .5, 380);
     return { KP: [(L.wide ? -side / 2 : w * .045) / foc, (hor - (top + size / 2)) / foc, size / .72 / foc, 0], MOON: L.wide ? [(-side / 2 - Math.min(w * .22, size * 1.35)) / foc, (hor - h * .16) / foc, .032] : [-.29, (hor - h * .128) / foc, .030],
       DUSK: L.wide ? [h * .9, h * 1.15, w - side - 60, w - side + 90] : [h * .62, h * .84, 1e5, 1e5 + 1] };
@@ -102,7 +108,7 @@ export function skyOver(box, o) {
       PHASE: moon, RING, STAR, STARV, LAND: 1, CLR: [S.KP[0], .75] });
     stat.ms += performance.now() - a; stat.frames++;
     if (snap) { const f = snap; snap = null; cv.toBlob(f, 'image/jpeg', .86); }
-    if (!shown) { shown = true; cv.classList.add('is-on'); o.onReady?.(); }
+    if (!shown) { shown = true; stat.built ||= Math.max(1, Math.round(now - stat.from)); cv.classList.add('is-on'); o.onReady?.(); }
     if (o.reduce && !fast && !busy) return; // «Уменьшение движения»: стоит готовая картина
     if (!life && !fast && !busy && !rings.length) { last = 0; return; } // всё замерло: рисовать нечего
     if (fast || star || rings.length || idle < 500) raf = requestAnimationFrame(frame);
