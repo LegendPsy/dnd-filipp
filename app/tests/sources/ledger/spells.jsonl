@@ -147,7 +147,7 @@
 {"k":"spell:invisibility","b":"phb","p":254,"ok":"82d8215017","m":"ЕЧУТР"}
 {"k":"spell:kinetic-jaunt","b":"scc","p":37,"ok":"faa0340baa","m":"ЕЧУТР"}
 {"k":"spell:knock","b":"phb","p":254,"ok":"43a027fb63","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
-{"k":"spell:lesser-restoration","b":"phb","p":255,"ok":"3ce2287f93","m":"ЕЧУТР"}
+{"k":"spell:lesser-restoration","b":"phb","p":255,"ok":"c6b9c6cedb","m":"ЕЧУТР"}
 {"k":"spell:levitate","b":"phb","p":255,"ok":"d82acf8722","m":"ЕЧУТР"}
 {"k":"spell:magic-weapon","b":"phb","p":257,"ok":"1af57d4743","m":"ЕЧУТР"}
 {"k":"spell:maximilians-earthen-grasp","b":"xge","p":161,"ok":"501d06884c","m":"ЕЧУТР"}
@@ -328,7 +328,7 @@
 {"k":"spell:phantasmal-killer","b":"phb","p":265,"ok":"5465fc5f6e","m":"ЕЧУТР"}
 {"k":"spell:summon-elemental","b":"tce","p":111,"ok":"7ba1746ee0","m":"ЕЧУТР"}
 {"k":"spell:summon-greater-demon","b":"xge","p":166,"ok":"95129d447a","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"spell:aura-of-life","b":"phb","p":216,"ok":"1da29dc648","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"spell:aura-of-life","b":"phb","p":216,"ok":"310c589277","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:aura-of-purity","b":"phb","p":216,"w":["состояние poisoned только словами"],"ok":"6182d07008","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:grasping-vine","b":"phb","p":246,"ok":"5548c2dc58","m":"ЕЧУТР"}
 {"k":"spell:guardian-of-faith","b":"phb","p":246,"ok":"fda848a324","m":"ЕЧУТР"}
@@ -348,7 +348,7 @@
 {"k":"spell:dominate-person","b":"phb","p":235,"ok":"afd6d6ae8c","m":"ЕЧУТР"}
 {"k":"spell:enervation","b":"xge","p":155,"ok":"d7f9d356dc","m":"ЕЧУТР","n":"конец заклинания: слова описания стали данными"}
 {"k":"spell:far-step","b":"xge","p":155,"ok":"e47186742e","m":"ЕЧУТР"}
-{"k":"spell:greater-restoration","b":"phb","p":246,"w":["состояние exhaustion только словами"],"ok":"542ba21c43","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"spell:greater-restoration","b":"phb","p":246,"w":["состояние exhaustion только словами"],"ok":"095d4f672b","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:hold-monster","b":"phb","p":251,"ok":"59e2beb546","m":"ЕЧУТР"}
 {"k":"spell:immolation","b":"xge","p":158,"ok":"c5179226b5","m":"ЕЧУТР"}
 {"k":"spell:insect-plague","b":"phb","p":254,"ok":"f342342772","m":"ЕЧУТР"}
@@ -517,8 +517,8 @@
 {"k":"spell:shapechange","b":"phb","p":274,"w":["состояние unconscious только словами"],"ok":"dc480f28a6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"spell:true-polymorph","b":"phb","p":283,"w":["состояние unconscious только словами"],"ok":"42fc8a7c3d","m":"ЕЧУТР"}
 {"k":"spell:weird","b":"phb","p":288,"ok":"6066da4a06","m":"ЕЧУТР"}
-{"k":"spell:mass-heal","b":"phb","p":258,"ok":"e164c89f1a","m":"ЕЧУТР"}
-{"k":"spell:power-word-heal","b":"phb","p":266,"ok":"19b6b44a8a","m":"ЕЧУТР"}
+{"k":"spell:mass-heal","b":"phb","p":258,"ok":"d69bd3d1d4","m":"ЕЧУТР"}
+{"k":"spell:power-word-heal","b":"phb","p":266,"ok":"5d0c81c096","m":"ЕЧУТР"}
 {"k":"spell:true-resurrection","b":"phb","p":284,"s":["10 фт из книги нет"],"ok":"8e0099457a","m":"ЕЧУТР"}
 {"k":"spell:storm-of-vengeance","b":"phb","p":279,"ok":"c3a64f795a","m":"ЕЧУТР"}
 {"k":"spell:ravenous-void","b":"egw","p":188,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"ok":"161630c5bc","m":"ЕЧУТР"}

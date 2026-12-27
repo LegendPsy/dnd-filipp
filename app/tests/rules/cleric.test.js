@@ -123,7 +123,7 @@ for (const sub of DOMAINS) {
 
 test('Божественный канал: тратится Изгнанием нежити, возвращается после короткого отдыха; Сл — Сл заклинаний', () => {
   const { hero } = at('life-domain', 6);
-  const r = run(hero, [{ t: 'use', act: 'turn-undead' }, { t: 'use', act: 'preserve-life' }]);
+  const r = run(hero, [{ t: 'use', act: 'turn-undead' }, { t: 'use', act: 'preserve-life', opts: { self: false } }]);
   assert.equal(r.hero.state.res['channel-divinity'], 2);
   assert.equal(refused(r.hero, { t: 'use', act: 'turn-undead' }), 'no-res');
   const rested = run(r.hero, [{ t: 'rest.short' }]);
@@ -132,7 +132,7 @@ test('Божественный канал: тратится Изгнанием �
 
 test('Сохранение жизни: 5 × уровень жреца', () => {
   const { hero } = at('life-domain', 6);
-  const r = run(hero, [{ t: 'use', act: 'preserve-life' }]);
+  const r = run(hero, [{ t: 'use', act: 'preserve-life', opts: { self: false } }]);
   assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'heal' && e.total === 30));
 });
 
@@ -147,7 +147,7 @@ test('Ученик жизни: «Лечение ран» лечит ещё на 
   // на другого: Благословенный целитель (6 уровень) — себе 2 + 2
   const hurt = structuredClone(h);
   hurt.state.hp.cur = 10;
-  const other = run(hurt, [{ t: 'cast', spell: 'cure-wounds', slot: 2 }], [3, 5]);
+  const other = run(hurt, [{ t: 'cast', spell: 'cure-wounds', slot: 2, opts: { self: false } }], [3, 5]);
   assert.equal(other.hero.state.hp.cur, 14);
   assert.equal(other.out.healBack, 4);
   // 17 уровень: Высшее исцеление — 2к8 = 16
@@ -310,6 +310,6 @@ test('Мир: Ободряющая связь = бонус мастерства 
 test('Сумерки: тёмное зрение 300 футов; Сумеречное святилище 1к6 + уровень временных хитов', () => {
   const { hero, sh } = at('twilight-domain', 2);
   assert.equal(sh.senses?.darkvision ?? sh.sense?.darkvision, 300);
-  const r = run(hero, [{ t: 'use', act: 'twilight-sanctuary' }, { t: 'use', act: 'twilight-sanctuary-hp' }], [4]);
+  const r = run(hero, [{ t: 'use', act: 'twilight-sanctuary' }, { t: 'use', act: 'twilight-sanctuary-hp', opts: { self: true } }], [4]);
   assert.ok(r.events.some((/** @type {any} */ e) => e.t === 'roll' && e.total === 4 + 2));
 });

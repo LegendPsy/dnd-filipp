@@ -13,7 +13,7 @@
 {"k":"feat:healer","b":"phb","p":167,"ok":"ace77b5bbc","m":"ЕЧУТР"}
 {"k":"feat:heavily-armored","b":"phb","p":167,"ok":"483ece4cbf","m":"ЕЧУТР"}
 {"k":"feat:heavy-armor-master","b":"phb","p":167,"ok":"d3aae2da3a","m":"ЕЧУТР"}
-{"k":"feat:inspiring-leader","b":"phb","p":167,"ok":"0c23ce5d84","m":"ЕЧУТР"}
+{"k":"feat:inspiring-leader","b":"phb","p":167,"ok":"792854f182","m":"ЕЧУТР"}
 {"k":"feat:keen-mind","b":"phb","p":167,"ok":"9fdaf0d442","m":"ЕЧУТР"}
 {"k":"feat:lightly-armored","b":"phb","p":167,"ok":"823a06c726","m":"ЕЧУТР"}
 {"k":"feat:linguist","b":"phb","p":167,"ok":"29907de94c","m":"ЕЧУТР"}
@@ -94,7 +94,7 @@
 {"k":"feat:divinely-favored","b":"dsotdq","p":32,"ok":"bce705bdc1","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:squire-of-solamnia","b":"dsotdq","p":34,"w":["раз за ход"],"ok":"51419cce39","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-crown","b":"dsotdq","p":32,"w":["нет кнопки с ценой reaction"],"ok":"1562a11fe1","m":"ЕЧУТР"}
-{"k":"feat:knight-of-the-rose","b":"dsotdq","p":33,"ok":"0c09abec91","m":"ЕЧУТР"}
+{"k":"feat:knight-of-the-rose","b":"dsotdq","p":33,"ok":"9c77ad0918","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-sword","b":"dsotdq","p":33,"w":["раз за ход"],"ok":"68c230e15f","m":"ЕЧУТР"}
 {"k":"feat:scion-of-the-outer-planes","b":"sato","p":12,"s":["требование: в книге есть"],"ok":"7899f6fbda","m":"ЕЧУТР"}
 {"k":"feat:agent-of-order","b":"sato","p":10,"w":["раз за ход"],"ok":"321450b221","m":"ЕЧУТР"}

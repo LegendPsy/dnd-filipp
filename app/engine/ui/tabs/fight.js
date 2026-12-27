@@ -7,6 +7,7 @@
 
 import { pane } from '../live/glass.js';
 import { moreMark } from '../leave.js';
+import { tellOf, twoWords } from '../tell.js';
 import { moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
@@ -30,6 +31,7 @@ import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
+import { twoBy } from '../../core/actions.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
@@ -3127,7 +3129,7 @@ function spellStep(ctx, flow, a, rec, sp, mode = {}) {
     flow.replaceChildren();
     useMark(flow, false);
     const win = inWin(flow);
-    if (ww) flow.append(el('p', 'ft-note act-with', ww));
+    if (ww) flow.append(tellLine(ctx, r, cmd, ww));
     const dmg = ids.map((/** @type {string} */ id) => logOf(ctx, id)).filter((/** @type {any} */ x) => x?.kind === 'dmg');
     if (dmg.length) {
       const total = dmg.reduce((/** @type {number} */ s, /** @type {any} */ x) => s + x.total, 0);
@@ -3736,11 +3738,9 @@ export function withList(ctx, rec) {
  * своей стихии). Своей плитки у умения нет, живёт только в этом окне (spot: 'window', «Заклинание из места разума»): тоже здесь. @param {string} id @param {any} raw */
 const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if) || raw.spot === 'window') && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
 
-/** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
-const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');
-
 /**
- * Что изменили отмеченные умения: «Ускоренное заклинание, Перегрузка: урон по максимуму. Перегрузка ранила вас: 14 урона».
+ * Что изменили отмеченные умения и что из этого объявить мастеру (tell.js): «Перегрузка: урон по максимуму. Перегрузка ранила
+ * вас: 14 урона», «Непреодолимое заклинание. Скажите мастеру: одна цель бросает первый спасбросок с помехой».
  * @param {any} ctx @param {any} r @param {any} cmd
  */
 function withWords(ctx, r, cmd) {
@@ -3749,12 +3749,23 @@ function withWords(ctx, r, cmd) {
   /** @type {string[]} */
   const p = [];
   if (names.length) p.push(`${names.join(', ')}${r.out?.cast?.max ? ': урон по максимуму' : ''}.`);
-  const dis = saveDis(r);
-  if (dis) p.push(dis);
+  p.push(...tellOf(ctx, r, cmd).lines);
   if (!names.length) return p.join(' ');
   const h = r.out?.selfHurt;
   if (h && !h.t) p.push(`${ctx.rules.acts.get(h.by)?.a?.n || h.by} ранила вас: ${h.n} некротического урона, сопротивление не помогает. Хиты уже уменьшены.`);
   return p.join(' ');
+}
+
+/** Строка «что объявить мастеру»; пока без неё мастер посчитал бы неверно, окно само не уходит. @param {any} ctx @param {any} r @param {any} cmd @param {string} words */
+function tellLine(ctx, r, cmd, words) {
+  const p = el('p', 'ft-note act-with', words);
+  return tellOf(ctx, r, cmd).hold ? moreMark(p, 'эти слова говорят мастеру') : p;
+}
+
+/** После умения: что объявить мастеру, если есть что. @param {any} ctx @param {HTMLElement} box @param {any} r @param {any} [cmd] */
+function tellTail(ctx, box, r, cmd) {
+  const { lines } = tellOf(ctx, r, cmd);
+  if (lines.length) box.append(tellLine(ctx, r, cmd, lines.join(' ')));
 }
 
 /**
@@ -3771,8 +3782,8 @@ function withChips(ctx, box, rec) {
   return () => ({ meta: [...on].filter((x) => x.meta).map((x) => x.id), with: [...on].filter((x) => !x.meta).map((x) => x.id) });
 }
 
-/** Есть ли в команде метамагия, которая даёт вторую цель («Удвоенное заклинание»). @param {any} ctx @param {any} cmd */
-const twinOf = (ctx, cmd) => (cmd?.meta || []).some((/** @type {string} */ m) => (ctx.rules.acts.get(`mm-${m}`)?.a?.alter || []).some((/** @type {any} */ a) => a.k === 'target'));
+/** Есть ли в команде вторая цель: метамагия («Удвоенное заклинание») или умение, которое её даёт (Жнец, opts.two). @param {any} ctx @param {any} cmd */
+const twinOf = (ctx, cmd) => !!cmd?.opts?.two || (cmd?.meta || []).some((/** @type {string} */ m) => (ctx.rules.acts.get(`mm-${m}`)?.a?.alter || []).some((/** @type {any} */ a) => a.k === 'target'));
 
 /** Добавить к команде «наложить» отмеченное. @param {any} cmd @param {{meta: string[], with: string[]}} p */
 function withPicked(cmd, p) {
@@ -3810,6 +3821,11 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     pre.append(el('p', 'drawer-foot', 'По кому? Отметьте цели: урон и состояния лягут на них сами.'));
     pre.append(manySwitch(alive.map((/** @type {any} */ f) => ({ v: f.id, n: f.n, data: { foe: f.id } })), (id, yes) => { if (yes) foes.push(id); else foes.splice(foes.indexOf(id), 1); }, { label: 'По кому', hide: true, key: 'foes' }));
   }
+  // Жнец, «Лунный огонь»: вторая цель рядом с первой. Об этом сказано до накладывания; у атаки по второй цели свой бросок
+  const pairBy = mode.held || mode.prep ? undefined : twoBy(ctx.sheet, rec, sp?.cls, rec.lvl);
+  let pair = false;
+  if (pairBy) pre.append(el('p', 'drawer-foot act-two', twoWords(pairBy.src?.n || 'Умение')));
+  if (pairBy && rec.atk && ctx.useOn?.()) pre.append(modeSwitch([{ v: false, n: 'Одна цель' }, { v: true, n: 'Две цели' }], false, (v) => { pair = v; }, { label: 'Сколько целей', hide: true, key: 'two' }));
   // метамагия и умения «к заклинанию» (Перегрузка, Построение заклинаний): отметить до кнопки «Наложить»
   const picks = mode.held ? null : withChips(ctx, pre, rec);
   // всё, что выбирают до наложения, живёт только в окошке: в шторке одна кнопка «Использовать»
@@ -3821,8 +3837,9 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     card = notice(wrap, { title: `${mode.prep ? 'Подготовить' : 'Наложить'} «${rec.n}»`, body: pre, yes: mode.prep ? 'Подготовить' : 'Наложить', onYes: () => send(cmd), onNo: () => { card = null; } });
   }, { label: mode.prep ? 'Подготовить' : spellPick(rec) }));
   let swapOk = false; // смену концентрации уже подтвердили — повторный вопрос ядра не спрашивает снова
+  const addPair = (/** @type {any} */ c) => (pair ? { ...c, opts: { ...(c.opts || {}), two: true } } : c);
   const send = (/** @type {any} */ c1) => {
-    const cx = picks ? withPicked(c1, picks()) : c1;
+    const cx = addPair(picks ? withPicked(c1, picks()) : c1);
     const c0 = { ...cx, ...more?.(cx), ...(mode.prep ? { ready: mode.prep } : {}) };
     if (!swapOk && concAsk(ctx, out, c0, () => { swapOk = true; send(c1); })) return;
 
@@ -3896,23 +3913,34 @@ export function castButtons(ctx, box, rec, sp, done, more, mode = {}) {
     let at = 0;
     const many = !!rec.atk && rec.rep !== undefined;
     /** Броски по одному: лучи или две цели «Удвоенного заклинания» (его отмечают здесь же, на карточке). */
-    const twin = () => !!rec.atk && !!picks && !!ctx.useOn?.() && twinOf(ctx, withPicked(list[at].cmd, picks()));
+    const twin = () => !!rec.atk && !!ctx.useOn?.() && twinOf(ctx, addPair(picks ? withPicked(list[at].cmd, picks()) : list[at].cmd));
     const rays = () => many || twin();
     // окна броска нет (не завелось): лучи идут прежними шагами в шторке, с выбором «по одному / все сразу»
     if (many && !ctx.useOn?.()) return false;
+    // лечение бросается прямо с карточки, поэтому «кого лечите» отвечают здесь же. Раненому герою сначала предлагаем его самого
+    const whom = rec.heal && !mode.self ? askOf(ctx, list[0].cmd) : null;
+    const asks = whom?.need?.field === 'self' ? whom.need : null;
+    const hurt = (ctx.hero.state?.form?.hp?.cur ?? ctx.hero.state?.hp?.cur ?? 0) < (ctx.hero.state?.form ? sh.form?.hp?.max ?? 0 : sh.hp.max);
+    let me = hurt;
+    const own = (/** @type {any} */ c) => (asks ? { ...c, opts: { ...(c.opts || {}), self: me } } : c);
     const full = () => {
-      const c0 = picks ? withPicked(list[at].cmd, picks()) : list[at].cmd;
+      const c1w = own(list[at].cmd);
+      const c0 = addPair(picks ? withPicked(c1w, picks()) : c1w);
       const c1 = { ...c0, ...more?.(c0) };
       return mode.roll && ctx.adv && !rays() ? { ...c1, adv: ctx.adv } : c1;
     };
     const cmds = () => (rays() ? [full(), { t: 'attack', with: rec.id, ...(list[at].cmd.slot ? { slot: list[at].cmd.slot } : {}), ray: true, ...(ctx.adv ? { adv: ctx.adv } : {}) }] : [full()]);
     const T = throwCard(ctx, {
-      cmds, fire: () => send(list[at].cmd), mark: () => list[at].mark(),
+      cmds, fire: () => send(own(list[at].cmd)), mark: () => list[at].mark(),
       // «Удвоенное заклинание» включают и снимают здесь же: слова кнопки и «вместе» спрашиваются при каждой перерисовке
       get word() { return rays() ? () => (many ? 'луч 1' : 'по цели 1') : undefined; },
       get all() { return rays() ? { n: many ? 'Все вместе' : 'Оба вместе', fire: () => { send(list[at].cmd); ctx.throwAll(); } } : undefined; },
     });
     if (!T.draw()) return false;
+    if (asks) {
+      const w = asks.words || {};
+      wrap.append(modeSwitch([{ v: true, n: w.true || 'Себя' }, { v: false, n: w.false || 'Другого' }], me, (v) => { me = v; T.draw(); }, { label: whom?.no.n || 'Кого лечите?', key: 'whom' }));
+    }
     if (list.length > 1) {
       const row = el('div', 'r3-ways');
       const pickWay = () => [...row.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(i === at)); b.classList.toggle('is-picked', i === at); });
@@ -4165,8 +4193,9 @@ export function spellSheet(ctx, x, mode = {}) {
         const how = mode.held ? `выпущено${slot ? `, ${roman(slot)} круг` : ''}`
           : via === 'ritual' ? `ритуал проведён${cmd.quick ? '' : ` за ${minsWords(ritualMins(rec))}`}, ячейка не потрачена`
             : `наложено${slot ? (via === 'slot' || via === 'pact' ? `, ячейка ${roman(slot)} круга` : `, ${roman(slot)} круг`) : ''}`;
-        const dis = saveDis(r);
-        flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}${dis ? ' ' + dis : ''}`));
+        flow.replaceChildren(el('p', 'ft-note', `${rec.n}: ${how}.${rollsLine(ctx, r)}`));
+        const ww = withWords(ctx, r, cmd);
+        if (ww) flow.append(tellLine(ctx, r, cmd, ww));
         useMark(flow, false);
         // заклинание-удар (Громовой клинок, Клинок зелёного пламени): атака оружием входит в накладывание — сразу кнопками
         const g = r.out.cast?.grant;
@@ -4209,8 +4238,9 @@ const WAY_WORDS = { action: 'Действием', bonus: 'Бонусным', rea
  * спасбросок цели — строкой со Сл, кости — в лоток с итогом здесь же.
  * @param {any} ctx @param {any} a @param {string} [note] @param {any} [done] ответ ядра на прошлое нажатие
  * @param {boolean} [me] открыто из окна «Хиты»: лечение и временные хиты достаются самому герою
+ * @param {any} [did] команда прошлого нажатия: кому досталось (tell.js)
  */
-export function actSheet(ctx, a, note, done, me) {
+export function actSheet(ctx, a, note, done, me, did) {
   if (a.item && a.spell) { itemSpellSheet(ctx, a, note, me); return; }
   // умение-атака (Психический клинок): шторка атаки — к20, «попал / мимо», урон с добавками
   const asRow = a.row && !done ? (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.kind === 'act' && x.act === a.id) : null;
@@ -4247,6 +4277,7 @@ export function actSheet(ctx, a, note, done, me) {
     marks: marks.filter((m) => m !== left),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
+      if (done) tellTail(ctx, box, done, did);
       if (g) {
         const ways = tray('act.ways', g.ways.map((x) => {
           // выбранный способ отмечен; другой открывается на том же месте (название окна то же, лишнего шага нет)
@@ -4289,13 +4320,14 @@ export function actSheet(ctx, a, note, done, me) {
       }
       if (a.id === SURGE_ACT) { surgeCard(ctx, host); return; }
       /** память шагов «попал или мимо» у дела с броском атаки */
-      const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1) });
+      const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => actDone(ctx, /** @type {HTMLElement} */ (flow), a, `${actN(a)}: готово.${actRollWords(ctx, r1)}`, r1, blow.cmd) });
       let swapOk = false;
       /** @param {any} c @param {(r: any) => void} [then] */
       const send = (c, then) => {
         if (!swapOk && concAsk(ctx, out, c, () => { swapOk = true; send(c, then); })) return;
         /** @param {any} r1 */
         const shown = (r1) => { if (!blowNext(ctx, flow, a, r1, blow)) blow.end(r1); };
+        blow.cmd = c;
         // к броску умения в окне применили что-то из панели: бросок прошёл заново — итог в окне новый
         const r = ctx.play(then ? c : blowCmd(ctx, a, c), flow && !then ? (r2) => {
           ctx.redraw();
@@ -4318,7 +4350,7 @@ export function actSheet(ctx, a, note, done, me) {
         const said = `${actN(a)}: готово.${actRollWords(ctx, r)}`;
         // оплачена атака — чем бить, выбирают своим окном: описание закрылось
         if (paidSheet(ctx, actN(a), said, (b) => actAfter(ctx, b, a, r))) return;
-        actSheet(ctx, a, said, r);
+        actSheet(ctx, a, said, r, undefined, c);
       };
       // выпала строка таблицы с кнопкой (Палочка чудес: «Огненный шар») — сразу её кнопка, заряд уже потрачен
       const rolled = done ? tableNext(ctx, done) : [];
@@ -4369,10 +4401,11 @@ export function actSheet(ctx, a, note, done, me) {
 /**
  * Итог умения в окне применения: то же, что карточка показала бы после нажатия (что случилось, спасбросок
  * цели со Сл, выпавшая строка таблицы, оплаченные атаки), но в панели окна — карточка под окном не открывается заново.
- * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {string} say @param {any} r ответ ядра
+ * @param {any} ctx @param {HTMLElement} flow @param {any} a @param {string} say @param {any} r ответ ядра @param {any} [cmd]
  */
-function actDone(ctx, flow, a, say, r) {
+function actDone(ctx, flow, a, say, r, cmd) {
   flow.replaceChildren(el('p', 'ft-note', say));
+  tellTail(ctx, flow, r, cmd);
   useMark(flow, false);
   const sv = saveWords(ctx, a, r);
   if (sv) flow.append(el('p', 'drawer-foot act-save', sv));

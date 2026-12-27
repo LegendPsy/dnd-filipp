@@ -256,7 +256,7 @@ export const other = [
     acts: [pbUses('commanding-rally', 'bonus', { range: 30, roll: '1d8', note: 'союзник, который видит или слышит вас, реакцией делает одну атаку оружием; при попадании к урону +к8' })],
     note: ORDERS },
   { id: 'knight-of-the-rose', n: 'Рыцарь Розы', en: 'Knight of the Rose', book: 'dsotdq', page: 33, pre: { lvl: 4, has: ['squire-of-solamnia'] }, asi: half('con', 'wis', 'cha'),
-    acts: [pbUses('bolstering-rally', 'bonus', { range: 30, thp: '1d8 + pb + mod.$knight-of-the-rose', note: 'существо, которое видите (можно себя), если оно видит или слышит вас' })],
+    acts: [pbUses('bolstering-rally', 'bonus', { range: 30, tgt: { n: 1, self: true }, thp: '1d8 + pb + mod.$knight-of-the-rose', note: 'существо, которое видите (можно себя), если оно видит или слышит вас' })],
     note: ORDERS },
   { id: 'knight-of-the-sword', n: 'Рыцарь Меча', en: 'Knight of the Sword', book: 'dsotdq', page: 33, pre: { lvl: 4, has: ['squire-of-solamnia'] }, asi: half('int', 'wis', 'cha'),
     acts: [pbUses('demoralizing-strike', 'free', { when: 'my-hit', if: 'atk:weapon', turnOnce: 'demoralizing-strike', save: { ab: 'wis', dc: '8 + pb + mod.$knight-of-the-sword' }, cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'раз в ход после попадания атакой оружием; при успехе спасброска у цели помеха на следующую атаку до конца её следующего хода' })],

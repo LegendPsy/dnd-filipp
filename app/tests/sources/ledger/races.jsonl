@@ -55,7 +55,7 @@
 {"k":"race:tiefling/mammon","b":"mtf","p":22,"ok":"cbd44f423a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:tiefling/mephistopheles","b":"mtf","p":23,"ok":"c5cb856cc8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:tiefling/zariel","b":"mtf","p":23,"ok":"02be365a02","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"race:aasimar","b":"vgm","p":104,"alt":["dmg","mpmm"],"ok":"39067f548a","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:aasimar","b":"vgm","p":104,"alt":["dmg","mpmm"],"ok":"d6a80eefd4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:aasimar/protector","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"399c72a4f6","m":"ЕЧУТР"}
 {"k":"race:aasimar/scourge","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"896425e050","m":"ЕЧУТР"}
 {"k":"race:aasimar/fallen","b":"vgm","p":105,"w":["нет кнопки с ценой bonus","раз за ход"],"ok":"fda674d61d","m":"ЕЧУТР"}
@@ -119,7 +119,7 @@
 {"k":"race:plasmoid","b":"aag","p":14,"w":["состояние poisoned только словами"],"ok":"2ace97d34b","m":"ЕЧУТР"}
 {"k":"race:thri-kreen","b":"aag","p":15,"w":["состояние incapacitated только словами"],"ok":"db86a50a15","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:aarakocra-2022","b":"mpmm","p":5,"alt":["dmg","eepc"],"w":["кости 1d6 только словами"],"ok":"a8562a5a01","m":"ЕЧУТР"}
-{"k":"race:aasimar-2022","b":"mpmm","p":7,"alt":["dmg","vgm"],"s":["кости 1d4 есть в описании, в книге нет"],"w":["раз за ход"],"ok":"a2029396bb","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:aasimar-2022","b":"mpmm","p":7,"alt":["dmg","vgm"],"s":["кости 1d4 есть в описании, в книге нет"],"w":["раз за ход"],"ok":"06921b891e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:bugbear-2022","b":"mpmm","p":8,"alt":["erlw","vgm"],"ok":"1ba9d6a619","m":"ЕЧУТР"}
 {"k":"race:centaur-2022","b":"mpmm","p":9,"alt":["ggr","mot"],"ok":"e0a68c601e","m":"ЕЧУТР"}
 {"k":"race:changeling-2022","b":"mpmm","p":10,"alt":["erlw"],"ok":"5ebf99814a","m":"ЕЧУТР"}

@@ -186,7 +186,7 @@ test('Учёный алхимик (TCE 14): инструменты алхими�
 
 test('Артиллерист (TCE 17): с 15 уровня две пушки одним действием и одним бонусным; до 15 — одна', () => {
   const two = [use('eldritch-cannon', { pick: { 'cannon-kind': 'cannon-flamethrower' } }), use('eldritch-cannon', { alt: true, slot: 1, pick: { 'cannon-kind': 'cannon-protector' } })];
-  const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector')]);
+  const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector', { self: true })]);
   assert.equal(h.state.sum.length, 2);
   assert.equal(refuse(h, use('cannon-protector')).code, 'gun-shot', 'каждая пушка срабатывает раз за ход');
   assert.equal(refuse(run(hero('artificer', 14, 'artillerist'), [two[0]]), two[1]).code, 'full', 'пока пушка стоит, другую не создать');

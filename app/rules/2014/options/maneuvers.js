@@ -76,7 +76,7 @@ export const maneuvers = [
     cost: 'free', if: 'atk:weapon', when: 'my-hit', dmg: DMG, save: { ab: 'str', dc: DC, full: true }, note: 'цель Большая или меньше; провал — отталкиваете её на 15 футов',
   }),
   man('rally', 'Воодушевление', 'Rally', {
-    cost: 'bonus', tgt: { n: 1 }, thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
+    cost: 'bonus', tgt: { n: 1, self: false }, thp: `${DIE} + mod.cha`, note: 'союзник, который видит или слышит, получает временные хиты',
   }),
   man('riposte', 'Ответный удар', 'Riposte', {
     cost: 'reaction', when: 'missed-me', grant: { n: 1, only: 'melee-weapon', dmg: DMG }, note: 'кость к урону, если попали',

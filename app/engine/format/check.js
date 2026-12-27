@@ -687,16 +687,19 @@ export const SWAPS = ['level', 'learn', 'asi', 'asi-tce', 'long', 'act', 'never'
  */
 const ATK_ROW_FIELDS = ['props', 'rng', 'follows', 'moreAtk', 'magic'];
 
-const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure'];
+const DO_FIELDS = ['range', 'area', 'tgt', 'atk', 'hit', 'reach', 'save', 'dmg', 'heal', 'thp', 'roll', 'cond', 'eff', 'summon', 'form', 'rep', 'spell', 'slot', 'alter', 'hook', 'cure', 'healAll'];
 
 /** Общая часть «что происходит». @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function doPart(r, path, o, ctx) {
   if (o.range !== undefined) range(r, path + '.range', o.range);
   if (o.area !== undefined) area(r, path + '.area', o.area, ctx);
-  if (o.tgt !== undefined && shape(r, path + '.tgt', o.tgt, [], ['n', 'self', 'half'])) {
+  if (o.tgt !== undefined && shape(r, path + '.tgt', o.tgt, [], ['n', 'self', 'half', 'many', 'share', 'ask'])) {
+    for (const k of ['many', 'share']) if (o.tgt[k] !== undefined && o.tgt[k] !== true) r.add(`${path}.tgt.${k}`, 'только true');
+    if (o.tgt.share && ((o.heal === undefined) === (o.thp === undefined) || o.tgt.self !== true)) r.add(path + '.tgt.share', 'общий запас делят: вместе с heal или thp и self: true');
+    if (o.tgt.ask !== undefined && !(typeof o.tgt.ask === 'string' && o.tgt.ask.endsWith('?'))) r.add(path + '.tgt.ask', 'вопрос «на кого» словами');
     if (o.tgt.half !== undefined && o.tgt.half !== true) r.add(path + '.tgt.half', 'только true');
     if (o.tgt.n !== undefined) num(r, path + '.tgt.n', o.tgt.n, ctx);
-    if (o.tgt.self !== undefined && ![true, false, 'only'].includes(o.tgt.self)) r.add(path + '.tgt.self', 'true, false или only');
+    if (o.tgt.self !== undefined && ![true, false, 'only', 'also'].includes(o.tgt.self)) r.add(path + '.tgt.self', 'true, false, only или also');
   }
   if (o.atk !== undefined) oneOf(r, path + '.atk', o.atk, D.ATTACKS, 'вид атаки');
   if (o.hit !== undefined) num(r, path + '.hit', o.hit, ctx, { dice: false });
@@ -732,6 +735,7 @@ function doPart(r, path, o, ctx) {
       }
     });
   }
+  if (o.healAll !== undefined && !(o.healAll === true && o.heal !== undefined)) r.add(path + '.healAll', 'только true, вместе с heal');
   for (const k of ['heal', 'thp', 'roll', 'rep', 'slot']) if (o[k] !== undefined) num(r, `${path}.${k}`, o[k], ctx);
   if (o.cond !== undefined) {
     if (!Array.isArray(o.cond)) r.add(path + '.cond', 'ждал список состояний');

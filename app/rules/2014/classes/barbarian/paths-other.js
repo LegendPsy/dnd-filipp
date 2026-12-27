@@ -95,7 +95,7 @@ const STORM_ENV = [
   {
     id: 'storm-tundra', n: 'Тундра',
     acts: [
-      { id: 'storm-aura-tundra', n: 'Аура бури: тундра', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, thp: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', note: 'каждому выбранному в ауре, и вам; срабатывает и само, когда впадаете в Ярость' },
+      { id: 'storm-aura-tundra', n: 'Аура бури: тундра', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, tgt: { self: 'also', many: true }, thp: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', note: 'каждому выбранному в ауре, и вам; срабатывает и само, когда впадаете в Ярость' },
       { id: 'storm-tundra-freeze', n: 'Заморозить воду', cost: 'action', at: 6, note: 'куб 5 футов воды становится льдом на минуту; не выходит, если в кубе существо' },
       { id: 'raging-storm-tundra', n: 'Неистовство бури: тундра', cost: 'free', at: 14, if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: CON_DC }, note: 'когда срабатывает аура: одно видимое существо в ней; провал — скорость 0 до начала вашего следующего хода' },
     ],

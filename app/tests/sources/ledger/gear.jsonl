@@ -313,7 +313,7 @@
 {"k":"item:vial-of-stardust","b":"wdmm","p":251,"ok":"9d6e81dda0","m":"ЕЧУТР"}
 {"k":"item:whistle-stick","b":"oga","p":4,"ok":"9ce0181fec","m":"ЕЧУТР"}
 {"k":"item:white-ghost-orchid-seed","b":"jttrc","p":212,"ok":"5f3d4bcbfc","m":"ЕЧУТР"}
-{"k":"item:wildroot","b":"toa","p":205,"ok":"e8665d5ace","m":"ЕЧУТР"}
+{"k":"item:wildroot","b":"toa","p":205,"ok":"9d08ff501e","m":"ЕЧУТР"}
 {"k":"item:willowshade-oil","b":"egw","p":70,"w":["состояние petrified только словами"],"ok":"788dedb359","m":"ЕЧУТР"}
 {"k":"item:wukka-nut","b":"toa","p":205,"w":["10 фт только словами"],"ok":"d01bc90639","m":"ЕЧУТР"}
 {"k":"item:wyvern-poison","b":"dmg","p":258,"w":["состояние incapacitated только словами"],"ok":"4bb7114a5b","m":"ЕЧУТР"}

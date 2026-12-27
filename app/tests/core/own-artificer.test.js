@@ -160,7 +160,7 @@ test('Две разные пушки: каждая помнит вид и сра
   assert.equal(no(h, use('cannon-flamethrower', { sum: b }))?.code, 'gun-shot');
   h = run(h, use('cannon-flamethrower', { sum: a }));
   assert.equal(no(h, use('cannon-flamethrower', { sum: a }))?.code, 'gun-shot');
-  h = run(h, use('cannon-protector', { sum: b }));
+  h = run(h, use('cannon-protector', { sum: b, self: true }));
   assert.deepEqual(h.state.turn.used.guns, [a, b]);
   h = run(h, { t: 'turn.end' }, { t: 'turn.start' }, use('cannon-detonate', { sum: b }));
   assert.deepEqual(h.state.sum.map((/** @type {any} */ s) => s.uid), [a]);

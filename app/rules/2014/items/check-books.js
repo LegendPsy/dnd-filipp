@@ -400,7 +400,7 @@ fix('ghost-step-tattoo', 'p1', {
   // действует только одна руна: новая ложится вместо прежней
   const rune = (/** @type {string} */ a, /** @type {any} */ p) => fix(id, a, { cost: '10 min', ...p });
   rune('l1', { eff: { id: `${id}-rune`, dur: '8 h' } });
-  rune('l2', { eff: { id: `${id}-rune`, dur: '8 h', mods: [{ k: 'adv.death' }] }, tgt: undefined });
+  rune('l2', { eff: { id: `${id}-rune`, dur: '8 h', mods: [{ k: 'adv.death' }] }, tgt: { n: 1, self: true } });
   rune('l3', { eff: { id: `${id}-rune`, dur: '8 h', mods: [{ k: 'sense.darkvision.or', v: 30 }] } });
   rune('l4', { eff: { id: `${id}-rune`, dur: '8 h', mods: [{ k: 'cimm.prone' }, { k: 'adv.save-str' }, { k: 'adv.save-con' }] } });
   rune('l5', { eff: { id: `${id}-rune`, dur: '8 h', mods: [{ k: 'adv.save-dex', if: 'vs:damage' }] } });
@@ -640,7 +640,7 @@ spellbook('planecallers-codex', 'p1', 'conjuration', ['banishment', 'find-famili
   const id = 'platinum-scarf';
   const SCALE = { pay: [{ res: `${id}-b2` }] };
   put(id, { dropActs: [`${id}-b1`] });
-  fix(id, 'b2', { n: 'Чешуйка: дыхание жизни', use: { n: 3, on: 'dawn' }, pay: undefined, range: 'touch', note: 'вы или существо, которого вы касаетесь. Три чешуйки на все свойства, на рассвете отрастают' });
+  fix(id, 'b2', { n: 'Чешуйка: дыхание жизни', use: { n: 3, on: 'dawn' }, pay: undefined, range: 'touch', tgt: { n: 1, self: true }, note: 'вы или существо, которого вы касаетесь. Три чешуйки на все свойства, на рассвете отрастают' });
   add(id, 'Чешуйка: платиновый щит', 'action', 'на час или пока не отпустите: щит +1 в вашей руке, другой щит с ним не носят. Можно отдать его другому', { ...SCALE, eff: { dur: '1 h', mods: [{ k: 'ac', v: 3, if: '!shield' }, { k: 'imm.rad' }] } });
   add(id, 'Чешуйка: лучистый молот', 'action', 'на час или пока не отпустите: волшебный лёгкий молот, можно отдать другому', { ...SCALE, eff: { dur: '1 h', acts: [
     { id: `${id}-hammer`, n: 'Лучистый молот', cost: 'action', atk: 'melee-weapon', props: ['light', 'thrown'], reach: 5, rng: [20, 60], magic: true, dmg: [{ d: '2d4', t: 'rad' }], note: 'в действии Атака; цветным драконам ещё 2к4 излучением' },
@@ -1018,7 +1018,7 @@ put('starshot-crossbow', {
   when: 'held', mods: [{ k: 'loading.none', if: 'with:starshot-crossbow' }],
   acts: [
     star('balance', 'Созвездие Равновесия', 'до конца вашего следующего хода: когда попадёте из этого арбалета, вы или существо в 30 футах от вас восстановит хиты. Один раз', {
-      acts: [{ id: 'starshot-balance-heal', n: 'Равновесие: вылечить', cost: 'free', when: 'my-hit', if: STAR, range: 30, heal: '1d8 + pb', ends: 'starshot-balance', note: 'попали: лечите себя или существо в 30 футах от вас' }],
+      acts: [{ id: 'starshot-balance-heal', n: 'Равновесие: вылечить', cost: 'free', when: 'my-hit', if: STAR, range: 30, tgt: { n: 1, self: true }, heal: '1d8 + pb', ends: 'starshot-balance', note: 'попали: лечите себя или существо в 30 футах от вас' }],
     }),
     star('flames', 'Созвездие Пламени', 'до конца вашего следующего хода каждое попадание из этого арбалета наносит ещё 2к8 урона огнём', { mods: [{ k: 'dmg.dice.weapon', v: '2d8', t: 'fire', if: STAR }] }),
     star('rogue', 'Созвездие Плута', 'до конца вашего следующего хода вы невидимы вместе со всем, что на вас. Атака невидимость не снимает', { cond: ['invisible'] }),

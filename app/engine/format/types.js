@@ -201,13 +201,15 @@ export {};
  * @typedef {Object} Do
  * @property {Range} [range]
  * @property {Area|string} [area]
- * @property {{n?:Num, self?:boolean|'only', half?:true}} [tgt]
+ * @property {{n?:Num, self?:boolean|'only'|'also', half?:true, many?:true, share?:true, ask?:string}} [tgt] кому: self — можно ли себе (also — себе всегда, и другим);
+ *   many — существам по выбору без счёта; share — heal или thp это общий запас, его делят, себе — сколько ответят (opts.mine); ask — свой вопрос «на кого»
  * @property {string} [atk]      dict.ATTACKS
  * @property {Num} [hit]         свой бонус атаки (существо, вещь)
  * @property {number} [reach]
  * @property {Save} [save]
  * @property {Damage[]} [dmg]
  * @property {Num} [heal]
+ * @property {true} [healAll]    цель получает все свои хиты: союзнику — его максимум, а не число heal
  * @property {Num} [thp]
  * @property {Num} [roll]       кость, которую бросают и называют вслух (к4 «Подчинения удачи», кость превосходства)
  * @property {CondApply[]} [cond]
