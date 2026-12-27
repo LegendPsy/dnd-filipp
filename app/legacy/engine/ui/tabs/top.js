@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/tabs/top.js
 import { signed } from '../words.js';
-import { el, btn, say, heroPic, fitLabels, keepFit } from './parts.js';
+import { el, btn, say, heroPic, picBox, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
@@ -94,10 +94,9 @@ export function heroTop(ctx, o = {}) {
     const name = ((_a = ctx.hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой';
     if (form) {
         const type = ((_b = ctx.rules.creatures.get(form.id)) === null || _b === void 0 ? void 0 : _b.type) || '';
-        const pic = el('div', 'ch-pic sm2-pic');
         const face = el('i', 'sm2-face');
         face.innerHTML = beingGlyph(form.id, type);
-        pic.append(face);
+        const pic = picBox(face, ' sm2-pic');
         const hint = el('span', 'hp-hint is-me');
         const me = heroPic(ctx);
         me.classList.add('ft-me');

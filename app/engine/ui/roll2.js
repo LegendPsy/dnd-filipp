@@ -1233,7 +1233,7 @@ export function mountRoll2(app, opts = {}) {
       cv = fresh;
       warmed = false;
     }
-    if (t3 || broken) return t3;
+    if (t3 || broken) { dressDice(); return t3; }
     if (lastScene && !lastScene.cv.isConnected) lastScene.t3.dispose();
     const still = calm();
     try {
@@ -1253,10 +1253,26 @@ export function mountRoll2(app, opts = {}) {
       return null;
     }
     lastScene = { t3, cv };
+    dieLook = '';
+    dressDice();
     // для проверок и записи видео: где кубики и что на них
     /** @type {any} */ (globalThis).APP_TRAY = t3;
     return t3;
   };
+
+  /** Какой камень на кубиках сейчас: чтобы не одевать их заново перед каждым броском. */
+  let dieLook = '';
+  /** Одеть кубики по скину (--die-*). Буквы граней сначала грузятся: до этого кубик в прежних. */
+  function dressDice() {
+    const cs = getComputedStyle(layer), v = (/** @type {string} */ n) => cs.getPropertyValue(n).trim();
+    const now = ['--die-mat', '--die-lit', '--die-ink', '--die-rim', '--die-font'].map(v), key = now.join('|');
+    if (!t3 || key === dieLook) return;
+    dieLook = key;
+    if (!+now[0]) { t3.dress(); return; }
+    const rgb = (/** @type {string} */ s) => (s.match(/[\d.]+/g) || []).slice(0, 3).map(Number), font = now[4];
+    const put = () => { if (dieLook === key) t3?.dress({ lit: rgb(now[1]), ink: rgb(now[2]), rim: rgb(now[3]), mat: +now[0], font }); };
+    document.fonts.load(font, '0123456789').then(put, put);
+  }
 
   /** Чем только что изменили лежащий бросок (id умения, «insp-die»): от этого зависит, кто и как ударит кубик. */
   let because = '', shown = '';

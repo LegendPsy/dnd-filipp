@@ -27,8 +27,9 @@ import { rowList, pickRow } from './rows.js';
 /**
  * Вариант: el — готовая плитка или строка, n — по чему ищут, g — ключ группы.
  * @typedef {{el: HTMLElement, n: string, g?: string}} Pick
- * Группа: title — заголовок (нет — без него), fold — свёрнута, пока не нажмут.
- * @typedef {{key: string, title?: string, fold?: boolean}} PickGroup
+ * Группа: title — заголовок (нет — без него), fold — свёрнута, пока не нажмут, bare — без счёта (в ней отмечают и снимают
+ * на месте, и число рядом с «Владеет» врало бы).
+ * @typedef {{key: string, title?: string, fold?: boolean, bare?: boolean}} PickGroup
  */
 
 /** С какого числа вариантов нужен поиск. */
@@ -130,6 +131,16 @@ export function settle(root) {
 export function setPicked(b, on) {
   b.classList.toggle('is-on', on);
   b.setAttribute('aria-pressed', String(on));
+}
+
+/** Другая подпись у плитки, которая уже стоит: слова снова подберутся под место. @param {HTMLElement} b @param {string} text */
+export function setHint(b, text) {
+  const h = /** @type {HTMLElement} */ (b.querySelector('.ft-card-h'));
+  if ((h.dataset.all ?? h.textContent) === text) return;
+  h.dataset.all = h.textContent = text;
+  delete h.dataset.mk;
+  h.classList.toggle('is-gone', !text);
+  settle(b.parentElement || b);
 }
 
 /**
@@ -246,7 +257,7 @@ export function pickList(id, picks, o = {}) {
       s.open(false);
       sec.append(b, list);
     } else {
-      if (g.title) sec.append(partHead(g.title, { count: mine.length }));
+      if (g.title) sec.append(partHead(g.title, g.bare ? {} : { count: mine.length }));
       sec.append(list);
     }
     secs.push(s);

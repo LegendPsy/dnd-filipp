@@ -5,7 +5,7 @@ import { summonPlaces } from '../../core/places.js';
 import { castWays } from '../../core/gather.js';
 import { sumFree } from '../../core/summons.js';
 import { leftOf } from '../res.js';
-import { el, btn, useBtn, say } from './parts.js';
+import { el, btn, useBtn, say, picBox } from './parts.js';
 import { dice } from './bag.js';
 import { heroTop, sheetTop } from './top.js';
 import { costSign, costOpen, COST_WORDS, BASIC_TEXT, useMark, inWin, coin, turnKey, hpSheet, spellSheet, atkSheet } from './fight.js';
@@ -64,8 +64,7 @@ export function summonHead(ctx, o) {
         return heroTop(ctx, o);
     const x = current(ctx, list);
     const s = x.s;
-    const pic = el('div', 'ch-pic sm2-pic');
-    pic.append(sign(s, 'sm2-face'));
+    const pic = picBox(sign(s, 'sm2-face'), ' sm2-pic');
     if (s.away)
         pic.classList.add('is-away');
     if (isDrake(s))

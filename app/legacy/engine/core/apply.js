@@ -17,6 +17,7 @@ import { drakeName } from './drake.js';
 import * as artificer from './artificer.js';
 import { runeSet } from './runes.js';
 import { shadeDrop, shadeNote } from './shades.js';
+import { gmReset, gmSet } from './gm.js';
 import * as things from './things.js';
 import * as surge from './surge.js';
 import { pickSet } from './repick.js';
@@ -313,6 +314,8 @@ const RUN = {
     'level.down': (c) => things.levelDown(c),
     'insp.set': things.inspSet,
     'house.set': things.houseSet,
+    'gm.set': gmSet,
+    'gm.reset': gmReset,
     'store.set': artificer.storeSet,
     'elixir.give': artificer.elixirGive,
     'mode.set': things.modeSet,

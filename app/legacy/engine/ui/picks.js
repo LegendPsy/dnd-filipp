@@ -105,6 +105,16 @@ export function setPicked(b, on) {
     b.classList.toggle('is-on', on);
     b.setAttribute('aria-pressed', String(on));
 }
+export function setHint(b, text) {
+    var _a;
+    const h = (b.querySelector('.ft-card-h'));
+    if (((_a = h.dataset.all) !== null && _a !== void 0 ? _a : h.textContent) === text)
+        return;
+    h.dataset.all = h.textContent = text;
+    delete h.dataset.mk;
+    h.classList.toggle('is-gone', !text);
+    settle(b.parentElement || b);
+}
 export function chooseOne(acts, o) {
     let now = null;
     const go = (deedBtn(o.wait, () => { if (now)
@@ -203,7 +213,7 @@ export function pickList(id, picks, o = {}) {
         }
         else {
             if (g.title)
-                sec.append(partHead(g.title, { count: mine.length }));
+                sec.append(partHead(g.title, g.bare ? {} : { count: mine.length }));
             sec.append(list);
         }
         secs.push(s);
