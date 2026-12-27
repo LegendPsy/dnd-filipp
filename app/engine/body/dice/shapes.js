@@ -434,10 +434,19 @@ function withCol(s) {
   return s;
 }
 
+/** Каждое число на двух гранях: верхняя грань 4…6 читается как 1…3. @param {Shape} s */
+function twice(s) {
+  const n = s.sides / 2;
+  s.valueOfDown = s.valueOfDown.map((v) => (v - 1) % n + 1);
+  return s;
+}
+
 /** @type {Record<string, Shape>} */
 export const SHAPES = {
   d4: withCol(buildD4()),
   d6: withCol(build({ id: 'd6', v: cube(), size: 0.86, kI: 0.22, label: 1.15, up: toEdge })),
+  // к3 в жизни бросают шестигранным, на котором 1, 2 и 3 стоят дважды
+  d3: twice(withCol(build({ id: 'd3', v: cube(), size: 0.86, kI: 0.22, label: 1.15, up: toEdge, text: (x) => String((x - 1) % 3 + 1) }))),
   d8: withCol(build({ id: 'd8', v: octa(), size: 1.04, kI: 0.2, label: 1.36, up: toVertex })),
   d10: withCol(build({ id: 'd10', v: trapezo(), size: 1.0, kI: 0.26, label: 0.95, up: toApex, shift: -0.25 })),
   d12: withCol(build({ id: 'd12', v: dodeca(), size: 0.98, kI: 0.3, label: 1.0, up: toVertex })),
@@ -448,7 +457,7 @@ export const SHAPES = {
 };
 
 /** Сколько граней у кубика каждого вида (для проверок и ядра). */
-export const SIDES = { d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20 };
+export const SIDES = { d3: 3, d4: 4, d6: 6, d8: 8, d10: 10, d12: 12, d20: 20 };
 
 /**
  * Какой кубик нарисовать для «к<sides>».

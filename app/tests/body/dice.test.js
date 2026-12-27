@@ -70,8 +70,18 @@ function throwInit(rnd, shape, x = 195, y = 370) {
 
 // ───────────── формы ─────────────
 
+/** Кубики, у которых каждое число стоит один раз. К3 это шестигранный с двумя кругами чисел, у него своя проверка. */
+const SOLID = Object.entries(SHAPES).filter(([id]) => id !== 'd3');
+
+test('к3: шестигранный, на нём 1, 2 и 3 стоят дважды, и лежит он той стороной, что выпала', () => {
+  const s = shapeFor(3);
+  assert.deepEqual([1, 2, 3].map((v) => s.valueOfDown[s.downFor[v]]), [1, 2, 3]);
+  assert.deepEqual([...s.valueOfDown].sort(), [1, 1, 2, 2, 3, 3]);
+  for (const l of s.labels) assert.equal(Number(l.text), s.valueOfDown[s.faces[l.face].opp], 'цифра на грани и то, что читают, сошлись');
+});
+
 test('формы: у каждого кубика столько граней, сколько значений, и каждое значение есть ровно на одной грани', () => {
-  for (const [id, s] of Object.entries(SHAPES)) {
+  for (const [id, s] of SOLID) {
     const n = s.sides;
     assert.equal(s.faces.length, n, `${id}: граней ${s.faces.length}, а должно быть ${n}`);
     for (let v = 1; v <= n; v++) {
@@ -81,11 +91,11 @@ test('формы: у каждого кубика столько граней, с
     }
     assert.equal(new Set(s.downFor.slice(1)).size, n, `${id}: два значения на одной грани`);
   }
-  assert.deepEqual(Object.keys(SIDES).map((k) => shapeFor(SIDES[/** @type {keyof typeof SIDES} */ (k)]).id), ['d4', 'd6', 'd8', 'd10', 'd12', 'd20']);
+  assert.deepEqual(Object.keys(SIDES).map((k) => shapeFor(SIDES[/** @type {keyof typeof SIDES} */ (k)]).id), ['d3', 'd4', 'd6', 'd8', 'd10', 'd12', 'd20']);
 });
 
 test('формы: цифра наверху — та, что выпала; противоположные грани в сумме n + 1', () => {
-  for (const [id, s] of Object.entries(SHAPES)) {
+  for (const [id, s] of SOLID) {
     for (let v = 1; v <= s.sides; v++) {
       const down = s.downFor[v];
       if (s.id === 'd4') {
@@ -107,7 +117,7 @@ test('формы: цифра наверху — та, что выпала; пр�
 
 test('формы: симметрии переводят кубик сам в себя (к4 — 12, к6 и к8 — 24, к10 — 10, к12 и к20 — 60)', () => {
   const want = { d4: 12, d6: 24, d8: 24, d10: 10, d12: 60, d20: 60, d10t: 10, d10u: 10 };
-  for (const [id, s] of Object.entries(SHAPES)) {
+  for (const [id, s] of SOLID) {
     assert.equal(s.sym.length, want[/** @type {keyof typeof want} */ (id)], `${id}: симметрий ${s.sym.length}`);
     s.sym.forEach((m, g) => {
       for (const p of s.v) {
