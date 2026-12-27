@@ -230,6 +230,7 @@ test('главная и создание героя на широком экра
     await page.click('.hm-all');
     await page.locator('.home-hero').first().waitFor();
     // со своим героем: карточка видна целиком, меню её не обрезает
+    await ctx.route(/supabase\.co/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
     await page.locator('.home-row.is-test .home-hero').first().click();
     await page.waitForURL(/\?h=/);
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('app-sample:')) localStorage.removeItem(k); });
