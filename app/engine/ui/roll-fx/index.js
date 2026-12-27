@@ -81,7 +81,7 @@ export function mountRollFx(o) {
         casts = [];
         d20s = [];
         const at = { x: from.sx, y: Math.min(from.sy, S.cube().clientHeight - 6) };
-        const plays = leadDmg(rolls, spec);
+        const plays = leadDmg(rolls, spec, (of) => !!o.rules.acts?.get?.(of)?.a?.next);
         roll = { leads: new Map(), gift: leadGift(spec, (id) => !!PART_GIFTS[id]) };
         /** @type {Record<string, number>} */
         const seen = {}, all = {};
