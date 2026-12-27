@@ -27,6 +27,7 @@ import * as fighter from './fighter-mats.js';
 import * as cleric2 from './cleric2-mats.js';
 import * as cleric from './cleric-mats.js';
 import * as maneuvers from './maneuvers-mats.js';
+import * as wizard from './wizard-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
 /** @type {MatPart[]} */
@@ -58,6 +59,7 @@ export const PARTS = [
   cleric2,
   cleric,
   maneuvers,
+  wizard,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
 export const PART_MATS = Object.assign({}, ...PARTS.map((p) => p.MATS));

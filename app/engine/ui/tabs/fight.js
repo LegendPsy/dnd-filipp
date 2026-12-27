@@ -3623,8 +3623,8 @@ export function withList(ctx, rec) {
 }
 
 /** Включают на самом заклинании: меняет его (метамагия, Перегрузка) или берёт своё от подходящего («Сопротивление стихии предка»: от заклинания
- * своей стихии). @param {string} id @param {any} raw */
-const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if)) && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
+ * своей стихии). Своей плитки у умения нет, живёт только в этом окне (spot: 'window', «Заклинание из места разума»): тоже здесь. @param {string} id @param {any} raw */
+const onSpell = (id, raw) => !!raw && (!!raw.alter || !!(raw.eff && raw.if) || raw.spot === 'window') && (id.startsWith('mm-') || /** @type {string[]} */ ([]).concat(raw.when || []).includes('cast'));
 
 /** Волна дикой магии «Спасброски с помехой» (21–22): спасбросок от этого заклинания у всех с помехой. @param {any} r */
 const saveDis = (r) => ((r.out?.cast?.alter || []).some((/** @type {any} */ a) => a.k === 'save.dis' && a.v === 'all') ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : '');

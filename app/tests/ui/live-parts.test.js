@@ -26,8 +26,8 @@ test('одно дело нарисовано в одном месте', () => {
   for (const [id, l] of Object.entries(PART_BOOK)) assert.ok(PART_FORMS[l[0]] || FORMS[l[0]], `${id}: нет формы ${l[0]}`);
 });
 
-/** Одно умение, записанное у двух классов под двумя именами: рисунок обязан быть одним. @type {Record<string, string>} */
-const SAME = { 'paladin-harness-divine-power': 'harness-divine-power' };
+/** Одно умение под двумя именами (у двух классов; нажато само и отмечено в окне заклинания): рисунок обязан быть одним. @type {Record<string, string>} */
+const SAME = { 'mm-manifest-mind-cast': 'manifest-mind-cast', 'mm-transmuters-stone': 'transmuters-stone', 'paladin-harness-divine-power': 'harness-divine-power' };
 
 test('рисунок взаймы не берут: у каждого дела своя сцена', () => {
   const all = Object.assign({}, ...PARTS.map((p) => p.WAYS || {}));

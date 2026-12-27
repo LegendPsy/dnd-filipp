@@ -113,7 +113,9 @@ export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.met
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
   const d = happened(a, b, cmd), meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
-  return d && meta ? { ...d, meta } : d;
+  // что выбрали для умения, отмеченного на заклинании (свойство камня), держит не заклинание, а само умение: берём из команды
+  const way = cmd?.opts?.withWay;
+  return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d;
 }
 /** Что выпало на кубике самого дела («Божественное вмешательство»: ответили или нет): сцене нужен исход, иначе она соврёт. @param {Face} b @param {any} cmd */
 const fell = (b, cmd) => { const e = cmd.t === 'use' && b.hero.log?.findLast((/** @type {any} */ x) => x.of === cmd.act && x.kind === 'die'); return e ? { ...cmd.opts, total: e.total, lv: /** @type {any[]} */ (b.hero.build?.lv || []).map((x) => x.cls) } : cmd.opts; };
