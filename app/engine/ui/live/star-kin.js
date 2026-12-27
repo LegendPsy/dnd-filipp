@@ -57,7 +57,7 @@ const TABLE = [
   ['dinosaur-rex', 'snap', 'amber', 1.6, 'tyrannosaurus-rex'], ['t-rex', 'snap', 'rust', 1.35, 'allosaurus'], ['velociraptor', 'snap', 'moss', 1, 'deinonychus'], ['velociraptor', 'snap', 'leaf', .82, 'velociraptor'], ['velociraptor', 'snap', 'honey', 1.05, 'clawfoot'], ['velociraptor', 'bark', 'sky', .92, 'fastieth'],
   ['triceratops-head', 'charge', 'moss', 1.45, 'triceratops'], ['ankylosaurus', 'tread', 'steel', 1.35, 'ankylosaurus'], ['stegosaurus', 'tread', 'leaf', 1.5, 'stegosaurus'], ['diplodocus', 'tread', 'teal', 1.6, 'brontosaurus'], ['parasaurolophus', 'bark', 'sand', 1, 'hadrosaurus'], ['chameleon-glyph', 'crawl', 'rust', .95, 'dimetrodon'], ['sea-dragon', 'swim', 'sea', 1.35, 'plesiosaurus'], ['sea-serpent', 'swim', 'sky', 1.45, 'two-headed-plesiosaurus'],
   // звериные духи и спутники следопыта: духи природы, поэтому светятся зеленью, небом и водой
-  ['deer-head', 'toss', 'mint', 1.12, 'bestial-spirit-land'], ['eagle-emblem', 'soar', 'mint', 1.12, 'bestial-spirit-air'], ['dolphin', 'breach', 'mint', 1.12, 'bestial-spirit-water'], ['tiger-head', 'pounce', 'leaf', 1.15, 'beast-of-the-land'], ['crow-dive', 'soar', 'sky', 1.12, 'beast-of-the-sky'], ['turtle', 'swim', 'sea', 1.12, 'beast-of-the-sea'],
+  ['deer-head', 'toss', 'mint', 1.12, 'bestial-spirit-land'], ['eagle-emblem', 'soar', 'mint', 1.12, 'bestial-spirit-air'], ['dolphin', 'breach', 'mint', 1.12, 'bestial-spirit-water'], ['tiger-head', 'pounce', 'leaf', 1.15, 'beast-of-the-land'], ['hawk-emblem', 'soar', 'ice', 1.12, 'beast-of-the-sky'], ['turtle', 'swim', 'sea', 1.12, 'beast-of-the-sea'],
   // рои
   ['mouse', 'scurry', 'ash', .62, 'swarm-of-rats'], ['bat', 'flutter', 'lilac', .62, 'swarm-of-bats'],
   // кого ещё зовут как зверя: скакуны паладина, единорог

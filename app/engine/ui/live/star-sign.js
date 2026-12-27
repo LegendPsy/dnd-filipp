@@ -17,7 +17,7 @@ import { LINES } from './star-lines.js';
 /** Как знак изогнут: open пасть (клешни, жало) 0…1, flap крылья −1…1 (вверх…вниз), nod голова в радианах, run шаг ног 0…1, coil волна по телу 0…1, ph фаза шага и волны в радианах.
  * @typedef {{open?: number, flap?: number, nod?: number, run?: number, coil?: number, ph?: number}} Bend */
 /** Где и какой он сейчас: x, y — середина; z — во сколько раз крупнее; a — видимость; line, fill, link, sky — сколько нарисовано линии, заливки, созвездия, зажглось звёзд; crack — насколько линия треснула.
- * @typedef {Bend & {x: number, y: number, z?: number, sx?: number, sy?: number, turn?: number, a?: number, line?: number, fill?: number, link?: number, sky?: number, eyes?: number, crack?: number}} Pose */
+ * @typedef {Bend & {x: number, y: number, z?: number, sx?: number, sy?: number, turn?: number, a?: number, line?: number, fill?: number, link?: number, sky?: number, eyes?: number, crack?: number, solid?: number}} Pose */
 /** @typedef {(x: number, y: number, b: Bend, line: number) => P} Warp */
 /** left — в силуэте смотрит влево; eyes — глаза: номера контуров или точки; bend — что у него гнётся. @typedef {{rgb?: string, left?: boolean, eyes?: (number | P)[], bend?: Warp}} Sign */
 
@@ -134,8 +134,17 @@ export function sign(id, size, { f: look = 1, rgb, k = 1 } = {}) {
       const pts = lines.map((l, i) => l.p.map((p) => at(p, o, i)));
       g.save(); g.globalAlpha *= a; g.lineJoin = g.lineCap = 'round';
       if (fill > 0) { const y0 = o.y - H / 2 * z, d = g.createLinearGradient(0, y0, 0, y0 + H * z); d.addColorStop(0, `rgba(${C}, ${.25 * fill})`); d.addColorStop(.5, `rgba(${C}, ${.13 * fill})`); d.addColorStop(1, `rgba(${C}, ${.04 * fill})`); g.beginPath(); for (const l of pts) { l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); } g.fillStyle = d; g.fill('evenodd'); }
+      const u = k * (.55 + .45 * z);
+      // отлит из света: тело залито, по краю рельеф, как у чеканного герба: свет сверху слева, тень снизу справа
+      if (o.solid) {
+        const y0 = o.y - H / 2 * z, d = g.createLinearGradient(0, y0, 0, y0 + H * z); d.addColorStop(0, `rgba(255, 252, 238, ${.88 * o.solid})`); d.addColorStop(.42, `rgba(${C}, ${.8 * o.solid})`); d.addColorStop(1, `rgba(${C}, ${.5 * o.solid})`);
+        const body = new Path2D(); for (const l of pts) { l.forEach(([x, y], i) => (i ? body.lineTo(x, y) : body.moveTo(x, y))); body.closePath(); }
+        g.fillStyle = d; g.fill(body, 'evenodd'); g.save(); g.clip(body, 'evenodd'); g.lineJoin = 'round';
+        for (const [n, c, a] of /** @type {[number, string, number][]} */ ([[-1, '40, 16, 6', .045], [1, '255, 255, 246', .08]])) for (const m of [12, 10, 8, 6.2, 4.6, 3.2, 2]) { g.save(); g.translate(n * m * .5 * u, n * m * .62 * u); g.strokeStyle = `rgba(${c}, ${a * o.solid})`; g.lineWidth = m * 1.5 * u; g.stroke(body); g.restore(); }
+        g.restore();
+      }
       const path = () => { g.beginPath(); pts.forEach((l, i) => { const { L } = lines[i], q = line >= 1 ? 1 : clamp((line - (i ? .3 : 0)) / (i ? .7 : 1)), d = q * L[L.length - 1]; if (q <= 0) return; for (let j = 0; j < l.length; j++) { if (L[j] > d) { const u = (d - L[j - 1]) / (L[j] - L[j - 1]); g.lineTo(mix(l[j - 1][0], l[j][0], u), mix(l[j - 1][1], l[j][1], u)); break; } if (j) g.lineTo(l[j][0], l[j][1]); else g.moveTo(l[j][0], l[j][1]); } }); };
-      const u = k * (.55 + .45 * z), c = o.crack || 0;
+      const c = o.crack || 0;
       // треснула: линия рвётся на куски, просветы растут
       if (c > 0) { const d = Math.max(4, 22 - 14 * c) * u; g.setLineDash([d, d * c * 1.5]); g.lineCap = 'butt'; }
       coat(g, path, [[11 * u, `rgba(${C}, .1)`], [5.4 * u, `rgba(${C}, .26)`], [1.9 * u, 'rgba(250, 253, 255, .96)']]); g.setLineDash([]);

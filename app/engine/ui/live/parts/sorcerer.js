@@ -35,7 +35,7 @@ import { round } from '../holds/first.js';
 import { card, carry } from '../ways.js';
 import { jag } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { omenHound } from './beasts1.js';
+import { omenCall } from './beast-calls.js';
 import { claw, drop, gust, halo, KIN, line, murk, scales, spring, twister } from './sorcerer-draw.js';
 import { above, at, behind, beyond, burst, crawl, dust, faraway, glide, hash, near, once, over, pose, rest, ride, rift, rim, rival, swell, TAU } from './sorcerer-craft.js';
 import { FAR } from './sorcerer-far.js';
@@ -288,7 +288,7 @@ export const HOLDS = { 'draconic-presence-awe': aweAura, 'draconic-presence-fear
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
   'elemental-affinity-res': [kinHide, 1500], 'unearthly-recovery': [unearthly, 1260],
-  'hound-of-ill-omen': [omenHound, 3400], 'shadow-walk': [shadowWalk, 1560], 'umbral-form': [umbral, 1580],
+  'hound-of-ill-omen': [omenCall, 3500], 'shadow-walk': [shadowWalk, 1560], 'umbral-form': [umbral, 1580],
   'tempestuous-magic': [tempest, 1320], 'storm-guide-rain': [rainStop, 1600], 'storm-guide-wind': [windTurn, 1480], 'storms-fury': [stormFury, 1330], 'wind-soul': [windSoul, 1540],
   ...FAR,
 };

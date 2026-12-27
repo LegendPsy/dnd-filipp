@@ -47,17 +47,17 @@
 //  изготовление — рощица на плитке разошлась на доски, и они одна за другой легли подвесным мостом к соседней плитке.
 //  тайный сундук — сундук проглотил соседа и растаял в эфире, осталась крошечная копия. По ней постучали пальцем, сундук грохнулся
 //    обратно и выплюнул плитку.
-import { steedSign } from './signs.js';
-import { arcaneEye, blackTentacles, faithfulHound, giantInsect, greaterDemon, guardianOfFaith, minorElementals, speedyCourier, summonConstruct } from './spells4b-call.js';
+import { giantBugs } from './beast-calls.js';
+import { crestSteed } from './crest.js';
+import { arcaneEye, blackTentacles, faithfulHound, greaterDemon, guardianOfFaith, minorElementals, speedyCourier, summonConstruct } from './spells4b-call.js';
 import { auraOfLife, auraOfPurity, controlWater, fireShield, phantasmalKiller, privateSanctum, resilientSphere, shadowOfMoil, staggeringSmite } from './spells4b-field.js';
 import { deathWard, divination, fabricate, secretChest, stoneShape } from './spells4b-craft.js';
-import { greatSteed } from './beasts2.js';
 import { calm } from './calm.js';
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
 export const HOLDS = {
   'control-water': controlWater, 'conjure-minor-elementals': minorElementals, 'summon-greater-demon': greaterDemon, 'shadow-of-moil': shadowOfMoil,
-  'giant-insect': giantInsect, 'evards-black-tentacles': blackTentacles, 'summon-construct': summonConstruct, 'arcane-eye': arcaneEye,
+  'giant-insect': giantBugs, 'evards-black-tentacles': blackTentacles, 'summon-construct': summonConstruct, 'arcane-eye': arcaneEye,
   'otilukes-resilient-sphere': resilientSphere, 'phantasmal-killer': phantasmalKiller, 'aura-of-life': auraOfLife, 'aura-of-purity': auraOfPurity,
   'staggering-smite': staggeringSmite,
 };
@@ -65,5 +65,5 @@ export const HOLDS = {
 export const WAYS = {
   'stone-shape': [stoneShape, 2320], 'galders-speedy-courier': [speedyCourier, 2260], 'death-ward': [deathWard, 2340], 'fire-shield': [fireShield, 2320],
   divination: [divination, 2360], fabricate: [fabricate, 2420], 'leomunds-secret-chest': [secretChest, 2440], 'mordenkainens-faithful-hound': [faithfulHound, 2360],
-  'mordenkainens-private-sanctum': [privateSanctum, 2320], 'guardian-of-faith': calm(guardianOfFaith, 2320, 1.35), 'find-greater-steed': [/** @type {any} */ ((/** @type {any} */ w) => (/pegasus/.test(String(w.opts?.creature)) ? steedSign : greatSteed)(w)), 3780],
+  'mordenkainens-private-sanctum': [privateSanctum, 2320], 'guardian-of-faith': calm(guardianOfFaith, 2320, 1.35), 'find-greater-steed': [crestSteed, 0],
 };
