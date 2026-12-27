@@ -45,12 +45,12 @@ export const intercept = timed((w) => {
   } };
 }, [[0, .5], [200, .55], [330, .9], [440, .9], [500, .32], [690, .4], [960, .6], [1180, .6]]);
 /** В окне «Меня ранили»: пластина вещества поднялась перед полосой хитов и приняла удар на себя. @param {import('./items-kit.js').Thing} thing @returns {import('./index.js').Guard} */
-export const plateGuard = ({ tone: T }) => (S, { bar }) => {
-  const UP = 300, n = Math.max(3, Math.round(bar.w / 46)), W = bar.w / n, k = clamp(S.w / 402, 1, 1.3), H = Math.max(30 * k, bar.h + 18 * k), cy = bar.t + bar.h / 2;
-  return { ms: 520, end: 640, step(g, t, hit) {
+export const plateGuard = ({ tone: T }, stay = 520) => (S, { bar }) => {
+  const UP = 420, n = Math.max(3, Math.round(bar.w / 46)), W = bar.w / n, k = clamp(S.w / 402, 1, 1.3), H = Math.max(30 * k, bar.h + 18 * k), cy = bar.t + bar.h / 2;
+  return { ms: 760, end: stay + 310, step(g, t, hit) {
     const z = t - hit;
     for (let i = 0; i < n; i++) {
-      const up = spring(part(t, i * 34, UP + i * 34)), d = Math.abs(i - (n - 1) / 2), push = z > 0 ? 12 * k * Math.exp(-z / 110) * Math.exp(-d * .5) * Math.cos(z / 55) : 0, off = inn(part(z, 330 + d * 26, 620), 2); if (up <= 0 || off >= 1) continue;
+      const up = spring(part(t, i * 34, UP + i * 34)), d = Math.abs(i - (n - 1) / 2), push = z > 0 ? 12 * k * Math.exp(-z / 110) * Math.exp(-d * .5) * Math.cos(z / 55) : 0, off = inn(part(z, stay + d * 26, stay + 290), 2); if (up <= 0 || off >= 1) continue;
       const lit = z > 0 ? Math.exp(-Math.max(0, z - d * 28) / 130) * (z > d * 28 ? 1 : 0) : 0;
       at(g, bar.l + W * (i + .5), cy + mix(H * 2.2, 0, up) + push + off * 150 * k, off * (i % 2 ? .9 : -.9), 1, 1, () => {
         g.globalAlpha = Math.min(1, up * 2) * (1 - off * off); poly(g, [[-W / 2 - 2, -H * .42], [0, -H * .54], [W / 2 + 2, -H * .42], [W / 2 + 2, H * .4], [0, H * .54], [-W / 2 - 2, H * .4]], true); ink(g, wash(g, 0, -H / 2, 0, H / 2, [T.lite, T.mid, T.deep]), 1.8);

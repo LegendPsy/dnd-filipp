@@ -16,6 +16,7 @@ export { at, ink, TAU };
 export { hash, line, poly, run, wash } from './spells5a-draw.js';
 export { above, around, beats, cards, dust, hump, next, on, roomy, twin } from './spells5a-kit.js';
 export { often, times } from './circle1-draw.js';
+export { bead, bombshell, vial } from './items-things.js';
 
 /**
  * ТЕМП. Алексей 2026-12-27: «слишком быстро, истерично, не успеваю понять». Сцена написана в своём времени, а играет медленнее: замах и
@@ -78,11 +79,6 @@ export const jolt = (t, T, tau = 90, per = 24) => (t < T ? 0 : Math.sin((t - T) 
 export const spring = (q) => (q <= 0 ? 0 : q >= 1 ? 1 : 1 - Math.exp(-5.2 * q) * Math.cos(q * 9));
 /** Вещи всегда одной сцены: снимок плитки взят и на время сцены её нет на листе. @param {World} w */
 export const own = (w) => { const tw = twin(w, w.me); return tw; };
-/** Глянцевая бусина вещества. @param {G} g @param {number} x @param {number} y @param {number} r @param {Tone} T */
-export function bead(g, x, y, r, T) {
-  if (r < .4) return; const l = g.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r); l.addColorStop(0, T.lite); l.addColorStop(.45, T.mid); l.addColorStop(1, T.deep);
-  g.beginPath(); g.arc(x, y, r, 0, TAU); ink(g, /** @type {any} */ (l), Math.min(1.6, r * .2), T.deep);
-}
 /** Порыв ветра: светлые нити, дуют вдоль a. @param {World} w @param {number} x @param {number} y @param {number} a @param {number} L @param {number} wide @param {number} q 0…1 @param {string} rgb @param {number} [n] */
 export function gust(w, x, y, a, L, wide, q, rgb, n = 7) {
   if (q <= 0 || q >= 1) return; const g = w.hi, al = Math.sin(q * Math.PI);

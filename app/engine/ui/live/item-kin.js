@@ -14,6 +14,7 @@ import { PART_GUARDS, PART_WAYS } from './parts/index.js';
 import { BOOK } from '../roll-fx/book.js';
 import { PART_GIFTS, PART_GROW, PART_REDO } from './parts/rolls.js';
 import { KINS } from './parts/items.js';
+import { SAVERS } from './parts/items-hurt.js';
 import { MAT_OF } from './parts/items-mats.js';
 import { ROLL_OF } from './parts/items-rolls.js';
 import { toneOf } from './parts/items-tone.js';
@@ -102,12 +103,12 @@ export function learnKin(rules) {
     const thing = { id: it.id, n: it.n, cat: it.cat, act: a.n || it.n, tone: toneOf(it, a), a };
     if (draw.tile && !PART_WAYS[id]) {
       const [make, ms] = draw.tile;
-      /** @type {import('./ways.js').Way} */ const way = (w) => { w.thing = thing; return make(w); };
+      /** @type {import('./ways.js').Way} */ const way = (w) => { /** @type {any} */ (w).thing = thing; return make(w); };
       PART_WAYS[id] = [way, ms];
       OWN[id] = { still: true, ms, go: (x) => scene(x, way, ms) };
     }
-    if (draw.guard && a.less) PART_GUARDS[id] ||= draw.guard(thing);
-    if (a.eff || a.conc) MATS[id] ||= MAT_OF(kin, thing.tone);
+    if (draw.guard && (a.less || HOOK_LESS.test(a.hook || ''))) { PART_GUARDS[id] ||= draw.guard(thing); SAVERS.set(id, thing); }
+    const mat = a.eff || a.conc ? MAT_OF(kin, thing.tone) : undefined; if (mat) MATS[id] ||= mat;
     const r = ROLL_OF(kin, thing);
     if (r.book) BOOK[id] ||= r.book;
     if (r.redo) PART_REDO[id] ||= r.redo;

@@ -4,7 +4,7 @@ import { both, clamp, inn, mix, out, part, press, rnd, shove } from '../kit.js';
 import { foe } from '../holds/first.js';
 import { tug } from '../holds/world.js';
 import { gear } from './sorcerer-draw.js';
-import { above, around, at, bead, beats, blow, burst, cards, drops, dust, dyed, fade, go, gust, hash, hold, hump, ink, jolt, lay, line, often, on, once, poly, run, side, slab, spring, TAU, thingOf, timed, times, twin, wash, wave, wordsOf } from './items-kit.js';
+import { above, around, at, bead, beats, blow, bombshell, burst, cards, drops, dust, dyed, fade, go, gust, hash, hold, hump, ink, jolt, lay, line, often, on, once, poly, run, side, slab, spring, TAU, thingOf, timed, times, twin, vial, wash, wave, wordsOf } from './items-kit.js';
 
 /** @typedef {import('../ways.js').Way} Way */
 /** @typedef {import('./items-kit.js').Tone} Tone */
@@ -41,17 +41,6 @@ export const machine = timed((w) => {
 
 /** Чем бросают: горсть, бомба или склянка. @param {World} w */
 export const throwKind = (w) => { const s = wordsOf(w); return /рассып|посып|высып|пыл|порош|зерн|сем|горст|шарик|калтроп|прах/i.test(s) && !/взрывн/i.test(s) ? 'scatter' : /бомб|гранат|динамит|боч|снаряд|шашк|порох|погибель|взрывн|мин[аы]/i.test(s) ? 'bomb' : 'flask'; };
-/** Склянка: середина в нуле, горлышко вверх. @param {G} g @param {number} s @param {Tone} T @param {number} slosh */
-export function vial(g, s, T, slosh) {
-  const body = () => { g.beginPath(); g.moveTo(-s * .2, -s * .92); g.lineTo(-s * .2, -s * .42); g.bezierCurveTo(-s * .95, -s * .1, -s * .8, s * .86, 0, s * .86); g.bezierCurveTo(s * .8, s * .86, s * .95, -s * .1, s * .2, -s * .42); g.lineTo(s * .2, -s * .92); g.closePath(); };
-  body(); g.fillStyle = 'rgba(214, 232, 246, .32)'; g.fill(); g.save(); g.clip(); g.beginPath(); g.moveTo(-s, slosh * s * .3); g.quadraticCurveTo(0, -slosh * s * .2 - s * .08, s, -slosh * s * .3); g.lineTo(s, s); g.lineTo(-s, s); g.closePath(); g.fillStyle = wash(g, -s, 0, s, s, [T.lite, T.mid, T.deep]); g.fill(); g.restore();
-  body(); g.strokeStyle = '#17141f'; g.lineWidth = 2.2; g.stroke(); g.strokeStyle = 'rgba(255, 255, 255, .85)'; g.lineWidth = s * .1; g.lineCap = 'round'; g.beginPath(); g.arc(0, s * .24, s * .46, 2.7, 3.7); g.stroke(); g.beginPath(); g.roundRect(-s * .26, -s * 1.16, s * .52, s * .3, 3); ink(g, '#a9773d', 1.6);
-}
-/** Круглая бомба, фитиль вверх, горит. @param {G} g @param {number} s @param {Tone} T */
-export function bombshell(g, s, T) {
-  g.strokeStyle = '#d9c39a'; g.lineWidth = s * .16; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -s * .8); g.quadraticCurveTo(s * .1, -s * 1.3, s * .5, -s * 1.35); g.stroke(); g.beginPath(); g.roundRect(-s * .26, -s * 1.02, s * .52, s * .3, 2); ink(g, '#8d8494', 1.4);
-  const l = g.createRadialGradient(-s * .3, -s * .35, s * .1, 0, 0, s * .9); l.addColorStop(0, '#9a93a8'); l.addColorStop(.5, '#4a4458'); l.addColorStop(1, '#221e2c'); g.beginPath(); g.arc(0, 0, s * .84, 0, TAU); ink(g, /** @type {any} */ (l), 1.8); g.strokeStyle = T.mid; g.lineWidth = s * .14; g.beginPath(); g.arc(0, 0, s * .82, .4, 2.7); g.stroke();
-}
 /** Одна мелочь из горсти: колючка, шарик или крупинка. @param {G} g @param {number} s @param {string} what @param {Tone} T */
 export function bit(g, s, what, T) {
   if (what === 'ball') { bead(g, 0, 0, s * .8, { ...T, lite: '#ffffff', mid: '#a9b6c6', deep: '#3b4452' }); return; }
@@ -288,7 +277,7 @@ export const chance = timed((w) => {
 export const curse = timed((w) => {
   const { S, F, hi: g, me: p, k } = w, T = thingOf(w).tone, q = foe(w, 150), tw = twin(w, q), dir = q.x >= p.x ? 1 : -1, FLY = [110, 360], HIT = 360, END = 1480, splat = once(), crumb = once(), L = Math.hypot(q.x - p.x, q.y - p.y); /** @type {HTMLCanvasElement | null} */ let sick = null;
   // жилы: растут из места удара, ветвятся, края плитки их не держат
-  /** @type {{pts: P[], T: number, w: number}[]} */ const veins = []; const X0 = q.x - dir * q.w * .3, Y0 = q.y; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(-.25, .25), n = 7, st = Math.max(q.w * .085 * (Math.abs(Math.cos(a)) + .35), 7); let x = X0, y = Y0, b = a; /** @type {P[]} */ const pts = [[x, y]]; for (let j = 0; j < n; j++) { b += rnd(-.55, .55); x += Math.cos(b) * st * (Math.cos(b) * dir > 0 ? 1.45 : .7); y += Math.sin(b) * st * .55; pts.push([x, clamp(y, q.t - 5, q.t + q.h + 5)]); } veins.push({ pts, T: rnd(0, 60), w: rnd(2, 3.4) }); for (const j of [2, 4]) { const [bx, by] = pts[j], c = b + rnd(.6, 1.2) * (j === 2 ? 1 : -1); veins.push({ pts: run(4, (u) => [bx + Math.cos(c) * st * 1.7 * u + rnd(-2, 2), clamp(by + Math.sin(c) * st * u + rnd(-2, 2), q.t - 4, q.t + q.h + 4)]), T: 90 + j * 45, w: rnd(1.1, 1.8) }); } }
+  /** @type {{pts: P[], T: number, w: number}[]} */ const veins = []; const twig = (/** @type {(u: number) => number[]} */ f) => /** @type {any} */ (run(4, /** @type {any} */ (f))); const X0 = q.x - dir * q.w * .3, Y0 = q.y; for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + rnd(-.25, .25), n = 7, st = Math.max(q.w * .085 * (Math.abs(Math.cos(a)) + .35), 7); let x = X0, y = Y0, b = a; const pts = /** @type {P[]} */ ([[x, y]]); for (let j = 0; j < n; j++) { b += rnd(-.55, .55); x += Math.cos(b) * st * (Math.cos(b) * dir > 0 ? 1.45 : .7); y += Math.sin(b) * st * .55; pts.push([x, clamp(y, q.t - 5, q.t + q.h + 5)]); } veins.push({ pts, T: rnd(0, 60), w: rnd(2, 3.4) }); for (const j of [2, 4]) { const [bx, by] = pts[j], c = b + rnd(.6, 1.2) * (j === 2 ? 1 : -1); veins.push({ pts: twig((u) => [bx + Math.cos(c) * st * 1.7 * u + rnd(-2, 2), clamp(by + Math.sin(c) * st * u + rnd(-2, 2), q.t - 4, q.t + q.h + 4)]), T: 90 + j * 45, w: rnd(1.1, 1.8) }); } }
   return { ms: END, begin() { go(w, p, 0, 420, (t) => ({ x: -dir * 7 * k * hump(t, 0, 130) + dir * 10 * k * hump(t, 100, 330), r: -dir * 2.5 * hump(t, 0, 130) + dir * 3 * hump(t, 100, 330) }), 24); }, step(t) {
     if (t > FLY[0] && t < HIT) { const u = part(t, FLY[0], FLY[1]), f = (/** @type {number} */ z) => /** @type {P} */ ([mix(p.x + dir * p.w * .4, X0, z), mix(p.y, Y0, z) - Math.sin(z * Math.PI) * clamp(L * .2, 14, 46) * k]); const pts = run(10, f, Math.max(0, u - .34), u); pts.forEach(([x, y], i) => bead(g, x, y, (1.5 + 7.5 * i / 10) * k, T)); if (often(1)) F.dot('d', ...f(u), rnd(-30, 30), rnd(-20, 40), { c: [T.lite, T.mid], r: rnd(1, 2.2) * k, life: .4, fall: 400 }); }
     splat(t >= HIT, () => { tw.take(); sick = dyed(tw.pic, T.deep, .46, true); drops(w, X0, Y0, 20, T, 260); burst(w, X0, Y0, 14, T.spark, 240); shove(S, q, { push: 6, far: 170 * w.f, skip: (e) => e === q.el || e === p.el }); });
