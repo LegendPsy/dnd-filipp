@@ -42,6 +42,22 @@ export function drape(g, a, b, c, d, n, { t = 0, wave = 4, body, dark, light, he
   if (hem) { g.lineCap = g.lineJoin = 'round'; for (const [w, col] of /** @type {[number, string][]} */ ([[hemW + 2.4, DARK], [hemW, hem], [hemW * .3, '#fff2c8']])) { poly(g, edge); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } }
 }
 
+/** Мантия со шлейфом: от плеч вниз складками, подол лежит на листе дугой. P ведёт каждую точку (её может втягивать знак). z от 1 до 0 — складки и кайма тоньше.
+ * @param {G} g @param {(x: number, y: number) => number[]} P @param {{x: number, y0: number, y1: number, w0: number, w1: number, bow: number, n: number, t: number, wave: number, k: number, z: number}} o */
+export function train(g, P, { x, y0, y1, w0, w1, bow, n, t, wave, k, z }) {
+  // складки у плеч частые, к подолу расходятся веером и ложатся неровно
+  const low = (/** @type {number} */ q, s = 1) => { const m = q * 2 - 1, a = Math.sin(q * n * TAU + t) + .5 * Math.sin(q * n * 4.1 + 2 + t * .6); return [x + mix(m * w0, m * w1, s), mix(y0, y1 + bow * (1 - m * m) - Math.abs(m) ** 3 * bow * .5 + a * wave, s)]; }, M = n * 8, at0 = (/** @type {number} */ q, /** @type {number} */ s) => { const [a, b] = low(q, s); return P(a + Math.sin(s * Math.PI) * (q - .5) * (w1 - w0) * -.35, b); };
+  const edge = Array.from({ length: M + 1 }, (_, i) => at0(i / M, 1)), rim = (/** @type {number} */ q) => Array.from({ length: 9 }, (_, i) => at0(q, i / 8)), [, ya] = P(x, y0), [, yb] = P(x, y1 + bow), l = g.createLinearGradient(0, ya, 0, yb || ya + 1); l.addColorStop(0, '#4c1640'); l.addColorStop(.45, '#7c2a5c'); l.addColorStop(1, '#93356b');
+  poly(g, [...rim(0), ...edge, ...rim(1).reverse()], true); g.fillStyle = l; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke();
+  for (let i = 0; i < n; i++) for (const [q0, q1, c, a] of /** @type {[number, number, string, number][]} */ ([[.5, 1.02, '24, 3, 30', .4], [.62, .9, '24, 3, 30', .3], [.08, .4, '255, 164, 196', .15], [.16, .28, '255, 206, 220', .2]])) { const u0 = clamp((i + q0) / n), u1 = clamp((i + q1) / n); poly(g, [...rim(u0), ...rim(u1).reverse()], true); const f = g.createLinearGradient(0, ya, 0, yb || ya + 1); f.addColorStop(0, `rgba(${c}, ${a * .5})`); f.addColorStop(1, `rgba(${c}, ${a})`); g.fillStyle = f; g.fill(); }
+  // широкая белая опушка по подолу, над ней золотой галун
+  g.lineCap = g.lineJoin = 'round'; for (const [w, c] of /** @type {[number, string][]} */ ([[15, 'rgba(60, 34, 58, .8)'], [13, '#f7efe2'], [7, '#ffffff']])) { poly(g, edge); g.strokeStyle = c; g.lineWidth = w * k * z; g.stroke(); }
+  poly(g, Array.from({ length: M + 1 }, (_, i) => at0(i / M, .9))); g.strokeStyle = '#e9b650'; g.lineWidth = 3 * k * z; g.stroke();
+  for (let i = 0; i < n * 2; i++) { const [a, b] = at0((i + .5) / n / 2, 1); tail(g, a, b - 1.5 * k * z, 7.5 * k * z, (i % 3 - 1) * .3); }
+}
+/** Хвостик горностая: чёрная капля остриём вниз. @param {G} g @param {number} x @param {number} y @param {number} s @param {number} a */
+export function tail(g, x, y, s, a) { if (s < .6) return; g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s * .55); g.quadraticCurveTo(s * .34, s * .1, 0, s * .62); g.quadraticCurveTo(-s * .34, s * .1, 0, -s * .55); g.fillStyle = '#2b2130'; g.fill(); g.restore(); }
+
 /** Буква-лезвие: сталь, срез наискось. @param {G} g @param {string} ch @param {number} s */
 export function shard(g, ch, s) {
   g.font = `italic 900 ${s.toFixed(1)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'miter'; g.miterLimit = 3;

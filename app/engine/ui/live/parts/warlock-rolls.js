@@ -3,12 +3,14 @@
 // СЦЕНАРИИ
 //  бросок сквозь ад — под кубиками рвётся лист, в разломе снизу вверх несётся пекло; кубики держатся на краю, края сходятся с ударом.
 //  вызов смерти — из-за края сверху слева замахивается коса, бьёт в кубик и ломается о него: смерть отступила. Искры тёплые.
-//  неразрушимая жизнь — осколки слетаются со всех сторон, встают вокруг кубика на свои места, швы заливает золотом, целое уходит в него.
+//  неразрушимая жизнь — под ударом кубика лист порвался, как рана. С края на край перекидываются живые волокна и стягивают её, от концов
+//    к середине; сошлось, остался тёплый рубец, он остыл и пропал: лист опять цел.
 //  исцеляющий свет — каждый кубик несёт за собой ленту света и, упав, распускается солнцем: лучи-лепестки раскрылись и вошли в него.
 //  палящее возмездие — от удара из листа встают два крыла золотого огня, раскрываются и один раз бьют вниз; лист отбрасывает.
 //  щупальце глубин — в листе открывается вода, из неё встаёт щупальце и бьёт сверху вместе с кубиками; брызги прихватывает льдом.
 //  щупальце: сдвинуть и ударить — щупальце уже здесь: режет лист, как воду, с двумя волнами по бокам, и хлещет поперёк.
-//  некротическая оболочка — кубики внутри сухой скорлупы; она трещит, лопается, и наружу идёт волна тлена.
+//  некротическая оболочка — кубики легли, и со всего листа к ним стягивает тлен, всё быстрее; миг тишины, и волна тлена рвёт наружу
+//    вместе с сухими хлопьями.
 //  доспех проклятий (к6) — рунные пластины кружат у кубика; прилетает чужой клинок. Выпало 4 и больше: пластины сомкнулись, клинок
 //    отскочил. Меньше: пластины разлетелись, клинок прошёл насквозь.
 //  защитное кольцо (к8) — щупальце обвивает кубик витками; удар приходится в кольцо, оно проседает и гасит его.
@@ -87,18 +89,32 @@ export const FORMS = {
   },
 
   'warlock-mend'(c) {
-    const { S } = c, N = 8, HOME = 420, SEAM = 640, IN = 860, END = 1130; carry(c, { trail: .5, hit: .4 });
-    const cutR = Array.from({ length: N }, () => rnd(.92, 1.2)), away = Array.from({ length: N }, (_, i) => ({ d: rnd(120, 230), r: rnd(-3, 3), at: (i * 5 % N) * 26 })), clack = new Set();
+    const { S } = c, N = 40, TEAR = [60, 300], SEW = [300, 760], SHUT = [760, 1560], END = 2260; carry(c, { trail: .5, hit: .5 });
+    // линия раны плавная, рваные только самые края
+    const w1 = rnd(0, TAU), bend = (/** @type {number} */ u) => Math.sin(u * 2.6 + w1) * 9 + Math.sin(u * 7 + w1 * 2) * 2.6, rag = Array.from({ length: (N + 1) * 2 }, () => rnd(.9, 1.1)), yarn = Array.from({ length: 13 }, (_, i) => ({ u: (i + .5) / 13 * 1.76 - .88 + rnd(-.04, .04), b: rnd(-.09, .09), T: rnd(0, 260), w: rnd(.7, 1.25) }));
+    let x = 0, y = 0, L = 0, hx = 0, hy = 0, near = false, whole = false; /** @type {P[]} */ let crack = [];
     rig(c, END, ({ s, X, Y, r }) => {
-      if (s < 0) return; const g = S.lo, R0 = r * 1.12, R1 = r * 1.95, sink = inn(part(s, IN, END), 1.7), z = 1 - sink * .62, al = 1 - part(s, IN + 90, END), gold = part(s, HOME, SEAM); S.light(g, X, Y, R1 * 2, .6 * gold * al, '255, 206, 110');
-      for (let i = 0; i < N; i++) {
-        const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, w = away[i], q = both(part(s, w.at, w.at + 240)), am = (a0 + a1) / 2; if (s < w.at * .4) continue;
-        if (q >= 1 && !clack.has(i)) { clack.add(i); for (let j = 3; j--;) S.spark(X + Math.cos(am) * R1, Y + Math.sin(am) * R1, rnd(-90, 90), rnd(-90, 90), 'heal', { life: rnd(.2, .4) }); }
-        g.save(); g.globalAlpha = al * Math.min(1, q * 3 + .15); g.translate(X + Math.cos(am) * w.d * (1 - q), Y + Math.sin(am) * w.d * (1 - q)); g.scale(z, z); const cx = Math.cos(am) * (R0 + R1) / 2, cy = Math.sin(am) * (R0 + R1) / 2; g.translate(cx, cy); g.rotate(w.r * (1 - q)); g.translate(-cx, -cy);
-        g.beginPath(); g.moveTo(Math.cos(a0) * R0, Math.sin(a0) * R0); g.lineTo(Math.cos(a0) * R1 * cutR[i], Math.sin(a0) * R1 * cutR[i]); g.lineTo(Math.cos(am) * R1 * 1.06, Math.sin(am) * R1 * 1.06); g.lineTo(Math.cos(a1) * R1 * cutR[(i + 1) % N], Math.sin(a1) * R1 * cutR[(i + 1) % N]); g.lineTo(Math.cos(a1) * R0, Math.sin(a1) * R0); g.closePath();
-        g.fillStyle = ['#b98f77', '#c9a186', '#a87f6a'][i % 3]; g.fill(); g.strokeStyle = '#4a2f2a'; g.lineWidth = 1.6; g.lineJoin = 'round'; g.stroke(); g.restore();
+      if (s < 0) return; if (!L) { // рвётся ниже того места, где встанет число: от удара туда бежит трещина
+        const box = S.tray?.inner?.(); L = clamp(S.w * .4, 130, 260); hx = X; hy = Y + r * .5; x = clamp(X, L * .98 + 6, S.w - L * .98 - 6); y = box ? Math.max(hy + r * .6, Math.min(mix(box.y0, box.y1, .84), box.y1 - 34)) : hy + r; crack = /** @type {P[]} */ (jag(hx, hy, x, y, .16, 4)); }
+      const g = S.lo, a = -.1, open = out(part(s, TEAR[0], TEAR[1]), 2), front = part(s, SHUT[0], SHUT[1]), fade = 1 - part(s, 1720, END);
+      /** Насколько разошлись края в точке u: сходятся от концов к середине. @param {number} u */
+      const gap = (u) => 22 * open * Math.max(0, 1 - Math.abs(u) ** 2.4) * (1 - both(clamp((front * 1.35 - (1 - Math.abs(u))) / .35))) * (1 - .14 * both(part(s, SEW[1] - 100, SHUT[0] + 120)));
+      const side = (/** @type {number} */ m, /** @type {number} */ k) => Array.from({ length: N + 1 }, (_, i) => { const u = i / N * 2 - 1, z = gap(u); return /** @type {P} */ ([u * L, bend(u) + m * (z * rag[i * 2 + (m > 0 ? 1 : 0)] + k * Math.min(1, z / 4))]); }), shape = (/** @type {number} */ k) => { g.beginPath(); [...side(-1, k), ...side(1, k).reverse()].forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath(); };
+      g.lineJoin = g.lineCap = 'round'; const run = part(s, 0, TEAR[0] + 40), old = 1 - part(s, 260, 620); if (old > 0) for (const [w, col] of /** @type {[number, string][]} */ ([[5, 'rgba(255, 150, 90, .4)'], [1.8, '#ffe3bd']])) { g.globalAlpha = old; g.strokeStyle = col; g.lineWidth = w; g.beginPath(); crack.slice(0, Math.max(2, Math.ceil(crack.length * run))).forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.stroke(); g.globalAlpha = 1; }
+      if (open <= 0) return; S.light(g, x, y, L * .95, .3 * open * fade, '255, 150, 96'); g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = fade;
+      if (front < 1) {
+        shape(4.5); g.fillStyle = '#eccfb0'; g.fill(); shape(1.6); g.fillStyle = '#b2574a'; g.fill(); // край листа, под ним живое
+        shape(0); const l = g.createLinearGradient(0, -26, 0, 26); l.addColorStop(0, '#31080f'); l.addColorStop(.5, '#74161f'); l.addColorStop(1, '#4a0d16'); g.fillStyle = l; g.fill();
+        for (const n of yarn) { // живые волокна: у краёв толстые, посередине тонкие; перекинулись и тянут края друг к другу
+          const q = both(part(s, SEW[0] + n.T, SEW[0] + n.T + 300)), z = gap(n.u); if (q <= 0 || z < 1) continue; const x0 = n.u * L, x1 = clamp(n.u + n.b, -1, 1) * L, up = bend(n.u) - z - 3, dn = bend(clamp(n.u + n.b, -1, 1)) + z + 3, ey = mix(up, dn, q), ex = mix(x0, x1, q), my = (up + ey) / 2, mx = (x0 + ex) / 2 + Math.sin(s / 170 + n.u * 9) * 2.4 * (1 - front), W = 6.5 * n.w, m = 1.5 * n.w, foot = W * q;
+          for (const [k, col] of /** @type {[number, string][]} */ ([[1.4, 'rgba(52, 8, 18, .55)'], [0, '#c9543f'], [-1.6, '#ee8a62']])) { const A = W + k, M = Math.max(.5, m + k * .7), B = Math.max(.6, foot * (q >= 1 ? 1 : .4) + k); if (A <= 0) continue; g.beginPath(); g.moveTo(x0 - A, up); g.quadraticCurveTo(mx - M, mix(up, my, .5), mx - M, my); g.quadraticCurveTo(mx - M, mix(my, ey, .5), ex - B, ey); g.lineTo(ex + B, ey); g.quadraticCurveTo(mx + M, mix(my, ey, .5), mx + M, my); g.quadraticCurveTo(mx + M, mix(up, my, .5), x0 + A, up); g.closePath(); g.fillStyle = col; g.fill(); }
+        }
       }
-      if (gold > 0) { g.save(); g.globalAlpha = al; g.translate(X, Y); g.scale(z, z); g.lineCap = 'round'; for (let i = 0; i < N; i++) { const a = i / N * TAU, q = clamp(gold * 1.7 - i * .08); if (q <= 0) continue; for (const [w, col] of /** @type {[number, string][]} */ ([[6.5, 'rgba(214, 140, 30, .7)'], [3.2, '#ffd76a'], [1.2, '#fffbe6']])) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(Math.cos(a) * R0, Math.sin(a) * R0); g.lineTo(Math.cos(a + .06) * mix(R0, R1 * cutR[i], q * .5), Math.sin(a + .06) * mix(R0, R1 * cutR[i], q * .5)); g.lineTo(Math.cos(a) * mix(R0, R1 * cutR[i], q), Math.sin(a) * mix(R0, R1 * cutR[i], q)); g.stroke(); } } g.restore(); }
+      // срослось: на месте раны тёплый рубец, он остывает и пропадает
+      if (front > .02) for (const m of [-1, 1]) for (const [w, col] of /** @type {[number, string][]} */ ([[8, 'rgba(255, 160, 96, .35)'], [3.4, '#f3b387'], [1.4, '#fff0d6']])) { const e = Math.max(0, 1 - front * 1.35 + .1); g.strokeStyle = col; g.lineWidth = w * mix(1, .35, part(s, SHUT[1], END)); g.beginPath(); for (let i = 0; i <= 20; i++) { const u = m * mix(1, Math.min(1, e), i / 20); g.lineTo(u * L, bend(u)); } g.stroke(); }
+      g.restore(); const warm = part(s, SHUT[1] - 260, SHUT[1]) * (1 - part(s, SHUT[1], SHUT[1] + 460)); if (warm > 0) S.light(g, x, y, r * 3, .5 * warm, '255, 214, 140');
+      if (!near) { near = true; S.hop(x, y, .9); S.tray?.thud?.(.6); for (let i = 22; i--;) { const u = rnd(-1, 1), m = i % 2 ? 1 : -1; S.shard(x + u * L, y + u * L * a, rnd(-50, 50), m * rnd(60, 190), rnd(1.4, 3.4), ['#eccfb0', '#b98a6c', ''], { vz: rnd(80, 240), life: rnd(.35, .65) }); } }
+      if (!whole && s >= SHUT[1]) { whole = true; S.hop(x, y, .5); for (let i = 26; i--;) { const v = rnd(0, TAU), z = rnd(30, 170); S.spark(x, y, Math.cos(v) * z, Math.sin(v) * z - 30, 'heal', { life: rnd(.4, .8), fall: 30 }); } }
     });
   },
 
@@ -168,14 +184,19 @@ export const FORMS = {
   },
 
   'warlock-husk'(c) {
-    const { S } = c; c.m = 'necro'; carry(c, { trail: .7, hit: .4 }); const N = 9, POP = 380, ins = Array.from({ length: N }, () => rnd(.88, 1.12)), veins = Array.from({ length: 6 }, (_, i) => jag(0, 0, Math.cos(i / 6 * TAU + .3), Math.sin(i / 6 * TAU + .3), .3, 3)); let pop = false;
-    rig(c, 1100, ({ dt, s, X, Y, R }) => {
-      const g = S.hi, A = R * 1.12 + 14, B = Math.min(A, R * .95 + 14);
-      if (s >= 0 && s < POP) { const q = out(part(s, 0, 130), 1.8), sh = part(s, 150, POP), j = Math.sin(s / 7) * 2.4 * sh, z = (1.35 - .35 * q) * (1 + .1 * sh); g.save(); g.globalAlpha = q; g.translate(X + j, Y); g.scale(A * z, B * z);
-        for (let i = 0; i < N; i++) { const a = i / N * TAU, b = (i + 1) / N * TAU; g.beginPath(); g.moveTo(Math.cos((a + b) / 2) * .52, Math.sin((a + b) / 2) * .52); g.lineTo(Math.cos(a) * ins[i] * .82, Math.sin(a) * ins[i] * .82); g.lineTo(Math.cos(a) * ins[i], Math.sin(a) * ins[i]); g.lineTo(Math.cos(b) * ins[(i + 1) % N], Math.sin(b) * ins[(i + 1) % N]); g.lineTo(Math.cos(b) * ins[(i + 1) % N] * .82, Math.sin(b) * ins[(i + 1) % N] * .82); g.closePath(); g.fillStyle = ['#8d7f68', '#a8987c', '#756852'][i % 3]; g.fill(); g.strokeStyle = '#2b241c'; g.lineWidth = 2 / A; g.lineJoin = 'round'; g.stroke(); }
-        g.globalAlpha = sh; g.lineCap = 'round'; for (const v of veins) for (const [w, col] of /** @type {[number, string][]} */ ([[5, 'rgba(110, 70, 170, .8)'], [1.8, '#eafff0']])) { g.beginPath(); v.forEach(([x, y]) => g.lineTo(x, y)); g.strokeStyle = col; g.lineWidth = w / A * (.4 + sh); g.stroke(); } g.restore(); }
-      if (!pop && s >= POP) { pop = true; S.hop(X, Y, 1.6); S.tray?.thud?.(1.1); for (let i = 34; i--;) { const a = i / 34 * TAU, v = rnd(180, 460); S.shard(X + Math.cos(a) * A * .8, Y + Math.sin(a) * B * .8, Math.cos(a) * v, Math.sin(a) * v * .85, rnd(5, 13), ['#b7a789', '#5d503e', ''], { vz: rnd(120, 420), life: rnd(.45, .9) }); } for (let i = 40; i--;) { const a = i / 40 * TAU, v = rnd(230, 420); S.puff('necro', X + Math.cos(a) * A * .6, Y + Math.sin(a) * B * .6, Math.cos(a) * v, Math.sin(a) * v * .8, 10, rnd(26, 42), rnd(.4, .7), { lo: i % 2 === 0, a: .85 }); } }
-      if (s > POP && Math.random() < 26 * dt) S.puff('necro', X + rnd(-R, R), Y + rnd(-R, R) * .7, rnd(-8, 8), rnd(-50, -20), 5, 15, .5, { a: .5 });
+    const { S } = c; c.m = 'necro'; carry(c, { trail: .7, hit: .4 }); const POP = 620, ash = Array.from({ length: 150 }, () => ({ a: rnd(0, TAU), d: rnd(.5, 1.15), T: rnd(-60, POP - 330), life: rnd(280, 420), r: rnd(.7, 2.3), w: rnd(.5, 1.3), c: ['#7d7494', '#a99bc4', '#d3c6ee'][Math.floor(rnd(0, 3))] })); let pop = false;
+    rig(c, 1500, ({ dt, s, X, Y, R }) => {
+      const A = R * 1.12 + 14, B = Math.min(A, R * .95 + 14), D = clamp(Math.min(S.w, S.h) * .55, 150, 300);
+      if (s >= 0 && s < POP) { // вдох: тлен со всего листа стягивает к кубикам, всё быстрее; потом тишина на одно мгновение
+        const q = part(s, 0, POP - 90), g = S.lo; S.light(g, X, Y, mix(D * 1.15, R + 26, inn(q, 1.5)), .5 * q, '150, 108, 220');
+        for (const n of ash) { // пылинки идут к кубикам по дуге, чем ближе, тем быстрее; за каждой тает мягкий хвостик пепла
+          const p = (s - n.T) / n.life; if (p <= 0 || p >= 1) continue; g.fillStyle = n.c;
+          for (let j = 0; j < 7; j++) { const z = p - j * .022; if (z <= 0) break; const f = z ** 1.9, d = D * n.d * (1 - f), v = n.a + n.w * f; g.globalAlpha = Math.min(1, z * 5) * (1 - part(p, .82, 1)) * (j ? .34 * (1 - j / 7) : .9); g.beginPath(); g.arc(X + Math.cos(v) * d, Y + Math.sin(v) * d * .85, n.r * (1 - j * .1), 0, TAU); g.fill(); }
+        }
+        g.globalAlpha = 1; if (q < .7) for (let i = Math.floor(34 * dt + Math.random()); i--;) { const a = rnd(0, TAU), d = rnd(.6, 1) * D, life = mix(.5, .34, q), v = d * .9 / life; S.puff('necro', X + Math.cos(a) * d, Y + Math.sin(a) * d * .85, -Math.cos(a + .5) * v, -Math.sin(a + .5) * v * .85, rnd(20, 30), 5, life, { a: .5, lo: true, drag: .2 }); }
+      }
+      if (!pop && s >= POP) { pop = true; S.hop(X, Y, 1.6); S.tray?.thud?.(1.1); for (let i = 34; i--;) { const a = i / 34 * TAU + rnd(-.1, .1), v = rnd(180, 460); S.shard(X + Math.cos(a) * A * .5, Y + Math.sin(a) * B * .5, Math.cos(a) * v, Math.sin(a) * v * .85, rnd(5, 13), ['#b7a789', '#5d503e', ''], { vz: rnd(120, 420), life: rnd(.55, 1) }); } for (let i = 40; i--;) { const a = i / 40 * TAU, v = rnd(230, 420); S.puff('necro', X + Math.cos(a) * A * .6, Y + Math.sin(a) * B * .6, Math.cos(a) * v, Math.sin(a) * v * .8, 10, rnd(26, 42), rnd(.5, .85), { lo: i % 2 === 0, a: .85 }); } }
+      if (s > POP && s < 1240 && Math.random() < 26 * dt) S.puff('necro', X + rnd(-R, R), Y + rnd(-R, R) * .7, rnd(-8, 8), rnd(-50, -20), 5, 15, .5, { a: .5 });
     });
   },
 };

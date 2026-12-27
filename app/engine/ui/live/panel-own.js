@@ -238,11 +238,6 @@ export const OWN = {
       return t < 780;
     };
   } },
-  'ghost-walk': { still: true, go(a) {
-    const { S, tile, p } = a, o = near(a, 130)[0]?.q || { x: p.x, y: p.y - p.h }, x = o.x - p.x, y = o.y - p.y;
-    S.move(tile, [{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'none', opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .2 }, { transform: `translate(${x * .85}px, ${y * .85}px)`, opacity: .4, filter: 'blur(.6px) brightness(1.5)', offset: .55 }, { transform: 'none', opacity: .5, filter: 'blur(.6px) brightness(1.4)', offset: .88 }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 940, easing: 'ease-in-out' });
-    return (t) => { if (t < 800 && Math.random() < .5) { const q = S.at(tile); S.crumb(rnd(q.l, q.l + q.w), q.t + q.h, rnd(-10, 10), rnd(10, 50), { ramp: RAMP.ice, fall: 10, r: rnd(.4, 1), life: .45 }); } return t < 940; };
-  } },
   'boots-of-speed-b1': { still: true, go({ S, tile, p }) {
     const w = Math.max(24, p.w * .14), at = [130, 300];
     S.move(tile, [{ transform: 'none' }, { transform: 'scale(.965, 1.05)', offset: .12 }, { transform: 'none', offset: .2 }, { transform: 'scale(.965, 1.05)', offset: .3 }, { transform: 'none', offset: .38 }, { transform: `translateX(${-w * .4}px) skewX(5deg)`, offset: .46, easing: 'cubic-bezier(.6, 0, 1, .5)' }, { transform: `translateX(${w * 1.6}px) skewX(-14deg)`, offset: .62 }, { transform: `translateX(${-w * .16}px)`, offset: .85 }, { transform: 'none' }], { duration: 1000, easing: 'ease-out' });
