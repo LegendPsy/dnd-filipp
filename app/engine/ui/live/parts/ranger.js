@@ -58,7 +58,9 @@ import { coat, foe, round } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { blade, jag, limb, trace } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { backToLife, companion, drakeOf, skyBeast } from './beasts1.js';
+import { visit } from './trace.js';
+import { wolfRise } from '../star-wolf.js';
+import { backToLife, drakeOf, skyBeast } from './beasts1.js';
 import { axe, bear, BISON, blob, compass, DRAKE, dolphin, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap } from './ranger-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -656,7 +658,7 @@ export const HOLDS = { 'favored-foe': favoredFoe };
 export const WAYS = {
   tireless: [tireless, 1500], 'primeval-awareness': [primevalAwareness, 1600], 'hide-in-plain-sight': [hideInPlainSight, 1640], 'natures-veil': [naturesVeil, 1640], vanish: [vanish, 1600],
   'foe-slayer': [foeSlayer, 1300], 'foe-slayer-dmg': [foeSlayerDmg, 1340], 'stand-against-the-tide': [standAgainst, 1520],
-  'rangers-companion-call': [companion, 3300], 'primal-companion-call': [callPrimal, 3320], 'primal-companion-revive': [backToLife, 3600],
+  'rangers-companion-call': [timed((w) => { const V = visit(w); return V.play(wolfRise(w, V, { m: 'cold' })); }), 4000], 'primal-companion-call': [callPrimal, 3320], 'primal-companion-revive': [backToLife, 3600],
   'dread-ambusher': [dreadAmbusher, 1520], 'stalkers-flurry': [stalkersFlurry, 1260], 'shadowy-dodge': [shadowyDodge, 1320],
   'detect-portal': [detectPortal, 1700], 'planar-warrior': [planarWarrior, 1410],
   'hunters-sense': [huntersSense, 1580], 'slayers-prey': [slayersPrey, 1410], 'magic-users-nemesis': [magesNemesis, 1440], 'beguiling-twist': [beguilingTwist, 1640],
