@@ -5,6 +5,8 @@ import { startServer } from '../helpers/server.js';
 import { launch } from '../helpers/browser.js';
 import { openAt } from '../helpers/live.js';
 import { wizardHero } from '../helpers/wizards.js';
+import { raceHero } from '../helpers/race-heroes.js';
+import { featHero, one } from '../helpers/feat-heroes.js';
 
 /** @typedef {import('playwright').Page} Page */
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -107,4 +109,26 @@ test('«Круг силы»: в «Меня ранили» спасбросок �
   assert.equal((await state(page)).hp.cur, hp);
   assert.deepEqual(errors, []);
   await ctx.close();
+});
+
+test('Умения рас и черт: «Действует сейчас» называет выбранное (ОЩ-18)', async () => {
+  const ast = () => raceHero('astral-elf');
+  /** @type {[any, string, any, RegExp][]} */
+  const LIST = [
+    [raceHero('dragonborn-chromatic', { picks: { 'chromatic-ancestry': 'red' } }), 'chromatic-warding', {}, /вид урона: огонь/i],
+    [featHero(one('gift-of-the-chromatic-dragon')), 'chromatic-infusion', { type: 'cold' }, /выбрано: холод/i],
+    [raceHero('eladrin-2022'), 'eladrin-season-2022', { way: 'winter' }, /выбрано: Зима/i],
+    [ast(), 'astral-trance-skill', { way: 'arcana' }, /выбрано: Магия/i],
+    [ast(), 'astral-trance-tool', { way: 'quarterstaff' }, /выбрано: Боевой посох/i],
+  ];
+  for (const [who, act, opts, re] of LIST) {
+    const { ctx, page, errors } = await openAt(browser, server, who, 'fight');
+    await page.evaluate(([a, o]) => { const A = /** @type {any} */ (window).APP_SHEET; const r = A.ctx.play({ t: 'use', act: a, opts: o }); if (r?.no) throw new Error(a + JSON.stringify(r.no)); A.redraw(); }, [act, opts]);
+    await page.waitForTimeout(600);
+    await page.locator('button:has(.ft-now-v), .ft-now').first().click();
+    await page.waitForSelector('.drawer-layer.is-open');
+    assert.match(await page.locator('.drawer').last().innerText(), re, act);
+    assert.deepEqual(errors, [], act);
+    await ctx.close();
+  }
 });

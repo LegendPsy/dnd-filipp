@@ -82,6 +82,9 @@ function actItem(ctx, a) {
   // что выбрано при накладывании: вариант или вид урона, и у своего заклинания тоже (ОЩ-18)
   const picks = !sp ? rec?.eff?.pick : other ? onMeEff(sp).pick : sp.eff?.pick || onMeEff(sp)?.pick;
   const way = picks?.find((/** @type {any} */ w) => w.id === a.opts?.way)?.n || (typeof a.opts?.type === 'string' && !Array.isArray(a.opts.res) ? String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (a.opts.type)] || '').toLowerCase() : '');
+  // вид урона решён давно, при создании героя (Хроматическая защита, Родство со стихией): берём из посчитанной защиты листа
+  const kin = !way && a.src === 'act' && (rec?.eff?.mods || []).some((/** @type {any} */ m) => /^(res|imm)\.\$/.test(m.k))
+    ? Object.entries(ctx.sheet.defense?.src || {}).filter(([, l]) => l.some((/** @type {any} */ x) => x.id === a.id)).map(([k1]) => String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (k1.split('.')[1])] || '').toLowerCase()).filter(Boolean).join(', ') : '';
   // эффект лежит на враге (Глухота/слепота): его конец решает спасбросок, Сл нужна мастеру каждый ход
   const them = !other && !!sp?.eff?.them && a.opts?.self !== true;
   const dc = them && sp.save ? (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === sp.id)?.dc : undefined;
@@ -105,7 +108,7 @@ function actItem(ctx, a) {
     key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',

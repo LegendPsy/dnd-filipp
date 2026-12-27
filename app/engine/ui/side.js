@@ -64,6 +64,8 @@ function modWords(m) {
   if (/^roll\.min\./.test(k)) return `на к20 не меньше ${m.v}`;
   if (/^total\.min\./.test(k)) return 'итог не меньше значения характеристики';
   if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k))) return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
+  if (/^skill\.prof\./.test(k)) return 'владение навыком';
+  if (/^skill\.exp\./.test(k)) return 'двойной бонус мастерства к навыку';
   if (/^skill\./.test(k)) return `+${v} к навыку`;
   if (k === 'init') return `+${v} к инициативе`;
   if ((r = /^ab\.([a-z]+)\.min$/.exec(k))) return `${({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' })[r[1]] || r[1]} не меньше ${m.v}`;
