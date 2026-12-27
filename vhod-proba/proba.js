@@ -6,7 +6,7 @@
 // и только по метке из адреса видно, что вернулись не туда.
 
 /** Имя нашего приложения у Google (Client ID). Не секрет: оно видно в адресе страницы входа. */
-const CLIENT = '';
+const CLIENT = '140971784311-o74ojf5q9d80gkk4lrk0s11bbjviuhmp.apps.googleusercontent.com';
 const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth';
 const HERE = location.origin + location.pathname;
 const KEY = 'vhod-proba'; // память сайта общая с приложением, поэтому своё имя и больше ничего не читаем
