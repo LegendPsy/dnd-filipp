@@ -257,7 +257,9 @@ export function createDrawer(host) {
     ro?.unobserve(p.sec);
     const sec = p.sec;
     // видимая карточка смыкается к своей середине; страницы под ней не видны — просто уходят
-    const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open;
+    // карточку уже закрыло окно броска (roll2.css, has-roll3 прячет весь слой): она ушла раньше, смыкаться нечему. Иначе
+    // после «Готово» на пустом листе загоралась и стягивалась щель от карточки, которой нет (Алексей 2026-12-27: «грязь»)
+    const seen = !sec.classList.contains('is-behind') && sec.classList.contains('is-in') && !open && getComputedStyle(sec).visibility !== 'hidden';
     if (!seen) { sec.remove(); return; }
     // УХОДИТ САМА КАРТОЧКА, целая, какой была: её части не трогаем, она остаётся .drawer без .is-in (нажатия и поиск
     // её не видят: inert, aria-hidden) и стоит на месте. Движение — в cards.css (card-shut): верхний и нижний край
