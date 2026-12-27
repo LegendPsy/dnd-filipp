@@ -74,13 +74,14 @@ export async function steady(browser, server, mats) {
     const w = /** @type {any} */ (window);
     let t = w.GLASS_T || 5e5;
     window.requestAnimationFrame = (f) => real(() => f(t));
-    const { pane } = await import(new URL('../../engine/ui/live/glass.js', location.href).href);
+    const { pane, kick } = await import(new URL('../../engine/ui/live/glass.js', location.href).href);
     for (const n of document.querySelectorAll('.lv-gl')) n.remove();
     box.style.cssText = 'position:fixed;inset:0 0 auto 0;z-index:99999;display:grid;grid-template-columns:1fr 1fr';
     for (const id of list) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:163px'; box.append(c); pane(c, id); }
     document.body.append(box);
     const all = /** @type {(HTMLCanvasElement & {mat: string})[]} */ ([...box.querySelectorAll('canvas')]);
-    const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
+    // под нагрузкой стекло может проспать: будим его сами и ждём настоящих кадров, иначе прежний рисунок сойдёт за рывок
+    const look = async (/** @type {number} */ ms) => { t += ms; await new Promise((r) => setTimeout(r, 160)); kick(); for (let k = 0; k < 3; k++) await new Promise((r) => real(r)); return all.map((n) => /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')).getImageData(0, 0, n.width, n.height).data); };
     /** @type {Record<string, number>} */ const worst = {};
     for (let k = 0; k < 8; k++) {
       const a = await look(1370), b = await look(66.7);

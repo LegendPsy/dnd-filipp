@@ -25,6 +25,7 @@ import * as surgeB from './surge-b.js';
 import * as spells2b from './spells2b.js';
 import * as spells2a from './spells2a.js';
 import * as spells3a from './spells3a.js';
+import * as spells1b from './spells1b.js';
 import * as spells3b from './spells3b.js';
 import * as spells2c from './spells2c.js';
 import * as sorcerer from './sorcerer.js';
@@ -47,6 +48,7 @@ export const PARTS = [
   spells2b,
   spells2a,
   spells3a,
+  spells1b,
   spells3b,
   spells2c,
   sorcerer,

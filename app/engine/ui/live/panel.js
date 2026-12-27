@@ -46,6 +46,8 @@ export const counts = (cmd, rules) => {
   if (holdsLife(cmd, rules) || (cmd?.t === 'cast' && PART_AFTER.has(cmd.spell))) return true;
   const id = cmd?.t === 'cast' ? cmd.spell : cmd?.t === 'use' ? cmd.act : '', s = !!PART_WAYS[id] && (cmd.t === 'cast' ? rules.spells.get(id) : rules.acts.get(id)?.a);
   // новолуние и бьёт, и прячет: удар в окне, затмение потом на плитке; малое желание бросает, сколько отдыхов ждать; дух дикого огня сперва обжигает место, где встал, потом бежит к призванным
+  // выверенная стрела бьёт и дальше ждёт единицы, гравитация бьёт и держит на месте: сперва удар в окне, потом сцена на плитке. Реакция и выбор (поглощение стихий, пламя в руке) — свои случаи
+  if (s && cmd.t === 'cast' && s.dmg && s.time !== 'reaction' && ((s.eff && !s.eff.pick) || s.on?.eff)) return true;
   // «Увядание и цветение»: кубик ранит другого, а цветёт сама плитка: сцена после окна
   return !!s && !!(s.roll || s.thp || s.hurts || (s.summon && s.dmg) || (s.dmg && s.eff?.dur === 'inst') || (cmd.t === 'use' && s.eff && s.dmg) || /d\d/.test(s.use?.rests || '') || goesOn(s));
 };
@@ -61,6 +63,8 @@ export const quit = (cmds, id) => cmds.some((c) => c.t === 'act.end' && c.id ===
 /** Окно ещё открыто, дело в силе: ждать его дальше. На «Не вышло» умение снято, и играть нечего. Но одноразовое (преимущество на одну
  * проверку) тратит сам её бросок: это сделано, а не отменено. @param {any} cmd @param {any} rules @param {Face} b @param {any[]} next что случилось следом */
 export const waits = (cmd, rules, b, next) => {
+  // несколько лучей подряд в одном окне (выверенная стрела): сцена ждёт последнего
+  if (cmd?.t === 'cast') return !!rules.spells.get(cmd.spell)?.rep && counts(cmd, rules) && acts(b).some((x) => x.id === cmd.spell);
   const a = cmd?.t === 'use' && PART_WAYS[cmd.act] && rules.acts.get(cmd.act)?.a;
   return !!a && goesOn(a) && !quit(next, cmd.act) && (!!a.eff?.once || acts(b).some((x) => x.id === cmd.act));
 };
@@ -68,8 +72,12 @@ export const waits = (cmd, rules, b, next) => {
 export const spent = (a, b, cmds, id) => !!cmds.length && !quit(cmds, id) && acts(a).some((x) => x.id === id) && !acts(b).some((x) => x.id === id);
 /** Какие умения дело открывает, пока действует. @param {any} x */
 const gives = (x) => /** @type {any[]} */ (x?.a.eff?.acts || []).map((y) => y.id);
-/** Умение, которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
-const giver = (host, rules, id) => { for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k; return ''; };
+/** Умение или заклинание (удар зефира), которое дало это дело, если его плитка видна. @param {HTMLElement} host @param {any} rules @param {string} id */
+const giver = (host, rules, id) => {
+  for (const [k, x] of rules?.acts || []) if (k !== id && gives(x).includes(id) && tileFor(host, k)) return k;
+  for (const [k, a] of rules?.spells || []) if (gives({ a }).includes(id) && tileFor(host, k)) return k;
+  return '';
+};
 /** Чья плитка играет: своя; пропала вместе с делом (рассказанную историю второй раз не рассказать) — умения, которое его дало; вытеснена тем,
  * что дело открыло (дубль на «Историях с того света» открывает все двенадцать) — первая из открытых.
  * @param {HTMLElement} host @param {any} rules @param {string} id @param {string} [own] плитка запаса, если нажали её @returns {string} */
