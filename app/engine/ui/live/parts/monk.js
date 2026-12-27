@@ -147,15 +147,15 @@ export const emptyBody = timed((w) => {
 export function slowFall(S, { body: b, el }) {
   const k = Math.min(1.3, S.w / 402), MS = 760, H = b.t + b.h + 40, X = b.l + Math.min(b.w * .2, 44), s = 13 * k; let landed = false;
   // сперва её подбрасывает за край, потом падает: быстро, и пальцы гасят падение
-  const y = (/** @type {number} */ t, /** @type {number} */ at) => { const L = at - 40; if (t < 130) return -H * inn(part(t, 0, 130), 1.6); const q = part(t, 130, L); return -H * (1 - (q < .42 ? .62 * (q / .42) ** 1.7 : .62 + .38 * out((q - .42) / .58, 2.1))); };
+  const y = (/** @type {number} */ t, /** @type {number} */ at) => { const L = at - 40; if (t < 130) return -H * inn(part(t, 0, 130), 1.6); const q = part(t, 130, L); return -H * (1 - (q < .42 ? .62 * (q / .42) ** 1.7 : .62 + .38 * out(clamp((q - .42) / .58), 2.1))); };
   let on = false; /** @type {{x: number, y: number, t: number}[]} */ const cuts = [];
   return { ms: MS, end: 420, step(g, t, at) {
     if (!on) { on = true; const n = 60, all = at + 60; S.move(el, Array.from({ length: n + 1 }, (_, i) => { const T = all * i / n, q = part(T, 130, at), sw = Math.sin(T / 60) * 5 * (1 - q); return { transform: `translate(0, ${y(T, at).toFixed(1)}px) rotate(${(T < 130 ? -7 * part(T, 0, 130) : -7 * (1 - both(q)) + sw * .3).toFixed(2)}deg)` }; }), { duration: all, easing: 'linear' }); }
-    const Y = y(t, at), fy = b.t + b.h * .5 + Y, hold = t > 260 && t < at - 20, q = part(t, 130, at - 40), v = Math.abs(y(t, at) - y(t - 16, at));
+    const Y = y(t, at), fy = b.t + b.h * .5 + Y, hold = t > 260 && t < at - 20, v = Math.abs(y(t, at) - y(t - 16, at));
     // борозды от пальцев: где прошли, там и остались, потом их заносит
     if (hold) cuts.push({ x: X, y: fy, t }); g.lineCap = 'round'; for (let f = 0; f < 4; f++) for (let i = 1; i < cuts.length; i++) { const [p, c] = [cuts[i - 1], cuts[i]], al = 1 - part(t, c.t + 220, c.t + 620); if (al <= 0) continue; const x = X + (f - 1.5) * 5.6 * k; for (const [w, col] of /** @type {[number, string][]} */ ([[3.6 * k, `rgba(40, 28, 24, ${.55 * al})`], [1.5 * k, `rgba(255, 236, 200, ${.8 * al})`]])) { g.beginPath(); g.moveTo(x, p.y); g.lineTo(x, c.y); g.strokeStyle = col; g.lineWidth = w; g.stroke(); } }
     if (hold && Math.random() < .3 + v * .1) for (let i = 2; i--;) S.crumb(X + rnd(-12, 12) * k, fy + 4, rnd(-90, 60), rnd(-190, -40), { ramp: SANDS, r: rnd(.7, 2), life: rnd(.3, .6), fall: 700 });
-    if (t > 170 && t < at + 90) { const grab = part(t, 200, 290), off = part(t, at, at + 90); at_(g, X, fy - 10 * k + 24 * k * off, -Math.PI / 2 - .12, () => hand(g, s, { ext: grab < 1 ? [1, 1, 1, 1] : [.62, .66, .64, .6], spread: .35, thumb: .5, arm: 2.2, al: 1 - off })); }
+    if (t > 170 && t < at + 90) { const grab = part(t, 200, 290), off = part(t, at, at + 90); at_(g, X, fy - 10 * k + 24 * k * off, -Math.PI / 2 - .12, () => hand(g, s, { fade: true, ext: grab < 1 ? [1, 1, 1, 1] : [.62, .66, .64, .6], spread: .35, thumb: .5, arm: 3.4, al: 1 - off })); }
     if (!landed && t >= at) { landed = true; for (let i = 26; i--;) { const m = i % 2 ? 1 : -1; S.crumb(b.x + m * b.w * rnd(.1, .5), b.t + b.h, m * rnd(40, 240), rnd(-90, 10), { ramp: SANDS, r: rnd(.7, 1.9), life: rnd(.25, .55), fall: 300 }); } }
   } };
 }
