@@ -20,15 +20,15 @@
 //  сотворение — нажатая тянет из воздуха тёмную тень на гончарный круг; та вертится и вытачивается: бочонок, мраморная ваза, золотой кубок, гранёный
 //    самоцвет или адамантовая булава, что выбрали. Снизу вверх стала настоящей и упала со своим весом.
 
-import { part, mix, inn, out, both, rnd, clamp, press, shove, RAMP } from '../kit.js';
+import { part, mix, inn, out, both, rnd, clamp, press, shove } from '../kit.js';
 import { shot } from '../shot.js';
 import { tug } from '../holds/world.js';
 import { foe } from '../holds/first.js';
-import { often, timed, times } from './circle1-draw.js';
+import { often, timed } from './circle1-draw.js';
 import { entered, faraway, tabOf } from './sorcerer-craft.js';
 import { speech, word } from './spells2c-draw.js';
-import { LEAF, above, beats, cards, dust, fit, go, hump, roomy, twin } from './spells5a-kit.js';
-import { CASE, TAU, agate, at, ball, dragonFly, hash, jewel, line, medallion, orb, poly, pop, run, shrub, thing, treant, turned, watcher } from './spells5a-draw.js';
+import { LEAF, above, beats, cards, dust, fit, go, hump, roomy } from './spells5a-kit.js';
+import { CASE, TAU, agate, at, ball, dragonFly, hash, line, medallion, orb, pop, run, shrub, thing, treant, turned, watcher } from './spells5a-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -149,37 +149,6 @@ export const misleadSenses = timed((w) => {
     // на месте глаз у нажатой остались закрытые веки
     if (q > .06) { const z = Math.min(1, q * 4); g.save(); g.globalAlpha = z * (1 - part(t, HOME - 60, HOME)); g.strokeStyle = '#e8dcff'; g.lineWidth = 2.4 * k; g.lineCap = 'round'; let x = 0, y = 0; for (const c of grope) { const u = both(part(t, c.a, c.b)) * (1 - both(part(t, c.b + 20, c.b + 150))); x += c.x * u; y += c.y * u; } for (const m of [-1, 1]) { g.beginPath(); g.arc(me.x + x + m * gap, me.y - me.h * .16 + y, e * .75, .5, Math.PI - .5); g.stroke(); } g.restore(); }
    
-  } };
-});
-
-/**
- * Расколоть прямоугольник: n зёрен вразброс, каждому куску всё, что к его зерну ближе. Середина в нуле.
- * @param {number} W @param {number} H @param {number} n @returns {P[][]}
- */
-function shatter(W, H, n) {
-  const seeds = Array.from({ length: n }, (_, i) => /** @type {P} */ ([(((i + .5) * .618 + .13 * hash(i)) % 1 - .5) * W, (hash(i * 5 + 2) - .5) * H]));
-  return seeds.map(([x, y], i) => seeds.reduce((cell, [a, b], j) => {
-    if (i === j) return cell; const nx = a - x, ny = b - y, mid = (nx * (a + x) + ny * (b + y)) / 2, side = cell.map(([u, v]) => nx * u + ny * v - mid);
-    return cell.flatMap((q, m) => { const o = (m + 1) % cell.length, z = side[m] / (side[m] - side[o]), cut = side[m] * side[o] < 0 ? [/** @type {P} */ ([mix(q[0], cell[o][0], z), mix(q[1], cell[o][1], z)])] : []; return side[m] <= 0 ? [q, ...cut] : cut; });
-  }, /** @type {P[]} */ ([[-W / 2, -H / 2], [W / 2, -H / 2], [W / 2, H / 2], [-W / 2, H / 2]]))).filter((c) => c.length > 2);
-}
-
-/** @type {Way} */
-export const greaterRestoration = timed((w) => {
-  const { S, F, hi: g, me, k } = w, p = foe(w, 135), T = twin(w, p), HARD = [40, 330], FALL = 580, DUSTED = [640, 960], CRUMBLE = 1010, END = 1960, [x0, y0] = above(w, p.x, p.t);
-  /** @type {HTMLCanvasElement | undefined} */ let rock;
-  // куски корки: трещины идут как у настоящего камня, без рядов и столбцов; у каждого куска свой час
-  const bits = shatter(p.w, p.h, clamp(Math.round(p.w * p.h / (620 * k * k)), 7, 16)).map((pts, n) => { const c = /** @type {P} */ ([pts.reduce((a, q) => a + q[0], 0) / pts.length, pts.reduce((a, q) => a + q[1], 0) / pts.length]); return { pts, c, at: CRUMBLE + 330 * hash(n * 3 + 1) + 90 * (c[1] / p.h + .5), vx: (c[0] / p.w) * 210 * k + (hash(n) - .5) * 60, vy: -(60 + 90 * hash(n + 5)) * k, r: (hash(n * 9) - .5) * 9 }; });
-  const tick = beats([FALL, CRUMBLE, 1500], (i) => { if (!i) { shove(S, p, { push: 5, far: 130, list: cards(w).filter((n) => n.el !== p.el).map((n) => n.el) }); for (let j = 0; j < 90; j++) F.dot('s', p.x + rnd(-10, 10), p.t + 2, rnd(-150, 150) * p.w / 130, rnd(-190, -20), { ramp: RAMP.ice, r: rnd(.6, 1.7) * k, life: rnd(.3, .6), fall: 700 }); } else if (i === 1) { T.put(0); go(w, p, 1380, 1800, (t) => { const z = hump(t, 1380, 1620), y = hump(t, 1580, 1800); return { y: -9 * k * z, sx: 1 - .05 * z + .04 * y, sy: 1 + .13 * z - .05 * y, r: 2.5 * Math.sin(part(t, 1380, 1800) * TAU) }; }); } else dust(w, p.x, p.t + p.h, p.w * .5, 8); });
-  return { ms: END - 60, begin() { if (T.take() && T.pic) { rock = document.createElement('canvas'); rock.width = T.pic.width; rock.height = T.pic.height; } go(w, me, 380, 640, (t) => ({ y: -7 * hump(t, 380, 520) + 5 * hump(t, 510, 640), sy: 1 - .08 * hump(t, 510, 640) })); }, step(t) {
-    const pic = T.pic; if (!pic || !rock) return; if (t < 200) { // камень: тот же снимок, но серый и зернистый (значки на снимок ложатся мигом позже, поэтому первые кадры он обновляется)
-      const c = /** @type {CanvasRenderingContext2D} */ (rock.getContext('2d')), W = rock.width, H = rock.height; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H); c.drawImage(pic, 0, 0); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.fillStyle = 'rgba(150, 146, 142, .62)'; c.fillRect(0, 0, W, H); for (let i = 0; i < 420; i++) { c.fillStyle = i % 2 ? 'rgba(60, 56, 54, .3)' : 'rgba(232, 228, 220, .3)'; const s = (1 + 3 * hash(i * 3)) * W / p.w; c.fillRect(hash(i) * W, hash(i * 1.7 + 2) * H, s, s * .7); } c.globalCompositeOperation = 'destination-in'; c.drawImage(pic, 0, 0); }
-    tick(t); const up = both(part(t, ...(/** @type {P} */ (HARD)))), glow = part(t, ...(/** @type {P} */ (DUSTED))), stiff = 1 - up;
-    if (t < CRUMBLE) { T.draw(g, { x: Math.sin(t / 15) * 2 * stiff * part(t, 40, 90) }); g.save(); g.beginPath(); g.rect(p.l - 4, p.t + p.h - p.h * up - 2, p.w + 8, p.h * up + 6); g.clip(); at(g, p.x, p.y, 0, 1, 1, () => g.drawImage(/** @type {HTMLCanvasElement} */ (rock), -p.w / 2, -p.h / 2, p.w, p.h)); g.restore(); }
-    const seams = (/** @type {typeof bits[0]} */ b, /** @type {number} */ a) => { g.save(); g.globalAlpha = a; poly(g, b.pts, true); g.strokeStyle = 'rgba(34, 30, 30, .85)'; g.lineWidth = 1.7; g.stroke(); if (glow > 0) { g.globalAlpha = a * clamp(glow * 1.6 - (b.c[1] / p.h + .5) * .6); g.strokeStyle = '#ffd0ec'; g.lineWidth = 2.8 * k; g.globalCompositeOperation = 'lighter'; g.stroke(); g.strokeStyle = '#ffffff'; g.lineWidth = 1 * k; g.stroke(); } g.restore(); };
-    for (const b of bits) { const T0 = b.at, u = Math.max(0, t - T0) / 1000; if (t < CRUMBLE) { on2(p, () => { g.beginPath(); g.roundRect(-p.w / 2 + 1.5, -p.h / 2 + 1.5, p.w - 3, p.h - 3, 8); g.clip(); seams(b, part(up, .4, 1)); }); continue; } if (u > .62) continue; const x = p.x + b.c[0] + b.vx * u, y = p.y + b.c[1] + b.vy * u + 900 * k * u * u; at(g, x, y, b.r * u, 1, 1, () => { g.globalAlpha = 1 - part(u, .38, .62); g.translate(-b.c[0], -b.c[1]); g.save(); poly(g, b.pts, true); g.clip(); g.drawImage(/** @type {HTMLCanvasElement} */ (rock), -p.w / 2, -p.h / 2, p.w, p.h); g.restore(); seams(b, 1 - part(u, 0, .3)); }); if (u > 0 && u < .03) for (let i = times(1.2); i > 0; i--) F.spark(x, y, rnd(-90, 90), rnd(-120, 20), 'heal', { life: rnd(.3, .5) }); }
-    if (t < FALL) { const u = inn(part(t, FALL - 330, FALL), 1.7); if (u > 0) at(g, mix(x0, p.x, u), mix(y0, p.t - 6 * k, u), t / 120, 1, 1, () => jewel(g, 13 * k, t / 70, ['#ffffff', '#d6f0ff', '#8fc0e6', '#2a4a70'])); }
-    function on2(/** @type {Tile} */ q, /** @type {() => void} */ f) { g.save(); g.translate(q.x, q.y); f(); g.restore(); }
   } };
 });
 

@@ -2,20 +2,21 @@
 //
 // СЦЕНАРИИ
 //  вытягивать жизнь — в кубик впивается чёрная жила, и по ней к руке уходят четыре красных глотка; жила опала.
-//  луч из стены — над лотком стоит полотно света. Кубик летит, полотно стянулось к одному месту и ударило лучом ровно ему навстречу; само после
-//    этого стало короче.
-//  кошмар — из лилового мрака над и под кубиками встают зубы-полумесяцы, пасть смыкается на них, разжалась, и зубы осыпались пеплом.
+//  луч из стены — пока кубики летят, сверху во всю ширину стоит занавес света; он стягивается в один луч и бьёт в первый кубик ровно в миг удара.
+//    Кубик стеклянный: свет выходит из него узкими пучками, с радужным краем, в остальные кубики, и они вспыхивают один за другим.
+//  кошмар — после удара со всех краёв, как чернила в воде, ползёт лиловая мгла и сжимается на кубиках. Два толчка сердца, на каждом кубики вздрагивают.
+//    Рывок: проснулся, и мглу разорвало в клочья наружу.
 //  нарушен приказ — под кубиком загорелась сургучная печать, и строка приказа хлестнула по нему, как плеть: раз и ещё раз.
-//  метнуть камень — лист вспучился, вырвался ком земли с камнем и травой, на лету догнал кубик и разбился о него; яма затянулась травой.
+//  метнуть камень — из-за края летит глыба, крутится, тень её бежит по листу. Бьёт в кубик в миг его удара и раскалывается: обломки скачут,
+//    катятся, замирают, оседает пыль. Потом они крошатся.
 //  «Синаптический разряд», «Нашествие насекомых», «Облако смерти», «Испепеление» и «Стена света» играют свои прежние рисунки из общей книги: Алексей их одобрил.
 
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, eta, mid } from '../../roll-fx/forms.js';
-import { sprout } from './druid-draw.js';
-import { clod } from './spells2b-draw.js';
 import { word } from './spells2c-draw.js';
-import { PSY } from './spells5a-kit.js';
-import { TAU, hash, line, run, seal } from './spells5a-draw.js';
+import { put } from '../lens.js';
+import { BEAM, GLOOM, ROCK } from './spells5a-lens.js';
+import { TAU, line, run, seal } from './spells5a-draw.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
 /** @typedef {[number, number]} P */
@@ -39,33 +40,29 @@ export const FORMS = {
   },
 
   'spells5a-ray'(c) {
-    const { S } = c; let hit = -1, set = false, X = 0, Y = 0, hx = 0, hy = 0; const W = 190, H = 92, END = 900; carry(c, { trail: .5, hit: .8 });
-    c.on.push((f) => { if (hit >= 0) return; hit = S.now; hx = f.x; hy = f.y; S.hop(f.x, f.y, 1.2); for (let i = 34; i--;) { const a = rnd(0, TAU), v = rnd(70, 330); S.spark(f.x, f.y, Math.cos(a) * v, Math.sin(a) * v, 'rad', { life: rnd(.25, .6) }); } });
+    const { S } = c; let hit = -1, X = 0, Y = 0, T = 520; const END = 1250, flat = new Float32Array(32), lit = new Set(); carry(c, { trail: .35, hit: .7 });
+    c.on.push((f) => { if (hit >= 0) return; hit = S.now; const d = c.dice.find((x) => x.die.shape?.sides === 20) || f; X = d.x; Y = d.y; S.hop(X, Y, 1.4); for (let i = 40; i--;) { const a = rnd(0, TAU), v = rnd(70, 380); S.spark(X, Y, Math.cos(a) * v, Math.sin(a) * v, 'rad', { life: rnd(.3, .8) }); } });
     S.run((t) => {
-      if (hit < 0 && t > 3000) return false; const s = hit < 0 ? 0 : S.now - hit; if (s > END) return false; const e = eta(c); if (!set) { const p = e || (t > 200 ? mid(c.dice) : null); if (!p) return undefined; set = true; X = p.x; Y = p.y - Math.min(150, Math.max(96, p.y * .42)); }
-      const g = S.hi, soon = hit >= 0 ? 1 : e ? 1 - part(e.ms, 0, 200) : 0, up = out(part(t, 0, 240), 1.6), gone = part(s, 480, END), wide = W * mix(1, .66, both(part(s, 0, 260))), h = H * up * (1 - gone), pinch = soon * (1 - part(s, 60, 300));
-      const l = g.createLinearGradient(0, Y - h, 0, Y + 6); l.addColorStop(0, 'rgba(255, 240, 180, 0)'); l.addColorStop(.6, 'rgba(255, 244, 200, .45)'); l.addColorStop(1, 'rgba(255, 255, 240, .95)'); g.save(); g.globalAlpha = 1 - gone; g.beginPath(); g.moveTo(X - wide, Y); for (let i = 0; i <= 22; i++) { const u = i / 22 * 2 - 1, edge = Math.min(1, (1 - Math.abs(u)) * 5 + .15); g.lineTo(X + u * wide, Y - h * edge * (.9 + .1 * Math.sin(u * 11 + t / 90)) * (1 - .55 * pinch * (1 - Math.exp(-u * u * 9)))); } g.lineTo(X + wide, Y); g.closePath(); g.fillStyle = l; g.fill();
-      for (const [lw, col] of /** @type {[number, string][]} */ ([[9, 'rgba(255, 220, 120, .6)'], [3, '#fffef2']])) { g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = lw * up; g.beginPath(); g.moveTo(X - wide * up, Y); g.lineTo(X + wide * up, Y); g.stroke(); } g.restore(); if (pinch > 0) S.light(g, X, Y, 60 * pinch, .8 * pinch, '255, 246, 200');
-      // сам луч: вышел из полотна ровно к удару
-      const p = hit >= 0 ? { x: hx, y: hy } : e, b = hit >= 0 ? 1 - part(s, 60, 320) : e ? 1 - part(e.ms, 0, 70) : 0; if (p && b > 0) { const reach = hit >= 0 ? 1 : b, x = mix(X, p.x, reach), y = mix(Y, p.y, reach), w0 = hit >= 0 ? b : 1; for (const [lw, col] of /** @type {[number, string][]} */ ([[30, 'rgba(255, 210, 100, .28)'], [15, 'rgba(255, 232, 150, .75)'], [6, '#fffef4']])) { g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = lw * w0; g.beginPath(); g.moveTo(X, Y); g.lineTo(x, y); g.stroke(); } }
-      if (hit >= 0) S.light(S.lo, hx, hy, 130, .7 * (1 - part(s, 0, 600)), '255, 226, 140'); return undefined;
+      if (hit < 0 && t > 3000) return false; const s = hit < 0 ? 0 : S.now - hit; if (s > END) return false; const e = eta(c), all = c.dice; if (hit < 0) { const p = e || (t > 160 ? mid(c.dice) : null); const d = all.find((x) => x.die.shape?.sides === 20) || p; if (p && d) { X = d.x; Y = d.y; } else return undefined; if (e) T = t + e.ms; }
+      const me = all.find((d) => d.die.shape?.sides === 20) || (all.length ? all.reduce((a, b) => (Math.hypot(b.x - X, b.y - Y) < Math.hypot(a.x - X, a.y - Y) ? b : a)) : null), on = both(part(t, 100, 380)), F = hit < 0 ? inn(part(t, Math.min(260, T - 260), T), 2) : 1, off = part(s, 560, 1000), beat = 1 + .12 * Math.sin(t / 23) + .1 * Math.sin(t / 9);
+      if (hit >= 0 && me && s < 560) { X = mix(X, me.x, .5); Y = mix(Y, me.y, .5); } // луч держит кубик, пока тот катится
+      flat.fill(0); if (hit >= 0) all.filter((d) => d !== me).slice(0, 8).forEach((d, i) => { const go = out(part(s, 40 + i * 45, 230 + i * 45), 1.6), a = go * (1 - part(s, 520, 900)); flat.set([d.x, d.y, go, a], i * 4); if (go >= 1 && !lit.has(d.die)) { lit.add(d.die); S.hop(d.x, d.y, .7); for (let j = 12; j--;) { const q = rnd(0, TAU), v = rnd(40, 200); S.spark(d.x, d.y, Math.cos(q) * v, Math.sin(q) * v, 'rad', { life: rnd(.25, .55) }); } } });
+      put(S.hi, BEAM, 0, 0, S.w, S.h, .45, { P: [X, Y], X0: mix(S.w * .5, X, .4) + S.w * .12, W0: Math.min(S.w * .5, 420) * (1 - .3 * off), F, PW: on * beat * (1 - off) * (hit < 0 ? 1 : 1 + .5 * (1 - part(s, 0, 200))), t: t / 1000, B: flat, HIT: [hit < 0 ? 0 : (1 - part(s, 0, 1000)) * beat, 0] });
+      return undefined;
     });
   },
 
-  'spells5a-maw'(c) {
-    const { S } = c; let on = false; const RISE = 330, BITE = 620, OPEN = 900, END = 1360; carry(c, { trail: .5, hit: .5 });
+  'spells5a-gloom'(c) {
+    const { S } = c, CLOSE = 460, THUMP = [450, 720], WAKE = 990, END = 1500; let on = false; carry(c, { trail: .5, hit: .5 });
     c.on.push(() => {
-      if (on) return; on = true; let bit = false, ash = false;
-      S.run((t, dt) => {
-        if (t >= END) return false; const m = mid(c.dice), spread = Math.max(...c.dice.map((d) => Math.abs(d.x - m.x))), W = Math.max(96, spread + m.r * 2.4), up = out(part(t, 0, RISE), 1.7), shut = t < BITE ? inn(part(t, RISE, BITE), 2.6) - .14 * hump(t, RISE, RISE + 150) : 1 - both(part(t, BITE + 120, OPEN)), gap = mix(W * .95, m.r * .95, shut), a = 1 - part(t, OPEN, OPEN + 120), n = 7, g = S.hi;
-        const jaw = (/** @type {number} */ s) => /** @type {{x: number, y: number, h: number, l: number}[]} */ (Array.from({ length: n }, (_, i) => { const u = (i + (s > 0 ? .5 : 0)) / (n - (s > 0 ? 0 : 1)) * 2 - 1; return { x: m.x + u * W * .92, y: m.y + s * (gap + W * .34 * (1 - u * u) * 0 + W * .2 * u * u * -1 + W * .3), h: W * mix(.34, .56, 1 - u * u) * up, l: u }; }));
-        if (a > 0) for (const s of [-1, 1]) {
-          if (Math.random() < 26 * dt) S.puff('psy', m.x + rnd(-W, W), m.y + s * (gap + W * .42), rnd(-20, 20), rnd(-16, 16), 16, 38, rnd(.4, .7), { a: .5 });
-          const J = jaw(s), dk = (/** @type {CanvasRenderingContext2D} */ q) => { const l = q.createLinearGradient(0, m.y + s * gap, 0, m.y + s * (gap + W * .8)); l.addColorStop(0, 'rgba(40, 14, 58, .92)'); l.addColorStop(1, 'rgba(60, 20, 84, 0)'); q.fillStyle = l; q.beginPath(); q.moveTo(J[0].x - 16, J[0].y); for (const p of J) q.lineTo(p.x, p.y); q.lineTo(J[n - 1].x + 16, J[n - 1].y); q.quadraticCurveTo(m.x, m.y + s * (gap + W * 1.1), J[0].x - 16, J[0].y); q.closePath(); q.fill(); };
-          g.save(); g.globalAlpha = a * up; dk(g); for (const p of J) { g.save(); g.translate(p.x, p.y); g.rotate(-p.l * .34 * s); g.scale(1, -s); const w = W * .115; g.beginPath(); g.moveTo(-w, -4); g.quadraticCurveTo(-w * .9, p.h * .6, w * .5, p.h); g.quadraticCurveTo(w * .35, p.h * .5, w, -4); g.closePath(); const l = g.createLinearGradient(0, 0, 0, p.h); l.addColorStop(0, '#9a86c8'); l.addColorStop(1, '#fbf6ff'); g.fillStyle = l; g.fill(); g.strokeStyle = '#1c0a2a'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.stroke(); g.restore(); } g.restore();
-          if (t >= OPEN && !ash) { for (const p of J) for (let i = 9; i--;) S.dot('s', p.x + rnd(-8, 8), p.y - s * rnd(0, p.h), rnd(-50, 50), rnd(-30, 50), { ramp: PSY, r: rnd(1, 2.6), life: rnd(.3, .7), fall: 220 }); if (s > 0) ash = true; }
-        }
-        if (!bit && t >= BITE) { bit = true; for (const d of c.dice) S.hop(d.x, d.y, 1.1); for (let i = 34; i--;) S.spark(m.x + rnd(-W, W) * .7, m.y + rnd(-8, 8), rnd(-240, 240), rnd(-200, 200), 'psy', { life: rnd(.25, .6) }); }
+      if (on) return; on = true; let n = 0, woke = false, x = 0, y = 0;
+      S.run((t) => {
+        if (t >= END) return false; const m = mid(c.dice), D = Math.max(...c.dice.map((d) => Math.hypot(d.x - m.x, d.y - m.y))) + m.r; if (!x) { x = m.x; y = m.y; } x = mix(x, m.x, .15); y = mix(y, m.y, .15);
+        // толчки сердца: мгла сжалась, кубики вздрогнули, отпустила чуть-чуть
+        const pulse = THUMP.reduce((a, b) => Math.max(a, t > b ? Math.exp(-(t - b) / 95) : part(t, b - 60, b)), 0) * (1 - part(t, WAKE, WAKE + 80)), far = Math.hypot(S.w, S.h) * .62, tear = part(t, WAKE, END - 60), hole = mix(far * .9, D * .62, both(part(t, 0, CLOSE))) - 16 * pulse + out(tear, 1.8) * far * .9;
+        while (n < 2 && t >= THUMP[n]) { n++; for (const d of c.dice) S.hop(d.x, d.y, .55); }
+        if (!woke && t >= WAKE) { woke = true; for (const d of c.dice) S.hop(d.x, d.y, 1.5); for (let i = 70; i--;) { const a = rnd(0, TAU), v = rnd(180, 720); const o = D * Math.sqrt(Math.random()); S.spark(x + Math.cos(a) * o, y + Math.sin(a) * o, Math.cos(a) * v, Math.sin(a) * v, 'psy', { life: rnd(.3, .7), fall: 0 }); } }
+        put(S.hi, GLOOM, 0, 0, S.w, S.h, Math.min(.5, Math.sqrt(62000 / (S.w * S.h))), { C: [x, y], t: t / 1000 + 3, HOLE: Math.max(8, hole), TEAR: tear, PULSE: pulse });
         return undefined;
       });
     });
@@ -87,19 +84,25 @@ export const FORMS = {
   },
 
   'spells5a-rock'(c) {
-    const { S } = c; let hit = -1, set = false, X = 0, Y = 0, T = 460; const END = 1080, R = 30; carry(c, { trail: 0, hit: .8 });
-    c.on.push((f) => { if (hit >= 0) return; hit = S.now; S.hop(f.x, f.y, 1.5); for (let i = 26; i--;) S.shard(f.x + rnd(-8, 8), f.y + rnd(-8, 8), rnd(-330, 330), rnd(-300, 160), rnd(3, 9), i % 3 ? ['#7a5a3a', '#a5825a', '#3a2a1c'] : ['#a99f92', '#d8cfc0', '#3a332e'], { vz: rnd(120, 360), life: rnd(.5, 1) }); for (let i = 16; i--;) S.spark(f.x, f.y, rnd(-260, 260), rnd(-260, 120), 'leaf', { life: rnd(.4, .8) }); for (let i = 6; i--;) S.puff('dust', f.x + rnd(-20, 20), f.y, rnd(-60, 60), rnd(-50, 0), 12, 36, rnd(.4, .7), { a: .6 }); });
+    const { S } = c; let hit = -1, X = 0, Y = 0, T = 520; const END = 1650, R = clamp(S.w * .14, 50, 68), side = Math.random() < .5 ? -1 : 1;
+    /** @type {{x: number, y: number, vx: number, vy: number, up: number, r: number, s: number, a: number, w: number}[]} */ let bits = [];
+    const rock = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ seed, /** @type {number[]} */ A) => put(S.hi, ROCK, x - r, y - r, r * 2, r * 2, Math.min(2, devicePixelRatio || 1), { S: seed, A, M: 1 });
+    const shade = (/** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ r, /** @type {number} */ h, /** @type {number} */ a) => { const g = S.lo, z = r * (1 + h / 260); g.save(); g.translate(x + h * .5, y + r * .55 + h * .2); g.scale(1, .5); S.light(g, 0, 0, z * 1.3, a * .6 / (1 + h / 130), '4, 2, 8'); g.restore(); };
+    carry(c, { trail: 0, hit: 0 });
+    c.on.push((f) => { if (hit >= 0) return; hit = S.now; X = f.x; Y = f.y; S.hop(X, Y, 1.9);
+      bits = Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU + rnd(-.3, .3), v = rnd(110, 300); return { x: X + Math.cos(a) * R * .4, y: Y + Math.sin(a) * R * .3, vx: Math.cos(a) * v - side * 90, vy: Math.sin(a) * v * .7 - 40, up: rnd(170, 420), r: R * rnd(.2, .46), s: 3 + i * 5.3, a: rnd(0, 6), w: rnd(-9, 9) }; });
+      for (let i = 46; i--;) { const a = rnd(0, TAU), v = rnd(80, 460); S.shard(X + Math.cos(a) * 14, Y + Math.sin(a) * 10, Math.cos(a) * v, Math.sin(a) * v * .8, rnd(1.5, 6), i % 4 ? ['#8d867c', '#c4bcae', '#38332f'] : ['#4c6b2c', '#86a850', '#26361a'], { vz: rnd(120, 460), life: rnd(.6, 1.3) }); }
+      for (let i = 12; i--;) { const a = i / 12 * TAU; S.puff('dust', X + Math.cos(a) * 24, Y + Math.sin(a) * 16, Math.cos(a) * rnd(60, 190), Math.sin(a) * rnd(40, 120), 16, rnd(40, 64), rnd(.6, 1.1), { a: .5 }); }
+    });
     S.run((t) => {
-      const g = S.hi, e = eta(c); if (hit < 0 && t > 3000) return false; if (!set) { const p = e || (t > 200 ? mid(c.dice) : null); if (!p) return undefined; set = true; X = p.x > S.w / 2 ? p.x - 128 : p.x + 128; Y = p.y + 66; if (e) T = t + e.ms; }
-      if (e && hit < 0) T = t + e.ms; const s = hit < 0 ? 0 : S.now - hit; if (s > END) return false; const q = hit >= 0 ? 1 : Math.min(1, t / Math.max(60, T)), burst = part(q, .22, .4), heal = both(part(s, 300, 900));
-      // место, откуда вырвало: рыхлая земля, на ней проросла трава
-      const w = 46 * out(part(q, 0, .4)) * (1 - .9 * heal); if (w > 1) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, k = 1 + .5 * hump(q, .1, .4); clod(S.lo, X + Math.cos(a) * w, Y + Math.sin(a) * w * .36 - 4 * k, 9 * (.7 + .5 * hash(i)) * (1 - .8 * heal), i); } S.lo.save(); S.lo.globalAlpha = 1 - heal; S.lo.fillStyle = '#5b412b'; S.lo.beginPath(); S.lo.ellipse(X, Y, w * .9, w * .3, 0, 0, TAU); S.lo.fill(); S.lo.restore(); }
-      if (s > 200) for (let i = 0; i < 6; i++) sprout(g, X + (i - 2.5) * 13, Y + 5 * Math.sin(i * 2), 20 * (1 - part(s, END - 220, END)), part(s, 240 + i * 40, 480 + i * 40));
-      if (hit < 0 && burst > 0) { const p = e || mid(c.dice), up = out(part(q, .22, .55), 1.8), fly = inn(part(q, .5, 1), 1.7), x = mix(X, p.x, fly), y = mix(Y - 74 * up, p.y, fly); g.save(); g.translate(x, y); g.rotate(t / 150 * (X > p.x ? -1 : 1)); clod(g, 0, 0, R * out(burst), 2); for (const [a, r] of [[.6, .55], [2.4, .5], [4.2, .6]]) clod(g, Math.cos(a) * R * .5, Math.sin(a) * R * .4, R * r * .7, 3); g.save(); g.rotate(-.2); for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(i * 5, -R * .7); g.quadraticCurveTo(i * 6, -R * 1.1, i * 9 + 3, -R * 1.3); g.strokeStyle = i % 2 ? '#8fcb66' : '#4f8f42'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke(); } g.restore(); g.restore(); if (Math.random() < .6) S.shard(x, y, rnd(-50, 50), rnd(0, 60), rnd(2, 4), ['#7a5a3a', '#a5825a', '#3a2a1c'], { vz: 20, life: .5 }); }
+      if (hit < 0 && t > 3000) return false; const e = eta(c), s = hit < 0 ? 0 : (S.now - hit) / 1000; if (s * 1000 > END) return false;
+      if (hit < 0) { const p = e || (t > 160 ? mid(c.dice) : null); if (!p) return undefined; if (e) T = t + e.ms; const u = clamp(t / Math.max(80, T)), x0 = side > 0 ? S.w + R * 1.4 : -R * 1.4, x = mix(x0, p.x, u), y = mix(p.y - 170, p.y - R * .3, u) - Math.sin(u * Math.PI) * 60, h = (1 - u) * 190; shade(x, mix(p.y + 40, p.y, u), R, h, 1); rock(x, y, R * (1 + .35 * (1 - u)), 3, [t / 190, -side * t / 130, .4]); if (Math.random() < .3) S.shard(x + rnd(-.7, .7) * R, y + rnd(-.7, .7) * R, side * rnd(-160, 60), rnd(-60, 60), rnd(1, 3), ['#8d867c', '#c4bcae', '#38332f'], { vz: rnd(0, 90), life: .5 }); return undefined; }
+      // обломки: полёт, отскок, качение, и каждый замер, где потерял ход; потом крошатся
+      for (const b of bits.slice().sort((p, q) => p.y - q.y)) { const G = 1500, T1 = 2 * b.up / G, T2 = T1 + 2 * b.up * .36 / G, h = s < T1 ? b.up * s - G * s * s / 2 : s < T2 ? b.up * .36 * (s - T1) - G * (s - T1) ** 2 / 2 : 0, run = s < T2 ? s : T2 + .16 * (1 - Math.exp(-(s - T2) * 6)), x = b.x + b.vx * run, y = b.y + b.vy * run, z = 1 - inn(part(s, 1.2 + b.r / 200, END / 1000), 1.6); if (z <= .03) continue; const r = b.r * z; shade(x, y, r, Math.max(0, h), 1); rock(x, y - Math.max(0, h), r, b.s, [b.a + b.w * run, b.a * 2 + b.w * .7 * run, b.w * .4 * run]); if (z < 1 && Math.random() < .25) S.puff('dust', x, y, rnd(-20, 20), -8, 4, 12, .4, { a: .35 }); }
       return undefined;
     });
   },
 };
 
 /** @type {Record<string, import('../../roll-fx/book.js').Line>} */
-export const BOOK = { 'enervation-more': ['spells5a-sip'], 'wall-of-light-ray': ['spells5a-ray'], 'dream-nightmare': ['spells5a-maw'], 'geas-pain': ['spells5a-seal'], 'wrath-of-nature-rock': ['spells5a-rock'] };
+export const BOOK = { 'enervation-more': ['spells5a-sip'], 'wall-of-light-ray': ['spells5a-ray'], 'dream-nightmare': ['spells5a-gloom'], 'geas-pain': ['spells5a-seal'], 'wrath-of-nature-rock': ['spells5a-rock'] };
