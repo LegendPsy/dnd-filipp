@@ -16,7 +16,7 @@ import { warmPics } from '../body/gl/pics.js';
 export const SKINS = /** @type {const} */ (['cut']);
 
 /** Скины классов: имя = имя класса в ядре. */
-export const CLASS_SKINS = /** @type {const} */ (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer']);
+export const CLASS_SKINS = /** @type {const} */ (['barbarian', 'bard', 'cleric', 'druid', 'fighter', 'monk', 'paladin', 'ranger', 'rogue', 'sorcerer', 'warlock', 'wizard', 'artificer', 'carnival']);
 
 /** Из чего складывается вид. Каждое имя облика принадлежит ровно одной части (держит skin-clean.test.js). */
 export const LOOK_PARTS = /** @type {const} */ (['shield', 'heart', 'tiles', 'sheet', 'metal', 'grain', 'sign', 'title', 'num', 'slot', 'main']);

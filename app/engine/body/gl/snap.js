@@ -197,14 +197,16 @@ export function paintBox(ctx, cs, r, a) {
 
 /** @typedef {{left: number, top: number, width: number, height: number, right: number, bottom: number}} Rect */
 
-/** Длина CSS в точках: 40%, 12px, calc(50% - 4px). @param {string} s @param {number} all */
+/** Длина CSS в точках: 40%, 12px, calc(50% - 4px), clamp(0px, 100% - 640px, 57px). @param {string} s @param {number} all @returns {number} */
 function len(s, all) {
+  const c = s.match(/^clamp\((.*)\)$/)?.[1].split(',').map((v) => len(v, all));
+  if (c) return Math.max(c[0], Math.min(c[1], c[2]));
   let v = 0;
   for (const m of s.matchAll(/([+-]?)\s*([\d.]+)(%|px)/g)) v += (m[1] === '-' ? -1 : 1) * (m[3] === '%' ? (parseFloat(m[2]) / 100) * all : parseFloat(m[2]));
   return v;
 }
 /** Два значения через пробел, calc(…) целиком. @param {string} s */
-const pair = (s) => { const p = s.match(/calc\([^)]*\)|[^\s]+/g) ?? []; return [p[0] ?? '', p[1] ?? p[0] ?? '']; };
+const pair = (s) => { const p = s.match(/(?:calc|clamp)\([^)]*\)|[^\s]+/g) ?? []; return [p[0] ?? '', p[1] ?? p[0] ?? '']; };
 
 /**
  * Куда ложится слой фона: размер не задан — вся коробка; задана одна сторона картинки — вторая по её же пропорциям.
@@ -239,23 +241,41 @@ function tiled(ctx, pic, r, q) {
   ctx.fillRect(r.left, r.top, r.width, r.height);
 }
 
+/** Четыре стороны из записи CSS: одно, два, три или четыре числа. @param {string} s @param {number} unit во сколько раз больше число без px */
+function sides(s, unit) {
+  const n = [...s.matchAll(/([\d.]+)(px)?/g)].map((m) => parseFloat(m[1]) * (m[2] ? 1 : unit));
+  return [n[0] ?? 0, n[1] ?? n[0] ?? 0, n[2] ?? n[0] ?? 0, n[3] ?? n[1] ?? n[0] ?? 0];
+}
+
 /**
- * Растяжимая картинка кнопки (border-image … fill): углы целые, стороны и середина тянутся.
+ * Растяжимая картинка (border-image): углы целые, стороны и середина тянутся; может выходить за край детали.
+ * Углов нет (срез 0 fill) — картинка целиком на всю деталь. Берёт и ui/live/shot.js.
  * @param {CanvasRenderingContext2D} ctx @param {HTMLImageElement} pic @param {CSSStyleDeclaration} cs @param {Rect} r
  */
-function stretch(ctx, pic, cs, r) {
-  const s = parseFloat(cs.borderImageSlice) || 0;
-  const w = Math.min(/px/.test(cs.borderImageWidth) ? parseFloat(cs.borderImageWidth) : parseFloat(cs.borderTopWidth) || 0, r.width / 2, r.height / 2);
-  if (!s || !w) return;
-  const from = (/** @type {number} */ all) => [0, s, all - s, all];
-  const X = from(pic.naturalWidth);
-  const Y = from(pic.naturalHeight);
-  const x = [r.left, r.left + w, r.right - w, r.right];
-  const y = [r.top, r.top + w, r.bottom - w, r.bottom];
+export function stretch(ctx, pic, cs, r) {
+  const bw = parseFloat(cs.borderTopWidth) || 0;
+  const fill = /fill/.test(cs.borderImageSlice);
+  const s = sides(cs.borderImageSlice, 1);
+  const o = sides(cs.borderImageOutset, bw);
+  const w = sides(cs.borderImageWidth, bw);
+  const L = r.left - o[3];
+  const T = r.top - o[0];
+  const R = r.right + o[1];
+  const B = r.bottom + o[2];
+  // не влезают — ужимаются все вместе, как в браузере
+  const k = Math.min(1, (R - L) / (w[1] + w[3] || 1), (B - T) / (w[0] + w[2] || 1));
+  const W = pic.naturalWidth;
+  const H = pic.naturalHeight;
+  const X = [0, s[3], W - s[1], W];
+  const Y = [0, s[0], H - s[2], H];
+  const x = [L, L + w[3] * k, R - w[1] * k, R];
+  const y = [T, T + w[0] * k, B - w[2] * k, B];
   for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 3; i++) {
-      if (i === 1 && j === 1 && !/fill/.test(cs.borderImageSlice)) continue;
-      if (x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0) ctx.drawImage(pic, X[i], Y[j], X[i + 1] - X[i], Y[j + 1] - Y[j], x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
+      if (i === 1 && j === 1 && !fill) continue;
+      const sw = X[i + 1] - X[i];
+      const sh = Y[j + 1] - Y[j];
+      if (sw > 0 && sh > 0 && x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0) ctx.drawImage(pic, X[i], Y[j], sw, sh, x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
     }
   }
 }

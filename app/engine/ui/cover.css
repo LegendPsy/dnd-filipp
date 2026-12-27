@@ -90,7 +90,7 @@
 .skin-on .tab-ic { width: clamp(20px, 6.2vw, 26px); height: clamp(20px, 6.2vw, 26px); }
 
 /* ── Страница: окно вкладки на стеклянной панели ── */
-.skin-on > .sheet-pane { margin: 0 8px; border-radius: 18px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
+.skin-on > .sheet-pane { margin: 0 8px; border: 0 solid transparent; border-image: var(--p-pane); border-radius: 18px; background: var(--panel-bg); box-shadow: var(--panel-ring); }
 /* рисунок скина на пустом месте «Персонажа»: ниже плиток, выше нижнего ряда знаков; под плотными рядами других вкладок его нет */
 .skin-on > .sheet-pane[data-tab='char'] { background: var(--panel-art), var(--panel-bg); }
 
@@ -206,3 +206,26 @@
 .skin-on .hero-top .hp-seal { -webkit-mask-size: 100% auto; mask-size: 100% auto; }
 /* сердце хитов наполняется по хитам (2026-12-18): ниже уровня — полный цвет, выше — бледное */
 .skin-on .hero-top .hp-seal { background: var(--m-heart-rim), linear-gradient(to top, var(--m-heart-full) var(--hp-fill, 100%), var(--m-heart-low) var(--hp-fill, 100%)), var(--m-heart); }
+
+/* ── Рисунки скина: рамка портрета и знаки. У «Огранки» их нет, знаки рисует код. ── */
+.skin-on .ch-pic::before { content: ''; position: absolute; inset: 0; border: 0 solid transparent; border-image: var(--p-pic); pointer-events: none; }
+.skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
+.skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
+.skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
+.skin-on .hero-top .lv-plus .lv-m { background: var(--art-level) center / contain no-repeat; }
+.skin-on :is(.sg-star, .sg-nest, .sg-moon, .lv-plus .lv-m) > * { opacity: var(--vec-sign); }
+.skin-on .tabbar .tab[data-tab='char'] { --art-tab: var(--art-tab-char); }
+.skin-on .tabbar .tab[data-tab='talk'] { --art-tab: var(--art-tab-talk); }
+.skin-on .tabbar .tab[data-tab='fight'] { --art-tab: var(--art-tab-fight); }
+.skin-on .tabbar .tab[data-tab='field'] { --art-tab: var(--art-tab-fight); }
+.skin-on .tabbar .tab[data-tab='bag'] { --art-tab: var(--art-tab-bag); }
+.skin-on .tabbar .tab[data-tab='gear'] { --art-tab: var(--art-tab-gear); }
+.skin-on .tabbar .tab[data-tab='party'] { --art-tab: var(--art-tab-party); }
+.skin-on .tabbar .tab[data-tab='summon'] { --art-tab: var(--art-tab-summon); }
+html:root .sheet.skin-on .tabbar .tab.tab.tab .tab-ic { background-image: var(--art-tab); background-position: center; background-size: contain; background-repeat: no-repeat; background-origin: border-box; }
+.skin-on .tabbar .tab-ic > * { opacity: var(--vec-tab); }
+.skin-on .tabbar .tab:not(.is-on) .tab-ic { filter: var(--tab-rest); }
+:is(.skin-on .fight .ft-gem[data-gem='action'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-action)) { background: var(--art-gem-action) center / 84% no-repeat, var(--coin-bg); }
+:is(.skin-on .fight .ft-gem[data-gem='bonus'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-bonus)) { background: var(--art-gem-bonus) center / 84% no-repeat, var(--coin-bg); }
+:is(.skin-on .fight .ft-gem[data-gem='reaction'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-reaction)) { background: var(--art-gem-reaction) center / 84% no-repeat, var(--coin-bg); }
+.skin-on :is(.fight .ft-gem .ft-face.is-front, .mg2-filters button.mg-fcoin) > .cost { opacity: var(--vec-gem); }
