@@ -63,9 +63,10 @@ export const alterNow = (id, ids) => (tileNow(ids) === 'own' || PART_REDO[id] ||
 /** Переброс и прибавка. @param {string} id @param {'re'|'add'} how @returns {Now} */
 export const changeNow = (id, how) => {
   // не переброс, а новая атака: у неё своя сцена на плитке
-  if (PART_GIFTS[id] || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
+  // эликсир за ячейку: таблицу не бросают, варят нужный, сцена на полке
+  if (PART_GIFTS[id] || liveOf(id) === 'potion.brew' || (how === 're' && (PART_WAYS[id] || PART_DEED.includes(id)))) return 'own';
   if (how === 're') return !PART_REDO[id] && strikeOf(id) === 'flick' ? 'common' : 'own';
-  if (PART_GROW[id] || liveOf(id) === 'potion.brew') return 'own'; // эликсир за ячейку: таблицу не бросают, варят нужный, сцена на полке
+  if (PART_GROW[id]) return 'own';
   const g = giftOf(id);
   return g.ramp === 'gold' && g.way === 'light' ? 'common' : 'own';
 };
