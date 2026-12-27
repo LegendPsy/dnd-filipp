@@ -2,7 +2,7 @@
 //  — повернул или сузил окно посреди броска и посреди урока: ничего не закрылось, урок показывает на живое место;
 //  — одними клавишами от поиска до «Готово»; Enter после мыши, двойное нажатие, Esc в сумке, хиты сразу с клавиш;
 //  — низкое окно (масштаб 125–150%): всё достаётся прокруткой, закладки сумки целые;
-//  — слова на плитках посохов целиком; герои на главной листаются точкой и колесом, «Все герои» закрываются по Esc;
+//  — слова на плитках посохов целиком; герои на главной листаются точкой и колесом, «Настройки» закрываются по Esc;
 //  — вещь, которую сюда нельзя, не зажигает место.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -171,7 +171,7 @@ test('низкое окно: клавиши живы, «Бой» достаёт�
   await ctx.close();
 });
 
-test('главная на компьютере: точка и колесо листают героев, «Все герои» закрываются по Esc', async () => {
+test('главная на компьютере: точка и колесо листают героев, «Настройки» закрываются по Esc', async () => {
   const { ctx, page, errors } = await open('', 1440, 900);
   await ctx.route(/supabase\.co/, (r) => r.abort());
   for (const [sample, name] of [['sorc5', 'Первый'], ['wiz20', 'Второй']]) {
@@ -204,7 +204,7 @@ test('главная на компьютере: точка и колесо ли�
   await page.waitForTimeout(700);
   await page.mouse.wheel(0, was ? 100 : -100);
   await page.waitForFunction((n) => document.querySelectorAll('.hm-dots i')[n].classList.contains('is-on'), was);
-  await page.locator('.hm-all').click();
+  await page.locator('.hm .ft-gear').click();
   await page.locator('.home-shelf.is-open').waitFor();
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('.home-shelf.is-open'));
