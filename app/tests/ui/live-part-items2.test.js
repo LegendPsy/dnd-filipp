@@ -126,13 +126,13 @@ test('особенные вещи: головоруб отсекает голо�
   await ctx.close();
 });
 
-/** Рисунки у кубиков: герой, что было до, что нажать (или команда), чей рисунок должен сыграть. @type {[string, () => any, any[], any[]][]} */
+/** Рисунки у кубиков: герой, что было до, что нажать, чей рисунок должен сыграть. @type {[string, () => any, any[], string[]][]} */
 const AT_DICE = [
   ['items2-beans', () => onFight(inHand('bag-of-beans')(), 'bag-of-beans-m1'), [], ['bag-of-beans-m1', '^Бросить', '^Готово']],
   ['items2-geyser', () => onFight(inHand('decanter-of-endless-water')(), 'decanter-of-endless-water-b2'), [], ['decanter-of-endless-water-b2', '^Бросить', '^Готово']],
   ['items2-dawn', blade('sun-blade'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
   ['items2-daylight', blade('sunsword'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
-  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], [{ t: 'use', act: 'healer-tend', opts: { n: 5 } }, '^Бросить', '^Готово']],
+  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], ['healer-tend', '^Выбрать, сколько', '^Потратить', '^Готово']],
   ['items2-butt', feat('polearm-master', { items: [{ uid: 'w1', id: 'halberd', eq: 'main', rdy: true }] }), [], ['^Мастер древкового', '^Бросить', '^Попал', '^Готово']],
   // удар без оружия бьёт тем, что дало кость: когтями, а не кулаком
   ['items2-rake', feat('dragon-hide', { race: 'dragonborn', picks: ['str'] }), [], ['^Удар без оружия', '^Бросить', '^Попал', '^Готово']],
@@ -151,7 +151,7 @@ test('особенные вещи и первые черты: у кубиков 
         const seen = /** @type {any} */ (window).SEEN = /** @type {string[]} */ ([]);
         for (const t of [all, rolls.PART_FORMS, rolls.PART_GIFTS]) for (const k of Object.keys(t)) { const f = t[k]; if (typeof f === 'function') t[k] = (/** @type {any[]} */ ...a) => { seen.push(k); return f(...a); }; }
       });
-      for (const k of keys) { if (typeof k !== 'string') await play(page, [k]).catch(() => ''); else if (/^[a-z]/.test(k)) await page.locator(`.sheet-pane .ft-card[data-act="${k}"]:visible`).first().click(); else await tap(page, k, form); }
+      for (const k of keys) { if (/^[a-z]/.test(k)) await page.locator(`.sheet-pane .ft-card[data-act="${k}"]:visible`).first().click(); else await tap(page, k, form); }
       const seen = await page.evaluate(() => /** @type {any} */ (window).SEEN);
       assert.ok(seen.includes(form), `${form}: сыграло ${seen.join(', ') || 'ничего'}`);
       assert.deepEqual(errors, [], form);
