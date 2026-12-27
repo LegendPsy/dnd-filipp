@@ -198,14 +198,14 @@ test('книги: выключенная книга закрывает клас�
 test('характеристики: стандартный набор, покупка и подсказка «что сделать»', () => {
   assert.equal(buyCost({ str: 15, dex: 14, con: 13, int: 12, wis: 10, cha: 8 }), 27);
   assert.equal(buyCost({ str: 16, dex: 8, con: 8, int: 8, wis: 8, cha: 8 }), null);
-  assert.match(scoresProblem('buy', { str: 15, dex: 15, con: 15, int: 15, wis: 8, cha: 8 }), /убавь где-нибудь 9/);
+  assert.match(scoresProblem('buy', { str: 15, dex: 15, con: 15, int: 15, wis: 8, cha: 8 }), /убавьте где-нибудь 9/);
   assert.match(scoresProblem('array', { str: 15, dex: 15, con: 13, int: 12, wis: 10, cha: 8 }), /15, 14, 13, 12, 10, 8/);
   let d = C.answer(C.start(), 'class', 'sorcerer');
   d = C.answer(d, 'gen', 'buy');
   assert.deepEqual(q(d, 'scores')?.rec, { cha: 15, con: 14, dex: 13, wis: 12, int: 10, str: 8 });
   d = C.answer(d, 'scores', { str: 15, dex: 15, con: 15, int: 15, wis: 8, cha: 8 });
   assert.equal(q(d, 'scores')?.done, false);
-  assert.match(String(q(d, 'scores')?.todo), /убавь/);
+  assert.match(String(q(d, 'scores')?.todo), /убавьте/);
   // смена способа на набор сбрасывает неподходящие числа
   d = C.answer(d, 'gen', 'array');
   assert.equal(d.base, null);
@@ -266,7 +266,7 @@ test('незаконченный черновик не превращается 
   const r = C.finish(d);
   assert.equal(r.hero, null);
   assert.ok(r.problems.length > 3);
-  assert.ok(r.problems.every((p) => /Выберите|выберите|Бросьте/.test(p)), r.problems.join('\n'));
+  assert.ok(r.problems.every((p) => /Выберите|выберите|Бросьте|Напишите/.test(p)), r.problems.join('\n'));
 });
 
 test('готовый герой сохраняется в телефон как новый, режим «Играю»', () => {
