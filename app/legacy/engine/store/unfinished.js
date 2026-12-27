@@ -15,7 +15,7 @@ function backTo(j, base) {
         if (p.state === base.state && p.bag === base.bag && p.build === base.build)
             return j.past.length - i;
     }
-    return 0;
+    return mark(j.hero) === mark(base) ? 0 : -1;
 }
 export function makeUnfinished(kv, id) {
     const key = KEY.use(id);
@@ -33,7 +33,7 @@ export function makeUnfinished(kv, id) {
         clear,
         note(j, base, left) {
             const back = backTo(j, base);
-            if (!back) {
+            if (back < 0) {
                 clear();
                 return;
             }
@@ -48,14 +48,14 @@ export function makeUnfinished(kv, id) {
         read(j) {
             try {
                 const x = JSON.parse(kv.getItem(key) || 'null');
-                const at = j.past.length - (x === null || x === void 0 ? void 0 : x.back);
-                if (!x || !(x.back > 0) || !j.past[at] || x.mark !== mark(j.hero)) {
+                const at = j.past.length - (x === null || x === void 0 ? void 0 : x.back), from = (x === null || x === void 0 ? void 0 : x.back) === 0 ? j.hero : j.past[at];
+                if (!x || !(x.back >= 0) || !from || x.mark !== mark(j.hero)) {
                     clear();
                     return null;
                 }
-                const num = numsOf(j)[at];
+                const num = x.back ? numsOf(j)[at] : j.num;
                 const log = (j.hero.log || []).filter((e) => !x.rolls.includes(e.id));
-                return { ...x, base: { hero: { ...structuredClone(j.past[at]), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
+                return { ...x, base: { hero: { ...structuredClone(from), log }, past: [], ...(num ? { num, nums: [] } : {}) } };
             }
             catch (_a) {
                 clear();

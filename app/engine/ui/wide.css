@@ -67,6 +67,11 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
 .sheet[data-wide='port'] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
 
+/* ── «Партия»: соратники плитками, сколько входит в ряд, а не полосами во всю страницу; запасы той же мерой, что сумка ── */
+.sheet[data-wide] .party-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr)); }
+.sheet[data-wide] .party-team > :is(.part-h, .party-empty) { grid-column: 1 / -1; }
+.sheet[data-wide] .party-tab .party-things > .m2-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); }
+
 /* ── «Умения»: лист правой шторки, лежащий вкладкой ── */
 .w-magic { position: relative; flex: 1; min-height: 0; }
 .w-magic > .mg-layer.is-docked { position: absolute; inset: 0; z-index: 0; }
@@ -87,7 +92,15 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide] .w-lit.w-lit { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 .sheet[data-wide] .drawer-dim { background: rgba(var(--s-night-16b), .72); }
 .sheet[data-wide] .drawer, .sheet[data-wide] .card-spot { max-width: none; }
-.sheet[data-wide]:has(> .r2-layer:not([hidden])) > :is(.sheet-pane, .side-layer, .w-hero, .w-right, .tabbar) { pointer-events: none; }
+/* идёт бросок или берут уровень: остальное ждёт, и это видно. Под кубиками лист лежит за тёмным стеклом, так же гаснут
+   и соседи (шапка, шторки, вкладки, вторая страница): иначе они выглядели живыми, а на нажатия молчали (ЛМ-9) */
+.sheet[data-wide]:is(:has(> .r2-layer:not([hidden])), :has(> .lv-layer:not([hidden]))) > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { pointer-events: none; }
+.sheet[data-wide] > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { transition: opacity .2s ease; }
+.sheet[data-wide]:has(> .lv-layer.is-open) > :is(.sheet-pane, .w-p2, .side-layer, .w-hero, .w-right, .tabbar) { opacity: .5; }
+.sheet[data-wide]:has(> .r2-layer.is-open) > .tabbar,
+.sheet[data-wide='desk']:has(> .r2-layer.is-open) > :is(.side-layer, .w-hero, .w-right),
+.sheet:is([data-wide='port'], [data-wide='land'])[data-hand='r']:has(> .r2-layer.is-open) > .sheet-pane,
+.sheet:is([data-wide='port'], [data-wide='land'])[data-hand='l']:has(> .r2-layer.is-open) > :is(.w-p2, .side-layer) { opacity: .34; }
 
 /* ── компьютер: мышь, клавиши, поиск ── */
 .sheet[data-wide='desk'] .tabbar .tab[data-key] { position: relative; }
@@ -118,5 +131,4 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 
 /* ── новый уровень: на месте описаний, лист рядом остаётся виден ── */
 .sheet[data-wide] > .lv-layer { inset: auto; left: var(--hx); width: var(--hw); top: var(--g); bottom: var(--hb); border-radius: 18px; overflow: clip; }
-.sheet[data-wide]:has(> .lv-layer) > :is(.sheet-pane, .side-layer, .w-hero, .w-right, .tabbar) { pointer-events: none; }
 .sheet[data-wide] .lv-two.lv-two { grid-template-columns: repeat(2, calc(50% - 17px)); }

@@ -12,7 +12,7 @@ const HANDS = ['main', 'off', 'both', 'shield'];
 const short = (s, n = 40) => String(s).slice(0, n);
 const bytes = (x) => new TextEncoder().encode(JSON.stringify(x)).length;
 export function cardOf(hero, sheet, rules) {
-    var _a, _b, _c, _d, _e, _f, _g, _h;
+    var _a, _b, _c, _d, _e, _f, _g;
     const see = seeOf(hero);
     const card = {
         n: short(((_a = hero.who) === null || _a === void 0 ? void 0 : _a.name) || 'Герой'),
@@ -27,13 +27,14 @@ export function cardOf(hero, sheet, rules) {
     if (see.things)
         thingsOn(card, hero, sheet, rules);
     if (see.me) {
-        if ((_f = sheet.langs) === null || _f === void 0 ? void 0 : _f.length)
-            card.langs = sheet.langs.slice(0, 12).map((x) => (LANGS)[x] || x);
-        if ((_g = hero.who) === null || _g === void 0 ? void 0 : _g.look)
+        const langs = langsOn(hero, sheet, rules, see);
+        if (langs.length)
+            card.langs = langs.slice(0, 12).map((x) => (LANGS)[x] || x);
+        if ((_f = hero.who) === null || _f === void 0 ? void 0 : _f.look)
             card.look = short(hero.who.look, 400);
     }
     for (const k of ['look', 'worn', 'hands', 'eff', 'langs', 'cond']) {
-        while (bytes(card) > CARD_MAX && ((_h = card[k]) === null || _h === void 0 ? void 0 : _h.length))
+        while (bytes(card) > CARD_MAX && ((_g = card[k]) === null || _g === void 0 ? void 0 : _g.length))
             card[k] = typeof card[k] === 'string' ? '' : card[k].slice(0, -1);
         if (card[k] && !card[k].length)
             delete card[k];
@@ -41,7 +42,7 @@ export function cardOf(hero, sheet, rules) {
     return card;
 }
 function fightOn(card, hero, sheet, rules, things) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v;
     const st = hero.state || {};
     const open = (a) => (things || !thingOf(a, rules)) && !isHidden(hero, actKey(a, rules));
     const name = (a) => {
@@ -63,23 +64,39 @@ function fightOn(card, hero, sheet, rules, things) {
     const acts = st.act || [];
     if (st.form) {
         const by = acts.find((a) => a.id === st.form.via) || { id: st.form.via, src: ((_l = (_k = (_j = (_h = rules.acts) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, st.form.via)) === null || _k === void 0 ? void 0 : _k.owner) === null || _l === void 0 ? void 0 : _l.kind) === 'item' ? 'item' : 'act' };
-        if (open(by))
+        if (open(by)) {
             card.form = short(((_p = (_o = (_m = rules.creatures) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, st.form.id)) === null || _p === void 0 ? void 0 : _p.n) || st.form.id);
+            const f = (_q = sheet.form) === null || _q === void 0 ? void 0 : _q.hp;
+            if (f)
+                card.fhp = [(_r = f.cur) !== null && _r !== void 0 ? _r : 0, (_s = f.max) !== null && _s !== void 0 ? _s : 0, f.temp || 0];
+        }
     }
     const held = st.conc && acts.find((a) => a.conc && a.id === st.conc.id);
     if (st.conc && open(held || { id: st.conc.id, src: 'spell' }))
-        card.conc = short(held ? name(held) : ((_s = (_r = (_q = rules.spells) === null || _q === void 0 ? void 0 : _q.get) === null || _r === void 0 ? void 0 : _r.call(_q, st.conc.id)) === null || _s === void 0 ? void 0 : _s.n) || '') || 1;
+        card.conc = short(held ? name(held) : ((_v = (_u = (_t = rules.spells) === null || _t === void 0 ? void 0 : _t.get) === null || _u === void 0 ? void 0 : _u.call(_t, st.conc.id)) === null || _v === void 0 ? void 0 : _v.n) || '') || 1;
     const eff = acts.filter((a) => { var _a, _b; return a !== held && open(a) && name(a) && (a.src === 'other' || (((_a = a.opts) === null || _a === void 0 ? void 0 : _a.self) !== false && !((_b = a.opts) === null || _b === void 0 ? void 0 : _b.foe))); })
         .map((a) => ({ id: a.spell || a.id, n: short(name(a)), ...(a.by ? { by: short(a.by) } : {}) }));
     if (eff.length)
         card.eff = eff.slice(0, 12);
 }
+function without(hero, sheet, rules, item, act) {
+    var _a, _b;
+    const all = ((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [], acts = ((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || [];
+    const items = all.filter(item), own = acts.filter(act);
+    if (own.length === acts.length && !all.some((it) => it.eq !== undefined && !items.includes(it)))
+        return sheet;
+    return derive({ ...hero, bag: { ...hero.bag, items }, state: { ...hero.state, act: own } }, rules);
+}
+function langsOn(hero, sheet, rules, see) {
+    var _a;
+    if (!((_a = sheet.langs) === null || _a === void 0 ? void 0 : _a.length))
+        return [];
+    return without(hero, sheet, rules, (it) => see.things && !isHidden(hero, itemKey(it)), (a) => (thingOf(a, rules) ? see.things : see.fight) && !isHidden(hero, actKey(a, rules))).langs || [];
+}
 function thingsOn(card, hero, sheet, rules) {
-    var _a, _b, _c, _d;
+    var _a, _b, _c;
     const all = ((_a = hero.bag) === null || _a === void 0 ? void 0 : _a.items) || [], secret = all.filter((it) => isHidden(hero, itemKey(it)));
-    const acts = ((_b = hero.state) === null || _b === void 0 ? void 0 : _b.act) || [], own = acts.filter((a) => !isHidden(hero, actKey(a, rules)));
-    card.ac = (_c = (secret.some((it) => it.eq !== undefined) || own.length < acts.length
-        ? derive({ ...hero, bag: { ...hero.bag, items: all.filter((it) => !secret.includes(it)) }, state: { ...hero.state, act: own } }, rules) : sheet).ac) !== null && _c !== void 0 ? _c : 10;
+    card.ac = (_b = without(hero, sheet, rules, (it) => !secret.includes(it), (a) => !isHidden(hero, actKey(a, rules))).ac) !== null && _b !== void 0 ? _b : 10;
     const name = (it) => { var _a, _b, _c; return short(it.hid ? 'Неизученная вещь' : (it.id !== undefined && ((_c = (_b = (_a = rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, it.id)) === null || _c === void 0 ? void 0 : _c.n)) || it.name || 'Вещь', 60); };
     const list = (f) => all.filter((it) => !secret.includes(it) && f(it)).map(name).slice(0, 12);
     const hands = list((it) => HANDS.includes(it.eq) || (it.rdy && it.eq === undefined)), worn = list((it) => it.eq !== undefined && !HANDS.includes(it.eq));
@@ -87,7 +104,7 @@ function thingsOn(card, hero, sheet, rules) {
         card.hands = hands;
     if (worn.length)
         card.worn = worn;
-    card.money = Object.fromEntries(Object.entries(((_d = hero.bag) === null || _d === void 0 ? void 0 : _d.money) || {}).filter(([, v]) => v));
+    card.money = Object.fromEntries(Object.entries(((_c = hero.bag) === null || _c === void 0 ? void 0 : _c.money) || {}).filter(([, v]) => v));
 }
 const isParty = (p) => !!p && typeof p === 'object' && typeof p.code === 'string' && Array.isArray(p.members);
 export function makeParty(o = {}) {
@@ -144,9 +161,11 @@ export function makeParty(o = {}) {
             return r.ok ? { ok: true, left: r.data === true } : r;
         },
         drop: async (hero, seat) => only(hero) || call('app_party_drop', { p_hero: hero, p_seat: seat }),
+        recode: async (hero, was) => only(hero) || call('app_party_recode', { p_hero: hero, p_code: was }),
         pic: (hero, pic, mark) => rpc('app_party_pic', { p_hero: hero, p_pic: pic, p_mark: mark }),
         pics: (hero, want) => rpc('app_party_pics', { p_hero: hero, p_want: want }),
         change: async (hero, ch, op) => only(hero) || call('app_party_change', { p_hero: hero, p_ch: ch, ...(op ? { p_op: op } : {}) }),
     };
 }
 export const PARTY_KEY = (hero) => `app-party:${hero}`;
+export const LOST_KEY = (hero) => `app-party-lost:${hero}`;

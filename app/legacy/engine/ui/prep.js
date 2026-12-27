@@ -5,12 +5,12 @@ import { el, say } from './tabs/parts.js';
 import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
 import { partHead } from './heads.js';
-export function prepSheet(ctx, { rest = false, done }) {
+export function prepSheet(ctx, { rest = false, done, gone }) {
     const plan = prepPlan(ctx.hero, ctx.rules);
     const pick = Object.fromEntries(plan.map((p) => [p.cls, [...p.have]]));
     const score = () => plan.map((p) => `${p.n}: ${pick[p.cls].length} из ${p.max}`).join(' · ');
     ctx.drawer.show({
-        title: 'Подготовка заклинаний', sub: score(),
+        title: 'Подготовка заклинаний', sub: score(), gone,
         body: (box) => {
             const tell = (more) => {
                 var _a;

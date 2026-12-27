@@ -114,13 +114,16 @@ export function wordsAsk(ctx, out, no, go) {
 }
 
 /**
- * «Сколько потратить?»: шаги −10, −1, +1, +10, быстрые «сколько не хватает» и «всё», кнопка с самим числом.
+ * Число шагами −10, −1, +1, +10. «Сколько потратить?» (need.pay, тратится запас героя): ещё быстрые «сколько не хватает» и
+ * «всё», и кнопка «Потратить 20». Остальные числа просто спрашивают («Сколько костей хитов у существа?»): тратить нечего,
+ * хиты героя ни при чём, поэтому счёт с наименьшего, а кнопка ведёт дальше (НС-1).
  * @param {any} ctx @param {HTMLElement} out @param {{n: string, need: any}} no @param {(n: number) => void} go
  */
 export function numAsk(ctx, out, no, go) {
   const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];
   const hp = ctx.hero.state?.hp?.cur ?? ctx.sheet.hp?.max ?? 0;
-  const lack = Math.min(hi, (ctx.sheet.hp?.max ?? 0) - hp);
+  const pay = !!no.need.pay;
+  const lack = pay ? Math.min(hi, (ctx.sheet.hp?.max ?? 0) - hp) : lo - 1;
   let v = lack >= lo ? lack : lo;
   const body = el('div', 'cq');
   const val = el('b', 'step-v nq-n');
@@ -130,7 +133,7 @@ export function numAsk(ctx, out, no, go) {
   const steps = [];
   const draw = () => {
     val.textContent = num(v);
-    main.textContent = `Потратить ${num(v)}`;
+    main.textContent = pay ? `Потратить ${num(v)}` : 'Дальше';
     for (const [b, d] of steps) b.disabled = d < 0 ? v <= lo : v >= hi;
   };
   for (const d of [-10, -1, 1, 10]) steps.push([stepBtn(d, () => { v = Math.max(lo, Math.min(hi, v + d)); draw(); }, { num: true, say: d > 0 ? `Больше на ${d}` : `Меньше на ${-d}` }), d]);
@@ -139,8 +142,8 @@ export function numAsk(ctx, out, no, go) {
   /** @param {string} n @param {number} to */
   const jump = (n, to) => { const b = softBtn(n, () => { v = to; draw(); }); fast.append(b); };
   if (lack >= lo) jump(`Мне не хватает: ${num(lack)}`, lack);
-  jump(`Всё: ${num(hi)}`, hi);
-  body.append(row, fast, main);
+  if (pay) jump(`Всё: ${num(hi)}`, hi);
+  body.append(row, ...(pay ? [fast] : []), main);
   draw();
   out.replaceChildren();
   /** @type {any} */

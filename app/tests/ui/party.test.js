@@ -165,6 +165,32 @@ test('партия: героя нет в партии — кривой код п
   await ctx.close();
 });
 
+test('партия: новый код — спрашивает, меняет, окно показывает его сразу; соратники и казна на месте', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await open(page, 'tab=party');
+  await page.locator('.party-m').first().waitFor();
+  await page.locator('.party-head .party-code').click();
+  await page.locator('.party-swap').click();
+  const ask = page.locator('.app-notice');
+  assert.match(await ask.innerText(), /Сменить код партии\?[^]*K7M-4PX[^]*перестанут пускать[^]*в ней и останутся/);
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: join(OUT_DIR, 'party-swap-ask.png') });
+  await ask.locator('.ask-yes').click();
+  await page.waitForFunction(() => !/K7M-4PX/.test(document.querySelector('.party-big')?.textContent || 'K7M-4PX'));
+  const code = await page.locator('.party-big').innerText();
+  assert.match(code, /^[2-9A-HJKMNP-Z]{3}-[2-9A-HJKMNP-Z]{3}$/);
+  assert.match(await page.locator('.drawer').innerText(), /Код новый, прежний больше не пускает/);
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: join(OUT_DIR, 'party-swap-done.png') });
+  assert.match(await page.locator('.party-head .party-code').innerText(), new RegExp(code));
+  assert.equal(await page.locator('.party-m').count(), 3);
+  assert.match(await page.locator('.party-tab').innerText(), /новый код партии, прежний больше не пускает/);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('партия: нет связи — понятная строка; «Просто посмотреть» — без кнопок изменений', async () => {
   const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
   const page = await ctx.newPage();

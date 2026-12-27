@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/heads.js
-import { el } from './tabs/parts.js';
+import { el } from './dom.js';
 import { num } from './words.js';
 export function partHead(title, o = {}) {
     const h = el(o.tag || 'h3', 'part-h' + (o.s ? ' is-s' : '') + (o.cls ? ' ' + o.cls : ''));

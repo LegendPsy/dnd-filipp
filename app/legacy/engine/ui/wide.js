@@ -12,6 +12,7 @@ import { placesOf } from './tabs/gear.js';
 import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
+import { closeTop } from './win-back.js';
 const BOTH = { char: 'Герой', bag: 'Вещи' };
 const NEXT = { char: 'talk', bag: 'bag' };
 const ROOMY = 1720;
@@ -248,21 +249,13 @@ export function mountWide(app, ctx, o) {
     addEventListener('pointercancel', () => drop(false));
     const mainBtn = (sel) => ([...app.querySelectorAll(sel)]).find((b) => b.offsetParent && !b.disabled);
     addEventListener('keydown', (e) => {
-        var _a;
         if (wide() !== 'desk' || !app.isConnected || e.defaultPrevented)
             return;
         const at = document.activeElement;
         const typing = at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement;
         if (e.key === 'Escape') {
-            const ask = asks().pop();
             e.preventDefault();
-            if (ask)
-                ask.click();
-            else if (rolling())
-                (_a = (app.querySelector(':scope > .r2-layer .r2-x'))) === null || _a === void 0 ? void 0 : _a.click();
-            else if (drawer.open)
-                drawer.back();
-            else
+            if (!closeTop(app))
                 clearFind();
             return;
         }
@@ -288,7 +281,7 @@ export function mountWide(app, ctx, o) {
             }
             return;
         }
-        if (typing)
+        if (typing || ctx.raise)
             return;
         if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyZ') {
             if (rolling())

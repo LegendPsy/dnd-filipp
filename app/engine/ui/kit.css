@@ -431,7 +431,7 @@ html:root body .ask-acts > .go.ask-yes:not(.go-soft) { min-width: 144px; }
 /* КАРТОЧКА ВЕЩИ (tabs/bag.js, ОК-3): ряд частого и строки под «Ещё» */
 .it-care-more { margin-top: 8px; }
 .it-care-more[hidden] { display: none; }
-.pk-row.is-step { cursor: default; }
+.pk-row.is-step { cursor: default; flex-wrap: nowrap; }
 .pk-row.is-step > .step-v { min-width: 30px; font: 600 16px/1 var(--f-text); text-align: center; }
 html:root body .pk-row.is-risk .pk-row-t > b { color: rgb(var(--t-red-79)); }
 .bg-sell { display: grid; gap: 8px; }

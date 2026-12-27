@@ -12,16 +12,16 @@ import { partHead } from './heads.js';
 
 /**
  * Окно подготовки: rest — выбор уйдёт вместе с долгим отдыхом, иначе это смена после отдыха.
- * @param {import('./sheet.js').SheetCtx} ctx @param {{rest?: boolean, done: (res: any) => void}} o done — после записи
+ * @param {import('./sheet.js').SheetCtx} ctx @param {{rest?: boolean, done: (res: any) => void, gone?: () => void}} o done — после записи; gone — окно закрыли, выбрав или нет
  */
-export function prepSheet(ctx, { rest = false, done }) {
+export function prepSheet(ctx, { rest = false, done, gone }) {
   const plan = prepPlan(ctx.hero, ctx.rules);
   /** @type {Record<string, string[]>} */
   const pick = Object.fromEntries(plan.map((p) => [p.cls, [...p.have]]));
   // счёт стоит под названием окна: оно не уезжает с прокруткой, и видно, сколько ещё можно взять
   const score = () => plan.map((p) => `${p.n}: ${pick[p.cls].length} из ${p.max}`).join(' · ');
   ctx.drawer.show({
-    title: 'Подготовка заклинаний', sub: score(),
+    title: 'Подготовка заклинаний', sub: score(), gone,
     body: (box) => {
       const tell = (/** @type {string} */ more) => {
         const sub = box.closest('.drawer')?.querySelector('.drawer-sub');

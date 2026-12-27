@@ -8,15 +8,17 @@
 //                       box (очередь действий с общим партии, post.js) и её номера num, nums: всё ОДНОЙ записью с героем
 //   app-hero-prev:<id>  прошлая удачная запись: если основная испортилась, герой берётся отсюда
 //   app-heroes          список героев на этом телефоне [{id, name, at}]
-//   app-kept:<id>       ссылку или код героя игрок уже забрал себе: больше не предлагаем
+//   app-gone, app-gone-hero:<id>  удалённые герои, которых ещё можно вернуть (gone.js)
 //   app-grow:<id>       начатые и не законченные уровни, у каждого свой черновик (окно engine/ui/level.js); выборы отменённых
 //                       уровней лежат не здесь, а в самом герое (prefs.back)
 //   app-use:<id>        начатое и не законченное применение (unfinished.js): лист спросит о нём при открытии
+//   app-mine, app-account, app-login, app-door  герои аккаунта и вход (mine.js, account.js)
 //
 // МЕСТО НА ТЕЛЕФОНЕ КОНЧАЕТСЯ (около 5 млн знаков на весь сайт, у айфона вдвое меньше). Поэтому:
 //   портрет в записи один: в прошлых шагах вместо картинки стоит {same: N}, 0 — та же, что у героя, 1, 2… — из pics;
 //   запасная запись хранит героя без прошлых шагов;
-//   не влезло — место отдают другие герои: сначала их шаги отмены, потом их запасные записи (putRoom). Сами герои никогда.
+//   не влезло — место отдают другие герои: сначала их шаги отмены, потом их запасные записи (putRoom), последними копии
+//   удалённых. Сами герои никогда.
 //
 // Хранилище передаётся снаружи (window.localStorage или подделка в проверках).
 
@@ -29,6 +31,8 @@
  * @property {number} rev    ревизия сервера, от которой эта запись (0 — сервер героя ещё не видел)
  * @property {boolean} dirty есть изменения, которых сервер ещё не получил
  * @property {number} at     когда записано (мс)
+ * @property {boolean} [own]  герой свой: его здесь создали или им здесь играли (крестик удалит его и с сервера)
+ * @property {boolean} [back] удалённого вернули здесь, а сервер об этом ещё не знает
  * @property {number} [steps] сколько шагов после rev сервер ещё не видел
  * @property {import('./post.js').Box} [box]  очередь действий с общим партии
  * @property {number} [num]    сколько перекладываний с партией уже учтено в hero (journal.num)
@@ -41,7 +45,15 @@ export const KEY = {
   list: 'app-heroes',
   grow: (/** @type {string} */ id) => 'app-grow:' + id,
   use: (/** @type {string} */ id) => 'app-use:' + id,
-  kept: (/** @type {string} */ id) => 'app-kept:' + id,
+  gone: 'app-gone',
+  mine: 'app-mine',
+  goneHero: (/** @type {string} */ id) => 'app-gone-hero:' + id,
+};
+
+/** «Играю / Смотрю» (session.js): когда последний раз играли и что выбрано в этой вкладке. */
+export const MODE_KEY = {
+  play: (/** @type {string} */ id) => 'app-play:' + id,
+  tab: (/** @type {string} */ id) => 'app-mode:' + id,
 };
 
 /** @param {string | null} s */
@@ -116,13 +128,46 @@ export function putRoom(kv, k, v, id = '') {
     kv.removeItem(KEY.prev(x));
     if (trySet(kv, k, v)) return true;
   }
+  for (const x of goneIds(kv)) {
+    if (k === KEY.goneHero(x) || safeGet(kv, KEY.goneHero(x)) == null) continue;
+    kv.removeItem(KEY.goneHero(x));
+    if (trySet(kv, k, v)) return true;
+  }
   return false;
 }
 
-/** Забрал ли игрок ссылку или код героя себе. @param {KV} kv @param {string} id */
-export const isKept = (kv, id) => safeGet(kv, KEY.kept(id)) != null;
-/** @param {KV} kv @param {string} id */
-export const setKept = (kv, id) => void trySet(kv, KEY.kept(id), '1');
+/** Коды удалённых, давние первыми. @param {KV} kv @returns {string[]} */
+function goneIds(kv) {
+  try {
+    const v = JSON.parse(safeGet(kv, KEY.gone) || '[]');
+    return Array.isArray(v) ? v.map((x) => x?.id).filter(Boolean).reverse() : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Герой в списке аккаунта: имя, классы по уровням, когда сохранён. @typedef {{id: string, n: string, cls: string[], at: number}} Row */
+
+/** Список аккаунта при последней сверке (mine.js): свои герои и те с этого устройства, кто в другом аккаунте. @param {KV} kv @returns {{heroes: Row[], other: string[]}} */
+export function mineList(kv) {
+  try {
+    const v = JSON.parse(safeGet(kv, KEY.mine) || 'null');
+    if (Array.isArray(v?.heroes)) return { heroes: v.heroes, other: Array.isArray(v.other) ? v.other : [] };
+  } catch {}
+  return { heroes: [], other: [] };
+}
+
+/**
+ * Свой ли герой: его здесь создали или им здесь играли. Записи прежних версий об этом молчат, смотрим по следам игры. Не поняли —
+ * не свой: крестик уберёт его только с этого устройства. Герой другого аккаунта не свой, даже если им здесь играли. @param {KV} kv @param {string} id @param {Saved | null} rec
+ */
+export const isOwn = (kv, id, rec) => !!rec && !mineList(kv).other.includes(id) && (rec.own || rec.past.length > 0 || !rec.rev || safeGet(kv, MODE_KEY.play(id)) != null);
+
+/**
+ * Очередь партии, когда на место героя встаёт более новый с сервера: догонять партию ему не надо, всё перекладывание в нём уже есть.
+ * @param {import('./post.js').Box | undefined} box
+ */
+export const newerBox = (box) => (box ? { box: { ...box, led: [] }, ...(box.num ? { num: box.num, nums: /** @type {number[]} */ ([]) } : {}) } : {});
 
 /**
  * Прочитать героя с телефона. Основная запись испорчена → прошлая удачная.
@@ -139,6 +184,8 @@ export function readLocal(kv, id) {
     rev: Number.isInteger(rec.rev) ? rec.rev : 0,
     dirty: main ? !!rec.dirty : true, // взяли запасную: сервер мог не видеть её, отправим ещё раз
     at: Number(rec.at) || 0,
+    ...(rec.own ? { own: true } : {}),
+    ...(rec.back ? { back: true } : {}),
     ...(Number.isInteger(rec.steps) ? { steps: rec.steps } : {}),
     ...(rec.box && Array.isArray(rec.box.wait) && Array.isArray(rec.box.led) ? { box: rec.box } : {}),
     ...(Number.isInteger(rec.num) ? { num: rec.num } : {}),
@@ -191,7 +238,7 @@ export function listLocal(kv) {
  * @param {KV} kv @param {string} id
  */
 export function removeLocal(kv, id) {
-  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id), KEY.kept(id)]) {
+  for (const k of [KEY.hero(id), KEY.prev(id), KEY.grow(id), KEY.use(id)]) {
     try {
       kv.removeItem(k);
     } catch {}

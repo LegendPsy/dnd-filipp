@@ -14,39 +14,48 @@ import { sideWay, setSideWay } from './side-way.js';
 import { wide, byScreen } from './wide-mode.js';
 import { wayPic } from './settings-pics.js';
 import { dressDoor } from './dress.js';
-import { shareLink, copyCode } from './hero-link.js';
 const LIMIT = ({
     many: 'Сохранено на этом устройстве. С вашего интернета сейчас слишком много записей, поэтому сервер взял паузу. Делать ничего не нужно: играйте дальше, герой уйдёт на сервер сам.',
     room: 'Сохранено на этом устройстве. На сервере сейчас мало места, поэтому копии там пока нет. Играйте дальше, но не удаляйте приложение и скажите об этом тому, кто дал вам ссылку на него.',
     big: 'Сохранено на этом устройстве, но для сервера герой слишком большой. Уменьшите портрет или сократите самые длинные записи на «Отыгрыше», и герой уйдёт на сервер.',
 });
 const LIMIT_SHORT = ({ many: 'Сервер взял паузу', room: 'На сервере мало места', big: 'Герой слишком большой для сервера' });
-export function saveWords(st, phone = true, limit) {
+const OWN = ({
+    sign: 'Сохранено на этом устройстве. Этот герой в аккаунте Google: войдите в главном меню, и он снова будет уходить на сервер сам.',
+    other: 'Сохранено на этом устройстве. Этот герой в другом аккаунте Google, поэтому на сервер ваши шаги не уходят.',
+    left: 'Сохранено на этом устройстве. Аккаунт, в котором жил этот герой, удалён. Передумали? Войдите через Google снова.',
+});
+const OWN_SHORT = ({ sign: 'Войдите через Google', other: 'Герой другого аккаунта', left: 'Аккаунт удалён' });
+export function saveWords(st, phone = true, limit, own, account = false) {
     if (!phone)
         return 'На этом устройстве кончилось место, последние шаги держатся, только пока открыт лист. Не закрывайте его и удалите ненужных героев на главной с другой вкладки.';
     if (limit)
         return LIMIT[limit];
+    if (own)
+        return OWN[own];
     if (st === 'same')
-        return 'Сохранено на сервере. Если с телефоном что-то случится, герой вернётся по своей ссылке или коду: держите их не только здесь.';
+        return account ? 'Сохранено в вашем аккаунте. На другом телефоне или компьютере войдите в него, и герой появится сам.' : 'Сохранено на сервере. Чтобы герой открывался и на других устройствах и не потерялся вместе с этим, войдите через Google в главном меню.';
     if (st === 'waiting')
         return 'Сохранено на этом устройстве. На сервер уйдёт само, как только появится интернет.';
     if (st === 'refused')
         return 'Сохранено на этом устройстве, но сервер последнюю запись не принял. Герой цел: не удаляйте приложение, закройте его и откройте снова, чтобы взять свежую версию.';
     return 'Этот герой хранится только на этом устройстве, на сервер он не уходит.';
 }
-function saveShort(st, phone, limit) {
+function saveShort(st, phone, limit, own, account) {
     if (!phone)
         return 'На устройстве нет места';
     if (limit)
         return LIMIT_SHORT[limit];
-    return { same: 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
+    if (own)
+        return OWN_SHORT[own];
+    return { same: account ? 'Сохранён в аккаунте' : 'Сохранён на сервере', waiting: 'Ждёт интернета', refused: 'Сервер не принял запись', none: 'Только на этом устройстве' }[st];
 }
 function statusLine(save, words, cls) {
     const line = el('span', cls);
     const paint = () => {
-        const { server: st, phone, limit } = save.status();
-        line.dataset.st = phone ? st : 'waiting';
-        line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit)));
+        const { server: st, phone, limit, own } = save.status();
+        line.dataset.st = phone && !own ? st : 'waiting';
+        line.replaceChildren(el('i', 'set-dot'), el('span', '', words(st, phone, limit, own, save.account())));
     };
     paint();
     return { line, paint };
@@ -146,18 +155,7 @@ function heroPage(ctx) {
             const wrap = el('div', 'set-save'), st = statusLine(save, saveWords, 'set-status');
             wrap.append(partHead('Сохранение', { s: true }), st.line);
             sendNow(save, st);
-            if (save.status().server !== 'none')
-                movePart(wrap, save);
             box.append(wrap);
         },
     });
-}
-function movePart(box, save) {
-    const tell = (t) => box.append(el('p', 'set-say', t));
-    box.append(partHead('На другой телефон', { s: true }));
-    tell('Откройте там ссылку, и герой появится со всем, что с ним было. Нужен интернет. Отправьте её себе, в заметки или сообщения: по ней герой вернётся и сюда, если пропадёт.');
-    box.append(...shareLink(save));
-    tell('Или наберите этот код на главной другого телефона: «Открыть героя по ссылке или коду».');
-    box.append(...copyCode(save));
-    tell('Играйте за раз с одного телефона. Меняли героя на двух сразу: останется тот, где играли, второй вариант сохранится на сервере, и его можно вернуть.');
 }

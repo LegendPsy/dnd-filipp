@@ -119,7 +119,7 @@ export function scanLook() {
     // служебные слова и латиница (римские цифры кругов и значок «i» можно)
     if (/undefined|NaN|\[object/.test(own)) push('word', name(e), own, 'служебное');
     const lat = own.replace(/«[A-Z]»/g, '').match(/[A-Za-z][A-Za-z0-9_.\-]{2,}/g);
-    if (lat && lat.some((w) => !/^[IVXLC]+$/.test(w))) push('latin', name(e), own, lat.join(','));
+    if (lat && lat.some((w) => !/^([IVXLC]+|Google)$/.test(w))) push('latin', name(e), own, lat.join(','));
     // слово разорвано переносом посреди себя без дефиса
     // (слово, которое и одно не влезает в строку, рвать приходится: это не находка)
     // (с hyphens: auto браузер переносит по слогам и ставит чёрточку: это перенос, а не разрыв)
@@ -230,5 +230,4 @@ export function scanLook() {
 export const ALLOW = [
   ['tap', /^(span|b|button)\.(mk|mk-time|desc-link|tip-link|src-link)\b/, 'слово-ссылка внутри текста: строка текста не бывает 44 точки высотой; то же правило открывается из «Справки»'],
   ['latin', /party-|^b(\.num-n)?$/, 'код партии: латинские буквы и цифры, его диктуют друзьям'],
-  ['latin', /^div\.set-(link|code)$/, 'ссылка и код героя в «Настройках»'],
 ];

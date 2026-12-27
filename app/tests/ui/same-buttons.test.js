@@ -42,6 +42,7 @@ const OTHER_THING = [
   { as: 'закладка', cls: /(^|\.)sm2-tab/, why: 'закладка на листе призванных: чей лист открыт' },
   { as: 'действует', cls: /(^|\.)nw-tile/, why: 'плитка того, что уже действует: выбрать, про что рассказать' },
   { as: 'рост хитов', cls: /(^|\.)ft-card/, label: /^Бросить к\d/, why: 'новый уровень: плитка выбора рядом со средним числом, как вырастут хиты; кнопка броска карточки говорит, что полетит сейчас' },
+  { as: 'ответ', cls: /(^|\.)ask-yes/, why: 'ответ в окошке-вопросе (ОК-12): справа всегда само дело одной кнопкой; «Убрать» с руки ни о чём не спрашивает, «Убрать» из партии отвечает на вопрос' },
   { as: 'существо', inn: /sm2-head/, why: 'хиты призванного в его листе, рядом с хитами героя' },
 ];
 
@@ -84,7 +85,7 @@ test('общую кнопку создаёт только её файл', () => 
 
 test('нажимаемое и поля создают только детали каталога', () => {
   // сама сборка «кнопка по классу»: класс ей называют те, кто её зовёт, их и проверяем
-  const MAKERS = { 'tabs/parts.js': ['btn'], 'buttons.js': ['word'] };
+  const MAKERS = { 'dom.js': ['btn'], 'buttons.js': ['word'] };
   const MAKES = [/(?<![.\w])(btn|word)\(\s*(?:(['"`])(.*?)\2)?/g, /\bel\(\s*'(button|input|textarea|select)'\s*(?:,\s*(['"`])(.*?)\2)?/g, /createElement\('(button|input|textarea|select)'\)/g];
   /** @type {string[]} */ const wrong = [];
   for (const f of files(UI)) {
@@ -179,6 +180,7 @@ async function crawlAll() {
       const [hero, tab, side, depth] = WALK[nx++];
       const ctx = await browser.newContext({ ...PHONES[2].options, hasTouch: true });
       ctx.setDefaultTimeout(10000);
+      ctx.setDefaultNavigationTimeout(30000); // открыть страницу — не нажать: с эффектами лист на слабой машине грузится дольше
       await ctx.addInitScript(still);
       const page = await ctx.newPage();
       const open = async () => {

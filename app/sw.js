@@ -1,8 +1,24 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '3f8a9881c8bc';
+const VERSION = '746679b99719';
 const FILES = {
  "art/beasts/drake.webp": "becbaf2335d40cba",
+ "art/home/artificer.webp": "7b4c355844bf936e",
+ "art/home/barbarian.webp": "309f2448981dd6f9",
+ "art/home/bard.webp": "9bac562d419150fa",
+ "art/home/cleric.webp": "31a3e757ee03d373",
+ "art/home/druid.webp": "57ee7fa0e0ec4f0a",
+ "art/home/fighter.webp": "19b56400b3e955b0",
+ "art/home/monk.webp": "100ac251a8c5e502",
+ "art/home/paladin.webp": "6f26652fdf7b6db9",
+ "art/home/ranger.webp": "962324fe2dd613a2",
+ "art/home/rogue.webp": "b750bff1bd884a60",
+ "art/home/sorcerer.webp": "7168b79baf9f3ba5",
+ "art/home/tall.webp": "5dd9b79f40a74fdc",
+ "art/home/warlock.webp": "6802e90d6bf53cd3",
+ "art/home/water.webp": "3b19352d458a798d",
+ "art/home/wide.webp": "ab5b3fc93e270965",
+ "art/home/wizard.webp": "1a9886be68bbc4e2",
  "engine/body/clock.js": "418ec0f1f35e8762",
  "engine/body/damage.js": "cded50587a8fd28e",
  "engine/body/dice/box3d.js": "a0aebf327d09e140",
@@ -55,7 +71,7 @@ const FILES = {
  "engine/body/scene.js": "7b3fc6deeb18df59",
  "engine/body/strike.js": "98b965d38176b977",
  "engine/body/world.js": "9ead2e78ee85959d",
- "engine/core/actions.js": "da8ffceb7d757d1a",
+ "engine/core/actions.js": "68ddebca02a479e5",
  "engine/core/acups.js": "8367e729bcc09550",
  "engine/core/after.js": "3c67da93bdf2d5fc",
  "engine/core/allies.js": "ece817e264a463f9",
@@ -64,8 +80,8 @@ const FILES = {
  "engine/core/being.js": "ba1528f57697b8c7",
  "engine/core/book.js": "f307672698d2f6c4",
  "engine/core/comp.js": "a6a55c75d53108fc",
- "engine/core/ctx.js": "cb748fc145096693",
- "engine/core/derive.js": "96ffb5a5c3df991f",
+ "engine/core/ctx.js": "c51164bfe73bba22",
+ "engine/core/derive.js": "c8e93018db401d25",
  "engine/core/dice.js": "4082cb13b1c1a325",
  "engine/core/drake.js": "2436af2c089d9fe7",
  "engine/core/flow.js": "0137802f71486a35",
@@ -74,7 +90,7 @@ const FILES = {
  "engine/core/gather.js": "fb3ecb0f1f308649",
  "engine/core/gifts.js": "338e9e72f1ab4ec7",
  "engine/core/go.js": "5dcef450c3ee124b",
- "engine/core/journal.js": "53087f468711471f",
+ "engine/core/journal.js": "55320a08be9b0037",
  "engine/core/level-fit.js": "f793407bc5e590b3",
  "engine/core/life.js": "8e28babb65ef7405",
  "engine/core/load.js": "59993f6a4797b5fe",
@@ -94,69 +110,81 @@ const FILES = {
  "engine/core/spend.js": "d5669a3ca40449b3",
  "engine/core/summons.js": "f7d988cbc459aff3",
  "engine/core/surge.js": "88ce666aed4d179f",
- "engine/core/things.js": "36018c7fc8e1846b",
+ "engine/core/things.js": "df93e5513e914910",
  "engine/core/time.js": "127d984ba4fb055e",
  "engine/core/vessel.js": "80f07c681e5b4277",
  "engine/core/ward.js": "ca2d5083442fbd02",
  "engine/core/wear.js": "d50218055a207ccd",
  "engine/core/when.js": "7da468c8890c754c",
  "engine/create/campaign.js": "464744bdb082312e",
- "engine/create/create.js": "8b4bc54fe821e14a",
+ "engine/create/create.js": "2064d55fd2f8df5f",
  "engine/create/equip.js": "bc21fbf313cef1c4",
  "engine/create/grown.js": "e035c7a7ce4eedc3",
  "engine/create/levelup.js": "65bad9608eef0a3e",
  "engine/create/prep.js": "fa998a9412f22f51",
+ "engine/create/raise.js": "b8966b0a04236859",
  "engine/create/scores.js": "0ea42f8c3899b6ac",
  "engine/create/steps.js": "2fe323412d6ccf63",
  "engine/create/useless.js": "307c70ef903f101a",
  "engine/format/check.js": "5ca75a65e24b000f",
- "engine/format/dict.js": "e1a4d08fbf0c515b",
+ "engine/format/dict.js": "78286e09eeaa1529",
  "engine/format/formula.js": "e6dee66329535429",
  "engine/format/gifts.js": "cd705b0ac198cfb4",
  "engine/format/hero.js": "2a137407b462e346",
  "engine/format/messages.js": "887f6ea72b376721",
  "engine/format/types.js": "11ec315f551f9917",
  "engine/fx/status.js": "ce852871dcb201dd",
- "engine/shell/boot.js": "23d4bee56fbeea0f",
+ "engine/shell/boot.js": "9931a6c3128afdcf",
  "engine/shell/fresh.js": "7e06836f6a3ccc7f",
- "engine/shell/loader.js": "f6a7f6bbd1e8ecdc",
- "engine/shell/loadmap.js": "84f6b0425b3ebbf7",
- "engine/shell/route.js": "4ee367c7ca296f46",
+ "engine/shell/loader.js": "e5e760c3bcc1dd20",
+ "engine/shell/loadmap.js": "7a943fe213e58f34",
+ "engine/shell/route.js": "f5b81abd70096e82",
  "engine/shell/start.js": "fff4ecf8448b757b",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "28539c05d13d4503",
+ "engine/shell/version.js": "8b286f5be1528593",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
- "engine/store/cloud.js": "4d5f0cb6a4871c30",
+ "engine/shell/whole.js": "9c76b729620536ac",
+ "engine/store/account.js": "855f4a8ae733cf6d",
+ "engine/store/cloud.js": "11d69389f1953879",
+ "engine/store/gate.js": "6fa0f0c4ab296193",
+ "engine/store/gone.js": "4e0e92bd50de1404",
  "engine/store/live.js": "614f520280ee0b0a",
- "engine/store/local.js": "24427d100e231c69",
+ "engine/store/local.js": "5a3b93248a198ced",
  "engine/store/migrate.js": "732bcb9640d3b4ee",
+ "engine/store/mine.js": "2cd1bee4057c70ee",
  "engine/store/party-code.js": "d990cb1a1a64963c",
  "engine/store/party-pics.js": "ddd57ae687365c3d",
- "engine/store/party-sync.js": "16e3349eb68db21e",
- "engine/store/party.js": "316b7c000ad509f1",
+ "engine/store/party-sync.js": "f6069da8079fe263",
+ "engine/store/party.js": "31e09d4f14a7ed71",
  "engine/store/post.js": "fa8afb31af555cf8",
  "engine/store/retry.js": "9adc10a282a22629",
- "engine/store/session.js": "d35c317f5194cf49",
- "engine/store/unfinished.js": "d72c703db0f15c1d",
- "engine/ui/ask-box.js": "e024240c35271025",
- "engine/ui/asks.js": "75cc745d2ee70b22",
+ "engine/store/session.js": "bea5c33613227bd2",
+ "engine/store/unfinished.js": "cd823eec1cebf13c",
+ "engine/ui/account.js": "925bdb91fcdca321",
+ "engine/ui/ask-box.js": "a6d71ff1a2674539",
+ "engine/ui/asks.js": "75ca3ba5cecc6e61",
  "engine/ui/astral.js": "e975fa709967455d",
  "engine/ui/bag2.css": "a8bba56bb75a2c4b",
  "engine/ui/being-signs.js": "ccace589d73437db",
  "engine/ui/book.js": "00b1693669d16569",
  "engine/ui/buttons.js": "d5cde368a53dc7b2",
  "engine/ui/cards.css": "0f16b601b71d2269",
- "engine/ui/cards.js": "fd6cc4b312113ae6",
+ "engine/ui/cards.js": "97dc5a7d9939d687",
  "engine/ui/char2.css": "ef585f122a786055",
  "engine/ui/class-signs.js": "a19c3cd0d9d29966",
  "engine/ui/cond-check.js": "50763a289bc7ccc1",
  "engine/ui/cover.css": "525e31d7a3c3bdb4",
+ "engine/ui/covers.js": "eaf932df2d08cd1a",
  "engine/ui/create/about.js": "42f223a85958f18d",
- "engine/ui/create/make.js": "eeb4ac4d3c1ba75c",
+ "engine/ui/create/hero-card.js": "9a881cce7fffacda",
+ "engine/ui/create/make.js": "89d4ed7147fa6243",
+ "engine/ui/create/raise.js": "683de5df85d03ae3",
  "engine/ui/desc.js": "b23b828159d46b16",
  "engine/ui/dice-way.js": "b58183f235fa3a30",
+ "engine/ui/dom.js": "0ec3ad17043557f5",
  "engine/ui/door.js": "73b66c3e695fb31e",
- "engine/ui/drawer.js": "8f127471fd239eb4",
+ "engine/ui/draft.js": "037d4b19ae962dd6",
+ "engine/ui/drawer.js": "a60359a8f01a0316",
  "engine/ui/dress.css": "577e3fe7988dd8ec",
  "engine/ui/dress.js": "a7de4892b036b5d5",
  "engine/ui/feature.css": "461a1b5876c0f18b",
@@ -169,17 +197,30 @@ const FILES = {
  "engine/ui/form.js": "09fa6887df7bdb1c",
  "engine/ui/gear2.css": "37eb643adbbf8b53",
  "engine/ui/glass.css": "b9edfc02199af1f2",
- "engine/ui/heads.js": "2b8b55c332b827ed",
- "engine/ui/hero-link.js": "5f91340befd9384d",
- "engine/ui/hint.js": "c8f21b193e905a2b",
+ "engine/ui/heads.js": "02b8690a78317471",
+ "engine/ui/hero-words.js": "91982435d5b184f4",
+ "engine/ui/hint.js": "19ca2c7b1a6d91f5",
  "engine/ui/history.js": "bfb854b61da419da",
- "engine/ui/home.js": "cf7bc21bdd0d5f8d",
+ "engine/ui/home-menu.css": "38b465b22432adf6",
+ "engine/ui/home-sheet.js": "d91b3ecefee668ce",
+ "engine/ui/home.js": "45057fef71ecb22d",
+ "engine/ui/home/air-src.js": "6a5ae84a695b57eb",
+ "engine/ui/home/class-stars.js": "7265dccb2d044f8d",
+ "engine/ui/home/logo-acts.js": "5b19abc853929654",
+ "engine/ui/home/logo-gl.js": "3432efc2dfebf31e",
+ "engine/ui/home/logo-sign.js": "448fc008a9d49b4a",
+ "engine/ui/home/menu.js": "44cda96b8aac2561",
+ "engine/ui/home/moon.js": "076af7c4f220f2ea",
+ "engine/ui/home/paint.js": "e4967e317f48092a",
+ "engine/ui/home/sky.js": "d4441fadd0aab977",
+ "engine/ui/home/still.js": "d17ca26f0cf6cc63",
+ "engine/ui/home/wheel.js": "ce8c80f36a2c7306",
  "engine/ui/icons.js": "dc097560f84cc6d4",
  "engine/ui/insp-fx.js": "eaf3c2d007f4375b",
  "engine/ui/insp-star.js": "aca7135b28a6094f",
  "engine/ui/insp.js": "7ef7ed764926a37e",
  "engine/ui/item-gist.js": "c2a31246741d2c12",
- "engine/ui/kit.css": "fdcfefab3aa81985",
+ "engine/ui/kit.css": "f34b64cd5f1c0919",
  "engine/ui/kit.js": "9b9123dd44bdcdbf",
  "engine/ui/leaf-tabs.js": "e865c47dcb9ee728",
  "engine/ui/learn.css": "912eb2a11913fc29",
@@ -190,27 +231,27 @@ const FILES = {
  "engine/ui/learn/fight.js": "59039fae3c3393bf",
  "engine/ui/learn/find.js": "e61bb85db0c3637f",
  "engine/ui/learn/first.js": "0890dd067f6cb409",
- "engine/ui/learn/friends.js": "c4a9bd7974d291c8",
+ "engine/ui/learn/friends.js": "29ee8f4ef364ce6c",
  "engine/ui/learn/heroes.js": "2360f5784719de7a",
  "engine/ui/learn/host.js": "86170cd207c49a32",
  "engine/ui/learn/magic.js": "a58e208828de3a74",
  "engine/ui/learn/maker.js": "bd84216d51ba93dc",
  "engine/ui/learn/own.js": "91e8f3817f1c91f4",
- "engine/ui/learn/party-fake.js": "74ab81044cb5cd1a",
+ "engine/ui/learn/party-fake.js": "bcdd9bd3da97a156",
  "engine/ui/learn/plan.js": "311ff88649887151",
  "engine/ui/learn/run.js": "012e676710e8f787",
  "engine/ui/learn/seen.js": "ff18b02821b22f88",
  "engine/ui/learn/share.js": "50f3d1989e8fb730",
  "engine/ui/learn/signs.js": "69e4a3c471516921",
  "engine/ui/learn/steps.js": "5ada1ca27e028389",
- "engine/ui/learn/things.js": "a4d22eb954620971",
+ "engine/ui/learn/things.js": "cefd39be2806289a",
  "engine/ui/learn/window.js": "f2d33a5fd7382d98",
  "engine/ui/leave.js": "2bca2d4d0abb3500",
- "engine/ui/level-fx.js": "9fd70afccaad56f5",
+ "engine/ui/level-fx.js": "1420d87f340e7951",
  "engine/ui/level-sign.js": "c93e9fb4e973c92d",
  "engine/ui/level-words.js": "b35e0f577e725682",
  "engine/ui/level.css": "b52acc508d19ee13",
- "engine/ui/level.js": "8896ec639e08edcf",
+ "engine/ui/level.js": "8e171013d9714946",
  "engine/ui/live/armor-steel.js": "575928de33fa6e3a",
  "engine/ui/live/back.js": "221da2dfccddc35c",
  "engine/ui/live/basic.js": "7ed759ec58bc64ce",
@@ -245,7 +286,7 @@ const FILES = {
  "engine/ui/live/machine.js": "6fe5fc0a670d76b3",
  "engine/ui/live/magic.js": "8abf47d06d1bb82f",
  "engine/ui/live/maker.js": "5e36adaa69d545f2",
- "engine/ui/live/mates.js": "4941d7af51d89892",
+ "engine/ui/live/mates.js": "244704aa9d069d6b",
  "engine/ui/live/over.js": "cf61748fefd451f6",
  "engine/ui/live/own.js": "f0d76fd51a4bd11d",
  "engine/ui/live/pals.js": "736dd0857ca5c457",
@@ -488,7 +529,7 @@ const FILES = {
  "engine/ui/live/shot.js": "95e8fa3ba8ff410b",
  "engine/ui/live/sky.js": "6f5e195c0293a4c5",
  "engine/ui/live/spells.js": "a9f8d0805e54c9e1",
- "engine/ui/live/star-dragon.js": "ca8078179bc7e00c",
+ "engine/ui/live/star-dragon.js": "19870dd393d932fa",
  "engine/ui/live/star-kin.js": "77a607cf2914e588",
  "engine/ui/live/star-lines.js": "074da53ad1d09599",
  "engine/ui/live/star-sign.js": "eab838633da4b2e1",
@@ -509,7 +550,7 @@ const FILES = {
  "engine/ui/magic.js": "f3f0f5668f458d92",
  "engine/ui/magic2.css": "4ee03ec8643c8abf",
  "engine/ui/magic2.js": "7220cf8bf9d93b7b",
- "engine/ui/make.css": "cb80e6a24c1e0172",
+ "engine/ui/make.css": "1569e14d94730a52",
  "engine/ui/marks.js": "ce703286d419f3ce",
  "engine/ui/melt.js": "56f957cb30fdc09e",
  "engine/ui/modes.css": "bb2b1558aa9308d0",
@@ -519,14 +560,14 @@ const FILES = {
  "engine/ui/now.js": "62dd35d05558e452",
  "engine/ui/nums.js": "07f80b0af701b82c",
  "engine/ui/onme-groups.js": "9886c3eacfe8eb22",
- "engine/ui/open.js": "a10a8251c3fc9794",
+ "engine/ui/open.js": "68d02700dee3120f",
  "engine/ui/origin.js": "fb1b495b23db2c80",
  "engine/ui/own.css": "c3df04afae0700fd",
  "engine/ui/own.js": "95d3b393fbf3e58a",
- "engine/ui/parts-list.js": "7882c5f0eac9971f",
- "engine/ui/party-mates.js": "cc6018bc95115bbb",
- "engine/ui/party.css": "776c9fceac2e5071",
- "engine/ui/party.js": "dff3486a025c56a6",
+ "engine/ui/parts-list.js": "0ffcb3f51ae9d575",
+ "engine/ui/party-mates.js": "b14dacea691daf6d",
+ "engine/ui/party.css": "279f5f7c1c42fbf3",
+ "engine/ui/party.js": "ff22d610d65ca733",
  "engine/ui/path.js": "6c6cd25da564bbc8",
  "engine/ui/picks.css": "fbf727f64f5181c6",
  "engine/ui/picks.js": "395ca49a1fb72af8",
@@ -534,7 +575,7 @@ const FILES = {
  "engine/ui/plop.js": "3c81f49fa80454e5",
  "engine/ui/portrait.js": "a0e75d832d49d95f",
  "engine/ui/power.js": "3ad30e15fdc8ce02",
- "engine/ui/prep.js": "a5e2297211540903",
+ "engine/ui/prep.js": "20277f09ddc36c35",
  "engine/ui/press.js": "5487a1f4e8eb6117",
  "engine/ui/race-signs.js": "a6847611126b087a",
  "engine/ui/refuse.js": "ea289ed3b72994c1",
@@ -560,12 +601,12 @@ const FILES = {
  "engine/ui/roll-way.js": "6e235203c9719669",
  "engine/ui/roll2.css": "c862c20ad0b5e708",
  "engine/ui/roll2.js": "ca133c5daf8ee766",
- "engine/ui/rows.js": "0e83ca82dfea45bc",
- "engine/ui/samples.js": "f78d97b4ec7ce81b",
+ "engine/ui/rows.js": "0a108d4feb82379c",
+ "engine/ui/samples.js": "61e503e65fae01cc",
  "engine/ui/settings-pics.js": "3f541f051c1c6f54",
- "engine/ui/settings.js": "bb2f846251e654f9",
- "engine/ui/sheet.css": "2fb6c7ec3b528cd4",
- "engine/ui/sheet.js": "687b4b948bd9558f",
+ "engine/ui/settings.js": "0ee411777efef782",
+ "engine/ui/sheet.css": "1f31e932186617f7",
+ "engine/ui/sheet.js": "7f39803b71437fc3",
  "engine/ui/side-tabs.js": "29c4f2f8308c8b89",
  "engine/ui/side-way.js": "591bda5493429b94",
  "engine/ui/side.js": "438ae485c1fa9c02",
@@ -585,7 +626,7 @@ const FILES = {
  "engine/ui/tabs/ac.js": "d324fb370e1670c5",
  "engine/ui/tabs/arcane-armor.js": "3e02345091fc8f6f",
  "engine/ui/tabs/astral.js": "29747d91924a5265",
- "engine/ui/tabs/bag.js": "002c8c963997797c",
+ "engine/ui/tabs/bag.js": "3e977876f061a530",
  "engine/ui/tabs/bag2.js": "99be6f3f1db7e3f9",
  "engine/ui/tabs/cannon.js": "475403ee67184bfb",
  "engine/ui/tabs/character.js": "c5a0e7feae1e9166",
@@ -595,7 +636,7 @@ const FILES = {
  "engine/ui/tabs/echo.js": "8ee9cf8576168f27",
  "engine/ui/tabs/elixir.js": "bd3237274ede5cb5",
  "engine/ui/tabs/field.js": "6182d55b218de5b3",
- "engine/ui/tabs/fight.js": "714b393e084eddd8",
+ "engine/ui/tabs/fight.js": "ab26de1b5b96ec23",
  "engine/ui/tabs/foes.js": "771589a1f7f586d0",
  "engine/ui/tabs/gear.js": "e325dd096a57d5a5",
  "engine/ui/tabs/gear2.js": "1d449702f2691c30",
@@ -610,7 +651,7 @@ const FILES = {
  "engine/ui/tabs/omen.js": "6d8f49135e258e80",
  "engine/ui/tabs/own-kit.js": "590e9ba7718ae7bd",
  "engine/ui/tabs/own.js": "9239fc59f851df8f",
- "engine/ui/tabs/parts.js": "fbe6f59cf6bb513c",
+ "engine/ui/tabs/parts.js": "6956f2592b646e90",
  "engine/ui/tabs/power.js": "92aa289bcb6fc030",
  "engine/ui/tabs/rage.js": "1a712bf46d3ac2c0",
  "engine/ui/tabs/rays.js": "3e6c08ef4c8c4f9c",
@@ -628,7 +669,7 @@ const FILES = {
  "engine/ui/tabs/summon2.js": "2b8b2fbfc16d12d5",
  "engine/ui/tabs/swap-board.js": "179f03659b9f7c07",
  "engine/ui/tabs/talk.js": "19502011f96a8554",
- "engine/ui/tabs/talk2.js": "2ce2af80a696912d",
+ "engine/ui/tabs/talk2.js": "7637ea27142b9d5e",
  "engine/ui/tabs/top.js": "61324c2a5506fb87",
  "engine/ui/tabs/vessel.js": "9406f68d2929dbed",
  "engine/ui/tabs/ward.js": "b29fa8c34719c29b",
@@ -645,15 +686,16 @@ const FILES = {
  "engine/ui/ward.js": "66ac9fc98ab6c301",
  "engine/ui/who-edit.js": "0c072e33c569c773",
  "engine/ui/wide-mode.js": "39ee6911ee20128a",
- "engine/ui/wide.css": "2ffd455b285b113f",
- "engine/ui/wide.js": "5703ced87363e619",
- "engine/ui/windows.css": "0b884794d2810691",
+ "engine/ui/wide.css": "373c922a97a78d79",
+ "engine/ui/wide.js": "2fe2be4265d2a9d2",
+ "engine/ui/win-back.js": "aa90b60bebdd6254",
+ "engine/ui/windows.css": "cfd1496688ea6f0f",
  "engine/ui/words.js": "ced27e73f66db261",
  "icons/apple-touch-icon.png": "40ce3a2f20e01987",
  "icons/icon-192.png": "300857dcd46e4a01",
  "icons/icon-512.png": "7c993cd075fa9904",
  "icons/icon-maskable-512.png": "5553d8d3cee53dfd",
- "index.html": "43ea941c7de1b669",
+ "index.html": "291be1d006fe7f6a",
  "manifest.webmanifest": "b347e64a2ec70913",
  "pc-desc.png": "a21c1bad6a3f0785",
  "pc-pool.png": "8015ab1e5ff810f4",
@@ -835,7 +877,7 @@ const FILES = {
  "samples/tembel.js": "b4e8093b2960f902",
  "samples/wiz20.js": "5baff4bd1c0bc4b2",
  "skins/base/emblem.svg": "6eb69eeb093beeec",
- "skins/base/skin.css": "17d8a49a487235c2",
+ "skins/base/skin.css": "f83a442c454f30ca",
  "skins/cut/img/btn-emerald.svg": "5f19be3d05ba29a6",
  "skins/cut/img/btn-gold.svg": "2651082872d91dd1",
  "skins/cut/img/btn-stone.svg": "c443b4e30c061bfb",
@@ -1508,6 +1550,8 @@ const LATER = {
 //    Хоть один не совпал или не скачался → установка не удалась, остаётся прежняя версия.
 //    Так никогда не бывает «половина файлов старая, половина новая».
 //    Файлы, которые не изменились, берутся из прежней версии на телефоне, а не качаются заново.
+//    Связь оборвалась → скачанное остаётся (у каждого файла свой отпечаток) и следующая попытка продолжает с того же места.
+//    Сколько уже есть, воркер говорит открытым страницам: по этому идёт полоса первого запуска (whole.js).
 // 2. Новая версия ждёт. Включается при следующем запуске приложения (это делает boot.js),
 //    чтобы ничего не менялось посреди игры. Если же открыта только главная (нет героя ?h= и создания ?make=),
 //    новая версия включается сразу и главная сама перезагружается: старая копия не висит на экране
@@ -1602,23 +1646,28 @@ sw.addEventListener('fetch', (event) => {
  * Скачивает всю версию целиком: общие файлы и те скины, что на этом телефоне уже есть.
  */
 async function precache() {
-  // Начинаем с чистого хранилища: прошлую неудачную попытку не доверяем.
-  await caches.delete(CACHE);
   const cache = await caches.open(CACHE);
   const paths = [...Object.keys(FILES), ...(await ownLater())];
-  const BATCH = 8;
-  try {
-    for (let i = 0; i < paths.length; i += BATCH) {
-      // Дожидаемся всех файлов пачки, даже если один уже не удался: иначе запоздалый
-      // файл ляжет в хранилище после того, как мы его удалили.
-      const results = await Promise.allSettled(paths.slice(i, i + BATCH).map((p) => fetchOne(cache, p)));
-      const failed = results.find((r) => r.status === 'rejected');
-      if (failed) throw failed.reason;
+  let have = 0, said = 0, i = 0;
+  /** @type {any} */ let bad = null;
+  /** @param {string} [end] */
+  const say = async (end) => {
+    said = Date.now();
+    for (const c of await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ load: { have, all: paths.length, end } });
+  };
+  // Восемь файлов разом; первая неудача останавливает всех, но начатое дожидаемся.
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (!bad && i < paths.length) {
+      const p = paths[i++];
+      try { await fetchOne(cache, p); have++; } catch (err) { bad ||= err; }
+      if (Date.now() - said > 120) await say();
     }
-  } catch (err) {
-    await caches.delete(CACHE);
-    throw err;
-  }
+  }));
+  if (!bad) return;
+  // кончилось место: недокачанное только мешает
+  if (bad.name === 'QuotaExceededError') await caches.delete(CACHE);
+  await say(bad.net ? 'net' : 'bad');
+  throw bad;
 }
 
 /** Файлы скинов, которые лежат в прежней версии на телефоне: игрок их надевал. */
@@ -1638,14 +1687,19 @@ async function ownLater() {
 async function fetchOne(cache, path) {
   const want = FILES[path] || LATER[path];
   const url = SCOPE + path;
+  // уже лежит с прошлой, оборванной попытки
+  const mine = await cache.match(url);
+  if (mine && mine.headers.get(HASH_HEADER) === want) return;
   const old = await findOld(url, want);
   if (old) {
     await cache.put(url, old);
     return;
   }
-  const res = await fetch(url, { cache: 'reload' });
+  /** Связь оборвалась: до ответа или посреди файла. @param {any} err */
+  const cut = (err) => { throw Object.assign(new Error(`${path}: ${err.message}`), { net: true }); };
+  const res = await fetch(url, { cache: 'reload' }).catch(cut);
   if (!res.ok) throw new Error(`${path}: ответ ${res.status}`);
-  const buf = await res.arrayBuffer();
+  const buf = await res.arrayBuffer().catch(cut);
   const got = await hash(buf);
   if (got !== want) throw new Error(`${path}: отпечаток ${got}, ждали ${want} (сервер ещё не обновился?)`);
   // Только тип файла и отпечаток: заголовки сжатия и длины от сервера к уже распакованному телу не подходят.

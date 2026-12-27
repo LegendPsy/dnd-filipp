@@ -717,7 +717,7 @@ export const COMMANDS = {
     'turn.start': { n: 'мой ход', f: { second: 'bool?' } },
     'turn.end': { n: 'ход окончен', f: { rage: 'bool?' } },
     'time.pass': { n: 'прошло время вне боя', f: { min: 'int' } },
-    'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
+    'item.add': { n: 'взять вещь', f: { id: 'id?', n: 'int?', name: 'str?', note: 'str?', comp: 'id?', base: 'id?', hid: 'bool?', price: 'num?' } },
     'item.study': { n: 'изучить находку', f: { uid: 'str', how: 'str', as: 'id?', magic: 'bool?', rest: 'bool?', hd: 'int?', by: 'str?', via: 'str?', slot: 'int?', comp: 'str?' } },
     'item.write': { n: 'записать заклинание на свиток', f: { uid: 'str', spell: 'id' } },
     'item.price': { n: 'цену назвал мастер', f: { uid: 'str', gp: 'num?' } },

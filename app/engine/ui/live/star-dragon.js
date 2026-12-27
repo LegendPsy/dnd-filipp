@@ -21,7 +21,7 @@ export const STAR = { fire: '255, 150, 70', cold: '170, 220, 255', elec: '130, 1
 let img;
 /** Рисунок. Едет заранее, пока лист ещё никто не трогает: первая сцена его уже не ждёт. */
 export function wakeDragon() {
-  if (!img && typeof Image === 'function') { img = new Image(); img.src = new URL('../../../art/beasts/drake.webp', /** @type {any} */ (globalThis).ART_FROM || import.meta.url).href; img.decode?.().catch(() => {}); }
+  if (!img && typeof Image === 'function') { img = new Image(); img.src = new URL('../../../art/beasts/drake.webp', /** @type {any} */ (globalThis).ART_FROM || import.meta.url.replace('/legacy/', '/')).href; img.decode?.().catch(() => {}); }
   return img;
 }
 if (typeof Image === 'function' && typeof document === 'object') setTimeout(wakeDragon, 900);

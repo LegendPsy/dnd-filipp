@@ -17,7 +17,6 @@ export const CATALOG = [
     { code: 'КН-20', n: 'Плюс нового уровня', parts: { 'lv-plus': 'level-sign.js' } },
     { code: 'КН-21', n: '«Снять» облик', parts: { 'fm-off': 'form.js' } },
     { code: 'КН-22', n: 'Знак «i»', parts: { 'i-b': 'buttons.js' } },
-    { code: 'КН-25', n: 'Кубик на главной', parts: { 'emblem': 'home.js' } },
     { code: 'КН-26', n: 'Удалить героя с полки', parts: { 'home-del': 'home.js' } },
     { code: 'КН-27', n: 'Кубик на поле броска', parts: { 'r2-die': 'roll2.js' } },
     { code: 'КН-28', n: 'Звезда вдохновения', parts: { 'insp-star': 'insp.js' } },

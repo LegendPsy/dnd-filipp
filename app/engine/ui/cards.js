@@ -469,6 +469,26 @@ function stands(layer, st) {
   return !!twin;
 }
 
+/**
+ * Экран стал другим (повернули телефон, сузили окно), а карточка помнит старое место плитки: находим плитку заново и
+ * выбираем сторону с нуля. Плитку перерисовали — ищем такую же. Не видна — карточка встанет свободно, посередине.
+ * @param {HTMLElement} layer @param {CardState} st
+ */
+export function moveAnchor(layer, st) {
+  st.side = '';
+  st.top = NaN;
+  let el = st.el;
+  if (!el) return;
+  if (!el.isConnected) {
+    const was = el;
+    const like = was.classList[0] ? [...layer.ownerDocument.getElementsByClassName(was.classList[0])] : [];
+    el = like.find((n) => !layer.contains(n) && n.tagName === was.tagName && n.textContent === was.textContent && n.getClientRects().length) || null;
+    if (el) st.el = el;
+  }
+  const b = el && restBox(el), L = layer.getBoundingClientRect();
+  st.anchor = b && b.r - b.l >= 1 && b.b > L.top && b.t < L.bottom ? b : null;
+}
+
 /** Убрать свет с плитки (карточка закрыта). @param {HTMLElement} layer */
 export function clearSpot(layer) {
   layer.querySelector(':scope > .card-spot')?.remove();

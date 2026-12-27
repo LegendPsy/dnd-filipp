@@ -30,9 +30,9 @@ test('создание: на каждом шаге «В меню» возвра�
   const errors = watchErrors(page);
   await page.goto(server.appUrl);
   assert.equal(await waitReady(page), '1');
-  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 0, 'своих героев нет');
-  await page.locator('.home-go').click();
+  await page.locator('.hm-make').click();
   await page.waitForURL(/make=1/);
   await waitReady(page);
   for (let k = 0; k < 4; k++) {
@@ -45,8 +45,8 @@ test('создание: на каждом шаге «В меню» возвра�
   await page.locator('.mk-menu').click();
   await page.waitForURL((u) => !/make=1/.test(u.search));
   await waitReady(page);
-  assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
-  await page.locator('.home-go').click();
+  assert.equal(await page.locator('.hm-make').textContent(), 'Продолжить создание героя');
+  await page.locator('.hm-make').click();
   await page.waitForURL(/make=1/);
   await waitReady(page);
   assert.equal(await page.locator('.mk-menu').isVisible(), true, 'вернулись на то же место, кнопка на месте');
@@ -61,11 +61,11 @@ test('главная: создать героя, он сохранён и отк
   const errors = watchErrors(page);
   await page.goto(server.appUrl);
   assert.equal(await waitReady(page), '1');
-  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
-  assert.equal(await page.locator('.emblem').isVisible(), true);
+  assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.hm-title').isVisible(), true);
   await page.screenshot({ path: join(OUT_DIR, 'home-empty.png') });
 
-  await page.locator('.home-go').click();
+  await page.locator('.hm-make').click();
   await page.waitForURL(/make=1/);
   await waitReady(page);
   for (let k = 0; k < 40; k++) {
@@ -77,7 +77,7 @@ test('главная: создать героя, он сохранён и отк
   }
   assert.equal(await kindOf(page), 'done');
   await page.locator('.mk-next').click();
-  // герой записан: сначала предлагаем забрать ссылку на него, потом лист (tests/ui/hero-safe.test.js)
+  // герой записан: сначала сказано, где он хранится, потом лист (tests/ui/hero-safe.test.js)
   await page.locator('.ask-open').click();
   await page.waitForURL(/\?h=[0-9a-f]{32}$/);
   await waitReady(page);
@@ -85,12 +85,15 @@ test('главная: создать героя, он сохранён и отк
   assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
   const heroUrl = page.url();
 
-  // главная: черновика больше нет, герой в шторке «Готовые герои» среди своих
+  // главная: черновика больше нет, герой в шторке «Все герои» среди своих
   await page.goto(server.appUrl);
   await waitReady(page);
-  assert.equal(await page.locator('.home-go').textContent(), 'Создать героя');
+  assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
   assert.equal(await page.locator('.home-hero').first().isVisible(), false, 'герои в шторке, пока её не открыли');
-  await page.locator('.home-ready').click();
+  // он же стоит карточкой на самой главной, под своим созвездием
+  assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card b').textContent(), 'Мирра');
+  assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card').getAttribute('href'), new URL(heroUrl).search);
+  await page.locator('.hm-all').click();
   await page.locator('.home-shelf.is-open').waitFor();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero b').first().textContent(), 'Мирра');
   assert.match(await page.locator('.home-row:not(.is-test) .home-hero .pk-row-t > span').first().textContent() || '', /^1 уровень · \S/);
@@ -116,21 +119,19 @@ test('главная: создать героя, он сохранён и отк
   await page.screenshot({ path: join(OUT_DIR, 'home-settings.png') });
   assert.match(await page.locator('.set-short').textContent() || '', /Ждёт интернета/);
   await page.click('.lr-door[data-door="hero"]');
-  // за дверью героя видно, где сохранён герой, и код для переноса на другой телефон (сервер отключён: ждёт сети)
+  // за дверью героя видно, где он сохранён (сервер отключён: ждёт сети); ссылки и кода героя больше нет
   assert.match(await page.locator('.set-status').textContent() || '', /уйдёт само/);
-  const code = (await page.locator('.set-code').textContent() || '').replace(/ /g, '');
-  assert.equal(code, new URL(heroUrl).searchParams.get('h'));
-  assert.match(await page.locator('.set-link').textContent() || '', new RegExp('\\?h=' + code + '$'));
+  assert.equal(await page.locator('.drawer.is-in', { hasText: /ссылк|код /i }).count(), 0);
   await page.locator('.drawer.is-in:not(.is-behind) .drawer-up').click();
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);
-  await page.locator('.home-ready').click();
+  await page.locator('.hm-all').click();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1);
 
   // удаление в шторке только после вопроса; шторка остаётся открытой
   await page.locator('.home-row:not(.is-test) .home-del').first().click();
-  assert.match(await page.locator('.app-notice').innerText(), /Удалить[^]*только на этом устройстве, вернуть его будет нельзя/);
+  assert.match(await page.locator('.app-notice').innerText(), /Удалить[^]*30 дней его можно вернуть здесь же, внизу списка, потом он сотрётся насовсем/);
   await page.screenshot({ path: join(OUT_DIR, 'home-delete.png') });
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1, 'первое нажатие ничего не удаляет');
   await page.locator('.app-notice .ask-yes').click();
@@ -145,27 +146,12 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.mk-opt:not(.is-off):not(.is-on)').first().click();
   await page.goto(server.appUrl);
   await waitReady(page);
-  assert.equal(await page.locator('.home-go').textContent(), 'Продолжить создание героя');
+  assert.equal(await page.locator('.hm-make').textContent(), 'Продолжить создание героя');
 
-  // нет героя с таким кодом: главная говорит, что сделать, поле кода открыто с ним
+  // героя с таким адресом нет ни здесь, ни на сервере: главная говорит, что сделать
   await page.goto(server.appUrl + '?h=' + '0'.repeat(32));
   await waitReady(page);
-  assert.match(await page.locator('.home-note').textContent() || '', /Проверьте код/);
-  assert.equal(await page.locator('.home-open-in').inputValue(), '0'.repeat(32));
-
-  // «Открыть героя по ссылке или коду»: неверный код — подсказка, код группами — открывает героя
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  assert.equal(await page.locator('.home-open-in').isVisible(), false);
-  await page.locator('.home-ready').click();
-  await page.locator('.home-open-go').click();
-  await page.locator('.home-open-in').fill('12345');
-  await page.locator('.home-open-ok').click();
-  assert.match(await page.locator('.home-open-hint').textContent() || '', /32 знака/);
-  await page.screenshot({ path: join(OUT_DIR, 'home-open-code.png') });
-  await page.locator('.home-open-in').fill('abcd ef01 2345 6789 abcd ef01 2345 6789');
-  await page.locator('.home-open-ok').click();
-  await page.waitForURL(/\?h=abcdef0123456789abcdef0123456789$/);
+  assert.match(await page.locator('.hm-say').textContent() || '', /Откройте его ещё раз, когда будет интернет/);
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });

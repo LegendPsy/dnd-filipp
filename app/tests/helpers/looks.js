@@ -94,7 +94,8 @@ export function readButtons(o = {}) {
   });
   // кнопки, которые видны под окном: одно и то же дело не показывают двумя кнопками на одном экране
   const under = scope === 'вкладка' ? [] : [...document.querySelectorAll('.sheet [data-knob]')].filter((e) => vis(e) && !root.contains(e)).map((e) => e.dataset.knob);
-  return { scope, title: (root.querySelector('.drawer-title, h2')?.textContent || '').trim(), sub: (root.querySelector('.drawer-sub')?.textContent || '').trim(), buttons, under };
+  // у окошка-вопроса свои название и строка под ним (ui/ask-box.js): без них все вопросы казались бы одним окном
+  return { scope, title: (root.querySelector('.drawer-title, h2, .app-notice-q')?.textContent || '').trim(), sub: (root.querySelector('.drawer-sub, .app-notice-s')?.textContent || '').trim(), buttons, under };
 }
 
 /** Подпись без чисел и знаков: «Рывок 30 футов ›» и «Рывок» — одна кнопка. @param {string} s */

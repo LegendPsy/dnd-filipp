@@ -52,6 +52,7 @@ import { learnKin } from './live/item-kin.js';
 import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
+import { covered } from './covers.js';
 const things = (id, mount) => (pane, ctx) => {
     const say = bodyThings(ctx, id);
     if (say)
@@ -83,7 +84,7 @@ export function mountSheet(root, opts) {
     root.replaceChildren();
     root.classList.add('is-sheet');
     const app = document.createElement('div');
-    app.className = 'sheet ' + skinClass();
+    app.className = 'sheet ' + skinClass() + (opts.raise ? ' is-raise' : '');
     const head = document.createElement('header');
     head.className = 'sheet-head';
     const pane = document.createElement('div');
@@ -453,8 +454,8 @@ export function mountSheet(root, opts) {
                 }
                 j = r.journal;
                 if (cmd.t === 'undo')
-                    steps = steps.slice(0, -1);
-                else
+                    steps = steps.slice(0, Math.max(0, steps.length - (before.past.length - j.past.length)));
+                else if (r.step)
                     steps = [...steps, cmd].slice(-j.past.length);
                 const sheetWas = sheet;
                 sheet = derive(j.hero, rules);
@@ -566,6 +567,7 @@ export function mountSheet(root, opts) {
         get canUndo() { return j.past.length > 0; },
         grow: (o) => pathSheet(ctx, '', o),
         level: (from = null) => levelNow().open(from),
+        raise: opts.raise,
         levelUndone: () => levelNow().undone(),
         levelBegun: () => { var _a; return !!(level === null || level === void 0 ? void 0 : level.begun()) || levelBegun(growKv, (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id, j.hero, rules); },
         openMagic: () => { if (wide() === 'desk')
@@ -670,7 +672,7 @@ export function mountSheet(root, opts) {
         magicNow().dock(host);
     };
     let level = null;
-    const levelNow = () => { var _a; return (level || (level = mountLevel(app, ctx, { kv: growKv, id: (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id }))); };
+    const levelNow = () => { var _a; return (level || (level = mountLevel(app, ctx, opts.raise ? { kv: opts.raise.kv, id: 'new' } : { kv: growKv, id: (_a = opts.save) === null || _a === void 0 ? void 0 : _a.id }))); };
     mountSwipe(app, { get left() { return wide() ? undefined : side; }, get right() { return wide() ? undefined : opts.right === 'party' ? party : magic; }, drawer: { get open() { return drawer.open || !!(level === null || level === void 0 ? void 0 : level.isOpen); } } });
     const shownTab = (t, inFight) => {
         var _a, _b, _c, _d;
@@ -683,8 +685,7 @@ export function mountSheet(root, opts) {
         const t = TABS.find((x) => x.id === tab);
         return t && shownTab(t, inFight) ? tab : 'fight';
     }
-    const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen)
-        && !app.querySelector(':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)');
+    const free = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && !covered(app);
     const over = turnOver(pane, free);
     warmPics();
     learnKin(rules);
@@ -1132,11 +1133,14 @@ export function mountSheet(root, opts) {
         const now = Date.now();
         let jj = spec.base;
         const pre = on.flatMap((x) => x.pre || []);
+        const did = [];
         for (const p of pre) {
             const rr = play(jj, p, rules, { now });
             if (rr.no)
                 return rr;
             jj = rr.journal;
+            if (rr.step)
+                did.push(p);
         }
         if (change.cmd)
             spec = { ...spec, cmd: { ...spec.cmd, ...change.cmd } };
@@ -1163,7 +1167,7 @@ export function mountSheet(root, opts) {
                 pending.made = put.made;
         }
         j = r.journal;
-        steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
+        steps = [...spec.steps, ...did, ...(r.step ? [cmd2] : [])].slice(-j.past.length);
         sheet = derive(j.hero, rules);
         const own = addedTo(change.add, spec);
         if (own) {

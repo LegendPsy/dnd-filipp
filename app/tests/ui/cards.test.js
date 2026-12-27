@@ -251,3 +251,33 @@ test('у кого раньше был включён прежний вид, то
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('повернули телефон или сузили окно при открытой карточке: она встаёт на новое место целиком, крестик виден', async () => {
+  const whole = async (/** @type {import('playwright').Page} */ page, /** @type {string} */ say) => {
+    await page.waitForTimeout(600); // лист улёгся, карточка встала
+    const c = await cardInfo(page);
+    assert.ok(c.top >= 0 && c.bottom <= c.vh + .5 && c.left >= 0 && c.right <= c.vw + .5, `${say}: ${Math.round(c.left)},${Math.round(c.top)} – ${Math.round(c.right)},${Math.round(c.bottom)} на ${c.vw}×${c.vh}`);
+    assert.ok(await page.evaluate(() => { const x = /** @type {HTMLElement} */ (document.querySelector('.drawer.is-in .drawer-close')), r = x.getBoundingClientRect(); return x.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }), `${say}: крестик под пальцем`);
+  };
+  const { ctx, page, errors } = await openSheet(IPHONE, 'fight');
+  const port = /** @type {{width: number, height: number}} */ (page.viewportSize()), land = { width: port.height, height: port.width };
+  for (const [tab, name] of [['fight', 'Огненный снаряд'], ['char', 'Сопротивление']]) {
+    await page.locator(`.tabbar .tab[data-tab="${tab}"]`).tap();
+    await tapTile(page, name);
+    await page.setViewportSize(land);
+    await whole(page, `${name}, боком`);
+    await page.setViewportSize(port);
+    await whole(page, `${name}, снова стоймя`);
+    await page.locator('.drawer.is-in .drawer-close').tap();
+    await page.waitForFunction(() => /** @type {HTMLElement} */ (document.querySelector('.drawer-layer')).hidden);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
+
+  const desk = await openSheet({ ...IPHONE, options: { viewport: { width: 1440, height: 900 } } }, 'char');
+  await tapTile(desk.page, 'Поток хаоса');
+  await desk.page.setViewportSize({ width: 1280, height: 720 });
+  await whole(desk.page, 'компьютер, окно сузили');
+  assert.deepEqual(desk.errors, []);
+  await desk.ctx.close();
+});

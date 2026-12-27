@@ -101,7 +101,8 @@ export function numAsk(ctx, out, no, go) {
     var _a, _b, _c, _d, _e, _f, _g;
     const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];
     const hp = (_e = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.hp) === null || _b === void 0 ? void 0 : _b.cur) !== null && _c !== void 0 ? _c : (_d = ctx.sheet.hp) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0;
-    const lack = Math.min(hi, ((_g = (_f = ctx.sheet.hp) === null || _f === void 0 ? void 0 : _f.max) !== null && _g !== void 0 ? _g : 0) - hp);
+    const pay = !!no.need.pay;
+    const lack = pay ? Math.min(hi, ((_g = (_f = ctx.sheet.hp) === null || _f === void 0 ? void 0 : _f.max) !== null && _g !== void 0 ? _g : 0) - hp) : lo - 1;
     let v = lack >= lo ? lack : lo;
     const body = el('div', 'cq');
     const val = el('b', 'step-v nq-n');
@@ -113,7 +114,7 @@ export function numAsk(ctx, out, no, go) {
     const steps = [];
     const draw = () => {
         val.textContent = num(v);
-        main.textContent = `Потратить ${num(v)}`;
+        main.textContent = pay ? `Потратить ${num(v)}` : 'Дальше';
         for (const [b, d] of steps)
             b.disabled = d < 0 ? v <= lo : v >= hi;
     };
@@ -124,8 +125,9 @@ export function numAsk(ctx, out, no, go) {
     const jump = (n, to) => { const b = softBtn(n, () => { v = to; draw(); }); fast.append(b); };
     if (lack >= lo)
         jump(`Мне не хватает: ${num(lack)}`, lack);
-    jump(`Всё: ${num(hi)}`, hi);
-    body.append(row, fast, main);
+    if (pay)
+        jump(`Всё: ${num(hi)}`, hi);
+    body.append(row, ...(pay ? [fast] : []), main);
     draw();
     out.replaceChildren();
     let card = null;
