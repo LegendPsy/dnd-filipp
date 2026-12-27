@@ -15,6 +15,7 @@ import { doorBtn } from './door.js';
 import { setPicked } from './picks.js';
 import { numTile } from './nums.js';
 import { tileEl } from './tile.js';
+import { markPlace } from './place.js';
 import { deedBtn } from './buttons.js';
 import { signed } from './words.js';
 import { ABILITIES, ABILITY_NAMES, CLASS_IDS } from '../format/dict.js';
@@ -103,7 +104,7 @@ function catPic(id) {
  * Только смотреть. @param {any} ctx
  */
 function demo(ctx) {
-  const box = el('div', 'dr-demo'), row = el('div', 'dr-demo-r'), { scores = {}, mod = {} } = ctx.sheet;
+  const box = el('div', 'dr-demo'), row = markPlace(el('div', 'dr-demo-r'), 'dress.demo'), { scores = {}, mod = {} } = ctx.sheet;
   box.inert = true;
   box.setAttribute('aria-hidden', 'true');
   const best = [...ABILITIES].sort((a, b) => (scores[b] || 0) - (scores[a] || 0))[0];
