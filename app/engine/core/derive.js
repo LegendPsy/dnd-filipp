@@ -24,6 +24,7 @@ import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
 import { asHitOf } from './when.js';
+import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
 /** @typedef {import('./mods.js').Entry} Entry */
@@ -118,7 +119,8 @@ const kinFits = (a, it) => (a.hook === 'kin' ? !it.kin : !a.kin || a.kin === it.
  * Посчитать лист героя.
  * @param {any} hero запись героя (формат A3)
  * @param {any} rulesIn собранные правила (makeRules) или набор правил (RulesBundle)
- * @param {{turn?: 'own'|'other'}} [opt] что ядро знает о моменте: чей сейчас ход
+ * @param {{turn?: 'own'|'other', gm?: ReturnType<typeof gmLens>}} [opt] что ядро знает о моменте: чей сейчас ход; gm — стекло окна
+ *   «Мастер разрешил»: в нём останется, откуда каждое владение (core/gm.js)
  */
 export function derive(hero, rulesIn, opt = {}) {
   const rules = rulesIn?.classes instanceof Map ? rulesIn : makeRules(rulesIn);
@@ -366,18 +368,22 @@ export function derive(hero, rulesIn, opt = {}) {
   const bag = new ModBag();
   /** Изменения оружия, которые действуют только на атаки им самим. @type {Map<string, Entry[]>} */
   const local = new Map();
-  /** @param {any[]|undefined} list @param {Owner} src @param {number} [lv] уровень хозяина для at */
-  const addMods = (list, src, lv) => {
+  /** @param {any[]|undefined} list @param {Owner} src @param {number} [lv] уровень хозяина для at @param {boolean} [self] своё умение героя */
+  const addMods = (list, src, lv, self) => {
     for (const m of list || []) {
       if (m.at && (lv ?? lvl) < m.at) continue;
       const e = toEntry(m, src, sctx, subst);
-      if (e) bag.push(e);
+      // владение, которое мастер забрал у этого умения; с условием (пока носите камень) своим не считается
+      if (e && !(gm && self && m.if === undefined && gm.tookMod(e.k, `${src.kind}:${src.id}`))) bag.push(e);
     }
   };
+  // «Мастер разрешил»: решения об этом герое (build.gm). Нет решений — ничего ниже не меняется
+  const gm = opt.gm ?? gmLens(b.gm);
   for (const o of live) {
     const ow = ownerOf(o);
-    addMods(body0 ? (o.f.mods || []).filter((/** @type {any} */ m) => !bodyOwn(o.kind, m.k)) : o.f.mods, ow, ownerLvl(ow));
+    addMods(body0 ? (o.f.mods || []).filter((/** @type {any} */ m) => !bodyOwn(o.kind, m.k)) : o.f.mods, ow, ownerLvl(ow), true);
   }
+  if (gm) addMods(gm.nums, GM_SRC);
   const exhRec = rules.conditions.get('exhaustion');
   for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
@@ -627,18 +633,20 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // ——— владения ———
   const first = rules.classes.get(firstCls);
+  /** Владения из источника; мастер забрал — их здесь нет. @param {string} k @param {string[]|undefined} list @param {string} src @returns {string[]} */
+  const own = (k, list, src) => (gm ? (list || []).filter((x) => !gm.took(`${k}.${x}`, src)) : list || []);
   /** @type {Set<string>} */
-  const profArmor = new Set(first?.prof?.armor || []);
+  const profArmor = new Set(own('armor', first?.prof?.armor, `cls:${firstCls}`));
   /** @type {Set<string>} */
-  const profWeapon = new Set(first?.prof?.weapons || []);
+  const profWeapon = new Set(own('weapon', first?.prof?.weapons, `cls:${firstCls}`));
   /** @type {Set<string>} */
-  const tools = new Set([...(first?.prof?.tools || []), ...(bg?.tools || [])]);
+  const tools = new Set([...own('tool', first?.prof?.tools, `cls:${firstCls}`), ...own('tool', bg?.tools, `bg:${b.bg}`)]);
   for (const id of Object.keys(w.levels)) {
     if (id === firstCls) continue;
     const m = rules.classes.get(id)?.multi?.prof;
-    for (const x of m?.armor || []) profArmor.add(x);
-    for (const x of m?.weapons || []) profWeapon.add(x);
-    for (const x of m?.tools || []) tools.add(x);
+    for (const x of own('armor', m?.armor, `cls:${id}`)) profArmor.add(x);
+    for (const x of own('weapon', m?.weapons, `cls:${id}`)) profWeapon.add(x);
+    for (const x of own('tool', m?.tools, `cls:${id}`)) tools.add(x);
   }
   for (const k of bag.keys('prof.')) {
     if (!flag(k)) continue;
@@ -646,23 +654,24 @@ export function derive(hero, rulesIn, opt = {}) {
     (kind === 'armor' ? profArmor : kind === 'weapon' ? profWeapon : tools).add(what);
   }
   /** @type {Set<string>} */
-  const langs = new Set(raceLangs(race, sub));
+  const langs = new Set(own('lang', raceLangs(race, sub), `race:${b.race}`));
   /** @type {Set<string>} */
-  const skillProf = new Set(bg?.skills || []);
+  const skillProf = new Set(own('skill', bg?.skills, `bg:${b.bg}`));
   for (const [cid, list] of w.picked) {
     const from = rules.choices.get(cid)?.c?.from;
     const isClassSkills = !from && /-skills$/.test(cid) && rules.classes.has(cid.replace(/-skills$/, ''));
-    if (from?.skills || isClassSkills) for (const x of list) skillProf.add(x);
-    if (from?.langs) for (const x of list) langs.add(x);
-    if (from?.tools) for (const x of list) tools.add(x);
+    if (from?.skills || isClassSkills) for (const x of own('skill', list, `pick:${cid}`)) skillProf.add(x);
+    if (from?.langs) for (const x of own('lang', list, `pick:${cid}`)) langs.add(x);
+    if (from?.tools) for (const x of own('tool', list, `pick:${cid}`)) tools.add(x);
   }
-  for (const x of Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : []) skillProf.add(x);
-  for (const x of Array.isArray(b.picks?.['dup-tool']) ? b.picks['dup-tool'] : []) tools.add(x);
+  for (const x of own('skill', Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : [], 'pick:dup-skill')) skillProf.add(x);
+  for (const x of own('tool', Array.isArray(b.picks?.['dup-tool']) ? b.picks['dup-tool'] : [], 'pick:dup-tool')) tools.add(x);
   for (const g of b.gain || []) {
-    if (g.kind === 'skill') skillProf.add(g.id);
-    if (g.kind === 'lang') langs.add(g.id);
-    if (g.kind === 'tool') tools.add(g.id);
+    if (g.kind === 'skill') for (const x of own('skill', [g.id], 'gain')) skillProf.add(x);
+    if (g.kind === 'lang') for (const x of own('lang', [g.id], 'gain')) langs.add(x);
+    if (g.kind === 'tool') for (const x of own('tool', [g.id], 'gain')) tools.add(x);
   }
+  if (gm) for (const [k, set] of /** @type {Array<[string, Set<string>]>} */ ([['armor', profArmor], ['weapon', profWeapon], ['tool', tools], ['lang', langs], ['skill', skillProf]])) for (const x of gm.given(k)) set.add(x);
   for (const k of bag.keys('skill.prof.')) if (flag(k)) skillProf.add(k.slice('skill.prof.'.length));
   // «владение навыком, а если оно уже есть — +1» (камни Йоун знаний)
   /** @type {Set<string>} */
@@ -675,8 +684,9 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   for (const k of bag.keys('lang.')) if (flag(k)) langs.add(k.slice('lang.'.length));
   /** @type {Set<string>} */
-  const saveProf = new Set(first?.saves || []);
+  const saveProf = new Set(own('save', first?.saves, `cls:${firstCls}`));
   for (const k of bag.keys('save.prof.')) if (flag(k)) saveProf.add(k.slice('save.prof.'.length));
+  if (gm) for (const x of gm.given('save')) saveProf.add(x);
 
   /** Владеет ли герой оружием. @param {any} x */
   const weaponProf = (x) => {
@@ -745,7 +755,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const skills = {};
   for (const [s, { ab }] of Object.entries(D.SKILLS)) {
     const has = skillProf.has(s);
-    const exp = has && (flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
+    const exp = has && (gm?.expert(s) || flag(`skill.exp.${s}`) || flag(`check.exp.${ab}`));
     const profLvl = exp ? 2 : has ? 1 : 0;
     const v = has ? mod[ab] + pb * profLvl + sum(`check.${ab}`) + sum('check.all') : checkBase(ab);
     skills[s] = { v: v + sum(`skill.${s}`) + (skillOr.has(s) ? 1 : 0), prof: profLvl || (half || flag(`check.half.up.${ab}`) ? 0.5 : 0), ab };
@@ -1798,6 +1808,8 @@ export function derive(hero, rulesIn, opt = {}) {
     hover: flag('hover'),
     senses,
     langs: [...langs],
+    // в чём мастер решил иначе, чем в книге (core/gm.js): экран помечает «Мастер разрешил»
+    ...(gm ? { gm: gm.told(w.scores, () => bookScores(hero, rules)) } : {}),
     prof: { armor: [...profArmor], weapons: [...profWeapon], tools: [...tools], toolsExp: [...tools].filter((t) => flag(`tool.exp.${t}`)), skills: [...skillProf], saves: [...saveProf] },
     defense,
     cond: [...conds],

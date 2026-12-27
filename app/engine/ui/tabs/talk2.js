@@ -45,6 +45,7 @@ import { nameTag } from '../desc.js';
 import { partHead } from '../heads.js';
 import { pickRow, rowList } from '../rows.js';
 import { textArea, textField, findBox } from '../fields.js';
+import { gmFoot } from '../gm.js';
 
 /** @typedef {{id: string, cat: string, n: string, t: string, old?: boolean}} Note */
 
@@ -150,7 +151,11 @@ function langStrip(ctx) {
   const langs = (ctx.sheet.langs || []).map((/** @type {string} */ id) => LANGS[id] || id);
   const { b, tags } = tagPlate(ctx.sheet.shows.voice ? 'Языки' : 'Языки: понимаете, но в облике не говорите', () => ctx.drawer.show({
     title: 'Языки', sub: langs.join(', '),
-    body: (/** @type {HTMLElement} */ x) => say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».'),
+    body: (/** @type {HTMLElement} */ x) => {
+      say(x, 'На этих языках вы говорите, читаете и пишете. Чужую речь без общего языка поймёт только магия: например, заклинания «Понимание языков» и «Языки».');
+      const gm = gmFoot(ctx, 'lang');
+      if (gm) x.append(gm);
+    },
   }), { cls: 'rl-langs' });
   for (const n of langs) tags.append(nameTag(n, 'p2-tag'));
   if (!langs.length) tags.append(el('span', 'val-none', 'нет'));
