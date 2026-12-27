@@ -51,12 +51,12 @@ function askCard(root, s, words) {
 
 /** @param {HTMLElement} root @param {string | null} [party] код партии, в которую зовут */
 export function openMake(root, party) {
-  /** @type {{d: any, cur: string} | null} */
+  /** @type {import('./create/make.js').Saved | null} */
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
   } catch {}
-  /** Черновик на телефон; места мало — без портрета, его легко выбрать ещё раз. @param {{d: any, cur: string}} x @returns {'весь' | 'без портрета' | ''} */
+  /** Черновик на телефон; места мало — без портрета, его легко выбрать ещё раз. @param {import('./create/make.js').Saved} x @returns {'весь' | 'без портрета' | ''} */
   const keep = (x) => {
     if (putRoom(localStorage, DRAFT_KEY, JSON.stringify(x))) return 'весь';
     if (x.d?.portrait && putRoom(localStorage, DRAFT_KEY, JSON.stringify({ ...x, d: { ...x.d, portrait: null } }))) return 'без портрета';
@@ -82,7 +82,7 @@ export function openMake(root, party) {
       } catch {}
       const to = '?h=' + s.id + (party ? '&party=' + party : '');
       history.replaceState(null, '', to); // страницу перезагрузят — откроется уже герой
-      const card = askCard(root, s, 'Герой записан. ' + LINK_WORDS);
+      const card = askCard(root, s, (hero.build.lv.length > 1 ? `Герой ${hero.build.lv.length} уровня готов и записан. ` : 'Герой записан. ') + LINK_WORDS);
       card.append(...shareLink(saveOf(s)), goldBtn('Открыть лист героя', () => {
         s.flush().catch(() => {});
         location.replace(to);
