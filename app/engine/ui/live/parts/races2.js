@@ -30,7 +30,8 @@ import { times, timed } from './circle1-draw.js';
 import { cards, dust, go, hump, near, rest } from './spells3a-kit.js';
 import { twin } from './spells5a-kit.js';
 import { at, hold, once, ring, seg, spray } from './feats-kit.js';
-import { FUME, ROAR, WAX } from './races2-lens.js';
+import { ready } from './redo3-lens.js';
+import { FUME, HORN, ROAR, SCAR, WAX } from './races2-lens.js';
 import { horn, line, rigid, scar, shade, within } from './races2-kit.js';
 import { BODY } from './races2-body.js';
 
@@ -45,6 +46,7 @@ const T360 = Math.PI * 2;
 const roomFor = ({ view: v }, p, ux, uy, want) => { const x = Math.abs(ux) < .02 ? 1e9 : ((ux > 0 ? v.l + v.w - p.x : p.x - v.l) - p.w * .47) / Math.abs(ux), y = Math.abs(uy) < .02 ? 1e9 : ((uy > 0 ? v.t + v.h - p.y : p.y - v.t) - p.h * .6) / Math.abs(uy); return clamp(Math.min(x, y), 14, want); };
 /** @type {Way} */
 const hammering = timed((w) => {
+  ready(SCAR, HORN);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), p = foe(w, 120 * k), alone = p.el === me.el, { ux, uy, A, e, gap } = alone ? { ux: 0, uy: -1, A: -Math.PI / 2, e: me.h / 2, gap: 60 } : line(me, p), LEN = 46 * k, HIT = 1240, BACK = [2300, 2960], one = once(), far = roomFor(w, p, ux, uy, 78 * k), wide = clamp((Math.abs(uy) > .7 ? me.w * .3 : me.h * .42), 15, 58), s0 = -Math.max(26 * k, LEN + 10 - gap), s1 = gap - LEN + 13 * k;
   /** Сдвиг вдоль удара. @param {number} t */
   const run = (t) => { const paw = hump(t, 560, 740) + hump(t, 800, 980); if (t < 1080) return s0 * both(part(t, 220, 540)) - 7 * k * paw; if (t < HIT) return mix(s0, s1, inn(part(t, 1080, HIT), 2)); return mix(s1 + 16 * k * out(part(t, HIT, HIT + 170), 2), 0, both(seg(t, BACK))); };
@@ -69,6 +71,7 @@ const hammering = timed((w) => {
 
 /** @type {Way} */
 const roar = timed((w) => {
+  ready(ROAR);
   const { S, F, lo, me, view: v, k, f } = w, IN = [60, 760], GO = 860, STOP = 1960, END = 3000, one = once(), L = cards(w), far = Math.max(v.w, v.h);
   const loud = (/** @type {number} */ t) => hold(t, GO, GO + 90, STOP - 260, STOP);
   return { ms: END, begin() {
@@ -90,6 +93,7 @@ const roar = timed((w) => {
 const likeness = (p) => shot(p.el)?.canvas;
 /** @type {Way} */
 const wax = timed((w) => {
+  ready(WAX);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), p = other(w, 150 * k), T1 = [760, 1340], T2 = [2140, 2700], END = 3080, one = once(), zx = clamp(p.w / me.w, .6, 1.5), zy = clamp(p.h / me.h, .6, 1.6); /** @type {HTMLCanvasElement | undefined} */ let pic;
   return { ms: END, begin() { pic = likeness(p); tw.take(); press(S, me.el, .2); if (p.el !== me.el) go(w, p, T1[1], T2[0] + 100, (t) => { const h = hold(t, T1[1] + 60, T1[1] + 260, T2[0] - 160, T2[0] + 60); return { x: (p.x > me.x ? 1 : -1) * 6 * k * h, r: (p.x > me.x ? 1 : -1) * 3.4 * h * Math.cos((t - T1[1]) / 240) }; }, 50); }, step(t) {
     if (!tw.away) return; const wet = hold(t, 0, 620, T1[1], T1[1] + 260) + hold(t, T2[0] - 420, T2[0] - 60, T2[1], END - 80), a = both(seg(t, T1)), b = both(seg(t, T2)), q = a * (1 - b), W = me.w * mix(1, zx, q), H = me.h * mix(1, zy, q), sag = wet * (.6 + .4 * Math.sin(t / 130));
@@ -109,6 +113,7 @@ const wax = timed((w) => {
 
 /** @type {Way} */
 const sidestep = timed((w) => {
+  ready(SCAR);
   const { S, F, hi: g, me, view: v, k } = w, tw = twin(w, me), p = near(w, me, 1)[0] || me, alone = p.el === me.el, { ux, uy, gap } = alone ? { ux: 0, uy: 1, gap: 0 } : line(me, p), LUNGE = [420, 720], GO = 560, LAND = 860, STOP = 1240, HOME = [2160, 2640], one = once();
   // прочь от соседней и вбок, где просторнее
   const vert = Math.abs(uy) > .5, sx = me.x < v.x ? 1 : -1, sy = me.y < v.y ? 1 : -1, ex = vert ? sx * clamp(Math.max(me.w * .34, 70 * k), 30, v.w * .5) : -Math.sign(ux) * 26 * k, ey = vert ? -Math.sign(uy) * me.h * .35 : sy * (me.h + 30 * k), A = Math.atan2(ey, ex), L = Math.hypot(ex, ey), jaw = alone ? 0 : gap + (vert ? me.h : me.w) * .62;
@@ -125,6 +130,7 @@ const sidestep = timed((w) => {
 
 /** @type {Way} */
 const hare = timed((w) => {
+  ready(SCAR);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), p = other(w, 210 * k), dx = p.x - me.x, dy = p.y - me.y, D = Math.hypot(dx, dy) || 1, GO = 1040, one = once(); /** Три прыжка: откуда, куда (доля пути), когда, высота. @type {{a: number, b: number, t0: number, t1: number, h: number}[]} */
   const J = [{ a: 0, b: 1, t0: GO, t1: GO + 760, h: clamp(96 * k, 70, me.y - w.view.t + 40) }, { a: 1, b: .46, t0: GO + 1240, t1: GO + 1560, h: 34 * k }, { a: .46, b: 0, t0: GO + 1700, t1: GO + 2020, h: 34 * k }], END = J[2].t1 + 260;
   const feet = (/** @type {number} */ q) => /** @type {P[]} */ ([-1, 1].map((s) => [me.x + dx * q + s * Math.min(17 * k, me.w * .14), me.y + dy * q + me.h * .16]));
@@ -226,6 +232,7 @@ const ahead = (w, A, n) => { const l = near(w, w.me, 14), hit = l.filter((p) => 
 const aim = (w) => { const { me, view: v } = w, l = cards(w), x = l.reduce((a, p) => a + p.x, 0) / (l.length || 1), y = l.reduce((a, p) => a + p.y, 0) / (l.length || 1); return Math.hypot(x - me.x, y - me.y) < 30 ? Math.atan2(v.y - me.y, v.x - me.x || 1) : Math.atan2(y - me.y, x - me.x); };
 /** @type {Way} */
 const stupor = timed((w) => {
+  ready(FUME);
   const { S, F, hi: g, me, view: v, k, f } = w, A = aim(w), ux = Math.cos(A), uy = Math.sin(A), L = ahead(w, A, w.f > 1.4 ? 7 : 5), sky = HAZE[w.opts?.kin] || HAZE.gold, GO = 620, END = 3500, one = once(), far = Math.max(90 * k, ...L.map((p) => Math.hypot(p.x - me.x, p.y - me.y))) + 30 * k;
   return { ms: END, begin() {
     go(w, me, 0, 1700, (t) => { const b = hump(t, 60, GO + 60), q = hold(t, GO, GO + 80, 1240, 1500); return { x: -ux * 8 * k * b + ux * 9 * k * q + Math.sin(t / 19) * q, y: -uy * 8 * k * b + uy * 9 * k * q, sx: 1 + .05 * b, sy: 1 + .12 * b - .05 * q }; }, 90);
@@ -241,6 +248,7 @@ const stupor = timed((w) => {
 });
 /** @type {Way} */
 const repel = timed((w) => {
+  ready(ROAR);
   const { S, F, hi: g, me, view: v, k, f } = w, A = aim(w), ux = Math.cos(A), uy = Math.sin(A), L = ahead(w, A, w.f > 1.4 ? 8 : 6), sky = HAZE[w.opts?.kin] || HAZE.gold, GO = 640, END = 3100, one = once(), hue = `rgb(${sky[1].map((c) => Math.round(c * 235)).join()})`;
   return { ms: END, begin() {
     go(w, me, 0, 1500, (t) => { const b = both(part(t, 40, GO - 40)) * (1 - part(t, GO, GO + 50)), q = t > GO ? ring(t - GO, 170, 60) : 0; return { x: -ux * (9 * b + 15 * q) * k, y: -uy * (9 * b + 15 * q) * k, sx: 1 + .06 * b, sy: 1 + .15 * b - .1 * q }; }, 100);

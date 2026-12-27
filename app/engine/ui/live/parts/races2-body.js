@@ -24,7 +24,9 @@ import { times, timed } from './circle1-draw.js';
 import { cards, dust, go, hump, near, rest } from './spells3a-kit.js';
 import { twin } from './spells5a-kit.js';
 import { at, drops, fine, hold, once, ring, seg, spray } from './feats-kit.js';
-import { GEMWING, HIDE, LANCE, PELT, SHELL, VAT } from './races2-lens.js';
+import { GEL } from './races-lens.js';
+import { ready } from './redo3-lens.js';
+import { GEMWING, HIDE, LANCE, PELT, SCAR, SHELL, VAT } from './races2-lens.js';
 import { beyond, BLOOD, CHROMA, ELEM, FUR, gel, GEMS, horn, line, rigid, scar, shade } from './races2-kit.js';
 
 /** @typedef {import('../ways.js').Way} Way */
@@ -36,11 +38,20 @@ import { beyond, BLOOD, CHROMA, ELEM, FUR, gel, GEMS, horn, line, rigid, scar, s
 
 /** Вещество на плитке: кусок с запасом pad, движется вместе с ней. @param {G} g @param {Tile} me @param {Pose} q @param {number} pad @param {string} src @param {any} o */
 const wear = (g, me, { x = 0, y = 0, r = 0, sx = 1, sy = 1 }, pad, src, o) => at(g, me.x + x, me.y + y, r * Math.PI / 180, sx, sy, () => { put(g, src, -me.w / 2 - pad, -me.h / 2 - pad, me.w + pad * 2, me.h + pad * 2, fine(), { BX: [pad, pad, me.w, me.h], ...o }); });
+/** Шкура на плитке: едет и гнётся вместе с ней каждый кадр, а сами пряди пересчитываются тридцать раз в секунду: глаз разницы не видит, работы вдвое меньше. @param {Tile} me @param {number} pad */
+const coat = (me, pad) => {
+  const n = document.createElement('canvas'), c = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')), q = fine(), W = me.w + pad * 2, H = me.h + pad * 2; let last = -1e9; n.width = Math.ceil(W * q); n.height = Math.ceil(H * q);
+  return (/** @type {CanvasRenderingContext2D} */ g, /** @type {any} */ { x = 0, y = 0, r = 0, sx = 1, sy = 1 }, /** @type {any} */ o, /** @type {number} */ t) => {
+    if (Math.abs(t - last) > 26) { last = t; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n.width, n.height); c.scale(q, q); put(c, PELT, 0, 0, W, H, q, { BX: [pad, pad, me.w, me.h], ...o }); }
+    at(g, me.x + x, me.y + y, r * Math.PI / 180, sx, sy, () => { g.drawImage(n, 0, 0, W * q, H * q, -W / 2, -H / 2, W, H); });
+  };
+};
 /** Соседняя налетела на нашу и отскочила. @param {World} w @param {Tile} p @param {number} T когда удар @param {number} END */
 const bump = (w, p, T, END) => { const { ux, uy, gap } = line(w.me, p), k = w.k; go(w, p, T - 420, END, (t) => { const q = inn(part(t, T - 150, T), 1.8), wind = hump(t, T - 420, T - 90), back = t > T ? out(part(t, T, T + 260), 2) * (1 - both(part(t, T + 520, END))) : 0, z = t > T ? ring(t - T, 200, 46) : 0, m = t < T ? (gap + 4) * q - 14 * k * wind : (gap + 4) * (1 - out(part(t, T, T + 160), 2)) - 24 * k * back; return { x: -ux * m, y: -uy * m, r: (ux >= 0 ? 1 : -1) * (9 * back + 4 * z), sy: 1 - .08 * z }; }, 100); return { ux, uy }; };
 
 /** @type {Way} */
 const shell = timed((w) => {
+  ready(SHELL);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), p = foe(w, 110 * k), alone = p.el === me.el, ON = [80, 1180], DROP = 1240, HIT = 1960, END = 3080, one = once(), { ux, uy, e } = alone ? { ux: 0, uy: -1, e: 20 } : line(me, p); let n = 0;
   return { ms: END, begin() { tw.take(); if (!alone) bump(w, p, HIT, END - 80); }, step(t) {
     if (!tw.away) return; const on = seg(t, ON), lift = both(part(t, 980, 1130)) * (1 - inn(part(t, 1130, DROP), 2)), z = t > DROP ? ring(t - DROP, 110, 36) : 0, j = t > HIT ? ring(t - HIT, 60, 22) : 0, q = { x: -ux * 1.6 * j, y: -13 * k * lift - uy * 1.6 * j + 4 * k * hold(t, DROP, DROP + 60, END - 500, END), sx: 1 + .035 * z + .03 * lift, sy: 1 - .1 * z + .02 * lift }, al = 1 - part(t, END - 460, END - 40);
@@ -66,12 +77,15 @@ const BEAST = {
   },
   longtooth(w) {
     const { F, hi: g, me, k } = w, p = foe(w, 105 * k), alone = p.el === me.el, { ux, uy, A, e, gap } = alone ? { ux: 0, uy: 1, A: Math.PI / 2, e: me.h / 2, gap: 40 } : line(me, p), HIT = 1500, SHAKE = [1720, 1980, 2240], OPEN = 2480, HOME = [2560, 2980], END = 3360, one = once(), LEN = 36 * k, wide = clamp((Math.abs(uy) > .7 ? me.w * .17 : me.h * .3), 11, 32), s0 = -Math.max(18 * k, LEN + 8 - gap), s1 = gap - LEN * .3;
+    // клыки твёрдые: нарисованы один раз, дальше только едут и качаются вместе с плиткой
+    const R = Math.hypot(e + LEN, wide + 20 * k) + 4; /** @type {HTMLCanvasElement | null} */ let fangs = null;
+    const tusks = () => { const n = document.createElement('canvas'), c = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d')); n.width = n.height = Math.ceil(R * 2 * fine()); c.scale(fine(), fine()); for (const s of [-1, 1]) { const l = rigid([[e - 7, s * wide], [e - 7 + LEN * .55, s * (wide + 5 * k)], [e - 7 + LEN, s * wide * .8]], A, R, R); horn(c, l[0], l[1], l[2], 7.5 * k, 1); } return n; };
     const run = (/** @type {number} */ t) => (t < HIT - 150 ? s0 * both(part(t, 1000, HIT - 190)) : mix(s0, s1, inn(part(t, HIT - 150, HIT), 1.8))) * (1 - both(seg(t, HOME))), tear = (/** @type {number} */ t) => SHAKE.reduce((a, T, i) => a + (i % 2 ? -1 : 1) * hump(t, T - 120, T + 130), 0);
-    return { END, begin() { if (!alone) go(w, p, HIT - 20, END, (t) => { const b = hold(t, HIT, HIT + 60, OPEN, OPEN + 220), s = tear(t); return { x: (ux * 7 * b - uy * 9 * s) * k, y: (uy * 7 * b + ux * 9 * s) * k, r: 6 * s, sx: 1 - .03 * b, sy: 1 - .06 * b }; }, 90); },
+    return { END, begin() { fangs = tusks(); if (!alone) go(w, p, HIT - 20, END, (t) => { const b = hold(t, HIT, HIT + 60, OPEN, OPEN + 220), s = tear(t); return { x: (ux * 7 * b - uy * 9 * s) * k, y: (uy * 7 * b + ux * 9 * s) * k, r: 6 * s, sx: 1 - .03 * b, sy: 1 - .06 * b }; }, 90); },
       pose(t) { const d = run(t), s = tear(t); return { x: ux * d - uy * 8 * k * s, y: uy * d + ux * 8 * k * s, r: 5 * s, sx: 1 + .05 * hump(t, 1000, HIT) }; },
       over(t, { x = 0, y = 0, r = 0 }) {
         const f = out(part(t, 560, 940), 2) * (1 - inn(part(t, HOME[1] - 160, HOME[1] + 160), 1.5)), gone = 1 - part(t, OPEN + 300, END - 60); if (t > HIT && !alone) scar(g, [-1, 1].map((s) => ({ k: 'hole', a: [p.x - ux * (line(me, p).D - e - gap - LEN * .7) - uy * s * wide * .8, p.y - uy * (line(me, p).D - e - gap - LEN * .7) + ux * s * wide * .8], r: 7 * k, d: 7 * gone })));
-        if (f > .02) for (const s of [-1, 1]) { const b = e - 7 - LEN * (1 - f), l = rigid([[b, s * wide], [b + LEN * .55, s * (wide + 5 * k)], [b + LEN, s * wide * .8]], A + r * Math.PI / 180, me.x + x, me.y + y); horn(g, l[0], l[1], l[2], 7.5 * k, 1); }
+        if (f > .02) at(g, me.x + x, me.y + y, r * Math.PI / 180, 1, 1, () => { if (fangs) g.drawImage(fangs, -R - ux * LEN * (1 - f), -R - uy * LEN * (1 - f), R * 2, R * 2); });
         one('hit', t >= HIT, () => { spray(F, p.x - ux * p.w * .2, p.y - uy * p.h * .4, A, 1.4, 22, 340 * k, 'steel'); drops(F, p.x - ux * p.w * .2, p.y - uy * p.h * .4, 9, 220 * k, BLOOD); });
       } };
   },
@@ -97,15 +111,17 @@ const BEAST = {
 };
 /** @param {string} kind @returns {Way} */
 const shift = (kind) => timed((w) => {
-  const { hi: g, me, k } = w, tw = twin(w, me), B = BEAST[kind](w), f = FUR[kind], one = once(), LEN = f.LEN * clamp(k, .9, 1.2);
+  ready(PELT, SCAR);
+  const { hi: g, me, k } = w, tw = twin(w, me), B = BEAST[kind](w), f = FUR[kind], one = once(), LEN = f.LEN * clamp(k, .9, 1.2), fur = coat(me, LEN * 1.25);
   return { ms: B.END, begin() { tw.take(); press(w.S, me.el, .2); B.begin?.(); }, step(t) {
     if (!tw.away) return; const q = B.pose(t), wake = hump(t, 100, 900), r = (q.r || 0) + Math.sin(t / 26) * 1.1 * wake;
-    if (q.up) shade(w, me.x + (q.x || 0), me.y + (q.y || 0) + q.up, q.up); B.under?.(t, q); tw.draw(g, { ...q, r }); wear(g, me, { ...q, r }, LEN * 1.25, PELT, { LEN, WIND: (q.wind || 0) + .08 * Math.sin(t / 400), SPOT: f.SPOT, CA: f.CA, CB: f.CB, t: t / 1000, ...furOn(t, B.END) }); B.over?.(t, q); one('home', t >= B.END - 30, () => tw.put(.3));
+    if (q.up) shade(w, me.x + (q.x || 0), me.y + (q.y || 0) + q.up, q.up); B.under?.(t, q); tw.draw(g, { ...q, r }); fur(g, { ...q, r }, { LEN, WIND: (q.wind || 0) + .08 * Math.sin(t / 400), SPOT: f.SPOT, CA: f.CA, CB: f.CB, t: t / 1000, ...furOn(t, B.END) }, t); B.over?.(t, q); one('home', t >= B.END - 30, () => tw.put(.3));
   } };
 });
 
 /** @type {Way} */
 const drain = timed((w) => {
+  ready(SCAR, GEL);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), p = foe(w, 150 * k), alone = p.el === me.el, { ux, uy, gap, D, e } = alone ? { ux: 0, uy: -1, gap: 40, D: 90, e: 24 } : line(me, p), BITE = 480, GULP = [1240, 1700, 2160], END = 3060, one = once(), y0 = Math.min(11 * k, me.h * .2);
   const holes = /** @type {P[]} */ ([-1, 1].map((s) => [p.x - ux * (D - e - gap) * .45 - uy * s * 9 * k, p.y - uy * (D - e - gap) * .45 + ux * s * 9 * k])), gulp = (/** @type {number} */ t) => GULP.reduce((a, T) => a + hump(t, T, T + 300), 0);
   return { ms: END, begin() {
@@ -123,6 +139,7 @@ const drain = timed((w) => {
 
 /** @type {Way} */
 const surge = timed((w) => {
+  ready(VAT);
   const { S, F, hi: g, me, k } = w, tw = twin(w, me), BEAT = [860, 1400, 1940], END = 2980, one = once(), beat = (/** @type {number} */ t) => BEAT.reduce((a, T, i) => a + (.6 + .3 * i) * (hump(t, T, T + 170) + .5 * hump(t, T + 190, T + 340)), 0);
   return { ms: END, begin() { tw.take(); press(S, me.el, .2); }, step(t) {
     if (!tw.away) return; const lv = (.34 * both(part(t, 60, 700)) + BEAT.reduce((a, T) => a + .24 * out(part(t, T, T + 260), 2), 0)), b = beat(t), off = 1 - both(part(t, END - 480, END - 40)), q = { sx: 1 + .055 * b, sy: 1 + .12 * b };
@@ -133,6 +150,7 @@ const surge = timed((w) => {
 
 /** @type {Way} */
 const warding = timed((w) => {
+  ready(HIDE, LANCE);
   const { S, F, hi: g, me, view: v, k, f } = w, tw = twin(w, me), E = ELEM[CHROMA[w.opts?.kin] || 'fire'], HIT = 1440, OFF = 2380, END = 3240, one = once(), A = Math.atan2(me.y - v.y < 0 ? 1 : -1, me.x < v.x ? 1.1 : -1.1), [x0, y0] = beyond(w, me.x, me.y, A), D = Math.hypot(x0 - me.x, y0 - me.y), W = clamp(me.h * .42, 18, 30) * Math.min(1.15, k), ex = Math.cos(A) * Math.min(me.w / 2, me.h / 2 / Math.abs(Math.sin(A))), ey = Math.sin(A) * me.h / 2, e = Math.hypot(ex, ey), HB = me.h;
   return { ms: END, begin() { tw.take(); }, step(t) {
     if (!tw.away) return; const on = out(part(t, 80, 980), 1.2), q = hold(t, HIT, HIT + 80, OFF - 160, OFF), j = q * (1 + .4 * Math.sin(t / 23)), pose = { x: -Math.cos(A) * 6 * k * j, y: -Math.sin(A) * 6 * k * j, sx: 1 + .02 * Math.sin(t / 19) * q, sy: 1 - .03 * j }, flare = hold(t, HIT, HIT + 200, OFF, OFF + 500), al = 1 - part(t, END - 460, END - 40);
@@ -146,6 +164,7 @@ const warding = timed((w) => {
 
 /** @type {Way} */
 const gemFlight = timed((w) => {
+  ready(GEMWING);
   const { S, F, lo, hi: g, me, view: v, k } = w, tw = twin(w, me), C = GEMS[w.opts?.kin] || GEMS.amethyst, W = clamp((v.w - me.w * .5) * .4, 96, 176 * k), RT = .7, need = W * RT - (me.t - v.t) + 26 * k, down = clamp(need, 0, 120 * k), x1 = clamp(me.x, v.l + W + 14, v.l + v.w - W - 14) - me.x, OPEN = [260, 1060], UP = [900, 1460], FOLD = [2540, 3020], END = 3400, one = once(), H = 24 * k;
   return { ms: END, begin() { tw.take(); }, step(t) {
     if (!tw.away) return; const mv = hold(t, 40, 420, FOLD[0] + 200, END - 60), op = both(seg(t, OPEN)) * (1 - both(seg(t, FOLD))), up = both(seg(t, UP)) * (1 - both(part(t, FOLD[0] + 120, END - 120))), beat = Math.sin((t - UP[0]) / 190), flap = op * (t > UP[0] ? .34 * beat * up : -.2 * hump(t, UP[0] - 300, UP[0])), bob = -Math.cos((t - UP[0]) / 190) * 3.4 * k * up, x = x1 * mv, y = down * mv - H * up + bob, r = 1.3 * Math.sin(t / 420) * up, al = Math.min(1, op * 5);

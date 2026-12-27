@@ -52,9 +52,9 @@ test('расы-2: каждая сцена где-нибудь проверена
   assert.deepEqual([...new Set(AT_DICE.map((x) => x[0]))].sort(), [...Object.keys(FORMS), ...Object.keys(GIFTS)].sort());
 });
 
-test('расы-2: чешуя и крылья берут цвет предка, у каждого предка свой материал', () => {
-  for (const [kind, act, all] of /** @type {['chromatic' | 'gem', string, string[]][]} */ ([['chromatic', 'chromatic-warding', ['black', 'blue', 'green', 'red', 'white']], ['gem', 'gem-flight', ['amethyst', 'crystal', 'emerald', 'sapphire', 'topaz']]])) {
-    for (const c of all) { assert.equal(kinOf(dragonkin(kind, c), act), c); assert.ok(mats.MATS[`${act}.${c}`], `${act}.${c}`); }
+test('расы-2: чешуя и крылья берут цвет предка, у каждого предка свой материал, у красного и аметиста основной', () => {
+  for (const [kind, act, all] of /** @type {['chromatic' | 'gem', string, string[]][]} */ ([['chromatic', 'chromatic-warding', ['black', 'blue', 'green', 'white', 'red']], ['gem', 'gem-flight', ['crystal', 'emerald', 'sapphire', 'topaz', 'amethyst']]])) {
+    for (const c of all) { assert.equal(kinOf(dragonkin(kind, c), act), c); assert.ok(mats.MATS[c === all.at(-1) ? act : `${act}.${c}`], `${act}.${c}`); }
   }
   assert.equal(kinOf(shifter('longtooth'), 'longtooth-shifting'), undefined);
 });
@@ -68,8 +68,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 const PHONE = {}, DESK = { viewport: { width: 1366, height: 800 }, isMobile: false, hasTouch: false };
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. Пока бросок на столе, жать можно только его карточку: такая же плитка стоит и в шторке компьютера, под столом. @param {Page} page @param {string} re @param {string} say */
 async function tap(page, re, say) {
-  const has = { hasText: new RegExp(re) }, top = page.locator(`:is(${await page.locator('.r3-card:visible').count() ? '.r3-card' : '.r3-card, .drawer-layer'}) :is(button, .ft-card):visible`).filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
-  await (await page.locator('.r3-card:visible').count() ? top : any).first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say}: нет кнопки ${re}`));
+  const has = { hasText: new RegExp(re) }, thrown = await page.locator('.r2-layer.r3.is-open').count(), top = page.locator(`:is(${thrown ? '.r3-card' : '.r3-card, .drawer-layer'}) :is(button, .ft-card):visible`).filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
+  await (thrown ? top : any).first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say}: нет кнопки ${re}`));
   await ((await top.count()) ? top : any).last().click();
 }
 /** Плитка в правой шторке. @param {Page} page @param {string} id */

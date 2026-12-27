@@ -36,6 +36,7 @@ export const MATS = {
   'eerie-token': { gl: `vec3 c=mix(vec3(.05,.08,.08),vec3(.13,.19,.17),fb(u*2.2+3.));float y=.42+.13*sin(u.x*2.1+.6)+.05*sin(u.x*5.3-t*.35),d=abs(u.y-y),z=u.x-mod(t*.55,w+3.)+1.;c+=smoothstep(.035,.012,d)*vec3(.15,.4,.28)+smoothstep(.22,.0,d)*vec3(.05,.17,.11);c+=exp(-z*z*3.)*exp(-d*d*70.)*vec3(.3,.66,.47)*.7;float k=w-.55+.12*sin(u.y*9.)+.08*n(vec2(u.y*13.,2.)),s=u.x-k-.5*(u.y-.4);c=mix(c,vec3(.02,.03,.035),smoothstep(-.01,.02,s)*.85);c+=smoothstep(.045,.0,abs(s))*vec3(.4,.8,.58)*.45;return c;`, veil: .5, grain: { c: 7, f: 'shard', vx: 40, vy: -10, g: 150 } },
   // глаза закрыты: темно, и только вдали, через сувенир, видно светлое окно чужого места
   'eerie-token-trance': { gl: `vec2 p=vec2(u.x-w*(.5+.13*sin(t*.23)),u.y-.5-.06*sin(t*.31));float r=length(p*vec2(.62,1.25)),a=fb(u*2.+vec2(t*.05,0.)),b=fb(vec2(u.x*1.3+t*.09,u.y*3.));vec3 c=mix(vec3(.015,.02,.035),vec3(.05,.07,.1),a);float m=smoothstep(.62,.12,r+.22*(a-.5));c=mix(c,mix(vec3(.1,.26,.22),vec3(.42,.72,.56),b),m*.8);c+=smoothstep(.09,.0,abs(r+.22*(a-.5)-.5))*vec3(.1,.3,.22);return c;`, veil: .4, grain: { c: 6, f: 'puff', vx: 30, vy: -50, g: -30 } },
-  'chromatic-warding': hide('fire'), ...Object.fromEntries(Object.entries(CHROMA).map(([id, e]) => [`chromatic-warding.${id}`, hide(e)])),
-  'gem-flight': facets('amethyst'), ...Object.fromEntries(Object.keys(GEMS).map((id) => [`gem-flight.${id}`, facets(id)])),
+  // красный дракон и аметист записаны без предка: это основной вид, остальные рядом
+  'chromatic-warding': hide('fire'), ...Object.fromEntries(Object.entries(CHROMA).filter(([id]) => id !== 'red').map(([id, e]) => [`chromatic-warding.${id}`, hide(e)])),
+  'gem-flight': facets('amethyst'), ...Object.fromEntries(Object.keys(GEMS).filter((id) => id !== 'amethyst').map((id) => [`gem-flight.${id}`, facets(id)])),
 };

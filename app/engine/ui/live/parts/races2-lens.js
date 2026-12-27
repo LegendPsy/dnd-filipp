@@ -55,12 +55,12 @@ vec4 look(vec2 p){float d=bx(p),ed=BX.w*.17;float over=ed*.75;if(d>over)return v
 
 // ---------- Мех на плитке BX: пряди рядами внахлёст, сверху вниз. LEN длина пряди, GROW волна снизу вверх, WIND ветер, SPOT пятна, CA у корня, CB у кончика ----------
 export const PELT = `${BOX}uniform float LEN; uniform float GROW; uniform float WIND; uniform float SPOT; uniform vec3 CA; uniform vec3 CB; uniform float t; uniform float AL;
-vec4 look(vec2 p){float z=LEN*.26,rs=LEN*.17;vec4 o=vec4(0.);if(bx(p)>LEN*.8)return o;float top=BX.y-p.y+(n(vec2(p.x*.55,2.))+.5*n(vec2(p.x*1.6,5.))-.7)*LEN*.16;if(top>0.)return o;float r0=floor(p.y/rs);for(int j=1;j>=-6;j--){float row=r0+float(j),y0=row*rs,of=h(vec2(row,3.))*z,i0=floor((p.x-of)/z);
-  // снизу вверх: верхний ряд ложится на нижний, самый верхний растёт из-за края плитки
-  for(int m=-1;m<2;m++){float i=i0+float(m),s=h(vec2(i,row+40.)),s2=h(vec2(i+9.,row));vec2 c=vec2((i+.5+.8*(s-.5))*z+of,y0+rs*.9*(s2-.5));if(c.y<BX.y-LEN*.5||bx(vec2(c.x,max(c.y,BX.y+4.)))>-1.)continue;float g=clamp((GROW*(BX.w+60.)-(BX.y+BX.w-c.y)-18.*s)/42.,0.,1.);if(g<=.02)continue;
+vec4 look(vec2 p){float z=LEN*.26,rs=LEN*.17;vec4 o=vec4(0.);if(bx(p)>LEN*.8)return o;float top=BX.y-p.y+(n(vec2(p.x*.55,2.))+.5*n(vec2(p.x*1.6,5.))-.7)*LEN*.16;if(top>0.)return o;float r0=floor(p.y/rs);for(int j=-6;j<=1;j++){if(o.a>.98)break;float row=r0+float(j),y0=row*rs,of=h(vec2(row,3.))*z,i0=floor((p.x-of)/z);
+  // сверху вниз: верхний ряд ложится на нижний, самый верхний растёт из-за края плитки; закрытое целиком дальше не считаем
+  for(int m=1;m>-2;m--){float i=i0+float(m),s=h(vec2(i,row+40.)),s2=h(vec2(i+9.,row));vec2 c=vec2((i+.5+.8*(s-.5))*z+of,y0+rs*.9*(s2-.5));if(c.y<BX.y-LEN*.5||bx(vec2(c.x,max(c.y,BX.y+4.)))>-1.)continue;float g=clamp((GROW*(BX.w+60.)-(BX.y+BX.w-c.y)-18.*s)/42.,0.,1.);if(g<=.02)continue;
    float L=LEN*(.55+.4*s2)*g,v=(p.y-c.y)/L;if(v<0.||v>1.)continue;float ls=clamp((c.x-BX.x-BX.z*.5)/BX.z*2.,-1.,1.),lay=n(c*.035+9.)-.5,cx=c.x+(ls*ls*ls*.6+(s-.5)*.5+1.1*lay+WIND*(1.+.25*sin(t*3.+i)))*L*v*v,w=z*(.95+.4*s)*g*pow(1.-v,.8)*smoothstep(-.2,.2,v),u=(p.x-cx)/max(w,.01);if(abs(u)>1.)continue;
-   float hr=n(vec2(u*4.+s*30.,v*1.2+s*8.)),h2=n(vec2(u*9.+s*60.,v*1.8));float ed=(1.-smoothstep(.55,1.,abs(u)+.55*(h2-.5)))*smoothstep(-.02,.12,v)*smoothstep(-.12,.1,h2-(v-.45)*1.3);vec3 N=normalize(vec3(u*.5+(hr-.5)*1.1+lay*1.2,-.25+.75*v,.8));float f=max(dot(N,${SUN}),0.);
-   float sp=SPOT*smoothstep(.52,.62,fb(c*.06+7.));vec3 C=mix(CA,CB,clamp(.1+.85*v*v+.55*(hr-.4)+.35*(s-.5),0.,1.));C=mix(C,CA*.55,sp);C*=.3+1.15*f;C+=pow(f,7.)*pow(h2,2.)*CB*.7;C*=.55+.45*smoothstep(0.,.35,v);C*=.66+.68*h2;o=mix(o,vec4(C,1.),ed*min(1.,g*2.));}}
+   float h2=n(vec2(u*9.+s*60.,v*1.8)),ed=(1.-smoothstep(.55,1.,abs(u)+.55*(h2-.5)))*smoothstep(-.02,.12,v)*smoothstep(-.12,.1,h2-(v-.45)*1.3)*min(1.,g*2.);if(ed<.004)continue;float hr=n(vec2(u*4.+s*30.,v*1.2+s*8.));vec3 N=normalize(vec3(u*.5+(hr-.5)*1.1+lay*1.2,-.25+.75*v,.8));float f=max(dot(N,${SUN}),0.);
+   float sp=SPOT*smoothstep(.52,.62,fb(c*.06+7.));vec3 C=mix(CA,CB,clamp(.1+.85*v*v+.55*(hr-.4)+.35*(s-.5),0.,1.));C=mix(C,CA*.55,sp);C*=.3+1.15*f;C+=pow(f,7.)*pow(h2,2.)*CB*.7;C*=.55+.45*smoothstep(0.,.35,v);C*=.66+.68*h2;o+=(1.-o.a)*ed*vec4(C,1.);}}
  // вся шкура бугром: к краям темнее
  vec2 q=(p-BX.xy-BX.zw*.5)/BX.zw*2.;o.rgb*=1.12-.3*dot(q,q)*.5+.25*clamp(-q.y*.5-q.x*.25,-.6,.6);
  return vec4(clamp(o.rgb,0.,1.)*o.a,o.a)*AL;}`;

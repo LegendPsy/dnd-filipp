@@ -30,8 +30,9 @@ import { crack } from '../../roll-fx/draw.js';
 import { chips, dust, room, spray } from './maneuvers-rolls.js';
 import { act, kick, often, wideOf } from './feats-rolls.js';
 import { at, fine, hold, once, ring, TAU } from './feats-kit.js';
-import { FANGS } from './races-lens.js';
-import { CURL, DREAD, GEM, LANCE, PAGE, ROAR, RUT } from './races2-lens.js';
+import { FANGS, GEL } from './races-lens.js';
+import { ready } from './redo3-lens.js';
+import { CAST, CURL, DREAD, GEM, HORN, LANCE, PAGE, ROAR, RUT, SCAR } from './races2-lens.js';
 import { BLOOD, cast, ELEM, gel, GEMS, horn, rigid, scar } from './races2-kit.js';
 
 /** @typedef {import('../../roll-fx/forms.js').Cast} Cast */
@@ -60,6 +61,7 @@ const ray = (g, x, y, X, Y, q, k) => { if (q <= .01) return; const ex = mix(x, X
 /** @type {Record<string, (c: Cast) => void>} */
 export const FORMS = {
   'races2-horns'(c) {
+    ready(HORN, SCAR);
     const { S } = c, k = wideOf(S), one = once(), UP = 640, HOOK = 1060, DOWN = 1780, END = 2380; carry(c, { trail: .15, hit: .3 });
     act(c, END, 560, ({ z, fx, fy, R }) => {
       const rise = out(part(z, 0, UP), 1.8), toss = out(part(z, HOOK, HOOK + 130), 2), wind = both(part(z, HOOK - 260, HOOK - 30)) * (1 - toss), off = inn(part(z, DOWN, END - 80), 1.6), half = Math.max(R * .62, 24 * k), y0 = fy + R * .55, y = mix(y0 + 170 * k, y0, rise) + 20 * k * wind - 40 * k * toss + (S.h + 80 * k - y0) * off, L = 142 * k, sh = z > HOOK ? ring(z - HOOK, 140, 34) : 0;
@@ -71,6 +73,7 @@ export const FORMS = {
     });
   },
   'races2-goring'(c) {
+    ready(HORN, SCAR);
     const { S } = c, k = wideOf(S), one = once(), STEP = [60, 360, 620, 840], HIT = 1240, DRAG = 1560, OUT = 1960, END = 2560; carry(c, { trail: .15, hit: .3 });
     act(c, END, 620, ({ z, dt, fx, fy, R }) => {
       const half = Math.max(R * .5, 21 * k), y1 = fy + R * .35, y0 = S.h + 50 * k, go = .3 * both(part(z, 240, 900)) + .7 * inn(part(z, 860, HIT), 2), drag = 58 * k * out(part(z, HIT, DRAG), 2), pull = inn(part(z, OUT, END - 60), 1.5), y = mix(y0, y1, go) - drag + (y0 + 90 * k - y1) * pull, sway = Math.sin(z / 110) * .05 * (1 - part(z, 860, HIT)) * part(z, 200, 500), L = 142 * k, off = 1 - part(z, END - 460, END), sh = z > HIT ? ring(z - HIT, 150, 30) : 0, top = Math.min(y, z > HIT ? y1 - drag : y);
@@ -83,6 +86,7 @@ export const FORMS = {
     });
   },
   'races2-charge'(c) {
+    ready(SCAR);
     const { S } = c, k = wideOf(S), one = once(), N = 9, HIT = 1500, END = 2560, T = Array.from({ length: N }, (_, i) => HIT * (1 - (1 - i / N) ** 1.75)); let m = 0; /** @type {P[]} */ let l = []; carry(c, { trail: .15, hit: .3 });
     act(c, END, 700, ({ z, fx, fy, R }) => {
       if (!m) { m = room(S, fx); const x0 = m > 0 ? S.w + 10 : -10, y0 = Math.min(S.h - 40, fy + 150 * k); l = Array.from({ length: N }, (_, i) => { const q = (i + .4) / N, e = 1 - (R + 40 * k) / Math.max(140, Math.hypot(fx - x0, fy - y0)), u = q * e; return [mix(x0, fx, u) + (i % 2 ? 1 : -1) * 7 * k, mix(y0, fy, u) + Math.sin(u * Math.PI) * 26 * k + (i % 2 ? 1 : -1) * 15 * k]; }); }
@@ -95,6 +99,7 @@ export const FORMS = {
     });
   },
   'races2-hooves'(c) {
+    ready(SCAR);
     const { S } = c, k = wideOf(S), one = once(), SET = [120, 420], LEAN = 800, HIT = 1240, END = 2360; let m = 0; carry(c, { trail: .15, hit: .3 });
     act(c, END, 520, ({ z, fx, fy, R }) => {
       if (!m) m = room(S, fx); const off = 1 - part(z, END - 520, END), gone = 1 - part(z, HIT - 40, HIT + 500), lean = both(part(z, LEAN, HIT - 60)), r1 = Math.max(R * .74, 25 * k);
@@ -106,6 +111,7 @@ export const FORMS = {
     });
   },
   'races2-leonin'(c) {
+    ready(SCAR);
     const { S } = c, k = wideOf(S), one = once(), PRESS = 520, RIP = 1120, STOP = 1330, END = 2500; let m = 0; carry(c, { trail: .15, hit: .3 });
     act(c, END, 460, ({ z, dt, fx, fy, R }) => {
       if (!m) m = room(S, fx); const L = Math.min(112 * k, S.w * .27) + R * .5, q = out(part(z, RIP, STOP), 1.5), dent = both(part(z, 0, PRESS)) * (1 - part(z, RIP, STOP + 200)), off = 1 - part(z, END - 560, END), sh = z > PRESS && z < RIP ? Math.sin(z / 13) * 1.1 : 0;
@@ -117,6 +123,7 @@ export const FORMS = {
     });
   },
   'races2-ram'(c) {
+    ready(CURL);
     const { S } = c, k = wideOf(S), one = once(), UP = 560, BACK = [700, 1120], HIT = 1330, OFF = 2040, END = 2620; carry(c, { trail: .15, hit: .3 });
     act(c, END, 520, ({ z, fx, fy, R }) => {
       const H = 128 * k, brow = fy + R * .82, y0 = brow + 330 * k, seen = brow + 120 * k, wind = both(part(z, BACK[0], BACK[1])), hit = inn(part(z, BACK[1] + 40, HIT), 2.2), off = inn(part(z, OFF, END - 60), 1.6), sh = z > HIT ? ring(z - HIT, 170, 30) : 0, y = mix(mix(y0, seen, out(part(z, 0, UP), 2)) + 34 * k * wind, brow, hit) + 7 * k * Math.abs(sh) + (y0 - brow) * off, turn = .035 * Math.sin(z / 160) * (1 - hit) + .03 * sh, lk = 1 - part(z, END - 520, END);
@@ -128,6 +135,7 @@ export const FORMS = {
     });
   },
   'races2-tortle'(c) {
+    ready(SCAR);
     const { S } = c, k = wideOf(S), one = once(), IN = 420, JERK = [[760, 1040], [1200, 1480], [1640, 1940]], END = 2760; carry(c, { trail: .15, hit: .3 });
     act(c, END, 420, ({ z, dt, fx, fy, R }) => {
       const q = JERK.reduce((a, [s, e]) => a + both(part(z, s, e)), 0) / 3, L = R * 1.1 + 118 * k, y0 = fy - R * .5 - 46 * k, y = y0 + L * q, off = 1 - part(z, END - 520, END), pull = JERK.some(([s, e]) => z > s && z < e);
@@ -140,6 +148,7 @@ export const FORMS = {
   },
 
   'races2-line'(c) {
+    ready(LANCE, RUT);
     const { S } = c, B = ELEM[c.m] || ELEM.fire, k = wideOf(S), one = once(), GO = 760, OFF = GO + 900, END = GO + 2060; let mx = 0, my = 0; carry(c, { trail: .1, hit: .15 });
     act(c, END, 660, ({ z, t, dt, fx, fy, R }) => {
       if (!mx) { mx = clamp(fx + room(S, fx) * 70 * k, 70, S.w - 70); my = S.h - 44 * k; } const W = Math.min(S.w, 430 * k), H = 132 * k, wx = clamp(mx, W * .5, S.w - W * .5), up = both(part(z, 40, 480)) * (1 - inn(part(z, OFF + 120, OFF + 480), 1.4)), a = Math.atan2(fy - my, fx - mx), c0 = Math.cos(a), s0 = Math.sin(a), D = Math.hypot(fx - mx, fy - my);
@@ -154,6 +163,7 @@ export const FORMS = {
     });
   },
   'races2-gem'(c) {
+    ready(GEM, ROAR);
     const { S } = c, id = /** @type {Record<string, string>} */ ({ force: 'amethyst', rad: 'crystal', psy: 'emerald', snd: 'sapphire', necro: 'topaz' })[c.m] || 'amethyst', G = GEMS[id], C = /** @type {string[]} */ ([`rgb(${G.LT.map((v) => Math.round(v * 255)).join()})`, `rgb(${G.DK.map((v) => Math.round(v * 255)).join()})`, '#ffffff']);
     const k = wideOf(S), one = once(), GO = 720, OFF = GO + 760, ACT = GO + 1240, END = GO + 2220, DARK = id === 'topaz', cut = gems(G, k); let mx = 0, my = 0; carry(c, { trail: .1, hit: .15 });
     /** Осколок: откуда вылетел, куда вонзился, какой. @typedef {{T: number, ms: number, x: number, y: number, a: number, z: number, n: number, far: boolean, in?: boolean}} Bit */
@@ -188,6 +198,7 @@ export const FORMS = {
     });
   },
   'races2-metal'(c) {
+    ready(CAST);
     const { S } = c, B = ELEM[c.m] || ELEM.fire, CM = /** @type {Record<string, number[]>} */ ({ fire: [1, .74, .3], elec: [.8, .56, .33], acid: [.96, .52, .34], cold: [.84, .88, .95] })[c.m] || [1, .74, .3], hue = `rgb(${CM.map((v) => Math.round(v * 255)).join()})`, k = wideOf(S), one = once(), GO = 700, OFF = GO + 760, COOL = [OFF, OFF + 520], CK = OFF + 860, END = OFF + 1720; let mx = 0, my = 0; const S0 = rnd(1, 30); carry(c, { trail: .1, hit: .15 });
     act(c, END, 620, ({ z, t, dt, fx, fy, R }) => {
       const W = Math.min(S.w, 430 * k), H = 132 * k; if (!mx) { mx = clamp(fx, W * .5, S.w - W * .5); my = S.h - 40 * k; } const dx = fx - mx, dy = fy - my, D = Math.hypot(dx, dy) || 1, A = Math.atan2(dy, dx), up = both(part(z, 40, 460)) * (1 - inn(part(z, OFF + 60, OFF + 400), 1.4)), jet = hold(z, GO, GO + 110, OFF - 60, OFF + 120), fr = (R + 62 * k) * out(part(z, GO + 190, OFF + 240), 1.8), hot = 1 - both(part(z, COOL[0], COOL[1]));
@@ -209,6 +220,7 @@ const calm = (d) => d.die.state === 'rest' || d.die.state === undefined;
 function beside(S, d, END, draw) { let on = -1, x = 0, y = 0; S.run((t, dt) => { if (on < 0) { if (!calm(d) && t < 1600) return undefined; on = t; x = d.x; y = d.y; } const z = t - on; if (z > END) return false; draw({ t: z, dt, x, y, r: d.r }); return undefined; }); }
 /** @param {Fx} S @param {Seen} d */
 function springs(S, d) {
+  ready(SCAR);
   const k = wideOf(S), m = room(S, d.x), one = once(), GO = 720, END = 1900, HOP = [[1000, 1, 1], [1260, 2, .8]];
   beside(S, d, END, ({ t, x, y, r }) => {
     const low = both(part(t, 40, GO - 80)), z = part(t, GO, GO + 50), off = 1 - part(t, END - 500, END), pr = (/** @type {number} */ X, /** @type {number} */ Y, /** @type {number} */ R, /** @type {number} */ D) => [-1, 1].map((s) => /** @type {Mark} */ ({ k: 'foot', a: [X + s * R * .62, Y], b: [X + s * R * .62 + m * 12, Y - 60], r: R, d: D }));
@@ -220,6 +232,7 @@ function springs(S, d) {
 }
 /** @param {Fx} S @param {Seen} d */
 function bloodRush(S, d) {
+  ready(GEL);
   const k = wideOf(S), m = room(S, d.x), one = once(), BEAT = [780, 1300], END = 2160, RAMP0 = { a: [.42, 0, .03], b: [1, .3, .24], p: 5 };
   beside(S, d, END, ({ t, dt, x, y, r }) => {
     const src = /** @type {P[]} */ ([-1, 1].map((s) => [x + m * (r + 66 * k), y - 30 * k + s * 15 * k])), go = out(part(t, 160, 620), 1.6), dry = inn(part(t, BEAT[1] + 80, BEAT[1] + 480), 1.4), beat = BEAT.reduce((a, T) => a + hold(t, T, T + 70, T + 90, T + 330), 0), off = 1 - part(t, END - 460, END), full = part(t, 560, BEAT[1] + 100) * off;
@@ -232,6 +245,7 @@ function bloodRush(S, d) {
 }
 /** @param {Fx} S @param {Seen} d */
 function formerLife(S, d) {
+  ready(PAGE);
   const k = wideOf(S), one = once(), LIT = 940, END = 2560, S0 = rnd(1, 40);
   beside(S, d, END, ({ t, dt, x, y, r }) => {
     const R = r + 78 * k, fr = R * both(part(t, 40, 760)) * (1 - inn(part(t, END - 620, END - 60), 1.4)), gl = hold(t, LIT, LIT + 380, END - 820, END - 480), pad = R * 1.5;
@@ -244,6 +258,7 @@ function formerLife(S, d) {
 }
 /** @param {Fx} S @param {Seen} d */
 function dauntless(S, d) {
+  ready(DREAD);
   const k = wideOf(S), one = once(), CLOSE = 980, STILL = 1240, HIT = 1560, END = 2420;
   beside(S, d, END, ({ t, x, y, r }) => {
     const on = both(part(t, 0, CLOSE)) + (t > 300 && t < HIT ? .02 * Math.sin(t / 45) : 0), ck = part(t, HIT, HIT + 90), off = part(t, HIT + 140, END - 60); put(S.lo, DREAD, 0, 0, S.w, S.h, .85, { C: [x, y], RAD: r + 26 * k, ON: on, CK: ck, OFF: off, t: t / 1000, AL: .95 * Math.min(1, t / 160) });
