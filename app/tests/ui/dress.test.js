@@ -71,6 +71,30 @@ test('каждая часть надевается на лист сама по �
   await ctx.close();
 });
 
+test('«Карнавал» надевается только целым комплектом', async () => {
+  const { ctx, page, errors } = await open(PHONES[1].options);
+  await toDress(page);
+  await pick(page, 'all', 'carnival');
+  const whole = LOOK_PARTS.map((p) => `lk-${p}-carnival`).sort();
+  assert.deepEqual(await worn(page), whole);
+  assert.match(await page.innerText('.dr-list .set-say'), /только целым комплектом/);
+  for (const p of LOOK_PARTS) {
+    await page.click(`.dr-cat[data-part="${p}"]`);
+    assert.equal(await page.locator('.dr-opt[data-v="carnival"]').count(), 0, `${p}: по частям его нет`);
+    assert.equal(await page.locator('.dr-opt.is-on').count(), 0, `${p}: чужое не отмечено`);
+  }
+  assert.deepEqual(await worn(page), whole, 'разделы только смотрели: комплект цел');
+  // взяли чужую деталь: комплект снялся весь
+  await pick(page, 'heart', 'cleric');
+  assert.deepEqual(await worn(page), ['lk-heart-cleric']);
+  // испорченная запись на устройстве комплект не разрывает
+  const mixed = await page.evaluate(async () => { const m = await import(new URL('../../engine/ui/skin.js', location.href).href); return m.cleanLook({ shield: 'carnival', heart: 'bard' }); });
+  assert.equal(mixed.shield, 'cut');
+  assert.equal(mixed.heart, 'bard');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('нажимали быстро: надет последний, выбранное в разных разделах не теряется', async () => {
   const { ctx, page, errors } = await open(PHONES[1].options);
   await toDress(page);

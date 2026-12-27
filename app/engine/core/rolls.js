@@ -205,12 +205,15 @@ export function modParts(sheet, q, info) {
   if (q.kind !== 'death' && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
   // бонус мастерства
   const pb = sheet.pb || 0;
+  // «Мастер разрешил» (core/gm.js): в книге этого владения нет, и бросок говорит, откуда оно
+  const said = (/** @type {string} */ k, /** @type {string|undefined} */ id) => (sheet.gm || []).find((/** @type {any} */ x) => x.k === k && x.id === id);
   if (q.kind === 'save' || q.kind === 'conc') {
-    if (sheet.saves[q.kind === 'conc' ? 'con' : q.ab || '']?.prof) put('бонус мастерства (владение спасброском)', pb, 'pb');
+    const a = q.kind === 'conc' ? 'con' : q.ab || '';
+    if (sheet.saves[a]?.prof) put(said('save', a) ? 'бонус мастерства (мастер разрешил этот спасбросок)' : 'бонус мастерства (владение спасброском)', pb, 'pb');
   } else if (q.kind === 'skill') {
-    const p = sheet.skills[q.skill || '']?.prof ?? 0;
-    if (p === 2) put(`бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
-    else if (p === 1) put('бонус мастерства (владение навыком)', pb, 'pb');
+    const p = sheet.skills[q.skill || '']?.prof ?? 0, gm = said('skill', q.skill);
+    if (p === 2) put(gm ? `бонус мастерства ×2 (мастер разрешил компетентность: ${pb} + ${pb})` : `бонус мастерства ×2 (компетентность: ${pb} + ${pb})`, pb * 2, 'pb');
+    else if (p === 1) put(gm ? (gm.was === 2 ? 'бонус мастерства (компетентность мастер забрал)' : 'бонус мастерства (мастер разрешил этот навык)') : 'бонус мастерства (владение навыком)', pb, 'pb');
   } else if (spellAtk) {
     if (spell?.ab || actSpell) put('бонус мастерства', pb, 'pb');
   } else if (q.kind === 'attack') {

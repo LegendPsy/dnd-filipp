@@ -464,6 +464,10 @@ button.mk-cnd {
 .sheet .set-save { display: flex; flex-direction: column; gap: 6px; }
 .sheet .set-who + .set-save, .sheet .set-save > .part-h:not(:first-child) { margin-top: 12px; }
 .sheet .set-home { width: 100%; margin-top: 12px; }
+.gm-foot { display: grid; margin-top: 14px; }
+.gm-own { display: grid; gap: 10px; margin-top: 16px; }
+.gm-lean { margin-top: 12px; }
+.sheet .gm-diff :is(.ft-card-h, .gm-by), .sheet .drawer-foot.gm-diff { color: var(--c-accent); }
 .is-own > .lr-door > .face { border-radius: 50%; font-size: 24px; }
 .is-now > .lr-door > .lr-door-ic { margin-bottom: 0; }
 html:root body .is-now > .lr-door { min-height: 128px; }

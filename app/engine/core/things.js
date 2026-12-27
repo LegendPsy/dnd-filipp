@@ -12,6 +12,7 @@ import { endOn } from './life.js';
 import { attunedCount } from './derive.js';
 import { asideEntry, fitLevel, giveBack, levelState, putAside } from './level-fit.js';
 import { fightPrefs } from './places.js';
+import { gmClamp } from './gm.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
@@ -759,6 +760,7 @@ export function levelDown(c) {
   const hd = c.rules.classes.get(gone.cls)?.hd;
   keepRoll(c, typeof gone.hp === 'number' && hd ? { lvl, cls: gone.cls, d: hd, v: gone.hp } : null);
   b.lv = b.lv.slice(0, -1);
+  gmClamp(b, b.lv.length);
   c.dirty();
   const after = c.sheet().hp.max;
   const st = c.st;

@@ -24,8 +24,10 @@ const HEFT = {
     d6: { shake: 0, dust: 0.33 },
     d4: { shake: 0, dust: 0 },
 };
+const PLAIN = { lit: DEFAULT_PALETTE.lit, ink: DEFAULT_PALETTE.ink, rim: [245, 222, 171], mat: 0, font: DEFAULT_PALETTE.font };
 export function createTray3d(canvas, opts = {}) {
     var _a, _b, _c;
+    let look = PLAIN;
     const gl = (canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true }));
     if (!gl)
         throw new Error('Нет WebGL2');
@@ -58,6 +60,7 @@ export function createTray3d(canvas, opts = {}) {
   uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
+  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло)
   uniform float uTexel; uniform float uShade; uniform highp sampler2D uDepth; uniform float uSoft; uniform float uInkA;
   out vec4 o;
   float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -78,6 +81,36 @@ export function createTray3d(canvas, opts = {}) {
     else if (uSk.z < 4.5) { w = 0.45; base = uSkA * (0.4 + 0.7 * lit); float a = ns(p * 1.5 + vec3(t * 2.7, -t * 1.9, t)); float r = 1.0 - abs(2.0 * a - 1.0); g *= smoothstep(0.90, 0.995, r) * 1.3 + smoothstep(0.75, 0.97, r) * 0.22 + edge * 0.3; }
     else { w = 0.7; base = mix(col, uSkA * (0.55 + 0.6 * lit), 0.85); g *= 0.35 + edge * 0.9 + 0.25 * n; }
     return mix(col, base, w * k) + uSkB * g;
+  }
+  // болотное стекло («Карнавал»): туман и светлячки ВНУТРИ кубика, поэтому при вращении они смещаются за гранью, а не
+  // едут вместе с ней; рёбра и уголки из латуни. Сами собой не мигают: всё движение от вращения кубика.
+  vec3 bog(vec3 N, vec3 V, vec3 Hv, float d, float sh, out float metal){
+    vec3 Vo = normalize(transpose(uNM) * V);
+    vec3 q = vO - Vo * 0.42;
+    float fog = ns(q * 2.1 + 1.7) * 0.6 + ns(q * 4.6 + 5.2) * 0.4;
+    float lum = dot(uBase, vec3(0.3, 0.6, 0.1));
+    vec3 col = uBase * mix(mix(0.30, 0.80, smoothstep(0.34, 0.5, lum)), 1.35, smoothstep(0.36, 0.80, fog));
+    // к середине грани стекло толще и темнее: там стоит цифра
+    if (lum < 0.4) col *= 1.0 - 0.46 * smoothstep(0.06, 0.24, vE);
+    col *= 0.55 + 0.55 * d * mix(0.4, 1.0, sh);
+    vec3 P[5] = vec3[5](vec3(0.30, 0.22, 0.18), vec3(-0.34, 0.10, -0.24), vec3(0.06, -0.40, 0.20), vec3(-0.12, 0.26, 0.40), vec3(0.20, -0.08, -0.42));
+    float g = 0.0;
+    for (int i = 0; i < 5; i++) { vec3 a = P[i] - vO; float s = length(cross(a, Vo)); g += (exp(-s * s * 420.0) * 0.9 + exp(-s * s * 40.0) * 0.22) * step(0.0, -dot(a, Vo)); }
+    col += vec3(1.0, 0.84, 0.42) * g * 0.75;
+    col += vec3(0.8, 1.0, 0.92) * (pow(max(dot(N, Hv), 0.0), 70.0) * 0.5 * sh + pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.16);
+    // латунь: выпуклое ребро, тонкая нитка внутри грани, уголки с бусиной
+    float fw = fwidth(vE) + 1e-4, L = vUv.y;
+    float c = min(length(vec2(vUv.x, vE)), length(vec2(L - vUv.x, vE)));
+    float R = min(0.2, L * 0.24), rim = 0.042;
+    float side = 1.0 - smoothstep(rim - fw, rim + fw, vE);
+    float cap = 1.0 - smoothstep(R - fw, R + fw, c + 0.035 * sin(atan(vE, abs(vUv.x - step(L * 0.5, vUv.x) * L)) * 6.0));
+    float line = (1.0 - smoothstep(0.006, 0.006 + fw * 1.4, abs(vE - 0.080))) * 0.75;
+    float round_ = mix(sqrt(max(0.0, 1.0 - pow(vE / rim - 0.35, 2.0) * 1.2)), 0.72 + 0.28 * sin(c / R * 9.0), cap * (1.0 - side));
+    metal = max(max(side, cap), line);
+    vec3 br = uRim.rgb * (0.24 + 0.74 * d * mix(0.45, 1.0, sh)) * (0.58 + 0.5 * round_) + vec3(1.0, 0.92, 0.7) * pow(max(dot(N, Hv), 0.0), 26.0) * 0.30 * sh;
+    // металл лежит на стекле: по его краю тонкая тень
+    col *= 1.0 - 0.45 * (1.0 - smoothstep(rim, rim + 0.03, vE)) - 0.4 * (1.0 - smoothstep(R, R + 0.035, c));
+    return mix(max(col, 0.0), br, metal);
   }
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
@@ -123,6 +156,7 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
+      if (uRim.w > 0.5) col = bog(N, V, Hv, d, sh, edge);
       if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
@@ -174,7 +208,7 @@ export function createTray3d(canvas, opts = {}) {
         gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 20, 12);
         gl.bindVertexArray(null);
         const sprog = link(gl, SVS, SFS);
-        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk']);
+        const U = uniforms(gl, prog, ['uVP', 'uModel', 'uLVP', 'uNM', 'uTex', 'uShadow', 'uMode', 'uLight', 'uEye', 'uBase', 'uInk', 'uTexel', 'uShade', 'uDepth', 'uSoft', 'uInkA', 'uSkA', 'uSkB', 'uSk', 'uRim']);
         const SU = uniforms(gl, sprog, ['uLVP', 'uModel']);
         const shTex = (gl.createTexture());
         gl.bindTexture(gl.TEXTURE_2D, shTex);
@@ -218,9 +252,12 @@ export function createTray3d(canvas, opts = {}) {
                 const p = s.v[f.vi[i]];
                 const q = s.v[f.vi[(i + 1) % f.vi.length]];
                 const ed = Math.hypot(...cross3(sub3(q, p), sub3(c, p))) / Math.hypot(...sub3(q, p));
-                pushV(b, c, f.n, [0, 0], ed);
-                pushV(b, p, f.n, [0, 0], 0);
-                pushV(b, q, f.n, [0, 0], 0);
+                const e = sub3(q, p);
+                const L = Math.hypot(...e);
+                const k = sub3(c, p);
+                pushV(b, c, f.n, [(k[0] * e[0] + k[1] * e[1] + k[2] * e[2]) / L, L], ed);
+                pushV(b, p, f.n, [0, L], 0);
+                pushV(b, q, f.n, [L, L], 0);
             }
         }
         const l = [];
@@ -252,13 +289,25 @@ export function createTray3d(canvas, opts = {}) {
         dieMesh.set(s.id, m);
         return m;
     }
+    function dress(v) {
+        const was = look.font;
+        look = { ...PLAIN, ...v };
+        for (const d of dice)
+            d.col = null;
+        if (look.font !== was) {
+            gl.deleteTexture(atlas.tex);
+            gl.deleteFramebuffer(atlas.fb);
+            atlas = buildAtlas();
+        }
+        wake();
+    }
     function buildAtlas() {
-        const ink = inkSheet();
+        const ink = inkSheet(look.font);
         return { tex: inkTex(gl, ink), fb: gl.createFramebuffer(), cells: ink.cells, half: INK_CELL / 4, ok: ink.ok };
     }
     function inkThere() {
         const c = (atlas.cells.get('8'));
-        const ink = inkSheet();
+        const ink = inkSheet(look.font);
         const n = INK_CELL / 4;
         const px = new Uint8Array(n * n * 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, atlas.fb);
@@ -907,7 +956,7 @@ export function createTray3d(canvas, opts = {}) {
         wake();
     }
     function tone(d, name) {
-        const pal = DEFAULT_PALETTE;
+        const pal = look;
         const lit = [pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255];
         const ink = [pal.ink[0] / 255, pal.ink[1] / 255, pal.ink[2] / 255];
         const T3 = ({
@@ -1787,7 +1836,8 @@ export function createTray3d(canvas, opts = {}) {
             gl.disable(gl.SCISSOR_TEST);
         }
         gl.uniform1i(U.uMode, 1);
-        const pal = DEFAULT_PALETTE;
+        const pal = look;
+        gl.uniform4f(U.uRim, look.rim[0] / 255, look.rim[1] / 255, look.rim[2] / 255, look.mat);
         gl.uniform3f(U.uBase, pal.lit[0] / 255, pal.lit[1] / 255, pal.lit[2] / 255);
         for (const d of dice) {
             if (d.state === 'wait')
@@ -1965,6 +2015,13 @@ export function createTray3d(canvas, opts = {}) {
         bump(d, o) { var _a, _b; if (d.state !== 'rest' && !(o.early && ((_b = (_a = this.lie(d)) === null || _a === void 0 ? void 0 : _a.ms) !== null && _b !== void 0 ? _b : 1e4) <= o.early))
             return; d.bump = { t: -(o.wait || 0), dur: o.dur || 2 * Math.sqrt((2 * o.h) / GRAV) + 0.05, h: o.h, dx: o.dx || 0, dy: o.dy || 0, turn: o.turn || 0, spin: o.spin || 0 }; wake(); },
         tone,
+        dress,
+        crumb() {
+            if (!look.mat)
+                return null;
+            const mixed = (to, k) => `rgb(${look.lit.map((v, i) => Math.round(v + (to[i] - v) * k)).join(', ')})`;
+            return [mixed([255, 255, 255], .45), mixed([0, 0, 0], .45), ''];
+        },
         scale,
         sizeFor: baseR,
         finger: { down: fingerDown, move: fingerMove, up: fingerUp },
@@ -2139,8 +2196,8 @@ function mesh(gl, data, old) {
 }
 const INK_CELL = 192;
 let inkKept = null;
-function inkSheet() {
-    if (inkKept)
+function inkSheet(font) {
+    if ((inkKept === null || inkKept === void 0 ? void 0 : inkKept.font) === font)
         return inkKept;
     const texts = new Set();
     for (const s of Object.values(SHAPES))
@@ -2158,17 +2215,24 @@ function inkSheet() {
     cv.height = h;
     const ctx = cv.getContext('2d', { willReadFrequently: true });
     if (ctx) {
-        ctx.font = DEFAULT_PALETTE.font.replace('64px', '128px');
+        ctx.font = font.replace('64px', '128px');
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 4;
+        ctx.lineJoin = 'round';
     }
     const cells = new Map();
     list.forEach((k, i) => {
         const cx = (i % cols) * C + C / 2;
         const cy = Math.floor(i / cols) * C + C / 2;
         const mark = k.endsWith('_');
-        ctx === null || ctx === void 0 ? void 0 : ctx.fillText(mark ? k.slice(0, -1) : k, cx, cy);
+        const word = mark ? k.slice(0, -1) : k;
+        const m = font === DEFAULT_PALETTE.font ? null : ctx === null || ctx === void 0 ? void 0 : ctx.measureText(word);
+        const y = m ? cy + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 - 2 : cy;
+        ctx === null || ctx === void 0 ? void 0 : ctx.fillText(word, cx, y);
+        if (m)
+            ctx === null || ctx === void 0 ? void 0 : ctx.strokeText(word, cx, y);
         if (mark)
             ctx === null || ctx === void 0 ? void 0 : ctx.fillRect(cx - 30, cy + 60, 60, 10);
         cells.set(k, { u0: (cx - C / 2) / w, v0: (cy - C / 2) / h, u1: (cx + C / 2) / w, v1: (cy + C / 2) / h });
@@ -2207,7 +2271,7 @@ function inkSheet() {
         a = na;
         b = nb;
     }
-    const ink = { w, h, levels, cells, ok };
+    const ink = { w, h, levels, cells, ok, font };
     if (ok)
         inkKept = ink;
     return ink;

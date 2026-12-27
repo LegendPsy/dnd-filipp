@@ -17,12 +17,12 @@ html:root body :is(.go, .foot-b, .edit-b, .lnk)[hidden] { display: none; }
 /* ГЛАВНАЯ: нефрит, делает дело; одна на окно */
 html:root body .go:not(.go-soft) {
   padding: 3px 18px; border: 1px solid var(--k-jade-line); border-radius: 14px; background: var(--k-jade-bg);
-  box-shadow: inset 0 1px 0 rgba(var(--l-green-97), .3), 0 3px 10px rgba(var(--g-black), .35);
+  box-shadow: var(--go-light), 0 3px 10px rgba(var(--g-black), .35);
   color: var(--k-jade-ink) !important; font: 600 15px/1.15 var(--f-text) !important;
   border-image: var(--p-main);
 }
 /* золотая: та же кнопка, ведёт к следующему шагу (главная страница, создание героя) */
-html:root body .go.go-gold { border-image: var(--p-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: inset 0 1px 0 rgba(var(--l-white), .55), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
+html:root body .go.go-gold { border-image: var(--p-gold); border-color: rgb(var(--l-sand-93)); background: var(--m-main-gold); box-shadow: var(--go-gold-light), 0 3px 10px rgba(var(--g-black), .35); color: rgb(var(--t-bark-24b)) !important; }
 /* тусклая: на ней написано, чего не хватает */
 html:root body .go:not(.go-soft):is(.is-wait, .go-gold:disabled) { border-image: none; border-color: var(--k-line); background: var(--k-glass); box-shadow: none; color: var(--c-ink-soft) !important; opacity: 1; }
 /* ШИРИНА ПО ОКНУ (Алексей 2026-12-24: «если слева и справа ничего… она занимает всю ширину. Если должна с чем-то делить,
@@ -129,6 +129,14 @@ html:root body .num-t:disabled { opacity: .4; }
 .num-s { font: 400 11.5px/1.2 var(--f-win-text, var(--f-text)); color: var(--c-ink-soft); }
 /* шесть характеристик тёплые везде, где их видно: глаз узнаёт их по цвету */
 html:root body .num-t.is-ab { border-color: var(--num-ab-line); background: var(--num-ab-bg); box-shadow: var(--ab-light); }
+/* рисунок скина на каждой из шести свой, чуть шире плитки; места не занимает */
+html:root body .num-t.is-ab:nth-child(6n+1) { border-image: var(--p-ab-1); }
+html:root body .num-t.is-ab:nth-child(6n+2) { border-image: var(--p-ab-2); }
+html:root body .num-t.is-ab:nth-child(6n+3) { border-image: var(--p-ab-3); }
+html:root body .num-t.is-ab:nth-child(6n+4) { border-image: var(--p-ab-4); }
+html:root body .num-t.is-ab:nth-child(6n+5) { border-image: var(--p-ab-5); }
+html:root body .num-t.is-ab:nth-child(6n) { border-image: var(--p-ab-6); }
+html:root body .num-t.is-ab:is(.is-on, .is-rolled) { filter: var(--ab-on-look); }
 /* у скина плитка может быть светлой (бумага, кора): слово, число и добавка красятся своими именами */
 .num-t.is-ab > .num-l { color: var(--c-ab-ink); }
 .num-t.is-ab > .num-v { color: var(--c-ab-num); }
@@ -326,7 +334,7 @@ html:root .sheet > .sheet-pane:has(> .sd-box) { position: relative; isolation: i
 /* ЗАГОЛОВКИ (heads.js). Раздел: золотое слово, от него тает черта, справа число раздела на тёмной пластинке, пометка или кнопка.
    Малый (is-s) — в шторках и лотках, где на счету каждая точка. Окно вправе поменять только отступ */
 .part-h { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0 0 4px; font: var(--w-title) 17px/1.2 var(--f-title); letter-spacing: normal; text-transform: none; color: var(--c-accent); }
-.part-h::after { content: ''; order: 1; flex: 1 1 12px; min-width: 0; height: 1px; background: var(--m-line-gold); }
+.part-h::after { content: ''; order: 1; flex: 1 1 12px; min-width: 0; height: 1px; border: 0 solid transparent; border-image: var(--p-line); background: var(--m-line-gold); }
 .part-h-n { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; }
 .part-h > :is(.part-h-t, .part-h-c), .part-h-n ~ * { order: 2; flex: none; }
 .part-h-t { font: 500 12px/14px var(--f-text); color: var(--c-ink-soft); }

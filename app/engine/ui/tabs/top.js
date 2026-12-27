@@ -6,7 +6,7 @@
 // свой портрет маленьким медальоном рядом со своими хитами под полосой (угол портрета занят «?»).
 
 import { signed } from '../words.js';
-import { el, btn, say, heroPic, fitLabels, keepFit } from './parts.js';
+import { el, btn, say, heroPic, picBox, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
@@ -130,10 +130,9 @@ export function heroTop(ctx, o = {}) {
   const name = ctx.hero.who?.name || 'Герой';
   if (form) {
     const type = ctx.rules.creatures.get(form.id)?.type || '';
-    const pic = el('div', 'ch-pic sm2-pic');
     const face = el('i', 'sm2-face');
     face.innerHTML = beingGlyph(form.id, type);
-    pic.append(face);
+    const pic = picBox(face, ' sm2-pic');
     // свои хиты: они ждут под обликом, и лишний урон перейдёт на них
     const hint = el('span', 'hp-hint is-me');
     const me = heroPic(ctx);

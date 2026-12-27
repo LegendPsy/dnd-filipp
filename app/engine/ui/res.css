@@ -10,7 +10,7 @@
 }
 /* ячейка (Алексей 2026-12-14 по своему образцу): бирюзовый квадратик со скруглёнными углами и ровным свечением
    (свет постоянный, не мигает); потрачена — тусклая, без свечения */
-.pip.rs-slot { clip-path: none; border-radius: 2.5px;
+.pip.rs-slot { clip-path: none; border-radius: var(--slot-form);
   /* мягко (Алексей 2026-12-14: «режет глаза»): светлая середина уходит в глубокую бирюзу к краям, вокруг размытый ореол */
   background: var(--m-slot);
   box-shadow: 0 0 2px color-mix(in srgb, var(--rs-slot) 55%, transparent), 0 0 7px 1px color-mix(in srgb, var(--rs-slot) 32%, transparent); }

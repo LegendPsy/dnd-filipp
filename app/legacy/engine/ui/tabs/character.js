@@ -17,6 +17,7 @@ import { condCheck } from '../cond-check.js';
 import { formNow } from '../form.js';
 import { abilityTexts } from '../../../texts/ru/rolls.js';
 import { stepRow } from '../fields.js';
+import { gmFoot } from '../gm.js';
 export function magSheet(ctx, sc, more, part) {
     var _a, _b, _c;
     const s = ctx.sheet;
@@ -186,7 +187,7 @@ export const SENSE_TEXT = ({
     devil: 'Темнота вам не мешает, даже магическая: видите в ней как при обычном свете.',
     truesight: 'Видите в любой темноте, видите невидимое, замечаете иллюзии и истинный облик.',
 });
-export const PROF_CAT = ({ light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
+export const PROF_CAT = Object.assign((Object.create(null)), { light: 'Лёгкие доспехи', medium: 'Средние доспехи', heavy: 'Тяжёлые доспехи', shield: 'Щиты', simple: 'Простое оружие', martial: 'Воинское оружие', firearm: 'Огнестрельное оружие' });
 export function profGroups(ctx) {
     var _a, _b, _c;
     const s = ctx.sheet;
@@ -218,6 +219,9 @@ export function profsSheet(ctx, kind) {
                 x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
             else
                 say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+            const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
+            if (gm)
+                x.append(gm);
         },
     });
 }

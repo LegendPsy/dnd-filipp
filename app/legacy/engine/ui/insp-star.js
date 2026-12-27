@@ -12,6 +12,7 @@ const TRAIL = ['M24 24L40.5 -2.5L19 20Z', 'M17 18L27.5 1L13 16.5Z', 'M27.5 29.5L
 export function starSign(on) {
     const id = String(++made), svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 48 44');
+    svg.setAttribute('class', on ? 'sg-star' : 'sg-nest');
     svg.setAttribute('aria-hidden', 'true');
     svg.innerHTML = on
         ? `<defs><linearGradient id="ig${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--sign-hi)"/><stop offset=".5" stop-color="var(--sign-mid)"/><stop offset="1" stop-color="var(--sign-lo)"/></linearGradient>`
