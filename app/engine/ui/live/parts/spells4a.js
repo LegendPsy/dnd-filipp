@@ -254,3 +254,5 @@ export const HOLDS = {
 export const WAYS = {
   'charm-monster': [charmMonster, 1900], 'gate-seal': [field.gateSeal, 1760], 'hallucinatory-terrain': [field.mirage, 2000], 'vitriolic-sphere': [field.vitriolic, 1900],
 };
+/** Бьёт сразу и ещё раз потом: плитка тает, когда урон уже выпал. */
+export const AFTER = ['vitriolic-sphere'];
