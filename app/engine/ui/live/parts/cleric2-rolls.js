@@ -7,12 +7,12 @@
 //    сеткой, и вся сетка разом сжимается в кубик: второй удар, уже не по телу, а по уму.
 //  бальзам мира — через лист проходят босые светлые следы, от кубика к кубику. У каждого остановились, и он согрелся; дальше пошли сами.
 //  бросить знамения — под каждым кубиком ложится астролябия: кольца крутятся, пока он летит, а он лёг, и они щёлкнули и сошлись стрелкой на нём.
-//  перегрузка — вокруг кубиков дуга с делениями и стрелкой. Удар, и стрелка летит через всю шкалу, бьёт в упор, срывает его и уходит дальше;
-//    урон хлещет из-под кубиков во все стороны, больше не бывает.
+//  перегрузка — одно действие: пока кубики летят, магия стягивается в них, и они светятся всё ярче; удар, и всё вырывается разом, лучами и одной
+//    волной на весь лист. Сильнее не бывает. (Шкалу со стрелкой Алексей вернул: замудрено.)
 
 import { both, clamp, inn, mix, out, part, rnd } from '../kit.js';
 import { carry, mid } from '../../roll-fx/forms.js';
-import { crack } from '../../roll-fx/draw.js';
+import { put } from '../lens.js';
 import { MATTER } from '../../roll-fx/matter.js';
 import { jolt, spring } from './fighter-draw.js';
 import { at, BRASS, DARK, LAW, poly, same, sole, star, TAU } from './cleric2-draw.js';
@@ -86,21 +86,31 @@ export function deed(S, o) { if (o.e.of !== 'portent' || o.e.kind !== 'die' || !
 /** Кубики, что ничего не бьют, а решают: своя сцена вокруг них. */
 export const DEED = ['portent-roll'];
 
+/** Вспышка: лучи из середины и одна волна по листу. C цвет, G докуда дошло, F сколько погасло. */
+const OVER = `uniform vec3 C; uniform float G; uniform float F; uniform float t;
+vec4 look(vec2 p){vec2 u=(p-R*.5)/(R.x*.5);float r=length(u),a=atan(u.y,u.x);if(r>1.)return vec4(0.);float e=1.-smoothstep(.72,1.,r);
+ // лучи: неравной ширины и длины, дрожат, гаснут с дальнего конца
+ vec2 d=u/max(r,.001);float ra=n(d*3.1+7.)*.6+n(d*7.3+vec2(t*.5,3.))*.3+n(d*17.+t)*.16;float len=G*(.45+.75*n(d*2.3+19.));float ray=smoothstep(.5,.78,ra)*smoothstep(len,len*.25,r)*(1.-F)*(1.-F);
+ float core=exp(-r*r*(26.+60.*F))*(1.-F)*.95,w=G*.93,th=.02+.06*(1.-G),dw=r-w-.012*(n(d*5.+t*2.)-.5);float wave=(dw>0.?exp(-dw*dw/(th*th*.12)):exp(dw/(th*3.2)))*pow(1.-F,1.6)*(1.1-.5*G);
+ float dust=pow(n(u*17.-d*t*3.),5.)*1.6*smoothstep(w,w*.5,r)*(1.-F)*.5;float v=(ray*1.05+core+wave*.9+dust)*e;vec3 c=C*v*1.15+vec3(1.)*pow(clamp(v,0.,1.2),3.)*.6;float al=clamp(max(c.r,max(c.g,c.b)),0.,1.);return vec4(min(c,vec3(1.)),al*.9);}`;
+
 /** @type {Record<string, import('./rolls.js').Meta>} */
 export const META = {
   overchannel(o) {
-    const { S, dice } = o, k = big(S), M = MATTER[o.m] || MATTER.force; let hit = -1, burst = false; const A0 = Math.PI * .8, A1 = Math.PI * 2.06, ticks = 15; /** @type {{x: number, y: number, r: number} | null} */ let c = null;
-    S.run((t) => {
-      if (t > 5000) return false; const p = mid(dice), g = S.lo; if (hit < 0 && dice.some((d) => d.hits > 0)) hit = t; const s = hit < 0 ? -1 : t - hit, SWEEP = 260, off = s < 0 ? 0 : part(s, 1050, 1400); if (off >= 1) return false; if (!c || s < 420) { const far = Math.max(...dice.map((d) => Math.hypot(d.x - p.x, d.y - p.y) + d.r)), r = clamp(Math.max(68 * k, far + 20 * k), 0, Math.min(S.w * .44, 170 * k)); c = c ? { x: mix(c.x, p.x, .3), y: mix(c.y, p.y, .3), r: mix(c.r, r, .2) } : { x: p.x, y: p.y, r }; }
-      const { x, y, r } = c, idle = .12 + .04 * Math.sin(t / 60), q = s < 0 ? idle : mix(idle, 1, inn(part(s, 0, SWEEP), 1.5)) + (s > SWEEP ? .16 * out(part(s, SWEEP, SWEEP + 120)) + .012 * Math.sin(s / 18) * (1 - part(s, SWEEP, 900)) : 0), al = out(part(t, 60, 260)) * (1 - off), a = mix(A0, A1, q), rgb = M.rgb;
-      g.save(); g.globalAlpha = al; g.lineCap = 'butt'; for (const [lw, col] of /** @type {[number, string][]} */ ([[17 * k, 'rgba(23, 20, 31, .85)'], [12 * k, '#3a3350']])) { g.beginPath(); g.arc(x, y, r, A0, A1); g.strokeStyle = col; g.lineWidth = lw; g.stroke(); }
-      // дуга наливается тем же веществом, что и удар
-      g.beginPath(); g.arc(x, y, r, A0, Math.min(a, A1 + .22)); g.strokeStyle = `rgba(${rgb}, 1)`; g.lineWidth = 9 * k; g.stroke(); g.beginPath(); g.arc(x, y, r + 2 * k, A0, Math.min(a, A1 + .22)); g.strokeStyle = 'rgba(255, 255, 255, .8)'; g.lineWidth = 2 * k; g.stroke();
-      for (let i = 0; i <= ticks; i++) { const b = mix(A0, A1, i / ticks), long = i % 5 === 0; g.beginPath(); g.moveTo(x + Math.cos(b) * (r - (long ? 13 : 9) * k), y + Math.sin(b) * (r - (long ? 13 : 9) * k)); g.lineTo(x + Math.cos(b) * (r + 6 * k), y + Math.sin(b) * (r + 6 * k)); g.strokeStyle = i > 11 ? '#ff8f7a' : '#f3eefc'; g.lineWidth = long ? 2.6 : 1.4; g.stroke(); }
-      if (s < SWEEP) at(g, x + Math.cos(A1) * r, y + Math.sin(A1) * r, A1, 1, 1, () => { g.beginPath(); g.roundRect(-12 * k, 1 * k, 24 * k, 7 * k, 2); g.fillStyle = BRASS[1]; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.6; g.stroke(); });
-      at(g, x, y, a, 1, 1, () => { poly(g, [[r * .66, -5 * k], [r * 1.12, 0], [r * .66, 5 * k]], true); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = DARK; g.lineWidth = 1.8; g.lineJoin = 'round'; g.stroke(); }); g.restore();
-      if (!burst && s >= SWEEP) { burst = true; const X = x + Math.cos(A1) * r, Y = y + Math.sin(A1) * r; for (const [i, col] of [['#ffe6a6', '#8a5f24', '#ffffff'], ['#d9a94e', '#5a3b14', '#ffe6a6']].entries()) for (let j = 3; j--;) S.shard(X, Y, rnd(40, 380), rnd(-260, 120), (i ? 3 : 6) * k, col, { vz: rnd(160, 420), life: rnd(.5, .9) }); S.hop(x, y, 1.8); S.tray?.thud?.(1); crack(S, x, y, { n: 9, len: r * 1.5, hot: rgb }); for (const d of dice) { if (lies(d)) S.tray?.bump?.(d.die, { h: 20, turn: rnd(-.2, .2), dx: 0 }); for (let i = Math.ceil(70 / dice.length ** .6); i--;) { const b = rnd(0, TAU), v = rnd(160, 760); S.spark(d.x + Math.cos(b) * d.r, d.y + Math.sin(b) * d.r, Math.cos(b) * v, Math.sin(b) * v, o.m in MATTER ? o.m : 'force', { life: rnd(.25, .7), fall: 60 }); } } }
-      if (s > SWEEP) { const f = Math.exp(-(s - SWEEP) / 260); S.light(S.lo, x, y, r * 2.2, .6 * f, rgb); } return undefined;
+    const { S, dice } = o, m = o.m in MATTER ? o.m : 'force', rgb = MATTER[m].rgb, tone = rgb.split(',').map((x) => +x / 255), END = 1300, R = clamp(S.w * .55, 210, 320); let hit = -1, X = 0, Y = 0;
+    put(/** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d')), OVER, 0, 0, 2, 2, 1, {}); // собрать рисунок заранее, чтобы удар не запнулся
+    S.run((t, dt) => {
+      if (t > 5000) return false; const p = mid(dice);
+      if (hit < 0 && dice.some((d) => d.hits > 0)) { // удар: всё накопленное вырвалось разом
+        hit = t; X = p.x; Y = p.y; S.hop(X, Y, 1.9); S.tray?.thud?.(1); for (const d of dice) { if (lies(d)) S.tray?.bump?.(d.die, { h: 24, turn: rnd(-.2, .2), dx: 0 }); for (let i = Math.ceil(60 / dice.length ** .6); i--;) { const b = rnd(0, TAU), v = rnd(200, 820); S.spark(d.x, d.y, Math.cos(b) * v, Math.sin(b) * v, m, { life: rnd(.25, .7), fall: 60 }); } }
+      }
+      const s = hit < 0 ? -1 : t - hit; if (s >= END) return false;
+      if (s < 0) { // пока летят, магия стягивается в кубики: чем дальше, тем они ярче
+        const q = part(t, 40, 460); for (const d of dice) { if (!d.at) continue; S.light(S.lo, d.x, d.y, d.r * (1.8 + 2.4 * q), .75 * q, rgb); S.light(S.lo, d.x, d.y, d.r * 1.7, .6 * q, '255, 255, 255'); if (Math.random() < 30 * dt) { const a = rnd(0, TAU), v = d.r * 3.2; S.spark(d.x + Math.cos(a) * v, d.y + Math.sin(a) * v, d.vx * .8 - Math.cos(a) * 230, d.vy * .8 - Math.sin(a) * 230, m, { life: .26, fall: 0 }); } } return undefined;
+      }
+      if (s < 200) { X = mix(X, p.x, .3); Y = mix(Y, p.y, .3); }
+      put(S.lo, OVER, X - R, Y - R, R * 2, R * 2, .9, { C: tone, G: out(part(s, 0, 380), 1.8), F: part(s, 60, END), t: s / 1000 });
+      return undefined;
     });
   },
 };
