@@ -10,7 +10,7 @@ import { cards, dust, go, hump, on, rest, tone } from './spells3a-kit.js';
 import { cloud, seg } from './feats-kit.js';
 import { clear } from './redo2.js';
 import { ready } from './redo2-rolls.js';
-import { at, bake, chips, crowd, hash, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
+import { at, bake, chips, crowd, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
 import { CAGE, INK, PANE, PETRI } from './spells6a-lens.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -61,7 +61,7 @@ export const massSuggestion = timed((w) => {
 
 /** @type {Scene} */
 export const prison = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, ms = 3040, p = foe(w, 170 * k), W = p.w + 26 * k, H = p.h + 26 * k, dX = 12 * k, dY = 17 * k, T = [240, 430, 620, 830], BANG = [1300, 1700, 2120], one = once(), CX = clamp(p.x, v.l + W / 2 + dX, v.l + v.w - W / 2 - dX);
+  const { S, F, lo, hi: g, view: v, k } = w, ms = 3040, p = foe(w, 170 * k), W = p.w + 26 * k, H = p.h + 26 * k, dX = 12 * k, dY = 17 * k, T = [240, 430, 620, 830], BANG = [1300, 1700, 2120], one = once(), CX = clamp(p.x, v.l + W / 2 + dX, v.l + v.w - W / 2 - dX);
   const L = p.x - W / 2, R = L + W, Y = p.y - H / 2 + 4 * k;
   /** @type {(HTMLCanvasElement | null)[]} */ let pics = [];
   // стенки: дальняя, левая, правая, ближняя. Каждая — четырёхугольник: угол, вектор вправо, вектор вниз
@@ -74,7 +74,7 @@ export const prison = timed((w) => {
     for (const i of [0, 1, 2, 3]) paint(i);
     T.forEach((b, i) => one(i, t >= b, () => { const c = walls[i], x = c.a[0] + (c.u[0] + c.d[0]) / 2, y = c.a[1] + (c.u[1] + c.d[1]) / 2; spray(F, x, y, 0, Math.PI, 14, 240 * k, 'psy', { fall: 0 }); shove(S, p, { push: 5, far: 120 * k, ms: 240, list: rest(w, p) }); }));
     // упёрлась: по стенке от этого места бегут молнии
-    BANG.forEach((b, i) => { const u = t - b, sx = i === 0 ? L : i === 1 ? R : p.x, sy = i === 2 ? Y - dY * .3 : p.y; if (u >= 0 && u < 170 && o < 0) for (let j = 3; j--;) { const a = rnd(0, TAU), d = rnd(24, 54) * k; volt(g, jag(sx, sy, sx + Math.cos(a) * d * (i < 2 ? .4 : 1.6), sy + Math.sin(a) * d * (i < 2 ? 1 : .3), 7 * k, 5), 1.5 * k, .9 - u / 220); } one('b' + i, u >= 0, () => spray(F, sx, sy, i === 0 ? 0 : i === 1 ? Math.PI : Math.PI / 2, 1.1, 14, 220 * k, 'psy')); }); void chips;
+    BANG.forEach((b, i) => { const u = t - b, sx = i === 0 ? L : i === 1 ? R : p.x, sy = i === 2 ? Y - dY * .3 : p.y; if (u >= 0 && u < 170 && o < 0) for (let j = 3; j--;) { const a = rnd(0, TAU), d = rnd(24, 54) * k; volt(g, jag(sx, sy, sx + Math.cos(a) * d * (i < 2 ? .4 : 1.6), sy + Math.sin(a) * d * (i < 2 ? 1 : .3), 7 * k, 5), 1.5 * k, .9 - u / 220); } one('b' + i, u >= 0, () => spray(F, sx, sy, i === 0 ? 0 : i === 1 ? Math.PI : Math.PI / 2, 1.1, 14, 220 * k, 'psy')); });
   } };
 });
 
@@ -95,7 +95,7 @@ export const toStone = timed((w) => {
 
 /** @type {Scene} */
 export const dance = timed((w) => {
-  const { S, F, lo, me, k } = w, ms = 3420, p = foe(w, 160 * k), B = 235, T0 = 420, STOP = T0 + B * 6, GOON = STOP + 420, one = once(), others = cards(w).filter((q) => q.el !== p.el);
+  const { F, lo, me, k } = w, ms = 3420, p = foe(w, 160 * k), B = 235, T0 = 420, STOP = T0 + B * 6, GOON = STOP + 420, one = once(), others = cards(w).filter((q) => q.el !== p.el);
   /** Такт: 0 шаг влево, 1 вправо, 2 оборот. @param {number} t */
   const pose = (t) => {
     const u = t < STOP ? (t - T0) / B : t < GOON ? -1 : 6 + (t - GOON) / B; if (u < 0) { const s = part(t, STOP, GOON); return s > 0 ? { x: Math.sin(t / 12) * 2.4 * k * s, r: Math.sin(t / 15) * 1.6 * s, y: 2 * k, sy: .96 } : {}; }

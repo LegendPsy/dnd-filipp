@@ -147,7 +147,7 @@ vec4 look(vec2 p){vec2 q=p*vec2(.0075,.011)+vec2(-t*.1,0.);float w=fb(q*1.3+vec2
 // ---------- Стена терний: семь толстых лоз с шипами, GO докуда доросла в обе стороны от CX (доля), S зерно ----------
 export const BRIAR = `uniform float GO; uniform float t; uniform float S; uniform float AL; uniform float CX;
 float yo(float x,float i){float a=h(vec2(i,S)),b=h(vec2(i,S+5.));return R.y*(.5+(.24+.15*a)*sin(x*(.011+.009*b)+a*6.28+i*1.9)+.1*sin(x*.037+b*9.)+.012*sin(t*1.6+i+x*.01));}
-vec4 look(vec2 p){float X=abs(p.x-CX),far=max(CX,R.x-CX);vec4 o=vec4(0.);for(int k=0;k<7;k++){float i=float(k),z=i/6.,gr=GO*(far+90.)-60.*h(vec2(i,S+2.))-X;if(gr<-8.)continue;float w=mix(4.2,7.6,z)*mix(.7,1.2,h(vec2(i,S+8.)))*smoothstep(-6.,110.,gr+6.);float y=yo(p.x,i),sl=(yo(p.x+1.5,i)-y)/1.5,nm=1./sqrt(1.+sl*sl),d=(p.y-y)*nm;
+vec4 look(vec2 p){float X=abs(p.x-CX),far=max(CX,R.x-CX);vec4 o=vec4(0.);for(int k=0;k<7;k++){float i=float(k),z=i/6.,gr=GO*(far+90.)-60.*h(vec2(i,S+2.))-X;if(gr<-8.)continue;float w=mix(4.2,7.6,z)*mix(.7,1.2,h(vec2(i,S+8.)))*smoothstep(-6.,110.,gr+6.);float y=yo(p.x,i),sl=(yo(p.x+1.5,i)-y)/1.5,nm=1./sqrt(1.+sl*sl),d=(p.y-y)*nm;if(abs(d)>w+22.)continue;
  float al=smoothstep(w+.6,w-.7,abs(d))*step(0.,gr+w*.5);vec3 c=vec3(0.);if(al>0.){float v=clamp(d/w,-1.,1.),L=sqrt(1.-v*v);float bk=fb(vec2(p.x*.09+i*3.,v*2.+i));vec3 A=mix(vec3(.17,.1,.07),vec3(.36,.27,.13),bk);A=mix(A,vec3(.27,.36,.13),.6*smoothstep(.45,.7,n(vec2(p.x*.03,i))));c=A*(.34+1.05*max(0.,L*.55-v*.75))+vec3(.5,.45,.3)*pow(max(0.,L*.6-v*.8),9.)*.5;}
  float sp=17.+6.*h(vec2(i,3.)),id=floor(p.x/sp),fx=(fract(p.x/sp)-.5)*sp,up=h(vec2(id,i+S))<.5?-1.:1.,len=(10.+9.*h(vec2(id,i+9.)))*smoothstep(10.,80.,gr),e=d*up-w*.7;if(e>0.&&e<len){float hw=(1.-e/len)*3.6,cx=fx-e*.34*(h(vec2(id,i+4.))<.5?-1.:1.);float s=smoothstep(hw+.5,hw-.5,abs(cx));if(s>al){vec3 T=mix(vec3(.4,.24,.13),vec3(.98,.9,.72),e/len);c=T*(cx<0.?1.12:.62);al=s;}}
  // нижние лозы в тени верхних
@@ -161,7 +161,7 @@ vec4 look(vec2 p){float v=p.y/R.y,hem=T0*(1.-.05-.035*sin(p.x*.05+1.)-.02*sin(p.
 export const JET = `${BURN}uniform vec2 A; uniform vec2 E; uniform float HD; uniform float TL; uniform float W0; uniform float CONE; uniform float K; uniform float t;
 vec4 look(vec2 p){vec2 ab=E-A;float L=length(ab);vec2 D=ab/L,q=p-A;float x=dot(q,D),y=q.x*D.y-q.y*D.x;if(x<-20.)return vec4(0.);float s=20.;vec2 w=vec2(n(vec2(x/s-t*8.,y/s)),n(vec2(x/s-t*7.,y/s+9.)))-.5;x+=w.x*26.;y+=w.y*20.;float W=W0*(.62+.5*x/L)+CONE*max(x,0.);float v=y/W,u=x/L;vec2 z=vec2(x/s*.6-t*9.,y/s*1.4)+w;float b=(1.-abs(2.*n(z)-1.))*.55+n(z*2.4+5.)*.3+n(z*4.8)*.15;
  float f=(1.-v*v)*1.15*smoothstep(HD,HD-.14,u)*smoothstep(TL-.02,TL+.2,u+.1*b)*smoothstep(-.03,.05,u)+(b-.55)*.85;f*=step(abs(v),1.5)*smoothstep(HD+.04,HD-.03,u);float al=smoothstep(.06,.4,f);if(al<=0.)return vec4(0.);if(K<.5)return vec4(burn(clamp(f*.95,0.,1.)*(.55+.62*b))*al,al*.9);
- vec3 c=mix(vec3(.22,.45,.72),vec3(.94,.99,1.),clamp(f*.7*(.35+.9*b),0.,1.));float a=al*(.4+.5*b);return vec4(c*a,a);}`;
+ vec3 c=mix(vec3(.22,.45,.72),vec3(.94,.99,1.),clamp(f*.7*(.35+.9*b),0.,1.));float a=al*(.1+.66*b*b);if(K>1.5){float e=fb(vec2(x*.006-t*2.6,y*.045+.5*w.x)),k=fb(vec2(x*.013-t*4.2,y*.1+7.));c=mix(vec3(.44,.47,.56),vec3(.84,.87,.94),e);a=smoothstep(.06,.7,f)*(smoothstep(.36,.78,e)*.5+smoothstep(.52,.8,k)*.3);}return vec4(c*a,a);}`;
 
 // ---------- Кучевое облако: горсть клубов, свет сверху слева, низ рваный. S: какое ----------
 export const CUMULUS = `uniform float S;

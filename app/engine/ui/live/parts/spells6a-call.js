@@ -9,7 +9,7 @@ import { seg } from './feats-kit.js';
 import { ready } from './redo2-rolls.js';
 import { visit } from './trace.js';
 import { cuff } from './guests2.js';
-import { at, bake, chips, crowd, hash, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
+import { at, bake, chips, crowd, hold, inside, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
 import { FOOD, LINEN, STRATA } from './spells6a-lens.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */

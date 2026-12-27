@@ -33,22 +33,22 @@ import { at, blade, chunk, cloud, fine, hold, once, ring, SKY, TAU } from './fea
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
 /** Поле шире телефона: вещи и пути крупнее. @param {Fx} S */
-const wideOf = (S) => clamp(S.w / 390, .9, 1.35);
+export const wideOf = (S) => clamp(S.w / 390, .9, 1.35);
 /**
  * Кадр сцены у костей, которые уже разложены по строкам итога: легли, рука развела их по местам, и только тогда по ним бьют. До этого вещь
  * подходит (lead мс), поэтому пустого ожидания нет. fx, fy — где кости сейчас. @param {Cast} c @param {number} END @param {number} lead @param {(o: import('./maneuvers-rolls.js').Beat) => boolean | void} draw
  */
-const act = (c, END, lead, draw) => { const ms = laid(c.S) - lead; rig(c, END + ms + 40, (o) => { const z = o.z - ms; return z < 0 ? undefined : z > END ? false : draw({ ...o, z, fx: o.X, fy: o.Y }); }); };
+export const act = (c, END, lead, draw) => { const ms = laid(c.S) - lead; rig(c, END + ms + 40, (o) => { const z = o.z - ms; return z < 0 ? undefined : z > END ? false : draw({ ...o, z, fx: o.X, fy: o.Y }); }); };
 /** Куда расти от кубика, чтобы не лечь на число под ним: вверх и в стороны. @param {number} u 0…1 */
 const aside = (u) => .42 - u * (Math.PI + .84);
 /** Краски живой струи: тень, свет, ореол. */
 const FLUX = { blood: { CA: [.5, .02, .08], CB: [1, .3, .26], GLO: [.9, .12, .1] }, soul: { CA: [.04, .2, .16], CB: [.56, .98, .72], GLO: [.2, .8, .5] }, gold: { CA: [.5, .2, .02], CB: [1, .76, .3], GLO: [1, .62, .16] } };
 /** Через сколько мс после того, как кости легли, рука закончит их раскладывать. @param {Fx} S */
-const laid = (S) => 780 + Math.min(420, S.all.length * 45);
+export const laid = (S) => 780 + Math.min(420, S.all.length * 45);
 /** Толкнуть кости; ту, что рука ещё несёт на место, — сразу, как опустит. @param {Fx} S @param {Seen[]} l @param {Parameters<typeof bump>[2]} o */
-const kick = (S, l, o) => { for (const d of l) if (d.die.state !== 'move') bump(S, [d], o); else S.run((t) => { if (d.die.state === 'move') return t < 500; bump(S, [d], o); return false; }); };
+export const kick = (S, l, o) => { for (const d of l) if (d.die.state !== 'move') bump(S, [d], o); else S.run((t) => { if (d.die.state === 'move') return t < 500; bump(S, [d], o); return false; }); };
 /** Сколько раз за кадр при n раз в секунду. @param {number} n @param {number} dt с */
-const often = (n, dt) => { const v = n * Math.min(dt, .05); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
+export const often = (n, dt) => { const v = n * Math.min(dt, .05); return Math.floor(v) + (Math.random() < v % 1 ? 1 : 0); };
 /** Отрезок ломаной от доли a до доли b. @param {P[]} l @param {number} a @param {number} b @returns {P[]} */
 const cutOf = (l, a, b) => {
   const n = l.length - 1, i0 = clamp(a) * n, i1 = clamp(b) * n; if (i1 <= i0) return []; const p = (/** @type {number} */ u) => { const i = Math.min(n - 1, Math.floor(u)), q = u - i; return /** @type {P} */ ([mix(l[i][0], l[i + 1][0], q), mix(l[i][1], l[i + 1][1], q)]); };

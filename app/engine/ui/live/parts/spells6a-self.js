@@ -58,7 +58,7 @@ export const ice = timed((w) => {
 
 /** @type {Scene} */
 export const stone = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, ms = 2780, N = 8, T = (/** @type {number} */ i) => 300 + i * 135, HOP = 1640, SLAM = 1960, one = once(), s = clamp(me.h * .72, 34, 60) * k;
+  const { S, F, hi: g, me, view: v, k } = w, ms = 2780, T = (/** @type {number} */ i) => 300 + i * 135, HOP = 1640, SLAM = 1960, one = once(), s = clamp(me.h * .72, 34, 60) * k;
   // места камней по краю плитки, откуда каждый прилетает — из-за нижнего и боковых краёв поля
   const slots = [[-.5, .32], [.5, .32], [-.5, -.42], [.5, -.42], [-.2, .56], [.24, .56], [-.24, -.56], [.2, -.56]].map(([X, Y], i) => ({ i, X: X * me.w, Y: Y * me.h, x0: v.l + v.w * (X < 0 ? -.12 : 1.12), y0: v.t + v.h * (.55 + .5 * hash(i)), z: s * (.8 + .45 * hash(i + 3)), a: hash(i + 5) * 6 }));
   /** @type {(HTMLCanvasElement | null)[]} */ let pics = [];
@@ -74,7 +74,7 @@ export const stone = timed((w) => {
 
 /** @type {Scene} */
 export const wind = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, ms = 2700, UP = [160, 820], DOWN = [2180, ms - 40], tw = twin(w, me), H = Math.min(26 * k, Math.max(8, me.t - w.view.t - 6)), side = crowd(w, 7, 300), one = once();
+  const { F, lo, hi: g, me, k } = w, ms = 2700, UP = [160, 820], DOWN = [2180, ms - 40], tw = twin(w, me), H = Math.min(26 * k, Math.max(8, me.t - w.view.t - 6)), side = crowd(w, 7, 300), one = once();
   const pose = (/** @type {number} */ t) => { const u = both(seg(t, UP)) * (1 - both(seg(t, DOWN))); return { y: -H * u + 3 * Math.sin(t / 210) * u, x: 5 * Math.sin(t / 330) * u, r: 2.2 * Math.sin(t / 270) * u, u }; };
   const M = 40 * k, W = me.w * 1.7 + M, HH = me.h * 3.2 + M;
   return { ms, begin() {
@@ -82,7 +82,7 @@ export const wind = timed((w) => {
     // соседей обдувает по кругу: все гнутся по ходу ветра
     for (const p of side) { const dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy) || 1, f = Math.exp(-d / (210 * k)), T = 260 + d * .8; go(w, p, T, ms, (t) => { const z = hold(t, T, T + 420, DOWN[0], ms), j = Math.sin(t / 60 + d) * .5 + Math.sin(t / 23 + d); return { x: (-dy / d * 24 * f + j * 1.6 * f) * z * k, y: dx / d * 15 * f * z * k, r: (dx > 0 ? 1 : -1) * 6 * f * z + j * f * z }; }, 70); }
   }, step(t, o) {
-    const q = pose(t), off = part(o, 0, 420), a = part(t, 60, 420) * (1 - off), z = 1 - .7 * inn(off, 1.5), cx = me.x + q.x, cy = me.y + q.y, X = cx - W / 2, Y = cy - HH / 2, gy = (/** @type {number} */ half) => { if (a > .01) at(g, cx, cy, 0, z, z, () => put(g, GYRE, -W / 2, -HH / 2, W, HH, 1, { B: [W / 2, HH / 2, me.w / 2, me.h * .62], t: t / 1000, HALF: half, AL: a, RAD: 1.08 })); };
+    const q = pose(t), off = part(o, 0, 420), a = part(t, 60, 420) * (1 - off), z = 1 - .7 * inn(off, 1.5), cx = me.x + q.x, cy = me.y + q.y, gy = (/** @type {number} */ half) => { if (a > .01) at(g, cx, cy, 0, z, z, () => put(g, GYRE, -W / 2, -HH / 2, W, HH, 1, { B: [W / 2, HH / 2, me.w / 2, me.h * .62], t: t / 1000, HALF: half, AL: a, RAD: 1.08 })); };
     gy(0); if (tw.away) tw.draw(g, q); gy(1);
     if (t > 200 && o < 0) for (let i = times(1.5); i--;) { const b = rnd(0, TAU), c = Math.cos(b), s = Math.sin(b); F.puff('dust', cx + c * me.w * .62, cy + s * me.h * .9 + 12 * k, -s * 230 * k, c * 90 * k - 20, 5 * k, rnd(11, 20) * k, rnd(.35, .6), { a: .5, lo: true }); if (often(.5)) F.spark(cx + c * me.w * .7, cy + s * me.h, -s * 340 * k, c * 120 * k, 'paper', { fall: 0, life: rnd(.2, .4) }); }
     F.light(lo, me.x, me.t + me.h + 10 * k, me.w * .6, .16 * q.u, '210, 236, 255');
@@ -109,7 +109,7 @@ export const trueSeeing = timed((w) => {
 
 /** @type {Scene} */
 export const guise = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, low = w.opts?.way === 'lower', ms = 2760, OPEN = [380, 900], BEAT = [980, 1560], one = once(), SZ = Math.min(clamp(me.w * .8, 110, 170) * k, v.w * .36, Math.max(96, v.h * .3)), rgb = low ? '255, 96, 40' : '255, 224, 150', ramp = low ? 'fire' : 'gold', side = crowd(w, 6, 260);
+  const { F, lo, hi: g, me, view: v, k } = w, low = w.opts?.way === 'lower', ms = 2760, OPEN = [380, 900], BEAT = [980, 1560], one = once(), SZ = Math.min(clamp(me.w * .8, 110, 170) * k, v.w * .36, Math.max(96, v.h * .3)), rgb = low ? '255, 96, 40' : '255, 224, 150', ramp = low ? 'fire' : 'gold', side = crowd(w, 6, 260);
   const [cx, cy] = [clamp(me.x, v.l + SZ * .8, v.l + v.w - SZ * .8), Math.max(me.y, v.t + SZ * .95)], beat = (/** @type {number} */ t) => BEAT.reduce((s, b) => s + (t > b - 170 && t < b ? both(part(t, b - 170, b)) : t >= b ? 1.0 * Math.exp(-(t - b) / 120) * Math.cos((t - b) / 95) : 0), 0);
   const pose = (/** @type {number} */ t) => { const c = hump(t, 60, OPEN[0]), up = BEAT.reduce((s, b, i) => s + (i + 1) * .5 * both(part(t, b - 40, b + 200)), 0) * (1 - both(part(t, 2140, ms - 60))); return { y: (5 * c - 17 * Math.min(1.2, up)) * k + 2 * Math.sin(t / 190) * up, sy: 1 - .1 * c + .03 * up, sx: 1 + .02 * c + .03 * up }; };
   return { ms, begin() { ready(WINGS); go(w, me, 0, ms, pose, 80); for (const p of side) { const dx = p.x - me.x, d = Math.hypot(dx, p.y - me.y) || 1, f = Math.exp(-d / (220 * k)); go(w, p, BEAT[0] - 60, ms - 200, (t) => { const z = BEAT.reduce((s, b) => s + (t < b ? 0 : Math.sin(part(t, b, b + 480) * Math.PI * 1.5) * (1 - part(t, b, b + 480))), 0); return { x: Math.sign(dx || 1) * 15 * f * z * k, y: 13 * f * z * k, r: Math.sign(dx || 1) * 5 * f * z }; }, 60); } }, step(t, o) {
@@ -124,7 +124,7 @@ export const guise = timed((w) => {
 
 /** @type {Scene} */
 export const platinum = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, ms = 2860, sw = clamp(me.h * .52, 26, 44), sh = sw * 1.32, C = Math.max(4, Math.round(me.w / (sw * .86))), RW = Math.max(2, Math.round((me.h + sh * .3) / (sh * .5))), LAY = 180, STEP = 860 / (C * RW), DONE = LAY + 860 + 240, HIT = 1860, one = once(), [fx, fy] = above(w, me.x, me.y, 90 * k), A = Math.atan2(me.y - fy, me.x - fx), D = Math.hypot(me.x - fx, me.y - fy);
+  const { S, F, lo, hi: g, me, view: v, k } = w, ms = 2860, sw = clamp(me.h * .52, 26, 44), sh = sw * 1.32, C = Math.max(4, Math.round(me.w / (sw * .86))), RW = Math.max(2, Math.round((me.h + sh * .3) / (sh * .5))), LAY = 180, STEP = 860 / (C * RW), DONE = LAY + 860 + 240, HIT = 1860, one = once(), [fx, fy] = above(w, me.x, me.y, 90 * k), A = Math.atan2(me.y - fy, me.x - fx);
   /** Чешуйки: ряд за рядом снизу вверх, как кладут черепицу; верхняя накрывает нижнюю. */
   const all = Array.from({ length: C * RW }, (_, i) => { const r = Math.floor(i / C), c = i % C; return { i, x: (c + (r % 2 ? 1 : .5) - C / 2 - .25) * (me.w / C), y: me.h * .5 - sh * .3 - r * (me.h - sh * .35) / Math.max(1, RW - 1), T: LAY + (r * C + (r % 2 ? C - 1 - c : c)) * STEP, a: hash(i) * 5 - 2.5, s: 1 + i % 3 * 4 }; });
   /** @type {(HTMLCanvasElement | null)[]} */ let pics = [];
@@ -157,7 +157,7 @@ export const globe = timed((w) => {
 
 /** @type {Way} */
 export const heal = timed((w) => {
-  const { S, F, lo, hi: g, me, k } = w, FILL = [680, 1720], B1 = 1780, B2 = 2260, END = 3080, one = once(), M = 34 * k, X = me.l - M, Y = me.t - M, W = me.w + M * 2, H = me.h + M * 2;
+  const { S, F, lo, hi: g, me, k } = w, FILL = [680, 1720], B1 = 1780, B2 = 2260, END = 3080, one = once(), M = 34 * k, W = me.w + M * 2, H = me.h + M * 2;
   const pose = (/** @type {number} */ t) => { const sag = hold(t, 40, 420, FILL[0], FILL[1]), b = hump(t, B1, B1 + 240) + 1.25 * hump(t, B2, B2 + 300); return { y: 9 * k * sag + Math.sin(t / 260) * .8 * sag, r: -4.5 * sag, sx: 1 - .03 * sag + .06 * b, sy: 1 - .1 * sag + .1 * b }; };
   return { ms: END, begin() {
     ready(MEND); go(w, me, 40, B2 + 340, pose, 90); S.move(me.el, [{ filter: 'none' }, { filter: 'saturate(.15) brightness(.62)', offset: .22 }, { filter: 'saturate(.15) brightness(.62)', offset: .4 }, { filter: 'saturate(1.25) brightness(1.25)', offset: .8 }, { filter: 'none' }], { duration: FILL[1] + 500, easing: 'linear' });
@@ -182,7 +182,7 @@ const vapor = (g, tw, p, q, d, t, S, z = 1) => {
 
 /** @type {Way} */
 export const windWalk = timed((w) => {
-  const { S, F, me, view: v, k } = w, g = w.hi, END = 3340, MELT = [220, 860], GO = [780, 2560], BACK = [2480, 3140], team = [me, ...crowd(w, 3, 320)].map((p, i) => ({ p, i, tw: twin(w, p), T: i * 90 })), one = once(), RX = Math.min(v.w * .29, 190 * k), RY = Math.min(v.h * .2, 120 * k), C = [clamp(me.x, v.l + RX + 50, v.l + v.w - RX - 50), clamp(me.y, v.t + RY + 60, v.t + v.h - RY - 60)];
+  const { F, me, view: v, k } = w, g = w.hi, END = 3340, MELT = [220, 860], GO = [780, 2560], BACK = [2480, 3140], team = [me, ...crowd(w, 3, 320)].map((p, i) => ({ p, i, tw: twin(w, p), T: i * 90 })), one = once(), RX = Math.min(v.w * .29, 190 * k), RY = Math.min(v.h * .2, 120 * k), C = [clamp(me.x, v.l + RX + 50, v.l + v.w - RX - 50), clamp(me.y, v.t + RY + 60, v.t + v.h - RY - 60)];
   return { ms: END, begin() { for (const m of team) m.tw.take(); }, step(t) {
     const wind1 = hold(t, GO[0] - 200, GO[0] + 300, GO[1] - 400, GO[1]);
     for (const m of team.slice().reverse()) { const d = both(part(t, MELT[0] + m.T, MELT[1] + m.T)) * (1 - both(part(t, BACK[0] + m.T, BACK[1] + m.T * .6))), u = both(part(t, GO[0] + m.T, GO[1] + m.T)), near = hold(t, GO[0] + m.T, GO[0] + 620 + m.T, GO[1] - 420, GO[1] + m.T * .6), a = u * TAU * 1.25 + m.i * TAU / team.length - .9, X = near * (C[0] + RX * Math.cos(a) - m.p.x), Y = near * (C[1] + RY * Math.sin(a) - m.p.y); if (m.tw.away) vapor(g, m.tw, m.p, { x: clamp(X, v.l + 40 - m.p.x, v.l + v.w - 40 - m.p.x), y: clamp(Y, v.t + 30 - m.p.y, v.t + v.h - 30 - m.p.y), r: 0 }, d, t, m.i + 1, .82 + .1 * (m.i % 3));

@@ -5,11 +5,11 @@ import { put } from '../lens.js';
 import { foe } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { twin } from './spells5a-kit.js';
-import { cards, dust, go, hump, near, on, rest } from './spells3a-kit.js';
+import { cards, dust, go, hump, near, rest } from './spells3a-kit.js';
 import { seg } from './feats-kit.js';
 import { clear } from './redo2.js';
 import { ready } from './redo2-rolls.js';
-import { at, bake, chips, crowd, hash, hold, lay, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
+import { bake, chips, crowd, hash, hold, once, ring, smoke, spray, TAU } from './spells6a-kit.js';
 import { BRIAR, GATE, LEAF, MIST, STRATA, SUNRAY } from './spells6a-lens.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -184,7 +184,7 @@ export const viaPlants = timed((w) => {
 
 /** @type {Way} */
 export const bones = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, END = 3340, l = crowd(w, 6), list = (l.length ? l : [me]).map((p, i) => ({ p, i, T: 520 + i * 190, DOWN: 2360 + i * 70, H: Math.min(74 * k, Math.max(16, p.t - v.t - 4)), low: p.t - v.t < 60 * k })), one = once();
+  const { S, F, lo, me, view: v, k } = w, END = 3340, l = crowd(w, 6), list = (l.length ? l : [me]).map((p, i) => ({ p, i, T: 520 + i * 190, DOWN: 2360 + i * 70, H: Math.min(74 * k, Math.max(16, p.t - v.t - 4)), low: p.t - v.t < 60 * k })), one = once();
   /** Столб бьёт снизу, перелёт, встал; в конце уходит обратно в землю. @param {typeof list[number]} c @param {number} t */
   const up = (c, t) => { const u = t - c.T; if (u < 0) return 0; const e = out(part(u, 0, 130), 1.6), b = 1 + .16 * ring(u - 130, 110, 36) * (u > 130 ? 1 : 0); return c.H * e * b * (1 - inn(part(t, c.DOWN, c.DOWN + 520), 1.6)); };
   return { ms: END, begin() { ready(STRATA); go(w, me, 60, 700, (t) => { const u = hump(t, 60, 380), b = ring(t - 420, 130, 44); return t < 420 ? { y: -14 * k * u } : { y: 8 * k * b, sy: 1 - .08 * Math.max(0, b) }; }, 40);
