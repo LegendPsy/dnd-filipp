@@ -49,7 +49,7 @@ export const fightingStyles = [
   // безоружный удар 1к6 + Сила; без оружия и щита в руках — 1к8; в начале своего хода 1к4 дробящего схваченному тобой существу
   style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
     mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
-    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
+    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', if: 'turn:own', turnOnce: 'unarmed-fighting-grapple', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
   }, { book: 'tce', page: 42 }),
   // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, заклинательная характеристика — Харизма;
   // на каждом новом уровне паладина один можно заменить другим заговором жреца

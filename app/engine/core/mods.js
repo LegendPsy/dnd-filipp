@@ -126,6 +126,7 @@ export function parseToken(raw) {
  * @property {boolean} conc
  * @property {Set<string>} cond
  * @property {Set<string>} act       id действующих эффектов
+ * @property {Set<string>} [did]     умения, которые только что применили (state.did): к ним можно «вместе с»
  * @property {Set<string>} [sum]     кто призван и рядом: вид существа и чем призван
  * @property {Set<string>} [have]    запасы, которые копят, где есть хоть один
  * @property {Set<string>} [bag]     вещи, которые герой носит с собой
@@ -157,6 +158,7 @@ export function stateToken(t, s) {
     case 'conc': ok = s.conc; break;
     case 'cond': ok = t.vals.some((v) => s.cond.has(v)); break;
     case 'act': ok = t.vals.some((v) => s.act.has(v)); break;
+    case 'did': ok = t.vals.some((v) => !!s.did?.has(v)); break;
     case 'sum': ok = t.vals.some((v) => !!s.sum?.has(v)); break;
     case 'paid': ok = s.paid ? t.vals.some((v) => !!s.paid?.has(v)) : undefined; break;
     case 'have': ok = t.vals.some((v) => !!s.have?.has(v)); break;
@@ -166,7 +168,7 @@ export function stateToken(t, s) {
       return o === undefined ? m in s.modes : s.modes[m] === o;
     });
       break;
-    case 'turn': ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || ((s.round ?? 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own'))); break;
+    case 'turn': ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || ((s.round ?? 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own'))); break;
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
     case 'own': ok = t.vals.some((v) => !!s.own?.has(v)); break;
     case 'gear': ok = t.vals.some((v) => !!s.gear?.has(v)); break;

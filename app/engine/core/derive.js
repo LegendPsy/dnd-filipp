@@ -348,6 +348,7 @@ export function derive(hero, rulesIn, opt = {}) {
     conc: !!st.conc,
     cond: conds,
     act: actIds,
+    did: new Set(st.did || []),
     // запасы, которые копят: в записи героя накопленное лежит с минусом
     sum: new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via])),
     have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),

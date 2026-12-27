@@ -20,7 +20,7 @@ export const longDeath = {
     {
       // Опустили до 0 хитов существо в 5 футах — временные хиты: Мудрость + уровень монаха (не меньше 1).
       id: 'long-death-touch', n: 'Касание смерти', en: 'Touch of Death',
-      acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'auto', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
+      acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'free', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
     },
     {
       // Действием: каждое существо в 30 футах, которое вас видит, — спасбросок Мудрости или испугано до конца вашего следующего хода.
@@ -185,7 +185,7 @@ export const mercy = {
       // Исцеляющая рука ещё снимает одну болезнь или состояние: ослеплён, оглох, парализован, отравлен, ошеломлён.
       // Повреждающая рука ещё отравляет до конца вашего следующего хода.
       id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
-      acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
+      acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', if: 'did:hand-of-healing', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
       note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
     },
     { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },

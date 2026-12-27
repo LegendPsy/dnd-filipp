@@ -3773,6 +3773,7 @@ export function use(c, cmd, redo = false) {
   const paid = pay(c, alt ? raw.payAlt : flow ? undefined : raw.pay, { owner, item: view?.item, opts, name, ...(pool?.slot ? { slot: pool.slot } : {}) });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
+  didNote(c, raw, sh);
   if ((cost === 'bonus' || (cost === 'action' && raw.joins)) && c.fight && !joined && !also.length) st.turn.used = { ...(st.turn.used || {}), [byKey]: raw.id };
   if (gun && raw.id !== 'cannon-detonate' && c.fight) st.turn.used = { ...(st.turn.used || {}), guns: [...(st.turn.used?.guns || []), gun.uid] };
   if (flow && raw.within.take !== undefined) {
@@ -4173,6 +4174,21 @@ function byFits(raw, used, sh) {
   };
   const hits = used?.atkWith || [];
   return by.all ? hits.every(fits) : hits.some(fits);
+}
+
+/** id умений, вместе с которыми это применяют (слова did: условия). @param {any} raw @returns {string[]} */
+const withOf = (raw) => String(raw?.if || '').split(' & ').map((t) => t.trim()).filter((t) => t.startsWith('did:')).flatMap((t) => t.slice(4).split('|'));
+
+/**
+ * «Вместе со Вторым дыханием»: умение применили — то, что идёт вместе с ним, стало можно, один раз (state.did). Само такое
+ * умение повод забирает. Повод уходит с концом хода и с отдыхом (time.js). @param {Ctx} c @param {any} raw @param {any} sh
+ */
+function didNote(c, raw, sh) {
+  const st = c.st;
+  const took = withOf(raw);
+  const left = (st.did || []).filter((/** @type {string} */ id) => !took.includes(id) && id !== raw.id);
+  if (sh.acts.some((/** @type {any} */ a) => withOf(c.rules.acts.get(a.id)?.a).includes(raw.id))) left.push(raw.id);
+  if (left.length) st.did = left; else delete st.did;
 }
 
 /** Строка таблицы, которую называет сам игрок (эликсир за ячейку). @param {Ctx} c @param {any} raw @param {any} row @returns {string} */
@@ -4630,6 +4646,8 @@ function ifText(c, cond) {
     const zero = k === 'act' && !neg ? vals.find((id) => c.rules.acts.get(id)?.a?.eff?.onZero) : undefined;
     if (zero) return `сначала уменьшите урон до 0 умением ${nm(zero)} в «Меня ранили»`;
     if (k === 'paid' && vals.includes('attack')) return neg ? 'только не ударом действия «Атака»' : 'только ударом действия «Атака», а не бонусным действием';
+    if (k === 'did') return `сначала примените ${vals.map(nm).join(' или ')}: это вместе с ним, один раз`;
+    if (k === 'turn' && v === 'fight') return 'только в бою';
     if (k === 'act') return neg ? `пока действует ${vals.map(nm).join(' или ')}, нельзя` : `сначала включите ${vals.map(nm).join(' или ')}`;
     if (k === 'paid') return neg ? `не ударами умения ${vals.map(nm).join(' или ')}` : `сначала примените ${vals.map(nm).join(' или ')}: это вместе с его ударами`;
     if (k === 'turn') return v === 'round1' ? (neg ? 'только после первого раунда боя' : 'только в первом раунде боя') : v === 'first' ? (neg ? 'только не в первый ход боя' : 'только в свой первый ход боя') : v === 'own' ? (neg ? 'только не в свой ход' : 'только в свой ход') : (neg ? 'только в свой ход' : 'только в чужой ход');
@@ -4659,6 +4677,11 @@ function ifGo(c, cond) {
     const neg = t.startsWith('!');
     const [k, v] = (neg ? t.slice(1) : t).split(':');
     const vals = (v || '').split('|');
+    if (k === 'did') return 'act:' + (vals.find((id) => sh.acts.some((/** @type {any} */ a) => a.id === id)) ?? vals[0]);
+    if (k === 'turn' && v === 'fight') {
+      if (!c.st.turn) return 'fight.start';
+      continue;
+    }
     if (k === 'turn') {
       const mine = !!c.st.turn?.me;
       const want = (v === 'own') !== neg;

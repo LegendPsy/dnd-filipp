@@ -56,7 +56,7 @@ export const assassin = {
     {
       // Попали по застигнутому врасплох — спасбросок Телосложения (8 + Ловкость + бонус мастерства), провал — урон атаки удвоен.
       id: 'death-strike', n: 'Смертельный удар', en: 'Death Strike',
-      acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, note: 'провал — урон этой атаки по цели вдвое больше' }],
+      acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, double: true, note: 'провал — урон этой атаки по цели вдвое больше' }],
     },
   ],
 };

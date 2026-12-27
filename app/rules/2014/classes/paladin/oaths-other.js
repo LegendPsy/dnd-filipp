@@ -146,7 +146,7 @@ export const redemption = {
     {
       // Кончаете ход в бою с хитами меньше половины и не недееспособны — восстанавливаете 1к6 + половину уровня паладина.
       id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
-      acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:under & !cond:incapacitated', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+      acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'turn:fight & hp:under & !cond:incapacitated', turnOnce: 'protective-spirit', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
     },
     {
       // Сопротивление всему урону от других существ; попавший по вам атакой получает излучение — половину урона, что вы получили.
