@@ -44,10 +44,14 @@ import { leaveAfter, LEAVE } from './leave.js';
 import { mountLive } from './live/live.js';
 import { makeUnfinished } from '../store/unfinished.js';
 import { warmPics } from '../body/gl/pics.js';
-import { mountPanelLive } from './live/panel.js';
+import { bleeds, mountPanelLive } from './live/panel.js';
+import { addedTo, rider } from './live/deed.js';
+import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
+import { learnKin } from './live/item-kin.js';
+import { born } from './live/born.js';
 import { mountWide } from './wide.js';
 import { wide } from './wide-mode.js';
 
@@ -147,7 +151,7 @@ export const slotOf = (id) => TABS.find((t) => t.id === id)?.back || id;
  * @param {HTMLElement} root <main id="app">
  * @param {{ hero: any, rules: any, tab?: string, onStep?: (j: import('../core/journal.js').Journal) => void,
  *           onHome?: () => void, archive?: boolean, save?: import('./settings.js').SaveInfo,
- *           learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
+ *           born?: boolean, learn?: import('./learn/host.js').Learn, journal?: import('../core/journal.js').Journal, dice?: Record<number, number[]>,
  *           party?: Parameters<typeof mountParty>[2], right?: string, was?: import('../core/journal.js').Journal }} opts  onHome — «Выйти в начальное меню» в шторке
  *   «Настройки» (шестерёнка на портрете; в самом приложении); save — где сохранён герой и ссылка для переноса
  *   на другой телефон (блок «Перенос на другой телефон» в «Настройках»; на стенде нет);
@@ -189,10 +193,14 @@ export function mountSheet(root, opts) {
     if (!n) return base;
     return e.kind === 'attack' ? `${n}: попадание` : e.kind === 'dmg' ? `${n}: урон` : `${base}: ${n}`;
   };
+  /** Чем герой бьёт без оружия, если не кулаком: черта или раса, что дала кость. */
+  const fists = () => /** @type {any[]} */ (sheet.changes.get('unarmed.die', undefined, sheet.hpOk)).filter((x) => x.src?.id).sort((a, b) => b.v - a.v).slice(0, 1).map((x) => `body:${x.src.id}`);
+  /** Область дела, что зависит от выбора героя (дыхание: линия или конус по наследию): рисунку у кубиков. */
+  const shapes = () => (sheet.acts || []).filter((/** @type {any} */ a) => a.area?.shape && typeof ctx.rules.acts.get(a.id)?.a?.area === 'string').map((/** @type {any} */ a) => `area:${a.id}:${a.area.shape}`);
   /** @type {NonNullable<Parameters<typeof mountRoll2>[1]>} */
   const rollOpts = {
     history: () => historySheet(ctx),
-    active: () => (ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')),
+    active: () => [...(ctx.hero?.state?.act || []).map((/** @type {any} */ a) => String(a.id || a.of || '')), ...(ctx.hero?.state?.sum || []).flatMap((/** @type {any} */ s) => Object.values(s.pick || {}).map(String)), ...fists(), ...shapes()],
     back: () => backRoll(),
     // окно закрыто после броска: бросок окончательный, кубики до «Назад» больше не нужны
     done: () => {
@@ -335,9 +343,10 @@ export function mountSheet(root, opts) {
    */
   const leaveAll = () => {
     drawer.hide();
-    // в правой шторке ещё играет то, что в ней случилось: она уйдёт следом (live/panel.js)
-    panelLive.then(() => magic.close());
+    magicOff();
   };
+  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
+  const magicOff = () => panelLive.then(() => magic.close());
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -367,7 +376,7 @@ export function mountSheet(root, opts) {
     useRun = null;
     noteUse();
     // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magic.close();
+    if (usedCard) magicOff();
     usedCard = false;
   });
 
@@ -570,13 +579,15 @@ export function mountSheet(root, opts) {
         const sheetWas = sheet;
         sheet = derive(j.hero, rules);
         live.did(cmd, hasDice(r.events));
+        const rode = rider(cmd, hasDice(r.events), rules);
+        if (rode) live.did(rode);
         glass.take(j.hero, cmd.t === 'undo');
-        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, cmd, hasDice(r.events));
+        panelLive.take({ hero: before.hero, sheet: sheetWas }, { hero: j.hero, sheet }, rode || cmd, !rode && hasDice(r.events));
         pipsLive(app, cmd);
         if (r.out?.cast?.surgeAsk && surgeWay() !== 'self') { const k = castKey(cmd); surgeOf = { k, n: steps.filter((c) => castKey(c) === k).length }; setTimeout(surgeWatch, 420); }
         magic?.refresh();
         const win = rollWin();
-        if (cmd.t !== 'undo' && win.again(r.events || [])) {
+        if (cmd.t !== 'undo' && win.again(r.events || [], cmd)) {
           // поменялся бросок, что лежит в лотке (Везунчик, переброс, кость к итогу): лоток пересчитал итог у себя,
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
@@ -791,6 +802,7 @@ export function mountSheet(root, opts) {
   const over = turnOver(pane, free);
   // живые эффекты: лист сменился — событие видно на нём самом (live/live.js)
   warmPics();
+  learnKin(rules); // у вещей рисунок один на род дела: какой вещи какой, видно из правил
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
@@ -802,7 +814,12 @@ export function mountSheet(root, opts) {
     // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
     big: (a, b, cmd, host) => {
       const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
-      return !!e && e.id !== 'ties.focus' && e.id !== 'tile.deed';
+      // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
+      // хиты дало дело со своим рисунком: играет он в своей плитке, а не общее «прибавилось» у сердца
+      const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
+      // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
+      const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
+      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -817,7 +834,7 @@ export function mountSheet(root, opts) {
     late = false;
     const look = sheet.look?.key || '';
     const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-    const turn = lookShown !== undefined && lookShown !== look && !fx?.look ? over.take(look ? 1 : -1) : null;
+    const turn = lookShown !== undefined && lookShown !== look && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
     lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
@@ -1263,6 +1280,7 @@ export function mountSheet(root, opts) {
    */
   function redoRoll(spec, change, kept) {
     if (j !== spec.after) return { no: { n: 'Бросок уже ушёл' } };
+    const was = { hero: j.hero, sheet };
     let on = spec.on;
     if (change.add) on = [...on, change.add];
     // вдохновение на кость урона: тратится, и обратно его не взять — новое число уже видели
@@ -1303,6 +1321,8 @@ export function mountSheet(root, opts) {
     j = r.journal;
     steps = [...spec.steps, ...pre, cmd2].slice(-j.past.length);
     sheet = derive(j.hero, rules);
+    const own = addedTo(change.add, spec);
+    if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     magic?.refresh();
     if (pending) pending.after = j;
     rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
@@ -1377,10 +1397,11 @@ export function mountSheet(root, opts) {
   }
 
   draw();
+  if (opts.born) live.play(born);
   party.ready(); // всё, что ждало связи с прошлого раза, доходит теперь
   const was = opts.was && left?.read(opts.was);
   if (was) askLeft(was);
-  return { redraw: draw, side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
+  return { redraw: draw, born: () => live.play(born), side, party, magic, tabOrder, ctx, get journal() { return j; }, calm, swap };
 }
 
 /**

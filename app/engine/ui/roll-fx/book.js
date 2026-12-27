@@ -29,12 +29,12 @@ export const BOOK = {
   // некротика
   'chill-touch': ['hand'], 'toll-the-dead': ['bell'], 'sapping-sting': ['sink', { pow: .7, small: 1 }], 'arms-of-hadar': ['grip'], 'inflict-wounds': ['touch'], 'vampiric-touch': ['touch', { drain: 1 }], blight: ['wither'], 'wither-and-bloom': ['wither', { bloom: 1 }], 'negative-energy-flood': ['ray', { w: 15 }], 'circle-of-death': ['burst', { r: 190 }], harm: ['wither', { pow: 1.2 }], 'finger-of-death': ['ray', { w: 7 }], 'abi-dalzims-horrid-wilting': ['wither', { pow: 1.3, dry: 1 }], 'time-ravage': ['wither', { pow: 1.4, dry: 1 }],
   // излучение
-  'sacred-flame': ['column', { w: 20, held: 200 }], 'word-of-radiance': ['burst', { r: 100 }], 'guiding-bolt': ['bolt', { pow: 1.35 }], moonbeam: ['column', { w: 40, held: 620, boom: 0, ink: 'moon' }], 'spirit-guardians': ['spirits'], 'sickening-radiance': ['cloud', { ink: 'sick' }], 'wall-of-light': ['wall'], dawn: ['column', { w: 70, held: 560 }], sunbeam: ['line', { w: 30 }], forbiddance: ['burst', { r: 140 }], sunburst: ['burst', { r: 210 }],
+  'sacred-flame': ['column', { w: 20, held: 200 }], 'word-of-radiance': ['burst', { r: 100 }], moonbeam: ['column', { w: 40, held: 620, boom: 0, ink: 'moon' }], 'spirit-guardians': ['spirits'], 'sickening-radiance': ['cloud', { ink: 'sick' }], 'wall-of-light': ['wall'], dawn: ['column', { w: 70, held: 560 }], sunbeam: ['line', { w: 30 }], forbiddance: ['burst', { r: 140 }], sunburst: ['burst', { r: 210 }],
   // разум
   'mind-sliver': ['mind', { needle: 1 }], 'vicious-mockery': ['mind', { mock: 1 }], 'dissonant-whispers': ['mind', { whisper: 1 }], 'mind-spike': ['mind', { needle: 1, pow: 1.1 }], 'tashas-mind-whip': ['whip', { m: 'psy' }], antagonize: ['mind'], 'raulothims-psychic-lance': ['ray', { w: 9 }], 'synaptic-static': ['burst', { r: 140 }], 'mental-prison': ['cage'], feeblemind: ['mind', { crack: 1 }], 'maddening-darkness': ['cloud'], 'psychic-scream': ['burst', { r: 200 }],
   // клинки, шипы, рой
   'thorn-whip': ['whip'], 'spike-growth': ['spikes'], 'cloud-of-daggers': ['swarm', { kind: 'blade', n: 16 }], 'insect-plague': ['swarm', { kind: 'fly', n: 60 }], 'blade-barrier': ['wall'], 'wall-of-thorns': ['wall'],
-  'chaos-bolt': ['bolt', { chaos: 1 }], 'chromatic-orb': ['orb'], 'absorb-elements': ['bolt'],
+  'chaos-bolt': ['bolt', { chaos: 1 }], 'chromatic-orb': ['orb'],
   // лечение
   'cure-wounds': ['mend'], 'healing-word': ['mend', { word: 1 }], 'prayer-of-healing': ['mend', { many: 1 }], 'mass-healing-word': ['mend', { word: 1, many: 1 }], 'mass-cure-wounds': ['mend', { many: 1 }], heal: ['mend', { big: 1 }], 'mass-heal': ['mend', { big: 1, many: 1 }], regenerate: ['mend', { knit: 1 }],
   // прибавки к попаданию
@@ -51,15 +51,18 @@ const SPARKS = { slash: ['cut'], pierce: ['bolt'], blunt: ['blunt'] };
 const beast = (n) => (/укус|пасть|клюв|клык/i.test(n) ? ['bite'] : /когт|лап/i.test(n) ? ['claws'] : /хвост|кулак|копыт|таран|рог|удар/i.test(n) ? ['fist'] : /щупал/i.test(n) ? ['grip'] : /плюн|плевок/i.test(n) ? ['bolt'] : null);
 
 /**
- * Какой рисунок у броска e. @param {any} e бросок @param {any} rules @param {string} name название того, чем бьют
+ * Какой рисунок у броска e. @param {any} e бросок @param {any} rules @param {string} name название того, чем бьют @param {string[]} active что сейчас действует и какие призваны (сущность дрейка)
  * @returns {{form: string, m: string, p: any}}
  */
-export function lineOf(e, rules, name = '') {
+export function lineOf(e, rules, name = '', active = []) {
   const id = String(e.of || ''), sp = rules?.spells?.get?.(id), act = rules?.acts?.get?.(id)?.a;
   let m = e.kind === 'heal' || e.kind === 'hd' ? 'heal' : (e.tags || []).find((/** @type {string} */ t) => /^(fire|cold|elec|acid|poi|snd|force|necro|rad|psy|slash|pierce|blunt)$/.test(t)) || 'blunt';
-  const base = id.replace(/-(2022|2024)$/, '');
+  /** То же умение в другом издании рисуется так же. @param {string} x */
+  const plain = (x) => x.replace(/-(2022|2024)$/, ''), base = plain(id);
+  // безоружный удар бьёт тем, что дало кость: когтями «Драконьей шкуры», а не кулаком
+  const own = id === 'unarmed' ? active.find((x) => x.startsWith('body:'))?.slice(5) || '' : '';
   /** @type {Line | null} */
-  let line = BOOK[id] || BOOK[base] || null;
+  let line = (own && (BOOK[own] || BOOK[plain(own)])) || BOOK[id] || BOOK[base] || null;
   const phys = m === 'slash' || m === 'pierce' || m === 'blunt';
   if (!line && m === 'heal') line = ['mend'];
   if (!line && /^cons-|potion/.test(id)) line = ['splash'];
@@ -69,6 +72,8 @@ export function lineOf(e, rules, name = '') {
   if (!line && phys) line = beast(name) || /** @type {any} */ (SPARKS)[m];
   if (!line) line = ['bolt'];
   const p = { ...(line[1] || {}) };
+  if (typeof act?.area === 'string') p.area = active.find((x) => x.startsWith(`area:${id}:`))?.split(':')[2] || '';
+  if (typeof p.m === 'function') p.m = m === 'blunt' ? p.m(active) : '';
   if (p.m) m = p.m;
   return { form: line[0], m, p };
 }

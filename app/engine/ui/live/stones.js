@@ -14,6 +14,7 @@
 //  поменялись — две вещи рядом, камни выскакивают из них, расходятся в воздухе и садятся каждый в чужое гнездо.
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, tiles, oldParts, holdParts } from './kit.js';
+import { bolt } from './bolt.js';
 import { sword } from './sword.js';
 import { runePic } from '../tabs/runes.js';
 import { runeMap, runesOf } from '../../core/runes.js';
@@ -142,18 +143,6 @@ function cloud(S, c, T) {
   } };
 }
 
-/** Ломаная молния. @param {CanvasRenderingContext2D} g @param {Dot} a @param {Dot} b @param {string} col @param {number} [k] */
-export function bolt(g, a, b, col, k = 1) {
-  const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(4, Math.round(d / 17)), nx = -(b.y - a.y) / (d || 1), ny = (b.x - a.x) / (d || 1);
-  const pts = Array.from({ length: n + 1 }, (_, i) => { const q = i / n, o = i && i < n ? rnd(-1, 1) * Math.min(17, d * .12) : 0; return [mix(a.x, b.x, q) + nx * o, mix(a.y, b.y, q) + ny * o]; });
-  const twig = Math.floor(rnd(1, n - 1)), tw = pts[twig], ta = Math.atan2(b.y - a.y, b.x - a.x) + rnd(-1, 1);
-  g.lineCap = g.lineJoin = 'round';
-  for (const [w, c, al] of /** @type {const} */ ([[9, col, .22], [3.4, col, .7], [1.4, '#ffffff', 1]])) {
-    g.strokeStyle = c; g.globalAlpha = al; g.lineWidth = w * k; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-    if (w < 5) { g.lineWidth = w * .6 * k; g.beginPath(); g.moveTo(tw[0], tw[1]); let x = tw[0], y = tw[1]; for (let i = 0; i < 3; i++) { x += Math.cos(ta) * 10 + rnd(-5, 5); y += Math.sin(ta) * 10 + rnd(-5, 5); g.lineTo(x, y); } g.stroke(); }
-  }
-  g.globalAlpha = 1;
-}
 /** @param {Stage} S @param {Dot} c @param {number} T @returns {Power} */
 function storm(S, c, T) {
   const g = S.g, face = seen(S.app, '.ch-pic'), eye = spot(S, face, 74, 54), pool = tiles(S.app).filter((n) => n.matches('.ft-card')).map((n) => ({ n, p: S.at(n) })).filter((x) => x.p.y < c.y - 40);

@@ -9,6 +9,7 @@ import { clamp, inn, mix, out, part, rnd } from '../live/kit.js';
 import { arc, blade, crack, limb, shot, trace } from './draw.js';
 import { aim4, flower } from './forms.js';
 import { cut, fan, GLASS, hole, ICE, MATTER } from './matter.js';
+import { PART_REDO } from '../live/parts/rolls.js';
 
 /** @typedef {import('./stage.js').Fx} Fx */
 /** @typedef {import('./stage.js').Seen} Seen */
@@ -150,7 +151,7 @@ export function giftOf(of, neg) {
   if (/bend-luck|chaos|chaotic/.test(of)) return { ramp: 'psy', way: 'chaos' };
   if (/cosmic-omen|star|astro/.test(of)) return { ramp: neg ? 'necro' : 'cold', way: 'stars' };
   if (/dark-one|supernatural/.test(of)) return { ramp: 'fire', m: 'fire', way: 'hell' };
-  if (/psi|knack|telep/.test(of)) return { ramp: 'psy', m: 'psy', way: 'light' };
+  if (/psi|knack|telep|homing/.test(of)) return { ramp: 'psy', m: 'psy', way: 'light' };
   if (/^man-|maneuver|precision|ambush/.test(of)) return { ramp: 'steel', way: 'steel' };
   if (/bond|emboldening/.test(of)) return { ramp: 'heal', m: 'heal', way: 'string' };
   if (neg || /bane|cutting|woe/.test(of)) return { ramp: 'necro', m: 'necro', way: 'bite', neg: true };
@@ -221,7 +222,7 @@ export const CHANGE = {
     return out;
   },
   /** @param {Fx} S @param {Redo & {why: string}} r @param {Go} go */
-  redo(S, r, go) { STRIKE[strikeOf(r.why)](S, r, go); return true; },
+  redo(S, r, go) { (PART_REDO[r.why] || STRIKE[strikeOf(r.why)])(S, r, go); return true; },
 };
 /** ЗНАМЕНИЕ. Нити сверху ловят кубик, доворачивают и опускают на увиденное число. @param {Fx} S @param {Seen} d */
 export function strings(S, d) {

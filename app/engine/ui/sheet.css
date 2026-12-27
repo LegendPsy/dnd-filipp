@@ -703,8 +703,8 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .ft-sticky { position: sticky; bottom: -1px; padding: 2px 0 4px; background: var(--drawer-bg); background-attachment: fixed; }
 /* окно хитов: все вкладки одной высоты (по самой высокой), кнопка внизу на одном месте, тихий рисунок на свободном месте.
    Не влезает в шторку (низкий экран) — вкладка прокручивается внутри себя, а высота у всех всё равно одна. */
-.drawer-body:has(> .hp-stack) { display: flex; flex-direction: column; overflow: hidden; }
-.drawer-body:has(> .hp-stack) > :not(.hp-stack) { flex: none; }
+.drawer-body.is-hp { display: flex; flex-direction: column; overflow: hidden; }
+.drawer-body.is-hp > :not(.hp-stack) { flex: none; }
 .hp-stack { display: grid; grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
 .hp-pane { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hp-ghost { visibility: hidden; pointer-events: none; }

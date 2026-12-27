@@ -136,7 +136,8 @@ const wardLeft = (/** @type {HTMLElement} */ app) => { const b = seen(app, '.war
 /** @type {Effect} */
 export const wardHit = {
   id: 'over.ward',
-  when: ({ a, b, app }) => { const d = wardHp(b) - wardHp(a), left = wardLeft(app); return d > 0 && left ? { k: Math.min(1, d / left), broke: d >= left, hurt: (b.hero.state?.hp?.cur || 0) < (a.hero.state?.hp?.cur || 0) } : null; },
+  // укрыл другого («Проекция защиты»): удар пришёлся не в свой щит, играет своя сцена на плитке
+  when: ({ a, b, app, cmds }) => { if (cmds.some((c) => c.t === 'use' && c.act === 'projected-ward')) return null; const d = wardHp(b) - wardHp(a), left = wardLeft(app); return d > 0 && left ? { k: Math.min(1, d / left), broke: d >= left, hurt: (b.hero.state?.hp?.cur || 0) < (a.hero.state?.hp?.cur || 0) } : null; },
   pre: ({ app }) => { const n = seen(app, '.ward-seal'), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, '.ward-seal'), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null, hp: hpLook(app) }; },
   post: ({ app }, { k, broke, hurt }, was) => {
     const h = holdParts(app, was.parts, '.ward-seal'), hp = hurt ? hpHold(app, was.hp) : null;

@@ -45,12 +45,29 @@ export function leadD20(e, spec, active) {
 }
 
 /**
+ * Первым до броска выбрали прибавку-число (убийца врагов): кости у неё нет, свой рисунок бьёт в лёгший кубик.
+ * @param {any} spec @param {(id: string) => boolean} has есть ли у умения такой рисунок @returns {string} чей рисунок играть; пусто — ничей
+ */
+export const leadGift = (spec, has) => chosen(spec)[0]?.find(has) || '';
+
+/**
  * Чья прибавка к урону летит со своим рисунком; у броска удар сам по себе играет всегда. @param {any[]} rolls броски одного нажатия @param {any} spec
+ * @param {(of: string) => boolean} [once] заряд на один удар (кара-заклинание): он важнее прибавки, которая есть у каждого удара
  * @returns {(e: any) => boolean} играет ли эффект у этого броска
  */
-export function leadDmg(rolls, spec) {
+export function leadDmg(rolls, spec, once = () => false) {
   const dmg = rolls.filter((e) => e.kind === 'dmg'), own = dmg[0]?.of, more = [...new Set(dmg.map((e) => e.of).filter((of) => of !== own))];
   if (more.length < 2) return () => true;
-  const first = chosen(spec).map((names) => more.find((of) => names.includes(of))).find(Boolean) ?? more[0];
+  const first = chosen(spec).map((names) => more.find((of) => names.includes(of))).find(Boolean) ?? more.find(once) ?? more[0];
   return (e) => e.kind !== 'dmg' || e.of === own || e.of === first;
 }
+
+/**
+ * Метамагия, «Перегрузка» или вещь («Жезл адского пламени»), выбранная первой: на плитке заклинания (она в самой команде) или в окне. «Усиленное» перебрасывает лежащие кубики, у него свой рисунок в change.js.
+ * @param {any} spec @param {(id: string) => boolean} has есть ли у неё рисунок @returns {string} её id или пусто
+ */
+export const leadMeta = (spec, has) => {
+  const cast = [...(spec?.cmd?.meta || []), ...(spec?.cmd?.opts?.with || [])].find(has); if (cast) return cast;
+  const first = chosen(spec)[0] || [];
+  return /^(meta|with)$/.test(first[0]) && has(first[1]) ? first[1] : '';
+};

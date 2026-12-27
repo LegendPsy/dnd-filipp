@@ -16,7 +16,7 @@
 // Телефон не дал WebGL: неподвижный цвет (glass.css). «Меньше движения» в телефоне: вещество стоит, сдувания нет.
 
 import { can, clamp, part } from './kit.js';
-import { matOf } from './glass-mats.js';
+import { matOf, pickMat } from './glass-mats.js';
 
 /** @typedef {import('./glass-mats.js').Mat} Mat */
 /** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
@@ -136,6 +136,8 @@ const panes = typeof document === 'undefined' ? null : /** @type {HTMLCollection
 const ALIVE = 6;
 /** Как часто смотреть, не закрыло ли плитку окном: под окном вещество стоит. */
 const LOOK = 300;
+/** До какого мига ждать новое вещество: сцена держит прежний вид плитки, холста на листе ещё нет, и уснуть сейчас значит не показать его. */
+let lit = 0;
 let raf = 0, nap = 0, quickAt = 0, slowAt = 0, looked = 0;
 /** Наливается прямо сейчас: дорисовать до конца, где бы плитка ни была. @param {Pane} n @param {number} now */
 const pours = (n, now) => { const at = fresh.get(n.mat || ''); return at !== undefined && (at === 0 || now - at < GROW + 100); };
@@ -154,23 +156,34 @@ function frame(now) {
     if (!n.done || (alive && (fast ? quick : slow))) n.done = face(n, now);
     if (alive) next = Math.min(next, fast ? QUICK : SLOW);
   }
+  // эффект ждёт, пока закроют окно броска (live.js), сколько бы его ни держали открытым
+  if (now < lit && document.querySelector('.sheet[data-live]')) lit = Math.max(lit, now + 3000);
   // стоп-кадр: рисовать дальше нечего, новая плитка разбудит сама
   if (list.length && can()) rest(next);
   // ни одной на виду (закрыта вкладка, открыта другая): проверять изредка
-  else if (panes.length || calls.size) rest(150);
+  else if (panes.length || calls.size || now < lit) rest(150);
 }
 /** Проснуться к нужному кадру экрана, а до него не работать вовсе. @param {number} ms */
 function rest(ms) { clearTimeout(nap); nap = window.setTimeout(kick, ms - 14); }
-function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
+export function kick() { clearTimeout(nap); if (!raf && !dead) raf = requestAnimationFrame(frame); }
 
-/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id */
-export function pane(card, id) {
+/** Холст вещества внутрь плитки, которая действует (tile.js). @param {HTMLElement} card @param {string} id @param {string} [way] выбранный вариант (стихия): вещество бывает своё у каждого */
+export function pane(card, id, way) {
+  if (way) pickMat(id, way);
   const n = /** @type {Pane} */ (document.createElement('canvas'));
   n.className = 'lv-gl';
   n.mat = id;
   frost();
   card.prepend(n);
   kick();
+}
+
+/** Плитка сейчас улетит снимком: пока вещество наливается, на снимке одна чёрная подложка. Налить сразу, снимок возьмёт готовое. @param {Element} card */
+export function pourNow(card) {
+  const n = /** @type {Pane | null} */ (card.querySelector('.lv-gl')), now = performance.now();
+  if (!n || !fresh.has(n.mat || '')) return;
+  fresh.set(n.mat || '', now - GROW);
+  n.done = face(n, now);
 }
 
 /** Слепок листа (cloneNode) холсты копирует пустыми: перенести в него вещество стоп-кадром. @param {Element} from @param {Element} to */
@@ -202,14 +215,14 @@ export function mountGlass(app) {
       const now = litOf(hero), old = was;
       was = now;
       if (!old || !can()) return;
-      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else fresh.set(id, 0); }
+      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else { fresh.set(id, 0); lit = performance.now() + 9000; kick(); } }
       for (const id of old) if (!now.has(id)) { fresh.delete(id); if (!quiet) blow(app, id); }
     },
   };
 }
 
 /** Плитки этого умения на экране. @param {HTMLElement} app @param {string} id */
-const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`.ft-card[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
+const cardsOf = (app, id) => /** @type {HTMLElement[]} */ ([...app.querySelectorAll(`:is(.ft-card, .ps-bar)[data-mat="${CSS.escape(id)}"]`)]).filter((n) => n.getClientRects().length);
 /** Плитку видно, а не закрыло окном и не увело за край. @param {HTMLElement} card */
 function open(card) {
   const r = card.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
