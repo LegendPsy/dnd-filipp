@@ -1180,6 +1180,8 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Выбранное оружие кэнсэя: слово item:kensei решается само. @param {any} x */
   const isKensei = (x) => [x.rec?.id, x.base?.id].some((id) => !!id && flag(`monk.weapon.${id}`));
   const monkish = bag.byKey.has('x.martial');
+  // «держа рукопашное оружие кэнсэя» (Ловкое парирование): только у умений, как и finesse
+  if (heldWeapons.some((/** @type {any} */ x) => x.weapon.range === 'melee' && isKensei(x))) wield.add('kensei');
   /**
    * Слова item: об этом оружии, которые ядро знает само: оружие договора, выбранное кэнсэем, оружие монаха. Без x — безоружный удар.
    * @param {Map<string, string>} marked @param {any} [x]

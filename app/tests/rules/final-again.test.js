@@ -23,9 +23,9 @@ test('«раз в ход» — в любой ход: после своего х�
     assert.deepEqual(a.use, { n: 1, on: 'each-turn' }, id);
     assert.ok(h);
   }
-  const mercy = run(list[0][0], [...FIGHT, use('hand-of-harm')]);
+  const mercy = run(list[0][0], [...FIGHT, { t: 'attack', with: 'unarmed' }, use('hand-of-harm')], [15]);
   refuse(mercy, use('hand-of-harm'));
-  assert.ok(run(mercy, [{ t: 'turn.end' }, use('hand-of-harm')]), 'в чужой ход снова можно');
+  assert.ok(run(mercy, [{ t: 'turn.end' }, { t: 'attack', with: 'unarmed' }, use('hand-of-harm')], [15]), 'в чужой ход снова можно');
   for (const id of ['heretic', 'sword-of-wounding']) {
     const it = rules.items.get(id);
     assert.ok((it.acts || []).some((/** @type {Any} */ a) => a.use?.on === 'each-turn'), id);
@@ -62,10 +62,10 @@ test('свет Лунного усиления гасят бонусным де�
 
 test('Метка засады — весь первый раунд, и в чужой ход; во втором раунде уже нет', () => {
   const h = hero('rogue', 13, 'scout');
-  const go = use('ambush-master', { foe: 'new' });
-  assert.ok(on(run(h, [{ t: 'fight.start' }, go]), 'ambush-master'), 'до своего первого хода, реакцией');
-  assert.ok(on(run(h, [...OTHERS, go]), 'ambush-master'), 'после своего первого хода');
-  assert.match(refuse(run(h, [...OTHERS, { t: 'turn.start' }]), go).n, /в первом раунде боя/);
+  const go = use('ambush-master', { foe: 'new' }), blow = { t: 'attack', with: 'unarmed' };
+  assert.ok(on(run(h, [{ t: 'fight.start' }, blow, go], [15]), 'ambush-master'), 'до своего первого хода, реакцией');
+  assert.ok(on(run(h, [...OTHERS, blow, go], [15]), 'ambush-master'), 'после своего первого хода');
+  assert.match(refuse(run(h, [...OTHERS, { t: 'turn.start' }, blow], [15]), go).n, /в первом раунде боя/);
 });
 
 test('Чарующий поворот: очарование или испуг на выбор, у цели', () => {

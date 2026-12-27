@@ -70,7 +70,7 @@
 {"k":"item:devastation-orb-of-earth","b":"pota","p":222,"w":["кости 1d6 только словами"],"ok":"58037361e3","m":"ЕЧУТР"}
 {"k":"item:devastation-orb-of-fire","b":"pota","p":222,"w":["кости 1d6 только словами"],"ok":"60721f4336","m":"ЕЧУТР"}
 {"k":"item:devastation-orb-of-water","b":"pota","p":222,"w":["кости 1d6 только словами","кости 2d10 только словами","10 фт только словами","100 фт только словами"],"ok":"5ed3600db7","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
-{"k":"item:devlins-staff-of-striking","b":"toa","p":141,"ok":"48f836504e","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:devlins-staff-of-striking","b":"toa","p":141,"ok":"a9d5df96dc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dodecahedron-of-doom","b":"wdmm","p":284,"s":["заклинания «darkness» нет","заклинания «light» нет","заклинания «ray of frost» нет","заклинания «shocking grasp» нет"],"ok":"c4bfcc4392","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dowsing-dagger","b":"xmts","p":19,"w":["200 фт только словами"],"ok":"82ea276aef","m":"ЕЧУТР"}
 {"k":"item:draakhorn","b":"rot","p":93,"w":["50 фт только словами","20 фт только словами","Сл 12 только словами","состояние deafened только словами"],"ok":"60ee9f2313","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -85,7 +85,7 @@
 {"k":"item:dust-of-corrosion","b":"wbtw","p":209,"ok":"4c1b4d4eab","m":"ЕЧУТР"}
 {"k":"item:eagle-whistle","b":"tftyp","p":228,"ok":"c012abb6e6","m":"ЕЧУТР"}
 {"k":"item:earring-of-message","b":"crcotn","p":212,"ok":"354466169e","m":"ЕЧУТР"}
-{"k":"item:eldritch-staff","b":"wbtw","p":209,"ok":"1d1f014e6b","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:eldritch-staff","b":"wbtw","p":209,"ok":"08cb03ec67","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:faerie-dust","b":"skt","p":35,"w":["состояние unconscious только словами","спасбросок con не в данных","спасбросок wis не в данных"],"ok":"4a74d7e4e9","m":"ЕЧУТР"}
 {"k":"item:falkirs-helm-of-pigheadedness","b":"wdmm","p":141,"ok":"0bcbe779a2","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:fane-eater","b":"bgdia","p":223,"ok":"18c53fe5f6","m":"ЕЧУТР"}
@@ -97,7 +97,7 @@
 {"k":"item:gauntlets-of-rage","b":"coa","p":268,"ok":"7aef8fbef5","m":"ЕЧУТР"}
 {"k":"item:gavel-of-the-venn-rune","b":"skt","p":234,"ok":"4bfdaedadd","m":"ЕЧУТР"}
 {"k":"item:ghost-lantern","b":"toa","p":206,"w":["состояние unconscious только словами"],"ok":"7fb942db18","m":"ЕЧУТР"}
-{"k":"item:gloves-of-soul-catching","b":"cm","p":169,"ok":"5d60cee1ee","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:gloves-of-soul-catching","b":"cm","p":169,"ok":"ee78d277aa","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gnomengarde-grenade","b":"dc","w":["30 фт только словами","нет кнопки с ценой bonus"],"ok":"5ceaa9d67b","m":"ЕЧУТР"}
 {"k":"item:gravenhollow-compass-ring","b":"oota","p":141,"ok":"dd6137e8cf","m":"ЕЧУТР","n":"ведёт мастер: расстояния, свет, время и слова"}
 {"k":"item:green-chromatic-rose","b":"wbtw","p":208,"s":["кости 3d10 есть в описании, в книге нет"],"ok":"57d23ad1fd","m":"ЕЧУТР"}

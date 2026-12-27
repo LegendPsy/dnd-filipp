@@ -226,7 +226,7 @@
 {"k":"spell:flame-arrows","b":"xge","p":156,"ok":"8e644aa125","m":"ЕЧУТР"}
 {"k":"spell:fly","b":"phb","p":243,"ok":"72407c744e","m":"ЕЧУТР"}
 {"k":"spell:gaseous-form","b":"phb","p":244,"w":["состояние stunned только словами","состояние incapacitated только словами"],"ok":"4fa245dee1","m":"ЕЧУТР"}
-{"k":"spell:haste","b":"phb","p":250,"ok":"1aaf4d3281","m":"ЕЧУТР"}
+{"k":"spell:haste","b":"phb","p":250,"ok":"e58eebd6cd","m":"ЕЧУТР"}
 {"k":"spell:hunger-of-hadar","b":"phb","p":251,"s":["30 фт из книги нет"],"ok":"3cb4e469ff","m":"ЕЧУТР"}
 {"k":"spell:hypnotic-pattern","b":"phb","p":252,"ok":"d768c31e28","m":"ЕЧУТР"}
 {"k":"spell:incite-greed","b":"ai","p":76,"ok":"ce091690d9","m":"ЕЧУТР"}

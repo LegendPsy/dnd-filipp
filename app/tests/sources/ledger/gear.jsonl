@@ -35,7 +35,7 @@
 {"k":"item:longbow","b":"phb","p":149,"ok":"4f6f76daeb","m":"ЕЧУТР"}
 {"k":"item:blowgun","b":"phb","p":149,"ok":"15c75ca8d7","m":"ЕЧУТР"}
 {"k":"item:net","b":"phb","p":149,"w":["нет кнопки с ценой action","нет кнопки с ценой bonus"],"ok":"8eaf5fd79e","m":"ЕЧУТР"}
-{"k":"item:double-bladed-scimitar","b":"erlw","p":21,"ok":"9610f800ff","m":"ЕЧУТР"}
+{"k":"item:double-bladed-scimitar","b":"erlw","p":21,"ok":"4908a5d6f0","m":"ЕЧУТР"}
 {"k":"item:iklwa","b":"toa","p":32,"ok":"cabe9a7eab","m":"ЕЧУТР"}
 {"k":"item:hooked-shortspear","b":"oota","p":224,"ok":"7bfb71e69b","m":"ЕЧУТР"}
 {"k":"item:light-repeating-crossbow","b":"oota","p":224,"ok":"fb02bac911","m":"ЕЧУТР"}
@@ -152,7 +152,7 @@
 {"k":"item:pole","b":"phb","p":150,"ok":"973bdcdb7e","m":"ЕЧУТР"}
 {"k":"item:iron-spikes","b":"phb","p":150,"ok":"339138d639","m":"ЕЧУТР"}
 {"k":"item:piton","b":"phb","p":150,"ok":"be7ec63711","m":"ЕЧУТР"}
-{"k":"item:basic-poison","b":"phb","p":153,"ok":"f0c7a8ba0e","m":"ЕЧУТР"}
+{"k":"item:basic-poison","b":"phb","p":153,"ok":"32a03df454","m":"ЕЧУТР"}
 {"k":"item:string","b":"phb","pair":0,"ok":"f772b4d844","m":"ЕЧУТР"}
 {"k":"item:alms-box","b":"phb","pair":0,"ok":"3c63d573cf","m":"ЕЧУТР"}
 {"k":"item:incense","b":"phb","pair":0,"ok":"f618e556eb","m":"ЕЧУТР"}
@@ -231,7 +231,7 @@
 {"k":"item:black-sap","b":"egw","p":152,"s":["в книге концентрация"],"w":["кости 2d4 только словами","состояние poisoned только словами","спасбросок con не в данных"],"ok":"1ce8d81dbc","m":"ЕЧУТР"}
 {"k":"item:blasting-powder","b":"egw","p":225,"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"374964f1f2","m":"ЕЧУТР"}
 {"k":"item:blight-ichor","b":"egw","p":152,"s":["нечувствительность к frightened из книги нет"],"w":["кости 1d6 только словами","состояние poisoned только словами","состояние frightened только словами","спасбросок con не в данных"],"ok":"43dcb6f4f0","m":"ЕЧУТР"}
-{"k":"item:blood-of-the-lycanthrope","b":"imr","p":93,"s":["состояние incapacitated из книги нет"],"ok":"59b955358d","m":"ЕЧУТР"}
+{"k":"item:blood-of-the-lycanthrope","b":"imr","p":93,"s":["состояние incapacitated из книги нет"],"ok":"e5cd66c089","m":"ЕЧУТР"}
 {"k":"item:bomb","b":"dmg","p":268,"ok":"7482235815","m":"ЕЧУТР"}
 {"k":"item:burnt-othur-fumes","b":"dmg","p":258,"ok":"dff428d6c1","m":"ЕЧУТР"}
 {"k":"item:carrion-crawler-mucus","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"],"ok":"94c2a369f7","m":"ЕЧУТР"}
@@ -243,7 +243,7 @@
 {"k":"item:crampons","b":"idrotf","p":20,"w":["состояние prone только словами"],"ok":"3386981926","m":"ЕЧУТР"}
 {"k":"item:dragons-blood","b":"erlw","p":244,"ok":"4633fbcb8e","m":"ЕЧУТР"}
 {"k":"item:dreamlily","b":"erlw","p":244,"ok":"7ee9a4b553","m":"ЕЧУТР"}
-{"k":"item:drow-poison","b":"dmg","p":258,"w":["состояние unconscious только словами"],"ok":"26be978c4c","m":"ЕЧУТР"}
+{"k":"item:drow-poison","b":"dmg","p":258,"w":["состояние unconscious только словами"],"ok":"361a9a08ae","m":"ЕЧУТР"}
 {"k":"item:dust-of-the-mummy","b":"imr","p":93,"w":["кости 3d6 только словами"],"ok":"afbdb4c349","m":"ЕЧУТР"}
 {"k":"item:dynamite-stick","b":"dmg","p":268,"s":["кости 4d6 есть в описании, в книге нет","кости 5d6 есть в описании, в книге нет","кости 6d6 есть в описании, в книге нет","кости 7d6 есть в описании, в книге нет"],"w":["кости 1d6 только словами","кости 10d6 только словами"],"ok":"6f91f11513","m":"ЕЧУТР"}
 {"k":"item:enchanted-three-dragon-ante-set","b":"llk","p":15,"ok":"9c66c0fa91","m":"ЕЧУТР"}
@@ -288,13 +288,13 @@
 {"k":"item:paralysis-pistol","b":"qftis","p":192,"ok":"fa83359cfe","m":"ЕЧУТР"}
 {"k":"item:pride-silk","b":"egw","p":103,"ok":"f99822ff7c","m":"ЕЧУТР"}
 {"k":"item:pride-silk-outfit","b":"egw","p":103,"ok":"67c65bd565","m":"ЕЧУТР"}
-{"k":"item:purple-worm-poison","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"],"ok":"2c7bae0c75","m":"ЕЧУТР"}
+{"k":"item:purple-worm-poison","b":"dmg","p":258,"s":["состояние incapacitated из книги нет"],"ok":"9cbed851f5","m":"ЕЧУТР"}
 {"k":"item:rain-catcher","b":"toa","p":32,"ok":"955aec4c42","m":"ЕЧУТР"}
 {"k":"item:riding-saddle","b":"phb","p":157,"ok":"1903140670","m":"ЕЧУТР"}
 {"k":"item:robot-controller","b":"qftis","p":193,"ok":"11d4f0e3b4","m":"ЕЧУТР"}
 {"k":"item:ryath-root","b":"toa","p":205,"w":["состояние poisoned только словами","спасбросок con не в данных"],"ok":"16aced7e85","m":"ЕЧУТР"}
 {"k":"item:saddlebags","b":"phb","p":157,"ok":"6b50699839","m":"ЕЧУТР"}
-{"k":"item:serpent-venom","b":"dmg","p":258,"w":["состояние incapacitated только словами"],"ok":"646f586fc2","m":"ЕЧУТР"}
+{"k":"item:serpent-venom","b":"dmg","p":258,"w":["состояние incapacitated только словами"],"ok":"946fcc464f","m":"ЕЧУТР"}
 {"k":"item:shatterstick","b":"bgdia","p":99,"ok":"15420e0937","m":"ЕЧУТР"}
 {"k":"item:sinda-berries-10","b":"toa","p":205,"w":["кости 4d6 только словами","кости 1d4 только словами"],"ok":"47fca24105","m":"ЕЧУТР"}
 {"k":"item:sleep-grenade","b":"qftis","p":192,"w":["состояние unconscious только словами"],"ok":"b1809e4867","m":"ЕЧУТР"}
@@ -316,7 +316,7 @@
 {"k":"item:wildroot","b":"toa","p":205,"ok":"e8665d5ace","m":"ЕЧУТР"}
 {"k":"item:willowshade-oil","b":"egw","p":70,"w":["состояние petrified только словами"],"ok":"788dedb359","m":"ЕЧУТР"}
 {"k":"item:wukka-nut","b":"toa","p":205,"w":["10 фт только словами"],"ok":"d01bc90639","m":"ЕЧУТР"}
-{"k":"item:wyvern-poison","b":"dmg","p":258,"w":["состояние incapacitated только словами"],"ok":"07e57666cc","m":"ЕЧУТР"}
+{"k":"item:wyvern-poison","b":"dmg","p":258,"w":["состояние incapacitated только словами"],"ok":"4bb7114a5b","m":"ЕЧУТР"}
 {"k":"item:yahcha","b":"toa","p":205,"w":["10 фт только словами"],"ok":"151b462e3b","m":"ЕЧУТР"}
 {"k":"item:zabou","b":"toa","p":205,"ok":"1ecaafcf6a","m":"ЕЧУТР"}
 {"k":"item:adamantine-bar","b":"wdh","p":90,"ok":"d81eb27d18","m":"ЕЧУТР"}

@@ -171,7 +171,7 @@ const WHEN = {
   'fury-of-the-small-spell': ['cast-dmg', 'target:bigger', 'free'],
   'surprise-attack': ['my-hit', 'turn:first & target:surprised', 'free'],
   'saving-face': [['miss', 'fail-check', 'fail-save'], undefined, 'free'],
-  'hammering-horns': ['my-hit', 'turn:own & atk:melee', 'bonus'],
+  'hammering-horns': ['my-hit', 'turn:own & atk:melee & paid:attack', 'bonus'],
   'lucky-footwork': ['fail-save', 'ab:dex & !cond:prone', 'reaction'],
   fearless: ['fail-save', 'vs:frightened', 'free'],
   'swiftstride-step': ['end-turn-near', undefined, 'reaction'],
