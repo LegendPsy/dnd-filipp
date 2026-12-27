@@ -21,6 +21,7 @@ import { ribbon } from './sorcerer-draw.js';
 import { on } from './spells4a-kit.js';
 import { lift, pose, rest, ride } from './spells2b-self.js';
 import { at, bow, clew, hash, ink, line, lurker, paw, poly, run, TAU } from './spells4a-draw.js';
+import { wildGuardian } from './beasts2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -87,31 +88,7 @@ function canopy(g, R, q, t) {
   for (let i = 0; i < 24; i++) { const a = Math.PI * (1 + hash(i)), r = R * q * Math.sqrt(hash(i + 40)) * .92, x = Math.cos(a) * r, y = Math.sin(a) * r * .6 + 2; at(g, x, y, hash(i + 9) * 6 + Math.sin(t / 150 + i) * .2, q, q, () => { g.beginPath(); g.moveTo(-R * .06, 0); g.quadraticCurveTo(0, -R * .05, R * .08, 0); g.quadraticCurveTo(0, R * .05, -R * .06, 0); ink(g, LEAF[i % 3], .9, LEAF[3]); }); }
 }
 /** Зверь или дерево, что выбрали, накладывая. @type {Scene} */
-export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : beast(w)));
-/** @param {World} w @returns {import('../holds/world.js').Play} */
-function beast(w) {
-  const { S, F, lo, hi: g, me, k } = w, p = foe(w, 125), GROW = [30, 330], ROAR = [380, 660], LEAP = [690, 850], CUT = 850, HOME = [930, 1120], ms = 1180, OFF = ms + 270, d = Math.hypot(p.x - me.x, p.y - me.y) || 1, ux = (p.x - me.x) / d, uy = (p.y - me.y) / d, go = p.el === me.el ? 0 : d * .56, side = Math.sign(ux) || 1;
-  const W = me.w / 2, H = me.h / 2, fur = run(45, (u) => { const a = -Math.PI / 2 + u * TAU * 45 / 46, c = Math.cos(a), s = Math.sin(a); return [Math.sign(c) * Math.abs(c) ** .45 * (W + 1), Math.sign(s) * Math.abs(s) ** .6 * (H + 1)]; });
-  /** @type {ReturnType<typeof lift> | null} */
-  let up = null, done = false, roared = false, cut = false;
-  return { ms, begin() { up = lift(w, me); }, step(t) {
-    if (t >= OFF) { if (!done) { done = true; up?.home(); tug(S, me.el, 0, 2, 170); } return; }
-    const q = clamp(pop(part(t, GROW[0], GROW[1]))) * (1 - inn(part(t, ms, OFF - 10), 1.5)), roar = Math.sin(part(t, ROAR[0], ROAR[1]) * Math.PI), jump = inn(part(t, LEAP[0], LEAP[1]), 1.7), back = both(part(t, HOME[0], HOME[1])), m = jump * (1 - back), air = Math.sin(part(t, LEAP[0], LEAP[1]) * Math.PI) + Math.sin(part(t, HOME[0], HOME[1]) * Math.PI) * .6, b = { x: ux * go * m, y: uy * go * m - air * 26 * k - roar * 5 * k, r: side * (air * 9 - roar * 5) + Math.sin(t / 8) * roar * 1.3, sx: 1 + .05 * q + .05 * roar, sy: 1 + .05 * q + .04 * roar };
-    up?.put(pose(b.x, b.y, b.r, b.sx, b.sy));
-    on(lo, me, b, () => { if (q <= .02) return; const L = 15 * k * q; shag(lo, fur, L * 1.25, t); ink(lo, BEAR.low, 1.6, BEAR.edge); shag(lo, fur, L * .8, t + 400); const l = lo.createLinearGradient(0, -H - L, 0, H + L); l.addColorStop(0, BEAR.hi); l.addColorStop(.5, BEAR.mid); l.addColorStop(1, BEAR.low); ink(lo, l, 1.2, BEAR.edge); for (const e of [-1, 1]) { lo.beginPath(); lo.arc(e * W * .46, -H - 8 * k * q, 10 * k * q, 0, TAU); ink(lo, BEAR.mid, 1.8, BEAR.edge); lo.beginPath(); lo.arc(e * W * .46, -H - 7 * k * q, 5 * k * q, 0, TAU); lo.fillStyle = '#e0a184'; lo.fill(); } });
-    on(g, me, b, () => { if (q <= .02) return;
-      // морда на верхнем крае: лоб, глаза, нос и пасть
-      at(g, 0, -H - 6 * k * q, 0, q, q, () => { const r = 19 * k; shag(g, run(17, (u) => { const a = -Math.PI / 2 + u * TAU * 17 / 18; return [Math.cos(a) * r * 1.2, Math.sin(a) * r * .86]; }), 4.4 * k, t); const l = g.createLinearGradient(0, -r, 0, r); l.addColorStop(0, BEAR.hi); l.addColorStop(1, BEAR.mid); ink(g, l, 1.7, BEAR.edge);
-        const J = roar * 11 * k; g.beginPath(); g.ellipse(0, 7 * k + J * .5, 9.5 * k, 6.5 * k + J * .7, 0, 0, TAU); ink(g, '#f3d6ae', 1.4, BEAR.edge); if (roar > .08) { g.beginPath(); g.ellipse(0, 10 * k + J * .55, 6.8 * k, 1 + J * .62, 0, 0, TAU); ink(g, '#5c1420', 1.2, BEAR.edge); for (const e of [-1, 1]) { g.beginPath(); g.moveTo(e * 5.6 * k, 10 * k); g.lineTo(e * 4 * k, 10 * k + J * .55); g.lineTo(e * 2.4 * k, 10 * k); g.closePath(); g.fillStyle = '#fff6dc'; g.fill(); } }
-        g.beginPath(); g.ellipse(0, 3.4 * k, 4.4 * k, 3 * k, 0, 0, TAU); g.fillStyle = BEAR.edge; g.fill(); for (const e of [-1, 1]) { g.beginPath(); g.arc(e * 9.4 * k, -4 * k, 3.5 * k, 0, TAU); ink(g, '#d8ff9a', 1.3, BEAR.edge); g.beginPath(); g.arc(e * 9 * k, -3.6 * k, 1.5 * k, 0, TAU); g.fillStyle = BEAR.edge; g.fill(); line(g, [[e * 5 * k, -6.4 * k], [e * 13.6 * k, -10.4 * k]], [[3 * k, BEAR.edge]]); } });
-      for (const e of [-1, 1]) { const reach = e === side ? Math.sin(part(t, LEAP[0], CUT + 70) * Math.PI) : 0; paw(g, e * W * .84 + e * reach * 13 * k, H * .55 - reach * 22 * k, 12.5 * k * q, 1, BEAR); } });
-    if (!roared && t >= ROAR[0] + 30) { roared = true; for (const el of rest(w)) { const n = S.at(el), dx = n.x - me.x, dy = n.y - me.y, D = Math.hypot(dx, dy) || 1, z = 11 * Math.exp(-D / 190); if (z > 1) S.move(el, Array.from({ length: 9 }, (_, i) => ({ transform: i && i < 8 ? `translate(${(dx / D * z * (i % 2 ? 1 : .35)).toFixed(1)}px, ${(dy / D * z * (i % 2 ? 1 : .35)).toFixed(1)}px)` : 'none' })), { duration: 300, delay: D / 3 }); } }
-    for (let j = 0; j < 3; j++) { const u = part(t, ROAR[0] + j * 55, ROAR[0] + 260 + j * 55); if (u <= 0 || u >= 1) continue; const r = (24 + 120 * u) * k; for (const e of [-1, 1]) coat(g, () => { g.beginPath(); g.arc(me.x, me.t - 4, r, e > 0 ? -.75 : Math.PI + .05, e > 0 ? -.05 : Math.PI + .75); }, [[4 * k * (1 - u), 'rgba(70, 40, 16, .5)'], [2 * k * (1 - u), 'rgba(255, 238, 206, .95)']]); }
-    if (!cut && t >= CUT) { cut = true; if (go) { tug(S, p.el, ux * 16, uy * 12, 360, side * 6); for (let i = 0; i < 24; i++) F.spark(p.x + rnd(-24, 24), p.y + rnd(-14, 14), ux * rnd(40, 300) + rnd(-80, 80), uy * rnd(40, 300) + rnd(-120, 60), 'steel', { life: rnd(.2, .45) }); } }
-    const s1 = part(t, CUT - 10, CUT + 60), s0 = 1 - part(t, CUT + 180, CUT + 420); if (go && s1 > 0 && s0 > 0) for (let i = -1; i <= 1; i++) { const pts = run(9, (u) => [p.x + i * 16 * k + side * mix(-18, 18, u) * k + Math.sin(u * Math.PI) * side * 5 * k, p.y + mix(-p.h * .56, p.h * .56, u) + i * 2], 0, s1); if (pts.length < 3) continue; ribbon(g, pts, (u) => 3.6 * k * Math.sin(Math.min(1, u + .06) * Math.PI) ** .6 * s0); ink(g, '#fff3dc', 1.6 * s0, '#5a1f12'); }
-    if (t < GROW[1] && often(.9)) { const u = fur[Math.floor(rnd(0, fur.length))]; F.dot('d', me.x + u[0], me.y + u[1], u[0] * .8, u[1] * 1.5 - 30, { c: [BEAR.hi, BEAR.low], r: rnd(1, 2.4) * k, fall: 300, life: .4 }); }
-  } };
-}
+export const guardian = timed((w) => (w.opts?.way === 'tree' ? tree(w) : wildGuardian(w)));
 /** @param {World} w @returns {import('../holds/world.js').Play} */
 function tree(w) {
   const { S, F, lo, hi: g, me, view: v, k } = w, room = me.t - v.t, UP = Math.min(44 * k, Math.max(10, room * .4)), RISE = [40, 420], OPEN = [330, 660], GRIP = [430, 760], SQ = 800, ms = 1200, OFF = ms + 330, R = 116 * k, bark = ['#241309', '#7a4a26', '#c28a50'], ps = w.list.filter((p) => p.el !== me.el && card(p) && p.y > me.t - 8 && Math.hypot(p.x - me.x, p.y - me.y) < 215 * k).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y)).slice(0, 4);

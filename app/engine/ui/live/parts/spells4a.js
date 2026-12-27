@@ -31,6 +31,9 @@ import { BANE, flake, on, prey } from './spells4a-kit.js';
 import * as call from './spells4a-call.js';
 import * as field from './spells4a-field.js';
 import * as own from './spells4a-self.js';
+import { calm } from './calm.js';
+import { calmHold } from './guests2.js';
+import { dent } from './trace.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -75,7 +78,7 @@ export const dominateBeast = timed((w) => {
     if (t >= OFF) { if (!done) { done = true; up?.home(); tug(S, p.el, 0, 2, 170); } }
     const q = clamp(pop(part(t, GROW[0], GROW[1]))) * (1 - inn(part(t, ms, OFF - 20), 1.5)), calm = both(part(t, YANK[1] - 60, YANK[1] + 90)), wild = part(t, BUCK[0], BUCK[0] + 60) * (1 - part(t, TIGHT, YANK[1])), hop = Math.abs(Math.sin((t - BUCK[0]) / 78)), pull = Math.sin(part(t, YANK[0], YANK[1]) * Math.PI), walk = both(part(t, WALK[0], WALK[1] - 90)) * (1 - both(part(t, ms, OFF - 30))), going = t > WALK[0] && t < OFF - 30 ? 1 : 0;
     const L = Math.hypot(me.x - p.x, me.y - p.y) || 1, ux = (me.x - p.x) / L, uy = (me.y - p.y) / L, way = Math.min(26 * k, L * .2), b = { x: ux * (pull * 20 * k + walk * way) - f * wild * Math.sin(t / 78) * 7 * k, y: uy * (pull * 12 * k + walk * way * .7) - wild * hop * 24 * k - (going ? Math.abs(Math.sin(t / 62)) * 3 * k : 0), r: f * (Math.sin((t - BUCK[0]) / 78 + .9) * 13 * wild - pull * 9) + (going ? Math.sin(t / 62) * 1.6 : 0) }, ph = t / (going ? 62 : 40), tuck = wild * hop * .5 + .75 * both(part(t, YANK[1] - 60, YANK[1])) * (1 - part(t, WALK[0] - 40, WALK[0] + 60));
-    if (t < OFF) { up?.put(pose(b.x, b.y, b.r, 1, 1)); on(lo, p, b, () => bullBack(lo, p.w, p.h, k, q, ph * (wild + going > .1 ? 1 : 0), tuck, f)); on(g, p, b, () => bullHead(g, p.w, p.h, k, q, f, calm)); }
+    if (t < OFF) { up?.put(pose(b.x, b.y, b.r, 1, 1)); on(g, p, b, () => { for (const e of [-1, 1]) { const m = wild > .3 ? Math.floor((t - BUCK[0]) / (78 * Math.PI)) % 2 : going ? Math.floor(t / 195) % 2 : 0; dent(g, 'split', (f * (m ? .3 : -.24) + e * .1) * p.w * .8, e * (m ? -5 : 5) * k, 13 * k, f * (.5 + .9 * wild * (m ? 1 : -1)), Math.min(1, q) * (.55 + .45 * calm + .4 * wild * (1 - hop)), calm > .5 ? '255, 214, 140' : undefined); } }); }
     const n = Math.floor((t - BUCK[0]) / (78 * Math.PI)); if (wild > .4 && n > step) { step = n; shove(S, p, { push: 6, far: 110, list: rest(w, p) }); for (let i = 0; i < 12; i++) F.puff('dust', p.x + rnd(-.5, .5) * p.w, p.t + p.h + 16 * k, rnd(-140, 140), rnd(-60, 0), 5 * k, rnd(10, 18) * k, .35, { a: .7 }); }
     if (q > .6 && (wild > .2 || (calm > .5 && t % 260 < 90)) && often(.8)) F.puff('fog', p.x + b.x + f * (p.w * .43 + 24 * k), p.y + b.y + 12 * k, f * rnd(60, 130), rnd(-10, 40), 3 * k, 10 * k, .28, { a: .75 });
     // лассо: раскрутили над нажатой, бросили, петля легла вокруг плитки и затянулась
@@ -245,14 +248,14 @@ export const graspingVine = timed((w) => {
 
 /** Держат вниманием. @type {Record<string, Scene>} */
 export const HOLDS = {
-  'dominate-beast': dominateBeast, confusion, compulsion, polymorph, banishment, 'elemental-bane': elementalBane, 'grasping-vine': graspingVine,
+  'dominate-beast': calmHold(dominateBeast, 1300, 1.7), confusion, compulsion, polymorph, banishment, 'elemental-bane': elementalBane, 'grasping-vine': graspingVine,
   'wall-of-fire': field.wallOfFire, 'sickening-radiance': field.radiance, 'storm-sphere': field.stormSphere, 'watery-sphere': field.waterySphere,
   stoneskin: own.stoneskin, 'greater-invisibility': own.unseen, 'guardian-of-nature': own.guardian, 'locate-creature': own.locate,
-  'spirit-of-death': call.reaper, 'summon-elemental': call.elemental, 'summon-aberration': call.aberration, 'conjure-woodland-beings': call.woodland,
+  'spirit-of-death': call.reaper, 'summon-elemental': call.elemental, 'summon-aberration': call.aberration, 'conjure-woodland-beings': calmHold(call.woodland, 1300, 1.5),
 };
 /** Сделано и отпущено: сцена и сколько она идёт. @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'charm-monster': [charmMonster, 1900], 'gate-seal': [field.gateSeal, 1760], 'hallucinatory-terrain': [field.mirage, 2000], 'vitriolic-sphere': [field.vitriolic, 1900],
+  'charm-monster': [charmMonster, 1900], 'gate-seal': calm(field.gateSeal, 1760, 1.45), 'hallucinatory-terrain': [field.mirage, 2000], 'vitriolic-sphere': [field.vitriolic, 1900],
 };
 /** Бьёт сразу и ещё раз потом: плитка тает, когда урон уже выпал. */
 export const AFTER = ['vitriolic-sphere'];

@@ -40,6 +40,7 @@ import * as paladin from './paladin.js';
 import * as fighter from './fighter.js';
 import * as cleric2 from './cleric2.js';
 import * as maneuvers from './maneuvers.js';
+import * as monk2 from './monk2.js';
 import * as artificer from './artificer.js';
 import * as wizard from './wizard.js';
 import * as monk from './monk.js';
@@ -77,6 +78,7 @@ export const PARTS = [
   fighter,
   cleric2,
   maneuvers,
+  monk2,
   artificer,
   wizard,
   monk,
