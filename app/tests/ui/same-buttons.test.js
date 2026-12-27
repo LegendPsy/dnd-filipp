@@ -85,7 +85,7 @@ test('общую кнопку создаёт только её файл', () => 
 
 test('нажимаемое и поля создают только детали каталога', () => {
   // сама сборка «кнопка по классу»: класс ей называют те, кто её зовёт, их и проверяем
-  const MAKERS = { 'tabs/parts.js': ['btn'], 'buttons.js': ['word'] };
+  const MAKERS = { 'dom.js': ['btn'], 'buttons.js': ['word'] };
   const MAKES = [/(?<![.\w])(btn|word)\(\s*(?:(['"`])(.*?)\2)?/g, /\bel\(\s*'(button|input|textarea|select)'\s*(?:,\s*(['"`])(.*?)\2)?/g, /createElement\('(button|input|textarea|select)'\)/g];
   /** @type {string[]} */ const wrong = [];
   for (const f of files(UI)) {
