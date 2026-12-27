@@ -24,8 +24,9 @@ export const WINE = [[.4, '#fff0c0'], [.8, '#f0a63c'], [1, '#a85c18']];
 
 /** Градиент по отрезку. @param {G} g @param {number} x0 @param {number} y0 @param {number} x1 @param {number} y1 @param {string[]} c */
 export const wash = (g, x0, y0, x1, y1, c) => { const l = g.createLinearGradient(x0, y0, x1, y1); c.forEach((v, i) => l.addColorStop(i / (c.length - 1), v)); return l; };
-/** Рисовать везде, кроме самой плитки: рука выходит из-под неё. @param {G} g @param {Tile} p @param {() => void} f @param {number} [pad] */
-export function outside(g, p, f, pad = 0) { g.save(); g.beginPath(); g.rect(-9999, -9999, 19998, 19998); g.roundRect(p.l - pad, p.t - pad, p.w + pad * 2, p.h + pad * 2, 9); g.clip('evenodd'); f(); g.restore(); }
+/** Рисовать везде, кроме самой плитки: рука выходит из-под неё. a — в какую сторону: с другой стороны плитки рукав не торчит.
+ * @param {G} g @param {Tile} p @param {() => void} f @param {number} [a] */
+export function outside(g, p, f, a) { g.save(); if (a !== undefined) { g.translate(p.x, p.y); g.rotate(a); g.beginPath(); g.rect(0, -9999, 9999, 19998); g.clip(); g.rotate(-a); g.translate(-p.x, -p.y); } g.beginPath(); g.rect(-9999, -9999, 19998, 19998); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip('evenodd'); f(); g.restore(); }
 /** Где луч из середины плитки под углом a выходит за её край. @param {Tile} p @param {number} a */
 export const rim = (p, a) => Math.min(p.w / 2 / Math.max(.001, Math.abs(Math.cos(a))), p.h / 2 / Math.max(.001, Math.abs(Math.sin(a))));
 /** Быстро туда, медленнее обратно: 0 → 1 → 0. @param {number} t @param {number} a вышла @param {number} b дошла @param {number} c пошла назад @param {number} d дома */
@@ -35,15 +36,15 @@ const REACH = [.95, 1.1, 1.05, .84];
 /**
  * Рука сверху, смотрит вдоль x, касается нулём: самым длинным пальцем или костяшками. ext — насколько выпрямлен каждый палец
  * от указательного к мизинцу; spread — расставлены; arm — длина предплечья в долях s.
- * @param {G} g @param {number} s @param {{ext?: number[], spread?: number, thumb?: number, arm?: number, al?: number}} [o]
+ * @param {G} g @param {number} s @param {{ext?: number[], spread?: number, thumb?: number, arm?: number, al?: number, fade?: boolean}} [o] fade: рукав к плечу тает, руку не видно отрезанной
  */
-export function hand(g, s, { ext = [0, 0, 0, 0], spread = 0, thumb = 0, arm = 2.4, al = 1 } = {}) {
+export function hand(g, s, { ext = [0, 0, 0, 0], spread = 0, thumb = 0, arm = 2.4, al = 1, fade = false } = {}) {
   const [edge, skin, light, linen, shade, cuff] = SKIN, L = ext.map((e, i) => s * REACH[i] * mix(.46, 1, e)), top = Math.max(...L) + s * .19;
   g.save(); g.globalAlpha *= al; g.translate(-top, 0); g.lineCap = g.lineJoin = 'round';
   if (arm > 0) { // предплечье в бинте и манжета рукава
-    const E = -s * (1 + arm); g.beginPath(); g.moveTo(-s * .9, -s * .5); g.lineTo(E, -s * .66); g.lineTo(E, s * .66); g.lineTo(-s * .9, s * .5); g.closePath(); ink(g, wash(g, 0, -s * .6, 0, s * .6, [light, skin, '#a86f4c']), 1.7, edge);
+    const E = -s * (1 + arm), e = fade ? Math.max(E, -s * 2.9) : E; g.beginPath(); g.moveTo(-s * .9, -s * .5); g.lineTo(e, -s * .66); g.lineTo(e, s * .66); g.lineTo(-s * .9, s * .5); g.closePath(); ink(g, wash(g, 0, -s * .6, 0, s * .6, [light, skin, '#a86f4c']), 1.7, edge);
     g.save(); g.clip(); for (let i = 0; i < 6; i++) { const x = -s * (1.02 + i * .36); if (x < E) break; g.beginPath(); g.moveTo(x, -s * .8); g.lineTo(x - s * .24, s * .8); g.strokeStyle = shade; g.lineWidth = s * .34; g.stroke(); g.strokeStyle = linen; g.lineWidth = s * .25; g.stroke(); } g.restore();
-    if (arm > 1.9) { g.beginPath(); g.moveTo(-s * 2.75, -s * .82); g.quadraticCurveTo(-s * 2.56, 0, -s * 2.75, s * .82); g.lineTo(E, s * 1.02); g.lineTo(E, -s * 1.02); g.closePath(); ink(g, wash(g, 0, -s, 0, s, ['#f2a552', cuff, '#8e4a16']), 1.7, edge); }
+    if (arm > 1.9) { g.beginPath(); g.moveTo(-s * 2.75, -s * .82); g.quadraticCurveTo(-s * 2.56, 0, -s * 2.75, s * .82); g.lineTo(E, s * 1.02); g.lineTo(E, -s * 1.02); g.closePath(); if (fade) { g.fillStyle = wash(g, -s * 2.7, 0, E, 0, ['#e08c36', 'rgba(224, 140, 54, .8)', 'rgba(142, 74, 22, 0)']); g.fill(); g.strokeStyle = wash(g, -s * 2.7, 0, E, 0, ['#2b1a16', 'rgba(43, 26, 22, .6)', 'rgba(43, 26, 22, 0)']); g.lineWidth = 1.7; g.stroke(); } else ink(g, wash(g, 0, -s, 0, s, ['#f2a552', cuff, '#8e4a16']), 1.7, edge); }
   }
   // большой палец: прижат к кулаку или отставлен
   const ta = mix(.42, -.75, thumb), tx = -s * .72, ty = -s * .5; for (const [w, c] of /** @type {[number, string][]} */ ([[s * .37 + 2.6, edge], [s * .37, skin], [s * .1, light]])) { g.beginPath(); g.moveTo(tx, ty); g.lineTo(tx + Math.cos(ta - .5) * s * .4, ty + Math.sin(ta - .5) * s * .4); g.lineTo(tx + Math.cos(ta - .5) * s * .4 + Math.cos(ta) * s * .42, ty + Math.sin(ta - .5) * s * .4 + Math.sin(ta) * s * .42); g.strokeStyle = c; g.lineWidth = w; g.stroke(); }
@@ -99,11 +100,15 @@ export function gourd(g, s) {
   g.beginPath(); g.moveTo(-s * .13, 0); g.bezierCurveTo(-s * .2, s * .2, -s * .5, s * .3, -s * .42, s * .62); g.bezierCurveTo(-s * .38, s * .8, -s * .22, s * .82, -s * .24, s * .92); g.bezierCurveTo(-s * .92, s * 1.12, -s * .84, s * 2.1, 0, s * 2.1); g.bezierCurveTo(s * .84, s * 2.1, s * .92, s * 1.12, s * .24, s * .92); g.bezierCurveTo(s * .22, s * .82, s * .38, s * .8, s * .42, s * .62); g.bezierCurveTo(s * .5, s * .3, s * .2, s * .2, s * .13, 0); g.closePath(); ink(g, wash(g, -s * .7, 0, s * .8, 0, ['#ffd98c', '#dd8f35', '#8a4b16']), 1.7, DARK);
   g.beginPath(); g.moveTo(-s * .3, s * .9); g.quadraticCurveTo(0, s * 1.02, s * .3, s * .9); g.strokeStyle = '#b3303f'; g.lineWidth = s * .16; g.lineCap = 'round'; g.stroke(); g.beginPath(); g.ellipse(-s * .34, s * 1.42, s * .11, s * .26, .3, 0, TAU); g.fillStyle = 'rgba(255, 250, 225, .75)'; g.fill(); g.beginPath(); g.roundRect(-s * .15, -s * .2, s * .3, s * .24, s * .06); ink(g, '#7a4a24', 1.4, DARK);
 }
-/** Коса без косовища: серп длиной H, смотрит остриём вниз, режет вправо (m = 1) или влево. Середина в нуле. @param {G} g @param {number} H @param {number} m @param {number} [al] */
+/** Коса: лезвие длиной H и косовище, уходящее назад и вверх за край; смотрит остриём вниз, режет вправо (m = 1) или влево. Середина в нуле. @param {G} g @param {number} H @param {number} m @param {number} [al] */
 export function sickle(g, H, m, al = 1) {
-  g.save(); g.globalAlpha *= al; g.scale(m, 1); const W = H * .3; g.beginPath(); g.moveTo(-W * .6, -H * .5); g.quadraticCurveTo(W * 1.25, -H * .2, -W * .9, H * .5); g.quadraticCurveTo(W * .5, -H * .14, -W * .95, -H * .42); g.closePath(); ink(g, wash(g, -W * .4, 0, W * .5, 0, ['#4d566a', '#9fabc0', '#f4f8ff']), 2.2, DARK);
+  g.save(); g.globalAlpha *= al; g.scale(m, 1); const W = H * .3;
+  if (al === 1) { g.lineCap = 'round'; for (const [w, c] of /** @type {[number, string][]} */ ([[.05, DARK], [.036, '#6d4a2c'], [.012, '#b98a55']])) { g.beginPath(); g.moveTo(-W * .7, -H * .44); g.quadraticCurveTo(-H * .75, -H * .62, -H * 1.7, -H * 1.25); g.strokeStyle = c; g.lineWidth = H * w; g.stroke(); } }
+  g.beginPath(); g.moveTo(-W * .6, -H * .5); g.quadraticCurveTo(W * 1.25, -H * .2, -W * .9, H * .5); g.quadraticCurveTo(W * .5, -H * .14, -W * .95, -H * .42); g.closePath(); ink(g, wash(g, -W * .4, 0, W * .5, 0, ['#4d566a', '#9fabc0', '#f4f8ff']), 2.2, DARK);
   g.beginPath(); g.moveTo(-W * .5, -H * .49); g.quadraticCurveTo(W * 1.17, -H * .2, -W * .86, H * .47); g.strokeStyle = '#ffffff'; g.lineWidth = Math.max(1.4, H * .008); g.stroke(); g.restore();
 }
 /** Метательный нож вдоль x, остриё в нуле. @param {G} g @param {number} L */
 export function knife(g, L) { poly(g, [[0, 0], [-L * .5, -L * .11], [-L * .56, 0], [-L * .5, L * .11]], true); ink(g, wash(g, 0, -L * .1, 0, L * .1, ['#f7faff', '#8a96ac']), 1.5, DARK); g.beginPath(); g.roundRect(-L * .92, -L * .05, L * .4, L * .1, L * .03); ink(g, '#4a3340', 1.4, DARK); g.beginPath(); g.arc(-L * .97, 0, L * .09, 0, TAU); g.strokeStyle = DARK; g.lineWidth = L * .085; g.stroke(); g.strokeStyle = '#a9b4c8'; g.lineWidth = L * .04; g.stroke(); }
+/** Доля отрезка времени r. @param {number} t @param {number[]} r */
+export const over = (t, r) => part(t, r[0], r[1]);
 export { at, clamp, ink, inn, mix, out, part, poly, rnd, TAU };

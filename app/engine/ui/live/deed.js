@@ -6,7 +6,7 @@
 
 import { stage, oldParts, holdParts, press, warm, seen, nowRow } from './kit.js';
 import { hpOf } from './body.js';
-import { SCENE, bleeds, counts, deedOf, gone, landed, lends, named, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
+import { SCENE, bleeds, counts, deedOf, gone, landed, named, oneBlow, quit, spent, standIn, strikes, tileFor, waits } from './panel.js';
 import { pressed } from './ties.js';
 import { PART_WAYS } from './parts/index.js';
 
@@ -52,7 +52,7 @@ export const deed = {
     const h = holdParts(app, was, PARTS);
     return { drop: h.drop, go: () => {
       // «Мимо»: урона не бросали, и на плитке ничего не случилось
-      if (cmds.some((c) => strikes(c, rules) || (lends(c, rules) && cmds.some((x) => x.t === 'attack'))) && !cmds.some(landed)) { h.drop(); return; }
+      if (cmds.some((c) => strikes(c, rules) || (oneBlow(c, rules) && cmds.some((x) => x.t === 'attack'))) && !cmds.some(landed)) { h.drop(); return; }
       const host = seen(app, '.sheet-pane'), id = host ? standIn(host, rules, d.id, d.pool || d.id) : '', own = host && tileFor(host, id);
       // призванный уже на листе (дрейк: приложение само открыло «Призванных»): сцена играет в его портрете;
       // умение сделано, и плитка ушла с «Боя» («Он промахнулся»): своя сцена играет от строки «Действует», где оно теперь стоит

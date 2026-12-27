@@ -12,8 +12,8 @@
 //    Она огибает обеих одной петлёй, те промахиваются и сталкиваются с пустотой. Лист опустился на своё место.
 //  ошеломляющий удар — два пальца коротко тычут соседнюю в край и сразу уходят. Она вздрогнула и поплыла: в глазах у неё двоится, две
 //    её тени ходят кругом друг за другом. Тени сошлись, она пришла в себя.
-//  спокойствие разума — плитка неспокойна, как вода в бурю: по ней ходят волны, с краёв брызги. Сверху на неё плашмя ложится
-//    ладонь, и от ладони к краям вода успокаивается. Ладонь ушла, упала одна капля, круг, гладь.
+//  спокойствие разума — плитка неспокойна, как вода в бурю: по ней ходят волны, с краёв брызги. Сбоку, из-за края листа, на неё плашмя
+//    ложится ладонь, и от ладони к краям вода успокаивается. Ладонь ушла, упала одна капля, круг, гладь.
 //  пустое тело — плитка это сосуд. Всё, что в ней было, стекает вниз, остаются прозрачные стенки. Стрела проходит сквозь них, и бить
 //    ей нечего. Сосуд наполняется снизу.
 //  медленное падение — реакция у полосы хитов: полосу сбросило с высоты, пальцы пашут по стене, пыль, борозды, скорость гаснет;
@@ -32,10 +32,10 @@ import { foe } from '../holds/first.js';
 import { often, timed, times } from './circle1-draw.js';
 import { flame } from './druid-draw.js';
 import { arrow, jolt, reach, spring } from './fighter-draw.js';
-import { fan, hop01, lift, thump } from './fighter-kit.js';
+import { fan, lift, thump } from './fighter-kit.js';
 import { fabric } from './rogue-draw.js';
 import { cards, dust, go, hump, near } from './spells3a-kit.js';
-import { at, calm, FIST, hand, ink, jab, outside, PALM, poly, rim, SANDS, skew, surf, TAU, TWO, wash } from './monk-draw.js';
+import { at, calm, hand, ink, jab, outside, over, PALM, poly, rim, SANDS, skew, surf, TAU, TWO, wash } from './monk-draw.js';
 import * as paths from './monk-paths.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -60,7 +60,7 @@ export const flurry = timed((w) => {
     BEATS.forEach((T, i) => {
       const last = i === LAST, up = Math.min(70, (T - (BEATS[i - 1] || 60)) * .8), q = last ? jab(t, T - up, T, HOME, END - 60) : jab(t, T - up, T, T + 18, T + 118); if (q <= 0) return;
       const m = last ? 0 : i % 2 ? 1 : -1, L = far(i) * q, x = me.x + C * L - N * side * m, y = me.y + N * L + C * side * m, open = last ? both(part(t, OPEN, OPEN + 90)) : 0;
-      outside(g, me, () => at(g, x, y, a, 1, m < 0 ? -1 : 1, () => hand(g, s, { ext: ACES.map((v) => v * open), spread: open * .5, thumb: open, arm: Math.max(1.2, L / s) })));
+      outside(g, me, () => at(g, x, y, a, 1, m < 0 ? -1 : 1, () => hand(g, s, { ext: ACES.map((v) => v * open), spread: open * .5, thumb: open, arm: Math.max(1.2, L / s) })), a);
       if (!hit[i] && t >= T) { // дальше кулака летит только ветер
         hit[i] = true; const n = last ? 26 : 3 + i, X = me.x + C * far(i) - N * side * m, Y = me.y + N * far(i) + C * side * m; for (let j = n; j--;) { const b = a + rnd(-.5, .5), v = rnd(120, last ? 520 : 260); F.puff('dust', X + C * 6, Y + N * 6, Math.cos(b) * v, Math.sin(b) * v, 3 * k, rnd(7, last ? 20 : 11) * k, rnd(.16, last ? .42 : .26), { a: last ? .6 : .42 }); } if (last) thump(w, p, 7, me);
       }
@@ -83,7 +83,7 @@ export const windStep = timed((w) => {
   }, step(t) {
     if (b.off) return; const q = pose(t);
     // воздух, что её несёт: две длинные пряди по её же следу
-    for (const o of [-.34, .3]) for (let i = 0; i < 13; i++) { const [a, z] = [pose(t - i * 17), pose(t - (i + 1) * 17)], L = Math.hypot(a.x - z.x, a.y - z.y); if (L < .6) continue; g.beginPath(); g.moveTo(me.x + a.x + o * me.w * .8, me.y + a.y + o * me.h); g.lineTo(me.x + z.x + o * me.w * .8, me.y + z.y + o * me.h); g.lineCap = 'round'; g.strokeStyle = `rgba(226, 244, 246, ${.5 * (1 - i / 13)})`; g.lineWidth = (3.4 - i * .2) * k; g.stroke(); }
+    for (const o of [-.34, .3]) for (let i = 0; i < 13; i++) { const [a, z] = [pose(t - i * 17), pose(t - (i + 1) * 17)], L = Math.hypot(a.x - z.x, a.y - z.y); if (L < .6) continue; g.beginPath(); g.moveTo(me.x + a.x + o * me.w * .8, me.y + a.y + o * me.h); g.lineTo(me.x + z.x + o * me.w * .8, me.y + z.y + o * me.h); g.lineCap = 'round'; g.strokeStyle = `rgba(226, 244, 246, ${.8 * (1 - i / 13)})`; g.lineWidth = (4.4 - i * .28) * k; g.stroke(); }
     b.draw(q);
     AT.forEach((T, i) => { const p = two[i]; if (!p || t < T || t > T + 120) return; const a = Math.atan2(me.y - p.y, me.x - p.x), x = p.x + Math.cos(a) * rim(p, a), y = p.y + Math.sin(a) * rim(p, a); for (let j = times(2.4); j--;) { const c = a + rnd(-.8, .8), s = rnd(90, 320); F.puff('dust', x + rnd(-20, 20), y, Math.cos(c) * s, Math.sin(c) * s, 3 * k, rnd(8, 16) * k, rnd(.2, .4), { a: .6 }); } });
     if (t >= END - 90) { b.down(.18); dust(w, me.x, me.t + me.h, me.w * .4, 5); }
@@ -99,7 +99,7 @@ export const stunning = timed((w) => {
   return { ms: END - 60, begin() { go(w, me, 0, 420, (t) => { const z = jab(t, 90, HIT, HIT + 30, 400); return { x: C * 6 * z, y: N * 6 * z }; }, 24); if (p.el === me.el) return; b.up(); }, step(t) {
     const o = body(t), R = wide(t), f = turn(t), z = part(t, CLEAR, CLEAR + 60);
     if (!b.off) { const n = R > .8 ? 2 : 0; b.draw(o, n ? .62 : 1); for (let i = 0; i < n; i++) { const c = f + i * Math.PI; b.draw({ x: o.x + Math.cos(c) * R, y: o.y + Math.sin(c) * R * .5, r: (o.r || 0) + Math.sin(c) * 3 }, .5); } }
-    const q = jab(t, 95, HIT, HIT + 40, OUT); if (q > 0) { const L = stop * q; outside(g, me, () => at(g, me.x + C * L, me.y + N * L, a, 1, 1, () => hand(g, s, { ext: TWO, arm: Math.max(1.4, L / s) }))); }
+    const q = jab(t, 95, HIT, HIT + 40, OUT); if (q > 0) { const L = stop * q; outside(g, me, () => at(g, me.x + C * L, me.y + N * L, a, 1, 1, () => hand(g, s, { ext: TWO, arm: Math.max(1.4, L / s) })), a); }
     if (!hit && t >= HIT) { hit = true; const x = me.x + C * stop, y = me.y + N * stop; fan(w, x, y, a + Math.PI, 1.2, 9, 190); for (let i = 7; i--;) F.puff('dust', x, y, rnd(-70, 70), rnd(-70, 70), 3 * k, rnd(7, 12) * k, .26, { a: .5 }); }
     if (z > 0 && !b.off) { b.down(.35); thump(w, p, 3, me); }
   } };
@@ -107,16 +107,16 @@ export const stunning = timed((w) => {
 
 /** @type {Way} */
 export const stillMind = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, b = lift(w, me), s = 17 * k, TOUCH = 560, LIFT = 1010, DROP = 1190, END = 1640, m = me.x < v.x ? 1 : -1, hx = me.x + m * me.w * .12, up = me.t - v.t > 40 * k ? -1 : 1, from = up < 0 ? me.t - v.t + 80 * k : v.t + v.h - me.t + 40 * k;
+  const { S, F, hi: g, me, view: v, k } = w, b = lift(w, me), s = 17 * k, TOUCH = 560, LIFT = 1010, DROP = 1190, END = 1640, m = me.x < v.x ? 1 : -1, hx = me.x + m * 4 * k, a = m > 0 ? .3 : Math.PI - .3, far = ((m > 0 ? me.x - v.l : v.l + v.w - me.x) + 60 * k) / Math.cos(.3);
   // волна: сперва разгуливается, потом тишина расходится от ладони к краям
-  const rough = (/** @type {number} */ u, /** @type {number} */ t) => { const x = me.l + u * me.w, d = Math.abs(x - hx) / me.w, a = both(part(t, 0, 200)) * (1 - both(part(t, TOUCH + d * 420, TOUCH + 170 + d * 520))); return a * (4.6 * Math.sin(x * .075 / k + t / 74) + 2.7 * Math.sin(x * .16 / k - t / 51) + 1.6 * Math.sin(x * .31 / k + t / 33)) * k; };
+  const rough = (/** @type {number} */ u, /** @type {number} */ t) => { const x = me.l + u * me.w, d = Math.abs(x - hx) / me.w, q = both(part(t, 0, 200)) * (1 - both(part(t, TOUCH + d * 420, TOUCH + 170 + d * 520))); return q * (4.6 * Math.sin(x * .075 / k + t / 74) + 2.7 * Math.sin(x * .16 / k - t / 51) + 1.6 * Math.sin(x * .31 / k + t / 33)) * k; };
   const ring = (/** @type {number} */ u, /** @type {number} */ t) => { if (t < DROP) return 0; const d = Math.abs(me.l + u * me.w - hx), r = (t - DROP) * .26 * k; return 3.2 * k * Math.exp(-(t - DROP) / 170) * Math.sin((d - r) / 7) * Math.exp(-(((d - r) / 26) ** 2)); }; let wet = false;
   const img = () => b.img?.own;
   return { ms: END - 80, begin() { b.up(); }, step(t) {
     const o = img(); if (o && !b.off) surf(g, o, me, (u) => rough(u, t) + ring(u, t));
     if (t < TOUCH + 200 && often(.55)) { const u = rnd(.04, .96), y = rough(u, t); if (y < -2) F.dot('s', me.l + u * me.w, me.t + y, rnd(-50, 50), rnd(-150, -50), { ramp: RAMP.mana, r: rnd(.7, 1.6), life: rnd(.25, .45), fall: 620 }); }
     // ладонь ложится плашмя, как на воду, и ждёт
-    const q = t < TOUCH ? 1 - out(part(t, 250, TOUCH), 2.2) : inn(part(t, LIFT, LIFT + 330), 1.7); if (q < 1 && t > 250) { const a = up < 0 ? Math.PI / 2 : -Math.PI / 2, x = hx - m * q * 40 * k, y = me.y - up * me.h * .3 + up * q * from; at(g, x, y, a + m * up * .3 * q, 1, 1, () => hand(g, s, { ext: PALM, spread: .75, thumb: .7, arm: 9 })); }
+    const q = t < TOUCH ? 1 - out(part(t, 250, TOUCH), 2.2) : inn(part(t, LIFT, LIFT + 330), 1.7); if (q < 1 && t > 250) at(g, hx + Math.cos(a) * (s * 1.15 - q * far), me.y + 5 * k + Math.sin(a) * (s * 1.15 - q * far), a, 1 + .16 * q, m, () => hand(g, s, { ext: PALM, spread: .75, thumb: .7, arm: far / s + 2 }));
     if (t > LIFT + 60 && t < DROP) { const z = inn(part(t, LIFT + 60, DROP), 2), y = mix(me.y - me.h * .9, me.t + 2, z); g.beginPath(); g.ellipse(hx, y, 2 * k, 3.4 * k, 0, 0, TAU); g.fillStyle = '#c8f2ff'; g.fill(); }
     if (!wet && t >= DROP) { wet = true; for (let i = 8; i--;) F.dot('s', hx, me.t + 2, rnd(-60, 60), rnd(-150, -60), { ramp: RAMP.mana, r: rnd(.5, 1.2), life: .32, fall: 700 }); }
     if (t >= END - 90) b.down(0);
@@ -126,7 +126,7 @@ export const stillMind = timed((w) => {
 /** @type {Way} */
 export const emptyBody = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, b = lift(w, me), POUR = [110, 560], SHOT = [640, 860], FILL = [960, 1330], END = 1480, a = .5, C = Math.cos(a), N = Math.sin(a), L = 78 * k, far = reach(me.x, me.y, a, L), past = Math.hypot(v.w, v.h) * .75; let shook = 0;
-  const level = (/** @type {number} */ t) => (t < 700 ? 1 - both(part(t, ...POUR)) : both(part(t, ...FILL)));
+  const level = (/** @type {number} */ t) => (t < 700 ? 1 - both(over(t, POUR)) : both(over(t, FILL)));
   const wall = (/** @type {number} */ d) => { g.beginPath(); g.roundRect(me.l + d, me.t + d, me.w - d * 2, me.h - d * 2, 9); };
   return { ms: END - 60, begin() { b.up(); }, step(t) {
     if (b.off) return; const q = level(t), wave = (/** @type {number} */ x) => me.t + me.h * (1 - q) + (q > .01 && q < .99 ? Math.sin(x * .09 / k + t / 60) * 2.6 + Math.sin(x * .05 / k - t / 90) * 2 : 0) * k, hum = jolt(t, SHOT[0] + 90, 120, 15) * 1.6;
@@ -143,7 +143,7 @@ export const emptyBody = timed((w) => {
   } };
 });
 
-/** Полосу сбросило с высоты: пальцы пашут по стене. @type {import('./index.js').Guard extends infer G ? G : never} */
+/** Полосу сбросило с высоты: пальцы пашут по стене. @type {import('./index.js').Guard} */
 export function slowFall(S, { body: b, el }) {
   const k = Math.min(1.3, S.w / 402), MS = 760, H = b.t + b.h + 40, X = b.l + Math.min(b.w * .2, 44), s = 13 * k; let landed = false;
   // сперва её подбрасывает за край, потом падает: быстро, и пальцы гасят падение
@@ -157,7 +157,6 @@ export function slowFall(S, { body: b, el }) {
     if (hold && Math.random() < .3 + v * .1) for (let i = 2; i--;) S.crumb(X + rnd(-12, 12) * k, fy + 4, rnd(-90, 60), rnd(-190, -40), { ramp: SANDS, r: rnd(.7, 2), life: rnd(.3, .6), fall: 700 });
     if (t > 170 && t < at + 90) { const grab = part(t, 200, 290), off = part(t, at, at + 90); at_(g, X, fy - 10 * k + 24 * k * off, -Math.PI / 2 - .12, () => hand(g, s, { ext: grab < 1 ? [1, 1, 1, 1] : [.62, .66, .64, .6], spread: .35, thumb: .5, arm: 2.2, al: 1 - off })); }
     if (!landed && t >= at) { landed = true; for (let i = 26; i--;) { const m = i % 2 ? 1 : -1; S.crumb(b.x + m * b.w * rnd(.1, .5), b.t + b.h, m * rnd(40, 240), rnd(-90, 10), { ramp: SANDS, r: rnd(.7, 1.9), life: rnd(.25, .55), fall: 300 }); } }
-    void q;
   } };
 }
 const at_ = (/** @type {CanvasRenderingContext2D} */ g, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ a, /** @type {() => void} */ f) => at(g, x, y, a, 1, 1, f);
@@ -186,13 +185,13 @@ const HUM = /** @type {P[]} */ ([[1, 4], [3, 6]]);
 export const quivering = timed((w) => {
   const { S, F, hi: g, me, k } = w, p = foe(w, 130), a = Math.atan2(p.y - me.y, p.x - me.x), C = Math.cos(a), N = Math.sin(a), s = 17 * k, LAY = [110, 430], OFF = [580, 800], FORM = [620, 860], TWIST = [960, 1160], SINK = [1240, 1420], STRING = [1180, 1330], END = 1660, D = Math.hypot(p.x - me.x, p.y - me.y), reach1 = D + 6 * k;
   const sand = Array.from({ length: 210 }, () => ({ s: /** @type {P} */ ([Math.random(), Math.random()]), a: calm(...HUM[0]), b: calm(...HUM[1]), r: rnd(.7, 1.5), z: rnd(0, 1) })), X = (/** @type {number} */ x) => p.l + 6 + x * (p.w - 12), Y = (/** @type {number} */ y) => p.t + 5 + y * (p.h - 10); let twang = false;
-  return { ms: END - 60, begin() { go(w, me, 0, END, (t) => { const q = both(part(t, ...LAY)) * (1 - both(part(t, ...OFF))), h = jolt(t, STRING[1], 110, 9) * 2.4; return { x: C * 5 * q - N * h, y: N * 5 * q + C * h }; }, 90); if (p.el !== me.el) go(w, p, FORM[0], END - 40, (t) => { const z = .9 * hump(t, FORM[0], SINK[1] + 80); return { x: Math.sin(t / 5.2) * z, y: Math.cos(t / 4.6) * z * .7 }; }, 120); }, step(t) {
+  return { ms: END - 60, begin() { go(w, me, 0, END, (t) => { const q = both(over(t, LAY)) * (1 - both(over(t, OFF))), h = jolt(t, STRING[1], 110, 9) * 2.4; return { x: C * 5 * q - N * h, y: N * 5 * q + C * h }; }, 90); if (p.el !== me.el) go(w, p, FORM[0], END - 40, (t) => { const z = .9 * hump(t, FORM[0], SINK[1] + 80); return { x: Math.sin(t / 5.2) * z, y: Math.cos(t / 4.6) * z * .7 }; }, 120); }, step(t) {
     // песок: лежал как попало, от дрожи подпрыгнул и ссыпался в узор
-    const show = part(t, LAY[1] - 60, LAY[1] + 40), sink = part(t, ...SINK); if (show > 0 && sink < 1) { g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); for (const d of sand) { const q = both(part(t, FORM[0] + d.z * 90, FORM[1] + d.z * 60)), z = both(part(t, TWIST[0] + d.z * 80, TWIST[1] + d.z * 60)), hop = Math.sin(q * Math.PI) * 9 + Math.sin(z * Math.PI) * 8, ax = mix(mix(d.s[0], d.a[0], q), d.b[0], z), ay = mix(mix(d.s[1], d.a[1], q), d.b[1], z), r = d.r * k * (1 - sink * .8); g.fillStyle = `rgba(66, 40, 24, ${.5 * show * (1 - sink)})`; g.beginPath(); g.arc(X(ax) + 1, Y(ay) + 1.6, r, 0, TAU); g.fill(); g.fillStyle = `rgba(255, ${232 - d.z * 40}, ${190 - d.z * 60}, ${show * (1 - sink)})`; g.beginPath(); g.arc(X(ax), Y(ay) - hop * k, r, 0, TAU); g.fill(); } g.restore(); }
+    const show = part(t, LAY[1] - 60, LAY[1] + 40), sink = over(t, SINK); if (show > 0 && sink < 1) { g.save(); g.beginPath(); g.roundRect(p.l, p.t, p.w, p.h, 9); g.clip(); for (const d of sand) { const q = both(part(t, FORM[0] + d.z * 90, FORM[1] + d.z * 60)), z = both(part(t, TWIST[0] + d.z * 80, TWIST[1] + d.z * 60)), hop = Math.sin(q * Math.PI) * 9 + Math.sin(z * Math.PI) * 8, ax = mix(mix(d.s[0], d.a[0], q), d.b[0], z), ay = mix(mix(d.s[1], d.a[1], q), d.b[1], z), r = d.r * k * (1 - sink * .8); g.fillStyle = `rgba(66, 40, 24, ${.5 * show * (1 - sink)})`; g.beginPath(); g.arc(X(ax) + 1, Y(ay) + 1.6, r, 0, TAU); g.fill(); g.fillStyle = `rgba(255, ${232 - d.z * 40}, ${190 - d.z * 60}, ${show * (1 - sink)})`; g.beginPath(); g.arc(X(ax), Y(ay) - hop * k, r, 0, TAU); g.fill(); } g.restore(); }
     // ладонь: мягко легла, постояла, ушла
-    const q = both(part(t, ...LAY)) * (1 - both(part(t, ...OFF))); if (q > .01) { const L = mix(me.w * .1, reach1, q); outside(g, me, () => at(g, me.x + C * L, me.y + N * L, a, 1, 1, () => hand(g, s, { ext: PALM, spread: .5, thumb: .8, arm: Math.max(1.6, L / s) }))); }
+    const q = both(over(t, LAY)) * (1 - both(over(t, OFF))); if (q > .01) { const L = mix(me.w * .1, reach1, q); outside(g, me, () => at(g, me.x + C * L, me.y + N * L, a, 1, 1, () => hand(g, s, { ext: PALM, spread: .5, thumb: .8, arm: Math.max(1.6, L / s) })), a); }
     // нить: от неё к нажатой, тугая и звонкая
-    const e = both(part(t, ...STRING)), fade = 1 - part(t, END - 210, END - 70); if (e > 0 && fade > 0) { const x0 = p.x - C * rim(p, a), y0 = p.y - N * rim(p, a), x1 = mix(x0, me.x + C * rim(me, a), e), y1 = mix(y0, me.y + N * rim(me, a), e), hum = 4.4 * k * (t > STRING[1] ? Math.exp(-(t - STRING[1]) / 130) : .3) * Math.sin(t / 7); for (const [lw, c] of /** @type {[number, string][]} */ ([[3.4 * k, `rgba(30, 20, 26, ${.6 * fade})`], [1.4 * k, `rgba(255, 244, 220, ${fade})`]])) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 - N * hum * 2, (y0 + y1) / 2 + C * hum * 2, x1, y1); g.lineCap = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
+    const e = both(over(t, STRING)), fade = 1 - part(t, END - 210, END - 70); if (e > 0 && fade > 0) { const x0 = p.x - C * rim(p, a), y0 = p.y - N * rim(p, a), x1 = mix(x0, me.x + C * rim(me, a), e), y1 = mix(y0, me.y + N * rim(me, a), e), hum = 4.4 * k * (t > STRING[1] ? Math.exp(-(t - STRING[1]) / 130) : .3) * Math.sin(t / 7); for (const [lw, c] of /** @type {[number, string][]} */ ([[3.4 * k, `rgba(30, 20, 26, ${.6 * fade})`], [1.4 * k, `rgba(255, 244, 220, ${fade})`]])) { g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo((x0 + x1) / 2 - N * hum * 2, (y0 + y1) / 2 + C * hum * 2, x1, y1); g.lineCap = 'round'; g.strokeStyle = c; g.lineWidth = lw; g.stroke(); } }
     if (!twang && t >= STRING[1]) { twang = true; fan(w, me.x + C * rim(me, a), me.y + N * rim(me, a), a, 1.2, 8, 150); }
   } };
 });
@@ -205,8 +204,8 @@ export const shadowCloak = timed((w) => {
   const C = ['#0b0a14', '#1d1a30', '#3b3560'];
   return { ms: END - 60, begin() { b.up(); go(w, me, 0, 10, () => ({}), 2); }, step(t) {
     // угол полотна: 0 лежит на листе ниже плитки, π накрыло её сверху
-    const f = Math.PI * (t < 700 ? both(part(t, ...RISE)) : 1 - inn(part(t, ...THROW), 1.3)), lie = both(part(t, 0, 90)) * (1 - part(t, END - 160, END - 60)), empty = both(part(t, ...EMPTY)) * (1 - spring(part(t, ...FULL))), over = t > RISE[1] && t < THROW[0];
-    if (!b.off && !over) b.draw({}); if (lie <= 0) return;
+    const f = Math.PI * (t < 700 ? both(over(t, RISE)) : 1 - inn(over(t, THROW), 1.3)), lie = both(part(t, 0, 90)) * (1 - part(t, END - 160, END - 60)), empty = both(over(t, EMPTY)) * (1 - spring(over(t, FULL))), under = t > RISE[1] && t < THROW[0];
+    if (!b.off && !under) b.draw({}); if (lie <= 0) return;
     const foot = me.t + me.h - 1, tall = H * mix(1, .3, empty), up = -Math.cos(f), stand = Math.sin(f), blow = Math.sin(t / 70) * stand;
     /** Точка полотна: v от шва у нижнего края плитки к свободному краю. @param {number} u @param {number} v */
     const cloth = (u, v) => { const wide = 1 + .2 * stand * v + .05 * empty, x = me.x + (u - .5) * (me.w + 6 * k) * wide + Math.sin(v * 3 + t / 90) * 7 * k * stand * v, y = foot - tall * v * up - stand * 20 * k * v + Math.sin(u * 13 + t / 60) * (2.4 * stand + 3.4 * empty + .8) * k * v + blow * 3 * v; return [x, y]; };
@@ -229,8 +228,8 @@ export const attunement = timed((w) => {
   // ладонь снизу, вещь над ней; у самого верха листа рука выходит вбок
   const a = above ? -Math.PI / 2 + m * .5 : m > 0 ? -.18 : Math.PI + .18, D = above ? 40 * k : 34 * k, X0 = above ? me.x : me.x + m * me.w * .5, Y0 = above ? me.t : me.y, tip = (/** @type {number} */ q) => /** @type {P} */ ([X0 + Math.cos(a) * D * q, Y0 + Math.sin(a) * D * q]), H = 25 * k; let crack = false, light = false, shut = false;
   return { ms: END - 60, begin() { press(S, me.el, .3); }, step(t) {
-    const q = spring(part(t, ...UP)) * (1 - inn(part(t, SHUT + 90, END - 70), 1.6)), [x, y] = tip(q), bob = Math.sin(t / 150) * 1.8 * k, cx = x + m * (above ? 2 : 6) * k, cy = y - H + bob, grip = both(part(t, SHUT, SHUT + 90)); if (q <= 0) return;
-    outside(g, me, () => at(g, x, y, a, 1, m, () => hand(g, s, { ext: ACES.map((_, i) => mix(1 - i * .03, .05, grip)), spread: mix(1.15, 0, grip), thumb: 1 - grip, arm: 5 })));
+    const q = spring(over(t, UP)) * (1 - inn(part(t, SHUT + 90, END - 70), 1.6)), [x, y] = tip(q), bob = Math.sin(t / 150) * 1.8 * k, cx = x + m * (above ? 2 : 6) * k, cy = y - H + bob, grip = both(part(t, SHUT, SHUT + 90)); if (q <= 0) return;
+    outside(g, me, () => at(g, x, y, a, 1, m, () => hand(g, s, { ext: ACES.map((_, i) => mix(1 - i * .03, .05, grip)), spread: mix(1.15, 0, grip), thumb: 1 - grip, arm: 5 })), a);
     const grow = both(part(t, 170, 330));
     if (t < WATER) { // камешек поднялся с листа и держится сам
       const sh = part(t, WATER - 110, WATER), R = r * grow, n = 9; at(g, cx + Math.sin(t / 8) * 1.3 * sh, mix(y - 4, cy, grow), t / 900, 1, 1, () => { const P0 = Array.from({ length: n }, (_, i) => { const z = i / n * TAU, c = R * (.84 + .24 * Math.abs(Math.sin(i * 2.3))); return /** @type {P} */ ([Math.cos(z) * c, Math.sin(z) * c * .86]); }); poly(g, P0, true); ink(g, wash(g, -R, -R, R, R, STONE), 1.8, '#231d19'); poly(g, [P0[5], P0[6], P0[7], [R * .1, -R * .12]], true); g.fillStyle = 'rgba(255, 246, 224, .4)'; g.fill(); if (sh > 0) { g.beginPath(); g.moveTo(-R * .7 * sh, -R * .3); g.lineTo(-R * .1, R * .1); g.lineTo(R * .16, -R * .3 * sh); g.lineTo(R * .8 * sh, R * .24); g.strokeStyle = DROP[0]; g.lineWidth = 2 * k; g.stroke(); } });
@@ -256,4 +255,3 @@ export const WAYS = {
 };
 /** Реакция из окна «Меня ранили». */
 export const GUARDS = { 'slow-fall': slowFall };
-void hop01; void FIST;
