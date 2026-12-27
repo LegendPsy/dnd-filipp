@@ -217,6 +217,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!rec) return false;
     // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
     if (rec.eff?.foe || rec.eff?.caster) return true;
+    // эффект на чужих (Разящее око: сон, паника) заклинателя не касается, хоть дальность и «на себя»
+    if (rec.eff?.them) return false;
     if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
     return !(rec.tgt || rec.area || rec.save || rec.atk);
   };
