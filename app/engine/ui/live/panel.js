@@ -24,7 +24,7 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, nowRow, tiles, oldParts, holdParts, can } from './kit.js';
 import { OWN, metaOwn, metaWay } from './panel-own.js';
 import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
-import { KIN_ACTS } from './item-kin.js';
+import { KIN_ACTS, QUIET } from './item-kin.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 import { ASTRAL } from '../../core/places.js';
@@ -118,7 +118,8 @@ export const bleeds = (cmd, rules) => (cmd?.t === 'cast' ? !!PART_WAYS[cmd.spell
 export const metaIn = (cmd, dice) => (cmd?.t === 'cast' && !dice && [...(cmd.meta || []), ...(cmd.opts?.with || [])].find((/** @type {string} */ m) => PART_WAYS[`mm-${m}`])) || '';
 /** Что случилось: одно, самое важное. Метамагия идёт вместе с заклинанием; были кубики, значит, она уже сыграла в окне броска. @param {Face} a @param {Face} b @param {any} cmd @param {boolean} [dice] @returns {Deed | null} */
 export function deedOf(a, b, cmd, dice = false) {
-  const d = happened(a, b, cmd), meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
+  const d = happened(a, b, cmd); if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act)))) return null; // вещь без рисунка
+  const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
   // что выбрали для умения, отмеченного на заклинании (свойство камня), держит не заклинание, а само умение: берём из команды
   const way = cmd?.opts?.withWay;
   return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d;

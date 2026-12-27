@@ -39,7 +39,7 @@ export function itemHero(ids, { cls = 'fighter', n = 11, name = 'Искател�
 export const KIN_SHOW = {
   'механизм щёлкнул и пошёл': [['light-repeating-crossbow', 'light-repeating-crossbow-v2'], ['paralysis-pistol', 'paralysis-pistol-v2'], ['apparatus-of-kwalish', 'apparatus-of-kwalish-b1'], ['infiltrators-key-awakened', 'infiltrators-key-awakened-k1']],
   'бросили или рассыпали': [['alchemists-fire', 'alchemists-fire-use'], ['oil-flask', 'oil-flask-use'], ['caltrops', 'caltrops-v1'], ['ball-bearings', 'ball-bearings-v1'], ['bomb', 'bomb-use'], ['holy-water', 'holy-water-use'], ['acid-vial', 'acid-vial-use'], ['azuredge', 'azuredge-p1'], ['card-sharps-deck', 'card-sharps-deck-k1'], ['boomerang-shield', 'boomerang-shield-l1']],
-  'клинок отозвался': [['dawnbringer', 'dawnbringer-v1'], ['dekella-bident-of-thassa', 'dekella-bident-of-thassa-k1'], ['duskcrusher', 'duskcrusher-k1'], ['arrow', 'arrow-use']],
+  'клинок отозвался': [['dawnbringer', 'dawnbringer-v1'], ['duskcrusher', 'duskcrusher-k1'], ['arrow', 'arrow-use']],
   'порошок или склянка': [['basic-poison', 'basic-poison-use'], ['oil-flask', 'oil-flask-v1'], ['insect-repellent-block-of-incense', 'insect-repellent-block-of-incense-v1'], ['cauldron-of-plenty', 'cauldron-of-plenty-l1']],
   'выпили, съели, намазали': [['potion-of-healing', 'potion-of-healing-use'], ['antitoxin', 'antitoxin-use'], ['ryath-root', 'ryath-root-v1'], ['wildroot', 'wildroot-v1']],
   'предмет сработал в руке': [['healers-kit', 'healers-kit-use'], ['crowbar', 'crowbar-v1'], ['magnifying-glass', 'magnifying-glass-v1'], ['plus-1-all-purpose-tool', 'plus-1-all-purpose-tool-k1', 'artificer']],
@@ -50,7 +50,7 @@ export const KIN_SHOW = {
   'вещь защитила': [['acid-absorbing-tattoo', 'acid-absorbing-tattoo-m1'], ['orb-of-shielding-risian-shale', 'orb-of-shielding-risian-shale-l1'], ['dreamlily', 'dreamlily-hold'], ['cloak-of-displacement', 'cloak-of-displacement-l1'], ['blood-fury-tattoo', 'blood-fury-tattoo-p2']],
   'камень или украшение зажглось': [['amber-runestone', 'amber-runestone-b1'], ['cleansing-stone', 'cleansing-stone-b1'], ['amulet-of-the-planes', 'amulet-of-the-planes-b1'], ['blod-stone', 'blod-stone-b1']],
   'вернула запас': [['plus-1-bloodwell-vial', 'plus-1-bloodwell-vial-k1', 'sorcerer'], ['plus-1-dragonhide-belt', 'plus-1-dragonhide-belt-m1', 'monk'], ['plus-1-rhythm-makers-drum', 'plus-1-rhythm-makers-drum-k1', 'bard']],
-  'лечит или снимает беду': [['heartstone', 'heartstone-k1'], ['keoghtoms-ointment', 'keoghtoms-ointment-use'], ['delvers-claws', 'delvers-claws-k1'], ['deck-of-wonder', 'deck-of-wonder-k2']],
+  'лечит или снимает беду': [['keoghtoms-ointment', 'keoghtoms-ointment-use'], ['delvers-claws', 'delvers-claws-k1']],
   'книга или карта раскрылась': [['book-of-exalted-deeds', 'book-of-exalted-deeds-k1'], ['book-of-vile-darkness', 'book-of-vile-darkness-a1'], ['cartographers-map-case', 'cartographers-map-case-b1'], ['alchemical-compendium', 'alchemical-compendium-p2', 'wizard']],
   'полёт': [['broom-of-flying', 'broom-of-flying-l1'], ['wings-of-flying', 'wings-of-flying-b1'], ['nimbus-coronet', 'nimbus-coronet-k1'], ['bobbing-lily-pad', 'bobbing-lily-pad-l1']],
   'вмешалась в бросок': [['ring-of-evasion', 'ring-of-evasion-p1'], ['staff-of-charming', 'staff-of-charming-r1', 'wizard'], ['scarab-of-protection', 'scarab-of-protection-p1'], ['lorehold-primer', 'lorehold-primer-p1', 'wizard']],
