@@ -6,7 +6,7 @@
 -- Сначала app-limits.sql. Владельцу отдаётся один файл из трёх (app-limits + app-heroes + app-party): node tools/sql/all.js.
 --
 -- История: D4 (2026-12-05), мягкое удаление (2026-12-05), портреты отдельно (2026-12-26), звонок «есть новое» (2026-12-26),
---          пределы (2026-12-27).
+--          пределы (2026-12-27), удалённый герой: 30 дней можно вернуть, потом стирается (2026-12-27).
 begin;
 
 -- ── звонок «есть новое» ──
@@ -47,6 +47,8 @@ create table if not exists public.app_heroes (
 alter table public.app_heroes add column if not exists deleted_at timestamptz;
 alter table public.app_heroes add column if not exists pic text;          -- отпечаток портрета, null — портрета нет
 alter table public.app_heroes add column if not exists ch text not null default public.app_new_ch();  -- канал героя: его слушают устройства хозяина
+
+create index if not exists app_heroes_gone on public.app_heroes(deleted_at) where deleted_at is not null;
 
 create table if not exists public.app_hero_history (
   n        bigserial primary key,
@@ -115,6 +117,23 @@ begin
     update public.app_hero_history set pic = null where hero_id = p_id and pic = any (v_old);
     delete from public.app_hero_pics where hero_id = p_id and mark = any (v_old);
   end if;
+end $$;
+
+-- Удалённый герой лежит 30 дней (его можно вернуть, app_hero_back), потом стирается насовсем: с историей, портретами и местом
+-- в партии. Кто удалён до этой правки, тому 30 дней идут с неё: раньше вернуть было нечем.
+create or replace function public.app_gone_over(p_at timestamptz)
+returns boolean language sql stable set search_path = '' as $$
+  select greatest(p_at, timestamptz '2026-12-28 00:00:00+00') < now() - interval '30 days'
+$$;
+
+-- Стереть тех, чей срок вышел. Своих часов у бесплатного сервера нет: зовут app_hero_save (не чаще раза в 5 минут на героя) и
+-- app_hero_delete. Занятого другим запросом пропускаем, сотрётся в следующий раз; сломалось — сохранение всё равно проходит.
+create or replace function public.app_hero_sweep()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.app_heroes where id in (
+    select id from public.app_heroes where deleted_at is not null and public.app_gone_over(deleted_at) order by deleted_at limit 20 for update skip locked);
+exception when others then null;
 end $$;
 
 -- ── перевод того, что уже лежит: портреты героев и истории уходят в app_hero_pics ──
@@ -228,6 +247,7 @@ begin
       insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'time', v_mark);
     end if;
     if v_time or v_conf then perform public.app_history_trim(p_id, v_mark); end if;
+    if v_time then perform public.app_hero_sweep(); end if;
     -- картинка, которой нет ни у героя, ни в его истории, больше не нужна
     delete from public.app_hero_pics p where p.hero_id = p_id and p.mark is distinct from v_mark
       and not exists (select 1 from public.app_hero_history h where h.hero_id = p_id and h.pic = p.mark);
@@ -249,34 +269,53 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   from public.app_heroes where id = p_id and deleted_at is null
 $$;
 
--- Удалить героя (мягко): запись помечается deleted_at и больше не отдаётся, копия уходит в историю (why = deleted).
--- Если другое устройство ещё играет этим героем и сохраняет его, герой возвращается (deleted_at снимается).
+-- Удалить героя: запись помечается deleted_at и больше не отдаётся, копия уходит в историю (why = deleted). 30 дней его можно
+-- вернуть, потом он стирается насовсем (app_hero_sweep).
+-- Если другое устройство ещё играет этим героем и сохраняет его, герой возвращается сам (deleted_at снимается).
 -- true — был и помечен удалённым, false — такого нет (или уже удалён).
 create or replace function public.app_hero_delete(p_id text)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_rev bigint; v_data jsonb; v_pic text;
 begin
   if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
+  if not public.app_take('put', public.app_who()) then perform public.app_refuse('many'); end if;
   update public.app_heroes set deleted_at = now() where id = p_id and deleted_at is null returning rev, data, pic into v_rev, v_data, v_pic;
   if v_rev is null then return false; end if;
   insert into public.app_hero_history(hero_id, rev, data, why, pic) values (p_id, v_rev, v_data, 'deleted', v_pic);
+  perform public.app_history_trim(p_id, v_pic);
+  perform public.app_hero_sweep();
   return true;
 end $$;
 
--- снаружи видны только три функции для приложения
+-- Вернуть удалённого: снова живой, в той же партии (если там есть место). Ответ как у app_hero_load; null — срок вышел или
+-- такого героя нет. Его уже вернули (другое устройство сыграло) — просто отдаём.
+create or replace function public.app_hero_back(p_id text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+begin
+  if p_id is null or p_id !~ '^[0-9a-f]{32}$' then raise exception 'bad id'; end if;
+  if not public.app_take('put', public.app_who()) then perform public.app_refuse('many'); end if;
+  update public.app_heroes set deleted_at = null where id = p_id and deleted_at is not null and not public.app_gone_over(deleted_at);
+  return public.app_hero_load(p_id);
+end $$;
+
+-- снаружи видны только четыре функции для приложения
 revoke all on function public.app_new_ch() from public, anon, authenticated;
 revoke all on function public.app_ring(text, bigint) from public, anon, authenticated;
 revoke all on function public.app_hero_rang() from public, anon, authenticated;
 revoke all on function public.app_history_trim(text, text) from public, anon, authenticated;
+revoke all on function public.app_gone_over(timestamptz) from public, anon, authenticated;
+revoke all on function public.app_hero_sweep() from public, anon, authenticated;
 revoke all on function public.app_pic_mark(text) from public, anon, authenticated;
 revoke all on function public.app_pic_in(jsonb) from public, anon, authenticated;
 revoke all on function public.app_hero_full(text, jsonb, text) from public, anon, authenticated;
 revoke all on function public.app_hero_save(text, jsonb, bigint, text) from public;
 revoke all on function public.app_hero_load(text, bigint, text) from public;
 revoke all on function public.app_hero_delete(text) from public;
+revoke all on function public.app_hero_back(text) from public;
 grant execute on function public.app_hero_save(text, jsonb, bigint, text) to anon, authenticated;
 grant execute on function public.app_hero_load(text, bigint, text) to anon, authenticated;
 grant execute on function public.app_hero_delete(text) to anon, authenticated;
+grant execute on function public.app_hero_back(text) to anon, authenticated;
 
 -- сервер сразу узнаёт новый вид функций
 notify pgrst, 'reload schema';

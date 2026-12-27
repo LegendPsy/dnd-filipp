@@ -1,6 +1,6 @@
 // @ts-check
 // Копия героя на сервере: проект Supabase «dnd-heroes», свои таблицы app_heroes и app_hero_history,
-// вход только через функции app_hero_save / app_hero_load / app_hero_delete (схема: tools/sql/app-heroes.sql).
+// вход только через функции app_hero_save / load / delete / back (схема: tools/sql/app-heroes.sql).
 // Таблицы старых листов (heroes, hero_history) приложение не читает и не пишет.
 //
 // Ключ публичный (publishable): он только открывает две функции. Героя находит его код (32 знака),
@@ -60,7 +60,9 @@ export async function picMark(text) {
  *   ch — канал героя, в который сервер звонит о новых сохранениях (live.js)
  * @property {(id: string, have?: {rev: number, hero: any}) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any, same?: boolean, ch?: string} | Fail>} load
  *   have — что уже есть на телефоне: новее нет → same: true и без героя; портрет прежний → сервер его не шлёт
- * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить (мягко: сервер прячет запись, копия остаётся в истории)
+ * @property {(id: string) => Promise<{ok: true, found: boolean} | Fail>} [remove]  удалить: 30 дней можно вернуть, потом сервер стирает героя
+ * @property {(id: string) => Promise<{ok: true, found: false} | {ok: true, found: true, rev: number, hero: any, ch?: string} | Fail>} [back]  вернуть
+ *   удалённого; found: false — срок вышел
  */
 
 /**
@@ -128,6 +130,17 @@ export function makeCloud(o = {}) {
     return r.ok && r.data?.no === 'pic' ? null : r;
   }
 
+  /** Герой из ответа сервера (app_hero_load, app_hero_back). @param {Awaited<ReturnType<Rpc>>} r */
+  function heroIn(r) {
+    if (!r.ok) return r;
+    if (!r.data) return /** @type {{ok: true, found: false}} */ ({ ok: true, found: false });
+    const rev = Number(r.data.rev);
+    const ch = r.data.ch ? { ch: r.data.ch } : {};
+    if (Number.isInteger(rev) && r.data.same) return /** @type {const} */ ({ ok: true, found: true, rev, hero: null, same: true, ...ch });
+    if (!Number.isInteger(rev) || !r.data.data) return /** @type {const} */ ({ ok: false, why: 'непонятный ответ сервера' });
+    return /** @type {const} */ ({ ok: true, found: true, rev, hero: r.data.data, ...ch });
+  }
+
   return {
     async save(id, hero, base) {
       if (!cloudId(id)) return { ok: false, why: 'герой только на телефоне', firm: true };
@@ -146,20 +159,17 @@ export function makeCloud(o = {}) {
         r = null;
       }
       r ??= await rpc('app_hero_load', { p_id: id });
-      if (!r.ok) return r;
-      if (!r.data) return { ok: true, found: false };
-      const rev = Number(r.data.rev);
-      const ch = r.data.ch ? { ch: r.data.ch } : {};
-      if (Number.isInteger(rev) && r.data.same) return { ok: true, found: true, rev, hero: null, same: true, ...ch };
-      if (!Number.isInteger(rev) || !r.data.data) return { ok: false, why: 'непонятный ответ сервера' };
-      const hero = r.data.data;
-      return { ok: true, found: true, rev, hero: mark && r.data.pic === mark ? { ...hero, who: { ...hero.who, portrait: have?.hero.who.portrait } } : hero, ...ch };
+      const got = heroIn(r);
+      return got.ok && got.found && mark && r.ok && r.data.pic === mark ? { ...got, hero: { ...got.hero, who: { ...got.hero.who, portrait: have?.hero.who.portrait } } } : got;
     },
     async remove(id) {
       if (!cloudId(id)) return { ok: true, found: false };
       const r = await rpc('app_hero_delete', { p_id: id });
       if (!r.ok) return r;
       return { ok: true, found: r.data === true };
+    },
+    async back(id) {
+      return cloudId(id) ? heroIn(await rpc('app_hero_back', { p_id: id })) : { ok: true, found: false };
     },
   };
 }

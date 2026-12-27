@@ -234,7 +234,7 @@ export function mountMates(o) {
           const { seat } = m;
           const out = riskBtn('Убрать из партии', () => sureAsk(out, {
             title: 'Убрать из партии?', sub: c.n, yes: 'Убрать',
-            text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться можно по коду ${showCode(o.party()?.code || '')}.`,
+            text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться он сможет по коду ${showCode(o.party()?.code || '')}. Чтобы не смог, нажмите потом «Код» и «Новый код партии».`,
             run: async () => {
               const why = await o.drop(seat);
               if (why) out.textContent = why; else ctx.drawer.hide();

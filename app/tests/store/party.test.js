@@ -62,6 +62,21 @@ test('запросы идут к функциям app_party_* с ключом ap
   assert.ok(calls[0].init.headers.apikey);
 });
 
+test('новый код: прежний не пускает, кто в партии, остаётся; второй раз с прежним кодом ничего не меняет', async () => {
+  const s = fakePartyServer({ heroes: [A, B] });
+  const p = makeParty({ rpc: s.rpc });
+  const { code } = /** @type {any} */ (await p.make(A, { n: 'Филипп' })).party;
+  const next = /** @type {any} */ (await p.recode(A, code)).party;
+  assert.notEqual(next.code, code);
+  assert.deepEqual([next.members.length, next.log[0].what], [1, 'новый код партии, прежний больше не пускает']);
+  assert.equal(/** @type {any} */ (await p.join(B, code, {})).no, 'code');
+  assert.equal(/** @type {any} */ (await p.recode(A, code)).party.code, next.code);
+  // действие, которое ждало связи с прежним кодом
+  assert.equal(/** @type {any} */ (await p.change(A, { party: code, money: { gp: 5 } }, '0'.repeat(20))).party.money.gp, 5);
+  assert.deepEqual(await p.recode(B, code), { ok: true, party: null });
+  assert.equal(/** @type {any} */ (await p.join(B, next.code, { n: 'Арадия' })).party.members.length, 2);
+});
+
 test('убрать из партии: по месту, герой соратника может вернуться по коду', async () => {
   const s = fakePartyServer({ heroes: [A, B] });
   const p = makeParty({ rpc: s.rpc });
@@ -69,7 +84,7 @@ test('убрать из партии: по месту, герой соратни
   const { members } = /** @type {any} */ (await p.join(B, code, { n: 'Арадия' })).party;
   const left = /** @type {any} */ (await p.drop(A, members[1].seat));
   assert.deepEqual(left.party.members.map((/** @type {any} */ m) => m.card.n), ['Филипп']);
-  assert.equal(left.party.log[0].what, 'Арадия: больше не в партии');
+  assert.equal(left.party.log[0].what, 'Арадия больше не в партии');
   assert.deepEqual(await p.mine(B), { ok: true, party: null });
   assert.equal(/** @type {any} */ (await p.join(B, code, { n: 'Арадия' })).party.members.length, 2);
 });

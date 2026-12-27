@@ -22,7 +22,7 @@
 //
 // Экран (этап C) сам спрашивает режим, когда session.mode === null, и зовёт session.choose(…).
 
-import { readLocal, writeLocal, removeLocal } from './local.js';
+import { readLocal, writeLocal, isOwn, MODE_KEY } from './local.js';
 import { cloudId } from './cloud.js';
 import { upgrade } from './migrate.js';
 import { makeRetry } from './retry.js';
@@ -39,10 +39,7 @@ export const ASK_MS = 60_000;
 /** Версия карточки для партии: сохранение героя и шаги после него (party-sync.js). */
 const STEPS = 1_000_000;
 
-export const MODE_KEY = {
-  play: (/** @type {string} */ id) => 'app-play:' + id,
-  tab: (/** @type {string} */ id) => 'app-mode:' + id,
-};
+export { MODE_KEY };
 
 /**
  * @typedef {import('./local.js').KV} KV
@@ -100,24 +97,11 @@ export function newHeroId() {
 export function createHero(hero, env) {
   const id = newHeroId();
   const h = { ...structuredClone(hero), id };
-  const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play' }, env);
+  const s = makeSession(id, startJournal(h), { from: 'new', rev: 0, dirty: true, mode: 'play', own: true }, env);
   if (s.status().phone) return s;
   s.close();
   put(env.kv, MODE_KEY.play(id), null);
   return null;
-}
-
-/**
- * Убрать героя с этого устройства. Сервер не трогаем: ссылка на героя бывает и у друга, который только посмотрел, и у нового
- * телефона хозяина, а кто из них хозяин, приложение не знает. Удаление на сервере отсюда стирало героя у всех (находка СД-2).
- * Герой возвращается по ссылке или коду. Удаление насовсем (cloud.remove) ждёт решения владельца приложения.
- * Открытую сессию сначала закрыть (s.close()), иначе следующий шаг запишет героя обратно.
- * @param {string} id @param {Env} env
- */
-export function deleteHero(id, env) {
-  removeLocal(env.kv, id);
-  put(env.kv, MODE_KEY.play(id), null);
-  if (env.tab) put(env.tab, MODE_KEY.tab(id), null);
 }
 
 /**
@@ -133,7 +117,7 @@ export async function openHero(id, env) {
     if (up.bad) return null;
     const num = local.num ? { num: local.num, nums: up.changed ? [] : local.nums || [] } : {};
     const s = makeSession(id, { hero: up.hero, past: up.changed ? [] : local.past, ...num }, {
-      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id),
+      from: 'phone', box: local.box, rev: local.rev, dirty: local.dirty || up.changed, steps: local.steps, readonly: !!up.newer, mode: readMode(env, id), own: isOwn(env.kv, id, local),
     }, env);
     return s;
   }
@@ -180,7 +164,7 @@ const now = (env) => (env.now ? env.now() : Date.now());
 /**
  * @param {string} id @param {Journal} j0
  * @param {{from: Session['from'], rev: number, dirty: boolean, readonly?: boolean, mode: Mode | null, fresh?: boolean,
- *   box?: import('./post.js').Box, steps?: number, ch?: string}} o
+ *   box?: import('./post.js').Box, steps?: number, ch?: string, own?: boolean}} o
  * @param {Env} env
  * @returns {Session}
  */
@@ -191,6 +175,11 @@ function makeSession(id, j0, o, env) {
 
   /** Что лежит на телефоне (игра). В просмотре экран может показывать другое. */
   let saved = { journal: j0, rev: o.rev, dirty: o.dirty, box: o.box, steps: o.steps ?? (o.dirty ? 1 : 0) };
+  /** Свой герой: здесь его создали или им играли. */
+  let own = !!o.own;
+  /** Сервер такого героя не знает: его удалили на другом устройстве (или вернули сервер из копии). Просто открытый герой туда не
+   * возвращается, сыграли им — возвращается (находка СД-11). */
+  let lost = false;
   let onPhone = true; // последняя запись на телефон удалась
   let refused = false; // сервер отказал именно этой записи: ждём следующей
   /** Предел сервера, в который упёрлась последняя запись. @type {import('./cloud.js').Limit | undefined} */
@@ -271,6 +260,7 @@ function makeSession(id, j0, o, env) {
       return true;
     }
     const was = saved, had = onPhone;
+    own = true;
     const moved = j.hero !== saved.journal.hero;
     const step = moved || !box;
     saved = { ...saved, journal: j, dirty: saved.dirty || step, steps: saved.steps + (step ? 1 : 0), ...(box ? { box } : {}) };
@@ -310,6 +300,7 @@ function makeSession(id, j0, o, env) {
     const wasView = s.mode !== 'play';
     s.mode = 'play';
     rememberPlay();
+    if (lost) found();
     if (wasView && s.viewChanged && opt.keep) {
       s.viewChanged = false;
       commit(s.journal);
@@ -319,6 +310,14 @@ function makeSession(id, j0, o, env) {
     }
   }
 
+  /** Героем играют здесь, а сервер его не знает: отдать целиком. */
+  function found() {
+    lost = false;
+    saved = { ...saved, dirty: true };
+    writeSaved();
+    later();
+  }
+
   function rememberPlay() {
     put(env.kv, MODE_KEY.play(id), JSON.stringify({ t: now(env) }));
   }
@@ -326,7 +325,7 @@ function makeSession(id, j0, o, env) {
   function writeSaved() {
     seq++;
     const { hero, past, num, nums } = saved.journal;
-    onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env),
+    onPhone = writeLocal(env.kv, id, { hero, past, rev: saved.rev, dirty: saved.dirty, at: now(env), ...(own ? { own } : {}),
       ...(saved.steps ? { steps: saved.steps } : {}), ...(saved.box ? { box: saved.box } : {}), ...(num ? { num, nums: nums || [] } : {}) }).ok;
     return onPhone;
   }
@@ -370,6 +369,7 @@ function makeSession(id, j0, o, env) {
           break;
         }
         retry.ok();
+        lost = false;
         refused = false;
         limit = undefined;
         saved = { ...saved, rev: r.rev, dirty: seq !== mine, steps: saved.steps - sent };
@@ -401,7 +401,8 @@ function makeSession(id, j0, o, env) {
     }
     if (r.found) tuned(r.ch);
     if (!r.found || r.same || r.rev <= saved.rev) {
-      if (!r.found) saved = { ...saved, rev: 0, dirty: true };
+      lost = !r.found;
+      if (lost && s.mode === 'play') found();
       if (saved.dirty) await flush();
       return;
     }
@@ -445,6 +446,7 @@ function makeSession(id, j0, o, env) {
         }
         if (!saved.dirty) retry.ok();
         // героя на сервере больше нет (удалили на другом устройстве): отсюда он не воскресает, пока не сыграют
+        if (!r.found) lost = true;
         if (!r.found || r.same || r.rev <= saved.rev) continue;
         tuned(r.ch);
         if (seq !== mine || (env.calm && !env.calm())) unsure = true; // пока ждали ответ, здесь начали играть
