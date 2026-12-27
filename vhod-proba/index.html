@@ -1,31 +1,25 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
+<!-- Вход для приложения со значка на айфоне. Почему отдельной страницей и почему так называется: app/engine/ui/login-door.js. -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Проба входа</title>
+  <meta name="theme-color" content="#15131b">
+  <meta name="color-scheme" content="dark">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#15131b">
-  <!-- Как у приложения: значок на экране «Домой» открывает своё окно без панелей Safari -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Проба входа">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="apple-touch-icon" href="icon-180.png">
-  <link rel="icon" href="icon-180.png">
-  <link rel="stylesheet" href="proba.css">
+  <title>Вход в приложение</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="../app/icons/icon-192.png">
+  <link rel="stylesheet" href="../app/skins/base/skin.css">
+  <link rel="stylesheet" href="../app/engine/ui/sheet.css">
+  <link rel="stylesheet" href="../app/engine/ui/windows.css">
+  <link rel="stylesheet" href="../app/skins/cut/skin.css">
+  <link rel="stylesheet" href="../app/engine/ui/cover.css">
+  <link rel="stylesheet" href="../app/engine/ui/kit.css">
+  <script src="../app/engine/shell/start.js" data-main="engine/shell/login-door.js"></script>
 </head>
 <body>
-  <main>
-    <p class="where" id="where"></p>
-    <h1 id="title">Проба входа</h1>
-    <p id="text"></p>
-    <button id="go" type="button">Войти через Google</button>
-    <ol id="checks"></ol>
-    <p class="next" id="next"></p>
-    <button id="wipe" class="quiet" type="button">Стереть следы пробы</button>
-    <p class="small">Эта страница только проверяет вход. Имя остаётся на этом телефоне, никуда не отправляется. Героев и приложение она не трогает.</p>
-  </main>
-  <script type="module" src="proba.js"></script>
+  <main id="app"></main>
+  <noscript>Для входа нужен включённый JavaScript.</noscript>
 </body>
 </html>
