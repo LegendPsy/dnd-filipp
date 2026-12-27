@@ -114,6 +114,10 @@ export function fxStage(layer, cube, tray) {
     w: 0, h: 0, now: 0, lo: gl, hi: gh, wake, cube, beat, hop: (/** @type {number} */ _x, /** @type {number} */ _y, /** @type {number} */ _k) => {},
     get tray() { return tray(); },
     get busy() { return dirty; },
+    /** Все кубики этого броска: приём видит и кубик оружия, а не только свою кость. @returns {Seen[]} */
+    get all() { return [...seen.values()]; },
+    /** Стрела оружия, что торчит в листе: магический выстрел выходит из неё, а не из второй стрелы. @type {{x: number, y: number, a: number, L: number, on: number, keep: boolean} | null} */
+    stuck: null,
     /** Следить за кубиком. @param {any} die @returns {Seen} */
     die(die) {
       let d = seen.get(die);
@@ -235,7 +239,7 @@ export function fxStage(layer, cube, tray) {
     /** Убрать всё сразу: окно закрыли или начали новый бросок. */
     clear() {
       gen++;
-      acts = []; later = []; dots = []; seen.clear(); dirty = false;
+      acts = []; later = []; dots = []; seen.clear(); S.stuck = null; dirty = false;
       cancelAnimationFrame(raf); raf = 0;
       for (const [g, c] of /** @type {const} */ ([[gl, lo], [gh, hi]])) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
     },

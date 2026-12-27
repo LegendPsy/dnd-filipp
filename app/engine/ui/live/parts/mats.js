@@ -17,6 +17,7 @@ import * as spells2c from './spells2c-mats.js';
 import * as rogue from './rogue-mats.js';
 import * as spells4a from './spells4a-mats.js';
 import * as fighter from './fighter-mats.js';
+import * as maneuvers from './maneuvers-mats.js';
 
 /** @typedef {{MATS: Record<string, import('../glass-mats.js').Mat>}} MatPart */
 /** @type {MatPart[]} */
@@ -38,6 +39,7 @@ export const PARTS = [
   rogue,
   spells4a,
   fighter,
+  maneuvers,
 ];
 /** @type {Record<string, import('../glass-mats.js').Mat>} */
 export const PART_MATS = Object.assign({}, ...PARTS.map((p) => p.MATS));
