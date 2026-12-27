@@ -3,7 +3,7 @@
 import { inn, mix, out, part } from '../kit.js';
 import { limb } from '../../roll-fx/draw.js';
 import { sheet } from './surge-draw.js';
-import { at, DARK, flame, hash, ink, poly, TAU, WILD } from './druid-draw.js';
+import { at, DARK, hash, ink, poly, TAU } from './druid-draw.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */

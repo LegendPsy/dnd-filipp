@@ -54,6 +54,9 @@ import { blaze } from './redo2.js';
 import { often, timed, times } from './circle1-draw.js';
 import { at, beast, flame, hash, hawkFly, leaf, print, sprout } from './druid-draw.js';
 import { catEye, cobra, crown, dagger, devil, hound, key, lightBeast, lightOwl, line, link, mouse, note, padlock, pixieDragon, road, sneaker, stag, thorn, thought, twig, wisp } from './spells2a-draw.js';
+import { enhance } from './beasts2.js';
+import { calm } from './calm.js';
+import { visit } from './trace.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -596,16 +599,17 @@ export const locateAnimals = timed((w) => {
   const { S, F, hi: g, lo, me, view: v, k } = w, p = roomy(w, 62 * k, 215 * k), s = 46 * k, STOP = 1000, RISE = 1130, SINK = 1720, END = 1980, dir = p.x >= me.x ? 1 : -1, ey = p.t + p.h + 4, ex = clamp(p.x - dir * (p.w * .5 + s * .1), v.l + s, v.l + v.w - s), sx = me.x - dir * me.w * .1, sy = me.t + me.h + 4;
   const mx = (sx + ex) / 2, bend = (Math.abs(ey - sy) < 60 ? 30 : 0) * k, way = road([[sx, sy], [mix(sx, ex, .3) - dir * 12 * k, mix(sy, ey, .2) + bend], [mx + dir * 16 * k, mix(sy, ey, .55) + bend], [ex, ey]]), pr = (/** @type {number} */ t) => { const u = part(t, 120, STOP); return clamp(u + .035 * Math.sin(u * 15)); };
   const M = Math.max(7, Math.round(Math.hypot(ex - sx, ey - sy) / (25 * k))), marks = Array.from({ length: M }, (_, i) => { const q = (i + 1) / (M + .4), [x, y] = way(q), [a, b] = way(Math.min(1, q + .03)), an = Math.atan2(b - y, a - x); return { q, x: x - Math.sin(an) * (i % 2 ? 6 : -6) * k, y: y + Math.cos(an) * (i % 2 ? 6 : -6) * k, a: an + Math.PI / 2 }; });
-  return { ms: END - 60, begin() { press(S, me.el, .5); go(w, p, STOP + 60, SINK + 160, (t) => ({ y: 3 * hump(t, STOP + 60, RISE + 60) + 2.4 * both(part(t, RISE, RISE + 200)) * (1 - both(part(t, SINK, SINK + 160))), r: Math.sin(t / 50) * 1.2 * hump(t, STOP + 60, RISE + 200) }), 30); }, step(t) {
+  // нашёлся тот, кого искали: копытца топчутся на плитке, плитка вздрагивает, он выдыхает и убегает
+  const D = visit(w), HERE = [RISE - 40, RISE + 210]; HERE.forEach((T, i) => { for (const e of [-1, 1]) D.step('split', p, (i ? .42 : -.3) * dir + e * .12, e * .3, dir * (.9 + i * .2), T + (e > 0 ? 40 : 0), SINK - T - 60, { r: .9, rgb: '200, 240, 138' }); }); D.breath(RISE + 330, p.x + dir * p.w * .3, p.t - 14 * k, dir, 2.4);
+  const V = D.play(END);
+  return { ms: END - 60, begin() { press(S, me.el, .5); V.begin?.(); }, step(t) {
     if (t >= END) return; const q = pr(t), end = 1 - part(t, SINK, END);
     // след пахнет: светится только там, куда уже дотянулся нос
     for (const m of marks) { const z = part(q, m.q - .1, m.q) * (1 - .55 * part(q, m.q + .1, m.q + .5)) * end; if (z > 0) { lo.globalAlpha = z; print(lo, m.x, m.y, 6.4 * k, m.a, '#c8f08a'); lo.globalAlpha = 1; } }
-    // за плиткой: рога и голова, рядом росток
-    const h = out(part(t, RISE, RISE + 260), 1.6) * (1 - inn(part(t, SINK, SINK + 180), 1.7)); if (h > 0) { const R = 58 * k; g.save(); g.beginPath(); g.rect(v.l, v.t, v.w, p.t - v.t + 2); g.clip(); stag()(g, p.x + p.w * .1, p.t + R * .5 - h * R * .86, R, ['#f6e2b8', '#b98249', '#7a4e2a'], Math.sin(t / 170) * .06); g.restore(); }
+    // он здесь: топчется на плитке, а рядом тянется росток
     const gr = out(part(t, RISE + 120, RISE + 420), 1.5) * (1 - inn(part(t, SINK, SINK + 180), 1.7)); if (gr > 0) for (const [u, H] of [[-.34, 25], [-.25, 16]]) sprout(g, p.x + p.w * u, p.t + 1, H * k * gr, gr);
-    const [x, y] = way(q), pt = both(part(t, STOP - 40, STOP + 110)), out1 = inn(part(t, SINK, END), 1.6), z = out(part(t, 0, 160)) * (1 - .3 * out1), X = x - dir * s * .5; if (out1 >= 1) return;
-    g.globalAlpha = 1; at(g, X - dir * out1 * 330 * k * w.f, y + s * .12 - Math.abs(Math.sin(t / 60)) * 2 * (1 - pt), 0, z, z, () => hound(g, s, out1 > 0 ? -dir : dir, t / 62, 1 - pt, out1 > 0 ? 0 : pt));
-    if (t < STOP && often(.4)) F.puff('fog', x + dir * 5, y - 2, dir * rnd(6, 30), rnd(-26, -6), 1.6 * k, 5 * k, .24, { a: .7 });
+    if (t < STOP) { const [x, y] = way(q); F.light(lo, x, y, 22 * k, .5, '200, 240, 138'); for (let i = times(1.3); i--;) for (const e of [-1, 1]) F.puff('fog', x + dir * 6 * k + e * 5 * k, y - 2, dir * rnd(16, 60) + e * rnd(6, 24), rnd(-30, 6), 2.4 * k, rnd(9, 15) * k, rnd(.3, .5), { a: .6 }); }
+    V.step(t, -1);
   } };
 });
 
@@ -713,11 +717,11 @@ export const seeInvisibility = timed((w) => {
 
 /** @type {Record<string, Scene>} */
 export const HOLDS = {
-  'cloud-of-daggers': cloudOfDaggers, 'crown-of-madness': crownOfMadness, earthbind, 'enhance-ability': enhanceAbility, suggestion, 'warding-wind': wardingWind, 'locate-object': locateObject,
+  'cloud-of-daggers': cloudOfDaggers, 'crown-of-madness': crownOfMadness, earthbind, 'enhance-ability': (w) => (/cha|wis/.test(w.opts?.way || '') ? enhanceAbility : enhance)(w), suggestion, 'warding-wind': wardingWind, 'locate-object': locateObject,
   darkness, 'detect-thoughts': detectThoughts, 'dust-devil': dustDevil, 'gust-of-wind': gustOfWind, 'kinetic-jaunt': kineticJaunt, 'mind-spike': mindSpike, 'nathairs-mischief': nathairsMischief, 'phantasmal-force': phantasmalForce,
 };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'air-bubble': [airBubble, 2000], darkvision: [darkvision, 1900], 'lesser-restoration': [lesserRestoration, 1660], 'animal-messenger': [animalMessenger, 2000], 'locate-animals-or-plants': [locateAnimals, 2080],
+  'air-bubble': [airBubble, 2000], darkvision: [darkvision, 1900], 'lesser-restoration': [lesserRestoration, 1660], 'animal-messenger': [animalMessenger, 2000], 'locate-animals-or-plants': calm(locateAnimals, 2080, 1.5),
   'blindness-deafness': [blindnessDeafness, 1820], knock: [knock, 2000], pyrotechnics: [pyrotechnics, 2720], 'see-invisibility': [seeInvisibility, 2400],
 };

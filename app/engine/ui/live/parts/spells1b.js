@@ -55,6 +55,7 @@ import { sword } from './cantrips-draw.js';
 import { wolf } from './ranger-draw.js';
 import { candle } from './bard-draw.js';
 import { bell, brazier, briar, bronze, dart, disk, flask, fluff, fury, gale, glass, lily, loaf, NATURE, NATURE_INK, quill, ring, rope, scroll, spoon, stone, tag } from './spells1b-draw.js';
+import { beastBond } from './beasts2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -349,26 +350,6 @@ export const familiar = timed((w) => {
   } };
 });
 
-/** @type {Scene} */
-export const beastBond = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, ms = 1660, s = 60 * k, side = me.x < v.l + v.w / 2 ? 1 : -1, stop = me.x + side * (me.w * .5 + s * 1.24), y = me.y + s * .86, x0 = side > 0 ? v.l + v.w + s * 1.4 : v.l - s * 1.4, WALK = 620, TOUCH = 760, ONE = 1080, do1 = once();
-  /** Сердце: стук-стук, два удара. @param {number} u */
-  const thump = (u) => { const q = ((u % 1) + 1) % 1; return hump(q, 0, .16) + .6 * hump(q, .2, .36); };
-  const mine = (/** @type {number} */ t) => t > ONE ? (t - ONE) / 420 : (t - ONE) / 420, his = (/** @type {number} */ t) => t > ONE ? (t - ONE) / 420 : (t - ONE) / 300 + .5 * (1 - part(t, ONE - 180, ONE));
-  const tilt = (/** @type {number} */ t) => Math.sin(part(t, ONE + 100, ms + 20) * TAU) * (1 - .3 * part(t, ONE, ms));
-  const heart = (/** @type {number} */ x, /** @type {number} */ Y, /** @type {number} */ b, /** @type {string} */ c, /** @type {number} */ z) => at(g, x, Y, 0, z * (1 + .34 * b), z * (1 + .34 * b), () => { const h = 11 * k; g.beginPath(); g.moveTo(0, h); g.bezierCurveTo(-h * 1.7, -h * .1, -h * .9, -h * 1.25, 0, -h * .4); g.bezierCurveTo(h * .9, -h * 1.25, h * 1.7, -h * .1, 0, h); g.closePath(); g.strokeStyle = '#3a0f1c'; g.lineWidth = 2.4; g.stroke(); g.fillStyle = c; g.fill(); g.beginPath(); g.ellipse(-h * .5, -h * .35, h * .22, h * .14, -.6, 0, TAU); g.fillStyle = 'rgba(255, 255, 255, .85)'; g.fill(); });
-  return { ms, begin() { go(w, me, WALK, ms + 220, (t) => { const b = thump(mine(t)) * (t > TOUCH ? 1 : 0), e = 1 - part(t, ms, ms + 200); return { x: -side * 5 * hump(t, TOUCH - 60, TOUCH + 160) + side * 3 * hold(t, TOUCH + 100, TOUCH + 240, ms - 60, ms + 60), r: side * 3.4 * tilt(t) * e, sx: 1 + .022 * b * e, sy: 1 + .05 * b * e }; }, 70); }, step(t, o) {
-    const q = out(part(t, 0, WALK), 1.3), nudge = hump(t, WALK, TOUCH + 100), x = mix(x0, stop, q) - side * nudge * 9 * k * (t < TOUCH ? 1 : .6), walk = 1 - part(t, WALK - 80, WALK + 30), b2 = t > TOUCH ? thump(his(t)) : 0;
-    suck(w, g, x, y - s * .6, o, () => { g.translate(0, s * .6); g.scale(1 + .012 * b2, 1 + .025 * b2); wolf(g, 0, 0, s, { f: -side, run: walk > 0 ? t / 62 : 0, gait: .42 * walk, head: .22 * part(t, WALK - 60, TOUCH) * (t < ONE ? 1 : .7) - .3 * tilt(t), wag: t > ONE ? Math.sin(t / 60) * .9 : .2, c: ['#8b93a6', '#e6e9ef', '#4a5162'] }); });
-    if (t > TOUCH) { // сердца: сперва каждое по-своему, потом вместе
-      const z = pop(part(t, TOUCH, TOUCH + 180)), hx = me.x + side * me.w * .24, hy = me.y + 1, wx = x - side * s * .3, wy = y - s * .62;
-      const one = part(t, ONE - 40, ONE + 160); if (one > 0 && o < 0) { coat(g, () => { g.beginPath(); for (let i = 0; i <= 16 * one; i++) { const u = i / 16; g.lineTo(mix(hx, wx, u), mix(hy, wy, u) - Math.sin(u * Math.PI) * 14 * k + Math.sin(u * 18 - t / 40) * 2.4 * k * thump(mine(t))); } }, [[6 * k, 'rgba(70, 14, 34, .7)'], [3.2 * k, '#ff8fa6'], [1.2 * k, '#fff0f2']]); }
-      suck(w, g, hx, hy, o, () => heart(0, 0, thump(mine(t)), '#ff5f7d', z)); suck(w, g, wx, wy, o, () => heart(0, 0, b2, one > 0 ? '#ff5f7d' : '#ffb25a', z));
-    }
-    if (t >= ONE) do1('one', () => { for (let i = 0; i < 18; i++) { const a = rnd(0, TAU); F.dot('s', (me.x + x) / 2, me.y, Math.cos(a) * rnd(60, 200), Math.sin(a) * rnd(60, 160), { ramp: [[.4, '#fff4f2'], [.8, '#ff9db0'], [1, '#c23a5c']], r: rnd(.8, 1.6), life: rnd(.25, .5), drag: 1, len: .02 }); } shove(S, me, { push: 5, far: 100, list: rest(w) }); });
-    if (walk > .2 && t > 60) for (let i = 0; i < 1; i++) if (often(.22)) dust(w, x, y, s * .3, 1);
-  } };
-});
 
 /** Куда летят дротики: сами не знают. @type {Way} */
 export const jims = timed((w) => {

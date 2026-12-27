@@ -58,7 +58,8 @@ import { coat, foe, round } from '../holds/first.js';
 import { card, carry, other } from '../ways.js';
 import { blade, jag, limb, trace } from '../../roll-fx/draw.js';
 import { often, timed, times } from './circle1-draw.js';
-import { axe, bear, BISON, blob, compass, DRAKE, dolphin, drake, eagle, egg, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap, wolf } from './ranger-draw.js';
+import { backToLife, companion, drakeOf, skyBeast } from './beasts1.js';
+import { axe, bear, BISON, blob, compass, DRAKE, dolphin, ink, line, pack, scales, shaft, sigil, spear, spike, swarm, trap } from './ranger-draw.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -313,23 +314,9 @@ export const standAgainst = timed((w) => {
 
 /** Куда бежать: зверь появляется из-за ближнего по ходу края. @param {World} w */
 const lane = (w) => { const { me, view: v } = w, f = me.x > v.x ? -1 : 1; return { f, x0: f > 0 ? v.l - 90 * w.k : v.l + v.w + 90 * w.k }; };
-/** @type {Way} */
-export const callCompanion = timed((w) => {
-  const { S, F, hi: g, me, k } = w, { f, x0 } = lane(w), s = 34 * k, RUN = 560, STOP = 760, NOSE = [860, 1040], HOP = 1220, END = 1520, X = me.x - f * me.w * .2, y0 = me.t + 1, hit = new Set(); let on = false;
-  const path = w.list.filter((p) => p.el !== me.el && Math.abs(p.t - me.t) < 12 && (p.x - me.x) * f < 0);
-  return { ms: END - 40, begin() {
-    ride(w, me.el, RUN - 60, END, (t) => { const w0 = both(part(t, RUN - 60, RUN + 60)) * (1 - both(part(t, HOP, HOP + 120))), n = NOSE.reduce((a, b) => a + hump(t, b - 80, b + 110), 0), l = hump(t, HOP + 60, HOP + 260); return { transform: `translate(${(f * 3 * hump(t, RUN, STOP) + f * 3 * n).toFixed(1)}px, ${(4.5 * w0 + 3 * l).toFixed(1)}px) rotate(${(f * (-2.2 * w0 + 4.4 * n)).toFixed(2)}deg)`, filter: `brightness(${(1 + .16 * n).toFixed(2)})` }; }, 60);
-  }, step(t) {
-    const q = part(t, 0, RUN), br = out(part(t, RUN, STOP), 2), x = t < RUN ? mix(x0, X - f * 34 * k, q) : mix(X - f * 34 * k, X, br), gait = t < RUN ? 1 : 1 - br, run = t / 52 * (t < RUN ? 1 : .6), nose = NOSE.reduce((a, b) => a + hump(t, b - 110, b + 130), 0);
-    const hop = part(t, HOP, HOP + 300), draw = () => wolf(g, x + f * hop * 20 * k, y0 - Math.sin(Math.min(1, hop * 1.25) * Math.PI) * 34 * k + inn(hop, 2) * (me.h + s * 1.9), s, { f, run, gait, head: t > STOP ? .5 - 1.5 * Math.min(1, nose) : 0, wag: t > STOP - 40 ? Math.sin(t / 42) * .8 : 0, jaw: t < STOP ? .4 + .3 * Math.sin(run) : .25 * (1 - Math.min(1, nose)) });
-    if (hop < .42) draw(); else if (hop < 1) behind(w, g, me, () => { g.beginPath(); g.rect(0, 0, w.S.w, me.t + me.h * .5); g.clip(); draw(); });
-    if (t < RUN) for (const p of path) if (!hit.has(p.el) && (x - p.x) * f > 0) { hit.add(p.el); tug(S, p.el, f * 2, 6, 240, f * 3); for (let i = 4; i--;) F.puff('dust', x, y0, -f * rnd(30, 110), rnd(-30, 0), 4 * k, rnd(9, 15) * k, .35, { a: .6 }); }
-    if (t > RUN && t < STOP) { if (!on) { on = true; shove(S, me, { push: 6, far: 100, list: rest(w) }); } for (let i = times(1); i--;) F.puff('dust', x + f * s * .5, y0 - 2, f * rnd(60, 190), rnd(-50, -5), 4 * k, rnd(10, 18) * k, rnd(.25, .45), { a: .65 }); }
-  } };
-});
 
 /** @type {Way} */
-export const callPrimal = (w) => { const c = String(w.opts?.creature || ''); return (/sea/.test(c) ? primalSea : /sky/.test(c) ? primalSky : primalLand)(w); };
+export const callPrimal = (w) => { const c = String(w.opts?.creature || ''); return (/sea/.test(c) ? primalSea : /sky/.test(c) ? skyBeast : primalLand)(w); };
 /** @type {Way} */
 const primalLand = timed((w) => {
   const { S, F, hi: g, me, view: v, k } = w, s = 40 * k, IN = 660, ROAR = 780, CALM = 1080, END = 1460, y0 = me.t - s * .62 > v.t - 30 ? me.t - s * .56 : me.y + 4, moss = Array.from({ length: 26 }, () => ({ a: rnd(0, TAU), d: rnd(60, 150) * k, at: rnd(0, 380), r: rnd(2.4, 5) * k }));
@@ -356,38 +343,7 @@ const primalSea = timed((w) => {
     if (!a && t >= OUT - 10) { a = true; splash(me.x - f * W, 22); } if (!b && t >= IN) { b = true; splash(me.x + f * W, 34); }
   } };
 });
-/** @type {Way} */
-const primalSky = (w) => {
-  const { S, F, hi, me, view: v, k } = w, GRAB = 430, LIFT = 560, HIT = 1290, s = 50 * k, top = v.t - 160 * k, room = clamp((me.t - v.t) / 80, .35, 1);
-  const h = (/** @type {number} */ t) => both(part(t, GRAB + 40, LIFT + 260)) * (1 - inn(part(t, 1060, HIT), 1.8)), wing = (/** @type {number} */ t) => (t < GRAB ? mix(-.4, 1, part(t, GRAB - 160, GRAB)) : Math.sin((t - GRAB) / 62) * .9);
-  let grip = false;
-  const play = carry(w, HIT, { pose: (t) => { const q = h(t); return { x: Math.sin(t / 150) * 6 * q, y: (-34 * room * k + Math.sin((t - GRAB) / 62) * 5) * q + 5 * hump(t, GRAB - 30, GRAB + 90), up: q, r: Math.sin(t / 150) * 3 * q }; }, step(t, p) {
-    const q = inn(part(t, 60, GRAB), 1.6), off = inn(part(t, HIT - 40, HIT + 260), 1.8), z = 1 + .34 * p.up, y = t < GRAB ? mix(top, me.t - s * .42, q) : me.y + p.y - me.h * .5 * z - s * .42 - off * (me.t - v.t + 220 * k), x = me.x + (t < GRAB ? (1 - q) * 120 * k : p.x) + off * 110 * k;
-    if (y > v.t - 150 * k) eagle(hi, x, y, s, wing(t), t > GRAB - 150 ? 1 : 0, t < GRAB ? (1 - q) * .5 : off * .3);
-    if (!grip && t >= GRAB) { grip = true; shove(S, me, { push: 8, far: 120, list: rest(w) }); for (let i = 0; i < 9; i++) F.shard(me.x + rnd(-40, 40) * k, me.t, rnd(-120, 120), rnd(-120, 20), rnd(3, 6) * k, ['#a98253', '#5b3f27', '#efe4cc'], { vz: 0, fall: 80, drag: 2, life: rnd(.6, 1) }); }
-    if (t > GRAB && often(.5)) F.puff('fog', x + rnd(-1, 1) * s, y + s * .6, rnd(-60, 60), rnd(90, 230), 7 * k, rnd(16, 26) * k, rnd(.25, .4), { a: .45 });
-  } });
-  return { ...play, ms: HIT + 260 };
-};
 
-/** @type {Way} */
-export const revivePrimal = timed((w) => {
-  const { S, F, hi: g, me, k } = w, f = me.x > w.view.x ? 1 : -1, s = 36 * k, SHOW = 260, HEAT = [340, 760], UP = [800, 980], SHAKE = 1010, GO = 1260, END = 1560, y0 = me.t + 1, x0 = me.x, GREY = ['#8a8b8f', '#b9babd', '#5d5e63'], LIVE = ['#a8703c', '#f0d3a0', '#5f3b20'];
-  const hue = (/** @type {number} */ q) => GREY.map((c, i) => { const a = parseInt(c.slice(1), 16), b = parseInt(LIVE[i].slice(1), 16), m = (/** @type {number} */ sh) => Math.round(mix((a >> sh) & 255, (b >> sh) & 255, q)); return `rgb(${m(16)}, ${m(8)}, ${m(0)})`; });
-  const buds = Array.from({ length: 9 }, (_, i) => ({ x: me.l + me.w * (i + .5) / 9 + rnd(-4, 4), h: rnd(9, 17) * k, at: HEAT[0] + 60 + i * 42, c: ['#fff1b8', '#ffc2d6', '#e6dcff'][i % 3], p: rnd(0, 6) }));
-  return { ms: END - 40, begin() { ride(w, me.el, 0, END, (t) => { const q = both(part(t, 60, SHOW)) * (1 - both(part(t, GO, GO + 160))), b = hump(t, HEAT[0], HEAT[0] + 130) + hump(t, HEAT[0] + 190, HEAT[0] + 330); return { transform: `translateY(${(4 * q - 4 * b).toFixed(1)}px) scale(${(1 + .02 * b).toFixed(3)}, ${(1 - .05 * q + .06 * b).toFixed(3)})`, filter: `brightness(${(1 + .5 * b).toFixed(2)})` }; }, 60); }, step(t) {
-    const show = part(t, 60, SHOW), heat = both(part(t, HEAT[0], HEAT[1])), lie = 1 - both(part(t, UP[0], UP[1])), sh = hump(t, SHAKE - 30, SHAKE + 220) * Math.sin(t / 15), go = part(t, GO, END - 60), hop = Math.sin(Math.min(1, go * 1.2) * Math.PI) * 30 * k;
-    for (const b of buds) { const q = out(part(t, b.at, b.at + 240), 1.7) * (1 - inn(part(t, GO + 60, END - 40), 1.4)); if (q <= 0) continue; const x = b.x + Math.sin(t / 200 + b.p) * 2, y = y0 - b.h * q; coat(g, () => { g.beginPath(); g.moveTo(b.x, y0); g.quadraticCurveTo(b.x + 3, y0 - b.h * .5 * q, x, y); }, [[3.4, '#1a2412'], [1.7, '#7fb24a']]); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + b.p; g.beginPath(); g.ellipse(x + Math.cos(a) * 3.1 * k * q, y + Math.sin(a) * 3.1 * k * q, 2.7 * k * q, 2 * k * q, a, 0, TAU); g.fillStyle = b.c; g.fill(); } g.beginPath(); g.arc(x, y, 1.8 * k * q, 0, TAU); g.fillStyle = '#e8a53a'; g.fill(); }
-    if (show > 0 && go < 1) {
-      const draw = () => { const y = y0 - hop + inn(go, 2) * (me.h + s * 2), o = { f, lie, head: t < UP[0] ? 0 : mix(-.3, .7, part(t, UP[0], UP[1])) - 1.1 * Math.abs(sh), wag: t > UP[1] ? Math.sin(t / 40) * .8 : 0, gait: go > 0 ? .8 : 0, run: t / 60 }; g.globalAlpha = show;
-        wolf(g, x0 + sh * 4 + f * go * 16 * k, y, s, { ...o, c: hue(0) }); if (heat > 0) { g.save(); g.beginPath(); g.rect(0, y - s * 1.8 * heat, S.w, s * 4); g.clip(); wolf(g, x0 + sh * 4 + f * go * 16 * k, y, s, { ...o, c: hue(1) }); g.restore(); } g.globalAlpha = 1; };
-      if (go < .4) draw(); else behind(w, g, me, () => { g.beginPath(); g.rect(0, 0, S.w, me.t + me.h * .5); g.clip(); draw(); });
-    }
-    if (t < SHOW + 60) for (let i = times(1); i--;) F.puff('dust', x0 + rnd(-1, 1) * s * 1.2, y0 - rnd(0, .4) * s, rnd(-20, 20), rnd(-50, -10), 4 * k, rnd(9, 16) * k, .35, { a: .5 });
-    if (heat > 0 && heat < 1) for (let i = times(1.4); i--;) F.dot('s', x0 + rnd(-1.1, 1.1) * s, y0 - s * 1.3 * heat * lie * .6, rnd(-20, 20), rnd(-130, -50), { ramp: GREEN, r: rnd(.7, 1.6), life: rnd(.3, .55), fall: -40 });
-    if (Math.abs(sh) > .5 && often(.9)) F.dot('s', x0 + rnd(-1, 1) * s, y0 - s * rnd(.4, 1), Math.sign(sh) * rnd(60, 220), rnd(-160, 0), { ramp: RAMP.paper, r: rnd(.6, 1.5), life: rnd(.2, .45), fall: 420 });
-  } };
-});
 
 // ── СУМРАЧНЫЙ ОХОТНИК ──
 
@@ -642,22 +598,6 @@ export const writhingTide = (w) => {
 
 /** Какая сущность у дрейка: от неё цвет и дыхание. @param {any} opts */
 export const kindOf = (opts) => { const s = JSON.stringify(opts?.pick || opts || ''); return Object.keys(DRAKE).find((k) => s.includes(`-${k}`)) || 'fire'; };
-/** @type {Way} */
-export const callDrake = timed((w) => {
-  const { S, F, hi: g, me, view: v, k } = w, C = DRAKE[kindOf(w.opts)], f = me.x > v.x ? -1 : 1, s = 32 * k, UP = 260, ROCK = [420, 560, 680], BURST = 800, WING = 940, PUFF = [1060, 1290], GO = 1360, END = 1660, pic = me.h > me.w * .6, low = !pic && me.t < s * 2.1, y0 = pic ? me.t + me.h * .88 : low ? me.t + me.h + s * 1.9 : me.t + 1; // pic: прямо в портрете дрейка; low: над строкой у самого края места нет, вылупляется под ней
-  let burst = false;
-  return { ms: END - 40, begin() { ride(w, me.el, 0, END, (t) => { const q = both(part(t, 80, UP)) * (1 - both(part(t, GO, GO + 160))), r = ROCK.reduce((a, b) => a + hump(t, b - 60, b + 60), 0), b = hump(t, BURST, BURST + 160), l = hump(t, GO + 100, END - 60); return { transform: `translateY(${(4 * q + 2.5 * r + 5 * b + 3 * l).toFixed(1)}px) rotate(${(ROCK.reduce((a, z, i) => a + hump(t, z - 60, z + 60) * (i % 2 ? 2 : -2), 0)).toFixed(2)}deg)` }; }, 70); }, step(t) {
-    const q = out(part(t, 0, UP), 1.8), e = s * .78, rock = ROCK.reduce((a, b, i) => a + hump(t, b - 70, b + 70) * (i % 2 ? .3 : -.3) * (1 + i * .2), 0), crack = clamp(part(t, ROCK[0], ROCK[0] + 60) * .3 + part(t, ROCK[1], ROCK[1] + 60) * .35 + part(t, ROCK[2], ROCK[2] + 60) * .35);
-    if (t < BURST) { const d = () => egg(g, me.x + rock * 22 * k, mix(low ? me.t - e : me.t + me.h + e, y0 - e * .56, q), e, C, crack, rock); if (pic) inside(g, me, d); else if (q < 1) behind(w, g, me, d); else d(); }
-    if (!burst && t >= BURST) { burst = true; shove(S, me, { push: 8, far: 120, list: rest(w) }); for (let i = 0; i < 26; i++) { const a = -Math.PI / 2 + rnd(-1.5, 1.5), z = rnd(80, 360); F.shard(me.x + rnd(-.5, .5) * e, y0 - e * rnd(.2, 1.2), Math.cos(a) * z, Math.sin(a) * z, rnd(3, 7.5) * k, [C[1], C[0], '#fff6dc'], { vz: rnd(60, 260), life: rnd(.45, .9) }); } }
-    if (t < BURST || t > END - 60) return;
-    const grow = out(part(t, BURST, BURST + 150), 2), wing = both(part(t, WING - 60, WING + 100)) * (1 - .55 * both(part(t, WING + 160, PUFF[0]))) + .3 * Math.max(0, Math.sin(t / 60)) * hump(t, WING, PUFF[0]), jaw = both(part(t, PUFF[0] - 70, PUFF[0])) * (1 - both(part(t, PUFF[1], PUFF[1] + 60))), go = part(t, GO, END - 60), hop = Math.sin(Math.min(1, go * 1.2) * Math.PI) * 28 * k; let mouth = /** @type {P} */ ([me.x, y0]);
-    const d = () => { mouth = drake(g, me.x - f * 8 * k + f * go * 18 * k, y0 - hop + inn(go, 2) * (me.h + s * 2.2) * (low ? -1 : 1), s * mix(.55, 1, grow), C, { f, wing: Math.max(wing, .9 * hump(t, GO, END - 80)), jaw, look: .9 * hump(t, PUFF[0] - 160, PUFF[1] + 120), wag: t / 110 }); };
-    if (go < (pic ? .1 : .4)) d(); else if (pic) inside(g, me, d); else behind(w, g, me, () => { g.beginPath(); g.rect(0, low ? me.t + me.h * .5 : 0, S.w, low ? S.h : me.t + me.h * .5); g.clip(); d(); });
-    // первое дыхание: робкое, но своё
-    if (jaw > .4) for (let i = times(2.2); i--;) F.puff(C[3], mouth[0], mouth[1], f * rnd(110, 260), rnd(-150, -40), 4 * k, rnd(11, 19) * k, rnd(.26, .44), { add: C[3] === 'fire' || C[3] === 'elec', a: .9 });
-  } };
-});
 
 /** Чешуя по месту: поднялась, приняла удар, улеглась. @type {Way} */
 export const reflexiveResistance = timed((w) => {
@@ -716,12 +656,12 @@ export const HOLDS = { 'favored-foe': favoredFoe };
 export const WAYS = {
   tireless: [tireless, 1500], 'primeval-awareness': [primevalAwareness, 1600], 'hide-in-plain-sight': [hideInPlainSight, 1640], 'natures-veil': [naturesVeil, 1640], vanish: [vanish, 1600],
   'foe-slayer': [foeSlayer, 1300], 'foe-slayer-dmg': [foeSlayerDmg, 1340], 'stand-against-the-tide': [standAgainst, 1520],
-  'rangers-companion-call': [callCompanion, 1600], 'primal-companion-call': [callPrimal, 1640], 'primal-companion-revive': [revivePrimal, 1640],
+  'rangers-companion-call': [companion, 3300], 'primal-companion-call': [callPrimal, 3320], 'primal-companion-revive': [backToLife, 3600],
   'dread-ambusher': [dreadAmbusher, 1520], 'stalkers-flurry': [stalkersFlurry, 1260], 'shadowy-dodge': [shadowyDodge, 1320],
   'detect-portal': [detectPortal, 1700], 'planar-warrior': [planarWarrior, 1410],
   'hunters-sense': [huntersSense, 1580], 'slayers-prey': [slayersPrey, 1410], 'magic-users-nemesis': [magesNemesis, 1440], 'beguiling-twist': [beguilingTwist, 1640],
   'gathered-swarm-push': [swarmPush, 1480], 'gathered-swarm-move': [swarmMove, 1560], 'gathered-swarm-cover': [swarmCover, 1460], 'writhing-tide': [writhingTide, 1840],
-  'drake-companion': [callDrake, 1740], 'reflexive-resistance': [reflexiveResistance, 1380],
+  'drake-companion': [drakeOf(kindOf), 3560], 'reflexive-resistance': [reflexiveResistance, 1380],
 };
 /** Реакции из окна «Меня ранили». @type {Record<string, (S: Stage, o: {body: Spot, bar: Spot, el: HTMLElement}) => Guard>} */
 export const GUARDS = { 'spectral-defense': spectralDefense, 'swarming-dispersal': swarmingDispersal, 'reflexive-resistance': reflexiveGuard };

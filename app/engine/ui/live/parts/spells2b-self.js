@@ -28,6 +28,7 @@ import { often, timed, times } from './circle1-draw.js';
 import { bough, hash, pop } from './druid-draw.js';
 import { axe, shaft } from './ranger-draw.js';
 import { barkPlates, bow, fireSword, hound, plate, run, shadeSword, spiderLeg, viper } from './spells2b-draw.js';
+import { visit } from './trace.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -352,16 +353,17 @@ export const witherBloom = timed((w) => {
 const SMELL = [['#ff9d6c', '255, 157, 108'], ['#a5e07a', '165, 224, 122'], ['#8fc8ff', '143, 200, 255'], ['#e7a2ff', '231, 162, 255'], ['#ffe07a', '255, 224, 122']];
 /** @type {Scene} */
 export const beastSense = timed((w) => {
-  const { S, hi: g, me, view: v, k } = w, UP = 300, SNIFF = [380, 560, 740], ms = 1150, side = me.x < v.x ? 1 : -1, s = 43 * k, up = me.t - v.t > s * 1.6, base = up ? me.t + 3 : me.t + me.h * .9, X = me.x - side * me.w * .16;
-  const src = some(w, 5).filter((p) => p.el !== me.el && card(p)), nose = (/** @type {number} */ n) => /** @type {P} */ ([X + side * s * mix(1.08, .96, n), base - s * mix(.78, 1.12, n)]);
-  return { ms, begin() { press(S, me.el, .4); for (const [i, p] of src.entries()) ride(w, p.el, 300 + i * 70, 1100, (t) => ({ transform: `rotate(${(Math.sin(part(t, 300 + i * 70, 1100) * Math.PI * 4) * 1.1).toFixed(2)}deg)` }), 18); }, step(t, o) {
-    const q = o < 0 ? 0 : inn(part(o, 0, 380), 1.5), h = out(part(t, 40, UP), 1.9) * (1 - q), sniff = SNIFF.reduce((m, a) => Math.max(m, Math.sin(part(t, a - 70, a + 90) * Math.PI)), 0), nod = .1 + .34 * both(part(t, UP, UP + 120)) + sniff * .16;
+  const { S, hi: g, me, view: v, k } = w, UP = 300, SNIFF = [380, 560, 740], ms = 1150, side = me.x < v.x ? 1 : -1;
+  // он стоит на плитке: лапа, пар на стекле, мокрый нос; запахи сходятся туда
+  const V = visit(w); for (const e of [-1, 1]) V.step('wolf', me, -side * .52 + e * .13, e * .3, side * .4, 40 + (e > 0 ? 90 : 0), ms - 100); V.sniff(UP, me, side * .3); V.nose(SNIFF[0], ms - 60, me, side * .3); for (const T of SNIFF) V.nudge(T - 60, me, side, .4); V.sniff(SNIFF[2], me, side * .3);
+  const A = V.play(ms), src = some(w, 5).filter((p) => p.el !== me.el && card(p)), nose = () => /** @type {P} */ ([me.x + side * me.w * .15, me.y]);
+  return { ms, begin() { A.begin?.(); for (const [i, p] of src.entries()) ride(w, p.el, 300 + i * 70, 1100, (t) => ({ transform: `rotate(${(Math.sin(part(t, 300 + i * 70, 1100) * Math.PI * 4) * 1.1).toFixed(2)}deg)` }), 18); }, step(t, o) {
+    A.step(t, o);
     // запахи текут от плиток к носу, у каждой свой цвет
-    const N = nose(part(t, UP, UP + 120));
+    const N = nose();
     for (const [i, p] of src.entries()) {
       const a = inn(part(t, 330 + i * 60, 760 + i * 60), 1.2), z = inn(part(t, 800 + i * 50, ms + 60), 1.4), c = SMELL[i % SMELL.length]; if (a <= 0 || z >= 1) continue; const M = /** @type {P} */ ([mix(p.x, N[0], .5) + (hash(i) - .5) * 90 * k, Math.min(p.y, N[1]) - 30 * k]), wv = (/** @type {number} */ u) => { const [x, y] = bow([p.x, p.y], M, N, u); const e = 15 * k * Math.sin(Math.min(1, u * 1.15) * Math.PI) ** .7; return /** @type {P} */ ([x + Math.sin(u * 12 - t / 85 + i) * e, y + Math.cos(u * 9 - t / 100 + i * 2) * e]); }, L = run(38, wv, z, a);
       for (const [lw, col] of /** @type {[number, string][]} */ ([[17, `rgba(${c[1]}, .16)`], [10, `rgba(${c[1]}, .26)`], [4.6, `rgba(${c[1]}, .5)`], [1.4, c[0]]])) { g.strokeStyle = col; g.lineWidth = lw * k; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const u of L) g.lineTo(...u); g.stroke(); }
     }
-    if (h > .02) { g.save(); g.beginPath(); g.rect(v.l, v.t, v.w, base - v.t); g.clip(); g.translate(X, base + s * .1 + (1 - h) * s * 2.2); g.scale(side, 1); hound(g, s, nod, sniff, Math.sin(part(t, SNIFF[1], SNIFF[1] + 260) * Math.PI) * .9, t > 920 && t < 1010 ? 1 : 0); g.restore(); }
   } };
 });

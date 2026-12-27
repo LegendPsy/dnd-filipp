@@ -39,6 +39,9 @@ import { LEAF, above, around, beats, cards, dust, fit, go, hump, on, roomy, twin
 import { KINDS, TAU, amber, at, bubble, claw, guest, hash, horn, jewel, line, locust, nerve, oak, poly, pop, run, seal, snarl, winder } from './spells5a-draw.js';
 import * as field from './spells5a-field.js';
 import * as made from './spells5a-made.js';
+import { dragonSpirit } from './beasts2.js';
+import { calm } from './calm.js';
+import { cuff, whirl } from './guests2.js';
 import * as real from './spells5a-real.js';
 
 /** @typedef {import('../holds/world.js').World} World */
@@ -238,7 +241,7 @@ export const planarBinding = timed((w) => {
   return { ms: END - 60, begin() { go(w, me, 60, 420, (t) => ({ x: Math.sin(t / 14) * 1.5 * hump(t, 60, 420), sy: 1 - .04 * hump(t, 60, 420) })); }, step(t) {
     tick(t); const up = pop(part(t, ...(/** @type {P} */ (RISE)))), leave = part(t, GO, LAND), fade = 1 - part(t, GO, GO + 220);
     // круг на листе: две светлые черты, пока он держит гостя
-    const ring = part(t, 0, 260); if (ring > 0 && fade > 0) { const rim = (/** @type {CanvasRenderingContext2D} */ q, /** @type {boolean} */ front) => { q.save(); q.globalAlpha = fade; q.lineCap = 'round'; for (const [d, lw] of [[1, 3], [.86, 1.6]]) { q.beginPath(); q.ellipse(X, Y, R * d, R * .3 * d, 0, front ? 0 : Math.PI, front ? Math.PI * ring : Math.PI * (1 + ring)); q.strokeStyle = '#10283c'; q.lineWidth = lw * k + 2.4; q.stroke(); q.strokeStyle = '#d8f6ff'; q.lineWidth = lw * k; q.stroke(); } q.restore(); }; rim(g, false); g.save(); if (leave < 1) { const z = 1 - .86 * inn(leave, 1.3), u = both(leave), gx = goal ? mix(X, goal.p.x, u) : X, gy = goal ? mix(Y, goal.p.t + 14, u) - Math.sin(u * Math.PI) * 60 * k : Y - 90 * k * u, rage = 1 - part(t, SHUT + 160, BOW[0]), arms = t < SHUT ? .75 + .25 * Math.sin(t / 70) : t < BOW[0] ? 1 - .5 * Math.abs(Math.sin(part(t, ...(/** @type {P} */ (JERK))) * Math.PI * 3)) : mix(.8, -1, both(part(t, ...(/** @type {P} */ (BOW))))); g.globalAlpha = goal ? 1 : 1 - leave; at(g, gx + Math.sin(t / 47) * 7 * k * rage, gy, Math.sin(t / 95) * .07 * rage, up * z, up * z, () => guest(g, s, who, arms, part(t, ...(/** @type {P} */ (BOW))), t, part(t, SHUT - 40, SHUT + 60))); if (often(.6) && leave < .1) F.dot('s', X + rnd(-.3, .3) * s, Y - rnd(0, .8) * s, rnd(-30, 30), rnd(-100, -30), { ramp: [[.4, c[0]], [1, c[2]]], r: rnd(.8, 2), life: .5, fall: -40 }); } g.restore(); rim(g, true); }
+    const ring = part(t, 0, 260); if (ring > 0 && fade > 0) { const rim = (/** @type {CanvasRenderingContext2D} */ q, /** @type {boolean} */ front) => { q.save(); q.globalAlpha = fade; q.lineCap = 'round'; for (const [d, lw] of [[1, 3], [.86, 1.6]]) { q.beginPath(); q.ellipse(X, Y, R * d, R * .3 * d, 0, front ? 0 : Math.PI, front ? Math.PI * ring : Math.PI * (1 + ring)); q.strokeStyle = '#10283c'; q.lineWidth = lw * k + 2.4; q.stroke(); q.strokeStyle = '#d8f6ff'; q.lineWidth = lw * k; q.stroke(); } q.restore(); }; rim(g, false); g.save(); if (leave < 1) { const z = 1 - .86 * inn(leave, 1.3), u = both(leave), gx = goal ? mix(X, goal.p.x, u) : X, gy = goal ? mix(Y, goal.p.t + 14, u) - Math.sin(u * Math.PI) * 60 * k : Y - 90 * k * u, rage = 1 - part(t, SHUT + 160, BOW[0]), arms = t < SHUT ? .75 + .25 * Math.sin(t / 70) : t < BOW[0] ? 1 - .5 * Math.abs(Math.sin(part(t, ...(/** @type {P} */ (JERK))) * Math.PI * 3)) : mix(.8, -1, both(part(t, ...(/** @type {P} */ (BOW))))); g.globalAlpha = goal ? 1 : 1 - leave; at(g, gx + Math.sin(t / 47) * 7 * k * rage, gy, Math.sin(t / 95) * .07 * rage, up * z, up * z, () => { const calm1 = both(part(t, ...(/** @type {P} */ (BOW)))); whirl(g, s, who, c, 1 - .85 * calm1, t); for (const m of [-1, 1]) cuff(g, m * s * mix(.475, .2, calm1), -s * mix(.86, .42, calm1) + 5 * k * Math.sin(t / 30 + m) * (t < BOW[0] ? 1 : 0), s * .1, part(t, SHUT - 40, SHUT + 60)); }); if (often(.6) && leave < .1) F.dot('s', X + rnd(-.3, .3) * s, Y - rnd(0, .8) * s, rnd(-30, 30), rnd(-100, -30), { ramp: [[.4, c[0]], [1, c[2]]], r: rnd(.8, 2), life: .5, fall: -40 }); } g.restore(); rim(g, true); }
     if (t < CRACK) { const u = inn(part(t, FALL - 380, FALL), 1.7), hop = Math.abs(Math.sin(part(t, FALL, CRACK) * Math.PI)) * 12 * k; if (u > 0) at(g, mix(x0, X, u), mix(y0, Y - 12 * k, u) - (t > FALL ? hop : 0), t < FALL ? Math.sin(t / 60) * .4 : .1, 1, 1, () => jewel(g, 14 * k, t / 90, ['#e4fbff', '#6fcdf2', '#2374a8', '#0f3a58'])); }
     else if (t < SHUT) for (const h of shards) { const u = both(part(t, CRACK, SHUT)), x = mix(X, h.to[0], u) + h.m * Math.sin(u * Math.PI) * 26 * k, y = mix(Y - 12 * k, h.to[1], u); at(g, x, y, u * 9 * h.m, 1, 1, () => { poly(g, [[-9 * k, 4 * k], [-2 * k, -7 * k], [9 * k, -2 * k], [3 * k, 6 * k]], true); g.fillStyle = '#8fe0fa'; g.fill(); g.strokeStyle = '#0f3a58'; g.lineWidth = 1.8; g.stroke(); }); if (often(.7)) F.spark(x, y, rnd(-30, 30), rnd(-30, 30), 'mana', { life: .25 }); }
    
@@ -276,11 +279,11 @@ export const dream = timed((w) => {
 export const HOLDS = {
   'hold-monster': holdMonster, 'dominate-person': dominatePerson, enervation, 'insect-plague': insectPlague, immolation, 'wrath-of-nature': wrathOfNature, telekinesis,
   'control-winds': field.controlWinds, 'wall-of-light': field.wallOfLight, 'wall-of-stone': field.wallOfStone, cloudkill: field.cloudkill, 'tree-stride': field.treeStride, 'far-step': field.farStep,
-  scrying: made.scrying, 'animate-objects': made.animateObjects, 'skill-empowerment': made.skillEmpowerment, 'summon-draconic-spirit': made.draconicSpirit, mislead: made.mislead,
+  scrying: made.scrying, 'animate-objects': made.animateObjects, 'skill-empowerment': made.skillEmpowerment, 'summon-draconic-spirit': dragonSpirit, mislead: made.mislead,
 };
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = {
-  'synaptic-static': [synapticStatic, 2000], geas: [geas, 2180], 'planar-binding': [planarBinding, 2200], dream: [dream, 2260],
+  'synaptic-static': [synapticStatic, 2000], geas: [geas, 2180], 'planar-binding': calm(planarBinding, 2200, 1.4), dream: [dream, 2260],
   'teleportation-circle': [field.teleportationCircle, 2300], 'commune-with-nature': [real.communeWithNature, 3400], seeming: [real.seeming, 4000],
   'greater-restoration': [real.greaterRestoration, 3200], awaken: [made.awaken, 2500], 'awaken-plant': [made.awakenPlant, 2200], creation: [made.creation, 2400], 'mislead-senses': [made.misleadSenses, 2100],
 };

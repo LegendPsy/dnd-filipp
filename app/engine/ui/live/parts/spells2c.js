@@ -64,6 +64,7 @@ import { fabric, rope } from './rogue-draw.js';
 import { sword } from './cantrips-draw.js';
 import { key, line, road } from './spells2a-draw.js';
 import { anvil, bolt, brand, coin, glowing, hatch, hole, hoof, hoop, horse, iron, lash, lips, lot, maul, nacre, nose, pearl, pouch, seam, speech, stuck, wash, word } from './spells2c-draw.js';
+import { steedOfLight } from './beasts2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -532,24 +533,6 @@ export const wardingBond = timed((w) => {
   } };
 });
 
-/** @type {Way} */
-export const findSteed = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, id = String([w.opts?.creature].flat()[0] || 'warhorse'), horsey = /horse|pony|unicorn|pegasus/.test(id), other1 = beast(id), draw = (/** @type {G} */ o, /** @type {number} */ x, /** @type {number} */ y, /** @type {number} */ z, /** @type {string[]} */ col, /** @type {number} */ dr, /** @type {number} */ ph, /** @type {number} */ run) => (horsey ? horse(o, x, y, z * (id === 'pony' ? .8 : 1), col, dr, ph, run) : other1(o, x, y, z, col, dr, ph, run)), c = ['#ffffff', '#ffe7ac', '#c98f3c'], s = 92 * k, tab = /** @type {HTMLElement | null} */ (S.app.querySelector('.tab[data-tab="summon"]')), goal = tab && tab.getClientRects().length ? S.at(tab) : null, d = me.x < v.x ? 1 : -1, N = 11, COME = 820, FORM = 1040, REAR = [1080, 1360], BOW = [1400, 1680], RUN = 1740, END = 2280;
-  const X = clamp(me.x + d * me.w * .72, v.l + s * .7, v.l + v.w - s * .7), Y = clamp(me.t + me.h + s * .44, v.t + s, v.t + v.h - 8), up = me.y > v.y ? -1 : 1, way = road([[d > 0 ? v.l + v.w + 40 : v.l - 40, clamp(Y + up * v.h * .42, v.t + 30, v.t + v.h - 20)], [mix(X, d > 0 ? v.l + v.w : v.l, .55), Y + up * v.h * .27], [mix(X, v.x, .5), Y + up * v.h * .13], [X + d * 10, Y]]), steps = Array.from({ length: N }, (_, i) => { const q = (i + .6) / N, [x, y] = way(q), [x2, y2] = way(Math.min(1, q + .03)), a = Math.atan2(y2 - y, x2 - x), e = i % 2 ? 1 : -1; return { x: x - Math.sin(a) * e * 9 * k, y: y + Math.cos(a) * e * 9 * k, a, at: 40 + i / N * (COME - 60) }; });
-  const near = cards(w), tick = beats(steps.map((q) => q.at), (i) => { const q = steps[i]; for (let j = 0; j < 7; j++) F.puff('dust', q.x, q.y, rnd(-60, 60), rnd(-50, 0), 3 * k, 10 * k, rnd(.25, .5), { a: .5, lo: true }); for (const n of near) { const D = Math.hypot(n.x - q.x, n.y - q.y); if (D < 90 * k) S.move(n.el, [{ transform: 'none' }, { transform: `translateY(${(-5 * (1 - D / (120 * k))).toFixed(1)}px) rotate(${(i % 2 ? .9 : -.9)}deg)`, offset: .35 }, { transform: 'none' }], { duration: 170, easing: 'ease-out' }); } });
-  const stomp = beats([REAR[1], END - 200], (i) => { if (!i) { dust(w, X, Y, 34 * k, 14); shove(S, { x: X, y: Y }, { push: 9, far: 140, list: near.map((n) => n.el) }); } else if (tab && goal) press(S, tab.querySelector('.tab-ic'), 1.4); });
-  return { ms: END - 60, begin() { S.move(me.el, [{ filter: 'none' }, { filter: 'brightness(1.4) sepia(.25)', offset: .4 }, { filter: 'none' }], { duration: COME }); }, step(t) {
-    tick(t); stomp(t); if (t >= END) return;
-    for (const q of steps) { const a = part(t, q.at, q.at + 40) * (1 - part(t, q.at + 620, q.at + 1050)); if (a > 0) w.gaps(lo, () => at(lo, q.x, q.y, q.a + Math.PI / 2, 1, 1, () => hoof(lo, 10 * k, a))); if (a > 0) at(g, q.x, q.y, q.a + Math.PI / 2, 1, 1, () => hoof(g, 10 * k, a * .42)); }
-    const form = part(t, COME - 40, FORM); if (form <= 0) return; if (form < 1) for (let i = times(5); i--;) { const a = rnd(0, TAU), r = rnd(.4, .9) * s, tx = X + rnd(-.35, .4) * s, ty = Y - rnd(.1, .9) * s; F.dot('s', tx + Math.cos(a) * r, ty + Math.sin(a) * r, 0, 0, { ramp: [[.5, '#ffffff'], [1, '#ffd98a']], r: rnd(.8, 2), life: .3, fall: 0, drag: 2, to: { x: tx, y: ty, k: 180 } }); }
-    const rear = Math.sin(part(t, ...(/** @type {[number, number]} */ (REAR))) * Math.PI) ** .8, bow = hump(t, ...(/** @type {[number, number]} */ (BOW))), go1 = part(t, RUN, END - 200), e = inn(go1, 1.5), gx = goal ? goal.x : d > 0 ? v.l - s : v.l + v.w + s, gy = goal ? goal.y + 8 : Y, dir = go1 > 0 ? Math.sign(gx - X) || 1 : -d, z = goal ? mix(1, .2, inn(go1, 1.8)) : 1; if (go1 >= 1) return;
-    const x = mix(X, gx, e), y = mix(Y, gy, e) - Math.abs(Math.sin(go1 * 13)) * 11 * k * z * (go1 > 0 ? 1 : 0) - rear * 8 * k, a = dir * (-.5 * rear + .3 * bow + (go1 > 0 ? Math.sin(go1 * 26) * .09 : 0));
-    F.light(g, x, y - s * .5 * z, s * 1.05 * z, .4 * form, '255, 226, 150'); g.save(); g.globalAlpha = out(form, 1.4); if (form < 1) { g.beginPath(); g.rect(x - s * 2, y - s * 1.6 * form, s * 4, s * 1.8 * form); g.clip(); }
-    // встаёт на дыбы вокруг задних копыт, кланяется вокруг передних
-    const px = -dir * s * .3 * rear + dir * s * .1 * bow; g.translate(x + px, y); g.rotate(a); draw(g, -px, 0, s * z, c, dir, go1 > 0 ? t / 42 : Math.sin(t / 200) * .4, go1 > 0 ? 1 : .12 + .5 * rear); g.restore();
-    if (go1 > 0 && often(1.6)) F.spark(x - dir * s * .3 * z, y, -dir * rnd(20, 120), rnd(-90, -10), 'gold', { life: rnd(.3, .6) });
-  } };
-});
 
 /** @type {Way} */
 export const fortunesFavor = timed((w) => {
@@ -610,7 +593,7 @@ export const HOLDS = { 'flock-of-familiars': flockOfFamiliars, 'ray-of-enfeeblem
 export const WAYS = {
   'tashas-mind-whip': [mindWhip, 2000], 'vortex-warp': [vortexWarp, 2100], 'magic-mouth': [magicMouth, 2380], 'gift-of-gab': [giftOfGab, 2160], 'zone-of-truth': [zoneOfTruth, 2260], 'cordon-of-arrows': [cordonOfArrows, 2160],
   aid: [aid, 2120], 'arcane-lock': [arcaneLock, 2000], augury: [augury, 2340], 'continual-flame': [continualFlame, 2160], 'gentle-repose': [gentleRepose, 2060], 'jims-glowing-coin': [glowingCoin, 2460], 'melfs-acid-arrow': [acidArrow, 1920],
-  'nystuls-magic-aura': [magicAura, 2120], 'rope-trick': [ropeTrick, 2500], 'spiritual-weapon': [spiritualWeapon, 1960], 'warding-bond': [wardingBond, 1980], 'find-steed': [findSteed, 2380], 'fortunes-favor': [fortunesFavor, 2180], 'immovable-object': [immovableObject, 2320],
+  'nystuls-magic-aura': [magicAura, 2120], 'rope-trick': [ropeTrick, 2500], 'spiritual-weapon': [spiritualWeapon, 1960], 'warding-bond': [wardingBond, 1980], 'find-steed': [steedOfLight, 3600], 'fortunes-favor': [fortunesFavor, 2180], 'immovable-object': [immovableObject, 2320],
 };
 /** Бьют кубиками и ещё держат или едят дальше: сцена после окна броска. */
 export const AFTER = ['tashas-mind-whip', 'melfs-acid-arrow', 'spiritual-weapon'];

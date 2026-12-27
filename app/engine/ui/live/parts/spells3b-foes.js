@@ -9,6 +9,7 @@ import { at, hash, ink, poly, TAU } from './druid-draw.js';
 import { line, road } from './spells2a-draw.js';
 import { arrow, coated, doll, ELEM, ember, warden } from './spells3b-draw.js';
 import { cards, dust, dye, go, hump, near, on, once, pic, rest, slab } from './spells3b-kit.js';
+import { warder } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').Scene} Scene */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -227,7 +228,7 @@ export const elementalWeapon = timed((w) => {
 const HOST = { rad: ['#fffdf0', '#ffe39a', '#e0a13c', '#7a4a16'], necro: ['#efe2ff', '#a487d2', '#5a3f8c', '#1f1236'] };
 /** @type {Scene} */
 export const spiritGuardians = timed((w) => {
-  const { S, F, lo, hi: g, me, view: v, k } = w, m = w.opts?.type === 'necro' ? 'necro' : 'rad', c = HOST[m], N = 6, s = 52 * k, ms = 1340, foes = near(w, me).slice(0, 2), RX = Math.min(me.w * .5 + 52 * k, v.w * .46), RY = me.h * .5 + 58 * k, CUT = [660, 980], cx = Math.max(v.l + RX * .82, Math.min(v.l + v.w - RX * .82, me.x)), cy = Math.max(v.t + RY + s * .3, Math.min(v.t + v.h - RY - s * .3, me.y)), hit = CUT.map(() => once());
+  const { S, F, lo, hi: g, me, view: v, k } = w, m = w.opts?.type === 'necro' ? 'necro' : 'rad', c = HOST[m], RGB = m === 'rad' ? '255, 214, 110' : '170, 120, 250', N = 6, s = 52 * k, ms = 1340, foes = near(w, me).slice(0, 2), RX = Math.min(me.w * .5 + 52 * k, v.w * .46), RY = me.h * .5 + 58 * k, CUT = [660, 980], cx = Math.max(v.l + RX * .82, Math.min(v.l + v.w - RX * .82, me.x)), cy = Math.max(v.t + RY + s * .3, Math.min(v.t + v.h - RY - s * .3, me.y)), hit = CUT.map(() => once());
   const who = [1, 4], pos = (/** @type {number} */ i, /** @type {number} */ t) => { const a = i / N * TAU - Math.PI / 2 + t / 620, open = out(part(t, 80 + i * 60, 420 + i * 60), 1.8); let x = mix(me.x, cx + Math.cos(a) * RX, open), y = mix(me.y, cy + Math.sin(a) * RY, open), dir = -Math.sin(a) >= 0 ? 1 : -1, cut = 0; const j = who.indexOf(i), p = foes[j]; if (p) { const T = CUT[j], z = inn(part(t, T - 170, T), 1.7) * (1 - both(part(t, T + 60, T + 300))); x = mix(x, p.x - dir * s * .3, z); y = mix(y, p.y - s * .2, z); if (part(t, T - 170, T + 60) > 0 && t < T + 200) dir = p.x >= me.x ? 1 : -1; cut = part(t, T - 50, T + 20) * (1 - part(t, T + 90, T + 280)); } return { x, y, dir, cut, open }; };
   return { ms, begin() {
     go(w, me, 0, 420, (t) => ({ y: -6 * hump(t, 40, 380), sy: 1 + .07 * hump(t, 40, 380) }), 20); dye(w, me, m === 'rad' ? 'brightness(1.35) sepia(.4)' : 'brightness(1.1) saturate(.7) hue-rotate(40deg)', 60, ms + 300, .2, .7);
@@ -235,7 +236,7 @@ export const spiritGuardians = timed((w) => {
     for (const p of rest(w, ...foes)) void p;
   }, step(t, o) {
     const l = part(t, 60, 400) * (1 - part(o, 0, 200)); if (l > 0) { lo.strokeStyle = `rgba(${m === 'rad' ? '255, 226, 150' : '180, 140, 240'}, ${.32 * l})`; lo.lineWidth = 1.6; lo.setLineDash([3, 9]); lo.lineDashOffset = -t / 26; lo.beginPath(); lo.ellipse(cx, cy, RX, RY, 0, 0, TAU); lo.stroke(); lo.setLineDash([]); }
-    for (let i = 0; i < N; i++) { const p = pos(i, t); if (p.open <= 0) continue; const [X, Y, q] = w.pull(p.x, p.y, o); if (q >= 1) continue; const z = (.35 + .65 * p.open) * (1 - .8 * q); F.light(lo, X, Y, s * .8 * z, .4, m === 'rad' ? '255, 220, 130' : '150, 100, 230'); g.save(); g.globalAlpha = (m === 'rad' ? .96 : .9) * Math.min(1, p.open * 3); at(g, X, Y + Math.sin(t / 140 + i) * 3, 0, z, z, () => warden(g, s, p.dir, Math.sin(t / 66 + i * 1.4), p.cut, c)); g.restore(); if (often(.12)) F.spark(X, Y + s * .2, rnd(-20, 20), rnd(10, 60), m, { life: rnd(.3, .5), fall: 40 }); }
+    for (let i = 0; i < N; i++) { const p = pos(i, t); if (p.open <= 0) continue; const [X, Y, q] = w.pull(p.x, p.y, o); if (q >= 1) continue; const z = (.35 + .65 * p.open) * (1 - .8 * q); F.light(lo, X, Y, s * .8 * z, .4, m === 'rad' ? '255, 220, 130' : '150, 100, 230'); g.save(); g.globalAlpha = (m === 'rad' ? .96 : .9) * Math.min(1, p.open * 3); warder(g, Array.from({ length: 13 }, (_, j) => { const b = pos(i, Math.max(60 + i * 60, t - j * 24)), l = w.pull(b.x, b.y, o - j * 6); return /** @type {P} */ ([l[0], l[1]]); }), s * z * (1 + .35 * p.cut), RGB, Math.min(1, p.open * 3)); g.restore(); if (often(.12)) F.spark(X, Y + s * .2, rnd(-20, 20), rnd(10, 60), m, { life: rnd(.3, .5), fall: 40 }); }
     for (const [j, p] of foes.entries()) hit[j](t >= CUT[j], () => { for (let i = 0; i < 20; i++) { const a = rnd(0, TAU); F.spark(p.x, p.y, Math.cos(a) * rnd(60, 280), Math.sin(a) * rnd(50, 200), m, { life: rnd(.25, .5) }); } shove(S, p, { push: 4, far: 80, list: rest(w, p) }); });
     for (const [j, p] of foes.entries()) { const u = part(t, CUT[j], CUT[j] + 260), sx = Math.sign(p.x - me.x) || 1; if (u > 0 && u < 1) { const h = p.h * .62; g.beginPath(); g.moveTo(p.x - sx * h, p.y - h); g.quadraticCurveTo(p.x + sx * h * .4, p.y - h * .2, p.x + sx * h * .7, p.y + h); g.quadraticCurveTo(p.x + sx * h * .1, p.y, p.x - sx * h, p.y - h); g.fillStyle = `rgba(255, 255, 246, ${1 - u})`; g.fill(); g.strokeStyle = c[2]; g.lineWidth = 1.6 * (1 - u); g.stroke(); } }
   } };

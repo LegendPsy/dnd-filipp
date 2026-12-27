@@ -37,6 +37,8 @@ import { acorn, bow, chime, clay, clayFinger, CLAY, clod, dowser, fang, fir, gho
 import { flamingSphere } from './redo2.js';
 import * as self from './spells2b-self.js';
 import { lift, pose, rest, ride, sink } from './spells2b-self.js';
+import { spiritBeast } from './beasts2.js';
+import { calmHold } from './guests2.js';
 
 /** @typedef {import('../holds/world.js').World} World */
 /** @typedef {import('../holds/world.js').Tile} Tile */
@@ -306,7 +308,7 @@ export const earthenGrasp = timed((w) => {
 /** @type {Record<string, Scene>} */
 export const HOLDS = {
   'shadow-blade': self.shadowBlade, 'spider-climb': self.spider, 'warp-sense': warpSense, 'pass-without-trace': traceless, 'spike-growth': spikeGrowth, skywrite,
-  barkskin: self.barkskin, 'heat-metal': heatMetal, silence, 'beast-sense': self.beastSense, 'healing-spirit': healingSpirit, 'summon-beast': summonBeast, 'alter-self': self.alterSelf,
+  barkskin: self.barkskin, 'heat-metal': heatMetal, silence, 'beast-sense': calmHold(self.beastSense, 1150, 1.7), 'healing-spirit': healingSpirit, 'summon-beast': (w) => (/water/.test(String(w.opts?.creature)) ? summonBeast : spiritBeast)(w), 'alter-self': self.alterSelf,
   blur: self.blur, 'calm-emotions': calm, 'dragons-breath': self.dragonBreath, 'enlarge-reduce': self.enlarge, 'flame-blade': self.flameBlade, 'flaming-sphere': flamingSphere,
   levitate: self.levitate, 'maximilians-earthen-grasp': earthenGrasp,
 };

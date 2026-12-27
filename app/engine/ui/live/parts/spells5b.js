@@ -49,11 +49,12 @@
 import { arcaneHand, conjureElemental, danseMacabre, infernalCalling, raiseDead, reincarnate, summonCelestial } from './spells5b-call.js';
 import { antilifeShell, circleOfPower, dawn, dispelEvilAndGood, hallow, maelstrom, passwall, spelljammingHelm, transmuteRock } from './spells5b-ward.js';
 import { banishingSmite, commune, contactMad, contactPlane, contagion, holyWeapon, legendLore, modifyMemory, swiftQuiver, telepathicBond, temporalShunt } from './spells5b-mind.js';
+import { calmHold } from './guests2.js';
 
 /** @type {Record<string, import('../holds/world.js').Scene>} */
 export const HOLDS = {
   'antilife-shell': antilifeShell, 'circle-of-power': circleOfPower, dawn, maelstrom, 'dispel-evil-and-good': dispelEvilAndGood, 'conjure-elemental': conjureElemental, 'danse-macabre': danseMacabre,
-  'infernal-calling': infernalCalling, 'bigbys-hand': arcaneHand, 'summon-celestial': summonCelestial, 'modify-memory': modifyMemory, 'swift-quiver': swiftQuiver, 'holy-weapon': holyWeapon, 'banishing-smite': banishingSmite,
+  'infernal-calling': calmHold(infernalCalling, 2280, 1.3), 'bigbys-hand': arcaneHand, 'summon-celestial': summonCelestial, 'modify-memory': modifyMemory, 'swift-quiver': swiftQuiver, 'holy-weapon': holyWeapon, 'banishing-smite': banishingSmite,
 };
 /** @type {Record<string, [import('../ways.js').Way, number]>} */
 export const WAYS = {
