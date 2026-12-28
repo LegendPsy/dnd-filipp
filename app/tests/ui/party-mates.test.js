@@ -188,7 +188,13 @@ test('нет связи: написано, с какого времени, хи�
   const { page, done } = await open('tab=party');
   await ready(page);
   const tisa = page.locator('.party-m', { hasText: 'Тиса' });
-  assert.match(await tisa.innerText(), /нет связи с \d\d:\d\d/);
+  assert.match(await tisa.innerText(), /нет связи с (\d\d:\d\d|\d+ [а-я]+)/); // сразу после полуночи это уже вчера, и стоит день
+  // сегодняшнее словами часов, вчерашнее днём: своим временем, чтобы проверка не зависела от того, когда её запустили
+  assert.deepEqual(await page.evaluate(async () => {
+    const { since } = await import(/** @type {any} */ (new URL('../../engine/ui/party-mates.js', location.href).href));
+    const now = new Date(), day = (/** @type {number} */ d) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 9, 5).toISOString();
+    return [/^09:05$/.test(since(day(0))), /^\d+ [а-я]+$/.test(since(day(-1)))];
+  }), [true, true]);
   await tisa.click();
   assert.match(await page.locator('.drawer').first().innerText(), /Показано, что было тогда/);
   await page.locator('.drawer-close').click();
