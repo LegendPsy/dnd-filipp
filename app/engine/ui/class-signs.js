@@ -22,5 +22,5 @@ const GLYPH = {
 /** SVG-знак класса (нет класса — пусто). @param {string | undefined} cls */
 export function classGlyph(cls) {
   const g = cls && GLYPH[cls];
-  return g ? `<svg viewBox="0 0 512 512" aria-hidden="true">${g}</svg>` : "";
+  return g ? `<svg viewBox="0 0 512 512" data-cls="${cls}" aria-hidden="true">${g}</svg>` : "";
 }

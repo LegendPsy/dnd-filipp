@@ -82,6 +82,10 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
       const a = getComputedStyle(n, '::after'), pic = a.content !== 'none' && /^url/.test(a.backgroundImage) && picOf(urlOf(a.backgroundImage));
       if (pic) late.push(() => { const g = pen(); g.globalAlpha = fade(n, pane); g.drawImage(pic, b.left, b.top, b.width, b.height); g.globalAlpha = 1; });
     }
+    if (n.matches('.party-ac b')) { // щиток соратника кладётся поверх слов: число на нём пишем последним
+      const w = n.textContent || '';
+      late.push(() => { const g = pen(); g.font = cs.font; g.fillStyle = cs.color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(w, b.left + b.width / 2, b.top + b.height / 2 + .5); });
+    }
     // знак скина (звезда вдохновения, луна отдыха) лежит под своим svg
     if (n.tagName === 'svg' && /^url/.test(cs.backgroundImage)) { const g = pen(); paintBox(g, cs, b, fade(n, pane)); }
     if (n.tagName === 'svg') {

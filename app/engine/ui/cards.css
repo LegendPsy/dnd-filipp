@@ -104,7 +104,8 @@ html:root .drawer-body, html:root .dghost-body { order: 1; flex: 1 1 auto; }
 html:root :is(.drawer-body, .dghost-body, .ft-pick-scroll) { margin-inline: -10px; padding-inline: 10px; }
 html:root :is(.drawer-more, .dghost-more) { order: 2; }
 html:root .drawer-acts, html:root .dghost-acts {
-  order: 3; margin: 8px 0 0; padding: 10px 0 0; border-bottom: 0; border-top: 1px solid var(--c-line);
+  /* край прокрутки отодвинут на 8 точек к краю окна: завитки кнопок выходят за неё, а прокрутка их резала. Черта сверху прежней длины, поэтому она фоном */
+  order: 3; margin: 8px -8px 0; padding: 11px 8px 0; border: 0; background: linear-gradient(var(--c-line), var(--c-line)) 8px 0 / calc(100% - 16px) 1px no-repeat;
   max-height: 46vh; max-height: 46svh;
 }
 

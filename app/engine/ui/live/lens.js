@@ -85,6 +85,8 @@ export function put(to, src, x, y, w, h, q, args) {
   if (!g || !pic || W < 2 || H < 2) return false;
   if (pic.width < W || pic.height < H) { pic.width = Math.max(pic.width, W); pic.height = Math.max(pic.height, H); }
   g.bindFramebuffer(g.FRAMEBUFFER, null);
+  // холст один на всех: рядом с этим рисунком лежит край прошлого, большего, и без чистой каймы он просвечивает тонкой линией
+  g.enable(g.SCISSOR_TEST); g.scissor(0, 0, W + 2, H + 2); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.disable(g.SCISSOR_TEST);
   if (!run(g, src, w, h, q, args)) return false;
   to.drawImage(pic, 0, pic.height - H, W, H, x, y, w, h);
   return true;

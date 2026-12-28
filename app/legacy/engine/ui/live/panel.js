@@ -4,13 +4,14 @@ import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, 
 import { OWN, metaOwn, metaWay } from './panel-own.js';
 import { HOLDS, PART_AFTER, PART_WAYS } from './parts/index.js';
 import { KIN_ACTS, QUIET } from './item-kin.js';
+import { kinOf } from './kin-way.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 import { ASTRAL } from '../../core/places.js';
 const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (f) => { var _a; return (((_a = f.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src !== 'other'); };
-export const holdsLife = (cmd, rules) => { var _a, _b, _c; return (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !!HOLDS[cmd.spell] && !!((_c = (_b = (_a = rules.spells.get(cmd.spell)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.pick) === null || _c === void 0 ? void 0 : _c.some((x) => { var _a; return x.id === ((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.way) && x.thp; })); };
+export const holdsLife = (cmd, rules) => { var _a, _b; const s = (cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !!HOLDS[cmd.spell] && rules.spells.get(cmd.spell); return !!s && !!(s.thp || ((_b = (_a = s.eff) === null || _a === void 0 ? void 0 : _a.pick) === null || _b === void 0 ? void 0 : _b.some((x) => { var _a; return x.id === ((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.way) && x.thp; }))); };
 export const counts = (cmd, rules) => {
     var _a, _b, _c, _d, _e;
     if (holdsLife(cmd, rules) || ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && PART_AFTER.has(cmd.spell)))
@@ -66,8 +67,8 @@ export function deedOf(a, b, cmd, dice = false) {
     if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act))))
         return null;
     const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
-    const way = (_a = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _a === void 0 ? void 0 : _a.withWay;
-    return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d;
+    const way = (_a = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _a === void 0 ? void 0 : _a.withWay, kin = d ? kinOf(b.hero, d.id) : undefined;
+    return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d && kin ? { ...d, opts: { ...d.opts, kin } } : d;
 }
 const fell = (b, cmd) => { var _a, _b; const e = cmd.t === 'use' && ((_a = b.hero.log) === null || _a === void 0 ? void 0 : _a.findLast((x) => x.of === cmd.act && x.kind === 'die')); return e ? { ...cmd.opts, total: e.total, lv: (((_b = b.hero.build) === null || _b === void 0 ? void 0 : _b.lv) || []).map((x) => x.cls) } : cmd.opts; };
 function happened(a, b, cmd) {

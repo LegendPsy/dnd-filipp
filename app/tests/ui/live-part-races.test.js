@@ -17,7 +17,7 @@ const use = (act, opts) => ({ t: 'use', act, ...(opts ? { opts } : {}) });
 const NOW = [
   ['blessing-of-the-raven-queen'], ['fey-step'], ['healing-hands', { self: true }], ['radiant-soul'], ['radiant-consumption'], ['necrotic-shroud'], ['hidden-step'],
   ['felines-agility'], ['nimble-disengage'], ['nimble-hide'], ['grovel-cower-and-beg'], ['aggressive'], ['partially-amphibious'],
-  ['blessing-of-the-raven-queen-2022'], ['fey-step-2022'], ['radiant-soul-2022'], ['radiant-consumption-2022'], ['necrotic-shroud-2022'], ['hidden-step-2022'],
+  ['blessing-of-the-raven-queen-2022'], ['radiant-soul-2022'], ['radiant-consumption-2022'], ['necrotic-shroud-2022'], ['hidden-step-2022'],
 ];
 /** Те же дела, но живут в правой шторке: на «Бой» их приложение не ставит. Дальше — что нажать после плитки. @type {[string, ...string[]][]} */
 const DRAWER = [
