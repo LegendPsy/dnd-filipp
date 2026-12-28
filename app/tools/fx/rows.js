@@ -116,8 +116,10 @@ export function beatsOf(a, n, rules, spell = false) {
   const flat = (/** @type {any} */ x) => list(x).every((q) => !/d\d/.test(String(q?.d ?? q))), rollOr = (/** @type {any} */ x) => (flat(x) && tileNow(ids) === 'own' ? 'own' : rollNow(ids));
   // призвали, лечит, сняло состояние: событие играет само, но оно одно на все способы, свой способ рисуется у плитки
   if (a.summon) b.push(['summon', tileNow(ids) === 'own' || (a.conc && holdNow(ids) === 'own') ? 'own' : tileNow(ids)]);
-  if (star || a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', star || liveOf(a.id) || h ? 'own' : 'common']);
-  if (a.conc || a.eff?.conc) b.push(['hold', holdNow(ids)]);
+  if (star || a.form || a.formKind || h === 'wild-shape' || h === 'starry-switch') b.push(['form', 'own']); // у каждого облика свой знак и своя сцена (form.beast, form.else)
+  // меняет облик только себе: лист стал листом существа, сцена облика идёт вместо сцены концентрации
+  if (a.form?.kind === 'shape') { /* играет «Приняли облик» */ }
+  else if (a.conc || a.eff?.conc) b.push(['hold', holdNow(ids)]);
   // заговор, который всегда бросает кубики, целиком играет в окне броска: на плитке второй раз не повторяется
   else if (spell && !a.lvl && rolls && !a.eff?.pick) { /* своего мига на плитке нет */ }
   // попал, и на цели осталось: это видно в самом броске, плитка героя не включается
@@ -133,7 +135,8 @@ export function beatsOf(a, n, rules, spell = false) {
   if (a.thp) b.push(['temp', tileNow(ids) === 'own' ? 'own' : rollNow(ids)]); // своя плитка или свой рисунок у кубиков
   if (a.cure || a.cureOne) b.push(['cure', tileNow(ids)]);
   // то, что умение делает не сразу: ранит в конце хода, лечит каждый ход, прибавляет хиты, пока держится
-  if (list(a.later?.dmg).length) b.push(['later', rollOr(a.later.dmg)]);
+  // ранит потом: сам урон бросает кнопка, которую даёт заклинание (или строка её таблицы), её удар и играет
+  if (list(a.later?.dmg).length) { const by = list(a.eff?.acts).flatMap((x) => (x.table ? x.table.map((/** @type {any[]} */ t) => t[3]) : list(x.dmg).length ? [x.id] : [])).filter(Boolean); b.push(['later', by.length && rollNow(by) === 'own' ? 'own' : rollOr(a.later.dmg)]); }
   if (list(a.grant?.dmg).length && !rolls) b.push(['roll', rollNow(ids)]);
   if (a.later?.heal || a.eff?.turn?.heal || list(a.eff?.mods).some((m) => m.k === 'hp.max')) b.push(['heal', 'common']);
   if (a.eff?.turn?.thp || list(a.eff?.pick).some((p) => p.thp)) b.push(['temp', (a.conc && holdNow(ids) === 'own') ? 'own' : 'common']);

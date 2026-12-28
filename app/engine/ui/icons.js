@@ -127,6 +127,7 @@ export function lineIcon(id, cls = 'ic-l') {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
+  svg.dataset.ic = id; // по имени знака скин кладёт свой рисунок (cover.css)
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', cls);
   svg.setAttribute('fill', 'none');

@@ -60,7 +60,8 @@ test('вошёл на телефоне и на компьютере: герои 
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-none.png') });
   await a.login();
   assert.equal(new URL(a.page.url()).hash, '', 'ответа Google в адресе не осталось');
-  assert.match(await a.page.locator('.acc').innerText(), /Вы вошли\s+anna@example\.com/);
+  // сразу после входа строка на миг меняется на «Загружаем ваших героев…» и возвращается: ждём её, а не читаем на лету
+  await a.page.locator('.acc[data-st="in"]', { hasText: /Вы вошли\s*anna@example\.com/ }).waitFor();
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-in.png') });
   // компьютер
   await b.home();

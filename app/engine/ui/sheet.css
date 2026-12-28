@@ -703,7 +703,7 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 }
 .ft-turn-go { font: 500 22px/1 var(--f-text); color: var(--c-accent); }
 /* кнопка «Записать урон» видна всегда, даже когда видов урона много и шторка прокручена */
-.ft-sticky { position: sticky; bottom: -1px; padding: 2px 0 4px; background: var(--drawer-bg); background-attachment: fixed; }
+.ft-sticky { position: sticky; bottom: -1px; padding: 2px 0 4px; background: var(--m-stick); background-attachment: fixed; }
 /* окно хитов: все вкладки одной высоты (по самой высокой), кнопка внизу на одном месте, тихий рисунок на свободном месте.
    Не влезает в шторку (низкий экран) — вкладка прокручивается внутри себя, а высота у всех всё равно одна. */
 .drawer-body.is-hp { display: flex; flex-direction: column; overflow: hidden; }

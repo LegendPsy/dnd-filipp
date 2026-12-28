@@ -138,7 +138,10 @@
   --p-ab-1: none; --p-ab-2: none; --p-ab-3: none; --p-ab-4: none; --p-ab-5: none; --p-ab-6: none; --ab-on-look: none; /* шесть характеристик; вид выбранной */
   --p-pane: none; --p-win: none; --p-pic: none; --pic-low: 0em; --p-line: none; /* лист, окно снизу, портрет, черта заголовка */
   --art-star: none; --art-nest: none; --art-moon: none; --art-level: none; --vec-sign: 1; /* звезда вдохновения, её гнездо, луна, знак уровня */
-  --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
+  --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --art-tab-magic: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
+  --p-btn-gear: none; --p-btn-help: none; --p-btn-undo: none; --vec-btn: 1; /* круглые кнопки портрета целиком */
+  --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
+  --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
   --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
   --slot-form: 2.5px; /* скругление ячейки */
   /* окно броска: рисунок над столом, табличка под числом и краска числа */
@@ -191,6 +194,9 @@
   /* ══ ПЛИТКИ, КНОПКИ, ВКЛАДКИ, ЦЕНА ХОДА, ЗАПАСЫ ══ */
   --k-glass: color-mix(in srgb, var(--c-ink) 6%, transparent);
   --k-glass-on: rgba(var(--s-gold), .13);
+  --k-soft-bg: var(--k-glass); --k-soft-line: var(--k-line); /* тихая кнопка под своей растяжимой картинкой --p-soft */
+  --p-soft-on: none; --k-soft-on-bg: var(--k-glass-on); --k-soft-on-line: rgba(var(--l-gold), .6); /* она же включённая («К бою», «Под рукой») */
+  --p-wait: none; /* главная, на которой написано, чего не хватает */
   --k-line: color-mix(in srgb, var(--c-ink) 20%, transparent);
   --k-jade-bg: linear-gradient(180deg, rgba(var(--s-green-69), .62), rgba(var(--s-green-49), .55));
   --k-jade-line: rgba(var(--l-green-84), .62);
@@ -225,6 +231,13 @@
   --sm2-soft: rgba(var(--s-ink), .06);
   --tb-page: rgb(var(--s-night-23));
   --tb-line: rgba(var(--l-gold), .24);
+  /* открытая вкладка внизу: чем залита, край, углы. Рисунок края: в середине ряда, у левого края, у правого, на планшете */
+  --tab-fill: var(--tb-page); --tab-line: var(--tb-line); --tab-ear: 1; --tab-r: 0 0 16px 16px; --tab-rp: 0 0 16px 16px; --tab-rs: 14px 0 0 14px; --tab-port: -9px; --tab-side: -1px;
+  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6);
+  --tab-well: rgb(var(--s-night-17)); --leaf-fill: linear-gradient(180deg, var(--tb-page), color-mix(in srgb, var(--tb-page) 88%, rgb(var(--s-white)))); --leaf-ring: inset 0 -1px 0 var(--c-line-strong), inset 1px 0 0 var(--tb-line), inset -1px 0 0 var(--tb-line); --m-leaf-foot: none; --p-leaf: none; --p-leaf-l: none; --p-leaf-r: none; /* ленты внизу шторки */
+  --p-tab: none; --p-tab-l: none; --p-tab-r: none; --p-tab-w: none;
+  /* край листа рисунком: низ отрезками вокруг открытой вкладки; прут для листа с боковыми закладками (0: тонкая линия) */
+  --pane-low: 0px; --m-foot: none; --p-pane-l: none; --p-pane-r: none; --rod-w: 0; --rod-dark: transparent; --rod-mid: transparent; --rod-hi: transparent;
   --tb-coin: rgb(var(--s-night-30));
   --tb-coin-rim: rgba(var(--l-ink), .3);
 
@@ -329,4 +342,5 @@
   --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
   --go-ink: rgb(var(--t-bark-24c));
   --cond-on-bg: rgba(var(--s-gold), .12);
+  --drawer-flat: rgb(var(--s-night-22)); --m-stick: var(--drawer-bg); /* подложка под кнопкой, которая не уезжает при прокрутке окна: в цвет окна */
 }

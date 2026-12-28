@@ -13,7 +13,7 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, hpLook, hpHold, NOW, nowRow } from './kit.js';
 import { shot } from './shot.js';
 import { shards, sand } from './bits.js';
-import { ring } from './ties.js';
+import { ring, swapped } from './ties.js';
 import { wave } from './states.js';
 import { onMeGroup } from '../onme-groups.js';
 
@@ -107,7 +107,7 @@ export const laidOff = {
 /** @type {Effect} */
 export const actOff = {
   id: 'over.act',
-  when: (n) => (seen(n.app, NOW) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
+  when: (n) => (seen(n.app, NOW) && !swapped(n) ? ended(n, (x) => x.src !== 'basic' && x.src !== 'other' && x.id !== 'rage') : null),
   pre: ({ app }, d) => { const n = nowRow(app), o = app.getBoundingClientRect(), r = n?.getBoundingClientRect(); return { parts: oldParts(app, `${NOW}, .vit-ac`), pic: n && shot(n), p: r ? { l: r.left - o.left, t: r.top - o.top, w: r.width, h: r.height } : null }; },
   post: ({ app, a, b }, d, was) => {
     const h = holdParts(app, was.parts, `${NOW}, .vit-ac`), ac = b.sheet.ac - a.sheet.ac;

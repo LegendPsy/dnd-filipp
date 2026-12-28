@@ -210,6 +210,8 @@ export async function gather(o = {}) {
   const OWN = {
     async 'главная'(ord) {
       const p = await newPage(null);
+      // без видеокарты живая долина съедает всю машину GitHub, и нажатие ждёт своего кадра дольше 9 с (2026-12-28): витрине хватает готовой картины
+      await p.emulateMedia({ reducedMotion: 'reduce' });
       await p.goto(server.appUrl); await waitReady(p); await snap(p, 'Главная', ord, 'home');
       await tap(p, '.hm .ft-gear', 450); await snap(p, 'Настройки главной', ord, 'shelf');
       await p.goto(server.appUrl + '?sample=sorc5'); await waitReady(p).catch(() => {}); await p.waitForTimeout(900); await p.goto(server.appUrl); await waitReady(p);

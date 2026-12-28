@@ -597,7 +597,7 @@ html:root body .home-shelf-body > .part-h:not(:first-child) { margin-top: 12px; 
    «Предметы», «Экипировка» и «Партия» листаются до самого края, их нижнее поле внутри прокрутки.
    Круги на углах портрета выступают на 4 точки: между ними и следующим рядом остаётся --head-gap. Проверка tests/ui/gaps.test.js. ── */
 .sheet { --head-gap: 5px; }
-.sheet .sheet-pane { padding-top: var(--page-t, 4px); padding-bottom: 0; }
+.sheet .sheet-pane { padding-top: var(--page-t, 4px); padding-bottom: var(--pane-low); }
 .sheet .sheet-pane:is([data-tab='char'], [data-tab='talk'], [data-tab='fight'], [data-tab='field'], [data-tab='summon']) { padding-bottom: var(--page-b, 0px); }
 .sheet .sheet-pane > .hero-top { margin-bottom: var(--head-gap); }
 @media (max-height: 700px) { .sheet { --page-t: 6px !important; --page-b: 8px !important; --head-gap: 4px; } }

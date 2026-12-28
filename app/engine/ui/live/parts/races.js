@@ -71,7 +71,7 @@ const ravenQueen = timed((w) => {
 /** Ведьмин круг вокруг плитки: где стоят грибы. @param {World} w @param {Tile} p @param {number} N */
 const fairyRing = (w, p, N) => Array.from({ length: N }, (_, i) => { const [x, y] = round(p, (i + .5) / N + rnd(-.014, .014), rnd(5, 11) * w.k); return { x, y: y + 9 * w.k, h: rnd(25, 37) * w.k * (y > p.y ? 1.12 : .92), T: i * 46, tint: i % 3 === 1 ? 1 : i % 3 === 2 ? .42 : 0, s: i * 1.7 + 1 }; }).sort((a, b) => a.y - b.y);
 /** @type {Way} */
-const feyStep = timed((w) => {
+export const feyStep = timed((w) => {
   const { S, F, lo, hi: g, me, k } = w, tw = twin(w, me), p = other(w, 170 * k), dx = p.x - me.x, dy = p.y - me.y, N = me.w > 190 ? 15 : 12, A = fairyRing(w, me, N), B = fairyRing(w, { ...me, x: p.x, y: p.y, l: p.x - me.w / 2, t: p.y - me.h / 2 }, N), one = once();
   const GROW = [100, 520], IN = [900, 1160], UP = [1200, 1600], IN2 = [2160, 2400], UP2 = [2440, 2820], SINK = 2960, END = 3440;
   /** Нырнула и выпрыгнула: 0 в земле, выше 1 подлетела. @param {number} t @param {number[]} ab */
@@ -218,7 +218,7 @@ const OWN = {
   'blessing-of-the-raven-queen': [ravenQueen, 3400], 'fey-step': [feyStep, 3500], 'vigilant-guardian': [guardian, 2940], 'tinker-toy': [clockwork, 3640], 'felines-agility': [felineSign, 4240],
   'nimble-disengage': [soapy, 2940], 'nimble-hide': [ambush, 3320], 'grovel-cower-and-beg': [grovel, 2980], aggressive: [charge, 3160], ...BODY,
 };
-/** Второе издание той же расы делает то же самое тем же рисунком. */
-const AGAIN = ['blessing-of-the-raven-queen', 'fey-step', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'];
+/** Второе издание той же расы делает то же самое тем же рисунком (фейский шаг 2022 ещё смотрит на время года: races3.js). */
+const AGAIN = ['blessing-of-the-raven-queen', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'];
 /** @type {Record<string, [Way, number]>} */
 export const WAYS = { ...OWN, ...Object.fromEntries(AGAIN.map((id) => [`${id}-2022`, OWN[id]])) };
