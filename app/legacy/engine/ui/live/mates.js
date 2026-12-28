@@ -1,59 +1,10 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/mates.js
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP } from './kit.js';
+import { stage, clamp, part, mix, inn, out, both, rnd, press, RAMP } from './kit.js';
 import { shot } from './shot.js';
-const ROWS = '.party-tab .party-m[data-seat]';
-export const mateRow = (app, seat) => app.querySelector(`.party-tab .party-m[data-seat="${seat}"]`);
-function pushed(S, f) {
-    const list = () => ([...S.app.querySelectorAll(`${ROWS}, .party-tab .party-see, .party-tab .party-sec`)]);
-    const key = (n) => n.dataset.seat || n;
-    const was = new Map(list().map((n) => [key(n), n.getBoundingClientRect().top]));
-    f();
-    const moved = [];
-    for (const n of list()) {
-        const t0 = was.get(key(n));
-        if (t0 === undefined || moved.some((m) => m.contains(n)))
-            continue;
-        const d = t0 - n.getBoundingClientRect().top;
-        if (Math.abs(d) < 1)
-            continue;
-        moved.push(n);
-        S.move(n, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.35, .5, 1)' });
-    }
-}
-function land(S, seat, name) {
-    var _a;
-    const tag = [...(((_a = mateRow(S.app, seat)) === null || _a === void 0 ? void 0 : _a.querySelectorAll('.party-tag')) || [])].find((x) => { var _a; return (_a = x.textContent) === null || _a === void 0 ? void 0 : _a.startsWith(name); });
-    S.move(tag, [{ transform: 'translateY(-26px) scale(1.12)', opacity: 0 }, { transform: 'translateY(-20px) scale(1.12)', opacity: 1, offset: .25, easing: 'cubic-bezier(.5, 0, .9, .5)' },
-        { transform: 'none', offset: .62 }, { transform: 'scale(1.06, .86)', offset: .74 }, { transform: 'none' }], { duration: 420 });
-}
-const knock = (S, n, k) => S.move(n, [{ transform: 'none' }, { transform: `translate(${-9 * k}px, ${3 * k}px) rotate(${-.7 * k}deg)`, offset: .16 },
-    { transform: `translate(${4 * k}px, ${-1.5 * k}px) rotate(${.25 * k}deg)`, offset: .46 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
-function shake(S, seat, c, k) {
-    for (const n of (S.app.querySelectorAll(ROWS))) {
-        if (n.dataset.seat === seat)
-            continue;
-        const p = S.at(n), dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, f = k * Math.exp(-d / 150);
-        S.move(n, [{ transform: 'none' }, { transform: `translate(${dx / d * f}px, ${dy / d * f}px)`, offset: .25 }, { transform: 'none' }], { duration: 280, delay: d / 6 });
-    }
-}
-function glass(r) {
-    const n = r.querySelector('.party-hp-f'), css = n ? getComputedStyle(n) : null;
-    const all = [...`${css === null || css === void 0 ? void 0 : css.backgroundImage} ${css === null || css === void 0 ? void 0 : css.backgroundColor}`.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(',').map(Number)).filter((c) => { var _a; return ((_a = c[3]) !== null && _a !== void 0 ? _a : 1) === 1; });
-    return all.length ? [all[all.length > 1 ? all.length - 2 : 0], all[all.length - 1]] : [[212, 92, 80], [236, 146, 98]];
-}
-function bar(S, seat, a, b) {
-    const r = mateRow(S.app, seat), box = r === null || r === void 0 ? void 0 : r.querySelector('.party-hp'), f = (r === null || r === void 0 ? void 0 : r.querySelector('.party-hp-f')), n = r === null || r === void 0 ? void 0 : r.querySelector('.party-hp-v b');
-    if (!r || !box || !f || !n)
-        return null;
-    f.style.transition = 'none';
-    const pct = (v) => 100 * clamp(v[0] / Math.max(1, v[1]));
-    const put = (q) => {
-        f.style.width = `${mix(pct(a), pct(b), q)}%`;
-        n.textContent = `${Math.round(mix(a[0], b[0], q))}`;
-    };
-    return { r, put, p: S.at(box), x0: pct(a) / 100, x1: pct(b) / 100, end: () => { put(1); f.style.transition = ''; } };
-}
+import { mateRow, pushed, land, knock, shake, glass, bar } from './mates-kit.js';
+import { COND_SCENES } from './mates-cond.js';
+export { mateRow };
 export const SCENES = {
     hurt(app, e, o) {
         const S = stage(app, { end: o.done }), g = S.g, a = e.a || [0, 0], b = e.b || [0, 0];
@@ -183,4 +134,93 @@ export const SCENES = {
             return t < END + 380;
         });
     },
+    heal(app, e, o) {
+        var _a;
+        const S = stage(app, { end: o.done }), g = S.g, a = e.a || [0, 0], b = e.b || [0, 0];
+        const pic = (_a = mateRow(app, e.seat)) === null || _a === void 0 ? void 0 : _a.querySelector('.party-pic');
+        if (!pic) {
+            S.end();
+            return;
+        }
+        const p = S.at(pic), R = Math.hypot(p.w, p.h) / 2, GATHER = 480, HIT = GATHER, SPREAD = HIT + 300, RUN = SPREAD + 720;
+        const motes = Array.from({ length: 26 }, () => {
+            const u = rnd(0, 6.28), d = rnd(28, 66);
+            return { x: p.x + Math.cos(u) * d, y: p.y + Math.sin(u) * d, d: rnd(0, 190), r: rnd(.8, 2), k: rnd(-14, 14) };
+        });
+        S.move(pic, [{ transform: 'none' }, { transform: 'scale(.93)', offset: .7 }, { transform: 'none' }], { duration: GATHER + 60, easing: 'ease-in-out' });
+        let hit = false, shed = 0;
+        let h = null;
+        S.run((t, dt) => {
+            var _a;
+            for (const m of motes) {
+                const q = inn(part(t, m.d, GATHER - 30), 1.7);
+                if (q <= 0 || q >= 1)
+                    continue;
+                const s = Math.sin(q * Math.PI) * m.k;
+                g.globalAlpha = Math.min(1, q * 5);
+                g.fillStyle = '#ffd9c4';
+                g.beginPath();
+                g.arc(mix(m.x, p.x, q) + s, mix(m.y, p.y, q) - Math.abs(s) * .4, m.r, 0, 6.29);
+                g.fill();
+                g.globalAlpha = 1;
+            }
+            S.light(p.x, p.y, R * 1.7, .5 * inn(part(t, 80, HIT)) * (1 - part(t, HIT, HIT + 420)), '255, 190, 165');
+            if (t >= HIT && !hit) {
+                hit = true;
+                pushed(S, o.turn);
+                const now = (_a = mateRow(app, e.seat)) === null || _a === void 0 ? void 0 : _a.querySelector('.party-pic');
+                if (now)
+                    press(S, now, 1.1);
+                h = bar(S, e.seat, a, b);
+                if (h) {
+                    h.put(0);
+                    S.back(h.end);
+                }
+                for (let i = 0; i < 12; i++) {
+                    const u = rnd(0, 6.28), v = rnd(40, 130);
+                    S.crumb(p.x + Math.cos(u) * R * .7, p.y + Math.sin(u) * R * .7, Math.cos(u) * v, Math.sin(u) * v - 30, { ramp: RAMP.heal, fall: 420, r: rnd(.6, 1.5), life: rnd(.25, .45), len: .004 });
+                }
+            }
+            if (!hit)
+                return true;
+            const q = out(part(t, HIT, SPREAD), 1.8), dry = both(part(t, SPREAD - 40, RUN - 180));
+            if (dry < 1) {
+                const top = mix(p.t, p.t + p.h, dry), l = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(1, R * 1.5 * q));
+                l.addColorStop(0, 'rgba(255, 238, 224, .85)');
+                l.addColorStop(.8, 'rgba(255, 178, 150, .72)');
+                l.addColorStop(1, 'rgba(255, 178, 150, 0)');
+                g.save();
+                g.beginPath();
+                g.arc(p.x, p.y, Math.min(p.w, p.h) / 2, 0, 6.29);
+                g.clip();
+                g.fillStyle = l;
+                g.beginPath();
+                g.moveTo(p.l, p.t + p.h);
+                g.lineTo(p.l, top + Math.sin(t / 60) * 2);
+                g.quadraticCurveTo(p.x, top + Math.sin(t / 45 + 2) * 5, p.l + p.w, top + Math.sin(t / 60 + 1) * 2);
+                g.lineTo(p.l + p.w, p.t + p.h);
+                g.fill();
+                g.restore();
+            }
+            if (h) {
+                const r = out(part(t, SPREAD, RUN), 1.7), { p: line } = h, X = (z) => line.l + line.w * z;
+                h.put(r);
+                const x = X(mix(h.x0, h.x1, r)), xs = X(h.x0), k = part(t, SPREAD - 60, SPREAD) * (1 - part(t, RUN - 60, RUN + 160));
+                if (k > 0) {
+                    const l = g.createLinearGradient(h.p.l, 0, x, 0);
+                    l.addColorStop(0, 'rgba(255, 240, 226, 0)');
+                    l.addColorStop(1, `rgba(255, 244, 234, ${.95 * k})`);
+                    g.fillStyle = l;
+                    g.beginPath();
+                    g.roundRect(h.p.l, h.p.t, Math.max(2, x - h.p.l), h.p.h, 4);
+                    g.fill();
+                    S.light(x, h.p.y, 26, .55 * k, '255, 205, 180');
+                    for (shed += dt * 40 * (1 - part(t, RUN - 200, RUN)); shed >= 1; shed--)
+                        S.crumb(rnd(xs, x), h.p.t, rnd(-10, 10), rnd(-60, -24), { ramp: RAMP.heal, fall: -50, r: rnd(.7, 1.7), life: rnd(.3, .6), len: 0 });
+                }
+            }
+            return t < RUN + 180;
+        });
+    },
+    ...COND_SCENES,
 };

@@ -80,6 +80,10 @@ export const gift = {
         return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur || (y.cur > 0 && y.cur < x.cur && bleeds(cmd, n.rules))) ? deed.when(n) : null;
     },
 };
+export const turned = {
+    ...deed,
+    when: (n) => { var _a, _b; const cmd = [...n.cmds].reverse().find((c) => c.t === 'use' && !c.off); return cmd && mine(cmd) && ((_b = (_a = n.rules.acts.get(cmd.act)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.ends) ? deed.when(n) : null; },
+};
 export const rescue = {
     ...deed,
     when: (n) => {
