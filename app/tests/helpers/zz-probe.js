@@ -23,7 +23,7 @@ export function probe(slow, seed) {
       w.CLICKS = [];
       for (const t of ['pointerdown', 'click']) addEventListener(t, (e) => {
         const g = /** @type {Element} */ (e.target);
-        w.CLICKS.push(`${Math.round(performance.now())} ${t} ${g.className?.baseVal ?? g.className} «${(g.textContent || '').slice(0, 24)}»`);
+        w.CLICKS.push(`${Math.round(performance.now())} ${t} ${g.getAttribute?.('class')} «${(g.textContent || '').slice(0, 24)}»`);
         if (w.CLICKS.length > 14) w.CLICKS.shift();
       }, true);
       const tick = () => { w.RAF = (w.RAF || 0) + 1; requestAnimationFrame(tick); };
