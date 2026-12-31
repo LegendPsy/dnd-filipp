@@ -69,8 +69,8 @@ export const NIGHT = [
 
 /** Долгие проверки одного файла, которые делятся по названиям; night: днём этот кусок не идёт, пока не тронут его when. */
 const SLICES = /** @type {Record<string, {patterns: string[], min: number[], night?: number, when?: RegExp}>} */ ({
-  'tests/ui/sweep.test.js': { patterns: ['часть 1 из 3', 'часть 2 из 3', 'часть 3 из 3'], min: [3.1, 3.1, 3.1, 0.1] },
-  'tests/ui/refuse.test.js': { patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'], min: [9, 6, 1], night: 2, when: /^engine\/ui\/(refuse|hint)\.js$|^engine\/core\/go\.js$/ },
+  'tests/ui/sweep.test.js': { patterns: ['часть 1 из 3', 'часть 2 из 3', 'часть 3 из 3'], min: [2.8, 2.8, 2.8, 0.1] },
+  'tests/ui/refuse.test.js': { patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'], min: [9, 6, 0.4], night: 2, when: /^engine\/ui\/(refuse|hint)\.js$|^engine\/core\/go\.js$/ },
   'tests/ui/sweep-acts.test.js': { patterns: ['во всех шторках — (чародей|art20|berserk)$'], min: [9.5, 7.8] },
 });
 
@@ -79,21 +79,28 @@ const LIVE_TEST = /^tests\/ui\/live[^/]*\.test\.js$/;
 const LIVE_PART = /^engine\/ui\/live\/parts\/(?!(index|mats|rolls)\.js$)/;
 const LIVE_LIST = /^engine\/ui\/live\/parts\/(index|mats|rolls)\.js$/;
 
-/** Минуты на GitHub (полный прогон 2026-12-31); только чтобы ровно разложить по машинам. Не названные короткие. @type {Record<string, number>} */
+/** Минуты на GitHub (два прогона 2026-12-31); только чтобы ровно разложить по машинам. Не названные короткие. @type {Record<string, number>} */
 const TIME = {
-  'ui/sweep-acts': 17.3, 'ui/refuse': 16, 'ui/sweep': 9.3, 'body/dice-carry': 7.2, 'ui/learn-phone2': 6.6, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4,
-  'ui/show': 6.2, 'ui/talk2': 6.2, 'ui/sweep-drawers': 6, 'ui/learn-desk': 6, 'ui/learn-small2': 5.6, 'ui/learn-phone': 5.5, 'ui/learn-desk2': 5.2, 'ui/same-buttons': 5.1,
-  'ui/learn-small': 4.9, 'ui/auto-mark': 4.7, 'ui/learn-own': 4.6, 'ui/account': 4.5, 'ui/side2': 4.3, 'ui/char2': 3.7, 'ui/window-back': 3.7, 'ui/tile-marks': 3.6,
-  'ui/magic2': 3.1, 'ui/pick-places': 3, 'ui/leave': 3, 'ui/roll2': 2.9, 'ui/summon2': 2.9, 'ui/use-close': 2.8, 'ui/form': 2.6, 'body/damage-kinds': 2.6, 'ui/no-latin': 2.6,
-  'ui/touch': 2.4, 'body/damage-webgl': 2.4, 'ui/use2': 2.3, 'shell/fresh': 2.3, 'body/damage-crazy': 2.3, 'ui/wide': 2.1, 'ui/places': 2, 'ui/pick-shown': 2, 'ui/gear2': 1.9,
-  'body/damage-dice': 1.8, 'shell/update': 1.8, 'ui/gaps': 1.7, 'ui/bag2': 1.7, 'body/damage-light': 1.4, 'ui/picks': 1.4, 'ui/roll-ask': 1.4, 'ui/res-everywhere': 1.4,
-  'body/damage-necro': 1.4, 'ui/party-mates': 1.4, 'ui/insp-roll': 1.4, 'ui/roll-fx': 1.3, 'ui/hero-safe': 1.3, 'ui/wide-keys': 1.3, 'ui/level-all': 1.3, 'ui/on-me': 1.2,
-  'ui/rows': 1.2, 'shell/phones': 1.2, 'ui/hp-sheet': 1.2, 'ui/tap-ios': 1.1, 'ui/win-back': 1.1, 'ui/tabbar2': 1, 'body/perf': 1, 'ui/desc-audit': 1,
+  'ui/sweep-acts': 17.3, 'ui/refuse': 16, 'ui/sweep': 8.6, 'body/dice-carry': 7.2, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4, 'ui/talk2': 6.2,
+  'ui/learn-desk': 6, 'ui/learn-phone2': 6, 'ui/show': 5.7, 'ui/learn-small2': 5.6, 'ui/learn-phone': 5.5, 'ui/sweep-drawers': 5.5, 'ui/learn-desk2': 5.2,
+  'ui/account': 4.9, 'ui/learn-small': 4.9, 'ui/learn-own': 4.6, 'ui/same-buttons': 4.6, 'ui/side2': 4.5, 'ui/auto-mark': 4.4, 'ui/char2': 4.3,
+  'ui/window-back': 3.8, 'ui/tile-marks': 3.6, 'ui/magic2': 3.2, 'ui/use2': 3, 'ui/leave': 2.9, 'ui/roll2': 2.8, 'ui/summon2': 2.8, 'ui/use-close': 2.8,
+  'ui/form': 2.7, 'ui/pick-places': 2.7, 'body/damage-kinds': 2.6, 'ui/no-latin': 2.5, 'body/damage-webgl': 2.4, 'body/damage-crazy': 2.3, 'ui/touch': 2.2,
+  'shell/fresh': 2.1, 'ui/wide': 2.1, 'ui/gear2': 2, 'ui/places': 2, 'ui/pick-shown': 1.9, 'body/damage-dice': 1.8, 'shell/update': 1.7, 'ui/gaps': 1.7,
+  'ui/bag2': 1.6, 'ui/roll-ask': 1.5, 'body/damage-light': 1.4, 'body/damage-necro': 1.4, 'ui/hero-safe': 1.4, 'ui/party-mates': 1.4, 'ui/picks': 1.4,
+  'ui/res-everywhere': 1.4, 'ui/level-all': 1.3, 'shell/phones': 1.2, 'ui/hp-sheet': 1.2, 'ui/insp-roll': 1.2, 'ui/on-me': 1.2, 'ui/roll-fx': 1.2,
+  'ui/rows': 1.2, 'ui/tap-ios': 1.2, 'ui/wide-keys': 1.1, 'body/perf': 1, 'ui/desc-audit': 1, 'ui/own-fighters': 1, 'ui/roll-idle': 1, 'ui/tabbar2': 1,
+  'ui/win-back': 1, 'ui/own-mages': 0.9, 'ui/swipe-drag': 0.9, 'body/stand': 0.8, 'ui/attack-quick': 0.8, 'ui/cards': 0.8, 'ui/empowered': 0.8,
+  'ui/fight-read': 0.8, 'ui/level': 0.8, 'ui/not-lost': 0.8, 'ui/own-artificer': 0.8, 'ui/own-item': 0.8, 'ui/party': 0.8, 'ui/soul-astral-foe': 0.8,
+  'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
+  'ui/mode-once': 0.7, 'ui/roll-boost': 0.7, 'ui/tab-order': 0.7, 'shell/old-phones': 0.6, 'shell/virtual-phones': 0.6, 'ui/card-leave': 0.6,
+  'ui/consumables': 0.6, 'ui/dress': 0.6, 'ui/home': 0.6, 'ui/now-sheet-layout': 0.6, 'ui/path': 0.6, 'ui/rage-echo-ward-drake': 0.6, 'ui/raise': 0.6,
+  'ui/surge-way': 0.6,
 };
 /** Все проверки без браузера одним запуском, по четыре файла сразу: у машины четыре ядра, скорость они не меряют. */
-const PLAIN_MIN = 5;
+const PLAIN_MIN = 4.5;
 /** @param {string} f */
-const minutes = (f) => TIME[f.slice(6, -8)] ?? (LIVE_TEST.test(f) ? 7 : /^tests\/(ui|shell|body)\//.test(f) ? 0.4 : 0.05);
+const minutes = (f) => TIME[f.slice(6, -8)] ?? (LIVE_TEST.test(f) ? 7 : /^tests\/(ui|shell|body)\//.test(f) ? 0.3 : 0.05);
 
 /** Прочитанное один раз. @type {Map<string, {uses: Map<string, string[]>, usedBy: Map<string, string[]>}>} */
 const LINKS = new Map();
