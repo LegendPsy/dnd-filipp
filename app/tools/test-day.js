@@ -98,7 +98,7 @@ const TIME = {
   'ui/surge-way': 0.6,
 };
 /** Все проверки без браузера одним запуском, по четыре файла сразу: у машины четыре ядра, скорость они не меряют. */
-const PLAIN_MIN = 4.5;
+const PLAIN_MIN = 6.5;
 /** @param {string} f */
 const minutes = (f) => TIME[f.slice(6, -8)] ?? (LIVE_TEST.test(f) ? 7 : /^tests\/(ui|shell|body)\//.test(f) ? 0.3 : 0.05);
 
