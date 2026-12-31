@@ -113,6 +113,30 @@ test('компьютер одними клавишами: поиск, бросо
   await ctx.close();
 });
 
+test('на кубике 1: осталось одно тихое «Мимо», Enter жмёт его и доводит бросок до конца', async () => {
+  const { ctx, page, errors } = await open(SHEET, 1440, 900);
+  // к20 всегда 1; числа при этом разные: из той же случайности складываются номера бросков
+  await page.evaluate(() => {
+    const real = crypto.getRandomValues.bind(crypto);
+    let k = 0;
+    crypto.getRandomValues = (/** @type {any} */ x) => { if (!(x instanceof Uint32Array) || x.length !== 1) return real(x); x[0] = 20 * ++k; return x; };
+  });
+  await tile(page, 'Огненный снаряд').click();
+  await card(page).first().waitFor();
+  await page.keyboard.press('Enter');
+  await roll(page).waitFor();
+  let miss = false;
+  for (let i = 0; i < 40 && await roll(page).count(); i++) {
+    miss ||= (await page.locator('.r2-foot .r2-step').allInnerTexts()).join() === 'Мимо';
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(700);
+  }
+  assert.ok(miss, 'единица не выпала: проверка ничего не проверила');
+  assert.equal(await roll(page).count(), 0, 'на единице Enter не довёл бросок до конца');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('мышь и клавиши вместе: Enter после нажатия, двойное нажатие, хиты, Esc в сумке', async () => {
   const { ctx, page, errors } = await open(SHEET, 1440, 900);
   const spell = tile(page, 'Огненный снаряд');
