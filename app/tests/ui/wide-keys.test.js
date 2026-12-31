@@ -41,6 +41,11 @@ const frames = (/** @type {Page} */ page) => page.evaluate(() => new Promise((r)
 test('бросок переживает поворот планшета и сужение окна', async () => {
   for (const [a, b, m] of /** @type {[number[], number[], string][]} */ ([[[820, 1180], [1180, 820], 'land'], [[1440, 900], [640, 900], '']])) {
     const { ctx, page, errors } = await open(SHEET, a[0], a[1], true);
+    // к20 без 1 и 20: на единице остаётся одно тихое «Готово», и каждый десятый прогон падал зря (2026-12-31)
+    await page.evaluate(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (/** @type {any} */ x) => { if (!(x instanceof Uint32Array) || x.length !== 1) return real(x); x[0] = 11; return x; };
+    });
     await tile(page, 'Огненный снаряд').click();
     await card(page).first().waitFor();
     await page.setViewportSize({ width: b[0], height: b[1] });
@@ -53,7 +58,7 @@ test('бросок переживает поворот планшета и су�
     await page.waitForFunction((x) => document.querySelector('.sheet')?.getAttribute('data-wide') !== x, m);
     await frames(page);
     assert.equal(await roll(page).count(), 1, `${b} → ${a}: окно броска закрылось само`);
-    // выпало от 2 до 19: «Попал»; на 1 и 20 кубик всё решил сам, и кнопка другая
+    // выпало 12: «Попал»
     await page.locator('.r2-foot .go:not(.go-soft)').first().click();
     assert.deepEqual(errors, []);
     await ctx.close();
