@@ -256,3 +256,25 @@ test('перетаскивание: место загорается только
   assert.deepEqual(errors, []);
   await ctx.close();
 });
+
+test('ПРОБА: Enter доводит бросок при любом числе на кубике', { timeout: 600000 }, async () => {
+  /** @type {string[]} */ const bad = [];
+  for (let v = 0; v < 20; v++) {
+    const { ctx, page, errors } = await open(SHEET, 1440, 900);
+    await page.evaluate((n) => {
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (/** @type {any} */ x) => { if (!(x instanceof Uint32Array) || x.length !== 1) return real(x); x[0] = n; return x; };
+    }, v);
+    await tile(page, 'Огненный снаряд').click();
+    await card(page).first().waitFor();
+    await page.keyboard.press('Enter');
+    await roll(page).waitFor();
+    let i = 0;
+    for (; i < 16 && await roll(page).count(); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(700); }
+    const at = await page.evaluate(() => ({ on: document.activeElement?.outerHTML.slice(0, 200), foot: document.querySelector('.r2-foot')?.outerHTML.slice(0, 700), text: /** @type {HTMLElement} */ (document.querySelector('.r2-layer')).innerText.replace(/\s+/g, ' ').slice(0, 500) }));
+    if (await roll(page).count()) bad.push(`к20 = ${v + 1}: застрял ${JSON.stringify(at)}`); else console.log(`# к20 = ${v + 1}: ${i} нажатий`);
+    if (errors.length) bad.push(errors.join('; '));
+    await ctx.close();
+  }
+  assert.deepEqual(bad, []);
+});
