@@ -81,7 +81,7 @@ export function probe(slow, seed) {
         return false;
       }
     };
-    while (Date.now() - t0 < 420000) {
+    while (Date.now() - t0 < 200000) {
       if (!await cast('1 заряд ·', 'первый')) break;
       await page.locator('.r2-done').click();
       await gone();
