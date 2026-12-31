@@ -1,16 +1,24 @@
 name: Приложение — проверки
 
+# Две скорости (просьба Алексея 2026-12-31: маленькая правка не должна ждать всего).
+#  • На PR: проверки правил и ядра и те экраны, которые правка может задеть. Что именно и почему — app/tools/test-day.js.
+#  • Всё целиком: каждую ночь в 00:07 по Тбилиси на main (если с прошлой зелёной приложение изменилось)
+#    и по кнопке: Actions → «Приложение — проверки» → Run workflow, или gh workflow run app.yml.
+# После вливания второй раз ничего не идёт: main проверит ночь.
 on:
   pull_request:
-  push:
-    branches: [main]
+  schedule:
+    # 20:07 UTC = 00:07 в Тбилиси; не ровно в час, чтобы не попасть в общую очередь GitHub
+    - cron: '7 20 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
-  group: app-${{ github.ref }}
-  cancel-in-progress: true
+  group: app-${{ github.event_name == 'pull_request' && github.ref || format('full-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   one-world:
@@ -25,20 +33,18 @@ jobs:
       - name: Штамп версии не коммитится в PR
         run: node app/tools/guard-stamp.js origin/${{ github.base_ref }}
 
-  # Проверки приложения идут в три шага:
-  #  1) штамп и типы (быстро) и список частей тестов;
-  #  2) тесты частями, каждая часть на своей машине, все одновременно
-  #     (части и их файлы: app/tools/test-part.js; новый файл тестов сам идёт в часть «rest»);
-  #  3) общий итог под прежним именем «Штамп, типы, тесты»: зелёный, только если всё зелёное.
-  # Проверки те же, что в `npm test`, ни одна не пропущена и не ослаблена; меняется только то,
-  # что тяжёлые браузерные тесты больше не стоят в одной очереди.
+  # Три шага:
+  #  1) что проверять, штамп и типы;
+  #  2) тесты на нескольких машинах сразу;
+  #  3) общий итог под прежним именем «Штамп, типы, тесты»: зелёный, только если всё нужное зелёное.
   prep:
     name: Штамп и типы
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      parts: ${{ steps.parts.outputs.parts }}
-      docs: ${{ steps.docs.outputs.docs }}
+      plan: ${{ steps.plan.outputs.plan }}
+      mode: ${{ steps.plan.outputs.mode }}
+      cars: ${{ steps.plan.outputs.cars }}
     defaults:
       run:
         working-directory: app
@@ -51,34 +57,45 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/package-lock.json
-      # PR, который меняет только app/docs/ и app/README.md, проходит штамп и типы, без браузерных проверок
-      - name: Только документы?
-        id: docs
-        if: github.event_name == 'pull_request'
+      - name: Что проверять
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: origin/${{ github.base_ref }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          docs=$(node tools/test-part.js --docs-only origin/${{ github.base_ref }})
-          echo "docs=$docs" >> "$GITHUB_OUTPUT"
-      - run: npm ci
+          if [ "$EVENT" = pull_request ]; then
+            plan=$(node tools/test-day.js --plan "$BASE")
+          elif [ "$EVENT" = schedule ] && [ "$(node tools/night.js --needed)" = false ]; then
+            plan='{"mode":"none","jobs":{}}'
+            echo "Приложение не менялось с прошлой зелёной полной проверки: сегодня проверять нечего." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            plan=$(node tools/test-day.js --full)
+          fi
+          echo "plan=$plan" >> "$GITHUB_OUTPUT"
+          echo "mode=$(jq -r .mode <<< "$plan")" >> "$GITHUB_OUTPUT"
+          echo "cars=$(jq -c '.jobs | keys_unsorted' <<< "$plan")" >> "$GITHUB_OUTPUT"
+      - if: steps.plan.outputs.mode != 'none'
+        run: npm ci
       # Штамп (sw.js, version.js, loadmap.js, legacy/) в PR не коммитится: его собирает здесь
       # сама проверка, а в main его докладывает workflow «Штамп версии» (.github/workflows/stamp.yml).
       - name: Собрать штамп версии
+        if: steps.plan.outputs.mode != 'none'
         run: npm run stamp
       - name: Типы
+        if: steps.plan.outputs.mode != 'none'
         run: npm run types
-      - name: Части тестов
-        id: parts
-        run: echo "parts=$(node tools/test-part.js --matrix)" >> "$GITHUB_OUTPUT"
 
   tests:
-    name: Тесты (${{ matrix.part }})
+    name: Тесты (${{ matrix.car }})
     needs: prep
-    if: needs.prep.outputs.docs != 'true'
+    if: needs.prep.outputs.mode != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(needs.prep.outputs.parts) }}
+        car: ${{ fromJSON(needs.prep.outputs.cars) }}
     defaults:
       run:
         working-directory: app
@@ -92,22 +109,38 @@ jobs:
       - run: npm ci
       - name: Собрать штамп версии
         run: npm run stamp
+      # Системные пакеты браузера иногда качаются по 5–8 минут (31.12 так было у 3 машин из 68): держим их у себя.
+      # Чего в запасе нет или устарело, установка скачает сама, как раньше.
+      - name: Запас пакетов браузера
+        uses: actions/cache@v4
+        with:
+          path: ~/deb
+          key: deb-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
       # Установка браузера иногда обрывается на стороне сервера пакетов (ошибка 100): тогда пробуем ещё раз.
       # Только установка: сами проверки не повторяются.
       - name: Браузер для проверок
         run: |
-          npx playwright install --with-deps chromium && exit 0
-          echo "::warning::Браузер не установился с первого раза, пробуем ещё"
-          sleep 30
-          sudo apt-get update || true
-          npx playwright install --with-deps chromium
+          mkdir -p ~/deb
+          sudo cp ~/deb/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          ok=
+          npx playwright install --with-deps chromium && ok=1
+          if [ -z "$ok" ]; then
+            echo "::warning::Браузер не установился с первого раза, пробуем ещё"
+            sleep 30
+            sudo apt-get update || true
+            npx playwright install --with-deps chromium
+          fi
+          cp -n /var/cache/apt/archives/*.deb ~/deb/ 2>/dev/null || true
       - name: Тесты
-        run: node tools/test-part.js ${{ matrix.part }}
+        env:
+          PLAN: ${{ needs.prep.outputs.plan }}
+          CAR: ${{ matrix.car }}
+        run: node tools/test-day.js --run "$CAR"
       - name: Снимки экранов
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: snimki-${{ matrix.part }}
+          name: snimki-${{ matrix.car }}
           path: app/tests/out/
           if-no-files-found: ignore
           retention-days: 14
@@ -119,13 +152,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # красная ночь видна в каждом PR: предупреждением, вливание она не запрещает
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v4
+      - name: Чем кончилась последняя полная проверка
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node app/tools/night.js --status
       - name: Все части прошли
         env:
           PREP: ${{ needs.prep.result }}
           TESTS: ${{ needs.tests.result }}
-          DOCS: ${{ needs.prep.outputs.docs }}
+          MODE: ${{ needs.prep.outputs.mode }}
         run: |
-          echo "Штамп и типы: $PREP; тесты: $TESTS; только документы: $DOCS"
+          echo "Штамп и типы: $PREP; тесты: $TESTS; набор: $MODE"
           want=success
-          if [ "$DOCS" = true ]; then want=skipped; fi
+          if [ "$MODE" = none ]; then want=skipped; fi
           test "$PREP" = success && test "$TESTS" = "$want"
