@@ -12,7 +12,7 @@ export function probe(slow, seed) {
   before(async () => { server = await startServer(); browser = await launch({ tray: true, hold: true }); });
   after(async () => { await browser?.close(); await server?.close(); });
 
-  test(`проба палочки ×${slow}`, { timeout: 900000 }, async () => {
+  test(`проба палочки ×${slow}`, { timeout: 1200000 }, async () => {
     const bad = [], t0 = Date.now();
     let n = 0, worst = 0;
     const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
@@ -77,11 +77,12 @@ export function probe(slow, seed) {
       } catch {
         const a = await state();
         await page.waitForTimeout(1500);
+        console.log('СБОЙ');
         bad.push(`№${n} ${where}\n  ${a}\n  через 1,5 с: ${await state()}`);
         return false;
       }
     };
-    while (Date.now() - t0 < 200000) {
+    while (Date.now() - t0 < 840000) {
       if (!await cast('1 заряд ·', 'первый')) break;
       await page.locator('.r2-done').click();
       await gone();
@@ -93,7 +94,7 @@ export function probe(slow, seed) {
       await page.keyboard.press('Escape');
       await page.waitForSelector('.drawer-layer', { state: 'hidden' });
     }
-    console.log(`# ×${slow}: бросков ${n}, застряло ${bad.length}, дольше всего ${worst} мс, ошибки: ${errors.join(' | ')}`);
+    console.log(`ИТОГ ×${slow}: бросков ${n}, застряло ${bad.length}, дольше всего ${worst} мс, ошибки: ${errors.join(' | ')}`);
     assert.equal(bad.join('\n'), '');
     await ctx.close();
   });

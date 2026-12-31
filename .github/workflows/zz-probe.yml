@@ -1,0 +1,54 @@
+name: Проба (временная)
+on:
+  push:
+    branches: [claude/item-charge-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Проба ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Собрать штамп версии
+        run: npm run stamp
+      # Системные пакеты браузера иногда качаются по 5–8 минут (31.12 так было у 3 машин из 68): держим их у себя.
+      # Чего в запасе нет или устарело, установка скачает сама, как раньше.
+      - name: Запас пакетов браузера
+        uses: actions/cache@v4
+        with:
+          path: ~/deb
+          key: deb-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+      # Установка браузера иногда обрывается на стороне сервера пакетов (ошибка 100): тогда пробуем ещё раз.
+      # Только установка: сами проверки не повторяются.
+      - name: Браузер для проверок
+        run: |
+          mkdir -p ~/deb
+          sudo cp ~/deb/*.deb /var/cache/apt/archives/ 2>/dev/null || true
+          ok=
+          npx playwright install --with-deps chromium && ok=1
+          if [ -z "$ok" ]; then
+            echo "::warning::Браузер не установился с первого раза, пробуем ещё"
+            sleep 30
+            sudo apt-get update || true
+            npx playwright install --with-deps chromium
+          fi
+          cp -n /var/cache/apt/archives/*.deb ~/deb/ 2>/dev/null || true
+      - name: Проба
+        env:
+          N: ${{ matrix.n }}
+        run: if [ "$N" -le 11 ]; then node --test tests/ui/zz-item.test.js; else node --test "tests/ui/zz-wand-$(( (N - 12) % 4 + 1 )).test.js"; fi
