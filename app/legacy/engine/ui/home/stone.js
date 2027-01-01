@@ -49,6 +49,10 @@ export function stoneOn(leaf, stage, o) {
             raf = requestAnimationFrame(frame);
             return;
         }
+        if (now <= beat) {
+            raf = requestAnimationFrame(frame);
+            return;
+        }
         if (beat)
             beats.push(now - beat);
         beat = now;
