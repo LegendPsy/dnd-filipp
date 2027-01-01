@@ -96,3 +96,18 @@ test('сервер посреди обновления: приложение о�
   await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 10000 });
   await context.close();
 });
+
+for (const late of [500, 2000]) test(`причина отказа опоздала на ${late} мс: это не обрыв связи, приложение открывается`, async () => {
+  Object.assign(wire, { cut: Infinity, spoil: 'icons/icon-192.png', got: [] });
+  const context = await browser.newContext({ viewport: { width: 390, height: 760 } });
+  const page = await context.newPage();
+  // занятый телефон: сообщения воркера доходят позже (ночной выпуск 2027-01-01, раз из нескольких прогонов)
+  await page.addInitScript((late) => {
+    const sw = navigator.serviceWorker, add = sw.addEventListener.bind(sw);
+    sw.addEventListener = (/** @type {string} */ n, /** @type {any} */ f, /** @type {any} */ o) => add(n, n === 'message' ? (/** @type {any} */ e) => setTimeout(() => f(e), late) : f, o);
+  }, late);
+  await page.goto(url);
+  await page.waitForFunction(() => document.documentElement.dataset.ready === '1' || !!/** @type {HTMLElement | null} */ (document.querySelector('#boot .boot-again'))?.offsetParent, null, { timeout: 60000 });
+  assert.equal(await page.getAttribute('html', 'data-ready'), '1', 'заперто на «Связь оборвалась»');
+  await context.close();
+});

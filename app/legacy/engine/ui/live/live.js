@@ -1,7 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/live/live.js
 import { can, playing } from './kit.js';
-import { warmPuffs } from '../roll-fx/tex.js';
 const soaked = (cmd, rules) => { var _a, _b; return (cmd.t === 'hp.damage' && cmd.dodge && ((_b = (_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []); };
 const closes = (e, n, d) => { var _a, _b; return !!e.look || (!!d.flat && ((_a = n.a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = n.b.sheet.look) === null || _b === void 0 ? void 0 : _b.key)); };
 const EVEN = 5, EVEN_MS = 1200;
@@ -18,12 +17,6 @@ export function mountLive(app, { free, rules, effects }) {
         else if (!((_c = n.closest) === null || _c === void 0 ? void 0 : _c.call(n, '.drawer-layer, .app-notice')))
             tap = '';
     }, true);
-    const puffs = () => { if (app.dataset.live)
-        setTimeout(puffs, 500);
-    else
-        warmPuffs(); };
-    if (can())
-        setTimeout(puffs, 1500);
     let wait = (null);
     const hold = (w) => { var _a, _b; (_b = (_a = w.act) === null || _a === void 0 ? void 0 : _a.drop) === null || _b === void 0 ? void 0 : _b.call(_a); w.act = w.e.post(w.n, w.d, w.was); };
     const drop = () => { var _a, _b; (_b = (_a = wait === null || wait === void 0 ? void 0 : wait.act) === null || _a === void 0 ? void 0 : _a.drop) === null || _b === void 0 ? void 0 : _b.call(_a); wait = null; delete app.dataset.live; };

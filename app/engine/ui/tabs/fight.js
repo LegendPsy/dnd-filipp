@@ -5644,7 +5644,8 @@ export function fitFields(side, f, ui) {
   const cls = f.cls;
   /** @type {Field[]} */
   const blocks = [f.action, f.bonus, f.reaction, ...(cls ? [cls] : [])];
-  const fill = fillPlace;
+  /** Высота плитки от подписи не зависит, поэтому примерять можно без подгонки слов: она одна, в конце, на всех. @param {Field} b @param {number} n */
+  const fill = (b, n) => fillPlace(b, n, true);
   const need = needRows;
   const over = () => side.scrollHeight > side.clientHeight + 0.5;
   const rowsOf = (/** @type {Field} */ b) => b.rows || 1;
@@ -5695,6 +5696,7 @@ export function fitFields(side, f, ui) {
     let grew = true;
     while (grew) { grew = false; for (const b of order) if (more(b)) grew = true; }
     // плитки не растут в высоту (Алексей 2026-12-14): плиток мало — поле меньше, остаток места просто свободен
+    for (const b of blocks) wholeWords(b.grid);
     if (ui) {
       // сколько плиток поле показало на самом деле: по этому числу окно выбора не даёт выбрать больше, чем видно
       ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
@@ -5748,8 +5750,12 @@ export function fitFields(side, f, ui) {
   };
   // сразу, если колонка уже на странице (перерисовка после хода не показывает пустых полей ни кадра), и ещё раз после кадра
   if (side.isConnected) fit();
-  requestAnimationFrame(fit);
-  document.fonts?.ready?.then(() => requestAnimationFrame(fit));
+  // второй раз то же самое не раскладываем: место, соседи по колонке и буквы те же, значит, и ответ тот же, а лист замирает на целый кадр
+  const sizes = () => { const k = [...side.children]; return [side.clientWidth, side.clientHeight, side.scrollHeight, document.fonts?.status, ...k.map((x) => x.getBoundingClientRect().height)].join(); };
+  let had = side.isConnected ? sizes() : '';
+  const again = () => { if (had && had === sizes()) return; fit(); had = side.isConnected ? sizes() : ''; };
+  requestAnimationFrame(again);
+  document.fonts?.ready?.then(() => requestAnimationFrame(again));
   addEventListener('resize', fit);
 }
 

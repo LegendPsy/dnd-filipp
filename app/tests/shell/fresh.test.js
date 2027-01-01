@@ -3,7 +3,8 @@
 // свернули приложение или вернулись и ещё ничего не нажали. На главной видна строка версии и «Обновить».
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, rmSync, appendFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { cpSync, mkdtempSync, readFileSync, rmSync, appendFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
@@ -133,4 +134,49 @@ test('кнопка «Обновить» на главной подтягивае
   await page.click('.fresh-b');
   await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v5, { timeout: 25000 });
   await context.close();
+});
+
+test('сервер ещё выкладывает: главная догружает и открывает новую версию сама, без второго нажатия', async () => {
+  const v1 = deploy();
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await waitWorker(page);
+  assert.equal(await shownVersion(page), v1);
+  await page.waitForFunction(() => document.querySelector('.fresh-b')?.getAttribute('data-state') === 'fresh', null, { timeout: 10000 });
+
+  // список файлов уже новый, а один файл ещё прежний
+  const css = join(COPY, 'skins/base/skin.css'), was = readFileSync(css);
+  appendFileSync(css, '\n/* v6 */\n');
+  const now = readFileSync(css), v6 = deploy();
+  writeFileSync(css, was);
+  await page.click('.fresh-b');
+  await page.waitForFunction(() => /Продолжаю загрузку/.test(document.querySelector('.fresh-t')?.textContent || ''), null, { timeout: 20000, polling: 50 });
+  assert.equal(await shownVersion(page), v1);
+  writeFileSync(css, now);
+  await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v6, { timeout: 30000 });
+  await context.close();
+});
+
+// Айфон не отдаёт страниц, пока новый воркер включается. Воркер ждал перезагрузку главной, а она ждала его:
+// «Новая версия…» висела вечно (Алексей 2027-01-01). Chrome так не зависает, поэтому проверяем сам закон.
+test('включение новой версии не ждёт перезагрузки страницы', async () => {
+  /** @type {Record<string, (e: any) => void>} */ const on = {};
+  /** @type {string[]} */ const said = [];
+  const tab = { id: '1', url: 'https://x/app/', postMessage: (/** @type {any} */ m) => said.push(m), navigate: () => new Promise(() => {}) };
+  const self = {
+    registration: { scope: 'https://x/app/', active: {} },
+    addEventListener: (/** @type {string} */ n, /** @type {any} */ f) => { on[n] = f; },
+    skipWaiting: async () => {},
+    clients: { matchAll: async () => [tab], claim: async () => {}, get: async () => tab },
+  };
+  const caches = { open: async () => ({}), keys: async () => [], delete: async () => true };
+  vm.runInNewContext("const VERSION = 'a', FILES = {}, LATER = {};" + readFileSync(join(APP_DIR, 'engine/shell/sw-src.js'), 'utf8'), { self, caches, URL, setTimeout, crypto });
+  const run = (/** @type {string} */ name) => new Promise((ok, no) => on[name]({ waitUntil: (/** @type {Promise<any>} */ p) => p.then(() => ok(1), no) }));
+  await run('install');
+  const quick = await Promise.race([run('activate'), new Promise((r) => setTimeout(() => r(0), 1000))]);
+  assert.equal(quick, 1, 'включение ждёт страницу, а страница ждёт включения');
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(said.includes('reload'), 'главной не сказали перезагрузиться');
 });

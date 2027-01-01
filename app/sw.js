@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = '9e54ea70332c';
+const VERSION = '6c4f5cc3d7b1';
 const FILES = {
  "art/beasts/drake.webp": "becbaf2335d40cba",
  "engine/body/clock.js": "418ec0f1f35e8762",
@@ -122,16 +122,16 @@ const FILES = {
  "engine/format/types.js": "fc21836736a22497",
  "engine/fx/status.js": "ce852871dcb201dd",
  "engine/shell/boot.js": "3c4a50597c260b62",
- "engine/shell/fresh.js": "b4731ab84074c8f1",
+ "engine/shell/fresh.js": "0d03258ea835ce7d",
  "engine/shell/loader.js": "c744054774902818",
- "engine/shell/loadmap.js": "61e777b2861c1c29",
+ "engine/shell/loadmap.js": "c89cb653c8a005ca",
  "engine/shell/login-door.js": "0755d09e355d17a2",
  "engine/shell/route.js": "4ee367c7ca296f46",
  "engine/shell/start.js": "c90e5756320636c4",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "cd174c65a1707977",
+ "engine/shell/version.js": "22a4c73016316d2f",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
- "engine/shell/whole.js": "9c76b729620536ac",
+ "engine/shell/whole.js": "aa1334a3cd423125",
  "engine/store/account.js": "855f4a8ae733cf6d",
  "engine/store/cloud.js": "4e97a047e9d7c450",
  "engine/store/gate.js": "46f875e1fba8f3b6",
@@ -184,7 +184,7 @@ const FILES = {
  "engine/ui/foot.css": "c80e93025484b735",
  "engine/ui/foot.js": "15d79a1a10f1a410",
  "engine/ui/form.js": "09fa6887df7bdb1c",
- "engine/ui/fresh-btn.js": "5531540438f6ab89",
+ "engine/ui/fresh-btn.js": "2a0302c6a27bb68a",
  "engine/ui/gear.js": "57265074bf2803e4",
  "engine/ui/gear2.css": "37eb643adbbf8b53",
  "engine/ui/glass.css": "b9edfc02199af1f2",
@@ -239,7 +239,7 @@ const FILES = {
  "engine/ui/level.css": "b52acc508d19ee13",
  "engine/ui/level.js": "9a368a4b2fbee01d",
  "engine/ui/lifts.js": "6a0ee385d7de43f4",
- "engine/ui/live/armor-steel.js": "575928de33fa6e3a",
+ "engine/ui/live/armor-steel.js": "c7e473b50b631d5e",
  "engine/ui/live/back.js": "221da2dfccddc35c",
  "engine/ui/live/basic.js": "7ed759ec58bc64ce",
  "engine/ui/live/bits.js": "e33989ae4ffda619",
@@ -252,10 +252,10 @@ const FILES = {
  "engine/ui/live/fight.js": "c800e6b173eb013b",
  "engine/ui/live/form-signs.js": "f68989af5b03e849",
  "engine/ui/live/form.js": "8fbc0af82bf19784",
- "engine/ui/live/free.js": "f347f057a1300bcd",
+ "engine/ui/live/free.js": "be763a3e2c375652",
  "engine/ui/live/gaits.js": "abfa554977de973b",
  "engine/ui/live/glass-mats.js": "9955c688549b5d15",
- "engine/ui/live/glass.js": "7547b138ea70a978",
+ "engine/ui/live/glass.js": "61d09d727a5feb99",
  "engine/ui/live/goods.js": "32b7fe2fe43ccf4b",
  "engine/ui/live/guests.js": "72d82d5ee67d88dd",
  "engine/ui/live/holds/body.js": "1933f6da279e0adc",
@@ -268,9 +268,10 @@ const FILES = {
  "engine/ui/live/item-kin.js": "f69fdd29a7332880",
  "engine/ui/live/kin-way.js": "5281f8336ec2f2c4",
  "engine/ui/live/kit.js": "4ce3ce80db5fb4c5",
- "engine/ui/live/lens.js": "609f5c91d902026d",
+ "engine/ui/live/lens.js": "a37ac9aa8eb21023",
  "engine/ui/live/life.js": "0b27cef48a8d13fe",
- "engine/ui/live/live.js": "af9eefe40450ccc1",
+ "engine/ui/live/live.js": "7f542ee29f13f55c",
+ "engine/ui/live/looks-of.js": "a41959da0cab214e",
  "engine/ui/live/machine.js": "6fe5fc0a670d76b3",
  "engine/ui/live/magic.js": "8abf47d06d1bb82f",
  "engine/ui/live/maker.js": "5e36adaa69d545f2",
@@ -320,9 +321,10 @@ const FILES = {
  "engine/ui/live/parts/cleric-rolls.js": "9802ce855224a3ed",
  "engine/ui/live/parts/cleric.js": "8eb0b153fff591ba",
  "engine/ui/live/parts/cleric2-draw.js": "11ba430f258c76d4",
+ "engine/ui/live/parts/cleric2-lens.js": "1cbbce83d826cfde",
  "engine/ui/live/parts/cleric2-mage.js": "6b03c3e96173d92f",
  "engine/ui/live/parts/cleric2-mats.js": "901475861cc305fe",
- "engine/ui/live/parts/cleric2-rolls.js": "1a88f5647c1ba273",
+ "engine/ui/live/parts/cleric2-rolls.js": "5fc9bcf8b3a979e3",
  "engine/ui/live/parts/cleric2.js": "9f7f6543003fee7e",
  "engine/ui/live/parts/common-mats.js": "811b48d9fcb1442f",
  "engine/ui/live/parts/common-rolls.js": "771cfff506d455ab",
@@ -417,7 +419,7 @@ const FILES = {
  "engine/ui/live/parts/ranger-mats.js": "a3a663b60091445d",
  "engine/ui/live/parts/ranger-rolls.js": "2350db55ab5d5ee3",
  "engine/ui/live/parts/ranger.js": "a0725200a80865ec",
- "engine/ui/live/parts/redo2-lens.js": "e14b61e98bebfb7e",
+ "engine/ui/live/parts/redo2-lens.js": "0b793d382ab550bb",
  "engine/ui/live/parts/redo2-rolls.js": "082f2379891514ef",
  "engine/ui/live/parts/redo2.js": "6719ada16c3d16e9",
  "engine/ui/live/parts/redo3-lens.js": "58cdb086ef4290fd",
@@ -540,7 +542,7 @@ const FILES = {
  "engine/ui/live/parts/spells89-layer.js": "2e02713abb63c11d",
  "engine/ui/live/parts/spells89-lens.js": "5e975d891756bf9e",
  "engine/ui/live/parts/spells89-lens2.js": "dc5f0f0c11f46f9f",
- "engine/ui/live/parts/spells89-lens3.js": "1c4dc0233857aa07",
+ "engine/ui/live/parts/spells89-lens3.js": "d127ab9a12ac5bf3",
  "engine/ui/live/parts/spells89-mats.js": "875fc3810c086556",
  "engine/ui/live/parts/spells89-mind.js": "09aab415a36b67c7",
  "engine/ui/live/parts/spells89-other.js": "d05683dee25ac034",
@@ -551,7 +553,7 @@ const FILES = {
  "engine/ui/live/parts/surge-a.js": "2ca9428c91802669",
  "engine/ui/live/parts/surge-b.js": "87da1a9dcef9e92e",
  "engine/ui/live/parts/surge-draw.js": "55f7eafdee9126b4",
- "engine/ui/live/parts/trace.js": "4c6c552e45d64461",
+ "engine/ui/live/parts/trace.js": "e8bf61505a0b4417",
  "engine/ui/live/parts/warlock-draw.js": "f8e5bd9b5b63b832",
  "engine/ui/live/parts/warlock-mats.js": "d65df7d7de380054",
  "engine/ui/live/parts/warlock-rolls.js": "1b290d9c1dd65e82",
@@ -566,6 +568,7 @@ const FILES = {
  "engine/ui/live/parts/wizard.js": "548671e0cab27dc7",
  "engine/ui/live/pen.js": "d812275930020377",
  "engine/ui/live/potion.js": "83dd2358bb831cdd",
+ "engine/ui/live/prepare.js": "262f6cd54ec0d726",
  "engine/ui/live/rest.js": "23237d88cd98f5b6",
  "engine/ui/live/shade.js": "86e05182d3b2e616",
  "engine/ui/live/shape-soft.js": "4312caedf3ecbec0",
@@ -573,9 +576,10 @@ const FILES = {
  "engine/ui/live/shot.js": "915a4f5475033476",
  "engine/ui/live/sky.js": "6f5e195c0293a4c5",
  "engine/ui/live/spells.js": "a9f8d0805e54c9e1",
- "engine/ui/live/star-dragon.js": "19870dd393d932fa",
+ "engine/ui/live/star-dragon.js": "92ae19916679e1c0",
  "engine/ui/live/star-kin.js": "6a8bb632ba1f943e",
  "engine/ui/live/star-lines.js": "d444530256ed4276",
+ "engine/ui/live/star-mesh.js": "12acf6d6befe381c",
  "engine/ui/live/star-sign.js": "41c91c3d7c25cf3c",
  "engine/ui/live/states.js": "efc4533e599d5679",
  "engine/ui/live/stay.js": "b7a168af01f46aea",
@@ -616,7 +620,7 @@ const FILES = {
  "engine/ui/path.js": "6816aecb43bec70d",
  "engine/ui/picks.css": "b6492f6ef21d2e36",
  "engine/ui/picks.js": "565dae0f6946515a",
- "engine/ui/place.js": "2071d61c7eab3730",
+ "engine/ui/place.js": "bcab2a057f17ac13",
  "engine/ui/plop.js": "3c81f49fa80454e5",
  "engine/ui/portrait.js": "a0e75d832d49d95f",
  "engine/ui/power.js": "d5c2ce18dc9ba88d",
@@ -633,7 +637,7 @@ const FILES = {
  "engine/ui/roll-explain.js": "def5cb04fd5c7608",
  "engine/ui/roll-fx/book.js": "b4b196583d5c3e26",
  "engine/ui/roll-fx/change.js": "5d884027ce3fe1ee",
- "engine/ui/roll-fx/draw.js": "1e263c44855a3740",
+ "engine/ui/roll-fx/draw.js": "3e132626789b4d31",
  "engine/ui/roll-fx/fate.js": "4ba332d199c88c89",
  "engine/ui/roll-fx/forms.js": "fbd227dcad099db3",
  "engine/ui/roll-fx/index.js": "f5eb7901d7e12f00",
@@ -641,7 +645,7 @@ const FILES = {
  "engine/ui/roll-fx/lead.js": "3e04ead005ff9ada",
  "engine/ui/roll-fx/matter.js": "41739d01f858f1c2",
  "engine/ui/roll-fx/stage.js": "3680525fdb92082f",
- "engine/ui/roll-fx/tex.js": "f2d6020657c1e737",
+ "engine/ui/roll-fx/tex.js": "a3b48dddecc9e18e",
  "engine/ui/roll-meaning.js": "b58dee2fc7150d24",
  "engine/ui/roll-way.js": "6e235203c9719669",
  "engine/ui/roll2.css": "cb6dae8a5699ddb7",
@@ -651,7 +655,7 @@ const FILES = {
  "engine/ui/settings-pics.js": "3f541f051c1c6f54",
  "engine/ui/settings.js": "98765fc1f9a9ad41",
  "engine/ui/sheet.css": "876590b07cfe84d0",
- "engine/ui/sheet.js": "cb7fff1305018934",
+ "engine/ui/sheet.js": "286b67fe6c87c3f9",
  "engine/ui/side-tabs.js": "edf12740e8ec6faf",
  "engine/ui/side-way.js": "591bda5493429b94",
  "engine/ui/side.js": "ca451a486465eee2",
@@ -684,7 +688,7 @@ const FILES = {
  "engine/ui/tabs/echo.js": "8ee9cf8576168f27",
  "engine/ui/tabs/elixir.js": "bd3237274ede5cb5",
  "engine/ui/tabs/field.js": "35a3e3f22585370b",
- "engine/ui/tabs/fight.js": "0d354e7f62023e24",
+ "engine/ui/tabs/fight.js": "0fa469c7cbdf2654",
  "engine/ui/tabs/foes.js": "771589a1f7f586d0",
  "engine/ui/tabs/gear.js": "e325dd096a57d5a5",
  "engine/ui/tabs/gear2.js": "1d449702f2691c30",
@@ -736,7 +740,7 @@ const FILES = {
  "engine/ui/who-edit.js": "0c072e33c569c773",
  "engine/ui/wide-mode.js": "1606f21610ee36d6",
  "engine/ui/wide.css": "6e91583bc15904a7",
- "engine/ui/wide.js": "50bb6c88ab0a3a33",
+ "engine/ui/wide.js": "e2aa5a9d257459b7",
  "engine/ui/win-back.js": "949b74528993363e",
  "engine/ui/windows.css": "77430ceb2bb80eb4",
  "engine/ui/words.js": "beed786eae630cca",
@@ -1801,20 +1805,22 @@ sw.addEventListener('activate', (event) => {
       const names = await caches.keys();
       await Promise.all(names.filter((n) => n.startsWith(PREFIX) && n !== CACHE).map((n) => caches.delete(n)));
       await sw.clients.claim();
-      // главная со старой копией перезагружается и показывает новую
-      if (calmSwitch) {
-        const tabs = await sw.clients.matchAll({ type: 'window' });
-        // новая страница перезагружается сама по сообщению (engine/shell/update.js); старая копия его не знает —
-        // её через полторы секунды перезагружает сам воркер
-        await Promise.all(tabs.filter((c) => !busy(c.url)).map(async (c) => {
-          c.postMessage('reload');
-          await new Promise((r) => setTimeout(r, 1500));
-          if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
-        }));
-      }
+      // Не ждём: пока включение не кончилось, айфон не отдаёт ни одной страницы. Ждали здесь перезагрузку главной,
+      // а она ждала конца включения: оба стояли вечно, «Новая версия…» висела (Алексей 2027-01-01).
+      if (calmSwitch) showNew();
     })()
   );
 });
+
+/** Главная со старой копией перезагружается и показывает новую. */
+async function showNew() {
+  const tabs = (await sw.clients.matchAll({ type: 'window' })).filter((c) => !busy(c.url));
+  // страница перезагружается сама по сообщению (engine/shell/update.js)
+  for (const c of tabs) c.postMessage('reload');
+  // не услышала (совсем старая копия) — её перезагружает воркер
+  await new Promise((r) => setTimeout(r, 3000));
+  for (const c of tabs) if (await sw.clients.get(c.id)) await c.navigate(c.url).catch(() => null);
+}
 
 sw.addEventListener('message', (event) => {
   if (event.data === 'activate') sw.skipWaiting();
@@ -1868,8 +1874,9 @@ async function precache() {
   }));
   if (!bad) return;
   // кончилось место: недокачанное только мешает
-  if (bad.name === 'QuotaExceededError') await caches.delete(CACHE);
-  await say(bad.net ? 'net' : 'bad');
+  const full = bad.name === 'QuotaExceededError';
+  if (full) await caches.delete(CACHE);
+  await say(full ? 'full' : bad.net ? 'net' : 'bad');
   throw bad;
 }
 

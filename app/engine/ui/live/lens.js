@@ -28,7 +28,7 @@ function wake() {
   if (gl || dead || typeof document === 'undefined') return gl;
   if (!pic) {
     pic = document.createElement('canvas'); pic.width = pic.height = 16;
-    pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); dead = true; });
+    pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); begun.clear(); dead = true; });
     pic.addEventListener('webglcontextrestored', () => { dead = false; });
   }
   gl = pic.getContext('webgl', { antialias: false, alpha: true, premultipliedAlpha: true });
@@ -40,21 +40,48 @@ function wake() {
   return gl;
 }
 
+/** Отданы телефону на сборку, ответа ещё не спрашивали. @type {Map<string, {p: WebGLProgram, f: WebGLShader, at: number}>} */
+const begun = new Map();
+/** Отдать рисунок на сборку и не ждать. @param {WebGLRenderingContext} g @param {string} src */
+function begin(g, src) {
+  const p = g.createProgram(), sh = (/** @type {number} */ k, /** @type {string} */ s) => { const x = /** @type {WebGLShader} */ (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
+  sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+  const f = sh(g.FRAGMENT_SHADER, HEAD + src + TAIL), b = { p, f, at: performance.now() };
+  g.bindAttribLocation(p, 0, 'a');
+  g.linkProgram(p);
+  begun.set(src, b);
+  return b;
+}
 /** @param {WebGLRenderingContext} g @param {string} src */
 function progOf(g, src) {
   const had = progs.get(src);
   if (had !== undefined) return had;
-  const p = g.createProgram(), sh = (/** @type {number} */ k, /** @type {string} */ s) => { const x = /** @type {WebGLShader} */ (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
-  sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-  const f = sh(g.FRAGMENT_SHADER, HEAD + src + TAIL);
-  g.bindAttribLocation(p, 0, 'a');
-  g.linkProgram(p);
+  const { p, f } = begun.get(src) || begin(g, src);
+  begun.delete(src);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);
   if (!ok && !g.isContextLost()) console.warn('Рисунок сцены не собрался:', g.getShaderInfoLog(f));
   const out = ok ? { p, u: new Map() } : null;
   progs.set(src, out);
   return out;
 }
+/** Сколько ждать телефон, который не умеет сказать, собрал ли он рисунок; и самое большее, сколько ждать любой. */
+const WAIT = 400, LAST = 5000;
+/**
+ * Собрать рисунок заранее, пока никто не ждёт (prepare.js): отдать его телефону, заглядывать, собрал ли, и нарисовать за краем крошечный кусок,
+ * потому что последнюю часть работы видеокарта делает на первом рисовании. Ни один шаг лист не останавливает.
+ * @param {string} src @returns {() => boolean} true: ещё не готово, зайти снова
+ */
+export const ahead = (src) => () => {
+  const g = wake();
+  if (!g || progs.has(src)) return false;
+  const b = begun.get(src);
+  if (!b) { begin(g, src); return true; }
+  const x = g.getExtension('KHR_parallel_shader_compile'), t = performance.now() - b.at;
+  if (t < LAST && !(x ? g.getProgramParameter(b.p, x.COMPLETION_STATUS_KHR) : t > WAIT)) return true;
+  g.bindFramebuffer(g.FRAMEBUFFER, null);
+  run(g, src, 2, 2, 1, {});
+  return false;
+};
 
 /** @param {WebGLRenderingContext} g @param {string} src @param {number} w @param {number} h точек листа @param {number} q точек рисунка на точку листа @param {Args} args */
 function run(g, src, w, h, q, args) {

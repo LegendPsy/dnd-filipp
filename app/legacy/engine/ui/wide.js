@@ -313,10 +313,9 @@ export function mountWide(app, ctx, o) {
             }
             const main = rolling() ? mainBtn('.r2-layer .go:not(.go-soft)') || mainBtn('.r2-layer .r2-done') || mainBtn('.r2-foot .r2-step:only-child')
                 : mainBtn('.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer:not([hidden]) .drawer:not(.is-out):not(.is-behind) .go:not(.go-soft)');
-            if (main) {
+            if (main || rolling())
                 e.preventDefault();
-                main.click();
-            }
+            main === null || main === void 0 ? void 0 : main.click();
             return;
         }
         if (at === look.inp && found.isConnected && /^Arrow(Up|Down)$/.test(e.key)) {

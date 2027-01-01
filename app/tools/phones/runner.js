@@ -75,16 +75,22 @@ await busOpen();
 try {
   if (!dev) throw new Error('нет такого телефона: ' + name);
   const host = new URL(SERVER.url).hostname;
-  const net = async (/** @type {boolean} */ on) => { if (on && !server) server = await startServer({ port: PORT }); if (!on && server) { const s = server; server = null; await Promise.race([s.close(), wait(500)]); } };
+  const net = async (/** @type {boolean} */ on) => { if (on && !server) server = await startServer({ port: PORT, hide: realServer ? undefined : host }); if (!on && server) { const s = server; server = null; await Promise.race([s.close(), wait(500)]); } };
   await net(true);
   const make = dev.kind === 'ios' ? makeIos : makeAndroid;
   const base = site === 'live' ? 'https://legendpsy.github.io/dnd-filipp/app/' : `http://127.0.0.1:${PORT}/dnd-filipp/app/`;
-  phone = await make(dev, { dir, base, log, block: realServer ? [] : [host] });
-  const steps = makeSteps(phone, { base, dir, log, net });
-  log(await steps.one('open'));
-  log(await steps.one('calibrate')); // не вышло — телефон всё равно остаётся включённым, видно на снимке
+  phone = await make(dev, { dir, base, log, realServer });
+  const steps = makeSteps(phone, { base, dir, log, net, realServer, eyes: `http://127.0.0.1:${PORT}/dnd-filipp/app/tools/phones/eyes.html` });
+  /** Шаг включения: завис — рассказать и идти дальше, телефон всё равно нужен включённым. @param {string} cmd @param {number} min */
+  const boot = async (cmd, min) => { log(`${cmd}: ${await Promise.race([steps.one(cmd), wait(min * 60000).then(() => `НЕ ВЫШЛО за ${min} мин`)])}`); };
+  await boot('open', 4);
+  await boot('calibrate', 3); // не вышло — телефон всё равно остаётся включённым, видно на снимке
+  await boot('eyes', 4);
+  const sight = notes.filter((l) => /зрени/i.test(l)).slice(-1); // главное слово о телефоне: должно дойти, даже если пульт заметку проспал
+  await boot('open', 3);
   isReady = true; await line;
   await steps.one('shot start');
+  notes.push(...sight.filter((l) => !notes.includes(l)));
   await reply(0, { ok: true, phone: dev.what, version: phone.version, base });
   log('готов и жду команд');
 
