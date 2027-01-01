@@ -12,7 +12,7 @@ import { journal, play } from '../../engine/core/journal.js';
 import { derive } from '../../engine/core/derive.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { DUP_CHOICES } from '../../engine/format/dict.js';
-import { C, grownHero } from '../helpers/new-hero.js';
+import { C, grownHero, mixHero } from '../helpers/new-hero.js';
 
 const R = C.rules;
 const L = leveler(R);
@@ -191,4 +191,51 @@ test('«Картомант»: только списки своих классо�
   const e = { ...L.finish(h, fill(h, L.start(h, 'sorcerer'))).entry };
   e.picks = { ...e.picks, asi: { feat: 'cartomancer' }, 'cartomancer-ace': 'cartomancer-wizard', 'cartomancer-wizard-spell': 'magic-missile' };
   assert.ok(apply(h, { t: 'level.up', entry: e }, R, {}).no, 'чужой список не принимает и ядро');
+});
+
+test('замена на взятом уровне дала навык, который уже есть: взамен берут другой, и такой, какого нет и на следующих уровнях', () => {
+  // колдун 4 уровня (Обман от класса), потом жрец Домена знаний: там вместо повторной Магии уже взята Атлетика
+  const h = mixHero(L, [['undying', 4], ['knowledge-domain', 2]], { opt: { swaps: true } });
+  h.build.lv[0].picks['warlock-skills'] = ['deception', 'arcana'];
+  assert.deepEqual(checkHero(h, R), []);
+  assert.equal(h.build.lv[4].picks['dup-skill'], 'athletics');
+  const p = L.past(h, 3), q = 'swap:invocations';
+  let dr = L.answer(p.hero, p.start(), q, { out: 'armor-of-shadows', in: 'beguiling-influence' });
+  const dup = /** @type {any} */ (p.questions(dr).find((x) => x.id === 'dup-skill'));
+  assert.match(dup.about, /Обман.* у вас уже есть/);
+  assert.match(p.finish(dr).problems.join(), /Навык взамен повторного/);
+  const o = (/** @type {string} */ id) => dup.options.find((/** @type {any} */ x) => x.id === id);
+  assert.deepEqual([o('athletics').ok, o('athletics').why, o('stealth').ok], [false, 'уже владеете', true]);
+  dr = L.answer(p.hero, dr, 'dup-skill', 'stealth');
+  const { entry, problems } = p.finish(dr);
+  assert.deepEqual(problems, []);
+  const r = play(journal(h), { t: 'level.swap', at: 3, entry }, R);
+  assert.equal(r.no, undefined, r.no?.n);
+  assert.deepEqual(checkHero(r.journal.hero, R), []);
+  const sk = derive(r.journal.hero, R).skills;
+  for (const id of ['deception', 'persuasion', 'stealth', 'athletics']) assert.equal(sk[id].prof, 1, id);
+  // вернул прежнее воззвание: навык взамен ушёл вместе с ним
+  const back = L.past(r.journal.hero, 3), was = back.finish(L.answer(back.hero, back.start(), q, null));
+  assert.deepEqual(was.problems, []);
+  const r2 = play(r.journal, { t: 'level.swap', at: 3, entry: was.entry }, R);
+  assert.equal(r2.no, undefined, r2.no?.n);
+  assert.deepEqual(r2.journal.hero.build, h.build);
+  // ответа взамен больше, чем нужно, ядро не примет
+  assert.ok(apply(h, { t: 'level.swap', at: 3, entry: { ...h.build.lv[2], picks: { ...h.build.lv[2].picks, 'dup-skill': 'stealth' } } }, R, {}).no);
+});
+
+test('вариант со своим вопросом, записанный в самом выборе: «Камень преобразователя» меняют на сопротивление и называют урон', () => {
+  const h = at('school-of-transmutation', 7, { swaps: true });
+  h.build.lv[5].picks['transmuters-stone'] = 'stone-darkvision';
+  delete h.build.lv[5].picks['stone-resistance-type'];
+  const p = L.past(h, 7), q = p.questions(p.start()).find((x) => x.id === 'swap:transmuters-stone');
+  if (!q) return assert.fail('камень меняют на каждом уровне');
+  let dr = L.answer(p.hero, p.start(), q.id, { out: 'stone-darkvision', in: 'stone-resistance' });
+  const more = /** @type {any} */ (p.questions(dr).find((x) => x.need && !x.done));
+  dr = L.answer(p.hero, dr, more.id, 'cold');
+  const { entry, problems } = p.finish(dr);
+  assert.deepEqual(problems, []);
+  const r = apply(h, { t: 'level.swap', at: 7, entry }, R, {});
+  assert.equal(r.no, undefined, r.no?.n);
+  assert.ok(derive(r.hero, R).defense.res.includes('cold'));
 });

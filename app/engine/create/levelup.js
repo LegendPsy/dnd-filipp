@@ -362,6 +362,17 @@ export function leveler(rules) {
   /** Что волшебник уже переписал в книгу сам — для выбора, который туда же и кладёт. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Set<string>} */
   const inBook = (hero, dr, d) => new Set(R.choices.get(d.id)?.c.how === 'book' ? hero.state?.book?.[d.cls || dr.cls] || [] : []);
 
+  /**
+   * Заклинания, которые у класса этого выбора есть и без него, насовсем (дал домен, взяты в «Тайнах магии»): второе такое же место ничего
+   * не даст, и при создании оно закрыто (create.js, blocked). Подготовленное на день, «раз до отдыха» и «только ритуалом» не в счёт:
+   * взять такое насовсем есть зачем. @param {any[]} spells строки листа @param {any} d @returns {Set<string>}
+   */
+  const twiceIn = (spells, d) => {
+    const ch = R.choices.get(d.id), cls = ch?.owner?.cls;
+    if (!cls || !d.from?.spells || ch?.c.use || ['innate', 'book'].includes(String(ch?.c.how))) return new Set();
+    return new Set(spells.filter((x) => x.cls === cls && x.by && x.how !== 'innate' && !x.res && x.ritual !== 'only').map((x) => x.id));
+  };
+
   /** Варианты выбора: что годится, что уже есть и почему нельзя. @param {any} hero @param {LevelDraft} dr @param {any} d @returns {Option[]} */
   const optionsOf = (hero, dr, d) => {
     const cands = candidates(hero, dr, d);
@@ -382,16 +393,18 @@ export function leveler(rules) {
     const book = inBook(hero, dr, d);
     const fresh = good.filter((/** @type {any} */ c) => !book.has(c.id));
     if (fresh.length >= d.n) good = fresh;
+    const spells = f.spells ? (after(hero, without(dr, d.id)) || before(hero)).spells || [] : [];
+    const know = new Set(spells.map((/** @type {any} */ x) => x.id));
+    for (const id of twiceIn(spells, d)) no.set(id, 'у вас уже есть');
     // полезных не осталось (герой знает все языки): дубль не запрещён книгой, выбирать есть из чего
     const lack = good.filter((/** @type {any} */ c) => !no.has(c.id) && !had(c.id)).length < d.n;
-    const know = f.spells ? new Set((after(hero, without(dr, d.id)) || before(hero)).spells?.map((/** @type {any} */ x) => x.id)) : null;
     return good.map((/** @type {any} */ c) => {
       /** @type {Option} */
       const o = { ...c, ok: true };
       const why = had(c.id) ? 'уже взято' : book.has(c.id) ? 'уже в книге' : no.get(c.id);
       if (why) { o.why = why; if (!(lack || book.has(c.id)) || had(c.id)) o.ok = false; }
       // заклинание уже есть от расы, черты или другого класса: взять можно, но игрок должен это знать
-      else if (know?.has(c.id)) o.why = 'у вас уже есть';
+      else if (know.has(c.id)) o.why = 'у вас уже есть';
       if (o.ok && deadEnd(hero, dr, d, c.id)) { o.ok = false; o.why = 'сейчас выбирать не из чего'; }
       return o;
     });
@@ -609,6 +622,7 @@ export function leveler(rules) {
         const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
         const know = d.from.spells ? new Set(before(hero).spells.map((/** @type {any} */ s) => s.id)) : null;
         const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
+        for (const id of twiceIn(before(hero).spells, d)) dull.set(id, 'у вас уже есть');
         return cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : know?.has(c.id) ? { why: 'у вас уже есть' } : {}) }));
       };
     }
@@ -674,7 +688,13 @@ export function leveler(rules) {
     /** Что у героя сейчас по выбору c, без того, что взяла сама эта замена. @param {string} c @param {any} sw */
     const later = (c, sw) => (end.picked.get(c) || []).filter((/** @type {string} */ x) => x !== sw?.in);
     /** @param {LevelDraft} dr */
-    const list = (dr) => questions(then, dr).filter((q) => (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && e.picks?.[q.id] === undefined)).map((q) => {
+    const list = (dr) => questions(then, dr).filter((q) => (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && (e.picks?.[q.id] === undefined || (/** @type {any} */ (q).about && !q.done)))).map((q) => {
+      // взамен повторного берут то, чего у героя нет и теперь: навык со следующих уровней второй раз не взять
+      if (q.kind !== 'swap' && /** @type {any} */ (q).about) {
+        const now = before(hero), own = asList(e.picks?.[q.id]), skills = !!(/** @type {any} */ (q).data.from.skills);
+        const has = (/** @type {string} */ id) => !own.includes(id) && (skills ? (now.skills?.[id]?.prof ?? 0) >= 1 : !!now.prof?.tools?.includes(id));
+        return lazy({ ...q }, 'options', () => q.options.map((o) => (o.ok && has(o.id) ? { ...o, ok: false, why: 'уже владеете' } : o)));
+      }
       if (q.kind !== 'swap' || !q.from) return q;
       const c = q.id.slice(5).split('@')[0];
       const old = (e.swap || []).find((/** @type {any} */ x) => x.c === c);

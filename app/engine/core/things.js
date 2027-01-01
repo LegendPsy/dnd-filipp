@@ -799,8 +799,9 @@ export function levelDown(c) {
 }
 
 /**
- * level.swap {at, entry}: замены на уже взятом уровне at. Меняются только swap и ответы, которые замена открыла или закрыла:
- * хиты, класс, подкласс и прежние ответы должны остаться теми же. Верен ли герой целиком, смотрит общая проверка в apply.
+ * level.swap {at, entry}: замены на уже взятом уровне at. Меняются только swap и ответы, которые замена открыла или закрыла
+ * (в том числе «взамен повторного»: новый вариант дал навык, который у героя уже есть): хиты, класс, подкласс и прежние ответы
+ * должны остаться теми же. Верен ли герой целиком и столько ли взято взамен, смотрит общая проверка в apply.
  * @param {Ctx} c @param {any} cmd
  */
 export function levelSwap(c, cmd) {
@@ -808,7 +809,9 @@ export function levelSwap(c, cmd) {
   if (!was || cmd.at < 2) c.no('bad', 'Такого уровня у героя нет');
   const same = (/** @type {any} */ x, /** @type {any} */ y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
   if (['cls', 'hp', 'sub'].some((k) => !same(was[k], e[k]))) c.no('bad', 'На взятом уровне меняют только замены');
-  const inner = new Set([...(was.swap || []), ...(e.swap || [])].flatMap((x) => [x.in, x.out]).flatMap((id) => (c.rules.options.get(id)?.choose || []).map((/** @type {any} */ x) => x.id)));
+  // свои вопросы варианта: он лежит в справочнике или прямо в списке выбора («Камень преобразователя»: к какому урону сопротивление)
+  const rec = (/** @type {any} */ x, /** @type {string} */ id) => c.rules.choices.get(x.c)?.c.from.opts?.find((/** @type {any} */ o) => o.id === id) || c.rules.options.get(id);
+  const inner = new Set([...Object.keys(D.DUP_CHOICES), ...[...(was.swap || []), ...(e.swap || [])].flatMap((x) => [rec(x, x.in), rec(x, x.out)]).flatMap((o) => (o?.choose || []).map((/** @type {any} */ y) => y.id))]);
   for (const k of new Set([...Object.keys(was.picks || {}), ...Object.keys(e.picks || {})])) {
     if (!same(was.picks?.[k], e.picks?.[k]) && !inner.has(k)) c.no('bad', 'На взятом уровне меняют только замены');
   }
