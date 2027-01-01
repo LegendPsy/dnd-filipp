@@ -11,13 +11,14 @@ const SDK = process.env.ANDROID_HOME ?? '/usr/local/lib/android/sdk';
 //   swangle_indirect        2,6 и 1 кадр, экран отстаёт от страницы на 5–13 секунд и рвётся на куски: кнопок «не было»
 //   host без GuestAngle     30 кадров, но холсты WebGL (кубики) не видны совсем
 //   swiftshader_indirect    на Android 14 не видны никакие холсты
-const DRAW = (process.env.PHONE_DRAW || '-gpu lavapipe -feature GuestAngle').split(' ');
+// Android 11 с GuestAngle не включается вовсе, у него свой способ в devices.js (поле draw).
+const DRAW = '-gpu lavapipe -feature GuestAngle';
 const CDP = 'http://127.0.0.1:9222';
 const NO = /^(нет, спасибо|no,? thanks)$/i;
 
 /** @param {import('./devices.js').Device} dev @param {{dir: string, base: string, log: (s: string) => void, realServer?: boolean}} o */
 export async function makeAndroid(dev, o) {
-  const { log } = o;
+  const { log } = o, draw = (process.env.PHONE_DRAW || dev.draw || DRAW).split(' ');
   const adb = (/** @type {string[]} */ ...a) => run('adb', a, { ms: 60000 });
   const sh = (/** @type {string} */ cmd, soft = false) => run('adb', ['shell', cmd], { ms: 60000, soft }).catch(async (e) => {
     if (!/find service|device (offline|not found)|closed|system running/i.test(e.message)) throw e;
@@ -32,9 +33,9 @@ export async function makeAndroid(dev, o) {
   const ini = readFileSync(avd, 'utf8').split('\n')
     .filter((l) => !/^(hw\.lcd|skin\.|hw\.ramSize|disk\.dataPartition|hw\.keyboard|showDeviceFrame|hw\.gpu)/.test(l));
   writeFileSync(avd, ini.concat([
-    `hw.lcd.width=${w}`, `hw.lcd.height=${h}`, `hw.lcd.density=${dpi}`, 'hw.ramSize=4096', 'disk.dataPartition.size=6G', 'hw.keyboard=no', 'showDeviceFrame=no', 'hw.gpu.enabled=yes', `hw.gpu.mode=${DRAW[1]}`,
+    `hw.lcd.width=${w}`, `hw.lcd.height=${h}`, `hw.lcd.density=${dpi}`, 'hw.ramSize=4096', 'disk.dataPartition.size=6G', 'hw.keyboard=no', 'showDeviceFrame=no', 'hw.gpu.enabled=yes', `hw.gpu.mode=${draw[1]}`,
   ]).join('\n') + '\n');
-  const emu = daemon(`${SDK}/emulator/emulator`, ['-avd', 'phone', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-change-locale', 'ru-RU', ...DRAW, '-camera-back', 'none', '-cores', '4'], `${o.dir}/emulator.log`);
+  const emu = daemon(`${SDK}/emulator/emulator`, ['-avd', 'phone', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', ...(dev.english ? [] : ['-change-locale', 'ru-RU']), ...draw, '-camera-back', 'none', '-cores', '4'], `${o.dir}/emulator.log`);
   let dead = '';
   emu.on('exit', (c, sig) => { dead = `эмулятор выключился (${c ?? sig})`; log(dead + '\n' + readFileSync(`${o.dir}/emulator.log`, 'utf8').slice(-3000)); });
   await run('adb', ['start-server']);
