@@ -105,6 +105,7 @@ export const CATALOG = [
   { code: 'ЗГ-4', n: 'Вопрос шага', parts: { 'step-h': 'heads.js' } },
   { code: 'ЗГ-6', n: 'Слова под списком', parts: { 'pk-say': 'picks.js' } }, // что выбрано
   { code: 'ЗГ-9', n: 'Итог броска', parts: { 'tot': 'nums.js', 'r2-row-t': 'roll2.js', 'r2-sum': 'roll2.js' } }, // строка и сумма в окне броска открывают разбор
+  { code: 'ЗГ-12', n: 'Напоминание в окне, где решают', parts: { 'say-line': 'remind.js' } }, // «Держать строй: бить можно и того, кто прошёл 5 футов»
   { code: 'ЗГ-10', n: 'Поле «Боя»', parts: { 'ft-cls-mark': ['tabs/fight.js', 'tabs/summon2.js'] } },
 
   { code: 'ЗГ-11', n: 'Подзаголовок с запасом', parts: { 'm2-gh': 'magic2.js' } }, // правая шторка: «I круг» и его ячейки, вещь и её заряды

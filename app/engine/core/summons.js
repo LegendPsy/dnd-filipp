@@ -714,7 +714,7 @@ export function summonsTick(c, secs) {
 
 /**
  * summon.loose {uid, off?}: призванный вышел из-под контроля (дьявол Адского зова: проверка Харизмы против его Мудрости
- * (Проницательности) провалена — он больше не обязан слушаться). off — ошибка, вернуть. Все призванные тем же заклинанием.
+ * (Проницательности) провалена — он больше не обязан слушаться). off — ошибка, вернуть. name — названо истинное имя (высший демон). Все призванные тем же заклинанием.
  * @param {Ctx} c @param {any} cmd
  */
 export function summonLoose(c, cmd) {
@@ -722,6 +722,14 @@ export function summonLoose(c, cmd) {
   const rule = looseRule(c, s.via);
   if (!rule) c.no('no-loose', 'Этот призванный всегда слушается вас');
   if (rule.start) c.no('always', 'Он враждебен всем с самого призыва');
+  // истинное имя: спасбросок вне контроля идёт с помехой, пока его называют
+  if (cmd.name !== undefined) {
+    if (!rule.save) c.no('no-loose', 'Истинное имя этому призванному не помеха');
+    if (cmd.name) s.named = true;
+    else delete s.named;
+    c.dirty();
+    return;
+  }
   for (const o of c.st.sum) {
     if (o.via !== s.via || o.free) continue;
     if (cmd.off) delete o.loose;
@@ -743,9 +751,11 @@ function looseSave(c, s) {
   const x = c.rules.creatures.get(s.id);
   const ab = rule.save;
   const mod = x.saves?.[ab] ?? Math.floor(((x.ab?.[ab] ?? 10) - 10) / 2);
-  const r = rollD20({ adv: 0 }, c.src);
+  // названо истинное имя (summon.loose {name}) — помеха
+  const adv = s.named ? -1 : 0;
+  const r = rollD20({ adv }, c.src);
   /** @type {any} */
-  const e = { kind: 'save', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: 0, of: s.id, tags: [s.uid], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
+  const e = { kind: 'save', ab, dice: r.dice.map((v) => ({ d: 20, v })), mod, adv, of: s.id, tags: [s.uid, 'loose'], sum: s.uid, dc: numOf(c, s, 'spell.dc') };
   d20Total(e);
   c.logRoll(e);
   c.out.looseSave = { uid: s.uid, roll: e.id, ok: e.ok };
@@ -1049,7 +1059,7 @@ export function summonsOnTurn(c, phase) {
   for (const s of c.st.sum || []) {
     const t = turnOf(s);
     if (phase === 'fight' || phase === 'over') {
-      for (const k of ['on', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
+      for (const k of ['on', 'met', 'used', 'ord', 'go', 'lim', 'atkOk']) delete s[k];
       continue;
     }
     if (s.away) continue;
@@ -1058,12 +1068,17 @@ export function summonsOnTurn(c, phase) {
         startOwnTurn(c, s);
         delete s.go;
       } else if (s.on) endOwnTurn(c, s);
+      // «Его ход» не нажимали, а раунд прошёл: ход у него был, и спасбросок в конце этого хода никто не отменял (ОЩ-186)
+      else if (t === 'own-init' && s.met) looseSave(c, s);
+      delete s.met;
       // приказ прошлого хода истёк: новый — в этом ходу
       delete s.ord;
       if (t !== 'my-turn') delete s.go;
     } else {
       if (t === 'my-turn' && s.on) endOwnTurn(c, s);
       if (t === 'own-init' && s.on) endOwnTurn(c, s);
+      // ваш ход кончился: до следующего он точно походит, даже если об этом не нажмут
+      if (t === 'own-init' && !s.loose && looseRule(c, s.via)?.save) s.met = true;
       if (t === 'after-me') startOwnTurn(c, s);
       // фамильяр Договора цепи: отказ от атаки действует только в этом ходу
       if (s.atkOk === 'react') delete s.atkOk;

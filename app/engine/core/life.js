@@ -1477,7 +1477,7 @@ export function effAdd(c, cmd) {
     id = same ? same.id : `o${k}`;
   }
   // вариант на выбор (Улучшение характеристики: какая характеристика; Проклятие: какая)
-  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way) : undefined;
+  const way = sp?.eff?.pick ? wayOf(c, sp, cmd.way, 'way', true) : undefined;
   // у варианта бывает свой срок (Божественное слово: глухота на минуту, слепота на 10 минут)
   const wayDur = way ? sp?.eff?.pick?.find((/** @type {any} */ w) => w.id === way)?.dur : undefined;
   const dur = sp ? (wayDur ?? sp.eff?.dur ?? sp.dur) : undefined;

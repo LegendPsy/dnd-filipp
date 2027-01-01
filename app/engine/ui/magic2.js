@@ -34,7 +34,8 @@
 //  Ничего не мигает, не всплывает и не движется без руки. При «меньше движения» в системе всё встаёт сразу.
 
 import { el, btn, say } from './tabs/parts.js';
-import { magicOf, pips, featSheet } from './magic.js';
+import { magicOf, pips, featSheet, bookSheet } from './magic.js';
+import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { openPinned, actLabel } from './tabs/fight.js';
 import { tileOf, tileEl, costSign, COST_WORDS } from './tile.js';
 import { markPlace, wholeWords, shortHint } from './place.js';
@@ -185,6 +186,13 @@ export function magicSections(ctx) {
           tap: () => { openPinned(ctx, { k: 'spell', id: x.rec.id }); },
         })),
       });
+    }
+    // книга ритуалов от воззвания или черты: заклинание ищут среди заклинаний, там оно и стоит (ОЩ-141)
+    for (const cls of booksOf(ctx).filter((k) => s.tomes?.[k])) {
+      const had = new Set(m.spells.map((x) => x.rec.id));
+      const recs = s.book[cls].map((/** @type {string} */ id) => ctx.rules.spells.get(id)).filter((/** @type {any} */ r) => r && !had.has(r.id)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.lvl - b.lvl);
+      if (recs.length) groups.push({ key: `rites:${cls}`, head: { n: bookWords(ctx, cls).n, small: 'ритуалы', open: () => spellBook(ctx, cls), quiet: true },
+        cells: recs.map((/** @type {any} */ rec) => ({ t: tileOf(h, { kind: 'book', rec }), cls: 'm2-sp', tap: () => bookSheet(ctx, rec) })) });
     }
     const cast = /** @type {any[]} */ (s.spellcasting || []);
     // строка переносится только между частями («· »): «сложность 16» и имя класса с ней не разрываются

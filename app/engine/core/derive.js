@@ -2157,7 +2157,7 @@ function summonSheet(s, rules, varsFor, problems) {
     attacks, acts,
     multi: multis[0] ?? null, multis,
     turn: s.ride ? 'my-turn' : s.turn ?? 'after-me', order: s.ride ? 'none' : s.order ?? 'none',
-    on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, free: !!s.free, left: s.left,
+    on: !!s.on, ordered: !!(s.ord || s.go), go: !!s.go, loose: !!s.loose, named: !!s.named, free: !!s.free, left: s.left,
     used: { action: !!used.action, bonus: !!used.bonus, reaction: !!used.reaction, atk: used.atk || {} },
     pick: s.pick || {},
   };

@@ -138,11 +138,11 @@ export function fightStart(c, cmd = {}) {
   if (c.st.turn && !late) c.no('already', 'Бой уже идёт');
   if (!late) {
     c.st.turn = { round: 0, me: false, used: {} };
+    delete c.st.did;
     restedGone(c);
-  delete c.st.shots; // стрелы прошлого боя остались там, где тот бой был
-  delete c.st.did;
-  // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
-  recharge(c, ['init']);
+    delete c.st.shots; // стрелы прошлого боя остались там, где тот бой был
+    // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
+    recharge(c, ['init']);
   }
   // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
   if (cmd.surp && c.rules.play.surprise === 'skip-turn') {

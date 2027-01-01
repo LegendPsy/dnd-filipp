@@ -1337,14 +1337,18 @@ function afterKind(a) {
   return heal && dmg ? 'any' : heal ? 'heal' : 'dmg';
 }
 
+/** Удвоить мастерство можно там, где навык освоен и ещё не удвоен. @param {any} k */
+const expOk = (k) => k?.prof === 1;
+
 /**
  * Вариант эффекта на выбор (eff.pick: Улучшение характеристики — какая характеристика). Не выбран — отказ need.
  * Навык или инструмент, которым герой уже владеет, не предлагается: владение на время ему ничего не даст.
- * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way @param {string} [field] где ответ: у умения, отмеченного на заклинании, свой (withWay)
+ * @param {Ctx} c @param {any} rec заклинание или умение с eff.pick @param {any} way @param {string} [field] где ответ (mine — эффект ложится на самого героя: негодные ему варианты не предлагаются): у умения, отмеченного на заклинании, свой (withWay)
  */
-export function wayOf(c, rec, way, field = 'way') {
-  const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => (m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof) || (m.k.startsWith('prof.tool.') && c.sheet().prof?.tools?.includes(m.k.slice(10))));
+export function wayOf(c, rec, way, field = 'way', mine = false) {
+  const has = (/** @type {any} */ w) => w.mods?.length > 0 && w.mods.every((/** @type {any} */ m) => (m.k.startsWith('skill.prof.') && c.sheet().skills[m.k.slice(11)]?.prof) || (m.k.startsWith('skill.exp.') && mine && !expOk(c.sheet().skills[m.k.slice(10)])) || (m.k.startsWith('prof.tool.') && c.sheet().prof?.tools?.includes(m.k.slice(10))));
   const list = rec.eff.pick.filter((/** @type {any} */ w) => !has(w));
+  if (!list.length) c.no('none', `«${rec.n}»: вам тут нечего усилить. Годится только навык, которым вы владеете и у которого мастерство ещё не удвоено`);
   if (!list.some((/** @type {any} */ w) => w.id === way)) {
     c.no('need', `«${rec.n}»: ${rec.eff.ask || 'какой вариант?'}`, { need: { field, n: 'Вариант', from: list.map((/** @type {any} */ w) => w.id), words: Object.fromEntries(list.map((/** @type {any} */ w) => [w.id, w.n])) } });
   }
@@ -1730,7 +1734,7 @@ export function cast(c, cmd) {
   if (rec.form && !surge && !c.viaAct && !wait && rec.range !== 'self' && opts.self === undefined) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
   // вариант на выбор у эффекта на цели (Улучшение характеристики, Защита от энергии): на себя — спросим вариант,
   // и цифры героя поменяются; без ответа «на кого» вариант не узнать, и эффект на себе молча пропал бы
-  if (!rec.form && !surge && !c.viaAct && !wait && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && !rec.eff?.them && !rec.eff?.caster) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
+  if (!rec.form && !surge && !c.viaAct && !wait && rec.range !== 'self' && opts.self === undefined && (rec.eff?.pick || (!rec.eff && rec.on?.eff?.pick)) && rec.tgt?.self !== false && !rec.eff?.them && !rec.eff?.caster) c.no('need', 'На кого накладываете?', { need: { field: 'self', n: 'На кого', from: [true, false] } });
   // эффект на выбранную цель, которой может быть и сам заклинатель (Доспехи мага, Ускорение, Благословение): на себя или
   // нет — спросить до оплаты; без ответа эффект считался бы наложенным на другого, и цифры героя не менялись бы
   // из вещи или умения (Посох защиты) ответ ложится в opts.spell той команды; подготовленное — в саму команду
@@ -1880,13 +1884,15 @@ export function cast(c, cmd) {
   } else if ((rec.eff || (dur !== 'inst' && (durSecs(dur) !== null || dur === 'turn-end' || dur === 'next-turn-end')) || rec.conc) && !(rec.eff?.them && !opts.self && !conc && !rec.eff.acts && !rec.freeAt && !(themHeld(dur) && !group)) && !(rec.eff?.hit && !conc)) {
     // эффект на цели (Расщепление разума): наложивший его у себя не держит — разве что наложил на себя
     /** @type {any} */
+    // «наложили снова — прежнее сразу кончается» (Предвидение): и то, что было на самом герое
+    if (rec.one && !c.viaAct?.surge) c.st.act = (c.st.act || []).filter((/** @type {any} */ y) => !(y.id === rec.id && y.src === 'spell'));
     const a = { id: rec.id, src: 'spell', slot: slot || undefined, left: dur === 'inst' ? undefined : dur, conc: conc || undefined };
     const o2 = {};
     // вариант на выбор (Улучшение характеристики): спрашивается, когда эффект на самом герое
     // на себя без своего эффекта заклинателя — эффект цели (Защита от энергии: какой вид урона)
     const selfRec = !rec.eff && rec.on?.eff && opts.self ? otherRec(rec) : rec;
     // заклинание только на себя (Смена обличья, Заимствованные знания) спрашивает вариант всегда
-    if (selfRec.eff?.pick && (opts.self || rec.range === 'self')) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way);
+    if (selfRec.eff?.pick && (opts.self || rec.range === 'self')) /** @type {any} */ (o2).way = wayOf(c, selfRec, opts.way, 'way', true);
     // и на другого вариант выбирает заклинатель (Защита от энергии: какой вид урона; Сглаз: какая характеристика): лист помнит, что
     // выбрано, иначе вспомнить негде (ОЩ-18). Волна дикой магии и вещь не спрашивают
     else if (!side && !c.viaAct && !surge) {
