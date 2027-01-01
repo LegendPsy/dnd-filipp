@@ -105,7 +105,7 @@
 {"k":"sub:battle-master/improved-combat-superiority","b":"phb","p":73,"s":["кости 1d12 есть в описании, в книге нет"],"ok":"6314366a40","m":"ЕЧУТР"}
 {"k":"sub:battle-master/relentless-bm","b":"phb","p":73,"ok":"8ba3941270","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight","b":"phb","p":74,"ok":"a5e230bc57","m":"ЕЧУТР"}
-{"k":"sub:eldritch-knight/spellcasting-ek","b":"phb","p":74,"ok":"48ac1ce8e1","m":"ЕЧУТР"}
+{"k":"sub:eldritch-knight/spellcasting-ek","b":"phb","p":74,"ok":"a22f8bd5c2","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/weapon-bond","b":"phb","p":74,"w":["состояние incapacitated только словами"],"ok":"147f6e4f8f","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/war-magic","b":"phb","p":74,"w":["нет кнопки с ценой action"],"ok":"64b9e1d714","m":"ЕЧУТР"}
 {"k":"sub:eldritch-knight/eldritch-strike","b":"phb","p":74,"ok":"12948f41fb","m":"ЕЧУТР"}
@@ -530,7 +530,7 @@
 {"k":"sub:assassin/impostor","b":"phb","p":97,"ok":"6c76e88344","m":"ЕЧУТР"}
 {"k":"sub:assassin/death-strike","b":"phb","p":97,"ok":"338008b007","m":"ЕЧУТР"}
 {"k":"sub:arcane-trickster","b":"phb","p":97,"ok":"f13cdfc643","m":"ЕЧУТР"}
-{"k":"sub:arcane-trickster/spellcasting-at","b":"phb","p":97,"ok":"30d8d49556","m":"ЕЧУТР"}
+{"k":"sub:arcane-trickster/spellcasting-at","b":"phb","p":97,"ok":"50165114e4","m":"ЕЧУТР"}
 {"k":"sub:arcane-trickster/mage-hand-legerdemain","b":"phb","p":97,"w":["состояние invisible только словами","нет кнопки с ценой action"],"ok":"9f64588d89","m":"ЕЧУТР"}
 {"k":"sub:arcane-trickster/magical-ambush","b":"phb","p":97,"ok":"0d3b7abe46","m":"ЕЧУТР"}
 {"k":"sub:arcane-trickster/versatile-trickster","b":"phb","p":97,"ok":"a4cb689991","m":"ЕЧУТР"}
@@ -680,7 +680,7 @@
 {"k":"sub:lore","b":"phb","p":54,"ok":"1a5be8126d","m":"ЕЧУТР"}
 {"k":"sub:lore/lore-proficiencies","b":"phb","p":54,"ok":"e1a57fbceb","m":"ЕЧУТР"}
 {"k":"sub:lore/cutting-words","b":"phb","p":54,"w":["состояние charmed только словами"],"ok":"2b1f6495fd","m":"ЕЧУТР"}
-{"k":"sub:lore/additional-magical-secrets","b":"phb","p":54,"ok":"6db9a88076","m":"ЕЧУТР"}
+{"k":"sub:lore/additional-magical-secrets","b":"phb","p":54,"ok":"914a1ec7bc","m":"ЕЧУТР"}
 {"k":"sub:lore/peerless-skill","b":"phb","p":54,"ok":"8e8185d777","m":"ЕЧУТР"}
 {"k":"sub:valor","b":"phb","p":55,"ok":"c0b3304c2a","m":"ЕЧУТР"}
 {"k":"sub:valor/valor-proficiencies","b":"phb","p":55,"ok":"72c135a8ca","m":"ЕЧУТР"}

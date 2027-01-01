@@ -90,7 +90,7 @@ export const druid = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить один заговор друида другим заговором друида.
-      id: 'cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'tce',
+      id: 'cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'swaps',
       note: 'замена записана у выбора заговоров: swap asi-tce',
     },
     // Стареет на 1 год за каждые 10 лет.

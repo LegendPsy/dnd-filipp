@@ -335,6 +335,8 @@ export {};
  * @property {boolean} [each]    спрашивается каждый раз, когда умение стоит в таблице класса (увеличение характеристик)
  * @property {string} [have]     выбор есть, только если это у героя уже было: 'skill.persuasion', 'save.wis', 'tool.smiths-tools', 'lang.giant', 'spell.minor-illusion'
  * @property {string|string[]} [swap]  когда можно заменить (check.SWAPS): level, learn, asi, asi-tce, long, act, never
+ * @property {Id} [swapWith]     замена общая с этим выбором: за уровень меняют что-то одно из двух
+ * @property {ChoiceFrom} [swapFrom]  на что меняют, если не из того же списка («Тайны магии»: на заклинание барда)
  * @property {string} [opt]
  * @property {string} [ab]       базовая характеристика выбранных заклинаний (или '$выбор.поле', '$черта')
  * @property {{n:Num, on:Recharge|Recharge[]}} [use]  выбранное заклинание (не заговор) накладывается без ячейки столько раз

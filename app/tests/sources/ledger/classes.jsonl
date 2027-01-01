@@ -4,7 +4,7 @@
 {"k":"class:sorcerer/sorcerer-extra-spells","b":"tce","pair":0,"ok":"adfe4371c4","m":"ЕЧУТР"}
 {"k":"class:sorcerer/font-of-magic","b":"phb","p":99,"ok":"da1efff622","m":"ЕЧУТР"}
 {"k":"class:sorcerer/metamagic","b":"phb","p":99,"ok":"9737b3f4f2","m":"ЕЧУТР"}
-{"k":"class:sorcerer/sorcerous-versatility","b":"tce","p":65,"ok":"555cd681d4","m":"ЕЧУТР"}
+{"k":"class:sorcerer/sorcerous-versatility","b":"tce","p":65,"ok":"e1c9ea4dc1","m":"ЕЧУТР"}
 {"k":"class:sorcerer/magical-guidance","b":"tce","p":65,"ok":"132754416f","m":"ЕЧУТР"}
 {"k":"class:sorcerer/sorcerous-restoration","b":"phb","p":99,"ok":"a0c19fe07f","m":"ЕЧУТР"}
 {"k":"class:druid","b":"phb","p":64,"ok":"dd32c8d75a","m":"ЕЧУТР"}
@@ -15,7 +15,7 @@
 {"k":"class:druid/wild-shape-improvement","b":"phb","p":64,"ok":"4a4bafb56e","m":"ЕЧУТР"}
 {"k":"class:druid/druid-circle","b":"phb","p":64,"ok":"d3a217b123","m":"ЕЧУТР"}
 {"k":"class:druid/wild-companion","b":"tce","p":35,"ok":"daa7f7e32d","m":"ЕЧУТР"}
-{"k":"class:druid/cantrip-versatility","b":"tce","p":35,"ok":"e84e0a9357","m":"ЕЧУТР"}
+{"k":"class:druid/cantrip-versatility","b":"tce","p":35,"ok":"68e7fca11b","m":"ЕЧУТР"}
 {"k":"class:druid/timeless-body","b":"phb","p":64,"ok":"cf41e06fbf","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"class:druid/beast-spells","b":"phb","p":64,"ok":"4b6181e401","m":"ЕЧУТР"}
 {"k":"class:druid/archdruid","b":"phb","p":64,"ok":"82e6ac3b29","m":"ЕЧУТР"}
@@ -24,14 +24,14 @@
 {"k":"class:fighter/second-wind","b":"phb","p":72,"ok":"a67399cade","m":"ЕЧУТР"}
 {"k":"class:fighter/action-surge","b":"phb","p":72,"ok":"f932a6b2d2","m":"ЕЧУТР"}
 {"k":"class:fighter/martial-archetype","b":"phb","p":72,"ok":"0dc28e297d","m":"ЕЧУТР"}
-{"k":"class:fighter/martial-versatility","b":"tce","p":41,"ok":"9c89308b4b","m":"ЕЧУТР"}
+{"k":"class:fighter/martial-versatility","b":"tce","p":41,"ok":"6e16f0cec7","m":"ЕЧУТР"}
 {"k":"class:fighter/extra-attack","b":"phb","p":72,"ok":"ce806f8fae","m":"ЕЧУТР"}
 {"k":"class:fighter/indomitable","b":"phb","p":72,"ok":"cef7cfefee","m":"ЕЧУТР"}
 {"k":"class:wizard","b":"phb","p":112,"ok":"56b0fb1c5b","m":"ЕЧУТР"}
 {"k":"class:wizard/spellcasting-wizard","b":"phb","p":112,"ok":"480b79de65","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"79aaf17812","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-tradition","b":"phb","p":112,"ok":"641460d478","m":"ЕЧУТР"}
-{"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"bbe8794868","m":"ЕЧУТР"}
+{"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"9c7d67e2f1","m":"ЕЧУТР"}
 {"k":"class:wizard/spell-mastery","b":"phb","p":112,"ok":"28b6a071f1","m":"ЕЧУТР"}
 {"k":"class:wizard/signature-spells","b":"phb","p":112,"ok":"2ea9d0c9f8","m":"ЕЧУТР"}
 {"k":"class:cleric","b":"phb","p":56,"ok":"df97dd0b18","m":"ЕЧУТР"}
@@ -41,7 +41,7 @@
 {"k":"class:cleric/channel-divinity","b":"phb","p":56,"s":["30 фт из книги нет","в книге action, у нас без кнопки"],"w":["спасбросок wis не в данных"],"ok":"9945fe3706","m":"ЕЧУТР"}
 {"k":"class:cleric/turn-undead","b":"phb","p":56,"ok":"f610b876c7","m":"ЕЧУТР"}
 {"k":"class:cleric/harness-divine-power","b":"tce","p":30,"ok":"62d8787ade","m":"ЕЧУТР"}
-{"k":"class:cleric/cleric-cantrip-versatility","b":"tce","p":30,"ok":"956b4b3fa8","m":"ЕЧУТР"}
+{"k":"class:cleric/cleric-cantrip-versatility","b":"tce","p":30,"ok":"c92837af32","m":"ЕЧУТР"}
 {"k":"class:cleric/destroy-undead","b":"phb","p":56,"ok":"e8fc0a80ab","m":"ЕЧУТР"}
 {"k":"class:cleric/divine-intervention","b":"phb","p":56,"ok":"13a9e42336","m":"ЕЧУТР","n":"ведёт мастер: ответ божества и 7 дней до следующего раза"}
 {"k":"class:cleric/divine-intervention-improvement","b":"phb","p":56,"ok":"6899a3f907","m":"ЕЧУТР","n":"ведёт мастер: ответ божества и 7 дней до следующего раза"}
@@ -51,7 +51,7 @@
 {"k":"class:warlock/warlock-extra-spells","b":"tce","pair":0,"ok":"75db4548c6","m":"ЕЧУТР"}
 {"k":"class:warlock/eldritch-invocations","b":"phb","p":105,"ok":"5139aa7d89","m":"ЕЧУТР"}
 {"k":"class:warlock/pact-boon","b":"phb","p":105,"ok":"471cd35219","m":"ЕЧУТР"}
-{"k":"class:warlock/eldritch-versatility","b":"tce","p":70,"ok":"8b7908d7a0","m":"ЕЧУТР"}
+{"k":"class:warlock/eldritch-versatility","b":"tce","p":70,"ok":"251c992a04","m":"ЕЧУТР"}
 {"k":"class:warlock/mystic-arcanum-6","b":"phb","p":105,"ok":"b1ffe58b1c","m":"ЕЧУТР"}
 {"k":"class:warlock/mystic-arcanum-7","b":"phb","p":105,"ok":"8a8d502c35","m":"ЕЧУТР"}
 {"k":"class:warlock/mystic-arcanum-8","b":"phb","p":105,"ok":"333e93af49","m":"ЕЧУТР"}
@@ -68,7 +68,7 @@
 {"k":"class:paladin/sacred-oath","b":"phb","p":82,"s":["в книге bonus, у нас без кнопки"],"ok":"1e17a61620","m":"ЕЧУТР"}
 {"k":"class:paladin/paladin-channel-divinity","b":"phb","p":82,"ok":"e36b578532","m":"ЕЧУТР"}
 {"k":"class:paladin/paladin-harness-divine-power","b":"tce","p":52,"ok":"7c0c5f2afa","m":"ЕЧУТР"}
-{"k":"class:paladin/paladin-martial-versatility","b":"tce","p":52,"ok":"893e170ec3","m":"ЕЧУТР"}
+{"k":"class:paladin/paladin-martial-versatility","b":"tce","p":52,"ok":"fff2339def","m":"ЕЧУТР"}
 {"k":"class:paladin/paladin-extra-attack","b":"phb","p":82,"ok":"8cf960840e","m":"ЕЧУТР"}
 {"k":"class:paladin/aura-of-protection","b":"phb","p":82,"ok":"88989c4d1f","m":"ЕЧУТР"}
 {"k":"class:paladin/aura-of-courage","b":"phb","p":82,"w":["10 фт только словами","30 фт только словами"],"ok":"7c2f03f50b","m":"ЕЧУТР"}
@@ -84,7 +84,7 @@
 {"k":"class:ranger/ranger-extra-spells","b":"tce","pair":0,"ok":"1524164a60","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-archetype","b":"phb","p":89,"ok":"abfddfcf87","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-awareness","b":"phb","p":89,"ok":"fedb0c80a8","m":"ЕЧУТР","n":"ведёт мастер: какие существа почувствованы и где невидимый"}
-{"k":"class:ranger/ranger-martial-versatility","b":"tce","p":56,"ok":"6c5ff7d8a0","m":"ЕЧУТР"}
+{"k":"class:ranger/ranger-martial-versatility","b":"tce","p":56,"ok":"86edcad571","m":"ЕЧУТР"}
 {"k":"class:ranger/ranger-extra-attack","b":"phb","p":89,"ok":"92ba2e1de9","m":"ЕЧУТР"}
 {"k":"class:ranger/lands-stride","b":"phb","p":89,"ok":"b20a7f5ab8","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:ranger/ranger-hide","b":"phb","p":89,"w":["нет кнопки с ценой action"],"ok":"0306fcb376","m":"ЕЧУТР"}
@@ -156,10 +156,10 @@
 {"k":"class:bard/magical-inspiration","b":"tce","p":27,"ok":"bbe43e3cd1","m":"ЕЧУТР"}
 {"k":"class:bard/bard-college","b":"phb","p":51,"ok":"89802e6848","m":"ЕЧУТР"}
 {"k":"class:bard/bard-expertise","b":"phb","p":51,"ok":"996b971463","m":"ЕЧУТР"}
-{"k":"class:bard/bardic-versatility","b":"tce","p":27,"ok":"6c05528ddc","m":"ЕЧУТР"}
+{"k":"class:bard/bardic-versatility","b":"tce","p":27,"ok":"1505793d0e","m":"ЕЧУТР"}
 {"k":"class:bard/font-of-inspiration","b":"phb","p":51,"ok":"25fb1628a2","m":"ЕЧУТР"}
 {"k":"class:bard/countercharm","b":"phb","p":51,"ok":"ed5ec5cba7","m":"ЕЧУТР"}
-{"k":"class:bard/magical-secrets","b":"phb","p":51,"ok":"3a17741faa","m":"ЕЧУТР"}
+{"k":"class:bard/magical-secrets","b":"phb","p":51,"ok":"b1f94612ce","m":"ЕЧУТР"}
 {"k":"class:bard/superior-inspiration","b":"phb","p":51,"ok":"35b854335d","m":"ЕЧУТР"}
 {"k":"class:artificer","b":"tce","p":9,"ok":"43681f955d","m":"ЕЧУТР"}
 {"k":"class:artificer/magical-tinkering","b":"tce","p":9,"ok":"8d52982959","m":"ЕЧУТР"}

@@ -84,7 +84,7 @@ export const cleric = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить один заговор жреца другим заговором жреца.
-      id: 'cleric-cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'tce',
+      id: 'cleric-cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'swaps',
       note: 'замена записана у выбора заговоров: swap asi-tce',
     },
     {

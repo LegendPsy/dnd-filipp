@@ -143,7 +143,7 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Действует ли запись правил у этого героя: книга включена, необязательное правило включено. @param {any} rec */
   const allowed = (rec) => {
     if (!rec) return false;
-    if (rec.opt && hero.house?.opt?.[rec.opt] !== true) return false;
+    if (rec.opt && !D.optOn(hero.house, rec.opt)) return false;
     if (Array.isArray(books) && rec.book && !books.includes(rec.book)) return false;
     return true;
   };
