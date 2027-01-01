@@ -1,0 +1,8 @@
+{
+ "n": -2,
+ "device": "android-old",
+ "notes": [
+  "[189 с] calibrate: НЕ ВЫШЛО: adb shell wm size: Command failed: adb shell wm size\nadb: no devices/emulators found\n\nadb: no devices/emulators found\n"
+ ],
+ "ok": true
+}
