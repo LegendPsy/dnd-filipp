@@ -119,12 +119,17 @@ function goal(S, d) {
 export const handOut = {
   id: 'hand.out',
   when: ({ cmds }) => { const d = moved(cmds); return d?.way === 'out' ? d : null; },
-  pre: ({ app }, d) => { const n = card(app, d.uid); return { parts: oldParts(app, TILE), at: spots(app), pic: n && shot(n) }; },
+  pre: ({ app }, d) => { const n = card(app, d.uid); return { parts: oldParts(app, TILE), at: spots(app), tops: tops(app), pic: n && shot(n) }; },
   post: ({ app, b, rules }, d, was) => {
     const h = holdParts(app, was.parts, TILE), left = (b.hero.bag?.items || []).some((/** @type {any} */ x) => x.uid === d.uid);
     if (d.op && can()) { air.add(d.op); const r = rowOf(app, d.op); if (r) r.style.opacity = '0'; }
-    const off = () => { lands(app, d.op); h.drop(); };
+    // «Вы передали» раздвигает «Партию»: разделы ниже отъезжают сами, а не прыгают
+    const list = () => shifts(app, was.tops), held = can() ? list() : [];
+    for (const [n, dy] of held) n.style.transform = `translateY(${dy}px)`;
+    const free = () => { for (const [n] of held) n.style.transform = ''; };
+    const off = () => { free(); lands(app, d.op); h.drop(); };
     return { drop: off, go: () => {
+      free();
       const S = stage(app, { end: off }), src = was.at[d.uid], tile = card(app, d.uid), bag = doorOf(app, 'bag');
       const pic = !left && was.pic ? was.pic : picture(app, d.tile), from = src && b.tab === 'bag' ? src : bag ? S.at(bag) : { x: S.w * .5, y: S.h + 40 }, rise = !(src && b.tab === 'bag'), z = goal(S, d), k = heft(rules, d);
       if (!pic) { S.end(); return; }
@@ -139,6 +144,8 @@ export const handOut = {
         for (const x of h.list) x.turn();
         press(S, seen(app, '.b2-load'), -.3 * k);
       } });
+      close(S, list(), 0); // строка посылки появляется уже после перерисовки листа
+      if (was.tops.size) for (const [c, n] of blocks(app)) if (!was.tops.has(c)) S.move(n.querySelector('.part-h'), [{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 170, fill: 'backwards' }); // слово встаёт, когда место под ним освободилось
       S.run((t) => { go.fly(t); return t < go.hit + 420; });
     } };
   },
