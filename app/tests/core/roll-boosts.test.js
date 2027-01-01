@@ -297,7 +297,8 @@ test('после броска: каждое умение «к своему бр�
     for (const id of ids) assert.equal(rules.acts.get(id)?.a?.hook, hook, id);
   }
   // ни одного «после проваленной проверки/спасброска» без понятного вида: иначе кнопка тратит цену без результата
-  const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash']);
+  // и те, что самого броска не меняют: жезл снимает то, что он впустил
+  const SKIP = new Set(['arcane-deflection', 'deflecting-shroud', 'unstable-backlash', 'ruby-rod-of-asmodeus-cast-lesser-restoration', 'ruby-rod-of-asmodeus-cast-greater-restoration']);
   for (const [id, { a, owner }] of rules.acts) {
     if (owner?.kind === 'creature') continue;   // удача самого существа: его броски ведёт игрок
     const when = /** @type {string[]} */ ([]).concat(a.when ?? []);

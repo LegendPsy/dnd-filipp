@@ -170,7 +170,7 @@ export function stateToken(t, s) {
       return o === undefined ? m in s.modes : s.modes[m] === o;
     });
       break;
-    case 'turn': ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || ((s.round ?? 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own'))); break;
+    case 'turn': ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || ((s.round ?? 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own') || (t.vals.includes('before') && s.round === 0))); break;
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
     case 'own': ok = t.vals.some((v) => !!s.own?.has(v)); break;
     case 'gear': ok = t.vals.some((v) => !!s.gear?.has(v)); break;

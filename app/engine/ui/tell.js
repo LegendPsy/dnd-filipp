@@ -35,6 +35,7 @@ export const SAID = {
   'save.dis': { hold: true, say: (x) => (x.v === 'all' ? 'Волна дикой магии: все бросают спасбросок от этого заклинания с помехой, скажите мастеру.' : 'Скажите мастеру: одна цель на ваш выбор бросает первый спасбросок с помехой.') },
   protect: { hold: true, say: (x) => `Скажите мастеру: до ${x.v} ${beings(x.v)} на ваш выбор сами проходят спасбросок${(x.cmd.opts?.with || []).includes('sculpt-spells') ? ' и не получают урона' : ''}.` },
   range: { say: (x) => farther(x.far ?? x.rec.range, Number(x.v) || 2) },
+  'range.add': { say: (x) => { const r = x.far ?? x.rec.range; return typeof r === 'number' ? `Дальность ${ft(r + Number(x.v))} вместо ${r}.` : r === 'touch' ? farther(r, 1) : `Дальность ещё +${ft(Number(x.v))}.`; } },
   target: { hold: true, say: (x) => (x.cast.twin && x.rec.atk ? '' : x.rec.heal !== undefined ? 'Целей две: каждая получает столько же, назовите обе мастеру.' : 'Целей две: назовите обе мастеру.') },
   time: { say: (x) => ({ bonus: 'Накладывается бонусным действием.', reaction: 'Накладывается реакцией.', action: 'Накладывается действием.' }[/** @type {'bonus'} */ (x.v)] || '') },
   dur: { say: (x) => `Длится вдвое дольше: ${span(String(x.v))}.` },

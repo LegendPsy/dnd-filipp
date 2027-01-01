@@ -254,8 +254,10 @@ export {};
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
- *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true}
+ *   store?: {max?: number, min?: number, lvl?: number, check?: true, keep?: true, time?: true, cls?: Id[], again?: true, bySlot?: true, long?: true}, rollAdv?: true, usedOf?: Id, worn?: true|'spent'
  * }} Act
+ *   rollAdv — свой бросок (roll, к20) с преимуществом: два к20, в счёт больший; usedOf — чьи нажатия считает used в формуле roll
+ *   worn  — заклинание вещи кончается, когда вещь сняли; 'spent' — когда оно кончилось, вещь теряет магию
  *   ifOk  — кость к броску тратится, только если бросок после неё удался (Самонаводящиеся удары)
  *   needs — только вместе с этим умением к тому же попаданию (Могильные вопли — сразу после Скрытой атаки)
  *   first — кнопка из eff.acts: free — первый раз без действия, дальше по своей цене; only — один раз за эффект

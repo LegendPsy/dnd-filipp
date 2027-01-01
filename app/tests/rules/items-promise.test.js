@@ -46,6 +46,8 @@ import { stockOf, stockIn } from '../../engine/store/party.js';
 import { moveOn } from '../../engine/store/post.js';
 import { says, shownBy } from '../../engine/core/says.js';
 import { thingName } from '../../engine/core/spend.js';
+import { tellOf } from '../../engine/ui/tell.js';
+import { itemHero } from '../helpers/item-hero.js';
 
 const no = (/** @type {any} */ h, /** @type {any} */ cmd, /** @type {number[]} */ vals = []) => { let i = 0; return apply(h, cmd, rules, { src: () => (vals[i++] ?? 1) - 1 }); };
 const on = (/** @type {any} */ h, /** @type {string} */ act) => (h.state.act || []).some((/** @type {any} */ a) => a.id === act);
@@ -332,4 +334,172 @@ test('щит отверженного: чужой урон принят, хит�
   assert.equal(ask?.need?.field, 'n', JSON.stringify(ask));
   const r = press(s, 'pariahs-shield-b1', { n: 7 });
   assert.equal(r.hero.state.hp.cur, 13);
+});
+
+// ——— вещи приключений, второй проход (ОЩ-194…203) ———
+const whole = makeRules(real);
+/** Герой с настоящими классами и вещами на своих местах; команды по настоящим правилам. */
+const live = (/** @type {string[]} */ ids, /** @type {any} */ o = {}) => itemHero(ids, o);
+const go = (/** @type {any} */ h, /** @type {any} */ cmd, /** @type {number[]} */ vals = []) => {
+  let i = 0;
+  const r = apply(h, cmd, whole, { src: () => (vals[i++] ?? 1) - 1 });
+  assert.equal(r.no, undefined, `${JSON.stringify(cmd)}: ${JSON.stringify(r.no)}`);
+  // герой-образец неполный (выборы не сделаны), но команда не портит запись: новых ошибок нет
+  const had = new Set(checkHero(h, whole));
+  assert.deepEqual(checkHero(r.hero, whole).filter((x) => !had.has(x)), [], JSON.stringify(cmd));
+  return r;
+};
+const why = (/** @type {any} */ h, /** @type {any} */ cmd) => apply(h, cmd, whole, { src: () => 0 }).no?.n ?? '';
+const view = (/** @type {any} */ h) => derive(h, whole);
+const uidOf = (/** @type {any} */ h, /** @type {string} */ id) => h.bag.items.find((/** @type {any} */ x) => x.id === id).uid;
+
+test('бросок самой вещи с преимуществом: два к20, в счёт больший, герою преимущество не достаётся (ОЩ-194)', () => {
+  const id = 'accounting-and-valuation-of-all-things';
+  const r = go(live([id]), { t: 'use', act: `${id}-v2` }, [4, 17]);
+  const e = r.hero.log.at(-1);
+  assert.deepEqual([e.dice.map((/** @type {any} */ d) => d.v), e.adv, e.total], [[4, 17], 1, 29]);
+  assert.equal(view(r.hero).changes.get('adv.skill-persuasion', {}).length > 0, false);
+  for (const s of ['spear', 'javelin']) assert.equal(whole.acts.get(`${s}-of-backbiting-v1`)?.a.rollAdv, true);
+  // все броски «с преимуществом» у вещей так и бросаются
+  const bad = [...whole.items.values()].flatMap((/** @type {any} */ it) => (it.acts || []).filter((/** @type {any} */ a) => /^1d20/.test(String(a.roll)) && !a.rollAdv && /атака с преимуществом|и с преимуществом/.test(a.note || '')).map((/** @type {any} */ a) => a.id));
+  assert.deepEqual(bad, []);
+});
+
+test('«Бросить топор» встаёт на место одной атаки (ОЩ-195)', () => {
+  const axe = live(['azuredge']);
+  axe.bag.items[0].base = 'battleaxe';
+  let h = go(axe, { t: 'turn.start' }).hero;
+  h = go(h, { t: 'use', act: 'azuredge-p1' }, [10]).hero;
+  assert.equal(h.state.turn.used.atk, 2);
+  h = go(h, { t: 'attack', with: uidOf(h, 'azuredge') }, [10]).hero;
+  assert.equal(h.state.turn.used.atk, 1);
+});
+
+test('«Ярость руидия»: прибавка к попаданию атакой, но не к огненному шару и волшебной стреле (ОЩ-196)', () => {
+  const h = go(live(['ring-of-red-fury'], { cls: 'wizard', n: 20 }), { t: 'use', act: 'ring-of-red-fury-a1' }).hero;
+  const of = (/** @type {any} */ c) => view(h).changes.get('dmg.all', c).length;
+  assert.equal(of({ atk: new Set(['melee', 'weapon']) }), 1);
+  assert.equal(of({ atk: new Set(['ranged', 'spell']), spell: true }), 1);
+  assert.equal(of({ spell: true, spellId: 'fireball' }), 0);
+  // у других вещей прибавки ко всему урону без «это атака» тоже нет
+  const bad = [...whole.items.values()].filter((/** @type {any} */ it) => JSON.stringify(it).match(/"k":"dmg\.all","v":[^,}]*}/)).map((/** @type {any} */ it) => it.id);
+  assert.deepEqual(bad, []);
+});
+
+test('серебряная икона защищает и без настройки, остальное ждёт её (ОЩ-197)', () => {
+  const { h } = put(hero(), 'silver-holy-icon');
+  const mine = sheet(h).acts.filter((/** @type {any} */ a) => a.src?.id === 'silver-holy-icon').map((/** @type {any} */ a) => a.id);
+  assert.deepEqual(mine, ['silver-holy-icon-cast-protection-from-evil-and-good']);
+});
+
+test('«Меткость линз»: преимущество и ещё одна кость этого оружия, если попали (ОЩ-201)', () => {
+  let h = live(['obviators-lenses', 'dagger']);
+  const dagger = uidOf(h, 'dagger'), lens = uidOf(h, 'obviators-lenses');
+  h = go(h, { t: 'item.wear', uid: lens, slot: 'off' }).hero;
+  h = go(h, { t: 'item.wear', uid: dagger, slot: 'main' }).hero;
+  h = go(h, { t: 'use', act: 'obviators-lenses-b2' }).hero;
+  const a = go(h, { t: 'attack', with: dagger }, [5, 15]);
+  assert.equal(a.hero.log.at(-1).dice.length, 2);
+  const d = go(a.hero, { t: 'attack', with: dagger, mode: 'dmg' }, [3, 4]);
+  const dice = d.hero.log.filter((/** @type {any} */ e) => e.kind === 'dmg').map((/** @type {any} */ e) => e.dice.map((/** @type {any} */ x) => [x.d, x.v]));
+  assert.deepEqual(dice, [[[4, 3]], [[4, 4]]]);
+  // второй удар уже обычный
+  const b = go(d.hero, { t: 'attack', with: dagger }, [5, 15]);
+  assert.equal(b.hero.log.at(-1).dice.length, 1);
+});
+
+test('сняли вещь — кончилось и её заклинание; шестичасовая Маскировка забирает магию булавки (ОЩ-202)', () => {
+  const pin = live(['masque-charm']);
+  const off = { t: 'item.off', uid: uidOf(pin, 'masque-charm') };
+  const a = go(pin, { t: 'use', act: 'masque-charm-cast-disguise-self' }).hero;
+  assert.ok(on(a, 'disguise-self'));
+  const b = go(a, off).hero;
+  assert.ok(!on(b, 'disguise-self'));
+  assert.ok(b.bag.items.some((/** @type {any} */ x) => x.id === 'masque-charm'), 'на час магия остаётся');
+  const c = go(go(pin, { t: 'use', act: 'masque-charm-long' }).hero, off);
+  assert.ok(!c.hero.bag.items.some((/** @type {any} */ x) => x.id === 'masque-charm'));
+  assert.ok(c.hero.bag.items.some((/** @type {any} */ x) => /магия ушла/.test(x.name || '')));
+  assert.match(c.out.say.map((/** @type {any} */ x) => x.v).join(), /простая вещь/);
+  const plate = live(['plate-armor-of-etherealness']);
+  const e = go(plate, { t: 'use', act: 'plate-armor-of-etherealness-cast-etherealness' }).hero;
+  assert.ok(on(e, 'etherealness'));
+  assert.ok(!on(go(e, { t: 'item.off', uid: uidOf(plate, 'plate-armor-of-etherealness') }).hero, 'etherealness'));
+});
+
+test('осечка огнемёта: номер применения прибавлен, дальше отказ до долгого отдыха (ОЩ-203)', () => {
+  let h = live(['pyroconverger']);
+  h = go(h, { t: 'use', act: 'pyroconverger-b1' }).hero;
+  h = go(h, { t: 'use', act: 'pyroconverger-b1' }).hero;
+  const k = go(h, { t: 'use', act: 'pyroconverger-k1' }, [9]);
+  assert.equal(k.hero.log.at(-1).total, 11);
+  h = go(k.hero, { t: 'use', act: 'pyroconverger-k2' }).hero;
+  assert.match(why(h, { t: 'use', act: 'pyroconverger-b1' }), /уже использовано/);
+  // осечка на последнем применении: тратить нечего, но урон всё равно ваш
+  assert.equal(go(h, { t: 'use', act: 'pyroconverger-k2' }).out.selfHurt.n, 4);
+});
+
+test('кнопка и описание говорят одно: кувшинка, перо диатримы, жезл (ОЩ-200)', () => {
+  const lily = go(live(['bobbing-lily-pad']), { t: 'use', act: 'bobbing-lily-pad-l1' }).hero;
+  assert.deepEqual(['walk', 'fly', 'swim'].map((k) => view(lily).speed[k]), [20, 20, 20]);
+  const bird = go(live(['feather-of-diatryma-summoning']), { t: 'use', act: 'feather-of-diatryma-summoning-b1' }).hero;
+  assert.equal(view(bird).sum[0].attacks[0].dmg[0].t, 'pierce');
+  const hit = go(bird, { t: 'summon.attack', uid: bird.state.sum[0].uid, with: 'axe-beak-beak', mode: 'dmg' }, [3]);
+  assert.deepEqual(hit.hero.log.at(-1).tags.includes('pierce'), true);
+  for (const s of ['lesser', 'greater']) assert.equal(whole.acts.get(`ruby-rod-of-asmodeus-cast-${s}-restoration`)?.a.cost, 'reaction');
+});
+
+test('сила вещи звучит в своём окне: канал, бой, заклинание, промах (ОЩ-199)', () => {
+  const words = (/** @type {any} */ h, /** @type {string} */ w, /** @type {any} */ c = {}) => says(view(h), w, c).map((x) => x.v).join(' ');
+  const sun = live(['sunstone-holy-symbol'], { cls: 'cleric' });
+  assert.match(words(sun, 'use', { with: 'turn-undead' }), /помеха на спасбросок/);
+  assert.equal(words(sun, 'use', { with: 'harness-divine-power' }), '');
+  // молоток: помеха стоит сама, пока не пришёл первый ход
+  const g = live(['gavel-of-the-venn-rune']);
+  const shielded = (/** @type {any} */ h) => view(h).changes.get('dis.attacked', {}).length;
+  const wait = structuredClone(g);
+  wait.state.turn = { round: 0 };
+  assert.deepEqual([shielded(g), shielded(wait), shielded(go(wait, { t: 'turn.start' }).hero)], [0, 1, 0]);
+  assert.match(words(live(['snicker-snack']), 'miss', { with: 'snicker-snack' }), /третий промах/);
+  assert.match(words(live(['orcsplitter']), 'start'), /орки/);
+  assert.match(words(live(['black-crystal-tablet'], { cls: 'wizard' }), 'rest-long'), /Мудрости Сл 20/);
+});
+
+test('кристаллы разума: один на заклинание, не вместе с метамагией, дальность названа (ОЩ-199)', () => {
+  const h = live(['mind-crystal-distant', 'mind-crystal-subtle'], { cls: 'sorcerer' });
+  h.bag.items.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (/^mind/.test(x.id)) x.eq = i % 2 ? 'off' : 'main'; });
+  const a = go(h, { t: 'use', act: 'mind-crystal-distant-l1' }).hero;
+  assert.match(says(view(a), 'cast', { spell: true, has: new Set(['range']), time: 'action' }).map((x) => x.v).join(), /кристалл изменит/);
+  const other = a.bag.items.some((/** @type {any} */ x) => x.id === 'mind-crystal-subtle');
+  assert.ok(other);
+  assert.match(why(a, { t: 'use', act: 'mind-crystal-subtle-l1' }), /только один кристалл/);
+  const f = press(put(hero(), 'mind-crystal-distant', { slot: 'main' }).h, 'mind-crystal-distant-l1').hero;
+  const r = run(f, { t: 'cast', spell: 'fireball' });
+  assert.deepEqual(r.out.cast.alter, [{ k: 'range.add', v: 100 }]);
+  assert.ok(!on(r.hero, 'mind-crystal-distant-l1'));
+  assert.match(tellOf({ rules, hero: r.hero, sheet: sheet(r.hero) }, r, {}).lines.join(' '), /Дальность 250 футов вместо 150/);
+});
+
+test('бич без настройки ранит владельца, монета души рассыпается, самоцвет не берёт реакцию (ОЩ-199)', () => {
+  const s = put(hero((h) => { h.state.hp = { cur: 20, temp: 0 }; }), 'scourge-of-shadow', { slot: 'main' });
+  assert.match(says(sheet(s.h), 'attack', { with: 'scourge-of-shadow' }).map((x) => x.v).join(), /ранит и вас/);
+  const cut = press(s.h, 'scourge-of-shadow-burn', {}, [2, 3]);
+  assert.equal(cut.hero.state.hp.cur, 15);
+  const tuned = run(s.h, { t: 'item.attune', uid: s.uid, on: true }).hero;
+  assert.equal(says(sheet(tuned), 'attack', { with: 'scourge-of-shadow' }).length, 0);
+  let c = put(hero(), 'soul-coin').h;
+  for (let i = 0; i < 3; i++) c = press(c, 'soul-coin-l1').hero;
+  assert.equal(c.bag.items.length, 0);
+  const gem = live(['spell-gem-amber']);
+  assert.match(why(gem, { t: 'item.write', uid: uidOf(gem, 'spell-gem-amber'), spell: 'shield' }), /реакцией/);
+  go(gem, { t: 'item.write', uid: uidOf(gem, 'spell-gem-amber'), spell: 'fireball' });
+});
+
+test('несчастья осколка ложатся на героя, золотая рыба даёт хиты (ОЩ-199)', () => {
+  const s = go(live(['shard-of-xeluan']), { t: 'use', act: 'shard-of-xeluan-v1' }, [1]).hero;
+  assert.ok(cured(go(s, { t: 'use', act: 'shard-of-xeluan-cut' }).hero).includes('poisoned'));
+  const v = go(s, { t: 'use', act: 'shard-of-xeluan-vision' }).hero;
+  assert.ok(on(v, 'shard-of-xeluan-vision') && JSON.stringify(view(v).conds ?? view(v).cond ?? '').includes('stunned'), JSON.stringify(Object.keys(view(v))));
+  assert.ok(view(go(s, { t: 'use', act: 'shard-of-xeluan-luckless' }).hero).changes.get('dis.check', {}).length > 0);
+  const f = go(live(['hook-of-fishers-delight']), { t: 'use', act: whole.items.get('hook-of-fishers-delight').acts.at(-1).id, opts: { self: true } }, [5, 6]).hero;
+  assert.equal(f.state.hp.temp, 11);
 });

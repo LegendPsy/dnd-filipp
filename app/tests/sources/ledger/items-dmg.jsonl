@@ -190,7 +190,7 @@
 {"k":"item:philter-of-love","b":"dmg","p":184,"ok":"7fdb00248b","m":"ЕЧУТР"}
 {"k":"item:pipes-of-haunting","b":"dmg","p":185,"w":["состояние frightened только словами"],"ok":"c30deb2cf1","m":"ЕЧУТР"}
 {"k":"item:pipes-of-the-sewers","b":"dmg","p":185,"w":["нет кнопки с ценой action"],"ok":"d1a851ff09","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:plate-armor-of-etherealness","b":"dmg","p":185,"ok":"e5caa82053","m":"ЕЧУТР"}
+{"k":"item:plate-armor-of-etherealness","b":"dmg","p":185,"ok":"c5767bd09a","m":"ЕЧУТР"}
 {"k":"item:portable-hole","b":"dmg","p":185,"w":["5 фт только словами"],"ok":"b41d7ba2de","m":"ЕЧУТР"}
 {"k":"item:potion-of-acid-resistance","b":"dmg","p":188,"ok":"b3427da6d9","m":"ЕЧУТР"}
 {"k":"item:potion-of-animal-friendship","b":"dmg","p":187,"ok":"850cba30ea","m":"ЕЧУТР"}

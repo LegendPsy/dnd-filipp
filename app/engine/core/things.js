@@ -179,6 +179,8 @@ export function storeWhy(c, s, sp) {
   const lo = s.lvl ?? s.min ?? 1;
   const hi = s.lvl ?? s.max ?? 9;
   if (sp.lvl < lo || sp.lvl > hi) return lo === hi ? (lo ? `В этой вещи заклинание ${lo} круга` : 'В этой вещи заговор') : `В этой вещи заклинание ${lo}–${hi} круга`;
+  // вложить можно только то, что накладывают действием или от минуты (самоцветы заклинаний)
+  if (s.long && ['bonus', 'reaction'].includes(sp.time)) return `«${sp.n}» накладывают ${sp.time === 'bonus' ? 'бонусным действием' : 'реакцией'}, а эта вещь принимает заклинания, которые накладывают действием или от минуты`;
   const tce = c.h.house?.opt?.tce === true;
   if (s.cls && !s.cls.some((/** @type {string} */ x) => onClassList(sp, castOf(c.rules, x)?.list ?? x, tce, new Set()))) {
     return `«${sp.n}» нет в списках этой вещи: ${s.cls.map((/** @type {string} */ x) => (c.rules.classes.get(x)?.n ?? x).toLowerCase()).join(' или ')}`;
