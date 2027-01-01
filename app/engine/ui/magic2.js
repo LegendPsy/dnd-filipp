@@ -410,9 +410,12 @@ export function mountMagic2(app, ctx) {
     n.append(h.n);
     row.append(n);
     if (h.small) row.append(el('small', 'm2-gh-s', h.small));
+    // запас и стрелка держатся вместе: не вошли рядом с длинным именем — на вторую строку уходят оба
+    const end = el('span', 'm2-gh-end');
     const res = h.res?.();
-    if (res) { const well = el('span', 'm2-well'); well.append(res); row.append(well); }
-    if (h.open && !h.quiet) row.append(el('span', 'm2-gh-go', '›'));
+    if (res) { const well = el('span', 'm2-well'); well.append(res); end.append(well); }
+    if (h.open && !h.quiet) end.append(el('span', 'm2-gh-go', '›'));
+    if (end.childElementCount) row.append(end);
     return row;
   }
 

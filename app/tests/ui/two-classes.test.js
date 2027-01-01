@@ -76,6 +76,21 @@ test('«Класс» на карточке: знают оба — число м�
   await done();
 });
 
+test('одноимённые запасы двух классов: к имени дописан класс, счётчик и стрелка при любой ширине стоят вместе', async () => {
+  const { page, done } = await stand(trialHero('two'), 'fight');
+  await openRight(page);
+  const heads = page.locator('.mg-layer button.m2-gh.is-open');
+  assert.deepEqual(await heads.locator('.m2-gh-n').allInnerTexts(), ['Обуздание божественной силы (паладин)', 'Обуздание божественной силы (жрец)']);
+  const apart = await heads.first().evaluate((e) => {
+    const mid = (/** @type {string} */ q) => { const r = /** @type {HTMLElement} */ (e.querySelector(q)).getBoundingClientRect(); return r.top + r.height / 2; };
+    /** @type {number[]} */ const out = [];
+    for (let w = 240; w <= 400; w += 4) { e.style.width = `${w}px`; if (Math.abs(mid('.m2-well') - mid('.m2-gh-go')) > 2) out.push(w); }
+    return out;
+  });
+  assert.deepEqual(apart, [], 'стрелка не падает на строку одна');
+  await done();
+});
+
 test('ячейки двух видов: рядом в полосе, своя плитка на карточке, гаснет та, которой заплатили', async () => {
   const { page, done } = await stand(trialHero('pacts'), 'fight');
   const second = page.locator('.fight .tk-slot[data-lvl="2"]');
