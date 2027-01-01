@@ -51,7 +51,7 @@ export const AFTER = {
   'res.set': STEPPER, 'slot.set': STEPPER, 'hd.set': STEPPER, 'item.n': STEPPER, 'item.charges': STEPPER, 'money.add': STEPPER,
   // вещи
   'item.add': LEAVE, 'item.write': LEAVE, 'item.sell': LEAVE, 'item.unpack': LEAVE, 'item.drop': LEAVE,
-  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
+  'item.wear': LEAVE, 'item.off': LEAVE, 'item.ready': LEAVE, 'ammo.pick': 'стрелы снова в сумке, окно оружия показывает новый счёт', 'item.pick': 'подняли оружие, и его карточка снова готова к удару', 'item.attune': LEAVE, 'item.put': LEAVE,
   'item.study': FOUND, 'item.curse': FOUND, 'item.uncurse': LEAVE, 'elixir.give': LEAVE, 'store.set': LEAVE, 'rune.set': LEAVE, 'book.copy': LEAVE,
   'item.price': 'цену записывают, чтобы тут же продать',
   // что лежит под рукой

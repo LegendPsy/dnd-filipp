@@ -21,7 +21,7 @@ import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.j
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
 /** Новый uid вещи или призванного: приставка + следующий номер. @param {string[]} have @param {string} pre */
-function newUid(have, pre) {
+export function newUid(have, pre) {
   let n = 1;
   for (const u of have) {
     const m = new RegExp(`^${pre}(\\d+)$`).exec(u);

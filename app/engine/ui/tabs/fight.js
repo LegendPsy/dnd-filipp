@@ -13,6 +13,7 @@ import { markedBy, moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
 import { actGroup, BAR_POOLS } from '../../core/places.js';
+import { ammoBack } from '../../core/ammo.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
@@ -1014,6 +1015,7 @@ function stepName(ctx, cmd) {
     case 'roll.init': return 'бросок инициативы';
     case 'turn.start': return ctx.hero.state?.turn?.round === 1 ? 'начало боя' : 'начало хода';
     case 'fight.end': return 'конец боя';
+    case 'ammo.pick': return 'подобранные боеприпасы';
     case 'roll.death': return 'спасбросок от смерти';
     case 'conc.check': return 'спасбросок концентрации';
     case 'summon.hurt': return `урон ${cmd.n}: ${sumName(ctx, cmd.uid)}`;
@@ -2514,9 +2516,9 @@ function atkTile(ctx, a) {
     flag: flagFor(ctx, a) || undefined,
     n: atkName(ctx, a),
     // вторая строка — только урон: сколько костей какого вида (попадание и Сл — в шторке атаки; Алексей 2026-12-14)
-    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : ''].filter(Boolean).join(' · '),
+    gist: a.away ? `лежит${lie > 1 ? ` ${lie} шт.` : ''}: поднять` : a.recharge && !a.recharge.ready ? `ждёт ${a.recharge.at}–6 на к6` : [atkDmg(a) || atkLine(a), rec && storeOnly(ctx, a.with) ? storeFrom(ctx) : '', ammoLies(ctx, a) ? 'подобрать' : ''].filter(Boolean).join(' · '),
     // нечем наложить (ячеек нужного круга нет) — карточка гаснет; нажатие скажет, что сделать
-    spent: !costOpen(ctx, cost) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
+    spent: !costOpen(ctx, cost) || (!!a.ammo && !a.ammo.left && !a.ammo.nock) || twfWait(ctx, a) || (!!a.recharge && !a.recharge.ready && !a.recharge.of) || (a.kind === 'spell' && !!spellLack(ctx, ctx.rules.spells.get(a.with))),
   });
 }
 
@@ -2656,6 +2658,7 @@ export function atkSheet(ctx, a, mode = {}) {
           if (thr) fact('Дальность', `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`);
           else fact('Дальность', a.range === 'ranged' && a.rng ? `${a.rng[0]} футов, до ${a.rng[1]} футов с помехой` : `${a.reach || 5} футов`);
           fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+          if (a.ammo && !thr) fact(a.ammo.n, `${a.ammo.left}${a.ammo.nock ? ` и на тетиве «${ctx.rules.items.get(a.ammo.nock)?.n}»` : ''}`);
           if (a.hand === 'off' || mode.off) fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
         }
         if (rec) {
@@ -2664,7 +2667,8 @@ export function atkSheet(ctx, a, mode = {}) {
         }
         info.append(facts);
         if (thr && a.kind === 'weapon') info.append(el('p', 'drawer-foot', throwWords(ctx, a)));
-        else if (a.kind === 'weapon' && !held(ctx, a)) info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
+        else if (a.kind === 'weapon' && a.ammo) ammoPart(ctx, info, a, mode);
+        if (!thr && a.kind === 'weapon' && !held(ctx, a)) info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
         // умение-атака: его описание (своё или заметка), откуда оно
         if (a.kind === 'act') {
           const view = (ctx.sheet.acts || []).find((/** @type {any} */ v) => v.id === a.act);
@@ -2742,6 +2746,25 @@ function awayPart(ctx, box, a, mode) {
       const r = ctx.play({ t: 'item.pick', uid: x.uid });
       if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; }
     }
+    ctx.redraw();
+    const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a.uid);
+    ctx.drawer.hide();
+    if (now) atkSheet(ctx, now, mode);
+  });
+  box.append(out);
+}
+
+/** Что выпустили в прошедшем бою этим видом боеприпасов и сколько найдётся. @param {any} ctx @param {any} a */
+const ammoLies = (ctx, a) => (a.ammo && !turnState(ctx) ? ammoBack(ctx.hero.state).find((x) => x.id === a.ammo.id) : undefined);
+
+/** После боя: подобрать половину выпущенного. @param {any} ctx @param {HTMLElement} box @param {any} a @param {any} mode */
+function ammoPart(ctx, box, a, mode) {
+  const got = ammoLies(ctx, a);
+  if (!got) return;
+  const out = el('p', 'ft-note');
+  fixLine(out, `За бой выпущено: ${got.shot}. За минуту поисков найдётся половина: ${got.n}.`, 'Подобрать половину', () => {
+    const r = ctx.play({ t: 'ammo.pick' });
+    if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; }
     ctx.redraw();
     const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a.uid);
     ctx.drawer.hide();

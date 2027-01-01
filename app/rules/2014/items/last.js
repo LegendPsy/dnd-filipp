@@ -261,7 +261,7 @@ put('oathbow', [], {
     },
   })],
 });
-put('dragon-wing-bow', [], {
+put('dragon-wing-bow', [{ k: 'ammo.none', if: 'with:dragon-wing-bow' }], {
   when: 'held',
   acts: [act('dragon-wing-bow', 'Дыхание в луке', 'free', 'какой драконий выдох в луке (решает находка): каждое попадание этим луком +1к6 урона этого вида. Без боеприпаса лук сам создаёт стрелу, она исчезает после выстрела', {
     eff: { dur: 'disp', mods: [{ k: 'dmg.dice.weapon', v: '1d6', t: ['acid', 'cold', 'fire', 'force', 'elec', 'necro', 'poi', 'psy', 'rad', 'snd'], if: 'with:dragon-wing-bow' }] },

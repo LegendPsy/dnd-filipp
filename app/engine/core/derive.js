@@ -11,6 +11,7 @@
 // Сверка — правила 2014 (dnd.su: «Основные формулы», «Использование характеристик», «Снаряжение»,
 // «Состояния», «Дикий облик»). Со старыми листами не сравнивается.
 
+import { ammoRow } from './ammo.js';
 import * as D from '../format/dict.js';
 import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
@@ -1183,12 +1184,15 @@ export function derive(hero, rulesIn, opt = {}) {
   const monkish = bag.byKey.has('x.martial');
   // «держа рукопашное оружие кэнсэя» (Ловкое парирование): только у умений, как и finesse
   if (heldWeapons.some((/** @type {any} */ x) => x.weapon.range === 'melee' && isKensei(x))) wield.add('kensei');
+  /** Каким словом item: умения героя отмечают оружие (eff.weapon.as). */
+  const asWords = new Set([...live.flatMap((o) => (o.f.acts || []).map((/** @type {any} */ a) => a.eff?.weapon?.as)), ...selfEff.map((e) => e.eff.weapon?.as)].filter(Boolean));
   /**
    * Слова item: об этом оружии, которые ядро знает само: оружие договора, выбранное кэнсэем, оружие монаха. Без x — безоружный удар.
    * @param {Map<string, string>} marked @param {any} [x]
    */
   const itemWords = (marked, x) => {
-    const item = Object.fromEntries([...marked].map(([w, uid]) => [w, !!x && uid === x.it.uid]));
+    // умение есть, а оружие им ещё не отмечено: не оно («Таинственная кара» без призванного оружия договора)
+    const item = Object.fromEntries([...asWords].map((w) => [w, !!x && marked.get(w) === x.it.uid]));
     if (monkish) Object.assign(item, { kensei: !!x && isKensei(x), monk: !!x && monkWeapon(x) });
     return Object.keys(item).length ? { item } : {};
   };
@@ -1367,6 +1371,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // один выстрел за действие, бонусное действие или реакцию: «перезарядка» и сеть
       // патроны в магазине: выстрел тратит один, пустой магазин стрелять не даст (DMG, «Боекомплект»)
       ...(props.has('reload') && charges[x.it.uid] ? { mag: { left: charges[x.it.uid].left, max: charges[x.it.uid].max } } : {}),
+      ...(wp.ammo && !props.has('reload') ? ammoRow(hero, rules, wp.ammo, !!flag('ammo.none', ctx)) : {}),
       ...(props.has('loading') && !flag('loading.none', ctx) ? { one: 'loading' } : ctx.with === 'net' || ctx.base === 'net' ? { one: 'net' } : {}),
       reach: range === 'melee' ? (props.has('reach') ? 10 : 5) + sum('reach') : undefined, rng,
       // крит с меньшего числа может дать само оружие (Меч Каса: 19–20) — только этой атакой

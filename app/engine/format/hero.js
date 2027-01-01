@@ -1340,8 +1340,10 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest', 'shots', 'nock'])) return;
   // чем кончился последний отдых: повод для умений «в конце отдыха» (core/rested.js)
+  if (s.shots !== undefined && !(isObj(s.shots) && Object.entries(s.shots).every(([k, v]) => rules.items.has(k) && isInt(v) && Number(v) > 0))) r.add('state.shots', 'ждал {id боеприпаса: сколько выпущено}');
+  if (s.nock !== undefined && !rules.items.has(s.nock)) r.add('state.nock', 'такого боеприпаса нет');
   if (s.rest !== undefined && !(isObj(s.rest) && ['short', 'long', 'no'].includes(s.rest.k) && (s.rest.hd === undefined || isInt(s.rest.hd)) && (s.rest.done === undefined || Array.isArray(s.rest.done)))) r.add('state.rest', 'ждал {k: short|long|no, hd?, done?}');
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
@@ -1759,7 +1761,7 @@ function bag(r, hero, rules, attMax = 3) {
     if (!shape(r, p, it, ['uid'], ['id', 'name', 'n', 'eq', 'att', 'ch', 'base', 'in', 'note', 'comp', 'hid', 'mg', 'price', 'found', 'sp', 'cu', 'rdy', 'away', 'via', 'kin'])) return;
     if (it.hid !== undefined && it.hid !== true) r.add(p + '.hid', 'true: находка не изучена');
     if (it.kin !== undefined && !(rules.items.get(it.id)?.acts || []).some((/** @type {any} */ a) => a.kins && it.kin in a.kins.from)) r.add(p + '.kin', 'такого вида у этой вещи нет');
-    if (it.via !== undefined && !rules.acts.get(it.via)?.a?.eff?.gives) r.add(p + '.via', 'какое вливание создало эту копию вещи');
+    if (it.via !== undefined && !rules.acts.get(it.via)?.a?.eff?.gives && !rules.acts.get(it.via)?.a?.eff?.weapon?.make) r.add(p + '.via', 'какое вливание создало эту копию вещи');
     if (it.cu !== undefined && it.cu !== true) r.add(p + '.cu', 'true: проклятие вещи сработало');
     if (it.mg !== undefined && typeof it.mg !== 'boolean') r.add(p + '.mg', 'волшебная: да/нет');
     if (it.price !== undefined && !(typeof it.price === 'number' && it.price >= 0)) r.add(p + '.price', 'цена в зм за штуку, 0 и больше');

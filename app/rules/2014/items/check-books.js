@@ -1015,7 +1015,7 @@ const star = (/** @type {string} */ id, /** @type {string} */ n, /** @type {stri
   id: `starshot-${id}`, n, cost: 'bonus', pay: [{ charges: 1 }], eff: { id: `starshot-${id}`, dur: 'next-turn-end', ...eff }, note,
 });
 put('starshot-crossbow', {
-  when: 'held', mods: [{ k: 'loading.none', if: 'with:starshot-crossbow' }],
+  when: 'held', mods: [{ k: 'loading.none', if: 'with:starshot-crossbow' }, { k: 'ammo.none', if: 'with:starshot-crossbow' }],
   acts: [
     star('balance', 'Созвездие Равновесия', 'до конца вашего следующего хода: когда попадёте из этого арбалета, вы или существо в 30 футах от вас восстановит хиты. Один раз', {
       acts: [{ id: 'starshot-balance-heal', n: 'Равновесие: вылечить', cost: 'free', when: 'my-hit', if: STAR, range: 30, tgt: { n: 1, self: true }, heal: '1d8 + pb', ends: 'starshot-balance', note: 'попали: лечите себя или существо в 30 футах от вас' }],

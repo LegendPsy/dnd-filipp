@@ -5,6 +5,7 @@
 // Каждое действие: проверить, можно ли (и если нельзя — сказать, что сделать), заплатить (время хода, ячейка,
 // ресурс, заряды, компонент), изменить героя, бросить кости, выдать события.
 
+import { ammoFire, ammoNock } from './ammo.js';
 import { compFor } from './comp.js';
 import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
@@ -2430,6 +2431,17 @@ function weaponPick(c, rec, opts, field) {
     return !(w.not === 'magic' && it?.magic);
   });
   const uids = list.map((/** @type {any} */ x) => x.uid);
+  // оружие, которое герой создаёт в руке (eff.weapon.make, «Договор клинка»): какое — выбирает сам; волшебное в руке
+  // становится оружием договора ритуалом, не исчезая
+  if (w.make) {
+    const kinds = madeKinds(c, w.make);
+    if (kinds.includes(opts.uid)) return opts.uid;
+    const mine = list.filter((/** @type {any} */ x) => c.rules.items.get(x.id)?.magic);
+    if (opts.uid === undefined) {
+      c.no('need', `«${rec.n}»: какое оружие?`, { need: { field, n: 'Оружие', from: [...mine.map((/** @type {any} */ x) => x.uid), ...kinds],
+        words: { ...Object.fromEntries(Object.entries(weaponWords(c, mine)).map(([k, v]) => [k, `${v}: ваше, ритуалом за час`])), ...Object.fromEntries(kinds.map((id) => [id, c.rules.items.get(id)?.n])) } } });
+    }
+  }
   if (opts.uid !== undefined) {
     if (uids.includes(opts.uid) || (w.other && opts.uid === 'other')) return opts.uid;
     c.no('need-weapon', `«${rec.n}» на это оружие не ложится${w.not === 'magic' ? ': нужно обычное, не волшебное' : w.not === 'bonus' ? ': у него уже есть своя прибавка' : ''}. Возьмите подходящее в руку в «Экипировке»`, { go: 'item.wear' });
@@ -2438,6 +2450,25 @@ function weaponPick(c, rec, opts, field) {
   const kind = w.not === 'magic' ? 'обычное (не волшебное) оружие' : 'оружие';
   c.no('need', uids.length ? `«${rec.n}» ложится на одно ${kind}. На какое?` : `«${rec.n}» ложится на ${kind}, а в руках у вас такого нет. Возьмите его в «Экипировке» или выберите оружие другого существа`,
     { need: { field, n: 'Оружие', from: [...uids, 'other'], words: { ...weaponWords(c, list), other: 'Оружие другого существа' } } });
+}
+
+/** Какое оружие можно создать (eff.weapon.make): обычное рукопашное, а с воззванием из also и то, что названо там. @param {Ctx} c @param {any} make @returns {string[]} */
+function madeKinds(c, make) {
+  const melee = [...c.rules.items.values()].filter((/** @type {any} */ x) => x.cat === 'weapon' && !x.magic && x.book === 'phb' && x.weapon?.range === make.range);
+  const more = make.also && c.sheet().feats.some((/** @type {any} */ f) => f.id === make.also.own) ? make.also.ids : [];
+  return [...melee.map((/** @type {any} */ x) => x.id), ...more].sort((a, b) => String(c.rules.items.get(a)?.n).localeCompare(String(c.rules.items.get(b)?.n), 'ru'));
+}
+
+/** Созданное оружие появляется в руке (двуручное — в обеих) и исчезает вместе с эффектом (life.copyOut). @param {Ctx} c @param {any} rec @param {string} id @returns {string} uid */
+function makeIn(c, rec, id) {
+  copyOut(c, rec.id);
+  const said = c.out.uid;
+  itemAdd(c, { id });
+  const { uid } = c.out;
+  c.out.uid = said;
+  c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid).via = rec.id;
+  itemWear(c, { uid, slot: (c.rules.items.get(id)?.weapon?.props || []).includes('two-handed') ? 'both' : 'main' });
+  return uid;
 }
 
 /**
@@ -2929,6 +2960,8 @@ export function attack(c, cmd) {
       pay(c, [{ charges: 1 }], { item: row.uid, opts: {}, name: row.n });
       c.lastOf = undefined;
     }
+    // стрела уходит с выстрелом (ammo.js)
+    if (row.ammo && !cmd.throw) ammoFire(c, row, (uid, n, name) => spendItem(c, uid, n, name));
     // новая атака: не использованная прибавка оплаченной атаки (Ответный удар промахнулся и не отмечен) уходит
     if (st.turn?.used) delete st.turn.used.gdmg;
     // умение-атака (Психический клинок, когти, Звёздная стрела): условие, цена и запас умения — до броска;
@@ -3974,7 +4007,7 @@ export function use(c, cmd, redo = false) {
   if (raw.takes) {
     if (!(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', `«${name}»: сколько урона вы приняли?`, { need: { field: 'n', n: 'Сколько урона вы приняли', from: range(1, 200) } });
     const own = ['res', 'imm', 'vuln'].flatMap((k) => sh.defense[k] || []);
-    if (raw.takes.ask && own.length && opts.type === undefined) c.no('need', `«${name}»: какой это урон?`, { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE), dmg: true } });
+    if (raw.takes.ask && own.length && opts.type === undefined) c.no('need', `«${name}»: какой это урон?`, { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE), words: D.DAMAGE, dmg: true } });
   }
   const upTo = raw.upTo ? c.num(raw.upTo.n, owner) : 0;
   if (raw.upTo && !(Number.isInteger(opts.n) && opts.n >= 1 && opts.n <= upTo)) c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: range(1, upTo) } });
@@ -4018,6 +4051,7 @@ export function use(c, cmd, redo = false) {
   const paid = pay(c, alt ? raw.payAlt : flow ? undefined : raw.pay, { owner, item: view?.item, opts, name, ...(pool?.slot ? { slot: pool.slot } : {}) });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   restedMark(c, raw, opts);
+  if (raw.nock && view?.src?.kind === 'item') ammoNock(c, view.src.id);
   c.emit('use', { act: raw.id });
   didNote(c, raw, sh);
   joinSay(c, raw, sh);
@@ -4246,7 +4280,7 @@ export function use(c, cmd, redo = false) {
     if (paid.n !== undefined && r === raw) o2.n = paid.n;
     // оружие другого существа: на атаки героя эффект не ложится
     if (onUid === 'other' && r === raw) o2.self = false;
-    else if (onUid && r === raw) Object.assign(o2, { uid: onUid, ...(r.eff.att ? { self: true } : {}) });
+    else if (onUid && r === raw) Object.assign(o2, { uid: r.eff.weapon?.make && c.rules.items.has(onUid) ? makeIn(c, r, onUid) : onUid, ...(r.eff.att ? { self: true } : {}) });
     // выпавшее остаётся числом эффекта (кость превосходства к КД); на крите — сама кость, без удвоения. Не добавка к удару
     // (карта «Начало»: 2к10 хитов) — весь итог
     if (r.eff.keep && r === raw) {

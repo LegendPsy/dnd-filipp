@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rules, D, hero, run, act, FIGHT } from './final-kit.js';
 import { apply } from '../../engine/core/apply.js';
+import { offers } from '../../engine/core/offers.js';
 
 /** Одна команда: ответ целиком, отказ — ошибка. @param {any} h @param {any} cmd @param {number[]} [vals] @returns {any} */
 function go(h, cmd, vals = []) {
@@ -276,4 +277,95 @@ test('проверка инструментом: мастерство, комп�
   assert.equal(no(h, { t: 'roll.check', ab: 'dex', tool: 'navigators-tools' }).code, 'bad');
   const b = hero('bard', 5, 'college-of-lore', { picks: { 'bard-instruments-pick': ['lute', 'flute', 'drum'] } });
   assert.equal(go(b, { t: 'roll.check', ab: 'cha', tool: 'lute' }, [10]).hero.log[0].mod, 2 + 3, 'половина мастерства не складывается с целым');
+});
+
+// ——— стрелы (ОЩ-69) ———
+
+/** Следопыт с луком в руках. @param {any[]} [more] @returns {any} */
+function archer(more = [{ uid: 'a1', id: 'arrow', n: 20 }]) {
+  const h = hero('ranger', 5, 'hunter');
+  h.bag = { items: [{ uid: 'b1', id: 'longbow', eq: 'both' }, ...more], money: {} };
+  return h;
+}
+const ammo = (/** @type {any} */ h, id = 'arrow') => (h.bag.items.find((/** @type {any} */ x) => x.id === id)?.n ?? (h.bag.items.some((/** @type {any} */ x) => x.id === id) ? 1 : 0));
+const shoot = (/** @type {any} */ h) => go(h, { t: 'attack', with: 'b1' }, [10]).hero;
+
+test('выстрел тратит стрелу, без стрел стрелять нечем (ОЩ-69)', () => {
+  let h = shoot(archer());
+  assert.equal(ammo(h), 19);
+  assert.equal(D(h).attacks.find((/** @type {any} */ a) => a.uid === 'b1').ammo.left, 19);
+  h = go(h, { t: 'attack', with: 'b1', mode: 'dmg' }, [4]).hero;
+  assert.equal(ammo(h), 19, 'урон второй раз не тратит');
+  h = shoot(archer([{ uid: 'a1', id: 'arrow' }]));
+  assert.equal(ammo(h), 0);
+  assert.equal(no(h, { t: 'attack', with: 'b1' }).code, 'no-ammo');
+});
+
+test('после боя половина выпущенного снова в сумке, в бою не собрать, новый бой счёт забывает (ОЩ-69)', () => {
+  let h = archer();
+  h.state.turn = { round: 1, me: true, used: {} };
+  h = shoot(shoot(h));
+  assert.equal(no(h, { t: 'ammo.pick' }).code, 'fight');
+  h = go(h, { t: 'fight.end' }).hero;
+  h = shoot(h);
+  assert.equal(ammo(h), 17);
+  const r = go(h, { t: 'ammo.pick' });
+  assert.deepEqual(r.out.ammo, [{ id: 'arrow', shot: 3, n: 1 }]);
+  assert.equal(ammo(r.hero), 18);
+  assert.equal(no(r.hero, { t: 'ammo.pick' }).code, 'none');
+  assert.equal(go(h, { t: 'fight.start' }).hero.state.shots, undefined);
+});
+
+test('особая стрела на тетиве: обычная не уходит; посеребрённую найдут, волшебную нет (ОЩ-69)', () => {
+  let h = archer([{ uid: 'a1', id: 'arrow', n: 20 }, { uid: 's1', id: 'silvered-ammunition', base: 'arrow', n: 5 }, { uid: 'p1', id: 'plus-1-ammunition', base: 'arrow', n: 5 }]);
+  h = shoot(go(h, { t: 'use', act: 'silvered-ammunition-use' }).hero);
+  h = shoot(go(h, { t: 'use', act: 'plus-1-ammunition-use' }).hero);
+  assert.deepEqual([ammo(h), ammo(h, 'silvered-ammunition'), ammo(h, 'plus-1-ammunition')], [20, 4, 4]);
+  assert.deepEqual(h.state.shots, { 'silvered-ammunition': 1 });
+});
+
+test('«Быстрый колчан» и луки, что делают стрелы сами, стрел не тратят (ОЩ-69)', () => {
+  const h = archer([]);
+  h.bag.items[0] = { uid: 'b1', id: 'dragon-wing-bow', base: 'longbow', eq: 'both', att: true };
+  assert.equal(D(h).attacks.find((/** @type {any} */ a) => a.uid === 'b1').ammo, undefined);
+  let q = hero('ranger', 20, 'hunter');
+  q.build.lv[16].picks = { ...q.build.lv[16].picks, 'ranger-spells': ['swift-quiver'] };
+  q.bag = { items: [{ uid: 'b1', id: 'longbow', eq: 'both' }], money: {} };
+  q = go(q, { t: 'cast', spell: 'swift-quiver', via: 'slot', slot: 5 }).hero;
+  assert.equal(D(q).attacks.find((/** @type {any} */ a) => a.uid === 'b1').ammo, undefined);
+});
+
+// ——— начало боя, оружие договора ———
+
+test('«Начать бой» даёт то же, что бросок инициативы: пустой запас возвращает одну (ОЩ-79)', () => {
+  const h = hero('fighter', 15, 'arcane-archer');
+  h.state.res = { 'arcane-shot': 2 };
+  const r = go(h, { t: 'fight.start' }).hero;
+  assert.equal(D(r).res['arcane-shot'].left, 1);
+  r.state.res['arcane-shot'] = 2;
+  assert.equal(D(go(r, { t: 'roll.init' }, [10]).hero).res['arcane-shot'].left, 0, 'за один бой один раз');
+});
+
+const pact = (/** @type {string[]} */ inv, /** @type {any[]} */ items = []) => hero('warlock', 5, 'fiend', { picks: { 'pact-boon': ['pact-of-the-blade'], invocations: inv }, items });
+
+test('«Оружие договора»: пустая рука, любое рукопашное на выбор, исчезает вместе с умением (ОЩ-113)', () => {
+  const h = pact(['devils-sight', 'mask-of-many-faces', 'eldritch-smite']);
+  const need = no(h, { t: 'use', act: 'pact-weapon' }).need;
+  assert.ok(need.from.includes('greatsword') && need.from.includes('whip') && !need.from.includes('longbow'));
+  const r = go(h, { t: 'use', act: 'pact-weapon', opts: { uid: 'greatsword' } }).hero;
+  const it = r.bag.items[0], a = D(r).attacks.find((/** @type {any} */ x) => x.uid === it.uid);
+  assert.deepEqual([it.id, it.eq, a.prof, a.magic, a.item], ['greatsword', 'both', true, true, { pact: true }]);
+  const r2 = go(r, { t: 'use', act: 'pact-weapon', opts: { uid: 'rapier' } }).hero;
+  assert.deepEqual(r2.bag.items.map((/** @type {any} */ x) => x.id), ['rapier']);
+  assert.equal(go(r2, { t: 'act.end', id: 'pact-weapon' }).hero.bag.items.length, 0);
+  assert.ok(no(pact(['devils-sight', 'mask-of-many-faces', 'improved-pact-weapon']), { t: 'use', act: 'pact-weapon' }).need.from.includes('longbow'));
+});
+
+test('«Таинственная кара» предлагается только к удару оружием договора (ОЩ-114)', () => {
+  const smite = (/** @type {any} */ h, /** @type {string} */ uid) => offers(h, { t: 'my-hit', with: uid }, rules).list.some((/** @type {any} */ o) => o.id === 'eldritch-smite');
+  const h = pact(['devils-sight', 'mask-of-many-faces', 'eldritch-smite'], [['dagger', 'main']]);
+  assert.equal(smite(h, 'w0'), false);
+  const r = go(h, { t: 'use', act: 'pact-weapon', opts: { uid: 'rapier' } }).hero;
+  assert.equal(smite(r, r.bag.items.find((/** @type {any} */ x) => x.id === 'rapier').uid), true);
+  assert.equal(smite(r, 'w0'), false);
 });
