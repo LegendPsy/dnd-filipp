@@ -137,7 +137,8 @@ let lastScene = null;
 
 /**
  * @param {HTMLElement} app корень листа (.sheet)
- * @param {{history?: () => void, active?: () => string[], back?: () => void, done?: () => void, quiet?: (on: boolean, use: boolean) => void, rules?: any, name?: (e: any) => string,
+ * after — что напомнить под числом одного броска (ui/remind.js: «выпала 20 на спасброске»)
+ * @param {{after?: (box: HTMLElement, e: any) => void, history?: () => void, active?: () => string[], back?: () => void, done?: () => void, quiet?: (on: boolean, use: boolean) => void, rules?: any, name?: (e: any) => string,
  *   boost?: {model: (spec: any) => any, apply: (spec: any, change: any, kept?: any[]) => any, play?: (cmd: any) => any}}} [opts]
  *   quiet — кубик ещё не лёг (true) или уже лёг (false): лист под окном до этого молчит об итоге
  *   (второе слово — идёт применение: карточка под окном отдала свои шаги сюда); name — как назвать бросок в заголовке; apply с третьим словом kept — применить
@@ -1835,6 +1836,7 @@ export function mountRoll2(app, opts = {}) {
       const m = rollMeaning(e, evs);
       if (m) line.append(el('span', 'r2-mean', m));
       res.append(line, sumLine(e));
+      opts.after?.(res, e);
     } else {
       // несколько бросков урона (оружие и кара, Скрытая атака): под ними общий итог — его и называть мастеру;
       // так же кости хитов на отдыхе и лечение несколькими костями

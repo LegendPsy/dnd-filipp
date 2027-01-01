@@ -524,6 +524,7 @@ export const MODS = [
   ['cimm.<cond>', 'flag', 'иммунитет к состоянию'],
   ['immune.<tag>', 'flag', 'на вас не действует (магический сон, болезни …)'],
   ['sense.<sense>', 'max', 'особое чувство, футов'],
+  ['surprise.rage', 'flag', 'застигнут врасплох, но первым делом вошёл в Ярость: ход обычный (Дикий инстинкт)'],
   ['foe.unseen', 'flag', 'по цели, которой не видите, атаки без помехи (Дикие чувства)'],
   ['sense.<sense>.add', 'add', 'прибавка к дальности чувства'],
   ['sense.<sense>.or', 'add', 'чувство на столько футов, а если оно уже есть — прибавка к его дальности (очки ночи)'],
@@ -724,7 +725,7 @@ export const TAGS = {
   'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
   beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', unharmed: 'урон от существа, которому вы не вредили с долгого отдыха', 'no-silver': 'немагические и не посеребрённые атаки', 'no-adamantine': 'немагические и не адамантиновые атаки', 'no-bane-weapon': 'любой такой урон, кроме магического и посеребрённого оружия', aging: 'магическое старение',
   starry: 'звёздный облик', teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
-  sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
+  hurt: 'ранена (хитов меньше полного)', sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
   illusion: 'иллюзии', paralyzed: 'состояние «парализованный»', stonework: 'каменная работа', spirits: 'духи и загробная жизнь', forgery: 'подделки',
   'weapon-attack': 'атаки оружием',
@@ -950,7 +951,7 @@ export const COMMANDS = {
   // held — выпустить подготовленное заклинание реакцией, когда условие случилось (ячейку не тратит, цели и броски — сейчас)
   // cls — чьим заклинанием накладывают, когда его знают два класса (core/whose.js); нет — того, у кого числа лучше.
   //   То же поле у attack: луч и урон помнят его сами
-  cast: { n: 'наложить заклинание', f: { spell: 'id', cls: 'id?', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', foe: 'str?', ready: 'str?', held: 'bool?', bead: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
+  cast: { n: 'наложить заклинание', f: { spell: 'id', cls: 'id?', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', foe: 'str?', ready: 'str?', held: 'bool?', bead: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?', time: 'str?' } },
   // Подготовка (действием): when — условие словами, what — attack | move | other (заклинание — cast {ready})
   ready: { n: 'подготовить действие', f: { when: 'str', what: 'str' } },
   // подготовленное перемещение или другое действие случилось (реакция); атака — attack {ready}, заклинание — cast {held}

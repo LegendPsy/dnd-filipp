@@ -50,7 +50,7 @@ export const drunkenMaster = {
     {
       // Используя Шквал ударов — польза Отхода и ходьба +10 футов до конца хода.
       id: 'drunken-technique', n: 'Техника пьяницы', en: 'Drunken Technique',
-      acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'free', if: 'turn:own & paid:flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
+      acts: [{ id: 'drunken-technique', n: 'Техника пьяницы', cost: 'auto', rides: 'flurry-of-blows', eff: { id: 'drunken-technique', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, note: 'вместе со Шквалом ударов: перемещение не провоцирует атак до конца хода, ходьба +10 футов' }],
     },
     {
       // Встать из положения лёжа — за 5 футов перемещения. Промах рукопашной атакой по вам — реакцией и 1 ци: она попадает

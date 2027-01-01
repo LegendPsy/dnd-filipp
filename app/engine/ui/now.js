@@ -181,7 +181,7 @@ function concCheck(ctx, tell, due) {
 }
 
 /** «Встать — половина скорости», а «Атлетичному» 5 футов. @param {any} sheet @param {string} t */
-function proneWords(sheet, t) {
+export function proneWords(sheet, t) {
   const why = sheet.changes?.get('stand.cost') || [];
   return why.length ? t.replace(/встать[^;.]*половин[а-я]* скорости/i, `встать — ${standCost(sheet)} футов (${why.map((/** @type {any} */ e) => e.src?.n).join(', ')})`) : t;
 }

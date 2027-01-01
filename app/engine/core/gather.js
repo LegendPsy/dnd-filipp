@@ -227,7 +227,8 @@ export function rollSources(sh, rules, q) {
 export function spendsOf(sh, rules, a) {
   const def = rules?.acts?.get?.(a.id)?.a;
   /** @type {any[]} */
-  const list = a.pay || def?.pay || [];
+  // внутри оплаченных ударов (Шквал) своей цены нет
+  const list = a.flow ? [] : a.pay || def?.pay || [];
   const res = sh?.res || {};
   /** @type {Spend[]} */
   const out = [];

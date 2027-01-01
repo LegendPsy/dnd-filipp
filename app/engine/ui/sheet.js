@@ -2,6 +2,7 @@
 // Экран ничего не считает сам: лист даёт ядро (derive), шаги игры идут через ядро (play).
 // Вкладки внизу; на планшете и компьютере лист лежит страницами (wide.js).
 
+import { remindRoll } from './remind.js';
 import { skinClass } from './skin.js';
 import { wordHint } from './hint.js';
 import { derive } from '../core/derive.js';
@@ -273,7 +274,7 @@ export function mountSheet(root, opts) {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
   /** Лист нового героя оживает («Герой готов»): перерисовать его посреди сцены значит показать всё разом. */
   const borning = () => app.dataset.live === born.id;
-  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
+  const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet, after: (/** @type {HTMLElement} */ box, /** @type {any} */ e) => remindRoll(ctx, box, e) }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
   // нажатия на бросок: первый бросок запинался на десятые доли секунды. Игрок нажал раньше — бросок идёт как шёл.

@@ -191,7 +191,7 @@ export function boostModel(rules, spec) {
     const down = !i.nodis && (i.why.dis.length > 0 || said < 0 || foeBy.some((x) => x.d < 0));
     return up === down ? 0 : up ? 1 : -1;
   };
-  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}`;
+  const sig = (/** @type {any} */ i) => `${effOf(i)}|${i.dice.map((/** @type {any} */ d) => d.f).sort().join(',')}|${i.min}|${i.mod}|${i.luck ? 1 : 0}|${i.fate ? 1 : 0}|${i.fail ? 1 : 0}`;
   const s0 = sig(info);
   const onKeys = new Set(spec.on.map((x) => x.key));
   // «Применить» — это умение, а потом сам бросок заново: если после умения бросок уже не сделать (в свой ход действие ушло
@@ -320,7 +320,12 @@ export function boostModel(rules, spec) {
   /** @type {Map<string, any[]>} */
   const groups = new Map();
   for (const h of info.hints) {
-    if (!h.ask?.length || h.k === 'check.fail') continue;
+    if (!h.ask?.length) continue;
+    // ослеплён или оглох: проваливается само только то, что требует зрения или слуха. Спрашиваем там, где это
+    // обычно и решается, — у Восприятия и Анализа; остальным проверкам лишний вопрос ни к чему (ОЩ-103)
+    if (h.k === 'check.fail' && !(q.kind === 'skill' && /^(perception|investigation)$/.test(q.skill || ''))) continue;
+    // спасбросок концентрации вызван уроном: ни яд, ни очарование тут ни при чём (ПМ-5)
+    if (q.kind === 'conc' && h.ask.some((/** @type {string} */ a) => a.startsWith('vs:') && a !== 'vs:concentration')) continue;
     // спасбросок от смерти ни против чего не бросают: «Против: очарование?» к нему не относится (проверка 2026-12-18)
     if (q.kind === 'death') continue;
     const g = `yes:${h.src?.kind || ''}:${h.src?.id || h.src?.n || ''}:${h.k}`;
@@ -343,7 +348,7 @@ export function boostModel(rules, spec) {
     asks.push({
       key,
       n: from,
-      ask: askWords(sh, words) || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
+      ask: askWords(sh, words) || (words.length === 1 && /^near:\d+$/.test(words[0]) ? `Цель не дальше ${words[0].slice(5)} футов?` : '') || phrase.charAt(0).toUpperCase() + phrase.slice(1) + '?',
       from,
       src: hs[0].src,
       what,
@@ -826,7 +831,8 @@ export function payWords(def, sh, own) {
 /** Что умение меняет в броске, коротко. @param {any} a было @param {any} b стало */
 function whatOf(a, b) {
   const out = [];
-  if (b.adv > a.adv) out.push('преимущество');
+  if (b.fail && !a.fail) return 'провал без броска';
+  if (b.adv > a.adv) out.push(a.adv < 0 && b.why.dis.length < a.why.dis.length ? 'без помехи' : 'преимущество');
   if (b.adv < a.adv) out.push('помеха');
   const was = a.dice.map((/** @type {any} */ d) => d.f);
   for (const d of b.dice) {

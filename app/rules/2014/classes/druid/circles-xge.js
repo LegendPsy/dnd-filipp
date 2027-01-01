@@ -61,7 +61,8 @@ const totem = (kind, n, more, inner = [], mods) => ({
   id: `spirit-totem-${kind}`, n, cost: 'bonus', range: 60, area: { shape: 'sphere', size: 30 },
   pay: [{ res: 'spirit-totem' }], ...more,
   eff: {
-    id: `spirit-totem-${kind}`, dur: '1 min', end: 'incapacitated',
+    // аура вокруг духа: героя она касается, если он рядом, — это знает только игрок (near:30)
+    id: `spirit-totem-${kind}`, dur: '1 min', end: 'incapacitated', caster: true,
     acts: [{ id: `spirit-totem-${kind}-move`, n: 'Передвинуть духа', cost: 'bonus', range: 60, note: 'на расстояние до 60 футов, в место, которое видите' }, ...inner],
     ...(mods ? { mods } : {}),
   },

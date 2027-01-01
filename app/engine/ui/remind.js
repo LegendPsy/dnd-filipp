@@ -42,3 +42,19 @@ export function remind(ctx, box, when, c, o = {}) {
   }
   return by.size;
 }
+
+/**
+ * Под числом своего спасброска и проверки: что даёт именно это выпавшее («20: заклинание летит обратно»), и что
+ * случится при провале. Сл не названа — исход говорит мастер, поэтому строка начинается с «если провал».
+ * @param {any} ctx @param {HTMLElement} box @param {any} e событие броска
+ */
+export function remindRoll(ctx, box, e) {
+  const nat = e.nat ?? (e.dice?.filter((/** @type {any} */ d) => d.d === 20 && !d.off)[0]?.v);
+  if (e.kind === 'save' || e.kind === 'conc') {
+    if (nat === 20) remind(ctx, box, 'save-20', undefined, { pre: 'выпала 20, ' });
+    if (nat === 1) remind(ctx, box, 'save-1', undefined, { pre: 'выпала 1, ' });
+    if (e.ok === false || e.fail) remind(ctx, box, 'save-fail');
+    else if (e.ok === undefined) remind(ctx, box, 'save-fail', undefined, { pre: 'если провал, ' });
+  }
+  if ((e.kind === 'check' || e.kind === 'skill') && nat === 1) remind(ctx, box, 'check-1', undefined, { pre: 'выпала 1, ' });
+}

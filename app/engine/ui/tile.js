@@ -68,7 +68,8 @@ export function costOpen(ctx, cost) {
   if (cost === 'action') return ts.action;
   if (cost === 'bonus') return ts.bonus;
   if (cost === 'reaction') return ts.reaction;
-  return true;
+  // минуты и часы в бою не проведёшь: плитка тусклая, как всё, на что сейчас нет времени (ПМ-7)
+  return !/^\d+ (min|h)$/.test(cost);
 }
 
 /** Действие ушло на «Атаку», но её удары ещё есть: умение «вместо одной атаки» открыто. @param {any} ctx @param {any} a @param {string} cost */
@@ -536,6 +537,8 @@ function tileWhat(ctx, x) {
   const cost = x.cost ?? a.cost ?? '';
   const head = x.head || '';
   let res = tileRes(ctx, a);
+  // запас без ограничения (Ярость на 20 уровне): считать нечего, и «вернётся после отдыха» было бы неправдой (ПВ-7)
+  if (res?.r.free) res = null;
   // бесплатный раз потрачен, но можно заплатить другим (кость псионики, ци): умение не кончилось
   const alt = !a.item && altOpen(ctx.sheet, ctx.rules.acts.get(a.id)?.a, a.src?.cls);
   const out = (!alt && !!res && res.price === undefined && !res.r.left) || (!!res && res.price !== undefined && res.r.left < res.price)
@@ -588,6 +591,18 @@ export function raceSign(race, on) {
 /** @param {Tile} t */
 const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 
+/**
+ * Раз в день, но ЯЧЕЙКОЙ договора («Вор пяти судеб»: «один раз, используя ячейку колдуна»): запас считает разы, а
+ * ячейка уходит тоже (ОЩ-117). @param {any} sheet @param {string} id заклинание @param {string|undefined} res ключ запаса
+ */
+export const usesPact = (sheet, id, res) => !!res && (sheet.spells || []).some((/** @type {any} */ s) => s.id === id && s.res === res && s.pact);
+
+/** Чем платится заклинание, у которого свой запас раз. @param {any} r @param {string} times «раз в день от расы» @param {boolean} pact */
+export function resWords(r, times, pact) {
+  if (r.left <= 0) return pact ? `${times[0].toUpperCase()}${times.slice(1)} уже потрачен.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`;
+  return pact ? `Тратится ячейка договора, и это можно только ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.`;
+}
+
 /** Правило, которое объясняет запас целиком («Читать целиком» в подсказке знака). @type {Record<string, string>} */
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 
@@ -629,9 +644,9 @@ export function tileMarks(ctx, t) {
       const own = isStoreRes(r), times = own ? 'раз из вещи' : timesWords(r);
       out.push({
         k: t.race ? 'race' : 'left', mark: t.race ? () => raceMark(t) : left,
-        say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? `без ячейки: ${times}` : `${times} потрачен`,
+        say: own ? `из вещи: ${storeFrom(ctx)}, ${r.left} из ${r.max}` : r.left > 0 ? usesPact(ctx.sheet, t.id, t.res.id) ? `ячейкой договора: ${times}` : `без ячейки: ${times}` : `${times} потрачен`,
         title: r.src?.n || (t.race ? 'Знак расы' : 'Раз без ячейки'),
-        text: [r.left > 0 ? `Ячейка заклинаний не тратится, тратится ${times}: ${leftOf(r.left, r.max)}.` : `Ячейка заклинаний не тратится, но ${times} уже потрачен.`,
+        text: [resWords(r, times, usesPact(ctx.sheet, t.id, t.res.id)),
           back, 'Знак горит, пока раз есть, и гаснет, когда потрачен.'].filter(Boolean).join(' '),
         more: src,
       });

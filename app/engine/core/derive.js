@@ -1111,6 +1111,9 @@ export function derive(hero, rulesIn, opt = {}) {
       // другая оплата (за единицы чародейства) и как она меняет заклинание: «Глаза тьмы», «Псионическое чародейство»
       if (g.payAlt) info.payAlt = g.payAlt;
       if (g.alter) info.alter = g.alter;
+      // особые условия, на которых заклинание даёт именно это умение («рука невидима», «только на змей»): карточка их говорит
+      if (g.say) info.say = g.say;
+      if (g.say || g.alter) info.src = { kind: ow.kind, id: ow.id, n: ow.n };
       addSpell(id, info);
     }
   }
@@ -1813,9 +1816,9 @@ export function derive(hero, rulesIn, opt = {}) {
     src: {},
   };
   // cimm — иммунитет к состоянию: окно «Состояния» называет, откуда он (Алексей 2026-12-19)
-  for (const pre of ['res', 'imm', 'vuln', 'cimm']) {
+  for (const pre of ['res', 'imm', 'vuln', 'cimm', 'immune']) {
     for (const t of /** @type {string[]} */ (/** @type {any} */ (defense)[pre])) {
-      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' ? [] : bag.get(`${pre}.all`, undefined, hpOk)),
+      const es = [...bag.get(`${pre}.${t}`, undefined, hpOk), ...(pre === 'imm' || pre === 'cimm' || pre === 'immune' ? [] : bag.get(`${pre}.all`, undefined, hpOk)),
         ...(pre === 'res' || pre === 'imm' ? bag.get(`res.${t}.or`, undefined, hpOk) : [])];
       const names = es.map((e) => e.src?.n || e.src?.id).filter(Boolean);
       defense.from[`${pre}.${t}`] = [...new Set(names)];
@@ -2083,7 +2086,7 @@ function summonSheet(s, rules, varsFor, problems) {
   const used = s.used || {};
   /** Мультиатаки: их бывает несколько на выбор («две атаки мечом или две луком»). @type {any[]} */
   const multis = (x.actions || []).filter((/** @type {any} */ a) => a.multi)
-    .map((/** @type {any} */ a) => ({ id: a.id, n: a.n, list: a.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })), ...(a.recharge ? { recharge: a.recharge } : {}) }));
+    .map((/** @type {any} */ a) => ({ id: a.id, n: a.n, list: a.multi.map((/** @type {any} */ m) => ({ a: m.a, n: Math.floor(num(m.n) ?? 1) })), ...(a.note ? { note: a.note } : {}), ...(a.recharge ? { recharge: a.recharge } : {}) }));
   /** Перезарядка действия: своя или мультиатаки, в которую входят только эти удары (of). @param {any} a */
   const recharge = (a) => {
     const mine = multis.filter((m) => m.list.some((/** @type {any} */ y) => y.a === a.id));
@@ -2233,8 +2236,9 @@ function bodyAttacks(body, k) {
       ...k.withExtra(k.extraDice(keys, ctx)),
     });
   }
-  const multis = (c.actions || []).filter((/** @type {any} */ a) => a.multi).map((/** @type {any} */ a) => a.multi);
-  return { attacks, multi: multis[0] ?? null, multis };
+  const many = (c.actions || []).filter((/** @type {any} */ a) => a.multi);
+  const multis = many.map((/** @type {any} */ a) => a.multi);
+  return { attacks, multi: multis[0] ?? null, multis, multiNotes: many.map((/** @type {any} */ a) => a.note || '') };
 }
 
 /**

@@ -66,6 +66,12 @@ export const toolDie = (id, n, tool) => ({
 /** Заклинание с ценным компонентом, которому он здесь не нужен («requiring no material component»). @param {any} g */
 export const noMat = (g) => ({ ...g, alter: [{ k: 'comp', v: 'ME' }] });
 
+/** «You don't need components»: ни слов, ни жестов, ни материалов. @param {any} g */
+export const noComp = (g) => ({ ...g, alter: [{ k: 'comp', v: 'VSM' }] });
+
+/** Особые условия, на которых это заклинание даёт именно эта раса или черта. @param {any} g @param {string} say */
+export const saying = (g, say) => ({ ...g, say });
+
 /** «+1 к двум (трём…) характеристикам на ваш выбор». @param {string} id @param {number} n @param {string[]} from */
 export const plus = (id, n, from = AB6) => ({ id, n: 'Увеличение характеристик на выбор', en: 'Ability Score Increase', asi: { from, n } });
 

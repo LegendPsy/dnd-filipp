@@ -595,6 +595,9 @@ function infoPart(ctx, box, x) {
   }
   factList('Языки', (s.langs || []).map((/** @type {string} */ l) => LANGS[/** @type {keyof typeof LANGS} */ (l)] || l));
   box.append(facts);
+  // понимает ли приказы, чем живёт: слова самой записи существа
+  const own = ctx.rules.creatures.get(s.id)?.note || s.note;
+  if (own) say(box, `${own[0].toUpperCase()}${own.slice(1)}${/[.!?]$/.test(own) ? '' : '.'}`);
   const ab = el('div', 'sm-abs');
   for (const [k, n] of [['str', 'Сил'], ['dex', 'Лов'], ['con', 'Тел'], ['int', 'Инт'], ['wis', 'Мдр'], ['cha', 'Хар']]) {
     const score = s.scores?.[k], mod = Math.floor(((score ?? 10) - 10) / 2), save = s.saves?.[k] ?? mod;

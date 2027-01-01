@@ -191,6 +191,8 @@ export function bodyMods(c) {
     if (nm) for (const d of nm.t || ['blunt', 'pierce', 'slash']) mods.push({ k: `${nm.imm ? 'imm' : 'res'}.${d}`, if: nm.but ? `vs:no-${nm.but}` : 'vs:nonmagical' });
     if (t.prop?.magicRes) mods.push({ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' });
     if (t.prop?.magicAtk) mods.push({ k: 'atk.magic' });
+    // Кровавое бешенство (акула, квиппер): ранена ли цель, знает игрок
+    if (t.prop?.frenzy) mods.push({ k: 'adv.attack-melee', if: 'target:hurt' });
     if (mods.length) out.push({ n: t.n, mods });
   }
   return out;

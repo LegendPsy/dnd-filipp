@@ -122,6 +122,9 @@ export function recharge(c, when) {
 
 // ——— бой и ходы ———
 
+/** Первый ход ещё не начат или в нём ничего не потрачено: «меня застали врасплох» сказать не поздно. @param {any} t state.turn */
+export const surpOpen = (t) => !!t && !t.surp && !t.second && (t.round === 0 || (t.round === 1 && !!t.me && !Object.values(t.used || {}).some((x) => (Array.isArray(x) ? x.length : x))));
+
 /**
  * fight.start {surp?}: начался бой; свой ход ещё не пришёл. Кубик не бросается.
  * surp — героя застигли врасплох (PHB гл. 9 «Внезапность»): в первый ход ни действий, ни передвижения, реакции нет до конца
@@ -129,18 +132,27 @@ export function recharge(c, when) {
  * @param {Ctx} c @param {any} [cmd]
  */
 export function fightStart(c, cmd = {}) {
-  if (c.st.turn) c.no('already', 'Бой уже идёт');
-  c.st.turn = { round: 0, me: false, used: {} };
-  restedGone(c);
+  // «Начать бой» сразу открывает ход героя, а мастер говорит о внезапности следом: пока в первый ход ничего не сделано,
+  // отметить её ещё можно
+  const late = !!c.st.turn && !!cmd.surp && surpOpen(c.st.turn);
+  if (c.st.turn && !late) c.no('already', 'Бой уже идёт');
+  if (!late) {
+    c.st.turn = { round: 0, me: false, used: {} };
+    restedGone(c);
   delete c.st.shots; // стрелы прошлого боя остались там, где тот бой был
   delete c.st.did;
   // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
   recharge(c, ['init']);
+  }
   // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
   if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
-    else c.st.turn.surp = true;
+    else {
+      c.st.turn.surp = true;
+      if (c.st.turn.me) c.st.turn.was = 'surp';
+    }
   }
+  if (late) { c.dirty(); return; }
   summonsOnTurn(c, 'fight');
   c.emit('turn', { phase: 'fight', round: 0 });
 }
