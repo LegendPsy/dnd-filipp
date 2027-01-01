@@ -15,7 +15,7 @@ import { Ctx, Refuse } from './ctx.js';
 import { DICE_V, foeSides, cast, use, anyRollOk, spellHas } from './actions.js';
 import { lessAlone } from './life.js';
 import { rulesOf } from './apply.js';
-import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven } from './when.js';
+import { whenFits, guessed, triggersOf, rowCtx, fitIf, condsText, foeMods, throwRow, kindFits, dieGiven, hitNat, faceWords } from './when.js';
 import { OTHER, foesOf, foeCtx, foeAdv } from './foes.js';
 import { allyOffers } from './allies.js';
 import { lowDice } from './after.js';
@@ -111,6 +111,7 @@ export function offers(hero, ev, rulesIn) {
   // характеристика спасброска известна по броску: «Сильные ноги» зайцегона — только к Ловкости
   if (evRoll?.kind === 'save' && !row && !castRec && D.ABILITIES.includes(evRoll.of)) ctx.ab = evRoll.of;
   const sumRoll = !!evRoll?.sum;
+  const nat0 = ev.t === 'my-hit' && row ? hitNat(hero.log || [], row, ev.crit) : undefined;
   if (sumRoll) trig.add('other-roll');
   if (castRec && ev.t === 'cast') {
     if (castRec.dmg) trig.add('cast-dmg');
@@ -170,8 +171,11 @@ export function offers(hero, ev, rulesIn) {
     const o = { id: view.id, kind: 'act', n: raw.n || view.src?.n || view.id, cost: raw.cost, can: true };
     // вид атаки или урона не назван, а умению он важен (Парирование: только от рукопашной): вопрос рядом с умением
     const guess = guessed(raw, ev, ctx.atk);
+    // только когда на кубике атаки выпало столько (face: Меч остроты — 20, Зловещий Коготь — 19 и 20): широкий крит не помогает
+    const face = raw.face !== undefined && ev.t === 'my-hit' ? (nat0 === undefined ? [`на к20 ${faceWords(raw.face)}`] : nat0 >= raw.face ? [] : null) : [];
+    if (!face) continue;
     const asks = guess && !fit.ask.some((x) => x.startsWith(guess.split(':')[0] + ':')) ? [...fit.ask, guess] : fit.ask;
-    if (asks.length) o.ask = condsText(asks, nameOf);
+    if (asks.length || face.length) o.ask = [...condsText(asks, nameOf), ...face];
     if (view.dmg) o.dmg = view.dmg.map((/** @type {any} */ d) => ({ ...d, t: d.t === 'weapon' && row ? row.t : d.t }));
     if (view.save) o.save = view.save;
     if (view.roll) o.roll = view.roll;

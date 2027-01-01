@@ -20,6 +20,7 @@ import { onSelf, otherRec, ownEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
+import { offIdle, typeBy } from './item-off.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
 import { inFlow, paidBy } from './flow.js';
@@ -257,7 +258,7 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Эффекты в доспехе или щите, который сейчас не на герое: они есть, но молчат. @type {string[]} */
   const idle = [];
   for (const a of st.act || []) {
-    if (idleAct(hero, rules, a)) { idle.push(a.id); continue; }
+    if (idleAct(hero, rules, a) || offIdle(hero, rules, a)) { idle.push(a.id); continue; }
     actIds.add(a.id);
     // эффект, который наложил кто-то другой (Благословение от жреца): всегда на герое, концентрацию держит не он (eff.add)
     if (a.src === 'other') {
@@ -1159,7 +1160,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const ch = chargesOf(x.rec);
     if (!ch) continue;
     const max = calc(ch.max, { kind: 'item', id: x.rec.id }) ?? 0;
-    charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on };
+    charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on, ...(ch.ever ? { ever: ch.ever, sum: x.it.sum ?? 0 } : {}) };
   }
 
   // ——— атаки ———
@@ -1288,7 +1289,8 @@ export function derive(hero, rulesIn, opt = {}) {
     /** @type {RollCtx} */
     // with — чем бьют (id вещи и основа): «+2 к урону длинным и коротким луком», эффект «Языка пламени» только этим мечом
     const ctx = { uid: x.it.uid, atk: atkSet, weapon: props, ab: ab === 'spell' ? undefined : ab, prof, magic, bonus: own, type: [wt], with: x.it.id ?? x.it.base, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}) };
-    const loc = local.get(x.it.uid) || [];
+    // своё у оружия со словом про хиты («хитов меньше половины»: Секира кровавой ярости) — только пока оно верно (ОЩ-146)
+    const loc = (local.get(x.it.uid) || []).filter(hpOk);
     /** @param {string} k */
     const plus = (k) => [k, ...['all', 'weapon', range, `${range}-weapon`].map((t) => `${k}.${t}`)];
     const locSum = (/** @type {string} */ k) => loc.filter((e) => plus(k).includes(e.k)).reduce((s, e) => s + val(e), 0);
@@ -1524,7 +1526,9 @@ export function derive(hero, rulesIn, opt = {}) {
     if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
-    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
+    // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
+    const dType = typeBy(a, st) ?? ow.type;
+    if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (dType && d.t.includes(dType) ? dType : d.t) : subst(d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
     // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
     const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));

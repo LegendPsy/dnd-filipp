@@ -19,11 +19,12 @@ import { summonEnd, summonHeal, summonPlan, summonCast, reviveCheck, revived, ta
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
 import { altOpen } from './spend.js';
-import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven } from './when.js';
+import { typeBy } from './item-off.js';
+import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kindFits, asHitOf, dieGiven, hitNat, faceWords } from './when.js';
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
+import { everFits, lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { fullFor, fullOpts, fullWord, rollsHeal, topOfRoll } from './heal-full.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
@@ -59,6 +60,9 @@ function onGo(on) {
   if (list.includes('init')) return 'fight.end';
   return undefined;
 }
+
+/** Умение срабатывает, когда герой умер (when: 'dead'). @param {any} raw */
+const ifDead = (raw) => [].concat(raw.when ?? []).includes(/** @type {never} */ ('dead'));
 
 /** Нельзя действовать: мёртв, без сознания. @param {Ctx} c */
 function alive(c) {
@@ -290,10 +294,12 @@ function pay(c, list, o) {
  */
 function gainCharges(c, uid, n, ch) {
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid);
+  if (it && ch?.ever) everFits(c, ch, n);
   const got = Math.min(n, it?.ch || 0);
   if (!it || !got) c.no('full', `Вещь полна: ${ch?.max ?? 0} из ${ch?.max ?? 0}. Больше она не вместит`);
   it.ch -= got;
   if (!it.ch) delete it.ch;
+  if (ch.ever) it.sum = (it.sum || 0) + got;
   c.emit('charge.gain', { uid, n: got });
 }
 
@@ -3340,6 +3346,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
       const why = item.length ? `нужно бить ${condsText(item).join(', ')}` : fit.roll.length ? `нужна ${condsText(fit.roll).join(', ')}` : condsText(fit.bad, nameOf).join(', ');
       c.no('not-this', `«${name}» к этой атаке не подходит: ${why}`);
     }
+    const nat = raw.face !== undefined && ev === 'my-hit' ? hitNat(c.h.log || [], row, crit) : undefined;
+    if (nat !== undefined && nat < raw.face) c.no('not-this', `«${name}»: только когда на к20 атаки ${faceWords(raw.face)}, а выпало ${nat}`);
     // только вместе с другой добавкой к этому же попаданию (Могильные вопли — сразу после Скрытой атаки)
     if (raw.needs && !picked.some((x) => x.act === raw.needs)) {
       const what = c.rules.acts.get(raw.needs)?.a?.n || c.sheet().acts.find((/** @type {any} */ x) => x.id === raw.needs)?.n || raw.needs;
@@ -3765,6 +3773,9 @@ export function use(c, cmd, redo = false) {
   // умения «хиты упали до 0» (Пылающее возрождение, Сила перед смертью, Душа артефакта) работают именно без сознания
   if (/** @type {string[]} */ ([]).concat(raw.when ?? []).flatMap((w) => w.split(',')).includes('zero') && !c.st.death?.dead) {
     // можно
+  } else if (ifDead(raw)) {
+    // умение «вы умерли» (Кольцо временного спасения) работает только у погибшего: при 0 хитов вещь не сгорает зря (ОЩ-147)
+    if (!c.st.death?.dead) c.no('not-this', `«${name}» срабатывает, только когда герой умер. Сейчас он жив`);
   } else if (onDeathRoll(c, raw, opts)) {
     // можно: спасбросок от смерти — тоже спасбросок, а Везунчик и перебросы действием не являются. Меняют только что
     // сделанный бросок, даже если он стал третьим провалом (последствие пересчитается)
@@ -3905,7 +3916,8 @@ export function use(c, cmd, redo = false) {
   // вид урона действия эффекта: выбран при накладывании (view) или спрашивается сейчас (Охранный знак)
   const typeOf = (/** @type {any} */ d, /** @type {number} */ i) => {
     const vt = view?.from ? view.dmg?.[i]?.t : undefined;
-    return typeof vt === 'string' ? vt : Array.isArray(d.t) ? (d.t.includes(opts.type) ? opts.type : undefined) : c.subst()(d.t);
+    const said = opts.type ?? typeBy(raw, st);
+    return typeof vt === 'string' ? vt : Array.isArray(d.t) ? (d.t.includes(said) ? said : undefined) : c.subst()(d.t);
   };
   if (view?.from && !c.hit && c.rules.spells.get(view.from)) {
     const i = (raw.dmg || []).findIndex((/** @type {any} */ d, /** @type {number} */ k) => Array.isArray(d.t) && !typeOf(d, k));
@@ -3961,6 +3973,8 @@ export function use(c, cmd, redo = false) {
     }
   }
   if (view?.recharge) st.form.rc = [...(st.form.rc || []), raw.id];
+  // урон себе от зарядов вещи (посох сломан: 16 × заряды) считается, пока вещь ещё есть: сама она уходит ценой
+  const hurtsD = raw.hurts && /\bcharges\b/.test(String(raw.hurts.d)) ? String(c.num(raw.hurts.d, owner)) : raw.hurts?.d;
   const paid = pay(c, alt ? raw.payAlt : flow ? undefined : raw.pay, { owner, item: view?.item, opts, name, ...(pool?.slot ? { slot: pool.slot } : {}) });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
   c.emit('use', { act: raw.id });
@@ -3983,6 +3997,13 @@ export function use(c, cmd, redo = false) {
     if (did && !(u.did || []).includes(did)) u.did = [...(u.did || []), did];
   }
   if (raw.turnOnce && c.fight) st.turn.used = { ...(st.turn.used || {}), once: [...(st.turn.used?.once || []), raw.turnOnce] };
+  // умер и тут же вернулся: сначала ступень истощения долой (от неё мог и умереть), потом хиты — обычным лечением
+  if (ifDead(raw)) {
+    st.death = { ok: 0, fail: 0 };
+    st.hp.cur = 0;
+    c.dirty();
+  }
+  if (raw.unexh && st.exh) exhTo(c, st.exh - raw.unexh);
   if (raw.exh && !st.death?.dead) exhTo(c, (st.exh || 0) + raw.exh);
   for (const x of also) c.emit('use', { act: x.raw.id });
   if ((raw.pay || []).some((/** @type {any} */ p) => [].concat(p.res ?? []).includes(/** @type {never} */ ('wild-shape')))) endOn(c, 'wild-shape');
@@ -4007,8 +4028,10 @@ export function use(c, cmd, redo = false) {
   const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0) };
   // умение обрывает другое (Единство со словом: дух книги уходит)
   if (raw.ends) {
-    const on = (st.act || []).find((/** @type {any} */ a) => a.id === raw.ends);
-    if (on) endAct(c, on);
+    // кончить можно и одно из нескольких (грань куба силового поля — какая включена)
+    const ids = [].concat(raw.ends);
+    const on = (st.act || []).filter((/** @type {any} */ a) => ids.includes(/** @type {never} */ (a.id)));
+    for (const a of on) endAct(c, a);
     // хвост заклинания с этой же кнопкой (шар взорвался, когда концентрация уже пропала) больше не нужен
     for (const a of (st.act || []).filter((/** @type {any} */ x) => x.gift && /** @type {any} */ (D.GIFTS)[x.gift]?.acts?.includes(raw.id))) endAct(c, a);
   }
@@ -4118,7 +4141,7 @@ export function use(c, cmd, redo = false) {
   if (!asAtk && !byStep) drain(c, raw, rolls, opts);
   // урон самому герою, когда случилось то, что сказано в кнопке (камень, в котором он укрылся, раскололи)
   if (raw.hurts) {
-    const e = c.dice(raw.hurts.d, { kind: 'dmg', of: raw.id, tags: [raw.hurts.t], me: true, owner, more });
+    const e = c.dice(hurtsD, { kind: 'dmg', of: raw.id, tags: [raw.hurts.t], me: true, owner, more });
     rolls.push(e.id);
     // half — та же кнопка для удавшегося спасброска героя (жало Скорпионьего доспеха): урона вдвое меньше
     const n = raw.hurts.half ? Math.floor(e.total / 2) : e.total;

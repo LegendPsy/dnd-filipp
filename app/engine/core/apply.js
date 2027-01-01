@@ -22,6 +22,7 @@ import * as spend from './spend.js';
 import * as time from './time.js';
 import * as act from './actions.js';
 import { vesselLook } from './vessel.js';
+import { itemOffTidy } from './item-off.js';
 import * as souls from './souls.js';
 import { drakeName } from './drake.js';
 import * as artificer from './artificer.js';
@@ -429,6 +430,7 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     foes.foesTidy(c, hero.state);
     things.itemResTidy(c, hero);
     artificer.seatTidy(c, life.endAct);
+    itemOffTidy(c, hero, life.endAct);
   } catch (err) {
     if (err instanceof Refuse) return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
     throw err;

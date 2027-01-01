@@ -75,6 +75,22 @@ export function whenFits(raw, trig) {
   return whenOf(raw).some((w) => trig.has(w));
 }
 
+/** «выпало 20», «выпало 19 или 20». @param {number} face */
+export const faceWords = (face) => (face === 20 ? 'выпало 20' : face === 19 ? 'выпало 19 или 20' : `выпало ${face} или больше`);
+
+/**
+ * Что выпало на к20 атаки, по которой сейчас бросают урон: последняя атака этим же оружием, урон которой ещё не брошен.
+ * undefined — неизвестно (кубик за столом, «Попал» без броска, крит сказал мастер): тогда спрашиваем игрока.
+ * @param {any[]} log журнал @param {any} row строка атаки @param {boolean} [crit] сказано, что попадание критическое @returns {number|undefined}
+ */
+export function hitNat(log, row, crit) {
+  const mine = (/** @type {any} */ e) => e.of !== undefined && (e.of === row.with || e.of === row.uid);
+  const at = log.findLastIndex((e) => e.kind === 'attack' && !e.sum);
+  const e = log[at];
+  if (!e || !mine(e) || e.nat === undefined || log.slice(at + 1).some((x) => x.kind === 'dmg' && mine(x))) return undefined;
+  return crit && !e.crit && e.nat < 20 ? undefined : e.nat;
+}
+
 /**
  * Строка атаки для броска этим оружием (attack {throw: true}): дальнобойная атака со своими числами из row.throw.
  * Импровизированный бросок (секира) — без свойств оружия. Рука (вторая — бонусное действие) остаётся.

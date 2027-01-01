@@ -1067,11 +1067,25 @@ export function itemCharges(c, cmd) {
   } else {
     const n = Math.min(-cmd.n, it.ch || 0);
     if (!n) c.no('full', `Все заряды на месте: ${ch.max} из ${ch.max}`);
+    if (ch.ever) {
+      everFits(c, ch, n);
+      it.sum = (it.sum || 0) + n;
+    }
     it.ch -= n;
     if (!it.ch) delete it.ch;
     c.emit('charge.gain', { uid: it.uid, n });
   }
   c.dirty();
+}
+
+/**
+ * Предел «за всё время» (magic.charges.ever; Жезл поглощения: 50 кругов за весь его век): больше вещь не примет, сколько бы
+ * ни было потрачено. Сколько уже принято, помнит сама вещь (bag.items[].sum). @param {Ctx} c @param {any} ch sheet.charges[uid] @param {number} n
+ */
+export function everFits(c, ch, n) {
+  const room = ch.ever - ch.sum;
+  if (room <= 0) c.no('full', `За всё время вещь уже приняла ${ch.ever} из ${ch.ever}: больше она не поглощает${ch.left ? '. Осталось потратить то, что в ней есть' : ' и стала обычной'}`);
+  if (n > room) c.no('full', `За всё время вещь примет ещё ${room} (уже ${ch.sum} из ${ch.ever}), а здесь ${n}: она не сработает`);
 }
 
 /**
