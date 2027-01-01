@@ -21,7 +21,7 @@ import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.j
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
 /** Новый uid вещи или призванного: приставка + следующий номер. @param {string[]} have @param {string} pre */
-function newUid(have, pre) {
+export function newUid(have, pre) {
   let n = 1;
   for (const u of have) {
     const m = new RegExp(`^${pre}(\\d+)$`).exec(u);
@@ -73,6 +73,14 @@ export function baseFits(rules, rec, id) {
   const b = rules.items.get(id);
   // у ружья с магазином заряды — патроны: вещи со своими зарядами оно основой не станет
   return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
+}
+
+/** Из чего может быть волшебная вещь поверх обычной, по алфавиту. @param {any} rules @param {any} rec @returns {string[]} */
+export function basesOf(rules, rec) {
+  if (!rec?.base) return [];
+  const all = rec.base.of || [...rules.items.values()].filter((/** @type {any} */ b) => !b.archive).map((/** @type {any} */ b) => b.id);
+  return all.filter((/** @type {string} */ id) => rules.items.has(id) && baseFits(rules, rec, id))
+    .sort((/** @type {string} */ a, /** @type {string} */ b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
 }
 
 /** item.add {id?, n?, name?, note?, base?, hid?, price?, sp?, ch?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
@@ -292,6 +300,7 @@ export function itemWear(c, cmd) {
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
+  delete c.st.thrown;
   delete it.away;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
@@ -363,6 +372,7 @@ export function itemPick(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (!it.away) c.no('none', 'Это оружие не брошено: оно у вас');
   delete it.away;
+  delete c.st.thrown;
   it.rdy = true;
   c.emit('item.pick', { uid: it.uid });
   c.dirty();

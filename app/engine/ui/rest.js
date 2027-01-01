@@ -16,6 +16,7 @@ import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
 import { dayBlock, prepRow, seenPicks, unseePicks } from './repick.js';
+import { restedBlock, restingBlock } from './rested.js';
 import { nameNode } from './desc.js';
 import { timeBlock } from './fix.js';
 import { tileEl } from './tile.js';
@@ -59,6 +60,8 @@ export function restGain(ctx, kind) {
   const used = (/** @type {any} */ s) => Object.values(s.hd || {}).reduce((/** @type {number} */ k, /** @type {any} */ h) => k + h.used, 0);
   if (used(a) > used(b)) back.push(`кости хитов +${used(a) - used(b)}`);
   const lv = (b.slots || []).filter((/** @type {any} */ y) => y.left > ((a.slots || []).find((/** @type {any} */ x) => x.lvl === y.lvl)?.left ?? 0)).map((/** @type {any} */ y) => roman(y.lvl));
+  const temp = r.hero.state.hp?.temp || 0;
+  if (temp > (ctx.hero.state?.hp?.temp || 0)) back.push(`временные хиты ${temp}`);
   if (lv.length) back.push(`ячейки ${lv.join(', ')} круга`);
   if ((b.pact?.left ?? 0) > (a.pact?.left ?? 0)) back.push('ячейки договора');
   for (const [id, y] of Object.entries(/** @type {Record<string, any>} */ (b.res || {}))) if (y.left > (a.res?.[id]?.left ?? 0)) back.push(resWord(ctx, id, y));
@@ -138,6 +141,9 @@ export function restSheet(ctx, note) {
       const prep = ctx.hero.state?.prepOpen ? prepRow(ctx, false, (res) => { ctx.redraw(); if (res.no) again('long', res.no); else ctx.drawer.hide(); }) : null;
       const now = dayBlock(ctx, true, back, prep), day = dayBlock(ctx, false, back);
       if (now) root.prepend(now);
+      const deeds = restedBlock(ctx), start = restingBlock(ctx);
+      if (deeds) root.prepend(deeds);
+      if (start) root.append(start);
       if (day) root.append(day);
       seenPicks(ctx);
       // в бою и время, и отдых ждут одного: конца боя. Кнопка для этого уже есть в панели, второй такой же не нужно
@@ -189,7 +195,7 @@ function restPane(ctx, r, no0, again) {
     // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
     const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
     after(res);
-    if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed });
+    if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed, apart: (res.out.gifts || []).map((/** @type {any} */ g) => `${g.n}: ещё ${g.v}${g.temp ? ' временных' : ''}`) });
   });
   h.append(go);
   // прочий отказ (не «бой» и не «0 хитов»): слова под строкой

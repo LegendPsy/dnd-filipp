@@ -20,13 +20,14 @@ import { dice } from './bag.js';
 import { dmgPicks } from '../picks.js';
 import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine, lateWords,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
+import { strikeInto, strikeWays } from './strike.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
@@ -233,31 +234,28 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const out = el('div', 'ft-note');
     useMark(flow, true, 1);
     sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}), ...(how ? { how } : {}) }, (r) => {
-      const sum = sumRolls(ctx, r.out.rolls);
+      const late = r.out.apart?.rolls || [];
+      const sum = sumRolls(ctx, r.out.rolls.filter((/** @type {string} */ id) => !late.includes(id)));
       flow.replaceChildren();
       useMark(flow, false, 1);
-      const ran = charge ? chargeNote(r.out.charge) : '';
-      if (inWin(flow)) { if (ran) flow.append(el('p', 'ft-note', ran)); return; }
-      flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
-      if (ran) flow.append(el('p', 'ft-note', ran));
+      // урон спасброска (яд паука) в сумму удара не идёт; удара без урона (Паутина) «0» не называют
+      if (inWin(flow)) {
+        if (!r.out.rolls.length) ctx.trayMean?.('Попал');
+        else if (late.length) ctx.trayTotal?.({ total: sum.total, apart: late, late: lateWords(ctx, r) });
+      } else if (r.out.rolls.length) {
+        flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+        if (late.length) flow.append(el('p', 'ft-note', lateWords(ctx, r)));
+      }
+      strikeInto(flow, r);
     }, () => {});
     flow.append(out);
   };
   // натиск и прыжок на добычу — ядро знает, что даёт разбег, а был ли он, знает игрок
-  const run = at?.charge ? (/** @type {boolean} */ crit) => {
-    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`, () => dmgGo(crit, true));
-    return b;
-  } : null;
-  const ways = (/** @type {boolean} */ crit) => (at?.hits || []).map((/** @type {any} */ h) => {
-    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} ${h.n}`, () => dmgGo(crit, false, h.id));
-    b.dataset.how = h.id;
-    return b;
-  });
+  const ways = (/** @type {boolean} */ crit) => strikeWays(at || {}, crit, (o) => dmgGo(crit, !!o.charge, o.how));
   if (at?.crit) {
     if (!win) flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
     const c = deedBtn('Бросить урон крита', () => dmgGo(true));
     flow.append(c);
-    if (run) flow.append(run(true));
     flow.append(...ways(true));
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
     ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
@@ -269,7 +267,6 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const hit = deedBtn('Попал', () => dmgGo(false));
     two.append(hit);
   }
-  if (run && !at?.fumble) flow.append(run(false));
   if (!at?.fumble) flow.append(...ways(false));
   const miss = softBtn('Мимо', () => {
     flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
@@ -283,14 +280,6 @@ function hitResult(ctx, flow, x, a, roll, at) {
   if (hitB) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
 }
 
-/** Что даёт разбег, словами: спасбросок цели, состояние, вторая атака. @param {any} o r.out.charge */
-function chargeNote(o) {
-  if (!o) return '';
-  const cond = o.cond ? (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (/** @type {string[]} */ ([]).concat(o.cond)[0])] || '').toLowerCase() : '';
-  const bonus = o.bonus ? 'Цель сбита с ног — он может сразу ударить её ещё раз бонусным действием.' : '';
-  return [o.save ? `С разбега: цель делает спасбросок ${abWord(o.save)}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
-}
-
 /**
  * Что случилось с ним вместе с уроном: удержался на 1 хите (стойкость нежити, «Неутомимый»), взорвался, умирая.
  * @param {any} ctx @param {any} out ответ ядра на summon.hurt
@@ -298,6 +287,8 @@ function chargeNote(o) {
 export function hurtNote(ctx, out) {
   /** @type {string[]} */
   const p = [];
+  if (out.absorb !== undefined) p.push(out.absorb ? `Этот урон его не ранит, а лечит: +${out.absorb} хитов.` : 'Этот урон его не ранит, а лечит, но хиты и так полны.');
+  if (out.frail) p.push('Он тает от любого урона: заклинание кончилось, у ездока минута, чтобы спешиться.');
   if (out.fort) p.push(`Стойкость нежити: спасбросок Телосложения ${logOf(ctx, out.fort.roll)?.total ?? '?'} против ${out.fort.dc}, ${out.fort.ok ? 'остался 1 хит' : 'не удержался'}.`);
   if (out.hardy) p.push('Неутомимый: остался 1 хит. Снова так сможет после отдыха.');
   const b = out.burst;
@@ -387,7 +378,7 @@ function hpPart(ctx, box, x, st) {
       const gone = r.events.some((/** @type {any} */ e) => e.t === 'summon.out');
       const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[/** @type {'res'|'imm'|'vuln'} */ (hp?.res)] || '';
       const got = hp ? -hp.n : n;
-      const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
+      const note = `${r.out.absorb !== undefined ? '' : `Урон ${got}${how ? ` (${how})` : ''}.`}${gone ? r.out.frail ? '' : ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
       sumSheet(ctx, s.uid, { note });
     }, () => again(''));
   });
@@ -478,6 +469,7 @@ export function rollPart(ctx, box, x, st) {
   const chip = (label, v, cmd, what, sub) => {
     const b = rollTile('skill', label, v, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ...cmd, ...advOpt }, (r) => {
       const c = r.out.check;
+      if (c.auto) { again(`${what}: провал сам (${CONDITIONS[/** @type {'blinded'} */ (c.auto)].toLowerCase()}).`); return; }
       again(`${what}: ${c.total}${c.why ? ` (преимущество: ${c.why.join(', ')})` : ''}. Сравните со Сл, которую назовёт мастер.`);
     }, () => again('')), { sub, prof: own(v, SKILLS[/** @type {keyof typeof SKILLS} */ (cmd.skill)]?.ab) });
     b.dataset.check = cmd.skill ?? cmd.ab;

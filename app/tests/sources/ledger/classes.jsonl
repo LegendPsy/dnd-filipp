@@ -29,7 +29,7 @@
 {"k":"class:fighter/indomitable","b":"phb","p":72,"ok":"cef7cfefee","m":"ЕЧУТР"}
 {"k":"class:wizard","b":"phb","p":112,"ok":"56b0fb1c5b","m":"ЕЧУТР"}
 {"k":"class:wizard/spellcasting-wizard","b":"phb","p":112,"ok":"480b79de65","m":"ЕЧУТР"}
-{"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"79aaf17812","m":"ЕЧУТР"}
+{"k":"class:wizard/arcane-recovery","b":"phb","p":112,"ok":"12bafe6159","m":"ЕЧУТР"}
 {"k":"class:wizard/arcane-tradition","b":"phb","p":112,"ok":"641460d478","m":"ЕЧУТР"}
 {"k":"class:wizard/cantrip-formulas","b":"tce","p":75,"ok":"9c7d67e2f1","m":"ЕЧУТР"}
 {"k":"class:wizard/spell-mastery","b":"phb","p":112,"ok":"28b6a071f1","m":"ЕЧУТР"}
@@ -152,7 +152,7 @@
 {"k":"class:bard/bard-instruments","b":"phb","p":51,"ok":"5e49c4f8d3","m":"ЕЧУТР"}
 {"k":"class:bard/bard-extra-spells","b":"tce","pair":0,"ok":"c9e86fecbd","m":"ЕЧУТР"}
 {"k":"class:bard/jack-of-all-trades","b":"phb","p":51,"ok":"e9b19779b5","m":"ЕЧУТР"}
-{"k":"class:bard/song-of-rest","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"62a4d8312b","m":"ЕЧУТР"}
+{"k":"class:bard/song-of-rest","b":"phb","p":51,"w":["кости 1d6 только словами","кости 1d8 только словами","кости 1d10 только словами","кости 1d12 только словами"],"ok":"8bda86a20d","m":"ЕЧУТР"}
 {"k":"class:bard/magical-inspiration","b":"tce","p":27,"ok":"bbe43e3cd1","m":"ЕЧУТР"}
 {"k":"class:bard/bard-college","b":"phb","p":51,"ok":"89802e6848","m":"ЕЧУТР"}
 {"k":"class:bard/bard-expertise","b":"phb","p":51,"ok":"996b971463","m":"ЕЧУТР"}

@@ -30,6 +30,7 @@ import { nameTag, descSheet, hasDesc, srcRef, descLink } from './desc.js';
 import { askNeed } from './tabs/fight.js';
 import { go } from './tabs/own-kit.js';
 import { prepSheet } from './prep.js';
+import { restDeeds } from './rested.js';
 
 /**
  * @typedef {{kind: 'prep'|'mode'|'pick', id: string, n: string, now: string[], names: string[], open: boolean, none: boolean, need: number,
@@ -68,7 +69,7 @@ export function dayPicks(ctx) {
 /** Что можно сменить прямо сейчас, одной строкой: по ней помним, что это уже показали. @param {any} ctx */
 const openMark = (ctx) => {
   const st = ctx.hero.state || {};
-  return [st.prepOpen ? 'prep' : '', ...(st.modesOpen || []), ...(st.pickOpen || [])].filter(Boolean).sort().join(' ');
+  return [...restDeeds(ctx).map((/** @type {any} */ a) => `do:${a.id}`), st.prepOpen ? 'prep' : '', ...(st.modesOpen || []), ...(st.pickOpen || [])].filter(Boolean).sort().join(' ');
 };
 const SEEN = 'rest-seen:';
 /** Память телефона, не героя: отмену шага и запись не трогает. @param {string} id @param {string} [v] @returns {string} */

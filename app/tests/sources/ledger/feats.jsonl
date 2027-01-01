@@ -56,7 +56,7 @@
 {"k":"feat:squat-nimbleness","b":"xge","p":75,"w":["состояние grappled только словами"],"ok":"4e18c721dc","m":"ЕЧУТР"}
 {"k":"feat:wood-elf-magic","b":"xge","p":75,"ok":"8508f4085c","m":"ЕЧУТР"}
 {"k":"feat:artificer-initiate","b":"tce","p":79,"ok":"108243f29e","m":"ЕЧУТР"}
-{"k":"feat:chef","b":"tce","p":79,"ok":"0368f1f599","m":"ЕЧУТР"}
+{"k":"feat:chef","b":"tce","p":79,"ok":"04488424b9","m":"ЕЧУТР"}
 {"k":"feat:crusher","b":"tce","p":79,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"4aa4b347e6","m":"ЕЧУТР"}
 {"k":"feat:eldritch-adept","b":"tce","p":79,"ok":"78d9460b5e","m":"ЕЧУТР"}
 {"k":"feat:fey-touched","b":"tce","p":79,"ok":"5c6660d16e","m":"ЕЧУТР"}

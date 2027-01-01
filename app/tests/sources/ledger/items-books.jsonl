@@ -271,7 +271,7 @@
 {"k":"item:outer-essence-shard-evil","b":"tce","p":133,"ok":"71baff871b","m":"ЕЧУТР"}
 {"k":"item:outer-essence-shard-good","b":"tce","p":133,"ok":"00f8f2ac70","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:outer-essence-shard-lawful","b":"tce","p":133,"w":["состояние charmed только словами","состояние blinded только словами","состояние deafened только словами","состояние frightened только словами","состояние poisoned только словами","состояние stunned только словами"],"ok":"52eb45f555","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:pariahs-shield","b":"ggr","p":180,"ok":"483427b141","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:pariahs-shield","b":"ggr","p":180,"ok":"3018d941d8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:peregrine-mask","b":"ggr","p":180,"ok":"fe8c1f285c","m":"ЕЧУТР"}
 {"k":"item:perfume-of-bewitching","b":"xge","p":138,"ok":"9e9f2dada7","m":"ЕЧУТР"}
 {"k":"item:piercer","b":"ai","p":121,"s":["состояние exhaustion из книги нет"],"ok":"166e2c1630","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -359,7 +359,7 @@
 {"k":"item:skull-card","b":"bmt","p":15,"ok":"e0a23f5cda","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:skull-helm","b":"bmt","p":38,"ok":"020c1b5ab2","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:skyblinder-staff","b":"ggr","p":181,"w":["состояние blinded только словами"],"ok":"745aed50e5","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:sling-bullets-of-althemone","b":"mot","p":198,"w":["состояние stunned только словами"],"ok":"8a29cf00a5","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:sling-bullets-of-althemone","b":"mot","p":198,"w":["состояние stunned только словами"],"ok":"3cf15d9d30","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:sling-of-giant-felling","b":"bmt","p":68,"ok":"23e2204c1d","m":"ЕЧУТР"}
 {"k":"item:slumbering-dragon-vessel","b":"ftd","p":27,"ok":"60a411e9f2","m":"ЕЧУТР"}
 {"k":"item:slumbering-dragon-touched-focus","b":"ftd","p":26,"ok":"4762a1ee92","m":"ЕЧУТР"}
@@ -391,7 +391,7 @@
 {"k":"item:stonebreakers-breastplate","b":"bgg","p":116,"ok":"3b5f47a362","m":"ЕЧУТР"}
 {"k":"item:stonemaker-war-pick","b":"bmt","p":68,"w":["кости 1d6 только словами"],"ok":"5edb45d434","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-awakened","b":"egw","p":273,"s":["костей 3d6 из книги нет"],"ok":"9817d04492","m":"ЕЧУТР"}
-{"k":"item:starshot-crossbow","b":"bmt","p":38,"ok":"a020a0ba70","m":"ЕЧУТР"}
+{"k":"item:starshot-crossbow","b":"bmt","p":38,"ok":"665dd829b4","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-dormant","b":"egw","p":273,"ok":"9e54b07e22","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-exalted","b":"egw","p":273,"s":["костей 4d6 из книги нет","костей 3d6 из книги нет"],"ok":"726e0e2222","m":"ЕЧУТР"}
 {"k":"item:strixhaven-pennant","b":"scc","p":39,"w":["10 фт только словами"],"ok":"63a39fc186","m":"ЕЧУТР"}
@@ -416,7 +416,7 @@
 {"k":"item:topaz-annihilator","b":"ftd","p":24,"s":["свойства: у нас ammunition+firearm+two-handed, в книге two-handed"],"ok":"7d7175f900","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:travel-alchemical-kit","b":"ai","p":30,"w":["Сл 20 только словами"],"ok":"582d40693c","m":"ЕЧУТР"}
 {"k":"item:two-birds-sling","b":"mot","p":198,"ok":"df71ebaea9","m":"ЕЧУТР"}
-{"k":"item:unbreakable-arrow","b":"xge","p":139,"ok":"8c99d4b352","m":"ЕЧУТР"}
+{"k":"item:unbreakable-arrow","b":"xge","p":139,"ok":"b2d875e976","m":"ЕЧУТР"}
 {"k":"item:uncommon-glamerweave","b":"erlw","p":277,"ok":"80d3b39f8f","m":"ЕЧУТР"}
 {"k":"item:ventilating-lungs","b":"erlw","p":279,"ok":"6938f25774","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:verminshroud-awakened","b":"egw","p":273,"s":["нечувствительность к disease из книги нет"],"ok":"c0f734496d","m":"ЕЧУТР"}
@@ -461,7 +461,7 @@
 {"k":"item:armor-of-weightlessness","b":"bmt","p":65,"ok":"b2e0adc9c2","m":"ЕЧУТР"}
 {"k":"item:ascendant-dragons-wrath-weapon","b":"ftd","p":25,"ok":"897882f18e","m":"ЕЧУТР"}
 {"k":"item:blade-of-the-medusa","b":"llk","p":53,"w":["состояние petrified только словами"],"ok":"142575b42d","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:bloodseeker-ammunition","b":"bmt","p":66,"ok":"83c3dbc2db","m":"ЕЧУТР"}
+{"k":"item:bloodseeker-ammunition","b":"bmt","p":66,"ok":"db13690eb1","m":"ЕЧУТР"}
 {"k":"item:bloodshed-blade","b":"bgg","p":111,"ok":"9f12b3b24a","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:bow-of-conflagration","b":"bmt","p":66,"s":["в книге action, у нас без кнопки"],"ok":"3ddaca2816","m":"ЕЧУТР","n":"ведёт мастер: горящий предмет, цель не существо"}
 {"k":"item:bow-of-melodies","b":"bmt","p":66,"ok":"9eed09ab6b","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -469,9 +469,9 @@
 {"k":"item:clockwork-armor","b":"bmt","p":67,"ok":"b41273bb2d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:corpse-slayer","b":"egw","p":266,"ok":"a9c5f55300","m":"ЕЧУТР"}
 {"k":"item:crystal-blade","b":"ftd","p":22,"w":["30 фт только словами","10 фт только словами","нет кнопки с ценой bonus"],"ok":"5932a80662","m":"ЕЧУТР"}
-{"k":"item:dragon-wing-bow","b":"ftd","p":23,"ok":"4b4fb70bc9","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:dragon-wing-bow","b":"ftd","p":23,"ok":"543c4341b0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dragonlance","b":"ftd","p":23,"w":["30 фт только словами"],"ok":"0e6ce467ea","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:dried-leech","b":"bmt","p":67,"ok":"ea6742a094","m":"ЕЧУТР"}
+{"k":"item:dried-leech","b":"bmt","p":67,"ok":"0281564f65","m":"ЕЧУТР"}
 {"k":"item:drow-plus-1-armor","b":"mm","p":126,"ok":"14e3c0028a","m":"ЕЧУТР"}
 {"k":"item:drow-plus-1-weapon","b":"mm","p":126,"ok":"93197964e9","m":"ЕЧУТР"}
 {"k":"item:drow-plus-2-armor","b":"mm","p":126,"ok":"50eb14a920","m":"ЕЧУТР"}
@@ -482,7 +482,7 @@
 {"k":"item:fools-blade","b":"bmt","p":36,"ok":"241a5591ff","m":"ЕЧУТР"}
 {"k":"item:forcebreaker-weapon","b":"bmt","p":67,"w":["20 фт только словами"],"ok":"634c8f68d9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gamblers-blade","b":"llk","p":55,"ok":"5c4a6a0cee","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:glimmering-moonbow","b":"bmt","p":36,"ok":"e0dc427e2a","m":"ЕЧУТР"}
+{"k":"item:glimmering-moonbow","b":"bmt","p":36,"ok":"cbaa19786f","m":"ЕЧУТР"}
 {"k":"item:gloomwrought-armor","b":"bmt","p":67,"ok":"2f3a41b841","m":"ЕЧУТР"}
 {"k":"item:imbued-wood-fernian-ash","b":"erlw","p":277,"ok":"3721b9b7e7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:imbued-wood-irian-rosewood","b":"erlw","p":277,"ok":"85339e13bd","m":"ЕЧУТР"}
@@ -515,8 +515,8 @@
 {"k":"item:sword-of-the-planes","b":"bmt","p":68,"ok":"609a92bed2","m":"ЕЧУТР"}
 {"k":"item:vicious-plus-1-weapon","b":"ai","p":149,"s":["костей 2d6 из книги нет"],"ok":"7c2572d401","m":"ЕЧУТР"}
 {"k":"item:wakened-dragons-wrath-weapon","b":"ftd","p":25,"ok":"b833af8f64","m":"ЕЧУТР"}
-{"k":"item:walloping-ammunition","b":"xge","p":139,"w":["состояние prone только словами"],"ok":"0d8d3aa16d","m":"ЕЧУТР"}
+{"k":"item:walloping-ammunition","b":"xge","p":139,"w":["состояние prone только словами"],"ok":"2acb88cce0","m":"ЕЧУТР"}
 {"k":"item:weapon-of-certain-death","b":"egw","p":270,"ok":"d21d1f3c8d","m":"ЕЧУТР"}
 {"k":"item:weapon-of-thrones-command","b":"bmt","p":39,"ok":"0bc6d80218","m":"ЕЧУТР"}
-{"k":"item:winged-ammunition","b":"bmt","p":69,"ok":"e042725916","m":"ЕЧУТР"}
+{"k":"item:winged-ammunition","b":"bmt","p":69,"ok":"1610e52c5d","m":"ЕЧУТР"}
 {"k":"item:zephyr-armor","b":"bgg","p":117,"ok":"6c5a29f7f4","m":"ЕЧУТР","n":"шаг 9, заново"}

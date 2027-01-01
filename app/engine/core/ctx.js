@@ -27,7 +27,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -149,7 +149,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -317,6 +317,7 @@ export class Ctx {
     const ab = q.ab ?? (q.kind === 'skill' ? D.SKILLS[q.skill || '']?.ab : q.attack?.ab);
     if (ab) e.ab = ab;
     if (q.skill) e.skill = q.skill;
+    if (q.tool) e.tool = q.tool;
     this.endOnRoll(info, !!(info.fail || o.fail));
     return this.logRoll(e);
   }

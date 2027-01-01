@@ -368,15 +368,15 @@
 {"k":"item:wind-fan","b":"dmg","p":213,"ok":"552249a937","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:winged-boots","b":"dmg","p":214,"w":["30 фт только словами"],"ok":"9ceac02cbb","m":"ЕЧУТР","n":"ведёт мастер: часы полёта и невидимости"}
 {"k":"item:wings-of-flying","b":"dmg","p":214,"ok":"1d8aff8dee","m":"ЕЧУТР","n":"ведёт мастер: часы полёта и невидимости"}
-{"k":"item:plus-1-ammunition","b":"dmg","p":150,"ok":"b196f93bb6","m":"ЕЧУТР"}
+{"k":"item:plus-1-ammunition","b":"dmg","p":150,"ok":"6abacbeaf7","m":"ЕЧУТР"}
 {"k":"item:plus-1-armor","b":"dmg","p":152,"ok":"e7d69acb80","m":"ЕЧУТР"}
 {"k":"item:plus-1-shield","b":"dmg","p":200,"ok":"580d13c3c2","m":"ЕЧУТР"}
 {"k":"item:plus-1-weapon","b":"dmg","p":213,"ok":"4087ade16e","m":"ЕЧУТР"}
-{"k":"item:plus-2-ammunition","b":"dmg","p":150,"ok":"6ab43964ab","m":"ЕЧУТР"}
+{"k":"item:plus-2-ammunition","b":"dmg","p":150,"ok":"007b903aec","m":"ЕЧУТР"}
 {"k":"item:plus-2-armor","b":"dmg","p":152,"ok":"9e1400024d","m":"ЕЧУТР"}
 {"k":"item:plus-2-shield","b":"dmg","p":200,"ok":"813b198b5d","m":"ЕЧУТР"}
 {"k":"item:plus-2-weapon","b":"dmg","p":213,"ok":"40a1a20e67","m":"ЕЧУТР"}
-{"k":"item:plus-3-ammunition","b":"dmg","p":150,"ok":"9a4fdb13b0","m":"ЕЧУТР"}
+{"k":"item:plus-3-ammunition","b":"dmg","p":150,"ok":"40bc74c7e2","m":"ЕЧУТР"}
 {"k":"item:plus-3-armor","b":"dmg","p":152,"ok":"a64237144a","m":"ЕЧУТР"}
 {"k":"item:plus-3-shield","b":"dmg","p":200,"ok":"169c221b31","m":"ЕЧУТР"}
 {"k":"item:plus-3-weapon","b":"dmg","p":213,"ok":"fe6c284656","m":"ЕЧУТР"}
@@ -391,7 +391,7 @@
 {"k":"item:armor-of-psychic-resistance","b":"dmg","p":152,"ok":"7a8c6295a5","m":"ЕЧУТР"}
 {"k":"item:armor-of-radiant-resistance","b":"dmg","p":152,"ok":"a23ef4b5d2","m":"ЕЧУТР"}
 {"k":"item:armor-of-thunder-resistance","b":"dmg","p":152,"ok":"9cdd36b55a","m":"ЕЧУТР"}
-{"k":"item:arrow-of-slaying","b":"dmg","p":152,"ok":"14e53e8953","m":"ЕЧУТР"}
+{"k":"item:arrow-of-slaying","b":"dmg","p":152,"ok":"d7637740d1","m":"ЕЧУТР"}
 {"k":"item:berserker-axe","b":"dmg","p":155,"s":["в книге action, у нас без кнопки"],"w":["спасбросок wis не в данных"],"ok":"834dc679cb","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dancing-sword","b":"dmg","p":161,"ok":"f89fec5007","m":"ЕЧУТР"}
 {"k":"item:defender","b":"dmg","p":164,"ok":"4aacbc636b","m":"ЕЧУТР"}

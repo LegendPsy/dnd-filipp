@@ -325,3 +325,11 @@ test('мелочи счёта: порошок по щепотке, лупа не
   const s = put(hero(), 'staff-of-the-magi', { slot: 'main', att: true }).h;
   assert.match(apply(s, { t: 'use', act: 'staff-of-the-magi-r1', opts: { n: 3 } }, rules, {}).no?.n ?? '', /взорвётся/);
 });
+
+test('щит отверженного: чужой урон принят, хиты уменьшились сами (ОЩ-130)', () => {
+  const s = put(hero((h) => { h.state.hp = { cur: 20, temp: 0 }; }), 'pariahs-shield', { slot: 'shield', att: true }).h;
+  const ask = apply(s, { t: 'use', act: 'pariahs-shield-b1', opts: {} }, rules, {}).no;
+  assert.equal(ask?.need?.field, 'n', JSON.stringify(ask));
+  const r = press(s, 'pariahs-shield-b1', { n: 7 });
+  assert.equal(r.hero.state.hp.cur, 13);
+});

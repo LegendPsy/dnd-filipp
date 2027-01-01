@@ -467,6 +467,7 @@ export const MODS = [
   ['dmg.taken', 'add', 'прибавка к полученному урону (минус — урон меньше)'],
   ['dmg.offhand.mod', 'flag', 'к урону второй рукой прибавляется модификатор характеристики'],
   ['improvised.prof', 'flag', 'владение импровизированным оружием (Драчун): бонус мастерства к броску подручным и брошенной без «метательного» вещью'],
+  ['ammo.none', 'flag', 'оружие стреляет без боеприпасов: делает их само (Многозарядное оружие, Быстрый колчан, волшебные луки)'],
   ['loading.none', 'flag', 'свойство «перезарядка» не мешает стрелять несколько раз за действие (Эксперт в арбалетах, Многозарядное оружие)'],
   ['twf.heavy', 'flag', 'бой двумя оружиями и не лёгким одноручным рукопашным оружием (Использование двух оружий)'],
   ['weapon.ab', 'calc', 'модификатор для атак и урона рукопашным оружием (берётся лучший)'],
@@ -711,7 +712,7 @@ export const GM_NUMS = {
 export const TAGS = {
   charmed: 'очарование', frightened: 'испуг', poison: 'яд', disease: 'болезни', magic: 'магия', spell: 'заклинания',
   'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
-  beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', aging: 'магическое старение',
+  beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', unharmed: 'урон от существа, которому вы не вредили с долгого отдыха', 'no-silver': 'немагические и не посеребрённые атаки', 'no-adamantine': 'немагические и не адамантиновые атаки', 'no-bane-weapon': 'любой такой урон, кроме магического и посеребрённого оружия', aging: 'магическое старение',
   starry: 'звёздный облик', teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
   sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
@@ -842,6 +843,7 @@ export const TRIGGERS = {
   acted: 'вы потратили в бою действие или реакцию (Единство с тенями)',
   'mode:lunar-phase': 'сменилась фаза луны (Лунный свет горит только в полнолуние)',
   'rest-short': 'вы закончили короткий отдых',
+  resting: 'вы начинаете отдых (Очаг лунного света и тени)',
   'rest-long': 'вы закончили продолжительный отдых',
   dead: 'вы умерли (не просто упали без сознания)',
   'half-save': 'вы делаете спасбросок Ловкости от эффекта «при успехе половина урона»',
@@ -912,7 +914,7 @@ export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
  */
 export const COMMANDS = {
   // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
-  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tool: 'id?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
   'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.init': { n: 'инициатива', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.death': { n: 'спасбросок от смерти', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
@@ -929,7 +931,7 @@ export const COMMANDS = {
   //   само (Сглаз), — к каждому; out.rays — урон каждого. from — номер первого луча шага (урон по очереди: 1, 2…).
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
-  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?', opts: 'obj?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', charge: 'bool?', how: 'id?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?', opts: 'obj?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
   'roll.adv': { n: 'слово мастера к лежащему броску к20: преимущество или помеха', f: { roll: 'str', adv: 'int' } },
@@ -951,7 +953,7 @@ export const COMMANDS = {
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
   // dodge, by — реакция, отмеченная вместе с уроном (вдвое, сопротивление, вычесть бросок); also — ещё умения без реакции
   // (кости «Бастиона закона»); opts — их ответы: slot, pool, dice (сколько костей)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', later: 'bool?', type: 'dmg?', crit: 'bool?', magic: 'bool?', weapon: 'bool?', spell: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', later: 'bool?', type: 'dmg?', crit: 'bool?', magic: 'bool?', silver: 'bool?', adamantine: 'bool?', bane: 'bool?', weapon: 'bool?', spell: 'bool?', unharmed: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты; fresh — взять новые, хотя на прежних держится заклинание', f: { n: 'int', fresh: 'bool?' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },
@@ -1000,6 +1002,8 @@ export const COMMANDS = {
   'item.ready': { n: 'взять к бою или убрать из боя', f: { uid: 'str', on: 'bool' } },
   // поднять брошенное оружие (метнули — оно лежит, пока не поднимут)
   'item.pick': { n: 'поднять брошенное', f: { uid: 'str' } },
+  // минута после боя: половина выпущенных стрел, болтов и снарядов снова в сумке (ammo.js)
+  'ammo.pick': { n: 'подобрать половину выпущенных боеприпасов', f: {} },
   'item.attune': { n: 'настроиться на вещь', f: { uid: 'str', on: 'bool' } },
   // заряды вещи вручную (И4б): n больше 0 — потрачено (свойство вещи без кнопки), меньше 0 — вернулось (решил мастер)
   'item.charges': { n: 'заряды вещи', f: { uid: 'str', n: 'int' } },
@@ -1185,6 +1189,7 @@ export const EVENTS = {
   'item.ready': { n: 'вещь взята к бою или убрана', f: { uid: 'str', on: 'bool' } },
   'item.away': { n: 'оружие брошено и лежит', f: { uid: 'str' } },
   'item.pick': { n: 'брошенное поднято', f: { uid: 'str' } },
+  'ammo.pick': { n: 'боеприпасы подобраны', f: { got: 'list' } },
   'form.in': { n: 'принят облик', f: { creature: 'id' } },
   'form.out': { n: 'свой облик', f: { over: 'int?' } },
   'summon.in': { n: 'призван', f: { uid: 'str', creature: 'id' } },
@@ -1294,6 +1299,8 @@ export const CREATURE_PROPS = {
   burst: 'взрыв при смерти: умирая, бьёт тех, кто рядом',
   frenzy: 'кровавое бешенство: преимущество на рукопашные атаки по раненой цели',
   heat: 'раскалённое тело: кто коснулся или ударил вблизи, получает урон',
+  absorb: 'поглощение стихии t: урон этого вида не ранит, а лечит на столько же (half — на половину)',
+  noHeal: 'не лечится и не получает временных хитов (рой)',
   hardy: 'неутомимый: урон не больше этого числа, который опустил бы до 0, оставляет 1 хит; раз до короткого отдыха',
 };
 

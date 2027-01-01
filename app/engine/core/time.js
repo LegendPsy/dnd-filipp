@@ -16,6 +16,7 @@ import { openPicks } from './repick.js';
 import { rageFightEnd, rageTurnEnd } from './rage.js';
 import { foesAfterFight, foesForget } from './foes.js';
 import { PACT_RES } from './derive.js';
+import { restedGone, restKinds } from './rested.js';
 import { summonsOnTurn, summonsRecharge, summonsRested, summonsTick } from './summons.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -130,7 +131,11 @@ export function recharge(c, when) {
 export function fightStart(c, cmd = {}) {
   if (c.st.turn) c.no('already', 'Бой уже идёт');
   c.st.turn = { round: 0, me: false, used: {} };
+  restedGone(c);
+  delete c.st.shots; // стрелы прошлого боя остались там, где тот бой был
   delete c.st.did;
+  // бой начинается броском инициативы: что возвращается с ней (Совершенство, Неутомимая душа), приходит, даже если кубик бросили не здесь
+  recharge(c, ['init']);
   // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
   if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
@@ -147,6 +152,7 @@ export function fightEnd(c) {
   rageFightEnd(c);
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   delete c.st.shot;
+  delete c.st.thrown;
   delete c.st.ride;
   delete c.st.emp;
   delete c.st.blow; // и урон удара вещью, до которого не дошли
@@ -259,6 +265,8 @@ export function turnEnd(c, cmd = {}) {
   delete st.emp;
   delete st.slip;
   delete st.did;
+  // «в конце каждого вашего хода ещё 1к6» (Замедленный огненный шар): эффект сам считает ходы
+  for (const a of st.act || []) if (actRec(c.rules, a)?.eff?.tally) a.opts = { ...a.opts, n: (a.opts?.n ?? 0) + 1 };
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);
@@ -274,6 +282,7 @@ export function timePass(c, cmd) {
   if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
   if (!(cmd.min > 0)) c.no('bad', 'Сколько минут прошло: число больше 0');
   delete c.st.did;
+  restedGone(c);
   tick(c, cmd.min * 60);
 }
 
@@ -333,7 +342,27 @@ export function restShort(c, cmd) {
   endOn(c, 'rest-short');
   recharge(c, ['short', 'rest-short']);
   openModes(c, ['short']);
+  restGifts(c, 'short', want);
   c.emit('rest', { kind: 'short' });
+}
+
+/**
+ * Отдых закончился: повод для умений «в конце отдыха» (rested.js). То, что по книге приходит само и не спрашивает (act.auto:
+ * Небесная стойкость, Песнь отдыха), герой получает тут же.
+ * @param {Ctx} c @param {string} k @param {number} hd сколько костей хитов потрачено
+ */
+function restGifts(c, k, hd) {
+  c.st.rest = { k, ...(hd ? { hd } : {}) };
+  const done = [];
+  for (const view of c.sheet().acts) {
+    const raw = c.rules.acts.get(view.id)?.a;
+    if (!raw?.auto || !restKinds(raw).includes(k) || (raw.restHd && !hd)) continue;
+    const e = c.dice(raw.heal ?? raw.thp, { kind: raw.heal ? 'heal' : 'thp', of: raw.id, owner: view.src });
+    if (raw.heal) healBy(c, e.total); else tempBy(c, e.total);
+    (c.out.gifts ??= []).push({ n: raw.n, v: e.total, temp: !raw.heal });
+    done.push(raw.id);
+  }
+  if (done.length) c.st.rest.done = done;
 }
 
 /**
@@ -477,6 +506,7 @@ export function restLong(c, cmd) {
       delete st.res.portent;
     }
   }
+  restGifts(c, 'long', 0);
   c.emit('rest', { kind: 'long' });
   c.dirty();
 }

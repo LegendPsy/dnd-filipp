@@ -20,7 +20,7 @@ export const tce = [
   { id: 'chef', n: 'Шеф-повар', en: 'Chef', book: 'tce', page: 79, asi: half('con', 'wis'),
     mods: [{ k: 'prof.tool.cooks-utensils' }, { k: 'say.rest-short', v: 'ваша еда лечит каждого, кто тратит кости хитов: ещё 1к8' }, { k: 'say.rest-long', v: 'приготовьте угощения: по числу бонуса мастерства' }],
     acts: [
-      { id: 'chef-meal', n: 'Шеф-повар: еда на отдыхе', cost: 'free', when: 'rest-short', use: { n: 1, on: 'short' }, tgt: { n: 'pb + 4', self: true }, heal: '1d8', note: 'конец короткого отдыха: каждый, кто поел и потратил на лечение хотя бы одну кость хитов, восстанавливает ещё 1к8; хватает на 4 + бонус мастерства существ' },
+      { id: 'chef-meal', n: 'Шеф-повар: еда на отдыхе', cost: 'free', when: 'rest-short', restHd: true, use: { n: 1, on: 'short' }, tgt: { n: 'pb + 4', self: true }, heal: '1d8', note: 'конец короткого отдыха: каждый, кто поел и потратил на лечение хотя бы одну кость хитов, восстанавливает ещё 1к8; хватает на 4 + бонус мастерства существ' },
       {
         id: 'chef-treats', n: 'Шеф-повар: угощения', cost: '1 h', tgt: { self: 'only' }, eff: {
           id: 'chef-treats', dur: '8 h', end: 'used-up',
