@@ -133,7 +133,7 @@ function actItem(ctx, a) {
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
     : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
-    : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
+    : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
@@ -141,7 +141,7 @@ function actItem(ctx, a) {
     key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
-    facts: [leftShort(a.left) ? leftWords(a.left) : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
+    facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && spellTexts[spell]?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${spellTexts[spell].up.replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
       other ? (a.by ? `наложил ${a.by}` : 'наложил другой') : '', a.held ? 'концентрацию держит он' : ''].filter(Boolean),
     acts: ctx.sheet.look?.own && ctx.sheet.look.id === a.id ? [takeOff(ctx)] : a.id === VESSEL ? [{ n: 'Кто внутри и выход', run: () => vesselSheet(ctx) }] : [{
       n: a.conc ? 'Прекратить' : 'Закончить',
@@ -179,6 +179,14 @@ function concCheck(ctx, tell, due) {
   done(ctx.play({ t: 'conc.check', ...(due ? { due } : {}) }, done));
 }
 
+/**
+ * Заклинания, у которых круг ячейки меняет саму суть: число считаем, а не пересказываем (ОЩ-176).
+ * @type {Record<string, (slot: number) => string>}
+ */
+const UP_WHAT = {
+  'globe-of-invulnerability': (slot) => `Сфера не пускает внутрь заклинания ${roman(Math.min(9, slot - 1))} круга и ниже.`,
+};
+
 /** «Встать — половина скорости», а «Атлетичному» 5 футов. @param {any} sheet @param {string} t */
 export function proneWords(sheet, t) {
   const why = sheet.changes?.get('stand.cost') || [];
@@ -200,6 +208,14 @@ function condItem(ctx, c) {
     it.acts.push({ n: 'Встать', run: (tell) => {
       const r = ctx.play({ t: 'stand' });
       tell(r.no ? r.no.n : `Вы встали: ушло ${r.out.move ?? 'полскорости'} футов передвижения.`);
+    } });
+  }
+  // «Испуганный» мешает, только пока источник страха виден: это знает игрок (ОЩ-103)
+  if (c.id === 'frightened') {
+    if (c.far) it.facts.push('источник страха не виден: помехи сейчас нет');
+    it.acts.push({ n: c.far ? 'Источник страха снова виден' : 'Источник страха не виден', run: (tell) => {
+      const r = ctx.play({ t: 'cond.on', id: c.id, ...(c.by ? { by: c.by } : {}), ...(c.src ? { src: c.src } : {}), ...(c.left ? { dur: c.left } : {}), ...(c.sp ? { sp: c.sp } : {}), ...(c.far ? {} : { far: true }) });
+      tell(r.no ? r.no.n : c.far ? 'Источник страха виден: атаки и проверки снова с помехой.' : 'Источник страха не виден: помехи нет, пока не увидите его снова.');
     } });
   }
   // «без сознания» при 0 хитов снимается лечением, не рукой

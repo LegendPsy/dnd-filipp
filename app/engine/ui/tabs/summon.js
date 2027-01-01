@@ -620,6 +620,9 @@ function infoPart(ctx, box, x) {
   }
 }
 
+/** «спасбросок Харизмы» @type {Record<string, string>} */
+const SAVE_OF = { str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' };
+
 /**
  * «О существе»: призванный, который может выйти из-под контроля (элементаль, планарный союзник): приказ
  * против его желаний и чем кончилась проверка. @param {any} ctx @param {HTMLElement} box @param {{s:any,name:string}} x
@@ -627,7 +630,13 @@ function infoPart(ctx, box, x) {
 function loosePart(ctx, box, x) {
   const s = x.s;
   const loose = ctx.rules.spells.get(s.via)?.summon?.loose ?? ctx.rules.acts.get(s.via)?.a?.summon?.loose;
-  if (s.loose || !loose?.cmd) return;
+  if (s.loose) return;
+  if (loose?.save) {
+    const no = el('div', 'ft-note');
+    box.append(el('p', 'drawer-foot', `В конце каждого своего хода он делает спасбросок ${SAVE_OF[loose.save]}: успех, и он выходит из-под контроля. Если вы называете его истинное имя, спасбросок с помехой.`),
+      softBtn(s.named ? 'Больше не называю истинное имя' : 'Называю истинное имя', () => sumPlay(ctx, no, { t: 'summon.loose', uid: s.uid, name: !s.named }, () => sumSheet(ctx, s.uid, { mode: 'info' }), () => sumSheet(ctx, s.uid, { mode: 'info' }))), no);
+  }
+  if (!loose?.cmd) return;
   const out = el('div', 'ft-note');
   const b = softBtn('Проверка Харизмы провалена', () => sumPlay(ctx, out, { t: 'summon.loose', uid: s.uid }, () => sumSheet(ctx, s.uid, { note: 'Отмечено: он больше не обязан слушаться.' }), () => sumSheet(ctx, s.uid, { mode: 'info' })));
   box.append(el('p', 'drawer-foot', 'Приказ против его желаний: ваша Харизма (Обман, Запугивание или Убеждение) против его Мудрости (Проницательность). Проиграли — нажмите.'), b, out);

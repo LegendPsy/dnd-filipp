@@ -21,6 +21,17 @@ export const ofSpell = (rec, sp) => ({
 });
 
 /**
+ * Сама строка: имя (открывает описание) и слова. @param {any} ctx @param {string} when минута, по ней строку находят проверки
+ * @param {any} src откуда @param {string} v слова без точки @param {string} [n] имя, когда источника нет
+ */
+export function sayLine(ctx, when, src, v, n = '') {
+  const p = el('p', 'drawer-foot say-line');
+  p.dataset.say = when;
+  p.append(src ? srcLinks(ctx, [src]) : n, `: ${v}.`);
+  return p;
+}
+
+/**
  * Дописать напоминания в окно. Одно имя — одна строка, даже если слов у него несколько.
  * @param {any} ctx @param {HTMLElement} box @param {string} when минута (dict.SAYS)
  * @param {import('../core/mods.js').RollCtx} [c] что известно о броске @param {{pre?: string}} [o] pre — слова перед напоминанием
@@ -35,10 +46,7 @@ export function remind(ctx, box, when, c, o = {}) {
     by.set(x.n, e);
   }
   for (const [n, x] of by) {
-    const p = el('p', 'drawer-foot say-line');
-    p.dataset.say = when;
-    p.append(x.src ? srcLinks(ctx, [x.src]) : n, `: ${o.pre || ''}${x.v.join('; ')}.`);
-    box.append(p);
+    box.append(sayLine(ctx, when, x.src, `${o.pre || ''}${x.v.join('; ')}`, n));
   }
   return by.size;
 }
@@ -49,6 +57,7 @@ export function remind(ctx, box, when, c, o = {}) {
  * @param {any} ctx @param {HTMLElement} box @param {any} e событие броска
  */
 export function remindRoll(ctx, box, e) {
+  if (e.sum) return; // бросок призванного: умения героя тут ни при чём
   const nat = e.nat ?? (e.dice?.filter((/** @type {any} */ d) => d.d === 20 && !d.off)[0]?.v);
   if (e.kind === 'save' || e.kind === 'conc') {
     if (nat === 20) remind(ctx, box, 'save-20', undefined, { pre: 'выпала 20, ' });

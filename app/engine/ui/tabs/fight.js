@@ -30,7 +30,7 @@ import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
-import { remind, ofAttack, ofSpell } from '../remind.js';
+import { remind, sayLine, ofAttack, ofSpell } from '../remind.js';
 import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
@@ -3269,10 +3269,7 @@ function spellTerms(ctx, box, rec) {
     const v = [lack.length > 4 ? lack : '', s.say || ''].filter(Boolean).join('; ');
     if (!v || seen.has(v)) continue;
     seen.add(v);
-    const p = el('p', 'drawer-foot say-line');
-    p.dataset.say = 'terms';
-    p.append(srcLinks(ctx, [s.src]), `: ${v}.`);
-    box.append(p);
+    box.append(sayLine(ctx, 'terms', s.src, v));
   }
 }
 
@@ -4037,14 +4034,26 @@ export function withList(ctx, rec) {
     const meta = v.id.startsWith('mm-');
     // Усиленное заклинание решают по выпавшим костям: его предлагает окно броска под уроном, здесь выбирали бы вслепую
     if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'dmg.reroll')) continue;
-    // вид урона и «по максимуму» меняют в окне броска, плиткой под «Можно изменить урон»: двух кнопок одному делу не надо (ОЩ-92)
-    if (rec.dmg?.length && raw.alter?.length && raw.alter.every((/** @type {any} */ a) => a.k === 'dmg.max' || a.k === 'dmg.type')) continue;
+    // вид урона меняют в окне броска, плитками «в холод», «в огонь» под «Можно изменить урон»: двух кнопок одному делу не надо (ОЩ-92)
+    if (rec.dmg?.length && raw.alter?.length && raw.alter.every((/** @type {any} */ a) => a.k === 'dmg.type')) continue;
     seen.add(v.id);
     const key = meta ? v.id.slice(3) : v.id;
+    /** @type {any} */
     const cmd = { t: 'cast', spell: rec.id, ...(rite ? { via: 'ritual' } : rec.lvl ? { slot: rec.lvl } : {}), ...(meta ? { meta: [key] } : { opts: { with: [v.id] } }) };
     let no;
     try {
       no = apply(ctx.hero, cmd, ctx.rules, { src: () => 0 }).no;
+      // заклинание с выбором сперва спрашивает вариант: отвечаем первым попавшимся, пока не дойдёт до самой добавки (ОЩ-177)
+      for (let k = 0; no?.code === 'need' && no.need?.from?.length && k < 6; k++) {
+        /** @type {any} */
+        let at = cmd.opts ||= {};
+        const path = no.need.field.split('.');
+        for (const p of path.slice(0, -1)) at = at[p] ||= {};
+        const key2 = path[path.length - 1];
+        if (key2 in at) break;
+        at[key2] = no.need.from[0];
+        no = apply(ctx.hero, cmd, ctx.rules, { src: () => 0 }).no;
+      }
     } catch {
       continue;
     }

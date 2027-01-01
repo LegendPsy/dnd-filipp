@@ -103,6 +103,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
  * @property {string} [back]   когда вернётся: «Продолжительный отдых»
  * @property {string[]} [cost] что потратится: «бонусное действие», «1 единица чародейства» (то, что реально списала проба)
  * @property {string} text     описание
+ * @property {boolean} [card]  уже стоит переключателем на карточке заклинания: окно броска его не рисует
  * @property {any[]} [pre]     команды до броска (умение тратится)
  * @property {Record<string, any>} [patch]  что меняется в самом броске (вдохновение)
  * @property {number} [dir]    1 — даёт преимущество, −1 — помеху (переключатель «Мастер сказал» горит по нему)
@@ -735,7 +736,9 @@ function spellDmgModel(rules, spec, q, sh0) {
     const key = meta ? v.id.slice(3) : v.id;
     const k0 = (meta ? 'meta:' : 'with:') + key;
     if ([...onKeys].some((k) => k === k0 || k.startsWith(k0 + ':')) || (meta ? cur.meta || [] : cur.opts?.with || []).includes(key)) continue;
-    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope));
+    // «по максимуму» (Перегрузка) решают, накладывая: переключатель уже стоит на карточке заклинания, и окно второго не рисует (ОЩ-92)
+    const card = !meta && def.alter.some((/** @type {any} */ x) => x.k === 'dmg.max');
+    items.push(...metaItem(rules, spec.base, cur, sh0, r0, v.id, meta ? { meta: [key] } : { opts: { with: [v.id] } }, nope).map((x) => (card ? { ...x, card } : x)));
   }
   // после броска: умения, которые меняют уже брошенный урон заклинания — только назвать, кнопка будет под итогом
   /** @type {Array<{n: string, cost: string, text: string, src?: any}>} */

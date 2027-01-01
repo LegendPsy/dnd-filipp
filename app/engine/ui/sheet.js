@@ -220,7 +220,8 @@ export function mountSheet(root, opts) {
       usedCard = false;
     },
     boost: {
-      model: (spec) => boostModel(rules, spec), apply: (spec, change, kept) => redoRoll(spec, change, kept),
+      // что уже стоит переключателем на карточке заклинания (card), окно броска второй раз не показывает
+      model: (spec) => { const m = boostModel(rules, spec); return m?.items ? { ...m, items: m.items.filter((/** @type {any} */ x) => !x.card) } : m; }, apply: (spec, change, kept) => redoRoll(spec, change, kept),
       // «Можно ещё к этому броску» (кубики легли, лоток открыт): шаг ядра; итог лоток пересчитает сам (again)
       // это новый кубик (переброс, Везунчик): он летит заново, кубики до «Назад» здесь не при чём
       play: (cmd) => {

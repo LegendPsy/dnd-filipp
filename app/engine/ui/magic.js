@@ -3,6 +3,7 @@
 // Система универсальная: любой класс раскладывается одними и теми же разделами («Умения» с запасами, «Заклинания» по
 // кругам, «Книга», «Предметы», «Особенности»).
 
+import { bookWords, booksOf, spellBook } from './tabs/spell-book.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { liftText } from './lifts.js';
 import { formNow } from './form.js';
@@ -196,6 +197,18 @@ export function bookSheet(ctx, rec) {
 }
 
 /**
+ * Особенность, которая даёт книгу ритуалов (Книга древних секретов, Ритуальный заклинатель): из её карточки видно,
+ * что в книге, и книга открывается отсюда же (ОЩ-141). @param {any} ctx @param {any} f @param {HTMLElement} box
+ */
+function bookDoor(ctx, f, box) {
+  const cls = booksOf(ctx).find((x) => ctx.sheet.tomes?.[x] && (f.id === x || f.n === bookWords(ctx, x).n));
+  if (!cls) return;
+  const has = ctx.sheet.book[cls].map((/** @type {string} */ id) => ctx.rules.spells.get(id)?.n).filter(Boolean);
+  if (has.length) box.append(el('p', 'drawer-foot', `В книге: ${has.join(', ')}.`));
+  actsOf(box).append(softBtn(`Открыть «${bookWords(ctx, cls).n}»`, () => spellBook(ctx, cls)));
+}
+
+/**
  * Описание особенности без кнопки: что даёт и откуда она у героя.
  * @param {any} ctx @param {any} f @param {(box: HTMLElement) => void} [act] что стоит под названием (offSheet, form.js)
  */
@@ -208,6 +221,6 @@ export function featSheet(ctx, f, act) {
   // у особенности есть кнопка (канал божества, «Боевой заклинатель»): сказать правду и отвести к ней
   const press = f.press && ctx.sheet.acts.find((/** @type {any} */ a) => a.id === f.press);
   const how = press ? (f.half ? 'часть работает сама, часть нажимаете вы' : 'нажимаете вы') : 'работает само';
-  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · ${how}`, body: (box) => { act?.(actsOf(box)); if (press && !act) actsOf(box).append(softBtn(`Открыть «${press.n || f.n}»`, () => openPinned(ctx, { k: 'act', id: press.id }))); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · ${how}`, body: (box) => { act?.(actsOf(box)); bookDoor(ctx, f, box); if (press && !act) actsOf(box).append(softBtn(`Открыть «${press.n || f.n}»`, () => openPinned(ctx, { k: 'act', id: press.id }))); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
 }
 
