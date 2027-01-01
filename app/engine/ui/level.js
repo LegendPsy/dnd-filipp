@@ -488,7 +488,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
     if (!o.ok) { dock.append(sayCard({ n: o.n, s: `Пока нельзя. ${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
-    const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).filter((f) => f.kind !== 'common').map((f) => f.n);
+    // «Увеличение характеристик» тоже: из-за него часто и решают, чьим уровень взять
+    const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).map((f) => f.n);
     dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
       s: feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.', onTap }));
   }

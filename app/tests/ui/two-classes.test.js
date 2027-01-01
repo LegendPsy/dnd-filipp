@@ -50,7 +50,7 @@ test('новый уровень: сначала «чей», свои класс�
   assert.match(text, /^Ваши классы Паладин 3 → 4 уровень Жрец 3 → 4 уровень Начать новый /);
   assert.match(text, /Пока нельзя .*Волшебник Интеллект 13, у вас 10/);
   await page.locator('.lv-page [data-id="cleric"]').click();
-  assert.match(await words(page.locator('.lv-dock')), /^4 уровень класса · кость хитов к8 Жрец\. Даст: /);
+  assert.match(await words(page.locator('.lv-dock')), /^4 уровень класса · кость хитов к8 Жрец\. Даст: Увеличение характеристик/);
   assert.deepEqual(await badTouch(page), []);
   await done();
 });

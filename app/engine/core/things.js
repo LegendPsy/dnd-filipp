@@ -864,7 +864,7 @@ export function bookCopy(c, cmd) {
   if (!book.ok(rec)) c.no('not-list', book.main ? `«${rec.n}» не из списка заклинаний класса: в книгу его не записать` : rec.ritual ? `«${rec.n}» не из списка класса, который вы выбрали для книги ритуалов` : `«${rec.n}» нельзя наложить ритуалом: в книгу ритуалов его не записать`);
   if (rec.lvl < 1) c.no('cantrip', 'Заговоры в книгу не пишут: их знают наизусть. Новый заговор приходит с уровнем');
   const max = book.max;
-  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня`);
+  if (rec.lvl > max) c.no('too-high', `«${rec.n}» ${rec.lvl} круга, а сейчас можно переписать до ${max}. Сохраните свиток до нового уровня${book.main && Object.keys(sh.levels).length > 1 ? ` класса «${c.rules.classes.get(book.key)?.n}»` : ''}`);
   if (sh.book[book.key].includes(rec.id)) c.no('have', `«${rec.n}» уже есть в книге`);
   const half = book.half(rec);
   const gp = cmd.free ? 0 : (50 * rec.lvl) / (half ? 2 : 1);

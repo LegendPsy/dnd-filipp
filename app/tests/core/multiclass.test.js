@@ -212,7 +212,7 @@ test('короткий отдых: какие кости хитов бросит
 
 test('умение тратит кость хитов: подходят разные — какую, решает игрок; одна подходит — берётся сама', () => {
   const auto = (/** @type {any[]} */ plan) => { const x = mixHero(L, plan); return { ...x, build: { ...x.build, race: 'autognome', sub: undefined, picks: { ...x.build.picks, 'autognome-tools': ['flute', 'lute'] } }, state: { ...x.state, hp: { ...x.state.hp, cur: 1 } } }; };
-  const h = auto([['champion', 2], ['school-of-evocation', 3]]), use = (/** @type {any} */ opts) => ({ t: 'use', act: 'healing-machine', ...(opts ? { opts } : {}) });
+  const h = auto([['champion', 2], ['school-of-evocation', 3]]), use = (/** @type {any} */ opts = null) => ({ t: 'use', act: 'healing-machine', ...(opts ? { opts } : {}) });
   const ask = play(h, use()).no;
   assert.deepEqual([ask?.code, ask?.need?.field, ask?.need?.from, ask?.need?.words], ['need', 'hd', [10, 6], { 10: 'к10, осталось 2', 6: 'к6, осталось 3' }]);
   const small = play(h, use({ hd: 6 }), 5);
@@ -223,6 +223,20 @@ test('умение тратит кость хитов: подходят разн
   const last = { ...h, state: { ...h.state, hd: { 10: 2 } } };
   assert.deepEqual(play(last, use()).hero.state.hd, { 10: 2, 6: 1 }, 'к10 кончились: спрашивать не о чем');
   assert.deepEqual(play(auto([['champion', 2]]), use()).hero.state.hd, { 10: 1 }, 'один класс: вопроса нет');
+});
+
+test('возвращение ячеек и книга считаются по своему классу: старшие ячейки не предлагают, старшее заклинание ждёт его уровня', () => {
+  const h = mixHero(L, [['life-domain', 5], ['school-of-evocation', 3]]), full = Object.fromEntries(D(h).slots.map((/** @type {any} */ x) => [x.lvl, x.max]));
+  assert.deepEqual(full, { 1: 4, 2: 3, 3: 3, 4: 2 }, 'общая таблица: 8 уровень заклинателя');
+  const use = (/** @type {any} */ used, /** @type {any} */ opts) => play({ ...h, state: { ...h.state, slots: { used } } }, { t: 'use', act: 'arcane-recovery', ...(opts ? { opts } : {}) });
+  const ask = use(full, null).no;
+  assert.deepEqual([ask?.need?.from, ask?.need?.sum], [[1, 2], 2], 'волшебник 3 уровня: сумма кругов до 2');
+  assert.deepEqual(use(full, { slots: [2] }).hero.state.slots.used, { ...full, 2: 2 });
+  assert.match(use({ 4: 1 }, null).no?.n || '', /до 2 круга, а потрачены только старше/);
+  const rich = { ...h, bag: { ...h.bag, money: { gp: 5000 } } }, have = new Set(D(h).book.wizard);
+  const spell = (/** @type {number} */ lvl) => [...R.spells.values()].find((x) => x.lvl === lvl && x.lists?.includes('wizard') && !have.has(x.id))?.id;
+  assert.equal(play(rich, { t: 'book.copy', spell: spell(2) }).no, undefined);
+  assert.match(play(rich, { t: 'book.copy', spell: spell(3) }).no?.n || '', /до нового уровня класса «Волшебник»/);
 });
 
 test('умения и запасы двух классов с одним именем подписаны, чьи они; у героя одного класса имена прежние', () => {

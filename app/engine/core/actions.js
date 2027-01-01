@@ -844,7 +844,10 @@ export const HOOK_RUN = {
       const cls = sh.acts.find((/** @type {any} */ x) => x.id === a.id)?.src?.cls;
       const cap = Math.ceil((sh.levels[cls] ?? 0) / 2) + (cls === 'wizard' ? sh.x?.recover_add ?? 0 : 0);   // гримуар (TCE): сумма кругов больше на 1, 2, 3
       const used = c.st.slots?.used || {};
-      const from = Object.keys(used).map(Number).filter((l) => l <= 5 && used[l] > 0).sort((x, y) => x - y);
+      const gone = Object.keys(used).map(Number).filter((l) => used[l] > 0), top = Math.min(5, cap);
+      // у героя нескольких классов ячейки бывают старше, чем умение может вернуть: сумма считается по уровню своего класса
+      const from = gone.filter((l) => l <= top).sort((x, y) => x - y);
+      if (!from.length && gone.length) c.no('none', `Умение возвращает ячейки до ${top} круга, а потрачены только старше. Их вернёт продолжительный отдых`, { go: 'rest.long' });
       if (!from.length) c.no('none', 'Все ячейки целы. Умение вернёт ячейку, когда вы потратите её на заклинание', { go: 'cast' });
       const list = opts.slots;
       if (!Array.isArray(list) || !list.length) c.no('need', `Какие ячейки вернуть? Сумма кругов до ${cap}`, { need: { field: 'slots', n: `Круги ячеек, сумма до ${cap}`, from, sum: cap } });
