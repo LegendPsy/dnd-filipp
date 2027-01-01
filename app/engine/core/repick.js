@@ -114,10 +114,12 @@ function pool(hero, rules, f) {
   return [];
 }
 
-/** Требование варианта «есть уровень такого класса» (списки Картоманта). @param {any} w @param {any} f @param {string} id */
+/** Требование варианта «есть такой класс или умение» (списки Картоманта). @param {any} w @param {any} f @param {string} id */
 function clsFits(w, f, id) {
-  const need = f.opts?.find((/** @type {any} */ o) => o.id === id)?.pre?.cls;
-  return !need || need.some((/** @type {string} */ x) => w.levels[x] > 0);
+  const ok = (/** @type {any} */ p) => !p || ((!p.cls || p.cls.some((/** @type {string} */ x) => w.levels[x] > 0))
+    && (!p.has || p.has.some((/** @type {string} */ x) => w.owned.some((/** @type {any} */ o) => o.id === x)))
+    && (!p.or || p.or.some(ok)));
+  return ok(f.opts?.find((/** @type {any} */ o) => o.id === id)?.pre);
 }
 
 /**

@@ -1,7 +1,7 @@
 // Уроки изобретателя: общие умения и четыре специальности. Пробные герои с ними: maker() в heroes.js.
 // Алексей 2026-12-26: «изобретатель сам по себе больше, чем просто вливание и стальной защитник… алхимия та же самая».
 import { q, has, tile, half, text, heart, now, field, around, col, tab, COIN, SLOTS as slots, PAY } from './find.js';
-import { tap, read, shut, open, openRight, shutRight, openLeft, press, toss, result, answer, ready, QUIET, USE } from './steps.js';
+import { tap, read, backToSheet, shut, open, openRight, shutRight, openLeft, press, toss, result, answer, ready, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -135,6 +135,7 @@ export const MAKER_SUBS = [
       openRight('Проведите влево'),
       tap('Нажмите плитку стального защитника', has('.mg-layer .ft-card', 'тально')),
       tap('Соберите его', USE),
+      backToSheet(),
       tap('Нажмите новую вкладку «Призванные»', tab('Призванные')),
       read('Это его лист', 'Свои хиты, своя защита, свои удары.', heart),
       read('Здесь сказано, как им управлять', 'Приказывают бонусным действием. Без приказа он только уклоняется.', text('В бою ему приказывают', '.sheet')),

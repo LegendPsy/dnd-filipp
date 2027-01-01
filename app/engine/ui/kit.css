@@ -389,6 +389,8 @@ html:root body .pk-row:disabled { opacity: .5; }
 .pk-row.is-work > .mode-sw { width: 112px; }
 .ft-offer-go { display: flex; flex-wrap: wrap; gap: 6px; }
 .pk-row.is-work > .ft-note:empty { display: none; }
+/* вопрос с кнопками («По какой цели?», «Сколько костей?»): на всю ширину строки, а не столбцом сбоку */
+.pk-row.is-work > .ft-note:has(.ft-types) { flex: 1 1 100%; }
 .pk-row-t > .ft-ask { color: var(--c-ink); }
 .pk-row-t > .ft-no { color: var(--c-warn); }
 

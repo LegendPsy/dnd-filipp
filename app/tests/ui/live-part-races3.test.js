@@ -103,7 +103,7 @@ for (let part = 0; part < 2; part++) test(`расы-3: у кубиков игр�
     const drawn = () => page.waitForFunction(() => /** @type {any} */ (window).SEEN.length, null, { timeout: 7000 }).catch(() => {});
     for (const k of keys) {
       if (k[0] === '>') await side(page, k.slice(1)); else if (k[0] === '<') await left(page, k.slice(1)); else if (k[0] === '=') await page.locator('.drawer-layer input:visible').first().fill(k.slice(1));
-      else { if (k === '^Готово') await drawn(); await tap(page, k, form); }
+      else { if (k === '^Готово') await drawn(); await tap(page, k, form); if (k === '^Бросить') await page.locator('.r2-layer.r3.is-open').waitFor(); }
     }
     await drawn(); const seen = await page.evaluate(() => /** @type {any} */ (window).SEEN);
     assert.ok(seen.includes(form), `${form}: сыграло ${seen.join(', ') || 'ничего'}`); assert.deepEqual(errors, [], form); await ctx.close();

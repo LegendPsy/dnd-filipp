@@ -159,7 +159,7 @@
 {"k":"item:galders-bubble-pipe","b":"llk","p":55,"ok":"40a6bfe248","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:gem-card","b":"bmt","p":14,"ok":"54fc4d871d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ghost-step-tattoo","b":"tce","p":128,"w":["кости 1d10 только словами"],"ok":"84d5f95abc","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:glowrune-pigment","b":"bgg","p":112,"w":["кости 1d4 только словами","нет кнопки с ценой action"],"ok":"579b669d58","m":"ЕЧУТР"}
+{"k":"item:glowrune-pigment","b":"bgg","p":112,"w":["кости 1d4 только словами","нет кнопки с ценой action"],"ok":"346cebd174","m":"ЕЧУТР"}
 {"k":"item:goggles-of-object-reading","b":"egw","p":267,"ok":"7f9ce8d1b8","m":"ЕЧУТР"}
 {"k":"item:gold-canary-figurine-of-wondrous-power","b":"ftd","p":23,"ok":"ea79f495d1","m":"ЕЧУТР"}
 {"k":"item:golgari-guild-signet","b":"ggr","p":178,"ok":"ba530fc5cc","m":"ЕЧУТР"}
@@ -243,7 +243,7 @@
 {"k":"item:mastix-whip-of-erebos","b":"mot","p":201,"ok":"768fd905e9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mighty-servant-of-leuk-o","b":"tce","p":131,"s":["в книге есть предел применений, у нас его нет"],"w":["кости 2d6 только словами","50 фт только словами","5 фт только словами","Сл 20 только словами","состояние charmed только словами","спасбросок wis не в данных"],"ok":"3a0914bf0f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mimir","b":"sato","p":13,"w":["кости 1d3 только словами","3 фт только словами","Сл 22 только словами","нет кнопки с ценой bonus"],"ok":"89ed4c9795","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:mind-lash","b":"vgm","p":81,"w":["спасбросок cha не в данных"],"ok":"be1892237d","m":"ЕЧУТР"}
+{"k":"item:mind-lash","b":"vgm","p":81,"w":["спасбросок cha не в данных"],"ok":"9a24b08494","m":"ЕЧУТР"}
 {"k":"item:mistral-mantle","b":"bgg","p":114,"ok":"28502256e3","m":"ЕЧУТР"}
 {"k":"item:mizzium-apparatus","b":"ggr","p":179,"ok":"d4a99444de","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mizzium-mortar","b":"ggr","p":179,"w":["2 фт только словами"],"ok":"712d5a4b29","m":"ЕЧУТР"}
@@ -269,7 +269,7 @@
 {"k":"item:outer-essence-shard","b":"tce","p":133,"w":["нет кнопки с ценой action"],"ok":"04fe17625c","m":"ЕЧУТР"}
 {"k":"item:outer-essence-shard-chaotic","b":"tce","p":133,"ok":"8e57dfad2d","m":"ЕЧУТР"}
 {"k":"item:outer-essence-shard-evil","b":"tce","p":133,"ok":"5034e5b498","m":"ЕЧУТР"}
-{"k":"item:outer-essence-shard-good","b":"tce","p":133,"ok":"bc8f851e68","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:outer-essence-shard-good","b":"tce","p":133,"ok":"00b96ad7bb","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:outer-essence-shard-lawful","b":"tce","p":133,"w":["состояние charmed только словами","состояние blinded только словами","состояние deafened только словами","состояние frightened только словами","состояние poisoned только словами","состояние stunned только словами"],"ok":"33d041cb30","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pariahs-shield","b":"ggr","p":180,"ok":"bf066457ae","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:peregrine-mask","b":"ggr","p":180,"ok":"fe8c1f285c","m":"ЕЧУТР"}
@@ -278,7 +278,7 @@
 {"k":"item:pipe-of-smoke-monsters","b":"xge","p":138,"ok":"452f1ee4b9","m":"ЕЧУТР"}
 {"k":"item:planecallers-codex","b":"tce","p":134,"ok":"a13de39db6","m":"ЕЧУТР"}
 {"k":"item:plate-of-knights-fellowship","b":"bmt","p":37,"ok":"5d2b29ff46","m":"ЕЧУТР"}
-{"k":"item:platinum-scarf","b":"ftd","p":24,"ok":"76c57dea0f","m":"ЕЧУТР"}
+{"k":"item:platinum-scarf","b":"ftd","p":24,"ok":"ac6d6a5de1","m":"ЕЧУТР"}
 {"k":"item:poison-absorbing-tattoo","b":"tce","p":119,"ok":"badc915379","m":"ЕЧУТР"}
 {"k":"item:pole-of-angling","b":"xge","p":138,"s":["10 фт из книги нет"],"ok":"bdc687a449","m":"ЕЧУТР"}
 {"k":"item:pole-of-collapsing","b":"xge","p":138,"ok":"7fd58a4960","m":"ЕЧУТР"}
@@ -296,7 +296,7 @@
 {"k":"item:prehistoric-figurine-of-wondrous-power-pyrite-plesiosaurus","b":"bgg","p":114,"ok":"d31bc87501","m":"ЕЧУТР"}
 {"k":"item:prismari-primer","b":"scc","p":39,"ok":"cc677711df","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:prosthetic-limb","b":"tce","p":134,"s":["в книге action, у нас без кнопки"],"ok":"73b11e1fd0","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
-{"k":"item:protective-verses","b":"tce","p":134,"w":["Сл 20 только словами"],"ok":"a9453cfa43","m":"ЕЧУТР"}
+{"k":"item:protective-verses","b":"tce","p":134,"w":["Сл 20 только словами"],"ok":"bc655075c8","m":"ЕЧУТР"}
 {"k":"item:psychic-absorbing-tattoo","b":"tce","p":119,"ok":"1988efc04e","m":"ЕЧУТР"}
 {"k":"item:puzzle-card","b":"bmt","p":14,"ok":"26f83aaa5c","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pyroconverger","b":"ggr","p":180,"ok":"b32a23ef87","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -391,7 +391,7 @@
 {"k":"item:stonebreakers-breastplate","b":"bgg","p":116,"ok":"3b5f47a362","m":"ЕЧУТР"}
 {"k":"item:stonemaker-war-pick","b":"bmt","p":68,"w":["кости 1d6 только словами"],"ok":"5edb45d434","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-awakened","b":"egw","p":273,"s":["костей 3d6 из книги нет"],"ok":"9817d04492","m":"ЕЧУТР"}
-{"k":"item:starshot-crossbow","b":"bmt","p":38,"ok":"96d81772f4","m":"ЕЧУТР"}
+{"k":"item:starshot-crossbow","b":"bmt","p":38,"ok":"8eac2c0f88","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-dormant","b":"egw","p":273,"ok":"9e54b07e22","m":"ЕЧУТР"}
 {"k":"item:stormgirdle-exalted","b":"egw","p":273,"s":["костей 4d6 из книги нет","костей 3d6 из книги нет"],"ok":"726e0e2222","m":"ЕЧУТР"}
 {"k":"item:strixhaven-pennant","b":"scc","p":39,"w":["10 фт только словами"],"ok":"63a39fc186","m":"ЕЧУТР"}

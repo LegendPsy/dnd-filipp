@@ -125,7 +125,7 @@ export const hexblade = {
       acts: [{ id: 'armor-of-hexes', n: 'Доспех проклятий', cost: 'reaction', when: 'hit', if: 'act:hexblades-curse & foe:hexblades-curse', roll: '1d6', note: 'атака проклятой вами цели: на 4 и больше она промахивается, что бы ни выпало' }],
     },
     {
-      id: 'master-of-hexes', n: 'Мастер проклятий', en: 'Master of Hexes',
+      id: 'master-of-hexes', n: 'Мастер проклятий', en: 'Master of Hexes', lifts: ['hexblades-curse'],
       note: 'проклятая цель умерла — можно перенести проклятие на другое видимое существо в 30 футах (если не недееспособны); хиты за смерть прежней тогда не восстанавливаются',
     },
   ],
@@ -217,7 +217,7 @@ export const genie = {
       acts: [{ id: 'elemental-gift-flight', n: 'Полёт гения', cost: 'bonus', use: PB_LONG, eff: { id: 'elemental-gift-flight', dur: '10 min', mods: [{ k: 'speed.fly', v: 30 }, { k: 'hover' }] } }],
     },
     {
-      id: 'sanctuary-vessel', n: 'Святилище в сосуде', en: 'Sanctuary Vessel',
+      id: 'sanctuary-vessel', n: 'Святилище в сосуде', en: 'Sanctuary Vessel', lifts: ['genies-vessel'],
       note: 'входя в сосуд, берёте с собой до пяти согласных видимых существ в 30 футах; бонусным действием выпускаете; кто пробыл внутри 10 минут, получает короткий отдых и прибавляет ваш бонус мастерства к вылеченному костями хитов: один раз, сколько бы костей ни потратил',
     },
     {

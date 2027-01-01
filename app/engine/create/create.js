@@ -124,7 +124,7 @@ export function creator(bundle, opt = {}) {
     if (!inCamp(dr, rec, inherit)) return false;
     const bk = rec?.book || inherit;
     if (Array.isArray(dr.books) && bk && !dr.books.includes(bk)) return false;
-    if (rec?.opt && dr.house?.opt?.[rec.opt] !== true) return false;
+    if (rec?.opt && !D.optOn(dr.house, rec.opt)) return false;
     return true;
   };
 

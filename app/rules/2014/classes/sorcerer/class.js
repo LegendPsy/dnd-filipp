@@ -88,7 +88,7 @@ export const sorcerer = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить один вариант метамагии или один заговор этого класса.
-      id: 'sorcerous-versatility', n: 'Универсальность чародея', en: 'Sorcerous Versatility', book: 'tce', opt: 'tce',
+      id: 'sorcerous-versatility', n: 'Универсальность чародея', en: 'Sorcerous Versatility', book: 'tce', opt: 'swaps',
       note: 'замены записаны у выборов: swap asi-tce у заговоров и метамагии',
     },
     {

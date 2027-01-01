@@ -46,14 +46,17 @@ export function foesOf(st) {
   return st.foes || [];
 }
 
+/** На ком стоит эффект: одна цель или две («Удвоенное заклинание» на Сглазе). @param {any} a запись state.act @returns {string[]} */
+export const markedBy = (a) => [a?.opts?.foe, a?.opts?.foe2].filter(Boolean);
+
 /**
- * На ком какие отметки: id эффекта → id цели.
- * @param {any} st @returns {Record<string, string>}
+ * На ком какие отметки: id эффекта → цели.
+ * @param {any} st @returns {Record<string, string[]>}
  */
 export function marksOf(st) {
-  /** @type {Record<string, string>} */
+  /** @type {Record<string, string[]>} */
   const out = {};
-  for (const a of st.act || []) if (a.opts?.foe) out[a.id] = a.opts.foe;
+  for (const a of st.act || []) if (a.opts?.foe) out[a.id] = [...(out[a.id] || []), ...markedBy(a)];
   return out;
 }
 
@@ -118,9 +121,21 @@ export function pickFoe(c, want) {
   return c.no('need', 'На кого?', { need: { field: 'foe', n: 'Цель', from: [...up.map((x) => x.id), 'new'] } });
 }
 
+/**
+ * Вторая цель метки с «Удвоенным заклинанием»: названная; не названа — единственная другая живая цель, иначе новая.
+ * @param {Ctx} c @param {string} first @param {string} [want]
+ */
+export function pickOther(c, first, want) {
+  const rest = foesOf(c.st).filter((x) => !x.down && x.id !== first);
+  if (want === undefined && rest.length > 1) c.no('need', 'Кто второй?', { need: { field: 'foe2', n: 'Вторая цель', from: [...rest.map((x) => x.id), 'new'] } });
+  const id = pickFoe(c, want ?? (rest.length ? rest[0].id : 'new'));
+  if (id === first) c.no('same', 'Вторая цель удвоенного заклинания — другое существо');
+  return id;
+}
+
 /** Эффект героя на этой цели и его запись правил. @param {Ctx} c @param {string} foe */
 function marksOn(c, foe) {
-  return (c.st.act || []).filter((/** @type {any} */ a) => a.opts?.foe === foe).map((/** @type {any} */ a) => ({ a, eff: actRec(c.rules, a)?.eff || {} }));
+  return (c.st.act || []).filter((/** @type {any} */ a) => markedBy(a).includes(foe)).map((/** @type {any} */ a) => ({ a, eff: actRec(c.rules, a)?.eff || {} }));
 }
 
 /** Имя эффекта (заклинание или умение). @param {Ctx} c @param {any} a */
@@ -299,7 +314,7 @@ export function foeShift(c, id, d) {
   return out;
 }
 
-/** foe.hurt {foe, n?, type?, by?, half?}: урон по цели (заклинание со спасброском, чужой удар). @param {Ctx} c @param {any} cmd */
+/** foe.hurt {foe, n?, type?, by?, half?, again?}: урон по цели (заклинание со спасброском, чужой удар). @param {Ctx} c @param {any} cmd */
 export function foeHurt(c, cmd) {
   /** @type {Record<string, number>} */
   let by;
@@ -309,6 +324,14 @@ export function foeHurt(c, cmd) {
   } else {
     if (!Number.isInteger(cmd.n) || cmd.n < 0) c.no('bad', 'Урон — целое число не меньше 0');
     by = { [cmd.type || 'none']: cmd.n };
+  }
+  // удар удвоился, когда цель провалила спасбросок (Смертельный удар): сам урон уже снят, добавить разницу. Считается от
+  // целого числа: сопротивление делит удвоенный урон, а не две половины
+  if (cmd.again) {
+    const f = foeGet(c, cmd.foe);
+    const two = Object.fromEntries(Object.entries(by).map(([t, n]) => [t, n * 2]));
+    c.out.hurt = foeShift(c, f.id, hurtSum(f, two).n - hurtSum(f, by).n);
+    return;
   }
   hurtFoe(c, cmd.foe, by, { half: !!cmd.half });
 }
@@ -383,7 +406,10 @@ function setDown(c, f, up) {
   /** @type {string[]} */
   const move = [];
   for (const { a, eff } of marksOn(c, f.id)) {
-    if (eff.foe?.end === 'down') {
+    if (eff.foe?.end === 'down' && a.opts.foe2) {
+      const { foe2, ...o } = a.opts;
+      c.st.act = c.st.act.map((/** @type {any} */ x) => (x === a ? { ...x, opts: { ...o, foe: o.foe === f.id ? foe2 : o.foe } } : x));
+    } else if (eff.foe?.end === 'down') {
       endAct(c, a);
       ended.push(a.id);
     } else if (moveCost(c.sheet(), eff)) move.push(a.id);
@@ -436,7 +462,7 @@ export function foeAdv(st, id, row, rules, sh) {
   if (rules) {
     for (const a of st.act || []) {
       const rec = actRec(rules, a);
-      if (!rec?.eff?.foeAdv || !(a.opts?.foe === id || (a.opts?.foes || []).includes(id))) continue;
+      if (!rec?.eff?.foeAdv || !(markedBy(a).includes(id) || (a.opts?.foes || []).includes(id))) continue;
       out.adv.push(1);
       out.why.push(`${rec.n}: преимущество`);
       if (rec.eff.once) (out.used = out.used || []).push(a);
@@ -481,9 +507,10 @@ export function moveCost(sheet, eff) {
 }
 
 /**
- * mark.move {id, foe, down?}: перенести метку (Сглаз, Метка охотника) на новую цель. Можно, только когда у прежней цели
+ * mark.move {id, foe, from?, down?}: перенести метку (Сглаз, Метка охотника) на новую цель. Можно, только когда у прежней цели
  * 0 хитов (foe.down; down: true — отметить это той же командой), ценой eff.foe.move (бонусное действие) и не в тот же ход, когда эффект наложен
- * («в один из следующих ходов»). Длительность и концентрация остаются прежними.
+ * («в один из следующих ходов»). Длительность и концентрация остаются прежними. Метка на двоих: from — с кого переносим
+ * (не назван — с того, кто упал).
  * @param {Ctx} c @param {any} cmd
  */
 export function markMove(c, cmd) {
@@ -494,14 +521,17 @@ export function markMove(c, cmd) {
   const name = markName(c, a);
   const cost = moveCost(c.sheet(), eff);
   if (!cost) c.no('no-move', `«${name}» на другую цель не переносится`);
-  if (cmd.down && foesOf(st).some((x) => x.id === a.opts.foe && !x.down)) foeDown(c, { foe: a.opts.foe });
-  const was = foesOf(st).find((x) => x.id === a.opts.foe);
+  const on = markedBy(a), fell = on.find((id) => foesOf(st).some((x) => x.id === id && x.down));
+  if (cmd.from !== undefined && !on.includes(cmd.from)) c.no('none', 'На этой цели такой метки нет');
+  const from = cmd.from ?? (cmd.down ? undefined : fell) ?? a.opts.foe;
+  if (cmd.down && foesOf(st).some((x) => x.id === from && !x.down)) foeDown(c, { foe: from });
+  const was = foesOf(st).find((x) => x.id === from);
   if (was && !was.down) c.no('foe-up', `Перенести «${name}» можно, когда у «${was.n}» 0 хитов. Отметьте, что цель упала`, { go: 'foe.down' });
   if (cost !== 'free' && c.fight && st.turn.me && a.opts.r === st.turn.round) c.no('same-turn', `«${name}» переносится в следующий свой ход`, { go: 'turn.end' });
   const foe = pickFoe(c, cmd.foe);
-  if (foe === a.opts.foe) c.no('same', 'Метка уже на этой цели');
+  if (on.includes(foe)) c.no('same', 'Метка уже на этой цели');
   c.spend(cost);
-  st.act = st.act.map((/** @type {any} */ x) => (x === a ? { ...x, opts: { ...x.opts, foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
+  st.act = st.act.map((/** @type {any} */ x) => (x === a ? { ...x, opts: { ...x.opts, [from === x.opts.foe2 ? 'foe2' : 'foe']: foe, ...(c.fight ? { r: st.turn.round } : {}) } } : x));
   c.emit('mark', { id: a.id, foe });
   c.out.mark = { id: a.id, foe };
   c.dirty();
@@ -511,9 +541,11 @@ export function markMove(c, cmd) {
  * Положить отметку эффекта на цель: opts действующего эффекта получают foe (и раунд, чтобы перенос был со следующего хода).
  * Зовут cast и use, когда у записи eff.foe.
  * @param {Ctx} c @param {string} id эффект @param {string} foe @param {Record<string, any>} o2 opts эффекта
+ * @param {string} [foe2] вторая цель («Удвоенное заклинание»)
  */
-export function markOn(c, id, foe, o2) {
+export function markOn(c, id, foe, o2, foe2) {
   o2.foe = foe;
+  if (foe2) o2.foe2 = foe2;
   if (c.fight) o2.r = c.st.turn.round;
   c.emit('mark', { id, foe });
 }
@@ -523,7 +555,7 @@ export function foesAfterFight(c) {
   const st = c.st;
   foesForget(c, 'fight');
   if (!st.foes) return;
-  const held = new Set(Object.values(marksOf(st)));
+  const held = new Set(Object.values(marksOf(st)).flat());
   st.foes = st.foes.filter((/** @type {any} */ x) => held.has(x.id));
   if (!st.foes.length) delete st.foes;
 }
@@ -536,8 +568,8 @@ export function foesAfterFight(c) {
 export function foesTidy(c, before) {
   const st = c.st;
   if (st.turn || !st.foes) return;
-  const was = new Set(Object.values(marksOf(before)));
-  const now = new Set(Object.values(marksOf(st)));
+  const was = new Set(Object.values(marksOf(before)).flat());
+  const now = new Set(Object.values(marksOf(st)).flat());
   const gone = [...was].filter((id) => !now.has(id));
   if (!gone.length) return;
   st.foes = st.foes.filter((/** @type {any} */ x) => !gone.includes(x.id));

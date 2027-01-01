@@ -244,7 +244,9 @@ for (const spell of ['witch-bolt', 'vampiric-touch']) test(`${spell}: конце
   assert.equal(await page.locator('.live-fx').count(), 0, 'сцена началась раньше ответа');
   await rolls(page, 'auto', 'урон', () => press(page, 'Попал'));
   await press(page, 'Готово');
-  await page.locator('.live-fx').first().waitFor({ state: 'attached' });
+  // шторка после дела стоит (Алексей 2026-12-29): сцена играет в ней, на нажатой плитке, а не ждёт на листе, пока её закроют
+  await page.locator('.live-fx.is-panel').first().waitFor({ state: 'attached' });
+  assert.ok(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.isOpen), 'шторка закрылась сама');
   assert.deepEqual(errors, []);
   await ctx.close();
 });

@@ -44,8 +44,10 @@ test('места «Боя»: одни и те же у всех героев, п�
         n++;
       }
       // без своего выбора место показывает всё по порядку, кроме того, что в нынешнем теле невозможно («Лечение ячейкой в облике»)
+      // и небоевого быстрого («Обнаружение мыслей»): его ставит сам игрок (само оно встаёт, только когда место иначе пустое)
+      const keen = l.all.some((r) => !r.calm);
       const off = l.all.filter((r) => /(^|&)\s*form\b/.test(String(rules.acts.get(r.act?.id)?.a?.if || '')));
-      if (l.id !== 'fight.reaction') assert.deepEqual(l.items.map((r) => r.key), l.all.filter((r) => !off.includes(r)).map((r) => r.key), tag);
+      if (l.id !== 'fight.reaction') assert.deepEqual(l.items.map((r) => r.key), l.all.filter((r) => !off.includes(r) && !(keen && r.calm)).map((r) => r.key), tag);
     }
     for (const r of P.bonus.all) assert.equal(r.cost, 'bonus', `${tag}: ${r.key}`);
     for (const r of P.reaction.all) assert.equal(r.cost, 'reaction', `${tag}: ${r.key}`);
@@ -57,6 +59,39 @@ test('места «Боя»: одни и те же у всех героев, п�
     assert.deepEqual(P.reaction.items.map((r) => r.key), own.length ? own : ['basic:opportunity'], `${tag}: сама провоцированная атака стоит у пустой реакции`);
   });
   assert.ok(n > 2000, `плиток проверено: ${n}`);
+});
+
+// Алексей 2026-12-30: «его можно реализовать в бою, потому что оно мгновенное, его не нужно час или минуту колдовать…
+// заклинания, которые колдуются час или накладываются ритуалом… в бою не будут работать… нужно проверку сделать».
+// До этого решало, что заклинание делает: 108 быстрых («Изгнание», «Врата») поставить было нельзя, а 44 долгих
+// («Магический круг», «Освящение») стояли.
+test('поставить на «Бой» можно каждое заклинание, которое успевают за ход, и ни одного долгого: все заклинания правил', () => {
+  /** @param {any[]} spells @param {any[]} [attacks] */
+  const at = (spells, attacks = []) => { const P = fightPlaces({ state: {} }, { spells, attacks, acts: [], res: {} }, rules); return [P.action, P.bonus, P.reaction]; };
+  const COSTS = ['action', 'bonus', 'reaction'];
+  let quick = 0, slow = 0;
+  for (const rec of rules.spells.values()) {
+    const key = `spell:${rec.id}`, i = COSTS.indexOf(rec.time), L = at([{ id: rec.id }]);
+    assert.deepEqual(L.map((l) => l.all.some((r) => r.key === key)), COSTS.map((_, k) => k === i), `${rec.n}: накладывают ${rec.time}`);
+    // то же заклинание строкой атаки (с уроном): долгому на «Бое» не место и так
+    const A = at([{ id: rec.id }], [{ kind: 'spell', with: rec.id }]);
+    assert.equal(A.some((l) => l.all.some((r) => r.key === `atk:${rec.id}`)), i >= 0, `${rec.n}: атака, накладывают ${rec.time}`);
+    // только ритуалом (книга, черта) — на 10 минут дольше
+    assert.ok(!at([{ id: rec.id, ritual: 'only' }]).some((l) => l.all.some((r) => r.key === key)), `${rec.n}: только ритуалом`);
+    if (i >= 0) quick++; else slow++;
+  }
+  assert.ok(quick > 400 && slow > 70, `быстрых ${quick}, долгих ${slow}`);
+  // умение делает долгое заклинание быстрым: решает время у героя
+  assert.deepEqual(at([{ id: 'find-familiar', time: 'action' }])[0].all.map((r) => r.key).includes('spell:find-familiar'), true);
+});
+
+test('быстрое небоевое само на «Бой» не встаёт, но выбранное игроком стоит', () => {
+  const sheet = { spells: [{ id: 'light' }, { id: 'mass-heal' }, { id: 'gate' }], attacks: [], acts: [], res: {} };
+  const free = fightPlaces({ state: {} }, sheet, rules).action;
+  assert.deepEqual(free.items.map((r) => r.key), ['spell:mass-heal']);
+  assert.deepEqual(free.all.map((r) => r.key), ['spell:light', 'spell:gate', 'spell:mass-heal'], 'в списке по кругам');
+  const mine = fightPlaces({ state: {}, prefs: { fight: { action: ['spell:gate', 'spell:light'] } } }, sheet, rules).action;
+  assert.deepEqual(mine.items.map((r) => r.key), ['spell:gate', 'spell:light']);
 });
 
 test('блок класса: группа общего запаса — запас нескольких умений; запас одного умения живёт в его плитке', () => {

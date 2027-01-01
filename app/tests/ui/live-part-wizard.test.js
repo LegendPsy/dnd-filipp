@@ -24,11 +24,11 @@ const TILES = [
 const HELD = [use('minor-alchemy', SHAPE, undefined, undefined, 'ties.focus'), use('adjust-density', PULL, { self: true, way: 'light' }, undefined, 'ties.focus'), use('event-horizon', PULL, undefined, undefined, 'ties.focus')];
 const USE = '^Использовать';
 /** Нажать в правой шторке: умение, традиция, кнопки. @type {[string, string, string[]][]} */
-const PRESS = [['illusory-self', 'school-of-illusion', [USE]], ['arcane-deflection', WAR, [USE]], ['chronal-shift', TIME, [USE]], ['arcane-abeyance', TIME, [USE]], ['convergent-future', TIME, [USE]]];
+const PRESS = [['illusory-self', 'school-of-illusion', [USE]], ['arcane-deflection', WAR, [USE]], ['chronal-shift', TIME, [USE]], ['convergent-future', TIME, [USE]]];
 /** Живут в окне «Книга заклинаний». */
 const IN_BOOK = ['wizardly-quill', 'awakened-ritual', 'master-scrivener'];
 /** Отдельные проверки ниже. */
-const APART = ['transmuters-stone', 'mm-transmuters-stone', 'grim-harvest', 'manifest-mind-cast', 'mm-manifest-mind-cast'];
+const APART = ['transmuters-stone', 'mm-transmuters-stone', 'grim-harvest', 'manifest-mind-cast', 'mm-manifest-mind-cast', 'arcane-abeyance'];
 
 testPart({ name: 'волшебник, окончание', mats, jobs: 4, scenes: { WAYS: Object.fromEntries(TILES.map(([id]) => [id, scenes.WAYS[id]])) }, uses: TILES });
 testPart({ name: 'волшебник, концентрация', mats: { MATS: {} }, scenes: { WAYS: /** @type {any} */ (scenes.HOLDS) }, uses: HELD });
@@ -181,4 +181,22 @@ test('волшебник: у каждого броска своя форма', (
   assert.equal(new Set(own).size, own.length);
   assert.deepEqual(Object.keys(GIFTS).sort(), ['arcane-deflection-save', 'power-surge']);
   assert.deepEqual([LESS, Object.keys(META)], [['one-with-the-word'], ['manifest-mind-cast']]);
+});
+
+test('волшебник: «Сжатие магии» отмечают на заклинании, оно уходит в бусину, а потом его выпускают', async () => {
+  const { ctx, page, errors } = await open(TIME);
+  await right(page);
+  await tap(page, 'Огненный шар');
+  await tap(page, '^Сжатие магии');
+  await tap(page, '^Убрать в бусину');
+  assert.match(await page.locator('.drawer-layer .act-with').last().innerText(), /ещё не сработало.*бусине/s);
+  await page.locator('.drawer .drawer-close').click();
+  await plays(page, 'arcane-abeyance');
+  await page.waitForTimeout(500);
+  await right(page);
+  await tap(page, '^Сжатие магии');
+  await tap(page, '^Выпустить');
+  await page.locator('.drawer-layer .go').filter({ hasText: /Использовать|Бросить/ }).last().waitFor();
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });

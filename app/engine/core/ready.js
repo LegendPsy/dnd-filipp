@@ -5,9 +5,26 @@
 // Правило одно на оба вида: пока ни у одной вещи вида отметки нет (герой из прежнего времени), к бою считается всё;
 // с первой отметки или с первой новой вещи — только отмеченное (things.js readyInit).
 
+/** Цена хода: то, что успевают за свой ход или в ответ. Минута, час, ритуал — не для боя. */
+const TURN = ['action', 'bonus', 'reaction', 'free'];
+
 /**
- * Заклинание нужно в бою: что-то делает (урон, эффект, спасбросок, лечение, состояние) или идёт бонусным действием
- * и реакцией. @param {any} rec
+ * МОЖНО ЛИ ПОСТАВИТЬ НА «БОЙ» (Алексей 2026-12-30: «его можно реализовать в бою, потому что оно мгновенное, его не нужно
+ * час или минуту колдовать… заклинания, которые накладываются ритуалом… в бою не будут работать»). Решает одно: сколько
+ * его накладывают. Что заклинание делает, не важно: «Изгнание», «Свет» и «Врата» ставит на «Бой» сам игрок.
+ * Отдаёт цену хода или '' (долгое либо только ритуалом).
+ * @param {any} rec @param {any[]} mine записи этого заклинания у героя (sheet.spells): своё время бывает у записи
+ * @returns {string}
+ */
+export function turnCost(rec, mine) {
+  const live = mine.filter((s) => s.ritual !== 'only');
+  const own = live.find((s) => TURN.includes(s.time));
+  return own ? own.time : live.some((s) => !s.time) && TURN.includes(rec.time) ? rec.time : '';
+}
+
+/**
+ * Встаёт ли на «Бой» САМО, пока игрок не выбирал: что-то делает в бою (урон, эффект, спасбросок, лечение, состояние) или
+ * идёт бонусным действием и реакцией. Остальное быстрое (turnCost) ждёт в списке «Можно поставить». @param {any} rec
  */
 export function fightSpell(rec) {
   if (rec.where && !rec.where.includes('fight')) return false;
@@ -30,8 +47,7 @@ export function isArm(rules, it) {
 export function isUse(rules, it) {
   const rec = it.id !== undefined ? rules.items.get(it.id) : undefined;
   if (!rec || rec.when !== 'carried' || rec.cat === 'ammo' || rec.magic?.attune || isArm(rules, it)) return false;
-  return (rec.acts || []).some((/** @type {any} */ a) => ['action', 'bonus', 'reaction', 'free'].includes(a.cost) && !a.when
-    && !(a.spell && !fightSpell(rules.spells.get(a.spell) || {})));
+  return (rec.acts || []).some((/** @type {any} */ a) => TURN.includes(a.cost) && !a.when);
 }
 
 /** Вещи, которыми пользуются из сумки: взяты ли к бою. @param {any} hero @param {any} rules @returns {{it: any, on: boolean}[]} */

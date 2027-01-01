@@ -50,7 +50,7 @@ export const arcaneArcher = {
       acts: [{ id: 'curving-shot', n: 'Странствующая стрела', cost: 'bonus', spot: 'bar', when: 'miss', hook: 'new-attack', if: 'with:shortbow|longbow', note: 'новый бросок атаки по другой цели в 60 футах от первой' }],
     },
     // инициатива без выстрелов — один возвращается
-    { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
+    { id: 'ever-ready-shot', n: 'Выстрел всегда наготове', en: 'Ever-Ready Shot', lifts: ['arcane-shot'], mods: [{ k: 'back.arcane-shot.init-empty', v: 1 }] },
   ],
 };
 
@@ -115,7 +115,7 @@ export const samurai = {
       note: 'если спасбросками Мудрости уже владели — Интеллекта или Харизмы',
     },
     // инициатива без «Боевого духа» — одно использование возвращается
-    { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
+    { id: 'tireless-spirit', n: 'Неутомимая душа', en: 'Tireless Spirit', lifts: ['fighting-spirit'], mods: [{ k: 'back.fighting-spirit.init-empty', v: 1 }] },
     // атака с преимуществом в действии Атака: отказаться от преимущества ради ещё одной атаки по той же цели; раз в ход
     { id: 'rapid-strike', n: 'Быстрый удар', en: 'Rapid Strike',
       acts: [{ id: 'rapid-strike', n: 'Быстрый удар', cost: 'free', if: 'turn:own', afterAct: 'attack', use: { n: 1, on: 'turn' }, grant: { n: 1, only: 'weapon' }, note: 'одну атаку действия «Атака», которая была бы с преимуществом, бросьте без него: ещё одна атака оружием по той же цели' }],
