@@ -114,13 +114,13 @@ test('партия: казна — монеты из своего кошельк
   await ctx.close();
 });
 
-test('партия: свиток и начатая палочка через запасы приходят такими же; на прежний сервер их не отдать', async () => {
+test('партия: свиток и начатая палочка через запасы приходят такими же, и через прежний сервер; что туда не влезет, остаётся у вас', async () => {
   const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
   for (const kind of ['full', 'old']) {
     const page = await ctx.newPage(), errors = watchErrors(page);
     // сумка со свитком «Огненный шар» и пустой палочкой
     await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; },
-      { ...FIXTURE.hero, bag: { ...FIXTURE.hero.bag, items: [{ uid: 'z1', id: 'spell-scroll-3rd-level', sp: 'fireball' }, { uid: 'z2', id: 'wand-of-magic-missiles', ch: 7, note: 'трещина' }] } });
+      { ...FIXTURE.hero, bag: { ...FIXTURE.hero.bag, items: [{ uid: 'z1', id: 'spell-scroll-3rd-level', sp: 'fireball' }, { uid: 'z2', id: 'wand-of-magic-missiles', ch: 7, note: 'трещина' }, ...(kind === 'old' ? [{ uid: 'z3', id: 'dagger', mg: true }] : [])] } });
     await open(page, `tab=char&party=${kind}`);
     const bag = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items.filter((/** @type {any} */ x) => x.sp || x.note).map((/** @type {any} */ x) => [x.id, x.sp || '', x.ch || 0, x.note || '']));
     const had = await bag();
@@ -129,8 +129,17 @@ test('партия: свиток и начатая палочка через з�
     await page.locator('.drawer .party-pick-b', { hasText: 'Огненный шар' }).first().click();
     await page.locator('.drawer .pk-go').click();
     if (kind === 'old') {
+      // прежний сервер знает только ключ и название: заклинание свитка едет в ключе
+      await page.waitForFunction(() => /** @type {any} */ (window).partyServer.parties.get('K7M4PX').stock.some((/** @type {any} */ x) => !x.it && /~sp=fireball/.test(x.k)));
+      // а отметка «волшебная» в ключ не влезает: молча её терять нельзя
+      await page.locator('.drawer .party-pick-b', { hasText: 'Кинжал' }).first().click();
+      await page.locator('.drawer .pk-go').click();
       await page.locator('.drawer .party-net', { hasText: 'Вещь осталась у вас' }).waitFor();
-      assert.deepEqual(await bag(), had);
+      await page.locator('.drawer-close').click();
+      await page.locator('.party-stock [data-k*="~sp=fireball"]').first().click();
+      await page.locator('.drawer .go', { hasText: 'Взять себе' }).click();
+      await page.waitForFunction(() => !document.querySelector('.party-stock [data-k*="~sp=fireball"]'));
+      assert.deepEqual((await bag()).sort(), had.sort());
     } else {
       await page.waitForFunction(() => /** @type {any} */ (window).partyServer.parties.get('K7M4PX').stock.some((/** @type {any} */ x) => x.it?.sp === 'fireball'));
       await page.locator('.drawer .party-pick-b', { hasText: 'Палочка' }).first().click();
