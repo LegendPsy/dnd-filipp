@@ -11,6 +11,7 @@ import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
+import { HOLD } from './freed.js';
 import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
@@ -407,6 +408,17 @@ function halved(c, sh, cmd) {
       continue;
     }
     // временные хиты умения встают до урона и принимают его (Гробница Левистуса): цена, запас и эффект — обычной командой use
+    if (raw.hook === 'void-dmg' && raw.eff) {
+      // урона нет, и неуязвимость остаётся дальше (Первородный страж): эффект и цена — обычной командой use
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id });
+      } finally {
+        c.inDmg = false;
+      }
+      c.voidHit = raw.back || 'none';
+      continue;
+    }
     if (raw.hook === 'soak-dmg') {
       c.inDmg = true;
       try {
@@ -827,13 +839,16 @@ export function heal(c, cmd) {
   healBy(c, cmd.n);
 }
 
+/** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
+export const formThp = (c) => !!(c.st.form && c.rules.spells.get(c.st.form.via)?.form?.thp);
+
 /** @param {Ctx} c @param {number} n */
 export function healBy(c, n) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: лечение уже не поможет, вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
-  if (st.form && sh.form && !sh.form.missing) {
+  if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
     const before = st.form.hp.cur;
     st.form.hp.cur = Math.min(sh.form.hp.max, before + n);
     c.emit('hp.heal', { n: st.form.hp.cur - before });
@@ -884,6 +899,10 @@ export function askSwap(c, fresh) {
 export function tempBy(c, n, from, keep, force) {
   const st = c.st;
   if (n < 0) c.no('bad', 'Временные хиты — число не меньше 0');
+  if (formThp(c)) {
+    c.out.kept = st.form.hp.cur;
+    return;
+  }
   const hp = st.form ? st.form.hp : st.hp;
   if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
@@ -1159,7 +1178,7 @@ function effOver(c, a) {
     addAct(c, {
       id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur,
       // кнопки хвоста — кнопки того же заклинания: круг ячейки и класс прежние
-      ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(a.opts?.cls ? { cls: a.opts.cls } : {}) } } : {}),
+      ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(a.opts?.n !== undefined ? { n: a.opts.n } : {}), ...(a.opts?.cls ? { cls: a.opts.cls } : {}) } } : {}),
     });
     if (c.dawn) { const x = st.act.find((/** @type {any} */ y) => y.id === out.tail); x.opts = { ...x.opts, r: (st.turn?.round ?? 1) - 1 }; }
   }
@@ -1401,7 +1420,9 @@ export function effAdd(c, cmd) {
   if (n0.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
   // заклинание только накладывает состояния (Удержание личности): они включаются в «Состояниях», кто наложил — по названию
   if (raw?.on?.cond) {
-    for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
+    const free = c.sheet().freed ? raw.on.cond.filter((/** @type {any} */ x) => !HOLD.has(x.id)) : raw.on.cond;
+    if (!free.length) c.no('immune', `Магия не может вас парализовать, опутать или замедлить: ${c.sheet().freed}. «${raw.n}» не действует, скажите мастеру`);
+    for (const x of free) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
     return;
   }
   // облик на другого (Превращение): в кого — спросит лист; облик уходит, когда его снимут или кончатся хиты облика

@@ -51,15 +51,15 @@
 {"k":"option:maneuver/precision-attack","b":"phb","p":74,"ok":"7140bccece","m":"ЕЧУТР"}
 {"k":"option:maneuver/pushing-attack","b":"phb","p":74,"ok":"c754121649","m":"ЕЧУТР"}
 {"k":"option:maneuver/rally","b":"phb","p":74,"ok":"ecd46c7d18","m":"ЕЧУТР"}
-{"k":"option:maneuver/riposte","b":"phb","p":74,"ok":"51c301de76","m":"ЕЧУТР"}
+{"k":"option:maneuver/riposte","b":"phb","p":74,"ok":"d635126dc9","m":"ЕЧУТР"}
 {"k":"option:maneuver/sweeping-attack","b":"phb","p":74,"ok":"7d81d2dac2","m":"ЕЧУТР"}
 {"k":"option:maneuver/trip-attack","b":"phb","p":74,"ok":"620d266be0","m":"ЕЧУТР"}
 {"k":"option:maneuver/ambush","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"289cd8fc15","m":"ЕЧУТР"}
 {"k":"option:maneuver/bait-and-switch","b":"tce","p":42,"w":["состояние incapacitated только словами"],"ok":"603a874141","m":"ЕЧУТР"}
-{"k":"option:maneuver/brace","b":"tce","p":42,"ok":"8f44374b69","m":"ЕЧУТР"}
+{"k":"option:maneuver/brace","b":"tce","p":42,"ok":"18707f9f3b","m":"ЕЧУТР"}
 {"k":"option:maneuver/commanding-presence","b":"tce","p":42,"ok":"5271e69ace","m":"ЕЧУТР"}
 {"k":"option:maneuver/grappling-strike","b":"tce","p":42,"ok":"d7c0bdfa00","m":"ЕЧУТР"}
-{"k":"option:maneuver/quick-toss","b":"tce","p":42,"ok":"dadda56b69","m":"ЕЧУТР"}
+{"k":"option:maneuver/quick-toss","b":"tce","p":42,"ok":"4320059eea","m":"ЕЧУТР"}
 {"k":"option:maneuver/tactical-assessment","b":"tce","p":42,"ok":"70f7d209ab","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/banishing-arrow","b":"xge","p":29,"ok":"dbbb880f05","m":"ЕЧУТР"}
 {"k":"option:arcane-shot/beguiling-arrow","b":"xge","p":29,"ok":"661fde9b98","m":"ЕЧУТР"}
@@ -76,7 +76,7 @@
 {"k":"option:rune/hill-rune","b":"tce","p":44,"w":["состояние poisoned только словами"],"ok":"09cad34cfa","m":"ЕЧУТР"}
 {"k":"option:rune/storm-rune","b":"tce","p":44,"ok":"ad03993a7e","m":"ЕЧУТР"}
 {"k":"option:pact-boon/pact-of-the-chain","b":"phb","p":107,"ok":"f0995ca20e","m":"ЕЧУТР"}
-{"k":"option:pact-boon/pact-of-the-blade","b":"phb","p":107,"ok":"27072f3c55","m":"ЕЧУТР"}
+{"k":"option:pact-boon/pact-of-the-blade","b":"phb","p":107,"ok":"e44d1ef879","m":"ЕЧУТР"}
 {"k":"option:pact-boon/pact-of-the-tome","b":"phb","p":107,"ok":"9238f6e60f","m":"ЕЧУТР"}
 {"k":"option:pact-boon/pact-of-the-talisman","b":"tce","p":70,"ok":"0960b6558b","m":"ЕЧУТР"}
 {"k":"option:invocation/agonizing-blast","b":"phb","p":110,"ok":"c72cdab10c","m":"ЕЧУТР"}
@@ -159,7 +159,7 @@
 {"k":"option:artificer-infusion/homunculus-servant","b":"tce","p":20,"s":["костей 2d6 из книги нет"],"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"b3ce9f2aa1","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/mind-sharpener","b":"tce","p":20,"w":["спасбросок con не в данных"],"ok":"9aa75070e8","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/radiant-weapon","b":"tce","p":20,"ok":"de12378e5a","m":"ЕЧУТР"}
-{"k":"option:artificer-infusion/repeating-shot","b":"tce","p":20,"ok":"803e957470","m":"ЕЧУТР"}
+{"k":"option:artificer-infusion/repeating-shot","b":"tce","p":20,"ok":"a87069a578","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/repulsion-shield","b":"tce","p":20,"ok":"fb5a28a125","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/resistant-armor","b":"tce","p":20,"ok":"4149a85ed2","m":"ЕЧУТР"}
 {"k":"option:artificer-infusion/returning-weapon","b":"tce","p":20,"ok":"6082063651","m":"ЕЧУТР"}

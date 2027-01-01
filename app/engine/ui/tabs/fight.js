@@ -1784,7 +1784,7 @@ function hurtPart(ctx, box, done) {
   // у героя есть защита к этому виду — тонкая пометка у слова
   const defOf = (/** @type {string} */ k) => ['imm', 'res', 'vuln'].find((x) => ctx.sheet.defense?.[x]?.includes(k));
   const defWord = (/** @type {string} */ k) => ({ imm: 'иммунитет: урона нет', res: 'сопротивление: вдвое', vuln: 'уязвимость: вдвое больше' }[defOf(k) || ''] || '');
-  const kinds = dmgPicks(Object.keys(DAMAGE), { label: 'Вид урона', gist: defWord, set: (k, on) => { type = on ? k : undefined; showDef(); ward?.(); } });
+  const kinds = dmgPicks(Object.keys(DAMAGE), { label: 'Вид урона', gist: defWord, set: (k, on) => { type = on ? k : undefined; showDef(); dodgeFit(); ward?.(); } });
   for (const b of /** @type {HTMLElement[]} */ ([...kinds.children])) { const d = defOf(String(b.dataset.dmg)); if (d) b.dataset.def = d; }
   box.append(kinds);
   showDef();
@@ -1799,6 +1799,18 @@ function hurtPart(ctx, box, done) {
   let dexSw = null;
   /** @type {HTMLElement | null} */
   let dodgeSw = null;
+  // ответ только на свой вид урона (Первородный страж: пять видов, пять неуязвимостей): строка видна, когда этот вид назван
+  const dodgeFit = () => {
+    for (const a of dodgeActs) {
+      const only = /^type:([a-z|]+)$/.exec(String(rawOf(a.id)?.if || ''))?.[1].split('|');
+      const b = only && dodgeSw?.querySelector(`[data-act="${a.id}"]`);
+      if (!b) continue;
+      const fits = type !== undefined && only.includes(type);
+      /** @type {HTMLElement} */ (b).hidden = !fits;
+      if (!fits) { if (dodge === a.id) dodge = undefined; also.delete(a.id); }
+    }
+    mark();
+  };
   const mark = () => {
     if (dexSw) modeShow(dexSw, dex);
     if (dodgeSw) modeShow(dodgeSw, [...(dodge ? [dodge] : []), ...also]);
@@ -1832,6 +1844,7 @@ function hurtPart(ctx, box, done) {
       mark();
     }, { label: 'Чем уменьшить урон', hide: true, key: 'dodge', cols: 1 });
     cuts.append(dodgeSw);
+    dodgeFit();
     for (const a of dodgeActs) {
       const o = lessNow.get(a.id);
       if (o?.ask?.length) cuts.append(el('p', 'drawer-text ft-def ft-dodge-if', `${dodgeActs.length > 1 ? `${rawOf(a.id)?.n || a.n}: если` : 'Если'} ${o.ask.join('; ')}.`));

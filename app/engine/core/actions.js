@@ -14,7 +14,7 @@ import { Report } from '../format/check.js';
 import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
+import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, formThp, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { restedOk, restedMark } from './rested.js';
 import { summonEnd, summonHeal, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
@@ -555,7 +555,7 @@ export const HOOK_RUN = {
   // урона нет совсем, иногда с лечением (татуировки поглощения, Маска Шута): тоже вместе с уроном
   'void-dmg': {
     check(c, a) {
-      c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
+      if (!c.inDmg) c.no('in-damage', `«${a.n}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
     },
   },
   // временные хиты принимают сам урон, на который ответили (Гробница Левистуса): тоже вместе с ним
@@ -2365,7 +2365,7 @@ const areaCure = (c, rec) => !!(rec.cure && rec.save && rec.area) && cureList(c.
 /** Сколько хитов может добрать сам герой (в облике — облик); half — только до половины максимума. @param {Ctx} c @param {boolean} [half] */
 function selfRoom(c, half) {
   const st = c.st, sh = c.sheet();
-  const b = st.form && sh.form && !sh.form.missing ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
+  const b = st.form && sh.form && !sh.form.missing && !formThp(c) ? { cur: st.form.hp.cur, max: sh.form.hp.max } : { cur: st.hp.cur, max: sh.hp.max };
   return (half ? Math.floor(b.max / 2) : b.max) - b.cur;
 }
 
@@ -4101,7 +4101,7 @@ export function use(c, cmd, redo = false) {
   const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((/** @type {any} */ p) => [].concat(p.res ?? [])).flat().find((/** @type {any} */ id) => sh.res[id]?.die !== undefined);
   // своей кости у умения нет, а в уроне она названа: кость оружия, которым попали («Орочье буйство»)
   const wDie = needDie ? c.hit?.die ?? dieOf(inHand) : undefined;
-  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0) };
+  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? (pool && (pool.opts?.spent || actRec(c.rules, pool)?.eff?.tally) ? pool.opts?.n : undefined) ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0) };
   // умение обрывает другое (Единство со словом: дух книги уходит)
   if (raw.ends) {
     const on = (st.act || []).find((/** @type {any} */ a) => a.id === raw.ends);
@@ -4409,7 +4409,7 @@ export function rowPick(c, cmd) {
 }
 
 /** Вопросы заклинания, на которые отвечают прямо умению вещи: вид урона, вариант, кого призвать и чем платить. */
-const SPELL_ASKS = ['type', 'way', 'creature', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp', 'move'];
+const SPELL_ASKS = ['type', 'way', 'creature', 'creature2', 'creature3', 'pick', 'what', 'ab', 'skill', 'as', 'to', 'comp', 'move'];
 
 /**
  * Ответы самому заклинанию вещи: в opts.spell или рядом, как спросило заклинание (свиток «Оживления мёртвых» спрашивает,

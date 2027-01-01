@@ -510,7 +510,9 @@ function uses(r, path, u, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} e @param {Ctx} ctx */
 function effect(r, path, e, ctx) {
-  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero', 'healFull'])) return;
+  if (!shape(r, path, e, [], ['id', 'dur', 'rolled', 'conc', 'end', 'endBy', 'mods', 'acts', 'cond', 'tags', 'temp', 'tail', 'grow', 'caster', 'rows', 'alter', 'turn', 'cap', 'foe', 'durUp', 'stay', 'once', 'spend', 'pick', 'ask', 'them', 'foeAdv', 'hit', 'att', 'weapon', 'types', 'with', 'exh', 'from', 'condEnd', 'guests', 'over', 'quit', 'd20', 'many', 'keep', 'gives', 'on', 'suit', 'onZero', 'healFull', 'tally'])) return;
+  // tally — сколько ваших ходов закончилось, пока эффект держится (n в формулах его действий)
+  if (e.tally !== undefined && e.tally !== true) r.add(path + '.tally', 'только true');
   // эффект на одном оружии: not 'magic' — только обычное, 'bonus' — без своей прибавки к атаке и урону, only — какое, other — можно и чужое
   if (e.weapon !== undefined && shape(r, path + '.weapon', e.weapon, [], ['not', 'only', 'other', 'prop', 'as', 'mine', 'make'])) {
     // make — оружие создаётся в руке и исчезает с эффектом: range — какое, also — что ещё даёт воззвание
@@ -826,7 +828,8 @@ function doPart(r, path, o, ctx) {
     if (s.like !== undefined) ctx.needSpell(r, path + '.summon.like', s.like);
     tags(r, path + '.summon', s.tags);
   }
-  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours'])) {
+  if (o.form !== undefined && shape(r, path + '.form', o.form, ['kind', 'from', 'cr'], ['fly', 'swim', 'hours', 'thp'])) {
+    if (o.form.thp !== undefined && o.form.thp !== true) r.add(path + '.form.thp', 'только true');
     // wild — Дикий облик (свой ум); poly — Превращение (всё тело и ум существа, заклинаний нет); shape — Изменение формы (свой ум, заклинания можно)
     oneOf(r, path + '.form.kind', o.form.kind, ['wild', 'poly', 'shape', 'shapes'], 'вид облика');
     if (shape(r, path + '.form.from', o.form.from, [], ['type', 'only', 'not', 'notSize'])) {

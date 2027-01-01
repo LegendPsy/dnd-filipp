@@ -24,6 +24,7 @@ import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
+import { HOLD, freeOfMagic, slows } from './freed.js';
 import { inFlow, paidBy } from './flow.js';
 import { asHitOf } from './when.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
@@ -254,7 +255,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const extraOwn = (eff, a) => {
     // вид урона, выбранный при накладывании: сам или вместе с вариантом (Огненный щит: тёплый — огонь)
     const type = a.opts?.type ?? (eff?.pick && a.opts?.way in D.DAMAGE ? a.opts.way : undefined);
-    return { ...(type ? { type } : {}), ...(a.opts?.n !== undefined ? { paid: a.opts.n } : {}), ...(eff?.weapon ? { onUid: a.opts?.part ? MODEL_WEAPON : a.opts?.uid ?? heldUid ?? '' } : {}) };
+    return { ...(type ? { type } : {}), ...(a.opts?.n !== undefined || eff?.tally || a.gift ? { paid: a.opts?.n ?? 0 } : {}), ...(eff?.weapon ? { onUid: a.opts?.part ? MODEL_WEAPON : a.opts?.uid ?? heldUid ?? '' } : {}) };
   };
   /** @type {Set<string>} */
   const actIds = new Set();
@@ -299,6 +300,17 @@ export function derive(hero, rulesIn, opt = {}) {
   // кость, которую игрок тратит сам (Вдохновение барда, Указание; eff.spend): пока он её не потратил на этот бросок (a.go),
   // в счёт листа она не идёт — лоток и строка под броском предлагают её (core/spend.js)
   for (let i = selfEff.length - 1; i >= 0; i--) if (selfEff[i].eff.spend && !selfEff[i].a.go) selfEff.splice(i, 1);
+
+  // «магия не замедлит, не опутает и не парализует» (immune.magic-slow: Свобода перемещения, Кольцо свободных действий):
+  // у чужого заклинания эти последствия на героя не ложатся, остальные остаются
+  const freed = freeOfMagic(selfEff, items.filter(itemOn));
+  if (freed) {
+    for (const e of selfEff) {
+      if (e.a.src !== 'other' || !e.a.spell) continue;
+      const cut = (/** @type {any} */ x) => ({ ...x, ...(x.cond ? { cond: x.cond.filter((/** @type {string} */ c) => !HOLD.has(c)) } : {}), ...(x.mods ? { mods: x.mods.filter((/** @type {any} */ m) => !slows(m)) } : {}) });
+      e.eff = { ...cut(e.eff), ...(e.eff.pick ? { pick: e.eff.pick.map(cut) } : {}) };
+    }
+  }
 
   // ——— состояния: свои, подразумеваемые, от эффектов ———
   /** @type {Set<string>} */
@@ -1896,6 +1908,7 @@ export function derive(hero, rulesIn, opt = {}) {
     own: home ? { hp: home.hp, ac: home.ac, scores: home.scores, mod: home.mod, speed: home.speed, senses: home.senses } : null,
     problems,
     idle,
+    freed,
     /** Все действующие изменения: для бросков (rolls.js) и экрана «откуда». */
     changes: bag,
     /** Посчитать величину изменения в этом листе. */

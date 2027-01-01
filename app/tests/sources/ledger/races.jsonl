@@ -1,7 +1,7 @@
 {"k":"race:dwarf","b":"phb","p":18,"alt":["psk"],"ok":"edcddcdbf2","m":"ЕЧУТР"}
 {"k":"race:dwarf/mountain","b":"phb","p":20,"ok":"51ae8f67da","m":"ЕЧУТР"}
 {"k":"race:dwarf/hill","b":"phb","p":20,"ok":"2a16f8c203","m":"ЕЧУТР"}
-{"k":"race:dwarf/duergar","b":"mtf","p":81,"ok":"a8d965c308","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:dwarf/duergar","b":"mtf","p":81,"ok":"24e67e2d07","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:dwarf/mark-of-warding","b":"erlw","p":51,"ok":"0126b421e3","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf","b":"phb","p":21,"alt":["psk","psz"],"ok":"9e6f5bce3f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:elf/high","b":"phb","p":23,"s":["скорость walk: у нас —, в книге 30"],"ok":"09f0725cdb","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -112,7 +112,7 @@
 {"k":"race:dragonborn-metallic","b":"ftd","p":12,"alt":["phb"],"ok":"5a0e1f8184","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:dragonborn-draconblood","b":"egw","p":168,"alt":["ftd"],"s":["str +2: у нас —"],"ok":"f0182424db","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:dragonborn-ravenite","b":"egw","p":168,"alt":["ftd"],"s":["cha +1: у нас —"],"ok":"aaef4c7446","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"race:astral-elf","b":"aag","p":10,"ok":"1904db276a","m":"ЕЧУТР"}
+{"k":"race:astral-elf","b":"aag","p":10,"ok":"1ecaeee5b7","m":"ЕЧУТР"}
 {"k":"race:autognome","b":"aag","p":11,"w":["состояние poisoned только словами"],"ok":"60d5109211","m":"ЕЧУТР"}
 {"k":"race:giff","b":"aag","p":12,"s":["раз за ход"],"ok":"e7dbdce05f","m":"ЕЧУТР"}
 {"k":"race:hadozee","b":"aag","p":13,"ok":"cc9c927bfb","m":"ЕЧУТР"}
@@ -125,14 +125,14 @@
 {"k":"race:changeling-2022","b":"mpmm","p":10,"alt":["erlw"],"ok":"5ebf99814a","m":"ЕЧУТР"}
 {"k":"race:deep-gnome-2022","b":"mpmm","p":11,"ok":"7fbf4eb88c","m":"ЕЧУТР"}
 {"k":"race:duergar-2022","b":"mpmm","p":12,"alt":["mtf"],"w":["состояние poisoned только словами"],"ok":"e4048d1465","m":"ЕЧУТР"}
-{"k":"race:eladrin-2022","b":"mpmm","p":13,"alt":["dmg","mtf"],"ok":"3320818e06","m":"ЕЧУТР"}
+{"k":"race:eladrin-2022","b":"mpmm","p":13,"alt":["dmg","mtf"],"ok":"0f4c214f43","m":"ЕЧУТР"}
 {"k":"race:firbolg-2022","b":"mpmm","p":15,"alt":["vgm"],"ok":"3fe8fdb2da","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:genasi-2022","b":"mpmm","p":16,"alt":["eepc"],"ok":"9aa19e9ec0","m":"ЕЧУТР"}
 {"k":"race:genasi-2022/air","b":"mpmm","p":16,"alt":["eepc"],"w":["состояние incapacitated только словами"],"ok":"98eea9fb63","m":"ЕЧУТР"}
 {"k":"race:genasi-2022/earth","b":"mpmm","p":17,"alt":["eepc"],"ok":"2b1f001ff8","m":"ЕЧУТР"}
 {"k":"race:genasi-2022/fire","b":"mpmm","p":17,"alt":["eepc"],"ok":"c949feb091","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:genasi-2022/water","b":"mpmm","p":17,"alt":["eepc"],"ok":"f6d76ed9ba","m":"ЕЧУТР"}
-{"k":"race:githyanki-2022","b":"mpmm","p":18,"alt":["mtf"],"w":["состояние invisible только словами"],"ok":"2765c52468","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"race:githyanki-2022","b":"mpmm","p":18,"alt":["mtf"],"w":["состояние invisible только словами"],"ok":"85ab0b4158","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:githzerai-2022","b":"mpmm","p":19,"alt":["mtf"],"w":["состояние invisible только словами"],"ok":"34a41a9058","m":"ЕЧУТР"}
 {"k":"race:goblin-2022","b":"mpmm","p":20,"alt":["dmg","erlw","ggr","psz","vgm","awm"],"w":["раз за ход"],"ok":"b242339f5c","m":"ЕЧУТР"}
 {"k":"race:goliath-2022","b":"mpmm","p":21,"alt":["vgm"],"w":["20000 фт только словами"],"ok":"cd244798cc","m":"ЕЧУТР"}
@@ -143,8 +143,8 @@
 {"k":"race:minotaur-2022","b":"mpmm","p":27,"alt":["ggr","mot","psa"],"ok":"dd2ac4dc3c","m":"ЕЧУТР"}
 {"k":"race:orc-2022","b":"mpmm","p":28,"alt":["dmg","egw","erlw","vgm","psx"],"ok":"458c9528e8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"race:satyr-2022","b":"mpmm","p":29,"alt":["mot"],"w":["кости 1d6 только словами"],"ok":"2f6eba26cc","m":"ЕЧУТР"}
-{"k":"race:sea-elf-2022","b":"mpmm","p":30,"ok":"910801b016","m":"ЕЧУТР"}
-{"k":"race:shadar-kai-2022","b":"mpmm","p":31,"alt":["mtf"],"ok":"a0acdef760","m":"ЕЧУТР"}
+{"k":"race:sea-elf-2022","b":"mpmm","p":30,"ok":"db48509d5d","m":"ЕЧУТР"}
+{"k":"race:shadar-kai-2022","b":"mpmm","p":31,"alt":["mtf"],"ok":"d6f7ef6604","m":"ЕЧУТР"}
 {"k":"race:shifter-2022","b":"mpmm","p":32,"alt":["erlw"],"ok":"614eab7690","m":"ЕЧУТР"}
 {"k":"race:tabaxi-2022","b":"mpmm","p":33,"alt":["vgm"],"w":["кости 1d6 только словами"],"ok":"8c7b087a6b","m":"ЕЧУТР"}
 {"k":"race:tortle-2022","b":"mpmm","p":34,"alt":["ttp"],"w":["кости 1d6 только словами","нет кнопки с ценой bonus"],"ok":"99e3a5c0fd","m":"ЕЧУТР"}

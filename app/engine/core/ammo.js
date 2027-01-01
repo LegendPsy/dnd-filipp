@@ -38,7 +38,8 @@ export function ammoNock(c, id) {
 
 /** Запомнить выпущенное: после боя половину можно найти. @param {Ctx} c @param {string} id */
 function shotLeft(c, id) {
-  if (lost(id) || c.rules.items.get(id)?.magic) return;
+  // «Несломанная стрела»: волшебство в ней в том, что она не ломается, её подбирают как обычную
+  if (lost(id) || (c.rules.items.get(id)?.magic && id !== 'unbreakable-arrow')) return;
   c.st.shots = { ...(c.st.shots || {}), [id]: (c.st.shots?.[id] || 0) + 1 };
 }
 

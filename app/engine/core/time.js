@@ -265,6 +265,8 @@ export function turnEnd(c, cmd = {}) {
   delete st.emp;
   delete st.slip;
   delete st.did;
+  // «в конце каждого вашего хода ещё 1к6» (Замедленный огненный шар): эффект сам считает ходы
+  for (const a of st.act || []) if (actRec(c.rules, a)?.eff?.tally) a.opts = { ...a.opts, n: (a.opts?.n ?? 0) + 1 };
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);

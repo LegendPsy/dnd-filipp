@@ -461,3 +461,57 @@ test('«Смена обличья», естественное оружие ст�
   assert.equal(D(h).attacks.find((/** @type {any} */ a) => a.with === 'unarmed').nat, 'Естественное оружие');
   assert.ok(hit(h));
 });
+
+/** Волшебник 20 уровня, заклинание подготовлено. @param {...string} ids */
+function mage(...ids) {
+  const h = hero('wizard', 20, 'school-of-evocation');
+  h.build.lv[19].picks = { ...h.build.lv[19].picks, 'wizard-spellbook': ids };
+  h.state.prep = { wizard: ids };
+  return h;
+}
+
+test('«Первородный страж»: этого урона нет, реакция потрачена, неуязвимость осталась (ОЩ-187)', () => {
+  const h = run(hero('druid', 20, 'circle-of-the-moon'), FIGHT);
+  h.state.act = [{ id: 'primordial-ward', src: 'spell', slot: 6, left: '1 min', conc: true }];
+  h.state.conc = { id: 'primordial-ward', slot: 6 };
+  const r = go(h, { t: 'hp.damage', n: 20, type: 'fire', dodge: true, by: 'primordial-ward-fire' });
+  assert.equal(r.hero.state.hp.cur, h.state.hp.cur);
+  assert.equal(r.out.concDue, undefined, 'урона не было: концентрацию не проверяют');
+  assert.equal(r.hero.state.turn.used.reaction, 1);
+  assert.equal(go(r.hero, { t: 'hp.damage', n: 20, type: 'fire' }).hero.state.hp.cur, h.state.hp.cur);
+  assert.ok(D(r.hero).changes.get('res.cold').length === 0, 'остальные сопротивления кончились');
+  assert.equal(no(h, { t: 'hp.damage', n: 20, type: 'snd', dodge: true, by: 'primordial-ward-fire' }).code, 'type');
+});
+
+test('«Замедленный огненный шар» копит по 1к6 за конец каждого вашего хода (ОЩ-180)', () => {
+  const h = run(mage('delayed-blast-fireball'), [...FIGHT, { t: 'cast', spell: 'delayed-blast-fireball', slot: 7 }]);
+  const dice = (/** @type {any} */ x) => D(x).acts.find((/** @type {any} */ a) => a.id === 'delayed-blast-fireball-blast').dmg[0].d;
+  assert.equal(dice(h), '12d6');
+  const two = run(h, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'turn.end' }, { t: 'turn.start' }]);
+  assert.equal(dice(two), '14d6');
+  assert.equal(dice(run(two, [{ t: 'conc.drop' }])), '14d6', 'сорвалась концентрация: накопленное взрывается');
+  assert.equal(go(two, { t: 'use', act: 'delayed-blast-fireball-blast' }, Array(14).fill(2)).hero.log.at(-1).total, 28);
+});
+
+test('«Множественное превращение»: лечат своё тело, чужие временные хиты не ложатся (ОЩ-179)', () => {
+  const h = mage('mass-polymorph');
+  h.state.hp.cur -= 30;
+  const form = (/** @type {string} */ via) => ({ ...structuredClone(h), state: { ...structuredClone(h.state), form: { id: 'brown-bear', via, hp: { cur: 10, temp: 0 } } } });
+  const a = run(form('mass-polymorph'), [{ t: 'hp.heal', n: 8 }, { t: 'hp.temp', n: 50 }]).state;
+  assert.deepEqual([a.hp.cur, a.form.hp.cur, a.form.hp.temp], [h.state.hp.cur + 8, 10, 0]);
+  const b = run(form('polymorph'), [{ t: 'hp.heal', n: 8 }, { t: 'hp.temp', n: 50 }]).state;
+  assert.deepEqual([b.hp.cur, b.form.hp.cur, b.form.hp.temp], [h.state.hp.cur, 18, 50]);
+});
+
+test('«Свобода перемещения»: чужая магия не парализует, не опутывает и не замедляет (ОЩ-124)', () => {
+  const h = hero('fighter', 9);
+  const free = go(h, { t: 'eff.add', spell: 'freedom-of-movement' }).hero;
+  const walk = D(h).speed.walk;
+  assert.ok(D(go(h, { t: 'eff.add', spell: 'hold-person' }).hero).cond.includes('paralyzed'));
+  assert.equal(no(free, { t: 'eff.add', spell: 'hold-person' }).code, 'immune');
+  const slow = D(go(free, { t: 'eff.add', spell: 'slow' }).hero);
+  assert.equal(slow.speed.walk, walk);
+  assert.equal(slow.ac, D(h).ac - 2, 'остальное от Замедления действует');
+  assert.ok(D(go(h, { t: 'eff.add', spell: 'slow' }).hero).speed.walk < walk);
+  assert.equal(no(free, { t: 'cond.on', id: 'paralyzed' }), undefined, 'паралич не от магии действует');
+});
