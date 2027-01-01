@@ -21,12 +21,18 @@ export async function wholeApp() {
     const step = screen?.step('Скачиваю приложение', { whole: true });
     /** @type {Load} */ let load = { have: 0, all: 0 };
     const hear = (/** @type {MessageEvent} */ e) => { if (!e.data?.load) return; load = e.data.load; if (load.all) step?.set(load.have / load.all * .99); };
+    /** Дело не в связи: повторять бесполезно. */
+    const stuck = () => load.end === 'bad' || load.end === 'full';
     sw.addEventListener('message', hear); sw.startMessages?.();
     try {
       for (let n = 0, best = -1; ; n++) {
+        if (stuck()) return; // причина дошла уже за паузу
         load = { have: load.have, all: load.all };
         if (await install()) return;
-        if (load.end === 'bad' || load.end === 'full' || !load.have) return; // дело не в связи: повторять бесполезно
+        // почему не вышло, воркер говорит отдельным сообщением, и на занятом телефоне оно отстаёт от самого отказа. Не дождались —
+        // приняли бы чужую версию файла за обрыв связи и заперли на «Продолжить» (2027-01-01)
+        for (let i = 0; i < 30 && !load.end; i++) await wait(50);
+        if (stuck() || !load.have) return;
         if (n < PAUSES.length) { await wait(PAUSES[n]); continue; }
         if (load.have <= best) return; // нажимали «Продолжить», а ни одного файла не прибавилось
         best = load.have;
