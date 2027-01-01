@@ -58,7 +58,7 @@ export const phb = [
     { id: 'heavy-armor-master', n: 'Мастер тяжёлых доспехов', en: 'Heavy Armor Master', book: 'phb', page: 167, pre: { prof: 'armor.heavy' }, asi: half('str'),
         mods: [{ k: 'dmg.taken', v: -3, if: 'armor:heavy & type:blunt|pierce|slash & vs:nonmagical' }] },
     { id: 'inspiring-leader', n: 'Воодушевляющий лидер', en: 'Inspiring Leader', book: 'phb', page: 167, pre: { score: { cha: 13 } },
-        acts: [{ id: 'inspiring-leader-speech', cost: '10 min', range: 30, tgt: { n: 6 }, thp: 'lvl + mod.cha', note: 'до шести дружественных существ (можно себя), которые видят или слышат и понимают вас; одно существо — раз до его короткого или продолжительного отдыха' }] },
+        acts: [{ id: 'inspiring-leader-speech', cost: '10 min', range: 30, tgt: { n: 6, self: true }, thp: 'lvl + mod.cha', note: 'до шести дружественных существ (можно себя), которые видят или слышат и понимают вас; одно существо — раз до его короткого или продолжительного отдыха' }] },
     { id: 'keen-mind', n: 'Отличная память', en: 'Keen Mind', book: 'phb', page: 167, asi: half('int'),
         note: 'всегда знаете, где север и сколько часов до восхода или заката; точно помните всё, что видели или слышали за последний месяц' },
     { id: 'lightly-armored', n: 'Знаток лёгких доспехов', en: 'Lightly Armored', book: 'phb', page: 167, asi: half('str', 'dex'),

@@ -282,7 +282,8 @@ export const gone = {
     if ((a.hero.state?.form?.id || '') !== (b.hero.state?.form?.id || '')) return null;
     const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
     // последнюю вещь бросили, выпили, прочитали: играет сцена самого дела (parts/items.js), а не «выбросили»
-    if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'use' && PART_WAYS[c.act])) return null;
+    // а компонент, который съело заклинание, не выбросили: играет само заклинание («Магический круг», Алексей 2026-12-29)
+    if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'cast' || (c.t === 'use' && PART_WAYS[c.act]))) return null;
     return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
   },
   pre: ({ app }, { uid }) => { const n = card(app, uid); return { parts: oldParts(app, PARTS), at: spots(app), pic: n && shot(n) }; },

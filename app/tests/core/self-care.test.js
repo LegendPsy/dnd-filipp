@@ -56,7 +56,7 @@ test('Нет ресурса — строки нет: ячейки, зелья, �
   assert.deepEqual(list.find((o) => o.id === 'cure-wounds')?.slots, [2], 'ячейки I кончились — только II');
   h.state.slots = { used: { 1: 4, 2: 2 } };
   assert.deepEqual(ids(h, 'heal'), ['preserve-life', 'potion-of-healing-use', 'spell-scroll-1st-level-use'], 'ячеек нет — заклинаний нет');
-  h = run(h, { t: 'use', act: 'preserve-life', opts: { self: true } });
+  h = run(h, { t: 'use', act: 'preserve-life', opts: { self: true, mine: 1 } });
   assert.ok(!ids(h, 'heal').includes('preserve-life'), 'канал потрачен');
   h = run(h, { t: 'use', act: 'potion-of-healing-use' });
   assert.ok(ids(h, 'heal').includes('potion-of-healing-use'), 'одно зелье ещё есть');

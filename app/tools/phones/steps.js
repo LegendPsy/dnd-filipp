@@ -105,7 +105,12 @@ export function makeSteps(phone, o) {
       url = e.url;
       return `открыл со значка: ${r}, ${e.home ? 'своё окно' : 'НЕ своё окно, а вкладка браузера'}, экран ${e.w}×${e.h}, вырезы ${e.inset.join('/')}; ${await calibrate()}`;
     },
-    hero: (a) => go('?sample=' + (a[0] ?? 'sorc5')),
+    hero: async (a) => {
+      // вход через Google обязателен (engine/store/gate.js), а у этих телефонов Google нет: играем без входа, как «Играть без сети»
+      if (!url.startsWith(o.base) || !(await phone.js('function() { return location.href; }').catch(() => '')).startsWith(o.base)) await go('');
+      await phone.js('function() { localStorage.setItem("app-pass", "fail " + Date.now()); }');
+      return go('?sample=' + (a[0] ?? 'sorc5'));
+    },
     calibrate: () => calibrate(),
     shot: async (a) => {
       // без видеокарты экран отстаёт от страницы на секунды: дать ему дорисовать, что уже произошло

@@ -222,7 +222,7 @@ test('Круг Пастыря: Сильван без заклинания «Ра
   assert.ok(sh.langs.includes('sylvan'));
   assert.ok(!sh.spells.some((/** @type {any} */ x) => x.id === 'speak-with-animals'), 'звери понимают речь, но заклинания нет');
   assert.equal(sh.res['spirit-totem'].max, 1);
-  const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear' }]);
+  const r = run(hero, [{ t: 'use', act: 'spirit-totem-bear', opts: { self: true } }]);
   assert.equal(refused(r.hero, { t: 'use', act: 'spirit-totem-hawk' }), 'no-res');
   assert.equal(Number(act(sh, 'spirit-totem-bear').thp), 7, 'временные хиты 5 + уровень друида');
   const four = act(at('circle-of-the-shepherd', 14).sh, 'faithful-summons');

@@ -29,15 +29,13 @@ export function rollD20(how = {}, src = cryptoSource) {
     const adv = Math.sign(how.adv || 0);
     const first = adv ? [rollDie(20, src), rollDie(20, src)] : [rollDie(20, src)];
     const dice = [...first];
-    if (how.reroll1) {
-        const i = dice.indexOf(1);
-        if (i >= 0)
-            dice[i] = rollDie(20, src);
-    }
+    const re = how.reroll1 ? dice.indexOf(1) : -1;
+    if (re >= 0)
+        dice[re] = rollDie(20, src);
     let kept = adv > 0 ? Math.max(...dice) : adv < 0 ? Math.min(...dice) : dice[0];
     if (how.min && kept < how.min)
         kept = how.min;
-    return { dice, first, kept, adv };
+    return { dice, first, kept, adv, ...(re >= 0 ? { re } : {}) };
 }
 export function rollPlan(plan, src = cryptoSource) {
     const rolls = [];

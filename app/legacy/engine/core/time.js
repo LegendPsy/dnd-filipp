@@ -122,6 +122,7 @@ export function fightStart(c, cmd = {}) {
     if (c.st.turn)
         c.no('already', 'Бой уже идёт');
     c.st.turn = { round: 0, me: false, used: {} };
+    delete c.st.did;
     if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
         if (c.sheet().defense.immune.includes('surprised'))
             c.out.alert = true;
@@ -142,6 +143,7 @@ export function fightEnd(c) {
     delete c.st.ride;
     delete c.st.emp;
     delete c.st.blow;
+    delete c.st.did;
     endOn(c, 'turn-end');
     endOn(c, 'turn-start');
     for (const a of [...(c.st.act || [])])
@@ -246,6 +248,7 @@ export function turnEnd(c, cmd = {}) {
     delete st.ride;
     delete st.emp;
     delete st.slip;
+    delete st.did;
     endOn(c, 'turn-end');
     recharge(c, ['each-turn']);
     for (const a of [...(st.act || [])])
@@ -259,6 +262,7 @@ export function timePass(c, cmd) {
         c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
     if (!(cmd.min > 0))
         c.no('bad', 'Сколько минут прошло: число больше 0');
+    delete c.st.did;
     tick(c, cmd.min * 60);
 }
 function canRest(c) {
@@ -281,6 +285,7 @@ export function restShort(c, cmd) {
     const have = left.reduce((s, x) => s + x.left, 0);
     if (want < 0 || want > have)
         c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+    delete c.st.did;
     tick(c, 3600);
     let healed = 0;
     let need = want;
@@ -357,6 +362,7 @@ export function restLong(c, cmd) {
     var _a, _b, _c, _d, _e;
     canRest(c);
     const st = c.st;
+    delete st.did;
     tick(c, 8 * 3600);
     const play = c.rules.play;
     if (st.exh) {

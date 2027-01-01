@@ -4,7 +4,7 @@ import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { rollMeaning, whomRow, ROLL_NAMES } from './roll-meaning.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
-import { explainRoll, explainShort } from './roll-explain.js';
+import { explainRoll, explainShort, luckyLine } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { diceWay } from './dice-way.js';
@@ -1631,7 +1631,7 @@ export function mountRoll2(app, opts = {}) {
         pool.classList.toggle('is-red', red && !gold);
     }
     const diceLine = (e) => {
-        const on = e.dice.filter((d) => !d.off).map((d) => (e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
+        const on = e.dice.filter((d) => !d.off).map((d) => (d.by ? `${d.v} (${d.by}: была ${d.was})` : e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
         const off = e.dice.filter((d) => d.off).map((d) => d.v);
         const sides = [...new Set(e.dice.map((d) => d.d))].map((d) => 'к' + d).join(', ');
         const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
@@ -1797,7 +1797,6 @@ export function mountRoll2(app, opts = {}) {
             drawTotal();
     }
     function drawTotal() {
-        var _a;
         const o = sumOf;
         if (!o || !curRolls.length || !sums(curRolls))
             return;
@@ -1812,12 +1811,18 @@ export function mountRoll2(app, opts = {}) {
         const all = res.querySelector('.r2-total');
         if (!all)
             return;
+        for (const x of res.querySelectorAll('.r2-all'))
+            x.remove();
         if (curRolls.length > 1)
             all.textContent = String(o.total);
+        else if (o.late && (o.apart || []).includes(String(curRolls[0].id))) {
+            all.textContent = String(o.total);
+        }
         else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
-            (_a = res.querySelector('.r2-all')) === null || _a === void 0 ? void 0 : _a.remove();
             res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
         }
+        if (o.late)
+            res.append(el('span', 'r2-all r2-late', o.late));
     }
     function flat(v, text, e) {
         if (!open || !use || !t3 || broken)
@@ -1889,6 +1894,9 @@ export function mountRoll2(app, opts = {}) {
             const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
             b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${(_b = (_a = on === null || on === void 0 ? void 0 : on.v) !== null && _a !== void 0 ? _a : e.nat) !== null && _b !== void 0 ? _b : ''}`));
         }
+        const lucky = luckyLine(e);
+        if (lucky)
+            b.append(el('span', 'r2-sum-d', lucky));
         const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';
         b.append(el('span', 'r2-sum-l', line || 'откуда число'));
         b.addEventListener('click', (ev) => { ev.stopPropagation(); why(e); });

@@ -28,7 +28,7 @@ export const aasimar = {
     resist('celestial-resistance', 'Небесное сопротивление', 'Celestial Resistance', ['necro', 'rad']),
     {
       id: 'healing-hands', n: 'Исцеляющие руки', en: 'Healing Hands',
-      acts: [{ id: 'healing-hands', cost: 'action', range: 'touch', use: { n: 1, on: 'long' }, heal: 'lvl' }],
+      acts: [{ id: 'healing-hands', cost: 'action', range: 'touch', use: { n: 1, on: 'long' }, tgt: { n: 1, self: true }, heal: 'lvl' }],
     },
     { id: 'light-bearer', n: 'Несущий свет', en: 'Light Bearer', spells: [sp('light', 'cha')] },
   ],

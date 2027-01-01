@@ -66,7 +66,7 @@ export const warlock = {
             choose: [{ id: 'pact-boon', n: 'Дар договора', from: { grp: 'pact-boon' }, count: { 3: 1 }, swap: 'asi-tce' }],
         },
         {
-            id: 'eldritch-versatility', n: 'Таинственная универсальность', en: 'Eldritch Versatility', book: 'tce', opt: 'tce',
+            id: 'eldritch-versatility', n: 'Таинственная универсальность', en: 'Eldritch Versatility', book: 'tce', opt: 'swaps',
             note: 'замены записаны у выборов: swap asi-tce у заговоров, дара договора и арканума; воззвания, на которые пропало право, меняются тут же',
         },
         arcanum(6), arcanum(7), arcanum(8), arcanum(9),

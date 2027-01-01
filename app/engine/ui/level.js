@@ -29,7 +29,7 @@ import { leveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
 import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
-import { pickText, featureText } from '../../texts/ru/describe.js';
+import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
@@ -145,9 +145,12 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Открыли кнопкой «Пути героя»: закрыл, не взяв уровень, — карточка снова на месте. */
   let card = false;
   let busy = false;
+  /** Замены на уровне, который уже взят (кнопка ступени в «Пути героя»). @type {ReturnType<ReturnType<typeof leveler>['past']> | null} */
+  let past = null;
 
   const key = id ? KEY.grow(id) : '';
-  const hero = () => ctx.hero;
+  /** Герой перед этим уровнем. */
+  const hero = () => (past ? past.hero : ctx.hero);
   const need = () => hero().build.lv.length + 1;
 
   // ——— память ———
@@ -160,7 +163,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     try { if (key) kv?.setItem(key, mem); } catch { /* памяти нет: уровень помнится до закрытия приложения */ }
   };
   // взятый уровень память не стирает: нажали «Отменить» — плюс предложит продолжить с теми же ответами
-  const save = () => write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) });
+  const save = () => { if (!past) write(lvl, { dr, at, ...(askCls ? { cls: true } : {}) }); };
   /**
    * Уровень отменили в «Пути героя»: его выборы лежат в самой записи героя (core/level-fit.js, у каждого отменённого уровня
    * свои), и окно начнёт с них. Черновик, что остался с прошлого раза, старше: его забываем.
@@ -168,8 +171,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const undone = () => write(need(), null);
 
   // ——— шаги ———
-  const questions = () => L.questions(hero(), dr);
+  const questions = () => (past ? past.questions(dr) : L.questions(hero(), dr));
   const hpQ = () => /** @type {Question} */ (questions().find((q) => q.kind === 'hp'));
+  /** Замена, без которой уровень не взять: воззвание больше не подходит к новому дару. */
+  const owed = () => questions().find((q) => q.kind === 'swap' && q.need && !q.done);
   const swaps = () => questions().filter((q) => q.kind === 'swap' && q.from?.length);
 
   /** @returns {Step[]} */
@@ -177,6 +182,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const qs = questions();
     /** @type {Step[]} */
     const out = [];
+    if (past) {
+      for (const q of qs) if (q.kind === 'pick') { const w = stepWords(q); out.push({ id: q.id, kind: 'pick', q, short: w.short, title: w.title, done: q.done }); }
+      out.push({ id: 'end', kind: 'end', short: 'замены', title: `Замены на ${lvl} уровне`, done: out.every((s) => s.done) && !owed() });
+      return out;
+    }
     if (askCls) out.push({ id: 'class', kind: 'class', short: 'класс', title: `Чей ${lvl} уровень?`, done: true });
     out.push({ id: 'new', kind: 'new', q: hpQ(), short: `что даёт ${lvl} уровень`, title: `Что даёт ${lvl} уровень`, done: hpQ().done });
     for (const q of qs) {
@@ -185,7 +195,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const w = stepWords(q);
       out.push({ id: q.id, kind: /** @type {'sub'|'pick'|'asi'} */ (q.kind), q, plus, short: w.short, title: w.title, done: !!q.done && (!plus || !!plus.done) });
     }
-    if (out.length > (askCls ? 2 : 1)) out.push({ id: 'end', kind: 'end', short: 'итог', title: `Итог: ${lvl} уровень`, done: out.every((s) => s.done) });
+    if (out.length > (askCls ? 2 : 1)) out.push({ id: 'end', kind: 'end', short: 'итог', title: `Итог: ${lvl} уровень`, done: out.every((s) => s.done) && !owed() });
     return out;
   }
   const now = () => /** @type {Step} */ (swapStep() || steps.find((s) => s.id === at) || steps[0]);
@@ -195,7 +205,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const q = questions().find((x) => x.id === at);
     return q ? { id: q.id, kind: 'swap', q, short: 'замена', title: stepWords(q).swap, done: q.done } : null;
   };
-  const home = () => (steps.some((s) => s.id === 'end') ? 'end' : 'new');
+  const home = () => (past || steps.some((s) => s.id === 'end') ? 'end' : 'new');
   const ready = () => steps.every((s) => s.done);
 
   /** Перейти к шагу. @param {string} to */
@@ -241,10 +251,10 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Дорожка: ромб прежнего уровня, узлы шагов, ромб нового. */
   function drawHead() {
     const path = steps.filter((s) => s.kind !== 'end');
-    const k = `${lvl}|${dr.cls}|${path.map((s) => s.id).join()}`;
+    const k = `${past ? 'past' : ''}${lvl}|${dr.cls}|${path.map((s) => s.id).join()}`;
     if (k !== headKey) {
       headKey = k;
-      const x = raise ? '' : closeBtn(() => close(), 'lv-x', 'Закрыть. Выборы сохранятся');
+      const x = raise ? '' : closeBtn(() => close(), 'lv-x', past ? 'Закрыть, ничего не меняя' : 'Закрыть. Выборы сохранятся');
       const way = el('nav', 'lv-way');
       way.setAttribute('aria-label', `Шаги ${lvl} уровня`);
       way.append(medal(lvl - 1, { cls: 'lv-from' }), stepSeg());
@@ -258,6 +268,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       to.append(medal(lvl, { up: true }));
       way.append(to);
       head.replaceChildren(way, x);
+      if (!path.length) return;
       // палец у каждого узла до середины отрезка; пять узлов на узком телефоне стоят теснее 44 точек
       const nodes = /** @type {HTMLElement[]} */ ([...way.querySelectorAll('.st-node')]);
       const w = nodes[0].offsetWidth, gap = (way.clientWidth - 38 - 48 - nodes.length * w) / (nodes.length + 1);
@@ -288,7 +299,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     /** @type {string | Node} */
     let p = '';
     const many = Object.keys(ctx.sheet.levels || {}).length > 1 || !ctx.sheet.levels?.[dr.cls];
-    if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
+    if (past && s.kind === 'end') p = 'Уровень уже взят: хиты и прежние выборы останутся';
+    else if (s.kind === 'new' || s.kind === 'end') p = [clsName(), subName()].filter(Boolean).join(', ') + (many ? `: ${L.nextK(hero(), dr.cls)} уровень класса` : '') + (raise ? `. Создаём героя ${raise.aim} уровня` : '');
     else if (s.kind === 'class') p = 'Своего класса или нового';
     else if (s.kind === 'swap') p = s.q?.value?.out ? `Что взять вместо «${optN(/** @type {Question} */ (s.q), s.q.value.out)}»?` : 'Что убрать? Можно ничего не менять';
     else if (s.kind === 'sub') p = 'Выбор на всю игру: от него зависят умения';
@@ -456,7 +468,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (q.kind === 'sub') { subSheet(oid); return; }
     if (!t?.f && hasDesc(ctx, ref)) { descSheet(ctx, ref); return; }
     if (hasDesc(ctx, ref) && !ref.startsWith('opt:')) { descSheet(ctx, ref); return; }
-    if (t) ctx.drawer.show({ title: optN(q, oid), sub: q.title, body: (/** @type {HTMLElement} */ x) => { for (const line of [t.s, t.f]) if (line) sayMarked(x, line); } });
+    if (t) ctx.drawer.show({ title: optN(q, oid), sub: q.title, body: (/** @type {HTMLElement} */ x) => { for (const line of sayLines(t)) sayMarked(x, line); } });
   }
   /** Имя варианта. @param {Question} q @param {string} oid */
   const optN = (q, oid) => (q.kind === 'sub' ? ctx.rules.subclasses.get(oid)?.n : L.nameOf(q.kind === 'asi' ? { feats: 'any' } : q.data?.from, oid)) || oid;
@@ -604,7 +616,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     ctx.drawer.show({
       title: rec?.n || sid, sub: ctx.rules.classes.get(rec?.cls)?.sub.n || '',
       body: (/** @type {HTMLElement} */ x) => {
-        for (const line of [t?.s, t?.f]) if (line) sayMarked(x, line);
+        for (const line of sayLines(t)) sayMarked(x, line);
         x.append(partHead('Что даст по уровням'));
         const list = rowList();
         const names = (/** @type {string[]} */ ids) => ids.map((fid) => (rec.feats || []).find((/** @type {any} */ f) => f.id === fid) || ctx.rules.features.get(fid)?.f).filter((/** @type {any} */ f) => f?.n);
@@ -691,16 +703,35 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Строки «заменить…»: не нужно — можно пройти мимо. @param {HTMLElement} box */
   function wishes(box) {
     const list = swaps();
-    if (!list.length) return;
+    if (!list.length) { box.append(...allow(true)); return; }
     const rows = rowList();
     for (const q of list) {
       const v = q.value;
-      const b = pickRow(stepWords(q).swap, v?.in ? `${optN(q, v.out)} → ${optN(q, v.in)}` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: v?.in ? 'изменить' : '', go: true });
+      const b = pickRow(stepWords(q).swap, v?.in ? `${optN(q, v.out)} → ${optN(q, v.in)}`
+        : q.need ? `«${optN(q, v?.out)}» больше не подходит: выберите, что взять вместо.`
+          : q.instead ? `За уровень меняют что-то одно: эта замена снимет прежнюю («${q.instead}»).` : 'Одно из прежних можно сменить на другое.', () => go(q.id), { side: v?.in ? 'изменить' : q.need ? 'выбрать' : '', go: true });
+      b.classList.toggle('is-todo', q.need && !v?.in);
       b.dataset.swap = q.id;
       setPicked(b, !!v?.in);
       rows.append(b);
     }
-    box.append(partHead('По желанию'), rows);
+    box.append(partHead('По желанию'), rows, ...allow(false));
+  }
+  /**
+   * Что ещё можно сменить, если мастер разрешит: правило видно там, где оно нужно, а не только в «Правилах мастера».
+   * @param {boolean} alone других замен на листе нет: нужен свой заголовок @returns {HTMLElement[]}
+   */
+  function allow(alone) {
+    const list = L.offer(hero(), dr).filter((q) => q.from?.length);
+    if (!list.length) return [];
+    const what = [...new Set(list.map((q) => stepWords(q).todo.replace(/^Выберите /, '')))];
+    const say = what.length > 1 ? `${what.slice(0, -1).join(', ')} или ${what[what.length - 1]}` : what[0];
+    const b = linkBtn(`Мастер разрешает замены? Сменить ${say}`, () => {
+      const r = ctx.play({ t: 'house.set', opt: 'swaps', on: true });
+      if (!r.no) ctx.redraw();
+    }, 'lv-link');
+    b.dataset.allow = 'swaps';
+    return [...(alone ? [partHead('По желанию')] : []), b];
   }
   /** @param {HTMLElement} box @param {Step} s */
   function swapPage(box, s) {
@@ -726,6 +757,19 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   // ——— итог ———
   /** @param {HTMLElement} box */
   function endPage(box) {
+    if (past) {
+      const rows = rowList();
+      for (const s of steps) {
+        if (s.kind === 'end') continue;
+        const b = pickRow(s.title, answerWords(s), () => go(s.id), { cls: 'lv-ans', side: s.done ? 'изменить' : 'выбрать', go: true });
+        b.classList.toggle('is-todo', !s.done);
+        b.dataset.step = s.id;
+        rows.append(b);
+      }
+      wishes(box);
+      if (rows.children.length) box.append(partHead('Новые выборы'), rows);
+      return;
+    }
     const g = L.diff(hero(), dr);
     const rows = rowList();
     for (const s of steps) {
@@ -786,7 +830,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (s.kind === 'swap') {
       // «Назад» и «Ничего не менять» делали бы одно и то же, поэтому кнопка одна; выбрано новое — рядом встаёт «Готово»
       const whole = !!s.q?.value?.in;
-      const no = softBtn(whole ? 'Не менять' : 'Ничего не менять', () => { if (s.q?.value) put(s.id, null); go(home()); }, 'lv-back');
+      // вынужденную замену оставить прежней нельзя: «Назад» ведёт к итогу, где видно, из-за чего она понадобилась
+      const no = softBtn(s.q?.need ? 'Назад' : whole ? 'Не менять' : 'Ничего не менять', () => { if (s.q?.value && !s.q.need) put(s.id, null); go(home()); }, 'lv-back');
       no.classList.toggle('is-only', !whole);
       row.append(no);
       if (whole) row.append(deedBtn('Готово', () => go(home()), 'lv-go'));
@@ -799,6 +844,9 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     else if (raise) row.append(softBtn('Назад', prev, 'lv-back'));
     const g = deedBtn('', () => {
       if (busy) return;
+      const must = s.kind === 'end' && steps.every((x) => x === s || x.done) ? owed() : null;
+      if (must) { go(must.id); return; }
+      if (past && s.kind === 'end' && s.done) { trade(); return; }
       if (!s.done) { drawDock(s.q?.bad || todo(s)); nudge(dock.querySelector('.lv-slots, .lv-gems, .lv-two') || dock.querySelector('.lv-acts')); return; }
       if (next && !(s.kind === 'end')) { go(next.id); return; }
       const left = steps.find((x) => !x.done);
@@ -807,6 +855,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }, 'lv-go');
     const last = s.kind === 'end' || !next;
     if (!s.done && s.kind !== 'end') { g.textContent = todo(s); g.classList.add('is-wait'); }
+    else if (past && last) g.textContent = ready() ? (fresh() ? 'Заменить' : 'Ничего не менять') : 'Выбрать замену';
     else if (last) {
       if (ready()) takeWords(g, lvl);
       else { g.textContent = 'Дойти до невыбранного'; }
@@ -1003,6 +1052,18 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     });
   }
 
+  // ——— замены на взятом уровне ———
+  /** Отличается ли ответ от того, что уже записано. */
+  const fresh = () => !!past && JSON.stringify(past.finish(dr).entry) !== JSON.stringify(past.entry);
+  function trade() {
+    if (!past) return;
+    if (!fresh()) { close(); return; }
+    const { entry, problems } = past.finish(dr);
+    const r = problems.length ? null : ctx.play({ t: 'level.swap', at: lvl, entry });
+    if (!r || r.no) { drawDock(`${problems[0] || r?.no?.n}.`); nudge(dock); return; }
+    close();
+  }
+
   // ——— взять ———
   function finish() {
     const { entry, problems } = L.finish(hero(), dr);
@@ -1043,10 +1104,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   const keysOf = (g) => gainCells(ctx.rules, g, { scores: true }).map((c) => c.k);
 
   // ——— открыть и закрыть ———
-  /** @param {HTMLElement | null} [src] знак, от которого раскрыться */
-  function show(src = null) {
+  /** @param {HTMLElement | null} [src] знак, от которого раскрыться @param {number} [n] взятый уровень, на котором меняют выбранное */
+  function show(src = null, n = 0) {
     if (open || busy) return;
-    if (hero().build.lv.length >= 20) { ctx.grow(); return; }
+    past = n ? L.past(ctx.hero, n) : null;
+    if (!past && hero().build.lv.length >= 20) { ctx.grow(); return; }
     card = !!src?.closest('.drawer-layer');
     ctx.drawer.hide();
     begin();
@@ -1061,7 +1123,17 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Черновик следующего уровня: начатый раньше или новый. */
   function begin() {
     lvl = need();
-    win.setAttribute('aria-label', `${lvl} уровень`);
+    win.setAttribute('aria-label', past ? `Замены на ${lvl} уровне` : `${lvl} уровень`);
+    if (past) {
+      askCls = false;
+      dr = past.start();
+      at = 'end';
+      steps = stepsNow();
+      sure = headKey = '';
+      look = null;
+      byFeat = false;
+      return;
+    }
     const own = Object.keys(ctx.sheet.levels || {});
     const was = saved();
     askCls = own.length > 1 || !!was?.cls;
@@ -1094,6 +1166,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   function close() {
     if (!open || busy || raise) return;
     save();
+    past = null;
     open = false;
     ctx.drawer.hide();
     layer.classList.remove('is-open');
@@ -1118,6 +1191,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   /** Лист перерисовался: кость брошена или бросок отменён, мастер сменил правило, уровень отменили. */
   function refresh() {
     if (!open) return;
+    if (past) {
+      // правило включили прямо здесь: герой новый, ответы прежние
+      if (!ctx.hero.build.lv[lvl - 1]) { open = false; layer.hidden = true; past = null; return; }
+      past = L.past(ctx.hero, lvl);
+    }
     if (need() !== lvl) { open = false; layer.hidden = true; return; }
     dr = L.start(hero(), dr.cls, dr);
     steps = stepsNow();

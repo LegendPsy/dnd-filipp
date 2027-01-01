@@ -100,7 +100,7 @@ export const wildMagic = {
       acts: [{ id: 'bend-luck', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
     },
     // По таблице волн бросают дважды и берут любой из двух (ядро: engine/core/surge.js).
-    { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', hook: 'controlled-chaos' },
+    { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', lifts: ['wild-magic-surge'], hook: 'controlled-chaos' },
     {
       // Бросок урона заклинания, на кости максимум — одну такую кость бросить ещё раз и прибавить; раз в ход.
       id: 'spell-bombardment', n: 'Разрушительные заклинания', en: 'Spell Bombardment',

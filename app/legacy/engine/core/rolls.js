@@ -42,7 +42,7 @@ function ctxOf(q, sheet) {
     return { ab: q.ab, ...(q.ctx || {}) };
 }
 export function rollInfo(sheet, q) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p;
     const bag = sheet.changes;
     const keys = rollKeys(q);
     const ctx = ctxOf(q, sheet);
@@ -165,8 +165,8 @@ export function rollInfo(sheet, q) {
         fail,
         min,
         low,
-        reroll1: !!((_k = sheet.flags) === null || _k === void 0 ? void 0 : _k.reroll1),
-        crit: q.kind === 'attack' ? (_m = (_l = q.attack) === null || _l === void 0 ? void 0 : _l.crit) !== null && _m !== void 0 ? _m : sheet.crit : 20,
+        reroll1: ((_k = sheet.flags) === null || _k === void 0 ? void 0 : _k.reroll1) ? ((_m = (_l = bag === null || bag === void 0 ? void 0 : bag.get('d20.reroll1', {})[0]) === null || _l === void 0 ? void 0 : _l.src) === null || _m === void 0 ? void 0 : _m.n) || 'Везучий' : '',
+        crit: q.kind === 'attack' ? (_p = (_o = q.attack) === null || _o === void 0 ? void 0 : _o.crit) !== null && _p !== void 0 ? _p : sheet.crit : 20,
     };
 }
 const AB_OF = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });

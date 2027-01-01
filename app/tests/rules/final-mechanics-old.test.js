@@ -94,8 +94,10 @@ test('Сохранение жизни (PHB 60): себя поднимает то
   const h = channelHero();
   const max = D(h).hp.max, half = Math.floor(max / 2);
   h.state.hp.cur = 10;
-  assert.equal(run(h, [use('preserve-life', { self: true })]).state.hp.cur, half);
-  assert.equal(run(h, [use('preserve-life')]).state.hp.cur, 10, 'лечили других');
+  assert.deepEqual(refuse(h, use('preserve-life', { self: true })).need.from.at(-1), Math.min(half - 10, 30), 'сколько себе: не выше половины');
+  assert.equal(run(h, [use('preserve-life', { self: true, mine: half - 10 })]).state.hp.cur, half);
+  assert.equal(run(h, [use('preserve-life', { self: true, mine: 1 })]).state.hp.cur, 11, 'взяли себе одно, остальное другим');
+  assert.equal(run(h, [use('preserve-life', { self: false })]).state.hp.cur, 10, 'лечили других');
   h.state.hp.cur = half;
   assert.equal(refuse(h, use('preserve-life', { self: true })).code, 'not-you');
   assert.ok(!selfCare(h, 'heal', rules).some((x) => x.id === 'preserve-life'), 'в окне «Вылечили» не предлагается');

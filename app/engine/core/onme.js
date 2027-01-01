@@ -58,3 +58,20 @@ export function onMeSpells(rules) {
 export function onMeNote(sp) {
   return sp?.on?.note || sp?.note || '';
 }
+
+/**
+ * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
+ * (нет цели, области, спасброска, атаки) или его дальность «на себя». opts.self в state.act решает явно.
+ * @param {any} rec @param {any} a
+ */
+export function onSelf(rec, a) {
+  if (a?.opts?.self === true) return true;
+  if (a?.opts?.self === false) return false;
+  if (!rec) return false;
+  // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
+  if (rec.eff?.foe || rec.eff?.caster) return true;
+  // эффект на чужих (Разящее око: сон, паника) заклинателя не касается, хоть дальность и «на себя»
+  if (rec.eff?.them) return false;
+  if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
+  return !(rec.tgt || rec.area || rec.save || rec.atk);
+}

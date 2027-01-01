@@ -69,6 +69,8 @@ for (const [say, o] of SCREENS) test(`монах, часть вторая: со�
     await page.waitForTimeout(400);
     await tile.click();
     for (const k of keys) await tap(page, k);
+    // урон щита — число без кубиков: окно ждёт, пока его назовут мастеру, и закрывается крестиком
+    if (id === 'sun-shield') await page.locator('.drawer-layer.is-open .drawer-close').last().click();
     await plays(page, id);
     assert.deepEqual(errors, [], id);
     await ctx.close();

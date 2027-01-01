@@ -12,7 +12,7 @@ export const thief = {
     {
       // Бонусное действие Хитрого действия ещё и на: проверку Ловкости (Ловкость рук), воровские инструменты
       // (обезвредить ловушку или вскрыть замок) или действие Использование предмета.
-      id: 'fast-hands', n: 'Быстрые руки', en: 'Fast Hands',
+      id: 'fast-hands', n: 'Быстрые руки', en: 'Fast Hands', lifts: ['cunning-action'],
       acts: [{ id: 'fast-hands', n: 'Быстрые руки', cost: 'bonus', note: 'Ловкость рук, воровские инструменты (ловушка или замок) или Использование предмета' }],
     },
     {
@@ -56,7 +56,7 @@ export const assassin = {
     {
       // Попали по застигнутому врасплох — спасбросок Телосложения (8 + Ловкость + бонус мастерства), провал — урон атаки удвоен.
       id: 'death-strike', n: 'Смертельный удар', en: 'Death Strike',
-      acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, note: 'провал — урон этой атаки по цели вдвое больше' }],
+      acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, double: true, note: 'провал — урон этой атаки по цели вдвое больше' }],
     },
   ],
 };
@@ -82,7 +82,7 @@ export const arcaneTrickster = {
           count: { 3: 2, 4: 1, 7: 1, 10: 1, 11: 1, 13: 1, 16: 1, 19: 1 }, swap: 'level',
         },
         // любой школы: по одному на 3, 8, 14, 20; замена — тоже любой школы
-        { id: 'at-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level' },
+        { id: 'at-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level', swapWith: 'at-spells' },
       ],
     },
     {

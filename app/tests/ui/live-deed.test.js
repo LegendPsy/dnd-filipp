@@ -30,7 +30,7 @@ const PLAYS = [
   ['tile.deed', as(channelHero, 'cleric', 8, 'twilight-domain', 0), 'fight', [], use('steps-of-night')],
   ['tile.deed', as(elementHero, 'monk', 8, 'way-of-shadow', 2), 'fight', [], use('shadow-step')],
   ['tile.deed', as(channelHero, 'druid', 11, 'circle-of-dreams', 1), 'fight', [], use('hidden-paths-self')],
-  ['tile.deed', as(psiHero, 'fighter', 15, 'eldritch-knight', 2), 'fight', [], use('arcane-charge')],
+  ['tile.deed', as(psiHero, 'fighter', 15, 'eldritch-knight', 2), 'fight', [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'use', act: 'action-surge' }], use('arcane-charge')],
   ['tile.deed', as(wardHero, 'wizard', 7, 'school-of-conjuration', 1), 'fight', [], use('benign-transposition')],
   ['tile.deed', sun, 'fight', [], cast('daylight', 3)],
   ['tile.deed', as(channelHero, 'cleric', 17, 'light-domain', 0), 'fight', [], use('corona-of-light')],

@@ -78,13 +78,12 @@ export function creator(bundle, opt = {}) {
     const inCamp = (dr, rec, inherit, race) => { var _a; return campAllows(campaignOf(rules, dr.camp), rec, { inherit, race, kin: race ? (_a = rules.races.get(race)) === null || _a === void 0 ? void 0 : _a.kin : undefined }); };
     const hasCamps = (((_a = rules.campaigns) === null || _a === void 0 ? void 0 : _a.size) || 0) > 1;
     const allowed = (dr, rec, inherit) => {
-        var _a, _b;
         if (!inCamp(dr, rec, inherit))
             return false;
         const bk = (rec === null || rec === void 0 ? void 0 : rec.book) || inherit;
         if (Array.isArray(dr.books) && bk && !dr.books.includes(bk))
             return false;
-        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && ((_b = (_a = dr.house) === null || _a === void 0 ? void 0 : _a.opt) === null || _b === void 0 ? void 0 : _b[rec.opt]) !== true)
+        if ((rec === null || rec === void 0 ? void 0 : rec.opt) && !D.optOn(dr.house, rec.opt))
             return false;
         return true;
     };

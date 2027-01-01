@@ -6,8 +6,8 @@ export const purpleDragonKnight = {
     levels: { 3: ['rallying-cry'], 7: ['royal-envoy'], 10: ['inspiring-surge'], 15: ['bulwark'], 18: ['inspiring-surge'] },
     feats: [
         {
-            id: 'rallying-cry', n: 'Сплачивающий крик', en: 'Rallying Cry',
-            acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', range: 60, tgt: { n: 3 }, heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников, которые видят или слышат вас' }],
+            id: 'rallying-cry', n: 'Сплачивающий крик', en: 'Rallying Cry', lifts: ['second-wind'],
+            acts: [{ id: 'rallying-cry', n: 'Сплачивающий крик', cost: 'free', if: 'did:second-wind', range: 60, tgt: { n: 3, self: false }, heal: 'clvl', note: 'вместе со «Вторым дыханием»; до трёх союзников, которые видят или слышат вас' }],
         },
         {
             id: 'royal-envoy', n: 'Посланник короны', en: 'Royal Envoy',
@@ -16,10 +16,10 @@ export const purpleDragonKnight = {
             note: 'если Убеждением уже владел — владение одним из: Уход за животными, Проницательность, Запугивание, Выступление',
         },
         {
-            id: 'inspiring-surge', n: 'Вдохновляющий всплеск', en: 'Inspiring Surge',
-            acts: [{ id: 'inspiring-surge', n: 'Вдохновляющий всплеск', cost: 'free', range: 60, tgt: { n: 'step(clvl, 10:1, 18:2)' }, note: 'вместе со «Всплеском действий»; союзник реакцией совершает одну атаку оружием' }],
+            id: 'inspiring-surge', n: 'Вдохновляющий всплеск', en: 'Inspiring Surge', lifts: ['action-surge'],
+            acts: [{ id: 'inspiring-surge', n: 'Вдохновляющий всплеск', cost: 'free', if: 'did:action-surge', range: 60, tgt: { n: 'step(clvl, 10:1, 18:2)' }, note: 'вместе со «Всплеском действий»; союзник реакцией совершает одну атаку оружием' }],
         },
-        { id: 'bulwark', n: 'Оплот', en: 'Bulwark', note: 'вместе с «Упорным» на спасбросок Инт, Мдр или Хар; вы не недееспособны; союзник видит или слышит вас' },
+        { id: 'bulwark', n: 'Оплот', en: 'Bulwark', lifts: ['indomitable'], note: 'вместе с «Упорным» на спасбросок Инт, Мдр или Хар; вы не недееспособны; союзник видит или слышит вас' },
     ],
 };
 export const echoKnight = {
@@ -56,7 +56,7 @@ export const echoKnight = {
             acts: [{ id: 'reclaim-potential', n: 'Поглотить потенциал', cost: 'free', when: 'echo-gone', if: '!hp:temp', use: { n: 'max(1, mod.con)', on: 'long' }, tgt: { self: 'only' }, thp: '2d6 + mod.con', note: 'только если временных хитов нет' }],
         },
         {
-            id: 'legion-of-one', n: 'Легион единого', en: 'Legion of One',
+            id: 'legion-of-one', n: 'Легион единого', en: 'Legion of One', lifts: ['manifest-echo'],
             mods: [{ k: 'back.unleash-incarnation.init-empty', v: 1 }],
             note: 'бонусным действием сразу два эха; всё, что можно с места одного эха, можно и с места другого',
         },

@@ -14,17 +14,17 @@ import { accountServer } from '../helpers/account-net.js';
 /** @type {Awaited<ReturnType<typeof startPg>>} */ let pg;
 before(async () => {
   if (noPg) return;
-  [server, browser, pg] = await Promise.all([startServer(), launch(), startPg()]);
+  [server, browser, pg] = await Promise.all([startServer(), launch({ must: true }), startPg()]);
 });
 after(async () => { await Promise.all([browser?.close(), server?.close(), pg?.stop()]); });
 
 const DESK = { viewport: { width: 1280, height: 800 } };
-/** Новое устройство. @param {Awaited<ReturnType<typeof accountServer>>} net @param {any} [options] @param {{icon?: boolean, must?: boolean}} [o] icon — приложение со значка айфона; must — вход обязателен */
+/** Новое устройство. @param {Awaited<ReturnType<typeof accountServer>>} net @param {any} [options] @param {{icon?: boolean, must?: boolean}} [o] icon — приложение со значка айфона; must — вход обязателен, как у людей */
 async function device(net, options = PHONES[1].options, o = {}) {
   const ctx = await browser.newContext(options);
   await net.plug(ctx);
   if (o.icon) await ctx.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
-  if (o.must) await ctx.addInitScript(() => { /** @type {any} */ (globalThis).APP_MUST_LOGIN = true; });
+  if (!o.must) await ctx.addInitScript(() => { /** @type {any} */ (globalThis).APP_MUST_LOGIN = false; });
   const page = await ctx.newPage(), errors = watchErrors(page);
   const home = async () => { await page.goto(server.appUrl); await waitReady(page); };
   const acc = (/** @type {string} */ st) => page.locator(`.acc[data-st="${st}"]`).waitFor({ timeout: 10_000 });

@@ -14,7 +14,7 @@ import { attackItems, afterItems } from '../tray-boost.js';
 import { missEnds } from '../../core/life.js';
 import { RAYS } from '../roll2.js';
 import { markSwitch } from './mark.js';
-import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, foeRow, pickedFoe, otherFoe } from './fight.js';
+import { useMark, logOf, rayCard, useTail, dmgEvent, afterRolls, reveal, noLine, askNeed, tellTail, foeRow, pickedFoe, otherFoe } from './fight.js';
 
 /**
  * @param {any} ctx @param {HTMLElement} flow узел шагов применения
@@ -247,7 +247,7 @@ export function raysNew(ctx, flow, base, n, ww, twin = false) {
     const foes = hits.map((i) => rays[i].foe);
     const got = (/** @type {any} */ r) => {
       const xs = r.out.rays || [];
-      xs.forEach((/** @type {any} */ x, /** @type {number} */ k) => { rays[hits[k]].dmg = x; });
+      xs.forEach((/** @type {any} */ x, /** @type {number} */ k) => { rays[hits[k]].dmg = { ...x, say: r.out.say }; });
       if (hits.length > 1) ctx.trayNames?.(Object.fromEntries(xs.flatMap((/** @type {any} */ x, /** @type {number} */ k) => (x.rolls || []).map((/** @type {string} */ id) => [id, W.name(hits[k] + 1)]))));
       ctx.redraw();
       if (last) { finish(); return; }
@@ -319,6 +319,7 @@ export function raysNew(ctx, flow, base, n, ww, twin = false) {
       flow.append(sum, el('p', 'ft-note', hit.length > 1 ? twin ? 'Назовите мастеру урон каждой цели: у каждой свой.' : `Всего за заклинание ${total}. Если цели разные, назовите мастеру урон каждого луча.` : `Назовите мастеру урон: ${total}.`));
       const tail = el('div', '');
       flow.append(tail);
+      tellTail(ctx, tail, { out: { say: hit[0].dmg.say } });
       afterRolls(ctx, tail, dmgEvent(ctx, base, hit.flatMap((x) => x.dmg.rolls || [])));
     }
     useTail(ctx, flow, false);

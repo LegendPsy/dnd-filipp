@@ -43,7 +43,7 @@ const aasimar22 = race('aasimar', 'Аасимар', 'Aasimar', 7, {
   feats: [
     dark('aasimar-22'),
     resist('celestial-resistance', 'Небесное сопротивление', 'Celestial Resistance', ['necro', 'rad']),
-    { id: 'healing-hands-2022', n: 'Исцеляющие руки', en: 'Healing Hands', acts: [{ id: 'healing-hands-2022', cost: 'action', range: 'touch', use: DAY, heal: '(pb)d4', note: 'касание: столько к4 хитов, каков бонус мастерства' }] },
+    { id: 'healing-hands-2022', n: 'Исцеляющие руки', en: 'Healing Hands', acts: [{ id: 'healing-hands-2022', cost: 'action', range: 'touch', use: DAY, tgt: { n: 1, self: true }, heal: '(pb)d4', note: 'касание: столько к4 хитов, каков бонус мастерства' }] },
     { id: 'light-bearer', n: 'Несущий свет', en: 'Light Bearer', spells: [sp('light', 'cha')] },
   ],
   choose: [{
@@ -144,7 +144,7 @@ export const trance = (p) => ({
 });
 const keenSenses = same(elf, 'keen-senses');
 const FEY_DC = '8 + pb + mod.$eladrin-22-ab.ab';
-const seasonAct = (/** @type {string} */ way, /** @type {string} */ n, /** @type {any} */ x) => ({ id: `fey-step-2022-${way}`, n: `Фейский шаг: ${n}`, cost: 'free', at: 3, way, ...x });
+const seasonAct = (/** @type {string} */ way, /** @type {string} */ n, /** @type {any} */ x) => ({ id: `fey-step-2022-${way}`, n: `Фейский шаг: ${n}`, cost: 'free', if: 'did:fey-step-2022', at: 3, way, ...x });
 
 const eladrin22 = race('eladrin', 'Эладрин', 'Eladrin', 13, {
   kin: ['elf'],

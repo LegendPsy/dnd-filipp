@@ -11,6 +11,8 @@
 //   L.diff(hero, d)                 → что изменится в листе (grown.js): всё, что посчитало ядро, а не список наугад
 //   L.effect(hero, d, id, v)        → что изменит один ответ: «Харизма +2: атака заклинанием +7 → +8»
 //   L.finish(hero, d)               → { entry, problems } — запись для команды ядра level.up {entry}
+//   L.offer(hero, d)                → что ещё можно было бы сменить, если мастер разрешит замены (house.opt.swaps)
+//   L.past(hero, n)                 → замены на уже взятом уровне n: { hero, start, questions, finish } — для level.swap
 //
 // СКОРОСТЬ. Варианты вопроса считаются, только когда их спросили (options — ленивое поле), и помнятся для той же пары
 // «герой, черновик»: экран спрашивает одно и то же по нескольку раз на нажатие, а у барда 18 уровня сотни заклинаний.
@@ -46,7 +48,7 @@ class Sink {
  *   id: string, kind: 'hp'|'sub'|'pick'|'asi'|'plus'|'swap', title: string, n: number,
  *   options: Option[], value: any, rec: any, need: boolean, done: boolean, todo?: string,
  *   from?: Option[], feats?: Option[], cap?: Record<string, number>, die?: number, roll?: number|null,
- *   ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any
+ *   instead?: string, ofBook?: number[], src?: {id: string, n: string, owner: any}, bad?: string, auto?: boolean, data?: any
  * }} Question
  * Черновик. hp: 'avg' — среднее, число — выпавшее (roll) или брошенное за столом (own).
  * @typedef {{
@@ -84,11 +86,11 @@ export function leveler(rules) {
     if (!campAllows(campaignOf(R, hero.camp), rec, { inherit })) return false;
     const bk = rec?.book || inherit;
     if (Array.isArray(hero.books) && bk && !hero.books.includes(bk)) return false;
-    if (rec?.opt && hero.house?.opt?.[rec.opt] !== true) return false;
+    if (rec?.opt && !D.optOn(hero.house, rec.opt)) return false;
     return true;
   };
   /** @param {any} hero @param {string} o */
-  const opt = (hero, o) => hero.house?.opt?.[o] === true;
+  const opt = (hero, o) => D.optOn(hero.house, o);
 
   /** Запись уровня из черновика (хиты, если не выбраны, — средние: план от них не зависит). @param {LevelDraft} dr */
   const entryOf = (dr) => {
@@ -97,10 +99,13 @@ export function leveler(rules) {
     if (dr.sub) e.sub = dr.sub;
     const picks = Object.fromEntries(Object.entries(dr.picks).filter(([, v]) => v !== undefined && v !== null));
     if (Object.keys(picks).length) e.picks = picks;
-    const swap = Object.entries(dr.swap).filter(([, s]) => s?.out && s?.in).map(([c, s]) => ({ c, out: s.out, in: s.in }));
+    // порядок важен: сначала то, от чего зависят другие (дар договора, заговор), потом воззвания, последними — вынужденные
+    const swap = Object.entries(dr.swap).filter(([, s]) => s?.out && s?.in).sort(([a], [b]) => swapRank(a) - swapRank(b)).map(([c, s]) => ({ c: c.split('@')[0], out: s.out, in: s.in }));
     if (swap.length) e.swap = swap;
     return e;
   };
+  /** Очередь замены: вынужденная (`выбор@что уходит`) — после той, что её вызвала. @param {string} c */
+  const swapRank = (c) => (c.includes('@') ? 2 : R.choices.get(c)?.c.from?.grp === 'invocation' ? 1 : 0);
   /** Герой с новым уровнем. @param {any} hero @param {LevelDraft} dr */
   const withLevel = (hero, dr) => ({ ...hero, build: { ...hero.build, lv: [...hero.build.lv, entryOf(dr)] } });
 
@@ -214,7 +219,13 @@ export function leveler(rules) {
     const s = R.subclasses.get(seed.sub);
     if (s && s.cls === cls && nextK(hero, cls) === R.classes.get(cls)?.sub.at && allowed(hero, s)) dr.sub = s.id;
     if (seed.picks && typeof seed.picks === 'object') dr.picks = structuredClone(seed.picks);
-    const swap = Array.isArray(seed.swap) ? Object.fromEntries(seed.swap.map((/** @type {any} */ x) => [x.c, { out: x.out, in: x.in }])) : seed.swap;
+    /** @type {Record<string, {out: string, in: string}>} */
+    const swap = Array.isArray(seed.swap) ? {} : seed.swap;
+    if (Array.isArray(seed.swap)) {
+      // вторая замена того же выбора бывает только вынужденной; какая из них вынужденная, видно по дару и заговорам
+      const lost = new Set(stale(hero, { ...dr, swap: Object.fromEntries(seed.swap.filter((/** @type {any} */ x) => swapRank(x.c) === 0).map((/** @type {any} */ x) => [x.c, x])) }).map((x) => `${x.ch}@${x.id}`));
+      for (const x of seed.swap) swap[lost.has(`${x.c}@${x.out}`) ? `${x.c}@${x.out}` : x.c] = { out: x.out, in: x.in };
+    }
     if (swap && typeof swap === 'object') dr.swap = structuredClone(swap);
     return prune(hero, dr);
   };
@@ -483,6 +494,32 @@ export function leveler(rules) {
   };
 
   /**
+   * Варианты, право на которые пропало от замен этого уровня («Если из-за этого вы больше не подходите для воззвания, тут же
+   * замените его»). То, что не подходило и раньше, не трогаем.
+   * @param {any} hero @param {LevelDraft} dr @returns {Array<{ch: string, id: string}>}
+   */
+  const stale = (hero, dr) => {
+    if (!Object.values(dr.swap).some((s) => s?.in)) return [];
+    const old = new Set(was(hero).unfit.map((/** @type {any} */ x) => x.id));
+    const free = Object.fromEntries(Object.entries(dr.swap).filter(([c]) => !c.includes('@')));
+    return walk(hero, { ...dr, swap: free }).w.unfit.filter((/** @type {any} */ x) => !old.has(x.id) && R.choices.get(x.ch)?.c.swap);
+  };
+
+  /**
+   * За уровень меняют что-то одно: какие замены делят одну на всех. «Универсальность чародея» — метамагия ИЛИ заговор;
+   * заклинания мистического рыцаря любой школы и его школ — одна на двоих.
+   * @param {any} hero @param {LevelDraft} dr @param {string} c
+   */
+  const swapGroup = (hero, dr, c) => {
+    const ch = R.choices.get(c);
+    if (!ch) return sharedSwap(R, c, was(hero).owned) || c;
+    if (ch.c.swapWith) return ch.c.swapWith;
+    const ways = asList(ch.c.swap);
+    if (!ways.includes('asi-tce') || ways.includes('level') || (ways.includes('learn') && dues(hero, dr).some((d) => d.id === c))) return c;
+    return 'versatility';
+  };
+
+  /**
    * Замены при новом уровне: что из выбранного раньше можно поменять (заклинания у знающих, воззвания, приёмы…) и какие
    * заклинания умения («Псионические заклинания») можно заменить своими. Необязательные вопросы.
    * @param {any} hero @param {LevelDraft} dr @param {any[]} q выборы этого уровня
@@ -499,7 +536,7 @@ export function leveler(rules) {
       /** @type {any} */
       const one = {
         id: `swap:${cid}`, kind: 'swap', title, n: 1, need: false, rec: null, src: srcOf(cid), data: { id: cid, from, cls: dr.cls, k },
-        value: sw || null, done: !sw || (!!sw.out && !!sw.in),
+        value: sw || null, done: !sw || (!!sw.out && !!sw.in), ...insteadOf(hero, dr, cid),
         from: had.map((x) => ({ id: x, n: nameOf(from, x), ok: true, ...(from.spells ? { lvl: R.spells.get(x)?.lvl } : {}) })),
         todo: sw && !sw.in ? 'Выберите, на что заменить.' : undefined,
       };
@@ -512,16 +549,37 @@ export function leveler(rules) {
       // чей выбор — как в формате: класс, вариант внутри класса, черта (её меняют на новом уровне любого класса)
       const own = ch.owner?.kind === 'feat' || (ch.owner?.cls || w0.owned.find((/** @type {any} */ x) => x.kind === 'option' && x.id === ch.owner?.id)?.cls) === dr.cls;
       const hasAsi = q.some((d) => d.from?.asi);
-      if (!own || !(ways.includes('level') || (ways.includes('learn') && q.some((d) => d.id === cid)) || (ways.includes('asi') && hasAsi) || (ways.includes('asi-tce') && hasAsi && opt(hero, 'tce')))) continue;
-      const d = { id: cid, n: 1, from: ch.c.from, cls: ch.owner?.cls || dr.cls, k };
-      put(cid, ch.c.n || cid, ch.c.from, had, (outId) => {
-        const taken = [...had, ...asList(dr.picks[cid])];
+      if (!own || !(ways.includes('level') || (ways.includes('learn') && q.some((d) => d.id === cid)) || (ways.includes('asi') && hasAsi) || (ways.includes('asi-tce') && hasAsi && opt(hero, 'swaps')))) continue;
+      const to = ch.c.swapFrom || ch.c.from;
+      const d = { id: cid, n: 1, from: to, cls: ch.owner?.cls || dr.cls, k };
+      // «Тайны магии» меняют на заклинание барда; заговор из них заклинанием не сменить
+      const may = ch.c.swapFrom ? had.filter((x) => R.spells.get(x)?.lvl) : had;
+      if (may.length) put(cid, ch.c.n || cid, ch.c.from, may, swapTo(cid, d, had));
+    }
+    // право на вариант пропало: выбрать другой обязательно
+    for (const x of stale(hero, dr)) {
+      const ch = R.choices.get(x.ch);
+      if (dr.swap[x.ch]?.out === x.id) continue;
+      const key = `${x.ch}@${x.id}`;
+      const d = { id: x.ch, n: 1, from: ch?.c.from, cls: ch?.owner?.cls || dr.cls, k };
+      put(key, ch?.c.n || x.ch, ch?.c.from, [x.id], swapTo(key, d, w0.picked.get(x.ch) || []));
+      const one = out[out.length - 1];
+      one.need = true;
+      one.done = !!dr.swap[key]?.in;
+      if (!one.done) { one.value = { out: x.id }; one.todo = `«${nameOf(ch?.c.from, x.id)}» больше не подходит: выберите замену`; }
+    }
+    /** На что меняют. @param {string} key @param {any} d @param {string[]} had @returns {(out: string) => Option[]} */
+    function swapTo(key, d, had) {
+      const cid = d.id;
+      return (outId) => {
+        const taken = [...had, ...asList(dr.picks[cid]), ...Object.entries(dr.swap).filter(([c]) => c !== key && c.split('@')[0] === cid).map(([, s]) => s.in)];
         const cands = candidates(hero, dr, d).filter((/** @type {any} */ c) => !taken.includes(c.id));
         // заклинания формат проверяет одним проходом (они ни от чего не зависят), варианты с требованиями — по одному
-        const no = ch.c.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[cid] = { out: outId, in: c.id }; });
-        const dull = useless(hero, { ...dr, swap: { ...dr.swap, [cid]: { out: outId, in: '' } } }, d, cands);
-        return cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : {}) }));
-      });
+        const no = d.from.spells ? new Map() : rejectedOne(hero, dr, 'swap', cands, (t, c) => { t.swap[key] = { out: outId, in: c.id }; });
+        const know = d.from.spells ? new Set(before(hero).spells.map((/** @type {any} */ s) => s.id)) : null;
+        const dull = useless(hero, { ...dr, swap: { ...dr.swap, [key]: { out: outId, in: '' } } }, d, cands);
+        return cands.filter((/** @type {any} */ c) => !no.has(c.id)).map((/** @type {any} */ c) => ({ ...c, ok: !dull.has(c.id) && !deadEnd(hero, dr, d, c.id), ...(dull.has(c.id) ? { why: dull.get(c.id) } : know?.has(c.id) ? { why: 'у вас уже есть' } : {}) }));
+      };
     }
     // заклинания, которые дало умение: меняют на другое того же круга из названных школ и списков
     for (const o of w0.owned) {
@@ -551,6 +609,69 @@ export function leveler(rules) {
     }
     return out;
   };
+
+  /** Другая замена, которую эта снимет. @param {any} hero @param {LevelDraft} dr @param {string} c @returns {{instead?: string}} */
+  const insteadOf = (hero, dr, c) => {
+    if (dr.swap[c] || c.includes('@')) return {};
+    const o = Object.keys(dr.swap).find((x) => !x.includes('@') && dr.swap[x]?.in && swapGroup(hero, dr, x) === swapGroup(hero, dr, c));
+    return o ? { instead: R.choices.get(o)?.c.n || was(hero).owned.find((/** @type {any} */ x) => x.id === o)?.f.n || '' } : {};
+  };
+
+  /**
+   * Что можно было бы сменить на этом уровне, если мастер разрешит замены: вопросы, которых сейчас нет.
+   * @param {any} hero @param {LevelDraft} dr @returns {Question[]}
+   */
+  const offer = (hero, dr) => {
+    if (opt(hero, 'swaps')) return [];
+    return keep(hero, 'offer' + JSON.stringify(entryOf(dr)), () => {
+      const may = { ...hero, house: { ...hero.house, opt: { ...hero.house?.opt, swaps: true } } };
+      const now = new Set(questions(hero, dr).map((q) => q.id));
+      return questions(may, dr).filter((q) => q.kind === 'swap' && !now.has(q.id));
+    });
+  };
+
+  /**
+   * Замены на уровне, который уже взят (мастер разрешил их позже, или игрок о них не знал). Меняется только замена и
+   * выборы, которые она открыла; хиты, характеристики и прежние ответы стоят.
+   * @param {any} hero @param {number} n уровень героя
+   */
+  const past = (hero, n) => keep(hero, 'past' + n, () => {
+    const e = hero.build.lv[n - 1];
+    /** Герой, каким он был перед этим уровнем. @type {any} */
+    const then = { ...hero, build: { ...hero.build, lv: hero.build.lv.slice(0, n - 1) } };
+    const end = was(hero);
+    /** Что у героя сейчас по выбору c, без того, что взяла сама эта замена. @param {string} c @param {any} sw */
+    const later = (c, sw) => (end.picked.get(c) || []).filter((/** @type {string} */ x) => x !== sw?.in);
+    /** @param {LevelDraft} dr */
+    const list = (dr) => questions(then, dr).filter((q) => (q.kind === 'swap' ? true : q.id !== 'hp' && q.kind !== 'sub' && q.kind !== 'asi' && q.kind !== 'plus' && !q.auto && e.picks?.[q.id] === undefined)).map((q) => {
+      if (q.kind !== 'swap' || !q.from) return q;
+      const c = q.id.slice(5).split('@')[0];
+      const old = (e.swap || []).find((/** @type {any} */ x) => x.c === c);
+      const have = new Set([...later(c, old), ...(old ? [old.out] : [])]);
+      // заменённое позже уже не поменять, а взятое позже второй раз не взять
+      const one = { ...q, from: R.choices.has(c) ? q.from.filter((x) => have.has(x.id)) : q.from };
+      const src = q;
+      return lazy(one, 'options', () => src.options.filter((o) => !R.choices.has(c) || !later(c, old).includes(o.id)));
+    }).filter((q) => q.kind !== 'swap' || q.from?.length);
+    return {
+      hero: then, entry: e,
+      start: () => start(then, e.cls, e),
+      questions: list,
+      /** @param {LevelDraft} dr */
+      finish: (dr) => {
+        const left = list(dr).find((q) => q.need && !q.done);
+        const now = entryOf(dr);
+        /** @type {any} */
+        const entry = { ...e, picks: now.picks || {} };
+        if (now.swap) entry.swap = now.swap; else delete entry.swap;
+        if (!Object.keys(entry.picks).length) delete entry.picks;
+        if (left) return { entry, problems: [`${left.title}: ${left.todo || 'выберите ответ'}`] };
+        const old = new Set(checkHero(hero, R));
+        const bad = checkHero({ ...hero, build: { ...hero.build, lv: hero.build.lv.map((/** @type {any} */ x, /** @type {number} */ i) => (i === n - 1 ? entry : x)) } }, R).filter((x) => x.startsWith('build') && !old.has(x));
+        return { entry, problems: bad.length ? ['Эта замена не сходится с тем, что вы выбрали на следующих уровнях: выберите другую'] : [], raw: bad };
+      },
+    };
+  });
 
   /** Имя варианта по id. @param {any} from @param {string} id */
   const nameOf = (from, id) => {
@@ -649,9 +770,8 @@ export function leveler(rules) {
       const key = id.slice(5);
       if (v && (v.out || v.in)) {
         t.swap[key] = { out: v.out, in: v.in };
-        // одна замена за уровень на двоих: выбрали эту — та снимается
-        const own = was(hero).owned;
-        for (const other of Object.keys(t.swap)) if (sharedSwap(R, key, own) === other || sharedSwap(R, other, own) === key) delete t.swap[other];
+        // одна замена за уровень на всех: выбрали эту — та снимается; готовую снимает только готовая: до этого ничего не решено
+        if (!key.includes('@')) for (const other of Object.keys(t.swap)) if (other !== key && (v.in || !t.swap[other].in) && !other.includes('@') && swapGroup(hero, t, other) === swapGroup(hero, t, key)) delete t.swap[other];
       }
       else delete t.swap[key];
       return prune(hero, t);
@@ -698,6 +818,12 @@ export function leveler(rules) {
         if (way) { dr.picks[d.id] = d.n === 1 ? way[0] : way; put = true; }
       }
       if (!gone.length && !put) break;
+    }
+    // вынужденная замена больше не нужна: дар договора оставили прежним или сменили это же воззвание сами
+    const forced = Object.keys(dr.swap).filter((c) => c.includes('@'));
+    if (forced.length) {
+      const need = new Set(stale(hero, dr).filter((x) => dr.swap[x.ch]?.out !== x.id).map((x) => `${x.ch}@${x.id}`));
+      for (const c of forced) if (!need.has(c)) delete dr.swap[c];
     }
     return dr;
   };
@@ -795,5 +921,5 @@ export function leveler(rules) {
     }), raw: errs };
   });
 
-  return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, nameOf, nextK };
+  return { rules: R, classes, start, questions, answer, rollHp, rolled, gains, diff, hpParts, effect, before, after, finish, offer, past, nameOf, nextK };
 }
