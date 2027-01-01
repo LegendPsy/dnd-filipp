@@ -15,7 +15,7 @@ export const berserker = {
                     note: 'только когда впадаете в Ярость; когда Ярость кончится — одна степень истощения (приложение поставит само)',
                 }],
         },
-        { id: 'mindless-rage', n: 'Бездумная ярость', en: 'Mindless Rage', mods: [{ k: 'cimm.charmed', if: RAGING }, { k: 'cimm.frightened', if: RAGING }] },
+        { id: 'mindless-rage', n: 'Бездумная ярость', en: 'Mindless Rage', lifts: ['rage'], mods: [{ k: 'cimm.charmed', if: RAGING }, { k: 'cimm.frightened', if: RAGING }] },
         {
             id: 'intimidating-presence', n: 'Пугающее присутствие', en: 'Intimidating Presence',
             acts: [{
@@ -82,7 +82,7 @@ export const totemWarrior = {
             note: 'оба заклинания — только ритуалом',
         },
         {
-            id: 'totem-spirit', n: 'Тотемный дух', en: 'Totem Spirit',
+            id: 'totem-spirit', n: 'Тотемный дух', en: 'Totem Spirit', lifts: ['rage'],
             choose: [{ id: 'totem-spirit-pick', n: 'Тотемный дух', from: { opts: TOTEM_SPIRIT } }],
             note: 'тотем — вещь из меха, перьев, когтей, зубов или костей зверя',
         },
@@ -92,6 +92,6 @@ export const totemWarrior = {
             spells: [{ id: 'commune-with-nature', how: 'innate', cls: BARBARIAN, ab: 'wis', ritual: 'only' }],
             note: 'только ритуалом; дух тотемного зверя приносит ответы',
         },
-        { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
+        { id: 'totemic-attunement', n: 'Гармония тотема', en: 'Totemic Attunement', lifts: ['rage'], choose: [{ id: 'attunement-pick', n: 'Гармония тотема', from: { opts: ATTUNEMENT } }] },
     ],
 };

@@ -11,14 +11,18 @@
 //    - игрок только что вернулся и ещё ничего не нажимал, и не открыт лоток броска или шторка.
 //    Иначе ждём следующего сворачивания. Герой при этом не теряется: каждый шаг сразу записан на телефон.
 // 3. На создании героя (?make=) сами не перезагружаемся: там шаги ещё не все записаны.
-// 4. На главной (checkServer, askFresh) видно, какая версия, и есть знак «Обновить» (ui/fresh-btn.js).
+// 4. На главной (askFresh) есть знак «Обновить» (ui/fresh-btn.js). Нашли новую — доводим до конца сами: скачиваем,
+//    при обрыве продолжаем с того же места, перезагружаем страницу. Нажимать второй раз игроку не нужно (Алексей 2027-01-01).
 
 import { VERSION } from './version.js';
 
 /** Не спрашивать сервер чаще, чем раз в столько миллисекунд (возвраты подряд). */
 const GAP = 5000;
-/** Сколько ждать, пока новая версия скачается. */
-const WAIT_INSTALL = 90000;
+/** Столько не прибавилось ни одного файла — загрузка встала. Сколько она идёт всего, не важно: связь бывает медленной. */
+const STUCK = 90000;
+/** Паузы между попытками догрузить; последняя повторяется, пока не пройдёт KEEP_TRYING. */
+const PAUSES = [1500, 4000, 8000, 15000];
+const KEEP_TRYING = 15 * 60000;
 const RELOAD_FLAG = 'app-fresh-reloaded';
 
 /**
@@ -61,54 +65,84 @@ export async function checkServer() {
 
 /**
  * Попросить сервис-воркер скачать новую версию и дождаться конца.
- * @returns {Promise<'ready' | 'none' | 'failed' | 'no-worker'>}
- *   ready — новая версия скачана целиком и ждёт; none — новой нет; failed — скачать не вышло
- *   (сервер ещё выкладывает или пропал интернет); no-worker — браузер без сервис-воркера
+ * @param {(part: number) => void} [onPart] какая доля файлов уже есть, 0…1
+ * @returns {Promise<'ready' | 'none' | 'failed' | 'full' | 'no-worker'>}
+ *   ready — новая версия скачана целиком; none — новой нет; failed — скачать не вышло (сервер ещё выкладывает
+ *   или пропал интернет); full — на телефоне нет места; no-worker — браузер без сервис-воркера
  */
-export async function fetchUpdate() {
+export async function fetchUpdate(onPart) {
   if (!('serviceWorker' in navigator)) return 'no-worker';
-  const reg = await navigator.serviceWorker.getRegistration('./').catch(() => undefined);
+  const sw = navigator.serviceWorker;
+  const reg = await sw.getRegistration('./').catch(() => undefined);
   if (!reg) return 'no-worker';
   if (reg.waiting) return 'ready';
+  let full = false, alive = Date.now();
+  /** @param {MessageEvent} e */
+  const hear = (e) => {
+    /** @type {import('./whole.js').Load | undefined} */ const load = e.data?.load;
+    if (!load) return;
+    alive = Date.now();
+    full = load.end === 'full';
+    if (load.all) onPart?.(load.have / load.all);
+  };
+  sw.addEventListener('message', hear);
+  let tick = 0;
   try {
-    await reg.update();
+    if (!reg.installing) await reg.update();
+    const w = reg.installing || reg.waiting;
+    if (!w) return 'none';
+    return await new Promise((resolve) => {
+      const look = () => {
+        if (w.state === 'redundant') resolve(full ? 'full' : 'failed');
+        else if (w.state !== 'installing') resolve('ready');
+        else if (Date.now() - alive > STUCK) resolve('failed');
+      };
+      w.addEventListener('statechange', look);
+      tick = window.setInterval(look, 1000);
+      look();
+    });
   } catch {
     return 'failed';
+  } finally {
+    clearInterval(tick);
+    sw.removeEventListener('message', hear);
   }
-  const w = reg.installing || reg.waiting;
-  if (!w) return 'none';
-  if (w === reg.waiting || w.state === 'installed') return 'ready';
+}
+
+/** Какой версии воркер, который сейчас включён. @param {ServiceWorker} w @returns {Promise<string | null>} */
+function versionOf(w) {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve('failed'), WAIT_INSTALL);
-    const done = () => {
-      if (w.state === 'installed' || w.state === 'activated' || w.state === 'activating') {
-        clearTimeout(timer);
-        resolve('ready');
-      } else if (w.state === 'redundant') {
-        clearTimeout(timer);
-        resolve('failed');
-      }
-    };
-    w.addEventListener('statechange', done);
-    done();
+    const sw = navigator.serviceWorker;
+    /** @param {string | null} v */
+    const end = (v) => { clearTimeout(timer); sw.removeEventListener('message', on); resolve(v); };
+    const timer = setTimeout(() => end(null), 3000);
+    /** @param {MessageEvent} e */
+    function on(e) { if (e.data && 'version' in e.data) end(e.data.version); }
+    sw.addEventListener('message', on);
+    w.postMessage('version');
   });
 }
 
 /**
  * Включить скачанную версию и перезагрузить страницу.
+ * Новая могла включиться и без нас (главную воркер обновляет сам), а страница это проспать: тогда просто перезагружаемся.
  * @returns {Promise<boolean>} false — включать нечего
  */
 export async function applyNow() {
   if (!('serviceWorker' in navigator)) return false;
   const reg = await navigator.serviceWorker.getRegistration('./').catch(() => undefined);
   const waiting = reg?.waiting;
-  if (!waiting) return false;
-  const switched = new Promise((resolve) => {
-    navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
-    setTimeout(resolve, 3000);
-  });
-  waiting.postMessage('activate');
-  await switched;
+  if (waiting) {
+    const switched = new Promise((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+      setTimeout(resolve, 3000);
+    });
+    waiting.postMessage('activate');
+    await switched;
+  } else {
+    const on = reg?.active && await versionOf(reg.active);
+    if (!on || on === VERSION) return false;
+  }
   safeSession(() => sessionStorage.setItem(RELOAD_FLAG, String(Date.now())));
   location.reload();
   return true;
@@ -153,7 +187,8 @@ export function watchFresh(opt = {}) {
     asking = true;
     lastAsk = Date.now();
     try {
-      if ((await fetchUpdate()) === 'ready') await tryApply();
+      const got = await fetchUpdate();
+      if (got === 'ready' || got === 'none') await tryApply();
     } finally {
       asking = false;
     }
@@ -196,34 +231,53 @@ export function when(d) {
 }
 
 /**
- * Проверить и, если есть новее, скачать и включить. Для строки на главной.
+ * Проверить и, если есть новее, скачать и включить. Для знака на главной.
+ * Не вышло с первого раза (сервер ещё выкладывает, моргнула связь) — повторяем сами: скачанное цело, идём с того же места.
  * @param {(s: { state: 'checking' | 'fresh' | 'old' | 'offline' | 'failed', text: string }) => void} show
  */
 export async function askFresh(show) {
   show({ state: 'checking', text: 'Проверяю, нет ли новой версии…' });
-  const server = await checkServer();
-  const t = freshText(VERSION, server);
+  const t = freshText(VERSION, await checkServer());
   show(t);
   if (t.state !== 'old') return;
-  const got = await fetchUpdate();
-  // только что перезагружались, а версия всё та же: второй раз не крутим, просим подождать
-  const last = Number(safeSession(() => sessionStorage.getItem(RELOAD_FLAG)) || 0);
-  const again = Date.now() - last < 30000;
-  if (got === 'no-worker' && !again) {
-    safeSession(() => sessionStorage.setItem(RELOAD_FLAG, String(Date.now())));
-    location.reload();
-    return;
+  const from = Date.now();
+  let best = 0; // новая попытка заново пересчитывает уже скачанное: назад проценты не идут
+  for (let n = 0; ; n++) {
+    const got = await fetchUpdate((part) => {
+      best = Math.max(best, part);
+      show({ state: 'old', text: `Есть новая версия. Загружаю: ${Math.floor(best * 100)}%` });
+    });
+    if (got === 'full') {
+      show({ state: 'failed', text: 'Для новой версии не хватает места на устройстве. Освободите немного и нажмите на стрелки.' });
+      return;
+    }
+    if (got === 'no-worker') {
+      // только что перезагружались, а версия всё та же: второй раз не крутим
+      const last = Number(safeSession(() => sessionStorage.getItem(RELOAD_FLAG)) || 0);
+      if (Date.now() - last > 30000) {
+        safeSession(() => sessionStorage.setItem(RELOAD_FLAG, String(Date.now())));
+        location.reload();
+        return;
+      }
+    }
+    if (got === 'ready' || got === 'none') {
+      show({ state: 'old', text: 'Новая версия скачана. Открываю…' });
+      if (await applyNow()) return;
+    }
+    if (Date.now() - from > KEEP_TRYING) break;
+    show({ state: 'old', text: navigator.onLine === false ? 'Нет интернета. Продолжу загрузку, как только он появится.' : 'Есть новая версия. Продолжаю загрузку…' });
+    await pause(PAUSES[Math.min(n, PAUSES.length - 1)]);
   }
-  if (got === 'ready') {
-    show({ state: 'old', text: 'Новая версия скачана. Открываю…' });
-    if (await applyNow()) return;
-  }
-  // none: воркер уже включил новую сам (главная) и сейчас перезагрузит страницу
-  if (got === 'none') {
-    show({ state: 'old', text: 'Новая версия скачана. Открываю…' });
-    await new Promise((r) => setTimeout(r, 4000));
-  }
-  show({ state: 'failed', text: 'Новая версия ещё выкладывается на сервер. Нажмите на стрелки через минуту.' });
+  show({ state: 'failed', text: 'Новая версия пока не загрузилась. Попробую снова, когда вы вернётесь в приложение.' });
+}
+
+/** Подождать; появился интернет — раньше срока. @param {number} ms @returns {Promise<void>} */
+function pause(ms) {
+  return new Promise((resolve) => {
+    const end = () => { clearTimeout(timer); window.removeEventListener('online', end); resolve(); };
+    const timer = setTimeout(end, ms);
+    window.addEventListener('online', end);
+  });
 }
 
 /**

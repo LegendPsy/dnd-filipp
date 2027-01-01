@@ -343,7 +343,7 @@ export const gone = {
         if ((((_b = (_a = a.hero.state) === null || _a === void 0 ? void 0 : _a.form) === null || _b === void 0 ? void 0 : _b.id) || '') !== (((_d = (_c = b.hero.state) === null || _c === void 0 ? void 0 : _c.form) === null || _d === void 0 ? void 0 : _d.id) || ''))
             return null;
         const now = new Map(items(b.hero).map((x) => [x.uid, x])), x = items(a.hero).find((y) => !now.has(y.uid) || y.eq && !now.get(y.uid).eq);
-        if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'use' && PART_WAYS[c.act]))
+        if (x && !now.has(x.uid) && cmds.some((c) => c.t === 'cast' || (c.t === 'use' && PART_WAYS[c.act])))
             return null;
         return x ? { uid: x.uid, lost: !now.has(x.uid), ac: b.sheet.ac - a.sheet.ac } : null;
     },

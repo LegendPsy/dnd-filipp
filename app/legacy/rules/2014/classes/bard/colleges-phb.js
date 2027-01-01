@@ -12,7 +12,7 @@ export const lore = {
         },
         {
             id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', en: 'Additional Magical Secrets',
-            choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 } }],
+            choose: [{ id: 'additional-magical-secrets', n: 'Дополнительные тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 6: 2 }, swap: 'level', swapWith: 'bard-spells', swapFrom: { spells: { lists: [BARD], lvl: 'slot' } } }],
         },
         {
             id: 'peerless-skill', n: 'Непревзойдённый навык', en: 'Peerless Skill',

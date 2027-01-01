@@ -9,7 +9,7 @@ export const glamour = {
     feats: [
         {
             id: 'mantle-of-inspiration', n: 'Мантия вдохновения', en: 'Mantle of Inspiration',
-            acts: [{ id: 'mantle-of-inspiration', n: 'Мантия вдохновения', cost: 'bonus', pay: BI, range: 60, tgt: { n: CHA1 }, thp: 'step(clvl, 3:5, 5:8, 10:11, 15:14)', note: 'получив временные хиты, каждый может реакцией переместиться на свою скорость, не провоцируя атак' }],
+            acts: [{ id: 'mantle-of-inspiration', n: 'Мантия вдохновения', cost: 'bonus', pay: BI, range: 60, tgt: { n: CHA1, self: true }, thp: 'step(clvl, 3:5, 5:8, 10:11, 15:14)', note: 'получив временные хиты, каждый может реакцией переместиться на свою скорость, не провоцируя атак' }],
         },
         {
             id: 'enthralling-performance', n: 'Завораживающее выступление', en: 'Enthralling Performance',
@@ -48,7 +48,7 @@ export const swords = {
         },
         { id: 'swords-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         {
-            id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish",
+            id: 'masters-flourish', n: 'Мастерский росчерк', en: "Master's Flourish", lifts: ['blade-flourish'],
             acts: [
                 { id: 'masters-defensive-flourish', n: 'Защитный росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon & paid:attack', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], eff: { id: 'masters-defensive-flourish', dur: '1 round', end: 'turn-start', keep: true, mods: [{ k: 'ac', v: 'n' }] }, note: `${FLOURISH_NOTE}; без траты вдохновения; выпавшее и к КД до начала вашего следующего хода` },
                 { id: 'masters-slashing-flourish', n: 'Режущий росчерк (к6)', cost: 'free', when: 'my-hit', if: 'turn:own & atk:weapon & paid:attack', pay: [ONE_FLOURISH], dmg: [{ d: '1d6', t: 'weapon' }], note: `${FLOURISH_NOTE}; без траты вдохновения; столько же урона другим выбранным существам в 5 футах от вас` },
@@ -89,7 +89,7 @@ export const creation = {
     levels: { 3: ['mote-of-potential', 'performance-of-creation'], 6: ['animating-performance'], 14: ['creative-crescendo'] },
     feats: [
         {
-            id: 'mote-of-potential', n: 'Частица потенциала', en: 'Mote of Potential',
+            id: 'mote-of-potential', n: 'Частица потенциала', en: 'Mote of Potential', lifts: ['bardic-inspiration'],
             note: 'вместе с костью вдохновения: проверка — кость дважды, лучшая; атака — спасбросок Телосложения, звук = выпавшее; спасбросок — временные хиты выпавшее + Харизма',
         },
         {
@@ -103,7 +103,7 @@ export const creation = {
                     note: 'немагический предмет до Большого, который никто не несёт, становится Танцующим предметом на 1 час; ходит сразу после вас, без приказа только уклоняется; приказ стоит бонусного действия, и то же бонусное действие может дать Вдохновение барда; новый предмет сменяет прежний' }],
         },
         {
-            id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo',
+            id: 'creative-crescendo', n: 'Крещендо созидания', en: 'Creative Crescendo', lifts: ['performance-of-creation'],
             note: 'предметов за раз — Харизма (не меньше 2); один любого доступного размера, остальные Маленькие или Крошечные; цена без ограничения',
         },
     ],
@@ -117,13 +117,13 @@ export const eloquence = {
             id: 'unsettling-words', n: 'Тревожащие слова', en: 'Unsettling Words',
             acts: [{ id: 'unsettling-words', n: 'Тревожащие слова', cost: 'bonus', pay: BI, range: 60, tgt: { n: 1 }, roll: '1d(die)', note: 'выпавшее вычитается из следующего спасброска цели до начала вашего следующего хода' }],
         },
-        { id: 'unfailing-inspiration', n: 'Неисчерпаемое вдохновение', en: 'Unfailing Inspiration', note: 'проваленный с вашей костью бросок не тратит её' },
+        { id: 'unfailing-inspiration', n: 'Неисчерпаемое вдохновение', en: 'Unfailing Inspiration', lifts: ['bardic-inspiration'], note: 'проваленный с вашей костью бросок не тратит её' },
         {
             id: 'universal-speech', n: 'Универсальная речь', en: 'Universal Speech',
             acts: [{ id: 'universal-speech', n: 'Универсальная речь', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 1 }], range: 60, tgt: { n: CHA1 }, note: 'выбранные понимают вашу речь 1 час' }],
         },
         {
-            id: 'infectious-inspiration', n: 'Заразительное вдохновение', en: 'Infectious Inspiration',
+            id: 'infectious-inspiration', n: 'Заразительное вдохновение', en: 'Infectious Inspiration', lifts: ['bardic-inspiration'],
             acts: [{ id: 'infectious-inspiration', n: 'Заразительное вдохновение', cost: 'reaction', when: 'other-roll', use: { n: CHA1, on: 'long' }, range: 60, tgt: { n: 1 }, note: 'после успеха союзника с вашей костью вдохновения; новая кость другому существу, которое вас слышит' }],
         },
     ],
@@ -137,7 +137,7 @@ const TALES = [
     tale(2, 'История о знаменитом дуэлянте', { ...FOE, atk: 'melee-spell', dmg: [{ d: `2d(${BI_DIE}) + mod.cha`, t: 'force' }], note: 'рукопашная атака заклинанием по существу в 30 футах' }),
     tale(3, 'История о возлюбленных друзьях', { tgt: { n: 2, self: true }, thp: `1d(${BI_DIE}) + mod.cha`, note: 'цели и ещё одному существу в 5 футах от неё, на её выбор' }),
     tale(4, 'История о беглеце', { ...FRIEND, tags: ['teleport'], note: 'цель сразу реакцией телепортируется до 30 футов в видимое свободное место; с нею, той же своей реакцией, могут и видимые ей существа в 30 футах: столько, каков ваш модификатор Харизмы' }),
-    tale(5, 'История о мстителе', { ...FRIEND, eff: { id: 'tale-5', dur: '1 min', with: TALE, acts: [{ id: 'tale-5-hit', n: 'Мститель: ответный урон', cost: 'auto', when: 'hit-melee', dmg: [{ d: `1d(${BI_DIE})`, t: 'force' }], note: 'существо попало по вам рукопашной атакой: оно получает этот урон' }] }, note: 'минуту каждый, кто попал по цели рукопашной атакой, получает урон силовым полем: кость вашего вдохновения' }),
+    tale(5, 'История о мстителе', { ...FRIEND, eff: { id: 'tale-5', dur: '1 min', with: TALE, acts: [{ id: 'tale-5-hit', n: 'Мститель: ответный урон', cost: 'free', when: 'hit-melee', dmg: [{ d: `1d(${BI_DIE})`, t: 'force' }], note: 'существо попало по вам рукопашной атакой: оно получает этот урон' }] }, note: 'минуту каждый, кто попал по цели рукопашной атакой, получает урон силовым полем: кость вашего вдохновения' }),
     tale(6, 'История о путешественнике', { ...FRIEND, thp: `1d(${BI_DIE}) + clvl`, eff: { id: 'tale-6', dur: 'special', end: 'temp-out', with: TALE, mods: [{ k: 'speed.walk.add', v: 10 }, { k: 'ac', v: 1 }] }, note: 'пока у цели есть эти временные хиты: ходьба +10 футов и +1 к КД' }),
     tale(7, 'История об обольстителе', { ...FOE, save: { ab: 'wis' }, dmg: [{ d: `2d(${BI_DIE})`, t: 'psy' }], cond: [{ id: 'incapacitated', dur: 'next-turn-end' }], note: 'провал — урон, и цель недееспособна до конца своего следующего хода; успех — ничего' }),
     tale(8, 'История о фантоме', { ...FRIEND, eff: { id: 'tale-8', dur: 'next-turn-end', with: TALE, cond: ['invisible'], acts: [{ id: 'tale-8-hit', n: 'Фантом: удар', cost: 'auto', when: 'my-hit', ends: 'tale-8', dmg: [{ d: `1d(${BI_DIE})`, t: 'necro' }], cond: [{ id: 'frightened', dur: 'next-turn-end' }], note: 'попали атакой, пока невидимы: ещё урон, цель испугана вами до конца своего следующего хода, а невидимость кончается' }] }, note: 'цель невидима до конца своего следующего хода или пока не попадёт атакой; то попадание наносит ещё кость вдохновения некротической энергией и пугает' }),
@@ -170,7 +170,7 @@ export const spirits = {
             choose: [{ id: 'spirit-session-spell', n: 'Заклинание сеанса', from: { spells: { lists: ALL_LISTS, lvl: 'slot', school: ['divination', 'necromancy'] } }, count: { 6: 1 }, swap: 'act' }],
             acts: [{ id: 'spirit-session', n: 'Спиритический сеанс', cost: '1 h', use: { n: 1, on: 'long' }, hook: 'pick-spell', pick: 'spirit-session-spell', pickMax: 'pb', note: 'с согласными существами (до бонуса мастерства, с вами); круг заклинания не выше числа участников; знаете его до начала продолжительного отдыха' }],
         },
-        { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },
+        { id: 'mystical-connection', n: 'Мистическая связь', en: 'Mystical Connection', lifts: ['tales-from-beyond'], note: 'бросая по таблице «Истории духов», бросьте дважды и выберите; дубль — любой рассказ' },
     ],
 };
 export const collegesOther = [glamour, swords, whispers, creation, eloquence, spirits];

@@ -4,10 +4,11 @@ import * as D from '../format/dict.js';
 import { derive } from './derive.js';
 import { naturalSlot } from './wear.js';
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
-const HARD_KEYS = new Set(['dis.attacked']);
+const HARD_KEYS = new Set(['dis.attacked', 'noadv.attacked']);
 const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'string' && keys.has(m.k));
 const effAc = (eff) => !!eff && (hasKey(eff.mods, AC_KEYS) || (eff.pick || []).some((p) => hasKey(p.mods, AC_KEYS)));
 const effHard = (eff) => !!eff && hasKey(eff.mods, HARD_KEYS);
+const hardNote = (eff) => (hasKey(eff.mods, new Set(['dis.attacked'])) ? 'атаки по вам с помехой' : 'никто не атакует вас с преимуществом');
 function noteGain(note, pb) {
     if (!note || !/КД/.test(note))
         return null;
@@ -58,7 +59,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
         }
         else if (effHard(rec.eff)) {
             seen.add(`s:${sp.id}`);
-            ups.push({ kind: 'hard', ...base, ac: null, on: isOn(rec.id, ['spell']) || undefined, note: 'атаки по вам с помехой' });
+            ups.push({ kind: 'hard', ...base, ac: null, on: isOn(rec.id, ['spell']) || undefined, note: hardNote(rec.eff) });
         }
     }
     for (const a of sheet.acts || []) {
@@ -87,7 +88,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
         }
         if (effHard(eff)) {
             seen.add(`a:${a.id}`);
-            ups.push({ kind: 'hard', ...base, ac: null, note: 'атаки по вам с помехой' });
+            ups.push({ kind: 'hard', ...base, ac: null, note: hardNote(eff) });
             continue;
         }
         const plus = noteGain(raw === null || raw === void 0 ? void 0 : raw.note, sheet.pb);

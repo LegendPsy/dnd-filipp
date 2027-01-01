@@ -27,21 +27,25 @@ function shortOf(p) {
     return p.n.replace(/^бонус самого оружия /, '');
 }
 const AB_SHORT = ({ Силы: 'Сила', Ловкости: 'Ловкость', Телосложения: 'Телосложение', Интеллекта: 'Интеллект', Мудрости: 'Мудрость', Харизмы: 'Харизма' });
+export function luckyLine(e) {
+    const d = ((e === null || e === void 0 ? void 0 : e.dice) || []).find((x) => x.by);
+    return d ? `${d.by}: ${d.was} переброшена, выпало ${d.v}` : '';
+}
 function d20Lines(e) {
     var _a, _b, _c, _d, _e, _f, _g;
     const out = [];
-    const vals = e.dice.map((d) => d.v);
+    const vals = e.dice.map((d) => `${d.v}${d.by ? ` (${d.by}: сначала была ${d.was}, перебросили)` : ''}`);
     const kept = (_a = e.dice.find((d) => !d.off)) !== null && _a !== void 0 ? _a : e.dice[0];
     const off = e.dice.filter((d) => d.off).map((d) => d.v);
     const nat = (_b = kept === null || kept === void 0 ? void 0 : kept.v) !== null && _b !== void 0 ? _b : 0;
     const why = e.why || {};
-    const re = (d) => (d.was !== undefined ? ` (сначала было ${d.was}, перебросили)` : '');
+    const re = (d) => (d.by ? `. ${d.by}: сначала была ${d.was}, единицу перебросили` : d.was !== undefined ? ` (сначала было ${d.was}, перебросили)` : '');
     if (e.fate)
         out.push(`к20: ${nat}. ${e.fate === 'set' ? 'Это' : 'Знамение: это'} число выбрано заранее и встаёт вместо броска`);
     else if (e.dice.length === 1)
         out.push(`к20: выпало ${nat}${re(kept)}`);
     else if (e.luck)
-        out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, ${nat < Math.max(...vals) ? 'вы сами выбрали' : 'берётся больший'}: ${nat}. ${list(off.map(String))} не в счёт`);
+        out.push(`к20: выпало ${vals.join(' и ')}. Везунчик дал ещё один к20, ${nat < Math.max(...e.dice.map((d) => d.v)) ? 'вы сами выбрали' : 'берётся больший'}: ${nat}. ${list(off.map(String))} не в счёт`);
     else if (e.adv > 0)
         out.push(`к20: выпало ${vals.join(' и ')}. Преимущество${((_c = why.adv) === null || _c === void 0 ? void 0 : _c.length) ? ` (${list(why.adv)})` : ''}: бросают ${e.dice.length > 2 ? 'два к20, «Эльфийская точность» даёт третий,' : 'два к20'} и берут больший, это ${nat}. ${list(off.map(String))} не в счёт`);
     else if (e.adv < 0)

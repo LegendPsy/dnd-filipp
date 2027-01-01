@@ -22,7 +22,7 @@ import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords
 import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
-import { effWords } from './side.js';
+import { effWords } from './eff-words.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
@@ -61,6 +61,7 @@ export function costOpen(ctx, cost) {
     return true;
 }
 const swapOpen = (ctx, a, cost) => { var _a, _b, _c, _d, _e; return cost === 'action' && !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me) && ((_c = ctx.hero.state.turn.used) === null || _c === void 0 ? void 0 : _c.atk) > 0 && !!((_e = (_d = ctx.rules.acts.get(a.id)) === null || _d === void 0 ? void 0 : _d.a) === null || _e === void 0 ? void 0 : _e.instead); };
+const joinOpen = (ctx, a, cost) => { var _a, _b, _c, _d, _e, _f; return (cost === 'bonus' || cost === 'action') && !!((_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.turn) === null || _b === void 0 ? void 0 : _b.me) && !!((_e = (_d = (_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) === null || _d === void 0 ? void 0 : _d.joins) === null || _e === void 0 ? void 0 : _e.includes((_f = ctx.hero.state.turn.used) === null || _f === void 0 ? void 0 : _f[cost + 'By'])); };
 export function costSign(cost) {
     const k = { action: 'action', bonus: 'bonus', reaction: 'reaction' }[cost];
     if (!k)
@@ -439,7 +440,7 @@ function tileWhat(ctx, x) {
     const auto = isAuto(ctx, a);
     let pay = tilePay(ctx, a);
     const t = { kind: ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[(_u = a.src) === null || _u === void 0 ? void 0 : _u.kind] || '' : actGist(ctx, a), res, pay,
-        spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
+        spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost) && !joinOpen(ctx, a, cost)), auto };
     if (a.id === VESSEL) {
         const inside = (((_v = ctx.hero.state) === null || _v === void 0 ? void 0 : _v.act) || []).some((y) => y.id === VESSEL);
         if (inside)

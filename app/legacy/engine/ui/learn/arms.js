@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/arms.js
 import { has, tile, half, tab, text, heart, now, field, btnOf, COIN, PAY } from './find.js';
-import { tap, read, open, press, toss, result, answer, ready, any, QUIET, USE } from './steps.js';
+import { tap, read, open, press, toss, result, answer, ready, any, FRIEND, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 const extra = (n) => has('.r2-layer .ft-card', n);
 const strip = (n) => has('.ps-bar', n);
@@ -131,7 +131,7 @@ export const ARMS = {
             can: 'В шквале одним ударом можно лечить вместо удара: ци за это не берут.',
             steps: [
                 open('Исцеляющая рука'),
-                toss('Бросайте лечение', 'Себя или того, кого коснулись.'),
+                ...FRIEND,
                 result('Столько вернулось', 'Ци тратится одно, а вернётся после любого отдыха.'),
                 ready(),
             ] },

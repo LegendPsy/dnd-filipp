@@ -80,11 +80,11 @@ export const barbarian = {
         { id: 'barbarian-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
         { id: 'fast-movement', n: 'Быстрое передвижение', en: 'Fast Movement', mods: [{ k: 'speed.walk.add', v: 10, if: NO_HEAVY }] },
         {
-            id: 'feral-instinct', n: 'Дикий инстинкт', en: 'Feral Instinct',
+            id: 'feral-instinct', n: 'Дикий инстинкт', en: 'Feral Instinct', lifts: ['rage'],
             mods: [{ k: 'adv.init' }],
             note: 'застигнуты врасплох и дееспособны — первый ход как обычно, если первым делом впадёте в Ярость',
         },
-        { id: 'instinctive-pounce', n: 'Инстинктивный бросок', en: 'Instinctive Pounce', book: 'tce', opt: 'tce', note: 'тем же бонусным действием, что и Ярость, — перемещение до половины скорости' },
+        { id: 'instinctive-pounce', n: 'Инстинктивный бросок', en: 'Instinctive Pounce', book: 'tce', opt: 'tce', lifts: ['rage'], note: 'тем же бонусным действием, что и Ярость, — перемещение до половины скорости' },
         { id: 'brutal-critical', n: 'Сильный критический удар', en: 'Brutal Critical', mods: [{ k: 'crit.dice', v: 'step(clvl, 9:1, 13:2, 17:3)', if: 'atk:melee & atk:weapon' }] },
         {
             id: 'relentless-rage', n: 'Непреклонная ярость', en: 'Relentless Rage',
@@ -94,7 +94,7 @@ export const barbarian = {
                     note: 'запас — только счёт попыток для Сл (10, 15, 20 …); после шестой Сл выше 35, её не выкинуть; не при мгновенной смерти',
                 }],
         },
-        { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', note: 'Ярость не кончается от хода без атак и урона' },
+        { id: 'persistent-rage', n: 'Непрерывная ярость', en: 'Persistent Rage', lifts: ['rage'], note: 'Ярость не кончается от хода без атак и урона' },
         { id: 'indomitable-might', n: 'Неукротимая мощь', en: 'Indomitable Might', mods: [{ k: 'total.min.check-str', v: 'score.str' }], note: 'итог проверки Силы не меньше значения Силы' },
         {
             id: 'primal-champion', n: 'Дикий чемпион', en: 'Primal Champion',

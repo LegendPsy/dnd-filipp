@@ -52,7 +52,7 @@ export const druid = {
             acts: [{ id: 'wild-shape', n: 'Дикий облик', cost: 'action', pay: [{ res: 'wild-shape' }], form: WILD_FORM, hook: 'wild-shape' }],
         },
         {
-            id: 'wild-shape-improvement', n: 'Улучшение дикого облика', en: 'Wild Shape Improvement',
+            id: 'wild-shape-improvement', n: 'Улучшение дикого облика', en: 'Wild Shape Improvement', lifts: ['wild-shape'],
             mods: [{ k: 'x.wild_cr', v: 'step(clvl, 4:0.5, 8:1)' }, { k: 'x.wild_swim', v: 1 }, { k: 'x.wild_fly', v: 'step(clvl, 4:0, 8:1)' }],
         },
         { id: 'druid-circle', n: 'Круг друидов', en: 'Druid Circle', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
@@ -61,13 +61,13 @@ export const druid = {
             acts: [{ id: 'wild-companion', n: 'Дикий спутник', cost: 'action', pay: [{ res: 'wild-shape' }], summon: { ...FAMILIAR, as: ['fey'] }, note: 'Поиск фамильяра без материальных компонентов; фамильяр — всегда фея; держится часы, равные половине уровня друида' }],
         },
         {
-            id: 'cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'tce',
+            id: 'cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'swaps',
             note: 'замена записана у выбора заговоров: swap asi-tce',
         },
         { id: 'timeless-body', n: 'Безвременное тело', en: 'Timeless Body', mods: [{ k: 'immune.aging' }], note: 'стареет в 10 раз медленнее' },
-        { id: 'beast-spells', n: 'Заклинания зверя', en: 'Beast Spells', mods: [{ k: 'cast.form' }], note: 'материальные компоненты в облике по-прежнему нужны' },
+        { id: 'beast-spells', n: 'Заклинания зверя', en: 'Beast Spells', lifts: ['wild-shape'], mods: [{ k: 'cast.form' }], note: 'материальные компоненты в облике по-прежнему нужны' },
         {
-            id: 'archdruid', n: 'Архидруид', en: 'Archdruid', hook: 'archdruid',
+            id: 'archdruid', n: 'Архидруид', en: 'Archdruid', lifts: ['wild-shape'], hook: 'archdruid',
             mods: [{ k: 'free.wild-shape' }],
             note: 'компоненты V, S и M без цены у заклинаний друида не нужны',
         },

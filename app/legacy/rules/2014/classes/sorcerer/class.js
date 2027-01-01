@@ -66,7 +66,7 @@ export const sorcerer = {
             choose: [{ id: 'metamagic', n: 'Варианты метамагии', from: { grp: 'metamagic' }, count: { 3: 2, 10: 1, 17: 1 }, swap: 'asi-tce' }],
         },
         {
-            id: 'sorcerous-versatility', n: 'Универсальность чародея', en: 'Sorcerous Versatility', book: 'tce', opt: 'tce',
+            id: 'sorcerous-versatility', n: 'Универсальность чародея', en: 'Sorcerous Versatility', book: 'tce', opt: 'swaps',
             note: 'замены записаны у выборов: swap asi-tce у заговоров и метамагии',
         },
         {

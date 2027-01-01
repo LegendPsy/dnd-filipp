@@ -15,6 +15,7 @@ import { spellFacts, roman } from './words.js';
 import { setDescIndex } from './marks.js';
 import { sayMarked } from './tabs/parts.js';
 import { actsOf } from './drawer.js';
+import { liftText } from './lifts.js';
 import { BASIC_TEXT } from './tabs/fight.js';
 import { originOfRef, originOfSrc, originNode, optRec, subRaceName } from './origin.js';
 import { tagEl, factBox } from './nums.js';
@@ -39,10 +40,15 @@ function get(src, id) {
 }
 const BASIC_N = (Object.fromEntries((BASIC_ACTS || []).map((b) => [b.id, b.n])));
 export function descOf(ctx, ref) {
+    var _a;
     const d = descRaw(ctx, ref);
     if (!d)
         return d;
     const o = originOfRef(ctx, ref);
+    const [k, a, b] = String(ref).split(':');
+    const better = k === 'act' ? liftText(ctx, (((_a = ctx === null || ctx === void 0 ? void 0 : ctx.sheet) === null || _a === void 0 ? void 0 : _a.acts) || []).find((x) => x.id === a)) : k === 'cf' || k === 'own' ? liftText(ctx, { id: b }) : '';
+    if (better)
+        d.text = `${better}\n${d.text}`;
     if (o) {
         d.origin = o;
         d.sub = o.kind;

@@ -42,7 +42,7 @@ export function mountHome(root, ctx) {
         const menu = homeMenu(root, {
             heroes: list, locked: !may, draft, onReady,
             onMake: () => location.assign('?make=1' + partyOf(ctx)),
-            onSettings: () => { var _a; (_a = menu.sky) === null || _a === void 0 ? void 0 : _a.pause(true); shelf.open(true); },
+            onSettings: () => { var _a; (_a = menu.stone) === null || _a === void 0 ? void 0 : _a.pause(true); shelf.open(true); },
             onTurn: (i) => { var _a; here = ((_a = list[i]) === null || _a === void 0 ? void 0 : _a.id) || ''; },
         });
         const says = document.createElement('div');
@@ -52,12 +52,12 @@ export function mountHome(root, ctx) {
             var _a;
             says.replaceChildren(...(ctx.route.party ? inviteWords(ctx.route.party, may) : []), ...(o.note ? [sayLine(o.note)] : []));
             shelf === null || shelf === void 0 ? void 0 : shelf.el.remove();
-            shelf = setShelf(ctx, kv, { again: () => redo(true), onClosed: () => { var _a; return (_a = menu.sky) === null || _a === void 0 ? void 0 : _a.pause(false); } });
+            shelf = setShelf(ctx, kv, { again: () => redo(true), onClosed: () => { var _a; return (_a = menu.stone) === null || _a === void 0 ? void 0 : _a.pause(false); } });
             if (may) {
                 shelf.body.append(versionLine(ctx.version));
                 root.append(shelf.el);
                 if (o.open) {
-                    (_a = menu.sky) === null || _a === void 0 ? void 0 : _a.pause(true);
+                    (_a = menu.stone) === null || _a === void 0 ? void 0 : _a.pause(true);
                     shelf.open(false);
                 }
             }
@@ -71,12 +71,12 @@ export function mountHome(root, ctx) {
             menu.set(list, Math.max(0, list.findIndex((h) => h.id === here)), was && !had);
             menu.lock(!may, true);
             if (!open)
-                (_a = menu.sky) === null || _a === void 0 ? void 0 : _a.pause(false);
+                (_a = menu.stone) === null || _a === void 0 ? void 0 : _a.pause(false);
             dress({ open: open && may });
         };
         dress({ note: ctx.note, open: gone && may });
         window.addEventListener('pageshow', (e) => { var _a; if (e.persisted)
-            (_a = menu.sky) === null || _a === void 0 ? void 0 : _a.back(); });
+            (_a = menu.stone) === null || _a === void 0 ? void 0 : _a.back(); });
     });
 }
 function menuHeroes(kv, ctx) {

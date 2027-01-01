@@ -21,7 +21,7 @@ export const inquisitive = {
             acts: [{ id: 'unerring-eye', n: 'Безошибочный взгляд', cost: 'action', use: { n: 'max(1, mod.wis)', on: 'long' }, range: 'self', area: { shape: 'sphere', size: 30 }, note: 'чувствуете, что что-то обманывает чувства, но не что именно; не ослеплены и не оглохли' }],
         },
         {
-            id: 'eye-for-weakness', n: 'Взгляд на слабость', en: 'Eye for Weakness',
+            id: 'eye-for-weakness', n: 'Взгляд на слабость', en: 'Eye for Weakness', lifts: ['insightful-fighting'],
             acts: [{ id: 'eye-for-weakness', n: 'Взгляд на слабость', cost: 'free', when: 'my-hit', if: 'act:insightful-fighting & foe:insightful-fighting & weapon:finesse|ammunition', use: { n: 1, on: 'each-turn' }, dmg: [{ d: '3d6', t: 'weapon' }], note: 'только вместе со Скрытой атакой по цели Проницательного боя' }],
         },
     ],
@@ -88,10 +88,10 @@ export const swashbuckler = {
     feats: [
         {
             id: 'fancy-footwork', n: 'Ловкое маневрирование', en: 'Fancy Footwork',
-            acts: [{ id: 'fancy-footwork', n: 'Ловкое маневрирование', cost: 'auto', when: 'attack', if: 'turn:own & atk:melee', note: 'существо, которое вы атаковали рукопашной, до конца хода не совершает по вам провоцированных атак' }],
+            acts: [{ id: 'fancy-footwork', n: 'Ловкое маневрирование', cost: 'auto', when: ['my-hit', 'miss'], if: 'turn:own & atk:melee', note: 'существо, которое вы атаковали рукопашной, до конца хода не совершает по вам провоцированных атак' }],
         },
         {
-            id: 'rakish-audacity', n: 'Лихая удаль', en: 'Rakish Audacity',
+            id: 'rakish-audacity', n: 'Лихая удаль', en: 'Rakish Audacity', lifts: ['sneak-attack'],
             mods: [{ k: 'init', v: 'mod.cha' }],
             note: 'Скрытая атака без преимущества: цель в 5 футах, кроме неё никого в 5 футах от вас, у вас нет помехи',
         },
@@ -138,7 +138,7 @@ export const phantom = {
             acts: [{ id: 'ghost-walk', n: 'Призрачная походка', cost: 'bonus', use: { n: 1, on: 'long' }, payAlt: [{ res: 'soul-trinkets' }], range: 'self', eff: { id: 'ghost-walk', dur: '10 min', quit: 'bonus', mods: [{ k: 'speed.fly', v: 10 }, { k: 'hover' }, { k: 'dis.attacked' }], acts: [{ id: 'ghost-walk-inside', n: 'Ход кончился внутри предмета', cost: 'free', when: 'turn-end', tgt: { self: 'only' }, dmg: [{ d: '1d10', t: 'force' }], note: 'вы закончили ход внутри существа или предмета — получаете этот урон' }] }, note: 'сквозь существ и предметы как по труднопроходимой местности; закончили ход внутри — 1к10 урона силовым полем; закончить бонусным действием' }],
         },
         {
-            id: 'deaths-friend', n: 'Друг смерти', en: "Death's Friend",
+            id: 'deaths-friend', n: 'Друг смерти', en: "Death's Friend", lifts: ['wails-from-the-grave'],
             mods: [{ k: 'back.soul-trinkets.long-empty', v: 1 }],
             note: 'Могильные вопли — урон и по первой цели тоже; после продолжительного отдыха без безделушек одна появляется в руке',
         },
