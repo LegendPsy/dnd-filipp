@@ -143,9 +143,13 @@ function dayRow(ctx, o) {
  */
 export function prepRow(ctx, rest, done) {
   const plan = prepPlan(ctx.hero, ctx.rules);
-  const cls = ctx.sheet.spellcasting.find((/** @type {any} */ x) => x.prep)?.cls;
-  const ref = [`cf:${cls}:spellcasting`, `cls:${cls}`].find((r) => hasDesc(ctx, r));
-  const value = tileEl(tileOf(ctx, { kind: 'opt', id: 'prep', n: plan.map((p) => `${p.have.length} из ${p.max}`).join(', '), gist: 'подготовлено' }), () => { if (ref) descSheet(ctx, ref); });
+  // готовят два класса — у каждого своя плитка со своим счётом: «7 из 7, 6 из 6» не говорило, где чьё
+  const tiles = plan.map((p) => {
+    const ref = [`cf:${p.cls}:spellcasting`, `cls:${p.cls}`].find((r) => hasDesc(ctx, r)), count = `${p.have.length} из ${p.max}`;
+    return tileEl(tileOf(ctx, { kind: 'opt', id: 'prep', n: plan.length > 1 ? `${p.n}: ${count}` : count, gist: 'подготовлено' }), () => { if (ref) descSheet(ctx, ref); });
+  });
+  const value = tiles.length > 1 ? el('div', 'rp-many') : tiles[0];
+  if (tiles.length > 1) value.append(...tiles);
   const b = softBtn(rest ? 'Отдохнуть и сменить' : 'Сменить', () => prepSheet(ctx, { rest, done }), 'nw-b');
   b.setAttribute('aria-label', `${b.textContent}: заклинания на день`);
   const row = dayRow(ctx, { n: 'Заклинания на день', value, act: b });

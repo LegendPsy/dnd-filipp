@@ -592,6 +592,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       return;
     }
     const pk = optionPicker(ctx, 'lv.' + q.id, opts, answerOf(s), (oid) => { const r = take(now(), oid); mark(pk, r); }, { high: spells });
+    // вопрос, которого не задаёт ни одно умение (владение пришло второй раз): почему спрашиваем
+    if (q.about) box.append(el('p', 'lv-note is-lead', q.about));
     if (spells) jumps(box, pk);
     box.append(pk);
   }

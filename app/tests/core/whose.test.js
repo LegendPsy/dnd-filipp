@@ -215,7 +215,7 @@ test('класс назван, а бесплатный раз от расы ос
 
 test('выбор «чьим классом» есть там и только там, где он что-то меняет: общие заклинания сыграны обоими классами', () => {
   const src = (/** @type {number|undefined} */ n) => Math.floor((n ?? 20) / 2);
-  /** Сыграть, отвечая на вопросы ядра первым подходящим. @param {any} h @param {any} cmd */
+  /** Сыграть, отвечая на вопросы ядра первым подходящим. @param {any} h @param {any} cmd @returns {any} */
   const run = (h, cmd) => {
     for (let c = structuredClone(cmd), i = 0; i < 12; i++) {
       const r = apply(h, c, R, { src });

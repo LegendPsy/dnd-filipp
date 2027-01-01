@@ -742,7 +742,6 @@ html:root body .fd-num { padding-inline: 4px; text-align: center; }
 .gr-note, .gr-todo { margin: 0 0 10px; font: 500 14px/1.35 var(--f-text); color: var(--c-accent); }
 .gr-todo { margin: 12px 0 0; }
 .gr-opt:disabled { opacity: .45; }
-.pr-cls + .pr-cls { margin-top: 10px; }
 .pr-always { margin: 0 0 8px; font: 400 14px/1.35 var(--f-text); color: var(--c-ink-soft); }
 
 /* ── облик зверя (engine/ui/form.js) ── */

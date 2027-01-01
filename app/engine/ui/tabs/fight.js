@@ -74,6 +74,7 @@ import { longCast, ritualMins } from '../../core/ritual.js';
 import { inspReroll } from '../../core/derive.js';
 import { raceGlyph } from '../race-signs.js';
 import { classGlyph } from '../class-signs.js';
+import { mainClass } from '../hero-words.js';
 import { actsOf } from '../drawer.js';
 import { startBtn, deedBtn, softBtn } from '../kit.js';
 import { settle, setPicked, tray, dmgPicks } from '../picks.js';
@@ -688,7 +689,8 @@ function clsBlock(ctx, l, pools, elements) {
   const mark = btn('ft-cls-mark', () => pickSheet(ctx, 'cls'));
   mark.setAttribute('aria-label', `${clsTitle(ctx)}. Нажмите — выбрать, что держать на «Бое»`);
   const card = (/** @type {string} */ k, /** @type {string} */ svg) => { const c = el('span', `ft-fan is-${k}`); c.innerHTML = svg || raceGlyph(undefined); return c; };
-  mark.append(card('cls', classGlyph(Object.keys(s.levels || {})[0])));
+  // у героя нескольких классов знак того, которого больше: тот же, что на главной
+  mark.append(card('cls', classGlyph(mainClass(ctx.hero))));
   field.append(mark, head, grid);
   // общие запасы (их у героя не больше двух) — одной полоской над плитками: на ней остаток, на плитке — цена тем же знаком.
   // Свой запас одного умения живёт в его плитке
