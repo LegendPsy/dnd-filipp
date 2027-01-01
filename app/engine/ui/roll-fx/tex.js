@@ -68,12 +68,8 @@ function brew(n) {
   return body;
 }
 const puffBody = () => brew(ROWS);
-/** Приготовить клубы заранее, понемногу, пока лист просто открыт: иначе первое заклинание с дымом дёргается в самый миг нажатия. */
-export function warmPuffs() {
-  if (rows >= ROWS) return;
-  brew(4);
-  setTimeout(warmPuffs, 50);
-}
+/** Приготовить клубы заранее, по шагу за раз (live/prepare.js): иначе первое заклинание с дымом дёргается в самый миг нажатия. true: есть ещё. */
+export function warmPuffs() { brew(6); return rows < ROWS; }
 /** @param {Heat} ramp @param {number} h @param {Uint8ClampedArray} o @param {number} at */
 function dye(ramp, h, o, at) {
   if (h <= 0) return;

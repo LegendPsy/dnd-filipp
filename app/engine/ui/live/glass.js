@@ -57,7 +57,7 @@ function wake() {
   if (!pic.width || pic.width !== W0) {
     pic.width = W0; pic.height = H0;
     // телефон забрал видеопамять (свернули приложение): начать заново, когда вернёт
-    pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); lost = true; });
+    pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); begun.clear(); lost = true; });
     pic.addEventListener('webglcontextrestored', () => { lost = false; kick(); });
   }
   if (lost) return false;
@@ -71,21 +71,45 @@ function wake() {
 }
 let lost = false;
 
-/** Программа материала; не собралась — null, на плитке останется неподвижный цвет. @param {Mat} m @returns {Prog | null} */
-function progOf(m) {
-  const g = /** @type {WebGLRenderingContext} */ (gl), had = progs.get(m);
-  if (had !== undefined) return had;
+/** Отданы телефону на сборку, ответа ещё не спрашивали. @type {Map<Mat, {p: WebGLProgram, f: WebGLShader, at: number}>} */
+const begun = new Map();
+/** Отдать рисунок материала на сборку и не ждать: телефон собирает её сам, в стороне, а лист за это время не замирает. @param {Mat} m */
+function begin(m) {
+  const g = /** @type {WebGLRenderingContext} */ (gl);
+  let b = begun.get(m);
+  if (b || progs.has(m)) return b;
   const p = g.createProgram(), sh = (/** @type {number} */ k, /** @type {string} */ s) => { const x = /** @type {WebGLShader} */ (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
   sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
   const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 ${m.calm ? 'raw' : 'mat'}(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${m.calm ? CALM : ''}${TAIL}`);
   g.bindAttribLocation(p, 0, 'a');
   g.linkProgram(p);
+  begun.set(m, b = { p, f, at: performance.now() });
+  return b;
+}
+/** Сколько ждать телефон, который не умеет сказать, собрал ли он рисунок. */
+const WAIT = 400;
+/** Рисунок собран, и спросить его можно без остановки. Ещё нет: сборка начата, зайти следующим кадром. @param {Mat} m */
+function ready(m) {
+  const b = begin(m);
+  if (!b || !can()) return true; // «меньше движения»: следующего кадра не будет, собрать сразу
+  const g = /** @type {WebGLRenderingContext} */ (gl), x = g.getExtension('KHR_parallel_shader_compile');
+  return x ? g.getProgramParameter(b.p, x.COMPLETION_STATUS_KHR) || performance.now() - b.at > 3000 : performance.now() - b.at > WAIT;
+}
+
+/** Программа материала, хоть бы и с ожиданием; не собралась — null, на плитке останется неподвижный цвет. @param {Mat} m @returns {Prog | null} */
+function progOf(m) {
+  const had = progs.get(m);
+  if (had !== undefined) return had;
+  const g = /** @type {WebGLRenderingContext} */ (gl), { p, f } = /** @type {{p: WebGLProgram, f: WebGLShader}} */ (begin(m));
+  begun.delete(m);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);
   if (!ok && !g.isContextLost()) console.warn('Материал плитки не собрался:', g.getShaderInfoLog(f));
   const out = ok ? { p, u: Object.fromEntries(['r', 't', 'soft', 'grow', 'veil'].map((x) => [x, g.getUniformLocation(p, x)])) } : null;
   progs.set(m, out);
   return out;
 }
+/** Общий холст завести заранее, пока лист просто открыт (prepare.js). */
+export const warmGlass = () => { if (!dead) wake(); };
 
 /** Вещество w × h в нижнем левом углу общего холста; veil — вуаль стекла поверх. @param {Mat} m @param {number} w @param {number} h @param {number} t @param {number} soft @param {number} grow @param {number} veil */
 function paint(m, w, h, t, soft, grow, veil) {
@@ -121,7 +145,7 @@ const secs = (/** @type {number} */ now) => now / 1000 % 1000;
 /** Кадр под стеклом. @param {Pane} n @param {number} now */
 function face(n, now) {
   const id = n.mat || '', m = matOf(id), W = n.clientWidth, H = n.clientHeight;
-  if (!W || !H || !wake()) return false;
+  if (!W || !H || !wake() || !ready(m)) return false;
   if (fresh.get(id) === 0) fresh.set(id, now);
   const at = fresh.get(id), grow = at === undefined ? 1 : part(now, at, at + GROW);
   const a = clamp(Math.round(W / 2), 8, W0), b = clamp(Math.round(H / 2), 4, H0);
@@ -186,6 +210,7 @@ export function pourNow(card) {
   const n = /** @type {Pane | null} */ (card.querySelector('.lv-gl')), now = performance.now();
   if (!n || !fresh.has(n.mat || '')) return;
   fresh.set(n.mat || '', now - GROW);
+  if (wake()) progOf(matOf(n.mat || ''));
   n.done = face(n, now);
 }
 
@@ -218,7 +243,7 @@ export function mountGlass(app) {
       const now = litOf(hero), old = was;
       was = now;
       if (!old || !can()) return;
-      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else { fresh.set(id, 0); lit = performance.now() + 9000; kick(); } }
+      for (const id of now) if (!old.has(id)) { calls.delete(id); if (quiet) fresh.delete(id); else { fresh.set(id, 0); lit = performance.now() + 9000; if (wake()) begin(matOf(id)); kick(); } }
       for (const id of old) if (!now.has(id)) { fresh.delete(id); if (!quiet) blow(app, id); }
     },
   };

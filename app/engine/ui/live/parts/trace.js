@@ -66,6 +66,16 @@ export function dent(g, kind, x, y, r, a, q, rgb) {
   g.save(); g.translate(x, y); g.rotate(a); g.globalAlpha = q; g.drawImage(c, -half, -half, half * 2, half * 2); g.restore();
 }
 
+/**
+ * Светящееся перо: рисуется раз и летит готовым. Свет вокруг каждой из пятидесяти его чёрточек, да ещё в каждом кадре, айфон не успевает.
+ * @param {string} rgb @param {number} k @param {number} half полусторона куска @param {number} D точек экрана на точку листа
+ */
+function shining(rgb, k, half, D) {
+  const key = `plume|${rgb}|${k}|${D}`; let c = PRINTS.get(key);
+  if (!c) { c = document.createElement('canvas'); c.width = c.height = Math.ceil(half * 4 * D); const o = /** @type {G} */ (c.getContext('2d')); o.scale(D * 2, D * 2); o.translate(half, half); o.shadowColor = `rgb(${rgb})`; o.shadowBlur = 28; plume(o, 36 * k, 7.2 * k, -5 * k); PRINTS.set(key, c); }
+  return c;
+}
+
 /** @param {World} w */
 export function visit(w) {
   const { S, F, lo, hi, me, view: v, k } = w, all = w.list.filter((p) => p.el !== me.el && card(p)), by = (/** @type {Tile} */ p) => (p.el === me.el ? me.el : p.el), dist = (/** @type {{x: number, y: number}} */ p, a = me) => Math.hypot(p.x - a.x, p.y - a.y) || 1;
@@ -141,7 +151,7 @@ export function visit(w) {
     /** Рвёт плитку вверх взмахами и роняет. @param {number[]} beats @param {number} drop @param {Tile} [p] @param {number} [H] @param {number} [sway] на сколько точек пронести вбок и вернуть */
     haul(beats, drop, p = me, H = 26, sway = 0) { const T = beats[0], last = drop + 150, up = Math.min(H * k, Math.max(8, p.t - v.t + 4)), lift = (/** @type {number} */ t) => beats.reduce((a, b, i) => Math.max(a, (.55 + .45 * (i + 1) / beats.length) * both(part(t, b, b + 130)) * (1 - .4 * both(part(t, b + 150, b + 330)))), 0) * (1 - inn(part(t, drop, last), 2)); V.push(p, T, last + 480 - T, (_, u) => { const t = T + u, q = lift(t), z = weigh(t - last); return { x: (q > .05 ? Math.sin(t / 21) * 1.6 * q : 0) + sway * q * Math.sin(part(t, T, last) * Math.PI), y: -up * q + 9 * z * k, rx: 26 * q, r: Math.sin(t / 95) * 1.6 * q, sx: .05 * q, sy: .05 * q - .09 * Math.max(0, z), b: .2 * q }; }); for (const b of beats) V.flap(b, p, 1); V.at(last, () => V.dust(p.x, p.t + p.h, p.w, 14)); V.wave(last, p, 8, [p]); },
     /** Перья падают, качаясь. @param {number} T @param {number} n @param {{x: number, t: number}} [p] @param {string} [rgb] подкраска */
-    plumes(T, n, p = me, rgb) { for (let i = 0; i < n; i++) { const x = p.x + (i - (n - 1) / 2) * 46 * k + rnd(-10, 10), y = p.t - 26 * k - (i % 3) * 8 * k, a0 = rnd(0, TAU), z = rnd(.8, 1.15), T0 = T + i * 170; V.show(T0, T0 + 1200, (q) => { const s = Math.sin(q * 8 + a0); hi.save(); hi.globalAlpha = Math.min(1, q * 8) * (1 - inn(q, 5)); if (rgb) { hi.shadowColor = `rgb(${rgb})`; hi.shadowBlur = 14; } hi.translate(x + s * 26 * k, y + (q * 120 - Math.abs(s) * 9) * k * z); hi.rotate(s * .55); plume(hi, 36 * k, 7.2 * k, -5 * k); hi.restore(); }); } },
+    plumes(T, n, p = me, rgb) { for (let i = 0; i < n; i++) { const x = p.x + (i - (n - 1) / 2) * 46 * k + rnd(-10, 10), y = p.t - 26 * k - (i % 3) * 8 * k, a0 = rnd(0, TAU), z = rnd(.8, 1.15), T0 = T + i * 170; V.show(T0, T0 + 1200, (q) => { const s = Math.sin(q * 8 + a0); hi.save(); hi.globalAlpha = Math.min(1, q * 8) * (1 - inn(q, 5)); hi.translate(x + s * 26 * k, y + (q * 120 - Math.abs(s) * 9) * k * z); hi.rotate(s * .55); if (rgb) { const B = 20 * k + 16; hi.drawImage(shining(rgb, k, B, S.k), -B, -B, B * 2, B * 2); } else plume(hi, 36 * k, 7.2 * k, -5 * k); hi.restore(); }); } },
     /** Края плиток загораются волной от точки. @param {number} T @param {string} rgb @param {{x: number, y: number}} [c] @param {number} [slow] */
     spread(T, rgb, c = me, slow = 1) { const wv = w.list.filter((p) => card(p)).map((p) => ({ p, d: Math.hypot(p.x - c.x, p.y - c.y) })), Z = 1.15 * slow / w.f, far = Math.max(1, ...wv.map((x) => x.d)); V.show(T, T + far * Z + 820, (_, t) => { for (const { p, d } of wv) { const u = t - T - d * Z, a = both(part(u, 0, 130)) * (1 - both(part(u, 300, 800))); if (a > .01) V.on(p, t, () => { lo.globalAlpha = a; coat(lo, () => frame(lo, { ...p, l: -p.w / 2, t: -p.h / 2 }, 1), [[13, `rgba(${rgb}, .16)`], [7, `rgba(${rgb}, .4)`], [2.4, `rgba(${rgb}, 1)`]]); }, false, lo); } }); },
     /** Нюхает: стекло плитки запотевает в точке x (доля полуширины). @param {number} T @param {Tile} [p] @param {number} [x] */
