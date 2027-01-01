@@ -3058,7 +3058,10 @@ export function attack(c, cmd) {
     if (raySlot) e.slot = raySlot;
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     rageSaw(c, { atk: row.uid || row.with });
-    c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
+    // облик: был ли разбег и каким было попадание (двумя руками, по испуганной цели) — скажет игрок; «с преимуществом» видно по броску
+    const byAdv = e.adv > 0 ? row.hows?.find((/** @type {any} */ h) => h.adv) : null;
+    const hits = (row.hows || []).filter((/** @type {any} */ h) => !h.adv).map((/** @type {any} */ h) => ({ id: h.id, n: h.n }));
+    c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}), ...(row.charge ? { charge: row.charge.feet } : {}), ...(hits.length ? { hits } : {}), ...(byAdv ? { how: byAdv.id } : {}) };
     // кость, заявленная до броска (Финт, Атака с выпадом): к урону этой атаки, если она попадёт
     delete st.ride;
     const ride = (st.act || []).find((/** @type {any} */ x) => x.opts?.ride && !x.opts.shot)?.opts.ride;
@@ -3181,6 +3184,7 @@ export function attack(c, cmd) {
     if (meta.includes('empowered')) empowerShot(c, cmd, row, max);
     return;
   }
+  if (row.kind === 'creature') { strikeDmg(c, row, cmd, crit, foeId); return; }
   const t = Array.isArray(row.t) ? row.t[0] : row.t;
   // умение-атака заклинанием (Звёздная стрела): прибавки к урону — атаки заклинанием, без модификатора характеристики
   const spellAct = row.kind === 'act' && !!row.spell;
@@ -3228,6 +3232,35 @@ export function attack(c, cmd) {
 }
 
 /**
+ * Урон удара тела, которое принял герой: каждая часть своим видом; урон спасброска (яд паука) — отдельно от удара и без
+ * удвоения на крите; разбег и «каким было попадание» добавляют своё; out.strike — что сказать мастеру. Урона может и не
+ * быть (Паутина): тогда только слова. @param {Ctx} c @param {any} row @param {any} cmd @param {boolean} crit @param {string} [foe]
+ */
+function strikeDmg(c, row, cmd, crit, foe) {
+  if (cmd.charge && !row.charge) c.no('bad', `У удара «${row.n}» нет натиска`);
+  const how = cmd.how ? row.hows?.find((/** @type {any} */ h) => h.id === cmd.how) : null;
+  if (cmd.how && !how) c.no('bad', 'Такого попадания у этого удара нет');
+  const parts = [...(how ? how.parts : row.parts || []), ...(cmd.charge ? row.charge.dmg || [] : [])];
+  /** @type {string[]} */
+  const ids = [];
+  /** @type {Record<string, 'none'|'half'>} */
+  const late = {};
+  parts.forEach((/** @type {any} */ p, /** @type {number} */ i) => {
+    const e = c.dice(p.d, { kind: 'dmg', of: row.with, tags: [p.t], crit: crit && !p.late, critDice: crit && !i ? row.critDice || 0 : 0 });
+    ids.push(e.id);
+    if (p.late) late[e.id] = p.late;
+  });
+  const t = parts[0]?.t;
+  for (const x of row.extra || []) if (!String(x.d).startsWith('-')) ids.push(c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit }).id);
+  if (row.say) c.out.strike = { n: row.n, ...row.say };
+  if (cmd.charge) {
+    const { dmg: _d, ...ch } = row.charge;
+    c.out.charge = ch;
+  }
+  afterHit(c, row, crit, ids, cmd.add, foe, 'my-hit', { apart: Object.keys(late), late });
+}
+
+/**
  * Урон заклинания, который идёт и при промахе (часть с miss: холод Ледяного кинжала).
  * @param {Ctx} c @param {any} row @param {any} cmd
  */
@@ -3261,7 +3294,8 @@ const saysOnly = (raw) => raw.cost === 'auto' && !raw.dmg && !raw.next && !raw.c
  * @param {any[]} [add] @param {string} [foe] по какой цели боя: добавки по отмеченной цели (Сглаз) — сами
  * @param {'my-hit'|'miss'} [ev] попадание или промах (заряды «при промахе»: Стрела-молния)
  *
- * @param {{apart?: string[]}} [parts] броски самого заклинания, которые идут отдельно (Ледяной кинжал)
+ * @param {{apart?: string[], late?: Record<string, 'none'|'half'>}} [parts] броски самого заклинания, которые идут отдельно
+ * (Ледяной кинжал); late — какие из них решает спасбросок цели (яд паука в облике)
  *
  * Заряд «следующее попадание» (act.next: кары, Град шипов): срабатывает сам на первой подходящей атаке и уходит; эффект кончается
  * вместе с ним, а с eff.stay остаётся на цели (цель горит, испугана) — out.adds[].spent. Урон части apart (Град шипов по цели
@@ -3321,7 +3355,7 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
   /** @type {Set<string>} */
   const halves = new Set();
   /** урон, который решает спасбросок цели (яд на клинке): 'none' — при успехе его нет, 'half' — половина @type {Record<string, 'none'|'half'>} */
-  const late = {};
+  const late = { ...(parts.late || {}) };
   let swap = false;
   /** весь урон удара становится этого вида (Планарный воин: силовым полем) @type {string|undefined} */
   let recolor;
@@ -4125,6 +4159,8 @@ export function use(c, cmd, redo = false) {
     damage(c, { n, type: raw.hurts.t });
     c.out.selfHurt = { n, roll: e.id, by: raw.id };
   }
+  // действие облика на себя (бес и квазит: «Невидимость»): состояние встаёт само, снимут его атака, заклинание или конец облика
+  if (view?.src?.kind === 'creature' && !raw.save) for (const x of raw.cond || []) condMe(c, { id: x.id, src: 'look', ...(x.dur ? { dur: x.dur } : {}) });
   // состояние самому герою: вместе с уроном или без него (Облачение камня: вытолкнуло из камня — ошеломлён)
   if (raw.hurts || (view?.from && raw.tgt?.self === 'only')) for (const x of raw.cond || []) condMe(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}) });
   const drawn = raw.eff?.rows ? drawRows(c, raw, opts, owner, more, rolls) : null;

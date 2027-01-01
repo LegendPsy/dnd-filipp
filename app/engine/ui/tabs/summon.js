@@ -20,13 +20,14 @@ import { dice } from './bag.js';
 import { dmgPicks } from '../picks.js';
 import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
-  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine,
+  logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine, lateWords,
 } from './fight.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { rollTile, fitRolls, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
 import { modeSwitch, manySwitch } from '../modes.js';
 import { sumPick } from './summon2.js';
+import { strikeInto, strikeWays } from './strike.js';
 import { SENSES, SENSE_TEXT } from './character.js';
 import { numTile, addFact, factBox } from '../nums.js';
 import { linkBtn } from '../buttons.js';
@@ -233,31 +234,28 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const out = el('div', 'ft-note');
     useMark(flow, true, 1);
     sumPlay(ctx, out, { t: 'summon.attack', uid: x.s.uid, with: a.with, mode: crit ? 'crit' : 'dmg', ...(charge ? { charge: true } : {}), ...(how ? { how } : {}) }, (r) => {
-      const sum = sumRolls(ctx, r.out.rolls);
+      const late = r.out.apart?.rolls || [];
+      const sum = sumRolls(ctx, r.out.rolls.filter((/** @type {string} */ id) => !late.includes(id)));
       flow.replaceChildren();
       useMark(flow, false, 1);
-      const ran = charge ? chargeNote(r.out.charge) : '';
-      if (inWin(flow)) { if (ran) flow.append(el('p', 'ft-note', ran)); return; }
-      flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
-      if (ran) flow.append(el('p', 'ft-note', ran));
+      // урон спасброска (яд паука) в сумму удара не идёт; удара без урона (Паутина) «0» не называют
+      if (inWin(flow)) {
+        if (!r.out.rolls.length) ctx.trayMean?.('Попал');
+        else if (late.length) ctx.trayTotal?.({ total: sum.total, apart: late, late: lateWords(ctx, r) });
+      } else if (r.out.rolls.length) {
+        flow.append(rollOut(sum.total, r.out.rolls, byWords(sum.by)), el('p', 'drawer-foot', 'Назовите урон мастеру.'));
+        if (late.length) flow.append(el('p', 'ft-note', lateWords(ctx, r)));
+      }
+      strikeInto(flow, r);
     }, () => {});
     flow.append(out);
   };
   // натиск и прыжок на добычу — ядро знает, что даёт разбег, а был ли он, знает игрок
-  const run = at?.charge ? (/** @type {boolean} */ crit) => {
-    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} с разбега ${at.charge} футов`, () => dmgGo(crit, true));
-    return b;
-  } : null;
-  const ways = (/** @type {boolean} */ crit) => (at?.hits || []).map((/** @type {any} */ h) => {
-    const b = softBtn(`${crit ? 'Урон крита' : 'Попал'} ${h.n}`, () => dmgGo(crit, false, h.id));
-    b.dataset.how = h.id;
-    return b;
-  });
+  const ways = (/** @type {boolean} */ crit) => strikeWays(at || {}, crit, (o) => dmgGo(crit, !!o.charge, o.how));
   if (at?.crit) {
     if (!win) flow.append(el('p', 'ft-note', '20 на кубике: критическое попадание. Кости урона бросаются дважды.'));
     const c = deedBtn('Бросить урон крита', () => dmgGo(true));
     flow.append(c);
-    if (run) flow.append(run(true));
     flow.append(...ways(true));
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В)
     ctx.trayAsk?.([{ n: 'Бросить урон крита', main: true, go: () => c.click() }]);
@@ -269,7 +267,6 @@ function hitResult(ctx, flow, x, a, roll, at) {
     const hit = deedBtn('Попал', () => dmgGo(false));
     two.append(hit);
   }
-  if (run && !at?.fumble) flow.append(run(false));
   if (!at?.fumble) flow.append(...ways(false));
   const miss = softBtn('Мимо', () => {
     flow.replaceChildren(el('p', 'ft-note', 'Мимо.'));
@@ -281,14 +278,6 @@ function hitResult(ctx, flow, x, a, roll, at) {
   flow.append(two);
   const hitB = /** @type {HTMLButtonElement|null} */ (two.querySelector('.go:not(.go-soft)'));
   if (hitB) ctx.trayAsk?.([{ n: 'Попал', main: true, go: () => hitB.click() }, { n: 'Мимо', go: () => miss.click() }]);
-}
-
-/** Что даёт разбег, словами: спасбросок цели, состояние, вторая атака. @param {any} o r.out.charge */
-function chargeNote(o) {
-  if (!o) return '';
-  const cond = o.cond ? (CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (/** @type {string[]} */ ([]).concat(o.cond)[0])] || '').toLowerCase() : '';
-  const bonus = o.bonus ? 'Цель сбита с ног — он может сразу ударить её ещё раз бонусным действием.' : '';
-  return [o.save ? `С разбега: цель делает спасбросок ${abWord(o.save)}, Сл ${o.dc}${cond ? `. Провал — она ${cond}` : ''}.` : '', bonus].filter(Boolean).join(' ');
 }
 
 /**

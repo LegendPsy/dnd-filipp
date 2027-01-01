@@ -47,6 +47,7 @@ import { d20Total, durSecs, durText } from './ctx.js';
 import { rollD20 } from './dice.js';
 import { foesOf, foeAdv, foeTags, hurtFoe } from './foes.js';
 import { endAct } from './life.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { hardy, poolLeft, poolOf } from './being.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
@@ -1346,16 +1347,6 @@ function dmgType(c, s, d, type) {
 }
 
 /**
- * Части урона: свои или с условием, которое назвали после попадания (onHit): add — добавляются к своим (по испуганной цели),
- * иначе встают вместо первой (двумя руками). @param {any} a @param {string} [how]
- */
-function dmgParts(a, how) {
-  const own = a.dmg || [];
-  const h = how && (a.onHit || []).find((/** @type {any} */ y) => y.id === how);
-  return !h ? own : h.add ? [...own, ...h.dmg] : [...h.dmg, ...own.slice(1)];
-}
-
-/**
  * Бросить урон действия существа. Часть apart — урон спасброска, а не удара (яд паука): на крите не удваивается.
  * @param {Ctx} c @param {any} s @param {any} a @param {{crit?:boolean, type?:string, how?:string}} o
  */
@@ -1365,7 +1356,7 @@ function rollDmg(c, s, a, o) {
   // bare — без прибавок (Наполненные удары дрейка: ровно 1к6)
   // Неживые рабы (dmgAdd): прибавка только к урону атак оружием
   const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
-  return dmgParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
+  return strikeParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
     kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
   }).id);
 }
@@ -1449,20 +1440,21 @@ export function summonAttack(c, cmd) {
   if (mode === 'dmg' || mode === 'crit') {
     const rolls = rollDmg(c, s, a, { crit: mode === 'crit', type: cmd.type, how: cmd.how });
     // натиск и прыжок на добычу: пробежал к цели не меньше feet футов по прямой и попал этой атакой
-    const ch = p.charge && (!p.charge.a || p.charge.a.includes(a.id)) ? p.charge : null;
+    const ch = chargeOf(x, a.id);
+    const dc = (/** @type {any} */ v) => dcOf(c, s, v);
+    // урон спасброска (яд паука) — отдельно от удара, слова цели — те же, что в облике (strike.js)
+    const apart = strikeParts(a, cmd.how).map((/** @type {any} */ d, /** @type {number} */ i) => (d.apart ? rolls[i] : '')).filter(Boolean);
     if (ch && cmd.charge) {
       for (const d of ch.dmg || []) rolls.push(c.dice(String(d.d), { kind: 'dmg', of: a.id, tags: [d.t], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: mode === 'crit' }).id);
-      /** @type {any} */
-      const o2 = { feet: ch.feet ?? 20 };
-      if (ch.save) {
-        o2.save = ch.save.ab;
-        o2.dc = dcOf(c, s, ch.save.dc);
-      }
-      if (ch.cond) o2.cond = ch.cond;
-      if (ch.bonus) o2.bonus = ch.bonus;
-      c.out.charge = o2;
+      c.out.charge = chargeSay(ch, dc);
     }
+    const say = strikeSay(a, dc);
+    if (say) c.out.strike = { n: a.n, ...say };
     c.out.rolls = rolls;
+    if (apart.length) {
+      const by = byType(c, apart);
+      c.out.apart = { rolls: apart, by, total: Object.values(by).reduce((n, v) => n + v, 0), late: Object.fromEntries(apart.map((/** @type {string} */ id) => [id, lateOf(a)])) };
+    }
     if (p.magicAtk) c.out.magic = true;
     // цель боя с хитами: урон отнимается сам, с её сопротивлениями
     if (cmd.foe !== undefined) hurtFoe(c, cmd.foe, byType(c, rolls));
@@ -1493,7 +1485,8 @@ export function summonAttack(c, cmd) {
   if (why.length) out.why = why;
   // что ядро не знает и экран может спросить: союзник рядом с целью (Тактика стаи), пробежал ли для натиска
   if (ask.length) out.ask = ask;
-  if (p.charge && (!p.charge.a || p.charge.a.includes(a.id))) out.charge = p.charge.feet ?? 20;
+  const run = chargeOf(x, a.id);
+  if (run) out.charge = run.feet ?? 20;
   if (p.magicAtk) out.magic = true;
   const hits = (a.onHit || []).filter((/** @type {any} */ y) => !y.adv).map((/** @type {any} */ y) => ({ id: y.id, n: y.n }));
   if (hits.length) out.hits = hits;

@@ -17,6 +17,7 @@ import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
+import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
@@ -1571,6 +1572,8 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const a of bodyActs) {
     const v = actView(a, { kind: 'creature', id: bc.id, n: bc.n });
     if (a.recharge) v.recharge = { at: a.recharge, ready: !(st.form.rc || []).includes(a.id) };
+    // что действие делает, знает только запись существа: без этих слов карточка предлагала «Использовать» молча
+    if (a.note) v.note = a.note;
     acts.push(v);
   }
   const stowed = new Set(usesOf(hero, rules).filter((x) => !x.on).map((x) => x.it.uid));
@@ -2122,7 +2125,16 @@ function bodyAttacks(body, k) {
     const ctx = { atk: new Set([spell ? 'spell' : 'weapon', range]), weapon: new Set(), ...(spell ? {} : { ab }), prof: true, type: [Array.isArray(t) ? t[0] : t], with: a.id };
     const keys = spell ? ['all', range, `${range}-spell`] : ['all', 'weapon', range, `${range}-weapon`];
     const plus = (/** @type {string} */ x) => keys.reduce((s, y) => s + k.sum(`${x}.${y}`, ctx), 0);
+    const dcOf = (/** @type {any} */ x) => (typeof x === 'number' ? x : k.calc(x, ow) ?? 0);
+    const one = (/** @type {any[]} */ l) => l.map((d, i) => ({ d: k.dice(d.d, ow, undefined, i ? 0 : plus('dmg')), t: Array.isArray(d.t) ? d.t[0] : d.t, ...(d.apart ? { late: lateOf(a) } : {}) }));
+    const ch = chargeOf(c, a.id);
+    const say = strikeSay(a, dcOf);
     attacks.push({
+      // части урона по видам, слова и спасбросок цели, разбег, «каким было попадание» — то же, что у призванного (strike.js)
+      parts: one(a.dmg || []),
+      ...(say ? { say } : {}),
+      ...(ch ? { charge: { ...chargeSay(ch, dcOf), ...(ch.dmg ? { dmg: ch.dmg } : {}) } } : {}),
+      ...(a.onHit ? { hows: a.onHit.map((/** @type {any} */ h) => ({ id: h.id, n: h.n, ...(h.adv ? { adv: true } : {}), parts: one(strikeParts(a, h.id)) })) } : {}),
       with: a.id, n: a.n, kind: 'creature', range, reach: a.reach, ...(a.range !== undefined ? { rng: a.range } : {}), ...(spell ? {} : { ab }), prof: true,
       hit: (typeof a.hit === 'number' ? a.hit : k.calc(a.hit, ow) ?? 0) + plus('atk'),
       dmg: (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => k.dice(d.d, ow, undefined, i ? 0 : plus('dmg'))).join(' + '),

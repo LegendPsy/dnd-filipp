@@ -70,6 +70,7 @@ function formGone(c, ids) {
 export function formOff(c, over = 0) {
   const st = c.st;
   bodyResOff(c, st.form.id);
+  if (st.cond) st.cond = st.cond.filter((/** @type {any} */ x) => x.src !== 'look');
   st.form = null;
   c.emit('form.out', { over });
   c.dirty();
@@ -464,6 +465,9 @@ function lessen(c, raw, n, o) {
 /** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием, от заклинания, от ловушки, от выдоха. calm: спрашивать только вне боя. */
 const HIT_ASK = {
   'vs:nonmagical': { field: 'magic', ok: (/** @type {any} */ cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
+  'vs:no-silver': { field: 'silver', ok: (/** @type {any} */ cmd) => cmd.silver === false, n: 'Удар был магическим (волшебное оружие или заклинание) или посеребрённым?', name: 'Магический или серебряный удар' },
+  'vs:no-adamantine': { field: 'adamantine', ok: (/** @type {any} */ cmd) => cmd.adamantine === false, n: 'Удар был магическим (волшебное оружие или заклинание) или адамантиновым?', name: 'Магический или адамантиновый удар' },
+  'vs:no-bane-weapon': { field: 'bane', ok: (/** @type {any} */ cmd) => cmd.bane === false, n: 'Вас ударили магическим или посеребрённым оружием?', name: 'Магическое или серебряное оружие' },
   'vs:weapon-attack': { field: 'weapon', ok: (/** @type {any} */ cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
   'vs:spell': { field: 'spell', ok: (/** @type {any} */ cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
   'vs:ranged': { field: 'ranged', ok: (/** @type {any} */ cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
@@ -1250,6 +1254,13 @@ export function concDrop(c) {
  * @param {Set<string>} [idle] эффекты, чьё изменение к этому заклинанию не подошло: их не обрывать
  */
 export function endOn(c, trigger, keep, idle) {
+  // состояние, которое дало действие облика (бес невидим, «пока не атакует»)
+  const off = (c.st.cond || []).filter((/** @type {any} */ x) => x.src === 'look' && x.id === 'invisible' && (trigger === 'attack' || trigger === 'cast'));
+  if (off.length) {
+    c.st.cond = c.st.cond.filter((/** @type {any} */ x) => !off.includes(x));
+    c.emit('cond.off', { id: 'invisible' });
+    c.dirty();
+  }
   const clock = CLOCK.test(trigger);
   for (const a of [...(c.st.act || [])]) {
     // изменение следующего заклинания, которое к этому заклинанию не подошло, остаётся ждать подходящего

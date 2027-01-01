@@ -89,6 +89,7 @@ import { echoOpen } from './echo.js';
 import { wardOpen, wardRows, wardUp } from './ward.js';
 import { drakeOpen } from './drake.js';
 import { sumPick } from './summon2.js';
+import { strikeInto, strikeWays } from './strike.js';
 import { wide, wideCols, byScreen, byMouse } from '../wide-mode.js';
 export { COST_WORDS, dmgWord, costOpen, costSign, spellLack, spellGist, isAuto, autoMark } from '../tile.js';
 
@@ -2820,6 +2821,14 @@ function toggleCard(title, note, on, set) {
   return card;
 }
 
+/** Удар облика «с преимуществом» бьёт сильнее: было ли оно, видно по броску. @param {any} a @param {any} base @param {any} roll */
+const struck = (a, base, roll) => {
+  const h = roll?.adv > 0 && a.hows?.find((/** @type {any} */ x) => x.adv);
+  return h ? { ...base, how: h.id } : base;
+};
+/** Кнопки «Попал с разбега», «Попал двумя руками» у тела, которое принял герой. @param {any} a @param {boolean} crit @param {(o: any) => void} go */
+const bodyWays = (a, crit, go) => (a.kind === 'creature' ? strikeWays({ charge: a.charge?.feet, hits: (a.hows || []).filter((/** @type {any} */ h) => !h.adv) }, crit, go) : []);
+
 /** Итог броска попадания и вопрос мастеру. @param {any} roll @param {boolean} [afterMiss] бросок уже переброшен после промаха */
 function hitResult(ctx, flow, a, base, roll, afterMiss) {
   flow.replaceChildren();
@@ -2829,11 +2838,11 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   if (!win) flow.append(rollOut(roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   if (roll?.crit) {
     // урона у заклинания нет (Луч слабости): удваивать нечего, просто попали
-    const mute = a.kind === 'spell' && !ctx.rules.spells.get(a.with)?.dmg;
+    const mute = (a.kind === 'spell' && !ctx.rules.spells.get(a.with)?.dmg) || (a.kind === 'creature' && !a.parts?.length);
     const dice = mute ? '' : 'Кости урона бросаются дважды.', word = mute ? 'Попал' : 'Бросить урон крита';
     if (dice || !win) flow.append(el('p', 'ft-note', win ? dice : `20 на кубике: критическое попадание. ${dice}`.trim()));
-    const c = deedBtn(word, () => dmgStep(ctx, flow, a, base, true, true));
-    flow.append(c);
+    const c = deedBtn(word, () => dmgStep(ctx, flow, a, struck(a, base, roll), true, true));
+    flow.append(c, ...bodyWays(a, true, (o) => dmgStep(ctx, flow, a, { ...base, ...o }, true, true)));
     reveal(flow);
     // ответ прямо в лотке (Алексей 2026-12-18, вариант В): кубики урона рука вносит в тот же лоток
     ctx.trayAsk?.([{ n: word, main: true, go: () => c.click() }]);
@@ -2861,8 +2870,9 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   const row = el('div', 'ft-two');
   if (!roll?.fumble) {
     // «Попал» сразу бросает урон, если добавить нечего (проверка 2026-12-18: 8 нажатий на атаку)
-    const hit = deedBtn('Попал', () => dmgStep(ctx, flow, a, base, false, true));
+    const hit = deedBtn('Попал', () => dmgStep(ctx, flow, a, struck(a, base, roll), false, true));
     row.append(hit);
+    flow.append(...bodyWays(a, false, (o) => dmgStep(ctx, flow, a, { ...base, ...o }, false, true)));
     // «попадание по такой цели — критическое» (Ликвидация), а про цель знает только мастер: своя кнопка. С целью на «Поле боя» решает ядро
     const foe = pickedFoe(ctx);
     const sure = roll && (ctx.hero.state?.turn?.round ?? 1) <= 1 && offers(ctx.hero, { t: 'my-hit', with: base.with, ...(foe ? { foe } : {}) }, ctx.rules).list.find((x) => x.auto && x.ask?.length && ctx.rules.acts.get(x.id)?.a?.crit);
@@ -3099,7 +3109,7 @@ const plusWords = (ctx, r) => (r.out.plus || []).map((/** @type {any} */ x) => `
  * Урон, который решает спасбросок цели (яд на клинке), словами под итогом удара: в сам итог он не входит.
  * @param {any} ctx @param {any} r @returns {string}
  */
-function lateWords(ctx, r) {
+export function lateWords(ctx, r) {
   const late = r.out.apart?.late || {};
   return Object.keys(late).map((id) => {
     const e = logOf(ctx, id);
@@ -3217,8 +3227,9 @@ function dmgResult(ctx, flow, r, base = {}) {
   const rolls = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll');
   // атака попала, а урона у неё нет (Луч слабости, Заражение): вместо «0, назовите урон мастеру» — что случилось с целью
   const empty = !sum.total && !rolls.some((e) => e.dice?.length) && !r.out.apart;
-  if (empty && afterTexts[base.with]?.hit) {
+  if (empty && (afterTexts[base.with]?.hit || r.out.strike)) {
     if (win) ctx.trayMean?.('Попал');
+    strikeInto(flow, r, true);
     for (const t of spellLines(ctx, r, base)) flow.append(el('p', 'ft-note', t));
     reveal(flow);
     return;
@@ -3230,6 +3241,7 @@ function dmgResult(ctx, flow, r, base = {}) {
   // Снаряд хаоса: вид урона — по одной из двух к8, какой из двух, выбирает игрок
   const kinds = (r.out.chaos?.types || []).map((/** @type {string} */ t) => dmgWord(t));
   if (kinds.length) flow.append(el('p', 'ft-note', kinds.length > 1 ? `Вид урона решили к8: ${kinds.join(' или ')}. Выберите один и назовите мастеру.` : `Вид урона решили к8: ${kinds[0]}.`));
+  strikeInto(flow, r, true);
   for (const t of [...spellLines(ctx, r, base), ...addLines(ctx, r)]) flow.append(el('p', 'ft-note', t));
   if (r.out.double?.foe && !r.out.hurt?.down) flow.append(twiceAsk(ctx, r.out.double, sum.total));
   // цель записана на «Поле боя»: с её хитов снято всё сразу, а этот урон ещё может не пройти

@@ -58,7 +58,7 @@ export const fiend = {
       // после короткого или продолжительного отдыха выбрать вид урона: сопротивление ему, пока не выберете другой; магическое и серебряное оружие его пробивает
       id: 'fiendish-resilience', n: 'Устойчивость исчадия', en: 'Fiendish Resilience',
       modes: [{ id: 'fiendish-resilience', n: 'Сопротивление урону', set: 'short', opts: DAMAGE_TYPES.map((t) => ({ id: t, n: /** @type {any} */ (DAMAGE)[t] })) }],
-      mods: DAMAGE_TYPES.map((t) => ({ k: `res.${t}`, if: `mode:fiendish-resilience=${t}` })),
+      mods: DAMAGE_TYPES.map((t) => ({ k: `res.${t}`, if: `mode:fiendish-resilience=${t}${['blunt', 'pierce', 'slash'].includes(t) ? ' & vs:no-bane-weapon' : ''}` })),
       note: 'урон магическим или серебряным оружием это сопротивление не смягчает',
     },
     {
