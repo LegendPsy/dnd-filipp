@@ -9,11 +9,12 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { offers } from '../../engine/core/offers.js';
 import { castWays } from '../../engine/core/gather.js';
-import { bestCast, bestFirst, ownersOf, spellRow } from '../../engine/core/whose.js';
+import { attackCls, bestCast, bestFirst, clsPerks, entryOf, ownersOf, spellRow } from '../../engine/core/whose.js';
 import { defaultWay, payWith, slotKind, slotsBack } from '../../engine/core/slots.js';
 import { checkCommand } from '../../engine/format/messages.js';
 import { checkHero } from '../../engine/format/hero.js';
 import { leveler } from '../../engine/create/levelup.js';
+import { clsFact, clsOf } from '../../engine/ui/whose.js';
 import { C, mixHero } from '../helpers/new-hero.js';
 
 const R = C.rules, L = leveler(R);
@@ -177,4 +178,90 @@ test('заклинание из вещи и из умения: вещи — лу
   const held = k.build.lv.findIndex((/** @type {any} */ e) => Object.values(e.picks || {}).flat().includes('clench-of-the-north-wind'));
   assert.ok(held > 0, 'у героя есть эта дисциплина');
   assert.equal(go(k, { t: 'use', act: 'clench-of-the-north-wind' }).out.cast.dc, 8 + D(k).pb + 2);
+});
+
+test('итог накладывания называет класс, только когда его выбирали из двух; запись и бросок берутся у того же класса', () => {
+  const h = two(), sh = D(h);
+  assert.equal(go(h, { t: 'cast', spell: 'shield', cls: 'wizard' }).out.cast.cls, 'wizard');
+  assert.equal(go(h, { t: 'cast', spell: 'shield' }).out.cast.cls, 'sorcerer');
+  const one = sh.spells.find((/** @type {any} */ s) => s.lvl === 1 && ownersOf(sh, s.id).length === 1 && !R.spells.get(s.id).atk && s.cls === 'sorcerer');
+  const r = play(h, { t: 'cast', spell: one.id });
+  assert.ok(r.no?.need || r.out.cast.cls === undefined, 'заклинание одного класса: говорить не о чем');
+  assert.deepEqual(['sorcerer', 'wizard', 'bard', undefined].map((c) => entryOf(sh, 'scorching-ray', c).cls), ['sorcerer', 'wizard', 'sorcerer', 'sorcerer'], 'класс его не держит — запись с лучшими числами');
+  assert.equal(entryOf(sh, 'wish'), null);
+  const shot = go(h, { t: 'attack', with: 'fire-bolt', mode: 'hit', cls: 'wizard' }).hero;
+  assert.equal(attackCls(shot, { with: 'fire-bolt', mode: 'dmg' }), 'wizard', 'урон — того же класса, что бросок');
+  assert.equal(attackCls(shot, { with: 'fire-bolt', mode: 'hit' }), undefined, 'новый бросок выбирают заново');
+  assert.equal(attackCls(shot, { with: 'fire-bolt', mode: 'dmg', cls: 'sorcerer' }), 'sorcerer');
+});
+
+test('класс назван, а бесплатный раз от расы остаётся на месте: он ничей и у него свои числа', () => {
+  const h = mixHero(L, [['knowledge-domain', 3], ['school-of-divination', 3]], { base: { wis: 16, int: 14 } });
+  h.build.race = 'firbolg';
+  delete h.build.sub;
+  h.build.lv.find((/** @type {any} */ l) => l.cls === 'wizard').picks['wizard-spellbook'][0] = 'detect-magic';
+  h.state.prep = { cleric: ['detect-magic'], wizard: ['detect-magic'] };
+  const sh = D(h);
+  assert.deepEqual(ownersOf(sh, 'detect-magic').map((s) => s.cls).sort(), ['cleric', 'wizard']);
+  for (const cls of ['cleric', 'wizard']) {
+    const ways = castWays(sh, R, 'detect-magic', cls);
+    const own = ways.find((w) => w.via === 'res'), slot = ways.find((w) => w.via === 'slot');
+    assert.ok(own && slot, 'и ячейкой, и даром');
+    assert.equal(slot.cmd.cls, cls);
+    assert.equal(own.cmd.cls, undefined, 'раз от расы не заклинание класса');
+    for (const w of ways) assert.equal(apply(h, w.cmd, R, { src: () => 1 }).no, undefined, `${cls}: ${w.n}`);
+  }
+});
+
+test('выбор «чьим классом» есть там и только там, где он что-то меняет: общие заклинания сыграны обоими классами', () => {
+  const src = (/** @type {number|undefined} */ n) => Math.floor((n ?? 20) / 2);
+  /** Сыграть, отвечая на вопросы ядра первым подходящим. @param {any} h @param {any} cmd */
+  const run = (h, cmd) => {
+    for (let c = structuredClone(cmd), i = 0; i < 12; i++) {
+      const r = apply(h, c, R, { src });
+      const nd = r.no?.need;
+      if (!nd) return r;
+      const from = Array.isArray(nd.from) ? nd.from : nd.from ? Object.keys(nd.from) : null;
+      let v = from ? (from.includes('gm') ? 'gm' : from.includes(true) ? true : from[0]) : nd.max ?? 1;
+      if (v && typeof v === 'object') v = v.id ?? v.uid ?? v.v ?? v;
+      if (from && nd.n > 1) v = from.slice(0, nd.n);
+      c.opts = { ...c.opts, [nd.field]: v };
+    }
+    return { no: { n: 'вопросы не кончаются' } };
+  };
+  /** Всё, что вышло: итог, состояние героя и сами броски; класс и сложность, которую никто не бросает, не в счёт. @param {any} r */
+  const all = (r) => JSON.stringify(r.no ? r.no.code : [{ ...r.out, cast: { ...r.out.cast, dc: 0, atk: 0 } }, r.hero.state, (r.hero.log || []).map((/** @type {any} */ e) => [e.kind, e.total, e.tags])], (k, v) => (k === 'cls' ? undefined : v));
+  let asked = 0, quiet = 0;
+  for (const [plan, base] of /** @type {any[]} */ ([
+    [[['wild-magic', 6], ['school-of-evocation', 10]], {}], [[['wild-magic', 3], ['hexblade', 3]], {}], [[['lore', 5], ['life-domain', 5]], { wis: 17, cha: 13 }], [[['alchemist', 5], ['school-of-divination', 5]], {}],
+  ])) {
+    const h = mixHero(L, plan, { base }), cs = plan.map((/** @type {any} */ [id]) => R.subclasses.get(id).cls);
+    for (const rec of [...R.spells.values()].filter((/** @type {any} */ x) => x.lvl <= 2 && cs.every((/** @type {string} */ c) => x.lists.includes(c)))) {
+      const x = structuredClone(h);
+      x.state.prep = {};
+      for (const c of cs) {
+        const key = rec.lvl ? (c === 'wizard' ? 'wizard-spellbook' : `${c}-spells`) : `${c}-cantrips`, l = x.build.lv.find((/** @type {any} */ y) => y.cls === c && Array.isArray(y.picks?.[key]));
+        if (l && !l.picks[key].includes(rec.id)) l.picks[key][0] = rec.id;
+        if (rec.lvl && ['cleric', 'wizard', 'artificer'].includes(c)) x.state.prep[c] = [rec.id];
+      }
+      const sh = D(x), own = ownersOf(sh, rec.id);
+      assert.equal(own.length, 2, `${rec.id}: держат оба`);
+      const has = clsOf({ sheet: sh, rules: R }, rec, own[0]) !== undefined;
+      assert.equal(clsFact({ sheet: sh, rules: R }, rec, own[0], {}) === '', has, `${rec.id}: либо переключатель, либо плашка с обоими классами`);
+      const fight = apply(apply(x, { t: 'fight.start' }, R, { src }).hero, { t: 'turn.start' }, R, { src }).hero;
+      const res = own.map((s) => { const r = run(fight, { t: 'cast', spell: rec.id, cls: s.cls, ...(rec.lvl ? { via: 'slot', slot: 2 } : {}) }); return [all(r), r.hero && rec.atk ? all(run(r.hero, { t: 'attack', with: rec.id, mode: 'dmg', cls: s.cls, ...(rec.lvl ? { slot: 2 } : {}) })) : '']; });
+      if (!has) assert.deepEqual(res[0], res[1], `${rec.id} (${cs.join(' и ')}): класс меняет дело, а выбора нет`);
+      has ? asked++ : quiet++;
+    }
+  }
+  assert.ok(asked > 20 && quiet > 20, `есть и те, где спрашиваем (${asked}), и те, где нет (${quiet})`);
+});
+
+test('что действует только на заклинания своего класса, названо: волна чародея, «Усиленное воплощение» волшебника', () => {
+  const sh = D(mixHero(L, [['wild-magic', 6], ['school-of-evocation', 10]]));
+  const of = (/** @type {string} */ id) => clsPerks(sh, R, R.spells.get(id));
+  assert.deepEqual(of('magic-missile'), { wizard: ['Усиленное воплощение'], sorcerer: ['surge'] });
+  assert.deepEqual(of('fire-bolt'), { wizard: ['Усиленное воплощение'] }, 'заговор волну не поднимает');
+  assert.deepEqual(of('continual-flame'), { sorcerer: ['surge'] }, 'воплощение без урона: прибавлять не к чему');
+  assert.deepEqual(of('mage-hand'), {});
 });

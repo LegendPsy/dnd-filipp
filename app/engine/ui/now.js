@@ -16,6 +16,7 @@ import { spellTexts } from '../../texts/ru/spells/index.js';
 import { actText } from '../../texts/ru/describe.js';
 import { markedBy } from '../core/foes.js';
 import { onMeEff, onMeNote, otherRec } from '../core/onme.js';
+import { entryOf } from '../core/whose.js';
 import { ONME_GROUPS, ONME_ICON, ONME_SHORT, onMeGroup } from './onme-groups.js';
 import { el, say, sayMarked } from './tabs/parts.js';
 import { softBtn } from './kit.js';
@@ -107,7 +108,7 @@ function actItem(ctx, a) {
     ? Object.entries(ctx.sheet.defense?.src || {}).filter(([, l]) => l.some((/** @type {any} */ x) => x.id === a.id)).map(([k1]) => String(DAMAGE[/** @type {keyof typeof DAMAGE} */ (k1.split('.')[1])] || '').toLowerCase()).filter(Boolean).join(', ') : '';
   // эффект лежит на враге (Глухота/слепота): его конец решает спасбросок, Сл нужна мастеру каждый ход
   const them = !other && !!sp?.eff?.them && a.opts?.self !== true;
-  const dc = them && sp.save ? (ctx.sheet.spells || []).find((/** @type {any} */ x) => x.id === sp.id)?.dc : undefined;
+  const dc = them && sp.save ? entryOf(ctx.sheet, sp.id, a.opts?.cls)?.dc : undefined;
   const id = spell || a.gift || a.id;
   const k = sp ? onMeGroup(sp, false) : gift ? onMeGroup({ id: a.gift, ...gift }, true) : '';
   const words = effWords(rec?.eff);

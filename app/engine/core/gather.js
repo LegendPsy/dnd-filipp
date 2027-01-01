@@ -9,6 +9,7 @@
 // на всех тестовых героях: если ядро научится новому, а здесь его нет, проверка краснеет.
 
 import { slotOwn, ritualsOf, quickRitual, QUICK_RITUAL } from './ritual.js';
+import { ownersOf } from './whose.js';
 import { rollKeys } from './rolls.js';
 import { PACT_RES } from './derive.js';
 import { AFTER_ROLL } from './offers.js';
@@ -44,8 +45,9 @@ function fromName(sh, entry) {
 /**
  * Все способы, которыми герой может наложить заклинание (и те, что сейчас кончились: ok = false).
  * Пустой список — заклинания у героя нет (не подготовлено и не ритуал из книги).
- * cls — чьё заклинание, если его знают два класса (whose.js ownersOf): тогда только способы этого класса, и команда его
- * называет. Ячейки общие: договора годятся любому своему заклинанию, обычные — заклинаниям колдуна (PHB, гл. 6, «Магия договора»).
+ * cls — чьё заклинание, если его знают два класса (whose.js ownersOf): тогда способы этого класса, и команда его называет.
+ * Раз от расы или черты и вещь ничьи: они остаются, у них свои числа. Ячейки общие: договора годятся любому своему заклинанию,
+ * обычные — заклинаниям колдуна (PHB, гл. 6, «Магия договора»).
  * @param {any} sh лист героя (derive)
  * @param {any} rules собранные правила
  * @param {string} id заклинание
@@ -59,6 +61,10 @@ export function castWays(sh, rules, id, cls) {
   const out = [];
   const mine = (sh.spells || []).filter((/** @type {any} */ s) => s.id === id && (cls === undefined || s.cls === cls));
   const who = cls === undefined ? {} : { cls };
+  // врождённое не от класса-хозяина (раса, черта): его раз можно потратить, чьим бы классом ни накладывали
+  const rest = cls === undefined ? [] : ownersOf(sh, id).map((s) => s.cls);
+  const all = [...mine, ...(cls === undefined ? [] : (sh.spells || []).filter((/** @type {any} */ s) => s.id === id && s.how === 'innate' && !rest.includes(s.cls)))];
+  const whoOf = (/** @type {any} */ s) => (mine.includes(s) ? who : {});
   // врождённое, которое можно и ячейкой героя (черта «Затронутый феями» по книге): поле slots
   const classOwn = slotOwn;
   if (rec.lvl === 0) {
@@ -80,17 +86,17 @@ export function castWays(sh, rules, id, cls) {
         cmd: { t: 'cast', spell: id, via: 'pact', ...who }, ok: sh.pact.left > 0 && sh.pact.lvl >= rec.lvl });
     }
     // без ячейки, сколько угодно (Мастерство заклинателя, умения «по желанию»)
-    const free = mine.find((/** @type {any} */ s) => s.how === 'innate' && !s.res && s.ritual !== 'only');
-    if (free) out.push({ via: 'free', n: 'без ячейки', from: fromName(sh, free), lvl: free.slot ?? rec.lvl, cmd: { t: 'cast', spell: id, via: 'free', ...who }, ok: true });
+    const free = all.find((/** @type {any} */ s) => s.how === 'innate' && !s.res && s.ritual !== 'only');
+    if (free) out.push({ via: 'free', n: 'без ячейки', from: fromName(sh, free), lvl: free.slot ?? rec.lvl, cmd: { t: 'cast', spell: id, via: 'free', ...whoOf(free) }, ok: true });
     // бесплатный раз до отдыха — у каждого источника свой счёт (раса и черта)
-    for (const s of mine.filter((/** @type {any} */ x) => x.res)) {
+    for (const s of all.filter((/** @type {any} */ x) => x.res)) {
       const r = sh.res?.[s.res];
       if (!r || out.some((w) => w.via === 'res' && w.res === s.res)) continue;
       out.push({ via: 'res', n: 'бесплатный раз', from: fromName(sh, s), res: s.res, left: r.left, max: r.max, lvl: s.slot ?? rec.lvl,
-        cmd: { t: 'cast', spell: id, via: 'res', res: s.res, ...who }, ok: r.left > 0 });
+        cmd: { t: 'cast', spell: id, via: 'res', res: s.res, ...whoOf(s) }, ok: r.left > 0 });
     }
     // за единицы чародейства и подобное (Grant.payAlt)
-    const alt = mine.find((/** @type {any} */ s) => s.payAlt);
+    const alt = all.find((/** @type {any} */ s) => s.payAlt);
     if (alt) {
       const at = Math.max(0, ...alt.payAlt.map((/** @type {any} */ p) => p.at ?? 0));
       const p = alt.payAlt[0] || {};
@@ -98,7 +104,7 @@ export function castWays(sh, rules, id, cls) {
       // цена числом или «по кругу заклинания» (n: 'slot' — Псионическое чародейство: столько единиц, какой круг)
       const price = typeof p.n === 'number' ? p.n : p.n === 'slot' ? rec.lvl : undefined;
       out.push({ via: 'alt', n: r?.n ? `за ${String(r.n).toLowerCase()}` : 'другой ценой', from: fromName(sh, alt), res: p.res, price, at: at || undefined,
-        left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt', ...who }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (price ?? 1)) });
+        left: r?.left, max: r?.max, cmd: { t: 'cast', spell: id, via: 'alt', ...whoOf(alt) }, ok: (sh.levels?.[alt.cls] ?? 0) >= at && (!r || r.left >= (price ?? 1)) });
     }
   }
   // ритуалом: класс накладывает ритуалы (известное или подготовленное), волшебник — прямо из книги (ritual.js)

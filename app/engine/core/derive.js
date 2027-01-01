@@ -1927,7 +1927,26 @@ export function derive(hero, rulesIn, opt = {}) {
     sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
     for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
   }
+  if (Object.keys(sheet.levels).length > 1) nameTwins(sheet, rules);
   return sheet;
+}
+
+/**
+ * Два класса дали умения или запасы с одним именем: «Плащ теней» монаха и жреца делает разное, у «Обуздания божественной силы»
+ * паладина и жреца свой счёт у каждого. Рядом с именем нужен класс, иначе на плитках и в «Запасах» они одинаковы: умению он
+ * ставится словом (of), запасу дописан к имени. У героя одного класса таких пар нет.
+ * @param {any} sheet @param {any} rules
+ */
+function nameTwins(sheet, rules) {
+  /** @param {any[]} list @param {(x: any) => string} nameOf @param {(x: any, cls: string) => void} mark */
+  const split = (list, nameOf, mark) => {
+    /** @type {Map<string, any[]>} */
+    const by = new Map();
+    for (const x of list) if (x.src?.cls && !x.item) by.set(nameOf(x), [...(by.get(nameOf(x)) || []), x]);
+    for (const xs of by.values()) if (new Set(xs.map((x) => x.src.cls)).size > 1) for (const x of xs) mark(x, String(rules.classes.get(x.src.cls)?.n || '').toLowerCase());
+  };
+  split(sheet.acts, (a) => a.n || a.src.n, (a, cls) => { a.of = cls; });
+  split(Object.values(sheet.res), (r) => r.n || r.src.n, (r, cls) => { r.n = `${r.n || r.src.n} (${cls})`; });
 }
 
 /**

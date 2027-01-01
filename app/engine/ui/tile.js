@@ -180,6 +180,9 @@ export function spellGist(ctx, rec) {
 /** Имя умения. @param {any} a */
 export const actN = (a) => (itemVerb(a) ? a.src.n : a.n || a.src?.n || a.id);
 
+/** Подпись умения; два класса дали умения с одним именем (derive.js nameTwins) — первым стоит, чьё оно. @param {any} a @param {string} [gist] */
+export const ofCls = (a, gist) => [a.of, gist].filter(Boolean).join(' · ');
+
 /**
  * Кнопка вещи, названная глаголом («Выпить», «Прочесть», «Использовать»): на плитке имя вещи, глагол в подписи
  * (Алексей 2026-12-18, шаг 2 доделки: «Выпить · действие» не говорит, что за зелье). Иначе ''.
@@ -307,12 +310,12 @@ export function tilePay(ctx, a) {
 /**
  * Трата ячейки заклинанием (Алексей 2026-12-20: «на плитке не видно ячейки, которую она тратит»): по общему списку
  * способов ядра (castWays); ячейка или ячейка договора — та, которой оно заплатит (core/slots.js); заговор ячейку не тратит.
- * @param {any} ctx @param {any} rec @returns {ReturnType<typeof tilePay>}
+ * @param {any} ctx @param {any} rec @param {string} [cls] чьим накладывают, если заклинание знают два класса @returns {ReturnType<typeof tilePay>}
  */
-export function spellPay(ctx, rec) {
+export function spellPay(ctx, rec, cls) {
   if (!rec?.lvl) return [];
   const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
-  return cell.length ? [{ kind: cellKind(ctx.sheet, ctx.rules, rec), n: 1, off: !cell.some((w) => w.ok) }] : [];
+  return cell.length ? [{ kind: cellKind(ctx.sheet, ctx.rules, rec, cls), n: 1, off: !cell.some((w) => w.ok) }] : [];
 }
 
 /** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */
@@ -515,7 +518,7 @@ function tileWhat(ctx, x) {
       // бесплатный раз до отдыха (раса, черта) — запасом у имени; ячейку показывает круг (римская цифра)
       res: free, race,
       // ячейкой — тот же знак ячейки, что у умений (payMarks): горит — есть ячейка этого круга, тускло — нет
-      pay: spellPay(ctx, rec),
+      pay: spellPay(ctx, rec, x.sp?.cls),
       spent: !costOpen(ctx, cost) || !!spellLack(ctx, rec, x.sp),
       // концентрация и ритуал — новое знание о заклинании, ставятся после смысла
       conc: !!rec.conc,
@@ -542,7 +545,7 @@ function tileWhat(ctx, x) {
   const auto = isAuto(ctx, a);
   let pay = tilePay(ctx, a);
   /** @type {Tile} */
-  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
+  const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : ofCls(a, actGist(ctx, a)), res, pay,
     spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost) && !joinOpen(ctx, a, cost)), auto };
   // сосуд гения: внутри он говорит об этом, и нажатие ведёт к выходу, а не к потраченному входу
   if (a.id === VESSEL) {
@@ -660,7 +663,18 @@ export function tileMarks(ctx, t) {
   }
   for (const p of [...(t.pay || []), ...(t.also || [])]) {
     const mark = () => payMarks([p])[0] || null;
-    if (p.kind === 'slot') {
+    if (p.kind === 'pact') {
+      // ячейка договора: круг у неё всегда свой, и возвращает её любой отдых
+      const P = ctx.sheet.pact || {}, other = (ctx.sheet.slots || []).some((/** @type {any} */ x) => x.max > 0);
+      out.push({
+        k: 'slot', mark,
+        say: p.off ? (other ? 'подходящих ячеек не осталось' : 'ячеек договора не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'} договора${P.lvl ? ` ${roman(P.lvl)} круга` : ''}`,
+        title: 'Ячейка договора',
+        text: p.off ? `Квадратик погас: ${other ? 'подходящих ячеек' : 'ячеек договора'} не осталось. Ячейки договора возвращает и короткий отдых.`
+          : `Квадратик с прорезью горит: ячейка договора есть${free ? ', ею можно наложить и после того, как свой раз потрачен' : ''}. Она потратится, когда вы нажмёте «Использовать»${other ? ', или выберите над кнопкой обычную ячейку' : ''}.`,
+        more: 'rule:pact',
+      });
+    } else if (p.kind === 'slot') {
       const lvl = t.lvl ? ` ${roman(t.lvl)} круга${t.lvl < 9 ? ' или выше' : ''}` : ' заклинаний';
       out.push({
         k: 'slot', mark,

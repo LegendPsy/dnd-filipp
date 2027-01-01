@@ -12,7 +12,7 @@ import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } f
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
 import { defaultWay, slotsBack, BACK_WORDS } from './slots.js';
-import { bestCast, ownersOf, shotCls, spellRow } from './whose.js';
+import { attackCls, bestCast, ownersOf, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
@@ -1578,6 +1578,8 @@ export function cast(c, cmd) {
   }
   const surge = via === 'surge';
   const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
+  // заклинание знают два класса: чьим наложено, помнят лучи, сам бросок (урон бросят потом, после «Попал») и ответ экрану
+  const whose = entry?.cls && ownersOf(sh, rec.id).length > 1 ? entry.cls : undefined;
 
   // метамагия: цена единицами, время и длительность меняются, остальное экран показывает.
   // Заклинание волны дикой магии метамагией не меняется.
@@ -1921,8 +1923,6 @@ export function cast(c, cmd) {
     // так же вторая цель от умения (Жнец и «Леденящее прикосновение»), когда игрок её взял (opts.two)
     const pair = twin > 0 || !!(two && opts.two);
     const shots = rep + (twin || (pair ? 1 : 0));
-    // заклинание знают два класса: чьим наложено, помнят лучи и сам бросок (урон бросят потом, после «Попал»)
-    const whose = entry?.cls && ownersOf(sh, rec.id).length > 1 ? entry.cls : undefined;
     if (cmd.one && shots > 1) {
       st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(pair ? { twin: true } : {}), ...(whose ? { cls: whose } : {}) };
     } else {
@@ -2089,6 +2089,7 @@ export function cast(c, cmd) {
 
   /** @type {any} */
   const out = { spell: rec.id, slot, via, rolls, ...(inner ? { inner } : {}), alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
+  if (whose) out.cls = whose;
   if (auto.length) out.auto = auto;
   if (rec.grant && !wait) out.grant = { n: rec.grant.n, only: rec.grant.only };
   if (st.rays) out.rays = st.rays.n;
@@ -2900,7 +2901,7 @@ export function attack(c, cmd) {
   // луч и урон заклинания, наложенного вещью: со Сл и атакой вещи, даже если герой знает это заклинание сам
   if (!row && sh.shot?.with === cmd.with && (mode !== 'hit' || cmd.ray)) row = sh.shot;
   // заклинание двух классов: чьим бросают, говорит команда, у луча помнит state.rays, у урона и промаха — сам бросок атаки
-  const whose = cmd.cls ?? (cmd.ray ? st.rays?.cls : mode !== 'hit' ? shotCls(c.h.log, cmd.with) : undefined);
+  const whose = attackCls(c.h, cmd);
   if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || spellRow(sh, cmd.with, whose) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
   if (!row && sh.body) {
     const x = (c.h.bag?.items || []).find((/** @type {any} */ y) => y.uid === cmd.with || y.id === cmd.with);
@@ -3082,7 +3083,7 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     if (raySlot) e.slot = raySlot;
-    if (rayCls) e.cls = rayCls;
+    if (row.kind === 'spell' && (rayCls ?? cmd.cls)) e.cls = rayCls ?? cmd.cls; // урон после «Попал» возьмёт тот же класс (shotCls)
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     rageSaw(c, { atk: row.uid || row.with });
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };

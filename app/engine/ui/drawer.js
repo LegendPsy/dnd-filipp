@@ -513,6 +513,16 @@ export function createDrawer(host) {
      * держится карточка, и после её перерисовки тоже. @param {(acts: HTMLElement) => void} add
      */
     extra(add) { extra = add; },
+    /**
+     * Знаки под названием сменились, а карточка та же (выбрали, чьим классом накладывать: платит другая ячейка).
+     * @param {import('./tile.js').TileMark[]} list
+     */
+    marks(list) {
+      const p = open ? top() : null;
+      if (!p?.spec) return;
+      p.spec.marks = list;
+      dressMarks(p.marks, list);
+    },
     /** Лист, к которому привязана шторка. */
     get owner() { return owner; },
     /** Для правила «сделал дело, и окно ушло само» (leave.js): стопка как есть, открытая карточка и то, чем её открыли. */

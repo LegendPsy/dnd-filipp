@@ -31,8 +31,12 @@ export function slotKind(sh, rules, rec, entry) {
   return (own ? pact || !cell : pact && !cell) ? 'pact' : 'slot';
 }
 
-/** Какой ячейкой заплатит это заклинание: для знака цены на его плитке. @param {any} sh @param {any} rules @param {any} rec @returns {'slot'|'pact'} */
-export const cellKind = (sh, rules, rec) => slotKind(sh, rules, rec, (sh.spells || []).find((/** @type {any} */ s) => s.id === rec.id && slotOwn(s)));
+/**
+ * Какой ячейкой заплатит это заклинание: для знака цены на его плитке и для выбора «чем платить» в карточке.
+ * @param {any} sh @param {any} rules @param {any} rec @param {string} [cls] чьим накладывают, если заклинание знают два класса
+ * @returns {'slot'|'pact'}
+ */
+export const cellKind = (sh, rules, rec, cls) => slotKind(sh, rules, rec, (sh.spells || []).find((/** @type {any} */ s) => s.id === rec.id && slotOwn(s) && (!cls || s.cls === cls)));
 
 /**
  * Чем накладывается заклинание, когда способ не назван (cast без via): слово via.

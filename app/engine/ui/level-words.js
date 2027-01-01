@@ -74,8 +74,8 @@ export function gainCells(rules, g, o = {}) {
   put('crit', 'Крит при', g.crit, critW, 'rule:crit');
   for (const s of g.slots) put('slot.' + s.lvl, `Ячейки ${s.lvl} круга`, s, String, 'rule:slots');
   if (g.pact) {
-    put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:slots');
-    put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:slots'); // нулевого круга ячеек не бывает
+    put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:pact');
+    put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:pact'); // нулевого круга ячеек не бывает
   }
   for (const c of g.cast) {
     const of = o.many ? `: ${(rules.classes.get(c.cls)?.n || '').toLowerCase()}` : '';

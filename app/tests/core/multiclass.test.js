@@ -209,3 +209,14 @@ test('короткий отдых: какие кости хитов бросит
   assert.match(spent({ dice: { 12: 1 } }).no?.n || '', /к12 у героя нет/);
   assert.equal(spent({ dice: { 6: 0, 10: 0 } }).out.rested, undefined, 'ни одной — просто отдых');
 });
+
+test('умения и запасы двух классов с одним именем подписаны, чьи они; у героя одного класса имена прежние', () => {
+  const two = D(mixHero(L, [['oath-of-conquest', 3], ['war-domain', 3]], { opt: { tce: true } }));
+  const same = two.acts.filter((/** @type {any} */ a) => a.n === 'Направленный удар');
+  assert.deepEqual(same.map((/** @type {any} */ a) => a.of).sort(), ['жрец', 'паладин']);
+  assert.deepEqual(Object.values(two.res).filter((/** @type {any} */ r) => /^Обуздание/.test(r.n)).map((/** @type {any} */ r) => r.n).sort(), ['Обуздание божественной силы (жрец)', 'Обуздание божественной силы (паладин)']);
+  assert.ok(two.acts.filter((/** @type {any} */ a) => !/Направленный удар|Обуздание/.test(a.n || a.src.n)).every((/** @type {any} */ a) => a.of === undefined), 'остальным слово не нужно');
+  const one = D(mixHero(L, [['oath-of-conquest', 3]], { opt: { tce: true } }));
+  assert.ok(one.acts.every((/** @type {any} */ a) => a.of === undefined));
+  assert.ok(Object.values(one.res).some((/** @type {any} */ r) => r.n === 'Обуздание божественной силы'));
+});
