@@ -147,6 +147,33 @@ export function probe() {
       const el = vis[Math.min(nth || 0, vis.length - 1)], s = seen(el), p = s && free(el, s);
       return { ok: true, x: p && p.x, y: p && p.y, on: say(el), count: vis.length, scrolled: scrolled, text: text };
     },
+    /** Где на экране должны быть видны подписи кнопок: по этим местам снимок сверяют со страницей. */
+    inks: () => {
+      const out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+      while (walk.nextNode() && out.length < 80) {
+        const n = walk.currentNode, el = /** @type {any} */ (n.parentElement), text = (n.nodeValue || '').replace(/\s+/g, ' ').trim();
+        if (text.length < 2 || !clicky(el) || !seen(el)) continue;
+        let see = 1;
+        for (let p = el; p; p = p.parentElement) see *= +getComputedStyle(p).opacity;
+        if (see < 0.35) continue;
+        range.selectNodeContents(n);
+        const r = range.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        // подпись целиком на экране и ничем не закрыта ни в середине, ни по краям
+        if (r.width < 12 || r.height < 8 || r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) continue;
+        if ([[x, y], [r.left + 3, y], [r.right - 3, y]].some((p) => cover(el, p[0], p[1]))) continue;
+        out.push({ text: text.slice(0, 40), x: r.left, y: r.top, w: r.width, h: r.height });
+      }
+      return out;
+    },
+    /** Отметка у левого края: пока её цвета нет на настоящем снимке, экран показывает прошлое. Без цвета: убрать. @param {string} [color] */
+    flag: (color) => {
+      let f = /** @type {any} */ (document.getElementById('phone-flag'));
+      if (!color) { if (f) f.remove(); return null; }
+      if (!f) { f = document.createElement('i'); f.id = 'phone-flag'; document.documentElement.appendChild(f); }
+      f.style.cssText = 'position:fixed;left:0;top:50%;width:5px;height:12px;z-index:2147483647;pointer-events:none;background:' + color;
+      const r = f.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
     mark: () => {
       const v = /** @type {any} */ (window).visualViewport;
       return { n: log.length ? log[log.length - 1].t : -1, changes: changes, errors: errors.length, zoom: v ? v.scale : 1, zx: v ? v.offsetLeft : 0, zy: v ? v.offsetTop : 0 };
