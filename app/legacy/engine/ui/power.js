@@ -4,6 +4,7 @@ import { evaluate } from '../format/formula.js';
 import { PSI_POOLS, isElement } from '../core/places.js';
 import { psiTexts, elementTexts } from '../../texts/ru/features/powers.js';
 import { gistDice } from './tile.js';
+import { artAttr } from './sign-art.js';
 const GLYPH = ({
     fire: '<path d="M12.300 2c.6 3.800 5.900 6 5.900 12a6.200 6.200 0 0 1-12.400 0c0-2.600 1.300-4.300 2.600-5.700.3 1.500.9 2.300 1.700 2.700C9.700 7.600 10.600 4.400 12.300 2z"/>',
     water: '<path d="M12 2.500c3.200 4.200 6 7.500 6 11.200a6 6 0 0 1-12 0C6 10 8.800 6.700 12 2.500z"/>',
@@ -11,7 +12,7 @@ const GLYPH = ({
     earth: '<path d="M2.500 19.500 9 7l3.500 6L15 9.500l6.500 10z"/>',
 });
 GLYPH.all = `<g transform="scale(.5)">${GLYPH.fire}</g><g transform="translate(12) scale(.5)">${GLYPH.water}</g><g transform="translate(0 12) scale(.5)">${GLYPH.air}</g><g transform="translate(12 12) scale(.5)">${GLYPH.earth}</g>`;
-const elementGlyph = (e) => `<svg class="el-${e}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GLYPH[e]}</svg>`;
+const elementGlyph = (e) => `<svg${artAttr(`el-${e}`)} class="el-${e}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GLYPH[e]}</svg>`;
 export const psiPools = (ctx) => PSI_POOLS.filter((id) => { var _a, _b; return ((_b = (_a = ctx.sheet.res) === null || _a === void 0 ? void 0 : _a[id]) === null || _b === void 0 ? void 0 : _b.max) > 0; });
 export function psiOf(ctx, a) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j;

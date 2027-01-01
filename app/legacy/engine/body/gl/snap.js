@@ -232,6 +232,7 @@ function sides(s, unit) {
 function stretch(ctx, pic, cs, r) {
     const bw = parseFloat(cs.borderTopWidth) || 0;
     const fill = /fill/.test(cs.borderImageSlice);
+    const round = /round/.test(cs.borderImageRepeat);
     const s = sides(cs.borderImageSlice, 1);
     const o = sides(cs.borderImageOutset, bw);
     const w = sides(cs.borderImageWidth, bw);
@@ -252,8 +253,13 @@ function stretch(ctx, pic, cs, r) {
                 continue;
             const sw = X[i + 1] - X[i];
             const sh = Y[j + 1] - Y[j];
-            if (sw > 0 && sh > 0 && x[i + 1] - x[i] > 0 && y[j + 1] - y[j] > 0)
-                ctx.drawImage(pic, X[i], Y[j], sw, sh, x[i], y[j], x[i + 1] - x[i], y[j + 1] - y[j]);
+            const dw = x[i + 1] - x[i], dh = y[j + 1] - y[j];
+            if (sw <= 0 || sh <= 0 || dw <= 0 || dh <= 0)
+                continue;
+            const nx = round && i === 1 && j !== 1 ? Math.max(1, Math.round(dw / (sw * dh / sh))) : 1;
+            const ny = round && j === 1 && i !== 1 ? Math.max(1, Math.round(dh / (sh * dw / sw))) : 1;
+            for (let n = 0; n < nx * ny; n++)
+                ctx.drawImage(pic, X[i], Y[j], sw, sh, x[i] + (nx > 1 ? n * dw / nx : 0), y[j] + (ny > 1 ? n * dh / ny : 0), dw / nx, dh / ny);
         }
     }
 }

@@ -14,6 +14,7 @@ import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
+import { withArt } from '../sign-art.js';
 const VIEW = { hero: '', q: '', top: 0 };
 const TAB = {
     hand: { n: 'Рядом', ic: '' }, use: { n: 'Расход', ic: 'potion' }, magic: { n: 'Магия', ic: 'wondrous' }, arms: { n: 'Оружие', ic: 'sword' },
@@ -107,7 +108,7 @@ export function mountBag2(pane, ctx) {
         tabs.set(keys.map((key) => {
             var _a;
             const i = secs.findIndex((s) => s.key === key);
-            const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
+            const ic = TAB[key].ic ? withArt(el('i', 'bg-ic it-' + TAB[key].ic), 'it-' + TAB[key].ic) : lineIcon('on-pin', '');
             const b = sideTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : (_a = GROUPS.find((g) => g.id === key)) === null || _a === void 0 ? void 0 : _a.n);
             b.dataset.shelf = key;
             if (i >= 0)
