@@ -758,7 +758,10 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake', 'mortal', 'hold', 'frail'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake', 'mortal', 'hold', 'frail', 'each', 'less'])) {
+    // each — каждого из призванных выбирают отдельно; less — id заклинания, чей призванный уже рядом: новых на одного меньше
+    if (o.summon.each !== undefined && o.summon.each !== true) r.add(path + '.summon.each', 'только true');
+    if (o.summon.less !== undefined) ctx.needSpell(r, path + '.summon.less', o.summon.less);
     const s = o.summon;
     if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
     if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
@@ -847,7 +850,7 @@ function doPart(r, path, o, ctx) {
 
 const ACT_FIELDS = ['id', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'auto', 'restHd', 'takes', 'nock', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
-export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
+export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'melee-held', 'ranged-weapon', 'thrown', 'monk'];
 
 /** @param {Report} r @param {string} path @param {any} a @param {Ctx} ctx */
 function act(r, path, a, ctx) {
@@ -939,8 +942,8 @@ function act(r, path, a, ctx) {
   if (a.share !== undefined && !(typeof a.share === 'string' && a.roll && a.eff?.mods)) r.add(path + '.share', 'id заклинания, чьему призванному отдают хиты: вместе с roll и eff.mods');
   // okOnly — «успех — урона нет», а провал — весь урон (Круг силы), в отличие от Увёртливости
   if (a.okOnly !== undefined && !(a.okOnly === true && a.when === 'half-save' && a.cost === 'auto')) r.add(path + '.okOnly', "только true, при when 'half-save' и cost 'auto'");
-  // bearer — кнопка есть, только когда эффект на самом герое
-  if (a.bearer !== undefined && a.bearer !== true) r.add(path + '.bearer', 'только true');
+  // bearer — кнопка того, на ком эффект: true — только его (Ускорение), 'also' — и его, и заклинателя (Дыхание дракона). Без неё кнопка у заклинателя
+  if (a.bearer !== undefined && a.bearer !== true && a.bearer !== 'also') r.add(path + '.bearer', "true или 'also'");
   // redo — то же умение другой ценой: снова бросок его таблицы, а с pick строку называет игрок
   if (a.redo !== undefined && shape(r, path + '.redo', a.redo, ['act'], ['pick'])) {
     ctx.later(() => { if (!ctx.rules.acts.get(a.redo.act)?.a?.eff) r.add(path + '.redo', `умения с эффектом «${a.redo.act}» нет`); });

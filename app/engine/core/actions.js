@@ -2962,6 +2962,7 @@ export function attack(c, cmd) {
     }
     // стрела уходит с выстрелом (ammo.js)
     if (row.ammo && !cmd.throw) ammoFire(c, row, (uid, n, name) => spendItem(c, uid, n, name));
+    delete st.thrown;
     // новая атака: не использованная прибавка оплаченной атаки (Ответный удар промахнулся и не отмечен) уходит
     if (st.turn?.used) delete st.turn.used.gdmg;
     // умение-атака (Психический клинок, когти, Звёздная стрела): условие, цена и запас умения — до броска;
@@ -3102,6 +3103,8 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     if (raySlot) e.slot = raySlot;
+    // удар оплачен приёмом (Ответный удар): на эту атаку приём уже взят, второго не добавить
+    if (gUsed && c.rules.acts.get(gUsed.by)?.a?.hitOne) e.one = [gUsed.by];
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     rageSaw(c, { atk: row.uid || row.with });
     // облик: был ли разбег и каким было попадание (двумя руками, по испуганной цели) — скажет игрок; «с преимуществом» видно по броску
@@ -3116,7 +3119,10 @@ export function attack(c, cmd) {
     if (row.kind === 'weapon' && row.hand === 'both' && !cmd.throw) endOn(c, 'attack-two-hands'); // Песнь клинка
     // брошенное уходит из руки и лежит, пока не поднимут
     // (психический клинок исчезает, рукавица доспеха и оружие с weapon.returns возвращаются сами — не лежат)
-    if (cmd.throw && row.kind === 'weapon' && !row.returns) itemAway(c, row.uid);
+    if (cmd.throw && row.kind === 'weapon' && !row.returns) {
+      itemAway(c, row.uid);
+      st.thrown = c.out.away;
+    }
     return;
   }
   // урон и промах броска: оружие брошено (лежит) — числа броска; лежащим иначе не бьют
@@ -3626,6 +3632,8 @@ export function grantFits(only, row) {
   // умение-оружие, которым бьют действием «Атака» (рукавица доспеха, когти зверя), — такая же атака оружием
   const own = row.kind === 'act' && !row.spell && row.cost === 'action';
   if (only === 'weapon') return row.kind === 'weapon' || row.kind === 'unarmed' || own;
+  // «рукопашным оружием в руке» (Громовой клинок): кулак не годится
+  if (only === 'melee-held') return row.kind === 'weapon' && row.range === 'melee';
   if (only === 'melee' || only === 'melee-weapon') return row.range === 'melee' && (row.kind === 'weapon' || row.kind === 'unarmed' || own);
   if (only === 'ranged-weapon') return row.range === 'ranged' && row.kind === 'weapon';
   // метательным оружием (Быстрый бросок): брошенное рукопашное или дротик

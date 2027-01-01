@@ -21,8 +21,8 @@ export const gloomStalker = {
       // + модификатор Мудрости к инициативе. В начале первого хода боя: скорость ходьбы +10 до конца хода; действием Атака —
       // ещё одна атака оружием, при попадании +1к8 урона того же вида.
       id: 'dread-ambusher', n: 'Угроза из засады', en: 'Dread Ambusher',
-      mods: [{ k: 'init', v: 'mod.wis' }],
-      acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', when: 'turn-start', if: 'turn:first', use: { n: 1, on: 'init' }, range: 'self', eff: { id: 'dread-ambusher', dur: '1 round', end: 'turn-end', mods: [{ k: 'speed.walk.add', v: 10 }] }, grant: { n: 1, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя; в действии Атака — ещё одна атака оружием, при попадании ей +1к8 урона вида оружия; скорость — до конца хода' }],
+      mods: [{ k: 'init', v: 'mod.wis' }, { k: 'speed.walk.add', v: 10, if: 'turn:first' }],
+      acts: [{ id: 'dread-ambusher', n: 'Угроза из засады', cost: 'free', afterAct: 'attack', if: 'turn:first', use: { n: 1, on: 'init' }, grant: { n: 1, part: true, only: 'weapon', dmg: [{ d: '1d8', t: 'weapon' }] }, note: 'только первый ход боя, когда вы уже атаковали действием «Атака»: ещё одна атака оружием в нём же, при попадании ей +1к8 урона вида оружия; скорость +10 футов в этот ход лист прибавляет сам' }],
     },
     {
       // Тёмное зрение 60 футов (если уже есть от расы — дальше на 30). В темноте невидимы для тех, кто видит вас тёмным зрением.

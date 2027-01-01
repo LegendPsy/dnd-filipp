@@ -1340,9 +1340,10 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest', 'shots', 'nock'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks', 'rest', 'shots', 'nock', 'thrown'])) return;
   // чем кончился последний отдых: повод для умений «в конце отдыха» (core/rested.js)
   if (s.shots !== undefined && !(isObj(s.shots) && Object.entries(s.shots).every(([k, v]) => rules.items.has(k) && isInt(v) && Number(v) > 0))) r.add('state.shots', 'ждал {id боеприпаса: сколько выпущено}');
+  if (s.thrown !== undefined && typeof s.thrown !== 'string') r.add('state.thrown', 'ждал uid метнувшегося оружия');
   if (s.nock !== undefined && !rules.items.has(s.nock)) r.add('state.nock', 'такого боеприпаса нет');
   if (s.rest !== undefined && !(isObj(s.rest) && ['short', 'long', 'no'].includes(s.rest.k) && (s.rest.hd === undefined || isInt(s.rest.hd)) && (s.rest.done === undefined || Array.isArray(s.rest.done)))) r.add('state.rest', 'ждал {k: short|long|no, hd?, done?}');
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)

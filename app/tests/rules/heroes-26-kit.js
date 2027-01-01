@@ -40,6 +40,8 @@ export function build(o) {
   }
   fill(h);
   h.bag.items = (o.items || []).map(([id, eq, att, base], i) => ({ uid: `w${i}`, id, ...(eq ? { eq } : {}), ...(att ? { att: true } : {}), ...(base ? { base } : {}) }));
+  // кто стреляет, у того есть чем: каждый выстрел тратит штуку
+  if ((o.items || []).some(([id, , , base]) => rules.items.get(base ?? id)?.weapon?.ammo)) h.bag.items.push({ uid: 'am1', id: 'arrow', n: 60 }, { uid: 'am2', id: 'bolt', n: 60 });
   if (o.prep) h.state.prep = o.prep;
   const bad = checkHero(h, rules);
   assert.deepEqual(bad, [], `${o.n}: запись героя годится`);

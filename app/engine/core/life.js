@@ -472,6 +472,7 @@ const HIT_ASK = {
   'vs:no-bane-weapon': { field: 'bane', ok: (/** @type {any} */ cmd) => cmd.bane === false, n: 'Вас ударили магическим или посеребрённым оружием?', name: 'Магическое или серебряное оружие' },
   'vs:weapon-attack': { field: 'weapon', ok: (/** @type {any} */ cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
   'vs:spell': { field: 'spell', ok: (/** @type {any} */ cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
+  'vs:unharmed': { field: 'unharmed', ok: (/** @type {any} */ cmd) => cmd.unharmed === true, n: 'Урон нанесло существо, которому вы сами не вредили с последнего долгого отдыха? Ловушка и падение не считаются', name: 'Существо, которому вы не вредили' },
   'vs:ranged': { field: 'ranged', ok: (/** @type {any} */ cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
   'vs:breath': { field: 'breath', ok: (/** @type {any} */ cmd) => cmd.breath === true, n: 'Это урон от драконьего дыхания?', name: 'Дыхание дракона' },
   'vs:trap': { field: 'trap', ok: (/** @type {any} */ cmd) => cmd.trap === true, n: 'Это урон от ловушки?', name: 'Ловушка', calm: true },

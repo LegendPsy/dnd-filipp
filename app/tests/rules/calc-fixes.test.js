@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { rules, D, hero, run, act, FIGHT } from './final-kit.js';
 import { apply } from '../../engine/core/apply.js';
 import { offers } from '../../engine/core/offers.js';
+import { fightPlaces } from '../../engine/core/places.js';
 
 /** Одна команда: ответ целиком, отказ — ошибка. @param {any} h @param {any} cmd @param {number[]} [vals] @returns {any} */
 function go(h, cmd, vals = []) {
@@ -368,4 +369,95 @@ test('«Таинственная кара» предлагается тольк�
   const r = go(h, { t: 'use', act: 'pact-weapon', opts: { uid: 'rapier' } }).hero;
   assert.equal(smite(r, r.bag.items.find((/** @type {any} */ x) => x.id === 'rapier').uid), true);
   assert.equal(smite(r, 'w0'), false);
+});
+
+// ——— атаки, оплаченные умением, метание, чужие заклинания ———
+
+test('Ответный удар уже приём: второй к той же атаке не добавить (ОЩ-115)', () => {
+  const h = hero('fighter', 5, 'battle-master', { picks: { maneuvers: ['riposte', 'trip-attack', 'precision-attack'] }, items: [['longsword', 'main']] });
+  h.state.turn = { round: 1, me: false, used: {} };
+  let r = go(h, { t: 'use', act: 'man-riposte' });
+  r = go(r.hero, { t: 'attack', with: 'w0' }, [10]);
+  const roll = r.out.attack.roll;
+  assert.deepEqual(r.hero.log.find((/** @type {any} */ e) => e.id === roll).one, ['man-riposte']);
+  const two = offers(r.hero, { t: 'my-hit', with: 'w0', roll }, rules).list.find((/** @type {any} */ o) => o.id === 'man-trip-attack');
+  assert.ok(!two || two.can === false);
+});
+
+test('«Дуэлянт»: метнули единственное оружие, +2 остаётся (ОЩ-116)', () => {
+  const h = hero('fighter', 1, null, { picks: { 'fighter-style': ['dueling'] }, items: [['handaxe', 'main']] });
+  const r = go(h, { t: 'attack', with: 'w0', throw: true }, [10]).hero;
+  assert.equal(go(r, { t: 'attack', with: 'w0', throw: true, mode: 'dmg' }, [3]).out.sum.total, 3 + 2 + 2);
+  assert.equal(go(h, { t: 'attack', with: 'w0', mode: 'dmg' }, [3]).out.sum.total, 3 + 2 + 2);
+  assert.equal(D(go(r, { t: 'item.pick', uid: 'w0' }).hero).attacks.find((/** @type {any} */ a) => a.uid === 'w0').dmg, '1d6 + 2');
+});
+
+test('чужое заклинание: кнопки заклинателя у цели нет, кнопка цели есть (ОЩ-153)', () => {
+  const on = (/** @type {string} */ id) => {
+    const h = hero('fighter', 5);
+    h.state.act = [{ id, src: 'other', spell: id, left: '1 min' }];
+    return D(h).acts.map((/** @type {any} */ a) => a.id);
+  };
+  for (const [id, a] of [['heat-metal', 'heat-metal-again'], ['enervation', 'enervation'], ['telekinesis', 'telekinesis'], ['witch-bolt', 'witch-bolt']]) assert.ok(!on(id).some((x) => x.startsWith(a)), id);
+  assert.ok(on('dragons-breath').includes('dragons-breath-blow'));
+  assert.ok(on('haste').some((x) => x.startsWith('haste')));
+});
+
+test('«Громовой клинок» бьёт оружием в руке, а не кулаком (ОЩ-159)', () => {
+  const h = hero('wizard', 5, 'school-of-evocation', { items: [['dagger', 'main']] });
+  h.build.lv[0].picks['wizard-cantrips'] = ['booming-blade'];
+  h.state.turn = { round: 1, me: true, used: {} };
+  const r = go(h, { t: 'cast', spell: 'booming-blade' }).hero;
+  assert.equal(r.state.turn.used.grant.only, 'melee-held');
+  assert.ok(no(r, { t: 'attack', with: 'unarmed' }), 'кулак не оплачен');
+  const hit = go(r, { t: 'attack', with: 'w0' }, [10]).hero;
+  assert.equal(go(hit, { t: 'attack', with: 'w0', mode: 'dmg' }, [3, 5]).out.sum.total, 3 + 2 + 5);
+});
+
+test('урон на плитке — того круга, которым накладывают: дар расы и ячейка договора (ОЩ-67)', () => {
+  const w = hero('warlock', 9, 'fiend', { picks: { 'warlock-spells': ['hellish-rebuke'] } });
+  assert.equal(D(w).attacks.find((/** @type {any} */ a) => a.with === 'hellish-rebuke').dmg, '6d10');
+  const t = hero('fighter', 9);
+  t.build.race = 'tiefling';
+  t.build.sub = 'standard';
+  const a = D(t).attacks.find((/** @type {any} */ x) => x.with === 'hellish-rebuke');
+  assert.equal(a.dmg, '3d10');
+});
+
+test('«Посланник искупления»: вдвое только от существа, которому вы не вредили (ОЩ-75)', () => {
+  const h = hero('paladin', 20, 'oath-of-redemption');
+  const hurt = (/** @type {any} */ more) => h.state.hp.cur - go(h, { t: 'hp.damage', n: 30, type: 'force', ...more }).hero.state.hp.cur;
+  assert.equal(no(h, { t: 'hp.damage', n: 30, type: 'force' }).need.field, 'unharmed');
+  assert.deepEqual([hurt({ unharmed: true }), hurt({ unharmed: false })], [15, 30]);
+});
+
+test('«Угроза из засады»: лишняя атака только в действии «Атака» первого хода, скорость сама (ПВ-17)', () => {
+  const h = hero('ranger', 3, 'gloom-stalker', { items: [['shortsword', 'main']] });
+  const base = D(h).speed.walk;
+  const t1 = run(h, FIGHT);
+  assert.equal(D(t1).speed.walk, base + 10);
+  assert.equal(no(t1, { t: 'use', act: 'dread-ambusher' }).code, 'act-first');
+  const a = go(go(t1, { t: 'attack', with: 'w0' }, [10]).hero, { t: 'use', act: 'dread-ambusher' }).hero;
+  const b = go(a, { t: 'attack', with: 'w0' }, [10]).hero;
+  assert.equal(go(b, { t: 'attack', with: 'w0', mode: 'dmg' }, [3, 5]).out.sum.total, 3 + 2 + 5);
+  const t2 = run(t1, [{ t: 'turn.end' }, { t: 'turn.start' }]);
+  assert.equal(D(t2).speed.walk, base);
+});
+
+test('«Стая фамильяров»: свой уже есть, новых на одного меньше, каждый на выбор (ОЩ-160)', () => {
+  const h = hero('wizard', 5, 'school-of-evocation');
+  h.build.lv[2].picks = { ...h.build.lv[2].picks, 'wizard-spellbook': ['flock-of-familiars', 'find-familiar'] };
+  h.state.prep = { wizard: ['flock-of-familiars'] };
+  const cast = (/** @type {any} */ x, /** @type {any} */ opts) => go(x, { t: 'cast', spell: 'flock-of-familiars', via: 'slot', slot: 2, opts: { as: 'fey', ...opts } }).hero.state.sum.filter((/** @type {any} */ s) => s.via === 'flock-of-familiars').map((/** @type {any} */ s) => s.id).sort();
+  assert.deepEqual(cast(h, { creature: 'cat', creature2: 'same', creature3: 'owl' }), ['cat', 'cat', 'owl']);
+  h.state.sum = [{ uid: 's1', id: 'owl', via: 'find-familiar', as: 'fey', hp: { cur: 1 }, turn: 'own-init', order: 'action' }];
+  assert.deepEqual(cast(h, { creature: 'cat', creature2: 'owl' }), ['cat', 'owl']);
+});
+
+test('«Смена обличья», естественное оружие стоит на «Бое» рядом с кинжалом (ОЩ-164)', () => {
+  const h = hero('wizard', 5, 'school-of-evocation', { items: [['dagger', 'main']] });
+  const hit = (/** @type {any} */ x) => fightPlaces(x, D(x), rules).action.items.some((/** @type {any} */ p) => p.key === 'atk:unarmed');
+  h.state.act = [{ id: 'alter-self', src: 'spell', left: '1 h', opts: { way: 'weapons', self: true } }];
+  assert.equal(D(h).attacks.find((/** @type {any} */ a) => a.with === 'unarmed').nat, 'Естественное оружие');
+  assert.ok(hit(h));
 });

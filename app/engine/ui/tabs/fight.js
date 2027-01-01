@@ -1755,7 +1755,7 @@ function hurtPart(ctx, box, done) {
   }
   // щит «Бастиона закона» бывает и на другом: тогда он гасит чужой урон
   const onMe = (/** @type {any} */ a) => !a.from || (ctx.hero.state.act || []).find((/** @type {any} */ x) => x.id === a.from)?.opts?.self !== false;
-  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0));
+  const dodgeActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && halves(a.id) && (rawOf(a.id)?.less !== undefined ? lessNow.has(a.id) && onMe(a) : (ctx.sheet.res[a.id]?.left ?? 1) > 0 && (a.cost !== 'reaction' || rawOf(a.id)?.cost === 'free' || costOpen(ctx, 'reaction'))));
   const halfSave = ctx.sheet.acts.some((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
   // «Увёртливость» и щит: Ловкость, половина или ноль. Одна «Круг силы»: любой спасбросок от магии, успех убирает урон, провал весь
   const halfActs = ctx.sheet.acts.filter((/** @type {any} */ a) => a.ok !== false && /** @type {string[]} */ ([]).concat(rawOf(a.id)?.when).includes('half-save'));
@@ -2309,6 +2309,16 @@ function grantRows(ctx, g) {
   return g.only === 'thrown' || !now.length ? fit : now;
 }
 
+/**
+ * Что после удара этим заклинанием: «эффект остаётся на цели» — или дело, которое ждёт своей минуты («Пламя перескакивает»).
+ * @param {any} ctx @param {string} id
+ */
+function stayWords(ctx, id) {
+  const rec = ctx.rules.spells.get(id) || ctx.rules.acts.get(id)?.a;
+  const next = (rec?.eff?.acts || []).filter((/** @type {any} */ a) => a.after);
+  return next.length ? `Дальше, когда случится: ${next.map((/** @type {any} */ a) => `«${a.n}»`).join(', ')}. Плитка ждёт на «Бое».` : `${rec?.n || id}: эффект остаётся на цели.`;
+}
+
 /** Умение оплатит атаку: выбирать, чем бить, или бить одним. @param {any} ctx @param {{only: string}|undefined} g */
 function grantLabel(ctx, g) {
   if (!g) return undefined;
@@ -2527,7 +2537,7 @@ export function atkCard(ctx, a) {
   return tileEl(atkTile(ctx, a), () => atkSheet(ctx, a), a.away ? { cls: 'is-off' } : {});
 }
 
-/** Та же плитка удара, открытая с пометкой: с места эха, провоцированной атакой. @param {any} ctx @param {any} a @param {{opp?: boolean, from?: string, throw?: boolean}} mode */
+/** Та же плитка удара, открытая с пометкой: с места эха, провоцированной атакой. @param {any} ctx @param {any} a @param {{opp?: boolean, from?: string, throw?: boolean, melee?: boolean}} mode */
 export const atkFrom = (ctx, a, mode) => tileEl({ ...atkTile(ctx, a), ...(mode.opp ? { cost: 'reaction' } : {}) }, () => atkSheet(ctx, a, mode));
 
 /** Удар второй рукой ждёт атаки основной рукой (свой ход, действие «Атака» ещё не било лёгким оружием). @param {any} ctx @param {any} a */
@@ -2611,7 +2621,7 @@ export function atkSheet(ctx, a, mode = {}) {
   const name = atkName(ctx, a);
   // оружие можно и метнуть (метательное — по своей дистанции, остальное рукопашное — как подручный предмет);
   // провоцированная атака бывает только рукопашной
-  const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !a.away;
+  const canThrow = (a.kind === 'weapon' || a.kind === 'act') && !!a.throw && !mode.opp && !mode.melee && !a.away;
   const sub = [
     mode.from || '',
     a.away ? 'брошено' : mode.opp ? 'провоцированная атака' : mode.ready ? 'подготовленная атака' : mode.held ? heldWord(mode) : mode.off ? 'вторая рука' : '',
@@ -3273,7 +3283,7 @@ function dmgResult(ctx, flow, r, base = {}) {
   // добавка оплатила ещё один удар (Мастер большого оружия после крита): чем бить — тут же, после «Готово» о нём уже не вспомнят
   const more = r.out.grant || (r.out.adds || []).map((/** @type {any} */ x) => ctx.rules.acts.get(x.act)?.a?.grant).find(Boolean);
   if (more) grantAtks(ctx, flow, more);
-  for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', `${ctx.rules.spells.get(x.act)?.n || ctx.rules.acts.get(x.act)?.a?.n || x.act}: эффект остаётся на цели.`));
+  for (const x of r.out.adds || []) if (x.spent === 'stay') flow.append(el('p', 'drawer-foot', stayWords(ctx, x.act)));
   if (!win) flow.append(el('p', 'drawer-foot', 'Назовите урон мастеру.'));
   reveal(flow);
 }
@@ -4886,7 +4896,7 @@ function grantAtks(ctx, box, g) {
   const list = el('div', 'tk-list act-atks');
   list.dataset.more = '';
   // «Быстрый бросок» оплатил бросок: вблизи этой атакой не бьют, выбирать нечего
-  for (const x of fit) list.append(g.only === 'thrown' ? atkFrom(ctx, x, { throw: true }) : atkCard(ctx, x));
+  for (const x of fit) list.append(g.only === 'thrown' ? atkFrom(ctx, x, { throw: true }) : /^melee/.test(g.only) ? atkFrom(ctx, x, { melee: true }) : atkCard(ctx, x));
   box.append(list);
   return true;
 }

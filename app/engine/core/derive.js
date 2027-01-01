@@ -164,16 +164,18 @@ export function derive(hero, rulesIn, opt = {}) {
   const body0 = bodyOf(st, rules);
   const armorIt = body0 ? undefined : items.find((/** @type {any} */ x) => x.it.eq === 'armor' && x.armor && x.armor.cat !== 'shield');
   const shieldIt = body0 ? undefined : items.find((/** @type {any} */ x) => x.it.eq === 'shield' && x.armor?.cat === 'shield');
-  const heldWeapons = body0 && !body0.hold ? [] : items.filter((/** @type {any} */ x) => x.weapon && ['main', 'off', 'both'].includes(x.it.eq));
+  // метнули, а урон ещё не бросили: для «оружия в одной руке» (Дуэлянт) оно считается тем, что в руке, как в момент броска
+  const inHand = (/** @type {any} */ it) => it.eq ?? (st.thrown === it.uid && it.away !== 'bag' ? it.away : undefined);
+  const heldWeapons = body0 && !body0.hold ? [] : items.filter((/** @type {any} */ x) => x.weapon && ['main', 'off', 'both'].includes(inHand(x.it)));
   /** @type {Set<string>} */
   const wield = new Set(heldWeapons.flatMap((/** @type {any} */ x) => [x.it.id, x.it.base].filter(Boolean)));
   if (!heldWeapons.length) wield.add('none');
   for (const x of heldWeapons) wield.add(x.weapon.range);
   if (heldWeapons.length || shieldIt) wield.add('guard');
-  if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'both')) wield.add('two');
+  if (heldWeapons.some((/** @type {any} */ x) => inHand(x.it) === 'both')) wield.add('two');
   else if (heldWeapons.length === 1) wield.add('one');
   // по рукопашному оружию в каждой руке (Использование двух оружий: +1 КД)
-  if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'main' && x.weapon.range === 'melee') && heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'off' && x.weapon.range === 'melee')) wield.add('dual');
+  if (heldWeapons.some((/** @type {any} */ x) => inHand(x.it) === 'main' && x.weapon.range === 'melee') && heldWeapons.some((/** @type {any} */ x) => inHand(x.it) === 'off' && x.weapon.range === 'melee')) wield.add('dual');
 
   /**
    * Вещь работает на героя: надета, в руках, настроена — как сказано в её when.
@@ -1404,6 +1406,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const ctx = { atk: new Set(['melee', 'weapon', 'unarmed']), ab: uab, prof: true, type: [ut] };
     const keys = ['all', 'weapon', 'melee', 'melee-weapon', 'unarmed'];
     const ud = Math.max(most('unarmed.die', ctx) ?? 0, martialDie ?? 0) || undefined;
+    const natural = selfEff.map((e) => (e.eff.pick || []).find((/** @type {any} */ w) => w.id === e.a.opts?.way && (w.mods || []).some((/** @type {any} */ m) => m.k === 'unarmed.die'))?.n).find(Boolean);
     attacks.push({
       with: 'unarmed', kind: 'unarmed', range: 'melee', reach: 5 + sum('reach') + sum('unarmed.reach'), ab: uab, prof: true,
       hit: mod[uab] + pb + keys.reduce((s, t) => s + sum(`atk.${t}`, ctx), 0),
@@ -1411,6 +1414,8 @@ export function derive(hero, rulesIn, opt = {}) {
       dmg: ud ? diceText({ dice: [{ n: 1, d: ud }], k: mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) })
         : diceText({ dice: [], k: Math.max(0, 1 + mod[uab] + keys.reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0)) }),
       t: ut, crit: critOf(ctx), critDice: 0, magic: flag('atk.magic', ctx),
+      // удар стал оружием от действующего заклинания («Смена обличья»: Естественное оружие): на «Бое» он стоит рядом с оружием в руке
+      ...(natural ? { nat: natural } : {}),
       ...withExtra(extraDice(keys, ctx)),
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
       ...itemWords(marked),
@@ -1439,7 +1444,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (!rec || !(rec.atk || rec.dmg)) continue;
     if (!s.shot && atkSeen.has(`${s.id}|${s.cls}`)) continue;
     atkSeen.add(`${s.id}|${s.cls}`);
-    const at = s.shot ? shotNow.slot : rec.lvl;
+    // каким кругом его накладывают на самом деле: дар расы (тифлинг: «Адское возмездие» 2 кругом), ячейка договора колдуна
+    const at = s.shot ? shotNow.slot : rec.lvl && (s.slot ?? (pact && pact.lvl > rec.lvl && pact.cls === s.cls && !slots.some((/** @type {any} */ x) => x.lvl >= rec.lvl && x.max > 0) ? pact.lvl : rec.lvl));
     const ow = /** @type {Owner} */ ({ kind: 'spell', id: s.id, cls: s.cls, slot: at || undefined });
     const more = { slot: at, tier: tierOf(lvl) };
     const range = rec.atk ? (rec.atk.startsWith('melee') ? 'melee' : 'ranged') : undefined;
@@ -1635,7 +1641,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (a.way && a.way !== e.a.opts?.way) continue; // умение другого варианта (Шлем богов: заклинание того бога, которому молились)
       if (acts.some((x) => x.id === a.id) || barred(a, e.owner, true)) continue;
       if (a.first === 'only' && e.a.opts?.did?.includes(a.id) && !a.atk) continue;
-      if (a.bearer) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
+      if (a.bearer === true) continue; // кнопка того, на ком эффект (дополнительное действие Ускорения), а это не герой
       if (a.use && !res[a.id]) addRes(a.id, a.use.n, a.use.on, e.owner, undefined, a.n);
       acts.push({ ...actView(a, e.owner), from: e.a.id, ...firstCost(a, e.a), ...(e.a.opts?.self === false && a.cost !== 'auto' ? { cost: 'free' } : {}) });
     }

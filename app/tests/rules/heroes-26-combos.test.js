@@ -192,12 +192,11 @@ test('11. Монах 20: щит, скорость, инициатива, шкв�
 
 test('12. Кэнсэй и следопыт сумрака: первый ход боя, метка, выстрел', () => {
   const f = inFight('kenseiGloom');
-  const go1 = go(f, use('dread-ambusher'));
-  assert.equal(go1.s.speed.walk, 55);
-  let x = go1.h;
+  assert.ok(denied(f, use('dread-ambusher')), 'сначала действие «Атака»');
+  let x = f;
   const got = [];
-  for (let i = 0; i < 3; i++) { x = hit(x, 'w0'); got.push(dmg(x, 'w0', [], 2).total); }
-  assert.deepEqual(got, [8, 6, 6], 'лишняя атака с +1к8');
+  for (let i = 0; i < 3; i++) { x = hit(x, 'w0'); got.push(dmg(x, 'w0', [], 2).total); if (!i) { const go1 = go(x, use('dread-ambusher')); assert.equal(go1.s.speed.walk, 55); x = go1.h; } }
+  assert.deepEqual(got, [6, 8, 6], 'лишняя атака с +1к8');
   assert.ok(attempt(x, { t: 'attack', with: 'w0' }, 10).no);
   const mark = go(f, cast('hunters-mark', { slot: 1 })).h;
   assert.equal(dmg(hit(mark, 'w0'), 'w0', [{ act: 'hunters-mark-hit' }], 2).total, 8);
@@ -234,6 +233,8 @@ test('13. Паладин преданности 18: кары, древко, ау
 
 test('14. Паладин и ведьмовской клинок: две кары на крите, Проклятие', () => {
   const cursed = go(inFight('hexadin'), use('hexblades-curse')).h;
+  // меч стал оружием договора ещё до боя: без этого Таинственной кары нет
+  cursed.state.act.push({ id: 'pact-weapon', src: 'act', opts: { uid: 'w0' } });
   const a = go(cursed, { t: 'attack', with: 'w0', foe: 'f1' }, 19);
   assert.equal(a.out.attack.crit, true, 'по проклятому крит с 19');
   // 4к6 + 6 + проклятие 4; кара 2 ячейкой 6к8; Таинственная кара договором 3 круга 8к8; все кости 1
@@ -342,7 +343,7 @@ test('23. Песнь клинка: сочетания с КД, концентр�
   const no = denied(go(add, { t: 'item.wear', uid, slot: 'shield' }).h, use('bladesong'));
   assert.match(no.n, /: уберите щит$/);
   // выстрел из оружия в двух руках тоже кончает
-  const bow = go(go(f, { t: 'item.add', id: 'longbow' }).h, { t: 'item.off', uid: 'w0' }).h;
+  const bow = go(go(go(f, { t: 'item.add', id: 'arrow', n: 20 }).h, { t: 'item.add', id: 'longbow' }).h, { t: 'item.off', uid: 'w0' }).h;
   const two = go(go(bow, { t: 'item.wear', uid: bow.bag.items.at(-1).uid, slot: 'both' }).h, use('bladesong')).h;
   assert.ok(!(hit(two, bow.bag.items.at(-1).uid).state.act || []).some((/** @type {any} */ a) => a.id === 'bladesong'));
 });

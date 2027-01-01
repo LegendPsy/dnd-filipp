@@ -152,6 +152,7 @@ export function fightEnd(c) {
   rageFightEnd(c);
   delete c.st.rays; // лучи, которые не бросили, сгорают вместе с ходом
   delete c.st.shot;
+  delete c.st.thrown;
   delete c.st.ride;
   delete c.st.emp;
   delete c.st.blow; // и урон удара вещью, до которого не дошли

@@ -297,6 +297,7 @@ export function itemWear(c, cmd) {
     c.emit('item.off', { uid: x.uid });
   }
   it.eq = cmd.slot;
+  delete c.st.thrown;
   delete it.away;
   delete it.in;
   c.emit('item.on', { uid: it.uid, slot: cmd.slot });
@@ -368,6 +369,7 @@ export function itemPick(c, cmd) {
   const it = itemOf(c, cmd.uid);
   if (!it.away) c.no('none', 'Это оружие не брошено: оно у вас');
   delete it.away;
+  delete c.st.thrown;
   it.rdy = true;
   c.emit('item.pick', { uid: it.uid });
   c.dirty();

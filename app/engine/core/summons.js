@@ -247,6 +247,19 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     if (!n) c.no('bad-creature', `«${x.n}» слишком сильный для этого призыва`);
   }
   if (sum.mul !== undefined) n *= c.num(sum.mul, owner, more);
+  // «если у вас уже есть фамильяр, новых на одного меньше» (Стая фамильяров)
+  if (sum.less) n -= (c.st.sum || []).filter((/** @type {any} */ s) => s.via === sum.less && !s.down).length ? 1 : 0;
+  // каждого выбирают отдельно («каждый в облике на ваш выбор»): остальных — по одному вопросу, «такой же» — одним нажатием
+  const each = [id];
+  if (sum.each) {
+    for (let i = 2; i <= n; i++) {
+      const v = opts[`creature${i}`];
+      if (v !== 'same' && !from.includes(v)) {
+        c.no('need', `«${x.n}» и ещё ${n - i + 1}. ${i === 2 ? 'Кто второй' : i === 3 ? 'Кто третий' : 'Кто следующий'}?`, { need: { field: `creature${i}`, n: 'Существо', from: ['same', ...from], words: { same: `Такой же: ${x.n}`, ...Object.fromEntries(from.map((y) => [y, rules.creatures.get(y)?.n ?? y])) } } });
+      }
+      each.push(v === 'same' ? id : v);
+    }
+  }
   // выборы существа (семейство дракона, вид духа): у каждого призыва свои
   /** @type {Record<string,string>} */
   const pick = {};
@@ -264,6 +277,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
   }
   /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, move?:string, roll?:boolean, die?:boolean}} */
   const out = { creature: id, n };
+  if (new Set(each).size > 1) /** @type {any} */ (out).each = each;
   if (Object.keys(pick).length) out.pick = pick;
   // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)
   if (sum.as && (sum.kind !== 'familiar' || x.type === 'beast')) {
@@ -416,6 +430,12 @@ export function summonCast(c, sum, plan, via, owner, more, meta) {
   const slot = more.slot ?? 0;
   if (plan.renew) {
     renewRule(c, via, plan.n, ctrlFor(sum.ctrl, slot));
+    return;
+  }
+  const { each, ...one } = plan;
+  if (each) {
+    const kinds = /** @type {string[]} */ ([...new Set(each)]);
+    kinds.forEach((id, i) => summonCast(c, i ? { ...sum, keep: true } : sum, { ...one, creature: id, n: each.filter((/** @type {string} */ y) => y === id).length, ...(one.as && c.rules.creatures.get(id)?.type !== 'beast' ? { as: undefined } : {}) }, via, owner, more, meta));
     return;
   }
   putSummons(c, {

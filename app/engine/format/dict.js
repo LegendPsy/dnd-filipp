@@ -666,7 +666,7 @@ export const GM_NUMS = {
 export const TAGS = {
   charmed: 'очарование', frightened: 'испуг', poison: 'яд', disease: 'болезни', magic: 'магия', spell: 'заклинания',
   'sleep-magic': 'магический сон', dragon: 'драконы', trap: 'ловушки', undead: 'нежить', fiend: 'исчадия', demon: 'демоны',
-  beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', 'no-silver': 'немагические и не посеребрённые атаки', 'no-adamantine': 'немагические и не адамантиновые атаки', 'no-bane-weapon': 'любой такой урон, кроме магического и посеребрённого оружия', aging: 'магическое старение',
+  beast: 'звери', 'shape-changer': 'перевёртыши', nonmagical: 'немагические атаки', unharmed: 'урон от существа, которому вы не вредили с долгого отдыха', 'no-silver': 'немагические и не посеребрённые атаки', 'no-adamantine': 'немагические и не адамантиновые атаки', 'no-bane-weapon': 'любой такой урон, кроме магического и посеребрённого оружия', aging: 'магическое старение',
   starry: 'звёздный облик', teleport: 'перемещение', light: 'свет', darkness: 'тьма', summon: 'призыв', heal: 'лечение',
   sound: 'звуковое', prone: 'то, что сбивает с ног', concentration: 'концентрация', grapple: 'захват', alcohol: 'алкоголь',
   'magic-missile': 'заклинание «Волшебная стрела»',
@@ -902,7 +902,7 @@ export const COMMANDS = {
   // adv, insp, yes — для спасброска концентрации, если урон его вызовет (слово мастера, вдохновение, «Да» в лотке)
   // dodge, by — реакция, отмеченная вместе с уроном (вдвое, сопротивление, вычесть бросок); also — ещё умения без реакции
   // (кости «Бастиона закона»); opts — их ответы: slot, pool, dice (сколько костей)
-  'hp.damage': { n: 'меня ранили', f: { n: 'int', later: 'bool?', type: 'dmg?', crit: 'bool?', magic: 'bool?', silver: 'bool?', adamantine: 'bool?', bane: 'bool?', weapon: 'bool?', spell: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
+  'hp.damage': { n: 'меня ранили', f: { n: 'int', later: 'bool?', type: 'dmg?', crit: 'bool?', magic: 'bool?', silver: 'bool?', adamantine: 'bool?', bane: 'bool?', weapon: 'bool?', spell: 'bool?', unharmed: 'bool?', ranged: 'bool?', breath: 'bool?', trap: 'bool?', dex: 'str?', dodge: 'bool?', by: 'str?', also: 'ids?', opts: 'obj?', adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'hp.heal': { n: 'меня вылечили', f: { n: 'int' } },
   'hp.temp': { n: 'временные хиты; fresh — взять новые, хотя на прежних держится заклинание', f: { n: 'int', fresh: 'bool?' } },
   'death.stable': { n: 'стабилизировали (Медицина, «Уход за умирающим»)', f: {} },

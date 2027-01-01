@@ -353,7 +353,7 @@ export function fightPlaces(hero, sheet, rules) {
   const other = armed || atks.some((a) => a.kind === 'spell');
   // удар без оружия первым только у монаха без оружия в руках (кость Боевых искусств) или когда больше бить нечем;
   // у героя с оружием (пусть и не в руках), магией или зубами зверя — после них (шаг 2 доделки: у жреца с булавой был первым)
-  const fist = (/** @type {any} */ a) => ((!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
+  const fist = (/** @type {any} */ a) => (a.nat || (!armed && /d/.test(a.dmg || '')) || (!other && !atks.some((x) => x.kind === 'weapon')) ? 0 : 4);
   const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
     if (a.kind === 'act' && elsewhere(sheet, rules, a.act)) continue;
