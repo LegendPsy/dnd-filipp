@@ -111,7 +111,7 @@ export function hasFeat(c, id) {
 export function summonMeta(sum) {
   /** @type {any} */
   const out = {};
-  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd']) if (sum[k] !== undefined) out[k] = sum[k];
+  for (const k of ['kind', 'group', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'dmgT']) if (sum[k] !== undefined) out[k] = sum[k];
   return out;
 }
 
@@ -352,7 +352,7 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl', 'move'])) if (o[k] !== undefined) proto[k] = o[k];
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'dmgT', 'ctrl', 'move'])) if (o[k] !== undefined) proto[k] = o[k];
   if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
@@ -519,7 +519,7 @@ export function summonEnd(c, cmd) {
 }
 
 /** Кого поднимает умение act.revive: запись призванного, каким он встанет снова (без хода, приказов, состояний и потраченного). */
-const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'add', 'hitAdd', 'dmgAdd'];
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'add', 'hitAdd', 'dmgAdd', 'dmgT'];
 
 /** Погибшего можно вернуть (Оживить защитника, Вернуть спутника): час лист помнит, кто это был. @param {Ctx} c @param {any} s */
 function fell(c, s) {
@@ -1424,7 +1424,7 @@ function rollDmg(c, s, a, o) {
   // Неживые рабы (dmgAdd): прибавка только к урону атак оружием
   const plus = a.bare ? '' : (s.pb ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
   return strikeParts(a, o.how).map((/** @type {any} */ d, /** @type {number} */ i) => c.dice(sub(String(d.d)) + (i === 0 ? plus : ''), {
-    kind: 'dmg', of: a.id, tags: [dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
+    kind: 'dmg', of: a.id, tags: [s.dmgT && a.atk && !d.apart ? s.dmgT : dmgType(c, s, d, o.type)], owner: ownerOf(s), more: { slot: s.slot ?? 0 }, crit: o.crit && !d.apart,
   }).id);
 }
 

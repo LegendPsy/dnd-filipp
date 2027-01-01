@@ -64,10 +64,12 @@ function checkHero(h, bad, seen) {
       const roll = realRoll(base, [it], cmd, 0);
       if (roll.no) { bad.push(`${tag}: применить не вышло — ${roll.no.n}`); continue; }
       if (it.dir) {
-        if (m2.eff !== it.dir) bad.push(`${tag}: переключатель «${m2.eff}», а усиление даёт «${it.dir}»`);
-        if (!m2.by.includes(it.n) && !m2.by.length) bad.push(`${tag}: на переключателе не названо, кто включил`);
+        // обратное уже действует само (вещь с преимуществом и помеха другой вещи): вместе они гасят друг друга
+        const want = m.eff === -it.dir ? 0 : it.dir;
+        if (m2.eff !== want) bad.push(`${tag}: переключатель «${m2.eff}», а усиление даёт «${want}»`);
+        if (want && !m2.by.includes(it.n) && !m2.by.length) bad.push(`${tag}: на переключателе не названо, кто включил`);
         const e = roll.e;
-        if (e && e.adv !== it.dir) bad.push(`${tag}: бросок ядра пошёл с режимом ${e.adv}, а не ${it.dir}`);
+        if (e && (e.adv || 0) !== want) bad.push(`${tag}: бросок ядра пошёл с режимом ${e.adv}, а не ${want}`);
         // «Обычно» в лотке снимает усиление: бросок снова обычный
         const keep = m2.on.filter((x) => !(x.dir && x.dir !== 0));
         const m3 = boostModel(rules, { cmd, base, on: keep, adv: 0 });

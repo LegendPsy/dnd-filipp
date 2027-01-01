@@ -136,3 +136,43 @@ test('Копьё злословия: на кубике 1 предлагает у
   assert.match(await p.text(), /На кубике 1 Копьё злословия удар в спину/);
   await p.end();
 });
+
+/** Открыть вещь из «Предметов». @param {any} hero @param {string} [uid] */
+const ofBag = async (hero, uid = 't1') => { const p = await open(hero); await p.tab('bag'); await p.item(uid); return p; };
+
+test('Икона без настройки: защита с кнопкой, про остальное сказано (ОЩ-197)', async () => {
+  const h = itemHero('silver-holy-icon');
+  delete h.bag.items[0].att;
+  const p = await ofBag(h);
+  const t = await p.text();
+  assert.match(t, /Защита от зла и добра/);
+  assert.match(t, /Остальное откроется, когда вы настроитесь/);
+  assert.doesNotMatch(t, /Заклинания и свойства вещи работают, когда вы настроены/);
+  await p.shot('icon');
+  await p.end();
+});
+
+test('«Пусть говорит книга»: на столе два кубика к20, в счёт больший (ОЩ-194)', async () => {
+  const p = await open(itemHero('accounting-and-valuation-of-all-things'));
+  await p.tab('fight');
+  await p.page.locator('.ft-card', { hasText: 'Пусть говорит' }).first().click();
+  await p.win.waitFor();
+  await p.win.getByRole('button', { name: /Использовать|Бросить/ }).first().click();
+  await p.page.waitForTimeout(900);
+  await p.shot('book');
+  const e = await p.page.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k) || '').filter((v) => v.includes('"dice"')).join());
+  assert.match(e, /"dice":\[\{"d":20,"v":\d+\},\{"d":20,"v":\d+\}\]/);
+  await p.end();
+});
+
+test('Священный символ: «Изгнание нежити» напоминает про 3 заряда (ОЩ-199)', async () => {
+  const p = await open(itemHero('sunstone-holy-symbol', { cls: 'cleric' }));
+  await p.page.evaluate(() => { /** @type {any} */ (globalThis).scrollTo(0, 0); });
+  await p.tab('fight');
+  await p.page.locator('.ft-card, .tile', { hasText: 'Божественный канал' }).first().click();
+  await p.win.waitFor();
+  await p.page.waitForTimeout(400);
+  await p.shot('channel');
+  assert.match(await p.text(), /помеха на спасбросок/);
+  await p.end();
+});

@@ -266,3 +266,72 @@ put('staff-of-the-magi', { magic: { charges: { max: 50, on: 'dawn', back: '4d6 +
 fix('alchemy-jug', 'b1', { note: 'назовите жидкость: сосуд делает её, потом действием откупорьте и лейте до 2 галлонов в минуту. Предел: кислота 8 унций, простой яд ½ унции, пиво 4 галлона, мёд 1, майонез 2, масло 1 кварта, уксус 2, пресная вода 8, солёная 12, вино 1 галлон. Другую жидкость, как и больше предела, — только со следующего рассвета' });
 // ——— щит отверженного: урон принимаете вы, и хиты уменьшаются сами ———
 fix('pariahs-shield', 'b1', { takes: { t: 'force' } });
+
+// ——— 6. Вещи приключений, второй проход (ОЩ-194…203) ———
+// бросок самой вещи с преимуществом: два к20, в счёт больший; преимущество у книги, а не у героя
+{
+  const id = 'accounting-and-valuation-of-all-things';
+  const talk = { roll: '1d20 + 12', rollAdv: true };
+  fix(id, 'v2', { ...talk, note: 'минуту за вас торгуется книга: проверяет Убеждение она, +12 и с преимуществом. Потом вы становитесь жаднее и злее, а если вы не злой, получаете урон', eff: { dur: '1 min', off: 'stay', acts: [
+    { id: `${id}-more`, n: 'Книга торгуется дальше', cost: 'free', ...talk, note: 'ещё одна проверка Убеждения за книгу в ту же минуту' },
+    { id: `${id}-toll`, n: 'Расплата за торг', cost: 'free', tgt: { self: 'only' }, hurts: { d: '6d6', t: 'necro' }, note: 'минута прошла, а ваше мировоззрение не злое: этот урон получаете вы' },
+  ] } });
+}
+for (const id of ['javelin-of-backbiting', 'spear-of-backbiting']) fix(id, 'v1', { rollAdv: true });
+// бросок топора: одна из атак действия «Атака», остальные остаются (ОЩ-195)
+fix('azuredge', 'p1', { instead: 'attack', note: 'дальнобойная атака топором, 60/180 футов, вместо одной из атак действия «Атака». Попал или нет, в конце хода топор возвращается в руку или к ногам' });
+// прибавка только к попаданию атакой: «Огненный шар» и «Волшебная стрела» её не получают (ОЩ-196)
+fix('ring-of-red-fury', 'a1', { eff: { dur: '1 min', mods: [{ k: 'adv.check-str' }, { k: 'adv.save-str' }, { k: 'dmg.all', v: 'pb', if: 'atk:melee|ranged' }, { k: 'cimm.paralyzed' }, { k: 'cimm.restrained' }] } });
+// защита иконы действует и без настройки (ОЩ-197)
+put('silver-holy-icon', { magic: { free: ['silver-holy-icon-cast-protection-from-evil-and-good'] } });
+// кость заявлена до броска: попали, и к урону ещё одна кость этого оружия (ОЩ-201)
+fix('obviators-lenses', 'b2', { ride: true, if: 'atk:weapon', dmg: [{ d: '1d(die)', t: 'weapon' }], eff: { dur: 'disp', end: 'attack', mods: [{ k: 'adv.attack', if: 'atk:weapon' }] }, note: 'с 4 ранга: преимущество на следующую атаку оружием (без действия); если попали, к урону сама прибавится ещё одна кость этого оружия' });
+// снял вещь — кончилось и её заклинание (ОЩ-202)
+fix('masque-charm', 'cast-disguise-self', { worn: true });
+fix('masque-charm', 'long', { worn: 'spent' });
+fix('plate-armor-of-etherealness', 'cast-etherealness', { worn: true });
+// осечка: огнемёт молчит до продолжительного отдыха, а номер применения прибавляется сам (ОЩ-203)
+fix('pyroconverger', 'k1', { roll: '1d10 + used', usedOf: 'pyroconverger-b1', note: 'к кости уже прибавлено, сколько раз вы стреляли с последнего продолжительного отдыха: 11 и больше — осечка' });
+fix('pyroconverger', 'k2', { pay: [{ res: 'pyroconverger-b1', n: 'all' }], note: 'урон получаете вы, и до продолжительного отдыха огнемёт не работает' });
+// расхождения кнопки и описания (ОЩ-200)
+fix('ring-of-winter', 'v1', { range: 300, note: 'в шаре радиусом 120 футов вокруг точки, которую вы видите, каждую минуту холоднее на 20 градусов по Фаренгейту, но не ниже −30. Чтобы вернуть прежнее, нажмите ещё раз' });
+for (const s of ['lesser', 'greater']) fix('ruby-rod-of-asmodeus', `cast-${s}-restoration`, { cost: 'reaction', when: 'fail-save', note: 'реакцией, когда на вас подействовало что-то вредное' });
+fix('feather-of-diatryma-summoning', 'b1', { summon: { creature: ['axe-beak'], turn: 'my-turn', order: 'none', dmgT: 'pierce' } });
+fix('bobbing-lily-pad', 'l1', { plus: { mods: [{ k: 'speed.max', v: 20 }] } });
+// сила вещи звучит в нужную минуту (ОЩ-199)
+put('sunstone-holy-symbol', { mods: [{ k: 'say.use', v: 'можно потратить 3 заряда («Сильное изгнание»): у нежити помеха на спасбросок', if: 'with:turn-undead|turn-the-unholy' }] });
+put('gavel-of-the-venn-rune', { dropActs: ['gavel-of-the-venn-rune-v1'], mods: [{ k: 'dis.attacked', if: 'turn:before' }] });
+for (const k of ['careful', 'distant', 'empowered', 'extended', 'heightened', 'quickened', 'subtle']) {
+  const id = `mind-crystal-${k}`;
+  const say = { k: 'say.cast', v: 'кристалл изменит это заклинание', if: `time:action${{ careful: ' & has:save', distant: ' & has:range|touch', empowered: ' & has:dmg', extended: ' & has:dur', heightened: ' & has:save', subtle: ' & has:vs' }[k] ?? ''}` };
+  const far = { dur: '1 round', end: 'cast', alter: [{ k: 'range.add', v: 100, if: 'has:range|touch & time:action' }] };
+  fix(id, 'l1', k === 'distant' ? { eff: { ...far, alone: 'mind-crystal', mods: [say] } } : { plus: { alone: 'mind-crystal', mods: [say] } });
+}
+put('scourge-of-shadow', { magic: { free: ['atk.weapon', 'dmg.weapon', 'crit.range', 'scourge-of-shadow-z1', 'scourge-of-shadow-foe', 'scourge-of-shadow-burn', 'say.attack'] },
+  mods: [{ k: 'say.attack', v: 'вы не настроены: каждая атака бичом ранит и вас, попали или нет: нажмите «Бич ранит вас»', if: 'with:scourge-of-shadow & !gear:scourge-of-shadow' }],
+  acts: [{ id: 'scourge-of-shadow-burn', n: 'Бич ранит вас', cost: 'free', if: '!gear:scourge-of-shadow', tgt: { self: 'only' }, hurts: { d: '2d4', t: 'necro', flat: true }, note: 'вы ударили бичом без настройки: этот урон получаете вы, сопротивление и иммунитет не помогают' }] });
+put('soul-coin', { magic: { charges: { max: 3, last: [{ on: [1, 20], gone: true }] } }, acts: [
+  act('soul-coin', 'Слишком много монет', 'free', 'вы не злой, а монет у вас больше, чем модификатор Телосложения: помеха на броски атаки, проверки и спасброски, пока не избавитесь от лишних', { eff: { dur: 'disp', mods: [{ k: 'dis.attack' }, { k: 'dis.check' }, { k: 'dis.save' }] } }),
+] });
+put('snicker-snack', { mods: [{ k: 'say.miss', v: 'третий промах подряд этим мечом рвёт настройку. Вернуть её можно после продолжительного отдыха, победив меч в состязании Харизмы', if: 'with:snicker-snack' }] });
+add('sorcerous-spyglass', 'Видеть магию', 'free', 'смотрите в трубу: видны ауры магии, как от «Обнаружения магии»', { eff: { dur: 'disp' } });
+put('amulet-of-duplicity', { mods: [{ k: 'dis.skill-persuasion', if: 'vs:true-self' }] });
+// строка несчастья сразу открывает свою кнопку: состояние и помеха ложатся на героя
+{
+  const id = 'shard-of-xeluan';
+  const mine = { cost: 'free', tgt: { self: 'only' } };
+  fix(id, 'v1', { eff: { dur: 'disp', acts: [
+    { id: `${id}-cut`, n: 'Порез осколком', ...mine, cond: [{ id: 'poisoned' }], note: 'выпало 1: вы отравлены до следующего рассвета' },
+    { id: `${id}-vision`, n: 'Видение гибели', ...mine, eff: { dur: 'next-turn-end', cond: ['stunned'] }, note: 'выпало 2: вы ошеломлены до конца следующего хода' },
+    { id: `${id}-quake`, n: 'Земля дрожит', cost: 'free', save: { ab: 'dex', dc: 16 }, cond: [{ id: 'prone' }], note: 'выпало 3: вы и все в 10 футах от вас' },
+    { id: `${id}-darts`, n: 'Дротики осколка', cost: 'free', rep: 3, dmg: [{ d: '1d4 + 1', t: 'force' }], note: 'выпало 4: три дротика в случайное существо в 30 футах, а если рядом никого — в вас' },
+    { id: `${id}-luckless`, n: 'Всё валится из рук', ...mine, eff: { dur: 'disp', mods: [{ k: 'dis.check' }] }, note: 'выпало 6: до следующего рассвета помеха на проверки характеристик' },
+  ] }, table: [[1, 1, 'вы порезались: отравлены до следующего рассвета', `${id}-cut`], [2, 2, 'видение гибели города: вы ошеломлены до конца следующего хода', `${id}-vision`], [3, 3, 'земля дрожит под вами', `${id}-quake`],
+    [4, 4, 'из осколка летят дротики силового поля', `${id}-darts`], [5, 5, 'до рассвета звери с Интеллектом 3 и ниже вам враждебны'], [6, 6, 'до рассвета у вас помеха на проверки характеристик', `${id}-luckless`]] });
+}
+put('black-crystal-tablet', { mods: [{ k: 'say.rest-long', v: 'первый продолжительный отдых после настройки: в конце бросьте спасбросок Мудрости Сл 20, провал — долгое безумие по таблице мастера' }] });
+add('crystal-blade', 'Свет клинка', 'bonus', 'ярко на 30 футов и тускло ещё на 30, или только тускло на 10. Так же гаснет', { eff: { dur: 'disp' } });
+put('orcsplitter', { mods: [{ k: 'say.start', v: 'орки не застанут вас врасплох, пока вы в сознании, и вы чуете их в 120 футах' }] });
+put('pennant-of-the-vind-rune', { mods: [{ k: 'immune.airless' }] });
+add('hook-of-fishers-delight', 'Съесть золотую рыбу', 'free', 'выпало 19–20: рыба сытная и даёт временные хиты. Съесть её надо за 24 часа', { tgt: { self: true }, thp: '2d10' });
+fix('ring-of-collecting', 'cast-leomunds-tiny-hut', { note: 'за каждые 1000 зм собранного искусства хижина на 1 фут шире и стоит на час дольше' });

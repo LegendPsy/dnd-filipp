@@ -237,7 +237,7 @@
 {"k":"item:mace-of-the-black-crown-awakened","b":"egw","p":276,"s":["костей 1d6 из книги нет"],"w":["120 фт только словами"],"ok":"198b12b24f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mace-of-the-black-crown-dormant","b":"egw","p":276,"w":["120 фт только словами","40 фт только словами"],"ok":"cba17c39c5","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mace-of-the-black-crown-exalted","b":"egw","p":276,"s":["костей 1d6 из книги нет","костей 2d6 из книги нет"],"w":["120 фт только словами"],"ok":"4fe059dcad","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:masque-charm","b":"scc","p":127,"ok":"e1d3948df2","m":"ЕЧУТР"}
+{"k":"item:masque-charm","b":"scc","p":127,"ok":"546b3468f1","m":"ЕЧУТР"}
 {"k":"item:masquerade-tattoo","b":"tce","p":131,"w":["нет кнопки с ценой bonus"],"ok":"8f88c620a0","m":"ЕЧУТР"}
 {"k":"item:masters-amulet","b":"mm","p":271,"w":["состояние incapacitated только словами"],"ok":"e5e010928e","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:mastix-whip-of-erebos","b":"mot","p":201,"ok":"768fd905e9","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -257,7 +257,7 @@
 {"k":"item:nepenthe","b":"vrgr","p":86,"w":["10 фт только словами","30 фт только словами","60 фт только словами"],"ok":"84ca2bcebc","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:nightfall-pearl","b":"egw","p":268,"w":["нет кнопки с ценой action"],"ok":"8b9e417675","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:nimbus-coronet","b":"bgg","p":114,"ok":"4920d2d096","m":"ЕЧУТР"}
-{"k":"item:obviators-lenses","b":"ai","p":30,"ok":"75b92068a0","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:obviators-lenses","b":"ai","p":30,"ok":"a572bc356f","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:occultant-abacus","b":"ai","p":31,"w":["кости 1d6 только словами"],"ok":"cb28027a25","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:orb-of-direction","b":"xge","p":138,"ok":"11003fbf88","m":"ЕЧУТР"}
 {"k":"item:orb-of-skoraeus","b":"bgg","p":114,"ok":"35d442cfa1","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -299,7 +299,7 @@
 {"k":"item:protective-verses","b":"tce","p":134,"w":["Сл 20 только словами"],"ok":"bc655075c8","m":"ЕЧУТР"}
 {"k":"item:psychic-absorbing-tattoo","b":"tce","p":119,"ok":"1988efc04e","m":"ЕЧУТР"}
 {"k":"item:puzzle-card","b":"bmt","p":14,"ok":"26f83aaa5c","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:pyroconverger","b":"ggr","p":180,"ok":"b32a23ef87","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:pyroconverger","b":"ggr","p":180,"ok":"1af81d3726","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:pyxis-of-pandemonium","b":"mot","p":197,"w":["состояние charmed только словами","спасбросок wis не в данных"],"ok":"d2a9d9bbe8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:quandrix-primer","b":"scc","p":39,"ok":"b28b7e7ace","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:radiant-absorbing-tattoo","b":"tce","p":119,"ok":"248e7f6943","m":"ЕЧУТР"}
@@ -468,7 +468,7 @@
 {"k":"item:cast-off-armor","b":"xge","p":136,"s":["в книге action, у нас без кнопки"],"ok":"088a86fa40","m":"ЕЧУТР","n":"ведёт мастер: снять или надеть, без числа и предела"}
 {"k":"item:clockwork-armor","b":"bmt","p":67,"ok":"b41273bb2d","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:corpse-slayer","b":"egw","p":266,"ok":"a9c5f55300","m":"ЕЧУТР"}
-{"k":"item:crystal-blade","b":"ftd","p":22,"w":["30 фт только словами","10 фт только словами","нет кнопки с ценой bonus"],"ok":"5932a80662","m":"ЕЧУТР"}
+{"k":"item:crystal-blade","b":"ftd","p":22,"w":["30 фт только словами","10 фт только словами","нет кнопки с ценой bonus"],"ok":"92dd09ccff","m":"ЕЧУТР"}
 {"k":"item:dragon-wing-bow","b":"ftd","p":23,"ok":"543c4341b0","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dragonlance","b":"ftd","p":23,"w":["30 фт только словами"],"ok":"0e6ce467ea","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:dried-leech","b":"bmt","p":67,"ok":"0281564f65","m":"ЕЧУТР"}

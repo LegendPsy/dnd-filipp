@@ -432,9 +432,9 @@ export function apply(hero, cmd, rulesIn, env = {}) {
     life.concTidy(c);
     life.wakeTidy(c, cmd);
     foes.foesTidy(c, hero.state);
+    itemOffTidy(c, hero, life.endAct);
     things.itemResTidy(c, hero);
     artificer.seatTidy(c, life.endAct);
-    itemOffTidy(c, hero, life.endAct);
   } catch (err) {
     if (err instanceof Refuse) return { hero, events: [], out: {}, no: refusal(err, cmd, c) };
     throw err;

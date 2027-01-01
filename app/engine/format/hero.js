@@ -1686,7 +1686,7 @@ function state(r, hero, rules, w) {
   for (const [j, x] of (s.sum || []).entries()) {
     const p = `state.sum[${j}]`;
     if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'named', 'met', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus', 'pool'])) continue;
+      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'named', 'met', 'left', 'add', 'hitAdd', 'dmgAdd', 'dmgT', 'ctrl', 'wild', 'plus', 'pool'])) continue;
     if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS)) r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
     if (x.as !== undefined && !(x.as in D.CREATURE_TYPES)) r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
     if (x.lim !== undefined && !['move', 'attack'].includes(x.lim)) r.add(p + '.lim', 'приказ: move или attack');

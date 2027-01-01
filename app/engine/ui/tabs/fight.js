@@ -2243,7 +2243,7 @@ function offerFacts(x) {
   if (x.pay) p.push(x.pay);
   if (x.dmg?.length) p.push(x.dmg.map((/** @type {any} */ d) => `${dd(d.d)} ${dmgWord(d.t)}`.trim()).join(' + '));
   if (x.save) p.push(`спасбросок ${AB_SAVE[x.save.ab] || x.save.ab}, Сл ${x.save.dc}`);
-  if (x.roll) p.push(`кость ${dd(x.roll)}`);
+  if (x.roll) p.push(`кость ${dd(x.roll)}${x.rollAdv ? ' с преимуществом' : ''}`);
   if (x.heal) p.push(`лечение ${dd(x.heal)}`);
   if (x.note) p.push(x.note);
   return p.join(' · ');
@@ -4657,6 +4657,8 @@ export function spellSheet(ctx, x, mode = {}) {
       spellTerms(ctx, box, rec);
       if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
       if (t?.up) sayMarked(box, t.up);
+      remind(ctx, box, 'cast', ofSpell(rec, sp));
+      remind(ctx, box, 'save', ofSpell(rec, sp));
       if (mode.book) say(box, 'Сейчас его можно провести ритуалом прямо из книги. Чтобы накладывать ячейкой, подготовьте его после продолжительного отдыха.');
       // заклинание знают два класса: чьим накладывать, выбирают у кнопки; следом меняются сложность, ячейка и знаки под названием
       const who = whoseRow(ctx, rec, sp, mode, (s) => {
@@ -4797,6 +4799,7 @@ export function actSheet(ctx, a, note, done, me, did) {
       if (t?.up && !pw) sayMarked(box, t.up);
       const sv = pw ? '' : saveWords(ctx, a, done);
       if (sv) box.append(el('p', 'drawer-foot act-save', sv));
+      if (!done) remind(ctx, box, 'use', { with: a.id });
       // кнопки и то, что они ответили, — сверху под названием (полоса действий шторки), текст листается под ними
       const top = actsOf(box);
       // заклинание уже в бусине: здесь его выпускают
@@ -5216,6 +5219,7 @@ function itemSpellSheet(ctx, a, note, me) {
       box.append(facts);
       for (const n of f.notes) say(box, n);
       if (f.text) sayMarked(box, f.text);
+      if (!note) remind(ctx, box, 'cast', ofSpell(rec));
       const out = el('div', 'ft-note');
       // бросок заклинания вещи переносит шаги в окно, итог встаёт там же
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;

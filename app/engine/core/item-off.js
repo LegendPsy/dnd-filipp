@@ -9,7 +9,8 @@
 // Что со снятой вещью делает её эффект, говорит поле eff.off (список — rules/2014/items/check-promise.js):
 //   нет поля — кончается; 'stay' — живёт сам (карта колоды, клич рога, жезл, воткнутый в землю);
 //   'idle' — это настройка вещи (язык камня Йоун, руны клинка): молчит, пока вещь не работает, и вернётся вместе с ней.
-// Заклинание, наложенное через вещь, от неё не зависит (DMG, «Накладывание заклинания»): его не трогаем.
+// Заклинание, наложенное через вещь, от неё не зависит (DMG, «Накладывание заклинания»): его не трогаем. Кроме вещей, чья
+// книга говорит обратное (act.worn: булавка-маска, доспех эфирности, ОЩ-202); 'spent' — и магия вещи уходит вместе с ним.
 
 import { actRec } from './ctx.js';
 import { onSelf } from './onme.js';
@@ -55,7 +56,13 @@ export function offIdle(hero, rules, a) {
  */
 export function itemOffTidy(c, was, endAct) {
   const st = c.h.state;
-  if (!st?.act?.length) return;
+  if (st?.act?.length) offs(c, was, endAct);
+  spent(c, was);
+}
+
+/** @param {import('./ctx.js').Ctx} c @param {any} was @param {(c: any, a: any) => void} endAct */
+function offs(c, was, endAct) {
+  const st = c.h.state;
   const old = new Set((was.state?.act || []).map((/** @type {any} */ a) => a.id));
   for (const a of [...st.act]) {
     if (!st.act.includes(a)) continue;
@@ -65,9 +72,32 @@ export function itemOffTidy(c, was, endAct) {
       if (old.has(a.id) && a.opts?.uid !== undefined && held(was) && !held(c.h)) endAct(c, a);
       continue;
     }
+    if (a.src === 'spell' && a.opts?.worn) {
+      const own = c.rules.acts.get(a.opts.worn)?.owner;
+      const rec = own?.kind === 'item' ? c.rules.items.get(own.id) : undefined;
+      if (rec && old.has(a.id) && works(was, rec) && !works(c.h, rec)) endAct(c, a);
+      continue;
+    }
     const b = old.has(a.id) ? bond(c.rules, a) : null;
     if (!b || !works(was, b.rec) || works(c.h, b.rec)) continue;
     // последний заряд рассыпал вещь: начатое ею действие идёт своим чередом
     if (b.off === 'idle' ? !bagOf(c.h).some((/** @type {any} */ it) => it.id === b.rec.id) : !c.out.last) endAct(c, a);
+  }
+}
+
+/**
+ * Заклинание кончилось, и вещь навсегда теряет магию (Маскировка на 6 часов из булавки): она остаётся обычной вещью.
+ * @param {import('./ctx.js').Ctx} c @param {any} was
+ */
+function spent(c, was) {
+  for (const a of was.state?.act || []) {
+    const act = a.src === 'spell' && a.opts?.worn ? c.rules.acts.get(a.opts.worn) : undefined;
+    if (act?.a.worn !== 'spent' || (c.h.state?.act || []).some((/** @type {any} */ x) => x.id === a.id && x.opts?.worn === a.opts.worn)) continue;
+    const i = bagOf(c.h).findIndex((/** @type {any} */ it) => it.id === act.owner?.id);
+    if (i < 0) continue;
+    const { uid } = c.h.bag.items[i], rec = c.rules.items.get(act.owner?.id);
+    c.h.bag.items = c.h.bag.items.map((/** @type {any} */ it, /** @type {number} */ k) => (k === i ? { uid, name: `${rec?.n}, магия ушла` } : it));
+    c.out.say = [...(c.out.say || []), { n: rec?.n, v: 'заклинание кончилось, и магия вещи ушла навсегда: теперь это простая вещь' }];
+    c.dirty();
   }
 }

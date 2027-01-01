@@ -222,11 +222,16 @@ export function derive(hero, rulesIn, opt = {}) {
    * а бьют и колдуют «держа» только из руки. @param {any} x @returns {string[]|undefined}
    */
   const nearOf = (x) => (x.rec?.near && !itemOn(x) && itemOn({ ...x, it: { ...x.it, eq: 'main' } }) ? x.rec.near : undefined);
+  /**
+   * Что вещь даёт, хотя работает не вся: без настройки (magic.free: Молот грома, +1 к атаке и урону; защита серебряной
+   * иконы) или не в руке (near). Ключи изменений и id кнопок. @param {any} x @returns {string[]|undefined}
+   */
+  const freeOf = (x) => (!itemOn(x) && x.rec?.magic?.free && itemOn({ ...x, it: { ...x.it, att: true } }) ? x.rec.magic.free : nearOf(x));
   /** Кнопки вещи, которые сейчас есть у героя. @param {any} x @returns {any[]} */
   const itemActs = (x) => {
     if (itemOn(x)) return x.rec.acts || [];
-    const near = nearOf(x);
-    return near ? (x.rec.acts || []).filter((/** @type {any} */ a) => near.includes(a.id)) : [];
+    const some = freeOf(x);
+    return some ? (x.rec.acts || []).filter((/** @type {any} */ a) => some.includes(a.id)) : [];
   };
 
   // ——— действующие эффекты: на ком они ———
@@ -412,8 +417,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const exhRec = rules.conditions.get('exhaustion');
   for (let i = 0; i < exh; i++) addMods(exhRec?.steps?.[i], { kind: 'cond', id: 'exhaustion', n: `${D.CONDITIONS.exhaustion} ${exh}` });
   for (const x of items) {
-    // часть свойств вещи может работать и без настройки (magic.free: Молот грома, +1 к атаке и урону)
-    const free = !itemOn(x) && x.rec?.magic?.free && itemOn({ ...x, it: { ...x.it, att: true } }) ? x.rec.magic.free : nearOf(x);
+    const free = freeOf(x);
     if (!free && !itemOn(x)) continue;
     const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
     for (const m of x.rec.mods || []) {
@@ -1605,7 +1609,8 @@ export function derive(hero, rulesIn, opt = {}) {
     if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = told(a.thp) ? null : byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
       try {
-        out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
+        out.roll = diceText(toDice(subst(a.roll), a.usedOf ? (/** @type {string} */ k) => (k === 'used' ? st.res?.[a.usedOf] || 0 : varsFor(ow)(k)) : varsFor(ow)));
+        if (a.rollAdv) out.rollAdv = true;
       } catch {
         out.roll = null;
       }
@@ -2108,7 +2113,7 @@ function summonSheet(s, rules, varsFor, problems) {
       const pool = poolOf(x, a.id);
       // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
       const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
-      const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
+      const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: s.dmgT && a.atk ? s.dmgT : sub(d.t) }));
       const save = a.save && { ab: a.save.ab, dc: s.invest ? chainDc : a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
       const rc = recharge(a);
       const more = {

@@ -399,9 +399,10 @@ export class Ctx {
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
    * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
-   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
+   *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, adv?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
+   *   adv — бросок самой вещи или умения с преимуществом (act.rollAdv): к20 бросают два, в счёт больший;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
@@ -432,12 +433,19 @@ export class Ctx {
           x.v = v;
         }
         out.push(x);
+        // преимущество у броска самой вещи («Пусть говорит книга»): второй к20 рядом, в счёт больший
+        if (o.adv && d === 20 && out.length === 1) {
+          const two = rollDie(20, this.src);
+          out.push({ d, v: two });
+          v = Math.max(v, two);
+        }
         total += sign * (o.min && v < o.min ? o.min : v);
       }
     }
     /** @type {any} */
     const e = { kind: o.kind, dice: out, mod: plan.k + (o.plus || 0), total: Math.max(plan.floor ?? 0, total), of: o.of, tags: o.tags, crit: o.crit || undefined, min: o.min };
     if (o.max) e.max = true;
+    if (o.adv && out.length > 1 && out[0].d === 20) e.adv = 1;
     if (o.whom) e.whom = o.whom;
     // из чего прибавка: названное вызывающим (модификатор Силы, +10 мощного удара) или видное в формуле
     // («2d8 + mod.cha», «(slot)d8 + spell.mod»); остаток — числом из формулы
