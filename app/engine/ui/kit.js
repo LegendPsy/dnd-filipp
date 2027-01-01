@@ -23,6 +23,7 @@ import { modeSwitch } from './modes.js';
 import { CONDITIONS } from '../format/dict.js';
 import { infoEl } from './buttons.js';
 import { numTile } from './nums.js';
+import { fitWord } from './fit-words.js';
 import { pane } from './live/glass.js';
 export { deedBtn, goldBtn, softBtn, foldBtn, riskBtn, addBtn, closeBtn, moreBtn, editBtn, linkBtn, infoEl } from './buttons.js';
 
@@ -82,26 +83,19 @@ export function rollTile(kind, label, v, onTap, o = {}) {
 }
 
 /**
- * Названия бросков целиком при одном размере плитки: слово в одну строку чуть мельче (до 11); не вошло — по слогам в две.
+ * Названия бросков при одном размере плитки: слово в одну строку чуть мельче (до 11); не вошло — сокращение из
+ * fit-words.js; нет его — по слогам в две.
  * Зовут после показа и шторка, и окно «Броски» призванного: иначе «Телосложение» в них разного размера.
  * @param {HTMLElement} box
  */
 export function fitRolls(box) {
   const all = /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll('.side-r-t'));
   const cut = (/** @type {HTMLElement} */ t) => t.scrollWidth > t.clientWidth + 0.5 || t.scrollHeight > t.clientHeight + 2;
-  /** @param {HTMLElement} t @param {number} min */
-  const shrink = (t, min) => {
-    let px = parseFloat(getComputedStyle(t).fontSize) || 12.5;
-    while (cut(t) && px - 0.5 >= min) { px -= 0.5; t.style.fontSize = `${px}px`; }
-    return !cut(t);
-  };
-  for (const t of all) { t.style.fontSize = ''; t.classList.add('is-line'); }
-  // сначала один замер всех, потом подгонка только тех, кто не вошёл
-  const long = [...all].filter(cut);
-  /** @type {HTMLElement[]} */
-  const tight = [];
-  for (const t of long) if (!shrink(t, 11)) { t.style.fontSize = ''; t.classList.remove('is-line'); tight.push(t); }
-  for (const t of tight) shrink(t, 11);
+  /** Сначала одной строкой: мельче, потом сокращение (Алексей 2027-01-01: «если не влазит… и не красиво переносить, то сокращать»). */
+  for (const t of all) { t.classList.add('is-line'); t.style.fontSize = ''; }
+  // замер всех разом, потом подгонка только тех, кто не вошёл или был сокращён раньше
+  const long = [...all].filter((t) => t.dataset.full !== undefined || cut(t));
+  for (const t of long) if (!fitWord(t, () => cut(t))) { t.classList.remove('is-line'); fitWord(t, () => cut(t), 11, false); }
 }
 
 /**

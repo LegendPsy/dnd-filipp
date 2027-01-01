@@ -4209,7 +4209,8 @@ function withChips(ctx, box, rec, cls) {
   if (!list.length) return null;
   const on = new Set();
   box.append(el('p', 'drawer-foot', 'Изменить заклинание (по желанию):'));
-  box.append(manySwitch(list.map((x) => ({ v: x, n: x.cost ? `${x.n} · ${x.cost}` : x.n, data: { with: x.id } })), (x, yes) => { if (yes) on.add(x); else on.delete(x); }, { label: 'Изменить заклинание', hide: true, key: 'with', cols: 2 }));
+  // «заклинание» уже сказано строкой выше, цена мелко под именем: иначе в половинке три строки и буквы на кромке
+  box.append(manySwitch(list.map((x) => ({ v: x, n: x.n.replace(/\s+заклинание$/i, ''), by: x.cost || undefined, data: { with: x.id } })), (x, yes) => { if (yes) on.add(x); else on.delete(x); }, { label: 'Изменить заклинание', hide: true, key: 'with', cols: 2 }));
   return () => ({ meta: [...on].filter((x) => x.meta).map((x) => x.id), with: [...on].filter((x) => !x.meta).map((x) => x.id) });
 }
 

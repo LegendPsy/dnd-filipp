@@ -61,7 +61,10 @@ for (const phone of PHONES) {
     await page.waitForTimeout(500); // шторка доехала
     assert.equal(await page.locator('.drake-rolls .side-r[data-save]').count(), 6);
     assert.equal(await page.locator('.drake-rolls .side-r.is-check').count(), 6);
-    assert.match((await page.locator('.drake-rolls .side-r[data-save="con"]').innerText()).replace(/\u00ad/g, ''), /Телосложение/);
+    // на узкой плитке вместо переноса сокращение, полное слово остаётся подсказкой (engine/ui/fit-words.js)
+    const con = page.locator('.drake-rolls .side-r[data-save="con"] .side-r-t');
+    const word = (await con.innerText()).replace(/\u00ad/g, '');
+    assert.ok(word === 'Телосложение' || (/^Телосл(ож)?\.$/.test(word) && await con.getAttribute('title') === 'Телосложение'), word);
     assert.deepEqual(await drawerBad(page), []);
     await page.screenshot({ path: join(OUT_DIR, `summon-rolls-${phone.file}.png`) });
     // спасбросок Ловкости: итог словами (лоток в этих проверках выключен, его проверка ниже)

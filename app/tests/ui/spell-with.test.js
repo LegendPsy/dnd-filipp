@@ -39,7 +39,8 @@ for (const [w, h] of [[390, 844], [360, 640]]) {
     // метамагия отмечается на самой карточке, рядом с кругом ячейки, над кнопкой «Бросить» (2026-12-25)
     const chip = d.locator('[data-modes="with"] .mode-sw-b[data-with="quickened"]');
     await fits(chip, w);
-    assert.match(await chip.textContent() || '', /Ускоренное заклинание · 2 единицы/);
+    assert.match(await chip.locator('.mode-sw-n').textContent() || '', /^Ускоренное$/);
+    assert.match(await chip.locator('.mode-sw-by').textContent() || '', /^2 единицы$/);
     await chip.click();
     await castRoll(page, 1);
     await d.locator('.act-with').waitFor();

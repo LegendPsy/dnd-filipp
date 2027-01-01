@@ -195,7 +195,7 @@ html:root :is(.drawer, .dghost) .bg-own { margin-top: 12px; padding-top: 10px; b
 /* 3. СТРОКА УХОДА ЗА ВЕЩЬЮ (tabs/bag.js careBar): места постоянные, раскрыта одна часть */
 html:root .it-care { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--c-line); }
 html:root .it-care-row { display: flex; flex-wrap: wrap; gap: 6px; }
-html:root body .it-care-row > .go.go-soft { flex: 1 1 auto; width: auto; min-width: 44px; margin: 0; padding: 3px 8px; gap: 5px; font-size: 14px !important; white-space: nowrap; }
+html:root body .it-care-row > .go.go-soft { flex: 1 1 auto; width: auto; min-width: 44px; margin: 0; padding: 3px max(8px, var(--fx) - 2px); gap: 5px; font-size: 14px !important; white-space: nowrap; }
 /* кнопок больше четырёх: по три в ряд, последние ряды по две — одиноких кнопок во всю ширину нет */
 html:root .it-care-row[data-n] { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
 html:root .it-care-row[data-n] > button { grid-column: span 2; }

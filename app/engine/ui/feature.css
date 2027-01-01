@@ -184,7 +184,7 @@ html:root body .mode-sw[data-modes="mark"] .mode-sw-r { grid-column: 1; }
 .fo-it > svg.ln { color: rgb(var(--t-green-81)); }
 .fo-next { margin-top: 10px; }
 .k-rolls.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 64px; padding-block: 5px; }
+html:root body .k-rolls.is-two .side-r:has(.num-s) { height: auto; min-height: 64px; padding-block: max(5px, var(--fy)); }
 .fo-out .num-s { color: rgb(var(--t-green-85)); }
 
 /* ── магическая защита: второе сердце в шапке и ряды урона ── */
