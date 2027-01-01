@@ -57,7 +57,7 @@ export function giveSheet(ctx, it, hand) {
       });
       if (rows.length) box.append(partHead('Другу'), rowList(rows));
       if (!it.hid) {
-        const all = pickRow('Запасы партии', ['Взять сможет любой из партии', ...(it.note ? [NOTE_STAYS] : [])], () => mark(all, { n: 'в запасы партии', run: () => hand.stock(it, n, done) }), { cls: 'hand-to' });
+        const all = pickRow('Запасы партии', ['Взять сможет любой из партии', ...(it.note && !ctx.partyWhole?.() ? [NOTE_STAYS] : [])], () => mark(all, { n: 'в запасы партии', run: () => hand.stock(it, n, done) }), { cls: 'hand-to' });
         box.append(partHead('Всем'), rowList([all]));
       }
       box.append(out);
@@ -69,13 +69,14 @@ export function giveSheet(ctx, it, hand) {
 export const loneTile = (ctx, it, n) => tileEl(tileOf(ctx, { kind: 'item', it: { ...it, n } }), () => {}, { cls: 'b2-it' });
 
 /**
- * Вещь перешла через партию: что и куда, для эффекта (live/hand.js). Монеты и «взять себе» из запасов — нет.
+ * Вещь перешла через партию: что и куда, для эффекта (live/hand.js). «Взять себе» из запасов — та же дорога домой, монеты — нет.
  * @param {any} ctx @param {import('../store/post.js').Deal} deal @returns {import('./live/hand.js').MoveCmd | null}
  */
 export function moveCmd(ctx, { x, move, uid = '' }) {
-  const { ch } = x, make = (/** @type {'out' | 'in' | 'home'} */ way, /** @type {string} */ id, /** @type {any} */ it, /** @type {number} */ n) => ({ t: /** @type {const} */ ('party.move'), way, op: ch.fetch || x.op, seat: ch.hand?.to || '', stock: !!ch.stock, uid: id, it, n, tile: () => loneTile(ctx, it, n) });
+  const { ch } = x, make = (/** @type {'out' | 'in' | 'home'} */ way, /** @type {string} */ id, /** @type {any} */ it, /** @type {number} */ n) => ({ t: /** @type {const} */ ('party.move'), way, op: ch.fetch || x.op, seat: ch.hand?.to || '', stock: !!ch.stock, k: ch.stock?.k || '', uid: id, it, n, tile: () => loneTile(ctx, it, n) });
   if ('out' in move && x.own && 'back' in x.own) return make('out', move.out.uid, x.own.back.it, move.out.n);
   if ('back' in move) return make('home', move.back.it.uid, move.back.it, move.back.n);
+  if ('in' in move) return make('home', '', move.in, move.in.n ?? 1);
   if ('got' in move) return make(x.from ? 'in' : 'home', uid, move.got.it, move.got.n);
   return null;
 }

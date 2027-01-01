@@ -12,7 +12,7 @@
 //  друг забрал — вещь съезжает из «Вы передали» на его карточку, карточка проседает под весом;
 //  вам передали — вкладку «Партия» толкает изнутри, вещь переваливается через её край, въезжает в окошко и упирается: окошко
 //    отдаёт. «Понятно» — вещь соскальзывает из окошка на свою полку, а если сумка не открыта, во вкладку сумки;
-//  вернул — вещь съезжает из «Вы передали» обратно в сумку, строки над пустым местом смыкаются.
+//  вернул — вещь съезжает из «Вы передали» обратно в сумку, строки над пустым местом смыкаются. Взял себе из запасов — так же, со своей плитки.
 
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, tiles, can } from './kit.js';
 import { shot } from './shot.js';
@@ -24,8 +24,8 @@ import { card, lb, slide, spots, PARTS } from './things.js';
 /** @typedef {{canvas: HTMLCanvasElement, w: number, h: number}} Pic */
 /**
  * Вещь перешла (hand-over.js, moveCmd): way — out ушла, in пришла от друга, home вернулась своя; op — номер посылки,
- * seat — чей друг, tile — её плитка отдельно от листа.
- * @typedef {{t: 'party.move', way: 'out' | 'in' | 'home', op: string, seat: string, stock: boolean, uid: string, it: any, n: number, tile: () => HTMLElement}} MoveCmd
+ * seat — чей друг, k — ключ вещи в запасах, tile — её плитка отдельно от листа.
+ * @typedef {{t: 'party.move', way: 'out' | 'in' | 'home', op: string, seat: string, stock: boolean, k: string, uid: string, it: any, n: number, tile: () => HTMLElement}} MoveCmd
  */
 
 const TILE = `${PARTS}, .ft-card`;
@@ -166,7 +166,10 @@ function close(S, list, delay) {
 export const handHome = {
   id: 'hand.home',
   when: ({ cmds }) => { const d = moved(cmds); return d?.way === 'home' ? d : null; },
-  pre: ({ app }, d) => { const o = app.getBoundingClientRect(), r = rowOf(app, d.op)?.getBoundingClientRect(); return { row: r && { x: r.left - o.left + Math.min(r.width * .34, 110), y: r.top - o.top + r.height / 2 }, tops: tops(app) }; },
+  pre: ({ app }, d) => {
+    const o = app.getBoundingClientRect(), s = d.stock ? seen(app, `.party-tab .party-stock [data-k="${CSS.escape(d.k)}"]`) : null, r = (s || rowOf(app, d.op))?.getBoundingClientRect();
+    return { row: r && { x: r.left - o.left + (s ? r.width / 2 : Math.min(r.width * .34, 110)), y: r.top - o.top + r.height / 2, k: s ? 1 : .55 }, tops: tops(app) };
+  },
   post: ({ app, b, rules }, d, was) => {
     const list = shifts(app, was.tops), hid = b.tab === 'bag' ? card(app, d.uid) : null;
     for (const [n, dy] of list) n.style.transform = `translateY(${dy}px)`;
@@ -179,7 +182,7 @@ export const handHome = {
       const a = was.row || (out0 ? S.at(out0) : { x: S.w - 40, y: S.h }), z = bag ? S.at(bag) : { x: S.w * .5, y: S.h + 60 };
       if (!pic) { S.end(); return; }
       close(S, list, 190);
-      const go = push(S, pic, a, z, { at: 20, k, from: .55, to: on ? (n ? S.at(n).w / pic.w : 1) : .8, rise: !was.row, sink: !on, skip: (x) => x === bag, hit: () => {
+      const go = push(S, pic, a, z, { at: 20, k, from: was.row?.k ?? .55, to: on ? (n ? S.at(n).w / pic.w : 1) : .8, rise: !was.row, sink: !on, skip: (x) => x === bag, hit: () => {
         if (n) n.style.opacity = '';
         sinks(S, bag, k, !on);
         press(S, seen(app, '.b2-load'), .4 * k);

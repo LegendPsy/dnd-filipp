@@ -260,7 +260,7 @@ export function mountMates(o) {
           if (!c.hp && !c.money && !c.langs) say(box, 'Больше об этом герое партии ничего не видно.');
           if (o.readonly || !m.seat) return;
           const { seat } = m, hand = ctx.partyHand?.();
-          if (hand) actsOf(box).append(deedBtn('Передать вещь', () => thingSheet(ctx, m, hand), 'hand-pick'));
+          if (hand?.mates.length) actsOf(box).append(deedBtn('Передать вещь', () => thingSheet(ctx, m, hand), 'hand-pick'));
           const out = riskBtn('Убрать из партии', () => sureAsk(out, {
             title: 'Убрать из партии?', sub: c.n, yes: 'Убрать',
             text: `Для тех, кто больше не играет. Герой пропадёт из списка у всех, но сам останется цел. Вернуться он сможет по коду ${showCode(o.party()?.code || '')}. Чтобы не смог, нажмите потом «Код» и «Новый код партии».`,
