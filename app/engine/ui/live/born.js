@@ -10,6 +10,7 @@
 
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen } from './kit.js';
 import { shot } from './shot.js';
+import { warmPics } from '../../body/gl/pics.js';
 
 /** Чем лист заселён: шапка, лист, на компьютере ещё столбцы по бокам, и ряд вкладок. */
 const ROOTS = '.sheet-pane, .w-hero, .side.is-docked, .side-layer.is-docked, .mg-layer.is-docked, .tabbar';
@@ -30,10 +31,18 @@ function pieces(app) {
   return [...all];
 }
 
+/**
+ * Рисунок сердца приехал. Сердце на сцене — снимок сердца из шапки, а снимок не ждёт файлов: на только что открытой странице
+ * рисунок иногда не успевал, и вместо сердца было пустое место. Без связи ждать нечего, поэтому не дольше четырёх секунд.
+ */
+export const heartReady = () => Promise.race([warmPics(), new Promise((ok) => { setTimeout(ok, 4000); })]);
+
 /** @type {import('./live.js').Effect} */
 export const born = {
   id: 'win.born',
   when: () => null, // по листу его не узнать: зовёт сам лист (sheet.js, opts.born)
+  ready: heartReady,
+  smooth: true,
   post: ({ app }) => {
     /** @type {[HTMLElement, string][]} */
     const kept = [...pieces(app), ...[seen(app, '.vit-hp')].filter((n) => !!n)].map((n) => [n, n.style.visibility]);
@@ -41,7 +50,7 @@ export const born = {
     const drop = () => { for (const [n, v] of kept.splice(0)) n.style.visibility = v; };
     return { drop, go: () => {
       drop();
-      const S = stage(app), g = S.g, pane = seen(app, '.sheet-pane'), o = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
+      const S = stage(app, { steady: true }), g = S.g, pane = seen(app, '.sheet-pane'), o = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
       const vit = seen(app, '.vit-hp'), seal = seen(app, '.hp-seal'), bar = seen(app, '.hp-bar'), home = seal ? S.at(seal) : { x: S.w - 60, y: 40, w: 68, h: 68, l: 0, t: 0 };
       const pic = seal && shot(seal, 4)?.canvas, BIG = Math.min(170, o.w * .4), c = { x: o.x, y: o.t + o.h * .46 };
       const FALL = 300, B1 = 720, B2 = 1640, SIT = 1980, END = 2700;

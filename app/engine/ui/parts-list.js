@@ -65,7 +65,7 @@ export const CATALOG = [
   // ── вкладки и переключатели ──
   { code: 'ВК-1', n: 'Вкладки', parts: { 'tab': 'sheet.js', 'leaf-t': 'leaf-tabs.js' } }, // внизу листа и внизу шторки
   { code: 'ВК-2', n: 'Половинки', parts: { 'mode-sw': 'modes.js', 'mode-sw-b': 'modes.js', 'lv-jump-q': 'level.js' } }, // в них же «Помеха | Преимущество»; лупа стоит в ряду кругов
-  { code: 'ВК-6', n: 'Отбор по цвету действия', parts: { 'mg-coin': ['magic2.js', 'magic-tabs.js'] } },
+  { code: 'ВК-6', n: 'Отбор по цвету действия', parts: { 'mg-coin': 'magic2.js' } },
   { code: 'ВК-7', n: 'Кто призван', parts: { 'sm2-tab': 'tabs/summon2.js', 'sm2-one': 'tabs/summon2.js' } },
   { code: 'ВК-10', n: 'Дорожка шагов', parts: { 'st-node': 'steps.js', 'st-seg': 'steps.js', 'lv-to': 'level.js', 'mk-step': 'create/make.js' } }, // повышение уровня, окно броска, создание героя
   { code: 'ВК-11', n: 'Свёрнутый раздел', parts: { 'pk-fold': 'picks.js' } },

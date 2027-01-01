@@ -290,7 +290,10 @@
   --g-bark-30: 55, 43, 26;
   --m-shield-mini: linear-gradient(90deg, rgb(250, 236, 205) 50%, rgb(205, 173, 113) 50%);
   --m-prof: radial-gradient(circle at 34% 28%, rgb(253, 249, 238), rgb(233, 209, 162) 45%, rgb(165, 128, 68));
-  --m-cost-act: conic-gradient(rgb(233, 209, 162) 25%, rgb(148, 114, 59) 0 50%, rgb(196, 161, 100) 0 75%, rgb(252, 246, 229) 0);
+  --m-cost-act: url('../../skins/carnival/img/gem-action.webp') center / contain no-repeat;
+  --m-cost-bon: url('../../skins/carnival/img/gem-bonus.webp') center / contain no-repeat;
+  --m-cost-rea: url('../../skins/carnival/img/gem-reaction.webp') center / contain no-repeat;
+  --m-dp-ok: conic-gradient(rgb(233, 209, 162) 25%, rgb(148, 114, 59) 0 50%, rgb(196, 161, 100) 0 75%, rgb(252, 246, 229) 0);
   --num-light: inset 0 1px 0 rgba(253, 246, 231, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
   --half-light: inset 0 1px 0 rgba(253, 246, 231, .28), 0 1px 3px rgba(0, 0, 0, .45);
   --close-rim: rgba(226, 201, 155, .6);
@@ -362,10 +365,7 @@
   --vec-ic: 0;
   --cls-fan: 30px;
   --tab-rest: saturate(.62) brightness(.8);
-  --art-gem-action: url('../../skins/carnival/img/gem-action.webp');
-  --art-gem-bonus: url('../../skins/carnival/img/gem-bonus.webp');
-  --art-gem-reaction: url('../../skins/carnival/img/gem-reaction.webp');
-  --vec-gem: 0;
+  --sign-act: none; --sign-bon: none; --sign-rea: none; --sign-coin: 84%;
   --m-money-gold: url('../../skins/carnival/img/coin-gp.webp') center / 100% no-repeat;
   --m-money-silver: url('../../skins/carnival/img/coin-sp.webp') center / 100% no-repeat;
   --m-money-copper: url('../../skins/carnival/img/coin-cp.webp') center / 100% no-repeat;
@@ -394,7 +394,6 @@
   --l-violet-74: 196, 150, 235;
   --l-violet-82: 212, 181, 239;
   --s-violet-67: 182, 105, 249;
-  --m-cost-rea: linear-gradient(135deg, rgb(226, 195, 253), rgb(163, 83, 233) 60%, rgb(116, 49, 175));
   --slot-form: 50%;
   --m-slot: radial-gradient(circle at 38% 32%, rgb(250, 255, 240) 12%, rgb(168, 255, 208) 34%, rgb(38, 190, 134) 66%, rgb(12, 92, 74));
   --rs-slot: rgb(146, 240, 200);
