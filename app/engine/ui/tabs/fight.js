@@ -3808,8 +3808,10 @@ function edgeTiles(ctx, box) {
  */
 function castTiles(ctx, box, c) {
   if (!c?.spell || c.ready || c.bead) return;
+  // урон или лечение уже брошены: что меняет их, стоит под итогом (afterRolls), вторая кнопка того же дела не нужна
+  const under = new Set(castEvents(ctx, { out: { cast: c } }).flatMap((ev) => offers(ctx.hero, ev, ctx.rules).list.map((/** @type {any} */ x) => x.id)));
   const list = offers(ctx.hero, { t: 'cast', spell: c.spell, ...(c.cls ? { cls: c.cls } : {}), ...(c.slot ? { slot: c.slot } : {}) }, ctx.rules).list
-    .filter((/** @type {any} */ x) => x.kind === 'act' && x.can && !x.auto && ctx.rules.acts.get(x.id)?.a?.if && !onSpell(x.id, ctx.rules.acts.get(x.id)?.a));
+    .filter((/** @type {any} */ x) => x.kind === 'act' && x.can && !x.auto && !under.has(x.id) && ctx.rules.acts.get(x.id)?.a?.if && !onSpell(x.id, ctx.rules.acts.get(x.id)?.a));
   nextTiles(ctx, box, list, 'К этому заклинанию можно', list.some((/** @type {any} */ x) => x.cost === 'free'));
 }
 
