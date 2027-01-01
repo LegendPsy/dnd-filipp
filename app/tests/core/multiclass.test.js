@@ -225,6 +225,22 @@ test('умение тратит кость хитов: подходят разн
   assert.deepEqual(play(auto([['champion', 2]]), use()).hero.state.hd, { 10: 1 }, 'один класс: вопроса нет');
 });
 
+test('умение тратит несколько костей хитов: одного размера или вперемешку, решает игрок; бросаются те, что отданы', () => {
+  const h = mixHero(L, [['champion', 3], ['school-of-evocation', 2]]), con = D(h).mod.con;
+  const wears = (/** @type {string} */ id, /** @type {string} */ eq) => ({ ...h, bag: { ...h.bag, items: [...h.bag.items.map((/** @type {any} */ x) => ({ ...x, eq: undefined })), { uid: 'hd', id, n: 1, eq, att: true }] }, state: { ...h.state, hp: { ...h.state.hp, cur: 1 } } });
+  const claws = wears('delvers-claws', 'hands'), use = (/** @type {any} */ opts) => ({ t: 'use', act: 'delvers-claws-k1', opts });
+  const ask = play(claws, use({ n: 3 })).no;
+  assert.deepEqual([ask?.need?.field, ask?.need?.from, ask?.need?.words], ['hd', [10, '1d10+2d6'], { 10: '3к10', '1d10+2d6': '1к10 и 2к6' }]);
+  const mix = play(claws, use({ n: 3, hd: '1d10+2d6' }), 5), same = play(claws, use({ n: 3, hd: 10 }), 5);
+  assert.deepEqual([mix.hero.state.hd, mix.hero.log.at(-1).dice.map((/** @type {any} */ x) => x.d), mix.hero.state.hp.cur], [{ 6: 2, 10: 1 }, [10, 6, 6], 1 + 6 * 3 + con]);
+  assert.deepEqual([same.hero.state.hd, same.hero.log.at(-1).dice.map((/** @type {any} */ x) => x.d)], [{ 10: 3 }, [10, 10, 10]]);
+  assert.match(play(claws, use({ n: 3, hd: 6 })).no?.n || '', /к10 осталось 3, к6 осталось 2/);
+  // доспех ест половину костей, а одного размера столько нет: не отказ, а разные
+  const armor = wears('living-armor', 'armor'), fed = play({ ...armor, state: { ...armor.state, hd: { 10: 1, 6: 1 } } }, { t: 'use', act: 'living-armor-k1', opts: { n: 3 } });
+  assert.deepEqual(fed.hero.state.hd, { 10: 3, 6: 2 });
+  assert.match(play(armor, { t: 'use', act: 'living-armor-k1', opts: { n: 6 } }).no?.n || '', /кончились/);
+});
+
 test('возвращение ячеек и книга считаются по своему классу: старшие ячейки не предлагают, старшее заклинание ждёт его уровня', () => {
   const h = mixHero(L, [['life-domain', 5], ['school-of-evocation', 3]]), full = Object.fromEntries(D(h).slots.map((/** @type {any} */ x) => [x.lvl, x.max]));
   assert.deepEqual(full, { 1: 4, 2: 3, 3: 3, 4: 2 }, 'общая таблица: 8 уровень заклинателя');

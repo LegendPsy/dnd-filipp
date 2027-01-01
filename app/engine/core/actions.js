@@ -11,7 +11,7 @@ import { average } from '../format/formula.js';
 import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
 import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
-import { defaultWay, slotsBack, BACK_WORDS } from './slots.js';
+import { defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
 import { attackCls, bestCast, ownersOf, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
@@ -141,7 +141,7 @@ function overCheck(c, raw) {
  * Предел одновременных эффектов (eff.cap: вливания изобретателя): если с этим словом уже n эффектов (кроме этого же),
  * самый старый кончается — так в книге («старейшее вливание сразу прекращается»).
  * cap.part — из них столько мест только у частей мистического доспеха (Бронник).
- * @param {Ctx} c @param {any} r запись действия @param {any} owner @param {Record<string, number>} more
+ * @param {Ctx} c @param {any} r запись действия @param {any} owner @param {Record<string, any>} more
  * @param {{uid?: string, part?: string}} [seat] в какую вещь ложится новое (eff.on)
  */
 function capEff(c, r, owner, more, seat) {
@@ -194,10 +194,10 @@ function poolOf(c, ids, n, opts) {
  * Заплатить по списку цен (Cost[]): ресурс, ячейка, кости хитов, заряды, хиты.
  * @param {Ctx} c @param {any[]|undefined} list
  * @param {{owner?: any, item?: string, opts: any, name: string, slot?: number}} o slot — круг заклинания, чей эффект дал кнопку
- * @returns {{slot?: number, n?: number, die?: number, res?: string}}
+ * @returns {{slot?: number, n?: number, die?: number, mix?: string, res?: string}}
  */
 function pay(c, list, o) {
-  /** @type {{slot?: number, n?: number, die?: number, res?: string}} */
+  /** @type {{slot?: number, n?: number, die?: number, mix?: string, res?: string}} */
   const paid = {};
   const st = c.st;
   const sh = c.sheet();
@@ -258,7 +258,7 @@ function pay(c, list, o) {
       else spendSlot(c, lvl);
       paid.slot = lvl;
     } else if (p.hd !== undefined) {
-      paid.die = spendHd(c, p.hd === 'n' ? n : p.hd, o.opts.hd);
+      Object.assign(paid, spendHd(c, p.hd === 'n' ? n : p.hd, o.opts.hd));
     } else if (p.charges !== undefined) {
       const ch = o.item ? sh.charges[o.item] : undefined;
       // gain: вещь не тратит заряды, а получает (посох магов поглотил заклинание)
@@ -366,23 +366,23 @@ function spendPact(c) {
 }
 
 /**
- * Потратить кости хитов на умение. Бросают их одной формулой, поэтому размер один. У героя нескольких классов кости разные,
- * и какую отдать, решает игрок, как и на коротком отдыхе (PHB 2014, гл. 6; в наборе 2024 так же): подходят разные — вопрос
- * (opts.hd — размер), подходит одна — берётся сама.
- * @param {Ctx} c @param {number} n @param {any} [pick] @returns {number} размер кости
+ * Потратить кости хитов на умение. У героя нескольких классов кости разные, и какие отдать, решает игрок, как и на коротком
+ * отдыхе (PHB 2014, гл. 6; в наборе 2024 так же): можно по-разному — вопрос (opts.hd), иначе берутся сами.
+ * @param {Ctx} c @param {number} n @param {any} [pick] @returns {{die: number, mix?: string}} размер кости; mix — кости разные: «3d10+1d8»
  */
 function spendHd(c, n, pick) {
-  const left = Object.entries(c.sheet().hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).filter((x) => x.left > 0).sort((x, y) => y.d - x.d);
-  if (left.reduce((s, x) => s + x.left, 0) < n) c.no('no-hd', 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
-  const fit = left.filter((x) => x.left >= n);
-  if (!fit.length) c.no('no-hd', `Бросьте разом кости одного размера: ${left.map((x) => `к${x.d} осталось ${x.left}`).join(', ')}`);
-  if (pick === undefined && fit.length > 1) {
-    c.no('need', n > 1 ? 'Какие кости хитов потратить?' : 'Какую кость хитов потратить?', { need: { field: 'hd', n: 'Кость хитов', from: fit.map((x) => x.d), words: Object.fromEntries(fit.map((x) => [x.d, `к${x.d}, осталось ${x.left}`])) } });
+  const hd = c.sheet().hd, ways = hdWays(hd, n);
+  const left = (/** @type {number} */ d) => hd[d].max - hd[d].used;
+  if (!ways.size) c.no('no-hd', 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+  if (pick === undefined && ways.size > 1) {
+    const words = Object.fromEntries([...ways].map(([k, w]) => [k, n > 1 ? w.map(([d, m]) => `${m}к${d}`).join(' и ') : `к${k}, осталось ${left(Number(k))}`]));
+    c.no('need', n > 1 ? 'Какие кости хитов потратить?' : 'Какую кость хитов потратить?', { need: { field: 'hd', n: 'Кость хитов', from: [...ways.keys()], words } });
   }
-  const x = pick === undefined ? fit[0] : fit.find((y) => y.d === pick);
-  if (!x) c.no('bad', `Таких костей хитов не хватит: ${left.map((y) => `к${y.d} осталось ${y.left}`).join(', ')}`);
-  c.st.hd = { ...(c.st.hd || {}), [x.d]: (c.st.hd?.[x.d] || 0) + n };
-  return x.d;
+  const way = ways.get(pick ?? [...ways.keys()][0]);
+  if (!way) c.no('bad', `Таких костей хитов не хватит: ${Object.keys(hd).map(Number).filter((d) => left(d) > 0).sort((x, y) => y - x).map((d) => `к${d} осталось ${left(d)}`).join(', ')}`);
+  c.st.hd = { ...(c.st.hd || {}) };
+  for (const [d, k] of way) c.st.hd[d] = (c.st.hd[d] || 0) + k;
+  return { die: way[0][0], ...(way.length > 1 ? { mix: way.map(([d, k]) => `${k}d${d}`).join(' + ') } : {}) };
 }
 
 // ——— особые механики (hook) ———
@@ -4035,7 +4035,7 @@ export function use(c, cmd, redo = false) {
   const dieRes = [...(raw.pay || []), ...(raw.payAlt || [])].map((/** @type {any} */ p) => [].concat(p.res ?? [])).flat().find((/** @type {any} */ id) => sh.res[id]?.die !== undefined);
   // своей кости у умения нет, а в уроне она названа: кость оружия, которым попали («Орочье буйство»)
   const wDie = needDie ? c.hit?.die ?? dieOf(inHand) : undefined;
-  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0) };
+  const more = { slot: paid.slot ?? opts.slot ?? pool?.slot ?? 0, n: paid.n ?? opts.n ?? 0, die: paid.die ?? (dieRes ? sh.res[dieRes].die : wDie ?? 0), ...(paid.mix ? { mix: paid.mix } : {}) };
   // умение обрывает другое (Единство со словом: дух книги уходит)
   if (raw.ends) {
     const on = (st.act || []).find((/** @type {any} */ a) => a.id === raw.ends);

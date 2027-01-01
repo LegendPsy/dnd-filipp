@@ -85,3 +85,24 @@ export const BACK_WORDS = {
   long: 'Они вернутся после продолжительного отдыха',
   both: 'Ячейки договора вернёт и короткий отдых, остальные только продолжительный',
 };
+
+/**
+ * Какими костями хитов можно отдать n штук разом. У героя нескольких классов они разные (PHB 2014, гл. 6): всё одного размера
+ * либо вперемешку, сначала большие или сначала маленькие.
+ * @param {Record<string, {max: number, used: number}>} hd кости хитов листа @param {number} n
+ * @returns {Map<number|string, Array<[number, number]>>} что послать в opts.hd (размер или «3d10+1d8») → [размер, сколько]; пусто — не хватает
+ */
+export function hdWays(hd, n) {
+  const left = Object.entries(hd || {}).map(([d, v]) => ({ d: Number(d), left: v.max - v.used })).filter((x) => x.left > 0).sort((x, y) => y.d - x.d);
+  /** @type {Map<number|string, Array<[number, number]>>} */
+  const ways = new Map();
+  if (left.reduce((s, x) => s + x.left, 0) < n) return ways;
+  const mix = (/** @type {typeof left} */ list) => {
+    let k = n;
+    return list.map((x) => { const m = Math.min(k, x.left); k -= m; return /** @type {[number, number]} */ ([x.d, m]); }).filter((x) => x[1]).sort((x, y) => y[0] - x[0]);
+  };
+  /** @type {Array<Array<[number, number]>>} */
+  const all = [...left.filter((x) => x.left >= n).map((x) => /** @type {Array<[number, number]>} */ ([[x.d, n]])), mix(left), mix([...left].reverse())];
+  for (const w of all) ways.set(w.length > 1 ? w.map(([d, k]) => `${k}d${d}`).join('+') : w[0][0], w);
+  return ways;
+}

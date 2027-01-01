@@ -23,7 +23,7 @@ import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
 import { spendable, spendMods, spendName, effSpend } from './spend.js';
 import { ownersOf, shotCls, spellRow } from './whose.js';
-import { payWith, slotsBack, BACK_WORDS } from './slots.js';
+import { hdWays, payWith, slotsBack, BACK_WORDS } from './slots.js';
 
 /**
  * Одно предложение.
@@ -393,11 +393,12 @@ function sayDice(o, raw, opts, sh) {
   const p = (raw.pay || []).find((/** @type {any} */ x) => x.hd === 'n' || x.n === 'n' || x.charges === 'n');
   if (!p) return;
   const n = p.lvl ? opts.lvl : opts.n;
-  const left = Object.entries(sh.hd || {}).map(([d, v]) => ({ d: Number(d), left: v.max - v.used })).filter((x) => x.left >= (n || 1)).sort((a, b) => b.d - a.d);
-  const die = opts.hd ?? left[0]?.d ?? Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
+  const way = opts.hd ?? [...hdWays(sh.hd, n || 1).keys()][0];
+  const die = typeof way === 'number' ? way : Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
   const say = (/** @type {any} */ d) => {
     const t = String(d);
     if (!/\(n\)d/.test(t)) return d;
+    if (n && typeof way === 'string') return t.replace('(n)d(die)', way.replaceAll('+', ' + '));
     const s = t.replace('(die)', String(die)).replace('(n)d', `${n || 1}d`);
     return n ? s : s.replace(/^1d(\d+)/, '1d$1 за каждую');
   };
