@@ -28,6 +28,7 @@ import { giftRec } from './gifts.js';
 import { HOLD, freeOfMagic, slows } from './freed.js';
 import { inFlow, paidBy } from './flow.js';
 import { asHitOf } from './when.js';
+import { bestCast, bestFirst } from './whose.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
@@ -546,7 +547,8 @@ export function derive(hero, rulesIn, opt = {}) {
       case 'speed': return speedNow[m[2]] ?? 0;
       case 'x': return xv[m[2]] ?? 0;
       case 'spell': {
-        const c = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+        // ничьё (вещь, черта) — по лучшей из своих заклинательных характеристик
+        const c = (ow.cls && casting[ow.cls]) || bestCast(Object.values(casting));
         if (!c) return undefined;
         return m[2] === 'dc' ? c.dc : m[2] === 'atk' ? c.atk : m[2] === 'mod' ? c.mod : undefined;
       }
@@ -696,8 +698,6 @@ export function derive(hero, rulesIn, opt = {}) {
     if (from?.langs) for (const x of own('lang', list, `pick:${cid}`)) langs.add(x);
     if (from?.tools) for (const x of own('tool', list, `pick:${cid}`)) tools.add(x);
   }
-  for (const x of own('skill', Array.isArray(b.picks?.['dup-skill']) ? b.picks['dup-skill'] : [], 'pick:dup-skill')) skillProf.add(x);
-  for (const x of own('tool', Array.isArray(b.picks?.['dup-tool']) ? b.picks['dup-tool'] : [], 'pick:dup-tool')) tools.add(x);
   for (const g of b.gain || []) {
     if (g.kind === 'skill') for (const x of own('skill', [g.id], 'gain')) skillProf.add(x);
     if (g.kind === 'lang') for (const x of own('lang', [g.id], 'gain')) langs.add(x);
@@ -1020,12 +1020,14 @@ export function derive(hero, rulesIn, opt = {}) {
     pact = { cls: cid, n, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0, used, left: n - used };
   }
   // чем платят умения «потратьте ячейку заклинания» (Божественная кара, обмен на единицы чародейства, Песнь защиты):
-  // годится и ячейка договора, её круг — вместе с обычными. Кроме цены с own («ячейка следопыта»): та только обычной
+  // годится и ячейка договора, её круг — вместе с обычными (pact — сколько из них договора: у них свой знак и свой отдых).
+  // Кроме цены с own («ячейка следопыта»): та только обычной
+  /** @type {Array<{lvl: number, max: number, left: number, pact?: {max: number, left: number}}>} */
   const slotsPay = slots.filter(Boolean).map((/** @type {any} */ s) => ({ lvl: s.lvl, max: s.max, left: s.left }));
   if (pact?.n) {
-    const same = slotsPay.find((s) => s.lvl === pact.lvl);
-    if (same) Object.assign(same, { max: same.max + pact.n, left: same.left + pact.left });
-    else slotsPay.push({ lvl: pact.lvl, max: pact.n, left: pact.left });
+    const same = slotsPay.find((s) => s.lvl === pact.lvl), its = { max: pact.n, left: pact.left };
+    if (same) Object.assign(same, { max: same.max + pact.n, left: same.left + pact.left, pact: its });
+    else slotsPay.push({ lvl: pact.lvl, ...its, pact: its });
     slotsPay.sort((a, b) => a.lvl - b.lvl);
   }
 
@@ -1123,7 +1125,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const body = castBody(body0, rules, (k) => bag.get(k, undefined, hpOk).some((e) => e.src.kind !== 'cond' && e.src.kind !== 'armor'), { free: owned.some((o) => o.f.hook === 'archdruid'), look });
   /** @type {Array<{kind: 'spell'|'act'|'attack', id: string, why: string, cls?: string}>} */
   const denied = [];
-  const spellList = [...spells.values()].filter((s) => {
+  const spellList = bestFirst([...spells.values()].filter((s) => {
     if (s.how === 'list') return false;
     const why = bodySpell(body, rules.spells.get(s.id), s);
     if (why) denied.push({ kind: 'spell', id: s.id, why, ...(s.cls ? { cls: s.cls } : {}) });
@@ -1135,7 +1137,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const ctx = { spell: true, spellId: s.id, cls: s.cls, lvl: s.lvl, school: s.school };
     const m = mod[ab];
     return { ...s, ab, dc: 8 + pb + m + sum('spell.dc', ctx), atk: pb + m + sum('spell.atk', ctx) };
-  });
+  }));
 
   // ——— ресурсы ———
   /** @type {Record<string, any>} */
@@ -1573,7 +1575,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const later = typeof a.save.dc === 'string' && /\b(dmg|n|used)\b/.test(a.save.dc);
       out.save = {
         ab: subst(a.save.ab),
-        dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? Object.values(casting)[0]?.dc : calc(a.save.dc, ow),
+        dc: later ? null : a.save.dc === undefined || a.save.dc === 'spell' ? c?.dc ?? bestCast(Object.values(casting))?.dc : calc(a.save.dc, ow),
         half: a.save.half, ...(a.save.full ? { full: true } : {}), ...(a.save.fail ? { fail: a.save.fail } : {}), ...(later ? { dcF: a.save.dc } : {}),
       };
     }
@@ -1741,7 +1743,7 @@ export function derive(hero, rulesIn, opt = {}) {
       for (const x of ['extra', 'power', 'savage']) if (w[x]) row[x] = w[x];
       if (v.dmg) v.dmg = [{ d: row.dmg, t }];
     } else if (spellAtk) {
-      const cst = (ow.cls && casting[ow.cls]) || Object.values(casting)[0];
+      const cst = (ow.cls && casting[ow.cls]) || bestCast(Object.values(casting));
       /** @type {RollCtx} */
       const ctx = { atk: new Set(['spell', range]), weapon: new Set(), type: [t], with: v.id };
       // прибавки к атакам заклинаниями (жезл боевого мага) — как у заклинаний: spell.atk; у класса они уже в его бонусе
@@ -1990,7 +1992,26 @@ export function derive(hero, rulesIn, opt = {}) {
     sheet.attacks = sheet.attacks.filter((/** @type {any} */ a) => a.kind !== 'spell' || !off.has(a.with) || sheet.spells.some((/** @type {any} */ x) => x.id === a.with));
     for (const [k, r] of Object.entries(sheet.res)) if (/** @type {any} */ (r).src?.id === 'spell-storing-item') delete sheet.res[k];
   }
+  if (Object.keys(sheet.levels).length > 1) nameTwins(sheet, rules);
   return sheet;
+}
+
+/**
+ * Два класса дали умения или запасы с одним именем: «Плащ теней» монаха и жреца делает разное, у «Обуздания божественной силы»
+ * паладина и жреца свой счёт у каждого. Рядом с именем нужен класс, иначе на плитках и в «Запасах» они одинаковы: умению он
+ * ставится словом (of), запасу дописан к имени. У героя одного класса таких пар нет.
+ * @param {any} sheet @param {any} rules
+ */
+function nameTwins(sheet, rules) {
+  /** @param {any[]} list @param {(x: any) => string} nameOf @param {(x: any, cls: string) => void} mark */
+  const split = (list, nameOf, mark) => {
+    /** @type {Map<string, any[]>} */
+    const by = new Map();
+    for (const x of list) if (x.src?.cls && !x.item) by.set(nameOf(x), [...(by.get(nameOf(x)) || []), x]);
+    for (const xs of by.values()) if (new Set(xs.map((x) => x.src.cls)).size > 1) for (const x of xs) mark(x, String(rules.classes.get(x.src.cls)?.n || '').toLowerCase());
+  };
+  split(sheet.acts, (a) => a.n || a.src.n, (a, cls) => { a.of = cls; });
+  split(Object.values(sheet.res), (r) => r.n || r.src.n, (r, cls) => { r.n = `${r.n || r.src.n} (${cls})`; });
 }
 
 /**

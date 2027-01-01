@@ -28,8 +28,8 @@ import { rowList, pickRow } from './rows.js';
  * Вариант: el — готовая плитка или строка, n — по чему ищут, g — ключ группы.
  * @typedef {{el: HTMLElement, n: string, g?: string}} Pick
  * Группа: title — заголовок (нет — без него), fold — свёрнута, пока не нажмут, bare — без счёта (в ней отмечают и снимают
- * на месте, и число рядом с «Владеет» врало бы).
- * @typedef {{key: string, title?: string, fold?: boolean, bare?: boolean}} PickGroup
+ * на месте, и число рядом с «Владеет» врало бы), say — слова под заголовком: что общее у всей группы.
+ * @typedef {{key: string, title?: string, fold?: boolean, bare?: boolean, say?: string}} PickGroup
  */
 
 /** С какого числа вариантов нужен поиск. */
@@ -258,6 +258,7 @@ export function pickList(id, picks, o = {}) {
       sec.append(b, list);
     } else {
       if (g.title) sec.append(partHead(g.title, g.bare ? {} : { count: mine.length }));
+      if (g.say) sec.append(el('p', 'pk-lead', g.say));
       sec.append(list);
     }
     secs.push(s);

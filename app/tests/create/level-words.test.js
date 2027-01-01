@@ -51,7 +51,9 @@ for (let part = 0; part < 2; part++) {
           }
           for (const t of gainTags(R, g)) for (const x of t.xs) if (odd(x.n)) bad.add(`метка «${t.n}: ${x.n}» — ${where}`);
           for (const f of gainFeats(R, g)) if (odd(f.n) || !f.s) bad.add(`умение «${f.n}» без предложения — ${where}`);
-          assert.ok(newCircle(g) <= 9);
+          const c = newCircle(g);
+          // класс один: ячейки нового круга и сами заклинания приходят вместе
+          assert.ok(c.learn <= 9 && c.slots === 0, where);
         }
         was = now;
       }, sub.cls);

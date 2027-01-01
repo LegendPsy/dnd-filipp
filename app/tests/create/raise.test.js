@@ -125,3 +125,30 @@ test('готовящий заклинания выбирает их под но�
   assert.equal(war.state.prepOpen, undefined);
   assert.equal(needsPrep(war, R), false);
 });
+
+test('правило мастера, включённое уже на уровне, переживает смену ответа в создании: второй класс не пропадает', () => {
+  const base = newHero('sorcerer');
+  const open = apply({ ...base, build: { ...base.build, gen: 'manual', base: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 } } }, { t: 'house.set', opt: 'multi', on: true }, R).hero;
+  const start = { ...open };
+  delete start.house;
+  const { entry, no } = nextLevel(L, open, { id: 'school-of-evocation', cls: 'wizard' });
+  assert.ok(entry, no);
+  const two = climb(open, 2);
+  const mix = apply(two, { t: 'level.up', entry }, R).hero;
+  assert.deepEqual(mix?.build.lv.map((/** @type {any} */ e) => e.cls), ['sorcerer', 'sorcerer', 'wizard']);
+  // герой рос из записи создания, где правила ещё не было
+  const was = JSON.parse(JSON.stringify(pack(start, mix)));
+  const named = { ...start, who: { ...start.who, name: 'Другое имя' } };
+  const h = raised(named, was, R, 5);
+  assert.deepEqual(h.build.lv.map((/** @type {any} */ e) => e.cls), ['sorcerer', 'sorcerer', 'wizard']);
+  assert.equal(h.house.opt.multi, true);
+  assert.equal(h.who.name, 'Другое имя');
+  // а что сменили в самом создании, то и верно: там правило выключили — на уровнях его нет, второй класс ждёт отложенным
+  const on = { ...start, house: { opt: { multi: true } } };
+  const off = raised(named, JSON.parse(JSON.stringify(pack(on, mix))), R, 5);
+  assert.equal(off.house, undefined);
+  assert.deepEqual(off.build.lv.map((/** @type {any} */ e) => e.cls), ['sorcerer', 'sorcerer']);
+  assert.equal(off.prefs.back[0].entry.cls, 'wizard');
+  // сменили сам класс: уровни уже не те, а разрешение мастера осталось
+  assert.equal(raised(newHero('bard'), was, R, 5).house.opt.multi, true);
+});

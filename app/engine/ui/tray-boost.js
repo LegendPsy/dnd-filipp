@@ -30,6 +30,7 @@ import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
 import { condsText } from '../core/when.js';
+import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
@@ -47,14 +48,15 @@ const KIND_OF = /** @type {Record<string, string>} */ ({ 'roll.check': 'check', 
  * Какой это бросок для ядра (rollInfo), или null — к нему до броска ничего не применяется (кости хитов…).
  * Заклинание (cast) само ничего не говорит о броске: что выпало, решают его броски (rolled — виды бросков из событий):
  * атака заклинанием (Огненный снаряд, Палящий луч «все сразу») — как атака, урон без атаки (Огненный шар) — урон заклинания.
- * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @param {any} [rules] @returns {any}
+ * @param {any} cmd @param {any} [sheet] @param {string[]} [rolled] @param {any} [rules]
+ * @param {any} [hero] герой до броска: чьим классом идёт луч или урон, помнит он @returns {any}
  */
-export function rollQuery(cmd, sheet, rolled, rules) {
+export function rollQuery(cmd, sheet, rolled, rules, hero) {
   if (cmd?.t === 'cast') {
     // выпустить подготовленное — ячейка и выбор уже сделаны при подготовке
     if (cmd.held || !Array.isArray(rolled)) return null;
     if (rolled.includes('attack')) {
-      const a = sheet?.attacks?.find((/** @type {any} */ x) => x.kind === 'spell' && x.with === cmd.spell) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
+      const a = spellRow(sheet, cmd.spell, cmd.cls) || { kind: 'spell', with: cmd.spell, range: 'ranged', hit: 0 };
       return { kind: 'attack', attack: a, cast: true };
     }
     if (rolled.includes('dmg')) return { kind: 'sdmg', spell: cmd.spell };
@@ -84,7 +86,8 @@ export function rollQuery(cmd, sheet, rolled, rules) {
   if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };
   if (k === 'attack') {
     // луч заклинания (Палящий луч «по одному») — та же атака заклинанием; урон попавших лучей (rays) — урон
-    const a = sheet?.shot?.with === cmd.with ? sheet.shot : sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
+    // заклинание двух классов: строка того, чьим оно брошено (attackCls — то же место, что у ядра)
+    const a = sheet?.shot?.with === cmd.with ? sheet.shot : sheet?.attacks?.find((/** @type {any} */ x) => x.uid === cmd.with) || spellRow(sheet, cmd.with, attackCls(hero, cmd)) || sheet?.attacks?.find((/** @type {any} */ x) => x.with === cmd.with);
     // урон после «Попал» (Алексей 2026-12-19): готовится в том же лотке — что кидается и почему, что можно добавить
     if (cmd.mode === 'dmg' || cmd.mode === 'crit') return { kind: 'dmg', attack: a };
     if (cmd.mode && cmd.mode !== 'hit') return null;
@@ -160,7 +163,7 @@ const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
-  const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
+  const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules, spec.base.hero);
   if (!q0) return null;
   if (q0.kind === 'dmg') return { ...NO_RAY, ...dmgModel(rules, spec, q0, sh0) };
   if (q0.kind === 'sdmg') return { ...NO_RAY, ...spellDmgModel(rules, spec, q0, sh0) };
@@ -737,7 +740,7 @@ function spellDmgModel(rules, spec, q, sh0) {
   const afterInfo = [];
   if (!r0.no && rolls.length && !q.act) {
     const sh1 = derive(r0.journal.hero, rules);
-    for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
+    for (const o of offers(r0.journal.hero, { t: 'my-dmg', rolls: rolls.map((/** @type {any} */ e) => e.id), spell: q.spell, ...(c0.cls ? { cls: c0.cls } : {}), ...(c0.slot ? { slot: c0.slot } : {}) }, rules).list) {
       if (o.auto || (!o.can && !o.need && o.no?.code !== 'need') || afterInfo.some((x) => x.n === o.n)) continue;
       const def = rules.acts?.get?.(o.id)?.a;
       const view = (sh1.acts || []).find((/** @type {any} */ a) => a.id === o.id);
@@ -1249,7 +1252,7 @@ export function attackItems(ctx, ev) {
     const lucky = def?.hook === 'lucky';
     const what = lucky ? 'ещё к20, берётся больший' : x.roll ? `прибавить ${rollW(x.roll)}` : x.note || 'к этому броску атаки';
     return {
-      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
+      key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : x.cmd.via === 'pact' ? ', ячейкой договора' : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
       text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),

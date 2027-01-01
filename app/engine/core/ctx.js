@@ -15,6 +15,7 @@ import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
+import { bestCast } from './whose.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -27,7 +28,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -149,7 +150,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, dmg?: boolean, spell?: string, rest?: any[]}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -158,12 +159,12 @@ export class Ctx {
 
   /**
    * Переменные формул для хозяина (умение класса — его уровень, заклинание — круг ячейки).
-   * @param {{cls?: string, ab?: string, item?: string}} [owner] @param {Record<string, number>} [more]
+   * @param {{cls?: string, ab?: string, item?: string}} [owner] @param {Record<string, any>} [more]
    */
   vars(owner = {}, more = {}) {
     const sh = this.sheet();
     const clvl = owner.cls ? sh.levels[owner.cls] ?? 0 : sh.lvl;
-    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || sh.spellcasting[0];
+    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || bestCast(sh.spellcasting);
     return (/** @type {string} */ name) => {
       if (name in more) return more[name];
       switch (name) {
@@ -196,7 +197,7 @@ export class Ctx {
     };
   }
 
-  /** Число по формуле (без костей). @param {any} f @param {any} [owner] @param {Record<string, number>} [more] */
+  /** Число по формуле (без костей). @param {any} f @param {any} [owner] @param {Record<string, any>} [more] */
   num(f, owner, more) {
     if (typeof f === 'number') return f;
     return evaluate(this.subst()(f), this.vars(owner, more));
@@ -388,13 +389,15 @@ export class Ctx {
   /**
    * Бросок костей урона, лечения и прочего по формуле.
    * @param {string} f формула с костями: '2d6 + 4', '(slot+5)d6'
-   * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, number>, crit?: boolean,
+   * @param {{kind: string, of?: string, tags?: string[], owner?: any, more?: Record<string, any>, crit?: boolean,
    *   critDice?: number, min?: number, reroll?: number, plus?: number, max?: boolean, parts?: Array<{n: string, v: number}>, partsRest?: string, whom?: any, me?: boolean}} o
    *   crit — кости удваиваются; critDice — ещё столько костей оружия; min — кость ниже числа считается им (Стихийный адепт);
    *   reroll — кости не выше числа перебрасываются один раз (Сражение большим оружием); plus — прибавка к итогу;
    *   max — урон по максимуму: кубик не бросается, каждая кость — наибольшая (волна дикой магии)
    */
   dice(f, o) {
+    // кости хитов разных размеров одним броском (герой нескольких классов): «(n)d(die)» — это они
+    if (o.more?.mix) f = String(f).replaceAll('(n)d(die)', String(o.more.mix));
     const plan = toDice(this.subst()(f), this.vars(o.owner, o.more));
     let dice = plan.dice.filter((q) => q.n);
     if (o.crit) {

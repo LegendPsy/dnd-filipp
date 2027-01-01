@@ -9,7 +9,7 @@
 
 import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
-import { derive } from '../core/derive.js';
+import { derive, PACT_RES } from '../core/derive.js';
 import { signed, roman, plural } from './words.js';
 import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
@@ -64,7 +64,8 @@ export function restGain(ctx, kind) {
   if (temp > (ctx.hero.state?.hp?.temp || 0)) back.push(`временные хиты ${temp}`);
   if (lv.length) back.push(`ячейки ${lv.join(', ')} круга`);
   if ((b.pact?.left ?? 0) > (a.pact?.left ?? 0)) back.push('ячейки договора');
-  for (const [id, y] of Object.entries(/** @type {Record<string, any>} */ (b.res || {}))) if (y.left > (a.res?.[id]?.left ?? 0)) back.push(resWord(ctx, id, y));
+  // ячейки договора уже названы строкой выше: в запасах листа они лежат ещё раз
+  for (const [id, y] of Object.entries(/** @type {Record<string, any>} */ (b.res || {}))) if (id !== PACT_RES && y.left > (a.res?.[id]?.left ?? 0)) back.push(resWord(ctx, id, y));
   if ((a.exh || 0) > (b.exh || 0)) back.push(`истощение ${a.exh} → ${b.exh || 0}`);
   const st = ctx.hero.state || {}, st2 = r.hero.state || {};
   const acts = (st.act || []).filter((/** @type {any} */ x) => !(st2.act || []).some((/** @type {any} */ y) => y.id === x.id)).map((/** @type {any} */ x) => `«${actName(ctx, x)}»`);
@@ -73,33 +74,52 @@ export function restGain(ctx, kind) {
 }
 
 /**
- * Сколько костей хитов бросить на коротком отдыхе (раньше бросить их было негде, 2026-12-23). Большие кости тратятся
- * первыми, их кидают в том же окне бросков.
- * @param {any} ctx @returns {{node: HTMLElement, n: () => number}}
+ * Сколько костей хитов бросить на коротком отдыхе (раньше бросить их было негде, 2026-12-23), их кидают в том же окне
+ * бросков. Кости одного размера — один счёт. У героя нескольких классов кости разные, и какие тратить, решает игрок
+ * (к6 сейчас, к10 поберечь): у каждого размера свой счёт.
+ * @param {any} ctx @returns {{node: HTMLElement, cmd: () => {hd?: number, dice?: Record<string, number>}}}
  */
 function hdPick(ctx) {
   const s = ctx.sheet;
   const left = Object.entries(s.hd || {}).map(([d, h]) => ({ d: Number(d), n: /** @type {any} */ (h).max - /** @type {any} */ (h).used })).filter((x) => x.n > 0).sort((a, b) => b.d - a.d);
-  const have = left.reduce((k, x) => k + x.n, 0);
+  if (!left.length) return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), cmd: () => ({}) };
+  const many = left.length > 1, con = `к каждой ${signed(s.mod?.con ?? 0)}`;
+  const box = el('div', 'rest-hds');
+  const rows = left.map((x) => {
+    const row = hdRow(many ? `Кости хитов к${x.d}` : 'Кости хитов', x.n, many ? `есть ${x.n}, ${con}` : `есть ${x.n}к${x.d}, ${con}`);
+    box.append(row.node);
+    return { d: x.d, n: row.n };
+  });
+  return {
+    node: box,
+    cmd: () => {
+      const took = rows.filter((x) => x.n());
+      if (!took.length) return {};
+      return many ? { dice: Object.fromEntries(took.map((x) => [x.d, x.n()])) } : { hd: took[0].n() };
+    },
+  };
+}
+
+/** Счёт костей одного размера: «− Кости хитов: 2 +». @param {string} name @param {number} have @param {string} w @returns {{node: HTMLElement, n: () => number}} */
+function hdRow(name, have, w) {
   let n = 0;
-  if (!have) return { node: el('p', 'rs-line rest-hd-no', 'Костей хитов не осталось: вернутся после долгого отдыха.'), n: () => 0 };
-  const minus = stepBtn(-1, () => step(-1), { say: 'Бросить на одну кость хитов меньше' });
-  const plus = stepBtn(1, () => step(1), { say: 'Бросить на одну кость хитов больше' });
+  const minus = stepBtn(-1, () => step(-1), { say: `${name}: бросить на одну меньше` });
+  const plus = stepBtn(1, () => step(1), { say: `${name}: бросить на одну больше` });
   const num = el('b', 'rest-hd-n');
   num.setAttribute('aria-live', 'polite');
   const mid = el('b');
-  mid.append('Кости хитов: ', num);
-  const row = stepRow([minus, plus], mid, { w: `есть ${left.map((x) => `${x.n}к${x.d}`).join(', ')}, к каждой ${signed(s.mod?.con ?? 0)}`, cls: 'rest-hd' });
+  mid.append(`${name}: `, num);
+  const node = stepRow([minus, plus], mid, { w, cls: 'rest-hd' });
   /** @param {number} d */
   const step = (d) => {
     n = Math.max(0, Math.min(have, n + d));
     num.textContent = String(n);
-    num.setAttribute('aria-label', `Бросить костей хитов: ${n}`);
+    num.setAttribute('aria-label', `${name}, бросить: ${n}`);
     minus.disabled = !n;
     plus.disabled = n >= have;
   };
   step(0);
-  return { node: row, n: () => n };
+  return { node, n: () => n };
 }
 
 /**
@@ -191,9 +211,8 @@ function restPane(ctx, r, no0, again) {
   if (r.kind === 'long' && !ctx.hero.state?.prepOpen && ctx.sheet.spellcasting.some((/** @type {any} */ x) => x.prep)) pane.append(prepRow(ctx, true, after));
   const go = deedBtn(r.go, () => {
     if (r.kind !== 'short') { after(ctx.play({ t: 'rest.long' })); return; }
-    const n = hd?.n() || 0;
     // в «Бросаю сам» бросок можно отменить: отдыха тогда не было, лист как до нажатия
-    const res = ctx.play({ t: 'rest.short', ...(n ? { hd: n } : {}) }, () => ctx.redraw());
+    const res = ctx.play({ t: 'rest.short', ...hd?.cmd() }, () => ctx.redraw());
     after(res);
     if (res.out?.rested) ctx.trayTotal?.({ total: res.out.rested.healed, apart: (res.out.gifts || []).map((/** @type {any} */ g) => `${g.n}: ещё ${g.v}${g.temp ? ' временных' : ''}`) });
   });

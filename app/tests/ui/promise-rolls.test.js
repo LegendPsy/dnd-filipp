@@ -97,7 +97,8 @@ test('Канал жизни по двум целям: вопрос «По как
   await tap(page, '^Провалила');
   await page.waitForTimeout(400);
   await tap(page, '^Провалила');
-  await glass(page, /К этому урону можно/);
+  const under = await glass(page, /К этому урону можно/);
+  assert.equal(under.match(/Адепт Чёрных одежд/g)?.length, 1, 'одно дело — одна кнопка, а не ещё и «К этому заклинанию можно»');
   await tap(page, '^Сделать');
   await glass(page, /По какой цели\?/);
   await tap(page, '^Гоблин');

@@ -8,46 +8,83 @@ import { prepPlan } from '../create/prep.js';
 import { el, say } from './tabs/parts.js';
 import { deedBtn } from './kit.js';
 import { optionPicker } from './picks.js';
-import { partHead } from './heads.js';
+import { modeShow, modeSwitch } from './modes.js';
 
 /**
  * Окно подготовки: rest — выбор уйдёт вместе с долгим отдыхом, иначе это смена после отдыха.
- * @param {import('./sheet.js').SheetCtx} ctx @param {{rest?: boolean, done: (res: any) => void, gone?: () => void}} o done — после записи; gone — окно закрыли, выбрав или нет
+ * Готовят два класса — у каждого свой список и свой счёт (PHB 2014, гл. 6: «you determine what spells you … can prepare for each
+ * class individually»). Список на экране один, класс выбирают половинками сверху: счёт стоит на них и не уезжает. Раньше
+ * второй класс начинался под семью десятками заклинаний первого. Не открытый ещё класс с пустыми местами кнопка внизу
+ * называет сама («Дальше: Волшебник»), иначе его легко забыть.
+ * @param {import('./sheet.js').SheetCtx} ctx @param {{rest?: boolean, cls?: string, done: (res: any) => void, gone?: () => void}} o cls — какой класс
+ *   открыть; done — после записи; gone — окно закрыли, выбрав или нет
  */
-export function prepSheet(ctx, { rest = false, done, gone }) {
-  const plan = prepPlan(ctx.hero, ctx.rules);
+export function prepSheet(ctx, { rest = false, cls, done, gone }) {
+  const plan = prepPlan(ctx.hero, ctx.rules), many = plan.length > 1;
   /** @type {Record<string, string[]>} */
   const pick = Object.fromEntries(plan.map((p) => [p.cls, [...p.have]]));
-  // счёт стоит под названием окна: оно не уезжает с прокруткой, и видно, сколько ещё можно взять
-  const score = () => plan.map((p) => `${p.n}: ${pick[p.cls].length} из ${p.max}`).join(' · ');
+  const count = (/** @type {any} */ p) => `${pick[p.cls].length} из ${p.max}`;
+  // у одного класса счёт стоит под названием окна: оно не уезжает с прокруткой, и видно, сколько ещё можно взять
+  const under = () => (many ? 'Что готово на день. Отмечены прежние.' : plan.map((p) => `${p.n}: ${count(p)}`).join(''));
   ctx.drawer.show({
-    title: 'Подготовка заклинаний', sub: score(), gone,
+    title: 'Подготовка заклинаний', sub: under(), gone,
     body: (box) => {
+      /** @type {Node[] | undefined} прежняя строка под названием: слова в ней нажимаются */
+      let was;
       const tell = (/** @type {string} */ more) => {
         const sub = box.closest('.drawer')?.querySelector('.drawer-sub');
-        if (sub) sub.textContent = more || score();
+        if (!sub || (many && !more && !was)) return;
+        if (many) was ||= [...sub.childNodes];
+        if (many && !more && was) sub.replaceChildren(...was); else sub.textContent = more || under();
       };
-      say(box, 'Выберите, какие заклинания готовы на день. Отмечены прежние.');
-      for (const p of plan) {
+      if (!many) say(box, 'Выберите, какие заклинания готовы на день. Отмечены прежние.');
+      let now = plan.find((p) => p.cls === cls) || plan[0];
+      /** @type {Map<string, HTMLElement>} страницы классов: собирается та, которую открыли */
+      const pages = new Map();
+      /** Ещё не открывали, а места есть. */
+      const next = () => plan.find((p) => !pages.has(p.cls) && pick[p.cls].length < Math.min(p.max, p.options.length));
+      const go = deedBtn('', () => {
+        const p = next();
+        if (p) open(p); else done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick }));
+      });
+      const who = many ? modeSwitch(plan.map((p) => ({ v: p.cls, n: p.n, by: count(p) })), now.cls, (v) => open(plan.find((p) => p.cls === v) || now), { label: 'Чьи заклинания', hide: true, key: 'prep' }) : null;
+      const sum = () => {
+        for (const p of plan) { const by = who?.querySelector(`[data-mode="${p.cls}"] .mode-sw-by`); if (by) by.textContent = count(p); }
+        go.textContent = next() ? `Дальше: ${next()?.n}` : rest ? 'Отдохнуть с этими заклинаниями' : 'Готово';
+      };
+      /** @param {any} p */
+      const page = (p) => {
         const part = el('section', 'pr-cls');
         part.dataset.cls = p.cls;
-        if (plan.length > 1) part.append(partHead(p.n));
-        if (p.always.length) part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((s) => s.n).join(', ')}.`));
+        if (p.always.length) part.append(el('p', 'pr-always', `Всегда готовы, в счёт не идут: ${p.always.map((/** @type {any} */ s) => s.n).join(', ')}.`));
         if (!p.options.length) {
           part.append(el('p', 'pr-always', p.book ? 'В книге пока нет заклинаний, которые можно подготовить: перепишите новые в «Книге заклинаний».' : 'Готовить пока нечего.'));
-        } else {
-          part.append(optionPicker(ctx, `prep.${p.cls}`, p.options.map((o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
-            const list = pick[p.cls];
-            const full = !list.includes(id) && list.length >= p.max;
-            if (list.includes(id)) pick[p.cls] = list.filter((x) => x !== id);
-            else if (!full) pick[p.cls] = [...list, id];
-            tell(full ? `${p.n}: уже ${list.length} из ${p.max}. Сначала снимите одно` : '');
-            return pick[p.cls];
-          }, { top: 'Готовы сейчас' }));
+          return part;
         }
-        box.append(part);
+        part.append(optionPicker(ctx, `prep.${p.cls}`, p.options.map((/** @type {any} */ o) => ({ ...o, ok: true })), pick[p.cls], (id) => {
+          const list = pick[p.cls];
+          const full = !list.includes(id) && list.length >= p.max;
+          if (list.includes(id)) pick[p.cls] = list.filter((x) => x !== id);
+          else if (!full) pick[p.cls] = [...list, id];
+          tell(full ? `${p.n}: уже ${list.length} из ${p.max}. Сначала снимите одно` : '');
+          sum();
+          return pick[p.cls];
+        }, { top: 'Готовы сейчас' }));
+        return part;
+      };
+      /** @param {any} p */
+      function open(p) {
+        now = p;
+        if (who) modeShow(who, p.cls);
+        if (!pages.has(p.cls)) { const el1 = page(p); pages.set(p.cls, el1); box.insertBefore(el1, go.parentNode === box ? go : null); }
+        for (const [k, x] of pages) x.hidden = k !== p.cls;
+        tell('');
+        sum();
+        if (who) box.scrollTop = 0;
       }
-      box.append(deedBtn(rest ? 'Отдохнуть с этими заклинаниями' : 'Готово', () => done(ctx.play({ t: rest ? 'rest.long' : 'prep.set', prep: pick }))));
+      if (who) { who.dataset.pin = ''; box.append(who); }
+      open(now);
+      box.append(go);
     },
   });
 }

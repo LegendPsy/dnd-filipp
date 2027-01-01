@@ -54,7 +54,8 @@ function fill(h) {
   for (let i = 0; i <= h.build.lv.length; i++) {
     const at = i ? h.build.lv[i - 1].picks : h.build.picks;
     for (let round = 0; round < 6; round++) {
-      const due = heroPlan(h, rules)[i].filter((/** @type {any} */ d) => at[d.id] === undefined);
+      // взамен повторного владения (D.DUP_CHOICES) ничего не берём: на числа, которые сосчитаны рукой, это не влияет
+      const due = heroPlan(h, rules)[i].filter((/** @type {any} */ d) => at[d.id] === undefined && !d.what);
       if (!due.length) break;
       for (const d of due) at[d.id] = first(h, d, i, at);
     }

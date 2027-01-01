@@ -74,8 +74,8 @@ export function gainCells(rules, g, o = {}) {
   put('crit', 'Крит при', g.crit, critW, 'rule:crit');
   for (const s of g.slots) put('slot.' + s.lvl, `Ячейки ${s.lvl} круга`, s, String, 'rule:slots');
   if (g.pact) {
-    put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:slots');
-    put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:slots'); // нулевого круга ячеек не бывает
+    put('pact.n', 'Ячейки договора', g.pact.n, String, 'rule:pact');
+    put('pact.lvl', 'Круг ячеек', g.pact.lvl, (v) => (v ? String(v) : ''), 'rule:pact'); // нулевого круга ячеек не бывает
   }
   for (const c of g.cast) {
     const of = o.many ? `: ${(rules.classes.get(c.cls)?.n || '').toLowerCase()}` : '';
@@ -185,10 +185,14 @@ export const featRef = (f) => (f.kind === 'race' ? `rf:${String(f.from).split('/
 /** Ссылка на описание варианта по тому, откуда его выбирают (from выбора). @param {any} from @param {string} id */
 export const optionRef = (from, id) => `${from?.spells ? 'spell' : from?.feats ? 'feat' : from?.skills ? 'skill' : from?.langs ? 'lang' : from?.tools ? 'item' : from?.dmg ? 'dmg' : 'opt'}:${id}`;
 
-/** Какой круг заклинаний открылся на этом уровне (0 — никакой). @param {Grown} g */
+/**
+ * Какой круг открылся на этом уровне (0 — никакой). learn — заклинания этого круга класс теперь может брать или готовить;
+ * slots — появились ячейки круга, до которого ни один класс героя ещё не дорос (ячейки у классов общие, а заклинания у
+ * каждого свои): на них усиливают младшие. @param {Grown} g @returns {{learn: number, slots: number}}
+ */
 export function newCircle(g) {
-  const s = g.slots.filter((x) => !x.from && x.to).map((x) => x.lvl);
-  return Math.max(0, ...s, g.pact && g.pact.lvl.to > g.pact.lvl.from ? g.pact.lvl.to : 0);
+  const fresh = Math.max(0, ...g.slots.filter((x) => !x.from && x.to).map((x) => x.lvl));
+  return { learn: g.circle.cls.to > g.circle.cls.from ? g.circle.cls.to : 0, slots: fresh > g.circle.top ? fresh : 0 };
 }
 
 /**

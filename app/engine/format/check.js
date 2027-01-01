@@ -89,6 +89,7 @@ export function makeRules(b) {
   /** @param {any[]|undefined} list */
   const byId = (list) => new Map((list || []).map((x) => [x.id, x]));
   const choices = collectChoices(b);
+  for (const c of Object.values(D.DUP_CHOICES)) choices.map.set(c.id, { c, owner: { kind: 'rule', id: c.id } });
   /** @type {Map<string, {f:any, owner:any}>} */
   const features = new Map();
   /** @type {Map<string, {r:any, owner:any}>} */
@@ -2085,6 +2086,7 @@ export const PLAY_SHAPE = {
   insp: ['adv', 'reroll'],
   spellsPerTurn: ['bonus-cantrip'],
   heavy: ['small-dis'],
+  profTwice: ['other', 'none'],
 };
 
 /** Проверка play по PLAY_SHAPE. @param {Report} r @param {any} p */

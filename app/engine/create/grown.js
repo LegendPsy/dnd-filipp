@@ -8,6 +8,7 @@
 // Только числа и ссылки на правила, без слов экрана и без DOM: слова ставит engine/ui/level.js.
 
 import { ABILITIES } from '../format/dict.js';
+import { castOf, maxSpellLvl } from '../format/hero.js';
 
 /**
  * Число было → стало.
@@ -21,7 +22,7 @@ import { ABILITIES } from '../format/dict.js';
  *   feats: NewFeat[], picked: NewFeat[],
  *   res: Array<{id: string, n: string, from: number, to: number, die?: Pair, fresh: boolean, src?: any}>,
  *   hd: Array<{d: number} & Pair>,
- *   slots: Array<{lvl: number} & Pair>, pact: {n: Pair, lvl: Pair} | null,
+ *   slots: Array<{lvl: number} & Pair>, pact: {n: Pair, lvl: Pair} | null, circle: {cls: Pair, top: number},
  *   cast: Array<{cls: string, fresh: boolean, dc: Pair, atk: Pair, prep?: Pair, known?: Pair, cantrips?: Pair}>,
  *   given: Array<{id: string, lvl: number, cls?: string, by?: string}>,
  *   cantrips: Array<{id: string} & DicePair>,
@@ -84,6 +85,11 @@ export function grown(a, b, o = {}) {
     if (moved(p)) slots.push({ lvl: i + 1, ...p });
   }
 
+  // Круг заклинаний у каждого класса свой, как будто он один (PHB, «Мультикласс»), а ячейки общие: у чародея 3 и волшебника 3
+  // есть ячейки III круга, но ни один из них такого заклинания ещё не знает. cls — круг класса этого уровня, top — старший у героя
+  const topOf = (/** @type {any} */ s, /** @type {string} */ id) => (o.rules ? maxSpellLvl(castOf(o.rules, id, s.subs?.[id]), o.rules.classes.get(id), s.levels?.[id] || 0) : 0);
+  const circle = { cls: o.cls ? pair(topOf(a, o.cls), topOf(b, o.cls)) : pair(0, 0), top: Math.max(0, ...Object.keys(b.levels || {}).map((id) => topOf(b, id))) };
+
   /** @type {Grown['cast']} */
   const cast = [];
   for (const y of b.spellcasting || []) {
@@ -103,7 +109,7 @@ export function grown(a, b, o = {}) {
   /** @type {Grown['cantrips']} */
   const cantrips = [];
   for (const y of b.attacks || []) {
-    if (y.kind !== 'spell' || y.lvl !== 0) continue;
+    if (y.kind !== 'spell' || y.lvl !== 0 || cantrips.some((c) => c.id === y.with)) continue; // заговор двух классов растёт один раз
     const x = (a.attacks || []).find((/** @type {any} */ s) => s.kind === 'spell' && s.with === y.with);
     if (x && diceOf(x.dmg) !== diceOf(y.dmg)) cantrips.push({ id: y.with, from: x.dmg, to: y.dmg });
     else if (x && (x.rep || 1) !== (y.rep || 1)) cantrips.push({ id: y.with, from: `${x.rep || 1}×${x.dmg}`, to: `${y.rep || 1}×${y.dmg}` });
@@ -161,7 +167,7 @@ export function grown(a, b, o = {}) {
     per: pair(a.attacksPerAction, b.attacksPerAction), crit: pair(a.crit, b.crit),
     feats: fresh.filter((/** @type {any} */ f) => !byHand(f)).map(feat), picked: fresh.filter(byHand).map(feat),
     res, hd: Object.keys({ ...a.hd, ...b.hd }).map((d) => ({ d: Number(d), ...pair(a.hd?.[d]?.max, b.hd?.[d]?.max) })).filter(moved),
-    slots, pact: b.pact && (!a.pact || a.pact.n !== b.pact.n || a.pact.lvl !== b.pact.lvl) ? { n: pair(a.pact?.n, b.pact.n), lvl: pair(a.pact?.lvl, b.pact.lvl) } : null,
+    slots, pact: b.pact && (!a.pact || a.pact.n !== b.pact.n || a.pact.lvl !== b.pact.lvl) ? { n: pair(a.pact?.n, b.pact.n), lvl: pair(a.pact?.lvl, b.pact.lvl) } : null, circle,
     cast, given, cantrips, acts, dc, hit, weapon,
     saves: ABILITIES.map((id) => ({ id, ...pair(a.saves?.[id]?.v, b.saves?.[id]?.v) })).filter(moved),
     skills: nums(a.skills, b.skills, (v) => v?.v), scores: ABILITIES.map((id) => ({ id, ...pair(a.scores?.[id], b.scores?.[id]) })).filter(moved),

@@ -566,6 +566,7 @@ export {};
  * @property {'adv'|'reroll'} insp
  * @property {'bonus-cantrip'} spellsPerTurn
  * @property {'small-dis'} heavy
+ * @property {'other'|'none'} profTwice  одно и то же владение из двух источников: берут другое того же рода или повтор пропадает
  */
 
 /**

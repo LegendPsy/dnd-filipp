@@ -18,7 +18,7 @@ test('слова о сохранении для всех трёх случаев
 
 test('строка героя: уровень и класс, при нескольких классах уровни каждого', () => {
   assert.equal(heroLine({ build: { lv: [{ cls: 'barbarian' }, { cls: 'barbarian' }, { cls: 'barbarian' }] } }), '3 уровень · Варвар');
-  assert.equal(heroLine({ build: { lv: [{ cls: 'cleric' }, { cls: 'cleric' }, { cls: 'fighter' }] } }), '3 уровень · Жрец 2, Воин 1');
+  assert.equal(heroLine({ build: { lv: [{ cls: 'cleric' }, { cls: 'cleric' }, { cls: 'fighter' }] } }), '3 уровень · Жрец\u00a02, Воин\u00a01');
   assert.equal(heroLine({}), '');
   assert.equal(heroLine(null), '');
 });

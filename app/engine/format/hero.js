@@ -218,7 +218,7 @@ export function alwaysPrepared(w, cls) {
 /**
  * Что выбрать на одном уровне героя.
  * up — выбор, чей ответ задал этот вопрос (черта → её руна): спрашивают их подряд, на одном шаге.
- * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean, up?:string}} Due
+ * @typedef {{id:string, n:number, from:any, cls?:string, k:number, asi?:boolean, late?:boolean, day?:boolean, up?:string, what?:string[]}} Due
  */
 
 /**
@@ -342,6 +342,29 @@ function copyWalk(w) {
   };
 }
 
+/** @type {WeakMap<any, Array<{kind: 'skill'|'tool', id: string, other: boolean}>>} */
+const TEACHES = new WeakMap();
+/**
+ * Навыки и инструменты, владение которыми даёт само умение, без выбора. other — у него есть своя замена повтора
+ * (Choice.have: «если уже владеете, выберите другие инструменты»). @param {any} f
+ */
+function teaches(f) {
+  let out = TEACHES.get(f);
+  if (!out) {
+    out = [];
+    for (const m of f.mods || []) {
+      const x = m.if ? null : /^(?:skill\.prof\.([a-z]+)|prof\.tool\.([a-z-]+))$/.exec(m.k);
+      if (!x) continue;
+      const kind = x[1] ? 'skill' : 'tool', id = x[1] || x[2];
+      out.push({ kind, id, other: (f.choose || []).some((/** @type {any} */ c) => c.have === `${kind}.${id}`) });
+    }
+    TEACHES.set(f, out);
+  }
+  return out;
+}
+/** Умение, весь смысл которого — выбор, а взятому вторым классу выбора не положено (инструмент ремесленника изобретателя). @param {any} f */
+const onlyFirst = (f) => !!f.choose?.length && f.choose.every((/** @type {any} */ c) => c.multi === 0) && !['mods', 'acts', 'spells', 'res', 'hook', 'modes', 'rest'].some((k) => f[k]);
+
 /** Сам проход героя (без памяти). @param {any} hero @param {Rules} rules @param {Report} r */
 function walkRaw(hero, rules, r) {
   const b = hero.build || {};
@@ -371,10 +394,12 @@ function walkRaw(hero, rules, r) {
   const feats = [];
   /** @type {Due[][]} */
   const plan = [];
-  /** Владения навыками из всех источников, с повторами: [навык, источник]. @type {Array<[string, string]>} */
+  /** Навыки предыстории, подарки и всё выбранное, с повторами: [навык, источник]. Данное умениями считает profNow. @type {Array<[string, string]>} */
   const skillSrc = [];
-  /** Владения инструментами из всех источников, с повторами. @type {Array<[string, string]>} */
+  /** То же об инструментах; данное классами считает classTools. @type {Array<[string, string]>} */
   const toolSrc = [];
+  /** Умения, вместо повтора которых уже предложили другое (Choice.have). @type {Set<any>} */
+  const instead = new Set();
   /** Решения мастера, которые уже действуют на этом шаге пути (build.gm). @type {Map<string, import('./gm.js').GmRow>} */
   const said = new Map();
   /** Мастер разрешил это к нынешнему шагу. @param {string} key 'save.wis', 'armor.light' */
@@ -487,11 +512,9 @@ function walkRaw(hero, rules, r) {
     const others = owned.filter((o) => o.f !== f);
     const mod = (/** @type {string} */ k) => others.some((o) => (o.f.mods || []).some((/** @type {any} */ m) => m.k === k && !m.if) && !took(have, `${o.kind}:${o.f.id}`));
     const chose = (/** @type {string} */ from) => [...picked].some(([id, l]) => l.includes(what) && (rules.choices.get(id)?.c.from?.[from] || (from === 'skills' && id.endsWith('-skills'))) && !took(have, `pick:${id}`));
-    /** Замена повторного владения. @param {string} key */
-    const dup = (key) => !!(isObj(b.picks) && [].concat(b.picks[key] ?? []).includes(/** @type {never} */ (what))) && !took(have, `pick:${key}`);
     const bgSrc = `bg:${b.bg}`;
-    if (kind === 'skill') return skillSrc.some(([x, src]) => x === what && !took(have, src)) || mod(`skill.prof.${what}`) || dup('dup-skill');
-    if (kind === 'tool') return mod(`prof.tool.${what}`) || dup('dup-tool') || chose('tools') || (!!rules.backgrounds.get(b.bg)?.tools?.includes(what) && !took(have, bgSrc)) || classTools().some(([x, src]) => x === what && !took(have, src));
+    if (kind === 'skill') return skillSrc.some(([x, src]) => x === what && !took(have, src)) || mod(`skill.prof.${what}`);
+    if (kind === 'tool') return mod(`prof.tool.${what}`) || chose('tools') || (!!rules.backgrounds.get(b.bg)?.tools?.includes(what) && !took(have, bgSrc)) || classTools().some(([x, src]) => x === what && !took(have, src));
     if (kind === 'lang') return mod(`lang.${what}`) || chose('langs') || (raceLangs(race, sub).includes(what) && !took(have, `race:${b.race}`)) || (!!rules.backgrounds.get(b.bg)?.langs?.includes?.(what) && !took(have, bgSrc));
     if (kind === 'save') {
       const one = b.lv?.[0]?.cls;
@@ -511,7 +534,10 @@ function walkRaw(hero, rules, r) {
     if (c.opt && !opt(c.opt)) return 0;
     // умение по необязательному правилу, которое мастер не включил («Первобытное знание» без «Котла Таши»): выбирать нечего
     if (f?.opt && !opt(f.opt)) return 0;
-    if (c.have && k === k0 && !already(c.have, f)) return 0;
+    if (c.have && k === k0) {
+      if (!already(c.have, f)) return 0;
+      instead.add(f);
+    }
     if (k < k0) return 0;
     if (c.each) return appears ? 1 : 0;
     if (isObj(c.count)) return c.count[k] ?? 0;
@@ -530,11 +556,20 @@ function walkRaw(hero, rules, r) {
    * («Удар великанов» у монаха). @param {string} id
    */
   const ofBg = (id) => b.bg === id || (rules.backgrounds.get(id)?.feats || []).some((/** @type {any} */ f) => owned.some((o) => o.kind === 'option' && o.id === f.id));
+  /**
+   * Прибавки навсегда от книг и мастера (build.gain): в хиты и броски они входят после уровней, а требования второго класса
+   * и черты смотрят на характеристику вместе с ними (прочитал «Книгу здравого ума», Мудрость стала 13).
+   * @type {Record<string, number>}
+   */
+  const gift = {};
+  for (const g of Array.isArray(b.gain) ? b.gain : []) if (g?.kind === 'ab' && isInt(g.n)) gift[g.id] = (gift[g.id] || 0) + g.n;
+  /** @param {Record<string, number>} need */
+  const enough = (need) => Object.entries(need).every(([a, v]) => scores[a] + (gift[a] || 0) >= v);
   /** Требование черты или мультикласса. @param {any} p */
   const meets = (p) => {
     if (!p) return true;
-    if (p.score && !Object.entries(p.score).every(([a, v]) => scores[a] >= /** @type {number} */ (v))) return false;
-    if (p.any && !p.any.some((/** @type {any} */ s) => Object.entries(s).every(([a, v]) => scores[a] >= /** @type {number} */ (v)))) return false;
+    if (p.score && !enough(p.score)) return false;
+    if (p.any && !p.any.some(enough)) return false;
     if (p.race && ![b.race, ...(rules.races.get(b.race)?.kin || [])].some((r) => p.race.includes(r))) return false;
     if (p.sub && !p.sub.includes(b.sub)) return false;
     if (p.size && !p.size.includes(rules.races.get(b.race)?.size)) return false;
@@ -891,10 +926,6 @@ function walkRaw(hero, rules, r) {
   }
   preLater = [];
   for (const id of resolve('build.picks', q0, picks0, { k: 1, kind: 'build' })) used0.add(id);
-  for (const o of raceOwned) for (const m of o.f.mods || []) {
-    const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
-    if (sk && !m.if) skillSrc.push([sk[1], `${o.kind}:${o.f.id}`]);
-  }
   plan.push(q0);
 
   /**
@@ -917,6 +948,54 @@ function walkRaw(hero, rules, r) {
     }
   };
   if (b.gm !== undefined && !Array.isArray(b.gm)) r.add('build.gm', 'ждал список решений мастера');
+
+  // ——— одно и то же владение из двух источников ———
+  // «If a character would gain the same proficiency from two different sources, he or she can choose a different proficiency
+  // of the same kind (skill or tool) instead» (PHB, гл. 4; SRD 5.1 beyond-1st-level.md). Повторы создания меняют при создании
+  // (build.picks['dup-skill'|'dup-tool']), пришедшие с уровнем (плут даёт воровские инструменты, а они уже есть) — тем же
+  // уровнем, под теми же именами. Второй раз тот же повтор не спрашивают
+  /** @type {Array<'skill'|'tool'>} */
+  const KINDS = ['skill', 'tool'];
+  /** Все владения этого рода сейчас, по одному на источник. Забранное мастером не в счёт. @param {'skill'|'tool'} kind @returns {string[]} */
+  const profNow = (kind) => [
+    ...(kind === 'skill' ? skillSrc : [...toolSrc, ...classTools()]),
+    ...owned.flatMap((o) => teaches(o.f).filter((x) => x.kind === kind && !(x.other && instead.has(o.f))).map((x) => /** @type {[string, string]} */ ([x.id, `${o.kind}:${o.f.id}`]))),
+  ].filter(([x, src]) => !took(`${kind}.${x}`, src)).map(([x]) => x);
+  /** То же вместе с тем, чему научил мастер: новый уровень может дать это снова. @param {'skill'|'tool'} kind @returns {string[]} */
+  const profAll = (kind) => [
+    ...(Array.isArray(b.gain) ? b.gain : []).filter((/** @type {any} */ g) => g?.kind === kind).map((/** @type {any} */ g) => String(g.id)),
+    ...[...said.values()].filter((g) => g.k === kind && g.v > 0).map((g) => g.id),
+    ...profNow(kind),
+  ];
+  /** Что в списке ещё раз, по разу на каждый лишний источник. @param {string[]} all @returns {string[]} */
+  const again = (all) => (rules.play?.profTwice === 'none' ? [] : all.filter((x, i) => all.indexOf(x) < i));
+  /** Повторы, которые уже видели (и предложили сменить). @type {{skill: string[], tool: string[]}} */
+  const seen = { skill: [], tool: [] };
+  const look = () => { for (const kind of KINDS) seen[kind] = again(profAll(kind)); };
+  /** Сколько владений пришло дважды при создании: их меняют на другие. @type {{skill: number, tool: number} | null} */
+  let born = null;
+  /** @param {string} path @param {'skill'|'tool'} kind @param {any} list @param {Set<string>} have что уже есть */
+  const swapsFit = (path, kind, list, have) => {
+    for (const x of list) {
+      if (kind === 'skill' ? !(x in D.SKILLS) : rules.items.get(x)?.cat !== 'tool') r.add(path, `${kind === 'skill' ? 'навыка' : 'инструмента'} «${x}» нет`);
+      else if (have.has(x)) r.add(path, `«dup-${kind}»: «${x}» уже есть — замена должна быть новой`);
+      have.add(x);
+    }
+  };
+  /** Повторы создания: раса, предыстория и класс 1 уровня. */
+  const bornDups = () => {
+    if (born) return;
+    born = { skill: again(profNow('skill')).length, tool: again(profNow('tool')).length };
+    for (const kind of KINDS) {
+      const key = `dup-${kind}`;
+      if (picks0[key] === undefined) continue;
+      used0.add(key);
+      const list = Array.isArray(picks0[key]) ? picks0[key] : [];
+      swapsFit(`build.picks.${key}`, kind, list, new Set(profNow(kind)));
+      for (const x of list) (kind === 'skill' ? skillSrc : toolSrc).push([x, `pick:${key}`]);
+      picked.set(key, [...list]);
+    }
+  };
 
   // ——— уровни ———
   const lv = Array.isArray(b.lv) ? b.lv : [];
@@ -969,6 +1048,7 @@ function walkRaw(hero, rules, r) {
       for (const [f, k0] of featuresAt(rules, src, k)) {
         // «Защита без доспехов» уже есть от другого класса: второй раз её не получают (PHB гл. 6)
         if (f.sole && owned.some((o) => o.f.sole === f.sole && o.f !== f)) continue;
+        if (e.cls !== lv[0]?.cls && onlyFirst(f)) continue;
         const appears = (src.levels[k] || []).includes(f.id);
         if (k0 === k) owned.push({ f, kind: src === cls ? (rules.common.get(f.id) === f ? 'common' : 'class') : 'subclass', id: f.id, cls: e.cls, k0 });
         for (const c of f.choose || []) {
@@ -1066,14 +1146,35 @@ function walkRaw(hero, rules, r) {
       for (const id of resolve(path + '.picks', more, picks, { cls: e.cls, k, kind: 'level' })) used.add(id);
       q.push(...more);
     }
+    // уровень дал то, чем герой уже владеет
+    if (i === 0) bornDups();
+    else for (const kind of KINDS) {
+      const old = [...seen[kind]], id = `dup-${kind}`;
+      const what = again(profAll(kind)).filter((x) => { const j = old.indexOf(x); if (j >= 0) old.splice(j, 1); return j < 0; });
+      if (!what.length) continue;
+      const have = new Set(profAll(kind));
+      // герой уже умеет всё (мастер научил всем навыкам): другого не осталось, и спрашивать не о чем
+      const left = kind === 'skill' ? Object.keys(D.SKILLS).filter((x) => !have.has(x)) : offered(rules.items).filter((x) => x.cat === 'tool' && !have.has(x.id));
+      const n = Math.min(what.length, left.length);
+      if (!n) continue;
+      /** @type {Due} */
+      const d = { id, n, what, from: D.DUP_CHOICES[`dup-${kind}`].from, cls: e.cls, k, late: true };
+      for (const key of resolve(path + '.picks', [d], picks, { cls: e.cls, k, kind: 'level' })) used.add(key);
+      if (picks[id] !== undefined) swapsFit(`${path}.picks.${id}`, kind, [].concat(picks[id]), have);
+      q.push(d);
+    }
     for (const key of Object.keys(picks)) if (!used.has(key)) r.add(`${path}.picks.${key}`, 'лишний ответ: такого выбора на этом уровне нет');
     gmStep((at) => at === charLvl);
+    look();
   });
   flushPre();
+  bornDups();
   // уровень отменили в прежней версии приложения, а решение записано позже: действует и на нынешнем
   gmStep((at) => !(at >= 1 && at <= lv.length));
 
-  // особые подарки мастера
+  const dups = born || { skill: 0, tool: 0 };
+  // особые подарки мастера; прибавки к характеристикам входят в них самих
+  for (const a of Object.keys(gift)) delete gift[a];
   for (const [j, g] of (Array.isArray(b.gain) ? b.gain : []).entries()) {
     const p = `build.gain[${j}]`;
     if (!shape(r, p, g, ['kind', 'id'], ['n', 'by', 'cls', 'picks', 'ab'])) continue;
@@ -1114,39 +1215,10 @@ function walkRaw(hero, rules, r) {
     } else r.add(p, `вид подарка «${g.kind}»: feat, ab, spell, lang, skill, tool`);
   }
 
-  // одно и то же владение (навык или инструмент) из двух источников: можно взять другое того же рода (PHB, гл. 4)
-  toolSrc.push(...classTools());
-  for (const o of owned) {
-    for (const m of o.f.mods || []) {
-      if (m.if) continue;
-      const tl = /^prof\.tool\.([a-z-]+)$/.exec(m.k);
-      if (tl) toolSrc.push([tl[1], `${o.kind}:${o.f.id}`]);
-      const sk = /^skill\.prof\.([a-z]+)$/.exec(m.k);
-      if (sk && o.kind !== 'race' && o.kind !== 'bg') skillSrc.push([sk[1], `${o.kind}:${o.f.id}`]); // навыки расы посчитаны при создании
-    }
+  for (const kind of KINDS) {
+    const list = [].concat(picks0[`dup-${kind}`] ?? []), max = Math.max(dups[kind], again(profAll(kind)).length);
+    if (list.length > max) r.add(`build.picks.dup-${kind}`, `повторов владения ${kind === 'skill' ? 'навыками' : 'инструментами'} ${max}, а замен ${list.length}`);
   }
-  /**
-   * Замены повторов. @param {string} key @param {Array<[string, string]>} src @param {string} what @param {string} n @param {(x: string) => boolean} known
-   */
-  const swaps = (key, src, what, n, known) => {
-    const uniq = new Set(src.map(([x]) => x));
-    const dups = src.length - uniq.size;
-    if (picks0[key] === undefined) return dups;
-    used0.add(key);
-    const list = Array.isArray(picks0[key]) ? picks0[key] : [];
-    if (list.length > dups) r.add(`build.picks.${key}`, `повторов владения ${what} ${dups}, а замен ${list.length}`);
-    for (const x of list) {
-      if (!known(x)) r.add(`build.picks.${key}`, `${n} «${x}» нет`);
-      else if (uniq.has(x)) r.add(`build.picks.${key}`, `«${x}» уже есть — замена должна быть новой`);
-      uniq.add(x);
-    }
-    return dups;
-  };
-  /** Сколько владений пришло дважды: их меняют на другие. */
-  const dups = {
-    skill: swaps('dup-skill', skillSrc, 'навыками', 'навыка', (x) => x in D.SKILLS),
-    tool: swaps('dup-tool', toolSrc, 'инструментами', 'инструмента', (x) => rules.items.get(x)?.cat === 'tool'),
-  };
   for (const key of Object.keys(picks0)) if (!used0.has(key)) r.add(`build.picks.${key}`, 'лишний ответ: такого выбора при создании нет');
 
   // мастер забрал то, на чём держалась черта: «требование черты больше не выполнено — пользоваться ею нельзя, пока не

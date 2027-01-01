@@ -46,6 +46,8 @@ const stepIcon = (n) => {
 
 /** В окне броска атака названа шагом: «Попадание», потом «Урон». */
 const KIND = { ...ROLL_NAMES, attack: 'Попадание' };
+/** Название окна, когда кубиков этого вида несколько: у каждого своя строка «Кость хитов», а окно про все. */
+const KINDS = /** @type {Record<string, string>} */ ({ hd: 'Кости хитов' });
 /** Броски к20 с выбором кубика: у них двадцатка и единица на кубике значат своё. */
 const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death']);
 /**
@@ -1608,7 +1610,7 @@ export function mountRoll2(app, opts = {}) {
     else { field.querySelector('.r2-taps')?.remove(); const m0 = res.querySelector('.r2-mean'); if (m0 && said && curRolls0?.[0]?.kind === 'attack') m0.textContent = `Мастер сказал: ${said}`; }
     said = '';
     // окно применения без плитки (атака призванного): сверху что применяют, а не название отдельного броска
-    title.textContent = (use && !tileBox.firstChild ? use.name : '') || opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
+    title.textContent = (use && !tileBox.firstChild ? use.name : '') || (rolls.length > 1 && KINDS[rolls[0].kind]) || opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why', 'is-landed');
     if (!open) { panel.getAnimations().forEach((a) => a.cancel()); layer.classList.remove('is-fold'); panel.style.transform = ''; }

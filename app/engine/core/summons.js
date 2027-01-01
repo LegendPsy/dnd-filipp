@@ -419,7 +419,7 @@ function summonHp(c, x, via, as) {
 /**
  * Призыв заклинанием или умением после оплаты: бросок призыва (низшие демоны), продление власти (Восставший труп)
  * или новые призванные. keep — прежние остаются (поднятая нежить копится); ctrl — срок власти, потом он сам по себе.
- * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, number>} more
+ * @param {Ctx} c @param {any} sum @param {any} plan итог summonPlan @param {string} via @param {any} owner @param {Record<string, any>} more
  * @param {{slot?:number, cls?:string}} meta
  */
 export function summonCast(c, sum, plan, via, owner, more, meta) {

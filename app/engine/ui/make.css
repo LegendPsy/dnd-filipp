@@ -38,7 +38,6 @@
 /* список плиток (picks.js) катается, слова о выбранном стоят под ним на месте; поиск всегда сверху */
 .mk-list { flex: 0 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 8px; }
 .mk-list::-webkit-scrollbar { display: none; }
-.mk-list .mk-opt.is-off { opacity: .5; }
 .mk-say { flex: none; padding: 9px 12px; border: 1px solid var(--k-line); border-radius: 12px; background: var(--k-glass); }
 
 /* ── характеристики ── */
