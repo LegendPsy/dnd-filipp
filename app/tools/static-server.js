@@ -24,8 +24,9 @@ const TYPES = {
 };
 
 /**
- * @param {{ root?: string, port?: number, base?: string }} [opts]
+ * @param {{ root?: string, port?: number, base?: string, hide?: string }} [opts]
  *   root: папка, которая отдаётся как /dnd-filipp/ (по умолчанию корень репозитория)
+ *   hide: имя сервера, которого в раздаваемом коде быть не должно (виртуальные телефоны: настоящий сервер героев)
  * @returns {Promise<{ url: string, appUrl: string, close: () => Promise<void>, port: number }>}
  */
 export async function startServer(opts = {}) {
@@ -61,7 +62,8 @@ export async function startServer(opts = {}) {
         res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
         return res.end('404');
       }
-      const body = await readFile(file);
+      let body = await readFile(file);
+      if (opts.hide && /\.(m?js|html)$/.test(file) && body.includes(opts.hide)) body = Buffer.from(body.toString('utf8').split(opts.hide).join('127.0.0.1:9'));
       res.writeHead(200, {
         'content-type': TYPES[/** @type {keyof typeof TYPES} */ (extname(file))] ?? 'application/octet-stream',
         'cache-control': 'max-age=600', // как у GitHub Pages

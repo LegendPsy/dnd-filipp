@@ -25,6 +25,7 @@ jobs:
       PHONE_SITE: ${{ matrix.site }}
       PHONE_SERVER: ${{ matrix.server }}
       PHONE_IDLE: ${{ matrix.idle }}
+      PHONE_DRAW: ${{ matrix.draw }}
       PHONE_MODULES: /tmp/phone-modules
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
     steps:
@@ -60,6 +61,10 @@ jobs:
           image=$(node -e "import('./app/tools/phones/devices.js').then((m) => console.log(m.DEVICES[process.env.DEVICE].image))")
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "$image" emulator platform-tools > /tmp/sdk.log 2>&1 || { tail -30 /tmp/sdk.log; exit 1; }
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          # экран понарошку: быстрый способ рисования эмулятора без него не включается
+          sudo apt-get install -y -q xvfb libgl1-mesa-dri mesa-vulkan-drivers > /tmp/apt.log 2>&1 || { sudo apt-get update -q > /dev/null; sudo apt-get install -y -q xvfb libgl1-mesa-dri mesa-vulkan-drivers; }
+          nohup Xvfb :99 -screen 0 1400x2600x24 +extension GLX > /tmp/xvfb.log 2>&1 &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
       - name: Телефон
         env:
           GITHUB_TOKEN: ${{ github.token }}
