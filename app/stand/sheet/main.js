@@ -183,7 +183,7 @@ const SEED = {
   ],
 };
 const pq = q.get('party');
-const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off' });
+const fake = fakePartyServer({ heroes: [ME], seed: pq === 'none' ? undefined : SEED, off: pq === 'off', old: pq === 'old' });
 /** @type {any} */ (window).partyServer = fake;
 // звонки «есть новое», как в приложении: друг изменился на сервере понарошку — «Партия» обновилась сама
 const live = makeLive({ Socket: fakeSockets({ rings: fake.rings }).Socket });
