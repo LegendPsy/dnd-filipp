@@ -5,7 +5,7 @@
 // Связь оборвалась: скачанное остаётся, загрузка продолжается с того же места сама или по кнопке «Продолжить».
 // Никогда не запираем: если воркера нет или файлы не сходятся (сервер посреди обновления, кончилось место), приложение открывается как есть.
 
-/** @typedef {{have: number, all: number, end?: 'net' | 'bad'}} Load сообщение воркера: сколько файлов есть; end — почему встал */
+/** @typedef {{have: number, all: number, end?: 'net' | 'bad' | 'full'}} Load сообщение воркера: сколько файлов есть; end — почему встал (связь, файл не сошёлся, нет места) */
 const PAUSES = [1000, 3000, 6000];
 const wait = (/** @type {number} */ ms) => new Promise((ok) => setTimeout(ok, ms));
 
@@ -26,7 +26,7 @@ export async function wholeApp() {
       for (let n = 0, best = -1; ; n++) {
         load = { have: load.have, all: load.all };
         if (await install()) return;
-        if (load.end === 'bad' || !load.have) return; // дело не в связи: повторять бесполезно
+        if (load.end === 'bad' || load.end === 'full' || !load.have) return; // дело не в связи: повторять бесполезно
         if (n < PAUSES.length) { await wait(PAUSES[n]); continue; }
         if (load.have <= best) return; // нажимали «Продолжить», а ни одного файла не прибавилось
         best = load.have;
