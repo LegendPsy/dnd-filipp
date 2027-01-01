@@ -34,6 +34,7 @@ import { partHead } from './heads.js';
 import { markPlace } from './place.js';
 import { hideRow } from './party-mates.js';
 import { actKey } from '../core/see.js';
+import { standCost } from '../core/life.js';
 
 /**
  * @typedef {{key: string, grp: 'hold'|'good'|'them'|'bad', n: string, ic: string, ref?: string, gist: string, left: string,
@@ -87,7 +88,19 @@ function giveWords(ctx, a, rec) {
   };
   const note = rec?.note || '';
   const more = effSays(eff, { way: a.opts?.way, val }).filter((w) => !saidIn(w, note)).join('; ');
-  return [note, more].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
+  // чужие прибавки, которые живут, пока это действует (if: act:rage): дар тотема у Ярости, у каждого своё имя (ОЩ-73)
+  /** @type {Map<string, {n: string, mods: any[], say: string[]}>} */
+  const kin = new Map();
+  for (const e of [...(ctx.sheet.changes?.all || []), ...(ctx.sheet.changes?.hints || [])]) {
+    if (!e.src?.n || e.src.id === a.id || !String(e.if || '').split(' & ').some((w) => w.startsWith('act:') && w.slice(4).split('|').includes(a.id))) continue;
+    /** @type {{n: string, mods: any[], say: string[]}} */
+    const x = kin.get(e.src.n) || { n: e.src.n, mods: [], say: [] };
+    if (e.k === 'say.now') x.say.push(e.v);
+    else if (!e.k.startsWith('say.')) x.mods.push({ k: e.k, v: typeof e.v === 'number' ? e.v : ctx.sheet.valueOf(e) ?? e.v, if: e.if });
+    kin.set(e.src.n, x);
+  }
+  const gifts = [...kin.values()].map((x) => ({ n: x.n, t: [...effSays({ mods: x.mods }), ...x.say].filter((w) => !saidIn(w, note)).join('; ') })).filter((x) => x.t).map((x) => `${x.n}: ${x.t}`);
+  return [note, more, ...gifts].filter(Boolean).map((t) => cap(t)).join('. ').replace(/([.!?…])\. /g, '$1 ');
 }
 
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
@@ -166,6 +179,12 @@ function concCheck(ctx, tell, due) {
   done(ctx.play({ t: 'conc.check', ...(due ? { due } : {}) }, done));
 }
 
+/** «Встать — половина скорости», а «Атлетичному» 5 футов. @param {any} sheet @param {string} t */
+function proneWords(sheet, t) {
+  const why = sheet.changes?.get('stand.cost') || [];
+  return why.length ? t.replace(/встать[^;.]*половин[а-я]* скорости/i, `встать — ${standCost(sheet)} футов (${why.map((/** @type {any} */ e) => e.src?.n).join(', ')})`) : t;
+}
+
 /** Состояние на герое. @param {any} ctx @param {any} c @returns {NowItem} */
 function condItem(ctx, c) {
   // то же состояние от двух источников — две строки, снимаются по отдельности
@@ -173,8 +192,9 @@ function condItem(ctx, c) {
   /** @type {NowItem} */
   const it = {
     key: `cond:${c.id}${twin ? `:${c.by}` : ''}`, grp: c.id === 'invisible' ? 'good' : 'bad', n: CONDITIONS[/** @type {keyof typeof CONDITIONS} */ (c.id)] || c.id, ref: `cond:${c.id}`,
-    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: conditionTexts[c.id]?.s || '',
-    facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : ''].filter(Boolean), acts: [],
+    ic: 'cond', gist: c.id === 'poisoned' && c.by ? c.by : condGist[c.id] || '', left: leftShort(c.left), what: c.id === 'prone' ? proneWords(ctx.sheet, conditionTexts[c.id]?.s || '') : conditionTexts[c.id]?.s || '',
+    // чем это кончается, говорит само заклинание: спасбросок в конце хода, урон будит
+    facts: [leftShort(c.left) ? leftWords(c.left) : '', c.by ? `от чего: ${c.by}` : '', c.sp ? ctx.rules.spells.get(c.sp)?.on?.note || '' : ''].filter(Boolean), acts: [],
   };
   if (c.id === 'prone') {
     it.acts.push({ n: 'Встать', run: (tell) => {

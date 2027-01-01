@@ -140,7 +140,7 @@ export const other = [
       },
     ],
     note: 'студент Стриксхейвена берёт факультет своей предыстории' },
-  { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
+  { id: 'strixhaven-mascot', n: 'Талисман Стриксхейвена', en: 'Strixhaven Mascot', mods: [{ k: 'say.attack', v: 'вместо одной из атак талисман может ударить своей реакцией', if: '!spell' }], book: 'scc', page: 37, pre: { lvl: 4, has: ['strixhaven-initiate'] },
     spells: [{ id: 'find-familiar', how: 'known', ab: '$strixhaven-initiate-ab.ab', ritual: 'only' }],
     acts: [{ id: 'mascot-swap', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ slot: 2 }], note: 'поменяться местами с талисманом в 60 футах; ещё раз — за ячейку 2 круга или выше' }],
     note: '«Поиск фамильяра» — только ритуалом; фамильяр — талисман вашего факультета; вместо одной атаки действия Атака талисман атакует реакцией' },

@@ -318,7 +318,7 @@ export const reborn = {
     ...lineageBase('reborn'),
     {
       id: 'deathless-nature', n: 'Бессмертная природа', en: 'Deathless Nature',
-      mods: [{ k: 'adv.save', if: 'vs:disease' }, { k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }, { k: 'adv.death' }, { k: 'immune.sleep-magic' }],
+      mods: [{ k: 'adv.save', if: 'vs:disease' }, { k: 'adv.save', if: 'vs:poison' }, { k: 'res.poi' }, { k: 'adv.death' }, { k: 'immune.sleep-magic' }, { k: 'rest.long.h', v: 4 }],
       note: 'не нужно есть, пить, дышать и спать; продолжительный отдых за 4 часа неподвижности в сознании',
     },
     {

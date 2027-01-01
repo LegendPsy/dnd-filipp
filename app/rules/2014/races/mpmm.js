@@ -138,7 +138,7 @@ const hobgoblin22 = race('hobgoblin', 'Хобгоблин', 'Hobgoblin', 23, {
 
 /** Транс: 4 часа вместо сна и два владения из общей памяти эльфов. @param {string} p */
 export const trance = (p) => ({
-  id: `${p}-trance`, n: 'Транс', en: 'Trance', mods: [{ k: 'immune.sleep-magic' }],
+  id: `${p}-trance`, n: 'Транс', en: 'Trance', mods: [{ k: 'immune.sleep-magic' }, { k: 'rest.long.h', v: 4 }],
   acts: [dreamTool(`${p}-trance`, 'Транс: память эльфов', 2)],
   note: 'сон не нужен, магия не усыпляет; продолжительный отдых занимает 4 часа; после транса два владения оружием или инструментами до конца следующего продолжительного отдыха',
 });

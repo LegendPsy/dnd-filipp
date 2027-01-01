@@ -124,10 +124,10 @@
 {"k":"sub:arcane-archer/ever-ready-shot","b":"xge","p":28,"ok":"b3c84c5c55","m":"ЕЧУТР"}
 {"k":"sub:cavalier","b":"xge","p":30,"ok":"9904030a82","m":"ЕЧУТР"}
 {"k":"sub:cavalier/cavalier-bonus-proficiency","b":"xge","p":30,"ok":"ff268e95f9","m":"ЕЧУТР"}
-{"k":"sub:cavalier/born-to-the-saddle","b":"xge","p":30,"w":["состояние incapacitated только словами"],"ok":"5f8e2156cf","m":"ЕЧУТР"}
+{"k":"sub:cavalier/born-to-the-saddle","b":"xge","p":30,"w":["состояние incapacitated только словами"],"ok":"bc9d731a84","m":"ЕЧУТР"}
 {"k":"sub:cavalier/unwavering-mark","b":"xge","p":30,"w":["состояние incapacitated только словами"],"ok":"fab38a6caa","m":"ЕЧУТР"}
 {"k":"sub:cavalier/warding-maneuver","b":"xge","p":30,"ok":"b111352dc4","m":"ЕЧУТР"}
-{"k":"sub:cavalier/hold-the-line","b":"xge","p":30,"ok":"3d258851d9","m":"ЕЧУТР","n":"ведёт мастер: перемещение врага в досягаемости"}
+{"k":"sub:cavalier/hold-the-line","b":"xge","p":30,"ok":"bd65192b61","m":"ЕЧУТР","n":"ведёт мастер: перемещение врага в досягаемости"}
 {"k":"sub:cavalier/ferocious-charger","b":"xge","p":30,"ok":"f2e4f66659","m":"ЕЧУТР"}
 {"k":"sub:cavalier/vigilant-defender","b":"xge","p":30,"ok":"6173e7b215","m":"ЕЧУТР"}
 {"k":"sub:samurai","b":"xge","p":31,"ok":"f11900de13","m":"ЕЧУТР"}
@@ -257,7 +257,7 @@
 {"k":"sub:light-domain/radiance-of-the-dawn","b":"phb","p":60,"ok":"994d60c5ea","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:light-domain/improved-flare","b":"phb","p":60,"ok":"a830aa63f2","m":"ЕЧУТР"}
 {"k":"sub:light-domain/light-potent","b":"phb","p":60,"ok":"1f26a1b7f7","m":"ЕЧУТР"}
-{"k":"sub:light-domain/corona-of-light","b":"phb","p":60,"w":["30 фт только словами"],"ok":"b9e98ebe30","m":"ЕЧУТР"}
+{"k":"sub:light-domain/corona-of-light","b":"phb","p":60,"w":["30 фт только словами"],"ok":"632562f374","m":"ЕЧУТР"}
 {"k":"sub:nature-domain","b":"phb","p":61,"ok":"dd34e95007","m":"ЕЧУТР"}
 {"k":"sub:nature-domain/nature-spells","b":"phb","p":61,"ok":"02a9ffe5d3","m":"ЕЧУТР"}
 {"k":"sub:nature-domain/acolyte-of-nature","b":"phb","p":61,"ok":"79a40c4f50","m":"ЕЧУТР"}
@@ -277,7 +277,7 @@
 {"k":"sub:trickery-domain","b":"phb","p":62,"ok":"601b77e99b","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain/trickery-spells","b":"phb","p":62,"ok":"2d7aafd649","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain/blessing-of-the-trickster","b":"phb","p":62,"ok":"002e3fe5cc","m":"ЕЧУТР"}
-{"k":"sub:trickery-domain/invoke-duplicity","b":"phb","p":62,"ok":"34a994a9ce","m":"ЕЧУТР"}
+{"k":"sub:trickery-domain/invoke-duplicity","b":"phb","p":62,"ok":"d535c8e4f6","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain/cloak-of-shadows","b":"phb","p":62,"ok":"7ea7b4814e","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain/trickery-strike","b":"phb","p":62,"ok":"38906cf0b4","m":"ЕЧУТР"}
 {"k":"sub:trickery-domain/improved-duplicity","b":"phb","p":62,"s":["в книге bonus, у нас без кнопки"],"ok":"b58b5f7218","m":"ЕЧУТР"}
@@ -422,7 +422,7 @@
 {"k":"sub:oath-of-vengeance/vengeance-spells","b":"phb","p":87,"ok":"714ee72f2a","m":"ЕЧУТР"}
 {"k":"sub:oath-of-vengeance/abjure-enemy","b":"phb","p":87,"ok":"6fa617f0a0","m":"ЕЧУТР"}
 {"k":"sub:oath-of-vengeance/vow-of-enmity","b":"phb","p":87,"w":["состояние unconscious только словами"],"ok":"d0448d937a","m":"ЕЧУТР"}
-{"k":"sub:oath-of-vengeance/relentless-avenger","b":"phb","p":87,"ok":"3866cd7209","m":"ЕЧУТР","n":"ведёт игрок: перемещение на половину скорости (футы не ведём)"}
+{"k":"sub:oath-of-vengeance/relentless-avenger","b":"phb","p":87,"ok":"757bfd2efe","m":"ЕЧУТР","n":"ведёт игрок: перемещение на половину скорости (футы не ведём)"}
 {"k":"sub:oath-of-vengeance/soul-of-vengeance","b":"phb","p":87,"ok":"f72ef45f8c","m":"ЕЧУТР"}
 {"k":"sub:oath-of-vengeance/avenging-angel","b":"phb","p":87,"ok":"4a4caa4334","m":"ЕЧУТР"}
 {"k":"sub:oathbreaker","b":"dmg","p":97,"ok":"a8d8b9466c","m":"ЕЧУТР"}
@@ -476,11 +476,11 @@
 {"k":"sub:beast-master/beast-master-companion","b":"phb","p":93,"w":["состояние incapacitated только словами","нет кнопки с ценой bonus"],"ok":"2ece716731","m":"ЕЧУТР","n":"оживление возвращает погибшего через минуту с полными хитами (TCE)"}
 {"k":"sub:beast-master/exceptional-training","b":"phb","p":93,"s":["в книге bonus, у нас без кнопки"],"ok":"6037378cc7","m":"ЕЧУТР"}
 {"k":"sub:beast-master/bestial-fury","b":"phb","p":93,"ok":"25e0a3caef","m":"ЕЧУТР"}
-{"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"a7c87da4dd","m":"ЕЧУТР"}
+{"k":"sub:beast-master/share-spells","b":"phb","p":93,"ok":"df331fbb56","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker","b":"xge","p":41,"ok":"2edaffb120","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/gloom-stalker-magic","b":"xge","p":41,"ok":"a53d79ad78","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/dread-ambusher","b":"xge","p":41,"ok":"9d68e5df02","m":"ЕЧУТР"}
-{"k":"sub:gloom-stalker/umbral-sight","b":"xge","p":41,"w":["состояние invisible только словами"],"ok":"e76b9372d1","m":"ЕЧУТР"}
+{"k":"sub:gloom-stalker/umbral-sight","b":"xge","p":41,"w":["состояние invisible только словами"],"ok":"686f116f32","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/iron-mind","b":"xge","p":41,"ok":"367105634f","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/stalkers-flurry","b":"xge","p":41,"ok":"9711fd83b8","m":"ЕЧУТР"}
 {"k":"sub:gloom-stalker/shadowy-dodge","b":"xge","p":41,"ok":"66c492e7a4","m":"ЕЧУТР"}
@@ -543,7 +543,7 @@
 {"k":"sub:inquisitive/unerring-eye","b":"xge","p":45,"w":["состояние blinded только словами","состояние deafened только словами"],"ok":"04e9b61b34","m":"ЕЧУТР"}
 {"k":"sub:inquisitive/eye-for-weakness","b":"xge","p":45,"ok":"e904a03459","m":"ЕЧУТР"}
 {"k":"sub:mastermind","b":"xge","p":46,"ok":"68ec65d58f","m":"ЕЧУТР"}
-{"k":"sub:mastermind/master-of-intrigue","b":"xge","p":46,"ok":"988ba25322","m":"ЕЧУТР"}
+{"k":"sub:mastermind/master-of-intrigue","b":"xge","p":46,"ok":"bfe73740d5","m":"ЕЧУТР"}
 {"k":"sub:mastermind/master-of-tactics","b":"xge","p":46,"w":["5 фт только словами","нет кнопки с ценой action"],"ok":"8fccf4b853","m":"ЕЧУТР"}
 {"k":"sub:mastermind/insightful-manipulator","b":"xge","p":46,"ok":"6b628c7066","m":"ЕЧУТР"}
 {"k":"sub:mastermind/misdirection","b":"xge","p":46,"ok":"717fd4371c","m":"ЕЧУТР"}
@@ -579,10 +579,10 @@
 {"k":"sub:berserker/retaliation","b":"phb","p":49,"ok":"9871cb9eb7","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior","b":"phb","p":50,"ok":"df96b8e9cb","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/spirit-seeker","b":"phb","p":50,"ok":"a23cc566f5","m":"ЕЧУТР"}
-{"k":"sub:totem-warrior/totem-spirit","b":"phb","p":50,"ok":"dfa6469da6","m":"ЕЧУТР"}
+{"k":"sub:totem-warrior/totem-spirit","b":"phb","p":50,"ok":"f7702cc1f3","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/aspect-of-the-beast","b":"phb","p":50,"w":["состояние incapacitated только словами"],"ok":"9c0f0dfc7b","m":"ЕЧУТР"}
 {"k":"sub:totem-warrior/spirit-walker","b":"phb","p":50,"ok":"0abbbd0d90","m":"ЕЧУТР"}
-{"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"a71aae4ef1","m":"ЕЧУТР"}
+{"k":"sub:totem-warrior/totemic-attunement","b":"phb","p":50,"w":["состояние frightened только словами"],"ok":"268509a4ad","m":"ЕЧУТР"}
 {"k":"sub:battlerager","b":"scag","p":121,"ok":"c49a6061a4","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"sub:battlerager/battlerager-armor","b":"scag","p":121,"w":["нет кнопки с ценой action"],"ok":"3d6d26ed7c","m":"ЕЧУТР"}
 {"k":"sub:battlerager/reckless-abandon","b":"scag","p":121,"ok":"ba5f832469","m":"ЕЧУТР"}
@@ -644,7 +644,7 @@
 {"k":"sub:way-of-the-drunken-master","b":"xge","p":34,"ok":"1932d1562c","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/drunken-bonus-proficiencies","b":"xge","p":33,"ok":"6699e6fb91","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/drunken-technique","b":"xge","p":33,"ok":"110847ff15","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-drunken-master/tipsy-sway","b":"xge","p":33,"w":["состояние prone только словами"],"ok":"7bea955c26","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-drunken-master/tipsy-sway","b":"xge","p":33,"w":["состояние prone только словами"],"ok":"f7a9fd7264","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/drunkards-luck","b":"xge","p":33,"ok":"97e76b1872","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/intoxicated-frenzy","b":"xge","p":33,"ok":"31bca092d2","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-kensei","b":"xge","p":34,"ok":"7dcb78ad57","m":"ЕЧУТР"}

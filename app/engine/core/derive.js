@@ -27,6 +27,20 @@ import { asHitOf } from './when.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { ModBag, chargesOf, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll } from './mods.js';
 
+/** Изменения, которые и так видны в числах листа: владения, языки, прибавки к характеристикам. */
+const IN_NUMS = /^(prof|exp|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic|say\.)/;
+/**
+ * Что у особенности нажимают: press — её кнопка; half — кнопка названа иначе, а половина обещания работает сама (Боевой
+ * заклинатель): такую особенность показывают и под её именем, иначе о пассивной половине узнать негде (ОЩ-54).
+ * @param {any} f
+ */
+function pressed(f) {
+  const acts = (f.acts || []).filter((/** @type {any} */ a) => a.cost !== 'auto');
+  if (!acts.length) return {};
+  const named = acts.some((/** @type {any} */ a) => !a.n || String(a.n).startsWith(f.n));
+  return { press: acts[0].id, ...(!named && (f.mods || []).some((/** @type {any} */ m) => !IN_NUMS.test(m.k)) ? { half: true } : {}) };
+}
+
 /** @typedef {import('./mods.js').Entry} Entry */
 /** @typedef {import('./mods.js').Owner} Owner */
 /** @typedef {import('./mods.js').RollCtx} RollCtx */
@@ -451,6 +465,11 @@ export function derive(hero, rulesIn, opt = {}) {
     for (const id of [...conds]) if (!was.includes(id)) conds.delete(id);
   }
   for (const id of conds) addMods(rules.conditions.get(id)?.mods, { kind: 'cond', id, n: D.CONDITIONS[id] });
+  // состояние пришло от чужого заклинания: его слова (спасбросок в конце хода, чем вырваться) держатся вместе с ним
+  for (const id of new Set((st.cond || []).filter((/** @type {any} */ c) => c.sp && conds.has(c.id)).map((/** @type {any} */ c) => c.sp))) {
+    const sp = rules.spells.get(id);
+    addMods(sp?.on?.mods, { kind: 'spell', id, n: sp?.n });
+  }
 
   // ——— переменные формул ———
   /** @type {Record<string, number>} */
@@ -1837,7 +1856,7 @@ export function derive(hero, rulesIn, opt = {}) {
     critSpell: critOf({ spell: true, atk: new Set(['spell']), weapon: new Set() }),
     acts,
     /** Умения героя (класс, раса, предыстория, варианты вроде метамагии): id, имя, чьё, где показывать; no — в этом теле не действует. */
-    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}), ...noFeat(o) })),
+    feats: owned.filter((o) => o.f?.id && o.f?.n).map((o) => ({ id: o.f.id, n: o.f.n, kind: o.kind, from: o.id, ...(o.cls ? { cls: o.cls } : {}), ...(o.ch ? { ch: o.ch } : {}), ...(o.by ? { by: o.by } : {}), ...(o.k0 ? { k: o.k0 } : {}), ...(o.f.where ? { where: [...o.f.where] } : {}), ...pressed(o.f), ...noFeat(o) })),
     hooks,
     flags: {
       castSomaticFull: flag('cast.somatic.full'),

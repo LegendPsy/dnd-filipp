@@ -18,7 +18,7 @@ export const tce = [
     ],
     note: 'выбранными инструментами можно пользоваться как фокусировкой для любого заклинания, которое вы накладываете Интеллектом' },
   { id: 'chef', n: 'Шеф-повар', en: 'Chef', book: 'tce', page: 79, asi: half('con', 'wis'),
-    mods: [{ k: 'prof.tool.cooks-utensils' }],
+    mods: [{ k: 'prof.tool.cooks-utensils' }, { k: 'say.rest-short', v: 'ваша еда лечит каждого, кто тратит кости хитов: ещё 1к8' }, { k: 'say.rest-long', v: 'приготовьте угощения: по числу бонуса мастерства' }],
     acts: [
       { id: 'chef-meal', n: 'Шеф-повар: еда на отдыхе', cost: 'free', when: 'rest-short', use: { n: 1, on: 'short' }, tgt: { n: 'pb + 4', self: true }, heal: '1d8', note: 'конец короткого отдыха: каждый, кто поел и потратил на лечение хотя бы одну кость хитов, восстанавливает ещё 1к8; хватает на 4 + бонус мастерства существ' },
       {
@@ -49,7 +49,7 @@ export const tce = [
     choose: [{ id: 'fighting-initiate-style', n: 'Боевой стиль', from: { grp: 'fighting-style', only: FIGHTER_STYLES }, swap: 'asi' }],
     note: 'стиль, которого у вас ещё нет; на уровне с увеличением характеристик можно заменить' },
   { id: 'gunner', n: 'Знаток огнестрельного оружия', en: 'Gunner', book: 'tce', page: 80, asi: half('dex'),
-    mods: [{ k: 'prof.weapon.firearm' }, { k: 'loading.none', if: 'weapon:firearm' }],
+    mods: [{ k: 'prof.weapon.firearm' }, { k: 'loading.none', if: 'weapon:firearm' }, { k: 'range.near', if: 'atk:ranged' }],
     note: 'враг в 5 футах не даёт помехи на дальнобойные атаки' },
   { id: 'metamagic-adept', n: 'Адепт метамагии', en: 'Metamagic Adept', book: 'tce', page: 80, pre: { cast: true },
     choose: [{ id: 'metamagic-adept-options', n: 'Два варианта метамагии', from: { grp: 'metamagic' }, count: 2, swap: 'asi' }],
