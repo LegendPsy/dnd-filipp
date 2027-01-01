@@ -79,3 +79,14 @@ test('друга уже нет в партии: вещь снова у того,
   assert.equal(await send(a, RING, 3, 'нет-такого').done, 'no');
   assert.deepEqual(a.items(), [RING]);
 });
+
+test('друг вышел из партии, не получив: вещь ждёт хозяина, и он её возвращает', async () => {
+  const w = world(), a = w.phone(A, [structuredClone(RING)]);
+  await send(a, RING, 3, w.seat(B)).done;
+  await w.srv.rpc('app_party_leave', { p_hero: B });
+  const [x] = await w.mail(A);
+  assert.equal(x.lost, true);
+  assert.equal(await fetch1(a, { ...x, byN: undefined }).done, 'yes');
+  assert.equal(count(a), 3);
+  assert.deepEqual(await w.mail(A), []);
+});

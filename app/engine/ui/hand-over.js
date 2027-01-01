@@ -158,7 +158,7 @@ export function sentSec(ctx, list, waits, back) {
   sec.append(partHead('Вы передали'), rowList(list.map((x) => {
     const n = manyOf(itemName(ctx, x.it), x.n);
     const b = softBtn('Вернуть', () => back?.(x), 'hand-back');
-    const r = x.got ? pickRow(n, `${x.toN}: получено`, null, { cls: 'is-flat' }) : waits(x) ? pickRow(n, 'Возвращается к вам', null, { cls: 'is-flat' }) : workRow(n, `${x.toN}: ещё в пути`, back ? [b] : []);
+    const r = x.got ? pickRow(n, `${x.toN}: получено`, null, { cls: 'is-flat' }) : waits(x) ? pickRow(n, 'Возвращается к вам', null, { cls: 'is-flat' }) : workRow(n, x.lost ? `${x.toN}: больше не в партии, верните вещь себе` : `${x.toN}: ещё в пути`, back ? [b] : []);
     awaits(r, x.id);
     return r;
   })));

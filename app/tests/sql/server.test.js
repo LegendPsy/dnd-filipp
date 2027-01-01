@@ -648,3 +648,94 @@ test('вещь в общих запасах лежит целиком: свит�
   assert.equal(no, 'many', 'запасы не растут без предела');
   assert.equal((await ask({ stock: { k: 'it:1', d: -1 } })).data.no, undefined, 'забрать можно и из полных');
 });
+
+/** Отдать и забрать через настоящий сервер. */
+async function mailers() {
+  const t = await trio(), { b, code } = t;
+  const ch = async (/** @type {string} */ id, /** @type {any} */ c, /** @type {number} */ n) => (await b.rpc('app_party_change', { p_hero: id, p_ch: c, p_op: op(n) })).data;
+  const state = async (/** @type {string} */ id) => (await b.rpc('app_party_mine', { p_hero: id })).data;
+  const mail = async (/** @type {string} */ id) => (await state(id)).mail;
+  const seat = async (/** @type {string} */ id) => (await b.rows(`select seat from app_party_members where hero_id = '${id}'`))[0]?.seat;
+  const give = async (/** @type {string} */ from, /** @type {string} */ to, /** @type {number} */ n, /** @type {any} */ it = { name: 'Кольцо', note: 'Тёплое.', hid: true, ch: null }) => ch(from, { hand: { to: await seat(to), it, n: 2 } }, n);
+  return { ...t, b, code, ch, state, mail, seat, give };
+}
+
+test('вещь другу: приходит целиком и один раз, видят только двое, звонок называет получателя', { skip: noPg }, async () => {
+  const { b, code, ch, state, mail, seat, give, rings, party } = await mailers();
+  const { ch: line, rev } = await party();
+  await rings();
+  const s = await give(A, B, 1);
+  assert.equal(s.state.log.length, (await state(C)).log.length, 'в «Что менялось» её нет');
+  assert.deepEqual(await rings(), [{ ...ring(line, rev + 1), payload: { v: rev + 1, to: await seat(B) } }]);
+  assert.equal((await give(A, B, 1)).dup, true);
+  const [x, ...more] = await mail(B);
+  assert.equal(more.length, 0);
+  assert.deepEqual(x, { id: op(1), to: await seat(B), toN: x.toN, by: await seat(A), byN: x.byN, n: 2, at: x.at, it: { name: 'Кольцо', note: 'Тёплое.', hid: true, ch: null } });
+  assert.deepEqual([(await mail(A)).length, await mail(C)], [1, []]);
+  assert.ok(!JSON.stringify([await state(A), await state(B), await state(C)]).match(/[abc]{32}/), 'кодов героев в ответе нет');
+  assert.equal((await ch(C, { fetch: op(1) }, 2)).no, 'mail', 'чужую вещь не забрать');
+  assert.equal((await ch(B, { fetch: op(1), party: code }, 3)).no, undefined);
+  assert.equal((await ch(B, { fetch: op(1), party: code }, 3)).dup, true, 'ответ потерялся: повтор говорит «да»');
+  assert.equal((await ch(B, { fetch: op(1) }, 4)).no, 'mail');
+  assert.equal((await ch(A, { fetch: op(1) }, 5)).no, 'mail', 'полученное назад не забрать');
+  assert.deepEqual([await mail(B), (await mail(A))[0].got], [[], true]);
+  await b.run(`update app_party_mail set got_at = now() - interval '2 days'`);
+  assert.deepEqual(await mail(A), []);
+  await b.run(serverSql());
+  await rings();
+  await ch(A, { money: { gp: 1 } }, 6);
+  assert.equal((await rings())[0].payload.to, undefined);
+});
+
+test('вещь другу: вернуть и получить вместе — она у одного', { skip: noPg }, async () => {
+  const { ch, give, b } = await mailers();
+  for (let i = 0; i < 8; i++) {
+    await give(A, B, 10 + i);
+    const r = await Promise.all([ch(A, { fetch: op(10 + i) }, 30 + i), ch(B, { fetch: op(10 + i) }, 50 + i)]);
+    assert.deepEqual(r.map((x) => x.no || 'да').sort(), ['mail', 'да'].sort());
+  }
+  assert.equal((await b.rows('select 1 from app_party_mail where got_at is null')).length, 0);
+});
+
+test('вещь другу: вышли, убрали, удалили, сменили код — она не пропадает', { skip: noPg }, async () => {
+  const { b, code, ch, mail, seat, give } = await mailers();
+  const join = (/** @type {string} */ id, /** @type {string} */ c) => b.rpc('app_party_join', { p_hero: id, p_code: c, p_card: { n: id[0] } });
+  await give(A, B, 1);
+  await b.rpc('app_party_leave', { p_hero: B });
+  assert.deepEqual([(await mail(A))[0].lost, (await mail(A))[0].to], [true, '']);
+  // ушёл в другую партию: оттуда не видно, вернулся — видно снова
+  await b.rpc('app_party_make', { p_hero: B, p_card: {} });
+  assert.deepEqual(await mail(B), []);
+  assert.equal((await ch(B, { fetch: op(1) }, 2)).no, 'mail');
+  const now = (await b.rpc('app_party_recode', { p_hero: A, p_code: code })).data.code;
+  await join(B, now);
+  assert.equal((await mail(B)).length, 1);
+  assert.equal((await mail(A))[0].lost, undefined);
+  // хозяин вышел, собрал свою партию и забирает оттуда
+  await b.rpc('app_party_make', { p_hero: A, p_card: {} });
+  assert.equal((await mail(A))[0].by, await seat(A));
+  assert.equal((await ch(A, { fetch: op(1) }, 3)).no, undefined);
+  assert.deepEqual(await mail(B), []);
+  // получателя стёрли насовсем: хозяин возвращает
+  await give(B, C, 4);
+  await b.rpc('app_hero_delete', { p_id: C });
+  assert.equal((await mail(B))[0].lost, true);
+  await b.run(`delete from app_heroes where id = '${C}'`);
+  assert.equal((await ch(B, { fetch: op(4) }, 5)).no, undefined);
+  assert.equal((await b.rows('select 1 from app_party_mail')).length, 0);
+});
+
+test('вещь другу: себе, чужому, без номера, слишком большую и без счёта не отдать', { skip: noPg }, async () => {
+  const { b, ch, give, seat } = await mailers(), it = { name: 'Верёвка' };
+  assert.equal((await give(A, A, 1)).no, 'mate');
+  assert.equal((await ch(A, { hand: { to: 'нет', it, n: 1 } }, 2)).no, 'mate');
+  assert.equal((await give(A, B, 3, { note: 'ъ'.repeat(4500) })).no, 'big');
+  const to = await seat(B);
+  assert.equal((await b.rpc('app_party_change', { p_hero: A, p_ch: { hand: { to, it, n: 1 } } })).ok, false);
+  for (const n of [0, -3]) assert.equal((await b.rpc('app_party_change', { p_hero: A, p_ch: { hand: { to, it, n } }, p_op: op(90 + n) })).ok, false);
+  let no = '', n = 0;
+  for (; n < 60 && !no; n++) no = (await give(A, B, 100 + n)).no || '';
+  assert.deepEqual([no, n], ['way', 41]);
+  assert.equal((await ch(A, { fetch: op(100) }, 99)).no, undefined);
+  assert.equal((await give(A, B, 200)).no, undefined, 'вернул одну — место есть');
+});
