@@ -592,7 +592,7 @@ const raceMark = (t) => raceSign(t.race || '', !!t.res && t.res.r.left > 0);
 const RES_RULE = { sorc: 'rule:sorc', hd: 'rule:hd', charge: 'rule:charges', insp: 'rule:insp' };
 
 /**
- * @typedef {{k: 'mark'|'race'|'left'|'price'|'slot'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
+ * @typedef {{k: 'mark'|'race'|'left'|'price'|'slot'|'pact'|'charge'|'hd', mark: () => HTMLElement|null, say: string, title: string, text: string, more?: string}} TileMark
  * k — какой знак; mark — собрать его самого, как на плитке; say — что он значит, коротко; title и text — подсказка
  * по нажатию; more — что открыть по «Читать целиком» (ссылка справки: правило или источник запаса).
  */
@@ -667,7 +667,7 @@ export function tileMarks(ctx, t) {
       // ячейка договора: круг у неё всегда свой, и возвращает её любой отдых
       const P = ctx.sheet.pact || {}, other = (ctx.sheet.slots || []).some((/** @type {any} */ x) => x.max > 0);
       out.push({
-        k: 'slot', mark,
+        k: 'pact', mark,
         say: p.off ? (other ? 'подходящих ячеек не осталось' : 'ячеек договора не осталось') : `${free ? 'или ячейку' : 'тратит ячейку'} договора${P.lvl ? ` ${roman(P.lvl)} круга` : ''}`,
         title: 'Ячейка договора',
         text: p.off ? `Квадратик погас: ${other ? 'подходящих ячеек' : 'ячеек договора'} не осталось. Ячейки договора возвращает и короткий отдых.`

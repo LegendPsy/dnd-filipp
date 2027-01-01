@@ -642,7 +642,7 @@ function slotBar(ctx) {
   // в облике, где ячейки тратить не на что, полосы нет: место плиткам
   if (!s.shows.slots) return null;
   /** @type {Map<number, any>} */
-  const by = new Map((s.slotsPay || []).filter((/** @type {any} */ x) => x.max > 0 || x.left > 0).map((/** @type {any} */ x) => [x.lvl, x]));
+  const by = new Map((s.slotsPay || []).filter((/** @type {any} */ x) => x.max || x.left).map((/** @type {any} */ x) => [x.lvl, x]));
   if (!by.size) return null;
   const bar = btn('tk-slots ft-slotbar', () => slotsSheet(ctx));
   bar.setAttribute('aria-label', `Ячейки заклинаний: ${[...by].map(([l, x]) => `${roman(l)} круг ${x.left} из ${x.max}${x.pact ? `, договора ${x.pact.left} из ${x.pact.max}` : ''}`).join(', ')}`);

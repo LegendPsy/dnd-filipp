@@ -1610,7 +1610,7 @@ export function mountRoll2(app, opts = {}) {
     else { field.querySelector('.r2-taps')?.remove(); const m0 = res.querySelector('.r2-mean'); if (m0 && said && curRolls0?.[0]?.kind === 'attack') m0.textContent = `Мастер сказал: ${said}`; }
     said = '';
     // окно применения без плитки (атака призванного): сверху что применяют, а не название отдельного броска
-    title.textContent = (use && !tileBox.firstChild ? use.name : '') || opts.name?.(rolls[0]) || (rolls.length > 1 && KINDS[rolls[0].kind]) || KIND[rolls[0].kind] || 'Бросок';
+    title.textContent = (use && !tileBox.firstChild ? use.name : '') || (rolls.length > 1 && KINDS[rolls[0].kind]) || opts.name?.(rolls[0]) || KIND[rolls[0].kind] || 'Бросок';
     zone.replaceChildren();
     zone.classList.remove('is-desc', 'has-why', 'is-landed');
     if (!open) { panel.getAnimations().forEach((a) => a.cancel()); layer.classList.remove('is-fold'); panel.style.transform = ''; }
