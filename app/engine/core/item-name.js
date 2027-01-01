@@ -11,5 +11,8 @@ export function itemName(rules, it) {
   const b = it.base !== undefined && rec?.base && (rec.base.of?.length ?? 2) > 1 ? rules.items.get(it.base)?.n : undefined;
   if (!b) return n;
   const plus = /^(?:Оружие|Доспех|Боеприпасы) (\+\d)$/.exec(n);
-  return plus ? `${b} ${plus[1]}` : `${n}: ${b.toLowerCase()}`;
+  if (!plus) return `${n}: ${b.toLowerCase()}`;
+  // «Арбалет, ручной» в каталоге стоит рядом с другими арбалетами; с прибавкой это «Ручной арбалет +1»
+  const [thing, kind] = b.split(', ');
+  return `${kind ? `${kind[0].toUpperCase()}${kind.slice(1)} ${thing.toLowerCase()}` : b} ${plus[1]}`;
 }

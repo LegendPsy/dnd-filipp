@@ -25,6 +25,8 @@ test('Лепка земли: длящихся эффектов не больше
 test('Предел у каждого свой, срок из книги', () => {
   for (const [id, n] of /** @type {[string, number][]} */ ([['control-flames', 3], ['mold-earth', 2], ['shape-water', 2], ['prestidigitation', 3], ['thaumaturgy', 3]])) {
     assert.equal(rules.spells.get(id)?.eff?.many, n, id);
+    // имя длящегося варианта стоит второй строкой плитки «Действует сейчас»: длинное там не показывается
+    for (const w of rules.spells.get(id)?.eff?.pick || []) if (w.dur !== 'inst') assert.ok(w.n.length <= 24, `${id}: «${w.n}»`);
   }
   let h = run(mage(), ['light', 'shape', 'light'].map((w) => cast('control-flames', w)));
   assert.equal(on(h, 'control-flames').length, 3);
@@ -55,6 +57,7 @@ test('Авторский сбор: золото уходит из кошельк
 
 test('Оружие +1 зовётся своим именем: в сумке, в строке атаки и в счёте', () => {
   assert.equal(itemName(rules, { id: 'plus-1-weapon', base: 'greatsword' }), 'Двуручный меч +1');
+  assert.equal(itemName(rules, { id: 'plus-1-weapon', base: 'hand-crossbow' }), 'Ручной арбалет +1');
   assert.equal(itemName(rules, { id: 'weapon-of-warning', base: 'rapier' }), 'Оружие предупреждения: рапира');
   assert.equal(itemName(rules, { id: 'plus-1-weapon' }), 'Оружие +1');
   let h = hero('warlock', 5, 'hexblade', { score: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 18 } });
@@ -69,5 +72,5 @@ test('Оружие +1 зовётся своим именем: в сумке, в 
   assert.match(lines.replaceAll('\u00a0', ' '), /\(Харизма\).*\+ 1 \(«Длинный меч \+1»\)/, 'Харизма названа отдельно от меча');
   const dmg = /** @type {any} */ (apply(hit.hero, { t: 'attack', with: uid, mode: 'dmg' }, rules, { src }));
   const all = [hit, dmg].flatMap((r) => r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.kind === 'dmg').map((/** @type {any} */ e) => explainShort(e).join(' ')).join('\n');
-  assert.match(all, /Харизма/, 'и в уроне тоже');
+  assert.match(all, /модификатор Харизмы/, 'и в уроне тоже');
 });
