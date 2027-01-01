@@ -1,4 +1,5 @@
 // Рисунки сосуда гения (одобрены Алексеем 2026-12-24): силуэт, грани и огонёк, который горит, когда внутри кто-то есть.
+import { artAttr } from './sign-art.js';
 /** @type {Record<string, string>} */
 const P = {
   lamp: '<path class="b" d="M20 58c2 13 13 20 29 20 17 0 27-9 30-22 4 0 11-3 14-12-7 3-13 2-17 0-8-5-17-7-27-7s-22 4-27 12c-6-1-13-8-15-15-4 11 3 22 13 24z"/><path class="l" d="M22 49c-9-5-15 0-14 6 1 5 7 8 13 6M41 37c1-6 15-6 16 0M49 32v-4M36 78l-5 8h36l-5-8M33 57c10 4 24 4 33 0"/><circle class="g" cx="49" cy="25" r="3"/><path class="f" d="M93 40c-4-6 2-9 0-16 6 5 7 12 0 16z"/>',
@@ -9,4 +10,4 @@ const P = {
   lantern: '<path class="b" d="M32 36h36l5 44H27z"/><path class="l" d="M42 36l-3 44M58 36l3 44M30 58h40M24 86h52M38 18c0-14 24-14 24 0"/><path class="g" d="M28 36l12-16h20l12 16zM25 80h50v6H25z"/><path class="f" d="M50 74c-8-4-6-12 0-19 6 7 8 15 0 19z"/>',
 };
 /** Рисунок сосуда. @param {string} k lamp, bottle, urn, ring, idol, lantern @param {boolean} lit внутри кто-то есть */
-export const vesselPic = (k, lit) => `<svg class="vessel-pic${lit ? ' is-lit' : ''}" viewBox="0 0 100 94" aria-hidden="true">${P[k]}</svg>`;
+export const vesselPic = (k, lit) => `<svg${artAttr(`ves-${k}`)} class="vessel-pic${lit ? ' is-lit' : ''}" viewBox="0 0 100 94" aria-hidden="true">${P[k]}</svg>`;

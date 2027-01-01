@@ -15,12 +15,14 @@ import { warmPuffs } from '../roll-fx/tex.js';
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
  * @typedef {{a: Shot, b: Shot, cmds: any[], dice?: boolean, tap?: string, app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними, dice — среди них был бросок, tap — имя плитки листа, с которой всё началось
- * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, keep?: boolean, own?: (n: News, d: any) => boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
+ * @typedef {{id: string, look?: boolean, undo?: boolean, more?: boolean, keep?: boolean, smooth?: boolean, ready?: () => Promise<any>, own?: (n: News, d: any) => boolean, when: (n: News) => any, pre?: (n: News, d: any) => any,
  *   post: (n: News, d: any, was: any) => {go: () => void, drop?: () => void} | null}} Effect
  *   undo — играет только на «Отменить», остальные на нём молчат
  *   more — повторы, пока окно открыто, складываются в один раз
  *   keep — ждёт дальше, даже если в открытом окне случилось ещё что-то без своего рисунка
  *     (то же самое, если when ответил { keep: true }: проверка и удар того же дела)
+ *   ready — чего дождаться до начала (рисунки ещё едут); до этого лист держат в прежнем виде
+ *   smooth — начинать, только когда кадры пошли ровно: сразу после загрузки телефон ещё занят, и начало пропадало в запинке
  *   own — случившееся следом и есть продолжение ждущего дела (бросок потратил одноразовое умение): других рисунков не искать
  *   look — эффект сам показывает смену облика, переворот листа не нужен; то же у одного случая: flat в том, что вернул when
  * @typedef {{e: Effect, n: News, d: any, was: any, act: {go: () => void, drop?: () => void} | null}} Wait
@@ -29,6 +31,9 @@ import { warmPuffs } from '../roll-fx/tex.js';
 /** Эффект взял смену облика на себя: лист не переворачивают, а окна поверх него закрываются. flat — только когда облик и правда сменился: иначе
  * закрылось бы окно, где ещё спрашивают («Попал» или «Мимо» у «Ведьмина снаряда»). @param {Effect} e @param {News} n @param {any} d */
 const closes = (e, n, d) => !!e.look || (!!d.flat && n.a.sheet.look?.key !== n.b.sheet.look?.key);
+
+/** Столько ровных кадров подряд значит «телефон освободился»; дольше EVEN_MS не ждём: слабый телефон ровным не станет. */
+const EVEN = 5, EVEN_MS = 1200;
 
 /** Последние команды игрока, новая первая. @type {any[]} */
 let last = [];
@@ -48,7 +53,9 @@ export function mountLive(app, { free, rules, effects }) {
     const n = /** @type {Element} */ (e.target), d = /** @type {HTMLElement | null | undefined} */ (n.closest?.('.sheet-pane .ft-card'))?.dataset;
     if (d) tap = d.act || d.spell || d.atk || ''; else if (!n.closest?.('.drawer-layer, .app-notice')) tap = '';
   }, true);
-  if (can()) setTimeout(warmPuffs, 1500);
+  // готовить заранее только в тишине: посреди эффекта это запинка
+  const puffs = () => { if (app.dataset.live) setTimeout(puffs, 500); else warmPuffs(); };
+  if (can()) setTimeout(puffs, 1500);
   /** Ждёт, пока закроются окна. @type {Wait | null} */
   let wait = /** @type {Wait | null} */ (null);
 
@@ -57,14 +64,18 @@ export function mountLive(app, { free, rules, effects }) {
   const drop = () => { wait?.act?.drop?.(); wait = null; delete app.dataset.live; };
   /** @param {Wait} w */
   const start = (w) => {
-    let clear = 0, first = true;
-    const tick = () => {
+    let clear = 0, first = true, come = !w.e.ready, even = w.e.smooth ? 0 : EVEN, last = 0, since = 0;
+    w.e.ready?.().finally(() => { come = true; });
+    const tick = (/** @type {number} */ t) => {
       if (wait !== w) return;
       if (!app.isConnected) { drop(); return; }
       // ряды плиток раскладываются по местам кадром позже перерисовки (place.js) — придержать прежний вид и на них
       if (first) { first = false; hold(w); }
-      clear = free() ? clear + 1 : 0;
-      if (clear < 2) { requestAnimationFrame(tick); return; }
+      clear = free() && come ? clear + 1 : 0;
+      if (clear === 1) since = t;
+      if (even < EVEN) even = clear > 1 && t - last < 45 ? even + 1 : 0;
+      last = t;
+      if (clear < 2 || (even < EVEN && t - since < EVEN_MS)) { requestAnimationFrame(tick); return; }
       wait = null;
       w.act?.go();
       const done = () => { if (!wait) delete app.dataset.live; };

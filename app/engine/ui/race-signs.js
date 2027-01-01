@@ -1,5 +1,6 @@
 // Знаки рас на кнопках («бесплатный раз от расы»): game-icons.net (через npm @iconify-json/game-icons), лицензия CC BY 3.0,
 // авторы — в app/icons/CREDITS.md. Содержимое <svg viewBox="0 0 512 512">, цвет из CSS (currentColor).
+import { artAttr } from './sign-art.js';
 
 /** @type {Record<string, string>} */
 const GLYPH = {
@@ -74,5 +75,5 @@ const BY = /** @type {Array<[string, string]>} */ ([
 /** SVG-знак расы героя (запасной — человек). @param {string | undefined} race */
 export function raceGlyph(race) {
   const hit = BY.find(([k]) => race === k || race?.startsWith(k + '-'));
-  return `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH[hit ? hit[1] : 'person']}</svg>`;
+  return `<svg${artAttr(`race-${hit ? hit[1] : 'person'}`)} viewBox="0 0 512 512" aria-hidden="true">${GLYPH[hit ? hit[1] : 'person']}</svg>`;
 }
