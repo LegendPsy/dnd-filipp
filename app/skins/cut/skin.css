@@ -145,7 +145,7 @@
   --p-btn-gear: none; --p-btn-help: none; --p-btn-undo: none; --vec-btn: 1; /* круглые кнопки портрета целиком */
   --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
   --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
-  --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком */
+  --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; --res-mask: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком; --res-mask и --art-rest только у запасов: скин класса их не трогает, запасы у всех одни */
   /* знак цены хода: краска --m-cost-*, форма --sign-* (у рисунка из файла — none), доля монеты --sign-coin. Один на монеты «Боя», монеты правой шторки и заголовки */
   --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
   --slot-form: 2.5px; /* скругление ячейки */
@@ -225,7 +225,7 @@
   --rs-insp: rgb(var(--t-violet-96));
   --cost-act: var(--c-gem, rgb(var(--t-gold)));
   --cost-bon: rgb(var(--t-amber-77));
-  --cost-rea: rgb(var(--t-violet-67));
+  --cost-rea: rgb(var(--t-violet-67)); --mk-react: rgb(196, 147, 255); /* слово «реакцией» в описании: цвет реакции скина, светлее рамки */
   --adv-ink: rgb(var(--t-green-84));
   --adv-bg: rgba(var(--s-green-75), .16);
   --adv-line: rgba(var(--l-green-82), .6);

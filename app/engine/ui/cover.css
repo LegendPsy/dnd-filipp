@@ -223,6 +223,8 @@
 /* рамка с навесом сверху: буква имени и знак существа опускаются из-под него */
 .skin-on .ch-pic > :is(.ch-mono, .sm2-face) { translate: 0 var(--pic-low); }
 .skin-on .ch-frame { border: 0 solid transparent; border-image: var(--p-pic); }
+/* малый портрет в подсказке («свои 45 / 45» под обликом) без рамки: он меньше её завитков, и рамка вылезала на всю шапку */
+.ft-me .ch-frame { display: none; }
 .skin-on .sg-star { background: var(--art-star) center / contain no-repeat; }
 .skin-on .sg-nest { background: var(--art-nest) center / contain no-repeat; }
 .skin-on .sg-moon { background: var(--art-moon) center / contain no-repeat; }
@@ -257,7 +259,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on .bg-ic[data-art] { -webkit-mask-image: var(--art-mask, var(--ic-m)); mask-image: var(--art-mask, var(--ic-m)); }
 /* знаки запасов: та же клетка вместо маски и двух цветов */
 .skin-on .pip.rs.rs-ic.rs-art { background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat, var(--art-rest, var(--rs-fill, var(--rs-3d, none), radial-gradient(closest-side, var(--rs-a, var(--rs-pool)) 36%, var(--rs-b, var(--rs-pool)) 104%)));
-  -webkit-mask: var(--art-mask, var(--rs-m) center / contain no-repeat); mask: var(--art-mask, var(--rs-m) center / contain no-repeat); }
+  -webkit-mask: var(--res-mask, var(--rs-m) center / contain no-repeat); mask: var(--res-mask, var(--rs-m) center / contain no-repeat); }
 /* ── Знаки рисунком: один знак — один рисунок везде, где стоит (двери окон, поле поиска, нижний ряд) ── */
 .skin-on svg[data-ic='by-dm'] { --art-ic: var(--art-ic-dm); }
 .skin-on svg[data-ic='rolls'] { --art-ic: var(--art-ic-die); }
@@ -288,7 +290,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
    Скин может нарисовать раму каждой детали: имя --p-… это готовый border-image. Рама ложится на край плитки и чуть за него,
    места не занимает, поэтому ничего не двигается. Скин без рисунка (none) оставляет линию кода. Какая рама у детали сейчас,
    говорит --pf: её меняют цена хода и состояние, сама деталь одна. */
-.skin-on :is(.ft-card, .num-t:not(.is-ab), .roll, .ft-row, .bar-p, .purse, .tag-p, .cond-tile, .p2-st, .pk-row, .lr-door, .party-m, .ps-bar, .so-it, .so-free, .fo-it, .as-row, .vessel-b, .vessel-look, .lv-cell, .sb-field, .sb-row, .side-r:not(.is-ab), .dr-cat, .dr-opt, .ft-down, .fld, .foot-b, .ft-now, .ft-start, .k-step, .tag, .ft-field, .mode-sw-r, .bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b, .ft-cls, .tk-lvl, .tk-slot b, .sb-row > b, .num-b, .mk-ta, .mk-tb, .mk-tr) { border-image: var(--pf) !important; }
+.skin-on :is(.ft-card, .num-t:not(.is-ab), .roll, .ft-row, .bar-p, .purse, .tag-p, .cond-tile, .p2-st, .pk-row, .lr-door, .party-m, .ps-bar, .so-it, .so-free, .fo-it, .as-row, .vessel-b, .vessel-look, .lv-cell, .sb-field, .sb-row, .side-r:not(.is-ab), .dr-opt, .ft-down, .fld, .foot-b, .ft-now, .ft-start, .k-step, .tag, .ft-field, .mode-sw-r, .bar-b, .st-seg, .fd-hp, .party-hp, .lr-door-bar, .sm2-bar, .ft-row-b, .ft-cls, .tk-lvl, .tk-slot b, .sb-row > b, .num-b, .mk-ta, .mk-tb, .mk-tr) { border-image: var(--pf) !important; }
 /* плитка дела: рама по цене хода */
 .skin-on :is(.ft-card, .cond-tile, .party-m, .ps-bar, .so-it, .fo-it, .as-row, .vessel-b, .vessel-look) { --pf: var(--p-card); }
 .skin-on button:not(.ft-gem):has(.cost-action) { --pf: var(--p-card-act); }
@@ -298,8 +300,8 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on :is(.ft-card.is-bad, .cond-tile.is-no, .ft-down) { --pf: var(--p-warn); }
 .skin-on :is(.ft-card.is-free, .so-free, .as-row.is-empty) { --pf: var(--p-free); }
 /* плитка числа, строка, дверь */
-.skin-on :is(.ft-row, .num-t, .roll, .bar-p, .purse, .tag-p, .p2-st, .pk-row, .lr-door, .lv-cell, .sb-field, .sb-row, .side-r, .dr-cat, .dr-opt, .num-b) { --pf: var(--p-num); }
-.skin-on :is(.num-t, .roll, .p2-st, .pk-row, .side-r, .dr-cat, .dr-opt):is(.is-on, .is-rolled, .is-picked, .is-pick, [aria-pressed='true']), .skin-on .sb-row.is-pick { --pf: var(--p-num-on); }
+.skin-on :is(.ft-row, .num-t, .roll, .bar-p, .purse, .tag-p, .p2-st, .pk-row, .lr-door, .lv-cell, .sb-field, .sb-row, .side-r, .dr-opt, .num-b) { --pf: var(--p-num); }
+.skin-on :is(.num-t, .roll, .p2-st, .pk-row, .side-r, .dr-opt):is(.is-on, .is-rolled, .is-picked, .is-pick, [aria-pressed='true']), .skin-on .sb-row.is-pick { --pf: var(--p-num-on); }
 /* поле ввода, желобок половинок и пластинка в нём */
 .skin-on .fld { --pf: var(--p-fld); }
 .skin-on .mode-sw-r { --pf: var(--p-groove); }

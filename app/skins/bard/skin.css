@@ -8,17 +8,13 @@
 @font-face { font-family: 'Скин текст'; font-weight: 500 600; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-500-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
-.lk-shield-bard {
+.lk-bard {
   --m-shield: url('../../skins/bard/img/shield.webp') center / 100% 100% no-repeat;
   --c-shield: rgb(255, 244, 220);
-}
-.lk-heart-bard {
   --m-heart-rim: url('../../skins/bard/img/heart-rim.webp') center / 100% 100% no-repeat;
   --m-heart: url('../../skins/bard/img/heart.webp') center / 100% 100% no-repeat;
   --m-heart-ic: url('../../skins/bard/img/heart.webp');
   --c-hp: url('../../skins/bard/img/blood.webp') 0 50% / auto 100%;
-}
-.lk-tiles-bard {
   --num-ab-line: transparent;
   --num-ab-bg: url('../../skins/bard/img/ab.webp') 0 0 / 600% 100% no-repeat border-box;
   --c-ab-ink: rgb(58, 20, 8);
@@ -30,8 +26,6 @@
   --c-ab-dis: rgb(142, 20, 14);
   --ab-light: none;
   --m-ab-on: linear-gradient(rgba(var(--l-gold-83), .30), rgba(var(--l-gold-83), .30)), var(--num-ab-bg);
-}
-.lk-sheet-bard {
   --t-bark-46: 94, 84, 87;
   --t-violet-45: 134, 60, 82;
   --t-violet-51: 161, 73, 100;
@@ -120,8 +114,6 @@
   --sheet-bg: radial-gradient(90% 40% at 50% 0%, rgb(38, 19, 25), transparent 70%), rgb(21, 10, 14);
   --panel-fill: linear-gradient(180deg, rgb(51, 25, 33), rgb(39, 19, 25) 62%);
   --drawer-bg: var(--m-grain), linear-gradient(180deg, rgb(57, 28, 37), rgb(42, 21, 27));
-}
-.lk-metal-bard {
   --t-ink: 240, 231, 215;
   --t-gold: 246, 216, 163;
   --t-gold-61: 173, 120, 32;
@@ -249,21 +241,11 @@
   --card-shadow: inset 0 1px 0 rgba(255, 246, 227, .2), inset 0 0 0 1px rgba(var(--l-ink), .13), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 2px 4px rgba(0, 0, 0, .34);
   --drawer-shadow: 0 -1px 0 rgba(226, 181, 110, .75), 0 -10px 30px rgba(0, 0, 0, .55);
   --panel-glow: radial-gradient(110% 46% at 22% 0%, rgba(232, 153, 17, .085), transparent 70%);
-}
-.lk-grain-bard {
   --m-grain: url('../../skins/bard/img/grain.webp') 0 0 / 192px;
-}
-.lk-sign-bard {
   --panel-art: url('../../skins/bard/img/sign.webp') 50% calc(100% - 58px) / 264px no-repeat;
-}
-.lk-title-bard {
   --f-title: 'Скин Бард слово', Georgia, serif;
   --f-text: 'Скин текст', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-}
-.lk-num-bard {
   --f-num: 'Скин Бард число', Georgia, serif;
-}
-.lk-slot-bard {
   --t-violet-67: 19, 152, 201;
   --t-violet-81: 136, 199, 221;
   --t-violet-86: 147, 219, 245;
@@ -275,7 +257,5 @@
   --m-slot: linear-gradient(135deg, rgb(252, 233, 242), rgb(237, 130, 184)) center / 44% 44% no-repeat, conic-gradient(from -45deg, rgb(242, 166, 204) 25%, rgb(214, 31, 122) 0 50%, rgb(134, 19, 77) 0 75%, rgb(233, 103, 168) 0);
   --m-cost-rea: linear-gradient(135deg, rgb(142, 217, 244), rgb(31, 133, 170) 60%, rgb(37, 91, 111));
   --rs-slot: rgb(244, 178, 211);
-}
-.lk-main-bard {
   --p-main: url('../../skins/bard/img/btn-main.svg') 16 fill / 16px / 0 stretch;
 }
