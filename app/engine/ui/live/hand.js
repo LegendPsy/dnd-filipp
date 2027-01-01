@@ -81,21 +81,13 @@ function push(S, pic, a, b, o) {
     const x = -uy * s * f * off + ux * f * .5, y = ux * s * f * off + uy * f * .5, sag = 1 - .03 * k * (1 - off);
     S.move(n, [{ transform: 'none' }, { transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${sag.toFixed(3)})`, offset: .3 }, { transform: `translate(${(-x * .2).toFixed(1)}px, ${(-y * .2).toFixed(1)}px)`, offset: .68 }, { transform: 'none' }], { duration: 300 + 90 * k, delay: t0, easing: 'ease-out' });
   }
-  /** @type {{x: number, y: number, t: number}[]} */
-  const track = [];
-  let gone = 0, hit = false;
+  let gone = 0, hit = false, was = a;
   return { hit: HIT, fly(/** @type {number} */ t) {
-    // след: вещь протёрла стол, светлая полоса тает следом
-    for (let i = 1; i < track.length; i++) {
-      const z = 1 - (t - track[i].t) / 420; if (z <= 0) continue;
-      g.lineCap = 'butt'; g.strokeStyle = `rgba(255, 238, 208, ${(.1 * k * z).toFixed(3)})`;
-      for (const e of [-.8, .8]) { g.lineWidth = 1.2 + 1.6 * k; g.beginPath(); g.moveTo(track[i - 1].x - uy * half * e, track[i - 1].y + ux * half * e); g.lineTo(track[i].x - uy * half * e, track[i].y + ux * half * e); g.stroke(); }
-    }
-    if (t < o.at) return;
+    if (o.rise && t < o.at) return;
     if (t >= HIT) { if (!hit) { hit = true; o.hit(); } return; }
     const q = way(t), pull = part(t, o.at, GO), back = PUSH ? Math.sin(pull * Math.PI * .5) * 9 * (1 - part(t, GO, GO + 70)) : 0, sag = PUSH ? 1 - .06 * both(part(t, o.at, o.at + 90)) * (1 - part(t, GO, GO + 90)) : 1;
-    const x = a.x + dx * q - ux * back, y = a.y + dy * q - uy * back, z = size(q), step = Math.hypot(x - (track.at(-1)?.x ?? a.x), y - (track.at(-1)?.y ?? a.y));
-    if (t >= GO) { track.push({ x, y, t }); gone += step; }
+    const x = a.x + dx * q - ux * back, y = a.y + dy * q - uy * back, z = size(q), step = Math.hypot(x - was.x, y - was.y);
+    if (t >= GO) { was = { x, y }; gone += step; }
     for (; gone > 13 / k; gone -= 13 / k) { const e = rnd(-1, 1); S.crumb(x - uy * half * z * e - ux * 12, y + ux * half * z * e * .5 + pic.h * z * .4, ux * rnd(10, 90) + rnd(-26, 26), uy * rnd(10, 90) + rnd(-50, 6), { ramp: RAMP.paper, fall: 260, r: rnd(.4, 1.1 + .4 * k), len: .004, life: rnd(.25, .5) }); }
     g.save();
     g.translate(x, y); g.rotate(spin * Math.sin(q * Math.PI)); g.scale(z, z * sag);
@@ -117,7 +109,7 @@ function sinks(S, n, k, door) {
 /** Куда приходит отданное. @param {Stage} S @param {MoveCmd} d */
 function goal(S, d) {
   const { app } = S, row = d.stock ? seen(app, '.party-tab .party-stock') : rowOf(app, d.op), mate = matePic(app, d.seat);
-  if (row && onView(S, row)) { const p = S.at(row); return { n: row, p: d.stock ? p : { ...p, x: p.l + Math.min(p.w * .34, 110) }, to: d.stock ? .6 : .5, door: false }; }
+  if (row && onView(S, row)) { const p = S.at(row); return { n: row, p: d.stock ? p : { ...p, x: p.l + Math.min(p.w * .34, 110) }, to: .7, door: false }; }
   if (mate && onView(S, mate)) { const pic = mate.querySelector('.party-pic') || mate; return { n: mate, p: S.at(pic), to: .34, door: false }; }
   const door = doorOf(app, 'party');
   return { n: door, p: door ? S.at(door) : { x: S.w * .5, y: S.h + 60 }, to: 1, door: true };
@@ -139,11 +131,11 @@ export const handOut = {
       if (left) for (const x of h.list) if (x.n.dataset.uid === d.uid) S.when(150, x.turn);
       if (rise) sinks(S, bag, .5 * k, true);
       else if (left) S.move(tile, [{ transform: 'none' }, { transform: `translateY(${3 * k}px) scale(.97)`, offset: .3 }, { transform: 'translateY(-3px)', offset: .62 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-      slide(S, was.at, [d.uid], 210);
-      const go = push(S, pic, from, z.p, { at: 20, k, from: rise ? .6 : 1, to: z.to, rise, sink: z.door, skip: (n) => n === tile || n === z.n || !!z.n?.contains(n), hit: () => {
+      slide(S, was.at, [d.uid], 90);
+      const go = push(S, pic, from, z.p, { at: 0, k, from: rise ? .6 : 1, to: z.to, rise, sink: z.door, skip: (n) => n === tile || n === z.n || !!z.n?.contains(n), hit: () => {
         lands(app, d.op);
         sinks(S, z.n, k, z.door);
-        warm(S, z.door ? z.n?.querySelector('.tab-ic, svg') : z.n);
+        if (z.door) warm(S, z.n?.querySelector('.tab-ic, svg'));
         for (const x of h.list) x.turn();
         press(S, seen(app, '.b2-load'), -.3 * k);
       } });
@@ -168,7 +160,7 @@ export const handHome = {
   when: ({ cmds }) => { const d = moved(cmds); return d?.way === 'home' ? d : null; },
   pre: ({ app }, d) => {
     const o = app.getBoundingClientRect(), s = d.stock ? seen(app, `.party-tab .party-stock [data-k="${CSS.escape(d.k)}"]`) : null, r = (s || rowOf(app, d.op))?.getBoundingClientRect();
-    return { row: r && { x: r.left - o.left + (s ? r.width / 2 : Math.min(r.width * .34, 110)), y: r.top - o.top + r.height / 2, k: s ? 1 : .55 }, tops: tops(app) };
+    return { row: r && { x: r.left - o.left + (s ? r.width / 2 : Math.min(r.width * .34, 110)), y: r.top - o.top + r.height / 2, k: s ? 1 : .7 }, tops: tops(app) };
   },
   post: ({ app, b, rules }, d, was) => {
     const list = shifts(app, was.tops), hid = b.tab === 'bag' ? card(app, d.uid) : null;
@@ -182,7 +174,7 @@ export const handHome = {
       const a = was.row || (out0 ? S.at(out0) : { x: S.w - 40, y: S.h }), z = bag ? S.at(bag) : { x: S.w * .5, y: S.h + 60 };
       if (!pic) { S.end(); return; }
       close(S, list, 190);
-      const go = push(S, pic, a, z, { at: 20, k, from: was.row?.k ?? .55, to: on ? (n ? S.at(n).w / pic.w : 1) : .8, rise: !was.row, sink: !on, skip: (x) => x === bag, hit: () => {
+      const go = push(S, pic, a, z, { at: 0, k, from: was.row?.k ?? .7, to: on ? (n ? S.at(n).w / pic.w : 1) : .8, rise: !was.row, sink: !on, skip: (x) => x === bag, hit: () => {
         if (n) n.style.opacity = '';
         sinks(S, bag, k, !on);
         press(S, seen(app, '.b2-load'), .4 * k);
@@ -206,7 +198,7 @@ export function handTaken(app, rules, d, o) {
   if (!pic || !onView(S, row) || !onView(S, mate)) { S.end(); return true; }
   const r = S.at(row), k = heft(rules, d);
   S.move(row, [{ transform: 'none' }, { transform: `translateY(${2.5 * k}px) scale(.99, .95)`, offset: .3 }, { transform: 'translateY(-2px)', offset: .66 }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
-  const go = push(S, pic, { x: r.l + Math.min(r.w * .34, 110), y: r.y }, S.at(mate.querySelector('.party-pic') || mate), { at: 20, k, from: .5, to: .34, skip: (n) => n === row || n === mate, hit: () => {
+  const go = push(S, pic, { x: r.l + Math.min(r.w * .34, 110), y: r.y }, S.at(mate.querySelector('.party-pic') || mate), { at: 0, k, from: .7, to: .34, skip: (n) => n === row || n === mate, hit: () => {
     const was = tops(app);
     turn();
     close(S, shifts(app, was), 160);

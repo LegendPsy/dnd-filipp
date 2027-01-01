@@ -305,7 +305,7 @@ export function mountParty(app, ctx, link, lay) {
     inTab = true;
     melt = edgeMelt(box);
     note = '';
-    if (!eyed) mates.reset();
+    if (!eyed) { mates.reset(); mailTop = false; }
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
     if (party === undefined && !eyed) net = link ? 'wait' : 'ok';
     draw();
@@ -459,6 +459,8 @@ export function mountParty(app, ctx, link, lay) {
 
   /** Посылки, которые на экране ещё в пути. @type {Set<string>} */
   let onWay = new Set();
+  /** «Вы передали» стоит над соратниками. Последнюю вещь забрали на глазах — раздел не прыгает вниз, пока «Партия» открыта. */
+  let mailTop = false;
   /** Друг забрал вещь, а на экране она ещё в пути. */
   const took = () => (tabOn() && !covered(app) ? (party?.mail || []).find((x) => x.got && onWay.has(x.id)) : undefined);
 
@@ -497,9 +499,10 @@ export function mountParty(app, ctx, link, lay) {
     if (!party) return;
     // пока вещь в пути, её можно вернуть: это видно сразу, выше соратников
     const mailed = sent();
-    if (mailed?.way) body.append(mailed.sec);
+    mailTop = !!mailed && (mailed.way || mailTop);
+    if (mailed && mailTop) body.append(mailed.sec);
     mates.draw(body);
-    if (mailed && !mailed.way) body.append(mailed.sec);
+    if (mailed && !mailTop) body.append(mailed.sec);
     drawMoney();
     drawStock();
     drawLog();

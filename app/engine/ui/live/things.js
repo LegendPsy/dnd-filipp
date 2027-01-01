@@ -78,10 +78,13 @@ export function guard(S, part0, up, at, from) {
   } };
 }
 
+/** Плитки полки и названия разделов над ними: едут вместе, иначе слово уже на новом месте, а его вещи ещё на старом. @param {HTMLElement} app */
+const shelf = (app) => /** @type {[string, HTMLElement][]} */ ([...app.querySelectorAll('.sheet-pane .ft-card[data-uid]')].map((n) => [/** @type {HTMLElement} */ (n).dataset.uid || '', n]))
+  .concat(/** @type {[string, HTMLElement][]} */ ([...app.querySelectorAll('.sheet-pane .part-h')].map((n) => ['head:' + (n.querySelector('.part-h-n') || n).textContent, n])));
 /** Плитки, что переехали, едут на новое место сами. @param {Stage} S @param {Record<string, Dot>} was @param {string[]} skip @param {number} delay */
 export function slide(S, was, skip, delay) {
-  for (const n of /** @type {HTMLElement[]} */ ([...S.app.querySelectorAll('.sheet-pane .ft-card[data-uid]')])) {
-    const uid = n.dataset.uid || '', o = was[uid];
+  for (const [uid, n] of shelf(S.app)) {
+    const o = was[uid];
     if (!o || skip.includes(uid) || !n.getClientRects().length) continue;
     const p = S.at(n), dx = o.x - p.x, dy = o.y - p.y;
     if (Math.abs(dx) + Math.abs(dy) < 3) continue;
@@ -93,7 +96,7 @@ export function spots(app) {
   const o = app.getBoundingClientRect();
   /** @type {Record<string, Dot>} */
   const m = {};
-  for (const n of /** @type {HTMLElement[]} */ ([...app.querySelectorAll('.sheet-pane .ft-card[data-uid]')])) { const r = n.getBoundingClientRect(); if (r.width) m[n.dataset.uid || ''] = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }; }
+  for (const [uid, n] of shelf(app)) { const r = n.getBoundingClientRect(); if (r.width) m[uid] = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }; }
   return m;
 }
 /**
