@@ -292,7 +292,6 @@
   --m-prof: radial-gradient(circle at 34% 28%, rgb(253, 249, 238), rgb(233, 209, 162) 45%, rgb(165, 128, 68));
   --m-cost-act: url('../../skins/carnival/img/gem-action.webp') center / contain no-repeat;
   --m-cost-bon: url('../../skins/carnival/img/gem-bonus.webp') center / contain no-repeat;
-  --m-cost-rea: url('../../skins/carnival/img/gem-reaction.webp') center / contain no-repeat;
   --m-dp-ok: conic-gradient(rgb(233, 209, 162) 25%, rgb(148, 114, 59) 0 50%, rgb(196, 161, 100) 0 75%, rgb(252, 246, 229) 0);
   --num-light: inset 0 1px 0 rgba(253, 246, 231, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32);
   --half-light: inset 0 1px 0 rgba(253, 246, 231, .28), 0 1px 3px rgba(0, 0, 0, .45);
@@ -394,6 +393,7 @@
   --l-violet-74: 196, 150, 235;
   --l-violet-82: 212, 181, 239;
   --s-violet-67: 182, 105, 249;
+  --m-cost-rea: url('../../skins/carnival/img/gem-reaction.webp') center / contain no-repeat;
   --slot-form: 50%;
   --m-slot: radial-gradient(circle at 38% 32%, rgb(250, 255, 240) 12%, rgb(168, 255, 208) 34%, rgb(38, 190, 134) 66%, rgb(12, 92, 74));
   --rs-slot: rgb(146, 240, 200);
