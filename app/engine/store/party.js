@@ -13,6 +13,7 @@ import { normCode, showCode } from './party-code.js';
 import { CONDITIONS, LANGS } from '../format/dict.js';
 import { derive } from '../core/derive.js';
 import { seeOf, thingOf, actKey, itemKey, isHidden } from '../core/see.js';
+import { thingName } from '../core/spend.js';
 
 export { normCode, showCode };
 
@@ -66,8 +67,7 @@ function fightOn(card, hero, sheet, rules, things) {
   const name = (/** @type {any} */ a) => {
     const id = a.spell || (a.src === 'spell' ? a.id : '');
     // у вещи умение зовётся «Выпить», а действует зелье
-    const thing = a.src === 'item' ? rules.items?.get?.(thingOf(a, rules))?.n : '';
-    return thing || a.n || (id ? rules.spells?.get?.(id)?.n : a.src === 'basic' ? '' : rules.acts?.get?.(a.id)?.a?.n) || '';
+    return thingName(rules, a) || a.n || (id ? rules.spells?.get?.(id)?.n : a.src === 'basic' ? '' : rules.acts?.get?.(a.id)?.a?.n) || '';
   };
   card.hp = [sheet.hp?.cur ?? 0, sheet.hp?.max ?? 0, sheet.hp?.temp || 0];
   if (st.death?.dead) card.down = 'dead';

@@ -62,7 +62,7 @@ export function attackRow(sh, st, id) {
 export const AFTER_ROLL = new Set(['add-to-roll', 'lucky', 'roll-pass', 'roll-twenty']);
 
 /** Своя атака героя в событии (my-hit, attack, miss). @param {string} t */
-const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss';
+const OWN_ATTACK = (t) => t === 'my-hit' || t === 'attack' || t === 'miss' || t === 'nat1';
 
 /** Событие «бросок урона или лечения уже брошен» (ev.rolls — номера в журнале). @param {string} t */
 export const AFTER_ROLLED = (t) => t === 'my-dmg' || t === 'my-heal';
@@ -498,8 +498,8 @@ export function markGain(hero, q, rulesIn) {
 }
 
 /** Имя умения или заклинания по id. @param {any} rules @param {string} id */
-function nameOfSrc(rules, id) {
-  return rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || id;
+export function nameOfSrc(rules, id) {
+  return rules.spells.get(id)?.n || rules.acts.get(id)?.a?.n || rules.items?.get?.(id)?.n || id;
 }
 
 /**

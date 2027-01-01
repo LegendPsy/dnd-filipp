@@ -91,7 +91,7 @@ export function spellFacts(rec, far, sheet) {
   const time = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция' }[/** @type {string} */ (own?.time ?? rec.time)] || span(String(rec.time));
   const r = far ?? own?.range ?? rec.range;
   const range = typeof r === 'number' ? `${r} ${plural(r, 'фут', 'фута', 'футов')}`
-    : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля' }[/** @type {string} */ (r)] || String(r);
+    : { self: 'на себя', touch: 'касание', unlimited: 'без ограничений', '1 mi': '1 миля', sight: 'пока видите', special: 'по-разному' }[/** @type {string} */ (r)] || String(r);
   const dur = { inst: 'мгновенно', special: 'по-разному' }[/** @type {string} */ (rec.dur)] || span(String(rec.dur));
   // компонент, который умение отменило навсегда (Подкрепление фей: «Призыв духа феи» без материала)
   const free = (sheet?.spells?.find((/** @type {any} */ s) => s.id === rec.id)?.alter || []).filter((/** @type {any} */ a) => a.k === 'comp' && !a.if).map((/** @type {any} */ a) => a.v).join('');

@@ -860,7 +860,7 @@ function act(r, path, a, ctx) {
   if (a.kin !== undefined && typeof a.kin !== 'string') r.add(path + '.kin', 'вид вещи, строкой');
   if ((a.hook === 'give') !== !!a.give) r.add(path + '.give', "только вместе с hook 'give': что вещь делает");
   if (a.give) {
-    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask'].includes(k))) r.add(path + '.give', '{from: [id вещей], n, ask}');
+    if (!Array.isArray(a.give.from) || !a.give.from.length || Object.keys(a.give).some((k) => !['from', 'n', 'ask', 'onto'].includes(k)) || ![undefined, true, 'two-handed'].includes(a.give.onto)) r.add(path + '.give', "{from: [id вещей], n, ask, onto: true | 'two-handed'}");
     else if (a.give.n !== undefined && !(isInt(a.give.n) && a.give.n > 0) && !/^\d*d\d+$/.test(String(a.give.n))) r.add(path + '.give.n', "сколько штук: целое от 1 или кость вида '1d4'");
     else for (const id of a.give.from) ctx.later(() => { if (!ctx.rules.items.get(id)) r.add(path + '.give.from', `вещи «${id}» нет`); });
   }
@@ -955,7 +955,7 @@ function act(r, path, a, ctx) {
     if (a.within.take !== undefined) num(r, path + '.within.take', a.within.take, ctx);
     ctx.later(() => { if (!ctx.rules.acts.get(a.within.by)?.a?.grant) r.add(path + '.within.by', `умения с оплаченными ударами (grant) «${a.within.by}» нет`); });
   }
-  if (a.cureOne !== undefined && !(a.cureOne === true && a.cure)) r.add(path + '.cureOne', 'только true и вместе с cure');
+  if (a.cureOne !== undefined && !([true, 'all'].includes(a.cureOne) && a.cure)) r.add(path + '.cureOne', "true или 'all' (истощение целиком) и вместе с cure");
   if (a.sameFoe !== undefined && !(['use', 'save', 'ever'].includes(a.sameFoe) && a.save)) r.add(path + '.sameFoe', "'use', 'save' или 'ever' вместе с save");
   if (a.renews !== undefined && a.renews !== true) r.add(path + '.renews', 'только true, у действия эффекта');
   if (a.ends !== undefined) ctx.later(() => { for (const id of [].concat(a.ends)) if (!ctx.rules.acts.get(id)?.a?.eff && !ctx.rules.spells.get(id)?.eff) r.add(path + '.ends', `умения с эффектом «${id}» нет`); });
@@ -1793,7 +1793,8 @@ function itemRec(r, x, ctx) {
     if (!Array.isArray(x.holds) || !x.holds.length) r.add(path + '.holds', 'список заклинаний в книге');
     else for (const id of x.holds) ctx.needSpell(r, path + '.holds', id);
   }
-  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by', 'free'])) {
+  if (x.magic !== undefined && shape(r, path + '.magic', x.magic, ['rarity'], ['attune', 'charges', 'by', 'free', 'risk'])) {
+    if (x.magic.risk !== undefined && !(x.magic.attune && typeof x.magic.risk === 'string' && x.magic.risk)) r.add(path + '.magic.risk', 'чем опасна настройка — словами, у вещи с настройкой');
     oneOf(r, path + '.magic.rarity', x.magic.rarity, D.RARITY, 'редкость');
     // кто может настроиться: классы и/или любой заклинатель (ядро проверяет при item.attune)
     // и раса, вид существа, предыстория, навык, язык, Интеллект (кто — любой из них), мировоззрение и размер (вместе с этим)

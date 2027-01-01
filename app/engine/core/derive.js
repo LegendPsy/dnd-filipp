@@ -89,7 +89,7 @@ export const hdAvg = (hd) => hd / 2 + 1;
 
 /** Во что превращает урон оружия Штормовой аватар (weapon.storm). @type {Record<string, string>} */
 const STORM = { blunt: 'snd', pierce: 'elec', slash: 'elec' };
-const WEAPON_LOCAL = /^(atk|dmg|crit|weapon)\./;
+const WEAPON_LOCAL = /^(atk|dmg|crit)\./;
 /** Прибавки к броскам: костями они не складываются в лист, их бросают вместе с к20. */
 const PLUS_DICE_K = /^(atk|save|check|skill|init)(\.|$)/;
 
@@ -295,7 +295,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const found = basic ? { a: basic, owner: /** @type {Owner} */ ({ kind: 'act', id: basic.id, n: basic.n }) } : myActs.get(a.id) || (() => {
         // вещь ушла, а её эффект остался; заклинание кончилось, а то, что дала его кнопка, ещё держится (безумие после Связи с иным планом)
         const g = rules.acts.get(a.id);
-        return g && (a.src === 'item' || g.owner.kind === 'spell') ? { a: g.a, owner: /** @type {Owner} */ ({ kind: a.src === 'item' ? 'item' : 'spell', id: g.owner.id }) } : undefined;
+        return g && (a.src === 'item' || g.owner.kind === 'spell') ? { a: g.a, owner: /** @type {Owner} */ ({ kind: a.src === 'item' ? 'item' : 'spell', id: g.owner.id, n: (g.owner.kind === 'item' ? rules.items : rules.spells)?.get(g.owner.id)?.n }) } : undefined;
       })();
       if (!found) continue;
       if (found.a.eff?.id) actIds.add(found.a.eff.id);
@@ -309,7 +309,11 @@ export function derive(hero, rulesIn, opt = {}) {
 
   // кость, которую игрок тратит сам (Вдохновение барда, Указание; eff.spend): пока он её не потратил на этот бросок (a.go),
   // в счёт листа она не идёт — лоток и строка под броском предлагают её (core/spend.js)
-  for (let i = selfEff.length - 1; i >= 0; i--) if (selfEff[i].eff.spend && !selfEff[i].a.go) selfEff.splice(i, 1);
+  for (let i = selfEff.length - 1; i >= 0; i--) if (selfEff[i].eff.spend && !selfEff[i].a.go) {
+    const [e] = selfEff.splice(i, 1);
+    // а свои кнопки эффекта (Посох судьбы: та же кость к урону) ждут вместе с ней
+    if (e.eff.acts) castEff.push({ a: e.a, eff: e.eff, owner: e.owner });
+  }
 
   // ——— состояния: свои, подразумеваемые, от эффектов ———
   /** @type {Set<string>} */
@@ -364,6 +368,7 @@ export function derive(hero, rulesIn, opt = {}) {
     own: new Set(owned.map((/** @type {any} */ o) => o.f.id)),
     // и основа: шипастый доспех +1 — тоже шипастый доспех
     gear: new Set(items.filter(itemOn).flatMap((/** @type {any} */ x) => [x.rec.id, x.it.base].filter(Boolean))),
+    align: hero.who?.align && hero.who.align !== 'any' ? hero.who.align : undefined,
     race: new Set([b.race, b.sub ? `${b.race}-${b.sub}` : '', ...(race?.kin || [])].filter(Boolean)),
   };
 
@@ -399,7 +404,10 @@ export function derive(hero, rulesIn, opt = {}) {
       const e = toEntry(m, src, sctx, subst);
       if (!e) continue;
       // условие, которого ядро не знает (против драконов), — подсказкой листа, а не молча к этому оружию
-      if (x.weapon && WEAPON_LOCAL.test(e.k) && !e.ask.length) {
+      if (x.weapon && !e.ask.length && e.k.startsWith('weapon.')) {
+        // каким это оружие бывает (чем бить, кость, вид урона, возвращается): общие правила чтения, но только про него (ОЩ-188)
+        bag.push({ ...e, uid: x.it.uid });
+      } else if (x.weapon && WEAPON_LOCAL.test(e.k) && !e.ask.length) {
         const l = local.get(x.it.uid) || [];
         l.push(e);
         local.set(x.it.uid, l);
@@ -1328,6 +1336,9 @@ export function derive(hero, rulesIn, opt = {}) {
     if (minDie && die.dice.length === 1 && die.dice[0].d < minDie) die = { dice: [{ n: die.dice[0].n, d: minDie }], k: die.k };
     // кость Боевых искусств вместо обычной, если она больше
     if (monkArts && martialDie && die.dice.length === 1 && die.dice[0].n === 1 && die.dice[0].d < martialDie) die = { dice: [{ n: 1, d: martialDie }], k: die.k };
+    // оружие выросло вместе с героем (Зелье размеров великана): костей втрое больше
+    const diceMul = bag.get('weapon.dice.mul', mine, hpOk).reduce((s, e) => s * val(e), 1);
+    if (diceMul > 1) die = { dice: die.dice.map((x1) => ({ ...x1, n: x1.n * diceMul })), k: die.k };
     const offNoMod = hand === 'off' && !off.dmgMod && !flag('dmg.offhand.mod');
     const abDmg = offNoMod ? Math.min(0, abv) : abv;
     // ——— бросок этим оружием (PHB 2014, гл. 5 «Оружие»: «Метательное», «Импровизированное оружие») ———
@@ -1349,6 +1360,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // своё у вещи (+1 волшебного оружия) — когда метают оружием как оружием
       const tLoc = (/** @type {string} */ k) => (impro ? 0 : loc.filter((e) => tPlus(k).includes(e.k)).reduce((s, e) => s + val(e), 0));
       let tDie = toDice(impro ? '1d4' : wp.d, {});
+      if (diceMul > 1) tDie = { dice: tDie.dice.map((x1) => ({ ...x1, n: x1.n * diceMul })), k: tDie.k };
       if (!impro && monkArts && martialDie && tDie.dice.length === 1 && tDie.dice[0].n === 1 && tDie.dice[0].d < martialDie) tDie = { dice: [{ n: 1, d: martialDie }], k: tDie.k };
       const tAbv = tAb === 'spell' ? farAb : mod[tAb];
       const tAbDmg = offNoMod ? Math.min(0, tAbv) : tAbv;
@@ -1397,7 +1409,7 @@ export function derive(hero, rulesIn, opt = {}) {
       // раз в ход перебросить кости урона оружия и взять лучшее (Дикий атакующий): attack {mode: 'dmg', savage: true}
       ...(flag('dmg.savage', ctx) ? { savage: true } : {}),
       // брошенное само возвращается в руку (Дварфийский метатель): не лежит, пока не поднимут
-      ...(loc.some((e) => e.k === 'weapon.returns') || flag('weapon.returns', ctx) ? { returns: true } : {}),
+      ...(flag('weapon.returns', ctx) ? { returns: true } : {}),
       ...(own ? { bonus: true } : {}),
       // этим оружием действием «Атака» бьют чаще, чем остальным (Жаждущий клинок: оружие договора)
       ...(perOf(x) > Math.max(1, most('attacks') ?? 1) ? { per: perOf(x) } : {}),

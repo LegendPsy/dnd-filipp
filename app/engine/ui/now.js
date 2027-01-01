@@ -131,7 +131,7 @@ function actItem(ctx, a) {
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-    : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || words[0] || '';
+    : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && rec?.n) || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';

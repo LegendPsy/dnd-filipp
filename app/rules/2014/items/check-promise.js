@@ -8,6 +8,7 @@
 // Поля записи — в начале check-dmg.js, помощники — check-kit.js.
 
 import { ONE, ONCE, layer } from './check-kit.js';
+import { RUNE_TO } from './runed.js';
 
 const { BOOK, put, act, add, fix } = layer('z');
 
@@ -161,3 +162,100 @@ add('wand-of-orcus', 'Цена настройки', 'special', 'вы настр�
 
 // минута зрения видна в «Действует сейчас» (ОЩ-140)
 fix('ring-of-x-ray-vision', 'b1', { eff: { dur: '1 min' } });
+
+// проклятие ждёт раны: спасбросок напоминает окно «Хиты» (ОЩ-137)
+put('berserker-axe', { curse: { mods: [
+  { k: 'hp.max', v: 'lvl' }, { k: 'dis.attack', if: '!with:berserker-axe & atk:weapon & near:60' },
+  { k: 'say.hurt', v: 'вас ранил враг, спасбросок Мудрости Сл 15; провал — каждый ход бьёте топором ближайшего, пока в начале хода никого нет в 60 футах' },
+] } });
+put('sword-of-vengeance', { curse: { mods: [
+  { k: 'dis.attack', if: '!with:sword-of-vengeance & atk:weapon' },
+  { k: 'say.hurt', v: 'урон в бою, спасбросок Мудрости Сл 15; провал — бьёте только того, кто ранил, пока один из вас не упадёт или он не уйдёт из досягаемости' },
+] } });
+// «опасно настроиться» говорим до кнопки «Настроиться», а не после (ОЩ-145)
+put('wand-of-orcus', { magic: { risk: 'Настройка опасна: сразу спасбросок Телосложения Сл 17. Успех — 10к6 некротического урона вам, провал — вы умираете и становитесь зомби. Это решает бросок, отменить нельзя.' } });
+
+// ——— 7. Вещи приключений (ОЩ-168…175) ———
+// кнопка говорит ровно то, что описание (ОЩ-168)
+fix('shard-of-the-ise-rune', 'v1', { note: 'коснитесь воды: она замерзает на 10 футов вокруг точки касания' });
+fix('shard-of-the-ise-rune', 'v2', { plus: { dur: '1 min' } });
+put('shard-of-the-ise-rune', { drop: ['adv.skill-stealth'] }); // скрытность в снегу даёт плащ, созданный из осколка, а не сам осколок
+fix('ranseur-of-torture', 'v2', { note: 'цель делает спасбросок Телосложения, Сл равна нанесённому урону. Провал — её скорость на 5 футов меньше до конца её следующего хода' });
+fix('ruinstone', 'v1', { n: 'Кто исчезнет', table: [[1, 4, 'из мира исчезает один из героев'], [5, 20, 'из мира исчезает один из союзников того, кто применил камень']], note: 'цена камня: после каждого применения кто-то распадается, и вернуть его может только «Исполнение желаний»' });
+fix('ruby-rod-of-asmodeus', 'v1', { cond: undefined, note: 'каждое видимое существо по выбору встаёт на колени на срок до часа; у невосприимчивых к очарованию преимущество. Получило урон — новый спасбросок. Касание жезла тоже поднимает' });
+fix('shield-guardian-amulet', 'v1', { note: 'в 10 футах от выключенного стража: Сл 20' });
+fix('shield-of-the-hidden-lord', 'v1', { cost: 'free', area: { shape: 'sphere', size: 20 }, cond: [{ id: 'frightened', dur: '1 round' }], note: 'минуту, включает сам щит, не вы: каждый враг, который начинает ход в 20 футах. Провал — испуг до начала его следующего хода, успех — сутки невосприимчив' });
+fix('smokepowder', 'v1', { area: { shape: 'sphere', size: 20 }, note: 'порох горит или его бросили в огонь: все в 20 футах от пакетика' });
+// великан: хиты, кости оружия и досягаемость (ОЩ-169)
+fix('potion-of-giant-size', 'use', { plus: { grow: 'mul', mods: [{ k: 'reach', v: 5 }, { k: 'weapon.dice.mul', v: 3 }] }, note: 'если вы Среднего размера или меньше: становитесь Огромным, Сила 25, максимум и текущие хиты удвоены, досягаемость рукопашных атак +5 футов, костей урона у оружия втрое больше. Через сутки хиты сверх максимума станут временными' });
+// вторая защита от того же урона — неуязвимость (ОЩ-170)
+put('black-dragon-mask', { drop: ['res.acid'], mods: [{ k: 'res.acid.or' }] });
+put('mask-of-the-dragon-queen', { drop: ['res.acid', 'res.cold', 'res.fire', 'res.elec', 'res.poi'], mods: ['acid', 'cold', 'fire', 'elec', 'poi'].map((t) => ({ k: `res.${t}.or` })) });
+// «на кубике 1» (ОЩ-171)
+for (const id of ['javelin-of-backbiting', 'spear-of-backbiting', 'stygian-spear', 'ruidium-weapon']) fix(id, 'v1', { when: 'nat1', if: `with:${id}` });
+for (const id of ['blade-of-the-medusa', 'polymorph-blade']) fix(id, 'k2', { when: 'nat1', if: `with:${id}` });
+fix('shard-of-xeluan', 'v1', { when: 'nat1' });
+put('shard-of-xeluan', { mods: [{ k: 'say.save-1', v: 'бросьте «Несчастье осколка»' }, { k: 'say.check-1', v: 'бросьте «Несчастье осколка»' }] });
+put('ruidium-armor', { mods: [{ k: 'say.save-1', v: 'порча руидия, спасбросок Харизмы Сл 15; провал — нажмите «Порча руидия: провал»' }] });
+add('junky-plus-1-dagger', 'Кинжал сломался', 'free', 'выпало 1 на атаке этим кинжалом: он ломается, и вещь уходит из сумки', { when: 'nat1', if: 'with:junky-plus-1-dagger', pay: ONE });
+// «снова через 7 дней» лист помнит: потрачено, пока вы не отметите, что срок прошёл (ОЩ-172)
+const DAYS = { use: { n: 1, on: 'days' } };
+for (const [id, a] of /** @type {[string, string][]} */ ([
+  ['ruinblade', 'cast-disintegrate'], ...['wish', 'conjure-minor-elementals', 'conjure-woodland-beings', 'summon-greater-demon', 'conjure-elemental', 'conjure-fey'].map((s) => ['the-infernal-machine-of-lum-the-mad', `cast-${s}`]),
+  ['cartographers-map-case', 'b2'], ['cauldron-of-rebirth', 'k1'], ['eye-of-vecna', 'k5'], ['feather-of-diatryma-summoning', 'b1'], ['harp-of-gilded-plenty', 'cast-heroes-feast'],
+  ['axe-of-the-dwarvish-lords', 'k1'],
+  ...['bronze-griffon', 'ebony-fly', 'serpentine-owl', 'silver-raven', 'marble-elephant', 'obsidian-steed', 'onyx-dog'].map((s) => [`figurine-of-wondrous-power-${s}`, 'b1']),
+  ['figurine-of-wondrous-power-ivory-goats', 'k2'], ['figurine-of-wondrous-power-ivory-goats', 'k3'], ['horn-of-the-endless-maze', 'm1'],
+  ...['brass', 'bronze', 'iron', 'silver'].map((s) => [`horn-of-valhalla-${s}`, 'm1']), ['iggwilvs-cauldron', 'v5'], ['night-caller', 'l1'], ['orcus-figurine', 'v1'], ['portfolio-keeper', 'l2'],
+  ...['carnelian-triceratops', 'jasper-tyrannosaurus-rex', 'kyanite-pteranodon', 'pyrite-plesiosaurus'].map((s) => [`prehistoric-figurine-of-wondrous-power-${s}`, 'b1']), ['rod-of-security', 'b1'],
+])) fix(id, a, DAYS);
+// одно использование на два заклинания
+for (const id of ['true-ice-shards-dagger', 'true-ice-shards-rapier']) fix(id, 'cast-find-the-path', { use: undefined, pay: [{ res: `${id}-cast-scrying`, n: 1 }] });
+// переданное состояние уходит с героя (ОЩ-173)
+fix('amulet-of-betrayal', 'b1', { tgt: { self: 'only' }, cure: ['blinded', 'deafened', 'frightened', 'poisoned', 'stunned', 'exhaustion'], cureOne: 'all', note: 'состояние уходит с вас к союзнику в 60 футах; истощение — все ступени разом. Союзник невосприимчив к нему — перенос не удаётся: тогда верните состояние себе в окне «Состояния»' });
+// только добрым (ОЩ-174)
+put('saints-statuette', { drop: ['save.all'], mods: [{ k: 'save.all', v: 1, if: 'align:lg|ng|cg' }] });
+// силы, которых не было нигде, кроме текста (ОЩ-175)
+fix('staff-of-fate', 'p1', { plus: { acts: [{ id: 'staff-of-fate-dmg', n: 'Удача к урону', cost: 'free', when: 'my-hit', dmg: [{ d: '1d4', t: 'weapon' }], ends: 'staff-of-fate-p1', note: 'к4 посоха уходит на этот урон' }] } });
+add('ring-of-collecting', 'Забрать в коллекцию', 'bonus', 'немагическое произведение искусства (рисунок, картина, скульптура) не крупнее Среднего исчезает и появляется внутри вашей хижины. Вынесете его оттуда — пропадёт навсегда. За каждые 1000 зм собранного хижина на 1 фут шире и стоит на час дольше', { range: 60 });
+add('psi-crystal', 'Телепатия', 'free', 'мысленно говорите с существом, которое знает хоть один язык. Дальность по вашему Интеллекту: 3–7 — 15 футов, 8–11 — 30, 12–15 — 60, 16 и выше — 120');
+put('netherese-ring-of-protection', { mods: [{ k: 'save.all', v: 4, if: 'vs:drop-item' }, { k: 'check.all', v: 4, if: 'vs:drop-item' }] });
+put('dragontooth-dagger', { mods: [{ k: 'atk.weapon', v: 1, if: 'with:dragontooth-dagger & target:dragon-cult' }] });
+fix('dragontooth-dagger', 'v1', { if: 'with:dragontooth-dagger & target:dragon-cult' });
+put('knaves-eye-patch', { mods: [{ k: 'immune.mind-read' }] });
+// хорошая половина вещи: +2 к Сл и атаке заклинаний (ОЩ-182)
+put('infernal-amulet', { when: 'worn', mods: [{ k: 'spell.dc', v: 2 }, { k: 'spell.atk', v: 2 }] });
+// больше 10 урона своего вида после сопротивления: роза рассыпается вместо раны (ОЩ-183)
+for (const [c, t] of [['black', 'acid'], ['blue', 'elec'], ['green', 'poi'], ['red', 'fire'], ['white', 'cold']]) put(`${c}-chromatic-rose`, { mods: [{ k: `dmg.void.${t}`, v: 10 }] });
+// руна переходит на вещь, и эта вещь ложится в сумку (ОЩ-185)
+const RUNE_HAS = { 'shard-of-the-ise-rune': 'v3', 'opal-of-the-ild-rune': 'v2', 'orb-of-the-stein-rune': 'v1', 'pennant-of-the-vind-rune': 'v3', 'ingot-of-the-skold-rune': 'v2', 'shield-of-the-uven-rune': 'v1' };
+for (const [id, a] of Object.entries(RUNE_HAS)) fix(id, a, { hook: 'give', give: { from: RUNE_TO[id], ask: 'На что перенести руну?', onto: id === 'ingot-of-the-skold-rune' ? 'two-handed' : true } });
+// дополнения Б8 к прежним находкам: удар по себе пишется в хиты (ОЩ-130)
+for (const id of ['javelin-of-backbiting', 'spear-of-backbiting']) {
+  add(id, 'Удар в спину: попало', 'free', 'бросок «Удар в спину» не ниже вашего КД: урон получаете вы, как от своего удара', { when: 'nat1', if: `with:${id}`, tgt: { self: 'only' }, hurts: { d: '1d6 + mod.str + 2', t: 'pierce' } });
+}
+fix('ythryn-mythallar', 'v3', { n: 'Коснуться шара: провал', save: undefined, dmg: undefined, tgt: { self: 'only' }, hurts: { d: '20d10 + 70', t: 'rad' }, note: 'вы коснулись шара: бросьте спасбросок Телосложения Сл 22. Провал — урон весь ваш' });
+add('ythryn-mythallar', 'Коснуться шара: спаслись', 'free', 'спасбросок Телосложения Сл 22 удался: урона половина', { tgt: { self: 'only' }, hurts: { d: '20d10 + 70', t: 'rad', half: true } });
+fix('staff-of-the-forgotten-one', 'v2', { pay: undefined, note: 'взрыв вокруг посоха. Бросьте урон остальным, потом сделайте свой спасбросок Ловкости Сл 18 и нажмите, что вышло: посох исчезнет из сумки' });
+add('staff-of-the-forgotten-one', 'Взрыв посоха: вы провалили', 'free', 'спасбросок Ловкости Сл 18 провален: урон весь ваш. Посох уничтожен', { pay: ONE, tgt: { self: 'only' }, hurts: { d: '24d10', t: 'force' } });
+add('staff-of-the-forgotten-one', 'Взрыв посоха: вы спаслись', 'free', 'спасбросок Ловкости Сл 18 удался: урона половина. Посох уничтожен', { pay: ONE, tgt: { self: 'only' }, hurts: { d: '24d10', t: 'force', half: true } });
+// главное условие вещи звучит в нужную минуту (ОЩ-145)
+put('canian-fork', { mods: [{ k: 'say.heal', v: 'если лечит магия, сначала спасбросок Телосложения Сл 15; провал — лечение не действует' }] });
+put('amulet-of-duplicity', { when: 'worn', mods: [{ k: 'say.zero', v: 'если умрёте, вас перенесёт в укрытие, а через 24 часа вы вернётесь с 1 хитом и другим лицом' }] });
+put('helm-of-the-scavenger', { when: 'attuned', mods: [{ k: 'say.cast', v: 'пока вы настроены, тратить свои ячейки нельзя' }] });
+put('hew', { mods: [{ k: 'say.attack', v: 'по растению или деревянному предмету каждая кость урона — наибольшая', if: 'with:hew' }] });
+put('tearulai', { mods: [{ k: 'say.attack', v: 'по предмету каждая кость урона — наибольшая', if: 'with:tearulai' }] });
+put('shatterspike', { mods: [{ k: 'say.attack', v: 'попадание по предмету — всегда критическое', if: 'with:shatterspike' }] });
+put('winters-dark-bite', { mods: [{ k: 'say.attack', v: 'против тессальгидры бонус +3, а в перевёрнутом мире +4 вместо +1: к броску добавьте сами, к урону — кнопкой', if: 'with:winters-dark-bite' }] });
+add('winters-dark-bite', 'Урон по тессальгидре', 'free', 'попали по тессальгидре: бонус +3 вместо +1', { when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '2', t: 'weapon' }] });
+add('winters-dark-bite', 'Урон в перевёрнутом мире', 'free', 'вы в перевёрнутом мире: бонус +4 вместо +1', { when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '3', t: 'weapon' }] });
+put('radiance', { mods: [{ k: 'say.attack', v: 'укрытие цели не мешает атаке заклинанием', if: 'atk:spell' }] });
+// огонь только на оружии, а не на кулаке (ОЩ-159)
+fix('gauntlets-of-flaming-fury', 'b1', { eff: { dur: 'disp', mods: [{ k: 'dmg.dice.weapon', v: '1d6', t: 'fire', if: 'atk:melee & atk:weapon & !atk:unarmed' }] } });
+// силы, которых не было нигде, кроме текста (ОЩ-175)
+add('azuredge', 'Свет топора', 'action', 'топор светится синим: ярко на 30 футов и тускло ещё на 30. Так же гаснет');
+add('candle-mace', 'Свет булавы', 'action', 'навершие светит ярко на 5 футов и тускло ещё на 5. Так же гаснет');
+add('reszur', 'Свет кинжала', 'free', 'назовите кинжал по имени: он тускло светит на 10 футов. Имя ещё раз — гаснет');
+add('scourge-of-shadow', 'Крит: кости больше', 'free', 'критическое попадание: бросайте к6 вместо к4, и кости хлыста, и некротические по доброму', { when: 'crit', if: 'with:scourge-of-shadow' });
+fix('true-ice-shards-rapier', 'r1', { plus: { mods: [{ k: 'atk.weapon', v: -3, if: 'with:true-ice-shards-rapier' }, { k: 'dmg.weapon', v: -3, if: 'with:true-ice-shards-rapier' }] } });
+fix('robe-of-serpents', 'm1', { note: 'одна вышитая змея становится гигантской ядовитой змеёй рядом с вами, ходит в вашу инициативу и нападает на врагов; час или до 0 хитов; назад не возвращается. Змей на мантии 1к4 + 3: бросьте, когда нашли её, и лишние заряды отметьте потраченными' });

@@ -75,7 +75,7 @@ export const magicMore = [
       {
         id: `${NB}-blessing`, n: 'Благословение Королевы драконов', cost: 'special', note: 'только злому герою, выбирают один раз, при настройке',
         eff: {
-          dur: 'disp', ask: 'Невосприимчивость к какому урону?', mods: [{ k: 'cimm.charmed' }, { k: 'cimm.frightened' }, { k: 'sense.darkvision.or', v: 60 }],
+          dur: 'disp', off: 'idle', ask: 'Невосприимчивость к какому урону?', mods: [{ k: 'cimm.charmed' }, { k: 'cimm.frightened' }, { k: 'sense.darkvision.or', v: 60 }],
           pick: Object.entries({ acid: 'Кислота', cold: 'Холод', fire: 'Огонь', elec: 'Электричество', poi: 'Яд' }).map(([t, n]) => ({ id: t, n, mods: [{ k: `imm.${t}` }] })),
         },
       },

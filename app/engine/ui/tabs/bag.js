@@ -26,7 +26,7 @@ import { markPlace, wholeWords } from '../place.js';
 import { pickList, setPicked, tray, settle, chooseOne, doneBtn, pickActs } from '../picks.js';
 import { actsOf } from '../drawer.js';
 import { placesOf, placeSheet, placeOfWorn, gripOf, wornSay, battleList } from './gear.js';
-import { chargeBlock, itemSpells } from './charges.js';
+import { chargeBlock, itemSpells, whenLine, daysBack } from './charges.js';
 import { tryOn, tryLine } from '../tryon.js';
 import { partHead } from '../heads.js';
 import { findBox, stepRow, textField, textArea, stepLine } from '../fields.js';
@@ -34,6 +34,7 @@ import { keepDraft } from '../draft.js';
 import { pickRow, rowList } from '../rows.js';
 import { hideRow } from '../party-mates.js';
 import { itemKey } from '../../core/see.js';
+import { shownBy } from '../../core/says.js';
 import { modeSwitch } from '../modes.js';
 import { sureAsk } from '../ask-box.js';
 import { throwOrUse } from '../throw-card.js';
@@ -501,11 +502,12 @@ function usedWords(ctx, a, r, cmd = {}) {
 function useBlock(ctx, box, it, rec, show, out, shown = false) {
   const all = (ctx.sheet.acts || []).filter((/** @type {any} */ a) => a.item === it.uid && !a.spell);
   // свойства «по событию» (удар посохом с зарядом, реакция кольца) экран «Бой» предложит сам, когда событие случится
-  const auto = all.filter((/** @type {any} */ a) => { const r = ctx.rules.acts.get(a.id)?.a || a; return r.when || r.cost === 'auto'; });
-  const acts = all.filter((/** @type {any} */ a) => !auto.includes(a));
-  if (auto.length) {
-    const names = [...new Set(auto.map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
-    say(box, `${names.map((n) => `«${n}»`).join(', ')}: экран «Бой» предложит ${names.length > 1 ? 'их' : 'это'} сам, когда придёт время (после попадания или в ответ на событие).`);
+  // (падение, убитый враг, чужой бросок экрану не видны: у таких свойств обычная кнопка, ОЩ-126)
+  const by = (/** @type {string} */ who) => all.filter((/** @type {any} */ a) => shownBy(ctx.rules.acts.get(a.id)?.a || a) === who);
+  const acts = by('');
+  for (const [who, where] of [['fight', 'экран «Бой»'], ['rest', 'окно «Отдых»']]) {
+    const names = [...new Set(by(who).map((/** @type {any} */ a) => (ctx.rules.acts.get(a.id)?.a || a).n.replace(/: \d.*$/, '')))];
+    if (names.length) say(box, `${names.map((n) => `«${n}»`).join(', ')}: ${where} предложит ${names.length > 1 ? 'их' : 'это'} сам${who === 'rest' ? 'о' : ''}, когда придёт время${who === 'rest' ? '' : ' (после попадания или в ответ на событие)'}.`);
   }
   if (!acts.length || shown) return;
   const wrap = el('div', 'bg-own bg-use');
@@ -513,6 +515,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
   const top = actsOf(box);
   for (const a of acts) {
     const raw = ctx.rules.acts.get(a.id)?.a || a;
+    if (raw.when) wrap.append(el('p', 'drawer-text', whenLine(raw)));
     if (raw.scroll !== undefined && !it.sp) {
       scrollPicker(ctx, wrap, it, raw, show, out);
       continue;
@@ -567,6 +570,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
     // что делает кнопка — словами над ней (у вещи может быть несколько свойств), сама кнопка всегда одна и та же
     if (a.n && acts.length > 1) top.append(el('p', 'drawer-foot bg-use-n', a.n));
     top.append(...go);
+    const due = daysBack(ctx, a, show);
+    if (due) top.append(due);
   }
   if (wrap.childNodes.length) box.append(wrap);
 }
@@ -970,6 +975,8 @@ function wearPart(box, acts, { ctx, it, rec, uid, o, show, out }) {
   }
   const grip = gripOf(ctx, it);
   if (grip) put(grip.n, { t: 'item.wear', uid, slot: grip.slot }, true);
+  // настройка может убить (Палочка демона-повелителя нежити): сказать до кнопки, а не после
+  if (tune && rec.magic.risk) box.append(el('p', 'drawer-text it-risk', rec.magic.risk));
   if (tune) put('Настроиться', { t: 'item.attune', uid, on: true }, soft || !worn && ways.length > 0);
 }
 
@@ -1144,7 +1151,7 @@ function actPrice(a) {
   if (a.use) {
     const on = [].concat(a.use.on);
     const times = a.use.n === 1 ? 'раз' : `${a.use.n} ${plural(a.use.n, 'раз', 'раза', 'раз')}`;
-    return `${times} ${on.includes('never') ? 'всего' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
+    return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
   }
   return 'сколько угодно';
 }

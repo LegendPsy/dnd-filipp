@@ -233,7 +233,7 @@ export {};
  * @property {{n:string, ask:string, from:Record<string,string>}} [kins]  при hook 'kin': вопрос игроку и виды вещи
  * @property {true} [noCrit]  при hook relentless: не спасает от критического попадания (Сила могилы)
  * @property {string} [kin]  кнопка вещи только этого вида (вид назван кнопкой с hook 'kin', лежит у вещи в сумке)
- * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
+ * @property {{from:Id[], n?:number, ask?:string, onto?:true|'two-handed'}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку; onto — новая вещь с основой делается из обычной вещи сумки (two-handed: оружие только двуручное рукопашное)
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
  * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
@@ -247,7 +247,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true|'all', sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,
@@ -260,7 +260,7 @@ export {};
  *   instead — вместо одной атаки действия «Атака» (при cost bonus — и атака, и бонусное действие: Командирский удар); within — внутри ударов, оплаченных умением by: без цены (take — вместо стольких из них)
  *   hitOne — семья, из которой на одну атаку берут что-то одно (приёмы Мастера боевых искусств, техники Открытой ладони)
  *   endSpell — кончает одно заклинание на цели (Очищающее касание)
- *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя)
+ *   cureOne — из cure снимается что-то одно на выбор (Прикосновение целителя); 'all' — истощение уходит со всеми ступенями (Амулет предательства)
  *   sameFoe — умение помнит цель (вместе с save и eff.foe): use — на неё снова только после продолжительного отдыха, save — если
  *           устояла, ever — устояла, и больше никогда. Спаслась ли — спрашивается до оплаты; устояла — эффект не ложится (foes.foeSaves)
  *   renews — действие эффекта продлевает сам эффект ещё на его срок (Гипнотический взгляд); ends — обрывает эффект другого умения

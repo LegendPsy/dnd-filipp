@@ -28,6 +28,7 @@ export const SPENT_WORDS = 'потрачено, вернётся после от
 export function spentWords(r) {
   const on = /** @type {string[]} */ ([]).concat(r?.on || []);
   if (on.some((x) => ['turn', 'each-turn', 'round'].includes(x))) return 'уже было в этот ход';
+  if (on.includes('days')) return 'уже было, срок ещё не прошёл';
   return on.length && on.every((x) => x === 'rage') ? 'уже было, вернётся с новой Яростью' : SPENT_WORDS;
 }
 
@@ -36,13 +37,13 @@ export function backWords(r) {
   const on = [].concat(r?.on || []);
   if (on.includes('short')) return 'Вернётся после короткого или долгого отдыха.';
   if (on.includes('long') || on.includes('dawn')) return 'Вернётся после долгого отдыха.';
-  return '';
+  return on.includes('days') ? 'Срок в днях стоит в описании. Прошёл — отметьте это в карточке вещи.' : '';
 }
 
 /** То же плашкой «Вернётся»: «долгий отдых». @param {any} r */
 export function backShort(r) {
   const on = [].concat(r?.on || []);
-  return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : '';
+  return on.includes('short') ? 'любой отдых' : on.includes('long') || on.includes('dawn') ? 'долгий отдых' : on.includes('days') ? 'через несколько дней' : '';
 }
 
 /** Откуда бесплатный раз, словами. @type {Record<string, string>} */

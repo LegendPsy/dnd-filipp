@@ -16,6 +16,7 @@ import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
 import { rageSaw } from './rage.js';
 import { wardTakes } from './ward.js';
+import { itemDrop } from './things.js';
 
 /** @typedef {import('./ctx.js').Ctx} Ctx */
 
@@ -274,6 +275,15 @@ export function damage(c, cmd) {
     c.out.gone = n;
     const back = gone === 'all' ? n : gone === 'half' ? Math.floor(n / 2) : 0;
     if (back) healBy(c, back);
+    return;
+  }
+  // роза рассыпается вместо раны: смотрим на урон после сопротивления (dmg.void.<вид>, ОЩ-183)
+  const shell = n > 0 && type ? sh.changes.get(`dmg.void.${type}`, undefined, sh.hpOk).find((/** @type {any} */ e) => n > sh.valueOf(e) && e.src?.uid) : undefined;
+  if (shell) {
+    c.out.crumb = shell.src.n;
+    c.out.taken = 0;
+    c.emit('hp.hit', { n: 0, type, crit: cmd.crit || undefined, res: 'imm' });
+    itemDrop(c, { uid: shell.src.uid, n: 1 });
     return;
   }
   // less — сколько сняли умения (Парирование): окно броска пишет это под кубиком

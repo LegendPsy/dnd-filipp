@@ -24,7 +24,7 @@ import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kind
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { everFits, lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
+import { baseFits, everFits, lastCharge, itemAdd, itemDrop, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { fullFor, fullOpts, fullWord, rollsHeal, topOfRoll } from './heal-full.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
@@ -108,14 +108,14 @@ export function addAct(c, a) {
   // «раз за Ярость» (Концентрация фанатика): новая Ярость — новое использование
   if (a.id === 'rage') recharge(c, ['rage']);
   if (before) condAfter(c, before);
-  if (grew !== null) growHp(c, grew);
+  if (grew !== null) growHp(c, grew, eff.grow === 'mul');
   // максимум стал меньше (Создание магена, Создание гомункула): текущие хиты не выше него
   else if (st.hp && [...(eff?.mods || []), ...(eff?.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k === 'hp.max')) st.hp.cur = Math.min(st.hp.cur, c.sheet().hp.max);
 }
 
-/** Вместе с максимумом растут и текущие хиты (eff.grow: Подмога, Пир героев). @param {Ctx} c @param {number} was прежний максимум */
-function growHp(c, was) {
-  const up = c.sheet().hp.max - was;
+/** Вместе с максимумом растут и текущие хиты (eff.grow: Подмога, Пир героев). @param {Ctx} c @param {number} was прежний максимум @param {boolean} [mul] во столько же раз, а не на столько же (Зелье размеров великана) */
+function growHp(c, was, mul) {
+  const max = c.sheet().hp.max, up = mul ? Math.floor(c.st.hp.cur * (max / was - 1)) : max - was;
   if (up > 0 && !c.st.form && !c.st.death?.dead) healBy(c, up);
 }
 
@@ -776,11 +776,22 @@ export const HOOK_RUN = {
     check(c, a, opts) {
       const { from } = a.give;
       if (from.length > 1 && !from.includes(opts.give)) c.no('need', a.give.ask ?? 'Что сделать?', { need: { field: 'give', n: 'Что сделать', from, words: Object.fromEntries(from.map((/** @type {string} */ id) => [id, c.rules.items.get(id)?.n ?? id])) } });
+      const on = giveOn(c, a, opts);
+      if (!on) return;
+      const rec = c.rules.items.get(on.id);
+      if (!on.list.length) c.no('need-item', `«${rec.n}»: сила ложится на обычную вещь, а подходящей в сумке нет. Добавьте её в «Предметах»`, { go: 'item.add' });
+      if (on.list.length > 1 && !on.list.some((/** @type {any} */ x) => x.uid === opts.onto)) {
+        c.no('need', 'На какую вещь?', { need: { field: 'onto', n: 'Вещь', from: on.list.map((/** @type {any} */ x) => x.uid), words: Object.fromEntries(on.list.map((/** @type {any} */ x) => [x.uid, x.name ?? c.rules.items.get(x.id)?.n])) } });
+      }
     },
     run(c, a, opts) {
+      const on = giveOn(c, a, opts);
       const id = a.give.from.length > 1 ? opts.give : a.give.from[0];
       const n = a.give.n ?? 1;
-      itemAdd(c, { id, n: typeof n === 'string' ? c.dice(n, { kind: 'die', of: a.id }).total : n });
+      const thing = on?.list.find((/** @type {any} */ x) => x.uid === opts.onto) ?? on?.list[0];
+      // обычная вещь стала волшебной: одна штука уходит, новая помнит, из чего она сделана
+      if (thing) itemDrop(c, { uid: thing.uid, n: 1 });
+      itemAdd(c, { id, n: typeof n === 'string' ? c.dice(n, { kind: 'die', of: a.id }).total : n, ...(thing ? { base: thing.id } : {}) });
     },
   },
   // таблица безделушек: выпавшее ложится в сумку вместо «безделушки вообще». Вещь с таким же именем есть в правилах — она и ляжет
@@ -2456,6 +2467,20 @@ function copyIn(c, rec) {
   c.dirty();
 }
 
+/**
+ * На какие обычные вещи сумки может лечь сила (give.onto): только если у новой вещи есть основа (оружие, доспех, щит);
+ * плащ и сапоги в сумку обычно не пишут, их не спрашиваем. give.only — ещё условие к оружию (двуручное рукопашное).
+ * @param {Ctx} c @param {any} a @param {any} opts @returns {{id: string, list: any[]}|null}
+ */
+function giveOn(c, a, opts) {
+  if (!a.give.onto) return null;
+  const id = a.give.from.length > 1 ? opts.give : a.give.from[0];
+  const rec = c.rules.items.get(id);
+  if (!rec?.base) return null;
+  const fits = (/** @type {any} */ b) => !b?.magic && (b?.cat !== 'weapon' || a.give.onto !== 'two-handed' || (b.weapon?.range === 'melee' && b.weapon.props?.includes('two-handed')));
+  return { id, list: (c.h.bag?.items || []).filter((/** @type {any} */ x) => x.id !== undefined && !x.hid && baseFits(c.rules, rec, x.id) && fits(c.rules.items.get(x.id))) };
+}
+
 /** Имена оружия для вопроса. @param {Ctx} c @param {any[]} list @returns {Record<string, string>} */
 function weaponWords(c, list) {
   return Object.fromEntries(list.map((x) => [x.uid, `${x.name || c.rules.items.get(x.id ?? x.base)?.n || 'Оружие'}${x.eq === 'off' ? ' (вторая рука)' : ''}`]));
@@ -3852,7 +3877,7 @@ export function use(c, cmd, redo = false) {
     opts = { ...opts, self: false };
   }
   const lifted = opts.self && raw.endSpell ? spellPick(c, spellsOn, opts) : undefined;
-  const cureKeys = !raw.cure || !opts.self ? undefined : raw.cureOne ? cureOne(c, raw, opts) : cureWhat(c, raw, opts);
+  const cureKeys = !raw.cure || !(opts.self || raw.tgt?.self === 'only') ? undefined : raw.cureOne ? cureOne(c, raw, opts) : cureWhat(c, raw, opts);
   // эффект на цели боя (Клятва вражды, Предпочтительный противник): на кого — до оплаты
   const foe = raw.eff?.foe || raw.sameFoe ? pickFoe(c, opts.foe) : undefined;
   // на то же существо второй раз нельзя (Гипнотический взгляд); устояло — эффект не ложится (foes.foeSaves)
@@ -4160,7 +4185,7 @@ export function use(c, cmd, redo = false) {
   // снимает состояния: болезнь и яд (эликсир здоровья), истощение целиком (зелье живучести)
   if (raw.cure && uAllies.length) c.out.allyCured = uAllies.map((id) => ({ ally: id, ids: cureAlly(c, id, (raw.cureOne && cureOne(c, raw, opts, id)) || raw.cure) }));
   // «на себя или на другого» (Наложение рук): снял с другого — своё остаётся
-  else if (raw.cure && !(raw.tgt?.self === true && !opts.self)) c.out.cured = cureConds(c, raw.cure, cureKeys);
+  else if (raw.cure && !(raw.tgt?.self === true && !opts.self)) c.out.cured = cureConds(c, raw.cure, cureKeys, raw.cureOne === 'all');
   if (pool && !raw.pay && /\(n\)/.test(String(raw.roll ?? ''))) {
     pool.opts = { ...pool.opts, n: pool.opts.n - opts.n };
     c.out.left = pool.opts.n;
@@ -4688,9 +4713,10 @@ function storeRun(c, raw, plan, view, opts, said) {
 
 /**
  * Снять с героя состояния и болезни из списка умения. keys — только эти (ключи cureList); без них всё подходящее.
- * @param {Ctx} c @param {string[]} list @param {string[]} [keys] @returns {string[]} что снято
+ * @param {Ctx} c @param {string[]} list @param {string[]} [keys] @param {boolean} [whole] истощение уходит со всеми ступенями, а не одной (Амулет предательства)
+ * @returns {string[]} что снято
  */
-function cureConds(c, list, keys) {
+function cureConds(c, list, keys, whole) {
   /** @type {string[]} */
   const done = [];
   for (const x of cureList(c.st, list)) {
@@ -4701,7 +4727,7 @@ function cureConds(c, list, keys) {
   }
   // «что-то одно» снимает с истощения одну ступень (Высшее восстановление), зелье живучести — всё
   if (list.includes('exhaustion') && c.st.exh && (!keys || keys.includes('exhaustion'))) {
-    condOff(c, { t: 'cond.off', id: 'exhaustion', n: keys ? 1 : c.st.exh });
+    condOff(c, { t: 'cond.off', id: 'exhaustion', n: keys && !whole ? 1 : c.st.exh });
     done.push('exhaustion');
   }
   return [...new Set(done)];
@@ -4748,7 +4774,7 @@ function spellPick(c, list, opts) {
 function cureOne(c, rec, opts, ally) {
   const all = ally
     ? (allyGet(c, ally).cond || []).filter((/** @type {string} */ x) => rec.cure.includes(x)).map((/** @type {string} */ x) => ({ key: x, n: D.CONDITIONS[/** @type {keyof typeof D.CONDITIONS} */ (x)] ?? x }))
-    : [...cureList(c.st, rec.cure), ...(rec.cure.includes('exhaustion') && c.st.exh ? [{ key: 'exhaustion', n: 'Истощение: одна ступень' }] : [])];
+    : [...cureList(c.st, rec.cure), ...(rec.cure.includes('exhaustion') && c.st.exh ? [{ key: 'exhaustion', n: rec.cureOne === 'all' ? 'Истощение: все ступени' : 'Истощение: одна ступень' }] : [])];
   if (all.length < 2) return all.length ? [all[0].key] : undefined;
   if (opts.what !== undefined && all.some((x) => x.key === opts.what)) return [opts.what];
   return c.no('need', 'От чего избавить? Снимается что-то одно', { need: { field: 'what', n: 'Что снять', from: all.map((x) => x.key), words: Object.fromEntries(all.map((x) => [x.key, x.n])) } });

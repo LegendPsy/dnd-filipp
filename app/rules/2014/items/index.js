@@ -29,6 +29,7 @@ import { PROMISE } from './check-promise.js';
 import { firearms } from './firearms.js';
 import { mounts } from './mounts.js';
 import { magicMore } from './magic-more.js';
+import { runedItems } from './runed.js';
 import { trinketTables } from './trinket-tables.js';
 
 /**
@@ -277,7 +278,7 @@ export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...too
  * Записаны сразу целиком, слои поправок им не нужны.
  * @type {any[]}
  */
-const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
+const late = [...firearms, ...mounts, ...magicMore, ...runedItems, ...trinketTables];
 
 /** @type {any[]} */
 export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN, PROMISE].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];

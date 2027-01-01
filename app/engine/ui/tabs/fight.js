@@ -40,6 +40,7 @@ import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
+import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems } from '../tray-boost.js';
 import { apply } from '../../core/apply.js';
@@ -55,7 +56,7 @@ import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
-import { castFlow, castWords, spellCost, spendMarkOf } from './charges.js';
+import { castFlow, castWords, spellCost, spendMarkOf, itemSpellFacts } from './charges.js';
 import { formNow, creatureChooser, creatureSheet, enterSheet, leaveSheet, multiCap } from '../form.js';
 import { compAsk, numAsk, slotsAsk, isLongNum, wordsAsk, isLongWords } from '../asks.js';
 import { modeSwitch, manySwitch, modeShow } from '../modes.js';
@@ -1194,7 +1195,7 @@ export function actName(ctx, a) {
   if (a.src === 'spell') return ctx.rules.spells.get(a.id)?.n || a.id;
   if (a.src === 'basic' && a.id === 'ready' && a.opts?.spell) return `Подготовка: ${ctx.rules.spells.get(a.opts.spell)?.n || a.opts.spell}`;
   if (a.src === 'basic') return BASIC_ACTS.find((x) => x.id === a.id)?.n || a.id;
-  return shadeName(ctx, a.id) || ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
+  return shadeName(ctx, a.id) || thingName(ctx.rules, a) || ctx.sheet.acts.find((/** @type {any} */ x) => x.id === a.id)?.n || ctx.rules.acts.get(a.id)?.a?.n || a.id;
 }
 
 /**
@@ -1923,9 +1924,11 @@ function hurtPart(ctx, box, done) {
         parts.push(x.cut >= x.from ? `«${name}»: урон снят целиком.${back ? ' Снаряд пойман.' : ''}` : `«${name}»: урон меньше на ${x.cut}.`);
         if (back?.can) caught.push(back);
       }
+      // роза рассыпалась вместо раны (ОЩ-183)
+      if (r.out.crumb) parts.push(`«${r.out.crumb}»: вещь рассыпалась, урона нет.`);
       // постоянный вычет черты (без act) не прячет слова об уклонении
       // временные хиты встали до урона (Гробница Левистуса): сколько приняли и сколько осталось
-      if (r.out.soak) {
+      else if (r.out.soak) {
         const left = ctx.hero.state.hp.temp || 0;
         parts.push(`«${rawOf(r.out.soak.act)?.n}»: временные хиты приняли ${r.out.soak.thp - left}, осталось ${left}.`);
       } else if (r.out.less?.some((/** @type {any} */ x) => x.act) || (r.out.less && !dodge && !dex)) { if (r.out.def) parts.push(defenseWords(ctx.sheet, r.out.def, 'after')); }
@@ -2062,7 +2065,13 @@ const SECOND_CHANCE = '«Второй шанс» дикой магии ещё д
 /** Герой погиб: вернуть его может мастер, а ошибку нажатия — «Отменить». @param {any} ctx @param {HTMLElement} box */
 function deadPart(ctx, box) {
   box.append(deathPips(ctx.sheet.death));
-  say(box, 'Спасброски и лечение уже не помогут. Вернуть героя может только мастер.');
+  // то, что возвращает сразу в миг смерти (Кольцо временного спасения, ОЩ-147): плитка раньше слов «только мастер»
+  const back = offers(ctx.hero, { t: 'dead' }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto);
+  if (back.length) {
+    box.append(el('h3', 'ft-h3', 'Вас может вернуть'));
+    offerTiles(ctx, box, back);
+  }
+  say(box, `Спасброски и лечение уже не помогут. ${back.length ? 'Кроме этого, вернуть' : 'Вернуть'} героя может только мастер.`);
   // волна дикой магии 91–92: смерть в эту минуту сразу отменяется. Сколько хитов, книга не говорит: решает мастер
   if ((ctx.hero.state.act || []).some((/** @type {any} */ a) => a.id === 'surge-91')) say(box, SECOND_CHANCE);
   const out = el('p', 'ft-note');
@@ -2889,6 +2898,8 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   const win = inWin(flow);
   if (!win) flow.append(rollOut(roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
   if (roll && !afterMiss && roll.nat === 20) remind(ctx, flow, 'nat20', ofAttack(a), { pre: 'на кубике 20, ' });
+  // «выпала 1»: оружие бьёт своего, ломается, портит хозяина (ОЩ-171) — кнопка тут же, раньше ответа «Мимо»
+  if (roll?.nat === 1) nextTiles(ctx, flow, offers(ctx.hero, { t: 'nat1', with: base.with }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto), 'На кубике 1');
   if (roll?.crit) {
     // урона у заклинания нет (Луч слабости): удваивать нечего, просто попали
     const mute = a.kind === 'spell' && !ctx.rules.spells.get(a.with)?.dmg;
@@ -3857,7 +3868,8 @@ function edgeTiles(ctx, box) {
 function castTiles(ctx, box, c) {
   if (!c?.spell || c.ready || c.bead) return;
   const list = offers(ctx.hero, { t: 'cast', spell: c.spell, ...(c.slot ? { slot: c.slot } : {}) }, ctx.rules).list
-    .filter((/** @type {any} */ x) => x.kind === 'act' && x.can && !x.auto && ctx.rules.acts.get(x.id)?.a?.if && !onSpell(x.id, ctx.rules.acts.get(x.id)?.a));
+    // «вы применили метамагию» ход помнит сам (used.meta): осколки чародея встают тут же (ОЩ-148)
+    .filter((/** @type {any} */ x) => x.kind === 'act' && x.can && !x.auto && (ctx.rules.acts.get(x.id)?.a?.if || (ctx.rules.acts.get(x.id)?.a?.afterAct === 'meta' && ctx.hero.state?.turn?.used?.meta)) && !onSpell(x.id, ctx.rules.acts.get(x.id)?.a));
   nextTiles(ctx, box, list, 'К этому заклинанию можно', list.some((/** @type {any} */ x) => x.cost === 'free'));
 }
 
@@ -5009,19 +5021,19 @@ function contestAsk(ctx, out, a, total, plus = '') {
 /** Шторка заклинания из вещи: из какой вещи, цена, Сл, текст заклинания, кнопки наложения. @param {any} ctx @param {any} a @param {string} [note] @param {boolean} [me] */
 function itemSpellSheet(ctx, a, note, me) {
   const rec = ctx.rules.spells.get(a.spell);
-  const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ a) => a.with === rec.id)?.far, ctx.sheet);
+  const f = itemSpellFacts(ctx, a);
   ctx.drawer.push({
-    title: a.n, sub: [a.src?.n, COST_WORDS[a.cost] || f.time].filter(Boolean).join(' · '),
+    title: a.n, sub: [a.src?.n, f.time].filter(Boolean).join(' · '),
     marks: marksOf(ctx, { kind: 'act', act: a }),
     body: (box) => {
       if (note) box.append(el('p', 'ft-note', note));
-      const sv = rec.save ? (a.dc !== undefined ? `Сл ${a.dc} (вещи)` : 'Сл ваша') : '';
+      const sv = f.dc ? `${f.dc} (вещи)` : rec.save ? 'Сл ваша' : '';
       const ch = ctx.sheet.charges?.[a.item];
       const facts = factBox([['Из вещи', a.src?.n], ['Цена', spellCost(ctx, a)], ['Заряды', ch ? leftOf(ch.left, ch.max) : ''], ['Спасбросок', sv], ['Атака', a.hit !== undefined ? `+${a.hit} (вещи)` : ''],
         ['Дальность', f.range], ['Длительность', f.dur]]);
       box.append(facts);
-      const t = spellTexts[rec.id];
-      if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s);
+      for (const n of f.notes) say(box, n);
+      if (f.text) sayMarked(box, f.text);
       const out = el('div', 'ft-note');
       // бросок заклинания вещи переносит шаги в окно, итог встаёт там же
       const flow = ctx.useOn?.() ? el('div', 'ft-flow') : null;

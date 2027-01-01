@@ -137,6 +137,7 @@ export function parseToken(raw) {
  * @property {Set<string>} [see]     состояния, источник которых в поле зрения
  * @property {Set<string>} [own]     умения и варианты героя (own:pact-of-the-blade)
  * @property {Set<string>} [gear]    id вещей, которые сейчас работают на героя
+ * @property {string} [align]        мировоззрение героя (код ALIGNMENTS); не записано — undefined
  * @property {Set<string>} [race]    раса героя и раса-разновидность (dwarf, dwarf-mark-of-warding)
  */
 
@@ -172,6 +173,7 @@ export function stateToken(t, s) {
     case 'see': ok = t.vals.some((v) => !!s.see?.has(v)); break;
     case 'own': ok = t.vals.some((v) => !!s.own?.has(v)); break;
     case 'gear': ok = t.vals.some((v) => !!s.gear?.has(v)); break;
+    case 'align': ok = s.align ? t.vals.includes(s.align) : undefined; break;
     case 'race': ok = s.race ? t.vals.some((v) => !!s.race?.has(v)) : undefined; break;
     default: return undefined;
   }

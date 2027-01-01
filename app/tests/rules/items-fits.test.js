@@ -53,9 +53,9 @@ const keysOf = (id, re) => (rec(id).mods || []).filter((/** @type {any} */ m) =>
 // ——— спасброски: каким прибавка (по книге) ———
 /** @type {Record<string, string[]>} */
 const SAVES = {
-  'cloak-of-protection': ['save.all=1'], 'ring-of-protection': ['save.all=1'], 'netherese-ring-of-protection': ['save.all=1'],
+  'cloak-of-protection': ['save.all=1'], 'ring-of-protection': ['save.all=1'], 'netherese-ring-of-protection': ['save.all=1', 'save.all=4 if vs:drop-item'],
   'robe-of-stars': ['save.all=1'], 'stone-of-good-luck': ['save.all=1'], 'luck-blade': ['save.all=1'], 'harkons-bite': ['save.all=1'],
-  'saints-statuette': ['save.all=1'], blackstaff: ['save.all=2'], 'staff-of-power': ['save.all=2'], 'wrought-iron-tower': ['save.all=2'],
+  'saints-statuette': ['save.all=1 if align:lg|ng|cg'], blackstaff: ['save.all=2'], 'staff-of-power': ['save.all=2'], 'wrought-iron-tower': ['save.all=2'],
   'leather-golem-armor': ['save.all=1 if vs:spell|magic'],
   // «+1 к спасброскам Интеллекта» и т. п. (было: ко всем)
   chronolometer: ['save.int=1'], 'dimensional-loop': ['save.str=1'], 'far-gear': ['save.cha=1'], 'rotor-of-return': ['save.con=1'],
@@ -98,7 +98,7 @@ const SPELLS = {
   // добрый (злой) жрец или паладин
   'talisman-of-pure-good': 'cleric|paladin', 'talisman-of-ultimate-evil': 'cleric|paladin',
   // посохи и мантия: любые заклинания (было: только чародея, колдуна, волшебника или друида)
-  blackstaff: 'all', 'staff-of-power': 'all', 'staff-of-the-magi': 'all', 'staff-of-the-woodlands': 'all', 'robe-of-the-archmagi': 'all',
+  'infernal-amulet': 'all', blackstaff: 'all', 'staff-of-power': 'all', 'staff-of-the-magi': 'all', 'staff-of-the-woodlands': 'all', 'robe-of-the-archmagi': 'all',
   'accounting-and-valuation-of-all-things': 'all', 'amulet-of-the-inferno': 'all', radiance: 'all', 'shard-of-xeluan': 'all',
   'skyblinder-staff': 'all', 'staff-of-the-ivory-claw': 'all', 'voyager-staff': 'all',
 };
