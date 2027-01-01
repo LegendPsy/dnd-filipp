@@ -69,7 +69,7 @@
 {"k":"sub:circle-of-dreams/walker-in-dreams","b":"xge","p":22,"ok":"20b22c7a42","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd","b":"xge","p":23,"ok":"fef34e06d7","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/speech-of-the-woods","b":"xge","p":23,"ok":"e27e23fb09","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"sub:circle-of-the-shepherd/spirit-totem","b":"xge","p":23,"ok":"21986f5592","m":"ЕЧУТР"}
+{"k":"sub:circle-of-the-shepherd/spirit-totem","b":"xge","p":23,"ok":"bcbaf41571","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/mighty-summoner","b":"xge","p":23,"ok":"5d7658b5d3","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/guardian-spirit","b":"xge","p":23,"ok":"b5142f9220","m":"ЕЧУТР"}
 {"k":"sub:circle-of-the-shepherd/faithful-summons","b":"xge","p":23,"w":["состояние incapacitated только словами"],"ok":"14592896c0","m":"ЕЧУТР"}
@@ -643,7 +643,7 @@
 {"k":"sub:way-of-the-long-death/touch-of-the-long-death","b":"scag","p":130,"w":["5 фт только словами"],"ok":"a365a94974","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master","b":"xge","p":34,"ok":"1932d1562c","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/drunken-bonus-proficiencies","b":"xge","p":33,"ok":"6699e6fb91","m":"ЕЧУТР"}
-{"k":"sub:way-of-the-drunken-master/drunken-technique","b":"xge","p":33,"ok":"110847ff15","m":"ЕЧУТР"}
+{"k":"sub:way-of-the-drunken-master/drunken-technique","b":"xge","p":33,"ok":"2f95da1679","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/tipsy-sway","b":"xge","p":33,"w":["состояние prone только словами"],"ok":"f7a9fd7264","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/drunkards-luck","b":"xge","p":33,"ok":"97e76b1872","m":"ЕЧУТР"}
 {"k":"sub:way-of-the-drunken-master/intoxicated-frenzy","b":"xge","p":33,"ok":"31bca092d2","m":"ЕЧУТР"}

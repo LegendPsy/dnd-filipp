@@ -68,8 +68,8 @@
 {"k":"feat:shadow-touched","b":"tce","p":80,"ok":"2880f289ed","m":"ЕЧУТР"}
 {"k":"feat:skill-expert","b":"tce","p":80,"ok":"24732dc520","m":"ЕЧУТР"}
 {"k":"feat:slasher","b":"tce","p":81,"s":["в книге есть предел применений, у нас его нет"],"w":["раз за ход"],"ok":"9040376379","m":"ЕЧУТР"}
-{"k":"feat:telekinetic","b":"tce","p":81,"w":["состояние invisible только словами"],"ok":"0411f58b0f","m":"ЕЧУТР"}
-{"k":"feat:telepathic","b":"tce","p":81,"ok":"6ca5825289","m":"ЕЧУТР"}
+{"k":"feat:telekinetic","b":"tce","p":81,"w":["состояние invisible только словами"],"ok":"8e4c67c5f1","m":"ЕЧУТР"}
+{"k":"feat:telepathic","b":"tce","p":81,"ok":"329caf4446","m":"ЕЧУТР"}
 {"k":"feat:gift-of-the-chromatic-dragon","b":"ftd","p":17,"ok":"daaf9a60a0","m":"ЕЧУТР"}
 {"k":"feat:gift-of-the-gem-dragon","b":"ftd","p":17,"ok":"cab48885a7","m":"ЕЧУТР"}
 {"k":"feat:gift-of-the-metallic-dragon","b":"ftd","p":17,"ok":"67236c8713","m":"ЕЧУТР"}
@@ -86,7 +86,7 @@
 {"k":"feat:keenness-of-the-stone-giant","b":"bgg","p":18,"ok":"08a0b8dd59","m":"ЕЧУТР"}
 {"k":"feat:soul-of-the-storm-giant","b":"bgg","p":19,"ok":"427686aec7","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:vigor-of-the-hill-giant","b":"bgg","p":19,"ok":"3640a9e84e","m":"ЕЧУТР"}
-{"k":"feat:rune-shaper","b":"bgg","p":18,"ok":"ef65af7457","m":"ЕЧУТР"}
+{"k":"feat:rune-shaper","b":"bgg","p":18,"ok":"1a1dfa5730","m":"ЕЧУТР"}
 {"k":"feat:initiate-of-high-sorcery","b":"dsotdq","p":32,"ok":"72f011d1c8","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"feat:adept-of-the-black-robes","b":"dsotdq","p":31,"ok":"853e7f7503","m":"ЕЧУТР"}
 {"k":"feat:adept-of-the-red-robes","b":"dsotdq","p":32,"ok":"586c06c137","m":"ЕЧУТР"}
@@ -96,10 +96,10 @@
 {"k":"feat:knight-of-the-crown","b":"dsotdq","p":32,"w":["нет кнопки с ценой reaction"],"ok":"1562a11fe1","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-rose","b":"dsotdq","p":33,"ok":"9c77ad0918","m":"ЕЧУТР"}
 {"k":"feat:knight-of-the-sword","b":"dsotdq","p":33,"w":["раз за ход"],"ok":"68c230e15f","m":"ЕЧУТР"}
-{"k":"feat:scion-of-the-outer-planes","b":"sato","p":12,"s":["требование: в книге есть"],"ok":"505cd02723","m":"ЕЧУТР"}
+{"k":"feat:scion-of-the-outer-planes","b":"sato","p":12,"s":["требование: в книге есть"],"ok":"c2b7863ecd","m":"ЕЧУТР"}
 {"k":"feat:agent-of-order","b":"sato","p":10,"w":["раз за ход"],"ok":"321450b221","m":"ЕЧУТР"}
 {"k":"feat:baleful-scion","b":"sato","p":10,"w":["раз за ход"],"ok":"b44e2e7d5a","m":"ЕЧУТР"}
 {"k":"feat:cohort-of-chaos","b":"sato","p":10,"ok":"3d94cad875","m":"ЕЧУТР"}
-{"k":"feat:outlands-envoy","b":"sato","p":10,"ok":"9305841644","m":"ЕЧУТР"}
+{"k":"feat:outlands-envoy","b":"sato","p":10,"ok":"85688d895b","m":"ЕЧУТР"}
 {"k":"feat:righteous-heritor","b":"sato","p":11,"ok":"abe7414a7b","m":"ЕЧУТР"}
 {"k":"feat:planar-wanderer","b":"sato","p":11,"s":["в книге концентрация"],"ok":"30f66130f0","m":"ЕЧУТР","n":"шаг 9, заново"}

@@ -213,7 +213,7 @@
 {"k":"spell:wristpocket","b":"egw","p":190,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"ok":"d3d1df2642","m":"ЕЧУТР"}
 {"k":"spell:antagonize","b":"bmt","p":50,"ok":"6e2609afce","m":"ЕЧУТР"}
 {"k":"spell:ashardalons-stride","b":"ftd","p":19,"ok":"e3511524f0","m":"ЕЧУТР"}
-{"k":"spell:blink","b":"phb","p":219,"s":["60 фт из книги нет"],"ok":"c94b42dd60","m":"ЕЧУТР"}
+{"k":"spell:blink","b":"phb","p":219,"s":["60 фт из книги нет"],"ok":"484c1a9589","m":"ЕЧУТР"}
 {"k":"spell:catnap","b":"xge","p":151,"ok":"8202b2512f","m":"ЕЧУТР"}
 {"k":"spell:clairvoyance","b":"phb","p":222,"ok":"5858e92468","m":"ЕЧУТР","n":"ведёт мастер: место, время, свет и ответы мира; бросать и тратить нечего"}
 {"k":"spell:counterspell","b":"phb","p":228,"ok":"94752cd7f9","m":"ЕЧУТР"}

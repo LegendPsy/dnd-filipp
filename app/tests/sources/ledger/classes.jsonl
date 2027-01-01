@@ -114,7 +114,7 @@
 {"k":"class:barbarian/primal-knowledge","b":"tce","p":24,"ok":"19c744c965","m":"ЕЧУТР"}
 {"k":"class:barbarian/barbarian-extra-attack","b":"phb","p":46,"ok":"8356211866","m":"ЕЧУТР"}
 {"k":"class:barbarian/fast-movement","b":"phb","p":46,"ok":"9d3053624e","m":"ЕЧУТР"}
-{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"9b8e1e1ee7","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
+{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"91318629de","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/instinctive-pounce","b":"tce","p":24,"s":["в книге bonus, у нас без кнопки"],"ok":"4226f5d4b6","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/brutal-critical","b":"phb","p":46,"ok":"c6f4f7ec37","m":"ЕЧУТР"}
 {"k":"class:barbarian/relentless-rage","b":"phb","p":46,"ok":"fdf406e533","m":"ЕЧУТР"}
