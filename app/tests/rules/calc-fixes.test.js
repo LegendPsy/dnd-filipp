@@ -515,3 +515,10 @@ test('«Свобода перемещения»: чужая магия не па
   assert.ok(D(go(h, { t: 'eff.add', spell: 'slow' }).hero).speed.walk < walk);
   assert.equal(no(free, { t: 'cond.on', id: 'paralyzed' }), undefined, 'паралич не от магии действует');
 });
+
+test('«Ангел мщения»: окно удара спрашивает, испугана ли цель аурой, и даёт преимущество (ОЩ-204)', () => {
+  const h = run(hero('paladin', 20, 'oath-of-vengeance', { items: [['longsword', 'main']] }), FIGHT);
+  const ask = (/** @type {any} */ x) => D(x).hints.find((/** @type {any} */ y) => y.k === 'adv.attack' && y.ask.some((/** @type {any} */ a) => /angel-fear/.test(JSON.stringify(a))));
+  assert.equal(ask(h), undefined);
+  assert.ok(ask(go(h, { t: 'use', act: 'avenging-angel' }).hero));
+});

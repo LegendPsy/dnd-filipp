@@ -120,7 +120,7 @@ export const vengeance = {
       id: 'avenging-angel', n: 'Ангел мщения', en: 'Avenging Angel',
       acts: [{ id: 'avenging-angel', n: 'Ангел мщения', cost: 'action', use: LONG, range: 'self', area: { shape: 'emanation', size: 30 },
         eff: {
-          id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }],
+          id: 'avenging-angel', dur: '1 h', mods: [{ k: 'speed.fly', v: 60 }, { k: 'adv.attack', if: 'target:angel-fear' }],
           acts: [{ id: 'avenging-angel-menace', n: 'Аура угрозы', cost: 'free', tgt: { n: 1 }, save: { ab: 'wis' }, cond: [{ id: 'frightened', dur: '1 min' }], note: 'враг впервые за бой входит в ауру или начинает в ней ход; минута или до любого урона' }],
         }, note: 'аура 30 футов: враг, впервые входящий или начинающий в ней ход в бою, спасается от испуга (минута или до урона); атаки по испуганному с преимуществом' }],
     },

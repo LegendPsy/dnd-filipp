@@ -424,7 +424,7 @@
 {"k":"sub:oath-of-vengeance/vow-of-enmity","b":"phb","p":87,"w":["состояние unconscious только словами"],"ok":"d0448d937a","m":"ЕЧУТР"}
 {"k":"sub:oath-of-vengeance/relentless-avenger","b":"phb","p":87,"ok":"757bfd2efe","m":"ЕЧУТР","n":"ведёт игрок: перемещение на половину скорости (футы не ведём)"}
 {"k":"sub:oath-of-vengeance/soul-of-vengeance","b":"phb","p":87,"ok":"f72ef45f8c","m":"ЕЧУТР"}
-{"k":"sub:oath-of-vengeance/avenging-angel","b":"phb","p":87,"ok":"4a4caa4334","m":"ЕЧУТР"}
+{"k":"sub:oath-of-vengeance/avenging-angel","b":"phb","p":87,"ok":"81156af743","m":"ЕЧУТР"}
 {"k":"sub:oathbreaker","b":"dmg","p":97,"ok":"a8d8b9466c","m":"ЕЧУТР"}
 {"k":"sub:oathbreaker/oathbreaker-spells","b":"dmg","p":97,"ok":"cf78f3e690","m":"ЕЧУТР"}
 {"k":"sub:oathbreaker/control-undead","b":"dmg","p":97,"ok":"570eec15b9","m":"ЕЧУТР"}
