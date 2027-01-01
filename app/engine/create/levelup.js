@@ -40,8 +40,9 @@ class Sink {
 }
 
 /**
- * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас.
- * @typedef {{id: string, n: string, ok: boolean, why?: string, lvl?: number, v?: number}} Option
+ * Вариант: ok — можно взять; why — почему нельзя (или что сейчас); lvl — круг заклинания; v — число сейчас;
+ * lack — то же «почему» двумя словами, на плитку («Мудрость 13, у вас 10»).
+ * @typedef {{id: string, n: string, ok: boolean, why?: string, lack?: string, lvl?: number, v?: number}} Option
  * Чего не хватает до требования: характеристика словами, сколько нужно, сколько есть (у «Сила или Ловкость» — обе).
  * @typedef {{n: string, v: number, has: number[]}} Lack
  * Вопрос. src — умение, которое задаёт этот вопрос (его имя и описание экран ставит под заголовок); bad — прежний ответ
@@ -166,6 +167,8 @@ export function leveler(rules) {
   };
   /** «Ловкость 13 (у вас 10) и Мудрость 13 (у вас 12)». @param {Lack[]} list */
   const lackWords = (list) => list.map((x) => `${x.n} ${x.v} (у вас ${x.has.join(' и ')})`).join(', ');
+  /** То же на плитку: одна характеристика — и сколько есть, несколько — только что нужно. @param {Lack[]} list */
+  const lackShort = (list) => (list.length === 1 && list[0].has.length === 1 ? `${list[0].n} ${list[0].v}, у вас ${list[0].has[0]}` : list.map((x) => `${x.n} ${x.v}`).join(' и '));
 
   /**
    * Какие классы можно взять новым уровнем. Свои классы — всегда; другой — если мастер разрешил второй класс и
@@ -195,7 +198,7 @@ export function leveler(rules) {
       const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
       if (out.off === 'max') o.why = 'Уже 20 уровень: выше герой не растёт.';
       else if (out.off === 'rule') o.why = 'Второй класс берут, только если мастер разрешил.';
-      else if (lack.length) o.why = `Нужно: ${lackWords(lack)}.`;
+      else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}.`; o.lack = lackShort(lack); }
       else if (out.off) o.why = out.ownWhy;
       out.push(o);
     }

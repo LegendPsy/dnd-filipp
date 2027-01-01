@@ -172,7 +172,7 @@ export function magicSections(ctx) {
     const pact = m.pact?.n > 0 ? m.pact : null;
     // ячейки договора колдуна — свой запас на все круги: одной строкой над кругами
     const slotsRead = { open: () => descSheet(ctx, 'rule:slots'), quiet: true };
-    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('slot')), ...slotsRead }, cells: [] });
+    if (pact) groups.push({ key: 'pact', head: { n: 'Ячейки договора', small: `${roman(pact.lvl)} круга`, res: () => pips(pact.left, pact.n, 'pip-gem ' + resClass('pact')), ...slotsRead }, cells: [] });
     for (const lvl of [...new Set(m.spells.map((x) => x.rec.lvl))]) {
       const slot = m.slots.find((/** @type {any} */ x) => x.lvl === lvl);
       groups.push({

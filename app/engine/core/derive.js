@@ -976,12 +976,14 @@ export function derive(hero, rulesIn, opt = {}) {
     pact = { cls: cid, n, lvl: c?.cols?.slot_lvl?.[k - 1] ?? 0, used, left: n - used };
   }
   // чем платят умения «потратьте ячейку заклинания» (Божественная кара, обмен на единицы чародейства, Песнь защиты):
-  // годится и ячейка договора, её круг — вместе с обычными. Кроме цены с own («ячейка следопыта»): та только обычной
+  // годится и ячейка договора, её круг — вместе с обычными (pact — сколько из них договора: у них свой знак и свой отдых).
+  // Кроме цены с own («ячейка следопыта»): та только обычной
+  /** @type {Array<{lvl: number, max: number, left: number, pact?: {max: number, left: number}}>} */
   const slotsPay = slots.filter(Boolean).map((/** @type {any} */ s) => ({ lvl: s.lvl, max: s.max, left: s.left }));
   if (pact?.n) {
-    const same = slotsPay.find((s) => s.lvl === pact.lvl);
-    if (same) Object.assign(same, { max: same.max + pact.n, left: same.left + pact.left });
-    else slotsPay.push({ lvl: pact.lvl, max: pact.n, left: pact.left });
+    const same = slotsPay.find((s) => s.lvl === pact.lvl), its = { max: pact.n, left: pact.left };
+    if (same) Object.assign(same, { max: same.max + pact.n, left: same.left + pact.left, pact: its });
+    else slotsPay.push({ lvl: pact.lvl, ...its, pact: its });
     slotsPay.sort((a, b) => a.lvl - b.lvl);
   }
 

@@ -15,6 +15,7 @@ import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
 import { slotOwn } from '../core/ritual.js';
+import { cellKind } from '../core/slots.js';
 import { altOpen } from '../core/spend.js';
 import { poolUsers } from '../core/places.js';
 import { sumFree } from '../core/summons.js';
@@ -290,10 +291,10 @@ export function spellFreeRes(ctx, id) {
  * Траты умения, которые не запас: ячейка заклинаний, заряды вещи, кости хитов. Знаками, как они выглядят у героя.
  * Раньше плитка смотрела только на запас, и «Ячейка в единицы чародейства» (платит ячейкой) была без знака.
  * @param {any} ctx @param {any} a
- * @returns {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>}
+ * @returns {Array<{kind: 'slot'|'pact'|'charge'|'hd', n: number, off: boolean}>}
  */
 export function tilePay(ctx, a) {
-  /** @type {Array<{kind: 'slot'|'charge'|'hd', n: number, off: boolean}>} */
+  /** @type {Array<{kind: 'slot'|'pact'|'charge'|'hd', n: number, off: boolean}>} */
   const out = [];
   for (const s of spendsOf(ctx.sheet, ctx.rules, a)) {
     if (s.k === 'slot') out.push({ kind: 'slot', n: 1, off: !s.ok });
@@ -305,13 +306,13 @@ export function tilePay(ctx, a) {
 
 /**
  * Трата ячейки заклинанием (Алексей 2026-12-20: «на плитке не видно ячейки, которую она тратит»): по общему списку
- * способов ядра (castWays), ячейка или ячейка договора; заговор ячейку не тратит.
+ * способов ядра (castWays); ячейка или ячейка договора — та, которой оно заплатит (core/slots.js); заговор ячейку не тратит.
  * @param {any} ctx @param {any} rec @returns {ReturnType<typeof tilePay>}
  */
 export function spellPay(ctx, rec) {
   if (!rec?.lvl) return [];
   const cell = castWays(ctx.sheet, ctx.rules, rec.id).filter((w) => w.via === 'slot' || w.via === 'pact');
-  return cell.length ? [{ kind: 'slot', n: 1, off: !cell.some((w) => w.ok) }] : [];
+  return cell.length ? [{ kind: cellKind(ctx.sheet, ctx.rules, rec), n: 1, off: !cell.some((w) => w.ok) }] : [];
 }
 
 /** Знаки трат «не запас» для плитки. @param {ReturnType<typeof tilePay>} pay @returns {HTMLElement[]} */

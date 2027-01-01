@@ -29,6 +29,9 @@
 /* в нижней полосе окна свисать некуда: она прокручивается и режет всё, что вышло вбок */
 .drawer-acts .pk-row[aria-pressed='true']::after { right: 0; }
 .sheet .pk-tray .ft-card:disabled { opacity: .45; }
+/* взять нельзя, но нажать можно (создание героя, «Чей уровень?»): имя погасло, а чего не хватает, читается */
+.pk :is(.ft-card, .pk-row).is-off { opacity: .76; }
+.pk .ft-card.is-off .ft-card-n, .pk .pk-row.is-off b { opacity: .6; }
 /* цифры станут лучше или хуже (tryon.js) */
 .pk-tray .ft-card.is-up .ft-card-h { color: rgb(var(--t-green-82b)); }
 .pk-tray .ft-card.is-low .ft-card-h { color: rgb(var(--t-red-79)); }

@@ -28,14 +28,15 @@
 import { leveler } from '../create/levelup.js';
 import { asideEntry } from '../core/level-fit.js';
 import { KEY } from '../store/local.js';
-import { ABILITY_NAMES, SKILLS } from '../format/dict.js';
+import { ABILITY_NAMES, SKILLS, optOn } from '../format/dict.js';
 import { pickText, featureText, sayLines } from '../../texts/ru/describe.js';
 import { spellTexts } from '../../texts/ru/spells/index.js';
+import { classHints } from '../../texts/ru/create.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
 import { defTag } from './tabs/character.js';
 import { lineIcon } from './icons.js';
 import { classGlyph } from './class-signs.js';
-import { optionPicker, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
+import { optionPicker, pickList, sayCard, setPicked, settle, tray, fitTiles } from './picks.js';
 import { tileOf, tileEl, freeTile, allDmg } from './tile.js';
 import { modeSwitch } from './modes.js';
 import { deedBtn, softBtn, closeBtn, linkBtn } from './kit.js';
@@ -136,6 +137,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
   let look = null;
   /** Черта вместо характеристик (шаг «характеристики»). */
   let byFeat = false;
+  /** Черновики других классов, пока окно открыто: посмотрел соседний класс, вернулся — ответы на месте. @type {Map<string, LevelDraft>} */
+  const kept = new Map();
   /** Среднее после броска: ждём второго нажатия «мастер разрешил». */
   let sure = '';
   /** Начатый уровень, когда памяти устройства нет (стенд). @type {string | null} */
@@ -407,47 +410,87 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       settle(t);
     }
     const c = newCircle(g);
-    if (c) {
-      const prep = g.cast.some((x) => x.prep) && !ctx.rules.classes.get(dr.cls)?.cast?.kind?.includes('known');
-      box.append(el('p', 'lv-note is-lead', `Открылся ${roman(c)} круг: ${prep ? 'эти заклинания теперь можно готовить.' : 'теперь можно брать заклинания этого круга.'}`));
+    if (c.learn) {
+      const prep = L.after(hero(), dr)?.spellcasting?.some((/** @type {any} */ x) => x.cls === dr.cls && x.prep);
+      // круг у каждого класса свой: у чародея 5 и колдуна 1 открылся первый круг колдуна, а не первый вообще
+      const whose = hero().build.lv.some((/** @type {any} */ e) => e.cls !== dr.cls) ? `${clsName()}: открылся` : 'Открылся';
+      box.append(el('p', 'lv-note is-lead', `${whose} ${roman(c.learn)} круг, ${prep ? 'эти заклинания теперь можно готовить.' : 'теперь можно брать заклинания этого круга.'}`));
     }
+    if (c.slots) box.append(el('p', 'lv-note is-lead', `Появились ячейки ${roman(c.slots)} круга. Заклинаний такого круга ни один ваш класс пока не знает: тратьте эти ячейки на младшие, многие от этого сильнее.`));
     cells(box, g, false);
     if (!feats.length && !given.length && !box.children.length) box.append(el('p', 'lv-note is-lead', 'На этом уровне растут хиты.'));
     if (home() === 'new') wishes(box);
-    if (!askCls && hero().house?.opt?.multi === true) {
-      box.append(linkBtn('Взять уровень в другом классе', () => { askCls = true; steps = stepsNow(); go('class'); }, 'lv-link'));
-    }
+    // второй класс даёт не всё, что первый: об этом говорят сразу, а не когда спасбросок вдруг не вырос
+    if (L.nextK(hero(), dr.cls) === 1) box.append(el('p', 'lv-note', 'Спасброски и снаряжение даёт только первый класс героя.'));
+    if (!askCls) box.append(otherClass());
+  }
+  /** Второй класс разрешает мастер: правило включают прямо здесь, где оно понадобилось, а не только в «Правилах мастера». */
+  function otherClass() {
+    const on = optOn(hero().house, 'multi');
+    const b = linkBtn(on ? 'Взять уровень в другом классе' : 'Мастер разрешает второй класс? Выбрать', () => {
+      if (!on) {
+        if (ctx.play({ t: 'house.set', opt: 'multi', on: true }).no) return;
+        ctx.redraw();
+      }
+      askCls = true;
+      steps = stepsNow();
+      go('class');
+    }, 'lv-link');
+    b.dataset.allow = 'multi';
+    return b;
   }
 
   // ——— класс ———
-  /** @param {HTMLElement} box */
+  /**
+   * Чей это уровень: те же плитки классов, что при создании героя. Сначала свои, потом те, что можно начать; кого пока
+   * нельзя — видно, тускло, и сказано, чего не хватает. @param {HTMLElement} box
+   */
   function classPage(box) {
     const opts = L.classes(hero());
-    const rows = (/** @type {Option[]} */ list) => {
-      const r = rowList();
-      for (const o of list) {
-        const feats = o.ok ? (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).filter((f) => f.kind !== 'common').map((f) => f.n) : [];
-        const b = pickRow(o.n, o.ok ? (feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.') : o.why || '', () => pickClass(o.id), { side: o.ok ? `${o.v} уровень` : '' });
-        /** @type {HTMLButtonElement} */ (b).disabled = !o.ok;
-        b.dataset.id = o.id;
-        setPicked(b, dr.cls === o.id);
-        r.append(b);
-      }
-      return r;
-    };
-    const own = opts.filter((o) => ctx.sheet.levels?.[o.id]);
-    const other = opts.filter((o) => !ctx.sheet.levels?.[o.id] && o.ok);
-    const no = opts.filter((o) => !ctx.sheet.levels?.[o.id] && !o.ok);
-    box.append(partHead('Дальше в своём'), rows(own));
-    if (other.length) box.append(partHead('Начать новый'), rows(other));
-    if (no.length) box.append(partHead('Пока нельзя'), rows(no));
+    const own = (/** @type {Option} */ o) => hero().build.lv.some((/** @type {any} */ e) => e.cls === o.id);
+    const list = opts.filter((o) => own(o) || opts.off !== 'rule');
+    const picks = list.map((o) => {
+      const mine = own(o);
+      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || classHints[/** @type {keyof typeof classHints} */ (o.id)] || '';
+      const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
+      b.dataset.id = o.id;
+      b.classList.toggle('is-off', !o.ok);
+      if (!o.ok) b.setAttribute('aria-disabled', 'true');
+      setPicked(b, dr.cls === o.id);
+      return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
+    });
+    box.append(pickList('lv.cls', picks, { groups: [
+      { key: 'own', title: picks.filter((x) => x.g === 'own').length > 1 ? 'Ваши классы' : 'Ваш класс', bare: true },
+      { key: 'new', title: 'Начать новый', bare: true },
+      { key: 'no', title: 'Пока нельзя', bare: true, say: opts.ownWhy },
+    ] }));
+    // правило выключили, а окно помнит, что спрашивали про другой класс
+    if (opts.off === 'rule') box.append(otherClass());
   }
-  /** @param {string} cls */
-  function pickClass(cls) {
-    if (cls === dr.cls) { go('new'); return; }
-    dr = L.start(hero(), cls);
-    save();
-    render();
+  /** Нажали на класс: его черновик встаёт на место прежнего, прежний ждёт рядом. @param {Option} o */
+  function pickClass(o) {
+    look = o.id;
+    if (o.ok && o.id !== dr.cls) {
+      kept.set(dr.cls, dr);
+      dr = draft(o.id, kept.get(o.id));
+      steps = stepsNow();
+      save();
+      mark(body, [o.id]);
+      drawHead();
+    }
+    drawDock();
+  }
+  /** Что даст уровень этого класса, а если его пока нельзя — чего не хватает и что с этим делать. */
+  function classDock() {
+    const opts = L.classes(hero());
+    const o = opts.find((x) => x.id === look) || opts.find((x) => x.id === dr.cls);
+    if (!o) return;
+    const ref = 'cls:' + o.id;
+    const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
+    if (!o.ok) { dock.append(sayCard({ n: o.n, s: `Пока нельзя. ${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
+    const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).filter((f) => f.kind !== 'common').map((f) => f.n);
+    dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
+      s: feats.length ? `Даст: ${feats.join(', ')}.` : 'Растут числа, новых умений нет.', onTap }));
   }
 
   // ——— варианты ———
@@ -817,6 +860,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     dock.replaceChildren();
     dock.dataset.kind = s.kind;
     if (s.kind === 'new') hpDock();
+    else if (s.kind === 'class') classDock();
     else if (s.kind === 'asi' && !byFeat) asiDock(s, words);
     else if (s.kind === 'swap') swapDock(s, words);
     else if (s.kind === 'pick' || s.kind === 'sub' || s.kind === 'asi') slotDock(s, words);
@@ -1120,6 +1164,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     openFx({ layer, win, from: src, still: still() });
     layer.classList.add('is-open');
   }
+  /** Черновик уровня этого класса. Герой создаётся: хиты считают так же, как на прошлом уровне, «Среднее» выбирают один раз. @param {string} cls @param {any} [seed] */
+  function draft(cls, seed) {
+    const lv = hero().build.lv, d = L.start(hero(), cls, seed);
+    return raise && d.hp === null && lv.length > 1 && lv[lv.length - 1].hp === 'avg' ? L.answer(hero(), d, 'hp', 'avg') : d;
+  }
   /** Черновик следующего уровня: начатый раньше или новый. */
   function begin() {
     lvl = need();
@@ -1138,10 +1187,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const was = saved();
     askCls = own.length > 1 || !!was?.cls;
     const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
-    dr = L.start(hero(), was?.dr.cls || last || own[0], was?.dr);
-    // хиты считают так же, как на прошлом уровне: «Среднее» выбирают один раз
-    const prior = hero().build.lv[hero().build.lv.length - 1];
-    if (raise && dr.hp === null && hero().build.lv.length > 1 && prior.hp === 'avg') dr = L.answer(hero(), dr, 'hp', 'avg');
+    kept.clear();
+    dr = draft(was?.dr.cls || last || own[0], was?.dr);
     steps = stepsNow();
     at = was?.at && (was.at.startsWith('swap:') || steps.some((s) => s.id === was.at)) ? was.at : askCls ? 'class' : 'new';
     // уровень уже выбирали (вернулись к нему или поменяли ответ в создании): сразу его итог

@@ -64,7 +64,7 @@ import { heroRow, footBtn } from '../foot.js';
 import { actRef, nameNode, wordLink, onName, srcLinks, srcRef, hasDesc, originBox, actOrigin } from '../desc.js';
 
 import { icon, lineIcon } from '../icons.js';
-import { resKind, resLook, costPips, resPipsEl, leftOf, backWords, timesWords, backShort } from '../res.js';
+import { resKind, resLook, resClass, costPips, resPipsEl, slotGems, slotWords, leftOf, backWords, timesWords, backShort } from '../res.js';
 import { concSign, linkDesc } from '../marks.js';
 import { castWays } from '../../core/gather.js';
 import { longCast, ritualMins } from '../../core/ritual.js';
@@ -628,7 +628,8 @@ function clsTitle(ctx) {
 /**
  * Полоса ячеек заклинаний над всеми блоками «Боя» (Алексей 2026-12-19, схема В: ячейки тратят заклинания, а не умения
  * класса, — значит, место ячеек над заклинаниями). Девять мест одной ширины: римская цифра, под ней камешки 2×2;
- * круги, которых у героя нет, серые. Ячейки договора колдуна — на месте своего круга. Нет ячеек — полосы нет.
+ * круги, которых у героя нет, серые. Ячейки договора колдуна — на месте своего круга и своим знаком; есть у этого круга и
+ * обычные — стоят рядом (их бывает до шести: 3×2). Нет ячеек — полосы нет.
  * Нажатие — окно ячеек (вернуть, сделать из единиц чародейства и т.п.).
  * @param {any} ctx @returns {HTMLElement | null}
  */
@@ -636,22 +637,19 @@ function slotBar(ctx) {
   const s = ctx.sheet;
   // в облике, где ячейки тратить не на что, полосы нет: место плиткам
   if (!s.shows.slots) return null;
-  /** @type {Map<number, {max: number, left: number, pact?: boolean}>} */
-  const by = new Map();
-  for (const x of s.slots || []) if (x.max > 0) by.set(x.lvl, { max: x.max, left: x.left });
-  const pact = s.pact;
-  if (pact?.n > 0 && pact.lvl > 0 && !by.has(pact.lvl)) by.set(pact.lvl, { max: pact.n, left: pact.left, pact: true });
+  /** @type {Map<number, any>} */
+  const by = new Map((s.slotsPay || []).filter((/** @type {any} */ x) => x.max > 0 || x.left > 0).map((/** @type {any} */ x) => [x.lvl, x]));
   if (!by.size) return null;
   const bar = btn('tk-slots ft-slotbar', () => slotsSheet(ctx));
-  bar.setAttribute('aria-label', `Ячейки заклинаний: ${[...by].map(([l, x]) => `${roman(l)} круг ${x.left} из ${x.max}`).join(', ')}`);
+  bar.setAttribute('aria-label', `Ячейки заклинаний: ${[...by].map(([l, x]) => `${roman(l)} круг ${x.left} из ${x.max}${x.pact ? `, договора ${x.pact.left} из ${x.pact.max}` : ''}`).join(', ')}`);
   for (let l = 1; l <= 9; l++) {
     const x = by.get(l);
     const g = el('span', x ? 'tk-slot' : 'tk-slot is-none');
     g.dataset.lvl = String(l);
-    if (x?.pact) g.classList.add('is-pact');
     g.append(el('b', '', roman(l)));
-    const pips = el('span', 'pips');
-    for (let i = 0; i < (x?.max || 0); i++) { const p = el('i', 'pip pip-gem rs rs-slot'); if (i >= (x?.left || 0)) p.classList.add('is-spent'); pips.append(p); }
+    const pips = el('span', 'pips'), gems = x ? slotGems(x, { cls: 'pip-gem' }) : [];
+    pips.classList.toggle('is-many', gems.length > 4);
+    pips.append(...gems);
     g.append(pips);
     bar.append(g);
   }
@@ -2248,7 +2246,7 @@ export function askNeed(ctx, out, no, cmd, retry) {
       if (card) card.run(() => retry(c)); else retry(c);
     };
     const b = cells ? slotTile(word, sl?.max ? slotPips(sl, back) : null, pickIt) : softBtn(word, pickIt);
-    if (sl?.max) b.setAttribute('aria-label', `${word}, ${leftOf(sl.left, sl.max)}`);
+    if (sl?.max) b.setAttribute('aria-label', `${word}, ${slotWords(sl)}`);
     wrap.append(b);
   }
   if (pop) {
@@ -3642,10 +3640,10 @@ export function blowSteps(ctx, a, cmd) {
   return (d || sp).dmg ? ['Попадание', 'Урон'] : undefined;
 }
 
-/** Ячейки круга квадратиками: сколько осталось из всех. @param {{left: number, max: number}} sl @param {boolean} [back] одну сейчас вернут: она светится */
+/** Ячейки круга квадратиками: сколько осталось из всех. @param {import('../res.js').SlotSet} sl @param {boolean} [back] одну сейчас вернут: она светится */
 function slotPips(sl, back) {
   const pips = el('span', 'pips');
-  for (let i = 0; i < sl.max; i++) { const p = el('i', 'pip rs rs-slot'); if (i >= sl.left) p.classList.add(back && i === sl.left ? 'is-new' : 'is-spent'); pips.append(p); }
+  pips.append(...slotGems(sl, { back: back ? 1 : 0 }));
   return pips;
 }
 
