@@ -187,7 +187,8 @@ export function leveler(rules) {
     }
     const { scores } = scoresNow(hero);
     const short = own.map((id) => ({ c: R.classes.get(id), lack: lackOf(scores, R.classes.get(id)?.multi?.need) })).filter((x) => x.lack.length);
-    if (short.length) out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ')}.`;
+    const ownNeed = short.map((x) => `«${x.c.n}»: ${lackWords(x.lack)}`).join('; ');
+    if (ownNeed) out.ownWhy = `Второй класс пока нельзя: требование есть и у своего класса. ${ownNeed}.`;
     if (hero.build.lv.length >= 20) out.off = 'max';
     else if (!opt(hero, 'multi')) out.off = 'rule';
     else if (short.length) out.off = 'own';
@@ -198,7 +199,8 @@ export function leveler(rules) {
       const o = { id: c.id, n: c.n, ok: !out.off && !lack.length, v: 1 };
       if (out.off === 'max') o.why = 'Уже 20 уровень: выше герой не растёт.';
       else if (out.off === 'rule') o.why = 'Второй класс берут, только если мастер разрешил.';
-      else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}.`; o.lack = lackShort(lack); }
+      // не хватает и новому, и своему: сказать про оба, иначе поднял бы одно, а класс не открылся
+      else if (lack.length) { o.why = `Нужно: ${lackWords(lack)}${ownNeed ? `, а ещё требование своего класса. ${ownNeed}` : ''}.`; o.lack = lackShort(lack); }
       else if (out.off) o.why = out.ownWhy;
       out.push(o);
     }
