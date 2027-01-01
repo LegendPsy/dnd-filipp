@@ -13,6 +13,7 @@ import { tryOn } from './tryon.js';
 import { apply } from '../core/apply.js';
 import { wide, wideOf, setWide } from './wide-mode.js';
 import { closeTop } from './win-back.js';
+import { enterIsTabbed } from './tabbed.js';
 const BOTH = { char: 'Герой', bag: 'Вещи' };
 const NEXT = { char: 'talk', bag: 'bag' };
 const ROOMY = 1720;
@@ -136,6 +137,7 @@ export function mountWide(app, ctx, o) {
             ctx.ui.onHero = new Set([...(pane.querySelectorAll('.ft-card[data-uid]'))].map((n) => n.dataset.uid));
         if (other)
             page(p2, by(other), false);
+        halve();
         side.dock(rolls);
         right.hidden = M !== 'desk';
         if (M !== 'desk')
@@ -143,6 +145,30 @@ export function mountWide(app, ctx, o) {
         ctx.magicTab(leaf);
         if (look.inp.value)
             search();
+    }
+    function halve() {
+        app.style.removeProperty('--split');
+        if (app.dataset.two !== 'v')
+            return;
+        const up = (pane.querySelector('.g2-body')), low = (p2.querySelector('.b2-list'));
+        if (!up || !low)
+            return;
+        const whole = (box, list) => { var _a; const last = (((_a = list.lastElementChild) === null || _a === void 0 ? void 0 : _a.matches('.melt-sign')) ? list.lastElementChild.previousElementSibling : list.lastElementChild); return box.offsetHeight - list.clientHeight + (last ? last.offsetTop - (last.offsetParent === list ? 0 : list.offsetTop) + last.offsetHeight + 14 : 0); };
+        const all = app.clientHeight, half = all / 2, g = 8;
+        const top = whole(pane, up), bot = whole(p2, low), mine = half - g * 1.5;
+        let cut = half;
+        if (top > mine && bot < mine)
+            cut = Math.min(all - g * 1.5 - bot, top + g * 1.5);
+        else if (bot > mine && top < mine)
+            cut = Math.max(top + g * 1.5, all - g * 1.5 - bot);
+        const tabs = ([...p2.querySelectorAll('.side-tabs > .side-t')]);
+        if (tabs.length) {
+            const nav = (tabs[0].parentElement), leaf = (nav.parentElement);
+            const least = leaf.getBoundingClientRect().top - p2.getBoundingClientRect().top + 17 + 20 + tabs.length * 44 + 10;
+            cut = Math.min(cut, all - g * 1.5 - least);
+        }
+        if (Math.abs(cut - half) > 1)
+            app.style.setProperty('--split', `${Math.round(cut)}px`);
     }
     function off() {
         if (!app.dataset.wide)
@@ -156,6 +182,7 @@ export function mountWide(app, ctx, o) {
             n.remove();
         }
         ctx.ui.onHero = null;
+        app.style.removeProperty('--split');
         side.dock(false);
         for (const id of Object.keys(BOTH))
             delete tabBtns[id].dataset.face;
@@ -193,10 +220,11 @@ export function mountWide(app, ctx, o) {
         if (spot === drag.spot)
             return;
         (_a = drag.spot) === null || _a === void 0 ? void 0 : _a.classList.remove('w-over');
-        spot === null || spot === void 0 ? void 0 : spot.classList.add('w-over');
+        if (spot && ways(spot, drag.c.dataset.uid || '').ok)
+            spot.classList.add('w-over');
         drag.spot = spot;
     });
-    function put(spot, uid) {
+    function ways(spot, uid) {
         var _a;
         let cmds;
         if (spot === p2)
@@ -210,9 +238,12 @@ export function mountWide(app, ctx, o) {
                 : (spot.dataset.hand === 'off' ? ['off', 'shield', 'both', 'main'] : ['main', 'both', 'off', 'shield']).filter((s) => can.includes(s));
             cmds = list.map((slot) => ({ t: 'item.wear', uid, slot }));
         }
+        return { cmds, ok: cmds.find((c) => !apply(ctx.hero, c, ctx.rules).no) };
+    }
+    function put(spot, uid) {
+        const { cmds, ok } = ways(spot, uid);
         if (!cmds.length)
             return false;
-        const ok = cmds.find((c) => !apply(ctx.hero, c, ctx.rules).no);
         if (!ok) {
             if (spot !== p2)
                 ctx.play(cmds[0]);
@@ -249,20 +280,26 @@ export function mountWide(app, ctx, o) {
     addEventListener('pointercancel', () => drop(false));
     const mainBtn = (sel) => ([...app.querySelectorAll(sel)]).find((b) => b.offsetParent && !b.disabled);
     addEventListener('keydown', (e) => {
-        if (wide() !== 'desk' || !app.isConnected || e.defaultPrevented)
+        var _a;
+        if (!app.isConnected || e.defaultPrevented)
             return;
-        const at = document.activeElement;
+        const at = e.target instanceof HTMLInputElement ? e.target : document.activeElement;
         const typing = at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement;
         if (e.key === 'Escape') {
             e.preventDefault();
+            if (at instanceof HTMLInputElement && at !== look.inp && at.type === 'search' && at.value) {
+                at.value = '';
+                at.dispatchEvent(new Event('input', { bubbles: true }));
+                return;
+            }
             if (!closeTop(app))
                 clearFind();
             return;
         }
         if (e.key === 'Enter') {
-            if (e.repeat || (typing && at !== look.inp))
+            if (e.repeat || (typing && at !== look.inp && !(wide() && at.matches('.ft-num > .fld-num'))))
                 return;
-            if (at instanceof HTMLButtonElement && at.matches(':focus-visible'))
+            if (enterIsTabbed())
                 return;
             if (at === look.inp) {
                 const f = (found.isConnected ? found.querySelector('.w-hit') : null);
@@ -274,11 +311,23 @@ export function mountWide(app, ctx, o) {
                 }
                 return;
             }
-            const main = mainBtn(rolling() ? '.r2-layer .go:not(.go-soft)' : '.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer .drawer.is-in .go:not(.go-soft)');
+            const main = rolling() ? mainBtn('.r2-layer .go:not(.go-soft)') || mainBtn('.r2-layer .r2-done') || mainBtn('.r2-foot .r2-step:only-child')
+                : mainBtn('.app-notice:not(.is-off) .go:not(.go-soft), .drawer-layer:not([hidden]) .drawer:not(.is-out):not(.is-behind) .go:not(.go-soft)');
             if (main) {
                 e.preventDefault();
                 main.click();
             }
+            return;
+        }
+        if (at === look.inp && found.isConnected && /^Arrow(Up|Down)$/.test(e.key)) {
+            const list = ([...found.querySelectorAll('.ft-card')]), i = list.findIndex((x) => x.classList.contains('w-hit'));
+            const to = list[Math.max(0, Math.min(list.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
+            e.preventDefault();
+            if (!to)
+                return;
+            (_a = list[i]) === null || _a === void 0 ? void 0 : _a.classList.remove('w-hit');
+            to.classList.add('w-hit');
+            to.scrollIntoView({ block: 'nearest' });
             return;
         }
         if (typing || ctx.raise)
@@ -293,7 +342,7 @@ export function mountWide(app, ctx, o) {
             }
             return;
         }
-        if (e.ctrlKey || e.metaKey || e.altKey || rolling() || asks().length)
+        if (!wide() || e.ctrlKey || e.metaKey || e.altKey || rolling() || asks().length)
             return;
         const d = /^Digit([1-9])$/.exec(e.code);
         if (d) {
@@ -302,7 +351,7 @@ export function mountWide(app, ctx, o) {
                 b.click();
             return;
         }
-        if (/^\p{L}$/u.test(e.key)) {
+        if (wide() === 'desk' && /^\p{L}$/u.test(e.key)) {
             look.inp.value = '';
             look.inp.focus();
         }
@@ -316,8 +365,6 @@ export function mountWide(app, ctx, o) {
         if (!was && !m)
             return;
         setWide(m);
-        if (was !== m)
-            drawer.hide();
         o.redraw();
     });
     return { draw, off };

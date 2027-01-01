@@ -52,12 +52,12 @@ html:root .sheet .tabbar[data-names='on'] .tab.tab:not(.is-on) .tab-n { display:
 
 /* открытая вкладка — ярлычок листа: тот же материал, край листа обходит её снизу, черты между ними нет */
 html:root .sheet .tabbar .tab.is-on::before {
-  content: ''; position: absolute; inset: -1px 0 0; box-sizing: border-box; border: 1px solid var(--tb-line); border-top: 0; border-radius: 0 0 16px 16px;
-  background: var(--tb-page);
+  content: ''; position: absolute; inset: -1px 0 0; box-sizing: border-box; border: 1px solid var(--tab-line); border-top: 0; border-radius: var(--tab-r);
+  background: var(--tab-fill); border-image: var(--p-tab);
 }
 /* плавный переход края листа в ярлычок: вогнутые уголки слева и справа */
 html:root .sheet .tabbar .tab.is-on::after {
-  content: ''; display: block; position: absolute; left: -8px; right: -8px; top: -1px; bottom: auto; height: 9px; border-radius: 0; pointer-events: none;
+  content: ''; display: block; position: absolute; left: -8px; right: -8px; top: -1px; bottom: auto; height: 9px; border-radius: 0; pointer-events: none; opacity: var(--tab-ear);
   --c1: transparent 7.6px, var(--tb-line) 8.1px, var(--tb-line) 8.6px, var(--tb-page) 9.1px;
   background: radial-gradient(circle at 0 100%, var(--c1)) 0 0 / 9px 9px no-repeat, radial-gradient(circle at 100% 100%, var(--c1)) 100% 0 / 9px 9px no-repeat;
 }
@@ -69,6 +69,10 @@ html:root .sheet[data-tab-edge*='r']:not([data-tab-edit]) > .sheet-pane { border
 html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::after { left: 0; background-size: 0 0, 9px 9px; }
 html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::after { right: 0; background-size: 9px 9px, 0 0; }
 
+/* скин с нарисованным краем: у крайней вкладки свой рисунок, её наружный бок продолжает бок листа */
+html:root .sheet[data-tab-edge*='l'] .tabbar .tab.is-on::before { border-image: var(--p-tab-l); }
+html:root .sheet[data-tab-edge*='r'] .tabbar .tab.is-on::before { border-image: var(--p-tab-r); }
+
 /* палец вдавливает значок и слово; ярлычок держится за лист */
 html:root .sheet .tabbar .tab.is-down { transform: none; }
 html:root .sheet .tabbar .tab > * { transition: scale .32s cubic-bezier(.34, 1.56, .64, 1); }
@@ -78,11 +82,11 @@ html:root .sheet .tabbar .tab.is-down > * { scale: .9; transition: scale .06s ea
 html:root .sheet .tabbar .tab.is-war { color: rgb(var(--t-sand-93)); }
 html:root .sheet .tabbar .tab.is-war:not(.is-on)::before { content: ''; position: absolute; inset: 5px 4px 0; border-radius: 14px; background: var(--m-tab-war-leaf); box-shadow: inset 0 0 0 1px rgba(var(--l-red-77), .6); }
 html:root .sheet .tabbar .tab.is-war > * { position: relative; z-index: 1; }
-html:root .sheet .tabbar .tab.is-war.is-on::before { background: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); border-color: rgba(var(--l-red-77), .6); }
+html:root .sheet .tabbar .tab.is-war.is-on::before { background: var(--tab-war); border-color: var(--tab-war-line); }
 
 /* правка порядка: ярлычок снят с листа, все вкладки — отдельные плитки, их и двигают */
-html:root .sheet .tabbar.is-edit .tab::before {
-  content: ''; position: absolute; inset: 3px 2px 0; border: 0; border-radius: 14px; background: var(--tb-coin); box-shadow: inset 0 0 0 1px var(--tb-coin-rim);
+html:root .sheet .tabbar.is-edit .tab.tab::before {
+  content: ''; position: absolute; inset: 3px 2px 0; border: 0; border-image: none; border-radius: 14px; background: var(--tb-coin); box-shadow: inset 0 0 0 1px var(--tb-coin-rim);
 }
 html:root .sheet .tabbar.is-edit .tab.is-on::before { box-shadow: inset 0 0 0 1px var(--c-tab-on); }
 html:root .sheet .tabbar.is-edit .tab.is-war::before { background: rgb(var(--s-red-41)); }

@@ -11,7 +11,7 @@
 //    - игрок только что вернулся и ещё ничего не нажимал, и не открыт лоток броска или шторка.
 //    Иначе ждём следующего сворачивания. Герой при этом не теряется: каждый шаг сразу записан на телефон.
 // 3. На создании героя (?make=) сами не перезагружаемся: там шаги ещё не все записаны.
-// 4. На главной (checkServer, askFresh) видно, какая версия, и есть кнопка «Обновить».
+// 4. На главной (checkServer, askFresh) видно, какая версия, и есть знак «Обновить» (ui/fresh-btn.js).
 
 import { VERSION } from './version.js';
 
@@ -182,7 +182,7 @@ export function watchFresh(opt = {}) {
  * @returns {{ state: 'fresh' | 'old' | 'offline', text: string }}
  */
 export function freshText(mine, server) {
-  if (!server) return { state: 'offline', text: 'Нет связи с сервером. Открыта версия с телефона, проверю снова, когда появится интернет.' };
+  if (!server) return { state: 'offline', text: 'Нет связи с сервером. Открыта сохранённая версия, проверю снова, когда появится интернет.' };
   if (server.version !== mine) return { state: 'old', text: 'Есть новая версия. Загружаю…' };
   return { state: 'fresh', text: 'У вас последняя версия' + (server.at ? ', от ' + when(server.at) : '') + '.' };
 }
@@ -223,7 +223,7 @@ export async function askFresh(show) {
     show({ state: 'old', text: 'Новая версия скачана. Открываю…' });
     await new Promise((r) => setTimeout(r, 4000));
   }
-  show({ state: 'failed', text: 'Новая версия ещё выкладывается на сервер. Нажмите «Обновить» через минуту.' });
+  show({ state: 'failed', text: 'Новая версия ещё выкладывается на сервер. Нажмите на стрелки через минуту.' });
 }
 
 /**

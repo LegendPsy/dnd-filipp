@@ -5,6 +5,7 @@
 
 import { evaluate } from '../../format/formula.js';
 import { plural, roman } from '../words.js';
+import { tellOf } from '../tell.js';
 import { el, btn, useBtn } from './parts.js';
 import { costPips, resPipsEl, leftOf } from '../res.js';
 import { tileRes, tilePay, payMarks, tileOf } from '../tile.js';
@@ -286,14 +287,13 @@ export function chargeBlock(ctx, it, again) {
       const sv = saveWords(ctx, a);
       if (sv) card.append(el('p', 'drawer-foot act-save', sv));
       let swapOk = false;
-      const act = () => {
+      const act = (/** @type {any} */ cmd = { t: 'use', act: a.id }) => {
         // проверка героя или атаки за цену вещи — в шторке умения, там кнопки бросков
         if (raw.check || raw.grant) { actSheet(ctx, a); return; }
-        const cmd = { t: 'use', act: a.id };
-        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(); })) return;
+        if (!swapOk && concAsk(ctx, out, cmd, () => { swapOk = true; act(cmd); })) return;
         const last = { w: '' };
         /** @param {any} r */
-        const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', last.w].filter(Boolean).join(' ');
+        const words = (r) => [`${a.n}: сделано.${actRollWords(ctx, r)}`, a.save ? saveWords(ctx, a, r) : '', ...tellOf(ctx, r, cmd).lines, last.w].filter(Boolean).join(' ');
         const blow = /** @type {any} */ ({ end: (/** @type {any} */ r) => { useOneDone(flow, words(r)); } });
         /** итог встал в окне применения; удар вещью сперва спросит «попал или мимо» @param {any} r */
         const shown = (r) => {
@@ -309,13 +309,18 @@ export function chargeBlock(ctx, it, again) {
         /** @type {HTMLElement|null} */
         const flow = useOne(ctx, card, { name: a.n, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a), undone: again });
         const r = ctx.play(blowCmd(ctx, a, cmd), redone);
-        if (r.no) { useOneDone(flow); noLine(ctx, out, r.no, again); return; }
+        if (r.no) {
+          useOneDone(flow);
+          // «кого лечите», «какой вид урона»: вопрос ядра кнопками, а не отказом
+          if (r.no.need) askNeed(ctx, out, r.no, cmd, act); else noLine(ctx, out, r.no, again);
+          return;
+        }
         if (shown(r)) { ctx.redraw(); return; }
         after(r, words(r));
       };
       const o = { label: goLabel(ctx, a, raw), spent: !spellReady(ctx, a), say: spellCost(ctx, a) };
       // свойство одно — бросок начинается прямо с карточки; в списке из нескольких слово мастера стояло бы у каждого
-      card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(act, { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), act, { ...o, mark: () => spendMarkOf(ctx, a) })));
+      card.append(...(props.length > 1 || raw.check || raw.grant ? [useBtn(() => act(), { ...o, mark: spendMarkOf(ctx, a) })] : throwOrUse(ctx, () => blowCmd(ctx, a, { t: 'use', act: a.id }), () => act(), { ...o, mark: () => spendMarkOf(ctx, a) })));
       box.append(card);
     }
   }

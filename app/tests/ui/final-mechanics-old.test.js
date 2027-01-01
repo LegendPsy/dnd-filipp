@@ -40,6 +40,8 @@ test('«Вылечите себя сами»: Сохранение жизни п
   await s.tap('[aria-label="Закрыть"]');
   await s.heal('preserve-life');
   await s.tap('.use-btn');
+  // хиты делятся: сколько взять себе, решает игрок, но не выше половины
+  await s.tap('.app-notice button:text-is("12")');
   assert.equal((await s.state()).hp.cur, 22);
   await s.done();
 });

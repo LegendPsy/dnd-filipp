@@ -21,6 +21,7 @@ export function homeSheet(title, o = {}) {
     box.append(head, body);
     wrap.append(dim, box);
     function close() {
+        removeEventListener('keydown', esc);
         wrap.classList.remove('is-open');
         let gone = false;
         const done = () => {
@@ -35,10 +36,19 @@ export function homeSheet(title, o = {}) {
         setTimeout(done, 400);
     }
     dim.addEventListener('click', close);
-    wrap.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape')
-            close();
-    });
+    const esc = (e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented)
+            return;
+        if (!wrap.isConnected) {
+            removeEventListener('keydown', esc);
+            return;
+        }
+        const all = [...document.querySelectorAll('.home-shelf.is-open')];
+        if ((all.find((n) => n.classList.contains('is-over')) || all[all.length - 1]) !== wrap)
+            return;
+        e.preventDefault();
+        close();
+    };
     let y0 = -1;
     head.addEventListener('touchstart', (e) => {
         y0 = e.touches[0].clientY;
@@ -66,6 +76,7 @@ export function homeSheet(title, o = {}) {
         close,
         open(slide) {
             wrap.hidden = false;
+            addEventListener('keydown', esc);
             if (!slide) {
                 wrap.classList.add('is-open', 'no-slide');
                 requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.remove('no-slide')));

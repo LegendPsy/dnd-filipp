@@ -55,7 +55,7 @@ let cur = null;
 
 /**
  * Сцена эффекта: слой с холстом поверх листа, свои часы и уборка за собой.
- * @param {HTMLElement} app лист (.sheet) @param {{bare?: boolean, end?: () => void}} [o] bare — без холста
+ * @param {HTMLElement} app лист (.sheet) @param {{bare?: boolean, steady?: boolean, end?: () => void}} [o] bare — без холста; steady — запинка останавливает часы сцены
  */
 export function stage(app, o = {}) {
   cur?.end(); // сцена на листе одна: новое событие убирает недоигранное
@@ -134,7 +134,8 @@ export function stage(app, o = {}) {
         if (!live) return;
         if (!layer.isConnected) { S.end(); return; }
         if (!t0) t0 = last = t;
-        now = t - t0;
+        // steady: запинка останавливает сцену, а не съедает её кусок
+        now = o.steady ? now + Math.min(40, t - last) : t - t0;
         const dt = Math.min(.034, (t - last) / 1000);
         last = t;
         requestAnimationFrame(tick);

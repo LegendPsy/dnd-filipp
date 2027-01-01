@@ -75,7 +75,7 @@ export const paladin = {
             acts: [{ id: 'paladin-harness-divine-power', n: 'Обуздание божественной силы', cost: 'bonus', pay: CHANNEL, use: { n: 'step(clvl, 3:1, 7:2, 15:3)', on: 'long' }, hook: 'harness-divine-power' }],
         },
         {
-            id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+            id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'swaps',
             note: 'замена записана у выбора стиля: swap asi-tce',
         },
         { id: 'paladin-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },
@@ -95,9 +95,9 @@ export const paladin = {
         },
         {
             id: 'cleansing-touch', n: 'Очищающее касание', en: 'Cleansing Touch',
-            acts: [{ id: 'cleansing-touch', n: 'Очищающее касание', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, use: { n: 'max(1, mod.cha)', on: 'long' }, note: 'заканчивается одно заклинание на цели; цель другая — только согласная' }],
+            acts: [{ id: 'cleansing-touch', n: 'Очищающее касание', cost: 'action', range: 'touch', tgt: { n: 1, self: true, ask: 'С кого снять заклинание?' }, endSpell: true, use: { n: 'max(1, mod.cha)', on: 'long' }, note: 'заканчивается одно заклинание на цели; цель другая — только согласная' }],
         },
-        { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
+        { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', lifts: ['aura-of-protection', 'aura-of-courage', 'aura-of-devotion', 'aura-of-warding', 'aura-of-hate'], note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
     ],
     sub: { n: 'Священная клятва', at: 3 },
 };

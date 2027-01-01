@@ -60,7 +60,7 @@ const ACTS = {
   'tales-from-beyond': { cls: 'bard', sub: 'spirits', from: 3, kind: 'die', times: (h) => (h.L >= 14 ? 2 : 1), f: (h) => `1d${insp(h.L)}`, pay: { 'bardic-inspiration': 1 } },
   // воин
   'second-wind': { cls: 'fighter', from: 1, kind: 'heal', f: (h) => `1d10+${h.L}`, pay: { 'second-wind': 1 } },
-  'rallying-cry': { cls: 'fighter', sub: 'purple-dragon-knight', from: 3, kind: 'heal', f: (h) => `${h.L}` },
+  'rallying-cry': { cls: 'fighter', sub: 'purple-dragon-knight', from: 3, kind: 'heal', before: ['second-wind'], f: (h) => `${h.L}` },
   'warding-maneuver': { cls: 'fighter', sub: 'cavalier', from: 7, kind: 'die', f: () => '1d8', pay: { 'warding-maneuver': 1 } },
   'fighting-spirit': { cls: 'fighter', sub: 'samurai', from: 3, kind: 'thp', f: (h) => `${at(h.L, [3, 5], [10, 10], [15, 15])}`, pay: { 'fighting-spirit': 1 } },
   'reclaim-potential': { cls: 'fighter', sub: 'echo-knight', from: 15, kind: 'thp', f: (h) => `2d6+${h.con}`, pay: { 'reclaim-potential': 1 } },
@@ -157,7 +157,7 @@ const ACTS = {
   'aura-of-conquest': { cls: 'paladin', sub: 'oath-of-conquest', from: 7, kind: 'dmg', f: (h) => `${half(h.L)}` },
   'scornful-rebuke': { cls: 'paladin', sub: 'oath-of-conquest', from: 15, kind: 'dmg', f: (h) => `${min1(h.cha)}` },
   'turn-the-tide': { cls: 'paladin', sub: 'oath-of-the-crown', from: 3, kind: 'heal', f: (h) => `1d6+${min1(h.cha)}`, pay: { 'channel-divinity': 1 } },
-  'protective-spirit': { cls: 'paladin', sub: 'oath-of-redemption', from: 15, kind: 'heal', f: (h) => `1d6+${half(h.L)}` },
+  'protective-spirit': { cls: 'paladin', sub: 'oath-of-redemption', from: 15, kind: 'heal', fight: true, f: (h) => `1d6+${half(h.L)}` },
   'inspiring-smite': { cls: 'paladin', sub: 'oath-of-glory', from: 3, kind: 'thp', f: (h) => `2d8+${h.L}`, pay: { 'channel-divinity': 1 } },
   'glorious-defense': { cls: 'paladin', sub: 'oath-of-glory', from: 15, kind: 'die', f: (h) => `${min1(h.cha)}`, pay: { 'glorious-defense': 1 } },
   'vigilant-rebuke': { cls: 'paladin', sub: 'oath-of-the-watchers', from: 15, kind: 'dmg', f: (h) => `2d8+${h.cha}` },

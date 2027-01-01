@@ -10,6 +10,7 @@
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { surgeWay } from './surge-way.js';
+import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
@@ -28,7 +29,7 @@ import { resKind, costPips, resPipsEl, leftOf, spentWords, backWords, timesWords
 import { srcRef, hasDesc } from './desc.js';
 import { markHead, concSign, dmgSign } from './marks.js';
 import { raceGlyph } from './race-signs.js';
-import { effWords } from './side.js';
+import { effWords } from './eff-words.js';
 import { lineIcon } from './icons.js';
 import { flagSign, flagMark, markOf, markWho } from './foe-mark.js';
 import { VESSEL } from '../core/vessel.js';
@@ -37,6 +38,7 @@ import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
 import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
+import { withArt } from './sign-art.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -70,6 +72,9 @@ export function costOpen(ctx, cost) {
 
 /** Действие ушло на «Атаку», но её удары ещё есть: умение «вместо одной атаки» открыто. @param {any} ctx @param {any} a @param {string} cost */
 const swapOpen = (ctx, a, cost) => cost === 'action' && !!ctx.hero.state?.turn?.me && ctx.hero.state.turn.used?.atk > 0 && !!ctx.rules.acts.get(a.id)?.a?.instead;
+
+/** Умение идёт тем же действием, которое в этот ход уже потрачено на парное («Аура бури» вместе с Яростью). @param {any} ctx @param {any} a @param {string} cost */
+const joinOpen = (ctx, a, cost) => (cost === 'bonus' || cost === 'action') && !!ctx.hero.state?.turn?.me && !!ctx.rules.acts.get(a.id)?.a?.joins?.includes(ctx.hero.state.turn.used?.[cost + 'By']);
 
 /** Знак цены: ромб — действие, треугольник — бонусное, молния — реакция. @param {string} cost */
 export function costSign(cost) {
@@ -403,7 +408,7 @@ export function liveNow(ctx, id) {
 const matId = (ctx, x, t) => insideNow(ctx, t.id) || (x.act?.spell && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
   : (ctx.rules?.acts?.get?.(t.id)?.a.eff?.acts || []).find((/** @type {any} */ y) => y.eff?.with === t.id && liveNow(ctx, y.id))?.id || t.id);
 /** Какой вариант выбран у того, что действует (стихия тесака). @param {any} ctx @param {string} id @returns {string | undefined} */
-const wayNow = (ctx, id) => { const o = (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts; return o?.way ?? o?.type; };
+const wayNow = (ctx, id) => { const o = (ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.opts; return o?.way ?? o?.type ?? kinOf(ctx.hero, id); };
 /** Сколько ещё действует, словами плитки; у метки, сосуда гения и своих окон (own.js) своё слово важнее. @param {any} ctx @param {string} id */
 const leftNow = (ctx, id) => leftSay((ctx.hero.state?.act || []).find((/** @type {any} */ y) => y.id === id && y.src !== 'other')?.left, !!ctx.hero.state?.turn);
 
@@ -533,7 +538,7 @@ function tileWhat(ctx, x) {
   let pay = tilePay(ctx, a);
   /** @type {Tile} */
   const t = { kind: /** @type {const} */ ('act'), id: a.id, n: actN(a), lvl: 0, cost: auto ? '' : cost, gist: auto ? SRC_WORDS[a.src?.kind] || '' : actGist(ctx, a), res, pay,
-    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost)), auto };
+    spent: out || pay.some((p) => p.off) || (!auto && !costOpen(ctx, cost) && !swapOpen(ctx, a, cost) && !joinOpen(ctx, a, cost)), auto };
   // сосуд гения: внутри он говорит об этом, и нажатие ведёт к выходу, а не к потраченному входу
   if (a.id === VESSEL) {
     const inside = (ctx.hero.state?.act || []).some((/** @type {any} */ y) => y.id === VESSEL);
@@ -737,7 +742,7 @@ export function tileEl(t, onTap, o = {}) {
   const nm = el('span', 'ft-card-nm', t.n);
   if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
   // вещь: общий значок вида стоит в левой колонке, на месте круга заклинания
-  if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
+  if (t.ic) { n.append(withArt(el('i', 'ft-kind bg-ic it-' + t.ic), 'it-' + t.ic)); b.classList.add('has-ic'); }
   if (t.glyph) { const g = el('i', 'ft-kind tk-being'); g.innerHTML = t.glyph; n.append(g); }
   if (t.sign) { const g = el('i', 'ft-kind tk-sign'); g.append(lineIcon(t.sign, 'ft-bact-ic')); n.append(g); }
   // вид урона: его знак и цвет, те же, что в описаниях

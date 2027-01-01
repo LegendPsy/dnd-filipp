@@ -25,9 +25,9 @@ const hump = (/** @type {number} */ t, /** @type {number} */ a, /** @type {numbe
 /** Огненный шар с языками. V — куда и как быстро, до 1. @param {G} g @param {number} x @param {number} y @param {number} r @param {[number, number]} V @param {number} roll @param {number} t @param {number} [pw] */
 const ball = (g, x, y, r, V, roll, t, pw = 1) => { const a = r * 5.2; return put(g, BALL, x - a / 2, y - a / 2, a, a, Math.min(1.6, 260 / a), { C: [a / 2, a / 2], r, V, ROLL: roll, t: t / 1000 + 1, PW: pw }); };
 /** Рисунки, что понадобятся в миг удара, собрать заранее, пока кубики летят: иначе первый кадр удара запнётся. @param {string[]} l */
-const ready = (...l) => { const g = /** @type {G} */ (document.createElement('canvas').getContext('2d')); for (const src of l) put(g, src, 0, 0, 2, 2, 1, {}); };
+export const ready = (...l) => { const g = /** @type {G} */ (document.createElement('canvas').getContext('2d')); for (const src of l) put(g, src, 0, 0, 2, 2, 1, {}); };
 /** Листок клеток: рисуем все куски разом, потом кладём каждый на своё место. @param {string} src @param {number} cols @param {number} n @param {number} w @param {number} h клетка @param {number} q чёткость */
-function album(src, cols, n, w, h, q) {
+export function album(src, cols, n, w, h, q) {
   const c = document.createElement('canvas'), W = cols * w, H = Math.ceil(n / cols) * h, L = new Float32Array(n * 4), M = new Float32Array(n * 4); c.width = Math.ceil(W * q); c.height = Math.ceil(H * q); const d = /** @type {G} */ (c.getContext('2d'));
   return {
     /** @param {number} i @param {number[]} l @param {number} [m] */
@@ -41,7 +41,7 @@ function album(src, cols, n, w, h, q) {
 /**
  * Куски разлетаются, скачут, катятся и замирают. @param {number} n @param {(i: number) => {x: number, y: number, vx: number, vy: number, vz: number, s: number}} make
  */
-function bits(n, make) {
+export function bits(n, make) {
   const l = Array.from({ length: n }, (_, i) => ({ ...make(i), z: 0, S: i * 7.3 + 1, a: rnd(0, 6), b: rnd(0, 6), wa: rnd(-9, 9), wb: rnd(-9, 9) }));
   return { l, go: (/** @type {number} */ dt, /** @type {(b: typeof l[number], i: number) => void} */ draw) => l.forEach((b, i) => {
     b.vz -= 1500 * dt; b.z += b.vz * dt; if (b.z < 0) { b.z = 0; b.vz = b.vz < -110 ? -b.vz * .38 : 0; b.vx *= .62; b.vy *= .62; b.wa *= .6; b.wb *= .6; } if (!b.z && !b.vz) { const k = Math.max(0, 1 - 4 * dt); b.vx *= k; b.vy *= k; b.wa *= k; b.wb *= k; }

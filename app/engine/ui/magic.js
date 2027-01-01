@@ -4,6 +4,7 @@
 // кругам, «Книга», «Предметы», «Особенности»).
 
 import { el, say, sayMarked } from './tabs/parts.js';
+import { liftText } from './lifts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
@@ -26,21 +27,34 @@ import { originOfFeat } from './origin.js';
 import { factBox } from './nums.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
-const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|(.+-)?fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
 
-/** Значок шестерёнки (настройка): здесь и на портрете шапки героя. */
-export function gearIcon() {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', 'mg-gear-ic');
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute('fill', 'currentColor');
-  path.setAttribute('fill-rule', 'evenodd');
-  path.setAttribute('d', 'M20.16 9.29 L22.93 9.56 L22.93 14.44 L20.16 14.71 L19.69 15.86 L21.46 18.00 L18.00 21.46 L15.86 19.69 L14.71 20.16 L14.44 22.93 L9.56 22.93 L9.29 20.16 L8.14 19.69 L6.00 21.46 L2.54 18.00 L4.31 15.86 L3.84 14.71 L1.07 14.44 L1.07 9.56 L3.84 9.29 L4.31 8.14 L2.54 6.00 L6.00 2.54 L8.14 4.31 L9.29 3.84 L9.56 1.07 L14.44 1.07 L14.71 3.84 L15.86 4.31 L18.00 2.54 L21.46 6.00 L19.69 8.14Z M15.6 12a3.6 3.6 0 1 0-7.2 0 3.6 3.6 0 1 0 7.2 0z');
-  svg.append(path);
-  return svg;
+/**
+ * Выбранное, что работает само (боевой стиль, воззвание, местность круга): игрок должен видеть, что взял. Само умение «выбора»
+ * по-прежнему не показываем (Алексей 2026-12-13). Метамагия и вливания живут в своих окнах, а то, что даёт только заклинание, стоит его плиткой.
+ * @param {any} rules @param {any} f
+ */
+function selfWork(rules, f) {
+  const o = rules.options.get(f.id);
+  if (!o) return !!ownPick(rules, f);
+  if (o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
+  return !o.spells?.length || !!o.mods?.length;
+}
+
+/** Выбор, который и так виден на листе: владения и компетентность, размер, языки, прибавки к характеристикам, оружие кэнсэя. */
+const SEEN = /^(prof|exp|asi|size$|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic)/;
+
+/**
+ * Вариант, записанный прямо в выборе (усиление симика, предок-дракон, тотем): имя с тем, что выбирали («Дракон-предок: Белый»),
+ * и слова о нём. Размер, характеристика и навык сюда не идут: их видно в числах. @param {any} rules @param {any} f
+ */
+function ownPick(rules, f) {
+  const c = rules.choices.get(f.ch)?.c;
+  const o = c?.from?.opts?.find((/** @type {any} */ x) => x.id === f.id);
+  if (!o || o.acts?.length || o.data?.at) return null;
+  if (!(o.mods || []).some((/** @type {any} */ m) => !SEEN.test(m.k)) && !o.note && !(o.data?.dmg && (o.data.area || o.data.save || /дракон/i.test(c.n)))) return null;
+  const n = /\s/.test(o.n) || /^Какое умение/.test(c.n) ? o.n : `${c.n.replace(/, \d+ уровень$/, '')}: ${o.n}`;
+  return { ...f, n, ...(o.note ? { note: o.note } : {}) };
 }
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
@@ -134,7 +148,8 @@ export function magicOf(ctx) {
   }
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+    .map((/** @type {any} */ f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -189,6 +204,6 @@ export function featSheet(ctx, f, act) {
   const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);
-  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
 }
 

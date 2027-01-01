@@ -26,7 +26,7 @@ import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { rollMeaning, whomRow, ROLL_NAMES } from './roll-meaning.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
-import { explainRoll, explainShort } from './roll-explain.js';
+import { explainRoll, explainShort, luckyLine } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { diceWay } from './dice-way.js';
@@ -55,7 +55,8 @@ const D20 = new Set(['attack', 'save', 'check', 'skill', 'init', 'conc', 'death'
  * @property {number | null} sel какого луча касаются, когда их бросили вместе
  * @property {number} word слово мастера у прошлого луча: преимущество или помеха остаются следующему
  * @property {boolean} dead применение закрывают: лучу, что ещё не брошен, спрашивать нечего
- * @property {(k: number) => string} name @property {(k: number) => any[]} items что можно сделать с лежащим лучом
+ * @property {boolean} [twin] это не лучи, а две цели «Удвоенного заклинания»: слова про цель
+ * @property {(i: number) => string} one что бросают, для кнопки: «луч 2», «по цели 2» @property {(k: number) => string} name @property {(k: number) => any[]} items что можно сделать с лежащим лучом
  * @property {() => boolean} any @property {(k: number) => boolean} closed мастер уже ответил
  * @property {(i: number) => {done: boolean, now: boolean, miss?: boolean, t: string}} mark отметка на дорожке
  * @property {(k: number) => any} roll бросок луча @property {() => number} at про какой луч сейчас карточка (по счёту заклинания)
@@ -228,7 +229,7 @@ export function mountRoll2(app, opts = {}) {
   let lying = /** @type {any[]} */ ([]);
   /** чей это бросок среди нескольких (урон луча 1 и луча 3): номер броска → имя, его даёт шаг (names) */
   let nameOf = /** @type {Record<string, string>} */ ({});
-  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string} | null} */
+  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string, late?: string} | null} */
   let sumOf = null;
   /** кости умений «к итогу» (свой бросок рядом с изменённым): номер броска → кости */
   let extra = /** @type {Map<string, {sides: number, value: number}[]>} */ (new Map());
@@ -284,7 +285,7 @@ export function mountRoll2(app, opts = {}) {
       if (!open || turn !== t0 || !said || curRolls[0]?.kind !== 'attack') return;
       const m0 = res.querySelector('.r2-mean');
       if (m0) m0.textContent = `Мастер сказал: ${said}`;
-      if (moreFn && moreFn !== fn0 && !rayHit()) { drawLanded(); return; }
+      if (moreFn && moreFn !== fn0) { drawLanded(); return; }
       zone.replaceChildren();
       tools = [];
       drawTaps();
@@ -656,7 +657,7 @@ export function mountRoll2(app, opts = {}) {
     if (st === 'cancel' && idle && R && rayHit()) {
       const left = R.n - R.cur;
       xB.hidden = false;
-      foot.append(throwBtn(`луч ${R.cur + 1}`));
+      foot.append(throwBtn(R.one(R.cur)));
       if (left > 1) foot.append(button(false, 'r2-btn r2-step', left === R.n ? (left === 2 ? 'Оба вместе' : 'Все вместе') : left === 2 ? 'Оба вместе' : 'Все вместе', () => {
         if (!idle || landed) return;
         const r = opts.boost?.apply(cur, { cmd: { count: left } });
@@ -703,8 +704,8 @@ export function mountRoll2(app, opts = {}) {
       trackKey = 'lots';
       track.hidden = false;
       const say = `${Math.min(R.n, R.at() + 1)} из ${R.n}`;
-      track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', 'луч'));
-      track.setAttribute('aria-label', `Луч ${say}`);
+      track.replaceChildren(el('b', 'ray-of', say), el('small', 'ray-of-t', R.twin ? 'цель' : 'луч'));
+      track.setAttribute('aria-label', `${R.twin ? 'Цель' : 'Луч'} ${say}`);
       return;
     }
     const key = 'rays' + R.n;
@@ -730,7 +731,7 @@ export function mountRoll2(app, opts = {}) {
       segs[i]?.classList.toggle('is-on', x.done);
       if (x.t) say.push(`${i + 1}: ${x.t}`);
     });
-    track.setAttribute('aria-label', `Лучи по порядку. ${say.join(', ')}`);
+    track.setAttribute('aria-label', `${R.twin ? 'Цели' : 'Лучи'} по порядку. ${say.join(', ')}`);
   }
 
   /** Дорожка шагов рядом с плиткой: где мы в применении. Та же деталь, что в повышении уровня (steps.js), только не нажимается. */
@@ -1086,7 +1087,7 @@ export function mountRoll2(app, opts = {}) {
     panel.classList.toggle('is-each', many);
     if (many) rayMarks(R);
     if (many && R.sel === null) {
-      zone.append(el('p', 'ray-back', 'Ошиблись с ответом? Коснитесь кубика этого луча'));
+      zone.append(el('p', 'ray-back', `Ошиблись с ответом? Коснитесь кубика ${R.twin ? 'этой цели' : 'этого луча'}`));
       paint(curRolls, curGroups);
       drawTaps();
       return;
@@ -1764,7 +1765,7 @@ export function mountRoll2(app, opts = {}) {
   /** «12 и 7 (7 не в счёт) + 3» @param {any} e */
   const diceLine = (e) => {
     // переброшенная кость урона помнит, сколько на ней было
-    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => (e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
+    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => (d.by ? `${d.v} (${d.by}: была ${d.was})` : e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
     const off = e.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
     const sides = [...new Set(e.dice.map((/** @type {any} */ d) => d.d))].map((d) => 'к' + d).join(', ');
     const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
@@ -1930,7 +1931,7 @@ export function mountRoll2(app, opts = {}) {
   /**
    * Итог урона по ядру (зовут сразу после ctx.play, как ask): отдельный урон (Град шипов, Широкий удар) в сумму удара не
    * идёт, у Стрелы-молнии при промахе идёт половина, Проклятие прибавляет без кубика. Мастеру называют именно этот итог.
-   * @param {{total: number, apart?: string[], plus?: string}} o
+   * @param {{total: number, apart?: string[], plus?: string, late?: string}} o late — слова об уроне, который решает спасбросок цели
    */
   function total(o) {
     if (!open) return;
@@ -1950,11 +1951,17 @@ export function mountRoll2(app, opts = {}) {
     if (landed) useTrack();
     const all = res.querySelector('.r2-total');
     if (!all) return;
+    // прежний итог (кость перебросили, и строка о нём уже неверна) уходит первым
+    for (const x of res.querySelectorAll('.r2-all')) x.remove();
     if (curRolls.length > 1) all.textContent = String(o.total);
-    else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
-      res.querySelector('.r2-all')?.remove();
+    else if (o.late && (o.apart || []).includes(String(curRolls[0].id))) {
+      // брошен только яд, а сам удар без кубика (духовая трубка: 1): крупно встаёт то, что проходит точно
+      all.textContent = String(o.total);
+    } else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
       res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
     }
+    // урон, который решает спасбросок цели: сразу под итогом, чтобы его не назвали вместе с ударом
+    if (o.late) res.append(el('span', 'r2-all r2-late', o.late));
   }
 
   /**
@@ -2033,6 +2040,8 @@ export function mountRoll2(app, opts = {}) {
       const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
       b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((/** @type {any} */ d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${on?.v ?? e.nat ?? ''}`));
     }
+    const lucky = luckyLine(e);
+    if (lucky) b.append(el('span', 'r2-sum-d', lucky));
     // «13» под числом 13 ничего не объясняет (разные кости без прибавок): тогда по кубикам, «к8, к6: 5 + 5 + 3»
     // ноль без кубиков (кулак слабого героя: 1 + Сила −1) раскладывать не на что: строки нет, «Откуда число» — нажатием
     const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';

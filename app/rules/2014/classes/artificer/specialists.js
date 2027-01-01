@@ -66,7 +66,7 @@ export const alchemist = {
     {
       // Выпивший ваш эликсир получает 2к6 + Интеллект (не меньше 1) временных хитов. «Малое восстановление» без ячейки и подготовки,
       // через инструменты алхимика, Интеллект раз (не меньше 1) до продолжительного отдыха.
-      id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents',
+      id: 'restorative-reagents', n: 'Восстанавливающие реагенты', en: 'Restorative Reagents', lifts: ['experimental-elixir'],
       spells: [{ id: 'lesser-restoration', how: 'innate', cls: ARTIFICER, use: { n: INT1, on: 'long' } }],
       note: 'каждый ваш эликсир ещё даёт выпившему временные хиты: они бросаются сами вместе с ним; «Малое восстановление» этим умением — только через инструменты алхимика',
     },
@@ -111,6 +111,8 @@ export const armorer = {
         // Лазутчик: +5 футов ходьбы, преимущество на Скрытность
         { k: 'speed.walk.add', v: 5, if: INFILTRATOR },
         { k: 'adv.skill-stealth', if: INFILTRATOR },
+        // слова мастеру после «Попал»
+        { k: 'say.dmg', v: 'до начала вашего следующего хода эта цель атакует с помехой всех, кроме вас', if: 'with:thunder-gauntlets' },
       ],
       acts: [
         // Страж: рукавицы — простое рукопашное оружие (рука пуста), 1к8 звуком; попавший до начала вашего хода с помехой атакует не вас
@@ -167,7 +169,7 @@ export const artillerist = {
         { id: 'eldritch-cannon', n: 'Создать мистическую пушку', cost: 'action', joins: ['eldritch-cannon'], joinsAt: 15, use: LONG1, payAlt: [{ slot: 1 }], range: 5, eff: { id: 'eldritch-cannon', dur: '1 h' }, summon: { creature: 'eldritch-cannon', turn: 'my-turn', hold: true, max: 'step(clvl, 3:1, 15:2)' }, note: 'вид пушки — огнемёт, силовая баллиста или защитник; КД 18, хиты 5 × уровень изобретателя; одна пушка (с 15 уровня две); убрать — действием; «Починка» лечит ей 2к6' },
         { id: 'cannon-flamethrower', n: 'Пушка: огнемёт', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'cone', size: 15 }, save: { ab: 'dex', half: true }, dmg: [{ d: CANNON_DIE, t: 'fire' }], note: 'конус от пушки; горючие бесхозные предметы загораются; вы в 60 футах от пушки' },
         { id: 'cannon-force-ballista', n: 'Пушка: силовая баллиста', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, atk: 'ranged-spell', range: 120, tgt: { n: 1 }, dmg: [{ d: CANNON_DIE, t: 'force' }], note: 'дальность — от пушки; попавшее существо отлетает от пушки на 5 футов' },
-        { id: 'cannon-protector', n: 'Пушка: защитник', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
+        { id: 'cannon-protector', n: 'Пушка: защитник', spot: 'window', cost: 'bonus', ...BOTH, if: CANNON, area: { shape: 'emanation', size: 10 }, tgt: { self: true, many: true }, thp: '1d8 + max(1, mod.int)', note: 'пушке и выбранным существам в 10 футах от неё' },
       ],
     },
     {
@@ -179,11 +181,11 @@ export const artillerist = {
     },
     {
       // Урон пушки +1к8. Действием (вы в 60 футах) взорвать пушку: существа в 20 футах — спасбросок Ловкости, 3к8 силовым полем, при успехе половина.
-      id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon',
+      id: 'explosive-cannon', n: 'Взрывоопасная пушка', en: 'Explosive Cannon', lifts: ['eldritch-cannon'],
       acts: [{ id: 'cannon-detonate', n: 'Взорвать пушку', spot: 'window', cost: 'action', if: CANNON, area: { shape: 'sphere', size: 20 }, save: { ab: 'dex', half: true }, dmg: [{ d: '3d8', t: 'force' }], note: 'пушка уничтожается; вы в 60 футах от неё' }],
     },
     // Вы и союзники в 10 футах от пушки — в укрытии на половину; две пушки сразу (одним действием, не одной ячейкой), обе стреляют одним бонусным действием.
-    { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
+    { id: 'fortified-position', n: 'Укреплённая позиция', en: 'Fortified Position', lifts: ['eldritch-cannon'], note: 'в 10 футах от вашей пушки вы и союзники в укрытии наполовину: включите его в «Общих действиях»; пушек может быть две, создаются одним действием, стреляют одним бонусным действием' },
   ],
 };
 
@@ -227,7 +229,7 @@ export const battleSmith = {
     },
     // Встряска — 4к6 (уже в формуле); защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + Интеллект силовым полем.
     {
-      id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender',
+      id: 'improved-defender', n: 'Улучшенный защитник', en: 'Improved Defender', lifts: ['arcane-jolt', 'steel-defender'],
       acts: [{ id: 'improved-defender-deflect', n: 'Отражение атаки: ответный урон', cost: 'free', when: 'ally-attacked', if: 'sum:steel-defender', dmg: [{ d: '1d4 + mod.int', t: 'force' }], note: 'защитник сделал «Отражение атаки»: атакующий получает урон силовым полем' }],
       note: 'стальной защитник +2 к КД; его «Отражение атаки» наносит атакующему 1к4 + ваш Интеллект силовым полем; 4к6 Магической встряски уже посчитаны',
     },

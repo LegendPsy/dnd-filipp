@@ -16,9 +16,9 @@ before(async () => { [server, browser] = await Promise.all([startServer(), launc
 after(async () => { await browser?.close(); await server?.close(); });
 
 const IVELA = 'a'.repeat(32), ME = 'f'.repeat(32);
-/** @param {string} q @param {{phone?: number}} [o] */
+/** @param {string} q @param {{phone?: number, size?: any}} [o] */
 async function open(q, o = {}) {
-  const ctx = await browser.newContext({ ...PHONES[o.phone ?? 1].options, hasTouch: true });
+  const ctx = await browser.newContext({ ...PHONES[o.phone ?? 1].options, hasTouch: true, ...o.size });
   const page = await ctx.newPage();
   const errors = watchErrors(page);
   await page.goto(server.appUrl + 'stand/sheet/?' + q);
@@ -122,6 +122,45 @@ test('«Партии не показывать» в описании вещи: �
   await done();
 });
 
+test('друга вылечили, на него легло состояние и прошло: у каждого своя сцена, чужое состояние раньше времени не пропадает', async () => {
+  const { page, done } = await open('tab=party');
+  await ready(page);
+  const over = () => page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 6000 });
+  const words = (/** @type {string} */ has, /** @type {string} */ no) => page.waitForFunction(([has, no]) => {
+    const t = document.querySelector('.party-m')?.textContent || '';
+    return !document.querySelector('.live-fx') && (!has || t.includes(has)) && (!no || !t.includes(no));
+  }, [has, no], { timeout: 9000 });
+  await friend(page, { cond: [] });
+  await words('', 'Отравленный');
+  await friend(page, { hp: [30, 38, 0] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '30', null, { timeout: 4000 });
+  await over();
+  await friend(page, { cond: ['Опутанный'] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await words('Опутанный', '');
+  // одно легло, другое прошло: сначала слово ложится, прежнее ещё на месте и уходит своей сценой
+  await friend(page, { cond: ['Истощение 1'] });
+  await page.waitForFunction(() => /Истощение 1/.test(document.querySelector('.party-m')?.textContent || ''), null, { timeout: 5000 });
+  assert.match(await ivela(page).innerText(), /Опутанный/);
+  await words('Истощение 1', 'Опутанный');
+  // истощение сильнее: то же слово с другим числом, а не второе
+  await friend(page, { cond: ['Истощение 2'] });
+  await words('Истощение 2', 'Истощение 1');
+  const left = await ivela(page).evaluate((n) => [n.style.transformOrigin, n.style.visibility, n.getAnimations().length]);
+  assert.deepEqual(left, ['', '', 0]);
+  await done();
+});
+
+test('на компьютере шторки стоят по бокам и «Партии» не мешают: сцена играет, карточка новая', async () => {
+  const { page, done } = await open('tab=party', { size: { viewport: { width: 1440, height: 900 }, isMobile: false } });
+  await ready(page);
+  await friend(page, { hp: [6, 38, 0] });
+  await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.waitForFunction(() => document.querySelector('.party-m .party-hp-v b')?.textContent === '6' && !document.querySelector('.live-fx'), null, { timeout: 5000 });
+  await done();
+});
+
 test('друга ранили и отравили: сцена играет на карточке, по одной; кончилась — карточка новая, следов сцены нет', async () => {
   const { page, done } = await open('tab=party');
   await ready(page);
@@ -149,7 +188,13 @@ test('нет связи: написано, с какого времени, хи�
   const { page, done } = await open('tab=party');
   await ready(page);
   const tisa = page.locator('.party-m', { hasText: 'Тиса' });
-  assert.match(await tisa.innerText(), /нет связи с \d\d:\d\d/);
+  assert.match(await tisa.innerText(), /нет связи с (\d\d:\d\d|\d+ [а-я]+)/); // сразу после полуночи это уже вчера, и стоит день
+  // сегодняшнее словами часов, вчерашнее днём: своим временем, чтобы проверка не зависела от того, когда её запустили
+  assert.deepEqual(await page.evaluate(async () => {
+    const { since } = await import(/** @type {any} */ (new URL('../../engine/ui/party-mates.js', location.href).href));
+    const now = new Date(), day = (/** @type {number} */ d) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, 9, 5).toISOString();
+    return [/^09:05$/.test(since(day(0))), /^\d+ [а-я]+$/.test(since(day(-1)))];
+  }), [true, true]);
   await tisa.click();
   assert.match(await page.locator('.drawer').first().innerText(), /Показано, что было тогда/);
   await page.locator('.drawer-close').click();
@@ -180,10 +225,7 @@ test('два телефона с пустого места: один собра�
     page.setDefaultTimeout(8000);
     // «Поделиться» телефона: запоминаем, что ушло бы в чат
     await page.addInitScript(() => { Object.defineProperty(navigator, 'share', { value: async (/** @type {any} */ d) => { /** @type {any} */ (window).sent = d.text; } }); });
-    await page.goto(server.appUrl);
-    await waitReady(page);
-    const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
-    await page.goto(server.appUrl + href);
+    await page.goto(server.appUrl + '?sample=wiz20');
     await page.waitForURL(/h=/);
     await waitReady(page);
     return { ctx, page, id: String(new URL(page.url()).searchParams.get('h')) };
@@ -229,11 +271,14 @@ test('приглашение ссылкой: главная говорит, ку
     return r.fulfill({ status: a.ok ? 200 : a.status || 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify(a.data ?? null) });
   });
   const page = await ctx.newPage();
+  await page.goto(server.appUrl + '?sample=wiz20');
+  await page.waitForURL(/h=/);
+  await waitReady(page);
   await page.goto(server.appUrl + '?party=K7M4PX');
   await waitReady(page);
   assert.match(await page.locator('.hm-says').innerText(), /Вас зовут в партию K7M-4PX/);
   await page.screenshot({ path: join(OUT_DIR, 'party-invite-home.png') });
-  // проверочные герои свёрнуты: важно, что их ссылка несёт приглашение с собой
+  // герои свёрнуты: важно, что их ссылка несёт приглашение с собой
   const href = await page.locator('.home-row.is-test .home-hero').first().getAttribute('href');
   assert.match(String(href), /party=K7M4PX/);
   await page.goto(server.appUrl + href);

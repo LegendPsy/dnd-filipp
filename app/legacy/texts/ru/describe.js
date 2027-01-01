@@ -97,6 +97,7 @@ export const actText = (a) => {
     }
     return anyText(a.id) || (src.id ? featureText({ id: src.id, kind: src.kind, cls }) || bySuffix(src.id) : undefined) || (a.note ? { s: a.note } : undefined);
 };
+export const sayLines = (t) => { var _a; return ([(t === null || t === void 0 ? void 0 : t.s) && ((_a = t.f) === null || _a === void 0 ? void 0 : _a.startsWith(t.s)) ? '' : t === null || t === void 0 ? void 0 : t.s, t === null || t === void 0 ? void 0 : t.f].filter(Boolean)); };
 export const pickText = (choiceId, o, from) => {
     const id = o.id;
     if ((from === null || from === void 0 ? void 0 : from.langs) && langTexts[id])

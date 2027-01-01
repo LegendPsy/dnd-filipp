@@ -25,12 +25,12 @@ const TILES = [
   use('hound-of-ill-omen', 'shadow-magic'), use('shadow-walk', 'shadow-magic'), use('umbral-form', 'shadow-magic'),
   use('storm-guide-rain', STORM), use('storm-guide-wind', STORM), use('wind-soul', STORM),
   use('telepathic-speech', MIND), use('revelation-sight', MIND), use('revelation-fly', MIND), use('revelation-swim', MIND),
-  use('bastion-of-law', CLOCK, { n: 4, self: true }), use('trance-of-order', CLOCK), use('clockwork-cavalcade', CLOCK),
+  use('bastion-of-law', CLOCK, { n: 4, self: true }), use('trance-of-order', CLOCK), use('clockwork-cavalcade', CLOCK, { self: false }),
 ];
 const USE = '^Использовать';
 /** Нажать в правой шторке: плитка, исток, кнопки окна, фаза луны. @type {[string, string, string[], string?][]} */
 const PRESS = [
-  ['tempestuous-magic', STORM, [USE]], ['storms-fury', STORM, [USE]], ['restore-balance', CLOCK, [USE]], ['lunar-phenomenon-crescent', MOON, [USE], 'crescent'],
+  ['tempestuous-magic', STORM, [USE]], ['storms-fury', STORM, [USE, '.drawer .drawer-close']], ['restore-balance', CLOCK, [USE]], ['lunar-phenomenon-crescent', MOON, [USE], 'crescent'],
   ['revelation-slick', MIND, [USE]], // на «Бое» ей места не хватает
   ['lunar-phenomenon-new', MOON, ['^Бросить урон', '^Готово'], 'new'],
   // на нажатой плитке, а не на листе за открытой шторкой: там её никто не видел

@@ -102,8 +102,9 @@ export function numAsk(ctx, out, no, go) {
     const lo = no.need.from[0], hi = no.need.from[no.need.from.length - 1];
     const hp = (_e = (_c = (_b = (_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.hp) === null || _b === void 0 ? void 0 : _b.cur) !== null && _c !== void 0 ? _c : (_d = ctx.sheet.hp) === null || _d === void 0 ? void 0 : _d.max) !== null && _e !== void 0 ? _e : 0;
     const pay = !!no.need.pay;
+    const take = !!no.need.take;
     const lack = pay ? Math.min(hi, ((_g = (_f = ctx.sheet.hp) === null || _f === void 0 ? void 0 : _f.max) !== null && _g !== void 0 ? _g : 0) - hp) : lo - 1;
-    let v = lack >= lo ? lack : lo;
+    let v = take ? hi : lack >= lo ? lack : lo;
     const body = el('div', 'cq');
     const val = el('b', 'step-v nq-n');
     val.setAttribute('aria-live', 'polite');
@@ -114,7 +115,7 @@ export function numAsk(ctx, out, no, go) {
     const steps = [];
     const draw = () => {
         val.textContent = num(v);
-        main.textContent = pay ? `Потратить ${num(v)}` : 'Дальше';
+        main.textContent = pay ? `Потратить ${num(v)}` : take ? `Взять себе ${num(v)}` : 'Дальше';
         for (const [b, d] of steps)
             b.disabled = d < 0 ? v <= lo : v >= hi;
     };

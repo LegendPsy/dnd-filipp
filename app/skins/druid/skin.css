@@ -16,8 +16,6 @@
   --m-heart-rim: url('../../skins/druid/img/heart-rim.webp') center / 100% 100% no-repeat;
   --m-heart: url('../../skins/druid/img/heart.webp') center / 100% 100% no-repeat;
   --m-heart-ic: url('../../skins/druid/img/heart.webp');
-  --start-light: inset 0 1px 0 rgba(255, 214, 196, .4), inset 0 -2px 3px rgba(31, 4, 8, .6), 0 2px 5px rgba(0, 0, 0, .45);
-  --m-start: linear-gradient(180deg, rgba(255, 190, 176, .2), transparent 30%), radial-gradient(110% 90% at 40% 20%, rgb(157, 37, 53), rgb(89, 13, 23) 80%);
   --c-hp: url('../../skins/druid/img/blood.webp') 0 50% / auto 100%;
 }
 .lk-tiles-druid {

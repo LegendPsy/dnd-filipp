@@ -54,20 +54,24 @@ export function sideTabs(label, pane) {
         };
         const at = all.map((o) => { const { y } = from(o.el); return { t: y + GAP, b: y + o.el.offsetHeight - GAP }; });
         const rr = parseFloat(cs.borderBottomRightRadius) || 0;
+        const rod = parseFloat(cs.getPropertyValue('--rod-w')) || 0;
+        const app = (pane.closest('.sheet'));
+        const mouth = app && !('tabEdit' in app.dataset) ? app.dataset.tabAt : '';
+        const gap = rod && mouth ? mouth.split(' ').map((v, i) => parseFloat(v) / 100 * W + (i ? 14 : -14)) : null;
         const back = pane.closest('[data-tab-edge*="r"]') ? Math.min(at[at.length - 1].b + 14, H - 6) : 0;
-        geo = { E: from(nav).x - 1.5, x0: 0.5, x1: W - 0.5, y0: 0.5, y1: H - 0.5, step: from(nav.parentElement || nav).y - 1, rl: parseFloat(cs.borderBottomLeftRadius) || 0, rr, rt: parseFloat(cs.borderTopRightRadius) || 0, back, at };
+        geo = { E: from(nav).x - 1.5, x0: 0.5, x1: W - 0.5, y0: 0.5, y1: H - (rod ? 1.4 : 0.5), step: from(nav.parentElement || nav).y - 1, rl: parseFloat(cs.borderBottomLeftRadius) || 0, rr, rt: parseFloat(cs.borderTopRightRadius) || 0, back, rod, gap, at };
     }
     function paint() {
         if (!geo)
             return;
-        const { E, x0, x1, y0, y1, step, rl, rr, rt, back, at } = geo;
+        const { E, x0, x1, y0, y1, step, rl, rr, rt, back, rod, gap, at } = geo;
         const shut = x1 + 1, c = Math.min(13, rt);
         const top = `M${x0 + rt} ${y0} L${x1 - rt} ${y0} Q${x1} ${y0} ${x1} ${y0 + rt} L${x1} ${r1(step - c)} Q${x1} ${r1(step)} ${x1 - c} ${r1(step)} L${E + 7} ${r1(step)} Q${E} ${r1(step)} ${E} ${r1(step + 7)}`;
         const side = back
             ? ` L${E} ${r1(back - 7)} Q${E} ${r1(back)} ${E + 7} ${r1(back)} L${x1 - 6} ${r1(back)} Q${x1} ${r1(back)} ${x1} ${r1(back + 6)} L${x1} ${y1 - rr} Q${x1} ${y1} ${x1 - rr} ${y1}`
             : ` L${E} ${y1 - 16} Q${E} ${y1} ${E - 16} ${y1}`;
         const tail = `${side} L${x0 + rl} ${y1} Q${x0} ${y1} ${x0} ${y1 - rl} L${x0} ${y0 + rt} Q${x0} ${y0} ${x0 + rt} ${y0}`;
-        page.style.clipPath = `path("${top}${tail} Z")`;
+        page.style.clipPath = `path("${top}${rod ? tail.replaceAll(` ${y1}`, ` ${y1 + 1.4}`) : tail} Z")`;
         shade.setAttribute('x1', String(E));
         shade.setAttribute('x2', String(E + 13));
         const list = all.map((o, i) => {
@@ -86,7 +90,20 @@ export function sideTabs(label, pane) {
             }
             svg('path', { class: 'sd-line', d: 'M' + f.d }, ink);
         }
-        svg('path', { class: 'sd-line', d: top + list.map((f) => ` L${E} ${r1(f.t)} M${E} ${r1(f.b)}`).join('') + tail }, ink);
+        const holes = list.map((f) => ` L${E} ${r1(f.t)} M${E} ${r1(f.b)}`).join('');
+        if (!rod) {
+            svg('path', { class: 'sd-line', d: top + holes + tail }, ink);
+            return;
+        }
+        const right = back ? x1 - rr : E - 16, left = x0 + rl;
+        const foot = !gap ? '' : (gap[1] < right ? ` L${r1(gap[1])} ${y1}` : '') + (gap[0] > left ? ` M${r1(gap[0])} ${y1}` : ` M${x0} ${y1}`);
+        const d = top + holes + side + foot + (!gap || gap[0] > left ? ` L${left} ${y1} Q${x0} ${y1} ${x0} ${y1 - rl}` : '') + ` L${x0} ${y0 + rt} Q${x0} ${y0} ${x0 + rt} ${y0}`;
+        const open = list.filter((f) => f.on > 0);
+        for (const c of ['sd-rod', 'sd-rod is-mid', 'sd-rod is-hi']) {
+            svg('path', { class: c, d }, ink);
+            for (const f of open)
+                svg('path', { class: c, d: 'M' + f.d, opacity: f.on }, ink);
+        }
     }
     function step(now) {
         raf = 0;
@@ -154,7 +171,7 @@ export function sideTabs(label, pane) {
             size.observe(nav);
             const app = pane.closest('.sheet');
             if (app)
-                edge.observe(app, { attributes: true, attributeFilter: ['data-tab-edge'] });
+                edge.observe(app, { attributes: true, attributeFilter: ['data-tab-edge', 'data-tab-at', 'data-tab-edit'] });
         },
         open(tab, now = false) {
             for (const o of all)

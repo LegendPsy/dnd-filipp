@@ -30,9 +30,31 @@ export function mountBar2(app, bar, o) {
         b.prepend(rev);
     }
     function edge() {
-        const vis = shown();
-        const i = vis.findIndex((b) => b.classList.contains('is-on'));
-        const at = i < 0 ? '' : (i === 0 ? 'l' : '') + (i === vis.length - 1 ? 'r' : '');
+        const vis = shown(), n = vis.length;
+        const i = wide() ? -1 : vis.findIndex((b) => b.classList.contains('is-on'));
+        const at = i < 0 ? '' : (i === 0 ? 'l' : '') + (i === n - 1 ? 'r' : '');
+        let a = i / n * 100, b = (i + 1) / n * 100;
+        if (i >= 0 && bar.dataset.names !== 'even') {
+            const x0 = vis[0].offsetLeft, w = vis[n - 1].offsetLeft + vis[n - 1].offsetWidth - x0;
+            if (w > 0) {
+                a = (vis[i].offsetLeft - x0) / w * 100;
+                b = a + vis[i].offsetWidth / w * 100;
+            }
+        }
+        const pc = (v) => Math.round(v * 100) / 100 + '%';
+        for (const p of (app.querySelectorAll(':scope > .sheet-pane'))) {
+            if (i < 0) {
+                p.style.removeProperty('--tab-a');
+                p.style.removeProperty('--tab-b');
+                continue;
+            }
+            p.style.setProperty('--tab-a', pc(a));
+            p.style.setProperty('--tab-b', pc(b));
+        }
+        if (i < 0)
+            delete app.dataset.tabAt;
+        else
+            app.dataset.tabAt = pc(a) + ' ' + pc(b);
         if (at)
             app.dataset.tabEdge = at;
         else
@@ -95,6 +117,7 @@ export function mountBar2(app, bar, o) {
         }
         measured = '';
         names();
+        edge();
     };
     addEventListener('resize', again);
     return { paint, side, edge };

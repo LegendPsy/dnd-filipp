@@ -79,6 +79,15 @@ function ownerOf(s) {
   return { kind: 'creature', id: s.id, cls: s.cls, slot: s.slot };
 }
 
+/**
+ * Сл спасброска, к которому вынуждает призванный: своя или того, кто призвал. Фамильяр повелителя цепи — всегда по Сл
+ * заклинаний колдуна (TCE; ОЩ-30). @param {Ctx} c @param {any} s @param {any} dc
+ */
+function dcOf(c, s, dc) {
+  if (s.invest) return c.num('spell.dc', { ...ownerOf(s), cls: 'warlock' });
+  return dc === undefined || dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, dc);
+}
+
 /** Число по формуле призванного. @param {Ctx} c @param {any} s @param {any} f */
 function numOf(c, s, f) {
   if (typeof f === 'number') return f;
@@ -152,6 +161,9 @@ function fromList(c, sum, cap) {
     .filter((/** @type {any} */ x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
     .map((/** @type {any} */ x) => x.id);
 }
+
+/** Скорость, которую «Наделение повелителя цепи» даёт фамильяру на выбор. */
+const MOVES = ['fly', 'swim'];
 
 /** ПО словами: 0.25 → «1/4». @param {number} cr */
 function crWord(cr) {
@@ -249,7 +261,7 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     }
     pick[ch.id] = v;
   }
-  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, roll?:boolean, die?:boolean}} */
+  /** @type {{creature:string, n:number, pick?:Record<string,string>, as?:string, move?:string, roll?:boolean, die?:boolean}} */
   const out = { creature: id, n };
   if (Object.keys(pick).length) out.pick = pick;
   // дух в облике зверя: небожитель, фея или исчадие (у фамильяра — только звериные облики)
@@ -257,6 +269,15 @@ export function summonPlan(c, sum, opts, owner, more, via) {
     const v = sum.as.length === 1 ? sum.as[0] : opts.as;
     if (!sum.as.includes(v)) c.no('need', 'Каким духом он будет?', { need: { field: 'as', n: 'Вид духа', from: sum.as } });
     if (v !== x.type) out.as = v;
+  }
+  // «Наделение повелителя цепи»: полёт или плавание 40 футов на выбор; одно у него уже есть — прибавится другое
+  if (sum.kind === 'familiar' && hasFeat(c, 'investment-of-the-chain-master')) {
+    const from = MOVES.filter((k) => (x.speed?.[k] || 0) < 40);
+    const v = from.length === 1 ? from[0] : opts.move;
+    if (from.length) {
+      if (!from.includes(v)) c.no('need', 'Что получит фамильяр: полёт или плавание?', { need: { field: 'move', n: 'Скорость фамильяра', from, words: { fly: 'Полёт 40 футов', swim: 'Плавание 40 футов' } } });
+      out.move = v;
+    }
   }
   return out;
 }
@@ -316,7 +337,7 @@ export function putSummons(c, o) {
   if (turn !== TURN_DEFAULT) proto.turn = turn;
   if (order !== ORDER_DEFAULT) proto.order = order;
   if (o.opts) proto.opts = o.opts;
-  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl'])) if (o[k] !== undefined) proto[k] = o[k];
+  for (const k of /** @type {const} */ (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl', 'move'])) if (o[k] !== undefined) proto[k] = o[k];
   if (looseRule(c, o.via)?.start) proto.loose = true;
   if (o.kind === 'familiar') {
     if (hasFeat(c, 'pact-of-the-chain')) proto.chain = true;
@@ -477,7 +498,7 @@ export function summonEnd(c, cmd) {
 }
 
 /** Кого поднимает умение act.revive: запись призванного, каким он встанет снова (без хода, приказов, состояний и потраченного). */
-const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'add', 'hitAdd', 'dmgAdd'];
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'add', 'hitAdd', 'dmgAdd'];
 
 /** Погибшего можно вернуть (Оживить защитника, Вернуть спутника): час лист помнит, кто это был. @param {Ctx} c @param {any} s */
 function fell(c, s) {
@@ -790,7 +811,7 @@ export function summonHurt(c, cmd) {
       const b = { near: p.burst.near ?? 5 };
       if (p.burst.save) {
         b.save = p.burst.save.ab;
-        b.dc = p.burst.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : p.burst.save.dc;
+        b.dc = dcOf(c, s, p.burst.save.dc);
         if (p.burst.save.half) b.half = true;
       }
       if (p.burst.cond) b.cond = p.burst.cond;
@@ -1435,7 +1456,7 @@ export function summonAttack(c, cmd) {
       const o2 = { feet: ch.feet ?? 20 };
       if (ch.save) {
         o2.save = ch.save.ab;
-        o2.dc = ch.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : ch.save.dc;
+        o2.dc = dcOf(c, s, ch.save.dc);
       }
       if (ch.cond) o2.cond = ch.cond;
       if (ch.bonus) o2.bonus = ch.bonus;
@@ -1502,7 +1523,7 @@ export function summonUse(c, cmd) {
   if (!basic) {
     if (a.save) {
       out.save = a.save.ab;
-      out.dc = a.save.dc === undefined || a.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, a.save.dc);
+      out.dc = dcOf(c, s, a.save.dc);
       if (a.save.half) out.half = true;
     }
     if (a.dmg) out.rolls = rollDmg(c, s, a, { type: cmd.type });

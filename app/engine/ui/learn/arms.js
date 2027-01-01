@@ -1,7 +1,7 @@
 // Уроки подклассов тех, кто дерётся оружием: варвар, воин, монах, паладин, следопыт, плут. Герои: trialHero('класс:подкласс') в heroes.js.
 // Берём подклассы со своей механикой на листе: ту, которую сам не найдёшь или легко забыть.
 import { has, tile, half, tab, text, heart, now, field, btnOf, COIN, PAY } from './find.js';
-import { tap, read, open, press, toss, result, answer, ready, any, QUIET, USE } from './steps.js';
+import { tap, read, open, press, toss, result, answer, ready, any, FRIEND, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -136,7 +136,7 @@ export const ARMS = {
       can: 'В шквале одним ударом можно лечить вместо удара: ци за это не берут.',
       steps: [
         open('Исцеляющая рука'),
-        toss('Бросайте лечение', 'Себя или того, кого коснулись.'),
+        ...FRIEND,
         result('Столько вернулось', 'Ци тратится одно, а вернётся после любого отдыха.'),
         ready(),
       ] },

@@ -102,7 +102,7 @@ export const redemption = {
         },
         {
             id: 'protective-spirit', n: 'Защищающий дух', en: 'Protective Spirit',
-            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'hp:under & !cond:incapacitated', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
+            acts: [{ id: 'protective-spirit', n: 'Защищающий дух', cost: 'free', when: 'turn-end', if: 'turn:fight & hp:under & !cond:incapacitated', turnOnce: 'protective-spirit', tgt: { self: 'only' }, heal: '1d6 + clvl / 2', note: 'в бою, хитов меньше половины, вы не недееспособны' }],
         },
         {
             id: 'emissary-of-redemption', n: 'Посланник искупления', en: 'Emissary of Redemption',
@@ -119,7 +119,7 @@ export const glory = {
         { id: 'glory-spells', n: 'Заклинания клятвы', en: 'Oath Spells', spells: oathSpells([['guiding-bolt', 'heroism'], ['enhance-ability', 'magic-weapon'], ['haste', 'protection-from-energy'], ['compulsion', 'freedom-of-movement'], ['commune', 'flame-strike']]) },
         {
             id: 'inspiring-smite', n: 'Божественный канал: Вдохновляющая кара', en: 'Channel Divinity: Inspiring Smite',
-            acts: [{ id: 'inspiring-smite', n: 'Вдохновляющая кара', cost: 'bonus', pay: CHANNEL, range: 30, thp: '2d8 + clvl', note: 'сразу после урона Божественной карой; временные хиты делите между выбранными существами в 30 футах как угодно, себе тоже' }],
+            acts: [{ id: 'inspiring-smite', n: 'Вдохновляющая кара', cost: 'bonus', pay: CHANNEL, range: 30, tgt: { self: true, many: true, share: true }, thp: '2d8 + clvl', note: 'сразу после урона Божественной карой; временные хиты делите между выбранными существами в 30 футах как угодно, себе тоже' }],
         },
         {
             id: 'peerless-athlete', n: 'Божественный канал: Непревзойдённый атлет', en: 'Channel Divinity: Peerless Athlete',

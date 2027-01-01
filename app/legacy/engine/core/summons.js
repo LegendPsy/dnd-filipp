@@ -26,6 +26,11 @@ export function substOf(c, s) {
 function ownerOf(s) {
     return { kind: 'creature', id: s.id, cls: s.cls, slot: s.slot };
 }
+function dcOf(c, s, dc) {
+    if (s.invest)
+        return c.num('spell.dc', { ...ownerOf(s), cls: 'warlock' });
+    return dc === undefined || dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, dc);
+}
 function numOf(c, s, f) {
     var _a;
     if (typeof f === 'number')
@@ -82,6 +87,7 @@ function fromList(c, sum, cap) {
         .filter((x) => types.includes(x.type) && (sum.from.sub === undefined ? !isSwarm(x) : x.sub === sum.from.sub) && x.cr !== null && x.cr <= cap && SIZE_ORDER.indexOf(x.size) <= big)
         .map((x) => x.id);
 }
+const MOVES = ['fly', 'swim'];
 function crWord(cr) {
     return cr === 0.125 ? '1/8' : cr === 0.25 ? '1/4' : cr === 0.5 ? '1/2' : String(cr);
 }
@@ -173,6 +179,15 @@ export function summonPlan(c, sum, opts, owner, more, via) {
         if (v !== x.type)
             out.as = v;
     }
+    if (sum.kind === 'familiar' && hasFeat(c, 'investment-of-the-chain-master')) {
+        const from = MOVES.filter((k) => { var _a; return (((_a = x.speed) === null || _a === void 0 ? void 0 : _a[k]) || 0) < 40; });
+        const v = from.length === 1 ? from[0] : opts.move;
+        if (from.length) {
+            if (!from.includes(v))
+                c.no('need', 'Что получит фамильяр: полёт или плавание?', { need: { field: 'move', n: 'Скорость фамильяра', from, words: { fly: 'Полёт 40 футов', swim: 'Плавание 40 футов' } } });
+            out.move = v;
+        }
+    }
     return out;
 }
 export function summonRoll(c, sum, via, owner, more, meta) {
@@ -231,7 +246,7 @@ export function putSummons(c, o) {
         proto.order = order;
     if (o.opts)
         proto.opts = o.opts;
-    for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl']))
+    for (const k of (['kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'add', 'hitAdd', 'ctrl', 'move']))
         if (o[k] !== undefined)
             proto[k] = o[k];
     if ((_e = looseRule(c, o.via)) === null || _e === void 0 ? void 0 : _e.start)
@@ -380,7 +395,7 @@ export function summonEnd(c, cmd) {
     for (const o of gone)
         dropOne(c, o.uid, 'gone');
 }
-const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'add', 'hitAdd', 'dmgAdd'];
+const BODY = ['id', 'via', 'slot', 'cls', 'pick', 'turn', 'order', 'opts', 'hpMax', 'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'add', 'hitAdd', 'dmgAdd'];
 function fell(c, s) {
     if (!c.sheet().acts.some((a) => { var _a, _b; return ((_b = (_a = c.rules.acts.get(a.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.revive) === s.via; }))
         return;
@@ -674,7 +689,7 @@ export function summonHurt(c, cmd) {
             const b = { near: (_b = p.burst.near) !== null && _b !== void 0 ? _b : 5 };
             if (p.burst.save) {
                 b.save = p.burst.save.ab;
-                b.dc = p.burst.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : p.burst.save.dc;
+                b.dc = dcOf(c, s, p.burst.save.dc);
                 if (p.burst.save.half)
                     b.half = true;
             }
@@ -1322,7 +1337,7 @@ export function summonAttack(c, cmd) {
             const o2 = { feet: (_c = ch.feet) !== null && _c !== void 0 ? _c : 20 };
             if (ch.save) {
                 o2.save = ch.save.ab;
-                o2.dc = ch.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : ch.save.dc;
+                o2.dc = dcOf(c, s, ch.save.dc);
             }
             if (ch.cond)
                 o2.cond = ch.cond;
@@ -1397,7 +1412,7 @@ export function summonUse(c, cmd) {
     if (!basic) {
         if (a.save) {
             out.save = a.save.ab;
-            out.dc = a.save.dc === undefined || a.save.dc === 'spell' ? c.num('spell.dc', ownerOf(s)) : numOf(c, s, a.save.dc);
+            out.dc = dcOf(c, s, a.save.dc);
             if (a.save.half)
                 out.half = true;
         }

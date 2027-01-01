@@ -2,6 +2,7 @@
 // CC BY 3.0, авторы — в app/icons/CREDITS.md. Простые схематичные знаки, как у классов (class-signs.js): по знаку видно,
 // кто это, — волк, сова, дух огня. Нет знака по имени — знак вида существа.
 // Содержимое <svg viewBox="0 0 512 512">, цвет из CSS (currentColor).
+import { artAttr } from './sign-art.js';
 
 /** @type {Record<string, string>} */
 const GLYPH = {
@@ -124,8 +125,8 @@ const BY_TYPE = {
 export const beingSign = (id, type) => BY_ID.find(([, re]) => re.test(id))?.[0] || BY_TYPE[type || ''] || 'paw-print';
 
 /** SVG-знак существа. @param {string} id @param {string} [type] */
-export const beingGlyph = (id, type) => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign(id, type)]}</svg>`;
+export const beingGlyph = (id, type) => `<svg${artAttr(`being-${beingSign(id, type)}`)} viewBox="0 0 512 512" aria-hidden="true">${GLYPH[beingSign(id, type)]}</svg>`;
 
 
 /** Сброшенная шкура: знак «снять облик» (form.js formMark). */
-export const hideGlyph = () => `<svg viewBox="0 0 512 512" aria-hidden="true">${GLYPH['animal-hide']}</svg>`;
+export const hideGlyph = () => `<svg${artAttr('being-animal-hide')} viewBox="0 0 512 512" aria-hidden="true">${GLYPH['animal-hide']}</svg>`;

@@ -1,7 +1,7 @@
 // Уроки умений классов: у каждого из 13 то, что делает его собой и что легче всего пропустить.
 // Здесь только своё; subs — уроки подклассов, у них своя половинка. Общие уроки, которые нужны и этому классу: share.js.
-import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY } from './find.js';
-import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, slot, spent, QUIET, USE } from './steps.js';
+import { q, has, tile, tab, half, text, shown, heart, now, wordsOf, field, around, col, COIN, SLOTS as slots, PAY, x } from './find.js';
+import { tap, read, shut, openRight, shutRight, open, press, toss, result, answer, ready, slot, spent, OTHERS, QUIET, USE } from './steps.js';
 import { WAR } from './fight.js';
 import { CORE } from './core.js';
 import { MAKER, MAKER_SUBS } from './maker.js';
@@ -46,7 +46,9 @@ export const CLASS = {
         tap('Врагов двое. Нажмите «Удвоенное»', half('Удвоенное заклинание'), 'Снаряд полетит сразу в двоих.'),
         toss('Бросайте в первого'),
         answer('Попал', 'Мастер сказал: «Попал»'),
-        result('Урон первому', 'Для второго отдельный бросок.'),
+        toss('Урон первому есть. Бросайте во второго', 'Для второго отдельный бросок и отдельный урон.'),
+        answer('Попал', 'Мастер сказал: «Попал»'),
+        read('Каждый враг сам за себя', 'Два броска, два урона, а заклинание одно.', '.r2-layer .ray-sum'),
         ready(),
       ] },
     ...CORE.sorcerer,
@@ -98,8 +100,10 @@ export const CLASS = {
         read('Внутри не одно дело, а несколько', 'Прогнать нежить, вернуть ячейку, вылечить всех разом.', around(tile('Изгнание нежити'), '.pk-tray')),
         open('Сохранение жизни', 'Друзья ранены. Нажмите «Сохранение жизни»'),
         read('На плитке сказано, сколько лечит', 'Тридцать хитов на всех, кто рядом: делите как хотите. Ниже подробный рассказ.', tile('Сохранение жизни')),
-        tap('Используйте', USE),
-        read('Горели два значка, остался один', 'Скажите мастеру, кому сколько хитов.', tile('Божественный канал'), { sign: PAY }),
+        press('Выбрать, на кого'),
+        OTHERS,
+        tap('Скажите мастеру, кому сколько хитов', x, 'Сказали, закройте окно.'),
+        read('Горели два значка, остался один', 'Второй ещё ваш.', tile('Божественный канал'), { sign: PAY }),
       ] },
     { id: 'word', n: 'Лечить и бить в один ход', s: 'Бонусное действие жреца', hero: 'cleric', before: WAR, dice: { 4: [3], 20: [12], 8: [5, 6] },
       can: 'Слово лечит бонусным действием, рука остаётся свободна. Не тратьте весь ход на лечение.',

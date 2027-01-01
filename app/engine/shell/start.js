@@ -14,6 +14,10 @@
   var me = document.currentScript;
   var main = me && me.getAttribute('data-main');
 
+  // Chrome на андроиде сам кладёт поверх вкладок полосу «Добавить на главный экран» (ТЛ-3). Слушаем раньше всего остального:
+  // событие приходит, когда приложение ещё скачивается. Поставить значок можно, как и прежде, из меню Chrome.
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); });
+
   // ---------- 1. Недостающие функции ----------
   function put(obj, name, fn) {
     if (obj && !(name in obj)) Object.defineProperty(obj, name, { value: fn, writable: true, configurable: true });
@@ -142,11 +146,25 @@
   var root = new URL('../../', me.src).href; // папка app/
   document.documentElement.setAttribute('data-code', modern ? 'new' : 'legacy');
 
-  if (!('noModule' in document.createElement('script'))) {
-    // Совсем старый браузер (до 2017 года): модули он не умеет вообще.
+  // Вид листа стоит на `inset` (Chrome 87, iOS 14.5) и `:is()` (Chrome 88, iOS 14). Без них запасная копия кода запустится, но экран
+  // пуст или рассыпан, и играть нельзя (ТЛ-2): честнее сразу сказать, что делать.
+  var drawn = true;
+  try {
+    document.createDocumentFragment().querySelector(':is(a)');
+    drawn = CSS.supports('inset', '0');
+  } catch (e) {
+    drawn = false;
+  }
+  if (!drawn || !('noModule' in document.createElement('script'))) {
+    // Совсем старый браузер (до 2017 года) модулей не умеет вообще.
+    var old = 'Этот браузер слишком старый для приложения. ' + (/iPhone|iPad|iPod/.test(navigator.userAgent)
+      ? 'Обновите iPhone или iPad: «Настройки», «Основные», «Обновление ПО». Потом откройте ссылку снова.'
+      : 'Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.');
+    document.documentElement.setAttribute('data-old', old); // слова покажет экран загрузки (loader.js), а где его нет, сама страница
     var say = function () {
-      var box = document.getElementById('status') || document.getElementById('app') || document.body;
-      if (box) box.textContent = 'Этот браузер слишком старый для приложения. Обновите Chrome (или «Android System WebView») в Play Маркете и откройте ссылку снова.';
+      var row = document.getElementById('status');
+      if (row) row.textContent = old;
+      else if (!document.getElementById('boot')) (document.getElementById('app') || document.body).textContent = old;
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', say);
     else say();

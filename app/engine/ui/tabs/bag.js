@@ -459,9 +459,9 @@ let USED = null;
 
 /**
  * Что вышло от расходника, словами: лечение, временные хиты, снятые состояния, сколько продлится, свиток.
- * @param {any} ctx @param {any} a действие вещи из листа @param {any} r ответ ядра
+ * @param {any} ctx @param {any} a действие вещи из листа @param {any} r ответ ядра @param {any} [cmd] команда: себе или другому
  */
-function usedWords(ctx, a, r) {
+function usedWords(ctx, a, r, cmd = {}) {
   const log = (/** @type {string} */ id) => (ctx.hero.log || []).find((/** @type {any} */ x) => x.id === id);
   const rolls = (r.out?.use?.rolls || []).map(log).filter(Boolean);
   const raw = ctx.rules.acts.get(a.id)?.a || a;
@@ -475,9 +475,11 @@ function usedWords(ctx, a, r) {
     if (sc.did === 'cast' && sc.roll) bits.push('Заклинание выше ваших ячеек: проверка удалась.');
   }
   const heal = rolls.find((/** @type {any} */ x) => x.kind === 'heal');
-  if (heal) bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${r.hero?.state?.hp?.cur ?? ctx.hero.state.hp.cur}.`);
+  const other = cmd.opts?.self === false;
+  if (heal && other) bits.push(`Другому: ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}, назовите мастеру.`);
+  else if (heal) bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${r.hero?.state?.hp?.cur ?? ctx.hero.state.hp.cur}.`);
   const thp = rolls.find((/** @type {any} */ x) => x.kind === 'thp');
-  if (thp) bits.push(`Временных хитов: ${thp.total}.`);
+  if (thp) bits.push(other ? `Другому: ${thp.total} ${plural(thp.total, 'временный хит', 'временных хита', 'временных хитов')}, назовите мастеру.` : `Временных хитов: ${thp.total}.`);
   const atk = r.out?.attack;
   const dmg = rolls.filter((/** @type {any} */ x) => x.kind === 'dmg');
   // несколько атак или бросок по таблице — словами, как в описании умения
@@ -540,9 +542,9 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
           name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
           undone: show,
         });
-        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
+        const blow = /** @type {any} */ ({ end: (/** @type {any} */ r1) => useOneDone(flow, usedWords(ctx, a, r1, cmd)) });
         /** итог встал в окне применения; бросок атаки сперва спросит «попал или мимо» @param {any} r1 */
-        const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
+        const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1, cmd));
         // в окне к броску что-то применили (преимущество словом мастера) или отменили его
         const r = ctx.play(blowCmd(ctx, a, cmd), (/** @type {any} */ r2) => {
           if (r2.cancelled) { ctx.drawer.hide(); ctx.redraw(); return; }
@@ -556,7 +558,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
           return;
         }
         if (shown(r)) { ctx.redraw(); return; }
-        USED = { uid: it.uid, name, text: usedWords(ctx, a, r) };
+        USED = { uid: it.uid, name, text: usedWords(ctx, a, r, cmd) };
         ctx.redraw();
         show();
       };

@@ -180,11 +180,11 @@ test('Наложение рук: лечит сколько выбрано из �
   const r = run(hero, [{ t: 'use', act: 'lay-on-hands-heal', opts: { n: 7, self: true } }]);
   assert.equal(r.hero.state.hp.cur, 12);
   assert.equal(r.hero.state.res['lay-on-hands'], 7);
-  const c = run(r.hero, [{ t: 'use', act: 'lay-on-hands-cure', opts: { n: 5 } }]);
+  const c = run(r.hero, [{ t: 'use', act: 'lay-on-hands-cure', opts: { n: 5, self: false } }]);
   assert.equal(c.hero.state.res['lay-on-hands'], 12);
   // в запасе осталось 8: 9 нельзя; болезнь дешевле 5 нельзя
   assert.ok(refused(c.hero, { t: 'use', act: 'lay-on-hands-heal', opts: { n: 9, self: true } }));
-  assert.ok(refused(r.hero, { t: 'use', act: 'lay-on-hands-cure', opts: { n: 4 } }));
+  assert.ok(refused(r.hero, { t: 'use', act: 'lay-on-hands-cure', opts: { n: 4, self: false } }));
   const rested = run(c.hero, [{ t: 'rest.long' }]);
   assert.equal(rested.hero.state.res?.['lay-on-hands'] ?? 0, 0);
 });

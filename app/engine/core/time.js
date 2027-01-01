@@ -130,6 +130,7 @@ export function recharge(c, when) {
 export function fightStart(c, cmd = {}) {
   if (c.st.turn) c.no('already', 'Бой уже идёт');
   c.st.turn = { round: 0, me: false, used: {} };
+  delete c.st.did;
   // play.surprise 'skip-turn' (2014): первый ход пропадает — ctx.spend отказывает, пока стоит turn.surp
   if (cmd.surp && c.rules.play.surprise === 'skip-turn') {
     if (c.sheet().defense.immune.includes('surprised')) c.out.alert = true;
@@ -149,6 +150,7 @@ export function fightEnd(c) {
   delete c.st.ride;
   delete c.st.emp;
   delete c.st.blow; // и урон удара вещью, до которого не дошли
+  delete c.st.did; // и умения «вместе с»: повод прошёл
   endOn(c, 'turn-end');
   endOn(c, 'turn-start');
   for (const a of [...(c.st.act || [])]) if (a.left === 'next-turn-end' || a.left === 'turn-end') endAct(c, a);
@@ -256,6 +258,7 @@ export function turnEnd(c, cmd = {}) {
   delete st.ride;
   delete st.emp;
   delete st.slip;
+  delete st.did;
   endOn(c, 'turn-end');
   // дальше чужие ходы: «раз в ход» (Скрытая атака, Убийца колоссов) можно снова — провоцированной атакой
   recharge(c, ['each-turn']);
@@ -270,6 +273,7 @@ export function turnEnd(c, cmd = {}) {
 export function timePass(c, cmd) {
   if (c.st.turn) c.no('fight', 'В бою время идёт ходами. Закончите бой, потом отмечайте время', { go: 'fight.end' });
   if (!(cmd.min > 0)) c.no('bad', 'Сколько минут прошло: число больше 0');
+  delete c.st.did;
   tick(c, cmd.min * 60);
 }
 
@@ -295,6 +299,7 @@ export function restShort(c, cmd) {
   const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => b.d - a.d);
   const have = left.reduce((s, x) => s + x.left, 0);
   if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+  delete c.st.did;
   tick(c, 3600);
   let healed = 0;
   let need = want;
@@ -394,6 +399,7 @@ export function prepTidy(c, cmd) {
 export function restLong(c, cmd) {
   canRest(c);
   const st = c.st;
+  delete st.did;
   tick(c, 8 * 3600);
   const play = c.rules.play;
   if (st.exh) {

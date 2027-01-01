@@ -154,15 +154,15 @@ test('Дикий спутник друида: фамильяр-фея за Ди�
   assert.equal(no(r.hero, { t: 'summon.attack', uid: 's1', with: 'cat-claws' }).code, 'no-attack');
   assert.equal(no(r.hero, { t: 'summon.order', uid: 's1' }).code, 'no-order');
   // заклинание касанием через фамильяра: в бою тратит его реакцию; только «касание»
-  const f = run(r.hero, [...FIGHT, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1' } }]);
+  const f = run(r.hero, [...FIGHT, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1', self: false } }]);
   assert.equal(f.out.by, 's1');
   assert.equal(f.hero.state.sum[0].used.reaction, 1);
   assert.ok(f.events.some((/** @type {any} */ e) => e.t === 'summon.touch'));
-  assert.equal(no(f.hero, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1' } }).code, 'no-reaction');
+  assert.equal(no(f.hero, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1', self: false } }).code, 'no-reaction');
   // карман: в бою действием; оттуда не помогает
   const away = run(r.hero, [{ t: 'summon.away', uid: 's1' }]);
   assert.equal(away.sh.sum[0].away, true);
-  assert.equal(no(away.hero, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1' } }).code, 'away');
+  assert.equal(no(away.hero, { t: 'cast', spell: 'cure-wounds', opts: { by: 's1', self: false } }).code, 'away');
   assert.equal(no(away.hero, { t: 'summon.use', uid: 's1', act: 'help' }).code, 'away');
   run(away.hero, [{ t: 'summon.away', uid: 's1', off: true }, { t: 'summon.use', uid: 's1', act: 'help' }]);
 });

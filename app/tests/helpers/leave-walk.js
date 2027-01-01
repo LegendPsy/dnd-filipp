@@ -73,6 +73,7 @@ export async function walkLeave({ screen, per, deep, ms, know: k0 }) {
       know.set(key, n + 1);
       if (key !== x.s) know.set(x.s, m + 1);
       const p = [...path, x], log0 = sheet.journal.hero.log?.length || 0;
+      const look0 = sheet.ctx.sheet.look?.key || '';
       const dice0 = sheet.journal.hero.log?.at(-1)?.id;
       if (!(await go(p))) { if (globalThis.__played.length) return false; if (!path.length) list = look(); continue; }
       if (globalThis.__played.length) {
@@ -81,7 +82,7 @@ export async function walkLeave({ screen, per, deep, ms, know: k0 }) {
         deeds.push({
           way: `${screen}: ${p.map((y) => `«${y.t}»`).join(' → ')}`, win: where, btn: x.t, cmds: did.map((y) => y.t + (y.id ? ':' + y.id : '')).join(' '), leave: did.at(-1).leave, dice,
           stays: !!c || !!ask(), title: c ? title() : '', more: [...(c?.querySelectorAll('[data-more], [data-pend]') || [])].map((e) => e.dataset.more || e.className).join('; '), ask: !!ask(),
-          magic: !!document.querySelector('.mg2-layer.is-open'),
+          magic: !!document.querySelector('.mg2-layer.is-open'), look: (sheet.ctx.sheet.look?.key || '') !== look0,
         });
         await calm();
         for (let u = 0; u < did.length + 2 && JSON.stringify(sheet.journal.hero.state) !== zero && sheet.ctx.canUndo; u++) sheet.ctx.play({ t: 'undo' });

@@ -152,7 +152,7 @@ export function dressSheet(ctx, after = () => { }) {
                 dispatchEvent(new Event('resize'));
                 after();
             };
-            const away = el('p', 'set-say dr-away', 'Бледные ещё не на телефоне. Включите интернет и нажмите на нужный.');
+            const away = el('p', 'set-say dr-away', 'Бледные ещё не на этом устройстве. Включите интернет и нажмите на нужный.');
             const check = async (b, v) => {
                 var _a;
                 const parts = part.id === 'all' ? ['shield', 'heart', 'tiles'] : [part.id];

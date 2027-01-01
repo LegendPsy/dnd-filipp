@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { startServer } from '../helpers/server.js';
 import { launch } from '../helpers/browser.js';
 import { readable, steady, testPart } from '../helpers/live-part.js';
-import { openAt, play } from '../helpers/live.js';
+import { openAt, openInner, play, tapInner } from '../helpers/live.js';
 import { itemHero, KIN_SHOW, onFight } from '../helpers/item-hero.js';
 import { makeRules } from '../../engine/format/check.js';
 import { rules2014 } from '../../rules/2014/index.js';
@@ -91,7 +91,7 @@ async function tap(page, re) { const b = page.locator(':is(.r3-card, .drawer-lay
 test('вещи по родам: вещь без рисунка просто срабатывает', async () => {
   const { ctx, page, errors } = await open(itemHero('heartstone'));
   await page.evaluate(() => { const w = /** @type {any} */ (window); w.drew = 0; new MutationObserver((l) => { for (const m of l) for (const n of m.addedNodes) if (n instanceof Element && n.matches('.live-fx')) w.drew++; }).observe(document.body, { childList: true, subtree: true }); });
-  await play(page, [{ t: 'use', act: 'heartstone-k1' }]); await page.waitForTimeout(700);
+  await play(page, [{ t: 'use', act: 'heartstone-k1', opts: { self: true } }]); await page.waitForTimeout(700);
   assert.equal(await page.evaluate(() => /** @type {any} */ (window).drew), 0, 'на листе что-то сыграло');
   assert.deepEqual(errors, []); await ctx.close();
 });
@@ -108,7 +108,10 @@ test('вещи по родам: удар принимает вещь, а не г
 });
 
 test('вещи по родам: вещь, выбранная в заклинании, раздувает его плитку, а с кубиками играет у них', async () => {
-  const { ctx, page, errors } = await open(onFight(itemHero('orb-of-skoraeus', { cls: 'wizard', prep: { wizard: ['magic-circle'] } }), 'spell:magic-circle'));
+  const { ctx, page, errors } = await open(itemHero('orb-of-skoraeus', { cls: 'wizard', prep: { wizard: ['magic-circle'] } }));
+  // круг чертят минуту: на «Бое» ему места нет, нажимают в правой шторке
+  await openInner(page);
+  await tapInner(page, 'magic-circle');
   await play(page, [{ t: 'cast', spell: 'magic-circle', slot: 3, opts: { with: ['orb-of-skoraeus-p1'] } }]);
   await page.locator('.live-fx').first().waitFor({ state: 'attached', timeout: 7000 });
   const t = Date.now(); await page.waitForFunction(() => !document.querySelector('.live-fx'), null, { timeout: 12000 });

@@ -51,8 +51,9 @@ export const deed = {
     // дело сменило сам лист, а плитке на «Бое» места не хватило (четвёртое откровение плоти): шторка сцену уступила, играть ей тоже от строки
     // нажали под итогом заклинания, а своей плитки на листе нет: играет плитка заклинания, которым ударили
     if (under && !named(pane, d, a, b, cmd) && tileFor(pane, under)) return { d: { ...d, pool: under } };
+    // принятый удар («Гробница Левистуса») берут в окне урона: оно закрылось, и сцена тоже идёт от этой строки
     // умение живёт в своём окне (волшебное перо, быстрый ритуал — в «Книге заклинаний»): окно закрылось, плитки на листе нет, сцена играет от строки «Действует»
-    const lodged = mine(cmd) && rules.acts.get(cmd.act)?.a?.spot === 'window' && !!nowRow(app);
+    const lodged = mine(cmd) && (cmd.soak || rules.acts.get(cmd.act)?.a?.spot === 'window') && !!nowRow(app);
     if (named(pane, d, a, b, cmd) || gone(b, cmd) || lodged || flat) return { d, flat, keep };
     if (tap && tileFor(pane, tap)) return { d: { ...d, pool: tap }, flat };
     // ход потрачен, и плитка дела ушла с «Боя» («Удержать взгляд»): играет плитка умения, которое его дало
@@ -92,6 +93,12 @@ export const gift = {
     const cmd = [...n.cmds].reverse().find((c) => (c.t === 'cast' || c.t === 'use') && !c.off), x = hpOf(n.a), y = hpOf(n.b);
     return cmd && mine(cmd) && ((y.temp || 0) > (x.temp || 0) || y.cur > x.cur || (y.cur > 0 && y.cur < x.cur && bleeds(cmd, n.rules))) ? deed.when(n) : null;
   },
+};
+
+/** Одно умение сменило другое («Жуткий сувенир» кончился, и начался транс), и у нового свой рисунок: играет он, а не общее «закончилось». @type {import('./live.js').Effect} */
+export const turned = {
+  ...deed,
+  when: (n) => { const cmd = [...n.cmds].reverse().find((c) => c.t === 'use' && !c.off); return cmd && mine(cmd) && n.rules.acts.get(cmd.act)?.a?.ends ? deed.when(n) : null; },
 };
 
 /** Дело само подняло героя с нуля хитов (пылающее возрождение): играет его сцена, а не общие «встал», «очнулся» и «существо ушло».

@@ -5,9 +5,9 @@
 /* ПЛИТКА ВЕЩИ: значок вида на месте круга заклинания. Надетая вещь — золотой значок, лежащая — серый: узнаётся, не читая */
 .sheet .ft-new .ft-card[data-tile] .ft-kind {
   position: absolute; left: 4px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; margin: 0; border-radius: 0;
-  -webkit-mask-size: 100%; mask-size: 100%; background-color: var(--c-ink-soft);
+  -webkit-mask-size: 100%; mask-size: 100%; background-color: var(--art-tint, var(--c-ink-soft));
 }
-.sheet .ft-new .ft-card.is-worn .ft-kind { background-color: var(--c-accent); }
+.sheet .ft-new .ft-card.is-worn .ft-kind { background-color: var(--art-tint, var(--c-accent)); }
 .sheet .ft-new .ft-card.is-worn::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 0 2px 2px 0; background: var(--c-accent); }
 .sheet .ft-new .ft-card.is-hid .ft-card-nm { color: var(--c-ink-soft); }
 .ft-new .ft-card[data-tile] .tk-q { font-weight: 600; color: var(--c-accent); white-space: nowrap; }

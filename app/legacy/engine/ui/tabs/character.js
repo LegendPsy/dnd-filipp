@@ -53,10 +53,17 @@ export function vitList(ctx) {
                 from: `Откуда ${s.speed.walk}: ${own.n}${more0 ? ` ${own.v}, ${more0 > 0 ? 'прибавки' : 'помехи'} ${signed(more0)}` : ''}`,
                 text: 'Столько футов вы можете пройти за свой ход. Рывок удваивает путь на этот ход.',
                 more: (b) => {
+                    var _a;
                     if ((s.warn || []).some((w) => w.startsWith('heavy-armor-str:'))) {
                         const p = el('p', 'fix', 'Сейчас скорость меньше на 10 футов: для вашего тяжёлого доспеха не хватает Силы. Наденьте доспех полегче на вкладке «Экипировка», и скорость вернётся.');
                         p.dataset.why = 'speed-armor';
                         b.append(p);
+                    }
+                    for (const h of s.hints || []) {
+                        const k = (_a = /^speed\.(\w+)$/.exec(h.k)) === null || _a === void 0 ? void 0 : _a[1], where = (h.ask || []).map((x) => SPEED_WHERE[x]).filter(Boolean);
+                        const v = k && SPEED_N[k] && where.length ? s.valueOf(h) : 0;
+                        if (v > 0)
+                            b.append(el('p', 'drawer-foot', `${SPEED_N[(k)]} ${v} ${plural(v, 'фут', 'фута', 'футов')} ${where.join(', ')} (${h.src.n}).`));
                     }
                     more === null || more === void 0 ? void 0 : more(b);
                 },
@@ -173,7 +180,8 @@ export function defSheet(ctx, g, more) {
 }
 const tail = (pas, v) => (pas - 10 - v ? `, прочее ${signed(pas - 10 - v)}` : '');
 export const SPEED_N = ({ fly: 'Полёт', swim: 'Плавание', climb: 'Лазание', burrow: 'Копание' });
-export const SPEED_TEXT = ({
+export const SPEED_WHERE = { 'terrain:outdoors': 'под открытым небом, не в помещении и не под землёй', 'terrain:water': 'в воде' };
+const SPEED_TEXT = ({
     fly: 'Летаете с этой скоростью.',
     swim: 'Плывёте с этой скоростью, без лишней траты движения в воде.',
     climb: 'Лазаете с этой скоростью, без лишней траты движения.',
@@ -193,7 +201,7 @@ export function profGroups(ctx) {
     const s = ctx.sheet;
     const name = (id) => { var _a, _b, _c; return PROF_CAT[id] || ((_c = (_b = (_a = ctx.rules.items) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) === null || _c === void 0 ? void 0 : _c.n) || id; };
     return [
-        ['Инструменты', (((_a = s.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map(name), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
+        ['Инструменты', (((_a = s.prof) === null || _a === void 0 ? void 0 : _a.tools) || []).map((id) => { var _a, _b; return name(id) + (((_b = (_a = s.prof) === null || _a === void 0 ? void 0 : _a.toolsExp) === null || _b === void 0 ? void 0 : _b.includes(id)) ? ' (бонус мастерства вдвое)' : ''); }), 'К проверке с этим инструментом прибавляется бонус мастерства.'],
         ['Оружие', (((_b = s.prof) === null || _b === void 0 ? void 0 : _b.weapons) || []).map(name), 'К атаке этим оружием прибавляется бонус мастерства.'],
         ['Доспехи', (((_c = s.prof) === null || _c === void 0 ? void 0 : _c.armor) || []).map(name), 'В этих доспехах нет помехи на броски и можно колдовать.'],
     ];

@@ -122,6 +122,12 @@ export const actText = (a) => {
 };
 
 /**
+ * Коротко и полностью одним списком строк. У вариантов выбора полный текст сам начинается с короткого (picks.js): дважды его не пишем.
+ * @param {{s?: string, f?: string}|undefined} t @returns {string[]}
+ */
+export const sayLines = (t) => /** @type {string[]} */ ([t?.s && t.f?.startsWith(t.s) ? '' : t?.s, t?.f].filter(Boolean));
+
+/**
  * Описание варианта в выборе (создание героя, рост уровня).
  * @param {string} choiceId id выбора (choose[].id)
  * @param {{id: string, lvl?: number}} o вариант

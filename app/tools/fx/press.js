@@ -55,8 +55,8 @@ export function pressAll(bundle, rules, rows, levels = [3, 6, 11, 17, 20]) {
     // вещь, которой ни один рисунок не идёт: играть нечему
     if (QUIET.has(id)) return;
     const beats = mine.flatMap((x) => x.beats.map(([b]) => b));
-    // дело действует, и его плитка включена — у строки должен стоять материал под стеклом
-    const st = r.hero.state, lit = st.conc?.id === id || (st.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other');
+    // дело действует, и его плитка включена — у строки должен стоять материал под стеклом; легло на врага (Слепота) — под стеклом пусто
+    const st = r.hero.state, lit = st.conc?.id === id || (st.act || []).some((/** @type {any} */ x) => x.id === id && x.src !== 'other' && x.opts?.self !== false);
     if (lit && !mine.some((x) => x.glass)) lost.set(`${n} (${id}): плитка включена, а в списке этого нет`, new Set());
     if (lit) on.add(id);
     for (const e of r.events) if (MUST[e.t] && !beats.some((b) => MUST[e.t].test(b))) (lost.get(`${n} (${id})`) || lost.set(`${n} (${id})`, new Set()).get(`${n} (${id})`))?.add(e.t);

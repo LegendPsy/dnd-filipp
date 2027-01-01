@@ -97,3 +97,36 @@ export function lowDice(e) {
         out.push(i); });
     return out;
 }
+export function resultMoved(prev, r) {
+    var _a, _b, _c, _d, _e, _f, _g, _h;
+    if (!(prev === null || prev === void 0 ? void 0 : prev.out) || !((_a = r === null || r === void 0 ? void 0 : r.out) === null || _a === void 0 ? void 0 : _a.after))
+        return null;
+    const now = new Map((r.events || []).filter((e) => e.t === 'roll' && e.re).map((e) => [String(e.id), e]));
+    const out = structuredClone(prev.out);
+    const seen = new Set();
+    for (const e of prev.events || []) {
+        const x = e.t === 'roll' ? now.get(String(e.id)) : undefined;
+        if (!x || seen.has(x.id) || x.total === e.total)
+            continue;
+        seen.add(x.id);
+        const t = (_c = (_b = x.tags) === null || _b === void 0 ? void 0 : _b[0]) !== null && _c !== void 0 ? _c : 'none';
+        const put = (sum, half) => {
+            if (!sum)
+                return;
+            const d = half ? Math.floor(x.total / 2) - Math.floor(e.total / 2) : x.total - e.total;
+            sum.total += d;
+            const k = t in (sum.by || {}) ? t : Object.keys(sum.by || {})[0];
+            if (k)
+                sum.by[k] += d;
+        };
+        if ((_d = out.apart) === null || _d === void 0 ? void 0 : _d.rolls.includes(e.id))
+            put(out.apart);
+        if (((_e = out.dmg) === null || _e === void 0 ? void 0 : _e.includes(e.id)) && !((_g = (_f = out.apart) === null || _f === void 0 ? void 0 : _f.late) === null || _g === void 0 ? void 0 : _g[e.id]))
+            put(out.sum, (out.half || []).includes(e.id));
+        for (const ray of out.rays || [])
+            if ((_h = ray.rolls) === null || _h === void 0 ? void 0 : _h.includes(e.id))
+                put(ray);
+    }
+    out.after = r.out.after;
+    return { ...r, out, events: (prev.events || []).map((e) => (e.t === 'roll' && now.get(String(e.id))) || e) };
+}

@@ -121,7 +121,7 @@ export function glow(S, x, y, r, rgb, a = 1) { S.light(x, y, r * 3.6, .5 * a, rg
 export function iconPen(S, ic) {
     const n = el('i', `bg-ic it-${ic}`);
     S.layer.append(n);
-    const cs = getComputedStyle(n), m = cs.maskImage || (cs).webkitMaskImage || '';
+    const cs = getComputedStyle(n), m = [cs.maskImage, (cs).webkitMaskImage, cs.getPropertyValue('--ic-m')].find((x) => x === null || x === void 0 ? void 0 : x.includes('svg+xml')) || '';
     n.remove();
     if (!m.includes('svg+xml'))
         return null;

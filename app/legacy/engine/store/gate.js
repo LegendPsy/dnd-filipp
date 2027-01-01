@@ -2,11 +2,11 @@
 // Исходник: engine/store/gate.js
 import { SERVER } from './cloud.js';
 import { me } from './account.js';
-export const MUST = false;
+export const MUST = true;
 const KEY = 'app-pass';
 const REACH_MS = 5000;
 const FAIL_MS = 12 * 60 * 60000;
-export const must = () => MUST || (globalThis).APP_MUST_LOGIN === true;
+export const must = () => { var _a; return (_a = (globalThis).APP_MUST_LOGIN) !== null && _a !== void 0 ? _a : MUST; };
 export function passed(kv) {
     try {
         const [why, at] = (kv.getItem(KEY) || '').split(' ');

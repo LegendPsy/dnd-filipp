@@ -16,9 +16,10 @@ import { noLine } from './fight.js';
 import { illsSheet } from './ills.js';
 import { cureList } from '../../core/life.js';
 import { CONDITIONS } from '../../format/dict.js';
+import { artAttr } from '../sign-art.js';
 
 const HEAL = 'lay-on-hands-heal', CURE = 'lay-on-hands-cure', POOL = 'lay-on-hands';
-const HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5C5.4 15.8 2.8 12.4 2.8 8.7 2.8 5.9 4.9 4 7.4 4c1.9 0 3.6 1 4.6 2.8C13 5 14.7 4 16.6 4c2.5 0 4.6 1.9 4.6 4.7 0 3.7-2.6 7.1-9.2 11.8z"/></svg>';
+const HEART = `<svg${artAttr('ic-on-g-hp')} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.5C5.4 15.8 2.8 12.4 2.8 8.7 2.8 5.9 4.9 4 7.4 4c1.9 0 3.6 1 4.6 2.8C13 5 14.7 4 16.6 4c2.5 0 4.6 1.9 4.6 4.7 0 3.7-2.6 7.1-9.2 11.8z"/></svg>`;
 const hits = (/** @type {number} */ n) => plural(n, 'хит', 'хита', 'хитов');
 
 /** Знак: рисунок. @param {string} html */

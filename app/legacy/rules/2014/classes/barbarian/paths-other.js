@@ -23,7 +23,7 @@ export const battlerager = {
         },
         {
             id: 'spiked-retribution', n: 'Шипованная расплата', en: 'Spiked Retribution',
-            acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'auto', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated & gear:spiked-armor`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах' }],
+            acts: [{ id: 'spiked-retribution', n: 'Шипованная расплата', cost: 'free', when: 'hit-melee', if: `${RAGING} & !cond:incapacitated & gear:spiked-armor`, dmg: [{ d: '3', t: 'pierce' }], note: 'урон атакующему в 5 футах' }],
         },
     ],
 };
@@ -75,9 +75,9 @@ const STORM_ENV = [
     {
         id: 'storm-tundra', n: 'Тундра',
         acts: [
-            { id: 'storm-aura-tundra', n: 'Аура бури: тундра', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, thp: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', note: 'каждому выбранному в ауре, и вам; срабатывает и само, когда впадаете в Ярость' },
+            { id: 'storm-aura-tundra', n: 'Аура бури: тундра', cost: 'bonus', joins: ['rage'], if: RAGING, range: 'self', area: { shape: 'emanation', size: 10 }, tgt: { self: 'also', many: true }, thp: 'step(clvl, 3:2, 5:3, 10:4, 15:5, 20:6)', note: 'каждому выбранному в ауре, и вам; срабатывает и само, когда впадаете в Ярость' },
             { id: 'storm-tundra-freeze', n: 'Заморозить воду', cost: 'action', at: 6, note: 'куб 5 футов воды становится льдом на минуту; не выходит, если в кубе существо' },
-            { id: 'raging-storm-tundra', n: 'Неистовство бури: тундра', cost: 'free', at: 14, if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: CON_DC }, note: 'когда срабатывает аура: одно видимое существо в ней; провал — скорость 0 до начала вашего следующего хода' },
+            { id: 'raging-storm-tundra', n: 'Неистовство бури: тундра', cost: 'free', at: 14, if: `${RAGING} & did:storm-aura-tundra`, tgt: { n: 1 }, save: { ab: 'str', dc: CON_DC }, note: 'когда срабатывает аура: одно видимое существо в ней; провал — скорость 0 до начала вашего следующего хода' },
         ],
         mods: [{ k: 'res.cold', at: 6 }],
         note: 'с 6 уровня сильный холод вам нипочём',
@@ -114,7 +114,7 @@ export const zealot = {
             id: 'zealous-presence', n: 'Фанатичное присутствие', en: 'Zealous Presence',
             acts: [{ id: 'zealous-presence', n: 'Фанатичное присутствие', cost: 'bonus', use: { n: 1, on: 'long' }, range: 60, tgt: { n: 10 }, note: 'другие существа, которые слышат вас: преимущество на атаки и спасброски до начала вашего следующего хода' }],
         },
-        { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', mods: [{ k: 'zero.awake', if: RAGING }, { k: 'zero.hold', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
+        { id: 'rage-beyond-death', n: 'Ярость превыше смерти', en: 'Rage beyond Death', lifts: ['rage'], mods: [{ k: 'zero.awake', if: RAGING }, { k: 'zero.hold', if: RAGING }], note: 'в Ярости 0 хитов не лишает сознания; спасброски от смерти идут, но умираете только когда Ярость кончится и хитов всё ещё 0' },
     ],
 };
 export const beast = {
@@ -179,7 +179,7 @@ const WILD_ACTS = [
     },
     {
         id: 'barb-surge-5', n: 'Магическое возмездие', cost: 'free', spot: 'window', first: 'only',
-        eff: row('barb-surge-5', { acts: [{ id: 'barb-surge-5-hit', n: 'Магическое возмездие: удар', cost: 'auto', when: 'hit', dmg: [{ d: '1d6', t: 'force' }], note: 'существо попало по вам атакой: оно получает 1к6 силовым полем' }] }),
+        eff: row('barb-surge-5', { acts: [{ id: 'barb-surge-5-hit', n: 'Магическое возмездие: удар', cost: 'free', when: 'hit', dmg: [{ d: '1d6', t: 'force' }], note: 'существо попало по вам атакой: оно получает 1к6 силовым полем' }] }),
         note: 'до конца Ярости каждый, кто попал по вам атакой, получает 1к6 урона силовым полем',
     },
     { id: 'barb-surge-6', n: 'Защитные огни', cost: 'free', spot: 'window', first: 'only', eff: row('barb-surge-6', { mods: [{ k: 'ac', v: 1 }] }), note: 'до конца Ярости +1 к КД вам и союзникам в 10 футах от вас' },
@@ -215,7 +215,7 @@ export const wildMagic = {
             id: 'unstable-backlash', n: 'Нестабильная отдача', en: 'Unstable Backlash',
             acts: [{ id: 'unstable-backlash', n: 'Нестабильная отдача', cost: 'reaction', when: ['damage', 'fail-save'], if: RAGING, redo: { act: SURGE }, note: 'снова бросок по таблице; новая строка заменяет прежнюю' }],
         },
-        { id: 'controlled-surge', n: 'Контролируемый всплеск', en: 'Controlled Surge', note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
+        { id: 'controlled-surge', n: 'Контролируемый всплеск', en: 'Controlled Surge', lifts: ['barbarian-wild-surge'], note: 'по таблице бросаете дважды и выбираете; выпало одинаковое — любая строка' },
     ],
 };
 const CLEAVER = [{ id: 'acid', n: 'Кислота' }, { id: 'cold', n: 'Холод' }, { id: 'fire', n: 'Огонь' }, { id: 'snd', n: 'Звук' }, { id: 'elec', n: 'Электричество' }];
@@ -230,7 +230,7 @@ export const giant = {
             note: 'если Великаний уже знаете — другой язык на выбор',
         },
         {
-            id: 'giants-havoc', n: 'Великанье разрушение', en: "Giant's Havoc",
+            id: 'giants-havoc', n: 'Великанье разрушение', en: "Giant's Havoc", lifts: ['rage'],
             mods: [
                 { k: 'dmg.ranged-weapon', v: RAGE_DMG, if: `${RAGING} & weapon:thrown & ab:str` },
                 { k: 'reach', v: 5, if: RAGING },
@@ -257,7 +257,7 @@ export const giant = {
             id: 'mighty-impel', n: 'Пробуждение мощи', en: 'Mighty Impel',
             acts: [{ id: 'mighty-impel', n: 'Пробуждение мощи', cost: 'bonus', if: RAGING, tgt: { n: 1 }, save: { ab: 'str', dc: STR_DC }, note: 'существо в досягаемости (Среднее и меньше, с 14 уровня Большое) — в видимое свободное место в 30 футах; там не на чем стоять — падает и сбито с ног' }],
         },
-        { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Пробуждение мощи — Большие и меньше; Стихийный тесак 2к6' },
+        { id: 'demiurgic-colossus', n: 'Демиург-колосс', en: 'Demiurgic Colossus', lifts: ['mighty-impel', 'elemental-cleaver'], mods: [{ k: 'reach', v: 5, if: RAGING }], note: 'в Ярости досягаемость +10 футов, размер Большой или Огромный на выбор; Пробуждение мощи — Большие и меньше; Стихийный тесак 2к6' },
     ],
 };
 export const pathsOther = [battlerager, ancestralGuardian, stormHerald, zealot, beast, wildMagic, giant];

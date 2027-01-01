@@ -91,16 +91,18 @@ export const PARTS = {
   'learn-own': ['tests/ui/learn-own.test.js'],
   // самый долгий набор живых эффектов: 59 сцен на трёх экранах (~14 минут, 2026-12-26), остальные ниже, в LIVE
   'live-more': ['tests/ui/live-more.test.js'],
+  // первый набор, 9 минут в трёх проверках: третьим файлом в `live-12` доводил её до 23–25 минут из 25 (2026-12-27)
+  'live-first': ['tests/ui/live.test.js'],
   // третий набор в одиночку идёт 11 минут
   'live-own': ['tests/ui/live-own.test.js'],
   // планшет и компьютер: «Бой» пяти героев на восьми размерах (~1,5 минуты, 2026-12-25)
-  wide: ['tests/ui/wide.test.js'],
+  wide: ['tests/ui/wide.test.js', 'tests/ui/wide-keys.test.js'],
   'ui-screens': ['tests/ui/no-latin.test.js', 'tests/ui/fight.test.js', 'tests/ui/fight-foot.test.js', 'tests/ui/bag.test.js', 'tests/ui/on-me.test.js', 'tests/ui/hp-sheet.test.js', 'tests/ui/actions.test.js'],
 };
 export const REST = 'rest';
 
 /** На столько машин делится «rest»: файлы раздаются по очереди. */
-const REST_JOBS = 4; // 2026-12-27: на трёх первая доходила до 25 минут
+const REST_JOBS = 5; // 2026-12-28: на четырёх вторая шла 23 минуты из 25
 
 /**
  * Живые эффекты: каждая часть общей работы приносит свой файл `live-part-*`, поэтому они собираются сюда сами
@@ -111,7 +113,17 @@ const REST_JOBS = 4; // 2026-12-27: на трёх первая доходила 
  */
 export const LIVE = 'live';
 const LIVE_FILE = /^tests\/ui\/live[^/]*\.test\.js$/;
-const LIVE_JOBS = 16; // на четырнадцати последняя шла 22,5 минуты из 25
+const LIVE_JOBS = 20;
+/**
+ * Самые долгие файлы живых эффектов, минуты (2026-12-27); не названные около пяти. Раздача по очереди сводила
+ * три долгих на одну машину, и она упиралась в 25 минут: теперь следующий файл берёт та, у которой работы меньше.
+ * @type {Record<string, number>}
+ */
+const LIVE_LONG = {
+  items2: 13, spells78: 11, spells6a: 11, races3: 11, sorcerer: 10, races2: 10, wizard: 9, spells67: 9, spells3b: 9, races: 9, 'surge-b': 8,
+  spells5a: 8, spells3a: 8, paladin: 8, meta: 8, common: 8, 'surge-a': 7, spells89: 7, spells5b: 7, spells2b: 7, feats: 7, spells4b: 6, spells4a: 6,
+  spells2a: 6, spells1b: 6, rogue: 6, fighter: 6, cleric2: 6, bard: 6,
+};
 
 /**
  * Долгая часть, где почти всё время в нескольких проверках одного файла (`file`), делится ПО НАЗВАНИЯМ проверок.
@@ -170,8 +182,15 @@ export function jobs(dir = APP) {
   const parts = split(dir);
   /** @type {Record<string, {files: string[], filter: string[]}>} */
   const out = {};
-  const spread = /** @type {const} */ ([[REST, REST_JOBS], [LIVE, LIVE_JOBS]]);
-  for (const [name, n] of spread) for (let i = 0; i < n; i++) out[`${name}-${i + 1}`] = { files: parts[name].filter((_, k) => k % n === i), filter: [] };
+  for (let i = 0; i < REST_JOBS; i++) out[`${REST}-${i + 1}`] = { files: parts[REST].filter((_, k) => k % REST_JOBS === i), filter: [] };
+  const time = (/** @type {string} */ f) => LIVE_LONG[f.replace(/^.*live-part-|\.test\.js$/g, '')] || 5;
+  const live = Array.from({ length: LIVE_JOBS }, () => ({ files: /** @type {string[]} */ ([]), min: 0 }));
+  for (const f of [...parts[LIVE]].sort((a, b) => time(b) - time(a))) {
+    const free = live.reduce((a, b) => (b.min < a.min ? b : a));
+    free.files.push(f);
+    free.min += time(f);
+  }
+  live.forEach(({ files }, i) => { out[`${LIVE}-${i + 1}`] = { files, filter: [] }; });
   for (const [name, { file, patterns }] of Object.entries(SLICES)) {
     const files = parts[name];
     if (!files.includes(file)) throw new Error(`SLICES: в части «${name}» нет файла ${file}`);

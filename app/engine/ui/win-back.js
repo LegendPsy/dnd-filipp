@@ -23,7 +23,7 @@ const WINDOWS = [
   { sel: '.app-notice:not(.is-off)', off: ['.ask-no', '.r2-quit-stay'] },
   { sel: '.r2-quit:not([hidden])', off: ['.r2-quit-stay'] },
   // с запасом: «назад» посреди применения открывает вопрос, следующее закрывает его, а новых записей между ними не добавить
-  { sel: '.r2-layer:not([hidden]):not(.is-leaving)', off: ['.tray-zone .up-line', '.r2-x'], n: () => 5 },
+  { sel: '.r2-layer:not([hidden]):not(.is-leaving)', off: ['.tray-zone .up-line', '.r2-x', '.r2-done'], n: () => 5 },
   { sel: '.drawer-layer:not([hidden]) > .drawer:not(.is-out)', off: ['.drawer-up', '.drawer-close'], n: (w) => 1 + (w.parentElement?.querySelectorAll(':scope > .is-behind').length ?? 0) },
   // герой ещё создаётся (create/raise.js): крестика нет, «назад» — та же кнопка «Назад», шаг за шагом до вопросов создания;
   // записи с запасом, потому что окно при этом остаётся, а новых без нажатия не добавить
