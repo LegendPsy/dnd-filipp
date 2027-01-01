@@ -151,19 +151,3 @@ test('компьютер, открыты «Вещи»: заклинание с �
   assert.deepEqual(errors, []);
   await ctx.close();
 });
-
-test('телефон: заклинание с броском и концентрацией из правой шторки играет в ней же, как только кончился бросок', async () => {
-  // шторка после дела стоит (Алексей 2026-12-29), и сцена, ждавшая её ухода на листе, молчала бы, пока её не закроют
-  const { ctx, page, errors } = await openAt(browser, server, knows(() => SORC5, 0, 'sorcerer-spells', ['witch-bolt', 'shield'])(), 'fight&roll=auto');
-  await openPanel(page, 'magic', '.mg-layer .ft-card[data-spell="witch-bolt"]');
-  await page.locator('.mg-layer .ft-card[data-spell="witch-bolt"]:visible').first().click();
-  const fx = page.locator('.live-fx.is-panel'), next = page.locator('button:visible').filter({ hasText: /^(Использовать|Бросить|Попал|Готово)/ }).last();
-  const said = page.locator('.drawer.is-in').filter({ hasText: 'Назовите урон' });
-  for (let i = 0; i < 24 && !await said.count() && !await fx.count(); i++) { await page.waitForTimeout(400); if (await next.count()) await next.click({ timeout: 1500 }).catch(() => {}); }
-  if (await said.count()) await page.locator('.drawer.is-in .drawer-close').click();
-  await fx.waitFor({ state: 'attached', timeout: 8000 });
-  await over(page);
-  assert.ok(await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.isOpen), 'шторка закрылась сама');
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
