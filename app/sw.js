@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/stamp.js). Руками не менять.
 // Исходник: engine/shell/sw-src.js
-const VERSION = 'd19088b7dc3a';
+const VERSION = '9e54ea70332c';
 const FILES = {
  "art/beasts/drake.webp": "becbaf2335d40cba",
  "engine/body/clock.js": "418ec0f1f35e8762",
@@ -124,12 +124,12 @@ const FILES = {
  "engine/shell/boot.js": "3c4a50597c260b62",
  "engine/shell/fresh.js": "b4731ab84074c8f1",
  "engine/shell/loader.js": "c744054774902818",
- "engine/shell/loadmap.js": "d223262c6a5415c4",
+ "engine/shell/loadmap.js": "61e777b2861c1c29",
  "engine/shell/login-door.js": "0755d09e355d17a2",
  "engine/shell/route.js": "4ee367c7ca296f46",
  "engine/shell/start.js": "c90e5756320636c4",
  "engine/shell/update.js": "67229d2903abbc93",
- "engine/shell/version.js": "c9fbd8097899fdc8",
+ "engine/shell/version.js": "cd174c65a1707977",
  "engine/shell/viewport.js": "a5ef5dbeae9e2791",
  "engine/shell/whole.js": "9c76b729620536ac",
  "engine/store/account.js": "855f4a8ae733cf6d",
@@ -199,7 +199,7 @@ const FILES = {
  "engine/ui/home/gem-src.js": "49c08b462d24d9b1",
  "engine/ui/home/gem.js": "b399c97309d6296e",
  "engine/ui/home/menu.js": "e5473549e1fea38a",
- "engine/ui/home/stone.js": "a6a6fb308c11d618",
+ "engine/ui/home/stone.js": "17566d456dc1f2c0",
  "engine/ui/home/wheel.js": "fab67bdf0c34d139",
  "engine/ui/icons.js": "d34d851d31ec68d7",
  "engine/ui/insp-fx.js": "eaf3c2d007f4375b",
