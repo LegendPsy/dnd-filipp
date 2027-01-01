@@ -455,6 +455,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
       b.dataset.id = o.id;
       b.classList.toggle('is-off', !o.ok);
+      b.classList.toggle('is-calm', !o.ok && !o.lack);
       if (!o.ok) b.setAttribute('aria-disabled', 'true');
       setPicked(b, dr.cls === o.id);
       return { el: b, n: o.n, g: mine ? 'own' : o.ok ? 'new' : 'no' };
@@ -487,7 +488,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!o) return;
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
-    if (!o.ok) { dock.append(sayCard({ n: o.n, s: `Пока нельзя. ${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
+    if (!o.ok) { dock.append(sayCard({ n: o.n, s: `${o.why === opts.ownWhy ? '' : 'Пока нельзя. '}${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
     // «Увеличение характеристик» тоже: из-за него часто и решают, чьим уровень взять
     const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).map((f) => f.n);
     dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,

@@ -32,6 +32,8 @@
 /* взять нельзя, но нажать можно (создание героя, «Чей уровень?»): имя погасло, а чего не хватает, читается */
 .pk :is(.ft-card, .pk-row).is-off { opacity: .76; }
 .pk .ft-card.is-off .ft-card-n, .pk .pk-row.is-off b { opacity: .6; }
+/* причина одна на всю группу и сказана над ней: подпись плитки тут просто подпись, цвет причины ей не нужен */
+.pk .ft-card.is-off.is-calm .ft-card-h { color: var(--c-ink-soft); }
 /* цифры станут лучше или хуже (tryon.js) */
 .pk-tray .ft-card.is-up .ft-card-h { color: rgb(var(--t-green-82b)); }
 .pk-tray .ft-card.is-low .ft-card-h { color: rgb(var(--t-red-79)); }

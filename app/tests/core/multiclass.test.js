@@ -172,6 +172,8 @@ test('требования 13: сказано, чего не хватает и �
   assert.equal(own.off, 'own');
   assert.match(own.ownWhy || '', /у своего класса\. «Воин»: Сила или Ловкость 13 \(у вас \d+ и 10\)/);
   assert.ok(own.every((o) => o.ok === (o.id === 'fighter')));
+  // не хватает и новому, и своему: названы оба
+  assert.match(of(L.classes(h({ str: 10, dex: 10, int: 10 })), 'wizard').why, /^Нужно: Интеллект 13 \(у вас 10\), а ещё требование своего класса\. «Воин»: Сила или Ловкость 13/);
   // то же говорит ядро
   const e = { cls: 'cleric', hp: 'avg', picks: {} };
   assert.ok(play(h({ wis: 10 }), { t: 'level.up', entry: e }).no);
