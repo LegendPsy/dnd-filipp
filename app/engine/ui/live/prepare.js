@@ -51,8 +51,9 @@ export function mountPrepare(app, free) {
   const calm = () => document.visibilityState === 'visible' && !held && performance.now() - hands > HANDS && free() && !app.dataset.live && !document.querySelector('.live-fx');
   const list = () => {
     const words = wordsOf(...who);
-    for (const src of looksFor(words)) if (!had.has(src)) { had.add(src); jobs.push(ahead(src)); }
+    // дракон первым: он тяжелее всех, без подготовки лист замирал на полсекунды
     if (!dragon && [...words].some((x) => /dragon|draconic|drake/.test(x))) { dragon = true; jobs.push(...WARM_DRAGON); }
+    for (const src of looksFor(words)) if (!had.has(src)) { had.add(src); jobs.push(ahead(src)); }
     if (!common) { common = true; jobs.push(warmPuffs); for (const m of Object.keys(HEAT)) jobs.push(() => puffs(m), () => beam(m)); }
   };
   const step = () => {
