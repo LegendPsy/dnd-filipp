@@ -29,7 +29,7 @@ import { markPlace, wholeWords } from './place.js';
 import { markInto } from './marks.js';
 import { descOf, srcLinks, originBox, actOrigin } from './desc.js';
 import { tipOf } from './tips.js';
-import { condsText } from '../core/when.js';
+import { condsText, kindFits } from '../core/when.js';
 import { attackCls, spellRow } from '../core/whose.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
@@ -502,7 +502,9 @@ export function afterWill(rules, hero, sh, q) {
   for (const ev of evs) {
     for (const o of offers(hero, /** @type {any} */ (ev), rules).list) {
       if (o.kind !== 'act' || o.auto || out.some((x) => x.id === o.id)) continue;
-      const hook = rules.acts?.get?.(o.id)?.a?.hook;
+      const { hook, kinds } = rules.acts?.get?.(o.id)?.a || {};
+      // «только Запугивание или Убеждение»: перед другой проверкой об умении не напоминаем
+      if (kinds && q.kind !== 'attack' && !kindFits(kinds, { kind: q.kind, of: q.skill ?? q.ab })) continue;
       const fits = q.kind === 'attack' ? true : hook === 'reroll-fail' || AFTER_ROLL.has(hook);
       if (!fits) continue;
       // броска ещё нет: «к какому броску?» и «без сознания» (спасбросок от смерти) отказом не считаются

@@ -3883,6 +3883,8 @@ export function rerollFits(c, id, e) {
   const own = ownRollOnly(raw, e, name);
   if (own) return own;
   if (!whens.some((w) => (REROLL_KINDS[w] || [e.kind]).includes(e.kind))) return `«${name}» к такому броску не подходит`;
+  // «только Запугивание или Убеждение» (Драконье присутствие): другой проверке не помогает
+  if (raw.kinds && !kindFits(raw.kinds, e)) return `«${name}» — только к проверке: ${raw.kinds.map((/** @type {string} */ k) => /** @type {any} */ (D.SKILLS)[k]?.n || k).join(', ')}`;
   if (whens.includes('spell-miss') && !whens.includes('miss') && !c.rules.spells.has(e.of)) return `«${name}» — только к броску атаки заклинанием`;
   return null;
 }

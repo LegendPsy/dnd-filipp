@@ -113,6 +113,11 @@ export function offers(hero, ev, rulesIn) {
   const evRoll = ev.roll !== undefined ? (hero.log || []).find((/** @type {any} */ x) => x.id === ev.roll) : undefined;
   // характеристика спасброска известна по броску: «Сильные ноги» зайцегона — только к Ловкости
   if (evRoll?.kind === 'save' && !row && !castRec && D.ABILITIES.includes(evRoll.of)) ctx.ab = evRoll.of;
+  // и навык проверки: «Сладкая улыбка» — к Харизме, «Магическая сила» — к Силе
+  if (['check', 'skill', 'init'].includes(evRoll?.kind) && !row && !castRec) {
+    ctx.ab = evRoll.kind === 'init' ? 'dex' : evRoll.ab ?? /** @type {any} */ (D.SKILLS)[evRoll.of]?.ab ?? (D.ABILITIES.includes(evRoll.of) ? evRoll.of : ctx.ab);
+    if (evRoll.kind === 'skill') ctx.skill = evRoll.of;
+  }
   const sumRoll = !!evRoll?.sum;
   const nat0 = ev.t === 'my-hit' && row ? hitNat(hero.log || [], row, ev.crit) : undefined;
   if (sumRoll) trig.add('other-roll');

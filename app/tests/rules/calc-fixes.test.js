@@ -5,6 +5,8 @@ import { rules, D, hero, run, act, FIGHT } from './final-kit.js';
 import { apply } from '../../engine/core/apply.js';
 import { offers } from '../../engine/core/offers.js';
 import { fightPlaces } from '../../engine/core/places.js';
+import { actText } from '../../texts/ru/describe.js';
+import { featTexts } from '../../texts/ru/features/index.js';
 
 /** Одна команда: ответ целиком, отказ — ошибка. @param {any} h @param {any} cmd @param {number[]} [vals] @returns {any} */
 function go(h, cmd, vals = []) {
@@ -521,4 +523,36 @@ test('«Ангел мщения»: окно удара спрашивает, и�
   const ask = (/** @type {any} */ x) => D(x).hints.find((/** @type {any} */ y) => y.k === 'adv.attack' && y.ask.some((/** @type {any} */ a) => /angel-fear/.test(JSON.stringify(a))));
   assert.equal(ask(h), undefined);
   assert.ok(ask(go(h, { t: 'use', act: 'avenging-angel' }).hero));
+});
+
+test('ОЩ-205: «Драконье присутствие» монаха — только к Запугиванию и Убеждению', () => {
+  const h = hero('monk', 11, 'way-of-the-ascendant-dragon');
+  const after = (/** @type {string} */ skill, /** @type {string} */ ab) => {
+    const a = run(h, [{ t: 'roll.check', ab, skill }], [2]);
+    const roll = a.log.at(-1).id;
+    return { offer: offers(a, { t: 'fail-check', roll }, rules).list.some((x) => x.id === 'draconic-presence' && x.can), re: apply(a, /** @type {any} */ ({ t: 'reroll', roll, via: 'draconic-presence' }), rules) };
+  };
+  for (const [s, ab] of [['stealth', 'dex'], ['deception', 'cha']]) {
+    const r = after(s, ab);
+    assert.equal(r.offer, false, s);
+    assert.match(String(/** @type {any} */ (r.re).no?.n), /только к проверке: Запугивание, Убеждение/);
+  }
+  for (const s of ['intimidation', 'persuasion']) assert.equal(after(s, 'cha').offer, true, s);
+});
+
+test('ОЩ-205: у одинаковых id текст свой: умение не показывает слова чужого класса', () => {
+  const text = (/** @type {string} */ id) => actText({ id, src: rules.acts.get(id)?.owner })?.f || '';
+  assert.match(text('draconic-presence'), /Запугивание/);
+  assert.match(text('shapechanger'), /внешность и голос/, 'раса, а не волшебник');
+  assert.match(text('radiant-soul'), /глаза мерцают/, 'аасимар, а не колдун');
+  assert.doesNotMatch(text('bulwark'), /Упорного/, 'черта, а не воин');
+  // умение класса или подкласса: текст под голым id обязан принадлежать его же классу
+  /** @type {Map<string, Set<string>>} */
+  const whose = new Map();
+  for (const r of [...rules.classes.values(), ...rules.subclasses.values()]) for (const f of r.feats || []) whose.set(f.id, (whose.get(f.id) || new Set()).add(r.cls || r.id));
+  for (const [id, { owner }] of rules.acts) {
+    if (!owner?.cls || !featTexts[id] || featTexts[`${owner.cls}:${id}`] || featTexts[`${owner.id}:${id}`]) continue;
+    const of = whose.get(id);
+    assert.ok(!of || of.has(owner.cls), `${id}: текст у ${[...(of || [])]}, а умение у ${owner.cls}: нужен ключ «${owner.cls}:${id}»`);
+  }
 });

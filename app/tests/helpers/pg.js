@@ -66,6 +66,8 @@ export async function startPg() {
   const run = (db, text) => new Promise((done) => {
     const p = spawn(join(/** @type {string} */ (bin), 'psql'), ['-h', dir, '-U', 'postgres', '-d', db, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'], { env });
     let out = '', err = '';
+    // русская буква занимает два байта: без этого она рвётся на стыке кусков ответа
+    p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
     p.stdout.on('data', (d) => { out += d; });
     p.stderr.on('data', (d) => { err += d; });
     p.on('close', (c) => done({ ok: c === 0, out: out.trim(), err: err.trim() }));
