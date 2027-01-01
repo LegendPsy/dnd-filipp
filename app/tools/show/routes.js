@@ -277,6 +277,15 @@ export async function gather(o = {}) {
       await stand(p, 'tab=party'); await tap(p, p.locator('button:visible', { hasText: /Пригласить|код/i }).first(), 400); await snap(p, 'Пригласить в партию', ord);
       await p.context().close();
     },
+    async 'передать другу'(ord) {
+      const p = await newPage(null);
+      await stand(p, 'tab=party'); await p.locator('.party-m').first().waitFor();
+      await tap(p, p.locator('.party-m').getByText('Ивеля').first(), 400); await tap(p, '.hand-pick', 350); await snap(p, 'Что передать', ord);
+      await stand(p, 'tab=party'); await p.locator('.party-m').first().waitFor();
+      await p.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('bag')); await p.waitForTimeout(600);
+      await tap(p, '.sheet-pane .ft-card[data-uid]:visible'); await tap(p, '.drawer:not(.is-out) .it-care-f:visible'); await tap(p, '.it-give', 350); await snap(p, 'Кому отдать', ord);
+      await p.context().close();
+    },
     async 'метка'(ord) {
       const p = await newPage(F.markHero());
       await stand(p, 'tab=fight'); await tap(p, '.ft-card[data-spell="hunters-mark"]'); await tap(p, USE);

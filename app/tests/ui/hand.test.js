@@ -23,8 +23,21 @@ async function open(q, size, more = /** @type {any[]} */ ([])) {
   await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, { ...FIXTURE.hero, bag: { ...FIXTURE.hero.bag, items: [RING, NEEDLES, ...more] } });
   await page.goto(server.appUrl + 'stand/sheet/?' + q);
   await waitReady(page);
+  // какие эффекты сыграли
+  await page.evaluate(() => {
+    const all = /** @type {any} */ (window).PLAYED = new Set(), note = () => { const k = document.querySelector('.live-fx') && /** @type {HTMLElement | null} */ (document.querySelector('.sheet'))?.dataset.live; if (k) all.add(k); };
+    new MutationObserver(note).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-live'] });
+  });
   return { page, done: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
 }
+/** Эффект сыграл и ничего после себя не оставил. @param {Page} page @param {string} id */
+const played = async (page, id) => {
+  await still(page);
+  assert.ok(await page.evaluate((id) => /** @type {any} */ (window).PLAYED.has(id), id), id + ' не сыграл');
+  const left = await page.evaluate(() => [...document.querySelectorAll('.sheet-pane .ft-card, .party-tab section, .party-tab .row, .party-sent *, .tabbar .tab')]
+    .filter((n) => { const s = /** @type {HTMLElement} */ (n).style; return s.opacity || s.transform || n.getAnimations().some((a) => a.playState === 'running' && !(a instanceof CSSAnimation) && !(a instanceof CSSTransition)); }).map((n) => n.className));
+  assert.deepEqual(left, [], 'следы эффекта ' + id);
+};
 /** Мои вещи: название и сколько. @param {Page} page */
 const bag = (page) => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items.map((/** @type {any} */ x) => `${x.name} ${x.n ?? 1}`).sort());
 /** Что друг видит в пути. @param {Page} page @param {string} [id] */
@@ -46,6 +59,7 @@ test('из карточки вещи: неизученное кольцо ухо
   await page.waitForFunction(() => !/** @type {any} */ (window).APP_SHEET.ctx.hero.bag.items.some((/** @type {any} */ x) => x.uid === 'z1'));
   await page.waitForFunction(() => !document.querySelector('.drawer.is-in'));
   await still(page);
+  await played(page, 'hand.out');
   const [x, ...more] = await mailOf(page);
   assert.equal(more.length, 0);
   assert.deepEqual([x.it.name, x.it.note, x.it.hid, x.n], ['Медное кольцо', 'Тёплое.', true, 1]);
@@ -55,6 +69,7 @@ test('из карточки вещи: неизученное кольцо ухо
   await page.locator('.hand-back').click();
   await page.waitForFunction(() => !document.querySelector('.party-sent'));
   await still(page);
+  await played(page, 'hand.home');
   assert.deepEqual(await bag(page), ['Иглы 3', 'Медное кольцо 1']);
   assert.deepEqual(await mailOf(page), []);
   await done();
@@ -94,6 +109,7 @@ for (const size of [undefined, { viewport: { width: 1440, height: 900 } }]) {
     await box.locator('button', { hasText: 'Понятно' }).click();
     await page.waitForFunction(() => !document.querySelector('.app-notice'));
     await still(page);
+    await played(page, 'hand.in');
     await page.waitForTimeout(900);
     assert.equal(await page.locator('.app-notice').count(), 0);
     assert.deepEqual(await mailOf(page, ME), []);
