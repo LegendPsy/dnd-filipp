@@ -16,9 +16,16 @@ export const openLeft = (say, more) => ({ say, act: 'swipe', dir: 'right', done:
 export const shutLeft = (say, more) => ({ say, act: 'swipe', dir: 'left', done: () => !left(), wide: null, ...(more ? { more } : {}) });
 export const openRight = (say, more) => ({ say, act: 'swipe', dir: 'left', done: right, side: 'bottom', desk: null, wide: { say: 'Откройте вкладку «Умения»', at: tab('Умения'), act: 'tap', ...(more ? { more } : {}) }, ...(more ? { more } : {}) });
 export const shutRight = (say, more) => ({ say, act: 'swipe', dir: 'right', done: () => !right(), desk: null, wide: { say: 'Вернитесь на «Бой»', at: tab('Бой'), act: 'tap' }, ...(more ? { more } : {}) });
+export const backToSheet = () => ({ ...shutRight('Шторка ждёт вас. Проведите вправо, чтобы убрать'), wide: null });
 export const USE = '.drawer.is-in .use-btn';
 export const open = (n, say, more) => tap(say || `Нажмите «${n}»`, tile(n), more);
 export const press = (words, say, more) => tap(say || `Нажмите «${words}»`, btnOf(words), more);
+export const say = (n) => has('.app-notice button, .drawer.is-in button', n);
+export const FRIEND = [
+    press('Выбрать, на кого'),
+    tap('Лечим друга: «Другого»', say('Другого'), 'Выберете себя, и хиты прибавятся сами.', { or: () => [say('Себя')()].filter((e) => !!e) }),
+];
+export const OTHERS = tap('Хиты друзьям: «Только другие»', say('Только другие'), 'Были бы среди целей и вы, ваши хиты встали бы сами.');
 export const toss = (say = 'Бросайте', more = '') => tap(say, () => q('.r2-foot .r3-go') || q('.drawer.is-in .r3-go'), more);
 export const RES = () => (q('.r2-foot .go:not(.r3-go)') ? q('.r2-res.is-shown') : null);
 export const result = (say, more) => read(say, more, RES);

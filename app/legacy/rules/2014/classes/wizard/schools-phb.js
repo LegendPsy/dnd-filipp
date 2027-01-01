@@ -75,7 +75,7 @@ export const schoolOfDivination = {
                     note: 'одно на выбор: тёмное зрение 60 футов, эфирное зрение 60 футов, читать любой язык, видеть невидимое в 10 футах',
                 }],
         },
-        { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', note: 'знамений три' },
+        { id: 'greater-portent', n: 'Великое знамение', en: 'Greater Portent', lifts: ['portent'], note: 'знамений три' },
     ],
 };
 export const schoolOfEnchantment = {
@@ -210,7 +210,7 @@ export const schoolOfTransmutation = {
             id: 'master-transmuter', n: 'Гений преобразования', en: 'Master Transmuter',
             acts: [
                 { id: BREAK[0], n: 'Большое превращение', cost: 'action', use: { n: 1, on: 'long' }, eff: GONE, note: 'разрушает камень: немагический предмет до 5 футов за 10 минут становится другим того же размера и не дороже' },
-                { id: BREAK[1], n: 'Панацея', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', tgt: { n: 1, self: true }, heal: 'hp.max', cure: ['poisoned'], eff: GONE, note: 'разрушает камень: с существа уходят все проклятия, болезни и яды, хиты восстанавливаются полностью' },
+                { id: BREAK[1], n: 'Панацея', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', tgt: { n: 1, self: true }, heal: 'hp.max', healAll: true, cure: ['poisoned'], eff: GONE, note: 'разрушает камень: с существа уходят все проклятия, болезни и яды, хиты восстанавливаются полностью' },
                 { id: BREAK[2], n: 'Возвращение жизни', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', eff: GONE, note: 'разрушает камень: «Оживление» на существо, которого вы касаетесь, без ячейки и без книги заклинаний' },
                 { id: BREAK[3], n: 'Возвращение молодости', cost: 'action', pay: [{ res: BREAK[0] }], range: 'touch', roll: '3d10', eff: GONE, note: 'разрушает камень: согласное существо моложе на столько лет, но не моложе 13; жизнь это не продлевает' },
             ],

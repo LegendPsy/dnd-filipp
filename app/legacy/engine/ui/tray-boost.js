@@ -8,7 +8,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
-import { actText } from '../../texts/ru/describe.js';
+import { actText, sayLines } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
@@ -24,6 +24,7 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
+import { liftText } from './lifts.js';
 import { workRow } from './rows.js';
 const KIND_OF = ({ 'roll.check': 'check', 'roll.save': 'save', 'roll.init': 'init', 'roll.death': 'death', attack: 'attack', 'hp.damage': 'conc', 'conc.check': 'conc' });
 export function rollQuery(cmd, sheet, rolled, rules) {
@@ -161,7 +162,7 @@ export function boostModel(rules, spec) {
                 res: res ? { id: a.res || a.id, r: res } : undefined,
                 cost,
                 back: (res === null || res === void 0 ? void 0 : res.on) ? [res.on].flat().map((w) => (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-                text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+                text: t ? [liftText({ sheet: sh, rules }, a), ...sayLines(t)].filter(Boolean).join('\n') : (def.note || ''),
                 pre: [v.cmd],
                 dir: Math.sign(i1.adv - info.adv),
                 osrc: a.src,
@@ -292,7 +293,7 @@ export function boostModel(rules, spec) {
         const view = (sh.acts || []).find((x) => x.id === o.id);
         const t = view ? actText(view) : undefined;
         const n = (((_y = view === null || view === void 0 ? void 0 : view.src) === null || _y === void 0 ? void 0 : _y.kind) === 'item' ? view.src.n : def === null || def === void 0 ? void 0 : def.n) || o.n;
-        afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
+        afterInfo.push({ n, cost: c.join(', '), src: view === null || view === void 0 ? void 0 : view.src, text: t ? [liftText({ sheet: sh, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : ((def === null || def === void 0 ? void 0 : def.note) || '') });
         after.push(c.length ? `${n} (${c.join(', ')})` : n);
     }
     for (const it of items) {
@@ -436,6 +437,7 @@ const diceLine = (e) => {
         parts.push(String(Math.abs(e.mod)));
     return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
+const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
 function dmgModel(rules, spec, q, sh0) {
     var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v;
     const hero = spec.base.hero;
@@ -490,9 +492,9 @@ function dmgModel(rules, spec, q, sh0) {
         items.push({
             key: 'add:' + x.id,
             n: x.n,
-            what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || 'добавка к урону',
+            what: (cry === null || cry === void 0 ? void 0 : cry.what) || what || addWord(def, x),
             cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, ((_q = x.cmd) === null || _q === void 0 ? void 0 : _q.act) || x.id),
-            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [x.note ? `Когда можно: ${x.note}.` : '', ((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+            text: (cry === null || cry === void 0 ? void 0 : cry.text) || [((_r = x.ask) === null || _r === void 0 ? void 0 : _r.length) ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
             patch: { add: [x.cmd] },
             ...(dice.length || cry ? {} : { mute: true }),
             ...(((_s = def.pay) === null || _s === void 0 ? void 0 : _s.some((p) => p.res === SOULS)) ? { souls: { names: soulsOf(hero, sh0), src: (_t = sh0.res[SOULS]) === null || _t === void 0 ? void 0 : _t.src } } : {}),
@@ -546,7 +548,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
             key: (patch.meta ? 'meta:' : 'with:') + (((_j = patch.meta) === null || _j === void 0 ? void 0 : _j[0]) || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
             what: (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.max' ? 'урон по максимуму' : (alter === null || alter === void 0 ? void 0 : alter.k) === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
             cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-            text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+            text: t ? sayLines(t).join('\n') : def.note || '',
             osrc: view.src,
             patch,
             ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),
@@ -601,7 +603,7 @@ function spellDmgModel(rules, spec, q, sh0) {
             const def = (_q = (_p = (_o = rules.acts) === null || _o === void 0 ? void 0 : _o.get) === null || _p === void 0 ? void 0 : _p.call(_o, o.id)) === null || _q === void 0 ? void 0 : _q.a;
             const view = (sh1.acts || []).find((a) => a.id === o.id);
             const t = view ? actText(view) : undefined;
-            afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
+            afterInfo.push({ n: o.n, cost: payWords(def, sh1, (view === null || view === void 0 ? void 0 : view.res) || o.id).join(', '), text: t ? [liftText({ sheet: sh1, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src });
         }
     }
     items.push(...inspDmg(sh0, spec, r0));
@@ -980,7 +982,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
         for (const v of nums)
             out.push({
                 key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-                text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
+                text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || '', src: view === null || view === void 0 ? void 0 : view.src,
                 cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(((_g = o.cmd) === null || _g === void 0 ? void 0 : _g.opts) ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...(_h = o.cmd) === null || _h === void 0 ? void 0 : _h.opts, n: v } }) },
                 ...(v === undefined ? {} : { way: String(v) }),
                 ...(next ? { then } : {}),
@@ -1009,6 +1011,7 @@ export function takeItems(ctx, roll) {
     });
     return out;
 }
+const addWord = (def, x) => (def.grant ? 'ещё одна атака' : def.thp !== undefined ? 'временные хиты вам' : def.heal !== undefined || def.drain ? 'хиты вам' : def.hook === 'contest' ? 'попытка захвата' : x.save ? 'цель делает спасбросок' : 'добавка к попаданию');
 const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);
 const INSP_TEXT = 'Кубик бросается заново. Новое число берётся обязательно, даже если оно хуже.';
 export function inspItems(ctx, roll) {
@@ -1039,7 +1042,7 @@ function spendItem(ctx, o) {
     const tx = view ? actText(view) : undefined;
     return {
         key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
-        text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+        text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view === null || view === void 0 ? void 0 : view.src,
         cmd: o.cmd, throw: /d/.test(String((_b = o.roll) !== null && _b !== void 0 ? _b : '')),
         tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };
@@ -1060,7 +1063,7 @@ export function attackItems(ctx, ev) {
         return {
             key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (((_c = x.slots) === null || _c === void 0 ? void 0 : _c.length) ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
             res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-            text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
+            text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : (def === null || def === void 0 ? void 0 : def.note) || x.note || '', src: view === null || view === void 0 ? void 0 : view.src,
             cmd: x.cmd, throw: lucky || /d/.test(String((_d = x.roll) !== null && _d !== void 0 ? _d : '')),
             tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
         };

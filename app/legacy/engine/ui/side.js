@@ -6,7 +6,7 @@ import { el, rerollOffer, diceText, armedRolls, modeRow } from './tabs/parts.js'
 import { rollInfo } from '../core/rolls.js';
 import { inspReroll } from '../core/derive.js';
 import { explainTap, fromRoll, abilityFrom } from './roll-explain.js';
-import { NOW_MOD, effMods, helpsOwnRoll, rollActs } from '../core/gather.js';
+import { effMods, helpsOwnRoll, rollActs } from '../core/gather.js';
 import { ownEff } from '../core/onme.js';
 export { effMods, helpsOwnRoll, ownEff, rollActs };
 import { formNow, heroCtx, offSheet } from './form.js';
@@ -15,6 +15,7 @@ import { ruleTips } from '../../texts/ru/rules.js';
 import { hasDesc } from './desc.js';
 import { askNeed, concAsk, rollAt } from './tabs/fight.js';
 import { tileOf, tileEl } from './tile.js';
+import { effWords } from './eff-words.js';
 import { rollTile, deedBtn, moreBtn } from './kit.js';
 import { markPlace } from './place.js';
 import { sideWay } from './side-way.js';
@@ -33,37 +34,6 @@ function spellCost(a) {
     const up = a.lvl && c.slot && c.slot > a.lvl ? `ячейкой ${roman(c.slot)}` : '';
     return [up, a.conc ? 'концентрация' : ''].filter(Boolean).join(' · ');
 }
-const AB_GEN = ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
-function modWords(m) {
-    var _a;
-    const k = String(m.k);
-    const ab = (x) => AB_GEN[x] ? ` ${AB_GEN[x]}` : '';
-    const v = String((_a = m.v) !== null && _a !== void 0 ? _a : '').replace(/^1d/, 'к').replace(/(\d+)d/, '$1к');
-    let r;
-    if ((r = /^adv\.(d20|check|save|skill|init|death)[.-]?(.*)$/.exec(k))) {
-        const what = { d20: 'следующий бросок к20', check: 'проверки', save: 'спасброски', skill: 'проверки навыка', init: 'инициативу', death: 'спасброски от смерти' }[r[1]];
-        return `преимущество на ${what}${ab(r[2])}`;
-    }
-    if (/^luck\./.test(k))
-        return 'ещё один к20, берётся наибольший';
-    if (/^fate\./.test(k))
-        return 'к20 заменяется числом знамения';
-    if (/^roll\.min\./.test(k))
-        return `на к20 не меньше ${m.v}`;
-    if (/^total\.min\./.test(k))
-        return 'итог не меньше значения характеристики';
-    if ((r = /^(save|check)\.(all|[a-z]+)$/.exec(k)))
-        return `+${v} к ${r[1] === 'save' ? 'спасброскам' : 'проверкам'}${r[2] === 'all' ? '' : ab(r[2])}`;
-    if (/^skill\./.test(k))
-        return `+${v} к навыку`;
-    if (k === 'init')
-        return `+${v} к инициативе`;
-    if ((r = /^ab\.([a-z]+)\.min$/.exec(k)))
-        return `${({ str: 'Сила', dex: 'Ловкость', con: 'Телосложение', int: 'Интеллект', wis: 'Мудрость', cha: 'Харизма' })[r[1]] || r[1]} не меньше ${m.v}`;
-    if ((r = /^ab\.([a-z]+)$/.exec(k)))
-        return `+${m.v} к${ab(r[1])}`;
-    return '';
-}
 function boostText(ctx, a) {
     var _a, _b, _c;
     if (a.kind === 'portent')
@@ -71,13 +41,12 @@ function boostText(ctx, a) {
     if (!a.now)
         return `Применяется к уже выпавшему: ${a.when}. Появится под броском само.`;
     const rec = a.spell ? ctx.rules.spells.get(a.spell) : (_c = (_b = (_a = ctx.rules.acts) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, a.id)) === null || _c === void 0 ? void 0 : _c.a;
-    const words = [...new Set(effMods(rec === null || rec === void 0 ? void 0 : rec.eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))].join('; ');
+    const words = effWords(rec === null || rec === void 0 ? void 0 : rec.eff).join('; ');
     const note = a.spell ? '' : (rec === null || rec === void 0 ? void 0 : rec.note) || '';
     const price = a.kind === 'spell' ? spellPrice(a) : '';
     const main = (note || words).replace(/^./, (c) => c.toUpperCase()).replace(/([^.])$/, '$1.');
     return [main, price ? `Цена: ${price}.` : ''].filter(Boolean).join(' ');
 }
-export const effWords = (eff) => [...new Set(effMods(eff).filter((m) => NOW_MOD.test(String(m.k))).map(modWords).filter(Boolean))];
 export function mountSide(app, ctx) {
     const layer = el('div', 'side-layer');
     layer.hidden = true;

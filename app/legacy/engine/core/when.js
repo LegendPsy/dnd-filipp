@@ -134,7 +134,7 @@ export function foeKnown(t, ctx) {
     }
     if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks)
         return undefined;
-    const ok = t.vals.some((v) => { var _a; return ((_a = ctx.marks) === null || _a === void 0 ? void 0 : _a[v]) === ctx.foe; });
+    const ok = t.vals.some((v) => { var _a, _b; return (_b = (_a = ctx.marks) === null || _a === void 0 ? void 0 : _a[v]) === null || _b === void 0 ? void 0 : _b.includes((ctx.foe)); });
     return t.neg ? !ok : ok;
 }
 export function foeMods(sh, keys, ctx) {

@@ -55,7 +55,7 @@ export const circleOfTheMoon = {
                 { id: 'moon-heal', n: 'Лечение ячейкой в облике', cost: 'bonus', if: 'form:wild', pay: [{ slot: 'any' }], tgt: { self: 'only' }, heal: '(slot)d8' },
             ],
         },
-        { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
+        { id: 'circle-forms', n: 'Формы круга', en: 'Circle Forms', lifts: ['wild-shape'], mods: [{ k: 'x.wild_cr', v: 'max(1, clvl / 3)' }] },
         { id: 'primal-strike', n: 'Первобытный удар', en: 'Primal Strike', mods: [{ k: 'atk.magic', if: 'form:wild' }] },
         {
             id: 'elemental-wild-shape', n: 'Стихийный дикий облик', en: 'Elemental Wild Shape',

@@ -46,7 +46,7 @@ export const lifeDomain = {
         { id: 'disciple-of-life', n: 'Ученик жизни', en: 'Disciple of Life', mods: [{ k: 'heal.spell', v: '2 + slot', if: 'lvl:1' }] },
         {
             id: 'preserve-life', n: 'Божественный канал: Сохранение жизни', en: 'Channel Divinity: Preserve Life',
-            acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '5 * clvl', healHalf: true, note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
+            acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true, many: true, share: true }, heal: '5 * clvl', healHalf: true, note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
         },
         { id: 'blessed-healer', n: 'Благословенный целитель', en: 'Blessed Healer', mods: [{ k: 'heal.back', v: '2 + slot', if: 'lvl:1' }] },
         divineStrike('life', 'rad'),
@@ -68,7 +68,7 @@ export const lightDomain = {
             acts: [{ id: 'radiance-of-the-dawn', n: 'Сияние рассвета', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, save: { ab: 'con', half: true }, dmg: [{ d: '2d10 + clvl', t: 'rad' }], note: 'рассеивает магическую тьму в 30 футах; существа за полным укрытием от вас не затронуты' }],
         },
         {
-            id: 'improved-flare', n: 'Улучшенная вспышка', en: 'Improved Flare',
+            id: 'improved-flare', n: 'Улучшенная вспышка', en: 'Improved Flare', lifts: ['warding-flare'],
             acts: [{ id: 'improved-flare', n: 'Защитная вспышка за другого', cost: 'reaction', when: 'ally-attacked', pay: [{ res: 'warding-flare' }], range: 30, note: 'атакуют другое существо; тратит использование Защитной вспышки' }],
         },
         potentSpellcasting('light'),
@@ -101,7 +101,7 @@ export const natureDomain = {
         },
         divineStrike('nature', ['cold', 'fire', 'elec']),
         {
-            id: 'master-of-nature', n: 'Повелитель природы', en: 'Master of Nature',
+            id: 'master-of-nature', n: 'Повелитель природы', en: 'Master of Nature', lifts: ['charm-animals-and-plants'],
             acts: [{ id: 'master-of-nature', n: 'Приказ очарованным', cost: 'bonus', note: 'существа, очарованные Очарованием животных и растений' }],
         },
     ],
@@ -120,7 +120,7 @@ export const tempestDomain = {
             id: 'destructive-wrath', n: 'Божественный канал: Разрушительный гнев', en: 'Channel Divinity: Destructive Wrath',
             acts: [{ id: 'destructive-wrath', n: 'Разрушительный гнев', cost: 'free', when: 'my-dmg', if: 'type:elec|snd', pay: CHANNEL, hook: 'max-roll', note: 'урон электричеством или звуком по максимуму, без броска' }],
         },
-        { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
+        { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', mods: [{ k: 'say.dmg', v: 'цель Большого размера или меньше можно оттолкнуть на 10 футов от себя', if: 'type:elec' }], note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
         divineStrike('tempest', 'snd'),
         { id: 'stormborn', n: 'Рождённый бурей', en: 'Stormborn', mods: [{ k: 'speed.fly', v: 'speed.walk', if: 'terrain:outdoors' }] },
     ],
@@ -143,7 +143,7 @@ export const trickeryDomain = {
             acts: [{ id: 'cloak-of-shadows', n: 'Плащ теней', cost: 'action', pay: CHANNEL, tgt: { self: 'only' }, eff: { dur: 'next-turn-end', cond: ['invisible'], end: ['attack', 'cast'] }, note: 'вы невидимы; атака или заклинание делают видимым' }],
         },
         divineStrike('trickery', 'poi'),
-        { id: 'improved-duplicity', n: 'Улучшенный двойник', en: 'Improved Duplicity', note: 'Призыв двойника создаёт до четырёх двойников; бонусным действием двигать любых на 30 футов, не дальше 120 футов' },
+        { id: 'improved-duplicity', n: 'Улучшенный двойник', en: 'Improved Duplicity', lifts: ['invoke-duplicity'], note: 'Призыв двойника создаёт до четырёх двойников; бонусным действием двигать любых на 30 футов, не дальше 120 футов' },
     ],
 };
 export const warDomain = {

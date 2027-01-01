@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/live.js
 import { can, playing } from './kit.js';
 import { warmPuffs } from '../roll-fx/tex.js';
+const soaked = (cmd, rules) => { var _a, _b; return (cmd.t === 'hp.damage' && cmd.dodge && ((_b = (_a = rules.acts.get(cmd.by)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.hook) === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []); };
 const closes = (e, n, d) => { var _a, _b; return !!e.look || (!!d.flat && ((_a = n.a.sheet.look) === null || _a === void 0 ? void 0 : _a.key) !== ((_b = n.b.sheet.look) === null || _b === void 0 ? void 0 : _b.key)); };
 const EVEN = 5, EVEN_MS = 1200;
 let last = [];
@@ -65,7 +66,7 @@ export function mountLive(app, { free, rules, effects }) {
         requestAnimationFrame(tick);
     };
     return {
-        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd); dice || (dice = !!rolled); },
+        did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice || (dice = !!rolled); },
         play(e) {
             if (!shown || !can())
                 return;

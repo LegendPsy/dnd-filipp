@@ -338,11 +338,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
         f(); };
     return {
         get owns() { return !!cur; },
+        get shares() { return !!(cur === null || cur === void 0 ? void 0 : cur.both); },
         get holds() { return (cur === null || cur === void 0 ? void 0 : cur.d.kind) === 'hold'; },
-        then(f) { if (cur)
-            cur.after.push(f);
-        else
-            f(); },
         take(a, b, cmd, dice) {
             var _a, _b, _c, _d, _e;
             if (cur && !cur.on && busy() && (cur.cmd.added ? !cmd.added : cmd.t !== 'use' && waits(cur.cmd, rules, b, [cmd]))) {
@@ -373,7 +370,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
             if (!d)
                 return;
             const late = dice && !counts(cmd, rules);
-            if (late && !(d.kind === 'hold' && (wide === null || wide === void 0 ? void 0 : wide()) && !nowRow(app)))
+            if (late && !(d.kind === 'hold' && (!(wide === null || wide === void 0 ? void 0 : wide()) || !nowRow(app))))
                 return;
             let own = named(host, d, a, b, cmd);
             const by = !own && last && host.contains(last) && PART_WAYS[d.id] ? last.dataset.act || last.dataset.spell || '' : '';
@@ -381,7 +378,8 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                 own = tileFor(host, d.pool = by);
             if (cmd.added && !(own && inView(host, own)) && tileFor(host, cmd.with))
                 own = tileFor(host, d.pool = cmd.with);
-            if (!own || big(a, b, cmd, host))
+            const more = own ? big(a, b, cmd, host) : '';
+            if (!own || more === 'sheet')
                 return;
             if (gone(b, cmd) && !KIN_ACTS.has(cmd.act) && !giver(host, rules, cmd.act) && nowRow(app))
                 return;
@@ -392,7 +390,7 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
                 own.scrollIntoView({ block: 'nearest' });
             if ((wide === null || wide === void 0 ? void 0 : wide()) && !inView(host, own))
                 return;
-            const me = cur = { d, cmd, host, late, on: (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: (null), after: ([]) };
+            const me = cur = { d, cmd, host, late, both: more === 'both', on: (false), hit: false, blow: false, was: oldParts(host, PARTS), left: gone(b, cmd) ? stay(host, own) : null, h: (null), after: ([]) };
             app.dataset.livePanel = d.kind;
             let clear = 0;
             const tick = () => {

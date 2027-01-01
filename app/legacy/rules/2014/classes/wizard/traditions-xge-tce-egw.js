@@ -26,7 +26,7 @@ export const warMagic = {
         },
         { id: 'durable-magic', n: 'Стойкая магия', en: 'Durable Magic', mods: [{ k: 'ac', v: 2, if: 'conc' }, { k: 'save.all', v: 2, if: 'conc' }] },
         {
-            id: 'deflecting-shroud', n: 'Отражающий покров', en: 'Deflecting Shroud',
+            id: 'deflecting-shroud', n: 'Отражающий покров', en: 'Deflecting Shroud', lifts: ['arcane-deflection'],
             acts: [{ id: 'deflecting-shroud', n: 'Отражающий покров', cost: 'free', when: ['hit', 'fail-save'], range: 60, tgt: { n: 3 }, dmg: [{ d: 'clvl / 2', t: 'force' }], note: 'вместе с Магическим отражением' }],
         },
     ],
@@ -64,7 +64,7 @@ export const bladesinging = {
             id: 'song-of-defense', n: 'Песнь защиты', en: 'Song of Defense',
             acts: [{ id: 'song-of-defense', n: 'Песнь защиты', cost: 'reaction', when: 'damage', if: 'act:bladesong', pay: [{ slot: 'any' }], less: '5 * slot', note: 'урон меньше на 5 × круг ячейки' }],
         },
-        { id: 'song-of-victory', n: 'Песнь победы', en: 'Song of Victory', mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.int)', if: 'act:bladesong' }] },
+        { id: 'song-of-victory', n: 'Песнь победы', en: 'Song of Victory', lifts: ['bladesong'], mods: [{ k: 'dmg.melee-weapon', v: 'max(1, mod.int)', if: 'act:bladesong' }] },
     ],
 };
 export const orderOfScribes = {
@@ -125,7 +125,7 @@ export const chronurgyMagic = {
         },
         {
             id: 'arcane-abeyance', n: 'Сжатие магии', en: 'Arcane Abeyance',
-            acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', if: 'lvl:1 & !lvl:5', use: { n: 1, on: 'short' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
+            acts: [{ id: 'arcane-abeyance', n: 'Сжатие магии', cost: 'free', when: 'cast', if: 'lvl:1 & !lvl:5', use: { n: 1, on: 'short' }, hook: 'bead', alter: [{ k: 'bead' }], eff: { dur: '1 h' }, note: 'ячейка 4 круга и ниже; бусина держится 1 час' }],
         },
         {
             id: 'convergent-future', n: 'Вероятное будущее', en: 'Convergent Future',
@@ -151,7 +151,7 @@ export const graviturgyMagic = {
             spells: dunamancy,
             note: 'заклинания дунамантии («Руководство исследователя Уайлдмаунта») входят в ваш список: пятнадцать, от заговора до 9 круга',
         },
-        { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', note: 'после заклинания на существо (согласное, попали атакой или провалило спасбросок) — сдвинуть его на 5 футов в свободное место' },
+        { id: 'gravity-well', n: 'Гравитационный колодец', en: 'Gravity Well', mods: [{ k: 'say.spell', v: 'попали, цель провалила спасбросок или согласна — можно сдвинуть её на 5 футов' }], note: 'после заклинания на существо (согласное, попали атакой или провалило спасбросок) — сдвинуть его на 5 футов в свободное место' },
         {
             id: 'violent-attraction', n: 'Агрессивное притяжение', en: 'Violent Attraction',
             acts: [{ id: 'violent-attraction', n: 'Агрессивное притяжение', cost: 'reaction', when: 'ally-hit', range: 60, use: { n: 'max(1, mod.int)', on: 'long' }, dmg: [{ d: '1d10', t: 'weapon' }], note: 'видимое существо в 60 футах попало атакой оружием: её урон больше' },

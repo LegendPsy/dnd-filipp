@@ -2,7 +2,7 @@
 // Исходник: engine/core/life.js
 import * as D from '../format/dict.js';
 import { actRec, Refuse } from './ctx.js';
-import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use } from './actions.js';
+import { addAct, wayOf, spellFormPick, spellFormEnter, advFrom, use, didNote } from './actions.js';
 import { hpMaxOf, propsOf, revived, summonsAsleep, summonsDead, summonsGone } from './summons.js';
 import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
@@ -275,7 +275,7 @@ export function damage(c, cmd) {
     if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious')))
         concCheck(c, n, cmd);
 }
-export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg']);
+export const HALVES = new Set(['half-dmg', 'res-dmg', 'void-dmg', 'soak-dmg']);
 export const withDamage = (raw) => !!raw && (HALVES.has(raw.hook) || raw.less !== undefined);
 export const lessAlone = (raw, view) => { var _a; return !!(view === null || view === void 0 ? void 0 : view.from) || ([]).concat((_a = raw === null || raw === void 0 ? void 0 : raw.when) !== null && _a !== void 0 ? _a : []).some((w) => w.startsWith('ally-') || w === 'other-roll'); };
 export const onlyFromAttack = (raw) => {
@@ -330,6 +330,17 @@ function halved(c, sh, cmd) {
             c.no('type', `«${raw.n || a.n}» не помогает от урона этого вида`);
         if (raw.less !== undefined) {
             n -= lessen(c, raw, n, cmd.opts || {});
+            continue;
+        }
+        if (raw.hook === 'soak-dmg') {
+            c.inDmg = true;
+            try {
+                use(c, { t: 'use', act: raw.id, opts: { fresh: true } });
+            }
+            finally {
+                c.inDmg = false;
+            }
+            c.out.soak = { act: raw.id, thp: c.st.hp.temp };
             continue;
         }
         if (raw.use) {
@@ -481,6 +492,7 @@ function hurt(c, n, crit, hit = {}) {
         c.emit('res.spend', { res: keep.res, n: 1 });
         c.emit('use', { act: keep.id });
         c.out.kept = keep.id;
+        didNote(c, { id: keep.id }, c.sheet());
         c.dirty();
         return;
     }
