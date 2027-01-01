@@ -92,7 +92,7 @@ const TIME = {
   'ui/rows': 1.2, 'ui/tap-ios': 1.2, 'ui/wide-keys': 1.1, 'body/perf': 1, 'ui/desc-audit': 1, 'ui/own-fighters': 1, 'ui/roll-idle': 1, 'ui/tabbar2': 1,
   'ui/win-back': 1, 'ui/own-mages': 0.9, 'ui/swipe-drag': 0.9, 'body/stand': 0.8, 'ui/attack-quick': 0.8, 'ui/cards': 0.8, 'ui/empowered': 0.8,
   'ui/fight-read': 0.8, 'ui/level': 0.8, 'ui/not-lost': 0.8, 'ui/own-artificer': 0.8, 'ui/own-item': 0.8, 'ui/party': 0.8, 'ui/soul-astral-foe': 0.8,
-  'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
+  'ui/fx-cost': 1.2, 'ui/twin-shot': 0.8, 'body/dice-stand': 0.7, 'ui/card-insides': 0.7, 'ui/create': 0.7, 'ui/drawer-acts': 0.7, 'ui/fight': 0.7, 'ui/hero-corners': 0.7,
   'ui/mode-once': 0.7, 'ui/roll-boost': 0.7, 'ui/tab-order': 0.7, 'shell/old-phones': 0.6, 'shell/virtual-phones': 0.6, 'ui/card-leave': 0.6,
   'ui/consumables': 0.6, 'ui/dress': 0.6, 'ui/home': 0.6, 'ui/now-sheet-layout': 0.6, 'ui/path': 0.6, 'ui/rage-echo-ward-drake': 0.6, 'ui/raise': 0.6,
   'ui/surge-way': 0.6,

@@ -9,7 +9,7 @@ import { put } from './lens.js';
 const M = 14;
 
 /* O середина пластины на листе, A размер листа, SL 0 Страж (тяжёлая светлая сталь, латунь), 1 Лазутчик (тёмная, косо срезанная), ID своё у каждой, LIT 0 сталь, 1 ток */
-const PLATE = `uniform vec2 O; uniform vec2 A; uniform float SL; uniform float ID; uniform float LIT;
+export const PLATE = `uniform vec2 O; uniform vec2 A; uniform float SL; uniform float ID; uniform float LIT;
 float bx(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 vec2 hb(){return R*.5-${M}.;}
 float small(){vec2 b=hb();return step(min(b.x,b.y),15.)+step(b.x,24.);}

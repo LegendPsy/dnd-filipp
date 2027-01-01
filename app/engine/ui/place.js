@@ -251,9 +251,10 @@ export function wholeWords(grid) {
  * рядом с одиночной плиткой пустовало и не занималось (Алексей 2026-12-23).
  * Есть place.more — лишнее уходит плиткой «ещё N · все ›» (место не прокручивается, а ряд отдан под неё).
  * Запоминает place.rows и place.shown (сколько плиток видно на самом деле).
- * @param {Place} b @param {number} rows
+ * @param {Place} b @param {number} rows @param {boolean} [later] подписи подгонит тот, кто зовёт, одним разом на все места (wholeWords): каждая
+ *   подгонка заставляет телефон заново разложить весь лист, и при нескольких примерках подряд первый кадр после нажатия запинался
  */
-export function fillPlace(b, rows) {
+export function fillPlace(b, rows, later = false) {
   // внутри поля есть и другое место («Стихии» в блоке умений): имя места носит сама сетка
   if (!b.grid.dataset.place) b.field.dataset.place = b.id;
   b.grid.replaceChildren();
@@ -265,7 +266,7 @@ export function fillPlace(b, rows) {
   if (!b.items.length && b.empty) b.grid.append(el('p', 'ft-empty', b.empty));
   b.rows = rows;
   b.shown = shown;
-  wholeWords(b.grid);
+  if (!later) wholeWords(b.grid);
 }
 
 /** Сколько рядов нужно месту, чтобы показать всё (не меньше одного). @param {Place} b */

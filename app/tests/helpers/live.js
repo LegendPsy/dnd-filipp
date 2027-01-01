@@ -1,9 +1,11 @@
 // Живые эффекты интерфейса: сыграть событие на листе, прервать, отменить, сверить лист (tests/ui/live*.test.js).
 import assert from 'node:assert/strict';
+import { appendFileSync } from 'node:fs';
 import { watchErrors, waitReady, still } from './browser.js';
 import { rules2014 } from '../../rules/2014/index.js';
 import { makeRules } from '../../engine/format/check.js';
 import { apply } from '../../engine/core/apply.js';
+import { heavy, probe } from './fx-cost.js';
 
 const rules = makeRules(rules2014());
 
@@ -27,16 +29,25 @@ export function past(hero, list, n) {
   return h;
 }
 
-/** Лист героя. @param {import('playwright').Browser} browser @param {{appUrl: string}} server @param {any} hero @param {string} tab @param {any} [o] */
-export async function openAt(browser, server, hero, tab, o = {}) {
+/** Лист героя. @param {import('playwright').Browser} browser @param {{appUrl: string}} server @param {any} hero @param {string} tab @param {any} [o] @param {() => void} [early] поставить в страницу до её кода */
+export async function openAt(browser, server, hero, tab, o = {}, early) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...o });
   await ctx.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+  if (early) await ctx.addInitScript(early);
   const page = await ctx.newPage(), errors = watchErrors(page);
   await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}`);
   await waitReady(page);
   await page.waitForTimeout(250);
   return { ctx, page, errors };
 }
+
+/** Какие рисунки видеокарты лист готовит этому герою заранее (engine/ui/live/prepare.js). @param {import('playwright').Page} page @returns {Promise<string[]>} */
+const planned = (page) => page.evaluate(async () => {
+  const { looksFor, wordsOf } = await import(new URL('../../engine/ui/live/prepare.js', location.href).href), c = /** @type {any} */ (window).APP_SHEET.ctx;
+  return looksFor(wordsOf(c.hero, c.sheet));
+});
+/** Рисунки, которых никто заранее не готовит: их начало. @param {string[]} cold @param {string[]} ready */
+export const unready = (cold, ready) => cold.filter((t) => t.includes('vec4 look(') && !ready.some((s) => t.includes(s))).map((t) => t.slice(t.indexOf('float n3(') + 130, t.indexOf('float n3(') + 210));
 
 /** Сыграть команды и сказать, какой эффект взялся. @param {import('playwright').Page} page @param {any[]} act */
 export const play = (page, act) => page.evaluate((list) => {
@@ -60,10 +71,25 @@ export const face = (page) => page.evaluate(() => ({
 export const fresh = async (page) => { await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.redraw()); await page.waitForTimeout(250); return face(page); };
 
 /**
+ * С этого мига считать, что сцена просит у телефона; ответ звать, когда она доиграла: не тяжела ли и не собирала ли что-то на ходу.
+ * @param {import('playwright').Page} page открыта с измерителем (probe) @param {string} n @returns {Promise<() => Promise<void>>}
+ */
+async function watched(page, n) {
+  const ready = await planned(page);
+  await page.evaluate(() => /** @type {any} */ (window).FX_COST.watch());
+  return async () => {
+    const cost = await page.evaluate(() => /** @type {any} */ (window).FX_COST.seen());
+    assert.deepEqual(heavy(cost.frames), [], `${n}: айфон такой кадр не успеет, сцена будет дёргаться (docs/ПРАВИЛА-ЭФФЕКТОВ.md, раздел 5)`);
+    assert.deepEqual(unready(cost.cold, ready), [], `${n}: рисунок видеокарты собирается прямо во время сцены. Впишите его в таблицу: node tools/fx-cost.js /tmp/fx.jsonl ИМЯ, затем node tools/fx-looks.js /tmp/fx.jsonl`);
+  };
+}
+
+/**
  * Каждый эффект: играет, отменяется, прерывается, и лист всякий раз ровно такой, каким он стал.
  * @param {import('playwright').Browser} browser @param {{appUrl: string}} server @param {Play[]} plays
  */
 export async function playAll(browser, server, plays) {
+  if (process.env.FX_COST) return costAll(browser, server, plays); // не проверка, а замер: tools/fx-cost.js
   for (const [id, who, tab, set, doing] of plays) {
     const hero = past(who(), set, id), act = typeof doing === 'function' ? doing(hero) : doing, n = `${id} ${JSON.stringify(act)}`;
     const bare = (/** @type {any} */ h) => JSON.stringify({ ...h, log: 0 }), step = bare(past(hero, act, n)) !== bare(hero);
@@ -71,11 +97,12 @@ export async function playAll(browser, server, plays) {
     if (slow) await playInner(browser, server, hero, slow, act, n);
     // концентрация живёт ещё и в строке «Действует» на листе, а у остального долгого на листе своей сцены нет
     if (slow && id === 'tile.deed') continue;
-    const { ctx, page, errors } = await openAt(browser, server, hero, tab);
-    const was = await face(page);
+    const { ctx, page, errors } = await openAt(browser, server, hero, tab, {}, probe);
+    const was = await face(page), light = await watched(page, n);
     assert.equal(await play(page, act), id, `${n}: взялся не тот эффект`);
     await page.locator('.live-fx').waitFor({ state: 'attached' });
     await still(page);
+    await light();
     const end = await face(page);
     assert.equal(end.left, 0, `${n}: слой не убран`);
     assert.deepEqual(end.hidden, was.hidden, `${n}: что-то осталось спрятанным`);
@@ -113,6 +140,37 @@ export async function playAll(browser, server, plays) {
   }
 }
 
+/**
+ * Замер вместо проверки: те же дела, по разу, и что стоил каждый кадр. Строка на дело дописывается в файл FX_COST.
+ * @param {import('playwright').Browser} browser @param {{appUrl: string}} server @param {Play[]} plays
+ */
+async function costAll(browser, server, plays) {
+  // лист открываем заново, а телефон оставляем тот же: так в несколько раз быстрее, чем новый телефон на каждое дело
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 }), page = await ctx.newPage();
+  await ctx.addInitScript(probe);
+  const only = process.env.FX_ONLY ? new RegExp(process.env.FX_ONLY) : null;
+  for (const [id, who, tab, set, doing] of plays) {
+    const say = (/** @type {any[]} */ l) => l.map((c) => c.spell || c.act || c.row || c.id || c.t).join('+');
+    if (only && typeof doing !== 'function' && !only.test(`${id} ${say(doing)}`)) continue;
+    const hero = past(who(), set, id), act = typeof doing === 'function' ? doing(hero) : doing, name = `${id} ${say(act)}`;
+    if (only && !only.test(name)) continue;
+    await ctx.addInitScript((h) => { try { localStorage.clear(); } catch { /* пустая страница */ } /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, hero);
+    await page.goto(`${server.appUrl}stand/sheet/?tab=${tab}`);
+    await waitReady(page);
+    await page.waitForTimeout(1800); // заранее готовится то же, что и у игрока, пока лист просто открыт
+    const slow = tab === 'fight' ? slowIn(act) : ''; // долгое играет на плитке правой шторки, как у playInner
+    if (slow) { await openInner(page); await tapInner(page, slow); }
+    await page.evaluate((list) => {
+      const w = /** @type {any} */ (window), A = w.APP_SHEET;
+      w.FX_COST.start(() => { for (const c of list) { const r = A.ctx.play(c); if (r?.no) throw new Error(JSON.stringify(r.no)); } A.redraw(); });
+    }, act);
+    await page.waitForFunction(() => !document.querySelector('.sheet[data-live], .live-fx'), null, { timeout: 120000 });
+    const got = await page.evaluate(() => /** @type {any} */ (window).FX_COST.stop());
+    appendFileSync(/** @type {string} */ (process.env.FX_COST), JSON.stringify({ name, ...got }) + '\n');
+  }
+  await ctx.close();
+}
+
 /** Где стоит правая шторка: на телефоне её открывают, на планшете это вкладка «Умения», на компьютере она всегда сбоку. @type {[string, any, string][]} */
 const INNER = [['телефон', {}, 'fight'], ['планшет', { viewport: { width: 1180, height: 820 } }, 'magic'], ['компьютер', { viewport: { width: 1440, height: 900 }, isMobile: false }, 'gear']];
 /** Слова и спрятанное в правой шторке: прерванная сцена обязана вернуть и её. @param {import('playwright').Page} page */
@@ -139,7 +197,7 @@ export async function tapInner(page, spell) {
  */
 async function playInner(browser, server, hero, spell, act, n) {
   for (const [where, size, tab] of INNER) {
-    const { ctx, page, errors } = await openAt(browser, server, hero, tab, size), at = `${n}, шторка, ${where}`;
+    const { ctx, page, errors } = await openAt(browser, server, hero, tab, size, probe), at = `${n}, шторка, ${where}`;
     await openInner(page);
     const was = await inner(page);
     const go = async () => {
@@ -155,7 +213,9 @@ async function playInner(browser, server, hero, spell, act, n) {
       assert.deepEqual(end.hidden, was.hidden, `${at}, ${why}: что-то осталось спрятанным`);
       assert.deepEqual(end, await innerFresh(page), `${at}, ${why}: шторка не та`);
     };
+    const light = size.viewport ? null : await watched(page, at);
     await go();
+    if (light) { await still(page); await light(); }
     await clean('доиграл');
     // на широких экранах то же правило, что у onWide: взялась, сыграла и убрала за собой; отмену и обрыв проверил телефон
     if (size.viewport) { assert.deepEqual(errors, [], at); await ctx.close(); continue; }
