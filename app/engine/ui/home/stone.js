@@ -52,6 +52,8 @@ export function stoneOn(leaf, stage, o) {
     raf = 0; if (off) return;
     if (gem.dead) { cv.remove(); off = true; o.onDead?.(); return; }
     if (!gem.ready()) { raf = requestAnimationFrame(frame); return; }
+    // браузер иногда зовёт два кадра с одним и тем же временем: шаг ноль, и деление на него навсегда портит ход камня (он чернеет)
+    if (now <= beat) { raf = requestAnimationFrame(frame); return; }
     // в покое рисуем каждый второй (третий…) кадр экрана: считаем кадры, а не миллисекунды, тогда шаг всегда одинаковый
     if (beat) beats.push(now - beat); beat = now;
     if (beats.length > 41) { // частота экрана: 60, 120 или 30 (экономия заряда); три самых долгих шага это случайные заминки, их не считаем
