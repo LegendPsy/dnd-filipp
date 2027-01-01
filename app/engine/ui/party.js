@@ -13,7 +13,7 @@ import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
 import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
-import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
+import { normCode, showCode, cardOf, stockOf, stockIn, PARTY_MAX } from '../store/party.js';
 import { inviteText } from '../store/party-code.js';
 import { makePost } from '../store/post.js';
 import { makePartySync } from '../store/party-sync.js';
@@ -366,9 +366,8 @@ export function mountParty(app, ctx, link, lay) {
    * @param {any} it @param {number} n @param {() => void} then @returns {Promise<string>} '' или почему не вышло
    */
   const give = (it, n, then) => {
-    const name = it.id !== undefined ? ctx.rules.items?.get?.(it.id)?.n || it.id : it.name;
     const what = it.id !== undefined ? { id: it.id } : { name: it.name };
-    const k = it.id ?? 'n:' + String(name).toLowerCase();
+    const { k, name } = stockOf(it, ctx.rules);
     return act('give', {
       key: `stock:${k}`, n: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы`,
       ch: { stock: { k, ...(it.id !== undefined ? { id: it.id } : {}), name, d: n }, note: `${name}${n > 1 ? ` × ${n}` : ''} — из своей сумки в запасы` },
@@ -569,7 +568,7 @@ export function mountParty(app, ctx, link, lay) {
     const grid = markPlace(el('div', 'm2-grid'), 'party.things');
     for (const { it, k, tap } of list) {
       const known = it.id !== undefined && ctx.rules.items?.has?.(it.id);
-      const b = tileEl(tileOf(ctx, { kind: 'item', it: { ...(known ? { id: it.id } : { name: it.name }), n: it.n ?? 1 } }), tap, { cls: 'b2-it' });
+      const b = tileEl(tileOf(ctx, { kind: 'item', it: { ...(known ? stockIn({ id: it.id, k }, ctx.rules) : { name: it.name }), n: it.n ?? 1 } }), tap, { cls: 'b2-it' });
       b.dataset.k = k;
       grid.append(b);
     }
@@ -598,7 +597,7 @@ export function mountParty(app, ctx, link, lay) {
     const known = x.id && ctx.rules.items?.has?.(x.id);
     const n = `${x.name} — себе в сумку`;
     // взял — карточка закрылась, как после любого дела
-    act('take', { key: `stock:${x.k}`, n, ch: { stock: { k: x.k, d: -1 }, note: n }, own: { in: known ? { id: x.id } : { name: x.name } } }, () => ctx.drawer.hide());
+    act('take', { key: `stock:${x.k}`, n, ch: { stock: { k: x.k, d: -1 }, note: n }, own: { in: known ? stockIn(x, ctx.rules) : { name: x.name } } }, () => ctx.drawer.hide());
   }
 
   /** Казна: пять монет, «−» и «+» по 1 и 10; монеты перекладываются из своего кошелька или «нашли / потратили». */

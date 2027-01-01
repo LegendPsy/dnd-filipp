@@ -439,15 +439,21 @@ const TAIL = new RegExp(`^(\\s+(?:(?:${DT.map((x) => x[2]).join('|')})\\s+)?ур
 
 const END_VERB = /(?:конча|заканчива|оканчива|прекраща)ется|(?:закончится|кончится|окончится|прекратится)/i;
 
-/** Плашка «Когда кончается». @param {string} text */
+/** Слова о возвращении: своя шапка, иначе под «Когда кончается» стояло «Когда восстанавливается» (ОЩ-152). */
+const BACK_HEAD = /^(?:Когда (?:снова можно|восстанавливается|возвращается)|Снова|Восстановление|Перезарядка)\s*:\s*/i;
+
+/** Плашка под абзацем: «Когда кончается», «Когда снова можно» или «Заряды» — по тому, о чём сам текст. @param {string} text */
 function endBox(text) {
+  const t = text.trim();
+  const back = BACK_HEAD.test(t) || (!/^Когда кончается/i.test(t) && /(?:снова (?:на |работает)|доступно снова|восстанавлива(?:ет|ют))/i.test(t) && !END_VERB.test(t));
+  const head = /^Заряды\s*:/i.test(t) ? 'Заряды' : back ? 'Когда снова можно' : 'Когда кончается';
   const d = document.createElement('div');
   d.className = 'mk-end';
   const h = document.createElement('b');
   h.className = 'mk-end-h';
-  h.append(glyph('dur'), 'Когда кончается');
+  h.append(glyph('dur'), head);
   const body = document.createElement('div');
-  body.append(markText(text.replace(/^\s*Когда\s+кончается\s*:\s*/i, '').replace(/^./, (c) => c.toUpperCase())));
+  body.append(markText(t.replace(/^(?:Когда\s+кончается|Заряды)\s*:\s*/i, '').replace(BACK_HEAD, '').replace(/^./, (c) => c.toUpperCase())));
   d.append(h, body);
   return d;
 }
@@ -474,8 +480,10 @@ export function markInto(box, text, o = {}) {
           const parts = t.replace(/([.!?…])\s+(?=[А-ЯЁ«—])/g, '$1\u0001').split('\u0001');
           /** @type {string[]} */
           const keep = [];
-          for (const x of parts) {
-            if (END_VERB.test(x) && x.length < 400) ends.push(endBox(x));
+          for (const [j, x] of parts.entries()) {
+            // кусок фразы вокруг метки («…спасбросок; при успехе слепота кончается») плашкой не бывает: рвалась бы сама фраза (ОЩ-140)
+            const whole = (j > 0 || i === 0) && (j < parts.length - 1 || i === pieces.length - 1 || /[.!?…]\s*$/.test(x));
+            if (whole && END_VERB.test(x) && x.length < 400) ends.push(endBox(x));
             else keep.push(x);
           }
           t = keep.join(' ');

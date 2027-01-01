@@ -106,7 +106,7 @@ test('урон и спасброски новых кнопок — из книг
   const T = [
     ['staff-of-ruling', 'boom6', 'dex', 15, '6d6'], ['staff-of-ruling', 'boom10', 'dex', 15, '10d6'], ['staff-of-the-forgotten-one', 'v2', 'dex', 18, '24d10'],
     ['ruby-rod-of-asmodeus', 'v2', 'dex', 18, '12d8'], ['ruby-rod-of-asmodeus', 'v3', 'con', 19, '12d8'], ['ruby-rod-of-asmodeus', 'v4', 'dex', 19, '12d10'],
-    ['smokepowder', 'v1', 'dex', 12, '1d6'], ['smokepowder', 'v2', 'dex', 12, '9d6'], ['ythryn-mythallar', 'v3', 'con', 22, '20d10 + 70'],
+    ['smokepowder', 'v1', 'dex', 12, '1d6'], ['smokepowder', 'v2', 'dex', 12, '9d6'],
     ['jewel-of-three-prayers-exalted', 'v4', 'con', 18, '4d10'], ['flying-citadel-helm', 'v2', 'dex', 20, '6d12'],
   ];
   for (const [id, a, ab, dc, d] of T) {
@@ -114,7 +114,7 @@ test('урон и спасброски новых кнопок — из книг
     assert.deepEqual([x?.save.ab, x?.save.dc, x?.dmg[0].d], [ab, dc, d], `${id} ${a}`);
   }
   // урон самому герою: хиты снимает приложение, спасбросок назван словами
-  for (const [id, a, dc, d] of /** @type {[string, string, number, string][]} */ ([['scorpion-armor', 'v1', 15, '10d10 + 45'], ['shard-solitaire-ruby', 'burn', 16, '3d10'], ['infernal-puzzle-box', 'v2', 18, '12d6']])) {
+  for (const [id, a, dc, d] of /** @type {[string, string, number, string][]} */ ([['scorpion-armor', 'v1', 15, '10d10 + 45'], ['shard-solitaire-ruby', 'burn', 16, '3d10'], ['infernal-puzzle-box', 'v2', 18, '12d6'], ['ythryn-mythallar', 'v3', 22, '20d10 + 70']])) {
     const x = actOf(id, a) || rec(id).acts.flatMap((/** @type {any} */ y) => y.eff?.acts || []).find((/** @type {any} */ y) => y.id === `${id}-${a}`);
     assert.equal(x?.hurts?.d, d, `${id} ${a}`);
     assert.match(x.note, new RegExp(`Сл ${dc}`), `${id} ${a}`);

@@ -296,7 +296,7 @@ function gainCharges(c, uid, n, ch) {
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === uid);
   if (it && ch?.ever) everFits(c, ch, n);
   const got = Math.min(n, it?.ch || 0);
-  if (!it || !got) c.no('full', `Вещь полна: ${ch?.max ?? 0} из ${ch?.max ?? 0}. Больше она не вместит`);
+  if (!it || !got) c.no('full', `Вещь полна: ${ch?.max ?? 0} из ${ch?.max ?? 0}. ${ch?.full ?? 'Больше она не вместит'}`);
   it.ch -= got;
   if (!it.ch) delete it.ch;
   if (ch.ever) it.sum = (it.sum || 0) + got;
@@ -1494,7 +1494,8 @@ export function cast(c, cmd) {
     }
     // заклинание из вещи (И4б): Сл и атака вещи, если названы («Сл 15»); остальное — лучшие у героя.
     // Своя Сл вещи — без прибавок класса (entry без cls)
-    if (c.viaAct.item) {
+    // и тогда, когда самой вещи уже нет: зелье выпито, а его заклинание ещё час в руках (ОЩ-136)
+    if (c.viaAct.item || c.viaAct.ofItem) {
       const best = entry || [...sh.spellcasting].sort((/** @type {any} */ a, /** @type {any} */ b) => b.dc - a.dc)[0];
       if (c.viaAct.dc !== undefined || c.viaAct.atk !== undefined) entry = { id: rec.id, dc: c.viaAct.dc ?? best?.dc, atk: c.viaAct.atk ?? best?.atk, fixed: true };
       else if (!entry && best) entry = { id: rec.id, cls: best.cls, ab: best.ab, dc: best.dc, atk: best.atk };
@@ -4291,7 +4292,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, thing: thingFrom(c, view), dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, ofItem: view?.src?.kind === 'item', thing: thingFrom(c, view), dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });

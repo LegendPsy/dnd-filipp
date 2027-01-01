@@ -2510,14 +2510,15 @@ function atkLine(a) {
   const p = [];
   if (a.hit !== undefined) p.push(signed(a.hit));
   if (a.dc) p.push(`Сл ${a.dc} ${AB_SAVE[a.save] || ''}`.trim());
-  if (a.dmg) p.push(`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
+  if (a.dmg && a.dmg !== '0') p.push(`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`);
   for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' · ');
 }
 
 /** Урон атаки одной строкой: «2 × 1к10 огонь + 1к6 холод». @param {any} a */
 function atkDmg(a) {
-  if (!a.dmg) return '';
+  // сеть урона не наносит: «0 дробящий» не пишем (ОЩ-140)
+  if (!a.dmg || (a.dmg === '0' && !a.extra?.length)) return '';
   const p = [`${a.rep ? a.rep + ' × ' : ''}${dd(a.dmg)}${a.t && a.t !== 'roll' ? ' ' + dmgWord(a.t) : ''}`];
   for (const x of a.extra || []) p.push(`${plusD(x.d)} ${dmgWord(x.t)}`.trim());
   return p.join(' ');
@@ -2683,7 +2684,8 @@ export function atkSheet(ctx, a, mode = {}) {
         const fact = (k, v) => addFact(facts, k, v);
         if (x.hit !== undefined) fact('Попадание', `${signed(x.hit)} к к20`);
         if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
-        if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
+        // сеть урона не наносит: числа «0» не пишем, условие сказано текстом
+        if (x.dmg && dd(x.dmg) !== '0') fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
         if (a.kind === 'act') {
           if (thr || a.range === 'ranged') fact('Дальность', rngWords(ctx, x, thr));
           else fact('Дальность', `${a.reach || 5} футов`);
@@ -3063,6 +3065,14 @@ function dmgStep(ctx, flow, a, base0, crit, quick) {
   if (base0.blow) { base0.blow([crit]); return; }
   flow.replaceChildren();
   useMark(flow, true, 1);
+  // сеть: урона нет, бросать нечего — сразу то, что она делает при попадании (ОЩ-140)
+  if (a.dmg === '0' && !a.extra?.length) {
+    flow.append(el('p', 'drawer-foot', 'Урона это оружие не наносит.'));
+    nextTiles(ctx, flow, offers(ctx.hero, { t: 'my-hit', with: base0.with, crit }, ctx.rules).list.filter((/** @type {any} */ x) => x.can && !x.auto), 'При попадании');
+    useTail(ctx, flow, false);
+    reveal(flow);
+    return;
+  }
   // перескочивший снаряд бьёт другую цель: отмеченной на «Поле боя» его урон не идёт
   const { leap, ...base } = base0;
   const foe = leap ? undefined : pickedFoe(ctx);

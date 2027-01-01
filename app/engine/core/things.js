@@ -75,7 +75,7 @@ export function baseFits(rules, rec, id) {
   return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 
-/** item.add {id?, n?, name?, note?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
+/** item.add {id?, n?, name?, note?, base?, hid?, price?, sp?, ch?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
   if (cmd.id !== undefined && !c.rules.items.has(cmd.id)) c.no('unknown', 'Такой вещи нет в правилах. Добавьте её своей: с названием');
@@ -108,6 +108,9 @@ export function itemAdd(c, cmd) {
   // вещь приходит не полной: в ней копят (жезл поглощения начинает с нуля, сколько уже есть — говорит мастер)
   const start = rec0?.magic?.charges?.start;
   if (start !== undefined && Number.isInteger(rec0?.magic?.charges?.max)) it.ch = rec0.magic.charges.max - start;
+  // из запасов партии: что записано на свитке и сколько зарядов потрачено — как положили (ОЩ-49)
+  if (cmd.sp !== undefined && rec0 && !rec0.sp && c.rules.spells.has(cmd.sp) && (rec0.acts || []).some((/** @type {any} */ a) => a.scroll !== undefined || a.store)) it.sp = cmd.sp;
+  if (cmd.ch > 0 && rec0 && chargesOf(rec0)) it.ch = cmd.ch;
   if (cmd.price !== undefined) {
     if (!(cmd.price >= 0)) c.no('bad', 'Цена: 0 и больше');
     it.price = cmd.price;

@@ -434,7 +434,7 @@ text('сюжетная вещь или артефакт приключения: 
   'prismatic-well',
   'horned-ring', 'gravenhollow-compass-ring',
   'sekolahian-worshiping-statuette',
-  'devastation-orb-of-water', 'helm-of-the-scavenger', 'wheel-of-wind-and-water', 'wildspace-orrery',
+  'devastation-orb-of-water', 'wheel-of-wind-and-water', 'wildspace-orrery',
 ]);
 text('вещь чудовища (карги, мозгоеда): у героя её свойство не работает', [
   'hag-eye', 'soul-bag', 'shield-of-far-sight', 'mind-flayer-skull', 
@@ -453,5 +453,5 @@ text('бытовое свойство без броска: хранит, чин�
   'bag-of-devouring', 'chest-of-preserving', 'lock-of-trickery', 'enduring-spellbook',
   'nolzurs-marvelous-pigments', 'pole-of-angling', 'keycharm', 'scribes-pen', 'wand-sheath', 'armblade', 'ersatz-eye',
   'prosthetic-limb', 'cast-off-armor', 'ruby-of-the-war-mage', 'ring-of-water-walking', 'charlatans-die', 'adamantine-weapon', 'silvered-weapon',
-  'ioun-stone-sustenance', 'psi-crystal',
+  'ioun-stone-sustenance',
 ]);

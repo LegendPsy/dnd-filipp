@@ -1824,8 +1824,9 @@ function itemRec(r, x, ctx) {
     }
     // какие изменения работают и без настройки
     if (x.magic.free !== undefined && !(x.magic.attune && Array.isArray(x.magic.free) && x.magic.free.length && x.magic.free.every((/** @type {any} */ k) => (x.mods || []).some((/** @type {any} */ m) => m.k === k)))) r.add(path + '.magic.free', 'ключи изменений этой вещи, у вещи с настройкой');
-    if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last', 'start', 'ever'])) {
+    if (x.magic.charges !== undefined && shape(r, path + '.magic.charges', x.magic.charges, ['max'], ['back', 'on', 'last', 'start', 'ever', 'full'])) {
       if (x.magic.charges.ever !== undefined && !(isInt(x.magic.charges.ever) && x.magic.charges.ever > 0)) r.add(path + '.magic.charges.ever', 'сколько вещь примет за всё время: целое больше 0');
+      if (x.magic.charges.full !== undefined && typeof x.magic.charges.full !== 'string') r.add(path + '.magic.charges.full', 'что бывает, когда заряды в полную вещь не входят, словами');
       num(r, path + '.magic.charges.max', x.magic.charges.max, ctx);
       if (x.magic.charges.start !== undefined && !(isInt(x.magic.charges.start) && x.magic.charges.start >= 0)) r.add(path + '.magic.charges.start', 'сколько зарядов у новой вещи: целое от 0');
       if (x.magic.charges.back !== undefined) num(r, path + '.magic.charges.back', x.magic.charges.back, ctx);

@@ -40,7 +40,10 @@ export const AFTER = {
   attack: (_c, _r, dice) => dice || 'шаги атаки ведёт карточка',
   surge: LEAVE, 'surge.pick': LEAVE, 'row.pick': LEAVE,
   // хиты, состояния, эффекты
-  'hp.damage': (_c, r) => r?.out?.concDue === undefined || 'за этот урон ещё бросают спасбросок концентрации', 'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
+  'hp.damage': (_c, r) => (r?.out?.concDue !== undefined ? 'за этот урон ещё бросают спасбросок концентрации'
+    // хиты не те, что ждали: окно объясняет почему («Разноцветная роза» рассыпалась, умение оставило 1 хит)
+    : r?.out?.crumb || typeof r?.out?.kept === 'string' ? 'урон приняла вещь или умение: игрок читает, почему хиты такие' : LEAVE),
+  'hp.heal': LEAVE, 'hp.temp': LEAVE, 'death.stable': LEAVE, 'death.revive': LEAVE,
   'conc.drop': LEAVE, 'act.end': LEAVE, 'act.leave': LEAVE, 'eff.add': LEAVE,
   'cond.on': LEAVE, 'cond.off': LEAVE, 'ill.on': LEAVE, 'ill.off': LEAVE, stand: LEAVE, 'exh.set': LEAVE,
   'insp.set': LEAVE, 'form.enter': LEAVE, 'form.leave': LEAVE, 'form.gear': LEAVE,

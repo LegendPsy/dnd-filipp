@@ -42,6 +42,8 @@ const has = (/** @type {any} */ s, /** @type {string} */ act) => s.acts.find((/*
 const attackOf = (/** @type {any} */ h, /** @type {string} */ uid) => sheet(h).attacks.find((/** @type {any} */ a) => a.uid === uid);
 
 import { offers } from '../../engine/core/offers.js';
+import { stockOf, stockIn } from '../../engine/store/party.js';
+import { moveOn } from '../../engine/store/post.js';
 import { says, shownBy } from '../../engine/core/says.js';
 import { thingName } from '../../engine/core/spend.js';
 
@@ -291,4 +293,35 @@ test('дополнения Б8: удар по себе, рапира без +3, 
   const g = press(put(hero(), 'gauntlets-of-flaming-fury', { slot: 'hands', att: true }).h, 'gauntlets-of-flaming-fury-b1').hero;
   const fist = sheet(g).attacks.find((/** @type {any} */ a) => a.kind === 'unarmed');
   assert.ok(!JSON.stringify(fist).includes('fire'));
+});
+
+test('свиток и палочка проходят через запасы партии такими, какими их положили (ОЩ-49)', () => {
+  const sp = [...rules.spells.values()].find((/** @type {any} */ x) => x.lvl === 3 && x.n === 'Огненный шар')?.id;
+  let { h, uid } = put(hero(), 'spell-scroll-3rd-level');
+  h = run(h, { t: 'item.write', uid, spell: sp }).hero;
+  const a = h.bag.items[0];
+  const wand = { ...put(hero(), 'wand-of-fireballs').h.bag.items[0], ch: 7 };
+  for (const [it, word] of [[a, 'Огненный шар'], [wand, 'потрачено 7'], [put(hero(), 'dagger').h.bag.items[0], 'Кинжал']]) {
+    const s = stockOf(it, rules);
+    assert.ok(s.k.length <= 80 && s.name.length <= 60 && s.name.includes(word), JSON.stringify(s));
+    const r = /** @type {any} */ (moveOn(hero(), { in: stockIn({ k: s.k, id: it.id }, rules) }, rules));
+    const { uid: _a, ...got } = r.hero.bag.items.at(-1), { uid: _b, ...want } = it;
+    assert.deepEqual(got, want);
+  }
+});
+
+test('зелье выпито, а Сл его заклинания остаётся (ОЩ-136)', () => {
+  const h = press(put(hero(), 'potion-of-animal-friendship').h, 'potion-of-animal-friendship-use').hero;
+  assert.equal(press(h, 'potion-of-animal-friendship-cast').out.cast.dc, 13);
+});
+
+test('мелочи счёта: порошок по щепотке, лупа не меняет пассивное, нож без душ, полный посох (ОЩ-140, ОЩ-152)', () => {
+  const d = press(put(hero(), 'dust-of-dryness').h, 'dust-of-dryness-use').hero;
+  assert.deepEqual(d.bag.items.map((/** @type {any} */ x) => [x.id, x.ch]), [['dust-of-dryness', 1]]);
+  const g = put(hero(), 'magnifying-glass').h;
+  assert.deepEqual(sheet(press(g, 'magnifying-glass-v1').hero).passive, sheet(g).passive);
+  const k = put(hero(), 'rakdos-riteknife', { slot: 'main', att: true });
+  assert.ok(!JSON.stringify(attackOf(k.h, k.uid).extra || []).includes('necro'));
+  const s = put(hero(), 'staff-of-the-magi', { slot: 'main', att: true }).h;
+  assert.match(apply(s, { t: 'use', act: 'staff-of-the-magi-r1', opts: { n: 3 } }, rules, {}).no?.n ?? '', /взорвётся/);
 });

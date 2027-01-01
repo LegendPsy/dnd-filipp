@@ -426,7 +426,7 @@ export function derive(hero, rulesIn, opt = {}) {
   }
   for (const e of selfEff) {
     // изменение «до следующей атаки» (once: 'attack') после атаки уже не действует
-    addMods(e.a.opts?.shot ? (e.eff.mods || []).filter((/** @type {any} */ m) => m.once !== 'attack') : e.eff.mods, e.owner);
+    addMods(e.a.opts?.shot ? (e.eff.mods || []).filter((/** @type {any} */ m) => m.once !== 'attack') : e.eff.mods, e.eff.once ? { ...e.owner, once: true } : e.owner);
     // вариант, выбранный при наложении (Улучшение характеристики: Кошачья грация) — opts.way в state.act
     const way = e.eff.pick && e.a.opts?.way ? e.eff.pick.find((/** @type {any} */ w) => w.id === e.a.opts.way) : undefined;
     if (way) addMods(way.mods, { ...e.owner, n: `${e.owner.n || ''}: ${way.n}` });
@@ -596,7 +596,7 @@ export function derive(hero, rulesIn, opt = {}) {
         // «−1к4» (Уменьшение): кость вычитается из урона оружия
         const neg = String(e.v).startsWith('-');
         const d0 = dice(neg ? String(e.v).slice(1) : e.v, e.src, e.src.slot !== undefined ? { slot: e.src.slot } : undefined);
-        if (!d0) continue;
+        if (!d0 || d0 === '0') continue;
         const d = neg ? `-${d0}` : d0;
         const t = Array.isArray(e.t) ? (e.src.type && e.t.includes(e.src.type) ? e.src.type : undefined) : e.t ?? c.type?.[0];
         out.push({ d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}), ...(e.once ? { once: e.once } : {}) });
@@ -1187,7 +1187,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const ch = chargesOf(x.rec);
     if (!ch) continue;
     const max = calc(ch.max, { kind: 'item', id: x.rec.id }) ?? 0;
-    charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on, ...(ch.ever ? { ever: ch.ever, sum: x.it.sum ?? 0 } : {}) };
+    charges[x.it.uid] = { uid: x.it.uid, id: x.rec.id, max, used: x.it.ch ?? 0, left: Math.max(0, max - (x.it.ch ?? 0)), back: ch.back, on: ch.on, ...(ch.ever ? { ever: ch.ever, sum: x.it.sum ?? 0 } : {}), ...(ch.full ? { full: ch.full } : {}) };
   }
 
   // ——— атаки ———
@@ -1325,7 +1325,7 @@ export function derive(hero, rulesIn, opt = {}) {
     const locExtra = loc.filter((e) => /^dmg\.dice\./.test(e.k) && plus('dmg.dice').includes(e.k) && fitsRoll(e, ctx)).map((e) => {
       const d = dice(e.v, e.src);
       const t = Array.isArray(e.t) ? undefined : e.t ?? wt;
-      return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
+      return d && d !== '0' ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
     }).filter(Boolean);
     const atkBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`atk.${t}`, ctx), 0) + locSum('atk');
     const dmgBonus = ['all', 'weapon', range, `${range}-weapon`].reduce((s, t) => s + sum(`dmg.${t}`, ctx), 0) + locSum('dmg');
@@ -1367,7 +1367,7 @@ export function derive(hero, rulesIn, opt = {}) {
       const tLocExtra = impro ? [] : loc.filter((e) => /^dmg\.dice\./.test(e.k) && tPlus('dmg.dice').includes(e.k) && fitsRoll(e, tctx)).map((e) => {
         const d = dice(e.v, e.src);
         const t = Array.isArray(e.t) ? undefined : e.t ?? wt;
-        return d ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
+        return d && d !== '0' ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
       }).filter(Boolean);
       thr = {
         impro, ab: tAb, prof: tProf, rng: impro ? [20, 60] : rng,
@@ -1553,8 +1553,10 @@ export function derive(hero, rulesIn, opt = {}) {
       };
     }
     // заклинание за ци («Пламя феникса»): спасбросок цели — из заклинания, Сл — от характеристики умения
-    const spellSave = a.spell && a.ab && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
-    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
+    // вещь со своей Сл («Дружба с животными» от зелья, Сл 13): окно говорит её до нажатия (ОЩ-136)
+    const ownDc = ow.kind === 'item' && typeof a.dc === 'number' ? a.dc : undefined;
+    const spellSave = a.spell && (a.ab || ownDc !== undefined) && a.tgt?.self !== 'only' ? rules.spells.get(a.spell)?.save : undefined;
+    if (spellSave && !a.save) out.save = { ab: spellSave.ab, dc: ownDc ?? 8 + pb + mod[a.ab], half: spellSave.half, ...(spellSave.full ? { full: true } : {}) };
     // формула от потраченного «n» («Бальзам Летнего двора»: столько к6, сколько костей потрачено) считается в момент действия
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     // typeBy — вид урона уже выбран другой кнопкой (чей выдох в оружии драконьего гнева): второй раз не спрашивать
@@ -2118,13 +2120,15 @@ function passiveOf(sheet, skill, plus) {
 }
 
 /**
- * Режим броска только по изменениям без условий (для пассивных): 1, 0, −1.
+ * Режим броска только по изменениям без условий (для пассивных): 1, 0, −1. Преимущество на одну следующую проверку
+ * (лупа, боевое седло, Act.eff.once) — не про постоянное внимание: пассивное число оно не меняет (ОЩ-140).
  * @param {any} sheet @param {string[]} keys
  */
 function modeOf(sheet, keys) {
   const bag = sheet.changes;
-  const adv = keys.some((k) => bag.get(`adv.${k}`, undefined, sheet.hpOk).length);
-  const dis = keys.some((k) => bag.get(`dis.${k}`, undefined, sheet.hpOk).length);
+  const has = (/** @type {string} */ k) => bag.get(k, undefined, sheet.hpOk).some((/** @type {any} */ e) => !e.src?.once);
+  const adv = keys.some((k) => has(`adv.${k}`));
+  const dis = keys.some((k) => has(`dis.${k}`));
   const noadv = keys.some((k) => bag.get(`noadv.${k}`, undefined, sheet.hpOk).length);
   return (adv && !noadv ? 1 : 0) - (dis ? 1 : 0);
 }
