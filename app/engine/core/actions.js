@@ -15,6 +15,7 @@ import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
+import { restedOk, restedMark } from './rested.js';
 import { summonEnd, summonHeal, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
 import { cannonFor, overSeat, pickSeat, wornArmor, STORED } from './artificer.js';
 import { rollDie } from './dice.js';
@@ -23,7 +24,7 @@ import { rowCtx, triggersOf, whenFits, fitIf, condsText, foeMods, throwRow, kind
 import { OTHER, foesOf, markOn, markedBy, pickFoe, pickOther, foeCtx, foeAdv, hurtFoe, foesPlan, foesApply, markTo, foeSaves, condOn, throughOf } from './foes.js';
 import { allyTargets, allyGet, healAlly, tempAlly, cureAlly } from './allies.js';
 import { recharge } from './time.js';
-import { lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
+import { basesOf, lastCharge, itemAdd, itemWear, itemAway, payGold, storeWhy } from './things.js';
 import { fullFor, fullOpts, fullWord, rollsHeal, topOfRoll } from './heal-full.js';
 import { retotal, healTo, mineOf, rollMoved, rollsOf, lowDice } from './after.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
@@ -2439,11 +2440,17 @@ function weaponPick(c, rec, opts, field) {
 /**
  * Вливание «Копия волшебной вещи» (eff.gives): вещь появляется в сумке и пропадает вместе с эффектом (life.copyOut).
  * Нужна настройка — в момент вливания герой настроен сразу, если место есть (TCE, «Вливание»). Прежняя копия исчезает.
- * @param {Ctx} c @param {any} rec
+ * Вещь поверх обычной (Сверкающий доспех, Осенённый луной меч) ждёт ответа, из чего она: без основы у неё нет ни урона, ни КД (ОЩ-142).
+ * @param {Ctx} c @param {any} rec @param {string} [base]
  */
-function copyIn(c, rec) {
+function copyIn(c, rec, base) {
+  const item = c.rules.items.get(rec.eff.gives);
+  const from = basesOf(c.rules, item);
+  if (base === undefined && from.length > 1 && ['weapon', 'armor', 'ammo'].includes(item.base.cat)) {
+    c.no('need', `«${item.n}»: из чего она?`, { need: { field: 'base', n: /** @type {Record<string, string>} */ ({ armor: 'Какой доспех', ammo: 'Какие боеприпасы' })[item.base.cat] || 'Какое оружие', from, words: Object.fromEntries(from.map((id) => [id, c.rules.items.get(id).n])) } });
+  }
   copyOut(c, rec.id);
-  itemAdd(c, { id: rec.eff.gives });
+  itemAdd(c, { id: item.id, ...(base !== undefined ? { base } : {}) });
   const it = c.h.bag.items.find((/** @type {any} */ x) => x.uid === c.out.uid);
   it.via = rec.id;
   if (c.rules.items.get(it.id)?.magic?.attune && attunedCount(c.h, c.rules) < Math.max(3, c.sheet().x?.attune ?? 0)) it.att = true;
@@ -3849,6 +3856,7 @@ export function use(c, cmd, redo = false) {
   // Парирование и другие «урон меньше»: число вычитает сама запись урона, отдельным нажатием кость пропала бы зря
   if (raw.less !== undefined && !c.inDmg && !lessAlone(raw, view)) c.no('in-damage', `«${name}» отмечается в «Меня ранили»: впишите урон и включите его там`, { go: 'hp.damage' });
   momentOk(c, raw, name, opts, sh);
+  restedOk(c, raw, name, opts);
   hook?.check?.(c, raw, opts, view);
   for (const x of [raw, ...also.map((y) => y.raw)]) overCheck(c, x);
   if (raw.form && st.form) c.no('form', 'Герой уже в облике. Сначала снимите облик', { go: 'form.leave' });
@@ -3997,6 +4005,7 @@ export function use(c, cmd, redo = false) {
   if (view?.recharge) st.form.rc = [...(st.form.rc || []), raw.id];
   const paid = pay(c, alt ? raw.payAlt : flow ? undefined : raw.pay, { owner, item: view?.item, opts, name, ...(pool?.slot ? { slot: pool.slot } : {}) });
   for (const x of also) pay(c, x.raw.pay, { owner, opts, name: x.raw.id });
+  restedMark(c, raw, opts);
   c.emit('use', { act: raw.id });
   didNote(c, raw, sh);
   joinSay(c, raw, sh);
@@ -4235,7 +4244,7 @@ export function use(c, cmd, redo = false) {
         s.hp.cur += o2.n;
       }
     }
-    if (r.eff.gives) copyIn(c, r);
+    if (r.eff.gives) copyIn(c, r, opts.base);
     if (way !== undefined && r === raw) o2.way = way;
     if (drawn && r === raw) {
       // запас (эликсиры) копится, выпавшая строка (Всплеск дикости) заменяет прежнюю

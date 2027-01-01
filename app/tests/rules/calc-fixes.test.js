@@ -111,3 +111,71 @@ test('«Устойчивость исчадия»: магическое и се�
   h.state.modes = { 'fiendish-resilience': 'fire' };
   assert.equal(go(h, { t: 'hp.damage', n: 40, type: 'fire' }).hero.state.hp.cur, max - 20);
 });
+
+// ——— отдых как повод (ОЩ-83, ПМ-4) ———
+
+test('умения «в конце отдыха»: вне отдыха и в бою отказ, после отдыха можно, бой повод забирает (ПМ-4)', () => {
+  const h = hero('wizard', 7, 'school-of-evocation');
+  h.state.slots = { used: { 1: 2, 2: 1 } };
+  const cmd = { t: 'use', act: 'arcane-recovery', opts: { slots: [1] } };
+  assert.equal(no(h, cmd).code, 'rest');
+  const rested = run(h, [{ t: 'rest.short' }]);
+  assert.equal(go(rested, cmd).hero.state.slots.used[1], 1);
+  assert.equal(no(run(rested, FIGHT), cmd).go, 'fight.end');
+  assert.equal(no(run(rested, [...FIGHT, { t: 'fight.end' }]), cmd).code, 'rest');
+  assert.equal(no(run(rested, [{ t: 'time.pass', min: 60 }]), cmd).code, 'rest');
+});
+
+test('каждое дело с поводом «отдых» в бою недоступно, а подготовить вещь новому герою можно сразу (ПМ-4)', () => {
+  const forge = hero('cleric', 5, 'forge-domain', { items: [['longsword', 'main']] });
+  assert.notEqual(no(forge, { t: 'use', act: 'blessing-of-the-forge' })?.code, 'rest', 'новый герой');
+  assert.equal(no(run(forge, FIGHT), { t: 'use', act: 'blessing-of-the-forge', opts: { weapon: 'w0' } }).code, 'rest');
+  const hex = run(hero('warlock', 5, 'hexblade', { items: [['longsword', 'main']] }), FIGHT);
+  assert.equal(no(hex, { t: 'use', act: 'hex-warrior', opts: { weapon: 'w0' } }).code, 'rest');
+  // слова «в конце отдыха» в подсказке есть только у того, что правда его ждёт
+  const wrong = [];
+  for (const [id, x] of rules.acts) {
+    const a = x.a;
+    if (/^(когда заканчиваете|в конце|после|конец|закончили) (короткий|продолжительн|коротк)/.test(a?.note || '') && a.cost === 'free' && !a.when && id !== 'primal-companion-call') wrong.push(`${id}: «${a.note}», а повода when нет`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+test('Небесная стойкость приходит сама после любого отдыха, Песнь отдыха — если тратили кость хитов; второй раз за отдых нельзя (ОЩ-83)', () => {
+  const w = hero('warlock', 20, 'celestial');
+  assert.equal(no(w, { t: 'use', act: 'celestial-resilience' }).code, 'rest');
+  for (const t of ['rest.short', 'rest.long']) {
+    const r = go(w, { t });
+    assert.equal(r.hero.state.hp.temp, 22, t);
+    assert.equal(no(r.hero, { t: 'use', act: 'celestial-resilience' }).code, 'rest-done');
+  }
+  const b = hero('bard', 5, 'college-of-lore');
+  b.state.hp.cur = 5;
+  assert.equal(go(b, { t: 'rest.short' }).hero.state.hp.cur, 5, 'кость не тратили');
+  const r = go(b, { t: 'rest.short', hd: 1 }, [4, 6]);
+  assert.equal(r.hero.state.hp.cur, 5 + 4 + D(b).mod.con + 6);
+  assert.equal(no(r.hero, { t: 'use', act: 'song-of-rest', opts: { self: true } }).code, 'rest-done');
+  assert.ok(go(r.hero, { t: 'use', act: 'song-of-rest', opts: { self: false } }, [3]), 'спутнику — можно');
+});
+
+// ——— копия волшебной вещи (ОЩ-142) ———
+
+test('копия вещи поверх обычной спрашивает, из чего она; с основой есть и урон, и КД (ОЩ-142)', () => {
+  let n = 0;
+  for (const [id, x] of rules.acts) {
+    const gives = x.a?.eff?.gives, rec = gives && rules.items.get(gives);
+    if (!rec?.base || !['weapon', 'armor', 'ammo'].includes(rec.base.cat)) continue;
+    const way = id.startsWith('infuse-replicate-common-2-') ? 'replicate-common-2' : 'replicate-common';
+    const h = hero('artificer', 20, null, { picks: { 'artificer-infusions': [way] } });
+    const at = h.build.lv.find((/** @type {any} */ l) => l.picks['artificer-infusions']);
+    at.picks[`${way}-item`] = id.slice('infuse-'.length);
+    if (!act(h, id)) continue;
+    n++;
+    const cmd = { t: 'use', act: id, opts: {} };
+    const q = no(h, cmd);
+    if (q) { assert.equal(q.need?.field, 'base', `${id}: ${q.n}`); cmd.opts = { base: q.need.from[0] }; }
+    const r = go(h, cmd).hero, it = r.bag.items.find((/** @type {any} */ y) => y.id === gives);
+    assert.ok(it.base, id);
+  }
+  assert.ok(n > 3, `проверено ${n}`);
+});

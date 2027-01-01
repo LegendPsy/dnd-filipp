@@ -101,6 +101,7 @@ test('Песнь отдыха (PHB): лечит и самого барда, ко
   for (const [lvl, d] of [[2, 6], [9, 8], [13, 10], [17, 12]]) {
     const h = hero([['bard', lvl]]);
     h.state.hp.cur = 1;
+    h.state.rest = { k: 'short', hd: 1 };
     assert.equal(run(h, [{ t: 'use', act: 'song-of-rest', opts: { self: true } }], [d]).hero.state.hp.cur, 1 + d, `${lvl} уровень`);
   }
 });

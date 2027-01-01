@@ -841,7 +841,7 @@ function doPart(r, path, o, ctx) {
   if (o.hook !== undefined) oneOf(r, path + '.hook', o.hook, D.HOOKS, 'особая механика (dict.HOOKS)');
 }
 
-const ACT_FIELDS = ['id', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', ...DO_FIELDS, ...ATK_ROW_FIELDS];
+const ACT_FIELDS = ['id', 'endSpell', 'healHalf', 'part', 'noCrit', 'kin', 'kins', 'reload', 'thpBy', 'pick', 'pickMax', 'hitOne', 'onHit', 'reform', 'okOnly', 'share', 'revive', 'held', 'n', 'bare', 'as', 'spot', 'cost', 'when', 'at', 'pay', 'payAlt', 'ifOk', 'needs', 'joins', 'joinsAt', 'ride', 'use', 'if', 'sameFoe', 'afterAny', 'afterAct', 'afterBy', 'renews', 'ends', 'combo', 'advReroll', 'recharge', 'multi', 'till', 'tags', 'fx', 'note', 'ab', 'dc', 'next', 'after', 'swap', 'scroll', 'store', 'grant', 'then', 'check', 'crit', 'healMin', 'exh', 'turnOnce', 'table', 'noConc', 'spellDur', 'formKind', 'way', 'nat', 'to', 'drainT', 'set', 'double', 'anyRoll', 'kinds', 'upTo', 'critAt', 'back', 'less', 'regain', 'swapPrep', 'give', 'drain', 'first', 'redo', 'twice', 'instead', 'within', 'recolor', 'thpOwn', 'cureOne', 'hurts', 'reway', 'bearer', 'asHit', 'thpSwap', 'auto', 'restHd', 'takes', ...DO_FIELDS, ...ATK_ROW_FIELDS];
 /** Что разрешает grant: какие атаки идут без своей цены хода (уже оплачены умением); thrown — метательным оружием (Быстрый бросок). */
 export const GRANT_ONLY = ['unarmed', 'weapon', 'melee', 'melee-weapon', 'ranged-weapon', 'thrown', 'monk'];
 
@@ -943,6 +943,8 @@ function act(r, path, a, ctx) {
   if (a.instead !== undefined && !(a.instead === 'attack' && ['action', 'bonus'].includes(a.cost))) r.add(path + '.instead', "только 'attack' при cost 'action' или 'bonus'");
   // asHit — урон, как от попадания: перед dmg встаёт урон оружия из условия with: (стрелы без броска атаки)
   if (a.asHit !== undefined && !(a.asHit === true && a.dmg && /\bwith:/.test(String(a.if)))) r.add(path + '.asHit', 'только true, вместе с dmg и условием with:');
+  // auto — в конце отдыха герой получает это сам, без нажатия (Небесная стойкость); restHd — лечит того, кто за отдых потратил кость хитов
+  for (const k of ['auto', 'restHd']) if (a[k] !== undefined && !(a[k] === true && (a.heal !== undefined || a.thp !== undefined) && [].concat(a.when ?? []).some((w) => String(w).startsWith('rest-')))) r.add(`${path}.${k}`, 'только true, у хитов и вместе с when: rest-short или rest-long');
   // thpSwap — временные хиты заменяют прежние, даже если тех больше
   if (a.thpSwap !== undefined && !(a.thpSwap === true && a.thp !== undefined)) r.add(path + '.thpSwap', 'только true и вместе с thp');
   // kinds — к какому броску: вид (attack, check, skill, init) или сам навык

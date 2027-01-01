@@ -84,8 +84,8 @@ export const forgeDomain = {
       // в конце продолжительного отдыха касанием: немагический доспех или оружие становится +1 до конца следующего продолжительного отдыха
       id: 'blessing-of-the-forge', n: 'Благословение кузни', en: 'Blessing of the Forge',
       acts: [
-        { id: 'blessing-of-the-forge', n: 'Благословение кузни: оружие', cost: 'free', use: { n: 1, on: 'long' }, range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'magic', other: true }, mods: [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'atk.magic' }] }, note: 'в конце продолжительного отдыха: немагическое оружие получает +1 к атаке и урону до конца следующего продолжительного отдыха' },
-        { id: 'blessing-of-the-forge-armor', n: 'Благословение кузни: доспех', cost: 'free', pay: [{ res: 'blessing-of-the-forge' }], range: 'touch', tgt: { n: 1, self: true }, eff: { dur: 'special', end: 'rest-long', mods: [{ k: 'ac', v: 1, if: 'armor:light|medium|heavy' }] }, note: 'в конце продолжительного отдыха, вместо оружия: немагический доспех получает +1 к КД до конца следующего продолжительного отдыха' },
+        { id: 'blessing-of-the-forge', n: 'Благословение кузни: оружие', cost: 'free', when: 'rest-long', use: { n: 1, on: 'long' }, range: 'touch', eff: { dur: 'special', end: 'rest-long', weapon: { not: 'magic', other: true }, mods: [{ k: 'atk.weapon', v: 1 }, { k: 'dmg.weapon', v: 1 }, { k: 'atk.magic' }] }, note: 'в конце продолжительного отдыха: немагическое оружие получает +1 к атаке и урону до конца следующего продолжительного отдыха' },
+        { id: 'blessing-of-the-forge-armor', n: 'Благословение кузни: доспех', cost: 'free', when: 'rest-long', pay: [{ res: 'blessing-of-the-forge' }], range: 'touch', tgt: { n: 1, self: true }, eff: { dur: 'special', end: 'rest-long', mods: [{ k: 'ac', v: 1, if: 'armor:light|medium|heavy' }] }, note: 'в конце продолжительного отдыха, вместо оружия: немагический доспех получает +1 к КД до конца следующего продолжительного отдыха' },
       ],
     },
     {

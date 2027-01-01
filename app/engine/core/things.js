@@ -75,6 +75,14 @@ export function baseFits(rules, rec, id) {
   return !!b && !b.magic && b.cat === rec.base.cat && !(b.charges && chargesOf(rec));
 }
 
+/** Из чего может быть волшебная вещь поверх обычной, по алфавиту. @param {any} rules @param {any} rec @returns {string[]} */
+export function basesOf(rules, rec) {
+  if (!rec?.base) return [];
+  const all = rec.base.of || [...rules.items.values()].filter((/** @type {any} */ b) => !b.archive).map((/** @type {any} */ b) => b.id);
+  return all.filter((/** @type {string} */ id) => rules.items.has(id) && baseFits(rules, rec, id))
+    .sort((/** @type {string} */ a, /** @type {string} */ b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
+}
+
 /** item.add {id?, n?, name?, note?, base?, hid?, price?}: hid — находка не изучена (что это и волшебная ли — неизвестно); note — описание словами игрока. @param {Ctx} c @param {any} cmd */
 export function itemAdd(c, cmd) {
   if (cmd.id === undefined && !cmd.name) c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
