@@ -51,6 +51,8 @@ for (const [name, phone] of /** @type {[string, any][]} */ ([['обычный т
     const { page, done } = await open('bag', phone);
     const money = () => page.evaluate(() => /** @type {any} */ (window).APP_SHEET.journal.hero.bag.money);
     await page.evaluate(() => { const c = /** @type {any} */ (window).APP_SHEET.ctx, m = c.hero.bag.money || {}, to = /** @type {any} */ ({ ep: 487, gp: 15, cp: 37 }); c.play({ t: 'money.add', ...Object.fromEntries(['pp', 'gp', 'ep', 'sp', 'cp'].map((k) => [k, (to[k] || 0) - (m[k] || 0)])) }); c.redraw(); });
+    // буквы у телефонов разной ширины: на узких берём широкие, названия обязаны войти и с ними
+    if (name !== 'обычный телефон') await page.addStyleTag({ content: ".cb .step-w { font-family: 'DejaVu Sans', Verdana, sans-serif !important; }" });
     await page.locator('.b2-money').click();
     await page.locator(coin('ep')).waitFor();
     await stands(page);

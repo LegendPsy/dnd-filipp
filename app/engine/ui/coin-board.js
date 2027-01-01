@@ -22,6 +22,8 @@ import { stage, can, clamp, mix, inn, both, rnd, press, shove } from './live/kit
 
 export const COIN_KINDS = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const V = /** @type {Record<string, number>} */ (COINS);
+/** Названия, которые не вошли в плитку и мелкими буквами. @type {Record<string, string>} */
+const SHORT = { pp: 'платин.', ep: 'электрум.', sp: 'серебр.' };
 const SLOP = 6, BIG = 30;
 /** Курс пары: сколько монет a идёт за раз и сколько b за них дают. @param {string} a @param {string} b */
 export const rate = (a, b) => (V[a] >= V[b] ? { give: 1, get: V[a] / V[b] } : { give: V[b] / V[a], get: 1 });
@@ -62,7 +64,29 @@ export function coinBoard(o) {
   /** Сколько уйдёт и придёт, если отдать всё. @param {string} a @param {string} b */
   const deal = (a, b) => { const r = rate(a, b), t = Math.floor(have(a) / r.give); return { give: t * r.give, get: t * r.get, need: r.give }; };
   const more = (/** @type {string} */ k) => (o.word?.(k) ? `\n${o.word(k)}` : '');
-  const word = (/** @type {string} */ k, n = have(k)) => plural(n, ...COIN_WORDS[k]) + more(k);
+  const word = (/** @type {string} */ k, n = have(k)) => (tight.has(k) ? SHORT[k] : plural(n, ...COIN_WORDS[k])) + more(k);
+  /** Как названия входят в плитку: общий размер букв и кому досталось сокращение. */
+  let px = '', fitted = '';
+  /** @type {Set<string>} */ const tight = new Set();
+  /**
+   * Буквы у телефонов разной ширины, поэтому меряем на экране. Порядок как везде (fit-words.js): мельче, до 11, потом
+   * сокращение. Размер один на все пять строк, иначе столбик названий пёстрый.
+   */
+  function fit() {
+    if (held || busy || !board.clientWidth) return;
+    const key = `${board.clientWidth}|${COIN_KINDS.map((k) => plural(have(k), ...COIN_WORDS[k]) + more(k)).join()}`;
+    if (key === fitted) return;
+    fitted = key;
+    tight.clear();
+    px = '';
+    const all = [...at], cut = (/** @type {HTMLElement} */ w) => w.scrollWidth > w.clientWidth + .5;
+    const put = () => { for (const [k, x] of all) { x.w.style.fontSize = px; x.w.textContent = word(k); } };
+    put();
+    let n = parseFloat(getComputedStyle(all[0][1].w).fontSize) || 12;
+    while (all.some(([, x]) => cut(x.w)) && n - .5 >= 11) { n -= .5; px = `${n}px`; put(); }
+    for (const [k, x] of all) if (SHORT[k] && cut(x.w)) tight.add(k);
+    put();
+  }
   const tell = (/** @type {string} */ t, no = false) => { say.textContent = t; say.classList.toggle('is-no', no); };
   const calm = () => tell(o.off?.() ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.');
 
@@ -81,6 +105,8 @@ export function coinBoard(o) {
     show(null, null);
     calm();
     foot();
+    fitted = '';
+    fit();
   }
   /** Показать строки: что в руке и над чем. @param {string | null} a @param {string | null} b */
   function show(a, b) {
@@ -88,6 +114,7 @@ export function coinBoard(o) {
       const d = a && a !== k ? deal(a, k) : null, n = have(k), left = a === k ? n - (b ? deal(a, b).give : held ? n : 0) : n;
       x.v.textContent = num(left);
       x.v.classList.toggle('is-long', num(left).length > 5);
+      x.w.style.fontSize = d?.get ? '' : px;
       x.w.textContent = d?.get ? `+${num(d.get)}${more(k)}` : word(k, n);
       x.b.classList.toggle('is-empty', !left);
       x.b.classList.toggle('is-goal', !!d?.get);
@@ -328,5 +355,8 @@ export function coinBoard(o) {
     void trade(a, k);
   }
   draw();
+  // доска встала на экран, сменила ширину или догрузились буквы скина
+  if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(board);
+  void document.fonts?.ready.then(() => { fitted = ''; fit(); });
   return { el: board, draw, forget() { last = null; }, holds: () => busy || !!held };
 }
