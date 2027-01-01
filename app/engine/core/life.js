@@ -288,6 +288,7 @@ export function damage(c, cmd) {
   }
   if (n <= 0) return;
   rageSaw(c, { hurt: true });
+  wokeUp(c);
 
   // облик зверя: урон сначала зверю; на 0 — свой облик, лишнее переходит герою
   let rest = n;
@@ -322,6 +323,16 @@ export function damage(c, cmd) {
   hurt(c, rest, !!cmd.crit, { type, taken: n, ask: cmd.t === 'hp.damage' && cmd.crit === undefined });
   if (st.wake) st.wake.dmg = n;
   if (st.hp.cur > 0 || (c.sheet().flags.zeroAwake && !c.sheet().cond.includes('unconscious'))) concCheck(c, n, cmd);
+}
+
+/** Урон будит: «Усыпление», «Дрёма», «Гипнотический узор» (on.wake) кончаются сами, экран говорит об этом (out.woke). @param {Ctx} c */
+function wokeUp(c) {
+  const st = c.st;
+  const wakes = (/** @type {string|undefined} */ id) => (id ? c.rules.spells.get(id)?.on?.wake : false);
+  const ids = new Set();
+  for (const x of [...(st.cond || [])]) if (wakes(x.sp)) { ids.add(x.sp); condOff(c, { id: x.id, by: x.by }); }
+  for (const a of [...(st.act || [])]) if (a.src === 'other' && wakes(a.spell)) { ids.add(a.spell); endAct(c, a); }
+  if (ids.size) c.out.woke = [...ids].map((id) => c.rules.spells.get(id)?.n);
 }
 
 /** Умения, которые отмечают вместе с уроном: урон вдвое, сопротивление ему, урона нет совсем или его примут временные хиты. */
@@ -979,6 +990,7 @@ export function condOn(c, cmd) {
   if (cmd.dur) x.left = cmd.dur;
   if (cmd.by) x.by = cmd.by;
   if (cmd.far) x.far = true;
+  if (cmd.sp) x.sp = cmd.sp; // каким заклинанием: его слова и изменения (on.mods) живут, пока держится состояние
   st.cond.push(x);
   c.emit('cond.on', { id: cmd.id });
   if (cmd.id === 'unconscious') fallProne(c);
@@ -1086,10 +1098,16 @@ export function stand(c) {
   const before = new Set(sh.cond);
   st.cond = st.cond.filter((/** @type {any} */ x) => x.id !== 'prone');
   c.emit('cond.off', { id: 'prone' });
-  const ft = Math.floor(walk / 2);
+  const ft = standCost(sh);
   c.out.move = ft;
   if (c.fight) c.emit('cost', { what: 'move' });
   condAfter(c, before);
+}
+
+/** Сколько футов стоит встать: половина скорости, у «Атлетичного» и «Пьяной походки» 5 (stand.cost). @param {any} sh лист */
+export function standCost(sh) {
+  const half = Math.floor((sh.speed?.walk ?? 0) / 2);
+  return Math.min(half, ...(sh.changes?.get('stand.cost') || []).map((/** @type {any} */ e) => Number(e.v)));
 }
 
 /** Ступень истощения стала n (0 – play.exhaustion.max): на ступени death — смерть. @param {Ctx} c @param {number} to */
@@ -1387,7 +1405,7 @@ export function effAdd(c, cmd) {
   if (n0.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
   // заклинание только накладывает состояния (Удержание личности): они включаются в «Состояниях», кто наложил — по названию
   if (raw?.on?.cond) {
-    for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n });
+    for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n, sp: raw.id });
     return;
   }
   // облик на другого (Превращение): в кого — спросит лист; облик уходит, когда его снимут или кончатся хиты облика

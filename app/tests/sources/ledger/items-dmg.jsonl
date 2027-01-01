@@ -260,7 +260,7 @@
 {"k":"item:ring-of-regeneration","b":"dmg","p":191,"ok":"baab286c69","m":"ЕЧУТР"}
 {"k":"item:ring-of-shooting-stars","b":"dmg","p":192,"w":["нет кнопки с ценой bonus"],"ok":"aaa3223579","m":"ЕЧУТР"}
 {"k":"item:ring-of-spell-storing","b":"dmg","p":192,"w":["кости 1d6 только словами"],"ok":"ca367168ae","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:ring-of-spell-turning","b":"dmg","p":193,"ok":"119e572eea","m":"ЕЧУТР","n":"шаг 9, заново"}
+{"k":"item:ring-of-spell-turning","b":"dmg","p":193,"ok":"7fb580dfe9","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"item:ring-of-swimming","b":"dmg","p":193,"ok":"ac3ee46a21","m":"ЕЧУТР"}
 {"k":"item:ring-of-telekinesis","b":"dmg","p":193,"ok":"1382ac86ae","m":"ЕЧУТР"}
 {"k":"item:ring-of-the-ram","b":"dmg","p":193,"ok":"c7edcbda2b","m":"ЕЧУТР","n":"шаг 9, заново"}
@@ -401,7 +401,7 @@
 {"k":"item:giant-slayer","b":"dmg","p":172,"w":["состояние prone только словами"],"ok":"bc511b5d15","m":"ЕЧУТР"}
 {"k":"item:holy-avenger","b":"dmg","p":174,"w":["10 фт только словами","30 фт только словами"],"ok":"3faf72e598","m":"ЕЧУТР","n":"ведёт мастер: аура 10 и 30 футов: преимущество союзникам"}
 {"k":"item:luck-blade","b":"dmg","p":179,"w":["кости 1d4 только словами"],"ok":"9a6583331f","m":"ЕЧУТР","n":"шаг 9, заново"}
-{"k":"item:mariners-armor","b":"dmg","p":181,"w":["60 фт только словами"],"ok":"544d9371ad","m":"ЕЧУТР"}
+{"k":"item:mariners-armor","b":"dmg","p":181,"w":["60 фт только словами"],"ok":"c2882bf96f","m":"ЕЧУТР"}
 {"k":"item:mithral-armor","b":"dmg","p":182,"ok":"2543abbf8d","m":"ЕЧУТР"}
 {"k":"item:nine-lives-stealer","b":"dmg","p":183,"w":["кости 1d8 только словами"],"ok":"472c80b5aa","m":"ЕЧУТР"}
 {"k":"item:sword-of-life-stealing","b":"dmg","p":206,"s":["костей 3d6 из книги нет"],"ok":"0c2429a4fb","m":"ЕЧУТР","n":"шаг 9, заново"}

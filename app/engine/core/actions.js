@@ -2073,7 +2073,7 @@ export function cast(c, cmd) {
   if (rec.dmg && !rec.atk) endOn(c, 'cast-dmg', undefined, idle);
 
   /** @type {any} */
-  const out = { spell: rec.id, slot, via, rolls, ...(inner ? { inner } : {}), alter: alters.length ? alters.map(({ from, ...a }) => a) : undefined, dc: entry?.dc, save: rec.save?.ab };
+  const out = { spell: rec.id, slot, via, rolls, ...(inner ? { inner } : {}), alter: alters.length ? alters.map(({ from, ...a }) => (a.k === 'protect' && typeof a.v === 'string' ? { ...a, v: c.num(a.v, owner, { slot }) } : a)) : undefined, dc: entry?.dc, save: rec.save?.ab };
   if (auto.length) out.auto = auto;
   if (rec.grant && !wait) out.grant = { n: rec.grant.n, only: rec.grant.only };
   if (st.rays) out.rays = st.rays.n;
@@ -2539,6 +2539,7 @@ export function spellHas(rec) {
   const secs = durSecs(rec.dur);
   if (secs !== null && secs >= 60 && secs < 86400) has.add('dur');
   if (/[VS]/.test(rec.comp || '')) has.add('vs');
+  if ((rec.comp || '').includes('V')) has.add('voice');
   return has;
 }
 

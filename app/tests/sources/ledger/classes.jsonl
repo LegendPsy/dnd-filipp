@@ -114,7 +114,7 @@
 {"k":"class:barbarian/primal-knowledge","b":"tce","p":24,"ok":"19c744c965","m":"ЕЧУТР"}
 {"k":"class:barbarian/barbarian-extra-attack","b":"phb","p":46,"ok":"8356211866","m":"ЕЧУТР"}
 {"k":"class:barbarian/fast-movement","b":"phb","p":46,"ok":"9d3053624e","m":"ЕЧУТР"}
-{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"284a86faf5","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
+{"k":"class:barbarian/feral-instinct","b":"phb","p":46,"s":["состояние incapacitated из книги нет"],"ok":"9b8e1e1ee7","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/instinctive-pounce","b":"tce","p":24,"s":["в книге bonus, у нас без кнопки"],"ok":"4226f5d4b6","m":"ЕЧУТР","n":"ведёт мастер: перемещение"}
 {"k":"class:barbarian/brutal-critical","b":"phb","p":46,"ok":"c6f4f7ec37","m":"ЕЧУТР"}
 {"k":"class:barbarian/relentless-rage","b":"phb","p":46,"ok":"fdf406e533","m":"ЕЧУТР"}
@@ -141,7 +141,7 @@
 {"k":"class:monk/stillness-of-mind","b":"phb","p":76,"ok":"f9eed808a6","m":"ЕЧУТР","n":"шаг 9, заново"}
 {"k":"class:monk/unarmored-movement-improvement","b":"phb","p":76,"ok":"025d3a9c6f","m":"ЕЧУТР"}
 {"k":"class:monk/purity-of-body","b":"phb","p":76,"ok":"494943d2ac","m":"ЕЧУТР"}
-{"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76,"ok":"e4e15231f9","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
+{"k":"class:monk/tongue-of-the-sun-and-moon","b":"phb","p":76,"ok":"83c5dee6fa","m":"ЕЧУТР","n":"ведёт мастер: разговор, слухи и помощь людей"}
 {"k":"class:monk/diamond-soul","b":"phb","p":76,"ok":"c3aceb9255","m":"ЕЧУТР"}
 {"k":"class:monk/timeless-body","b":"phb","p":76,"ok":"dd7bde2e3d","m":"ЕЧУТР","n":"ведёт мастер: старение, еда и сон"}
 {"k":"class:monk/empty-body","b":"phb","p":76,"ok":"5352758819","m":"ЕЧУТР"}

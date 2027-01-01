@@ -7,7 +7,8 @@ import { el, say, sayMarked } from './tabs/parts.js';
 import { liftText } from './lifts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
-import { spellSheet } from './tabs/fight.js';
+import { spellSheet, openPinned } from './tabs/fight.js';
+import { softBtn } from './kit.js';
 import { castWays } from '../core/gather.js';
 import { actsOnce } from '../core/places.js';
 import { spendsSelf } from './tile.js';
@@ -148,7 +149,7 @@ export function magicOf(ctx) {
   }
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && (f.half || !srcIds.has(f.id)) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
     .map((/** @type {any} */ f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
@@ -204,6 +205,9 @@ export function featSheet(ctx, f, act) {
   const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);
-  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+  // у особенности есть кнопка (канал божества, «Боевой заклинатель»): сказать правду и отвести к ней
+  const press = f.press && ctx.sheet.acts.find((/** @type {any} */ a) => a.id === f.press);
+  const how = press ? (f.half ? 'часть работает сама, часть нажимаете вы' : 'нажимаете вы') : 'работает само';
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · ${how}`, body: (box) => { act?.(actsOf(box)); if (press && !act) actsOf(box).append(softBtn(`Открыть «${press.n || f.n}»`, () => openPinned(ctx, { k: 'act', id: press.id }))); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
 }
 

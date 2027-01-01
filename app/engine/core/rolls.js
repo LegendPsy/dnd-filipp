@@ -55,7 +55,7 @@ export function rollKeys(q) {
  * @param {RollQuery} q @param {any} [sheet]
  * @returns {import('./mods.js').RollCtx}
  */
-function ctxOf(q, sheet) {
+export function rollCtx(q, sheet) {
   if (q.kind === 'attack' && q.attack) {
     const a = q.attack;
     // умение-атака заклинанием (Звёздная стрела) — атака заклинанием, но не заклинание
@@ -79,7 +79,7 @@ function ctxOf(q, sheet) {
 export function rollInfo(sheet, q) {
   const bag = sheet.changes;
   const keys = rollKeys(q);
-  const ctx = ctxOf(q, sheet);
+  const ctx = rollCtx(q, sheet);
   /** @param {string} kind */
   const found = (kind) => keys.flatMap((k) => bag.get(`${kind}.${k}`, ctx, sheet.hpOk).map((/** @type {any} */ e) => ({ roll: k, src: e.src })));
   const adv = found('adv');
@@ -192,7 +192,7 @@ const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Л
  */
 export function modParts(sheet, q, info) {
   const bag = sheet.changes;
-  const ctx = ctxOf(q, sheet);
+  const ctx = rollCtx(q, sheet);
   /** @type {Array<{n: string, v: number, k?: string}>} */
   const out = [];
   /** @param {string} n @param {number} v @param {string} [k] */

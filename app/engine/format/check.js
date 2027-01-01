@@ -1650,7 +1650,11 @@ const ON_GO = ['heal', 'cure', 'revive'];
 /** @param {Report} r @param {string} path @param {any} o @param {Ctx} ctx */
 function onMeRec(r, path, o, ctx) {
   if (o?.skip === true) { shape(r, path, o, ['skip'], []); return; }
-  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'go', 'keep', 'whom', 'mine'])) return;
+  if (!shape(r, path, o, ['note'], ['eff', 'cond', 'mods', 'wake', 'go', 'keep', 'whom', 'mine'])) return;
+  // wake — урон будит: снимает состояния или эффект; mods — слова и изменения, пока держится состояние из cond
+  if (o.wake !== undefined && !(o.wake === true && (o.cond || o.eff))) r.add(path + '.wake', 'только true и вместе с cond или eff');
+  if (o.mods !== undefined && !o.cond) r.add(path + '.mods', 'только рядом с cond: у эффекта свои eff.mods');
+  if (o.mods !== undefined) mods(r, path + '.mods', o.mods, ctx);
   // mine — вариант из eff.pick называет наложивший в миг накладывания, хотя у заклинания есть и свой эффект (Сглаз)
   if (o.mine !== undefined && !(o.mine === true && o.eff?.pick)) r.add(path + '.mine', 'только true и вместе с eff.pick');
   if (!(typeof o.note === 'string' && o.note.length > 5)) r.add(path + '.note', 'что это делает с вами, словами');

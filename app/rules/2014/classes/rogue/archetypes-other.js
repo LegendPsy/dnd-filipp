@@ -49,7 +49,7 @@ export const mastermind = {
     {
       // Набор для грима, набор для фальсификации, один игровой набор, два языка; подражаете речи и акценту услышанного за минуту.
       id: 'master-of-intrigue', n: 'Интриган', en: 'Master of Intrigue',
-      mods: [{ k: 'prof.tool.disguise-kit' }, { k: 'prof.tool.forgery-kit' }],
+      mods: [{ k: 'prof.tool.disguise-kit' }, { k: 'prof.tool.forgery-kit' }, { k: 'say.talk', v: 'послушав существо минуту, повторяете его речь и акцент (если знаете язык)' }],
       choose: [
         { id: 'master-of-intrigue-gaming', n: 'Игровой набор', from: { tools: 'gaming' } },
         { id: 'master-of-intrigue-langs', n: 'Два языка', from: { langs: 'any' }, count: 2 },

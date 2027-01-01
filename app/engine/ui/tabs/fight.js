@@ -30,11 +30,14 @@ import { raysNew } from './rays.js';
 import { rollMeaning } from '../roll-meaning.js';
 import { helpWindow, barHelp } from './help.js';
 import { explainTap } from '../roll-explain.js';
+import { remind, ofAttack, ofSpell } from '../remind.js';
+import { says } from '../../core/says.js';
 import { DAMAGE, CONDITIONS, BASIC_ACTS, SKILLS, COMMANDS, CREATURE_TYPES, GIFTS, ABILITIES, TRIGGERS } from '../../format/dict.js';
 import { onMeSpells, onMeNote, onMeEff } from '../../core/onme.js';
 import { condsText } from '../../core/when.js';
 import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
+import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
 import { offers, selfCare, AFTER_ROLL } from '../../core/offers.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
@@ -841,7 +844,7 @@ function turnTap(ctx) {
   if (ts.me) {
     if (askRage(ctx)) return;
     // есть что сделать перед концом хода (Дух-защитник) — сначала шторка хода
-    if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length) { turnSheet(ctx); return; }
+    if (offers(ctx.hero, { t: 'turn-end' }, ctx.rules).list.length || says(ctx.sheet, 'turn-end').length) { turnSheet(ctx); return; }
     const r = ctx.play({ t: 'turn.end' });
     ctx.redraw();
     if (r.no) turnSheet(ctx, r.no.n);
@@ -852,12 +855,14 @@ function turnTap(ctx) {
 
 /** Начать свой ход (и бой, если не идёт); есть что сделать в начале хода — шторка хода скажет. @param {any} ctx */
 function myTurn(ctx) {
+  const fresh = !turnState(ctx);
   const r = ctx.play({ t: 'turn.start' });
   ctx.redraw();
   if (r.no) { turnSheet(ctx, r.no.n); return; }
   const start = offers(ctx.hero, { t: 'turn-start' }, ctx.rules).list.filter((/** @type {any} */ o) => !o.auto);
   const surge = turnSurge(ctx, r, start);
-  if (start.length || surge) turnSheet(ctx, surge, start.length ? start : undefined);
+  // бой только начался, и умению есть что сказать (Воровские рефлексы, Дикий инстинкт): окно открывается один раз за бой
+  if (start.length || surge || (fresh && says(ctx.sheet, 'start').length)) turnSheet(ctx, surge, start.length ? start : undefined);
 }
 
 /**
@@ -934,6 +939,8 @@ function turnSheet(ctx, note, after) {
       }
       if (ts.me) {
         say(box, gemsText(ts));
+        if (ts.round === 1) remind(ctx, box, 'start');
+        remind(ctx, box, 'turn-end', undefined, { pre: 'в конце хода ' });
         // в конце хода (Дух-защитник): до кнопки «Закончить ход»
         const endOffers = offers(ctx.hero, { t: 'turn-end' }, ctx.rules);
         if (endOffers.list.length) { box.append(el('h3', 'ft-h3', 'Перед концом хода можно')); offerTiles(ctx, box, endOffers.list); }
@@ -987,7 +994,7 @@ function helpSheet(ctx) {
       }],
       ['Как начать и закончить бой', 'монета хода, чья очередь', `Начать: «Начать бой» наверху или «Бой» ${tabsAt()}, когда вкладка уже открыта. Закончить: ещё раз нажать на вкладку.\nВ бою на месте кнопки монета хода, на ней номер раунда. Золотая — ваш ход: нажмите, когда закончили. Тёмная — ходят другие: нажмите, когда очередь дойдёт до вас.`],
       ['Атака и урон', 'что сказать мастеру', 'Нажмите «Бросить атаку» и назовите число мастеру. Он скажет «попал» или «мимо». После попадания лист сам предложит, что добавить к урону, и бросит урон одним разом.'],
-      ['Цели', 'кого бьёте, метки на враге', '«+ враг» добавляет цель одним нажатием; нажмите на неё, чтобы назвать по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её окне, метку можно перенести.'],
+      ['Метка на враге', 'Сглаз, Метка охотника и подобные', 'Наложили метку — на плитках оружия появится её знак, а перед ударом лист спросит, по кому вы бьёте: «По отмеченному» или «По другому». Добавка к урону идёт только по отмеченному. Враг упал — нажмите на метку в «Действует сейчас»: её можно перенести на другого.'],
       ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],
       ['Отменить шаг', 'стрелка «↶» наверху', 'Возвращает последний шаг. Выпавшее на кубиках не отменяется.'],
       ['Нижний ряд', 'звезда, три кнопки, луна', 'Тот же, что на «Персонаже». Звезда: вдохновение от мастера. «Де/бафф»: что на вас наложили другие, помощь или вред. «Состояния»: отравлен, сбит с ног и другие. «Запасы»: кости хитов и всё, что возвращает отдых. Луна: отдых.'],
@@ -1693,7 +1700,25 @@ export function defenseWords(sheet, what, when) {
   if (list.includes('both') || (list.includes('res') && list.includes('vuln'))) return `Сопротивление и уязвимость к виду «${word}» гасят друг друга: урон как есть.`;
   if (list.includes('res')) return `${NAME.res} к виду «${word}»${from('res')}: ${when === 'after' ? 'урон уменьшен вдвое' : HOW.res}.`;
   if (list.includes('vuln')) return `${NAME.vuln} к виду «${word}»${from('vuln')}: ${when === 'after' ? 'урон удвоен' : HOW.vuln}.`;
+  // вычет, который лист сделает сам или спросит о нём при записи (Мастер тяжёлых доспехов; «немагический урон вдвое»)
+  const cut = when === 'before' ? [...cutsOf(sheet, type), ...askedOf(sheet, type)] : [];
+  if (cut.length) return `${cut.join('. ')}.`;
   return `К виду «${word}» особой защиты нет: урон как есть.`;
+}
+
+/** Постоянные вычеты из урона этого вида, которые сработают без «вдвое»: «Мастер тяжёлых доспехов: урон меньше на 3». @param {any} sheet @param {string} type */
+function cutsOf(sheet, type) {
+  const fit = (/** @type {any} */ h) => h.k === 'dmg.taken' && (!h.roll?.length || fitsRoll(h, { type: [type] }));
+  const sure = (sheet.changes?.get('dmg.taken', { type: [type] }, sheet.hpOk) || []).map((/** @type {any} */ e) => ({ e, ask: [] }));
+  const maybe = (sheet.hints || []).filter(fit).map((/** @type {any} */ e) => ({ e, ask: e.ask || [] }));
+  return [...sure, ...maybe].map(({ e, ask }) => ({ n: e.src?.n || '', v: sheet.valueOf(e), ask })).filter((x) => x.v < 0)
+    .map((x) => `${x.n}: урон меньше на ${-x.v}${x.ask.length ? `, если ${condsText(x.ask).join(' и ')}` : ''}`);
+}
+
+/** Сопротивление или иммунитет с условием, о котором лист спросит после числа (элементаль: «немагическое оружие»). @param {any} sheet @param {string} type */
+function askedOf(sheet, type) {
+  return (sheet.hints || []).filter((/** @type {any} */ h) => ['imm', 'res', 'vuln'].some((k) => h.k === `${k}.${type}` || h.k === `${k}.all`))
+    .map((/** @type {any} */ h) => `${h.src?.n || ''}: ${{ imm: 'урона не будет', res: 'урон вдвое меньше', vuln: 'урон вдвое больше' }[/** @type {'imm'} */ (h.k.split('.')[0])]}, если ${condsText(h.ask).join(' и ')}`);
 }
 
 /** Метка источников защиты внутри строки defenseWords. */
@@ -1767,6 +1792,7 @@ function hurtPart(ctx, box, done) {
   }
   const { lab, inp } = numField('Сколько урона');
   box.append(lab);
+  if (!done) { remind(ctx, box, 'hurt'); remind(ctx, box, 'fall', undefined, { pre: 'если упали, ' }); }
   // магическая защита берёт урон первой: два ряда сразу под числом; кубик или реакция в счёте — хиты заранее не известны
   const ward = done ? null : wardRows(ctx, box, inp, (n) => (dodge || also.size ? null : { t: 'hp.damage', n, ...(type ? { type } : {}), ...(dex ? { dex } : {}) }));
   // чем уменьшить урон: сразу под числом. Ниже видов урона строки уходили под край, и про реакцию легко забыть
@@ -1910,6 +1936,7 @@ function hurtPart(ctx, box, done) {
       else if ((r.out.taken ?? n) < (wd ? wd.rest : n)) parts.push('Часть урона поглотили временные хиты.');
       // упал бы, но умение оставило 1 хит (Непоколебимая стойкость, Дух Гундрена): молча это выглядит ошибкой листа
       if (typeof r.out.kept === 'string') parts.push(`«${ctx.rules.spells.get(r.out.kept)?.n || rawOf(r.out.kept)?.n || sh.acts.find((/** @type {any} */ a) => a.id === r.out.kept)?.src?.n}»: вместо 0 у вас остался 1 хит.`);
+      if (r.out.woke) parts.push(`Урон вас разбудил: «${r.out.woke.join('», «')}» больше не действует.${(sh.cond || []).includes('prone') ? ' Вы лежите: чтобы встать, снимите «Сбитый с ног».' : ''}`);
       if (r.out.hardy) parts.push('Неутомимый: облик удержался на 1 хите. Снова так сможет после отдыха.');
       // урон записан как есть, отвечать нечем: окно закрывается само (проверка 2026-12-18), хиты видны в шапке;
       // итог спасброска концентрации показал лоток. Защита, уклонение, временные хиты — остаёмся и объясняем
@@ -1943,6 +1970,7 @@ function hurtPart(ctx, box, done) {
 function numPart(ctx, box, mode) {
   const { lab, inp } = numField(mode === 'heal' ? 'Сколько вылечили' : 'Сколько временных хитов');
   box.append(lab);
+  if (mode === 'heal') remind(ctx, box, 'heal');
   const out = el('p', 'ft-note');
   const care = selfCare(ctx.hero, mode, ctx.rules);
   if (care.length) {
@@ -2068,6 +2096,7 @@ function deathPart(ctx, box) {
   box.append(deathPips(d));
   if (z === 'stable') { say(box, 'Вы стабильны: спасброски от смерти больше не нужны. Очнётесь, когда вылечат, или через 1к4 часа с 1 хитом. Если снова ранят, спасброски начнутся заново.'); return; }
   say(box, 'В начале своего хода бросьте спасбросок от смерти: 10 и больше — успех, меньше — провал. Три успеха — вы стабильны, три провала — смерть. 20 на кубике — встаёте с 1 хитом, 1 — два провала. Урон при 0 хитов — провал, критический — два.');
+  remind(ctx, box, 'zero');
   const out = el('p', 'ft-note');
   const roll = deedBtn('Спасбросок от смерти', () => {
     /** @param {any} r */
@@ -2647,21 +2676,25 @@ export function atkSheet(ctx, a, mode = {}) {
         if (x.dc) fact('Спасбросок', `${AB_SAVE[x.save] || x.save}, Сл ${x.dc}${x.half ? ', при успехе половина' : x.full ? ', урон и при успехе' : ''}`);
         if (x.dmg) fact('Урон', `${x.rep ? x.rep + ' × ' : ''}${dd(x.dmg)}${x.t && x.t !== 'roll' ? ' ' + dmgWord(x.t) : ''}${(x.extra || []).map((/** @type {any} */ e) => ` ${plusD(e.d)} ${dmgWord(e.t)} (${e.n || ''})`).join('')}`);
         if (a.kind === 'act') {
-          if (thr || a.range === 'ranged') fact('Дальность', x.rng ? (x.rng[0] === x.rng[1] ? `${x.rng[0]} футов` : `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`) : '');
+          if (thr || a.range === 'ranged') fact('Дальность', rngWords(ctx, x, thr));
           else fact('Дальность', `${a.reach || 5} футов`);
           fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
         }
         if (a.kind === 'weapon') {
-          if (thr) fact('Дальность', `${x.rng[0]} футов, до ${x.rng[1]} футов с помехой`);
-          else fact('Дальность', a.range === 'ranged' && a.rng ? `${a.rng[0]} футов, до ${a.rng[1]} футов с помехой` : `${a.reach || 5} футов`);
-          fact('Свойства', (a.props || []).map((/** @type {string} */ p) => PROPS[p] || p).join(', '));
+          fact('Дальность', thr || (a.range === 'ranged' && a.rng) ? rngWords(ctx, x, thr) : `${a.reach || 5} футов`);
+          fact('Свойства', propWords(ctx, a));
           if (a.hand === 'off' || mode.off) fact('Вторая рука', `бонусным действием, после атаки лёгким оружием основной рукой${a.offNoMod || mode.off ? '; к урону без прибавки характеристики' : ''}`);
         }
+        if (a.kind === 'unarmed') fact('Дальность', `${a.reach || 5} футов`);
+        if (thr || x.range === 'ranged') farFacts(ctx, x, thr, fact);
         if (rec) {
           const f = spellFacts(rec, ctx.sheet.attacks?.find((/** @type {any} */ y) => y.with === rec.id)?.far, ctx.sheet);
           fact('Время', f.time); fact('Дальность', f.range); fact('Длительность', f.dur); fact('Компоненты', f.comp);
         }
         info.append(facts);
+        if (mode.opp) remind(ctx, info, 'opp');
+        else remind(ctx, info, 'attack', ofAttack({ ...x, thrown: thr }));
+        if (rec) { remind(ctx, info, 'cast', ofSpell(rec, sp)); remind(ctx, info, 'save', ofSpell(rec, sp)); }
         if (thr && a.kind === 'weapon') info.append(el('p', 'drawer-foot', throwWords(ctx, a)));
         else if (a.kind === 'weapon' && !held(ctx, a)) info.append(el('p', 'drawer-foot', `«${name}» возьмётся в руку само при атаке: менять оружие ход не тратит.`));
         // умение-атака: его описание (своё или заметка), откуда оно
@@ -2707,6 +2740,34 @@ export function atkSheet(ctx, a, mode = {}) {
   });
 }
 
+/** Кто это разрешил: « (Меткий стрелок)». @param {any[]} l */
+const byWho = (l) => { const n = [...new Set(l.map((e) => e.src?.n).filter(Boolean))]; return n.length ? ` (${n.join(', ')})` : ''; };
+
+/** Дальность броском или выстрелом: за первым числом помеха, если её не снимает черта. @param {any} ctx @param {any} x строка атаки @param {boolean} thr */
+function rngWords(ctx, x, thr) {
+  if (!x.rng) return '';
+  if (x.rng[0] === x.rng[1]) return `${x.rng[0]} футов`;
+  const free = ctx.sheet.changes.get('range.long', ofAttack({ ...x, thrown: thr }), ctx.sheet.hpOk);
+  return `${x.rng[0]} футов, до ${x.rng[1]} футов ${free.length ? `тоже без помехи${byWho(free)}` : 'с помехой'}`;
+}
+
+/** Что не мешает дальнобойной атаке: укрытие цели и враг вплотную. @param {any} ctx @param {any} x @param {boolean} thr @param {(k: string, v: string) => void} fact */
+function farFacts(ctx, x, thr, fact) {
+  const c = ofAttack({ ...x, thrown: thr });
+  const cover = ctx.sheet.changes.get('cover.ignore', c, ctx.sheet.hpOk), near = ctx.sheet.changes.get('range.near', c, ctx.sheet.hpOk);
+  if (cover.length) fact('Укрытие', `на половину и на три четверти не мешает${byWho(cover)}`);
+  if (near.length) fact('Враг рядом', `в 5 футах не даёт помехи${byWho(near)}`);
+}
+
+/** Свойства оружия; «перезарядка», которую сняли черта или вливание, не названа, а многозарядному не нужны и боеприпасы. @param {any} ctx @param {any} a */
+function propWords(ctx, a) {
+  const free = (a.props || []).includes('loading') && a.one !== 'loading';
+  const many = selfAmmo(ctx, a);
+  return (a.props || []).filter((/** @type {string} */ p) => !(free && p === 'loading') && !(many && p === 'ammunition')).map((/** @type {string} */ p) => PROPS[p] || p).join(', ');
+}
+/** Оружие само создаёт боеприпасы (вливание «Многозарядное оружие»). @param {any} ctx @param {any} a */
+const selfAmmo = (ctx, a) => (ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === 'repeating-shot' && x.opts?.uid === a.uid);
+
 /** Как бить оружием: режим вверху карточки. Ничего не начинает, само дело — кнопка внизу (hitWord). @param {any} a @param {string} how @param {(k: string) => void} set */
 function howRow(a, how, set) {
   return modeSwitch([{ v: 'hit', n: a.range === 'ranged' ? 'Выстрелом' : 'Вблизи' }, { v: 'throw', n: 'Броском' }], how, set, { label: 'Как бить', key: 'how' });
@@ -2726,7 +2787,7 @@ function throwWords(ctx, a) {
     p.push(`У «${a.n}» нет свойства «метательное»: брошенное, оно бьёт как подручный предмет — урон 1к4, дальность 20 футов (до 60 с помехой), бросок Ловкостью${t.prof ? '' : ', без бонуса мастерства'}.`);
     if ((a.props || []).includes('two-handed')) p.push('Двуручное оружие и бросают двумя руками.');
   } else p.push(`Метнуть — дальнобойная атака ${AB[/** @type {'str'|'dex'} */ (t.ab)] || ''} той же прибавкой, что вблизи.`.replace('  ', ' '));
-  p.push('Брошенное лежит там, куда упало: чтобы поднять, нажмите на его карточку.');
+  p.push(a.returns ? 'После атаки оружие сразу возвращается в руку.' : 'Брошенное лежит там, куда упало: чтобы поднять, нажмите на его карточку.');
   // ярость: атака любая продлевает ярость, а урон ярости — только к рукопашной атаке Силой
   if ((ctx.hero.state?.act || []).some((/** @type {any} */ x) => x.id === 'rage')) p.push('Ярость: бросок — тоже атака, ярость он продлевает; урон ярости к нему не прибавляется, он только к рукопашной атаке Силой.');
   return p.join(' ');
@@ -2795,8 +2856,8 @@ function hitStep(ctx, flow, a, base, now = false) {
     ctx.redraw();
     const roll = logOf(ctx, r.out.attack?.roll);
     hitResult(ctx, flow, a, base, roll);
-    // черта Страж: попадание провоцированной атакой останавливает цель
-    if (r.out.sentinel) flow.insertBefore(el('p', 'ft-note', 'Страж: если попали, скорость цели 0 до конца этого хода.'), flow.children[1] || null);
+    // попадание провоцированной атакой даёт своё (Страж, Держать строй, Неумолимый мститель)
+    if (base.opp) { const box = el('div'); if (remind(ctx, box, 'opp-hit', undefined, { pre: 'если попали, ' })) flow.insertBefore(box, flow.children[1] || null); }
   };
   if (now && inWin(flow)) { flow.append(out); fire(); return; }
   // помеха и преимущество, умения до броска и сама кнопка — низ карточки (throw-card.js); бросок начался — их меняют в окне у кубика
@@ -2827,6 +2888,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
   // в окне применения число и слова о нём стоят на стекле у кубика: здесь их не повторяем
   const win = inWin(flow);
   if (!win) flow.append(rollOut(roll?.total ?? '?', roll?.id, roll ? explainTap(ctx, el('small', 'tot-s', `к20: ${d20Text(roll)} ${signed(roll.mod)}`), roll) : ''));
+  if (roll && !afterMiss && roll.nat === 20) remind(ctx, flow, 'nat20', ofAttack(a), { pre: 'на кубике 20, ' });
   if (roll?.crit) {
     // урона у заклинания нет (Луч слабости): удваивать нечего, просто попали
     const mute = a.kind === 'spell' && !ctx.rules.spells.get(a.with)?.dmg;
@@ -2898,6 +2960,7 @@ function hitResult(ctx, flow, a, base, roll, afterMiss) {
       if (!r.no && slip) note += ` «${ctx.rules.spells.get(base.with)?.n}» больше не держится.`;
     }
     flow.replaceChildren(el('p', 'ft-note', note), ...around.map((t) => el('p', 'ft-note', t)));
+    remind(ctx, flow, 'miss', ofAttack(a));
     useMark(flow, false);
     ctx.trayMean?.('Мимо');
     // после промаха, пока ход не пошёл дальше: переброс («Ищущее заклинание» — только атака заклинанием, «Безошибочная
@@ -3235,6 +3298,7 @@ function dmgResult(ctx, flow, r, base = {}) {
   // цель записана на «Поле боя»: с её хитов снято всё сразу, а этот урон ещё может не пройти
   if (Object.keys(r.out.apart?.late || {}).some((id) => logOf(ctx, id)?.to?.foes?.length)) flow.append(el('p', 'ft-note', 'Хиты цели на «Поле боя» уже уменьшены и на этот урон. Если она спаслась, верните их там: «Вылечился».'));
   tellTail(ctx, flow, r);
+  if (!base.ray) remind(ctx, flow, 'kill', undefined, { pre: 'если враг убит, ' });
   // добавка оплатила ещё один удар (Мастер большого оружия после крита): чем бить — тут же, после «Готово» о нём уже не вспомнят
   const more = r.out.grant || (r.out.adds || []).map((/** @type {any} */ x) => ctx.rules.acts.get(x.act)?.a?.grant).find(Boolean);
   if (more) grantAtks(ctx, flow, more);
@@ -5053,6 +5117,8 @@ export function basicSheet(ctx, note, open) {
       if (note) wrap.append(el('p', 'ft-note', note));
       const rd = readyNow(ctx);
       if (rd) wrap.append(readyCard(ctx, rd));
+      remind(ctx, wrap, 'act');
+      if (!ts?.me) { remind(ctx, wrap, 'ally', undefined, { pre: 'если ранили союзника, ' }); remind(ctx, wrap, 'other'); }
       const grid = el('div', 'ft-bgroups');
       for (const g of groups) {
         const ids = g.ids.filter((id) => id !== 'escape' || grappled);
@@ -5105,6 +5171,7 @@ function basicRow(ctx, a, on, acts) {
   card.dataset.cost = BASIC_COST[a.id] || 'action';
   const body = el('div', 'ft-bact-b');
   say(body, BASIC_TEXT[a.id] || a.note || '');
+  if (a.id === 'dash' || a.id === 'hide') remind(ctx, body, a.id);
   const out = el('div', 'ft-note');
   if (a.id === 'opportunity') oppBody(ctx, body, out);
   else if (a.id === 'ready') readyBody(ctx, body, out);
@@ -5223,12 +5290,8 @@ function reactAttacks(ctx, melee) {
 
 /** Провоцированная атака: чем ударить, подсказки черт. @param {any} ctx @param {HTMLElement} body @param {HTMLElement} out */
 function oppBody(ctx, body, out) {
-  const feats = new Set((ctx.sheet.feats || []).map((/** @type {any} */ f) => f.id));
-  const hints = [];
-  if (feats.has('sentinel')) hints.push('Страж: попали — скорость цели 0 до конца хода; Отход от вас не спасает.');
-  if (feats.has('polearm-master')) hints.push('Мастер древкового оружия: с глефой, алебардой, пикой, боевым посохом или копьём враг провоцирует и когда входит в вашу досягаемость.');
-  if (feats.has('war-caster')) hints.push('Боевой заклинатель: вместо удара можно наложить заклинание со временем «1 действие», нацеленное только на этого врага. Наложите его с «Боя».');
-  for (const x of hints) body.append(el('p', 'drawer-foot', x));
+  remind(ctx, body, 'opp');
+  remind(ctx, body, 'opp-hit', undefined, { pre: 'если попали, ' });
   const list = reactAttacks(ctx, true);
   if (!list.length) { body.append(el('p', 'drawer-foot', 'Рукопашной атаки нет: возьмите оружие ближнего боя на «Экипировке» или бейте без оружия.')); return; }
   body.append(el('p', 'drawer-foot', 'Чем ударить?'));

@@ -10,7 +10,8 @@
 import { CONDITIONS } from '../format/dict.js';
 import { apply } from '../core/apply.js';
 import { derive } from '../core/derive.js';
-import { signed, roman } from './words.js';
+import { signed, roman, plural } from './words.js';
+import { remind } from './remind.js';
 import { el } from './tabs/parts.js';
 import { stepBtn, deedBtn } from './kit.js';
 import { actName, noLine } from './tabs/fight.js';
@@ -27,6 +28,11 @@ const RESTS = [
   { kind: 'short', n: 'Короткий отдых', tile: 'Короткий', span: '1 час', go: 'Отдохнуть час' },
   { kind: 'long', n: 'Долгий отдых', tile: 'Долгий', span: '8 часов', go: 'Отдохнуть ночь' },
 ];
+/** Сколько длится долгий отдых у этого героя: «8 часов», у эльфа «4 часа» (rest.long.h). @param {any} sheet */
+export function longSpan(sheet) {
+  const h = Math.min(8, ...(sheet.changes?.get('rest.long.h') || []).map((/** @type {any} */ e) => Number(e.v)));
+  return `${h} ${plural(h, 'час', 'часа', 'часов')}`;
+}
 /** Отдых невозможен вовсе: вместо кнопки слова «что сделать». */
 const STOP = ['fight', 'zero', 'dead'];
 
@@ -117,7 +123,7 @@ export function restSheet(ctx, note) {
         }
       };
       for (const r of RESTS) {
-        const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
+        const tile = tileEl({ kind: 'sign', id: r.kind, n: r.tile, lvl: 0, cost: '', gist: r.kind === 'long' ? longSpan(ctx.sheet) : r.span, res: null, spent: false, sign: `rest-${r.kind}` }, () => pick(r.kind), { cls: 'nw-tile rs-tile' });
         tile.dataset.rest = r.kind;
         tiles.append(tile);
         const pane = restPane(ctx, r, note?.kind === r.kind ? note.no : undefined, (no) => again(r.kind, no));
@@ -156,6 +162,7 @@ function restPane(ctx, r, no0, again) {
     pane.append(out);
     return pane;
   }
+  remind(ctx, pane, r.kind === 'long' ? 'rest-long' : 'rest-short');
   const line = (/** @type {string} */ k, /** @type {string[]} */ v) => {
     const p = el('p', 'rs-line');
     p.append(el('span', 'rs-k', k), ` ${v.join(', ')}`);
