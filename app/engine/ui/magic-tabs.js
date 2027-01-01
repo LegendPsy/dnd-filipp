@@ -17,14 +17,8 @@ const LINES = {
   none: '<circle cx="12" cy="12" r="3" fill="currentColor"/>',
 };
 
-/** Знак листа по ключу раздела: action|bonus|reaction|free|long|items|acts|spells|feats. @param {string} key */
+/** Знак листа по ключу раздела: items|acts|spells|feats. @param {string} key */
 export function tabIcon(key) {
-  if (['action', 'bonus', 'reaction', 'free'].includes(key)) {
-    const c = el('span', 'mg-coin');
-    c.dataset.c = key;
-    c.append(el('i', 'mg-coin-s'));
-    return c;
-  }
   if (key === 'spells') {
     const s = el('span', 'mg-slots');
     for (let i = 0; i < 4; i++) s.append(el('i', 'pip rs rs-slot'));

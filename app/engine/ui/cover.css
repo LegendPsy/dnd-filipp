@@ -135,7 +135,7 @@
 /* лицо — фиолетовое стекло с латунным ободком; сторона «потрачено» — тёмная бронза, знак выбит тускло */
 .skin-on .fight .ft-face.is-front { background: var(--coin-bg); box-shadow: var(--coin-ring); color: var(--c-accent); }
 .skin-on .fight .ft-face.is-back { background: var(--m-coin-off); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .16), inset 0 0 0 4px rgba(var(--l-black), .18), inset 0 0 0 5px rgba(var(--l-ink), .07); color: rgba(var(--t-ink), .45); }
-/* монета хода: вне боя мечи тусклые; ваш ход — мечи горят золотом, монета подсвечена ровно; ожидание — песочные часы */
+/* монета хода: ваш ход — золотая и подсвечена ровно; ожидание — тёмная */
 .skin-on .fight .ft-turn-coin.is-idle .ft-face.is-front { color: rgba(var(--t-ink), .38); }
 .skin-on .fight .ft-turn-coin.is-me .ft-face.is-front { background: var(--m-coin-turn); box-shadow: inset 0 0 0 1.5px rgb(var(--l-gold)), 0 0 12px rgba(var(--g-gold-83b), .45); color: rgb(var(--t-gold-93)); }
 .skin-on .fight .ft-turn-coin .ft-face.is-back { background: var(--m-coin-wait); color: rgb(var(--t-violet-76)); }
@@ -265,7 +265,7 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-ic='act-search'] { --art-ic: var(--art-ic-search); }
 .skin-on .lr-door-ic > svg[data-ic='tab-fight'] { --art-ic: var(--art-tab-fight); }
 .skin-on .lr-door-ic > svg[data-ic='tab-magic'] { --art-ic: var(--art-tab-magic); }
-.skin-on .lr-door-ic > svg[data-ic='rest-long'] { --art-ic: var(--art-moon); }
+.skin-on svg[data-ic='rest-long'] { --art-ic: var(--art-moon); }
 .skin-on svg[data-cls='barbarian'] { --art-ic: var(--art-cls-barbarian); }
 .skin-on svg[data-cls='bard'] { --art-ic: var(--art-cls-bard); }
 .skin-on svg[data-cls='cleric'] { --art-ic: var(--art-cls-cleric); }
@@ -279,14 +279,10 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on svg[data-cls='warlock'] { --art-ic: var(--art-cls-warlock); }
 .skin-on svg[data-cls='wizard'] { --art-ic: var(--art-cls-wizard); }
 .skin-on svg[data-cls='artificer'] { --art-ic: var(--art-cls-artificer); }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
-.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']), .skin-on .lr-door-ic > svg[data-ic] { background: var(--art-ic) center / contain no-repeat; }
+.skin-on svg:is([data-cls], [data-ic='by-dm'], [data-ic='rolls'], [data-ic='about'], [data-ic='act-search'], [data-ic='rest-long']) > *, .skin-on .lr-door-ic > svg[data-ic] > * { opacity: var(--vec-ic); }
 .skin-on .ft-fan svg { width: var(--cls-fan); height: var(--cls-fan); }
 .skin-on .tabbar .tab:not(.is-on) .tab-ic { filter: var(--tab-rest); }
-:is(.skin-on .fight .ft-gem[data-gem='action'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-action)) { background: var(--art-gem-action) center / 84% no-repeat, var(--coin-bg); }
-:is(.skin-on .fight .ft-gem[data-gem='bonus'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-bonus)) { background: var(--art-gem-bonus) center / 84% no-repeat, var(--coin-bg); }
-:is(.skin-on .fight .ft-gem[data-gem='reaction'] .ft-face.is-front, html:root body .skin-on .mg2-filters button.mg-fcoin:has(.cost-reaction)) { background: var(--art-gem-reaction) center / 84% no-repeat, var(--coin-bg); }
-.skin-on :is(.fight .ft-gem .ft-face.is-front, .mg2-filters button.mg-fcoin) > .cost { opacity: var(--vec-gem); }
 
 /* ══ РАМКИ, ПОЛЯ, КНОПКИ И МЕЛКИЕ ДЕТАЛИ РИСУНКОМ ══
    Скин может нарисовать раму каждой детали: имя --p-… это готовый border-image. Рама ложится на край плитки и чуть за него,
