@@ -15,10 +15,10 @@ import { SERVER } from './cloud.js';
 import { me } from './account.js';
 
 /**
- * Включён ли обязательный вход. Включать, только когда вход проверен со значка айфона, а Google пускает всех, а не одних тестовых
- * игроков (режим «In production»): иначе люди не попадут к своим героям.
+ * Обязательный вход включён 2027-01-01: со значка айфона вошёл Алексей, следом вошёл его друг (Google пускает не одних тестовых игроков).
+ * Google перестанет пускать людей — поставить false: герои откроются без входа.
  */
-export const MUST = false;
+export const MUST = true;
 
 const KEY = 'app-pass';
 /** Сколько ждём ответа, прежде чем решить, что связи нет. */
@@ -28,8 +28,8 @@ const FAIL_MS = 12 * 60 * 60_000;
 
 /** @typedef {import('./local.js').KV} KV */
 
-/** Обязателен ли вход. APP_MUST_LOGIN — проверкам: включить заранее. */
-export const must = () => MUST || /** @type {any} */ (globalThis).APP_MUST_LOGIN === true;
+/** Обязателен ли вход. APP_MUST_LOGIN — проверкам: большинство из них не про вход, им он выключен (tests/helpers/browser.js). */
+export const must = () => /** @type {any} */ (globalThis).APP_MUST_LOGIN ?? MUST;
 
 /**
  * Играет ли без сети: '' — нет; 'net' — интернета не было; 'fail' — интернет есть, а вход не вышел.
