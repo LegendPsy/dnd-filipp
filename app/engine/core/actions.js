@@ -16,7 +16,7 @@ import { defaultWay, hdWays, slotsBack, BACK_WORDS } from './slots.js';
 import { attackCls, bestCast, ownersOf, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
-import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, formThp, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
+import { actOf, bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, formThp, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
 import { BODY_GO, bodyBasic, bodySpell, bodyWords } from './forms.js';
 import { restedOk, restedMark } from './rested.js';
 import { summonEnd, summonHeal, summonPlan, summonCast, reviveCheck, revived, takeAttack, touchBy, isSwarm } from './summons.js';
@@ -102,7 +102,7 @@ export function addAct(c, a) {
   const conds = !!(eff?.cond?.length || eff?.pick?.some((/** @type {any} */ w) => w.cond));
   const before = conds ? new Set(c.sheet().cond) : null;
   const grew = eff?.grow && (a.src === 'other' || a.opts?.self !== false) ? c.sheet().hp.max : null;
-  st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(eff?.many && x.opts?.way !== a.opts?.way)));
+  st.act = (st.act || []).filter((/** @type {any} */ x) => !(x.id === a.id && x.src === a.src && !(typeof eff?.many === 'number' || (eff?.many && x.opts?.way !== a.opts?.way))));
   /** @type {any} */
   const x = {};
   for (const [k, v] of Object.entries(a)) if (v !== undefined) x[k] = v;
@@ -1519,6 +1519,10 @@ export function cast(c, cmd) {
   // или даёт свои кнопки (Проклятие: лишняя 1к8)
   const side = sidePick(rec) && !wait
     ? rec.eff.pick.find((/** @type {any} */ w) => w.id === (c.viaAct?.surge ? opts.way ?? rec.eff.pick[0].id : wayOf(c, rec, opts.way))) : undefined;
+  // длящихся вариантов разом не больше числа many (Лепка земли: два): лишний не ложится, сначала закончить прежний
+  if (side && side.dur !== 'inst' && typeof rec.eff.many === 'number' && (st.act || []).filter((/** @type {any} */ x) => x.id === rec.id && x.src === 'spell').length >= rec.eff.many) {
+    c.no('many', `«${rec.n}»: уже держится ${rec.eff.many} длящихся эффекта, больше нельзя. Закончите один из них, в бою это действие`, { go: 'act.end' });
+  }
   if (side) rec = sideRec(rec, side);
   // лишняя кость урона с видом на выбор (Стихийное оружие): вид выбирают при накладывании и помнят в эффекте
   const pickT = (rec.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
@@ -1810,6 +1814,9 @@ export function cast(c, cmd) {
       c.emit('item.spend', { uid, n: 1 });
     }
   }
+
+  // авторский сбор (royal): уходит из кошелька при каждом накладывании, свитком и вещью тоже (книга, «Компонент авторских отчислений»)
+  if (rec.royal !== undefined && !surge) payGold(c, c.num(rec.royal, owner, { slot: slot || rec.lvl }));
 
   // умения «при накладывании» платят первыми (их скидка идёт на метамагию)
   for (const { raw, view } of withActs) {
@@ -2650,7 +2657,8 @@ export function spellHas(rec) {
   if (rec.conc) has.add('conc');
   if (rec.range === 'touch') has.add('touch');
   if ((typeof rec.range === 'number' && rec.range >= 5) || /^\d+ mi$/.test(String(rec.range))) has.add('range');
-  const secs = durSecs(rec.dur);
+  // «мгновенно или 1 час» (Лепка земли): срок у длящегося варианта
+  const secs = durSecs(rec.dur === 'special' && rec.eff?.many ? rec.eff.dur : rec.dur);
   if (secs !== null && secs >= 60 && secs < 86400) has.add('dur');
   if (/[VS]/.test(rec.comp || '')) has.add('vs');
   if ((rec.comp || '').includes('V')) has.add('voice');
@@ -3339,14 +3347,15 @@ export function attack(c, cmd) {
     }
   }
   // из чего прибавка к урону: модификатор характеристики оружия (у второй руки — только отрицательный), +10 мощного удара
-  const abDmg = !spellAct && row.ab && sh.mod[row.ab] !== undefined ? (row.offNoMod ? Math.min(0, sh.mod[row.ab]) : sh.mod[row.ab]) : 0;
+  const dAb = row.abBy ?? row.ab;
+  const abDmg = !spellAct && dAb && sh.mod[dAb] !== undefined ? (row.offNoMod ? Math.min(0, sh.mod[dAb]) : sh.mod[dAb]) : 0;
   const AB_OF = /** @type {Record<string, string>} */ ({ str: 'Силы', dex: 'Ловкости', con: 'Телосложения', int: 'Интеллекта', wis: 'Мудрости', cha: 'Харизмы' });
   // прибавки к урону оружием по именам (Ярость, Дуэлянт…); что останется — у самого оружия (+1 волшебного)
   const dNamed = row.kind === 'creature' ? [] : (spellAct ? ['all', row.range, `${row.range}-spell`] : ['all', 'weapon', row.range, `${row.range}-weapon`]).filter(Boolean)
     .flatMap((k) => sh.changes.get(`dmg.${k}`, ctx, sh.hpOk)).filter((/** @type {any} */ x) => typeof x.v !== 'string' || !/d/.test(x.v))
     .map((/** @type {any} */ x) => ({ n: x.src?.n || 'прибавка к урону', v: sh.valueOf(x) })).filter((/** @type {any} */ x) => x.v);
   const dParts = [
-    ...(abDmg ? [{ n: `модификатор ${AB_OF[row.ab] || row.ab}`, v: abDmg }] : []),
+    ...(abDmg ? [{ n: `модификатор ${AB_OF[dAb] || dAb}`, v: abDmg }] : []),
     ...dNamed,
     ...(cmd.power ? [{ n: 'мощный удар', v: 10 }] : []),
   ];
@@ -5004,7 +5013,7 @@ function guestsOf(c, raw, list) {
  * @param {Ctx} c @param {any} cmd
  */
 export function actLeave(c, cmd) {
-  const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
+  const a = actOf(c.st, cmd);
   const eff = a && actRec(c.rules, a)?.eff;
   // закончить раньше срока стоит хода (Призрачная походка)
   if (eff?.quit && cmd.who === undefined) { c.spend(eff.quit, { quit: true }); endAct(c, a); return; }

@@ -17,6 +17,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
+import { itemName } from './item-name.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
@@ -258,7 +259,7 @@ export function derive(hero, rulesIn, opt = {}) {
     scanActs(o.f.acts, ownerOf(o));
     scanActs(o.f.table?.rows, ownerOf(o)); // строки таблицы на кости (волна): их эффекты на герое ищутся здесь
   }
-  for (const x of items) scanActs(itemActs(x), { kind: 'item', id: x.rec?.id, uid: x.it.uid, n: x.rec?.n });
+  for (const x of items) scanActs(itemActs(x), { kind: 'item', id: x.rec?.id, uid: x.it.uid, n: itemName(rules, x.it) });
   // действия внутри эффекта наложенного заклинания (Рывок «Поспешного отступления»): их свой эффект ищется здесь
   for (const a of st.act || []) {
     if (a.src !== 'spell') continue;
@@ -419,7 +420,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const x of items) {
     const free = freeOf(x);
     if (!free && !itemOn(x)) continue;
-    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n };
+    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: itemName(rules, x.it) };
     for (const m of x.rec.mods || []) {
       if (free && !free.includes(m.k)) continue;
       const e = toEntry(m, src, sctx, subst);
@@ -439,7 +440,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const x of items) {
     const cu = x.it.cu && x.rec?.curse && x.rec.curse !== true ? x.rec.curse : undefined;
     if (!cu?.mods || (cu.worn && x.it.eq === undefined)) continue;
-    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: `${x.rec.n}: проклятие` };
+    const src = { kind: 'item', id: x.rec.id, uid: x.it.uid, n: `${itemName(rules, x.it)}: проклятие` };
     for (const m of cu.mods) {
       const e = toEntry(m, src, sctx, subst);
       if (e) bag.push(e);
@@ -749,7 +750,7 @@ export function derive(hero, rulesIn, opt = {}) {
   };
   for (const x of [armorIt, shieldIt]) {
     if (!x) continue;
-    const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: x.rec?.n ?? x.it.name };
+    const src = { kind: 'armor', id: x.it.id ?? x.it.base ?? x.it.uid, uid: x.it.uid, n: itemName(rules, x.it) };
     if (!profArmor.has(x.armor.cat) && !(itemOn(x) && x.rec?.mods?.some((/** @type {any} */ m) => m.k === 'prof.worn'))) {
       warn.push(`no-prof-armor:${x.it.uid}`);
       for (const k of ['dis.check-str', 'dis.check-dex', 'dis.save-str', 'dis.save-dex']) synth(k, src);
@@ -1186,7 +1187,7 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const x of items) {
     for (const a of x.rec?.acts || []) {
       if (!kinFits(a, x.it)) continue;
-      if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }, undefined, a.n ?? rules.spells.get(a.spell)?.n);
+      if (a.use) addRes(a.id, a.use.n, a.use.on, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: itemName(rules, x.it) }, undefined, a.n ?? rules.spells.get(a.spell)?.n);
     }
   }
   // запас действий существа, чьё тело принял герой (Чернильное облако осьминога: раз до отдыха)
@@ -1315,6 +1316,10 @@ export function derive(hero, rulesIn, opt = {}) {
     if (monkArts && !opts.includes('dex')) opts.push('dex');
     let ab = opts.reduce((best, a) => (mod[a] > mod[best] ? a : best), opts[0]);
     let abv = mod[ab];
+    // чья характеристика стоит вместо Силы или Ловкости: счёт броска называет её по имени («Харизма», а не «бонус оружия»)
+    /** @type {string|undefined} */
+    let abBy;
+    const byAb = (/** @type {any} */ e) => /^mod\.(\w{3})$/.exec(String(e.v))?.[1] ?? casting[e.src?.cls]?.ab ?? Object.values(casting).find((/** @type {any} */ x1) => mod[x1.ab] === val(e))?.ab;
     // умение «вместо Силы — своя характеристика» (Дубинка друида): только рукопашное
     // «только этим оружием» (with:club|quarterstaff): Дубинка друида — лишь дубинке и боевому посоху
     const magic = !!x.rec?.magic || (local.get(x.it.uid) || []).some((e) => e.k === 'atk.magic') || !!flag('atk.magic', { uid: x.it.uid, with: x.it.id ?? x.it.base });
@@ -1331,14 +1336,17 @@ export function derive(hero, rulesIn, opt = {}) {
         if (v > abv) {
           abv = v;
           ab = 'spell';
+          abBy = byAb(e);
         }
       }
     }
     // «вместо Силы или Ловкости» и вдали (Потусторонний облик): дальнобойное и метание
-    const farAb = Math.max(-99, ...bag.get('weapon.ab.ranged', mine, hpOk).map(val));
+    const farE = bag.get('weapon.ab.ranged', mine, hpOk).reduce((/** @type {any} */ a, /** @type {any} */ e) => (a && val(a) >= val(e) ? a : e), undefined);
+    const farAb = farE ? val(farE) : -99;
     if (range === 'ranged' && farAb > abv) {
       abv = farAb;
       ab = 'spell';
+      abBy = byAb(farE);
     }
     const prof = weaponProf(x);
     const atkSet = new Set(['weapon', range]);
@@ -1399,7 +1407,7 @@ export function derive(hero, rulesIn, opt = {}) {
         return d && d !== '0' ? { d, ...(t ? { t } : {}), from: e.src.id, ...(e.src.n ? { n: e.src.n } : {}) } : null;
       }).filter(Boolean);
       thr = {
-        impro, ab: tAb, prof: tProf, rng: impro ? [20, 60] : rng,
+        impro, ab: tAb, ...(tAb === 'spell' ? { abBy: byAb(farE) } : {}), prof: tProf, rng: impro ? [20, 60] : rng,
         hit: tAbv + (tProf ? pb : 0) + tKeys.reduce((s, t) => s + sum(`atk.${t}`, tctx), 0) + tLoc('atk'),
         dmg: diceText({ dice: tDie.dice, k: tDie.k + tAbDmg + tKeys.reduce((s, t) => s + sum(`dmg.${t}`, tctx), 0) + tLoc('dmg') }),
         crit: Math.min(critOf(tctx), ...(impro ? [] : loc.filter((e) => e.k === 'crit.range').map(val))), critDice: sum('crit.dice', tctx) + (impro ? 0 : locSum('crit.dice')),
@@ -1408,11 +1416,11 @@ export function derive(hero, rulesIn, opt = {}) {
       };
     }
     attacks.push({
-      with: x.it.id ?? x.it.base ?? x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: x.rec?.n ?? x.it.name, kind: 'weapon', range,
+      with: x.it.id ?? x.it.base ?? x.it.uid, ...(baseOf(x) !== undefined ? { base: baseOf(x) } : {}), uid: x.it.uid, n: itemName(rules, x.it), kind: 'weapon', range,
       hit: abv + (prof ? pb : 0) + atkBonus,
       // оружие без урона (сеть) не бьёт и прибавкой
       dmg: wp.d === '0' ? '0' : diceText({ dice: die.dice, k: die.k + abDmg + dmgBonus }),
-      t: wt, ab, prof, eq: x.it.eq, hand, props: [...props],
+      t: wt, ab, ...(ab === 'spell' && abBy ? { abBy } : {}), prof, eq: x.it.eq, hand, props: [...props],
       // подготовлено к бою (в руках или отмечено на «Экипировке»): такое оружие «Бой» показывает и берёт в руку само
       ...(x.it.eq || x.it.rdy || (oldReady && x.it.rdy === undefined) ? { ready: true } : {}),
       // брошено и лежит (откуда: main, off, both или bag): поднять кнопкой
@@ -1658,7 +1666,7 @@ export function derive(hero, rulesIn, opt = {}) {
     }
     for (const a of list) {
       if (!kinFits(a, x.it) || barred(a, { kind: 'item', id: x.rec.id })) continue;
-      const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: x.rec.n }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
+      const v = { ...actView(a, { kind: 'item', id: x.rec.id, uid: x.it.uid, n: itemName(rules, x.it) }), item: x.it.uid, ...(stowed.has(x.it.uid) ? { stow: true } : {}) };
       // заклинание из вещи: имя — имя заклинания, своя Сл и атака вещи (без них — героя)
       if (a.spell) Object.assign(v, { n: a.n ?? rules.spells.get(a.spell)?.n, ...(a.dc !== undefined ? { dc: a.dc } : {}), ...(a.hit !== undefined ? { hit: a.hit } : {}), ...(a.slot !== undefined ? { slot: a.slot } : {}) });
       acts.push(v);

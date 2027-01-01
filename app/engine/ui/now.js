@@ -106,6 +106,8 @@ function giveWords(ctx, a, rec) {
 
 /** Запись state.act → плитка и панель. @param {any} ctx @param {any} a @returns {NowItem} */
 function actItem(ctx, a) {
+  // одинаковых несколько (две «Лепки земли», карты колоды): у каждого своя плитка и своё «Закончить»
+  const same = (ctx.hero.state?.act || []).filter((/** @type {any} */ x) => x.id === a.id).length > 1, at = same ? ctx.hero.state.act.indexOf(a) : undefined;
   const st = ctx.hero.state || {};
   const other = a.src === 'other';
   const spell = other ? a.spell : a.src === 'spell' ? a.id : undefined;
@@ -132,14 +134,14 @@ function actItem(ctx, a) {
   const give = gift && (a.die || a.num) ? `${gift.sign === -1 ? '−' : '+'}${a.die ? 'к' : ''}${a.die || a.num}` : '';
   const gist = give ? `${give}${GIVE_TO[id] ? ` ${GIVE_TO[id]}` : ''}` : other
     ? [ONME_SHORT[id] || words[0] || (gift ? giftShort(gift) : sp ? onMeTagShort(sp) : ''), way].filter(Boolean).join(': ').replace(' 1 хар.', '')
-    : cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && rec?.n) || '';
+    : (rec?.eff?.many && way) || cameWords(ctx, a.id) || (sp ? spellGist(ctx, sp) : words[0]) || (a.src === 'item' && rec?.n) || '';
   const what = other ? (sp ? onMeNote(sp) : gift?.note || '')
     : sp ? (UP_WHAT[spell]?.(a.slot || sp.lvl) || spellTexts[spell]?.s || sp.note || words.join('; ')).replace(/^(Реакция|Действие|Бонусное действие|Бонусным действием): /, '')
       : giveWords(ctx, a, rec) || (a.src === 'act' ? actText(a.id)?.s : '') || '';
   const bead = !other && (rec?.hook === 'bead' || rec?.hook === 'contingency') && a.opts?.spell ? beadNow(ctx, a.opts.spell) : null;
   /** @type {NowItem} */
   const it = {
-    key: `act:${a.id}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
+    key: `act:${a.id}${same ? `:${at}` : ''}`, hide: actKey(a, ctx.rules), grp, n, ref: actRef(ctx, a), conc: !!a.conc,
     ic: ONME_ICON[id] || ONME_GROUPS.find((g) => g.k === k)?.ic || 'act-on-me',
     gist: gist.toLowerCase() === n.toLowerCase() ? '' : gistShort(gist), left: leftShort(a.left), what,
     facts: [leftShort(a.left) ? leftWords(a.left) : '', !other && sp?.lvl && a.slot > sp.lvl && !UP_WHAT[spell] && spellTexts[spell]?.up ? `наложено ячейкой ${roman(a.slot)} круга. ${spellTexts[spell].up.replace(/\.$/, '')}` : '', foe ? `на цели «${foe}»` : '', way ? `выбрано: ${way}` : '', kin ? `вид урона: ${kin}` : '', bead ? `${bead.when ? 'ждёт' : 'в бусине'} «${bead.rec.n}», ${roman(bead.slot)} круг` : '', bead?.when ? `когда: ${bead.when}` : '', dc ? `Сл ${dc}` : '', give ? `прибавка ${give}`.replace('прибавка −', 'вычесть ') : '',
@@ -149,7 +151,7 @@ function actItem(ctx, a) {
       run: (tell) => {
         // закончить самому раньше срока в свой ход стоит хода (Крылья дракона, Мрачная форма): так говорит эффект (quit)
         const paid = rec?.eff?.quit && !other && st.turn?.me;
-        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id });
+        const r = ctx.play(a.conc ? { t: 'conc.drop' } : { t: paid ? 'act.leave' : 'act.end', id: a.id, ...(same ? { at } : {}) });
         tell(r.no ? r.no.n : `«${n}» закончилось.`);
       },
     }],

@@ -213,7 +213,7 @@ export function modParts(sheet, q, info) {
   const beast = q.kind === 'attack' && q.attack?.kind === 'creature'; // удар облика: бонус целиком из описания зверя
   const spellAtk = (q.kind === 'attack' && q.attack?.kind === 'spell') || actSpell;
   const spell = spellAtk ? (sheet.spells || []).find((/** @type {any} */ x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
-  const ab = q.kind === 'attack' ? q.attack?.ab ?? spell?.ab : ctx.ab;
+  const ab = q.kind === 'attack' ? q.attack?.abBy ?? q.attack?.ab ?? spell?.ab : ctx.ab;
   const abv = ab && sheet.mod?.[ab] !== undefined ? sheet.mod[ab] : undefined;
   if (q.kind !== 'death' && !beast && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
   // бонус мастерства

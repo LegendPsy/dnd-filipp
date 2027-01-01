@@ -36,6 +36,7 @@ function go(h, cmd) {
 /** Герой в бою в начале своего хода; в сумке — вещи items: {id, eq}. @param {Array<{id: string, eq?: string}>} [items] */
 function inFight(items = []) {
   let h = structuredClone(hero);
+  h.bag.money = { gp: 100 }; // на авторский сбор (Выверенная стрела)
   for (const x of items) {
     h = run(h, { t: 'item.add', id: x.id }).hero;
     const it = h.bag.items.find((/** @type {any} */ y) => y.id === x.id);

@@ -1256,8 +1256,11 @@ export function endAct(c, a) {
   }
 }
 
+/** Эффект, о котором команда: at — который по счёту в state.act, когда одинаковых несколько (две «Лепки земли»). @param {any} st @param {any} cmd */
+export const actOf = (st, cmd) => (cmd.at !== undefined && st.act?.[cmd.at]?.id === cmd.id ? st.act[cmd.at] : (st.act || []).find((/** @type {any} */ x) => x.id === cmd.id));
+
 /**
- * act.end {id, also}: снять действующий эффект; also — вместе с ним и эти, одним шагом (10 минут рук и лика прошли).
+ * act.end {id, also, at}: снять действующий эффект; at — который, когда одинаковых несколько; also — вместе с ним и эти, одним шагом (10 минут рук и лика прошли).
  * @param {Ctx} c @param {any} cmd
  */
 export function actEnd(c, cmd) {
@@ -1265,7 +1268,7 @@ export function actEnd(c, cmd) {
     for (const id of [cmd.id, ...cmd.also]) actEnd(c, { id });
     return;
   }
-  const a = (c.st.act || []).find((/** @type {any} */ x) => x.id === cmd.id);
+  const a = actOf(c.st, cmd);
   if (!a) c.no('none', 'Такого действующего эффекта нет');
   // «до следующего броска» (Поток хаоса), а броска ещё не было: передумал — использование возвращается
   if (a.left === 'roll' && a.src !== 'other') {
