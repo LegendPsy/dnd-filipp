@@ -31,6 +31,7 @@ import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
 import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
+import { withArt } from './sign-art.js';
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
 export const dmgWord = (t) => (DAMAGE[(t)] || '').toLowerCase();
 export function turnState(ctx) {
@@ -601,7 +602,7 @@ export function tileEl(t, onTap, o = {}) {
     if (t.q !== undefined)
         nm.append(el('span', 'tk-q', ` · ${t.q}`));
     if (t.ic) {
-        n.append(el('i', 'ft-kind bg-ic it-' + t.ic));
+        n.append(withArt(el('i', 'ft-kind bg-ic it-' + t.ic), 'it-' + t.ic));
         b.classList.add('has-ic');
     }
     if (t.glyph) {

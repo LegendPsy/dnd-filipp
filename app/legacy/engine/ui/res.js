@@ -2,6 +2,7 @@
 // Исходник: engine/ui/res.js
 import { ICON, COLORS } from './res-icons.js';
 import { glyphSvg, reliefAt } from './res-relief.js';
+import { resArt } from './sign-art.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
 export const leftOf = (left, max) => (max ? `осталось ${left} из ${max}` : `осталось ${left}`);
@@ -73,7 +74,7 @@ function ruleFor(key) {
         sheet = st.sheet;
     }
     const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
-    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+    sheet === null || sheet === void 0 ? void 0 : sheet.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]};${resArt(ICON[key])}}`, sheet.cssRules.length);
     return `rs-k${i}`;
 }
 export function resLook(id = '', src) {
@@ -87,7 +88,7 @@ export function resLook(id = '', src) {
     if (((_b = (src)) === null || _b === void 0 ? void 0 : _b.kind) === 'item')
         return resClass('charge');
     const key = iconKey(id, src);
-    return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
+    return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}${resArt(ICON[key]) ? ' rs-art' : ''}`;
 }
 export const resClass = (kind) => `rs rs-${kind}`;
 export function costPips(kind, n, per, id, src) {

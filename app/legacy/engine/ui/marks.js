@@ -5,6 +5,7 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
+import { withArt } from './sign-art.js';
 let lookup = () => undefined;
 export function setDescIndex(fn) { lookup = fn; }
 const L = 'а-яёА-ЯЁ';
@@ -45,7 +46,7 @@ function glyph(id) {
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('class', 'mk-g');
     svg.innerHTML = SVG[id] || '';
-    return svg;
+    return withArt(svg, `mk-${id}`);
 }
 export function concSign() { return glyph('conc'); }
 export const dmgSign = (type) => glyph(SVG[type] ? type : 'roll');
