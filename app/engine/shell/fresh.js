@@ -93,7 +93,8 @@ export async function fetchUpdate(onPart) {
     if (!w) return 'none';
     return await new Promise((resolve) => {
       const look = () => {
-        if (w.state === 'redundant') resolve(full ? 'full' : 'failed');
+        // причину («нет места») воркер говорит отдельным сообщением, оно бывает чуть позже отказа
+        if (w.state === 'redundant') setTimeout(() => resolve(full ? 'full' : 'failed'), 500);
         else if (w.state !== 'installing') resolve('ready');
         else if (Date.now() - alive > STUCK) resolve('failed');
       };
