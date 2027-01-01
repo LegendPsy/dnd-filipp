@@ -2,6 +2,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { probe } from './probe.js';
 import { wait } from './sys.js';
+import { SERVER } from '../../engine/store/cloud.js';
+import { differ, missing, pixels, wrong } from './eyes.js';
 
 /** Слова строки, «в кавычках» целиком. @param {string} line */
 export function words(line) {
@@ -20,12 +22,14 @@ export function point(s) {
 
 /**
  * @param {any} phone
- * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>}} o
+ * @param {{base: string, dir: string, log: (s: string) => void, net: (on: boolean) => Promise<void>, eyes?: string, realServer?: boolean}} o
  */
 export function makeSteps(phone, o) {
   let off = { x: 0, y: 0 };
   let n = 0, url = o.base;
+  /** @type {string[]|null} */ let lies = null; // что этот телефон рисует неверно; null = зрение не проверяли
   /** @type {string[]} */ let files = [];
+  const look = (/** @type {string} */ file) => (phone.pixels ?? pixels)(file);
 
   const inPage = async (/** @type {string} */ name, /** @type {any[]} */ ...args) => {
     await phone.js(probe.toString());
@@ -87,7 +91,65 @@ export function makeSteps(phone, o) {
     if (r.errors.length) s += '; ОШИБКИ: ' + r.errors.join(' | ');
     return (aim && r.touch.on !== aim ? `целился в ${aim}, ` : '') + s;
   };
+  /**
+   * Снимок, на котором экран уже догнал страницу: ставим отметку и снимаем, пока она не покажется. Машина без видеокарты
+   * показывает сделанное с опозданием в секунды, и снимок «сразу» врёт: на нём прошлое. @param {string} file
+   */
+  const fresh = async (file) => {
+    const t = Date.now(), color = [[255, 0, 200], [0, 230, 255], [255, 230, 0]][n % 3];
+    /** @type {any[]} */ let inks = [];
+    /** @type {{x: number, y: number}|null} */ let at = null;
+    try {
+      inks = await inPage('inks'); at = await inPage('flag', `rgb(${color})`);
+      const m = await inPage('mark'), size = await phone.size();
+      for (;;) {
+        await phone.shot(file);
+        const img = await look(file), k = img.width / size.w, p = /** @type {{x: number, y: number}} */ (at);
+        const i = (Math.round(((p.y - m.zy) * m.zoom + off.y) * k) * img.width + Math.round(((p.x - m.zx) * m.zoom + off.x) * k)) * img.channels;
+        const sec = Math.round((Date.now() - t) / 1000);
+        if (color.every((v, c) => Math.abs(img.data[i + c] - v) < 70)) return { inks, say: sec > 3 ? ` (экран отставал на ${sec} с)` : '', why: '' };
+        if (sec > 45) return { inks, say: '', why: 'ЭКРАН ЗАСТЫЛ: за 45 с не показал того, что уже есть на странице. Снимку не верить, включить телефон заново' };
+        await wait(600);
+      }
+    } catch (e) {
+      await phone.shot(file); // на экране не наша страница: снимок всё равно нужен
+      return { inks, say: '', why: 'не сверял со страницей: ' + String(/** @type {any} */ (e).message ?? e).slice(0, 120) };
+    } finally { if (at) await inPage('flag').catch(() => {}); }
+  };
+  /** Всё ли, что страница считает видимым, есть на снимке. @param {string} file @param {any[]} inks @param {any} m */
+  const compare = async (file, inks, m) => {
+    const w = (await phone.size()).w, on = inks.map((i) => ({ text: i.text, x: (i.x - m.zx) * m.zoom + off.x, y: (i.y - m.zy) * m.zoom + off.y, w: i.w * m.zoom, h: i.h * m.zoom }));
+    const see = async () => { const img = await look(file); return missing(img, on, img.width / w); };
+    let gone = await see();
+    // телефон мог не успеть дорисовать кусок: пропажей считаем то, чего нет и со второго взгляда
+    if (gone.length) { await wait(2500); await phone.shot(file); gone = await see(); }
+    if (!gone.length) return `, все ${inks.length} подписей кнопок на месте`;
+    const who = lies === null ? 'зрение телефона не проверено: команда eyes' : lies.length ? `скорее всего чудит сам телефон, он неверно рисует: ${lies.join(', ')}` : 'зрение у телефона верное, похоже на ОШИБКУ ПРИЛОЖЕНИЯ; прежде чем записать, посмотреть на втором телефоне';
+    return `; НА СНИМКЕ НЕ ВИДНО: ${gone.map((g) => `«${g}»`).join(', ')} (${who})`;
+  };
+  const chart = o.eyes ?? o.base + 'tools/phones/eyes.html';
+  let sealed = !!o.realServer;
+  /**
+   * Приложение не открывается, пока сам телефон не проверил, что до настоящего сервера героев не дойти: иначе каждый
+   * образец героя ложится туда записью. Не смог проверить = не открываем. Стоит здесь, чтобы ни один запуск не мог забыть.
+   */
+  const seal = async () => {
+    if (sealed) return;
+    await phone.open(chart);
+    await ready(40000);
+    await phone.js(`function(url) {
+      var n = window.__reach = { own: '', far: '' };
+      fetch(location.href, { cache: 'no-store' }).then(function() { n.own = 'да'; }, function() { n.own = 'нет'; });
+      fetch(url + '/auth/v1/health?' + Date.now(), { mode: 'no-cors', cache: 'no-store' }).then(function() { n.far = 'да'; }, function() { n.far = 'нет'; });
+    }`, SERVER.url);
+    /** @type {{own: string, far: string}} */ let n = { own: '', far: '' };
+    for (const end = Date.now() + 30000; Date.now() < end && !(n.own && n.far);) { await wait(300); n = await phone.js('function() { return window.__reach; }'); }
+    if (n.own !== 'да' || n.far !== 'нет') throw new Error(`СЕРВЕР ГЕРОЕВ НЕ ЗАКРЫТ (своя страница: ${n.own || '?'}, сервер отвечает: ${n.far || '?'}), приложение не открываю`);
+    sealed = true;
+    o.log('сервер героев с этого телефона недоступен, проверено');
+  };
   const go = async (/** @type {string} */ to) => {
+    await seal();
     url = /^https?:/.test(to) ? to : o.base + (to.startsWith('?') || !to ? to : to.replace(/^\//, ''));
     await phone.open(url);
     const s = await ready();
@@ -100,21 +162,53 @@ export function makeSteps(phone, o) {
     open: (a) => go(a[0] ?? ''),
     // со значка на экране «Домой»: своё окно, без панелей браузера
     home: async () => {
+      await seal();
       await phone.home();
       const r = await ready(), e = await inPage('env');
       url = e.url;
       return `открыл со значка: ${r}, ${e.home ? 'своё окно' : 'НЕ своё окно, а вкладка браузера'}, экран ${e.w}×${e.h}, вырезы ${e.inset.join('/')}; ${await calibrate()}`;
     },
-    hero: (a) => go('?sample=' + (a[0] ?? 'sorc5')),
+    hero: async (a) => {
+      // вход через Google обязателен (engine/store/gate.js), а у этих телефонов Google нет: играем без входа, как «Играть без сети»
+      if (!url.startsWith(o.base) || !(await phone.js('function() { return location.href; }').catch(() => '')).startsWith(o.base)) await go('');
+      await phone.js('function() { localStorage.setItem("app-pass", "fail " + Date.now()); }');
+      return go('?sample=' + (a[0] ?? 'sorc5'));
+    },
     calibrate: () => calibrate(),
     shot: async (a) => {
       // без видеокарты экран отстаёт от страницы на секунды: дать ему дорисовать, что уже произошло
       const end = Date.now() + 8000;
       for (let left = await inPage('frames', 6).catch(() => 0); left > 0 && Date.now() < end;) { await wait(120); left = await inPage('frames').catch(() => 0); }
       const f = `${String(++n).padStart(3, '0')}${a[0] ? '-' + a[0].replace(/[^\wа-яё-]+/gi, '_') : ''}`;
-      await phone.shot(`${o.dir}/${f}.${phone.kind === 'ios' ? 'jpg' : 'png'}`);
+      const file = `${o.dir}/${f}.${phone.kind === 'ios' ? 'jpg' : 'png'}`;
+      const late = await fresh(file);
       files.push(f);
-      return 'снимок ' + f;
+      if (late.why) return `снимок ${f}; ${late.why}`;
+      // подписи сверяем только те, что с прошлого взгляда не сдвинулись
+      const now = await inPage('inks').catch(() => []), m = await inPage('mark').catch(() => null);
+      const same = late.inks.filter((/** @type {any} */ a) => now.some((/** @type {any} */ b) => b.text === a.text && Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 2));
+      return 'снимок ' + f + late.say + (m && same.length ? await compare(file, same, m).catch(() => '') : '');
+    },
+    /** Проверка зрения: пробная страница, где всё обязано быть зелёным. */
+    eyes: async () => {
+      const back = url;
+      await phone.open(chart);
+      const s = await ready(40000);
+      if (s !== 'eyes|') return 'ЗРЕНИЕ НЕ ПРОВЕРЕНО: пробная страница ' + s;
+      if (!off.y) await calibrate();
+      const size = await phone.size(), file = `${o.dir}/${String(++n).padStart(3, '0')}-зрение.${phone.kind === 'ios' ? 'jpg' : 'png'}`;
+      /** @type {{name: string, x: number, y: number}[]} */ const marks = (await phone.js('function() { return window.EYES(); }')).map((/** @type {any} */ m) => ({ name: m.name, x: m.x + off.x, y: m.y + off.y }));
+      const see = async () => { await wait(1200); await phone.shot(file); const img = await look(file); return wrong(img, marks, img.width / size.w); };
+      // медленная машина дорисовывает не сразу: сначала до трёх взглядов ждём, пока всё выйдет,
+      // потом смотрим ещё трижды: бывает, что телефон рисует верно через раз
+      let bad = await see();
+      for (let i = 0; i < 2 && bad.length; i++) bad = await see();
+      for (let i = 0; i < 3 && !bad.length; i++) bad = await see();
+      files.push('зрение');
+      lies = bad.map((b) => b.name);
+      url = back;
+      return lies.length ? `ЗРЕНИЕ: этот телефон НЕВЕРНО рисует (${lies.length} из ${marks.length}): ${bad.map((b) => `${b.name} [${b.rgb}]`).join(', ')}. О таком в приложении по нему не судить`
+        : `зрение: все ${marks.length} способов рисования верны, картинке можно верить`;
     },
     tap: async (a) => {
       const p = point(a[0]);
@@ -160,13 +254,20 @@ export function makeSteps(phone, o) {
     wait: async (a) => { await wait(Math.min(60000, Number(a[0] ?? 500))); return 'подождал ' + a[0]; },
     // машина без видеокарты рисует кубики медленнее телефона: прежде чем смотреть, ждём, пока экран успокоится
     still: async (a) => {
-      const t = Date.now(), max = Number(a[0] ?? 25000);
-      for (let was = -1, calm = 0; Date.now() - t < max;) {
+      const t = Date.now(), max = Number(a[0] ?? 45000), file = `${o.dir}/still.tmp`;
+      /** @type {any} */ let was = null;
+      let changes = -1, calm = 0;
+      while (Date.now() - t < max) {
+        // между взглядами страница обязана нарисовать несколько кадров, иначе медленный полёт сойдёт за покой
+        for (let left = await inPage('frames', 5); left > 0 && Date.now() - t < max;) { await wait(150); left = await inPage('frames'); }
         const b = await inPage('busy');
-        calm = b.changes === was && !b.run ? calm + 1 : 0;
-        if (calm >= 3) return `экран успокоился за ${((Date.now() - t) / 1000).toFixed(1)} с`;
-        was = b.changes;
-        await wait(400);
+        // кубики и живые рисунки страница не считает движением, поэтому смотрим и на сам экран
+        await phone.shot(file);
+        const img = await look(file);
+        calm = was && b.changes === changes && !b.run && differ(was, img) < 0.0006 ? calm + 1 : 0;
+        if (calm >= 2) return `экран успокоился за ${((Date.now() - t) / 1000).toFixed(1)} с`;
+        was = img; changes = b.changes;
+        await wait(700);
       }
       return `экран всё ещё движется спустя ${max / 1000} с`;
     },

@@ -164,7 +164,7 @@ export function pick(paths, dir = APP) {
   if (app.some((p) => /^(package(-lock)?\.json|tsconfig[^/]*\.json)$/.test(p))) { say('изменились инструменты проверок: идёт всё'); return done('full', all); }
 
   const { uses, usedBy } = links(dir), have = new Set(all);
-  const isBrowser = (/** @type {string} */ f) => reach(uses, f).has('tests/helpers/browser.js') || /from 'playwright'/.test(readFileSync(join(dir, f), 'utf8'));
+  const isBrowser = (/** @type {string} */ f) => reach(uses, f).has('tools/closed-browser.js') || /from 'playwright'/.test(readFileSync(join(dir, f), 'utf8'));
   const browser = all.filter(isBrowser), plain = all.filter((f) => !browser.includes(f)), live = all.filter((f) => LIVE_TEST.test(f));
   const heavy = (/** @type {string} */ f) => LIVE_TEST.test(f) || NIGHT.some((n) => n.tests.test(f));
   const out = new Set(plain);

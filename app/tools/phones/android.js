@@ -1,14 +1,21 @@
 // Андроид: эмулятор Google на Linux, внутри настоящий Chrome. Касания даёт система (adb), в страницу смотрим через отладку Chrome.
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { run, daemon, wait, until, pathOf } from './sys.js';
+import { finishFrames } from './probe.js';
+import { SERVER } from '../../engine/store/cloud.js';
 
 const SDK = process.env.ANDROID_HOME ?? '/usr/local/lib/android/sdk';
-// Видеокарты на машине нет, рисует процессор. С 'swiftshader_indirect' эмулятор падал, как только лист начинал рисовать кубики.
-const GPU = 'swangle_indirect';
+// Видеокарты на машине нет, рисует процессор (Mesa). Проверено 2027-01-01 страницей eyes.html, меню и броском кубика на Android 14, 15 и 16:
+//   lavapipe + GuestAngle   всё верно, меню 20 кадров в секунду, бросок 7  ← так и живём
+//   host + GuestAngle       то же самое, но нужен экран понарошку (Xvfb), и включается дольше
+//   swangle_indirect        2,6 и 1 кадр, экран отстаёт от страницы на 5–13 секунд и рвётся на куски: кнопок «не было»
+//   host без GuestAngle     30 кадров, но холсты WebGL (кубики) не видны совсем
+//   swiftshader_indirect    на Android 14 не видны никакие холсты
+const DRAW = (process.env.PHONE_DRAW || '-gpu lavapipe -feature GuestAngle').split(' ');
 const CDP = 'http://127.0.0.1:9222';
 const NO = /^(нет, спасибо|no,? thanks)$/i;
 
-/** @param {import('./devices.js').Device} dev @param {{dir: string, base: string, log: (s: string) => void, block: string[]}} o */
+/** @param {import('./devices.js').Device} dev @param {{dir: string, base: string, log: (s: string) => void, realServer?: boolean}} o */
 export async function makeAndroid(dev, o) {
   const { log } = o;
   const adb = (/** @type {string[]} */ ...a) => run('adb', a, { ms: 60000 });
@@ -25,9 +32,9 @@ export async function makeAndroid(dev, o) {
   const ini = readFileSync(avd, 'utf8').split('\n')
     .filter((l) => !/^(hw\.lcd|skin\.|hw\.ramSize|disk\.dataPartition|hw\.keyboard|showDeviceFrame|hw\.gpu)/.test(l));
   writeFileSync(avd, ini.concat([
-    `hw.lcd.width=${w}`, `hw.lcd.height=${h}`, `hw.lcd.density=${dpi}`, 'hw.ramSize=4096', 'disk.dataPartition.size=6G', 'hw.keyboard=no', 'showDeviceFrame=no', 'hw.gpu.enabled=yes', `hw.gpu.mode=${GPU}`,
+    `hw.lcd.width=${w}`, `hw.lcd.height=${h}`, `hw.lcd.density=${dpi}`, 'hw.ramSize=4096', 'disk.dataPartition.size=6G', 'hw.keyboard=no', 'showDeviceFrame=no', 'hw.gpu.enabled=yes', `hw.gpu.mode=${DRAW[1]}`,
   ]).join('\n') + '\n');
-  const emu = daemon(`${SDK}/emulator/emulator`, ['-avd', 'phone', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-change-locale', 'ru-RU', '-gpu', GPU, '-camera-back', 'none', '-cores', '4'], `${o.dir}/emulator.log`);
+  const emu = daemon(`${SDK}/emulator/emulator`, ['-avd', 'phone', '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-change-locale', 'ru-RU', ...DRAW, '-camera-back', 'none', '-cores', '4'], `${o.dir}/emulator.log`);
   let dead = '';
   emu.on('exit', (c, sig) => { dead = `эмулятор выключился (${c ?? sig})`; log(dead + '\n' + readFileSync(`${o.dir}/emulator.log`, 'utf8').slice(-3000)); });
   await run('adb', ['start-server']);
@@ -48,7 +55,8 @@ export async function makeAndroid(dev, o) {
   await adb('root').catch(() => ''); await wait(1500); await run('adb', ['wait-for-device'], { ms: 60000 });
   const chrome = /versionName=(\S+)/.exec(await sh('dumpsys package com.android.chrome | grep versionName', true))?.[1] ?? 'нет';
   log(`Android ${version}, Chrome ${chrome}`);
-  const block = o.block.map((b) => `MAP ${b} 127.0.0.1:9`).join(',');
+  // сервер героев закрыт всегда, если его не попросили словом: забыть закрыть нельзя (2027-01-01 опыт в обход пульта создал там чужих героев)
+  const block = o.realServer ? '' : `MAP ${new URL(SERVER.url).hostname} 127.0.0.1:9`;
   writeFileSync(`${o.dir}/flags`, `chrome --disable-fre --no-first-run --no-default-browser-check --remote-allow-origins=* --host-resolver-rules="${block}"\n`);
   await adb('push', `${o.dir}/flags`, '/data/local/tmp/chrome-command-line'); await sh('chmod 644 /data/local/tmp/chrome-command-line');
   await sh('am set-debug-app --persistent com.android.chrome');
@@ -85,6 +93,10 @@ export async function makeAndroid(dev, o) {
       };
       ws = s;
       await cdp('Runtime.enable'); await cdp('Page.enable');
+      await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `(${finishFrames})()` });
+      // страница открылась раньше, чем мы к ней подошли: открыть ещё раз, уже с ожиданием видеокарты
+      const has = await cdp('Runtime.evaluate', { expression: '!!window.__finish', returnByValue: true });
+      if (!has.result.value) { await cdp('Page.reload'); await until('страница откроется заново', 20000, async () => (await cdp('Runtime.evaluate', { expression: '!!window.__finish', returnByValue: true })).result.value, 300); }
       return true;
     }, 700);
   };
