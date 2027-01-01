@@ -43,6 +43,14 @@ function shotLeft(c, id) {
   c.st.shots = { ...(c.st.shots || {}), [id]: (c.st.shots?.[id] || 0) + 1 };
 }
 
+/** Стрелять нечем: что сделать. Одни слова у отказа ядра и у окна оружия. @param {any} h герой @param {any} rules @param {any} row строка атаки */
+export function ammoLack(h, rules, row) {
+  const { id, n } = row.ammo;
+  const more = (h.bag?.items || []).filter((/** @type {any} */ x) => x.id !== id && rules.items.get(x.id)?.cat === 'ammo').map((/** @type {any} */ x) => `«${rules.items.get(x.id)?.n}»`);
+  return { go: 'bag', n: more.length ? `${n} кончились. Есть ${[...new Set(more)].join(', ')}: откройте в «Предметах» и нажмите «Выстрелить», а потом атакуйте`
+    : `${n} кончились: «${row.n}» стрелять нечем. Добавьте ${WORDS[id]?.[1] ?? 'боеприпасы'} в «Предметы»` };
+}
+
 /**
  * Выстрел: боеприпас уходит. То, что уже на тетиве, — без новой траты.
  * @param {Ctx} c @param {any} row @param {(uid: string, n: number, name: string) => void} spend
@@ -56,9 +64,8 @@ export function ammoFire(c, row, spend) {
   }
   const it = plain(c.h, id)[0];
   if (!it) {
-    const more = (c.h.bag?.items || []).filter((/** @type {any} */ x) => x.id !== id && c.rules.items.get(x.id)?.cat === 'ammo').map((/** @type {any} */ x) => `«${c.rules.items.get(x.id)?.n}»`);
-    c.no('no-ammo', more.length ? `${n} кончились. Есть ${[...new Set(more)].join(', ')}: откройте в «Предметах» и нажмите «Выстрелить», а потом атакуйте`
-      : `${n} кончились: «${row.n}» стрелять нечем. Добавьте ${WORDS[id]?.[1] ?? 'боеприпасы'} в «Предметы»`, { go: 'bag' });
+    const no = ammoLack(c.h, c.rules, row);
+    c.no('no-ammo', no.n, { go: no.go });
   }
   spend(it.uid, 1, n);
   shotLeft(c, id);

@@ -13,7 +13,7 @@ import { markedBy, moveCost } from '../../core/foes.js';
 import { OTHER } from '../../core/foes.js';
 import { VESSEL } from '../../core/vessel.js';
 import { actGroup, BAR_POOLS } from '../../core/places.js';
-import { ammoBack } from '../../core/ammo.js';
+import { ammoBack, ammoLack } from '../../core/ammo.js';
 import { flagFor, flagMark, markOf, marksNow } from '../foe-mark.js';
 import { handsSheet } from './hands.js';
 import { vesselSheet, inVessel } from './vessel.js';
@@ -1809,6 +1809,7 @@ function hurtPart(ctx, box, done) {
       /** @type {HTMLElement} */ (b).hidden = !fits;
       if (!fits) { if (dodge === a.id) dodge = undefined; also.delete(a.id); }
     }
+    if (dodgeSw) dodgeSw.hidden = ![...dodgeSw.querySelectorAll('.mode-sw-b')].some((b) => !(/** @type {HTMLElement} */ (b).hidden));
     mark();
   };
   const mark = () => {
@@ -2722,7 +2723,7 @@ export function atkSheet(ctx, a, mode = {}) {
           flow.append(out);
           return;
         }
-        const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : null;
+        const lack = a.kind === 'spell' && !mode.held ? spellLack(ctx, rec, sp) : a.kind === 'weapon' && a.ammo && !thr && !a.ammo.left && !a.ammo.nock ? ammoLack(ctx.hero, ctx.rules, a) : null;
         // что сделать — сразу под шапкой, не под длинным описанием
         if (lack) { const out = el('p', 'ft-note ft-lack'); noLine(ctx, out, lack, () => {}); top.prepend(out); return; }
         if (a.kind !== 'spell') {
@@ -2784,16 +2785,17 @@ const ammoLies = (ctx, a) => (a.ammo && !turnState(ctx) ? ammoBack(ctx.hero.stat
 function ammoPart(ctx, box, a, mode) {
   const got = ammoLies(ctx, a);
   if (!got) return;
-  const out = el('p', 'ft-note');
-  fixLine(out, `За бой выпущено: ${got.shot}. За минуту поисков найдётся половина: ${got.n}.`, 'Подобрать половину', () => {
+  // это не помеха, а дело после боя: обычная строка и мягкая кнопка, без красной рамки
+  const out = el('p', 'drawer-foot', `За бой выпущено: ${got.shot}. За минуту поисков найдётся половина: ${got.n}.`);
+  const b = softBtn('Подобрать половину', () => {
     const r = ctx.play({ t: 'ammo.pick' });
-    if (r.no) { out.replaceChildren(el('span', '', r.no.n)); return; }
+    if (r.no) { out.textContent = r.no.n; return; }
     ctx.redraw();
     const now = (ctx.sheet.attacks || []).find((/** @type {any} */ x) => x.uid === a.uid);
     ctx.drawer.hide();
     if (now) atkSheet(ctx, now, mode);
   });
-  box.append(out);
+  box.append(out, b);
 }
 
 /** Режим броска прямо в шторке — общий, из parts.js (его же берут другие вкладки отсюда). */
