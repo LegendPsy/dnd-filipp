@@ -13,14 +13,14 @@
 -- История: 2026-12-12 партия, казна, запасы; 2026-12-26 номер действия (одно действие выполняется один раз),
 --          2026-12-26 звонок «в партии новое» (app_ring в app-heroes.sql); 2026-12-26 место в партии (seat), маленькие портреты,
 --          «убрать из партии»; время, когда соратник что-то делал, больше не отдаётся; 2026-12-27 пределы; 2026-12-27 новый код партии,
---          удалённый герой не занимает места.
+--          удалённый герой не занимает места; 2027-01-02 вещь в запасах лежит целиком (stock[].it).
 begin;
 
 create table if not exists public.app_parties (
   code       text primary key check (code ~ '^[2-9A-HJKMNP-Z]{6}$'),
   name       text not null default '' check (length(name) <= 40),
   money      jsonb not null default '{}'::jsonb,   -- {pp, gp, ep, sp, cp}
-  stock      jsonb not null default '[]'::jsonb,   -- [{k, id?, name, n}]
+  stock      jsonb not null default '[]'::jsonb,   -- [{k, id?, name, n, it?}]
   log        jsonb not null default '[]'::jsonb,   -- [{who, what, at}], новые сверху, не больше 20
   rev        bigint not null default 1,
   created_at timestamptz not null default now(),
@@ -138,11 +138,12 @@ returns timestamptz language sql stable set search_path = '' as $$
 $$;
 
 -- Состояние партии глазами героя p_hero: соратники без кодов героев, свой отмечен me (и только у него ver).
+-- whole — сервер умеет хранить вещь целиком (телефон до этого свиток и начатую палочку в запасы не отдаёт).
 -- seat — место в партии, off — с каких пор нет связи (только если нет), pic — отпечаток маленького портрета.
 create or replace function public.app_party_state(p_code text, p_hero text)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
-    'code', p.code, 'name', p.name, 'money', p.money, 'stock', p.stock, 'log', p.log, 'rev', p.rev, 'ch', p.ch,
+    'code', p.code, 'name', p.name, 'money', p.money, 'stock', p.stock, 'log', p.log, 'rev', p.rev, 'ch', p.ch, 'whole', true,
     'members', coalesce((
       select jsonb_agg(jsonb_build_object('me', m.hero_id = p_hero, 'seat', m.seat, 'card', m.card)
           || jsonb_strip_nulls(jsonb_build_object('off', case when m.hero_id <> p_hero then public.app_party_off(m.seen_at) end, 'pic', m.pic_mark))
@@ -383,7 +384,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   where me.hero_id = p_hero and public.app_party_hero_ok(p_hero) and m.pic is not null and m.pic_mark = any (p_want)
 $$;
 
--- Само изменение общего (снаружи не вызывается): p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d},
+-- Само изменение общего (снаружи не вызывается): p_ch = {money?: {gp: -3, ...}, stock?: {k, id?, name, d, it?},
 -- name?: 'Новое имя', note?: 'взял 1 зелье', party?: 'K7M4PX' — в какой партии это сделано (годится и её прежний код)}.
 -- Всё изменение целиком или ничего. Монет и вещей не бывает меньше нуля: тогда ответ {no:'money'|'stock', state}.
 -- {no:'many', state} — больше не помещается. {no:'party'} — герой не в партии (или уже в другой).
@@ -411,7 +412,8 @@ begin
     end loop;
   end if;
 
-  -- запасы: вещь по ключу k (id вещи из правил или «n:название»), d — сколько прибавить или убрать
+  -- запасы: вещь по ключу k (id вещи из правил или «n:название»), d — сколько прибавить или убрать,
+  -- it — вещь целиком, если она не такая, как новая (заклинание свитка, остаток зарядов, описание): ключ тогда свой у каждого вида
   if jsonb_typeof(p_ch->'stock') = 'object' then
     v_k := left(coalesce(p_ch->'stock'->>'k', ''), 80);
     v_d := coalesce((p_ch->'stock'->>'d')::bigint, 0);
@@ -423,13 +425,17 @@ begin
     if not v_found then
       v_s := jsonb_build_object('k', v_k, 'name', left(coalesce(p_ch->'stock'->>'name', v_k), 60), 'n', v_d);
       if p_ch->'stock' ? 'id' then v_s := v_s || jsonb_build_object('id', left(p_ch->'stock'->>'id', 80)); end if;
+      if jsonb_typeof(p_ch->'stock'->'it') = 'object' then
+        if pg_column_size(p_ch->'stock'->'it') > 8000 then raise exception 'bad stock'; end if;
+        v_s := v_s || jsonb_build_object('it', p_ch->'stock'->'it');
+      end if;
       v_stock := v_stock || jsonb_build_array(v_s);
     end if;
     if exists (select 1 from jsonb_array_elements(v_stock) x where (x->>'n')::bigint < 0) then
       return jsonb_build_object('no', 'stock', 'state', public.app_party_state(v_code, p_hero));
     end if;
     select coalesce(jsonb_agg(x), '[]'::jsonb) into v_stock from jsonb_array_elements(v_stock) x where (x->>'n')::bigint > 0;
-    if jsonb_array_length(v_stock) > 80 then return jsonb_build_object('no', 'many', 'state', public.app_party_state(v_code, p_hero)); end if;
+    if jsonb_array_length(v_stock) > 80 or (v_d > 0 and pg_column_size(v_stock) > 64000) then return jsonb_build_object('no', 'many', 'state', public.app_party_state(v_code, p_hero)); end if;
   end if;
 
   v_name := case when p_ch ? 'name' then left(btrim(coalesce(p_ch->>'name', '')), 40) end;
@@ -451,7 +457,7 @@ create or replace function public.app_party_change(p_hero text, p_ch jsonb, p_op
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_r jsonb; v_no text; v_code text;
 begin
-  if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 4000 then raise exception 'bad change'; end if;
+  if p_ch is null or jsonb_typeof(p_ch) <> 'object' or pg_column_size(p_ch) > 12000 then raise exception 'bad change'; end if;
   if not public.app_take('put', public.app_who(), pg_column_size(p_ch)) then perform public.app_refuse('many'); end if;
   if p_op is null then return public.app_party_apply(p_hero, p_ch); end if;
   if p_op !~ '^[0-9a-z]{16,40}$' then raise exception 'bad op'; end if;

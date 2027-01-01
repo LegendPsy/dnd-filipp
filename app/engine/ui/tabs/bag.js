@@ -872,7 +872,7 @@ function dropPart(box, { ctx, it, uid, out }) {
   box.append(drop);
 }
 
-/** Запасы партии на сервере знают у вещи только название и число: описание туда не попадает, и об этом говорим до того, как отдать. */
+/** Сервер прежнего вида знает у вещи в запасах только название и число: описание туда не попадает, и об этом говорим до того, как отдать. */
 export const NOTE_STAYS = 'Описание вещи в запасы не перейдёт, только название.';
 
 /** Отдать в общие запасы партии (party.js give): герой в партии, вещь не надета и изучена. @param {HTMLElement} box @param {ItemParts} P */
@@ -883,7 +883,7 @@ function givePart(box, { ctx, it, show, out }) {
   const row = pickRow('Отдать в запасы партии', '', () => {
     const send = (/** @type {number} */ k) => give(it, k, () => { if (k < n) show(); else ctx.drawer.hide(); })
       .then((/** @type {string} */ why) => { if (why) out.textContent = why; });
-    const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
+    const card = sureAsk(row, { title: 'Отдать в запасы партии?', sub: nameOf(ctx, it), text: `Взять оттуда сможет любой из партии.${it.note && !ctx.partyWhole?.() ? ' ' + NOTE_STAYS : ''}`, yes: n > 1 ? `Все ${num(n)}` : 'Отдать', run: () => send(n) });
     // вещей несколько: можно отдать одну
     if (n > 1) card.querySelector('.ask-yes')?.before(softBtn('Одну', () => card.run(() => send(1))));
   }, { go: true, cls: 'it-give' });

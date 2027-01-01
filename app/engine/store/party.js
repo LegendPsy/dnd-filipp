@@ -128,9 +128,9 @@ function thingsOn(card, hero, sheet, rules) {
 /**
  * @typedef {{me: boolean, card: any, seat?: string, off?: string | null, pic?: string, ver?: number}} Member  seat — место в партии (прежний сервер
  *   его не знает); off — с каких пор нет связи; pic — отпечаток маленького портрета; ver — версия своей карточки (только у себя)
- * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number}>,
- *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js)
- * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number}, name?: string, note?: string, party?: string}} Change
+ * @typedef {{code: string, name: string, money: Record<string, number>, stock: Array<{k: string, id?: string, name: string, n: number, it?: any}>, whole?: boolean,
+ *            log: Array<{who: string, what: string, at: string}>, rev: number, ch?: string, members: Member[]}} Party  rev — версия всего видимого; ch — канал звонков (live.js); stock[].it — вещь целиком, если она не такая, как новая (whole.js); whole — сервер умеет хранить такие
+ * @typedef {{money?: Record<string, number>, stock?: {k: string, id?: string, name?: string, d: number, it?: any}, name?: string, note?: string, party?: string}} Change
  * @typedef {{ok: true, party: Party | null, no?: string, dup?: boolean, same?: boolean, off?: (string | null)[]} | import('./cloud.js').Fail} PartyAnswer
  *   dup — действие с этим номером уже было; same — нового нет (party пуст), off — с каких пор каждый без связи (null — на связи)
  */

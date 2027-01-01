@@ -107,6 +107,7 @@ import { covered } from './covers.js';
  * @property {() => boolean} [partyHides]  есть ли партия, от которой можно что-то спрятать
  * @property {(ch: {see?: Record<string, boolean>, hide?: Record<string, boolean>}) => void} [partySee]  что из героя видит партия (core/see.js)
  * @property {() => ((it: any, n: number, then: () => void) => Promise<string>) | null} [partyGive]  отдать вещь в запасы партии; null — партии нет
+ * @property {() => boolean} [partyWhole]  запасы партии хранят вещь целиком, с описанием и зарядами
  * @property {() => string[]} [partyMates]  имена соратников из «Партии»
  * @property {(pane: HTMLElement) => void} [partyTab]  нарисовать вкладку «Партия»
  * @property {boolean} [coins]  нижние вкладки монетками (Персонаж ↔ Отыгрыш, Предметы ↔ Экипировка); false — все сразу
@@ -764,6 +765,7 @@ export function mountSheet(root, opts) {
     keep();
   };
   ctx.partyGive = () => party.give();
+  ctx.partyWhole = () => !!party.party?.whole;
   ctx.partyMates = () => party.mates();
   ctx.partyTab = (/** @type {HTMLElement} */ pane) => party.mountTab(pane);
   // правая шторка «Умения и магия» (magic2.js): свайп влево; строится при первой надобности
