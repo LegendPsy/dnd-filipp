@@ -97,6 +97,7 @@ export {};
  * @property {'one'|'stock'} [rows]  кнопки acts — строки таблицы умения (table): есть только выпавшие (state.act[].opts.rows); one — новая заменяет
  *                              прежнюю (Всплеск дикости), stock — копятся, нажатая уходит (эликсиры алхимика)
  * @property {true} [temp]      временные хиты пропадают вместе с эффектом (Полное безрассудство); без end 'temp-out' эффект живёт и без них (Героизм)
+ * @property {true} [tally]    считает ваши закончившиеся ходы: n в формулах действий эффекта (Замедленный огненный шар)
  * @property {boolean} [grow]     вместе с максимумом хитов растут и текущие (Подмога)
  * @property {boolean} [healFull] лечение целей этого заклинания идёт по максимуму (Маяк надежды), вместе с heal.mine.max
  * @property {boolean} [caster]   эффект всегда на наложившем, хотя цель другая (Воскрешение)
@@ -191,6 +192,7 @@ export {};
  * @property {Formula} [fly]     1 — можно с полётом
  * @property {Formula} [swim]
  * @property {Formula} [hours]
+ * @property {true} [thp]  хиты облика — временные хиты: лечение идёт своим хитам, чужие временные их не заменяют (Множественное превращение)
  */
 
 /**
@@ -234,6 +236,7 @@ export {};
  * @property {{from:Id[], n?:number, ask?:string}} [give]  при hook 'give': какие вещи можно сделать, сколько штук, вопрос игроку
  * @property {Id} [pick]          при hook 'pick-spell': какой выбор (swap 'act') делает умение
  * @property {Num} [pickMax]      при hook 'pick-spell': самый высокий круг заклинания (сеанс: участников не больше бонуса мастерства)
+ * @property {true} [nock]  боеприпас на тетиву: цену взяла кнопка, следующая атака своего уже не тратит (core/ammo.js)
  * @property {{from:Id, full?:true}} [reload]  при hook 'reload': чем заряжают; full — одна штука наполняет весь магазин (энергоячейка)
  * @property {{cls:Id, school?:string}} [swapPrep]  при hook 'swap-prep': чьё подготовленное заклинание меняют и какой школы новое
  * @property {string[]} [cure]   снять состояния (эликсир здоровья снимает слепоту, глухоту, паралич, отравление; истощение — целиком)
@@ -245,7 +248,7 @@ export {};
  *   id: Id, n?: string, as?: Id, cost: Time, when?: string, at?: number, till?: number,
  *   pay?: Cost[], payAlt?: Cost[], use?: {n:Num, on:Recharge|Recharge[]},
  *   ifOk?: true, needs?: Id, joins?: Id[], joinsAt?: number, ride?: true,
- *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true, hurts?: {d:Num, t:string},
+ *   first?: 'free'|'only'|'cast', redo?: {act:Id, pick?:true}, twice?: Id, instead?: 'attack', within?: {by:Id, at?:number, take?:Num}, hitOne?: string, recolor?: string, thpOwn?: true, thpSwap?: true, auto?: true, restHd?: true, takes?: {flat?: true, ask?: true, t?: string, half?: Num}, asHit?: true, thpBy?: Id, cureOne?: true, sameFoe?: 'use'|'save'|'ever', afterAct?: 'attack'|'attack-unarmed'|'spell'|'cantrip'|'dash'|'ki'|'meta', afterAny?: number, afterBy?: {if: If|If[], n: string, all?: true}, renews?: true, ends?: Id, reway?: true, reform?: true, okOnly?: true, share?: Id, bearer?: true|'also', hurts?: {d:Num, t:string},
  *   if?: If, combo?: boolean, recharge?: number,
  *   multi?: Array<{a:Id, n:Num}>, tags?: string[], fx?: string, note?: string, ab?: string|string[], dc?: number,
  *   next?: true, after?: true, swap?: true, crit?: true, scroll?: number,

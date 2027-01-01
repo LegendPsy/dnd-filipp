@@ -78,7 +78,7 @@ export function rollQuery(cmd, sheet, rolled, rules) {
   }
   const k = KIND_OF[cmd?.t];
   if (!k) return null;
-  if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab };
+  if (k === 'check') return cmd.skill ? { kind: 'skill', skill: cmd.skill, ab: cmd.ab } : { kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) };
   if (k === 'save') return { kind: 'save', ab: cmd.ab };
   // «против концентрации» (Песнь клинка) ядро считает подтверждённым само: лоток об этом не спрашивает
   if (k === 'conc') return { kind: 'conc', yes: ['vs:concentration'] };

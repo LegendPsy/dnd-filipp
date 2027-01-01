@@ -10,6 +10,7 @@
 //
 // Отмена — в journal.js (шаги между нажатиями, журнал бросков не откатывается).
 
+import { ammoPick } from './ammo.js';
 import { checkCommand } from '../format/messages.js';
 import { checkHero } from '../format/hero.js';
 import { makeRules } from '../format/check.js';
@@ -62,7 +63,7 @@ const advByOf = (cmd, adv) => [
   ...(cmd.insp && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : []),
 ];
 
-/** roll.check {ab, skill?, adv?, tags?, insp?}. @param {C} c @param {any} cmd */
+/** roll.check {ab, skill?, tool?, adv?, tags?, insp?}. @param {C} c @param {any} cmd */
 function rollCheck(c, cmd) {
   const f = formOf(c);
   const sh = c.sheet();
@@ -77,7 +78,8 @@ function rollCheck(c, cmd) {
     c.out.roll = e.id;
     return;
   }
-  const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
+  if (cmd.tool !== undefined && !sh.prof.tools.includes(cmd.tool)) c.no('bad', 'Этим инструментом герой не владеет: бросьте обычную проверку характеристики');
+  const e = c.d20({ kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
   c.out.roll = e.id;
 }
 
@@ -99,7 +101,8 @@ function rollInit(c, cmd) {
   if (cmd.insp) adv.push(act.inspAdv(c));
   const e = c.d20({ kind: 'init' }, { adv, advBy: advByOf(cmd, adv), of: 'init', yes: cmd.yes, mod: f ? f.mod.dex + (sh.init - sh.mod.dex) : undefined });
   if (c.st.turn) c.st.turn = { ...c.st.turn, init: e.total };
-  time.recharge(c, ['init']);
+  // «когда бросаете инициативу»: в бою это уже дал «Начать бой» (fightStart) — кубик мог бросить и мастер
+  if (!c.st.turn) time.recharge(c, ['init']);
   c.out.roll = e.id;
 }
 
@@ -294,6 +297,7 @@ const RUN = {
   'item.off': things.itemOff,
   'item.ready': things.itemReady,
   'item.pick': things.itemPick,
+  'ammo.pick': ammoPick,
   'item.attune': things.itemAttune,
   'item.study': things.itemStudy,
   'item.write': things.itemWrite,

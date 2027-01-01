@@ -24,7 +24,7 @@ export const circleOfDreams = {
       // свет огня внутри не виден снаружи. Пропадает, если друид уходит из сферы, или в конце отдыха.
       id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', en: 'Hearth of Moonlight and Shadow',
       acts: [{
-        id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', cost: 'free', when: ['rest-short', 'rest-long'],
+        id: 'hearth-of-moonlight-and-shadow', n: 'Очаг лунного света и тени', cost: 'free', when: 'resting',
         range: 'self', area: { shape: 'sphere', size: 30 }, eff: { id: 'moonlit-hearth', dur: 'disp', end: 'rest-end', mods: [{ k: 'skill.stealth', v: 5 }, { k: 'skill.perception', v: 5 }] },
         note: 'в начале отдыха; +5 к Скрытности и Восприятию всем внутри; свет огня изнутри снаружи не виден; кончается с отдыхом или если друид ушёл',
       }],

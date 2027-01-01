@@ -166,14 +166,14 @@ test('длинное копьё: помеха, только если цель в
 });
 
 test('перезарядка: один выстрел за действие; с чертой «Эксперт в арбалетах» — все атаки', () => {
-  const items = [{ uid: 'x', id: 'light-crossbow', eq: 'both' }];
+  const items = [{ uid: 'x', id: 'light-crossbow', eq: 'both' }, { uid: 'bt', id: 'bolt', n: 20 }];
   const shot = { t: 'attack', with: 'x' };
   const once = run(hero('fighter', 5, { items }), [...MY_TURN, shot]).hero;
   assert.equal(no(once, shot)?.code, 'loading');
   // следующий ход и новое действие — снова выстрел
   run(once, [{ t: 'turn.end' }, { t: 'turn.start' }, shot]);
   // луком — сколько есть атак
-  run(hero('fighter', 5, { items: [{ uid: 'x', id: 'longbow', eq: 'both' }] }), [...MY_TURN, shot, shot]);
+  run(hero('fighter', 5, { items: [{ uid: 'x', id: 'longbow', eq: 'both' }, { uid: 'ar', id: 'arrow', n: 20 }] }), [...MY_TURN, shot, shot]);
   const feat = hero('fighter', 5, { race: 'human-variant', items, picks: { 'variant-human-asi': { str: 1, dex: 1 }, 'variant-human-feat': 'crossbow-expert', 'variant-human-skill': 'arcana', 'variant-human-language': 'elvish' } });
   run(feat, [...MY_TURN, shot, shot]);
 });

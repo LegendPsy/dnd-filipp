@@ -264,7 +264,7 @@ test('Круг Звёзд (TCE): созвездие одно; с 10 уровня
 // ——— воин ———
 
 test('Мистический лучник (XGE): один выстрел в ход, из двух запасённых', () => {
-  const h = run(hero('fighter', 3, 'arcane-archer', { picks: { 'arcane-shots': ['bursting-arrow', 'shadow-arrow'] }, items: [['longbow', 'both']] }), [...FIGHT, { t: 'attack', with: 'w0' }], [15]).hero;
+  const h = run(hero('fighter', 3, 'arcane-archer', { picks: { 'arcane-shots': ['bursting-arrow', 'shadow-arrow'] }, items: [['longbow', 'both'], ['arrow'], ['arrow']] }), [...FIGHT, { t: 'attack', with: 'w0' }], [15]).hero;
   const one = run(h, [{ t: 'use', act: 'shot-bursting-arrow' }]).hero;
   assert.ok(no(one, { t: 'use', act: 'shot-shadow-arrow' }));
   assert.equal(no(run(one, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'attack', with: 'w0' }], [15]).hero, { t: 'use', act: 'shot-shadow-arrow' }), undefined);
@@ -387,7 +387,7 @@ test('Неживые рабы (PHB): ещё один поднятый, хиты 
 
 test('Угроза из засады (XGE): одна атака с +1к8 и +10 футов только до конца хода', () => {
   const h = hero('ranger', 3, 'gloom-stalker', { items: [['longsword', 'main']] });
-  const r = run(h, [...FIGHT, { t: 'use', act: 'dread-ambusher' }]);
+  const r = run(h, [...FIGHT, { t: 'attack', with: 'w0' }, { t: 'use', act: 'dread-ambusher' }]);
   assert.equal(r.out.use.rolls.length, 0, 'урон бросается только после попадания');
   assert.equal(r.hero.state.turn.used.grant.n, 1);
   assert.equal(derive(r.hero, rules).speed.walk, derive(h, rules).speed.walk + 10);

@@ -187,6 +187,8 @@ export function storeSet(c, cmd) {
   if (i < 0) c.no('none', 'Хранящий предмет появляется на 11 уровне изобретателя');
   if (c.fight) c.no('fight', 'Заклинание вкладывают после долгого отдыха. Сначала закончите бой', { go: 'fight.end' });
   const lv = c.h.build.lv, was = lv[i].picks?.[STORED]?.[0], uid = cmd.uid ?? c.st.store?.uid;
+  const spent = was ? [was, `${was}@spell-storing-item`].some((id) => c.st.res?.[id]) : false;
+  if (cmd.spell && ((c.st.rest && c.st.rest.k !== 'long') || spent)) c.no('rest', spent && c.st.rest?.k === 'long' ? 'Из вещи уже накладывали: наполнить её заново можно после следующего продолжительного отдыха' : 'Заклинание вкладывают в конце продолжительного отдыха. Сначала отдохните', { go: 'rest.long' });
   if (!cmd.spell) {
     if (!was || c.st.store?.off) c.no('same', 'Вещь и так пустая');
     c.st.store = { ...(uid ? { uid } : {}), off: true };

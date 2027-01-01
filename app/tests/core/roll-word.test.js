@@ -59,7 +59,7 @@ test('«Эльфийская точность»: преимущество наз
   h.build.race = 'elf'; h.build.sub = 'high'; h.build.picks = {};
   h.build.lv = Array.from({ length: 5 }, (_, i) => ({ cls: 'fighter', hp: i ? 'avg' : 'max', picks: {} }));
   h.build.gain = [{ kind: 'feat', id: 'elven-accuracy', ab: { dex: 1 }, picks: {} }];
-  h.bag.items = [{ uid: 'w0', id: 'longbow', eq: 'both' }];
+  h.bag.items = [{ uid: 'w0', id: 'longbow', eq: 'both' }, { uid: 'ar', id: 'arrow', n: 20 }];
   /** @param {any} x @param {any} cmd @param {number[]} dice */
   const go = (x, cmd, dice) => { const q = [...dice]; const r = apply(x, cmd, all, { src: () => { if (!q.length) throw new Error('брошен лишний кубик'); return /** @type {number} */ (q.shift()) - 1; } }); assert.equal(r.no ?? null, null, r.no?.n); return r.hero; };
   const a = go(h, { t: 'attack', with: 'longbow', mode: 'hit' }, [7]);

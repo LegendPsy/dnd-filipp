@@ -72,7 +72,7 @@ export const dwarf = {
         {
           id: 'duergar-magic', n: 'Дуэргарская магия', en: 'Duergar Magic',
           spells: [
-            saying(noMat({ ...once('enlarge-reduce', 'int', 3), self: true }), 'только на себя и только увеличить; не под прямым солнцем'),
+            saying(noMat({ ...once('enlarge-reduce', 'int', 3), self: true, way: 'enlarge' }), 'только на себя и только увеличить; не под прямым солнцем'),
             saying(noMat({ ...once('invisibility', 'int', 5), self: true }), 'только на себя; не под прямым солнцем'),
           ],
           note: 'оба заклинания только на себя и без материальных компонентов, первое только увеличивает; нельзя накладывать, пока вы на прямом солнечном свету (сами заклинания от солнца не кончаются)',

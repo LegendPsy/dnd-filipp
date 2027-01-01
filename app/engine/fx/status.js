@@ -74,6 +74,7 @@ export const ANSWER = {
   'item.ready': { how: 'number' },
   'item.away': { how: 'number' },
   'item.pick': { how: 'number' },
+  'ammo.pick': { how: 'number' },
   'form.in': { how: 'number', later: true },
   'form.out': { how: 'number', later: true },
   'summon.in': { how: 'number', later: true },

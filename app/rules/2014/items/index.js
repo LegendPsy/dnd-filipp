@@ -40,7 +40,7 @@ const withUse = (list) => list.map((it) => {
   const u = USE[it.id];
   if (u) return { ...it, ...u };
   // выстрел — часть атаки, а не действие
-  if (it.cat === 'ammo') return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'один ушёл с выстрелом; после боя за минуту можно подобрать половину' }] };
+  if (it.cat === 'ammo') return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Выстрелить', cost: 'free', pay: [{ item: 1 }], note: 'кладёте на тетиву именно этот: следующая атака его и выпустит. Обычные боеприпасы уходят сами с каждой атакой' }] };
   if (it.cat === 'potion' || it.cat === 'scroll') {
     return { ...it, when: 'carried', acts: [{ id: `${it.id}-use`, n: 'Использовать', cost: 'action', pay: [{ item: 1 }], note: 'что вещь делает, сказано в её описании; мастер решает остальное' }] };
   }
@@ -273,4 +273,8 @@ export const basicItems = withBox(withUse([...weapons, ...armor, ...gear, ...too
 const late = [...firearms, ...mounts, ...magicMore, ...trinketTables];
 
 /** @type {any[]} */
-export const items = [...withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems]))))))))), ...late];
+/** Кнопка «Выстрелить» у боеприпаса кладёт его на тетиву: следующая атака обычную стрелу не тратит (core/ammo.js). @param {any[]} list @returns {any[]} */
+const withNock = (list) => list.map((it) => (it.cat !== 'ammo' || !it.acts ? it
+  : { ...it, acts: it.acts.map((/** @type {any} */ a) => (a.id === `${it.id}-use` ? { ...a, nock: true } : a)) }));
+
+export const items = [...withNock(withFoeDice([DMG, BOOKS, ADVENTURES, GEAR, KIN].reduce(withCheck, withRolls(withAnswers(withFix(withBox(withAdv(withSpecial(withUse([...weapons, ...armor, ...gear, ...tools, ...packs, ...gearMore, ...treasure, ...withLast(withMore(magicItems)), ...campaignItems])))))))))), ...late];

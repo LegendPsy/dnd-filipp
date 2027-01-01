@@ -58,10 +58,10 @@
 {"k":"item:abacus","b":"phb","p":150,"ok":"7e66d03058","m":"ЕЧУТР"}
 {"k":"item:alchemists-fire","b":"phb","p":148,"ok":"ac434e1bbf","m":"ЕЧУТР"}
 {"k":"item:block-and-tackle","b":"phb","p":151,"ok":"24b514cee0","m":"ЕЧУТР"}
-{"k":"item:bolt","b":"phb","p":150,"ok":"b14e6bf95e","m":"ЕЧУТР"}
-{"k":"item:blowgun-needle","b":"phb","p":150,"ok":"30272d02f8","m":"ЕЧУТР"}
-{"k":"item:sling-bullet","b":"phb","p":150,"ok":"f9ecaabbf9","m":"ЕЧУТР"}
-{"k":"item:arrow","b":"phb","p":150,"ok":"57edb5c157","m":"ЕЧУТР"}
+{"k":"item:bolt","b":"phb","p":150,"ok":"2e802f2c2a","m":"ЕЧУТР"}
+{"k":"item:blowgun-needle","b":"phb","p":150,"ok":"3c48d7a543","m":"ЕЧУТР"}
+{"k":"item:sling-bullet","b":"phb","p":150,"ok":"53af5d5aaf","m":"ЕЧУТР"}
+{"k":"item:arrow","b":"phb","p":150,"ok":"13de0bc46a","m":"ЕЧУТР"}
 {"k":"item:barrel","b":"phb","p":153,"ok":"cde9e29d41","m":"ЕЧУТР"}
 {"k":"item:paper","b":"phb","p":150,"ok":"855ff94685","m":"ЕЧУТР"}
 {"k":"item:waterskin","b":"phb","p":153,"ok":"28dddf7c27","m":"ЕЧУТР"}
@@ -557,10 +557,10 @@
 {"k":"item:trinket-98","b":"phb","p":160,"pair":0,"ok":"d4335eacf8","m":"ЕЧУТР"}
 {"k":"item:trinket-99","b":"phb","p":160,"pair":0,"ok":"e4b2e38e78","m":"ЕЧУТР"}
 {"k":"item:trinket-100","b":"phb","p":160,"pair":0,"ok":"1d6dbeb561","m":"ЕЧУТР"}
-{"k":"item:adamantine-ammunition","b":"xge","p":78,"ok":"f2c3abb932","m":"ЕЧУТР"}
+{"k":"item:adamantine-ammunition","b":"xge","p":78,"ok":"682d6a5d16","m":"ЕЧУТР"}
 {"k":"item:adamantine-weapon","b":"xge","p":78,"ok":"fcf8c2e73a","m":"ЕЧУТР"}
 {"k":"item:barding","b":"phb","p":157,"ok":"d53f4c2088","m":"ЕЧУТР"}
-{"k":"item:silvered-ammunition","b":"phb","p":148,"ok":"2c42271665","m":"ЕЧУТР"}
+{"k":"item:silvered-ammunition","b":"phb","p":148,"ok":"500d08f8a6","m":"ЕЧУТР"}
 {"k":"item:silvered-weapon","b":"phb","p":148,"ok":"a7beef5495","m":"ЕЧУТР"}
 {"k":"item:advg-gem-50","b":"adv-g","pair":0,"ok":"bd7797b8a6","m":"ЕЧУТР"}
 {"k":"item:advg-gem-100","b":"adv-g","pair":0,"ok":"f4df8b4cd0","m":"ЕЧУТР"}
@@ -754,7 +754,7 @@
 {"k":"item:advg-trinket-50","b":"adv-g","pair":0,"ok":"b52e901918","m":"ЕЧУТР"}
 {"k":"item:pistol","b":"dmg","p":268,"ok":"b7ff8094d0","m":"ЕЧУТР"}
 {"k":"item:musket","b":"dmg","p":268,"ok":"634137cb63","m":"ЕЧУТР"}
-{"k":"item:firearm-bullet","b":"dmg","p":268,"ok":"909bf4b30e","m":"ЕЧУТР"}
+{"k":"item:firearm-bullet","b":"dmg","p":268,"ok":"6a11fceb87","m":"ЕЧУТР"}
 {"k":"item:automatic-pistol","b":"dmg","p":268,"ok":"bb79155b24","m":"ЕЧУТР"}
 {"k":"item:revolver","b":"dmg","p":268,"ok":"31b4d0958c","m":"ЕЧУТР"}
 {"k":"item:hunting-rifle","b":"dmg","p":268,"ok":"c1762e21c0","m":"ЕЧУТР"}

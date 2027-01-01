@@ -187,7 +187,8 @@ export function bodyMods(c) {
   for (const t of c.traits || []) {
     const mods = [...(t.mods || [])];
     const nm = t.prop?.nm;
-    if (nm) for (const d of ['blunt', 'pierce', 'slash']) mods.push({ k: `${nm.imm ? 'imm' : 'res'}.${d}`, if: 'vs:nonmagical' });
+    // какие виды урона и чем ещё пробивается (серебро, адамантин), говорит сама кожа
+    if (nm) for (const d of nm.t || ['blunt', 'pierce', 'slash']) mods.push({ k: `${nm.imm ? 'imm' : 'res'}.${d}`, if: nm.but ? `vs:no-${nm.but}` : 'vs:nonmagical' });
     if (t.prop?.magicRes) mods.push({ k: 'adv.save', if: 'vs:spell' }, { k: 'adv.save', if: 'vs:magic' });
     if (t.prop?.magicAtk) mods.push({ k: 'atk.magic' });
     // Кровавое бешенство (акула, квиппер): ранена ли цель, знает игрок

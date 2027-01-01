@@ -874,7 +874,7 @@ export const feyMore = [
     ac: 14, acNote: 'природный доспех', hp: '3d10 + 6', hpAvg: 22, speed: { walk: 50 },
     ab: { str: 18, dex: 13, con: 14, int: 4, wis: 12, cha: 6 }, imm: ['fire'], senses: { pp: 11 }, cr: 1, xp: 200,
     traits: [
-      { id: 'giant-strider-fire-absorption', n: 'Поглощение огня', note: 'огонь не ранит, а лечит на половину своего урона' },
+      { id: 'giant-strider-fire-absorption', prop: { absorb: { t: 'fire', half: true } }, n: 'Поглощение огня', note: 'огонь не ранит, а лечит на половину своего урона' },
     ],
     actions: [
       { id: 'giant-strider-bite', n: 'Укус', cost: 'action', atk: 'melee-weapon', hit: 6, reach: 5, dmg: [{ d: '1d8 + 4', t: 'pierce' }] },

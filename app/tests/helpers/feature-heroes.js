@@ -24,7 +24,7 @@ export const channelHero = () => hero('f-channel', 'Жрица', [14, 10, 13, 8,
 export const vesselHero = (n = 10) => hero('f-vessel', 'Колдунья', [8, 14, 13, 10, 12, 15], lv('warlock', n, 'genie', 0).map((x, i) => (i ? x : { ...x, picks: { 'genie-kind': 'genie-efreeti' } })),
   { hp: { cur: 40, temp: 0 } }, [{ uid: 'g1', id: 'dagger', eq: 'main', rdy: true }]);
 export const markHero = () => hero('f-mark', 'Следопыт', [12, 15, 13, 10, 14, 8], lv('ranger', 7, 'monster-slayer', 2).map((x, i) => (i === 1 ? { ...x, picks: { 'ranger-spells': ['hunters-mark', 'cure-wounds'] } } : x)),
-  { hp: { cur: 52, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+  { hp: { cur: 52, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrow', n: 40 }]);
 /** Пси-воин: 10 уровень (к8) или 18 (к12). @returns {any} */
 export const psiHero = (n = 10) => hero('f-psi', 'Пси-воин', [15, 12, 13, 14, 10, 8], lv('fighter', n, 'psi-warrior', 2), { hp: { cur: 61, temp: 0 }, res: { 'psionic-energy': 3 } },
   [{ uid: 'p1', id: 'longsword', eq: 'main', rdy: true }, { uid: 'p2', id: 'shield', eq: 'shield' }]);
@@ -37,7 +37,7 @@ export const elementHero = (n = 11) => hero('f-elem', 'Монахиня', [12, 1
 /** Фантом: 13 уровень, три безделушки, две с именами. @returns {any} */
 export const phantomHero = (n = 13) => hero('f-phantom', 'Фантом', [8, 15, 13, 12, 14, 10], lv('rogue', n, 'phantom', 2),
   { hp: { cur: 71, temp: 0 }, res: { 'soul-trinkets': -3 }, souls: ['Капитан стражи', 'Старый волк', ''] },
-  [{ uid: 't1', id: 'rapier', eq: 'main', rdy: true }, { uid: 't2', id: 'shortbow', rdy: true }, { uid: 't3', id: 'arrows', n: 20 }]);
+  [{ uid: 't1', id: 'rapier', eq: 'main', rdy: true }, { uid: 't2', id: 'shortbow', rdy: true }, { uid: 't3', id: 'arrow', n: 20 }]);
 /** Монах астрального тела: 11 уровень (без пробуждения) или 20. @returns {any} */
 export const astralHero = (n = 11) => hero('f-astral', 'Монах', [12, 14, 13, 8, 15, 10], lv('monk', n, 'way-of-the-astral-self', 2),
   { hp: { cur: 58, temp: 0 }, res: { ki: 3 } }, [{ uid: 'e1', id: 'quarterstaff', eq: 'main', rdy: true }]);
@@ -50,7 +50,7 @@ const FOE_PICKS = {
 };
 /** Следопыт с избранными врагами и землями. @returns {any} */
 export const foeHero = (n = 7) => hero('f-foes', 'Следопыт', [12, 15, 13, 10, 14, 8], lv('ranger', n, 'hunter', 2).map((x, i) => ({ ...x, picks: FOE_PICKS[i + 1] || {} })),
-  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrow', n: 40 }]);
 const HOLD_SKILLS = ['athletics', 'perception'];
 const asi = (/** @type {any[]} */ levels, /** @type {Record<number, any>} */ up, /** @type {any} */ first = {}) => levels.map((x, i) => ({ ...x, picks: { ...(i ? {} : first), ...(up[i + 1] ? { asi: { ab: up[i + 1] } } : {}) } }));
 /** Берсерк: 5 уровень или 20. @returns {any} */
@@ -64,7 +64,7 @@ export const wardHero = (n = 7) => hero('f-ward', 'Волшебник', [8, 14, 
   { hp: { cur: 30, temp: 0 }, prep: { wizard: ['shield', 'mage-armor', 'magic-missile', 'counterspell'] }, book: { wizard: ['shield', 'mage-armor', 'magic-missile', 'counterspell'] }, ...(n < 20 ? { res: { 'arcane-ward': 1, 'ward-hp': 6 } } : {}) }, [{ uid: 'w1', id: 'quarterstaff', eq: 'main', rdy: true }]);
 /** Наездник на дрейке: 7 уровень или 20; дрейка призывают шагом DRAKE_CALL. @returns {any} */
 export const drakeHero = (n = 7) => hero('f-drake', 'Следопыт', [10, 15, 13, 8, 14, 12], asi(lv('ranger', n, 'drakewarden', 2), { 4: { dex: 2 } }, { 'ranger-favored-enemy-pick': ['favored-enemy'], 'ranger-explorer-pick': ['natural-explorer'], 'ranger-skills': ['survival', 'nature', 'perception'] }),
-  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r2', id: 'shortsword', rdy: true }, { uid: 'r3', id: 'arrow', n: 40 }]);
 /** Призвать дрейка: k — вид по уровню (3, 7, 15), t — сущность. */
 export const drakeCall = (k = 7, t = 'fire') => ({ t: 'use', act: 'drake-companion', opts: { pick: { [`drake-essence-${k}`]: `drake${k}-${t}` } } });
 /** Варвар дикой магии 14 уровня уже в Ярости: две строки таблицы на выбор. @returns {any} */
@@ -125,10 +125,10 @@ export const maneuverHero = (n = 7) => hero('f-man', 'Воин', [15, 14, 13, 10
 /** Мистическая лучница: три выстрела на 7 уровне. @returns {any} */
 export const archerHero = (n = 7) => hero('f-shot', 'Лучница', [10, 15, 13, 14, 12, 8],
   taken(lv('fighter', n, 'arcane-archer', 2), 'arcane-shots', [[3, ['grasping-arrow', 'seeking-arrow']], [7, ['bursting-arrow']], [10, ['banishing-arrow']], [15, ['shadow-arrow']], [18, ['beguiling-arrow']]]),
-  { hp: { cur: 50, temp: 0 } }, [{ uid: 'q1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'q2', id: 'arrows', n: 40 }, { uid: 'q3', id: 'shortsword', rdy: true }]);
+  { hp: { cur: 50, temp: 0 } }, [{ uid: 'q1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'q2', id: 'arrow', n: 40 }, { uid: 'q3', id: 'shortsword', rdy: true }]);
 /** Сумрачный охотник с луком: «Охотничья ярость» с 11 уровня. @returns {any} */
 export const stalkerHero = (n = 11) => hero('f-stalk', 'Следопыт', [10, 15, 13, 8, 14, 12], lv('ranger', n, 'gloom-stalker', 2), { hp: { cur: 60, temp: 0 } },
-  [{ uid: 'g1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'g2', id: 'arrows', n: 40 }]);
+  [{ uid: 'g1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'g2', id: 'arrow', n: 40 }]);
 /** Рыцарь рун: три руны на 7 уровне, пять на 20. @returns {any} */
 export const runeHero = (n = 7) => hero('f-rune', 'Воин', [15, 12, 14, 10, 13, 8],
   taken(lv('fighter', n, 'rune-knight', 2), 'runes', [[3, ['fire-rune', 'stone-rune']], [7, ['hill-rune']], [10, ['cloud-rune']], [15, ['storm-rune']]]),
@@ -143,7 +143,7 @@ export const shadeHero = (n = 6) => hero('f-shade', 'Бард', [8, 14, 13, 12, 
 export const beastHero = (primal = false) => hero('f-beast', 'Следопыт', [10, 15, 13, 8, 14, 12], asi(lv('ranger', 5, 'beast-master', 2), { 4: { dex: 2 } },
   { 'ranger-favored-enemy-pick': ['favored-enemy'], 'ranger-explorer-pick': ['natural-explorer'], 'ranger-skills': ['survival', 'nature', 'perception'] })
   .map((x, i) => (i === 2 ? { ...x, picks: { 'beast-master-companion-pick': [primal ? 'primal-companion' : 'rangers-companion'] } } : x)),
-  { hp: { cur: 40, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r3', id: 'arrows', n: 40 }]);
+  { hp: { cur: 40, temp: 0 } }, [{ uid: 'r1', id: 'longbow', eq: 'both', rdy: true }, { uid: 'r3', id: 'arrow', n: 40 }]);
 /** Бард любой коллегии: на нём сцены, материалы и броски части 3.5. @param {number} n @param {string} sub */
 export const bardHero = (n, sub) => hero(`f-bard-${sub}`, 'Бард', [8, 14, 13, 12, 10, 15], lv('bard', n, sub, 2), { hp: { cur: 40, temp: 0 } },
   [{ uid: 'h1', id: 'rapier', eq: 'main', rdy: true }]);

@@ -11,6 +11,7 @@ import { hardy } from './being.js';
 import { foesEffGone } from './foes.js';
 import { GIFTS, giftName } from './gifts.js';
 import { onMeOk, otherRec } from './onme.js';
+import { HOLD } from './freed.js';
 import { fitIf } from './when.js';
 import { fitsRoll } from './mods.js';
 import { concPlus } from './rolls.js';
@@ -70,6 +71,7 @@ function formGone(c, ids) {
 export function formOff(c, over = 0) {
   const st = c.st;
   bodyResOff(c, st.form.id);
+  if (st.cond) st.cond = st.cond.filter((/** @type {any} */ x) => x.src !== 'look');
   st.form = null;
   c.emit('form.out', { over });
   c.dirty();
@@ -223,11 +225,13 @@ export function damage(c, cmd) {
   const sh = c.sheet();
   const type = cmd.type;
   const ctx = type ? { type: [type] } : {};
-  let n = halved(c, sh, cmd);
+  // flat — принятый за другого урон «нельзя уменьшить или предотвратить» (Аура стража): ни вычетов, ни защиты, ни сопротивлений
+  const flat = !!cmd.flat;
+  let n = flat ? cmd.n : halved(c, sh, cmd);
   // урона не будет вовсе (Татуировка поглощения): защите брать нечего
-  const ward = c.voidHit ? 0 : wardTakes(c, n);
+  const ward = c.voidHit || flat ? 0 : wardTakes(c, n);
   n -= ward;
-  const taken = [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
+  const taken = flat ? [] : [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
   const plus = taken.reduce((s, e) => s + sh.valueOf(e), 0);
   if (n > 0 && plus) {
     const from = n;
@@ -242,7 +246,7 @@ export function damage(c, cmd) {
   const gone = c.voidHit;
   c.voidHit = null;
   // вид урона не назван: сопротивление и уязвимость «всему урону» (Окаменевший) работают и без него
-  if (!type) {
+  if (!type && !flat) {
     const every = (/** @type {string} */ k) => sh.changes.get(`${k}.all`, undefined, sh.hpOk).length > 0;
     const half = resHit || every('res');
     if (half) n = Math.floor(n / 2);
@@ -415,6 +419,17 @@ function halved(c, sh, cmd) {
       continue;
     }
     // временные хиты умения встают до урона и принимают его (Гробница Левистуса): цена, запас и эффект — обычной командой use
+    if (raw.hook === 'void-dmg' && raw.eff) {
+      // урона нет, и неуязвимость остаётся дальше (Первородный страж): эффект и цена — обычной командой use
+      c.inDmg = true;
+      try {
+        use(c, { t: 'use', act: raw.id });
+      } finally {
+        c.inDmg = false;
+      }
+      c.voidHit = raw.back || 'none';
+      continue;
+    }
     if (raw.hook === 'soak-dmg') {
       c.inDmg = true;
       try {
@@ -475,8 +490,12 @@ function lessen(c, raw, n, o) {
 /** Условия защиты, которые решает сам удар: немагический он или нет, от атаки оружием, от заклинания, от ловушки, от выдоха. calm: спрашивать только вне боя. */
 const HIT_ASK = {
   'vs:nonmagical': { field: 'magic', ok: (/** @type {any} */ cmd) => cmd.magic === false, n: 'Удар был магическим (волшебное оружие или заклинание)?', name: 'Магический удар' },
+  'vs:no-silver': { field: 'silver', ok: (/** @type {any} */ cmd) => cmd.silver === false, n: 'Удар был магическим (волшебное оружие или заклинание) или посеребрённым?', name: 'Магический или серебряный удар' },
+  'vs:no-adamantine': { field: 'adamantine', ok: (/** @type {any} */ cmd) => cmd.adamantine === false, n: 'Удар был магическим (волшебное оружие или заклинание) или адамантиновым?', name: 'Магический или адамантиновый удар' },
+  'vs:no-bane-weapon': { field: 'bane', ok: (/** @type {any} */ cmd) => cmd.bane === false, n: 'Вас ударили магическим или посеребрённым оружием?', name: 'Магическое или серебряное оружие' },
   'vs:weapon-attack': { field: 'weapon', ok: (/** @type {any} */ cmd) => cmd.weapon === true, n: 'Это урон от атаки оружием?', name: 'Атака оружием' },
   'vs:spell': { field: 'spell', ok: (/** @type {any} */ cmd) => cmd.spell === true, n: 'Это урон от заклинания?', name: 'Заклинание' },
+  'vs:unharmed': { field: 'unharmed', ok: (/** @type {any} */ cmd) => cmd.unharmed === true, n: 'Урон нанесло существо, которому вы сами не вредили с последнего долгого отдыха? Ловушка и падение не считаются', name: 'Существо, которому вы не вредили' },
   'vs:ranged': { field: 'ranged', ok: (/** @type {any} */ cmd) => cmd.ranged === true, n: 'Это урон от дальнобойной атаки оружием?', name: 'Дальнобойная атака' },
   'vs:breath': { field: 'breath', ok: (/** @type {any} */ cmd) => cmd.breath === true, n: 'Это урон от драконьего дыхания?', name: 'Дыхание дракона' },
   'vs:trap': { field: 'trap', ok: (/** @type {any} */ cmd) => cmd.trap === true, n: 'Это урон от ловушки?', name: 'Ловушка', calm: true },
@@ -831,13 +850,16 @@ export function heal(c, cmd) {
   healBy(c, cmd.n);
 }
 
+/** Хиты облика — временные хиты (form.thp: Множественное превращение): лечат своё тело, чужие временные их не заменяют. @param {Ctx} c */
+export const formThp = (c) => !!(c.st.form && c.rules.spells.get(c.st.form.via)?.form?.thp);
+
 /** @param {Ctx} c @param {number} n */
 export function healBy(c, n) {
   const st = c.st;
   if (st.death?.dead) c.no('dead', 'Герой мёртв: лечение уже не поможет, вернуть его может только мастер. Если это ошибка нажатия, отмените последний шаг');
   if (n < 0) c.no('bad', 'Лечение — число не меньше 0');
   const sh = c.sheet();
-  if (st.form && sh.form && !sh.form.missing) {
+  if (st.form && sh.form && !sh.form.missing && !formThp(c)) {
     const before = st.form.hp.cur;
     st.form.hp.cur = Math.min(sh.form.hp.max, before + n);
     c.emit('hp.heal', { n: st.form.hp.cur - before });
@@ -888,6 +910,10 @@ export function askSwap(c, fresh) {
 export function tempBy(c, n, from, keep, force) {
   const st = c.st;
   if (n < 0) c.no('bad', 'Временные хиты — число не меньше 0');
+  if (formThp(c)) {
+    c.out.kept = st.form.hp.cur;
+    return;
+  }
   const hp = st.form ? st.form.hp : st.hp;
   if (n > hp.temp || (force && n > 0)) {
     // прежние временные хиты заменены новыми: то, что держалось на них (Доспех Агатиса), кончается (Советы мудреца)
@@ -1170,7 +1196,7 @@ function effOver(c, a) {
     addAct(c, {
       id: out.tail, src: 'other', gift: ef.tail, n: tail.n, left: tail.dur,
       // кнопки хвоста — кнопки того же заклинания: круг ячейки и класс прежние
-      ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(a.opts?.cls ? { cls: a.opts.cls } : {}) } } : {}),
+      ...(tail.acts ? { slot: a.slot, opts: { spent: true, ...(a.opts?.n !== undefined ? { n: a.opts.n } : {}), ...(a.opts?.cls ? { cls: a.opts.cls } : {}) } } : {}),
     });
     if (c.dawn) { const x = st.act.find((/** @type {any} */ y) => y.id === out.tail); x.opts = { ...x.opts, r: (st.turn?.round ?? 1) - 1 }; }
   }
@@ -1268,6 +1294,13 @@ export function concDrop(c) {
  * @param {Set<string>} [idle] эффекты, чьё изменение к этому заклинанию не подошло: их не обрывать
  */
 export function endOn(c, trigger, keep, idle) {
+  // состояние, которое дало действие облика (бес невидим, «пока не атакует»)
+  const off = (c.st.cond || []).filter((/** @type {any} */ x) => x.src === 'look' && x.id === 'invisible' && (trigger === 'attack' || trigger === 'cast'));
+  if (off.length) {
+    c.st.cond = c.st.cond.filter((/** @type {any} */ x) => !off.includes(x));
+    c.emit('cond.off', { id: 'invisible' });
+    c.dirty();
+  }
   const clock = CLOCK.test(trigger);
   for (const a of [...(c.st.act || [])]) {
     // изменение следующего заклинания, которое к этому заклинанию не подошло, остаётся ждать подходящего
@@ -1405,7 +1438,9 @@ export function effAdd(c, cmd) {
   if (n0.length > EFF_N_MAX) c.no('long', `Сократите до ${EFF_N_MAX} знаков`);
   // заклинание только накладывает состояния (Удержание личности): они включаются в «Состояниях», кто наложил — по названию
   if (raw?.on?.cond) {
-    for (const x of raw.on.cond) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n, sp: raw.id });
+    const free = c.sheet().freed ? raw.on.cond.filter((/** @type {any} */ x) => !HOLD.has(x.id)) : raw.on.cond;
+    if (!free.length) c.no('immune', `Магия не может вас парализовать, опутать или замедлить: ${c.sheet().freed}. «${raw.n}» не действует, скажите мастеру`);
+    for (const x of free) condOn(c, { id: x.id, ...(x.dur ? { dur: x.dur } : {}), by: n0 || raw.n, sp: raw.id });
     return;
   }
   // облик на другого (Превращение): в кого — спросит лист; облик уходит, когда его снимут или кончатся хиты облика
