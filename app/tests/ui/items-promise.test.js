@@ -112,3 +112,27 @@ test('Бутылка с ифритом: карточка показывает «
   await p.shot('bottle');
   await p.end();
 });
+
+test('Кольцо временного спасения: герой погиб, и окно предлагает кольцо (ОЩ-147)', async () => {
+  const hero = itemHero('ring-of-temporal-salvation');
+  hero.state.hp = { cur: 0, temp: 0 };
+  hero.state.death = { ok: 0, fail: 3, dead: true };
+  const p = await open(hero);
+  await p.page.locator('.vit-hp').first().click();
+  await p.win.waitFor();
+  await p.shot('dead');
+  assert.match(await p.text(), /Кольцо временного спасения/);
+  await p.end();
+});
+
+test('Копьё злословия: на кубике 1 предлагает удар в спину (ОЩ-171)', async () => {
+  const p = await open(itemHero('spear-of-backbiting'));
+  await p.page.evaluate(() => { crypto.getRandomValues = (/** @type {any} */ a) => { a.fill(0); return a; }; Math.random = () => 0; });
+  await p.tab('fight');
+  await p.page.locator('.ft-card', { hasText: 'Копьё злословия' }).first().click();
+  await p.win.waitFor();
+  await p.win.getByRole('button', { name: /Бросить/ }).click();
+  await p.page.waitForTimeout(400);
+  assert.match(await p.text(), /На кубике 1 Копьё злословия удар в спину/);
+  await p.end();
+});
