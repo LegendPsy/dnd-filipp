@@ -155,3 +155,24 @@ test('главная: создать героя, он сохранён и отк
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });
+
+test('камень: два кадра с одним и тем же временем не портят его', async () => {
+  // браузер так зовёт кадры и сам (первые мгновения страницы, занятая видеокарта): 2027-01-01 шаг ноль дал NaN, и камень на сайте стал чёрно-белым
+  const ctx = await browser.newContext(PHONES[0].options);
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  await ctx.addInitScript(() => {
+    const g = /** @type {any} */ (globalThis), raf = g.requestAnimationFrame.bind(g), P = WebGLRenderingContext.prototype;
+    g.sent = 0; g.broken = 0;
+    g.requestAnimationFrame = (/** @type {FrameRequestCallback} */ f) => raf((/** @type {number} */ t) => f(Math.floor(t / 400) * 400));
+    for (const k of /** @type {const} */ (['uniform1f', 'uniform2f'])) {
+      const real = /** @type {any} */ (P[k]);
+      /** @type {any} */ (P)[k] = function (/** @type {any} */ at, /** @type {number[]} */ ...a) { g.sent++; if (!a.every(Number.isFinite)) g.broken++; return real.call(this, at, ...a); };
+    }
+  });
+  const page = await ctx.newPage();
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await page.waitForFunction(() => /** @type {any} */ (globalThis).sent > 60);
+  assert.equal(await page.evaluate(() => /** @type {any} */ (globalThis).broken), 0, 'в видеокарту ушло не число');
+  await ctx.close();
+});
