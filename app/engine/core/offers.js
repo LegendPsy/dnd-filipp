@@ -22,6 +22,8 @@ import { lowDice } from './after.js';
 import { diceText } from './derive.js';
 import { toDice } from '../format/formula.js';
 import { spendable, spendMods, spendName, effSpend } from './spend.js';
+import { ownersOf, shotCls, spellRow } from './whose.js';
+import { payWith, slotsBack, BACK_WORDS } from './slots.js';
 
 /**
  * Одно предложение.
@@ -49,13 +51,14 @@ import { spendable, spendMods, spendName, effSpend } from './spend.js';
 /**
  * Найти строку атаки героя: облик зверя, вещь по uid, оружие или заклинание по id (так же, как attack).
  * @param {any} sh лист @param {any} st state героя @param {string|undefined} id
+ * @param {string|undefined} [cls] чьё заклинание, если его знают два класса (whose.js)
  */
-export function attackRow(sh, st, id) {
+export function attackRow(sh, st, id, cls) {
   if (!id) return null;
   if (sh.shot?.with === id) return sh.shot;
   const form = st.form && sh.form && !sh.form.missing ? sh.form : null;
   return (form && form.attacks.find((/** @type {any} */ a) => a.with === id))
-    || sh.attacks.find((/** @type {any} */ a) => a.uid === id) || sh.attacks.find((/** @type {any} */ a) => a.with === id) || null;
+    || sh.attacks.find((/** @type {any} */ a) => a.uid === id) || spellRow(sh, id, cls) || sh.attacks.find((/** @type {any} */ a) => a.with === id) || null;
 }
 
 /** Умения, которые меняют уже сделанный бросок из журнала (opts.roll): кость, ещё к20, успех, 20 на к20. */
@@ -81,7 +84,7 @@ export function offers(hero, ev, rulesIn) {
   const sub = base.subst();
   // после броска урона или лечения (my-dmg, my-heal): бросок уже в журнале, умения меняют его (Разрушительный гнев, Чаша звёзд)
   const after = AFTER_ROLLED(ev.t);
-  const row0 = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with) : null;
+  const row0 = OWN_ATTACK(ev.t) || (after && !ev.spell) ? attackRow(sh, base.st, ev.with, ev.cls ?? shotCls(hero.log, ev.with)) : null;
   // метнули: добавки к дальнобойной атаке (кары рукопашной оружием к броску не идут)
   const row = row0 && (ev.throw || row0.away) && row0.throw ? throwRow(row0) : row0;
   // после своего заклинания (ev.t 'cast', ev.spell): умения «когда вы накладываете» узнают о нём всё
@@ -202,7 +205,8 @@ export function offers(hero, ev, rulesIn) {
       o.no = { code: 'nothing', n: 'Все кости лечения выпали не ниже среднего: перебрасывать нечего' };
     } else if (paySlot && !o.slots?.length) {
       o.can = false;
-      o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
+      const back = slotsBack(sh, paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own);
+      o.no = { code: 'no-slot', n: `Ячейки кончились. ${BACK_WORDS[back]}`, go: back === 'short' ? 'rest.short' : 'rest.long' };
     } else {
       // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
       judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined || raw.hook === 'soak-dmg'; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
@@ -254,7 +258,7 @@ export function offers(hero, ev, rulesIn) {
     spellSeen.add(s.id);
     /** @type {Offer} */
     const o = { id: s.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
-    const srow = sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === s.id);
+    const srow = spellRow(sh, s.id, s.cls);
     if (srow?.dmg) o.dmg = [{ d: srow.dmg, t: srow.t }];
     if (rec.save) o.save = { ab: rec.save.ab, dc: s.dc };
     if (rec.note) o.note = rec.note;
@@ -262,11 +266,10 @@ export function offers(hero, ev, rulesIn) {
     if (guess) o.ask = condsText([guess], nameOf);
     /** @type {any} */
     const cmd = { t: 'cast', spell: s.id };
-    if (rec.lvl > 0) {
-      const sl = free(rec.lvl);
-      o.slots = sl;
-      if (sl.length) cmd.slot = sl[0];
-    }
+    // чем платит, решает то же место, что у самой команды: бесплатный раз, ячейка договора, обычная
+    const pay = payWith(sh, rules, rec);
+    if (pay.slots) o.slots = pay.slots;
+    Object.assign(cmd, pay.cmd);
     judge(o, dry((c) => cast(c, cmd)));
     o.cmd = cmd;
     list.push(o);
@@ -409,10 +412,10 @@ export function triggerText(t) {
 
 /**
  * Что известно о только что наложенном заклинании для условий умений «когда вы накладываете».
- * @param {any} rec @param {any} sh @param {any} ev {spell, slot?, type?} @returns {import('./mods.js').RollCtx & {full?: boolean}}
+ * @param {any} rec @param {any} sh @param {any} ev {spell, cls?, slot?, type?} @returns {import('./mods.js').RollCtx & {full?: boolean}}
  */
 function castCtx(rec, sh, ev) {
-  const entry = sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
+  const entry = ownersOf(sh, rec.id).find((x) => x.cls === ev.cls) || sh.spells.find((/** @type {any} */ x) => x.id === rec.id);
   const types = (rec.dmg || []).flatMap((/** @type {any} */ d) => [].concat(d.t)).filter((/** @type {any} */ t) => typeof t === 'string' && D.DAMAGE[/** @type {keyof typeof D.DAMAGE} */ (t)]);
   return {
     full: true, spell: true, spellId: rec.id, cls: entry?.cls, lvl: ev.slot ?? rec.lvl, school: rec.school, has: spellHas(rec), time: rec.time,
@@ -432,21 +435,21 @@ export function allyOffersOf(hero, ally, rulesIn) {
  * Атака по цели заранее (Поле боя, записка о выбранной цели): бонус броска, урон оружия или заклинания, добавки,
  * которые придут сами (Сглаз, Метка охотника, лишние кости), прибавки по отмеченной цели, преимущество от её состояний.
  * Ничего не бросает и не меняет.
- * @param {any} hero @param {{with: string, foe?: string}} q @param {any} rulesIn
+ * @param {any} hero @param {{with: string, cls?: string, foe?: string}} q cls — чьё заклинание, если его знают два класса @param {any} rulesIn
  * @returns {{hit: number, dmg: Array<{d: string, t?: string, n?: string}>, plus: Array<{n: string, v: number}>, adv: number, why: string[], critNear?: boolean, autoCrit?: string} | null}
  */
 export function hitPlan(hero, q, rulesIn) {
   const rules = rulesOf(rulesIn);
   const base = new Ctx(hero, rules, { src: () => 0 });
   const sh = base.sheet();
-  const row = attackRow(sh, base.st, q.with);
+  const row = attackRow(sh, base.st, q.with, q.cls);
   if (!row) return null;
   /** @type {Array<{d: string, t?: string, n?: string}>} */
   const dmg = [];
   if (row.dmg) dmg.push({ d: String(row.dmg), t: Array.isArray(row.t) ? row.t[0] : row.t });
   for (const x of row.extra || []) dmg.push({ d: x.d, t: x.t || (Array.isArray(row.t) ? row.t[0] : row.t), n: x.n || rules.spells.get(x.from)?.n || rules.acts.get(x.from)?.a?.n });
   const foe = q.foe !== undefined && (q.foe === OTHER || foesOf(base.st).some((x) => x.id === q.foe)) ? q.foe : undefined;
-  const o = offers(hero, { t: 'my-hit', with: q.with, ...(foe ? { foe } : {}) }, rules);
+  const o = offers(hero, { t: 'my-hit', with: q.with, cls: row.cls, ...(foe ? { foe } : {}) }, rules);
   for (const x of o.list) if (x.auto && x.can && !x.ask && x.dmg) for (const d of x.dmg) dmg.push({ d: d.d, t: d.t, n: x.n });
   /** @type {string[]} */
   const why = [];
@@ -512,10 +515,6 @@ export function selfCare(hero, kind, rulesIn) {
   const base = new Ctx(hero, rules, { src: () => 0 });
   const sh = base.sheet();
   const field = kind === 'heal' ? 'heal' : 'thp';
-  const slotLvls = (/** @type {number} */ min) => {
-    const s = sh.slots.filter((/** @type {any} */ x) => x.lvl >= min && x.left > 0).map((/** @type {any} */ x) => x.lvl);
-    return [...new Set(s)];
-  };
   /** @param {(c: Ctx) => void} fn @returns {Refuse|null} */
   const dry = (fn) => {
     const c = new Ctx(hero, rules, { src: () => 0 });
@@ -554,14 +553,13 @@ export function selfCare(hero, kind, rulesIn) {
     /** @type {Offer} */
     const o = { id: rec.id, kind: 'spell', n: rec.n, cost: s.time ?? rec.time, can: true };
     const owner = { cls: s.cls, ab: !s.cls ? s.ab : undefined };
-    if (rec.lvl > 0) {
-      // ячейки: каждую годную проверяем отдельно (без ячейки — заговор, бесплатный раз, ячейка договора — решает сама команда)
-      const sl = slotLvls(rec.lvl).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));
-      if (sl.length) {
-        o.slots = sl;
-        cmd.slot = sl[0];
-      } else if (!ok(dry((c) => cast(c, cmd)))) continue;
-    } else if (!ok(dry((c) => cast(c, cmd)))) continue;
+    // обычные ячейки: каждую годную проверяем отдельно; остальное (заговор, бесплатный раз, ячейка договора) — одной командой
+    const pay = payWith(sh, rules, rec);
+    const sl = (pay.slots || []).filter((lvl) => ok(dry((c) => cast(c, { ...cmd, slot: lvl }))));
+    if (sl.length) {
+      o.slots = sl;
+      cmd.slot = sl[0];
+    } else if (pay.slots || !ok(dry((c) => cast(c, Object.assign(cmd, pay.cmd))))) continue;
     // числа — для младшей ячейки, а у каждой ячейки свои (byLvl)
     // Ученик жизни и похожие (heal.spell): прибавка к лечению заклинанием — как в самом накладывании
     const hctx = { spell: true, spellId: rec.id, cls: s.cls, lvl: rec.lvl, school: rec.school, has: new Set(['heal']) };
@@ -576,7 +574,7 @@ export function selfCare(hero, kind, rulesIn) {
       const m = /^(.*\S)\s*\+\s*(\d+)$/.exec(t);
       return m ? `${m[1]} + ${Number(m[2]) + p}` : `${t} + ${p}`;
     };
-    /** @type {any} */ (o)[field] = at(cmd.slot ?? rec.lvl);
+    /** @type {any} */ (o)[field] = at(cmd.slot ?? pay.lvl);
     if (o.slots && o.slots.length > 1) /** @type {any} */ (o).byLvl = Object.fromEntries(o.slots.map((l) => [l, at(l)]));
     o.cmd = cmd;
     list.push(o);

@@ -24,6 +24,7 @@ export const ELEMENTAL = ['acid', 'cold', 'fire', 'elec', 'snd'];
  * @property {string} [foe]       цель боя (state.foes), если игрок её назвал: по кому попал (my-hit) или кто бьёт (hit, attacked)
  * @property {string} [roll]      (attack, miss, fail-save, fail-check) бросок к20 из журнала: к нему прибавляют кость (add-to-roll)
  * @property {string} [spell]     (cast) какое заклинание герой только что наложил
+ * @property {string} [cls]       (cast, my-hit, miss) чьё это заклинание, если его знают два класса (whose.js)
  * @property {number} [slot]      (cast, my-dmg, my-heal) какой ячейкой
  * @property {string[]} [rolls]   (my-dmg, my-heal) броски урона или лечения в журнале, к которым ищут умения
  */

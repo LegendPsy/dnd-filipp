@@ -2135,7 +2135,7 @@ function offersBlock(ctx, box, o, done, bare) {
   for (const x of o.list) {
     const acts = [];
     if (x.can && !x.auto && x.cmd?.t) {
-      const b = deedBtn(x.slots?.length ? `Ячейкой ${roman(x.cmd.slot)}` : 'Сделать', () => {
+      const b = deedBtn(x.slots?.length ? `Ячейкой ${roman(x.cmd.slot)}` : x.cmd.via === 'pact' ? 'Ячейкой договора' : 'Сделать', () => {
         const r = ctx.play(x.cmd);
         ctx.redraw();
         done(r.no ? r.no.n : `${x.n}: готово.${rollsLine(ctx, r)}`);

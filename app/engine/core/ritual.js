@@ -17,20 +17,28 @@ import { castOf } from '../format/hero.js';
 export const slotOwn = (s) => s.ritual !== 'only' && (s.how !== 'innate' || !!s.slots);
 
 /**
- * Чем герой накладывает заклинание ритуалом: запись заклинания (Сл, класс) и из книги ли оно. null — не может.
- * @param {any} sh лист героя @param {any} rules @param {any} rec заклинание
- * @returns {{entry: any, book: boolean} | null}
+ * Чем герой накладывает заклинание ритуалом: записи заклинания (Сл, класс) и из книги ли оно, по одной на класс.
+ * Пусто — не может. Два класса могут оба («Обнаружение магии» жреца и книга волшебника).
+ * @param {any} sh лист героя @param {any} rules @param {any} rec заклинание @param {string} [cls] только этого класса
+ * @returns {Array<{entry: any, book: boolean}>}
  */
-export function ritualOf(sh, rules, rec) {
-  if (!rec?.ritual || !rec.lvl) return null;
-  const cast = (/** @type {string|undefined} */ cls) => (cls ? castOf(rules, cls, sh.subs?.[cls]) : null);
+export function ritualsOf(sh, rules, rec, cls) {
+  if (!rec?.ritual || !rec.lvl) return [];
+  const cast = (/** @type {string|undefined} */ c) => (c ? castOf(rules, c, sh.subs?.[c]) : null);
   // «Книга древних секретов» касается только заклинаний колдуна
-  const tome = (/** @type {string|undefined} */ cls) => !!sh.flags?.ritualBook && cast(cls)?.slots === 'pact';
-  const own = (sh.spells || []).find((/** @type {any} */ s) => s.id === rec.id && (s.ritual || (slotOwn(s) && (cast(s.cls)?.ritual || tome(s.cls)))));
-  if (own) return { entry: own, book: false };
-  const sc = (sh.spellcasting || []).find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id) && (cast(x.cls)?.ritual === 'book' || tome(x.cls)));
-  return sc ? { entry: { id: rec.id, cls: sc.cls, how: 'book', ab: sc.ab, dc: sc.dc, atk: sc.atk }, book: true } : null;
+  const tome = (/** @type {string|undefined} */ c) => !!sh.flags?.ritualBook && cast(c)?.slots === 'pact';
+  /** @type {Array<{entry: any, book: boolean}>} */
+  const out = [];
+  const add = (/** @type {any} */ entry, /** @type {boolean} */ book) => { if ((cls === undefined || entry.cls === cls) && !out.some((x) => x.entry.cls === entry.cls)) out.push({ entry, book }); };
+  for (const s of sh.spells || []) if (s.id === rec.id && (s.ritual || (slotOwn(s) && (cast(s.cls)?.ritual || tome(s.cls))))) add(s, false);
+  for (const x of sh.spellcasting || []) {
+    if (sh.book?.[x.cls]?.includes(rec.id) && (cast(x.cls)?.ritual === 'book' || tome(x.cls))) add({ id: rec.id, cls: x.cls, how: 'book', ab: x.ab, dc: x.dc, atk: x.atk }, true);
+  }
+  return out;
 }
+
+/** Ритуал по умолчанию: первый из способов. @param {any} sh @param {any} rules @param {any} rec @param {string} [cls] */
+export const ritualOf = (sh, rules, rec, cls) => ritualsOf(sh, rules, rec, cls)[0] || null;
 
 /** Умение «Быстрый ритуал» (Орден писцов): ритуал волшебника за обычное время, раз до продолжительного отдыха. */
 export const QUICK_RITUAL = 'awakened-ritual';

@@ -525,6 +525,14 @@ export function inspSet(c, cmd) {
   c.emit('insp', { n: cmd.n });
 }
 
+/** Без этого правила запись героя уже не сходится: что-то взято по нему. @param {Ctx} c @param {any} house */
+function used(c, house) {
+  const before = new Report(), after = new Report();
+  walkHero(c.h, c.rules, before);
+  walkHero({ ...c.h, house }, c.rules, after);
+  return after.errs.some((e) => !before.errs.includes(e));
+}
+
 /**
  * house.set {opt|rule, on}: правило мастера включено или выключено (черты, мультикласс, средние хиты, вдохновение-переброс).
  * Выключить можно, только если герой без него остаётся верным: иначе общая проверка героя откажет.
@@ -541,6 +549,12 @@ export function houseSet(c, cmd) {
   else delete part[k];
   if (Object.keys(part).length) house[kind] = part;
   else delete house[kind];
+  // правилом уже пользуются (взят второй класс, черта): выключить — значит сломать взятое. Говорим, что сделать
+  if (!cmd.on && used(c, house)) {
+    const two = k === 'multi' ? [...new Set(c.h.build.lv.map((/** @type {any} */ e) => c.rules.classes.get(e.cls)?.n || e.cls))] : [];
+    c.no('in-use', two.length > 1 ? `У героя уже не один класс: ${two.join(', ')}. Чтобы выключить правило, отмените в «Пути героя» уровни второго класса`
+      : 'Герой уже пользуется этим правилом. Чтобы выключить его, отмените в «Пути героя» уровень, где оно понадобилось', { go: 'grow' });
+  }
   if (Object.keys(house).length) c.h.house = house;
   else delete c.h.house;
   c.dirty();

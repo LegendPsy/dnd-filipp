@@ -201,6 +201,16 @@ export const OPTIONAL = {
  */
 export const optOn = (house, k) => house?.opt?.[k] === true || (k === 'swaps' && house?.opt?.tce === true);
 
+/**
+ * Выборы, которых не задаёт ни одно умение: навык или инструмент пришёл дважды, и вместо повтора берут другой (Play.profTwice).
+ * Ответ лежит там же, где ответы умений: build.picks — повторы создания, lv[i].picks — повторы уровня.
+ * @type {Record<'dup-skill'|'dup-tool', {id: string, n: string, from: any}>}
+ */
+export const DUP_CHOICES = {
+  'dup-skill': { id: 'dup-skill', n: 'Навык взамен повторного', from: { skills: 'any' } },
+  'dup-tool': { id: 'dup-tool', n: 'Инструмент взамен повторного', from: { tools: 'any' } },
+};
+
 /** Цена по времени: чем платят за действие. Долгие цены пишутся строкой '1 min', '10 min', '1 h', '8 h'. */
 export const TIMES = ['action', 'bonus', 'reaction', 'free', 'auto', 'special'];
 /** @type {Record<string,string>} */
@@ -878,14 +888,16 @@ export const COMMANDS = {
   //   само (Сглаз), — к каждому; out.rays — урон каждого. from — номер первого луча шага (урон по очереди: 1, 2…).
   // power — −5 к атаке и +10 к урону (строка атаки с power: Мастер большого оружия, Меткий стрелок); ставится и в бросок, и в урон.
   // savage — раз в ход кости урона оружия бросаются дважды, берётся больший итог (строка с savage: Дикий атакующий).
-  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?', opts: 'obj?' } },
+  attack: { n: 'атака оружием, заклинанием или существом; add — добавки после попадания [{act, opts?}]; ray — следующий луч заклинания, count — столько лучей вместе', f: { with: 'id', cls: 'id?', mode: 'str?', adv: 'int?', tags: 'list?', slot: 'int?', type: 'dmg?', insp: 'bool?', vs: 'str?', meta: 'ids?', redice: 'list?', add: 'list?', foe: 'str?', ray: 'bool?', count: 'int?', rays: 'list?', foes: 'list?', from: 'int?', power: 'bool?', savage: 'bool?', opp: 'bool?', ready: 'bool?', yes: 'list?', throw: 'bool?', off: 'bool?', to: 'dmg?', opts: 'obj?' } },
   reroll: { n: 'перебросить кубик из журнала бросков (вдохновение, умение)', f: { roll: 'str', die: 'int?', via: 'str' } },
   'roll.take': { n: 'Везунчик: взять другой к20 этого броска (по книге к20 выбирает игрок)', f: { roll: 'str', die: 'int' } },
   'roll.adv': { n: 'слово мастера к лежащему броску к20: преимущество или помеха', f: { roll: 'str', adv: 'int' } },
   // one — заклинание с несколькими лучами (Палящий луч): атаки не бросаются сразу, каждый луч — attack {ray: true}
   // ready — подготовить заклинание (Подготовка): условие словами; ячейка тратится сейчас, заклинание держится концентрацией.
   // held — выпустить подготовленное заклинание реакцией, когда условие случилось (ячейку не тратит, цели и броски — сейчас)
-  cast: { n: 'наложить заклинание', f: { spell: 'id', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', foe: 'str?', ready: 'str?', held: 'bool?', bead: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
+  // cls — чьим заклинанием накладывают, когда его знают два класса (core/whose.js); нет — того, у кого числа лучше.
+  //   То же поле у attack: луч и урон помнят его сами
+  cast: { n: 'наложить заклинание', f: { spell: 'id', cls: 'id?', slot: 'int?', via: 'str?', meta: 'ids?', redice: 'list?', opts: 'obj?', one: 'bool?', foe: 'str?', ready: 'str?', held: 'bool?', bead: 'bool?', res: 'str?', adv: 'int?', insp: 'bool?', yes: 'list?', quick: 'bool?' } },
   // Подготовка (действием): when — условие словами, what — attack | move | other (заклинание — cast {ready})
   ready: { n: 'подготовить действие', f: { when: 'str', what: 'str' } },
   // подготовленное перемещение или другое действие случилось (реакция); атака — attack {ready}, заклинание — cast {held}
@@ -918,7 +930,8 @@ export const COMMANDS = {
   'ill.off': { n: 'болезнь прошла', f: { n: 'str' } },
   stand: { n: 'встать (сбит с ног): половина скорости', f: {} },
   'exh.set': { n: 'истощение', f: { n: 'int' } },
-  'rest.short': { n: 'короткий отдых', f: { hd: 'int?' } },
+  // hd — сколько костей хитов бросить (сначала большие), dice — сколько каких ({10: 1, 6: 2}): у двух классов кости разные
+  'rest.short': { n: 'короткий отдых', f: { hd: 'int?', dice: 'obj?' } },
   'rest.long': { n: 'продолжительный отдых', f: { prep: 'obj?', modes: 'obj?' } },
   // surp — героя застигли врасплох (сказал мастер): первый ход пропускает, реакции до его конца нет; черта Бдительный — не застать
   'fight.start': { n: 'начало боя', f: { surp: 'bool?' } },

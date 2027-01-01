@@ -255,6 +255,8 @@ export function autoPick(hero, rules, due, maxLvl) {
   const picks = {};
   const taken = new Set(hero.build.lv.flatMap((/** @type {any} */ e) => Object.values(e.picks || {}).flat()));
   for (const d of due) {
+    // повторное владение (D.DUP_CHOICES): замену не берём, формат её не требует
+    if (d.what) continue;
     const f = d.from;
     if (f.skills) {
       const list = f.skills === 'any' ? Object.keys(SKILLS) : f.skills;

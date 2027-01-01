@@ -10,7 +10,9 @@ import * as D from '../format/dict.js';
 import { average } from '../format/formula.js';
 import { alwaysPrepared, castOf, maxSpellLvl, offered, onClassList, walkHero } from '../format/hero.js';
 import { Report } from '../format/check.js';
-import { slotOwn, ritualOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
+import { slotOwn, ritualsOf, quickRitual, longCast, QUICK_RITUAL } from './ritual.js';
+import { defaultWay, slotsBack, BACK_WORDS } from './slots.js';
+import { bestCast, ownersOf, shotCls, spellRow } from './whose.js';
 import { Refuse, actRec, condWhy, d20Total, durSecs, durText } from './ctx.js';
 import { PACT_RES, attunedCount, inspReroll } from './derive.js';
 import { bodyResOff, breakConc, concAfterRoll, copyOut, condAfter, condOff, condOn as condMe, cureList, illOff, damage, endAct, endOn, exhTo, formOff, healBy, hitBack, missEnd, lessAlone, rooted, askSwap, stayAwake, tempBy } from './life.js';
@@ -329,7 +331,8 @@ function spendSlot(c, lvl) {
   const s = c.sheet().slots[lvl - 1];
   if (!s || s.left <= 0) {
     const up = c.sheet().slots.filter((/** @type {any} */ x) => x.lvl > lvl && x.left > 0).map((/** @type {any} */ x) => x.lvl);
-    c.no('no-slot', up.length ? `Ячейки ${lvl} круга кончились. Возьмите ячейку ${up[0]} круга` : `Ячейки ${lvl} круга кончились. Они вернутся после продолжительного отдыха`, { go: up.length ? 'slot' : 'rest.long' });
+    const sh = c.sheet(), pact = sh.pact?.left > 0 && sh.pact.lvl >= lvl;
+    c.no('no-slot', `Ячейки ${lvl} круга кончились. ${up.length ? `Возьмите ячейку ${up[0]} круга` : pact ? 'Возьмите ячейку договора' : BACK_WORDS[slotsBack(sh, lvl)]}`, { go: up.length || pact ? 'slot' : 'rest.long' });
   }
   const st = c.st;
   st.slots = st.slots || {};
@@ -1371,13 +1374,35 @@ const SPELL_HOOKS = new Set(['chaos-bolt', 'absorb-elements', 'contingency']);
 // ——— заклинание ———
 
 /**
- * cast {spell, slot?, via?, meta?, opts?}.
- * via: 'slot' — ячейкой (по умолчанию для известных и подготовленных), 'res' — врождённое с ограничением (раса;
- * res: id запаса, если источников несколько),
- * 'ritual' — ритуалом (без ячейки, +10 минут, не в бою; quick — «Быстрый ритуал» за обычное время), 'free' — заговор или врождённое без ограничения.
- * opts: self (наложено на себя), type (вид урона на выбор), comp (uid вещи-компонента с ценой), res (виды урона).
- * @param {Ctx} c @param {any} cmd
+ * Чьё заклинание, которое накладывает не сам герой, а его умение, вещь или волна дикой магии: класс, Сл и атака хозяина.
+ * То же заклинание герой может знать и от другого класса, но к чужому накладыванию его числа не относятся.
+ * @param {Ctx} c @param {any} rec @param {any[]} known это же заклинание среди своих @returns {any}
  */
+function lentEntry(c, rec, known) {
+  const sh = c.sheet(), v = c.viaAct;
+  const byCls = (/** @type {any} */ sc) => (sc ? { id: rec.id, cls: sc.cls, ab: sc.ab, dc: sc.dc, atk: sc.atk } : null);
+  /** @type {any} */
+  let entry = null;
+  // умение класса без заклинательства (монах за ци): Сл 8 + бонус мастерства + характеристика умения, атака — бонус + она же
+  // характеристик названо несколько («Интеллект, Мудрость или Харизма на выбор», учебники Стриксхейвена) — лучшая
+  if (v.ab) {
+    const ab = [v.ab].flat().sort((/** @type {string} */ a, /** @type {string} */ b) => sh.mod[b] - sh.mod[a])[0];
+    const m = sh.mod[ab];
+    entry = { id: rec.id, ab, dc: 8 + sh.pb + m, atk: sh.pb + m };
+  } else if (v.cls) {
+    // умение заклинателя, волна, отложенное заклинание: Сл и атака — его класса (волна — чародея)
+    entry = known.find((/** @type {any} */ s) => s.cls === v.cls) || byCls(sh.spellcasting.find((/** @type {any} */ x) => x.cls === v.cls));
+  }
+  // заклинание из вещи (И4б): Сл и атака вещи, если названы («Сл 15»); остальное — лучшие у героя.
+  // Своя Сл вещи — без прибавок класса (entry без cls)
+  if (v.item && (v.dc !== undefined || v.atk !== undefined)) {
+    const best = entry || bestCast(sh.spellcasting);
+    return { id: rec.id, dc: v.dc ?? best?.dc, atk: v.atk ?? best?.atk, fixed: true };
+  }
+  if (v.item) return entry || bestCast([...known.filter(slotOwn), ...sh.spellcasting.map(byCls)]) || null;
+  return entry || known[0] || null;
+}
+
 /**
  * Длительность от круга ячейки (Effect.durUp): Сглаз и Метка охотника ячейкой 3–4 круга — 8 часов, 5 и выше — сутки.
  * @param {any} eff @param {number} slot @returns {string|undefined}
@@ -1390,6 +1415,15 @@ function durBySlot(eff, slot) {
   return best;
 }
 
+/**
+ * cast {spell, slot?, via?, cls?, meta?, opts?}.
+ * cls: чьим заклинанием накладывают, если его знают два класса (whose.js); без него — тем, у кого числа лучше.
+ * via: 'slot' — ячейкой (по умолчанию для известных и подготовленных), 'res' — врождённое с ограничением (раса;
+ * res: id запаса, если источников несколько),
+ * 'ritual' — ритуалом (без ячейки, +10 минут, не в бою; quick — «Быстрый ритуал» за обычное время), 'free' — заговор или врождённое без ограничения.
+ * opts: self (наложено на себя), type (вид урона на выбор), comp (uid вещи-компонента с ценой), res (виды урона).
+ * @param {Ctx} c @param {any} cmd
+ */
 export function cast(c, cmd) {
   if (cmd.held) return castHeld(c, cmd);
   const rules = c.rules;
@@ -1453,7 +1487,9 @@ export function cast(c, cmd) {
   const pickT = (rec.eff?.mods || []).find((/** @type {any} */ m) => typeof m.k === 'string' && m.k.startsWith('dmg.dice.') && Array.isArray(m.t));
   if (pickT && !wait && !(typeof opts.type === 'string' && pickT.t.includes(opts.type))) c.no('need', 'Какой вид урона?', { need: { field: 'type', n: 'Вид урона', from: pickT.t } });
 
-  const mine = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
+  const all = sh.spells.filter((/** @type {any} */ s) => s.id === rec.id);
+  // сказано, чьим заклинанием накладывать (его знают два класса): дальше смотрим только на этот класс
+  const mine = cmd.cls === undefined || c.viaAct ? all : all.filter((/** @type {any} */ s) => s.cls === cmd.cls);
   // своё заклинание класса или врождённое, которое по книге можно и ячейками («Затронутый феями»)
   const classOwn = slotOwn;
   /** @type {any} */
@@ -1462,33 +1498,17 @@ export function cast(c, cmd) {
   let via = cmd.via;
   if (c.viaAct) {
     via = c.viaAct.surge ? 'surge' : 'act';
-    entry = mine[0] || null;
-    // заклинание волны или вещи, которого герой сам не знает: Сл и атака — по классу хозяина (волна — чародея)
-    if (!entry && c.viaAct.cls) {
-      const sc = sh.spellcasting.find((/** @type {any} */ x) => x.cls === c.viaAct.cls);
-      if (sc) entry = { id: rec.id, cls: sc.cls, ab: sc.ab, dc: sc.dc, atk: sc.atk };
-    }
-    // умение класса без заклинательства (монах за ци): Сл 8 + бонус мастерства + характеристика умения, атака — бонус + она же
-    // характеристик названо несколько («Интеллект, Мудрость или Харизма на выбор», учебники Стриксхейвена) — лучшая
-    if (!entry && c.viaAct.ab) {
-      const ab = [c.viaAct.ab].flat().sort((/** @type {string} */ a, /** @type {string} */ b) => sh.mod[b] - sh.mod[a])[0];
-      const m = sh.mod[ab];
-      entry = { id: rec.id, ab, dc: 8 + sh.pb + m, atk: sh.pb + m };
-    }
-    // заклинание из вещи (И4б): Сл и атака вещи, если названы («Сл 15»); остальное — лучшие у героя.
-    // Своя Сл вещи — без прибавок класса (entry без cls)
-    if (c.viaAct.item) {
-      const best = entry || [...sh.spellcasting].sort((/** @type {any} */ a, /** @type {any} */ b) => b.dc - a.dc)[0];
-      if (c.viaAct.dc !== undefined || c.viaAct.atk !== undefined) entry = { id: rec.id, dc: c.viaAct.dc ?? best?.dc, atk: c.viaAct.atk ?? best?.atk, fixed: true };
-      else if (!entry && best) entry = { id: rec.id, cls: best.cls, ab: best.ab, dc: best.dc, atk: best.atk };
-    }
+    entry = lentEntry(c, rec, all);
     slot = c.viaAct.slot ?? rec.lvl;
   } else {
     // чем накладывается ритуалом; у волшебника — и прямо из книги, без подготовки (ritual.js)
-    const rit = via === 'ritual' ? ritualOf(sh, rules, rec) : null;
+    const rites = ritualsOf(sh, rules, rec, cmd.cls);
+    const rit = (cmd.quick && rites.find((x) => quickRitual(sh, x))) || rites[0];
     const bookCls = rec.lvl > 0 ? sh.spellcasting.find((/** @type {any} */ x) => sh.book?.[x.cls]?.includes(rec.id)) : null;
-    if (rit?.book) mine.push(rit.entry);
-    if (!mine.length) {
+    if (!mine.length && !(via === 'ritual' && rit?.book)) {
+      // у этого класса его уже нет, а у другого есть (подготовку поменяли, пока окно было открыто)
+      const other = cmd.cls !== undefined && all.find((/** @type {any} */ x) => x.cls);
+      if (other) c.no('not-prepared', `Класс «${rules.classes.get(cmd.cls)?.n ?? cmd.cls}» сейчас не держит «${rec.n}» готовым. Наложите его как заклинание класса «${rules.classes.get(other.cls)?.n}»`);
       // после долгого отдыха, пока день не начался, подготовить можно прямо сейчас
       const prepNow = c.st.prepOpen ? 'Его ещё можно подготовить: день не начался' : 'Подготовьте его после долгого отдыха';
       const prepGo = c.st.prepOpen ? 'prep.set' : 'rest.long';
@@ -1498,12 +1518,8 @@ export function cast(c, cmd) {
       if (prepCls && rec.lvl > 0) c.no('not-prepared', `«${rec.n}» не подготовлено. ${prepNow}`, { go: prepGo });
       c.no('not-known', `«${rec.n}» нет среди заклинаний героя`);
     }
-    // заклинание класса с магией договора (колдун) по умолчанию — ячейкой договора
-    const pactOwn = (/** @type {any} */ s) => classOwn(s) && castOf(rules, s.cls, sh.subs[s.cls])?.slots === 'pact';
-    // врождённое «и ячейками тоже» без выбора: сначала бесплатный раз, пока он есть, потом ячейка
-    const hasRes = mine.some((/** @type {any} */ s) => s.res);
-    const freeLeft = mine.some((/** @type {any} */ s) => s.res && sh.res[s.res]?.left > 0);
-    via = via || (rec.lvl === 0 ? 'free' : cmd.slot === undefined && mine.every((/** @type {any} */ s) => s.ritual === 'only') ? 'ritual' : mine.some(pactOwn) ? 'pact' : mine.some((/** @type {any} */ s) => s.how !== 'innate') ? 'slot' : freeLeft ? 'res' : mine.some(classOwn) ? 'slot' : hasRes ? 'res' : 'free');
+    // способ не назван: бесплатный раз, ячейка договора или обычная — решает одно место (slots.js)
+    via = via || defaultWay(sh, rules, rec, mine, cmd.slot);
     switch (via) {
       case 'free':
         entry = mine.find((/** @type {any} */ s) => rec.lvl === 0 || (s.how === 'innate' && !s.res && s.ritual !== 'only'));
@@ -1547,7 +1563,7 @@ export function cast(c, cmd) {
       }
       case 'ritual': {
         if (!rec.ritual) c.no('no-ritual', `«${rec.n}» не ритуал: только ячейкой`);
-        entry = ritualOf(sh, rules, rec)?.entry;
+        entry = rit?.entry;
         if (!entry) c.no('no-ritual', 'Класс героя не накладывает заклинания ритуалом');
         if (cmd.quick) {
           const q = quickRitual(sh, { entry });
@@ -1566,7 +1582,7 @@ export function cast(c, cmd) {
   // метамагия: цена единицами, время и длительность меняются, остальное экран показывает.
   // Заклинание волны дикой магии метамагией не меняется.
   // умение меняет само заклинание у этого героя (Круг смертности: «Уход за умирающим» бонусным действием)
-  const mineTime = c.viaAct ? undefined : mine.find((/** @type {any} */ s) => s.time)?.time;
+  const mineTime = c.viaAct ? undefined : all.find((/** @type {any} */ s) => s.time)?.time;
   let time = mineTime ?? rec.time;
   let durMul = 1;
   let maxDmg = false;
@@ -1896,15 +1912,19 @@ export function cast(c, cmd) {
   }
   if (rec.atk) {
     const fixedRow = entry?.fixed && entry.atk !== undefined ? { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: entry.atk, crit: sh.critSpell ?? 20, lvl: rec.lvl, fixed: true } : null;
-    const row = fixedRow || sh.attacks.find((/** @type {any} */ a) => a.kind === 'spell' && a.with === rec.id) ||
+    // строка того же источника, чьим заклинанием накладывают: у двух классов и у расы атака разная
+    const own = spellRow(sh, rec.id, entry?.cls);
+    const row = fixedRow || (own && { ...own, ...(entry?.atk !== undefined ? { hit: entry.atk, cls: entry.cls } : {}) }) ||
       { kind: 'spell', with: rec.id, range: rec.atk.startsWith('melee') ? 'melee' : 'ranged', hit: c.num('spell.atk', owner), crit: sh.critSpell ?? 20, cls: entry?.cls, lvl: rec.lvl };
     // несколько лучей «по одному» (Палящий луч, Мистический заряд): атаки бросаются потом командой attack {ray: true}
     // «Удвоенное заклинание»: по второй цели — своя атака и свой урон, идёт теми же шагами, что второй луч
     // так же вторая цель от умения (Жнец и «Леденящее прикосновение»), когда игрок её взял (opts.two)
     const pair = twin > 0 || !!(two && opts.two);
     const shots = rep + (twin || (pair ? 1 : 0));
+    // заклинание знают два класса: чьим наложено, помнят лучи и сам бросок (урон бросят потом, после «Попал»)
+    const whose = entry?.cls && ownersOf(sh, rec.id).length > 1 ? entry.cls : undefined;
     if (cmd.one && shots > 1) {
-      st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(pair ? { twin: true } : {}) };
+      st.rays = { spell: rec.id, left: shots, n: shots, ...(slot ? { slot } : {}), ...(pair ? { twin: true } : {}), ...(whose ? { cls: whose } : {}) };
     } else {
       // слово мастера (цель сбита с ног…) — ко всем лучам; вдохновение — преимущество одному броску, первому лучу
       // (как Везунчик и Знамение, включённые до броска: их тратит первый к20); условия из лотка — ко всем
@@ -1916,6 +1936,7 @@ export function cast(c, cmd) {
         const advBy = [...(cmd.adv ? [{ d: cmd.adv, n: 'слово мастера' }] : []), ...(i === 0 && insp ? [{ d: insp, n: 'вдохновение' }] : []), ...f.advBy];
         const e = c.d20({ kind: 'attack', attack: f.q }, { of: rec.id, adv, advBy, yes: cmd.yes });
         if (slot) e.slot = slot;
+        if (whose) e.cls = whose;
         rolls.push(e.id);
         for (const a of f.used) if ((st.act || []).includes(a)) endAct(c, a);
         // «до первой атаки» (Меткий удар) кончается на первом же луче, остальные летят без него
@@ -2672,7 +2693,7 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
     const leap = d8.length === 2 && d8[0] === d8[1];
     c.out.chaos = { types: kinds, leap };
     // дубль: снаряд перескакивает, ещё одна атака по другой цели уже оплачена (бросается как следующий луч)
-    if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}) };
+    if (leap && c.st) c.st.rays = { spell: rec.id, left: 1, n: 2, ...(slot ? { slot } : {}), ...(ownersOf(sh, rec.id).length > 1 ? { cls: entry?.cls } : {}) };
   }
   return e;
 }
@@ -2878,7 +2899,9 @@ export function attack(c, cmd) {
   let row = form ? form.attacks.find((/** @type {any} */ a) => a.with === cmd.with) : null;
   // луч и урон заклинания, наложенного вещью: со Сл и атакой вещи, даже если герой знает это заклинание сам
   if (!row && sh.shot?.with === cmd.with && (mode !== 'hit' || cmd.ray)) row = sh.shot;
-  if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
+  // заклинание двух классов: чьим бросают, говорит команда, у луча помнит state.rays, у урона и промаха — сам бросок атаки
+  const whose = cmd.cls ?? (cmd.ray ? st.rays?.cls : mode !== 'hit' ? shotCls(c.h.log, cmd.with) : undefined);
+  if (!row) row = sh.attacks.find((/** @type {any} */ a) => a.uid === cmd.with) || spellRow(sh, cmd.with, whose) || sh.attacks.find((/** @type {any} */ a) => a.with === cmd.with);
   if (!row && sh.body) {
     const x = (c.h.bag?.items || []).find((/** @type {any} */ y) => y.uid === cmd.with || y.id === cmd.with);
     const why = sh.off.find((/** @type {any} */ y) => y.id === cmd.with || (x && y.kind === 'attack' && y.id === x.uid))?.why;
@@ -2938,11 +2961,14 @@ export function attack(c, cmd) {
     const ray = !!cmd.ray;
     /** @type {number|undefined} */
     let raySlot;
+    /** @type {string|undefined} */
+    let rayCls;
     if (ray) {
       if (row.kind !== 'spell' || st.rays?.spell !== row.with || !(st.rays.left > 0)) c.no('no-ray', 'Лучей этого заклинания не осталось. Наложите его снова', { go: 'cast' });
       st.rays.left -= 1;
       c.out.ray = st.rays.n - st.rays.left;
       raySlot = st.rays.slot;
+      rayCls = st.rays.cls;
       if (!st.rays.left) delete st.rays;
     }
     // атака, уже оплаченная умением (Шквал ударов, Атака после заговора): своей цены хода не берёт
@@ -3056,6 +3082,7 @@ export function attack(c, cmd) {
     }
     const e = c.d20({ kind: 'attack', attack: q }, { adv, advBy, of: row.with, tags: cmd.tags, yes: cmd.yes, add: cmd.power ? [{ n: 'мощный удар: −5 к попаданию ради +10 к урону', v: -5 }] : undefined });
     if (raySlot) e.slot = raySlot;
+    if (rayCls) e.cls = rayCls;
     for (const a of used) if ((st.act || []).includes(a)) endAct(c, a);
     rageSaw(c, { atk: row.uid || row.with });
     c.out.attack = { roll: e.id, total: e.total, crit: !!e.crit, fumble: !!e.fumble, ...(cmd.power ? { power: true } : {}) };
@@ -4242,7 +4269,7 @@ export function use(c, cmd, redo = false) {
   if (raw.spell) {
     // заклинание из вещи: своя Сл и атака вещи (dc, hit), иначе — героя
     // вещь может держать заклинание без концентрации (noConc) и со своей длительностью (spellDur): «Стена огня на минуту без концентрации»
-    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, item: view?.item, thing: thingFrom(c, view), dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
+    c.viaAct = { slot: raw.slot !== undefined ? c.num(raw.slot, owner, more) : undefined, ab: raw.ab, cls: owner.cls, item: view?.item, thing: thingFrom(c, view), dc: raw.dc, atk: raw.hit, noConc: raw.noConc, dur: raw.spellDur, formKind: raw.formKind, creature: raw.set?.creature };
     // заклинание умения «только на себя» (Стойка тумана, Оседлать ветер): спрашивать, на кого, незачем
     // выбор, который сделала сама вещь (жаровня вызывает только огненного элементаля): raw.set
     cast(c, { t: 'cast', spell: raw.spell, opts: raw.tgt?.self === 'only' || raw.set ? { ...(raw.tgt?.self === 'only' ? { self: true } : {}), ...(ownSpell(opts) || {}), ...(raw.set || {}) } : ownSpell(opts), ...said });

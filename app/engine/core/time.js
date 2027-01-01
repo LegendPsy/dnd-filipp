@@ -288,16 +288,23 @@ function canRest(c) {
 }
 
 /**
- * rest.short {hd?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
- * (не меньше 0); тратятся сначала большие кости. Возвращаются ресурсы «короткий отдых».
+ * rest.short {hd?, dice?}: короткий отдых (1 час). Кости хитов: каждая — бросок + модификатор Телосложения
+ * (не меньше 0). hd — сколько всего (сначала большие), dice — сколько каких: {10: 1, 6: 2}. У героя двух классов кости
+ * разные, считаются порознь, и какие потратить, решает игрок (PHB, гл. 6 «Кости хитов»). Возвращаются ресурсы «короткий отдых».
  * @param {Ctx} c @param {any} cmd
  */
 export function restShort(c, cmd) {
   canRest(c);
-  const want = cmd.hd ?? 0;
   const sh = c.sheet();
-  const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => b.d - a.d);
+  const left = Object.entries(sh.hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used, n: 0 })).sort((a, b) => b.d - a.d);
   const have = left.reduce((s, x) => s + x.left, 0);
+  for (const [d, n] of Object.entries(cmd.dice || {})) {
+    const x = left.find((y) => y.d === Number(d));
+    if (!Number.isInteger(n) || n < 0 || (!x && n)) c.no('bad', `Костей хитов к${d} у героя нет: выберите из тех, что есть`);
+    if (x && n > x.left) c.no('no-hd', x.left ? `Костей к${d} осталось ${x.left}: потратьте не больше` : `Кости к${d} кончились. Возьмите другие или закончите отдых без них`);
+    if (x) x.n = n;
+  }
+  const want = cmd.dice ? left.reduce((s, x) => s + x.n, 0) : cmd.hd ?? 0;
   if (want < 0 || want > have) c.no('no-hd', have ? `Костей хитов осталось ${have}: потратьте не больше` : 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
   delete c.st.did;
   tick(c, 3600);
@@ -305,14 +312,13 @@ export function restShort(c, cmd) {
   let need = want;
   const st = c.st;
   for (const x of left) {
-    while (need > 0 && x.left > 0) {
+    for (let k = cmd.dice ? x.n : Math.min(need, x.left); k > 0; k--) {
       const e = c.dice(`1d${x.d} + mod.con`, { kind: 'hd', of: 'rest-short', ...(sh.hdMax ? { max: true } : {}), ...(sh.hdReroll ? { reroll: sh.hdReroll } : {}) });
       // «Стойкий»: не меньше удвоенного модификатора Телосложения;
       // медальон затягивающихся ран: кость хитов лечит вдвое больше
       const gain = Math.max(sh.hdHealMin ?? 0, 0, e.total) * (sh.hdHealMul ?? 1);
       healed += gain;
       st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
-      x.left--;
       need--;
     }
   }

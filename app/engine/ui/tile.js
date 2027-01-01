@@ -115,10 +115,14 @@ export function spellLack(ctx, rec, sp) {
   const pts = s.res?.['sorcery-points'];
   const need = POINTS_FOR_SLOT[rec.lvl];
   const make = need && pts && pts.left >= need && (s.acts || []).some((/** @type {any} */ a) => a.id === 'points-to-slot');
-  const back = s.pact?.max && !(s.slots || []).some((/** @type {any} */ y) => y.max > 0) ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
+  // ячейки договора возвращает и короткий отдых; у героя с обоими видами — каждому своё
+  const pact = s.pact?.n > 0 && s.pact.lvl >= rec.lvl, cells = (s.slots || []).some((/** @type {any} */ y) => y.max > 0 && y.lvl >= rec.lvl);
+  const two = pact && cells;
+  const back = pact && !cells ? 'после короткого или долгого отдыха' : 'после долгого отдыха';
   return {
     n: `Ячеек ${roman(rec.lvl)} круга${rec.lvl < top ? ' и выше' : ''} не осталось. `
-      + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ячейки вернутся ${back}.` : `Ячейки вернутся ${back} на «Персонаже».`),
+      + (make ? `Сделайте ячейку из ${need} единиц чародейства бонусным действием или дождитесь отдыха: ` + (two ? 'ячейки договора вернёт и короткий, остальные только долгий.' : `ячейки вернутся ${back}.`)
+        : two ? 'Ячейки договора вернёт и короткий отдых на «Персонаже», остальные только долгий.' : `Ячейки вернутся ${back} на «Персонаже».`),
     go: make ? 'slot.make' : 'rest.long',
   };
 }

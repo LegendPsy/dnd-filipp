@@ -11,6 +11,7 @@ import { apply } from '../../engine/core/apply.js';
 import { journal, play } from '../../engine/core/journal.js';
 import { derive } from '../../engine/core/derive.js';
 import { checkHero } from '../../engine/format/hero.js';
+import { DUP_CHOICES } from '../../engine/format/dict.js';
 import { C, grownHero } from '../helpers/new-hero.js';
 
 const R = C.rules;
@@ -106,7 +107,7 @@ test('общая замена: рыцарь меняет одно заклина
 function blade() {
   const h = at('fiend', 11, { swaps: true });
   const inner = new Set(R.options.get(h.build.lv[2].picks['pact-boon']).choose?.map((/** @type {any} */ c) => c.id));
-  for (const e of h.build.lv) for (const k of Object.keys(e.picks || {})) if (inner.has(k)) delete e.picks[k];
+  for (const e of h.build.lv) for (const k of Object.keys(e.picks || {})) if (inner.has(k) || k in DUP_CHOICES) delete e.picks[k];
   h.build.lv[2].picks['pact-boon'] = 'pact-of-the-blade';
   h.build.lv[4].picks.invocations = 'thirsting-blade';
   h.build.lv[6].picks.invocations = 'improved-pact-weapon';
@@ -125,6 +126,8 @@ test('сменил дар договора: воззвания не по нем�
     const q = ask(h, dr, m.id);
     dr = L.answer(h, dr, q.id, { out: q.from[0].id, in: q.options.find((/** @type {any} */ o) => o.ok).id });
   }
+  // новое воззвание даёт навыки, которые у героя уже есть: вместо повтора берут другие
+  dr = fill(h, dr);
   const { entry, problems } = L.finish(h, dr);
   assert.deepEqual(problems, []);
   const up = apply(h, { t: 'level.up', entry }, R, {});

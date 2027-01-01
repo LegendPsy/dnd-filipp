@@ -15,6 +15,7 @@ import { makeSubst } from './mods.js';
 import { breakConc, endAct } from './life.js';
 import { giftRec } from './gifts.js';
 import { mineRec, otherRec } from './onme.js';
+import { bestCast } from './whose.js';
 
 /** Сколько бросков держит журнал героя (hero.log). Экран показывает последние 7, переброс ищет здесь. */
 export const LOG_MAX = 30;
@@ -27,7 +28,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, spell?: string, rest?: any[]}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -149,7 +150,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean, spell?: string, rest?: any[]}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -163,7 +164,7 @@ export class Ctx {
   vars(owner = {}, more = {}) {
     const sh = this.sheet();
     const clvl = owner.cls ? sh.levels[owner.cls] ?? 0 : sh.lvl;
-    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || sh.spellcasting[0];
+    const cast = (owner.cls && sh.spellcasting.find((/** @type {any} */ c) => c.cls === owner.cls)) || bestCast(sh.spellcasting);
     return (/** @type {string} */ name) => {
       if (name in more) return more[name];
       switch (name) {
