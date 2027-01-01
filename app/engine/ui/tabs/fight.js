@@ -56,7 +56,7 @@ import { slotsSheet } from '../fix.js';
 import { spellTexts } from '../../../texts/ru/spells/index.js';
 import { afterTexts } from '../../../texts/ru/spells/after.js';
 import { actText } from '../../../texts/ru/describe.js';
-import { signed, plural, roman, minsWords, spellFacts, span, SPAN_WORDS } from '../words.js';
+import { signed, plural, roman, minsWords, spellFacts, spellTime, span, SPAN_WORDS } from '../words.js';
 import { PROPS, dice } from './bag.js';
 import { throwOrUse, throwCard } from '../throw-card.js';
 import { el, btn, useBtn, say, sayMarked, modeRow, rerollOffer, soft, warnNote, scrollNear } from './parts.js';
@@ -4644,7 +4644,7 @@ export function spellSheet(ctx, x, mode = {}) {
   const rite = ways.length > 0 && ways.every((w) => w.via === 'ritual') ? `ритуал, ${minsWords(ritualMins(rec))}` : '';
   if (rite) f.time = rite;
   ctx.drawer.push({
-    title: rec.n, sub: [mode.held ? heldWord(mode) : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? (mode.own ? '' : COST_WORDS[mode.bead ? 'action' : 'reaction']) : rite || COST_WORDS[rec.time] || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
+    title: rec.n, sub: [mode.held ? heldWord(mode) : mode.book ? 'в книге, не подготовлено' : '', rec.lvl ? `${roman(rec.lvl)} круг` : 'заговор', mode.held ? (mode.own ? '' : COST_WORDS[mode.bead ? 'action' : 'reaction']) : rite || (spellTime(ctx.sheet, rec) === rec.time && COST_WORDS[rec.time]) || f.time, rec.conc ? 'концентрация' : ''].filter(Boolean).join(' · '),
     // знаки плитки словами (подготовленное уже оплачено: его знаки траты здесь были бы неправдой)
     marks: signs(),
     body: (box) => {
