@@ -38,7 +38,7 @@ export const battleMaster = {
             acts: [{ id: 'know-your-enemy', n: 'Познай своего врага', cost: '1 min', note: 'Сила, Ловкость, Телосложение, КД, текущие хиты, всего уровней класса, уровней воина — два на выбор' }],
         },
         { id: 'improved-combat-superiority', n: 'Улучшенное боевое превосходство', en: 'Improved Combat Superiority', note: 'кость растёт: формула die у запаса superiority-dice (к10 на 10, к12 на 18)' },
-        { id: 'relentless-bm', n: 'Неослабевающий', en: 'Relentless', mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
+        { id: 'relentless-bm', n: 'Неослабевающий', en: 'Relentless', lifts: ['combat-superiority'], mods: [{ k: 'back.superiority-dice.init-empty', v: 1 }] },
     ],
 };
 const EK_SCHOOLS = ['abjuration', 'evocation'];
@@ -55,7 +55,7 @@ export const eldritchKnight = {
                     id: 'ek-spells', n: 'Заклинания волшебника (ограждение, воплощение)', from: { spells: { lists: ['wizard'], lvl: 'slot', school: EK_SCHOOLS } },
                     count: { 3: 2, 4: 1, 7: 1, 10: 1, 11: 1, 13: 1, 16: 1, 19: 1 }, swap: 'level',
                 },
-                { id: 'ek-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level' },
+                { id: 'ek-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level', swapWith: 'ek-spells' },
             ],
         },
         {
@@ -70,7 +70,7 @@ export const eldritchKnight = {
             acts: [{ id: 'war-magic', n: 'Атака после заговора', cost: 'bonus', afterAct: 'cantrip', afterAny: 18, grant: { n: 1, only: 'weapon' }, note: 'одна атака оружием; в этот ход вы действием наложили заговор; с 18 уровня — любое заклинание' }],
         },
         { id: 'eldritch-strike', n: 'Мистический удар', en: 'Eldritch Strike', acts: [{ id: 'eldritch-strike', n: 'Мистический удар', cost: 'auto', when: 'my-hit', if: 'atk:weapon', note: 'следующий спасбросок цели от вашего заклинания до конца вашего следующего хода — с помехой' }] },
-        { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
+        { id: 'arcane-charge', n: 'Волшебный рывок', en: 'Arcane Charge', lifts: ['action-surge'], acts: [{ id: 'arcane-charge', n: 'Волшебный рывок', cost: 'free', if: 'did:action-surge', range: 30, note: 'только вместе со Всплеском действий, до или после дополнительного действия' }] },
         { id: 'improved-war-magic', n: 'Улучшенная боевая магия', en: 'Improved War Magic', note: 'атака бонусным действием после любого заклинания, наложенного действием (Боевая магия)' },
     ],
 };

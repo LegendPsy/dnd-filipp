@@ -73,6 +73,10 @@ export function shot(pane, scale = Math.min(2, devicePixelRatio || 1)) {
             if (pic)
                 late.push(() => { const g = pen(); g.globalAlpha = fade(n, pane); g.drawImage(pic, b.left, b.top, b.width, b.height); g.globalAlpha = 1; });
         }
+        if (n.matches('.party-ac b')) {
+            const w = n.textContent || '';
+            late.push(() => { const g = pen(); g.font = cs.font; g.fillStyle = cs.color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(w, b.left + b.width / 2, b.top + b.height / 2 + .5); });
+        }
         if (n.tagName === 'svg' && /^url/.test(cs.backgroundImage)) {
             const g = pen();
             paintBox(g, cs, b, fade(n, pane));

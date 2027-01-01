@@ -403,7 +403,7 @@ export function flag(g, k, open, wave) {
   }
   for (const [w, col, dx] of /** @type {[number, string, number][]} */ ([[4.8, 'rgba(16, 10, 16, .9)', 0], [2.8, '#8d6a43', 0], [.9, '#f0d6a4', -.7]])) { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); g.moveTo(dx * k, 0); g.lineTo(dx * k, -H); g.stroke(); }
 }
-const marks = (/** @type {import('./live.js').Shot} */ s) => new Map(/** @type {any[]} */ (s.hero.state?.act || []).filter((x) => x.opts?.foe).map((x) => [x.id, x.opts.foe]));
+const marks = (/** @type {import('./live.js').Shot} */ s) => new Map(/** @type {any[]} */ (s.hero.state?.act || []).filter((x) => x.opts?.foe).map((x) => [x.id, `${x.opts.foe} ${x.opts.foe2 || ''}`]));
 
 /** @type {Effect} */
 export const mark = {

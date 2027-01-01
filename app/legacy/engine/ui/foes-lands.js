@@ -2,6 +2,7 @@
 // Исходник: engine/ui/foes-lands.js
 import { listWords } from './words.js';
 import { LANGS } from '../format/dict.js';
+import { artAttr } from './sign-art.js';
 const LAND = {
     arctic: ['в тундре', '<path d="M12 2v20M3.300 7l17.400 10M20.700 7L3.300 17M9 3.500l3 3 3-3M9 20.500l3-3 3 3"/>'],
     coast: ['на побережье', '<path d="M2 9c3 0 3-2.500 6-2.500S11 9 14 9s3-2.500 6-2.500M2 14c3 0 3-2.500 6-2.500s3 2.500 6 2.500 3-2.500 6-2.500M2 19c3 0 3-2.500 6-2.500s3 2.500 6 2.500 3-2.500 6-2.500"/>'],
@@ -13,7 +14,7 @@ const LAND = {
     underdark: ['в Подземье', '<path d="M2 21V12C2 6 7 3 12 3s10 3 10 9v9M8 4v6l1.500-3M14 3.500V11l2-5M8 21v-4a4 4 0 0 1 8 0v4"/>'],
 };
 export const landIn = (k) => LAND[k][0];
-export const landGlyph = (k) => `<svg class="ln" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAND[k][1]}</svg>`;
+export const landGlyph = (k) => `<svg${artAttr(`land-${k}`)} class="ln" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LAND[k][1]}</svg>`;
 const ENEMY = 'favored-enemy-', TERRAIN = 'favored-terrain-';
 export const low = (s) => (s === 'Подземье' ? s : s[0].toLowerCase() + s.slice(1));
 export function foesOf(sheet, hero) {

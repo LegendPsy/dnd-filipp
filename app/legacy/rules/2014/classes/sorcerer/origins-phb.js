@@ -75,7 +75,7 @@ export const wildMagic = {
             id: 'bend-luck', n: 'Подчинение удачи', en: 'Bend Luck',
             acts: [{ id: 'bend-luck', cost: 'reaction', when: ['other-roll', 'hit', 'ally-hit'], pay: [{ res: 'sorcery-points', n: 2 }], roll: '1d4', hook: 'add-to-roll', note: 'прибавить или вычесть; после броска, до исхода' }],
         },
-        { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', hook: 'controlled-chaos' },
+        { id: 'controlled-chaos', n: 'Контролируемый хаос', en: 'Controlled Chaos', lifts: ['wild-magic-surge'], hook: 'controlled-chaos' },
         {
             id: 'spell-bombardment', n: 'Разрушительные заклинания', en: 'Spell Bombardment',
             acts: [{ id: 'spell-bombardment', cost: 'free', when: 'dmg-roll', use: { n: 1, on: 'each-turn' }, hook: 'spell-bombardment', note: 'только если на кости урона выпал максимум: эту кость бросают ещё раз и прибавляют' }],

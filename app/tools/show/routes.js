@@ -210,10 +210,12 @@ export async function gather(o = {}) {
   const OWN = {
     async 'главная'(ord) {
       const p = await newPage(null);
+      // без видеокарты живой камень съедает всю машину GitHub, и нажатие ждёт своего кадра дольше 9 с (2026-12-28): витрине хватает готовой картины
+      await p.emulateMedia({ reducedMotion: 'reduce' });
       await p.goto(server.appUrl); await waitReady(p); await snap(p, 'Главная', ord, 'home');
-      await tap(p, '.hm-all', 450); await snap(p, 'Все герои', ord, 'shelf');
+      await tap(p, '.hm .ft-gear', 450); await snap(p, 'Настройки главной', ord, 'shelf');
       await p.goto(server.appUrl + '?sample=sorc5'); await waitReady(p).catch(() => {}); await p.waitForTimeout(900); await p.goto(server.appUrl); await waitReady(p);
-      await tap(p, '.hm-all', 450); await snap(p, 'Мои герои', ord);
+      await tap(p, '.hm .ft-gear', 450); await snap(p, 'Мои герои', ord);
       const del = p.locator('.home-row:not(.is-test) .home-del').first();
       if (await del.count()) { await tap(p, del, 350); await snap(p, 'Удалить героя', ord); }
       await p.context().close();

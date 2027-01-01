@@ -338,6 +338,7 @@ function copyWalk(w) {
     lvl: w.lvl,
     dups: { ...w.dups },
     lost: [...w.lost],
+    unfit: [...w.unfit],
   };
 }
 
@@ -345,7 +346,7 @@ function copyWalk(w) {
 function walkRaw(hero, rules, r) {
   const b = hero.build || {};
   /** @param {string} o */
-  const opt = (o) => hero.house?.opt?.[o] === true;
+  const opt = (o) => D.optOn(hero.house, o);
   const books = hero.books;
   /** @param {string} path @param {any} rec @param {string} [inherit] */
   const useRec = (path, rec, inherit) => {
@@ -635,6 +636,7 @@ function walkRaw(hero, rules, r) {
     if (f.opts) {
       const o = f.opts.find((/** @type {any} */ o) => o.id === x);
       if (!o) return bad('— нет такого варианта');
+      if (!meets(o.pre)) return bad('— не выполнено требование');
       useRec(path, o, d.cls && rules.classes.get(d.cls)?.book);
       return o;
     }
@@ -1014,7 +1016,9 @@ function walkRaw(hero, rules, r) {
     for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
       const p = `${path}.swap[${j}]`;
       if (!shape(r, p, sw, ['c', 'out', 'in'], [])) continue;
-      if (swapped.has(sw.c)) r.add(p, `«${sw.c}»: за уровень меняют только одно`);
+      const gone = rules.options.get(sw.out)?.pre;
+      // право на вариант пропало от другой замены этого же уровня: его меняют сверх обычной одной
+      if (swapped.has(sw.c) && !(gone && !meets(gone))) r.add(p, `«${sw.c}»: за уровень меняют только одно`);
       swapped.add(sw.c);
       const ch = rules.choices.get(sw.c);
       if (!ch && swapGrant(p, sw, e.cls, k)) continue;
@@ -1034,7 +1038,7 @@ function walkRaw(hero, rules, r) {
         (ways.includes('level') && own) ||
         (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
         (ways.includes('asi') && hasAsi) ||
-        (ways.includes('asi-tce') && hasAsi && opt('tce'));
+        (ways.includes('asi-tce') && hasAsi && opt('swaps'));
       if (!ok) {
         const when = ways.filter((x) => x !== 'long' && x !== 'never');
         r.add(p, when.length ? `«${sw.c}» на этом уровне менять нельзя (можно: ${when.join(', ')})` : `«${sw.c}» при новом уровне не меняют`);
@@ -1042,7 +1046,9 @@ function walkRaw(hero, rules, r) {
       const had = picked.get(sw.c) || [];
       if (!had.includes(sw.out)) r.add(p, `«${sw.out}» не выбрано раньше — менять нечего`);
       if (had.includes(sw.in)) r.add(p, `«${sw.in}» уже выбрано`);
-      validPick(p, { id: sw.c, n: 1, from: c.from, cls: owner.cls, k }, sw.in);
+      // «Тайны магии»: выбирали из любого списка, а меняют, как все заклинания барда, на заклинание из его списка
+      if (c.swapFrom && rules.spells.get(sw.out)?.lvl === 0) r.add(p, `«${sw.out}» — заговор, его так не меняют`);
+      validPick(p, { id: sw.c, n: 1, from: c.swapFrom || c.from, cls: owner.cls, k }, sw.in);
       picked.set(sw.c, [...had.filter((x) => x !== sw.out), sw.in]);
       const oldOpt = owned.findIndex((o) => o.kind === 'option' && o.id === sw.out && o.ch === sw.c);
       // вариант ушёл вместе со своими выборами (заговоры «Договора гримуара»)
@@ -1147,7 +1153,11 @@ function walkRaw(hero, rules, r) {
   // выполнено снова» (PHB, гл. 6, «Черты»). Герой остаётся верным, об этом говорит окно «Мастер разрешил»
   const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
 
-  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost };
+  // варианты, на которые у героя больше нет права (сменил дар договора — «Жаждущий клинок» не по нему): окно уровня просит
+  // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут
+  const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
+
+  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost, unfit };
 }
 
 /**
@@ -1330,7 +1340,7 @@ function effActSpells(rules) {
  */
 function state(r, hero, rules, w) {
   const s = hero.state;
-  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
+  if (!shape(r, 'state', s, ['hp'], ['hd', 'slots', 'res', 'cond', 'exh', 'conc', 'concDue', 'fallen', 'act', 'death', 'insp', 'form', 'sum', 'sumRoll', 'turn', 'prep', 'prepOpen', 'pick', 'pickOpen', 'modes', 'modesOpen', 'surge', 'ride', 'emp', 'book', 'dice', 'foes', 'rays', 'slip', 'did', 'blow', 'shot', 'hue', 'wait', 'allies', 'ills', 'souls', 'runes', 'shades', 'met', 'wake', 'store', 'flasks'])) return;
   // что было до потери сознания, пока игрок не ответил на 0 хитов (life.stayAwake)
   if (s.wake !== undefined && !(isObj(s.wake) && isObj(s.wake.st) && isObj(s.wake.eq) && isInt(s.wake.dmg))) r.add('state.wake', 'ждал {st, eq, dmg}');
   // спасброски концентрации, которые ждут броска: сложность за каждый урон (life.concCheck)
@@ -1479,6 +1489,8 @@ function state(r, hero, rules, w) {
     const y = s.shot;
     if (!y || typeof y !== 'object' || typeof y.spell !== 'string' || !Number.isInteger(y.slot) || !y.own || typeof y.own !== 'object') r.add('state.shot', 'ждал {spell, slot, own}: атака заклинания, наложенного вещью');
   }
+  // умения, которые только что применили и к которым ждут «вместе с» (условие did:)
+  if (s.did !== undefined && !(Array.isArray(s.did) && s.did.length && s.did.every((x) => typeof x === 'string'))) r.add('state.did', 'ждал список id умений');
   // сколько ещё продолжительных отдыхов до возвращения умения (use.rests)
   if (s.wait !== undefined && (!isObj(s.wait) || Object.values(s.wait).some((x) => !isInt(x) || x < 1))) r.add('state.wait', 'ждал {умение: отдыхов}');
   // вид урона, который сменили при накладывании заклинания с атакой: ждёт броска урона (Пробуждённая книга)
@@ -1533,6 +1545,7 @@ function state(r, hero, rules, w) {
   for (const [j, a] of (s.act || []).entries()) {
     if (a?.opts?.part !== undefined && !(a.opts.part in D.ARMOR_PARTS && typeof a.opts.uid === 'string')) r.add(`state.act[${j}].opts.part`, 'часть доспеха, вместе с uid');
     if (a?.opts?.foe !== undefined && !foeIds.has(a.opts.foe)) r.add(`state.act[${j}].opts.foe`, `цели «${a.opts.foe}» нет в state.foes`);
+    if (a?.opts?.foe2 !== undefined && !(foeIds.has(a.opts.foe2) && a.opts.foe && a.opts.foe2 !== a.opts.foe)) r.add(`state.act[${j}].opts.foe2`, 'вторая цель метки: другая цель из state.foes, вместе с foe');
     // цели, провалившие спасбросок от эффекта (группа), и состояния, которые эффект на них положил
     if (a?.opts?.foes !== undefined && !(Array.isArray(a.opts.foes) && a.opts.foes.every((/** @type {any} */ x) => typeof x === 'string' && /^f[1-9][0-9]*$/.test(x)))) r.add(`state.act[${j}].opts.foes`, 'цели эффекта: f1, f2 …');
     if (a?.opts?.fcond !== undefined && !(Array.isArray(a.opts.fcond) && a.opts.fcond.every((/** @type {any} */ x) => x in D.CONDITIONS))) r.add(`state.act[${j}].opts.fcond`, 'состояния эффекта на целях');
@@ -1596,12 +1609,13 @@ function state(r, hero, rules, w) {
   for (const [j, x] of (s.sum || []).entries()) {
     const p = `state.sum[${j}]`;
     if (!shape(r, p, x, ['uid', 'id', 'via', 'hp'], ['opts', 'slot', 'cls', 'pick', 'turn', 'order', 'on', 'used', 'ord', 'go', 'cond', 'uses', 'rc', 'hpMax',
-      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus', 'pool'])) continue;
+      'kind', 'group', 'as', 'pb', 'hpMin', 'atks', 'chain', 'invest', 'move', 'ride', 'away', 'lim', 'atkOk', 'loose', 'free', 'left', 'add', 'hitAdd', 'dmgAdd', 'ctrl', 'wild', 'plus', 'pool'])) continue;
     if (x.kind !== undefined && !(x.kind in D.SUMMON_KINDS)) r.add(p + '.kind', `«${x.kind}» — нет такого вида призванного`);
     if (x.as !== undefined && !(x.as in D.CREATURE_TYPES)) r.add(p + '.as', `«${x.as}» — нет такого вида существа`);
     if (x.lim !== undefined && !['move', 'attack'].includes(x.lim)) r.add(p + '.lim', 'приказ: move или attack');
     if (x.atkOk !== undefined && !['react', 'turn'].includes(x.atkOk)) r.add(p + '.atkOk', 'атака фамильяра: react или turn');
     for (const k of ['pb', 'chain', 'invest', 'ride', 'away', 'loose', 'free', 'wild']) if (x[k] !== undefined && x[k] !== true) r.add(`${p}.${k}`, 'только true');
+    if (x.move !== undefined && !['fly', 'swim'].includes(x.move)) r.add(p + '.move', 'скорость фамильяра: fly или swim');
     // срок власти над поднятой или связанной нежитью (Восставший труп, Планарные узы); wild — срок вышел, не слушается
     if (x.ctrl !== undefined && !/^\d+ (round|min|h|d)$/.test(String(x.ctrl))) r.add(p + '.ctrl', 'срок власти: «24 h»');
     if (x.add !== undefined && typeof x.add !== 'string' && !isInt(x.add)) r.add(p + '.add', 'прибавка к атакам и урону: формула');

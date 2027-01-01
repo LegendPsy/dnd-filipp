@@ -17,7 +17,7 @@ export const fightingStyles = [
     style('two-weapon-fighting', 'Сражение двумя оружиями', 'Two-Weapon Fighting', { mods: [{ k: 'dmg.offhand.mod' }] }),
     style('blind-fighting', 'Слепой бой', 'Blind Fighting', { mods: [{ k: 'sense.blindsight', v: 10 }] }, { book: 'tce', page: 41 }),
     style('interception', 'Перехват', 'Interception', {
-        acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
+        acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', if: 'wield:guard', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
     }, { book: 'tce', page: 41 }),
     style('superior-technique', 'Превосходящая техника', 'Superior Technique', {
         res: [{ id: 'superior-technique-die', n: 'Кость превосходства (Превосходящая техника)', max: 1, on: 'short', die: 6 }],
@@ -28,7 +28,7 @@ export const fightingStyles = [
     }, { book: 'tce', page: 42 }),
     style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
         mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
-        acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
+        acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', if: 'turn:own', turnOnce: 'unarmed-fighting-grapple', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
     }, { book: 'tce', page: 42 }),
     style('blessed-warrior', 'Благословенный воин', 'Blessed Warrior', {
         choose: [{ id: 'blessed-warrior-cantrips', n: 'Два заговора жреца', from: { spells: { lists: ['cleric'], lvl: [0] } }, count: 2, ab: 'cha', swap: 'level' }],

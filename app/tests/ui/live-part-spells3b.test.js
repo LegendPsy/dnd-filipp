@@ -52,7 +52,7 @@ testPart({
     ['slow', mag('slow'), 3], ['vampiric-touch', mag('vampiric-touch'), 3], ['bestow-curse', mag('bestow-curse'), 3, { opts: { way: 'str' } }], ['call-lightning', dru('call-lightning'), 3], ['lightning-arrow', ran('lightning-arrow'), 3],
     ['blinding-smite', pal('blinding-smite'), 3], ['wall-of-sand', mag('wall-of-sand'), 3], ['elemental-weapon', pal('elemental-weapon'), 3, { opts: { type: 'fire', uid: 'other' } }], ['spirit-guardians', pri('spirit-guardians'), 3, { opts: { type: 'rad' } }],
     ['spirit-shroud', mag('spirit-shroud'), 3, { opts: { type: 'cold' } }], ['summon-lesser-demons', mag('summon-lesser-demons'), 3], ['summon-shadowspawn', mag('summon-shadowspawn'), 3, gm('shadow-spirit-fear')], ['summon-undead', mag('summon-undead'), 3, gm('undead-spirit-ghostly')],
-    ['aura-of-vitality', pal('aura-of-vitality'), 3], ['beacon-of-hope', pri('beacon-of-hope'), 3], ['crusaders-mantle', pal('crusaders-mantle'), 3],
+    ['aura-of-vitality', pal('aura-of-vitality'), 3], ['beacon-of-hope', pri('beacon-of-hope'), 3, { opts: { self: true } }], ['crusaders-mantle', pal('crusaders-mantle'), 3],
   ],
   uses: [
     ...['glyph-of-warding', 'magic-circle'].map((id) => /** @type {[string, any]} */ ([id, ['tile.deed', pri(id), 'fight', [], [cast(id, paid)]]])),

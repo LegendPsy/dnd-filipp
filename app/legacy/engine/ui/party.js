@@ -20,6 +20,7 @@ import { stepRow, textField } from './fields.js';
 import { shrinkUrl } from './portrait.js';
 import { mountMates } from './party-mates.js';
 import { sureAsk } from './ask-box.js';
+import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
 const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
 const COIN_NAME = ({ pp: 'Платина', gp: 'Золото', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
@@ -64,6 +65,7 @@ export function mountParty(app, ctx, link, lay) {
     const ovBody = el('div', 'party-body');
     panel.append(el('i', 'party-spine'), ovBody);
     let body = ovBody;
+    let melt = null;
     let inTab = false;
     const tabOn = () => inTab && body.isConnected;
     const seen = () => open || tabOn();
@@ -252,6 +254,7 @@ export function mountParty(app, ctx, link, lay) {
         pane.append(box);
         body = box;
         inTab = true;
+        melt = edgeMelt(box);
         note = '';
         if (!eyed)
             mates.reset();
@@ -360,6 +363,11 @@ export function mountParty(app, ctx, link, lay) {
         return x ? `Вас больше нет в партии${x.name ? ` «${x.name}»` : ''}. Вернуться можно по коду ${showCode(x.code)}.` : '';
     }
     function draw() {
+        drawAll();
+        if (inTab)
+            melt === null || melt === void 0 ? void 0 : melt();
+    }
+    function drawAll() {
         drawn = onScreen = looks();
         follow();
         body.replaceChildren();

@@ -109,14 +109,14 @@ test('таблица «Колдун» 1→20 у каждого покровит�
 test('Магия договора: заклинание колдуна — ячейкой договора на её круге; кончились — короткий отдых', () => {
   // 5 уровень: две ячейки 3 круга; Сглаз 1 круга накладывается на 3 круге
   const five = pick(at('fiend', 5).hero, 1, 'warlock-spells', ['hex', 'tst-1-2']);
-  const r1 = run(five, [{ t: 'cast', spell: 'hex' }]);
+  const r1 = run(five, [{ t: 'cast', spell: 'hex', opts: { way: 'str' } }]);
   assert.equal(r1.out.cast.slot, 3);
   assert.equal(r1.out.cast.via, 'pact');
   assert.equal(r1.hero.state.res['pact-slots'], 1);
   assert.equal(derive(r1.hero, rules).pact.left, 1);
-  const r2 = run(r1.hero, [{ t: 'conc.drop' }, { t: 'cast', spell: 'hex' }]);
+  const r2 = run(r1.hero, [{ t: 'conc.drop' }, { t: 'cast', spell: 'hex', opts: { way: 'str' } }]);
   assert.equal(r2.hero.state.res['pact-slots'], 2);
-  const no = refused(r2.hero, { t: 'cast', spell: 'hex' });
+  const no = refused(r2.hero, { t: 'cast', spell: 'hex', opts: { way: 'str' } });
   assert.equal(no.code, 'no-slot');
   assert.equal(no.go, 'rest.short');
   // короткий отдых возвращает все ячейки договора
@@ -124,7 +124,7 @@ test('Магия договора: заклинание колдуна — яч�
   assert.equal(rested.hero.state.res['pact-slots'], undefined);
   assert.equal(derive(rested.hero, rules).pact.left, 2);
   // обычной ячейкой колдун без других классов не накладывает
-  assert.equal(refused(five, { t: 'cast', spell: 'hex', via: 'slot', slot: 1 }).code, 'no-slot');
+  assert.equal(refused(five, { t: 'cast', spell: 'hex', via: 'slot', slot: 1, opts: { way: 'str' } }).code, 'no-slot');
 });
 
 test('заклинание круга выше ячеек договора не накладывается; заговор — без ячейки', () => {
@@ -152,7 +152,7 @@ test('мультикласс: ячейки договора отдельно, о
   const sh = derive(h, rules);
   assert.deepEqual(sh.slots.map((/** @type {any} */ s) => s.max), [2], 'чародей 1 уровня: две ячейки 1 круга');
   assert.deepEqual([sh.pact.n, sh.pact.lvl], [2, 2]);
-  const bySlot = run(h, [{ t: 'cast', spell: 'hex', via: 'slot', slot: 1 }]);
+  const bySlot = run(h, [{ t: 'cast', spell: 'hex', via: 'slot', slot: 1, opts: { way: 'str' } }]);
   assert.equal(bySlot.hero.state.slots.used[1], 1);
   assert.equal(bySlot.hero.state.res?.['pact-slots'], undefined);
   // заклинание чародея — ячейкой договора (круг договора)

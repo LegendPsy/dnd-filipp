@@ -406,8 +406,8 @@ function tagOf(ctx, it, rec) {
 }
 export const dice = (d) => String(d).replace(/d/g, 'к');
 let USED = null;
-function usedWords(ctx, a, r) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
+function usedWords(ctx, a, r, cmd = {}) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1;
     const log = (id) => (ctx.hero.log || []).find((x) => x.id === id);
     const rolls = (((_b = (_a = r.out) === null || _a === void 0 ? void 0 : _a.use) === null || _b === void 0 ? void 0 : _b.rolls) || []).map(log).filter(Boolean);
     const raw = ((_c = ctx.rules.acts.get(a.id)) === null || _c === void 0 ? void 0 : _c.a) || a;
@@ -423,14 +423,17 @@ function usedWords(ctx, a, r) {
             bits.push('Заклинание выше ваших ячеек: проверка удалась.');
     }
     const heal = rolls.find((x) => x.kind === 'heal');
-    if (heal)
-        bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${(_m = (_l = (_k = (_j = r.hero) === null || _j === void 0 ? void 0 : _j.state) === null || _k === void 0 ? void 0 : _k.hp) === null || _l === void 0 ? void 0 : _l.cur) !== null && _m !== void 0 ? _m : ctx.hero.state.hp.cur}.`);
+    const other = ((_j = cmd.opts) === null || _j === void 0 ? void 0 : _j.self) === false;
+    if (heal && other)
+        bits.push(`Другому: ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}, назовите мастеру.`);
+    else if (heal)
+        bits.push(`Вы восстановили ${heal.total} ${plural(heal.total, 'хит', 'хита', 'хитов')}. Хитов теперь ${(_o = (_m = (_l = (_k = r.hero) === null || _k === void 0 ? void 0 : _k.state) === null || _l === void 0 ? void 0 : _l.hp) === null || _m === void 0 ? void 0 : _m.cur) !== null && _o !== void 0 ? _o : ctx.hero.state.hp.cur}.`);
     const thp = rolls.find((x) => x.kind === 'thp');
     if (thp)
-        bits.push(`Временных хитов: ${thp.total}.`);
-    const atk = (_o = r.out) === null || _o === void 0 ? void 0 : _o.attack;
+        bits.push(other ? `Другому: ${thp.total} ${plural(thp.total, 'временный хит', 'временных хита', 'временных хитов')}, назовите мастеру.` : `Временных хитов: ${thp.total}.`);
+    const atk = (_p = r.out) === null || _p === void 0 ? void 0 : _p.attack;
     const dmg = rolls.filter((x) => x.kind === 'dmg');
-    if (((_q = (_p = r.out) === null || _p === void 0 ? void 0 : _p.attacks) === null || _q === void 0 ? void 0 : _q.length) > 1 || ((_w = (_v = (_s = (_r = ctx.rules.acts) === null || _r === void 0 ? void 0 : _r.get) === null || _s === void 0 ? void 0 : _s.call(_r, (_u = (_t = r.out) === null || _t === void 0 ? void 0 : _t.use) === null || _u === void 0 ? void 0 : _u.act)) === null || _v === void 0 ? void 0 : _v.a) === null || _w === void 0 ? void 0 : _w.table))
+    if (((_r = (_q = r.out) === null || _q === void 0 ? void 0 : _q.attacks) === null || _r === void 0 ? void 0 : _r.length) > 1 || ((_x = (_w = (_t = (_s = ctx.rules.acts) === null || _s === void 0 ? void 0 : _s.get) === null || _t === void 0 ? void 0 : _t.call(_s, (_v = (_u = r.out) === null || _u === void 0 ? void 0 : _u.use) === null || _v === void 0 ? void 0 : _v.act)) === null || _w === void 0 ? void 0 : _w.a) === null || _x === void 0 ? void 0 : _x.table))
         bits.push(actRollWords(ctx, r).trim());
     else {
         if (atk)
@@ -440,11 +443,11 @@ function usedWords(ctx, a, r) {
     }
     if (a.save)
         bits.push(saveWords(ctx, a, r));
-    if ((_y = (_x = r.out) === null || _x === void 0 ? void 0 : _x.cured) === null || _y === void 0 ? void 0 : _y.length)
+    if ((_z = (_y = r.out) === null || _y === void 0 ? void 0 : _y.cured) === null || _z === void 0 ? void 0 : _z.length)
         bits.push(`Снято: ${r.out.cured.map((id) => CONDITIONS[id] || id).join(', ')}.`);
-    if ((_z = r.out) === null || _z === void 0 ? void 0 : _z.durRoll)
+    if ((_0 = r.out) === null || _0 === void 0 ? void 0 : _0.durRoll)
         bits.push(`Длится ${r.out.durRoll.total} ${{ h: plural(r.out.durRoll.total, 'час', 'часа', 'часов'), min: plural(r.out.durRoll.total, 'минуту', 'минуты', 'минут'), d: plural(r.out.durRoll.total, 'день', 'дня', 'дней') }[(r.out.durRoll.unit)] || r.out.durRoll.unit}.`);
-    else if (((_0 = raw.eff) === null || _0 === void 0 ? void 0 : _0.dur) && raw.eff.dur !== 'disp')
+    else if (((_1 = raw.eff) === null || _1 === void 0 ? void 0 : _1.dur) && raw.eff.dur !== 'disp')
         bits.push(`Действует: ${span(raw.eff.dur)}.`);
     if (raw.note && !sc)
         bits.push(raw.note[0].toUpperCase() + raw.note.slice(1) + (/[.!?]$/.test(raw.note) ? '' : '.'));
@@ -494,8 +497,8 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                     name, tile: useHead(tileOf(ctx, { kind: 'act', act: a }), actRef(ctx, a) || ''), steps: blowSteps(ctx, a, cmd),
                     undone: show,
                 });
-                const blow = ({ end: (r1) => useOneDone(flow, usedWords(ctx, a, r1)) });
-                const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1));
+                const blow = ({ end: (r1) => useOneDone(flow, usedWords(ctx, a, r1, cmd)) });
+                const shown = (r1) => blowNext(ctx, flow, a, r1, blow) || useOneDone(flow, usedWords(ctx, a, r1, cmd));
                 const r = ctx.play(blowCmd(ctx, a, cmd), (r2) => {
                     var _a;
                     if (r2.cancelled) {
@@ -520,7 +523,7 @@ function useBlock(ctx, box, it, rec, show, out, shown = false) {
                     ctx.redraw();
                     return;
                 }
-                USED = { uid: it.uid, name, text: usedWords(ctx, a, r) };
+                USED = { uid: it.uid, name, text: usedWords(ctx, a, r, cmd) };
                 ctx.redraw();
                 show();
             };

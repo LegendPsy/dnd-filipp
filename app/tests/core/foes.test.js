@@ -14,6 +14,7 @@ import { apply } from '../../engine/core/apply.js';
 import { derive } from '../../engine/core/derive.js';
 import { offers } from '../../engine/core/offers.js';
 import { standInBundle, walk } from '../rules/helpers.js';
+import { testSorcerer } from '../rules/test-sorcerer.js';
 
 const bundle = standInBundle();
 const rules = makeRules(bundle);
@@ -126,7 +127,7 @@ test('запись героя: отметка только на цель из с
 test('Сглаз: целей нет — цель появляется сама; несколько — команда спрашивает на кого', () => {
   const w = hexblade();
   // ни одной цели: одно нажатие — и Сглаз уже на «Враг 1»
-  const one = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex' }]);
+  const one = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { way: 'str' } }]);
   assert.deepEqual(one.hero.state.foes, [{ id: 'f1', n: 'Враг 1' }]);
   const hex = one.hero.state.act.find((/** @type {any} */ a) => a.id === 'hex');
   assert.equal(hex.opts.foe, 'f1');
@@ -137,16 +138,16 @@ test('Сглаз: целей нет — цель появляется сама; 
   assert.equal(hex.left, '8 h');
   // две цели — спросит, «новая» тоже в списке
   const two = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }]).hero;
-  const no = refuse(two, { t: 'cast', spell: 'hex' });
+  const no = refuse(two, { t: 'cast', spell: 'hex', opts: { way: 'str' } });
   assert.equal(no.code, 'need');
   assert.deepEqual(no.need.from, ['f1', 'f2', 'new']);
-  const onNew = run(two, [{ t: 'cast', spell: 'hex', opts: { foe: 'new' } }]).hero;
+  const onNew = run(two, [{ t: 'cast', spell: 'hex', opts: { foe: 'new', way: 'str' } }]).hero;
   assert.equal(onNew.state.act.find((/** @type {any} */ a) => a.id === 'hex').opts.foe, 'f3');
 });
 
 test('«ты попал» по цели Сглаза: +1к6 некротикой само; по другой цели — нет; цель не названа — вопросом', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1' } }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1', way: 'str' } }]).hero;
   const hit1 = find(offers(h, { t: 'my-hit', with: 'longsword', foe: 'f1' }, rules), 'hex-hit');
   assert.ok(hit1, 'по отмеченной цели добавка есть');
   assert.equal(hit1.auto, true);
@@ -174,7 +175,7 @@ test('«ты попал» по цели Сглаза: +1к6 некротикой
 
 test('перенос Сглаза: только когда у цели 0 хитов, в следующий свой ход, бонусным действием', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1' } }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { foe: 'f1', way: 'str' } }]).hero;
   // цель жива — переносить рано, ведёт к «цель упала»
   const early = refuse(h, { t: 'mark.move', id: 'hex', foe: 'f2' });
   assert.equal(early.code, 'foe-up');
@@ -204,7 +205,7 @@ test('перенос Сглаза: только когда у цели 0 хит�
 
 test('концентрация: потерял — Сглаз ушёл с цели; вне боя цель без метки уходит, в бою остаётся до конца боя', () => {
   const w = hexblade();
-  const h = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex' }]).hero;
+  const h = run(w, [{ t: 'fight.start' }, { t: 'turn.start' }, { t: 'cast', spell: 'hex', opts: { way: 'str' } }]).hero;
   const drop = run(h, [{ t: 'conc.drop' }]).hero;
   assert.equal((drop.state.act || []).some((/** @type {any} */ a) => a.id === 'hex'), false);
   assert.deepEqual(drop.state.foes, [{ id: 'f1', n: 'Враг 1' }], 'в бою цель остаётся');
@@ -213,7 +214,7 @@ test('концентрация: потерял — Сглаз ушёл с цел
   const hurt = run(h, [{ t: 'hp.damage', n: 5, type: 'slash' }], [2]).hero;
   assert.equal((hurt.state.act || []).some((/** @type {any} */ a) => a.id === 'hex'), false);
   // вне боя: Сглаз до боя, потом концентрация прервана — цель уходит сама
-  const calm = run(w, [{ t: 'cast', spell: 'hex' }]).hero;
+  const calm = run(w, [{ t: 'cast', spell: 'hex', opts: { way: 'str' } }]).hero;
   assert.deepEqual(calm.state.foes, [{ id: 'f1', n: 'Враг 1' }]);
   assert.equal(calm.state.act.find((/** @type {any} */ a) => a.id === 'hex').left, '8 h');
   assert.equal(run(calm, [{ t: 'conc.drop' }]).hero.state.foes, undefined);
@@ -313,4 +314,44 @@ test('Предпочтительный противник: отметка лож
   const no = refuse(next, { t: 'attack', with: 'longsword', mode: 'dmg', foe: 'f1', add: [{ act: 'favored-foe-hit' }] });
   assert.equal(no.code, 'not-this');
   assert.match(no.n, /Предпочтительный противник/);
+});
+
+// ——— «Удвоенное заклинание» на метке: она лежит на двоих ———
+
+/** Чародей 4 / колдун 1 со Сглазом и «Удвоенным заклинанием». */
+function twinHexer() {
+  const h = testSorcerer();
+  h.build.lv = [...h.build.lv.slice(0, 4), /** @type {any} */ ({ cls: 'warlock', sub: 'fiend', hp: 'avg', picks: { 'warlock-cantrips': ['chill-touch', 'blade-ward'], 'warlock-spells': ['hex', 'armor-of-agathys'] } })];
+  /** @type {any} */ (h.house.opt).multi = true;
+  h.state.hp.cur = 10;
+  assert.deepEqual(checkHero(h, rules), []);
+  return h;
+}
+
+test('Сглаз с «Удвоенным заклинанием» ложится на двух врагов: урон по обоим, перенос и запись на диске', () => {
+  const cast = { t: 'cast', spell: 'hex', slot: 1, meta: ['twinned'], opts: { way: 'str' } };
+  const h = run(twinHexer(), [{ t: 'fight.start' }, { t: 'turn.start' }, cast]).hero;
+  const hex = h.state.act.find((/** @type {any} */ a) => a.id === 'hex');
+  assert.deepEqual([hex.opts.foe, hex.opts.foe2], ['f1', 'f2']);
+  assert.equal(h.state.res['sorcery-points'], 1, 'одна единица за 1 круг');
+  assert.deepEqual(checkHero(h, rules), []);
+  for (const foe of ['f1', 'f2']) assert.ok(find(offers(h, { t: 'my-hit', with: 'dagger', foe }, rules), 'hex-hit'), `${foe}: +1к6`);
+  assert.equal(find(offers(run(h, [{ t: 'foe.add' }]).hero, { t: 'my-hit', with: 'dagger', foe: 'f3' }, rules), 'hex-hit'), undefined, 'по третьему — нет');
+
+  // второй упал: на нового переходит его половина, первый остаётся отмечен
+  const next = run(h, [{ t: 'turn.end' }, { t: 'turn.start' }, { t: 'mark.move', id: 'hex', from: 'f2', foe: 'new', down: true }]).hero;
+  const moved = next.state.act.find((/** @type {any} */ a) => a.id === 'hex');
+  assert.deepEqual([moved.opts.foe, moved.opts.foe2], ['f1', 'f3']);
+  // оба под меткой: на того же второго перенести нельзя; после боя остаются только отмеченные
+  assert.equal(refuse(next, { t: 'mark.move', id: 'hex', from: 'f1', foe: 'f3', down: true }).code, 'same-turn');
+  assert.deepEqual(run(next, [{ t: 'fight.end' }]).hero.state.foes.map((/** @type {any} */ f) => f.id), ['f1', 'f3']);
+  assert.equal(run(next, [{ t: 'conc.drop' }]).hero.state.act?.some((/** @type {any} */ a) => a.id === 'hex') || false, false);
+
+  // врагов на поле больше двух: ядро спрашивает второго, на одного и того же дважды не кладёт
+  const many = run(twinHexer(), [{ t: 'fight.start' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'foe.add' }, { t: 'turn.start' }]).hero;
+  assert.equal(refuse(many, { ...cast, opts: { way: 'str', foe: 'f1' } }).need.field, 'foe2');
+  assert.equal(refuse(many, { ...cast, opts: { way: 'str', foe: 'f1', foe2: 'f1' } }).code, 'same');
+  // без удвоения — один
+  const one = run(many, [{ ...cast, meta: undefined, opts: { way: 'str', foe: 'f1' } }]).hero;
+  assert.equal(one.state.act.find((/** @type {any} */ a) => a.id === 'hex').opts.foe2, undefined);
 });

@@ -36,7 +36,7 @@ export const AFTER = {
     'who.set': LEAVE, 'who.about': LEAVE, 'note.set': LEAVE, 'note.del': LEAVE, 'drake.name': LEAVE, 'shade.drop': LEAVE, 'soul.lose': LEAVE,
     'soul.name': 'поле записывается само, когда из него ушли', 'shade.note': 'поле записывается само, когда из него ушли',
     'vessel.look': 'облик сосуда виден здесь же, в его окне',
-    'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL,
+    'level.up': LEAVE, 'level.down': 'здесь же сказано, что вернётся вместе с уровнем, и отсюда его берут снова', 'level.roll': LEVEL, 'level.swap': LEAVE,
     'house.set': 'правила стола настраивают списком',
     'gm.set': LIST, 'gm.reset': 'список решений виден здесь же, уже пустой',
     undo: 'отменяют и дальше делают заново',

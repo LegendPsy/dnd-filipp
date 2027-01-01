@@ -577,7 +577,7 @@ export function whoSet(c, cmd) {
             delete who.portrait;
         else {
             if (!/^data:image\/(webp|png|jpeg);base64,/.test(p))
-                c.no('bad', 'Выберите картинку с телефона');
+                c.no('bad', 'Выберите картинку со своего устройства');
             if (p.length > PORTRAIT_MAX)
                 c.no('long', 'Картинка слишком большая: выберите другую');
             who.portrait = p;
@@ -755,6 +755,28 @@ export function levelDown(c) {
     fitLevel(c);
     putAside(c, was, lvl, before - after, gone);
     c.emit('level', { to: b.lv.length, cls: gone.cls });
+}
+export function levelSwap(c, cmd) {
+    var _a, _b;
+    const b = c.h.build, was = b.lv[cmd.at - 1], e = cmd.entry;
+    if (!was || cmd.at < 2)
+        c.no('bad', 'Такого уровня у героя нет');
+    const same = (x, y) => JSON.stringify(x !== null && x !== void 0 ? x : null) === JSON.stringify(y !== null && y !== void 0 ? y : null);
+    if (['cls', 'hp', 'sub'].some((k) => !same(was[k], e[k])))
+        c.no('bad', 'На взятом уровне меняют только замены');
+    const inner = new Set([...(was.swap || []), ...(e.swap || [])].flatMap((x) => [x.in, x.out]).flatMap((id) => { var _a; return (((_a = c.rules.options.get(id)) === null || _a === void 0 ? void 0 : _a.choose) || []).map((x) => x.id); }));
+    for (const k of new Set([...Object.keys(was.picks || {}), ...Object.keys(e.picks || {})])) {
+        if (!same((_a = was.picks) === null || _a === void 0 ? void 0 : _a[k], (_b = e.picks) === null || _b === void 0 ? void 0 : _b[k]) && !inner.has(k))
+            c.no('bad', 'На взятом уровне меняют только замены');
+    }
+    if (same(was.swap, e.swap) && same(was.picks, e.picks))
+        c.no('same', 'Ничего не изменилось: выберите, что заменить');
+    const before = c.sheet().hp.max;
+    b.lv = b.lv.map((x, i) => (i === cmd.at - 1 ? e : x));
+    c.dirty();
+    c.st.hp.cur = Math.max(0, c.st.hp.cur + c.sheet().hp.max - before);
+    fitLevel(c, true);
+    c.emit('level.swap', { at: cmd.at });
 }
 export function payGold(c, gp) {
     var _a;

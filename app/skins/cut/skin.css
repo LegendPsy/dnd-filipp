@@ -126,8 +126,7 @@
   --i-psi-d12-on: url('../../skins/cut/img/psi-d12-on.svg'); --i-psi-d12-off: url('../../skins/cut/img/psi-d12-off.svg'); --i-psi-d12-go: url('../../skins/cut/img/psi-d12-go.svg');
   --m-res-sorcery-points: linear-gradient(315deg, rgb(255, 160, 212), rgb(255, 242, 250)) center / 24.2% 24.2% no-repeat, conic-gradient(rgb(222, 66, 150) 12.5%, rgb(255, 146, 204) 0 25%, rgb(168, 34, 108) 0 37.5%, rgb(186, 44, 122) 0 50%, rgb(244, 110, 182) 0 62.5%, rgb(204, 50, 134) 0 75%, rgb(255, 216, 238) 0 87.5%, rgb(255, 194, 228) 0); --m-rs-chaos: conic-gradient(rgb(255, 160, 210) 25%, rgb(196, 60, 132) 0 50%, rgb(232, 104, 168) 0 75%, rgb(255, 208, 232) 0); --m-rs-pool: radial-gradient(circle at 34% 28%, rgb(255, 252, 240), rgb(222, 204, 172) 46%, rgb(142, 118, 84)); --m-rs-charge: conic-gradient(from -30deg, rgb(196, 248, 216) 60deg, rgb(122, 214, 166) 0 120deg, rgb(56, 146, 102) 0 180deg, rgb(38, 116, 80) 0 240deg, rgb(88, 184, 136) 0 300deg, rgb(158, 236, 192) 0); --m-rs-hd: linear-gradient(135deg, rgb(255, 158, 142), rgb(226, 74, 66) 45%, rgb(138, 24, 36)); /* запасы */
   --m-cost-act: conic-gradient(rgb(240, 208, 146) 25%, rgb(158, 110, 50) 0 50%, rgb(206, 158, 88) 0 75%, rgb(255, 246, 216) 0); --m-cost-bon: linear-gradient(90deg, rgb(255, 206, 150) 50%, rgb(196, 108, 40) 0); --m-cost-rea: linear-gradient(135deg, rgb(226, 194, 255), rgb(158, 84, 240) 60%, rgb(112, 46, 188)); /* знаки цены хода */
-  --coin-light: inset 0 1px .5px rgba(255, 255, 255, .6), inset 0 -1.2px 1px rgba(0, 0, 0, .42), 0 1px 3px rgba(0, 0, 0, .6); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32); --half-light: inset 0 1px 0 rgba(255, 246, 222, .28), 0 1px 3px rgba(0, 0, 0, .45); --start-light: inset 0 1px 0 rgba(255, 250, 226, .6), inset 0 -1px 0 rgba(40, 20, 0, .5), 0 2px 5px rgba(0, 0, 0, .4); /* свет по кромке: монета хода, плитка числа, половинка, «Начать бой» */
-  --m-start: linear-gradient(180deg, rgba(255, 240, 200, .3), rgba(214, 164, 88, .22) 46%, rgba(120, 78, 30, .34)); /* «Начать бой» */
+  --coin-light: inset 0 1px .5px rgba(255, 255, 255, .6), inset 0 -1.2px 1px rgba(0, 0, 0, .42), 0 1px 3px rgba(0, 0, 0, .6); --num-light: inset 0 1px 0 rgba(255, 246, 222, .16), inset 0 -2px 2px rgba(0, 0, 0, .24), 0 1px 3px rgba(0, 0, 0, .32); --half-light: inset 0 1px 0 rgba(255, 246, 222, .28), 0 1px 3px rgba(0, 0, 0, .45); /* свет по кромке: монета хода, плитка числа, половинка */
   --close-rim: rgba(233, 200, 142, .6); --close-lit: rgba(255, 240, 214, .2); --close-in: rgb(50, 43, 62); --close-out: rgb(32, 27, 41);
   --m-close: radial-gradient(circle at 50% 50%, transparent 0 14.6px, var(--close-rim) 15.2px 15.8px, transparent 16.4px), radial-gradient(circle at calc(50% - 4px) calc(50% - 7px), var(--close-lit), transparent 12px), radial-gradient(circle at 50% 50%, var(--close-in) 0 10px, var(--close-out) 15.4px, transparent 16px); /* крестик */
   --m-ring: radial-gradient(circle at 36% 28%, rgb(86, 72, 74), rgb(34, 28, 40) 74%); --ring-glow: inset 0 1.5px 1px rgba(255, 246, 216, .3), inset 0 -2px 3px rgba(0, 0, 0, .5), 0 1px 4px rgba(0, 0, 0, .55); /* круглые кнопки шапки */
@@ -136,11 +135,19 @@
   --pic-ring: 0 0 0 1px var(--pic-edge), 0 0 0 2.5px var(--pic-rim), 0 0 0 3.2px var(--pic-edge), inset 0 1px 0 var(--pic-lit); /* рамка портрета */
   --groove-bg: linear-gradient(180deg, rgba(0, 0, 0, .44), rgba(0, 0, 0, .24)); --groove-in: rgba(0, 0, 0, .75); /* углубление: дно и тень кромки */
   /* НАРИСОВАННЫЕ ДЕТАЛИ: скин с готовыми рисунками кладёт их поверх, у «Огранки» их нет. --p-*: рамка-картинка (border-image, места не занимает), --art-*: рисунок знака, --vec-*: 0 прячет знак, нарисованный кодом */
+  /* рамы деталей рисунком (border-image), none: линия кода. Плитка по цене хода, выбранная, свободное место, число, поле, желобок и пластинка, нижний ряд, метка, поле «Боя», полоска, мелкие знаки */
+  --p-card: none; --p-card-act: none; --p-card-bon: none; --p-card-rea: none; --p-warn: none; --p-card-on: none; --p-free: none; --p-num: none; --p-num-on: none; --p-fld: none; --p-groove: none; --p-now: none; --p-half: none; --p-half-dis: none; --p-half-adv: none; --p-foot: none; --p-foot-on: none; --p-foot-off: none; --p-tag: none; --p-box: none; --p-box-bon: none; --p-box-rea: none; --p-tube: none; --p-step: none; --p-step-off: none; --p-start: none; --p-i: none; --p-adv: none; --p-dis: none; --p-face: none; --p-gem: none; --p-gem-off: none; --p-lamp0: none; --p-lamp1: none; --p-go: none; --p-back: none; --p-i-must: none; --p-pr0: none; --p-pr1: none; --p-prh: none; --p-sv0: none; --p-sv1: none; --p-nd0: none; --p-nd1: none; --p-dp0: none; --p-dp1: none; --p-dp2: none; --p-chev: none; --p-lvl: none; --p-lvl-on: none;
+  --art-start: none; --art-gun-fire: none; --art-gun-force: none; --art-gun-ward: none; --art-stone: none; --art-pt1: none; --art-pt2: none; --art-flask: none; --art-done: none; --c-i: initial; --c-chev: initial; --sv-cut: initial; --flask-in: initial; --m-tick: initial; --m-sv0: initial; --dp-cut: initial; --vec-x: 1;
   --p-ab-1: none; --p-ab-2: none; --p-ab-3: none; --p-ab-4: none; --p-ab-5: none; --p-ab-6: none; --ab-on-look: none; /* шесть характеристик; вид выбранной */
   --p-pane: none; --p-win: none; --p-pic: none; --pic-low: 0em; --p-line: none; /* лист, окно снизу, портрет, черта заголовка */
   --art-star: none; --art-nest: none; --art-moon: none; --art-level: none; --vec-sign: 1; /* звезда вдохновения, её гнездо, луна, знак уровня */
-  --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
-  --art-gem-action: none; --art-gem-bonus: none; --art-gem-reaction: none; --vec-gem: 1; /* монеты хода */
+  --art-tab-char: none; --art-tab-talk: none; --art-tab-fight: none; --art-tab-bag: none; --art-tab-gear: none; --art-tab-party: none; --art-tab-summon: none; --art-tab-magic: none; --vec-tab: 1; --tab-rest: none; /* вкладки; вид закрытой */
+  --p-btn-gear: none; --p-btn-help: none; --p-btn-undo: none; --vec-btn: 1; /* круглые кнопки портрета целиком */
+  --art-ic-dm: none; --art-ic-die: none; --art-ic-page: none; --art-ic-search: none; --vec-ic: 1; --cls-fan: 18px; /* знаки дверей и знак класса; ширина знака класса на «Бое» */
+  --art-cls-barbarian: none; --art-cls-bard: none; --art-cls-cleric: none; --art-cls-druid: none; --art-cls-fighter: none; --art-cls-monk: none; --art-cls-paladin: none; --art-cls-ranger: none; --art-cls-rogue: none; --art-cls-sorcerer: none; --art-cls-warlock: none; --art-cls-wizard: none; --art-cls-artificer: none;
+  --art-signs: none; --art-figures: none; --art-res: none; --vec-art: 1; --art-tint: initial; --art-mask: initial; --art-rest: initial; /* все знаки одним рисунком: три картинки с клетками (sign-cells.js); 0 прячет рисунок кода; краска, маска и заливка под рисунком */
+  /* знак цены хода: краска --m-cost-*, форма --sign-* (у рисунка из файла — none), доля монеты --sign-coin. Один на монеты «Боя», монеты правой шторки и заголовки */
+  --sign-act: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); --sign-bon: polygon(50% 4%, 100% 96%, 0 96%); --sign-rea: polygon(58% 0, 14% 56%, 46% 56%, 34% 100%, 88% 38%, 54% 38%, 72% 0); --sign-coin: 38%;
   --slot-form: 2.5px; /* скругление ячейки */
   /* окно броска: рисунок над столом, табличка под числом и краска числа */
   --art-roll: none;
@@ -192,6 +199,9 @@
   /* ══ ПЛИТКИ, КНОПКИ, ВКЛАДКИ, ЦЕНА ХОДА, ЗАПАСЫ ══ */
   --k-glass: color-mix(in srgb, var(--c-ink) 6%, transparent);
   --k-glass-on: rgba(var(--s-gold), .13);
+  --k-soft-bg: var(--k-glass); --k-soft-line: var(--k-line); /* тихая кнопка под своей растяжимой картинкой --p-soft */
+  --p-soft-on: none; --k-soft-on-bg: var(--k-glass-on); --k-soft-on-line: rgba(var(--l-gold), .6); /* она же включённая («К бою», «Под рукой») */
+  --p-wait: none; /* главная, на которой написано, чего не хватает */
   --k-line: color-mix(in srgb, var(--c-ink) 20%, transparent);
   --k-jade-bg: linear-gradient(180deg, rgba(var(--s-green-69), .62), rgba(var(--s-green-49), .55));
   --k-jade-line: rgba(var(--l-green-84), .62);
@@ -226,6 +236,13 @@
   --sm2-soft: rgba(var(--s-ink), .06);
   --tb-page: rgb(var(--s-night-23));
   --tb-line: rgba(var(--l-gold), .24);
+  /* открытая вкладка внизу: чем залита, край, углы. Рисунок края: в середине ряда, у левого края, у правого, на планшете */
+  --tab-fill: var(--tb-page); --tab-line: var(--tb-line); --tab-ear: 1; --tab-r: 0 0 16px 16px; --tab-rp: 0 0 16px 16px; --tab-rs: 14px 0 0 14px; --tab-port: -9px; --tab-side: -1px;
+  --tab-war: linear-gradient(180deg, var(--tb-page) 2px, rgb(var(--s-red-41)) 16px, rgb(var(--s-red-33))); --tab-war-line: rgba(var(--l-red-77), .6);
+  --tab-well: rgb(var(--s-night-17)); --leaf-fill: linear-gradient(180deg, var(--tb-page), color-mix(in srgb, var(--tb-page) 88%, rgb(var(--s-white)))); --leaf-ring: inset 0 -1px 0 var(--c-line-strong), inset 1px 0 0 var(--tb-line), inset -1px 0 0 var(--tb-line); --m-leaf-foot: none; --p-leaf: none; --p-leaf-l: none; --p-leaf-r: none; /* ленты внизу шторки */
+  --p-tab: none; --p-tab-l: none; --p-tab-r: none; --p-tab-w: none;
+  /* край листа рисунком: низ отрезками вокруг открытой вкладки; прут для листа с боковыми закладками (0: тонкая линия) */
+  --pane-low: 0px; --m-foot: none; --p-pane-l: none; --p-pane-r: none; --rod-w: 0; --rod-dark: transparent; --rod-mid: transparent; --rod-hi: transparent;
   --tb-coin: rgb(var(--s-night-30));
   --tb-coin-rim: rgba(var(--l-ink), .3);
 
@@ -330,4 +347,5 @@
   --go-bg: linear-gradient(180deg, rgb(var(--s-gold-90)), rgb(var(--s-gold-76)));
   --go-ink: rgb(var(--t-bark-24c));
   --cond-on-bg: rgba(var(--s-gold), .12);
+  --drawer-flat: rgb(var(--s-night-22)); --m-stick: var(--drawer-bg); /* подложка под кнопкой, которая не уезжает при прокрутке окна: в цвет окна */
 }

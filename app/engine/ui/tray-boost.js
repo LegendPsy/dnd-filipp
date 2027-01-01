@@ -17,7 +17,7 @@ import { play } from '../core/journal.js';
 import { derive } from '../core/derive.js';
 import { rollInfo } from '../core/rolls.js';
 import { AFTER_ROLL, foeSaid, offers } from '../core/offers.js';
-import { actText } from '../../texts/ru/describe.js';
+import { actText, sayLines } from '../../texts/ru/describe.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { el } from './tabs/parts.js';
 import { advSwitch, deedBtn, softBtn } from './kit.js';
@@ -33,6 +33,7 @@ import { condsText } from '../core/when.js';
 import { spendable, spendName } from '../core/spend.js';
 import { GIFTS } from '../format/dict.js';
 import { modeSwitch } from './modes.js';
+import { liftText } from './lifts.js';
 import { workRow } from './rows.js';
 
 /**
@@ -146,7 +147,7 @@ export function withOn(cmd, on) {
 }
 
 /** Бросок не луч заклинания. */
-const NO_RAY = { ray: false, twice: '', both: false, kept: false };
+const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
 
 /**
  * Список для лотка.
@@ -155,7 +156,7 @@ const NO_RAY = { ray: false, twice: '', both: false, kept: false };
  *   rolled — виды бросков, что выпали (у заклинания по ним видно, атака это или урон)
  *   ray — луч заклинания: twice — почему второе преимущество не предложено, both — преимущество и помеха гасят друг друга,
  *   kept — слово мастера осталось от прошлого луча (ставит окно)
- * @returns {{ray: boolean, twice: string, both: boolean, kept: boolean, q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
+ * @returns {{ray: boolean, twin: boolean, twice: string, both: boolean, kept: boolean, q: any, items: BoostItem[], asks: BoostItem[], no: Set<string>, on: BoostItem[], adv: number, eff: number, by: string[], armed: {id: string, n: string, dir: number}[], active: string[], activeSrc: any[], after: string[], afterInfo: Array<{n: string, cost: string, text: string, src?: any}>, rules: any, sheet: any}|null}
  */
 export function boostModel(rules, spec) {
   const sh0 = derive(spec.base.hero, rules);
@@ -231,7 +232,7 @@ export function boostModel(rules, spec) {
         res: res ? { id: a.res || a.id, r: res } : undefined,
         cost,
         back: res?.on ? [res.on].flat().map((/** @type {string} */ w) => /** @type {any} */ (RECHARGE_NAMES)[w] || '').filter(Boolean).join(' или ') || undefined : undefined,
-        text: t ? [t.s, t.f].filter(Boolean).filter((x, k, all) => all.indexOf(x) === k).join('\n') : (def.note || ''),
+        text: t ? [liftText({ sheet: sh, rules }, a), ...sayLines(t)].filter(Boolean).join('\n') : (def.note || ''),
         pre: [v.cmd],
         dir: Math.sign(i1.adv - info.adv),
         osrc: a.src,
@@ -371,7 +372,7 @@ export function boostModel(rules, spec) {
     const view = (sh.acts || []).find((/** @type {any} */ x) => x.id === o.id);
     const t = view ? actText(view) : undefined;
     const n = (view?.src?.kind === 'item' ? view.src.n : def?.n) || o.n;
-    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
+    afterInfo.push({ n, cost: c.join(', '), src: view?.src, text: t ? [liftText({ sheet: sh, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : (def?.note || '') });
     after.push(c.length ? `${n} (${c.join(', ')})` : n);
   }
   // кость «потрачу сам» можно прибавить и после броска, пока мастер не объявил итог (Вдохновение барда, Указание)
@@ -419,7 +420,7 @@ export function boostModel(rules, spec) {
       if (y) { info2.push(y); afterL.push(y.n); }
     }
   }
-  return { ray, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+  return { ray, twin: ray && !!spec.base.hero.state?.rays?.twin, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 
 /** Какое событие ядра (offers) отвечает за бросок после того, как кубики легли. */
@@ -550,6 +551,9 @@ const diceLine = (e) => {
   return parts.join(e.mod < 0 && parts.length > 1 ? ' − ' : ' + ') || '0';
 };
 
+/** Заметка умения предложением. @param {string|undefined} n */
+const noteLine = (n) => (n ? `${n[0].toUpperCase()}${n.slice(1)}${/[.!?]$/.test(n) ? '' : '.'}` : '');
+
 /**
  * Урон после попадания в лотке (Алексей 2026-12-19: «после того, как я нажимаю, что попал, тут же в этом же лотке всё
  * подготавливается под бросок урона: что кидается, почему, могу ли я что-то использовать»). Что кидается — из пробы ядра
@@ -604,9 +608,9 @@ function dmgModel(rules, spec, q, sh0) {
     items.push({
       key: 'add:' + x.id,
       n: x.n,
-      what: cry?.what || what || 'добавка к урону',
+      what: cry?.what || what || addWord(def, x),
       cost: costOf({ cost: x.cost || def.cost }, sh1, derive(r1.journal.hero, rules), r0.no ? hero : r0.journal.hero, r1.journal.hero, x.cmd?.act || x.id),
-      text: cry?.text || [x.note ? `Когда можно: ${x.note}.` : '', x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : (def.note || '')].filter(Boolean).join('\n'),
+      text: cry?.text || [x.ask?.length ? `Только если ${x.ask.join('; ')}.` : '', t ? sayLines(t).join('\n') : noteLine(x.note || def.note)].filter(Boolean).join('\n'),
       patch: { add: [x.cmd] },
       // к кубикам ничего не прибавило — в окне броска ему сыграть нечем, своя сцена ждёт плитку (live/deed.js)
       ...(dice.length || cry ? {} : { mute: true }),
@@ -678,7 +682,7 @@ function metaItem(rules, base, cur, sh0, r0, id, patch, nope) {
     key: (patch.meta ? 'meta:' : 'with:') + (patch.meta?.[0] || id) + (to ? ':' + to : ''), n: to ? `${n}: ${toW}` : n,
     what: alter?.k === 'dmg.max' ? 'урон по максимуму' : alter?.k === 'dmg.type' ? `вид урона станет: ${toW}` : left ? `уже оплачено, осталось костей: ${left}` : 'перебросить кубики урона',
     cost: costOf({ cost: def.cost }, derive(h0, rules), derive(r1.journal.hero, rules), h0, r1.journal.hero, view.res || id),
-    text: t ? [t.s, t.f].filter(Boolean).filter((v, k, all) => all.indexOf(v) === k).join('\n') : def.note || '',
+    text: t ? sayLines(t).join('\n') : def.note || '',
     osrc: view.src,
     patch,
     ...(to ? { tile: { kind: 'basic', id: id + ':' + to, n: `${n}: ${toW}`, lvl: 0, cost: '', gist: '', res: null, spent: false, dmg: to } } : {}),
@@ -738,7 +742,7 @@ function spellDmgModel(rules, spec, q, sh0) {
       const def = rules.acts?.get?.(o.id)?.a;
       const view = (sh1.acts || []).find((/** @type {any} */ a) => a.id === o.id);
       const t = view ? actText(view) : undefined;
-      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
+      afterInfo.push({ n: o.n, cost: payWords(def, sh1, view?.res || o.id).join(', '), text: t ? [liftText({ sheet: sh1, rules }, view), t.f || t.s, t.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src });
     }
   }
   items.push(...inspDmg(sh0, spec, r0));
@@ -867,9 +871,9 @@ export function drawBoost(zone, m, act) {
     const no = act.mode(v, { drop, end });
     if (no) say(no);
   });
-  zone.append(el('p', 'tb-mode-l', m.ray ? 'Мастер сказал про этот луч' : 'Мастер сказал'), mode);
+  zone.append(el('p', 'tb-mode-l', m.ray ? (m.twin ? 'Мастер сказал про эту цель' : 'Мастер сказал про этот луч') : 'Мастер сказал'), mode);
   if (m.ray) {
-    if (m.kept) zone.append(el('p', 'tb-calm ray-kept', 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
+    if (m.kept) zone.append(el('p', 'tb-calm ray-kept', m.twin ? 'Осталось от прошлой цели. К этой не относится? Нажмите ещё раз, чтобы снять.' : 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
     if (m.both) zone.append(el('p', 'ray-say', 'Преимущество и помеха гасят друг друга: обычный бросок'));
     else if (m.twice) zone.append(el('p', 'tb-calm', m.twice));
   }
@@ -1141,7 +1145,7 @@ export function afterItems(ctx, roll, t, extra = {}, then) {
             : `прибавить ${rollW(o.roll)}`;
     for (const v of nums) out.push({
       key: v === undefined ? o.id : `${o.id}:${v}`, n: v === undefined ? o.n : `${o.n} +${v}`, what: v === undefined ? what : `прибавить ${v}`, res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || '', src: view?.src,
       cmd: re ? { t: 'reroll', roll, via: o.id } : next ? { t: 'use', act: o.id, ...(o.cmd?.opts ? { opts: o.cmd.opts } : {}) } : { t: 'use', ...o.cmd, ...(v === undefined ? {} : { opts: { ...o.cmd?.opts, n: v } }) },
       ...(v === undefined ? {} : { way: String(v) }),
       ...(next ? { then } : {}),
@@ -1174,6 +1178,9 @@ export function takeItems(ctx, roll) {
   });
   return out;
 }
+
+/** Добавка, которая к кубикам ничего не прибавляет: что она даёт на самом деле. @param {any} def @param {any} x */
+const addWord = (def, x) => (def.grant ? 'ещё одна атака' : def.thp !== undefined ? 'временные хиты вам' : def.heal !== undefined || def.drain ? 'хиты вам' : def.hook === 'contest' ? 'попытка захвата' : x.save ? 'цель делает спасбросок' : 'добавка к попаданию');
 
 /** Что сделать на шаге выбора кубиков. @param {number} max */
 const pickWords = (max) => (max === 1 ? 'Нажмите на кубик, который перебросить' : `Нажмите на кубики, которые перебросить: до ${max}`);
@@ -1219,7 +1226,7 @@ function spendItem(ctx, o) {
   const tx = view ? actText(view) : undefined;
   return {
     key: 'spend:' + o.id, n: o.n, what: neg ? `вычесть ${rollW(f).replace(/^\+/, '')}` : `прибавить ${rollW(f)}`, cost: /уйдёт/.test(String(o.note || '')) ? ['уйдёт с этим броском'] : [],
-    text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
+    text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : o.note || '', src: view?.src,
     cmd: o.cmd, throw: /d/.test(String(o.roll ?? '')),
     tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
   };
@@ -1244,7 +1251,7 @@ export function attackItems(ctx, ev) {
     return {
       key: x.id + (x.cmd.slot ? ':' + x.cmd.slot : ''), n: x.n + (x.slots?.length ? `, ячейкой ${x.cmd.slot} круга` : ''), what,
       res: rr ? { id: rid, r: rr } : undefined, cost: payWords(def, sh, rid),
-      text: tx ? [tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
+      text: tx ? [liftText(ctx, view), tx.f || tx.s, tx.up].filter(Boolean).join('\n') : def?.note || x.note || '', src: view?.src,
       cmd: x.cmd, throw: lucky || /d/.test(String(x.roll ?? '')),
       tile: view ? tileOf(ctx, { kind: 'act', act: view }) : undefined,
     };

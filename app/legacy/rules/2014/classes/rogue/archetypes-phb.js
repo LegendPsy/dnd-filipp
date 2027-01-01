@@ -6,7 +6,7 @@ export const thief = {
     levels: { 3: ['fast-hands', 'second-story-work'], 9: ['supreme-sneak'], 13: ['use-magic-device'], 17: ['thiefs-reflexes'] },
     feats: [
         {
-            id: 'fast-hands', n: 'Быстрые руки', en: 'Fast Hands',
+            id: 'fast-hands', n: 'Быстрые руки', en: 'Fast Hands', lifts: ['cunning-action'],
             acts: [{ id: 'fast-hands', n: 'Быстрые руки', cost: 'bonus', note: 'Ловкость рук, воровские инструменты (ловушка или замок) или Использование предмета' }],
         },
         {
@@ -40,7 +40,7 @@ export const assassin = {
         },
         {
             id: 'death-strike', n: 'Смертельный удар', en: 'Death Strike',
-            acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, note: 'провал — урон этой атаки по цели вдвое больше' }],
+            acts: [{ id: 'death-strike', n: 'Смертельный удар', cost: 'auto', when: 'my-hit', if: 'target:surprised', save: { ab: 'con', dc: DEX_DC }, double: true, note: 'провал — урон этой атаки по цели вдвое больше' }],
         },
     ],
 };
@@ -59,7 +59,7 @@ export const arcaneTrickster = {
                     id: 'at-spells', n: 'Заклинания волшебника (очарование, иллюзия)', from: { spells: { lists: ['wizard'], lvl: 'slot', school: AT_SCHOOLS } },
                     count: { 3: 2, 4: 1, 7: 1, 10: 1, 11: 1, 13: 1, 16: 1, 19: 1 }, swap: 'level',
                 },
-                { id: 'at-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level' },
+                { id: 'at-spells-any', n: 'Заклинание волшебника любой школы', from: { spells: { lists: ['wizard'], lvl: 'slot' } }, count: { 3: 1, 8: 1, 14: 1, 20: 1 }, swap: 'level', swapWith: 'at-spells' },
             ],
         },
         {

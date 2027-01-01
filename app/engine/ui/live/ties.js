@@ -10,12 +10,15 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 import { GIFTS } from '../../format/gifts.js';
-import { HOLDS } from './parts/index.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 import { hold, held, metaIn, placeOf } from './panel.js';
 import { wide } from '../wide-mode.js';
 
 const SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (/** @type {any} */ s) => s.hero.state?.conc?.id || '';
+/** Концентрацию отдали сами, за дело со своей сценой, которое теперь действует (неуязвимость «Первородного стража»): играет оно, а не общие «сорвалась» и «кончилось».
+ * @param {Pick<import('./live.js').News, 'a' | 'b' | 'cmds'>} n */
+export const swapped = ({ a, b, cmds }) => !!conc(a) && !conc(b) && (cmds || []).some((/** @type {any} */ c) => c.t === 'use' && !c.off && PART_WAYS[c.act] && b.hero.state?.act?.some((/** @type {any} */ x) => x.id === c.act));
 
 /** @type {import('./live.js').Effect} */
 export const focusOn = {
@@ -62,7 +65,7 @@ export function pressed(app, ids) {
 /** @type {import('./live.js').Effect} */
 export const focusOff = {
   id: 'ties.lost',
-  when: ({ a, b }) => (conc(a) && !conc(b) ? { id: conc(a) } : null),
+  when: (n) => (conc(n.a) && !conc(n.b) && !swapped(n) ? { id: conc(n.a) } : null),
   pre: ({ app }) => oldParts(app, NOW),
   post: ({ app }, _d, was) => {
     const h = holdParts(app, was, NOW);

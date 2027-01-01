@@ -1,7 +1,7 @@
 // Тестовый волшебник 20 уровня (просьба Алексея 2026-12-14): samples/wiz20.js.
 //  — запись проходит проверку правил целиком (выборы всех 20 уровней, книга, вещи, настройка);
-//  — на главной кнопка «Тестовый волшебник 20 уровня»: нажатие сохраняет копию как обычного героя и открывает его лист,
-//    на главной он в списке героев, кнопка пропадает; удалил героя — кнопка снова на месте;
+//  — адрес ?sample=wiz20 сохраняет копию как обычного героя и открывает его лист; на главной тестовых не предлагаем, стоит только
+//    сохранённая копия, удалённая не возвращается;
 //  — все вкладки и обе шторки открываются без ошибок страницы. Сервер в проверке отключён.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,8 +16,6 @@ import { TEMBEL } from '../../samples/tembel.js';
 import { SORC5 } from '../../samples/sorc5.js';
 import { DRUID14 } from '../../samples/druid14.js';
 import { ART20 } from '../../samples/art20.js';
-import { SAMPLES } from '../../engine/ui/samples.js';
-import { heroLine, mainClass } from '../../engine/ui/hero-words.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
 /** @type {import('playwright').Browser} */ let browser;
@@ -90,15 +88,6 @@ test('тестовый изобретатель: 20 уровень, провер
   assert.equal(ART20.bag.items.filter((/** @type {any} */ x) => x.att).length, 6);
 });
 
-test('окно «Все герои»: строка тестового героя совпадает с его копией (уровень, класс, значок)', async () => {
-  for (const [k, s] of Object.entries(SAMPLES)) {
-    const h = await s.load();
-    assert.equal(s.line, heroLine(h), k);
-    assert.equal(s.cls, mainClass(h), k);
-    assert.equal(s.name, h.who.name, k);
-  }
-});
-
 /** Жест пальцем по листу. @param {import('playwright').Page} page */
 const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
   const t = /** @type {Element} */ (document.elementFromPoint(x0, y0));
@@ -107,63 +96,37 @@ const swipe = (page, x0, x1, y0 = 400) => page.evaluate(([x0, x1, y0]) => {
   t.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(x1)] }));
 }, [x0, x1, y0]);
 
-test('главная: кнопка тестового волшебника сохраняет его героем телефона и открывает лист', async () => {
+test('тестовые герои: на главной их нет, адрес ?sample= сохраняет копию, удалённая копия не возвращается', async () => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
   await ctx.route(/supabase\.co/, (r) => r.abort());
   const page = await ctx.newPage();
   const errors = watchErrors(page);
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  // тестовые герои в шторке «Все герои», раздел «Тестовые»
-  assert.equal(await page.locator('.home-row.is-test').first().isVisible(), false);
-  await page.locator('.hm-all').click();
-  await page.locator('.home-row.is-test .home-hero', { hasText: 'Тестовый волшебник' }).click();
-  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
-  await waitReady(page);
+  const shelf = async () => { await page.goto(server.appUrl); await waitReady(page); await page.locator('.hm .ft-gear').click(); await page.locator('.home-shelf.is-open').waitFor(); };
+  const sample = async () => { await page.goto(server.appUrl + '?sample=wiz20'); await page.waitForURL(/\?h=[0-9a-f]{32}$/); await waitReady(page); return new URL(page.url()).searchParams.get('h'); };
+  // чистое устройство, где никто ничего не удалял: тестовых всё равно нет
+  await shelf();
+  assert.equal(await page.locator('.home-row').count(), 0);
+  assert.equal(await page.locator('.home-shelf', { hasText: 'Тестовые' }).count(), 0);
+
+  const id = await sample();
   // новый герой открывается в режиме «Играю», без вопроса
   await page.locator('.who-name').waitFor();
   assert.equal(await page.locator('.who-name').textContent(), 'Тестовый волшебник');
-  const id = new URL(page.url()).searchParams.get('h');
-
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  await page.locator('.hm-all').click();
-  // сохранённая копия стоит в «Тестовых» с крестиком, своих героев нет
-  const wiz = page.locator('.home-row.is-test', { hasText: 'Тестовый волшебник' });
+  // копия стоит в «Тестовых» с крестиком, своих героев нет; тот же адрес открывает её же
+  assert.equal(await sample(), id);
+  await shelf();
+  const wiz = page.locator('.home-row.is-test');
+  assert.equal(await page.locator('.home-row').count(), 1);
   assert.equal(await wiz.locator('.pk-row-t > span').textContent(), '20 уровень · Волшебник');
-  assert.equal(await wiz.locator('.home-del').count(), 1);
-  // крестик есть у каждого тестового героя, и без копии тоже
-  assert.equal(await page.locator('.home-row.is-test').count(), await page.locator('.home-row.is-test .home-del').count());
-  assert.equal(await page.locator('.home-row:not(.is-test)').count(), 0);
-  // адрес ?sample=wiz20 ещё раз — та же копия, второй не появляется
-  await page.goto(server.appUrl + '?sample=wiz20');
-  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
-  assert.equal(new URL(page.url()).searchParams.get('h'), id);
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  await page.locator('.hm-all').click();
   // удалить: вопрос, «Удалить» — героя в списке больше нет, и после нового захода тоже
-  const names = () => page.locator('.home-row.is-test .home-hero b').allTextContents();
-  const drop = async (/** @type {string} */ name) => {
-    await page.locator('.home-row.is-test', { hasText: name }).locator('.home-del').click();
-    await page.click('.app-notice .ask-yes');
-    await page.locator('.home-row.is-test', { hasText: name }).waitFor({ state: 'detached' });
-  };
-  await drop('Тестовый волшебник');
-  await drop('Тембель'); // копии у него не было: раньше крестика не было вовсе, а стёртая копия возвращала строку
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  await page.locator('.hm-all').click();
-  assert.deepEqual(await names(), ['Тестовый изобретатель', 'Тестовый друид', 'Тестовый чародей']);
-  // адрес ?sample=<имя> возвращает удалённого, если он снова нужен
-  await page.goto(server.appUrl + '?sample=wiz20');
-  await page.waitForURL(/\?h=[0-9a-f]{32}$/);
-  await page.goto(server.appUrl);
-  await waitReady(page);
-  await page.locator('.hm-all').click();
-  assert.equal((await names())[0], 'Тестовый волшебник');
+  await wiz.locator('.home-del').click();
+  await page.click('.app-notice .ask-yes');
+  await wiz.waitFor({ state: 'detached' });
+  await shelf();
+  assert.equal(await page.locator('.home-row').count(), 0);
   // сервер в проверке отключён: его отказы не ошибки листа
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
+  await ctx.close();
 });
 
 test('тестовый волшебник на стенде: все вкладки и обе шторки без ошибок', async () => {

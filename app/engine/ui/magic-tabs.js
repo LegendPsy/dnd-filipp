@@ -2,6 +2,7 @@
 // Цена хода — монетой, как монеты хода на «Бое» (ромб действие, треугольник бонусное, молния реакция, кольцо свободно);
 // заклинания — ячейками-квадратиками; остальное — простыми линейными знаками. Подпись листа остаётся в aria-label.
 import { el } from './tabs/parts.js';
+import { artAttr } from './sign-art.js';
 
 /** @type {Record<string, string>} линейные знаки (viewBox 0 0 24 24, рисуются currentColor) */
 const LINES = {
@@ -16,20 +17,14 @@ const LINES = {
   none: '<circle cx="12" cy="12" r="3" fill="currentColor"/>',
 };
 
-/** Знак листа по ключу раздела: action|bonus|reaction|free|long|items|acts|spells|feats. @param {string} key */
+/** Знак листа по ключу раздела: items|acts|spells|feats. @param {string} key */
 export function tabIcon(key) {
-  if (['action', 'bonus', 'reaction', 'free'].includes(key)) {
-    const c = el('span', 'mg-coin');
-    c.dataset.c = key;
-    c.append(el('i', 'mg-coin-s'));
-    return c;
-  }
   if (key === 'spells') {
     const s = el('span', 'mg-slots');
     for (let i = 0; i < 4; i++) s.append(el('i', 'pip rs rs-slot'));
     return s;
   }
   const w = el('span', 'mg-ic');
-  w.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${LINES[key] || LINES.none}</svg>`;
+  w.innerHTML = `<svg${artAttr(`mt-${LINES[key] ? key : 'none'}`)} viewBox="0 0 24 24" aria-hidden="true">${LINES[key] || LINES.none}</svg>`;
   return w;
 }

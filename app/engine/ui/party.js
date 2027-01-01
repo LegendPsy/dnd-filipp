@@ -28,6 +28,7 @@ import { sentSec, gotNotice, itemName, manyOf, loneTile } from './hand-over.js';
 import { handTaken } from './live/hand.js';
 import { covered } from './covers.js';
 import { sureAsk } from './ask-box.js';
+import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
 
 /** Монеты казны по старшинству. */
@@ -99,6 +100,8 @@ export function mountParty(app, ctx, link, lay) {
   panel.append(el('i', 'party-spine'), ovBody);
   /** Куда рисуем: шторка (стенд, ?right=party) или вкладка «Партия» внизу листа (Алексей 2026-12-13). */
   let body = ovBody;
+  /** Тающий край вкладки, как у остальных листов: проверить заново. @type {(() => void) | null} */
+  let melt = null;
   let inTab = false;
   /** Вкладка «Партия» сейчас на экране. */
   const tabOn = () => inTab && body.isConnected;
@@ -299,6 +302,7 @@ export function mountParty(app, ctx, link, lay) {
     pane.append(box);
     body = box;
     inTab = true;
+    melt = edgeMelt(box);
     note = '';
     if (!eyed) mates.reset();
     if (told && Date.now() - told > TOLD_MS) { told = 0; post.seen(); }
@@ -451,6 +455,11 @@ export function mountParty(app, ctx, link, lay) {
   const took = () => (tabOn() && !covered(app) ? (party?.mail || []).find((x) => x.got && onWay.has(x.id)) : undefined);
 
   function draw() {
+    drawAll();
+    if (inTab) melt?.();
+  }
+
+  function drawAll() {
     onWay = new Set((party?.mail || []).filter((x) => !x.got).map((x) => x.id));
     drawn = onScreen = looks();
     follow();

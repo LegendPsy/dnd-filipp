@@ -443,7 +443,7 @@ example('П39', 'Чародей, «Удвоенное заклинание»', '
   assert.equal(hold.sheet.res['sorcery-points'].left, 3);
   // на 3 круге Удержание личности уже две цели: удвоить нельзя
   assert.equal(refused(h, { t: 'cast', spell: 'hold-person', slot: 3, meta: ['twinned'] }).code, 'meta-if');
-  const bolt = run(h, [{ t: 'cast', spell: 'fire-bolt', meta: ['twinned'] }], [10]);
+  const bolt = run(h, [{ t: 'cast', spell: 'fire-bolt', meta: ['twinned'] }], [10, 12]);
   assert.equal(bolt.sheet.res['sorcery-points'].left, 4);
 });
 

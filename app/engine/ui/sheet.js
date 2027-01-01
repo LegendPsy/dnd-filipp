@@ -16,8 +16,9 @@ import { mountSide } from './side.js';
 import { mountParty } from './party.js';
 import { moveCmd } from './hand-over.js';
 import { seeSet } from '../core/see.js';
+import { resultMoved } from '../core/after.js';
 import { mountSwipe } from './swipe.js';
-import { gearIcon } from './magic.js';
+import { gearIcon } from './gear.js';
 import { mountMagic2 } from './magic2.js';
 import { mountRoll2, quitCard } from './roll2.js';
 import { boostModel, rollQuery, withOn, afterItems, AFTER_EVENT } from './tray-boost.js';
@@ -81,7 +82,7 @@ import { covered } from './covers.js';
  * @property {() => boolean} useOn  окно применения есть: броски из карточек с шагами идут в окно
  * @property {() => void} useClose  применение кончилось само (ответ «Мимо»): окно и карточка под ним уходят без «Готово»
  * @property {(map: Record<string, string>) => void} [trayNames]  чей бросок среди нескольких: номер → «Луч 2»
- * @property {(o: {total: number, apart?: string[], plus?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
+ * @property {(o: {total: number, apart?: string[], plus?: string, late?: string}) => void} [trayTotal]  итог урона по ядру: что из брошенного в сумму не идёт
  * @property {(v: number, mean: string, e?: any) => boolean} [trayFlat]  урон без кубиков (кулак) встаёт на стекло на место прежних кубиков
  * @property {(text: string) => void} [trayMean]  что значит бросок после ответа мастера («Мимо»): вопрос с экрана уходит
  * @property {(roll: string, t: 'fail-save'|'fail-check'|(() => any[]), stay?: boolean) => boolean} [trayMore]  что ещё можно с броском — в лотке, пока
@@ -97,7 +98,7 @@ import { covered } from './covers.js';
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
- * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
+ * @property {(from?: HTMLElement | null, n?: number) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное
  * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
@@ -270,6 +271,8 @@ export function mountSheet(root, opts) {
   let roll2 = null;
   addEventListener('pointerdown', () => { finger = true; }, true);
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
+  /** Лист нового героя оживает («Герой готов»): перерисовать его посреди сцены значит показать всё разом. */
+  const borning = () => app.dataset.live === born.id;
   const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
@@ -280,6 +283,8 @@ export function mountSheet(root, opts) {
     const step = () => {
       // лист уже собрали заново (герой пришёл новее с сервера): этому готовить нечего
       if (!app.isConnected) return;
+      // на листе ждёт или идёт эффект: подготовка кубиков съела бы его кадры («Герой готов» рвался именно так)
+      if (app.dataset.live) { setTimeout(step, 400); return; }
       if (rollWin().warm()) idle(step);
     };
     idle(step);
@@ -348,15 +353,11 @@ export function mountSheet(root, opts) {
     return !!app.querySelector('.app-notice:not(.is-off)') || !!drawer.sec?.querySelector('[data-more]') || (!!flow && !!card?.contains(flow) && flow.hasAttribute('data-pend'));
   };
   /**
-   * Уходит всё, через что пришли к делу: окна стопкой и правая шторка под ними. Левая остаётся: в ней броски, и
-   * усиление, включённое из неё, ждёт своего броска там же.
+   * Уходят окна, через которые пришли к делу. Шторки остаются обе (Алексей 2026-12-29: «шторку самим не надо закрывать»):
+   * сделанное видно на нажатой плитке, закрывает шторку игрок. Сама она уходит, только когда герой сменил облик и
+   * переворачивается весь лист (draw).
    */
-  const leaveAll = () => {
-    drawer.hide();
-    magicOff();
-  };
-  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
-  const magicOff = () => panelLive.then(() => magic.close());
+  const leaveAll = () => drawer.hide();
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -385,8 +386,7 @@ export function mountSheet(root, opts) {
     if (what !== 'hide') return;
     useRun = null;
     noteUse();
-    // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magicOff();
+    payTurn();
     usedCard = false;
   });
 
@@ -602,11 +602,14 @@ export function mountSheet(root, opts) {
           // шторка под ним — тем же путём, что после применённого до броска (onRedo), чтобы под лотком ждало верное число
           if (pending) pending.after = j;
           if (sess) sess.ord = factsPut(sess, r.events, sess.ord, true).ord;
-          pending?.onRedo?.({ ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
+          // умение поменяло кубики (Пронзатель): экрану нужен итог прежней команды с новыми числами, а не ответ самого умения
+          const moved = resultMoved(pending?.r, r);
+          if (moved && pending) pending.r = moved;
+          pending?.onRedo?.(moved || { ...r, events: (r.events || []).filter((/** @type {any} */ e) => e.t !== 'roll' || e.re) });
         } else if (cmd.t !== 'undo') {
           const kinds = (r.events || []).filter((/** @type {any} */ e) => e.t === 'roll').map((/** @type {any} */ e) => e.kind);
           const spec = rollQuery(cmd, sheet, kinds, rules) && rolled(cmd, r.events || []) ? { cmd, base: before, steps: stepsBefore, after: j, on: [], onRedo, rolled: kinds, ord0 } : null;
-          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0 };
+          pending = { base: before, steps: stepsBefore, after: j, onRedo, ord0, made: [], adv0, r };
           // окно бросков открывается этим броском — «Назад» вернёт лист сюда (атака, «Попал» и урон — одно окно)
           if (hasDice(r.events) && !win.isOpen) sess = { base: before, steps: stepsBefore, onRedo, facts: new Map(), ord: new Map(), ids: new Map(), adv0 };
           // выбранные рукой преимущество или помеха действуют на один бросок (Алексей 2026-12-23: «оно само потом на
@@ -649,7 +652,7 @@ export function mountSheet(root, opts) {
       if (!st?.turn && !st?.sum?.length) return r;
       const calm = { ...j, hero: { ...j.hero, state: { ...st, turn: undefined, ...(st.sum ? { sum: st.sum.map((/** @type {any} */ x) => ({ ...x, used: undefined })) } : {}) } } };
       const free = peekFrom(calm, cmds, on);
-      return free.no ? r : free;
+      return free.no && !free.no.need ? r : free;
     },
     /** Бросок прямо с карточки: она остаётся в руке, рука её опускает. @param {HTMLElement} from @param {any[]} on @param {number} k @param {() => void} fire */
     throwFrom(from, on, k, fire) {
@@ -684,7 +687,7 @@ export function mountSheet(root, opts) {
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
-    level: (from = null) => levelNow().open(from),
+    level: (from = null, n = 0) => levelNow().open(from, n),
     raise: opts.raise,
     levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),
@@ -728,7 +731,7 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party, {
     journal: () => j,
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
-    busy: () => !!roll2?.isOpen || finger || typing(),
+    busy: () => !!roll2?.isOpen || finger || typing() || borning(),
     touched,
     play: (e) => live.play(e),
     waits: () => owed,
@@ -824,7 +827,8 @@ export function mountSheet(root, opts) {
     rules, wide: () => !!wide(),
     panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
-    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
+    // у события большой эффект на самом листе (призвали, вылечились). Шторка стоит: своя плитка отвечает сразу ('both'), а
+    // лист сыграет, когда шторку закроют. Лист переворачивается или шторка стоит рядом с ним — играет только он ('sheet')
     big: (a, b, cmd, host) => {
       const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
@@ -832,11 +836,16 @@ export function mountSheet(root, opts) {
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
       // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
       const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
+      const turns = a.sheet.look?.key !== b.sheet.look?.key;
+      if (!e || ((['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) || gave) && !(tabNow() === 'fight' && turns && !aside))) return '';
+      return wide() || turns || e.look ? 'sheet' : 'both';
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
   let lookShown;
+  /** Облик сменился посреди броска (Драконоподобное превращение: само наложение ещё и дышит): лист перевернётся, когда окно броска уйдёт. */
+  let turnOwed = false;
+  const payTurn = () => { if (turnOwed) requestAnimationFrame(() => { if (turnOwed && !useRun) draw(); }); };
 
   const pages = mountWide(app, ctx, { pane, bar, side, magic, tabs: TABS, tabBtns, tabOf: () => tab, setTab: (id) => { tab = id; draw(); }, redraw: () => { draw(); refit(); } });
   let shownSet = '';
@@ -846,10 +855,11 @@ export function mountSheet(root, opts) {
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';
-    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
-    const turn = lookShown !== undefined && lookShown !== look && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
+    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns && !panelLive.shares);
+    turnOwed = !!useRun && !!roll2?.isOpen && lookShown !== undefined && lookShown !== look;
+    const turn = lookShown !== undefined && lookShown !== look && !turnOwed && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
-    lookShown = look;
+    if (!turnOwed) lookShown = look;
     // «Персонаж» и «Общение» рисуют свою шапку страницы (портрет, имя), общая там не нужна
     const own = ['char', 'talk', 'fight', 'field', 'summon', 'bag', 'gear', 'party', 'magic'].includes(tabNow());
     if (own) head.replaceChildren();
@@ -903,7 +913,7 @@ export function mountSheet(root, opts) {
       if (t.mount) t.mount(pane, ctx);
       else drawSoon(pane, t.n);
     }
-    if (turn || fx?.look) {
+    if (turn || (fx?.look && !turnOwed)) {
       // сначала закрываются все окна: переворачивается чистый лист
       drawer.hide();
       side.close();
@@ -923,7 +933,7 @@ export function mountSheet(root, opts) {
    * лист возвращается к герою до броска, применённое тратится, бросок идёт заново (число никто не видел).
    * @param {any} spec бросок лотка @param {{add?: any, drop?: string, adv?: number}} change
    */
-  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
+  /** @type {{base: any, steps: any[], after: any, onRedo?: (r: any) => void, ord0?: Map<string, number>, made?: string[], r?: any, adv0?: number} | null} последний бросок в лотке — для «Отменить бросок» (ord0, made — его место в памяти кубиков) */
   let pending = null;
 
   // ——— «Назад» в окне бросков (Алексей 2026-12-20) и память кубиков ———
@@ -999,11 +1009,17 @@ export function mountSheet(root, opts) {
   const drawsOf = (e) => {
     /** @type {{d: number, v: number}[]} */
     const out = [];
-    for (const x of [...(e.dice || []), ...(e.plus || [])]) {
+    // «Везучий»: единицу перебрасывают, когда легли все к20 преимущества, поэтому новое число взято после них
+    const lucky = (e.dice || []).find((/** @type {any} */ x) => x.by);
+    const first = lucky ? Math.min(2, e.dice.length - (e.luck ? 1 : 0)) : 0;
+    for (const [i, x] of [...(e.dice || []), ...(e.plus || [])].entries()) {
+      if (lucky && i === first) out.push({ d: 20, v: lucky.v });
+      if (x === lucky) { out.push({ d: 20, v: x.was }); continue; }
       if (!x?.d || !Number.isFinite(x.v)) continue;
       if (Number.isFinite(x.was)) out.push({ d: x.d, v: Math.abs(x.was) });
       out.push({ d: x.d, v: Math.abs(x.v) });
     }
+    if (lucky && first === (e.dice || []).length + (e.plus || []).length) out.push({ d: 20, v: lucky.v });
     return out;
   };
   /**
@@ -1213,12 +1229,13 @@ export function mountSheet(root, opts) {
   }
 
   /**
-   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна, и шторка под ней тоже.
+   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна.
    */
   function useDone() {
     useRun = null;
     noteUse();
     leaveAll();
+    payTurn();
   }
 
   function backRoll() {
@@ -1340,7 +1357,7 @@ export function mountSheet(root, opts) {
     const own = addedTo(change.add, spec);
     if (own) { live.did(own); panelLive.take(was, { hero: j.hero, sheet }, own, false); }
     magic?.refresh();
-    if (pending) pending.after = j;
+    if (pending) { pending.after = j; pending.r = r; }
     rollWin().show(r.events || [], { ...spec, on, adv, after: j, redo: true }, undefined, !!memo);
     keep();
     moreByDefault(r.events || []);
@@ -1353,7 +1370,7 @@ export function mountSheet(root, opts) {
    * Можно ли сейчас сменить героя целиком (играли на втором устройстве): нет броска, вопроса, начатого применения или уровня,
    * пальца на экране и набранных букв. Открытая для чтения карточка или шторка не мешает: она останется.
    */
-  const calm = () => !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
+  const calm = () => !borning() && !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
 
   /**
    * Приложение закрылось посреди применения: тот же вопрос, что при закрытии крестиком. «Продолжить» открывает карточку

@@ -22,7 +22,7 @@
 .mg2-title { margin: 0; min-width: 0; font: var(--w-title) 17px/1.15 var(--f-title); color: var(--c-ink); }
 .mg2-filters { flex: none; display: flex; gap: 10px; }
 .mg2-filters .mg-coin { position: relative; top: auto; }
-.mg2-filters button.mg-fcoin .cost.cost { width: 14px; height: 14px; display: block !important; }
+.mg2-filters button.mg-fcoin .cost.cost { width: var(--sign-coin); height: var(--sign-coin); display: block !important; }
 /* общая рамка «цвет = цена хода» у кнопок здесь не нужна: обод нарисован на самой монете */
 .mg2 .mg2-filters button.mg-fcoin { border: 0 !important; }
 

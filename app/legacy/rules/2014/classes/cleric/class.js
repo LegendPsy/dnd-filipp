@@ -59,11 +59,11 @@ export const cleric = {
             acts: [{ id: 'harness-divine-power', n: 'Обуздание божественной силы', cost: 'bonus', pay: CHANNEL, use: { n: 'step(clvl, 2:1, 6:2, 18:3)', on: 'long' }, hook: 'harness-divine-power' }],
         },
         {
-            id: 'cleric-cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'tce',
+            id: 'cleric-cantrip-versatility', n: 'Универсальность заговоров', en: 'Cantrip Versatility', book: 'tce', opt: 'swaps',
             note: 'замена записана у выбора заговоров: swap asi-tce',
         },
         {
-            id: 'destroy-undead', n: 'Уничтожение нежити', en: 'Destroy Undead',
+            id: 'destroy-undead', n: 'Уничтожение нежити', en: 'Destroy Undead', lifts: ['turn-undead'],
             mods: [{ k: 'x.destroy_cr', v: 'step(clvl, 5:0.5, 8:1, 11:2, 14:3, 17:4)' }],
             note: 'порог показателя опасности — x.destroy_cr',
         },

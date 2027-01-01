@@ -72,7 +72,7 @@ test('герой открыт: новая версия приходит при �
   await page.goto(server.appUrl);
   await waitReady(page);
   await waitWorker(page);
-  await page.waitForFunction(() => /последняя версия/.test(document.querySelector('.home-fresh-t')?.textContent || ''), null, { timeout: 10000 });
+  await page.waitForFunction(() => /последняя версия/.test(document.querySelector('.fresh-t')?.textContent || ''), null, { timeout: 10000 });
 
   // настоящий герой (тестовый Тембель): игра открыта, воркер сам не перезагружает
   await page.goto(server.appUrl + '?sample=tembel');
@@ -126,12 +126,11 @@ test('кнопка «Обновить» на главной подтягивае
   await waitReady(page);
   await waitWorker(page);
   assert.equal(await shownVersion(page), v1);
-  await page.waitForFunction(() => document.querySelector('.home-fresh')?.getAttribute('data-state') === 'fresh', null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector('.fresh-b')?.getAttribute('data-state') === 'fresh', null, { timeout: 10000 });
 
   appendFileSync(join(COPY, 'skins/base/skin.css'), '\n/* v5 */\n');
   const v5 = deploy();
-  await page.click('.hm-all'); // строка версии стоит внизу «Всех героев»
-  await page.click('.home-fresh-b');
+  await page.click('.fresh-b');
   await page.waitForFunction((v) => document.querySelector('.version')?.textContent === 'сборка ' + v, v5, { timeout: 25000 });
   await context.close();
 });

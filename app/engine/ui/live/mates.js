@@ -7,81 +7,19 @@
 //     кончаются хиты. Стекло трескается, отбитый кусок раскалывается и падает с карточки, карточку отбрасывает, соседние вздрагивают.
 //  ДРУГА ОТРАВИЛИ. Карточку качает, как в тошноте, со дна поднимается зелень с пузырями (как на своём листе, states.js), и на
 //     карточку ложится слово «Отравленный».
-//  Дальше по плану: вылечили (П2), нить концентрации и её обрыв (П3); сцена встаёт в SCENES под именем своего события.
+//  ДРУГА ВЫЛЕЧИЛИ. Кто лечил, тоже неизвестно: тепло собирается к его портрету, портрет вбирает его и толкается, свет
+//     разливается по нему и стекает в полоску хитов, полоска наливается, пока не дойдёт до новых хитов.
+//  СОСТОЯНИЯ, наложены и прошли, — mates-cond.js.
+//  Дальше по плану: нить концентрации и её обрыв (П3); сцена встаёт в SCENES под именем своего события.
 
-import { stage, clamp, part, mix, inn, out, both, rnd, RAMP } from './kit.js';
+import { stage, clamp, part, mix, inn, out, both, rnd, press, RAMP } from './kit.js';
 import { shot } from './shot.js';
+import { mateRow, pushed, land, knock, shake, glass, bar } from './mates-kit.js';
+import { COND_SCENES } from './mates-cond.js';
 
-/** @typedef {ReturnType<typeof stage>} Stage */
-/**
- * Событие: seat — чья карточка, a и b — хиты до и после [сейчас, всего, временные], n — имя наложенного.
- * @typedef {{kind: string, seat: string, a?: number[], b?: number[], n?: string}} MateEvent
- */
-/** turn — показать карточку уже новой, done — сцена кончилась. @typedef {{turn: () => void, done: () => void}} Turn */
+export { mateRow };
 
-const ROWS = '.party-tab .party-m[data-seat]';
-/** Карточка соратника. @param {HTMLElement} app @param {string} seat @returns {HTMLElement | null} */
-export const mateRow = (app, seat) => app.querySelector(`.party-tab .party-m[data-seat="${seat}"]`);
-
-/** Соседи раздвигаются, когда на карточку легла ещё одна строка. @param {Stage} S @param {() => void} f */
-function pushed(S, f) {
-  const list = () => /** @type {HTMLElement[]} */ ([...S.app.querySelectorAll(`${ROWS}, .party-tab .party-see, .party-tab .party-sec`)]);
-  const key = (/** @type {HTMLElement} */ n) => n.dataset.seat || n;
-  const was = new Map(list().map((n) => [key(n), n.getBoundingClientRect().top]));
-  f();
-  /** @type {HTMLElement[]} */
-  const moved = [];
-  for (const n of list()) {
-    const t0 = was.get(key(n));
-    if (t0 === undefined || moved.some((m) => m.contains(n))) continue;
-    const d = t0 - n.getBoundingClientRect().top;
-    if (Math.abs(d) < 1) continue;
-    moved.push(n);
-    S.move(n, [{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3, 1.35, .5, 1)' });
-  }
-}
-
-/** Имя того, что действует, ложится на карточку. @param {Stage} S @param {string} seat @param {string} name */
-function land(S, seat, name) {
-  const tag = [...(mateRow(S.app, seat)?.querySelectorAll('.party-tag') || [])].find((x) => x.textContent?.startsWith(name));
-  S.move(tag, [{ transform: 'translateY(-26px) scale(1.12)', opacity: 0 }, { transform: 'translateY(-20px) scale(1.12)', opacity: 1, offset: .25, easing: 'cubic-bezier(.5, 0, .9, .5)' },
-    { transform: 'none', offset: .62 }, { transform: 'scale(1.06, .86)', offset: .74 }, { transform: 'none' }], { duration: 420 });
-}
-
-/** Карточку отбросило. @param {Stage} S @param {Element} n @param {number} k сила */
-const knock = (S, n, k) => S.move(n, [{ transform: 'none' }, { transform: `translate(${-9 * k}px, ${3 * k}px) rotate(${-.7 * k}deg)`, offset: .16 },
-  { transform: `translate(${4 * k}px, ${-1.5 * k}px) rotate(${.25 * k}deg)`, offset: .46 }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
-
-/** Соседние карточки вздрогнули: каждая от удара, на широком экране и вбок. @param {Stage} S @param {string} seat @param {{x: number, y: number}} c карточка, в которую ударило @param {number} k сила */
-function shake(S, seat, c, k) {
-  for (const n of /** @type {NodeListOf<HTMLElement>} */ (S.app.querySelectorAll(ROWS))) {
-    if (n.dataset.seat === seat) continue;
-    const p = S.at(n), dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy) || 1, f = k * Math.exp(-d / 150);
-    S.move(n, [{ transform: 'none' }, { transform: `translate(${dx / d * f}px, ${dy / d * f}px)`, offset: .25 }, { transform: 'none' }], { duration: 280, delay: d / 6 });
-  }
-}
-
-/** Цвет стекла полоски, слева и справа: осколки той же краски в любом облике. @param {Element} r @returns {number[][]} */
-function glass(r) {
-  const n = r.querySelector('.party-hp-f'), css = n ? getComputedStyle(n) : null;
-  const all = [...`${css?.backgroundImage} ${css?.backgroundColor}`.matchAll(/rgba?\(([^)]+)\)/g)].map((m) => m[1].split(',').map(Number)).filter((c) => (c[3] ?? 1) === 1); // блик и тень поверх — не краска
-  return all.length ? [all[all.length > 1 ? all.length - 2 : 0], all[all.length - 1]] : [[212, 92, 80], [236, 146, 98]];
-}
-
-/** Полоска хитов на карточке: put(0) — было, put(1) — стало. @param {Stage} S @param {string} seat @param {number[]} a @param {number[]} b */
-function bar(S, seat, a, b) {
-  const r = mateRow(S.app, seat), box = r?.querySelector('.party-hp'), f = /** @type {HTMLElement | null | undefined} */ (r?.querySelector('.party-hp-f')), n = r?.querySelector('.party-hp-v b');
-  if (!r || !box || !f || !n) return null;
-  f.style.transition = 'none';
-  const pct = (/** @type {number[]} */ v) => 100 * clamp(v[0] / Math.max(1, v[1]));
-  const put = (/** @type {number} */ q) => {
-    f.style.width = `${mix(pct(a), pct(b), q)}%`;
-    n.textContent = `${Math.round(mix(a[0], b[0], q))}`;
-  };
-  return { r, put, p: S.at(box), x0: pct(a) / 100, x1: pct(b) / 100, end: () => { put(1); f.style.transition = ''; } };
-}
-
-/** Сцены по имени события. @type {Record<string, (app: HTMLElement, e: MateEvent, o: Turn) => void>} */
+/** Сцены по имени события. @type {Record<string, (app: HTMLElement, e: import('./mates-kit.js').MateEvent, o: import('./mates-kit.js').Turn) => void>} */
 export const SCENES = {
   hurt(app, e, o) {
     const S = stage(app, { end: o.done }), g = S.g, a = e.a || [0, 0], b = e.b || [0, 0];
@@ -203,4 +141,84 @@ export const SCENES = {
       return t < END + 380;
     });
   },
+
+  heal(app, e, o) {
+    const S = stage(app, { end: o.done }), g = S.g, a = e.a || [0, 0], b = e.b || [0, 0];
+    const pic = mateRow(app, e.seat)?.querySelector('.party-pic');
+    if (!pic) { S.end(); return; }
+    const p = S.at(pic), R = Math.hypot(p.w, p.h) / 2, GATHER = 480, HIT = GATHER, SPREAD = HIT + 300, RUN = SPREAD + 720;
+    const motes = Array.from({ length: 26 }, () => {
+      const u = rnd(0, 6.28), d = rnd(28, 66);
+      return { x: p.x + Math.cos(u) * d, y: p.y + Math.sin(u) * d, d: rnd(0, 190), r: rnd(.8, 2), k: rnd(-14, 14) };
+    });
+    S.move(pic, [{ transform: 'none' }, { transform: 'scale(.93)', offset: .7 }, { transform: 'none' }], { duration: GATHER + 60, easing: 'ease-in-out' });
+    let hit = false, shed = 0;
+    /** @type {ReturnType<typeof bar>} */
+    let h = null;
+    S.run((t, dt) => {
+      for (const m of motes) { // тепло стягивается к портрету
+        const q = inn(part(t, m.d, GATHER - 30), 1.7);
+        if (q <= 0 || q >= 1) continue;
+        const s = Math.sin(q * Math.PI) * m.k;
+        g.globalAlpha = Math.min(1, q * 5);
+        g.fillStyle = '#ffd9c4';
+        g.beginPath();
+        g.arc(mix(m.x, p.x, q) + s, mix(m.y, p.y, q) - Math.abs(s) * .4, m.r, 0, 6.29);
+        g.fill();
+        g.globalAlpha = 1;
+      }
+      S.light(p.x, p.y, R * 1.7, .5 * inn(part(t, 80, HIT)) * (1 - part(t, HIT, HIT + 420)), '255, 190, 165');
+      if (t >= HIT && !hit) {
+        hit = true;
+        pushed(S, o.turn);
+        const now = mateRow(app, e.seat)?.querySelector('.party-pic');
+        if (now) press(S, now, 1.1);
+        h = bar(S, e.seat, a, b);
+        if (h) { h.put(0); S.back(h.end); }
+        for (let i = 0; i < 12; i++) {
+          const u = rnd(0, 6.28), v = rnd(40, 130);
+          S.crumb(p.x + Math.cos(u) * R * .7, p.y + Math.sin(u) * R * .7, Math.cos(u) * v, Math.sin(u) * v - 30, { ramp: RAMP.heal, fall: 420, r: rnd(.6, 1.5), life: rnd(.25, .45), len: .004 });
+        }
+      }
+      if (!hit) return true;
+      const q = out(part(t, HIT, SPREAD), 1.8), dry = both(part(t, SPREAD - 40, RUN - 180));
+      if (dry < 1) { // свет разлился по портрету и стекает вниз, в полоску
+        const top = mix(p.t, p.t + p.h, dry), l = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, Math.max(1, R * 1.5 * q));
+        l.addColorStop(0, 'rgba(255, 238, 224, .85)');
+        l.addColorStop(.8, 'rgba(255, 178, 150, .72)');
+        l.addColorStop(1, 'rgba(255, 178, 150, 0)');
+        g.save();
+        g.beginPath();
+        g.arc(p.x, p.y, Math.min(p.w, p.h) / 2, 0, 6.29);
+        g.clip();
+        g.fillStyle = l;
+        g.beginPath();
+        g.moveTo(p.l, p.t + p.h);
+        g.lineTo(p.l, top + Math.sin(t / 60) * 2);
+        g.quadraticCurveTo(p.x, top + Math.sin(t / 45 + 2) * 5, p.l + p.w, top + Math.sin(t / 60 + 1) * 2);
+        g.lineTo(p.l + p.w, p.t + p.h);
+        g.fill();
+        g.restore();
+      }
+      if (h) {
+        const r = out(part(t, SPREAD, RUN), 1.7), { p: line } = h, X = (/** @type {number} */ z) => line.l + line.w * z;
+        h.put(r);
+        const x = X(mix(h.x0, h.x1, r)), xs = X(h.x0), k = part(t, SPREAD - 60, SPREAD) * (1 - part(t, RUN - 60, RUN + 160));
+        if (k > 0) { // по полоске бежит тёплый край, за ним остаются новые хиты
+          const l = g.createLinearGradient(h.p.l, 0, x, 0);
+          l.addColorStop(0, 'rgba(255, 240, 226, 0)');
+          l.addColorStop(1, `rgba(255, 244, 234, ${.95 * k})`);
+          g.fillStyle = l;
+          g.beginPath();
+          g.roundRect(h.p.l, h.p.t, Math.max(2, x - h.p.l), h.p.h, 4);
+          g.fill();
+          S.light(x, h.p.y, 26, .55 * k, '255, 205, 180');
+          for (shed += dt * 40 * (1 - part(t, RUN - 200, RUN)); shed >= 1; shed--) S.crumb(rnd(xs, x), h.p.t, rnd(-10, 10), rnd(-60, -24), { ramp: RAMP.heal, fall: -50, r: rnd(.7, 1.7), life: rnd(.3, .6), len: 0 });
+        }
+      }
+      return t < RUN + 180;
+    });
+  },
+
+  ...COND_SCENES,
 };

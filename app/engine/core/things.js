@@ -589,7 +589,7 @@ export function whoSet(c, cmd) {
     const p = String(cmd.portrait);
     if (!p) delete who.portrait;
     else {
-      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выберите картинку с телефона');
+      if (!/^data:image\/(webp|png|jpeg);base64,/.test(p)) c.no('bad', 'Выберите картинку со своего устройства');
       if (p.length > PORTRAIT_MAX) c.no('long', 'Картинка слишком большая: выберите другую');
       who.portrait = p;
     }
@@ -769,6 +769,29 @@ export function levelDown(c) {
   fitLevel(c);
   putAside(c, was, lvl, before - after, gone);
   c.emit('level', { to: b.lv.length, cls: gone.cls });
+}
+
+/**
+ * level.swap {at, entry}: замены на уже взятом уровне at. Меняются только swap и ответы, которые замена открыла или закрыла:
+ * хиты, класс, подкласс и прежние ответы должны остаться теми же. Верен ли герой целиком, смотрит общая проверка в apply.
+ * @param {Ctx} c @param {any} cmd
+ */
+export function levelSwap(c, cmd) {
+  const b = c.h.build, was = b.lv[cmd.at - 1], e = cmd.entry;
+  if (!was || cmd.at < 2) c.no('bad', 'Такого уровня у героя нет');
+  const same = (/** @type {any} */ x, /** @type {any} */ y) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  if (['cls', 'hp', 'sub'].some((k) => !same(was[k], e[k]))) c.no('bad', 'На взятом уровне меняют только замены');
+  const inner = new Set([...(was.swap || []), ...(e.swap || [])].flatMap((x) => [x.in, x.out]).flatMap((id) => (c.rules.options.get(id)?.choose || []).map((/** @type {any} */ x) => x.id)));
+  for (const k of new Set([...Object.keys(was.picks || {}), ...Object.keys(e.picks || {})])) {
+    if (!same(was.picks?.[k], e.picks?.[k]) && !inner.has(k)) c.no('bad', 'На взятом уровне меняют только замены');
+  }
+  if (same(was.swap, e.swap) && same(was.picks, e.picks)) c.no('same', 'Ничего не изменилось: выберите, что заменить');
+  const before = c.sheet().hp.max;
+  b.lv = b.lv.map((/** @type {any} */ x, /** @type {number} */ i) => (i === cmd.at - 1 ? e : x));
+  c.dirty();
+  c.st.hp.cur = Math.max(0, c.st.hp.cur + c.sheet().hp.max - before);
+  fitLevel(c, true);
+  c.emit('level.swap', { at: cmd.at });
 }
 
 /**

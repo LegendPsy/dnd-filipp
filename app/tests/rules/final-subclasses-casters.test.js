@@ -26,6 +26,7 @@ test('жрец. Путь в могилу (XGE 20): следующий попав
 test('жрец. Хранитель душ (XGE 20): хиты по числу Костей хитов врага, раз до начала вашего следующего хода', () => {
   const h = hero('cleric', 17, 'grave-domain');
   h.state.hp.cur = 10;
+  assert.ok(!D(h).problems.some((/** @type {string} */ x) => x.includes('keeper-of-souls')), 'до ответа, сколько костей, ошибки счёта нет');
   const r = run(h, [...FIGHT, use('keeper-of-souls', { n: 12, self: true })]);
   assert.equal(r.state.hp.cur, 22);
   refuse(r, use('keeper-of-souls', { n: 3, self: true }));

@@ -18,6 +18,10 @@ async function start() {
   const root = document.getElementById('app');
   if (!root) throw new Error('В index.html нет <main id="app">');
 
+  if (/[?&]door=/.test(location.search)) { // ссылка входа для значка из прежней сборки: её место на своей странице (ui/login-door.js)
+    location.replace('../vhod-proba/' + location.search);
+    return;
+  }
   if (await applyWaitingUpdate()) return; // страница сейчас перезагрузится
   // iOS на экране «Домой»: после клавиатуры страница остаётся ниже экрана — возвращаем полную высоту
   keepFullHeight(root);
@@ -27,14 +31,9 @@ async function start() {
 
   if (/[#&]state=/.test(location.hash)) {
     const { cameBack } = await import('../ui/account.js');
-    if (await cameBack(root, localStorage)) return started(false);
+    await cameBack(localStorage);
   }
   const route = readRoute(location);
-  if (route.door) {
-    const { doorPage } = await import('../ui/account.js');
-    doorPage(root, route.door, localStorage);
-    return started(false);
-  }
   if (route.make || route.heroId || route.sample) {
     // вход обязателен, а здесь ещё не вошли: сначала вход, потом откроется то, куда шли
     const { mayPlay } = await import('../store/gate.js');

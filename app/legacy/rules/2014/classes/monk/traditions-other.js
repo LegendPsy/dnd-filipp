@@ -10,7 +10,7 @@ export const longDeath = {
     feats: [
         {
             id: 'long-death-touch', n: 'Касание смерти', en: 'Touch of Death',
-            acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'auto', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
+            acts: [{ id: 'long-death-touch', n: 'Касание смерти', cost: 'free', when: 'kill', tgt: { self: 'only' }, thp: 'max(1, mod.wis + clvl)', note: 'существо было в 5 футах от вас' }],
         },
         {
             id: 'hour-of-reaping', n: 'Час жатвы', en: 'Hour of Reaping',
@@ -132,14 +132,14 @@ export const mercy = {
             note: 'в Шквале ударов один из ударов можно заменить Исцеляющей рукой без траты ци (с 11 уровня — оба)',
         },
         {
-            id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch",
-            acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
+            id: 'physicians-touch', n: 'Прикосновение целителя', en: "Physician's Touch", lifts: ['hand-of-harm', 'hand-of-healing'],
+            acts: [{ id: 'physicians-touch', n: 'Прикосновение целителя', cost: 'free', if: 'did:hand-of-healing', range: 'touch', tgt: { n: 1, self: true }, cure: ['disease', 'blinded', 'deafened', 'paralyzed', 'poisoned', 'stunned'], cureOne: true, note: 'вместе с Исцеляющей рукой, тому же существу: одна болезнь или одно состояние из названных' }],
             note: 'Исцеляющая рука снимает одну болезнь или одно состояние: ослеплён, оглох, парализован, отравлен, ошеломлён; Повреждающая рука отравляет цель до конца вашего следующего хода (без спасброска)',
         },
-        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
+        { id: 'flurry-of-healing-and-harm', n: 'Шквал исцеления и повреждения', en: 'Flurry of Healing and Harm', lifts: ['hand-of-harm', 'hand-of-healing'], note: 'в Шквале ударов каждый удар можно заменить Исцеляющей рукой без ци; Повреждающая рука с ударом Шквала — без ци (всё так же раз в ход)' },
         {
             id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', en: 'Hand of Ultimate Mercy',
-            acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1 }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
+            acts: [{ id: 'hand-of-ultimate-mercy', n: 'Рука абсолютного милосердия', cost: 'action', range: 'touch', tgt: { n: 1, self: false }, pay: ki(5), use: { n: 1, on: 'long' }, heal: '4d10 + mod.wis', note: 'существо умерло не больше 24 часов назад и оживает с этими хитами' }],
         },
     ],
 };
@@ -230,7 +230,7 @@ export const ascendantDragon = {
             note: 'обе ауры — одно умение: раз до продолжительного отдыха на обе вместе',
         },
         {
-            id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect',
+            id: 'ascendant-aspect', n: 'Аспект восхождения', en: 'Ascendant Aspect', lifts: ['breath-of-the-dragon', 'aspect-of-the-wyrm'],
             mods: [{ k: 'sense.blindsight', v: 10 }],
             acts: [
                 {

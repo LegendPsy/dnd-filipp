@@ -10,7 +10,7 @@ import { el, btn, say, heroPic, picBox, fitLabels, keepFit } from './parts.js';
 import { undoBtn, hpSheet } from './fight.js';
 import { formNow, formMark, formInfo, leftText } from '../form.js';
 import { acSheet } from './ac.js';
-import { gearIcon } from '../magic.js';
+import { gearBtn } from '../gear.js';
 import { settingsSheet } from '../settings.js';
 import { warmPics } from '../../body/gl/pics.js';
 import { beingGlyph } from '../being-signs.js';
@@ -58,9 +58,7 @@ export function sheetTop(ctx, v) {
   help.setAttribute('aria-label', ctx.learn ? 'Обучение и справка' : 'Справка');
   help.append(el('b', '', '?'));
   // шестерёнка «Настройки» слева сверху (Алексей 2026-12-14): шторка настроек
-  const gear = btn('ft-ic ft-gear', () => settingsSheet(ctx));
-  gear.setAttribute('aria-label', 'Настройки');
-  gear.append(gearIcon());
+  const gear = gearBtn(() => settingsSheet(ctx));
   if (v.ac !== null && v.ac !== undefined) pic.append(acTile(v.ac, v.onAc || (() => {})));
   pic.append(undoBtn(ctx), help, gear);
 
@@ -176,7 +174,7 @@ function acTile(v, onTap) {
 /**
  * Хиты одной кнопкой (выбор Алексея 2026-12-13, вариант А, затем правка): тонкая полоса с числом, крупное сердце справа
  * выше полосы, рядом с именем; правый край полосы спрятан под серединой сердца.
- * Нажатие на сердце или полосу — окно хитов. На нуле у героя — ромбы спасбросков от смерти (hint).
+ * Кнопка — само сердце с запасом вокруг (Алексей 2026-12-28), полоса нажимается заодно: открывается окно хитов. На нуле у героя — ромбы спасбросков от смерти (hint).
  * @param {TopHp} hp
  */
 function hpPlate(hp) {
@@ -192,7 +190,7 @@ function hpPlate(hp) {
   if (hp.zero) b.classList.add('is-zero');
   // сердце справа, полоса уходит под его середину (Алексей 2026-12-13: сердце справа и выше, рядом с именем)
   const line = el('div', 'hp-line');
-  line.append(bar, hpSeal(hp, hp.seal));
+  line.append(bar, hpSeal(hp, hp.seal), el('i', 'hp-tap')); // hp-tap: место для пальца вокруг сердца
   b.append(line);
   if (hp.hint) b.append(hp.hint);
   return b;

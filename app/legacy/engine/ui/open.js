@@ -13,6 +13,7 @@ import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { savedLook, wearLook } from './skin.js';
+import { heartReady } from './live/born.js';
 import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
@@ -30,7 +31,7 @@ const saveOf = (s) => ({
     status: () => s.status(),
     flush: () => s.flush(),
 });
-const ENTER_WORDS = 'Чтобы он не потерялся вместе с телефоном и открывался на других, войдите через Google в главном меню.';
+const ENTER_WORDS = 'Чтобы он не потерялся вместе с устройством и открывался на других, войдите через Google в главном меню.';
 function askCard(root, s, words) {
     var _a;
     root.replaceChildren();
@@ -166,6 +167,7 @@ export async function openSheet(root, id, party) {
         });
     }
     function show(tab) {
+        var _a;
         if (!s)
             return null;
         const { hero, num } = s.journal;
@@ -178,9 +180,14 @@ export async function openSheet(root, id, party) {
             if (born)
                 localStorage.removeItem(BORN_KEY);
         }
-        catch (_a) { }
+        catch (_b) { }
         if (s.mode === 'play' || s.readonly)
             party = null;
+        if (born) {
+            const wait = (_a = (window).appLoading) === null || _a === void 0 ? void 0 : _a.step('Готовлю лист героя');
+            if (wait)
+                heartReady().finally(() => wait.done());
+        }
         sheet = mountSheet(root, {
             ...(born ? { born } : {}),
             hero, rules, learn, journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },

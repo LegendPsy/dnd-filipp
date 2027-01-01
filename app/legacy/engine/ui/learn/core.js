@@ -1,7 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/learn/core.js
 import { has, q, half, tile, tab, heart, now, field, COIN, SLOTS as slots, PAY } from './find.js';
-import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, USE } from './steps.js';
+import { tap, read, openLeft, openRight, shut, open, press, toss, result, answer, ready, slot, spent, any, FRIEND, USE } from './steps.js';
 import { WAR, hurtBy, halfOf } from './fight.js';
 import { save } from './first.js';
 import { wide } from '../wide-mode.js';
@@ -125,7 +125,7 @@ export const CORE = {
             steps: [
                 openRight('Короткий отдых. Проведите влево'),
                 tap('Нажмите «Песнь отдыха»', has('.mg-layer .ft-card', 'Песнь отдыха'), 'На «Бою» её нет: в бою она не нужна.'),
-                toss('Бросайте'),
+                ...FRIEND,
                 result('Пять хитов каждому', 'Скажите друзьям. Получат те, кто тоже тратил кости хитов.'),
                 ready(),
             ] },

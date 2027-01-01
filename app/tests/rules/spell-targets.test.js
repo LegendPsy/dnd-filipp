@@ -249,7 +249,8 @@ test('каждое действие каждого заклинания нажи
     const sh = derive(h, rules);
     for (const a of s.eff.acts) {
       if (a.next || a.cost === 'auto' || a.atk === 'melee-weapon' || !sh.acts.some((/** @type {any} */ x) => x.id === a.id)) continue;
-      go(h, { t: 'use', act: a.id });
+      // «Быстрый колчан» оплачивает выстрелы: без оружия ядро откажет до оплаты
+      go(a.grant ? { ...h, bag: { ...h.bag, items: [...h.bag.items, { uid: 'bow', id: 'longbow' }] } } : h, { t: 'use', act: a.id });
       n++;
     }
   }

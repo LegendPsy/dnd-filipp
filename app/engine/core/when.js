@@ -208,7 +208,7 @@ export function foeKnown(t, ctx) {
     return t.neg ? !ok : ok;
   }
   if (t.key !== 'foe' || ctx.foe === undefined || !ctx.marks) return undefined;
-  const ok = t.vals.some((v) => ctx.marks?.[v] === ctx.foe);
+  const ok = t.vals.some((v) => ctx.marks?.[v]?.includes(/** @type {string} */ (ctx.foe)));
   return t.neg ? !ok : ok;
 }
 

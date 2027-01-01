@@ -14,6 +14,7 @@
 
 import { ICON, COLORS } from './res-icons.js';
 import { glyphSvg, reliefAt } from './res-relief.js';
+import { resArt } from './sign-art.js';
 import { PSI_POOLS } from '../core/places.js';
 import { roman } from './words.js';
 
@@ -95,7 +96,8 @@ export const skinName = (key) => key.replace('*', 'any').replace('|', '_');
 /**
  * Правило CSS значка (рисунок и цвета) — в общий лист стилей, один раз на значок.
  * Главный тут облик: есть у него заливка --m-res-<запас> или рисунок --i-res-<запас>, знак берёт их и меняется
- * сразу везде; нет — рисунок и два цвета из таблицы res-icons.js.
+ * сразу везде; нет — рисунок и два цвета из таблицы res-icons.js. Облик, где нарисованы все знаки разом (--art-res),
+ * берёт клетку этого запаса (--sg-x, --sg-y).
  * @param {string} key
  */
 function ruleFor(key) {
@@ -110,7 +112,7 @@ function ruleFor(key) {
     sheet = st.sheet;
   }
   const fill = `--m-res-${skinName(key)}`, pic = `--i-res-${skinName(key)}`;
-  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]}}`, sheet.cssRules.length);
+  sheet?.insertRule(`.rs-k${i}{--rs-fill:var(${fill});--rs-m:var(${pic},url("data:image/svg+xml,${encodeURIComponent(glyphSvg(g))}"));--rs-3d:var(--m-res-relief,none) ${reliefAt(g)} no-repeat;--rs-a:${COLORS[a]};--rs-b:${COLORS[b]};${resArt(ICON[key])}}`, sheet.cssRules.length);
   return `rs-k${i}`;
 }
 
@@ -128,7 +130,7 @@ export function resLook(id = '', src) {
   // вещь и так подписана своим именем
   if (/** @type {any} */ (src)?.kind === 'item') return resClass('charge');
   const key = iconKey(id, src);
-  return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}`;
+  return key === null ? resClass(kind) : `${resClass(kind)} rs-ic ${ruleFor(key)}${resArt(ICON[key]) ? ' rs-art' : ''}`;
 }
 
 /** Классы камешка запаса. @param {string} kind */

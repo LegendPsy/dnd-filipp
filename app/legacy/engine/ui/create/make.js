@@ -24,6 +24,8 @@ import { stepRow, textField } from '../fields.js';
 import { sureAsk } from '../ask-box.js';
 import { deedBtn } from '../buttons.js';
 import { wide, wideOf, setWide } from '../wide-mode.js';
+import { closeTop } from '../win-back.js';
+import { enterIsTabbed } from '../tabbed.js';
 const SEARCH_FROM = 14;
 const LONG_NAME = 40;
 const CAMP_GROUP = { world: 'Миры', adv: 'Приключения' };
@@ -379,6 +381,8 @@ export function mountCreate(root, opts) {
                 inp.dispatchEvent(new Event('input'));
             }
         }
+        listEl.addEventListener('click', () => { if (document.activeElement === inp)
+            inp === null || inp === void 0 ? void 0 : inp.blur(); });
         listEl.addEventListener('scroll', () => { scrollAt[q.id] = listEl.scrollTop; }, { passive: true });
         const stopWords = (o) => (!o.ok ? `Сейчас нельзя: ${o.why}.` : o.why && q.kind === 'pick' ? `${cap(o.why)}.` : '');
         const mark = (now) => {
@@ -668,11 +672,40 @@ export function mountCreate(root, opts) {
     draw();
     if ((on === null || on === void 0 ? void 0 : on.hero) && !on.problems.length && aim() > 1)
         raise(on.hero);
+    addEventListener('keydown', (e) => {
+        if (!app.isConnected || e.defaultPrevented || e.repeat)
+            return;
+        if (e.key === 'Escape') {
+            if (closeTop(app))
+                e.preventDefault();
+            return;
+        }
+        if (e.key !== 'Enter' || enterIsTabbed() || (e.target instanceof Element && e.target.matches('input, textarea')))
+            return;
+        const card = app.querySelector('.drawer-layer .drawer.is-in, .app-notice:not(.is-off)');
+        const b = ([...(card || foot).querySelectorAll(card ? '.go:not(.go-soft)' : '.mk-next')]).find((x) => x.offsetParent && !x.disabled);
+        e.preventDefault();
+        b === null || b === void 0 ? void 0 : b.click();
+    });
     addEventListener('resize', () => { if (app.isConnected && fit()) {
-        drawer.hide();
         fresh = null;
         draw();
     } });
+    const vv = window.visualViewport;
+    let tall = 0, broad = 0;
+    const keys = () => {
+        var _a;
+        if (!vv || !app.isConnected)
+            return;
+        if (Math.abs(vv.width - broad) > 1) {
+            broad = vv.width;
+            tall = 0;
+        }
+        tall = Math.max(tall, vv.height);
+        app.classList.toggle('is-finding', tall - vv.height > 120 && !!((_a = document.activeElement) === null || _a === void 0 ? void 0 : _a.matches('.mk-opts > .fld-find input')));
+    };
+    keys();
+    vv === null || vv === void 0 ? void 0 : vv.addEventListener('resize', keys);
     return {
         get draft() { return d; },
         get cur() { return cur; },

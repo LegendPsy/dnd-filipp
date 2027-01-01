@@ -9,6 +9,7 @@ import { costOpen, turnState } from '../tile.js';
 import { actText } from '../../../texts/ru/describe.js';
 import { RAGE, rageAsks, rageHolds, raging } from '../../core/rage.js';
 import { noLine } from './fight.js';
+import { liftText } from '../lifts.js';
 const p = (box, t, c = 'drawer-text') => { const x = el('p', c, t); box.append(x); return x; };
 const frenzy = (ctx) => { var _a; return (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).some((a) => a.id === 'frenzy'); };
 function seen(ctx) {
@@ -74,7 +75,9 @@ export function rageOpen(ctx, a) {
             box.append(factBox([[hold ? 'Держится' : 'В этот ход', hold ? 'сама, пока вы в сознании' : why ? `держится: ${why}` : fight ? 'ещё ничего не записано' : 'боя нет']]));
             if (!hold)
                 p(box, 'Чтобы она не погасла, до конца своего хода атакуйте врага, промах тоже считается. Или пусть вас ранят. Если приложение не видело ни того, ни другого, в конце хода оно спросит.');
-            const t = actText(a);
+            const t = actText(a), better = liftText(ctx, a);
+            if (better)
+                sayMarked(box, better);
             if ((t === null || t === void 0 ? void 0 : t.f) || (t === null || t === void 0 ? void 0 : t.s))
                 sayMarked(box, t.f || t.s);
             const out = el('p', 'ft-note');

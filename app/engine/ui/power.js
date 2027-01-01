@@ -6,6 +6,7 @@ import { evaluate } from '../format/formula.js';
 import { PSI_POOLS, isElement } from '../core/places.js';
 import { psiTexts, elementTexts } from '../../texts/ru/features/powers.js';
 import { gistDice } from './tile.js';
+import { artAttr } from './sign-art.js';
 
 /** Знаки стихий. */
 const GLYPH = /** @type {Record<string, string>} */ ({
@@ -16,7 +17,7 @@ const GLYPH = /** @type {Record<string, string>} */ ({
 });
 GLYPH.all = `<g transform="scale(.5)">${GLYPH.fire}</g><g transform="translate(12) scale(.5)">${GLYPH.water}</g><g transform="translate(0 12) scale(.5)">${GLYPH.air}</g><g transform="translate(12 12) scale(.5)">${GLYPH.earth}</g>`;
 /** Знак стихии на плитке. @param {string} e */
-const elementGlyph = (e) => `<svg class="el-${e}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GLYPH[e]}</svg>`;
+const elementGlyph = (e) => `<svg${artAttr(`el-${e}`)} class="el-${e}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GLYPH[e]}</svg>`;
 
 /** Кости псионики героя: у воина-плута с обеими силами запасов два. @param {any} ctx @returns {string[]} */
 export const psiPools = (ctx) => PSI_POOLS.filter((id) => ctx.sheet.res?.[id]?.max > 0);

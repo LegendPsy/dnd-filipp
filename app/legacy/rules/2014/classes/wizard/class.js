@@ -53,7 +53,7 @@ export const wizard = {
         },
         { id: 'arcane-tradition', n: 'Магические традиции', en: 'Arcane Tradition', note: 'выбор подкласса на 2 уровне (LevelEntry.sub); умения на 2, 6, 10, 14 уровнях' },
         {
-            id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'tce',
+            id: 'cantrip-formulas', n: 'Формулы заговоров', en: 'Cantrip Formulas', book: 'tce', opt: 'swaps',
             rest: { swap: 'wizard-cantrips' },
             note: 'замена одного заговора после продолжительного отдыха: окно «Отдых»',
         },

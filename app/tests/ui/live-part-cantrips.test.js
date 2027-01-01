@@ -39,17 +39,17 @@ const USES = [
   ['blade-ward', sorc('blade-ward'), me], ['booming-blade', blade('booming-blade')], ['green-flame-blade', blade('green-flame-blade')], ['mage-hand', sorc('mage-hand')],
   ['produce-flame', druid('produce-flame'), { opts: { way: 'hold' } }], ['magic-stone', druid('magic-stone')], ['shillelagh', druid('shillelagh')],
 ];
-/** На «Бое» этим заговорам места нет, они играют в правой шторке. @type {[string, () => any][]} */
+/** Сами на «Бой» не встают, но игрок может их туда поставить (быстрые): играют и плиткой «Боя», и в правой шторке. @type {[string, () => any][]} */
 const DRAWER = [
   ...['control-flames', 'shape-water', 'mold-earth', 'gust', 'minor-illusion', 'prestidigitation', 'message'].map((id) => /** @type {[string, () => any]} */ ([id, sorc(id)])),
   ['encode-thoughts', sage], ['thaumaturgy', priest('thaumaturgy')], ['spare-the-dying', priest('spare-the-dying')], ['druidcraft', druid('druidcraft')],
 ];
 
 testPart({
-  name: 'заговоры', mats, jobs: 3,
-  scenes: { HOLDS: scenes.HOLDS, WAYS: Object.fromEntries(Object.entries(scenes.WAYS).filter(([id]) => !DRAWER.some((x) => x[0] === id))) },
+  name: 'заговоры', mats, jobs: 4,
+  scenes,
   casts: [['create-bonfire', first('create-bonfire', sorc('create-bonfire')), 0], ['dancing-lights', first('dancing-lights', sorc('dancing-lights')), 0]],
-  uses: USES.map(([id, who, more]) => [id, ['tile.deed', first(id, who), 'fight', [], [{ t: 'cast', spell: id, ...more }]]]),
+  uses: [...USES, ...DRAWER].map(([id, who, more]) => [id, ['tile.deed', first(id, who), 'fight', [], [{ t: 'cast', spell: id, ...more }]]]),
 });
 
 /** Телефон: правая шторка. Компьютер: страница «Умения», рядом с ней всегда открыта колонка бросков. @type {[string, any, string][]} */
@@ -59,7 +59,6 @@ for (const [where, size, tab] of PLACES) test(`заговоры умений, ${
   try {
     await Promise.all([0, 1, 2].map(async (k) => {
       for (const [id, who] of DRAWER.filter((_, i) => i % 3 === k)) {
-        assert.equal(first(id, who)(), null, `${id}: теперь есть и на «Бое», ему место в общей таблице`);
         const { ctx, page, errors } = await openAt(browser, server, past(who(), [], id), tab, size);
         await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
         const tile = page.locator(`.is-open .ft-card[data-spell="${id}"]`).first();

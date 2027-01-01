@@ -16,7 +16,7 @@ import { evaluate, toDice, average, FormulaError } from '../format/formula.js';
 import { makeRules, Report } from '../format/check.js';
 import { walkHero, spellSlots, castOf, bookOf, tomesOf, alwaysPrepared, classAdds, raceLangs } from '../format/hero.js';
 import { isDiceF } from './rolls.js';
-import { otherRec, ownEff } from './onme.js';
+import { onSelf, otherRec, ownEff } from './onme.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
 import { poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
@@ -143,7 +143,7 @@ export function derive(hero, rulesIn, opt = {}) {
   /** Действует ли запись правил у этого героя: книга включена, необязательное правило включено. @param {any} rec */
   const allowed = (rec) => {
     if (!rec) return false;
-    if (rec.opt && hero.house?.opt?.[rec.opt] !== true) return false;
+    if (rec.opt && !D.optOn(hero.house, rec.opt)) return false;
     if (Array.isArray(books) && rec.book && !books.includes(rec.book)) return false;
     return true;
   };
@@ -167,6 +167,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const wield = new Set(heldWeapons.flatMap((/** @type {any} */ x) => [x.it.id, x.it.base].filter(Boolean)));
   if (!heldWeapons.length) wield.add('none');
   for (const x of heldWeapons) wield.add(x.weapon.range);
+  if (heldWeapons.length || shieldIt) wield.add('guard');
   if (heldWeapons.some((/** @type {any} */ x) => x.it.eq === 'both')) wield.add('two');
   else if (heldWeapons.length === 1) wield.add('one');
   // по рукопашному оружию в каждой руке (Использование двух оружий: +1 КД)
@@ -208,22 +209,6 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // ——— действующие эффекты: на ком они ———
-  /**
-   * Эффект действует на самого героя? По умолчанию — да, если заклинание или умение не нацелено на других
-   * (нет цели, области, спасброска, атаки) или его дальность «на себя». opts.self в state.act решает явно.
-   * @param {any} rec @param {any} a
-   */
-  const onSelf = (rec, a) => {
-    if (a?.opts?.self === true) return true;
-    if (a?.opts?.self === false) return false;
-    if (!rec) return false;
-    // эффект на цели боя (Сглаз, Клятва вражды) меняет атаки самого героя по этой цели — он «на себе»
-    if (rec.eff?.foe || rec.eff?.caster) return true;
-    // эффект на чужих (Разящее око: сон, паника) заклинателя не касается, хоть дальность и «на себя»
-    if (rec.eff?.them) return false;
-    if (rec.range === 'self' || rec.tgt?.self === 'only') return true;
-    return !(rec.tgt || rec.area || rec.save || rec.atk);
-  };
   /** Найти действие (Act) героя по id: у умений, вещей и внутри эффектов. */
   /** @type {Map<string, {a:any, owner:Owner}>} */
   const myActs = new Map();
@@ -350,6 +335,7 @@ export function derive(hero, rulesIn, opt = {}) {
     conc: !!st.conc,
     cond: conds,
     act: actIds,
+    did: new Set(st.did || []),
     // запасы, которые копят: в записи героя накопленное лежит с минусом
     sum: new Set((st.sum || []).flatMap((/** @type {any} */ s) => [s.id, s.via])),
     have: new Set(Object.entries(st.res || {}).filter(([, v]) => Number(v) < 0).map(([k]) => k)),
@@ -1540,14 +1526,16 @@ export function derive(hero, rulesIn, opt = {}) {
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
+    // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
+    const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
     if (a.heal) {
       const more = laterHeal(ow);
-      out.heal = byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
+      out.heal = told(a.heal) ? null : byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
       if (more.plus) out.healPlus = more.plus;
       if (more.full) out.healFull = true;
     }
     // временные хиты добавляет другое умение (эликсир и Восстанавливающие реагенты)
-    if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
+    if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = told(a.thp) ? null : byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
       try {
         out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));
@@ -1788,6 +1776,11 @@ export function derive(hero, rulesIn, opt = {}) {
   };
 
   // ——— пассивные чувства (сюда нужны режимы бросков, поэтому лист собирается сначала) ———
+  // запасом вещи платит чужое умение («Лекарь» и комплект целителя): запас зовут вещью, а не её кнопкой «Стабилизировать»
+  for (const a of acts) for (const p of a.pay || []) {
+    const r = typeof p.res === 'string' ? res[p.res] : undefined;
+    if (r?.src?.kind === 'item' && a.src?.kind !== 'item' && r.src.n) r.n = r.src.n;
+  }
   const sheet = {
     id: hero.id,
     name: hero.who?.name,
@@ -1972,6 +1965,8 @@ function summonSheet(s, rules, varsFor, problems) {
     const out = sub(v);
     return Array.isArray(out) ? out : out ? [out] : [];
   };
+  // «Наделение повелителя цепи»: Сл заклинаний колдуна, скорость на выбор, оружие магическое (core/summons.js dcOf)
+  const chainDc = s.invest ? evaluate('spell.dc', varsFor({ ...ow, cls: 'warlock' }, { slot: s.slot ?? 0 })) : undefined;
   let hpMax = s.hpMax ?? x.hpAvg;
   if (hpMax === undefined) {
     try {
@@ -2025,7 +2020,7 @@ function summonSheet(s, rules, varsFor, problems) {
       // bare — урон без прибавок призванного (Наполненные удары дрейка: ровно 1к6)
       const extra = a.bare ? '' : (plus ? ' + pb' : '') + (s.add !== undefined ? ` + (${s.add})` : '') + (s.dmgAdd !== undefined && a.atk?.endsWith('-weapon') ? ` + ${s.dmgAdd}` : '');
       const dmg = (a.dmg || []).map((/** @type {any} */ d, /** @type {number} */ i) => ({ d: dice(extra && i === 0 ? `${d.d}${extra}` : d.d), t: sub(d.t) }));
-      const save = a.save && { ab: a.save.ab, dc: a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
+      const save = a.save && { ab: a.save.ab, dc: s.invest ? chainDc : a.save.dc === undefined || a.save.dc === 'spell' ? num('spell.dc') : num(a.save.dc), half: a.save.half || undefined };
       const rc = recharge(a);
       const more = {
         ...(save ? { save } : {}), ...(a.use ? { left: usesLeft(a) } : {}), ...(pool ? { left: poolLeft(s, pool) } : {}), ...(rc ? { recharge: rc } : {}),
@@ -2055,16 +2050,19 @@ function summonSheet(s, rules, varsFor, problems) {
     kind: s.kind, ride: !!s.ride, away: !!s.away, chain: !!s.chain, invest: !!s.invest, atkOk: s.atkOk, lim: s.lim, fury: fury > 1 ? fury : undefined,
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
-    speed: x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    speed: s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],
     mount: !!x.mount || s.kind === 'mount', noCheck: !!x.noCheck,
     res: list(x.res), imm: list(x.imm), vuln: list(x.vuln), cimm: x.cimm || [],
     cond: s.cond || [],
-    traits: (x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),
+    traits: [
+      ...(x.traits || []).map((/** @type {any} */ t) => ({ id: t.id, n: t.n, note: t.note, ...(t.prop ? { prop: Object.keys(t.prop)[0] } : {}) })),
+      ...(s.invest ? [{ id: 'chain-master-gift', n: 'Наделение повелителя цепи', note: 'его атаки оружием считаются магическими, а спасброски от него идут по вашей Сл заклинаний', prop: 'magicAtk' }] : []),
+    ],
     // общие свойства, которые ядро считает само (сопротивление немагическому, сопротивление магии, натиск …)
-    props: Object.assign({}, ...(x.traits || []).filter((/** @type {any} */ t) => t.prop).map((/** @type {any} */ t) => t.prop)),
+    props: Object.assign({}, ...(x.traits || []).filter((/** @type {any} */ t) => t.prop).map((/** @type {any} */ t) => t.prop), s.invest ? { magicAtk: true } : {}),
     noHarm: !!x.noHarm, made: !!x.made, ctrl: s.ctrl, wild: !!s.wild,
     attacks, acts,
     multi: multis[0] ?? null, multis,

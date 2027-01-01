@@ -22,7 +22,8 @@ import { sureAsk } from './ask-box.js';
 import { homeSheet } from './home-sheet.js';
 import { heroCloud, isSample } from './samples.js';
 import { heroLine, mainClass } from './hero-words.js';
-import { DOOR_MS, enter, knock, leaveAtDoor, loginUrl, me, openDoor, doorNumber, shutDoor, takeBack, waiting, wentOut } from '../store/account.js';
+import { WHY, doorLink, homeUrl } from './login-door.js';
+import { DOOR_MS, enter, knock, loginUrl, me, openDoor, shutDoor, takeBack, waiting, wentOut } from '../store/account.js';
 import { leaveMine, quitMine, syncMine } from '../store/mine.js';
 import { endPass, mayPlay, must, pass, passed, reach } from '../store/gate.js';
 import { isOwn, listLocal, readLocal } from '../store/local.js';
@@ -35,15 +36,6 @@ const AGAIN_MS = 20_000;
 /** Вернулись на главную сразу после сверки: второй раз сервер не спрашиваем. */
 const FRESH_MS = 5000;
 
-/** Почему вход не вышел, и что сделать. */
-const WHY = {
-  net: 'Нет связи с сервером. Нажмите ещё раз, когда появится интернет.',
-  cancel: 'Вход не закончен. Нажмите ещё раз, когда захотите.',
-  other: 'Этот вход начинали не здесь или слишком давно. Нажмите ещё раз.',
-  refused: 'Сервер не принял вход. Подождите минуту и нажмите ещё раз.',
-  late: 'Вход в браузере не закончился. Нажмите ещё раз.',
-  stopped: 'Не получилось войти? Нажмите ещё раз.',
-};
 /** После чего пускаем играть без сети: вход пробовали, и он не вышел. Передумал на странице Google — не то же самое. */
 const LET = ['net', 'refused', 'late', 'stopped'];
 /** Почему не вышло выйти или удалить аккаунт. */
@@ -54,12 +46,10 @@ const NOT_NOW = {
   left: 'Этот аккаунт уже удалён.',
 };
 
-/** Адрес приложения без всего, что после «?»: на него Google возвращает ответ. */
-const homeUrl = () => location.origin + location.pathname.replace(/index\.html$/, '');
 /** Открыто значком с экрана «Домой» на айфоне: страница Google там зависает, входить надо в браузере. */
 const fromIcon = () => /** @type {any} */ (navigator).standalone === true;
 
-/** Чем кончилась последняя попытка войти. @type {keyof typeof WHY | null} */
+/** Чем кончилась последняя попытка войти. @type {import('./login-door.js').Why | null} */
 let trouble = null;
 let synced = 0;
 
@@ -69,48 +59,13 @@ const mineEnv = (kv) => ({
   words: (cls) => { const h = { build: { lv: cls.map((c) => ({ cls: c })) } }; return { line: heroLine(h), cls: mainClass(h) }; },
 });
 
-/**
- * Страницу открыл Google: закончить вход. Зовёт boot.js до того, как что-то показать.
- * @param {HTMLElement} root @param {Storage} kv @returns {Promise<boolean>} true — на экране уже всё сказано (вход для значка)
- */
-export async function cameBack(root, kv) {
+/** Страницу открыл Google: закончить вход. Зовёт boot.js до того, как что-то показать. @param {Storage} kv */
+export async function cameBack(kv) {
   const g = takeBack({ kv }, location.hash);
-  if (!g) return false;
+  if (!g) return;
   history.replaceState(null, '', homeUrl() + (g.to || '')); // ответ Google в адресе не оставляем
-  if (g.door) {
-    const r = g.ok ? await leaveAtDoor({ kv }, g.door, g) : g;
-    doorPage(root, g.door, kv, r.ok ? 'done' : r.why);
-    return true;
-  }
   const r = g.ok ? await enter({ kv }, g) : g;
   trouble = r.ok ? null : r.why;
-  return false;
-}
-
-/**
- * Страница в браузере: вход для приложения со значка. Число здесь и там одно и то же: так видно, что впускаешь свой телефон,
- * а не того, кто прислал ссылку.
- * @param {HTMLElement} root @param {string} door @param {Storage} kv @param {'done' | keyof typeof WHY} [st]
- */
-export function doorPage(root, door, kv, st) {
-  root.replaceChildren();
-  const panel = el('section', 'panel'), col = el('div', 'home'), box = el('section', 'acc');
-  panel.dataset.body = 'panel';
-  box.dataset.st = st === 'done' ? 'done' : 'door';
-  const n = el('b', 'acc-n', String(doorNumber(door)));
-  if (st === 'done') box.append(el('h1', 'home-title', 'Готово'), n, el('p', 'home-note', 'Вернитесь в приложение: оно войдёт само. На айфоне для этого есть маленькая стрелка «◀» слева вверху.'));
-  else {
-    const go = goldBtn('Войти через Google', async () => {
-      go.disabled = true;
-      location.assign(await loginUrl({ kv }, homeUrl(), { door }));
-    }, 'acc-go');
-    go.dataset.press = '';
-    box.append(el('h1', 'home-title', 'Вход в приложение'), n, el('p', 'home-note', 'Такое же число сейчас на экране приложения? Тогда входите. Числа там нет или оно другое, значит, ссылку прислал кто-то чужой: закройте эту страницу.'), go);
-    if (st) box.append(el('p', 'acc-t is-bad', WHY[st]));
-  }
-  col.append(box);
-  panel.append(col);
-  root.append(panel);
 }
 
 /**
@@ -138,7 +93,7 @@ export function accountPart({ kv, again }) {
   /** Кнопка входа: со значка это ссылка в браузер, иначе вся страница уходит к Google. @param {string} label */
   const loginBtn = (label) => {
     if (fromIcon() && door) {
-      const a = goldLink(label, 'x-safari-' + homeUrl() + '?door=' + door.door, 'acc-go');
+      const a = goldLink(label, 'x-safari-' + doorLink(door.door), 'acc-go');
       a.dataset.press = '';
       a.addEventListener('click', (e) => {
         if (!net || !navigator.onLine) {
@@ -194,11 +149,11 @@ export function accountPart({ kv, again }) {
     if (waiting(env)) {
       const stop = softBtn('Отменить', () => { shutDoor(env); trouble = must() ? 'stopped' : null; void ready(true); }, 'acc-stop');
       const copy = softBtn('Скопировать ссылку для входа', async () => {
-        const ok = await navigator.clipboard.writeText(homeUrl() + '?door=' + door?.door).then(() => true, () => false);
+        const ok = await navigator.clipboard.writeText(doorLink(door?.door || '')).then(() => true, () => false);
         copy.textContent = ok ? 'Скопировано: вставьте в браузер' : 'Не вышло скопировать';
       }, 'acc-copy');
       for (const b of [stop, copy]) b.dataset.press = '';
-      put('wait', say('Войдите в браузере, там должно быть это же число:'), el('b', 'acc-n', String(door?.number ?? '')), say('Потом вернитесь сюда: приложение войдёт само. Браузер не открылся? Скопируйте ссылку и вставьте её в любой браузер на этом телефоне.'), copy, stop);
+      put('wait', say('Войдите в браузере, там должно быть это же число:'), el('b', 'acc-n', String(door?.number ?? '')), say('Потом вернитесь сюда: приложение войдёт само. Браузер не открылся? Скопируйте ссылку и вставьте её в любой браузер на этом устройстве.'), copy, stop);
       timer = setTimeout(tick, KNOCK_MS);
     } else if (!m && must() && passed(kv) === 'net') {
       put('pass', el('b', 'acc-who', 'Игра без сети'), say('Интернет появится, войдёте через Google, и всё наигранное уйдёт в аккаунт.'));

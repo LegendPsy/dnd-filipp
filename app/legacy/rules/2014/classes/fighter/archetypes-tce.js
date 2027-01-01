@@ -68,8 +68,8 @@ export const runeKnight = {
             id: 'runic-shield', n: 'Рунический щит', en: 'Runic Shield',
             acts: [{ id: 'runic-shield', n: 'Рунический щит', cost: 'reaction', when: 'ally-hit', range: 60, use: { n: 'pb', on: 'long' }, note: 'атакующий перебрасывает к20 и берёт новый бросок' }],
         },
-        { id: 'great-stature', n: 'Великий рост', en: 'Great Stature', note: 'вы вырастаете на 3к4 дюйма; кость «Мощи великана» к8' },
+        { id: 'great-stature', n: 'Великий рост', en: 'Great Stature', lifts: ['giants-might'], note: 'вы вырастаете на 3к4 дюйма; кость «Мощи великана» к8' },
         { id: 'master-of-runes', n: 'Мастер рун', en: 'Master of Runes', note: 'каждую руну можно пробудить дважды до короткого или продолжительного отдыха (формула use у рун)' },
-        { id: 'runic-juggernaut', n: 'Рунический джаггернаут', en: 'Runic Juggernaut', mods: [{ k: 'size.min', v: 4, if: 'act:giants-might' }, { k: 'reach', v: 5, if: 'act:giants-might' }], note: 'кость «Мощи великана» к10; можно стать Огромным, досягаемость +5 футов' },
+        { id: 'runic-juggernaut', n: 'Рунический джаггернаут', en: 'Runic Juggernaut', lifts: ['giants-might'], mods: [{ k: 'size.min', v: 4, if: 'act:giants-might' }, { k: 'reach', v: 5, if: 'act:giants-might' }], note: 'кость «Мощи великана» к10; можно стать Огромным, досягаемость +5 футов' },
     ],
 };

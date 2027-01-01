@@ -73,6 +73,9 @@ export function stateToken(t, s) {
         case 'act':
             ok = t.vals.some((v) => s.act.has(v));
             break;
+        case 'did':
+            ok = t.vals.some((v) => { var _a; return !!((_a = s.did) === null || _a === void 0 ? void 0 : _a.has(v)); });
+            break;
         case 'sum':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.sum) === null || _a === void 0 ? void 0 : _a.has(v)); });
             break;
@@ -92,7 +95,7 @@ export function stateToken(t, s) {
             });
             break;
         case 'turn':
-            ok = s.turn === undefined ? undefined : t.vals.includes(s.turn) || (((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own')));
+            ok = t.val === 'fight' ? s.turn !== undefined : s.turn === undefined ? undefined : t.vals.includes(s.turn) || (((_a = s.round) !== null && _a !== void 0 ? _a : 1) <= 1 && (t.vals.includes('round1') || (t.vals.includes('first') && s.turn === 'own')));
             break;
         case 'see':
             ok = t.vals.some((v) => { var _a; return !!((_a = s.see) === null || _a === void 0 ? void 0 : _a.has(v)); });
