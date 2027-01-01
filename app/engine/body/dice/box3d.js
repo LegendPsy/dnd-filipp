@@ -222,7 +222,7 @@ export function createTray3d(canvas, opts = {}) {
   uniform vec3 uSkA; uniform vec3 uSkB; uniform vec4 uSk; // вещество на кубике (skin): корка, жар, (сколько, сколько жара, рисунок, время)
   uniform sampler2D uTex; uniform sampler2DShadow uShadow;
   uniform int uMode; uniform vec3 uLight; uniform vec3 uEye; uniform vec3 uBase; uniform vec3 uInk;
-  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло)
+  uniform vec4 uRim; uniform mat3 uNM; // камень скина (look): металл рёбер и сам рисунок (w: 0 — аметист «Огранки», 1 — болотное стекло, 2 — осколок камня)
   uniform float uTexel; uniform float uShade; uniform highp sampler2D uDepth; uniform float uSoft; uniform float uInkA;
   out vec4 o;
   float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.11369, 0.13787)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
@@ -274,6 +274,24 @@ export function createTray3d(canvas, opts = {}) {
     col *= 1.0 - 0.45 * (1.0 - smoothstep(rim, rim + 0.03, vE)) - 0.4 * (1.0 - smoothstep(R, R + 0.035, c));
     return mix(max(col, 0.0), br, metal);
   }
+  // осколок («Чародей»): тёмный сколотый камень, а свет идёт ИЗНУТРИ через трещины: они лежат в глубине, поэтому при
+  // вращении сдвигаются за гранью. Сами собой не мигают: всё движение от вращения кубика.
+  vec3 stone(vec3 N, vec3 V, vec3 Hv, float d, float sh){
+    vec3 Vo = normalize(transpose(uNM) * V); float l = d * mix(0.35, 1.0, sh), lum = dot(uBase, vec3(0.3, 0.6, 0.1));
+    vec3 p = mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * vO;
+    float n = ns(p * 5.0 + 2.3) * 0.6 + ns(p * 13.0 + 7.1) * 0.4, fw = fwidth(vE) + 1e-4;
+    // сколы: широкая фаска неровной ширины, у каждой своя светлота
+    float w = 0.050 + 0.055 * ns(p * 7.0 + 4.0), bev = 1.0 - smoothstep(w - fw, w + fw, vE);
+    vec3 col = mix(vec3(0.125, 0.142, 0.225), vec3(0.195, 0.218, 0.325), n) * (0.50 + 0.95 * l);
+    col = mix(col, vec3(0.34, 0.38, 0.55) * (0.30 + 0.95 * l) * (0.66 + 0.55 * ns(p * 9.0)), bev);
+    col += vec3(0.72, 0.77, 1.0) * (1.0 - smoothstep(0.0, 0.012 + fw, vE)) * (0.25 + 0.5 * l);
+    // трещины: от рёбер к середине гаснут, под цифрой камень целый
+    vec3 q = p - (mat3(0.36, 0.48, -0.8, -0.8, 0.6, 0.0, 0.48, 0.64, 0.6) * Vo) * 0.10; float a = ns(q * 1.55 + 11.3) * 0.78 + ns(q * 5.1 + 3.9) * 0.22, r = abs(2.0 * a - 1.0), cw = fwidth(r) + 1e-4;
+    float near = 1.0 - smoothstep(0.08, 0.24, vE), c = (1.0 - smoothstep(0.010, 0.010 + cw * 1.3, r)) * near, halo = pow(1.0 - smoothstep(0.0, 0.15, r), 2.0) * near;
+    vec3 g = uBase * mix(1.35, 1.0, smoothstep(0.30, 0.6, lum));
+    col += g * halo * 0.42 + (g * 0.55 + 0.16) * c;
+    return col + vec3(0.85, 0.88, 1.0) * pow(max(dot(N, Hv), 0.0), 34.0) * 0.16 * sh * (0.4 + n);
+  }
   float shadow(){
     vec3 p = vL.xyz / vL.w * 0.5 + 0.5;
     if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return 1.0;
@@ -318,7 +336,8 @@ export function createTray3d(canvas, opts = {}) {
       float sp = pow(max(dot(N, Hv), 0.0), 60.0) * 0.55 * sh;
       col += vec3(1.0, 0.94, 0.84) * sp + vec3(0.85, 0.78, 1.0) * fr;
       col = mix(col, vec3(0.96, 0.87, 0.67) * (0.55 + 0.5 * d * mix(0.5, 1.0, sh)), edge * 0.6);
-      if (uRim.w > 0.5) col = bog(N, V, Hv, d, sh, edge);
+      if (uRim.w > 1.5) { col = stone(N, V, Hv, d, sh); edge = 0.0; }
+      else if (uRim.w > 0.5) col = bog(N, V, Hv, d, sh, edge);
       if (uSk.x > 0.0) col = skin(col, edge, d * mix(0.35, 1.0, sh));
       o = vec4(col, 1.0);
     } else if (uMode == 2) {
@@ -474,7 +493,7 @@ export function createTray3d(canvas, opts = {}) {
   }
 
   /**
-   * Камень кубика из скина: краска, цифры, металл рёбер, рисунок (0 — аметист, 1 — болотное стекло) и буквы граней.
+   * Камень кубика из скина: краска, цифры, металл рёбер, рисунок (0 — аметист, 1 — болотное стекло, 2 — осколок камня) и буквы граней.
    * Меняется между бросками; буквы к этому времени уже загружены (roll2.js).
    * @param {DieLook} [v]  пусто — как в «Огранке»
    */

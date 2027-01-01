@@ -41,7 +41,7 @@ html:root .drawer-layer:not(.is-open) .drawer-dim { transition-duration: var(--l
 html:root .drawer-layer.has-spot .drawer-dim { background: none; }
 html:root .card-spot {
   position: absolute; pointer-events: none; border-radius: 12px;
-  box-shadow: 0 0 0 200vmax rgba(var(--g-night-13), .5); outline: 1.5px solid rgba(var(--l-gold), .8); outline-offset: 0;
+  box-shadow: 0 0 0 200vmax rgba(var(--g-night-13), .5); outline: 1.5px solid var(--spot-line, rgba(var(--l-gold), .8)); outline-offset: 0;
   opacity: 0; transition: opacity var(--leave) linear; /* уход: тень сходит за то же время, что смыкается карточка */
 }
 html:root .drawer-layer.is-open .card-spot { opacity: 1; transition: opacity .16s ease; }
