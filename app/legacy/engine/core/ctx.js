@@ -57,6 +57,7 @@ export class Ctx {
         this._sheet = null;
         this._subst = null;
         this.viaAct = null;
+        this.hold = null;
         this.acted = false;
         this.deed = false;
         this.harm = false;
@@ -159,6 +160,12 @@ export class Ctx {
         this.emitRoll(e);
         return e;
     }
+    edgeActs(e) {
+        if (e.sum || !onEdge(e))
+            return undefined;
+        const list = this.sheet().acts.filter((v) => { var _a, _b; return v.ok !== false && [].concat(((_b = (_a = this.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.when) || []).includes(('edge')); });
+        return list.map((v) => { var _a, _b, _c; return ((_b = (_a = this.rules.acts.get(v.id)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.n) || ((_c = v.src) === null || _c === void 0 ? void 0 : _c.n); }).join(', ') || undefined;
+    }
     emitRoll(e, re) {
         var _a, _b;
         this.emit('roll', {
@@ -170,6 +177,7 @@ export class Ctx {
             sum: e.sum || undefined,
             ...(e.word !== undefined ? { word: e.word } : {}),
             whom: e.whom ? { ...e.whom } : undefined,
+            edge: this.edgeActs(e),
         });
     }
     d20(q, o = {}) {
@@ -196,12 +204,12 @@ export class Ctx {
             const own = info.fate ? (this.st.act || []).find((a) => { var _a; return a.id === 'portent-self' && ((_a = a.opts) === null || _a === void 0 ? void 0 : _a.v) !== undefined; }) : undefined;
             const set = info.fate && !own ? (this.st.act || []).map((a) => { var _a, _b; return (_b = (_a = actRec(this.rules, a)) === null || _a === void 0 ? void 0 : _a.eff) === null || _b === void 0 ? void 0 : _b.d20; }).find((v) => v !== undefined) : undefined;
             const fate = own ? own.opts.v : set !== null && set !== void 0 ? set : info.fixed;
-            const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+            const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: !!info.reroll1 }, this.src);
             if (info.third && adv > 0 && fate === undefined)
                 r.dice.push(rollDie(20, this.src));
             const plus = this.plusDice(info.dice);
             const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-            e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+            e = { kind, dice: r.dice.map((v, i) => ({ d: 20, v, ...(i === r.re ? { was: 1, by: info.reroll1 } : {}) })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
             e.parts = partsOf(sh, q, info, o, mod);
             const why = whyOf(info, o);
             if (why)
@@ -445,6 +453,7 @@ function whyOf(info, o) {
         out.no = no;
     return Object.keys(out).length ? out : undefined;
 }
+export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e === null || e === void 0 ? void 0 : e.kind) && (e.nat === 1 || e.nat === 20);
 export function d20Total(e) {
     var _a;
     const vals = e.dice.map((x) => x.v);

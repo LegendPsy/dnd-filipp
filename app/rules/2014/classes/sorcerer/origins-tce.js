@@ -142,7 +142,7 @@ export const clockworkSoul = {
       id: 'clockwork-cavalcade', n: 'Заводная кавалькада', en: 'Clockwork Cavalcade',
       acts: [{
         id: 'clockwork-cavalcade', cost: 'action', use: { n: 1, on: 'long' }, payAlt: [{ res: 'sorcery-points', n: 7 }],
-        range: 'self', area: { shape: 'cube', size: 30 }, heal: 100,
+        range: 'self', area: { shape: 'cube', size: 30 }, tgt: { self: true, many: true, share: true }, heal: 100,
         note: '100 хитов делятся между существами по выбору; чинит предметы целиком в кубе; заканчивает заклинания 6 круга и ниже на выбранных',
       }],
     },

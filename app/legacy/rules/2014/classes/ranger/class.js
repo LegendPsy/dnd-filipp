@@ -146,7 +146,7 @@ export const ranger = {
                 }],
         },
         {
-            id: 'ranger-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+            id: 'ranger-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'swaps',
             note: 'замена записана у выбора стиля: swap asi-tce',
         },
         { id: 'ranger-extra-attack', n: 'Дополнительная атака', en: 'Extra Attack', mods: [{ k: 'attacks', v: 2 }] },

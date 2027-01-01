@@ -1,6 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/magic.js
 import { el, say, sayMarked } from './tabs/parts.js';
+import { liftText } from './lifts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
@@ -21,7 +22,28 @@ import { originBox } from './desc.js';
 import { actsOf } from './drawer.js';
 import { originOfFeat } from './origin.js';
 import { factBox } from './nums.js';
-const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|(.+-)?fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+function selfWork(rules, f) {
+    var _a, _b, _c;
+    const o = rules.options.get(f.id);
+    if (!o)
+        return !!ownPick(rules, f);
+    if (((_a = o.acts) === null || _a === void 0 ? void 0 : _a.length) || ['metamagic', 'artificer-infusion'].includes(o.grp))
+        return false;
+    return !((_b = o.spells) === null || _b === void 0 ? void 0 : _b.length) || !!((_c = o.mods) === null || _c === void 0 ? void 0 : _c.length);
+}
+const SEEN = /^(prof|exp|asi|size$|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic)/;
+function ownPick(rules, f) {
+    var _a, _b, _c, _d, _e, _f;
+    const c = (_a = rules.choices.get(f.ch)) === null || _a === void 0 ? void 0 : _a.c;
+    const o = (_c = (_b = c === null || c === void 0 ? void 0 : c.from) === null || _b === void 0 ? void 0 : _b.opts) === null || _c === void 0 ? void 0 : _c.find((x) => x.id === f.id);
+    if (!o || ((_d = o.acts) === null || _d === void 0 ? void 0 : _d.length) || ((_e = o.data) === null || _e === void 0 ? void 0 : _e.at))
+        return null;
+    if (!(o.mods || []).some((m) => !SEEN.test(m.k)) && !o.note && !(((_f = o.data) === null || _f === void 0 ? void 0 : _f.dmg) && (o.data.area || o.data.save || /дракон/i.test(c.n))))
+        return null;
+    const n = /\s/.test(o.n) || /^Какое умение/.test(c.n) ? o.n : `${c.n.replace(/, \d+ уровень$/, '')}: ${o.n}`;
+    return { ...f, n, ...(o.note ? { note: o.note } : {}) };
+}
 export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
     const box = el('span', 'mg-pips');
     if (max > 10) {
@@ -99,7 +121,8 @@ export function magicOf(ctx) {
         (_o = spells.get(sp.id)) === null || _o === void 0 ? void 0 : _o.srcs.push(sp);
     }
     const srcIds = new Set(acts.map((a) => { var _a; return (_a = a.src) === null || _a === void 0 ? void 0 : _a.id; }));
-    const feats = foeFeats(s, (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
+    const feats = foeFeats(s, (s.feats || []).filter((f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+        .map((f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
     const out = {
         pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
         spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -146,7 +169,8 @@ export function featSheet(ctx, f, act) {
     const t = f.beast && f.note ? ({ s: f.note }) : featureText(f);
     const og = f.beast ? null : originOfFeat(ctx, f);
     ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${(og === null || og === void 0 ? void 0 : og.kind) || 'умение'} · работает само`, body: (box) => { act === null || act === void 0 ? void 0 : act(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o)
-            box.append(o); if (t === null || t === void 0 ? void 0 : t.f)
+            box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better)
+            sayMarked(box, better); if (t === null || t === void 0 ? void 0 : t.f)
             sayMarked(box, t.f);
         else if (t === null || t === void 0 ? void 0 : t.s)
             sayMarked(box, t.s);

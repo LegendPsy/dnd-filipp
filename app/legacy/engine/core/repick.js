@@ -97,9 +97,11 @@ function pool(hero, rules, f) {
     return [];
 }
 function clsFits(w, f, id) {
-    var _a, _b, _c;
-    const need = (_c = (_b = (_a = f.opts) === null || _a === void 0 ? void 0 : _a.find((o) => o.id === id)) === null || _b === void 0 ? void 0 : _b.pre) === null || _c === void 0 ? void 0 : _c.cls;
-    return !need || need.some((x) => w.levels[x] > 0);
+    var _a, _b;
+    const ok = (p) => !p || ((!p.cls || p.cls.some((x) => w.levels[x] > 0))
+        && (!p.has || p.has.some((x) => w.owned.some((o) => o.id === x)))
+        && (!p.or || p.or.some(ok)));
+    return ok((_b = (_a = f.opts) === null || _a === void 0 ? void 0 : _a.find((o) => o.id === id)) === null || _b === void 0 ? void 0 : _b.pre);
 }
 function fits(hero, rules, put, f, taken) {
     const all = pool(hero, rules, f).filter((id) => !taken.includes(id));

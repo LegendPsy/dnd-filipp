@@ -34,7 +34,7 @@ const HIT = ['^Длинный меч', '^Бросить', '^Попал'], HURT =
 /** Рисунки у кубиков: чей рисунок, чей герой, что нажать: «>имя» плитка в правой шторке, «=число» вписать урон, «^слово» кнопка сверху. @type {[string, () => any, string[]][]} */
 const AT_DICE = [
   ...['red', 'silver', 'green', 'black', 'blue'].map((c) => /** @type {[string, () => any, string[]]} */ (['races-breath', () => dragonborn(c), ['>breath-weapon', '^Бросить', '^Готово']])),
-  ['races-kintsugi', WHO['healing-hands-2022'], ['>healing-hands-2022', '^Бросить', '^Готово']], ['races-spit', WHO['acid-spit'], ['>acid-spit', '^Бросить', '^Готово']],
+  ['races-kintsugi', WHO['healing-hands-2022'], ['>healing-hands-2022', '^Выбрать, на кого', '^Другого', '^Готово']], ['races-spit', WHO['acid-spit'], ['>acid-spit', '^Бросить', '^Готово']],
   ['races-ambush', WHO['surprise-attack'], [...HIT, '^Внезапное нападение', '^Применить', '^Бросить', '^Готово']], ['races-ambush', WHO['surprise-attack-2022'], [...HIT, '^Внезапное нападение', '^Применить', '^Бросить', '^Готово']],
   ['fury-of-the-small', WHO['fury-of-the-small'], [...HIT, '^Разъярённая мелкота', '^Применить', '^Бросить', '^Готово']], ['fury-of-the-small-2022', WHO['fury-of-the-small-2022'], [...HIT, '^Разъярённая мелкота', '^Применить', '^Бросить', '^Готово']],
   ...['cats-claws', 'cats-claws-2022', 'talons', 'talons-2022'].map((id) => /** @type {[string, () => any, string[]]} */ ([/^cat/.test(id) ? 'races-cat' : 'races-talons', WHO[id], ['^Удар без оружия', '^Бросить', '^Попал', '^Готово']])),

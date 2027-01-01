@@ -73,20 +73,19 @@ export function rollDice(count, sides, src = cryptoSource) {
  *   min: выпавшее ниже — считается этим числом («Надёжный талант»: 10);
  *   reroll1: единицу один раз перебросить и взять новое («Везучий» полурослика).
  * @param {Source32} [src]
- * @returns {{dice: number[], first: number[], kept: number, adv: number}}
- *   dice — что легло на стол (после переброса), first — что выпало сначала, kept — какое берётся (после min)
+ * @returns {{dice: number[], first: number[], kept: number, adv: number, re?: number}}
+ *   dice — что легло на стол (после переброса), first — что выпало сначала, kept — какое берётся (после min),
+ *   re — номер кубика, на котором перебросили единицу (новое число может снова быть 1)
  */
 export function rollD20(how = {}, src = cryptoSource) {
   const adv = Math.sign(how.adv || 0);
   const first = adv ? [rollDie(20, src), rollDie(20, src)] : [rollDie(20, src)];
   const dice = [...first];
-  if (how.reroll1) {
-    const i = dice.indexOf(1);
-    if (i >= 0) dice[i] = rollDie(20, src);
-  }
+  const re = how.reroll1 ? dice.indexOf(1) : -1;
+  if (re >= 0) dice[re] = rollDie(20, src);
   let kept = adv > 0 ? Math.max(...dice) : adv < 0 ? Math.min(...dice) : dice[0];
   if (how.min && kept < how.min) kept = how.min;
-  return { dice, first, kept, adv };
+  return { dice, first, kept, adv, ...(re >= 0 ? { re } : {}) };
 }
 
 /**

@@ -139,7 +139,8 @@ export function offers(hero, ev, rulesIn) {
         if (raw.hook === 'divination-slot' && castRec)
             opts.lvl = Math.max(castRec.lvl, (_e = ev.slot) !== null && _e !== void 0 ? _e : 0);
         if (after)
-            Object.assign(opts, afterOpts(raw, ev, rolled));
+            Object.assign(opts, afterOpts(raw, ev, rolled, castRec === null || castRec === void 0 ? void 0 : castRec.lvl));
+        sayDice(o, raw, opts, sh);
         const paySlot = (raw.pay || []).find((p) => p.slot !== undefined);
         if (paySlot) {
             const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own ? sh.slots : sh.slotsPay);
@@ -159,7 +160,7 @@ export function offers(hero, ev, rulesIn) {
             o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
         }
         else {
-            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
+            judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined || raw.hook === 'soak-dmg'; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
         }
         if (raw.hook === 'drake-strike' && opts.type && o.dmg)
             o.dmg = o.dmg.map((d) => ({ ...d, t: opts.type }));
@@ -297,12 +298,12 @@ export function moments(hero, rulesIn) {
         list.push({ t: 'zone', n: 'существо вошло в вашу область или начало в ней ход', names: zones.map((a) => rules.spells.get(a.id).n), zone: zones.map((a) => a.id) });
     return list;
 }
-function afterOpts(raw, ev, rolled) {
+function afterOpts(raw, ev, rolled, own) {
     const o = { rolls: rolled.map((x) => x.id) };
     if (ev.spell)
         o.spell = ev.spell;
-    if (ev.slot)
-        o.lvl = ev.slot;
+    if (ev.slot || own)
+        o.lvl = ev.slot || own;
     if ((raw.alter || []).some((a) => a.k === 'heal.reroll')) {
         const e = rolled.find((x) => x.kind === 'heal');
         if (e) {
@@ -311,6 +312,26 @@ function afterOpts(raw, ev, rolled) {
         }
     }
     return o;
+}
+function sayDice(o, raw, opts, sh) {
+    var _a, _b;
+    const p = (raw.pay || []).find((x) => x.hd === 'n' || x.n === 'n' || x.charges === 'n');
+    if (!p)
+        return;
+    const n = p.lvl ? opts.lvl : opts.n;
+    const left = Object.entries(sh.hd || {}).map(([d, v]) => ({ d: Number(d), left: v.max - v.used })).filter((x) => x.left >= (n || 1)).sort((a, b) => b.d - a.d);
+    const die = (_b = (_a = left[0]) === null || _a === void 0 ? void 0 : _a.d) !== null && _b !== void 0 ? _b : Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
+    const say = (d) => {
+        const t = String(d);
+        if (!/\(n\)d/.test(t))
+            return d;
+        const s = t.replace('(die)', String(die)).replace('(n)d', `${n || 1}d`);
+        return n ? s : s.replace(/^1d(\d+)/, '1d$1 за каждую');
+    };
+    if (o.dmg)
+        o.dmg = o.dmg.map((d) => ({ ...d, d: say(d.d) }));
+    if (o.heal)
+        o.heal = say(o.heal);
 }
 export function triggerText(t) {
     return D.TRIGGERS[t] || t;

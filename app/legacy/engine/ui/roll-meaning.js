@@ -7,6 +7,9 @@ export const ROLL_NAMES = ({
     surge: 'К20 на волну дикой магии', 'surge-table': 'Таблица волн', recharge: 'Перезарядка',
 });
 export function rollMeaning(e, events) {
+    return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+}
+function meaning(e, events) {
     var _a, _b, _c, _d, _e;
     const after = events.slice(events.indexOf(e) + 1);
     const next = (t) => after.find((x) => x.t === t);

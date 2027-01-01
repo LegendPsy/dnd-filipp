@@ -39,7 +39,7 @@ const ROLLED = [
 ];
 /** Живут в правой шторке: дело, герой, что нажать. Только настоящие нажатия: на компьютере играет лишь нажатая плитка. @type {[string, () => any, string[]][]} */
 const DRAWER = [
-  ['defensive-duelist-parry', feat('defensive-duelist', RAPIER), []], ['inspiring-leader-speech', feat('inspiring-leader'), []], ['shield-master-evade', feat('shield-master'), []],
+  ['defensive-duelist-parry', feat('defensive-duelist', RAPIER), []], ['inspiring-leader-speech', feat('inspiring-leader'), ['^Выбрать, на кого', '^Вы среди целей']], ['shield-master-evade', feat('shield-master'), []],
   ['bountiful-luck', feat('bountiful-luck', { race: 'halfling' }), []], ['fade-away', feat('fade-away', { race: 'gnome' }), []], ['flames-of-phlegethos', feat('flames-of-phlegethos', { race: 'tiefling' }), []],
   ['tavern-brawler-grab', feat('tavern-brawler'), ['^Бросить', '^Готово']], ['deck-of-many-things-k2', inHand('deck-of-many-things'), ['^Выбрать вариант', '^Звезда: Сила']],
 ];
@@ -65,6 +65,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. @param {Page} page @param {string} re @param {string} [say] */
 async function tap(page, re, say = '') {
+  // «×»: слова для мастера держат окно открытым, закрывает его игрок
+  if (re === '×') { await page.locator('.drawer-layer.is-open .drawer-close').last().click(); return; }
   const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor({ timeout: 9000 }).catch(() => assert.fail(`${say} нет кнопки ${re}`));
   await ((await top.count()) ? top : any).last().click();
@@ -132,7 +134,7 @@ const AT_DICE = [
   ['items2-geyser', () => onFight(inHand('decanter-of-endless-water')(), 'decanter-of-endless-water-b2'), [], ['decanter-of-endless-water-b2', '^Бросить', '^Готово']],
   ['items2-dawn', blade('sun-blade'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
   ['items2-daylight', blade('sunsword'), [], ['1к8', '^Бросить', '^Попал', '^Урон по нежити', '^Применить', '^Бросить', '^Готово']],
-  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], ['healer-tend', '^Выбрать, сколько', '^Дальше', '^Готово']],
+  ['items2-stitch', () => onFight(feat('healer')(), 'healer-tend'), [], ['healer-tend', '^Выбрать, на кого', '^Другого', '^Дальше', '^Готово']],
   ['items2-butt', feat('polearm-master', { items: [{ uid: 'w1', id: 'halberd', eq: 'main', rdy: true }] }), [], ['^Мастер древкового', '^Бросить', '^Попал', '^Готово']],
   // удар без оружия бьёт тем, что дало кость: когтями, а не кулаком
   ['items2-rake', feat('dragon-hide', { race: 'dragonborn', picks: ['str'] }), [], ['^Удар без оружия', '^Бросить', '^Попал', '^Готово']],

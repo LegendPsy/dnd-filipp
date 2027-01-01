@@ -1,6 +1,6 @@
 // Уроки: вещи, новый уровень, отыгрыш, партия, облики и призванные, приложение под себя.
 import { q, has, tile, half, tab, text, heart, btnOf, shown, wordsOf, around, field } from './find.js';
-import { tap, read, type, shut, openLeft, shutLeft, openRight, open, press, toss, result, ready, slot, any, words, USE } from './steps.js';
+import { tap, read, type, backToSheet, shut, openLeft, shutLeft, openRight, open, press, toss, result, ready, slot, any, words, USE } from './steps.js';
 import { wide } from '../wide-mode.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -194,6 +194,7 @@ export const BEINGS = [
       slot('III'),
       tap('Нажмите «Белый медведь»', has('.gr-opt', 'Белый медведь'), 'Кого позвать, решаете вы. Сверху самые сильные.', { or: any('.gr-opt') }),
       tap('Позовите его', '.pk-go'),
+      backToSheet(),
       tap('Появилась новая вкладка. Нажмите «Призванные»', tab('Призванные')),
       read('Наверху теперь не вы, а он', 'Его имя, защита и хиты. Ранили его? Нажмите на это сердце.', heart),
       read('А вот ваши хиты', 'Они под рукой, пока вы смотрите на зверя.', '.sm2-me'),

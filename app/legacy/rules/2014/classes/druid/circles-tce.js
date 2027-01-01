@@ -99,7 +99,7 @@ export const circleOfStars = {
             note: 'вид знамения — бросок любой кости после продолжительного отдыха: чётное Благо, нечётное Горе',
         },
         {
-            id: 'twinkling-constellations', n: 'Мерцающие созвездия', en: 'Twinkling Constellations',
+            id: 'twinkling-constellations', n: 'Мерцающие созвездия', en: 'Twinkling Constellations', lifts: ['starry-form'],
             acts: [['archer', 'Лучник'], ['chalice', 'Чаша'], ['dragon', 'Дракон']].map(([kind, n], i, all) => ({
                 id: `twinkling-${kind}`, n: `Сменить созвездие: ${n}`, cost: 'free', spot: 'window', when: 'turn-start', hook: 'starry-switch',
                 if: `act:${all.filter((_, j) => j !== i).map(([k]) => `${STARRY}-${k}`).join('|')}`, note: 'в начале своего хода; облик длится, сколько оставалось',
@@ -107,7 +107,7 @@ export const circleOfStars = {
             note: '2к8 и полёт — в формулах Звёздного облика; смена созвездия в начале своего хода',
         },
         {
-            id: 'full-of-stars', n: 'Состоящий из звёзд', en: 'Full of Stars',
+            id: 'full-of-stars', n: 'Состоящий из звёзд', en: 'Full of Stars', lifts: ['starry-form'],
             mods: ['blunt', 'pierce', 'slash'].flatMap((t) => ['archer', 'chalice', 'dragon'].map((k) => ({ k: `res.${t}`, if: `act:${STARRY}-${k}` }))),
         },
     ],

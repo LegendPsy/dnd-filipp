@@ -187,7 +187,8 @@ export function offers(hero, ev, rulesIn) {
     // круг наложенного прорицания: ячейка возвращается ниже него
     if (raw.hook === 'divination-slot' && castRec) opts.lvl = Math.max(castRec.lvl, ev.slot ?? 0);
     // после броска урона или лечения: броски события, заклинание и круг — умению (какой бросок менять, решает его код)
-    if (after) Object.assign(opts, afterOpts(raw, ev, rolled));
+    if (after) Object.assign(opts, afterOpts(raw, ev, rolled, castRec?.lvl));
+    sayDice(o, raw, opts, sh);
     const paySlot = (raw.pay || []).find((/** @type {any} */ p) => p.slot !== undefined);
     if (paySlot) {
       const sl = free(paySlot.slot === 'any' ? 1 : paySlot.slot, paySlot.own ? sh.slots : sh.slotsPay);
@@ -204,7 +205,7 @@ export function offers(hero, ev, rulesIn) {
       o.no = { code: 'no-slot', n: 'Ячейки кончились. Они вернутся после продолжительного отдыха', go: 'rest.long' };
     } else {
       // переброс (reroll-fail) сам кнопкой не жмётся: его зовёт команда reroll к броску события
-      judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
+      judge(o, dry((c) => { c.viaReroll = raw.hook === 'reroll-fail'; c.inDmg = raw.less !== undefined || raw.hook === 'soak-dmg'; c.moment = true; return use(c, { t: 'use', act: view.id, opts }); }));
     }
     // вид урона умение нашло само (Наполненные удары: сущность дрейка)
     if (raw.hook === 'drake-strike' && opts.type && o.dmg) o.dmg = o.dmg.map((/** @type {any} */ d) => ({ ...d, t: opts.type }));
@@ -363,12 +364,13 @@ export function moments(hero, rulesIn) {
 /**
  * Что прислать умению после броска: броски события (rolls), заклинание и круг; переброс лечения — какие кости (ниже среднего).
  * @param {any} raw @param {any} ev @param {any[]} rolled записи журнала
+ * @param {number} [own] круг самого заклинания: бесплатное наложение (от черты, вещи) ячейки не называет
  */
-function afterOpts(raw, ev, rolled) {
+function afterOpts(raw, ev, rolled, own) {
   /** @type {any} */
   const o = { rolls: rolled.map((x) => x.id) };
   if (ev.spell) o.spell = ev.spell;
-  if (ev.slot) o.lvl = ev.slot;
+  if (ev.slot || own) o.lvl = ev.slot || own;
   if ((raw.alter || []).some((/** @type {any} */ a) => a.k === 'heal.reroll')) {
     const e = rolled.find((x) => x.kind === 'heal');
     if (e) {
@@ -377,6 +379,27 @@ function afterOpts(raw, ev, rolled) {
     }
   }
   return o;
+}
+
+/**
+ * Кости предложения числом, а не формулой: «(n)d(die)» за кости хитов — «3d6», когда известно, сколько их уйдёт; решает
+ * игрок — «1d6 за каждую». Формула целиком до экрана не доходит (ОЩ-39).
+ * @param {any} o предложение @param {any} raw @param {any} opts @param {any} sh
+ */
+function sayDice(o, raw, opts, sh) {
+  const p = (raw.pay || []).find((/** @type {any} */ x) => x.hd === 'n' || x.n === 'n' || x.charges === 'n');
+  if (!p) return;
+  const n = p.lvl ? opts.lvl : opts.n;
+  const left = Object.entries(sh.hd || {}).map(([d, v]) => ({ d: Number(d), left: v.max - v.used })).filter((x) => x.left >= (n || 1)).sort((a, b) => b.d - a.d);
+  const die = left[0]?.d ?? Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
+  const say = (/** @type {any} */ d) => {
+    const t = String(d);
+    if (!/\(n\)d/.test(t)) return d;
+    const s = t.replace('(die)', String(die)).replace('(n)d', `${n || 1}d`);
+    return n ? s : s.replace(/^1d(\d+)/, '1d$1 за каждую');
+  };
+  if (o.dmg) o.dmg = o.dmg.map((/** @type {any} */ d) => ({ ...d, d: say(d.d) }));
+  if (o.heal) o.heal = say(o.heal);
 }
 
 /** Слово события по-русски (для подписи над предложениями). @param {string} t */

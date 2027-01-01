@@ -69,12 +69,24 @@ export const openRight = (say, more) => ({ say, act: 'swipe', dir: 'left', done:
 /** @param {string} say @param {string} [more] @returns {Step} */
 export const shutRight = (say, more) => ({ say, act: 'swipe', dir: 'right', done: () => !right(), desk: null, wide: { say: 'Вернитесь на «Бой»', at: tab('Бой'), act: 'tap' }, ...(more ? { more } : {}) });
 
+/** Дело сделано из правой шторки, она осталась открытой, а дальше нужен лист. На широком экране лист и так виден. @returns {Step} */
+export const backToSheet = () => ({ ...shutRight('Шторка ждёт вас. Проведите вправо, чтобы убрать'), wide: null });
+
 /** Зелёная кнопка открытой карточки. */
 export const USE = '.drawer.is-in .use-btn';
 /** Плитка: нажать, откроется карточка. @param {string} n @param {string} [say] @param {string} [more] */
 export const open = (n, say, more) => tap(say || `Нажмите «${n}»`, tile(n), more);
 /** Кнопка по словам на ней. @param {string} words @param {string} [say] @param {string} [more] */
 export const press = (words, say, more) => tap(say || `Нажмите «${words}»`, btnOf(words), more);
+/** Ответ в вопросе «На кого?», «Сколько потратить?». @param {string} n */
+export const say = (n) => has('.app-notice button, .drawer.is-in button', n);
+/** Лечение спрашивает «на кого»: урок лечит друга, можно и себя. */
+export const FRIEND = [
+  press('Выбрать, на кого'),
+  tap('Лечим друга: «Другого»', say('Другого'), 'Выберете себя, и хиты прибавятся сами.', { or: () => [say('Себя')()].filter((e) => !!e) }),
+];
+/** Хиты нескольким сразу: себя среди них нет. */
+export const OTHERS = tap('Хиты друзьям: «Только другие»', say('Только другие'), 'Были бы среди целей и вы, ваши хиты встали бы сами.');
 
 // ── окно броска ──
 /** «Бросить …» в окне броска или на карточке. @param {string} [say] @param {string} [more] */

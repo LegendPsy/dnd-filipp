@@ -82,10 +82,10 @@ export const bard = {
             note: 'только навыки, которыми владеете',
         },
         {
-            id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'tce',
+            id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'swaps',
             note: 'замены записаны у выборов: swap asi-tce у заговоров и Компетентности',
         },
-        { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
+        { id: 'font-of-inspiration', n: 'Источник вдохновения', en: 'Font of Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.short', v: 'max(1, mod.cha)' }], note: 'возвращаются все: столько же, сколько всего использований' },
         {
             id: 'countercharm', n: 'Контрочарование', en: 'Countercharm',
             acts: [{
@@ -96,9 +96,9 @@ export const bard = {
         },
         {
             id: 'magical-secrets', n: 'Тайны магии', en: 'Magical Secrets',
-            choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
+            choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 }, swap: 'level', swapWith: 'bard-spells', swapFrom: { spells: { lists: [BARD], lvl: 'slot' } } }],
         },
-        { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
+        { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },
     ],
     sub: { n: 'Коллегия бардов', at: 3 },
 };

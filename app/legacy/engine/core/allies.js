@@ -180,8 +180,8 @@ export function allyLive(c, id, from, live) {
     const a = allyGet(c, id);
     put(c, a.id, () => ({ id: a.id, n: String(from.n || a.n), hp: from.hp, ac: from.ac, cond: from.cond, eff: from.eff, live }));
 }
+const onlyMe = (rec) => { var _a, _b, _c; return ((_a = rec.tgt) === null || _a === void 0 ? void 0 : _a.self) === 'only' || (rec.range === 'self' && ((_b = rec.tgt) === null || _b === void 0 ? void 0 : _b.self) !== true && ((_c = rec.tgt) === null || _c === void 0 ? void 0 : _c.self) !== 'also'); };
 export function allyTargets(c, opts, rec, cap) {
-    var _a;
     const raw = opts.allies !== undefined ? opts.allies : opts.ally !== undefined ? [opts.ally] : [];
     if (!Array.isArray(raw))
         c.no('bad', 'Выберите союзников из списка партии');
@@ -190,7 +190,7 @@ export function allyTargets(c, opts, rec, cap) {
     const ids = [...new Set(raw)];
     for (const id of ids)
         allyGet(c, id);
-    if (rec.range === 'self' || ((_a = rec.tgt) === null || _a === void 0 ? void 0 : _a.self) === 'only')
+    if (onlyMe(rec))
         c.no('self-only', `«${rec.n}» действует только на вас`);
     const n = ids.length + (opts.self ? 1 : 0);
     if (cap !== undefined && n > cap)
@@ -246,8 +246,7 @@ export function allyOffers(hero, id, rules, castFn, useFn) {
         o.no = { code: r.code, n: r.n, ...(r.go ? { go: r.go } : {}) };
     };
     const why = (rec) => {
-        var _a;
-        if (rec.range === 'self' || ((_a = rec.tgt) === null || _a === void 0 ? void 0 : _a.self) === 'only' || rec.summon || rec.form)
+        if (onlyMe(rec) || rec.summon || rec.form)
             return null;
         if (DOWN_ONLY.has(rec.id))
             return down ? 'down' : null;

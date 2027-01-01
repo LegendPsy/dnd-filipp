@@ -19,7 +19,7 @@ export const OWN_ITEMS = [
 export const ownItem = (it) => { var _a; return ((_a = OWN_ITEMS.find(([re]) => re.test(it.id))) === null || _a === void 0 ? void 0 : _a[1]) || ''; };
 export const HOOK_RE = /^(reroll-fail|reroll-die|reroll-dmg|max-roll|lucky|roll-pass|roll-twenty|new-attack|portent)$/;
 export const HOOK_ADD = /^(add-to-roll|add-die|extra-dmg|spell-bombardment|drake-strike|maneuver)$/;
-export const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
+export const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|soak-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
 export const HOOK_BACK = /^(regain|regain-one|regain-slot|regain-points|recover-slots|refuel-slot|divination-slot|harness-divine-power|item-slot|charge-slot|pact-one|pact-restore|grim-harvest|flexible-casting|action-surge|extra-action)$/;
 export const KIN_ACTS = new Map();
 export const QUIET = new Set();
