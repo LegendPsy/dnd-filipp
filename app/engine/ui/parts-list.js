@@ -75,7 +75,7 @@ export const CATALOG = [
   // ── строки ──
   { code: 'СТ-1', n: 'Строка', parts: { 'pk-row': 'rows.js' } },
   { code: 'СТ-2', n: 'Ступень пути героя', parts: { 'pt-row': 'path.js' } },
-  { code: 'СТ-6', n: 'Строка монет', parts: { 'bg-coin': 'tabs/bag.js' } },
+  { code: 'СТ-6', n: 'Строка монет', parts: { 'bg-coin': 'coin-board.js', 'cb-coin': 'coin-board.js', 'cb-range': 'coin-board.js' } }, // «Деньги» и казна: монету с числом перетаскивают на другую
   { code: 'СТ-9', n: 'Что менялось в партии', parts: { 'party-log-r': 'party.js' } },
   { code: 'СТ-11', n: 'Откуда умение у героя', parts: { 'desc-origin': 'origin.js' } },
   { code: 'СТ-12', n: 'Правила внизу окна', parts: { 'tip-row': 'tips.js' } },

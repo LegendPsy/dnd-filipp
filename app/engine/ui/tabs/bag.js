@@ -17,6 +17,7 @@ import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
 import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
 import { loadOf } from '../../core/load.js';
+import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
 import { itemText } from '../../../texts/ru/items/index.js';
 import { actRef, descSheet } from '../desc.js';
@@ -244,20 +245,27 @@ export function moneySheet(ctx) {
     title: 'Деньги',
     sub: `всего на ${num(inCopper(ctx.hero.bag?.money) / 100)} в золоте`,
     body: (box) => {
-      say(box, 'Монеты меняются кнопками. Обмен по правилам: 1 платиновая = 10 золотых, 1 золотая = 2 электрумовые = 10 серебряных, 1 серебряная = 10 медных. Пятьдесят любых монет весят фунт, это входит в груз.');
-      const rows = el('div', 'bg-coins');
-      for (const k of ['pp', 'gp', 'ep', 'sp', 'cp']) {
-        const have = ctx.hero.bag?.money?.[k] || 0;
-        const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => {
-          const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -have) || d });
+      /** Лист сразу после обмена: сейчас другой — с тех пор было что-то ещё, и «отменить» вернуло бы не обмен. @type {any} */
+      let made = null;
+      box.append(coinBoard({
+        money: () => ctx.hero.bag?.money || {},
+        hint: '«+» и «−» записывают найденное и потраченное. Пятьдесят любых монет весят фунт, это входит в груз.',
+        steps: (k) => [-10, -1, 1, 10].map((d) => stepBtn(d, () => {
+          const r = ctx.play({ t: 'money.add', [k]: Math.max(d, -(ctx.hero.bag?.money?.[k] || 0)) || d });
           if (r.no) return;
           ctx.redraw();
           show();
-        }, { num: true, off: d < 0 && have === 0 })), num(have), { w: COIN_WORDS[k][2], cls: 'bg-coin' });
-        row.dataset.coin = k;
-        rows.append(row);
-      }
-      box.append(rows);
+        }, { num: true, off: d < 0 && !ctx.hero.bag?.money?.[k] })),
+        // обмен поправили ползунком: прежний отменяем и делаем новый, чтобы «↶» вернула всё одним шагом
+        swap: (now, was) => ctx.stay('обмены делают подряд', () => {
+          const back = !!was && made === ctx.hero;
+          if (back) ctx.play({ t: 'undo', here: true });
+          const d = back ? now : minus(now, was), r = d ? ctx.play({ t: 'money.add', ...d }) : {};
+          made = ctx.hero;
+          ctx.redraw();
+          return r.no ? 'Не получилось обменять, монеты на месте.' : undefined;
+        }),
+      }).el);
     },
   });
   show();

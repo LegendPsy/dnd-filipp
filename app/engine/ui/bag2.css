@@ -60,3 +60,62 @@ html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 .fx-dm b { font-weight: 600; color: var(--c-accent); }
 .fx-own { margin: 0; font: 400 13px/1.3 var(--f-text); color: var(--c-ink-soft); }
 .fx-two { margin: 8px 0; }
+
+/* ── обмен монет перетаскиванием (coin-board.js): монета с числом берётся пальцем, под строками последний обмен.
+   Монеты стоят одним столбиком, числа и названия другим, одинаково во всех строках (Алексей 2026-12-28: «надписи разбросаны по плитке») ── */
+.cb { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* высота одна при любых словах: вырастет строка, и монеты съедут из-под пальца */
+.cb-say { height: 42px; margin: 0 0 4px; font: 400 15px/1.38 var(--f-text); color: var(--c-ink); }
+.cb-say.is-no { color: var(--c-accent); }
+.cb .step-r { margin: 0; gap: 6px; }
+.cb .cb-coin {
+  appearance: none; display: grid; grid-template-columns: 28px minmax(0, 80px); align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; margin: 0; padding: 3px 4px;
+  border: 1px solid transparent; border-radius: 12px; background: rgba(var(--s-black), .2); color: var(--c-ink); font: inherit; text-align: left; cursor: grab; touch-action: none;
+}
+.cb .cb-coin.is-empty { touch-action: manipulation; cursor: pointer; }
+.cb-coin .bg-cn-ic { width: 28px; height: 28px; transition: opacity .12s; }
+.cb-coin.is-empty .bg-cn-ic { opacity: .3; }
+.cb-t { min-width: 0; }
+.cb-t .step-v.is-long { font-size: 18px; }
+.cb-t .step-w { white-space: pre; font-size: 12px; line-height: 15px; }
+.cb .is-goal { border-color: rgba(var(--l-gold-69), .75); }
+.cb .is-goal .step-w { font-size: 14px; font-weight: 600; color: var(--c-ink); }
+.cb .is-aim { border-color: rgb(var(--l-gold-83)); background: rgba(var(--l-gold-69), .2); }
+.cb .is-shut { opacity: .42; }
+.cb .is-pick { border-color: rgb(var(--l-gold-83)); }
+.cb .is-pick .bg-cn-ic { transform: translateY(-4px) scale(1.12); }
+.cb-low { min-height: 100px; margin-top: 8px; }
+.cb-hint { margin: 0; font: 400 14px/1.4 var(--f-text); color: var(--c-ink-soft); }
+.cb-done { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.cb-done-t { flex: 1; min-width: 0; margin: 0; font: 400 15px/1.33 var(--f-text); color: var(--c-ink); }
+.cb-done .cb-undo { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; }
+.cb-part { display: flex; align-items: center; gap: 12px; min-height: 48px; font: 400 14px/1.2 var(--f-text); color: var(--c-ink-soft); }
+.cb-range { appearance: none; -webkit-appearance: none; flex: 1; min-width: 0; height: 44px; margin: 0; background: none; touch-action: none; cursor: grab; }
+.cb-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--l-gold-69)) calc(var(--q) * 100%), rgba(var(--s-black), .45) 0); }
+.cb-range::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgb(var(--l-gold-69)) calc(var(--q) * 100%), rgba(var(--s-black), .45) 0); }
+.cb-range::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -13px; border: 0; border-radius: 50%; background: var(--cb-m); box-shadow: 0 3px 5px rgba(var(--s-black), .5); }
+.cb-range::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--cb-m); box-shadow: 0 3px 5px rgba(var(--s-black), .5); }
+.cb-range.is-pp { --cb-m: var(--m-money-platinum); }
+.cb-range.is-gp { --cb-m: var(--m-money-gold); }
+.cb-range.is-ep { --cb-m: var(--m-money-electrum); }
+.cb-range.is-sp { --cb-m: var(--m-money-silver); }
+.cb-range.is-cp { --cb-m: var(--m-money-copper); }
+.cb-fly { position: absolute; left: 0; top: 0; width: 30px; height: 30px; filter: drop-shadow(0 3px 2px rgba(var(--s-black), .5)); will-change: transform; }
+.cb-fly .bg-cn-ic { display: block; width: 100%; height: 100%; }
+.cb-tag { position: absolute; left: 0; top: 0; padding: 4px 9px; border-radius: 10px; background: rgba(var(--s-black), .78); color: var(--c-ink); font: 700 16px/1 var(--f-num); white-space: nowrap; }
+@media (max-width: 379px) {
+  .cb .cb-coin { grid-template-columns: 22px 79px; gap: 4px; padding: 3px 2px; }
+  .cb-coin .bg-cn-ic { width: 22px; height: 22px; }
+  .cb-t .step-w { font-size: 11.5px; letter-spacing: -.02em; }
+}
+@media (max-width: 359px) {
+  .cb .step-r-b { gap: 4px; }
+  .cb .cb-coin { gap: 4px; padding: 3px 2px; }
+  /* узкий телефон: название встаёт под монету с числом, во всю ширину */
+  .cb .cb-coin { grid-template-columns: 20px 52px; gap: 0 4px; padding: 3px 1px; }
+  .cb-coin .bg-cn-ic { width: 20px; height: 20px; }
+  .cb-t { display: contents; }
+  .cb-t .step-v { font-size: 18px; }
+  .cb-t .step-v.is-long { font-size: 15px; }
+  .cb-t .step-w { grid-column: 1 / -1; margin: 0; font-size: 11px; letter-spacing: -.02em; text-align: center; }
+}

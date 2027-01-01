@@ -14,6 +14,7 @@
 import { stage, clamp, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts } from './kit.js';
 import { shot } from './shot.js';
 import { PART_WAYS } from './parts/index.js';
+import { COINS } from '../../format/dict.js';
 
 /** @typedef {import('./kit.js').Stage} Stage */
 /** @typedef {ReturnType<typeof holdParts>['list'][number]} Part */
@@ -149,6 +150,8 @@ export const money = {
   id: 'things.money', more: true,
   when: ({ a, b, app }) => {
     const d = KIND.map((k) => ({ k, n: (cash(b.hero)[k] || 0) - (cash(a.hero)[k] || 0) })).filter((x) => x.n);
+    // обмен: монеты только что перевернулись в самом окне под пальцем, второй раз не сыплем
+    if (d.length > 1 && !d.reduce((s, x) => s + x.n * COINS[x.k], 0)) return null;
     // купили или продали вещь — деньги всё равно видны только на кошельке
     return d.length && seen(app, '.b2-money') ? d : null;
   },
