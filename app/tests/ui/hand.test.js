@@ -14,13 +14,13 @@ before(async () => { [server, browser] = await Promise.all([startServer(), launc
 after(async () => { await browser?.close(); await server?.close(); });
 
 const IVELA = 'a'.repeat(32), ME = 'f'.repeat(32);
-const RING = { uid: 'z1', name: 'Медное кольцо', note: 'Тёплое.', hid: true }, NEEDLES = { uid: 'z2', name: 'Иглы', n: 3 };
+const RING = { uid: 'z1', name: 'Медное кольцо', note: 'Тёплое.', hid: true }, NEEDLES = { uid: 'z2', name: 'Иглы', n: 3 }, SACK = [{ uid: 'z3', name: 'Мешок' }, { uid: 'z4', name: 'Камень', in: 'z3' }];
 
 /** @param {string} q @param {any} [size] */
-async function open(q, size) {
+async function open(q, size, more = /** @type {any[]} */ ([])) {
   const ctx = await browser.newContext({ ...PHONES[1].options, hasTouch: true, ...size });
   const page = await ctx.newPage(), errors = watchErrors(page);
-  await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, { ...FIXTURE.hero, bag: { ...FIXTURE.hero.bag, items: [RING, NEEDLES] } });
+  await page.addInitScript((h) => { /** @type {any} */ (globalThis).APP_STAND_HERO = h; }, { ...FIXTURE.hero, bag: { ...FIXTURE.hero.bag, items: [RING, NEEDLES, ...more] } });
   await page.goto(server.appUrl + 'stand/sheet/?' + q);
   await waitReady(page);
   return { page, done: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
@@ -106,5 +106,19 @@ test('сервер прежнего вида: другу вещь не пред�
   await page.locator('.party-m', { hasText: 'Ивеля' }).first().click();
   await still(page);
   assert.equal(await page.locator('.hand-pick').count(), 0);
+  await done();
+});
+
+test('мешок уходит пустым: об этом сказано до того, как отдать', async () => {
+  const { page, done } = await open('tab=party', undefined, SACK);
+  await page.locator('.party-m', { hasText: 'Ивеля' }).first().click();
+  await page.locator('.hand-pick').click();
+  await page.locator('.party-pick-b[data-item="z3"]').click();
+  await page.locator('.drawer', { hasText: 'останется в вашей сумке' }).first().waitFor();
+  await page.locator('.drawer .pk-go').click();
+  await page.locator('.party-sent', { hasText: 'Мешок' }).waitFor();
+  await still(page);
+  assert.ok((await bag(page)).includes('Камень 1'));
+  assert.equal((await mailOf(page))[0].it.name, 'Мешок');
   await done();
 });

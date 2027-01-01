@@ -19,6 +19,9 @@ export const itemName = (ctx, it) => (it.hid ? it.found || it.name || 'Неиз�
 /** Название и сколько. @param {string} name @param {number} n */
 export const manyOf = (name, n) => (n > 1 ? `${name} × ${num(n)}` : name);
 
+/** У вещи что-то внутри: само оно не уходит. @param {any} ctx @param {any} it */
+const insideStays = (ctx, it) => ((ctx.hero.bag?.items || []).some((/** @type {any} */ x) => x.in === it.uid) ? 'Уйдёт пустой: что лежит внутри, останется в вашей сумке.' : '');
+
 /**
  * Окно «Кому отдать»: сколько, кому, одна кнопка.
  * @param {any} ctx @param {any} it
@@ -56,6 +59,7 @@ export function giveSheet(ctx, it, hand) {
         const all = pickRow('Запасы партии', ['Взять сможет любой из партии', ...(it.note && !ctx.partyWhole?.() ? [NOTE_STAYS] : [])], () => mark(all, { n: 'в запасы партии', run: () => hand.stock(it, n, done) }), { cls: 'hand-to' });
         box.append(partHead('Всем'), rowList([all]));
       }
+      if (insideStays(ctx, it)) say(box, insideStays(ctx, it));
       box.append(out);
     },
   });
@@ -107,7 +111,7 @@ export function thingSheet(ctx, m, hand) {
         run: (x) => { hand.send(x, n, m, () => ctx.drawer.hide()).then((why) => { if (why) out.textContent = why; }); },
       });
       box.append(pickList('hand.bag', all.map((/** @type {any} */ x) => {
-        const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => { it = it === x ? null : x; n = 1; paint(); mark(t, x); }, { cls: 'party-pick-b' });
+        const t = tileEl(tileOf(ctx, { kind: 'item', it: x }), () => { it = it === x ? null : x; n = 1; out.textContent = it ? insideStays(ctx, it) : ''; paint(); mark(t, x); }, { cls: 'party-pick-b' });
         return { el: t, n: itemName(ctx, x) };
       })), out);
       if (all.some((/** @type {any} */ x) => (x.n ?? 1) > 1)) acts.prepend(count);

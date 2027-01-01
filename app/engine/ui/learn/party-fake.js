@@ -225,5 +225,5 @@ export function fakePartyServer(o = {}) {
     if (fn === 'app_party_change' && server.lose > 0) { server.lose--; return { ok: false, why: 'нет сети' }; }
     return { ok: true, data };
   };
-  return Object.assign(server, { rpc, parties, members });
+  return Object.assign(server, { rpc, parties, members, mails: () => mails });
 }

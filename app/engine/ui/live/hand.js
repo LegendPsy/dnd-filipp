@@ -56,6 +56,15 @@ function picture(app, make) {
   box.remove();
   return p;
 }
+const SOFT = 14; // поле вокруг снимка под тень
+/** Снимок с тенью, сложенный один раз: размытие на каждом кадре тяжело телефону. @param {Pic} pic */
+function shaded(pic) {
+  const k = pic.canvas.width / pic.w, c = document.createElement('canvas'), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
+  c.width = Math.ceil((pic.w + SOFT * 2) * k); c.height = Math.ceil((pic.h + SOFT * 2) * k);
+  g.shadowColor = 'rgba(5, 4, 8, .5)'; g.shadowBlur = 7 * k; g.shadowOffsetY = 4 * k;
+  g.drawImage(pic.canvas, SOFT * k, SOFT * k);
+  return c;
+}
 /** Вес в руке: 0,5 у пера, 1,6 у доспеха. @param {any} rules @param {MoveCmd | {it: any, n: number}} d */
 const heft = (rules, d) => clamp(.45 + Math.sqrt(lb(rules, { ...d.it, n: d.n })) * .28, .5, 1.6);
 
@@ -66,6 +75,7 @@ const heft = (rules, d) => clamp(.45 + Math.sqrt(lb(rules, { ...d.it, n: d.n }))
  *   from, to — размер в начале и в конце; rise — выбирается из-за края вкладки, sink — переваливается через край; hit — уткнулась
  */
 function push(S, pic, a, b, o) {
+  const face = shaded(pic);
   const { k } = o, g = S.g, dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
   const PUSH = o.rise ? 0 : 150, GO = o.at + PUSH, HIT = GO + clamp(250 + far * .42, 300, 620) * (.84 + .22 * k), k0 = o.from ?? 1, k1 = o.to ?? 1, spin = (dx < 0 ? -1 : 1) * .13 / k;
   // трение: быстро с места, к концу медленнее, но край встречает ещё на ходу
@@ -91,9 +101,9 @@ function push(S, pic, a, b, o) {
     for (; gone > 13 / k; gone -= 13 / k) { const e = rnd(-1, 1); S.crumb(x - uy * half * z * e - ux * 12, y + ux * half * z * e * .5 + pic.h * z * .4, ux * rnd(10, 90) + rnd(-26, 26), uy * rnd(10, 90) + rnd(-50, 6), { ramp: RAMP.paper, fall: 260, r: rnd(.4, 1.1 + .4 * k), len: .004, life: rnd(.25, .5) }); }
     g.save();
     g.translate(x, y); g.rotate(spin * Math.sin(q * Math.PI)); g.scale(z, z * sag);
-    g.shadowColor = 'rgba(5, 4, 8, .5)'; g.shadowBlur = 7; g.shadowOffsetY = 4;
     g.globalAlpha = o.rise ? part(t, GO, GO + 50) : 1;
-    g.drawImage(pic.canvas, -pic.w / 2, -pic.h / 2, pic.w, pic.h);
+    g.drawImage(face, -pic.w / 2 - SOFT, -pic.h / 2 - SOFT, pic.w + SOFT * 2, pic.h + SOFT * 2);
+    g.drawImage(pic.canvas, -pic.w / 2, -pic.h / 2, pic.w, pic.h); // значок ложится на снимок чуть позже самого снимка
     g.restore();
   } };
 }
