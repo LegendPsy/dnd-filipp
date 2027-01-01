@@ -394,7 +394,7 @@ function sayDice(o, raw, opts, sh) {
   if (!p) return;
   const n = p.lvl ? opts.lvl : opts.n;
   const left = Object.entries(sh.hd || {}).map(([d, v]) => ({ d: Number(d), left: v.max - v.used })).filter((x) => x.left >= (n || 1)).sort((a, b) => b.d - a.d);
-  const die = left[0]?.d ?? Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
+  const die = opts.hd ?? left[0]?.d ?? Math.max(0, ...Object.keys(sh.hd || {}).map(Number));
   const say = (/** @type {any} */ d) => {
     const t = String(d);
     if (!/\(n\)d/.test(t)) return d;

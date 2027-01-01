@@ -258,7 +258,7 @@ function pay(c, list, o) {
       else spendSlot(c, lvl);
       paid.slot = lvl;
     } else if (p.hd !== undefined) {
-      paid.die = spendHd(c, p.hd === 'n' ? n : p.hd, p.hd === 'n');
+      paid.die = spendHd(c, p.hd === 'n' ? n : p.hd, o.opts.hd);
     } else if (p.charges !== undefined) {
       const ch = o.item ? sh.charges[o.item] : undefined;
       // gain: вещь не тратит заряды, а получает (посох магов поглотил заклинание)
@@ -365,24 +365,24 @@ function spendPact(c) {
   c.dirty();
 }
 
-/** Потратить кости хитов (сначала большие). @param {Ctx} c @param {number} n @param {boolean} [same] только одного размера */
-function spendHd(c, n, same) {
-  let size = 0;
-  const sh = c.sheet();
-  const st = c.st;
-  const dice = Object.entries(sh.hd).map(([d, v]) => ({ d, left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).sort((a, b) => Number(b.d) - Number(a.d));
-  if (dice.reduce((s, x) => s + x.left, 0) < n) c.no('no-hd', 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
-  // «сколько хотите» бросается одной формулой: кости одного размера (Когти Искателя)
-  if (same && !dice.some((x) => x.left >= n)) c.no('no-hd', `Бросьте разом кости одного размера: ${dice.filter((x) => x.left > 0).map((x) => `к${x.d} осталось ${x.left}`).join(', ')}`);
-  for (const x of same ? dice.filter((y) => y.left >= n) : dice) {
-    while (n > 0 && x.left > 0) {
-      st.hd = { ...(st.hd || {}), [x.d]: (st.hd?.[x.d] || 0) + 1 };
-      size ||= Number(x.d);
-      x.left--;
-      n--;
-    }
+/**
+ * Потратить кости хитов на умение. Бросают их одной формулой, поэтому размер один. У героя нескольких классов кости разные,
+ * и какую отдать, решает игрок, как и на коротком отдыхе (PHB 2014, гл. 6; в наборе 2024 так же): подходят разные — вопрос
+ * (opts.hd — размер), подходит одна — берётся сама.
+ * @param {Ctx} c @param {number} n @param {any} [pick] @returns {number} размер кости
+ */
+function spendHd(c, n, pick) {
+  const left = Object.entries(c.sheet().hd).map(([d, v]) => ({ d: Number(d), left: /** @type {any} */ (v).max - /** @type {any} */ (v).used })).filter((x) => x.left > 0).sort((x, y) => y.d - x.d);
+  if (left.reduce((s, x) => s + x.left, 0) < n) c.no('no-hd', 'Кости хитов кончились. Они вернутся после продолжительного отдыха', { go: 'rest.long' });
+  const fit = left.filter((x) => x.left >= n);
+  if (!fit.length) c.no('no-hd', `Бросьте разом кости одного размера: ${left.map((x) => `к${x.d} осталось ${x.left}`).join(', ')}`);
+  if (pick === undefined && fit.length > 1) {
+    c.no('need', n > 1 ? 'Какие кости хитов потратить?' : 'Какую кость хитов потратить?', { need: { field: 'hd', n: 'Кость хитов', from: fit.map((x) => x.d), words: Object.fromEntries(fit.map((x) => [x.d, `к${x.d}, осталось ${x.left}`])) } });
   }
-  return size;
+  const x = pick === undefined ? fit[0] : fit.find((y) => y.d === pick);
+  if (!x) c.no('bad', `Таких костей хитов не хватит: ${left.map((y) => `к${y.d} осталось ${y.left}`).join(', ')}`);
+  c.st.hd = { ...(c.st.hd || {}), [x.d]: (c.st.hd?.[x.d] || 0) + n };
+  return x.d;
 }
 
 // ——— особые механики (hook) ———

@@ -210,6 +210,21 @@ test('короткий отдых: какие кости хитов бросит
   assert.equal(spent({ dice: { 6: 0, 10: 0 } }).out.rested, undefined, 'ни одной — просто отдых');
 });
 
+test('умение тратит кость хитов: подходят разные — какую, решает игрок; одна подходит — берётся сама', () => {
+  const auto = (/** @type {any[]} */ plan) => { const x = mixHero(L, plan); return { ...x, build: { ...x.build, race: 'autognome', sub: undefined, picks: { ...x.build.picks, 'autognome-tools': ['flute', 'lute'] } }, state: { ...x.state, hp: { ...x.state.hp, cur: 1 } } }; };
+  const h = auto([['champion', 2], ['school-of-evocation', 3]]), use = (/** @type {any} */ opts) => ({ t: 'use', act: 'healing-machine', ...(opts ? { opts } : {}) });
+  const ask = play(h, use()).no;
+  assert.deepEqual([ask?.code, ask?.need?.field, ask?.need?.from, ask?.need?.words], ['need', 'hd', [10, 6], { 10: 'к10, осталось 2', 6: 'к6, осталось 3' }]);
+  const small = play(h, use({ hd: 6 }), 5);
+  assert.deepEqual([small.hero.state.hd, small.hero.state.hp.cur], [{ 6: 1 }, 1 + 6 + D(h).mod.con]);
+  const big = play(h, use({ hd: 10 }), 9);
+  assert.deepEqual([big.hero.state.hd, big.hero.state.hp.cur], [{ 10: 1 }, 1 + 10 + D(h).mod.con]);
+  assert.match(play(h, use({ hd: 12 })).no?.n || '', /к10 осталось 2, к6 осталось 3/);
+  const last = { ...h, state: { ...h.state, hd: { 10: 2 } } };
+  assert.deepEqual(play(last, use()).hero.state.hd, { 10: 2, 6: 1 }, 'к10 кончились: спрашивать не о чем');
+  assert.deepEqual(play(auto([['champion', 2]]), use()).hero.state.hd, { 10: 1 }, 'один класс: вопроса нет');
+});
+
 test('умения и запасы двух классов с одним именем подписаны, чьи они; у героя одного класса имена прежние', () => {
   const two = D(mixHero(L, [['oath-of-conquest', 3], ['war-domain', 3]], { opt: { tce: true } }));
   const same = two.acts.filter((/** @type {any} */ a) => a.n === 'Направленный удар');
