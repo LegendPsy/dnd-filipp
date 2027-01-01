@@ -1526,14 +1526,16 @@ export function derive(hero, rulesIn, opt = {}) {
     const byN = (/** @type {any} */ f) => typeof f === 'string' && /\bn\b/.test(f) && (a.pay || []).some((/** @type {any} */ p) => p.n === 'n' || p.charges === 'n' || p.hd === 'n');
     if (a.dmg) out.dmg = a.dmg.map((/** @type {any} */ d) => ({ d: byN(d.d) ? d.d : dice(d.d, ow), t: Array.isArray(d.t) ? (ow.type && d.t.includes(ow.type) ? ow.type : d.t) : subst(d.t) }));
     if (a.asHit) out.dmg = [...(asHitOf(a, attacks)?.dmg || []), ...(out.dmg || [])];
+    // число назовёт игрок (upTo: «сколько союзников согласились»): до ответа считать нечего
+    const told = (/** @type {any} */ f) => !!a.upTo && /\bn\b/.test(String(f));
     if (a.heal) {
       const more = laterHeal(ow);
-      out.heal = byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
+      out.heal = told(a.heal) ? null : byN(a.heal) ? a.heal + (more.plus ? ` + ${more.plus}` : '') : dice(a.heal, ow, undefined, more.plus);
       if (more.plus) out.healPlus = more.plus;
       if (more.full) out.healFull = true;
     }
     // временные хиты добавляет другое умение (эликсир и Восстанавливающие реагенты)
-    if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = byN(a.thp) ? a.thp : dice(a.thp, ow);
+    if (a.thp && (!a.thpBy || sctx.own?.has(a.thpBy))) out.thp = told(a.thp) ? null : byN(a.thp) ? a.thp : dice(a.thp, ow);
     if (a.roll) {
       try {
         out.roll = diceText(toDice(subst(a.roll), varsFor(ow)));

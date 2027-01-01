@@ -20,8 +20,9 @@ const gm = { opts: { comp: 'gm' } };
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
   ['magic-jar', mage('magic-jar'), gm], ['create-homunculus', mage('create-homunculus'), gm], ['planar-ally', priest('planar-ally'), { opts: { creature: 'deva' } }], ['word-of-recall', priest('word-of-recall')],
-  ['etherealness', mage('etherealness')], ['dream-of-the-blue-veil', mage('dream-of-the-blue-veil')], ['drawmijs-instant-summons', mage('drawmijs-instant-summons'), gm], ['contingency', mage('contingency'), { opts: { comp: 'gm', when: 'у меня 0 хитов' } }],
+  ['etherealness', mage('etherealness')], ['dream-of-the-blue-veil', mage('dream-of-the-blue-veil')], ['drawmijs-instant-summons', mage('drawmijs-instant-summons'), gm], ['contingency', () => { const h = mage('contingency')(); h.state.prep.wizard.push('mirror-image'); h.state.book.wizard.push('mirror-image'); return h; }, { opts: { comp: 'gm', when: 'у меня 0 хитов', inner: 'mirror-image' } }],
   ['forbiddance', priest('forbiddance'), { opts: { comp: 'gm', type: 'rad' } }], ['druid-grove', druid('druid-grove'), gm], ['mirage-arcane', mage('mirage-arcane')],
+  ['regenerate', druid('regenerate'), { opts: { self: false } }], // накладывают минуту: на «Бое» только то, что успеть за ход
 ];
 /** Дела из шторки, которые держатся на уже наложенном: их проверяет отдельный тест ниже. */
 const LATER = ['create-homunculus-share', ...['acid', 'cold', 'fire', 'elec', 'snd'].map((x) => 'primordial-ward-' + x)];
@@ -29,7 +30,7 @@ const alone = (/** @type {string} */ id) => !DRAWER.some((x) => x[0] === id) && 
 
 /** Без концентрации: сцена на нажатой плитке «Боя». @type {[string, () => any, any?][]} */
 const LAID = [
-  ['gravity-fissure', mage('gravity-fissure')], ['otilukes-freezing-sphere', mage('otilukes-freezing-sphere'), { opts: { way: 'hold' } }], ['regenerate', druid('regenerate'), { opts: { self: false } }],
+  ['gravity-fissure', mage('gravity-fissure')], ['otilukes-freezing-sphere', mage('otilukes-freezing-sphere'), { opts: { way: 'hold' } }],
   ...['crown-of-stars', 'finger-of-death', 'power-word-pain', 'teleport'].map((id) => /** @type {[string, () => any]} */ ([id, mage(id)])), ...['forcecage', 'plane-shift'].map((id) => /** @type {[string, () => any, any]} */ ([id, mage(id), gm])),
 ];
 

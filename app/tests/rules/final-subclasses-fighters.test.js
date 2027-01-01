@@ -46,7 +46,8 @@ test('Отчаянный бросок (SCAG 121): временные хиты п
   let h = run(hero('barbarian', 6, 'battlerager'), [...FIGHT, use('rage'), use('reckless-attack'), use('reckless-abandon')]);
   assert.ok(h.state.hp.temp > 0);
   assert.equal(run(h, [{ t: 'act.end', id: 'rage' }]).state.hp.temp, 0);
-  h = run(hero('barbarian', 14, 'beast'), [...FIGHT, use('rage'), use('call-the-hunt', { n: 2 })]);
+  assert.ok(!D(h = hero('barbarian', 14, 'beast')).problems.some((/** @type {string} */ x) => x.includes('call-the-hunt')), 'до ответа, сколько союзников, ошибки счёта нет');
+  h = run(h, [...FIGHT, use('rage'), use('call-the-hunt', { n: 2 })]);
   assert.equal(h.state.hp.temp, 10);
 });
 
