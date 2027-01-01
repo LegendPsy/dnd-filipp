@@ -29,7 +29,7 @@ export const DEVICES = {
   'ipad': { kind: 'ios', machine: 'xcode-27', model: 'iPad Air 11-inch (M4)', os: '27', what: 'айпад 11 дюймов, iOS 27' },
   'android': { kind: 'android', machine: 'ubuntu-latest', image: 'system-images;android-36;google_apis;x86_64', screen: [1080, 2400, 420], what: 'большой андроид (как Pixel 9), Android 16' },
   'android-small': { kind: 'android', machine: 'ubuntu-latest', image: 'system-images;android-34;google_apis;x86_64', screen: [1080, 2220, 480], what: 'узкий андроид 360 точек (как Galaxy S8 и дешёвые Samsung), Android 14' },
-  'android-old': { kind: 'android', machine: 'ubuntu-latest', image: 'system-images;android-30;google_apis;x86_64', screen: [1080, 2340, 440], draw: '-gpu swiftshader_indirect', what: 'старый андроид 11 со старым Chrome' },
+  'android-old': { kind: 'android', machine: 'ubuntu-latest', image: 'system-images;android-30;google_apis;x86_64', screen: [1080, 2340, 440], draw: '-gpu swiftshader_indirect', what: 'старый андроид 11 с Chrome 83: приложение на нём честно просит обновить браузер' },
   'android-tablet': { kind: 'android', machine: 'ubuntu-latest', image: 'system-images;android-35;google_apis;x86_64', screen: [2560, 1600, 320], what: 'планшет на андроиде, Android 15' },
 };
 
