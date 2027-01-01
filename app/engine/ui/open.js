@@ -16,6 +16,7 @@ import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { mountSheet } from './sheet.js';
 import { savedLook, wearLook } from './skin.js';
+import { heartReady } from './live/born.js';
 import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
 import { DRAFT_KEY } from './home.js';
@@ -187,6 +188,11 @@ export async function openSheet(root, id, party) {
     try { born = localStorage.getItem(BORN_KEY) === s.id; if (born) localStorage.removeItem(BORN_KEY); } catch {}
     // в просмотре войти нельзя: приглашение ждёт, пока выберут «Играю на сессии»
     if (s.mode === 'play' || s.readonly) party = null;
+    if (born) {
+      // экран загрузки держится, пока не приехал рисунок сердца: лист не стоит пустым, и «Герой готов» видно с начала
+      const wait = /** @type {any} */ (window).appLoading?.step('Готовлю лист героя');
+      if (wait) heartReady().finally(() => wait.done());
+    }
     sheet = mountSheet(root, {
       ...(born ? { born } : {}),
       // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)

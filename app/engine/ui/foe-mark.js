@@ -5,11 +5,12 @@
 import { el } from './tabs/parts.js';
 import { markGain } from '../core/offers.js';
 import { actRec } from '../core/ctx.js';
+import { artAttr } from './sign-art.js';
 
 /** Флажок. @returns {HTMLElement} */
 export function flagSign() {
   const i = el('i', 'tk-mk tk-mk-flag');
-  i.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.6v12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.9 2h8.6l-2.7 3.3 2.7 3.3H4.9z" fill="currentColor"/></svg>';
+  i.innerHTML = `<svg${artAttr('foe')} viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.6v12.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.9 2h8.6l-2.7 3.3 2.7 3.3H4.9z" fill="currentColor"/></svg>`;
   return i;
 }
 

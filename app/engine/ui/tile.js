@@ -38,6 +38,7 @@ import { soulTile } from './souls.js';
 import { astralTile } from './astral.js';
 import { insideNow, isStoreRes, ownTile, storeFrom, storeOnly } from './own.js';
 import { DRAKE, isDrake } from '../core/drake.js';
+import { withArt } from './sign-art.js';
 
 /** Цена хода словами (знак рядом с названием). @type {Record<string,string>} */
 export const COST_WORDS = { action: 'действие', bonus: 'бонусное действие', reaction: 'реакция', free: 'без траты действия' };
@@ -738,7 +739,7 @@ export function tileEl(t, onTap, o = {}) {
   const nm = el('span', 'ft-card-nm', t.n);
   if (t.q !== undefined) nm.append(el('span', 'tk-q', ` · ${t.q}`));
   // вещь: общий значок вида стоит в левой колонке, на месте круга заклинания
-  if (t.ic) { n.append(el('i', 'ft-kind bg-ic it-' + t.ic)); b.classList.add('has-ic'); }
+  if (t.ic) { n.append(withArt(el('i', 'ft-kind bg-ic it-' + t.ic), 'it-' + t.ic)); b.classList.add('has-ic'); }
   if (t.glyph) { const g = el('i', 'ft-kind tk-being'); g.innerHTML = t.glyph; n.append(g); }
   if (t.sign) { const g = el('i', 'ft-kind tk-sign'); g.append(lineIcon(t.sign, 'ft-bact-ic')); n.append(g); }
   // вид урона: его знак и цвет, те же, что в описаниях

@@ -270,6 +270,8 @@ export function mountSheet(root, opts) {
   let roll2 = null;
   addEventListener('pointerdown', () => { finger = true; }, true);
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
+  /** Лист нового героя оживает («Герой готов»): перерисовать его посреди сцены значит показать всё разом. */
+  const borning = () => app.dataset.live === born.id;
   const rollWin = () => (roll2 ||= mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet }));
   // Окно бросков и сцена кубиков готовятся заранее, в свободные минуты после показа листа, по шагу
   // за раз. Раньше всё это (программы видеокарты, картинка цифр, память холста во весь экран) делалось в миг первого
@@ -280,6 +282,8 @@ export function mountSheet(root, opts) {
     const step = () => {
       // лист уже собрали заново (герой пришёл новее с сервера): этому готовить нечего
       if (!app.isConnected) return;
+      // на листе ждёт или идёт эффект: подготовка кубиков съела бы его кадры («Герой готов» рвался именно так)
+      if (app.dataset.live) { setTimeout(step, 400); return; }
       if (rollWin().warm()) idle(step);
     };
     idle(step);
@@ -728,7 +732,7 @@ export function mountSheet(root, opts) {
   const party = mountParty(app, ctx, opts.party, {
     journal: () => j,
     // бросок идёт (кубик в руке, окно применения), палец на экране или игрок печатает: герой и лист сейчас не меняются
-    busy: () => !!roll2?.isOpen || finger || typing(),
+    busy: () => !!roll2?.isOpen || finger || typing() || borning(),
     touched,
     waits: () => owed,
     adopt(j2, cmds) {
@@ -1353,7 +1357,7 @@ export function mountSheet(root, opts) {
    * Можно ли сейчас сменить героя целиком (играли на втором устройстве): нет броска, вопроса, начатого применения или уровня,
    * пальца на экране и набранных букв. Открытая для чтения карточка или шторка не мешает: она останется.
    */
-  const calm = () => !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
+  const calm = () => !borning() && !roll2?.isOpen && !hush && !touched() && !typing() && !useRun && !surgeOf && !level?.isOpen && !cardWaits();
 
   /**
    * Приложение закрылось посреди применения: тот же вопрос, что при закрытии крестиком. «Продолжить» открывает карточку

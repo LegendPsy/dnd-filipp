@@ -15,6 +15,7 @@ import { conditionTexts } from '../../texts/ru/features/conditions.js';
 import { ruleTips } from '../../texts/ru/rules.js';
 import { damageTexts } from '../../texts/ru/words.js';
 import { costPips, kindOfWords } from './res.js';
+import { withArt } from './sign-art.js';
 
 // Справка по нажатию (desc.js, 2026-12-14): «Название в кавычках», у которого есть описание, нажимается.
 // Словарь «название → ссылка» даёт лист при открытии (bindDesc); без него кавычки остаются простым текстом.
@@ -67,7 +68,7 @@ function glyph(id) {
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', 'mk-g');
   svg.innerHTML = SVG[id] || '';
-  return svg;
+  return withArt(svg, `mk-${id}`);
 }
 
 /**
