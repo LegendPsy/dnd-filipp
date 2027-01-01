@@ -71,6 +71,9 @@ export function rollCtx(q, sheet) {
   return { ab: q.ab, ...(q.ctx || {}) };
 }
 
+/** Помеха оттого, что герой ослеплён. @param {{src: any}} x */
+const byBlind = (x) => x.src?.kind === 'cond' && x.src.id === 'blinded';
+
 /**
  * Всё о броске к20 до броска.
  * @param {any} sheet лист из derive
@@ -100,6 +103,11 @@ export function rollInfo(sheet, q) {
     if (q.kind === 'check' || q.kind === 'init') return m[1] === 'check' && (m[2] === 'all' || (m[2] === 'fail' && q.kind === 'check') || m[2] === ctx.ab || m[2] === `exp.${ctx.ab}`);
     return false;
   });
+  // «Слепой бой»: ослеплённый видит всё, что не дальше слепого зрения. Вблизи помехи от слепоты нет, издали
+  // знает только игрок: «В 10 футах?» (ОЩ-120)
+  const feel = q.kind === 'attack' && dis.some(byBlind) ? sheet.senses?.blindsight || 0 : 0;
+  if (feel && ctx.atk?.has('melee')) dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
+  else if (feel) hints.push({ k: 'nodis.blind', if: `near:${feel}`, ask: [`near:${feel}`], src: dis.find(byBlind)?.src });
   // условия, которые игрок подтвердил в лотке («Против яда? — Да»): такие подсказки работают в этом броске как обычные
   // изменения (Алексей 2026-12-15: «задать вопрос… чтобы уже бросок прошёл с преимуществом или без»)
   const yes = new Set((q.yes || []).map((x) => x.trim()));
@@ -109,6 +117,7 @@ export function rollInfo(sheet, q) {
     if (k === 'adv') adv.push({ roll: h.k.slice(4), src: h.src, yes: true });
     else if (k === 'dis') dis.push({ roll: h.k.slice(4), src: h.src, yes: true });
     else if (k === 'noadv') noadv.push({ roll: h.k.slice(6), src: h.src, yes: true });
+    else if (h.k === 'nodis.blind') dis.splice(0, dis.length, ...dis.filter((x) => !byBlind(x)));
   }
   if (nodis) dis.length = 0;
   const advOn = adv.length > 0 && noadv.length === 0;
@@ -130,7 +139,7 @@ export function rollInfo(sheet, q) {
   /** @type {any[]} */
   const yesDice = [];
   for (const h of on) {
-    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k)) continue;
+    if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k)) continue;
     if (h.k === 'check.fail') { fail = true; continue; }
     if (h.k.startsWith('check.exp.')) {
       // экспертиза: владение удваивается — прибавляется ещё один бонус мастерства, если навыком владеют (и не уже вдвойне)
@@ -199,11 +208,12 @@ export function modParts(sheet, q, info) {
   const put = (n, v, k) => { if (v) out.push(k ? { n, v, k } : { n, v }); };
   // атака заклинанием: характеристика заклинателя этого класса (у строки атаки её нет)
   const actSpell = q.kind === 'attack' && q.attack?.kind === 'act' && !!q.attack?.spell;
+  const beast = q.kind === 'attack' && q.attack?.kind === 'creature'; // удар облика: бонус целиком из описания зверя
   const spellAtk = (q.kind === 'attack' && q.attack?.kind === 'spell') || actSpell;
   const spell = spellAtk ? (sheet.spells || []).find((/** @type {any} */ x) => x.id === q.attack.with && (!q.attack.cls || x.cls === q.attack.cls)) : undefined;
   const ab = q.kind === 'attack' ? q.attack?.ab ?? spell?.ab : ctx.ab;
   const abv = ab && sheet.mod?.[ab] !== undefined ? sheet.mod[ab] : undefined;
-  if (q.kind !== 'death' && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
+  if (q.kind !== 'death' && !beast && abv !== undefined) out.push({ n: `модификатор ${AB_OF[ab] || ab}${spellAtk ? ' (заклинательная характеристика)' : ''}`, v: abv, k: 'ab' });
   // бонус мастерства
   const pb = sheet.pb || 0;
   // «Мастер разрешил» (core/gm.js): в книге этого владения нет, и бросок говорит, откуда оно
@@ -218,7 +228,7 @@ export function modParts(sheet, q, info) {
   } else if (spellAtk) {
     if (spell?.ab || actSpell) put('бонус мастерства', pb, 'pb');
   } else if (q.kind === 'attack') {
-    if (q.attack?.prof) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
+    if (q.attack?.prof && !beast) put(q.attack?.kind === 'spell' ? 'бонус мастерства' : 'бонус мастерства (владение оружием)', pb, 'pb');
   }
   // половина мастерства к проверкам без владения: «Мастер на все руки» (вниз), «Замечательный атлет» и подобные (вверх)
   const halfOk = q.kind === 'check' || q.kind === 'init' || (q.kind === 'skill' && (sheet.skills[q.skill || '']?.prof ?? 0) < 1);
@@ -241,7 +251,7 @@ export function modParts(sheet, q, info) {
   }
   // подтверждённые в лотке («Против яда? — Да»): +2 и экспертиза к проверке
   for (const h of info.yes || []) {
-    if (/^(adv|dis|noadv|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v)) continue;
+    if (/^(adv|dis|noadv|nodis|roll\.min)\./.test(h.k) || h.k === 'check.fail' || isDiceF(h.v)) continue;
     if (h.k.startsWith('check.exp.')) {
       if (q.kind === 'skill' && sheet.skills[q.skill || '']?.prof === 1) put(`ещё бонус мастерства (компетентность: ${h.src?.n || 'умение'})`, pb, 'pb');
       continue;
@@ -252,7 +262,7 @@ export function modParts(sheet, q, info) {
   const rest = info.mod - out.reduce((s, x) => s + x.v, 0);
   if (rest) {
     const n = q.kind === 'attack' && q.attack?.kind === 'weapon' && q.attack?.n ? `бонус самого оружия «${q.attack.n}»`
-      : q.kind === 'attack' && (q.attack?.kind === 'item' || q.attack?.fixed) ? 'бонус атаки самой вещи' : 'другие прибавки листа';
+      : q.kind === 'attack' && (q.attack?.kind === 'item' || q.attack?.fixed) ? 'бонус атаки самой вещи' : beast ? 'бонус атаки этого облика' : 'другие прибавки листа';
     out.push({ n, v: rest });
   }
   return out;

@@ -1092,6 +1092,7 @@ export const HOOK_RUN = {
       const crit = e.crit20;
       if (e.kind !== 'attack') delete e.crit20;
       d20Total(e);
+      if (e.kind === 'attack' && !_a.nat && !_a.to) e.sure = true; // «Удача»: промах уже стал попаданием, мастера не спрашивают
       if (e.kind === 'attack') { if (!_a.nat) e.crit = undefined; if (!_a.to) c.out.hit = true; }
       if (crit !== undefined && !_a.to) e.crit20 = crit;
       c.emitRoll(e, true);
@@ -1408,6 +1409,10 @@ export function cast(c, cmd) {
     if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовьте заклинание без метамагии и добавок: их выберете, когда будете накладывать обычно');
   }
   const sh = c.sheet();
+  // без метамагии и добавок время известно сразу: чужой ход, потраченное действие и заклинание на час говорятся до вопросов
+  const plain = rec;
+  c.early = c.fight && !c.viaAct && !c.hold && !ready && rec.lvl > 0 && cmd.via !== 'surge' && !cmd.meta?.length && !cmd.opts?.with?.length && !cmd.quick
+    ? () => c.spend(cmd.via === 'ritual' ? '10 min' : sh.spells.find((/** @type {any} */ s) => s.id === plain.id && s.time)?.time ?? plain.time, { spell: { id: plain.id, lvl: plain.lvl, time: plain.time } }) : null;
   const opts = fullOpts(cmd.opts || {});
   // «Сжатие магии»: заклинание не срабатывает, а ложится в бусину. Сейчас ячейка, время и компоненты; цели и броски при выпуске (castHeld)
   // «Условие»: второе заклинание откладывают так же, только держит его само «Условие» (c.hold)
@@ -1566,7 +1571,9 @@ export function cast(c, cmd) {
   // метамагия: цена единицами, время и длительность меняются, остальное экран показывает.
   // Заклинание волны дикой магии метамагией не меняется.
   // умение меняет само заклинание у этого героя (Круг смертности: «Уход за умирающим» бонусным действием)
-  const mineTime = c.viaAct ? undefined : mine.find((/** @type {any} */ s) => s.time)?.time;
+  let mineTime = c.viaAct ? undefined : mine.find((/** @type {any} */ s) => s.time)?.time;
+  // домен ДАЁТ бонусное действие вдобавок к обычному (ОЩ-91): выбрал игрок (cmd.time) или бонусное уже занято
+  if (mineTime && mineTime !== rec.time && c.fight && (cmd.time === rec.time || (cmd.time === undefined && mineTime === 'bonus' && (st.turn.used?.bonus || (st.turn.used?.spells || []).some((/** @type {any} */ p) => !(p.time === 'action' && p.lvl === 0)))))) mineTime = undefined;
   let time = mineTime ?? rec.time;
   let durMul = 1;
   let maxDmg = false;
@@ -3474,6 +3481,8 @@ function afterHit(c, row, crit, ids, add = [], foe, ev = 'my-hit', parts = {}) {
     const curse = (c.st.act || []).filter((/** @type {any} */ a) => markedBy(a).includes(foe) && actRec(c.rules, a)?.eff?.foe?.vul);
     const how = { through, ...(curse.length ? { vul: true } : {}) };
     hurtFoe(c, foe, all, how);
+    // число для мастера: проклятие уже снято, и больше о нём никто не напомнит (ОЩ-110)
+    for (const x of curse) c.out.say = [...(c.out.say || []), { n: c.rules.acts.get(x.id)?.a?.n || x.id, v: `цель уязвима к этому удару, урон вдвое. Назовите ${2 * Object.values(all).reduce((/** @type {number} */ m, v) => m + Number(v), 0)}` }];
     const thru = Object.keys(through);
     markTo(c, [...ids, ...near], [{ id: foe, ...(thru.length ? { thru } : {}), ...(curse.length ? { vul: true } : {}) }]);
     for (const a of curse) endAct(c, a);
@@ -3748,6 +3757,10 @@ export function use(c, cmd, redo = false) {
   const raw = basic || c.rules.acts.get(view.id)?.a || view;
   const name = raw.n || view?.src?.n || raw.id;
   const owner = { cls: view?.src?.cls, ...(view?.item ? { item: view.item } : {}) };
+  // чужой ход виден сразу: о нём раньше вопросов
+  c.early = c.fight && !st.turn.me && !c.hit && view && !view.from && !view.flow && (raw.cost === 'action' || raw.cost === 'bonus') ? () => c.spend(raw.cost) : null;
+  // Дикий инстинкт: застигнут врасплох, но первым делом вошёл в Ярость — ход обычный
+  if (raw.id === 'rage' && st.turn?.surp && st.turn.me && sh.changes.get('surprise.rage').length) { delete st.turn.surp; delete st.turn.was; }
   if (raw.cost === 'auto' && !c.hit) c.no('auto', `«${name}» срабатывает само, нажимать не нужно`);
   // к броску призванного — только умения, которые по книге меняют бросок другого существа
   if (ROLL_FIX_HOOKS.has(raw.hook) && opts.roll !== undefined) {
@@ -3967,6 +3980,7 @@ export function use(c, cmd, redo = false) {
   c.emit('use', { act: raw.id });
   didNote(c, raw, sh);
   joinSay(c, raw, sh);
+  rideAlong(c, raw, sh);
   if ((cost === 'bonus' || (cost === 'action' && raw.joins)) && c.fight && !joined && !also.length) st.turn.used = { ...(st.turn.used || {}), [byKey]: raw.id };
   if (gun && raw.id !== 'cannon-detonate' && c.fight) st.turn.used = { ...(st.turn.used || {}), guns: [...(st.turn.used?.guns || []), gun.uid] };
   if (flow && raw.within.take !== undefined) {
@@ -4403,6 +4417,19 @@ function joinSay(c, raw, sh) {
   for (const view of sh.acts) {
     const a = c.rules.acts.get(view.id)?.a;
     if (a?.joins?.includes(raw.id) && joinsAt(a, sh, view)) c.out.say = [...(c.out.say || []), { n: a.n, v: 'срабатывает сразу, вместе с этим же бонусным действием: нажмите её плитку, второй раз оно не тратится' }];
+  }
+}
+
+/**
+ * Умение, которое книга даёт вместе с другим без нажатия (rides: «Техника пьяницы» при каждом Шквале): его эффект ложится
+ * сам, а игроку сказано, что он есть (ОЩ-76). @param {Ctx} c @param {any} raw @param {any} sh
+ */
+function rideAlong(c, raw, sh) {
+  for (const view of sh.acts) {
+    const a = c.rules.acts.get(view.id)?.a;
+    if (a?.rides !== raw.id || !a.eff) continue;
+    addAct(c, { id: a.id, src: 'act', left: a.eff.dur });
+    c.out.say = [...(c.out.say || []), { n: a.n, v: a.note }];
   }
 }
 

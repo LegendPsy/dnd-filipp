@@ -265,16 +265,20 @@ export function bodyThings(ctx, tab) {
   return box;
 }
 
+/** Слова мультиатаки, которые меняют ход дела; простой пересказ состава («два когтя и укус») уже сказан самим составом. */
+const MULTI_IF = /вместо|замен|помех|только|перед этим|до или после|если|попал|столько|сразу|ещё одн|и ещё|Ослабляющ|по одной цели|каждая оживл|каждый/i;
+
 /**
  * Подпись над действиями существа: «За одно действие: 2 × Клешня и Жало». Одна и та же у призванного и у облика.
  * Мультиатак на выбор бывает несколько: «2 × Меч, или 2 × Длинный лук».
  * @param {{a: string, n: any}[][]|null|undefined} lists составы мультиатак @param {(id: string) => string|undefined} nameOf
+ * @param {(string|undefined)[]} [notes] слова самих мультиатак: «вторая атака с помехой»
  * @returns {HTMLElement|null} null — за действие одна атака
  */
-export function multiCap(lists, nameOf) {
+export function multiCap(lists, nameOf, notes = []) {
   const all = (lists || []).map((list) => list.map((m) => ({ a: m.a, n: Math.floor(Number(m.n)) || 1 }))).filter((l) => l.reduce((k, m) => k + m.n, 0) > 1);
   if (!all.length) return null;
-  return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}`);
+  return el('p', 'sm2-cap', `За одно действие: ${all.map((l) => l.map((m) => `${m.n > 1 ? `${m.n}\u00a0×\u00a0` : ''}${nameOf(m.a) || m.a}`).join(' и ')).join(', или ')}${[...new Set(notes.filter((t) => t && MULTI_IF.test(t)))].map((/** @type {any} */ t) => `. ${t[0].toUpperCase()}${t.slice(1)}`).join('')}`);
 }
 
 /**

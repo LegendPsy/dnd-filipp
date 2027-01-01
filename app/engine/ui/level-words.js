@@ -9,7 +9,7 @@ import { moved } from '../create/grown.js';
 import { featureText } from '../../texts/ru/describe.js';
 import { shortStock } from '../../texts/ru/short-names.js';
 import { signed, plural, ABILITY_OF } from './words.js';
-import { SPEED_N, SENSES, PROF_CAT } from './tabs/character.js';
+import { SPEED_N, SENSES, PROF_CAT, IMMUNE_N } from './tabs/character.js';
 
 /** @typedef {import('../create/grown.js').Grown} Grown */
 /**
@@ -141,8 +141,6 @@ const profN = (rules, k, id) => (k === 'skills' ? SKILLS[id]?.n : k === 'saves' 
 const PROF_H = { skills: 'Навыки', saves: 'Спасброски', weapons: 'Оружие', armor: 'Доспехи', tools: 'Инструменты' };
 /** Род защиты. @type {Record<string, string>} */
 const DEF_H = { res: 'Сопротивление', imm: 'Иммунитет', cimm: 'Иммунитет', immune: 'Не страшны' };
-/** Чего больше не боится герой (defense.immune). @type {Record<string, string>} */
-const IMMUNE_N = { aging: 'Старение', disease: 'Болезни', 'sleep-magic': 'Магический сон', sleep: 'Магический сон' };
 
 /**
  * Чего раньше не было совсем: владения, языки, защиты, чувства без числа.

@@ -147,12 +147,21 @@ export class Ctx {
     this.events.push(ev);
   }
 
+  /** Проверка времени хода, которая идёт раньше вопросов игроку: ставят cast и use. @type {(() => void) | null} */
+  early = null;
+
   /**
    * Отказ. @param {string} code @param {string} n что сделать
    * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
+    // сначала то, что видно сразу (чужой ход, потраченное действие, заклинание на час), и только потом вопросы (ПМ-7)
+    if (code === 'need' && this.early) {
+      const f = this.early;
+      this.early = null;
+      f();
+    }
     throw new Refuse(code, n, more);
   }
 
@@ -455,6 +464,7 @@ export class Ctx {
    *   (Душа изобретения): она раньше беспамятства от этих нуля хитов, поэтому беспамятство ей не мешает
    */
   spend(time, o = {}) {
+    this.early = null; // время уже проверено и потрачено: второй раз раньше вопроса не спрашиваем
     const lies = !!o.zero && time === 'reaction' && (this.st.cond || []).some((/** @type {any} */ x) => x.id === 'unconscious' && x.src === 'zero')
       && !(this.st.cond || []).some((/** @type {any} */ x) => x.src !== 'zero' && this.rules.conditions.get(x.id)?.implies?.includes('incapacitated'));
     if (!this.fight) {
@@ -502,7 +512,12 @@ export class Ctx {
       }
     }
     if (time === 'action') {
-      if ((u.action || 0) >= 1 + (u.extra || 0)) this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
+      if ((u.action || 0) >= 1 + (u.extra || 0)) {
+        // ещё одно действие есть в запасе (Всплеск действий): звать заканчивать ход рано (ПВ-9)
+        const more = u.surged ? null : sh.acts.find((/** @type {any} */ a) => this.rules.acts.get(a.id)?.a?.hook === 'action-surge' && a.ok !== false && (!a.res || sh.res[a.res]?.left > 0));
+        if (more) this.no('no-action', `Действие в этом ходу уже потрачено. «${more.n}» даст ещё одно`, { go: `act:${more.id}` });
+        this.no('no-action', 'Действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
+      }
       u.action = (u.action || 0) + 1;
     } else if (time === 'bonus') {
       if (u.bonus) this.no('no-bonus', 'Бонусное действие в этом ходу уже потрачено. Закончите ход', { go: 'turn.end' });
@@ -590,9 +605,12 @@ function actWhy(sh, what) {
 
 /** Какие состояния мешают (для подсказки). @param {any} sh */
 export function condWhy(sh) {
-  const names = sh.cond.filter((/** @type {string} */ c) => c !== 'incapacitated').map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
+  // очарованный, ослеплённый и лежащий действовать могут: называем только то, что действия и правда отнимает (ОЩ-158)
+  const names = sh.cond.filter((/** @type {string} */ c) => STOPS.has(c)).map((/** @type {string} */ c) => D.CONDITIONS[c]?.toLowerCase());
   return names.length ? names.join(', ') : D.CONDITIONS.incapacitated.toLowerCase();
 }
+/** Состояния, которые делают героя недееспособным (SRD 5.1). */
+const STOPS = new Set(['paralyzed', 'petrified', 'stunned', 'unconscious']);
 
 /** '1 min' → «1 минуту». @param {string} t */
 function timeText(t) {

@@ -171,14 +171,21 @@ export function kindOfWords(t) {
 /**
  * Камешки запаса рядом со словами («осталось 2 из 3» значками): тот же значок, что везде у героя.
  * Больше many (обычно 8) — один значок и число. id — ключ в sheet.res, r — сама запись (left, max, src).
- * @param {string} id @param {{left: number, max: number, src?: any}} r @param {number} [many] @returns {HTMLElement}
+ * @param {string} id @param {{left: number, max: number, src?: any, free?: boolean}} r @param {number} [many] @returns {HTMLElement}
  */
 export function resPipsEl(id, r, many = 8) {
   const box = document.createElement('span');
   box.className = 'rs-left';
-  box.setAttribute('aria-label', leftOf(r.left, r.max));
+  box.setAttribute('aria-label', r.free ? 'без счёта' : leftOf(r.left, r.max));
   const look = resLook(id, r.src);
   const pip = (/** @type {boolean} */ spent) => { const p = document.createElement('i'); p.className = `pip ${look}${spent ? ' is-spent' : ''}`; return p; };
+  // запас без ограничения (Ярость варвара 20 уровня): считать нечего
+  if (r.free) {
+    const n = document.createElement('b');
+    n.textContent = '∞';
+    box.append(pip(false), n);
+    return box;
+  }
   if (r.max > many) {
     const n = document.createElement('b');
     n.textContent = `${r.left}/${r.max}`;

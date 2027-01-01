@@ -62,7 +62,7 @@ const REAPER = {
 // ——— Призыв теневого духа (3 круг) ———
 /** @param {'fury'|'despair'|'fear'} v */
 function shadow(v) {
-  const name = { fury: 'Ярость', despair: 'Уныние', fear: 'Страх' }[v];
+  const name = { fury: 'Ярость', despair: 'Отчаяние', fear: 'Страх' }[v];
   const id = `shadow-spirit-${v}`;
   /** @type {any} */
   const out = {

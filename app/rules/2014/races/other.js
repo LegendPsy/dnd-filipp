@@ -3,7 +3,7 @@
 // своё происхождение (TCE). Тред E2; сверено с dnd.su. Ряды «Маленький или Средний» решает игрок (parts.sizeChoice).
 
 import { skillOrToolPlain } from '../feats/parts.js';
-import { dark, resist, skills, sp, once, plus, anyLang, except, flexPlus, sizeChoice, wings } from './parts.js';
+import { dark, resist, skills, sp, once, noComp, saying, plus, anyLang, except, flexPlus, sizeChoice, wings } from './parts.js';
 
 const M = { size: 'medium', type: 'humanoid' };
 
@@ -19,7 +19,7 @@ export const gith = {
         { id: 'martial-prodigy', n: 'Воинское воспитание', en: 'Martial Prodigy', mods: [{ k: 'prof.armor.light' }, { k: 'prof.armor.medium' }, ...['shortsword', 'longsword', 'greatsword'].map((w) => ({ k: `prof.weapon.${w}` }))] },
         {
           id: 'githyanki-psionics', n: 'Псионика гитъянки', en: 'Githyanki Psionics',
-          spells: [sp('mage-hand', 'int'), once('jump', 'int', 3), once('misty-step', 'int', 5)],
+          spells: [saying(noComp(sp('mage-hand', 'int')), 'рука невидима'), noComp(once('jump', 'int', 3)), noComp(once('misty-step', 'int', 5))],
           note: 'без компонентов; «Волшебная рука» невидима',
         },
       ],
@@ -34,7 +34,7 @@ export const gith = {
         { id: 'monastic-training-mental-discipline', n: 'Ментальная дисциплина', en: 'Mental Discipline', mods: [{ k: 'adv.save', if: 'vs:charmed' }, { k: 'adv.save', if: 'vs:frightened' }] },
         {
           id: 'githzerai-psionics', n: 'Псионика гитцераев', en: 'Githzerai Psionics',
-          spells: [sp('mage-hand', 'wis'), once('shield', 'wis', 3), once('detect-thoughts', 'wis', 5)],
+          spells: [saying(noComp(sp('mage-hand', 'wis')), 'рука невидима'), noComp(once('shield', 'wis', 3)), noComp(once('detect-thoughts', 'wis', 5))],
           note: 'без компонентов; «Волшебная рука» невидима',
         },
       ],
