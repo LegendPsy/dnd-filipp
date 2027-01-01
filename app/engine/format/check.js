@@ -1127,7 +1127,7 @@ function grant(r, path, g, ctx) {
 function choice(r, path, c, ctx) {
   // multi — сколько выбирают, если класс взят вторым (PHB гл. 6, таблица владений мультикласса): число, можно 0
   if (c?.multi !== undefined && !(isInt(c.multi) && c.multi >= 0 && isInt(c.count) && c.multi < c.count)) r.add(path + '.multi', 'целое от 0, меньше count');
-  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time', 'have', 'up'])) return;
+  if (!shape(r, path, c, ['id', 'from'], ['n', 'multi', 'count', 'total', 'each', 'swap', 'swapWith', 'swapFrom', 'opt', 'ab', 'use', 'how', 'slots', 'ritual', 'late', 'time', 'have', 'up'])) return;
   // time — выбранное заклинание накладывается за другое время («Туз в рукаве»: бонусным действием)
   if (c.time !== undefined) { oneOf(r, path + '.time', c.time, D.TIMES, 'время'); if (c.from?.spells === undefined) r.add(path, 'time — только у выбора заклинаний'); }
   if (c.late !== undefined && c.late !== true) r.add(path + '.late', 'только true');
@@ -1146,6 +1146,9 @@ function choice(r, path, c, ctx) {
   if ([c.count, c.total, c.each].filter((x) => x !== undefined).length > 1) r.add(path, 'count, total и each вместе нельзя');
   if (c.each !== undefined && c.each !== true) r.add(path + '.each', 'только true');
   if (c.swap !== undefined) for (const w of Array.isArray(c.swap) ? c.swap : [c.swap]) oneOf(r, path + '.swap', w, SWAPS, 'когда можно заменить');
+  // swapWith — замена общая с другим выбором (за уровень меняют одно на двоих); swapFrom — на что меняют, если не из того же списка
+  if (c.swapWith !== undefined) { if (c.swap === undefined) r.add(path + '.swapWith', 'только вместе со swap'); ctx.later(() => { if (!ctx.rules.choices.has(c.swapWith)) r.add(path + '.swapWith', `выбора «${c.swapWith}» нет`); }); }
+  if (c.swapFrom !== undefined && !(c.swap !== undefined && isObj(c.swapFrom.spells) && c.from?.spells)) r.add(path + '.swapFrom', '{spells: …}, только вместе со swap у выбора заклинаний');
   if (c.opt !== undefined) oneOf(r, path + '.opt', c.opt, D.OPTIONAL, 'необязательное правило');
   // ab — базовая характеристика выбранных заклинаний (черты, раса); use — выбранное заклинание накладывается без ячейки столько раз
   if (c.ab !== undefined) for (const a of ctx.expand(r, path + '.ab', c.ab)) oneOf(r, path + '.ab', a, D.ABILITY_NAMES, 'характеристика');

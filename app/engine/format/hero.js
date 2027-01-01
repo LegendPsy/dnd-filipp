@@ -338,6 +338,7 @@ function copyWalk(w) {
     lvl: w.lvl,
     dups: { ...w.dups },
     lost: [...w.lost],
+    unfit: [...w.unfit],
   };
 }
 
@@ -345,7 +346,7 @@ function copyWalk(w) {
 function walkRaw(hero, rules, r) {
   const b = hero.build || {};
   /** @param {string} o */
-  const opt = (o) => hero.house?.opt?.[o] === true;
+  const opt = (o) => D.optOn(hero.house, o);
   const books = hero.books;
   /** @param {string} path @param {any} rec @param {string} [inherit] */
   const useRec = (path, rec, inherit) => {
@@ -635,6 +636,7 @@ function walkRaw(hero, rules, r) {
     if (f.opts) {
       const o = f.opts.find((/** @type {any} */ o) => o.id === x);
       if (!o) return bad('— нет такого варианта');
+      if (!meets(o.pre)) return bad('— не выполнено требование');
       useRec(path, o, d.cls && rules.classes.get(d.cls)?.book);
       return o;
     }
@@ -1014,7 +1016,9 @@ function walkRaw(hero, rules, r) {
     for (const [j, sw] of (Array.isArray(e.swap) ? e.swap : []).entries()) {
       const p = `${path}.swap[${j}]`;
       if (!shape(r, p, sw, ['c', 'out', 'in'], [])) continue;
-      if (swapped.has(sw.c)) r.add(p, `«${sw.c}»: за уровень меняют только одно`);
+      const gone = rules.options.get(sw.out)?.pre;
+      // право на вариант пропало от другой замены этого же уровня: его меняют сверх обычной одной
+      if (swapped.has(sw.c) && !(gone && !meets(gone))) r.add(p, `«${sw.c}»: за уровень меняют только одно`);
       swapped.add(sw.c);
       const ch = rules.choices.get(sw.c);
       if (!ch && swapGrant(p, sw, e.cls, k)) continue;
@@ -1034,7 +1038,7 @@ function walkRaw(hero, rules, r) {
         (ways.includes('level') && own) ||
         (ways.includes('learn') && own && q.some((d) => d.id === sw.c)) ||
         (ways.includes('asi') && hasAsi) ||
-        (ways.includes('asi-tce') && hasAsi && opt('tce'));
+        (ways.includes('asi-tce') && hasAsi && opt('swaps'));
       if (!ok) {
         const when = ways.filter((x) => x !== 'long' && x !== 'never');
         r.add(p, when.length ? `«${sw.c}» на этом уровне менять нельзя (можно: ${when.join(', ')})` : `«${sw.c}» при новом уровне не меняют`);
@@ -1042,7 +1046,9 @@ function walkRaw(hero, rules, r) {
       const had = picked.get(sw.c) || [];
       if (!had.includes(sw.out)) r.add(p, `«${sw.out}» не выбрано раньше — менять нечего`);
       if (had.includes(sw.in)) r.add(p, `«${sw.in}» уже выбрано`);
-      validPick(p, { id: sw.c, n: 1, from: c.from, cls: owner.cls, k }, sw.in);
+      // «Тайны магии»: выбирали из любого списка, а меняют, как все заклинания барда, на заклинание из его списка
+      if (c.swapFrom && rules.spells.get(sw.out)?.lvl === 0) r.add(p, `«${sw.out}» — заговор, его так не меняют`);
+      validPick(p, { id: sw.c, n: 1, from: c.swapFrom || c.from, cls: owner.cls, k }, sw.in);
       picked.set(sw.c, [...had.filter((x) => x !== sw.out), sw.in]);
       const oldOpt = owned.findIndex((o) => o.kind === 'option' && o.id === sw.out && o.ch === sw.c);
       // вариант ушёл вместе со своими выборами (заговоры «Договора гримуара»)
@@ -1147,7 +1153,11 @@ function walkRaw(hero, rules, r) {
   // выполнено снова» (PHB, гл. 6, «Черты»). Герой остаётся верным, об этом говорит окно «Мастер разрешил»
   const lost = said.size ? owned.filter((o) => o.kind === 'feat' && o.f.pre && !meets(o.f.pre)).map((o) => o.f) : [];
 
-  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost };
+  // варианты, на которые у героя больше нет права (сменил дар договора — «Жаждущий клинок» не по нему): окно уровня просит
+  // тут же выбрать другое. Запись от этого не портится: правило проверяют, когда вариант берут
+  const unfit = owned.filter((o) => o.kind === 'option' && o.ch && o.f.pre && !meets(o.f.pre)).map((o) => ({ ch: String(o.ch), id: o.id }));
+
+  return { scores, levels, subs, owned, picked, feats, plan, gswap, lvl: charLvl, dups, lost, unfit };
 }
 
 /**

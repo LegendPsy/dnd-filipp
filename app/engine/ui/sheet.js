@@ -97,7 +97,7 @@ import { covered } from './covers.js';
  * @property {any} lastCmd    последний шаг, который можно отменить (null — неизвестен или отменять нечего)
  * @property {boolean} canUndo
  * @property {(o?: {now?: boolean}) => void} grow  «Путь героя» (нажатие на имя); now — сразу на месте, без выезда
- * @property {(from?: HTMLElement | null) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется
+ * @property {(from?: HTMLElement | null, n?: number) => void} level  окно нового уровня (плюс в шапке «Персонажа»); from — знак, из которого оно раскроется; n — взятый уровень, на котором меняют выбранное
  * @property {Raise} [raise]  герой ещё создаётся: уровни идут подряд до выбранного (create/raise.js)
  * @property {() => boolean} levelBegun  новый уровень начат и не закончен
  * @property {() => void} levelUndone  уровень отменили в «Пути героя»: окно уровня начнёт с его выборов (они в записи героя)
@@ -692,7 +692,7 @@ export function mountSheet(root, opts) {
     get lastCmd() { return j.past.length && steps.length ? steps[steps.length - 1] : null; },
     get canUndo() { return j.past.length > 0; },
     grow: (o) => pathSheet(ctx, '', o),
-    level: (from = null) => levelNow().open(from),
+    level: (from = null, n = 0) => levelNow().open(from, n),
     raise: opts.raise,
     levelUndone: () => levelNow().undone(),
     levelBegun: () => !!level?.begun() || levelBegun(growKv, opts.save?.id, j.hero, rules),

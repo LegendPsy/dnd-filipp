@@ -50,10 +50,12 @@ const COLLEGES = [
 /** Руны «Ваятеля рун»: руна и её заклинание 1 круга. */
 const RUNE_SPELLS = ['fog-cloud', 'inflict-wounds', 'chromatic-orb', 'disguise-self', 'burning-hands', 'speak-with-animals', 'armor-of-agathys', 'goodberry', 'longstrider', 'command', 'entangle', 'sanctuary', 'thunderwave'];
 
-/** «Туз в рукаве» Картоманта: список, имя, характеристика, у каких классов такой список. @type {Array<[string,string,string,string[]?]>} */
+/** «Туз в рукаве» Картоманта: список, имя, характеристика, чей это список, если не одного класса. @type {Array<[string,string,string,any?]>} */
 const ACES = [
   ['artificer', 'Изобретатель', 'int'], ['bard', 'Бард', 'cha'], ['cleric', 'Жрец', 'wis'], ['druid', 'Друид', 'wis'], ['paladin', 'Паладин', 'cha'],
-  ['ranger', 'Следопыт', 'wis'], ['sorcerer', 'Чародей', 'cha'], ['warlock', 'Колдун', 'cha'], ['wizard', 'Волшебник', 'int', ['wizard', 'fighter', 'rogue']],
+  ['ranger', 'Следопыт', 'wis'], ['sorcerer', 'Чародей', 'cha'], ['warlock', 'Колдун', 'cha'],
+  // список волшебника свой и у мистического рыцаря с мистическим ловкачом
+  ['wizard', 'Волшебник', 'int', { or: [{ cls: ['wizard'] }, { has: ['spellcasting-ek', 'spellcasting-at'] }] }],
 ];
 
 /** «Хаотическая вспышка» Когорты Хаоса: строки таблицы к4, каждая до конца следующего хода. @type {any[]} */
@@ -116,7 +118,7 @@ export const other = [
     // «Туз в рукаве»: заклинание из списка своего класса, на который есть ячейки; список — по классам героя
     choose: [{
       id: 'cartomancer-ace', n: 'Туз в рукаве: из какого списка', swap: 'long',
-      from: { opts: ACES.map(([cls, n, ab, own]) => ({ id: `cartomancer-${cls}`, n, pre: { cls: own || [cls] }, data: { ab }, choose: [{ ...spellPick(`cartomancer-${cls}-spell`, 'Заклинание в карте', { lists: [cls], lvl: 'slot', time: 'action' }, { ab, use: 'long', swap: 'long' }), time: 'bonus' }] })) },
+      from: { opts: ACES.map(([cls, n, ab, own]) => ({ id: `cartomancer-${cls}`, n, pre: own || { cls: [cls] }, data: { ab }, choose: [{ ...spellPick(`cartomancer-${cls}-spell`, 'Заклинание в карте', { lists: [cls], lvl: 'slot', time: 'action' }, { ab, use: 'long', swap: 'long' }), time: 'bonus' }] })) },
     }],
     note: 'колода карт — фокусировка; «Фокусы» прячут вербальный и соматический компоненты в разговоре и обращении с картами; после продолжительного отдыха заклинание своего списка (время 1 действие, круг, на который есть ячейки) вкладывается в карту на 8 часов: бонусным действием карта накладывает его' },
 

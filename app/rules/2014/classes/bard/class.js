@@ -114,7 +114,7 @@ export const bard = {
     },
     {
       // «Котёл Таши»: на уровне с «Увеличением характеристик» заменить навык Компетентности или заговор барда.
-      id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'tce',
+      id: 'bardic-versatility', n: 'Многогранность барда', en: 'Bardic Versatility', book: 'tce', opt: 'swaps',
       note: 'замены записаны у выборов: swap asi-tce у заговоров и Компетентности',
     },
     // Все использования вдохновения возвращаются и после короткого отдыха.
@@ -132,7 +132,7 @@ export const bard = {
       // Два заклинания любых классов (круг, который вы можете накладывать, или заговор) — ещё по два на 14 и 18 уровнях.
       // Считаются заклинаниями барда и входят в «Известные заклинания» (колонка secrets вычтена из обычного выбора).
       id: 'magical-secrets', n: 'Тайны магии', en: 'Magical Secrets',
-      choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 } }],
+      choose: [{ id: 'magical-secrets', n: 'Тайны магии', from: { spells: { lists: ALL_LISTS, lvl: 'slot+0' } }, count: { 10: 2, 14: 2, 18: 2 }, swap: 'level', swapWith: 'bard-spells', swapFrom: { spells: { lists: [BARD], lvl: 'slot' } } }],
     },
     // Бросок инициативы без оставшихся использований вдохновения — одно возвращается.
     { id: 'superior-inspiration', n: 'Превосходное вдохновение', en: 'Superior Inspiration', lifts: ['bardic-inspiration'], mods: [{ k: 'back.bardic-inspiration.init-empty', v: 1 }] },

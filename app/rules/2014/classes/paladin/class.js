@@ -103,7 +103,7 @@ export const paladin = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить боевой стиль другим стилем паладина.
-      id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+      id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'swaps',
       note: 'замена записана у выбора стиля: swap asi-tce',
     },
     // Две атаки за действие Атака (с Дополнительной атакой других классов не складывается: берётся большее).
