@@ -756,7 +756,7 @@ function doPart(r, path, o, ctx) {
     });
   }
   if (o.eff !== undefined) effect(r, path + '.eff', o.eff, ctx);
-  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake', 'mortal', 'hold'])) {
+  if (o.summon !== undefined && shape(r, path + '.summon', o.summon, [], ['creature', 'from', 'table', 'n', 'mul', 'thp', 'hp', 'max', 'tags', 'turn', 'order', 'kind', 'group', 'as', 'more', 'pb', 'hpMin', 'atks', 'roll', 'die', 'loose', 'like', 'by', 'renew', 'keep', 'ctrl', 'add', 'hitAdd', 'out', 'awake', 'mortal', 'hold', 'frail'])) {
     const s = o.summon;
     if (s.kind !== undefined) oneOf(r, path + '.summon.kind', s.kind, D.SUMMON_KINDS, 'вид призванного');
     if (s.group !== undefined && !(typeof s.group === 'string' && s.group)) r.add(path + '.summon.group', 'слово: одновременно один из группы');
@@ -784,6 +784,8 @@ function doPart(r, path, o, ctx) {
     if (s.renew !== undefined) num(r, path + '.summon.renew', s.renew, ctx, { dice: false });
     if (s.keep !== undefined && s.keep !== true) r.add(path + '.summon.keep', 'только true');
     if (s.hold !== undefined && s.hold !== true) r.add(path + '.summon.hold', 'только true');
+    // frail — тает от любого урона, и заклинание кончается (Призрачный скакун)
+    if (s.frail !== undefined && s.frail !== true) r.add(path + '.summon.frail', 'только true');
     if (s.awake !== undefined && s.awake !== true) r.add(path + '.summon.awake', 'только true');
     if (s.mortal !== undefined && s.mortal !== true) r.add(path + '.summon.mortal', 'только true');
     if (s.out !== undefined && !['bonus', 'action'].includes(s.out)) r.add(path + '.summon.out', "ждал 'bonus' или 'action'");
@@ -913,6 +915,13 @@ function act(r, path, a, ctx) {
   // first — кнопка из eff.acts: 'free' — первый раз без действия, дальше по своей цене; 'only' — только раз за эффект;
   // 'cast' — даром только в ход накладывания (Поспешное отступление: Рывок входит в само заклинание)
   if (a.first !== undefined && !['free', 'only', 'cast'].includes(a.first)) r.add(path + '.first', "'free', 'only' или 'cast'");
+  // takes — герой принимает на себя чужой урон, сколько — спрашивает: flat — его нельзя уменьшить, ask — спросить вид (свои
+  // сопротивления в силе), t — вид урона становится этим, half — с этого уровня (формула больше 0) у принявшего сопротивление
+  if (a.takes !== undefined && shape(r, path + '.takes', a.takes, [], ['flat', 'ask', 't', 'half'])) {
+    for (const k of ['flat', 'ask']) if (a.takes[k] !== undefined && a.takes[k] !== true) r.add(`${path}.takes.${k}`, 'только true');
+    if (a.takes.t !== undefined) oneOf(r, path + '.takes.t', a.takes.t, D.DAMAGE, 'вид урона');
+    if (a.takes.half !== undefined) num(r, path + '.takes.half', a.takes.half, ctx);
+  }
   // hurts — урон самому герою; reway — кнопка эффекта, которая меняет его вариант
   if (a.hurts !== undefined && shape(r, path + '.hurts', a.hurts, ['d', 't'], ['half'])) {
     if (a.hurts.half !== undefined && a.hurts.half !== true) r.add(path + '.hurts.half', 'только true: спасбросок удался, урона вдвое меньше');
@@ -1090,7 +1099,9 @@ function actList(r, path, list, ctx) {
 
 /** @param {Report} r @param {string} path @param {any} g @param {Ctx} ctx */
 function grant(r, path, g, ctx) {
-  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range', 'cr', 'ends'])) return;
+  if (!shape(r, path, g, ['id', 'how'], ['at', 'cls', 'ab', 'slot', 'use', 'payAlt', 'swap', 'if', 'alter', 'pact', 'ritual', 'slots', 'self', 'time', 'range', 'cr', 'ends', 'way'])) return;
+  // way — дар даёт только этот вариант заклинания (дуэргар только увеличивается)
+  if (g.way !== undefined) ctx.later(() => { if (!ctx.rules.spells.get(g.id)?.eff?.pick?.some((/** @type {any} */ x) => x.id === g.way)) r.add(path + '.way', `варианта «${g.way}» у заклинания нет`); });
   // облик без ячейки — только в существо не опаснее (Перевёртыш); заклинание обрывает действующее умение (Чтение мыслей)
   if (g.cr !== undefined && !(typeof g.cr === 'number' && g.cr >= 0)) r.add(path + '.cr', 'показатель опасности числом');
   if (g.ends !== undefined) ctx.later(() => { if (!ctx.rules.acts.get(g.ends)?.a?.eff) r.add(path + '.ends', `умения с эффектом «${g.ends}» нет`); });
@@ -1878,7 +1889,7 @@ const CREATURE_FIELDS = [...BASE, 'size', 'type', 'sub', 'align', 'ac', 'acNote'
  * @param {Report} r @param {string} path @param {any} p @param {any} x существо @param {Ctx} ctx
  */
 function creatureProp(r, path, p, x, ctx) {
-  if (!isObj(p) || Object.keys(p).length !== 1) { r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat} | {hardy}'); return; }
+  if (!isObj(p) || Object.keys(p).length !== 1) { r.add(path, 'одно свойство: {nm} | {magicRes} | {magicAtk} | {fort} | {charge} | {burst} | {frenzy} | {heat} | {absorb} | {noHeal} | {hardy}'); return; }
   const [k, v] = Object.entries(p)[0];
   if (!(k in D.CREATURE_PROPS)) { r.add(path, `свойства «${k}» нет`); return; }
   const dmgs = (/** @type {string} */ q, /** @type {any} */ list) => {
@@ -1892,7 +1903,13 @@ function creatureProp(r, path, p, x, ctx) {
     if (sv.half !== undefined && sv.half !== true) r.add(q + '.half', 'только true');
   };
   const acts = new Set(['actions', 'bonus', 'reactions'].flatMap((/** @type {string} */ g) => (x[g] || []).map((/** @type {any} */ a) => a.id)));
-  if (['magicRes', 'magicAtk', 'fort', 'frenzy'].includes(k)) { if (v !== true) r.add(path + '.' + k, 'только true'); return; }
+  if (['magicRes', 'magicAtk', 'fort', 'frenzy', 'noHeal'].includes(k)) { if (v !== true) r.add(path + '.' + k, 'только true'); return; }
+  if (k === 'absorb') {
+    if (!shape(r, path + '.absorb', v, ['t'], ['half'])) return;
+    oneOf(r, path + '.absorb.t', v.t, D.DAMAGE, 'вид урона');
+    if (v.half !== undefined && v.half !== true) r.add(path + '.absorb.half', 'только true');
+    return;
+  }
   if (k === 'hardy') { if (!(isInt(v) && v > 0)) r.add(path + '.hardy', 'предел урона числом'); return; }
   if (k === 'nm') {
     if (!shape(r, path + '.nm', v, [], ['imm', 't', 'but'])) return;

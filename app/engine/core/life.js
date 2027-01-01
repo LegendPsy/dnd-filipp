@@ -224,11 +224,13 @@ export function damage(c, cmd) {
   const sh = c.sheet();
   const type = cmd.type;
   const ctx = type ? { type: [type] } : {};
-  let n = halved(c, sh, cmd);
+  // flat — принятый за другого урон «нельзя уменьшить или предотвратить» (Аура стража): ни вычетов, ни защиты, ни сопротивлений
+  const flat = !!cmd.flat;
+  let n = flat ? cmd.n : halved(c, sh, cmd);
   // урона не будет вовсе (Татуировка поглощения): защите брать нечего
-  const ward = c.voidHit ? 0 : wardTakes(c, n);
+  const ward = c.voidHit || flat ? 0 : wardTakes(c, n);
   n -= ward;
-  const taken = [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
+  const taken = flat ? [] : [...sh.changes.get('dmg.taken', ctx, sh.hpOk), ...askTaken(c, sh, cmd, ctx)];
   const plus = taken.reduce((s, e) => s + sh.valueOf(e), 0);
   if (n > 0 && plus) {
     const from = n;
@@ -243,7 +245,7 @@ export function damage(c, cmd) {
   const gone = c.voidHit;
   c.voidHit = null;
   // вид урона не назван: сопротивление и уязвимость «всему урону» (Окаменевший) работают и без него
-  if (!type) {
+  if (!type && !flat) {
     const every = (/** @type {string} */ k) => sh.changes.get(`${k}.all`, undefined, sh.hpOk).length > 0;
     const half = resHit || every('res');
     if (half) n = Math.floor(n / 2);

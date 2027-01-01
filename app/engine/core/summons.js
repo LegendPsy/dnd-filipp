@@ -763,8 +763,19 @@ export function summonHurt(c, cmd) {
   if (cmd.n < 0) c.no('bad', 'Урон — число не меньше 0');
   const p = propsOf(x);
   let n = cmd.n;
+  // своя стихия голема не ранит, а лечит (Поглощение огня)
+  if (p.absorb && cmd.type === p.absorb.t) {
+    c.emit('summon.hp', { uid: s.uid, n: 0, cur: s.hp.cur, res: 'imm' });
+    c.out.taken = 0;
+    c.out.absorb = healSum(c, s, p.absorb.half ? Math.floor(n / 2) : n);
+    c.dirty();
+    return;
+  }
   /** @type {string|undefined} */
   let res;
+  // окаменевший: сопротивление любому урону (PHB, приложение A), назван вид или нет
+  const stone = (s.cond || []).includes('petrified');
+  if (!cmd.type && stone) { n = Math.floor(n / 2); res = 'res'; }
   if (cmd.type) {
     const nm = p.nm && /** @type {string[]} */ (p.nm.t || WEAPON_DMG).includes(cmd.type) ? p.nm : null;
     if (nm && cmd.magic === undefined) {
@@ -776,7 +787,7 @@ export function summonHurt(c, cmd) {
       n = 0;
       res = 'imm';
     } else {
-      if (dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
+      if (stone || dmgList(c, s, x.res).includes(cmd.type) || (nmOn && !nm.imm)) {
         n = Math.floor(n / 2);
         res = 'res';
       }
@@ -785,6 +796,10 @@ export function summonHurt(c, cmd) {
         res = res ? undefined : 'vuln';
       }
     }
+  }
+  // стойкость нежити на крите не спасает: был ли крит, знает стол
+  if (p.fort && n > 0 && s.hp.cur + (s.hp.temp || 0) <= n && cmd.type !== 'rad' && cmd.crit === undefined) {
+    c.no('need', `Хиты «${x.n}» на нуле. Это было критическое попадание?`, { need: { field: 'crit', n: 'Критическое попадание', from: [false, true], words: { true: 'Да, крит', false: 'Нет' } } });
   }
   const t = Math.min(s.hp.temp || 0, n);
   s.hp.temp = (s.hp.temp || 0) - t;
@@ -805,6 +820,8 @@ export function summonHurt(c, cmd) {
   // раскалённое тело: ударивший вблизи получает урон
   if (p.heat && cmd.melee) c.out.heat = c.dice(String(p.heat.d), { kind: 'dmg', of: s.id, tags: [p.heat.t] }).id;
   c.dirty();
+  // создание, которое тает от любого урона (Призрачный скакун): заклинание кончается
+  if (n > 0 && s.hp.cur > 0 && ruleOf(c, s)?.frail) { c.out.frail = true; dropOne(c, s.uid, 'zero'); return; }
   if (s.hp.cur <= 0) {
     // взрыв при смерти: урон тем, кто рядом (спасбросок решает мастер)
     if (p.burst) {
@@ -893,7 +910,15 @@ export function summonCheck(c, cmd) {
       if (cmd.sense && want.includes(cmd.sense)) { adv.push(1); why.push(t.n); }
     }
   }
-  if ((s.cond || []).includes('poisoned')) adv.push(-1);
+  const conds = s.cond || [];
+  if (conds.includes('poisoned') || conds.includes('frightened')) adv.push(-1);
+  // ослеплённый проваливает проверки на зрение, оглохший — на слух: на что проверка, знает стол
+  const lost = [['blinded', 'sight', 'зрение'], ['deafened', 'hear', 'слух']].filter(([k]) => conds.includes(k));
+  let fail = '';
+  if (lost.length && ['perception', 'investigation'].includes(skill ?? '')) {
+    if (cmd.sense === undefined) c.no('need', `«${x.n}»: на что опирается эта проверка?`, { need: { field: 'sense', n: 'Каким чувством', from: [...lost.map(([, v]) => v), 'other'], words: { ...Object.fromEntries(lost.map(([, v, w]) => [v, `На ${w}`])), other: 'На другое' } } });
+    fail = lost.find(([, v]) => v === cmd.sense)?.[0] || '';
+  }
   const up = adv.some((v) => v > 0);
   const down = adv.some((v) => v < 0);
   const how = up && down ? 0 : up ? 1 : down ? -1 : 0;
@@ -902,8 +927,9 @@ export function summonCheck(c, cmd) {
   const e = { kind: 'check', dice: r.dice.map((v) => ({ d: 20, v })), mod, adv: how, of: s.id, tags: [s.uid, skill ?? ab], sum: s.uid };
   if (cmd.dc !== undefined) e.dc = cmd.dc;
   d20Total(e);
+  if (fail) { e.ok = false; e.fail = true; }
   c.logRoll(e);
-  c.out.check = { roll: e.id, total: e.total, ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(why.length ? { why } : {}) };
+  c.out.check = { roll: e.id, total: e.total, ...(fail ? { auto: fail } : {}), ...(e.ok !== undefined ? { ok: !!e.ok } : {}), ...(why.length ? { why } : {}) };
   c.dirty();
 }
 
@@ -923,15 +949,21 @@ export function hpMaxOf(c, s) {
   return (s.hpMin !== undefined ? Math.max(max, numOf(c, s, s.hpMin)) : max) + (s.plus || 0);
 }
 
+/** Прибавить хитов, не выше максимума: сколько прибавилось. @param {Ctx} c @param {any} s @param {number} n */
+function healSum(c, s, n) {
+  const before = s.hp.cur;
+  s.hp.cur = Math.min(hpMaxOf(c, s), before + n);
+  c.emit('summon.hp', { uid: s.uid, n: s.hp.cur - before, cur: s.hp.cur });
+  return s.hp.cur - before;
+}
+
 /** summon.heal {uid, n}: вылечить призванного (не выше максимума). @param {Ctx} c @param {any} cmd */
 export function summonHeal(c, cmd) {
   const s = find(c, cmd.uid);
   if (!(cmd.n >= 0)) c.no('bad', 'Лечение — число не меньше 0');
-  const max = hpMaxOf(c, s);
-  const before = s.hp.cur;
-  s.hp.cur = Math.min(max, before + cmd.n);
-  c.emit('summon.hp', { uid: s.uid, n: s.hp.cur - before, cur: s.hp.cur });
-  c.out.healed = s.hp.cur - before;
+  const x = c.rules.creatures.get(s.id);
+  if (propsOf(x).noHeal) c.no('no-heal', `«${x.n}» хитов не восстанавливает: лечение на рой не действует`);
+  c.out.healed = healSum(c, s, cmd.n);
   c.dirty();
 }
 

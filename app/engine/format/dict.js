@@ -862,7 +862,7 @@ export const FUNCS = ['max', 'min', 'floor', 'ceil', 'abs', 'step'];
  */
 export const COMMANDS = {
   // sense — проверка полагается на зрение или слух ('sight' | 'hear'): ослеплённый или оглохший проваливает её сам
-  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
+  'roll.check': { n: 'проверка характеристики или навыка', f: { ab: 'ab', skill: 'skill?', tool: 'id?', tags: 'list?', adv: 'int?', insp: 'bool?', sense: 'str?', yes: 'list?' } },
   'roll.save': { n: 'спасбросок', f: { ab: 'ab', tags: 'list?', adv: 'int?', dc: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.init': { n: 'инициатива', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
   'roll.death': { n: 'спасбросок от смерти', f: { adv: 'int?', insp: 'bool?', yes: 'list?' } },
@@ -1243,6 +1243,8 @@ export const CREATURE_PROPS = {
   burst: 'взрыв при смерти: умирая, бьёт тех, кто рядом',
   frenzy: 'кровавое бешенство: преимущество на рукопашные атаки по раненой цели',
   heat: 'раскалённое тело: кто коснулся или ударил вблизи, получает урон',
+  absorb: 'поглощение стихии t: урон этого вида не ранит, а лечит на столько же (half — на половину)',
+  noHeal: 'не лечится и не получает временных хитов (рой)',
   hardy: 'неутомимый: урон не больше этого числа, который опустил бы до 0, оставляет 1 хит; раз до короткого отдыха',
 };
 

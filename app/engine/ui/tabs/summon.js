@@ -287,6 +287,8 @@ function hitResult(ctx, flow, x, a, roll, at) {
 export function hurtNote(ctx, out) {
   /** @type {string[]} */
   const p = [];
+  if (out.absorb !== undefined) p.push(out.absorb ? `Этот урон его не ранит, а лечит: +${out.absorb} хитов.` : 'Этот урон его не ранит, а лечит, но хиты и так полны.');
+  if (out.frail) p.push('Он тает от любого урона: заклинание кончилось, у ездока минута, чтобы спешиться.');
   if (out.fort) p.push(`Стойкость нежити: спасбросок Телосложения ${logOf(ctx, out.fort.roll)?.total ?? '?'} против ${out.fort.dc}, ${out.fort.ok ? 'остался 1 хит' : 'не удержался'}.`);
   if (out.hardy) p.push('Неутомимый: остался 1 хит. Снова так сможет после отдыха.');
   const b = out.burst;
@@ -376,7 +378,7 @@ function hpPart(ctx, box, x, st) {
       const gone = r.events.some((/** @type {any} */ e) => e.t === 'summon.out');
       const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[/** @type {'res'|'imm'|'vuln'} */ (hp?.res)] || '';
       const got = hp ? -hp.n : n;
-      const note = `Урон ${got}${how ? ` (${how})` : ''}.${gone ? ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
+      const note = `${r.out.absorb !== undefined ? '' : `Урон ${got}${how ? ` (${how})` : ''}.`}${gone ? r.out.frail ? '' : ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
       sumSheet(ctx, s.uid, { note });
     }, () => again(''));
   });
@@ -467,6 +469,7 @@ export function rollPart(ctx, box, x, st) {
   const chip = (label, v, cmd, what, sub) => {
     const b = rollTile('skill', label, v, () => sumPlay(ctx, out, { t: 'summon.check', uid: s.uid, ...cmd, ...advOpt }, (r) => {
       const c = r.out.check;
+      if (c.auto) { again(`${what}: провал сам (${CONDITIONS[/** @type {'blinded'} */ (c.auto)].toLowerCase()}).`); return; }
       again(`${what}: ${c.total}${c.why ? ` (преимущество: ${c.why.join(', ')})` : ''}. Сравните со Сл, которую назовёт мастер.`);
     }, () => again('')), { sub, prof: own(v, SKILLS[/** @type {keyof typeof SKILLS} */ (cmd.skill)]?.ab) });
     b.dataset.check = cmd.skill ?? cmd.ab;

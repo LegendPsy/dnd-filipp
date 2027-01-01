@@ -2,6 +2,7 @@
 // Нажатие сначала показывает, что это и откуда цифра; действие — кнопкой из окна.
 
 import { ABILITY_NAMES, CONDITIONS, DAMAGE } from '../../format/dict.js';
+import { rollInfo } from '../../core/rolls.js';
 import { conditionTexts } from '../../../texts/ru/features/conditions.js';
 import { signed, plural } from '../words.js';
 import { el, say, sayMarked, vals, rollSheet } from './parts.js';
@@ -286,6 +287,19 @@ export function profList(ctx) {
   return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
 }
 
+/**
+ * Проверка инструментом: какой характеристикой, говорит мастер (взлом замка — Ловкость, оценить изделие — Интеллект), а
+ * бонус мастерства, компетентность и «Надёжный талант» прибавляет ядро (ОЩ-63). @param {any} ctx @param {string} id
+ */
+export function toolSheet(ctx, id) {
+  const s = ctx.sheet, n = ctx.rules.items.get(id)?.n || 'Инструмент';
+  rollSheet(ctx, {
+    title: n, sub: 'проверка инструментом', mode: true,
+    text: `Какую характеристику бросать, скажет мастер. ${s.prof.toolsExp?.includes(id) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+    rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+  });
+}
+
 /** Окно одного рода владений: список целиком, каждое название нажимается, и что значит владеть. @param {any} ctx @param {string} kind «Оружие» */
 export function profsSheet(ctx, kind) {
   const [n, v, t] = /** @type {[string, string[], string]} */ (profGroups(ctx).find((g) => g[0] === kind));
@@ -294,6 +308,7 @@ export function profsSheet(ctx, kind) {
     body: (x) => {
       if (v.length) x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
       else say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+      if (n === 'Инструменты') for (const id of ctx.sheet.prof?.tools || []) if (ctx.rules.items.get(id)) x.append(softBtn(`Бросить: ${ctx.rules.items.get(id).n}`, () => toolSheet(ctx, id)));
       const gm = gmFoot(ctx, n === 'Доспехи' ? 'armor' : n === 'Оружие' ? 'weapon' : 'tool');
       if (gm) x.append(gm);
     },

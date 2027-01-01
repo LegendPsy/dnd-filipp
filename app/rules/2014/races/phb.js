@@ -72,7 +72,7 @@ export const dwarf = {
         {
           id: 'duergar-magic', n: 'Дуэргарская магия', en: 'Duergar Magic',
           spells: [
-            { ...once('enlarge-reduce', 'int', 3), self: true },
+            { ...once('enlarge-reduce', 'int', 3), self: true, way: 'enlarge' },
             { ...once('invisibility', 'int', 5), self: true },
           ],
           note: 'оба заклинания только на себя и без материальных компонентов, первое только увеличивает; нельзя накладывать, пока вы на прямом солнечном свету (сами заклинания от солнца не кончаются)',

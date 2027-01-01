@@ -62,7 +62,7 @@ const advByOf = (cmd, adv) => [
   ...(cmd.insp && adv[1] ? [{ d: adv[1], n: 'вдохновение' }] : []),
 ];
 
-/** roll.check {ab, skill?, adv?, tags?, insp?}. @param {C} c @param {any} cmd */
+/** roll.check {ab, skill?, tool?, adv?, tags?, insp?}. @param {C} c @param {any} cmd */
 function rollCheck(c, cmd) {
   const f = formOf(c);
   const sh = c.sheet();
@@ -77,7 +77,8 @@ function rollCheck(c, cmd) {
     c.out.roll = e.id;
     return;
   }
-  const e = c.d20({ kind: 'check', ab: cmd.ab }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
+  if (cmd.tool !== undefined && !sh.prof.tools.includes(cmd.tool)) c.no('bad', 'Этим инструментом герой не владеет: бросьте обычную проверку характеристики');
+  const e = c.d20({ kind: 'check', ab: cmd.ab, ...(cmd.tool ? { tool: cmd.tool } : {}) }, { adv, advBy: advByOf(cmd, adv), of: cmd.ab, tags: cmd.tags, yes: cmd.yes, mod: f ? f.mod[cmd.ab] + (sh.checks[cmd.ab] - sh.mod[cmd.ab]) : undefined, fail });
   c.out.roll = e.id;
 }
 

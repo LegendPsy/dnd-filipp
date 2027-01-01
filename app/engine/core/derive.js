@@ -19,7 +19,7 @@ import { isDiceF } from './rolls.js';
 import { onSelf, otherRec, ownEff } from './onme.js';
 import { lateOf, chargeOf, chargeSay, strikeSay, strikeParts } from './strike.js';
 import { bodyOf, castBody, bodySpell, bodyAct, bodyFeat, bodyMods, bodyShows, lookOf } from './forms.js';
-import { poolLeft, poolOf } from './being.js';
+import { NO_MOVE, poolLeft, poolOf } from './being.js';
 import { STORED, idleAct } from './artificer.js';
 import { usesOf } from './ready.js';
 import { giftRec } from './gifts.js';
@@ -1057,6 +1057,7 @@ export function derive(hero, rulesIn, opt = {}) {
       if (g.ritual) info.ritual = g.ritual;
       // только на себя (Доспех теней: Доспехи мага на себя по желанию) — «на кого» не спрашивается
       if (g.self) info.self = true;
+      if (g.way) info.way = g.way;
       if (g.cr !== undefined) info.cr = g.cr;
       if (g.ends) info.ends = g.ends;
       // время и дальность у этого героя свои (Круг смертности: «Уход за умирающим»)
@@ -2053,7 +2054,8 @@ function summonSheet(s, rules, varsFor, problems) {
     kind: s.kind, ride: !!s.ride, away: !!s.away, chain: !!s.chain, invest: !!s.invest, atkOk: s.atkOk, lim: s.lim, fury: fury > 1 ? fury : undefined,
     ac: (num(x.ac) ?? 10) + plus, acNote: x.acNote,
     hp: { max: hpMax, cur: s.hp.cur, temp: s.hp.temp || 0 },
-    speed: s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
+    // схвачен, опутан, окаменел… — скорость 0 (PHB, приложение A)
+    speed: (s.cond || []).some((/** @type {string} */ k) => NO_MOVE.includes(k)) ? { walk: 0 } : s.move ? { ...x.speed, [s.move]: Math.max(40, x.speed?.[s.move] || 0) } : x.speed, scores, mod, saves, skills, senses, langs: x.langs || [],
     // острые чувства: на что опирается проверка Восприятия с преимуществом (нюх, слух, зрение)
     keen: [...new Set((x.traits || []).flatMap((/** @type {any} */ t) => (t.mods || []).filter((/** @type {any} */ m) => m.k === 'adv.skill-perception')
       .flatMap((/** @type {any} */ m) => /^sense:(.+)$/.exec(m.if || '')?.[1]?.split('|') || [])))],

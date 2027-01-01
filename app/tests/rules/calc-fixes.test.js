@@ -179,3 +179,101 @@ test('копия вещи поверх обычной спрашивает, из
   }
   assert.ok(n > 3, `проверено ${n}`);
 });
+
+// ——— чужой урон на себя (ОЩ-81) ———
+
+test('принять урон за другого: окно спрашивает сколько, хиты снимаются, уменьшить нельзя (ОЩ-81)', () => {
+  for (const [sub, id] of [['oath-of-redemption', 'aura-of-the-guardian'], ['oath-of-the-crown', 'divine-allegiance']]) {
+    const h = run(hero('paladin', 20, sub), FIGHT), hp = h.state.hp.cur;
+    assert.equal(no(h, { t: 'use', act: id }).need?.field, 'n', id);
+    assert.equal(go(h, { t: 'use', act: id, opts: { n: 31 } }).hero.state.hp.cur, hp - 31, id);
+  }
+  const raw = /** @type {any} */ (rules.acts.get('protective-bond')).a;
+  assert.deepEqual(raw.takes, { ask: true, half: 'step(clvl, 1:0, 17:1)' });
+  for (const [lvl, left] of [[6, 20], [17, 10]]) {
+    const h = run(hero('cleric', /** @type {number} */ (lvl), 'peace-domain'), FIGHT), hp = h.state.hp.cur;
+    const cmd = { t: 'use', act: 'protective-bond', opts: { n: 20, type: 'fire' } };
+    assert.equal(hp - go(h, cmd).hero.state.hp.cur, left, `${lvl} уровень`);
+  }
+});
+
+// ——— призванный: состояния и пассивное о хитах (ОЩ-100, 101, 102) ———
+
+test('состояния призванного меняют числа: скорость 0, урон окаменевшему вдвое, испуг и слепота в проверках (ОЩ-100)', () => {
+  const hurt = (/** @type {any} */ h, /** @type {any} */ cmd) => go(h, { t: 'summon.hurt', uid: 's1', ...cmd });
+  const lion = withSum('lion', { cond: ['petrified'] });
+  assert.equal(hurt(lion, { n: 10 }).out.taken, 5);
+  assert.equal(hurt(lion, { n: 10, type: 'fire' }).out.taken, 5);
+  assert.equal(no(lion, { t: 'summon.attack', uid: 's1', with: 'lion-bite' }).code, 'incapacitated');
+  for (const k of ['grappled', 'restrained', 'petrified', 'stunned']) assert.deepEqual(D(withSum('lion', { cond: [k] })).sum[0].speed, { walk: 0 }, k);
+  const check = (/** @type {string} */ cond, /** @type {any} */ more) => go(withSum('lion', { cond: [cond] }), { t: 'summon.check', uid: 's1', ...more }, [9, 3]);
+  assert.equal(check('frightened', { ab: 'str' }).hero.log[0].adv, -1);
+  assert.equal(no(withSum('lion', { cond: ['blinded'] }), { t: 'summon.check', uid: 's1', skill: 'perception' }).need.field, 'sense');
+  assert.equal(check('blinded', { skill: 'perception', sense: 'sight' }).out.check.auto, 'blinded');
+  assert.equal(check('blinded', { skill: 'perception', sense: 'other' }).out.check.auto, undefined);
+});
+
+test('призрачный скакун тает от любого урона, голем лечится своей стихией, рой не лечится, у зомби спрашивают о крите (ОЩ-101, 102)', () => {
+  const steed = go(hero('wizard', 9, 'school-of-evocation'), { t: 'time.pass', min: 1 }).hero;
+  steed.state.sum = [{ uid: 's1', id: 'phantom-steed', via: 'phantom-steed', slot: 3, cls: 'wizard', kind: 'steed', hp: { cur: 13 } }];
+  const gone = go(steed, { t: 'summon.hurt', uid: 's1', n: 1 });
+  assert.equal(gone.hero.state.sum, undefined);
+  assert.equal(gone.out.frail, true);
+  for (const [id, type, k] of [['iron-golem', 'fire', 1], ['clay-golem', 'acid', 1], ['flesh-golem', 'elec', 1], ['giant-strider', 'fire', 0.5]]) {
+    const r = go(withSum(/** @type {string} */ (id), { hp: { cur: 3 } }), { t: 'summon.hurt', uid: 's1', n: 10, type });
+    assert.equal(r.hero.state.sum[0].hp.cur, 3 + 10 * /** @type {number} */ (k), String(id));
+  }
+  // каждый рой и каждый, кто поглощает стихию, по словам способности — по данным
+  for (const x of /** @type {any[]} */ ([...rules.creatures.values()])) for (const t of x.traits || []) {
+    if (/а лечит на/.test(t.note || '')) assert.ok(t.prop?.absorb, t.id);
+    if (/^не лечится|; не лечится|не восстанавливает хит/.test(t.note || '')) assert.ok(t.prop?.noHeal, t.id);
+  }
+  assert.equal(no(withSum('swarm-of-bats', { hp: { cur: 3 } }), { t: 'summon.heal', uid: 's1', n: 5 }).code, 'no-heal');
+  const z = withSum('zombie', { hp: { cur: 5 } });
+  assert.equal(no(z, { t: 'summon.hurt', uid: 's1', n: 9 }).need.field, 'crit');
+  assert.equal(go(z, { t: 'summon.hurt', uid: 's1', n: 9, crit: true }).hero.state.sum, undefined);
+  assert.equal(go(z, { t: 'summon.hurt', uid: 's1', n: 9, crit: false }, [20]).hero.state.sum[0].hp.cur, 1);
+});
+
+// ——— броски и дары рас (ОЩ-57, 58, 61, 63) ———
+
+test('«Пламя Флегетоса»: единицы урона огнём перебрасываются один раз, другой урон — нет (ОЩ-57)', () => {
+  const h = hero('wizard', 9, 'school-of-evocation');
+  h.build.race = 'tiefling'; delete h.build.sub;
+  h.build.lv[3].picks = { ...h.build.lv[3].picks, asi: { feat: 'flames-of-phlegethos', ab: { int: 1 } } };
+  const dmg = (/** @type {string} */ spell, /** @type {number[]} */ vals) => go(h, { t: 'cast', spell, via: 'slot', slot: 3, opts: { mode: 'dmg' } }, vals).hero.log.filter((/** @type {any} */ e) => e.kind === 'dmg').at(-1);
+  h.build.lv[4].picks = { ...h.build.lv[4].picks, 'wizard-spells': ['fireball', 'lightning-bolt'] };
+  h.state.prep = { wizard: ['fireball', 'lightning-bolt'] };
+  const fire = dmg('fireball', [1, 1, 3, 3, 3, 3, 3, 3, 5, 1]);
+  assert.equal(fire.total, 6 * 3 + 5 + 1);
+  assert.equal(dmg('lightning-bolt', [1, 1, 3, 3, 3, 3, 3, 3, 5, 1]).total, 20);
+});
+
+test('дуэргар: «Увеличение» без вопросов ложится на себя (ОЩ-58)', () => {
+  const h = hero('wizard', 9, 'school-of-evocation');
+  h.build.sub = 'duergar';
+  const cmd = { t: 'cast', spell: 'enlarge-reduce', via: 'res' };
+  const r = go(h, cmd);
+  assert.deepEqual(r.hero.state.act[0].opts, { way: 'enlarge', self: true });
+  assert.deepEqual(cmd, { t: 'cast', spell: 'enlarge-reduce', via: 'res' }, 'команда не тронута');
+});
+
+test('«Знание камня»: История о кладке с двойным бонусом мастерства, владеете навыком или нет (ОЩ-61)', () => {
+  const roll = (/** @type {any} */ h, /** @type {any} */ yes) => go(h, { t: 'roll.check', ab: 'int', skill: 'history', ...(yes ? { yes: ['target:stonework'] } : {}) }, [10]).hero.log[0].mod;
+  const h = hero('fighter', 5);
+  assert.deepEqual([roll(h, false), roll(h, true)], [2, 2 + 6]);
+  const w = hero('wizard', 5, null, { picks: { 'wizard-skills': ['history'] } });
+  assert.deepEqual([roll(w, false), roll(w, true)], [5, 8]);
+});
+
+test('проверка инструментом: мастерство, компетентность и «Надёжный талант» прибавляет ядро (ОЩ-63)', () => {
+  const h = hero('rogue', 11, 'thief', { picks: { 'rogue-expertise': ['tool.thieves-tools'] } });
+  const roll = (/** @type {any} */ cmd, v = 10) => go(h, { t: 'roll.check', ab: 'dex', ...cmd }, [v]).hero.log[0];
+  assert.equal(roll({}).mod, 2);
+  const t = roll({ tool: 'thieves-tools' }, 3), pb = D(h).pb;
+  assert.equal(t.mod, 2 + pb * (D(h).prof.toolsExp.includes('thieves-tools') ? 2 : 1));
+  assert.equal(t.total, 10 + t.mod, 'Надёжный талант: не меньше 10');
+  assert.equal(no(h, { t: 'roll.check', ab: 'dex', tool: 'navigators-tools' }).code, 'bad');
+  const b = hero('bard', 5, 'college-of-lore', { picks: { 'bard-instruments-pick': ['lute', 'flute', 'drum'] } });
+  assert.equal(go(b, { t: 'roll.check', ab: 'cha', tool: 'lute' }, [10]).hero.log[0].mod, 2 + 3, 'половина мастерства не складывается с целым');
+});

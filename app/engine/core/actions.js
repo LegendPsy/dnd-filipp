@@ -1409,7 +1409,7 @@ export function cast(c, cmd) {
     if ((cmd.meta || []).length || (cmd.opts?.with || []).length) c.no('ready-meta', 'Подготовьте заклинание без метамагии и добавок: их выберете, когда будете накладывать обычно');
   }
   const sh = c.sheet();
-  const opts = fullOpts(cmd.opts || {});
+  const opts = { ...fullOpts(cmd.opts || {}) };
   // «Сжатие магии»: заклинание не срабатывает, а ложится в бусину. Сейчас ячейка, время и компоненты; цели и броски при выпуске (castHeld)
   // «Условие»: второе заклинание откладывают так же, только держит его само «Условие» (c.hold)
   const bead = c.hold ? 'contingency' : c.viaAct ? undefined : (opts.with || []).find((/** @type {string} */ id) => rules.acts.get(id)?.a?.hook === 'bead');
@@ -1561,6 +1561,9 @@ export function cast(c, cmd) {
         c.no('bad', `Способ наложения «${via}» неизвестен`);
     }
   }
+  // дар только на себя и только один вариант (Дуэргарская магия): вопросов «на кого» и «какой» нет
+  if (!c.viaAct && entry?.self) { opts.self = true; delete opts.allies; }
+  if (!c.viaAct && entry?.way) opts.way = entry.way;
   const surge = via === 'surge';
   const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
 
@@ -2659,13 +2662,16 @@ function spellDamage(c, rec, entry, slot, opts, i, k, crit, max = false, sink = 
   const keys = ['all', 'spell', ...(range ? [range, `${range}-spell`] : [])];
   const plus = keys.flatMap((kk) => sh.changes.get(`dmg.${kk}`, ctx, sh.hpOk)).filter((/** @type {any} */ e) => !(e.once === 'cast' && (i > 0 || k > 0))).reduce((/** @type {number} */ s, /** @type {any} */ e) => s + sh.valueOf(e), 0);
   const mins = sh.changes.get('dmg.die.min', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
+  // выпавшее не больше числа бросают ещё раз (Пламя Флегетоса: единицы урона огнём)
+  const again = sh.changes.get('dmg.reroll', ctx, sh.hpOk).map((/** @type {any} */ e) => sh.valueOf(e));
+  const reroll = again.length ? Math.max(...again) : undefined;
   const owner = { cls: entry?.cls, ab: entry && !entry.cls ? entry.ab : undefined };
   // на крите своя формула вместо двойных костей (Клинок разрушения: 12к12, Выверенная стрела: 5к4)
-  const e = c.dice(crit && d.crit ? d.crit : hurt ? d.hurt : d.d, { kind: 'dmg', of: rec.id, tags: t ? [t] : undefined, owner, more: { slot }, crit: crit && !d.crit && !d.apart, plus, min: mins.length ? Math.max(...mins) : undefined, max: max || undefined });
+  const e = c.dice(crit && d.crit ? d.crit : hurt ? d.hurt : d.d, { kind: 'dmg', of: rec.id, tags: t ? [t] : undefined, owner, more: { slot }, crit: crit && !d.crit && !d.apart, plus, min: mins.length ? Math.max(...mins) : undefined, reroll, max: max || undefined });
   // лишние кости урона (тред Б4: Усиленная связь — +1к8 к одному броску огнём): к первой части первого луча, отдельным броском
   if (i === 0 && k === 0) {
     for (const x of sh.extraDice(keys, ctx)) {
-      const ex = c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit, max: max || undefined });
+      const ex = c.dice(x.d, { kind: 'dmg', of: x.from, tags: x.t ? [x.t] : t ? [t] : undefined, crit, reroll: x.t && x.t !== t ? undefined : reroll, max: max || undefined });
       sink.push(ex.id);
     }
   }
@@ -3964,6 +3970,12 @@ export function use(c, cmd, redo = false) {
   }
   if (raw.grant?.n === 'n' && !(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', 'Сколько целей атакуете?', { need: { field: 'n', n: 'Сколько целей', from: range(1, 8) } });
   // прибавку к броску называет игрок («Сохранить лицо»: по 1 за видимого союзника) — до оплаты
+  // чужой урон принял герой (takes: Аура стража, Защитная связь): сколько — знает стол
+  if (raw.takes) {
+    if (!(Number.isInteger(opts.n) && opts.n >= 1)) c.no('need', `«${name}»: сколько урона вы приняли?`, { need: { field: 'n', n: 'Сколько урона вы приняли', from: range(1, 200) } });
+    const own = ['res', 'imm', 'vuln'].flatMap((k) => sh.defense[k] || []);
+    if (raw.takes.ask && own.length && opts.type === undefined) c.no('need', `«${name}»: какой это урон?`, { need: { field: 'type', n: 'Вид урона', from: Object.keys(D.DAMAGE), dmg: true } });
+  }
   const upTo = raw.upTo ? c.num(raw.upTo.n, owner) : 0;
   if (raw.upTo && !(Number.isInteger(opts.n) && opts.n >= 1 && opts.n <= upTo)) c.no('need', raw.upTo.ask, { need: { field: 'n', n: raw.upTo.ask, from: range(1, upTo) } });
   const sameBonus = raw.cost === 'bonus' && c.fight && st.turn.me && st.turn.used?.mode && raw.if === `mode:${st.turn.used.mode}`;
@@ -4160,6 +4172,11 @@ export function use(c, cmd, redo = false) {
   }
   if (!asAtk && !byStep) drain(c, raw, rolls, opts);
   // урон самому герою, когда случилось то, что сказано в кнопке (камень, в котором он укрылся, раскололи)
+  if (raw.takes) {
+    if (raw.takes.half && c.num(raw.takes.half, owner) > 0) c.resHit = true;
+    damage(c, { n: opts.n, ...(raw.takes.flat ? { flat: true } : {}), type: raw.takes.t ?? opts.type });
+    c.out.took = { n: c.out.taken, of: opts.n };
+  }
   if (raw.hurts) {
     const e = c.dice(raw.hurts.d, { kind: 'dmg', of: raw.id, tags: [raw.hurts.t], me: true, owner, more });
     rolls.push(e.id);
