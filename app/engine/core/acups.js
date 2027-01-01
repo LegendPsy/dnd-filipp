@@ -22,7 +22,7 @@ import { naturalSlot } from './wear.js';
 /** Ключи, которые меняют класс доспеха. */
 const AC_KEYS = new Set(['ac', 'ac.calc', 'ac.natural', 'ac.min']);
 /** «По вам труднее попасть», но КД тот же. */
-const HARD_KEYS = new Set(['dis.attacked']);
+const HARD_KEYS = new Set(['dis.attacked', 'noadv.attacked']);
 
 /** @param {any[]|undefined} mods @param {Set<string>} keys */
 const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'string' && keys.has(m.k));
@@ -31,6 +31,8 @@ const hasKey = (mods, keys) => (mods || []).some((m) => m && typeof m.k === 'str
 const effAc = (eff) => !!eff && (hasKey(eff.mods, AC_KEYS) || (eff.pick || []).some((/** @type {any} */ p) => hasKey(p.mods, AC_KEYS)));
 /** @param {any} eff */
 const effHard = (eff) => !!eff && hasKey(eff.mods, HARD_KEYS);
+/** @param {any} eff */
+const hardNote = (eff) => (hasKey(eff.mods, new Set(['dis.attacked'])) ? 'атаки по вам с помехой' : 'никто не атакует вас с преимуществом');
 
 /** Прибавка к КД словами в описании: «+бонус мастерства к КД», «+4 к КД». @param {string|undefined} note @param {number} pb */
 function noteGain(note, pb) {
@@ -108,7 +110,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
       if (ac > now) ups.push({ kind: 'spell', ...base, ac });
     } else if (effHard(rec.eff)) {
       seen.add(`s:${sp.id}`);
-      ups.push({ kind: 'hard', ...base, ac: null, on: isOn(rec.id, ['spell']) || undefined, note: 'атаки по вам с помехой' });
+      ups.push({ kind: 'hard', ...base, ac: null, on: isOn(rec.id, ['spell']) || undefined, note: hardNote(rec.eff) });
     }
   }
 
@@ -134,7 +136,7 @@ export function acUps(hero, rules, sheet = derive(hero, rules)) {
     }
     if (effHard(eff)) {
       seen.add(`a:${a.id}`);
-      ups.push({ kind: 'hard', ...base, ac: null, note: 'атаки по вам с помехой' });
+      ups.push({ kind: 'hard', ...base, ac: null, note: hardNote(eff) });
       continue;
     }
     // прибавка только словами (реакция против одной атаки)

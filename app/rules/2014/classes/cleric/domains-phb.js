@@ -62,7 +62,7 @@ export const lifeDomain = {
     {
       // Действием за канал: 5 × уровень жреца хитов поровну или нет между существами в 30 футах; не выше половины максимума; не нежить и не конструкты
       id: 'preserve-life', n: 'Божественный канал: Сохранение жизни', en: 'Channel Divinity: Preserve Life',
-      acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, heal: '5 * clvl', healHalf: true, note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
+      acts: [{ id: 'preserve-life', n: 'Сохранение жизни', cost: 'action', pay: CHANNEL, area: { shape: 'emanation', size: 30 }, tgt: { self: true, many: true, share: true }, heal: '5 * clvl', healHalf: true, note: 'хиты делятся между существами по выбору; поднимает только до половины максимума хитов; не на нежить и конструктов' }],
     },
     // накладывая заклинание 1 круга и выше, лечащее другого, вы восстанавливаете 2 + круг заклинания
     { id: 'blessed-healer', n: 'Благословенный целитель', en: 'Blessed Healer', mods: [{ k: 'heal.back', v: '2 + slot', if: 'lvl:1' }] },
@@ -92,7 +92,7 @@ export const lightDomain = {
     },
     {
       // Защитную вспышку можно и когда видимое существо в 30 футах атакует не вас (те же использования)
-      id: 'improved-flare', n: 'Улучшенная вспышка', en: 'Improved Flare',
+      id: 'improved-flare', n: 'Улучшенная вспышка', en: 'Improved Flare', lifts: ['warding-flare'],
       acts: [{ id: 'improved-flare', n: 'Защитная вспышка за другого', cost: 'reaction', when: 'ally-attacked', pay: [{ res: 'warding-flare' }], range: 30, note: 'атакуют другое существо; тратит использование Защитной вспышки' }],
     },
     potentSpellcasting('light'),
@@ -132,7 +132,7 @@ export const natureDomain = {
     divineStrike('nature', ['cold', 'fire', 'elec']),
     {
       // бонусным действием в свой ход — словами приказать, что каждое очарованное вами Очарованием животных и растений существо сделает в свой следующий ход
-      id: 'master-of-nature', n: 'Повелитель природы', en: 'Master of Nature',
+      id: 'master-of-nature', n: 'Повелитель природы', en: 'Master of Nature', lifts: ['charm-animals-and-plants'],
       acts: [{ id: 'master-of-nature', n: 'Приказ очарованным', cost: 'bonus', note: 'существа, очарованные Очарованием животных и растений' }],
     },
   ],
@@ -156,7 +156,7 @@ export const tempestDomain = {
       acts: [{ id: 'destructive-wrath', n: 'Разрушительный гнев', cost: 'free', when: 'my-dmg', if: 'type:elec|snd', pay: CHANNEL, hook: 'max-roll', note: 'урон электричеством или звуком по максимуму, без броска' }],
     },
     // нанося урон электричеством Большому или меньшему существу, можно оттолкнуть его на 10 футов
-    { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
+    { id: 'thunderbolt-strike', n: 'Громовой удар', en: 'Thunderbolt Strike', mods: [{ k: 'say.dmg', v: 'цель Большого размера или меньше можно оттолкнуть на 10 футов от себя', if: 'type:elec' }], note: 'урон электричеством по Большому или меньшему существу — можно оттолкнуть на 10 футов от себя' },
     divineStrike('tempest', 'snd'),
     // скорость полёта, равная скорости ходьбы, когда вы не под землёй и не в помещении
     { id: 'stormborn', n: 'Рождённый бурей', en: 'Stormborn', mods: [{ k: 'speed.fly', v: 'speed.walk', if: 'terrain:outdoors' }] },
@@ -187,7 +187,7 @@ export const trickeryDomain = {
     },
     divineStrike('trickery', 'poi'),
     // до четырёх двойников вместо одного; бонусным действием двигать любых из них
-    { id: 'improved-duplicity', n: 'Улучшенный двойник', en: 'Improved Duplicity', note: 'Призыв двойника создаёт до четырёх двойников; бонусным действием двигать любых на 30 футов, не дальше 120 футов' },
+    { id: 'improved-duplicity', n: 'Улучшенный двойник', en: 'Improved Duplicity', lifts: ['invoke-duplicity'], note: 'Призыв двойника создаёт до четырёх двойников; бонусным действием двигать любых на 30 футов, не дальше 120 футов' },
   ],
 };
 

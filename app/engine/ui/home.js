@@ -1,4 +1,4 @@
-// Главная: живая долина с созвездием героя (home/menu.js, Алексей 2026-12-27), здесь то, что в неё кладётся: чьи герои, черновик
+// Главная: лист с камнем-к20 (home/menu.js, Алексей 2027-01-01), здесь то, что в неё кладётся: чьи герои, черновик
 // создания, приглашение в партию, вход и строка версии.
 // Шестерёнка открывает «Настройки» шторкой снизу (кнопки «Все герои» нет: героев и так листают, Алексей 2026-12-27): «Мои герои» и копии тестовых, если они есть, строками с медальоном (портрет или знак класса), уровнем и
 // подклассом, крестик спрашивает и удаляет; «Удалённые» 30 дней с кнопкой «Вернуть» (store/gone.js). Вход через Google и аккаунт (account.js): с ним герои одни и те же на всех устройствах.
@@ -58,33 +58,33 @@ export function mountHome(root, ctx) {
     const menu = homeMenu(root, {
       heroes: list, locked: !may, draft, onReady,
       onMake: () => location.assign('?make=1' + partyOf(ctx)),
-      onSettings: () => { menu.sky?.pause(true); shelf.open(true); },
+      onSettings: () => { menu.stone?.pause(true); shelf.open(true); },
       onTurn: (i) => { here = list[i]?.id || ''; },
     });
     const says = document.createElement('div');
     says.className = 'hm-says';
     menu.low.prepend(says);
 
-    /** Собрать всё, что вокруг долины. @param {{note?: string, open?: boolean}} o open — «Настройки» сразу открыты */
+    /** Собрать всё, что вокруг камня. @param {{note?: string, open?: boolean}} o open — «Настройки» сразу открыты */
     const dress = (o) => {
       says.replaceChildren(...(ctx.route.party ? inviteWords(ctx.route.party, may) : []), ...(o.note ? [sayLine(o.note)] : []));
       shelf?.el.remove();
-      shelf = setShelf(ctx, kv, { again: () => redo(true), onClosed: () => menu.sky?.pause(false) });
-      if (may) { shelf.body.append(versionLine(ctx.version)); root.append(shelf.el); if (o.open) { menu.sky?.pause(true); shelf.open(false); } }
+      shelf = setShelf(ctx, kv, { again: () => redo(true), onClosed: () => menu.stone?.pause(false) });
+      if (may) { shelf.body.append(versionLine(ctx.version)); root.append(shelf.el); if (o.open) { menu.stone?.pause(true); shelf.open(false); } }
       menu.acc.replaceChildren(...(kv ? [accountPart({ kv, again: () => (ctx.held && mayPlay(kv) ? location.reload() : redo(shelf.el.classList.contains('is-open'))) })] : []), fresh.btn, fresh.say);
     };
-    /** Вошли, пришли, пропали или вернулись герои: долина остаётся, меняется то, что вокруг. @param {boolean} open */
+    /** Вошли, пришли, пропали или вернулись герои: камень остаётся, меняется то, что вокруг. @param {boolean} open */
     const redo = (open) => {
       const was = may, had = list.length;
       may = mayPlay(kv); list = may ? menuHeroes(kv, ctx) : [];
       menu.set(list, Math.max(0, list.findIndex((h) => h.id === here)), was && !had);
       menu.lock(!may, true);
-      if (!open) menu.sky?.pause(false);
+      if (!open) menu.stone?.pause(false);
       dress({ open: open && may });
     };
     dress({ note: ctx.note, open: gone && may });
-    // вернулись «назад» жестом: браузер достал эту же страницу из памяти, звезда героя снова на месте
-    window.addEventListener('pageshow', (e) => { if (e.persisted) menu.sky?.back(); });
+    // вернулись «назад» жестом: браузер достал эту же страницу из памяти, камень уже не вспыхнувший
+    window.addEventListener('pageshow', (e) => { if (e.persisted) menu.stone?.back(); });
   });
 }
 

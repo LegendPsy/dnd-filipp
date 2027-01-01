@@ -126,3 +126,38 @@ export function lowDice(e) {
   e.dice.forEach((/** @type {any} */ x, /** @type {number} */ i) => { if (x.v * 2 < x.d + 1 && !x.add) out.push(i); });
   return out;
 }
+
+/**
+ * Итог прежней команды после того, как умение поменяло её бросок (Пронзатель, «Усиленное лечение», лишняя кость). Умение отвечает только
+ * за своё: в его ответе нет ни суммы удара, ни добавок, и экран, собранный по нему, показывал «Всего 0». Здесь прежний ответ
+ * с новыми числами. Бросок не менялся (умение не из этих) — null.
+ * @param {any} prev ответ ядра на команду, чьи кубики лежат @param {any} r ответ ядра на умение
+ * @returns {any} ответ с тем же составом, что prev, и новыми числами
+ */
+export function resultMoved(prev, r) {
+  if (!prev?.out || !r?.out?.after) return null;
+  /** @type {Map<string, any>} */
+  const now = new Map((r.events || []).filter((/** @type {any} */ e) => e.t === 'roll' && e.re).map((/** @type {any} */ e) => [String(e.id), e]));
+  const out = structuredClone(prev.out);
+  const seen = new Set();
+  for (const e of prev.events || []) {
+    const x = e.t === 'roll' ? now.get(String(e.id)) : undefined;
+    if (!x || seen.has(x.id) || x.total === e.total) continue;
+    seen.add(x.id);
+    const t = x.tags?.[0] ?? 'none';
+    /** @param {any} sum @param {boolean} [half] */
+    const put = (sum, half) => {
+      if (!sum) return;
+      const d = half ? Math.floor(x.total / 2) - Math.floor(e.total / 2) : x.total - e.total;
+      sum.total += d;
+      // вид урона всего удара сменён (Планарный воин): в разборе он один
+      const k = t in (sum.by || {}) ? t : Object.keys(sum.by || {})[0];
+      if (k) sum.by[k] += d;
+    };
+    if (out.apart?.rolls.includes(e.id)) put(out.apart);
+    if (out.dmg?.includes(e.id) && !out.apart?.late?.[e.id]) put(out.sum, (out.half || []).includes(e.id));
+    for (const ray of out.rays || []) if (ray.rolls?.includes(e.id)) put(ray);
+  }
+  out.after = r.out.after;
+  return { ...r, out, events: (prev.events || []).map((/** @type {any} */ e) => (e.t === 'roll' && now.get(String(e.id))) || e) };
+}

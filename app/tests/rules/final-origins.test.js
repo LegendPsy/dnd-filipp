@@ -181,7 +181,7 @@ test('Бездонная удача: до конца следующего ход
 });
 
 test('Искажённая метка: чётное на кости хитов — временные хиты, нечётное — нет, кость потрачена', () => {
-  const h = feat('aberrant-dragonmark', { ab: 'con' });
+  const h = feat('aberrant-dragonmark', { ab: 'con', p: { 'aberrant-dragonmark-spell': ['magic-missile'] } });
   assert.equal(run(h, [use('aberrant-surge')], [4]).state.hp.temp, 4);
   const odd = run(h, [use('aberrant-surge')], [5]);
   assert.equal(odd.state.hp.temp, 0);

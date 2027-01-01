@@ -46,3 +46,8 @@ test('главная лёгкая: не тянет за собой лист, б�
   assert.deepEqual(files.filter((f) => /engine\/(ui\/(tabs|live|roll-fx)|core|body)\//.test(f) && !/(live\/parts\/trace|body\/gl\/pics)\.js$/.test(f)), []);
   assert.ok(size < 400_000, `главная весит ${Math.round(size / 1024)} КБ`);
 });
+
+test('у каждого класса в камне главной своя стихия', async () => {
+  const { LIFE } = await import('../../engine/ui/home/gem.js');
+  assert.deepEqual(Object.keys(LIFE).sort(), Object.keys(CLASS_N).sort());
+});

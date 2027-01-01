@@ -90,7 +90,7 @@ test('главная: создать героя, он сохранён и отк
   await waitReady(page);
   assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
   assert.equal(await page.locator('.home-hero').first().isVisible(), false, 'герои в шторке, пока её не открыли');
-  // он же стоит карточкой на самой главной, под своим созвездием
+  // он же стоит карточкой на самой главной, под своим камнем
   assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card b').textContent(), 'Мирра');
   assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card').getAttribute('href'), new URL(heroUrl).search);
   await page.locator('.hm .ft-gear').click();

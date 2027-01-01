@@ -11,6 +11,9 @@
 
 import { can, playing } from './kit.js';
 
+/** Реакция, что приняла удар временными хитами («Гробница Левистуса»): своей командой её не нажимают, её берут в окне урона, а сцена у неё та же. @param {any} cmd @param {any} rules */
+const soaked = (cmd, rules) => (cmd.t === 'hp.damage' && cmd.dodge && rules.acts.get(cmd.by)?.a?.hook === 'soak-dmg' ? [{ t: 'use', act: cmd.by, soak: true }] : []);
+
 /**
  * @typedef {{hero: any, sheet: any, tab: string}} Shot лист в один миг
  * @typedef {{a: Shot, b: Shot, cmds: any[], dice?: boolean, tap?: string, app: HTMLElement, rules: any}} News что изменилось: a — было, b — стало, cmds — команды между ними, dice — среди них был бросок, tap — имя плитки листа, с которой всё началось
@@ -83,7 +86,7 @@ export function mountLive(app, { free, rules, effects }) {
 
   return {
     /** Команда сыграна. @param {any} cmd @param {boolean} [rolled] с броском кубиков */
-    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd); dice ||= !!rolled; },
+    did(cmd, rolled) { last = [cmd, ...last].slice(0, 3); cmds.push(cmd, ...soaked(cmd, rules)); dice ||= !!rolled; },
     /** Сыграть своё: лист только что открыт, сравнивать ещё не с чем. @param {Effect} e */
     play(e) {
       if (!shown || !can()) return;

@@ -1118,7 +1118,7 @@ html:root body .r2-foot > .r2-btn:disabled { opacity: .35; }
 .r2-dock button.go:not(:is(.fix, .ft-offer) *) { display: none; }
 .r2-dock .ft-two, .r2-dock .ft-ray-go, .r2-dock .tk-cast:not(:has(.ft-note)) { display: none; }
 /* проверка умения: список навыков и переброс уже не нужны — число на стекле, переброс в панели «Можно ещё» */
-.r2-dock .act-rolls, .r2-dock .rr-box, .r2-dock .ft-types:not(:has(> :not(.go))) { display: none; }
+.r2-dock .act-rolls, .r2-dock .rr-box, .r2-dock .ft-types:not(:has(> :not(.go))):not(.ft-offer *) { display: none; }
 .r2-dock .ft-note:empty, .r2-dock .drawer-foot:empty, .r2-dock .ft-ray-sum:empty, .r2-dock .ft-offers:empty { display: none; }
 .r2-dock .ft-note, .r2-dock .drawer-foot { margin: 0; font: 400 14px/1.3 var(--f-win-text, var(--f-text)); color: rgb(var(--t-sand-92)); }
 .r2-dock .drawer-foot { opacity: .85; }

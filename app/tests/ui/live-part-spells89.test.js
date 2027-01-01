@@ -40,8 +40,8 @@ const DRAWER = [
   ['mighty-fortress', wiz('mighty-fortress'), [cast('mighty-fortress', 8, paid())]], ['telepathy', wiz('telepathy'), [cast('telepathy', 8)]], ['power-word-kill', wiz('power-word-kill'), [cast('power-word-kill', 9)]],
   ['power-word-heal', bard('power-word-heal'), [cast('power-word-heal', 9, { opts: { self: false } })]], ['time-stop', wiz('time-stop'), [cast('time-stop', 9)]], ['wish', wiz('wish'), [cast('wish', 9, { opts: { way: 'other' } })]],
   ['astral-projection', wiz('astral-projection'), [cast('astral-projection', 9, paid())]], ['imprisonment', wiz('imprisonment'), [cast('imprisonment', 9, paid({ self: false }))]], ['true-resurrection', cle('true-resurrection'), [cast('true-resurrection', 9, paid())]],
-  ['mass-heal', cle('mass-heal'), [cast('mass-heal', 9)]], ['gate', wiz('gate'), [cast('gate', 9, paid())]], ['mass-polymorph', wiz('mass-polymorph'), [cast('mass-polymorph', 9, paid({ self: false }))]],
-  ['true-polymorph', wiz('true-polymorph'), [cast('true-polymorph', 9, { opts: { self: false } })]],
+  ['mass-heal', cle('mass-heal'), [cast('mass-heal', 9, { opts: { self: false } })]], ['gate', wiz('gate'), [cast('gate', 9, paid())]], ['mass-polymorph', wiz('mass-polymorph'), [cast('mass-polymorph', 9, paid({ self: false }))]],
+  ['true-polymorph', wiz('true-polymorph'), [cast('true-polymorph', 9, { opts: { self: false } })]], ['foresight', wiz('foresight'), [cast('foresight', 9, { opts: { self: true } })]],
 ];
 const far = (/** @type {Record<string, any>} */ l) => Object.fromEntries(Object.entries(l).filter(([id]) => !DRAWER.some((x) => x[0] === id)));
 const use = (/** @type {string} */ act) => [{ t: 'use', act }];
@@ -55,7 +55,7 @@ testPart({
     ['invulnerability', wiz('invulnerability'), 9, paid()], ['weird', wiz('weird'), 9], ['ravenous-void', wiz('ravenous-void'), 9],
   ],
   uses: [
-    deed('foresight', wiz, [cast('foresight', 9, { opts: { self: true } })]), deed('prismatic-wall', wiz, [cast('prismatic-wall', 9)]), deed('time-ravage', wiz, [cast('time-ravage', 9, paid())]),
+    deed('prismatic-wall', wiz, [cast('prismatic-wall', 9)]), deed('time-ravage', wiz, [cast('time-ravage', 9, paid())]),
     ['reality-break-roll', ['tile.deed', wiz('reality-break'), 'fight', [cast('reality-break', 8, paid())], use('reality-break-roll')]],
   ],
 });

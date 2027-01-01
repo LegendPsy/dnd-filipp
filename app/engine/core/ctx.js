@@ -27,7 +27,7 @@ export class Refuse extends Error {
   /**
    * @param {string} code
    * @param {string} n
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
    */
   constructor(code, n, more = {}) {
     super(n);
@@ -90,6 +90,8 @@ export class Ctx {
     this._subst = null;
     /** Наложение изнутри умения (палочка, «Дикий спутник») или волны дикой магии (surge): цена уже заплачена. @type {any} */
     this.viaAct = null;
+    /** @type {any} «Условие»: идёт второе заклинание, его откладывают */
+    this.hold = null;
     /** команда потратила действие или реакцию: конец эффектов end 'acted' */
     this.acted = false;
     /** команда потратила действие, в бою или вне его: конец эффектов endBy 'other-action' */
@@ -147,7 +149,7 @@ export class Ctx {
 
   /**
    * Отказ. @param {string} code @param {string} n что сделать
-   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean}}} [more]
+   * @param {{go?: string, need?: {field: string, n: string, from?: any[], words?: Record<string, string>, spells?: boolean, sum?: number, pay?: boolean, take?: boolean}}} [more]
    * @returns {never}
    */
   no(code, n, more) {
@@ -227,6 +229,13 @@ export class Ctx {
     return e;
   }
 
+  /** Имена умений «выпало 1 или 20 на к20 атаки или спасброска» к этому броску. @param {any} e @returns {string|undefined} */
+  edgeActs(e) {
+    if (e.sum || !onEdge(e)) return undefined;
+    const list = this.sheet().acts.filter((/** @type {any} */ v) => v.ok !== false && [].concat(this.rules.acts.get(v.id)?.a?.when || []).includes(/** @type {never} */ ('edge')));
+    return list.map((/** @type {any} */ v) => this.rules.acts.get(v.id)?.a?.n || v.src?.n).join(', ') || undefined;
+  }
+
   /** @param {any} e @param {boolean} [re] */
   emitRoll(e, re) {
     this.emit('roll', {
@@ -241,6 +250,8 @@ export class Ctx {
       ...(e.word !== undefined ? { word: e.word } : {}),
       // кому этот урон, когда не цели удара (actions.js whomOf)
       whom: e.whom ? { ...e.whom } : undefined,
+      // на к20 крайнее число, и у героя есть умение на него (Хаотическая вспышка): окно броска назовёт его само
+      edge: this.edgeActs(e),
     });
   }
 
@@ -278,13 +289,14 @@ export class Ctx {
       const own = info.fate ? (this.st.act || []).find((/** @type {any} */ a) => a.id === 'portent-self' && a.opts?.v !== undefined) : undefined;
       const set = info.fate && !own ? (this.st.act || []).map((/** @type {any} */ a) => actRec(this.rules, a)?.eff?.d20).find((/** @type {any} */ v) => v !== undefined) : undefined;
       const fate = own ? own.opts.v : set ?? info.fixed;
-      const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: info.reroll1 }, this.src);
+      /** @type {{dice: number[], re?: number}} */
+      const r = fate !== undefined ? { dice: [fate] } : rollD20({ adv, min: info.min, reroll1: !!info.reroll1 }, this.src);
       // «Эльфийская точность»: атака с преимуществом — одну из костей перебрасывают; выгодно всегда меньшую, это третий к20 и лучший из трёх
       if (info.third && adv > 0 && fate === undefined) r.dice.push(rollDie(20, this.src));
       // прибавки костями (Благословение +к4, Порча −к4) бросаются сразу после к20 и входят в бонус броска
       const plus = this.plusDice(info.dice);
       const add = plus.reduce((s, x) => s + (x.neg ? -x.v : x.v), 0);
-      e = { kind, dice: r.dice.map((v) => ({ d: 20, v })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
+      e = { kind, dice: r.dice.map((v, i) => ({ d: 20, v, ...(i === r.re ? { was: 1, by: info.reroll1 } : {}) })), mod: mod + add, adv: fate !== undefined ? 0 : adv, min: info.min || undefined, ...(info.low ? { low: info.low } : {}), crit20: info.crit, of: o.of, tags: o.tags, dc: o.dc };
       // из чего сложен бонус и откуда преимущество или помеха (Алексей 2026-12-19: «откуда эти 17?», «почему 3 не в счёт?»)
       e.parts = partsOf(sh, q, info, o, mod);
       const why = whyOf(info, o);
@@ -543,6 +555,9 @@ function whyOf(info, o) {
   if (no.length) out.no = no;
   return Object.keys(out).length ? out : undefined;
 }
+
+/** Атака или спасбросок, где на к20 лежит 1 или 20. @param {any} e бросок из журнала */
+export const onEdge = (e) => ['attack', 'save', 'conc', 'death'].includes(e?.kind) && (e.nat === 1 || e.nat === 20);
 
 /** Пересчитать итог броска к20 после броска или переброса. @param {any} e */
 export function d20Total(e) {

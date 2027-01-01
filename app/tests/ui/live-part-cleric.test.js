@@ -16,7 +16,7 @@ const use = (id, dom, opts, n = 10) => [id, ['tile.deed', () => clericHero(dom, 
 const FAIL = { saves: { f1: 'fail' } };
 const TILES = [
   use('harness-divine-power', 'life', { slot: 1 }), use('divine-intervention-sure', 'life', undefined, 20), use('knowledge-of-the-ages', 'knowledge', { way: 'arcana' }),
-  use('read-thoughts', 'knowledge', FAIL), use('preserve-life', 'life'), use('charm-animals-and-plants', 'nature', FAIL), use('blessing-of-the-trickster', 'trickery'),
+  use('read-thoughts', 'knowledge', FAIL), use('preserve-life', 'life', { self: false }), use('charm-animals-and-plants', 'nature', FAIL), use('blessing-of-the-trickster', 'trickery'),
   use('cloak-of-shadows', 'trickery'), use('arcane-abjuration', 'arcana', FAIL), use('blessing-of-the-forge', 'forge', { uid: 'c1' }),
   use('blessing-of-the-forge-armor', 'forge', { self: true }), use('artisans-blessing', 'forge'),
 ];
@@ -24,7 +24,7 @@ const USE = '^Использовать';
 /** Нажимают в правой шторке: дело, домен, уровень, кнопки. У канала одна плитка на все его дела. @type {[string, string, number, string[]][]} */
 const PRESS = [
   ['warding-flare', 'light', 10, [USE]], ['improved-flare', 'light', 10, [USE]], ['dampen-elements', 'nature', 10, [USE]], ['visions-of-the-past', 'knowledge', 17, [USE]],
-  ['invoke-duplicity', 'trickery', 10, ['^Призыв двойника', USE]], ['preserve-life', 'life', 10, ['^Сохранение жизни', USE]],
+  ['invoke-duplicity', 'trickery', 10, ['^Призыв двойника', USE]], ['preserve-life', 'life', 10, ['^Сохранение жизни', '^Выбрать, на кого', '^Только другие', '×']],
 ];
 /** Отдельно: вмешательство сначала бросает к100, а паладинское обуздание нажимают у паладина той же сценой. */
 const APART = ['divine-intervention', 'paladin-harness-divine-power'];
@@ -54,6 +54,8 @@ after(async () => { await browser?.close(); await server?.close(); });
 /** @typedef {import('playwright').Page} Page */
 /** Кнопка верхнего окна: бросок и описание лежат над шторкой и листом. @param {Page} page @param {string} re */
 async function tap(page, re) {
+  // «×»: слова для мастера держат окно открытым, закрывает его игрок
+  if (re === '×') { await page.locator('.drawer-layer.is-open .drawer-close').last().click(); return; }
   const has = { hasText: new RegExp(re) }, top = page.locator(':is(.r3-card, .drawer-layer) :is(button, .ft-card):visible').filter(has), any = page.locator(':is(button, .ft-card):visible').filter(has);
   await any.first().waitFor();
   await ((await top.count()) ? top : any).last().click();

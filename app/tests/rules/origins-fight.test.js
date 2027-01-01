@@ -170,7 +170,7 @@ test('Божественная душа 1: Любимчик богов — 2к4 
 
 test('Божественная душа 6: Усиленное лечение — 1 единица, перебросить кости лечения', () => {
   const h = sorc('divine-soul', 6, { picks: { 'divine-affinity': 'good' } });
-  const c = run(h, [{ t: 'cast', spell: 'cure-wounds', slot: 1 }], [1]);
+  const c = run(h, [{ t: 'cast', spell: 'cure-wounds', slot: 1, opts: { self: true } }], [1]);
   const id = ev(c.events, 'roll').find((e) => e.kind === 'heal').id;
   assert.equal(logRoll(c.hero, id).total, 4, '1к8 = 1 + Хар 3');
   const r = run(c.hero, [{ t: 'use', act: 'empowered-healing', opts: { roll: id } }], [7]);
@@ -313,9 +313,9 @@ test('Заводная душа 6: Бастион закона — 3 едини�
 test('Заводная душа 14 и 18: Медитация порядка — минимум 10 на к20; Кавалькада — раз до отдыха или 7 единиц', () => {
   const t = run(sorc('clockwork-soul', 14), [{ t: 'use', act: 'trance-of-order' }, { t: 'roll.save', ab: 'str' }], [3]);
   assert.equal(ev(t.events, 'roll').at(-1).total, 9, 'выпало 3 — считается 10, Сил −1');
-  const c = run(sorc('clockwork-soul', 18), [{ t: 'use', act: 'clockwork-cavalcade' }]);
+  const c = run(sorc('clockwork-soul', 18), [{ t: 'use', act: 'clockwork-cavalcade', opts: { self: false } }]);
   assert.equal(c.out.use.act, 'clockwork-cavalcade');
-  const again = run(nextTurn(c.hero), [{ t: 'use', act: 'clockwork-cavalcade', opts: { alt: true } }]);
+  const again = run(nextTurn(c.hero), [{ t: 'use', act: 'clockwork-cavalcade', opts: { alt: true, self: false } }]);
   assert.equal(again.sheet.res['sorcery-points'].left, 11);
 });
 
