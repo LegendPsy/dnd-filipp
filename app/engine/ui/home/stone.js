@@ -60,7 +60,8 @@ export function stoneOn(leaf, stage, o) {
     }
     if (calm && drawn && ++skip < each) { raf = requestAnimationFrame(frame); return; }
     skip = 0;
-    const gap = last ? now - last : 16, dt = Math.min(.05, gap / 1000); last = now;
+    // браузер под нагрузкой зовёт два кадра с одним и тем же временем: шаг ноль дал бы деление на ноль, и камень остался бы чёрно-белым
+    const gap = last ? now - last : 16, dt = clamp(gap / 1000, .001, .05); last = now;
     const idle = now - touched, want = idle < rest && !weak && !o.reduce ? 1 : 0;
     pace = clamp(pace + (want ? dt * 1.5 : !weak ? -dt / 6 : -dt), 0, 1); const go1 = pace * pace * (3 - 2 * pace); if (o.reduce) pace = 0;
     // героев нет: камень сам перекатывается дальше, с разгоном и весом

@@ -155,3 +155,25 @@ test('главная: создать героя, он сохранён и отк
   assert.deepEqual(errors.filter((e) => !/supabase|Failed to load resource|ERR_FAILED/.test(e)), []);
   await ctx.close();
 });
+
+test('камень главной: кадры с одним и тем же временем не портят его', async () => {
+  // под нагрузкой браузер зовёт два кадра подряд с одинаковым временем; ноль в делителе оставлял камень чёрно-белым до перезагрузки
+  const ctx = await browser.newContext(PHONES[0].options);
+  await ctx.route(/supabase\.co/, (r) => r.abort());
+  await ctx.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window), P = WebGLRenderingContext.prototype, place = P.getUniformLocation, set = P.uniform1f;
+    let k = 0, same = 0;
+    window.requestAnimationFrame = (f) => raf((t) => { if (k++ % 3 === 0) same = t; f(same); });
+    const w = /** @type {any} */ (window), names = new WeakMap(); w.GEM = { n: 0, bad: [] };
+    P.getUniformLocation = function (p, n) { const l = place.call(this, p, n); if (l) names.set(l, n); return l; };
+    P.uniform1f = function (l, x) { w.GEM.n++; if (!Number.isFinite(x)) w.GEM.bad.push(l && names.get(l)); set.call(this, l, x); };
+  });
+  const page = await ctx.newPage(), errors = watchErrors(page);
+  await page.goto(server.appUrl);
+  await waitReady(page);
+  await page.locator('.hm-gem.is-on').waitFor();
+  await page.waitForFunction(() => /** @type {any} */ (window).GEM.n > 60);
+  assert.deepEqual(await page.evaluate(() => [...new Set(/** @type {any} */ (window).GEM.bad)]), []);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
