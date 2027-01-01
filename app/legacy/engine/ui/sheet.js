@@ -160,12 +160,17 @@ export function mountSheet(root, opts) {
     addEventListener('pointerdown', () => { finger = true; }, true);
     for (const t of ['pointerup', 'pointercancel'])
         addEventListener(t, () => { finger = false; lifted = performance.now(); }, true);
+    const borning = () => app.dataset.live === born.id;
     const rollWin = () => (roll2 || (roll2 = mountRoll2(app, { ...rollOpts, rules, name: rollTitle, quiet })));
     if (!((globalThis).APP_TRAY_OFF)) {
         const idle = (f) => ('requestIdleCallback' in globalThis ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
         const step = () => {
             if (!app.isConnected)
                 return;
+            if (app.dataset.live) {
+                setTimeout(step, 400);
+                return;
+            }
             if (rollWin().warm())
                 idle(step);
         };
@@ -615,7 +620,7 @@ export function mountSheet(root, opts) {
     (ctx).openSide = () => side.open();
     const party = mountParty(app, ctx, opts.party, {
         journal: () => j,
-        busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || typing(),
+        busy: () => !!(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) || finger || typing() || borning(),
         touched,
         waits: () => owed,
         adopt(j2, cmds) {
@@ -1186,7 +1191,7 @@ export function mountSheet(root, opts) {
             draw();
         return r;
     }
-    const calm = () => !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && !hush && !touched() && !typing() && !useRun && !surgeOf && !(level === null || level === void 0 ? void 0 : level.isOpen) && !cardWaits();
+    const calm = () => !borning() && !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && !hush && !touched() && !typing() && !useRun && !surgeOf && !(level === null || level === void 0 ? void 0 : level.isOpen) && !cardWaits();
     function askLeft(x) {
         const ask = document.createElement('div');
         ask.className = 'app-notice is-mid is-on';

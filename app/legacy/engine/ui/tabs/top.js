@@ -141,7 +141,7 @@ function hpPlate(hp) {
     if (hp.zero)
         b.classList.add('is-zero');
     const line = el('div', 'hp-line');
-    line.append(bar, hpSeal(hp, hp.seal));
+    line.append(bar, hpSeal(hp, hp.seal), el('i', 'hp-tap'));
     b.append(line);
     if (hp.hint)
         b.append(hp.hint);

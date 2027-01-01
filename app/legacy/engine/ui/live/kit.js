@@ -92,7 +92,7 @@ export function stage(app, o = {}) {
                 }
                 if (!t0)
                     t0 = last = t;
-                now = t - t0;
+                now = o.steady ? now + Math.min(40, t - last) : t - t0;
                 const dt = Math.min(.034, (t - last) / 1000);
                 last = t;
                 requestAnimationFrame(tick);
