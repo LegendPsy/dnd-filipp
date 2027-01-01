@@ -11,6 +11,7 @@
 //  Носят сами монеты листа (тот же .bg-cn-ic), другой картинки нет. Можно и двумя нажатиями: что отдать, потом во что.
 //
 // СКОЛЬКО. Перетащили — ушло всё. Нужно меньше: ползунок под монетами отдаёт часть назад, это всё ещё один обмен и один шаг «↶».
+// КАЗНА отвечает не сразу: стопка уже упала и лежит, переворачивается, когда сервер записал обмен. Отказал: монеты возвращаются.
 // ПАЛЕЦ. Тянет только сама монета с числом; за кнопки и промежутки окно листается, как раньше.
 import { COINS } from '../format/dict.js';
 import { el, btn } from './tabs/parts.js';
@@ -24,6 +25,9 @@ const V = /** @type {Record<string, number>} */ (COINS);
 const SLOP = 6, BIG = 30;
 /** Курс пары: сколько монет a идёт за раз и сколько b за них дают. @param {string} a @param {string} b */
 export const rate = (a, b) => (V[a] >= V[b] ? { give: 1, get: V[a] / V[b] } : { give: V[b] / V[a], get: 1 });
+/** Чем одно изменение денег отличается от другого. @param {Record<string, number> | null} now @param {Record<string, number> | null} was
+ * @returns {Record<string, number>} */
+export const minus = (now, was) => Object.fromEntries(COIN_KINDS.map((k) => [k, (now?.[k] || 0) - (was?.[k] || 0)]).filter(([, v]) => v));
 /** Кого меняли: «1 золотую», «15 золотых». @param {number} n @param {string} k */
 const whom = (n, k) => coins(n, k).replace(/ая$/, 'ую');
 /** Сколько монет видно в руке: одну видно одной, сотню горстью. @param {number} n */
@@ -35,10 +39,15 @@ const seen = (n) => (n <= 3 ? n : Math.min(9, Math.round(3 + (n - 3) ** .35)));
  *   money: () => Record<string, number>,
  *   steps: (k: string) => HTMLElement[],
  *   word?: (k: string) => string,
- *   off?: boolean,
+ *   row?: string,
+ *   off?: () => boolean,
+ *   after?: () => void,
  *   hint: string,
  *   swap: (now: Record<string, number> | null, was: Record<string, number> | null) => string | undefined | Promise<string | undefined>,
- * }} o swap — вместо обмена was (null — его не было) сделать now (null — отменить); вернуть слова отказа, если нельзя
+ * }} o swap — вместо обмена was (null — его не было) сделать now (null — отменить); вернуть слова отказа, если нельзя;
+ *   word — ещё строка под названием; row — класс строки; after — обмен доигран, окно, которое ждало, можно перерисовать
+ * @returns {{el: HTMLElement, draw: () => void, forget: () => void, holds: () => boolean}} holds — монеты в руке или в воздухе,
+ *   доску не трогать; forget — деньги поменяли не обменом, поправлять ползунком больше нечего
  */
 export function coinBoard(o) {
   const board = el('div', 'cb'), say = el('p', 'cb-say'), rows = el('div', 'bg-coins'), low = el('div', 'cb-low');
@@ -52,9 +61,10 @@ export function coinBoard(o) {
   const have = (/** @type {string} */ k) => o.money()[k] || 0;
   /** Сколько уйдёт и придёт, если отдать всё. @param {string} a @param {string} b */
   const deal = (a, b) => { const r = rate(a, b), t = Math.floor(have(a) / r.give); return { give: t * r.give, get: t * r.get, need: r.give }; };
-  const word = (/** @type {string} */ k, n = have(k)) => (o.word ? o.word(k) : plural(n, ...COIN_WORDS[k]));
+  const more = (/** @type {string} */ k) => (o.word?.(k) ? `\n${o.word(k)}` : '');
+  const word = (/** @type {string} */ k, n = have(k)) => plural(n, ...COIN_WORDS[k]) + more(k);
   const tell = (/** @type {string} */ t, no = false) => { say.textContent = t; say.classList.toggle('is-no', no); };
-  const calm = () => tell(o.off ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.');
+  const calm = () => tell(o.off?.() ? '' : 'Потяните монеты на другой вид, и они обменяются по курсу.');
 
   function draw() {
     rows.replaceChildren(...COIN_KINDS.map((k) => {
@@ -62,8 +72,8 @@ export function coinBoard(o) {
       t.append(v, w);
       b.append(ic, t);
       b.dataset.k = k;
-      b.disabled = !!o.off;
-      const row = stepRow(o.steps(k), b, { cls: 'bg-coin' });
+      b.disabled = !!o.off?.();
+      const row = stepRow(o.steps(k), b, { cls: 'bg-coin' + (o.row ? ' ' + o.row : '') });
       row.dataset.coin = k;
       at.set(k, { row, b, ic, v, w });
       return row;
@@ -78,7 +88,7 @@ export function coinBoard(o) {
       const d = a && a !== k ? deal(a, k) : null, n = have(k), left = a === k ? n - (b ? deal(a, b).give : held ? n : 0) : n;
       x.v.textContent = num(left);
       x.v.classList.toggle('is-long', num(left).length > 5);
-      x.w.textContent = d?.get ? `+${num(d.get)}` : word(k, n);
+      x.w.textContent = d?.get ? `+${num(d.get)}${more(k)}` : word(k, n);
       x.b.classList.toggle('is-empty', !left);
       x.b.classList.toggle('is-goal', !!d?.get);
       x.b.classList.toggle('is-aim', !!d?.get && b === k);
@@ -92,7 +102,7 @@ export function coinBoard(o) {
     const d = deal(a, b), rest = have(a) - d.give;
     if (!d.get) return [`Нужно ${coins(d.need, a)} на ${{ pp: 'одну платиновую', gp: 'одну золотую', ep: 'одну электрумовую', sp: 'одну серебряную', cp: 'одну медную' }[b]}, а у вас ${num(have(a))}.`, true];
     const heavy = (d.get - d.give) / 50;
-    return [`${coins(d.give, a)} = ${coins(d.get, b)}.${rest ? ` Не делится, останется ${coins(rest, a)}.` : ''}${heavy >= 5 ? ` Груза станет больше на ${pounds(Math.round(heavy))}.` : ''}`, false];
+    return [`${coins(d.give, a)} = ${coins(d.get, b)}.${rest ? ` Останется ${coins(rest, a)}.` : ''}${heavy >= 5 ? ` Груза станет больше на ${pounds(Math.round(heavy))}.` : ''}`, false];
   }
 
   // ——— под монетами: слова или последний обмен ———
@@ -124,12 +134,15 @@ export function coinBoard(o) {
   /** Переделать последний обмен на другое число. @param {number} n @param {boolean} [stay] */
   async function again(n, stay) {
     if (!last || busy || n === last.n) return;
+    busy = true;
     const l = last, no = await o.swap(pack(l, n), pack(l, l.n));
+    busy = false;
     if (!board.isConnected) return;
-    if (no) { draw(); tell(no, true); return; }
+    if (no) { draw(); o.after?.(); tell(no, true); return; }
     l.n = n;
     if (!stay) last = null;
     draw();
+    o.after?.();
   }
 
   // ——— монеты в воздухе ———
@@ -214,22 +227,30 @@ export function coinBoard(o) {
   async function trade(a, b) {
     const d = deal(a, b), was = have(b), r = rate(a, b);
     busy = true;
-    const no = await o.swap({ [a]: -d.give, [b]: d.get }, null);
+    const [no] = await Promise.all([o.swap({ [a]: -d.give, [b]: d.get }, null), can() ? fall(b) : null]);
     if (!board.isConnected) { land(); return; }
-    if (no) { picked = null; await home(a); draw(); tell(no, true); return; }
+    if (no) { picked = null; await home(a); draw(); o.after?.(); tell(no, true); return; }
     last = { a, b, n: d.give / r.give, max: d.give / r.give };
     picked = null;
     show(null, null);
     if (can()) { const y = /** @type {any} */ (at.get(b)); y.v.textContent = num(was); y.b.classList.toggle('is-empty', !was); tell(''); await toss(a, b, d, was); }
     land();
     busy = false;
-    if (board.isConnected) draw();
+    if (!board.isConnected) return;
+    draw();
+    o.after?.();
+    // на коротком экране ползунок и «Отменить» ниже края: окно само подвезёт их
+    low.scrollIntoView({ block: 'nearest', behavior: can() ? 'smooth' : 'auto' });
   }
-  /** Стопка упала, удар подбросил её, монеты перевернулись другим металлом. @param {string} a @param {string} b @param {{give: number, get: number}} d @param {number} was */
-  async function toss(a, b, d, was) {
+  /** Горсть падает стопкой на монету. @param {string} b */
+  async function fall(b) {
     tag?.remove();
-    const x = /** @type {any} */ (at.get(b)), z = spot(x.ic), pile = [...parts], n = seen(d.get), all = [...pile];
-    await Promise.all(pile.map((p, i) => { const f = { ...p }; return run(120 + Math.hypot(z.x - f.x, z.y - f.y) * .5, (q) => { const e = inn(q, 2.2); p.x = mix(f.x, z.x, e); p.y = mix(f.y, z.y - i * 2.2, e); p.s = mix(f.s, z.s, e); p.vx = 0; }, i * 24); }));
+    const z = spot(/** @type {any} */ (at.get(b)).ic);
+    await Promise.all(parts.map((p, i) => { const f = { ...p }; return run(120 + Math.hypot(z.x - f.x, z.y - f.y) * .5, (q) => { const e = inn(q, 2.2); p.x = mix(f.x, z.x, e); p.y = mix(f.y, z.y - i * 2.2, e); p.s = mix(f.s, z.s, e); p.vx = 0; }, i * 24); }));
+  }
+  /** Удар подбросил стопку, монеты перевернулись другим металлом. @param {string} a @param {string} b @param {{give: number, get: number}} d @param {number} was */
+  async function toss(a, b, d, was) {
+    const x = /** @type {any} */ (at.get(b)), z = spot(x.ic), n = seen(d.get), all = [...parts];
     const S = stage(layer(), {}), k = .5 + n * .06;
     S.run((t) => t < 700);
     press(S, x.b, k);
@@ -257,7 +278,7 @@ export function coinBoard(o) {
   /** @type {{k: string, id: number, x: number, y: number, touch: boolean} | null} */ let down = null;
   board.addEventListener('pointerdown', (e) => {
     eaten = false;
-    if (busy || held || o.off || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (busy || held || o.off?.() || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const k = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('.cb-coin'))?.dataset.k;
     if (k && have(k)) down = { k, id: e.pointerId, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse' };
   });
@@ -280,7 +301,7 @@ export function coinBoard(o) {
     if (e.type === 'pointerup' && aim && deal(k, aim).get) { void trade(k, aim); return; }
     const why = aim ? words(k, aim)[0] : '';
     busy = true;
-    void home(k).then(() => { show(null, null); if (why) tell(why, true); else calm(); });
+    void home(k).then(() => { show(null, null); o.after?.(); if (why) tell(why, true); else calm(); });
   };
   let shown = false;
   requestAnimationFrame(() => { shown = true; });
@@ -307,5 +328,5 @@ export function coinBoard(o) {
     void trade(a, k);
   }
   draw();
-  return board;
+  return { el: board, draw, forget() { last = null; }, holds: () => busy || !!held };
 }

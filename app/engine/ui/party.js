@@ -11,6 +11,7 @@ import { modeSwitch } from './modes.js';
 import { tileOf, tileEl } from './tile.js';
 import { wholeWords, markPlace } from './place.js';
 import { coins, num } from './words.js';
+import { coinBoard, minus } from './coin-board.js';
 import { findExact, NOTE_STAYS } from './tabs/bag.js';
 import { pickList, chooseOne } from './picks.js';
 import { normCode, showCode, cardOf, PARTY_MAX } from '../store/party.js';
@@ -28,9 +29,6 @@ import { sureAsk } from './ask-box.js';
 import { edgeMelt } from './melt.js';
 import { actsOf } from './drawer.js';
 
-/** Монеты казны по старшинству. */
-const COIN_ORDER = ['pp', 'gp', 'ep', 'sp', 'cp'];
-const COIN_NAME = /** @type {Record<string, string>} */ ({ pp: 'Платина', gp: 'Золото', ep: 'Электрум', sp: 'Серебро', cp: 'Медь' });
 /** Что чаще всего кладут в общие запасы: вещи из правил. */
 const QUICK = ['potion-of-healing', 'potion-of-greater-healing', 'antitoxin', 'holy-water', 'rations', 'torch'];
 
@@ -604,7 +602,26 @@ export function mountParty(app, ctx, link, lay) {
   /** Казна: пять монет, «−» и «+» по 1 и 10; монеты перекладываются из своего кошелька или «нашли / потратили». */
   function moneySheet() {
     let fromBag = true;
-    const paint = () => ctx.drawer.show({
+    const swapKey = 'money:swap', off = () => !!link?.readonly || post.has(swapKey);
+    /** Кого на что обменяли. @param {Record<string, number>} m */
+    const kinds = (m) => { const [a, b] = Object.keys(m).sort((x, y) => m[x] - m[y]); return `${coins(-m[a], a)} на ${coins(m[b], b)}`; };
+    // доска одна, пока открыто окно: сервер ответил, окно перерисовано, а монеты ещё летят
+    const board = coinBoard({
+      row: 'party-coin-row', off, after: () => paint(),
+      money: () => party?.money || {},
+      word: (k) => (fromBag ? `у вас ${num(ctx.hero.bag?.money?.[k] || 0)}` : ''),
+      hint: 'Обмен идёт внутри казны, ваш кошелёк не меняется.',
+      steps: (k) => {
+        const have = party?.money[k] || 0, mine = ctx.hero.bag?.money?.[k] || 0;
+        return [-10, -1, 1, 10].map((d) => stepBtn(d, () => { board.forget(); moveCoins(k, d, fromBag); }, { num: true, off: off() || post.has(`money:${k}`) || (d < 0 ? have < -d : fromBag && mine < d) }));
+      },
+      swap: async (now, was) => {
+        const why = await change(swapKey, now ? `${was ? 'обмен исправлен' : 'обмен в казне'}: ${kinds(now)}` : `обмен отменён: ${kinds(was || {})}`, { money: minus(now, was) });
+        note = ''; // отказ доска скажет сама
+        return why || (post.has(swapKey) ? 'Нет связи. Обмен дойдёт сам, нажимать ещё раз не нужно.' : undefined);
+      },
+    });
+    const paint = () => { if (board.holds()) return; ctx.drawer.show({
       party: true,
       title: 'Общая казна',
       sub: party ? `всего на ${num(Object.entries(party.money).reduce((s, [k, v]) => s + v * ({ pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 }[k] || 0), 0) / 100)} в золоте` : '',
@@ -618,18 +635,10 @@ export function mountParty(app, ctx, link, lay) {
           : '«+» — партия нашла деньги, «−» — партия потратила. Ваш кошелёк не меняется.');
         if (note) box.append(el('p', 'party-net', note));
         mail(box);
-        const rows = el('div', 'party-coin-rows');
-        for (const k of COIN_ORDER) {
-          const have = party.money[k] || 0;
-          const mine = ctx.hero.bag?.money?.[k] || 0;
-          const row = stepRow([-10, -1, 1, 10].map((d) => stepBtn(d, () => moveCoins(k, d, fromBag), { num: true, off: !!link?.readonly || post.has(`money:${k}`) || (d < 0 ? have < -d : fromBag && mine < d) })),
-            num(have), { w: COIN_NAME[k] + (fromBag ? ` · у вас ${num(mine)}` : ''), cls: 'party-coin-row' });
-          row.dataset.coin = k;
-          rows.append(row);
-        }
-        box.append(rows);
+        board.draw();
+        box.append(board.el);
       },
-    });
+    }); };
     redrawDrawer = Object.assign(paint, { live: shared });
     note = '';
     paint();

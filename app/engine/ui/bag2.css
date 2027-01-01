@@ -64,7 +64,8 @@ html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 /* ── обмен монет перетаскиванием (coin-board.js): монета с числом берётся пальцем, под строками последний обмен.
    Монеты стоят одним столбиком, числа и названия другим, одинаково во всех строках (Алексей 2026-12-28: «надписи разбросаны по плитке») ── */
 .cb { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.cb-say { min-height: 42px; margin: 0 0 4px; font: 400 15px/1.38 var(--f-text); color: var(--c-ink); }
+/* высота одна при любых словах: вырастет строка, и монеты съедут из-под пальца */
+.cb-say { height: 42px; margin: 0 0 4px; font: 400 15px/1.38 var(--f-text); color: var(--c-ink); }
 .cb-say.is-no { color: var(--c-accent); }
 .cb .step-r { margin: 0; gap: 6px; }
 .cb .cb-coin {
@@ -76,7 +77,7 @@ html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 .cb-coin.is-empty .bg-cn-ic { opacity: .3; }
 .cb-t { min-width: 0; }
 .cb-t .step-v.is-long { font-size: 18px; }
-.cb-t .step-w { white-space: nowrap; font-size: 12px; }
+.cb-t .step-w { white-space: pre; font-size: 12px; line-height: 15px; }
 .cb .is-goal { border-color: rgba(var(--l-gold-69), .75); }
 .cb .is-goal .step-w { font-size: 14px; font-weight: 600; color: var(--c-ink); }
 .cb .is-aim { border-color: rgb(var(--l-gold-83)); background: rgba(var(--l-gold-69), .2); }
@@ -103,15 +104,15 @@ html:root body .pk-row.b2-comp { margin-bottom: 8px; }
 .cb-fly .bg-cn-ic { display: block; width: 100%; height: 100%; }
 .cb-tag { position: absolute; left: 0; top: 0; padding: 4px 9px; border-radius: 10px; background: rgba(var(--s-black), .78); color: var(--c-ink); font: 700 16px/1 var(--f-num); white-space: nowrap; }
 @media (max-width: 379px) {
-  .cb .cb-coin { grid-template-columns: 24px 74px; gap: 5px; padding: 3px 2px; }
-  .cb-coin .bg-cn-ic { width: 24px; height: 24px; }
-  .cb-t .step-w { letter-spacing: -.02em; }
+  .cb .cb-coin { grid-template-columns: 22px 79px; gap: 4px; padding: 3px 2px; }
+  .cb-coin .bg-cn-ic { width: 22px; height: 22px; }
+  .cb-t .step-w { font-size: 11.5px; letter-spacing: -.02em; }
 }
 @media (max-width: 359px) {
   .cb .step-r-b { gap: 4px; }
   .cb .cb-coin { gap: 4px; padding: 3px 2px; }
   /* узкий телефон: название встаёт под монету с числом, во всю ширину */
-  .cb .cb-coin { grid-template-columns: 20px 46px; gap: 0 4px; padding: 3px 1px; }
+  .cb .cb-coin { grid-template-columns: 20px 52px; gap: 0 4px; padding: 3px 1px; }
   .cb-coin .bg-cn-ic { width: 20px; height: 20px; }
   .cb-t { display: contents; }
   .cb-t .step-v { font-size: 18px; }
