@@ -280,7 +280,8 @@ export function makeSteps(phone, o) {
     read: async () => (await inPage('read')).join('\n'),
     env: async () => JSON.stringify(await inPage('env')),
     audit: async () => (await inPage('audit')).join('\n') || 'осмотр: замечаний нет',
-    errors: async () => [...(await inPage('errors').catch(() => [])), ...(await phone.logs())].join('\n') || 'ошибок нет',
+    // порт 9 — наш же замок на сервере героев, а счётчики повторов Safari шлёт без слов: это не ошибки приложения
+    errors: async () => [...(await inPage('errors').catch(() => [])), ...(await phone.logs())].filter((l) => !/127\.0\.0\.1:9\b|^\{"count":/.test(l)).join('\n') || 'ошибок нет',
     js: async (_a, line) => JSON.stringify(await phone.js(`function() { return (${line.replace(/^\s*js\s+/, '')}); }`)),
     ui: async () => (await phone.ui()).map((/** @type {any} */ b) => `${b.x},${b.y}  ${b.text}`).join('\n'),
     uitap: async (a) => {
