@@ -710,15 +710,19 @@ export function coin(prev, k, back, onTap, front, backFace) {
     return g;
 }
 function turnCoin(ctx, ts, prev) {
-    const g = coin(prev, 'turn', !!ts && !ts.me, () => turnTap(ctx), icon('tab-fight', 'ft-swords'), hourglass());
+    const round = (ts === null || ts === void 0 ? void 0 : ts.round) ? `Раунд ${ts.round}` : '';
+    const side = () => {
+        const n = el('span', 'ft-turn-n');
+        if (round)
+            n.append(el('small', '', 'Раунд'), ' ', el('b', '', `${ts.round}`));
+        return n;
+    };
+    const g = coin(prev, 'turn', !!ts && !ts.me, () => turnTap(ctx), side(), side());
     g.classList.add('ft-turn-coin');
     if (!ts)
         g.classList.add('is-idle');
     else if (ts.me)
         g.classList.add('is-me');
-    const round = (ts === null || ts === void 0 ? void 0 : ts.round) ? `Раунд ${ts.round}` : '';
-    if (round)
-        g.append(el('span', 'ft-turn-n', round));
     g.setAttribute('aria-label', !ts ? 'Ход: бой не идёт' : `${round ? `${round}. ` : ''}${ts.me ? 'Ваш ход: нажмите, чтобы закончить' : 'Ожидание: нажмите, когда настанет ваш ход'}`);
     return g;
 }
@@ -757,17 +761,6 @@ function myTurn(ctx) {
 }
 function turnSurge(ctx, r, start) {
     return surgeTurn(ctx, r, (draw) => turnSheet(ctx, draw, start.length ? start : undefined));
-}
-function hourglass() {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('class', 'ft-glass');
-    svg.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'
-        + '<path d="M6 3h12M6 21h12"/><path d="M7.5 3c0 4.5 4.5 6 4.5 9s-4.5 4.5-4.5 9M16.5 3c0 4.5-4.5 6-4.5 9s4.5 4.5 4.5 9"/></g>'
-        + '<path fill="currentColor" d="M9.6 19.6c.6-1.9 1.6-2.8 2.4-3.3.8.5 1.8 1.4 2.4 3.3z"/>';
-    return svg;
 }
 export function undoBtn(ctx) {
     const b = btn('ft-ic ft-undo', () => {
@@ -887,7 +880,7 @@ function helpSheet(ctx) {
                     box.append(legend);
                     say(box, 'Рамка плитки того же цвета, что монета. Потратили действие — монета переворачивается. Тусклая плитка всё равно нажимается: окно скажет, что сделать.');
                 }],
-            ['Как начать и закончить бой', 'монета хода, чья очередь', `Начать: «Начать бой» наверху или «Бой» ${tabsAt()}, когда вкладка уже открыта. Закончить: ещё раз нажать на вкладку.\nВ бою на месте кнопки монета хода. Горят мечи — ваш ход: нажмите, когда закончили. Песочные часы — ходят другие: нажмите, когда очередь дойдёт до вас.`],
+            ['Как начать и закончить бой', 'монета хода, чья очередь', `Начать: «Начать бой» наверху или «Бой» ${tabsAt()}, когда вкладка уже открыта. Закончить: ещё раз нажать на вкладку.\nВ бою на месте кнопки монета хода, на ней номер раунда. Золотая — ваш ход: нажмите, когда закончили. Тёмная — ходят другие: нажмите, когда очередь дойдёт до вас.`],
             ['Атака и урон', 'что сказать мастеру', 'Нажмите «Бросить атаку» и назовите число мастеру. Он скажет «попал» или «мимо». После попадания лист сам предложит, что добавить к урону, и бросит урон одним разом.'],
             ['Цели', 'кого бьёте, метки на враге', '«+ враг» добавляет цель одним нажатием; нажмите на неё, чтобы назвать по-своему. Выбранная цель светится: атаки и метки (Сглаз, Метка охотника) идут по ней. Упала цель — отметьте это в её окне, метку можно перенести.'],
             ['Хиты', 'урон и лечение', 'Нажмите на сердце, чтобы записать урон или лечение. Лист сам проверит концентрацию и спасброски от смерти и скажет, чем можно ответить.'],

@@ -1,5 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/ui/vessel-pics.js
+import { artAttr } from './sign-art.js';
 const P = {
     lamp: '<path class="b" d="M20 58c2 13 13 20 29 20 17 0 27-9 30-22 4 0 11-3 14-12-7 3-13 2-17 0-8-5-17-7-27-7s-22 4-27 12c-6-1-13-8-15-15-4 11 3 22 13 24z"/><path class="l" d="M22 49c-9-5-15 0-14 6 1 5 7 8 13 6M41 37c1-6 15-6 16 0M49 32v-4M36 78l-5 8h36l-5-8M33 57c10 4 24 4 33 0"/><circle class="g" cx="49" cy="25" r="3"/><path class="f" d="M93 40c-4-6 2-9 0-16 6 5 7 12 0 16z"/>',
     bottle: '<path class="b" d="M42 22h16v16c0 5 18 12 18 28 0 15-10 22-26 22S24 81 24 66c0-16 18-23 18-28z"/><path class="l" d="M39 28h22M27 62c12 5 34 5 46 0M34 80c-4-4-5-9-5-14"/><path class="g" d="M43 10h14l-2 12H45z"/><path class="f" d="M50 78c-8-4-6-11 0-17 6 6 8 13 0 17z"/>',
@@ -8,4 +9,4 @@ const P = {
     idol: '<path class="b" d="M50 10c8 0 12 6 12 13 0 5-2 9-5 11 11 2 16 10 16 20 0 7-4 9-9 9l3 17H33l3-17c-5 0-9-2-9-9 0-10 5-18 16-20-3-2-5-6-5-11 0-7 4-13 12-13z"/><path class="l" d="M36 54c6 8 22 8 28 0M45 22h1M54 22h1M46 28c3 2 5 2 8 0M28 88h44M33 80h34"/><path class="g" d="M42 11l8-8 8 8-8 4z"/><path class="f" d="M50 76c-5-3-4-8 0-11 4 3 5 8 0 11z"/>',
     lantern: '<path class="b" d="M32 36h36l5 44H27z"/><path class="l" d="M42 36l-3 44M58 36l3 44M30 58h40M24 86h52M38 18c0-14 24-14 24 0"/><path class="g" d="M28 36l12-16h20l12 16zM25 80h50v6H25z"/><path class="f" d="M50 74c-8-4-6-12 0-19 6 7 8 15 0 19z"/>',
 };
-export const vesselPic = (k, lit) => `<svg class="vessel-pic${lit ? ' is-lit' : ''}" viewBox="0 0 100 94" aria-hidden="true">${P[k]}</svg>`;
+export const vesselPic = (k, lit) => `<svg${artAttr(`ves-${k}`)} class="vessel-pic${lit ? ' is-lit' : ''}" viewBox="0 0 100 94" aria-hidden="true">${P[k]}</svg>`;

@@ -2,6 +2,7 @@
 // Исходник: engine/ui/live/born.js
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen } from './kit.js';
 import { shot } from './shot.js';
+import { warmPics } from '../../body/gl/pics.js';
 const ROOTS = '.sheet-pane, .w-hero, .side.is-docked, .side-layer.is-docked, .mg-layer.is-docked, .tabbar';
 const whole = (n) => n.matches('button, .ch-pic, h1, h2, h3, p, svg, canvas, input, .tile') || !n.children.length;
 function pieces(app) {
@@ -32,9 +33,12 @@ function pieces(app) {
             into(n);
     return [...all];
 }
+export const heartReady = () => Promise.race([warmPics(), new Promise((ok) => { setTimeout(ok, 4000); })]);
 export const born = {
     id: 'win.born',
     when: () => null,
+    ready: heartReady,
+    smooth: true,
     post: ({ app }) => {
         const kept = [...pieces(app), ...[seen(app, '.vit-hp')].filter((n) => !!n)].map((n) => [n, n.style.visibility]);
         for (const [n] of kept)
@@ -44,7 +48,7 @@ export const born = {
         return { drop, go: () => {
                 var _a;
                 drop();
-                const S = stage(app), g = S.g, pane = seen(app, '.sheet-pane'), o = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
+                const S = stage(app, { steady: true }), g = S.g, pane = seen(app, '.sheet-pane'), o = pane ? S.at(pane) : { l: 0, t: 0, w: S.w, h: S.h, x: S.w / 2, y: S.h / 2 };
                 const vit = seen(app, '.vit-hp'), seal = seen(app, '.hp-seal'), bar = seen(app, '.hp-bar'), home = seal ? S.at(seal) : { x: S.w - 60, y: 40, w: 68, h: 68, l: 0, t: 0 };
                 const pic = seal && ((_a = shot(seal, 4)) === null || _a === void 0 ? void 0 : _a.canvas), BIG = Math.min(170, o.w * .4), c = { x: o.x, y: o.t + o.h * .46 };
                 const FALL = 300, B1 = 720, B2 = 1640, SIT = 1980, END = 2700;
