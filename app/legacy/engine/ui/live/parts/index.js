@@ -33,8 +33,14 @@ import * as artificer from './artificer.js';
 import * as wizard from './wizard.js';
 import * as monk from './monk.js';
 import * as feats from './feats.js';
+import * as spells6a from './spells6a.js';
+import * as spells78 from './spells78.js';
+import * as spells89 from './spells89.js';
 import * as races from './races.js';
+import * as races2 from './races2.js';
+import * as races3 from './races3.js';
 import * as items2 from './items2.js';
+import * as spells67 from './spells67.js';
 export const PARTS = [
     first,
     cantrips,
@@ -69,8 +75,14 @@ export const PARTS = [
     wizard,
     monk,
     feats,
+    spells6a,
+    spells78,
+    spells89,
     races,
+    races2,
+    races3,
     items2,
+    spells67,
 ];
 export const HOLDS = Object.assign({}, ...PARTS.map((p) => p.HOLDS));
 export const PART_WAYS = Object.assign({}, ...PARTS.map((p) => p.WAYS));

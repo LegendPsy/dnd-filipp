@@ -82,6 +82,7 @@ export function createDrawer(host) {
     host.append(layer);
     const pages = [];
     let open = false;
+    let openedAt = 0;
     let hideTimer = 0;
     let owner = null;
     watchTaps(document);
@@ -325,6 +326,7 @@ export function createDrawer(host) {
         clearTimeout(hideTimer);
         layer.hidden = false;
         open = true;
+        openedAt = Date.now();
         requestAnimationFrame(() => requestAnimationFrame(() => { if (open)
             layer.classList.add('is-open'); }));
     };
@@ -350,7 +352,8 @@ export function createDrawer(host) {
         for (const f of gone)
             f === null || f === void 0 ? void 0 : f();
     }
-    dim.addEventListener('click', hide);
+    dim.addEventListener('click', (e) => { if (e.detail < 2 || Date.now() - openedAt > 600)
+        hide(); });
     const freshen = (p) => {
         if (!p.spec || p.hero === (owner === null || owner === void 0 ? void 0 : owner.hero))
             return;

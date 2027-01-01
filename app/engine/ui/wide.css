@@ -41,8 +41,8 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide='desk'] > .sheet-pane { left: var(--cx0); width: var(--cw); right: auto; top: var(--g); bottom: var(--g); }
 .sheet[data-wide='desk'][data-two='1'] > .sheet-pane { width: calc((var(--cw) - var(--g)) / 2); }
 .sheet[data-wide='desk'][data-two='1'] > .w-p2 { left: calc(var(--cx0) + (var(--cw) + var(--g)) / 2); }
-.sheet[data-wide='desk'][data-two='v'] > .sheet-pane { bottom: calc(50% + var(--g) / 2); }
-.sheet[data-wide='desk'][data-two='v'] > .w-p2 { top: calc(50% + var(--g) / 2); bottom: var(--g); }
+.sheet[data-wide='desk'][data-two='v'] > .sheet-pane { bottom: calc(100% - var(--split, 50%) + var(--g) / 2); }
+.sheet[data-wide='desk'][data-two='v'] > .w-p2 { top: calc(var(--split, 50%) + var(--g) / 2); bottom: var(--g); }
 .sheet[data-wide='desk'] > .w-right { position: absolute; box-sizing: border-box; right: var(--g); width: var(--rw); top: var(--g); bottom: var(--g); display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: var(--panel-bg); box-shadow: inset 0 0 0 1px rgba(var(--l-ink), .12); }
 .sheet .w-right > .w-find.w-find { flex: none; width: auto; margin: 10px 13px 0; }
 .w-right.is-find > .w-magic { display: none; }
@@ -62,6 +62,8 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet[data-wide] .fight > .ft-side.ft-fields { flex: 1; min-height: 0; }
 .sheet[data-wide] .sheet-pane .ft-fields .ft-grid { grid-template-columns: repeat(var(--ft-cols, 2), minmax(0, 1fr)); column-gap: 10px; }
 .sheet[data-wide] .fight > .foot-row { flex: none; }
+.sheet[data-wide] .fight > .ft-side.is-short { overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+.sheet[data-wide] .ft-side.is-short > * { flex: none; }
 
 /* действия призванного: та же мера плитки, что на «Бое» */
 .sheet[data-wide] .sheet-pane :is(.sm2-acts.ft-grid:not(.is-solo), .k-acts) { grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); }
@@ -84,6 +86,8 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 /* ── мера телефона не нужна: страница сама нужной ширины ── */
 .sheet[data-wide] .p2 { max-width: none; }
 .sheet[data-wide] .b2-list .m2-grid { width: 100%; }
+/* невысокое окно: закладки сжимаются до 44 точек, а не уходят под край (ШЭ-9) */
+.sheet[data-wide] .b2.has-tabs .side-tabs { align-self: stretch; min-height: 0; }
 .sheet[data-wide] .hero-top { grid-template-columns: 112px minmax(0, 1fr); }
 .sheet[data-wide='desk'] > .sheet-pane[data-tab='char']:not(.w-p2) { overflow: hidden auto; scrollbar-width: none; gap: 14px; }
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] > * { flex: none; }
@@ -103,6 +107,9 @@ html:root .sheet[data-wide] .tabbar .tab.tab .tab-n::after { display: none; }
 .sheet:is([data-wide='port'], [data-wide='land'])[data-hand='l']:has(> .r2-layer.is-open) > :is(.w-p2, .side-layer) { opacity: .34; }
 
 /* ── компьютер: мышь, клавиши, поиск ── */
+@media (hover: hover) { :where(button:not(:disabled), a[href], summary, label, [role='button'], [data-desc], [data-tip]) { cursor: pointer; } }
+/* выбранное клавишей Tab видно везде одинаково */
+:where(button, a, [role='button'], [tabindex]):focus-visible { outline: 2px solid var(--c-accent, rgb(var(--t-gold))); outline-offset: 2px; }
 .sheet[data-wide='desk'] .tabbar .tab[data-key] { position: relative; }
 @media (hover: hover) {
   .sheet[data-wide='desk'] :is(.ft-card, .side-r, .num-t, .foot-b):hover { filter: brightness(1.18); }
@@ -126,7 +133,7 @@ html:root .sheet[data-wide] > .sheet-pane.sheet-pane:has(> .sd-box) { position: 
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] :is(.p2-now, .rl-nav) { position: sticky; z-index: 2; }
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .p2-now { bottom: 0; z-index: 3; }
 .sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .rl-nav { bottom: 58px; padding: 0; }
-.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .rl-nav::before { content: ''; position: absolute; inset: -10px -14px -66px; z-index: -1; background: linear-gradient(transparent, rgb(var(--s-night-23)) 10px); }
+.sheet[data-wide='desk'][data-two='0'] > .sheet-pane[data-tab='char'] .rl-nav::before { content: ''; position: absolute; inset: -10px -14px -68px; z-index: -1; background: linear-gradient(transparent, rgb(var(--s-night-23)) 10px); }
 .sheet[data-wide='desk'] > .sheet-pane[data-tab='char'] { padding-top: 14px; }
 
 /* ── новый уровень: на месте описаний, лист рядом остаётся виден ── */

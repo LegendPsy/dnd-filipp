@@ -28,7 +28,7 @@ async function device(net, options = PHONES[1].options, o = {}) {
   const page = await ctx.newPage(), errors = watchErrors(page);
   const home = async () => { await page.goto(server.appUrl); await waitReady(page); };
   const acc = (/** @type {string} */ st) => page.locator(`.acc[data-st="${st}"]`).waitFor({ timeout: 10_000 });
-  const shelf = async () => { if (await page.locator('.hm-all').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.hm-all').click(); };
+  const shelf = async () => { if (await page.locator('.hm .ft-gear').isVisible() && !(await page.locator('.home-shelf.is-open').count())) await page.locator('.hm .ft-gear').click(); };
   const mine = () => page.locator('.home-row:not(.is-test) .home-hero b').allTextContents();
   const login = async () => { await page.locator('.acc-go').click(); await acc('in'); };
   return { ctx, page, home, acc, shelf, mine, login, errors: () => errors.filter((e) => !/Failed to load resource|ERR_FAILED/.test(e)) };
@@ -60,12 +60,14 @@ test('вошёл на телефоне и на компьютере: герои 
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-none.png') });
   await a.login();
   assert.equal(new URL(a.page.url()).hash, '', 'ответа Google в адресе не осталось');
-  assert.match(await a.page.locator('.acc').innerText(), /Вы вошли\s+anna@example\.com/);
+  // сразу после входа строка на миг меняется на «Загружаем ваших героев…» и возвращается: ждём её, а не читаем на лету
+  await a.page.locator('.acc[data-st="in"]', { hasText: /Вы вошли\s*anna@example\.com/ }).waitFor();
   await a.page.screenshot({ path: join(OUT_DIR, 'acc-in.png') });
   // компьютер
   await b.home();
   assert.deepEqual(await b.mine(), []);
   await b.login();
+  await b.page.locator('.hm-card', { hasText: 'Филипп' }).waitFor(); // герой едет с сервера
   assert.deepEqual(await b.mine(), ['Филипп']);
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-desk.png') });
   await b.page.locator('.hm-card', { hasText: 'Филипп' }).click();
@@ -183,14 +185,21 @@ test('со значка айфона: ссылка в браузер, одно �
   const go = icon.page.locator('a.acc-go');
   await go.waitFor();
   const href = await go.getAttribute('href') || '';
-  assert.match(href, /^x-safari-http.*\/\?door=[0-9a-f]{64}$/);
+  assert.match(href, /^x-safari-http.*\/vhod-proba\/\?door=[0-9a-f]{64}$/);
   await icon.page.evaluate(() => document.querySelector('.acc-go')?.addEventListener('click', (e) => e.preventDefault())); // браузера айфона здесь нет
   await go.click();
   await icon.acc('wait');
   const n = await icon.page.locator('.acc-n').textContent();
   await icon.page.screenshot({ path: join(OUT_DIR, 'acc-wait.png') });
+  // в браузере уже лежит своя копия приложения, может быть старая: странице входа она мешать не должна
+  await web.home();
+  await web.page.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
+  const asked = /** @type {string[]} */ ([]);
+  web.page.on('request', (r) => asked.push(new URL(r.url()).pathname));
   await web.page.goto(href.replace('x-safari-', ''));
   await waitReady(web.page);
+  assert.equal(await web.page.evaluate(() => !!navigator.serviceWorker.controller), false, 'копия приложения страницей входа не управляет');
+  assert.ok(asked.length < 40 && !asked.some((u) => /boot\.js|sheet\.js|data\//.test(u)), 'страница входа лёгкая: ' + asked.join(' '));
   assert.equal(await web.page.locator('.acc-n').textContent(), n);
   await web.page.screenshot({ path: join(OUT_DIR, 'acc-door.png') });
   await web.page.locator('.acc-go').click();
@@ -199,6 +208,13 @@ test('со значка айфона: ссылка в браузер, одно �
   await web.page.screenshot({ path: join(OUT_DIR, 'acc-done.png') });
   await icon.acc('in');
   assert.equal(await web.page.evaluate(() => localStorage.getItem('app-account')), null, 'вошло приложение, а не браузер');
+  // по ссылке из прежней сборки — туда же; без ключа — слова, что делать
+  await web.page.goto(server.appUrl + '?door=' + 'a'.repeat(64));
+  await web.page.waitForURL(/vhod-proba\/\?door=a{64}$/);
+  await web.acc('door');
+  await web.page.goto(server.appUrl.replace(/app\/$/, 'vhod-proba/'));
+  await web.acc('lost');
+  await web.page.screenshot({ path: join(OUT_DIR, 'acc-lost.png') });
   for (const p of [icon.page, web.page]) for (const t of await p.locator('body').allInnerTexts()) assert.doesNotMatch(t, /Safari|Chrome/);
   assert.deepEqual([...icon.errors(), ...web.errors()], []);
   await icon.ctx.close();
@@ -212,7 +228,7 @@ test('вход обязателен: без него нет ни героев, �
   const b = await device(net, { ...phone, storageState: kept }, { must: true });
   await b.home();
   await b.acc('none');
-  assert.equal(await b.page.locator('.hm-make, .hm-all, .home-shelf').count(), 0);
+  assert.equal(await b.page.locator('.hm-make, .home-shelf').count(), 0);
   await b.page.locator('.acc-t', { hasText: 'На этом устройстве 1 герой. После входа он перейдёт в ваш аккаунт' }).waitFor();
   await b.page.screenshot({ path: join(OUT_DIR, 'acc-must.png') });
   // шёл к герою: сначала вход, потом сразу его лист

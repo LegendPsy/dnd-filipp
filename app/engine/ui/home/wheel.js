@@ -42,6 +42,7 @@ export function wheel(strip, o) {
 
   /** Листать, ведя пальцем по el. @param {HTMLElement} el @param {() => number} wide сколько точек в одной карточке @param {(e: PointerEvent) => boolean} [ok] */
   const grab = (el, wide, ok) => {
+    if (el !== strip) el.addEventListener('wheel', notch, { passive: false });
     let id = -1, x0 = 0, v0 = 0, px = 0, pt = 0, moved = false;
     el.addEventListener('pointerdown', (e) => { if (n < 2 || id >= 0 || e.button || (ok && !ok(e))) return; id = e.pointerId; x0 = px = e.clientX; pt = e.timeStamp; moved = false; });
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -67,6 +68,17 @@ export function wheel(strip, o) {
     if (performance.now() - hush < 350) { e.preventDefault(); e.stopPropagation(); return; }
     const s = pool.find((p) => p.el.contains(/** @type {Node} */ (e.target))); if (s && s.k !== near) to(s.k);
   }, true);
+  /** Обычное колесо мыши: щелчок колеса — следующий герой. */
+  let sum = 0, turnAt = 0;
+  const notch = (/** @type {WheelEvent} */ e) => {
+    if (n < 2 || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    if (e.timeStamp - turnAt > 400) sum = 0;
+    sum += e.deltaMode ? e.deltaY * 40 : e.deltaY;
+    if (Math.abs(sum) < 40 || e.timeStamp - turnAt < 160) return;
+    turnAt = e.timeStamp; to(Math.round(goal) + Math.sign(sum)); sum = 0;
+  };
+  strip.addEventListener('wheel', notch, { passive: false });
   strip.addEventListener('wheel', (e) => {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0; if (!d || n < 2) return;
     e.preventDefault(); held = true; cancelAnimationFrame(raf); raf = 0; speed = 0; put(v + d / step()); clearTimeout(rest); rest = window.setTimeout(drop, 110);
@@ -80,6 +92,8 @@ export function wheel(strip, o) {
 
   return {
     grab,
+    /** Приехать к герою i кратчайшей дорогой. @param {number} i */
+    go(i) { const k = Math.round(goal); let d = mod(i - k, n); if (d > n / 2) d -= n; if (d) to(k + d); },
     /** Сколько карточек и какая сейчас. @param {number} count @param {number} i */
     fill(count, i) {
       cancelAnimationFrame(raf); raf = 0; held = false; speed = 0; n = count; v = goal = near = i;

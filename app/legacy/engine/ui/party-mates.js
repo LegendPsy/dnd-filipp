@@ -38,9 +38,19 @@ function kindOf(a, b) {
         if (y[0] > x[0])
             return 'heal';
     }
-    if (a.hp && b.hp && (b.cond || []).includes(CONDITIONS.poisoned) && !(a.cond || []).includes(CONDITIONS.poisoned))
-        return 'sick';
-    return '';
+    const [on] = condsOf(a, b);
+    if (on)
+        return on === CONDITIONS.poisoned ? 'sick' : 'cond';
+    return condsOf(a, b)[1] ? 'uncond' : '';
+}
+function condsOf(a, b) {
+    if (!a.hp || !b.hp)
+        return ['', ''];
+    const was = a.cond || [], now = b.cond || [], base = (x) => x.replace(/ \d+$/, '');
+    const power = (l, x) => { var _a, _b; return Number(((_b = (_a = l.find((y) => base(y) === base(x))) === null || _a === void 0 ? void 0 : _a.match(/\d+$/)) === null || _b === void 0 ? void 0 : _b[0]) || 0); };
+    const on = now.filter((x) => !was.includes(x) && (!was.some((y) => base(y) === base(x)) || power(now, x) > power(was, x)));
+    const off = was.filter((x) => !now.includes(x) && (!now.some((y) => base(y) === base(x)) || power(now, x) < power(was, x)));
+    return [on.includes(CONDITIONS.poisoned) ? CONDITIONS.poisoned : on[0] || '', off[0] || ''];
 }
 export function mountMates(o) {
     const { app, ctx } = o;
@@ -146,8 +156,12 @@ export function mountMates(o) {
         if (!m)
             return null;
         const key = keyOf(m), a = shown.get(key), b = m.card || {}, kind = kindOf(a, b);
-        return { kind, seat: key, a: bodyHp(a), b: bodyHp(b), n: kind === 'sick' ? CONDITIONS.poisoned : undefined,
-            turn: () => put(key, kind === 'sick' ? { cond: b.cond } : { hp: b.hp, down: b.down, ...(b.fhp ? { fhp: b.fhp } : {}) }) };
+        if (kind === 'hurt' || kind === 'heal') {
+            return { kind, seat: key, a: bodyHp(a), b: bodyHp(b), turn: () => put(key, { hp: b.hp, down: b.down, ...(b.fhp ? { fhp: b.fhp } : {}) }) };
+        }
+        const [on, off] = condsOf(a, b), base = (x) => x.replace(/ \d+$/, '');
+        const gone = (a.cond || []).filter((x) => !(b.cond || []).includes(x) && base(x) !== base(on));
+        return { kind, seat: key, n: on || off, turn: () => put(key, { cond: on ? [...(b.cond || []), ...gone] : b.cond }) };
     }
     function put(key, part) {
         var _a;
@@ -191,6 +205,8 @@ export function mountMates(o) {
             clearTimeout(late);
             turn();
             playing = false;
+            if (!next())
+                row = 0;
             o.redraw();
         };
         const late = setTimeout(done, 5000);

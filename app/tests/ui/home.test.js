@@ -85,7 +85,7 @@ test('главная: создать героя, он сохранён и отк
   assert.equal(await page.locator('.who-name').textContent(), 'Мирра');
   const heroUrl = page.url();
 
-  // главная: черновика больше нет, герой в шторке «Все герои» среди своих
+  // главная: черновика больше нет, герой в шторке «Настройки» среди своих
   await page.goto(server.appUrl);
   await waitReady(page);
   assert.equal(await page.locator('.hm-make').textContent(), 'Создать героя');
@@ -93,7 +93,7 @@ test('главная: создать героя, он сохранён и отк
   // он же стоит карточкой на самой главной, под своим созвездием
   assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card b').textContent(), 'Мирра');
   assert.equal(await page.locator('.hm-slot:not(.is-far) .hm-card').getAttribute('href'), new URL(heroUrl).search);
-  await page.locator('.hm-all').click();
+  await page.locator('.hm .ft-gear').click();
   await page.locator('.home-shelf.is-open').waitFor();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero b').first().textContent(), 'Мирра');
   assert.match(await page.locator('.home-row:not(.is-test) .home-hero .pk-row-t > span').first().textContent() || '', /^1 уровень · \S/);
@@ -126,7 +126,7 @@ test('главная: создать героя, он сохранён и отк
   await page.locator('.set-home').click();
   await page.waitForURL((u) => !u.search);
   await waitReady(page);
-  await page.locator('.hm-all').click();
+  await page.locator('.hm .ft-gear').click();
   assert.equal(await page.locator('.home-row:not(.is-test) .home-hero').count(), 1);
 
   // удаление в шторке только после вопроса; шторка остаётся открытой

@@ -21,6 +21,9 @@ export const wide = () => mode;
 /** @param {Wide} m */
 export function setWide(m) { mode = m; }
 
+/** За экраном сидят с мышью, а не с пальцем: поле можно выбрать самим, экранная клавиатура не выедет. */
+export const byMouse = () => matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 /** Слова об экране: на телефоне одни, на планшете и компьютере другие. На планшете шторок нет, на компьютере они всегда
  *  открыты по бокам, поэтому слова про шторку у него свои. @param {string} phone @param {string} big @param {string} [desk] */
 export const byScreen = (phone, big, desk = big) => (mode === 'desk' ? desk : mode ? big : phone);

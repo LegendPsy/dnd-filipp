@@ -3,11 +3,12 @@
 import { stage, part, mix, inn, out, both, rnd, RAMP, shove, press, warm, seen, oldParts, holdParts, NOW, nowRow } from './kit.js';
 import { onMeGroup } from '../onme-groups.js';
 import { GIFTS } from '../../format/gifts.js';
-import { HOLDS } from './parts/index.js';
+import { HOLDS, PART_WAYS } from './parts/index.js';
 import { hold, held, metaIn, placeOf } from './panel.js';
 import { wide } from '../wide-mode.js';
 const SPENT = `${NOW}, .ft-card, .tk-slot`;
 const conc = (s) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.conc) === null || _b === void 0 ? void 0 : _b.id) || ''; };
+export const swapped = ({ a, b, cmds }) => !!conc(a) && !conc(b) && (cmds || []).some((c) => { var _a, _b; return c.t === 'use' && !c.off && PART_WAYS[c.act] && ((_b = (_a = b.hero.state) === null || _a === void 0 ? void 0 : _a.act) === null || _b === void 0 ? void 0 : _b.some((x) => x.id === c.act)); });
 export const focusOn = {
     id: 'ties.focus',
     keep: true,
@@ -54,7 +55,7 @@ export function pressed(app, ids) {
 }
 export const focusOff = {
     id: 'ties.lost',
-    when: ({ a, b }) => (conc(a) && !conc(b) ? { id: conc(a) } : null),
+    when: (n) => (conc(n.a) && !conc(n.b) && !swapped(n) ? { id: conc(n.a) } : null),
     pre: ({ app }) => oldParts(app, NOW),
     post: ({ app }, _d, was) => {
         const h = holdParts(app, was, NOW);

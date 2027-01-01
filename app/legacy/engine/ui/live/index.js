@@ -18,7 +18,7 @@ import { palHurt, palHeal, palDown, rideOn, rideOff, awayOn, awayOff, palSleep, 
 import { elseOn, elseOff } from './shape.js';
 import { resBack, lastCharge, turnedInto, palLoose, soul, mark } from './events.js';
 import { focusOn, focusOff, laid, back } from './ties.js';
-import { deed, gift, rescue } from './deed.js';
+import { deed, gift, rescue, turned } from './deed.js';
 import { grave } from './parts/sorcerer-hurt.js';
 import { relentless } from './parts/barbarian-hurt.js';
 import { endurance } from './parts/races-hurt.js';
@@ -29,4 +29,4 @@ import { mastery } from './parts/monk-hurt.js';
 import { OWN_FX } from './own.js';
 import { uncanny } from './parts/rogue-hurt.js';
 import { surgeRow } from './surge.js';
-export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, uncanny, grave, relentless, endurance, sentinel, mastery, saved, gift, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, laidOff, actOff, chargeUse, chargeBack, mark, kin, deed, back];
+export const EFFECTS = [restLong, restShort, surgeRow, rescue, ...OWN_FX, beastOn, beastOff, elseOn, elseOff, starsOn, vesselIn, vesselOut, summonOn, echoOn, summonOff, palLoose, palSleep, palWake, palCondOff, palCondOn, soul, lastCharge, turnedInto, wardOn, resBack, fightOn, fightOff, dead, revive, zero, rise, stable, sleep, wake, condOff, condOn, wardHit, uncanny, grave, relentless, endurance, sentinel, mastery, saved, gift, hurt, heal, temp, tempHit, illOn, illOff, rageOff, laid, basic, slotBack, prepared, copied, palDown, palHurt, palHeal, rideOn, rideOff, awayOn, awayOff, unpacked, studied, sold, scribed, putIn, takeOut, cursed, uncursed, unattuned, spent, attuned, worn, found, gone, money, focusOn, focusOff, turned, laidOff, actOff, chargeUse, chargeBack, mark, kin, deed, back];

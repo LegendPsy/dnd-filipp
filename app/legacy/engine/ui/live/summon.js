@@ -12,7 +12,7 @@ export const drawn = (cmds) => cmds.some((c) => (c.t === 'cast' && (HOLDS[c.spel
 export function glyph(rules, s) {
     var _a, _b, _c;
     const type = ((_c = (_b = (_a = rules.creatures) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, s.id)) === null || _c === void 0 ? void 0 : _c.type) || '', kin = kinOf(s.id || '');
-    if (kin && /^(beast|fey)?$/.test(type)) {
+    if (kin && (/^(beast|fey)?$/.test(type) || /^fiendish-spirit/.test(s.id))) {
         const Z = sign(kin.sign, 128, { rgb: kin.rgb }), W = Math.max(Z.W, Z.H);
         return (g, x, y, w, a = 0, sx = 1, sy = 1) => Z.draw(g, { x, y, z: w / W * 1.25, turn: a, sx, sy, a: 1, eyes: .7 });
     }

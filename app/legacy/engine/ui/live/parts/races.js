@@ -74,7 +74,7 @@ const ravenQueen = timed((w) => {
         } };
 });
 const fairyRing = (w, p, N) => Array.from({ length: N }, (_, i) => { const [x, y] = round(p, (i + .5) / N + rnd(-.014, .014), rnd(5, 11) * w.k); return { x, y: y + 9 * w.k, h: rnd(25, 37) * w.k * (y > p.y ? 1.12 : .92), T: i * 46, tint: i % 3 === 1 ? 1 : i % 3 === 2 ? .42 : 0, s: i * 1.7 + 1 }; }).sort((a, b) => a.y - b.y);
-const feyStep = timed((w) => {
+export const feyStep = timed((w) => {
     const { S, F, lo, hi: g, me, k } = w, tw = twin(w, me), p = other(w, 170 * k), dx = p.x - me.x, dy = p.y - me.y, N = me.w > 190 ? 15 : 12, A = fairyRing(w, me, N), B = fairyRing(w, { ...me, x: p.x, y: p.y, l: p.x - me.w / 2, t: p.y - me.h / 2 }, N), one = once();
     const GROW = [100, 520], IN = [900, 1160], UP = [1200, 1600], IN2 = [2160, 2400], UP2 = [2440, 2820], SINK = 2960, END = 3440;
     const dive = (t, ab) => 1 - inn(seg(t, ab), 1.8), leap = (t, ab) => out(part(t, ab[0], ab[0] + 130), 2);
@@ -319,5 +319,5 @@ const OWN = {
     'blessing-of-the-raven-queen': [ravenQueen, 3400], 'fey-step': [feyStep, 3500], 'vigilant-guardian': [guardian, 2940], 'tinker-toy': [clockwork, 3640], 'felines-agility': [felineSign, 4240],
     'nimble-disengage': [soapy, 2940], 'nimble-hide': [ambush, 3320], 'grovel-cower-and-beg': [grovel, 2980], aggressive: [charge, 3160], ...BODY,
 };
-const AGAIN = ['blessing-of-the-raven-queen', 'fey-step', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'];
+const AGAIN = ['blessing-of-the-raven-queen', 'radiant-soul', 'radiant-consumption', 'necrotic-shroud', 'hidden-step'];
 export const WAYS = { ...OWN, ...Object.fromEntries(AGAIN.map((id) => [`${id}-2022`, OWN[id]])) };

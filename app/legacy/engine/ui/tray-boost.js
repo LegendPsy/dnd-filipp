@@ -94,9 +94,9 @@ export function withOn(cmd, on) {
         delete out.yes;
     return out;
 }
-const NO_RAY = { ray: false, twice: '', both: false, kept: false };
+const NO_RAY = { ray: false, twin: false, twice: '', both: false, kept: false };
 export function boostModel(rules, spec) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0, _1, _2;
     const sh0 = derive(spec.base.hero, rules);
     const q0 = rollQuery(spec.cmd, sh0, spec.rolled, rules);
     if (!q0)
@@ -337,7 +337,7 @@ export function boostModel(rules, spec) {
             }
         }
     }
-    return { ray, twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
+    return { ray, twin: ray && !!((_2 = (_1 = spec.base.hero.state) === null || _1 === void 0 ? void 0 : _1.rays) === null || _2 === void 0 ? void 0 : _2.twin), twice, both: ray && advAny && disAny, kept: false, q, items, asks, no, on: spec.on, adv, eff, by, armed: armedL, active, activeSrc: [...activeSrc.values()], after: [...new Set(afterL)], afterInfo: info2, rules, sheet: sh };
 }
 function trayTile(it, onTap, o = {}) {
     const t = it.tile || { kind: 'basic', id: it.key, n: it.n, lvl: 0, cost: '', gist: '', res: null, spent: false };
@@ -738,10 +738,10 @@ export function drawBoost(zone, m, act) {
         if (no)
             say(no);
     });
-    zone.append(el('p', 'tb-mode-l', m.ray ? 'Мастер сказал про этот луч' : 'Мастер сказал'), mode);
+    zone.append(el('p', 'tb-mode-l', m.ray ? (m.twin ? 'Мастер сказал про эту цель' : 'Мастер сказал про этот луч') : 'Мастер сказал'), mode);
     if (m.ray) {
         if (m.kept)
-            zone.append(el('p', 'tb-calm ray-kept', 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
+            zone.append(el('p', 'tb-calm ray-kept', m.twin ? 'Осталось от прошлой цели. К этой не относится? Нажмите ещё раз, чтобы снять.' : 'Осталось от прошлого луча. Этот летит в другую цель? Нажмите ещё раз, чтобы снять.'));
         if (m.both)
             zone.append(el('p', 'ray-say', 'Преимущество и помеха гасят друг друга: обычный бросок'));
         else if (m.twice)

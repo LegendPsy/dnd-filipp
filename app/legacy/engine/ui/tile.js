@@ -3,6 +3,7 @@
 import { DAMAGE, CONDITIONS, CREATURE_TYPES } from '../format/dict.js';
 import { SPELL_GIST } from '../../texts/ru/spells/gist.js';
 import { surgeWay } from './surge-way.js';
+import { kinOf } from './live/kin-way.js';
 import { evaluate } from '../format/formula.js';
 import { tierOf } from '../core/derive.js';
 import { castWays, spendsOf } from '../core/gather.js';
@@ -330,7 +331,7 @@ const matId = (ctx, x, t) => {
     return insideNow(ctx, t.id) || (((_a = x.act) === null || _a === void 0 ? void 0 : _a.spell) && !liveNow(ctx, t.id) && liveNow(ctx, x.act.spell) ? x.act.spell
         : ((_g = (((_f = (_e = (_d = (_c = (_b = ctx.rules) === null || _b === void 0 ? void 0 : _b.acts) === null || _c === void 0 ? void 0 : _c.get) === null || _d === void 0 ? void 0 : _d.call(_c, t.id)) === null || _e === void 0 ? void 0 : _e.a.eff) === null || _f === void 0 ? void 0 : _f.acts) || []).find((y) => { var _a; return ((_a = y.eff) === null || _a === void 0 ? void 0 : _a.with) === t.id && liveNow(ctx, y.id); })) === null || _g === void 0 ? void 0 : _g.id) || t.id);
 };
-const wayNow = (ctx, id) => { var _a, _b, _c; const o = (_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.opts; return (_c = o === null || o === void 0 ? void 0 : o.way) !== null && _c !== void 0 ? _c : o === null || o === void 0 ? void 0 : o.type; };
+const wayNow = (ctx, id) => { var _a, _b, _c, _d; const o = (_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.opts; return (_d = (_c = o === null || o === void 0 ? void 0 : o.way) !== null && _c !== void 0 ? _c : o === null || o === void 0 ? void 0 : o.type) !== null && _d !== void 0 ? _d : kinOf(ctx.hero, id); };
 const leftNow = (ctx, id) => { var _a, _b, _c; return leftSay((_b = (((_a = ctx.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).find((y) => y.id === id && y.src !== 'other')) === null || _b === void 0 ? void 0 : _b.left, !!((_c = ctx.hero.state) === null || _c === void 0 ? void 0 : _c.turn)); };
 function tileSay(ctx, x) {
     const t = tileWhat(ctx, x);

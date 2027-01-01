@@ -111,7 +111,6 @@ test('нет латиницы: включённый «Поток хаоса» в
   await page.locator('.si-do').click();
   await page.locator('.side-act.is-armed[data-act="tides-of-chaos"]').waitFor();
   const bad = await latin(page, 'шторка бросков');
-  await page.keyboard.press('Escape');
   await page.evaluate(() => {
     const t = /** @type {Element} */ (document.elementFromPoint(300, 400));
     const at = (/** @type {number} */ x) => new Touch({ identifier: 1, target: t, clientX: x, clientY: 400 });
