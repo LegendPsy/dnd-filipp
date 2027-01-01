@@ -8,6 +8,8 @@ import { APP_DIR, listAppFiles, fileHash, onDemand, versionOf } from '../../tool
 import { build } from '../../tools/stamp.js';
 import { checkMix } from '../../tools/guard-pr.js';
 import { allTests, split, jobs, docsOnly, SLICES, REST, LIVE } from '../../tools/test-part.js';
+import { AREAS, COMMON, NIGHT, fullPlan, pack, pick } from '../../tools/test-day.js';
+import { needed, status } from '../../tools/night.js';
 
 test('на телефон не уходят проверки, инструменты, описания и исходник sw', () => {
   const files = listAppFiles();
@@ -119,4 +121,72 @@ test('лёгкий прогон только для документов', () =>
   assert.equal(docsOnly(['app/docs/README.md', 'app/README.md']), true);
   for (const p of ['app/index.html', 'app/tests/sources/x.md', 'README.md', '.github/workflows/app.yml']) assert.equal(docsOnly(['app/docs/a.md', p]), false, p);
   assert.equal(docsOnly([]), false);
+});
+
+test('дневной набор: названные проверки есть на самом деле, образцы что-то находят', () => {
+  const all = allTests();
+  for (const f of [...COMMON, ...AREAS.flatMap((a) => a.tests)]) assert.ok(all.includes(f), `в tools/test-day.js назван файл, которого нет: ${f}`);
+  for (const n of NIGHT) assert.ok(all.some((f) => n.tests.test(f)), `ночная строка «${n.what}» ничего не находит`);
+});
+
+test('дневной набор: чего нет днём, то названо ночным; по машинам раскладывается всё до одного', () => {
+  const all = allTests();
+  for (const paths of [['app/texts/ru/spells/level1.js'], ['app/engine/ui/learn/run.js'], ['app/engine/ui/refuse.js'], ['app/package.json'], []]) {
+    const p = pick(paths), cars = pack(p.runs);
+    assert.deepEqual([...p.files, ...p.night].sort(), all, paths[0]);
+    assert.deepEqual([...new Set(Object.values(cars).flat().flatMap((r) => r.files))].sort(), p.files, paths[0]);
+    const flat = Object.values(cars).flat().filter((r) => !r.filter.length).flatMap((r) => r.files);
+    assert.equal(new Set(flat).size, flat.length, 'файл попал на две машины');
+    assert.ok(Object.keys(cars).length <= 18);
+  }
+  assert.deepEqual([...new Set(Object.values(fullPlan()).flat().flatMap((r) => r.files))].sort(), all);
+});
+
+test('дневной набор: что задевает правка', () => {
+  const day = (/** @type {string[]} */ ...p) => pick(p), has = (/** @type {ReturnType<typeof pick>} */ p, /** @type {string} */ f) => p.files.includes(`tests/${f}.test.js`);
+  // сайт и документы: приложение ни при чём
+  for (const p of [['levels/4/index.html'], ['README.md'], ['app/docs/README.md'], ['.github/workflows/phones.yml']]) assert.equal(day(...p).mode, 'none', p[0]);
+  // обычный файл приложения: все экраны и правила, без долгих обходов
+  const text = day('app/texts/ru/spells/level1.js');
+  assert.equal(text.mode, 'screens');
+  for (const f of ['rules/spells', 'core/apply', 'ui/fight', 'ui/same-buttons', 'ui/sweep', 'ui/learn-phone', 'ui/account']) assert.ok(has(text, f), f);
+  for (const f of ['ui/live', 'ui/learn-desk', 'ui/sweep-acts', 'ui/talk2']) assert.ok(!has(text, f), f);
+  // незнакомый файл приложения — тоже все экраны: не ясно, берём больше
+  assert.equal(day('app/engine/new/thing.js').mode, 'screens');
+  // удалённый или переименованный файл приложения не «ничего не задел»
+  assert.equal(day('app/engine/ui/no-such.js').mode, 'screens');
+  // уголок: свои экраны, общий набор и правила
+  const learn = day('app/engine/ui/learn/run.js');
+  assert.equal(learn.mode, 'part');
+  for (const f of ['ui/learn-desk', 'ui/learn-small2', 'ui/learn-own', 'ui/sheet', 'rules/spells']) assert.ok(has(learn, f), f);
+  assert.ok(!has(learn, 'ui/party'));
+  // уголок вместе с общим файлом — все экраны
+  assert.equal(day('app/engine/ui/learn/run.js', 'app/engine/ui/tile.js').mode, 'screens');
+  // предмет ночной проверки правят — она идёт днём
+  assert.ok(has(day('app/engine/ui/tabs/talk2.js'), 'ui/talk2'));
+  assert.ok(has(day('app/engine/body/dice/box3d.js'), 'body/dice-carry'));
+  // живые эффекты: часть — свои проверки, общее — все
+  const bard = day('app/engine/ui/live/parts/bard.js', 'app/engine/ui/live/parts/index.js');
+  for (const f of ['ui/live-part-bard', 'ui/live-parts', 'ui/live', 'ui/sheet']) assert.ok(has(bard, f), f);
+  assert.ok(!has(bard, 'ui/live-part-druid'));
+  for (const p of ['app/engine/ui/live/kit.js', 'app/engine/ui/live/parts/index.js', 'app/engine/body/gl/snap.js']) assert.ok(has(day(p), 'ui/live-part-druid'), p);
+  // изменили саму проверку или её помощника
+  assert.ok(has(day('app/tests/ui/live-part-druid.test.js'), 'ui/live-part-druid'));
+  assert.ok(has(day('app/tests/helpers/learn-walk.js'), 'ui/learn-desk'));
+  // кусок долгой проверки на ночь: днём его нет, при правке его предмета есть
+  const cut = (/** @type {string} */ p) => day(p).runs.filter((r) => r.files[0] === 'tests/ui/refuse.test.js').length;
+  assert.deepEqual([cut('app/engine/ui/tile.js'), cut('app/engine/ui/refuse.js'), cut('app/tests/ui/refuse.test.js')], [1, 3, 3]);
+});
+
+test('ночная полная: не идёт, только если после зелёной ничего не изменилось; красная видна', () => {
+  const run = (/** @type {string} */ event, /** @type {string} */ conclusion, sha = 'a') => ({ event, conclusion, status: 'completed', head_sha: sha, html_url: 'адрес', created_at: '2026-12-31T20:07:00Z' });
+  const same = (/** @type {string} */ sha) => sha === 'a';
+  assert.equal(needed([run('schedule', 'success')], same), false);
+  assert.equal(needed([run('schedule', 'success', 'b')], same), true, 'приложение изменилось');
+  assert.equal(needed([run('schedule', 'failure'), run('schedule', 'success')], same), true, 'прошлая красная');
+  assert.equal(needed([run('pull_request', 'success')], same), true, 'проверка правки — не полная');
+  assert.equal(needed([run('schedule', 'cancelled'), run('workflow_dispatch', 'success')], same), false);
+  assert.equal(needed([], same), true);
+  assert.equal(status([run('schedule', 'failure')]).red, true);
+  assert.equal(status([run('schedule', 'success')]).red, false);
 });
