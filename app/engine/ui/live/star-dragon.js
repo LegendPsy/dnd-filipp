@@ -5,6 +5,7 @@
 // гнётся вместе с ней, без швов. Точки ниже в точках самой картинки, 500 на 300.
 import { part, clamp, mix, rnd, inn, both } from './kit.js';
 import { times } from './parts/circle1-draw.js';
+import { starMesh } from './star-mesh.js';
 
 /** @typedef {CanvasRenderingContext2D} G */
 /** @typedef {[number, number]} P */
@@ -50,6 +51,16 @@ function net(i) {
 }
 /** @type {HTMLCanvasElement | undefined} */
 let pad;
+/** Сетка силами видеокарты. @type {ReturnType<typeof starMesh> | undefined} */
+let mesh;
+/** Собрать дракона заранее, по шагу за раз (prepare.js). @type {(() => void)[]} */
+export const WARM_DRAGON = [
+  wakeDragon,
+  () => { const i = wakeDragon(); if (i?.complete && i.naturalWidth) net(i); },
+  () => { if (img && NET) (mesh ||= starMesh(img, NET.pts, NET.cells)).begin(); },
+  () => {}, () => {}, // телефон собирает
+  () => { if (mesh && NET) mesh.draw(NET.pts, 500, 300, [[1, 1, 1, 1]], 24); },
+];
 /**
  * Нарисовать. x, y — куда встанет плечо; s — во сколько раз крупнее картинки; f = −1 — смотрит влево; a — видимость.
  * jaw — пасть закрыта (0) или раскрыта (1), head и wing — повороты в радианах.
@@ -58,7 +69,14 @@ let pad;
 export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0, jaw = 0, head = 0, wing = 0, cut = false } = {}) {
   const i = wakeDragon(); if (!i?.complete || !i.naturalWidth || a <= 0) return;
   const { pts, w, cells } = net(i), dpr = Math.min(2, devicePixelRatio || 1), K = dpr * s, M = 34, W = Math.ceil((500 + M * 2) * K), H = Math.ceil((300 + M * 2) * K), bones = Object.values(BONES), bend = [-.42 * (1 - jaw), head, wing];
-  const to = pts.map(([X, Y], n) => { let u = X, v = Y; bones.forEach(({ p }, j) => { const z = bend[j] * w[j][n]; if (Math.abs(z) < .002) return; const c = Math.cos(z), d = Math.sin(z), dx = u - p[0], dy = v - p[1]; u = p[0] + dx * c - dy * d; v = p[1] + dx * d + dy * c; }); return [(u + M) * K, (v + M) * K]; });
+  /** @type {P[]} */ const to = pts.map(([X, Y], n) => { let u = X, v = Y; bones.forEach(({ p }, j) => { const z = bend[j] * w[j][n]; if (Math.abs(z) < .002) return; const c = Math.cos(z), d = Math.sin(z), dx = u - p[0], dy = v - p[1]; u = p[0] + dx * c - dy * d; v = p[1] + dx * d + dy * c; }); return [(u + M) * K, (v + M) * K]; });
+  const put = (/** @type {CanvasImageSource} */ c, /** @type {number} */ top, /** @type {number} */ w, /** @type {number} */ h, /** @type {number} */ m) => g.drawImage(c, 0, top, w, h, -(FOOT[0] + M) * s - m / dpr, -(FOOT[1] + M) * s - m / dpr, w / dpr, h / dpr);
+  const into = (/** @type {() => void} */ draw) => { g.save(); g.translate(x, y); g.rotate(turn * f); g.scale(f, 1); g.globalAlpha *= a; draw(); g.restore(); };
+  const ink = rgb.split(',').map((v) => Number(v) / 255), glow = cut ? 0 : 12 * dpr;
+  mesh ||= starMesh(i, pts, cells);
+  const got = mesh.draw(to, W, H, /** @type {[number, number, number, number][]} */ ([[...ink, 1], cut ? [...ink, 1] : [1, 1, 1, .45]]), glow);
+  if (got) { into(() => { if (glow) put(got.canvas, H, got.gw, got.gh, got.pad); put(got.canvas, 0, W, H, 0); }); return; }
+  // видеокарты нет: тот же рисунок по треугольнику, дорого
   pad ||= document.createElement('canvas'); if (pad.width < W) pad.width = W; if (pad.height < H) pad.height = H;
   const c = /** @type {G} */ (pad.getContext('2d')); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height);
   for (const src of cut ? [dyed(i, rgb), dyed(i, rgb)] : [dyed(i, rgb), dyed(i, '255, 255, 255')]) {
@@ -69,8 +87,7 @@ export function starDragon(g, x, y, s, { rgb = STAR.fire, f = 1, a = 1, turn = 0
       c.save(); c.beginPath(); for (const [X, Y] of [[X0, Y0], [X1, Y1], [X2, Y2]]) { const l = Math.hypot(X - mx, Y - my) || 1; c.lineTo(X + (X - mx) / l * .9, Y + (Y - my) / l * .9); } c.closePath(); c.clip(); c.setTransform(A, B, C, E, X0 - A * x0 - C * y0, Y0 - B * x0 - E * y0); c.drawImage(src, 0, 0); c.restore();
     }
   }
-  g.save(); g.translate(x, y); g.rotate(turn * f); g.scale(f, 1); g.globalAlpha *= a; g.shadowColor = `rgb(${rgb})`; g.shadowBlur = cut ? 0 : 12 * dpr;
-  g.drawImage(pad, 0, 0, W, H, -(FOOT[0] + M) * s, -(FOOT[1] + M) * s, W / K * s, H / K * s); g.restore();
+  const old = pad; into(() => { g.shadowColor = `rgb(${rgb})`; g.shadowBlur = glow; put(old, 0, W, H, 0); });
 }
 /** Точка рисунка на листе (без изгиба костей). @param {P} p @param {number} x @param {number} y @param {number} s @param {number} [f] @param {number} [turn] @returns {P} */
 const spot = ([px, py], x, y, s, f = 1, turn = 0) => { const a = (px - FOOT[0]) * s, b = (py - FOOT[1]) * s, c = Math.cos(turn), d = Math.sin(turn); return [x + f * (a * c - b * d), y + a * d + b * c]; };

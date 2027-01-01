@@ -48,6 +48,7 @@ import { bleeds, mountPanelLive } from './live/panel.js';
 import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
+import { mountPrepare } from './live/prepare.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { learnKin } from './live/item-kin.js';
@@ -815,6 +816,8 @@ export function mountSheet(root, opts) {
   const live = mountLive(app, { free, rules, effects: EFFECTS });
   // действует и кончилось: материал внутри плитки (live/glass.js)
   const glass = mountGlass(app);
+  // рисунки эффектов этого героя собираются заранее, пока лист просто открыт (live/prepare.js)
+  const prepare = mountPrepare(app, free);
   // лист закрыт шторкой — событие играет в её плитке (live/panel.js)
   const panelLive = mountPanelLive(app, {
     rules, wide: () => !!wide(),
@@ -839,6 +842,7 @@ export function mountSheet(root, opts) {
   function draw() {
     sheet = derive(j.hero, rules);
     glass.take(j.hero);
+    prepare(j.hero, sheet);
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';

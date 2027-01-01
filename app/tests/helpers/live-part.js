@@ -32,6 +32,8 @@ export const contrast = (page, ids) => page.evaluate(async (list) => {
   for (const id of list) { const c = document.createElement('div'); c.className = 'ft-card is-lv'; c.style.cssText = 'position:relative;height:51px;width:180px'; box.append(c); pane(c, id); }
   /** @type {HTMLElement} */ (document.querySelector('.sheet')).append(box);
   /** @type {Record<string, number>} */ const worst = {};
+  // рисунок материала телефон собирает в стороне (glass.js ready), лист его не ждёт, а проверка ждёт
+  for (let k = 0; k < 100 && [...box.querySelectorAll('canvas')].some((n) => !(/** @type {any} */ (n).done)); k++) await new Promise((r) => setTimeout(r, 50));
   for (let k = 0; k < 8; k++) {
     await new Promise((r) => setTimeout(r, 350));
     for (const n of /** @type {NodeListOf<HTMLCanvasElement & {mat: string}>} */ (box.querySelectorAll('canvas'))) {
