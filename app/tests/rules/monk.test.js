@@ -260,7 +260,7 @@ test('Путь милосердия: Проницательность, Меди�
   const { hero, sh } = at('way-of-mercy', 3);
   assert.ok(sh.skills.insight.prof >= 1 && sh.skills.medicine.prof >= 1);
   assert.ok(sh.prof.tools.includes('herbalism-kit'));
-  const r = run(hero, [{ t: 'use', act: 'hand-of-healing' }]);
+  const r = run(hero, [{ t: 'use', act: 'hand-of-healing', opts: { self: true } }]);
   assert.equal(r.hero.state.res.ki, 1);
 });
 

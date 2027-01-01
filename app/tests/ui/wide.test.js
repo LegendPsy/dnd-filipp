@@ -224,7 +224,7 @@ test('главная и создание героя на широком экра
     const { ctx, page, errors } = await open('', w, h);
     const at = async (/** @type {string} */ q) => /** @type {any} */ (await page.locator(q).boundingBox());
     const low = await at('.hm-low'), title = await at('.hm-title');
-    if (w > h) assert.ok(low.x > w / 2, 'меню стоит столбцом справа, долина открыта');
+    if (w > h) assert.ok(low.x > w / 2, 'меню стоит столбцом справа, камень открыт');
     else assert.ok(low.width <= 560 && Math.abs(low.x + low.width / 2 - w / 2) < 2, 'на планшете стоя меню посередине и не растянуто');
     assert.ok(title.y + title.height <= low.y + 1, 'название не лежит на кнопках');
     await page.click('.hm .ft-gear');

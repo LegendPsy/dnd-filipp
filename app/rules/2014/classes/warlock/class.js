@@ -99,7 +99,7 @@ export const warlock = {
     },
     {
       // На уровне с «Увеличением характеристик»: заменить заговор колдуна, дар договора или (с 12 уровня) заклинание арканума того же круга.
-      id: 'eldritch-versatility', n: 'Таинственная универсальность', en: 'Eldritch Versatility', book: 'tce', opt: 'tce',
+      id: 'eldritch-versatility', n: 'Таинственная универсальность', en: 'Eldritch Versatility', book: 'tce', opt: 'swaps',
       note: 'замены записаны у выборов: swap asi-tce у заговоров, дара договора и арканума; воззвания, на которые пропало право, меняются тут же',
     },
     arcanum(6), arcanum(7), arcanum(8), arcanum(9),

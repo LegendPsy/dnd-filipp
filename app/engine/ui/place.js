@@ -15,8 +15,8 @@ import { shortName, ITEM_SHORT } from '../../texts/ru/short-names.js';
 import { wide, wideCols } from './wide-mode.js';
 
 /**
- * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), make — готовая плитка.
- * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, ref?: string, make: () => HTMLElement}} PlaceItem
+ * Плитка места: key — постоянное имя (его помнит выбор игрока), g — группа (общий запас), lvl — круг заклинания, make — готовая плитка.
+ * @typedef {{key: string, cost: string, rank: number, n: string, g?: string, lvl?: number, ref?: string, make: () => HTMLElement}} PlaceItem
  * Место на экране: field — рамка места, grid — сетка плиток, items — что стоит (по порядку), all — всё, что можно поставить.
  * @typedef {{id: string, field: HTMLElement, grid: HTMLElement, cols: number, kind: string, items: PlaceItem[], all: PlaceItem[],
  *   picked: boolean, mine: boolean, empty: string, rows?: number, shown?: number, top?: (shown: PlaceItem[]) => void,

@@ -35,7 +35,7 @@ export const fightingStyles = [
   style('blind-fighting', 'Слепой бой', 'Blind Fighting', { mods: [{ k: 'sense.blindsight', v: 10 }] }, { book: 'tce', page: 41 }),
   // реакцией: по существу в 5 футах (не по тебе) попали — урон меньше на 1к10 + бонус мастерства; нужен щит или простое/воинское оружие
   style('interception', 'Перехват', 'Interception', {
-    acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
+    acts: [{ id: 'interception', n: 'Перехват', cost: 'reaction', when: 'ally-hit', if: 'wield:guard', roll: '1d10 + pb', note: 'урон цели меньше на выпавшее (не ниже 0); в руках щит или оружие' }],
   }, { book: 'tce', page: 41 }),
   // один приём Мастера боевых искусств и одна кость превосходства к6 (возвращается после короткого или продолжительного отдыха)
   style('superior-technique', 'Превосходящая техника', 'Superior Technique', {
@@ -49,7 +49,7 @@ export const fightingStyles = [
   // безоружный удар 1к6 + Сила; без оружия и щита в руках — 1к8; в начале своего хода 1к4 дробящего схваченному тобой существу
   style('unarmed-fighting', 'Рукопашный бой', 'Unarmed Fighting', {
     mods: [{ k: 'unarmed.die', v: 6 }, { k: 'unarmed.die', v: 8, if: 'wield:none & !shield' }],
-    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
+    acts: [{ id: 'unarmed-fighting-grapple', n: 'Сдавить схваченного', cost: 'free', when: 'turn-start', if: 'turn:own', turnOnce: 'unarmed-fighting-grapple', dmg: [{ d: '1d4', t: 'blunt' }], note: 'одно существо, которое вы держите в захвате' }],
   }, { book: 'tce', page: 42 }),
   // паладин, «Котёл Таши» (стр. 53): два заговора жреца; для вас это заклинания паладина, заклинательная характеристика — Харизма;
   // на каждом новом уровне паладина один можно заменить другим заговором жреца

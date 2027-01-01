@@ -30,7 +30,7 @@ export const ownItem = (it) => OWN_ITEMS.find(([re]) => re.test(it.id))?.[1] || 
 
 export const HOOK_RE = /^(reroll-fail|reroll-die|reroll-dmg|max-roll|lucky|roll-pass|roll-twenty|new-attack|portent)$/;
 export const HOOK_ADD = /^(add-to-roll|add-die|extra-dmg|spell-bombardment|drake-strike|maneuver)$/;
-export const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
+export const HOOK_LESS = /^(half-dmg|res-dmg|void-dmg|soak-dmg|arcane-ward|relentless|zero-awake|end-infusion)$/;
 export const HOOK_BACK = /^(regain|regain-one|regain-slot|regain-points|recover-slots|refuel-slot|divination-slot|harness-divine-power|item-slot|charge-slot|pact-one|pact-restore|grim-harvest|flexible-casting|action-surge|extra-action)$/;
 
 /** Дела вещей, которые играют рисунком своего рода: имя умения → род. @type {Map<string, string>} */

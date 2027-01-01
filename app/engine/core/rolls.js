@@ -173,7 +173,8 @@ export function rollInfo(sheet, q) {
     fail,
     min,
     low,
-    reroll1: !!sheet.flags?.reroll1,
+    // чьё умение перебрасывает единицу: лист говорит об этом под броском («Везучий: 1 переброшена»)
+    reroll1: sheet.flags?.reroll1 ? bag?.get('d20.reroll1', {})[0]?.src?.n || 'Везучий' : '',
     crit: q.kind === 'attack' ? q.attack?.crit ?? sheet.crit : 20,
   };
 }

@@ -4,6 +4,7 @@
 // кругам, «Книга», «Предметы», «Особенности»).
 
 import { el, say, sayMarked } from './tabs/parts.js';
+import { liftText } from './lifts.js';
 import { formNow } from './form.js';
 import { roman, spellFacts } from './words.js';
 import { spellSheet } from './tabs/fight.js';
@@ -26,7 +27,35 @@ import { originOfFeat } from './origin.js';
 import { factBox } from './nums.js';
 
 /** Умения «выбора при росте» — сами ничего не делают, их суть уже разложена по другим умениям. */
-const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+const CHOICE_FEAT = /^(asi|spellcasting(-.+)?|.+-extra-spells|sorcerous-origin|arcane-tradition|divine-domain|druid-circle|otherworldly-patron|.+-archetype|primal-path|bard-college|monastic-tradition|sacred-oath|ranger-archetype|roguish-archetype|martial-archetype|artificer-specialist|(.+-)?fighting-style|metamagic|eldritch-invocations|pact-boon)$/;
+
+/**
+ * Выбранное, что работает само (боевой стиль, воззвание, местность круга): игрок должен видеть, что взял. Само умение «выбора»
+ * по-прежнему не показываем (Алексей 2026-12-13). Метамагия и вливания живут в своих окнах, а то, что даёт только заклинание, стоит его плиткой.
+ * @param {any} rules @param {any} f
+ */
+function selfWork(rules, f) {
+  const o = rules.options.get(f.id);
+  if (!o) return !!ownPick(rules, f);
+  if (o.acts?.length || ['metamagic', 'artificer-infusion'].includes(o.grp)) return false;
+  return !o.spells?.length || !!o.mods?.length;
+}
+
+/** Выбор, который и так виден на листе: владения и компетентность, размер, языки, прибавки к характеристикам, оружие кэнсэя. */
+const SEEN = /^(prof|exp|asi|size$|ab\.|lang\.|skill\.(prof|exp)|tool\.(prof|exp)|save\.prof|monk\.weapon|atk\.magic)/;
+
+/**
+ * Вариант, записанный прямо в выборе (усиление симика, предок-дракон, тотем): имя с тем, что выбирали («Дракон-предок: Белый»),
+ * и слова о нём. Размер, характеристика и навык сюда не идут: их видно в числах. @param {any} rules @param {any} f
+ */
+function ownPick(rules, f) {
+  const c = rules.choices.get(f.ch)?.c;
+  const o = c?.from?.opts?.find((/** @type {any} */ x) => x.id === f.id);
+  if (!o || o.acts?.length || o.data?.at) return null;
+  if (!(o.mods || []).some((/** @type {any} */ m) => !SEEN.test(m.k)) && !o.note && !(o.data?.dmg && (o.data.area || o.data.save || /дракон/i.test(c.n)))) return null;
+  const n = /\s/.test(o.n) || /^Какое умение/.test(c.n) ? o.n : `${c.n.replace(/, \d+ уровень$/, '')}: ${o.n}`;
+  return { ...f, n, ...(o.note ? { note: o.note } : {}) };
+}
 
 /** Камешки запаса: до 10 — камешками, больше — числом. @param {number} left @param {number} max @param {string} [kind] */
 export function pips(left, max, kind = 'pip-stone ' + resClass('pool')) {
@@ -119,7 +148,8 @@ export function magicOf(ctx) {
   }
   // особенности: умения без кнопки (Алексей 2026-12-13: последним листом — кому не надо, туда не листает)
   const srcIds = new Set(acts.map((a) => a.src?.id));
-  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && f.kind !== 'option'));
+  const feats = foeFeats(s, (s.feats || []).filter((/** @type {any} */ f) => (whole || !f.no) && !srcIds.has(f.id) && !CHOICE_FEAT.test(f.id) && (f.kind !== 'option' || selfWork(rules, f)))
+    .map((/** @type {any} */ f) => (f.kind === 'option' && !rules.options.has(f.id) && ownPick(rules, f)) || f));
   const out = {
     pools: [...pools.values()], solo, elements, items: [...items.values()], feats,
     spells: [...spells.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru')),
@@ -174,6 +204,6 @@ export function featSheet(ctx, f, act) {
   const t = f.beast && f.note ? /** @type {{s: string, f?: string, up?: string}} */ ({ s: f.note }) : featureText(f);
   // откуда это у героя: вид, цепочка «Фирболг → …», когда получено (облик зверя — своё, у зверя)
   const og = f.beast ? null : originOfFeat(ctx, f);
-  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
+  ctx.drawer.show({ title: f.n, sub: f.beast ? 'особенность облика, работает сама' : `${og?.kind || 'умение'} · работает само`, body: (box) => { act?.(actsOf(box)); const o = originBox(ctx, og || undefined, f.n); if (o) box.append(o); const better = f.beast ? '' : liftText(ctx, f); if (better) sayMarked(box, better); if (t?.f) sayMarked(box, t.f); else if (t?.s) sayMarked(box, t.s); else if (f.note) say(box, f.note); if (t?.up) sayMarked(box, t.up); } });
 }
 

@@ -103,7 +103,7 @@ export const paladin = {
     },
     {
       // На уровне с «Увеличением характеристик» можно заменить боевой стиль другим стилем паладина.
-      id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'tce',
+      id: 'paladin-martial-versatility', n: 'Универсальность воина', en: 'Martial Versatility', book: 'tce', opt: 'swaps',
       note: 'замена записана у выбора стиля: swap asi-tce',
     },
     // Две атаки за действие Атака (с Дополнительной атакой других классов не складывается: берётся большее).
@@ -129,10 +129,10 @@ export const paladin = {
       // Действием закончить одно заклинание на себе или на согласном существе, которого касаетесь.
       // Раз модификатор Харизмы (не меньше одного), возвращаются после продолжительного отдыха.
       id: 'cleansing-touch', n: 'Очищающее касание', en: 'Cleansing Touch',
-      acts: [{ id: 'cleansing-touch', n: 'Очищающее касание', cost: 'action', range: 'touch', tgt: { n: 1, self: true }, use: { n: 'max(1, mod.cha)', on: 'long' }, note: 'заканчивается одно заклинание на цели; цель другая — только согласная' }],
+      acts: [{ id: 'cleansing-touch', n: 'Очищающее касание', cost: 'action', range: 'touch', tgt: { n: 1, self: true, ask: 'С кого снять заклинание?' }, endSpell: true, use: { n: 'max(1, mod.cha)', on: 'long' }, note: 'заканчивается одно заклинание на цели; цель другая — только согласная' }],
     },
     // Ауры паладина (и клятвы) достают на 30 футов вместо 10: записано ступенью в x.aura у Ауры защиты.
-    { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
+    { id: 'aura-improvements', n: 'Улучшение аур', en: 'Aura Improvements', lifts: ['aura-of-protection', 'aura-of-courage', 'aura-of-devotion', 'aura-of-warding', 'aura-of-hate'], note: 'радиус аур 30 футов (x.aura); у ауры клятвы Славы — 10 футов' },
   ],
   sub: { n: 'Священная клятва', at: 3 },
 };

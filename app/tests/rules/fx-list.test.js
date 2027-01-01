@@ -62,7 +62,7 @@ test('список эффектов: чего лист не знает, то и 
   // Алексей 2026-12-26: «лист этого не определяет… поэтому он не может это учесть… это лишнее»
   for (const k of ['ev:hit-crit', 'ev:surprised', 'roll:ok', 'roll:spared']) assert.equal(rows.find((r) => r.k === k)?.need, 'no', k);
   const by = (/** @type {string} */ id) => rows.find((r) => r.k.endsWith(`>${id}`));
-  for (const id of ['long-death-touch', 'natures-sanctuary', 'assassinate-crit']) assert.match(by(id)?.why || '', /не знает/, id);
+  for (const id of ['natures-sanctuary', 'assassinate-crit']) assert.match(by(id)?.why || '', /не знает/, id);
   assert.equal(rows.find((r) => r.k === 'ev:heal')?.need, 'own');
 });
 

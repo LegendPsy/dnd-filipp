@@ -218,12 +218,12 @@ for (const s of ['detect-evil-and-good', 'fly', 'true-seeing']) fix('heretic', `
   ] });
 }
 put('silver-holy-icon', { when: 'carried', magic: { attune: 'добрым существом', by: { align: ['lg', 'ng', 'cg'] } }, acts: [
-  act('silver-holy-icon', 'Исцелить', 'action', 'держа икону: одно видимое существо, кроме нежити, конструктов и исчадий', { range: 30, use: DAWN, heal: '3d8 + 3' }),
+  act('silver-holy-icon', 'Исцелить', 'action', 'держа икону: одно видимое существо, кроме нежити, конструктов и исчадий', { range: 30, use: DAWN, tgt: { n: 1, self: true }, heal: '3d8 + 3' }),
 ] });
 fix('silver-holy-icon', 'cast-augury', { cost: 'action', note: 'без материальных компонентов' });
 fix('silver-holy-icon', 'cast-protection-from-evil-and-good', { cost: 'free', note: 'действует само на всех в 30 футах от иконы, но только против исчадий и нежити' });
 put('iggwilvs-cauldron', { when: 'carried', magic: { charges: undefined }, acts: [
-  act('iggwilvs-cauldron', 'Эликсир', 'special', 'золотой котёл: вино, 10 минут помешивать. На галлон четверо получают временные хиты, через час эликсир исчезает', { use: DAWN, thp: 10 }),
+  act('iggwilvs-cauldron', 'Эликсир', 'special', 'золотой котёл: вино, 10 минут помешивать. На галлон четверо получают временные хиты, через час эликсир исчезает', { use: DAWN, tgt: { n: 4, self: true }, thp: 10 }),
   act('iggwilvs-cauldron', 'Метла полёта', 'special', 'золотой котёл с водой: окуните щетину обычной метлы, и она 3 дня летает, как помело полёта', { use: DAWN }),
   act('iggwilvs-cauldron', 'Летучие мыши', 'action', 'железный котёл пуст: крикните в него. Стая ходит сразу после вас и слушается, через минуту исчезает', { use: DAWN, range: 5, eff: { dur: '1 min' } }),
   act('iggwilvs-cauldron', 'Чёрный дым', 'special', 'железный котёл: кровь, минуту помешивать. Гуманоиды в радиусе 100 футов на каждый галлон час без сознания, кроме настроенных на котёл и невосприимчивых к очарованию. Будит урон или действие соседа', { use: DAWN, cond: [{ id: 'unconscious', dur: '1 h' }] }),

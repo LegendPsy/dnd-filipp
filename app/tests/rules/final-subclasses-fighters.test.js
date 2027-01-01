@@ -46,7 +46,8 @@ test('Отчаянный бросок (SCAG 121): временные хиты п
   let h = run(hero('barbarian', 6, 'battlerager'), [...FIGHT, use('rage'), use('reckless-attack'), use('reckless-abandon')]);
   assert.ok(h.state.hp.temp > 0);
   assert.equal(run(h, [{ t: 'act.end', id: 'rage' }]).state.hp.temp, 0);
-  h = run(hero('barbarian', 14, 'beast'), [...FIGHT, use('rage'), use('call-the-hunt', { n: 2 })]);
+  assert.ok(!D(h = hero('barbarian', 14, 'beast')).problems.some((/** @type {string} */ x) => x.includes('call-the-hunt')), 'до ответа, сколько союзников, ошибки счёта нет');
+  h = run(h, [...FIGHT, use('rage'), use('call-the-hunt', { n: 2 })]);
   assert.equal(h.state.hp.temp, 10);
 });
 
@@ -186,7 +187,7 @@ test('Учёный алхимик (TCE 14): инструменты алхими�
 
 test('Артиллерист (TCE 17): с 15 уровня две пушки одним действием и одним бонусным; до 15 — одна', () => {
   const two = [use('eldritch-cannon', { pick: { 'cannon-kind': 'cannon-flamethrower' } }), use('eldritch-cannon', { alt: true, slot: 1, pick: { 'cannon-kind': 'cannon-protector' } })];
-  const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector')]);
+  const h = run(hero('artificer', 15, 'artillerist'), [...FIGHT, ...two, use('cannon-flamethrower'), use('cannon-protector', { self: true })]);
   assert.equal(h.state.sum.length, 2);
   assert.equal(refuse(h, use('cannon-protector')).code, 'gun-shot', 'каждая пушка срабатывает раз за ход');
   assert.equal(refuse(run(hero('artificer', 14, 'artillerist'), [two[0]]), two[1]).code, 'full', 'пока пушка стоит, другую не создать');

@@ -19,7 +19,7 @@ const sorc = (mm, spell) => () => metaHero([mm, ...FILL.filter((x) => x !== mm).
 /** @param {string} mm @param {string} spell @param {number} slot @param {any} [opts] */
 const cast = (mm, spell, slot, opts) => ({ t: 'cast', spell, ...(slot ? { slot } : {}), meta: [mm], ...(opts ? { opts } : {}) });
 const HEX = ['maddening-hex', 'relentless-hex', 'cloak-of-flies', 'one-with-shadows', 'ghostly-gaze', 'tomb-of-levistus'];
-const other = { self: false }, cursed = [{ t: 'cast', spell: 'hex', slot: 5, opts: { ab: 'str' } }];
+const other = { self: false }, cursed = [{ t: 'cast', spell: 'hex', slot: 5, opts: { way: 'str' } }];
 
 /** Метамагия на плитке: какое заклинание. @type {[string, string, number, any?][]} */
 const MM = [['careful', 'web', 2], ['heightened', 'web', 2], ['distant', 'haste', 3, other], ['extended', 'haste', 3, other], ['quickened', 'haste', 3, other], ['subtle', 'invisibility', 2, other], ['twinned', 'invisibility', 2, other]];
@@ -70,7 +70,10 @@ async function finish(page, max = 45) {
     await page.waitForTimeout(300);
     const got = await page.evaluate(() => {
       const btns = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.sheet button')]).filter((n) => { const r = n.getBoundingClientRect(); return !n.disabled && r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
-      for (const s of ['Попал', 'Готово', 'Бросить', 'Использовать']) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s)); if (n) { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
+      // слова для мастера держат окно открытым: их прочли и закрыли крестиком
+      const x = document.querySelector('.drawer-layer.is-open [data-more]') && document.querySelector('.drawer-layer.is-open .drawer-close')?.getBoundingClientRect();
+      if (x) return { x: x.x + x.width / 2, y: x.y + x.height / 2 };
+      for (const s of ['Попал', 'Готово', 'Бросить', 'Другого', 'Использовать', 'Выбрать, на кого']) { const n = btns.find((x) => (x.textContent || '').trim().replace(/\u00ad/g, '').startsWith(s)); if (n) { const r = n.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; } }
       return { open: [...document.querySelectorAll('.app-notice:not(.is-off), .r2-layer:not([hidden]), .drawer-layer:not([hidden])')].filter((n) => n.getClientRects().length).length };
     });
     if (got.x !== undefined && got.y !== undefined) { quiet = 0; await page.mouse.click(got.x, got.y); } else quiet = got.open ? 0 : quiet + 1;
@@ -131,7 +134,10 @@ for (const [where, size] of PLACES) {
       await page.evaluate(() => { const m = /** @type {any} */ (window).APP_SHEET.magic; if (!m.isOpen) m.open(); });
       const n = page.locator(`.mg-layer .ft-card[data-act="${id}"]:visible`).first();
       await n.evaluate((x) => x.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(400); await watch(page); await n.click();
+      await page.waitForTimeout(400); await watch(page);
+      // «Гробница Левистуса» отвечает на урон: сама не нажимается, её берут в окне «Меня ранили»
+      if (id === 'tomb-of-levistus') { await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.magic.close()); await page.waitForTimeout(900); await play(page, [{ t: 'hp.damage', n: 30, type: 'slash', dodge: true, by: id }]); }
+      else await n.click();
       const seen = await finish(page);
       if (!seen.some((x) => x === 'шторка' || x === 'tile.deed') || errors.length) bad.push(`${id}: ${seen.join(', ') || 'тишина'} ${errors.join('; ')}`);
       await ctx.close();

@@ -26,7 +26,7 @@ import { createTray3d } from '../body/dice/box3d.js';
 import { shapeFor, splitD100, SHAPES } from '../body/dice/shapes.js';
 import { rollMeaning, whomRow, ROLL_NAMES } from './roll-meaning.js';
 import { drawBoost, drawBoostDone, drawAfter, pairAfter, read, readLink, zoneUp } from './tray-boost.js';
-import { explainRoll, explainShort } from './roll-explain.js';
+import { explainRoll, explainShort, luckyLine } from './roll-explain.js';
 import { DAMAGE } from '../format/dict.js';
 import { rollWay } from './roll-way.js';
 import { diceWay } from './dice-way.js';
@@ -229,7 +229,7 @@ export function mountRoll2(app, opts = {}) {
   let lying = /** @type {any[]} */ ([]);
   /** чей это бросок среди нескольких (урон луча 1 и луча 3): номер броска → имя, его даёт шаг (names) */
   let nameOf = /** @type {Record<string, string>} */ ({});
-  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string} | null} */
+  /** итог урона по ядру: что из брошенного в сумму не идёт (total) @type {{total: number, apart?: string[], plus?: string, late?: string} | null} */
   let sumOf = null;
   /** кости умений «к итогу» (свой бросок рядом с изменённым): номер броска → кости */
   let extra = /** @type {Map<string, {sides: number, value: number}[]>} */ (new Map());
@@ -1765,7 +1765,7 @@ export function mountRoll2(app, opts = {}) {
   /** «12 и 7 (7 не в счёт) + 3» @param {any} e */
   const diceLine = (e) => {
     // переброшенная кость урона помнит, сколько на ней было
-    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => (e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
+    const on = e.dice.filter((/** @type {any} */ d) => !d.off).map((/** @type {any} */ d) => (d.by ? `${d.v} (${d.by}: была ${d.was})` : e.kind === 'dmg' && d.was !== undefined ? `${d.v} (было ${d.was})` : d.v));
     const off = e.dice.filter((/** @type {any} */ d) => d.off).map((/** @type {any} */ d) => d.v);
     const sides = [...new Set(e.dice.map((/** @type {any} */ d) => d.d))].map((d) => 'к' + d).join(', ');
     const mod = e.mod ? (e.mod > 0 ? ` + ${e.mod}` : ` − ${-e.mod}`) : '';
@@ -1931,7 +1931,7 @@ export function mountRoll2(app, opts = {}) {
   /**
    * Итог урона по ядру (зовут сразу после ctx.play, как ask): отдельный урон (Град шипов, Широкий удар) в сумму удара не
    * идёт, у Стрелы-молнии при промахе идёт половина, Проклятие прибавляет без кубика. Мастеру называют именно этот итог.
-   * @param {{total: number, apart?: string[], plus?: string}} o
+   * @param {{total: number, apart?: string[], plus?: string, late?: string}} o late — слова об уроне, который решает спасбросок цели
    */
   function total(o) {
     if (!open) return;
@@ -1951,11 +1951,17 @@ export function mountRoll2(app, opts = {}) {
     if (landed) useTrack();
     const all = res.querySelector('.r2-total');
     if (!all) return;
+    // прежний итог (кость перебросили, и строка о нём уже неверна) уходит первым
+    for (const x of res.querySelectorAll('.r2-all')) x.remove();
     if (curRolls.length > 1) all.textContent = String(o.total);
-    else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
-      res.querySelector('.r2-all')?.remove();
+    else if (o.late && (o.apart || []).includes(String(curRolls[0].id))) {
+      // брошен только яд, а сам удар без кубика (духовая трубка: 1): крупно встаёт то, что проходит точно
+      all.textContent = String(o.total);
+    } else if (o.total !== curRolls[0].total && !(o.apart || []).includes(String(curRolls[0].id))) {
       res.append(el('span', 'r2-all', `Всего ${o.total}${o.plus ? `: ${o.plus}` : ''}`));
     }
+    // урон, который решает спасбросок цели: сразу под итогом, чтобы его не назвали вместе с ударом
+    if (o.late) res.append(el('span', 'r2-all r2-late', o.late));
   }
 
   /**
@@ -2034,6 +2040,8 @@ export function mountRoll2(app, opts = {}) {
       const by = e.luck ? 'Везунчик' : e.adv > 0 ? 'преимущество' : e.adv < 0 ? 'помеха' : '';
       b.append(el('span', 'r2-sum-d', `к20: ${e.dice.map((/** @type {any} */ d) => d.v).join(' и ')}${by ? ` · ${by}` : ''}, в счёт ${on?.v ?? e.nat ?? ''}`));
     }
+    const lucky = luckyLine(e);
+    if (lucky) b.append(el('span', 'r2-sum-d', lucky));
     // «13» под числом 13 ничего не объясняет (разные кости без прибавок): тогда по кубикам, «к8, к6: 5 + 5 + 3»
     // ноль без кубиков (кулак слабого героя: 1 + Сила −1) раскладывать не на что: строки нет, «Откуда число» — нажатием
     const line = sum && sum !== String(e.total) ? sum : e.dice.length ? diceLine(e) : '';

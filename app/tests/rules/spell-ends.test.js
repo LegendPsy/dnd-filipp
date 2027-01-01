@@ -63,7 +63,7 @@ test('Действие на другое: Ведьмин снаряд и Обе�
     assert.ok(!held(go(h, cast('fire-bolt')), id), `${id}: другое заклинание`);
     assert.ok(!held(go(h, use('dash')), id), `${id}: Рывок`);
     assert.ok(held(go(h, use(more), ...NEXT, use(more)), id), `${id}: свой повтор`);
-    assert.ok(held(go(h, cast('healing-word', 1)), id), `${id}: бонусное действие не мешает`);
+    assert.ok(held(go(h, { ...cast('healing-word', 1), opts: { self: true } }), id), `${id}: бонусное действие не мешает`);
     assert.ok(held(go(h, cast(id, lvl)), id), `${id}: наложено заново`);
   }
   assert.ok(!held(go(hero, cast('witch-bolt', 1), cast('fire-bolt')), 'witch-bolt'), 'вне боя правило то же');

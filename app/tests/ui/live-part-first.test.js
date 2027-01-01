@@ -12,6 +12,6 @@ const witch = knows(() => lockHero(), 0, 'warlock-spells', ['hex', 'charm-person
 
 testPart({ name: 'заговоры и первый круг', scenes, casts: [
   ['friends', trick, 0, me], ['true-strike', trick, 0], ['resistance', nun, 0, me], ['bane', priest, 1], ['expeditious-retreat', wiz, 1, me], ['protection-from-evil-and-good', wiz, 1, me],
-  ['silent-image', wiz, 1], ['hex', witch, 3], ['shield-of-faith', priest, 1, me], ['divine-favor', knight, 1, me], ['heroism', knight, 1, me], ['tashas-hideous-laughter', wiz, 1],
+  ['silent-image', wiz, 1], ['hex', witch, 3, { opts: { way: 'str' } }], ['shield-of-faith', priest, 1, me], ['divine-favor', knight, 1, me], ['heroism', knight, 1, me], ['tashas-hideous-laughter', wiz, 1],
   ['cause-fear', wiz, 1], ['compelled-duel', knight, 1], ['searing-smite', knight, 1, me], ['ensnaring-strike', scout, 1, me],
 ] });

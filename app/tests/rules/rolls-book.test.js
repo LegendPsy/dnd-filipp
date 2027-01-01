@@ -101,6 +101,8 @@ for (const { book, bundle } of EDITIONS) {
         if (b.mode) h = play(journal(h), { t: 'mode.set', mode: b.mode[0], opt: b.mode[1] }, rules, {}).journal.hero;
         if (b.gain) for (const res of b.gain) h.state.res = { ...(h.state.res || {}), [res]: -1 };
         if (b.beast) h = play(journal(h), { t: 'form.enter', creature: 'wolf', via: 'wild-shape' }, rules, {}).journal.hero;
+        // только в бою: в конце своего хода (Защищающий дух)
+        if (b.fight) h = play(play(journal(h), { t: 'fight.start' }, rules, {}).journal, { t: 'turn.start' }, rules, {}).journal.hero;
         const where = `${id}, ${L} уровень`;
         let j = journal(h);
         for (const [x, pick] of (b.before || []).map((/** @type {any} */ v) => [v].flat())) {

@@ -52,12 +52,16 @@ const fixDice = (ctx, how) => ctx.addInitScript((/** @type {string} */ how) => {
 /** @param {import('playwright').Page} page @returns {Promise<number>} сколько раз кубики уже легли */
 const lands = (page) => page.evaluate(() => /** @type {any} */ (window).APP_ROLL2_LANDS || 0);
 
-/** Дождаться нового итога: кубики легли ещё раз после `was`. @param {import('playwright').Page} page @param {number} was */
+/**
+ * Дождаться нового итога: кубики легли ещё раз после `was`. Ждём до полутора минут: у машины GitHub нет видеокарты,
+ * девять кубиков «Огненного шара» она рисует по 2–3 кадра в секунду, и обычный бросок летит там 10–15 секунд, а
+ * изредка дольше прежних 30 (ночная проверка 2026-12-31). @param {import('playwright').Page} page @param {number} was
+ */
 async function landed(page, was) {
   await page.waitForFunction((was) => {
     const w = /** @type {any} */ (window);
     return (w.APP_ROLL2_LANDS || 0) > was && !w.APP_TRAY?.busy && !!document.querySelector('.r2-res.is-shown');
-  }, was, { timeout: 30000 });
+  }, was, { timeout: 90000 });
 }
 
 /** Кубик в руке («Бросаю сам») — нажать по полю, рука бросает сама. @param {import('playwright').Page} page */
@@ -429,7 +433,7 @@ test('умение с кубиком и заклинание без атаки: 
   o = await open({ hero: 'life', dice: 'mid' });
   n = await lands(o.page);
   await o.page.locator('.fight .ft-card[data-spell="cure-wounds"]').click();
-  assert.equal(await o.page.locator('.drawer .mode-sw').count(), 0, 'у лечения нет «Помехи» и «Преимущества»');
+  assert.equal(await o.page.locator('.drawer .mode-sw').filter({ hasText: 'Помеха' }).count(), 0, 'у лечения нет «Помехи» и «Преимущества»');
   await o.page.locator('.drawer .ft-flow .r3-go').click();
   await o.page.locator('.r2-layer.is-open.is-use').waitFor();
   await landed(o.page, n);

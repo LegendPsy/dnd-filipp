@@ -47,7 +47,7 @@ export const xge = [
   { id: 'orcish-fury', n: 'Орочье буйство', en: 'Orcish Fury', book: 'xge', page: 75, pre: { race: HALF_ORC }, asi: half('str', 'con'),
     acts: [
       { id: 'orcish-fury-die', cost: 'free', when: 'my-hit', if: 'atk:weapon & !atk:unarmed', use: { n: 1, on: 'short' }, dmg: [{ d: '1d(die)', t: 'weapon' }], note: 'попадание простым или воинским оружием: ещё одна кость урона оружия того же вида' },
-      { id: 'orcish-fury-strike', cost: 'reaction', when: 'zero', grant: { n: 1, only: 'weapon' }, note: 'сразу после «Непоколебимой стойкости»: одна атака оружием' },
+      { id: 'orcish-fury-strike', n: 'Орочье буйство: ответный удар', cost: 'reaction', when: 'kept', if: 'did:relentless-endurance', grant: { n: 1, only: 'weapon' }, note: 'сразу после «Непоколебимой стойкости»: одна атака оружием' },
     ] },
   { id: 'prodigy', n: 'Вундеркинд', en: 'Prodigy', book: 'xge', page: 75, pre: { race: [...HALF_ELF, ...HALF_ORC, ...HUMAN] },
     choose: [
