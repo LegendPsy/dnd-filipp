@@ -352,15 +352,11 @@ export function mountSheet(root, opts) {
     return !!app.querySelector('.app-notice:not(.is-off)') || !!drawer.sec?.querySelector('[data-more]') || (!!flow && !!card?.contains(flow) && flow.hasAttribute('data-pend'));
   };
   /**
-   * Уходит всё, через что пришли к делу: окна стопкой и правая шторка под ними. Левая остаётся: в ней броски, и
-   * усиление, включённое из неё, ждёт своего броска там же.
+   * Уходят окна, через которые пришли к делу. Шторки остаются обе (Алексей 2026-12-29: «шторку самим не надо закрывать»):
+   * сделанное видно на нажатой плитке, закрывает шторку игрок. Сама она уходит, только когда герой сменил облик и
+   * переворачивается весь лист (draw).
    */
-  const leaveAll = () => {
-    drawer.hide();
-    magicOff();
-  };
-  /** В правой шторке ещё играет или ждёт своей сцены то, что в ней случилось: она уйдёт следом (live/panel.js). */
-  const magicOff = () => panelLive.then(() => magic.close());
+  const leaveAll = () => drawer.hide();
   /** Дело без кубиков: когда окно дорисовало свой итог, закрыть его, если ждать нечего. */
   const closeUsed = () => {
     const flow = app.querySelector('.drawer-layer .drawer.is-in [data-use-flow]');
@@ -390,8 +386,6 @@ export function mountSheet(root, opts) {
     useRun = null;
     noteUse();
     payTurn();
-    // бросок сделан, и окно закрыла сама карточка: шторка, из которой пришли, уходит с ней
-    if (usedCard) magicOff();
     usedCard = false;
   });
 
@@ -829,7 +823,8 @@ export function mountSheet(root, opts) {
     rules, wide: () => !!wide(),
     panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
     busy: () => !!roll2?.isOpen || !!app.querySelector('.drawer-layer:not([hidden]), .party-layer:not([hidden]), .app-notice'),
-    // у события большой эффект на листе, и правая шторка сама уйдёт с дороги; концентрация и дела плиток есть и там, и тут
+    // у события большой эффект на самом листе (призвали, вылечились). Шторка стоит: своя плитка отвечает сразу ('both'), а
+    // лист сыграет, когда шторку закроют. Лист переворачивается или шторка стоит рядом с ним — играет только он ('sheet')
     big: (a, b, cmd, host) => {
       const e = host !== side.panel && EFFECTS.find((x) => !x.undo && !!x.when({ a: { ...a, tab: tabNow() }, b: { ...b, tab: tabNow() }, cmds: [cmd], app, rules }));
       // дело сменило и сам лист (проекция духа, облик ужаса): перевернётся он, а не шторка, — играть на нём, если там «Бой»
@@ -837,7 +832,9 @@ export function mountSheet(root, opts) {
       const gave = !!e && ((!!PART_WAYS[cmd.spell || cmd.act] && ['body.temp', 'body.heal'].includes(e.id)) || (e.id === 'body.hurt' && bleeds(cmd, rules)));
       // на широком экране шторка стоит рядом с листом: то, что держат вниманием (смена обличья), играет в ней, под пальцем
       const aside = !!wide() && !!cmd.spell && b.hero.state?.conc?.id === cmd.spell;
-      return !!e && ((!['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) && !gave) || (tabNow() === 'fight' && a.sheet.look?.key !== b.sheet.look?.key && !aside));
+      const turns = a.sheet.look?.key !== b.sheet.look?.key;
+      if (!e || ((['ties.focus', 'tile.deed', 'events.soul', 'fate.light'].includes(e.id) || gave) && !(tabNow() === 'fight' && turns && !aside))) return '';
+      return wide() || turns || e.look ? 'sheet' : 'both';
     },
   });
   /** Чей лист показан: ключ облика, '' — свой; undefined — ещё ничей. @type {string | undefined} */
@@ -854,7 +851,7 @@ export function mountSheet(root, opts) {
     if (hush) { late = true; return; }
     late = false;
     const look = sheet.look?.key || '';
-    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns);
+    const fx = live.take({ hero: j.hero, sheet, tab: tabNow() }, panelLive.owns && !panelLive.shares);
     turnOwed = !!useRun && !!roll2?.isOpen && lookShown !== undefined && lookShown !== look;
     const turn = lookShown !== undefined && lookShown !== look && !turnOwed && !fx?.look && !(wide() && panelLive.holds) ? over.take(look ? 1 : -1) : null;
     if (!turn) over.settle();
@@ -1228,7 +1225,7 @@ export function mountSheet(root, opts) {
   }
 
   /**
-   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна, и шторка под ней тоже.
+   * Применение закончено («Готово») или оборвано: карточка под окном больше не нужна.
    */
   function useDone() {
     useRun = null;

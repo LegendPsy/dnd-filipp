@@ -2,7 +2,7 @@
 // эффект того, что ты сделал… это очень замедляет процесс»). Правило одно, engine/ui/leave.js. Здесь:
 //  1. каждая команда ядра выбрала: LEAVE или причина остаться. Новая команда без выбора проверку не проходит;
 //  2. кто в своём окне решает иначе, тот называет причину словами; сами окна после дела себя не закрывают и не держат;
-//  3. на телефоне: сделали — ушло всё, через что шли, вместе с правой шторкой; делают подряд — окно стоит;
+//  3. на телефоне: сделали — ушли все окна, через которые шли, а шторка осталась (Алексей 2026-12-29); делают подряд — окно стоит;
 //  4. обход: все окна, все кнопки. Дело сделано, а окно стоит без причины — проверка падает и называет, где.
 // Дополняют: tests/ui/use-close.test.js (заклинания, умения, призыв), tests/ui/form.test.js (облики).
 import { test, describe, before, after } from 'node:test';
@@ -18,6 +18,7 @@ import { PHONES } from '../helpers/phones.js';
 import { openRight } from '../helpers/magic.js';
 import { rollGone } from '../helpers/roll.js';
 import { listenPlayed, walkLeave } from '../helpers/leave-walk.js';
+import { clericHero } from '../helpers/clerics.js';
 import { channelHero, forgeHero, shelfHero, starDruid } from '../helpers/feature-heroes.js';
 
 const UI = fileURLToPath(new URL('../../engine/ui/', import.meta.url));
@@ -123,7 +124,8 @@ test('делают подряд: счётчик, «Под рукой», «К б�
   await ctx.close();
 });
 
-test('с кубиками: окно броска закрылось, и ушло всё под ним: карточка и правая шторка', async () => {
+// Алексей 2026-12-29: «после применения заклинания в правой шторке сама шторка тоже закрывается, а шторку самим не надо закрывать»
+test('с кубиками: окно броска закрылось, карточка под ним ушла, правая шторка стоит', async () => {
   const b = await launch({ tray: true });
   try {
     const { ctx, page, errors } = await sheet('tab=fight', b);
@@ -138,10 +140,43 @@ test('с кубиками: окно броска закрылось, и ушло
     await page.locator('.r2-foot .r2-btn', { hasText: 'Мимо' }).click({ timeout: 30000 });
     await rollGone(page);
     await closedItself(page);
-    assert.equal(await page.locator('.mg2-layer.is-open').count(), 0, 'шторка ушла вместе с карточкой');
+    assert.equal(await page.locator('.mg2-layer.is-open').count(), 1, 'шторку закрывает игрок');
     assert.deepEqual(errors, []);
     await ctx.close();
   } finally { await b.close(); }
+});
+
+// Алексей 2026-12-29: «открываю правую шторку, выбираю магический круг, использовать, нету компонента, выбираю уже есть
+// положить в сумку, эффекта нет, шторка закрывается. Так не должно быть». Круг ложился, но съеденный компонент считался
+// выброшенной вещью, и её эффект занимал место сцены заклинания.
+test('компонента нет, «Уже есть»: заклинание наложено, эффект сыграл на плитке, шторка стоит', { timeout: 120000 }, async () => {
+  const { ctx, page, errors } = await (async () => {
+    const c = await browser.newContext({ ...PHONES[1].options, hasTouch: true });
+    const hero = /** @type {any} */ (clericHero('death', { state: { slots: { used: {} }, prep: { cleric: ['magic-circle'] } } }));
+    hero.bag = { items: [], money: { gp: 500 } };
+    await c.addInitScript((h) => {
+      /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+      const fx = /** @type {any} */ (globalThis).FX = /** @type {string[]} */ ([]);
+      new MutationObserver((ms) => { for (const m of ms) { const k = /** @type {HTMLElement} */ (m.target).dataset?.livePanel; if (k) fx.push(k); } }).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-live-panel'] });
+    }, hero);
+    const p = await c.newPage();
+    return { ctx: c, page: p, errors: watchErrors(p) };
+  })();
+  for (const way of ['put', 'buy', 'gm']) {
+    await page.goto(server.appUrl + 'stand/sheet/?tab=fight');
+    assert.equal(await waitReady(page), '1');
+    await openRight(page);
+    await page.locator('.mg2 .ft-card[data-spell="magic-circle"]').first().evaluate((x) => /** @type {HTMLElement} */ (x).click());
+    await page.locator('.drawer.is-in .use-btn').first().click();
+    await page.locator('.app-notice .slot-tiles button:enabled').first().click();
+    await page.locator(`.app-notice [data-way="${way}"]`).click();
+    await closedItself(page);
+    await page.waitForFunction(() => /** @type {any} */ (globalThis).FX.length > 0 && !document.querySelector('[data-live-panel]'));
+    assert.ok(await page.evaluate(() => /** @type {any} */ (globalThis).APP_SHEET.journal.hero.state.act.some((/** @type {any} */ a) => a.id === 'magic-circle')), `${way}: круг лежит`);
+    assert.equal(await page.locator('.mg2-layer.is-open').count(), 1, `${way}: шторку закрывает игрок`);
+  }
+  assert.deepEqual(errors, []);
+  await ctx.close();
 });
 
 // Алексей 2026-12-27: «после бросков будто пытается разыграться эффект закрытия окошка… из-за этого происходит грязь».
@@ -211,6 +246,8 @@ describe('обход: сделал дело — окна нет, а где он�
         await ctx.close();
         const stuck = deeds.filter((d) => d.leave === true && !d.dice && d.stays && !d.more && !d.ask);
         assert.deepEqual(stuck.map((d) => `${d.way} [${d.cmds}] осталось «${d.title}»`), [], 'дело сделано, а окно стоит: либо это следующий шаг (ctx.stay, moreMark), либо итог (end: true в drawer.push)');
+        const shut = screen === 'magic' ? deeds.filter((d) => !d.magic && !d.look) : [];
+        assert.deepEqual(shut.map((d) => `${d.way} [${d.cmds}]`), [], 'правая шторка закрылась сама: её закрывает игрок');
         const lost = deeds.filter((d) => d.leave !== true && d.leave !== 'окна нет' && !d.stays);
         assert.deepEqual(lost.map((d) => `${d.way} [${d.cmds}] ${d.leave}`), [], 'правило сказало «остаться», а окно закрыл кто-то ещё');
         assert.deepEqual(errors, []);

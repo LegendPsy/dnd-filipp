@@ -69,6 +69,9 @@ export const openRight = (say, more) => ({ say, act: 'swipe', dir: 'left', done:
 /** @param {string} say @param {string} [more] @returns {Step} */
 export const shutRight = (say, more) => ({ say, act: 'swipe', dir: 'right', done: () => !right(), desk: null, wide: { say: 'Вернитесь на «Бой»', at: tab('Бой'), act: 'tap' }, ...(more ? { more } : {}) });
 
+/** Дело сделано из правой шторки, она осталась открытой, а дальше нужен лист. На широком экране лист и так виден. @returns {Step} */
+export const backToSheet = () => ({ ...shutRight('Шторка ждёт вас. Проведите вправо, чтобы убрать'), wide: null });
+
 /** Зелёная кнопка открытой карточки. */
 export const USE = '.drawer.is-in .use-btn';
 /** Плитка: нажать, откроется карточка. @param {string} n @param {string} [say] @param {string} [more] */

@@ -7,18 +7,19 @@ import { grantOk } from './actions.js';
 
 export { grantOk };
 import { bodyBasic, wornAct } from './forms.js';
-import { fightSpell } from './ready.js';
+import { fightSpell, turnCost } from './ready.js';
 import { DRAKE, isDrake } from './drake.js';
 import { STORED } from './artificer.js';
 
-export { fightSpell };
+export { fightSpell, turnCost };
 
 /**
  * Строка места: что стоит и чем это показать.
  * key — постоянное имя плитки (его помнит выбор игрока); place — имя места; rank — порядок внутри места;
  * g — группа блока класса: id общего запаса, 'own' (запас только этого умения) или 'none'.
  * @typedef {{key: string, place: string, kind: 'atk'|'spell'|'act'|'basic'|'sum', cost: string, rank: number,
- *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string, also?: string[]}} PlaceRef
+ *   a?: any, rec?: any, sp?: any, act?: any, id?: string, g?: string, also?: string[], calm?: boolean}} PlaceRef
+ * calm — поставить можно, но само на «Бой» не встаёт (быстрое, но не боевое: «Свет», «Врата»).
  * picked — стоит то, что игрок выбрал сам; mine — выбрал именно для нынешнего облика (без облика то же, что picked).
  * @typedef {{id: string, all: PlaceRef[], items: PlaceRef[], picked: boolean, mine?: boolean}} PlaceList
  */
@@ -55,6 +56,8 @@ const shut = (sheet, rules, id) => (sheet.acts || []).some((/** @type {any} */ v
   && [...String(rules.acts.get(id)?.a?.if || '').matchAll(/(?:^|& *)act:([\w-]+)/g)].some((m) => rules.acts.get(m[1])?.a?.spot);
 /** Лежит ли заклинание в хранящем предмете: тогда оно на «Бое» всегда, для боя оно или нет, и стоит сразу после оружия. @param {any} sheet @param {string} id */
 const stored = (sheet, id) => (sheet.spells || []).some((/** @type {any} */ x) => x.id === id && x.by === STORED);
+/** Цена хода заклинания у этого героя; '' — на «Бое» ему не место: долгое или только ритуалом. @param {any} sheet @param {any} rec @returns {string} */
+const spellCost = (sheet, rec) => turnCost(rec, (sheet.spells || []).filter((/** @type {any} */ s) => s.id === rec.id)) || (stored(sheet, rec.id) ? 'action' : '');
 /** Своей плитки на «Бое» не занимает: для этого есть своё место рядом (слово правил spot или список выше). @param {any} sheet @param {any} rules @param {string} id */
 const elsewhere = (sheet, rules, id) => ['bar', 'window'].includes(rules.acts.get(id)?.a?.spot) || shut(sheet, rules, id) || IN_BAR.includes(id) || ECHO_ACTS.includes(id) || WARD_ACTS.includes(id)
   || ([DRAKE, ...DRAKE_ACTS].includes(id) && (sheet.sum || []).some(isDrake));
@@ -130,9 +133,9 @@ export function fightAttacks(hero, sheet) {
 const ammoAct = (rules, a) => !!a.item && rules.items?.get?.(a.src?.id)?.cat === 'ammo';
 
 /**
- * Заклинания боя без атаки и умения с ценой хода (то, что нажимают в бою, кроме атак).
+ * Заклинания без атаки и умения с ценой хода (всё, что успевают за ход, кроме атак). calm — само на «Бой» не встаёт.
  * @param {any} sheet @param {any} rules @param {any} [hero] чем сейчас можно платить за дело с двумя ценами хода (actsOnce)
- * @returns {({kind: 'spell', rec: any, sp: any, cost: string} | {kind: 'act', act: any, cost: string})[]}
+ * @returns {({kind: 'spell', rec: any, sp: any, cost: string, calm?: boolean} | {kind: 'act', act: any, cost: string, calm?: boolean})[]}
  */
 export function fightMore(sheet, rules, hero = {}) {
   const inAtk = new Set((sheet.attacks || []).filter((/** @type {any} */ a) => a.kind === 'spell').map((/** @type {any} */ a) => a.with));
@@ -142,9 +145,11 @@ export function fightMore(sheet, rules, hero = {}) {
   for (const sp of sheet.spells || []) {
     if (seen.has(sp.id) || inAtk.has(sp.id)) continue;
     const rec = rules.spells.get(sp.id);
-    if (!rec || !(fightSpell(rec) || stored(sheet, rec.id))) continue;
+    if (!rec) continue;
+    const cost = spellCost(sheet, rec);
+    if (!cost) continue;
     seen.add(sp.id);
-    out.push({ kind: 'spell', rec, sp, cost: (sheet.spells || []).find((/** @type {any} */ s) => s.id === rec.id && s.time)?.time ?? rec.time });
+    out.push({ kind: 'spell', rec, sp, cost, ...(fightSpell({ ...rec, time: cost }) || stored(sheet, rec.id) ? {} : { calm: true }) });
   }
   out.sort((x, y) => x.rec.lvl - y.rec.lvl || x.rec.n.localeCompare(y.rec.n, 'ru'));
   for (const a of actsOnce(hero, sheet, rules)) {
@@ -161,10 +166,9 @@ export function fightMore(sheet, rules, hero = {}) {
     // боеприпасы тратит атака оружием — карточки «Использовать» без имени на «Бое» нет (шаг 2 доделки)
     if (ammoAct(rules, a)) continue;
     if (!['action', 'bonus', 'reaction', 'free'].includes(a.cost)) continue;
-    // заклинание из вещи — в бою, только если оно для боя (Свет из шара — нет)
-    if (a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {})) continue;
     seen.add(a.id);
-    out.push({ kind: 'act', act: a, cost: a.cost });
+    // заклинание из вещи (Свет из шара): поставить можно, само встаёт только боевое
+    out.push({ kind: 'act', act: a, cost: a.cost, ...(a.item && a.spell && !fightSpell(rules.spells.get(a.spell) || {}) ? { calm: true } : {}) });
   }
   return out;
 }
@@ -353,6 +357,8 @@ export function fightPlaces(hero, sheet, rules) {
   const byId = new Map((sheet.acts || []).map((/** @type {any} */ x) => [x.id, x]));
   for (const a of atks) {
     if (a.kind === 'act' && elsewhere(sheet, rules, a.act)) continue;
+    // заклинание с уроном, которое накладывают минуту и дольше («Цунами», «Запрет»)
+    if (a.kind === 'spell' && rules.spells.get(a.with) && !spellCost(sheet, rules.spells.get(a.with))) continue;
     const rank = a.kind === 'creature' || (a.kind === 'act' && ofLook(byId.get(a.act))) ? -1 : a.kind === 'weapon' ? (heldWeapon(hero, a) ? 0 : 5) : a.kind === 'spell' && stored(sheet, a.with) ? 0.5 : a.kind === 'spell' || a.kind === 'act' ? 1 : fist(a);
     put({ key: `atk:${a.uid || a.with}`, kind: 'atk', cost: attackCost(hero, rules, a), rank, a });
   }
@@ -378,8 +384,8 @@ export function fightPlaces(hero, sheet, rules) {
       cls.push({ key: `act:${/** @type {any} */ (ways[ways.length - 1]).id}`, ...(ways.length > 1 ? { also: ways.map((a) => `act:${a.id}`) } : {}), place: 'fight.class', kind: 'act', cost: x.act.cost, rank: ofLook(x.act) ? -1 : 0, act: x.act, g: poolOf(sheet, rules, x.act) });
       continue;
     }
-    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp });
-    else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act });
+    if (x.kind === 'spell') put({ key: `spell:${x.rec.id}`, kind: 'spell', cost: x.cost, rank: stored(sheet, x.rec.id) ? 0.5 : 2, rec: x.rec, sp: x.sp, ...(x.calm ? { calm: true } : {}) });
+    else put({ key: `act:${x.act.id}`, kind: 'act', cost: x.cost, rank: ofLook(x.act) ? -0.5 : 3, act: x.act, ...(x.calm ? { calm: true } : {}) });
   }
   for (const k of Object.keys(by)) by[k].sort((x, y) => x.rank - y.rank);
   // «Провоцированная атака» есть у каждого героя: её всегда можно поставить; сама она встаёт, если больше нечем, и у
@@ -404,10 +410,12 @@ export function fightPlaces(hero, sheet, rules) {
   // чего в своём теле не сделать («Лечение ячейкой в облике»), само не встаёт: место занимает то, что можно нажать
   const can = beast ? auto : auto.filter((x) => !asks(rules, x.act.id, 'form'));
 
+  // само встаёт боевое; нет его вовсе — то, что есть: поле не пустует, когда нажать есть что
+  const keen = (/** @type {PlaceRef[]} */ l) => { const k = l.filter((x) => !x.calm); return k.length ? k : l; };
   /** @type {Record<string, {all: PlaceRef[], auto: PlaceRef[]}>} */
   const f = {
-    action: { all: by.action, auto: by.action }, bonus: { all: by.bonus, auto: by.bonus },
-    reaction: { all: by.reaction, auto: own.length && !beast ? own : by.reaction }, cls: { all: auto, auto: can },
+    action: { all: by.action, auto: keen(by.action) }, bonus: { all: by.bonus, auto: keen(by.bonus) },
+    reaction: { all: by.reaction, auto: keen(own.length && !beast ? own : by.reaction) }, cls: { all: auto, auto: can },
   };
   const base = fightPrefs(hero);
   const mine = fightPrefs(hero, look);

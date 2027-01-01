@@ -76,7 +76,7 @@ import { startBtn, deedBtn, softBtn } from '../kit.js';
 import { settle, setPicked, tray, dmgPicks } from '../picks.js';
 import { notice } from '../ask-box.js';
 import { shortStock } from '../../../texts/ru/short-names.js';
-import { fightPlaces, fightAttacks, fightSpell, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
+import { fightPlaces, fightAttacks, turnCost, actWays, attackCost, heldWeapon, grantOk } from '../../core/places.js';
 import { fillPlace, needRows, fitPlaces, hintAlts, fitHints, wholeWords } from '../place.js';
 import { COST_WORDS, RITUAL_WAIT, dmgWord, turnState, costOpen, costSign, spellLack, spellGist, actN, actHint, tile, tileOf, tileEl, isAuto, autoMark, marksOf, raceSign, actTile, basicLive, signTile, freeTile, wayTile, allDmg } from '../tile.js';
 import { numTile, rollRow, totalLine, addFact, factBox } from '../nums.js';
@@ -249,9 +249,9 @@ function fieldsOf(ctx) {
       const a = r.a;
       const n = atkName(ctx, a);
       const ref = a.kind === 'spell' ? `spell:${a.with}` : a.kind === 'weapon' ? `item:${a.with}` : a.kind === 'act' && ctx.rules.acts.get(a.with) ? actRef(ctx, ctx.rules.acts.get(a.with).a) : undefined;
-      return { key: r.key, cost: r.cost, rank: r.rank, n, ref, make: () => atkCard(ctx, a) };
+      return { key: r.key, cost: r.cost, rank: r.rank, n, ref, ...(a.kind === 'spell' ? { lvl: ctx.rules.spells.get(a.with)?.lvl } : {}), make: () => atkCard(ctx, a) };
     }
-    if (r.kind === 'spell') return { key: r.key, cost: r.cost, rank: r.rank, n: r.rec.n, ref: `spell:${r.rec.id}`, make: () => moreCard(ctx, { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost }) };
+    if (r.kind === 'spell') return { key: r.key, cost: r.cost, rank: r.rank, n: r.rec.n, ref: `spell:${r.rec.id}`, lvl: r.rec.lvl, make: () => moreCard(ctx, { kind: 'spell', rec: r.rec, sp: r.sp, cost: r.cost }) };
     if (r.kind === 'basic') return { key: r.key, cost: r.cost, rank: r.rank, n: 'Провоцированная атака', ref: 'basic:opportunity', make: () => oppCard(ctx) };
     // умение: в блоке класса — плитка блока (та же общая плитка), в полях по цене хода — кнопка вещи
     return { key: r.key, cost: r.cost, rank: r.rank, n: actN(r.act), g: r.g, ref: actRef(ctx, r.act), make: () => (r.place === 'fight.class' ? clsChip(ctx, r.act) : moreCard(ctx, { kind: 'act', act: r.act, cost: r.cost })) };
@@ -355,7 +355,8 @@ function pickSheet(ctx, k, note, want, fav = false) {
   }
   const byKey = new Map(fld.all.map((x) => [x.key, x]));
   const wantIt = want ? byKey.get(want) : undefined;
-  const pool = fld.all.filter((x) => !on.includes(x.key));
+  // заклинания по кругам подряд, с уроном и без: иначе после «Огненной бури» шли заговоры, и нужное терялось в конце списка
+  const pool = fld.all.filter((x) => !on.includes(x.key)).sort((x, y) => (x.lvl ?? 99) - (y.lvl ?? 99));
   // мест в поле окна: сколько поле может показать на этом телефоне (ui.room, одно правило для всех четырёх полей)
   const slots = Math.max(1, Math.min(fld.all.length, Math.max(on.length, ctx.ui.room?.[k] ?? 0)));
   // свободных мест нет, а поставить ещё есть что: сказать, сколько помещается и что делать
@@ -5272,7 +5273,7 @@ function readySpells(ctx) {
   const seen = new Set();
   for (const sp of ctx.sheet.spells || []) {
     const rec = ctx.rules.spells.get(sp.id);
-    if (!rec || rec.time !== 'action' || seen.has(rec.id) || !fightSpell(rec)) continue;
+    if (!rec || seen.has(rec.id) || turnCost(rec, [sp]) !== 'action') continue;
     if (sp.how === 'book' || sp.prep === false) continue;
     seen.add(rec.id);
     list.push({ rec, sp });
