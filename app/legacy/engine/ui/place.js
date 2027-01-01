@@ -224,7 +224,7 @@ export function wholeWords(grid) {
     }
     fitHints(grid);
 }
-export function fillPlace(b, rows) {
+export function fillPlace(b, rows, later = false) {
     var _a;
     if (!b.grid.dataset.place)
         b.field.dataset.place = b.id;
@@ -240,6 +240,7 @@ export function fillPlace(b, rows) {
         b.grid.append(el('p', 'ft-empty', b.empty));
     b.rows = rows;
     b.shown = shown;
-    wholeWords(b.grid);
+    if (!later)
+        wholeWords(b.grid);
 }
 export const needRows = (b) => Math.max(1, Math.ceil(b.items.length / b.cols));

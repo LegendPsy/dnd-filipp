@@ -5146,7 +5146,7 @@ export function fitFields(side, f, ui) {
     var _a, _b;
     const cls = f.cls;
     const blocks = [f.action, f.bonus, f.reaction, ...(cls ? [cls] : [])];
-    const fill = fillPlace;
+    const fill = (b, n) => fillPlace(b, n, true);
     const need = needRows;
     const over = () => side.scrollHeight > side.clientHeight + 0.5;
     const rowsOf = (b) => b.rows || 1;
@@ -5215,6 +5215,8 @@ export function fitFields(side, f, ui) {
                 if (more(b))
                     grew = true;
         }
+        for (const b of blocks)
+            wholeWords(b.grid);
         if (ui) {
             ui.shown = Object.fromEntries(blocks.map((b) => [b.kind, b.shown || 0]));
             ui.room = roomOf();
@@ -5257,8 +5259,12 @@ export function fitFields(side, f, ui) {
     };
     if (side.isConnected)
         fit();
-    requestAnimationFrame(fit);
-    (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(fit));
+    const sizes = () => { var _a; const k = [...side.children]; return [side.clientWidth, side.clientHeight, side.scrollHeight, (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.status, ...k.map((x) => x.getBoundingClientRect().height)].join(); };
+    let had = side.isConnected ? sizes() : '';
+    const again = () => { if (had && had === sizes())
+        return; fit(); had = side.isConnected ? sizes() : ''; };
+    requestAnimationFrame(again);
+    (_b = (_a = document.fonts) === null || _a === void 0 ? void 0 : _a.ready) === null || _b === void 0 ? void 0 : _b.then(() => requestAnimationFrame(again));
     addEventListener('resize', fit);
 }
 const EMPTY_FIELD = 37;

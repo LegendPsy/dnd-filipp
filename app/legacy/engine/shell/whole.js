@@ -17,14 +17,19 @@ export async function wholeApp() {
         const hear = (e) => { var _a; if (!((_a = e.data) === null || _a === void 0 ? void 0 : _a.load))
             return; load = e.data.load; if (load.all)
             step === null || step === void 0 ? void 0 : step.set(load.have / load.all * .99); };
+        const stuck = () => load.end === 'bad' || load.end === 'full';
         sw.addEventListener('message', hear);
         (_a = sw.startMessages) === null || _a === void 0 ? void 0 : _a.call(sw);
         try {
             for (let n = 0, best = -1;; n++) {
+                if (stuck())
+                    return;
                 load = { have: load.have, all: load.all };
                 if (await install())
                     return;
-                if (load.end === 'bad' || !load.have)
+                for (let i = 0; i < 30 && !load.end; i++)
+                    await wait(50);
+                if (stuck() || !load.have)
                     return;
                 if (n < PAUSES.length) {
                     await wait(PAUSES[n]);

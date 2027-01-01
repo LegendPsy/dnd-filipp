@@ -260,6 +260,7 @@ export const PLAY = {
                 }
             }
         let cut = false, n = 0;
+        let stone;
         const crack = (q) => { g.lineWidth = 2.4; g.strokeStyle = 'rgba(16, 11, 15, .85)'; for (const s of bits) {
             const d = Math.hypot(s.x + at.l - c.x, s.y + at.t - c.y);
             if (d > q)
@@ -290,10 +291,9 @@ export const PLAY = {
                     g.beginPath();
                     s.pts.forEach(([x, y], i) => (i ? g.lineTo(x - s.x, y - s.y) : g.moveTo(x - s.x, y - s.y)));
                     g.closePath();
-                    g.save();
-                    g.clip();
-                    g.drawImage(k.rock, -s.x, -s.y, at.w, at.h);
-                    g.restore();
+                    (stone || (stone = g.createPattern(k.rock, 'no-repeat'))).setTransform(new DOMMatrix([at.w / k.rock.width, 0, 0, at.h / k.rock.height, -s.x, -s.y]));
+                    g.fillStyle = stone;
+                    g.fill();
                     g.lineWidth = 1.6;
                     g.strokeStyle = f ? 'rgba(226, 220, 210, .7)' : 'rgba(16, 11, 15, .85)';
                     g.stroke();

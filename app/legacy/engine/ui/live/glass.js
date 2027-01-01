@@ -30,7 +30,7 @@ function wake() {
     if (!pic.width || pic.width !== W0) {
         pic.width = W0;
         pic.height = H0;
-        pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); lost = true; });
+        pic.addEventListener('webglcontextlost', (e) => { e.preventDefault(); gl = null; progs.clear(); begun.clear(); lost = true; });
         pic.addEventListener('webglcontextrestored', () => { lost = false; kick(); });
     }
     if (lost)
@@ -47,15 +47,34 @@ function wake() {
     return true;
 }
 let lost = false;
-function progOf(m) {
-    const g = (gl), had = progs.get(m);
-    if (had !== undefined)
-        return had;
+const begun = new Map();
+function begin(m) {
+    const g = (gl);
+    let b = begun.get(m);
+    if (b || progs.has(m))
+        return b;
     const p = g.createProgram(), sh = (k, s) => { const x = (g.createShader(k)); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); return x; };
     sh(g.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
     const f = sh(g.FRAGMENT_SHADER, `${HEAD}vec3 ${m.calm ? 'raw' : 'mat'}(vec2 u){float w=r.x/r.y;\n${m.gl}\n}${m.calm ? CALM : ''}${TAIL}`);
     g.bindAttribLocation(p, 0, 'a');
     g.linkProgram(p);
+    begun.set(m, b = { p, f, at: performance.now() });
+    return b;
+}
+const WAIT = 400;
+function ready(m) {
+    const b = begin(m);
+    if (!b || !can())
+        return true;
+    const g = (gl), x = g.getExtension('KHR_parallel_shader_compile');
+    return x ? g.getProgramParameter(b.p, x.COMPLETION_STATUS_KHR) || performance.now() - b.at > 3000 : performance.now() - b.at > WAIT;
+}
+function progOf(m) {
+    const had = progs.get(m);
+    if (had !== undefined)
+        return had;
+    const g = (gl), { p, f } = (begin(m));
+    begun.delete(m);
     const ok = g.getProgramParameter(p, g.LINK_STATUS);
     if (!ok && !g.isContextLost())
         console.warn('Материал плитки не собрался:', g.getShaderInfoLog(f));
@@ -63,6 +82,8 @@ function progOf(m) {
     progs.set(m, out);
     return out;
 }
+export const warmGlass = () => { if (!dead)
+    wake(); };
 function paint(m, w, h, t, soft, grow, veil) {
     const g = (gl), q = progOf(m);
     if (!q)
@@ -100,7 +121,7 @@ const fresh = new Map();
 const secs = (now) => now / 1000 % 1000;
 function face(n, now) {
     const id = n.mat || '', m = matOf(id), W = n.clientWidth, H = n.clientHeight;
-    if (!W || !H || !wake())
+    if (!W || !H || !wake() || !ready(m))
         return false;
     if (fresh.get(id) === 0)
         fresh.set(id, now);
@@ -173,6 +194,8 @@ export function pourNow(card) {
     if (!n || !fresh.has(n.mat || ''))
         return;
     fresh.set(n.mat || '', now - GROW);
+    if (wake())
+        progOf(matOf(n.mat || ''));
     n.done = face(n, now);
 }
 export function still(from, to) {
@@ -208,6 +231,8 @@ export function mountGlass(app) {
                     else {
                         fresh.set(id, 0);
                         lit = performance.now() + 9000;
+                        if (wake())
+                            begin(matOf(id));
                         kick();
                     }
                 }

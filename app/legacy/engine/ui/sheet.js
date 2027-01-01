@@ -47,6 +47,7 @@ import { bleeds, mountPanelLive } from './live/panel.js';
 import { addedTo, rider } from './live/deed.js';
 import { PART_WAYS } from './live/parts/index.js';
 import { mountGlass } from './live/glass.js';
+import { mountPrepare } from './live/prepare.js';
 import { pipsLive } from './live/panel-pips.js';
 import { EFFECTS } from './live/index.js';
 import { learnKin } from './live/item-kin.js';
@@ -695,6 +696,7 @@ export function mountSheet(root, opts) {
     learnKin(rules);
     const live = mountLive(app, { free, rules, effects: EFFECTS });
     const glass = mountGlass(app);
+    const prepare = mountPrepare(app, free);
     const panelLive = mountPanelLive(app, {
         rules, wide: () => !!wide(),
         panels: () => [side, magic].filter((x) => x.isOpen).map((x) => x.panel),
@@ -721,6 +723,7 @@ export function mountSheet(root, opts) {
         var _a, _b;
         sheet = derive(j.hero, rules);
         glass.take(j.hero);
+        prepare(j.hero, sheet);
         if (hush) {
             late = true;
             return;
