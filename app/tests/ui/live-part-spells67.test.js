@@ -20,7 +20,7 @@ const gm = { opts: { comp: 'gm' } };
 /** На «Бое» им места нет, играют в правой шторке. @type {[string, () => any, any?][]} */
 const DRAWER = [
   ['magic-jar', mage('magic-jar'), gm], ['create-homunculus', mage('create-homunculus'), gm], ['planar-ally', priest('planar-ally'), { opts: { creature: 'deva' } }], ['word-of-recall', priest('word-of-recall')],
-  ['etherealness', mage('etherealness')], ['dream-of-the-blue-veil', mage('dream-of-the-blue-veil')], ['drawmijs-instant-summons', mage('drawmijs-instant-summons'), gm], ['contingency', mage('contingency'), gm],
+  ['etherealness', mage('etherealness')], ['dream-of-the-blue-veil', mage('dream-of-the-blue-veil')], ['drawmijs-instant-summons', mage('drawmijs-instant-summons'), gm], ['contingency', mage('contingency'), { opts: { comp: 'gm', when: 'у меня 0 хитов' } }],
   ['forbiddance', priest('forbiddance'), { opts: { comp: 'gm', type: 'rad' } }], ['druid-grove', druid('druid-grove'), gm], ['mirage-arcane', mage('mirage-arcane')],
 ];
 /** Дела из шторки, которые держатся на уже наложенном: их проверяет отдельный тест ниже. */

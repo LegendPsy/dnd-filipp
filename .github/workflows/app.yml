@@ -91,7 +91,9 @@ jobs:
     needs: prep
     if: needs.prep.outputs.mode != 'none'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # обычная правка укладывается в 15 минут; правка всего сразу (правила, живые эффекты и обучение вместе) занимает каждую из
+    # восемнадцати машин на 30–35 минут, и на 25 проверки обрывались, не дойдя до конца (2027-01-01)
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:

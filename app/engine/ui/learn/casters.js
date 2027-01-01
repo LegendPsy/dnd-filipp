@@ -1,6 +1,6 @@
 // Уроки подклассов тех, кто колдует: чародей, волшебник, жрец, друид, бард, колдун. Герои: trialHero('класс:подкласс') в heroes.js.
 import { has, tile, text, heart, now, field, tab, x, COIN, PAY, SLOTS as slots, col } from './find.js';
-import { tap, read, open, openRight, press, toss, result, answer, ready, slot, USE } from './steps.js';
+import { tap, read, open, openRight, press, toss, result, answer, ready, slot, say, FRIEND, OTHERS, USE } from './steps.js';
 import { WAR } from './fight.js';
 
 /** @typedef {import('./steps.js').Lesson} Lesson */
@@ -9,8 +9,6 @@ const AC = '.vit-ac';
 const extra = (n) => has('.r2-layer .ft-card', n);
 /** @param {string} n */
 const strip = (n) => has('.ps-bar', n);
-/** Ответ в вопросе «На кого?», «Сколько потратить?». @param {string} n */
-const say = (n) => has('.app-notice button, .drawer.is-in button', n);
 const HIT = answer('Попал', 'Мастер сказал: «Попал»');
 /** Добавка после броска: выбрать и согласиться. @param {string} n @param {string} more */
 const add = (n, more) => [tap(`Нажмите «${n}»`, extra(n), more), tap('Нажмите «Применить»', '.r2-layer .tb-apply')];
@@ -142,7 +140,7 @@ export const CASTERS = {
       steps: [
         open('Мантия вдохновения', '', 'Одна нота на всех, а не на одного.'),
         tap('Используйте', USE),
-        tap('Хиты друзьям: «Только другие»', say('Только другие'), 'Были бы среди целей и вы, ваши хиты встали бы сами.'),
+        OTHERS,
         tap('Скажите друзьям: по восемь хитов', x, 'И пусть сразу перейдут, куда нужно. Сказали, закройте окно.'),
       ] },
     { id: 'flourish', n: 'Мечи: росчерк клинка', s: 'Вдохновение для себя', hero: 'bard:swords', before: WAR, dice: { 20: [14], 8: [5, 6] },
@@ -189,8 +187,7 @@ export const CASTERS = {
       can: 'Бонусным действием на 60 футов. Одного кубика хватит, чтобы поднять упавшего друга.',
       steps: [
         open('Исцеляющий свет', '', 'Запас кубиков к6. Сколько отдать, решаете вы.'),
-        press('Выбрать, на кого'),
-        tap('Лечим друга: «Другого»', say('Другого'), 'Выберете себя, и хиты прибавятся сами.', { or: () => [say('Себя')()].filter((e) => !!e) }),
+        ...FRIEND,
         tap('Нажмите «2»', say('2'), 'Берегите запас: всего шесть кубиков на день.', { or: () => /** @type {HTMLElement[]} */ ([...document.querySelectorAll('.app-notice button, .drawer.is-in button')]).filter((e) => /^[1-3]$/.test((e.textContent || '').trim()) && e.getBoundingClientRect().width > 0) }),
         result('Столько хитов вернётся', 'Себе или другу, на которого вы смотрите.'),
         ready(),

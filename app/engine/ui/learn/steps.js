@@ -75,6 +75,15 @@ export const USE = '.drawer.is-in .use-btn';
 export const open = (n, say, more) => tap(say || `Нажмите «${n}»`, tile(n), more);
 /** Кнопка по словам на ней. @param {string} words @param {string} [say] @param {string} [more] */
 export const press = (words, say, more) => tap(say || `Нажмите «${words}»`, btnOf(words), more);
+/** Ответ в вопросе «На кого?», «Сколько потратить?». @param {string} n */
+export const say = (n) => has('.app-notice button, .drawer.is-in button', n);
+/** Лечение спрашивает «на кого»: урок лечит друга, можно и себя. */
+export const FRIEND = [
+  press('Выбрать, на кого'),
+  tap('Лечим друга: «Другого»', say('Другого'), 'Выберете себя, и хиты прибавятся сами.', { or: () => [say('Себя')()].filter((e) => !!e) }),
+];
+/** Хиты нескольким сразу: себя среди них нет. */
+export const OTHERS = tap('Хиты друзьям: «Только другие»', say('Только другие'), 'Были бы среди целей и вы, ваши хиты встали бы сами.');
 
 // ── окно броска ──
 /** «Бросить …» в окне броска или на карточке. @param {string} [say] @param {string} [more] */
