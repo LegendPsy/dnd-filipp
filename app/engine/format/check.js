@@ -536,7 +536,9 @@ function effect(r, path, e, ctx) {
   // caster — эффект всегда на том, кто наложил, хотя цель другая (расплата за Воскрешение, неудача Телепортации)
   if (e.caster !== undefined && e.caster !== true) r.add(path + '.caster', 'только true');
   // grow — вместе с максимумом хитов растут и текущие (Подмога, Пир героев)
-  if (e.grow !== undefined && !(e.grow === true && [...(e.mods || []), ...(e.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k === 'hp.max'))) r.add(path + '.grow', 'только true и вместе с hp.max');
+  // true — вместе с максимумом растут и текущие хиты на ту же прибавку; 'mul' — и текущие во столько же раз (Зелье великана)
+  const growBy = e.grow === 'mul' ? 'hp.max.mul' : e.grow === true ? 'hp.max' : '';
+  if (e.grow !== undefined && !(growBy && [...(e.mods || []), ...(e.pick || []).flatMap((/** @type {any} */ w) => w.mods || [])].some((/** @type {any} */ m) => m.k === growBy))) r.add(path + '.grow', "только true вместе с hp.max или 'mul' вместе с hp.max.mul");
   // rows — кнопки eff.acts это строки таблицы умения: 'one' — выпала одна (Всплеск дикости), 'stock' — копятся и тратятся (эликсиры)
   if (e.rows !== undefined && !['one', 'stock'].includes(e.rows)) r.add(path + '.rows', "'one' или 'stock'");
   // on — вливание ложится в вещь: n — какая нужна, cat, ids, prop — что из сумки подходит, part — какая это часть мистического

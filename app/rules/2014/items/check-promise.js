@@ -247,8 +247,8 @@ put('hew', { mods: [{ k: 'say.attack', v: 'по растению или дере
 put('tearulai', { mods: [{ k: 'say.attack', v: 'по предмету каждая кость урона — наибольшая', if: 'with:tearulai' }] });
 put('shatterspike', { mods: [{ k: 'say.attack', v: 'попадание по предмету — всегда критическое', if: 'with:shatterspike' }] });
 put('winters-dark-bite', { mods: [{ k: 'say.attack', v: 'против тессальгидры бонус +3, а в перевёрнутом мире +4 вместо +1: к броску добавьте сами, к урону — кнопкой', if: 'with:winters-dark-bite' }] });
-add('winters-dark-bite', 'Урон по тессальгидре', 'free', 'попали по тессальгидре: бонус +3 вместо +1', { when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '2', t: 'weapon' }] });
-add('winters-dark-bite', 'Урон в перевёрнутом мире', 'free', 'вы в перевёрнутом мире: бонус +4 вместо +1', { when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '3', t: 'weapon' }] });
+add('winters-dark-bite', 'Урон по тессальгидре', 'free', 'попали по тессальгидре: бонус +3 вместо +1', { hitOne: 'winters-dark-bite', when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '2', t: 'weapon' }] });
+add('winters-dark-bite', 'Урон в перевёрнутом мире', 'free', 'вы в перевёрнутом мире: бонус +4 вместо +1', { hitOne: 'winters-dark-bite', when: 'my-hit', if: 'with:winters-dark-bite', dmg: [{ d: '3', t: 'weapon' }] });
 put('radiance', { mods: [{ k: 'say.attack', v: 'укрытие цели не мешает атаке заклинанием', if: 'atk:spell' }] });
 // огонь только на оружии, а не на кулаке (ОЩ-159)
 fix('gauntlets-of-flaming-fury', 'b1', { eff: { dur: 'disp', mods: [{ k: 'dmg.dice.weapon', v: '1d6', t: 'fire', if: 'atk:melee & atk:weapon & !atk:unarmed' }] } });

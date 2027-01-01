@@ -40,7 +40,7 @@
 {"k":"spell:word-of-radiance","b":"xge","p":171,"ok":"59a4256b8e","m":"ЕЧУТР"}
 {"k":"spell:eldritch-blast","b":"phb","p":237,"ok":"b9935477a4","m":"ЕЧУТР"}
 {"k":"spell:magic-stone","b":"xge","p":160,"ok":"054a7478a9","m":"ЕЧУТР"}
-{"k":"spell:shillelagh","b":"phb","p":275,"w":["кости 1d8 только словами"],"ok":"654cfc69c1","m":"ЕЧУТР"}
+{"k":"spell:shillelagh","b":"phb","p":275,"w":["кости 1d8 только словами"],"ok":"7836577f98","m":"ЕЧУТР"}
 {"k":"spell:primal-savagery","b":"xge","p":163,"ok":"3170d83d68","m":"ЕЧУТР"}
 {"k":"spell:sapping-sting","b":"egw","p":189,"s":["списки классов: у нас sorcerer+wizard, в книге —"],"ok":"a350864924","m":"ЕЧУТР"}
 {"k":"spell:encode-thoughts","b":"ggr","p":47,"ok":"728f08a62c","m":"ЕЧУТР"}

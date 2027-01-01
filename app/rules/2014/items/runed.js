@@ -29,7 +29,7 @@ export const runedItems = [
   runed('stein-rune-shield', 'Щит с руной Стейн', 'Shield of the Stein Rune', 235, 'rare', true, { ...SHIELD, mods: [{ k: 'res.all', if: 'vs:ranged' }] }),
   runed('stein-rune-boots', 'Сапоги с руной Стейн', 'Boots of the Stein Rune', 235, 'uncommon', true, {
     ...WEAR, mods: [{ k: 'adv.save-str' }],
-    acts: [{ id: 'stein-rune-boots-stand', n: 'Устоять на ногах', cost: 'reaction', note: 'вас сбивают с ног: вы не падаете ничком' }],
+    acts: [{ id: 'stein-rune-boots-stand', n: 'Устоять на ногах', cost: 'reaction', when: 'pushed', note: 'вас сбивают с ног: вы не падаете ничком' }],
   }),
   runed('vind-rune-armor', 'Доспех с руной Винд', 'Armor of the Vind Rune', 235, 'uncommon', true, { ...ARMOR, mods: [{ k: 'speed.walk.add', v: 5 }, { k: 'stealth.armor' }] }),
   runed('vind-rune-boots', 'Сапоги с руной Винд', 'Boots of the Vind Rune', 235, 'rare', true, wind('vind-rune-boots')),

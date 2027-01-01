@@ -179,7 +179,7 @@ test('Зелье яда выглядит как лечебное: 3к6 урон�
   const p = put(hero(), 'potion-of-poison');
   const a = act(p.h, 'potion-of-poison-use');
   // спасбросок бросает сам герой, а не цель: Сл названа словами, итог выбирают кнопкой (провален или удался)
-  assert.match(a.note ?? rules.acts.get(a.id).a.note, /спасбросок Телосложения Сл 13/);
+  assert.match(a.note ?? rules.acts.get(a.id)?.a.note, /спасбросок Телосложения Сл 13/);
   const r = run(p.h, { t: 'use', act: a.id }, [4, 4, 4]);
   assert.equal(rollOf(r, r.out.use.rolls[0]).total, 12);
   assert.equal(r.hero.state.hp.cur, Math.max(0, p.h.state.hp.cur - 12), 'хиты уменьшились сами');
