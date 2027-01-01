@@ -314,7 +314,7 @@ html:root body .leaf-t.is-on:last-child { border-image: var(--p-leaf-r); }
 html:root body .leaf-t.is-out { opacity: .3; }
 .leaf-t-ic { flex: none; width: 22px; height: 22px; display: grid; place-items: center; }
 .leaf-t-ic > :is(svg, i) { display: block; width: 21px; height: 21px; }
-html:root body .leaf-t-ic > i { border-radius: 0; -webkit-mask-size: 100%; mask-size: 100%; background-color: currentColor; }
+html:root body .leaf-t-ic > i { border-radius: 0; -webkit-mask-size: 100%; mask-size: 100%; background-color: var(--art-tint, currentColor); }
 .leaf-t-n { font: 500 11px/13px var(--f-text); white-space: nowrap; }
 .leaf-tabs.is-tight > .leaf-t:not(.is-on) > .leaf-t-n { display: none; }
 

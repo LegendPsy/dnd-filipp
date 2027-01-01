@@ -33,6 +33,7 @@ import { partHead } from '../heads.js';
 import { edgeMelt } from '../melt.js';
 import { findBox } from '../fields.js';
 import { pickRow } from '../rows.js';
+import { withArt } from '../sign-art.js';
 
 /** Что было на экране: поиск и место листа; держится, пока открыт тот же герой. */
 const VIEW = { hero: '', q: '', top: 0 };
@@ -145,7 +146,7 @@ export function mountBag2(pane, ctx) {
     box.classList.toggle('has-tabs', keys.length > 0);
     tabs.set(keys.map((key) => {
       const i = secs.findIndex((s) => s.key === key);
-      const ic = TAB[key].ic ? el('i', 'bg-ic it-' + TAB[key].ic) : lineIcon('on-pin', '');
+      const ic = TAB[key].ic ? withArt(el('i', 'bg-ic it-' + TAB[key].ic), 'it-' + TAB[key].ic) : lineIcon('on-pin', '');
       const b = sideTab(ic, TAB[key].n, i < 0 ? null : () => go(i), key === 'hand' ? 'Под рукой' : GROUPS.find((g) => g.id === key)?.n);
       b.dataset.shelf = key;
       if (i >= 0) secs[i].tab = b;

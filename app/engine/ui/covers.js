@@ -8,8 +8,8 @@
 /** Шторка, окно или вопрос поверх листа. Закреплённая шторка — часть самого листа. */
 const COVERS = ':is(.drawer-layer, .side-layer:not(.is-docked), .mg-layer:not(.is-docked), .party-layer):not([hidden]), .app-notice:not(.is-off)';
 
-/** Лист чем-то закрыт. @param {HTMLElement} app */
-export const covered = (app) => !!app.querySelector(COVERS);
+/** Лист чем-то закрыт: своим окном или экраном загрузки, который ещё тает поверх всей страницы (shell/loader.js). @param {HTMLElement} app */
+export const covered = (app) => !!app.querySelector(COVERS) || !!document.querySelector('.boot');
 
 /**
  * Закрыто ли именно это место: на планшете окно ложится на соседнюю страницу, и лист рядом с ним виден целиком.
