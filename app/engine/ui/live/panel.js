@@ -394,9 +394,10 @@ export function mountPanelLive(app, { panels, busy, big, rules, wide }) {
       if (!host || !can() || a.hero === b.hero) return;
       const d = deedOf(a, b, cmd, dice);
       if (!d) return;
-      // бросок играет в своём окне. Начали держать с броском: знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
+      // бросок играет в своём окне. Начали держать с броском: на телефоне шторка так и стоит поверх листа, и сцена ждёт в ней конца броска;
+      // на широком экране знак встаёт в строку «Действует», а нет её на этой вкладке — в плитку справа
       const late = dice && !counts(cmd, rules);
-      if (late && !(d.kind === 'hold' && wide?.() && !nowRow(app))) return;
+      if (late && !(d.kind === 'hold' && (!wide?.() || !nowRow(app)))) return;
       let own = named(host, d, a, b, cmd);
       // своей плитки в шторке нет, а нажали ту, чьё это дело («Удержать взгляд» на «Гипнотическом взгляде», чужой бросок на «Знамении»)
       const by = !own && last && host.contains(last) && PART_WAYS[d.id] ? last.dataset.act || last.dataset.spell || '' : '';
