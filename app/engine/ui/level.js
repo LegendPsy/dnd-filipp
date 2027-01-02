@@ -451,7 +451,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const list = opts.filter((o) => own(o) || opts.off !== 'rule');
     const picks = list.map((o) => {
       const mine = own(o);
-      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || classHints[/** @type {keyof typeof classHints} */ (o.id)] || '';
+      const gist = mine ? `${Number(o.v) - 1} → ${o.v} уровень` : o.lack || (o.gm === 'gave' ? 'мастер разрешил' : classHints[/** @type {keyof typeof classHints} */ (o.id)] || '');
       const b = tileEl(tileOf(ctx, { kind: 'opt', id: o.id, n: o.n, gist }), () => pickClass(o), { lit: true });
       b.dataset.id = o.id;
       b.classList.toggle('is-off', !o.ok);
@@ -481,6 +481,21 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     }
     drawDock();
   }
+  /**
+   * Характеристик меньше, чем просит книга, а мастер не против: его слово записывают прямо здесь, как и прочие разрешения
+   * на листах уровня. Где оно лежит и где его забрать — «Мастер разрешил» в «Настройках» (ui/gm.js). @param {Option} o
+   */
+  function allowClass(o) {
+    const b = linkBtn('Мастер разрешает и так? Взять класс', () => {
+      if (ctx.play({ t: 'gm.set', k: 'cls', id: o.id, v: 1 }).no) return;
+      ctx.redraw();
+      pickClass({ ...o, ok: true });
+      // класс переехал из «Пока нельзя» в «Начать новый», выше по листу: он должен остаться перед глазами
+      body.querySelector(`[data-id="${o.id}"]`)?.scrollIntoView({ block: 'nearest' });
+    }, 'lv-link');
+    b.dataset.allow = 'cls';
+    return b;
+  }
   /** Что даст уровень этого класса, а если его пока нельзя — чего не хватает и что с этим делать. */
   function classDock() {
     const opts = L.classes(hero());
@@ -488,7 +503,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     if (!o) return;
     const ref = 'cls:' + o.id;
     const onTap = hasDesc(ctx, ref) ? () => descSheet(ctx, ref) : null;
-    if (!o.ok) { dock.append(sayCard({ n: o.n, s: `${o.why === opts.ownWhy ? '' : 'Пока нельзя. '}${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap })); return; }
+    if (!o.ok) {
+      dock.append(sayCard({ n: o.n, s: `${o.why} Поднимите прибавкой к характеристикам, и класс откроется.`, onTap }));
+      if (o.gm === 'may') dock.append(allowClass(o));
+      return;
+    }
     // «Увеличение характеристик» тоже: из-за него часто и решают, чьим уровень взять
     const feats = (L.diff(hero(), o.id === dr.cls ? dr : L.start(hero(), o.id))?.feats || []).map((f) => f.n);
     dock.append(sayCard({ n: o.n, facts: `${o.v} уровень класса · кость хитов к${ctx.rules.classes.get(o.id).hd}`,
@@ -1188,8 +1207,8 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       return;
     }
     const own = Object.keys(ctx.sheet.levels || {});
-    const was = saved();
-    askCls = own.length > 1 || !!was?.cls;
+    const begun = saved(), was = begun && fits(begun.dr.cls) ? begun : null;
+    askCls = own.length > 1 || !!was?.cls || !!(begun && !was);
     const last = hero().build.lv[hero().build.lv.length - 1]?.cls;
     kept.clear();
     dr = draft(was?.dr.cls || last || own[0], was?.dr);
@@ -1202,7 +1221,11 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
     const s = now();
     look = answerOf(s)[0] || null;
     byFeat = s.kind === 'asi' && !!s.q?.value?.feat;
+    // начатый класс больше не годится: лист спрашивает заново и говорит о нём, а ответы ждут, если его снова откроют
+    if (begun && !was) { look = begun.dr.cls; kept.set(begun.dr.cls, begun.dr); }
   }
+  /** Можно ли ещё взять уровень этого класса: мастер мог передумать, а характеристики упасть. @param {string} cls */
+  const fits = (cls) => L.classes(hero()).some((o) => o.id === cls && o.ok);
   /** Уровни подряд, «Назад» с первого шага: прошлый уровень снова не взят и стоит на своём итоге; раньше второго — создание. */
   function prev() {
     if (!raise || busy) return;
@@ -1248,6 +1271,7 @@ export function mountLevel(app, ctx, { kv = null, id = '' } = {}) {
       past = L.past(ctx.hero, lvl);
     }
     if (need() !== lvl) { open = false; layer.hidden = true; return; }
+    if (!past && !fits(dr.cls)) { save(); begin(); render(); return; }
     dr = L.start(hero(), dr.cls, dr);
     steps = stepsNow();
     save();
