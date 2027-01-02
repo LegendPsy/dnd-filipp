@@ -312,7 +312,7 @@
   --m-card-on: none;
   --m-tile-rolled: none;
   --p-card: url('../../skins/druid/img/stone.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
-  --p-card-act: url('../../skins/druid/img/stone.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
+  --p-card-act: url('../../skins/druid/img/stone-act.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-bon: url('../../skins/druid/img/stone-bon.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-rea: url('../../skins/druid/img/stone-rea.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
   --p-card-on: url('../../skins/druid/img/stone-on.webp') 40 62 44 fill / 8px 17px 8px / 3px 4px 4px;
@@ -540,7 +540,7 @@
   --p-line: url('../../skins/druid/img/line.webp') 0 0 0 45 fill / 0 0 0 15px / 7.5px 0;
   --m-steps: url('../../skins/druid/img/fill-bar.webp') 50% / 100% 130% no-repeat;
   --m-bar-hp: url('../../skins/druid/img/blood.webp') 50% / 100% 118% no-repeat;
-  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px; --p-box-act: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px;
+  --p-box: url('../../skins/druid/img/box.webp') 20 / 6.7px / 1px; --p-box-act: url('../../skins/druid/img/box-act.webp') 20 / 6.7px / 1px;
   --p-box-bon: url('../../skins/druid/img/box-bon.webp') 20 / 6.7px / 1px;
   --p-box-rea: url('../../skins/druid/img/box-rea.webp') 20 / 6.7px / 1px;
   --art-roll: url('../../skins/druid/img/root.webp');
