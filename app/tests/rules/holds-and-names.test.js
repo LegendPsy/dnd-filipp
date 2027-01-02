@@ -60,6 +60,7 @@ test('Оружие +1 зовётся своим именем: в сумке, в 
   assert.equal(itemName(rules, { id: 'plus-1-weapon', base: 'hand-crossbow' }), 'Ручной арбалет +1');
   assert.equal(itemName(rules, { id: 'weapon-of-warning', base: 'rapier' }), 'Оружие предупреждения: рапира');
   assert.equal(itemName(rules, { id: 'plus-1-weapon' }), 'Оружие +1');
+  for (const n of [1, 2, 3]) assert.equal(itemName(rules, { id: `plus-${n}-shield`, base: 'shield' }), `Щит +${n}`, 'слово «щит» один раз (ВП-58)');
   let h = hero('warlock', 5, 'hexblade', { score: { str: 8, dex: 14, con: 14, int: 10, wis: 10, cha: 18 } });
   h = run(h, [{ t: 'item.add', id: 'plus-1-weapon', base: 'longsword' }]);
   const uid = h.bag.items.at(-1).uid;

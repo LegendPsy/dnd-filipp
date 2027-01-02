@@ -44,7 +44,7 @@ import { bare, faceOf } from './whole.js';
  * @property {string} [from]          вещь от друга: чьё имя сказать, когда она ляжет в сумку
  * @property {string} [res]           ответ сервера, если герой его ещё не получил: 'yes' или причина отказа
  *
- * @typedef {{wait: Intent[], led: {n: number, move: Move, op?: string, at?: number}[], num: number, said?: {n: string, no: string, kind: string}, got?: Got[]}} Box
+ * @typedef {{wait: Intent[], led: {n: number, move: Move, op?: string, at?: number}[], num: number, said?: {n: string, no: string, kind: string, key?: string}, got?: Got[]}} Box
  * @typedef {{x: Omit<Intent, 'at'>, move: Move, uid?: string}} Deal
  * @typedef {{by: string, it: any, n: number, uid: string}} Got  вещь пришла от друга, а игрок ещё не нажал «Понятно»
  *   wait — очередь; led — перекладывания для догоняющего героя; num — номер последнего; said — отказ, который игрок ещё не видел
@@ -311,7 +311,7 @@ export function makePost(o) {
       return true;
     }
     const rest = { ...b, wait: b.wait.filter((w) => w.op !== x.op) };
-    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind } }, move, x.kind === 'take' ? x.op : x.op + '-', x)) return false;
+    if (write(yes ? rest : { ...rest, said: { n: x.n, no: res, kind: x.kind, key: x.key } }, move, x.kind === 'take' ? x.op : x.op + '-', x)) return false;
     tell(x.op, yes ? 'yes' : 'no');
     host?.changed();
     return true;

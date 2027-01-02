@@ -5,7 +5,8 @@
 //    соратники уже видят, не уходит вовсе: заговор ничего в ней не меняет.
 // 2. Сервер позвонил (live.js) → если «Партия» на экране, забираем новое. Свой же звонок узнаём по версии: ответ сервера на
 //    своё изменение её уже принёс. «Партия» не на экране → ничего: новое заберём, когда её откроют.
-// 3. Канала нет → спрашиваем раз в 10 с, пока «Партия» на экране. Вернулись, появилась сеть, канал открылся → сразу.
+// 3. Канала нет → спрашиваем раз в 10 с, пока «Партия» на экране. Вернулись, появилась сеть → сразу. Канал открылся → сразу, на каком
+//    бы экране ни был игрок: пока его не было, звонок «друг прислал вещь» мог пройти мимо (ВП-51). Партию телефон ещё не знает → тоже.
 // 4. Сервер не ответил → пробуем сами (retry.js), пока есть что отдать или на что смотреть.
 // 5. Один вопрос за раз. Телефон говорит, какую версию показывает; нового нет — ответ короткий.
 // 6. Два устройства одного героя: второе отстаёт на пару секунд, и его карточка старше. У карточки есть версия (ver), сервер
@@ -66,6 +67,7 @@ export function makePartySync(o) {
   let off = false, awake = true;
   let must = false; // спросить, даже если ничего не слышали
   let heard = 0; // версия из звонка
+  let missed = false; // звонки могли пройти мимо, а сервер ещё не ответил, что нового
   let tried = ''; // карточка с версией, которую уже отдавали: сервер её не взял — второй раз не поможет
   let started = -Infinity;
   /** @type {Promise<void> | null} */
@@ -75,7 +77,7 @@ export function makePartySync(o) {
   let due = 0;
   /** @type {any} */
   let beat = null;
-  const retry = makeRetry({ run: () => { if (seen() || owes()) void ask(); }, setTimer, clearTimer });
+  const retry = makeRetry({ run: () => { if (seen() || owes() || missed) void ask(); }, setTimer, clearTimer });
 
   try {
     const was = JSON.parse(kv?.getItem(PARTY_KEY(hero)) || 'null');
@@ -152,6 +154,7 @@ export function makePartySync(o) {
       if (off) return;
       if (r.ok || r.firm) {
         retry.ok();
+        missed = false;
         if (x) tried = x.key;
       } else {
         retry.fail();
@@ -192,7 +195,9 @@ export function makePartySync(o) {
         if (back) retry.wake();
         awake = true;
         if (back) tick();
-        if (seen() || owes() || (back && have() && o.own() && now() - started > HERE_MS / 4)) void ask();
+        // канал открыт: с этой минуты звонки идут, а до неё могли пройти мимо
+        if (have() && o.own() && o.live?.ready('party')) missed = true;
+        if (seen() || owes() || missed || (back && have() && o.own() && now() - started > HERE_MS / 4)) void ask();
         return;
       }
       heard = Math.max(heard, v);
@@ -233,7 +238,8 @@ export function makePartySync(o) {
     /** Свой герой изменился. */
     touch() {
       if (running) return;
-      if (have() && o.own() && started === -Infinity) must = true; // приложение только открыли: друзьям видно, что герой на связи
+      // приложение только открыли: друзьям видно, что герой на связи; новое устройство узнаёт, есть ли у героя партия
+      if (have() !== null && o.own() && started === -Infinity) must = missed = true;
       if (must || owes()) plan(CARD_MS);
     },
     stop,

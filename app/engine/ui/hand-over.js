@@ -3,8 +3,7 @@
 // Где вещь, пока она в пути, и почему она не двоится: engine/store/post.js и функция сервера app_party_change.
 
 import { el, say } from './tabs/parts.js';
-import { stepBtn } from './kit.js';
-import { stepLine } from './fields.js';
+import { countRow } from './fields.js';
 import { pickRow, rowList, facePic } from './rows.js';
 import { chooseOne, pickList } from './picks.js';
 import { actsOf } from './drawer.js';
@@ -37,10 +36,7 @@ export function giveSheet(ctx, it, hand) {
       const out = el('p', 'drawer-foot bg-out');
       if (have > 1) {
         const count = el('div', '');
-        const paint = () => {
-          const by = (/** @type {number} */ d) => stepBtn(d, () => { n += d; paint(); }, { off: n + d < 1 || n + d > have, say: d < 0 ? 'Меньше' : 'Больше' });
-          count.replaceChildren(stepLine(`Сколько из ${num(have)}`, [by(-1), by(1)], num(n), 'bg-count'));
-        };
+        const paint = () => count.replaceChildren(countRow({ n, max: have, set: (to) => { n = to; paint(); } }));
         paint();
         box.append(count);
       }
@@ -100,11 +96,7 @@ export function thingSheet(ctx, m, hand) {
       /** @type {any} */
       let it = null;
       let n = 1;
-      const paint = () => {
-        const have = it?.n ?? 1;
-        const by = (/** @type {number} */ d) => stepBtn(d, () => { n += d; paint(); }, { off: !it || n + d < 1 || n + d > have, say: d < 0 ? 'Меньше' : 'Больше' });
-        count.replaceChildren(stepLine(it && have > 1 ? `Сколько из ${num(have)}` : 'Сколько', [by(-1), by(1)], num(n), 'bg-count'));
-      };
+      const paint = () => count.replaceChildren(countRow({ n, max: it?.n ?? 1, off: !it, set: (to) => { n = to; paint(); } }));
       const acts = actsOf(box);
       const mark = chooseOne(acts, {
         wait: 'Выберите вещь', word: (/** @type {any} */ x) => ['Отдать', itemName(ctx, x)],

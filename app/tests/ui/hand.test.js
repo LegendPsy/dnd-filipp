@@ -160,3 +160,22 @@ test('взял вещь из запасов внизу «Партии»: лис�
   assert.equal(await top(), 0);
   await done();
 });
+
+test('друг забрал три вещи: одна строка «Получено», соратники не уезжают вниз (ВП-54)', async () => {
+  const { page, done } = await open('tab=party', undefined, [{ uid: 'z5', name: 'Мел' }]);
+  const to = await page.evaluate((id) => /** @type {any} */ (window).partyServer.members.get(id).seat, IVELA);
+  for (const [i, name] of ['Мел', 'Свеча', 'Нить'].entries()) {
+    const op = String(i).repeat(24);
+    await friend(page, ME, { hand: { to, it: { uid: 'q' + i, name }, n: 1 } }, op);
+    await friend(page, IVELA, { fetch: op }, 'e'.repeat(23) + i);
+  }
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('fight'));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.go('party'));
+  const sent = page.locator('.party-sent');
+  await sent.locator('.hand-done').waitFor();
+  assert.match(await sent.innerText(), /Получено\s+Ивеля: Нить, Свеча, Мел/);
+  assert.equal(await sent.locator('.pk-row').count(), 1);
+  assert.ok(await page.evaluate(() => /** @type {Element} */ (document.querySelector('.party-m')).getBoundingClientRect().top < /** @type {Element} */ (document.querySelector('.party-sent')).getBoundingClientRect().top));
+  await done();
+});

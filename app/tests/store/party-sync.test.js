@@ -92,7 +92,7 @@ test('приложение открыто: раз в четыре минуты �
   assert.equal(a.calls(), 0, 'свернули — молчит');
   a.live.wake();
   await live4(1000);
-  assert.equal(a.calls(), 1, 'вернулись — сразу на связи');
+  assert.equal(a.calls(), 2, 'вернулись — сразу на связи, и ещё раз, когда канал открылся: звонок между ними прошёл бы мимо');
 });
 
 test('друг пропал со связи: это приходит с коротким ответом и так же уходит', async () => {
@@ -293,4 +293,29 @@ test('убрали из партии — телефон помнит, из ка�
   again.sync.forget();
   await again.sync.ask();
   assert.deepEqual([again.sync.party, again.sync.lost, server.members.has(B)], [null, null, false]);
+});
+
+test('друг передал вещь, пока связи не было: она приходит, как только канал открылся, на любом экране (ВП-51)', async () => {
+  const { a, b, server, net, live4 } = await two();
+  b.st.seen = false;
+  b.st.off = true;
+  b.live.rest(); // связь пропала: сокет закрыт, звонок уйдёт мимо
+  const to = server.members.get(B)?.seat;
+  await a.api.change(A, { hand: { to: to ?? '', it: { uid: 'q', name: 'Кинжал' }, n: 1 } }, 'e'.repeat(24));
+  b.st.off = false;
+  b.live.wake();
+  await live4(2000);
+  assert.equal(b.sync.party?.mail?.filter((x) => !x.got).length, 1);
+  b.calls();
+  await live4(30_000);
+  assert.equal(b.calls(), 0, 'спросил и замолчал');
+  assert.ok(net);
+});
+
+test('новое устройство: партию герой узнаёт сразу, «Партию» открывать не нужно (ВП-51)', async () => {
+  const t = table(), b = t.phone(B, 'Б');
+  b.st.seen = false;
+  b.sync.touch();
+  await t.live4(1500);
+  assert.equal(b.sync.party?.code, 'K7M4PX');
 });

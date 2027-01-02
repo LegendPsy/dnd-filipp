@@ -167,7 +167,7 @@ test('сервер отказал: взять — ничего не пришло
   const r = /** @type {any} */ (a.post.take({ key: 'money:gp', n: '500 золотых', ch: { party: CODE, money: { gp: -500 } }, own: { m: { gp: 500 } } }));
   assert.equal(await r.done, 'no');
   assert.equal(gp(a.hero()), 340);
-  assert.deepEqual(a.post.said(), { n: '500 золотых', no: 'money', kind: 'take' });
+  assert.deepEqual(a.post.said(), { n: '500 золотых', no: 'money', kind: 'take', key: 'money:gp' });
   // палочка с потраченными зарядами: из партии вышли, пока она ехала
   const wand = a.hero().bag.items.find((/** @type {any} */ x) => x.id === 'wand-of-magic-missiles');
   server.s.members.delete(ME);

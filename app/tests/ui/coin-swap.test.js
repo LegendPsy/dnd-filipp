@@ -127,3 +127,36 @@ test('казна: тот же обмен одним действием чере�
   await page.waitForFunction(() => /** @type {any} */ (document.querySelector('.cb-coin[data-k="sp"]'))?.disabled === false);
   await done();
 });
+
+for (const [name, size] of /** @type {[string, any][]} */ ([['телефон', undefined], ['ноутбук', { viewport: { width: 1280, height: 720 }, isMobile: false }]])) {
+  test(`казна, ${name}: отменить поздно — отказ сказан один раз и входит в своё место, окно не прыгает (ВП-50, ВП-55)`, async () => {
+    const { page, done } = await open('party', size);
+    await page.locator('.party-money').click();
+    await page.locator(coin('gp')).waitFor();
+    await stands(page);
+    const box = () => page.evaluate(() => { const r = /** @type {Element} */ (document.querySelector('.drawer.is-in')).getBoundingClientRect(); return [r.left, r.width].map(Math.round); });
+    const was = await box();
+    await drag(page, coin('gp'), coin('sp'));
+    await page.locator('.cb-undo:visible').waitFor();
+    await calm(page);
+    await page.evaluate(() => { const p = /** @type {any} */ (window).partyServer.parties.get('K7M4PX'); p.money.sp = 1; p.rev++; });
+    await page.locator('.cb-undo:visible').click();
+    await page.waitForFunction(() => /в казне столько уже нет/.test(document.querySelector('.cb-say')?.textContent || ''));
+    await page.waitForTimeout(400);
+    assert.deepEqual(await page.locator('.party-net').allInnerTexts(), [], 'второй раз не сказано');
+    assert.ok(await page.locator('.cb-say').evaluate((e) => e.scrollHeight <= e.clientHeight + 1), 'слова не лезут на монеты');
+    assert.deepEqual(await box(), was);
+    await page.locator('.party-coin-row[data-coin="cp"] .k-step', { hasText: '−1' }).first().click();
+    await page.waitForFunction(() => !/Не вышло/.test(document.querySelector('.cb-say')?.textContent || ''));
+    await page.locator('.party-coin-row[data-coin="cp"] .k-step:enabled').first().waitFor();
+    // «Отменить» удалась: окно тоже на месте
+    await drag(page, coin('sp'), coin('cp'));
+    await page.locator('.cb-undo:visible').waitFor();
+    await calm(page);
+    await page.locator('.cb-undo:visible').click();
+    await page.locator('.cb-hint').waitFor();
+    await page.waitForTimeout(400);
+    assert.deepEqual(await box(), was);
+    await done();
+  });
+}
