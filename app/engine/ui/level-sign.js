@@ -71,10 +71,10 @@ export function medal(n, o = {}) {
 
 /**
  * Слова кнопки «Взять N уровень»: одни и те же в окне уровня и в «Пути героя».
- * @template {HTMLElement} T @param {T} b @param {number} lvl @returns {T}
+ * @template {HTMLElement} T @param {T} b @param {number} lvl @param {string} [cls] чей уровень, когда классов может быть два @returns {T}
  */
-export function takeWords(b, lvl) {
-  b.append(plusSign('lv-go-s'), `Взять ${lvl} уровень`);
+export function takeWords(b, lvl, cls = '') {
+  b.append(plusSign('lv-go-s'), `Взять ${lvl} уровень${cls ? `: ${cls}` : ''}`);
   return b;
 }
 

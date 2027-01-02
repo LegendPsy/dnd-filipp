@@ -32,6 +32,7 @@ import { HOLD, freeOfMagic, slows } from './freed.js';
 import { inFlow, paidBy } from './flow.js';
 import { asHitOf } from './when.js';
 import { bestCast, bestFirst } from './whose.js';
+import { slotOwn } from './ritual.js';
 import { gmLens, bookScores, GM_SRC } from './gm.js';
 import { gmTook } from '../format/gm.js';
 import { ModBag, chargesOf, toEntries, toEntry, splitIf, makeSubst, valueOf, parseToken, fitsRoll, kindsOf, sumRes } from './mods.js';
@@ -1113,6 +1114,7 @@ export function derive(hero, rulesIn, opt = {}) {
   const addSpell = (id, info) => {
     const rec = rules.spells.get(id);
     if (!rec || !allowed(rec)) return;
+    if (gm && info.by !== GM_SRC.id && info.how !== 'list' && gm.took(`spell.${id}`, `${info.cls ?? info.from ?? 'own'}:${info.how}`)) return;
     const key = `${id}|${info.cls ?? ''}|${info.how}|${info.res ?? ''}`;
     if (spells.has(key)) return;
     // дальность растёт с уровнем героя (Уход за умирающим 2024: 15, 30, 60, 120 футов)
@@ -1187,6 +1189,16 @@ export function derive(hero, rulesIn, opt = {}) {
   for (const [k, t] of Object.entries(tomes)) if (t.ab) for (const id of st.book?.[k] || []) addSpell(id, { how: 'known', by: t.f.id, ab: t.ab, from: 'feat', ritual: 'only' });
   for (const [cid, list] of Object.entries(st.prep || {})) for (const id of /** @type {string[]} */ (list)) addSpell(id, { cls: cid, how: 'prepared' });
   for (const g of b.gain || []) if (g.kind === 'spell') addSpell(g.id, { cls: g.cls, how: 'known', by: 'gain' });
+  // «Мастер разрешил»: чужое заклинание накладывают тем классом, в чьём списке оно есть, нет такого — тем, у кого числа
+  // лучше; герой без магии — лучшей из Интеллекта, Мудрости и Харизмы. Уже есть как своё — второй раз не кладём
+  if (gm) for (const id of gm.given('spell')) {
+    const rec = rules.spells.get(id);
+    if (!rec || [...spells.values()].some((s) => s.id === id && s.how !== 'list' && (s.lvl === 0 || slotOwn(s)))) continue;
+    const its = spellcasting.filter((sc) => (rec.lists || []).includes(castOf(rules, sc.cls, w.subs[sc.cls])?.list) || sc.adds.has(id));
+    const cls = bestCast(its.length ? its : spellcasting)?.cls;
+    const ab = cls ? undefined : ['int', 'wis', 'cha'].reduce((a, x) => (mod[x] > mod[a] ? x : a));
+    addSpell(id, { cls, how: rec.lvl ? 'known' : 'cantrip', by: GM_SRC.id, ab });
+  }
   // ——— облик: что в этом теле можно ———
   // недоступное из листа уходит целиком (Алексей 2026-12-23: «если персонаж в облике чего-то не может, ему это не
   // отображается»), причина остаётся в off: по ней отказывает команда, если её всё-таки позвали
