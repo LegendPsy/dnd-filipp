@@ -91,7 +91,7 @@ export function psiSheet(ctx, id, again) {
         }
         const g = tray(`psi.${w}`, [
           ...list.map((a) => tile(ctx, { kind: 'act', act: a }, () => { openPinned(ctx, { k: 'act', id: a.id }); })),
-          ...sp.map((/** @type {any} */ s) => tile(ctx, { kind: 'spell', rec: ctx.rules.spells.get(s.id), sp: s }, () => { openPinned(ctx, { k: 'spell', id: s.id }); })),
+          ...sp.map((/** @type {any} */ s) => tile(ctx, { kind: 'spell', rec: ctx.rules.spells.get(s.id), sp: s }, () => { openPinned(ctx, { k: 'spell', id: s.id, pay: s.res }); })),
         ]);
         g.dataset.stay = '';
         box.append(settle(g));

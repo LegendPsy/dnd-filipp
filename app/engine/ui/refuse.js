@@ -4,13 +4,14 @@
 //  1. обычно отказ показывает сам экран, рядом с кнопкой: noLine/fixLine (tabs/fight.js), вид «Записка»;
 //  2. если экран отказ не показал (забыл, закрыл шторку), через кадр его показывает этот файл: записка шторкой
 //     «Сначала вот что» с теми же словами и кнопкой туда, где это решается;
+//     Так же с вопросом ядра (need): экран его не прочёл — спросит окно «Остался вопрос», и дело дойдёт до конца;
 //  3. то, что мешает (идущий бой, чужой ход, 0 хитов, состояние), загорается ровной рамкой и горит, пока шаг не
 //     получится. Ничего не мигает по таймеру: рамка появляется в ответ на нажатие и стоит неподвижно.
 // Проверка tests/ui/refuse.test.js: нажимает всё подряд в состояниях «бой», «чужой ход», «0 хитов», «запасы пусты»
 // и падает, если после отказа ядра его слов нет на экране.
 
 import { el, scrollNear } from './tabs/parts.js';
-import { noLine } from './tabs/fight.js';
+import { noLine, askNeed } from './tabs/fight.js';
 
 /** Что загорается: по тому, куда ведёт отказ (go), и по его коду. Ключ — слово в data-blocker листа (стили в sheet.css). */
 const BLOCKER = /** @type {Record<string, string>} */ ({
@@ -56,14 +57,45 @@ function showWords(app, text) {
 }
 
 /**
+ * Вопрос ядра, который экран пропустил: своим окном, ответ доводит дело до конца.
+ * @param {import('./sheet.js').SheetCtx} ctx @param {any} no @param {any} cmd
+ */
+function askLost(ctx, no, cmd) {
+  ctx.drawer.push({
+    title: 'Остался вопрос',
+    body: (/** @type {HTMLElement} */ box) => {
+      // вопрос собирается до показа: тогда ответы стоят в самом окне, а не вторым окошком поверх пустого
+      const ask = (/** @type {any} */ q, /** @type {any} */ c) => {
+        const out = el('div', 'ft-note refuse-ask');
+        askNeed(ctx, out, q, c, send);
+        box.replaceChildren(out);
+      };
+      const send = (/** @type {any} */ c) => {
+        const r = ctx.play(c);
+        if (r.no?.need) { ask(r.no, c); return; }
+        ctx.redraw();
+        if (r.no) noLine(ctx, /** @type {HTMLElement} */ (box.firstElementChild), r.no, () => send(c));
+        else if (box.isConnected) ctx.drawer.back();
+      };
+      ask(no, cmd);
+    },
+  });
+}
+
+/**
  * @param {HTMLElement} app лист (.sheet)
  * @param {import('./sheet.js').SheetCtx} ctx
  */
 export function mountRefuse(app, ctx) {
   app.addEventListener('app-refused', (ev) => {
-    const { no } = /** @type {CustomEvent} */ (ev).detail || {};
-    // need — не отказ, а вопрос («В кого превратиться?»): экран сам показывает выбор и повторяет шаг
-    if (!no?.n || no.need) return;
+    const { no, cmd, heard } = /** @type {CustomEvent} */ (ev).detail || {};
+    if (!no?.n) return;
+    // need — не отказ, а вопрос («В кого превратиться?»): экран сам показывает выбор и повторяет шаг. Не прочёл вопроса
+    // (пропустил, дело не сделано: ОБ-2, урон по стае зомби) — спрашиваем здесь
+    if (no.need) {
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (heard && !heard()) askLost(ctx, no, cmd); }));
+      return;
+    }
     const key = BLOCKER[no.go] || BLOCKER[no.code];
     if (key) app.dataset.blocker = key;
     else delete app.dataset.blocker;

@@ -60,7 +60,7 @@ export function starSheet(ctx, o = {}) {
     box.append(pickGrid(Object.keys(ST).map((x) => ({ v: x, pic: starPic(x, x === now), n: ST[x].n, s: x === now ? 'горит' : ST[x].s })), k, (v) => { k = v; draw(); }, { cls: 'is-star', label: 'Созвездие' }), say);
     if (hasFeat(ctx, OMEN)) omenPart(ctx, box, out, again);
     const bolt = ctx.sheet.res?.[BOLT];
-    if (bolt) box.append(head('С карты, даром'), rows([row('Направляющий снаряд', pips(BOLT, bolt), 'Заклинание без ячейки. Нажмите, чтобы наложить.', () => { openPinned(ctx, { k: 'spell', id: BOLT }); })]));
+    if (bolt) box.append(head('С карты, даром'), rows([row('Направляющий снаряд', pips(BOLT, bolt), bolt.left ? 'Заклинание без ячейки. Нажмите, чтобы наложить.' : 'С карты на сегодня всё. Нажмите, чтобы наложить ячейкой.', () => { openPinned(ctx, { k: 'spell', id: BOLT, pay: BOLT }); })]));
     if (o.fix) fixPart(ctx, box, resFixes(ctx, OMEN), again);
     top.append(pay, b, f);
     draw();

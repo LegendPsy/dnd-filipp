@@ -21,6 +21,7 @@ import {
   askNeed, askThen, askOf, pickLabel, noLine, fixLine, castButtons, numField,
   logOf, d20Text, useHead, dmgWord, COST_WORDS, rollOut, useMark, inWin, useTail, saveLine, lateWords,
 } from './fight.js';
+import { leaveAfter, LEAVE, moreMark } from '../leave.js';
 import { actsOf } from '../drawer.js';
 import { tileOf, marksOf } from '../tile.js';
 import { rollTile, condTile, deedBtn, advSwitch, softBtn } from '../kit.js';
@@ -85,12 +86,15 @@ export function leftWord(left) {
 
 /**
  * Окно призванного: одна часть его листа (броски, хиты, состояния, о существе). Отозвать — tabs/recall.js.
- * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string, adv?: number, magic?: boolean, heal?: boolean}} [st]
+ * @param {any} ctx @param {string} uid @param {{mode?: SumMode, note?: string, adv?: number, magic?: boolean, heal?: boolean, gone?: boolean}} [st] gone — только что погиб, и читать в окне больше нечего
  */
 export function sumSheet(ctx, uid, st = {}) {
-  const x = sumList(ctx).find((y) => y.s.uid === uid);
+  const list = sumList(ctx);
+  const x = list.find((y) => y.s.uid === uid);
   if (!x) {
-    ctx.drawer.show({ title: 'Призванный ушёл', body: (box) => { if (st.note) box.append(el('p', 'ft-note', st.note)); say(box, 'Его больше нет рядом. Вернуть последний шаг можно кнопкой «Отменить» вверху экрана.'); } });
+    // окно уже уходит само (leave.js), а слова о погибшем ещё не прочитаны: их говорит лист следующего существа
+    if (st.gone && list.length) { sumPick(ctx, '', st.note || ''); return; }
+    ctx.drawer.show({ title: 'Призванный ушёл', body: (box) => { if (st.note) box.append(moreMark(el('p', 'ft-note', st.note), 'ушёл последний, вкладки больше нет: что случилось, читают здесь')); say(box, 'Его больше нет рядом. Вернуть последний шаг можно кнопкой «Отменить» вверху экрана.'); } });
     return;
   }
   const s = x.s;
@@ -300,6 +304,9 @@ export function hurtNote(ctx, out) {
   return p.length ? ` ${p.join(' ')}` : '';
 }
 
+/** Погиб или ранен просто так: читать в окне нечего, и оно уходит само (leave.js). @param {any} r ответ ядра на summon.hurt */
+const quiet = (r) => leaveAfter({ t: 'summon.hurt' }, r, false, null) === LEAVE;
+
 /** Бросок без вида урона: сколько хитов засыпает, сколько минут, сколько крови выпито. @param {any[]|undefined} dmg */
 export const justNumber = (dmg) => !!dmg?.length && dmg.every((/** @type {any} */ d) => d.t === 'none');
 
@@ -352,7 +359,9 @@ function hpPart(ctx, box, x, st) {
   // какие виды урона важны: у него сопротивление, иммунитет или уязвимость
   // сопротивление немагическому оружию: дробящий, колющий, рубящий тоже важны (ядро спросит, магический ли удар)
   const nm = s.props?.nm ? (s.props.nm.t || ['blunt', 'pierce', 'slash']) : [];
-  const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln, ...nm])].filter((t) => DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)]);
+  // стойкость нежити: от урона излучением она не спасает (MM, Undead Fortitude), поэтому излучение тоже важно
+  const fort = !!s.props?.fort;
+  const kinds = [...new Set([...s.res, ...s.imm, ...s.vuln, ...nm, ...(fort ? ['rad'] : [])])].filter((t) => DAMAGE[/** @type {keyof typeof DAMAGE} */ (t)]);
   // в стае урон можно записать сразу нескольким
   const hurt = numField('Сколько урона');
   const pack = !nm.length ? packPart(ctx, box, x) : null;
@@ -361,15 +370,14 @@ function hpPart(ctx, box, x, st) {
   let type;
   if (kinds.length) {
     const nmWord = nm.length ? `${s.props.nm.imm ? 'иммунитет' : 'сопротивление'} к немагическому оружию${s.props.nm.but === 'silver' ? ' (кроме посеребрённого)' : s.props.nm.but === 'adamantine' ? ' (кроме адамантинового)' : ''}` : '';
-    box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
+    box.append(el('p', 'drawer-foot', `Вид урона важен: ${[resWords(s), nmWord, fort ? 'излучение: стойкость нежити от него не спасает' : ''].filter(Boolean).join('; ')}. Если урон другой, не выбирайте.`));
     box.append(dmgPicks(kinds, { label: 'Вид урона', set: (t, on) => { type = on ? t : undefined; } }));
   }
   const go = deedBtn('Записать урон', () => {
     const n = Math.floor(Number(hurt.inp.value));
     if (!(n > 0)) { out.textContent = 'Впишите, сколько урона.'; return; }
     if (pack && pack.others().length) {
-      const note = pack.hurt(n, type);
-      sumSheet(ctx, s.uid, { note });
+      pack.hurt({ t: 'summon.hurt', n, ...(type ? { type } : {}) }, out, again);
       return;
     }
     sumPlay(ctx, out, { t: 'summon.hurt', uid: s.uid, n, ...(type ? { type } : {}) }, (r) => {
@@ -378,7 +386,7 @@ function hpPart(ctx, box, x, st) {
       const how = { res: 'сопротивление, вдвое меньше', imm: 'иммунитет, урона нет', vuln: 'уязвимость, вдвое больше' }[/** @type {'res'|'imm'|'vuln'} */ (hp?.res)] || '';
       const got = hp ? -hp.n : n;
       const note = `${r.out.absorb !== undefined ? '' : `Урон ${got}${how ? ` (${how})` : ''}.`}${gone ? r.out.frail ? '' : ` Хиты на нуле: ${x.name} исчезает.` : ` Осталось ${hp?.cur ?? '?'} хитов.`}${hurtNote(ctx, r.out)}`;
-      sumSheet(ctx, s.uid, { note });
+      sumSheet(ctx, s.uid, { note, gone: quiet(r) });
     }, () => again(''));
   });
   box.append(go, out);
@@ -398,23 +406,55 @@ function packPart(ctx, box, x) {
   box.append(el('p', 'tk-field-n', 'Кого задело тем же уроном'), wrap);
   return {
     others: () => [...on],
-    /** @param {number} n @param {string|undefined} type */
-    hurt: (n, type) => {
+    /**
+     * Один и тот же урон каждому отмеченному. Сначала все вопросы ядра (стойкость нежити: был ли крит), и только потом
+     * запись: ответ один на всю стаю, удар общий. В итоге названы только те, кому урон записан (ОБ-2).
+     * @param {any} cmd summon.hurt без uid @param {HTMLElement} out куда спросить @param {(note: string) => void} again
+     */
+    hurt: (cmd, out, again) => {
       const hit = [x, ...mates.filter((y) => on.has(y.s.uid))];
-      /** @type {string[]} */
-      const gone = [];
-      let said = '';
-      let got = n; // сопротивление, иммунитет и уязвимость у одинаковых существ одинаковые
-      for (const y of hit) {
-        const r = ctx.play({ t: 'summon.hurt', uid: y.s.uid, n, ...(type ? { type } : {}) });
-        if (r.no) continue;
-        const hp = r.events.find((/** @type {any} */ e) => e.t === 'summon.hp');
-        if (hp?.res) got = -hp.n;
-        const more = hurtNote(ctx, r.out);
-        if (more) said += ` ${y.name}:${more}`;
-        if (r.events.some((/** @type {any} */ e) => e.t === 'summon.out')) gone.push(y.name);
-      }
-      return `Урон ${got}: ${hit.map((y) => y.name).join(', ')}.${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}${said}`;
+      const send = (/** @type {any} */ c) => {
+        for (const y of hit) {
+          const q = askOf(ctx, { ...c, uid: y.s.uid });
+          if (q.need) { askNeed(ctx, out, q.no, c, send); return; }
+        }
+        /** @type {Array<{y: {s: any, name: string}, r: any}>} */
+        const all = [];
+        let over = false;
+        const hpOf = (/** @type {string} */ uid) => (ctx.hero.state?.sum || []).find((/** @type {any} */ v) => v.uid === uid)?.hp?.cur;
+        const was = new Map(hit.map((h) => [h.s.uid, hpOf(h.s.uid)]));
+        const tell = () => {
+          ctx.redraw();
+          const done = all.filter((e) => !e.r.no);
+          const gone = done.filter((e) => e.r.events.some((/** @type {any} */ v) => v.t === 'summon.out')).map((e) => e.y.name);
+          // сопротивление, иммунитет и уязвимость у одинаковых существ одинаковые
+          const hp = done.map((e) => e.r.events.find((/** @type {any} */ v) => v.t === 'summon.hp')).find((v) => v?.res);
+          const said = done.map((e) => { const more = hurtNote(ctx, e.r.out); return more ? ` ${e.y.name}:${more}` : ''; }).join('');
+          const not = all.filter((e) => e.r.no).map((e) => ` ${e.y.name}: урон не записан. ${e.r.no.n}.`).join('');
+          const note = `${done.length ? `Урон ${hp ? -hp.n : c.n}: ${done.map((e) => e.y.name).join(', ')}.` : ''}${gone.length ? ` ${gone.length > 1 ? 'Исчезли' : 'Исчез'}: ${gone.join(', ')}.` : ''}${said}${not}`.trim();
+          sumSheet(ctx, x.s.uid, { note, gone: all.every((e) => e.r.no || quiet(e.r)) });
+        };
+        for (const y of hit) {
+          const e = { y, r: /** @type {any} */ (null) };
+          e.r = ctx.play({ ...c, uid: y.s.uid }, (/** @type {any} */ r2) => {
+            if (over) return;
+            if (r2.cancelled) {
+              over = true;
+              ctx.redraw();
+              // бросок вернули в руку: кому урон остался записан, скажем по самому герою
+              const left = hit.filter((h) => hpOf(h.s.uid) !== was.get(h.s.uid)).map((h) => h.name);
+              again(left.length ? `Бросок отменён. Урон записан: ${left.join(', ')}. Остальным запишите заново.` : '');
+              return;
+            }
+            if (r2.no) return;
+            if (r2.out?.taken !== undefined) e.r = r2;
+            tell();
+          });
+          all.push(e);
+        }
+        tell();
+      };
+      send(cmd);
     },
   };
 }

@@ -121,7 +121,7 @@ async function crawl(hero, tab, where, bad) {
     if (!a) return;
     for (const e of a.errs) if (!/ResizeObserver/.test(e)) bad.push(`${where} → ${path}: ошибка страницы «${e}»`);
     // отказ-вопрос («В кого превратиться?») — это не «нельзя»: экран открывает выбор, слова могут быть другими
-    for (const r of a.refused) if (!r.shown && !(r.code === 'need' && a.mut)) bad.push(`${where} → ${path}: отказ молча («${r.n}»)`);
+    for (const r of a.refused) if (!r.shown && !(r.code === 'need' && r.heard && a.mut)) bad.push(`${where} → ${path}: отказ молча («${r.n}»)`);
     if (!a.mut && !a.refused.length && !dis) bad.push(`${where} → ${path}: нажатие ничего не изменило`);
   };
   const top = await page.evaluate(listTaps);
