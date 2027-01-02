@@ -185,7 +185,7 @@ test('Слово силы: боль: урон любой цели, очаров�
   const c = play(h, [{ t: 'eff.add', spell: 'power-word-pain', way: 'low', by: 'Маг' }]);
   assert.ok(c.sheet.speed.walk <= 10 && c.sheet.cond.includes('charmed'));
   assert.equal(play(c.hero, [STRAIGHT], [15, 4]).last().total, 6);
-  assert.equal(play(c.hero, [{ t: 'roll.save', ab: 'con' }], [15]).last().total, 18); // Телосложение 16, помехи нет
+  assert.equal(play(c.hero, [{ t: 'roll.save', ab: 'con' }], [15]).last().total, 17); // Телосложение 14: по правилам 2024 раса его не поднимает; помехи нет
 });
 
 test('Слово силы: укрепление: 120 временных хитов на всех, себе сколько решили', () => {

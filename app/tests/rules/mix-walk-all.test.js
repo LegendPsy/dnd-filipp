@@ -6,9 +6,9 @@ import assert from 'node:assert/strict';
 import { spread } from '../../tools/mix-walk.js';
 import { fresh } from './mix-walk-known.js';
 
-// на GitHub у каждой половины своя машина (tools/test-part.js, tools/test-day.js); вся работа — 15 минут на четырёх ядрах
-for (const half of [1, 2]) test(`полный обход столов, часть ${half} из 2`, { timeout: 40 * 60_000 }, async () => {
-  const log = await spread([], [half, 2]);
-  assert.ok(log.n.tables > 120 && log.n.heroes > 1500, JSON.stringify(log.n));
+// на GitHub у каждой четверти своя машина (tools/test-part.js, tools/test-day.js); вся работа — около 40 минут на четырёх ядрах
+for (const part of [1, 2, 3, 4]) test(`полный обход столов, часть ${part} из 4`, { timeout: 40 * 60_000 }, async () => {
+  const log = await spread([], [part, 4]);
+  assert.ok(log.n.tables > 60 && log.n.heroes > 1000, JSON.stringify(log.n));
   assert.deepEqual(fresh(log), []);
 });

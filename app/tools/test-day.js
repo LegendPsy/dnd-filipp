@@ -73,7 +73,7 @@ export const NIGHT = [
 const SLICES = /** @type {Record<string, {patterns: string[], min: number[], night?: number, when?: RegExp}>} */ ({
   'tests/ui/sweep.test.js': { patterns: ['часть 1 из 3', 'часть 2 из 3', 'часть 3 из 3'], min: [2.8, 2.8, 2.8, 0.1] },
   'tests/ui/refuse.test.js': { patterns: ['ни нажатий в пустоту — чародей$', 'ни нажатий в пустоту — друидка$'], min: [9, 6, 0.4], night: 2, when: /^engine\/ui\/(refuse|hint)\.js$|^engine\/core\/go\.js$/ },
-  'tests/rules/mix-walk-all.test.js': { patterns: ['часть 1 из 2$'], min: [9, 9] },
+  'tests/rules/mix-walk-all.test.js': { patterns: ['часть 1 из 4$', 'часть 2 из 4$', 'часть 3 из 4$'], min: [10, 10, 10, 10] },
   'tests/ui/sweep-acts.test.js': { patterns: ['во всех шторках — (чародей|art20|berserk)$'], min: [9.5, 7.8] },
 });
 
@@ -84,7 +84,7 @@ const LIVE_LIST = /^engine\/ui\/live\/parts\/(index|mats|rolls)\.js$/;
 
 /** Минуты на GitHub (два прогона 2026-12-31); только чтобы ровно разложить по машинам. Не названные короткие. @type {Record<string, number>} */
 const TIME = {
-  'ui/sweep-acts': 17.3, 'rules/mix-walk-all': 18, 'ui/refuse': 16, 'ui/sweep': 8.6, 'body/dice-carry': 7.2, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4, 'ui/talk2': 6.2,
+  'ui/sweep-acts': 17.3, 'rules/mix-walk-all': 40, 'ui/refuse': 16, 'ui/sweep': 8.6, 'body/dice-carry': 7.2, 'ui/learn-tablet': 6.5, 'ui/learn-tablet2': 6.4, 'ui/talk2': 6.2,
   'ui/learn-desk': 6, 'ui/learn-phone2': 6, 'ui/show': 5.7, 'ui/learn-small2': 5.6, 'ui/learn-phone': 5.5, 'ui/sweep-drawers': 5.5, 'ui/learn-desk2': 5.2,
   'ui/account': 4.9, 'ui/learn-small': 4.9, 'ui/learn-own': 4.6, 'ui/same-buttons': 4.6, 'ui/side2': 4.5, 'ui/auto-mark': 4.4, 'ui/char2': 4.3,
   'ui/window-back': 3.8, 'ui/tile-marks': 3.6, 'ui/magic2': 3.2, 'ui/use2': 3, 'ui/leave': 2.9, 'ui/roll2': 2.8, 'ui/summon2': 2.8, 'ui/use-close': 2.8,
