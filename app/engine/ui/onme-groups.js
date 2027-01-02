@@ -30,6 +30,13 @@ export const ONME_SHORT = {
   hex: 'помеха 1 хар.', 'faerie-fire': 'по вам с преим.', 'cutting-words': '−кость барда', command: 'одно слово', 'stunning-strike': 'ошеломлён',
 };
 
+/**
+ * Подпись плитки «На меня наложили»: у записи другого года своя (Сопротивление 2024 вычитает из урона, а не прибавляет к
+ * спасброску). Подпись заклинания, которым бьют по вам, говорит про заклинателя: для вас остаётся общая.
+ * @param {string} id @param {any} [rec] запись заклинания @returns {string|undefined}
+ */
+export const onMeShort = (id, rec) => (rec?.text?.g && !onMeFoe(rec, false) ? rec.text.g : ONME_SHORT[id]);
+
 /** Свой значок у частых (без своего — значок группы). @type {Record<string,string>} */
 export const ONME_ICON = {
   'shield-of-faith': 'on-shield-of-faith', 'mage-armor': 'on-mage-armor', barkskin: 'on-barkskin', bless: 'on-bless',

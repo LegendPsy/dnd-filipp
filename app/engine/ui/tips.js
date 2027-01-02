@@ -8,7 +8,6 @@
 import { CONDITIONS } from '../format/dict.js';
 import { textsOf } from './texts.js';
 import { el, btn, sayMarked } from './tabs/parts.js';
-import { tableFoot } from './table.js';
 
 /** Текст подсказки: правило или состояние. @param {any} ctx чей лист (его правила стола) @param {string} key @returns {{n: string, s: string, f: string}|undefined} */
 export function tipOf(ctx, key) {
@@ -28,14 +27,7 @@ export function tipSheet(ctx, key) {
   if (!t) return;
   ctx.drawer.push({
     title: t.n, sub: 'правило', read: true,
-    body: (/** @type {HTMLElement} */ box) => {
-      const text = el('div'), say = () => { text.replaceChildren(); sayMarked(text, tipOf(ctx, key)?.f || ''); };
-      // правило другого года выбирают тут же («Правила стола»)
-      const foot = tableFoot(ctx, `rule:${key}`, false, say) || tableFoot(ctx, `cond:${key}`, false, say);
-      if (!foot) { sayMarked(box, t.f); return; }
-      say();
-      box.append(text, foot);
-    },
+    body: (/** @type {HTMLElement} */ box) => { sayMarked(box, t.f); },
   });
 }
 

@@ -52,7 +52,7 @@ export function placesOf(ctx, it) {
         case 'weapon': {
             const props = ((_a = rec.weapon) === null || _a === void 0 ? void 0 : _a.props) || [];
             if (props.includes('two-handed'))
-                return ['both'];
+                return rec.weapon.mount ? ['both', 'main'] : ['both'];
             if (props.includes('versatile'))
                 return ['main', 'off', 'both'];
             return ['main', 'off'];
@@ -116,6 +116,8 @@ export function troubleOf(ctx, it) {
     const warn = ctx.sheet.warn || [];
     if (warn.includes(`no-prof-armor:${it.uid}`)) {
         const shield = ((_a = recOf(ctx, it)) === null || _a === void 0 ? void 0 : _a.cat) === 'shield';
+        if (shield && ctx.rules.play.shieldNoProf === 'no-ac')
+            return { short: 'щит не защищает: нажмите, что сделать', text: 'Вы не владеете щитом: класс доспеха от него не растёт, а больше он ничему не мешает. Уберите его в сумку, и рука освободится для оружия.' };
         return { short: 'нет владения: нажмите, что сделать', text: `Вы не владеете ${shield ? 'щитом' : 'этим доспехом'}: помеха на проверки, спасброски и атаки Силой и Ловкостью, заклинания не накладываются. ${shield ? 'Уберите щит в сумку' : 'Снимите его или наденьте доспех, которым владеете'}, и всё вернётся.` };
     }
     if (warn.includes(`heavy-armor-str:${it.uid}`)) {

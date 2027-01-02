@@ -16,6 +16,8 @@ import { scanTouch, SCAN } from '../helpers/touch.js';
 import { scanLook } from '../helpers/sweep.js';
 import { walk } from '../rules/helpers.js';
 import { rules2014 } from '../../rules/2014/index.js';
+import { makeTables } from '../../rules/table.js';
+import { MIX as FEATS24 } from '../rules/feats24-hero.js';
 import { makeRules } from '../../engine/format/check.js';
 import { apply } from '../../engine/core/apply.js';
 import { derive, PACT_RES } from '../../engine/core/derive.js';
@@ -71,6 +73,14 @@ function stockNames(hero) {
     out.push(r.n || r.src?.n || 'Запас');
   }
   return out;
+}
+
+const tables = makeTables();
+/** Названия запасов самой записи: её умения, счётчики и варианты внутри. @param {any} f @returns {string[]} */
+function ownStocks(f) {
+  const rested = (/** @type {any} */ on) => [on].flat().some((x) => x === 'short' || x === 'long' || x === 'dawn');
+  return [...(f.res || []).filter((/** @type {any} */ r) => rested(r.on)), ...(f.acts || []).filter((/** @type {any} */ a) => a.use && rested(a.use.on))].map((x) => x.n)
+    .concat((f.choose || []).flatMap((/** @type {any} */ c) => (c.from?.opts || []).flatMap((/** @type {any} */ o) => [...ownStocks(o), ...ownStocks(o.data || {})]))).filter(Boolean);
 }
 
 test('числа одного размера и на одних местах у любого героя, низ на экране — четыре телефона', { timeout: 300000 }, async () => {
@@ -265,6 +275,10 @@ test('названия всех запасов из правил входят в
   for (const sub of bundle.subclasses) {
     walk(sub.id, bundle, (l, hero) => { if (l === 5 || l === 11 || l === 20) for (const n of stockNames(hero)) names.add(n); }, sub.cls);
   }
+  // черты обоих годов: обход героев берёт их редко, а запас у них свой
+  const before = names.size;
+  for (const house of [{}, { mix: FEATS24 }]) for (const f of tables.of({ edition: '2014', house }).feats.values()) for (const n of ownStocks(f)) names.add(n);
+  assert.ok(names.size > before + 40, `запасов черт: ${names.size - before}`);
   assert.ok(names.size > 100, `запасов в правилах: ${names.size}`);
   assert.deepEqual(Object.keys(STOCK_SHORT).filter((n) => !names.has(n)), [], 'короткое название есть, а запаса такого в правилах уже нет: уберите строку из STOCK_SHORT');
   const { page, close } = await openChar(browser, sorc(), NARROW);

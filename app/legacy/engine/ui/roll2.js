@@ -1841,6 +1841,7 @@ export function mountRoll2(app, opts = {}) {
             res.append(el('span', 'r2-all r2-late', o.late));
     }
     function flat(v, text, e) {
+        var _a, _b;
         if (!open || !use || !t3 || broken)
             return false;
         turn++;
@@ -1857,6 +1858,9 @@ export function mountRoll2(app, opts = {}) {
         sumOf = null;
         clearRes();
         field.style.minHeight = '';
+        const at = (_b = (_a = use.steps) === null || _a === void 0 ? void 0 : _a.indexOf('Урон')) !== null && _b !== void 0 ? _b : -1;
+        if (at >= 0)
+            stepVals[at] = String(v);
         stage.classList.remove('is-rows');
         hint.textContent = '';
         const line = el('div', 'r2-line');

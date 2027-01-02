@@ -7,10 +7,10 @@ export const ROLL_NAMES = ({
     surge: 'К20 на волну дикой магии', 'surge-table': 'Таблица волн', recharge: 'Перезарядка',
 });
 export function rollMeaning(e, events) {
-    return [meaning(e, events), e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
+    return [meaning(e, events), e.one ? `Выпала 1: «${e.one}»` : '', e.edge ? `Можно «${e.edge}»` : ''].filter(Boolean).join('. ');
 }
 function meaning(e, events) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
     const after = events.slice(events.indexOf(e) + 1);
     const next = (t) => after.find((x) => x.t === t);
     switch (e.kind) {
@@ -36,13 +36,15 @@ function meaning(e, events) {
             return ok ? `Сл ${(_d = c === null || c === void 0 ? void 0 : c.dc) !== null && _d !== void 0 ? _d : e.dc}: концентрация удержана` : `Сл ${(_e = c === null || c === void 0 ? void 0 : c.dc) !== null && _e !== void 0 ? _e : e.dc}: концентрация потеряна`;
         }
         case 'attack':
+            if (e.sure)
+                return 'Промах стал попаданием';
             if (e.crit)
                 return 'Критическое попадание';
             if (e.fumble)
                 return '1 на кубике: промах';
             return e.fate === true ? `${e.dice[0].v} из знамения. Скажите мастеру итог: попали или нет` : 'Назовите число мастеру: попали или нет';
         case 'init':
-            return 'Назовите мастеру: это ваша инициатива';
+            return e.swap === undefined ? 'Назовите мастеру: это ваша инициатива' : `Поменялись: ваша инициатива ${e.swap}, у союзника ${e.total}. Скажите мастеру`;
         case 'dmg':
             return whomWords(e.whom) || 'Назовите урон мастеру';
         case 'heal':
@@ -64,8 +66,12 @@ function meaning(e, events) {
     }
     if (e.fail)
         return 'Провал сам, без броска';
+    if (e.of === 'rest-short' && e.dc !== undefined)
+        return e.ok ? `Сл ${e.dc}: успех, отдых удался` : `Сл ${e.dc}: провал, отдых ничего не дал`;
     if (((_j = e.tags) === null || _j === void 0 ? void 0 : _j.includes('loose')) && e.dc !== undefined)
         return e.ok ? `Сл ${e.dc}: успех, он выходит из-под контроля` : `Сл ${e.dc}: провал, он слушается вас`;
+    if (((_k = e.tags) === null || _k === void 0 ? void 0 : _k.includes('hide')) && e.dc !== undefined)
+        return e.ok ? `Сл ${e.dc}: вы спрятались и невидимы. Найти вас: Сл ${e.total}` : `Сл ${e.dc}: спрятаться не вышло`;
     if (e.dc !== undefined && e.ok !== undefined)
         return `Сл ${e.dc}: ${e.ok ? 'успех' : 'провал'}`;
     if (e.kind === 'check' || e.kind === 'skill' || e.kind === 'save')

@@ -59,7 +59,7 @@ button:not(.ft-gem) .cost:not(.cost-free) { display: none !important; }
    (rs-k<номер>). ОДНИ НА ВСЕ СКИНЫ: «одинаково в любых скинах, это не будет меняться», скин их не задаёт (skin-clean.test.js).
    Свечение не мигает; потрачено — тот же знак тускло. Камешек со значком не мельче 15 точек. */
 .pip.rs.rs-ic { clip-path: none; border-radius: 0; box-shadow: none;
-  background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2200% no-repeat;
+  background: var(--art-res) var(--sg-x) var(--sg-y) / 2300% 2700% no-repeat;
   width: 15px; height: 15px; }
 .rs-cost .pip.rs.rs-ic { width: 14px; height: 14px; }
 .char .pip.rs.rs-ic { width: 13px; height: 13px; }

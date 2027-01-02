@@ -11,6 +11,8 @@ export function compFor(rec, items, rules) {
         if (of)
             return what && plain(of.what) === what && of.gp >= rec.mat.gp ? 1 : 9;
         const base = it.id !== undefined ? rules.items.get(it.id) : undefined;
+        if (isNamed(rec, base))
+            return 1;
         if (!what || (base === null || base === void 0 ? void 0 : base.magic) || it.hid || plain((_b = it.name) !== null && _b !== void 0 ? _b : base === null || base === void 0 ? void 0 : base.n) !== what)
             return 9;
         const gp = priceGp(base === null || base === void 0 ? void 0 : base.cost);
@@ -21,6 +23,11 @@ export function compFor(rec, items, rules) {
         fit: free.filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.uid),
         rest: free.filter((x) => x.r === 9).map((x) => x.uid),
     };
+}
+const isNamed = (rec, base) => !!base && !!rec.mat.by && (rec.mat.by.startsWith('focus:') ? base.focus === rec.mat.by.slice(6) : base.id === rec.mat.by);
+export function compSelf(rec, items, rules) {
+    var _a;
+    return (_a = (items.find((x) => x.comp === rec.id) || (!rec.mat.eat && items.find((x) => { var _a; return isNamed(rec, rules.items.get((_a = x.id) !== null && _a !== void 0 ? _a : '')); })) || undefined)) === null || _a === void 0 ? void 0 : _a.uid;
 }
 function priceGp(cost) {
     const m = /^([\d.,]+)\s*(cp|sp|ep|gp|pp)$/.exec(String(cost || '').trim());

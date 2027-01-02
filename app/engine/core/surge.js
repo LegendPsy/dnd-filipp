@@ -11,7 +11,7 @@
 // чего-то не хватает (сколько существ) или нужно выбрать из двух, выпавшее ждёт в state.surge.
 // Волна случилась, а таблицу ещё не бросали (по шагам, step, или волна пришла сама): там же ждёт сам бросок, due.
 
-import { breakConc, healBy } from './life.js';
+import { breakConc, concAsleep, healBy } from './life.js';
 import { addAct, cast } from './actions.js';
 import { recharge } from './time.js';
 
@@ -272,7 +272,7 @@ function runRow(c, t, row, v, opts, again) {
     const left = row.eff.dur === 'special' && out.die !== undefined ? `${out.die} d` : row.eff.dur === 'inst' ? undefined : row.eff.dur;
     addAct(c, { id: row.id, src: 'act', left, opts: { self: true } });
     // недееспособность от эффекта (горшок с цветами) прерывает концентрацию
-    if (c.st.conc && c.sheet().cond.includes('incapacitated')) breakConc(c, 'incapacitated');
+    concAsleep(c);
   }
   if (row.hook) SURGE_HOOKS[row.hook]?.(c, out);
   c.out.surge = { ...(c.out.surge || {}), ...out };

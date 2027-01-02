@@ -6,9 +6,10 @@ import { fallChips, woundType } from '../wounds.js';
 import { fxStage } from '../../roll-fx/stage.js';
 import { sword } from './cantrips-draw.js';
 import { at } from './bard-draw.js';
+import { hpIn } from '../../../core/forms.js';
 export const DODGE = /(^|-)uncanny-dodge$/;
 const STEEL = /^(|slash|pierce|blunt)$/;
-const hp = (s) => { var _a, _b, _c; return ((_c = (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? s.hero.state.form.hp : (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp)) === null || _c === void 0 ? void 0 : _c.cur) || 0; };
+const hp = (s) => { var _a; return ((_a = hpIn(s.hero.state)) === null || _a === void 0 ? void 0 : _a.cur) || 0; };
 const HIT = 330, REST = 760, END = 1180;
 export const uncanny = {
     id: 'body.dodge',

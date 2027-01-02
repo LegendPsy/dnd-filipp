@@ -106,3 +106,14 @@ export function hdWays(hd, n) {
   for (const w of all) ways.set(w.length > 1 ? w.map(([d, k]) => `${k}d${d}`).join('+') : w[0][0], w);
   return ways;
 }
+
+/**
+ * Потрачена ли на заклинание ячейка: своя, договора или запас, который идёт за ячейку (Cost.as: ячейка метки дракона).
+ * Бесплатный раз, ритуал, единицы вместо ячейки и кнопка вещи — нет. Чем платили, не сказано — ячейкой.
+ * @param {string|undefined} via @param {any} [entry] запись заклинания у героя
+ */
+export const bySlot = (via, entry) => via === undefined || via === 'slot' || via === 'pact' || (via === 'alt' && !!entry?.payAlt?.some((/** @type {any} */ p) => p.as !== undefined));
+
+/** Считает ли умение «вы наложили заклинание» свою силу по кругу его ячейки (а не платит своей). @param {any} raw */
+export const byCastSlot = (raw) => /** @type {any[]} */ ([]).concat(raw.when ?? []).includes('cast') && !(raw.pay || []).some((/** @type {any} */ p) => p.slot !== undefined)
+  && [raw.thp, raw.heal, raw.roll, ...(raw.eff?.mods || []).map((/** @type {any} */ m) => m.v)].some((f) => typeof f === 'string' && /\bslot\b/.test(f));

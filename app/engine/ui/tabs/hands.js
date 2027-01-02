@@ -37,7 +37,7 @@ function draw(ctx, box, st) {
   const pool = ctx.sheet.res[POOL];
   const step = 5; // цена одного яда или болезни: правило умения (class.js паладина), её же проверяет ядро
   const form = ctx.hero.state?.form && ctx.sheet.form && !ctx.sheet.form.missing;
-  const cur = form ? ctx.hero.state.form.hp.cur : ctx.hero.state?.hp?.cur ?? ctx.sheet.hp.max;
+  const cur = form ? ctx.sheet.form.hp.cur : ctx.hero.state?.hp?.cur ?? ctx.sheet.hp.max;
   const max = form ? ctx.sheet.form.hp.max : ctx.sheet.hp.max;
   const lack = Math.max(0, max - cur);
   const list = /** @type {string[]} */ (ctx.rules.acts.get(CURE)?.a?.cure || []);
