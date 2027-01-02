@@ -9,6 +9,18 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-wizard {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: none;
+  --live-rim: 0 0 0 transparent;
+  --live-lift: 1.7;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: linear-gradient(transparent, transparent);
+  --live-mask-b: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass-b: linear-gradient(transparent, transparent);
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --t-ink: 239, 231, 214;
   --t-gold: 243, 218, 154;
   --t-gold-61: 162, 125, 34;
@@ -303,10 +315,6 @@
   --p-win: url('../../skins/wizard/img/win.webp') 90 / 30px / 3px;
   --drawer-flat: rgb(5, 12, 30);
   --m-stick: linear-gradient(transparent, rgb(5, 12, 30) 8px);
-  --live-cut: inset(0 1px 1px);
-  --live-mask: url('../../skins/wizard/img/live.webp') center / 100% 100% no-repeat;
-  --live-bed: none;
-  --live-rim: 0 0 0 transparent;
   --spot-line: transparent;
   --num-line: transparent;
   --p-card: url('../../skins/wizard/img/ruled.webp') 54 90 fill / 18px 28px / 4px 4px 8px;

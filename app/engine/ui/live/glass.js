@@ -19,9 +19,9 @@ import { can, clamp, part } from './kit.js';
 import { matOf, pickMat } from './glass-mats.js';
 
 /** @typedef {import('./glass-mats.js').Mat} Mat */
-/** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean}} Pane */
+/** @typedef {HTMLCanvasElement & {mat?: string, gone?: boolean, done?: boolean, shut?: boolean, lift?: number}} Pane */
 
-const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow; uniform float veil;
+const HEAD = `precision highp float; uniform vec2 r; uniform float t; uniform float soft; uniform float grow; uniform float veil; uniform float lift;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -36,7 +36,11 @@ void main(){vec2 u=gl_FragCoord.xy/r.y;vec3 c=vec3(0.);
  float a=1.;
  if(grow<1.){float w=r.x/r.y,d=distance(u,vec2(w*.5,.5))/w;a=smoothstep(0.,.18,grow*1.75-d*1.05-fb(u*3.)*.55);c+=(1.-a)*a*1.6*c;}
  float v=veil*grow;
- gl_FragColor=vec4(c*a*(1.-v)+vec3(.0667,.0549,.0863)*v,a*(1.-v)+v);}`;
+ c=c*a*(1.-v)+vec3(.0667,.0549,.0863)*v;
+ if(lift>1.){c*=lift;float y=dot(c,vec3(.21,.72,.07));c=max(mix(vec3(y),c,.75+.25*lift),0.);y=sqrt(dot(c*c,vec3(.21,.72,.07)));if(y>.3)c*=(.3+.14*(1.-exp((.3-y)/.14)))/y;}
+ gl_FragColor=vec4(c,a*(1.-v)+v);}`;
+// lift (--live-lift скина): стекла нет, вещество светит сквозь материал плитки, поэтому тёмное поднято, а яркое упирается в тот же
+// предел, за которым белые слова перестают читаться
 /** Общий холст: сторона с запасом на самую широкую плитку. Окно вещества за одну покраску не больше него. */
 const W0 = 1024, H0 = 128, GROW = 900;
 /** Как часто менять вещество: быстрое (Mat.fast) 30 раз в секунду, спокойное 15: за такой шаг оно меняется на глаз незаметно. */
@@ -104,22 +108,22 @@ function progOf(m) {
   begun.delete(m);
   const ok = g.getProgramParameter(p, g.LINK_STATUS);
   if (!ok && !g.isContextLost()) console.warn('Материал плитки не собрался:', g.getShaderInfoLog(f));
-  const out = ok ? { p, u: Object.fromEntries(['r', 't', 'soft', 'grow', 'veil'].map((x) => [x, g.getUniformLocation(p, x)])) } : null;
+  const out = ok ? { p, u: Object.fromEntries(['r', 't', 'soft', 'grow', 'veil', 'lift'].map((x) => [x, g.getUniformLocation(p, x)])) } : null;
   progs.set(m, out);
   return out;
 }
 /** Общий холст завести заранее, пока лист просто открыт (prepare.js). */
 export const warmGlass = () => { if (!dead) wake(); };
 
-/** Вещество w × h в нижнем левом углу общего холста; veil — вуаль стекла поверх. @param {Mat} m @param {number} w @param {number} h @param {number} t @param {number} soft @param {number} grow @param {number} veil */
-function paint(m, w, h, t, soft, grow, veil) {
+/** Вещество w × h в нижнем левом углу общего холста; veil — вуаль стекла поверх. @param {Mat} m @param {number} w @param {number} h @param {number} t @param {number} soft @param {number} grow @param {number} veil @param {number} [lift] */
+function paint(m, w, h, t, soft, grow, veil, lift = 1) {
   const g = /** @type {WebGLRenderingContext} */ (gl), q = progOf(m);
   if (!q) return false;
   g.useProgram(q.p);
   g.viewport(0, 0, w, h);
   g.enable(g.SCISSOR_TEST); g.scissor(0, 0, w, h);
   g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT);
-  g.uniform2f(q.u.r, w, h); g.uniform1f(q.u.t, t); g.uniform1f(q.u.soft, soft); g.uniform1f(q.u.grow, grow); g.uniform1f(q.u.veil, veil);
+  g.uniform2f(q.u.r, w, h); g.uniform1f(q.u.t, t); g.uniform1f(q.u.soft, soft); g.uniform1f(q.u.grow, grow); g.uniform1f(q.u.veil, veil); g.uniform1f(q.u.lift, lift);
   g.drawArrays(g.TRIANGLES, 0, 3);
   return true;
 }
@@ -142,6 +146,9 @@ function frost() {
 const fresh = new Map();
 const secs = (/** @type {number} */ now) => now / 1000 % 1000;
 
+/** Насколько ярче светит вещество в этом скине. @param {Pane} n */
+const liftOf = (n) => parseFloat(getComputedStyle(n).getPropertyValue('--live-lift')) || 1;
+
 /** Кадр под стеклом. @param {Pane} n @param {number} now */
 function face(n, now) {
   const id = n.mat || '', m = matOf(id), W = n.clientWidth, H = n.clientHeight;
@@ -149,7 +156,7 @@ function face(n, now) {
   if (fresh.get(id) === 0) fresh.set(id, now);
   const at = fresh.get(id), grow = at === undefined ? 1 : part(now, at, at + GROW);
   const a = clamp(Math.round(W / 2), 8, W0), b = clamp(Math.round(H / 2), 4, H0);
-  if (!paint(m, a, b, secs(now), .05, grow, m.veil)) return false;
+  if (!paint(m, a, b, secs(now), .05, grow, m.veil, n.lift ??= liftOf(n))) return false;
   if (n.width !== a || n.height !== b) { n.width = a; n.height = b; }
   const g = /** @type {CanvasRenderingContext2D} */ (n.getContext('2d'));
   g.globalCompositeOperation = 'copy';
@@ -173,7 +180,7 @@ function frame(now) {
   raf = 0;
   if (dead || !panes) return;
   const list = [...panes].filter((n) => { if (n.gone || !n.offsetParent) return false; const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; });
-  if (now - looked > LOOK) { looked = now; for (const n of list) n.shut = !open(/** @type {HTMLElement} */ (n.parentElement)); }
+  if (now - looked > LOOK) { looked = now; for (const n of list) { n.shut = !open(/** @type {HTMLElement} */ (n.parentElement)); n.lift = liftOf(n); } }
   const quick = now - quickAt > QUICK - 4, slow = now - slowAt > SLOW - 4;
   if (quick) quickAt = now;
   if (slow) slowAt = now;

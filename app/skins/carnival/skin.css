@@ -9,6 +9,18 @@
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-cy.woff2') format('woff2'); unicode-range: U+0400-045F, U+2116; }
 @font-face { font-family: 'Скин текст'; font-weight: 700; font-display: swap; size-adjust: 109%; src: url('../classes/fonts/alegreya-sans-700-la.woff2') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-2193, U+2212; }
 .lk-carnival {
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
+  --live-cut: none;
+  --live-bed: var(--card-bg);
+  --live-rim: var(--card-shadow);
+  --live-lift: 1.6;
+  --live-spot: .45;
+  --live-edge: 0 0 0 transparent;
+  --live-mask: url('../../skins/carnival/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass: linear-gradient(transparent, transparent);
+  --live-mask-b: url('../../skins/carnival/img/live.webp') center / 100% 100% no-repeat;
+  --live-glass-b: linear-gradient(transparent, transparent);
+  /* живая плитка: вещество внутри материала (glass.css), рисунки из скины/живые-плитки */
   --m-shield: url('../../skins/carnival/img/shield.webp') center / 100% 100% no-repeat;
   --c-shield: rgb(255, 246, 224);
   --m-heart: url('../../skins/carnival/img/heart.webp') center / 100% 100% no-repeat;
