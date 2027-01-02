@@ -308,6 +308,16 @@ html:root .sheet.skin-on .tabbar .tab-rev { background: var(--art-tab) center / 
 .skin-on :is(.ft-card.is-free, .so-free, .as-row.is-empty) { --pf: var(--p-free); --fx: var(--safe-x-free); --fy: var(--safe-y-free); }
 /* плитка числа, строка, дверь */
 .skin-on :is(.ft-row, .num-t, .roll, .bar-p, .purse, .tag-p, .p2-st, .pk-row, .lr-door, .lv-cell, .sb-field, .sb-row, .side-r, .dr-opt, .num-b) { --pf: var(--p-num); --fx: var(--safe-x-num); --fy: var(--safe-y-num); }
+/* «Персонаж»: у спокойных чисел листа может быть своя рама, `--p-cell`; без неё рама обычного числа */
+.skin-on .num-t:where(.p2-cell:not(.is-ab)) { --pf: var(--p-cell); --fx: var(--safe-x-cell); --fy: var(--safe-y-cell); }
+/* Общий рисунок под шестью характеристиками (`--m-ab-ring`): воздух сверху и снизу, крайние столбцы ближе к середине, средний расходится вверх и вниз. У скина без рисунка всё по нулям */
+.skin-on .p2-abs { --p-ab-1: var(--p-ring-1); --p-ab-2: var(--p-ring-2); --p-ab-3: var(--p-ring-3); --p-ab-4: var(--p-ring-4); --p-ab-5: var(--p-ring-5); --p-ab-6: var(--p-ring-6); }
+.skin-on .p2-abs { padding-block: var(--ring-room); background: var(--m-ab-ring); }
+.skin-on .p2-abs > * { position: relative; }
+.skin-on .p2-abs > :nth-child(3n+1) { left: var(--ring-in); }
+.skin-on .p2-abs > :nth-child(3n) { right: var(--ring-in); }
+.skin-on .p2-abs > :nth-child(2) { bottom: var(--ring-out); }
+.skin-on .p2-abs > :nth-child(5) { top: var(--ring-out); }
 .skin-on :is(.num-t, .roll, .p2-st, .pk-row, .side-r, .dr-opt):is(.is-on, .is-rolled, .is-picked, .is-pick, [aria-pressed='true']), .skin-on .sb-row.is-pick { --pf: var(--p-num-on); --fx: var(--safe-x-num-on); --fy: var(--safe-y-num-on); }
 /* поле ввода, желобок половинок и пластинка в нём */
 .skin-on .fld { --pf: var(--p-fld); --fx: var(--safe-x-fld); --fy: var(--safe-y-fld); }
