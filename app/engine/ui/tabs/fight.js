@@ -44,7 +44,7 @@ import { beadAct, twoBy, withOf } from '../../core/actions.js';
 import { onEdge } from '../../core/ctx.js';
 import { fitsRoll } from '../../core/mods.js';
 import { ONME_GROUPS, ONME_SHORT, ONME_ICON, onMeGroup, onMeLayout } from '../onme-groups.js';
-import { offers, selfCare, AFTER_ROLL, slotTo } from '../../core/offers.js';
+import { offers, selfCare, AFTER_ROLL, slotTo, zoneWhen } from '../../core/offers.js';
 import { thingName } from '../../core/spend.js';
 import { missEnds, onlyFromAttack, withDamage } from '../../core/life.js';
 import { attackItems, afterItems, inspItems, slotSwitch } from '../tray-boost.js';
@@ -1371,18 +1371,20 @@ export function concAsk(ctx, out, cmd, go, _back) {
 }
 
 /**
- * Урон своей области: кто-то вошёл в неё впервые за ход или начал там ход. Ячейка и ход не тратятся.
+ * Урон своей области: кто-то вошёл в неё впервые за ход или начал там ход (или закончил, zoneAt). Ячейка и ход не тратятся.
  * @param {any} ctx @param {any} rec @param {(n: string) => void} again
  */
 export function zoneRow(ctx, rec, again) {
   const z = el('div', 'ft-zone');
-  z.append(el('span', '', 'Кто-то вошёл в область или начал в ней ход'));
+  z.append(el('span', '', `Кто-то ${zoneWhen(rec).who}`));
   /** @param {string} [save] */
   const hit = (save) => {
     const r = ctx.play({ t: 'zone.hit', id: rec.id, ...(save ? { save } : {}) });
     if (r.no) { again(r.no.n); return; }
     const o = r.out.zone;
-    again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${rollsLine(ctx, r)}`);
+    // провал значит не только урон (опутан, оглох): вторая половина словами, как после броска заклинания
+    const more = save === 'fail' ? failWords(ctx, rec) : '';
+    again(`${rec.n}: урон ${o.total}${o.saved ? ' (спасся)' : ''}.${more ? ` Провал: ${more}.` : ''}${rollsLine(ctx, r)}`);
   };
   const row = el('div', 'ft-types');
   if (rec.save) {
@@ -5059,6 +5061,9 @@ function condFail(def) {
   return l.join(' и ');
 }
 
+/** Что с провалившим спасбросок заклинания, кроме урона: слова записи или её состояния. @param {any} ctx @param {any} rec */
+const failWords = (ctx, rec) => textsOf(ctx.rules).after(rec.id)?.fail || (rec.cond || []).map((/** @type {any} */ c) => COND_FAIL[c.id]).filter(Boolean).join(' и ');
+
 /**
  * Спасбросок заклинания словами после броска (ОЩ-15): Сл, урон при провале и успехе и вторая половина заклинания — помеха,
  * толчок, отравление (texts/ru/spells/after.js; одно состояние называется по cond). Раньше лист говорил только урон.
@@ -5067,9 +5072,8 @@ function condFail(def) {
  */
 export function spellSave(ctx, rec, a, dmg, who) {
   if (!rec?.save || a?.dc == null) return '';
-  const cond = (rec.cond || []).map((/** @type {any} */ c) => COND_FAIL[c.id]).filter(Boolean).join(' и ');
   const t = textsOf(ctx.rules).after(rec.id);
-  return saveWords(ctx, { save: { ...rec.save, dc: a.dc, half: rec.save.half || a.half, fail: t?.fail || cond || undefined, ok: t?.ok, both: true } }, undefined, { dmg, who });
+  return saveWords(ctx, { save: { ...rec.save, dc: a.dc, half: rec.save.half || a.half, fail: failWords(ctx, rec) || undefined, ok: t?.ok, both: true } }, undefined, { dmg, who });
 }
 
 /** Кто бросает спасбросок от области вокруг цели удара: other — цель уже получила своё. @param {any} area @param {boolean} other */
