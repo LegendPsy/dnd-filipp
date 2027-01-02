@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { startServer } from '../helpers/server.js';
 import { launch, watchErrors, waitReady, OUT_DIR } from '../helpers/browser.js';
 import { PHONES } from '../helpers/phones.js';
+import { FIXTURE } from '../../stand/sheet/fixture.js';
 import { throwDice, rollGone, idleRoll, inHand } from '../helpers/roll.js';
 
 /** @type {Awaited<ReturnType<typeof startServer>>} */ let server;
@@ -93,3 +94,42 @@ for (const ph of [PHONES[0], PHONES[1]]) {
     await ctx.close();
   });
 }
+
+test('отменённое число ждёт только в своём ходу: в следующем к20 новый; окно волны называет число этого стола', async () => {
+  const ctx = await browser.newContext({ ...PHONES[0].options, hasTouch: true });
+  await ctx.addInitScript((h) => {
+    /** @type {any} */ (globalThis).APP_STAND_HERO = h;
+    const real = crypto.getRandomValues.bind(crypto);
+    crypto.getRandomValues = (/** @type {any} */ a) => {
+      if (!(a instanceof Uint32Array) || a.length !== 1) return real(a);
+      a[0] = (/** @type {any} */ (window).FEED ?? 4) - 1;
+      return a;
+    };
+  }, structuredClone(FIXTURE.hero));
+  const page = await ctx.newPage();
+  const errors = watchErrors(page);
+  await page.goto(server.appUrl + 'stand/sheet/?tab=char&roll=self');
+  await waitReady(page);
+  const play = (/** @type {any[]} */ ...l) => page.evaluate((l) => l.forEach((c) => { const r = /** @type {any} */ (window).APP_SHEET.ctx.play(c); if (r.no) throw new Error(r.no.n); }), l);
+  /** К20 на волну из «Запасов»: выпавшее число и крупная строка окна. @param {number} v что дал бы новый кубик */
+  const wave = async (v) => {
+    await page.evaluate((x) => { /** @type {any} */ (window).FEED = x; }, v);
+    await page.click('.foot-stocks');
+    await page.click('.drawer-layer .p2-st[data-res="own-surge"]');
+    await page.locator('.drawer .r3-go').click();
+    await page.locator('.r2-layer.is-open').waitFor();
+    await throwDice(page);
+    const r = { v: (await lastD20(page)).dice[0], say: await page.locator('.r2-mean').last().innerText() };
+    await page.locator('.r2-undo').click();
+    await rollGone(page);
+    await page.evaluate(() => /** @type {any} */ (window).APP_SHEET.ctx.drawer.hide());
+    return r;
+  };
+  await play({ t: 'fight.start' }, { t: 'turn.start' });
+  assert.deepEqual(await wave(7), { v: 7, say: 'Волны нет: она только на единице' });
+  assert.equal((await wave(12)).v, 7, 'тот же ход: отмена не даёт перебросить');
+  await play({ t: 'turn.end' }, { t: 'turn.start' });
+  assert.equal((await wave(12)).v, 12, 'новый ход: кубик новый');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});

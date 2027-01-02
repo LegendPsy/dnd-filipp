@@ -87,7 +87,7 @@ export function surge(c, cmd) {
     u.surge = 1;
   }
   const at = t.at ?? 1;
-  const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge', at: t.at });
+  const e = c.dice('1d20', { kind: 'surge', of: 'wild-magic-surge', wave: t.at });
   c.out.surge = { d20: e.total, roll: e.id };
   if (e.total !== at) return;
   if (!cmd.step) { rollTable(c, t, false); return; }
