@@ -116,6 +116,23 @@ const props = [
   }),
 ];
 
+/** Свойство в двух словах: строка в списке оружия, из которого выбирают. @type {Record<string, string>} */
+const BRIEF = {
+  cleave: 'попали — ударьте ещё одного врага рядом', graze: 'промахнулись — урон всё равно есть', nick: 'второй удар не тратит бонусное действие',
+  push: 'попали — цель отлетает на 10 футов', sap: 'попали — следующая атака цели с помехой', slow: 'ранили — цель медленнее на 10 футов',
+  topple: 'попали — цель может упасть', vex: 'ранили — ваша следующая атака по ней с преимуществом',
+};
+/** @type {Record<string, string>} */
+const KIND = { slash: 'рубящий', pierce: 'колющий', blunt: 'дробящий', rad: 'излучением', necro: 'некротической энергией' };
+/** Слова варианта: чем бьёт и что умеет, если освоить. @param {any} w */
+const say = (w) => {
+  const p = props.find((x) => x.id === `mastery-${MASTERY[w.id]}`), d = String(w.weapon.d).replace('d', 'к');
+  return {
+    s: `${p.n}: ${BRIEF[MASTERY[w.id]]}. Урон ${d} ${KIND[w.weapon.t]}.`,
+    f: `Урон {d:${w.weapon.t}|${d}}, ${KIND[w.weapon.t]}. Если освоить это оружие, работает свойство «${p.n}».\n${p.text.f}`,
+  };
+};
+
 /**
  * «Освоил это оружие»: вариант на каждый вид. Взять можно то, чем герой владеет (класс и черта говорят одно и то же).
  * @param {any[]} items вещи набора
@@ -123,7 +140,7 @@ const props = [
 const kinds = (items) => items.filter((w) => MASTERY[w.id] && w.weapon).map((w) => ({
   id: `mastery-${w.id}`, grp: 'weapon-mastery', n: w.n, ...(w.en ? { en: w.en } : {}), book: 'phb', page: 213,
   pre: { or: [{ prof: `weapon.${w.weapon.props.includes('firearm') ? 'firearm' : w.weapon.cat}` }, { prof: `weapon.${w.id}` }] },
-  mods: [{ k: `mastery.${w.id}` }], brings: [`mastery-${MASTERY[w.id]}`],
+  mods: [{ k: `mastery.${w.id}` }], brings: [`mastery-${MASTERY[w.id]}`], text: say(w),
 }));
 
 /** Всё, что правило добавляет в варианты. @param {any[]} items @returns {any[]} */
