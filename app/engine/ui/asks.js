@@ -15,6 +15,7 @@ import { pickList, optionPicker, setPicked, tray, settle } from './picks.js';
 import { num, roman } from './words.js';
 import { stepRow } from './fields.js';
 import { slotRow } from './res.js';
+import { textsOf } from './texts.js';
 
 /** Компонент лёг в сумку по дороге к заклинанию. */
 const FOUND = 'компонент нашёлся, заклинание ещё впереди';
@@ -99,6 +100,13 @@ export const isLongNum = (need) => (need.from || []).length > NUMS && need.from.
 export const isLongWords = (need) => (need?.from || []).length > NUMS && !!need.words && !isLongNum(need);
 
 /**
+ * Что даёт вариант, коротко: те же слова, что при выборе на новом уровне («Отвлекающее: следующий удар по этой цели с
+ * преимуществом»). Без них смена после отдыха спрашивала бы одни названия. @param {any} ctx @param {any} need @param {string} id
+ * @returns {string | undefined}
+ */
+export const pickSay = (ctx, need, id) => (need?.pick && !need.spells ? textsOf(ctx.rules).pick(need.pick, { id })?.s : undefined);
+
+/**
  * Выбор общими плитками: длинный список слов (с поиском), заклинания (круг и смысл), виды урона (знак и цвет).
  * @param {any} ctx @param {HTMLElement} out @param {{n: string, need: any}} no @param {(v: string) => void} go
  */
@@ -107,7 +115,7 @@ export function wordsAsk(ctx, out, no, go) {
   let card = null;
   const take = (/** @type {string} */ v) => { if (card) card.run(() => go(v)); else go(v); };
   // вид урона — плитками со знаком и цветом вида, словами их не различить на глаз
-  const body = no.need.dmg || allDmg(no.need.from) ? settle(tray('ask.words', no.need.from.map((/** @type {string} */ v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v, ...(no.need.spells ? { lvl: ctx.rules.spells.get(v)?.lvl ?? 0 } : {}) })), [], take);
+  const body = no.need.dmg || allDmg(no.need.from) ? settle(tray('ask.words', no.need.from.map((/** @type {string} */ v) => { const t = dmgTile(v, () => take(v)); t.dataset.id = v; return t; }))) : optionPicker(ctx, 'ask.words', no.need.from.map((/** @type {string} */ v) => ({ id: v, n: no.need.words[v] ?? v, s: pickSay(ctx, no.need, v), ...(no.need.spells ? { lvl: ctx.rules.spells.get(v)?.lvl ?? 0 } : {}) })), [], take);
   out.replaceChildren();
   if (out.isConnected && out.closest('.drawer-layer, .side-layer, .r2-layer, .app-notice')) card = notice(out, { title: no.n, body });
   else out.append(el('b', '', no.n), body);
@@ -157,17 +165,18 @@ export function numAsk(ctx, out, no, go) {
 /**
  * Какие ячейки вернуть (магическое и естественное восстановление): та же строка, что в окне «Ячейки заклинаний»: минус, круг
  * со всеми его ячейками, плюс. Возвращённая загорается сразу. Сумма кругов ограничена,
- * лишнего набрать нельзя. Одна кнопка внизу возвращает всё выбранное сразу.
+ * лишнего набрать нельзя. Бывает ограничено и число ячеек (need.max: Ночные раздумья возвращают до двух). Одна кнопка внизу возвращает
+ * всё выбранное сразу.
  * @param {any} ctx @param {HTMLElement} out @param {any} no @param {(list: number[]) => void} go
  */
 export function slotsAsk(ctx, out, no, go) {
-  const used = ctx.hero.state?.slots?.used || {}, cap = no.need.sum;
+  const used = ctx.hero.state?.slots?.used || {}, few = no.need.max !== undefined, cap = no.need.sum ?? no.need.max;
   /** @type {number[]} */
   const from = no.need.from;
   /** @type {Record<number, number>} */
   const pick = {};
   const body = el('div', 'cq');
-  const sum = () => from.reduce((x, l) => x + l * (pick[l] || 0), 0);
+  const sum = () => from.reduce((x, l) => x + (few ? 1 : l) * (pick[l] || 0), 0);
   const main = deedBtn('', () => { const list = from.flatMap((l) => Array(pick[l] || 0).fill(l)); if (card) card.run(() => go(list)); else go(list); }, 'cq-main');
   const rows = from.map((l) => {
     const less = stepBtn(-1, () => { pick[l]--; draw(); }, { say: `${roman(l)} круг: на одну меньше` }), more = stepBtn(1, () => { pick[l] = (pick[l] || 0) + 1; draw(); }, { say: `${roman(l)} круг: на одну больше` });
@@ -178,9 +187,9 @@ export function slotsAsk(ctx, out, no, go) {
   });
   const draw = () => {
     const s = sum();
-    for (const x of rows) { const n = pick[x.l] || 0; x.mid.replaceChildren(slotRow(x.l, x, n)); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + x.l > cap; }
+    for (const x of rows) { const n = pick[x.l] || 0; x.mid.replaceChildren(slotRow(x.l, x, n)); x.less.disabled = !n; x.more.disabled = n >= used[x.l] || s + (few ? 1 : x.l) > cap; }
     main.disabled = !s;
-    main.textContent = s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
+    main.textContent = s && few ? `Вернуть ${s} из ${cap}` : s ? `Вернуть, сумма ${s} из ${cap}` : 'Сначала выберите ячейки';
   };
   /** @type {any} */
   let card = null;

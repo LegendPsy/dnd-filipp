@@ -91,6 +91,8 @@ function sheetWords(m) {
         return 'нельзя совершать бонусные действия';
     if (k === 'no.reaction')
         return 'нельзя совершать реакции';
+    if (k === 'no.opportunity')
+        return 'нельзя совершать провоцированные атаки';
     if (k === 'no.cast')
         return 'нельзя накладывать заклинания';
     if (k === 'no.conc')

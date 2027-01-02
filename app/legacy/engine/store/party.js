@@ -66,7 +66,7 @@ function fightOn(card, hero, sheet, rules, things) {
         const by = acts.find((a) => a.id === st.form.via) || { id: st.form.via, src: ((_l = (_k = (_j = (_h = rules.acts) === null || _h === void 0 ? void 0 : _h.get) === null || _j === void 0 ? void 0 : _j.call(_h, st.form.via)) === null || _k === void 0 ? void 0 : _k.owner) === null || _l === void 0 ? void 0 : _l.kind) === 'item' ? 'item' : 'act' };
         if (open(by)) {
             card.form = short(((_p = (_o = (_m = rules.creatures) === null || _m === void 0 ? void 0 : _m.get) === null || _o === void 0 ? void 0 : _o.call(_m, st.form.id)) === null || _p === void 0 ? void 0 : _p.n) || st.form.id);
-            const f = (_q = sheet.form) === null || _q === void 0 ? void 0 : _q.hp;
+            const f = st.form.hp && ((_q = sheet.form) === null || _q === void 0 ? void 0 : _q.hp);
             if (f)
                 card.fhp = [(_r = f.cur) !== null && _r !== void 0 ? _r : 0, (_s = f.max) !== null && _s !== void 0 ? _s : 0, f.temp || 0];
         }

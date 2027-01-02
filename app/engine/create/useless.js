@@ -24,6 +24,8 @@ export function uselessOf(f, cands, sh) {
         const sk = /^skill\.exp\.([a-z]+)$/.exec(m.k)?.[1];
         if (sk && (sh.skills?.[sk]?.prof ?? 0) < 1) { if (!own(`skill.prof.${sk}`)) no.set(c.id, NEED_PROF); }
         else if (sk && sh.skills[sk].prof >= 2) no.set(c.id, 'уже удвоен');
+        const up = /^skill\.up\.([a-z]+)$/.exec(m.k)?.[1];
+        if (up && (sh.skills?.[up]?.prof ?? 0) >= 2) no.set(c.id, 'уже удвоен');
         const tl = /^tool\.exp\.([a-z-]+)$/.exec(m.k)?.[1];
         if (tl && !sh.prof?.tools?.includes(tl)) { if (!own(`prof.tool.${tl}`)) no.set(c.id, NEED_PROF); }
         else if (tl && sh.prof?.toolsExp?.includes(tl)) no.set(c.id, 'уже удвоен');

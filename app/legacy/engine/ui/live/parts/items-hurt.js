@@ -6,8 +6,9 @@ import { fxStage } from '../../roll-fx/stage.js';
 import { plateGuard } from './items-b.js';
 import { fade } from './items-kit.js';
 import { TONES } from './items-tone.js';
+import { hpIn } from '../../../core/forms.js';
 export const SAVERS = new Map();
-const hp = (s) => { var _a, _b, _c; return ((_c = (((_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.form) ? s.hero.state.form.hp : (_b = s.hero.state) === null || _b === void 0 ? void 0 : _b.hp)) === null || _c === void 0 ? void 0 : _c.cur) || 0; };
+const hp = (s) => { var _a; return ((_a = hpIn(s.hero.state)) === null || _a === void 0 ? void 0 : _a.cur) || 0; };
 const spent = (s, id) => { var _a, _b; return ((_b = (_a = s.hero.state) === null || _a === void 0 ? void 0 : _a.res) === null || _b === void 0 ? void 0 : _b[id]) || 0; };
 const FLY = 380, HIT = 760, SOAK = [900, 1650], STAY = 1050, END = 2300;
 export const saved = {

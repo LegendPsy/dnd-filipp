@@ -21,8 +21,8 @@
 // - Приключение мастера (книга adv-g, 2026-12-12 Алексей сам попросил показать его под настоящим названием): книга не ограничивает
 //   народы и предлагает героев из любого мира, поэтому общие книги (готические варианты и «Преследуемый» в них) плюс свои вещи.
 
-const U = ['phb', 'dmg', 'mm', 'xge', 'tce', 'vgm', 'mtf', 'mpmm', 'eepc', 'ftd', 'bgg', 'bmt', 'vrgr', 'gos', 'wbtw', 'wbw', 'llk', 'jttrc', 'kftgv'];
-const FR = ['scag', 'pota', 'toa', 'ttp', 'oga', 'lr', 'ai', 'bgdia', 'idrotf', 'hotdq', 'rot', 'oota', 'wdh', 'wdmm', 'skt', 'lmop', 'pabtso', 'cm'];
+const U = ['phb', 'dmg', 'mm', 'xge', 'tce', 'vgm', 'mtf', 'mpmm', 'eepc', 'ftd', 'bgg', 'bmt', 'vrgr', 'gos', 'wbtw', 'wbw', 'llk', 'jttrc', 'kftgv', 'rhw', 'au'];
+const FR = ['scag', 'pota', 'toa', 'ttp', 'oga', 'lr', 'ai', 'bgdia', 'idrotf', 'hotdq', 'rot', 'oota', 'wdh', 'wdmm', 'skt', 'lmop', 'pabtso', 'cm', 'frhof'];
 
 /** Народы «Книги игрока». */
 const PHB_RACES = ['dwarf', 'elf', 'halfling', 'human', 'human-variant', 'dragonborn', 'gnome', 'half-elf', 'half-orc', 'tiefling'];
@@ -51,7 +51,7 @@ export const campaigns = [
     about: 'Классический мир из «Руководства мастера». Только общие книги, без вариантов других миров.',
   },
   {
-    id: 'eberron', kind: 'world', n: 'Эберрон', books: [...U, 'erlw'],
+    id: 'eberron', kind: 'world', n: 'Эберрон', books: [...U, 'erlw', 'efa'],
     races: [...PHB_RACES, 'changeling', 'kalashtar', 'orc', 'shifter', 'warforged', 'bugbear', 'goblin', 'hobgoblin',
       'human-mark-finding', 'human-mark-handling', 'human-mark-making', 'human-mark-passage', 'human-mark-sentinel',
       'half-elf-mark-detection', 'half-elf-mark-storm', 'half-orc-mark-finding', 'custom-lineage'],

@@ -46,7 +46,8 @@ test('Волшебная стрела: лучи и прибавка видны, 
 test('без сознания действовать нельзя, в облике и с «Яростью превыше смерти» можно (ВП-41)', () => {
   assert.equal(outCold({ hp: { cur: 0 } }, {})?.code, 'zero');
   assert.equal(outCold({ hp: { cur: 0 }, death: { dead: true } }, {})?.code, 'dead');
-  assert.equal(outCold({ hp: { cur: 0 }, form: {} }, {}), null);
+  assert.equal(outCold({ hp: { cur: 0 }, form: { hp: { cur: 5, max: 5 } } }, {}), null);
+  assert.equal(outCold({ hp: { cur: 0 }, form: {} }, {})?.code, 'zero', 'облик 2024 без своих хитов');
   assert.equal(outCold({ hp: { cur: 0 } }, { zeroAwake: true }), null);
   assert.equal(outCold({ hp: { cur: 5 } }, {}), null);
 });

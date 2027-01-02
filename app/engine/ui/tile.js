@@ -899,6 +899,9 @@ export function signTile(ic, n, onTap, o = {}) {
 /** Общее действие держится (уклонение, укрытие, подготовка): чем горит его плитка; '' — не горит. @param {any} ctx @param {string} id */
 export const basicLive = (ctx, id) => (ctx.hero.state?.act?.some((/** @type {any} */ x) => x.src !== 'other' && x.id === id) ? id : '');
 
+/** Знак действия, которое и есть проверка своей характеристики: книга Интеллекта, маски Харизмы. @type {Record<string, string>} */
+const ACT_SIGN = { study: 'int', influence: 'cha' };
+
 /**
  * Общее действие боя (Рывок, Уклонение, Помощь…): цвет рамки — цена хода.
  * @param {{id: string, n: string}} a @param {() => void} onTap
@@ -906,7 +909,7 @@ export const basicLive = (ctx, id) => (ctx.hero.state?.act?.some((/** @type {any
  */
 export function actTile(a, onTap, o = {}) {
   const cost = o.cost || 'action';
-  const card = signTile(`act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
+  const card = signTile(ACT_SIGN[a.id] || `act-${a.id}`, a.n, onTap, { cost: cost === 'attack' ? 'action' : cost === 'free' ? '' : cost, spent: o.spent, live: o.live });
   card.dataset.basic = a.id;
   card.dataset.cost = cost;
   return card;

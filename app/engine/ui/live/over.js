@@ -16,6 +16,7 @@ import { shards, sand } from './bits.js';
 import { ring, swapped } from './ties.js';
 import { wave } from './states.js';
 import { onMeGroup } from '../onme-groups.js';
+import { hpIn } from '../../core/forms.js';
 
 /** @typedef {import('./live.js').Effect} Effect */
 /** @typedef {import('./live.js').Shot} Shot */
@@ -175,7 +176,7 @@ export const wardHit = {
   },
 };
 
-const hpOf = (/** @type {Shot} */ s) => (s.hero.state?.form ? s.hero.state.form.hp : s.hero.state?.hp) || { cur: 0, temp: 0 };
+const hpOf = (/** @type {Shot} */ s) => hpIn(s.hero.state) || { cur: 0, temp: 0 };
 /** @type {Effect} */
 export const tempHit = {
   id: 'over.temp',

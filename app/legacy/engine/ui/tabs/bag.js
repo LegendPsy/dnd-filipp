@@ -12,9 +12,10 @@ import { storeOnItem } from './store-item.js';
 import { infuseOnItem } from './infuse.js';
 import { coins, costWords, num, pounds, plural, roman, span, COIN_WORDS } from '../words.js';
 import { itemName } from '../../core/item-name.js';
+import { compSelf } from '../../core/comp.js';
 import { el, btn, useBtn, say, sayMarked } from './parts.js';
 import { stepBtn, softBtn, deedBtn, foldBtn, moreBtn } from '../kit.js';
-import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps } from './fight.js';
+import { holdToPin, goLabel, askNeed, noLine, concAsk, saveWords, actSheet, actRollWords, useHead, useOne, useOneDone, blowCmd, blowNext, blowSteps, masteryWord } from './fight.js';
 import { loadOf } from '../../core/load.js';
 import { coinBoard, minus } from '../coin-board.js';
 import { tipRow } from '../tips.js';
@@ -71,6 +72,7 @@ export const PROP_TEXT = {
     reload: 'в магазине столько выстрелов, сколько зарядов у оружия; пустой перезаряжают действием или бонусным действием',
     burst: 'может вместо обычной атаки накрыть очередью куб 10 футов: 10 патронов, спасбросок Ловкости Сл 15 или обычный урон',
 };
+const propSay = (rules, p) => (p === 'heavy' && rules.play.heavy === 'score-13' ? 'если Сила (у дальнобойного Ловкость) меньше 13, атакуют им с помехой' : PROP_TEXT[p]);
 export const CAT_WORDS = {
     weapon: 'оружие', armor: 'доспех', shield: 'щит', ammo: 'боеприпасы', gear: 'снаряжение', tool: 'инструмент',
     pack: 'набор снаряжения', focus: 'фокусировка', potion: 'зелье', scroll: 'свиток', ring: 'кольцо', wand: 'волшебная палочка',
@@ -304,7 +306,8 @@ export function compNeeds(ctx) {
         const rec = ctx.rules.spells.get(sp.id);
         if (!((_a = rec === null || rec === void 0 ? void 0 : rec.mat) === null || _a === void 0 ? void 0 : _a.gp) || rec.mat.gp < 1 || seen.has(rec.id))
             continue;
-        const have = (((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || []).find((x) => x.comp === rec.id);
+        const items = ((_b = ctx.hero.bag) === null || _b === void 0 ? void 0 : _b.items) || [], uid = compSelf(rec, items, ctx.rules);
+        const have = uid && items.find((x) => x.uid === uid);
         seen.set(rec.id, { rec, have });
     }
     return [...seen.values()].sort((a, b) => a.rec.lvl - b.rec.lvl || a.rec.n.localeCompare(b.rec.n, 'ru'));
@@ -632,7 +635,7 @@ function curseBlock(ctx, box, it, rec, show, out) {
     box.append(wrap);
 }
 const OPEN_TEXT = new Set();
-const TEXT_ROOM = 420;
+export const TEXT_ROOM = 420;
 function sayItem(box, text) {
     for (const line of text.split('\n')) {
         if (line.startsWith('ТАБЛИЦА '))
@@ -671,7 +674,7 @@ function meanOf(ctx, it, rec) {
     if (!wp)
         return [];
     const out = (wp.props || []).filter((p) => PROP_TEXT[p])
-        .map((p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${PROP_TEXT[p]}.`);
+        .map((p) => `${PROPS[p][0].toUpperCase()}${PROPS[p].slice(1)}: ${propSay(ctx.rules, p)}.`);
     if (wp.rng)
         out.unshift(`Дальность: до ${wp.rng[0]} футов обычная атака, от ${wp.rng[0]} до ${wp.rng[1]} футов атака с помехой, дальше не достать.`);
     return out;
@@ -975,6 +978,7 @@ function chargePart(box, { ctx, it, rec, show }) {
     return charged;
 }
 function bodyV2(box, P, care) {
+    var _a, _b, _c, _d;
     const { ctx, it, rec, show, out } = P;
     aboutPart(box, P);
     if (!it.hid && it.cu)
@@ -983,6 +987,9 @@ function bodyV2(box, P, care) {
     if (!it.hid) {
         const charged = chargePart(box, P);
         useBlock(ctx, box, it, rec, show, out, charged);
+    }
+    if (it.via && ((_c = (_b = (_a = ctx.rules.acts.get(it.via)) === null || _a === void 0 ? void 0 : _a.a) === null || _b === void 0 ? void 0 : _b.eff) === null || _c === void 0 ? void 0 : _c.end) === 'rest-long' && (((_d = ctx.hero.state) === null || _d === void 0 ? void 0 : _d.act) || []).some((x) => x.id === it.via)) {
+        box.append(el('p', 'drawer-foot', 'Ваша поделка: развалится, когда закончите следующий долгий отдых.'));
     }
     if (!it.hid) {
         storeOnItem(ctx, box, it);
@@ -1093,6 +1100,8 @@ export function facts(ctx, it, rec) {
             add('Оружие', `${wp.cat === 'martial' ? 'воинское' : 'простое'}, ${wp.range === 'melee' ? 'рукопашное' : 'дальнобойное'}`);
             if ((_e = wp.props) === null || _e === void 0 ? void 0 : _e.length)
                 add('Свойства', wp.props.map((p) => PROPS[p] || p).join(', '));
+            if (wp.mastery)
+                addFact(dl, 'Мастерство', masteryFact(ctx, it, wp.mastery));
         }
         const ar = rec.armor;
         if (ar && rec.cat === 'armor') {
@@ -1132,6 +1141,12 @@ function actPrice(a) {
         return `${times} ${on.includes('never') ? 'всего' : on.includes('days') ? 'за срок из описания' : on.includes('dawn') ? 'в день' : 'до отдыха'}`;
     }
     return 'сколько угодно';
+}
+function masteryFact(ctx, it, id) {
+    const row = (ctx.sheet.attacks || []).find((a) => a.kind === 'weapon' && a.uid === it.uid);
+    const n = document.createElement('span');
+    n.append(masteryWord(ctx, id), ...(row && !row.mastery ? [', не освоено'] : []));
+    return n;
 }
 function factsBase(ctx, it, rec, b, dl, add) {
     add('Основа', b.n);

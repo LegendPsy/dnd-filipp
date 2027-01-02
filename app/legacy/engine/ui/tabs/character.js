@@ -252,12 +252,13 @@ export function profList(ctx) {
     return [{ id: 'weapons', n: 'Оружие', ...w }, { id: 'armor', n: 'Доспехи', v: a }, ...(tools.length ? [{ id: 'tools', n: 'Инструменты', ...count(tools) }] : [])];
 }
 export function toolSheet(ctx, id) {
-    var _a, _b;
-    const s = ctx.sheet, n = ((_a = ctx.rules.items.get(id)) === null || _a === void 0 ? void 0 : _a.n) || 'Инструмент';
+    var _a;
+    const s = ctx.sheet, rec = ctx.rules.items.get(id), n = (rec === null || rec === void 0 ? void 0 : rec.n) || 'Инструмент';
+    const abs = Object.entries(ABILITY_NAMES).sort(([a], [b]) => (b === (rec === null || rec === void 0 ? void 0 : rec.ab) ? 1 : 0) - (a === (rec === null || rec === void 0 ? void 0 : rec.ab) ? 1 : 0));
     rollSheet(ctx, {
         title: n, sub: 'проверка инструментом', mode: true,
-        text: `Какую характеристику бросать, скажет мастер. ${((_b = s.prof.toolsExp) === null || _b === void 0 ? void 0 : _b.includes(id)) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
-        rows: Object.entries(ABILITY_NAMES).map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
+        text: `${(rec === null || rec === void 0 ? void 0 : rec.ab) ? `Обычно это ${ABILITY_NAMES[rec.ab]}, но последнее слово за мастером.` : 'Какую характеристику бросать, скажет мастер.'} ${((_a = s.prof.toolsExp) === null || _a === void 0 ? void 0 : _a.includes(id)) ? 'Бонус мастерства прибавлен дважды.' : 'Бонус мастерства уже прибавлен.'}`,
+        rows: abs.map(([ab, name]) => ({ n: name, v: rollInfo(s, { kind: 'check', ab, tool: id }).mod, prof: 1, cmd: { t: 'roll.check', ab, tool: id } })),
     });
 }
 export function profsSheet(ctx, kind) {
@@ -269,7 +270,7 @@ export function profsSheet(ctx, kind) {
             if (v.length)
                 x.append(vals('drawer-vals', v), el('p', 'drawer-foot', t));
             else
-                say(x, n === 'Доспехи' ? 'Доспехам и щитам герой не обучен. Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.' : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
+                say(x, n === 'Доспехи' ? `Доспехам и щитам герой не обучен. ${ctx.rules.play.shieldNoProf === 'no-ac' ? 'Наденете доспех: помеха на броски Силы и Ловкости, и колдовать нельзя. Щит просто не прибавит к классу доспеха.' : 'Наденете их: помеха на броски Силы и Ловкости, и колдовать нельзя.'}` : 'Ничем из этого герой не владеет: бонус мастерства не прибавляется.');
             if (n === 'Инструменты')
                 for (const id of ((_a = ctx.sheet.prof) === null || _a === void 0 ? void 0 : _a.tools) || [])
                     if (ctx.rules.items.get(id))

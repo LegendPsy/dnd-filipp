@@ -8,6 +8,7 @@ import { kinOf } from './kin-way.js';
 import { put, stay } from './stay.js';
 import { sceneOf, world, start, ghosts, field } from './holds/index.js';
 import { ASTRAL } from '../../core/places.js';
+import { kinId } from '../../format/kin.js';
 const HEAD = '.m2-gh, .tk-slot';
 const PARTS = '.ft-card[data-tile], .m2-gh', AURA = '#9fe3cf';
 const acts = (f) => { var _a; return (((_a = f.hero.state) === null || _a === void 0 ? void 0 : _a.act) || []).filter((x) => x.src !== 'other'); };
@@ -57,7 +58,7 @@ export const gone = (b, cmd) => { var _a; return cmd.t === 'use' && !!PART_WAYS[
 export const held = (f, id) => {
     var _a, _b;
     const o = (_a = acts(f).find((x) => x.id === id)) === null || _a === void 0 ? void 0 : _a.opts, who = (((_b = f.hero.state) === null || _b === void 0 ? void 0 : _b.sum) || []).filter((x) => x.via === id);
-    return who.length ? { ...o, creature: who.map((x) => x.id), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
+    return who.length ? { ...o, creature: who.map((x) => kinId(x.id)), ...(who[0].as && { as: who[0].as }), ...(who[0].pick && { pick: who[0].pick }) } : o;
 };
 export const bleeds = (cmd, rules) => {
     var _a;
@@ -66,12 +67,14 @@ export const bleeds = (cmd, rules) => {
 };
 export const metaIn = (cmd, dice) => { var _a; return ((cmd === null || cmd === void 0 ? void 0 : cmd.t) === 'cast' && !dice && [...(cmd.meta || []), ...(((_a = cmd.opts) === null || _a === void 0 ? void 0 : _a.with) || [])].find((m) => PART_WAYS[`mm-${m}`])) || ''; };
 export function deedOf(a, b, cmd, dice = false) {
-    var _a;
+    var _a, _b;
+    if ((_a = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _a === void 0 ? void 0 : _a.creature)
+        cmd = { ...cmd, opts: { ...cmd.opts, creature: kinId(cmd.opts.creature) } };
     const d = happened(a, b, cmd);
     if (d && d.kind !== 'hold' && (QUIET.has(d.id) || (cmd.t === 'use' && QUIET.has(cmd.act))))
         return null;
     const meta = d && d.kind !== 'back' ? metaIn(cmd, dice) : '';
-    const way = (_a = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _a === void 0 ? void 0 : _a.withWay, kin = d ? kinOf(b.hero, d.id) : undefined;
+    const way = (_b = cmd === null || cmd === void 0 ? void 0 : cmd.opts) === null || _b === void 0 ? void 0 : _b.withWay, kin = d ? kinOf(b.hero, d.id) : undefined;
     return d && meta ? { ...d, meta, ...(way && { opts: { ...d.opts, withWay: way } }) } : d && kin ? { ...d, opts: { ...d.opts, kin } } : d;
 }
 const fell = (b, cmd) => { var _a, _b; const e = cmd.t === 'use' && ((_a = b.hero.log) === null || _a === void 0 ? void 0 : _a.findLast((x) => x.of === cmd.act && x.kind === 'die')); return e ? { ...cmd.opts, total: e.total, lv: (((_b = b.hero.build) === null || _b === void 0 ? void 0 : _b.lv) || []).map((x) => x.cls) } : cmd.opts; };
@@ -147,7 +150,7 @@ export function hold({ S, g, host, tile, h, d, rules, seat }) {
     const c = seat ? { x: seat.x, y: seat.y } : { x: c0.x, y: c0.y }, k = seat ? 1.7 : size / 24, R = seat ? [15, 10, 4.5] : [8.5 * k, 4.5 * k, 1 * k];
     const home = () => (seat === null || seat === void 0 ? void 0 : seat.n()) || tile, sign = () => { var _a; return (seat ? (((_a = seat.n()) === null || _a === void 0 ? void 0 : _a.querySelector(seat.sign)) || null) : markOf(tile) || has); };
     const GEM = from ? 250 : 0, scene = metaWay(d.meta, sceneOf(d.id, rules));
-    const cards = !scene ? [] : seat ? tiles(S.app) : ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length), body = tile.closest('.mg2-body, .side-body');
+    const cards = !scene ? [] : seat ? tiles(S.app) : around(host), body = tile.closest('.mg2-body, .side-body');
     const w = scene && world(S, { view: seat ? field(S, tile) : v, page: body && S.at(body), els: cards, from: tile, me: tile, c });
     if (w)
         w.opts = d.opts;
@@ -226,9 +229,21 @@ export function rampOf(pip) {
     const c = (k, w) => `rgb(${m.slice(0, 3).map((x) => Math.round((x * (1 - w) + 255 * w) * k)).join()})`;
     return [[.2, c(1, .75)], [.6, c(1, .15)], [1, c(.6, 0)]];
 }
-function settle({ S, g, host, tile, h, d }) {
+const around = (host) => ([...host.querySelectorAll('.ft-card')]).filter((x) => x.getClientRects().length);
+function unheld(id, rules) {
+    var _a, _b;
+    const scene = ((_b = (_a = rules === null || rules === void 0 ? void 0 : rules.spells) === null || _a === void 0 ? void 0 : _a.get) === null || _b === void 0 ? void 0 : _b.call(_a, id)) && sceneOf(id, rules);
+    return scene ? { still: true, go({ S, host, tile, c, opts }) {
+            const body = tile.closest('.mg2-body, .side-body');
+            const w = world(S, { view: S.at(host), page: body && S.at(body), els: around(host), from: tile, me: tile, c });
+            w.opts = opts;
+            const end = start(w, scene(w), S.now);
+            return () => S.now < end;
+        } } : null;
+}
+function settle({ S, g, host, tile, h, d, rules }) {
     const row = h.list.find((x) => x.n === tile), pip = paidPip(h, tile), from = pip ? S.at(pip) : null, box = S.at(tile);
-    const own = metaOwn(d.meta, OWN[d.id]) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
+    const own = metaOwn(d.meta, OWN[d.id] || (d.kind === 'act' && unheld(d.id, rules)) || undefined) || (d.kind === 'act' ? OWN.any : null), HIT = from ? 360 : 90, ramp = rampOf(pip);
     const to = { x: box.l + 14, y: box.y };
     const fly = pip && twin(S, pip);
     if (fly && from) {

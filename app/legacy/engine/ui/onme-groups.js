@@ -23,6 +23,7 @@ export const ONME_SHORT = {
     bane: '−к4 атака, спас', slow: '−2 КД, медленно', 'hold-person': 'паралич', 'bestow-curse': 'помеха по выбору',
     hex: 'помеха 1 хар.', 'faerie-fire': 'по вам с преим.', 'cutting-words': '−кость барда', command: 'одно слово', 'stunning-strike': 'ошеломлён',
 };
+export const onMeShort = (id, rec) => { var _a; return (((_a = rec === null || rec === void 0 ? void 0 : rec.text) === null || _a === void 0 ? void 0 : _a.g) && !onMeFoe(rec, false) ? rec.text.g : ONME_SHORT[id]); };
 export const ONME_ICON = {
     'shield-of-faith': 'on-shield-of-faith', 'mage-armor': 'on-mage-armor', barkskin: 'on-barkskin', bless: 'on-bless',
     'bardic-inspiration': 'on-bardic-inspiration', guidance: 'on-guidance', resistance: 'on-resistance',

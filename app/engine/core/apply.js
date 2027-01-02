@@ -77,7 +77,8 @@ function rollCheck(c, cmd) {
   if (cmd.skill) {
     const ab = sh.skills[cmd.skill].ab;
     if (ab !== cmd.ab) c.no('bad', 'Навык и характеристика не совпадают');
-    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail });
+    const e = c.d20({ kind: 'skill', skill: cmd.skill }, { adv, advBy: advByOf(cmd, adv), of: cmd.skill, tags: cmd.tags, yes: cmd.yes, mod: f ? f.skills[cmd.skill].v : undefined, kind: 'skill', fail, dc: life.deedOf(c, cmd.tags)?.rolls.dc });
+    life.deedRoll(c, e);
     c.out.roll = e.id;
     return;
   }
@@ -123,7 +124,8 @@ function rollFree(c, cmd) {
 /**
  * reroll {roll, die?, via}: перебросить кубик из журнала бросков.
  * via 'insp' — вдохновение-переброс (правило мастера insp_any или набор правил, act.inspReroll): один любой кубик любого броска;
- * via <id умения> — умение с переброском (Упорный, Волшебное указание): цена умения, кубик к20.
+ * via <id умения> — умение с переброском (Упорный, Волшебное указание): цена умения, кубик к20; via <id заклинания> — заклинание
+ * (Переплести судьбу), cast — чем за него платят ({slot} или {via}), как у команды cast.
  * Новое значение берётся всегда, даже если хуже. Бросок с последствием (концентрация, спасбросок от смерти)
  * перебрасывается только сразу после него — последствие пересчитывается.
  * @param {C} c @param {any} cmd
@@ -135,6 +137,7 @@ function reroll(c, cmd) {
   if (!e.dice.length) c.no('auto', 'Этот бросок провален сам, кубика нет');
   if (e.then && log[log.length - 1] !== e) c.no('late', 'Этот бросок перебросить можно было только сразу после него');
   const isD20 = e.nat !== undefined;
+  const spell = c.rules.spells.get(cmd.via);
   let i = cmd.die;
   if (i === undefined) {
     if (isD20) i = e.dice.findIndex((/** @type {any} */ x) => !x.off);
@@ -154,16 +157,19 @@ function reroll(c, cmd) {
     c.emit('insp', { n: st.insp });
   } else {
     if (!isD20) c.no('bad', 'Умения перебрасывают только к20');
+    if (spell && spell.hook !== 'reroll-fail') c.no('not-this', `«${spell.n}» бросок не перебрасывает`);
     // к какому броску это умение: «Ищущее заклинание» — только к атаке заклинанием, «Упорный» — к спасброску
     const why = act.rerollFits(c, cmd.via, e);
     if (why) c.no('not-this', why);
     c.viaReroll = true;
-    act.use(c, { t: 'use', act: cmd.via });
+    // переброс бывает и заклинанием-реакцией (Переплести судьбу): чем за него платят — cast
+    if (spell) act.cast(c, { t: 'cast', spell: cmd.via, ...(cmd.cast || {}), opts: { ...(cmd.cast?.opts || {}), roll: cmd.roll } });
+    else act.use(c, { t: 'use', act: cmd.via });
     c.viaReroll = false;
   }
   const old = e.dice[i];
   // Мастер дуэлянт: переброс с преимуществом, берётся лучший из двух новых к20
-  const adv = isD20 && cmd.via !== 'insp' && c.rules.acts.get(cmd.via)?.a?.advReroll;
+  const adv = isD20 && cmd.via !== 'insp' && (c.rules.acts.get(cmd.via)?.a ?? spell)?.advReroll;
   const nv = adv ? Math.max(rollDie(old.d, c.src), rollDie(old.d, c.src)) : rollDie(old.d, c.src);
   e.dice[i] = { d: old.d, v: nv, was: old.v };
   delete e.take;
@@ -218,8 +224,17 @@ function rollAdv(c, cmd) {
   if (e.luck) c.no('not-this', 'К этому броску уже добавлен к20 Везунчика: какой взять, выбираете вы');
   if (e.fate) c.no('not-this', 'Число этого броска задано заранее: преимущество и помеха его не меняют');
   if (e.then && log[log.length - 1] !== e) c.no('late', 'Поменять этот бросок можно было только сразу после него');
-  const W = 'слово мастера';
   const w = Math.sign(cmd.adv || 0);
+  e.word = w;
+  sway(c, e, 'слово мастера', w);
+  c.h.log = [...log];
+}
+
+/**
+ * Преимущество или помеха от W у лежащего броска к20: прежнее от него же снимается, второй кубик докидывается или уходит.
+ * @param {C} c @param {any} e @param {string} W от чего @param {number} w −1, 0 или 1
+ */
+function sway(c, e, W, w) {
   const adv = (e.why?.adv || []).filter((/** @type {string} */ n) => n !== W);
   const dis = (e.why?.dis || []).filter((/** @type {string} */ n) => n !== W);
   if (w > 0) adv.push(W);
@@ -234,13 +249,25 @@ function rollAdv(c, cmd) {
   if (spare.length) e.spare = spare; else delete e.spare;
   e.why = { ...(adv.length ? { adv } : {}), ...(dis.length ? { dis } : {}), ...(no ? { no } : {}) };
   if (!Object.keys(e.why).length) delete e.why;
-  e.word = w;
   e.re = (e.re || 0) + 1;
   d20Total(e);
   c.emitRoll(e, true);
   c.out.roll = e.id;
   life.concAfterRoll(c, e);
-  c.h.log = [...log];
+}
+
+/**
+ * fight.start: о внезапности мастер мог сказать уже после броска инициативы. Там, где она — помеха на этот бросок
+ * (play.surprise 'init-dis'), к брошенному докидывается второй кубик.
+ * @param {C} c @param {any} cmd
+ */
+function fightStart(c, cmd) {
+  time.fightStart(c, cmd);
+  if (!c.st.turn?.surp || c.st.turn.init === undefined || c.rules.play.surprise !== 'init-dis') return;
+  const e = [...(c.h.log || [])].reverse().find((/** @type {any} */ x) => x.kind === 'init');
+  if (!e?.dice.length || e.luck || e.fate || e.total !== c.st.turn.init) return;
+  sway(c, e, 'застали врасплох', -1);
+  c.h.log = [...c.h.log];
 }
 
 // ——— таблица команд ———
@@ -287,7 +314,7 @@ const RUN = {
   'exh.set': life.exhSet,
   'rest.short': time.restShort,
   'rest.long': time.restLong,
-  'fight.start': (c, cmd) => time.fightStart(c, cmd),
+  'fight.start': fightStart,
   'fight.end': (c) => time.fightEnd(c),
   'turn.start': (c, cmd) => time.turnStart(c, cmd),
   'turn.end': (c, cmd) => time.turnEnd(c, cmd),
@@ -419,13 +446,16 @@ export function apply(hero, cmd, rulesIn, env = {}) {
   try {
     run(c, cmd);
     if (c.deed) life.otherDeed(c, had, cmd.act);
-    // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой
-    if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm');
+    // нанёс урон или вынудил к спасброску (Психическая завеса спадает); удары призванных — не герой; само заклинание себя не обрывает
+    if (c.harm && !cmd.t.startsWith('sum')) life.endOn(c, 'harm', c.out.cast?.spell);
     if (c.dealt && !cmd.t.startsWith('sum')) life.endOn(c, 'my-dmg', cmd.spell);
     // потратил действие или реакцию (Единство с тенями спадает); само это умение только начинается
-    if (c.acted) {
+    if (c.actedAny) {
       const was = new Set((hero.state.act || []).map((/** @type {any} */ a) => a.id));
-      life.endOn(c, 'acted', undefined, new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act)));
+      const fresh = new Set((c.st.act || []).map((/** @type {any} */ a) => a.id).filter((/** @type {string} */ id) => !was.has(id) || id === cmd.act));
+      if (c.acted) life.endOn(c, 'acted', undefined, fresh);
+      // невидимость «Дара ночного духа» кончается и от бонусного действия
+      life.endOn(c, 'acted-any', undefined, fresh);
     }
     // последнее заклинание хода: с метамагией или нет (Звёздный шаг Астрального осколка)
     if (c.st.turn?.me && c.st.turn.used) {

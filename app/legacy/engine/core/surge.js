@@ -1,6 +1,6 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/surge.js
-import { breakConc, healBy } from './life.js';
+import { breakConc, concAsleep, healBy } from './life.js';
 import { addAct, cast } from './actions.js';
 import { recharge } from './time.js';
 function tableOf(c) {
@@ -222,8 +222,7 @@ function runRow(c, t, row, v, opts, again) {
     if (row.eff && hit) {
         const left = row.eff.dur === 'special' && out.die !== undefined ? `${out.die} d` : row.eff.dur === 'inst' ? undefined : row.eff.dur;
         addAct(c, { id: row.id, src: 'act', left, opts: { self: true } });
-        if (c.st.conc && c.sheet().cond.includes('incapacitated'))
-            breakConc(c, 'incapacitated');
+        concAsleep(c);
     }
     if (row.hook)
         (_d = SURGE_HOOKS[row.hook]) === null || _d === void 0 ? void 0 : _d.call(SURGE_HOOKS, c, out);

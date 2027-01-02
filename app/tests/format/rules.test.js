@@ -102,4 +102,4 @@ broken('время у выбора не заклинаний', (b) => { byId(b.r
 broken('готовый выбор черты не у черты', (b) => { byId(b.races, 'dragonborn').choose[0].from.set = { x: 'y' }; }, /только у выбора из одной черты/);
 broken('другая цена с уровня 21', (b) => { feat(b, 'aberrant-mind', 'psionic-spells').spells[1].payAlt[0].at = 21; }, /payAlt\[0\]\.at: уровень 1–20/);
 broken('изменение заклинания не из словаря', (b) => { feat(b, 'lunar-sorcery', 'moon-fire').spells[0].alter[0].k = 'tgt.many'; }, /«tgt\.many» — нет такого слова/);
-broken('условие изменения заклинания с ошибкой', (b) => { feat(b, 'shadow-magic', 'eyes-of-the-dark').spells[0].alter[0].if = 'pay:free'; }, /«pay:free» — нет такого значения/);
+broken('условие изменения заклинания с ошибкой', (b) => { feat(b, 'shadow-magic', 'eyes-of-the-dark').spells[0].alter[0].if = 'pay:gold'; }, /«pay:gold» — нет такого значения/);
