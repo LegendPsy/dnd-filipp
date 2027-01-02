@@ -186,7 +186,7 @@ export function makePartySync(o) {
   }
 
   o.live?.on('party', {
-    news(v) {
+    news(v, to) {
       if (v === null) {
         const back = !awake;
         if (back) retry.wake();
@@ -196,6 +196,8 @@ export function makePartySync(o) {
         return;
       }
       heard = Math.max(heard, v);
+      // друг прислал вещь: забираем, на каком бы экране ни был игрок
+      if (to && to === have()?.members.find((m) => m.me)?.seat) { must = true; if (!running) plan(gap()); return; }
       if (!running && news()) plan(gap());
     },
     poll: () => (seen() && have() ? ASK_MS : 0),

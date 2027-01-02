@@ -11,6 +11,7 @@ import { BASIC_ACTS, DAMAGE, DRAKE_N_MAX } from '../../format/dict.js';
 import { DRAKE, essenceOf, isDrake } from '../../core/drake.js';
 import { DRAKE_ACTS } from '../../core/places.js';
 import { actSheet, askNeed, noLine } from './fight.js';
+import { relabel } from './own-kit.js';
 import { sumList, rollPart, SUM_BASIC } from './summon.js';
 import { doSheet, oppSheet, basicCard, oppAttacks, doings, costOf, traitGist, sumPick } from './summon2.js';
 
@@ -76,7 +77,9 @@ export function callDrake(ctx, inline) {
   const fill = (/** @type {HTMLElement} */ box, /** @type {HTMLElement} */ acts) => {
     p(box, inline ? `${nm} сейчас не с вами. Выберите сущность и призовите.` : here ? 'Новый дрейк придёт с полными хитами, прежний исчезнет.' : 'Выберите сущность дрейка: её можно менять при каждом призыве.');
     const note = el('p', 'drawer-foot'), out = el('p', 'ft-note');
+    const go = useBtn(() => { if (ess) send({ t: 'use', act: DRAKE, opts: { ...(free ? {} : { alt: true }), pick: { [choice.id]: opts.find((/** @type {any} */ o) => o.data.t === ess).id } } }); });
     const say = () => {
+      relabel(go, !ess ? 'Выберите сущность' : free ? 'Призвать дрейка' : 'Призвать за ячейку', !ess);
       note.textContent = ess ? `Вид урона «${dmgN(ess).toLowerCase()}»: дрейк к нему неуязвим${at ? ', вы получаете половину, а укус добавляет такой урон' : ''}.` : 'От сущности зависят его защита и добавка к урону.';
     };
     box.append(dmgPicks(opts.map((/** @type {any} */ o) => o.data.t), { label: choice.n, on: ess ? [ess] : [], keep: true, set: (v) => { ess = v; ctx.ui.drakeEss = v; out.textContent = ''; say(); } }), note);
@@ -88,10 +91,7 @@ export function callDrake(ctx, inline) {
       ctx.drawer.hide();
       ctx.go('summon');
     };
-    acts.append(useBtn(() => {
-      if (!ess) { out.textContent = 'Выберите сущность.'; return; }
-      send({ t: 'use', act: DRAKE, opts: { ...(free ? {} : { alt: true }), pick: { [choice.id]: opts.find((/** @type {any} */ o) => o.data.t === ess).id } } });
-    }, { label: free ? 'Призвать дрейка' : 'Призвать за ячейку' }),
+    acts.append(go,
     el('p', 'drawer-foot', `${turnState(ctx) ? 'Действие. ' : ''}${free ? 'Раз до долгого отдыха даром, потом за ячейку.' : 'Даром уже призывали. Снова даром после долгого отдыха.'}`), out);
   };
   if (inline) {

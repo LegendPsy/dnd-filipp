@@ -77,6 +77,7 @@ export const KINDS = [
   [['rest.long.h'], 'окно «Отдых»: сколько часов', 'ui/rest.js', 'rest.long.h'],
   [['zero.awake', 'zero.hold'], 'на нуле хитов', 'core/life.js', 'zeroHold'],
   [['death.stable.auto'], 'начало хода на нуле хитов', 'core/time.js', 'autoStable'],
+  [['jump.run'], '«Персонаж»: окно «Скорость», строка о прыжке', 'ui/tabs/character.js', 'jump.run'],
   [['stand.cost'], '«Действует сейчас»: сколько стоит подняться', 'ui/now.js', 'stand'],
   [['surprise.rage'], 'захваченный врасплох впадает в ярость', 'core/actions.js', 'surprise.rage'],
 

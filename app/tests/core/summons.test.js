@@ -116,7 +116,7 @@ test('призванного ранили: сопротивление семей
   const c = run(b.hero, [{ t: 'summon.hurt', uid: 's1', n: 60, type: 'fire' }]);
   assert.equal(c.hero.state.sum, undefined, 'на 0 хитов дух исчезает');
   assert.deepEqual(ev(c.events, 'summon.out'), [{ t: 'summon.out', uid: 's1', why: 'zero' }]);
-  assert.equal(c.hero.state.conc.id, 'summon-draconic-spirit', 'концентрация сама не прерывается');
+  assert.equal(c.hero.state.conc, null, 'держать больше некого: концентрация свободна (ОЩ-191)');
 });
 
 test('состояния призванного: иммунитет — отказ, остальные включаются и снимаются', () => {

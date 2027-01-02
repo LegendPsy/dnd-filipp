@@ -73,7 +73,7 @@ export function gearQuestions(src, list, pick, rules) {
     if (!e.or) return;
     out.push({
       id: qid, kind: 'or',
-      options: e.or.map((/** @type {any[]} */ alt, /** @type {number} */ j) => ({ id: String(j), n: alt.map((x) => equipName(x, rules)).join(' + ') })),
+      options: e.or.map((/** @type {any[]} */ alt, /** @type {number} */ j) => ({ id: String(j), n: alt.map((x) => equipName(x, rules)).join(' + '), items: alt })),
     });
     const j = pick[qid];
     const alt = j !== undefined ? e.or[Number(j)] : null;

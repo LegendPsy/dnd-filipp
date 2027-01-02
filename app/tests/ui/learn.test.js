@@ -133,19 +133,19 @@ test('просили нажать, а кнопка пропала сама: ур
 test('урок про «Оформление» переодевает лист, а после урока возвращается вид игрока', async () => {
   const { ctx, page, errors } = await sheet();
   /** @type {any} */ const way = await page.evaluate(async (url) => {
-    const [{ lendSettings }, { saveLook, wearSkin, wholeLook }] = await Promise.all([import(url + 'engine/ui/learn/own.js'), import(url + 'engine/ui/skin.js')]);
-    const now = () => [...document.documentElement.classList].find((c) => c.startsWith('lk-shield')) || 'cut';
-    await wearSkin('wizard');
+    const [{ lendSettings }, { saveLook, wearLook }] = await Promise.all([import(url + 'engine/ui/learn/own.js'), import(url + 'engine/ui/skin.js')]);
+    const now = () => [...document.documentElement.classList].find((c) => c.startsWith('lk-')) || 'cut';
+    await wearLook('wizard');
     const seen = [now()], give = lendSettings();
     seen.push(now());
-    saveLook('', wholeLook('paladin'));
-    await wearSkin('paladin');
+    saveLook('', 'paladin');
+    await wearLook('paladin');
     seen.push(now());
     give();
     return { seen, kept: localStorage.getItem('app-dress:') };
   }, server.appUrl);
-  assert.deepEqual(way, { seen: ['lk-shield-wizard', 'lk-shield-wizard', 'lk-shield-paladin'], kept: null });
-  await page.waitForFunction(() => document.documentElement.classList.contains('lk-shield-wizard'));
+  assert.deepEqual(way, { seen: ['lk-wizard', 'lk-wizard', 'lk-paladin'], kept: null });
+  await page.waitForFunction(() => document.documentElement.classList.contains('lk-wizard'));
   assert.deepEqual(errors, []);
   await ctx.close();
 });

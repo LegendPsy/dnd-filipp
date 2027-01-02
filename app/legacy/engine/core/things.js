@@ -15,6 +15,7 @@ import { gmClamp } from './gm.js';
 import { restShort } from './time.js';
 import { isArm, isUse } from './ready.js';
 import { SOULS, soulDrop } from './souls.js';
+import { pileOf } from './pile.js';
 import { boxOf, boxContents, isInside, isMount, ownWeight, RIFT } from './load.js';
 export function newUid(have, pre) {
     let n = 1;
@@ -65,8 +66,8 @@ export function basesOf(rules, rec) {
     return all.filter((id) => rules.items.has(id) && baseFits(rules, rec, id))
         .sort((a, b) => rules.items.get(a).n.localeCompare(rules.items.get(b).n, 'ru'));
 }
-export function itemAdd(c, cmd) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+export function itemAdd(c, cmd, alone = false) {
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     if (cmd.id === undefined && !cmd.name)
         c.no('need', 'Что взять: вещь из правил или своё название', { need: { field: 'name', n: 'Название вещи' } });
     if (cmd.id !== undefined && !c.rules.items.has(cmd.id))
@@ -116,9 +117,17 @@ export function itemAdd(c, cmd) {
         it.price = cmd.price;
     }
     readyInit(c);
+    const pile = alone ? undefined : pileOf(bag.items, it, c.rules);
+    if (pile) {
+        pile.n = ((_k = pile.n) !== null && _k !== void 0 ? _k : 1) + ((_l = it.n) !== null && _l !== void 0 ? _l : 1);
+        c.emit('item.add', { uid: pile.uid });
+        c.out.uid = pile.uid;
+        c.dirty();
+        return;
+    }
     bag.items.push(it);
     c.emit('item.add', { uid });
-    if (it.id !== undefined && !it.hid && ((_k = curseOf(c.rules.items.get(it.id))) === null || _k === void 0 ? void 0 : _k.on) === 'carry')
+    if (it.id !== undefined && !it.hid && ((_m = curseOf(c.rules.items.get(it.id))) === null || _m === void 0 ? void 0 : _m.on) === 'carry')
         curseOn(c, it);
     c.out.uid = uid;
     c.dirty();

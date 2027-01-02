@@ -2,15 +2,15 @@
 // Канал звонков понарошку (стенд и проверки): отвечает телефону теми же словами, что Supabase Realtime (engine/store/live.js).
 // Звонит сервер партии понарошку (engine/ui/learn/party-fake.js) или сама проверка — ring(ch, v).
 
-/** @param {{rings?: Set<(ch: string, v: number) => void>, ms?: number}} [o] ms — сколько идёт каждое слово */
+/** @param {{rings?: Set<(ch: string, v: number, to?: string) => void>, ms?: number}} [o] ms — сколько идёт каждое слово */
 export function fakeSockets(o = {}) {
   const wait = o.ms ?? 0;
   /** open — живые сокеты; opened — сколько всего открывали; dumb — сервер молчит, сокет выглядит живым; down — не открывается; refuse — во вход не пускают */
   const net = {
     open: /** @type {Set<any>} */ (new Set()), opened: 0, dumb: false, down: false, refuse: '', beats: 0,
-    /** @param {string} ch @param {number} v */
-    ring(ch, v) {
-      for (const s of net.open) if (s.in.has('realtime:' + ch)) s.hear({ topic: 'realtime:' + ch, event: 'broadcast', payload: { event: 'new', payload: { v }, type: 'broadcast' }, ref: null });
+    /** @param {string} ch @param {number} v @param {string} [to] */
+    ring(ch, v, to) {
+      for (const s of net.open) if (s.in.has('realtime:' + ch)) s.hear({ topic: 'realtime:' + ch, event: 'broadcast', payload: { event: 'new', payload: { v, ...(to ? { to } : {}) }, type: 'broadcast' }, ref: null });
     },
     /** Связь оборвалась у всех. */
     cut() {

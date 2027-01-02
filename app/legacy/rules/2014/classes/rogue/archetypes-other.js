@@ -92,7 +92,7 @@ export const swashbuckler = {
         },
         {
             id: 'rakish-audacity', n: 'Лихая удаль', en: 'Rakish Audacity', lifts: ['sneak-attack'],
-            mods: [{ k: 'init', v: 'mod.cha' }],
+            mods: [{ k: 'init', v: 'max(0, mod.cha)' }],
             note: 'Скрытая атака без преимущества: цель в 5 футах, кроме неё никого в 5 футах от вас, у вас нет помехи',
         },
         {

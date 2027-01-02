@@ -10,12 +10,12 @@ import { putRoom, readLocal } from '../store/local.js';
 import { me } from '../store/account.js';
 import { dropHere, isGone, sendGone } from '../store/gone.js';
 import { makeParty } from '../store/party.js';
-import { makePost } from '../store/post.js';
+import { makePost, joinMoves } from '../store/post.js';
 import { makeLive } from '../store/live.js';
 import { mountCreate } from './create/make.js';
 import { desksOf } from './create/desks.js';
 import { mountSheet } from './sheet.js';
-import { savedLook, wearLook } from './skin.js';
+import { savedLook, skinClass, wearLook } from './skin.js';
 import { heartReady } from './live/born.js';
 import { toBase } from './win-back.js';
 import { makeLearn } from './learn/host.js';
@@ -25,10 +25,12 @@ import { goldBtn, softBtn } from './buttons.js';
 import { heroCloud, isSample } from './samples.js';
 import { heroLine, mainClass } from './hero-words.js';
 import { sureAsk } from './ask-box.js';
+import { askTwo } from './two-heroes.js';
 import { saveWords } from './settings.js';
+import { askFresh } from '../shell/fresh.js';
 import { refit, PIC_HEAVY } from './portrait.js';
 
-/** Где лежит герой: телефон и сервер. @param {() => void} [onChange] */
+/** Где лежит герой: телефон и сервер. @param {import('../store/session.js').Env['onChange']} [onChange] */
 const envOf = (onChange) => ({ kv: localStorage, tab: sessionStorage, cloud: heroCloud(localStorage), onChange });
 
 /** Герой для «Настроек»: где сохранён. @param {import('../store/session.js').Session} s @returns {import('./settings.js').SaveInfo} */
@@ -46,7 +48,7 @@ const ENTER_WORDS = 'Чтобы он не потерялся вместе с у�
 function askCard(root, s, words) {
   root.replaceChildren();
   root.classList.add('is-sheet');
-  const box = el('div', 'sheet ask'), card = el('div', 'ask-card');
+  const box = el('div', 'sheet ask ' + skinClass()), card = el('div', 'ask-card');
   card.append(el('h1', 'ask-q', s.journal.hero.who?.name || 'Герой'), el('p', 'ask-s', words));
   box.append(card);
   root.append(box);
@@ -119,11 +121,11 @@ export async function openSheet(root, id, party) {
   /** Уроки: собираются вместе с правилами героя, когда он прочитан. @type {ReturnType<typeof makeLearn> | null} */
   let learn = null;
   // героя сменило второе устройство. Пока идёт урок, лист игрока не показываем: он вернётся на место сам
-  const env = Object.assign(envOf(() => {
+  const env = Object.assign(envOf((_, beside) => {
     if (!s || !sheet || learn?.busy) return;
-    if (s.readonly) show(); // герой из более новой версии приложения: лист открывается заново, только смотреть
-    else sheet.swap(s.journal);
-  }), { live, calm: () => !!learn?.busy || !sheet || sheet.calm(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
+    if (s.readonly) askOld(root, s, show); // герой из более новой версии приложения: только смотреть
+    else sheet.swap(s.journal, beside);
+  }), { live, join: /** @type {NonNullable<import('../store/session.js').Env['join']>} */ ((j, box, other) => joinMoves(j, box, other, tables.of(j.hero))), calm: () => !!learn?.busy || !sheet || sheet.calm(), onFork: () => askWhich(), onGone: () => askBack(), onRefuse: (/** @type {import('../store/cloud.js').Own} */ own) => { refused = own; } });
   /** @type {import('../store/cloud.js').Own | false} */
   let refused = false;
   const s = await openHero(id, env);
@@ -147,7 +149,7 @@ export async function openSheet(root, id, party) {
       post?.stop();
       post = null;
     } else if (!post) {
-      post = makePost({ api, hero: s.id, store: { journal: () => s.journal, box: () => s.box(), write: (j, box) => s.commit(j, box) } });
+      post = makePost({ api, hero: s.id, store: { journal: () => s.now(), box: () => s.box(), write: (j, box) => s.commit(j, box) } });
       bindPage(post, window);
     }
     return post || undefined;
@@ -162,6 +164,15 @@ export async function openSheet(root, id, party) {
     if (!env.calm()) { setTimeout(tellLost, 400); return; }
     told = true;
     root.querySelector('.sheet')?.dispatchEvent(new CustomEvent('app-refused', { detail: { no: { code: 'unsaved', go: 'unsaved', n: saveWords(server, phone, limit, own) } } }));
+  }
+
+  /** Героем играли в двух местах сразу, и листы разошлись: спросить, какой оставить, когда на листе спокойно (СД-6). */
+  function askWhich() {
+    const two = s && sheet && s.mode === 'play' && !learn?.busy ? s.other() : null;
+    const at = root.querySelector('.hero-top');
+    if (!s || !two || !at) return; // выберут «Играю» или закончат урок — спросит show
+    if (!env.calm()) { setTimeout(askWhich, 400); return; }
+    askTwo(/** @type {HTMLElement} */ (at), { here: s.journal.hero, two, rules, pick: (take) => s.pick(take) });
   }
 
   /** Героя удалили на другом устройстве: спросить, когда на листе спокойно. Уйти в меню можно и так, шаги отсюда не теряются. */
@@ -182,10 +193,10 @@ export async function openSheet(root, id, party) {
     });
   }
 
-  /** @param {string} [tab] после урока: та же вкладка и те же прошлые шаги, чтобы «↶» помнил всё */
+  /** @param {string} [tab] после урока: та же вкладка */
   function show(tab) {
     if (!s) return null;
-    const { hero, num } = s.journal;
+    const { hero } = s.journal;
     // приглашение спрашивает один раз: перезагрузка страницы его не повторит
     const invite = party || undefined;
     if (party) history.replaceState(history.state, '', '?h=' + s.id);
@@ -200,8 +211,8 @@ export async function openSheet(root, id, party) {
     }
     sheet = mountSheet(root, {
       ...(born ? { born } : {}),
-      // прошлые шаги прежнего открытия лист не показывает, но сколько перешло в партию, герой помнит (store/post.js)
-      hero, rules, ...(learn ? { learn } : {}), journal: tab ? s.journal : { hero, past: [], ...(num ? { num, nums: [] } : {}) }, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
+      // прошлые шаги лежат вместе с героем: «↶» возвращает и то, что сделали до перезапуска (СД-7), айфон выгружает приложение сам
+      hero, rules, ...(learn ? { learn } : {}), journal: s.journal, ...(tab || invite ? { tab: invite ? 'party' : tab } : {}), onStep: (j) => { s.commit(j); tellLost(); },
       // правая шторка «Партия»: в режиме «Просто посмотреть» партию видно, но не меняем
       party: { api, post: postNow(), hero: s.id, readonly: s.readonly || s.mode !== 'play', kv: localStorage, live, ver: s.ver, ready: s.ready, invite, flush: () => s.flush(),
         ...(s.readonly || s.mode === 'play' ? {} : { play: () => { s.choose('play'); show('party'); } }) },
@@ -214,12 +225,14 @@ export async function openSheet(root, id, party) {
       // открыли заново: в прошлых шагах лежит герой до применения, которое не закончили (store/unfinished.js)
       ...(tab ? {} : { was: s.journal }),
     });
+    setTimeout(askWhich, 600); // не ответили в прошлый раз
     return sheet;
   }
 
-  // вид, который игрок собрал этому герою («Оформление»): лист открывается уже в нём
+  // вид, который игрок выбрал этому герою («Оформление»): лист открывается уже в нём
   await wearLook(savedLook(s.id));
-  if (s.mode === null && !s.readonly) {
+  if (s.readonly) askOld(root, s, show);
+  else if (s.mode === null) {
     const card = askCard(root, s, 'Вы сейчас играете на сессии или просто смотрите лист? Когда смотрите, нажатия не сохраняются.');
     const play = goldBtn('Играю на сессии', () => { s.choose('play'); show(); }, 'ask-go');
     const look = softBtn('Просто посмотреть', () => { s.choose('view'); show(); }, 'ask-look');
@@ -227,6 +240,21 @@ export async function openSheet(root, id, party) {
     if (!me(localStorage) && s.from !== 'server' && !isSample(id, localStorage)) card.append(el('p', 'ask-s', 'Герой пока только на этом устройстве. ' + ENTER_WORDS));
   } else show();
   return true;
+}
+
+/** Героя сохранила версия приложения новее этой: сказать сразу, до первого нажатия, что здесь он только для просмотра (СД-8).
+ * @param {HTMLElement} root @param {import('../store/session.js').Session} s @param {() => void} show */
+function askOld(root, s, show) {
+  const card = askCard(root, s, saveWords('old'));
+  const line = card.querySelector('.ask-s');
+  const go = goldBtn('Обновить приложение', () => {
+    go.disabled = true;
+    askFresh((x) => {
+      if (line) line.textContent = x.state === 'fresh' ? 'Новая версия ещё не вышла для этого устройства. Попробуйте чуть позже, герой цел.' : x.text;
+      if (x.state !== 'checking' && x.state !== 'old') go.disabled = false;
+    }).catch(() => { go.disabled = false; });
+  }, 'ask-go');
+  card.append(go, softBtn('Просто посмотреть', () => show(), 'ask-look'));
 }
 
 /** Портрет, который сервер не берёт (сделан прежней версией на айфоне), становится легче, и герой наконец уходит на сервер. @param {import('../store/session.js').Session} s */

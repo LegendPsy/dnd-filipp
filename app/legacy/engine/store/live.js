@@ -143,12 +143,12 @@ export function makeLive(o = {}) {
         }, near() ? BEAT.near : BEAT.far);
     }
     function heard(data) {
-        var _a, _b;
+        var _a, _b, _c;
         let m;
         try {
             m = JSON.parse(data);
         }
-        catch (_c) {
+        catch (_d) {
             return;
         }
         const p = (m === null || m === void 0 ? void 0 : m.payload) || {};
@@ -165,7 +165,7 @@ export function makeLive(o = {}) {
         if (m.event === 'broadcast') {
             const v = Number((_a = p.payload) === null || _a === void 0 ? void 0 : _a.v);
             if (p.event === 'new')
-                l.news(Number.isFinite(v) ? v : null);
+                l.news(Number.isFinite(v) ? v : null, (_b = p.payload) === null || _b === void 0 ? void 0 : _b.to);
         }
         else if (m.event === 'system' && p.extension === 'system' && p.status === 'ok') {
             if (l.on)
@@ -178,7 +178,7 @@ export function makeLive(o = {}) {
         }
         else if (m.event === 'phx_reply') {
             if (m.ref === l.ref && p.status !== 'ok')
-                lost(REFUSED.test(((_b = p.response) === null || _b === void 0 ? void 0 : _b.reason) || ''));
+                lost(REFUSED.test(((_c = p.response) === null || _c === void 0 ? void 0 : _c.reason) || ''));
         }
         else if (m.event === 'phx_error' || m.event === 'phx_close' || (m.event === 'system' && p.status === 'error'))
             lost();

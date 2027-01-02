@@ -106,7 +106,7 @@ export const beastMaster = {
               // Атаку, Рывок, Отход или Помощь, иначе Уклонение; с Дополнительной атакой, приказав Атаку, сами атакуете оружием один раз.
               id: 'rangers-companion', n: 'Спутник следопыта', en: "Ranger's Companion",
               acts: [{
-                id: 'rangers-companion-call', n: 'Взять спутника', cost: 'free',
+                id: 'rangers-companion-call', n: 'Взять спутника', cost: '8 h',
                 summon: { from: { type: 'beast', cr: 0.25, size: 'medium' }, kind: 'companion', group: 'ranger-companion', turn: 'my-turn', order: 'action', pb: true, hpMin: '4 * lvl.ranger', atks: FURY },
                 note: 'зверь до Среднего с опасностью до 1/4; нашли и сдружились за 8 часов; ходит в вашу инициативу; приказ действием (Атака, Рывок, Отход, Помощь), без приказа — Уклонение; с Дополнительной атакой, приказав Атаку, вы сами атакуете оружием один раз',
               }],

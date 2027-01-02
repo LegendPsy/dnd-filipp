@@ -6,6 +6,7 @@ export function fakePartyServer(o = {}) {
     const parties = new Map();
     const members = new Map();
     const ops = new Map();
+    let mails = [];
     let t = 0;
     const newCh = () => 'app-' + Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, '0')).join('');
     const newSeat = () => newCh().slice(4, 16);
@@ -18,7 +19,7 @@ export function fakePartyServer(o = {}) {
         }
     }
     const server = { off: !!o.off, lose: 0, calls: ([]), rings: (new Set()) };
-    const bump = (code, out = false) => {
+    const bump = (code, out = false, to = undefined) => {
         const p = parties.get(code);
         if (!p)
             return;
@@ -27,7 +28,7 @@ export function fakePartyServer(o = {}) {
         if (out)
             p.ch = newCh();
         for (const f of server.rings)
-            f(ch, p.rev);
+            f(ch, p.rev, to);
     };
     const same = (a, b) => {
         const flat = (x) => JSON.stringify(x, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([k], [l]) => (k < l ? -1 : 1))) : v));
@@ -44,7 +45,10 @@ export function fakePartyServer(o = {}) {
             const gone = id === h ? null : offOf(m.seen);
             return { me: id === h, seat: m.seat, card: m.card, ...(gone ? { off: gone } : {}), ...(m.mark ? { pic: m.mark } : {}), ...(id === h ? { ver: m.ver } : {}) };
         });
-        return structuredClone({ ...p, ...(o.old ? {} : { whole: true }), members: ms });
+        const seat = (id) => { const m = members.get(id); return (m === null || m === void 0 ? void 0 : m.code) === code ? m.seat : ''; };
+        const mail = mails.filter((x) => (x.to === h && x.code === code && !x.got) || x.by === h)
+            .map(({ code: c, ...x }) => { var _a; return ({ ...x, to: seat(x.to), by: seat(x.by), ...(!x.got && ((_a = members.get(x.to)) === null || _a === void 0 ? void 0 : _a.code) !== c ? { lost: true } : {}) }); });
+        return structuredClone({ ...p, ...(o.old ? { mail: undefined } : { whole: true, mail }), members: ms });
     };
     const note = (code, h, what) => {
         var _a, _b;
@@ -145,7 +149,7 @@ export function fakePartyServer(o = {}) {
             was.set(p_code, code);
             p.code = code;
             parties.set(code, p);
-            for (const m of members.values())
+            for (const m of [...members.values(), ...mails])
                 if (m.code === p_code)
                     m.code = code;
             note(code, p_hero, 'новый код партии, прежний больше не пускает');
@@ -174,20 +178,34 @@ export function fakePartyServer(o = {}) {
         app_party_change: ({ p_hero, p_ch, p_op }) => {
             var _a;
             if (!p_op)
-                return change(p_hero, p_ch);
+                return change(p_hero, p_ch, '');
             const k = p_hero + p_op, was = ops.get(k);
             if (was !== undefined)
                 return { dup: true, state: state(((_a = members.get(p_hero)) === null || _a === void 0 ? void 0 : _a.code) || '', p_hero), ...(was ? { no: was } : {}) };
-            const r = change(p_hero, p_ch);
+            const r = change(p_hero, p_ch, p_op);
             ops.set(k, r.no || '');
             return r;
         },
     };
-    const change = (p_hero, p_ch) => {
+    const change = (p_hero, p_ch, op) => {
+        var _a, _b, _c;
         const m = members.get(p_hero);
         if (!ok(p_hero) || !m || (p_ch.party && nowCode(p_ch.party) !== m.code))
             return { no: 'party' };
         const p = parties.get(m.code);
+        let mail = mails;
+        if (p_ch.hand) {
+            const to = team(m.code).find(([id, x]) => x.seat === p_ch.hand.to && id !== p_hero);
+            if (!to)
+                return { no: 'mate', state: state(m.code, p_hero) };
+            mail = [...mail, { id: op, code: m.code, to: to[0], toN: ((_a = to[1].card) === null || _a === void 0 ? void 0 : _a.n) || 'Герой', by: p_hero, byN: ((_b = m.card) === null || _b === void 0 ? void 0 : _b.n) || 'Герой', it: p_ch.hand.it, n: p_ch.hand.n, at: new Date().toISOString() }];
+        }
+        if (p_ch.fetch) {
+            const x = mail.find((y) => y.id === p_ch.fetch && !y.got && (y.by === p_hero || (y.to === p_hero && y.code === m.code)));
+            if (!x)
+                return { no: 'mail', state: state(m.code, p_hero) };
+            mail = x.to === p_hero ? mail.map((y) => (y === x ? { ...y, got: true } : y)) : mail.filter((y) => y !== x);
+        }
         const money = { ...p.money };
         for (const [k, d] of Object.entries(p_ch.money || {})) {
             const v = (money[k] || 0) + Number(d);
@@ -211,11 +229,12 @@ export function fakePartyServer(o = {}) {
             stock = stock.filter((y) => y.n > 0);
         }
         p.money = money;
+        mails = mail;
         p.stock = stock;
         if (p_ch.name !== undefined)
             p.name = String(p_ch.name).trim().slice(0, 40);
         note(m.code, p_hero, p_ch.note);
-        bump(m.code);
+        bump(m.code, false, (_c = p_ch.hand) === null || _c === void 0 ? void 0 : _c.to);
         return { state: state(m.code, p_hero) };
     };
     const rpc = async (fn, body) => {
@@ -232,5 +251,5 @@ export function fakePartyServer(o = {}) {
         }
         return { ok: true, data };
     };
-    return Object.assign(server, { rpc, parties, members });
+    return Object.assign(server, { rpc, parties, members, mails: () => mails });
 }

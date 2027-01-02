@@ -1,10 +1,7 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/store/whole.js
-export function bare(it) {
-    const { uid, n, eq, att, in: box, rdy, ...rest } = structuredClone(it);
-    return rest;
-}
-export const faceOf = (it) => JSON.stringify(bare(it), (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== undefined && x !== false && x !== 0 && x !== '').sort(([a], [b]) => (a < b ? -1 : 1))) : v));
+import { bare, faceOf } from '../core/pile.js';
+export { bare, faceOf };
 function mark(s) {
     let a = 0xdeadbeef, b = 0x41c6ce57;
     for (let i = 0; i < s.length; i++) {

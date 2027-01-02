@@ -226,8 +226,10 @@ export function wearSheet(ctx) {
                         { key: 'plain', title: 'Обычные вещи', fold: some }, { key: 'own', title: 'Свои вещи', fold: some || picks.some((p) => p.g === 'plain') },
                     ] }));
             }
-            else
-                say(box, 'В сумке нет вещей, которые надевают. Новую вещь кладут в сумку на вкладке «Предметы» кнопкой «Находка».');
+            else {
+                say(box, 'В сумке нет вещей, которые надевают. Новую вещь кладут в сумку в «Предметах» кнопкой «Находка».');
+                box.append(toBag(ctx));
+            }
             for (const t of raceNotes(ctx))
                 box.append(el('p', 'gq-race', t));
             say(box, RULE_ONE);
@@ -235,6 +237,7 @@ export function wearSheet(ctx) {
     });
     show();
 }
+const toBag = (ctx) => softBtn('Открыть «Предметы»', () => ctx.go('bag'));
 const RULE_ONE = 'Одна вещь каждого вида: одна обувь, один плащ, один головной убор, одни перчатки, одни наручи, одно ожерелье, два кольца. Одежды, украшений вроде брошей и сумок сколько угодно. Волшебная вещь, которую носят, почти всегда сама подстраивается под размер и сложение носящего.';
 export function bodyOf(ctx) {
     var _a, _b, _c;
@@ -356,7 +359,7 @@ export function placeSheet(ctx, card) {
                 box.append(out);
                 const can = (((_a = ctx.hero.bag) === null || _a === void 0 ? void 0 : _a.items) || []).filter((x) => !here.includes(x) && target(placesOf(ctx, x), card, ctx, x));
                 if (!can.length) {
-                    box.append(el('p', 'drawer-foot', 'В сумке нет вещей для этого места. Добавьте вещь на вкладке «Предметы»: из правил или свою. Свою вещь можно надеть куда угодно.'));
+                    box.append(el('p', 'drawer-foot', 'В сумке нет вещей для этого места. Добавьте вещь в «Предметах» кнопкой «Находка»: из правил или свою. Свою вещь можно надеть куда угодно.'), toBag(ctx));
                     return;
                 }
                 const hand = card === 'main' || card === 'off';
@@ -458,7 +461,8 @@ export function readySheet(ctx) {
             const list = battleList(ctx);
             const out = el('p', 'drawer-foot gr-out');
             if (!list.length) {
-                say(box, 'В сумке нет оружия, зелий и свитков. Новую вещь кладут в сумку на вкладке «Предметы» кнопкой «Находка».');
+                say(box, 'В сумке нет оружия, зелий и свитков. Новую вещь кладут в сумку в «Предметах» кнопкой «Находка».');
+                box.append(toBag(ctx));
                 return;
             }
             say(box, 'Отметьте то, что пригодится в бою. Остальное лежит в сумке и на «Бое» не мешает. Оружие берётся в руку само при атаке, менять его ход не тратит.');

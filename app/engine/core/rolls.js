@@ -72,6 +72,27 @@ export function rollCtx(q, sheet) {
   return { ab: q.ab, ...(sheet && q.tool && toolPb(sheet, q) ? { tool: q.tool } : {}), ...(q.ctx || {}) };
 }
 
+/**
+ * Дело, о котором спрашивает условие, и проверки, которыми его делают. Преимущество «на любую проверку, чтобы вырваться из
+ * захвата» записано на все проверки, но спрашивать о захвате в «Истории» и в инициативе незачем (ОЩ-68). Инструменты — проверка
+ * характеристики без навыка. Слова, которого здесь нет, спрашивают везде. @type {Record<string, {skill: string[], ab: string[]}>}
+ */
+const DEEDS = {
+  'vs:grapple': { skill: ['athletics', 'acrobatics'], ab: ['str', 'dex'] },
+  'vs:forced-move': { skill: ['athletics', 'acrobatics'], ab: ['str', 'dex'] },
+  'target:forgery': { skill: ['sleight'], ab: ['dex', 'int'] },
+  'vs:this-tool': { skill: [], ab: ['str', 'dex', 'con', 'int', 'wis', 'cha'] },
+};
+
+/** Бывает ли такой вопрос у этой проверки. Спасбросков и атак не касается. @param {any} h @param {RollQuery} q */
+function asksHere(h, q) {
+  if (q.kind !== 'check' && q.kind !== 'skill' && q.kind !== 'init') return true;
+  return (h.ask || []).every((/** @type {string} */ a) => {
+    const d = DEEDS[a.trim()];
+    return !d || (q.kind === 'skill' ? d.skill.includes(q.skill || '') : q.kind === 'check' && d.ab.includes(q.ab || ''));
+  });
+}
+
 /** Помеха оттого, что герой ослеплён. @param {{src: any}} x */
 const byBlind = (x) => x.src?.kind === 'cond' && x.src.id === 'blinded';
 
@@ -94,6 +115,7 @@ export function rollInfo(sheet, q) {
   /** Подсказки: изменения с условием, которое ядро не знает (против очарования, в 5 футах…). */
   const hints = sheet.hints.filter((/** @type {any} */ h) => {
     if (h.roll?.length && !fitsRoll(h, ctx)) return false;
+    if (!asksHere(h, q)) return false;
     const m = /^(adv|dis|noadv|roll\.min|save|check|skill|atk)\.(.+)$/.exec(h.k);
     if (!m) return false;
     if (m[1] === 'adv' || m[1] === 'dis' || m[1] === 'noadv') return keys.includes(m[2]);

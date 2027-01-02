@@ -2126,14 +2126,14 @@ function creatureRec(r, x, ctx) {
   }
   for (const a of x.actions || []) for (const m of a.multi || []) if (!actIds.has(m.a)) r.add(`${path}.actions.${a.id}`, `мультиатака: действия «${m.a}» нет`);
   // onHit — каким бывает попадание: двумя руками (урон вместо своего), по испуганной цели (add: сверх своего); adv — был
-  // бросок с преимуществом, это ядро знает само
+  // бросок с преимуществом, half — у самого существа хитов половина или меньше (рой): это ядро знает само
   for (const a of ['actions', 'bonus', 'reactions'].flatMap((/** @type {string} */ k) => x[k] || [])) {
     if (a.onHit === undefined) continue;
     const p = `${path}.${a.id}.onHit`;
     if (!a.atk || !Array.isArray(a.onHit) || !a.onHit.length) { r.add(p, 'список [{id, n, dmg}] у атаки'); continue; }
     for (const h of a.onHit) {
-      if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv'])) continue;
-      for (const k of ['add', 'adv']) if (h[k] !== undefined && h[k] !== true) r.add(`${p}.${k}`, 'только true');
+      if (!shape(r, p, h, ['id', 'n', 'dmg'], ['add', 'adv', 'half'])) continue;
+      for (const k of ['add', 'adv', 'half']) if (h[k] !== undefined && h[k] !== true) r.add(`${p}.${k}`, 'только true');
       if (!Array.isArray(h.dmg) || !h.dmg.length) { r.add(p + '.dmg', 'список частей урона {d, t}'); continue; }
       for (const d of h.dmg) if (shape(r, p + '.dmg', d, ['d', 't'], [])) { num(r, p + '.dmg.d', d.d, ctx); oneOf(r, p + '.dmg.t', d.t, D.DAMAGE, 'вид урона'); }
     }

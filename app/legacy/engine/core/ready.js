@@ -1,11 +1,13 @@
 // СОБРАНО АВТОМАТИЧЕСКИ командой `npm run stamp` (app/tools/legacy.js) для старых телефонов. Руками не менять.
 // Исходник: engine/core/ready.js
+import { costNow } from '../format/retime.js';
 const TURN = ['action', 'bonus', 'reaction', 'free'];
 export function turnCost(rec, mine) {
     const live = mine.filter((s) => s.ritual !== 'only');
     const own = live.find((s) => TURN.includes(s.time));
     return own ? own.time : live.some((s) => !s.time) && TURN.includes(rec.time) ? rec.time : '';
 }
+export { costNow };
 export function fightSpell(rec) {
     var _a;
     if (rec.where && !rec.where.includes('fight'))

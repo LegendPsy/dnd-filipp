@@ -79,9 +79,11 @@ export function guard(S, part0, up, at, from) {
             }
         } };
 }
+const shelf = (app) => ([...app.querySelectorAll('.sheet-pane .ft-card[data-uid]')].map((n) => [(n).dataset.uid || '', n]))
+    .concat(([...app.querySelectorAll('.sheet-pane .part-h')].filter((n) => !n.closest('.party-tab')).map((n) => ['head:' + (n.querySelector('.part-h-n') || n).textContent, n])));
 export function slide(S, was, skip, delay) {
-    for (const n of ([...S.app.querySelectorAll('.sheet-pane .ft-card[data-uid]')])) {
-        const uid = n.dataset.uid || '', o = was[uid];
+    for (const [uid, n] of shelf(S.app)) {
+        const o = was[uid];
         if (!o || skip.includes(uid) || !n.getClientRects().length)
             continue;
         const p = S.at(n), dx = o.x - p.x, dy = o.y - p.y;
@@ -93,10 +95,10 @@ export function slide(S, was, skip, delay) {
 export function spots(app) {
     const o = app.getBoundingClientRect();
     const m = {};
-    for (const n of ([...app.querySelectorAll('.sheet-pane .ft-card[data-uid]')])) {
+    for (const [uid, n] of shelf(app)) {
         const r = n.getBoundingClientRect();
         if (r.width)
-            m[n.dataset.uid || ''] = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 };
+            m[uid] = { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 };
     }
     return m;
 }
@@ -259,7 +261,9 @@ const pileEl = (tile, k) => tile.querySelector(`.bg-cn-${k} .bg-cn-ic`) || tile.
 export const PARTS = '.b2-load, .vit-ac';
 export const found = {
     id: 'things.found', more: true,
-    when: ({ a, b, app }) => {
+    when: ({ a, b, app, cmds }) => {
+        if (cmds.some((c) => c.t === 'party.move'))
+            return null;
         const was = new Map(items(a.hero).map((x) => [x.uid, x.n || 1])), now = items(b.hero).filter((x) => (x.n || 1) > (was.get(x.uid) || 0));
         return now.length && b.tab === 'bag' && seen(app, '.go-add, .b2-load') ? now : null;
     },

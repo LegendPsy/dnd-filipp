@@ -97,7 +97,17 @@ export function attackCost(hero, rules, a) {
   // удар чужого тела бонусным действием (укус после «Прыжка на добычу»)
   if (a.kind === 'creature') return a.cost || 'action';
   if (a.kind !== 'spell') return 'action';
-  return rules.spells.get(a.with)?.time || 'action';
+  return a.cost || rules.spells.get(a.with)?.time || 'action';
+}
+
+/**
+ * Действие «Атака» уже оплачено, и этой атакой можно ударить ещё (Дополнительная атака): те же условия, что в attack()
+ * (actions.js). Нужно плиткам: действие потрачено, а меч ещё бьёт (ПВ-1).
+ * @param {any} hero @param {any} a @returns {boolean}
+ */
+export function atkLeft(hero, a) {
+  const t = hero.state?.turn, u = t?.used;
+  return !!t?.me && a.kind !== 'spell' && u?.atk > 0 && (!u.per || u.per === a.uid) && !(a.one && (u.one || []).includes(a.uid));
 }
 
 /** Атаки по порядку: оружие в руках, заклинания, оружие не в руках, удар без оружия. @param {any} hero @param {any} sheet */

@@ -5,10 +5,10 @@ export function fakeSockets(o = {}) {
     const wait = (_a = o.ms) !== null && _a !== void 0 ? _a : 0;
     const net = {
         open: (new Set()), opened: 0, dumb: false, down: false, refuse: '', beats: 0,
-        ring(ch, v) {
+        ring(ch, v, to) {
             for (const s of net.open)
                 if (s.in.has('realtime:' + ch))
-                    s.hear({ topic: 'realtime:' + ch, event: 'broadcast', payload: { event: 'new', payload: { v }, type: 'broadcast' }, ref: null });
+                    s.hear({ topic: 'realtime:' + ch, event: 'broadcast', payload: { event: 'new', payload: { v, ...(to ? { to } : {}) }, type: 'broadcast' }, ref: null });
         },
         cut() {
             for (const s of [...net.open])
