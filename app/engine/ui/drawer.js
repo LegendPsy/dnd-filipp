@@ -128,7 +128,7 @@ export function createDrawer(host) {
   host.append(layer);
 
   /**
-   * @typedef {{ sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, pin: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null, extra?: {title: string, add: (acts: HTMLElement) => void},
+   * @typedef {{ id: number, sec: HTMLElement, title: HTMLElement, sub: HTMLElement, body: HTMLElement, pin: HTMLElement, acts: HTMLElement, close: HTMLElement, parts: HTMLElement[], spec: DrawerSpec|null, extra?: {title: string, add: (acts: HTMLElement) => void},
    *   markBody: () => void, saved: Node[]|null, top: number, lock: string, up: HTMLButtonElement, upSay: (from: string) => void, more: HTMLButtonElement, marks: HTMLElement, hero: any, place: Partial<import('./cards.js').CardState>|null }} Page
    */
   /** Стопка: последняя — верхняя (открытая). @type {Page[]} */
@@ -177,6 +177,8 @@ export function createDrawer(host) {
   layer.addEventListener('place', () => layout());
 
   /** Новая карточка: своя шапка, текст, полоса действий. */
+  /** Номер карточки: у каждой открытой свой, у перерисованной прежний. */
+  let pageId = 0;
   const mkPage = () => {
     const sec = document.createElement('section');
     sec.className = 'drawer';
@@ -219,7 +221,7 @@ export function createDrawer(host) {
     // край прокрутки тает (текст уходит под название и под кнопки мягко)
     body.addEventListener('scroll', () => edgeFade(body), { passive: true });
     /** @type {Page} */
-    const page = { sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
+    const page = { id: ++pageId, sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
 
     close.addEventListener('click', hide);
     // Только «Де/бафф» (Алексей 2026-12-14; другие шторки с поиском не трогать). Поиск не меняет высоту карточки ни вниз, ни вверх (Алексей 2026-12-14: «не только не уменьшаться, но и не увеличиваться»): с первой буквы
@@ -464,7 +466,7 @@ export function createDrawer(host) {
       if (next) {
         while (pages.length > 1) drop(/** @type {Page} */ (pages.pop()));
         const t = top();
-        if (t) lift(t);
+        if (t) { lift(t); t.id = ++pageId; }
         card = cardState(next);
       }
       if (!open) {
@@ -547,6 +549,10 @@ export function createDrawer(host) {
     get title() { return open && top()?.spec ? /** @type {DrawerSpec} */ (top().spec).title : ''; },
     /** Сколько шагов назад можно сделать. */
     get depth() { return Math.max(0, pages.length - 1); },
+    /** Номер верхней карточки (0 — ничего не открыто): перерисовка его не меняет, у другой карточки он другой. */
+    get page() { return open ? top()?.id || 0 : 0; },
+    /** Лежит ли ещё в стопке карточка с этим номером. @param {number} id */
+    holds(id) { return open && pages.some((p) => p.id === id); },
     hide,
     get open() { return open; },
   };

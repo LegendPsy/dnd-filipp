@@ -86,6 +86,8 @@ export function mountSheet(root, opts) {
     let rules = opts.rules;
     let j = opts.journal || journal(opts.hero);
     let adv = 0;
+    let advAt = 0;
+    const advNow = () => (adv && (advAt === 'back' || (advAt === 'side' ? side.isOpen : drawer.holds(advAt))) ? adv : 0);
     let tab = TABS.some((t) => t.id === opts.tab) ? (opts.tab) : 'char';
     root.replaceChildren();
     root.classList.add('is-sheet');
@@ -262,6 +264,8 @@ export function mountSheet(root, opts) {
     const useSpecOf = (flow) => ({ flow, ...(useInfo.get(flow)), slot: useRun === null || useRun === void 0 ? void 0 : useRun.slot, undo: useUndo, done: useDone });
     drawer.watch((what) => {
         roll2 === null || roll2 === void 0 ? void 0 : roll2.endUse();
+        if (adv)
+            queueMicrotask(advSweep);
         if (what !== 'hide')
             return;
         useRun = null;
@@ -407,6 +411,15 @@ export function mountSheet(root, opts) {
         adv = v;
         modeRefresh(document);
     };
+    const advSweep = () => { if (adv && !advNow())
+        advAuto(0); };
+    const advBack = (v) => { if (advAt !== 'side')
+        advAt = 'back'; advAuto(v); };
+    const advSeat = () => {
+        if (adv && advAt !== 'side')
+            advAt = drawer.page;
+        advSweep();
+    };
     function peekFrom(from, cmds, on) {
         let jj = from;
         const now = Date.now();
@@ -436,9 +449,10 @@ export function mountSheet(root, opts) {
         get hero() { return j.hero; },
         get rules() { return rules; },
         get unfinished() { var _a; return (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) ? 'roll' : ctx.levelBegun() ? 'level' : ((_a = j.hero.state) === null || _a === void 0 ? void 0 : _a.surge) ? 'surge' : undefined; },
-        get adv() { return adv; },
+        get adv() { return advNow(); },
+        advSweep,
         drawer,
-        setAdv(v) { adv = v; draw(); },
+        setAdv(v, from) { adv = v; advAt = from || drawer.page; draw(); },
         play(cmd, onRedo) {
             var _a, _b, _c, _d, _e, _f, _g;
             const before = j;
@@ -447,7 +461,7 @@ export function mountSheet(root, opts) {
             const flowEl = useFlowNow();
             const card = drawer.open && !(roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) ? drawer.spec : null;
             const cont = (roll2 === null || roll2 === void 0 ? void 0 : roll2.isOpen) && sess ? sess : null;
-            const adv0 = adv;
+            const adv0 = advNow();
             const ord0 = cont ? cont.ord : new Map();
             const now = Date.now();
             let r = noMemo ? (opts.dice ? playFeed(j, cmd, [], now, undefined, 1) : play(j, cmd, rules, { now })) : playKnown(j, cmd, factsJoin(memo, cont === null || cont === void 0 ? void 0 : cont.facts), ord0, now);
@@ -1090,7 +1104,7 @@ export function mountSheet(root, opts) {
             j = caught(u.base);
             steps = u.steps;
             sheet = know();
-            advAuto((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
+            advBack((_a = u.adv0) !== null && _a !== void 0 ? _a : adv);
             keep();
             magic === null || magic === void 0 ? void 0 : magic.refresh();
         }
@@ -1098,9 +1112,11 @@ export function mountSheet(root, opts) {
         if (undone) {
             draw();
             undone();
+            advSeat();
             return;
         }
         drawer.hide();
+        advSeat();
         draw();
     }
     function useDone() {
@@ -1121,7 +1137,7 @@ export function mountSheet(root, opts) {
         j = caught(s.base);
         steps = s.steps;
         sheet = know();
-        advAuto((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
+        advBack((_a = s.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (s.onRedo)
@@ -1130,6 +1146,7 @@ export function mountSheet(root, opts) {
             drawer.hide();
             draw();
         }
+        advSeat();
     }
     function cancelRoll() {
         var _a;
@@ -1147,7 +1164,7 @@ export function mountSheet(root, opts) {
         j = caught(p.base);
         steps = p.steps;
         sheet = know();
-        advAuto((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
+        advBack((_a = p.adv0) !== null && _a !== void 0 ? _a : adv);
         keep();
         magic === null || magic === void 0 ? void 0 : magic.refresh();
         if (p.onRedo)
@@ -1156,6 +1173,7 @@ export function mountSheet(root, opts) {
             drawer.hide();
             draw();
         }
+        advSeat();
     }
     function rolled(cmd, events) {
         var _a;
@@ -1254,14 +1272,14 @@ export function mountSheet(root, opts) {
             j = caught(x.base);
             steps = [];
             sheet = know();
-            advAuto(x.adv);
+            advBack(x.adv);
             keep();
             magic.refresh();
             draw();
         };
         ask.append(quitCard(`Приложение закрылось, пока шло «${x.n}». Что сделать?`, ['Продолжить', 'Откроется с начала, но кубики, что уже выпали, лягут теми же числами'], {
-            stay: () => { back(); openCmd(ctx, x.cmd); },
-            undo: back,
+            stay: () => { back(); openCmd(ctx, x.cmd); advSeat(); },
+            undo: () => { back(); advSeat(); },
             drop: () => { ask.remove(); left === null || left === void 0 ? void 0 : left.clear(); },
         }));
         app.append(ask);

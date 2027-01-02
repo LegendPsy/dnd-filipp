@@ -121,6 +121,7 @@ export function createDrawer(host) {
             setTimeout(again, ms);
     });
     layer.addEventListener('place', () => layout());
+    let pageId = 0;
     const mkPage = () => {
         const sec = document.createElement('section');
         sec.className = 'drawer';
@@ -154,7 +155,7 @@ export function createDrawer(host) {
         pin.hidden = true;
         sec.append(head, pin, acts, body, more);
         body.addEventListener('scroll', () => edgeFade(body), { passive: true });
-        const page = { sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
+        const page = { id: ++pageId, sec, title, sub, body, pin, acts, close, parts: [sec, head, title, sub, close, pin, acts, body, up, more, marks], spec: null, markBody: markLive(body), saved: null, top: 0, lock: '', up, upSay, more, marks, hero: null, place: null };
         close.addEventListener('click', hide);
         body.addEventListener('input', (e) => {
             const t = e.target;
@@ -402,8 +403,10 @@ export function createDrawer(host) {
                 while (pages.length > 1)
                     drop((pages.pop()));
                 const t = top();
-                if (t)
+                if (t) {
                     lift(t);
+                    t.id = ++pageId;
+                }
                 card = cardState(next);
             }
             if (!open) {
@@ -480,6 +483,8 @@ export function createDrawer(host) {
         get spec() { var _a; return open ? (_a = top()) === null || _a === void 0 ? void 0 : _a.spec : null; },
         get title() { var _a; return open && ((_a = top()) === null || _a === void 0 ? void 0 : _a.spec) ? (top().spec).title : ''; },
         get depth() { return Math.max(0, pages.length - 1); },
+        get page() { var _a; return open ? ((_a = top()) === null || _a === void 0 ? void 0 : _a.id) || 0 : 0; },
+        holds(id) { return open && pages.some((p) => p.id === id); },
         hide,
         get open() { return open; },
     };
